@@ -1,0 +1,46 @@
+{
+  "name": "voxelcraft",
+  "version": "1.0.0",
+  "description": "A Minecraft-style voxel sandbox with two builds: browser and a standalone Windows 11 desktop app.",
+  "main": "electron/main.js",
+  "type": "commonjs",
+  "scripts": {
+    "assets": "python3 tools/gen_textures.py && python3 tools/gen_items.py && python3 tools/gen_sounds.py",
+    "web": "node tools/server.js",
+    "start": "electron .",
+    "desktop": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:portable": "electron-builder --win portable --x64"
+  },
+  "keywords": ["voxel", "minecraft", "game", "sandbox", "threejs"],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.voxelcraft.game",
+    "productName": "Voxelcraft",
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "vendor/**/*",
+      "assets/**/*",
+      "index.html"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "artifactName": "Voxelcraft-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Voxelcraft"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

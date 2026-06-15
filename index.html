@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Voxelcraft</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%236cba4a'/></svg>" />
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="ui"></div>
+    <div id="loading">
+      <div class="load-inner">
+        <h1>VOXELCRAFT</h1>
+        <p id="load-status">Loading textures &amp; sounds…</p>
+        <div class="spinner"></div>
+      </div>
+    </div>
+    <script type="module">
+      import { Game } from "./src/main.js";
+      const status = document.getElementById("load-status");
+      window.addEventListener("error", (e) => {
+        status.textContent = "Error: " + (e.message || e.error);
+        status.style.color = "#ff8080";
+      });
+      (async () => {
+        try {
+          const game = new Game();
+          await game.init();
+          window.__game = game;
+          // hide loader
+          const loader = document.getElementById("loading");
+          loader.classList.add("hidden");
+          // save on exit
+          window.addEventListener("beforeunload", () => {
+            if (game.running) game.saveWorld(true);
+          });
+        } catch (err) {
+          console.error(err);
+          status.textContent = "Failed to start: " + err.message;
+          status.style.color = "#ff8080";
+        }
+      })();
+    </script>
+  </body>
+</html>
