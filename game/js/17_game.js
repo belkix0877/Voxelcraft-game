@@ -41,7 +41,7 @@ async function boot() {
   await Store.open();
   await Store.migrateV1();
   $('verLabel').textContent = 'Version ' + VC.version.replace(/\.0$/, '');
-  G.applySettings(['guiScale', 'vignette', 'showCoords', 'showFps', 'particles', 'master', 'shadows']);
+  G.applySettings(['guiScale', 'vignette', 'showCoords', 'showFps', 'particles', 'master', 'shadows', 'post']);
   resize(); addEventListener('resize', resize);
   bindInput(); bindMenus();
   startPreview();
@@ -60,6 +60,7 @@ G.applySettings = (keys) => {
     if (k === 'clouds' && G.world) r.buildClouds(G.world.seed, S.clouds);
     if (k === 'mipmaps' || k === 'aniso') r.setFiltering(S.mipmaps, S.aniso);
     if (k === 'shadows') r.setShadows(S.shadows);
+    if (k === 'post') r.setPost(S.post);
     if (k === 'particles') r.particles.max = S.particles === 'all' ? 1200 : S.particles === 'reduced' ? 300 : 0;
     if (k === 'resScale' || k === 'dynRes') { if (!S.dynRes) G.dynScale = 1; resize(); }
     if (k === 'vignette') $('vignette').classList.toggle('hidden', !S.vignette);
@@ -69,7 +70,7 @@ G.applySettings = (keys) => {
     if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
     if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
   }
-  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa', 'shadows']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
+  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa', 'shadows', 'post']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
 };
 
 function startPreview() {

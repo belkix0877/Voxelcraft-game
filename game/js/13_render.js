@@ -48,9 +48,133 @@ function playerPose(r, pm, A) {
   return pose;
 }
 
+// ── post effects: the scene renders offscreen, then bloom, light shafts and a vignette are added ──
+const POST_VS = `#version 300 es
+out vec2 vUv;
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const POST_BRIGHT = `#version 300 es
+precision mediump float;
+in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uTexel; out vec4 o;
+void main() {
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < 4; i++) { vec2 d = vec2(float(i & 1), float(i >> 1)) - 0.5; c += texture(uSrc, vUv + d * uTexel * 2.0).rgb; }
+  c *= 0.25;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  o = vec4(c * smoothstep(0.82, 1.0, l), 1.0); // only the brightest parts glow
+}`;
+const POST_BLUR = `#version 300 es
+precision mediump float;
+in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uDir; out vec4 o;
+void main() {
+  vec3 c = texture(uSrc, vUv).rgb * 0.227;
+  c += (texture(uSrc, vUv + uDir * 1.38).rgb + texture(uSrc, vUv - uDir * 1.38).rgb) * 0.316;
+  c += (texture(uSrc, vUv + uDir * 3.23).rgb + texture(uSrc, vUv - uDir * 3.23).rgb) * 0.07;
+  o = vec4(c, 1.0);
+}`;
+const POST_COMPOSITE = `#version 300 es
+precision highp float;
+in vec2 vUv; uniform sampler2D uScene, uBloom, uDepth; uniform vec2 uSunPos; uniform vec3 uSunCol; uniform float uRays, uBloomK, uVignette;
+out vec4 o;
+void main() {
+  vec3 c = texture(uScene, vUv).rgb;
+  c += texture(uBloom, vUv).rgb * uBloomK;
+  if (uRays > 0.0) {
+    // march toward the sun, gathering open sky that isn't hidden behind terrain or clouds
+    vec2 d = (uSunPos - vUv) / 28.0; vec2 p = vUv; float acc = 0.0, w = 1.0;
+    for (int i = 0; i < 28; i++) { p += d; if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) break; acc += step(0.99999, texture(uDepth, p).r) * w; w *= 0.95; }
+    float fall = 1.0 - smoothstep(0.0, 0.9, distance(vUv, uSunPos));
+    c += uSunCol * (acc / 28.0) * uRays * (0.4 + 0.6 * fall);
+  }
+  float v = distance(vUv, vec2(0.5)); c *= 1.0 - uVignette * smoothstep(0.45, 0.95, v);
+  o = vec4(c, 1.0);
+}`;
+class Post {
+  constructor(g, msaa) {
+    this.g = g; this.gl = g.gl; this.msaa = msaa; this.w = 0; this.h = 0;
+    const gl = this.gl;
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = (fs, names) => {
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, POST_VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {}; for (const n of names) u[n] = gl.getUniformLocation(p, n); return { p, u };
+    };
+    this.bright = prog(POST_BRIGHT, ['uSrc', 'uTexel']);
+    this.blur = prog(POST_BLUR, ['uSrc', 'uDir']);
+    this.comp = prog(POST_COMPOSITE, ['uScene', 'uBloom', 'uDepth', 'uSunPos', 'uSunCol', 'uRays', 'uBloomK', 'uVignette']);
+    this.vao = gl.createVertexArray();
+    this.samples = msaa ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES)) : 0;
+  }
+  tex(w, h, internal, format, type, filter) {
+    const gl = this.gl, t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  fbo(color, depth) {
+    const gl = this.gl, f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
+    if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+    return f;
+  }
+  free() {
+    const gl = this.gl;
+    for (const t of [this.color, this.depth, this.b1, this.b2]) if (t) gl.deleteTexture(t);
+    for (const f of [this.scene, this.f1, this.f2, this.ms]) if (f) gl.deleteFramebuffer(f);
+    for (const r of [this.msColor, this.msDepth]) if (r) gl.deleteRenderbuffer(r);
+    this.color = this.depth = this.b1 = this.b2 = this.scene = this.f1 = this.f2 = this.ms = this.msColor = this.msDepth = null;
+  }
+  resize(w, h) {
+    if (w === this.w && h === this.h) return;
+    const gl = this.gl; this.free(); this.w = w; this.h = h;
+    this.color = this.tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+    this.depth = this.tex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+    this.scene = this.fbo(this.color, this.depth);
+    const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
+    this.b1 = this.tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); this.f1 = this.fbo(this.b1);
+    this.b2 = this.tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); this.f2 = this.fbo(this.b2);
+    this.bw = bw; this.bh = bh;
+    if (this.samples > 1) { // anti-aliasing: draw into multisampled buffers, then resolve into the textures
+      this.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms);
+      this.msColor = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msColor);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.msColor);
+      this.msDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.msDepth);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.msDepth);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  begin(w, h) { this.resize(w, h); this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, this.ms || this.scene); }
+  end(o) {
+    const gl = this.gl, w = this.w, h = this.h;
+    if (this.ms) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.scene);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    }
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(false);
+    gl.bindVertexArray(this.vao);
+    const pass = (P, fbo, vw, vh, src) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, vw, vh); gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(P.u.uSrc, 2); };
+    pass(this.bright, this.f1, this.bw, this.bh, this.color); gl.uniform2f(this.bright.u.uTexel, 1 / w, 1 / h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    for (let i = 0; i < 2; i++) {
+      pass(this.blur, this.f2, this.bw, this.bh, this.b1); gl.uniform2f(this.blur.u.uDir, (1 + i) / this.bw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(this.blur, this.f1, this.bw, this.bh, this.b2); gl.uniform2f(this.blur.u.uDir, 0, (1 + i) / this.bh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    const C = this.comp; gl.useProgram(C.p);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.color); gl.uniform1i(C.u.uScene, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.b1); gl.uniform1i(C.u.uBloom, 3);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.depth); gl.uniform1i(C.u.uDepth, 4);
+    gl.uniform2f(C.u.uSunPos, o.sunPos[0], o.sunPos[1]); gl.uniform3fv(C.u.uSunCol, o.sunCol); gl.uniform1f(C.u.uRays, o.rays); gl.uniform1f(C.u.uBloomK, o.bloom); gl.uniform1f(C.u.uVignette, o.vignette);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
+    gl.useProgram(this.g.prog); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  }
+}
+
 class Renderer {
   constructor(canvas, opts) {
-    this.canvas = canvas;
+    this.canvas = canvas; this.msaaWanted = !!opts.msaa;
     this.g = new GL(canvas, opts);
     const g = this.g, gl = g.gl;
     this.atlas = buildAtlas();
@@ -79,6 +203,10 @@ class Renderer {
     this.rain = []; this.stats = { chunks: 0, tris: 0 };
   }
   setFiltering(mip, aniso) { this.g.filtering(mip, aniso); }
+  setPost(on) {
+    if (on && !this.post) { try { this.post = new Post(this.g, this.msaaWanted); } catch (e) { console.warn('post effects unavailable', e); this.post = null; } }
+    else if (!on && this.post) { this.post.free(); this.post = null; }
+  }
   // shadow quality: map size and how far around the player shadows reach
   setShadows(q) {
     const cfg = { low: [1024, 40], high: [2048, 64], ultra: [4096, 96] }[q];
@@ -250,6 +378,7 @@ class Renderer {
     const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
     this.poseCharacters(s);
     const lvp = this.shadowPass(s);
+    if (this.post) this.post.begin(cv.width, cv.height);
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(s.fogCol[0], s.fogCol[1], s.fogCol[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -434,6 +563,15 @@ class Renderer {
         g.draw(h.mesh, im);
       }
       gl.enable(gl.CULL_FACE);
+    }
+    if (this.post) {
+      // where the sun sits on screen, and how strongly its shafts show
+      const sd = s.sunDir, sw = M4.mul(vp, M4.trans(c.x + sd[0] * 100, c.y + sd[1] * 100, c.z + sd[2] * 100));
+      const cx = sw[12] / sw[15], cy = sw[13] / sw[15], fwd = [-Math.sin(c.yaw) * Math.cos(c.pitch), Math.sin(c.pitch), -Math.cos(c.yaw) * Math.cos(c.pitch)];
+      const facing = fwd[0] * sd[0] + fwd[1] * sd[1] + fwd[2] * sd[2], over = !s.dim || s.dim === 'over';
+      const rays = over && !s.underwater && sw[15] > 0 ? clamp(facing * 1.6, 0, 1) * smoothstep(-0.02, 0.15, sd[1]) * (1 - s.rain * 0.9) * 0.3 : 0;
+      const lc = s.lightCol || [1, 1, 1], sunCol = [Math.min(1, lc[0] * 0.75 + 0.2), Math.min(1, lc[1] * 0.7 + 0.15), Math.min(1, lc[2] * 0.6 + 0.1)];
+      this.post.end({ sunPos: [cx * 0.5 + 0.5, cy * 0.5 + 0.5], sunCol, rays, bloom: s.dim === 'ember' ? 0.45 : 0.3, vignette: 0.18 });
     }
   }
 }
