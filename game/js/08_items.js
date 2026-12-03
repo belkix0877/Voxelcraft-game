@@ -85,7 +85,7 @@ shaped(['PP', 'PP', 'PP'], { P: PLANKS }, I.DOOR, 3);
 shaped(['.I', 'I.'], { I: I.IRON }, I.SHEARS);
 shapeless([B.RED_FLOWER], I.RED_DYE, 2); shapeless([B.YELLOW_FLOWER], I.YELLOW_DYE, 2); shapeless([B.BLUE_FLOWER], I.BLUE_DYE, 2);
 shapeless([B.WOOL, I.RED_DYE], B.WOOL_RED); shapeless([B.WOOL, I.YELLOW_DYE], B.WOOL_YELLOW); shapeless([B.WOOL, I.BLUE_DYE], B.WOOL_BLUE);
-for (const [mat, tier] of [[PLANKS, 1], [B.COBBLE, 2], [I.IRON, 3], [I.DIAMOND, 4]]) {
+for (const [mat, tier] of [[PLANKS, 1], [B.COBBLE, 2], [I.IRON, 3], [I.DIAMOND, 4], [I.AETHER_INGOT, 5]]) {
   const k = { M: mat, S: I.STICK };
   shaped(['MMM', '.S.', '.S.'], k, toolId('pickaxe', tier));
   shaped(['MM', 'MS', '.S'], k, toolId('axe', tier));
@@ -93,7 +93,7 @@ for (const [mat, tier] of [[PLANKS, 1], [B.COBBLE, 2], [I.IRON, 3], [I.DIAMOND, 
   shaped(['M', 'M', 'S'], k, toolId('sword', tier));
   shaped(['MM', '.S', '.S'], k, toolId('hoe', tier));
 }
-[I.LEATHER, I.IRON, I.DIAMOND].forEach((mat, m) => {
+[I.LEATHER, I.IRON, I.DIAMOND, I.AETHER_INGOT].forEach((mat, m) => {
   const k = { M: mat };
   shaped(['MMM', 'M.M'], k, armorId(m, 0));
   shaped(['M.M', 'MMM', 'MMM'], k, armorId(m, 1));
@@ -160,7 +160,7 @@ const SMELT = {
   [B.COBBLE]: B.STONE, [B.SAND]: B.GLASS, [B.IRON_ORE]: I.IRON, [B.GOLD_ORE]: I.GOLD, [B.CLAY]: B.BRICKS,
   [B.LOG]: I.COAL, [B.BIRCH_LOG]: I.COAL, [B.PINE_LOG]: I.COAL, [I.CLAY_BALL]: I.BRICK,
   [I.PORK]: I.COOKED_PORK, [I.BEEF]: I.STEAK, [I.MUTTON]: I.COOKED_MUTTON,
-  [B.ASHSTONE]: B.EMBER_BRICKS, [B.CHARWOOD]: I.COAL, [B.GLOWCAP]: I.ROASTED_GLOWCAP, [B.EMBER_ORE]: I.EMBER_SHARD,
+  [I.RAW_AETHER]: I.AETHER_INGOT, [B.AETHER_ORE]: I.AETHER_INGOT, [B.ASHSTONE]: B.EMBER_BRICKS, [B.CHARWOOD]: I.COAL, [B.GLOWCAP]: I.ROASTED_GLOWCAP, [B.EMBER_ORE]: I.EMBER_SHARD,
 };
 const COOK_TIME = 4;
 const newFurnace = () => ({ input: null, fuel: null, output: null, burn: 0, burnMax: 0, cook: 0 });

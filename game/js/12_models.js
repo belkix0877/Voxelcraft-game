@@ -6,7 +6,7 @@ const SKIN_PX = 32, SKIN_SIZE = 1024;
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
-const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb']];
+const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff']];
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
 const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -454,7 +454,7 @@ function buildSkins() {
       return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
     });
   }
-  const armor = [0, 1, 2].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+  const armor = [0, 1, 2, 3].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
   ctx.putImageData(img, 0, 0);

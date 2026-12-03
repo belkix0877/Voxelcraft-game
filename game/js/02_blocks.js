@@ -13,7 +13,7 @@ const TILE_NAMES = [
   'hay_side', 'lava', 'ice', 'mossy_cobble', 'iron_block', 'gold_block', 'diamond_block', 'basalt_top', 'basalt_side', 'ladder',
   'door_bottom', 'door_top', 'path_top', 'bookshelf',
   'ashstone', 'cinder', 'ember_ore', 'glowcap', 'charwood', 'charwood_top', 'ember_bricks', 'ember_portal',
-  'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal',
+  'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal', 'aether_ore',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -33,6 +33,8 @@ const B = {
   ASHSTONE: 66, CINDER: 67, EMBER_ORE: 68, GLOWCAP: 69, CHARWOOD: 70, EMBER_BRICKS: 71, EMBER_PORTAL: 72,
   // the Skyreach
   VOIDSTONE: 73, SKYMOSS: 74, CRYSTAL: 75, BLOOM_LEAVES: 76, SKY_PORTAL: 77,
+  // found in both
+  AETHER_ORE: 78,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
@@ -42,6 +44,7 @@ const I = {
   // 150-161 are armor
   BONE: 162, BONE_MEAL: 163, ARROW: 164, BOW: 165, SLIMEBALL: 166,
   EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, VOID_PEARL: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
+  RAW_AETHER: 174, AETHER_INGOT: 175, // 176-180 aetherite tools, 181-184 aetherite armor
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -170,6 +173,7 @@ defBlock(B.SKYMOSS, 'Skymoss', { tex: ['skymoss_top', 'skymoss_side', 'voidstone
 defBlock(B.CRYSTAL, 'Sky Crystal', { tex: 'crystal', hard: 1, tool: 'pickaxe', opaque: false, layer: 1, emit: 12, sound: 'glass', drop: (r) => [[I.CRYSTAL_SHARD, 1 + Math.floor(r * 3)]] });
 defBlock(B.BLOOM_LEAVES, 'Skybloom Leaves', { tex: 'bloom_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: (r) => (r < 0.08 ? [[I.SKYFRUIT, 1]] : r < 0.12 ? [[I.STICK, 1]] : []), atten: 1, sound: 'grass', wave: 2 });
 defBlock(B.SKY_PORTAL, 'Rift', { tex: 'sky_portal', model: 'portal', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, emit: 11, sound: 'glass', hidden: true });
+defBlock(B.AETHER_ORE, 'Aetherite Ore', { tex: 'aether_ore', hard: 5, tool: 'pickaxe', tier: 4, emit: 4, drop: () => [[I.RAW_AETHER, 1]] });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -197,14 +201,15 @@ function fluidHeight(id, meta) {
 
 // ── items ──
 const TOOL_TYPES = ['pickaxe', 'axe', 'shovel', 'sword'];
-const TIER_NAMES = ['', 'Wooden', 'Stone', 'Iron', 'Diamond'];
-const TIER_SPEED = [1, 2, 4, 6, 8];
-const TIER_DUR = [0, 60, 132, 251, 1562];
-const toolId = (type, tier) => (type === 'hoe' ? 125 + tier : 110 + (tier - 1) * 4 + TOOL_TYPES.indexOf(type));
-const ARMOR_MATS = ['Leather', 'Iron', 'Diamond'], ARMOR_PIECES = ['Helmet', 'Chestplate', 'Leggings', 'Boots'];
-const ARMOR_POINTS = [[1, 3, 2, 1], [2, 6, 5, 2], [3, 8, 6, 3]], ARMOR_DUR = [5, 15, 33];
+const TIER_NAMES = ['', 'Wooden', 'Stone', 'Iron', 'Diamond', 'Aetherite'];
+const TIER_SPEED = [1, 2, 4, 6, 8, 11];
+const TIER_DUR = [0, 60, 132, 251, 1562, 3200];
+// tiers 1-4 keep their original ids; aetherite (tier 5) has its own block of ids
+const toolId = (type, tier) => (tier === 5 ? 176 + (type === 'hoe' ? 4 : TOOL_TYPES.indexOf(type)) : type === 'hoe' ? 125 + tier : 110 + (tier - 1) * 4 + TOOL_TYPES.indexOf(type));
+const ARMOR_MATS = ['Leather', 'Iron', 'Diamond', 'Aetherite'], ARMOR_PIECES = ['Helmet', 'Chestplate', 'Leggings', 'Boots'];
+const ARMOR_POINTS = [[1, 3, 2, 1], [2, 6, 5, 2], [3, 8, 6, 3], [4, 9, 7, 4]], ARMOR_DUR = [5, 15, 33, 48];
 const ARMOR_BASE = [11, 16, 15, 13];
-const armorId = (mat, piece) => 150 + mat * 4 + piece;
+const armorId = (mat, piece) => (mat === 3 ? 181 + piece : 150 + mat * 4 + piece);
 
 const ITEMS = {};
 function defItem(id, name, o = {}) { ITEMS[id] = Object.assign({ id, name, stack: 64 }, o); }
@@ -249,7 +254,9 @@ defItem(I.VOID_PEARL, 'Void Pearl', { stack: 16 });
 defItem(I.CRYSTAL_SHARD, 'Crystal Shard');
 defItem(I.SKYFRUIT, 'Skyfruit', { food: 5 });
 defItem(I.ROASTED_GLOWCAP, 'Roasted Glowcap', { food: 4 });
-for (let tier = 1; tier <= 4; tier++) {
+defItem(I.RAW_AETHER, 'Raw Aetherite');
+defItem(I.AETHER_INGOT, 'Aetherite Ingot');
+for (let tier = 1; tier <= 5; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;
     defItem(toolId(type, tier), `${TIER_NAMES[tier]} ${type[0].toUpperCase() + type.slice(1)}`,
@@ -257,7 +264,7 @@ for (let tier = 1; tier <= 4; tier++) {
   }
   defItem(toolId('hoe', tier), `${TIER_NAMES[tier]} Hoe`, { stack: 1, tool: { type: 'hoe', tier }, dur: TIER_DUR[tier], dmg: 1, fuel: tier === 1 ? 4 : 0 });
 }
-for (let m = 0; m < 3; m++) for (let p = 0; p < 4; p++) {
+for (let m = 0; m < 4; m++) for (let p = 0; p < 4; p++) {
   defItem(armorId(m, p), `${ARMOR_MATS[m]} ${ARMOR_PIECES[p]}`, { stack: 1, armor: { slot: p, points: ARMOR_POINTS[m][p], mat: m }, dur: ARMOR_BASE[p] * ARMOR_DUR[m] });
 }
 

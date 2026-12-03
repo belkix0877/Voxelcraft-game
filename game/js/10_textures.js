@@ -325,6 +325,12 @@ function paintHD(ctx) {
   const BLOOM = [196, 130, 214];
   H('bloom_leaves', leaves(BLOOM, true, 4)); H('bloom_leaves_o', leaves(BLOOM, false, 4));
   H('sky_portal', (x, y) => { const sw = Math.sin((Math.hypot(x - 15.5, y - 15.5) * 0.8) - Math.atan2(y - 15.5, x - 15.5) * 2 + fbm(x, y, 411, 3, 4) * 4); return [...mixC([60, 30, 140], [190, 160, 255], sw * 0.5 + 0.5), 200]; });
+  // aetherite: dark rock threaded with iridescent teal-violet crystal
+  H('aether_ore', (x, y, r) => {
+    const v = crys(x + 11, y + 5), n = fbm(x, y, 421, 3, 4);
+    if (v.rnd > 0.55 && v.d1 < 3.4) return mixC([150, 240, 255], [120, 80, 230], clamp(v.d1 / 3.4 + (v.ox - v.oy) * 0.05, 0, 1));
+    return shadeC([52, 48, 62], 0.8 + n * 0.4 + (r() < 0.04 ? 0.15 : 0));
+  });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
 }
 
@@ -480,8 +486,8 @@ const TOOL_ART = {
   sword: ['.......mm', '......mddm', '......mddm', '......mddm', '......mddm', '......mddm', '......mddm', '......mddm', '......mddm', '....gggggggg', '.......hh', '.......hh', '.......hh', '......gggg'],
   hoe: ['', '.......hhmmmm', '.......hhdddm', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh', '.......hh'],
 };
-const TIER_COL = [null, ['#c99d5c', '#9a7040'], ['#a9a9a9', '#7c7c7c'], ['#f2f2f2', '#c4c4c4'], ['#9bf8f0', '#33cfc8']];
-const ARMOR_COL = [['#b07444', '#7a4a26'], ['#ececec', '#a8a8a8'], ['#8ff7ef', '#2fbdb6']];
+const TIER_COL = [null, ['#c99d5c', '#9a7040'], ['#a9a9a9', '#7c7c7c'], ['#f2f2f2', '#c4c4c4'], ['#9bf8f0', '#33cfc8'], ['#9ee8ff', '#6a48d8']];
+const ARMOR_COL = [['#b07444', '#7a4a26'], ['#ececec', '#a8a8a8'], ['#8ff7ef', '#2fbdb6'], ['#a4ecff', '#6a48d8']];
 function shapeArt(fn) { const rows = []; for (let y = 0; y < 16; y++) { let s = ''; for (let x = 0; x < 16; x++) s += fn(x, y) || '.'; rows.push(s); } return rows; }
 function ingotFn(x, y) { if (y === 6 && x >= 4 && x <= 11) return 'l'; if (y >= 7 && y <= 9 && x >= 3 && x <= 12) return 'm'; if (y === 10 && x >= 3 && x <= 12) return 'd'; return ''; }
 function chopFn(x, y) { const d = Math.hypot((x - 8) * 0.85, y - 7.5); if (x <= 3 && y >= 10 && y <= 12) return 'b'; if (d < 5.6) return d > 4.4 ? 'f' : 'm'; return ''; }
@@ -533,6 +539,8 @@ const ITEM_ART = {
   [I.CRYSTAL_SHARD]: { rows: shapeArt((x, y) => (Math.abs(x - 7.5) * 2 + Math.abs(y - 8) * 0.7 < 5 + (y < 8 ? 0 : 1) ? (x < 8 ? 'l' : 'm') : '')), pal: { m: '#9a78ff', l: '#e2d8ff' } },
   [I.SKYFRUIT]: { rows: shapeArt((x, y) => { if (x === 8 && y >= 2 && y <= 4) return 'h'; const d = Math.hypot(x - 7.5, (y - 9) * 1.05); return d < 4.8 ? (d < 2 && x < 7 ? 'l' : 'm') : ''; }), pal: { m: '#8c4ad6', l: '#e0b8ff', h: '#6a4a24' } },
   [I.ROASTED_GLOWCAP]: { rows: shapeArt((x, y) => { if (y >= 4 && y <= 8 && Math.abs(x - 7.5) < 5 - (y - 4) * 0.2) return y < 6 ? 'l' : 'm'; if (y > 8 && y <= 13 && Math.abs(x - 7.5) < 1.5) return 's'; return ''; }), pal: { m: '#b0602a', l: '#e8a050', s: '#c8a888' } },
+  [I.RAW_AETHER]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, (y - 8) * 1.1) + hash3(x >> 1, y >> 1, 6, 9) * 1.4; return d < 5.4 ? (d < 2.2 ? 'l' : (x + y) % 4 === 0 ? 'd' : 'm') : ''; }), pal: { m: '#7fcfe8', d: '#5a3cb8', l: '#dcfaff' } },
+  [I.AETHER_INGOT]: { rows: shapeArt(ingotFn), pal: { l: '#e0fbff', m: '#8fd8f4', d: '#6a48d8' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

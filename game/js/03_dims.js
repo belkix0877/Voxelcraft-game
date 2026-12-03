@@ -43,6 +43,7 @@ class EmberGen {
             const a = this.nCaveA.n3(x / 26, y / 14, z / 26), c = this.nCaveB.n3(x / 26, y / 14, z / 26);
             if (a * a + c * c < 0.014) id = y <= 10 ? B.LAVA : 0;
             else if (id === B.ASHSTONE && hash3(x >> 1, y >> 1, z >> 1, s + 3) < 0.03 && hash3(x, y, z, s + 4) < 0.6) id = B.EMBER_ORE;
+            else if (id === B.ASHSTONE && y < 18 && hash3(x >> 1, y >> 1, z >> 1, s + 8) < 0.0035 && hash3(x, y, z, s + 9) < 0.5) id = B.AETHER_ORE; // deep and rare
           }
         } else id = B.LAVA; // below the lava sea level
         b[lx + lz * CS + y * PL] = id;
@@ -111,12 +112,14 @@ class SkyGen {
       return lerp(l0, l1, ty);
     };
     for (let lz = 0; lz < CS; lz++) for (let lx = 0; lx < CS; lx++) {
-      let above = false;
+      let above = false, depth = 0;
       for (let y = 58; y >= 8; y--) {
         const solid = den(lx, y, lz) > 0, i = lx + lz * CS + y * PL;
-        if (!solid) { above = true; continue; }
+        if (!solid) { above = true; depth = 0; continue; }
         b[i] = above ? B.SKYMOSS : B.VOIDSTONE;
-        above = false;
+        // aetherite hides deep inside the islands
+        if (depth >= 4 && hash3((x0 + lx) >> 1, y >> 1, (z0 + lz) >> 1, s + 31) < 0.005 && hash3(x0 + lx, y, z0 + lz, s + 32) < 0.5) b[i] = B.AETHER_ORE;
+        above = false; depth++;
       }
     }
     // crystals, skybloom trees and glowcaps

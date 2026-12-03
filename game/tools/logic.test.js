@@ -292,5 +292,15 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(w.dim === 'ember' && w.gen instanceof V.EmberGen, 'a world can be created in another dimension');
 }
 
+// ── aetherite ──
+{
+  const sw = V.ITEMS[V.toolId('sword', 5)], ch = V.ITEMS[V.armorId(3, 1)];
+  ok(sw && sw.tool.tier === 5 && sw.dmg > V.ITEMS[V.toolId('sword', 4)].dmg, 'aetherite swords out-hit diamond');
+  ok(ch && ch.armor.points > V.ITEMS[V.armorId(2, 1)].armor.points, 'aetherite armor out-protects diamond');
+  ok(V.SMELT[I.RAW_AETHER] === I.AETHER_INGOT && !V.canHarvest(B.AETHER_ORE, { id: V.toolId('pickaxe', 3) }) && V.canHarvest(B.AETHER_ORE, { id: V.toolId('pickaxe', 4) }), 'aetherite needs a diamond pickaxe and smelts into ingots');
+  const count = (dim) => { const g = V.worldGenFor(99, 2, dim); let n = 0; for (let i = 0; i < 16; i++) { const b = new Uint8Array(V.VOL), m = new Uint8Array(V.VOL); g.generate(i % 4, Math.floor(i / 4), b, m); for (const v of b) if (v === B.AETHER_ORE) n++; } return n; };
+  ok(count('ember') > 0 && count('sky') > 0 && count('over') === 0, 'aetherite is found in both new dimensions but not the overworld');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
