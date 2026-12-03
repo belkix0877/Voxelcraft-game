@@ -1,0 +1,22 @@
+#!/bin/bash
+# Voxelcraft launcher for macOS (lives at Voxelcraft.app/Contents/MacOS/Voxelcraft).
+# Opens the game in its own window: Chrome / Edge / Brave app mode if installed,
+# otherwise Safari. No install or admin rights needed.
+GAME="$(cd "$(dirname "$0")/../Resources/game" && pwd)"
+PAGE="$GAME/index.html"
+URL="file://${PAGE// /%20}"
+PROFILE="$HOME/Library/Application Support/Voxelcraft/browser-profile"
+mkdir -p "$PROFILE"
+
+for BROWSER in "Google Chrome" "Microsoft Edge" "Brave Browser" "Chromium"; do
+  if open -Ra "$BROWSER" >/dev/null 2>&1; then
+    exec open -na "$BROWSER" --args --app="$URL" --user-data-dir="$PROFILE" \
+      --window-size=1280,800 --no-first-run --no-default-browser-check \
+      --autoplay-policy=no-user-gesture-required --use-angle=gl --ignore-gpu-blocklist --enable-unsafe-swiftshader --force_high_performance_gpu
+  fi
+done
+
+if open -Ra "Safari" >/dev/null 2>&1; then
+  exec open -a "Safari" "$PAGE"
+fi
+exec open "$PAGE"

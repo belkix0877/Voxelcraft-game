@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxelcraft</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="gui-normal">
+<canvas id="view"></canvas>
+
+<!-- in-game HUD -->
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="underwater"></div>
+  <div id="lavaover"></div>
+  <div id="hurt"></div>
+  <div id="fade"></div>
+  <div id="crosshair"></div>
+  <div id="biomename"></div>
+  <div id="savedot">Saving…</div>
+  <div id="debug" class="hidden"></div>
+  <div id="coords" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="bottom">
+    <div id="itemname"></div>
+    <div id="vitals">
+      <div class="vcol">
+        <div id="armorbar" class="row"></div>
+        <div id="hearts" class="row"></div>
+      </div>
+      <div class="vcol right">
+        <div id="bubbles" class="row"></div>
+        <div id="food" class="row"></div>
+      </div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+  <div id="modechip"></div>
+</div>
+
+<!-- title -->
+<section id="scr-title" class="screen">
+  <div class="title-wrap">
+    <canvas id="logo" width="720" height="104" aria-label="Voxelcraft"></canvas>
+    <p class="tagline">Dig down, build up, last the night.</p>
+    <div class="panel title-panel">
+      <button id="btnSingle" class="btn primary">Play</button>
+      <button id="btnSettingsTitle" class="btn">Settings</button>
+      <p id="titleMsg" class="msg"></p>
+    </div>
+  </div>
+  <p class="foot"><span id="verLabel"></span> · WASD move · Space jump · E inventory · Esc menu</p>
+</section>
+
+<!-- world list -->
+<section id="scr-worlds" class="screen dim hidden">
+  <div class="panel worlds-panel">
+    <h2>Select world</h2>
+    <div id="worldList" class="world-list"></div>
+    <button id="btnPlayWorld" class="btn primary">Play selected world</button>
+    <div class="btn-row">
+      <button id="btnCreateWorld" class="btn">Create new world</button>
+      <button id="btnImportWorld" class="btn">Import world file…</button>
+    </div>
+    <div class="btn-row">
+      <button id="btnExportWorld" class="btn">Export world file</button>
+      <button id="btnDeleteWorld" class="btn danger">Delete world</button>
+    </div>
+    <button id="btnWorldsBack" class="btn">Back</button>
+    <p id="worldsMsg" class="msg"></p>
+  </div>
+</section>
+
+<!-- create world -->
+<section id="scr-create" class="screen dim hidden">
+  <div class="panel create-panel">
+    <h2>Create new world</h2>
+    <div class="field"><label for="cwName">World name</label><input id="cwName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="cwSeed">Seed</label><input id="cwSeed" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+      <span class="hint">The world behind this menu is the one you'll get if you leave the seed as is.</span></div>
+    <div class="field"><span class="label">Game mode</span>
+      <div class="seg" id="cwModeSeg"><button type="button" data-v="survival" class="on">Survival</button><button type="button" data-v="creative">Creative</button></div></div>
+    <div class="field"><span class="label">Difficulty</span>
+      <div class="seg four" id="cwDiffSeg"><button type="button" data-v="peaceful">Peaceful</button><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal" class="on">Normal</button><button type="button" data-v="hard">Hard</button></div></div>
+    <label class="set-row tog"><span>Keep inventory when you die</span><input id="cwKeep" type="checkbox" checked><i class="sw"></i></label>
+    <button id="btnCreateGo" class="btn primary">Create world</button>
+    <button id="btnCreateCancel" class="btn">Cancel</button>
+  </div>
+</section>
+
+<!-- loading -->
+<section id="scr-loading" class="screen hidden">
+  <div class="panel load-panel">
+    <p id="loadTitle" class="label">Generating terrain</p>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadText" class="hint">0 of 0 chunks</p>
+  </div>
+</section>
+
+<!-- click to play -->
+<section id="scr-click" class="screen dim hidden">
+  <button id="btnClickPlay" class="btn primary big">Click to play</button>
+  <p id="lockNote" class="msg light"></p>
+</section>
+
+<!-- pause -->
+<section id="scr-pause" class="screen dim hidden">
+  <div class="panel pause-panel">
+    <h2>Game menu</h2>
+    <button id="btnResume" class="btn primary">Back to game</button>
+    <button id="btnPauseSettings" class="btn">Settings</button>
+    <div class="btn-row">
+      <button id="btnExport" class="btn">Export world file</button>
+      <button id="btnMode" class="btn">Switch to Creative</button>
+    </div>
+    <button id="btnQuit" class="btn">Save and quit to title</button>
+    <p id="pauseInfo" class="hint"></p>
+    <p id="pauseMsg" class="msg"></p>
+  </div>
+</section>
+
+<!-- settings -->
+<section id="scr-settings" class="screen dim hidden">
+  <div class="panel settings-panel">
+    <h2>Settings</h2>
+    <div id="setTabs" class="tabs" role="tablist">
+      <button type="button" data-tab="graphics">Graphics</button>
+      <button type="button" data-tab="controls">Controls</button>
+      <button type="button" data-tab="audio">Audio</button>
+      <button type="button" data-tab="gameplay">Gameplay</button>
+    </div>
+    <div id="setBody" class="set-body"></div>
+    <div class="btn-row">
+      <button id="btnRestart" class="btn hidden">Restart to apply</button>
+      <button id="btnSettingsDone" class="btn primary">Done</button>
+    </div>
+  </div>
+</section>
+
+<!-- inventory / containers -->
+<section id="scr-inv" class="screen dim hidden">
+  <div class="inv-wrap">
+    <div class="panel inv-panel">
+      <div id="invTop"></div>
+      <p class="label inv-label">Inventory <button id="btnSort" type="button" class="btn small">Sort</button></p>
+      <div id="invMain" class="grid9"></div>
+      <div id="invHot" class="grid9 hotrow"></div>
+    </div>
+    <div id="recipes" class="panel recipes hidden">
+      <p class="top-title">Recipe book</p>
+      <label class="rb-filter"><input id="rbCraftable" type="checkbox"> Only what I can craft</label>
+      <div id="rbList" class="rb-list"></div>
+      <div class="rb-preview-wrap"><div id="rbPreview" class="rb-preview"></div><p id="rbName" class="hint">Hover a recipe to see it. Click to fill the grid.</p></div>
+    </div>
+  </div>
+  <div id="cursor"></div>
+  <div id="tip" class="hidden"></div>
+</section>
+
+<!-- death -->
+<section id="scr-dead" class="screen red hidden">
+  <div class="panel dead-panel">
+    <h2>You died</h2>
+    <p id="deathCause" class="hint"></p>
+    <p id="deathNote" class="hint"></p>
+    <button id="btnRespawn" class="btn primary">Respawn</button>
+    <button id="btnDeadTitle" class="btn">Save and quit to title</button>
+  </div>
+</section>
+
+<!-- crash -->
+<section id="scr-crash" class="screen dim hidden">
+  <div class="panel confirm-panel">
+    <h2>Something went wrong</h2>
+    <p class="hint">Your world was saved. You can keep playing, or reload the game. If this keeps happening, copy the details and send them along.</p>
+    <pre id="crashText" class="crash-text"></pre>
+    <div class="btn-row"><button id="btnCrashCopy" class="btn">Copy details</button><button id="btnCrashReload" class="btn">Reload game</button></div>
+    <button id="btnCrashContinue" class="btn primary">Keep playing</button>
+  </div>
+</section>
+
+<!-- confirm -->
+<section id="scr-confirm" class="screen dim hidden">
+  <div class="panel confirm-panel">
+    <p id="confirmText"></p>
+    <div class="btn-row"><button id="btnConfirmCancel" class="btn">Cancel</button><button id="btnConfirmOk" class="btn danger">OK</button></div>
+  </div>
+</section>
+
+<input id="fileIn" type="file" accept=".json,application/json" hidden>
+
+<script src="js/00_core.js"></script>
+<script src="js/01_util.js"></script>
+<script src="js/02_blocks.js"></script>
+<script src="js/03_worldgen.js"></script>
+<script src="js/04_light.js"></script>
+<script src="js/05_mesher.js"></script>
+<script src="js/06_workers.js"></script>
+<script src="js/07_world.js"></script>
+<script src="js/08_items.js"></script>
+<script src="js/09_physics.js"></script>
+<script src="js/10_textures.js"></script>
+<script src="js/11_audio.js"></script>
+<script src="js/12_gl.js"></script>
+<script src="js/13_render.js"></script>
+<script src="js/14_settings.js"></script>
+<script src="js/15_storage.js"></script>
+<script src="js/16_ui.js"></script>
+<script src="js/17_game.js"></script>
+</body>
+</html>

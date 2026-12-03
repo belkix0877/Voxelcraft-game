@@ -1,0 +1,6 @@
+* text=auto
+*.bat text eol=crlf
+*.ini text eol=crlf
+*.ico binary
+*.icns binary
+platform/mac/Voxelcraft.app/Contents/MacOS/Voxelcraft text eol=lf

@@ -1,0 +1,230 @@
+VC.module('mesher', function () {
+// ───────────────────────── chunk mesher: culling, AO, smooth light, models ─────────────────────────
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], t: 1, shade: 0.7 },
+  { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], t: 1, shade: 0.7 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], t: 0, shade: 1.0 },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], t: 2, shade: 0.52 },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], t: 1, shade: 0.85 },
+  { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], t: 1, shade: 0.85 },
+];
+const FACE_UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const AO_LEVELS = [0.42, 0.62, 0.81, 1.0];
+const FACING_DIR = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+// atlas cells are 64px with the 32px tile in the middle (gutters stop mipmap bleeding)
+const TILE_PX = 32, ATLAS_PX = 1024, CELL = 64, GUT = 16;
+function tileRect(tile) {
+  const col = tile % ATLAS_COLS, row = Math.floor(tile / ATLAS_COLS);
+  const u0 = (col * CELL + GUT) / ATLAS_PX, u1 = (col * CELL + GUT + TILE_PX) / ATLAS_PX;
+  const v1 = 1 - (row * CELL + GUT) / ATLAS_PX, v0 = 1 - (row * CELL + GUT + TILE_PX) / ATLAS_PX; // flipY
+  return [u0, v0, u1, v1];
+}
+// texture coordinate on a face from a position inside the cell (0..1)
+const FUV = [0, 0];
+function faceUV(f, x, y, z) {
+  switch (f) {
+    case 0: FUV[0] = 1 - z; FUV[1] = y; break; case 1: FUV[0] = z; FUV[1] = y; break;
+    case 2: FUV[0] = x; FUV[1] = 1 - z; break; case 3: FUV[0] = x; FUV[1] = z; break;
+    case 4: FUV[0] = x; FUV[1] = y; break; default: FUV[0] = 1 - x; FUV[1] = y;
+  }
+  return FUV;
+}
+const isLeaf = (id) => id === B.LEAVES || id === B.BIRCH_LEAVES || id === B.PINE_LEAVES;
+const LEAF_FAST = { [B.LEAVES]: 'oak_leaves_o', [B.BIRCH_LEAVES]: 'birch_leaves_o', [B.PINE_LEAVES]: 'pine_leaves_o' };
+
+function faceVisible(id, nb, fancy) {
+  if (nb === 0) return true;
+  if (nb === id && (id === B.GLASS || id === B.ICE || id === B.WATER || id === B.LAVA)) return false;
+  if (!fancy && isLeaf(id) && isLeaf(nb)) return false;
+  return !T_OPAQUE[nb];
+}
+function cropTile(meta) { return TILE[meta >= 7 ? 'wheat3' : meta >= 4 ? 'wheat2' : meta >= 2 ? 'wheat1' : 'wheat0']; }
+
+function newLayer() { return { pos: [], uv: [], col: [], lit: [], idx: [] }; }
+
+// d: {chunks:[9 block arrays], meta: centre meta, cx, cz, seed, opts:{smooth, ao, fancy}}
+function meshJob(d) {
+  const vol = buildVolume(d.chunks);
+  const { sky, blk } = computeLight(vol);
+  const meta = d.meta, opts = d.opts || {};
+  const smooth = opts.smooth !== false, useAO = opts.ao !== false, fancy = opts.fancy !== false;
+  const gen = worldGenFor(d.seed);
+  const tints = new Float32Array(CS * CS * 3);
+  for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) { const t = gen.tint(d.cx * CS + x, d.cz * CS + z); tints.set(t, (x + z * CS) * 3); }
+  const layers = [newLayer(), newLayer(), newLayer()];
+  const emit = [], ticks = [];
+  const V = (x, y, z) => (y < 0 ? B.BEDROCK : y >= CH ? 0 : vol[x + z * PW + y * PA]);
+  const opq = (x, y, z) => (y < 0 ? 1 : y >= CH ? 0 : T_OPAQUE[vol[x + z * PW + y * PA]]);
+  const skyAt = (x, y, z) => (y >= CH ? 15 : y < 0 ? 0 : sky[x + z * PW + y * PA]);
+  const blkAt = (x, y, z) => (y >= CH || y < 0 ? 0 : blk[x + z * PW + y * PA]);
+  const ao = [3, 3, 3, 3], ls = [0, 0, 0, 0], lb = [0, 0, 0, 0];
+
+  // per-corner AO + light for a face whose outward cell is (ax,ay,az)
+  function sampleCorners(F, ax, ay, az, doAO) {
+    const n = F.n;
+    const s0 = skyAt(ax, ay, az), b0 = blkAt(ax, ay, az);
+    for (let k = 0; k < 4; k++) {
+      const c = F.c[k];
+      let s1x = 0, s1y = 0, s1z = 0, s2x = 0, s2y = 0, s2z = 0;
+      if (n[0] !== 0) { s1y = c[1] ? 1 : -1; s2z = c[2] ? 1 : -1; }
+      else if (n[1] !== 0) { s1x = c[0] ? 1 : -1; s2z = c[2] ? 1 : -1; }
+      else { s1x = c[0] ? 1 : -1; s2y = c[1] ? 1 : -1; }
+      const o1 = opq(ax + s1x, ay + s1y, az + s1z), o2 = opq(ax + s2x, ay + s2y, az + s2z);
+      const o3 = opq(ax + s1x + s2x, ay + s1y + s2y, az + s1z + s2z);
+      ao[k] = doAO ? (o1 && o2 ? 0 : 3 - (o1 + o2 + o3)) : 3;
+      if (smooth) {
+        let ss = s0, bs = b0, cnt = 1;
+        if (!o1) { ss += skyAt(ax + s1x, ay + s1y, az + s1z); bs += blkAt(ax + s1x, ay + s1y, az + s1z); cnt++; }
+        if (!o2) { ss += skyAt(ax + s2x, ay + s2y, az + s2z); bs += blkAt(ax + s2x, ay + s2y, az + s2z); cnt++; }
+        if (!o3 && !(o1 && o2)) { ss += skyAt(ax + s1x + s2x, ay + s1y + s2y, az + s1z + s2z); bs += blkAt(ax + s1x + s2x, ay + s1y + s2y, az + s1z + s2z); cnt++; }
+        ls[k] = ss / cnt; lb[k] = bs / cnt;
+      } else { ls[k] = s0; lb[k] = b0; }
+    }
+  }
+  function pushQuad(L, P, UV, f, tint, wave, flip) {
+    const base = L.pos.length / 3;
+    for (let k = 0; k < 4; k++) {
+      L.pos.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
+      L.uv.push(UV[k * 2], UV[k * 2 + 1]);
+      const l = f * AO_LEVELS[ao[k]];
+      L.col.push(l * tint[0], l * tint[1], l * tint[2]);
+      L.lit.push(ls[k] / 15, lb[k] / 15, wave ? wave[k] : 0);
+    }
+    if (flip ?? (ao[0] + ao[2] < ao[1] + ao[3])) L.idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+    else L.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const WHITE = [1, 1, 1], LEAF_WAVE = [0.5, 0.5, 0.5, 0.5], P = new Array(12), UV = new Array(8), WV = [0, 0, 0, 0];
+
+  // axis-aligned box model (cubes, slabs, chests, torches...)
+  function emitBox(L, id, bl, x, y, z, vx, vz, box, tint, m) {
+    const [x0, y0, z0, x1, y1, z1] = box;
+    const cube = box === BOX.full;
+    let frontFace = -1;
+    if (bl.facing) frontFace = FACING_FACE[m & 3];
+    for (let f = 0; f < 6; f++) {
+      const F = FACES[f], n = F.n;
+      const onEdge = (n[0] > 0 && x1 === 1) || (n[0] < 0 && x0 === 0) || (n[1] > 0 && y1 === 1) || (n[1] < 0 && y0 === 0) || (n[2] > 0 && z1 === 1) || (n[2] < 0 && z0 === 0);
+      if (onEdge) {
+        const nb = V(vx + n[0], y + n[1], vz + n[2]);
+        if (cube ? !faceVisible(id, nb, fancy) : nb && T_OPAQUE[nb]) continue;
+      }
+      const ax = onEdge ? vx + n[0] : vx, ay = onEdge ? y + n[1] : y, az = onEdge ? vz + n[2] : vz;
+      sampleCorners(F, ax, ay, az, useAO && onEdge);
+      let tile = f === frontFace ? bl.tex[3] : f === 2 ? bl.tex[0] : f === 3 ? bl.tex[2] : bl.tex[1];
+      if (!fancy && LEAF_FAST[id]) tile = TILE[LEAF_FAST[id]];
+      const [u0, v0, u1, v1] = tileRect(tile);
+      for (let k = 0; k < 4; k++) {
+        const c = F.c[k];
+        const px = c[0] ? x1 : x0, py = c[1] ? y1 : y0, pz = c[2] ? z1 : z0;
+        P[k * 3] = x + px; P[k * 3 + 1] = y + py; P[k * 3 + 2] = z + pz;
+        const fuv = faceUV(f, px, py, pz), fu = fuv[0], fv = fuv[1];
+        UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
+      }
+      const tt = bl.tint === 'all' || (bl.tint === 'top' && f === 2) ? tint : WHITE;
+      pushQuad(L, P, UV, F.shade, tt, bl.wave === 2 ? LEAF_WAVE : null);
+    }
+  }
+
+  for (let y = 0; y < CH; y++) for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) {
+    const vx = x + CS, vz = z + CS;
+    const id = vol[vx + vz * PW + y * PA];
+    if (id === 0) continue;
+    const bl = BLOCKS[id], L = layers[bl.layer], ci = x + z * CS + y * CS * CS, m = meta[ci];
+    const tint = bl.tint ? [tints[(x + z * CS) * 3], tints[(x + z * CS) * 3 + 1], tints[(x + z * CS) * 3 + 2]] : WHITE;
+    if (bl.emit && id !== B.LAVA) emit.push(ci);
+    if (id === B.WHEAT && m < 7) ticks.push(ci);
+    else if (id === B.OAK_SAPLING || id === B.BIRCH_SAPLING || id === B.PINE_SAPLING) ticks.push(ci);
+    const model = bl.model;
+    if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern') {
+      emitBox(L, id, bl, x, y, z, vx, vz, bl.box, tint, m);
+    } else if (model === 'cross' || model === 'crop') {
+      const s = skyAt(vx, y, vz), bk = blkAt(vx, y, vz);
+      for (let k = 0; k < 4; k++) { ao[k] = 3; ls[k] = s; lb[k] = bk; }
+      const tile = model === 'crop' ? cropTile(m) : bl.tex[0];
+      const [u0, v0, u1, v1] = tileRect(tile);
+      const tt = bl.tint === 'all' ? tint : WHITE;
+      const quad = (ax, az, bx, bz, oy) => {
+        P[0] = x + ax; P[1] = y + oy; P[2] = z + az; P[3] = x + bx; P[4] = y + oy; P[5] = z + bz;
+        P[6] = x + bx; P[7] = y + 1 + oy; P[8] = z + bz; P[9] = x + ax; P[10] = y + 1 + oy; P[11] = z + az;
+        UV[0] = u0; UV[1] = v0; UV[2] = u1; UV[3] = v0; UV[4] = u1; UV[5] = v1; UV[6] = u0; UV[7] = v1;
+        WV[0] = 0; WV[1] = 0; WV[2] = 1; WV[3] = 1;
+        pushQuad(L, P, UV, 0.92, tt, WV, false);
+      };
+      if (model === 'cross') {
+        const jx = (hash3(d.cx * CS + x, y, d.cz * CS + z, 77) - 0.5) * 0.3, jz = (hash3(d.cx * CS + x, y, d.cz * CS + z, 78) - 0.5) * 0.3;
+        const a = 0.15, b = 0.85;
+        quad(a + jx, a + jz, b + jx, b + jz, 0); quad(b + jx, a + jz, a + jx, b + jz, 0);
+      } else {
+        quad(0.25, 0, 0.25, 1, -1 / 16); quad(0.75, 0, 0.75, 1, -1 / 16); quad(0, 0.25, 1, 0.25, -1 / 16); quad(0, 0.75, 1, 0.75, -1 / 16);
+      }
+    } else if (model === 'torch') {
+      const s = skyAt(vx, y, vz), bk = Math.max(blkAt(vx, y, vz), 14);
+      const before = L.pos.length;
+      for (let f = 0; f < 6; f++) {
+        if (f === 3) continue;
+        const F = FACES[f];
+        for (let k = 0; k < 4; k++) { ao[k] = 3; ls[k] = s; lb[k] = bk; }
+        const [u0, v0, u1, v1] = tileRect(bl.tex[0]);
+        const bx = bl.box;
+        for (let k = 0; k < 4; k++) {
+          const c = F.c[k];
+          const px = c[0] ? bx[3] : bx[0], py = c[1] ? bx[4] : bx[1], pz = c[2] ? bx[5] : bx[2];
+          P[k * 3] = x + px; P[k * 3 + 1] = y + py; P[k * 3 + 2] = z + pz;
+          const fuv = faceUV(f, px, py, pz), fu = fuv[0], fv = fuv[1];
+          UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
+        }
+        pushQuad(L, P, UV, f === 2 ? 1 : 0.9, WHITE, null, false);
+      }
+      if (m >= 1 && m <= 4) { // wall torch: lean away from the wall
+        const [dx, dz] = FACING_DIR[m - 1];
+        for (let i = before; i < L.pos.length; i += 3) {
+          const ly = L.pos[i + 1] - y, k = 0.36 - 0.24 * (ly / 0.625);
+          L.pos[i] += dx * k; L.pos[i + 2] += dz * k; L.pos[i + 1] += 0.2;
+        }
+      }
+    } else if (model === 'liquid') {
+      const above = V(vx, y + 1, vz), lowered = above !== id;
+      const lava = id === B.LAVA;
+      const [u0, v0, u1, v1] = tileRect(bl.tex[0]);
+      for (let f = 0; f < 6; f++) {
+        const F = FACES[f], n = F.n;
+        const nb = V(vx + n[0], y + n[1], vz + n[2]);
+        if (nb === id || (nb && T_OPAQUE[nb])) continue;
+        sampleCorners(F, vx + n[0], y + n[1], vz + n[2], false);
+        if (lava) for (let k = 0; k < 4; k++) lb[k] = 15;
+        for (let k = 0; k < 4; k++) {
+          const c = F.c[k];
+          const py = c[1] ? (lowered ? 0.875 : 1) : 0;
+          P[k * 3] = x + c[0]; P[k * 3 + 1] = y + py; P[k * 3 + 2] = z + c[2];
+          const fuv = faceUV(f, c[0], c[1] ? (lowered ? 0.875 : 1) : 0, c[2]), fu = fuv[0], fv = fuv[1];
+          UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
+          WV[k] = c[1] && lowered && !lava ? 3 : 0;
+        }
+        pushQuad(L, P, UV, lava ? 1 : F.shade, WHITE, WV, false);
+      }
+    }
+  }
+  const pack = (L) => ({
+    pos: new Float32Array(L.pos), uv: new Float32Array(L.uv), col: new Float32Array(L.col), lit: new Float32Array(L.lit), idx: new Uint32Array(L.idx),
+  });
+  return { layers: layers.map(pack), light: packCenterLight(sky, blk), emit: new Int32Array(emit), ticks: new Int32Array(ticks) };
+}
+
+function genJob(d) {
+  const b = new Uint8Array(VOL), m = new Uint8Array(VOL);
+  worldGenFor(d.seed).generate(d.cx, d.cz, b, m);
+  return { b, m };
+}
+function handleJob(type, d) {
+  if (type === 'gen') return genJob(d);
+  if (type === 'mesh') return meshJob(d);
+  throw new Error('unknown job ' + type);
+}
+function transfersOf(r) {
+  const out = [];
+  const walk = (o) => { if (!o) return; if (ArrayBuffer.isView(o)) out.push(o.buffer); else if (Array.isArray(o)) o.forEach(walk); else if (typeof o === 'object') Object.values(o).forEach(walk); };
+  walk(r);
+  return out;
+}
+Object.assign(globalThis, { FACES, FACE_UV, AO_LEVELS, FACING_DIR, TILE_PX, ATLAS_PX, CELL, GUT, tileRect, faceUV, faceVisible, meshJob, genJob, handleJob, transfersOf, isLeaf });
+}, true);

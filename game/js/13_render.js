@@ -1,0 +1,296 @@
+VC.module('render', function () {
+// ───────────────────────── renderer ─────────────────────────
+const MAX_PARTICLES = 1200, MAX_DROPS = 1400;
+
+class Particles {
+  constructor() { this.list = []; this.max = MAX_PARTICLES; }
+  // tile: atlas tile to sample a random 4px patch from; color multiplier rgb
+  spawn(x, y, z, o) {
+    if (this.list.length >= this.max) this.list.shift();
+    const r = tileRect(o.tile ?? WHITE_TILE), du = (r[2] - r[0]) / 4, dv = (r[3] - r[1]) / 4;
+    const pu = o.full ? 0 : Math.floor(Math.random() * 3) * du, pv = o.full ? 0 : Math.floor(Math.random() * 3) * dv;
+    const span = o.full ? 4 : 1;
+    this.list.push({
+      x, y, z, vx: o.vx ?? (Math.random() - 0.5) * 3, vy: o.vy ?? Math.random() * 3 + 1, vz: o.vz ?? (Math.random() - 0.5) * 3,
+      life: o.life ?? 0.6 + Math.random() * 0.5, max: 0, size: o.size ?? 0.09 + Math.random() * 0.05, grav: o.grav ?? 18,
+      u0: r[0] + pu, v0: r[1] + pv, u1: r[0] + pu + du * span, v1: r[1] + pv + dv * span,
+      c: o.color || [1, 1, 1], light: o.light ?? 1, glow: !!o.glow, drag: o.drag ?? 0.5, collide: o.collide !== false,
+    });
+  }
+  update(dt, world) {
+    const L = this.list;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const p = L[i];
+      p.life -= dt; p.max += dt;
+      if (p.life <= 0) { L.splice(i, 1); continue; }
+      p.vy -= p.grav * dt; const k = Math.pow(p.drag, dt); p.vx *= k; p.vz *= k;
+      const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, nz = p.z + p.vz * dt;
+      if (p.collide && world.isSolid(Math.floor(nx), Math.floor(ny), Math.floor(nz))) { p.vx *= 0.3; p.vz *= 0.3; p.vy = 0; }
+      else { p.x = nx; p.y = ny; p.z = nz; }
+    }
+  }
+}
+
+class Renderer {
+  constructor(canvas, opts) {
+    this.canvas = canvas;
+    this.g = new GL(canvas, opts);
+    const g = this.g, gl = g.gl;
+    this.atlas = buildAtlas();
+    this.tex = g.texture(this.atlas, { mipmaps: opts.mipmaps, aniso: opts.aniso });
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.uniform1i(g.u.uTex, 0);
+    this.mobParts = {};
+    for (const [type, parts] of Object.entries(MOB_MODELS)) {
+      this.mobParts[type] = parts.map((p) => {
+        const geo = geoNew();
+        p.boxes.forEach((b) => boxGeo(geo, b[0], b[1], b[2], b[3], b[4], b[5], rgb01(b[6])));
+        return { mesh: g.mesh(geo), pivot: p.pivot, swing: p.swing, wool: p.wool, skin: p.skin, side: p.side };
+      });
+    }
+    const e = [], cs = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]];
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) e.push(...cs[a], ...cs[b]);
+    this.lineBox = g.mesh({ pos: e, col: new Float32Array(e.length).fill(0.05) }, gl.LINES);
+    const ct = [CRACK_BASE, CRACK_BASE, CRACK_BASE];
+    this.crackBox = g.mesh(boxGeo(geoNew(), 0, 0, 0, 1, 1, 1, [1, 1, 1], ct));
+    const quad = (s) => ({ pos: [-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], idx: [0, 1, 2, 0, 2, 3] });
+    this.sun = g.mesh(quad(24)); this.sunHalo = g.mesh(quad(60)); this.moon = g.mesh(quad(15));
+    const sr = mulberry32(99), sp = [], sc = [];
+    for (let i = 0; i < 1100; i++) { const u = sr() * 2 - 1, a = sr() * Math.PI * 2, r = Math.sqrt(1 - u * u); sp.push(Math.cos(a) * r * 300, u * 300, Math.sin(a) * r * 300); const b = 0.5 + sr() * 0.5; sc.push(b, b, b * (0.9 + sr() * 0.2)); }
+    this.stars = g.mesh({ pos: sp, col: sc }, gl.POINTS);
+    this.skyBox = g.mesh(boxGeo(geoNew(), -10, -10, -10, 10, 10, 10, [1, 1, 1]));
+    // dynamic quads for particles, rain, dropped items
+    const quadsGeo = (n) => { const idx = new Uint32Array(n * 6); for (let i = 0; i < n; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); return { pos: new Float32Array(n * 12), uv: new Float32Array(n * 8), col: new Float32Array(n * 12), lit: new Float32Array(n * 12), idx }; };
+    this.pGeo = quadsGeo(MAX_PARTICLES); this.pMesh = g.mesh(this.pGeo, gl.TRIANGLES, true); this.pMesh.count = 0;
+    this.rGeo = quadsGeo(MAX_DROPS); this.rMesh = g.mesh(this.rGeo, gl.TRIANGLES, true); this.rMesh.count = 0;
+    this.held = {}; this.dropMeshes = {};
+    this.clouds = null; this.particles = new Particles();
+    this.rain = []; this.stats = { chunks: 0, tris: 0 };
+  }
+  setFiltering(mip, aniso) { this.g.filtering(mip, aniso); }
+  buildClouds(seed, mode) {
+    if (this.clouds) this.g.free(this.clouds);
+    this.clouds = null; this.cloudMode = mode;
+    if (mode === 'off') return;
+    const N = 96, S = 12, H = 4, geo = geoNew();
+    const vnoise = (x, y, G, salt) => {
+      const gx = (x / N) * G, gy = (y / N) * G, ix = Math.floor(gx), iy = Math.floor(gy);
+      const fx = smoothstep(0, 1, gx - ix), fy = smoothstep(0, 1, gy - iy);
+      const h = (a, b) => hash3(((a % G) + G) % G, ((b % G) + G) % G, salt, seed);
+      return lerp(lerp(h(ix, iy), h(ix + 1, iy), fx), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), fx), fy);
+    };
+    const on = (i, j) => { i = ((i % N) + N) % N; j = ((j % N) + N) % N; return vnoise(i, j, 12, 1) * 0.65 + vnoise(i, j, 24, 2) * 0.35 > 0.6; };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!on(i, j)) continue;
+      const x0 = i * S, z0 = j * S;
+      if (mode === 'fast') {
+        const b = geo.pos.length / 3;
+        geo.pos.push(x0, 0, z0, x0 + S, 0, z0, x0 + S, 0, z0 + S, x0, 0, z0 + S); geo.col.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+        geo.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); continue;
+      }
+      // fancy: boxes, hiding faces between neighbouring cloud cells
+      const nb = [on(i + 1, j), on(i - 1, j), true, true, on(i, j + 1), on(i, j - 1)];
+      for (let f = 0; f < 6; f++) {
+        if (f !== 2 && f !== 3 && nb[f]) continue;
+        const F = FACES[f], b = geo.pos.length / 3, sh = [0.82, 0.82, 1, 0.68, 0.9, 0.9][f];
+        F.c.forEach((c) => { geo.pos.push(x0 + c[0] * S, c[1] * H, z0 + c[2] * S); geo.col.push(sh, sh, sh); });
+        geo.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+    }
+    this.cloudSize = N * S;
+    this.clouds = this.g.mesh(geo);
+  }
+  uploadChunk(chunk, layers) {
+    this.freeChunk(chunk);
+    chunk.meshes = layers.map((L) => (L.idx.length ? this.g.mesh(L) : null));
+    chunk.tris = layers.reduce((a, L) => a + L.idx.length / 3, 0);
+  }
+  freeChunk(chunk) { if (chunk.meshes) chunk.meshes.forEach((m) => this.g.free(m)); chunk.meshes = null; }
+  itemMesh(id, held) {
+    const cache = held ? this.held : this.dropMeshes;
+    if (cache[id] !== undefined) return cache[id];
+    let geo, kind;
+    const bl = isBlockId(id) && BLOCKS[id];
+    if (id === 0) { geo = boxGeo(geoNew(), -0.07, -0.07, -0.3, 0.07, 0.07, 0.3, rgb01('#c99a76')); kind = 'hand'; }
+    else if (bl && ['cube', 'slab', 'chest', 'bed', 'farmland'].includes(bl.model)) {
+      const s = held ? 0.13 : 0.12, b = bl.box;
+      geo = boxGeo(geoNew(), -s, -s + (b[1]) * 2 * s, -s, s, -s + b[4] * 2 * s, s, [1, 1, 1], bl.facing ? [bl.tex[0], bl.tex[3], bl.tex[2]] : bl.tex);
+      kind = 'block';
+    } else {
+      const t = bl ? (id === B.WHEAT ? TILE.wheat3 : bl.tex[0]) : ITEM_TILE[id];
+      const [u0, v0, u1, v1] = tileRect(t), s = held ? 0.22 : 0.2;
+      const uv = held ? [u1, v0, u0, v0, u0, v1, u1, v1] : [u0, v0, u1, v0, u1, v1, u0, v1];
+      geo = { pos: [-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], uv, idx: [0, 1, 2, 0, 2, 3] };
+      kind = 'item';
+    }
+    return (cache[id] = { mesh: this.g.mesh(geo), kind });
+  }
+  // writes camera-facing quads into a dynamic geometry; returns quad count
+  billboards(geo, list, cam, max, fn) {
+    const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+    let n = 0;
+    for (const p of list) {
+      if (n >= max) break;
+      const q = fn(p); if (!q) continue;
+      const { x, y, z, w, h, u0, v0, u1, v1, c, sky, blk, a } = q;
+      const hw = w / 2, o = n * 12, ou = n * 8;
+      geo.pos[o] = x - rx * hw; geo.pos[o + 1] = y; geo.pos[o + 2] = z - rz * hw;
+      geo.pos[o + 3] = x + rx * hw; geo.pos[o + 4] = y; geo.pos[o + 5] = z + rz * hw;
+      geo.pos[o + 6] = x + rx * hw; geo.pos[o + 7] = y + h; geo.pos[o + 8] = z + rz * hw;
+      geo.pos[o + 9] = x - rx * hw; geo.pos[o + 10] = y + h; geo.pos[o + 11] = z - rz * hw;
+      geo.uv[ou] = u0; geo.uv[ou + 1] = v0; geo.uv[ou + 2] = u1; geo.uv[ou + 3] = v0; geo.uv[ou + 4] = u1; geo.uv[ou + 5] = v1; geo.uv[ou + 6] = u0; geo.uv[ou + 7] = v1;
+      for (let k = 0; k < 4; k++) { geo.col[o + k * 3] = c[0]; geo.col[o + k * 3 + 1] = c[1]; geo.col[o + k * 3 + 2] = c[2]; geo.lit[o + k * 3] = sky; geo.lit[o + k * 3 + 1] = blk; geo.lit[o + k * 3 + 2] = 0; }
+      n++;
+    }
+    return n;
+  }
+  render(s) {
+    const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clearColor(s.fogCol[0], s.fogCol[1], s.fogCol[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const aspect = cv.width / cv.height, c = s.cam;
+    const proj = M4.persp((s.fov * Math.PI) / 180, aspect, 0.05, 900);
+    const view = M4.chain(M4.rotX(-c.pitch), M4.rotY(-c.yaw), M4.trans(-c.x, -c.y, -c.z));
+    const vp = M4.mul(proj, view), camT = M4.trans(c.x, c.y, c.z);
+    const noFog = [1e6, 2e6];
+    g.set({ vp, cam: [c.x, c.y, c.z], fog: noFog, fogCol: s.fogCol, texMix: 0, tint: [1, 1, 1, 1], flash: [0, 0, 0], alphaTest: 0, uvOff: [0, 0], pointSize: s.pixelRatio * 1.6,
+      time: s.time, handLight: s.handLevel || 0, wave: o.wave ? 1 : 0, waterWave: o.water ? 1 : 0, daylight: s.daylight, gamma: o.gamma, minLight: 0.035 + o.gamma * 0.05, mode: 2 });
+    g.light(1, 0);
+
+    // sky dome + celestial bodies
+    gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
+    if (!s.underwater) {
+      g.set({ mode: 1, skyTop: s.skyTop, skyHorizon: s.skyHorizon, sunDir: s.sunDir, glow: s.glow });
+      g.draw(this.skyBox, camT);
+      g.set({ mode: 2 });
+      gl.enable(gl.BLEND);
+      const skyRot = M4.mul(camT, M4.rotZ(s.sunAngle));
+      if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)] }); g.draw(this.stars, skyRot); }
+      const sunM = M4.chain(skyRot, M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
+      g.set({ tint: [1, 0.85, 0.5, 0.12 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
+      g.set({ tint: [1, 0.95, 0.7, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
+      g.set({ tint: [0.88, 0.92, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2)));
+      gl.disable(gl.BLEND);
+    }
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+
+    // terrain, front to back for early depth rejection
+    const fog = s.underwater ? [0, 16] : s.inLava ? [0, 3] : [s.fogNear, s.fogFar];
+    g.set({ mode: 0, texMix: 1, fog, tint: [1, 1, 1, 1], alphaTest: 0.5 });
+    const P = frustumPlanes(vp);
+    const vis = [];
+    let tris = 0;
+    for (const ch of s.world.chunks.values()) {
+      if (!ch.meshes) continue;
+      const x0 = ch.cx * CS, z0 = ch.cz * CS;
+      if (!boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) continue;
+      ch._d = (x0 + 8 - c.x) ** 2 + (z0 + 8 - c.z) ** 2; ch._m = ch._m || M4.trans(x0, 0, z0);
+      vis.push(ch); tris += ch.tris || 0;
+    }
+    vis.sort((a, b) => a._d - b._d);
+    for (const ch of vis) g.draw(ch.meshes[0], ch._m);
+    gl.disable(gl.CULL_FACE);
+    for (const ch of vis) if (ch.meshes[1]) g.draw(ch.meshes[1], ch._m);
+    gl.enable(gl.CULL_FACE);
+    this.stats = { chunks: vis.length, tris };
+
+    // mobs
+    g.set({ texMix: 0, alphaTest: 0 });
+    for (const m of s.mobs) {
+      const parts = this.mobParts[m.type];
+      let base = M4.chain(M4.trans(m.x, m.y, m.z), M4.rotY(m.yaw));
+      if (m.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, m.dead * 3) * Math.PI / 2));
+      g.light(m.sky, m.blk);
+      g.set({ flash: m.hurt > 0 || m.dead > 0 ? [0.45, 0, 0] : m.burn > 0 ? [0.32, 0.12, 0] : [0, 0, 0] });
+      const sw = Math.sin(m.walkPhase) * 0.6;
+      for (const p of parts) {
+        if ((p.wool && m.sheared) || (p.skin && !m.sheared)) continue;
+        let rot = null;
+        if (p.swing === 'A') rot = M4.rotX(sw);
+        else if (p.swing === 'B') rot = M4.rotX(-sw);
+        else if (p.swing === 'arm') rot = M4.rotX(Math.sin(m.walkPhase * 0.5) * 0.08);
+        else if (p.swing && p.swing[0] === 'L') { const i = +p.swing.slice(1), ph = Math.sin(m.walkPhase + i * 1.3) * 0.35; rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + ph * p.side), M4.rotZ(p.side * -0.45)); }
+        let mm = M4.mul(base, M4.trans(p.pivot[0], p.pivot[1], p.pivot[2]));
+        if (rot) mm = M4.mul(mm, rot);
+        g.draw(p.mesh, mm);
+      }
+    }
+    g.set({ flash: [0, 0, 0] });
+    // dropped items: blocks as tiny cubes, items as sprites
+    g.set({ texMix: 1, alphaTest: 0.5 });
+    gl.disable(gl.CULL_FACE);
+    for (const d of s.drops) {
+      const im = this.itemMesh(d.id, false), bob = Math.sin(d.spin * 1.5) * 0.06 + 0.18;
+      g.light(d.sky, d.blk);
+      const m = M4.chain(M4.trans(d.x, d.y + bob, d.z), M4.rotY(im.kind === 'item' ? c.yaw : d.spin));
+      g.draw(im.mesh, m);
+      if (d.count > 1) g.draw(im.mesh, M4.mul(m, M4.trans(0.06, 0.05, -0.06)));
+    }
+    // particles
+    const pr = this.particles;
+    const np = this.billboards(this.pGeo, pr.list, c, MAX_PARTICLES, (p) => {
+      const sz = p.size * (p.glow ? clamp(p.life * 3, 0, 1) : 1);
+      return { x: p.x, y: p.y - sz / 2, z: p.z, w: sz, h: sz, u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1, c: p.c, sky: p.glow ? 1 : p.light, blk: p.glow ? 1 : p.blk || 0 };
+    });
+    if (np) { g.update(this.pMesh, this.pGeo, np * 6); g.draw(this.pMesh); }
+    gl.enable(gl.CULL_FACE);
+
+    // clouds
+    gl.enable(gl.BLEND);
+    if (this.clouds && !s.underwater) {
+      const S = this.cloudSize, drift = s.time * 1.6;
+      const ox = drift + S * Math.round((c.x - drift) / S) - S / 2, oz = S * Math.round(c.z / S) - S / 2;
+      gl.disable(gl.CULL_FACE);
+      const cl = Math.max(0.2, s.daylight) * (1 - s.rain * 0.45);
+      g.set({ mode: 2, texMix: 0, alphaTest: 0, tint: [cl, cl, cl * 1.02, this.cloudMode === 'fancy' ? 0.85 : 0.75], fog: [180, 520] });
+      if (this.cloudMode === 'fancy') { gl.colorMask(false, false, false, false); g.draw(this.clouds, M4.trans(ox, 96, oz)); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); }
+      g.draw(this.clouds, M4.trans(ox, 96, oz));
+      gl.depthFunc(gl.LESS);
+      gl.enable(gl.CULL_FACE);
+    }
+    // translucent terrain (water, ice), far to near
+    gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    g.set({ mode: o.water ? 3 : 0, texMix: 1, tint: [1, 1, 1, 0.84], fog, alphaTest: 0 });
+    for (let i = vis.length - 1; i >= 0; i--) if (vis[i].meshes[2]) g.draw(vis[i].meshes[2], vis[i]._m);
+    // rain / snow
+    if (s.weather && s.weather.length) {
+      const nr = this.billboards(this.rGeo, s.weather, c, MAX_DROPS, (p) => p);
+      if (nr) { g.set({ mode: 0, texMix: 1, alphaTest: 0.02, tint: [1, 1, 1, 0.55], fog }); g.update(this.rMesh, this.rGeo, nr * 6); g.draw(this.rMesh); }
+    }
+    gl.depthMask(true); gl.enable(gl.CULL_FACE);
+
+    // target outline + cracks
+    if (s.target) {
+      const t = s.target, bx = BLOCKS[t.id].box;
+      const T = M4.chain(M4.trans(t.x + bx[0] - 0.002, t.y + bx[1] - 0.002, t.z + bx[2] - 0.002), M4.scale(bx[3] - bx[0] + 0.004, bx[4] - bx[1] + 0.004, bx[5] - bx[2] + 0.004));
+      if (s.crack >= 0) {
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthMask(false);
+        g.set({ mode: 2, tint: [1, 1, 1, 1], texMix: 1, uvOff: [Math.min(9, Math.floor(s.crack * 10)) * CELL / ATLAS_PX, 0], alphaTest: 0.1 });
+        g.draw(this.crackBox, T);
+        g.set({ uvOff: [0, 0], alphaTest: 0 }); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true);
+      }
+      g.set({ mode: 2, texMix: 0, tint: [1, 1, 1, 0.55], fog: noFog });
+      g.draw(this.lineBox, T);
+    }
+    gl.disable(gl.BLEND);
+
+    // first-person held item
+    if (s.showHand) {
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      const h = this.itemMesh(s.held, true);
+      const sw = Math.sin(s.swing * Math.PI), bob = s.bob;
+      g.set({ vp: proj, cam: [0, 0, 0], fog: noFog, mode: 0, tint: [1, 1, 1, 1], texMix: h.kind === 'hand' ? 0 : 1, alphaTest: 0.5, wave: 0 });
+      g.light(s.handLight[0], s.handLight[1]);
+      let m = M4.chain(M4.trans(0.52 - sw * 0.18 + Math.sin(bob) * 0.015, -0.48 + sw * 0.12 - Math.abs(Math.cos(bob)) * 0.025 - s.equip * 0.5, -0.85 - sw * 0.1), M4.rotX(-sw * 0.9));
+      if (h.kind === 'block') m = M4.chain(m, M4.trans(0.02, 0.06, 0.05), M4.rotY(0.78), M4.rotX(0.1));
+      else if (h.kind === 'item') m = M4.chain(m, M4.trans(0, 0.1, 0), M4.rotY(-1.1), M4.rotZ(0.35));
+      else m = M4.chain(m, M4.trans(0.05, -0.05, 0.1), M4.rotX(0.6), M4.rotY(-0.2));
+      gl.disable(gl.CULL_FACE);
+      g.draw(h.mesh, m);
+      gl.enable(gl.CULL_FACE);
+    }
+  }
+}
+Object.assign(globalThis, { Particles, Renderer });
+});

@@ -1,0 +1,1057 @@
+VC.module('game', function () {
+// ───────────────────────── game: loop, input, rules, saves ─────────────────────────
+const DAY_LENGTH = 600, REACH = 5;
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
+const LAUNCHER = IS_MAC ? 'Voxelcraft.app' : 'Play.bat';
+const DIFF_MUL = { peaceful: 0, easy: 0.6, normal: 1, hard: 1.5 };
+
+const G = {
+  state: 'title', mode: 'survival', world: null, renderer: null, inv: new Inventory(36), sel: 0, mobs: [], drops: [],
+  time: 0.03, day: 1, pressed: new Set(), container: null, cursor: null, locked: false, freeLook: false, debug: false, hideHud: false,
+  player: null, spawn: null, previewSeed: 0, orbit: 0, worldId: null, worldName: '', created: 0, rules: { difficulty: 'normal', keepInventory: true },
+  brk: { key: '', p: 0, cd: 0, snd: 0 }, useCd: 0, atkCd: 0, swingT: 0, bob: 0, equip: 0, target: null, mobTarget: null,
+  spawnT: 0, saveT: 0, lastSpace: 0, lastFwd: 0, sprintLatch: false, fps: 60, frameMs: 16, dynScale: 1, perfT: 0, perfFrames: 0, perfMs: 0,
+  weather: { rain: 0, target: 0, timer: 400, flash: 0, thunderT: 0, drops: [] }, stats: { crafted: 0, mined: 0 }, gpu: null, sleeping: 0, stepDist: 0,
+  colCache: new Map(),
+};
+const act = (a) => G.pressed.has(Settings.d.keys[a]);
+const eyeY = (P) => P.y + (P.sneak ? 1.47 : 1.62);
+const heldStack = () => G.inv.slots[G.sel];
+function newPlayer(x, y, z) {
+  return { x, y, z, vx: 0, vy: 0, vz: 0, w: 0.6, h: 1.8, yaw: 0, pitch: 0, onGround: false, hitWall: false, liquid: null,
+    health: 20, hunger: 20, exh: 0, regenT: 0, air: 10, maxAir: 10, drownT: 0, fallStart: y, flying: false, kbx: 0, kbz: 0, fov: 0,
+    fireT: 0, fireDmgT: 0, lavaT: 0, sneak: false };
+}
+
+// ── boot ──
+async function boot() {
+  Settings.load();
+  const S = Settings.d;
+  const cv = $('view');
+  try { G.renderer = new Renderer(cv, { msaa: S.msaa, mipmaps: S.mipmaps, aniso: S.aniso }); }
+  catch (e) {
+    document.body.innerHTML = `<div style="padding:40px;font:16px system-ui;color:#f3ecd9;max-width:640px;line-height:1.5">Voxelcraft needs WebGL 2, which this browser couldn't start.<br><br><code>${esc(String(e.message || e))}</code><br><br>Try Microsoft Edge or Google Chrome with hardware acceleration turned on. On Windows, set <code>renderer=software</code> in <code>launcher.ini</code> to run without a graphics card.</div>`;
+    return;
+  }
+  G.gpu = G.renderer.g.gpuInfo(); G.msaaBoot = !!S.msaa;
+  if (S.preset === 'auto') { Settings.applyPreset(Settings.autoPreset(G.gpu)); if (G.gpu.software) { S.rd = 3; S.resScale = 0.5; Settings.save(); } }
+  UI.init(G.renderer.atlas);
+  const fav = document.createElement('link'); fav.rel = 'icon'; fav.href = iconURL(B.GRASS, G.renderer.atlas); document.head.appendChild(fav);
+  Workers.init();
+  await Store.open();
+  await Store.migrateV1();
+  $('verLabel').textContent = 'Version ' + VC.version.replace(/\.0$/, '');
+  G.applySettings(['guiScale', 'vignette', 'showCoords', 'particles', 'master']);
+  resize(); addEventListener('resize', resize);
+  bindInput(); bindMenus();
+  startPreview();
+  G.last = performance.now();
+  requestAnimationFrame(frame);
+}
+function resize() {
+  const cv = $('view'), dpr = Math.min(devicePixelRatio || 1, 2), s = Settings.d.resScale * G.dynScale;
+  cv.width = Math.max(320, Math.floor(innerWidth * dpr * s)); cv.height = Math.max(200, Math.floor(innerHeight * dpr * s));
+  G.pixelRatio = dpr * s;
+}
+G.applySettings = (keys) => {
+  const S = Settings.d, r = G.renderer;
+  for (const k of keys) {
+    if (['smooth', 'ao', 'leaves'].includes(k) && G.world) for (const c of G.world.chunks.values()) c.dirty = true;
+    if (k === 'clouds' && G.world) r.buildClouds(G.world.seed, S.clouds);
+    if (k === 'mipmaps' || k === 'aniso') r.setFiltering(S.mipmaps, S.aniso);
+    if (k === 'particles') r.particles.max = S.particles === 'all' ? 1200 : S.particles === 'reduced' ? 300 : 0;
+    if (k === 'resScale' || k === 'dynRes') { if (!S.dynRes) G.dynScale = 1; resize(); }
+    if (k === 'vignette') $('vignette').classList.toggle('hidden', !S.vignette);
+    if (k === 'showCoords') $('coords').classList.toggle('hidden', !S.showCoords);
+    if (k === 'guiScale') document.body.className = 'gui-' + S.guiScale;
+    if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
+    if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
+  }
+  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
+};
+
+function startPreview() {
+  G.previewSeed = Math.floor(Math.random() * 2147483647);
+  setWorld(new World(G.previewSeed));
+  G.spawn = G.world.gen.findSpawn();
+  let top = G.spawn.h;
+  for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; for (const r of [20, 30, 40]) top = Math.max(top, G.world.gen.column(Math.floor(G.spawn.x + Math.cos(a) * r), Math.floor(G.spawn.z + Math.sin(a) * r)).h); }
+  G.orbitY = Math.max(top + 9, SEA + 14);
+  G.player = null; G.state = 'title'; G.weather.rain = G.weather.target = 0;
+  UI.show('scr-title'); $('hud').classList.add('hidden');
+}
+function setWorld(w) {
+  if (G.world) for (const c of G.world.chunks.values()) G.renderer.freeChunk(c);
+  Workers.cancel(() => true);
+  G.world = w; G.mobs = []; G.drops = []; G.colCache.clear(); G.weather.drops = [];
+  G.renderer.particles.list = [];
+  G.renderer.buildClouds(w.seed, Settings.d.clouds);
+}
+
+// ── chunk streaming ──
+function dispatchMesh(c, prio) {
+  const w = G.world, S = Settings.d;
+  c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
+  const chunks = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) chunks.push(w.getChunk(c.cx + dx, c.cz + dz).b);
+  Workers.run('mesh', { chunks, meta: c.m, cx: c.cx, cz: c.cz, seed: w.seed, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
+    c.meshing = false;
+    if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
+    G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
+  });
+}
+function stream(px, pz, radius) {
+  const w = G.world, R = radius ?? Settings.d.rd, pcx = Math.floor(px / CS), pcz = Math.floor(pz / CS);
+  for (const c of [...w.chunks.values()]) {
+    if (Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) > R + 2) { G.renderer.freeChunk(c); w.unload(c); }
+  }
+  // urgent remeshes (edits) go first
+  for (const c of w.chunks.values()) if (c.urgent && c.dirty && c.ready && !c.meshing && w.neighboursReady(c.cx, c.cz)) dispatchMesh(c, -1e6);
+  let queued = Workers.queue.length;
+  if (queued < 24) {
+    const want = [];
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) want.push([dx * dx + dz * dz, pcx + dx, pcz + dz, Math.max(Math.abs(dx), Math.abs(dz)) <= R]);
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [d2, cx, cz, inR] of want) {
+      if (queued >= 24) break;
+      const c = w.getChunk(cx, cz);
+      if (!c) { w.request(cx, cz, d2); queued++; continue; }
+      if (inR && c.ready && c.dirty && !c.meshing && w.neighboursReady(cx, cz)) { dispatchMesh(c, d2 + 0.5); queued++; }
+    }
+  }
+  Workers.pump(G.state === 'loading' ? 40 : 7);
+}
+
+// ── worlds ──
+async function startWorld(o) {
+  const save = o.save;
+  if (!G.world || G.world.seed !== (o.seed | 0) || save) setWorld(new World(o.seed));
+  const w = G.world;
+  G.worldId = o.id; G.worldName = o.name; G.created = o.created || Date.now();
+  G.mode = o.mode; G.rules = Object.assign({ difficulty: 'normal', keepInventory: true }, o.rules || (save && save.rules) || {});
+  G.inv = new Inventory(36); G.sel = 0; G.time = 0.03; G.day = 1; G.mobs = []; G.drops = []; G.lastDeath = null; G.lastBiome = -1;
+  G.weather = { rain: 0, target: 0, timer: 300 + Math.random() * 400, flash: 0, thunderT: 0, drops: [] };
+  G.spawn = w.gen.findSpawn();
+  G.player = newPlayer(G.spawn.x, G.spawn.h + 1, G.spawn.z);
+  if (save) {
+    for (const [k, v] of Object.entries(save.chunks || {})) w.stored.set(k, v);
+    for (const [k, f] of save.furnaces || []) w.furnaces.set(k, Object.assign(newFurnace(), f));
+    for (const [k, c] of save.chests || []) w.chests.set(k, c);
+    G.inv.load(save.inv); G.sel = save.sel || 0; G.time = save.time ?? 0.03; G.day = save.day || 1;
+    if (save.spawn) G.spawn = save.spawn;
+    G.lastDeath = save.lastDeath || null;
+    Object.assign(G.player, save.player || {});
+    if (save.weather) Object.assign(G.weather, save.weather, { drops: [] });
+  }
+  G.state = 'loading'; UI.show('scr-loading'); $('loadTitle').textContent = `Loading ${G.worldName}`;
+  const P = G.player, total = 25;
+  await new Promise((resolve) => {
+    const step = () => {
+      stream(P.x, P.z);
+      const pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
+      let ready = 0;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const c = w.getChunk(pcx + dx, pcz + dz); if (c && c.meshes) ready++; }
+      $('loadBar').style.width = (ready / total) * 100 + '%';
+      $('loadText').textContent = `${ready} of ${total} nearby chunks ready`;
+      if (ready < total) { setTimeout(step, 16); return; }
+      resolve();
+    };
+    step();
+  });
+  if (!save) {
+    const s = findClearSpawn(w, Math.floor(P.x), Math.floor(P.z));
+    P.x = s.x + 0.5; P.z = s.z + 0.5; P.y = s.y + 1; G.spawn = { x: P.x, z: P.z, h: s.y };
+  }
+  P.fallStart = P.y;
+  $('hud').classList.remove('hidden');
+  $('modechip').textContent = G.mode;
+  UI._vkey = ''; UI.renderHotbar(); UI.renderVitals();
+  G.state = 'play';
+  showClickToPlay();
+  if (!save) { UI.toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
+}
+// nearest dry column with open sky above (not under a tree or in water)
+function findClearSpawn(w, x0, z0) {
+  for (let r = 0; r <= 14; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    const x = x0 + dx, z = z0 + dz, y = w.surfaceY(x, z), top = w.getBlock(x, y, z);
+    if (![B.GRASS, B.SAND, B.SNOW_GRASS, B.DIRT].includes(top)) continue;
+    let open = true;
+    for (let yy = y + 1; yy < CH; yy++) { const id = w.getBlock(x, yy, z); if (id && !BLOCKS[id].replace && id !== B.RED_FLOWER && id !== B.YELLOW_FLOWER && id !== B.BLUE_FLOWER) { open = false; break; } }
+    if (open) return { x, y, z };
+  }
+  return { x: x0, y: w.surfaceY(x0, z0), z: z0 };
+}
+G.playWorld = async (id) => {
+  const list = await Store.list(), meta = list.find((m) => m.id === id);
+  const data = await Store.get(id);
+  if (!meta || !data) { $('worldsMsg').textContent = "That world couldn't be loaded."; return; }
+  startWorld({ id, name: meta.name, seed: data.seed, mode: data.mode === 'creative' ? 'creative' : 'survival', save: data, created: meta.created });
+};
+function saveData() {
+  const P = G.player;
+  return {
+    v: 2, game: 'voxelcraft', name: G.worldName, seed: G.world.seed, mode: G.mode, time: G.time, day: G.day, sel: G.sel, spawn: G.spawn, rules: G.rules,
+    savedAt: new Date().toISOString(), weather: { rain: G.weather.rain, target: G.weather.target, timer: G.weather.timer },
+    player: { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, health: P.health, hunger: P.hunger, flying: P.flying },
+    lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), chunks: G.world.serializeChunks(), furnaces: [...G.world.furnaces], chests: [...G.world.chests],
+  };
+}
+async function saveGame(quiet) {
+  if (!G.player || !G.worldId || G.state === 'title' || G.state === 'loading') return false;
+  try {
+    await Store.put({ id: G.worldId, name: G.worldName, seed: G.world.seed, mode: G.mode, lastPlayed: Date.now(), created: G.created, day: G.day }, saveData());
+    if (!quiet) $('pauseMsg').textContent = `Saved at ${new Date().toLocaleTimeString()}`;
+    UI.flash('savedot');
+    return true;
+  } catch (e) {
+    $('pauseMsg').textContent = 'Saving failed (storage full or blocked). Use Export world file to keep your progress.';
+    return false;
+  }
+}
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportData(data, name) {
+  const fname = `voxelcraft-${(name || 'world').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
+  download(fname, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  return fname;
+}
+async function importFile(file) {
+  const text = await file.text();
+  let s; try { s = JSON.parse(text); } catch (e) { s = null; }
+  if (!s || s.game !== 'voxelcraft' || typeof s.seed !== 'number') { $('worldsMsg').textContent = "That file isn't a Voxelcraft world."; return; }
+  const id = 'w' + Date.now().toString(36);
+  const name = (s.name || file.name.replace(/\.json$/i, '').replace(/^voxelcraft-/, '') || 'Imported world').slice(0, 40);
+  await Store.put({ id, name, seed: s.seed, mode: s.mode === 'creative' ? 'creative' : 'survival', lastPlayed: Date.now(), created: Date.now(), day: s.day || 1 }, s);
+  UI.selWorld = id; await UI.renderWorlds();
+  $('worldsMsg').textContent = `Imported “${name}”.`;
+}
+
+// ── menus ──
+function seg(id, onPick) {
+  for (const b of document.querySelectorAll(`#${id} button`)) b.onclick = () => {
+    for (const o of document.querySelectorAll(`#${id} button`)) o.classList.toggle('on', o === b);
+    onPick(b.dataset.v); Sound.play('click');
+  };
+}
+const segValue = (id) => document.querySelector(`#${id} button.on`).dataset.v;
+function bindMenus() {
+  document.addEventListener('pointerdown', () => Sound.init(), { capture: true });
+  document.addEventListener('keydown', () => Sound.init(), { capture: true });
+  $('btnSingle').onclick = () => { UI.show('scr-worlds'); UI.renderWorlds(); $('worldsMsg').textContent = ''; };
+  $('btnSettingsTitle').onclick = () => UI.openSettings('scr-title');
+  $('btnWorldsBack').onclick = () => UI.show('scr-title');
+  $('btnCreateWorld').onclick = async () => {
+    const n = (await Store.list()).length;
+    $('cwName').value = n ? `New World ${n + 1}` : 'New World';
+    $('cwSeed').value = String(G.previewSeed);
+    UI.show('scr-create'); $('cwName').focus(); $('cwName').select();
+  };
+  seg('cwModeSeg', () => {}); seg('cwDiffSeg', () => {});
+  $('btnCreateCancel').onclick = () => UI.show('scr-worlds');
+  $('btnCreateGo').onclick = () => {
+    const raw = $('cwSeed').value.trim();
+    const seed = raw === '' ? Math.floor(Math.random() * 2147483647) : /^-?\d+$/.test(raw) ? Number(raw) | 0 : hashStr(raw);
+    startWorld({ id: 'w' + Date.now().toString(36), name: $('cwName').value.trim() || 'New World', seed, mode: segValue('cwModeSeg'),
+      rules: { difficulty: segValue('cwDiffSeg'), keepInventory: $('cwKeep').checked } });
+  };
+  $('btnPlayWorld').onclick = () => UI.selWorld && G.playWorld(UI.selWorld);
+  $('btnDeleteWorld').onclick = async () => {
+    const list = await Store.list(), m = list.find((x) => x.id === UI.selWorld); if (!m) return;
+    if (await UI.confirm(`Delete “${m.name}”? This can't be undone. Export it first if you might want it back.`, 'Delete world')) { await Store.del(m.id); UI.selWorld = null; UI.renderWorlds(); }
+  };
+  $('btnExportWorld').onclick = async () => {
+    const list = await Store.list(), m = list.find((x) => x.id === UI.selWorld); if (!m) return;
+    const d = await Store.get(m.id); d.name = m.name;
+    $('worldsMsg').textContent = `Exported ${exportData(d, m.name)} to your downloads folder.`;
+  };
+  $('btnImportWorld').onclick = () => $('fileIn').click();
+  $('fileIn').onchange = (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; };
+  $('btnClickPlay').onclick = () => requestLock();
+  $('btnResume').onclick = () => { requestLock(); if (G.freeLook) { G.state = 'play'; hideOverlays(); } };
+  $('btnPauseSettings').onclick = () => UI.openSettings('scr-pause');
+  $('btnSettingsDone').onclick = () => { UI.capture = null; UI.show(UI.settingsBack || 'scr-title'); };
+  $('btnRestart').onclick = async () => { await saveGame(true); location.reload(); };
+  for (const b of document.querySelectorAll('#setTabs button')) b.onclick = () => { UI.settingsTab = b.dataset.tab; UI.capture = null; UI.renderSettings(); Sound.play('click'); };
+  $('btnExport').onclick = () => { $('pauseMsg').textContent = `Exported ${exportData(saveData(), G.worldName)} to your downloads folder.`; };
+  $('btnMode').onclick = () => {
+    G.mode = G.mode === 'survival' ? 'creative' : 'survival';
+    if (G.mode === 'survival') G.player.flying = false;
+    $('btnMode').textContent = G.mode === 'survival' ? 'Switch to Creative' : 'Switch to Survival';
+    $('modechip').textContent = G.mode; UI._vkey = ''; UI.renderVitals();
+  };
+  $('btnQuit').onclick = async () => { await saveGame(true); startPreview(); };
+  $('btnDeadTitle').onclick = async () => { respawn(); await saveGame(true); startPreview(); };
+  $('btnRespawn').onclick = () => { respawn(); G.state = 'play'; showClickToPlay(); };
+}
+function respawn() {
+  const P = G.player;
+  Object.assign(P, { x: G.spawn.x, y: G.spawn.h + 1, z: G.spawn.z, vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 });
+  P.fallStart = P.y; UI._vkey = ''; UI.renderVitals(); UI.renderHotbar();
+}
+function showClickToPlay(note) { UI.show('scr-click'); $('lockNote').textContent = note || ''; }
+function hideOverlays() { if (G.state === 'play') UI.show('none'); }
+function requestLock() {
+  const cv = $('view');
+  if (G.freeLook || !cv.requestPointerLock) { G.state = 'play'; hideOverlays(); return; }
+  try { const p = cv.requestPointerLock({ unadjustedMovement: false }); if (p && p.catch) p.catch(() => lockFailed()); } catch (e) { lockFailed(); }
+}
+function lockFailed() {
+  if (G.state === 'paused' && !G.hadLock) G.state = 'play';
+  if (G.hadLock) { if (G.state === 'paused') G.state = 'play'; showClickToPlay('Click once more to grab the mouse.'); return; }
+  G.freeLook = true; hideOverlays();
+  UI.toast(`Mouse look is blocked here: turn with the arrow keys, or open ${LAUNCHER} for full mouse control`, 0, true);
+}
+function openPause() {
+  if (G.state !== 'play') return;
+  G.state = 'paused';
+  $('btnMode').textContent = G.mode === 'survival' ? 'Switch to Creative' : 'Switch to Survival';
+  $('pauseMsg').textContent = '';
+  $('pauseInfo').textContent = `${G.worldName} · Day ${G.day}` + (G.lastDeath ? ` · last death at ${G.lastDeath.x}, ${G.lastDeath.y}, ${G.lastDeath.z}` : '');
+  UI.show('scr-pause'); saveGame(true);
+}
+function openContainer(type, extra) {
+  G.state = 'inv';
+  UI.openContainer(type, extra); UI.show('scr-inv');
+  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
+  G.pressed.clear();
+}
+function closeContainer() { UI.closeContainer(); G.state = 'play'; UI.show('none'); requestLock(); }
+
+// ── input ──
+function bindInput() {
+  const cv = $('view');
+  document.addEventListener('pointerlockchange', () => {
+    G.locked = document.pointerLockElement === cv;
+    if (G.locked) { G.hadLock = true; if (G.state === 'paused') G.state = 'play'; hideOverlays(); return; }
+    if (G.ignoreUnlock) { G.ignoreUnlock = false; return; }
+    G.pressed.clear();
+    if (G.state === 'play') openPause();
+  });
+  document.addEventListener('pointerlockerror', () => { if (G.state === 'play' || G.state === 'paused') lockFailed(); });
+  addEventListener('mousemove', (e) => {
+    if (G.state !== 'play' || !G.locked || !G.player) return;
+    const P = G.player, S = Settings.d, zoom = act('zoom') ? 0.3 : 1, s = S.sens * 0.00028 * zoom;
+    P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s * (S.invertY ? -1 : 1), -1.55, 1.55);
+  });
+  addEventListener('mousedown', (e) => {
+    if (UI.capture) { e.preventDefault(); UI.captureKey('Mouse' + e.button); return; }
+    if (e.target !== cv || G.state !== 'play') return;
+    if (!G.locked && !G.freeLook) { requestLock(); return; }
+    const code = e.ctrlKey && e.button === 0 ? 'Mouse2' : 'Mouse' + e.button; // Ctrl-click = right click on a Mac trackpad
+    G.pressed.add(code); G.ctrlClick = e.ctrlKey && e.button === 0;
+    onAction(Settings.actionFor(code), true);
+    if (e.button === 1) e.preventDefault();
+  });
+  addEventListener('mouseup', (e) => {
+    G.pressed.delete('Mouse' + e.button);
+    if (e.button === 0 && G.ctrlClick) { G.pressed.delete('Mouse2'); G.ctrlClick = false; }
+  });
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('wheel', (e) => { if (G.state !== 'play') return; G.sel = (G.sel + (e.deltaY > 0 ? 1 : 8)) % 9; selChanged(); }, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (UI.capture) { e.preventDefault(); UI.captureKey(e.code); return; }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') && e.target.type !== 'checkbox' && e.target.type !== 'range') {
+      if (e.code === 'Enter' && UI.current === 'scr-create') $('btnCreateGo').click();
+      return;
+    }
+    const k = e.code;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'F3', 'Tab'].includes(k) || (G.state === 'play' && k.startsWith('Digit'))) e.preventDefault();
+    if (k === 'Escape') {
+      if (UI.current === 'scr-settings') { $('btnSettingsDone').click(); return; }
+      if (UI.current === 'scr-create') { UI.show('scr-worlds'); return; }
+      if (UI.current === 'scr-worlds') { UI.show('scr-title'); return; }
+    }
+    if (G.state === 'inv') { const a = Settings.actionFor(k); if (a && a.startsWith('hot') && UI.hoverRef) { UI.swapHotbar(Number(a.slice(3)) - 1); return; } if (a === 'inventory' || k === 'Escape') closeContainer(); return; }
+    if (G.state === 'paused' && k === 'Escape' && G.freeLook) { G.state = 'play'; hideOverlays(); return; }
+    if (G.state !== 'play') return;
+    if (k === 'Escape' && G.freeLook) { openPause(); return; }
+    G.pressed.add(k);
+    if (!e.repeat) onAction(Settings.actionFor(k), true);
+  });
+  addEventListener('keyup', (e) => G.pressed.delete(e.code));
+  addEventListener('blur', () => { G.pressed.clear(); if (G.freeLook && G.state === 'play') openPause(); });
+  addEventListener('beforeunload', () => { saveGame(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(true); });
+}
+function onAction(a, down) {
+  if (!a || !down || !G.player) return;
+  const P = G.player;
+  if (a.startsWith('hot')) { G.sel = Number(a.slice(3)) - 1; selChanged(); return; }
+  switch (a) {
+    case 'inventory': openContainer('inv'); break;
+    case 'drop': dropHeld(); break;
+    case 'debug': G.debug = !G.debug; $('debug').classList.toggle('hidden', !G.debug); if (G.debug) $('coords').classList.add('hidden'); else G.applySettings(['showCoords']); break;
+    case 'hideHud': G.hideHud = !G.hideHud; $('hud').style.visibility = G.hideHud ? 'hidden' : ''; break;
+    case 'screenshot': G.wantShot = true; break;
+    case 'fly': if (G.mode === 'creative') toggleFly(); break;
+    case 'attack': G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
+    case 'use': G.useCd = 0; break;
+    case 'pick': pickBlock(); break;
+    case 'jump':
+      if (G.mode === 'creative') { const now = performance.now(); if (now - G.lastSpace < 280) toggleFly(); G.lastSpace = now; }
+      break;
+    case 'forward': { const now = performance.now(); if (now - G.lastFwd < 260) G.sprintLatch = true; G.lastFwd = now; break; }
+  }
+}
+function toggleFly() { const P = G.player; P.flying = !P.flying; P.vy = 0; UI.toast(P.flying ? 'Flying' : 'Walking'); }
+function selChanged() { UI.renderHotbar(); const s = heldStack(); UI.itemName(s ? itemName(s.id) : ''); G.equip = 1; }
+function dropHeld() {
+  const s = heldStack(); if (!s) return;
+  const P = G.player, d = lookDir(P);
+  const n = G.pressed.has('ControlLeft') ? s.count : 1;
+  const drop = makeDrop(s.id, n, P.x + d[0] * 0.4, eyeY(P) - 0.3, P.z + d[2] * 0.4, s.dur, true);
+  drop.vx = d[0] * 5; drop.vy = d[1] * 5 + 2; drop.vz = d[2] * 5;
+  G.drops.push(drop);
+  s.count -= n; if (s.count <= 0) G.inv.slots[G.sel] = null;
+  UI.renderHotbar();
+}
+G.dropItem = (id, count, dur) => { const P = G.player; if (!P) return; G.drops.push(makeDrop(id, count, P.x, P.y + 1.2, P.z, dur, true)); };
+function pickBlock() {
+  const t = G.target; if (!t) return;
+  let id = t.id;
+  if (id === B.FURNACE_LIT) id = B.FURNACE; if (id === B.WHEAT) id = I.SEEDS; if (id === B.FARMLAND) id = B.DIRT;
+  for (let i = 0; i < 9; i++) if (G.inv.slots[i] && G.inv.slots[i].id === id) { G.sel = i; selChanged(); return; }
+  if (G.mode === 'creative') { G.inv.slots[G.sel] = mkStack(id, maxStack(id)); selChanged(); return; }
+  for (let i = 9; i < 36; i++) if (G.inv.slots[i] && G.inv.slots[i].id === id) { const t2 = G.inv.slots[G.sel]; G.inv.slots[G.sel] = G.inv.slots[i]; G.inv.slots[i] = t2; selChanged(); return; }
+}
+
+// ── survival rules ──
+function damage(amount, cause, opts = {}) {
+  const P = G.player;
+  if (G.mode === 'creative' || G.state === 'dead' || amount <= 0) return;
+  if (!opts.raw) {
+    const pts = G.inv.armorPoints();
+    amount *= 1 - Math.min(20, pts) * 0.04;
+    if (pts) G.inv.armor.forEach((s, i) => { if (s) { s.dur -= 1; if (s.dur <= 0) { UI.toast(`${itemName(s.id)} broke`, s.id, true); G.inv.armor[i] = null; } } });
+  }
+  P.health = Math.max(0, P.health - amount);
+  P.exh += 0.1;
+  UI.flash('hurt'); UI.renderVitals(); Sound.play('hurt');
+  if (P.health <= 0) die(cause);
+}
+function die(cause) {
+  const P = G.player;
+  G.state = 'dead'; G.pressed.clear();
+  G.lastDeath = { x: Math.floor(P.x), y: Math.floor(P.y), z: Math.floor(P.z) };
+  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
+  Sound.play('death');
+  if (!G.rules.keepInventory && G.mode === 'survival') {
+    const all = [...G.inv.slots, ...G.inv.armor].filter(Boolean);
+    for (const s of all) G.drops.push(makeDrop(s.id, s.count, P.x, P.y + 0.5, P.z, s.dur));
+    G.inv = new Inventory(36);
+    $('deathNote').textContent = 'Your items were dropped where you died.';
+  } else $('deathNote').textContent = 'Your inventory is kept.';
+  $('deathCause').textContent = `${cause} (at ${G.lastDeath.x}, ${G.lastDeath.y}, ${G.lastDeath.z})`;
+  UI.show('scr-dead');
+}
+function eat(stack) {
+  const info = ITEMS[stack.id], P = G.player;
+  if (!info || !info.food || P.hunger >= 20) return false;
+  P.hunger = Math.min(20, P.hunger + info.food);
+  stack.count--; if (!stack.count) G.inv.slots[G.sel] = null;
+  UI.renderVitals(); UI.renderHotbar(); Sound.play('eat');
+  return true;
+}
+function wearTool(amount) {
+  const s = heldStack(); if (!s || s.dur === undefined || G.mode === 'creative') return;
+  const full = ITEMS[s.id].dur, before = s.dur;
+  s.dur -= amount;
+  if (before >= full * 0.1 && s.dur < full * 0.1 && s.dur > 0) UI.toast(`${itemName(s.id)} is about to break`, s.id, true);
+  if (s.dur <= 0) { UI.toast(`${itemName(s.id)} broke`, s.id, true); G.inv.slots[G.sel] = null; Sound.play('break', { mat: 'wood' }); }
+  UI.renderHotbar();
+}
+function give(id, n = 1, dur, at) {
+  if (!id || n <= 0) return;
+  if (at && !Settings.d.autoCollect) { G.drops.push(makeDrop(id, n, at[0], at[1], at[2], dur)); return; }
+  const left = G.inv.add(id, n, dur);
+  if (left < n) { UI.toast(`+${n - left} ${itemName(id)}`, id); Sound.play('pop', { vol: 0.5 }); }
+  if (left) { G.dropItem(id, left, dur); UI.toast('Inventory full', id, true); }
+  UI.renderHotbar();
+}
+function burst(x, y, z, tile, n, opts = {}) {
+  if (Settings.d.particles === 'off') return;
+  if (Settings.d.particles === 'reduced') n = Math.ceil(n / 3);
+  const L = G.world.light(Math.floor(x), Math.floor(y), Math.floor(z));
+  for (let i = 0; i < n; i++) G.renderer.particles.spawn(x + (Math.random() - 0.5) * 0.8, y + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8, Object.assign({ tile, light: Math.max(L.sky / 15 * G.sky.daylight, L.blk / 15) }, opts));
+}
+
+// ── targeting / interaction ──
+function lookDir(P) { const cp = Math.cos(P.pitch); return [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp]; }
+function updateTarget() {
+  const P = G.player, d = lookDir(P), ey = eyeY(P);
+  const hit = raycastVoxel(G.world, P.x, ey, P.z, d[0], d[1], d[2], REACH);
+  let best = null, bd = hit ? hit.dist : REACH;
+  for (const m of G.mobs) { if (m.dead) continue; const t = rayEntity(P.x, ey, P.z, d[0], d[1], d[2], m); if (t !== null && t < bd) { bd = t; best = m; } }
+  G.mobTarget = best; G.target = best ? null : hit;
+}
+function attackMob(m) {
+  const s = heldStack(), info = s && ITEMS[s.id], P = G.player;
+  let dmg = info && info.dmg ? info.dmg : 1;
+  const crit = !P.onGround && P.vy < -1 && !P.liquid;
+  if (crit) dmg *= 1.5;
+  m.hp -= dmg; m.hurt = 0.35; G.atkCd = 0.42; m.angry = 30;
+  const dx = m.x - P.x, dz = m.z - P.z, l = Math.hypot(dx, dz) || 1;
+  m.kbx = (dx / l) * 7; m.kbz = (dz / l) * 7; m.vy = 5.5;
+  if (!MOB_TYPES[m.type].hostile) { m.panic = 4; m.ai = 0; }
+  if (info && info.tool) wearTool(info.tool.type === 'sword' ? 1 : 2);
+  P.exh += 0.1;
+  Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
+  if (crit) burst(m.x, m.y + m.h * 0.7, m.z, WHITE_TILE, 8, { color: [1, 0.9, 0.5], size: 0.07 });
+  if (m.hp <= 0) {
+    m.dead = 0.001;
+    for (const [id, n] of MOB_TYPES[m.type].drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, m.x, m.y + 0.5, m.z));
+    burst(m.x, m.y + m.h * 0.5, m.z, WHITE_TILE, 12, { color: [0.85, 0.85, 0.85], vy: 1, grav: -1, size: 0.15, life: 0.8 });
+  }
+}
+const SUPPORT_OK = (id, below) => {
+  const s = BLOCKS[id].support;
+  if (!s || s === 'attach') return true;
+  return s.includes(below);
+};
+function removeBlockAt(x, y, z, byPlayer) {
+  const w = G.world, id = w.getBlock(x, y, z), meta = w.getMeta(x, y, z);
+  const held = heldStack(), at = [x + 0.5, y + 0.5, z + 0.5];
+  if (G.mode === 'survival' && (byPlayer ? canHarvest(id, held) : true)) for (const [did, n] of blockDrops(id, meta, Math.random(), byPlayer ? held : null)) give(did, n, undefined, at);
+  const k = `${x},${y},${z}`;
+  if (id === B.FURNACE || id === B.FURNACE_LIT) { const f = w.furnaces.get(k); if (f) for (const s of [f.input, f.fuel, f.output]) if (s) G.drops.push(makeDrop(s.id, s.count, ...at, s.dur)); w.furnaces.delete(k); }
+  if (id === B.CHEST) { const c = w.chests.get(k); if (c) for (const s of c.slots) if (s) G.drops.push(makeDrop(s.id, s.count, ...at, s.dur)); w.chests.delete(k); }
+  let fill = 0;
+  for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) if (w.getBlock(x + dx, y + dy, z + dz) === B.WATER) fill = B.WATER;
+  w.setBlock(x, y, z, fill);
+  burst(x + 0.5, y + 0.5, z + 0.5, BLOCKS[id].tex[1], 18);
+  // things that were resting on or hanging from this block break too
+  const above = w.getBlock(x, y + 1, z);
+  if (above && BLOCKS[above].support && (BLOCKS[above].support !== 'attach' || w.getMeta(x, y + 1, z) === 0)) removeBlockAt(x, y + 1, z, false);
+  for (let f = 0; f < 4; f++) {
+    const [dx, dz] = FACING_DIR[f], nx = x - dx, nz = z - dz;
+    if (w.getBlock(nx, y, nz) === B.TORCH && w.getMeta(nx, y, nz) === f + 1) removeBlockAt(nx, y, nz, false);
+  }
+}
+function breakBlock(t) {
+  const id = t.id, held = heldStack();
+  Sound.play('break', { mat: BLOCKS[id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5] });
+  if (G.mode === 'survival') {
+    const tool = toolOf(held);
+    if (tool && BLOCKS[id].hard > 0) wearTool(tool.type === 'sword' ? 2 : 1);
+    G.player.exh += 0.005; G.stats.mined++;
+  }
+  removeBlockAt(t.x, t.y, t.z, true);
+}
+function updateBreaking(dt) {
+  const b = G.brk;
+  b.cd -= dt; b.snd -= dt;
+  const t = G.target;
+  if (!act('attack') || !t) { b.key = ''; b.p = 0; return; }
+  if (G.mobTarget) return;
+  const key = `${t.x},${t.y},${t.z}`;
+  if (G.mode === 'creative') { if (b.cd <= 0) { breakBlock(t); b.cd = 0.2; G.swingT = 0.001; } return; }
+  if (b.cd > 0) return;
+  const bt = breakTime(t.id, heldStack());
+  if (bt === Infinity) { b.p = 0; return; }
+  if (key !== b.key) { b.key = key; b.p = 0; }
+  b.p += dt / bt;
+  if (G.swingT <= 0) G.swingT = 0.001;
+  if (b.snd <= 0) { b.snd = 0.24; Sound.play('dig', { mat: BLOCKS[t.id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5], vol: 0.6 }); if (Math.random() < 0.5) burst(t.x + 0.5 + t.nx * 0.5, t.y + 0.5 + t.ny * 0.5, t.z + 0.5 + t.nz * 0.5, BLOCKS[t.id].tex[1], 2); }
+  if (b.p >= 1) { breakBlock(t); b.key = ''; b.p = 0; b.cd = 0.15; }
+}
+function facingFromYaw(yaw) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw); // direction pointing back at the player
+  return Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 3 : 1) : (fz > 0 ? 0 : 2);
+}
+function sleepIn(x, y, z) {
+  const P = G.player;
+  G.spawn = { x: x + 0.5, z: z + 0.5, h: y };
+  if (G.sky.daylight > 0.5 && G.weather.rain < 0.8) { UI.toast('Spawn point set. You can only sleep at night.'); return; }
+  if (G.mobs.some((m) => !m.dead && MOB_TYPES[m.type].hostile && Math.hypot(m.x - P.x, m.y - P.y, m.z - P.z) < 10)) { UI.toast("You can't sleep with monsters nearby", 0, true); return; }
+  G.sleeping = 2.6; $('fade').style.opacity = 1; Sound.play('chime');
+}
+function updateUse(dt) {
+  G.useCd -= dt;
+  if (!act('use') || G.useCd > 0) return;
+  G.useCd = 0.25;
+  const w = G.world, P = G.player, held = heldStack(), info = held && ITEMS[held.id];
+  // shears on sheep
+  if (G.mobTarget && info && info.tool && info.tool.type === 'shears' && G.mobTarget.type === 'sheep' && !G.mobTarget.sheared) {
+    const m = G.mobTarget; m.sheared = true; m.regrow = 120 + Math.random() * 120;
+    G.drops.push(makeDrop(B.WOOL, 1 + Math.floor(Math.random() * 3), m.x, m.y + 1, m.z)); wearTool(1); Sound.play('sheep', { pos: [m.x, m.y, m.z] }); G.swingT = 0.001; return;
+  }
+  const t = G.target;
+  if (t && BLOCKS[t.id].interact && !(P.sneak && held)) {
+    G.pressed.delete(Settings.d.keys.use);
+    const k = `${t.x},${t.y},${t.z}`, kind = BLOCKS[t.id].interact;
+    if (kind === 'table') openContainer('table');
+    else if (kind === 'furnace') { if (!w.furnaces.has(k)) w.furnaces.set(k, newFurnace()); openContainer('furnace', { f: w.furnaces.get(k), fkey: k }); }
+    else if (kind === 'chest') { if (!w.chests.has(k)) w.chests.set(k, { slots: new Array(27).fill(null) }); openContainer('chest', { chest: w.chests.get(k) }); }
+    else if (kind === 'bed') sleepIn(t.x, t.y, t.z);
+    return;
+  }
+  if (info && info.food && G.mode === 'survival') { if (eat(held)) G.swingT = 0.001; return; }
+  // buckets
+  if (held && held.id === I.BUCKET) {
+    const d = lookDir(P), lh = raycastVoxel(w, P.x, eyeY(P), P.z, d[0], d[1], d[2], REACH, true);
+    if (lh && (lh.id === B.WATER || lh.id === B.LAVA)) {
+      w.setBlock(lh.x, lh.y, lh.z, 0);
+      const full = lh.id === B.WATER ? I.WATER_BUCKET : I.LAVA_BUCKET;
+      if (G.mode === 'survival') { held.count--; if (!held.count) G.inv.slots[G.sel] = mkStack(full); else give(full, 1); }
+      Sound.play(lh.id === B.WATER ? 'splash' : 'fizz', { vol: 0.6 }); UI.renderHotbar();
+    }
+    return;
+  }
+  if (!t) return;
+  // hoe tills grass/dirt
+  if (info && info.tool && info.tool.type === 'hoe') {
+    if ((t.id === B.GRASS || t.id === B.DIRT) && t.ny === 1 && w.getBlock(t.x, t.y + 1, t.z) === 0) {
+      w.setBlock(t.x, t.y, t.z, B.FARMLAND); wearTool(1); Sound.play('step', { mat: 'gravel' }); G.swingT = 0.001;
+    } else if (t.id === B.TALL_GRASS && w.getBlock(t.x, t.y - 1, t.z) === B.GRASS) {
+      removeBlockAt(t.x, t.y, t.z, true); w.setBlock(t.x, t.y - 1, t.z, B.FARMLAND); wearTool(1); G.swingT = 0.001;
+    }
+    return;
+  }
+  const placeId = held ? (isBlockId(held.id) ? held.id : info && info.places) : 0;
+  if (!placeId) return;
+  let x = t.x + t.nx, y = t.y + t.ny, z = t.z + t.nz;
+  const tb = BLOCKS[t.id];
+  if (tb.replace && t.id !== B.WATER && t.id !== B.LAVA) { x = t.x; y = t.y; z = t.z; }
+  // slab on slab of the same kind makes a full block
+  if (BLOCKS[placeId].slabOf && t.id === placeId && t.ny === 1) { w.setBlock(t.x, t.y, t.z, BLOCKS[placeId].slabOf); consumePlaced(held, info); Sound.play('place', { mat: BLOCKS[placeId].sound }); G.swingT = 0.001; return; }
+  if (y < 0 || y >= CH) return;
+  const cur = w.getBlock(x, y, z);
+  if (cur !== 0 && !BLOCKS[cur].replace) return;
+  const pb = BLOCKS[placeId];
+  const below = w.getBlock(x, y - 1, z);
+  let meta = 0;
+  if (pb.support === 'attach') {
+    if (t.ny === 1 && T_SOLID[w.getBlock(x, y - 1, z)]) meta = 0;
+    else if (t.ny === 0) { const f = [[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([dx, dz]) => dx === t.nx && dz === t.nz); if (f < 0 || !T_SOLID[t.id]) return; meta = 1 + [2, 3, 0, 1][f]; }
+    else return;
+  } else if (!SUPPORT_OK(placeId, below)) return;
+  if (pb.facing) meta = facingFromYaw(P.yaw);
+  if (pb.solid) {
+    if (boxOverlapsBlock(P, x, y, z)) return;
+    for (const m of G.mobs) if (!m.dead && boxOverlapsBlock(m, x, y, z)) return;
+  }
+  if (cur && BLOCKS[cur].replace && cur !== B.WATER && cur !== B.LAVA) removeBlockAt(x, y, z, false);
+  w.setBlock(x, y, z, placeId, meta);
+  if (placeId === B.FURNACE) w.furnaces.set(`${x},${y},${z}`, newFurnace());
+  Sound.play('place', { mat: pb.sound, pos: [x + 0.5, y + 0.5, z + 0.5] });
+  consumePlaced(held, info);
+  G.swingT = 0.001;
+}
+function consumePlaced(held, info) {
+  if (G.mode !== 'survival') return;
+  if (info && info.empties) { G.inv.slots[G.sel] = mkStack(info.empties); }
+  else { held.count--; if (!held.count) G.inv.slots[G.sel] = null; }
+  UI.renderHotbar();
+}
+
+// ── player movement ──
+function updatePlayer(dt) {
+  const P = G.player, w = G.world, S = Settings.d;
+  if (!w.isReady(Math.floor(P.x), Math.floor(P.z))) return;
+  const ui = G.state !== 'play';
+  const fwd = ui ? 0 : (act('forward') ? 1 : 0) - (act('back') ? 1 : 0);
+  const str = ui ? 0 : (act('right') ? 1 : 0) - (act('left') ? 1 : 0);
+  if (!ui) {
+    const k = G.pressed;
+    P.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 2.4 * dt;
+    P.pitch = clamp(P.pitch + ((k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0)) * 1.8 * dt, -1.55, 1.55);
+  }
+  if (fwd <= 0) G.sprintLatch = false;
+  P.liquid = liquidAt(w, P);
+  P.sneak = !ui && act('sneak') && !P.flying;
+  const canSprint = G.mode === 'creative' || P.hunger > 6;
+  const sprint = !ui && (act('sprint') || G.sprintLatch) && fwd > 0 && canSprint && !P.liquid && !P.flying && !P.sneak;
+  const speed = P.flying ? (sprint || act('sprint') && fwd > 0 ? 18 : 10.5) : P.liquid === 'lava' ? 1.4 : P.liquid ? 2.4 : P.sneak ? 1.3 : sprint ? 5.7 : 4.3;
+  let mx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * str, mz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * str;
+  const ml = Math.hypot(mx, mz); if (ml > 0) { mx /= ml; mz /= ml; }
+  const a = 1 - Math.exp(-(P.onGround || P.flying || P.liquid ? 14 : 4) * dt);
+  P.vx += (mx * speed + P.kbx - P.vx) * a; P.vz += (mz * speed + P.kbz - P.vz) * a;
+  P.kbx *= Math.pow(0.01, dt); P.kbz *= Math.pow(0.01, dt);
+  const jump = !ui && act('jump'), down = !ui && act('sprint');
+  if (P.flying) {
+    const target = (jump ? 8 : 0) - (down ? 8 : 0);
+    P.vy += (target - P.vy) * (1 - Math.exp(-12 * dt));
+  } else if (P.liquid) {
+    P.vy -= GRAVITY * (P.liquid === 'lava' ? 0.3 : 0.22) * dt;
+    if (jump) P.vy = Math.min(P.vy + 26 * dt, P.liquid === 'lava' ? 2 : 3.4);
+    P.vy *= Math.exp(-2.2 * dt);
+    if (jump && P.hitWall) P.vy = 6.5;
+  } else {
+    P.vy = Math.max(P.vy - GRAVITY * dt, -TERMINAL);
+    if ((jump || (S.autoJump && P.hitWall && fwd > 0)) && P.onGround) { P.vy = 8.6; P.exh += sprint ? 0.2 : 0.05; }
+  }
+  const wasGround = P.onGround, ox = P.x, oy = P.y, oz = P.z;
+  moveEntity(w, P, dt, P.flying ? 0 : 0.6);
+  // sneaking keeps you from stepping off ledges
+  if (P.sneak && wasGround && !P.onGround && P.vy <= 0) {
+    const probe = { x: P.x, y: oy, z: P.z, w: P.w, h: P.h };
+    if (!supportedAt(w, probe, P.x, oz)) P.x = ox;
+    if (!supportedAt(w, probe, P.x, P.z)) P.z = oz;
+    P.y = oy; P.vy = 0; P.onGround = true; P.fallStart = oy;
+  }
+  if (P.flying && P.onGround && G.mode === 'creative' && down) P.flying = false;
+  // footsteps
+  if (P.onGround && ml > 0 && !P.liquid) {
+    G.stepDist += Math.hypot(P.x - ox, P.z - oz);
+    if (G.stepDist > (sprint ? 2.1 : 1.7)) { G.stepDist = 0; const under = w.getBlock(Math.floor(P.x), Math.floor(P.y - 0.2), Math.floor(P.z)); if (under) Sound.play('step', { mat: BLOCKS[under].sound, vol: P.sneak ? 0.25 : 0.55 }); }
+  } else if (P.liquid === 'water' && ml > 0) { G.stepDist += dt; if (G.stepDist > 0.7) { G.stepDist = 0; Sound.play('swim', { vol: 0.5 }); } }
+  // landing, fall damage, splashes
+  if (P.onGround || P.liquid || P.flying) {
+    const fall = P.fallStart - P.y;
+    if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > 3.5) damage(Math.floor(fall - 3), 'You hit the ground too hard.', { raw: true });
+    if (P.liquid === 'water' && fall > 2) { Sound.play('splash', { vol: Math.min(1, fall / 8) }); burst(P.x, P.y + 0.3, P.z, TILE.water, 10, { vy: 4 }); }
+    P.fallStart = P.y;
+  } else P.fallStart = Math.max(P.fallStart, P.y);
+  // fire and lava
+  if (P.liquid === 'lava') { P.fireT = 4; P.lavaT -= dt; if (P.lavaT <= 0) { P.lavaT = 0.5; damage(4, 'You tried to swim in lava.'); Sound.play('fizz'); } }
+  if (P.liquid === 'water') P.fireT = 0;
+  if (P.fireT > 0) { P.fireT -= dt; P.fireDmgT -= dt; if (P.fireDmgT <= 0 && P.liquid !== 'lava') { P.fireDmgT = 1; damage(1, 'You burned to death.', { raw: true }); } if (Math.random() < dt * 20) burst(P.x, P.y + Math.random() * 1.6, P.z, WHITE_TILE, 1, { color: [1, 0.55, 0.15], glow: true, grav: -3, life: 0.4, size: 0.12 }); }
+  // hunger, regen, breath
+  if (G.mode === 'survival') {
+    const diff = G.rules.difficulty;
+    const moving = ml > 0 && (P.onGround || P.liquid);
+    if (diff !== 'peaceful') P.exh += dt * (1 / 90 + (moving ? 1 / 120 : 0) + (sprint ? 1 / 14 : 0)) * (diff === 'hard' ? 1.3 : diff === 'easy' ? 0.7 : 1);
+    if (P.exh >= 1) { P.exh -= 1; P.hunger = Math.max(0, P.hunger - 1); UI.renderVitals(); }
+    P.regenT += dt;
+    if (P.regenT >= (diff === 'peaceful' ? 1 : 3)) {
+      P.regenT = 0;
+      if ((P.hunger >= 18 || diff === 'peaceful') && P.health < 20) { P.health = Math.min(20, P.health + 1); P.exh += 0.6; UI.renderVitals(); }
+      else if (P.hunger <= 0 && P.health > (diff === 'hard' ? 0 : diff === 'normal' ? 1 : 10)) damage(1, 'You starved.', { raw: true });
+    }
+    const head = w.getBlock(Math.floor(P.x), Math.floor(eyeY(P)), Math.floor(P.z));
+    if (head === B.WATER) { P.air -= dt; if (P.air <= 0) { P.air = 0; P.drownT += dt; if (P.drownT >= 1) { P.drownT = 0; damage(2, 'You ran out of air.', { raw: true }); } } }
+    else P.air = Math.min(P.maxAir, P.air + dt * 4);
+    UI.renderVitals();
+  }
+  P.fov += ((sprint || (P.flying && act('sprint') && fwd > 0) ? 10 : 0) - P.fov) * (1 - Math.exp(-8 * dt));
+  if (ml > 0 && P.onGround) G.bob += dt * (sprint ? 13 : P.sneak ? 6 : 10);
+}
+
+// ── mobs, drops, ticks, weather ──
+function effectiveLight(x, y, z) { const L = G.world.light(x, y, z); return Math.max(L.blk, Math.round(L.sky * G.sky.daylight)); }
+function updateMobs(dt) {
+  const P = G.player, w = G.world, diff = G.rules.difficulty;
+  const canTarget = G.mode === 'survival' && G.state !== 'dead' && diff !== 'peaceful';
+  for (const m of G.mobs) {
+    if (!w.isReady(Math.floor(m.x), Math.floor(m.z))) continue;
+    const lx = Math.floor(m.x), ly = Math.floor(m.y + m.h * 0.6), lz = Math.floor(m.z);
+    const L = w.light(lx, ly, lz);
+    m.sky = L.sky / 15; m.blk = L.blk / 15;
+    const r = updateMob(w, m, dt, P, { canTarget, dark: effectiveLight(lx, ly, lz) <= 7 });
+    if (r === 'attack') {
+      damage(MOB_TYPES[m.type].dmg * DIFF_MUL[diff], m.type === 'spider' ? 'A spider got you.' : 'A zombie got you.');
+      const dx = P.x - m.x, dz = P.z - m.z, l = Math.hypot(dx, dz) || 1;
+      P.kbx = (dx / l) * 8; P.kbz = (dz / l) * 8; P.vy = Math.max(P.vy, 5);
+    }
+    m.burn = 0;
+    if (m.type === 'zombie' && !m.dead && G.sky.daylight > 0.75 && L.sky >= 14 && G.weather.rain < 0.5) {
+      m.burn = 1; m.burnT = (m.burnT || 0) + dt;
+      if (m.burnT > 0.6) { m.burnT = 0; m.hp -= 2; m.hurt = 0.2; if (m.hp <= 0) m.dead = 0.001; }
+      if (Math.random() < dt * 12) burst(m.x, m.y + Math.random() * m.h, m.z, WHITE_TILE, 1, { color: [1, 0.55, 0.15], glow: true, grav: -3, life: 0.4, size: 0.12 });
+    }
+    if (m.liquid === 'lava' && !m.dead) { m.hp -= dt * 8; m.hurt = 0.1; if (m.hp <= 0) m.dead = 0.001; }
+    m.soundT -= dt;
+    if (m.soundT <= 0 && !m.dead) { m.soundT = 6 + Math.random() * 14; Sound.play(m.type, { pos: [m.x, m.y + 1, m.z], vol: 0.7 }); }
+  }
+  G.mobs = G.mobs.filter((m) => {
+    const d = Math.hypot(m.x - P.x, m.z - P.z);
+    if (MOB_TYPES[m.type].hostile && (diff === 'peaceful' || d > 72)) return false;
+    return m.dead < 0.8 && d < 110 && m.y > -20;
+  });
+  G.spawnT -= dt;
+  if (G.spawnT > 0) return;
+  G.spawnT = 1;
+  const count = (hostile) => G.mobs.filter((m) => MOB_TYPES[m.type].hostile === hostile).length;
+  const pick = (pairs) => { let r = Math.random(); for (const [t, p] of pairs) { if ((r -= p) <= 0) return t; } return pairs[0][0]; };
+  if (count(false) < 10) {
+    for (let i = 0; i < 4; i++) {
+      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 32;
+      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
+      if (!w.isReady(x, z)) continue;
+      const y = w.surfaceY(x, z);
+      if (w.getBlock(x, y, z) !== B.GRASS || w.light(x, y + 1, z).sky < 12) continue;
+      const type = pick([['pig', 0.4], ['cow', 0.3], ['sheep', 0.3]]);
+      const herd = 1 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < herd; k++) { const hx = x + Math.floor(Math.random() * 3) - 1, hz = z + Math.floor(Math.random() * 3) - 1, hy = w.surfaceY(hx, hz); if (w.getBlock(hx, hy + 1, hz) === 0 && w.getBlock(hx, hy + 2, hz) === 0 && T_SOLID[w.getBlock(hx, hy, hz)]) G.mobs.push(makeMob(type, hx + 0.5, hy + 1, hz + 0.5)); }
+      break;
+    }
+  }
+  if (diff !== 'peaceful' && count(true) < 10) {
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 24;
+      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
+      if (!w.isReady(x, z)) continue;
+      const surf = w.surfaceY(x, z);
+      const y = Math.random() < 0.5 ? surf + 1 : clamp(Math.floor(P.y + (Math.random() - 0.5) * 32), 2, surf);
+      if (w.getBlock(x, y, z) !== 0 || w.getBlock(x, y + 1, z) !== 0 || !T_SOLID[w.getBlock(x, y - 1, z)] || w.getBlock(x, y - 1, z) === B.LEAVES) continue;
+      if (effectiveLight(x, y, z) > 6) continue;
+      G.mobs.push(makeMob(pick([['zombie', 0.62], ['spider', 0.38]]), x + 0.5, y, z + 0.5));
+      break;
+    }
+  }
+}
+function updateDrops(dt) {
+  const P = G.player, w = G.world;
+  for (const d of G.drops) {
+    if (!w.isReady(Math.floor(d.x), Math.floor(d.z))) continue;
+    const L = w.light(Math.floor(d.x), Math.floor(d.y + 0.2), Math.floor(d.z)); d.sky = L.sky / 15; d.blk = L.blk / 15;
+    const canTake = G.state !== 'dead' && G.inv.room(d.id) > 0;
+    if (updateDrop(w, d, dt, P, canTake)) {
+      const left = G.inv.add(d.id, d.count, d.dur);
+      if (left < d.count) { Sound.play('pop', { vol: 0.45 }); UI.renderHotbar(); }
+      d.count = left; if (!left) d.gone = true;
+    }
+    if (d.age > 300 || d.y < -20 || liquidAt(w, d, 0.1) === 'lava') d.gone = true;
+  }
+  G.drops = G.drops.filter((d) => !d.gone);
+}
+function randomTicks(dt) {
+  const w = G.world, P = G.player, pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
+  for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+    const c = w.getChunk(pcx + dx, pcz + dz);
+    if (!c || !c.ticks || !c.ticks.length) continue;
+    for (const i of c.ticks) {
+      if (Math.random() > dt / 25) continue;
+      const lx = i & 15, lz = (i >> 4) & 15, y = i >> 8, x = c.cx * CS + lx, z = c.cz * CS + lz;
+      const id = c.b[i];
+      if (id === B.WHEAT && c.m[i] < 7 && effectiveLight(x, y, z) >= 8) w.setMeta(x, y, z, c.m[i] + 1);
+      else if ((id === B.OAK_SAPLING || id === B.BIRCH_SAPLING || id === B.PINE_SAPLING) && Math.random() < 0.35 && w.light(x, y, z).sky >= 10) growTree(id, x, y, z);
+    }
+  }
+}
+function growTree(id, x, y, z) {
+  const w = G.world, kind = id === B.PINE_SAPLING ? 'pine' : id === B.BIRCH_SAPLING ? 'birch' : 'oak';
+  for (let dy = 1; dy <= 6; dy++) if (w.getBlock(x, y + dy, z) !== 0 && !isLeaf(w.getBlock(x, y + dy, z))) return;
+  w.setBlock(x, y, z, 0);
+  w.gen.placeTree(kind, x, y - 1, z, (bx, by, bz, bid, onlyAir) => { const cur = w.getBlock(bx, by, bz); if (onlyAir && cur !== 0 && !BLOCKS[cur].replace) return; if (bid === B.DIRT) return; w.setBlock(bx, by, bz, bid); });
+}
+function updateFurnaces(dt) {
+  const w = G.world;
+  for (const [k, f] of w.furnaces) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (!w.isReady(x, z)) continue;
+    const burning = tickFurnace(f, dt), id = w.getBlock(x, y, z);
+    if (burning && id === B.FURNACE) w.setBlock(x, y, z, B.FURNACE_LIT, w.getMeta(x, y, z));
+    else if (!burning && id === B.FURNACE_LIT) w.setBlock(x, y, z, B.FURNACE, w.getMeta(x, y, z));
+  }
+}
+function climateAt(x, z) {
+  const k = x + ',' + z;
+  let c = G.colCache.get(k);
+  if (!c) { if (G.colCache.size > 4000) G.colCache.clear(); c = { cold: G.world.gen.climate(x, z).t < -0.2 }; G.colCache.set(k, c); }
+  return c;
+}
+function updateWeather(dt, cam) {
+  const W = G.weather, S = Settings.d;
+  W.timer -= dt;
+  if (W.timer <= 0) { W.target = W.target > 0 ? 0 : 1; W.timer = W.target ? 150 + Math.random() * 250 : 400 + Math.random() * 700; }
+  W.rain += (W.target - W.rain) * (1 - Math.exp(-dt / 8));
+  if (W.rain > 0.85 && G.state === 'play') {
+    W.thunderT -= dt;
+    if (W.thunderT <= 0) { W.thunderT = 25 + Math.random() * 50; W.flash = 1; setTimeout(() => Sound.play('thunder', { vol: 0.9 }), 400 + Math.random() * 1600); }
+  }
+  W.flash = Math.max(0, W.flash - dt * 3);
+  const want = !S.weather || W.rain < 0.05 ? 0 : Math.floor((S.particles === 'reduced' ? 450 : 1100) * W.rain);
+  const drops = W.drops, w = G.world;
+  while (drops.length > want) drops.pop();
+  const R = 20, tr = tileRect(WHITE_TILE);
+  const spawnDrop = (d, fresh) => {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
+    d.x = cam.x + Math.cos(a) * r; d.z = cam.z + Math.sin(a) * r;
+    const gx = Math.floor(d.x), gz = Math.floor(d.z);
+    d.ground = (w.isReady(gx, gz) ? w.surfaceY(gx, gz) : 0) + 1;
+    d.snow = climateAt(gx, gz).cold;
+    d.y = cam.y + 14 + (fresh ? Math.random() * 22 - 18 : Math.random() * 6);
+    d.vy = d.snow ? 1.6 + Math.random() : 16 + Math.random() * 5;
+    d.ph = Math.random() * 6;
+  };
+  while (drops.length < want) { const d = {}; spawnDrop(d, true); drops.push(d); }
+  for (const d of drops) {
+    d.y -= d.vy * dt;
+    if (d.snow) d.x += Math.sin(G.renderTime * 1.3 + d.ph) * dt * 0.6;
+    if (d.y < d.ground || Math.hypot(d.x - cam.x, d.z - cam.z) > R + 4) {
+      if (!d.snow && d.y < d.ground && Math.random() < 0.08 && S.particles === 'all' && d.ground > cam.y - 12) G.renderer.particles.spawn(d.x, d.ground + 0.02, d.z, { tile: WHITE_TILE, color: [0.6, 0.7, 0.9], vy: 1.5, life: 0.25, size: 0.05, grav: 12 });
+      spawnDrop(d, false);
+    }
+    const L = w.light(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z));
+    d.q = d.snow
+      ? { x: d.x, y: d.y, z: d.z, w: 0.09, h: 0.09, u0: tr[0], v0: tr[1], u1: tr[2], v1: tr[3], c: [1, 1, 1], sky: L.sky / 15, blk: L.blk / 15 }
+      : { x: d.x, y: d.y, z: d.z, w: 0.035, h: 0.55, u0: tr[0], v0: tr[1], u1: tr[2], v1: tr[3], c: [0.62, 0.72, 0.92], sky: L.sky / 15, blk: L.blk / 15 };
+  }
+}
+function emitterParticles(dt) {
+  if (Settings.d.particles === 'off') return;
+  const w = G.world, P = G.player, pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const c = w.getChunk(pcx + dx, pcz + dz);
+    if (!c || !c.emit) continue;
+    for (const i of c.emit) {
+      if (c.b[i] !== B.TORCH || Math.random() > dt * 1.4) continue;
+      const m = c.m[i], x = c.cx * CS + (i & 15) + 0.5, z = c.cz * CS + ((i >> 4) & 15) + 0.5, y = (i >> 8);
+      let px = x, pz = z, py = y + 0.72;
+      if (m >= 1 && m <= 4) { const [fx, fz] = FACING_DIR[m - 1]; px += fx * 0.12; pz += fz * 0.12; py += 0.2; }
+      G.renderer.particles.spawn(px, py, pz, { tile: WHITE_TILE, color: [1, 0.7, 0.25], glow: true, vx: 0, vz: 0, vy: 0.3, grav: -0.5, life: 0.35, size: 0.06, collide: false });
+      if (Math.random() < 0.4) G.renderer.particles.spawn(px, py + 0.1, pz, { tile: WHITE_TILE, color: [0.35, 0.35, 0.35], vx: (Math.random() - 0.5) * 0.2, vz: (Math.random() - 0.5) * 0.2, vy: 0.6, grav: -0.4, life: 1.2, size: 0.07, collide: false });
+    }
+  }
+}
+
+// ── sky ──
+function skyState() {
+  const ang = G.time * Math.PI * 2, h = Math.sin(ang), rain = G.weather.rain;
+  const daylight = clamp(0.55 + h * 1.25, 0.2, 1) * (1 - rain * 0.35) + G.weather.flash * 0.6;
+  const dayTop = [0.36, 0.58, 0.92], dayHor = [0.7, 0.83, 0.97], nightTop = [0.01, 0.02, 0.06], nightHor = [0.04, 0.06, 0.13];
+  const t = smoothstep(-0.25, 0.3, h);
+  let top = nightTop.map((v, i) => lerp(v, dayTop[i], t)), hor = nightHor.map((v, i) => lerp(v, dayHor[i], t));
+  const duskAmt = clamp(1 - Math.abs(h) / 0.3, 0, 1);
+  const duskCol = [1.0, 0.5, 0.25];
+  hor = hor.map((v, i) => lerp(v, duskCol[i], duskAmt * 0.6));
+  const gray = (c, k) => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((v) => lerp(v, m * 0.85, k)); };
+  top = gray(top, rain * 0.8); hor = gray(hor, rain * 0.8);
+  const f = G.weather.flash; if (f > 0) { top = top.map((v) => v + f * 0.5); hor = hor.map((v) => v + f * 0.5); }
+  const sunDir = [Math.cos(ang), Math.sin(ang), 0];
+  const glow = [1.0 * duskAmt + 0.25 * t, 0.55 * duskAmt + 0.22 * t, 0.3 * duskAmt + 0.15 * t].map((v) => v * (1 - rain));
+  return { sunAngle: ang, daylight, skyTop: top, skyHorizon: hor, fogCol: hor, sunDir, glow, night: clamp(-h * 3, 0, 1) };
+}
+
+// ── main loop ──
+function frame(now) {
+  requestAnimationFrame(frame);
+  const S = Settings.d;
+  if (S.fpsCap > 0 && now - (G.lastDraw || 0) < 1000 / S.fpsCap - 1.5) return;
+  const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now; G.lastDraw = now;
+  G.renderTime = now / 1000;
+  G.fps = G.fps * 0.93 + (1 / Math.max(dt, 1e-3)) * 0.07;
+  const r = G.renderer, w = G.world;
+  if (!w) return;
+  const t0 = performance.now();
+  G.sky = skyState();
+  let cam, held = 0, showHand = false;
+  const P = G.player;
+  const playing = P && (G.state === 'play' || G.state === 'inv' || G.state === 'dead');
+  if (!P || G.state === 'title' || G.state === 'loading') {
+    G.time += dt / DAY_LENGTH * 0.5; G.orbit += dt * 0.05;
+    const sp = G.spawn;
+    if (G.state === 'title') stream(sp.x, sp.z, Math.min(S.rd, 6));
+    const R = 30, cx = sp.x + Math.cos(G.orbit) * R, cz = sp.z + Math.sin(G.orbit) * R, cy = G.orbitY || sp.h + 16;
+    cam = { x: cx, y: cy, z: cz, yaw: Math.atan2(-(sp.x - cx), -(sp.z - cz)), pitch: -0.32 };
+  } else {
+    if (playing) {
+      if (G.state !== 'dead') {
+        G.time += dt / DAY_LENGTH;
+        if (G.time >= 1) { G.time -= 1; G.day++; }
+        updateFurnaces(dt);
+        if (G.state === 'inv') UI.updateFurnaceUI();
+        updatePlayer(dt);
+        randomTicks(dt);
+      }
+      updateMobs(dt); updateDrops(dt);
+      if (G.state === 'play') {
+        updateTarget(); updateBreaking(dt); updateUse(dt);
+        G.atkCd -= dt;
+        if (act('attack') && G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget);
+      } else { G.target = null; G.mobTarget = null; }
+      G.saveT += dt; if (G.saveT > 60) { G.saveT = 0; saveGame(true); }
+      if (G.sleeping > 0) {
+        G.sleeping -= dt;
+        if (G.sleeping <= 1.2 && G.sleeping + dt > 1.2) { if (G.time > 0.5) G.day++; G.time = 0.02; G.weather.target = 0; G.weather.rain *= 0.3; G.mobs = G.mobs.filter((m) => !MOB_TYPES[m.type].hostile); saveGame(true); }
+        if (G.sleeping <= 0) $('fade').style.opacity = 0;
+      }
+    }
+    stream(P.x, P.z);
+    if (G.swingT > 0) { G.swingT += dt / 0.28; if (G.swingT >= 1) G.swingT = act('attack') && (G.brk.p > 0 || G.mode === 'creative') ? 0.001 : 0; }
+    G.equip = Math.max(0, G.equip - dt * 5);
+    const bobY = S.bob && P.onGround ? Math.sin(G.bob * 2) * 0.035 : 0;
+    cam = { x: P.x, y: eyeY(P) + bobY, z: P.z, yaw: P.yaw, pitch: P.pitch };
+    const hs = heldStack(); held = hs ? hs.id : 0; showHand = true;
+  }
+  updateWeather(dt, cam);
+  r.particles.update(dt, w);
+  if (P && G.state === 'play') emitterParticles(dt);
+  const camBlock = w.getBlock(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
+  const underwater = camBlock === B.WATER, inLava = camBlock === B.LAVA;
+  $('underwater').style.opacity = underwater ? 1 : 0;
+  $('lavaover').style.opacity = inLava || (P && P.fireT > 0 && G.state === 'play') ? (inLava ? 1 : 0.35) : 0;
+  const R = S.rd * CS, rainFog = 1 - G.weather.rain * 0.35;
+  const camL = w.light(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
+  const zoom = P && G.state === 'play' && act('zoom');
+  const fov = zoom ? S.fov / 3.5 : S.fov + (P ? P.fov : 0);
+  r.render({
+    cam, fov, world: w, mobs: G.mobs, drops: G.drops, daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
+    sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain,
+    fogNear: R * 0.55 * rainFog, fogFar: R * 0.95 * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
+    target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
+    handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
+    held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
+    weather: G.weather.drops.map((d) => d.q).filter(Boolean),
+    opts: { wave: S.wave, water: S.water, gamma: S.gamma },
+  });
+  if (G.wantShot) {
+    G.wantShot = false;
+    $('view').toBlob((b) => { if (b) { download(`voxelcraft-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`, b); UI.toast('Screenshot saved to your downloads folder'); } });
+  }
+  // ambience
+  if (Sound.ready) {
+    Sound.updateAmbient({
+      outdoor: P ? camL.sky / 15 : 1, depth: P && camL.sky <= 3 && cam.y < 44 ? 1 : 0, rain: G.weather.rain * (S.weather ? 1 : 0), underwater, height: cam.y, daylight: G.sky.daylight,
+      lava: 0,
+    }, dt, { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw });
+  }
+  // performance tracking & dynamic resolution
+  const ms = performance.now() - t0;
+  G.frameMs = G.frameMs * 0.9 + ms * 0.1;
+  G.perfT += dt; G.perfFrames++;
+  if (G.perfT >= 2) {
+    const fps = G.perfFrames / G.perfT, target = (S.fpsCap || 60) * 0.88;
+    if (S.dynRes && playing) {
+      if (fps < target && G.dynScale > 0.5) { G.dynScale = Math.max(0.5, G.dynScale - 0.1); resize(); }
+      else if (fps > target * 1.08 && G.dynScale < 1) { G.dynScale = Math.min(1, G.dynScale + 0.05); resize(); }
+    }
+    G.perfT = 0; G.perfFrames = 0;
+  }
+  if (P && G.state === 'play') {
+    G.biomeT = (G.biomeT || 0) + dt;
+    if (G.biomeT > 1) {
+      G.biomeT = 0;
+      const b = w.gen.column(Math.floor(P.x), Math.floor(P.z)).biome;
+      if (b !== G.lastBiome) { if (G.lastBiome !== -1 && G.lastBiome !== undefined) { const el = $('biomename'); el.textContent = BIOME_NAMES[b]; UI.flash('biomename', 2.5); } G.lastBiome = b; }
+    }
+  }
+  if (P && (G.debug || S.showCoords)) hudText(cam, camL);
+}
+function hudText(cam, camL) {
+  const P = G.player, w = G.world, facing = ['north', 'west', 'south', 'east'][((Math.round(P.yaw / (Math.PI / 2)) % 4) + 4) % 4];
+  const clock = `${String(Math.floor((G.time * 24 + 6) % 24)).padStart(2, '0')}:${String(Math.floor((G.time * 1440) % 60)).padStart(2, '0')}`;
+  if (G.debug) {
+    const col = w.gen.column(Math.floor(P.x), Math.floor(P.z)), r = G.renderer, t = G.target, gi = G.gpu;
+    $('debug').textContent =
+      `Voxelcraft ${VC.version} · ${G.fps.toFixed(0)} fps · ${G.frameMs.toFixed(1)} ms/frame · ${Math.round(Settings.d.resScale * G.dynScale * 100)}% res\n` +
+      `${gi.name} · ${gi.api}${gi.software ? ' (software)' : ''}\n` +
+      `${r.stats.chunks} chunks drawn · ${w.chunks.size} loaded · ${(r.stats.tris / 1000).toFixed(0)}k triangles\n` +
+      `${Workers.sync ? 'Main-thread meshing' : Workers.count + ' worker threads'} · queue ${Workers.queue.length} · busy ${Workers.busy}\n` +
+      `XYZ ${P.x.toFixed(2)} ${P.y.toFixed(2)} ${P.z.toFixed(2)} · facing ${facing}\nBiome ${BIOME_NAMES[col.biome]} · light sky ${camL.sky} block ${camL.blk}\n` +
+      `Day ${G.day} ${clock} · ${G.weather.rain > 0.5 ? 'raining' : 'clear'} · Seed ${w.seed}\n` +
+      `Mobs ${G.mobs.length} · items ${G.drops.length} · particles ${r.particles.list.length}${t ? `\nLooking at ${BLOCKS[t.id].name} ${t.x} ${t.y} ${t.z}` : ''}`;
+  } else $('coords').textContent = `${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)} · facing ${facing}\nDay ${G.day} · ${clock}`;
+}
+
+let crashed = false;
+function showCrash(msg) {
+  if (crashed) return; crashed = true;
+  try { saveGame(true); } catch (e) {}
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('crashText').textContent = String(msg).slice(0, 600);
+  UI.show('scr-crash');
+  $('btnCrashCopy').onclick = () => { try { navigator.clipboard.writeText(`Voxelcraft ${VC.version}\n${navigator.userAgent}\n${G.gpu ? G.gpu.renderer : ''}\n${msg}`); $('btnCrashCopy').textContent = 'Copied'; } catch (e) {} };
+  $('btnCrashReload').onclick = () => location.reload();
+  $('btnCrashContinue').onclick = () => { crashed = false; if (G.player) { G.state = 'paused'; UI.show('scr-pause'); } else UI.show('scr-title'); };
+}
+addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
+addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
+
+Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData });
+addEventListener('load', boot);
+});
