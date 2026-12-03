@@ -31,6 +31,20 @@ class Particles {
   }
 }
 
+// where a held sprite is gripped (texel coords, y down) and how far to turn it so its long axis
+// points out of the fist; s is the sprite's half size
+function itemGrip(id, s) {
+  const info = ITEMS[id], t = info && info.tool && info.tool.type;
+  let px = 7.5, py = 11.5, rot = 0, ry = 0.45;
+  if (t === 'sword') py = 11;
+  else if (t === 'pickaxe' || t === 'axe' || t === 'shovel' || t === 'hoe') py = 12;
+  else if (id === I.BOW) { px = 9.8; py = 5.2; rot = -Math.PI / 4; ry = -0.35; }
+  else if (id === I.STICK || id === I.ARROW || id === I.BONE) { px = 3.5; py = 11.5; rot = Math.PI / 4; }
+  else if (id === I.SHEARS) { px = 7.5; py = 10; }
+  else if (id === B.TORCH) py = 12.5;
+  const p = (2 * s) / 16;
+  return { x: -s + (px + 0.5) * p, y: s - (py + 0.5) * p, rot, ry };
+}
 // the player's parts plus armor and the held item, posed for this frame
 function playerPose(r, pm, A) {
   const pose = poseModel('player', r.models.parts.player, pm, A), byTag = {};
@@ -41,8 +55,11 @@ function playerPose(r, pm, A) {
   });
   if (pm.held) { // the held item sits in the right hand
     const im = r.itemMesh(pm.held, false);
-    const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.62, 0.08), M4.scale(0.9, 0.9, 0.9))
-      : M4.chain(byTag.armR, M4.trans(0, -0.56, 0.03), M4.rotX(Math.PI / 2 - 0.35), M4.rotY(Math.PI / 2), M4.trans(0, 0.12, 0));
+    const gp = itemGrip(pm.held, 0.2);
+    const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.66, 0.02), M4.scale(0.9, 0.9, 0.9))
+      : pm.held === I.BOW // a bow is held upright at your side, other things point forward
+        ? M4.chain(byTag.armR, M4.trans(-0.02, -0.58, 0.12), M4.rotX(0.3), M4.rotZ(gp.rot), M4.trans(-gp.x, -gp.y, 0))
+        : M4.chain(byTag.armR, M4.trans(0, -0.58, 0.02), M4.rotX(Math.PI / 2 - 0.35), M4.rotY(Math.PI / 2), M4.rotZ(gp.rot), M4.trans(-gp.x, -gp.y, 0));
     pose.push([im.mesh, hm, 'held']);
   }
   return pose;
@@ -558,7 +575,10 @@ class Renderer {
         // held in the fist at the far end of the arm
         let im;
         if (h.kind === 'block') im = M4.chain(armM, M4.trans(0.0, 0.12, -0.33), M4.rotX(-0.55), M4.rotY(0.78));
-        else im = M4.chain(armM, M4.trans(0.0, 0.05, -0.3), M4.rotX(-0.8), M4.rotY(0.42), M4.rotZ(0.38), M4.trans(0.03, 0.16, 0));
+        else { // grip point in the fist, the item leaning forward and turned a little toward you
+          const gp = itemGrip(s.held, 0.24);
+          im = M4.chain(armM, M4.trans(0, 0.02, -0.29), M4.rotX(-0.75), M4.rotY(gp.ry), M4.rotZ(0.3 + gp.rot), M4.trans(-gp.x, -gp.y, 0));
+        }
         g.set({ texMix: 1 });
         g.draw(h.mesh, im);
       }
