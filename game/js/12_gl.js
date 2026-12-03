@@ -33,7 +33,7 @@ function boxInFrustum(P, x0, y0, z0, x1, y1, z1) {
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aUv; in vec3 aCol; in vec3 aLit;
 uniform mat4 uVP, uModel; uniform vec3 uCam; uniform vec2 uUvOff; uniform float uPointSize;
-uniform float uTime, uWave, uWaterWave, uDaylight, uGamma, uMinLight, uHandLight;
+uniform float uTime, uWave, uWaterWave, uDaylight, uGamma, uMinLight, uHandLight, uTwinkle;
 out vec2 vUv; out vec3 vCol; out float vDist; out vec3 vLight; out vec3 vWorld;
 void main() {
   vec4 wp = uModel * vec4(aPos, 1.0);
@@ -46,7 +46,10 @@ void main() {
   }
   gl_Position = uVP * wp;
   vUv = aUv + uUvOff; vCol = aCol; vDist = length(wp.xyz - uCam); vWorld = wp.xyz;
+  if (uTwinkle > 0.0) vCol *= 0.7 + 0.3 * sin(uTime * (2.0 + mod(float(gl_VertexID), 3.0)) + float(gl_VertexID) * 12.9898);
   float sky = aLit.x * uDaylight, blk = aLit.y;
+  // block light flickers gently, like a flame
+  blk *= 0.95 + 0.05 * sin(uTime * 9.0 + dot(floor(wp.xyz), vec3(1.7, 2.3, 1.1)));
   float hd = length(wp.xyz - uCam);
   blk = max(blk, clamp((uHandLight * 15.0 - hd) / 15.0, 0.0, 1.0));
   float l = max(sky, blk);
@@ -60,7 +63,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vCol; in float vDist; in vec3 vLight; in vec3 vWorld;
 uniform sampler2D uTex; uniform float uTexMix, uAlphaTest, uTime; uniform vec4 uTint; uniform vec3 uFlash, uFogCol; uniform vec2 uFog;
-uniform int uMode; uniform vec3 uCam, uSkyTop, uSkyHorizon, uSunDir, uGlow;
+uniform int uMode; uniform vec3 uCam, uSkyTop, uSkyHorizon, uSunDir, uGlow; uniform float uPhase, uWaterWave, uDaylight;
 out vec4 o;
 void main() {
   if (uMode == 1) {
@@ -76,14 +79,42 @@ void main() {
   if (uAlphaTest > 0.0) t.a = mix(1.0, textureLod(uTex, vUv, 0.0).a, uTexMix);
   vec4 c = t * vec4(vCol, 1.0) * uTint;
   if (c.a < uAlphaTest) discard;
-  if (uMode == 3) c.rgb *= 0.92 + 0.08 * sin(uTime * 2.0 + vWorld.x * 1.3 + vWorld.z * 0.9);
+  if (uMode >= 4) { // 4 sun disc, 5 soft halo, 6 moon with phases
+    float d = length(vUv - 0.5) * 2.0, m;
+    if (uMode == 4) m = smoothstep(1.0, 0.86, d);
+    else if (uMode == 5) m = pow(max(1.0 - d, 0.0), 2.2);
+    else {
+      m = smoothstep(1.0, 0.9, d);
+      float lit = smoothstep(0.9, 1.1, length(vUv - vec2(0.5 + uPhase, 0.5)) * 2.0);
+      c.rgb *= mix(0.1, 1.0, lit) * (0.92 + 0.08 * sin(vUv.x * 23.0) * sin(vUv.y * 19.0));
+      m *= mix(0.3, 1.0, lit);
+    }
+    o = vec4(c.rgb, c.a * m); return;
+  }
+  if (uMode == 3) {
+    c.rgb *= 1.0 + uWaterWave * 0.08 * sin(uTime * 2.0 + vWorld.x * 1.3 + vWorld.z * 0.9);
+  }
   if (uMode != 2) c.rgb *= vLight;
+  if (uMode == 3) {
+    // water and ice: reflect the sky at grazing angles and catch the sun on top faces
+    vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+    if (abs(n.y) > 0.6) {
+      vec3 d = normalize(vWorld - uCam);
+      float fres = pow(1.0 - abs(d.y), 4.0);
+      vec3 skyc = uSkyHorizon * clamp(vLight.r * 1.3, 0.25, 1.0);
+      c.rgb = mix(c.rgb, skyc, fres * 0.6);
+      c.a = mix(c.a, 1.0, fres * 0.5);
+      vec3 r = reflect(d, vec3(0.0, 1.0, 0.0));
+      float glint = pow(max(dot(r, uSunDir), 0.0), 90.0) * smoothstep(0.0, 0.15, uSunDir.y) * clamp(vLight.r, 0.0, 1.0);
+      c.rgb += vec3(1.0, 0.92, 0.75) * glint * 0.9;
+    }
+  }
   c.rgb += uFlash;
   float f = clamp((vDist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   o = vec4(mix(c.rgb, uFogCol, f), c.a);
 }`;
 const UNIFORMS = ['uVP', 'uModel', 'uCam', 'uUvOff', 'uPointSize', 'uTime', 'uWave', 'uWaterWave', 'uDaylight', 'uGamma', 'uMinLight', 'uHandLight',
-  'uTex', 'uTexMix', 'uAlphaTest', 'uTint', 'uFlash', 'uFogCol', 'uFog', 'uMode', 'uSkyTop', 'uSkyHorizon', 'uSunDir', 'uGlow'];
+  'uTex', 'uTexMix', 'uAlphaTest', 'uTint', 'uFlash', 'uFogCol', 'uFog', 'uMode', 'uSkyTop', 'uSkyHorizon', 'uSunDir', 'uGlow', 'uPhase', 'uTwinkle'];
 
 class GL {
   constructor(canvas, opts = {}) {

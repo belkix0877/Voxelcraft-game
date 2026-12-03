@@ -53,8 +53,8 @@ class Renderer {
     this.lineBox = g.mesh({ pos: e, col: new Float32Array(e.length).fill(0.05) }, gl.LINES);
     const ct = [CRACK_BASE, CRACK_BASE, CRACK_BASE];
     this.crackBox = g.mesh(boxGeo(geoNew(), 0, 0, 0, 1, 1, 1, [1, 1, 1], ct));
-    const quad = (s) => ({ pos: [-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], idx: [0, 1, 2, 0, 2, 3] });
-    this.sun = g.mesh(quad(24)); this.sunHalo = g.mesh(quad(60)); this.moon = g.mesh(quad(15));
+    const quad = (s) => ({ pos: [-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], uv: [0, 0, 1, 0, 1, 1, 0, 1], idx: [0, 1, 2, 0, 2, 3] });
+    this.sun = g.mesh(quad(22)); this.sunHalo = g.mesh(quad(90)); this.moon = g.mesh(quad(17));
     const sr = mulberry32(99), sp = [], sc = [];
     for (let i = 0; i < 1100; i++) { const u = sr() * 2 - 1, a = sr() * Math.PI * 2, r = Math.sqrt(1 - u * u); sp.push(Math.cos(a) * r * 300, u * 300, Math.sin(a) * r * 300); const b = 0.5 + sr() * 0.5; sc.push(b, b, b * (0.9 + sr() * 0.2)); }
     this.stars = g.mesh({ pos: sp, col: sc }, gl.POINTS);
@@ -171,11 +171,14 @@ class Renderer {
       g.set({ mode: 2 });
       gl.enable(gl.BLEND);
       const skyRot = M4.mul(camT, M4.rotZ(s.sunAngle));
-      if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)] }); g.draw(this.stars, skyRot); }
+      if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)], twinkle: 1 }); g.draw(this.stars, skyRot); g.set({ twinkle: 0 }); }
       const sunM = M4.chain(skyRot, M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
-      g.set({ tint: [1, 0.85, 0.5, 0.12 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
-      g.set({ tint: [1, 0.95, 0.7, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
-      g.set({ tint: [0.88, 0.92, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2)));
+      g.set({ mode: 5, tint: [1, 0.85, 0.55, 0.35 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
+      g.set({ mode: 4, tint: [1, 0.96, 0.78, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
+      const moonM = M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
+      g.set({ mode: 5, tint: [0.7, 0.8, 1, 0.12 * (1 - s.rain) * s.night] }); g.draw(this.sunHalo, moonM);
+      g.set({ mode: 6, phase: s.moonPhase ?? 1, tint: [0.9, 0.93, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, moonM);
+      g.set({ mode: 2 });
       gl.disable(gl.BLEND);
     }
     gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -262,7 +265,7 @@ class Renderer {
     }
     // translucent terrain (water, ice), far to near
     gl.depthMask(false); gl.disable(gl.CULL_FACE);
-    g.set({ mode: o.water ? 3 : 0, texMix: 1, tint: [1, 1, 1, 0.84], fog, alphaTest: 0 });
+    g.set({ mode: 3, texMix: 1, tint: [1, 1, 1, 0.84], fog, alphaTest: 0, skyHorizon: s.skyHorizon, sunDir: s.sunDir, daylight: s.daylight });
     for (let i = vis.length - 1; i >= 0; i--) if (vis[i].meshes[2]) g.draw(vis[i].meshes[2], vis[i]._m);
     // rain / snow
     if (s.weather && s.weather.length) {

@@ -1062,7 +1062,7 @@ function frame(now) {
   const fov = zoom ? S.fov / 3.5 : S.fov + (P ? P.fov : 0);
   r.render({
     cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
-    sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain,
+    sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: 1 - 2 * (((G.day - 1) % 8) / 8),
     fogNear: R * 0.55 * rainFog, fogFar: R * 0.95 * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
