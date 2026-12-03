@@ -388,6 +388,7 @@ const UI = {
       rng('resScale', 'Resolution scale', 0.5, 1, 0.05, (v) => `${Math.round(v * 100)}%`, 'Lower renders fewer pixels for more speed.');
       tog('dynRes', 'Dynamic resolution', 'Lowers resolution automatically when FPS drops.');
       sel('fpsCap', 'Max frame rate', [[0, 'Match display (V-Sync)'], [30, '30 FPS'], [60, '60 FPS'], [120, '120 FPS'], [144, '144 FPS']]);
+      sel('shadows', 'Shadows', [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], 'Sun and moon shadows from terrain, trees and mobs. Higher reaches farther and looks sharper.');
       tog('smooth', 'Smooth lighting'); tog('ao', 'Ambient occlusion', 'Soft shadows in corners and under overhangs.');
       sel('leaves', 'Leaves', [['fancy', 'Fancy (see-through)'], ['fast', 'Fast (solid)']]);
       sel('clouds', 'Clouds', [['fancy', 'Fancy (3D)'], ['fast', 'Fast (flat)'], ['off', 'Off']]);

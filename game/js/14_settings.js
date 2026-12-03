@@ -11,10 +11,10 @@ const ACTIONS = [
 const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map((a) => [a[0], a[2]]));
 
 const PRESETS = {
-  low: { rd: 4, resScale: 0.6, dynRes: true, smooth: false, ao: false, leaves: 'fast', clouds: 'off', particles: 'reduced', mipmaps: false, msaa: false, wave: false, water: false, weather: true },
-  medium: { rd: 6, resScale: 0.85, dynRes: true, smooth: true, ao: true, leaves: 'fancy', clouds: 'fast', particles: 'all', mipmaps: true, msaa: false, wave: false, water: true, weather: true },
-  high: { rd: 9, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: false, wave: true, water: true, weather: true },
-  ultra: { rd: 12, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: true, wave: true, water: true, weather: true },
+  low: { rd: 4, resScale: 0.6, dynRes: true, smooth: false, ao: false, leaves: 'fast', clouds: 'off', particles: 'reduced', mipmaps: false, msaa: false, wave: false, water: false, weather: true, shadows: 'off' },
+  medium: { rd: 6, resScale: 0.85, dynRes: true, smooth: true, ao: true, leaves: 'fancy', clouds: 'fast', particles: 'all', mipmaps: true, msaa: false, wave: false, water: true, weather: true, shadows: 'low' },
+  high: { rd: 9, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: false, wave: true, water: true, weather: true, shadows: 'high' },
+  ultra: { rd: 12, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: true, wave: true, water: true, weather: true, shadows: 'ultra' },
 };
 const GRAPHICS_KEYS = Object.keys(PRESETS.high);
 const DEFAULTS = Object.assign({
@@ -33,7 +33,11 @@ const Settings = {
   load() {
     try {
       const raw = localStorage.getItem(this.KEY);
-      if (raw) { const s = JSON.parse(raw); Object.assign(this.d, s); this.d.keys = Object.assign({ ...DEFAULT_KEYS }, s.keys || {}); }
+      if (raw) {
+        const s = JSON.parse(raw); Object.assign(this.d, s); this.d.keys = Object.assign({ ...DEFAULT_KEYS }, s.keys || {});
+        // settings saved before shadows existed: take the shadow level from the chosen preset
+        if (s.shadows === undefined && PRESETS[s.preset]) this.d.shadows = PRESETS[s.preset].shadows;
+      }
       else { // carry over v1 basics
         const v1 = JSON.parse(localStorage.getItem('voxelcraft.settings.v1') || 'null');
         if (v1) { if (v1.fov) this.d.fov = v1.fov; if (v1.sens) this.d.sens = v1.sens; }

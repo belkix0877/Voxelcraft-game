@@ -101,7 +101,7 @@ function meshJob(d) {
     for (let k = 0; k < 4; k++) {
       L.pos.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
       L.uv.push(UV[k * 2], UV[k * 2 + 1]);
-      const l = f * AO_LEVELS[ao[k]];
+      const l = AO_LEVELS[ao[k]]; // face direction shading happens in the shader
       L.col.push(l * tint[0], l * tint[1], l * tint[2]);
       L.lit.push(ls[k] / 15, lb[k] / 15, wave ? wave[k] : 0);
     }
@@ -163,7 +163,7 @@ function meshJob(d) {
         P[0] = x + ax; P[1] = y + oy; P[2] = z + az; P[3] = x + bx; P[4] = y + oy; P[5] = z + bz;
         P[6] = x + bx; P[7] = y + 1 + oy; P[8] = z + bz; P[9] = x + ax; P[10] = y + 1 + oy; P[11] = z + az;
         UV[0] = u0; UV[1] = v0; UV[2] = u1; UV[3] = v0; UV[4] = u1; UV[5] = v1; UV[6] = u0; UV[7] = v1;
-        WV[0] = 0; WV[1] = 0; WV[2] = 1; WV[3] = 1;
+        WV[0] = 4; WV[1] = 4; WV[2] = 5; WV[3] = 5; // plant material, tops sway
         pushQuad(L, P, UV, 0.92, tt, WV, false);
       };
       if (model === 'cross') {

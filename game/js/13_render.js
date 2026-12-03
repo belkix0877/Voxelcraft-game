@@ -68,6 +68,59 @@ class Renderer {
     this.rain = []; this.stats = { chunks: 0, tris: 0 };
   }
   setFiltering(mip, aniso) { this.g.filtering(mip, aniso); }
+  // shadow quality: map size and how far around the player shadows reach
+  setShadows(q) {
+    const cfg = { low: [1024, 40], high: [2048, 64], ultra: [4096, 96] }[q];
+    const sm = this.g.shadowMap(cfg ? cfg[0] : 0);
+    this.shadowRadius = sm && cfg ? cfg[1] * Math.min(1, sm.size / cfg[0]) : 0;
+  }
+  // model matrices for each visible part of a mob
+  mobPartMatrices(m) {
+    const parts = this.mobParts[m.type], out = [];
+    let base = M4.chain(M4.trans(m.x, m.y, m.z), M4.rotY(m.yaw));
+    if (m.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, m.dead * 3) * Math.PI / 2));
+    const sw = Math.sin(m.walkPhase) * 0.6;
+    for (const p of parts) {
+      if ((p.wool && m.sheared) || (p.skin && !m.sheared)) continue;
+      let rot = null;
+      if (p.swing === 'A') rot = M4.rotX(sw);
+      else if (p.swing === 'B') rot = M4.rotX(-sw);
+      else if (p.swing === 'arm') rot = M4.rotX(Math.sin(m.walkPhase * 0.5) * 0.08);
+      else if (p.swing && p.swing[0] === 'L') { const i = +p.swing.slice(1), ph = Math.sin(m.walkPhase + i * 1.3) * 0.35; rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + ph * p.side), M4.rotZ(p.side * -0.45)); }
+      let mm = M4.mul(base, M4.trans(p.pivot[0], p.pivot[1], p.pivot[2]));
+      if (rot) mm = M4.mul(mm, rot);
+      out.push([p.mesh, mm]);
+    }
+    return out;
+  }
+  // renders depth from the sun (or moon) around the camera; returns the light's view-projection or null
+  shadowPass(s) {
+    const g = this.g, sm = g.sm, R = this.shadowRadius;
+    if (!sm || !R || !s.lightCol || Math.max(s.lightCol[0], s.lightCol[1], s.lightCol[2]) < 0.004) return null;
+    const L = s.lightDir, c = s.cam;
+    let x = [-L[1], L[0], 0]; const xl = Math.hypot(x[0], x[1]) || 1; x = [x[0] / xl, x[1] / xl, 0];
+    const y = [L[1] * x[2] - L[2] * x[1], L[2] * x[0] - L[0] * x[2], L[0] * x[1] - L[1] * x[0]];
+    const texel = (2 * R) / sm.size, dot = (a) => a[0] * c.x + a[1] * c.y + a[2] * c.z;
+    // snap to whole texels so shadow edges don't crawl as you move
+    const px = Math.round(dot(x) / texel) * texel, py = Math.round(dot(y) / texel) * texel, pz = dot(L);
+    const view = new Float32Array([x[0], y[0], L[0], 0, x[1], y[1], L[1], 0, x[2], y[2], L[2], 0, -px, -py, -pz, 1]);
+    const lvp = M4.mul(M4.ortho(-R, R, -R, R, -(R + 90), R + 90), view);
+    const P = frustumPlanes(lvp), list = [];
+    for (const ch of s.world.chunks.values()) {
+      if (!ch.meshes) continue;
+      const x0 = ch.cx * CS, z0 = ch.cz * CS;
+      if (boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) { ch._m = ch._m || M4.trans(x0, 0, z0); list.push(ch); }
+    }
+    g.shadowBegin(lvp, { time: s.time, wave: s.opts.wave ? 1 : 0 });
+    for (const ch of list) g.shadowDraw(ch.meshes[0], ch._m);
+    g.shadowAlpha(0.5);
+    for (const ch of list) if (ch.meshes[1]) g.shadowDraw(ch.meshes[1], ch._m);
+    g.shadowAlpha(0);
+    for (const m of s.mobs) for (const [mesh, mm] of this.mobPartMatrices(m)) g.shadowDraw(mesh, mm);
+    g.shadowEnd();
+    this.shadowTexel = texel;
+    return lvp;
+  }
   buildClouds(seed, mode) {
     if (this.clouds) this.g.free(this.clouds);
     this.clouds = null; this.cloudMode = mode;
@@ -144,13 +197,14 @@ class Renderer {
       geo.pos[o + 6] = x + rx * hw; geo.pos[o + 7] = y + h; geo.pos[o + 8] = z + rz * hw;
       geo.pos[o + 9] = x - rx * hw; geo.pos[o + 10] = y + h; geo.pos[o + 11] = z - rz * hw;
       geo.uv[ou] = u0; geo.uv[ou + 1] = v0; geo.uv[ou + 2] = u1; geo.uv[ou + 3] = v0; geo.uv[ou + 4] = u1; geo.uv[ou + 5] = v1; geo.uv[ou + 6] = u0; geo.uv[ou + 7] = v1;
-      for (let k = 0; k < 4; k++) { geo.col[o + k * 3] = c[0]; geo.col[o + k * 3 + 1] = c[1]; geo.col[o + k * 3 + 2] = c[2]; geo.lit[o + k * 3] = sky; geo.lit[o + k * 3 + 1] = blk; geo.lit[o + k * 3 + 2] = 0; }
+      for (let k = 0; k < 4; k++) { geo.col[o + k * 3] = c[0]; geo.col[o + k * 3 + 1] = c[1]; geo.col[o + k * 3 + 2] = c[2]; geo.lit[o + k * 3] = sky; geo.lit[o + k * 3 + 1] = blk; geo.lit[o + k * 3 + 2] = 6; }
       n++;
     }
     return n;
   }
   render(s) {
     const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
+    const lvp = this.shadowPass(s);
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(s.fogCol[0], s.fogCol[1], s.fogCol[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -160,7 +214,11 @@ class Renderer {
     const vp = M4.mul(proj, view), camT = M4.trans(c.x, c.y, c.z);
     const noFog = [1e6, 2e6];
     g.set({ vp, cam: [c.x, c.y, c.z], fog: noFog, fogCol: s.fogCol, texMix: 0, tint: [1, 1, 1, 1], flash: [0, 0, 0], alphaTest: 0, uvOff: [0, 0], pointSize: s.pixelRatio * 1.6,
-      time: s.time, handLight: s.handLevel || 0, wave: o.wave ? 1 : 0, waterWave: o.water ? 1 : 0, daylight: s.daylight, gamma: o.gamma, minLight: 0.035 + o.gamma * 0.05, mode: 2 });
+      time: s.time, handLight: s.handLevel || 0, wave: o.wave ? 1 : 0, waterWave: o.water ? 1 : 0, mode: 2,
+      exposure: 0.64 + o.gamma * 0.5, minLight: 0.012 + o.gamma * 0.03, haze: s.underwater || s.inLava ? 0 : 0.3,
+      lightDir: s.lightDir || [0, 1, 0], lightCol: s.lightCol || [1, 1, 1], ambSky: s.ambSky || [0.4, 0.45, 0.55], ambGround: s.ambGround || [0.2, 0.18, 0.15],
+      blockCol: [1.35, 0.86, 0.5], glow: s.glow, sunDir: s.sunDir, skyTop: s.skyTop, skyHorizon: s.skyHorizon,
+      shadowOn: lvp ? 1 : 0, shadowVP: lvp || g.I, shadowInfo: [this.shadowTexel || 0, lvp ? 1 / g.sm.size : 0, 0.0004] });
     g.light(1, 0);
 
     // sky dome + celestial bodies
@@ -206,23 +264,9 @@ class Renderer {
     // mobs
     g.set({ texMix: 0, alphaTest: 0 });
     for (const m of s.mobs) {
-      const parts = this.mobParts[m.type];
-      let base = M4.chain(M4.trans(m.x, m.y, m.z), M4.rotY(m.yaw));
-      if (m.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, m.dead * 3) * Math.PI / 2));
       g.light(m.sky, m.blk);
       g.set({ flash: m.hurt > 0 || m.dead > 0 ? [0.45, 0, 0] : m.burn > 0 ? [0.32, 0.12, 0] : [0, 0, 0] });
-      const sw = Math.sin(m.walkPhase) * 0.6;
-      for (const p of parts) {
-        if ((p.wool && m.sheared) || (p.skin && !m.sheared)) continue;
-        let rot = null;
-        if (p.swing === 'A') rot = M4.rotX(sw);
-        else if (p.swing === 'B') rot = M4.rotX(-sw);
-        else if (p.swing === 'arm') rot = M4.rotX(Math.sin(m.walkPhase * 0.5) * 0.08);
-        else if (p.swing && p.swing[0] === 'L') { const i = +p.swing.slice(1), ph = Math.sin(m.walkPhase + i * 1.3) * 0.35; rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + ph * p.side), M4.rotZ(p.side * -0.45)); }
-        let mm = M4.mul(base, M4.trans(p.pivot[0], p.pivot[1], p.pivot[2]));
-        if (rot) mm = M4.mul(mm, rot);
-        g.draw(p.mesh, mm);
-      }
+      for (const [mesh, mm] of this.mobPartMatrices(m)) g.draw(mesh, mm);
     }
     g.set({ flash: [0, 0, 0] });
     // dropped items: blocks as tiny cubes, items as sprites
@@ -294,7 +338,10 @@ class Renderer {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const h = this.itemMesh(s.held, true);
       const sw = Math.sin(s.swing * Math.PI), bob = s.bob;
-      g.set({ vp: proj, cam: [0, 0, 0], fog: noFog, mode: 0, tint: [1, 1, 1, 1], texMix: h.kind === 'hand' ? 0 : 1, alphaTest: 0.5, wave: 0 });
+      // the hand is drawn in view space, so the light direction is turned into view space too
+      const ld = s.lightDir || [0, 1, 0], vr = view;
+      const lv = [vr[0] * ld[0] + vr[4] * ld[1] + vr[8] * ld[2], vr[1] * ld[0] + vr[5] * ld[1] + vr[9] * ld[2], vr[2] * ld[0] + vr[6] * ld[1] + vr[10] * ld[2]];
+      g.set({ vp: proj, cam: [0, 0, 0], fog: noFog, haze: 0, mode: 0, tint: [1, 1, 1, 1], texMix: h.kind === 'hand' ? 0 : 1, alphaTest: 0.5, wave: 0, lightDir: lv, shadowOn: 0 });
       g.light(s.handLight[0], s.handLight[1]);
       let m = M4.chain(M4.trans(0.52 - sw * 0.18 + Math.sin(bob) * 0.015, -0.48 + sw * 0.12 - Math.abs(Math.cos(bob)) * 0.025 - s.equip * 0.5, -0.85 - sw * 0.1), M4.rotX(-sw * 0.9));
       if (h.kind === 'block') m = M4.chain(m, M4.trans(0.02, 0.06, 0.05), M4.rotY(0.78), M4.rotX(0.1));

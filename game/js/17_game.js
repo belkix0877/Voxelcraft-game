@@ -41,7 +41,7 @@ async function boot() {
   await Store.open();
   await Store.migrateV1();
   $('verLabel').textContent = 'Version ' + VC.version.replace(/\.0$/, '');
-  G.applySettings(['guiScale', 'vignette', 'showCoords', 'particles', 'master']);
+  G.applySettings(['guiScale', 'vignette', 'showCoords', 'particles', 'master', 'shadows']);
   resize(); addEventListener('resize', resize);
   bindInput(); bindMenus();
   startPreview();
@@ -59,6 +59,7 @@ G.applySettings = (keys) => {
     if (['smooth', 'ao', 'leaves'].includes(k) && G.world) for (const c of G.world.chunks.values()) c.dirty = true;
     if (k === 'clouds' && G.world) r.buildClouds(G.world.seed, S.clouds);
     if (k === 'mipmaps' || k === 'aniso') r.setFiltering(S.mipmaps, S.aniso);
+    if (k === 'shadows') r.setShadows(S.shadows);
     if (k === 'particles') r.particles.max = S.particles === 'all' ? 1200 : S.particles === 'reduced' ? 300 : 0;
     if (k === 'resScale' || k === 'dynRes') { if (!S.dynRes) G.dynScale = 1; resize(); }
     if (k === 'vignette') $('vignette').classList.toggle('hidden', !S.vignette);
@@ -67,7 +68,7 @@ G.applySettings = (keys) => {
     if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
     if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
   }
-  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
+  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa', 'shadows']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
 };
 
 function startPreview() {
@@ -993,7 +994,20 @@ function skyState() {
   const f = G.weather.flash; if (f > 0) { top = top.map((v) => v + f * 0.5); hor = hor.map((v) => v + f * 0.5); }
   const sunDir = [Math.cos(ang), Math.sin(ang), 0];
   const glow = [1.0 * duskAmt + 0.25 * t, 0.55 * duskAmt + 0.22 * t, 0.3 * duskAmt + 0.15 * t].map((v) => v * (1 - rain));
-  return { sunAngle: ang, daylight, skyTop: top, skyHorizon: hor, fogCol: hor, sunDir, glow, night: clamp(-h * 3, 0, 1) };
+  // one directional light: the sun by day (golden when low), the moon by night (brighter when full)
+  const low = smoothstep(0, 0.35, h), clear = 1 - rain * 0.8;
+  const sunK = 1.3 * smoothstep(-0.03, 0.1, h) * clear;
+  const moonPhase = 1 - 2 * (((G.day - 1) % 8) / 8);
+  const moonK = smoothstep(-0.03, 0.12, -h) * clear * (0.4 + 0.6 * Math.abs(moonPhase));
+  const lightDir = h >= 0 ? sunDir : sunDir.map((v) => -v);
+  const lightCol = h >= 0 ? [sunK, sunK * lerp(0.52, 0.94, low), sunK * lerp(0.28, 0.84, low)] : [0.15 * moonK, 0.19 * moonK, 0.3 * moonK];
+  // ambient light from the sky dome, and a warmer, dimmer bounce from the ground
+  const dayK = smoothstep(-0.08, 0.22, h);
+  let ambSky = [0.025, 0.035, 0.075].map((v, i) => lerp(v, [0.34, 0.41, 0.56][i], dayK));
+  ambSky = ambSky.map((v, i) => lerp(v, [0.5, 0.4, 0.36][i] * dayK, duskAmt * 0.35));
+  ambSky = gray(ambSky, rain * 0.6).map((v) => v * (1 - rain * 0.2) + f * 0.8);
+  const ambGround = ambSky.map((v, i) => v * [0.55, 0.5, 0.42][i]);
+  return { sunAngle: ang, daylight, skyTop: top, skyHorizon: hor, fogCol: hor, sunDir, glow, night: clamp(-h * 3, 0, 1), moonPhase, lightDir, lightCol, ambSky, ambGround };
 }
 
 // ── main loop ──
@@ -1062,7 +1076,8 @@ function frame(now) {
   const fov = zoom ? S.fov / 3.5 : S.fov + (P ? P.fov : 0);
   r.render({
     cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
-    sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: 1 - 2 * (((G.day - 1) % 8) / 8),
+    sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: G.sky.moonPhase,
+    lightDir: G.sky.lightDir, lightCol: G.sky.lightCol, ambSky: G.sky.ambSky, ambGround: G.sky.ambGround,
     fogNear: R * 0.55 * rainFog, fogFar: R * 0.95 * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
