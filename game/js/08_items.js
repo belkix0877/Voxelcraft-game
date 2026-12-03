@@ -54,6 +54,7 @@ shaped(['SS', 'SS'], { S: I.CRYSTAL_SHARD }, B.CRYSTAL);
 shaped(['.G.', 'EDE', '.B.'], { G: B.GOLD_BLOCK, E: I.EMBER_SHARD, D: I.DIAMOND, B: B.EMBER_BRICKS }, I.EMBER_EFFIGY);
 shaped(['SSS', 'SAS', 'SSS'], { S: I.WYRM_SCALE, A: I.AETHER_INGOT }, armorId(3, 1));
 shapeless([I.TYRANT_HEART], I.AETHER_INGOT, 4);
+shaped(['PPP', 'I.I'], { P: PLANKS, I: I.IRON }, I.SKATEBOARD);
 shapeless([B.CHARWOOD], B.PLANKS, 3);
 shapeless([B.LOG], B.PLANKS, 4); shapeless([B.BIRCH_LOG], B.BIRCH_PLANKS, 4); shapeless([B.PINE_LOG], B.PINE_PLANKS, 4);
 shaped(['P', 'P'], { P: PLANKS }, I.STICK, 4);

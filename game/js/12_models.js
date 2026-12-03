@@ -221,6 +221,14 @@ const P = {
   },
   wyJaw(f, nx, ny, nz, px, py, W, H) { return f === 2 ? [60, 14, 60] : f === 2 || (f === 4 && ny > 0.7 && px % 3 === 1) ? [236, 230, 250] : P.wySeg(f, nx, ny, nz, px, py, W, H); },
   wyFin(f, nx, ny, nz, px, py, W, H) { return (px + py) % 5 === 0 ? k3([210, 170, 255], 1) : k3([150, 100, 230], 0.8 + vn(px, py, 3, 123) * 0.3); },
+  // ── skateboard: sandy grip tape on top, a flame graphic underneath, plywood edges ──
+  deck(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2) return k3([52, 52, 56], 0.8 + hash3(px, py, 2, 131) * 0.35);
+    if (f === 3) { const fl = Math.sin(nz * 18 + Math.sin(nx * 9) * 2) > 0.4 - nz * 0.6; return fl ? mix3([255, 200, 60], [230, 80, 30], nz) : [40, 140, 150]; }
+    return [[214, 168, 112], [170, 120, 70], [226, 186, 130]][py % 3];
+  },
+  truck(f, nx, ny, nz, px, py, W, H) { return k3([186, 186, 194], 0.85 + hash3(px, py, f, 132) * 0.2); },
+  wheel(f, nx, ny, nz, px, py, W, H) { return k3([240, 228, 196], (f === 0 || f === 1) && Math.hypot(nz - 0.5, ny - 0.5) < 0.2 ? 0.7 : 0.95); },
   // ── the player ──
   pHead(f, nx, ny, nz, px, py, W, H) {
     let c = k3(C.skin, 0.97 + vn(px, py, 4, 61) * 0.06);
@@ -380,6 +388,11 @@ const MODELS = {
   ],
   wyrm_tail: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.4, -0.38, -0.4, 0.4, 0.38, 0.4, 'wySeg'], [-0.06, -0.7, -1.3, 0.06, 0.7, -0.4, 'wyFin']] },
+  ],
+  skateboard: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.16, 0.1, -0.42, 0.16, 0.14, 0.42, 'deck'], [-0.15, 0.12, 0.42, 0.15, 0.16, 0.52, 'deck'], [-0.15, 0.12, -0.52, 0.15, 0.16, -0.42, 'deck'],
+      [-0.12, 0.065, 0.25, 0.12, 0.1, 0.31, 'truck'], [-0.12, 0.065, -0.31, 0.12, 0.1, -0.25, 'truck'],
+      ...[[0.13, 0.28], [-0.13, 0.28], [0.13, -0.28], [-0.13, -0.28]].map(([x, z]) => [x - 0.03, 0, z - 0.035, x + 0.03, 0.07, z + 0.035, 'wheel'])] },
   ],
   slime: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, 'slime']] },
@@ -592,6 +605,7 @@ function poseModel(type, parts, e, A) {
         else if (type === 'zombie') rot = M4.chain(M4.rotX(Math.sin(t * 1.3 + (R ? 0 : 1.7)) * 0.08 - sw * 0.2 * side), M4.rotY(side * 0.05));
         else {
           let ax = -sw * side + Math.sin(t * 1.7) * 0.03 + sneak * 0.3, az = side * (0.05 + Math.sin(t * 1.1) * 0.02);
+          if (isP && e.ride) { ax = -0.1; az = side * (0.75 + Math.sin(t * 2.3 + side) * 0.08); } // arms out for balance
           if (R && e.swing > 0) { const s = Math.sin(e.swing * Math.PI); ax = -1.5 * s - 0.2; az -= s * 0.3; }
           else if (R && e.held) ax -= 0.25;
           rot = M4.chain(M4.rotX(ax), M4.rotZ(az));
@@ -600,7 +614,9 @@ function poseModel(type, parts, e, A) {
         break;
       }
       case 'wingL': case 'wingR': rot = M4.rotY((p.tag === 'wingL' ? -1 : 1) * (0.5 + Math.sin(t * 16) * 0.55)); break;
-      case 'legL': case 'legR': rot = M4.rotX((p.tag === 'legL' ? sw : -sw) * 1.05); if (sneak) off = [0, 0, -0.12]; break;
+      case 'legL': case 'legR':
+        if (isP && e.ride) { rot = M4.chain(M4.rotZ(p.tag === 'legL' ? 0.22 : -0.22), M4.rotX(0.12)); break; } // wide skating stance
+        rot = M4.rotX((p.tag === 'legL' ? sw : -sw) * 1.05); if (sneak) off = [0, 0, -0.12]; break;
       default:
         if (p.tag && p.tag[0] === 'L') { const i = +p.tag.slice(1), lp = Math.sin(ph + i * 1.3) * 0.35 * Math.max(walk, 0.15); rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + lp * p.side), M4.rotZ(p.side * (-0.45 + Math.abs(lp) * 0.3))); }
     }

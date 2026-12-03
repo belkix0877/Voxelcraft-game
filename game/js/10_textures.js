@@ -544,6 +544,7 @@ const ITEM_ART = {
   [I.EMBER_EFFIGY]: { rows: shapeArt((x, y) => { if (y >= 12 && y <= 13 && x >= 4 && x <= 11) return 'b'; if (Math.hypot(x - 7.5, y - 4.5) < 3) return (x === 6 || x === 9) && y === 4 ? 'e' : 'm'; if (y > 6 && y < 12 && Math.abs(x - 7.5) < 2.4 - (y - 7) * 0.1) return 'm'; if ((x === 4 || x === 11) && y >= 1 && y <= 3) return 'g'; return ''; }), pal: { m: '#3a2a26', b: '#80301e', e: '#ffd060', g: '#f2c63a' } },
   [I.TYRANT_HEART]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, (y - 8) * 1.1); if (d >= 5.6) return ''; return d < 2.2 ? 'l' : (x * 3 + y) % 5 === 0 ? 'c' : 'm'; }), pal: { m: '#5a1c12', c: '#ff8a2a', l: '#ffe08a' } },
   [I.WYRM_SCALE]: { rows: shapeArt((x, y) => { const k = Math.abs(x - 7.5) + (y - 3) * 0.55; if (y < 3 || y > 13 || k > 5.2) return ''; return y < 6 ? 'l' : (x + y) % 3 === 0 ? 'd' : 'm'; }), pal: { m: '#6a3ab8', d: '#3e2078', l: '#c8a8ff' } },
+  [I.SKATEBOARD]: { rows: shapeArt((x, y) => { if (y === 7 && x >= 2 && x <= 13) return 'g'; if (y === 8 && x >= 2 && x <= 13) return 'd'; if ((y === 6 && (x === 1 || x === 14)) || (y === 7 && (x === 1 || x === 14))) return 'd'; if (y === 9 && (x === 4 || x === 11)) return 't'; if (y >= 10 && y <= 11 && (x === 3 || x === 4 || x === 11 || x === 12)) return 'w'; return ''; }), pal: { g: '#3a3a3e', d: '#d0703a', t: '#b8b8c0', w: '#f0e6c8' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

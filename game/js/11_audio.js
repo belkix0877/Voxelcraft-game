@@ -154,6 +154,9 @@ const Sound = {
       case 'roar': this.formant(dest, t, 1.6, 70, 45, [[260, 3, 1], [600, 4, 0.6], [1400, 6, 0.2]], 0.55, 3); this.burst(dest, t, 1.4, 'lowpass', 400, 0.8, 0.45, 0.2); break;
       case 'fireball': this.burst(dest, t, 0.5, 'bandpass', 700, 0.8, 0.4, 0.05); this.tone(dest, t, 0.4, 'sawtooth', 160, 60, 0.12); break;
       case 'boom': this.burst(dest, t, 0.9, 'lowpass', 300, 0.7, 0.8, 0.003); this.tone(dest, t, 0.6, 'sine', 90, 30, 0.4); break;
+      case 'roll': this.burst(dest, t, 0.14, 'bandpass', 380 + Math.random() * 80, 1.2, 0.25, 0.02); break;
+      case 'ollie': this.body(dest, t, 0.05, [900, 2400], 10, 0.6); this.body(dest, t + 0.03, 0.05, [600, 1700], 9, 0.4); break;
+      case 'land': this.body(dest, t, 0.06, [500, 1300], 8, 0.7); this.burst(dest, t, 0.1, 'lowpass', 500, 0.8, 0.4, 0.004); break;
       case 'villager': this.formant(dest, t, 0.42, 190 + Math.random() * 40, 150, [[560, 5, 1], [1250, 6, 0.45]], 0.26, 4); break;
       case 'sheep': this.formant(dest, t, 0.7, 330, 300, [[700, 5, 1], [1600, 7, 0.5]], 0.28, 7.5); break;
       case 'zombie': this.formant(dest, t, 1.2, 96, 74, [[350, 4, 1], [900, 5, 0.4]], 0.35, 3); this.burst(dest, t, 1.1, 'bandpass', 500, 2, 0.18, 0.25); break;

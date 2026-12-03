@@ -86,7 +86,7 @@ function startPreview() {
 function setWorld(w) {
   if (G.world) for (const c of G.world.chunks.values()) G.renderer.freeChunk(c);
   Workers.cancel(() => true);
-  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.arrows = []; G.colCache.clear(); G.weather.drops = [];
+  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.arrows = []; G.board = null; G.colCache.clear(); G.weather.drops = [];
   w.onFall = (x, y, z, id, meta) => G.falling.push({ id, meta, x: x + 0.5, y, z: z + 0.5, vx: 0, vy: 0, vz: 0, w: 0.98, h: 0.98, age: 0 });
   w.onDecay = (x, y, z, id, meta) => {
     if (G.player && G.mode === 'survival') for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5));
@@ -533,7 +533,7 @@ function onAction(a, down) {
     case 'screenshot': G.wantShot = true; break;
     case 'perspective': G.view = ((G.view || 0) + 1) % 3; UI.toast(['First person', 'Third person · behind', 'Third person · in front'][G.view]); break;
     case 'fly': if (G.mode === 'creative') toggleFly(); break;
-    case 'attack': G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
+    case 'attack': if (G.board && !P.onGround) { boardTrick('Kickflip', 0.42); break; } G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
     case 'use': G.useCd = 0; break;
     case 'pick': pickBlock(); break;
     case 'jump':
@@ -893,6 +893,13 @@ function updateUse(dt) {
   if (!act('use') || G.useCd > 0) return;
   G.useCd = 0.25;
   const w = G.world, P = G.player, held = heldStack(), info = held && ITEMS[held.id];
+  // the skateboard: hop on, hop off, or spin it in the air
+  if (held && held.id === I.SKATEBOARD) {
+    G.pressed.delete(Settings.d.keys.use);
+    if (G.board) { if (P.onGround) dismount(); else boardTrick('360 Shuvit', 0.5); }
+    else if (P.onGround && !P.liquid) { G.board = { heading: P.yaw, speed: Math.hypot(P.vx, P.vz), air: [], cur: null, lastY: P.y }; Sound.play('land', { vol: 0.5 }); UI.toast('Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab'); }
+    return;
+  }
   // talk to a villager to trade
   if (G.mobTarget && G.mobTarget.type === 'villager' && !G.mobTarget.dead) {
     G.pressed.delete(Settings.d.keys.use);
@@ -1103,6 +1110,23 @@ function updatePlayer(dt) {
   const cur = !P.flying && P.liquid ? w.flowAt(Math.floor(P.x), Math.floor(P.y + 0.3), Math.floor(P.z)) : null;
   const cx = cur ? cur[0] * (P.liquid === 'lava' ? 0.6 : 1.8) : 0, cz = cur ? cur[2] * (P.liquid === 'lava' ? 0.6 : 1.8) : 0;
   P.vx += (mx * speed + P.kbx + cx - P.vx) * a; P.vz += (mz * speed + P.kbz + cz - P.vz) * a;
+  const BD = G.board;
+  if (BD && (P.liquid || P.flying || !heldStack() || heldStack().id !== I.SKATEBOARD)) dismount();
+  else if (BD) {
+    // the board carves toward where you look, builds speed as you push and coasts to a stop
+    if (P.onGround) {
+      BD.heading += clamp(wrapAngle(P.yaw - BD.heading), -2.8 * dt, 2.8 * dt);
+      if (fwd > 0) BD.speed += 6.5 * dt; else if (fwd < 0) BD.speed -= 11 * dt;
+      BD.speed -= (0.45 + BD.speed * 0.035) * dt;
+      if (BD.lastY - P.y > 0.3) BD.speed += 1.2; // rolling down a step
+    }
+    BD.lastY = P.y;
+    BD.speed = clamp(BD.speed, 0, 12);
+    P.vx = -Math.sin(BD.heading) * BD.speed + P.kbx; P.vz = -Math.cos(BD.heading) * BD.speed + P.kbz;
+    if (BD.cur) { BD.cur.t += dt; if (BD.cur.t >= BD.cur.dur) { BD.air.push(BD.cur.name); BD.cur = null; } }
+    if (!P.onGround && P.sneak && !BD.air.includes('Grab')) BD.air.push('Grab');
+    if (P.onGround && BD.speed > 0.8 && (G.rollT = (G.rollT || 0) - dt) <= 0) { G.rollT = 0.14; Sound.play('roll', { vol: Math.min(1, BD.speed / 10) * 0.45 }); }
+  }
   P.kbx *= Math.pow(0.01, dt); P.kbz *= Math.pow(0.01, dt);
   const jump = !ui && act('jump'), down = !ui && act('sprint');
   const onLadder = !P.flying && onClimbable(w, P);
@@ -1120,10 +1144,17 @@ function updatePlayer(dt) {
     if (jump && P.hitWall) P.vy = 6.5;
   } else {
     P.vy = Math.max(P.vy - GRAVITY * dt, -TERMINAL);
-    if ((jump || (S.autoJump && P.hitWall && fwd > 0)) && P.onGround) { P.vy = 8.6; P.exh += sprint ? 0.2 : 0.05; }
+    if ((jump || (S.autoJump && P.hitWall && fwd > 0 && !G.board)) && P.onGround) {
+      P.vy = G.board ? 9.2 : 8.6; P.exh += sprint ? 0.2 : 0.05;
+      if (G.board) { Sound.play('ollie'); G.board.air = []; G.board.cur = null; } // ollie
+    }
   }
   const wasGround = P.onGround, ox = P.x, oy = P.y, oz = P.z;
-  moveEntity(w, P, dt, P.flying ? 0 : 0.6);
+  moveEntity(w, P, dt, P.flying ? 0 : G.board ? 0.55 : 0.6);
+  if (G.board) {
+    if (P.hitWall && G.board.speed > 3) { Sound.play('land', { vol: 0.6 }); G.board.speed *= 0.2; }
+    if (!wasGround && P.onGround) boardLand();
+  }
   // sneaking keeps you from stepping off ledges
   if (P.sneak && wasGround && !P.onGround && P.vy <= 0) {
     const probe = { x: P.x, y: oy, z: P.z, w: P.w, h: P.h };
@@ -1133,7 +1164,7 @@ function updatePlayer(dt) {
   }
   if (P.flying && P.onGround && G.mode === 'creative' && down) P.flying = false;
   // footsteps
-  if (P.onGround && ml > 0 && !P.liquid) {
+  if (P.onGround && ml > 0 && !P.liquid && !G.board) {
     G.stepDist += Math.hypot(P.x - ox, P.z - oz);
     if (G.stepDist > (sprint ? 2.1 : 1.7)) { G.stepDist = 0; const under = w.getBlock(Math.floor(P.x), Math.floor(P.y - 0.2), Math.floor(P.z)); if (under) Sound.play('step', { mat: BLOCKS[under].sound, vol: P.sneak ? 0.25 : 0.55 }); }
   } else if (P.liquid === 'water' && ml > 0) { G.stepDist += dt; if (G.stepDist > 0.7) { G.stepDist = 0; Sound.play('swim', { vol: 0.5 }); } }
@@ -1186,6 +1217,30 @@ function updatePlayer(dt) {
   if (P.walking) G.bodyYaw += dy * Math.min(1, dt * 10);
   else if (Math.abs(dy) > 0.8) G.bodyYaw += (dy - Math.sign(dy) * 0.8);
 }
+// ── skateboarding ──
+const TRICK_POINTS = { Kickflip: 100, '360 Shuvit': 120, Grab: 60 };
+function boardTrick(name, dur) {
+  const B = G.board; if (!B || B.cur) return;
+  B.cur = { name, t: 0, dur }; Sound.play('ollie', { vol: 0.4 });
+}
+// landing: finish clean and score the combo, or land mid-trick and bail
+function boardLand() {
+  const B = G.board, P = G.player;
+  if (B.cur && B.cur.t < B.cur.dur * 0.75) {
+    UI.toast('Bailed!'); Sound.play('land'); Sound.play('hurt', { vol: 0.5 });
+    B.speed = 0; B.cur = null; B.air = []; P.kbx = -Math.sin(B.heading) * 3; P.kbz = -Math.cos(B.heading) * 3;
+    dismount(); return;
+  }
+  if (B.cur) { B.air.push(B.cur.name); B.cur = null; }
+  Sound.play('land', { vol: 0.7 });
+  if (B.air.length) {
+    const pts = Math.round(B.air.reduce((a, n) => a + (TRICK_POINTS[n] || 50), 0) * (1 + 0.5 * (B.air.length - 1)));
+    G.skateScore = (G.skateScore || 0) + pts;
+    UI.toast(`${B.air.join(' + ')} · +${pts}  (total ${G.skateScore})`);
+    B.air = [];
+  }
+}
+function dismount() { if (!G.board) return; G.board = null; Sound.play('land', { vol: 0.4 }); }
 function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 // third-person camera: back (or out in front) along the view direction, stopping short of walls
 function thirdPersonCam(cam, view) {
@@ -1201,8 +1256,9 @@ function thirdPersonCam(cam, view) {
 }
 function playerModelState(held) {
   const P = G.player, pm = G.playerModel || (G.playerModel = {}), L = G.world.light(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
-  Object.assign(pm, { type: 'player', x: P.x, y: P.y, z: P.z, bodyYaw: (G.bodyYaw ?? P.yaw) + Math.PI, headYaw: P.yaw + Math.PI, pitch: P.pitch,
-    walkPhase: P.walkPhase || 0, walking: P.walking, swing: G.swingT, sneak: P.sneak && P.onGround, held, armor: G.inv.armor.map((s) => s && s.id),
+  const ride = !!G.board;
+  Object.assign(pm, { type: 'player', x: P.x, y: P.y + (ride ? 0.16 : 0), z: P.z, ride, bodyYaw: ride ? G.board.heading + Math.PI * 1.5 : (G.bodyYaw ?? P.yaw) + Math.PI, headYaw: P.yaw + Math.PI, pitch: P.pitch,
+    walkPhase: P.walkPhase || 0, walking: P.walking && !ride, swing: G.swingT, sneak: P.sneak && P.onGround && !ride, held: ride ? 0 : held, armor: G.inv.armor.map((s) => s && s.id),
     sky: L.sky / 15, blk: L.blk / 15, hurt: P.hurtT || 0, dead: G.state === 'dead' ? 1 : 0 });
   return pm;
 }
@@ -1555,6 +1611,7 @@ function frame(now) {
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
     weather: G.weather.drops.map((d) => d.q).filter(Boolean), arrows: G.arrows || [],
+    board: P && G.board ? { x: P.x, y: P.y, z: P.z, heading: G.board.heading, trick: G.board.cur ? { name: G.board.cur.name, k: G.board.cur.t / G.board.cur.dur } : null, grab: !P.onGround && P.sneak } : null,
     dim: P ? G.dim || 'over' : 'over', view: P && G.state !== 'title' && G.state !== 'loading' ? G.view || 0 : 0, playerModel: P && G.state !== 'title' && G.state !== 'loading' ? playerModelState(held) : null,
     opts: { wave: S.wave, water: S.water, gamma: S.gamma },
   });

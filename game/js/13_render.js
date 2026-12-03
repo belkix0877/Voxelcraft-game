@@ -528,6 +528,18 @@ class Renderer {
       }
       g.set({ texMix: 1 });
     }
+    // the skateboard under your feet, flipping and spinning through tricks
+    if (s.board) {
+      const bd = s.board, tk = bd.trick, k = tk ? tk.k : 0;
+      let M = M4.chain(M4.trans(bd.x, bd.y, bd.z), M4.rotY(bd.heading + Math.PI));
+      if (tk) M = M4.chain(M, M4.trans(0, Math.sin(k * Math.PI) * 0.35, 0), tk.name === 'Kickflip' ? M4.rotZ(k * Math.PI * 2) : M4.rotY(k * Math.PI * 2));
+      else if (bd.grab) M = M4.mul(M, M4.trans(0, 0.12, 0));
+      const L = s.world.light(Math.floor(bd.x), Math.floor(bd.y + 0.5), Math.floor(bd.z));
+      g.light(L.sky / 15, L.blk / 15);
+      gl.bindTexture(gl.TEXTURE_2D, this.models.tex); gl.disable(gl.CULL_FACE);
+      for (const p of this.models.parts.skateboard) g.draw(p.mesh, M);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.enable(gl.CULL_FACE);
+    }
     // falling sand and gravel: full-size blocks
     for (const f of s.falling) {
       const fm = this.fallMesh(f.id);
@@ -598,7 +610,7 @@ class Renderer {
       const armM = M4.chain(m, M4.trans(0.06, -0.06, 0.12), M4.rotX(0.55), M4.rotY(-0.18), M4.rotZ(-0.1));
       gl.disable(gl.CULL_FACE);
       g.draw(this.armMesh(), armM);
-      if (h.kind !== 'hand') {
+      if (h.kind !== 'hand' && !s.board) {
         // held in the fist at the far end of the arm
         let im;
         if (h.kind === 'block') im = M4.chain(armM, M4.trans(0.0, 0.12, -0.33), M4.rotX(-0.55), M4.rotY(0.78));
