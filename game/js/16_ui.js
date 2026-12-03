@@ -101,6 +101,9 @@ const UI = {
     const addSlot = (parent, ref, cls) => { const s = this.slotEl(ref); if (cls) s.classList.add(cls); parent.appendChild(s); this.topSlots.push(s); return s; };
     const title = (t) => { const p = document.createElement('p'); p.className = 'top-title'; p.textContent = t; return p; };
     if (C.type === 'inv' || C.type === 'creative') {
+      // a live preview of your character, wearing your armor
+      if (!G.doll && G.renderer) G.doll = new Doll(G.renderer.atlas);
+      if (G.doll && G.doll.g) top.appendChild(G.doll.cv);
       const arm = document.createElement('div'); arm.className = 'armor-col';
       for (let i = 0; i < 4; i++) addSlot(arm, { k: 'armor', i }, 'armor');
       top.appendChild(arm);

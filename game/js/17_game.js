@@ -1074,6 +1074,7 @@ function frame(now) {
         w.tick(dt, 300);
         updateFalling(dt);
         if (G.state === 'inv') UI.updateFurnaceUI();
+        if (G.state === 'inv' && G.doll) { const hs = heldStack(); G.doll.render(dt, G.inv.armor.map((s) => s && s.id), hs ? hs.id : 0); }
         updatePlayer(dt);
         randomTicks(dt);
       }

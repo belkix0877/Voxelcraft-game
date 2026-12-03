@@ -31,6 +31,23 @@ class Particles {
   }
 }
 
+// the player's parts plus armor and the held item, posed for this frame
+function playerPose(r, pm, A) {
+  const pose = poseModel('player', r.models.parts.player, pm, A), byTag = {};
+  for (const q of pose) byTag[q[2]] = q[1];
+  (pm.armor || []).forEach((id, slot) => {
+    const it = id && ITEMS[id] && ITEMS[id].armor;
+    if (it) for (const piece of r.models.armor[it.mat][slot]) pose.push([piece.mesh, byTag[piece.tag], 'armor']);
+  });
+  if (pm.held) { // the held item sits in the right hand
+    const im = r.itemMesh(pm.held, false);
+    const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.62, 0.08), M4.scale(0.9, 0.9, 0.9))
+      : M4.chain(byTag.armR, M4.trans(0, -0.56, 0.03), M4.rotX(Math.PI / 2 - 0.35), M4.rotY(Math.PI / 2), M4.trans(0, 0.12, 0));
+    pose.push([im.mesh, hm, 'held']);
+  }
+  return pose;
+}
+
 class Renderer {
   constructor(canvas, opts) {
     this.canvas = canvas;
@@ -74,20 +91,7 @@ class Renderer {
     for (const m of s.mobs) m._pose = poseModel(m.type, this.models.parts[m.type], m, animate(m, dt, false));
     const pm = s.playerModel;
     if (pm) {
-      const A = animate(pm, dt, true), pose = poseModel('player', this.models.parts.player, pm, A), byTag = {};
-      for (const q of pose) byTag[q[2]] = q[1];
-      // armor rides on the same parts
-      (pm.armor || []).forEach((id, slot) => {
-        const it = id && ITEMS[id] && ITEMS[id].armor;
-        if (it) for (const piece of this.models.armor[it.mat][slot]) pose.push([piece.mesh, byTag[piece.tag], 'armor']);
-      });
-      if (pm.held) { // the held item sits in the right hand
-        const im = this.itemMesh(pm.held, false);
-        const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.62, 0.08), M4.scale(0.9, 0.9, 0.9))
-          : M4.chain(byTag.armR, M4.trans(0, -0.56, 0.03), M4.rotX(Math.PI / 2 - 0.35), M4.rotY(Math.PI / 2), M4.trans(0, 0.12, 0));
-        pose.push([im.mesh, hm, 'held']);
-      }
-      pm._pose = pose;
+      pm._pose = playerPose(this, pm, animate(pm, dt, true));
     }
   }
   // renders depth from the sun (or moon) around the camera; returns the light's view-projection or null
@@ -414,5 +418,47 @@ class Renderer {
     }
   }
 }
-Object.assign(globalThis, { Particles, Renderer });
+// the character preview in the inventory: its own small WebGL view sharing the models
+class Doll {
+  constructor(atlas) {
+    this.cv = document.createElement('canvas'); this.cv.className = 'doll';
+    try { this.g = new GL(this.cv, { alpha: true }); } catch (e) { this.g = null; return; }
+    this.atlas = atlas; this.tex = this.g.texture(atlas, { mipmaps: false });
+    this.models = buildModels(this.g); this.held = {}; this.dropMeshes = {};
+    this.pm = { type: 'player', x: 0, y: 0, z: 0, bodyYaw: 0, headYaw: 0, pitch: 0, walkPhase: 0, walking: false, swing: 0 };
+    this.look = [0, 0]; this.t = 0;
+    addEventListener('mousemove', (e) => {
+      if (!this.cv.isConnected) return;
+      const r = this.cv.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.22;
+      this.look = [clamp((e.clientX - cx) / 260, -1, 1), clamp((e.clientY - cy) / 260, -1, 1)];
+    });
+  }
+  render(dt, armor, held) {
+    const g = this.g; if (!g || !this.cv.isConnected) return;
+    const gl = g.gl, cv = this.cv, dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    this.t += dt;
+    // turns to look at the mouse, the body following a little
+    const pm = this.pm;
+    pm.headYaw = -this.look[0] * 0.9; pm.bodyYaw = -this.look[0] * 0.35; pm.pitch = -this.look[1] * 0.6;
+    pm.armor = armor; pm.held = held;
+    const pose = playerPose(this, pm, animate(pm, dt, true));
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const proj = M4.persp(0.5, w / h, 0.1, 50), view = M4.trans(0, -0.93, -4.25);
+    g.set({ vp: M4.mul(proj, view), cam: [0, 0.93, 4.25], fog: [1e6, 2e6], fogCol: [0, 0, 0], haze: 0, mode: 0, texMix: 1, alphaTest: 0.5, tint: [1, 1, 1, 1], flash: [0, 0, 0],
+      uvOff: [0, 0], time: this.t, wave: 0, waterWave: 0, handLight: 0, exposure: 0.95, minLight: 0.03, shadowOn: 0,
+      lightDir: [0.45, 0.65, 0.62], lightCol: [1.1, 1.04, 0.95], ambSky: [0.5, 0.53, 0.6], ambGround: [0.28, 0.25, 0.22], blockCol: [1, 0.8, 0.6], sunDir: [0, 1, 0], glow: [0, 0, 0] });
+    g.light(1, 0);
+    gl.disable(gl.CULL_FACE);
+    gl.bindTexture(gl.TEXTURE_2D, this.models.tex);
+    for (const [mesh, mm, tag] of pose) if (tag !== 'held') g.draw(mesh, mm);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    for (const [mesh, mm, tag] of pose) if (tag === 'held') g.draw(mesh, mm);
+  }
+}
+for (const k of ['itemMesh', 'tileMask', 'extrude']) Doll.prototype[k] = Renderer.prototype[k];
+
+Object.assign(globalThis, { Particles, Renderer, Doll, playerPose });
 });

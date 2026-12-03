@@ -192,7 +192,7 @@ const UNIFORMS = ['uVP', 'uModel', 'uCam', 'uUvOff', 'uPointSize', 'uTime', 'uWa
 
 class GL {
   constructor(canvas, opts = {}) {
-    const attrs = { antialias: !!opts.msaa, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
+    const attrs = { antialias: !!opts.msaa, alpha: !!opts.alpha, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
     const gl = canvas.getContext('webgl2', attrs);
     if (!gl) throw new Error('WebGL 2 is not available in this browser.');
     this.gl = gl;
