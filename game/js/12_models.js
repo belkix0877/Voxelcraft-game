@@ -144,6 +144,34 @@ const P = {
     const along = Math.max(nx, 1 - nx);
     return k3([38, 31, 27], (Math.floor(along * 6) % 2 ? 0.8 : 1) * (0.9 + hash3(px, py, f, 56) * 0.2));
   },
+  // ── skeleton: bleached bones, a ribcage, a cracked skull ──
+  bone(f, nx, ny, nz, px, py, W, H) { return k3([226, 220, 200], 0.86 + vn(px, py, 3, 91 + f) * 0.16 - (hash3(px, py, f, 92) < 0.04 ? 0.15 : 0)); },
+  skull(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      for (const ex of [0.16, 0.6]) { const x = Math.round(ex * W), y = Math.round(0.34 * H); if (px >= x && px <= x + 3 && py >= y && py <= y + 2) return [24, 20, 18]; }
+      if (Math.abs(px + 0.5 - W / 2) < 1 && py === Math.round(0.6 * H)) return [40, 34, 30];
+      if (py === Math.round(0.76 * H) && px > W * 0.25 && px < W * 0.75) return px % 2 ? [40, 34, 30] : [230, 224, 206];
+    }
+    if (f === 2 && Math.abs(px - py * 0.6 - 2) < 0.6 && py < H * 0.6) return [120, 112, 96]; // crack
+    return P.bone(f, nx, ny, nz, px, py, W, H);
+  },
+  ribs(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 || f === 5) {
+      if (Math.abs(nx - 0.5) < 0.09) return P.bone(f, nx, ny, nz, px, py, W, H); // spine and sternum
+      if (ny > 0.35 && py % 3 !== 2) return P.bone(f, nx, ny, nz, px, py, W, H);
+      return ny < 0.2 ? P.bone(f, nx, ny, nz, px, py, W, H) : HOLE;
+    }
+    return ny > 0.35 && py % 3 !== 2 ? P.bone(f, nx, ny, nz, px, py, W, H) : ny < 0.2 ? P.bone(f, nx, ny, nz, px, py, W, H) : HOLE;
+  },
+  // ── bog slime: a jelly cube with a darker core and a face ──
+  slime(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      for (const ex of [0.22, 0.62]) { const x = Math.round(ex * W), y = Math.round(0.3 * H); if (px >= x && px <= x + 2 && py >= y && py <= y + 2) return px === x + 1 && py === y + 1 ? [230, 255, 220] : [24, 50, 24]; }
+      if (py === Math.round(0.68 * H) && px > W * 0.35 && px < W * 0.65) return [24, 50, 24];
+    }
+    const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
+    return k3([96, 186, 72], (edge ? 0.78 : 0.95) + vn(px, py, 3, 93 + f) * 0.1 + (hash3(px, py, f, 94) < 0.03 ? 0.2 : 0));
+  },
   // ── the player ──
   pHead(f, nx, ny, nz, px, py, W, H) {
     let c = k3(C.skin, 0.97 + vn(px, py, 4, 61) * 0.06);
@@ -260,6 +288,17 @@ const MODELS = {
     { pivot: [0, 0.55, 0.3], tag: 'head', boxes: [[-0.25, -0.2, 0, 0.25, 0.22, 0.38, 'spHead']] },
     ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((side) => ({ pivot: [side * 0.2, 0.55, 0.15 - i * 0.18], tag: 'L' + (i * 2 + (side > 0 ? 1 : 0)), side,
       boxes: [[side > 0 ? 0 : -0.95, -0.05, -0.05, side > 0 ? 0.95 : 0, 0.05, 0.05, 'spLeg']] }))),
+  ],
+  skeleton: [
+    { pivot: [-0.1, 0.78, 0], tag: 'A', boxes: [[-0.06, -0.78, -0.06, 0.06, 0, 0.06, 'bone']] },
+    { pivot: [0.1, 0.78, 0], tag: 'B', boxes: [[-0.06, -0.78, -0.06, 0.06, 0, 0.06, 'bone']] },
+    { pivot: [0, 0.78, 0], tag: 'torso', boxes: [[-0.22, 0.12, -0.12, 0.22, 0.72, 0.12, 'ribs'], [-0.18, 0, -0.08, 0.18, 0.12, 0.08, 'bone']] },
+    { pivot: [0, 1.5, 0], tag: 'head', boxes: [[-0.22, 0, -0.22, 0.22, 0.44, 0.22, 'skull']] },
+    { pivot: [-0.3, 1.44, 0], tag: 'armL', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+    { pivot: [0.3, 1.44, 0], tag: 'armR', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+  ],
+  slime: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, 'slime']] },
   ],
   // 1.8 tall, facing +z; arms hang from the shoulders
   player: [
@@ -442,6 +481,10 @@ function poseModel(type, parts, e, A) {
   const out = [], walk = A.walk, ph = e.walkPhase || 0, t = A.t;
   const sw = Math.sin(ph) * 0.75 * walk, breathe = Math.sin(t * 2.1) * 0.012;
   let base = M4.chain(M4.trans(e.x, e.y + Math.abs(Math.cos(ph)) * 0.035 * walk, e.z), M4.rotY(A.yaw));
+  if (type === 'slime') { // squash on landing, stretch in the air
+    const sz = (e.size || 2) / 2, st = clamp((e.vy || 0) * 0.04, -0.25, 0.3);
+    base = M4.mul(base, M4.scale(sz * (1 - st * 0.5), sz * (1 + st), sz * (1 - st * 0.5)));
+  }
   if (e.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, e.dead * 3) * Math.PI / 2));
   const isP = type === 'player', sneak = isP && e.sneak ? 1 : 0;
   for (const p of parts) {
@@ -460,7 +503,8 @@ function poseModel(type, parts, e, A) {
         break;
       case 'armL': case 'armR': {
         const R = p.tag === 'armR', side = R ? -1 : 1;
-        if (type === 'zombie') rot = M4.chain(M4.rotX(Math.sin(t * 1.3 + (R ? 0 : 1.7)) * 0.08 - sw * 0.2 * side), M4.rotY(side * 0.05));
+        if (type === 'skeleton') rot = M4.chain(M4.rotX(Math.sin(t * 1.1 + (R ? 0 : 2)) * 0.05 + (R ? 0 : -0.15)), M4.rotY(R ? 0.25 : -0.4));
+        else if (type === 'zombie') rot = M4.chain(M4.rotX(Math.sin(t * 1.3 + (R ? 0 : 1.7)) * 0.08 - sw * 0.2 * side), M4.rotY(side * 0.05));
         else {
           let ax = -sw * side + Math.sin(t * 1.7) * 0.03 + sneak * 0.3, az = side * (0.05 + Math.sin(t * 1.1) * 0.02);
           if (R && e.swing > 0) { const s = Math.sin(e.swing * Math.PI); ax = -1.5 * s - 0.2; az -= s * 0.3; }

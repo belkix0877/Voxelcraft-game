@@ -49,6 +49,9 @@ const shapeless = (items, id, count = 1) => RECIPES.push({ items, out: [id, coun
 
 shapeless([B.LOG], B.PLANKS, 4); shapeless([B.BIRCH_LOG], B.BIRCH_PLANKS, 4); shapeless([B.PINE_LOG], B.PINE_PLANKS, 4);
 shaped(['P', 'P'], { P: PLANKS }, I.STICK, 4);
+shaped(['.SW', 'S.W', '.SW'], { S: I.STICK, W: I.STRING }, I.BOW);
+shaped(['B', 'S'], { B: I.BONE, S: I.STICK }, I.ARROW, 4);
+shaped(['B'], { B: I.BONE }, I.BONE_MEAL, 3);
 shaped(['PP', 'PP'], { P: PLANKS }, B.TABLE);
 shaped(['C', 'S'], { C: I.COAL, S: I.STICK }, B.TORCH, 4);
 shaped(['CCC', 'C.C', 'CCC'], { C: B.COBBLE }, B.FURNACE);

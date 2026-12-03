@@ -77,6 +77,8 @@ const MOB_TYPES = {
   cow: { w: 0.9, h: 1.4, hp: 10, speed: 1.3, hostile: false, drops: (r) => [[I.BEEF, 1 + Math.floor(r() * 3)], [I.LEATHER, Math.floor(r() * 3)]] },
   sheep: { w: 0.9, h: 1.3, hp: 8, speed: 1.3, hostile: false, drops: (r, m) => [[I.MUTTON, 1 + Math.floor(r() * 2)], [B.WOOL, m.sheared ? 0 : 1]] },
   zombie: { w: 0.6, h: 1.95, hp: 20, speed: 2.4, hostile: true, dmg: 3, drops: (r) => [[I.FLESH, Math.floor(r() * 3)]] },
+  skeleton: { w: 0.6, h: 1.9, hp: 20, speed: 2.3, hostile: true, dmg: 3, ranged: true, burns: true, drops: (r) => [[I.BONE, Math.floor(r() * 3)], [I.ARROW, Math.floor(r() * 3)]] },
+  slime: { w: 0.9, h: 0.9, hp: 8, speed: 2.6, hostile: true, dmg: 2, hops: true, drops: (r, m) => (m && m.size > 1 ? [] : [[I.SLIMEBALL, Math.floor(r() * 3)]]) },
   villager: { w: 0.6, h: 1.8, hp: 20, speed: 1.3, hostile: false, dmg: 0, drops: () => [] },
   spider: { w: 1.3, h: 0.85, hp: 16, speed: 3.1, hostile: true, dmg: 2, drops: (r) => [[I.STRING, Math.floor(r() * 3)]] },
 };
@@ -100,7 +102,12 @@ function updateMob(world, m, dt, player, ctx) {
     const dx = player.x - m.x, dz = player.z - m.z, dist = Math.hypot(dx, dz);
     const hostileNow = T.hostile && (m.type !== 'spider' || ctx.dark || m.angry > 0);
     const chase = hostileNow && ctx.canTarget && dist < (m.type === 'spider' ? 16 : 24) && Math.abs(player.y - m.y) < 8;
-    if (chase) {
+    if (chase && T.ranged) {
+      // archers keep their distance and shoot when they can see you
+      m.yaw = Math.atan2(dx, dz); m.walking = dist > 10 || (dist < 5 && Math.random() < 0.5);
+      if (dist < 5) m.yaw += Math.PI;
+      if (dist < 17 && m.attackCd <= 0 && ctx.sees) { m.attackCd = 1.8 + Math.random() * 0.8; result = 'shoot'; }
+    } else if (chase) {
       m.yaw = Math.atan2(dx, dz); m.walking = dist > 0.8;
       if (m.type === 'spider' && m.onGround && dist < 4 && dist > 1.5 && m.attackCd <= 0.3 && Math.random() < dt * 2) { m.vy = 6.5; m.kbx = (dx / dist) * 5; m.kbz = (dz / dist) * 5; }
       const reach = m.type === 'spider' ? 1.6 : 1.4;
@@ -126,7 +133,11 @@ function updateMob(world, m, dt, player, ctx) {
       const lava = world.getBlock(fx, fy, fz) === B.LAVA || world.getBlock(fx, fy - 1, fz) === B.LAVA;
       if (cliff || lava) { m.yaw += Math.PI * (0.6 + Math.random() * 0.8); }
     }
-    const sp = (m.walking ? T.speed : 0) * (m.panic > 0 ? 1.9 : 1) * (m.liquid ? 0.6 : 1);
+    let sp = (m.walking ? T.speed : 0) * (m.panic > 0 ? 1.9 : 1) * (m.liquid ? 0.6 : 1);
+    if (T.hops) { // slimes move in hops: still on the ground, gliding in the air
+      if (m.onGround) { sp = 0; m.hopT = (m.hopT || 0) - ctx.dt; if (m.walking && m.hopT <= 0) { m.vy = 6 + (m.size || 1) * 0.6; m.hopT = 0.6 + Math.random() * 0.8; } }
+      else sp *= 1.3;
+    }
     m.vx = Math.sin(m.yaw) * sp + m.kbx; m.vz = Math.cos(m.yaw) * sp + m.kbz;
   }
   m.kbx *= Math.pow(0.02, dt); m.kbz *= Math.pow(0.02, dt);

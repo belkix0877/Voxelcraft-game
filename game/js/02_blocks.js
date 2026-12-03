@@ -33,6 +33,8 @@ const I = {
   PORK: 130, COOKED_PORK: 131, FLESH: 132, APPLE: 133, BEEF: 134, STEAK: 135, MUTTON: 136, COOKED_MUTTON: 137,
   LEATHER: 138, STRING: 139, BUCKET: 140, WATER_BUCKET: 141, LAVA_BUCKET: 142, SHEARS: 143,
   RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147, AMBER: 148,
+  // 150-161 are armor
+  BONE: 162, BONE_MEAL: 163, ARROW: 164, BOW: 165, SLIMEBALL: 166,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -211,6 +213,11 @@ defItem(I.YELLOW_DYE, 'Yellow Dye');
 defItem(I.BLUE_DYE, 'Blue Dye');
 defItem(I.DOOR, 'Wooden Door', { stack: 16, places: B.DOOR, fuel: 4 });
 defItem(I.AMBER, 'Amber');
+defItem(I.BONE, 'Bone');
+defItem(I.BONE_MEAL, 'Bone Meal');
+defItem(I.ARROW, 'Arrow');
+defItem(I.BOW, 'Bow', { stack: 1, dur: 384, dmg: 1, fuel: 3 });
+defItem(I.SLIMEBALL, 'Slimeball');
 for (let tier = 1; tier <= 4; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;

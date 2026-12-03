@@ -478,6 +478,11 @@ const ITEM_ART = {
   [I.YELLOW_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#ecc52e' } },
   [I.DOOR]: { rows: shapeArt((x, y) => { if (x < 4 || x > 11 || y < 1 || y > 14) return ''; if (x === 4 || x === 11 || y === 1 || y === 14 || y === 8) return 'd'; if (y >= 3 && y <= 6 && x >= 6 && x <= 9) return 'w'; if (x === 10 && y === 10) return 'k'; return 'm'; }), pal: { m: '#a8834f', d: '#6e5130', w: '#bfe2ee', k: '#3a3a40' } },
   [I.AMBER]: { rows: shapeArt((x, y) => { const d = Math.hypot((x - 7.5) * 1.15, y - 8); if (d >= 5.4) return ''; return d < 2 && x < 8 && y < 8 ? 'l' : (x + y) % 5 === 0 && d < 4 ? 'h' : 'm'; }), pal: { m: '#e3901e', l: '#ffe2a0', h: '#f4b440' } },
+  [I.BONE]: { rows: shapeArt((x, y) => { const k = x - (15 - y); if (Math.abs(k) <= 0 && y > 3 && y < 12) return 'm'; if ((Math.hypot(x - 4, y - 11) < 1.6) || (Math.hypot(x - 2.6, y - 12.4) < 1.4) || (Math.hypot(x - 11, y - 4) < 1.6) || (Math.hypot(x - 12.4, y - 2.6) < 1.4)) return 'l'; return Math.abs(k) <= 1 && y > 3 && y < 12 ? 'm' : ''; }), pal: { m: '#e8e2cc', l: '#f6f2e2' } },
+  [I.BONE_MEAL]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, (y - 9) * 1.3); return d < 5 && hash3(x, y, 11, 3) < 0.75 ? (d < 2.5 ? 'l' : 'm') : ''; }), pal: { m: '#d8d4c4', l: '#f4f2ea' } },
+  [I.ARROW]: { rows: shapeArt((x, y) => { if (x === 15 - y && y > 2 && y < 13) return 'h'; if ((x === 12 && y <= 4 && y >= 1) || (y === 3 && x >= 11 && x <= 14) || (x === 13 && y === 2)) return 'm'; if ((x <= 4 && y >= 11 && (x + y === 15 || x + y === 16)) || (x === 2 && y === 12) || (x === 3 && y === 13)) return 'f'; return ''; }), pal: { h: '#8a6236', m: '#c8c8cc', f: '#e8e8e0' } },
+  [I.BOW]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 2, y - 13); if (d > 10.2 && d < 11.8 && x >= 1 && y <= 14) return 'h'; return Math.abs(x - y) < 0.6 && x >= 3 && x <= 12 ? 's' : ''; }), pal: { h: '#8a6236', s: '#e8e8e0' } },
+  [I.SLIMEBALL]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, y - 8); return d < 4.6 ? (d < 1.8 && x < 8 && y < 8 ? 'l' : 'm') : ''; }), pal: { m: '#6cc04a', l: '#c4f0a8' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

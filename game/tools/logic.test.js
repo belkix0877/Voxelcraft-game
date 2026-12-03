@@ -264,5 +264,18 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(kinds.size >= 3, `several kinds of structure generate (${[...kinds].join(', ')})`);
 }
 
+// ── new enemies and items ──
+{
+  const MT = V.MOB_TYPES;
+  ok(MT.skeleton && MT.skeleton.ranged && MT.slime && MT.slime.hops, 'skeletons shoot and slimes hop');
+  const r = () => 0.99;
+  ok(MT.skeleton.drops(r).some(([id, n]) => id === I.BONE && n > 0), 'skeletons drop bones');
+  ok(MT.slime.drops(r, { size: 2 }).length === 0 && MT.slime.drops(r, { size: 1 }).some(([id]) => id === I.SLIMEBALL), 'only little slimes drop slimeballs');
+  const craft = (grid) => V.matchRecipe ? V.matchRecipe(grid, 3) : null;
+  ok(V.ITEMS[I.BOW] && V.ITEMS[I.ARROW] && V.ITEMS[I.BONE_MEAL], 'bow, arrows and bone meal exist');
+  const ids = Object.keys(V.ITEMS).map(Number);
+  ok(new Set(ids).size === ids.length && ids.every((id) => !V.isBlockId(id)), 'item ids are unique and never clash with blocks');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

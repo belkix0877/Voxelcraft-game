@@ -85,7 +85,7 @@ function startPreview() {
 function setWorld(w) {
   if (G.world) for (const c of G.world.chunks.values()) G.renderer.freeChunk(c);
   Workers.cancel(() => true);
-  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.colCache.clear(); G.weather.drops = [];
+  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.arrows = []; G.colCache.clear(); G.weather.drops = [];
   w.onFall = (x, y, z, id, meta) => G.falling.push({ id, meta, x: x + 0.5, y, z: z + 0.5, vx: 0, vy: 0, vz: 0, w: 0.98, h: 0.98, age: 0 });
   w.onDecay = (x, y, z, id, meta) => {
     if (G.player && G.mode === 'survival') for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5));
@@ -500,6 +500,62 @@ function updateTarget() {
   for (const m of G.mobs) { if (m.dead) continue; const t = rayEntity(P.x, ey, P.z, d[0], d[1], d[2], m); if (t !== null && t < bd) { bd = t; best = m; } }
   G.mobTarget = best; G.target = best ? null : hit;
 }
+function setSlimeSize(m, size) { m.size = size; m.w = m.h = size === 2 ? 0.9 : 0.46; m.hp = size === 2 ? 8 : 3; }
+// clear line between two points (for archers)
+function lineOfSight(w, x0, y0, z0, x1, y1, z1) {
+  const d = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.ceil(d / 0.4);
+  for (let i = 1; i < n; i++) { const t = i / n; if (T_OPAQUE[w.getBlock(Math.floor(x0 + (x1 - x0) * t), Math.floor(y0 + (y1 - y0) * t), Math.floor(z0 + (z1 - z0) * t))]) return false; }
+  return true;
+}
+// arrows fly in an arc; aimed ones lead a little upward to make up for the drop
+function shootArrow(x, y, z, tx, ty, tz, from, dmg, dir) {
+  let vx, vy, vz;
+  const speed = from === 'player' ? 34 : 22;
+  if (dir) { vx = dir[0] * speed; vy = dir[1] * speed; vz = dir[2] * speed; }
+  else {
+    const dx = tx - x, dz = tz - z, dh = Math.hypot(dx, dz), t = dh / speed;
+    vx = (dx / dh) * speed; vz = (dz / dh) * speed; vy = (ty - y) / Math.max(t, 0.05) + 10 * t;
+    vx += (Math.random() - 0.5) * 1.2; vz += (Math.random() - 0.5) * 1.2;
+  }
+  (G.arrows || (G.arrows = [])).push({ x, y, z, vx, vy, vz, from, dmg, life: 30, stuck: 0 });
+  Sound.play('bow', { pos: [x, y, z] });
+}
+function updateArrows(dt) {
+  const w = G.world, P = G.player;
+  if (!G.arrows) return;
+  for (const a of G.arrows) {
+    a.life -= dt;
+    if (a.stuck) { a.stuck += dt; continue; }
+    a.vy -= 20 * dt;
+    const steps = 3;
+    for (let s = 0; s < steps && !a.stuck && a.life > 0; s++) {
+      a.x += (a.vx * dt) / steps; a.y += (a.vy * dt) / steps; a.z += (a.vz * dt) / steps;
+      if (T_SOLID[w.getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))]) { a.stuck = 0.001; a.life = Math.min(a.life, 20); Sound.play('dig', { mat: 'wood', pos: [a.x, a.y, a.z], vol: 0.4 }); break; }
+      if (a.from === 'mob' && P && G.state !== 'dead' && Math.abs(a.x - P.x) < 0.4 && Math.abs(a.z - P.z) < 0.4 && a.y > P.y && a.y < P.y + 1.8) {
+        if (G.mode === 'survival') { damage(a.dmg, 'An arrow got you.'); const l = Math.hypot(a.vx, a.vz) || 1; P.kbx = (a.vx / l) * 5; P.kbz = (a.vz / l) * 5; }
+        a.life = 0; break;
+      }
+      if (a.from === 'player') for (const m of G.mobs) {
+        if (m.dead || Math.abs(a.x - m.x) > m.w / 2 + 0.15 || Math.abs(a.z - m.z) > m.w / 2 + 0.15 || a.y < m.y || a.y > m.y + m.h) continue;
+        m.hp -= a.dmg; m.hurt = 0.35; m.angry = 30; const l = Math.hypot(a.vx, a.vz) || 1; m.kbx = (a.vx / l) * 5; m.kbz = (a.vz / l) * 5; m.vy = 4;
+        if (!MOB_TYPES[m.type].hostile) { m.panic = 4; m.ai = 0; }
+        Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
+        if (m.hp <= 0) killMob(m);
+        a.life = 0; break;
+      }
+    }
+  }
+  G.arrows = G.arrows.filter((a) => a.life > 0 && a.y > -10);
+}
+function killMob(m) {
+  m.dead = 0.001;
+  for (const [id, n] of MOB_TYPES[m.type].drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, m.x, m.y + 0.5, m.z));
+  burst(m.x, m.y + m.h * 0.5, m.z, WHITE_TILE, 12, { color: m.type === 'slime' ? [0.45, 0.85, 0.35] : [0.85, 0.85, 0.85], vy: 1, grav: -1, size: 0.15, life: 0.8 });
+  // big slimes split into little ones
+  if (m.type === 'slime' && m.size > 1) for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+    const s = makeMob('slime', m.x + (Math.random() - 0.5) * 0.6, m.y + 0.2, m.z + (Math.random() - 0.5) * 0.6); setSlimeSize(s, 1); s.vy = 4; s.angry = 30; G.mobs.push(s);
+  }
+}
 function attackMob(m) {
   const s = heldStack(), info = s && ITEMS[s.id], P = G.player;
   let dmg = info && info.dmg ? info.dmg : 1;
@@ -513,11 +569,7 @@ function attackMob(m) {
   P.exh += 0.1;
   Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
   if (crit) burst(m.x, m.y + m.h * 0.7, m.z, WHITE_TILE, 8, { color: [1, 0.9, 0.5], size: 0.07 });
-  if (m.hp <= 0) {
-    m.dead = 0.001;
-    for (const [id, n] of MOB_TYPES[m.type].drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, m.x, m.y + 0.5, m.z));
-    burst(m.x, m.y + m.h * 0.5, m.z, WHITE_TILE, 12, { color: [0.85, 0.85, 0.85], vy: 1, grav: -1, size: 0.15, life: 0.8 });
-  }
+  if (m.hp <= 0) killMob(m);
 }
 const SUPPORT_OK = (id, below) => {
   const s = BLOCKS[id].support;
@@ -627,6 +679,30 @@ function updateUse(dt) {
     return;
   }
   if (info && info.food && G.mode === 'survival') { if (eat(held)) G.swingT = 0.001; return; }
+  // the bow: shoot where you look, using an arrow (free in creative)
+  if (held && held.id === I.BOW) {
+    if (G.mode !== 'creative' && !G.inv.count(I.ARROW)) { UI.toast('You need arrows', I.ARROW, true); G.useCd = 0.6; return; }
+    if (G.mode !== 'creative') { G.inv.take(I.ARROW, 1); wearTool(1); UI.renderHotbar(); }
+    const d = lookDir(P);
+    shootArrow(P.x + d[0] * 0.4, eyeY(P) - 0.1, P.z + d[2] * 0.4, 0, 0, 0, 'player', 6, d);
+    G.useCd = 0.7; G.swingT = 0.001; return;
+  }
+  // bone meal ripens crops, grows saplings and sprouts flowers
+  if (held && held.id === I.BONE_MEAL && G.target) {
+    const t = G.target, id = t.id;
+    let used = false;
+    if (id === B.WHEAT && w.getMeta(t.x, t.y, t.z) < 7) { w.setMeta(t.x, t.y, t.z, Math.min(7, w.getMeta(t.x, t.y, t.z) + 3 + Math.floor(Math.random() * 3))); used = true; }
+    else if (id === B.OAK_SAPLING || id === B.BIRCH_SAPLING || id === B.PINE_SAPLING) { if (Math.random() < 0.45) growTree(id, t.x, t.y, t.z); used = true; }
+    else if (id === B.GRASS) {
+      for (let i = 0; i < 10; i++) { const x = t.x + Math.floor(Math.random() * 5) - 2, z = t.z + Math.floor(Math.random() * 5) - 2, y = t.y; if (w.getBlock(x, y, z) === B.GRASS && w.getBlock(x, y + 1, z) === 0) w.setBlock(x, y + 1, z, Math.random() < 0.7 ? B.TALL_GRASS : [B.RED_FLOWER, B.YELLOW_FLOWER, B.BLUE_FLOWER][Math.floor(Math.random() * 3)]); }
+      used = true;
+    }
+    if (used) {
+      burst(t.x + 0.5, t.y + 1, t.z + 0.5, WHITE_TILE, 8, { color: [0.6, 1, 0.5], glow: true, vy: 1, grav: -1, life: 0.7, size: 0.08 });
+      if (G.mode !== 'creative') { G.inv.take(I.BONE_MEAL, 1); UI.renderHotbar(); }
+      G.swingT = 0.001; return;
+    }
+  }
   // buckets
   if (held && held.id === I.BUCKET) {
     const d = lookDir(P), lh = raycastVoxel(w, P.x, eyeY(P), P.z, d[0], d[1], d[2], REACH, true);
@@ -855,14 +931,17 @@ function updateMobs(dt) {
     const lx = Math.floor(m.x), ly = Math.floor(m.y + m.h * 0.6), lz = Math.floor(m.z);
     const L = w.light(lx, ly, lz);
     m.sky = L.sky / 15; m.blk = L.blk / 15;
-    const r = updateMob(w, m, dt, P, { canTarget, dark: effectiveLight(lx, ly, lz) <= 7 });
+    const T = MOB_TYPES[m.type];
+    const sees = T.ranged && canTarget ? lineOfSight(w, m.x, m.y + 1.6, m.z, P.x, eyeY(P), P.z) : false;
+    const r = updateMob(w, m, dt, P, { canTarget, dark: effectiveLight(lx, ly, lz) <= 7, sees, dt });
+    if (r === 'shoot') shootArrow(m.x, m.y + 1.5, m.z, P.x, eyeY(P) - 0.3, P.z, 'mob', T.dmg * DIFF_MUL[diff]);
     if (r === 'attack') {
-      damage(MOB_TYPES[m.type].dmg * DIFF_MUL[diff], m.type === 'spider' ? 'A spider got you.' : 'A zombie got you.');
+      damage((m.type === 'slime' && m.size < 2 ? 1 : MOB_TYPES[m.type].dmg) * DIFF_MUL[diff], { spider: 'A spider got you.', slime: 'A slime got you.' }[m.type] || 'A shambler got you.');
       const dx = P.x - m.x, dz = P.z - m.z, l = Math.hypot(dx, dz) || 1;
       P.kbx = (dx / l) * 8; P.kbz = (dz / l) * 8; P.vy = Math.max(P.vy, 5);
     }
     m.burn = 0;
-    if (m.type === 'zombie' && !m.dead && G.sky.daylight > 0.75 && L.sky >= 14 && G.weather.rain < 0.5) {
+    if ((m.type === 'zombie' || T.burns) && !m.dead && G.sky.daylight > 0.75 && L.sky >= 14 && G.weather.rain < 0.5) {
       m.burn = 1; m.burnT = (m.burnT || 0) + dt;
       if (m.burnT > 0.6) { m.burnT = 0; m.hp -= 2; m.hurt = 0.2; if (m.hp <= 0) m.dead = 0.001; }
       if (Math.random() < dt * 12) burst(m.x, m.y + Math.random() * m.h, m.z, WHITE_TILE, 1, { color: [1, 0.55, 0.15], glow: true, grav: -3, life: 0.4, size: 0.12 });
@@ -914,7 +993,10 @@ function updateMobs(dt) {
       const y = Math.random() < 0.5 ? surf + 1 : clamp(Math.floor(P.y + (Math.random() - 0.5) * 32), 2, surf);
       if (w.getBlock(x, y, z) !== 0 || w.getBlock(x, y + 1, z) !== 0 || !T_SOLID[w.getBlock(x, y - 1, z)] || w.getBlock(x, y - 1, z) === B.LEAVES) continue;
       if (effectiveLight(x, y, z) > 6) continue;
-      G.mobs.push(makeMob(pick([['zombie', 0.62], ['spider', 0.38]]), x + 0.5, y, z + 0.5));
+      const type = pick([['zombie', 0.42], ['spider', 0.24], ['skeleton', 0.24], ['slime', 0.1]]);
+      const mob = makeMob(type, x + 0.5, y, z + 0.5);
+      if (type === 'slime') setSlimeSize(mob, 2);
+      G.mobs.push(mob);
       break;
     }
   }
@@ -1109,7 +1191,7 @@ function frame(now) {
         updatePlayer(dt);
         randomTicks(dt);
       }
-      updateMobs(dt); updateDrops(dt);
+      updateMobs(dt); updateDrops(dt); updateArrows(dt);
       if (G.state === 'play') {
         updateTarget(); updateBreaking(dt); updateUse(dt);
         G.atkCd -= dt;
@@ -1149,7 +1231,7 @@ function frame(now) {
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
-    weather: G.weather.drops.map((d) => d.q).filter(Boolean),
+    weather: G.weather.drops.map((d) => d.q).filter(Boolean), arrows: G.arrows || [],
     view: P && G.state !== 'title' && G.state !== 'loading' ? G.view || 0 : 0, playerModel: P && G.state !== 'title' && G.state !== 'loading' ? playerModelState(held) : null,
     opts: { wave: S.wave, water: S.water, gamma: S.gamma },
   });
@@ -1241,6 +1323,6 @@ function showCrash(msg) {
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
 
-Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData });
+Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction });
 addEventListener('load', boot);
 });

@@ -336,6 +336,23 @@ class Renderer {
       g.draw(im.mesh, m);
       if (d.count > 1) g.draw(im.mesh, M4.mul(m, M4.trans(0.06, 0.05, -0.06)));
     }
+    // arrows: a shaft with a grey head and white fletching, pointing along their flight
+    if (s.arrows && s.arrows.length) {
+      if (!this.arrowMesh) {
+        const ag = geoNew();
+        boxGeo(ag, -0.02, -0.02, -0.3, 0.02, 0.02, 0.24, rgb01('#8a6236'));
+        boxGeo(ag, -0.035, -0.035, 0.24, 0.035, 0.035, 0.33, rgb01('#c8c8cc'));
+        boxGeo(ag, -0.005, -0.06, -0.3, 0.005, 0.06, -0.18, rgb01('#ece8dc')); boxGeo(ag, -0.06, -0.005, -0.3, 0.06, 0.005, -0.18, rgb01('#ece8dc'));
+        this.arrowMesh = g.mesh(ag);
+      }
+      g.set({ texMix: 0 });
+      for (const a of s.arrows) {
+        const L = s.world.light(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z));
+        g.light(L.sky / 15, L.blk / 15);
+        g.draw(this.arrowMesh, M4.chain(M4.trans(a.x, a.y, a.z), M4.rotY(Math.atan2(a.vx, a.vz)), M4.rotX(-Math.atan2(a.vy, Math.hypot(a.vx, a.vz)))));
+      }
+      g.set({ texMix: 1 });
+    }
     // falling sand and gravel: full-size blocks
     for (const f of s.falling) {
       const fm = this.fallMesh(f.id);
