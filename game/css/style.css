@@ -225,3 +225,5 @@ body.gui-large { --slot-size: 62px; }
 .trade .ic b { position: absolute; right: -2px; bottom: -3px; font: 700 12px var(--mono); color: #fff; text-shadow: 1px 1px 0 #000; }
 .trade .tarrow { opacity: .6; font-weight: 700; }
 .trade .tname { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#portalfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; mix-blend-mode: screen; }

@@ -47,6 +47,11 @@ const RECIPES = [];
 const shaped = (rows, key, id, count = 1) => RECIPES.push({ rows, key, out: [id, count] });
 const shapeless = (items, id, count = 1) => RECIPES.push({ items, out: [id, count] });
 
+shaped(['I.', '.C'], { I: I.IRON, C: I.COAL }, I.EMBER_STRIKER);
+shaped(['.E.', 'EDE', '.E.'], { E: I.EMBER_SHARD, D: I.DIAMOND }, I.RIFT_KEY);
+shaped(['CCC', 'CPC', 'CCC'], { C: I.CRYSTAL_SHARD, P: I.VOID_PEARL }, B.LANTERN, 4);
+shaped(['SS', 'SS'], { S: I.CRYSTAL_SHARD }, B.CRYSTAL);
+shapeless([B.CHARWOOD], B.PLANKS, 3);
 shapeless([B.LOG], B.PLANKS, 4); shapeless([B.BIRCH_LOG], B.BIRCH_PLANKS, 4); shapeless([B.PINE_LOG], B.PINE_PLANKS, 4);
 shaped(['P', 'P'], { P: PLANKS }, I.STICK, 4);
 shaped(['.SW', 'S.W', '.SW'], { S: I.STICK, W: I.STRING }, I.BOW);
@@ -155,6 +160,7 @@ const SMELT = {
   [B.COBBLE]: B.STONE, [B.SAND]: B.GLASS, [B.IRON_ORE]: I.IRON, [B.GOLD_ORE]: I.GOLD, [B.CLAY]: B.BRICKS,
   [B.LOG]: I.COAL, [B.BIRCH_LOG]: I.COAL, [B.PINE_LOG]: I.COAL, [I.CLAY_BALL]: I.BRICK,
   [I.PORK]: I.COOKED_PORK, [I.BEEF]: I.STEAK, [I.MUTTON]: I.COOKED_MUTTON,
+  [B.ASHSTONE]: B.EMBER_BRICKS, [B.CHARWOOD]: I.COAL, [B.GLOWCAP]: I.ROASTED_GLOWCAP, [B.EMBER_ORE]: I.EMBER_SHARD,
 };
 const COOK_TIME = 4;
 const newFurnace = () => ({ input: null, fuel: null, output: null, burn: 0, burnMax: 0, cook: 0 });

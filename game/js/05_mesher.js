@@ -29,12 +29,12 @@ function faceUV(f, x, y, z) {
   }
   return FUV;
 }
-const isLeaf = (id) => id === B.LEAVES || id === B.BIRCH_LEAVES || id === B.PINE_LEAVES;
-const LEAF_FAST = { [B.LEAVES]: 'oak_leaves_o', [B.BIRCH_LEAVES]: 'birch_leaves_o', [B.PINE_LEAVES]: 'pine_leaves_o' };
+const isLeaf = (id) => id === B.LEAVES || id === B.BIRCH_LEAVES || id === B.PINE_LEAVES || id === B.BLOOM_LEAVES;
+const LEAF_FAST = { [B.LEAVES]: 'oak_leaves_o', [B.BIRCH_LEAVES]: 'birch_leaves_o', [B.PINE_LEAVES]: 'pine_leaves_o', [B.BLOOM_LEAVES]: 'bloom_leaves_o' };
 
 function faceVisible(id, nb, fancy) {
   if (nb === 0) return true;
-  if (nb === id && (id === B.GLASS || id === B.ICE || id === B.WATER || id === B.LAVA)) return false;
+  if (nb === id && (id === B.GLASS || id === B.ICE || id === B.WATER || id === B.LAVA || id === B.CRYSTAL || id === B.EMBER_PORTAL || id === B.SKY_PORTAL)) return false;
   if (!fancy && isLeaf(id) && isLeaf(nb)) return false;
   return !T_OPAQUE[nb];
 }
@@ -63,7 +63,7 @@ function meshJob(d) {
     return wsum ? sum / wsum : 0.875;
   };
   const smooth = opts.smooth !== false, useAO = opts.ao !== false, fancy = opts.fancy !== false;
-  const gen = worldGenFor(d.seed, d.gen);
+  const gen = worldGenFor(d.seed, d.gen, d.dim);
   const tints = new Float32Array(CS * CS * 3);
   for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) { const t = gen.tint(d.cx * CS + x, d.cz * CS + z); tints.set(t, (x + z * CS) * 3); }
   const layers = [newLayer(), newLayer(), newLayer()];
@@ -121,7 +121,7 @@ function meshJob(d) {
       const onEdge = (n[0] > 0 && x1 === 1) || (n[0] < 0 && x0 === 0) || (n[1] > 0 && y1 === 1) || (n[1] < 0 && y0 === 0) || (n[2] > 0 && z1 === 1) || (n[2] < 0 && z0 === 0);
       if (onEdge) {
         const nb = V(vx + n[0], y + n[1], vz + n[2]);
-        if (cube ? !faceVisible(id, nb, fancy) : nb && T_OPAQUE[nb]) continue;
+        if (cube ? !faceVisible(id, nb, fancy) : nb && (T_OPAQUE[nb] || (nb === id && bl.model === 'portal'))) continue;
       }
       const ax = onEdge ? vx + n[0] : vx, ay = onEdge ? y + n[1] : y, az = onEdge ? vz + n[2] : vz;
       sampleCorners(F, ax, ay, az, useAO && onEdge);
@@ -175,7 +175,7 @@ function meshJob(d) {
     if (id === B.WHEAT && m < 7) ticks.push(ci);
     else if (id === B.OAK_SAPLING || id === B.BIRCH_SAPLING || id === B.PINE_SAPLING) ticks.push(ci);
     const model = bl.model;
-    if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern' || model === 'ladder' || model === 'door') {
+    if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern' || model === 'ladder' || model === 'door' || model === 'portal') {
       emitBox(L, id, bl, x, y, z, vx, vz, blockBox(id, m), tint, m);
       if (fancy && bl.wave === 2) {
         for (const [dx, dy, dz] of TUFT_DIRS) {
@@ -262,7 +262,7 @@ function meshJob(d) {
 
 function genJob(d) {
   const b = new Uint8Array(VOL), m = new Uint8Array(VOL);
-  worldGenFor(d.seed, d.gen).generate(d.cx, d.cz, b, m);
+  worldGenFor(d.seed, d.gen, d.dim).generate(d.cx, d.cz, b, m);
   return { b, m };
 }
 function handleJob(type, d) {

@@ -12,6 +12,8 @@ const TILE_NAMES = [
   'wool_white', 'wool_red', 'wool_yellow', 'wool_blue', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hay_top',
   'hay_side', 'lava', 'ice', 'mossy_cobble', 'iron_block', 'gold_block', 'diamond_block', 'basalt_top', 'basalt_side', 'ladder',
   'door_bottom', 'door_top', 'path_top', 'bookshelf',
+  'ashstone', 'cinder', 'ember_ore', 'glowcap', 'charwood', 'charwood_top', 'ember_bricks', 'ember_portal',
+  'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -27,6 +29,10 @@ const B = {
   CLAY: 42, BRICKS: 43, WOOL: 44, WOOL_RED: 45, WOOL_YELLOW: 46, WOOL_BLUE: 47, FARMLAND: 48, WHEAT: 49, HAY: 50,
   LAVA: 51, ICE: 52, MOSSY_COBBLE: 53, COBBLE_SLAB: 54, PLANK_SLAB: 55, BRICK_SLAB: 56, SANDSTONE_SLAB: 57,
   IRON_BLOCK: 58, GOLD_BLOCK: 59, DIAMOND_BLOCK: 60, BASALT: 61, LADDER: 62, DOOR: 63, PATH: 64, BOOKSHELF: 65,
+  // the Emberdeep
+  ASHSTONE: 66, CINDER: 67, EMBER_ORE: 68, GLOWCAP: 69, CHARWOOD: 70, EMBER_BRICKS: 71, EMBER_PORTAL: 72,
+  // the Skyreach
+  VOIDSTONE: 73, SKYMOSS: 74, CRYSTAL: 75, BLOOM_LEAVES: 76, SKY_PORTAL: 77,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
@@ -35,9 +41,10 @@ const I = {
   RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147, AMBER: 148,
   // 150-161 are armor
   BONE: 162, BONE_MEAL: 163, ARROW: 164, BOW: 165, SLIMEBALL: 166,
+  EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, VOID_PEARL: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
 };
-const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
-const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
+const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
+const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
 
 // model boxes in block units
 const BOX = {
@@ -50,6 +57,8 @@ const BOX = {
 // thin plate against one side of the cell; s is the direction the plate faces (FACING order)
 const PLATE = (t) => [[0, 0, 0, 1, 1, t], [1 - t, 0, 0, 1, 1, 1], [0, 0, 1 - t, 1, 1, 1], [0, 0, 0, t, 1, 1]];
 const LADDER_BOX = PLATE(2 / 16), DOOR_BOX = PLATE(3 / 16);
+// portal sheets: meta 0 spans x (thin in z), meta 1 spans z
+const PORTAL_BOX_X = [0, 0, 6 / 16, 1, 1, 10 / 16], PORTAL_BOX_Z = [6 / 16, 0, 0, 10 / 16, 1, 1];
 // door meta: bits 0-1 facing, bit 2 open, bit 3 top half
 const DOOR_OPEN = 4, DOOR_TOP = 8;
 
@@ -147,6 +156,20 @@ defBlock(B.DOOR, 'Wooden Door', { tex: 'door_bottom', model: 'door', hard: 1.5, 
   drop: () => [[I.DOOR, 1]] });
 defBlock(B.PATH, 'Dirt Path', { tex: ['path_top', 'dirt', 'dirt'], model: 'farmland', opaque: false, hard: 0.6, tool: 'shovel', drop: B.DIRT, sound: 'gravel' });
 defBlock(B.BOOKSHELF, 'Bookshelf', { tex: ['oak_planks', 'bookshelf', 'oak_planks'], hard: 1.5, tool: 'axe', fuel: 6, sound: 'wood' });
+// ── the Emberdeep ──
+defBlock(B.ASHSTONE, 'Ashstone', { tex: 'ashstone', hard: 1.2, tool: 'pickaxe', tier: 1 });
+defBlock(B.CINDER, 'Cinder', { tex: 'cinder', hard: 0.5, tool: 'shovel', sound: 'gravel', falls: true });
+defBlock(B.EMBER_ORE, 'Ember Ore', { tex: 'ember_ore', hard: 3, tool: 'pickaxe', tier: 2, emit: 6, drop: (r) => [[I.EMBER_SHARD, 1 + (r < 0.4 ? 1 : 0)]] });
+defBlock(B.GLOWCAP, 'Glowcap', { tex: 'glowcap', model: 'cross', hard: 0, sound: 'grass', emit: 10, wave: 1, support: [B.ASHSTONE, B.CINDER, B.DIRT, B.GRASS, B.VOIDSTONE, B.SKYMOSS], fuel: 1 });
+defBlock(B.CHARWOOD, 'Charwood', { tex: ['charwood_top', 'charwood', 'charwood_top'], hard: 2, tool: 'axe', fuel: 8, sound: 'wood', axis: true });
+defBlock(B.EMBER_BRICKS, 'Ember Bricks', { tex: 'ember_bricks', hard: 2.5, tool: 'pickaxe', tier: 1 });
+defBlock(B.EMBER_PORTAL, 'Ember Portal', { tex: 'ember_portal', model: 'portal', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, emit: 11, sound: 'glass', hidden: true });
+// ── the Skyreach ──
+defBlock(B.VOIDSTONE, 'Voidstone', { tex: 'voidstone', hard: 1.8, tool: 'pickaxe', tier: 1 });
+defBlock(B.SKYMOSS, 'Skymoss', { tex: ['skymoss_top', 'skymoss_side', 'voidstone'], hard: 0.7, tool: 'shovel', drop: B.VOIDSTONE, sound: 'grass' });
+defBlock(B.CRYSTAL, 'Sky Crystal', { tex: 'crystal', hard: 1, tool: 'pickaxe', opaque: false, layer: 1, emit: 12, sound: 'glass', drop: (r) => [[I.CRYSTAL_SHARD, 1 + Math.floor(r * 3)]] });
+defBlock(B.BLOOM_LEAVES, 'Skybloom Leaves', { tex: 'bloom_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: (r) => (r < 0.08 ? [[I.SKYFRUIT, 1]] : r < 0.12 ? [[I.STICK, 1]] : []), atten: 1, sound: 'grass', wave: 2 });
+defBlock(B.SKY_PORTAL, 'Rift', { tex: 'sky_portal', model: 'portal', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, emit: 11, sound: 'glass', hidden: true });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -160,6 +183,7 @@ function blockBox(id, meta) {
   const b = BLOCKS[id];
   if (b.model === 'ladder') return LADDER_BOX[meta & 3];
   if (b.model === 'door') return DOOR_BOX[meta & DOOR_OPEN ? (meta + 1) & 3 : meta & 3];
+  if (b.model === 'portal') return meta & 1 ? PORTAL_BOX_Z : PORTAL_BOX_X;
   return b.box;
 }
 // liquids: meta bits 0-2 = distance from a source (0 = source), bit 3 = falling
@@ -218,6 +242,13 @@ defItem(I.BONE_MEAL, 'Bone Meal');
 defItem(I.ARROW, 'Arrow');
 defItem(I.BOW, 'Bow', { stack: 1, dur: 384, dmg: 1, fuel: 3 });
 defItem(I.SLIMEBALL, 'Slimeball');
+defItem(I.EMBER_SHARD, 'Ember Shard', { fuel: 60 });
+defItem(I.EMBER_STRIKER, 'Ember Striker', { stack: 1, dur: 64 });
+defItem(I.RIFT_KEY, 'Rift Key', { stack: 1, dur: 8 });
+defItem(I.VOID_PEARL, 'Void Pearl', { stack: 16 });
+defItem(I.CRYSTAL_SHARD, 'Crystal Shard');
+defItem(I.SKYFRUIT, 'Skyfruit', { food: 5 });
+defItem(I.ROASTED_GLOWCAP, 'Roasted Glowcap', { food: 4 });
 for (let tier = 1; tier <= 4; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;

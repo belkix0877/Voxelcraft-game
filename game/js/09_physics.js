@@ -79,6 +79,8 @@ const MOB_TYPES = {
   zombie: { w: 0.6, h: 1.95, hp: 20, speed: 2.4, hostile: true, dmg: 3, drops: (r) => [[I.FLESH, Math.floor(r() * 3)]] },
   skeleton: { w: 0.6, h: 1.9, hp: 20, speed: 2.3, hostile: true, dmg: 3, ranged: true, burns: true, drops: (r) => [[I.BONE, Math.floor(r() * 3)], [I.ARROW, Math.floor(r() * 3)]] },
   slime: { w: 0.9, h: 0.9, hp: 8, speed: 2.6, hostile: true, dmg: 2, hops: true, drops: (r, m) => (m && m.size > 1 ? [] : [[I.SLIMEBALL, Math.floor(r() * 3)]]) },
+  imp: { w: 0.6, h: 0.95, hp: 10, speed: 3.6, hostile: true, dmg: 3, flies: true, ignites: true, drops: (r) => [[I.EMBER_SHARD, r() < 0.5 ? 1 : 0]] },
+  stalker: { w: 0.6, h: 2.6, hp: 30, speed: 3.2, hostile: true, dmg: 5, teleports: true, drops: (r) => [[I.VOID_PEARL, r() < 0.6 ? 1 : 0]] },
   villager: { w: 0.6, h: 1.8, hp: 20, speed: 1.3, hostile: false, dmg: 0, drops: () => [] },
   spider: { w: 1.3, h: 0.85, hp: 16, speed: 3.1, hostile: true, dmg: 2, drops: (r) => [[I.STRING, Math.floor(r() * 3)]] },
 };
@@ -142,7 +144,10 @@ function updateMob(world, m, dt, player, ctx) {
   }
   m.kbx *= Math.pow(0.02, dt); m.kbz *= Math.pow(0.02, dt);
   m.liquid = liquidAt(world, m, Math.min(0.6, m.h * 0.5));
-  if (m.liquid) m.vy = Math.min(m.vy + 18 * dt, 2.2); else m.vy = Math.max(m.vy - GRAVITY * dt, -TERMINAL);
+  if (T.flies && !m.dead) { // hover at head height when hunting, drift gently otherwise
+    const ty = (player && ctx.canTarget && Math.hypot(player.x - m.x, player.z - m.z) < 24 ? player.y + 1.1 : m.y + Math.sin((m.walkPhase || 0) * 0.3) * 0.3);
+    m.vy += ((ty - m.y) * 3 - m.vy) * Math.min(1, dt * 4);
+  } else if (m.liquid) m.vy = Math.min(m.vy + 18 * dt, 2.2); else m.vy = Math.max(m.vy - GRAVITY * dt, -TERMINAL);
   moveEntity(world, m, dt, 0.6);
   if (m.hitWall && m.onGround && m.walking && !m.dead) m.vy = 8.2;
   else if (m.type === 'spider' && m.hitWall && m.walking && !m.dead) m.vy = Math.max(m.vy, 3.2); // spiders climb walls

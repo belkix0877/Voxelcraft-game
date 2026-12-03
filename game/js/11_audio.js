@@ -149,6 +149,8 @@ const Sound = {
       case 'bow': this.tone(dest, t, 0.18, 'triangle', 320, 140, 0.18); this.burst(dest, t, 0.12, 'bandpass', 1800, 1.5, 0.15); break;
       case 'skeleton': for (let i = 0; i < 5; i++) this.body(dest, t + i * 0.05 + Math.random() * 0.02, 0.03, [900 + Math.random() * 600, 2200], 12, 0.25); break;
       case 'slime': this.tone(dest, t, 0.18, 'sine', 180, 90, 0.3); this.burst(dest, t, 0.15, 'lowpass', 600, 1.2, 0.25); break;
+      case 'imp': this.formant(dest, t, 0.35, 420 + Math.random() * 80, 600, [[900, 6, 1], [2200, 8, 0.4]], 0.22, 9); this.burst(dest, t, 0.2, 'bandpass', 1800, 2, 0.1); break;
+      case 'stalker': this.formant(dest, t, 1.0, 70, 55, [[300, 3, 1], [700, 5, 0.4]], 0.3, 2); this.tone(dest, t + 0.2, 0.6, 'sine', 880, 420, 0.05); break;
       case 'villager': this.formant(dest, t, 0.42, 190 + Math.random() * 40, 150, [[560, 5, 1], [1250, 6, 0.45]], 0.26, 4); break;
       case 'sheep': this.formant(dest, t, 0.7, 330, 300, [[700, 5, 1], [1600, 7, 0.5]], 0.28, 7.5); break;
       case 'zombie': this.formant(dest, t, 1.2, 96, 74, [[350, 4, 1], [900, 5, 0.4]], 0.35, 3); this.burst(dest, t, 1.1, 'bandpass', 500, 2, 0.18, 0.25); break;

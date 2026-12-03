@@ -282,6 +282,49 @@ function paintHD(ctx) {
     const c = SPINES[(book * 3 + row) % SPINES.length];
     return shadeC(c, (bx % 3 === 0 ? 0.7 : 1) * ((y === top + 3 || y === (row ? 27 : 12)) ? 1.25 : 0.95 + r() * 0.08));
   });
+  // ── the Emberdeep ──
+  const ASH = (x, y, r) => {
+    const n = fbm(x, y, 331, 4, 4), vein = Math.abs(pv(x, y, 6, 332) - 0.5);
+    let k = 0.7 + n * 0.45; if (vein < 0.025) k *= 0.7; if (r() < 0.03) k *= 1.2;
+    return mixC(shadeC([84, 64, 60], k), [120, 40, 24], vein < 0.012 ? 0.6 : 0);
+  };
+  H('ashstone', ASH);
+  const cin = voronoi(30, 341);
+  H('cinder', (x, y, r) => { const v = cin(x, y); if (v.edge < 0.9) return shadeC([30, 22, 20], 0.9); return shadeC([72, 50, 44], (0.8 + v.rnd * 0.35) * bumpLight(v.ox, v.oy, 4)); });
+  H('ember_ore', (x, y, r) => {
+    const v = cin(x + 7, y + 3);
+    if (v.rnd > 0.72 && v.d1 < 3.2) return mixC([255, 210, 90], [230, 90, 20], clamp(v.d1 / 3.2, 0, 1));
+    return ASH(x, y, r);
+  });
+  H('glowcap', (x, y, r) => {
+    const caps = [[10, 9, 5], [21, 14, 4], [15, 20, 3.4]];
+    for (const [cx, cy, cr] of caps) {
+      const d = Math.hypot((x - cx) * 0.8, y - cy);
+      if (y <= cy && d < cr) return mixC([255, 220, 120], [236, 120, 40], d / cr);
+      if (Math.abs(x - cx) < 1 && y > cy && y < 31) return shadeC([200, 170, 140], 0.9 + r() * 0.15);
+    }
+    return T0;
+  });
+  H('charwood', (x, y, r) => { const crack = pv(x, y * 0.2, 8, 351) > 0.7; return crack ? mixC([40, 26, 20], [255, 120, 40], pv(x, y, 16, 352) > 0.75 ? 0.6 : 0) : shadeC([44, 34, 30], 0.75 + pv(x, y * 0.25, 16, 353) * 0.4); });
+  H('charwood_top', (x, y, r) => { const d = Math.hypot(x - 15.5, y - 15.5) + pv(x, y, 8, 354) * 2; return x < 2 || y < 2 || x > 29 || y > 29 ? shadeC([44, 34, 30], 0.8) : shadeC([70, 50, 40], 0.8 + Math.sin(d * 1.5) * 0.12); });
+  H('ember_bricks', (x, y, r) => {
+    const row = y >> 3, off = row % 2 ? 8 : 0, bx = (x + off) % 16, by = y % 8;
+    if (by >= 7 || bx >= 15) return shadeC([40, 20, 16], 0.9 + r() * 0.2);
+    let k = 0.78 + hash3(Math.floor((x + off) / 16), row, 3, 361) * 0.3 + pv(x, y, 16, 362) * 0.12;
+    if (by === 0 || bx === 0) k *= 1.12;
+    return shadeC([128, 44, 32], k);
+  });
+  H('ember_portal', (x, y) => { const sw = Math.sin((Math.hypot(x - 15.5, y - 15.5) * 0.7) + Math.atan2(y - 15.5, x - 15.5) * 2 + fbm(x, y, 371, 3, 4) * 4); return [...mixC([255, 110, 30], [255, 220, 120], sw * 0.5 + 0.5), 200]; });
+  // ── the Skyreach ──
+  H('voidstone', (x, y, r) => { const n = fbm(x, y, 381, 4, 4); return shadeC([206, 202, 214], 0.78 + n * 0.3 + (pv(x, y, 8, 382) > 0.78 ? -0.1 : 0) + (r() - 0.5) * 0.04); });
+  const MOSS = [150, 112, 196];
+  H('skymoss_top', (x, y, r) => shadeC(MOSS, 0.72 + fbm(x, y, 391, 3, 8) * 0.34 + (pv(x, y, 32, 392) - 0.5) * 0.3));
+  H('skymoss_side', (x, y, r) => { const hang = 5 + Math.floor(pv(x, 0, 8, 393) * 5); if (y < hang) return shadeC(MOSS, 0.8 + pv(x, y, 32, 394) * 0.3); return shadeC([206, 202, 214], 0.8 + fbm(x, y, 381, 3, 4) * 0.25); });
+  const crys = voronoi(7, 401);
+  H('crystal', (x, y) => { const v = crys(x, y); if (v.edge < 1) return [240, 230, 255, 255]; return [...shadeC([170, 140, 255], 0.75 + v.rnd * 0.4 + (v.ox - v.oy) * 0.02), 210]; });
+  const BLOOM = [196, 130, 214];
+  H('bloom_leaves', leaves(BLOOM, true, 4)); H('bloom_leaves_o', leaves(BLOOM, false, 4));
+  H('sky_portal', (x, y) => { const sw = Math.sin((Math.hypot(x - 15.5, y - 15.5) * 0.8) - Math.atan2(y - 15.5, x - 15.5) * 2 + fbm(x, y, 411, 3, 4) * 4); return [...mixC([60, 30, 140], [190, 160, 255], sw * 0.5 + 0.5), 200]; });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
 }
 
@@ -483,6 +526,13 @@ const ITEM_ART = {
   [I.ARROW]: { rows: shapeArt((x, y) => { if (x === 15 - y && y > 2 && y < 13) return 'h'; if ((x === 12 && y <= 4 && y >= 1) || (y === 3 && x >= 11 && x <= 14) || (x === 13 && y === 2)) return 'm'; if ((x <= 4 && y >= 11 && (x + y === 15 || x + y === 16)) || (x === 2 && y === 12) || (x === 3 && y === 13)) return 'f'; return ''; }), pal: { h: '#8a6236', m: '#c8c8cc', f: '#e8e8e0' } },
   [I.BOW]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 2, y - 13); if (d > 10.2 && d < 11.8 && x >= 1 && y <= 14) return 'h'; return Math.abs(x - y) < 0.6 && x >= 3 && x <= 12 ? 's' : ''; }), pal: { h: '#8a6236', s: '#e8e8e0' } },
   [I.SLIMEBALL]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, y - 8); return d < 4.6 ? (d < 1.8 && x < 8 && y < 8 ? 'l' : 'm') : ''; }), pal: { m: '#6cc04a', l: '#c4f0a8' } },
+  [I.EMBER_SHARD]: { rows: shapeArt((x, y) => { const k = Math.abs(x - 7.5) + Math.abs(y - 8) * 0.6; return k < 4.2 && Math.abs(x - y * 0.4 - 4.3) < 3 ? (k < 1.6 ? 'l' : 'm') : ''; }), pal: { m: '#e8641e', l: '#ffd27a' } },
+  [I.EMBER_STRIKER]: { rows: shapeArt((x, y) => { if (y >= 3 && y <= 6 && x >= 3 && x <= 8) return 'm'; if (y >= 9 && y <= 12 && x >= 8 && x <= 12) return 'c'; if ((x === 9 && y === 7) || (x === 10 && y === 6)) return 'f'; return ''; }), pal: { m: '#c8c8cc', c: '#2a2a2a', f: '#ffb040' } },
+  [I.RIFT_KEY]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 5, y - 5); if (d < 3.6 && d > 1.6) return 'm'; if (x - y === 0 && x >= 7 && x <= 13) return 'm'; if ((x === 11 && y === 13) || (x === 13 && y === 11) || (x === 12 && y === 13)) return 'm'; if (d <= 1.6) return 'g'; return ''; }), pal: { m: '#e8641e', g: '#8ff7ef' } },
+  [I.VOID_PEARL]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, y - 8); return d < 4.8 ? (d < 1.6 && x < 8 ? 'l' : d < 3 ? 'm' : 'd') : ''; }), pal: { d: '#3a2a5a', m: '#6a4aa0', l: '#d8c8ff' } },
+  [I.CRYSTAL_SHARD]: { rows: shapeArt((x, y) => (Math.abs(x - 7.5) * 2 + Math.abs(y - 8) * 0.7 < 5 + (y < 8 ? 0 : 1) ? (x < 8 ? 'l' : 'm') : '')), pal: { m: '#9a78ff', l: '#e2d8ff' } },
+  [I.SKYFRUIT]: { rows: shapeArt((x, y) => { if (x === 8 && y >= 2 && y <= 4) return 'h'; const d = Math.hypot(x - 7.5, (y - 9) * 1.05); return d < 4.8 ? (d < 2 && x < 7 ? 'l' : 'm') : ''; }), pal: { m: '#8c4ad6', l: '#e0b8ff', h: '#6a4a24' } },
+  [I.ROASTED_GLOWCAP]: { rows: shapeArt((x, y) => { if (y >= 4 && y <= 8 && Math.abs(x - 7.5) < 5 - (y - 4) * 0.2) return y < 6 ? 'l' : 'm'; if (y > 8 && y <= 13 && Math.abs(x - 7.5) < 1.5) return 's'; return ''; }), pal: { m: '#b0602a', l: '#e8a050', s: '#c8a888' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

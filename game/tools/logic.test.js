@@ -277,5 +277,20 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(new Set(ids).size === ids.length && ids.every((id) => !V.isBlockId(id)), 'item ids are unique and never clash with blocks');
 }
 
+// ── dimensions ──
+{
+  const eg = V.worldGenFor(4242, 2, 'ember'), sg = V.worldGenFor(4242, 2, 'sky');
+  ok(eg instanceof V.EmberGen && sg instanceof V.SkyGen && V.worldGenFor(4242, 2) instanceof V.WorldGen2, 'each dimension has its own generator');
+  const tally = (g) => { const t = {}; for (let i = 0; i < 9; i++) { const b = new Uint8Array(V.VOL), m = new Uint8Array(V.VOL); g.generate((i % 3) - 1, Math.floor(i / 3) - 1, b, m); for (const v of b) t[v] = (t[v] || 0) + 1; } return t; };
+  const te = tally(eg), ts = tally(sg);
+  ok(te[B.ASHSTONE] > 1000 && te[B.LAVA] > 100 && te[B.EMBER_ORE] > 0, 'the Emberdeep has ashstone, lava and ember ore');
+  ok(ts[B.VOIDSTONE] > 1000 && ts[B.SKYMOSS] > 0 && !ts[B.BEDROCK], 'the Skyreach floats: voidstone and skymoss, no bedrock');
+  ok(V.portalTarget(B.EMBER_PORTAL, 'over') === 'ember' && V.portalTarget(B.SKY_PORTAL, 'over') === 'sky' && V.portalTarget(B.SKY_PORTAL, 'sky') === 'over', 'portals lead there and back');
+  ok(eg.findSpawn().h > V.LAVA_Y && sg.findSpawn().h > 0, 'both dimensions have somewhere to stand');
+  ok(V.blockBox(B.EMBER_PORTAL, 0)[2] > 0.3 && V.blockBox(B.EMBER_PORTAL, 1)[0] > 0.3 && !V.BLOCKS[B.EMBER_PORTAL].solid, 'portal sheets are thin and walk-through');
+  const w = new V.World(7, 2, 'ember');
+  ok(w.dim === 'ember' && w.gen instanceof V.EmberGen, 'a world can be created in another dimension');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

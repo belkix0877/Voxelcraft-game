@@ -1,7 +1,7 @@
 VC.module('worldgen', function () {
 // ───────────────────────── terrain generation ─────────────────────────
-const BIOME = { OCEAN: 0, BEACH: 1, PLAINS: 2, FOREST: 3, DESERT: 4, SNOWY: 5, MOUNTAINS: 6, BIRCH: 7, TAIGA: 8, RIVER: 9 };
-const BIOME_NAMES = ['Ocean', 'Beach', 'Plains', 'Forest', 'Desert', 'Snowy Tundra', 'Mountains', 'Birch Forest', 'Taiga', 'River'];
+const BIOME = { OCEAN: 0, BEACH: 1, PLAINS: 2, FOREST: 3, DESERT: 4, SNOWY: 5, MOUNTAINS: 6, BIRCH: 7, TAIGA: 8, RIVER: 9, EMBER: 10, SKY: 11 };
+const BIOME_NAMES = ['Ocean', 'Beach', 'Plains', 'Forest', 'Desert', 'Snowy Tundra', 'Mountains', 'Birch Forest', 'Taiga', 'River', 'The Emberdeep', 'The Skyreach'];
 // [tree density, tall grass, flowers]
 const BIOME_FLORA = [
   [0, 0, 0], [0, 0, 0], [0.004, 0.16, 0.025], [0.034, 0.08, 0.008], [0, 0, 0], [0.008, 0.02, 0],
@@ -584,7 +584,10 @@ class WorldGen2 {
 }
 const genCache = {};
 // gen 1 = worlds made before 4.1, gen 2 = current
-const worldGenFor = (seed, gen = GEN_LATEST) => { const k = seed + ':' + gen; return genCache[k] || (genCache[k] = gen === 1 ? new WorldGenV1(seed) : new WorldGen2(seed)); };
+const worldGenFor = (seed, gen = GEN_LATEST, dim = 'over') => {
+  const k = seed + ':' + gen + ':' + dim;
+  return genCache[k] || (genCache[k] = dim === 'ember' ? new EmberGen(seed) : dim === 'sky' ? new SkyGen(seed) : gen === 1 ? new WorldGenV1(seed) : new WorldGen2(seed));
+};
 
 Object.assign(globalThis, { BIOME, BIOME_NAMES, WorldGenV1, WorldGen2, WorldGen: WorldGen2, GEN_LATEST, worldGenFor });
 }, true);

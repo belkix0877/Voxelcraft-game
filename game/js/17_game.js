@@ -103,7 +103,7 @@ function dispatchMesh(c, prio) {
   c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
   const chunks = [], metas = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = w.getChunk(c.cx + dx, c.cz + dz); chunks.push(n.b); metas.push(n.m); }
-  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
+  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, dim: w.dim, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
     c.meshing = false;
     if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
     G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
@@ -136,18 +136,21 @@ async function startWorld(o) {
   const save = o.save;
   // saves from before 4.1 have no generator version and keep the original terrain
   const genVer = save ? save.gen || 1 : GEN_LATEST;
-  if (!G.world || G.world.seed !== (o.seed | 0) || G.world.genVer !== genVer || save) setWorld(new World(o.seed, genVer));
+  // each dimension keeps its own chunks, furnaces and chests; the overworld's live at the top of the save
+  G.dim = save && save.dim && DIMS[save.dim] ? save.dim : 'over';
+  G.dimData = { over: { chunks: (save && save.chunks) || {}, furnaces: (save && save.furnaces) || [], chests: (save && save.chests) || [] } };
+  if (save && save.dims) for (const [k, v] of Object.entries(save.dims)) if (v && DIMS[k]) G.dimData[k] = v;
+  if (!G.world || G.world.seed !== (o.seed | 0) || G.world.genVer !== genVer || save || G.dim !== 'over') setWorld(new World(o.seed, genVer, G.dim));
   const w = G.world;
   G.worldId = o.id; G.worldName = o.name; G.created = o.created || Date.now();
   G.mode = o.mode; G.rules = Object.assign({ difficulty: 'normal', keepInventory: true }, o.rules || (save && save.rules) || {});
   G.inv = new Inventory(36); G.sel = 0; G.time = 0.03; G.day = 1; G.mobs = []; G.drops = []; G.falling = []; G.lastDeath = null; G.lastBiome = -1;
   G.weather = { rain: 0, target: 0, timer: 300 + Math.random() * 400, flash: 0, thunderT: 0, drops: [] };
-  G.spawn = w.gen.findSpawn();
+  G.spawn = worldGenFor(w.seed, genVer, 'over').findSpawn();
   G.player = newPlayer(G.spawn.x, G.spawn.h + 1, G.spawn.z);
+  G.inPortal = 0; G.portalCd = 0; G.arrows = [];
   if (save) {
-    for (const [k, v] of Object.entries(save.chunks || {})) w.stored.set(k, v);
-    for (const [k, f] of save.furnaces || []) w.furnaces.set(k, Object.assign(newFurnace(), f));
-    for (const [k, c] of save.chests || []) w.chests.set(k, c);
+    loadDimInto(w, G.dimData[G.dim]);
     G.inv.load(save.inv); G.sel = save.sel || 0; G.time = save.time ?? 0.03; G.day = save.day || 1;
     if (save.spawn) G.spawn = save.spawn;
     G.lastDeath = save.lastDeath || null;
@@ -155,8 +158,24 @@ async function startWorld(o) {
     if (save.weather) Object.assign(G.weather, save.weather, { drops: [] });
   }
   G.state = 'loading'; UI.show('scr-loading'); $('loadTitle').textContent = `Loading ${G.worldName}`;
-  const P = G.player, total = 25;
-  await new Promise((resolve) => {
+  const P = G.player;
+  await waitForChunks(w, P);
+  if (!save) {
+    const s = findClearSpawn(w, Math.floor(P.x), Math.floor(P.z));
+    P.x = s.x + 0.5; P.z = s.z + 0.5; P.y = s.y + 1; G.spawn = { x: P.x, z: P.z, h: s.y };
+  }
+  P.fallStart = P.y;
+  $('hud').classList.remove('hidden');
+  $('modechip').textContent = G.mode;
+  UI._vkey = ''; UI.renderHotbar(); UI.renderVitals();
+  G.state = 'play';
+  showClickToPlay();
+  if (!save) { UI.toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
+}
+// streams in the 5x5 chunks round the player behind the loading screen
+function waitForChunks(w, P) {
+  const total = 25;
+  return new Promise((resolve) => {
     const step = () => {
       stream(P.x, P.z);
       const pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
@@ -169,17 +188,122 @@ async function startWorld(o) {
     };
     step();
   });
-  if (!save) {
-    const s = findClearSpawn(w, Math.floor(P.x), Math.floor(P.z));
-    P.x = s.x + 0.5; P.z = s.z + 0.5; P.y = s.y + 1; G.spawn = { x: P.x, z: P.z, h: s.y };
+}
+function loadDimInto(w, d) {
+  if (!d) return;
+  for (const [k, v] of Object.entries(d.chunks || {})) w.stored.set(k, v);
+  for (const [k, f] of d.furnaces || []) w.furnaces.set(k, Object.assign(newFurnace(), f));
+  for (const [k, c] of d.chests || []) w.chests.set(k, c);
+}
+const dimSnapshot = (w) => ({ chunks: w.serializeChunks(), furnaces: [...w.furnaces], chests: [...w.chests] });
+
+// ── dimensions and portals ──
+// moves the player to another dimension; with a portal id, arrives at (or builds) a linked portal
+async function switchDim(to, portalId, arrive) {
+  if (G.traveling || !DIMS[to]) return;
+  G.traveling = true;
+  const w = G.world, P = G.player, from = G.dim;
+  G.dimData[from] = dimSnapshot(w);
+  G.dim = to;
+  const nw = new World(w.seed, w.genVer, to);
+  setWorld(nw); loadDimInto(nw, G.dimData[to]);
+  if (arrive) { P.x = arrive.x; P.z = arrive.z; }
+  P.vx = P.vy = P.vz = 0;
+  G.state = 'loading'; UI.show('scr-loading'); $('loadTitle').textContent = `Travelling to ${DIMS[to].name}`;
+  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
+  await waitForChunks(nw, P);
+  const ax = Math.floor(P.x), az = Math.floor(P.z);
+  if (portalId) {
+    const frame = portalId === B.EMBER_PORTAL ? B.BASALT : B.EMBER_BRICKS;
+    let spot = findPortalNear(nw, ax, az, portalId, 24);
+    if (!spot) spot = buildPortal(nw, arrivalGround(nw, ax, az), frame, portalId);
+    P.x = spot.x + 0.5 + (spot.axis ? 1.6 : 0); P.z = spot.z + 0.5 + (spot.axis ? 0 : 1.6); P.y = spot.y;
+    P.yaw = spot.axis ? -Math.PI / 2 : Math.PI; P.pitch = 0; // step out facing away from the portal
+  } else {
+    const g = arrivalGround(nw, ax, az); P.x = g.x + 0.5; P.z = g.z + 0.5; P.y = g.y;
   }
-  P.fallStart = P.y;
-  $('hud').classList.remove('hidden');
-  $('modechip').textContent = G.mode;
-  UI._vkey = ''; UI.renderHotbar(); UI.renderVitals();
-  G.state = 'play';
-  showClickToPlay();
-  if (!save) { UI.toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
+  P.fallStart = P.y; G.portalCd = 4; G.inPortal = 0;
+  G.state = 'play'; UI.show('none'); showClickToPlay();
+  UI.toast(DIMS[to].name);
+  G.traveling = false;
+  saveGame(true);
+}
+// solid ground with headroom near (x, z); in the void, a little platform
+function arrivalGround(w, x0, z0) {
+  for (let r = 0; r <= 14; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    const x = x0 + dx, z = z0 + dz;
+    for (let y = CH - 4; y > 2; y--) {
+      const id = w.getBlock(x, y, z);
+      if (!id || BLOCKS[id].replace || !T_SOLID[id]) continue;
+      if (id === B.LAVA || w.getBlock(x, y + 1, z) || w.getBlock(x, y + 2, z) || w.getBlock(x, y + 3, z)) break;
+      return { x, y: y + 1, z };
+    }
+  }
+  const y = w.dim === 'ember' ? LAVA_Y + 6 : 40, pad = w.dim === 'sky' ? B.VOIDSTONE : w.dim === 'ember' ? B.ASHSTONE : B.COBBLE;
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { w.setBlock(x0 + dx, y - 1, z0 + dz, pad); for (let k = 0; k < 5; k++) w.setBlock(x0 + dx, y + k, z0 + dz, 0); }
+  return { x: x0, y, z: z0 };
+}
+function findPortalNear(w, x0, z0, id, r) {
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) for (let y = 2; y < CH - 2; y++) {
+    if (w.getBlock(x0 + dx, y, z0 + dz) !== id || w.getBlock(x0 + dx, y - 1, z0 + dz) === id) continue;
+    return { x: x0 + dx, y, z: z0 + dz, axis: w.getMeta(x0 + dx, y, z0 + dz) & 1 };
+  }
+  return null;
+}
+// a 4x5 frame with a 2x3 opening facing +z, standing on (x, y, z), with a little landing in front and behind
+function buildPortal(w, g, frame, portal) {
+  const { x, y, z } = g, floor = w.dim === 'sky' ? B.VOIDSTONE : w.dim === 'ember' ? B.ASHSTONE : B.COBBLE;
+  for (let dz = -2; dz <= 2; dz++) for (let i = -2; i <= 3; i++) {
+    if (!T_SOLID[w.getBlock(x + i, y - 1, z + dz)]) w.setBlock(x + i, y - 1, z + dz, floor);
+    for (let j = 0; j <= 3; j++) if (dz !== 0) w.setBlock(x + i, y + j, z + dz, 0);
+  }
+  for (let i = -1; i <= 2; i++) for (let j = -1; j <= 3; j++) {
+    const edge = i === -1 || i === 2 || j === -1 || j === 3;
+    w.setBlock(x + i, y + j, z, edge ? frame : portal, edge ? 0 : 0);
+  }
+  return { x, y, z, axis: 0 };
+}
+// lighting a frame: find a rectangular opening (2-5 wide, 3-6 tall) ringed by frame blocks
+function lightPortal(w, t, frame, portal) {
+  const sx = t.x + t.nx, sy = t.y + t.ny, sz = t.z + t.nz;
+  const open = (x, y, z) => { const id = w.getBlock(x, y, z); return id === 0 || (BLOCKS[id].replace && !isLiquid(id)); };
+  if (!open(sx, sy, sz)) return false;
+  for (const axis of [0, 1]) {
+    const ax = axis ? 0 : 1, az = axis ? 1 : 0, at = (i, j) => [sx + ax * i, sy + j, sz + az * i];
+    let y0 = 0; while (y0 > -6 && open(...at(0, y0 - 1))) y0--;
+    if (w.getBlock(...at(0, y0 - 1)) !== frame) continue;
+    let i0 = 0; while (i0 > -6 && open(...at(i0 - 1, y0))) i0--;
+    let i1 = 0; while (i1 < 6 && open(...at(i1 + 1, y0))) i1++;
+    let j1 = y0; while (j1 < y0 + 7 && open(...at(i0, j1 + 1))) j1++;
+    const W = i1 - i0 + 1, H = j1 - y0 + 1;
+    if (W < 2 || W > 5 || H < 3 || H > 6) continue;
+    let ok = true;
+    for (let i = i0 - 1; i <= i1 + 1 && ok; i++) for (let j = y0 - 1; j <= j1 + 1 && ok; j++) {
+      const ring = i < i0 || i > i1 || j < y0 || j > j1, corner = (i < i0 || i > i1) && (j < y0 || j > j1);
+      if (corner) continue;
+      if (ring ? w.getBlock(...at(i, j)) !== frame : !open(...at(i, j))) ok = false;
+    }
+    if (!ok) continue;
+    for (let i = i0; i <= i1; i++) for (let j = y0; j <= j1; j++) w.setBlock(...at(i, j), portal, axis);
+    return true;
+  }
+  return false;
+}
+// breaking a frame (or anything next to a portal) collapses the connected portal sheet
+function collapsePortalsNear(w, x, y, z) {
+  for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+    const id = w.getBlock(x + dx, y + dy, z + dz);
+    if (id !== B.EMBER_PORTAL && id !== B.SKY_PORTAL) continue;
+    const todo = [[x + dx, y + dy, z + dz]]; let n = 0;
+    while (todo.length && n < 80) {
+      const [px, py, pz] = todo.pop();
+      if (w.getBlock(px, py, pz) !== id) continue;
+      w.setBlock(px, py, pz, 0); n++;
+      for (const [ex, ey, ez] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) todo.push([px + ex, py + ey, pz + ez]);
+    }
+    Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
+  }
 }
 // nearest dry column with open sky above (not under a tree or in water)
 function findClearSpawn(w, x0, z0) {
@@ -205,8 +329,14 @@ function saveData() {
     v: 2, game: 'voxelcraft', name: G.worldName, seed: G.world.seed, gen: G.world.genVer, mode: G.mode, time: G.time, day: G.day, sel: G.sel, spawn: G.spawn, rules: G.rules,
     savedAt: new Date().toISOString(), weather: { rain: G.weather.rain, target: G.weather.target, timer: G.weather.timer },
     player: { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, health: P.health, hunger: P.hunger, flying: P.flying },
-    lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), chunks: G.world.serializeChunks(), furnaces: [...G.world.furnaces], chests: [...G.world.chests],
+    lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), ...dimSave(),
   };
+}
+// the overworld at the top level (as older versions expect), other dimensions under dims
+function dimSave() {
+  const dd = Object.assign({}, G.dimData || {}, { [G.dim || 'over']: dimSnapshot(G.world) }), over = dd.over || { chunks: {}, furnaces: [], chests: [] };
+  const dims = {}; for (const k of ['ember', 'sky']) if (dd[k]) dims[k] = dd[k];
+  return { dim: G.dim || 'over', chunks: over.chunks, furnaces: over.furnaces, chests: over.chests, dims };
 }
 async function saveGame(quiet) {
   if (!G.player || !G.worldId || G.state === 'title' || G.state === 'loading') return false;
@@ -299,6 +429,7 @@ function bindMenus() {
 }
 function respawn() {
   const P = G.player;
+  if (G.dim && G.dim !== 'over') { switchDim('over', 0, { x: G.spawn.x, z: G.spawn.z }).then(() => { P.health = 20; P.hunger = 20; P.air = 10; P.fireT = 0; UI.renderVitals(); }); return; }
   Object.assign(P, { x: G.spawn.x, y: G.spawn.h + 1, z: G.spawn.z, vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 });
   P.fallStart = P.y; UI._vkey = ''; UI.renderVitals(); UI.renderHotbar();
 }
@@ -577,6 +708,7 @@ const SUPPORT_OK = (id, below) => {
   return s.includes(below);
 };
 function removeBlockAt(x, y, z, byPlayer) {
+  setTimeout(() => G.world && collapsePortalsNear(G.world, x, y, z), 0);
   const w = G.world, id = w.getBlock(x, y, z), meta = w.getMeta(x, y, z);
   const held = heldStack(), at = [x + 0.5, y + 0.5, z + 0.5];
   if (G.mode === 'survival' && (byPlayer ? canHarvest(id, held) : true)) for (const [did, n] of blockDrops(id, meta, Math.random(), byPlayer ? held : null)) give(did, n, undefined, at);
@@ -679,6 +811,15 @@ function updateUse(dt) {
     return;
   }
   if (info && info.food && G.mode === 'survival') { if (eat(held)) G.swingT = 0.001; return; }
+  // lighting a portal frame
+  if (held && (held.id === I.EMBER_STRIKER || held.id === I.RIFT_KEY) && G.target) {
+    const frame = held.id === I.EMBER_STRIKER ? B.BASALT : B.EMBER_BRICKS, portal = held.id === I.EMBER_STRIKER ? B.EMBER_PORTAL : B.SKY_PORTAL;
+    if (G.target.id === frame && lightPortal(w, G.target, frame, portal)) {
+      wearTool(1); Sound.play('fizz'); Sound.play('chime');
+      burst(G.target.x + 0.5 + G.target.nx, G.target.y + 1, G.target.z + 0.5 + G.target.nz, WHITE_TILE, 16, { color: portal === B.EMBER_PORTAL ? [1, 0.6, 0.2] : [0.7, 0.5, 1], glow: true, vy: 1.5, grav: -1, life: 1 });
+    } else UI.toast(held.id === I.EMBER_STRIKER ? 'Strike the inside of a basalt frame (2x3 opening or larger)' : 'Use it on the inside of an ember brick frame (2x3 opening or larger)', held.id, true);
+    G.swingT = 0.001; return;
+  }
   // the bow: shoot where you look, using an arrow (free in creative)
   if (held && held.id === I.BOW) {
     if (G.mode !== 'creative' && !G.inv.count(I.ARROW)) { UI.toast('You need arrows', I.ARROW, true); G.useCd = 0.6; return; }
@@ -891,6 +1032,16 @@ function updatePlayer(dt) {
   }
   P.fov += ((sprint || (P.flying && act('sprint') && fwd > 0) ? 10 : 0) - P.fov) * (1 - Math.exp(-8 * dt));
   if (ml > 0 && P.onGround) G.bob += dt * (sprint ? 13 : P.sneak ? 6 : 10);
+  // portals: stand in one for a moment to travel; falling out of the world is fatal
+  const pf = w.getBlock(Math.floor(P.x), Math.floor(P.y + 0.2), Math.floor(P.z)), ph = w.getBlock(Math.floor(P.x), Math.floor(P.y + 1.4), Math.floor(P.z));
+  const portalId = pf === B.EMBER_PORTAL || pf === B.SKY_PORTAL ? pf : ph === B.EMBER_PORTAL || ph === B.SKY_PORTAL ? ph : 0;
+  if (portalId && G.state === 'play') {
+    G.inPortal += dt; G.portalFx = portalId;
+    if (G.inPortal > (G.mode === 'creative' ? 1 : 2.5) && G.portalCd <= 0 && !G.traveling) switchDim(portalTarget(portalId, G.dim), portalId);
+  } else { G.inPortal = Math.max(0, G.inPortal - dt * 2); G.portalCd -= dt; }
+  $('portalfx').style.opacity = Math.min(0.85, G.inPortal / 2.5);
+  $('portalfx').style.background = G.portalFx === B.SKY_PORTAL ? 'radial-gradient(circle, rgba(140,100,255,.2), rgba(70,30,160,.9))' : 'radial-gradient(circle, rgba(255,160,60,.2), rgba(200,60,10,.9))';
+  if (P.y < -12) { if (G.mode === 'creative') { P.y = CH + 4; P.vy = 0; } else damage(1000, 'You fell out of the world.', { raw: true }); }
   // for the character model: walk cycle from ground speed, and a body that follows the head
   const gs = Math.hypot(P.vx, P.vz);
   P.walking = gs > 0.4 && (P.onGround || P.liquid);
@@ -935,8 +1086,18 @@ function updateMobs(dt) {
     const sees = T.ranged && canTarget ? lineOfSight(w, m.x, m.y + 1.6, m.z, P.x, eyeY(P), P.z) : false;
     const r = updateMob(w, m, dt, P, { canTarget, dark: effectiveLight(lx, ly, lz) <= 7, sees, dt });
     if (r === 'shoot') shootArrow(m.x, m.y + 1.5, m.z, P.x, eyeY(P) - 0.3, P.z, 'mob', T.dmg * DIFF_MUL[diff]);
+    if (r === 'attack' && T.ignites && G.mode === 'survival') P.fireT = Math.max(P.fireT || 0, 3);
+    // stalkers blink to you from afar, and away when struck
+    if (T.teleports && !m.dead && canTarget && ((Math.hypot(P.x - m.x, P.z - m.z) > 8 && Math.random() < dt * 0.5) || (m.hurt > 0.3 && Math.random() < 0.5))) {
+      const a = Math.random() * Math.PI * 2, d = m.hurt > 0.3 ? 9 : 3, tx = Math.floor(P.x + Math.cos(a) * d), tz = Math.floor(P.z + Math.sin(a) * d);
+      for (let y = Math.floor(P.y) + 3; y > Math.floor(P.y) - 6; y--) if (T_SOLID[w.getBlock(tx, y - 1, tz)] && !w.getBlock(tx, y, tz) && !w.getBlock(tx, y + 1, tz) && !w.getBlock(tx, y + 2, tz)) {
+        burst(m.x, m.y + 1.3, m.z, WHITE_TILE, 10, { color: [0.6, 0.4, 1], glow: true, grav: -1, life: 0.6 });
+        m.x = tx + 0.5; m.y = y; m.z = tz + 0.5; m.hurt = Math.min(m.hurt, 0.3); Sound.play('stalker', { pos: [m.x, m.y + 2, m.z], vol: 0.6 });
+        break;
+      }
+    }
     if (r === 'attack') {
-      damage((m.type === 'slime' && m.size < 2 ? 1 : MOB_TYPES[m.type].dmg) * DIFF_MUL[diff], { spider: 'A spider got you.', slime: 'A slime got you.' }[m.type] || 'A shambler got you.');
+      damage((m.type === 'slime' && m.size < 2 ? 1 : MOB_TYPES[m.type].dmg) * DIFF_MUL[diff], { spider: 'A spider got you.', slime: 'A slime got you.', imp: 'An ember imp got you.', stalker: 'A void stalker got you.', skeleton: 'A skeleton got you.' }[m.type] || 'A shambler got you.');
       const dx = P.x - m.x, dz = P.z - m.z, l = Math.hypot(dx, dz) || 1;
       P.kbx = (dx / l) * 8; P.kbz = (dz / l) * 8; P.vy = Math.max(P.vy, 5);
     }
@@ -959,7 +1120,7 @@ function updateMobs(dt) {
   if (G.spawnT > 0) return;
   G.spawnT = 1;
   // villagers live in their village: spawn them when you come near and none are about
-  if (w.genVer > 1) for (const v of villagesNear(w.gen, P.x - 72, P.z - 72, P.x + 72, P.z + 72)) {
+  if (w.genVer > 1 && w.dim === 'over') for (const v of villagesNear(w.gen, P.x - 72, P.z - 72, P.x + 72, P.z + 72)) {
     if (Math.hypot(v.x - P.x, v.z - P.z) > 72 || !w.isReady(v.x, v.z) || G.mobs.some((m) => m.village === v.id)) continue;
     for (const r of villageResidents(v)) {
       const x = Math.floor(r.x), z = Math.floor(r.z);
@@ -971,6 +1132,20 @@ function updateMobs(dt) {
   }
   const count = (hostile) => G.mobs.filter((m) => MOB_TYPES[m.type].hostile === hostile).length;
   const pick = (pairs) => { let r = Math.random(); for (const [t, p] of pairs) { if ((r -= p) <= 0) return t; } return pairs[0][0]; };
+  if (w.dim !== 'over') { // the other dimensions have their own creatures, day or night
+    if (diff === 'peaceful' || count(true) >= (w.dim === 'ember' ? 9 : 6)) return;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.random() * Math.PI * 2, d = 16 + Math.random() * 24;
+      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
+      if (!w.isReady(x, z)) continue;
+      const y = w.surfaceY(x, z) + 1, ground = w.getBlock(x, y - 1, z);
+      if (y < 3 || w.getBlock(x, y, z) || w.getBlock(x, y + 1, z) || !T_SOLID[ground] || ground === B.LAVA) continue;
+      const type = w.dim === 'ember' ? (Math.random() < 0.7 ? 'imp' : 'skeleton') : 'stalker';
+      G.mobs.push(makeMob(type, x + 0.5, type === 'imp' ? y + 1.5 : y, z + 0.5));
+      break;
+    }
+    return;
+  }
   if (count(false) < 10) {
     for (let i = 0; i < 4; i++) {
       const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 32;
@@ -1073,6 +1248,7 @@ function climateAt(x, z) {
 }
 function updateWeather(dt, cam) {
   const W = G.weather, S = Settings.d;
+  if (G.dim && G.dim !== 'over' && G.player) { W.rain = 0; W.drops = []; W.flash = 0; return; }
   W.timer -= dt;
   if (W.timer <= 0) { W.target = W.target > 0 ? 0 : 1; W.timer = W.target ? 150 + Math.random() * 250 : 400 + Math.random() * 700; }
   W.rain += (W.target - W.rain) * (1 - Math.exp(-dt / 8));
@@ -1127,8 +1303,16 @@ function emitterParticles(dt) {
 }
 
 // ── sky ──
+const DIM_SKY = {
+  ember: { daylight: 0.45, skyTop: [0.2, 0.05, 0.03], skyHorizon: [0.55, 0.17, 0.06], fogCol: [0.42, 0.12, 0.05], glow: [0, 0, 0], night: 0,
+    lightDir: [0, 1, 0], lightCol: [0, 0, 0], ambSky: [0.95, 0.45, 0.26], ambGround: [0.62, 0.26, 0.12] },
+  sky: { daylight: 0.6, skyTop: [0.03, 0.01, 0.08], skyHorizon: [0.17, 0.1, 0.28], fogCol: [0.17, 0.1, 0.28], glow: [0, 0, 0], night: 1,
+    lightDir: [0.36, 0.86, 0.36], lightCol: [0.6, 0.56, 0.84], ambSky: [0.36, 0.32, 0.52], ambGround: [0.2, 0.16, 0.3] },
+};
 function skyState() {
   const ang = G.time * Math.PI * 2, h = Math.sin(ang), rain = G.weather.rain;
+  const D = G.dim && DIM_SKY[G.dim];
+  if (D && G.player) return Object.assign({ sunAngle: ang, sunDir: [Math.cos(ang), Math.sin(ang), 0], moonPhase: 1 }, D);
   const daylight = clamp(0.55 + h * 1.25, 0.2, 1) * (1 - rain * 0.35) + G.weather.flash * 0.6;
   const dayTop = [0.36, 0.58, 0.92], dayHor = [0.7, 0.83, 0.97], nightTop = [0.01, 0.02, 0.06], nightHor = [0.04, 0.06, 0.13];
   const t = smoothstep(-0.25, 0.3, h);
@@ -1227,12 +1411,12 @@ function frame(now) {
     cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
     sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: G.sky.moonPhase,
     lightDir: G.sky.lightDir, lightCol: G.sky.lightCol, ambSky: G.sky.ambSky, ambGround: G.sky.ambGround,
-    fogNear: R * 0.55 * rainFog, fogFar: R * 0.95 * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
+    fogNear: R * (P && G.dim === 'ember' ? 0.2 : 0.55) * rainFog, fogFar: R * (P && G.dim === 'ember' ? 0.8 : 0.95) * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
     weather: G.weather.drops.map((d) => d.q).filter(Boolean), arrows: G.arrows || [],
-    view: P && G.state !== 'title' && G.state !== 'loading' ? G.view || 0 : 0, playerModel: P && G.state !== 'title' && G.state !== 'loading' ? playerModelState(held) : null,
+    dim: P ? G.dim || 'over' : 'over', view: P && G.state !== 'title' && G.state !== 'loading' ? G.view || 0 : 0, playerModel: P && G.state !== 'title' && G.state !== 'loading' ? playerModelState(held) : null,
     opts: { wave: S.wave, water: S.water, gamma: S.gamma },
   });
   if (G.wantShot) {
@@ -1323,6 +1507,6 @@ function showCrash(msg) {
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
 
-Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction });
+Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal });
 addEventListener('load', boot);
 });

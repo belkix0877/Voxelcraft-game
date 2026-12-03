@@ -172,6 +172,26 @@ const P = {
     const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
     return k3([96, 186, 72], (edge ? 0.78 : 0.95) + vn(px, py, 3, 93 + f) * 0.1 + (hash3(px, py, f, 94) < 0.03 ? 0.2 : 0));
   },
+  // ── ember imp: a small red-hide devil with a glowing belly and leathery wings ──
+  impBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && Math.hypot(nx - 0.5, ny - 0.45) < 0.22) return mix3([255, 190, 80], [230, 90, 30], Math.hypot(nx - 0.5, ny - 0.45) / 0.22); // ember belly
+    return k3([150, 40, 30], 0.82 + vn(px, py, 3, 101 + f) * 0.25);
+  },
+  impHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      for (const ex of [0.18, 0.6]) { const x = Math.round(ex * W), y = Math.round(0.36 * H); if (px >= x && px <= x + 2 && py >= y && py <= y + 1) return [255, 230, 120]; }
+      if (py === Math.round(0.72 * H) && px > W * 0.22 && px < W * 0.78) return px % 2 ? [40, 10, 8] : [240, 230, 210]; // fanged grin
+    }
+    return k3([160, 44, 32], 0.84 + vn(px, py, 3, 102 + f) * 0.22);
+  },
+  impHorn(f, nx, ny, nz, px, py, W, H) { return k3([60, 44, 36], ny > 0.6 ? 0.7 : 1); },
+  impWing(f, nx, ny, nz, px, py, W, H) { return (px + py) % 4 === 0 ? k3([90, 24, 20], 1) : k3([120, 34, 28], 0.85 + hash3(px, py, f, 103) * 0.2); },
+  // ── void stalker: a tall, thin shadow speckled with starlight ──
+  stalker(f, nx, ny, nz, px, py, W, H) { return hash3(px, py, f, 104) < 0.03 ? [190, 170, 255] : k3([26, 20, 36], 0.8 + vn(px, py, 3, 105 + f) * 0.3); },
+  stalkerHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) for (const ex of [0.14, 0.62]) { const x = Math.round(ex * W), y = Math.round(0.46 * H); if (px >= x && px <= x + 3 && py >= y && py <= y + 1) return py === y ? [240, 220, 255] : [170, 120, 255]; }
+    return P.stalker(f, nx, ny, nz, px, py, W, H);
+  },
   // ── the player ──
   pHead(f, nx, ny, nz, px, py, W, H) {
     let c = k3(C.skin, 0.97 + vn(px, py, 4, 61) * 0.06);
@@ -296,6 +316,24 @@ const MODELS = {
     { pivot: [0, 1.5, 0], tag: 'head', boxes: [[-0.22, 0, -0.22, 0.22, 0.44, 0.22, 'skull']] },
     { pivot: [-0.3, 1.44, 0], tag: 'armL', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
     { pivot: [0.3, 1.44, 0], tag: 'armR', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+  ],
+  imp: [
+    { pivot: [-0.08, 0.3, 0], tag: 'A', boxes: [[-0.05, -0.3, -0.05, 0.05, 0, 0.05, 'impHorn']] },
+    { pivot: [0.08, 0.3, 0], tag: 'B', boxes: [[-0.05, -0.3, -0.05, 0.05, 0, 0.05, 'impHorn']] },
+    { pivot: [0, 0.3, 0], tag: 'body', boxes: [[-0.17, 0, -0.11, 0.17, 0.36, 0.11, 'impBody']] },
+    { pivot: [0, 0.66, 0], tag: 'head', boxes: [[-0.16, 0, -0.16, 0.16, 0.3, 0.16, 'impHead'], [-0.15, 0.28, -0.02, -0.09, 0.42, 0.04, 'impHorn'], [0.09, 0.28, -0.02, 0.15, 0.42, 0.04, 'impHorn']] },
+    { pivot: [-0.22, 0.6, 0], tag: 'armL', boxes: [[-0.05, -0.28, -0.05, 0.05, 0.03, 0.05, 'impBody']] },
+    { pivot: [0.22, 0.6, 0], tag: 'armR', boxes: [[-0.05, -0.28, -0.05, 0.05, 0.03, 0.05, 'impBody']] },
+    { pivot: [0.06, 0.56, -0.11], tag: 'wingL', boxes: [[0, -0.18, -0.01, 0.46, 0.2, 0.01, 'impWing']] },
+    { pivot: [-0.06, 0.56, -0.11], tag: 'wingR', boxes: [[-0.46, -0.18, -0.01, 0, 0.2, 0.01, 'impWing']] },
+  ],
+  stalker: [
+    { pivot: [-0.1, 1.3, 0], tag: 'A', boxes: [[-0.06, -1.3, -0.06, 0.06, 0, 0.06, 'stalker']] },
+    { pivot: [0.1, 1.3, 0], tag: 'B', boxes: [[-0.06, -1.3, -0.06, 0.06, 0, 0.06, 'stalker']] },
+    { pivot: [0, 1.3, 0], tag: 'torso', boxes: [[-0.2, 0, -0.11, 0.2, 0.74, 0.11, 'stalker']] },
+    { pivot: [0, 2.04, 0], tag: 'head', boxes: [[-0.2, 0, -0.2, 0.2, 0.4, 0.2, 'stalkerHead']] },
+    { pivot: [0.27, 1.98, 0], tag: 'armL', boxes: [[-0.055, -1.2, -0.055, 0.055, 0.04, 0.055, 'stalker']] },
+    { pivot: [-0.27, 1.98, 0], tag: 'armR', boxes: [[-0.055, -1.2, -0.055, 0.055, 0.04, 0.055, 'stalker']] },
   ],
   slime: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, 'slime']] },
@@ -514,6 +552,7 @@ function poseModel(type, parts, e, A) {
         }
         break;
       }
+      case 'wingL': case 'wingR': rot = M4.rotY((p.tag === 'wingL' ? -1 : 1) * (0.5 + Math.sin(t * 16) * 0.55)); break;
       case 'legL': case 'legR': rot = M4.rotX((p.tag === 'legL' ? sw : -sw) * 1.05); if (sneak) off = [0, 0, -0.12]; break;
       default:
         if (p.tag && p.tag[0] === 'L') { const i = +p.tag.slice(1), lp = Math.sin(ph + i * 1.3) * 0.35 * Math.max(walk, 0.15); rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + lp * p.side), M4.rotZ(p.side * (-0.45 + Math.abs(lp) * 0.3))); }

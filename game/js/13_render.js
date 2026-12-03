@@ -276,11 +276,13 @@ class Renderer {
       const skyRot = M4.mul(camT, M4.rotZ(s.sunAngle));
       if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)], twinkle: 1 }); g.draw(this.stars, skyRot); g.set({ twinkle: 0 }); }
       const sunM = M4.chain(skyRot, M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
-      g.set({ mode: 5, tint: [1, 0.85, 0.55, 0.35 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
-      g.set({ mode: 4, tint: [1, 0.96, 0.78, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
-      const moonM = M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
-      g.set({ mode: 5, tint: [0.7, 0.8, 1, 0.12 * (1 - s.rain) * s.night] }); g.draw(this.sunHalo, moonM);
-      g.set({ mode: 6, phase: s.moonPhase ?? 1, tint: [0.9, 0.93, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, moonM);
+      if (!s.dim || s.dim === 'over') { // other dimensions have no sun or moon
+        g.set({ mode: 5, tint: [1, 0.85, 0.55, 0.35 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
+        g.set({ mode: 4, tint: [1, 0.96, 0.78, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
+        const moonM = M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
+        g.set({ mode: 5, tint: [0.7, 0.8, 1, 0.12 * (1 - s.rain) * s.night] }); g.draw(this.sunHalo, moonM);
+        g.set({ mode: 6, phase: s.moonPhase ?? 1, tint: [0.9, 0.93, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, moonM);
+      }
       g.set({ mode: 2 });
       gl.disable(gl.BLEND);
     }
@@ -370,7 +372,7 @@ class Renderer {
 
     // clouds
     gl.enable(gl.BLEND);
-    if (this.clouds && !s.underwater) {
+    if (this.clouds && !s.underwater && (!s.dim || s.dim === 'over')) {
       const S = this.cloudSize, drift = s.time * 1.6;
       const ox = drift + S * Math.round((c.x - drift) / S) - S / 2, oz = S * Math.round(c.z / S) - S / 2;
       gl.disable(gl.CULL_FACE);
