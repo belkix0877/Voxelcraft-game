@@ -5,7 +5,7 @@ const ACTIONS = [
   ['jump', 'Jump · swim up · fly up', 'Space'], ['sprint', 'Sprint · fly down', 'ShiftLeft'], ['sneak', 'Sneak (won’t walk off edges)', 'KeyC'],
   ['attack', 'Break · attack', 'Mouse0'], ['use', 'Place · use · eat', 'Mouse2'], ['pick', 'Pick block', 'Mouse1'],
   ['inventory', 'Inventory', 'KeyE'], ['drop', 'Drop held item', 'KeyQ'], ['zoom', 'Zoom', 'KeyZ'], ['fly', 'Toggle flying (Creative)', 'KeyF'],
-  ['hideHud', 'Hide HUD', 'F1'], ['screenshot', 'Screenshot', 'F2'], ['debug', 'Debug info', 'F3'],
+  ['hideHud', 'Hide HUD', 'F1'], ['screenshot', 'Screenshot', 'F2'], ['debug', 'Debug info', 'F3'], ['perspective', 'Change camera view', 'F5'],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['hot' + n, 'Hotbar slot ' + n, 'Digit' + n]),
 ];
 const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map((a) => [a[0], a[2]]));
@@ -18,7 +18,7 @@ const PRESETS = {
 };
 const GRAPHICS_KEYS = Object.keys(PRESETS.high);
 const DEFAULTS = Object.assign({
-  preset: 'auto', fpsCap: 0, gamma: 0.5, vignette: true, bob: true, fov: 75, guiScale: 'normal', showCoords: false, autoCollect: true,
+  preset: 'auto', fpsCap: 0, gamma: 0.5, vignette: true, bob: true, fov: 75, guiScale: 'normal', showCoords: false, showFps: false, autoCollect: true,
   sens: 8, invertY: false, autoJump: false, master: 80, music: 50, sfx: 80, ambient: 60, keys: { ...DEFAULT_KEYS },
 }, PRESETS.medium);
 

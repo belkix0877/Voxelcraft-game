@@ -41,7 +41,7 @@ async function boot() {
   await Store.open();
   await Store.migrateV1();
   $('verLabel').textContent = 'Version ' + VC.version.replace(/\.0$/, '');
-  G.applySettings(['guiScale', 'vignette', 'showCoords', 'particles', 'master', 'shadows']);
+  G.applySettings(['guiScale', 'vignette', 'showCoords', 'showFps', 'particles', 'master', 'shadows']);
   resize(); addEventListener('resize', resize);
   bindInput(); bindMenus();
   startPreview();
@@ -64,6 +64,7 @@ G.applySettings = (keys) => {
     if (k === 'resScale' || k === 'dynRes') { if (!S.dynRes) G.dynScale = 1; resize(); }
     if (k === 'vignette') $('vignette').classList.toggle('hidden', !S.vignette);
     if (k === 'showCoords') $('coords').classList.toggle('hidden', !S.showCoords);
+    if (k === 'showFps') $('fpsBox').classList.toggle('hidden', !S.showFps);
     if (k === 'guiScale') document.body.className = 'gui-' + S.guiScale;
     if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
     if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
@@ -368,7 +369,8 @@ function bindInput() {
       return;
     }
     const k = e.code;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'F3', 'Tab'].includes(k) || (G.state === 'play' && k.startsWith('Digit'))) e.preventDefault();
+    // keep the browser from acting on game keys (F5 would reload the page)
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'F3', 'F5', 'Tab'].includes(k) || (G.state === 'play' && (k.startsWith('Digit') || Settings.actionFor(k)))) e.preventDefault();
     if (k === 'Escape') {
       if (UI.current === 'scr-settings') { $('btnSettingsDone').click(); return; }
       if (UI.current === 'scr-create') { UI.show('scr-worlds'); return; }
@@ -396,6 +398,7 @@ function onAction(a, down) {
     case 'debug': G.debug = !G.debug; $('debug').classList.toggle('hidden', !G.debug); if (G.debug) $('coords').classList.add('hidden'); else G.applySettings(['showCoords']); break;
     case 'hideHud': G.hideHud = !G.hideHud; $('hud').style.visibility = G.hideHud ? 'hidden' : ''; break;
     case 'screenshot': G.wantShot = true; break;
+    case 'perspective': G.view = ((G.view || 0) + 1) % 3; UI.toast(['First person', 'Third person · behind', 'Third person · in front'][G.view]); break;
     case 'fly': if (G.mode === 'creative') toggleFly(); break;
     case 'attack': G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
     case 'use': G.useCd = 0; break;
@@ -792,6 +795,34 @@ function updatePlayer(dt) {
   }
   P.fov += ((sprint || (P.flying && act('sprint') && fwd > 0) ? 10 : 0) - P.fov) * (1 - Math.exp(-8 * dt));
   if (ml > 0 && P.onGround) G.bob += dt * (sprint ? 13 : P.sneak ? 6 : 10);
+  // for the character model: walk cycle from ground speed, and a body that follows the head
+  const gs = Math.hypot(P.vx, P.vz);
+  P.walking = gs > 0.4 && (P.onGround || P.liquid);
+  P.walkPhase = (P.walkPhase || 0) + (P.walking ? gs * dt * 2.3 : 0);
+  if (G.bodyYaw === undefined) G.bodyYaw = P.yaw;
+  const dy = wrapAngle(P.yaw - G.bodyYaw);
+  if (P.walking) G.bodyYaw += dy * Math.min(1, dt * 10);
+  else if (Math.abs(dy) > 0.8) G.bodyYaw += (dy - Math.sign(dy) * 0.8);
+}
+function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+// third-person camera: back (or out in front) along the view direction, stopping short of walls
+function thirdPersonCam(cam, view) {
+  const w = G.world, cp = Math.cos(cam.pitch), f = [-Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), -Math.cos(cam.yaw) * cp], dir = view === 1 ? -1 : 1;
+  let d = 0;
+  for (; d < 4; d += 0.1) {
+    const x = cam.x + f[0] * dir * (d + 0.25), y = cam.y + f[1] * dir * (d + 0.25), z = cam.z + f[2] * dir * (d + 0.25);
+    if (T_OPAQUE[w.getBlock(Math.floor(x), Math.floor(y), Math.floor(z))]) break;
+  }
+  const out = { x: cam.x + f[0] * dir * d, y: cam.y + f[1] * dir * d, z: cam.z + f[2] * dir * d, yaw: cam.yaw, pitch: cam.pitch };
+  if (view === 2) { out.yaw = cam.yaw + Math.PI; out.pitch = -cam.pitch; }
+  return out;
+}
+function playerModelState(held) {
+  const P = G.player, pm = G.playerModel || (G.playerModel = {}), L = G.world.light(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
+  Object.assign(pm, { type: 'player', x: P.x, y: P.y, z: P.z, bodyYaw: (G.bodyYaw ?? P.yaw) + Math.PI, headYaw: P.yaw + Math.PI, pitch: P.pitch,
+    walkPhase: P.walkPhase || 0, walking: P.walking, swing: G.swingT, sneak: P.sneak && P.onGround, held, armor: G.inv.armor.map((s) => s && s.id),
+    sky: L.sky / 15, blk: L.blk / 15, hurt: P.hurtT || 0, dead: G.state === 'dead' ? 1 : 0 });
+  return pm;
 }
 
 // ── mobs, drops, ticks, weather ──
@@ -1062,8 +1093,9 @@ function frame(now) {
     stream(P.x, P.z);
     if (G.swingT > 0) { G.swingT += dt / 0.28; if (G.swingT >= 1) G.swingT = act('attack') && (G.brk.p > 0 || G.mode === 'creative') ? 0.001 : 0; }
     G.equip = Math.max(0, G.equip - dt * 5);
-    const bobY = S.bob && P.onGround ? Math.sin(G.bob * 2) * 0.035 : 0;
+    const bobY = S.bob && P.onGround && !G.view ? Math.sin(G.bob * 2) * 0.035 : 0;
     cam = { x: P.x, y: eyeY(P) + bobY, z: P.z, yaw: P.yaw, pitch: P.pitch };
+    if (G.view) cam = thirdPersonCam(cam, G.view);
     const hs = heldStack(); held = hs ? hs.id : 0; showHand = true;
   }
   updateWeather(dt, cam);
@@ -1086,6 +1118,7 @@ function frame(now) {
     handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
     weather: G.weather.drops.map((d) => d.q).filter(Boolean),
+    view: P && G.state !== 'title' && G.state !== 'loading' ? G.view || 0 : 0, playerModel: P && G.state !== 'title' && G.state !== 'loading' ? playerModelState(held) : null,
     opts: { wave: S.wave, water: S.water, gamma: S.gamma },
   });
   if (G.wantShot) {
@@ -1102,6 +1135,15 @@ function frame(now) {
   // performance tracking & dynamic resolution
   const ms = performance.now() - t0;
   G.frameMs = G.frameMs * 0.9 + ms * 0.1;
+  if (S.showFps) {
+    G.fpsT = (G.fpsT || 0) + dt; G.fpsN = (G.fpsN || 0) + 1;
+    if (G.fpsT >= 0.5) {
+      const fps = G.fpsN / G.fpsT, el = $('fpsBox');
+      el.textContent = `${Math.round(fps)} FPS · ${(1000 / fps).toFixed(1)} ms`;
+      el.className = fps < 30 ? 'bad' : fps < 50 ? 'warn' : '';
+      G.fpsT = 0; G.fpsN = 0;
+    }
+  }
   G.perfT += dt; G.perfFrames++;
   if (G.perfT >= 2) {
     const fps = G.perfFrames / G.perfT, target = (S.fpsCap || 60) * 0.88;

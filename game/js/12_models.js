@@ -1,0 +1,423 @@
+VC.module('models', function () {
+// ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
+// Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
+// "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
+const SKIN_PX = 32, SKIN_SIZE = 1024;
+const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
+  pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
+// armor materials: base, dark, light
+const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb']];
+const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
+const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const HOLE = [0, 0, 0, 0];
+// smooth value noise in texel space, for patches and mottling
+function vn(x, y, sc, seed) {
+  const gx = x / sc, gy = y / sc, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
+  const h = (a, b) => hash3(a, b, 7, seed), sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  return lerp(lerp(h(ix, iy), h(ix + 1, iy), sx), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), sx), sy);
+}
+
+// painters get: face (0 +x, 1 -x, 2 top, 3 bottom, 4 front +z, 5 back -z), the texel's position on the
+// box (nx, ny, nz in 0..1), the texel coords on the face (px, py from the top left) and face size.
+// They return [r, g, b] or [r, g, b, a] (a = 0 cuts a hole).
+const eyeAt = (px, py, W, H, ex, ey, iris, inner) => {
+  // a 3x2 eye: white with a coloured iris on the inner side
+  const x = Math.round(ex * W), y = Math.round(ey * H);
+  if (py >= y && py <= y + 1 && px >= x && px <= x + 2) return (inner ? px === x + 2 : px === x) ? iris : [236, 236, 230];
+  return null;
+};
+const P = {
+  // ── pig ──
+  pigBody(f, nx, ny, nz, px, py, W, H) {
+    const base = [236, 160, 156], n = vn(px, py, 5, 11 + f);
+    let k = 0.9 + n * 0.14; if (f === 3) k *= 0.82; if (hash3(px, py, f, 12) < 0.03) k *= 0.86;
+    return k3(base, k);
+  },
+  pigHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.16, 0.3, [30, 22, 22], true) || eyeAt(px, py, W, H, 0.66, 0.3, [30, 22, 22], false);
+      if (e) return e;
+      if (py === Math.round(0.3 * H) - 1 && (px >= 0.16 * W && px <= 0.16 * W + 2 || px >= 0.66 * W && px <= 0.66 * W + 2)) return [204, 128, 126];
+    }
+    return P.pigBody(f, nx, ny, nz, px, py, W, H);
+  },
+  pigSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py >= H * 0.35 && py <= H * 0.65 && (Math.abs(px - W * 0.28) < 1.2 || Math.abs(px - W * 0.72) < 1.2)) return [120, 60, 62];
+    return k3([222, 126, 124], 0.94 + hash3(px, py, f, 13) * 0.08);
+  },
+  pigLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.16 || f === 3) return k3([96, 66, 60], 0.9 + hash3(px, py, 3, 14) * 0.15);
+    return P.pigBody(f, nx, ny, nz, px, py, W, H);
+  },
+  // ── cow ──
+  cowCoat(f, px, py, seed) {
+    const white = vn(px, py, 6, seed + f) > 0.64;
+    return white ? k3([236, 230, 220], 0.93 + hash3(px, py, f, seed) * 0.08) : k3([78, 54, 37], 0.88 + vn(px, py, 3, seed + 9) * 0.2);
+  },
+  cowBody(f, nx, ny, nz, px, py, W, H) { return P.cowCoat(f, px, py, 21); },
+  cowHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.12, 0.35, [16, 12, 10], true) || eyeAt(px, py, W, H, 0.7, 0.35, [16, 12, 10], false);
+      if (e) return e;
+      if (Math.abs(px + 0.5 - W / 2) < 1 + (py / H) * 2.2) return k3([236, 230, 220], 0.95); // white blaze
+    }
+    return k3([78, 54, 37], 0.88 + vn(px, py, 3, 22 + f) * 0.2);
+  },
+  cowMuzzle(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py >= H * 0.3 && py <= H * 0.55 && (Math.abs(px - W * 0.25) < 1 || Math.abs(px - W * 0.75) < 1)) return [60, 40, 38];
+    return k3([208, 186, 168], 0.92 + hash3(px, py, f, 23) * 0.1);
+  },
+  cowHorn(f, nx, ny, nz, px, py, W, H) { return k3([222, 214, 196], (ny > 0.7 ? 0.8 : 1) * (0.95 + hash3(px, py, f, 24) * 0.08)); },
+  cowUdder(f, nx, ny, nz, px, py, W, H) { return k3([232, 168, 168], 0.92 + hash3(px, py, f, 25) * 0.1); },
+  cowLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.12 || f === 3) return k3([44, 34, 28], 0.9 + hash3(px, py, 3, 26) * 0.15);
+    return P.cowCoat(f, px, py, 27);
+  },
+  // ── sheep ──
+  wool(f, nx, ny, nz, px, py, W, H) {
+    const curl = vn(px, py, 2.2, 31 + f), big = vn(px, py, 7, 32 + f);
+    return k3([236, 232, 222], 0.84 + curl * 0.14 + big * 0.06 - (((px * 3 + py * 5) % 7) === 0 ? 0.05 : 0));
+  },
+  sheepSkin(f, nx, ny, nz, px, py, W, H) { return k3([214, 198, 172], 0.9 + vn(px, py, 3, 33) * 0.14); },
+  sheepHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.12, 0.38, [64, 44, 20], true) || eyeAt(px, py, W, H, 0.66, 0.38, [64, 44, 20], false);
+      if (e) return e;
+      if (py > H * 0.72 && Math.abs(px + 0.5 - W / 2) < 1.5) return [170, 120, 116]; // nose
+    }
+    return k3([196, 178, 152], 0.9 + vn(px, py, 3, 34 + f) * 0.12);
+  },
+  sheepLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny > 0.62) return P.wool(f, nx, ny, nz, px, py, W, H);
+    if (ny < 0.12 || f === 3) return [62, 52, 46];
+    return P.sheepSkin(f, nx, ny, nz, px, py, W, H);
+  },
+  // ── shambler (the zombie): olive skin, a torn moss-brown tunic, dark trousers ──
+  zSkin(f, px, py) { return k3([124, 150, 98], 0.84 + vn(px, py, 3, 41 + f) * 0.22 - (hash3(px, py, f, 42) < 0.05 ? 0.12 : 0)); },
+  zHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 || (ny > 0.82 && f !== 4) || (f === 5 && ny > 0.4 && vn(px, py, 2, 43) > 0.35)) return k3([52, 46, 38], 0.85 + hash3(px, py, f, 44) * 0.3); // patchy hair
+    if (f === 4) {
+      for (const ex of [0.12, 0.62]) {
+        const x = Math.round(ex * W), y = Math.round(0.36 * H);
+        if (py >= y && py <= y + 2 && px >= x && px <= x + 3) return py === y + 1 && px === x + (ex < 0.5 ? 2 : 1) ? [230, 214, 96] : [34, 40, 30];
+      }
+      const my = Math.round(0.72 * H);
+      if (py >= my && py <= my + 1 && px > W * 0.25 && px < W * 0.75 && (py === my || (px % 2 === 0))) return [40, 30, 26];
+      if (py === Math.round(0.56 * H) && Math.abs(px + 0.5 - W / 2) < 1) return k3([96, 118, 76], 1);
+    }
+    return P.zSkin(f, px, py);
+  },
+  zBody(f, nx, ny, nz, px, py, W, H) {
+    if (Math.abs(ny - 0.22) < 0.05) return k3([132, 112, 74], 0.9 + hash3(px, py, f, 45) * 0.15); // rope belt
+    if (vn(px, py, 3, 46 + f) > 0.74) return P.zSkin(f, px, py); // tears
+    return k3([90, 74, 50], 0.82 + vn(px, py, 2, 47 + f) * 0.24);
+  },
+  zArm(f, nx, ny, nz, px, py, W, H) {
+    // arms point forward along +z; the sleeve covers the shoulder end, torn at its edge
+    const edge = 0.38 + hash3(px, py >> 1, f, 48) * 0.14;
+    if (nz < edge) return k3([90, 74, 50], 0.82 + vn(px, py, 2, 49) * 0.24);
+    return P.zSkin(f, px, py);
+  },
+  zLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.1 || f === 3) return k3([40, 34, 30], 0.9 + hash3(px, py, f, 50) * 0.2);
+    if (ny < 0.22 + hash3(px, 1, f, 51) * 0.12) return P.zSkin(f, px, py); // ragged hems
+    return k3([60, 58, 72], 0.84 + vn(px, py, 3, 52 + f) * 0.2);
+  },
+  // ── spider ──
+  spBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 && Math.abs(nx - 0.5) * 1.4 + Math.abs(nz - 0.45) < 0.22) return k3([96, 70, 46], 0.9 + hash3(px, py, 2, 53) * 0.15); // back marking
+    return hash3(px, py, f, 54) < 0.14 ? k3([74, 60, 50], 1) : k3([44, 36, 31], 0.85 + vn(px, py, 2, 55) * 0.25);
+  },
+  spHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const eyes = [[0.3, 0.42, 1.4], [0.7, 0.42, 1.4], [0.18, 0.62, 0.8], [0.82, 0.62, 0.8], [0.4, 0.66, 0.7], [0.6, 0.66, 0.7], [0.12, 0.3, 0.6], [0.88, 0.3, 0.6]];
+      for (const [ex, ey, r] of eyes) {
+        const d = Math.hypot(px + 0.5 - ex * W, py + 0.5 - (1 - ey) * H);
+        if (d < r) return d < r * 0.4 && r > 1 ? [255, 190, 180] : [214, 34, 34];
+      }
+    }
+    return P.spBody(f, nx, ny, nz, px, py, W, H);
+  },
+  spLeg(f, nx, ny, nz, px, py, W, H) {
+    const along = Math.max(nx, 1 - nx);
+    return k3([38, 31, 27], (Math.floor(along * 6) % 2 ? 0.8 : 1) * (0.9 + hash3(px, py, f, 56) * 0.2));
+  },
+  // ── the player ──
+  pHead(f, nx, ny, nz, px, py, W, H) {
+    let c = k3(C.skin, 0.97 + vn(px, py, 4, 61) * 0.06);
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.2, 0.44, C.eyes, true) || eyeAt(px, py, W, H, 0.62, 0.44, C.eyes, false);
+      if (e) return e;
+      const by = Math.round(0.38 * H);
+      if (py === by && ((px >= W * 0.18 && px <= W * 0.36) || (px >= W * 0.62 && px <= W * 0.8))) return k3(C.hair, 1.1); // brows
+      if (py === Math.round(0.62 * H) && Math.abs(px + 0.5 - W / 2) < 1) return C.skinDark; // nose
+      if (py === Math.round(0.76 * H) && px >= W * 0.38 && px <= W * 0.6) return [150, 88, 76]; // mouth
+      if (py > H * 0.86) c = k3(c, 0.93); // chin shade
+    }
+    if ((f === 0 || f === 1) && ny > 0.36 && ny < 0.58 && Math.abs(nz - 0.48) < 0.1) return C.skinDark; // ears
+    if (f === 3) c = k3(c, 0.85);
+    return c;
+  },
+  pHair(f, nx, ny, nz, px, py, W, H) {
+    const strand = k3(C.hair, 0.82 + ((px * 2 + (py >> 1)) % 5) * 0.06 + hash3(px, py, f, 62) * 0.08);
+    if (f === 2 || f === 5) return strand;
+    if (f === 3) return HOLE;
+    if (f === 4) return ny > 0.66 || (ny > 0.42 && nx < 0.3 - (0.66 - ny) * 0.4) ? strand : HOLE; // fringe swept to one side
+    return ny > 0.3 && !(ny < 0.62 && Math.abs(nz - 0.5) < 0.16) ? strand : HOLE; // sides, open around the ears
+  },
+  pBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.pants, 0.9);
+    if (ny < 0.2 && ny > 0.1) { // leather belt with a buckle in front
+      if (f === 4 && Math.abs(nx - 0.5) < 0.1) return Math.abs(nx - 0.5) < 0.05 && Math.abs(ny - 0.15) < 0.02 ? k3(C.buckle, 0.7) : C.buckle;
+      return k3(C.belt, 0.9 + hash3(px, py, f, 63) * 0.15);
+    }
+    if (ny <= 0.1) return k3(C.shirtDark, 0.95); // hem
+    let c = k3(C.shirt, 0.92 + vn(px, py, 3, 64 + f) * 0.1);
+    if ((f === 4 || f === 5) && (nx < 0.06 || nx > 0.94)) c = C.shirtDark; // side seams
+    if (f === 4 && Math.abs(nx - 0.5) < 0.03 && ny < 0.8 && ny > 0.3) c = C.shirtDark; // lacing
+    if (f === 2) c = C.shirtDark;
+    return c;
+  },
+  pScarf(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3 || f === 2) return HOLE;
+    return k3(C.scarf, (py % 3 === 0 ? 0.82 : 1) * (0.94 + hash3(px, py, f, 65) * 0.1));
+  },
+  pArm(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2) return C.shirtDark;
+    if (ny > 0.56) return k3(C.shirt, 0.92 + vn(px, py, 3, 66 + f) * 0.1);
+    if (ny > 0.5) return C.shirtDark; // cuff
+    return k3(C.skin, (ny < 0.14 ? 0.9 : 0.97) + hash3(px, py, f, 67) * 0.05);
+  },
+  pLeg(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.boots, 0.6);
+    if (ny < 0.3) return k3(C.boots, ny > 0.24 ? 1.35 : 0.9 + hash3(px, py, f, 68) * 0.15); // boots with a turned-down top
+    let c = k3(C.pants, 0.9 + vn(px, py, 3, 69 + f) * 0.12);
+    if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.06) c = C.pantsDark; // outer seam
+    return c;
+  },
+};
+// armor: plates with darker edges, rivets and highlights; leather gets stitching instead
+function armorPainter(mat, piece) {
+  const [base, dark, light] = ARMOR_TINT[mat].map(rgbOf);
+  return (f, nx, ny, nz, px, py, W, H) => {
+    if (piece === 'helmet') {
+      if (f === 3) return HOLE;
+      if (f === 4 && ny < 0.74 && nx > 0.14 && nx < 0.86) return HOLE; // open face
+    } else if (piece === 'chest' || piece === 'legs') {
+      if (f === 3 || (f === 2 && piece === 'legs')) return HOLE;
+    } else if (piece === 'arm') {
+      if (ny < 0.5 || f === 3) return HOLE;
+    } else if (piece === 'boots') {
+      if (ny > 0.34 || f === 2) return HOLE;
+    }
+    const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
+    let c = base, k = 0.92 + vn(px, py, 4, 71 + f) * 0.12;
+    if (mat === 0) { if ((px === 2 || py === 2 || px === W - 3 || py === H - 3) && (px + py) % 2 === 0) c = light; else if (edge) c = dark; }
+    else {
+      if (edge) c = dark;
+      else if ((px === 2 || px === W - 3) && (py === 2 || py === H - 3)) c = light; // rivets
+      else if (mat === 2 && (px + py) % 6 === 0) c = light; // facets
+      else if (py === 1 || px === 1) k *= 1.12;
+    }
+    return k3(c, k);
+  };
+}
+
+// ── model definitions: part = { tag, pivot, boxes: [[x0, y0, z0, x1, y1, z1, painter, flag]] } ──
+const leg4 = (x, z, h, w, paint) => ({ tag: (x < 0) === (z > 0) ? 'A' : 'B', pivot: [x, h, z], boxes: [[-w, -h, -w, w, 0, w, paint]] });
+const MODELS = {
+  pig: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.31, 0.375, -0.5, 0.31, 0.875, 0.5, 'pigBody'], [-0.035, 0.72, -0.56, 0.035, 0.8, -0.5, 'pigSnout']] },
+    { pivot: [0, 0.72, 0.42], tag: 'head', boxes: [[-0.25, -0.22, 0, 0.25, 0.26, 0.44, 'pigHead'], [-0.13, -0.12, 0.44, 0.13, 0.06, 0.52, 'pigSnout'],
+      [-0.25, 0.2, 0.16, -0.13, 0.32, 0.24, 'pigSnout'], [0.13, 0.2, 0.16, 0.25, 0.32, 0.24, 'pigSnout']] },
+    leg4(-0.19, 0.31, 0.375, 0.11, 'pigLeg'), leg4(0.19, -0.31, 0.375, 0.11, 'pigLeg'), leg4(0.19, 0.31, 0.375, 0.11, 'pigLeg'), leg4(-0.19, -0.31, 0.375, 0.11, 'pigLeg'),
+  ],
+  cow: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.36, 0.7, -0.6, 0.36, 1.2, 0.55, 'cowBody'], [-0.12, 0.62, -0.25, 0.12, 0.7, -0.05, 'cowUdder']] },
+    { pivot: [0, 1.1, 0.5], tag: 'head', boxes: [[-0.24, -0.22, 0, 0.24, 0.24, 0.36, 'cowHead'], [-0.18, -0.24, 0.36, 0.18, -0.02, 0.44, 'cowMuzzle'],
+      [-0.34, 0.14, 0.12, -0.24, 0.22, 0.2, 'cowHorn'], [0.24, 0.14, 0.12, 0.34, 0.22, 0.2, 'cowHorn'], [-0.36, 0.14, 0.12, -0.34, 0.3, 0.2, 'cowHorn'], [0.34, 0.14, 0.12, 0.36, 0.3, 0.2, 'cowHorn']] },
+    leg4(-0.22, 0.4, 0.7, 0.13, 'cowLeg'), leg4(0.22, -0.45, 0.7, 0.13, 'cowLeg'), leg4(0.22, 0.4, 0.7, 0.13, 'cowLeg'), leg4(-0.22, -0.45, 0.7, 0.13, 'cowLeg'),
+  ],
+  sheep: [
+    { pivot: [0, 0, 0], tag: 'body', wool: true, boxes: [[-0.4, 0.55, -0.55, 0.4, 1.15, 0.55, 'wool']] },
+    { pivot: [0, 0, 0], tag: 'body', skin: true, boxes: [[-0.3, 0.62, -0.48, 0.3, 1.02, 0.48, 'sheepSkin']] },
+    { pivot: [0, 1.0, 0.5], tag: 'head', boxes: [[-0.19, -0.2, 0, 0.19, 0.2, 0.34, 'sheepHead']] },
+    { pivot: [0, 1.0, 0.5], tag: 'head', wool: true, boxes: [[-0.21, 0.06, 0.02, 0.21, 0.24, 0.24, 'wool']] },
+    leg4(-0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(0.2, -0.38, 0.6, 0.11, 'sheepLeg'), leg4(0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(-0.2, -0.38, 0.6, 0.11, 'sheepLeg'),
+  ],
+  zombie: [
+    { pivot: [-0.125, 0.75, 0], tag: 'A', boxes: [[-0.125, -0.75, -0.125, 0.125, 0, 0.125, 'zLeg']] },
+    { pivot: [0.125, 0.75, 0], tag: 'B', boxes: [[-0.125, -0.75, -0.125, 0.125, 0, 0.125, 'zLeg']] },
+    { pivot: [0, 0.75, 0], tag: 'torso', boxes: [[-0.25, 0, -0.125, 0.25, 0.75, 0.125, 'zBody']] },
+    { pivot: [0, 1.5, 0], tag: 'head', boxes: [[-0.25, 0, -0.25, 0.25, 0.5, 0.25, 'zHead']] },
+    { pivot: [-0.375, 1.375, 0], tag: 'armL', boxes: [[-0.125, -0.125, -0.06, 0.125, 0.125, 0.7, 'zArm']] },
+    { pivot: [0.375, 1.375, 0], tag: 'armR', boxes: [[-0.125, -0.125, -0.06, 0.125, 0.125, 0.7, 'zArm']] },
+  ],
+  spider: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.38, 0.3, -0.75, 0.38, 0.85, 0.05, 'spBody'], [-0.24, 0.35, 0.05, 0.24, 0.7, 0.3, 'spBody']] },
+    { pivot: [0, 0.55, 0.3], tag: 'head', boxes: [[-0.25, -0.2, 0, 0.25, 0.22, 0.38, 'spHead']] },
+    ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((side) => ({ pivot: [side * 0.2, 0.55, 0.15 - i * 0.18], tag: 'L' + (i * 2 + (side > 0 ? 1 : 0)), side,
+      boxes: [[side > 0 ? 0 : -0.95, -0.05, -0.05, side > 0 ? 0.95 : 0, 0.05, 0.05, 'spLeg']] }))),
+  ],
+  // 1.8 tall, facing +z; arms hang from the shoulders
+  player: [
+    { pivot: [0.11, 0.7, 0], tag: 'legL', boxes: [[-0.105, -0.7, -0.105, 0.105, 0, 0.105, 'pLeg']] },
+    { pivot: [-0.11, 0.7, 0], tag: 'legR', boxes: [[-0.105, -0.7, -0.105, 0.105, 0, 0.105, 'pLeg']] },
+    { pivot: [0, 0.7, 0], tag: 'torso', boxes: [[-0.22, 0, -0.11, 0.22, 0.66, 0.11, 'pBody'], [-0.235, 0.53, -0.125, 0.235, 0.67, 0.125, 'pScarf'], [0.05, 0.3, -0.14, 0.15, 0.6, -0.125, 'pScarf']] },
+    { pivot: [0, 1.36, 0], tag: 'head', boxes: [[-0.22, 0, -0.22, 0.22, 0.44, 0.22, 'pHead'], [-0.235, 0.12, -0.235, 0.235, 0.46, 0.235, 'pHair']] },
+    { pivot: [0.32, 1.3, 0], tag: 'armL', boxes: [[-0.1, -0.62, -0.1, 0.1, 0.04, 0.1, 'pArm']] },
+    { pivot: [-0.32, 1.3, 0], tag: 'armR', boxes: [[-0.1, -0.62, -0.1, 0.1, 0.04, 0.1, 'pArm']] },
+  ],
+};
+// armor pieces fit over the player's parts (slot 0 helmet, 1 chestplate, 2 leggings, 3 boots)
+const ARMOR_PARTS = [
+  [['head', [-0.25, -0.02, -0.25, 0.25, 0.48, 0.25, 'helmet']]],
+  [['torso', [-0.25, 0.08, -0.14, 0.25, 0.69, 0.14, 'chest']], ['armL', [-0.125, -0.32, -0.125, 0.125, 0.07, 0.125, 'arm']], ['armR', [-0.125, -0.32, -0.125, 0.125, 0.07, 0.125, 'arm']]],
+  [['torso', [-0.235, -0.02, -0.13, 0.235, 0.14, 0.13, 'legs']], ['legL', [-0.125, -0.5, -0.125, 0.125, 0.02, 0.125, 'legs']], ['legR', [-0.125, -0.5, -0.125, 0.125, 0.02, 0.125, 'legs']]],
+  [['legL', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']], ['legR', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']]],
+];
+
+// ── skin atlas: one patch per face, painted texel by texel ──
+let SKINS = null;
+function buildSkins() {
+  if (SKINS) return SKINS;
+  const cv = document.createElement('canvas'); cv.width = cv.height = SKIN_SIZE;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_SIZE), D = img.data;
+  let sx = 0, sy = 0, rowH = 0;
+  const GUT = 2;
+  // returns per-face uv rects [u0, vBottom, u1, vTop]
+  const paintBox = (box, painter) => {
+    const [x0, y0, z0, x1, y1, z1] = box, ext = [x1 - x0, y1 - y0, z1 - z0], rects = [];
+    for (let f = 0; f < 6; f++) {
+      const ua = f < 2 ? 2 : 0, va = f === 2 || f === 3 ? 2 : 1;
+      const W = Math.max(2, Math.round(ext[ua] * SKIN_PX)), H = Math.max(2, Math.round(ext[va] * SKIN_PX));
+      if (sx + W + GUT * 2 > SKIN_SIZE) { sx = 0; sy += rowH; rowH = 0; }
+      const ox = sx + GUT, oy = sy + GUT, F = FACES[f], c0 = F.c[0], c1 = F.c[1], c3 = F.c[3];
+      for (let py = -GUT; py < H + GUT; py++) for (let px = -GUT; px < W + GUT; px++) {
+        const qx = clamp(px, 0, W - 1), qy = clamp(py, 0, H - 1), u = (qx + 0.5) / W, v = 1 - (qy + 0.5) / H;
+        const n = [0, 1, 2].map((a) => c0[a] + (c1[a] - c0[a]) * u + (c3[a] - c0[a]) * v);
+        const c = painter(f, n[0], n[1], n[2], qx, qy, W, H);
+        const o = ((oy + py) * SKIN_SIZE + ox + px) * 4;
+        D[o] = clamp(c[0], 0, 255); D[o + 1] = clamp(c[1], 0, 255); D[o + 2] = clamp(c[2], 0, 255); D[o + 3] = c.length > 3 ? c[3] : 255;
+      }
+      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_SIZE, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_SIZE]);
+      sx += W + GUT * 2; rowH = Math.max(rowH, H + GUT * 2);
+    }
+    return rects;
+  };
+  const geo = {};
+  for (const [type, parts] of Object.entries(MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]]));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
+  const armor = [0, 1, 2].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
+  ctx.putImageData(img, 0, 0);
+  return (SKINS = { canvas: cv, geo, armor });
+}
+function boxGeoSkin(geo, box, rects) {
+  const [x0, y0, z0, x1, y1, z1] = box;
+  for (let f = 0; f < 6; f++) {
+    const F = FACES[f], b = geo.pos.length / 3, r = rects[f];
+    F.c.forEach((c, k) => {
+      geo.pos.push(c[0] ? x1 : x0, c[1] ? y1 : y0, c[2] ? z1 : z0);
+      geo.uv.push(FACE_UV[k][0] ? r[2] : r[0], FACE_UV[k][1] ? r[3] : r[1]);
+      geo.col.push(1, 1, 1);
+    });
+    geo.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+}
+// uploads the skins and part meshes into a GL instance (the main view or the inventory preview)
+function buildModels(g) {
+  const S = buildSkins(), gl = g.gl, tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, S.canvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 1);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (g.tex) gl.bindTexture(gl.TEXTURE_2D, g.tex);
+  const parts = {};
+  for (const [type, list] of Object.entries(S.geo)) parts[type] = list.map((p) => Object.assign({}, p, { mesh: g.mesh(p.geo), geo: null }));
+  const armor = S.armor.map((mat) => mat.map((pieces) => pieces.map((p) => ({ tag: p.tag, mesh: g.mesh(p.geo) }))));
+  return { tex, parts, armor };
+}
+
+// ── animation ──
+const wrapA = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+// eases render-only animation state toward what the entity is doing
+function animate(e, dt, isPlayer) {
+  const A = e._a || (e._a = { yaw: e.yaw || 0, walk: 0, look: 0, lookP: 0, lookT: 0, tLook: 0, tLookP: 0, graze: 0, grazeT: 4 + Math.random() * 6, t: Math.random() * 10 });
+  A.t += dt;
+  const target = isPlayer ? e.bodyYaw : e.yaw;
+  A.yaw += wrapA(target - A.yaw) * Math.min(1, dt * (isPlayer ? 14 : 8));
+  A.walk += ((e.walking && !e.dead ? 1 : 0) - A.walk) * Math.min(1, dt * 8);
+  if (!isPlayer) {
+    A.lookT -= dt;
+    if (A.lookT <= 0) { A.lookT = 1.5 + Math.random() * 3; A.tLook = (Math.random() - 0.5) * 1.3; A.tLookP = (Math.random() - 0.5) * 0.5; }
+    // grazing animals dip their heads now and then while standing still
+    if (e.type === 'sheep' || e.type === 'cow') {
+      A.grazeT -= dt;
+      if (A.grazeT <= 0) { A.grazeT = 6 + Math.random() * 10; A.grazeUntil = A.t + 2 + Math.random() * 2; }
+    }
+    const grazing = A.grazeUntil > A.t && !e.walking;
+    A.graze += ((grazing ? 1 : 0) - A.graze) * Math.min(1, dt * 4);
+    A.look += (A.tLook - A.look) * Math.min(1, dt * 3);
+    A.lookP += (A.tLookP - A.lookP) * Math.min(1, dt * 3);
+  }
+  return A;
+}
+// per-part model matrices for an entity, relative to the world
+function poseModel(type, parts, e, A) {
+  const out = [], walk = A.walk, ph = e.walkPhase || 0, t = A.t;
+  const sw = Math.sin(ph) * 0.75 * walk, breathe = Math.sin(t * 2.1) * 0.012;
+  let base = M4.chain(M4.trans(e.x, e.y + Math.abs(Math.cos(ph)) * 0.035 * walk, e.z), M4.rotY(A.yaw));
+  if (e.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, e.dead * 3) * Math.PI / 2));
+  const isP = type === 'player', sneak = isP && e.sneak ? 1 : 0;
+  for (const p of parts) {
+    if ((p.wool && e.sheared) || (p.skin && !e.sheared)) continue;
+    let rot = null, off = null;
+    switch (p.tag) {
+      case 'A': rot = M4.rotX(sw); break;
+      case 'B': rot = M4.rotX(-sw); break;
+      case 'body': off = [0, breathe, 0]; break;
+      case 'torso': if (isP && sneak) rot = M4.rotX(0.35); off = [0, breathe * 0.6 - sneak * 0.08, 0]; break;
+      case 'head':
+        if (isP) rot = M4.chain(M4.rotY(wrapA(e.headYaw - A.yaw)), M4.rotX(-e.pitch * 0.9));
+        else if (type === 'zombie' || e.chase) rot = M4.chain(M4.rotY(A.look * 0.4), M4.rotX(-0.1));
+        else rot = M4.chain(M4.rotY(A.look), M4.rotX(A.lookP + A.graze * 0.9 + Math.sin(t * 9) * 0.04 * A.graze));
+        if (isP) off = [0, -sneak * 0.12, sneak * 0.12];
+        break;
+      case 'armL': case 'armR': {
+        const R = p.tag === 'armR', side = R ? -1 : 1;
+        if (type === 'zombie') rot = M4.chain(M4.rotX(Math.sin(t * 1.3 + (R ? 0 : 1.7)) * 0.08 - sw * 0.2 * side), M4.rotY(side * 0.05));
+        else {
+          let ax = -sw * side + Math.sin(t * 1.7) * 0.03 + sneak * 0.3, az = side * (0.05 + Math.sin(t * 1.1) * 0.02);
+          if (R && e.swing > 0) { const s = Math.sin(e.swing * Math.PI); ax = -1.5 * s - 0.2; az -= s * 0.3; }
+          else if (R && e.held) ax -= 0.25;
+          rot = M4.chain(M4.rotX(ax), M4.rotZ(az));
+          if (sneak) off = [0, -0.08, 0.06];
+        }
+        break;
+      }
+      case 'legL': case 'legR': rot = M4.rotX((p.tag === 'legL' ? sw : -sw) * 1.05); if (sneak) off = [0, 0, -0.12]; break;
+      default:
+        if (p.tag && p.tag[0] === 'L') { const i = +p.tag.slice(1), lp = Math.sin(ph + i * 1.3) * 0.35 * Math.max(walk, 0.15); rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + lp * p.side), M4.rotZ(p.side * (-0.45 + Math.abs(lp) * 0.3))); }
+    }
+    let m = M4.mul(base, M4.trans(p.pivot[0] + (off ? off[0] : 0), p.pivot[1] + (off ? off[1] : 0), p.pivot[2] + (off ? off[2] : 0)));
+    if (rot) m = M4.mul(m, rot);
+    out.push([p.mesh, m, p.tag]);
+  }
+  return out;
+}
+
+Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE });
+});

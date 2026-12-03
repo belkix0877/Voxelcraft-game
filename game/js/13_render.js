@@ -40,14 +40,8 @@ class Renderer {
     this.tex = g.texture(this.atlas, { mipmaps: opts.mipmaps, aniso: opts.aniso });
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.uniform1i(g.u.uTex, 0);
-    this.mobParts = {};
-    for (const [type, parts] of Object.entries(MOB_MODELS)) {
-      this.mobParts[type] = parts.map((p) => {
-        const geo = geoNew();
-        p.boxes.forEach((b) => boxGeo(geo, b[0], b[1], b[2], b[3], b[4], b[5], rgb01(b[6])));
-        return { mesh: g.mesh(geo), pivot: p.pivot, swing: p.swing, wool: p.wool, skin: p.skin, side: p.side };
-      });
-    }
+    this.models = buildModels(g);
+    this.lastTime = 0;
     const e = [], cs = [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]];
     for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) e.push(...cs[a], ...cs[b]);
     this.lineBox = g.mesh({ pos: e, col: new Float32Array(e.length).fill(0.05) }, gl.LINES);
@@ -74,24 +68,27 @@ class Renderer {
     const sm = this.g.shadowMap(cfg ? cfg[0] : 0);
     this.shadowRadius = sm && cfg ? cfg[1] * Math.min(1, sm.size / cfg[0]) : 0;
   }
-  // model matrices for each visible part of a mob
-  mobPartMatrices(m) {
-    const parts = this.mobParts[m.type], out = [];
-    let base = M4.chain(M4.trans(m.x, m.y, m.z), M4.rotY(m.yaw));
-    if (m.dead > 0) base = M4.mul(base, M4.rotZ(Math.min(1, m.dead * 3) * Math.PI / 2));
-    const sw = Math.sin(m.walkPhase) * 0.6;
-    for (const p of parts) {
-      if ((p.wool && m.sheared) || (p.skin && !m.sheared)) continue;
-      let rot = null;
-      if (p.swing === 'A') rot = M4.rotX(sw);
-      else if (p.swing === 'B') rot = M4.rotX(-sw);
-      else if (p.swing === 'arm') rot = M4.rotX(Math.sin(m.walkPhase * 0.5) * 0.08);
-      else if (p.swing && p.swing[0] === 'L') { const i = +p.swing.slice(1), ph = Math.sin(m.walkPhase + i * 1.3) * 0.35; rot = M4.chain(M4.rotY(((i >> 1) - 1.5) * -0.35 * p.side + ph * p.side), M4.rotZ(p.side * -0.45)); }
-      let mm = M4.mul(base, M4.trans(p.pivot[0], p.pivot[1], p.pivot[2]));
-      if (rot) mm = M4.mul(mm, rot);
-      out.push([p.mesh, mm]);
+  // poses every character once per frame; shadow and colour passes share the result
+  poseCharacters(s) {
+    const dt = clamp(s.time - (this.lastTime || s.time), 0, 0.1); this.lastTime = s.time;
+    for (const m of s.mobs) m._pose = poseModel(m.type, this.models.parts[m.type], m, animate(m, dt, false));
+    const pm = s.playerModel;
+    if (pm) {
+      const A = animate(pm, dt, true), pose = poseModel('player', this.models.parts.player, pm, A), byTag = {};
+      for (const q of pose) byTag[q[2]] = q[1];
+      // armor rides on the same parts
+      (pm.armor || []).forEach((id, slot) => {
+        const it = id && ITEMS[id] && ITEMS[id].armor;
+        if (it) for (const piece of this.models.armor[it.mat][slot]) pose.push([piece.mesh, byTag[piece.tag], 'armor']);
+      });
+      if (pm.held) { // the held item sits in the right hand
+        const im = this.itemMesh(pm.held, false);
+        const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.62, 0.08), M4.scale(0.9, 0.9, 0.9))
+          : M4.chain(byTag.armR, M4.trans(0, -0.56, 0.03), M4.rotX(Math.PI / 2 - 0.35), M4.rotY(Math.PI / 2), M4.trans(0, 0.12, 0));
+        pose.push([im.mesh, hm, 'held']);
+      }
+      pm._pose = pose;
     }
-    return out;
   }
   // renders depth from the sun (or moon) around the camera; returns the light's view-projection or null
   shadowPass(s) {
@@ -116,7 +113,12 @@ class Renderer {
     g.shadowAlpha(0.5);
     for (const ch of list) if (ch.meshes[1]) g.shadowDraw(ch.meshes[1], ch._m);
     g.shadowAlpha(0);
-    for (const m of s.mobs) for (const [mesh, mm] of this.mobPartMatrices(m)) g.shadowDraw(mesh, mm);
+    // characters: their skins cut holes (hair, armor) so bind that texture for the alpha test
+    const gl = g.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.models.tex); g.shadowAlpha(0.5);
+    for (const m of s.mobs) for (const [mesh, mm] of m._pose) g.shadowDraw(mesh, mm);
+    if (s.playerModel) for (const [mesh, mm, tag] of s.playerModel._pose) if (tag !== 'held') g.shadowDraw(mesh, mm);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
     g.shadowEnd();
     this.shadowTexel = texel;
     return lvp;
@@ -242,6 +244,7 @@ class Renderer {
   }
   render(s) {
     const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
+    this.poseCharacters(s);
     const lvp = this.shadowPass(s);
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(s.fogCol[0], s.fogCol[1], s.fogCol[2], 1);
@@ -299,13 +302,25 @@ class Renderer {
     gl.enable(gl.CULL_FACE);
     this.stats = { chunks: vis.length, tris };
 
-    // mobs
-    g.set({ texMix: 0, alphaTest: 0 });
+    // mobs and (in third person) the player, with painted skins
+    g.set({ texMix: 1, alphaTest: 0.5 });
+    gl.bindTexture(gl.TEXTURE_2D, this.models.tex);
+    gl.disable(gl.CULL_FACE);
     for (const m of s.mobs) {
       g.light(m.sky, m.blk);
       g.set({ flash: m.hurt > 0 || m.dead > 0 ? [0.45, 0, 0] : m.burn > 0 ? [0.32, 0.12, 0] : [0, 0, 0] });
-      for (const [mesh, mm] of this.mobPartMatrices(m)) g.draw(mesh, mm);
+      for (const [mesh, mm] of m._pose) g.draw(mesh, mm);
     }
+    const pm = s.playerModel;
+    if (pm && s.view) {
+      g.light(pm.sky, pm.blk);
+      g.set({ flash: pm.hurt > 0 ? [0.4, 0, 0] : [0, 0, 0] });
+      for (const [mesh, mm, tag] of pm._pose) if (tag !== 'held') g.draw(mesh, mm);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      for (const [mesh, mm, tag] of pm._pose) if (tag === 'held') g.draw(mesh, mm);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.enable(gl.CULL_FACE);
     g.set({ flash: [0, 0, 0] });
     // dropped items: blocks as tiny cubes, items as sprites
     g.set({ texMix: 1, alphaTest: 0.5 });
@@ -372,7 +387,7 @@ class Renderer {
     gl.disable(gl.BLEND);
 
     // first-person held item
-    if (s.showHand) {
+    if (s.showHand && !s.view) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const h = this.itemMesh(s.held, true);
       const sw = Math.sin(s.swing * Math.PI), bob = s.bob;

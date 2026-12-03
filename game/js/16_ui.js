@@ -415,6 +415,7 @@ const UI = {
       }
       tog('autoCollect', 'Auto-collect mined blocks', 'Mined blocks go straight to your inventory instead of dropping.');
       tog('showCoords', 'Show coordinates and day count');
+      tog('showFps', 'Show FPS counter', 'Frames per second and frame time in the top corner.');
       sel('guiScale', 'Interface size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]);
     }
     let h = '';

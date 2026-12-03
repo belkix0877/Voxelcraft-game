@@ -158,6 +158,8 @@ body.gui-large { --slot-size: 62px; }
 #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.42) 100%); }
 #lavaover { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,120,20,.25), rgba(200,40,0,.75)); opacity: 0; transition: opacity .2s; }
 #fade { position: absolute; inset: 0; background: #05060c; opacity: 0; transition: opacity 1.2s; }
+#fpsBox { position: absolute; top: 34px; right: 12px; font: 700 12px var(--mono); color: #d8f5c8; background: rgba(0,0,0,.45); padding: 3px 7px; text-align: right; }
+#fpsBox.warn { color: #ffd27a; } #fpsBox.bad { color: #ff8f7a; }
 #coords { position: absolute; top: 8px; left: 8px; font: 13px/1.45 var(--mono); background: rgba(0,0,0,.4); padding: 4px 8px; }
 #armorbar:empty { display: none; }
 .seg.four { grid-template-columns: repeat(4, 1fr); }
