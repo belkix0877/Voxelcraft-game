@@ -426,11 +426,12 @@ function bindMenus() {
   };
   $('btnQuit').onclick = async () => { await saveGame(true); startPreview(); };
   $('btnDeadTitle').onclick = async () => { respawn(); await saveGame(true); startPreview(); };
-  $('btnRespawn').onclick = () => { respawn(); G.state = 'play'; showClickToPlay(); };
+  $('btnRespawn').onclick = () => { if (respawn() !== 'travel') { G.state = 'play'; showClickToPlay(); } };
 }
 function respawn() {
   const P = G.player;
-  if (G.dim && G.dim !== 'over') { switchDim('over', 0, { x: G.spawn.x, z: G.spawn.z }).then(() => { P.health = 20; P.hunger = 20; P.air = 10; P.fireT = 0; UI.renderVitals(); }); return; }
+  // dying in another dimension sends you home to your spawn point
+  if (G.dim && G.dim !== 'over') { Object.assign(P, { health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 }); UI.renderVitals(); switchDim('over', 0, { x: G.spawn.x, z: G.spawn.z }); return 'travel'; }
   Object.assign(P, { x: G.spawn.x, y: G.spawn.h + 1, z: G.spawn.z, vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 });
   P.fallStart = P.y; UI._vkey = ''; UI.renderVitals(); UI.renderHotbar();
 }
@@ -893,6 +894,11 @@ function updateUse(dt) {
     for (const m of G.mobs) if (!m.dead && boxOverlapsBlock(m, x, y, z)) return;
   }
   if (cur && BLOCKS[cur].replace && cur !== B.WATER && cur !== B.LAVA) removeBlockAt(x, y, z, false);
+  if (placeId === B.WATER && w.dim === 'ember') { // too hot for water: it boils away
+    Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
+    burst(x + 0.5, y + 0.6, z + 0.5, WHITE_TILE, 10, { color: [0.85, 0.85, 0.85], vy: 1.5, grav: -2, life: 0.9 });
+    consumePlaced(held, info); G.swingT = 0.001; return;
+  }
   w.setBlock(x, y, z, placeId, meta);
   if (placeId === B.FURNACE) w.furnaces.set(`${x},${y},${z}`, newFurnace());
   Sound.play('place', { mat: pb.sound, pos: [x + 0.5, y + 0.5, z + 0.5] });
