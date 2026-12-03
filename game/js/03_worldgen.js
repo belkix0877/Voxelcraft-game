@@ -368,6 +368,7 @@ class WorldGen2 {
     }
     this.veins(cx, cz, b);
     this.decorate(cx, cz, b, meta, C, slopeAt);
+    buildStructures(this, cx, cz, b, meta);
   }
   // ores and pockets of gravel, dirt and clay as blobby veins, which may cross chunk borders
   veins(cx, cz, b) {
@@ -426,9 +427,11 @@ class WorldGen2 {
       if (lx >= 0 && lx < CS && lz >= 0 && lz < CS) return slopeAt(lx, lz);
       return Math.max(Math.abs(h - colAt(x + 1, z).h), Math.abs(h - colAt(x - 1, z).h), Math.abs(h - colAt(x, z + 1).h), Math.abs(h - colAt(x, z - 1).h));
     };
+    const villages = villagesNear(this, x0 - M, z0 - M, x0 + CS + M, z0 + CS + M); // villages keep their land clear of trees
     for (let gz = Math.floor((z0 - M) / G); gz <= Math.floor((z0 + CS + M) / G); gz++) for (let gx = Math.floor((x0 - M) / G); gx <= Math.floor((x0 + CS + M) / G); gx++) {
       const px = gx * G + Math.floor(hash3(gx, 12, gz, s + 22) * G), pz = gz * G + Math.floor(hash3(gx, 13, gz, s + 23) * G);
       if (px < x0 - M || px >= x0 + CS + M || pz < z0 - M || pz >= z0 + CS + M) continue;
+      if (villages.length && villages.some((v) => Math.hypot(v.x - px, v.z - pz) < v.radius)) continue;
       const r = hash3(gx, 11, gz, s + 21);
       if (r > 0.95) continue;
       const col = colAt(px, pz), F = FLORA2[col.biome];

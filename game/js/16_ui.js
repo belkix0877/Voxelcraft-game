@@ -134,6 +134,12 @@ const UI = {
       const g = document.createElement('div'); g.className = 'grid9';
       for (let i = 0; i < 27; i++) addSlot(g, { k: 'chest', i });
       wrap.appendChild(g); top.appendChild(wrap);
+    } else if (C.type === 'trade') {
+      const m = C.villager, wrap = document.createElement('div'); wrap.className = 'trade-wrap';
+      wrap.appendChild(title(`${PROF_NAMES[m.prof] || 'Villager'} · trades`));
+      const list = document.createElement('div'); list.className = 'trades';
+      wrap.appendChild(list); top.appendChild(wrap);
+      this.tradeList = list; this.renderTrades();
     } else if (C.type === 'creative') {
       const wrap = document.createElement('div'); wrap.className = 'palette-wrap';
       wrap.innerHTML = '<div class="pal-head"><p class="top-title">All blocks and items</p><input id="palSearch" type="search" placeholder="Search" autocomplete="off" spellcheck="false"></div><p class="hint pal-hint">Click one to take a stack. Click the palette while holding a stack to delete it.</p>';
@@ -158,6 +164,28 @@ const UI = {
     for (let i = 0; i < 9; i++) { const s = this.slotEl({ k: 'inv', i }); hot.appendChild(s); this.invSlots[i] = s; }
     G.cursor = null;
     this.renderInv(); this.renderRecipes();
+  },
+  // offers: what it costs on the left, what you get on the right; greyed out until you can afford it
+  renderTrades() {
+    const C = G.container, list = this.tradeList;
+    if (!C || C.type !== 'trade' || !list) return;
+    const icon = (id, n) => `<span class="ic" title="${esc(itemName(id))}"><img alt="" src="${iconURL(id, this.atlas)}"><b>${n > 1 ? n : ''}</b></span>`;
+    list.innerHTML = '';
+    for (const [cid, cn, rid, rn] of C.villager.trades || []) {
+      const row = document.createElement('div'), ok = G.inv.count(cid) >= cn;
+      row.className = 'trade' + (ok ? '' : ' cant');
+      row.innerHTML = `${icon(cid, cn)}<span class="tarrow">→</span>${icon(rid, rn)}<span class="tname">${esc(itemName(rid))}</span>`;
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn small'; btn.textContent = 'Trade'; btn.disabled = !ok;
+      btn.onclick = () => {
+        if (G.inv.count(cid) < cn) return;
+        G.inv.take(cid, cn);
+        const left = G.inv.add(rid, rn);
+        if (left) G.dropItem(rid, left);
+        Sound.play('pop'); Sound.play('villager', { vol: 0.6 });
+        this.renderInv(); this.renderHotbar();
+      };
+      row.appendChild(btn); list.appendChild(row);
+    }
   },
   closeContainer() {
     const C = G.container; if (!C) return;
@@ -259,6 +287,7 @@ const UI = {
   renderInv() {
     if (!G.container) return;
     for (let i = 0; i < 36; i++) this.fillSlot(this.invSlots[i], G.inv.slots[i]);
+    if (G.container.type === 'trade' && !this._inTrades) { this._inTrades = true; this.renderTrades(); this._inTrades = false; }
     for (const s of this.topSlots) {
       if (s._ref.k === 'pal') continue;
       this.fillSlot(s, this.refGet(s._ref), s._ref.k === 'armor' ? armorId(0, s._ref.i) : 0);

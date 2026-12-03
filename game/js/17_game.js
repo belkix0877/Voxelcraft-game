@@ -590,6 +590,14 @@ function updateUse(dt) {
   if (!act('use') || G.useCd > 0) return;
   G.useCd = 0.25;
   const w = G.world, P = G.player, held = heldStack(), info = held && ITEMS[held.id];
+  // talk to a villager to trade
+  if (G.mobTarget && G.mobTarget.type === 'villager' && !G.mobTarget.dead) {
+    G.pressed.delete(Settings.d.keys.use);
+    const m = G.mobTarget; m.walking = false; m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.ai = 4;
+    Sound.play('villager', { pos: [m.x, m.y + 1.5, m.z] });
+    openContainer('trade', { villager: m });
+    return;
+  }
   // shears on sheep
   if (G.mobTarget && info && info.tool && info.tool.type === 'shears' && G.mobTarget.type === 'sheep' && !G.mobTarget.sheared) {
     const m = G.mobTarget; m.sheared = true; m.regrow = 120 + Math.random() * 120;
@@ -601,7 +609,19 @@ function updateUse(dt) {
     const k = `${t.x},${t.y},${t.z}`, kind = BLOCKS[t.id].interact;
     if (kind === 'table') openContainer('table');
     else if (kind === 'furnace') { if (!w.furnaces.has(k)) w.furnaces.set(k, newFurnace()); openContainer('furnace', { f: w.furnaces.get(k), fkey: k }); }
-    else if (kind === 'chest') { if (!w.chests.has(k)) w.chests.set(k, { slots: new Array(27).fill(null) }); openContainer('chest', { chest: w.chests.get(k) }); }
+    else if (kind === 'chest') {
+      if (!w.chests.has(k)) {
+        // structure chests carry a loot table in their meta until first opened
+        const meta = w.getMeta(t.x, t.y, t.z), table = (meta >> 2) & 15, slots = new Array(27).fill(null);
+        if (table) {
+          const R = mulberry32(hash3(t.x, t.y, t.z, w.seed + 77) * 4294967296 | 0);
+          for (const [id, n] of rollLoot(table, t.x, t.y, t.z, w.seed)) { let i = Math.floor(R() * 27), tries = 0; while (slots[i] && tries++ < 27) i = (i + 1) % 27; slots[i] = mkStack(id, Math.min(n, maxStack(id))); }
+          w.setMeta(t.x, t.y, t.z, meta & 3);
+        }
+        w.chests.set(k, { slots });
+      }
+      openContainer('chest', { chest: w.chests.get(k) });
+    }
     else if (kind === 'bed') sleepIn(t.x, t.y, t.z);
     else if (kind === 'door') toggleDoor(t.x, t.y, t.z);
     return;
@@ -859,6 +879,17 @@ function updateMobs(dt) {
   G.spawnT -= dt;
   if (G.spawnT > 0) return;
   G.spawnT = 1;
+  // villagers live in their village: spawn them when you come near and none are about
+  if (w.genVer > 1) for (const v of villagesNear(w.gen, P.x - 72, P.z - 72, P.x + 72, P.z + 72)) {
+    if (Math.hypot(v.x - P.x, v.z - P.z) > 72 || !w.isReady(v.x, v.z) || G.mobs.some((m) => m.village === v.id)) continue;
+    for (const r of villageResidents(v)) {
+      const x = Math.floor(r.x), z = Math.floor(r.z);
+      if (!w.isReady(x, z)) continue;
+      const y = w.surfaceY(x, z) + 1, m = makeMob('villager', r.x, y, r.z);
+      Object.assign(m, { prof: r.prof, home: [v.x, v.z], village: v.id, vi: r.vi, trades: villagerTrades(r.prof, v.id, r.vi) });
+      G.mobs.push(m);
+    }
+  }
   const count = (hostile) => G.mobs.filter((m) => MOB_TYPES[m.type].hostile === hostile).length;
   const pick = (pairs) => { let r = Math.random(); for (const [t, p] of pairs) { if ((r -= p) <= 0) return t; } return pairs[0][0]; };
   if (count(false) < 10) {

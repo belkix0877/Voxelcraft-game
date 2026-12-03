@@ -214,3 +214,14 @@ body.gui-large { --slot-size: 62px; }
 .inv-label { display: flex; justify-content: space-between; align-items: center; }
 .inv-label .btn.small { margin: 0; padding: 3px 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
 .crash-text { max-height: 140px; overflow: auto; background: var(--slot); color: var(--bone); font: 11px/1.4 var(--mono); padding: 8px; white-space: pre-wrap; user-select: text; }
+
+/* villager trades */
+.trade-wrap { min-width: 300px; }
+.trades { display: grid; gap: 4px; max-height: 250px; overflow-y: auto; padding-right: 4px; }
+.trade { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.16); padding: 4px 8px; }
+.trade.cant { opacity: .55; }
+.trade .ic { position: relative; width: 34px; height: 34px; flex: none; }
+.trade .ic img { width: 100%; height: 100%; image-rendering: pixelated; }
+.trade .ic b { position: absolute; right: -2px; bottom: -3px; font: 700 12px var(--mono); color: #fff; text-shadow: 1px 1px 0 #000; }
+.trade .tarrow { opacity: .6; font-weight: 700; }
+.trade .tname { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

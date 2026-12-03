@@ -11,11 +11,11 @@ const TILE_NAMES = [
   'pine_sapling', 'torch', 'lantern', 'chest_top', 'chest_side', 'chest_front', 'bed_top', 'bed_side', 'clay', 'bricks',
   'wool_white', 'wool_red', 'wool_yellow', 'wool_blue', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hay_top',
   'hay_side', 'lava', 'ice', 'mossy_cobble', 'iron_block', 'gold_block', 'diamond_block', 'basalt_top', 'basalt_side', 'ladder',
-  'door_bottom', 'door_top',
+  'door_bottom', 'door_top', 'path_top', 'bookshelf',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
-const ATLAS_COLS = 16, CRACK_BASE = 96, ITEM_TILE_BASE = 112;
+const ATLAS_COLS = 16, CRACK_BASE = 128, ITEM_TILE_BASE = 144;
 
 const B = {
   AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, WATER: 6, LOG: 7, LEAVES: 8, PLANKS: 9, BEDROCK: 10,
@@ -26,13 +26,13 @@ const B = {
   OAK_SAPLING: 35, BIRCH_SAPLING: 36, PINE_SAPLING: 37, TORCH: 38, LANTERN: 39, CHEST: 40, BEDROLL: 41,
   CLAY: 42, BRICKS: 43, WOOL: 44, WOOL_RED: 45, WOOL_YELLOW: 46, WOOL_BLUE: 47, FARMLAND: 48, WHEAT: 49, HAY: 50,
   LAVA: 51, ICE: 52, MOSSY_COBBLE: 53, COBBLE_SLAB: 54, PLANK_SLAB: 55, BRICK_SLAB: 56, SANDSTONE_SLAB: 57,
-  IRON_BLOCK: 58, GOLD_BLOCK: 59, DIAMOND_BLOCK: 60, BASALT: 61, LADDER: 62, DOOR: 63,
+  IRON_BLOCK: 58, GOLD_BLOCK: 59, DIAMOND_BLOCK: 60, BASALT: 61, LADDER: 62, DOOR: 63, PATH: 64, BOOKSHELF: 65,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
   PORK: 130, COOKED_PORK: 131, FLESH: 132, APPLE: 133, BEEF: 134, STEAK: 135, MUTTON: 136, COOKED_MUTTON: 137,
   LEATHER: 138, STRING: 139, BUCKET: 140, WATER_BUCKET: 141, LAVA_BUCKET: 142, SHEARS: 143,
-  RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147,
+  RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147, AMBER: 148,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -143,6 +143,8 @@ defBlock(B.BASALT, 'Basalt', { tex: ['basalt_top', 'basalt_side', 'basalt_top'],
 defBlock(B.LADDER, 'Ladder', { tex: 'ladder', model: 'ladder', hard: 0.4, tool: 'axe', opaque: false, fuel: 2, sound: 'wood', support: 'wall', climb: true });
 defBlock(B.DOOR, 'Wooden Door', { tex: 'door_bottom', model: 'door', hard: 1.5, tool: 'axe', opaque: false, sound: 'wood', interact: 'door', support: 'door', hidden: true,
   drop: () => [[I.DOOR, 1]] });
+defBlock(B.PATH, 'Dirt Path', { tex: ['path_top', 'dirt', 'dirt'], model: 'farmland', opaque: false, hard: 0.6, tool: 'shovel', drop: B.DIRT, sound: 'gravel' });
+defBlock(B.BOOKSHELF, 'Bookshelf', { tex: ['oak_planks', 'bookshelf', 'oak_planks'], hard: 1.5, tool: 'axe', fuel: 6, sound: 'wood' });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -208,6 +210,7 @@ defItem(I.RED_DYE, 'Red Dye');
 defItem(I.YELLOW_DYE, 'Yellow Dye');
 defItem(I.BLUE_DYE, 'Blue Dye');
 defItem(I.DOOR, 'Wooden Door', { stack: 16, places: B.DOOR, fuel: 4 });
+defItem(I.AMBER, 'Amber');
 for (let tier = 1; tier <= 4; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;

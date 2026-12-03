@@ -267,6 +267,21 @@ function paintHD(ctx) {
   });
   const bas = voronoi(9, 311);
   H('basalt_top', (x, y, r) => { const v = bas(x, y); return shadeC([62, 62, 68], (v.edge < 1.2 ? 0.55 : 0.85 + v.rnd * 0.25) * (0.94 + r() * 0.1)); });
+  // dirt path: packed, worn earth with a few pebbles
+  H('path_top', (x, y, r) => {
+    const n = fbm(x, y, 321, 3, 8);
+    if (hash3(x >> 1, y >> 1, 4, 322) < 0.06) return shadeC([128, 118, 104], 0.9 + r() * 0.2);
+    return shadeC([142, 108, 66], 0.78 + n * 0.32 + (pv(x, y, 4, 323) > 0.7 ? -0.08 : 0));
+  });
+  // bookshelf: two shelves of books with coloured spines
+  const SPINES = [[150, 48, 40], [52, 86, 140], [64, 110, 58], [170, 130, 60], [110, 66, 120], [60, 60, 66], [176, 160, 120]];
+  H('bookshelf', (x, y, r) => {
+    if (y < 2 || y > 29 || (y >= 15 && y <= 16)) return shadeC(OAK, y === 15 || y === 0 ? 0.62 : 0.88 + r() * 0.08);
+    const row = y < 15 ? 0 : 1, bx = x + row * 5, book = Math.floor(bx / 3) % 11, top = row ? 18 + (book % 3) : 3 + (book % 4);
+    if (y < top) return shadeC([46, 32, 20], 0.8);
+    const c = SPINES[(book * 3 + row) % SPINES.length];
+    return shadeC(c, (bx % 3 === 0 ? 0.7 : 1) * ((y === top + 3 || y === (row ? 27 : 12)) ? 1.25 : 0.95 + r() * 0.08));
+  });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
 }
 
@@ -462,6 +477,7 @@ const ITEM_ART = {
   [I.RED_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#c8322c' } },
   [I.YELLOW_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#ecc52e' } },
   [I.DOOR]: { rows: shapeArt((x, y) => { if (x < 4 || x > 11 || y < 1 || y > 14) return ''; if (x === 4 || x === 11 || y === 1 || y === 14 || y === 8) return 'd'; if (y >= 3 && y <= 6 && x >= 6 && x <= 9) return 'w'; if (x === 10 && y === 10) return 'k'; return 'm'; }), pal: { m: '#a8834f', d: '#6e5130', w: '#bfe2ee', k: '#3a3a40' } },
+  [I.AMBER]: { rows: shapeArt((x, y) => { const d = Math.hypot((x - 7.5) * 1.15, y - 8); if (d >= 5.4) return ''; return d < 2 && x < 8 && y < 8 ? 'l' : (x + y) % 5 === 0 && d < 4 ? 'h' : 'm'; }), pal: { m: '#e3901e', l: '#ffe2a0', h: '#f4b440' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

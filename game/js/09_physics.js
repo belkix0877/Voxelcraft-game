@@ -77,6 +77,7 @@ const MOB_TYPES = {
   cow: { w: 0.9, h: 1.4, hp: 10, speed: 1.3, hostile: false, drops: (r) => [[I.BEEF, 1 + Math.floor(r() * 3)], [I.LEATHER, Math.floor(r() * 3)]] },
   sheep: { w: 0.9, h: 1.3, hp: 8, speed: 1.3, hostile: false, drops: (r, m) => [[I.MUTTON, 1 + Math.floor(r() * 2)], [B.WOOL, m.sheared ? 0 : 1]] },
   zombie: { w: 0.6, h: 1.95, hp: 20, speed: 2.4, hostile: true, dmg: 3, drops: (r) => [[I.FLESH, Math.floor(r() * 3)]] },
+  villager: { w: 0.6, h: 1.8, hp: 20, speed: 1.3, hostile: false, dmg: 0, drops: () => [] },
   spider: { w: 1.3, h: 0.85, hp: 16, speed: 3.1, hostile: true, dmg: 2, drops: (r) => [[I.STRING, Math.floor(r() * 3)]] },
 };
 let mobSerial = 1;
@@ -111,6 +112,12 @@ function updateMob(world, m, dt, player, ctx) {
       m.ai = 2 + Math.random() * 4;
       m.walking = Math.random() < 0.55;
       if (m.walking) m.yaw = Math.random() * Math.PI * 2;
+      // villagers potter about their village and head home if they stray
+      if (m.home) {
+        const hx = m.home[0] - m.x, hz = m.home[1] - m.z;
+        if (Math.hypot(hx, hz) > 14) { m.walking = true; m.yaw = Math.atan2(hx, hz) + (Math.random() - 0.5) * 0.6; }
+        if (player && Math.hypot(player.x - m.x, player.z - m.z) < 3) { m.walking = false; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }
+      }
     }
     // don't wander off cliffs
     if (m.walking && !chase && m.onGround) {

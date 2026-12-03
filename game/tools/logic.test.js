@@ -237,5 +237,32 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(ends === 2, `a log lying along x has rings on both x faces (${ends})`);
 }
 
+// ── villages, structures, trades ──
+{
+  const g = V.worldGenFor(12345, 2);
+  let vil = null; for (let rz = -6; rz <= 6 && !vil; rz++) for (let rx = -6; rx <= 6 && !vil; rx++) vil = V.villageAt(g, rx, rz);
+  ok(!!vil && vil.pieces.length >= 4, `villages generate (${vil && vil.pieces.length} pieces)`);
+  const res = V.villageResidents(vil);
+  ok(res.length >= 2 && res.every((r) => V.PROFESSIONS.includes(r.prof)), `villages have residents with trades (${res.length})`);
+  // the village builds identically whichever chunk generates first
+  const cx = Math.floor(vil.x / 16), cz = Math.floor(vil.z / 16);
+  const a = new Uint8Array(V.VOL), am = new Uint8Array(V.VOL); g.generate(cx, cz, a, am);
+  const g2 = new V.WorldGen2(12345); const b = new Uint8Array(V.VOL), bm = new Uint8Array(V.VOL); g2.generate(cx + 1, cz, new Uint8Array(V.VOL), new Uint8Array(V.VOL)); g2.generate(cx, cz, b, bm);
+  ok(a.every((v, i) => v === b[i]), 'village chunks are deterministic');
+  let built = 0; for (const id of a) if (id === B.PATH || id === B.PLANKS || id === B.PINE_PLANKS || id === B.SANDSTONE || id === B.COBBLE) built++;
+  ok(built > 10, `the village centre chunk has buildings or paths (${built})`);
+  // every trade uses real items and earns or spends amber
+  let tradesOk = true;
+  for (const [prof, list] of Object.entries(V.TRADES)) for (const t of list) if (!V.itemInfo(t[0]) || !V.itemInfo(t[2]) || (t[0] !== I.AMBER && t[2] !== I.AMBER)) tradesOk = false;
+  ok(tradesOk, 'all trades use known items and amber');
+  const tr = V.villagerTrades('smith', 'v1', 3);
+  ok(tr.length >= 4 && tr.some((t) => t[2] === I.AMBER) && JSON.stringify(tr) === JSON.stringify(V.villagerTrades('smith', 'v1', 3)), 'a villager always offers the same deals, including a way to earn amber');
+  const loot = V.rollLoot(5, 10, 12, 14, 99);
+  ok(loot.length >= 3 && loot.every(([id, n]) => V.itemInfo(id) && n > 0), `dungeon chests hold loot (${loot.length} stacks)`);
+  // scattered structures appear across a wide area
+  const kinds = new Set(); for (let gz = -12; gz < 12; gz++) for (let gx = -12; gx < 12; gx++) { const st = V.structureAt(g, gx, gz); if (st) kinds.add(st.type); }
+  ok(kinds.size >= 3, `several kinds of structure generate (${[...kinds].join(', ')})`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

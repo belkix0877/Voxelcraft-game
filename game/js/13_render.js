@@ -88,7 +88,7 @@ class Renderer {
   // poses every character once per frame; shadow and colour passes share the result
   poseCharacters(s) {
     const dt = clamp(s.time - (this.lastTime || s.time), 0, 0.1); this.lastTime = s.time;
-    for (const m of s.mobs) m._pose = poseModel(m.type, this.models.parts[m.type], m, animate(m, dt, false));
+    for (const m of s.mobs) { const t = m.type === 'villager' ? 'villager_' + (m.prof || 'farmer') : m.type; m._pose = poseModel(t, this.models.parts[t], m, animate(m, dt, false)); }
     const pm = s.playerModel;
     if (pm) {
       pm._pose = playerPose(this, pm, animate(pm, dt, true));

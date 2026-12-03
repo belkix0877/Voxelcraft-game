@@ -271,6 +271,68 @@ const MODELS = {
     { pivot: [-0.32, 1.3, 0], tag: 'armR', boxes: [[-0.1, -0.62, -0.1, 0.1, 0.04, 0.1, 'pArm']] },
   ],
 };
+// villagers: a robe in their trade's colours, a hat or hood for some
+const VILLAGER_LOOK = {
+  farmer: { robe: '#7c7a3c', trim: '#5a5828', apron: null, hat: '#d8be6a', hair: '#6a4a2a', skin: '#c8956c' },
+  smith: { robe: '#4c4c56', trim: '#34343c', apron: '#6e4a2c', hat: null, hair: '#2e2620', skin: '#b98260', beard: true },
+  builder: { robe: '#7a5a3c', trim: '#5a4028', apron: null, hat: '#d0782c', hair: '#8a6a40', skin: '#d6a47e' },
+  shepherd: { robe: '#ddd6c4', trim: '#b8b09a', apron: null, hat: '#7a5634', hair: '#c8b088', skin: '#e0b08a' },
+  butcher: { robe: '#e4ded2', trim: '#c4bcae', apron: '#a8443a', hat: '#f0eee8', hair: '#4a3020', skin: '#cf9a74' },
+};
+function villagerPainters(prof) {
+  const L = {}; for (const [k, v] of Object.entries(VILLAGER_LOOK[prof])) L[k] = typeof v === 'string' ? rgbOf(v) : v;
+  return {
+    head(f, nx, ny, nz, px, py, W, H) {
+      let c = k3(L.skin, 0.96 + vn(px, py, 4, 81) * 0.08);
+      if (f === 2 || f === 5 || ((f === 0 || f === 1) && ny > 0.7)) return k3(L.hair, 0.85 + hash3(px, py, f, 82) * 0.25);
+      if (f === 4) {
+        if (ny > 0.82) return k3(L.hair, 0.9);
+        const e = eyeAt(px, py, W, H, 0.2, 0.42, [60, 80, 50], true) || eyeAt(px, py, W, H, 0.62, 0.42, [60, 80, 50], false);
+        if (e) return e;
+        if (py === Math.round(0.36 * H) && ((px >= W * 0.18 && px <= W * 0.36) || (px >= W * 0.62 && px <= W * 0.8))) return k3(L.hair, 0.8);
+        if (Math.abs(px + 0.5 - W / 2) < 1.2 && ny > 0.36 && ny < 0.56) return k3(L.skin, 0.86); // nose
+        if (L.beard && ny < 0.34) return k3(L.hair, 0.9 + hash3(px, py, 4, 83) * 0.2);
+        if (py === Math.round(0.76 * H) && px >= W * 0.38 && px <= W * 0.6) return [130, 80, 70];
+      }
+      return c;
+    },
+    robe(f, nx, ny, nz, px, py, W, H) {
+      if (f === 3) return k3(L.trim, 0.8);
+      if (Math.abs(ny - 0.5) < 0.035) return k3([88, 60, 36], 0.9 + hash3(px, py, f, 84) * 0.15); // belt
+      if (L.apron && f === 4 && ny < 0.82 && nx > 0.18 && nx < 0.82) return k3(L.apron, 0.9 + vn(px, py, 3, 85) * 0.12 - (prof === 'butcher' && hash3(px, py, 4, 86) < 0.06 ? 0.2 : 0));
+      if (ny < 0.06 || (f === 4 && Math.abs(nx - 0.5) < 0.04 && ny > 0.5)) return L.trim;
+      return k3(L.robe, 0.9 + vn(px, py, 3, 87 + f) * 0.12);
+    },
+    arm(f, nx, ny, nz, px, py, W, H) {
+      if (ny < 0.22 || f === 3) return k3(L.skin, 0.95);
+      if (ny < 0.28) return L.trim;
+      return k3(L.robe, 0.9 + vn(px, py, 3, 88 + f) * 0.12);
+    },
+    leg(f, nx, ny, nz, px, py, W, H) { return ny < 0.25 || f === 3 ? k3([58, 42, 30], 0.9) : k3(L.trim, 0.7 + hash3(px, py, f, 89) * 0.1); },
+    hat(f, nx, ny, nz, px, py, W, H) {
+      if (!L.hat) return HOLE;
+      const weave = prof === 'farmer' ? ((px + py) % 3 === 0 ? 0.85 : 1.02) : 1;
+      return k3(L.hat, weave * (0.92 + hash3(px, py, f, 90) * 0.1) * (f === 3 ? 0.8 : 1));
+    },
+  };
+}
+for (const prof of Object.keys(VILLAGER_LOOK)) {
+  const V = villagerPainters(prof);
+  for (const [k, fn] of Object.entries(V)) P['v_' + prof + '_' + k] = fn;
+  const n = (k) => 'v_' + prof + '_' + k;
+  const head = [[-0.21, 0, -0.21, 0.21, 0.42, 0.21, n('head')]];
+  if (prof === 'farmer') head.push([-0.36, 0.34, -0.36, 0.36, 0.4, 0.36, n('hat')], [-0.22, 0.4, -0.22, 0.22, 0.54, 0.22, n('hat')]);
+  else if (prof === 'builder' || prof === 'butcher') head.push([-0.225, 0.3, -0.225, 0.225, 0.46, 0.225, n('hat')]);
+  else if (prof === 'shepherd') head.push([-0.23, 0.12, -0.23, 0.23, 0.45, -0.1, n('hat')], [-0.23, 0.3, -0.1, 0.23, 0.45, 0.2, n('hat')]);
+  MODELS['villager_' + prof] = [
+    { pivot: [0.1, 0.45, 0], tag: 'legL', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, n('leg')]] },
+    { pivot: [-0.1, 0.45, 0], tag: 'legR', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, n('leg')]] },
+    { pivot: [0, 0.4, 0], tag: 'torso', boxes: [[-0.24, 0, -0.15, 0.24, 0.92, 0.15, n('robe')]] },
+    { pivot: [0, 1.32, 0], tag: 'head', boxes: head },
+    { pivot: [0.32, 1.24, 0], tag: 'armL', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, n('arm')]] },
+    { pivot: [-0.32, 1.24, 0], tag: 'armR', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, n('arm')]] },
+  ];
+}
 // armor pieces fit over the player's parts (slot 0 helmet, 1 chestplate, 2 leggings, 3 boots)
 const ARMOR_PARTS = [
   [['head', [-0.25, -0.02, -0.25, 0.25, 0.48, 0.25, 'helmet']]],
