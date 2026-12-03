@@ -14,6 +14,7 @@ const TILE_NAMES = [
   'door_bottom', 'door_top', 'path_top', 'bookshelf',
   'ashstone', 'cinder', 'ember_ore', 'glowcap', 'charwood', 'charwood_top', 'ember_bricks', 'ember_portal',
   'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal', 'aether_ore',
+  'gunsmith_top', 'gunsmith_side', 'gunsmith_front',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -34,7 +35,7 @@ const B = {
   // the Skyreach
   VOIDSTONE: 73, SKYMOSS: 74, CRYSTAL: 75, BLOOM_LEAVES: 76, SKY_PORTAL: 77,
   // found in both
-  AETHER_ORE: 78,
+  AETHER_ORE: 78, GUNSMITH: 79,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
@@ -47,6 +48,7 @@ const I = {
   RAW_AETHER: 174, AETHER_INGOT: 175, // 176-180 aetherite tools, 181-184 aetherite armor
   EMBER_EFFIGY: 185, TYRANT_HEART: 186, WYRM_SCALE: 187, SKATEBOARD: 188,
   SIDEARM: 189, REPEATER: 190, SCATTERGUN: 191, ROUNDS: 192, SHELLS: 193,
+  SCOPE: 194, EXT_MAG: 195, SUPPRESSOR: 196, FOREGRIP: 197,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -176,6 +178,7 @@ defBlock(B.CRYSTAL, 'Sky Crystal', { tex: 'crystal', hard: 1, tool: 'pickaxe', o
 defBlock(B.BLOOM_LEAVES, 'Skybloom Leaves', { tex: 'bloom_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: (r) => (r < 0.08 ? [[I.SKYFRUIT, 1]] : r < 0.12 ? [[I.STICK, 1]] : []), atten: 1, sound: 'grass', wave: 2 });
 defBlock(B.SKY_PORTAL, 'Rift', { tex: 'sky_portal', model: 'portal', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, emit: 11, sound: 'glass', hidden: true });
 defBlock(B.AETHER_ORE, 'Aetherite Ore', { tex: 'aether_ore', hard: 5, tool: 'pickaxe', tier: 4, emit: 4, drop: () => [[I.RAW_AETHER, 1]] });
+defBlock(B.GUNSMITH, 'Gunsmith Bench', { tex: ['gunsmith_top', 'gunsmith_side', 'oak_planks', 'gunsmith_front'], hard: 2.5, tool: 'axe', interact: 'gunsmith', sound: 'wood', facing: true });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -267,6 +270,14 @@ defItem(I.REPEATER, 'Repeater', { stack: 1 });
 defItem(I.SCATTERGUN, 'Scattergun', { stack: 1 });
 defItem(I.ROUNDS, 'Rounds');
 defItem(I.SHELLS, 'Shells', { stack: 32 });
+defItem(I.SCOPE, 'Scope', { stack: 1, attach: 'scope', desc: 'Zooms further when aiming, tighter aim' });
+defItem(I.EXT_MAG, 'Extended Magazine', { stack: 1, attach: 'mag', desc: 'Holds half again as many rounds' });
+defItem(I.SUPPRESSOR, 'Suppressor', { stack: 1, attach: 'muzzle', desc: 'Quieter shots, no muzzle flash' });
+defItem(I.FOREGRIP, 'Foregrip', { stack: 1, attach: 'grip', desc: 'Less recoil, steadier spread' });
+// attachment kind -> item, and a gun's magazine size with them fitted
+const ATTACH_ITEM = { scope: I.SCOPE, mag: I.EXT_MAG, muzzle: I.SUPPRESSOR, grip: I.FOREGRIP };
+const hasAtt = (s, k) => !!(s && s.att && s.att.includes(k));
+const magCap = (s) => Math.round(GUNS[s.id].mag * (hasAtt(s, 'mag') ? 1.5 : 1));
 // guns: magazine size, damage per bullet (or pellet), seconds between shots, reload time (per shell
 // for tube-fed guns), base spread and spread added per shot (radians), recoil (radians of pitch)
 const GUNS = {
@@ -333,6 +344,6 @@ const FACING_FACE = [4, 1, 5, 0];
 Object.assign(globalThis, {
   CS, CH, SEA, VOL, TILE_NAMES, TILE, ATLAS_COLS, CRACK_BASE, ITEM_TILE_BASE, B, I, LOGS, PLANKS, LEAVES, WOOLS, BOX, BLOCKS, BLOCK_COUNT,
   T_OPAQUE, T_EMIT, T_ATT, T_SOLID, TOOL_TYPES, TIER_NAMES, TIER_SPEED, TIER_DUR, toolId, ARMOR_MATS, ARMOR_PIECES, armorId,
-  ITEMS, GUNS, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
+  ITEMS, GUNS, ATTACH_ITEM, hasAtt, magCap, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
 });
 }, true);

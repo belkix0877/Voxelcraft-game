@@ -331,6 +331,10 @@ function paintHD(ctx) {
     if (v.rnd > 0.55 && v.d1 < 3.4) return mixC([150, 240, 255], [120, 80, 230], clamp(v.d1 / 3.4 + (v.ox - v.oy) * 0.05, 0, 1));
     return shadeC([52, 48, 62], 0.8 + n * 0.4 + (r() < 0.04 ? 0.15 : 0));
   });
+  // the gunsmith bench: a steel-topped workbench with a vice and tools on the side
+  H('gunsmith_top', (x, y, r) => { if (x < 2 || y < 2 || x > 29 || y > 29) return shadeC(OAK, 0.6); if (x > 4 && x < 27 && y > 6 && y < 25) return shadeC([120, 124, 132], 0.85 + pv(x, y, 16, 431) * 0.2 + ((x + y) % 9 === 0 ? 0.1 : 0)); return shadeC(OAK, 0.85 + r() * 0.1); });
+  H('gunsmith_side', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 6 && x < 25 && y > 10 && y < 14) return shadeC([60, 62, 68], 0.9); if (x > 8 && x < 12 && y >= 14 && y < 24) return shadeC([150, 110, 60], 0.9); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
+  H('gunsmith_front', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 10 && x < 22 && y > 8 && y < 20) return y > 13 ? shadeC([40, 42, 46], 1) : shadeC([90, 94, 100], 1.1); if (x > 14 && x < 18 && y >= 20 && y < 28) return shadeC([70, 72, 78], 1); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
 }
 
@@ -550,6 +554,10 @@ const ITEM_ART = {
   [I.SCATTERGUN]: { rows: shapeArt((x, y) => { if (y === 6 && x >= 0 && x <= 11) return 'm'; if (y === 7 && x >= 1 && x <= 11) return x >= 3 && x <= 6 ? 'p' : 'm'; if (y >= 6 && y <= 8 && x >= 11 && x <= 15) return 'w'; if (y === 9 && x >= 13 && x <= 15) return 'w'; if (y === 8 && x >= 9 && x <= 10) return 'g'; return ''; }), pal: { m: '#3a3e44', p: '#7a5230', w: '#8a5e36', g: '#24262a' } },
   [I.ROUNDS]: { rows: shapeArt((x, y) => { for (const cx of [4, 8, 12]) { if (x >= cx - 1 && x <= cx && y >= 5 && y <= 12) return y <= 6 ? 'c' : 'b'; } return ''; }), pal: { c: '#b87333', b: '#e0b040' } },
   [I.SHELLS]: { rows: shapeArt((x, y) => { for (const cx of [5, 10]) { if (x >= cx - 1 && x <= cx + 1 && y >= 4 && y <= 12) return y >= 10 ? 'b' : 'r'; } return ''; }), pal: { r: '#b8302a', b: '#d8b040' } },
+  [I.SCOPE]: { rows: shapeArt((x, y) => { if (y >= 6 && y <= 9 && x >= 3 && x <= 12) return x === 3 ? 'g' : 'm'; if (y === 10 && (x === 5 || x === 10)) return 'd'; if (y >= 5 && y <= 10 && (x === 2 || x === 13)) return 'd'; return ''; }), pal: { m: '#2e3135', d: '#1a1c1e', g: '#8ff7ef' } },
+  [I.EXT_MAG]: { rows: shapeArt((x, y) => (x >= 6 && x <= 9 && y >= 2 && y <= 14 && !(y > 10 && x === 6) ? (x === 6 ? 'l' : y % 4 === 0 ? 'd' : 'm') : '')), pal: { m: '#3b3f45', l: '#5c626a', d: '#2a2d31' } },
+  [I.SUPPRESSOR]: { rows: shapeArt((x, y) => (y >= 6 && y <= 9 && x >= 2 && x <= 13 ? (y === 6 ? 'l' : x % 3 === 0 ? 'd' : 'm') : '')), pal: { m: '#2e3135', l: '#4a4e54', d: '#1f2124' } },
+  [I.FOREGRIP]: { rows: shapeArt((x, y) => { if (y >= 3 && y <= 5 && x >= 4 && x <= 11) return 'd'; if (x >= 6 && x <= 9 && y >= 6 && y <= 13) return x === 6 ? 'l' : 'm'; return ''; }), pal: { m: '#2e3135', l: '#4a4e54', d: '#1f2124' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

@@ -397,6 +397,19 @@ class Renderer {
     }
     return geo;
   }
+  // attachments sit where they belong on each gun: scope on top, suppressor on the muzzle,
+  // a longer magazine below, a grip under the barrel
+  attachMesh(id, k) {
+    this.attach = this.attach || {};
+    const key = id + ':' + k;
+    if (this.attach[key] !== undefined) return this.attach[key];
+    const M = GUN_MODELS[GUNS[id].kind], [mx, my, mz] = M.muzzle, geo = geoNew(), c = (h) => rgb01(GUN_COL[h]);
+    if (k === 'scope') { boxGeo(geo, -0.022, M.sight, -0.16, 0.022, M.sight + 0.045, 0.02, c('poly')); boxGeo(geo, -0.017, M.sight + 0.005, -0.162, 0.017, M.sight + 0.04, -0.158, c('glow')); }
+    else if (k === 'muzzle') boxGeo(geo, mx - 0.021, my - 0.021, mz - 0.16, mx + 0.021, my + 0.021, mz + 0.005, c('poly'));
+    else if (k === 'mag') { const mp = M.parts.find((p) => p[0] === 'mag'); if (mp) boxGeo(geo, mp[1] - 0.002, mp[2] - 0.07, mp[3], mp[4] + 0.002, mp[2] + 0.005, mp[6], c('dark')); }
+    else if (k === 'grip') { const f = M.fore || [0, 0, -0.12]; boxGeo(geo, f[0] - 0.014, f[1] - 0.085, f[2] - 0.02, f[0] + 0.014, f[1], f[2] + 0.02, c('poly')); }
+    return (this.attach[key] = geo.pos.length ? this.g.mesh(geo) : null);
+  }
   gunModel(id) {
     this.guns = this.guns || {};
     if (this.guns[id]) return this.guns[id];
@@ -469,6 +482,7 @@ class Renderer {
     if (G_.pump > 0) pumpOff = Math.sin((1 - G_.pump / 0.55) * Math.PI) * 0.09;
     gl.disable(gl.CULL_FACE);
     for (const p of M.parts) g.draw(p.mesh, p.tag === 'mag' ? M4.mul(m, M4.trans(0, -0.22 * magOff, 0.05 * magOff)) : p.tag === 'pump' ? M4.mul(m, M4.trans(0, 0, pumpOff)) : m);
+    for (const k of G_.att || []) { const am = this.attachMesh(G_.id, k); if (am) g.draw(am, k === 'mag' ? M4.mul(m, M4.trans(0, -0.22 * magOff, 0.05 * magOff)) : m); }
     // hands: the right on the grip, the left on the fore-end (or reaching for a fresh magazine)
     const arm = this.armMesh();
     g.draw(arm, M4.chain(m, M4.trans(0.0, -0.05, 0.02), M4.rotX(1.15), M4.rotY(0.28), M4.scale(0.8, 0.8, 0.8), M4.trans(0, 0, 0.24)));

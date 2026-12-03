@@ -1,6 +1,7 @@
 VC.module('ui', function () {
 // ───────────────────────── DOM user interface ─────────────────────────
 const $ = (id) => document.getElementById(id);
+const magOf_ = (s) => s.mag ?? magCap(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const UI = {
   glyph: {},
@@ -95,7 +96,8 @@ const UI = {
     const C = { type, grid: [], w: 0, ...extra };
     if (type === 'inv' && G.mode === 'creative') C.type = 'creative';
     if (C.type === 'inv') { C.w = 2; C.grid = new Array(4).fill(null); }
-    if (C.type === 'table') { C.w = 3; C.grid = new Array(9).fill(null); }
+    if (C.type === 'table' || C.type === 'gunsmith') { C.w = 3; C.grid = new Array(9).fill(null); }
+    C.station = C.type === 'gunsmith' ? 'bench' : null;
     G.container = C;
     const top = $('invTop'); top.innerHTML = ''; this.topSlots = [];
     const addSlot = (parent, ref, cls) => { const s = this.slotEl(ref); if (cls) s.classList.add(cls); parent.appendChild(s); this.topSlots.push(s); return s; };
@@ -108,9 +110,9 @@ const UI = {
       for (let i = 0; i < 4; i++) addSlot(arm, { k: 'armor', i }, 'armor');
       top.appendChild(arm);
     }
-    if (C.type === 'inv' || C.type === 'table') {
+    if (C.type === 'inv' || C.type === 'table' || C.type === 'gunsmith') {
       const wrap = document.createElement('div');
-      wrap.appendChild(title(C.type === 'table' ? 'Crafting table' : 'Crafting'));
+      wrap.appendChild(title(C.type === 'gunsmith' ? 'Gunsmith bench · guns, ammo, attachments (gun + attachment fits it)' : C.type === 'table' ? 'Crafting table' : 'Crafting'));
       const g = document.createElement('div'); g.className = 'craft'; g.style.gridTemplateColumns = `repeat(${C.w}, var(--slot-size))`;
       for (let i = 0; i < C.w * C.w; i++) addSlot(g, { k: 'grid', i });
       wrap.appendChild(g); top.appendChild(wrap);
@@ -203,7 +205,7 @@ const UI = {
       case 'grid': return C.grid[r.i];
       case 'f': return C.f[r.slot];
       case 'chest': return C.chest.slots[r.i];
-      case 'out': { const m = matchRecipe(C.grid, C.w); return m ? mkStack(m.id, m.count) : null; }
+      case 'out': { const m = matchRecipe(C.grid, C.w, C.station); return m ? m.stack || mkStack(m.id, m.count) : null; }
       case 'pal': return mkStack(r.id, 1);
     }
     return null;
@@ -232,10 +234,14 @@ const UI = {
       return;
     }
     if (r.k === 'out') {
-      const m = matchRecipe(C.grid, C.w); if (!m) return;
+      const m = matchRecipe(C.grid, C.w, C.station); if (!m) return;
+      if (m.stack) { // fitting an attachment hands back the same gun, modified
+        if (cur) return;
+        G.cursor = m.stack; consumeGrid(C.grid); Sound.play('magin'); G.stats.crafted++; return;
+      }
       if (shift) {
         for (let guard = 0; guard < 64; guard++) {
-          const mm = matchRecipe(C.grid, C.w);
+          const mm = matchRecipe(C.grid, C.w, C.station);
           if (!mm || mm.id !== m.id || G.inv.room(mm.id) < mm.count) break;
           G.inv.add(mm.id, mm.count); consumeGrid(C.grid);
         }
@@ -330,13 +336,14 @@ const UI = {
   // ── recipe book ──
   renderRecipes() {
     const box = $('recipes'), C = G.container;
-    const show = this.recipesOpen && C && (C.type === 'inv' || C.type === 'table');
+    const show = this.recipesOpen && C && (C.type === 'inv' || C.type === 'table' || C.type === 'gunsmith');
     box.classList.toggle('hidden', !show);
     if (!show) return;
     const onlyCraftable = $('rbCraftable').checked, w = C.w;
     const list = $('rbList');
     const seen = new Set(), frag = document.createDocumentFragment();
     for (const r of RECIPES) {
+      if (!!r.bench !== (C.station === 'bench')) continue; // the bench shows gun recipes, other grids the rest
       const key = r.out[0] + ':' + r.idx;
       if (seen.has(r.out[0]) && !r.rows) continue;
       seen.add(r.out[0]);
@@ -391,6 +398,8 @@ const UI = {
     let sub = '';
     if (info && info.armor) sub = `+${info.armor.points} armor · Durability ${st.dur} / ${info.dur}`;
     else if (info && info.dur) sub = `Durability ${st.dur} / ${info.dur}`;
+    else if (GUNS[st.id]) sub = `${magOf_(st)} / ${magCap(st)} loaded` + (st.att && st.att.length ? ` · ${st.att.map((k) => itemName(ATTACH_ITEM[k])).join(', ')}` : ' · no attachments');
+    else if (info && info.desc) sub = info.desc;
     else if (info && info.food) sub = `Restores ${info.food / 2} food`;
     else if (fuelOf(st.id) && G.container && G.container.type === 'furnace') sub = `Fuel: smelts ${Math.max(1, Math.round(fuelOf(st.id) / COOK_TIME))} items`;
     t.innerHTML = '<span></span>' + (sub ? `<small>${esc(sub)}</small>` : '');

@@ -322,5 +322,18 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(inv.slots[0].mag === 7, "a gun's loaded rounds survive saving and loading");
 }
 
+// ── gunsmith bench ──
+{
+  const st = (id, n = 1) => ({ id, count: n });
+  const pistol = [st(I.IRON), st(I.IRON), st(I.IRON), null, st(B.PLANKS), st(I.IRON), null, null, null];
+  ok(!V.matchRecipe(pistol, 3) && V.matchRecipe(pistol, 3, 'bench').id === I.SIDEARM, 'guns are made at the gunsmith bench, not a crafting table');
+  const benchGrid = [st(I.IRON), st(I.IRON), st(I.IRON), st(B.PLANKS), st(B.TABLE), st(B.PLANKS), st(B.PLANKS), null, st(B.PLANKS)];
+  ok(V.matchRecipe(benchGrid, 3).id === B.GUNSMITH, 'the gunsmith bench is made at a crafting table');
+  const fit = V.matchRecipe([{ id: I.REPEATER, count: 1, mag: 10 }, st(I.EXT_MAG), null, null, null, null, null, null, null], 3, 'bench');
+  ok(fit && fit.stack.att.includes('mag') && fit.stack.mag === 10 && V.magCap(fit.stack) === 45, 'fitting an extended magazine keeps the gun and raises its capacity');
+  ok(!V.matchRecipe([{ id: I.REPEATER, count: 1, att: ['mag'] }, st(I.EXT_MAG), null, null, null, null, null, null, null], 3, 'bench'), "the same attachment can't be fitted twice");
+  ok([I.SCOPE, I.EXT_MAG, I.SUPPRESSOR, I.FOREGRIP].every((id) => V.RECIPES.some((r) => r.out[0] === id && r.bench)), 'all four attachments are made at the bench');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

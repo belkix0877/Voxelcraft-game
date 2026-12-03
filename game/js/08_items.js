@@ -55,11 +55,18 @@ shaped(['.G.', 'EDE', '.B.'], { G: B.GOLD_BLOCK, E: I.EMBER_SHARD, D: I.DIAMOND,
 shaped(['SSS', 'SAS', 'SSS'], { S: I.WYRM_SCALE, A: I.AETHER_INGOT }, armorId(3, 1));
 shapeless([I.TYRANT_HEART], I.AETHER_INGOT, 4);
 shaped(['PPP', 'I.I'], { P: PLANKS, I: I.IRON }, I.SKATEBOARD);
-shaped(['IC'], { I: I.IRON, C: I.COAL }, I.ROUNDS, 16);
-shaped(['I', 'C', 'L'], { I: I.IRON, C: I.COAL, L: I.CLAY_BALL }, I.SHELLS, 8);
-shaped(['III', '.PI'], { I: I.IRON, P: PLANKS }, I.SIDEARM);
-shaped(['AII', '.PI'], { A: I.AETHER_INGOT, I: I.IRON, P: PLANKS }, I.REPEATER);
-shaped(['II.', 'PPI'], { I: I.IRON, P: PLANKS }, I.SCATTERGUN);
+// the gunsmith bench is made at a crafting table; guns, ammo and attachments are made at the bench
+shaped(['III', 'PTP', 'P.P'], { I: I.IRON, T: B.TABLE, P: PLANKS }, B.GUNSMITH);
+const bench = (rows, key, id, count = 1) => { shaped(rows, key, id, count); RECIPES[RECIPES.length - 1].bench = true; };
+bench(['IC'], { I: I.IRON, C: I.COAL }, I.ROUNDS, 16);
+bench(['I', 'C', 'L'], { I: I.IRON, C: I.COAL, L: I.CLAY_BALL }, I.SHELLS, 8);
+bench(['III', '.PI'], { I: I.IRON, P: PLANKS }, I.SIDEARM);
+bench(['AII', '.PI'], { A: I.AETHER_INGOT, I: I.IRON, P: PLANKS }, I.REPEATER);
+bench(['II.', 'PPI'], { I: I.IRON, P: PLANKS }, I.SCATTERGUN);
+bench(['GIG'], { G: B.GLASS, I: I.IRON }, I.SCOPE);
+bench(['I', 'I', 'I'], { I: I.IRON }, I.EXT_MAG);
+bench(['IWI'], { I: I.IRON, W: B.WOOL }, I.SUPPRESSOR);
+bench(['P', 'I'], { P: PLANKS, I: I.IRON }, I.FOREGRIP);
 shapeless([B.CHARWOOD], B.PLANKS, 3);
 shapeless([B.LOG], B.PLANKS, 4); shapeless([B.BIRCH_LOG], B.BIRCH_PLANKS, 4); shapeless([B.PINE_LOG], B.PINE_PLANKS, 4);
 shaped(['P', 'P'], { P: PLANKS }, I.STICK, 4);
@@ -117,7 +124,20 @@ RECIPES.forEach((r, i) => {
 });
 
 const fits = (want, id) => (Array.isArray(want) ? want.includes(id) : want === id);
-function matchRecipe(grid, w) {
+// station 'bench' (the gunsmith bench) makes bench recipes and fits attachments; other grids can't
+function matchRecipe(grid, w, station) {
+  if (station === 'bench') {
+    // a gun plus one attachment it doesn't have yet: the same gun with it fitted
+    const st = grid.filter(Boolean);
+    if (st.length === 2) {
+      const gun = st.find((s) => GUNS[s.id]), at = st.find((s) => ITEMS[s.id] && ITEMS[s.id].attach);
+      if (gun && at) {
+        const k = ITEMS[at.id].attach;
+        if (hasAtt(gun, k) || (k === 'scope' && GUNS[gun.id].kind === 'scatter')) return null;
+        return { id: gun.id, count: 1, stack: Object.assign({}, gun, { count: 1, att: [...(gun.att || []), k] }) };
+      }
+    }
+  }
   let minX = w, minY = w, maxX = -1, maxY = -1;
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (grid[y * w + x]) {
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
@@ -127,6 +147,7 @@ function matchRecipe(grid, w) {
   const at = (x, y) => { const s = grid[(minY + y) * w + minX + x]; return s ? s.id : 0; };
   const present = grid.filter(Boolean).map((s) => s.id);
   for (const r of RECIPES) {
+    if (!!r.bench !== (station === 'bench')) continue;
     if (r.items) {
       if (r.items.length !== present.length) continue;
       const left = present.slice();

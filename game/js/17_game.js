@@ -924,6 +924,7 @@ function updateUse(dt) {
     G.pressed.delete(Settings.d.keys.use);
     const k = `${t.x},${t.y},${t.z}`, kind = BLOCKS[t.id].interact;
     if (kind === 'table') openContainer('table');
+    else if (kind === 'gunsmith') openContainer('gunsmith');
     else if (kind === 'furnace') { if (!w.furnaces.has(k)) w.furnaces.set(k, newFurnace()); openContainer('furnace', { f: w.furnaces.get(k), fkey: k }); }
     else if (kind === 'chest') {
       if (!w.chests.has(k)) {
@@ -1226,12 +1227,12 @@ function updatePlayer(dt) {
 // ── guns ──
 const gunState = () => G.gun || (G.gun = { cd: 0, reload: 0, reloadDur: 1, inspect: 0, ads: 0, kick: 0, spread: 0, flash: 0, pump: 0, lastId: 0, trigger: false, rs: 0 });
 const heldGun = () => { const s = heldStack(); return s && GUNS[s.id] ? s : null; };
-const magOf = (s) => s.mag ?? GUNS[s.id].mag;
+const magOf = (s) => s.mag ?? magCap(s);
 function startReload() {
   const s = heldGun(), g = gunState();
   if (!s || g.reload > 0) return;
   const spec = GUNS[s.id];
-  if (magOf(s) >= spec.mag) return;
+  if (magOf(s) >= magCap(s)) return;
   if (G.mode !== 'creative' && !G.inv.count(spec.ammo)) { UI.toast(`No ${itemName(spec.ammo).toLowerCase()}`, spec.ammo, true); Sound.play('dryfire'); return; }
   g.inspect = 0; g.reloadDur = spec.reload; g.reload = spec.reload; g.rs = 0;
   if (spec.shells) Sound.play('pump', { vol: 0.5 });
@@ -1258,10 +1259,10 @@ function updateGun(dt) {
         if (g.rs === 2 && p > 0.88) { g.rs = 3; Sound.play('slide'); }
       }
       if (g.reload <= 0) {
-        const need = spec.mag - magOf(s), have = G.mode === 'creative' ? need : G.inv.count(spec.ammo);
+        const need = magCap(s) - magOf(s), have = G.mode === 'creative' ? need : G.inv.count(spec.ammo);
         if (spec.shells) {
           if (have > 0) { if (G.mode !== 'creative') G.inv.take(spec.ammo, 1); s.mag = magOf(s) + 1; Sound.play('shell'); }
-          if (magOf(s) < spec.mag && (G.mode === 'creative' || G.inv.count(spec.ammo) > 0)) { g.reload = g.reloadDur; } else { Sound.play('pump'); g.pump = 0.5; }
+          if (magOf(s) < magCap(s) && (G.mode === 'creative' || G.inv.count(spec.ammo) > 0)) { g.reload = g.reloadDur; } else { Sound.play('pump'); g.pump = 0.5; }
         } else {
           const n = Math.min(need, have);
           if (G.mode !== 'creative') G.inv.take(spec.ammo, n);
@@ -1283,7 +1284,7 @@ function fireGun(s, spec, g) {
   if (spec.pump) g.pump = 0.55;
   const d = lookDir(P), ex = P.x, ey = eyeY(P), ez = P.z;
   const moving = Math.hypot(P.vx, P.vz) > 1;
-  const spread = g.spread * (1 - g.ads * 0.65) * (P.onGround ? 1 : 2.2) * (moving ? 1.35 : 1);
+  const spread = g.spread * (1 - g.ads * (hasAtt(s, 'scope') ? 0.85 : 0.65)) * (P.onGround ? 1 : 2.2) * (moving ? 1.35 : 1) * (hasAtt(s, 'grip') ? 0.8 : 1);
   for (let k = 0; k < spec.pellets; k++) {
     // a random direction inside the spread cone
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * spread;
@@ -1295,10 +1296,11 @@ function fireGun(s, spec, g) {
     const dl = Math.hypot(...dir); dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
     hitscan(ex, ey, ez, dir, spec);
   }
-  g.spread += spec.spreadAdd;
-  P.pitch = clamp(P.pitch + spec.recoil * (1 - g.ads * 0.4), -1.55, 1.55); P.yaw += (Math.random() - 0.5) * spec.recoil * 0.6;
-  g.kick = 1; g.flash = 0.06;
-  Sound.play('gun_' + spec.kind);
+  const steady = hasAtt(s, 'grip') ? 0.55 : 1, quiet = hasAtt(s, 'muzzle');
+  g.spread += spec.spreadAdd * steady;
+  P.pitch = clamp(P.pitch + spec.recoil * steady * (1 - g.ads * 0.4), -1.55, 1.55); P.yaw += (Math.random() - 0.5) * spec.recoil * steady * 0.6;
+  g.kick = steady; g.flash = quiet ? 0 : 0.06;
+  Sound.play('gun_' + spec.kind, { vol: quiet ? 0.25 : 1 });
   // a brass casing flicks out to the right, smoke drifts from the muzzle
   const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   if (!spec.pump) burst(ex + d[0] * 0.5 + rx * 0.25, ey - 0.2, ez + d[2] * 0.5 + rz * 0.25, WHITE_TILE, 1, { color: [0.85, 0.65, 0.25], vx: rx * 2.5, vz: rz * 2.5, vy: 2.5, grav: 14, life: 0.9, size: 0.05 });
@@ -1714,7 +1716,8 @@ function frame(now) {
   const camL = w.light(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
   const zoom = P && G.state === 'play' && act('zoom');
   const ads = G.gun && heldGun() ? G.gun.ads : 0;
-  const fov = zoom ? S.fov / 3.5 : (S.fov + (P ? P.fov : 0)) * (1 - ads * 0.28);
+  const scoped = ads && hasAtt(heldGun(), 'scope');
+  const fov = zoom ? S.fov / 3.5 : (S.fov + (P ? P.fov : 0)) * (1 - ads * (scoped ? 0.6 : 0.28));
   r.render({
     cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
     sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: G.sky.moonPhase,
@@ -1722,7 +1725,7 @@ function frame(now) {
     fogNear: R * (P && G.dim === 'ember' ? 0.2 : 0.55) * rainFog, fogFar: R * (P && G.dim === 'ember' ? 0.8 : 0.95) * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
     handLevel: P && G.state !== 'title' ? Math.max(({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15, G.gun && G.gun.flash > 0 ? 0.9 : 0) : 0,
-    gun: P && GUNS[held] && G.gun ? { id: held, ads: G.gun.ads, kick: G.gun.kick, flash: G.gun.flash, pump: G.gun.pump, sprint: P.fov > 4 && !G.gun.ads,
+    gun: P && GUNS[held] && G.gun ? { id: held, att: (heldStack() && heldStack().att) || [], ads: G.gun.ads, kick: G.gun.kick, flash: G.gun.flash, pump: G.gun.pump, sprint: P.fov > 4 && !G.gun.ads,
       reload: G.gun.reload > 0 ? 1 - G.gun.reload / G.gun.reloadDur : -1, inspect: G.gun.inspect > 0 ? 1 - G.gun.inspect / 2.2 : -1, shells: !!GUNS[held].shells } : null,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
     weather: G.weather.drops.map((d) => d.q).filter(Boolean), arrows: G.arrows || [],
