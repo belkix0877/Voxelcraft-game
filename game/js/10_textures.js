@@ -474,9 +474,24 @@ function drawItemTile(ctx, tile, id) {
     rows = shapeArt(ARMOR_ART[info.armor.slot]); const [m, d] = ARMOR_COL[info.armor.mat]; pal = { m, d };
   } else ({ rows, pal } = ITEM_ART[id]);
   const filled = (x, y) => y >= 0 && y < 16 && x >= 0 && x < 16 && rows[y] && rows[y][x] && rows[y][x] !== '.';
-  paintTile(ctx, tile, (x, y) => {
-    if (filled(x, y)) return hex(pal[rows[y][x]]);
-    if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) return [28, 20, 14, 235];
+  const base = (x, y) => hex(pal[rows[y][x]]);
+  const metal = info.tool || info.armor || [I.IRON, I.GOLD, I.BUCKET, I.WATER_BUCKET, I.LAVA_BUCKET, I.SHEARS].includes(id);
+  paintTile(ctx, tile, (x, y, r) => {
+    if (filled(x, y)) {
+      const ch = rows[y][x];
+      let c = base(x, y), k = 1;
+      // bevel: light from the top left, shade toward the bottom right
+      if (!filled(x - 1, y) || !filled(x, y - 1)) k *= 1.2;
+      if (!filled(x + 1, y) || !filled(x, y + 1)) k *= 0.76;
+      if (ch === 'h') k *= (x + y * 2) % 4 === 0 ? 0.82 : 1.04; // wood grain on handles
+      else if (metal && (ch === 'm' || ch === 'd' || ch === 'l')) k *= 1.06 - ((x + y) % 7) * 0.025 + ((x + y) % 7 === 2 ? 0.12 : 0); // brushed sheen
+      else k *= 0.95 + r() * 0.1;
+      return shadeC(c, k);
+    }
+    // a rim tinted by the colour it surrounds reads better than a black outline, in icons and in 3D
+    let n = null;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (filled(x + dx, y + dy)) { const c = base(x + dx, y + dy); if (!n || c[0] + c[1] + c[2] < n[0] + n[1] + n[2]) n = c; }
+    if (n) return [...shadeC(n, 0.36).map((v) => v + 8), 255];
     return T0;
   }, 1);
 }

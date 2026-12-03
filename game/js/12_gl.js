@@ -396,6 +396,9 @@ function boxGeo(geo, x0, y0, z0, x1, y1, z1, color, tex) {
   return geo;
 }
 
+// the player character's colours (an original look: teal tunic, leather belt, red scarf)
+const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
+  pants: '#4b4038', pantsDark: '#3d332c', boots: '#33251b', scarf: '#b4432f', eyes: '#2a3a5a' };
 // mob models: parts with pivots; swing 'A'/'B' legs, 'arm', 'head'; spider legs 'L0'..'L7'
 const leg = (x, z, c, h = 0.375, s = 0.12) => ({ pivot: [x, h, z], swing: (x < 0) === (z > 0) ? 'A' : 'B', boxes: [[-s, -h, -s, s, 0, s, c]] });
 const MOB_MODELS = {
@@ -429,5 +432,5 @@ const MOB_MODELS = {
     ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((side) => ({ pivot: [side * 0.2, 0.55, 0.15 - i * 0.18], swing: 'L' + (i * 2 + (side > 0 ? 1 : 0)), side, boxes: [[side > 0 ? 0 : -0.95, -0.05, -0.05, side > 0 ? 0.95 : 0, 0.05, 0.05, '#241d19']] }))),
   ],
 };
-Object.assign(globalThis, { M4, frustumPlanes, boxInFrustum, GL, geoNew, rgb01, boxGeo, MOB_MODELS });
+Object.assign(globalThis, { M4, frustumPlanes, boxInFrustum, GL, geoNew, rgb01, boxGeo, MOB_MODELS, PLAYER_LOOK });
 });

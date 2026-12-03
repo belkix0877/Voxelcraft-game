@@ -171,12 +171,50 @@ class Renderer {
       kind = 'block';
     } else {
       const t = bl ? (id === B.WHEAT ? TILE.wheat3 : bl.tex[0]) : ITEM_TILE[id];
-      const [u0, v0, u1, v1] = tileRect(t), s = held ? 0.22 : 0.2;
-      const uv = held ? [u1, v0, u0, v0, u0, v1, u1, v1] : [u0, v0, u1, v0, u1, v1, u0, v1];
-      geo = { pos: [-s, -s, 0, s, -s, 0, s, s, 0, -s, s, 0], uv, idx: [0, 1, 2, 0, 2, 3] };
+      geo = this.extrude(t, held ? 0.24 : 0.2);
       kind = 'item';
     }
     return (cache[id] = { mesh: this.g.mesh(geo), kind });
+  }
+  // which texels of a 16px sprite are solid (row 0 is the top)
+  tileMask(tile) {
+    const ctx = this.atlas.getContext('2d'), [sx, sy] = tileSrc(tile);
+    const d = ctx.getImageData(sx, sy, TILE_PX, TILE_PX).data, k = TILE_PX / 16, out = new Uint8Array(256);
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) out[j * 16 + i] = d[((j * k + (k >> 1)) * TILE_PX + i * k + (k >> 1)) * 4 + 3] > 127 ? 1 : 0;
+    return out;
+  }
+  // turns a flat sprite into a solid one texel thick: front and back faces plus an edge wall
+  // around every solid texel, each wall coloured by the texel it belongs to
+  extrude(tile, s) {
+    const N = 16, on = this.tileMask(tile), [u0, v0, u1, v1] = tileRect(tile), p = (2 * s) / N, t = p * 0.55;
+    const geo = { pos: [], uv: [], col: [], idx: [] };
+    const quad = (P, U) => {
+      const b = geo.pos.length / 3;
+      geo.pos.push(...P); geo.uv.push(...U); geo.col.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+      geo.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    };
+    quad([-s, -s, t, s, -s, t, s, s, t, -s, s, t], [u0, v0, u1, v0, u1, v1, u0, v1]);
+    quad([s, -s, -t, -s, -s, -t, -s, s, -t, s, s, -t], [u1, v0, u0, v0, u0, v1, u1, v1]);
+    const solid = (i, j) => i >= 0 && j >= 0 && i < N && j < N && on[j * N + i];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!solid(i, j)) continue;
+      const x0 = -s + i * p, x1 = x0 + p, y1 = s - j * p, y0 = y1 - p;
+      const cu = u0 + ((i + 0.5) / N) * (u1 - u0), cv = v1 - ((j + 0.5) / N) * (v1 - v0), U = [cu, cv, cu, cv, cu, cv, cu, cv];
+      if (!solid(i - 1, j)) quad([x0, y0, -t, x0, y0, t, x0, y1, t, x0, y1, -t], U);
+      if (!solid(i + 1, j)) quad([x1, y0, t, x1, y0, -t, x1, y1, -t, x1, y1, t], U);
+      if (!solid(i, j - 1)) quad([x0, y1, t, x1, y1, t, x1, y1, -t, x0, y1, -t], U);
+      if (!solid(i, j + 1)) quad([x0, y0, -t, x1, y0, -t, x1, y0, t, x0, y0, t], U);
+    }
+    return geo;
+  }
+  // first-person arm: a sleeve and a hand, pointing forward along -z
+  armMesh() {
+    if (this.arm) return this.arm;
+    const geo = geoNew(), L = PLAYER_LOOK;
+    boxGeo(geo, -0.075, -0.075, -0.06, 0.075, 0.075, 0.34, rgb01(L.shirt));
+    boxGeo(geo, -0.08, -0.08, 0.08, 0.08, 0.08, 0.2, rgb01(L.shirtDark));
+    boxGeo(geo, -0.068, -0.068, -0.3, 0.068, 0.068, -0.06, rgb01(L.skin));
+    return (this.arm = this.g.mesh(geo));
   }
   fallMesh(id) {
     this.falls = this.falls || {};
@@ -275,7 +313,7 @@ class Renderer {
     for (const d of s.drops) {
       const im = this.itemMesh(d.id, false), bob = Math.sin(d.spin * 1.5) * 0.06 + 0.18;
       g.light(d.sky, d.blk);
-      const m = M4.chain(M4.trans(d.x, d.y + bob, d.z), M4.rotY(im.kind === 'item' ? c.yaw : d.spin));
+      const m = M4.chain(M4.trans(d.x, d.y + bob + (im.kind === 'item' ? 0.06 : 0), d.z), M4.rotY(d.spin));
       g.draw(im.mesh, m);
       if (d.count > 1) g.draw(im.mesh, M4.mul(m, M4.trans(0.06, 0.05, -0.06)));
     }
@@ -341,14 +379,22 @@ class Renderer {
       // the hand is drawn in view space, so the light direction is turned into view space too
       const ld = s.lightDir || [0, 1, 0], vr = view;
       const lv = [vr[0] * ld[0] + vr[4] * ld[1] + vr[8] * ld[2], vr[1] * ld[0] + vr[5] * ld[1] + vr[9] * ld[2], vr[2] * ld[0] + vr[6] * ld[1] + vr[10] * ld[2]];
-      g.set({ vp: proj, cam: [0, 0, 0], fog: noFog, haze: 0, mode: 0, tint: [1, 1, 1, 1], texMix: h.kind === 'hand' ? 0 : 1, alphaTest: 0.5, wave: 0, lightDir: lv, shadowOn: 0 });
+      g.set({ vp: proj, cam: [0, 0, 0], fog: noFog, haze: 0, mode: 0, tint: [1, 1, 1, 1], texMix: 0, alphaTest: 0.5, wave: 0, lightDir: lv, shadowOn: 0 });
       g.light(s.handLight[0], s.handLight[1]);
-      let m = M4.chain(M4.trans(0.52 - sw * 0.18 + Math.sin(bob) * 0.015, -0.48 + sw * 0.12 - Math.abs(Math.cos(bob)) * 0.025 - s.equip * 0.5, -0.85 - sw * 0.1), M4.rotX(-sw * 0.9));
-      if (h.kind === 'block') m = M4.chain(m, M4.trans(0.02, 0.06, 0.05), M4.rotY(0.78), M4.rotX(0.1));
-      else if (h.kind === 'item') m = M4.chain(m, M4.trans(0, 0.1, 0), M4.rotY(-1.1), M4.rotZ(0.35));
-      else m = M4.chain(m, M4.trans(0.05, -0.05, 0.1), M4.rotX(0.6), M4.rotY(-0.2));
+      // the arm swings in an arc when you attack, bobs as you walk, and dips when you switch items
+      const m = M4.chain(M4.trans(0.5 - sw * 0.2 + Math.sin(bob) * 0.016, -0.5 + sw * 0.14 - Math.abs(Math.cos(bob)) * 0.026 - s.equip * 0.5, -0.78 - sw * 0.12),
+        M4.rotX(-sw * 0.95), M4.rotY(sw * 0.35));
+      const armM = M4.chain(m, M4.trans(0.06, -0.06, 0.12), M4.rotX(0.55), M4.rotY(-0.18), M4.rotZ(-0.1));
       gl.disable(gl.CULL_FACE);
-      g.draw(h.mesh, m);
+      g.draw(this.armMesh(), armM);
+      if (h.kind !== 'hand') {
+        // held in the fist at the far end of the arm
+        let im;
+        if (h.kind === 'block') im = M4.chain(armM, M4.trans(0.0, 0.12, -0.33), M4.rotX(-0.55), M4.rotY(0.78));
+        else im = M4.chain(armM, M4.trans(0.0, 0.05, -0.3), M4.rotX(-0.8), M4.rotY(0.42), M4.rotZ(0.38), M4.trans(0.03, 0.16, 0));
+        g.set({ texMix: 1 });
+        g.draw(h.mesh, im);
+      }
       gl.enable(gl.CULL_FACE);
     }
   }
