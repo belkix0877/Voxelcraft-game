@@ -146,6 +146,25 @@ function meshJob(d) {
     }
   }
 
+  // soft foliage: crossed leaf planes poking out of exposed leaf blocks break up the hard cube edges
+  function emitTufts(L, bl, x, y, z, vx, vz, tint) {
+    const wx = d.cx * CS + x, wz = d.cz * CS + z, h = hash3(wx, y, wz, 91);
+    const s = skyAt(vx, y, vz), bk = blkAt(vx, y, vz);
+    for (let k = 0; k < 4; k++) { ao[k] = 3; ls[k] = s; lb[k] = bk; }
+    const cx = x + 0.5 + (hash3(wx, y, wz, 92) - 0.5) * 0.2, cz = z + 0.5 + (hash3(wx, y, wz, 93) - 0.5) * 0.2;
+    const cy = y + 0.5 + (h - 0.5) * 0.16, r = 0.7 + h * 0.14, hy = 0.66 + h * 0.1, a = h * Math.PI;
+    const [u0, v0, u1, v1] = tileRect(bl.tex[0]);
+    const tt = bl.tint === 'all' ? tint : WHITE;
+    for (let q = 0; q < 2; q++) {
+      const ang = a + q * Math.PI / 2, ca = Math.cos(ang) * r, sa = Math.sin(ang) * r;
+      P[0] = cx - ca; P[1] = cy - hy; P[2] = cz - sa; P[3] = cx + ca; P[4] = cy - hy; P[5] = cz + sa;
+      P[6] = cx + ca; P[7] = cy + hy; P[8] = cz + sa; P[9] = cx - ca; P[10] = cy + hy; P[11] = cz - sa;
+      UV[0] = u0; UV[1] = v0; UV[2] = u1; UV[3] = v0; UV[4] = u1; UV[5] = v1; UV[6] = u0; UV[7] = v1;
+      pushQuad(L, P, UV, 1, tt, LEAF_WAVE, false);
+    }
+  }
+  const TUFT_DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+
   for (let y = 0; y < CH; y++) for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) {
     const vx = x + CS, vz = z + CS;
     const id = vol[vx + vz * PW + y * PA];
@@ -158,6 +177,12 @@ function meshJob(d) {
     const model = bl.model;
     if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern' || model === 'ladder' || model === 'door') {
       emitBox(L, id, bl, x, y, z, vx, vz, blockBox(id, m), tint, m);
+      if (fancy && bl.wave === 2) {
+        for (const [dx, dy, dz] of TUFT_DIRS) {
+          const nb = V(vx + dx, y + dy, vz + dz);
+          if (nb === 0 || (!T_OPAQUE[nb] && BLOCKS[nb].wave !== 2)) { emitTufts(L, bl, x, y, z, vx, vz, tint); break; }
+        }
+      }
     } else if (model === 'cross' || model === 'crop') {
       const s = skyAt(vx, y, vz), bk = blkAt(vx, y, vz);
       for (let k = 0; k < 4; k++) { ao[k] = 3; ls[k] = s; lb[k] = bk; }
