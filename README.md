@@ -1,1 +1,36 @@
-# Voxelcraft-game
+# Voxelcraft
+
+A block-building survival game in plain JavaScript and WebGL 2. It runs straight from `index.html`, with no install, server or libraries. World generation, lighting and meshing run in Web Workers.
+
+## Play from source
+
+Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
+
+## Repository layout
+
+| Path | What's in it |
+| --- | --- |
+| `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_game.js`) and `tools/logic.test.js` |
+| `platform/windows/` | `Play.bat`, the desktop shortcut installer, `launcher.ini`, the icon and the Windows README |
+| `platform/mac/` | `Voxelcraft.app` (launcher script, Info.plist, icon), the Mac README and the full guide |
+| `desktop/` | Optional Electron wrapper (`npm install && npm start`) |
+| `build.sh` | Builds both downloads from this one source tree |
+| `CHANGELOG.md` | Version history |
+
+The game code is shared by both platforms. Only the launchers differ.
+
+## Build the downloads
+
+```bash
+./build.sh
+```
+
+This runs the engine tests and then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`. The version comes from `game/js/00_core.js`. Use `./build.sh --no-test` to skip the tests.
+
+## Tests
+
+```bash
+node game/tools/logic.test.js
+```
+
+These cover world generation, lighting, meshing, saves, recipes, physics, and the block-update simulation (liquids, falling blocks, leaf decay).

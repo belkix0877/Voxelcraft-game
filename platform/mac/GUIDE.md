@@ -1,4 +1,4 @@
-# Voxelcraft 3.1
+# Voxelcraft 4.0
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -42,6 +42,7 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 
 ## What's in the world
 
+- **Living world:** water and lava flow and dry up, sand and gravel fall, and leaves decay when their tree is cut down.
 - **Terrain:** 10 biomes (plains, forest, birch forest, taiga, snowy tundra, desert, mountains, beaches, oceans and rivers), with caves, lava pools deep underground, frozen lakes and clay beds.
 - **Textures:** detailed 32×32 procedural textures for every natural block, with seamless shading, wood grain, bark, rounded cobbles and ore crystals.
 - **Lighting:** caves are dark. Torches and lanterns light them warmly, and holding one lights your surroundings as you walk. Nights are moonlit blue, and sunsets glow.
@@ -52,7 +53,7 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 - **Survival:** health, hunger, breath and fall damage. Armor (leather, iron, diamond) reduces damage, and four difficulty levels change how hard it all hits.
 - **Storage and sleep:** chests hold 27 stacks. Bedrolls set your spawn point and let you sleep through the night.
 - **Smelting:** the furnace glows while it's burning. Ores become ingots, sand becomes glass, clay becomes bricks, and meat cooks.
-- **Building:** 60 blocks, including slabs (placing a slab on a matching slab makes a full block), colored wool, bricks, mossy cobblestone and metal blocks.
+- **Building:** 62 blocks, including ladders and doors, including slabs (placing a slab on a matching slab makes a full block), colored wool, bricks, mossy cobblestone and metal blocks.
 - **Recipe book:** click **Recipes** in the inventory. Hover a recipe to see its pattern; click it to fill the grid when you have the ingredients.
 - **Creative mode:** flying, instant breaking, and a searchable palette of everything in the game.
 
@@ -69,7 +70,7 @@ The code is plain JavaScript loaded with classic `<script>` tags, so it runs str
 | `js/04_light.js` | Sunlight and block-light flood fill |
 | `js/05_mesher.js` | Chunk meshing: culling, AO, smooth light, block models |
 | `js/06_workers.js` | Worker pool with main-thread fallback |
-| `js/07_world.js` | Chunk storage, edits, raycasting |
+| `js/07_world.js` | Chunk storage, edits, raycasting, block updates (liquids, falling blocks, leaf decay) |
 | `js/08_items.js` | Inventory, recipes, smelting |
 | `js/09_physics.js` | Collision with block shapes, step-up, mob AI, dropped items |
 | `js/10_textures.js` | Procedural pixel textures and icons |
@@ -84,6 +85,16 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **4.0:**
+  - **Flowing liquids:** water spreads up to 7 blocks and lava up to 3, with sloped surfaces, and both dry up when their source is removed. Water carries you, mobs and dropped items along. Two water sources side by side make a new infinite source.
+  - **Lava meets water:** a lava source touching water turns to basalt, and flowing lava turns to cobblestone, with a hiss and steam.
+  - **Gravity:** sand and gravel fall when nothing holds them up. Flowing water washes away flowers, grass, crops and torches and drops them as items.
+  - **Leaf decay:** leaves cut off from their tree slowly fall apart and drop saplings and sticks. Leaves you place yourself never decay.
+  - **New blocks:** ladders (7 sticks make 3; climb by walking into them, hold Sneak to stay put), doors (6 planks make 3; right-click to open and close) and basalt.
+  - **Sky and water:** a round sun with a soft glow, a moon that goes through its phases over 8 days, twinkling stars, sky reflections and sun glints on water, and gently flickering torchlight.
+  - **Sound:** running water near you makes a stream sound, lava pops and bubbles, and doors creak.
+  - **Mobs:** animals and monsters avoid cliffs and lava, and spiders climb walls.
+  - **Fixes:** lava ambience now plays (it was always silent), and the Mac launcher opens the game from folders whose names have spaces or accents.
 - **3.1:**
   - **Spawning:** new worlds always start you in the open, never inside a tree.
   - **Icon:** the game window and taskbar show the Voxelcraft icon, and there's a desktop and Start menu shortcut installer.

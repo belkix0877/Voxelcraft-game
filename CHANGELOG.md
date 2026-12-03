@@ -2,6 +2,16 @@
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **4.0:**
+  - **Flowing liquids:** water spreads up to 7 blocks and lava up to 3, with sloped surfaces, and both dry up when their source is removed. Water carries you, mobs and dropped items along. Two water sources side by side make a new infinite source.
+  - **Lava meets water:** a lava source touching water turns to basalt, and flowing lava turns to cobblestone, with a hiss and steam.
+  - **Gravity:** sand and gravel fall when nothing holds them up. Flowing water washes away flowers, grass, crops and torches and drops them as items.
+  - **Leaf decay:** leaves cut off from their tree slowly fall apart and drop saplings and sticks. Leaves you place yourself never decay.
+  - **New blocks:** ladders (7 sticks make 3; climb by walking into them, hold Sneak to stay put), doors (6 planks make 3; right-click to open and close) and basalt.
+  - **Sky and water:** a round sun with a soft glow, a moon that goes through its phases over 8 days, twinkling stars, sky reflections and sun glints on water, and gently flickering torchlight.
+  - **Sound:** running water near you makes a stream sound, lava pops and bubbles, and doors creak.
+  - **Mobs:** animals and monsters avoid cliffs and lava, and spiders climb walls.
+  - **Fixes:** lava ambience now plays (it was always silent), and the Mac launcher opens the game from folders whose names have spaces or accents.
 - **3.1:**
   - **Spawning:** new worlds always start you in the open, never inside a tree.
   - **Icon:** the game window and taskbar show the Voxelcraft icon, and there's a desktop and Start menu shortcut installer.
