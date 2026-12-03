@@ -2,6 +2,13 @@
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.1:**
+  - **Held items:** tools, swords, bows and other items are now gripped properly in the hand in first and third person, instead of floating beside it.
+  - **Aetherite:** a rare glowing ore deep in the Emberdeep and inside Skyreach islands (diamond pickaxe). Smelt it into ingots for a fifth tier of tools and armor.
+  - **Bosses:** the Cinder Tyrant (summon it in the Emberdeep with an Ember Effigy) hurls fireballs, calls imps and slams down when enraged. The Void Wyrm circles the Skyreach's home island, spitting void orbs and diving at you. Both have health bars and drop aetherite and trophies.
+  - **Skateboard:** craft from planks and iron, right-click to ride. Push with W, ollie with jump, and in the air click to kickflip, right-click to 360 shuvit and sneak to grab. Clean landings score combos; landing mid-trick bails.
+  - **Guns:** a sidearm, a repeater (needs aetherite) and a scattergun, with magazines, recoil, spread, headshots, muzzle flash and casings. Right-click aims down the sights, R reloads and V inspects. An ammo counter shows on screen.
+  - **Gunsmith Bench:** made at a crafting table. Guns, rounds, shells and attachments are crafted there. Put a gun and an attachment in its grid to fit a scope, extended magazine, suppressor or foregrip.
 - **5.0:**
   - **Lighting and shaders:** per-pixel sunlight and moonlight with soft shadows from terrain, trees, mobs and you (new Shadows setting). Warm torchlight, sky reflections and sun glints on rippling water, light glowing through leaves, filmic tone mapping, and haze that brightens toward the sun. Optional bloom and light shafts.
   - **New terrain:** realistic continents, ridged mountains with snowy peaks, cliffs of bare rock and winding river valleys, generated 2.6× faster. New tree shapes: branching oaks, big oaks, tall birches, layered and tall spruces, bushes and fallen logs. Boulders, ore veins and softer, bushier leaves. Worlds made before 5.0 keep their original terrain.

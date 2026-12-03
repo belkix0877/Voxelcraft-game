@@ -1,4 +1,4 @@
-# Voxelcraft 5.0
+# Voxelcraft 5.1
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -55,6 +55,7 @@ The game always renders through **OpenGL** for the widest compatibility. `launch
 | F | Fly on/off (Creative) |
 | F1 / F2 / F3 | Hide HUD / screenshot / debug info |
 | F5 | Camera: first person, behind you, in front of you |
+| R / V | Reload / inspect the gun you're holding (right-click aims down the sights) |
 | Esc | Menu |
 
 ## What's in the world
@@ -63,6 +64,9 @@ The game always renders through **OpenGL** for the widest compatibility. `launch
 - **Structures:** mossy ruins, desert wells and pyramids, cobblestone watchtowers and dungeons hidden underground, many with loot chests.
 - **The Emberdeep:** build a basalt frame with a 2×3 (or larger) opening and light it with an **Ember Striker** (iron + coal). Stand in the portal to travel. It's a scorched land of ashstone, lava seas, basalt spires and glowing glowcaps. Mine ember ore for ember shards, and smelt ashstone into ember bricks. Water boils away there.
 - **The Skyreach:** build a frame of **ember bricks** and open it with a **Rift Key** (four ember shards around a diamond). Floating islands of voidstone and skymoss drift in a starlit void, with skybloom trees, crystals and void stalkers. Don't fall off the edge.
+- **Guns:** build a **Gunsmith Bench** at a crafting table (iron, a crafting table and planks), then craft guns, ammo and attachments there. Put a gun and an attachment in the bench grid to fit it.
+- **Bosses:** summon the **Cinder Tyrant** in the Emberdeep with an **Ember Effigy**; the **Void Wyrm** guards the Skyreach's home island. They drop **aetherite** (also mined deep in both dimensions with a diamond pickaxe) for the strongest tools and armor.
+- **Skateboard:** right-click to ride, jump to ollie, click or right-click in the air for tricks.
 - **Combat:** craft a **bow** (sticks and string) and **arrows** (bone and stick). Skeletons drop bones; **bone meal** ripens crops and grows saplings instantly.
 - **Living world:** water and lava flow and dry up, sand and gravel fall, and leaves decay when their tree is cut down.
 - **Terrain:** 10 biomes (plains, forest, birch forest, taiga, snowy tundra, desert, mountains, beaches, oceans and rivers), with caves, lava pools deep underground, frozen lakes and clay beds.
@@ -114,6 +118,13 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.1:**
+  - **Held items:** tools, swords, bows and other items are now gripped properly in the hand in first and third person, instead of floating beside it.
+  - **Aetherite:** a rare glowing ore deep in the Emberdeep and inside Skyreach islands (diamond pickaxe). Smelt it into ingots for a fifth tier of tools and armor.
+  - **Bosses:** the Cinder Tyrant (summon it in the Emberdeep with an Ember Effigy) hurls fireballs, calls imps and slams down when enraged. The Void Wyrm circles the Skyreach's home island, spitting void orbs and diving at you. Both have health bars and drop aetherite and trophies.
+  - **Skateboard:** craft from planks and iron, right-click to ride. Push with W, ollie with jump, and in the air click to kickflip, right-click to 360 shuvit and sneak to grab. Clean landings score combos; landing mid-trick bails.
+  - **Guns:** a sidearm, a repeater (needs aetherite) and a scattergun, with magazines, recoil, spread, headshots, muzzle flash and casings. Right-click aims down the sights, R reloads and V inspects. An ammo counter shows on screen.
+  - **Gunsmith Bench:** made at a crafting table. Guns, rounds, shells and attachments are crafted there. Put a gun and an attachment in its grid to fit a scope, extended magazine, suppressor or foregrip.
 - **5.0:**
   - **Lighting and shaders:** per-pixel sunlight and moonlight with soft shadows from terrain, trees, mobs and you (new Shadows setting). Warm torchlight, sky reflections and sun glints on rippling water, light glowing through leaves, filmic tone mapping, and haze that brightens toward the sun. Optional bloom and light shafts.
   - **New terrain:** realistic continents, ridged mountains with snowy peaks, cliffs of bare rock and winding river valleys, generated 2.6× faster. New tree shapes: branching oaks, big oaks, tall birches, layered and tall spruces, bushes and fallen logs. Boulders, ore veins and softer, bushier leaves. Worlds made before 5.0 keep their original terrain.
