@@ -72,6 +72,8 @@ for (const [ing, blk] of [[I.IRON, B.IRON_BLOCK], [I.GOLD, B.GOLD_BLOCK], [I.DIA
   shaped(['XXX', 'XXX', 'XXX'], { X: ing }, blk); shapeless([blk], ing, 9);
 }
 shaped(['I.I', '.I.'], { I: I.IRON }, I.BUCKET);
+shaped(['S.S', 'SSS', 'S.S'], { S: I.STICK }, B.LADDER, 3);
+shaped(['PP', 'PP', 'PP'], { P: PLANKS }, I.DOOR, 3);
 shaped(['.I', 'I.'], { I: I.IRON }, I.SHEARS);
 shapeless([B.RED_FLOWER], I.RED_DYE, 2); shapeless([B.YELLOW_FLOWER], I.YELLOW_DYE, 2); shapeless([B.BLUE_FLOWER], I.BLUE_DYE, 2);
 shapeless([B.WOOL, I.RED_DYE], B.WOOL_RED); shapeless([B.WOOL, I.YELLOW_DYE], B.WOOL_YELLOW); shapeless([B.WOOL, I.BLUE_DYE], B.WOOL_BLUE);

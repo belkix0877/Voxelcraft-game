@@ -150,6 +150,11 @@ const Sound = {
       case 'zombie': this.formant(dest, t, 1.2, 96, 74, [[350, 4, 1], [900, 5, 0.4]], 0.35, 3); this.burst(dest, t, 1.1, 'bandpass', 500, 2, 0.18, 0.25); break;
       case 'spider': this.burst(dest, t, 0.45, 'highpass', 3600, 0.8, 0.28, 0.06); this.grains(dest, t + 0.1, 10, 0.35, 'bandpass', 1500, 2600, 4, 0.3); break;
       case 'drip': this.tone(dest, t, 0.12, 'sine', 1600, 900, 0.05); break;
+      case 'door':
+        this.body(dest, t, 0.09, [180 + Math.random() * 40, 420], 8, 0.5);
+        this.burst(dest, t + (opts.open ? 0.02 : 0.07), 0.14, 'bandpass', opts.open ? 900 : 600, 2, 0.18, 0.02);
+        if (!opts.open) this.body(dest, t + 0.1, 0.06, [260, 700], 9, 0.4);
+        break;
     }
   },
   // ── ambience ──
@@ -165,6 +170,7 @@ const Sound = {
     this.cave = this.loop('lowpass', 110, 1.2);
     this.rain = this.loop('bandpass', 2600, 0.4);
     this.lava = this.loop('lowpass', 300, 1);
+    this.stream = this.loop('bandpass', 1300, 0.5);
   },
   // state: {outdoor 0..1, depth 0..1, rain 0..1, underwater, height, lava 0..1}
   updateAmbient(st, dt, listener) {
@@ -177,6 +183,8 @@ const Sound = {
     set(this.cave, st.depth * 0.25);
     set(this.rain, st.rain * (0.08 + st.outdoor * 0.25));
     set(this.lava, st.lava * 0.25);
+    set(this.stream, (st.water || 0) * 0.12);
+    if (st.lava > 0.1 && Math.random() < dt * 1.5 * st.lava) this.burst(this.bus.ambient, t + 0.02, 0.05, 'bandpass', 300 + Math.random() * 500, 3, 0.12 * st.lava, 0.004); // lava pops
     this.underwater.frequency.setTargetAtTime(st.underwater ? 700 : 22000, t, 0.08);
     this.sfxSend.gain.setTargetAtTime(0.04 + st.depth * 0.4, t, 0.5);
     if (st.depth > 0.5 && Math.random() < dt * 0.25) this.play('drip', { vol: 0.5 + Math.random() * 0.5 });

@@ -83,7 +83,14 @@ function startPreview() {
 function setWorld(w) {
   if (G.world) for (const c of G.world.chunks.values()) G.renderer.freeChunk(c);
   Workers.cancel(() => true);
-  G.world = w; G.mobs = []; G.drops = []; G.colCache.clear(); G.weather.drops = [];
+  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.colCache.clear(); G.weather.drops = [];
+  w.onFall = (x, y, z, id, meta) => G.falling.push({ id, meta, x: x + 0.5, y, z: z + 0.5, vx: 0, vy: 0, vz: 0, w: 0.98, h: 0.98, age: 0 });
+  w.onDecay = (x, y, z, id, meta) => {
+    if (G.player && G.mode === 'survival') for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5));
+    if (Math.random() < 0.5) burst(x + 0.5, y + 0.5, z + 0.5, BLOCKS[id].tex[1], 4);
+  };
+  w.onWash = (x, y, z, id, meta) => { if (G.player) for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5)); };
+  w.onHarden = (x, y, z) => { Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.6 }); burst(x + 0.5, y + 1, z + 0.5, WHITE_TILE, 8, { color: [0.7, 0.7, 0.7], vy: 1.5, grav: -2, life: 0.9 }); };
   G.renderer.particles.list = [];
   G.renderer.buildClouds(w.seed, Settings.d.clouds);
 }
@@ -92,9 +99,9 @@ function setWorld(w) {
 function dispatchMesh(c, prio) {
   const w = G.world, S = Settings.d;
   c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
-  const chunks = [];
-  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) chunks.push(w.getChunk(c.cx + dx, c.cz + dz).b);
-  Workers.run('mesh', { chunks, meta: c.m, cx: c.cx, cz: c.cz, seed: w.seed, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
+  const chunks = [], metas = [];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = w.getChunk(c.cx + dx, c.cz + dz); chunks.push(n.b); metas.push(n.m); }
+  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
     c.meshing = false;
     if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
     G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
@@ -129,7 +136,7 @@ async function startWorld(o) {
   const w = G.world;
   G.worldId = o.id; G.worldName = o.name; G.created = o.created || Date.now();
   G.mode = o.mode; G.rules = Object.assign({ difficulty: 'normal', keepInventory: true }, o.rules || (save && save.rules) || {});
-  G.inv = new Inventory(36); G.sel = 0; G.time = 0.03; G.day = 1; G.mobs = []; G.drops = []; G.lastDeath = null; G.lastBiome = -1;
+  G.inv = new Inventory(36); G.sel = 0; G.time = 0.03; G.day = 1; G.mobs = []; G.drops = []; G.falling = []; G.lastDeath = null; G.lastBiome = -1;
   G.weather = { rain: 0, target: 0, timer: 300 + Math.random() * 400, flash: 0, thunderT: 0, drops: [] };
   G.spawn = w.gen.findSpawn();
   G.player = newPlayer(G.spawn.x, G.spawn.h + 1, G.spawn.z);
@@ -518,16 +525,20 @@ function removeBlockAt(x, y, z, byPlayer) {
   const k = `${x},${y},${z}`;
   if (id === B.FURNACE || id === B.FURNACE_LIT) { const f = w.furnaces.get(k); if (f) for (const s of [f.input, f.fuel, f.output]) if (s) G.drops.push(makeDrop(s.id, s.count, ...at, s.dur)); w.furnaces.delete(k); }
   if (id === B.CHEST) { const c = w.chests.get(k); if (c) for (const s of c.slots) if (s) G.drops.push(makeDrop(s.id, s.count, ...at, s.dur)); w.chests.delete(k); }
-  let fill = 0;
-  for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) if (w.getBlock(x + dx, y + dy, z + dz) === B.WATER) fill = B.WATER;
-  w.setBlock(x, y, z, fill);
-  burst(x + 0.5, y + 0.5, z + 0.5, BLOCKS[id].tex[1], 18);
+  w.setBlock(x, y, z, 0); // neighbouring water flows in by itself
+  burst(x + 0.5, y + 0.5, z + 0.5, id === B.DOOR ? TILE.door_bottom : BLOCKS[id].tex[1], 18);
+  // a door is two blocks: take the other half with it
+  if (id === B.DOOR) { const oy = meta & DOOR_TOP ? y - 1 : y + 1; if (w.getBlock(x, oy, z) === B.DOOR) w.setBlock(x, oy, z, 0); }
   // things that were resting on or hanging from this block break too
   const above = w.getBlock(x, y + 1, z);
-  if (above && BLOCKS[above].support && (BLOCKS[above].support !== 'attach' || w.getMeta(x, y + 1, z) === 0)) removeBlockAt(x, y + 1, z, false);
+  const aSup = above && BLOCKS[above].support;
+  if (aSup && aSup !== 'wall' && (aSup !== 'attach' || w.getMeta(x, y + 1, z) === 0)) removeBlockAt(x, y + 1, z, false);
   for (let f = 0; f < 4; f++) {
     const [dx, dz] = FACING_DIR[f], nx = x - dx, nz = z - dz;
     if (w.getBlock(nx, y, nz) === B.TORCH && w.getMeta(nx, y, nz) === f + 1) removeBlockAt(nx, y, nz, false);
+    // ladders hang on the wall behind them
+    const lx = x + dx, lz = z + dz;
+    if (w.getBlock(lx, y, lz) === B.LADDER && (w.getMeta(lx, y, lz) & 3) === f) removeBlockAt(lx, y, lz, false);
   }
 }
 function breakBlock(t) {
@@ -586,13 +597,14 @@ function updateUse(dt) {
     else if (kind === 'furnace') { if (!w.furnaces.has(k)) w.furnaces.set(k, newFurnace()); openContainer('furnace', { f: w.furnaces.get(k), fkey: k }); }
     else if (kind === 'chest') { if (!w.chests.has(k)) w.chests.set(k, { slots: new Array(27).fill(null) }); openContainer('chest', { chest: w.chests.get(k) }); }
     else if (kind === 'bed') sleepIn(t.x, t.y, t.z);
+    else if (kind === 'door') toggleDoor(t.x, t.y, t.z);
     return;
   }
   if (info && info.food && G.mode === 'survival') { if (eat(held)) G.swingT = 0.001; return; }
   // buckets
   if (held && held.id === I.BUCKET) {
     const d = lookDir(P), lh = raycastVoxel(w, P.x, eyeY(P), P.z, d[0], d[1], d[2], REACH, true);
-    if (lh && (lh.id === B.WATER || lh.id === B.LAVA)) {
+    if (lh && (lh.id === B.WATER || lh.id === B.LAVA) && lh.meta === 0) {
       w.setBlock(lh.x, lh.y, lh.z, 0);
       const full = lh.id === B.WATER ? I.WATER_BUCKET : I.LAVA_BUCKET;
       if (G.mode === 'survival') { held.count--; if (!held.count) G.inv.slots[G.sel] = mkStack(full); else give(full, 1); }
@@ -612,6 +624,7 @@ function updateUse(dt) {
   }
   const placeId = held ? (isBlockId(held.id) ? held.id : info && info.places) : 0;
   if (!placeId) return;
+  if (placeId === B.LADDER || placeId === B.DOOR) { placeSpecial(placeId, t, held, info); return; }
   let x = t.x + t.nx, y = t.y + t.ny, z = t.z + t.nz;
   const tb = BLOCKS[t.id];
   if (tb.replace && t.id !== B.WATER && t.id !== B.LAVA) { x = t.x; y = t.y; z = t.z; }
@@ -629,6 +642,7 @@ function updateUse(dt) {
     else return;
   } else if (!SUPPORT_OK(placeId, below)) return;
   if (pb.facing) meta = facingFromYaw(P.yaw);
+  if (LEAVES.includes(placeId)) meta = LEAF_PLAYER; // placed leaves never decay
   if (pb.solid) {
     if (boxOverlapsBlock(P, x, y, z)) return;
     for (const m of G.mobs) if (!m.dead && boxOverlapsBlock(m, x, y, z)) return;
@@ -640,6 +654,37 @@ function updateUse(dt) {
   consumePlaced(held, info);
   G.swingT = 0.001;
 }
+// ladders go on the side of a block, doors stand two blocks tall
+function placeSpecial(id, t, held, info) {
+  const w = G.world, P = G.player, tb = BLOCKS[t.id];
+  let x = t.x + t.nx, y = t.y + t.ny, z = t.z + t.nz;
+  if (tb.replace && !isLiquid(t.id)) { x = t.x; y = t.y; z = t.z; }
+  const free = (bx, by, bz) => { const c = w.getBlock(bx, by, bz); return by >= 0 && by < CH && (c === 0 || BLOCKS[c].replace); };
+  if (!free(x, y, z)) return;
+  if (id === B.LADDER) {
+    if (t.ny !== 0 || !T_OPAQUE[t.id]) return;
+    const f = FACING_DIR.findIndex(([dx, dz]) => dx === t.nx && dz === t.nz);
+    if (f < 0) return;
+    if (w.getBlock(x, y, z)) removeBlockAt(x, y, z, false);
+    w.setBlock(x, y, z, B.LADDER, f);
+  } else {
+    if (!free(x, y + 1, z) || !T_SOLID[w.getBlock(x, y - 1, z)]) return;
+    if (boxOverlapsBlock(P, x, y, z) || boxOverlapsBlock(P, x, y + 1, z)) return;
+    const f = facingFromYaw(P.yaw);
+    for (const yy of [y, y + 1]) if (w.getBlock(x, yy, z)) removeBlockAt(x, yy, z, false);
+    w.setBlock(x, y, z, B.DOOR, f); w.setBlock(x, y + 1, z, B.DOOR, f | DOOR_TOP);
+  }
+  Sound.play('place', { mat: 'wood', pos: [x + 0.5, y + 0.5, z + 0.5] });
+  consumePlaced(held, info);
+  G.swingT = 0.001;
+}
+function toggleDoor(x, y, z) {
+  const w = G.world, m = w.getMeta(x, y, z), by = m & DOOR_TOP ? y - 1 : y;
+  const open = !(w.getMeta(x, by, z) & DOOR_OPEN);
+  for (const yy of [by, by + 1]) if (w.getBlock(x, yy, z) === B.DOOR) w.setMeta(x, yy, z, (w.getMeta(x, yy, z) & ~DOOR_OPEN) | (open ? DOOR_OPEN : 0));
+  Sound.play('door', { pos: [x + 0.5, by + 1, z + 0.5], open });
+  G.swingT = 0.001;
+}
 function consumePlaced(held, info) {
   if (G.mode !== 'survival') return;
   if (info && info.empties) { G.inv.slots[G.sel] = mkStack(info.empties); }
@@ -648,6 +693,13 @@ function consumePlaced(held, info) {
 }
 
 // ── player movement ──
+function onClimbable(w, e) {
+  const hw = e.w / 2 + 0.02;
+  for (let y = Math.floor(e.y); y <= Math.floor(e.y + e.h * 0.9); y++) for (const [ox, oz] of [[-hw, -hw], [hw, -hw], [-hw, hw], [hw, hw], [0, 0]]) {
+    if (BLOCKS[w.getBlock(Math.floor(e.x + ox), y, Math.floor(e.z + oz))].climb) return true;
+  }
+  return false;
+}
 function updatePlayer(dt) {
   const P = G.player, w = G.world, S = Settings.d;
   if (!w.isReady(Math.floor(P.x), Math.floor(P.z))) return;
@@ -668,10 +720,18 @@ function updatePlayer(dt) {
   let mx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * str, mz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * str;
   const ml = Math.hypot(mx, mz); if (ml > 0) { mx /= ml; mz /= ml; }
   const a = 1 - Math.exp(-(P.onGround || P.flying || P.liquid ? 14 : 4) * dt);
-  P.vx += (mx * speed + P.kbx - P.vx) * a; P.vz += (mz * speed + P.kbz - P.vz) * a;
+  // flowing water carries you along
+  const cur = !P.flying && P.liquid ? w.flowAt(Math.floor(P.x), Math.floor(P.y + 0.3), Math.floor(P.z)) : null;
+  const cx = cur ? cur[0] * (P.liquid === 'lava' ? 0.6 : 1.8) : 0, cz = cur ? cur[2] * (P.liquid === 'lava' ? 0.6 : 1.8) : 0;
+  P.vx += (mx * speed + P.kbx + cx - P.vx) * a; P.vz += (mz * speed + P.kbz + cz - P.vz) * a;
   P.kbx *= Math.pow(0.01, dt); P.kbz *= Math.pow(0.01, dt);
   const jump = !ui && act('jump'), down = !ui && act('sprint');
-  if (P.flying) {
+  const onLadder = !P.flying && onClimbable(w, P);
+  if (onLadder) {
+    // climb with forward or jump, hold sneak to stay put, otherwise slide down slowly
+    P.vy = jump || (fwd > 0 && P.hitWall) ? 3 : P.sneak ? 0 : Math.max(P.vy - GRAVITY * dt, -2.2);
+    P.fallStart = P.y;
+  } else if (P.flying) {
     const target = (jump ? 8 : 0) - (down ? 8 : 0);
     P.vy += (target - P.vy) * (1 - Math.exp(-12 * dt));
   } else if (P.liquid) {
@@ -807,6 +867,25 @@ function updateDrops(dt) {
     if (d.age > 300 || d.y < -20 || liquidAt(w, d, 0.1) === 'lava') d.gone = true;
   }
   G.drops = G.drops.filter((d) => !d.gone);
+}
+// sand and gravel coming down
+function updateFalling(dt) {
+  const w = G.world, P = G.player;
+  for (const f of G.falling) {
+    f.age += dt;
+    f.vy = Math.max(f.vy - GRAVITY * dt, -TERMINAL);
+    moveEntity(w, f, dt);
+    const L = w.light(Math.floor(f.x), Math.floor(f.y + 0.5), Math.floor(f.z)); f.sky = L.sky / 15; f.blk = L.blk / 15;
+    if (!f.onGround && f.age < 20 && f.y > -5) continue;
+    f.gone = true;
+    const x = Math.floor(f.x), y = Math.floor(f.y + 0.02), z = Math.floor(f.z), cur = w.getBlock(x, y, z);
+    if (f.y > 0 && passable(cur) && !(P && boxOverlapsBlock(P, x, y, z))) {
+      if (cur) removeBlockAt(x, y, z, false);
+      w.setBlock(x, y, z, f.id, f.meta);
+      Sound.play('place', { mat: BLOCKS[f.id].sound, pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.7 });
+    } else if (G.mode === 'survival') G.drops.push(makeDrop(f.id, 1, f.x, f.y + 0.5, f.z));
+  }
+  if (G.falling.length) G.falling = G.falling.filter((f) => !f.gone);
 }
 function randomTicks(dt) {
   const w = G.world, P = G.player, pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
@@ -944,6 +1023,8 @@ function frame(now) {
         G.time += dt / DAY_LENGTH;
         if (G.time >= 1) { G.time -= 1; G.day++; }
         updateFurnaces(dt);
+        w.tick(dt, 300);
+        updateFalling(dt);
         if (G.state === 'inv') UI.updateFurnaceUI();
         updatePlayer(dt);
         randomTicks(dt);
@@ -980,7 +1061,7 @@ function frame(now) {
   const zoom = P && G.state === 'play' && act('zoom');
   const fov = zoom ? S.fov / 3.5 : S.fov + (P ? P.fov : 0);
   r.render({
-    cam, fov, world: w, mobs: G.mobs, drops: G.drops, daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
+    cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
     sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain,
     fogNear: R * 0.55 * rainFog, fogFar: R * 0.95 * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
@@ -997,7 +1078,7 @@ function frame(now) {
   if (Sound.ready) {
     Sound.updateAmbient({
       outdoor: P ? camL.sky / 15 : 1, depth: P && camL.sky <= 3 && cam.y < 44 ? 1 : 0, rain: G.weather.rain * (S.weather ? 1 : 0), underwater, height: cam.y, daylight: G.sky.daylight,
-      lava: 0,
+      lava: P ? nearLiquid(B.LAVA, cam) : 0, water: P ? nearLiquid(B.WATER, cam, true) : 0,
     }, dt, { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw });
   }
   // performance tracking & dynamic resolution
@@ -1021,6 +1102,22 @@ function frame(now) {
     }
   }
   if (P && (G.debug || S.showCoords)) hudText(cam, camL);
+}
+// how much lava (or flowing water) is around the camera, 0..1, sampled a few times a second
+function nearLiquid(id, cam, flowingOnly) {
+  const key = id + (flowingOnly ? 'f' : '');
+  G.liqT = G.liqT || {};
+  const c = G.liqT[key];
+  if (c && G.renderTime - c.t < 0.4) return c.v;
+  const w = G.world, x0 = Math.floor(cam.x), y0 = Math.floor(cam.y), z0 = Math.floor(cam.z);
+  let n = 0;
+  for (let i = 0; i < 160; i++) {
+    const x = x0 + Math.floor(Math.random() * 17) - 8, y = y0 + Math.floor(Math.random() * 11) - 5, z = z0 + Math.floor(Math.random() * 17) - 8;
+    if (w.getBlock(x, y, z) === id && (!flowingOnly || w.getMeta(x, y, z) !== 0)) n++;
+  }
+  const v = clamp(n / 12, 0, 1);
+  G.liqT[key] = { t: G.renderTime, v: c ? lerp(c.v, v, 0.5) : v };
+  return G.liqT[key].v;
 }
 function hudText(cam, camL) {
   const P = G.player, w = G.world, facing = ['north', 'west', 'south', 'east'][((Math.round(P.yaw / (Math.PI / 2)) % 4) + 4) % 4];

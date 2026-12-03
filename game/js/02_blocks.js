@@ -10,7 +10,8 @@ const TILE_NAMES = [
   'pine_leaves', 'pine_leaves_o', 'pine_planks', 'tall_grass', 'red_flower', 'yellow_flower', 'blue_flower', 'dead_bush', 'oak_sapling', 'birch_sapling',
   'pine_sapling', 'torch', 'lantern', 'chest_top', 'chest_side', 'chest_front', 'bed_top', 'bed_side', 'clay', 'bricks',
   'wool_white', 'wool_red', 'wool_yellow', 'wool_blue', 'farmland', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'hay_top',
-  'hay_side', 'lava', 'ice', 'mossy_cobble', 'iron_block', 'gold_block', 'diamond_block',
+  'hay_side', 'lava', 'ice', 'mossy_cobble', 'iron_block', 'gold_block', 'diamond_block', 'basalt_top', 'basalt_side', 'ladder',
+  'door_bottom', 'door_top',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -25,13 +26,13 @@ const B = {
   OAK_SAPLING: 35, BIRCH_SAPLING: 36, PINE_SAPLING: 37, TORCH: 38, LANTERN: 39, CHEST: 40, BEDROLL: 41,
   CLAY: 42, BRICKS: 43, WOOL: 44, WOOL_RED: 45, WOOL_YELLOW: 46, WOOL_BLUE: 47, FARMLAND: 48, WHEAT: 49, HAY: 50,
   LAVA: 51, ICE: 52, MOSSY_COBBLE: 53, COBBLE_SLAB: 54, PLANK_SLAB: 55, BRICK_SLAB: 56, SANDSTONE_SLAB: 57,
-  IRON_BLOCK: 58, GOLD_BLOCK: 59, DIAMOND_BLOCK: 60,
+  IRON_BLOCK: 58, GOLD_BLOCK: 59, DIAMOND_BLOCK: 60, BASALT: 61, LADDER: 62, DOOR: 63,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
   PORK: 130, COOKED_PORK: 131, FLESH: 132, APPLE: 133, BEEF: 134, STEAK: 135, MUTTON: 136, COOKED_MUTTON: 137,
   LEATHER: 138, STRING: 139, BUCKET: 140, WATER_BUCKET: 141, LAVA_BUCKET: 142, SHEARS: 143,
-  RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146,
+  RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -43,6 +44,12 @@ const BOX = {
   torch: [7 / 16, 0, 7 / 16, 9 / 16, 10 / 16, 9 / 16], lantern: [5 / 16, 0, 5 / 16, 11 / 16, 9 / 16, 11 / 16],
   plant: [0.18, 0, 0.18, 0.82, 0.8, 0.82], crop: [0, 0, 0, 1, 0.35, 1], liquid: [0, 0, 0, 1, 0.875, 1],
 };
+
+// thin plate against one side of the cell; s is the direction the plate faces (FACING order)
+const PLATE = (t) => [[0, 0, 0, 1, 1, t], [1 - t, 0, 0, 1, 1, 1], [0, 0, 1 - t, 1, 1, 1], [0, 0, 0, t, 1, 1]];
+const LADDER_BOX = PLATE(2 / 16), DOOR_BOX = PLATE(3 / 16);
+// door meta: bits 0-1 facing, bit 2 open, bit 3 top half
+const DOOR_OPEN = 4, DOOR_TOP = 8;
 
 const BLOCKS = [];
 function defBlock(id, name, o) {
@@ -57,14 +64,14 @@ function defBlock(id, name, o) {
     id, name, tex, model,
     hard: o.hard ?? 1, tool: o.tool || null, tier: o.tier || 0,
     drop: o.drop === undefined ? id : o.drop,
-    solid: o.solid ?? !['cross', 'crop', 'torch', 'liquid'].includes(model),
+    solid: o.solid ?? !['cross', 'crop', 'torch', 'liquid', 'ladder'].includes(model),
     opaque: o.opaque ?? (cubeLike && (o.layer || 0) === 0),
-    layer: o.layer ?? (['cross', 'crop', 'torch'].includes(model) ? 1 : 0),
-    box: o.box || BOX[{ slab: 'slab', farmland: 'farmland', chest: 'chest', bed: 'bed', torch: 'torch', lantern: 'lantern', cross: 'plant', crop: 'crop', liquid: 'liquid' }[model]] || BOX.full,
+    layer: o.layer ?? (['cross', 'crop', 'torch', 'ladder', 'door'].includes(model) ? 1 : 0),
+    box: o.box || (model === 'ladder' ? LADDER_BOX[0] : model === 'door' ? DOOR_BOX[0] : null) || BOX[{ slab: 'slab', farmland: 'farmland', chest: 'chest', bed: 'bed', torch: 'torch', lantern: 'lantern', cross: 'plant', crop: 'crop', liquid: 'liquid' }[model]] || BOX.full,
     emit: o.emit || 0, atten: o.atten || 0, tint: o.tint || null, wave: o.wave || 0,
     interact: o.interact || null, fuel: o.fuel || 0, sound: o.sound || 'stone',
     support: o.support || null, replace: !!o.replace, facing: !!o.facing, fullDrop: o.fullDrop,
-    hidden: !!o.hidden, slabOf: o.slabOf || 0,
+    hidden: !!o.hidden, slabOf: o.slabOf || 0, climb: !!o.climb, falls: !!o.falls,
   };
 }
 const SOIL = [B.GRASS, B.DIRT, B.SNOW_GRASS, B.FARMLAND];
@@ -73,7 +80,7 @@ defBlock(B.GRASS, 'Grass Block', { tex: ['grass_top', 'grass_side', 'dirt'], har
 defBlock(B.DIRT, 'Dirt', { tex: 'dirt', hard: 0.5, tool: 'shovel', sound: 'gravel' });
 defBlock(B.STONE, 'Stone', { tex: 'stone', hard: 1.5, tool: 'pickaxe', tier: 1, drop: B.COBBLE });
 defBlock(B.COBBLE, 'Cobblestone', { tex: 'cobble', hard: 2, tool: 'pickaxe', tier: 1 });
-defBlock(B.SAND, 'Sand', { tex: 'sand', hard: 0.5, tool: 'shovel', sound: 'sand' });
+defBlock(B.SAND, 'Sand', { tex: 'sand', hard: 0.5, tool: 'shovel', sound: 'sand', falls: true });
 defBlock(B.WATER, 'Water', { tex: 'water', model: 'liquid', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, atten: 1, replace: true, sound: 'water', hidden: true });
 defBlock(B.LOG, 'Oak Log', { tex: ['oak_log_top', 'oak_log', 'oak_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
 const leafDrop = (sap) => (r) => (r < 0.05 ? [[sap, 1]] : r < 0.1 ? [[I.APPLE, 1]] : r < 0.15 ? [[I.STICK, 1]] : []);
@@ -86,7 +93,7 @@ defBlock(B.GOLD_ORE, 'Gold Ore', { tex: 'gold_ore', hard: 3, tool: 'pickaxe', ti
 defBlock(B.DIAMOND_ORE, 'Diamond Ore', { tex: 'diamond_ore', hard: 3, tool: 'pickaxe', tier: 3, drop: I.DIAMOND });
 defBlock(B.SNOW_GRASS, 'Snowy Grass', { tex: ['snow', 'snow_side', 'dirt'], hard: 0.6, tool: 'shovel', drop: B.DIRT, sound: 'snow' });
 defBlock(B.CACTUS, 'Cactus', { tex: ['cactus_top', 'cactus_side', 'cactus_top'], hard: 0.4, sound: 'cloth', support: [B.SAND, B.CACTUS] });
-defBlock(B.GRAVEL, 'Gravel', { tex: 'gravel', hard: 0.6, tool: 'shovel', sound: 'gravel' });
+defBlock(B.GRAVEL, 'Gravel', { tex: 'gravel', hard: 0.6, tool: 'shovel', sound: 'gravel', falls: true });
 defBlock(B.TABLE, 'Crafting Table', { tex: ['table_top', 'table_side', 'oak_planks', 'table_front'], hard: 2.5, tool: 'axe', interact: 'table', fuel: 6, sound: 'wood', facing: true });
 defBlock(B.FURNACE, 'Furnace', { tex: ['furnace_top', 'furnace_side', 'furnace_top', 'furnace_front'], hard: 3.5, tool: 'pickaxe', tier: 1, interact: 'furnace', facing: true });
 defBlock(B.GLASS, 'Glass', { tex: 'glass', hard: 0.3, opaque: false, layer: 1, drop: 0, sound: 'glass' });
@@ -132,6 +139,10 @@ defBlock(B.SANDSTONE_SLAB, 'Sandstone Slab', { tex: ['sandstone_top', 'sandstone
 defBlock(B.IRON_BLOCK, 'Block of Iron', { tex: 'iron_block', hard: 4, tool: 'pickaxe', tier: 2, sound: 'metal' });
 defBlock(B.GOLD_BLOCK, 'Block of Gold', { tex: 'gold_block', hard: 4, tool: 'pickaxe', tier: 3, sound: 'metal' });
 defBlock(B.DIAMOND_BLOCK, 'Block of Diamond', { tex: 'diamond_block', hard: 4.5, tool: 'pickaxe', tier: 3, sound: 'metal' });
+defBlock(B.BASALT, 'Basalt', { tex: ['basalt_top', 'basalt_side', 'basalt_top'], hard: 3, tool: 'pickaxe', tier: 1 });
+defBlock(B.LADDER, 'Ladder', { tex: 'ladder', model: 'ladder', hard: 0.4, tool: 'axe', opaque: false, fuel: 2, sound: 'wood', support: 'wall', climb: true });
+defBlock(B.DOOR, 'Wooden Door', { tex: 'door_bottom', model: 'door', hard: 1.5, tool: 'axe', opaque: false, sound: 'wood', interact: 'door', support: 'door', hidden: true,
+  drop: () => [[I.DOOR, 1]] });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -139,6 +150,22 @@ for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id 
 const T_OPAQUE = new Uint8Array(256), T_EMIT = new Uint8Array(256), T_ATT = new Uint8Array(256), T_SOLID = new Uint8Array(256);
 for (const b of BLOCKS) { T_OPAQUE[b.id] = b.opaque ? 1 : 0; T_EMIT[b.id] = b.emit; T_ATT[b.id] = b.atten; T_SOLID[b.id] = b.solid ? 1 : 0; }
 T_OPAQUE[B.LAVA] = 1; // lava is a light source that light can't pass through
+const isLiquid = (id) => id === B.WATER || id === B.LAVA;
+// collision / selection box for a block, which for ladders and doors depends on its meta
+function blockBox(id, meta) {
+  const b = BLOCKS[id];
+  if (b.model === 'ladder') return LADDER_BOX[meta & 3];
+  if (b.model === 'door') return DOOR_BOX[meta & DOOR_OPEN ? (meta + 1) & 3 : meta & 3];
+  return b.box;
+}
+// liquids: meta bits 0-2 = distance from a source (0 = source), bit 3 = falling
+const FLUID_MAX = { [B.WATER]: 7, [B.LAVA]: 3 }, FLUID_DELAY = { [B.WATER]: 0.25, [B.LAVA]: 1.5 }, FALLING = 8;
+// surface height of a liquid cell from its meta (1 when falling)
+function fluidHeight(id, meta) {
+  if (meta & FALLING) return 1;
+  const l = meta & 7;
+  return id === B.LAVA ? (8 - l * 2) / 9 : (8 - l) / 9;
+}
 
 // ── items ──
 const TOOL_TYPES = ['pickaxe', 'axe', 'shovel', 'sword'];
@@ -180,6 +207,7 @@ defItem(I.SHEARS, 'Shears', { stack: 1, tool: { type: 'shears', tier: 3 }, dur: 
 defItem(I.RED_DYE, 'Red Dye');
 defItem(I.YELLOW_DYE, 'Yellow Dye');
 defItem(I.BLUE_DYE, 'Blue Dye');
+defItem(I.DOOR, 'Wooden Door', { stack: 16, places: B.DOOR, fuel: 4 });
 for (let tier = 1; tier <= 4; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;
@@ -239,6 +267,6 @@ const FACING_FACE = [4, 1, 5, 0];
 Object.assign(globalThis, {
   CS, CH, SEA, VOL, TILE_NAMES, TILE, ATLAS_COLS, CRACK_BASE, ITEM_TILE_BASE, B, I, LOGS, PLANKS, LEAVES, WOOLS, BOX, BLOCKS, BLOCK_COUNT,
   T_OPAQUE, T_EMIT, T_ATT, T_SOLID, TOOL_TYPES, TIER_NAMES, TIER_SPEED, TIER_DUR, toolId, ARMOR_MATS, ARMOR_PIECES, armorId,
-  ITEMS, isBlockId, itemInfo, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
+  ITEMS, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
 });
 }, true);

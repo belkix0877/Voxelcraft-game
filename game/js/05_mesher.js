@@ -42,11 +42,26 @@ function cropTile(meta) { return TILE[meta >= 7 ? 'wheat3' : meta >= 4 ? 'wheat2
 
 function newLayer() { return { pos: [], uv: [], col: [], lit: [], idx: [] }; }
 
-// d: {chunks:[9 block arrays], meta: centre meta, cx, cz, seed, opts:{smooth, ao, fancy}}
+// d: {chunks:[9 block arrays], metas:[9 meta arrays], cx, cz, seed, opts:{smooth, ao, fancy}}
 function meshJob(d) {
   const vol = buildVolume(d.chunks);
+  const mvol = d.metas ? buildVolume(d.metas) : null;
   const { sky, blk } = computeLight(vol);
-  const meta = d.meta, opts = d.opts || {};
+  const meta = d.metas ? d.metas[4] : d.meta, opts = d.opts || {};
+  const MV = (x, y, z) => (mvol && y >= 0 && y < CH ? mvol[x + z * PW + y * PA] : 0);
+  // liquid surface height at a top corner, averaged over the 4 cells that share it
+  const cornerH = (id, cx, y, cz) => {
+    let sum = 0, wsum = 0;
+    for (let k = 0; k < 4; k++) {
+      const x = cx - (k & 1), z = cz - (k >> 1), nb = V(x, y, z);
+      if (nb === id) {
+        if (V(x, y + 1, z) === id) return 1;
+        const h = fluidHeight(id, MV(x, y, z)), wt = h >= 0.8 ? 10 : 1;
+        sum += h * wt; wsum += wt;
+      } else if (!T_SOLID[nb]) wsum += 1;
+    }
+    return wsum ? sum / wsum : 0.875;
+  };
   const smooth = opts.smooth !== false, useAO = opts.ao !== false, fancy = opts.fancy !== false;
   const gen = worldGenFor(d.seed);
   const tints = new Float32Array(CS * CS * 3);
@@ -111,6 +126,7 @@ function meshJob(d) {
       const ax = onEdge ? vx + n[0] : vx, ay = onEdge ? y + n[1] : y, az = onEdge ? vz + n[2] : vz;
       sampleCorners(F, ax, ay, az, useAO && onEdge);
       let tile = f === frontFace ? bl.tex[3] : f === 2 ? bl.tex[0] : f === 3 ? bl.tex[2] : bl.tex[1];
+      if (id === B.DOOR) tile = TILE[m & DOOR_TOP ? 'door_top' : 'door_bottom'];
       if (!fancy && LEAF_FAST[id]) tile = TILE[LEAF_FAST[id]];
       const [u0, v0, u1, v1] = tileRect(tile);
       for (let k = 0; k < 4; k++) {
@@ -135,8 +151,8 @@ function meshJob(d) {
     if (id === B.WHEAT && m < 7) ticks.push(ci);
     else if (id === B.OAK_SAPLING || id === B.BIRCH_SAPLING || id === B.PINE_SAPLING) ticks.push(ci);
     const model = bl.model;
-    if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern') {
-      emitBox(L, id, bl, x, y, z, vx, vz, bl.box, tint, m);
+    if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern' || model === 'ladder' || model === 'door') {
+      emitBox(L, id, bl, x, y, z, vx, vz, blockBox(id, m), tint, m);
     } else if (model === 'cross' || model === 'crop') {
       const s = skyAt(vx, y, vz), bk = blkAt(vx, y, vz);
       for (let k = 0; k < 4; k++) { ao[k] = 3; ls[k] = s; lb[k] = bk; }
@@ -183,22 +199,26 @@ function meshJob(d) {
         }
       }
     } else if (model === 'liquid') {
-      const above = V(vx, y + 1, vz), lowered = above !== id;
-      const lava = id === B.LAVA;
+      const lava = id === B.LAVA, covered = V(vx, y + 1, vz) === id;
+      // corner heights in FACES corner order is looked up per vertex below
+      const h00 = covered ? 1 : cornerH(id, vx, y, vz), h10 = covered ? 1 : cornerH(id, vx + 1, y, vz);
+      const h01 = covered ? 1 : cornerH(id, vx, y, vz + 1), h11 = covered ? 1 : cornerH(id, vx + 1, y, vz + 1);
+      const topH = (cx, cz) => (cx ? (cz ? h11 : h10) : (cz ? h01 : h00));
       const [u0, v0, u1, v1] = tileRect(bl.tex[0]);
       for (let f = 0; f < 6; f++) {
         const F = FACES[f], n = F.n;
         const nb = V(vx + n[0], y + n[1], vz + n[2]);
-        if (nb === id || (nb && T_OPAQUE[nb])) continue;
+        if (nb === id) continue;
+        if (f === 2 ? covered : nb && T_OPAQUE[nb]) continue;
         sampleCorners(F, vx + n[0], y + n[1], vz + n[2], false);
         if (lava) for (let k = 0; k < 4; k++) lb[k] = 15;
         for (let k = 0; k < 4; k++) {
           const c = F.c[k];
-          const py = c[1] ? (lowered ? 0.875 : 1) : 0;
+          const py = c[1] ? topH(c[0], c[2]) : 0;
           P[k * 3] = x + c[0]; P[k * 3 + 1] = y + py; P[k * 3 + 2] = z + c[2];
-          const fuv = faceUV(f, c[0], c[1] ? (lowered ? 0.875 : 1) : 0, c[2]), fu = fuv[0], fv = fuv[1];
+          const fuv = faceUV(f, c[0], py, c[2]), fu = fuv[0], fv = fuv[1];
           UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
-          WV[k] = c[1] && lowered && !lava ? 3 : 0;
+          WV[k] = c[1] && py < 0.99 && !lava ? 3 : 0;
         }
         pushQuad(L, P, UV, lava ? 1 : F.shade, WHITE, WV, false);
       }

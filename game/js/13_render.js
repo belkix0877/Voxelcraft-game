@@ -125,6 +125,11 @@ class Renderer {
     }
     return (cache[id] = { mesh: this.g.mesh(geo), kind });
   }
+  fallMesh(id) {
+    this.falls = this.falls || {};
+    if (!this.falls[id]) this.falls[id] = this.g.mesh(boxGeo(geoNew(), -0.5, 0, -0.5, 0.5, 1, 0.5, [1, 1, 1], BLOCKS[id].tex));
+    return this.falls[id];
+  }
   // writes camera-facing quads into a dynamic geometry; returns quad count
   billboards(geo, list, cam, max, fn) {
     const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
@@ -227,6 +232,12 @@ class Renderer {
       g.draw(im.mesh, m);
       if (d.count > 1) g.draw(im.mesh, M4.mul(m, M4.trans(0.06, 0.05, -0.06)));
     }
+    // falling sand and gravel: full-size blocks
+    for (const f of s.falling) {
+      const fm = this.fallMesh(f.id);
+      g.light(f.sky ?? 1, f.blk ?? 0);
+      g.draw(fm, M4.trans(f.x, f.y, f.z));
+    }
     // particles
     const pr = this.particles;
     const np = this.billboards(this.pGeo, pr.list, c, MAX_PARTICLES, (p) => {
@@ -262,7 +273,7 @@ class Renderer {
 
     // target outline + cracks
     if (s.target) {
-      const t = s.target, bx = BLOCKS[t.id].box;
+      const t = s.target, bx = blockBox(t.id, t.meta || 0);
       const T = M4.chain(M4.trans(t.x + bx[0] - 0.002, t.y + bx[1] - 0.002, t.z + bx[2] - 0.002), M4.scale(bx[3] - bx[0] + 0.004, bx[4] - bx[1] + 0.004, bx[5] - bx[2] + 0.004));
       if (s.crack >= 0) {
         gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthMask(false);

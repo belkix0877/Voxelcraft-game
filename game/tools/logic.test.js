@@ -118,5 +118,91 @@ ok(picked, 'dropped item gets picked up');
 // rle with meta round trip
 const s = V.rleEncode(c0.m); ok(V.rleDecode(s, V.VOL).every((v, i) => v === c0.m[i]), 'meta rle');
 
+// ── v4: world simulation ──
+function flatWorld() {
+  const fw = new V.World(7);
+  for (let cz = -1; cz <= 1; cz++) for (let cx = -1; cx <= 1; cx++) {
+    const c = new V.Chunk(cx, cz); c.b = new Uint8Array(V.VOL); c.m = new Uint8Array(V.VOL); c.ready = true;
+    for (let i = 0; i < 16 * 16 * 10; i++) c.b[i] = B.STONE; // ground y 0..9
+    fw.chunks.set(cx + ',' + cz, c);
+  }
+  return fw;
+}
+const run = (fw, secs) => { for (let t = 0; t < secs; t += 0.05) fw.tick(0.05, 10000); };
+let fw = flatWorld();
+fw.setBlock(8, 10, 8, B.WATER, 0);
+run(fw, 6);
+ok(fw.getBlock(15, 10, 8) === B.WATER && fw.getMeta(15, 10, 8) === 7, 'water spreads 7 blocks');
+ok(fw.getBlock(16, 10, 8) === 0, 'water stops after 7');
+ok(fw.getBlock(10, 10, 10) === B.WATER && fw.getMeta(10, 10, 10) === 4, 'water spreads in a diamond');
+fw.setBlock(8, 10, 8, 0);
+run(fw, 8);
+let wet = 0; for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (fw.getBlock(x, 10, z)) wet++;
+ok(wet === 0, `flowing water dries up without its source (${wet} left)`);
+// infinite source: two sources fill the gap between them
+fw.setBlock(4, 10, 4, B.STONE); fw.setBlock(4, 10, 6, B.STONE); fw.setBlock(3, 10, 5, B.STONE);
+fw.setBlock(5, 10, 4, B.WATER, 0); fw.setBlock(5, 10, 6, B.WATER, 0);
+run(fw, 3);
+ok(fw.getBlock(5, 10, 5) === B.WATER && fw.getMeta(5, 10, 5) === 0, 'two sources make a third');
+// water pours down a hole and fills it
+fw = flatWorld();
+fw.setBlock(8, 9, 8, 0); fw.setBlock(8, 8, 8, 0);
+fw.setBlock(8, 11, 8, B.WATER, 0);
+run(fw, 3);
+ok(fw.getBlock(8, 10, 8) === B.WATER && (fw.getMeta(8, 10, 8) & V.FALLING), 'water falls');
+ok(fw.getBlock(8, 8, 8) === B.WATER, 'water reaches the bottom of a hole');
+ok(fw.flowAt(8, 10, 8)[1] === -1, 'falling water pushes down');
+// lava meets water
+fw = flatWorld();
+fw.setBlock(4, 10, 4, B.LAVA, 0); run(fw, 0.5);
+fw.setBlock(6, 10, 4, B.WATER, 0); run(fw, 4);
+ok(fw.getBlock(4, 10, 4) === B.BASALT, 'lava source touching water becomes basalt');
+ok(fw.getBlock(5, 10, 4) === B.COBBLE || fw.getBlock(5, 10, 4) === B.WATER, 'flowing lava cools into cobblestone');
+// plants wash away
+fw = flatWorld(); let washed = 0; fw.onWash = () => washed++;
+fw.setBlock(9, 10, 8, B.RED_FLOWER); fw.setBlock(8, 10, 8, B.WATER, 0); run(fw, 1);
+ok(washed === 1 && fw.getBlock(9, 10, 8) === B.WATER, 'water washes flowers away');
+// sand falls
+fw = flatWorld();
+fw.setBlock(3, 14, 3, B.SAND); fw.setBlock(3, 13, 3, B.DIRT);
+fw.setBlock(3, 13, 3, 0); run(fw, 1);
+ok(fw.getBlock(3, 10, 3) === B.SAND && fw.getBlock(3, 14, 3) === 0, 'sand falls to the ground');
+fw.setBlock(3, 15, 3, B.GRAVEL); fw.setBlock(3, 16, 3, B.GRAVEL); fw.setBlock(3, 15, 3, B.GRAVEL); fw.poke(3, 15, 3); run(fw, 1);
+ok(fw.getBlock(3, 11, 3) === B.GRAVEL && fw.getBlock(3, 12, 3) === B.GRAVEL, 'a stack of gravel comes down in order');
+let falls = 0; fw.onFall = () => falls++; fw.setBlock(5, 12, 5, B.SAND); run(fw, 0.5);
+ok(falls === 1 && fw.getBlock(5, 12, 5) === 0, 'falling hook fires');
+// leaf decay
+fw = flatWorld();
+fw.gen.placeTree('oak', 8, 9, 8, (x, y, z, id, onlyAir) => { if (onlyAir && fw.getBlock(x, y, z)) return; fw.setBlock(x, y, z, id); });
+run(fw, 10);
+const leafCount = () => { let n = 0; for (let y = 10; y < 25; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (V.LEAVES.includes(fw.getBlock(x, y, z))) n++; return n; };
+const before = leafCount();
+let unsupported = 0; for (let y = 10; y < 25; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (V.LEAVES.includes(fw.getBlock(x, y, z)) && !fw.leafSupported(x, y, z)) unsupported++;
+ok(before > 20 && unsupported === 0, `a fresh tree keeps its leaves (${before} leaves)`);
+fw.setBlock(10, 16, 8, B.LEAVES, V.LEAF_PLAYER);
+for (let y = 10; y < 20; y++) if (fw.getBlock(8, y, 8) === B.LOG) fw.setBlock(8, y, 8, 0);
+run(fw, 10);
+ok(leafCount() === 1 && fw.getBlock(10, 16, 8) === B.LEAVES, `cut tree's leaves decay, placed leaves stay (${leafCount()} left)`);
+// natural trees in generated terrain are all supported
+let gl = 0, bad = 0;
+for (const c of w.chunks.values()) { const x0 = c.cx * 16, z0 = c.cz * 16; if (!w.neighboursReady(c.cx, c.cz)) continue;
+  for (let i = 0; i < V.VOL; i++) if (V.LEAVES.includes(c.b[i])) { gl++; if (!w.leafSupported(x0 + (i & 15), i >> 8, z0 + ((i >> 4) & 15))) bad++; } }
+ok(gl > 0 && bad === 0, `generated trees never decay on their own (${gl} leaves, ${bad} unsupported)`);
+// doors and ladders
+ok(V.blockBox(B.DOOR, 0)[5] < 0.2 && V.blockBox(B.DOOR, V.DOOR_OPEN)[0] > 0.8, 'door box rotates when opened');
+ok(V.blockBox(B.LADDER, 3)[3] < 0.2 && !V.BLOCKS[B.LADDER].solid && V.BLOCKS[B.LADDER].climb, 'ladder is a thin climbable plate');
+ok(V.matchRecipe([S(B.PLANKS), S(B.PLANKS), null, S(B.PLANKS), S(B.PLANKS), null, S(B.PLANKS), S(B.PLANKS), null], 3).id === I.DOOR, 'door recipe');
+fw = flatWorld();
+fw.setBlock(4, 10, 4, B.DOOR, 0); fw.setBlock(4, 11, 4, B.DOOR, V.DOOR_TOP);
+ok(fw.box(4, 10, 4)[5] < 0.3 + 4, 'closed door collides as a thin plate');
+// mesher handles the new shapes and sloped water
+fw.setBlock(6, 10, 6, B.WATER, 0); fw.setBlock(8, 10, 4, B.LADDER, 0); run(fw, 3);
+const ord = [], mts = []; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = fw.getChunk(dx, dz); ord.push(c.b); mts.push(c.m); }
+const fm = V.handleJob('mesh', { chunks: ord, metas: mts, cx: 0, cz: 0, seed: fw.seed, opts: {} });
+const wl = fm.layers[2]; let minY = 99, maxY = -1;
+for (let i = 1; i < wl.pos.length; i += 3) { if (wl.pos[i] > 10) { minY = Math.min(minY, wl.pos[i]); maxY = Math.max(maxY, wl.pos[i]); } }
+ok(wl.idx.length > 0 && maxY - minY > 0.3, `water surface slopes (${minY.toFixed(2)}..${maxY.toFixed(2)})`);
+ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh indices in range');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

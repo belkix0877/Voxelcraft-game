@@ -258,6 +258,15 @@ function paintHD(ctx) {
     const rivet = [[4, 4], [27, 4], [4, 27], [27, 27]].some(([a, b]) => Math.hypot(x - a, y - b) < 1.5);
     return shadeC(C, (rivet ? 1.25 : 0.88 + pv(x * 0.1, y, 32, seed) * 0.12 + (r() - 0.5) * 0.04) * edge);
   };
+  // basalt: dark columnar rock with fine vesicles
+  H('basalt_side', (x, y, r) => {
+    const col = Math.floor((x + pv(x, y, 4, 301) * 3) / 6), seam = (x + Math.floor(pv(x, y, 4, 301) * 3)) % 6 === 0;
+    let k = 0.75 + hash3(col, 0, 3, 302) * 0.2 + pv(x, y * 0.3, 16, 303) * 0.15;
+    if (seam) k *= 0.6; if (r() < 0.04) k *= 0.7;
+    return shadeC([58, 58, 64], k);
+  });
+  const bas = voronoi(9, 311);
+  H('basalt_top', (x, y, r) => { const v = bas(x, y); return shadeC([62, 62, 68], (v.edge < 1.2 ? 0.55 : 0.85 + v.rnd * 0.25) * (0.94 + r() * 0.1)); });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
 }
 
@@ -372,6 +381,21 @@ function buildAtlas() {
   T('hay_side', (x, y, r) => (y === 3 || y === 12 ? shadeC(hex('#7a5a1e'), 1) : shadeC(hex('#c9a43a'), (x % 3 === 0 ? 0.85 : 1) + r() * 0.1)));
   const metal = (c) => (x, y, r) => shadeC(hex(c), x === 0 || y === 0 ? 1.18 : x === 15 || y === 15 ? 0.7 : (x + y) % 9 === 0 ? 1.1 : 0.95 + r() * 0.05);
   T('iron_block', metal('#d8d8d8')); T('gold_block', metal('#f3cf3a')); T('diamond_block', metal('#5fe0dc'));
+  // ladder: two rails and rungs, see-through between
+  T('ladder', sprite((x, y, r) => {
+    if (x === 2 || x === 3 || x === 12 || x === 13) return shadeC(OAK, (x === 2 || x === 12 ? 0.75 : 0.9) + r() * 0.1);
+    if (x > 3 && x < 12 && (y % 4 === 1 || y % 4 === 2)) return shadeC(OAK, (y % 4 === 1 ? 1.02 : 0.8) + r() * 0.08);
+    return null;
+  }));
+  // door: framed planks, a small window in the top half, a handle on the bottom half
+  const doorFn = (top) => (x, y, r) => {
+    if (x === 0 || x === 15 || (top && y === 0) || (!top && y === 15)) return shadeC(OAK, 0.6);
+    if (top && x >= 4 && x <= 11 && y >= 3 && y <= 10) return x === 7 || x === 8 || y === 6 || y === 7 ? shadeC(OAK, 0.62) : T0;
+    if (!top && x === 12 && (y === 3 || y === 4)) return hex('#3a3a40');
+    const board = x >> 2;
+    return shadeC(OAK, (x % 4 === 0 ? 0.74 : 0.9) + Math.sin(y * 0.8 + board * 2) * 0.03 + r() * 0.07);
+  };
+  T('door_bottom', doorFn(false)); T('door_top', doorFn(true));
 
   paintHD(ctx);
 
@@ -437,6 +461,7 @@ const ITEM_ART = {
   [I.SHEARS]: { rows: shapeArt((x, y) => { if (Math.abs(x - y) < 1 && x >= 3 && x <= 9) return 'm'; if (Math.abs(x + y - 15) < 1 && x >= 6 && x <= 12) return 'm'; if (Math.hypot(x - 11, y - 11) < 2.2 || Math.hypot(x - 4, y - 11) < 2.2) return 'h'; return ''; }), pal: { m: '#d8d8d8', h: '#b03a2a' } },
   [I.RED_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#c8322c' } },
   [I.YELLOW_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#ecc52e' } },
+  [I.DOOR]: { rows: shapeArt((x, y) => { if (x < 4 || x > 11 || y < 1 || y > 14) return ''; if (x === 4 || x === 11 || y === 1 || y === 14 || y === 8) return 'd'; if (y >= 3 && y <= 6 && x >= 6 && x <= 9) return 'w'; if (x === 10 && y === 10) return 'k'; return 'm'; }), pal: { m: '#a8834f', d: '#6e5130', w: '#bfe2ee', k: '#3a3a40' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

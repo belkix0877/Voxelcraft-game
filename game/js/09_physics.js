@@ -115,7 +115,9 @@ function updateMob(world, m, dt, player, ctx) {
     // don't wander off cliffs
     if (m.walking && !chase && m.onGround) {
       const fx = Math.floor(m.x + Math.sin(m.yaw) * 0.9), fz = Math.floor(m.z + Math.cos(m.yaw) * 0.9), fy = Math.floor(m.y);
-      if (!world.isSolid(fx, fy - 1, fz) && !world.isSolid(fx, fy - 2, fz) && !world.isSolid(fx, fy - 3, fz) && !world.isSolid(fx, fy, fz)) { m.yaw += Math.PI * (0.6 + Math.random() * 0.8); }
+      const cliff = !world.isSolid(fx, fy - 1, fz) && !world.isSolid(fx, fy - 2, fz) && !world.isSolid(fx, fy - 3, fz) && !world.isSolid(fx, fy, fz);
+      const lava = world.getBlock(fx, fy, fz) === B.LAVA || world.getBlock(fx, fy - 1, fz) === B.LAVA;
+      if (cliff || lava) { m.yaw += Math.PI * (0.6 + Math.random() * 0.8); }
     }
     const sp = (m.walking ? T.speed : 0) * (m.panic > 0 ? 1.9 : 1) * (m.liquid ? 0.6 : 1);
     m.vx = Math.sin(m.yaw) * sp + m.kbx; m.vz = Math.cos(m.yaw) * sp + m.kbz;
@@ -125,6 +127,7 @@ function updateMob(world, m, dt, player, ctx) {
   if (m.liquid) m.vy = Math.min(m.vy + 18 * dt, 2.2); else m.vy = Math.max(m.vy - GRAVITY * dt, -TERMINAL);
   moveEntity(world, m, dt, 0.6);
   if (m.hitWall && m.onGround && m.walking && !m.dead) m.vy = 8.2;
+  else if (m.type === 'spider' && m.hitWall && m.walking && !m.dead) m.vy = Math.max(m.vy, 3.2); // spiders climb walls
   if (m.walking && !m.dead) m.walkPhase += dt * (m.type === 'spider' ? 14 : 9); else m.walkPhase *= 0.8;
   if (m.hurt > 0) m.hurt -= dt;
   return result;
@@ -138,7 +141,11 @@ function updateDrop(world, d, dt, player, canTake) {
   d.age += dt; d.delay -= dt; d.spin += dt * 2;
   const dx = player.x - d.x, dy = player.y + 0.8 - d.y, dz = player.z - d.z, dist = Math.hypot(dx, dy, dz);
   if (d.delay <= 0 && dist < 3 && canTake) { const k = 9 * dt / Math.max(dist, 0.3); d.vx += dx * k; d.vy += dy * k; d.vz += dz * k; }
-  if (liquidAt(world, d, 0.1)) d.vy = Math.min(d.vy + 20 * dt, 1.2); else d.vy = Math.max(d.vy - GRAVITY * 0.8 * dt, -20);
+  if (liquidAt(world, d, 0.1)) {
+    d.vy = Math.min(d.vy + 20 * dt, 1.2);
+    const f = world.flowAt && world.flowAt(Math.floor(d.x), Math.floor(d.y + 0.1), Math.floor(d.z));
+    if (f) { d.vx += (f[0] * 2 - d.vx) * Math.min(1, dt * 3); d.vz += (f[2] * 2 - d.vz) * Math.min(1, dt * 3); }
+  } else d.vy = Math.max(d.vy - GRAVITY * 0.8 * dt, -20);
   moveEntity(world, d, dt);
   if (d.onGround) { d.vx *= Math.pow(0.002, dt); d.vz *= Math.pow(0.002, dt); }
   return d.delay <= 0 && dist < 1.3;
