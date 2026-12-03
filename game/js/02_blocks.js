@@ -46,6 +46,7 @@ const I = {
   EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, VOID_PEARL: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
   RAW_AETHER: 174, AETHER_INGOT: 175, // 176-180 aetherite tools, 181-184 aetherite armor
   EMBER_EFFIGY: 185, TYRANT_HEART: 186, WYRM_SCALE: 187, SKATEBOARD: 188,
+  SIDEARM: 189, REPEATER: 190, SCATTERGUN: 191, ROUNDS: 192, SHELLS: 193,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -261,6 +262,18 @@ defItem(I.EMBER_EFFIGY, 'Ember Effigy', { stack: 1 });
 defItem(I.TYRANT_HEART, 'Tyrant Heart', { fuel: 2000 });
 defItem(I.WYRM_SCALE, 'Wyrm Scale');
 defItem(I.SKATEBOARD, 'Skateboard', { stack: 1 });
+defItem(I.SIDEARM, 'Sidearm', { stack: 1 });
+defItem(I.REPEATER, 'Repeater', { stack: 1 });
+defItem(I.SCATTERGUN, 'Scattergun', { stack: 1 });
+defItem(I.ROUNDS, 'Rounds');
+defItem(I.SHELLS, 'Shells', { stack: 32 });
+// guns: magazine size, damage per bullet (or pellet), seconds between shots, reload time (per shell
+// for tube-fed guns), base spread and spread added per shot (radians), recoil (radians of pitch)
+const GUNS = {
+  [I.SIDEARM]: { kind: 'sidearm', mag: 12, dmg: 5, rate: 0.17, auto: false, reload: 1.35, spread: 0.008, spreadAdd: 0.01, recoil: 0.035, ammo: I.ROUNDS, pellets: 1, twoHand: false },
+  [I.REPEATER]: { kind: 'repeater', mag: 30, dmg: 4, rate: 0.095, auto: true, reload: 2.1, spread: 0.01, spreadAdd: 0.006, recoil: 0.018, ammo: I.ROUNDS, pellets: 1, twoHand: true },
+  [I.SCATTERGUN]: { kind: 'scatter', mag: 6, dmg: 2.6, rate: 0.8, auto: false, reload: 0.5, spread: 0.07, spreadAdd: 0, recoil: 0.09, ammo: I.SHELLS, pellets: 9, twoHand: true, shells: true, pump: true },
+};
 for (let tier = 1; tier <= 5; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;
@@ -320,6 +333,6 @@ const FACING_FACE = [4, 1, 5, 0];
 Object.assign(globalThis, {
   CS, CH, SEA, VOL, TILE_NAMES, TILE, ATLAS_COLS, CRACK_BASE, ITEM_TILE_BASE, B, I, LOGS, PLANKS, LEAVES, WOOLS, BOX, BLOCKS, BLOCK_COUNT,
   T_OPAQUE, T_EMIT, T_ATT, T_SOLID, TOOL_TYPES, TIER_NAMES, TIER_SPEED, TIER_DUR, toolId, ARMOR_MATS, ARMOR_PIECES, armorId,
-  ITEMS, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
+  ITEMS, GUNS, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,
 });
 }, true);

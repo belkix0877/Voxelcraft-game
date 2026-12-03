@@ -5,7 +5,7 @@ const ACTIONS = [
   ['jump', 'Jump · swim up · fly up', 'Space'], ['sprint', 'Sprint · fly down', 'ShiftLeft'], ['sneak', 'Sneak (won’t walk off edges)', 'KeyC'],
   ['attack', 'Break · attack', 'Mouse0'], ['use', 'Place · use · eat', 'Mouse2'], ['pick', 'Pick block', 'Mouse1'],
   ['inventory', 'Inventory', 'KeyE'], ['drop', 'Drop held item', 'KeyQ'], ['zoom', 'Zoom', 'KeyZ'], ['fly', 'Toggle flying (Creative)', 'KeyF'],
-  ['hideHud', 'Hide HUD', 'F1'], ['screenshot', 'Screenshot', 'F2'], ['debug', 'Debug info', 'F3'], ['perspective', 'Change camera view', 'F5'],
+  ['hideHud', 'Hide HUD', 'F1'], ['screenshot', 'Screenshot', 'F2'], ['debug', 'Debug info', 'F3'], ['perspective', 'Change camera view', 'F5'], ['reload', 'Reload gun', 'KeyR'], ['inspect', 'Inspect held gun', 'KeyV'],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['hot' + n, 'Hotbar slot ' + n, 'Digit' + n]),
 ];
 const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map((a) => [a[0], a[2]]));

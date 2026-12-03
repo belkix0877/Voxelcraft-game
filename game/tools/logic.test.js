@@ -312,5 +312,15 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(V.RECIPES.some((rc) => rc.out[0] === I.EMBER_EFFIGY), 'the Ember Effigy can be crafted');
 }
 
+// ── guns and the skateboard ──
+{
+  const ids = [I.SIDEARM, I.REPEATER, I.SCATTERGUN];
+  ok(ids.every((id) => V.GUNS[id] && V.GUNS[id].mag > 0 && V.ITEMS[V.GUNS[id].ammo]), 'every gun has a magazine and an ammo type');
+  ok(V.GUNS[I.REPEATER].auto && !V.GUNS[I.SIDEARM].auto && V.GUNS[I.SCATTERGUN].pellets > 1 && V.GUNS[I.SCATTERGUN].shells, 'repeater is automatic, scattergun fires pellets and loads shells');
+  ok([...ids, I.ROUNDS, I.SHELLS, I.SKATEBOARD].every((id) => V.RECIPES.some((rc) => rc.out[0] === id)), 'guns, ammo and the skateboard can be crafted');
+  const inv = new V.Inventory(36); inv.load({ slots: [{ id: I.SIDEARM, count: 1, mag: 7 }] });
+  ok(inv.slots[0].mag === 7, "a gun's loaded rounds survive saving and loading");
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

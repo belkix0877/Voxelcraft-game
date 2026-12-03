@@ -606,6 +606,10 @@ function poseModel(type, parts, e, A) {
         else {
           let ax = -sw * side + Math.sin(t * 1.7) * 0.03 + sneak * 0.3, az = side * (0.05 + Math.sin(t * 1.1) * 0.02);
           if (isP && e.ride) { ax = -0.1; az = side * (0.75 + Math.sin(t * 2.3 + side) * 0.08); } // arms out for balance
+          if (isP && e.gun) { // aiming: the right arm points where you look, the left supports two-handed guns
+            const aim = -Math.PI / 2 - (e.pitch || 0) * 0.9;
+            if (R) { ax = aim; az = 0; } else if (e.gunTwo) { ax = aim + 0.1; az = 0; rot = M4.chain(M4.rotY(0.55), M4.rotX(ax)); break; } else { ax = -0.15; }
+          }
           if (R && e.swing > 0) { const s = Math.sin(e.swing * Math.PI); ax = -1.5 * s - 0.2; az -= s * 0.3; }
           else if (R && e.held) ax -= 0.25;
           rot = M4.chain(M4.rotX(ax), M4.rotZ(az));

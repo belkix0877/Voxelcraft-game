@@ -531,9 +531,13 @@ function onAction(a, down) {
     case 'debug': G.debug = !G.debug; $('debug').classList.toggle('hidden', !G.debug); if (G.debug) $('coords').classList.add('hidden'); else G.applySettings(['showCoords']); break;
     case 'hideHud': G.hideHud = !G.hideHud; $('hud').style.visibility = G.hideHud ? 'hidden' : ''; break;
     case 'screenshot': G.wantShot = true; break;
+    case 'reload': startReload(); break;
+    case 'inspect': { const g = gunState(); if (heldGun() && g.reload <= 0) { g.inspect = 2.2; Sound.play('slide', { vol: 0.4 }); } break; }
     case 'perspective': G.view = ((G.view || 0) + 1) % 3; UI.toast(['First person', 'Third person · behind', 'Third person · in front'][G.view]); break;
     case 'fly': if (G.mode === 'creative') toggleFly(); break;
-    case 'attack': if (G.board && !P.onGround) { boardTrick('Kickflip', 0.42); break; } G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
+    case 'attack':
+      if (heldGun()) { gunState().trigger = true; break; }
+      if (G.board && !P.onGround) { boardTrick('Kickflip', 0.42); break; } G.brk.cd = 0; if (G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget); G.swingT = 0.001; break;
     case 'use': G.useCd = 0; break;
     case 'pick': pickBlock(); break;
     case 'jump':
@@ -862,6 +866,7 @@ function breakBlock(t) {
 }
 function updateBreaking(dt) {
   const b = G.brk;
+  if (heldGun()) { b.key = ''; b.p = 0; return; }
   b.cd -= dt; b.snd -= dt;
   const t = G.target;
   if (!act('attack') || !t) { b.key = ''; b.p = 0; return; }
@@ -893,6 +898,7 @@ function updateUse(dt) {
   if (!act('use') || G.useCd > 0) return;
   G.useCd = 0.25;
   const w = G.world, P = G.player, held = heldStack(), info = held && ITEMS[held.id];
+  if (held && GUNS[held.id]) return; // right-click aims a gun (see updateGun)
   // the skateboard: hop on, hop off, or spin it in the air
   if (held && held.id === I.SKATEBOARD) {
     G.pressed.delete(Settings.d.keys.use);
@@ -1217,6 +1223,110 @@ function updatePlayer(dt) {
   if (P.walking) G.bodyYaw += dy * Math.min(1, dt * 10);
   else if (Math.abs(dy) > 0.8) G.bodyYaw += (dy - Math.sign(dy) * 0.8);
 }
+// ── guns ──
+const gunState = () => G.gun || (G.gun = { cd: 0, reload: 0, reloadDur: 1, inspect: 0, ads: 0, kick: 0, spread: 0, flash: 0, pump: 0, lastId: 0, trigger: false, rs: 0 });
+const heldGun = () => { const s = heldStack(); return s && GUNS[s.id] ? s : null; };
+const magOf = (s) => s.mag ?? GUNS[s.id].mag;
+function startReload() {
+  const s = heldGun(), g = gunState();
+  if (!s || g.reload > 0) return;
+  const spec = GUNS[s.id];
+  if (magOf(s) >= spec.mag) return;
+  if (G.mode !== 'creative' && !G.inv.count(spec.ammo)) { UI.toast(`No ${itemName(spec.ammo).toLowerCase()}`, spec.ammo, true); Sound.play('dryfire'); return; }
+  g.inspect = 0; g.reloadDur = spec.reload; g.reload = spec.reload; g.rs = 0;
+  if (spec.shells) Sound.play('pump', { vol: 0.5 });
+}
+function updateGun(dt) {
+  const g = gunState(), s = heldGun(), P = G.player;
+  g.flash = Math.max(0, g.flash - dt); g.kick *= Math.exp(-dt * 11); g.cd -= dt; g.pump = Math.max(0, g.pump - dt);
+  if (!s) { g.ads = 0; g.reload = 0; g.inspect = 0; g.lastId = 0; g.trigger = false; return; }
+  const spec = GUNS[s.id];
+  if (g.lastId !== s.id) { g.lastId = s.id; g.reload = 0; g.inspect = 0; g.cd = 0.35; g.spread = spec.spread; }
+  const aiming = act('use') && G.state === 'play' && g.reload <= 0 && P.fov < 4;
+  g.ads += ((aiming ? 1 : 0) - g.ads) * Math.min(1, dt * 12);
+  g.spread = Math.max(spec.spread, g.spread - dt * Math.max(spec.spread, 0.02) * 5);
+  if (g.inspect > 0) g.inspect -= dt;
+  if (g.reload > 0) {
+    // tube-fed guns load shell by shell (and a shot cuts it short); magazines swap in one go
+    if (spec.shells && g.trigger && magOf(s) > 0) { g.reload = 0; }
+    else {
+      g.reload -= dt;
+      const p = 1 - g.reload / g.reloadDur;
+      if (!spec.shells) {
+        if (g.rs === 0 && p > 0.2) { g.rs = 1; Sound.play('magout'); }
+        if (g.rs === 1 && p > 0.68) { g.rs = 2; Sound.play('magin'); }
+        if (g.rs === 2 && p > 0.88) { g.rs = 3; Sound.play('slide'); }
+      }
+      if (g.reload <= 0) {
+        const need = spec.mag - magOf(s), have = G.mode === 'creative' ? need : G.inv.count(spec.ammo);
+        if (spec.shells) {
+          if (have > 0) { if (G.mode !== 'creative') G.inv.take(spec.ammo, 1); s.mag = magOf(s) + 1; Sound.play('shell'); }
+          if (magOf(s) < spec.mag && (G.mode === 'creative' || G.inv.count(spec.ammo) > 0)) { g.reload = g.reloadDur; } else { Sound.play('pump'); g.pump = 0.5; }
+        } else {
+          const n = Math.min(need, have);
+          if (G.mode !== 'creative') G.inv.take(spec.ammo, n);
+          s.mag = magOf(s) + n;
+        }
+        UI.renderHotbar();
+      }
+      g.trigger = false;
+      return;
+    }
+  }
+  if (G.state === 'play' && (spec.auto ? act('attack') : g.trigger) && g.cd <= 0) fireGun(s, spec, g);
+  g.trigger = false;
+}
+function fireGun(s, spec, g) {
+  const P = G.player, w = G.world;
+  if (magOf(s) <= 0) { Sound.play('dryfire'); g.cd = 0.3; startReload(); return; }
+  s.mag = magOf(s) - 1; g.cd = spec.rate; g.inspect = 0;
+  if (spec.pump) g.pump = 0.55;
+  const d = lookDir(P), ex = P.x, ey = eyeY(P), ez = P.z;
+  const moving = Math.hypot(P.vx, P.vz) > 1;
+  const spread = g.spread * (1 - g.ads * 0.65) * (P.onGround ? 1 : 2.2) * (moving ? 1.35 : 1);
+  for (let k = 0; k < spec.pellets; k++) {
+    // a random direction inside the spread cone
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * spread;
+    // u: sideways (d x up), v: d's own up (u x d)
+    let u = [-d[2], 0, d[0]]; const ul = Math.hypot(u[0], u[2]) || 1; u = [u[0] / ul, 0, u[2] / ul];
+    const v = [u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0]];
+    const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+    const dir = [d[0] + u[0] * ca + v[0] * sa, d[1] + u[1] * ca + v[1] * sa, d[2] + u[2] * ca + v[2] * sa];
+    const dl = Math.hypot(...dir); dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
+    hitscan(ex, ey, ez, dir, spec);
+  }
+  g.spread += spec.spreadAdd;
+  P.pitch = clamp(P.pitch + spec.recoil * (1 - g.ads * 0.4), -1.55, 1.55); P.yaw += (Math.random() - 0.5) * spec.recoil * 0.6;
+  g.kick = 1; g.flash = 0.06;
+  Sound.play('gun_' + spec.kind);
+  // a brass casing flicks out to the right, smoke drifts from the muzzle
+  const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+  if (!spec.pump) burst(ex + d[0] * 0.5 + rx * 0.25, ey - 0.2, ez + d[2] * 0.5 + rz * 0.25, WHITE_TILE, 1, { color: [0.85, 0.65, 0.25], vx: rx * 2.5, vz: rz * 2.5, vy: 2.5, grav: 14, life: 0.9, size: 0.05 });
+  burst(ex + d[0] * 1.1, ey - 0.15 + d[1] * 1.1, ez + d[2] * 1.1, WHITE_TILE, 2, { color: [0.7, 0.7, 0.7], vx: d[0], vz: d[2], vy: 0.6, grav: -0.5, life: 0.7, size: 0.1, collide: false });
+}
+function hitscan(ex, ey, ez, d, spec) {
+  const w = G.world, range = 90;
+  const hit = raycastVoxel(w, ex, ey, ez, d[0], d[1], d[2], range);
+  let bd = hit ? hit.dist : range, best = null, bb = null;
+  for (const m of G.mobs) { if (m.dead) continue; for (const b of hitBoxes(m)) { const t = rayEntity(ex, ey, ez, d[0], d[1], d[2], b); if (t !== null && t < bd) { bd = t; best = m; bb = b; } } }
+  const hx = ex + d[0] * bd, hy = ey + d[1] * bd, hz = ez + d[2] * bd;
+  // a faint tracer
+  for (let i = 1; i < 4; i++) { const t = Math.min(bd, i * 4 + Math.random() * 3); burst(ex + d[0] * t, ey - 0.1 + d[1] * t, ez + d[2] * t, WHITE_TILE, 1, { color: [1, 0.9, 0.6], glow: true, vx: 0, vy: 0, vz: 0, grav: 0, life: 0.06, size: 0.04, collide: false }); }
+  if (best) {
+    const head = !MOB_TYPES[best.type].boss && bb === best && hy > best.y + best.h * 0.78;
+    const dmg = spec.dmg * (head ? 2 : 1) * (bd > 40 ? 0.7 : 1);
+    best.hp -= dmg; best.hurt = 0.3; best.angry = 30;
+    if (!MOB_TYPES[best.type].boss) { best.kbx += d[0] * 2.5; best.kbz += d[2] * 2.5; }
+    if (!MOB_TYPES[best.type].hostile) { best.panic = 4; best.ai = 0; }
+    burst(hx, hy, hz, WHITE_TILE, head ? 8 : 4, { color: head ? [1, 0.25, 0.2] : [0.75, 0.15, 0.12], size: 0.07, life: 0.5 });
+    Sound.play(head ? 'headshot' : 'hitmark', { vol: 0.5 });
+    if (best.hp <= 0 && !best.dead) killMob(best);
+  } else if (hit) {
+    const bl = BLOCKS[hit.id];
+    burst(hx - d[0] * 0.05, hy - d[1] * 0.05, hz - d[2] * 0.05, bl.tex[1], 5, { size: 0.06, life: 0.5, vy: 1.5 });
+    if (hit.id === B.GLASS || hit.id === B.ICE) { removeBlockAt(hit.x, hit.y, hit.z, false); Sound.play('break', { mat: 'glass', pos: [hx, hy, hz] }); }
+  }
+}
 // ── skateboarding ──
 const TRICK_POINTS = { Kickflip: 100, '360 Shuvit': 120, Grab: 60 };
 function boardTrick(name, dur) {
@@ -1258,6 +1368,7 @@ function playerModelState(held) {
   const P = G.player, pm = G.playerModel || (G.playerModel = {}), L = G.world.light(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
   const ride = !!G.board;
   Object.assign(pm, { type: 'player', x: P.x, y: P.y + (ride ? 0.16 : 0), z: P.z, ride, bodyYaw: ride ? G.board.heading + Math.PI * 1.5 : (G.bodyYaw ?? P.yaw) + Math.PI, headYaw: P.yaw + Math.PI, pitch: P.pitch,
+    gun: !!GUNS[held] && !ride, gunTwo: !!(GUNS[held] && GUNS[held].twoHand),
     walkPhase: P.walkPhase || 0, walking: P.walking && !ride, swing: G.swingT, sneak: P.sneak && P.onGround && !ride, held: ride ? 0 : held, armor: G.inv.armor.map((s) => s && s.id),
     sky: L.sky / 15, blk: L.blk / 15, hurt: P.hurtT || 0, dead: G.state === 'dead' ? 1 : 0 });
   return pm;
@@ -1574,7 +1685,8 @@ function frame(now) {
       if (G.state === 'play') {
         updateTarget(); updateBreaking(dt); updateUse(dt);
         G.atkCd -= dt;
-        if (act('attack') && G.mobTarget && G.atkCd <= 0) attackMob(G.mobTarget);
+        if (act('attack') && G.mobTarget && G.atkCd <= 0 && !heldGun()) attackMob(G.mobTarget);
+        updateGun(dt);
       } else { G.target = null; G.mobTarget = null; }
       G.saveT += dt; if (G.saveT > 60) { G.saveT = 0; saveGame(true); }
       if (G.sleeping > 0) {
@@ -1601,14 +1713,17 @@ function frame(now) {
   const R = S.rd * CS, rainFog = 1 - G.weather.rain * 0.35;
   const camL = w.light(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
   const zoom = P && G.state === 'play' && act('zoom');
-  const fov = zoom ? S.fov / 3.5 : S.fov + (P ? P.fov : 0);
+  const ads = G.gun && heldGun() ? G.gun.ads : 0;
+  const fov = zoom ? S.fov / 3.5 : (S.fov + (P ? P.fov : 0)) * (1 - ads * 0.28);
   r.render({
     cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
     sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: G.sky.moonPhase,
     lightDir: G.sky.lightDir, lightCol: G.sky.lightCol, ambSky: G.sky.ambSky, ambGround: G.sky.ambGround,
     fogNear: R * (P && G.dim === 'ember' ? 0.2 : 0.55) * rainFog, fogFar: R * (P && G.dim === 'ember' ? 0.8 : 0.95) * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,
     target: G.state === 'play' ? G.target : null, crack: G.brk.p > 0 ? G.brk.p : -1,
-    handLevel: P && G.state !== 'title' ? ({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15 : 0,
+    handLevel: P && G.state !== 'title' ? Math.max(({ [B.TORCH]: 13, [B.LANTERN]: 15, [I.LAVA_BUCKET]: 10 }[held] || 0) / 15, G.gun && G.gun.flash > 0 ? 0.9 : 0) : 0,
+    gun: P && GUNS[held] && G.gun ? { id: held, ads: G.gun.ads, kick: G.gun.kick, flash: G.gun.flash, pump: G.gun.pump, sprint: P.fov > 4 && !G.gun.ads,
+      reload: G.gun.reload > 0 ? 1 - G.gun.reload / G.gun.reloadDur : -1, inspect: G.gun.inspect > 0 ? 1 - G.gun.inspect / 2.2 : -1, shells: !!GUNS[held].shells } : null,
     held, showHand: showHand && !G.hideHud, swing: G.swingT, bob: G.bob, equip: G.equip, handLight: [Math.max(camL.sky / 15, 0.15), camL.blk / 15],
     weather: G.weather.drops.map((d) => d.q).filter(Boolean), arrows: G.arrows || [],
     board: P && G.board ? { x: P.x, y: P.y, z: P.z, heading: G.board.heading, trick: G.board.cur ? { name: G.board.cur.name, k: G.board.cur.t / G.board.cur.dur } : null, grab: !P.onGround && P.sneak } : null,
@@ -1626,6 +1741,10 @@ function frame(now) {
       lava: P ? nearLiquid(B.LAVA, cam) : 0, water: P ? nearLiquid(B.WATER, cam, true) : 0,
     }, dt, { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw });
   }
+  // ammo counter while holding a gun
+  const hg = P && G.state !== 'title' ? heldGun() : null;
+  $('ammo').classList.toggle('hidden', !hg || G.hideHud);
+  if (hg) { const spec = GUNS[hg.id]; $('ammo').innerHTML = `<b>${magOf(hg)}</b> / ${G.mode === 'creative' ? '∞' : G.inv.count(spec.ammo)}<span>${G.gun && G.gun.reload > 0 ? 'reloading…' : itemName(spec.ammo)}</span>`; }
   // boss health bar
   const boss = P && G.state !== 'title' ? G.mobs.find((m) => MOB_TYPES[m.type].boss && !m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 90) : null;
   $('bossbar').classList.toggle('hidden', !boss);
@@ -1707,6 +1826,6 @@ function showCrash(msg) {
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
 
-Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal, spawnBoss });
+Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal, spawnBoss, startReload });
 addEventListener('load', boot);
 });

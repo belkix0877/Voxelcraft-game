@@ -55,6 +55,11 @@ shaped(['.G.', 'EDE', '.B.'], { G: B.GOLD_BLOCK, E: I.EMBER_SHARD, D: I.DIAMOND,
 shaped(['SSS', 'SAS', 'SSS'], { S: I.WYRM_SCALE, A: I.AETHER_INGOT }, armorId(3, 1));
 shapeless([I.TYRANT_HEART], I.AETHER_INGOT, 4);
 shaped(['PPP', 'I.I'], { P: PLANKS, I: I.IRON }, I.SKATEBOARD);
+shaped(['IC'], { I: I.IRON, C: I.COAL }, I.ROUNDS, 16);
+shaped(['I', 'C', 'L'], { I: I.IRON, C: I.COAL, L: I.CLAY_BALL }, I.SHELLS, 8);
+shaped(['III', '.PI'], { I: I.IRON, P: PLANKS }, I.SIDEARM);
+shaped(['AII', '.PI'], { A: I.AETHER_INGOT, I: I.IRON, P: PLANKS }, I.REPEATER);
+shaped(['II.', 'PPI'], { I: I.IRON, P: PLANKS }, I.SCATTERGUN);
 shapeless([B.CHARWOOD], B.PLANKS, 3);
 shapeless([B.LOG], B.PLANKS, 4); shapeless([B.BIRCH_LOG], B.BIRCH_PLANKS, 4); shapeless([B.PINE_LOG], B.PINE_PLANKS, 4);
 shaped(['P', 'P'], { P: PLANKS }, I.STICK, 4);

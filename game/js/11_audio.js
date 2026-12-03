@@ -157,6 +157,17 @@ const Sound = {
       case 'roll': this.burst(dest, t, 0.14, 'bandpass', 380 + Math.random() * 80, 1.2, 0.25, 0.02); break;
       case 'ollie': this.body(dest, t, 0.05, [900, 2400], 10, 0.6); this.body(dest, t + 0.03, 0.05, [600, 1700], 9, 0.4); break;
       case 'land': this.body(dest, t, 0.06, [500, 1300], 8, 0.7); this.burst(dest, t, 0.1, 'lowpass', 500, 0.8, 0.4, 0.004); break;
+      case 'gun_sidearm': this.burst(dest, t, 0.09, 'highpass', 1400, 0.7, 0.9, 0.001); this.burst(dest, t, 0.22, 'lowpass', 420, 0.8, 0.7, 0.004); this.burst(dest, t + 0.05, 0.35, 'bandpass', 1800, 0.6, 0.12, 0.08); break;
+      case 'gun_repeater': this.burst(dest, t, 0.06, 'highpass', 1800, 0.7, 0.75, 0.001); this.burst(dest, t, 0.14, 'lowpass', 520, 0.8, 0.55, 0.003); break;
+      case 'gun_scatter': this.burst(dest, t, 0.12, 'highpass', 900, 0.6, 1, 0.001); this.burst(dest, t, 0.5, 'lowpass', 260, 0.7, 1, 0.006); this.burst(dest, t + 0.08, 0.6, 'bandpass', 1200, 0.5, 0.15, 0.12); break;
+      case 'dryfire': this.body(dest, t, 0.03, [2400, 4200], 10, 0.4); break;
+      case 'magout': this.body(dest, t, 0.05, [900, 1900], 9, 0.5); this.body(dest, t + 0.06, 0.04, [600, 1400], 8, 0.3); break;
+      case 'magin': this.body(dest, t, 0.06, [700, 1600], 9, 0.6); this.body(dest, t + 0.04, 0.05, [1500, 3000], 10, 0.4); break;
+      case 'slide': this.burst(dest, t, 0.08, 'bandpass', 2600, 2, 0.35, 0.01); this.body(dest, t + 0.1, 0.05, [1200, 2600], 10, 0.5); break;
+      case 'shell': this.body(dest, t, 0.05, [800, 1700], 8, 0.45); break;
+      case 'pump': this.burst(dest, t, 0.09, 'bandpass', 1300, 1.5, 0.45, 0.01); this.body(dest, t + 0.14, 0.06, [700, 1500], 9, 0.55); break;
+      case 'hitmark': this.tone(dest, t, 0.05, 'square', 2200, 1800, 0.05); break;
+      case 'headshot': this.tone(dest, t, 0.08, 'square', 2800, 2400, 0.07); this.tone(dest, t + 0.05, 0.08, 'square', 3400, 3000, 0.06); break;
       case 'villager': this.formant(dest, t, 0.42, 190 + Math.random() * 40, 150, [[560, 5, 1], [1250, 6, 0.45]], 0.26, 4); break;
       case 'sheep': this.formant(dest, t, 0.7, 330, 300, [[700, 5, 1], [1600, 7, 0.5]], 0.28, 7.5); break;
       case 'zombie': this.formant(dest, t, 1.2, 96, 74, [[350, 4, 1], [900, 5, 0.4]], 0.35, 3); this.burst(dest, t, 1.1, 'bandpass', 500, 2, 0.18, 0.25); break;

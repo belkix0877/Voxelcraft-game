@@ -45,6 +45,24 @@ function itemGrip(id, s) {
   const p = (2 * s) / 16;
   return { x: -s + (px + 0.5) * p, y: s - (py + 0.5) * p, rot, ry };
 }
+// guns are built from coloured parts: barrel toward -z, the grip at the origin; the magazine and
+// pump are separate so they can move when reloading and pumping
+const GUN_COL = { dark: '#3b3f45', metal: '#5c626a', light: '#8a9098', poly: '#2e3135', wood: '#7a5230', brass: '#c8a040', glow: '#8ff7ef' };
+const GUN_MODELS = {
+  sidearm: { muzzle: [0, 0.052, -0.21], sight: 0.086, fore: null, parts: [
+    ['body', -0.025, 0.03, -0.2, 0.025, 0.075, 0.02, 'metal'], ['body', -0.022, 0, -0.17, 0.022, 0.032, 0.0, 'dark'], ['body', -0.021, -0.1, -0.03, 0.021, 0.002, 0.022, 'poly'],
+    ['body', -0.004, 0.075, -0.19, 0.004, 0.088, -0.178, 'light'], ['body', -0.013, 0.075, 0.0, 0.013, 0.088, 0.014, 'light'], ['body', -0.01, -0.012, -0.075, 0.01, 0.0, -0.03, 'dark'],
+    ['mag', -0.017, -0.112, -0.022, 0.017, -0.02, 0.014, 'dark']] },
+  repeater: { muzzle: [0, 0.038, -0.6], sight: 0.112, fore: [0, -0.005, -0.32], parts: [
+    ['body', -0.03, 0, -0.25, 0.03, 0.07, 0.1, 'dark'], ['body', -0.012, 0.026, -0.58, 0.012, 0.05, -0.25, 'metal'], ['body', -0.029, -0.004, -0.43, 0.029, 0.056, -0.25, 'metal'],
+    ['body', -0.024, -0.045, 0.1, 0.024, 0.06, 0.33, 'poly'], ['body', -0.021, -0.105, 0.0, 0.021, 0.0, 0.048, 'poly'],
+    ['body', -0.019, 0.07, -0.13, 0.019, 0.108, 0.03, 'dark'], ['body', -0.015, 0.075, -0.135, 0.015, 0.103, -0.131, 'glow'], ['body', -0.016, -0.02, -0.04, 0.016, 0.0, 0.0, 'dark'],
+    ['mag', -0.019, -0.17, -0.175, 0.019, 0.0, -0.105, 'dark']] },
+  scatter: { muzzle: [0, 0.052, -0.64], sight: 0.078, fore: [0, 0.0, -0.36], parts: [
+    ['body', -0.03, 0, -0.18, 0.03, 0.072, 0.08, 'dark'], ['body', -0.017, 0.036, -0.63, 0.017, 0.07, -0.18, 'metal'], ['body', -0.014, 0.0, -0.56, 0.014, 0.032, -0.18, 'dark'],
+    ['body', -0.026, -0.06, 0.08, 0.026, 0.06, 0.35, 'wood'], ['body', -0.021, -0.09, 0.02, 0.021, 0.0, 0.07, 'wood'], ['body', -0.005, 0.07, -0.61, 0.005, 0.082, -0.6, 'brass'],
+    ['pump', -0.027, -0.012, -0.46, 0.027, 0.04, -0.28, 'wood']] },
+};
 // the player's parts plus armor and the held item, posed for this frame
 function playerPose(r, pm, A) {
   const pose = poseModel('player', r.models.parts.player, pm, A), byTag = {};
@@ -53,7 +71,10 @@ function playerPose(r, pm, A) {
     const it = id && ITEMS[id] && ITEMS[id].armor;
     if (it) for (const piece of r.models.armor[it.mat][slot]) pose.push([piece.mesh, byTag[piece.tag], 'armor']);
   });
-  if (pm.held) { // the held item sits in the right hand
+  if (pm.held && GUNS[pm.held]) { // guns are aimed along the arm
+    const gm = r.gunModel(pm.held), hm = M4.chain(byTag.armR, M4.trans(0, -0.56, 0.02), M4.rotX(-Math.PI / 2), M4.rotZ(Math.PI));
+    for (const p of gm.parts) pose.push([p.mesh, hm, 'gun']);
+  } else if (pm.held) { // the held item sits in the right hand
     const im = r.itemMesh(pm.held, false);
     const gp = itemGrip(pm.held, 0.2);
     const hm = im.kind === 'block' ? M4.chain(byTag.armR, M4.trans(0, -0.66, 0.02), M4.scale(0.9, 0.9, 0.9))
@@ -284,7 +305,7 @@ class Renderer {
     const gl = g.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.models.tex); g.shadowAlpha(0.5);
     for (const m of s.mobs) for (const [mesh, mm] of m._pose) g.shadowDraw(mesh, mm);
-    if (s.playerModel) for (const [mesh, mm, tag] of s.playerModel._pose) if (tag !== 'held') g.shadowDraw(mesh, mm);
+    if (s.playerModel) for (const [mesh, mm, tag] of s.playerModel._pose) if (tag !== 'held' && tag !== 'gun') g.shadowDraw(mesh, mm);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     g.shadowEnd();
     this.shadowTexel = texel;
@@ -376,6 +397,17 @@ class Renderer {
     }
     return geo;
   }
+  gunModel(id) {
+    this.guns = this.guns || {};
+    if (this.guns[id]) return this.guns[id];
+    const M = GUN_MODELS[GUNS[id].kind], parts = [];
+    for (const tag of ['body', 'mag', 'pump']) {
+      const geo = geoNew();
+      for (const p of M.parts) if (p[0] === tag) boxGeo(geo, p[1], p[2], p[3], p[4], p[5], p[6], rgb01(GUN_COL[p[7]]));
+      if (geo.pos.length) parts.push({ tag, mesh: this.g.mesh(geo) });
+    }
+    return (this.guns[id] = Object.assign({}, M, { parts }));
+  }
   // first-person arm: a sleeve and a hand, pointing forward along -z
   armMesh() {
     if (this.arm) return this.arm;
@@ -408,6 +440,54 @@ class Renderer {
       n++;
     }
     return n;
+  }
+  // the gun in first person: hip or sights, kick, sway, reload and inspect animations, two hands, muzzle flash
+  drawGun(s, proj, view) {
+    const g = this.g, gl = g.gl, G_ = s.gun, M = this.gunModel(G_.id), ease = (x) => x * x * (3 - 2 * x);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const ld = s.lightDir || [0, 1, 0], vr = view;
+    const lv = [vr[0] * ld[0] + vr[4] * ld[1] + vr[8] * ld[2], vr[1] * ld[0] + vr[5] * ld[1] + vr[9] * ld[2], vr[2] * ld[0] + vr[6] * ld[1] + vr[10] * ld[2]];
+    g.set({ vp: proj, cam: [0, 0, 0], fog: [1e6, 2e6], haze: 0, mode: 0, tint: [1, 1, 1, 1], texMix: 0, alphaTest: 0, wave: 0, lightDir: lv, shadowOn: 0 });
+    g.light(s.handLight[0], s.handLight[1]);
+    const a = ease(G_.ads), bob = s.bob, k = G_.kick;
+    // hip and sight positions, blended
+    const hx = 0.24, hy = -0.22 - M.sight * 0.4, hz = -0.42, sx = 0, sy = -M.sight, sz = -0.3;
+    let m = M4.chain(M4.trans(hx + (sx - hx) * a + Math.sin(bob) * 0.012 * (1 - a), hy + (sy - hy) * a - Math.abs(Math.cos(bob)) * 0.014 * (1 - a) - s.equip * 0.4, hz + (sz - hz) * a + k * 0.05),
+      M4.rotY(0.05 * (1 - a)), M4.rotX(k * 0.09));
+    if (G_.sprint) m = M4.chain(m, M4.trans(0.04, -0.08, 0.02), M4.rotY(0.6), M4.rotX(-0.35));
+    let magOff = 0, pumpOff = 0;
+    if (G_.reload >= 0) {
+      const p = G_.reload, tilt = ease(Math.min(1, p * 4)) * ease(Math.min(1, (1 - p) * 5));
+      m = M4.chain(m, M4.trans(0, -0.03 * tilt, 0), M4.rotZ(0.55 * tilt), M4.rotX(-0.3 * tilt));
+      if (!G_.shells) magOff = p < 0.15 ? 0 : p < 0.4 ? ease((p - 0.15) / 0.25) : p < 0.55 ? 1 : p < 0.8 ? 1 - ease((p - 0.55) / 0.25) : 0;
+      else pumpOff = Math.sin(p * Math.PI) * 0.02;
+    }
+    if (G_.inspect >= 0) { // turn it to the side, flip it over, bring it back
+      const p = G_.inspect, side = ease(Math.min(1, p * 3)) * ease(Math.min(1, (1 - p) * 3));
+      m = M4.chain(m, M4.trans(-0.12 * side, 0.04 * side, 0.04 * side), M4.rotY(1.25 * side), M4.rotZ(p > 0.35 && p < 0.75 ? Math.sin((p - 0.35) / 0.4 * Math.PI) * 1.6 : 0));
+    }
+    if (G_.pump > 0) pumpOff = Math.sin((1 - G_.pump / 0.55) * Math.PI) * 0.09;
+    gl.disable(gl.CULL_FACE);
+    for (const p of M.parts) g.draw(p.mesh, p.tag === 'mag' ? M4.mul(m, M4.trans(0, -0.22 * magOff, 0.05 * magOff)) : p.tag === 'pump' ? M4.mul(m, M4.trans(0, 0, pumpOff)) : m);
+    // hands: the right on the grip, the left on the fore-end (or reaching for a fresh magazine)
+    const arm = this.armMesh();
+    g.draw(arm, M4.chain(m, M4.trans(0.0, -0.05, 0.02), M4.rotX(1.15), M4.rotY(0.28), M4.scale(0.8, 0.8, 0.8), M4.trans(0, 0, 0.24)));
+    const fore = M.fore || (G_.reload >= 0 && magOff > 0.1 ? [0, -0.12 - 0.2 * magOff, -0.08] : null);
+    if (fore) g.draw(arm, M4.chain(m, M4.trans(fore[0] - 0.01, fore[1] - 0.02, fore[2] + pumpOff), M4.rotX(0.75), M4.rotY(-0.75), M4.scale(0.8, 0.8, 0.8), M4.trans(0, 0, 0.26)));
+    // muzzle flash: two crossed glowing petals
+    if (G_.flash > 0) {
+      if (!this.flashMesh) {
+        const f = { pos: [], uv: [], col: [], idx: [] }, q = (P) => { const b = f.pos.length / 3; f.pos.push(...P); f.col.push(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1); f.uv.push(0, 0, 1, 0, 1, 1, 0, 1); f.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+        q([-0.07, -0.07, 0, 0.07, -0.07, 0, 0.07, 0.07, 0, -0.07, 0.07, 0]); q([0, -0.06, 0.02, 0, -0.06, -0.14, 0, 0.06, -0.14, 0, 0.06, 0.02]); q([-0.06, 0, 0.02, 0.06, 0, 0.02, 0.06, 0, -0.14, -0.06, 0, -0.14]);
+        this.flashMesh = g.mesh(f);
+      }
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+      g.set({ mode: 5, texMix: 0, tint: [1, 0.78, 0.35, 1] });
+      g.draw(this.flashMesh, M4.chain(m, M4.trans(...M.muzzle), M4.rotZ(Math.random() * 3)));
+      g.set({ mode: 0, tint: [1, 1, 1, 1] });
+      gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
+    }
+    gl.enable(gl.CULL_FACE);
   }
   render(s) {
     const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
@@ -485,9 +565,12 @@ class Renderer {
     if (pm && s.view) {
       g.light(pm.sky, pm.blk);
       g.set({ flash: pm.hurt > 0 ? [0.4, 0, 0] : [0, 0, 0] });
-      for (const [mesh, mm, tag] of pm._pose) if (tag !== 'held') g.draw(mesh, mm);
+      for (const [mesh, mm, tag] of pm._pose) if (tag !== 'held' && tag !== 'gun') g.draw(mesh, mm);
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
       for (const [mesh, mm, tag] of pm._pose) if (tag === 'held') g.draw(mesh, mm);
+      g.set({ texMix: 0, alphaTest: 0 });
+      for (const [mesh, mm, tag] of pm._pose) if (tag === 'gun') g.draw(mesh, mm);
+      g.set({ texMix: 1, alphaTest: 0.5 });
     }
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.enable(gl.CULL_FACE);
@@ -595,7 +678,8 @@ class Renderer {
     gl.disable(gl.BLEND);
 
     // first-person held item
-    if (s.showHand && !s.view) {
+    if (s.showHand && !s.view && s.gun) this.drawGun(s, proj, view);
+    else if (s.showHand && !s.view) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const h = this.itemMesh(s.held, true);
       const sw = Math.sin(s.swing * Math.PI), bob = s.bob;
@@ -669,12 +753,14 @@ class Doll {
     g.light(1, 0);
     gl.disable(gl.CULL_FACE);
     gl.bindTexture(gl.TEXTURE_2D, this.models.tex);
-    for (const [mesh, mm, tag] of pose) if (tag !== 'held') g.draw(mesh, mm);
+    for (const [mesh, mm, tag] of pose) if (tag !== 'held' && tag !== 'gun') g.draw(mesh, mm);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     for (const [mesh, mm, tag] of pose) if (tag === 'held') g.draw(mesh, mm);
+    g.set({ texMix: 0, alphaTest: 0 });
+    for (const [mesh, mm, tag] of pose) if (tag === 'gun') g.draw(mesh, mm);
   }
 }
-for (const k of ['itemMesh', 'tileMask', 'extrude']) Doll.prototype[k] = Renderer.prototype[k];
+for (const k of ['itemMesh', 'tileMask', 'extrude', 'gunModel']) Doll.prototype[k] = Renderer.prototype[k];
 
 Object.assign(globalThis, { Particles, Renderer, Doll, playerPose });
 });
