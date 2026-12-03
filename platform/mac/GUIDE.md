@@ -1,4 +1,4 @@
-# Voxelcraft 4.0
+# Voxelcraft 5.0
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -11,6 +11,7 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 **Graphics:**
 - **Presets:** Low, Medium, High and Ultra. The first launch picks one automatically from your GPU.
 - **Fine-tuning:** render distance (2–16 chunks), resolution scale, dynamic resolution (holds your FPS steady), FPS cap, and smooth lighting.
+- **Lighting:** sun and moon shadows (Off, Low, High, Ultra), bloom and light shafts, and an FPS counter (Gameplay tab).
 - **Detail options:** ambient occlusion, fancy or fast leaves, 3D, flat or no clouds, particles, mipmapping, anti-aliasing, waving plants, animated water, weather, brightness, field of view, view bobbing and vignette.
 
 **Controls:** mouse sensitivity, invert Y, auto-jump, and every key and mouse button can be rebound. Click a binding, then press the new key or button. Picking a key that's already used swaps the two.
@@ -28,7 +29,7 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 | Left Shift | Sprint · fly down |
 | C | Sneak (you won't walk off edges) |
 | Left click | Hold to break · click to attack |
-| Right click | Place · eat · use hoe, bucket or shears · open table, furnace or chest · sleep in a bedroll |
+| Right click | Place · eat · use hoe, bucket, shears, bow or bone meal · open table, furnace or chest · sleep in a bedroll · trade with a villager · light a portal frame |
 | Middle click | Pick the block you're looking at |
 | 1–9 / wheel | Hotbar |
 | E | Inventory (2×2 crafting, armor, recipe book) |
@@ -38,22 +39,28 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 | Z | Zoom |
 | F | Fly on/off (Creative) |
 | F1 / F2 / F3 | Hide HUD / screenshot / debug info |
+| F5 | Camera: first person, behind you, in front of you |
 | Esc | Menu |
 
 ## What's in the world
 
+- **Villages:** look for clusters of houses with a well, farms and lamp posts. Right-click a villager to trade: they buy wheat, coal, cobblestone, wool or meat for Amber, and sell food, tools, armor, glass, lanterns and more.
+- **Structures:** mossy ruins, desert wells and pyramids, cobblestone watchtowers and dungeons hidden underground, many with loot chests.
+- **The Emberdeep:** build a basalt frame with a 2×3 (or larger) opening and light it with an **Ember Striker** (iron + coal). Stand in the portal to travel. It's a scorched land of ashstone, lava seas, basalt spires and glowing glowcaps. Mine ember ore for ember shards, and smelt ashstone into ember bricks. Water boils away there.
+- **The Skyreach:** build a frame of **ember bricks** and open it with a **Rift Key** (four ember shards around a diamond). Floating islands of voidstone and skymoss drift in a starlit void, with skybloom trees, crystals and void stalkers. Don't fall off the edge.
+- **Combat:** craft a **bow** (sticks and string) and **arrows** (bone and stick). Skeletons drop bones; **bone meal** ripens crops and grows saplings instantly.
 - **Living world:** water and lava flow and dry up, sand and gravel fall, and leaves decay when their tree is cut down.
 - **Terrain:** 10 biomes (plains, forest, birch forest, taiga, snowy tundra, desert, mountains, beaches, oceans and rivers), with caves, lava pools deep underground, frozen lakes and clay beds.
 - **Textures:** detailed 32×32 procedural textures for every natural block, with seamless shading, wood grain, bark, rounded cobbles and ore crystals.
 - **Lighting:** caves are dark. Torches and lanterns light them warmly, and holding one lights your surroundings as you walk. Nights are moonlit blue, and sunsets glow.
 - **Weather:** rain, snow in cold biomes, and thunderstorms.
 - **Animals:** pigs, cows and sheep (shear them for wool).
-- **Monsters:** zombies and spiders appear in the dark. Zombies burn in sunlight; spiders only attack in darkness unless you hit them.
+- **Monsters:** shamblers, skeleton archers, spiders and bog slimes come out in the dark. Shamblers and skeletons burn in sunlight; spiders only attack in darkness unless you hit them; slimes split in two. Ember imps and void stalkers roam the other dimensions.
 - **Farming:** till grass with a hoe, plant seeds from tall grass, harvest wheat, and bake bread. Saplings grow into trees.
 - **Survival:** health, hunger, breath and fall damage. Armor (leather, iron, diamond) reduces damage, and four difficulty levels change how hard it all hits.
 - **Storage and sleep:** chests hold 27 stacks. Bedrolls set your spawn point and let you sleep through the night.
 - **Smelting:** the furnace glows while it's burning. Ores become ingots, sand becomes glass, clay becomes bricks, and meat cooks.
-- **Building:** 62 blocks, including ladders and doors, including slabs (placing a slab on a matching slab makes a full block), colored wool, bricks, mossy cobblestone and metal blocks.
+- **Building:** over 75 blocks, including ladders, doors, dirt paths, bookshelves, ember bricks and crystals. Logs placed against a wall lie sideways, including slabs (placing a slab on a matching slab makes a full block), colored wool, bricks, mossy cobblestone and metal blocks.
 - **Recipe book:** click **Recipes** in the inventory. Hover a recipe to see its pattern; click it to fill the grid when you have the ingredients.
 - **Creative mode:** flying, instant breaking, and a searchable palette of everything in the game.
 
@@ -66,7 +73,9 @@ The code is plain JavaScript loaded with classic `<script>` tags, so it runs str
 | `js/00_core.js` | Module registry (shared modules also run inside workers) |
 | `js/01_util.js` | RNG, hashing, simplex noise, RLE save compression |
 | `js/02_blocks.js` | Blocks, items, tools, armor, break times and drops |
-| `js/03_worldgen.js` | Biomes, rivers, caves, ores, trees, plants |
+| `js/03_worldgen.js` | Terrain generators (v1 for old worlds, v2 for new), biomes, rivers, caves, ores, trees |
+| `js/03_structures.js` | Villages, ruins, temples, towers, dungeons, loot and trades |
+| `js/03_dims.js` | The Emberdeep and Skyreach generators, portal rules |
 | `js/04_light.js` | Sunlight and block-light flood fill |
 | `js/05_mesher.js` | Chunk meshing: culling, AO, smooth light, block models |
 | `js/06_workers.js` | Worker pool with main-thread fallback |
@@ -75,7 +84,8 @@ The code is plain JavaScript loaded with classic `<script>` tags, so it runs str
 | `js/09_physics.js` | Collision with block shapes, step-up, mob AI, dropped items |
 | `js/10_textures.js` | Procedural pixel textures and icons |
 | `js/11_audio.js` | Synthesized sound effects, ambience and music |
-| `js/12_gl.js` / `js/13_render.js` | WebGL toolkit and renderer |
+| `js/12_gl.js` / `js/13_render.js` | WebGL toolkit, lighting and shadow shaders, renderer, post effects |
+| `js/12_models.js` | Painted character skins, mob and player models, animation |
 | `js/14_settings.js` / `js/15_storage.js` | Settings and keybinds, IndexedDB world saves |
 | `js/16_ui.js` / `js/17_game.js` | Interface and game loop |
 
@@ -85,6 +95,16 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.0:**
+  - **Lighting and shaders:** per-pixel sunlight and moonlight with soft shadows from terrain, trees, mobs and you (new Shadows setting). Warm torchlight, sky reflections and sun glints on rippling water, light glowing through leaves, filmic tone mapping, and haze that brightens toward the sun. Optional bloom and light shafts.
+  - **New terrain:** realistic continents, ridged mountains with snowy peaks, cliffs of bare rock and winding river valleys, generated 2.6× faster. New tree shapes: branching oaks, big oaks, tall birches, layered and tall spruces, bushes and fallen logs. Boulders, ore veins and softer, bushier leaves. Worlds made before 5.0 keep their original terrain.
+  - **Villages:** wells, houses, smithies, farms, paths and lamp posts in oak, pine or sandstone styles. Farmers, smiths, builders, shepherds and butchers live there. Right-click one to trade for Amber.
+  - **Structures:** ruins, desert wells and temples, watchtowers and hidden dungeons, with loot chests.
+  - **Two new dimensions:** the Emberdeep (ashstone, lava seas, ember ore, glowcaps, ember imps), reached through a basalt frame lit with an Ember Striker; and the Skyreach (floating islands, skymoss, crystals, skybloom trees, void stalkers), reached through an ember brick frame opened with a Rift Key.
+  - **Enemies:** skeleton archers that shoot from range, bog slimes that split when beaten, ember imps that set you alight, and teleporting void stalkers. The zombie is now the shambler.
+  - **Characters:** painted skins and smoother animation for every mob, a player character (teal tunic, red scarf), F5 third-person views, and a character preview beside your armor slots.
+  - **Items:** 3D held and dropped items with a visible arm. Also new: bow and arrows, bone meal, amber, ember shards, void pearls, crystal shards, skyfruit, dirt paths, bookshelves, sideways logs and more. Richer item art.
+  - **Settings:** Shadows, Bloom and light shafts, and Show FPS counter.
 - **4.0:**
   - **Flowing liquids:** water spreads up to 7 blocks and lava up to 3, with sloped surfaces, and both dry up when their source is removed. Water carries you, mobs and dropped items along. Two water sources side by side make a new infinite source.
   - **Lava meets water:** a lava source touching water turns to basalt, and flowing lava turns to cobblestone, with a hiss and steam.

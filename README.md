@@ -11,6 +11,8 @@ Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
 | Path | What's in it |
 | --- | --- |
 | `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_game.js`) and `tools/logic.test.js` |
+| `game/js/03_*.js` | World generation: terrain, structures and villages, the two extra dimensions |
+| `game/js/12_*.js`, `13_render.js` | Rendering: WebGL, lighting and shadow shaders, character models, post effects |
 | `platform/windows/` | `Play.bat`, the desktop shortcut installer, `launcher.ini`, the icon and the Windows README |
 | `platform/mac/` | `Voxelcraft.app` (launcher script, Info.plist, icon), the Mac README and the full guide |
 | `desktop/` | Optional Electron wrapper (`npm install && npm start`) |
@@ -33,4 +35,4 @@ This runs the engine tests and then writes `dist/Voxelcraft-<version>-windows.zi
 node game/tools/logic.test.js
 ```
 
-These cover world generation, lighting, meshing, saves, recipes, physics, and the block-update simulation (liquids, falling blocks, leaf decay).
+These cover world generation (both terrain versions, villages, structures and dimensions), lighting, meshing, saves, recipes, trades, physics, mobs and the block-update simulation (liquids, falling blocks, leaf decay).

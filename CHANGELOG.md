@@ -2,6 +2,16 @@
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.0:**
+  - **Lighting and shaders:** per-pixel sunlight and moonlight with soft shadows from terrain, trees, mobs and you (new Shadows setting). Warm torchlight, sky reflections and sun glints on rippling water, light glowing through leaves, filmic tone mapping, and haze that brightens toward the sun. Optional bloom and light shafts.
+  - **New terrain:** realistic continents, ridged mountains with snowy peaks, cliffs of bare rock and winding river valleys, generated 2.6× faster. New tree shapes: branching oaks, big oaks, tall birches, layered and tall spruces, bushes and fallen logs. Boulders, ore veins and softer, bushier leaves. Worlds made before 5.0 keep their original terrain.
+  - **Villages:** wells, houses, smithies, farms, paths and lamp posts in oak, pine or sandstone styles. Farmers, smiths, builders, shepherds and butchers live there. Right-click one to trade for Amber.
+  - **Structures:** ruins, desert wells and temples, watchtowers and hidden dungeons, with loot chests.
+  - **Two new dimensions:** the Emberdeep (ashstone, lava seas, ember ore, glowcaps, ember imps), reached through a basalt frame lit with an Ember Striker; and the Skyreach (floating islands, skymoss, crystals, skybloom trees, void stalkers), reached through an ember brick frame opened with a Rift Key.
+  - **Enemies:** skeleton archers that shoot from range, bog slimes that split when beaten, ember imps that set you alight, and teleporting void stalkers. The zombie is now the shambler.
+  - **Characters:** painted skins and smoother animation for every mob, a player character (teal tunic, red scarf), F5 third-person views, and a character preview beside your armor slots.
+  - **Items:** 3D held and dropped items with a visible arm. Also new: bow and arrows, bone meal, amber, ember shards, void pearls, crystal shards, skyfruit, dirt paths, bookshelves, sideways logs and more. Richer item art.
+  - **Settings:** Shadows, Bloom and light shafts, and Show FPS counter.
 - **4.0:**
   - **Flowing liquids:** water spreads up to 7 blocks and lava up to 3, with sloped surfaces, and both dry up when their source is removed. Water carries you, mobs and dropped items along. Two water sources side by side make a new infinite source.
   - **Lava meets water:** a lava source touching water turns to basalt, and flowing lava turns to cobblestone, with a hiss and steam.

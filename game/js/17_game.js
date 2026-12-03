@@ -79,7 +79,7 @@ function startPreview() {
   G.spawn = G.world.gen.findSpawn();
   let top = G.spawn.h;
   for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; for (const r of [20, 30, 40]) top = Math.max(top, G.world.gen.column(Math.floor(G.spawn.x + Math.cos(a) * r), Math.floor(G.spawn.z + Math.sin(a) * r)).h); }
-  G.orbitY = Math.max(top + 9, SEA + 14);
+  G.orbitY = Math.max(top + 16, SEA + 18); // high enough to clear the treetops
   G.player = null; G.state = 'title'; G.weather.rain = G.weather.target = 0;
   UI.show('scr-title'); $('hud').classList.add('hidden');
 }
