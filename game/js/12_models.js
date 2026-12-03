@@ -192,6 +192,35 @@ const P = {
     if (f === 4) for (const ex of [0.14, 0.62]) { const x = Math.round(ex * W), y = Math.round(0.46 * H); if (px >= x && px <= x + 3 && py >= y && py <= y + 1) return py === y ? [240, 220, 255] : [170, 120, 255]; }
     return P.stalker(f, nx, ny, nz, px, py, W, H);
   },
+  // ── the Cinder Tyrant: basalt plates split by glowing magma ──
+  tyBody(f, nx, ny, nz, px, py, W, H) {
+    const crack = Math.abs(vn(px, py, 5, 111 + f) - 0.5) < 0.05 || (f === 4 && Math.hypot(nx - 0.5, ny - 0.55) < 0.16);
+    if (crack) return mix3([255, 220, 110], [255, 110, 30], vn(px, py, 2, 112));
+    return k3([54, 44, 44], 0.8 + vn(px, py, 3, 113 + f) * 0.3);
+  },
+  tyLower(f, nx, ny, nz, px, py, W, H) { return mix3([255, 150, 40], [120, 30, 10], clamp(1 - ny + vn(px, py, 2, 114) * 0.4 - 0.2, 0, 1)); },
+  tyHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      for (const ex of [0.18, 0.6]) { const x = Math.round(ex * W), y = Math.round(0.4 * H); if (px >= x && px <= x + 4 && py >= y && py <= y + 2) return py === y + 1 ? [255, 250, 200] : [255, 170, 40]; }
+      if (py >= Math.round(0.68 * H) && py <= Math.round(0.68 * H) + 1 && px > W * 0.2 && px < W * 0.8) return [255, 120, 30]; // molten maw
+    }
+    return P.tyBody(f, nx, ny, nz, px, py, W, H);
+  },
+  tyCrown(f, nx, ny, nz, px, py, W, H) { return k3([214, 170, 60], 0.75 + ny * 0.4 + hash3(px, py, f, 115) * 0.1); },
+  tyArm(f, nx, ny, nz, px, py, W, H) { return P.tyBody(f, nx, ny, nz, px, py, W, H); },
+  // ── the Void Wyrm: violet scales, a pale belly, fins like stained glass ──
+  wySeg(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3([180, 160, 210], 0.85 + hash3(px, py, f, 121) * 0.1);
+    const row = Math.floor(py / 3), sx = (px + (row % 2) * 2) % 4;
+    return k3([78, 44, 140], (sx === 0 || py % 3 === 0 ? 0.7 : 1) * (0.88 + vn(px, py, 4, 122 + f) * 0.2));
+  },
+  wyHead(f, nx, ny, nz, px, py, W, H) {
+    if ((f === 0 || f === 1) && ny > 0.5 && ny < 0.75 && nz > 0.62 && nz < 0.85) return [140, 255, 250]; // eyes
+    if (f === 4 && ny < 0.25 && px % 3 === 1) return [236, 230, 250]; // teeth
+    return P.wySeg(f, nx, ny, nz, px, py, W, H);
+  },
+  wyJaw(f, nx, ny, nz, px, py, W, H) { return f === 2 ? [60, 14, 60] : f === 2 || (f === 4 && ny > 0.7 && px % 3 === 1) ? [236, 230, 250] : P.wySeg(f, nx, ny, nz, px, py, W, H); },
+  wyFin(f, nx, ny, nz, px, py, W, H) { return (px + py) % 5 === 0 ? k3([210, 170, 255], 1) : k3([150, 100, 230], 0.8 + vn(px, py, 3, 123) * 0.3); },
   // ── the player ──
   pHead(f, nx, ny, nz, px, py, W, H) {
     let c = k3(C.skin, 0.97 + vn(px, py, 4, 61) * 0.06);
@@ -334,6 +363,23 @@ const MODELS = {
     { pivot: [0, 2.04, 0], tag: 'head', boxes: [[-0.2, 0, -0.2, 0.2, 0.4, 0.2, 'stalkerHead']] },
     { pivot: [0.27, 1.98, 0], tag: 'armL', boxes: [[-0.055, -1.2, -0.055, 0.055, 0.04, 0.055, 'stalker']] },
     { pivot: [-0.27, 1.98, 0], tag: 'armR', boxes: [[-0.055, -1.2, -0.055, 0.055, 0.04, 0.055, 'stalker']] },
+  ],
+  tyrant: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.7, 1.25, -0.46, 0.7, 2.65, 0.46, 'tyBody'], [-0.5, 0.6, -0.34, 0.5, 1.25, 0.34, 'tyLower'], [-0.28, 0.1, -0.2, 0.28, 0.6, 0.2, 'tyLower']] },
+    { pivot: [0, 2.65, 0], tag: 'head', boxes: [[-0.42, 0, -0.42, 0.42, 0.8, 0.42, 'tyHead'],
+      [-0.42, 0.8, -0.06, -0.3, 1.18, 0.06, 'tyCrown'], [0.3, 0.8, -0.06, 0.42, 1.18, 0.06, 'tyCrown'], [-0.18, 0.8, -0.06, -0.06, 1.05, 0.06, 'tyCrown'], [0.06, 0.8, -0.06, 0.18, 1.05, 0.06, 'tyCrown']] },
+    { pivot: [0.98, 2.45, 0], tag: 'armL', boxes: [[-0.27, -1.3, -0.27, 0.27, 0.2, 0.27, 'tyArm'], [-0.34, -1.8, -0.34, 0.34, -1.25, 0.34, 'tyArm']] },
+    { pivot: [-0.98, 2.45, 0], tag: 'armR', boxes: [[-0.27, -1.3, -0.27, 0.27, 0.2, 0.27, 'tyArm'], [-0.34, -1.8, -0.34, 0.34, -1.25, 0.34, 'tyArm']] },
+  ],
+  wyrm_head: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.7, -0.35, -0.3, 0.7, 0.55, 1.5, 'wyHead'], [-0.08, 0.55, -0.2, 0.08, 0.95, 0.9, 'wyFin'], [-0.55, 0.45, -0.1, -0.4, 0.85, 0.3, 'wyFin'], [0.4, 0.45, -0.1, 0.55, 0.85, 0.3, 'wyFin']] },
+    { pivot: [0, -0.3, 0.1], tag: 'jaw', boxes: [[-0.6, -0.3, 0, 0.6, 0, 1.35, 'wyJaw']] },
+  ],
+  wyrm_seg: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.65, -0.6, -0.65, 0.65, 0.6, 0.65, 'wySeg'], [-0.07, 0.6, -0.45, 0.07, 1.15, 0.4, 'wyFin'], [-1.15, -0.05, -0.3, -0.65, 0.05, 0.3, 'wyFin'], [0.65, -0.05, -0.3, 1.15, 0.05, 0.3, 'wyFin']] },
+  ],
+  wyrm_tail: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.4, -0.38, -0.4, 0.4, 0.38, 0.4, 'wySeg'], [-0.06, -0.7, -1.3, 0.06, 0.7, -0.4, 'wyFin']] },
   ],
   slime: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, 'slime']] },
@@ -541,7 +587,8 @@ function poseModel(type, parts, e, A) {
         break;
       case 'armL': case 'armR': {
         const R = p.tag === 'armR', side = R ? -1 : 1;
-        if (type === 'skeleton') rot = M4.chain(M4.rotX(Math.sin(t * 1.1 + (R ? 0 : 2)) * 0.05 + (R ? 0 : -0.15)), M4.rotY(R ? 0.25 : -0.4));
+        if (type === 'tyrant') rot = M4.chain(M4.rotX(-0.15 + Math.sin(t * 1.4 + (R ? 0 : 1)) * 0.12 - (e.cast || 0) * 1.6), M4.rotZ(side * (0.18 + (e.cast || 0) * 0.3)));
+        else if (type === 'skeleton') rot = M4.chain(M4.rotX(Math.sin(t * 1.1 + (R ? 0 : 2)) * 0.05 + (R ? 0 : -0.15)), M4.rotY(R ? 0.25 : -0.4));
         else if (type === 'zombie') rot = M4.chain(M4.rotX(Math.sin(t * 1.3 + (R ? 0 : 1.7)) * 0.08 - sw * 0.2 * side), M4.rotY(side * 0.05));
         else {
           let ax = -sw * side + Math.sin(t * 1.7) * 0.03 + sneak * 0.3, az = side * (0.05 + Math.sin(t * 1.1) * 0.02);

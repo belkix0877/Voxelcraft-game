@@ -227,3 +227,8 @@ body.gui-large { --slot-size: 62px; }
 .trade .tname { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 #portalfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; mix-blend-mode: screen; }
+
+#bossbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: min(520px, 70vw); text-align: center; pointer-events: none; }
+#bossName { font: 700 14px var(--mono); color: #f4e8d8; text-shadow: 1px 1px 0 #000; letter-spacing: .06em; margin-bottom: 4px; }
+#bossbar .track { height: 10px; background: rgba(0,0,0,.55); border: 2px solid rgba(0,0,0,.7); }
+#bossFill { height: 100%; width: 100%; background: linear-gradient(#e8603a, #a8261a); transition: width .2s; }

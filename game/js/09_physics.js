@@ -81,6 +81,10 @@ const MOB_TYPES = {
   slime: { w: 0.9, h: 0.9, hp: 8, speed: 2.6, hostile: true, dmg: 2, hops: true, drops: (r, m) => (m && m.size > 1 ? [] : [[I.SLIMEBALL, Math.floor(r() * 3)]]) },
   imp: { w: 0.6, h: 0.95, hp: 10, speed: 3.6, hostile: true, dmg: 3, flies: true, ignites: true, drops: (r) => [[I.EMBER_SHARD, r() < 0.5 ? 1 : 0]] },
   stalker: { w: 0.6, h: 2.6, hp: 30, speed: 3.2, hostile: true, dmg: 5, teleports: true, drops: (r) => [[I.VOID_PEARL, r() < 0.6 ? 1 : 0]] },
+  tyrant: { w: 1.8, h: 3.4, hp: 300, speed: 2.6, hostile: true, dmg: 8, boss: true, name: 'The Cinder Tyrant',
+    drops: (r) => [[I.TYRANT_HEART, 1], [I.AETHER_INGOT, 3 + Math.floor(r() * 3)], [I.EMBER_SHARD, 8 + Math.floor(r() * 7)], [I.AMBER, 6 + Math.floor(r() * 6)]] },
+  wyrm: { w: 1.6, h: 1.6, hp: 400, speed: 11, hostile: true, dmg: 9, boss: true, name: 'The Void Wyrm',
+    drops: (r) => [[I.WYRM_SCALE, 6 + Math.floor(r() * 5)], [I.AETHER_INGOT, 4 + Math.floor(r() * 4)], [I.VOID_PEARL, 4 + Math.floor(r() * 4)], [I.AMBER, 8 + Math.floor(r() * 8)]] },
   villager: { w: 0.6, h: 1.8, hp: 20, speed: 1.3, hostile: false, dmg: 0, drops: () => [] },
   spider: { w: 1.3, h: 0.85, hp: 16, speed: 3.1, hostile: true, dmg: 2, drops: (r) => [[I.STRING, Math.floor(r() * 3)]] },
 };

@@ -302,5 +302,15 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(count('ember') > 0 && count('sky') > 0 && count('over') === 0, 'aetherite is found in both new dimensions but not the overworld');
 }
 
+// ── bosses ──
+{
+  const MT = V.MOB_TYPES;
+  ok(MT.tyrant.boss && MT.wyrm.boss && MT.tyrant.hp >= 300 && MT.wyrm.hp >= 300, 'two bosses with big health pools');
+  const r = () => 0.5;
+  ok(MT.tyrant.drops(r).some(([id]) => id === I.TYRANT_HEART) && MT.tyrant.drops(r).some(([id, n]) => id === I.AETHER_INGOT && n >= 3), 'the Cinder Tyrant drops its heart and aetherite');
+  ok(MT.wyrm.drops(r).some(([id, n]) => id === I.WYRM_SCALE && n >= 6), 'the Void Wyrm drops scales');
+  ok(V.RECIPES.some((rc) => rc.out[0] === I.EMBER_EFFIGY), 'the Ember Effigy can be crafted');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

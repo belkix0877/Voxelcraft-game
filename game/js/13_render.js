@@ -233,11 +233,29 @@ class Renderer {
   // poses every character once per frame; shadow and colour passes share the result
   poseCharacters(s) {
     const dt = clamp(s.time - (this.lastTime || s.time), 0, 0.1); this.lastTime = s.time;
-    for (const m of s.mobs) { const t = m.type === 'villager' ? 'villager_' + (m.prof || 'farmer') : m.type; m._pose = poseModel(t, this.models.parts[t], m, animate(m, dt, false)); }
+    for (const m of s.mobs) {
+      if (m.type === 'wyrm') { m._pose = this.poseWyrm(m); continue; }
+      const t = m.type === 'villager' ? 'villager_' + (m.prof || 'farmer') : m.type; m._pose = poseModel(t, this.models.parts[t], m, animate(m, dt, false));
+    }
     const pm = s.playerModel;
     if (pm) {
       pm._pose = playerPose(this, pm, animate(pm, dt, true));
     }
+  }
+  // the wyrm: a head facing along its flight, a jaw that opens to spit or bite, and a chain of segments
+  poseWyrm(m) {
+    const P = this.models.parts, out = [];
+    let base = M4.chain(M4.trans(m.x, m.y + 0.8, m.z), M4.rotY(m.yaw || 0), M4.rotX(-(m.pitch || 0)));
+    if (m.dead > 0) base = M4.mul(base, M4.rotZ(m.dead * 2));
+    for (const p of P.wyrm_head) out.push([p.mesh, p.tag === 'jaw' ? M4.chain(base, M4.trans(...p.pivot), M4.rotX(0.15 + (m.spit > 0 || m.state === 'dive' ? 0.55 : 0))) : base, 'body']);
+    let prev = [m.x, m.y + 0.8, m.z];
+    for (const sg of m.segs || []) {
+      const c = [sg.x, sg.y + sg.h / 2, sg.z], dx = prev[0] - c[0], dy = prev[1] - c[1], dz = prev[2] - c[2];
+      const M = M4.chain(M4.trans(c[0], c[1], c[2]), M4.rotY(Math.atan2(dx, dz)), M4.rotX(-Math.atan2(dy, Math.hypot(dx, dz))), M4.rotZ(Math.sin(this.lastTime * 2 + sg.i * 0.6) * 0.12));
+      for (const p of sg.i === (m.segs.length) ? P.wyrm_tail : P.wyrm_seg) out.push([p.mesh, M, 'body']);
+      prev = c;
+    }
+    return out;
   }
   // renders depth from the sun (or moon) around the camera; returns the light's view-projection or null
   shadowPass(s) {
@@ -493,8 +511,17 @@ class Renderer {
         boxGeo(ag, -0.005, -0.06, -0.3, 0.005, 0.06, -0.18, rgb01('#ece8dc')); boxGeo(ag, -0.06, -0.005, -0.3, 0.06, 0.005, -0.18, rgb01('#ece8dc'));
         this.arrowMesh = g.mesh(ag);
       }
+      if (!this.boltMesh) this.boltMesh = g.mesh(boxGeo(geoNew(), -0.22, -0.22, -0.22, 0.22, 0.22, 0.22, [1, 1, 1]));
       g.set({ texMix: 0 });
       for (const a of s.arrows) {
+        if (a.kind) { // glowing fireballs and void orbs, tumbling as they fly
+          g.set({ mode: 2, tint: a.kind === 'fire' ? [1, 0.62, 0.2, 1] : [0.7, 0.5, 1, 1] });
+          const sp = s.time * 6;
+          g.draw(this.boltMesh, M4.chain(M4.trans(a.x, a.y, a.z), M4.rotY(sp), M4.rotX(sp * 0.7)));
+          g.draw(this.boltMesh, M4.chain(M4.trans(a.x, a.y, a.z), M4.rotX(sp), M4.rotZ(sp * 0.5), M4.scale(0.7, 0.7, 0.7)));
+          g.set({ mode: 0, tint: [1, 1, 1, 1] });
+          continue;
+        }
         const L = s.world.light(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z));
         g.light(L.sky / 15, L.blk / 15);
         g.draw(this.arrowMesh, M4.chain(M4.trans(a.x, a.y, a.z), M4.rotY(Math.atan2(a.vx, a.vz)), M4.rotX(-Math.atan2(a.vy, Math.hypot(a.vx, a.vz)))));

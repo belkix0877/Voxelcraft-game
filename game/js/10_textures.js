@@ -541,6 +541,9 @@ const ITEM_ART = {
   [I.ROASTED_GLOWCAP]: { rows: shapeArt((x, y) => { if (y >= 4 && y <= 8 && Math.abs(x - 7.5) < 5 - (y - 4) * 0.2) return y < 6 ? 'l' : 'm'; if (y > 8 && y <= 13 && Math.abs(x - 7.5) < 1.5) return 's'; return ''; }), pal: { m: '#b0602a', l: '#e8a050', s: '#c8a888' } },
   [I.RAW_AETHER]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, (y - 8) * 1.1) + hash3(x >> 1, y >> 1, 6, 9) * 1.4; return d < 5.4 ? (d < 2.2 ? 'l' : (x + y) % 4 === 0 ? 'd' : 'm') : ''; }), pal: { m: '#7fcfe8', d: '#5a3cb8', l: '#dcfaff' } },
   [I.AETHER_INGOT]: { rows: shapeArt(ingotFn), pal: { l: '#e0fbff', m: '#8fd8f4', d: '#6a48d8' } },
+  [I.EMBER_EFFIGY]: { rows: shapeArt((x, y) => { if (y >= 12 && y <= 13 && x >= 4 && x <= 11) return 'b'; if (Math.hypot(x - 7.5, y - 4.5) < 3) return (x === 6 || x === 9) && y === 4 ? 'e' : 'm'; if (y > 6 && y < 12 && Math.abs(x - 7.5) < 2.4 - (y - 7) * 0.1) return 'm'; if ((x === 4 || x === 11) && y >= 1 && y <= 3) return 'g'; return ''; }), pal: { m: '#3a2a26', b: '#80301e', e: '#ffd060', g: '#f2c63a' } },
+  [I.TYRANT_HEART]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, (y - 8) * 1.1); if (d >= 5.6) return ''; return d < 2.2 ? 'l' : (x * 3 + y) % 5 === 0 ? 'c' : 'm'; }), pal: { m: '#5a1c12', c: '#ff8a2a', l: '#ffe08a' } },
+  [I.WYRM_SCALE]: { rows: shapeArt((x, y) => { const k = Math.abs(x - 7.5) + (y - 3) * 0.55; if (y < 3 || y > 13 || k > 5.2) return ''; return y < 6 ? 'l' : (x + y) % 3 === 0 ? 'd' : 'm'; }), pal: { m: '#6a3ab8', d: '#3e2078', l: '#c8a8ff' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

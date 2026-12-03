@@ -149,7 +149,7 @@ async function startWorld(o) {
   G.weather = { rain: 0, target: 0, timer: 300 + Math.random() * 400, flash: 0, thunderT: 0, drops: [] };
   G.spawn = worldGenFor(w.seed, genVer, 'over').findSpawn();
   G.player = newPlayer(G.spawn.x, G.spawn.h + 1, G.spawn.z);
-  G.inPortal = 0; G.portalCd = 0; G.arrows = [];
+  G.inPortal = 0; G.portalCd = 0; G.arrows = []; G.bosses = (save && save.bosses) || {};
   if (save) {
     loadDimInto(w, G.dimData[G.dim]);
     G.inv.load(save.inv); G.sel = save.sel || 0; G.time = save.time ?? 0.03; G.day = save.day || 1;
@@ -330,7 +330,7 @@ function saveData() {
     v: 2, game: 'voxelcraft', name: G.worldName, seed: G.world.seed, gen: G.world.genVer, mode: G.mode, time: G.time, day: G.day, sel: G.sel, spawn: G.spawn, rules: G.rules,
     savedAt: new Date().toISOString(), weather: { rain: G.weather.rain, target: G.weather.target, timer: G.weather.timer },
     player: { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, health: P.health, hunger: P.hunger, flying: P.flying },
-    lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), ...dimSave(),
+    lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), bosses: G.bosses || {}, ...dimSave(),
   };
 }
 // the overworld at the top level (as older versions expect), other dimensions under dims
@@ -630,7 +630,7 @@ function updateTarget() {
   const P = G.player, d = lookDir(P), ey = eyeY(P);
   const hit = raycastVoxel(G.world, P.x, ey, P.z, d[0], d[1], d[2], REACH);
   let best = null, bd = hit ? hit.dist : REACH;
-  for (const m of G.mobs) { if (m.dead) continue; const t = rayEntity(P.x, ey, P.z, d[0], d[1], d[2], m); if (t !== null && t < bd) { bd = t; best = m; } }
+  for (const m of G.mobs) { if (m.dead) continue; for (const b of hitBoxes(m)) { const t = rayEntity(P.x, ey, P.z, d[0], d[1], d[2], b); if (t !== null && t < bd) { bd = t; best = m; } } }
   G.mobTarget = best; G.target = best ? null : hit;
 }
 function setSlimeSize(m, size) { m.size = size; m.w = m.h = size === 2 ? 0.9 : 0.46; m.hp = size === 2 ? 8 : 3; }
@@ -659,6 +659,7 @@ function updateArrows(dt) {
   for (const a of G.arrows) {
     a.life -= dt;
     if (a.stuck) { a.stuck += dt; continue; }
+    if (a.kind) { updateBolt(a, dt); continue; }
     a.vy -= 20 * dt;
     const steps = 3;
     for (let s = 0; s < steps && !a.stuck && a.life > 0; s++) {
@@ -669,7 +670,7 @@ function updateArrows(dt) {
         a.life = 0; break;
       }
       if (a.from === 'player') for (const m of G.mobs) {
-        if (m.dead || Math.abs(a.x - m.x) > m.w / 2 + 0.15 || Math.abs(a.z - m.z) > m.w / 2 + 0.15 || a.y < m.y || a.y > m.y + m.h) continue;
+        if (m.dead || !hitBoxes(m).some((b) => Math.abs(a.x - b.x) <= b.w / 2 + 0.15 && Math.abs(a.z - b.z) <= b.w / 2 + 0.15 && a.y >= b.y && a.y <= b.y + b.h)) continue;
         m.hp -= a.dmg; m.hurt = 0.35; m.angry = 30; const l = Math.hypot(a.vx, a.vz) || 1; m.kbx = (a.vx / l) * 5; m.kbz = (a.vz / l) * 5; m.vy = 4;
         if (!MOB_TYPES[m.type].hostile) { m.panic = 4; m.ai = 0; }
         Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
@@ -680,15 +681,131 @@ function updateArrows(dt) {
   }
   G.arrows = G.arrows.filter((a) => a.life > 0 && a.y > -10);
 }
+// fireballs and void orbs: fly straight (orbs curve toward you) and burst on contact
+function updateBolt(a, dt) {
+  const w = G.world, P = G.player;
+  if (a.kind === 'orb' && P) { const dx = P.x - a.x, dy = eyeY(P) - 0.4 - a.y, dz = P.z - a.z, l = Math.hypot(dx, dy, dz) || 1, sp = Math.hypot(a.vx, a.vy, a.vz); a.vx += (dx / l * sp - a.vx) * dt * 0.9; a.vy += (dy / l * sp - a.vy) * dt * 0.9; a.vz += (dz / l * sp - a.vz) * dt * 0.9; }
+  a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+  if (Math.random() < dt * 30) burst(a.x, a.y, a.z, WHITE_TILE, 1, { color: a.kind === 'fire' ? [1, 0.55, 0.15] : [0.65, 0.45, 1], glow: true, vx: 0, vy: 0.3, vz: 0, grav: 0, life: 0.4, size: 0.14, collide: false });
+  const hitPlayer = P && G.state !== 'dead' && Math.hypot(a.x - P.x, a.y - (P.y + 0.9), a.z - P.z) < 1;
+  if (hitPlayer || T_SOLID[w.getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))] || a.life <= 0) {
+    a.life = 0;
+    Sound.play('boom', { pos: [a.x, a.y, a.z], vol: 0.6 });
+    burst(a.x, a.y, a.z, WHITE_TILE, 14, { color: a.kind === 'fire' ? [1, 0.5, 0.15] : [0.6, 0.4, 1], glow: true, vy: 2, grav: 1, life: 0.6, size: 0.16 });
+    const d = P ? Math.hypot(a.x - P.x, a.y - (P.y + 0.9), a.z - P.z) : 99;
+    if (d < 2.6 && G.mode === 'survival') { damage(a.dmg * (1 - d / 3.2), a.kind === 'fire' ? 'A fireball got you.' : 'A void orb got you.'); if (a.kind === 'fire') P.fireT = Math.max(P.fireT || 0, 2); }
+  }
+}
 function killMob(m) {
   m.dead = 0.001;
-  for (const [id, n] of MOB_TYPES[m.type].drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, m.x, m.y + 0.5, m.z));
+  const T = MOB_TYPES[m.type], P = G.player;
+  // a boss's spoils land at your feet (the wyrm dies over the void)
+  const dx = T.boss ? P.x : m.x, dy = T.boss ? P.y + 1 : m.y + 0.5, dz = T.boss ? P.z : m.z;
+  for (const [id, n] of T.drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, dx + (Math.random() - 0.5), dy, dz + (Math.random() - 0.5)));
+  if (T.boss) {
+    G.bosses[m.type] = true;
+    UI.toast(`${T.name} has fallen!`); Sound.play('chime'); Sound.play('boom', { vol: 1 });
+    for (const q of [m, ...(m.segs || [])]) burst(q.x, q.y + q.h * 0.5, q.z, WHITE_TILE, 14, { color: m.type === 'wyrm' ? [0.7, 0.5, 1] : [1, 0.6, 0.2], glow: true, vy: 2, grav: -2, life: 1.4, size: 0.2 });
+    saveGame(true);
+  }
   burst(m.x, m.y + m.h * 0.5, m.z, WHITE_TILE, 12, { color: m.type === 'slime' ? [0.45, 0.85, 0.35] : [0.85, 0.85, 0.85], vy: 1, grav: -1, size: 0.15, life: 0.8 });
   // big slimes split into little ones
   if (m.type === 'slime' && m.size > 1) for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
     const s = makeMob('slime', m.x + (Math.random() - 0.5) * 0.6, m.y + 0.2, m.z + (Math.random() - 0.5) * 0.6); setSlimeSize(s, 1); s.vy = 4; s.angry = 30; G.mobs.push(s);
   }
 }
+// ── bosses ──
+function spawnBoss(type, x, y, z) {
+  const m = makeMob(type, x, y, z), T = MOB_TYPES[type];
+  m.maxHp = T.hp; m.state = 'idle'; m.fireCd = 3; m.sumCd = 8; m.slamCd = 9; m.spitCd = 4; m.diveCd = 8; m.ang = 0; m.vel = [0, 0, 0]; m.trail = []; m.segs = [];
+  G.mobs.push(m);
+  Sound.play('roar', { vol: 1 }); UI.toast(`${T.name} awakens!`);
+  return m;
+}
+function shootBolt(kind, x, y, z, tx, ty, tz, speed, dmg) {
+  const dx = tx - x, dy = ty - y, dz = tz - z, l = Math.hypot(dx, dy, dz) || 1;
+  (G.arrows || (G.arrows = [])).push({ kind, x, y, z, vx: (dx / l) * speed, vy: (dy / l) * speed, vz: (dz / l) * speed, from: 'mob', dmg, life: 7, stuck: 0 });
+  Sound.play(kind === 'fire' ? 'fireball' : 'stalker', { pos: [x, y, z], vol: 0.8 });
+}
+function updateBoss(m, dt, canTarget) {
+  const P = G.player, w = G.world, T = MOB_TYPES[m.type];
+  if (m.hurt > 0) m.hurt -= dt;
+  if (m.dead > 0) { m.dead += dt; m.y -= dt * 2; return; }
+  m.attackCd -= dt; m.cast = Math.max(0, (m.cast || 0) - dt * 2);
+  if (!m.enraged && m.hp < m.maxHp / 2) { m.enraged = true; UI.toast(`${T.name} is enraged!`); Sound.play('roar', { vol: 1 }); }
+  const rage = m.enraged ? 1.6 : 1, tx = P.x, ty = eyeY(P), tz = P.z, dist = Math.hypot(tx - m.x, tz - m.z);
+  if (m.type === 'tyrant') {
+    // hover above you at a distance, hurl fireballs, call imps; enraged, it slams down on you
+    let gx = m.x, gz = m.z, gy = P.y + 3.4;
+    if (m.state === 'slamUp') { gy = P.y + 8; gx = tx; gz = tz; if ((m.st -= dt) <= 0) m.state = 'slamDown'; }
+    if (m.state === 'slamDown') {
+      m.vy = -22; m.vx *= 0.9; m.vz *= 0.9;
+      moveEntity(w, m, dt, 0);
+      if (m.onGround || m.y < P.y - 2) {
+        m.state = 'idle'; Sound.play('boom', { vol: 1 });
+        for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; burst(m.x + Math.cos(a) * 2, m.y + 0.3, m.z + Math.sin(a) * 2, WHITE_TILE, 1, { color: [1, 0.5, 0.15], glow: true, vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, vy: 1, grav: 2, life: 0.6, size: 0.2 }); }
+        if (canTarget && Math.hypot(P.x - m.x, P.z - m.z) < 5 && Math.abs(P.y - m.y) < 3) { damage(T.dmg, 'The Cinder Tyrant crushed you.'); P.vy = 9; const l = Math.hypot(P.x - m.x, P.z - m.z) || 1; P.kbx = ((P.x - m.x) / l) * 12; P.kbz = ((P.z - m.z) / l) * 12; }
+      }
+      return;
+    }
+    if (m.state !== 'slamUp') {
+      const want = dist > 10 ? 1 : dist < 6 ? -1 : 0, a = Math.atan2(tx - m.x, tz - m.z), side = Math.sin(G.renderTime * 0.4) * 0.7;
+      gx = m.x + Math.sin(a) * want * 3 + Math.cos(a) * side; gz = m.z + Math.cos(a) * want * 3 - Math.sin(a) * side;
+    }
+    const sp = T.speed * rage;
+    m.vx += (clamp((gx - m.x) * 1.5, -sp, sp) - m.vx) * Math.min(1, dt * 3);
+    m.vz += (clamp((gz - m.z) * 1.5, -sp, sp) - m.vz) * Math.min(1, dt * 3);
+    m.vy += (clamp((gy - m.y) * 2, -5, 5) - m.vy) * Math.min(1, dt * 3);
+    moveEntity(w, m, dt, 0);
+    m.yaw = Math.atan2(tx - m.x, tz - m.z);
+    if (!canTarget) return;
+    if ((m.fireCd -= dt * rage) <= 0) { m.fireCd = 2.4; m.cast = 1; shootBolt('fire', m.x, m.y + 2.3, m.z, tx, ty - 0.4, tz, 12, 4.5); }
+    if ((m.sumCd -= dt) <= 0) {
+      m.sumCd = 11; m.cast = 1; Sound.play('imp', { pos: [m.x, m.y + 2, m.z] });
+      for (let i = 0; i < (m.enraged ? 3 : 2); i++) G.mobs.push(makeMob('imp', m.x + (Math.random() - 0.5) * 4, m.y + 1, m.z + (Math.random() - 0.5) * 4));
+    }
+    if (m.enraged && m.state === 'idle' && (m.slamCd -= dt) <= 0) { m.slamCd = 7 + Math.random() * 3; m.state = 'slamUp'; m.st = 1.4; Sound.play('roar', { vol: 0.7 }); }
+    if (dist < 2.2 && Math.abs(P.y - m.y - 1) < 2.5 && m.attackCd <= 0) { m.attackCd = 1.2; damage(T.dmg * 0.6, 'The Cinder Tyrant got you.'); P.fireT = Math.max(P.fireT || 0, 3); }
+  } else if (m.type === 'wyrm') {
+    // circles the island, spits void orbs, and dives at you
+    let gx, gy, gz, speed;
+    if (m.state === 'dive') {
+      gx = tx; gy = ty; gz = tz; speed = 19 * (m.enraged ? 1.15 : 1);
+      m.st -= dt;
+      if (m.st <= 0 || Math.hypot(tx - m.x, ty - m.y, tz - m.z) < 2) { m.state = 'climb'; m.st = 2.5; }
+    } else {
+      m.ang += dt * 0.42 * (m.enraged ? 1.3 : 1);
+      gx = Math.cos(m.ang) * 34; gz = Math.sin(m.ang) * 34; gy = 52 + Math.sin(m.ang * 2) * 4; speed = 12;
+      if (m.state === 'climb' && (m.st -= dt) <= 0) m.state = 'circle';
+      if (canTarget && m.state !== 'climb' && Math.hypot(P.x, P.z) < 70) {
+        if ((m.spitCd -= dt * rage) <= 0) { m.spitCd = 3.6; m.spit = 0.6; shootBolt('orb', m.x, m.y, m.z, tx, ty, tz, 11, 5); }
+        if ((m.diveCd -= dt * rage) <= 0) { m.diveCd = 9 + Math.random() * 4; m.state = 'dive'; m.st = 3.5; Sound.play('roar', { vol: 0.8 }); }
+      }
+    }
+    m.spit = Math.max(0, (m.spit || 0) - dt);
+    const v = m.vel, dx = gx - m.x, dy = gy - (m.y + 0.8), dz = gz - m.z, l = Math.hypot(dx, dy, dz) || 1;
+    for (let k = 0; k < 3; k++) v[k] += ([dx, dy, dz][k] / l * speed - v[k]) * Math.min(1, dt * (m.state === 'dive' ? 3 : 1.6));
+    m.x += v[0] * dt; m.y += v[1] * dt; m.z += v[2] * dt; m.vx = v[0]; m.vy = v[1]; m.vz = v[2];
+    m.yaw = Math.atan2(v[0], v[2]); m.pitch = Math.atan2(v[1], Math.hypot(v[0], v[2]));
+    // the body follows the head's path
+    const tr = m.trail, last = tr[0];
+    if (!last || Math.hypot(last[0] - m.x, last[1] - m.y, last[2] - m.z) > 0.3) { tr.unshift([m.x, m.y + 0.8, m.z]); if (tr.length > 240) tr.pop(); }
+    const N = 13, gap = 1.3; m.segs.length = 0;
+    let acc = 0, idx = 0;
+    for (let i = 1; i <= N; i++) {
+      const want = i * gap;
+      while (idx < tr.length - 1 && acc + Math.hypot(tr[idx + 1][0] - tr[idx][0], tr[idx + 1][1] - tr[idx][1], tr[idx + 1][2] - tr[idx][2]) < want) { acc += Math.hypot(tr[idx + 1][0] - tr[idx][0], tr[idx + 1][1] - tr[idx][1], tr[idx + 1][2] - tr[idx][2]); idx++; }
+      const p = tr[Math.min(idx, tr.length - 1)] || [m.x, m.y + 0.8, m.z], sz = i === N ? 0.8 : 1.3;
+      m.segs.push({ x: p[0], y: p[1] - sz / 2, z: p[2], w: sz, h: sz, i, owner: m });
+    }
+    if (canTarget && m.attackCd <= 0 && Math.hypot(tx - m.x, ty - 0.6 - (m.y + 0.8), tz - m.z) < 2.4) {
+      m.attackCd = 1.3; damage(T.dmg, 'The Void Wyrm got you.');
+      const sl = Math.hypot(v[0], v[2]) || 1; P.kbx = (v[0] / sl) * 12; P.kbz = (v[2] / sl) * 12; P.vy = 7;
+    }
+  }
+}
+// a mob's hit boxes: itself, plus the wyrm's body segments
+const hitBoxes = (m) => (m.segs && m.segs.length ? [m, ...m.segs] : [m]);
 function attackMob(m) {
   const s = heldStack(), info = s && ITEMS[s.id], P = G.player;
   let dmg = info && info.dmg ? info.dmg : 1;
@@ -813,6 +930,17 @@ function updateUse(dt) {
     return;
   }
   if (info && info.food && G.mode === 'survival') { if (eat(held)) G.swingT = 0.001; return; }
+  // the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep
+  if (held && held.id === I.EMBER_EFFIGY) {
+    G.useCd = 1;
+    if (w.dim !== 'ember') { UI.toast('The effigy only stirs in the Emberdeep', held.id, true); return; }
+    if (G.mobs.some((m) => m.type === 'tyrant' && !m.dead)) { UI.toast('The Cinder Tyrant is already here', held.id, true); return; }
+    const d = lookDir(P), x = Math.floor(P.x + d[0] * 8), z = Math.floor(P.z + d[2] * 8), y = w.surfaceY(x, z) + 1;
+    for (let i = 0; i < 30; i++) burst(x + 0.5, y + Math.random() * 3, z + 0.5, WHITE_TILE, 1, { color: [1, 0.5, 0.1], glow: true, vy: 3, grav: -1, life: 1.2, size: 0.25 });
+    spawnBoss('tyrant', x + 0.5, y + 1, z + 0.5);
+    if (G.mode !== 'creative') { G.inv.slots[G.sel] = null; UI.renderHotbar(); }
+    return;
+  }
   // lighting a portal frame
   if (held && (held.id === I.EMBER_STRIKER || held.id === I.RIFT_KEY) && G.target) {
     const frame = held.id === I.EMBER_STRIKER ? B.BASALT : B.EMBER_BRICKS, portal = held.id === I.EMBER_STRIKER ? B.EMBER_PORTAL : B.SKY_PORTAL;
@@ -1090,6 +1218,7 @@ function updateMobs(dt) {
     const L = w.light(lx, ly, lz);
     m.sky = L.sky / 15; m.blk = L.blk / 15;
     const T = MOB_TYPES[m.type];
+    if (T.boss) { updateBoss(m, dt, canTarget); continue; }
     const sees = T.ranged && canTarget ? lineOfSight(w, m.x, m.y + 1.6, m.z, P.x, eyeY(P), P.z) : false;
     const r = updateMob(w, m, dt, P, { canTarget, dark: effectiveLight(lx, ly, lz) <= 7, sees, dt });
     if (r === 'shoot') shootArrow(m.x, m.y + 1.5, m.z, P.x, eyeY(P) - 0.3, P.z, 'mob', T.dmg * DIFF_MUL[diff]);
@@ -1120,6 +1249,7 @@ function updateMobs(dt) {
   }
   G.mobs = G.mobs.filter((m) => {
     const d = Math.hypot(m.x - P.x, m.z - P.z);
+    if (MOB_TYPES[m.type].boss) return m.dead < 1.6 && d < 220;
     if (MOB_TYPES[m.type].hostile && (diff === 'peaceful' || d > 72)) return false;
     return m.dead < 0.8 && d < 110 && m.y > -20;
   });
@@ -1139,6 +1269,8 @@ function updateMobs(dt) {
   }
   const count = (hostile) => G.mobs.filter((m) => MOB_TYPES[m.type].hostile === hostile).length;
   const pick = (pairs) => { let r = Math.random(); for (const [t, p] of pairs) { if ((r -= p) <= 0) return t; } return pairs[0][0]; };
+  // the Void Wyrm guards the Skyreach's home island until it is beaten
+  if (w.dim === 'sky' && !G.bosses.wyrm && Math.hypot(P.x, P.z) < 110 && !G.mobs.some((m) => m.type === 'wyrm')) spawnBoss('wyrm', 42, 54, 0);
   if (w.dim !== 'over') { // the other dimensions have their own creatures, day or night
     if (diff === 'peaceful' || count(true) >= (w.dim === 'ember' ? 9 : 6)) return;
     for (let i = 0; i < 6; i++) {
@@ -1437,6 +1569,10 @@ function frame(now) {
       lava: P ? nearLiquid(B.LAVA, cam) : 0, water: P ? nearLiquid(B.WATER, cam, true) : 0,
     }, dt, { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw });
   }
+  // boss health bar
+  const boss = P && G.state !== 'title' ? G.mobs.find((m) => MOB_TYPES[m.type].boss && !m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 90) : null;
+  $('bossbar').classList.toggle('hidden', !boss);
+  if (boss) { $('bossName').textContent = MOB_TYPES[boss.type].name + (boss.enraged ? ' · enraged' : ''); $('bossFill').style.width = clamp(boss.hp / boss.maxHp, 0, 1) * 100 + '%'; }
   // performance tracking & dynamic resolution
   const ms = performance.now() - t0;
   G.frameMs = G.frameMs * 0.9 + ms * 0.1;
@@ -1514,6 +1650,6 @@ function showCrash(msg) {
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
 
-Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal });
+Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal, spawnBoss });
 addEventListener('load', boot);
 });

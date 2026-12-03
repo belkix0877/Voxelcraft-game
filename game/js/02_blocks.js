@@ -45,6 +45,7 @@ const I = {
   BONE: 162, BONE_MEAL: 163, ARROW: 164, BOW: 165, SLIMEBALL: 166,
   EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, VOID_PEARL: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
   RAW_AETHER: 174, AETHER_INGOT: 175, // 176-180 aetherite tools, 181-184 aetherite armor
+  EMBER_EFFIGY: 185, TYRANT_HEART: 186, WYRM_SCALE: 187,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -256,6 +257,9 @@ defItem(I.SKYFRUIT, 'Skyfruit', { food: 5 });
 defItem(I.ROASTED_GLOWCAP, 'Roasted Glowcap', { food: 4 });
 defItem(I.RAW_AETHER, 'Raw Aetherite');
 defItem(I.AETHER_INGOT, 'Aetherite Ingot');
+defItem(I.EMBER_EFFIGY, 'Ember Effigy', { stack: 1 });
+defItem(I.TYRANT_HEART, 'Tyrant Heart', { fuel: 2000 });
+defItem(I.WYRM_SCALE, 'Wyrm Scale');
 for (let tier = 1; tier <= 5; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;
