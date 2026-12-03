@@ -102,7 +102,7 @@ function dispatchMesh(c, prio) {
   c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
   const chunks = [], metas = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = w.getChunk(c.cx + dx, c.cz + dz); chunks.push(n.b); metas.push(n.m); }
-  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
+  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
     c.meshing = false;
     if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
     G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
@@ -133,7 +133,9 @@ function stream(px, pz, radius) {
 // ── worlds ──
 async function startWorld(o) {
   const save = o.save;
-  if (!G.world || G.world.seed !== (o.seed | 0) || save) setWorld(new World(o.seed));
+  // saves from before 4.1 have no generator version and keep the original terrain
+  const genVer = save ? save.gen || 1 : GEN_LATEST;
+  if (!G.world || G.world.seed !== (o.seed | 0) || G.world.genVer !== genVer || save) setWorld(new World(o.seed, genVer));
   const w = G.world;
   G.worldId = o.id; G.worldName = o.name; G.created = o.created || Date.now();
   G.mode = o.mode; G.rules = Object.assign({ difficulty: 'normal', keepInventory: true }, o.rules || (save && save.rules) || {});
@@ -199,7 +201,7 @@ G.playWorld = async (id) => {
 function saveData() {
   const P = G.player;
   return {
-    v: 2, game: 'voxelcraft', name: G.worldName, seed: G.world.seed, mode: G.mode, time: G.time, day: G.day, sel: G.sel, spawn: G.spawn, rules: G.rules,
+    v: 2, game: 'voxelcraft', name: G.worldName, seed: G.world.seed, gen: G.world.genVer, mode: G.mode, time: G.time, day: G.day, sel: G.sel, spawn: G.spawn, rules: G.rules,
     savedAt: new Date().toISOString(), weather: { rain: G.weather.rain, target: G.weather.target, timer: G.weather.timer },
     player: { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, health: P.health, hunger: P.hunger, flying: P.flying },
     lastDeath: G.lastDeath || null, inv: G.inv.toJSON(), chunks: G.world.serializeChunks(), furnaces: [...G.world.furnaces], chests: [...G.world.chests],
@@ -644,6 +646,7 @@ function updateUse(dt) {
   } else if (!SUPPORT_OK(placeId, below)) return;
   if (pb.facing) meta = facingFromYaw(P.yaw);
   if (LEAVES.includes(placeId)) meta = LEAF_PLAYER; // placed leaves never decay
+  if (pb.axis) meta = t.nx ? 1 : t.nz ? 2 : 0; // logs lie along the face they're placed against
   if (pb.solid) {
     if (boxOverlapsBlock(P, x, y, z)) return;
     for (const m of G.mobs) if (!m.dead && boxOverlapsBlock(m, x, y, z)) return;
@@ -903,10 +906,10 @@ function randomTicks(dt) {
   }
 }
 function growTree(id, x, y, z) {
-  const w = G.world, kind = id === B.PINE_SAPLING ? 'pine' : id === B.BIRCH_SAPLING ? 'birch' : 'oak';
+  const w = G.world, kind = id === B.PINE_SAPLING ? (Math.random() < 0.3 ? 'tallpine' : 'pine') : id === B.BIRCH_SAPLING ? 'birch' : w.genVer > 1 && Math.random() < 0.15 ? 'bigoak' : 'oak';
   for (let dy = 1; dy <= 6; dy++) if (w.getBlock(x, y + dy, z) !== 0 && !isLeaf(w.getBlock(x, y + dy, z))) return;
   w.setBlock(x, y, z, 0);
-  w.gen.placeTree(kind, x, y - 1, z, (bx, by, bz, bid, onlyAir) => { const cur = w.getBlock(bx, by, bz); if (onlyAir && cur !== 0 && !BLOCKS[cur].replace) return; if (bid === B.DIRT) return; w.setBlock(bx, by, bz, bid); });
+  w.gen.placeTree(kind, x, y - 1, z, (bx, by, bz, bid, onlyAir, meta) => { const cur = w.getBlock(bx, by, bz); if (onlyAir && cur !== 0 && !BLOCKS[cur].replace) return; if (bid === B.DIRT) return; w.setBlock(bx, by, bz, bid, meta || 0); });
 }
 function updateFurnaces(dt) {
   const w = G.world;

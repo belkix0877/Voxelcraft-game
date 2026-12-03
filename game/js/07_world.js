@@ -20,9 +20,10 @@ class Chunk {
 }
 
 class World {
-  constructor(seed) {
+  constructor(seed, genVer = GEN_LATEST) {
     this.seed = seed | 0;
-    this.gen = worldGenFor(this.seed);
+    this.genVer = genVer; // terrain generator version: 1 for worlds made before 4.1
+    this.gen = worldGenFor(this.seed, genVer);
     this.chunks = new Map();
     this.stored = new Map();   // key -> {b, m} rle strings (or a v1 string) for edited chunks
     this.furnaces = new Map(); // "x,y,z" -> furnace state
@@ -45,7 +46,7 @@ class World {
       c.b = rleDecode(s.b, VOL); c.m = s.m ? rleDecode(s.m, VOL) : new Uint8Array(VOL);
       c.modified = true; this.stored.delete(k); this.onReady(c);
     } else {
-      Workers.run('gen', { seed: this.seed, cx, cz }, prio, (r) => {
+      Workers.run('gen', { seed: this.seed, gen: this.genVer, cx, cz }, prio, (r) => {
         if (this.chunks.get(k) !== c || !r) { if (!r && this.chunks.get(k) === c) this.chunks.delete(k); return; }
         c.b = r.b; c.m = r.m; this.onReady(c);
       });

@@ -63,7 +63,7 @@ function meshJob(d) {
     return wsum ? sum / wsum : 0.875;
   };
   const smooth = opts.smooth !== false, useAO = opts.ao !== false, fancy = opts.fancy !== false;
-  const gen = worldGenFor(d.seed);
+  const gen = worldGenFor(d.seed, d.gen);
   const tints = new Float32Array(CS * CS * 3);
   for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) { const t = gen.tint(d.cx * CS + x, d.cz * CS + z); tints.set(t, (x + z * CS) * 3); }
   const layers = [newLayer(), newLayer(), newLayer()];
@@ -125,7 +125,12 @@ function meshJob(d) {
       }
       const ax = onEdge ? vx + n[0] : vx, ay = onEdge ? y + n[1] : y, az = onEdge ? vz + n[2] : vz;
       sampleCorners(F, ax, ay, az, useAO && onEdge);
-      let tile = f === frontFace ? bl.tex[3] : f === 2 ? bl.tex[0] : f === 3 ? bl.tex[2] : bl.tex[1];
+      let tile = f === frontFace ? bl.tex[3] : f === 2 ? bl.tex[0] : f === 3 ? bl.tex[2] : bl.tex[1], swap = false;
+      if (bl.axis && (m & 3)) { // sideways log: rings on the ends, bark turned to run along it
+        const ax = m & 3, end = ax === 1 ? f < 2 : f >= 4;
+        tile = end ? bl.tex[0] : bl.tex[1];
+        swap = !end && (ax === 1 || f < 2);
+      }
       if (id === B.DOOR) tile = TILE[m & DOOR_TOP ? 'door_top' : 'door_bottom'];
       if (!fancy && LEAF_FAST[id]) tile = TILE[LEAF_FAST[id]];
       const [u0, v0, u1, v1] = tileRect(tile);
@@ -133,7 +138,7 @@ function meshJob(d) {
         const c = F.c[k];
         const px = c[0] ? x1 : x0, py = c[1] ? y1 : y0, pz = c[2] ? z1 : z0;
         P[k * 3] = x + px; P[k * 3 + 1] = y + py; P[k * 3 + 2] = z + pz;
-        const fuv = faceUV(f, px, py, pz), fu = fuv[0], fv = fuv[1];
+        const fuv = faceUV(f, px, py, pz), fu = swap ? fuv[1] : fuv[0], fv = swap ? fuv[0] : fuv[1];
         UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
       }
       const tt = bl.tint === 'all' || (bl.tint === 'top' && f === 2) ? tint : WHITE;
@@ -232,7 +237,7 @@ function meshJob(d) {
 
 function genJob(d) {
   const b = new Uint8Array(VOL), m = new Uint8Array(VOL);
-  worldGenFor(d.seed).generate(d.cx, d.cz, b, m);
+  worldGenFor(d.seed, d.gen).generate(d.cx, d.cz, b, m);
   return { b, m };
 }
 function handleJob(type, d) {

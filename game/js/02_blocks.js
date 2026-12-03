@@ -71,7 +71,7 @@ function defBlock(id, name, o) {
     emit: o.emit || 0, atten: o.atten || 0, tint: o.tint || null, wave: o.wave || 0,
     interact: o.interact || null, fuel: o.fuel || 0, sound: o.sound || 'stone',
     support: o.support || null, replace: !!o.replace, facing: !!o.facing, fullDrop: o.fullDrop,
-    hidden: !!o.hidden, slabOf: o.slabOf || 0, climb: !!o.climb, falls: !!o.falls,
+    hidden: !!o.hidden, slabOf: o.slabOf || 0, climb: !!o.climb, falls: !!o.falls, axis: !!o.axis,
   };
 }
 const SOIL = [B.GRASS, B.DIRT, B.SNOW_GRASS, B.FARMLAND];
@@ -82,7 +82,7 @@ defBlock(B.STONE, 'Stone', { tex: 'stone', hard: 1.5, tool: 'pickaxe', tier: 1, 
 defBlock(B.COBBLE, 'Cobblestone', { tex: 'cobble', hard: 2, tool: 'pickaxe', tier: 1 });
 defBlock(B.SAND, 'Sand', { tex: 'sand', hard: 0.5, tool: 'shovel', sound: 'sand', falls: true });
 defBlock(B.WATER, 'Water', { tex: 'water', model: 'liquid', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, atten: 1, replace: true, sound: 'water', hidden: true });
-defBlock(B.LOG, 'Oak Log', { tex: ['oak_log_top', 'oak_log', 'oak_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
+defBlock(B.LOG, 'Oak Log', { tex: ['oak_log_top', 'oak_log', 'oak_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood', axis: true });
 const leafDrop = (sap) => (r) => (r < 0.05 ? [[sap, 1]] : r < 0.1 ? [[I.APPLE, 1]] : r < 0.15 ? [[I.STICK, 1]] : []);
 defBlock(B.LEAVES, 'Oak Leaves', { tex: 'oak_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: leafDrop(B.OAK_SAPLING), atten: 1, sound: 'grass', tint: 'all', wave: 2 });
 defBlock(B.PLANKS, 'Oak Planks', { tex: 'oak_planks', hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
@@ -100,10 +100,10 @@ defBlock(B.GLASS, 'Glass', { tex: 'glass', hard: 0.3, opaque: false, layer: 1, d
 defBlock(B.SANDSTONE, 'Sandstone', { tex: ['sandstone_top', 'sandstone_side', 'sandstone_top'], hard: 0.8, tool: 'pickaxe', tier: 1 });
 defBlock(B.STONEBRICK, 'Stone Bricks', { tex: 'stonebrick', hard: 1.5, tool: 'pickaxe', tier: 1 });
 defBlock(B.FURNACE_LIT, 'Lit Furnace', { tex: ['furnace_top', 'furnace_side', 'furnace_top', 'furnace_lit'], hard: 3.5, tool: 'pickaxe', tier: 1, interact: 'furnace', drop: B.FURNACE, emit: 13, facing: true, hidden: true });
-defBlock(B.BIRCH_LOG, 'Birch Log', { tex: ['birch_log_top', 'birch_log', 'birch_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
+defBlock(B.BIRCH_LOG, 'Birch Log', { tex: ['birch_log_top', 'birch_log', 'birch_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood', axis: true });
 defBlock(B.BIRCH_LEAVES, 'Birch Leaves', { tex: 'birch_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: leafDrop(B.BIRCH_SAPLING), atten: 1, sound: 'grass', wave: 2 });
 defBlock(B.BIRCH_PLANKS, 'Birch Planks', { tex: 'birch_planks', hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
-defBlock(B.PINE_LOG, 'Pine Log', { tex: ['pine_log_top', 'pine_log', 'pine_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
+defBlock(B.PINE_LOG, 'Pine Log', { tex: ['pine_log_top', 'pine_log', 'pine_log_top'], hard: 2, tool: 'axe', fuel: 6, sound: 'wood', axis: true });
 defBlock(B.PINE_LEAVES, 'Pine Needles', { tex: 'pine_leaves', hard: 0.2, tool: 'shears', opaque: false, layer: 1, drop: leafDrop(B.PINE_SAPLING), atten: 1, sound: 'grass', wave: 2 });
 defBlock(B.PINE_PLANKS, 'Pine Planks', { tex: 'pine_planks', hard: 2, tool: 'axe', fuel: 6, sound: 'wood' });
 const plant = (o) => Object.assign({ model: 'cross', hard: 0, sound: 'grass', support: SOIL, wave: 1 }, o);

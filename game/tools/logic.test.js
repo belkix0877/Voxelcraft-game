@@ -204,5 +204,38 @@ for (let i = 1; i < wl.pos.length; i += 3) { if (wl.pos[i] > 10) { minY = Math.m
 ok(wl.idx.length > 0 && maxY - minY > 0.3, `water surface slopes (${minY.toFixed(2)}..${maxY.toFixed(2)})`);
 ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh indices in range');
 
+// ── terrain generator versions ──
+{
+  // worlds made before 4.1 must keep generating exactly the same terrain
+  const g1 = V.worldGenFor(777, 1); let hh = 0;
+  for (const [cx, cz] of [[0, 0], [3, -2], [-5, 7]]) { const b = new Uint8Array(V.VOL), m = new Uint8Array(V.VOL); g1.generate(cx, cz, b, m); for (let i = 0; i < b.length; i++) hh = (Math.imul(hh, 31) + b[i] * 7 + m[i]) | 0; }
+  ok(hh === -1088525989, 'generator v1 output is unchanged for old worlds');
+  ok(new V.World(5).genVer === V.GEN_LATEST && new V.World(5, 1).gen instanceof V.WorldGenV1, 'new worlds use the latest generator, old ones can ask for v1');
+  const g2 = V.worldGenFor(777, 2), tally = {};
+  const t0 = Date.now();
+  for (let i = 0; i < 24; i++) { const b = new Uint8Array(V.VOL), m = new Uint8Array(V.VOL); g2.generate(i, -i * 2, b, m); for (const v of b) tally[v] = (tally[v] || 0) + 1; }
+  const ms = (Date.now() - t0) / 24;
+  ok([B.COAL_ORE, B.IRON_ORE, B.GOLD_ORE, B.STONE, B.WATER].every((id) => tally[id] > 0), 'v2 terrain has stone, water and ores');
+  ok(ms < 60, `v2 generates a chunk quickly (${ms.toFixed(1)} ms)`);
+  // the same chunk generates identically every time (and in every worker)
+  const a1 = new Uint8Array(V.VOL), a2 = new Uint8Array(V.VOL), m1 = new Uint8Array(V.VOL), m2 = new Uint8Array(V.VOL);
+  g2.generate(9, 4, a1, m1); V.worldGenFor(777, 2).generate(9, 4, a2, m2);
+  ok(a1.every((v, i) => v === a2[i]) && m1.every((v, i) => v === m2[i]), 'v2 generation is deterministic');
+  // fallen logs and branches lie sideways
+  const put = []; g2.placeTree('fallen', 0, 30, 0, (x, y, z, id, onlyAir, meta) => put.push(meta || 0));
+  ok(put.length >= 3 && put.every((m) => m === 1 || m === 2), 'fallen logs are placed sideways');
+  let side = 0; for (const kind of ['bigoak', 'oak', 'birch', 'pine', 'tallpine', 'bush']) g2.placeTree(kind, 40, 30, 40, (x, y, z, id, oa, meta) => { if (meta) side++; });
+  ok(side > 0, 'big oaks grow sideways branches');
+  // a sideways log shows its rings on the ends
+  const lw = new V.World(3); const lc = new V.Chunk(0, 0); lc.b = new Uint8Array(V.VOL); lc.m = new Uint8Array(V.VOL); lc.ready = true;
+  lc.b[8 + 8 * 16 + 10 * 256] = B.LOG; lc.m[8 + 8 * 16 + 10 * 256] = 1;
+  const air = new Uint8Array(V.VOL), ord = []; for (let k = 0; k < 9; k++) ord.push(k === 4 ? lc.b : air);
+  const metas = []; for (let k = 0; k < 9; k++) metas.push(k === 4 ? lc.m : new Uint8Array(V.VOL));
+  const lm = V.handleJob('mesh', { chunks: ord, metas, cx: 0, cz: 0, seed: 3, opts: {} }).layers[0];
+  const top = V.tileRect(V.TILE.oak_log_top); let ends = 0;
+  for (let q = 0; q < lm.pos.length / 12; q++) { const xs = [0, 1, 2, 3].map((k) => lm.pos[q * 12 + k * 3]); const u = lm.uv[q * 8]; if (xs.every((x) => x === xs[0]) && u >= top[0] - 1e-6 && u <= top[2] + 1e-6) ends++; }
+  ok(ends === 2, `a log lying along x has rings on both x faces (${ends})`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
