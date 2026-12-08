@@ -7,6 +7,15 @@ const UI = {
   glyph: {},
   init(atlas) {
     this.atlas = atlas;
+    // menu keys: the UI hears input first and swallows what belongs to its screens
+    Input.capture = (code) => this.captureKey(code);
+    Events.on('input:text', ({ code }) => { if (code === 'Enter' && this.current === 'scr-create') $('btnCreateGo').click(); });
+    Events.on('input:key', (ev) => {
+      if (ev.code !== 'Escape') return;
+      if (this.current === 'scr-settings') { $('btnSettingsDone').click(); ev.stop = true; }
+      else if (this.current === 'scr-create') { this.show('scr-worlds'); ev.stop = true; }
+      else if (this.current === 'scr-worlds') { this.show('scr-title'); ev.stop = true; }
+    });
     const red = '#d8432f', dark = '#3b1712', ink = '#160b08';
     this.glyph.heart = [glyphURL(HEART_ROWS, { x: ink, a: red, b: red }), glyphURL(HEART_ROWS, { x: ink, a: red, b: dark }), glyphURL(HEART_ROWS, { x: ink, a: dark, b: dark })];
     const meat = '#b8692a', bone = '#efe6d2', fd = '#3a2414';

@@ -6,15 +6,16 @@ const LAUNCHER = IS_MAC ? 'Voxelcraft.app' : 'Play.bat';
 const DIFF_MUL = { peaceful: 0, easy: 0.6, normal: 1, hard: 1.5 };
 
 const G = {
-  state: 'title', mode: 'survival', world: null, renderer: null, inv: new Inventory(36), sel: 0, mobs: [], drops: [],
-  time: 0.03, day: 1, pressed: new Set(), container: null, cursor: null, locked: false, freeLook: false, debug: false, hideHud: false,
+  mode: 'survival', world: null, renderer: null, inv: new Inventory(36), sel: 0, mobs: [], drops: [],
+  time: 0.03, day: 1, container: null, cursor: null, freeLook: false, debug: false, hideHud: false,
   player: null, spawn: null, previewSeed: 0, orbit: 0, worldId: null, worldName: '', created: 0, rules: { difficulty: 'normal', keepInventory: true },
   brk: { key: '', p: 0, cd: 0, snd: 0 }, useCd: 0, atkCd: 0, swingT: 0, bob: 0, equip: 0, target: null, mobTarget: null,
   spawnT: 0, saveT: 0, lastSpace: 0, lastFwd: 0, sprintLatch: false, fps: 60, frameMs: 16, dynScale: 1, perfT: 0, perfFrames: 0, perfMs: 0,
   weather: { rain: 0, target: 0, timer: 400, flash: 0, thunderT: 0, drops: [] }, stats: { crafted: 0, mined: 0 }, gpu: null, sleeping: 0, stepDist: 0,
   colCache: new Map(),
 };
-const act = (a) => G.pressed.has(Settings.d.keys[a]);
+Object.defineProperty(G, 'state', { get: () => GameState.current, enumerable: true });
+const act = (a) => Input.held(a);
 const eyeY = (P) => P.y + (P.sneak ? 1.47 : 1.62);
 const heldStack = () => G.inv.slots[G.sel];
 function newPlayer(x, y, z) {
@@ -86,7 +87,7 @@ function startPreview() {
   let top = G.spawn.h;
   for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; for (const r of [20, 30, 40]) top = Math.max(top, G.world.gen.column(Math.floor(G.spawn.x + Math.cos(a) * r), Math.floor(G.spawn.z + Math.sin(a) * r)).h); }
   G.orbitY = Math.max(top + 16, SEA + 18); // high enough to clear the treetops
-  G.player = null; G.state = 'title'; G.weather.rain = G.weather.target = 0;
+  G.player = null; GameState.set('title'); G.weather.rain = G.weather.target = 0;
   UI.show('scr-title'); $('hud').classList.add('hidden');
 }
 function setWorld(w) {
@@ -164,7 +165,7 @@ async function startWorld(o) {
     Object.assign(G.player, save.player || {});
     if (save.weather) Object.assign(G.weather, save.weather, { drops: [] });
   }
-  G.state = 'loading'; UI.show('scr-loading'); $('loadTitle').textContent = `Loading ${G.worldName}`;
+  GameState.set('loading'); UI.show('scr-loading'); $('loadTitle').textContent = `Loading ${G.worldName}`;
   const P = G.player;
   await waitForChunks(w, P);
   if (!save) {
@@ -175,7 +176,7 @@ async function startWorld(o) {
   $('hud').classList.remove('hidden');
   $('modechip').textContent = G.mode;
   UI._vkey = ''; UI.renderHotbar(); UI.renderVitals();
-  G.state = 'play';
+  GameState.set('play');
   showClickToPlay();
   if (!save) { UI.toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
 }
@@ -216,7 +217,7 @@ async function switchDim(to, portalId, arrive) {
   setWorld(nw); loadDimInto(nw, G.dimData[to]);
   if (arrive) { P.x = arrive.x; P.z = arrive.z; }
   P.vx = P.vy = P.vz = 0;
-  G.state = 'loading'; UI.show('scr-loading'); $('loadTitle').textContent = `Travelling to ${DIMS[to].name}`;
+  GameState.set('loading'); UI.show('scr-loading'); $('loadTitle').textContent = `Travelling to ${DIMS[to].name}`;
   if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
   await waitForChunks(nw, P);
   const ax = Math.floor(P.x), az = Math.floor(P.z);
@@ -230,7 +231,7 @@ async function switchDim(to, portalId, arrive) {
     const g = arrivalGround(nw, ax, az); P.x = g.x + 0.5; P.z = g.z + 0.5; P.y = g.y;
   }
   P.fallStart = P.y; G.portalCd = 4; G.inPortal = 0;
-  G.state = 'play'; UI.show('none'); showClickToPlay();
+  GameState.set('play'); UI.show('none'); showClickToPlay();
   UI.toast(DIMS[to].name);
   G.traveling = false;
   saveGame(true);
@@ -418,7 +419,7 @@ function bindMenus() {
   $('btnImportWorld').onclick = () => $('fileIn').click();
   $('fileIn').onchange = (e) => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; };
   $('btnClickPlay').onclick = () => requestLock();
-  $('btnResume').onclick = () => { requestLock(); if (G.freeLook) { G.state = 'play'; hideOverlays(); } };
+  $('btnResume').onclick = () => { requestLock(); if (G.freeLook) { GameState.set('play'); hideOverlays(); } };
   $('btnPauseSettings').onclick = () => UI.openSettings('scr-pause');
   $('btnSettingsDone').onclick = () => { UI.capture = null; UI.show(UI.settingsBack || 'scr-title'); };
   $('btnRestart').onclick = async () => { await saveGame(true); location.reload(); };
@@ -432,7 +433,7 @@ function bindMenus() {
   };
   $('btnQuit').onclick = async () => { await saveGame(true); startPreview(); };
   $('btnDeadTitle').onclick = async () => { respawn(); await saveGame(true); startPreview(); };
-  $('btnRespawn').onclick = () => { if (respawn() !== 'travel') { G.state = 'play'; showClickToPlay(); } };
+  $('btnRespawn').onclick = () => { if (respawn() !== 'travel') { GameState.set('play'); showClickToPlay(); } };
 }
 function respawn() {
   const P = G.player;
@@ -445,85 +446,64 @@ function showClickToPlay(note) { UI.show('scr-click'); $('lockNote').textContent
 function hideOverlays() { if (G.state === 'play') UI.show('none'); }
 function requestLock() {
   const cv = $('view');
-  if (G.freeLook || !cv.requestPointerLock) { G.state = 'play'; hideOverlays(); return; }
+  if (G.freeLook || !cv.requestPointerLock) { GameState.set('play'); hideOverlays(); return; }
   try { const p = cv.requestPointerLock({ unadjustedMovement: false }); if (p && p.catch) p.catch(() => lockFailed()); } catch (e) { lockFailed(); }
 }
 function lockFailed() {
-  if (G.state === 'paused' && !G.hadLock) G.state = 'play';
-  if (G.hadLock) { if (G.state === 'paused') G.state = 'play'; showClickToPlay('Click once more to grab the mouse.'); return; }
+  if (G.state === 'paused' && !G.hadLock) GameState.set('play');
+  if (G.hadLock) { if (G.state === 'paused') GameState.set('play'); showClickToPlay('Click once more to grab the mouse.'); return; }
   G.freeLook = true; hideOverlays();
   UI.toast(`Mouse look is blocked here: turn with the arrow keys, or open ${LAUNCHER} for full mouse control`, 0, true);
 }
 function openPause() {
   if (G.state !== 'play') return;
-  G.state = 'paused';
+  GameState.set('paused');
   $('btnMode').textContent = G.mode === 'survival' ? 'Switch to Creative' : 'Switch to Survival';
   $('pauseMsg').textContent = '';
   $('pauseInfo').textContent = `${G.worldName} · Day ${G.day}` + (G.lastDeath ? ` · last death at ${G.lastDeath.x}, ${G.lastDeath.y}, ${G.lastDeath.z}` : '');
   UI.show('scr-pause'); saveGame(true);
 }
 function openContainer(type, extra) {
-  G.state = 'inv';
+  GameState.set('inv');
   UI.openContainer(type, extra); UI.show('scr-inv');
   if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
-  G.pressed.clear();
+  Input.clear();
 }
-function closeContainer() { UI.closeContainer(); G.state = 'play'; UI.show('none'); requestLock(); }
+function closeContainer() { UI.closeContainer(); GameState.set('play'); UI.show('none'); requestLock(); }
 
 // ── input ──
 function bindInput() {
-  const cv = $('view');
-  document.addEventListener('pointerlockchange', () => {
-    G.locked = document.pointerLockElement === cv;
-    if (G.locked) { G.hadLock = true; if (G.state === 'paused') G.state = 'play'; hideOverlays(); return; }
+  Input.init($('view'));
+  Events.on('input:lock', ({ locked }) => {
+    if (locked) { G.hadLock = true; if (G.state === 'paused') GameState.set('play'); hideOverlays(); return; }
     if (G.ignoreUnlock) { G.ignoreUnlock = false; return; }
-    G.pressed.clear();
+    Input.clear();
     if (G.state === 'play') openPause();
   });
-  document.addEventListener('pointerlockerror', () => { if (G.state === 'play' || G.state === 'paused') lockFailed(); });
-  addEventListener('mousemove', (e) => {
-    if (G.state !== 'play' || !G.locked || !G.player) return;
+  Events.on('input:lockerror', () => { if (G.state === 'play' || G.state === 'paused') lockFailed(); });
+  Events.on('input:look', ({ dx, dy }) => {
+    if (G.state !== 'play' || !Input.locked || !G.player) return;
     const P = G.player, S = Settings.d, zoom = act('zoom') ? 0.3 : 1, s = S.sens * 0.00028 * zoom;
-    P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s * (S.invertY ? -1 : 1), -1.55, 1.55);
+    P.yaw -= dx * s; P.pitch = clamp(P.pitch - dy * s * (S.invertY ? -1 : 1), -1.55, 1.55);
   });
-  addEventListener('mousedown', (e) => {
-    if (UI.capture) { e.preventDefault(); UI.captureKey('Mouse' + e.button); return; }
-    if (e.target !== cv || G.state !== 'play') return;
-    if (!G.locked && !G.freeLook) { requestLock(); return; }
-    const code = e.ctrlKey && e.button === 0 ? 'Mouse2' : 'Mouse' + e.button; // Ctrl-click = right click on a Mac trackpad
-    G.pressed.add(code); G.ctrlClick = e.ctrlKey && e.button === 0;
+  Events.on('input:button', ({ code, ctrl, onCanvas }) => {
+    if (!onCanvas || G.state !== 'play') return;
+    if (!Input.locked && !G.freeLook) { requestLock(); return; }
+    Input.hold(code, ctrl);
     onAction(Settings.actionFor(code), true);
-    if (e.button === 1) e.preventDefault();
   });
-  addEventListener('mouseup', (e) => {
-    G.pressed.delete('Mouse' + e.button);
-    if (e.button === 0 && G.ctrlClick) { G.pressed.delete('Mouse2'); G.ctrlClick = false; }
-  });
-  addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('wheel', (e) => { if (G.state !== 'play') return; G.sel = (G.sel + (e.deltaY > 0 ? 1 : 8)) % 9; selChanged(); }, { passive: true });
-  addEventListener('keydown', (e) => {
-    if (UI.capture) { e.preventDefault(); UI.captureKey(e.code); return; }
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') && e.target.type !== 'checkbox' && e.target.type !== 'range') {
-      if (e.code === 'Enter' && UI.current === 'scr-create') $('btnCreateGo').click();
-      return;
-    }
-    const k = e.code;
-    // keep the browser from acting on game keys (F5 would reload the page)
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F2', 'F3', 'F5', 'Tab'].includes(k) || (G.state === 'play' && (k.startsWith('Digit') || Settings.actionFor(k)))) e.preventDefault();
-    if (k === 'Escape') {
-      if (UI.current === 'scr-settings') { $('btnSettingsDone').click(); return; }
-      if (UI.current === 'scr-create') { UI.show('scr-worlds'); return; }
-      if (UI.current === 'scr-worlds') { UI.show('scr-title'); return; }
-    }
-    if (G.state === 'inv') { const a = Settings.actionFor(k); if (a && a.startsWith('hot') && UI.hoverRef) { UI.swapHotbar(Number(a.slice(3)) - 1); return; } if (a === 'inventory' || k === 'Escape') closeContainer(); return; }
-    if (G.state === 'paused' && k === 'Escape' && G.freeLook) { G.state = 'play'; hideOverlays(); return; }
+  Events.on('input:wheel', ({ dir }) => { if (G.state !== 'play') return; G.sel = (G.sel + (dir > 0 ? 1 : 8)) % 9; selChanged(); });
+  Events.on('input:key', (ev) => {
+    const k = ev.code, a = ev.action;
+    if (G.state === 'play' && (k.startsWith('Digit') || a)) ev.event.preventDefault();
+    if (G.state === 'inv') { if (a && a.startsWith('hot') && UI.hoverRef) { UI.swapHotbar(Number(a.slice(3)) - 1); return; } if (a === 'inventory' || k === 'Escape') closeContainer(); return; }
+    if (G.state === 'paused' && k === 'Escape' && G.freeLook) { GameState.set('play'); hideOverlays(); return; }
     if (G.state !== 'play') return;
     if (k === 'Escape' && G.freeLook) { openPause(); return; }
-    G.pressed.add(k);
-    if (!e.repeat) onAction(Settings.actionFor(k), true);
+    Input.hold(k);
+    if (!ev.repeat) onAction(a, true);
   });
-  addEventListener('keyup', (e) => G.pressed.delete(e.code));
-  addEventListener('blur', () => { G.pressed.clear(); if (G.freeLook && G.state === 'play') openPause(); });
+  Events.on('input:blur', () => { if (G.freeLook && G.state === 'play') openPause(); });
   addEventListener('beforeunload', () => { saveGame(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(true); });
 }
@@ -557,7 +537,7 @@ function selChanged() { UI.renderHotbar(); const s = heldStack(); UI.itemName(s 
 function dropHeld() {
   const s = heldStack(); if (!s) return;
   const P = G.player, d = lookDir(P);
-  const n = G.pressed.has('ControlLeft') ? s.count : 1;
+  const n = Input.holding('ControlLeft') ? s.count : 1;
   const drop = makeDrop(s.id, n, P.x + d[0] * 0.4, eyeY(P) - 0.3, P.z + d[2] * 0.4, s.dur, true);
   drop.vx = d[0] * 5; drop.vy = d[1] * 5 + 2; drop.vz = d[2] * 5;
   G.drops.push(drop);
@@ -590,7 +570,7 @@ function damage(amount, cause, opts = {}) {
 }
 function die(cause) {
   const P = G.player;
-  G.state = 'dead'; G.pressed.clear();
+  GameState.set('dead'); Input.clear();
   G.lastDeath = { x: Math.floor(P.x), y: Math.floor(P.y), z: Math.floor(P.z) };
   if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
   Sound.play('death');
@@ -907,14 +887,14 @@ function updateUse(dt) {
   if (held && GUNS[held.id]) return; // right-click aims a gun (see updateGun)
   // the skateboard: hop on, hop off, or spin it in the air
   if (held && held.id === I.SKATEBOARD) {
-    G.pressed.delete(Settings.d.keys.use);
+    Input.keys.delete(Settings.d.keys.use);
     if (G.board) { if (P.onGround) dismount(); else boardTrick('360 Shuvit', 0.5); }
     else if (P.onGround && !P.liquid) { G.board = { heading: P.yaw, speed: Math.hypot(P.vx, P.vz), air: [], cur: null, lastY: P.y }; Sound.play('land', { vol: 0.5 }); UI.toast('Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab'); }
     return;
   }
   // talk to a villager to trade
   if (G.mobTarget && G.mobTarget.type === 'villager' && !G.mobTarget.dead) {
-    G.pressed.delete(Settings.d.keys.use);
+    Input.keys.delete(Settings.d.keys.use);
     const m = G.mobTarget; m.walking = false; m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.ai = 4;
     Sound.play('villager', { pos: [m.x, m.y + 1.5, m.z] });
     openContainer('trade', { villager: m });
@@ -927,7 +907,7 @@ function updateUse(dt) {
   }
   const t = G.target;
   if (t && BLOCKS[t.id].interact && !(P.sneak && held)) {
-    G.pressed.delete(Settings.d.keys.use);
+    Input.keys.delete(Settings.d.keys.use);
     const k = `${t.x},${t.y},${t.z}`, kind = BLOCKS[t.id].interact;
     if (kind === 'table') openContainer('table');
     else if (kind === 'gunsmith') openContainer('gunsmith');
@@ -1106,7 +1086,7 @@ function updatePlayer(dt) {
   const fwd = ui ? 0 : (act('forward') ? 1 : 0) - (act('back') ? 1 : 0);
   const str = ui ? 0 : (act('right') ? 1 : 0) - (act('left') ? 1 : 0);
   if (!ui) {
-    const k = G.pressed;
+    const k = Input.keys;
     P.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 2.4 * dt;
     P.pitch = clamp(P.pitch + ((k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0)) * 1.8 * dt, -1.55, 1.55);
   }
@@ -1656,20 +1636,80 @@ function skyState() {
 }
 
 // ── main loop ──
+// ── fixed-step simulation ──
+// Gameplay and physics advance in fixed 1/60 s steps whatever the display rate, so movement,
+// jumps and timers behave the same at 30 fps and 144 fps. Rendering draws entities between
+// their last two steps (interpolation) so motion stays smooth on high-refresh screens.
+const STEP = 1 / 60, MAX_STEPS = 5;
+function step(dt) {
+  const w = G.world;
+  if (G.state !== 'dead') {
+    G.time += dt / DAY_LENGTH;
+    if (G.time >= 1) { G.time -= 1; G.day++; }
+    updateFurnaces(dt);
+    w.tick(dt, 300);
+    updateFalling(dt);
+    updatePlayer(dt);
+    randomTicks(dt);
+  }
+  updateMobs(dt); updateDrops(dt); updateArrows(dt);
+  if (G.state === 'play') {
+    updateTarget(); updateBreaking(dt); updateUse(dt);
+    G.atkCd -= dt;
+    if (act('attack') && G.mobTarget && G.atkCd <= 0 && !heldGun()) attackMob(G.mobTarget);
+    updateGun(dt);
+  } else { G.target = null; G.mobTarget = null; }
+  G.saveT += dt; if (G.saveT > 60) { G.saveT = 0; saveGame(true); }
+  if (G.sleeping > 0) {
+    G.sleeping -= dt;
+    if (G.sleeping <= 1.2 && G.sleeping + dt > 1.2) { if (G.time > 0.5) G.day++; G.time = 0.02; G.weather.target = 0; G.weather.rain *= 0.3; G.mobs = G.mobs.filter((m) => !MOB_TYPES[m.type].hostile); saveGame(true); }
+    if (G.sleeping <= 0) $('fade').style.opacity = 0;
+  }
+}
+// everything that moves between steps and is drawn
+function* movers() {
+  if (G.player) yield G.player;
+  for (const m of G.mobs) { yield m; if (m.segs) yield* m.segs; }
+  yield* G.drops;
+  if (G.arrows) yield* G.arrows;
+}
+function snapshotMovers() { for (const e of movers()) { e.px = e.x; e.py = e.y; e.pz = e.z; } }
+// draws with every mover placed between its previous and current step, then puts them back
+function interpolated(a, fn) {
+  const moved = [];
+  if (a < 0.999) for (const e of movers()) {
+    if (e.px === undefined) continue;
+    const dx = e.x - e.px, dy = e.y - e.py, dz = e.z - e.pz;
+    if (dx * dx + dy * dy + dz * dz > 16) continue; // teleported: don't smear across the jump
+    moved.push(e, e.x, e.y, e.z);
+    e.x = e.px + dx * a; e.y = e.py + dy * a; e.z = e.pz + dz * a;
+  }
+  try { return fn(); } finally { for (let i = 0; i < moved.length; i += 4) { const e = moved[i]; e.x = moved[i + 1]; e.y = moved[i + 2]; e.z = moved[i + 3]; } }
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const S = Settings.d;
   if (S.fpsCap > 0 && now - (G.lastDraw || 0) < 1000 / S.fpsCap - 1.5) return;
-  const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now; G.lastDraw = now;
+  const raw = Math.max(0, (now - G.last) / 1000), dt = Math.min(0.1, raw); G.last = now; G.lastDraw = now;
   G.renderTime = now / 1000;
-  G.fps = G.fps * 0.93 + (1 / Math.max(dt, 1e-3)) * 0.07;
-  const r = G.renderer, w = G.world;
-  if (!w) return;
+  G.fps = G.fps * 0.93 + (1 / Math.max(raw, 1e-3)) * 0.07;
+  if (!G.world) return;
   const t0 = performance.now();
+  let alpha = 1;
+  if (G.player && GameState.simulating) {
+    // at most MAX_STEPS per frame: below ~12 fps the game slows down instead of spiralling
+    G.acc = Math.min((G.acc || 0) + raw, STEP * MAX_STEPS);
+    while (G.acc >= STEP && GameState.simulating && G.player) { snapshotMovers(); step(STEP); G.acc -= STEP; }
+    alpha = clamp(G.acc / STEP, 0, 1);
+  } else G.acc = 0;
+  interpolated(alpha, () => render(dt, t0));
+}
+function render(dt, t0) {
+  const S = Settings.d, r = G.renderer, w = G.world;
   G.sky = skyState();
   let cam, held = 0, showHand = false;
   const P = G.player;
-  const playing = P && (G.state === 'play' || G.state === 'inv' || G.state === 'dead');
+  const playing = P && GameState.simulating;
   if (!P || G.state === 'title' || G.state === 'loading') {
     G.time += dt / DAY_LENGTH * 0.5; G.orbit += dt * 0.05;
     const sp = G.spawn;
@@ -1677,31 +1717,9 @@ function frame(now) {
     const R = 30, cx = sp.x + Math.cos(G.orbit) * R, cz = sp.z + Math.sin(G.orbit) * R, cy = G.orbitY || sp.h + 16;
     cam = { x: cx, y: cy, z: cz, yaw: Math.atan2(-(sp.x - cx), -(sp.z - cz)), pitch: -0.32 };
   } else {
-    if (playing) {
-      if (G.state !== 'dead') {
-        G.time += dt / DAY_LENGTH;
-        if (G.time >= 1) { G.time -= 1; G.day++; }
-        updateFurnaces(dt);
-        w.tick(dt, 300);
-        updateFalling(dt);
-        if (G.state === 'inv') UI.updateFurnaceUI();
-        if (G.state === 'inv' && G.doll) { const hs = heldStack(); G.doll.render(dt, G.inv.armor.map((s) => s && s.id), hs ? hs.id : 0); }
-        updatePlayer(dt);
-        randomTicks(dt);
-      }
-      updateMobs(dt); updateDrops(dt); updateArrows(dt);
-      if (G.state === 'play') {
-        updateTarget(); updateBreaking(dt); updateUse(dt);
-        G.atkCd -= dt;
-        if (act('attack') && G.mobTarget && G.atkCd <= 0 && !heldGun()) attackMob(G.mobTarget);
-        updateGun(dt);
-      } else { G.target = null; G.mobTarget = null; }
-      G.saveT += dt; if (G.saveT > 60) { G.saveT = 0; saveGame(true); }
-      if (G.sleeping > 0) {
-        G.sleeping -= dt;
-        if (G.sleeping <= 1.2 && G.sleeping + dt > 1.2) { if (G.time > 0.5) G.day++; G.time = 0.02; G.weather.target = 0; G.weather.rain *= 0.3; G.mobs = G.mobs.filter((m) => !MOB_TYPES[m.type].hostile); saveGame(true); }
-        if (G.sleeping <= 0) $('fade').style.opacity = 0;
-      }
+    if (G.state === 'inv') {
+      UI.updateFurnaceUI();
+      if (G.doll) { const hs = heldStack(); G.doll.render(dt, G.inv.armor.map((s) => s && s.id), hs ? hs.id : 0); }
     }
     stream(P.x, P.z);
     if (G.swingT > 0) { G.swingT += dt / 0.28; if (G.swingT >= 1) G.swingT = act('attack') && (G.brk.p > 0 || G.mode === 'creative') ? 0.001 : 0; }
@@ -1833,7 +1851,7 @@ function showCrash(msg) {
   UI.show('scr-crash');
   $('btnCrashCopy').onclick = () => { try { navigator.clipboard.writeText(`Voxelcraft ${VC.version}\n${navigator.userAgent}\n${G.gpu ? G.gpu.renderer : ''}\n${msg}`); $('btnCrashCopy').textContent = 'Copied'; } catch (e) {} };
   $('btnCrashReload').onclick = () => location.reload();
-  $('btnCrashContinue').onclick = () => { crashed = false; if (G.player) { G.state = 'paused'; UI.show('scr-pause'); } else UI.show('scr-title'); };
+  $('btnCrashContinue').onclick = () => { crashed = false; if (G.player) { GameState.set('paused'); UI.show('scr-pause'); } else UI.show('scr-title'); };
 }
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
