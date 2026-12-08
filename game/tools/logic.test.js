@@ -335,5 +335,33 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok([I.SCOPE, I.EXT_MAG, I.SUPPRESSOR, I.FOREGRIP].every((id) => V.RECIPES.some((r) => r.out[0] === id && r.bench)), 'all four attachments are made at the bench');
 }
 
+// event bus, state machine and layering rules (PROJECT_RULES.md)
+{
+  const E = V.Events, got = [];
+  const off = E.on('t:a', (d) => got.push(d.n));
+  E.on('t:a', (d) => { got.push('second'); });
+  E.emit('t:a', { n: 1 }); off(); E.emit('t:a', { n: 2 });
+  ok(got.join() === '1,second,second', 'events: on/off/emit in order');
+  E.on('t:b', (d) => { d.stop = true; }); E.on('t:b', () => got.push('late'));
+  E.emit('t:b', {}); ok(!got.includes('late'), 'events: stop halts later listeners');
+  let once = 0; E.once('t:c', () => once++); E.emit('t:c', {}); E.emit('t:c', {});
+  ok(once === 1, 'events: once fires once');
+  const S = V.GameState, seen = [];
+  E.on('state', (d) => seen.push(d.from + '>' + d.to));
+  ok(S.current === 'title', 'state: starts on the menu');
+  ok(!S.set('play') && S.current === 'title', 'state: menu cannot jump straight to playing');
+  ok(S.set('loading') && S.set('play') && S.set('paused') && S.set('play') && S.set('inv') && S.set('play') && S.set('dead') && S.set('play'), 'state: the normal loop is allowed');
+  ok(S.simulating, 'state: playing simulates');
+  ok(S.set('paused') && !S.simulating, 'state: paused does not simulate');
+  ok(S.set('title') && S.current === 'title', 'state: any state can quit to the menu');
+  ok(seen[0] === 'title>loading' && seen.length === 10, 'state: every change is announced');
+  // gameplay code talks to the HUD/audio only through the event bus
+  const src = fs.readFileSync(path.join(dir, '17_game.js'), 'utf8');
+  const a = src.indexOf('═ gameplay'), b = src.indexOf('═ loop and presentation');
+  ok(a > 0 && b > a, 'game file marks its gameplay section');
+  const bad = src.slice(a, b).split('\n').filter((l) => /\bUI\.|\$\(|\bSound\.|\bdocument\./.test(l));
+  ok(!bad.length, 'gameplay never calls UI, DOM or audio directly: ' + bad.slice(0, 2).join(' | '));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

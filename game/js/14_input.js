@@ -46,6 +46,8 @@ const Input = {
   holding(code) { return this.keys.has(code); },
   hold(code, ctrlClick) { this.keys.add(code); if (ctrlClick) this.ctrlClick = true; },
   clear() { this.keys.clear(); this.ctrlClick = false; },
+  // lets go of the mouse; true if it was grabbed
+  unlock() { if (!document.pointerLockElement) return false; document.exitPointerLock(); return true; },
   get locked() { return !!this.canvas && document.pointerLockElement === this.canvas; },
 };
 

@@ -1,5 +1,8 @@
 VC.module('game', function () {
 // ───────────────────────── game: loop, input, rules, saves ─────────────────────────
+// Layout: the shell (boot, worlds, menus, input routing; lines up to "survival rules") drives
+// screens and may call UI. Everything from "survival rules" on is gameplay: it runs in fixed
+// steps and reports to the HUD, audio and effects only through Events (sfx, toast, hud).
 const DAY_LENGTH = 600, REACH = 5;
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const LAUNCHER = IS_MAC ? 'Voxelcraft.app' : 'Play.bat';
@@ -18,6 +21,11 @@ Object.defineProperty(G, 'state', { get: () => GameState.current, enumerable: tr
 const act = (a) => Input.held(a);
 const eyeY = (P) => P.y + (P.sneak ? 1.47 : 1.62);
 const heldStack = () => G.inv.slots[G.sel];
+// gameplay never touches the DOM or the mixer: it announces feedback on the event bus and
+// the HUD (16_ui.js), audio (11_audio.js) and effects (13_render.js) react
+const sfx = (name, opts) => Events.emit('sfx', { name, opts });
+const toast = (text, id, warn) => Events.emit('toast', { text, id, warn });
+const hud = (what, data) => Events.emit('hud:' + what, data || {});
 function newPlayer(x, y, z) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, w: 0.6, h: 1.8, yaw: 0, pitch: 0, onGround: false, hitWall: false, liquid: null,
     health: 20, hunger: 20, exh: 0, regenT: 0, air: 10, maxAir: 10, drownT: 0, fallStart: y, flying: false, kbx: 0, kbz: 0, fov: 0,
@@ -57,7 +65,7 @@ function resize() {
   const fit = Math.min(1, Math.sqrt(budget / native));
   const s = Settings.d.resScale * G.dynScale * fit;
   cv.width = Math.max(320, Math.floor(innerWidth * dpr * s)); cv.height = Math.max(200, Math.floor(innerHeight * dpr * s));
-  G.pixelRatio = dpr * s;
+  G.pixelRatio = dpr * s; G.viewW = cv.width; G.viewH = cv.height;
 }
 G.applySettings = (keys) => {
   const S = Settings.d, r = G.renderer;
@@ -100,7 +108,7 @@ function setWorld(w) {
     if (Math.random() < 0.5) burst(x + 0.5, y + 0.5, z + 0.5, BLOCKS[id].tex[1], 4);
   };
   w.onWash = (x, y, z, id, meta) => { if (G.player) for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5)); };
-  w.onHarden = (x, y, z) => { Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.6 }); burst(x + 0.5, y + 1, z + 0.5, WHITE_TILE, 8, { color: [0.7, 0.7, 0.7], vy: 1.5, grav: -2, life: 0.9 }); };
+  w.onHarden = (x, y, z) => { sfx('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.6 }); burst(x + 0.5, y + 1, z + 0.5, WHITE_TILE, 8, { color: [0.7, 0.7, 0.7], vy: 1.5, grav: -2, life: 0.9 }); };
   G.renderer.particles.list = [];
   G.renderer.buildClouds(w.seed, Settings.d.clouds);
 }
@@ -175,10 +183,10 @@ async function startWorld(o) {
   P.fallStart = P.y;
   $('hud').classList.remove('hidden');
   $('modechip').textContent = G.mode;
-  UI._vkey = ''; UI.renderHotbar(); UI.renderVitals();
+  hud('hotbar'); hud('vitals', { force: true });
   GameState.set('play');
   showClickToPlay();
-  if (!save) { UI.toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
+  if (!save) { toast('Press E for your inventory · Esc for the menu'); await saveGame(true); }
 }
 // streams in the 5x5 chunks round the player behind the loading screen
 function waitForChunks(w, P) {
@@ -218,7 +226,7 @@ async function switchDim(to, portalId, arrive) {
   if (arrive) { P.x = arrive.x; P.z = arrive.z; }
   P.vx = P.vy = P.vz = 0;
   GameState.set('loading'); UI.show('scr-loading'); $('loadTitle').textContent = `Travelling to ${DIMS[to].name}`;
-  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
+  if (Input.unlock()) G.ignoreUnlock = true;
   await waitForChunks(nw, P);
   const ax = Math.floor(P.x), az = Math.floor(P.z);
   if (portalId) {
@@ -232,7 +240,7 @@ async function switchDim(to, portalId, arrive) {
   }
   P.fallStart = P.y; G.portalCd = 4; G.inPortal = 0;
   GameState.set('play'); UI.show('none'); showClickToPlay();
-  UI.toast(DIMS[to].name);
+  toast(DIMS[to].name);
   G.traveling = false;
   saveGame(true);
 }
@@ -310,7 +318,7 @@ function collapsePortalsNear(w, x, y, z) {
       w.setBlock(px, py, pz, 0); n++;
       for (const [ex, ey, ez] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) todo.push([px + ex, py + ey, pz + ez]);
     }
-    Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
+    sfx('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
   }
 }
 // nearest dry column with open sky above (not under a tree or in water)
@@ -351,7 +359,7 @@ async function saveGame(quiet) {
   try {
     await Store.put({ id: G.worldId, name: G.worldName, seed: G.world.seed, mode: G.mode, lastPlayed: Date.now(), created: G.created, day: G.day }, saveData());
     if (!quiet) $('pauseMsg').textContent = `Saved at ${new Date().toLocaleTimeString()}`;
-    UI.flash('savedot');
+    hud('saved');
     return true;
   } catch (e) {
     $('pauseMsg').textContent = 'Saving failed (storage full or blocked). Use Export world file to keep your progress.';
@@ -382,7 +390,7 @@ async function importFile(file) {
 function seg(id, onPick) {
   for (const b of document.querySelectorAll(`#${id} button`)) b.onclick = () => {
     for (const o of document.querySelectorAll(`#${id} button`)) o.classList.toggle('on', o === b);
-    onPick(b.dataset.v); Sound.play('click');
+    onPick(b.dataset.v); sfx('click');
   };
 }
 const segValue = (id) => document.querySelector(`#${id} button.on`).dataset.v;
@@ -423,13 +431,13 @@ function bindMenus() {
   $('btnPauseSettings').onclick = () => UI.openSettings('scr-pause');
   $('btnSettingsDone').onclick = () => { UI.capture = null; UI.show(UI.settingsBack || 'scr-title'); };
   $('btnRestart').onclick = async () => { await saveGame(true); location.reload(); };
-  for (const b of document.querySelectorAll('#setTabs button')) b.onclick = () => { UI.settingsTab = b.dataset.tab; UI.capture = null; UI.renderSettings(); Sound.play('click'); };
+  for (const b of document.querySelectorAll('#setTabs button')) b.onclick = () => { UI.settingsTab = b.dataset.tab; UI.capture = null; UI.renderSettings(); sfx('click'); };
   $('btnExport').onclick = () => { $('pauseMsg').textContent = `Exported ${exportData(saveData(), G.worldName)} to your downloads folder.`; };
   $('btnMode').onclick = () => {
     G.mode = G.mode === 'survival' ? 'creative' : 'survival';
     if (G.mode === 'survival') G.player.flying = false;
     $('btnMode').textContent = G.mode === 'survival' ? 'Switch to Creative' : 'Switch to Survival';
-    $('modechip').textContent = G.mode; UI._vkey = ''; UI.renderVitals();
+    $('modechip').textContent = G.mode; hud('vitals', { force: true });
   };
   $('btnQuit').onclick = async () => { await saveGame(true); startPreview(); };
   $('btnDeadTitle').onclick = async () => { respawn(); await saveGame(true); startPreview(); };
@@ -438,9 +446,9 @@ function bindMenus() {
 function respawn() {
   const P = G.player;
   // dying in another dimension sends you home to your spawn point
-  if (G.dim && G.dim !== 'over') { Object.assign(P, { health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 }); UI.renderVitals(); switchDim('over', 0, { x: G.spawn.x, z: G.spawn.z }); return 'travel'; }
+  if (G.dim && G.dim !== 'over') { Object.assign(P, { health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 }); hud('vitals'); switchDim('over', 0, { x: G.spawn.x, z: G.spawn.z }); return 'travel'; }
   Object.assign(P, { x: G.spawn.x, y: G.spawn.h + 1, z: G.spawn.z, vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, air: 10, exh: 0, fireT: 0, kbx: 0, kbz: 0 });
-  P.fallStart = P.y; UI._vkey = ''; UI.renderVitals(); UI.renderHotbar();
+  P.fallStart = P.y; hud('vitals', { force: true }); hud('hotbar');
 }
 function showClickToPlay(note) { UI.show('scr-click'); $('lockNote').textContent = note || ''; }
 function hideOverlays() { if (G.state === 'play') UI.show('none'); }
@@ -453,7 +461,7 @@ function lockFailed() {
   if (G.state === 'paused' && !G.hadLock) GameState.set('play');
   if (G.hadLock) { if (G.state === 'paused') GameState.set('play'); showClickToPlay('Click once more to grab the mouse.'); return; }
   G.freeLook = true; hideOverlays();
-  UI.toast(`Mouse look is blocked here: turn with the arrow keys, or open ${LAUNCHER} for full mouse control`, 0, true);
+  toast(`Mouse look is blocked here: turn with the arrow keys, or open ${LAUNCHER} for full mouse control`, 0, true);
 }
 function openPause() {
   if (G.state !== 'play') return;
@@ -466,7 +474,7 @@ function openPause() {
 function openContainer(type, extra) {
   GameState.set('inv');
   UI.openContainer(type, extra); UI.show('scr-inv');
-  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
+  if (Input.unlock()) G.ignoreUnlock = true;
   Input.clear();
 }
 function closeContainer() { UI.closeContainer(); GameState.set('play'); UI.show('none'); requestLock(); }
@@ -514,12 +522,12 @@ function onAction(a, down) {
   switch (a) {
     case 'inventory': openContainer('inv'); break;
     case 'drop': dropHeld(); break;
-    case 'debug': G.debug = !G.debug; $('debug').classList.toggle('hidden', !G.debug); if (G.debug) $('coords').classList.add('hidden'); else G.applySettings(['showCoords']); break;
-    case 'hideHud': G.hideHud = !G.hideHud; $('hud').style.visibility = G.hideHud ? 'hidden' : ''; break;
+    case 'debug': G.debug = !G.debug; hud('debug', { on: G.debug }); break;
+    case 'hideHud': G.hideHud = !G.hideHud; hud('hidden', { on: G.hideHud }); break;
     case 'screenshot': G.wantShot = true; break;
     case 'reload': startReload(); break;
-    case 'inspect': { const g = gunState(); if (heldGun() && g.reload <= 0) { g.inspect = 2.2; Sound.play('slide', { vol: 0.4 }); } break; }
-    case 'perspective': G.view = ((G.view || 0) + 1) % 3; UI.toast(['First person', 'Third person · behind', 'Third person · in front'][G.view]); break;
+    case 'inspect': { const g = gunState(); if (heldGun() && g.reload <= 0) { g.inspect = 2.2; sfx('slide', { vol: 0.4 }); } break; }
+    case 'perspective': G.view = ((G.view || 0) + 1) % 3; toast(['First person', 'Third person · behind', 'Third person · in front'][G.view]); break;
     case 'fly': if (G.mode === 'creative') toggleFly(); break;
     case 'attack':
       if (heldGun()) { gunState().trigger = true; break; }
@@ -532,8 +540,8 @@ function onAction(a, down) {
     case 'forward': { const now = performance.now(); if (now - G.lastFwd < 260) G.sprintLatch = true; G.lastFwd = now; break; }
   }
 }
-function toggleFly() { const P = G.player; P.flying = !P.flying; P.vy = 0; UI.toast(P.flying ? 'Flying' : 'Walking'); }
-function selChanged() { UI.renderHotbar(); const s = heldStack(); UI.itemName(s ? itemName(s.id) : ''); G.equip = 1; }
+function toggleFly() { const P = G.player; P.flying = !P.flying; P.vy = 0; toast(P.flying ? 'Flying' : 'Walking'); }
+function selChanged() { const s = heldStack(); hud('hotbar'); hud('held', { name: s ? itemName(s.id) : '' }); G.equip = 1; }
 function dropHeld() {
   const s = heldStack(); if (!s) return;
   const P = G.player, d = lookDir(P);
@@ -542,7 +550,7 @@ function dropHeld() {
   drop.vx = d[0] * 5; drop.vy = d[1] * 5 + 2; drop.vz = d[2] * 5;
   G.drops.push(drop);
   s.count -= n; if (s.count <= 0) G.inv.slots[G.sel] = null;
-  UI.renderHotbar();
+  hud('hotbar');
 }
 G.dropItem = (id, count, dur) => { const P = G.player; if (!P) return; G.drops.push(makeDrop(id, count, P.x, P.y + 1.2, P.z, dur, true)); };
 function pickBlock() {
@@ -554,6 +562,7 @@ function pickBlock() {
   for (let i = 9; i < 36; i++) if (G.inv.slots[i] && G.inv.slots[i].id === id) { const t2 = G.inv.slots[G.sel]; G.inv.slots[G.sel] = G.inv.slots[i]; G.inv.slots[i] = t2; selChanged(); return; }
 }
 
+// ═════════════ gameplay: no UI, DOM or audio calls below — use sfx() / toast() / hud() ═════════════
 // ── survival rules ──
 function damage(amount, cause, opts = {}) {
   const P = G.player;
@@ -561,57 +570,54 @@ function damage(amount, cause, opts = {}) {
   if (!opts.raw) {
     const pts = G.inv.armorPoints();
     amount *= 1 - Math.min(20, pts) * 0.04;
-    if (pts) G.inv.armor.forEach((s, i) => { if (s) { s.dur -= 1; if (s.dur <= 0) { UI.toast(`${itemName(s.id)} broke`, s.id, true); G.inv.armor[i] = null; } } });
+    if (pts) G.inv.armor.forEach((s, i) => { if (s) { s.dur -= 1; if (s.dur <= 0) { toast(`${itemName(s.id)} broke`, s.id, true); G.inv.armor[i] = null; } } });
   }
   P.health = Math.max(0, P.health - amount);
   P.exh += 0.1;
-  UI.flash('hurt'); UI.renderVitals(); Sound.play('hurt');
+  hud('hurt'); hud('vitals'); sfx('hurt');
   if (P.health <= 0) die(cause);
 }
 function die(cause) {
   const P = G.player;
   GameState.set('dead'); Input.clear();
   G.lastDeath = { x: Math.floor(P.x), y: Math.floor(P.y), z: Math.floor(P.z) };
-  if (document.pointerLockElement) { G.ignoreUnlock = true; document.exitPointerLock(); }
-  Sound.play('death');
+  if (Input.unlock()) G.ignoreUnlock = true;
+  sfx('death');
   if (!G.rules.keepInventory && G.mode === 'survival') {
     const all = [...G.inv.slots, ...G.inv.armor].filter(Boolean);
     for (const s of all) G.drops.push(makeDrop(s.id, s.count, P.x, P.y + 0.5, P.z, s.dur));
     G.inv = new Inventory(36);
-    $('deathNote').textContent = 'Your items were dropped where you died.';
-  } else $('deathNote').textContent = 'Your inventory is kept.';
-  $('deathCause').textContent = `${cause} (at ${G.lastDeath.x}, ${G.lastDeath.y}, ${G.lastDeath.z})`;
-  UI.show('scr-dead');
+  }
+  Events.emit('player:died', { cause, at: G.lastDeath, kept: G.rules.keepInventory || G.mode !== 'survival' });
 }
 function eat(stack) {
   const info = ITEMS[stack.id], P = G.player;
   if (!info || !info.food || P.hunger >= 20) return false;
   P.hunger = Math.min(20, P.hunger + info.food);
   stack.count--; if (!stack.count) G.inv.slots[G.sel] = null;
-  UI.renderVitals(); UI.renderHotbar(); Sound.play('eat');
+  hud('vitals'); hud('hotbar'); sfx('eat');
   return true;
 }
 function wearTool(amount) {
   const s = heldStack(); if (!s || s.dur === undefined || G.mode === 'creative') return;
   const full = ITEMS[s.id].dur, before = s.dur;
   s.dur -= amount;
-  if (before >= full * 0.1 && s.dur < full * 0.1 && s.dur > 0) UI.toast(`${itemName(s.id)} is about to break`, s.id, true);
-  if (s.dur <= 0) { UI.toast(`${itemName(s.id)} broke`, s.id, true); G.inv.slots[G.sel] = null; Sound.play('break', { mat: 'wood' }); }
-  UI.renderHotbar();
+  if (before >= full * 0.1 && s.dur < full * 0.1 && s.dur > 0) toast(`${itemName(s.id)} is about to break`, s.id, true);
+  if (s.dur <= 0) { toast(`${itemName(s.id)} broke`, s.id, true); G.inv.slots[G.sel] = null; sfx('break', { mat: 'wood' }); }
+  hud('hotbar');
 }
 function give(id, n = 1, dur, at) {
   if (!id || n <= 0) return;
   if (at && !Settings.d.autoCollect) { G.drops.push(makeDrop(id, n, at[0], at[1], at[2], dur)); return; }
   const left = G.inv.add(id, n, dur);
-  if (left < n) { UI.toast(`+${n - left} ${itemName(id)}`, id); Sound.play('pop', { vol: 0.5 }); }
-  if (left) { G.dropItem(id, left, dur); UI.toast('Inventory full', id, true); }
-  UI.renderHotbar();
+  if (left < n) { toast(`+${n - left} ${itemName(id)}`, id); sfx('pop', { vol: 0.5 }); }
+  if (left) { G.dropItem(id, left, dur); toast('Inventory full', id, true); }
+  hud('hotbar');
 }
+// a puff of particles: gameplay says where and what, the renderer's particle system draws it
 function burst(x, y, z, tile, n, opts = {}) {
-  if (Settings.d.particles === 'off') return;
-  if (Settings.d.particles === 'reduced') n = Math.ceil(n / 3);
   const L = G.world.light(Math.floor(x), Math.floor(y), Math.floor(z));
-  for (let i = 0; i < n; i++) G.renderer.particles.spawn(x + (Math.random() - 0.5) * 0.8, y + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8, Object.assign({ tile, light: Math.max(L.sky / 15 * G.sky.daylight, L.blk / 15) }, opts));
+  Events.emit('vfx:burst', { x, y, z, tile, n, opts, light: Math.max(L.sky / 15 * G.sky.daylight, L.blk / 15) });
 }
 
 // ── targeting / interaction ──
@@ -641,7 +647,7 @@ function shootArrow(x, y, z, tx, ty, tz, from, dmg, dir) {
     vx += (Math.random() - 0.5) * 1.2; vz += (Math.random() - 0.5) * 1.2;
   }
   (G.arrows || (G.arrows = [])).push({ x, y, z, vx, vy, vz, from, dmg, life: 30, stuck: 0 });
-  Sound.play('bow', { pos: [x, y, z] });
+  sfx('bow', { pos: [x, y, z] });
 }
 function updateArrows(dt) {
   const w = G.world, P = G.player;
@@ -654,7 +660,7 @@ function updateArrows(dt) {
     const steps = 3;
     for (let s = 0; s < steps && !a.stuck && a.life > 0; s++) {
       a.x += (a.vx * dt) / steps; a.y += (a.vy * dt) / steps; a.z += (a.vz * dt) / steps;
-      if (T_SOLID[w.getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))]) { a.stuck = 0.001; a.life = Math.min(a.life, 20); Sound.play('dig', { mat: 'wood', pos: [a.x, a.y, a.z], vol: 0.4 }); break; }
+      if (T_SOLID[w.getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))]) { a.stuck = 0.001; a.life = Math.min(a.life, 20); sfx('dig', { mat: 'wood', pos: [a.x, a.y, a.z], vol: 0.4 }); break; }
       if (a.from === 'mob' && P && G.state !== 'dead' && Math.abs(a.x - P.x) < 0.4 && Math.abs(a.z - P.z) < 0.4 && a.y > P.y && a.y < P.y + 1.8) {
         if (G.mode === 'survival') { damage(a.dmg, 'An arrow got you.'); const l = Math.hypot(a.vx, a.vz) || 1; P.kbx = (a.vx / l) * 5; P.kbz = (a.vz / l) * 5; }
         a.life = 0; break;
@@ -663,7 +669,7 @@ function updateArrows(dt) {
         if (m.dead || !hitBoxes(m).some((b) => Math.abs(a.x - b.x) <= b.w / 2 + 0.15 && Math.abs(a.z - b.z) <= b.w / 2 + 0.15 && a.y >= b.y && a.y <= b.y + b.h)) continue;
         m.hp -= a.dmg; m.hurt = 0.35; m.angry = 30; const l = Math.hypot(a.vx, a.vz) || 1; m.kbx = (a.vx / l) * 5; m.kbz = (a.vz / l) * 5; m.vy = 4;
         if (!MOB_TYPES[m.type].hostile) { m.panic = 4; m.ai = 0; }
-        Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
+        sfx(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
         if (m.hp <= 0) killMob(m);
         a.life = 0; break;
       }
@@ -680,7 +686,7 @@ function updateBolt(a, dt) {
   const hitPlayer = P && G.state !== 'dead' && Math.hypot(a.x - P.x, a.y - (P.y + 0.9), a.z - P.z) < 1;
   if (hitPlayer || T_SOLID[w.getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))] || a.life <= 0) {
     a.life = 0;
-    Sound.play('boom', { pos: [a.x, a.y, a.z], vol: 0.6 });
+    sfx('boom', { pos: [a.x, a.y, a.z], vol: 0.6 });
     burst(a.x, a.y, a.z, WHITE_TILE, 14, { color: a.kind === 'fire' ? [1, 0.5, 0.15] : [0.6, 0.4, 1], glow: true, vy: 2, grav: 1, life: 0.6, size: 0.16 });
     const d = P ? Math.hypot(a.x - P.x, a.y - (P.y + 0.9), a.z - P.z) : 99;
     if (d < 2.6 && G.mode === 'survival') { damage(a.dmg * (1 - d / 3.2), a.kind === 'fire' ? 'A fireball got you.' : 'A void orb got you.'); if (a.kind === 'fire') P.fireT = Math.max(P.fireT || 0, 2); }
@@ -694,7 +700,7 @@ function killMob(m) {
   for (const [id, n] of T.drops(Math.random, m)) if (n > 0) G.drops.push(makeDrop(id, n, dx + (Math.random() - 0.5), dy, dz + (Math.random() - 0.5)));
   if (T.boss) {
     G.bosses[m.type] = true;
-    UI.toast(`${T.name} has fallen!`); Sound.play('chime'); Sound.play('boom', { vol: 1 });
+    toast(`${T.name} has fallen!`); sfx('chime'); sfx('boom', { vol: 1 });
     for (const q of [m, ...(m.segs || [])]) burst(q.x, q.y + q.h * 0.5, q.z, WHITE_TILE, 14, { color: m.type === 'wyrm' ? [0.7, 0.5, 1] : [1, 0.6, 0.2], glow: true, vy: 2, grav: -2, life: 1.4, size: 0.2 });
     saveGame(true);
   }
@@ -709,20 +715,20 @@ function spawnBoss(type, x, y, z) {
   const m = makeMob(type, x, y, z), T = MOB_TYPES[type];
   m.maxHp = T.hp; m.state = 'idle'; m.fireCd = 3; m.sumCd = 8; m.slamCd = 9; m.spitCd = 4; m.diveCd = 8; m.ang = 0; m.vel = [0, 0, 0]; m.trail = []; m.segs = [];
   G.mobs.push(m);
-  Sound.play('roar', { vol: 1 }); UI.toast(`${T.name} awakens!`);
+  sfx('roar', { vol: 1 }); toast(`${T.name} awakens!`);
   return m;
 }
 function shootBolt(kind, x, y, z, tx, ty, tz, speed, dmg) {
   const dx = tx - x, dy = ty - y, dz = tz - z, l = Math.hypot(dx, dy, dz) || 1;
   (G.arrows || (G.arrows = [])).push({ kind, x, y, z, vx: (dx / l) * speed, vy: (dy / l) * speed, vz: (dz / l) * speed, from: 'mob', dmg, life: 7, stuck: 0 });
-  Sound.play(kind === 'fire' ? 'fireball' : 'stalker', { pos: [x, y, z], vol: 0.8 });
+  sfx(kind === 'fire' ? 'fireball' : 'stalker', { pos: [x, y, z], vol: 0.8 });
 }
 function updateBoss(m, dt, canTarget) {
   const P = G.player, w = G.world, T = MOB_TYPES[m.type];
   if (m.hurt > 0) m.hurt -= dt;
   if (m.dead > 0) { m.dead += dt; m.y -= dt * 2; return; }
   m.attackCd -= dt; m.cast = Math.max(0, (m.cast || 0) - dt * 2);
-  if (!m.enraged && m.hp < m.maxHp / 2) { m.enraged = true; UI.toast(`${T.name} is enraged!`); Sound.play('roar', { vol: 1 }); }
+  if (!m.enraged && m.hp < m.maxHp / 2) { m.enraged = true; toast(`${T.name} is enraged!`); sfx('roar', { vol: 1 }); }
   const rage = m.enraged ? 1.6 : 1, tx = P.x, ty = eyeY(P), tz = P.z, dist = Math.hypot(tx - m.x, tz - m.z);
   if (m.type === 'tyrant') {
     // hover above you at a distance, hurl fireballs, call imps; enraged, it slams down on you
@@ -732,7 +738,7 @@ function updateBoss(m, dt, canTarget) {
       m.vy = -22; m.vx *= 0.9; m.vz *= 0.9;
       moveEntity(w, m, dt, 0);
       if (m.onGround || m.y < P.y - 2) {
-        m.state = 'idle'; Sound.play('boom', { vol: 1 });
+        m.state = 'idle'; sfx('boom', { vol: 1 });
         for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; burst(m.x + Math.cos(a) * 2, m.y + 0.3, m.z + Math.sin(a) * 2, WHITE_TILE, 1, { color: [1, 0.5, 0.15], glow: true, vx: Math.cos(a) * 8, vz: Math.sin(a) * 8, vy: 1, grav: 2, life: 0.6, size: 0.2 }); }
         if (canTarget && Math.hypot(P.x - m.x, P.z - m.z) < 5 && Math.abs(P.y - m.y) < 3) { damage(T.dmg, 'The Cinder Tyrant crushed you.'); P.vy = 9; const l = Math.hypot(P.x - m.x, P.z - m.z) || 1; P.kbx = ((P.x - m.x) / l) * 12; P.kbz = ((P.z - m.z) / l) * 12; }
       }
@@ -751,10 +757,10 @@ function updateBoss(m, dt, canTarget) {
     if (!canTarget) return;
     if ((m.fireCd -= dt * rage) <= 0) { m.fireCd = 2.4; m.cast = 1; shootBolt('fire', m.x, m.y + 2.3, m.z, tx, ty - 0.4, tz, 12, 4.5); }
     if ((m.sumCd -= dt) <= 0) {
-      m.sumCd = 11; m.cast = 1; Sound.play('imp', { pos: [m.x, m.y + 2, m.z] });
+      m.sumCd = 11; m.cast = 1; sfx('imp', { pos: [m.x, m.y + 2, m.z] });
       for (let i = 0; i < (m.enraged ? 3 : 2); i++) G.mobs.push(makeMob('imp', m.x + (Math.random() - 0.5) * 4, m.y + 1, m.z + (Math.random() - 0.5) * 4));
     }
-    if (m.enraged && m.state === 'idle' && (m.slamCd -= dt) <= 0) { m.slamCd = 7 + Math.random() * 3; m.state = 'slamUp'; m.st = 1.4; Sound.play('roar', { vol: 0.7 }); }
+    if (m.enraged && m.state === 'idle' && (m.slamCd -= dt) <= 0) { m.slamCd = 7 + Math.random() * 3; m.state = 'slamUp'; m.st = 1.4; sfx('roar', { vol: 0.7 }); }
     if (dist < 2.2 && Math.abs(P.y - m.y - 1) < 2.5 && m.attackCd <= 0) { m.attackCd = 1.2; damage(T.dmg * 0.6, 'The Cinder Tyrant got you.'); P.fireT = Math.max(P.fireT || 0, 3); }
   } else if (m.type === 'wyrm') {
     // circles the island, spits void orbs, and dives at you
@@ -769,7 +775,7 @@ function updateBoss(m, dt, canTarget) {
       if (m.state === 'climb' && (m.st -= dt) <= 0) m.state = 'circle';
       if (canTarget && m.state !== 'climb' && Math.hypot(P.x, P.z) < 70) {
         if ((m.spitCd -= dt * rage) <= 0) { m.spitCd = 3.6; m.spit = 0.6; shootBolt('orb', m.x, m.y, m.z, tx, ty, tz, 11, 5); }
-        if ((m.diveCd -= dt * rage) <= 0) { m.diveCd = 9 + Math.random() * 4; m.state = 'dive'; m.st = 3.5; Sound.play('roar', { vol: 0.8 }); }
+        if ((m.diveCd -= dt * rage) <= 0) { m.diveCd = 9 + Math.random() * 4; m.state = 'dive'; m.st = 3.5; sfx('roar', { vol: 0.8 }); }
       }
     }
     m.spit = Math.max(0, (m.spit || 0) - dt);
@@ -807,7 +813,7 @@ function attackMob(m) {
   if (!MOB_TYPES[m.type].hostile) { m.panic = 4; m.ai = 0; }
   if (info && info.tool) wearTool(info.tool.type === 'sword' ? 1 : 2);
   P.exh += 0.1;
-  Sound.play(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
+  sfx(m.type === 'pig' || m.type === 'cow' || m.type === 'sheep' ? m.type : 'hurt', { pos: [m.x, m.y + 1, m.z], vol: 0.8 });
   if (crit) burst(m.x, m.y + m.h * 0.7, m.z, WHITE_TILE, 8, { color: [1, 0.9, 0.5], size: 0.07 });
   if (m.hp <= 0) killMob(m);
 }
@@ -842,7 +848,7 @@ function removeBlockAt(x, y, z, byPlayer) {
 }
 function breakBlock(t) {
   const id = t.id, held = heldStack();
-  Sound.play('break', { mat: BLOCKS[id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5] });
+  sfx('break', { mat: BLOCKS[id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5] });
   if (G.mode === 'survival') {
     const tool = toolOf(held);
     if (tool && BLOCKS[id].hard > 0) wearTool(tool.type === 'sword' ? 2 : 1);
@@ -865,7 +871,7 @@ function updateBreaking(dt) {
   if (key !== b.key) { b.key = key; b.p = 0; }
   b.p += dt / bt;
   if (G.swingT <= 0) G.swingT = 0.001;
-  if (b.snd <= 0) { b.snd = 0.24; Sound.play('dig', { mat: BLOCKS[t.id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5], vol: 0.6 }); if (Math.random() < 0.5) burst(t.x + 0.5 + t.nx * 0.5, t.y + 0.5 + t.ny * 0.5, t.z + 0.5 + t.nz * 0.5, BLOCKS[t.id].tex[1], 2); }
+  if (b.snd <= 0) { b.snd = 0.24; sfx('dig', { mat: BLOCKS[t.id].sound, pos: [t.x + 0.5, t.y + 0.5, t.z + 0.5], vol: 0.6 }); if (Math.random() < 0.5) burst(t.x + 0.5 + t.nx * 0.5, t.y + 0.5 + t.ny * 0.5, t.z + 0.5 + t.nz * 0.5, BLOCKS[t.id].tex[1], 2); }
   if (b.p >= 1) { breakBlock(t); b.key = ''; b.p = 0; b.cd = 0.15; }
 }
 function facingFromYaw(yaw) {
@@ -875,9 +881,9 @@ function facingFromYaw(yaw) {
 function sleepIn(x, y, z) {
   const P = G.player;
   G.spawn = { x: x + 0.5, z: z + 0.5, h: y };
-  if (G.sky.daylight > 0.5 && G.weather.rain < 0.8) { UI.toast('Spawn point set. You can only sleep at night.'); return; }
-  if (G.mobs.some((m) => !m.dead && MOB_TYPES[m.type].hostile && Math.hypot(m.x - P.x, m.y - P.y, m.z - P.z) < 10)) { UI.toast("You can't sleep with monsters nearby", 0, true); return; }
-  G.sleeping = 2.6; $('fade').style.opacity = 1; Sound.play('chime');
+  if (G.sky.daylight > 0.5 && G.weather.rain < 0.8) { toast('Spawn point set. You can only sleep at night.'); return; }
+  if (G.mobs.some((m) => !m.dead && MOB_TYPES[m.type].hostile && Math.hypot(m.x - P.x, m.y - P.y, m.z - P.z) < 10)) { toast("You can't sleep with monsters nearby", 0, true); return; }
+  G.sleeping = 2.6; hud('fade', { on: true }); sfx('chime');
 }
 function updateUse(dt) {
   G.useCd -= dt;
@@ -889,21 +895,21 @@ function updateUse(dt) {
   if (held && held.id === I.SKATEBOARD) {
     Input.keys.delete(Settings.d.keys.use);
     if (G.board) { if (P.onGround) dismount(); else boardTrick('360 Shuvit', 0.5); }
-    else if (P.onGround && !P.liquid) { G.board = { heading: P.yaw, speed: Math.hypot(P.vx, P.vz), air: [], cur: null, lastY: P.y }; Sound.play('land', { vol: 0.5 }); UI.toast('Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab'); }
+    else if (P.onGround && !P.liquid) { G.board = { heading: P.yaw, speed: Math.hypot(P.vx, P.vz), air: [], cur: null, lastY: P.y }; sfx('land', { vol: 0.5 }); toast('Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab'); }
     return;
   }
   // talk to a villager to trade
   if (G.mobTarget && G.mobTarget.type === 'villager' && !G.mobTarget.dead) {
     Input.keys.delete(Settings.d.keys.use);
     const m = G.mobTarget; m.walking = false; m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.ai = 4;
-    Sound.play('villager', { pos: [m.x, m.y + 1.5, m.z] });
+    sfx('villager', { pos: [m.x, m.y + 1.5, m.z] });
     openContainer('trade', { villager: m });
     return;
   }
   // shears on sheep
   if (G.mobTarget && info && info.tool && info.tool.type === 'shears' && G.mobTarget.type === 'sheep' && !G.mobTarget.sheared) {
     const m = G.mobTarget; m.sheared = true; m.regrow = 120 + Math.random() * 120;
-    G.drops.push(makeDrop(B.WOOL, 1 + Math.floor(Math.random() * 3), m.x, m.y + 1, m.z)); wearTool(1); Sound.play('sheep', { pos: [m.x, m.y, m.z] }); G.swingT = 0.001; return;
+    G.drops.push(makeDrop(B.WOOL, 1 + Math.floor(Math.random() * 3), m.x, m.y + 1, m.z)); wearTool(1); sfx('sheep', { pos: [m.x, m.y, m.z] }); G.swingT = 0.001; return;
   }
   const t = G.target;
   if (t && BLOCKS[t.id].interact && !(P.sneak && held)) {
@@ -933,27 +939,27 @@ function updateUse(dt) {
   // the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep
   if (held && held.id === I.EMBER_EFFIGY) {
     G.useCd = 1;
-    if (w.dim !== 'ember') { UI.toast('The effigy only stirs in the Emberdeep', held.id, true); return; }
-    if (G.mobs.some((m) => m.type === 'tyrant' && !m.dead)) { UI.toast('The Cinder Tyrant is already here', held.id, true); return; }
+    if (w.dim !== 'ember') { toast('The effigy only stirs in the Emberdeep', held.id, true); return; }
+    if (G.mobs.some((m) => m.type === 'tyrant' && !m.dead)) { toast('The Cinder Tyrant is already here', held.id, true); return; }
     const d = lookDir(P), x = Math.floor(P.x + d[0] * 8), z = Math.floor(P.z + d[2] * 8), y = w.surfaceY(x, z) + 1;
     for (let i = 0; i < 30; i++) burst(x + 0.5, y + Math.random() * 3, z + 0.5, WHITE_TILE, 1, { color: [1, 0.5, 0.1], glow: true, vy: 3, grav: -1, life: 1.2, size: 0.25 });
     spawnBoss('tyrant', x + 0.5, y + 1, z + 0.5);
-    if (G.mode !== 'creative') { G.inv.slots[G.sel] = null; UI.renderHotbar(); }
+    if (G.mode !== 'creative') { G.inv.slots[G.sel] = null; hud('hotbar'); }
     return;
   }
   // lighting a portal frame
   if (held && (held.id === I.EMBER_STRIKER || held.id === I.RIFT_KEY) && G.target) {
     const frame = held.id === I.EMBER_STRIKER ? B.BASALT : B.EMBER_BRICKS, portal = held.id === I.EMBER_STRIKER ? B.EMBER_PORTAL : B.SKY_PORTAL;
     if (G.target.id === frame && lightPortal(w, G.target, frame, portal)) {
-      wearTool(1); Sound.play('fizz'); Sound.play('chime');
+      wearTool(1); sfx('fizz'); sfx('chime');
       burst(G.target.x + 0.5 + G.target.nx, G.target.y + 1, G.target.z + 0.5 + G.target.nz, WHITE_TILE, 16, { color: portal === B.EMBER_PORTAL ? [1, 0.6, 0.2] : [0.7, 0.5, 1], glow: true, vy: 1.5, grav: -1, life: 1 });
-    } else UI.toast(held.id === I.EMBER_STRIKER ? 'Strike the inside of a basalt frame (2x3 opening or larger)' : 'Use it on the inside of an ember brick frame (2x3 opening or larger)', held.id, true);
+    } else toast(held.id === I.EMBER_STRIKER ? 'Strike the inside of a basalt frame (2x3 opening or larger)' : 'Use it on the inside of an ember brick frame (2x3 opening or larger)', held.id, true);
     G.swingT = 0.001; return;
   }
   // the bow: shoot where you look, using an arrow (free in creative)
   if (held && held.id === I.BOW) {
-    if (G.mode !== 'creative' && !G.inv.count(I.ARROW)) { UI.toast('You need arrows', I.ARROW, true); G.useCd = 0.6; return; }
-    if (G.mode !== 'creative') { G.inv.take(I.ARROW, 1); wearTool(1); UI.renderHotbar(); }
+    if (G.mode !== 'creative' && !G.inv.count(I.ARROW)) { toast('You need arrows', I.ARROW, true); G.useCd = 0.6; return; }
+    if (G.mode !== 'creative') { G.inv.take(I.ARROW, 1); wearTool(1); hud('hotbar'); }
     const d = lookDir(P);
     shootArrow(P.x + d[0] * 0.4, eyeY(P) - 0.1, P.z + d[2] * 0.4, 0, 0, 0, 'player', 6, d);
     G.useCd = 0.7; G.swingT = 0.001; return;
@@ -970,7 +976,7 @@ function updateUse(dt) {
     }
     if (used) {
       burst(t.x + 0.5, t.y + 1, t.z + 0.5, WHITE_TILE, 8, { color: [0.6, 1, 0.5], glow: true, vy: 1, grav: -1, life: 0.7, size: 0.08 });
-      if (G.mode !== 'creative') { G.inv.take(I.BONE_MEAL, 1); UI.renderHotbar(); }
+      if (G.mode !== 'creative') { G.inv.take(I.BONE_MEAL, 1); hud('hotbar'); }
       G.swingT = 0.001; return;
     }
   }
@@ -981,7 +987,7 @@ function updateUse(dt) {
       w.setBlock(lh.x, lh.y, lh.z, 0);
       const full = lh.id === B.WATER ? I.WATER_BUCKET : I.LAVA_BUCKET;
       if (G.mode === 'survival') { held.count--; if (!held.count) G.inv.slots[G.sel] = mkStack(full); else give(full, 1); }
-      Sound.play(lh.id === B.WATER ? 'splash' : 'fizz', { vol: 0.6 }); UI.renderHotbar();
+      sfx(lh.id === B.WATER ? 'splash' : 'fizz', { vol: 0.6 }); hud('hotbar');
     }
     return;
   }
@@ -989,7 +995,7 @@ function updateUse(dt) {
   // hoe tills grass/dirt
   if (info && info.tool && info.tool.type === 'hoe') {
     if ((t.id === B.GRASS || t.id === B.DIRT) && t.ny === 1 && w.getBlock(t.x, t.y + 1, t.z) === 0) {
-      w.setBlock(t.x, t.y, t.z, B.FARMLAND); wearTool(1); Sound.play('step', { mat: 'gravel' }); G.swingT = 0.001;
+      w.setBlock(t.x, t.y, t.z, B.FARMLAND); wearTool(1); sfx('step', { mat: 'gravel' }); G.swingT = 0.001;
     } else if (t.id === B.TALL_GRASS && w.getBlock(t.x, t.y - 1, t.z) === B.GRASS) {
       removeBlockAt(t.x, t.y, t.z, true); w.setBlock(t.x, t.y - 1, t.z, B.FARMLAND); wearTool(1); G.swingT = 0.001;
     }
@@ -1002,7 +1008,7 @@ function updateUse(dt) {
   const tb = BLOCKS[t.id];
   if (tb.replace && t.id !== B.WATER && t.id !== B.LAVA) { x = t.x; y = t.y; z = t.z; }
   // slab on slab of the same kind makes a full block
-  if (BLOCKS[placeId].slabOf && t.id === placeId && t.ny === 1) { w.setBlock(t.x, t.y, t.z, BLOCKS[placeId].slabOf); consumePlaced(held, info); Sound.play('place', { mat: BLOCKS[placeId].sound }); G.swingT = 0.001; return; }
+  if (BLOCKS[placeId].slabOf && t.id === placeId && t.ny === 1) { w.setBlock(t.x, t.y, t.z, BLOCKS[placeId].slabOf); consumePlaced(held, info); sfx('place', { mat: BLOCKS[placeId].sound }); G.swingT = 0.001; return; }
   if (y < 0 || y >= CH) return;
   const cur = w.getBlock(x, y, z);
   if (cur !== 0 && !BLOCKS[cur].replace) return;
@@ -1023,13 +1029,13 @@ function updateUse(dt) {
   }
   if (cur && BLOCKS[cur].replace && cur !== B.WATER && cur !== B.LAVA) removeBlockAt(x, y, z, false);
   if (placeId === B.WATER && w.dim === 'ember') { // too hot for water: it boils away
-    Sound.play('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
+    sfx('fizz', { pos: [x + 0.5, y + 0.5, z + 0.5] });
     burst(x + 0.5, y + 0.6, z + 0.5, WHITE_TILE, 10, { color: [0.85, 0.85, 0.85], vy: 1.5, grav: -2, life: 0.9 });
     consumePlaced(held, info); G.swingT = 0.001; return;
   }
   w.setBlock(x, y, z, placeId, meta);
   if (placeId === B.FURNACE) w.furnaces.set(`${x},${y},${z}`, newFurnace());
-  Sound.play('place', { mat: pb.sound, pos: [x + 0.5, y + 0.5, z + 0.5] });
+  sfx('place', { mat: pb.sound, pos: [x + 0.5, y + 0.5, z + 0.5] });
   consumePlaced(held, info);
   G.swingT = 0.001;
 }
@@ -1053,7 +1059,7 @@ function placeSpecial(id, t, held, info) {
     for (const yy of [y, y + 1]) if (w.getBlock(x, yy, z)) removeBlockAt(x, yy, z, false);
     w.setBlock(x, y, z, B.DOOR, f); w.setBlock(x, y + 1, z, B.DOOR, f | DOOR_TOP);
   }
-  Sound.play('place', { mat: 'wood', pos: [x + 0.5, y + 0.5, z + 0.5] });
+  sfx('place', { mat: 'wood', pos: [x + 0.5, y + 0.5, z + 0.5] });
   consumePlaced(held, info);
   G.swingT = 0.001;
 }
@@ -1061,14 +1067,14 @@ function toggleDoor(x, y, z) {
   const w = G.world, m = w.getMeta(x, y, z), by = m & DOOR_TOP ? y - 1 : y;
   const open = !(w.getMeta(x, by, z) & DOOR_OPEN);
   for (const yy of [by, by + 1]) if (w.getBlock(x, yy, z) === B.DOOR) w.setMeta(x, yy, z, (w.getMeta(x, yy, z) & ~DOOR_OPEN) | (open ? DOOR_OPEN : 0));
-  Sound.play('door', { pos: [x + 0.5, by + 1, z + 0.5], open });
+  sfx('door', { pos: [x + 0.5, by + 1, z + 0.5], open });
   G.swingT = 0.001;
 }
 function consumePlaced(held, info) {
   if (G.mode !== 'survival') return;
   if (info && info.empties) { G.inv.slots[G.sel] = mkStack(info.empties); }
   else { held.count--; if (!held.count) G.inv.slots[G.sel] = null; }
-  UI.renderHotbar();
+  hud('hotbar');
 }
 
 // ── player movement ──
@@ -1118,7 +1124,7 @@ function updatePlayer(dt) {
     P.vx = -Math.sin(BD.heading) * BD.speed + P.kbx; P.vz = -Math.cos(BD.heading) * BD.speed + P.kbz;
     if (BD.cur) { BD.cur.t += dt; if (BD.cur.t >= BD.cur.dur) { BD.air.push(BD.cur.name); BD.cur = null; } }
     if (!P.onGround && P.sneak && !BD.air.includes('Grab')) BD.air.push('Grab');
-    if (P.onGround && BD.speed > 0.8 && (G.rollT = (G.rollT || 0) - dt) <= 0) { G.rollT = 0.14; Sound.play('roll', { vol: Math.min(1, BD.speed / 10) * 0.45 }); }
+    if (P.onGround && BD.speed > 0.8 && (G.rollT = (G.rollT || 0) - dt) <= 0) { G.rollT = 0.14; sfx('roll', { vol: Math.min(1, BD.speed / 10) * 0.45 }); }
   }
   P.kbx *= Math.pow(0.01, dt); P.kbz *= Math.pow(0.01, dt);
   const jump = !ui && act('jump'), down = !ui && act('sprint');
@@ -1139,13 +1145,13 @@ function updatePlayer(dt) {
     P.vy = Math.max(P.vy - GRAVITY * dt, -TERMINAL);
     if ((jump || (S.autoJump && P.hitWall && fwd > 0 && !G.board)) && P.onGround) {
       P.vy = G.board ? 9.2 : 8.6; P.exh += sprint ? 0.2 : 0.05;
-      if (G.board) { Sound.play('ollie'); G.board.air = []; G.board.cur = null; } // ollie
+      if (G.board) { sfx('ollie'); G.board.air = []; G.board.cur = null; } // ollie
     }
   }
   const wasGround = P.onGround, ox = P.x, oy = P.y, oz = P.z;
   moveEntity(w, P, dt, P.flying ? 0 : G.board ? 0.55 : 0.6);
   if (G.board) {
-    if (P.hitWall && G.board.speed > 3) { Sound.play('land', { vol: 0.6 }); G.board.speed *= 0.2; }
+    if (P.hitWall && G.board.speed > 3) { sfx('land', { vol: 0.6 }); G.board.speed *= 0.2; }
     if (!wasGround && P.onGround) boardLand();
   }
   // sneaking keeps you from stepping off ledges
@@ -1159,17 +1165,17 @@ function updatePlayer(dt) {
   // footsteps
   if (P.onGround && ml > 0 && !P.liquid && !G.board) {
     G.stepDist += Math.hypot(P.x - ox, P.z - oz);
-    if (G.stepDist > (sprint ? 2.1 : 1.7)) { G.stepDist = 0; const under = w.getBlock(Math.floor(P.x), Math.floor(P.y - 0.2), Math.floor(P.z)); if (under) Sound.play('step', { mat: BLOCKS[under].sound, vol: P.sneak ? 0.25 : 0.55 }); }
-  } else if (P.liquid === 'water' && ml > 0) { G.stepDist += dt; if (G.stepDist > 0.7) { G.stepDist = 0; Sound.play('swim', { vol: 0.5 }); } }
+    if (G.stepDist > (sprint ? 2.1 : 1.7)) { G.stepDist = 0; const under = w.getBlock(Math.floor(P.x), Math.floor(P.y - 0.2), Math.floor(P.z)); if (under) sfx('step', { mat: BLOCKS[under].sound, vol: P.sneak ? 0.25 : 0.55 }); }
+  } else if (P.liquid === 'water' && ml > 0) { G.stepDist += dt; if (G.stepDist > 0.7) { G.stepDist = 0; sfx('swim', { vol: 0.5 }); } }
   // landing, fall damage, splashes
   if (P.onGround || P.liquid || P.flying) {
     const fall = P.fallStart - P.y;
     if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > 3.5) damage(Math.floor(fall - 3), 'You hit the ground too hard.', { raw: true });
-    if (P.liquid === 'water' && fall > 2) { Sound.play('splash', { vol: Math.min(1, fall / 8) }); burst(P.x, P.y + 0.3, P.z, TILE.water, 10, { vy: 4 }); }
+    if (P.liquid === 'water' && fall > 2) { sfx('splash', { vol: Math.min(1, fall / 8) }); burst(P.x, P.y + 0.3, P.z, TILE.water, 10, { vy: 4 }); }
     P.fallStart = P.y;
   } else P.fallStart = Math.max(P.fallStart, P.y);
   // fire and lava
-  if (P.liquid === 'lava') { P.fireT = 4; P.lavaT -= dt; if (P.lavaT <= 0) { P.lavaT = 0.5; damage(4, 'You tried to swim in lava.'); Sound.play('fizz'); } }
+  if (P.liquid === 'lava') { P.fireT = 4; P.lavaT -= dt; if (P.lavaT <= 0) { P.lavaT = 0.5; damage(4, 'You tried to swim in lava.'); sfx('fizz'); } }
   if (P.liquid === 'water') P.fireT = 0;
   if (P.fireT > 0) { P.fireT -= dt; P.fireDmgT -= dt; if (P.fireDmgT <= 0 && P.liquid !== 'lava') { P.fireDmgT = 1; damage(1, 'You burned to death.', { raw: true }); } if (Math.random() < dt * 20) burst(P.x, P.y + Math.random() * 1.6, P.z, WHITE_TILE, 1, { color: [1, 0.55, 0.15], glow: true, grav: -3, life: 0.4, size: 0.12 }); }
   // hunger, regen, breath
@@ -1177,17 +1183,17 @@ function updatePlayer(dt) {
     const diff = G.rules.difficulty;
     const moving = ml > 0 && (P.onGround || P.liquid);
     if (diff !== 'peaceful') P.exh += dt * (1 / 90 + (moving ? 1 / 120 : 0) + (sprint ? 1 / 14 : 0)) * (diff === 'hard' ? 1.3 : diff === 'easy' ? 0.7 : 1);
-    if (P.exh >= 1) { P.exh -= 1; P.hunger = Math.max(0, P.hunger - 1); UI.renderVitals(); }
+    if (P.exh >= 1) { P.exh -= 1; P.hunger = Math.max(0, P.hunger - 1); hud('vitals'); }
     P.regenT += dt;
     if (P.regenT >= (diff === 'peaceful' ? 1 : 3)) {
       P.regenT = 0;
-      if ((P.hunger >= 18 || diff === 'peaceful') && P.health < 20) { P.health = Math.min(20, P.health + 1); P.exh += 0.6; UI.renderVitals(); }
+      if ((P.hunger >= 18 || diff === 'peaceful') && P.health < 20) { P.health = Math.min(20, P.health + 1); P.exh += 0.6; hud('vitals'); }
       else if (P.hunger <= 0 && P.health > (diff === 'hard' ? 0 : diff === 'normal' ? 1 : 10)) damage(1, 'You starved.', { raw: true });
     }
     const head = w.getBlock(Math.floor(P.x), Math.floor(eyeY(P)), Math.floor(P.z));
     if (head === B.WATER) { P.air -= dt; if (P.air <= 0) { P.air = 0; P.drownT += dt; if (P.drownT >= 1) { P.drownT = 0; damage(2, 'You ran out of air.', { raw: true }); } } }
     else P.air = Math.min(P.maxAir, P.air + dt * 4);
-    UI.renderVitals();
+    hud('vitals');
   }
   P.fov += ((sprint || (P.flying && act('sprint') && fwd > 0) ? 10 : 0) - P.fov) * (1 - Math.exp(-8 * dt));
   if (ml > 0 && P.onGround) G.bob += dt * (sprint ? 13 : P.sneak ? 6 : 10);
@@ -1198,8 +1204,6 @@ function updatePlayer(dt) {
     G.inPortal += dt; G.portalFx = portalId;
     if (G.inPortal > (G.mode === 'creative' ? 1 : 2.5) && G.portalCd <= 0 && !G.traveling) switchDim(portalTarget(portalId, G.dim), portalId);
   } else { G.inPortal = Math.max(0, G.inPortal - dt * 2); G.portalCd -= dt; }
-  $('portalfx').style.opacity = Math.min(0.85, G.inPortal / 2.5);
-  $('portalfx').style.background = G.portalFx === B.SKY_PORTAL ? 'radial-gradient(circle, rgba(140,100,255,.2), rgba(70,30,160,.9))' : 'radial-gradient(circle, rgba(255,160,60,.2), rgba(200,60,10,.9))';
   if (P.y < -12) { if (G.mode === 'creative') { P.y = CH + 4; P.vy = 0; } else damage(1000, 'You fell out of the world.', { raw: true }); }
   // for the character model: walk cycle from ground speed, and a body that follows the head
   const gs = Math.hypot(P.vx, P.vz);
@@ -1219,9 +1223,9 @@ function startReload() {
   if (!s || g.reload > 0) return;
   const spec = GUNS[s.id];
   if (magOf(s) >= magCap(s)) return;
-  if (G.mode !== 'creative' && !G.inv.count(spec.ammo)) { UI.toast(`No ${itemName(spec.ammo).toLowerCase()}`, spec.ammo, true); Sound.play('dryfire'); return; }
+  if (G.mode !== 'creative' && !G.inv.count(spec.ammo)) { toast(`No ${itemName(spec.ammo).toLowerCase()}`, spec.ammo, true); sfx('dryfire'); return; }
   g.inspect = 0; g.reloadDur = spec.reload; g.reload = spec.reload; g.rs = 0;
-  if (spec.shells) Sound.play('pump', { vol: 0.5 });
+  if (spec.shells) sfx('pump', { vol: 0.5 });
 }
 function updateGun(dt) {
   const g = gunState(), s = heldGun(), P = G.player;
@@ -1240,21 +1244,21 @@ function updateGun(dt) {
       g.reload -= dt;
       const p = 1 - g.reload / g.reloadDur;
       if (!spec.shells) {
-        if (g.rs === 0 && p > 0.2) { g.rs = 1; Sound.play('magout'); }
-        if (g.rs === 1 && p > 0.68) { g.rs = 2; Sound.play('magin'); }
-        if (g.rs === 2 && p > 0.88) { g.rs = 3; Sound.play('slide'); }
+        if (g.rs === 0 && p > 0.2) { g.rs = 1; sfx('magout'); }
+        if (g.rs === 1 && p > 0.68) { g.rs = 2; sfx('magin'); }
+        if (g.rs === 2 && p > 0.88) { g.rs = 3; sfx('slide'); }
       }
       if (g.reload <= 0) {
         const need = magCap(s) - magOf(s), have = G.mode === 'creative' ? need : G.inv.count(spec.ammo);
         if (spec.shells) {
-          if (have > 0) { if (G.mode !== 'creative') G.inv.take(spec.ammo, 1); s.mag = magOf(s) + 1; Sound.play('shell'); }
-          if (magOf(s) < magCap(s) && (G.mode === 'creative' || G.inv.count(spec.ammo) > 0)) { g.reload = g.reloadDur; } else { Sound.play('pump'); g.pump = 0.5; }
+          if (have > 0) { if (G.mode !== 'creative') G.inv.take(spec.ammo, 1); s.mag = magOf(s) + 1; sfx('shell'); }
+          if (magOf(s) < magCap(s) && (G.mode === 'creative' || G.inv.count(spec.ammo) > 0)) { g.reload = g.reloadDur; } else { sfx('pump'); g.pump = 0.5; }
         } else {
           const n = Math.min(need, have);
           if (G.mode !== 'creative') G.inv.take(spec.ammo, n);
           s.mag = magOf(s) + n;
         }
-        UI.renderHotbar();
+        hud('hotbar');
       }
       g.trigger = false;
       return;
@@ -1265,7 +1269,7 @@ function updateGun(dt) {
 }
 function fireGun(s, spec, g) {
   const P = G.player, w = G.world;
-  if (magOf(s) <= 0) { Sound.play('dryfire'); g.cd = 0.3; startReload(); return; }
+  if (magOf(s) <= 0) { sfx('dryfire'); g.cd = 0.3; startReload(); return; }
   s.mag = magOf(s) - 1; g.cd = spec.rate; g.inspect = 0;
   if (spec.pump) g.pump = 0.55;
   const d = lookDir(P), ex = P.x, ey = eyeY(P), ez = P.z;
@@ -1286,7 +1290,7 @@ function fireGun(s, spec, g) {
   g.spread += spec.spreadAdd * steady;
   P.pitch = clamp(P.pitch + spec.recoil * steady * (1 - g.ads * 0.4), -1.55, 1.55); P.yaw += (Math.random() - 0.5) * spec.recoil * steady * 0.6;
   g.kick = steady; g.flash = quiet ? 0 : 0.06;
-  Sound.play('gun_' + spec.kind, { vol: quiet ? 0.25 : 1 });
+  sfx('gun_' + spec.kind, { vol: quiet ? 0.25 : 1 });
   // a brass casing flicks out to the right, smoke drifts from the muzzle
   const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   if (!spec.pump) burst(ex + d[0] * 0.5 + rx * 0.25, ey - 0.2, ez + d[2] * 0.5 + rz * 0.25, WHITE_TILE, 1, { color: [0.85, 0.65, 0.25], vx: rx * 2.5, vz: rz * 2.5, vy: 2.5, grav: 14, life: 0.9, size: 0.05 });
@@ -1307,38 +1311,38 @@ function hitscan(ex, ey, ez, d, spec) {
     if (!MOB_TYPES[best.type].boss) { best.kbx += d[0] * 2.5; best.kbz += d[2] * 2.5; }
     if (!MOB_TYPES[best.type].hostile) { best.panic = 4; best.ai = 0; }
     burst(hx, hy, hz, WHITE_TILE, head ? 8 : 4, { color: head ? [1, 0.25, 0.2] : [0.75, 0.15, 0.12], size: 0.07, life: 0.5 });
-    Sound.play(head ? 'headshot' : 'hitmark', { vol: 0.5 });
+    sfx(head ? 'headshot' : 'hitmark', { vol: 0.5 });
     if (best.hp <= 0 && !best.dead) killMob(best);
   } else if (hit) {
     const bl = BLOCKS[hit.id];
     burst(hx - d[0] * 0.05, hy - d[1] * 0.05, hz - d[2] * 0.05, bl.tex[1], 5, { size: 0.06, life: 0.5, vy: 1.5 });
-    if (hit.id === B.GLASS || hit.id === B.ICE) { removeBlockAt(hit.x, hit.y, hit.z, false); Sound.play('break', { mat: 'glass', pos: [hx, hy, hz] }); }
+    if (hit.id === B.GLASS || hit.id === B.ICE) { removeBlockAt(hit.x, hit.y, hit.z, false); sfx('break', { mat: 'glass', pos: [hx, hy, hz] }); }
   }
 }
 // ── skateboarding ──
 const TRICK_POINTS = { Kickflip: 100, '360 Shuvit': 120, Grab: 60 };
 function boardTrick(name, dur) {
   const B = G.board; if (!B || B.cur) return;
-  B.cur = { name, t: 0, dur }; Sound.play('ollie', { vol: 0.4 });
+  B.cur = { name, t: 0, dur }; sfx('ollie', { vol: 0.4 });
 }
 // landing: finish clean and score the combo, or land mid-trick and bail
 function boardLand() {
   const B = G.board, P = G.player;
   if (B.cur && B.cur.t < B.cur.dur * 0.75) {
-    UI.toast('Bailed!'); Sound.play('land'); Sound.play('hurt', { vol: 0.5 });
+    toast('Bailed!'); sfx('land'); sfx('hurt', { vol: 0.5 });
     B.speed = 0; B.cur = null; B.air = []; P.kbx = -Math.sin(B.heading) * 3; P.kbz = -Math.cos(B.heading) * 3;
     dismount(); return;
   }
   if (B.cur) { B.air.push(B.cur.name); B.cur = null; }
-  Sound.play('land', { vol: 0.7 });
+  sfx('land', { vol: 0.7 });
   if (B.air.length) {
     const pts = Math.round(B.air.reduce((a, n) => a + (TRICK_POINTS[n] || 50), 0) * (1 + 0.5 * (B.air.length - 1)));
     G.skateScore = (G.skateScore || 0) + pts;
-    UI.toast(`${B.air.join(' + ')} · +${pts}  (total ${G.skateScore})`);
+    toast(`${B.air.join(' + ')} · +${pts}  (total ${G.skateScore})`);
     B.air = [];
   }
 }
-function dismount() { if (!G.board) return; G.board = null; Sound.play('land', { vol: 0.4 }); }
+function dismount() { if (!G.board) return; G.board = null; sfx('land', { vol: 0.4 }); }
 function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 // third-person camera: back (or out in front) along the view direction, stopping short of walls
 function thirdPersonCam(cam, view) {
@@ -1383,7 +1387,7 @@ function updateMobs(dt) {
       const a = Math.random() * Math.PI * 2, d = m.hurt > 0.3 ? 9 : 3, tx = Math.floor(P.x + Math.cos(a) * d), tz = Math.floor(P.z + Math.sin(a) * d);
       for (let y = Math.floor(P.y) + 3; y > Math.floor(P.y) - 6; y--) if (T_SOLID[w.getBlock(tx, y - 1, tz)] && !w.getBlock(tx, y, tz) && !w.getBlock(tx, y + 1, tz) && !w.getBlock(tx, y + 2, tz)) {
         burst(m.x, m.y + 1.3, m.z, WHITE_TILE, 10, { color: [0.6, 0.4, 1], glow: true, grav: -1, life: 0.6 });
-        m.x = tx + 0.5; m.y = y; m.z = tz + 0.5; m.hurt = Math.min(m.hurt, 0.3); Sound.play('stalker', { pos: [m.x, m.y + 2, m.z], vol: 0.6 });
+        m.x = tx + 0.5; m.y = y; m.z = tz + 0.5; m.hurt = Math.min(m.hurt, 0.3); sfx('stalker', { pos: [m.x, m.y + 2, m.z], vol: 0.6 });
         break;
       }
     }
@@ -1400,7 +1404,7 @@ function updateMobs(dt) {
     }
     if (m.liquid === 'lava' && !m.dead) { m.hp -= dt * 8; m.hurt = 0.1; if (m.hp <= 0) m.dead = 0.001; }
     m.soundT -= dt;
-    if (m.soundT <= 0 && !m.dead) { m.soundT = 6 + Math.random() * 14; Sound.play(m.type, { pos: [m.x, m.y + 1, m.z], vol: 0.7 }); }
+    if (m.soundT <= 0 && !m.dead) { m.soundT = 6 + Math.random() * 14; sfx(m.type, { pos: [m.x, m.y + 1, m.z], vol: 0.7 }); }
   }
   G.mobs = G.mobs.filter((m) => {
     const d = Math.hypot(m.x - P.x, m.z - P.z);
@@ -1478,7 +1482,7 @@ function updateDrops(dt) {
     const canTake = G.state !== 'dead' && G.inv.room(d.id) > 0;
     if (updateDrop(w, d, dt, P, canTake)) {
       const left = G.inv.add(d.id, d.count, d.dur);
-      if (left < d.count) { Sound.play('pop', { vol: 0.45 }); UI.renderHotbar(); }
+      if (left < d.count) { sfx('pop', { vol: 0.45 }); hud('hotbar'); }
       d.count = left; if (!left) d.gone = true;
     }
     if (d.age > 300 || d.y < -20 || liquidAt(w, d, 0.1) === 'lava') d.gone = true;
@@ -1499,7 +1503,7 @@ function updateFalling(dt) {
     if (f.y > 0 && passable(cur) && !(P && boxOverlapsBlock(P, x, y, z))) {
       if (cur) removeBlockAt(x, y, z, false);
       w.setBlock(x, y, z, f.id, f.meta);
-      Sound.play('place', { mat: BLOCKS[f.id].sound, pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.7 });
+      sfx('place', { mat: BLOCKS[f.id].sound, pos: [x + 0.5, y + 0.5, z + 0.5], vol: 0.7 });
     } else if (G.mode === 'survival') G.drops.push(makeDrop(f.id, 1, f.x, f.y + 0.5, f.z));
   }
   if (G.falling.length) G.falling = G.falling.filter((f) => !f.gone);
@@ -1548,7 +1552,7 @@ function updateWeather(dt, cam) {
   W.rain += (W.target - W.rain) * (1 - Math.exp(-dt / 8));
   if (W.rain > 0.85 && G.state === 'play') {
     W.thunderT -= dt;
-    if (W.thunderT <= 0) { W.thunderT = 25 + Math.random() * 50; W.flash = 1; setTimeout(() => Sound.play('thunder', { vol: 0.9 }), 400 + Math.random() * 1600); }
+    if (W.thunderT <= 0) { W.thunderT = 25 + Math.random() * 50; W.flash = 1; setTimeout(() => sfx('thunder', { vol: 0.9 }), 400 + Math.random() * 1600); }
   }
   W.flash = Math.max(0, W.flash - dt * 3);
   const want = !S.weather || W.rain < 0.05 ? 0 : Math.floor((S.particles === 'reduced' ? 450 : 1100) * W.rain);
@@ -1635,6 +1639,7 @@ function skyState() {
   return { sunAngle: ang, daylight, skyTop: top, skyHorizon: hor, fogCol: hor, sunDir, glow, night: clamp(-h * 3, 0, 1), moonPhase, lightDir, lightCol, ambSky, ambGround };
 }
 
+// ═════════════ loop and presentation ═════════════
 // ── main loop ──
 // ── fixed-step simulation ──
 // Gameplay and physics advance in fixed 1/60 s steps whatever the display rate, so movement,
@@ -1663,7 +1668,7 @@ function step(dt) {
   if (G.sleeping > 0) {
     G.sleeping -= dt;
     if (G.sleeping <= 1.2 && G.sleeping + dt > 1.2) { if (G.time > 0.5) G.day++; G.time = 0.02; G.weather.target = 0; G.weather.rain *= 0.3; G.mobs = G.mobs.filter((m) => !MOB_TYPES[m.type].hostile); saveGame(true); }
-    if (G.sleeping <= 0) $('fade').style.opacity = 0;
+    if (G.sleeping <= 0) hud('fade', { on: false });
   }
 }
 // everything that moves between steps and is drawn
@@ -1718,7 +1723,7 @@ function render(dt, t0) {
     cam = { x: cx, y: cy, z: cz, yaw: Math.atan2(-(sp.x - cx), -(sp.z - cz)), pitch: -0.32 };
   } else {
     if (G.state === 'inv') {
-      UI.updateFurnaceUI();
+      hud('furnace');
       if (G.doll) { const hs = heldStack(); G.doll.render(dt, G.inv.armor.map((s) => s && s.id), hs ? hs.id : 0); }
     }
     stream(P.x, P.z);
@@ -1734,8 +1739,6 @@ function render(dt, t0) {
   if (P && G.state === 'play') emitterParticles(dt);
   const camBlock = w.getBlock(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
   const underwater = camBlock === B.WATER, inLava = camBlock === B.LAVA;
-  $('underwater').style.opacity = underwater ? 1 : 0;
-  $('lavaover').style.opacity = inLava || (P && P.fireT > 0 && G.state === 'play') ? (inLava ? 1 : 0.35) : 0;
   const R = S.rd * CS, rainFog = 1 - G.weather.rain * 0.35;
   const camL = w.light(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
   const zoom = P && G.state === 'play' && act('zoom');
@@ -1759,32 +1762,31 @@ function render(dt, t0) {
   });
   if (G.wantShot) {
     G.wantShot = false;
-    $('view').toBlob((b) => { if (b) { download(`voxelcraft-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`, b); UI.toast('Screenshot saved to your downloads folder'); } });
+    $('view').toBlob((b) => { if (b) { download(`voxelcraft-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`, b); toast('Screenshot saved to your downloads folder'); } });
   }
   // ambience
-  if (Sound.ready) {
-    Sound.updateAmbient({
+  {
+    Events.emit('audio:ambient', { state: {
       outdoor: P ? camL.sky / 15 : 1, depth: P && camL.sky <= 3 && cam.y < 44 ? 1 : 0, rain: G.weather.rain * (S.weather ? 1 : 0), underwater, height: cam.y, daylight: G.sky.daylight,
       lava: P ? nearLiquid(B.LAVA, cam) : 0, water: P ? nearLiquid(B.WATER, cam, true) : 0,
-    }, dt, { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw });
+    }, dt, listener: { x: cam.x, y: cam.y, z: cam.z, yaw: cam.yaw } });
   }
-  // ammo counter while holding a gun
-  const hg = P && G.state !== 'title' ? heldGun() : null;
-  $('ammo').classList.toggle('hidden', !hg || G.hideHud);
-  if (hg) { const spec = GUNS[hg.id]; $('ammo').innerHTML = `<b>${magOf(hg)}</b> / ${G.mode === 'creative' ? '∞' : G.inv.count(spec.ammo)}<span>${G.gun && G.gun.reload > 0 ? 'reloading…' : itemName(spec.ammo)}</span>`; }
-  // boss health bar
+  // per-frame HUD: screen overlays, ammo counter, boss bar (16_ui.js draws them)
+  const hg = P && G.state !== 'title' ? heldGun() : null, spec = hg && GUNS[hg.id];
   const boss = P && G.state !== 'title' ? G.mobs.find((m) => MOB_TYPES[m.type].boss && !m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 90) : null;
-  $('bossbar').classList.toggle('hidden', !boss);
-  if (boss) { $('bossName').textContent = MOB_TYPES[boss.type].name + (boss.enraged ? ' · enraged' : ''); $('bossFill').style.width = clamp(boss.hp / boss.maxHp, 0, 1) * 100 + '%'; }
+  hud('frame', {
+    underwater, lava: inLava ? 1 : P && P.fireT > 0 && G.state === 'play' ? 0.35 : 0,
+    portal: P ? { amount: Math.min(0.85, (G.inPortal || 0) / 2.5), sky: G.portalFx === B.SKY_PORTAL } : null,
+    ammo: hg && !G.hideHud ? { mag: magOf(hg), reserve: G.mode === 'creative' ? '∞' : G.inv.count(spec.ammo), note: G.gun && G.gun.reload > 0 ? 'reloading…' : itemName(spec.ammo) } : null,
+    boss: boss ? { name: MOB_TYPES[boss.type].name + (boss.enraged ? ' · enraged' : ''), frac: clamp(boss.hp / boss.maxHp, 0, 1) } : null,
+  });
   // performance tracking & dynamic resolution
   const ms = performance.now() - t0;
   G.frameMs = G.frameMs * 0.9 + ms * 0.1;
   if (S.showFps) {
     G.fpsT = (G.fpsT || 0) + dt; G.fpsN = (G.fpsN || 0) + 1;
     if (G.fpsT >= 0.5) {
-      const fps = G.fpsN / G.fpsT, el = $('fpsBox');
-      el.textContent = `${Math.round(fps)} FPS · ${(1000 / fps).toFixed(1)} ms`;
-      el.className = fps < 30 ? 'bad' : fps < 50 ? 'warn' : '';
+      hud('fps', { fps: G.fpsN / G.fpsT });
       G.fpsT = 0; G.fpsN = 0;
     }
   }
@@ -1803,7 +1805,7 @@ function render(dt, t0) {
     if (G.biomeT > 1) {
       G.biomeT = 0;
       const b = w.gen.column(Math.floor(P.x), Math.floor(P.z)).biome;
-      if (b !== G.lastBiome) { if (G.lastBiome !== -1 && G.lastBiome !== undefined) { const el = $('biomename'); el.textContent = BIOME_NAMES[b]; UI.flash('biomename', 2.5); } G.lastBiome = b; }
+      if (b !== G.lastBiome) { if (G.lastBiome !== -1 && G.lastBiome !== undefined) { hud('biome', { name: BIOME_NAMES[b] }); } G.lastBiome = b; }
     }
   }
   if (P && (G.debug || S.showCoords)) hudText(cam, camL);
@@ -1829,7 +1831,7 @@ function hudText(cam, camL) {
   const clock = `${String(Math.floor((G.time * 24 + 6) % 24)).padStart(2, '0')}:${String(Math.floor((G.time * 1440) % 60)).padStart(2, '0')}`;
   if (G.debug) {
     const col = w.gen.column(Math.floor(P.x), Math.floor(P.z)), r = G.renderer, t = G.target, gi = G.gpu;
-    $('debug').textContent =
+    hud('text', { debug:
       `Voxelcraft ${VC.version} · ${G.fps.toFixed(0)} fps · ${G.frameMs.toFixed(1)} ms/frame · ${Math.round(Settings.d.resScale * G.dynScale * 100)}% res\n` +
       `${gi.name} · ${gi.api}${gi.software ? ' (software)' : ''}\n` +
       `${r.stats.chunks} chunks drawn · ${w.chunks.size} loaded · ${(r.stats.tris / 1000).toFixed(0)}k triangles\n` +
@@ -1838,15 +1840,15 @@ function hudText(cam, camL) {
       `Day ${G.day} ${clock} · ${G.weather.rain > 0.5 ? 'raining' : 'clear'} · Seed ${w.seed}\n` +
       `Mobs ${G.mobs.length} · items ${G.drops.length} · particles ${r.particles.list.length}\n` +
       `Frame ${G.frameMs.toFixed(1)} ms CPU · ${r.g.calls} draw calls · ${(r.stats.tris / 1000).toFixed(0)}k triangles · ${r.stats.chunks} chunks drawn\n` +
-      `Render ${$('view').width}×${$('view').height} (${Math.round(G.dynScale * 100)}% dynamic) · ${Settings.d.shading} shading · shadows ${r.shadowRadius ? `redrawn ${r.shadowDraws || 0}, reused ${r.shadowSkips || 0}` : 'off'}${t ? `\nLooking at ${BLOCKS[t.id].name} ${t.x} ${t.y} ${t.z}` : ''}`;
-  } else $('coords').textContent = `${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)} · facing ${facing}\nDay ${G.day} · ${clock}`;
+      `Render ${G.viewW}×${G.viewH} (${Math.round(G.dynScale * 100)}% dynamic) · ${Settings.d.shading} shading · shadows ${r.shadowRadius ? `redrawn ${r.shadowDraws || 0}, reused ${r.shadowSkips || 0}` : 'off'}${t ? `\nLooking at ${BLOCKS[t.id].name} ${t.x} ${t.y} ${t.z}` : ''}` });
+  } else hud('text', { coords: `${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)} · facing ${facing}\nDay ${G.day} · ${clock}` });
 }
 
 let crashed = false;
 function showCrash(msg) {
   if (crashed) return; crashed = true;
   try { saveGame(true); } catch (e) {}
-  if (document.pointerLockElement) document.exitPointerLock();
+  Input.unlock();
   $('crashText').textContent = String(msg).slice(0, 600);
   UI.show('scr-crash');
   $('btnCrashCopy').onclick = () => { try { navigator.clipboard.writeText(`Voxelcraft ${VC.version}\n${navigator.userAgent}\n${G.gpu ? G.gpu.renderer : ''}\n${msg}`); $('btnCrashCopy').textContent = 'Copied'; } catch (e) {} };

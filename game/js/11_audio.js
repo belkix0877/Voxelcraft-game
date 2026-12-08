@@ -268,5 +268,8 @@ const Sound = {
     }
   },
 };
+// gameplay announces sounds and the soundscape on the event bus; the mixer plays them
+Events.on('sfx', ({ name, opts }) => Sound.play(name, opts));
+Events.on('audio:ambient', ({ state, dt, listener }) => { if (Sound.ready) Sound.updateAmbient(state, dt, listener); });
 Object.assign(globalThis, { Sound });
 });

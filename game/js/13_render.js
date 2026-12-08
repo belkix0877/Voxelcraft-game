@@ -241,6 +241,12 @@ class Renderer {
     this.rGeo = quadsGeo(MAX_DROPS); this.rMesh = g.mesh(this.rGeo, gl.TRIANGLES, true); this.rMesh.count = 0;
     this.held = {}; this.dropMeshes = {};
     this.clouds = null; this.particles = new Particles();
+    // gameplay asks for bursts on the event bus; the particle setting decides how many we draw
+    Events.on('vfx:burst', ({ x, y, z, tile, n, opts, light }) => {
+      const q = Settings.d.particles; if (q === 'off') return;
+      if (q === 'reduced') n = Math.ceil(n / 3);
+      for (let i = 0; i < n; i++) this.particles.spawn(x + (Math.random() - 0.5) * 0.8, y + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8, Object.assign({ tile, light }, opts));
+    });
     this.rain = []; this.stats = { chunks: 0, tris: 0 };
   }
   setFiltering(mip, aniso) { this.g.filtering(mip, aniso); }

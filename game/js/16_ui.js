@@ -16,6 +16,7 @@ const UI = {
       else if (this.current === 'scr-create') { this.show('scr-worlds'); ev.stop = true; }
       else if (this.current === 'scr-worlds') { this.show('scr-title'); ev.stop = true; }
     });
+    this.bindHud();
     const red = '#d8432f', dark = '#3b1712', ink = '#160b08';
     this.glyph.heart = [glyphURL(HEART_ROWS, { x: ink, a: red, b: red }), glyphURL(HEART_ROWS, { x: ink, a: red, b: dark }), glyphURL(HEART_ROWS, { x: ink, a: dark, b: dark })];
     const meat = '#b8692a', bone = '#efe6d2', fd = '#3a2414';
@@ -511,6 +512,41 @@ const UI = {
     const kr = $('keysReset'); if (kr) kr.onclick = () => { S.keys = { ...DEFAULT_KEYS }; Settings.save(); this.renderSettings(); };
   },
   // called by the game's input layer while waiting for a key to bind
+  // the HUD reacts to gameplay events; gameplay never writes to the page itself
+  bindHud() {
+    const on = (n, fn) => Events.on(n, fn);
+    const set = (el, prop, v) => { const k = '_' + prop; if (el[k] !== v) { el[k] = v; el.style[prop] = v; } };
+    on('toast', ({ text, id, warn }) => this.toast(text, id, warn));
+    on('hud:vitals', ({ force }) => { if (force) this._vkey = ''; this.renderVitals(); });
+    on('hud:hotbar', () => this.renderHotbar());
+    on('hud:furnace', () => this.updateFurnaceUI());
+    on('hud:held', ({ name }) => this.itemName(name));
+    on('hud:hurt', () => this.flash('hurt'));
+    on('hud:saved', () => this.flash('savedot'));
+    on('hud:biome', ({ name }) => { $('biomename').textContent = name; this.flash('biomename', 2.5); });
+    on('hud:hidden', ({ on: hidden }) => { $('hud').style.visibility = hidden ? 'hidden' : ''; });
+    on('hud:fade', ({ on: dark }) => { $('fade').style.opacity = dark ? 1 : 0; });
+    on('hud:debug', ({ on: dbg }) => { $('debug').classList.toggle('hidden', !dbg); $('coords').classList.toggle('hidden', dbg || !Settings.d.showCoords); });
+    on('hud:text', ({ debug, coords }) => { if (debug !== undefined) $('debug').textContent = debug; if (coords !== undefined) $('coords').textContent = coords; });
+    on('hud:fps', ({ fps }) => { const el = $('fpsBox'); el.textContent = `${Math.round(fps)} FPS · ${(1000 / fps).toFixed(1)} ms`; el.className = fps < 30 ? 'bad' : fps < 50 ? 'warn' : ''; });
+    on('hud:frame', (f) => {
+      set($('underwater'), 'opacity', f.underwater ? '1' : '0');
+      set($('lavaover'), 'opacity', String(f.lava));
+      const pfx = $('portalfx');
+      set(pfx, 'opacity', String(f.portal ? f.portal.amount : 0));
+      if (f.portal && f.portal.amount > 0) set(pfx, 'background', f.portal.sky ? 'radial-gradient(circle, rgba(140,100,255,.2), rgba(70,30,160,.9))' : 'radial-gradient(circle, rgba(255,160,60,.2), rgba(200,60,10,.9))');
+      const am = $('ammo'), ak = f.ammo ? `<b>${f.ammo.mag}</b> / ${f.ammo.reserve}<span>${esc(f.ammo.note)}</span>` : '';
+      am.classList.toggle('hidden', !f.ammo);
+      if (am._k !== ak) { am._k = ak; am.innerHTML = ak; }
+      $('bossbar').classList.toggle('hidden', !f.boss);
+      if (f.boss) { const bn = $('bossName'); if (bn.textContent !== f.boss.name) bn.textContent = f.boss.name; set($('bossFill'), 'width', f.boss.frac * 100 + '%'); }
+    });
+    on('player:died', ({ cause, at, kept }) => {
+      $('deathNote').textContent = kept ? 'Your inventory is kept.' : 'Your items were dropped where you died.';
+      $('deathCause').textContent = `${cause} (at ${at.x}, ${at.y}, ${at.z})`;
+      this.show('scr-dead');
+    });
+  },
   captureKey(code) {
     if (!this.capture) return false;
     if (code !== 'Escape') {
