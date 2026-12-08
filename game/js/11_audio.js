@@ -1,5 +1,7 @@
 VC.module('audio', function () {
-// ───────────────────────── procedural audio (WebAudio synthesis, no sample files) ─────────────────────────
+// ───────────────────────── audio: recorded effects + live synthesis (WebAudio) ──────────────────────
+// Recorded CC0 effects come from data/sounds.js (decoded once audio starts) and are chosen by
+// data/audio.js; everything else, and anything that fails to decode, is synthesized live.───
 const Sound = {
   ctx: null, ready: false, vol: { master: 0.8, music: 0.5, sfx: 0.8, ambient: 0.6 },
   init() {
@@ -28,6 +30,7 @@ const Sound = {
     this.sfxSend = c.createGain(); this.sfxSend.gain.value = 0.04;
     this.bus.sfx.connect(this.sfxSend); this.sfxSend.connect(this.sfxVerb); this.sfxVerb.connect(this.underwater);
     this.ready = true;
+    this.loadSamples();
     this.apply();
     this.startAmbient();
     this.nextMusic = c.currentTime + 20 + Math.random() * 40;
@@ -40,6 +43,50 @@ const Sound = {
     this.bus.ambient.gain.value = this.vol.ambient;
   },
   setVolumes(v) { Object.assign(this.vol, v); this.apply(); },
+  // decodes the embedded recordings in the background; until one is ready its synth version plays
+  loadSamples() {
+    this.samples = {}; this.voices = {};
+    const bank = (VC.D && VC.D.sounds) || {};
+    for (const [name, list] of Object.entries(bank)) for (const b64 of list) {
+      try {
+        const bin = atob(b64), buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        const done = (ab) => { (this.samples[name] || (this.samples[name] = [])).push(ab); };
+        const p = this.ctx.decodeAudioData(buf.buffer, done, () => {});
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) { /* bad entry: the synth covers it */ }
+    }
+  },
+  // plays a random take of a recording; false if it isn't loaded
+  sample(name, dest, t, rate = 1, vol = 1, muffled = false) {
+    const takes = this.samples && this.samples[name];
+    if (!takes || !takes.length) return false;
+    const A = VC.D.audio || {}, c = this.ctx;
+    let pick = Math.floor(Math.random() * takes.length);
+    if (takes.length > 1 && pick === this.lastTake?.[name]) pick = (pick + 1) % takes.length; // never the same take twice in a row
+    (this.lastTake || (this.lastTake = {}))[name] = pick;
+    const src = c.createBufferSource(); src.buffer = takes[pick];
+    src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * (A.pitchJitter || 0));
+    const g = c.createGain(); g.gain.value = vol;
+    let node = src;
+    if (muffled) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; src.connect(f); node = f; }
+    node.connect(g); g.connect(dest); src.start(t);
+    // voice limit: stop the oldest copy of this recording
+    const cap = (A.voices && A.voices[name]) || 8, list = this.voices[name] || (this.voices[name] = []);
+    list.push(src); src.onended = () => { const i = list.indexOf(src); if (i >= 0) list.splice(i, 1); };
+    if (list.length > cap) { const old = list.shift(); try { old.stop(); } catch (e) {} }
+    return true;
+  },
+  // the recording for a game sound, if data/audio.js names one: [recording, rate, volume]
+  sampleFor(name, opts) {
+    const A = VC.D.audio; if (!A) return null;
+    if (name === 'step' || name === 'dig' || name === 'break' || name === 'place') {
+      const r = A.materials[name] && A.materials[name][opts.mat || 'stone'];
+      return r ? [r, name === 'break' && r.startsWith('step_') ? 0.8 : 1, (A.volume && A.volume[name]) || 1] : null;
+    }
+    if (name === 'door') return [opts.open ? A.doors.open : A.doors.close, 1, 0.9];
+    return A.names[name] || null;
+  },
   // spatial helper: returns a destination node with pan/gain for a world position
   out(opts) {
     const c = this.ctx, g = c.createGain();
@@ -132,6 +179,8 @@ const Sound = {
     if (!this.ready) return;
     const c = this.ctx, t = c.currentTime + 0.005;
     const dest = this.out(opts); if (!dest) return;
+    const rec = this.sampleFor(name, opts);
+    if (rec && this.sample(rec[0], dest, t, rec[1], rec[2], opts.muffled) && !(VC.D.audio.layer || []).includes(name)) return;
     switch (name) {
       case 'step': case 'dig': case 'break': case 'place': this.material(opts.mat || 'stone', t, dest, name); break;
       case 'hurt': this.burst(dest, t, 0.08, 'lowpass', 220, 0.8, 0.7, 0.002); this.formant(dest, t, 0.22, 240, 150, [[600, 5, 1], [1100, 6, 0.5]], 0.4); break;

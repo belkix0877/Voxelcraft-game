@@ -385,6 +385,15 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(mobs.every((m) => Math.hypot(m.x - P.x, m.z - P.z) <= 57), 'spawner: spawns stay within range');
 }
 
+// recorded sounds: every mapping points at a recording that exists
+{
+  const A = V.VC.D.audio, bank = V.VC.D.sounds || {};
+  const used = [...Object.values(A.materials).flatMap((m) => Object.values(m)), ...Object.values(A.names).map((n) => n[0]), A.doors.open, A.doors.close];
+  const missing = used.filter((n) => !bank[n] || !bank[n].length);
+  ok(!missing.length, 'audio map names only existing recordings: ' + missing.join(','));
+  ok(Object.values(bank).every((l) => l.every((b) => typeof b === 'string' && b.length > 200)), 'recordings are non-empty base64');
+}
+
 // event bus, state machine and layering rules (PROJECT_RULES.md)
 {
   const E = V.Events, got = [];

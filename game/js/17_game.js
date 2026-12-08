@@ -1299,7 +1299,7 @@ function fireGun(s, spec, g) {
   g.spread += spec.spreadAdd * steady;
   P.pitch = clamp(P.pitch + spec.recoil * steady * (1 - g.ads * 0.4), -1.55, 1.55); P.yaw += (Math.random() - 0.5) * spec.recoil * steady * 0.6;
   g.kick = steady; g.flash = quiet ? 0 : 0.06;
-  sfx('gun_' + spec.kind, { vol: quiet ? 0.25 : 1 });
+  sfx('gun_' + spec.kind, { vol: quiet ? 0.4 : 1, muffled: quiet });
   // a brass casing flicks out to the right, smoke drifts from the muzzle
   const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   if (!spec.pump) burst(ex + d[0] * 0.5 + rx * 0.25, ey - 0.2, ez + d[2] * 0.5 + rz * 0.25, WHITE_TILE, 1, { color: [0.85, 0.65, 0.25], vx: rx * 2.5, vz: rz * 2.5, vy: 2.5, grav: 14, life: 0.9, size: 0.05 });
