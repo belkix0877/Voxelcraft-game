@@ -5,7 +5,7 @@ const Workers = {
   init() {
     const n = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 4);
     try {
-      const src = 'const VC = { module(n, f) { f(); } };\n' + VC.shared.map((f) => '(' + f.toString() + ')();').join('\n') +
+      const src = 'const VC = { D: ' + JSON.stringify(VC.D) + ', module(n, f) { f(); } };\n' + VC.shared.map((f) => '(' + f.toString() + ')();').join('\n') +
         '\nonmessage = (e) => { const { id, type, d } = e.data; let r, err = null; try { r = handleJob(type, d); } catch (x) { err = String(x && x.stack || x); }' +
         ' postMessage({ id, r, err }, r ? transfersOf(r) : []); };';
       const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));

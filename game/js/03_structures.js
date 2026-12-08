@@ -6,13 +6,9 @@ const VILLAGE_REGION = 240, STRUCT_CELL = 80;
 const PROFESSIONS = ['farmer', 'smith', 'builder', 'shepherd', 'butcher'];
 const PROF_NAMES = { farmer: 'Farmer', smith: 'Smith', builder: 'Builder', shepherd: 'Shepherd', butcher: 'Butcher' };
 // chest loot tables (stored in a chest's meta bits 2-5 until it is first opened)
-const LOOT = {
-  1: { name: 'house', rolls: [3, 6], items: [[I.BREAD, 1, 3, 4], [I.APPLE, 1, 3, 4], [I.WHEAT, 2, 6, 3], [I.SEEDS, 2, 5, 3], [B.TORCH, 2, 6, 3], [I.STICK, 2, 8, 2], [I.AMBER, 1, 2, 1], [B.OAK_SAPLING, 1, 2, 2]] },
-  2: { name: 'smith', rolls: [3, 6], items: [[I.IRON, 1, 4, 5], [I.COAL, 2, 8, 4], [I.BREAD, 1, 3, 2], [toolId('pickaxe', 3), 1, 1, 1], [toolId('sword', 3), 1, 1, 1], [armorId(1, 0), 1, 1, 1], [I.GOLD, 1, 3, 2], [I.AMBER, 1, 3, 2], [I.DIAMOND, 1, 1, 0.4]] },
-  3: { name: 'ruin', rolls: [2, 5], items: [[I.COAL, 1, 5, 4], [I.IRON, 1, 3, 3], [I.GOLD, 1, 2, 2], [I.STRING, 1, 4, 2], [I.FLESH, 1, 4, 3], [toolId('pickaxe', 2), 1, 1, 1], [I.AMBER, 1, 3, 2], [I.BUCKET, 1, 1, 1]] },
-  4: { name: 'temple', rolls: [4, 7], items: [[I.GOLD, 2, 6, 4], [I.DIAMOND, 1, 3, 2], [I.IRON, 2, 5, 3], [I.AMBER, 2, 6, 3], [I.FLESH, 2, 6, 3], [B.GOLD_BLOCK, 1, 1, 0.5], [armorId(2, 0), 1, 1, 0.4], [toolId('sword', 4), 1, 1, 0.4]] },
-  5: { name: 'dungeon', rolls: [3, 7], items: [[I.IRON, 1, 5, 4], [I.GOLD, 1, 4, 3], [I.DIAMOND, 1, 2, 1.2], [I.STRING, 2, 6, 3], [I.FLESH, 2, 6, 3], [I.BUCKET, 1, 1, 1], [I.AMBER, 2, 5, 2], [armorId(1, 1), 1, 1, 0.6], [I.BREAD, 1, 3, 2]] },
-};
+// chest loot from data/loot.js: rolls [min, max] · items [item, min, max, weight]
+const LOOT = {};
+for (const [k, t] of Object.entries(VC.D.loot)) LOOT[k] = { name: t.name, rolls: t.rolls, items: t.items.map(([it, a, b, w]) => [itemRef(it), a, b, w]) };
 function rollLoot(table, x, y, z, seed) {
   const T = LOOT[table]; if (!T) return [];
   const R = mulberry32((hash3(x, y, z, seed + 909) * 4294967296) | 0), out = [];
@@ -345,13 +341,9 @@ function buildScattered(gen, st, set, get) {
 }
 
 // what each trade buys and sells: [cost id, cost count, result id, result count]
-const TRADES = {
-  farmer: [[I.WHEAT, 20, I.AMBER, 1], [I.SEEDS, 24, I.AMBER, 1], [I.AMBER, 1, I.BREAD, 6], [I.AMBER, 1, I.APPLE, 5], [I.AMBER, 2, B.HAY, 3], [I.AMBER, 1, B.OAK_SAPLING, 4], [I.APPLE, 10, I.AMBER, 1]],
-  smith: [[I.COAL, 14, I.AMBER, 1], [I.IRON, 4, I.AMBER, 1], [I.AMBER, 3, toolId('pickaxe', 3), 1], [I.AMBER, 4, toolId('sword', 3), 1], [I.AMBER, 6, armorId(1, 1), 1], [I.AMBER, 2, I.BUCKET, 1], [I.DIAMOND, 1, I.AMBER, 4], [I.AMBER, 3, armorId(1, 0), 1], [I.AMBER, 10, toolId('pickaxe', 4), 1]],
-  builder: [[B.COBBLE, 32, I.AMBER, 1], [I.CLAY_BALL, 10, I.AMBER, 1], [I.AMBER, 1, B.STONEBRICK, 16], [I.AMBER, 1, B.BRICKS, 12], [I.AMBER, 1, B.GLASS, 10], [I.AMBER, 2, B.LANTERN, 4], [I.AMBER, 1, B.BOOKSHELF, 2], [I.AMBER, 1, I.DOOR, 3]],
-  shepherd: [[B.WOOL, 16, I.AMBER, 1], [I.STRING, 10, I.AMBER, 1], [I.AMBER, 1, I.SHEARS, 1], [I.AMBER, 1, B.WOOL_RED, 8], [I.AMBER, 1, B.WOOL_BLUE, 8], [I.AMBER, 1, B.WOOL_YELLOW, 8], [I.AMBER, 2, B.BEDROLL, 1]],
-  butcher: [[I.PORK, 12, I.AMBER, 1], [I.BEEF, 12, I.AMBER, 1], [I.MUTTON, 12, I.AMBER, 1], [I.AMBER, 1, I.STEAK, 5], [I.AMBER, 1, I.COOKED_PORK, 5], [I.AMBER, 3, armorId(0, 1), 1], [I.LEATHER, 8, I.AMBER, 1]],
-};
+// villager deals from data/trades.js: [item wanted, count, item given, count]
+const TRADES = {};
+for (const [k, list] of Object.entries(VC.D.trades)) TRADES[k] = list.map(([w, wn, g, gn]) => [itemRef(w), wn, itemRef(g), gn]);
 // a villager offers a fixed handful of their trade's deals, chosen by where they live
 function villagerTrades(prof, villageId, vi) {
   const all = TRADES[prof] || TRADES.farmer, R = mulberry32(hashStr(villageId + ':' + vi + ':' + prof)), pool = all.slice(), out = [];

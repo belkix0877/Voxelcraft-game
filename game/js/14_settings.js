@@ -10,12 +10,7 @@ const ACTIONS = [
 ];
 const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map((a) => [a[0], a[2]]));
 
-const PRESETS = {
-  low: { rd: 4, resScale: 0.8, dynRes: true, hidpi: 'fast', smooth: false, ao: false, leaves: 'fast', clouds: 'off', particles: 'reduced', mipmaps: false, msaa: false, wave: false, water: false, weather: true, shadows: 'off', post: false, shading: 'fast', tufts: false },
-  medium: { rd: 6, resScale: 0.9, dynRes: true, hidpi: 'balanced', smooth: true, ao: true, leaves: 'fancy', clouds: 'fast', particles: 'all', mipmaps: true, msaa: false, wave: false, water: true, weather: true, shadows: 'low', post: false, shading: 'fancy', tufts: false },
-  high: { rd: 9, resScale: 1, dynRes: false, hidpi: 'balanced', smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: false, wave: true, water: true, weather: true, shadows: 'high', post: true, shading: 'fancy', tufts: true },
-  ultra: { rd: 12, resScale: 1, dynRes: false, hidpi: 'full', smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: true, wave: true, water: true, weather: true, shadows: 'ultra', post: true, shading: 'fancy', tufts: true },
-};
+const PRESETS = VC.D.presets; // graphics presets live in data/presets.js
 const GRAPHICS_KEYS = Object.keys(PRESETS.high);
 const DEFAULTS = Object.assign({
   preset: 'auto', fpsCap: 0, gamma: 0.5, vignette: true, bob: true, fov: 75, guiScale: 'normal', showCoords: false, showFps: false, autoCollect: true,

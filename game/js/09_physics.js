@@ -1,6 +1,6 @@
 VC.module('physics', function () {
 // ───────────────────────── entity physics, mobs, dropped items ─────────────────────────
-const GRAVITY = 28, TERMINAL = 40;
+const GRAVITY = VC.D.player.gravity, TERMINAL = VC.D.player.terminalVelocity;
 
 // ent: {x,y,z, vx,vy,vz, w,h}; y is the feet. Collides with real block boxes.
 function sweepAxis(world, e, axis, d) {
@@ -72,22 +72,23 @@ function rayEntity(ox, oy, oz, dx, dy, dz, e) {
   return h ? h.t : null;
 }
 
-const MOB_TYPES = {
-  pig: { w: 0.9, h: 0.9, hp: 10, speed: 1.4, hostile: false, drops: (r) => [[I.PORK, 1 + Math.floor(r() * 3)]] },
-  cow: { w: 0.9, h: 1.4, hp: 10, speed: 1.3, hostile: false, drops: (r) => [[I.BEEF, 1 + Math.floor(r() * 3)], [I.LEATHER, Math.floor(r() * 3)]] },
-  sheep: { w: 0.9, h: 1.3, hp: 8, speed: 1.3, hostile: false, drops: (r, m) => [[I.MUTTON, 1 + Math.floor(r() * 2)], [B.WOOL, m.sheared ? 0 : 1]] },
-  zombie: { w: 0.6, h: 1.95, hp: 20, speed: 2.4, hostile: true, dmg: 3, drops: (r) => [[I.FLESH, Math.floor(r() * 3)]] },
-  skeleton: { w: 0.6, h: 1.9, hp: 20, speed: 2.3, hostile: true, dmg: 3, ranged: true, burns: true, drops: (r) => [[I.BONE, Math.floor(r() * 3)], [I.ARROW, Math.floor(r() * 3)]] },
-  slime: { w: 0.9, h: 0.9, hp: 8, speed: 2.6, hostile: true, dmg: 2, hops: true, drops: (r, m) => (m && m.size > 1 ? [] : [[I.SLIMEBALL, Math.floor(r() * 3)]]) },
-  imp: { w: 0.6, h: 0.95, hp: 10, speed: 3.6, hostile: true, dmg: 3, flies: true, ignites: true, drops: (r) => [[I.EMBER_SHARD, r() < 0.5 ? 1 : 0]] },
-  stalker: { w: 0.6, h: 2.6, hp: 30, speed: 3.2, hostile: true, dmg: 5, teleports: true, drops: (r) => [[I.VOID_PEARL, r() < 0.6 ? 1 : 0]] },
-  tyrant: { w: 1.8, h: 3.4, hp: 300, speed: 2.6, hostile: true, dmg: 8, boss: true, name: 'The Cinder Tyrant',
-    drops: (r) => [[I.TYRANT_HEART, 1], [I.AETHER_INGOT, 3 + Math.floor(r() * 3)], [I.EMBER_SHARD, 8 + Math.floor(r() * 7)], [I.AMBER, 6 + Math.floor(r() * 6)]] },
-  wyrm: { w: 1.6, h: 1.6, hp: 400, speed: 11, hostile: true, dmg: 9, boss: true, name: 'The Void Wyrm',
-    drops: (r) => [[I.WYRM_SCALE, 6 + Math.floor(r() * 5)], [I.AETHER_INGOT, 4 + Math.floor(r() * 4)], [I.VOID_PEARL, 4 + Math.floor(r() * 4)], [I.AMBER, 8 + Math.floor(r() * 8)]] },
-  villager: { w: 0.6, h: 1.8, hp: 20, speed: 1.3, hostile: false, dmg: 0, drops: () => [] },
-  spider: { w: 1.3, h: 0.85, hp: 16, speed: 3.1, hostile: true, dmg: 2, drops: (r) => [[I.STRING, Math.floor(r() * 3)]] },
-};
+// creature stats and drop tables come from data/mobs.js
+// a drop entry is [item, min, max, chance, condition]; conditions: "unsheared", "small" (slimes)
+function dropsFn(list) {
+  const table = list.map(([item, min, max, chance = 1, cond]) => [itemRef(item), min, max, chance, cond]);
+  return (r, m) => {
+    const out = [];
+    for (const [id, min, max, chance, cond] of table) {
+      if (cond === 'small' && m && m.size > 1) continue;
+      let n = chance >= 1 || r() < chance ? min + Math.floor(r() * (max - min + 1)) : 0;
+      if (cond === 'unsheared' && m && m.sheared) n = 0;
+      out.push([id, n]);
+    }
+    return out;
+  };
+}
+const MOB_TYPES = {};
+for (const [k, d] of Object.entries(VC.D.mobs)) MOB_TYPES[k] = Object.assign({}, d, { drops: dropsFn(d.drops) });
 let mobSerial = 1;
 function makeMob(type, x, y, z) {
   const T = MOB_TYPES[type];

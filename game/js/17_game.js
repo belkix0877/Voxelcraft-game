@@ -3,7 +3,8 @@ VC.module('game', function () {
 // Layout: the shell (boot, worlds, menus, input routing; lines up to "survival rules") drives
 // screens and may call UI. Everything from "survival rules" on is gameplay: it runs in fixed
 // steps and reports to the HUD, audio and effects only through Events (sfx, toast, hud).
-const DAY_LENGTH = 600, REACH = 5;
+const PL = VC.D.player; // movement and rule tuning from data/player.js
+const DAY_LENGTH = PL.dayLength, REACH = PL.reach;
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const LAUNCHER = IS_MAC ? 'Voxelcraft.app' : 'Play.bat';
 const DIFF_MUL = { peaceful: 0, easy: 0.6, normal: 1, hard: 1.5 };
@@ -535,6 +536,7 @@ function onAction(a, down) {
     case 'use': G.useCd = 0; break;
     case 'pick': pickBlock(); break;
     case 'jump':
+      G.jumpBuf = PL.jumpBuffer;
       if (G.mode === 'creative') { const now = performance.now(); if (now - G.lastSpace < 280) toggleFly(); G.lastSpace = now; }
       break;
     case 'forward': { const now = performance.now(); if (now - G.lastFwd < 260) G.sprintLatch = true; G.lastFwd = now; break; }
@@ -1101,7 +1103,7 @@ function updatePlayer(dt) {
   P.sneak = !ui && act('sneak') && !P.flying;
   const canSprint = G.mode === 'creative' || P.hunger > 6;
   const sprint = !ui && (act('sprint') || G.sprintLatch) && fwd > 0 && canSprint && !P.liquid && !P.flying && !P.sneak;
-  const speed = P.flying ? (sprint || act('sprint') && fwd > 0 ? 18 : 10.5) : P.liquid === 'lava' ? 1.4 : P.liquid ? 2.4 : P.sneak ? 1.3 : sprint ? 5.7 : 4.3;
+  const speed = P.flying ? (sprint || act('sprint') && fwd > 0 ? PL.flySprintSpeed : PL.flySpeed) : P.liquid === 'lava' ? PL.lavaSpeed : P.liquid ? PL.swimSpeed : P.sneak ? PL.sneakSpeed : sprint ? PL.sprintSpeed : PL.walkSpeed;
   let mx = -Math.sin(P.yaw) * fwd + Math.cos(P.yaw) * str, mz = -Math.cos(P.yaw) * fwd - Math.sin(P.yaw) * str;
   const ml = Math.hypot(mx, mz); if (ml > 0) { mx /= ml; mz /= ml; }
   const a = 1 - Math.exp(-(P.onGround || P.flying || P.liquid ? 14 : 4) * dt);
@@ -1143,11 +1145,17 @@ function updatePlayer(dt) {
     if (jump && P.hitWall) P.vy = 6.5;
   } else {
     P.vy = Math.max(P.vy - GRAVITY * dt, -TERMINAL);
-    if ((jump || (S.autoJump && P.hitWall && fwd > 0 && !G.board)) && P.onGround) {
-      P.vy = G.board ? 9.2 : 8.6; P.exh += sprint ? 0.2 : 0.05;
+    // coyote time: just after running off a ledge you can still jump; a tap just before
+    // landing is remembered (jump buffer) and fires on touchdown
+    P.airT = P.onGround ? 0 : (P.airT || 0) + dt;
+    const grounded = P.onGround || (P.airT < PL.coyoteTime && P.vy <= 0);
+    if ((jump || G.jumpBuf > 0 || (S.autoJump && P.hitWall && fwd > 0 && !G.board)) && grounded) {
+      P.vy = G.board ? PL.boardJumpVelocity : PL.jumpVelocity; P.exh += sprint ? 0.2 : 0.05;
+      P.airT = PL.coyoteTime; G.jumpBuf = 0;
       if (G.board) { sfx('ollie'); G.board.air = []; G.board.cur = null; } // ollie
     }
   }
+  G.jumpBuf = Math.max(0, (G.jumpBuf || 0) - dt);
   const wasGround = P.onGround, ox = P.x, oy = P.y, oz = P.z;
   moveEntity(w, P, dt, P.flying ? 0 : G.board ? 0.55 : 0.6);
   if (G.board) {
@@ -1170,7 +1178,7 @@ function updatePlayer(dt) {
   // landing, fall damage, splashes
   if (P.onGround || P.liquid || P.flying) {
     const fall = P.fallStart - P.y;
-    if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > 3.5) damage(Math.floor(fall - 3), 'You hit the ground too hard.', { raw: true });
+    if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > PL.safeFall) damage(Math.floor(fall - 3), 'You hit the ground too hard.', { raw: true });
     if (P.liquid === 'water' && fall > 2) { sfx('splash', { vol: Math.min(1, fall / 8) }); burst(P.x, P.y + 0.3, P.z, TILE.water, 10, { vy: 4 }); }
     P.fallStart = P.y;
   } else P.fallStart = Math.max(P.fallStart, P.y);
@@ -1858,6 +1866,6 @@ function showCrash(msg) {
 addEventListener('error', (e) => { if (e.filename && /\/js\/\d\d_/.test(e.filename)) showCrash(`${e.message}\n${(e.error && e.error.stack) || e.filename + ':' + e.lineno}`); });
 addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.stack && /\/js\/\d\d_/.test(r.stack)) showCrash(r.stack); });
 
-Object.assign(globalThis, { G, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal, spawnBoss, startReload });
+Object.assign(globalThis, { G, step, boot, saveGame, startWorld, stream, damage, updateUse, openContainer, closeContainer, openPause, attackMob, saveData, killMob, setSlimeSize, shootArrow, lookDir, onAction, switchDim, lightPortal, spawnBoss, startReload });
 addEventListener('load', boot);
 });

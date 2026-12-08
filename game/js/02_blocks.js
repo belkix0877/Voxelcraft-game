@@ -280,11 +280,21 @@ const hasAtt = (s, k) => !!(s && s.att && s.att.includes(k));
 const magCap = (s) => Math.round(GUNS[s.id].mag * (hasAtt(s, 'mag') ? 1.5 : 1));
 // guns: magazine size, damage per bullet (or pellet), seconds between shots, reload time (per shell
 // for tube-fed guns), base spread and spread added per shot (radians), recoil (radians of pitch)
-const GUNS = {
-  [I.SIDEARM]: { kind: 'sidearm', mag: 12, dmg: 5, rate: 0.17, auto: false, reload: 1.35, spread: 0.008, spreadAdd: 0.01, recoil: 0.035, ammo: I.ROUNDS, pellets: 1, twoHand: false },
-  [I.REPEATER]: { kind: 'repeater', mag: 30, dmg: 4, rate: 0.095, auto: true, reload: 2.1, spread: 0.01, spreadAdd: 0.006, recoil: 0.018, ammo: I.ROUNDS, pellets: 1, twoHand: true },
-  [I.SCATTERGUN]: { kind: 'scatter', mag: 6, dmg: 2.6, rate: 0.8, auto: false, reload: 0.5, spread: 0.07, spreadAdd: 0, recoil: 0.09, ammo: I.SHELLS, pellets: 9, twoHand: true, shells: true, pump: true },
-};
+// game data names items "PORK" (an I.* or B.* name; items win where both exist, e.g. WHEAT),
+// "block:WHEAT" (force the block), "tool:pickaxe:3" or "armor:1:0"
+function itemRef(name) {
+  if (typeof name === 'number') return name;
+  const p = String(name).split(':');
+  if (p[0] === 'block' && B[p[1]] !== undefined) return B[p[1]];
+  if (p[0] === 'tool') return toolId(p[1], +p[2]);
+  if (p[0] === 'armor') return armorId(+p[1], +p[2]);
+  const id = I[name] !== undefined ? I[name] : B[name];
+  if (id === undefined) throw new Error(`Unknown item "${name}" in game data`);
+  return id;
+}
+// guns come from data/guns.js
+const GUNS = {};
+for (const [k, g] of Object.entries(VC.D.guns)) GUNS[itemRef(k)] = Object.assign({}, g, { ammo: itemRef(g.ammo) });
 for (let tier = 1; tier <= 5; tier++) {
   for (const type of TOOL_TYPES) {
     const dmg = type === 'sword' ? 3 + tier : type === 'axe' ? 2 + tier : type === 'pickaxe' ? 1 + tier : 1 + tier * 0.5;
@@ -341,7 +351,7 @@ function allItemIds() {
 // facing meta: 0 south(+z) 1 west(-x) 2 north(-z) 3 east(+x)
 const FACING_FACE = [4, 1, 5, 0];
 
-Object.assign(globalThis, {
+Object.assign(globalThis, { itemRef,
   CS, CH, SEA, VOL, TILE_NAMES, TILE, ATLAS_COLS, CRACK_BASE, ITEM_TILE_BASE, B, I, LOGS, PLANKS, LEAVES, WOOLS, BOX, BLOCKS, BLOCK_COUNT,
   T_OPAQUE, T_EMIT, T_ATT, T_SOLID, TOOL_TYPES, TIER_NAMES, TIER_SPEED, TIER_DUR, toolId, ARMOR_MATS, ARMOR_PIECES, armorId,
   ITEMS, GUNS, ATTACH_ITEM, hasAtt, magCap, isBlockId, itemInfo, isLiquid, blockBox, LADDER_BOX, DOOR_BOX, DOOR_OPEN, DOOR_TOP, FLUID_MAX, FLUID_DELAY, FALLING, fluidHeight, itemName, maxStack, toolOf, fuelOf, canHarvest, breakTime, blockDrops, allItemIds, FACING_FACE, SOIL,

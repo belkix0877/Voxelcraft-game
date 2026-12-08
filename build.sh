@@ -22,7 +22,7 @@ mkdir -p "$STAGE"
 
 copy_game() { # copy_game <dest>
   mkdir -p "$1"
-  cp -R game/index.html game/css game/js game/tools "$1/"
+  cp -R game/index.html game/css game/js game/data game/tools "$1/"
 }
 copy_desktop() { # copy_desktop <dest>
   mkdir -p "$1/desktop"

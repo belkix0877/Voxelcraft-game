@@ -5,7 +5,13 @@ const files = fs.readdirSync(dir).filter((f) => /^(0\d)_.*\.js$/.test(f)).sort()
 const ctx = { console, btoa, atob, Math, Date, performance: { now: () => Date.now() }, navigator: { hardwareConcurrency: 2 } };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of files) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
+const dataDir = path.join(dir, '..', 'data');
+const dataFiles = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.endsWith('.js')).sort() : [];
+for (const f of files) {
+  vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
+  // game data loads right after the core registry, before any module that reads it
+  if (f === '00_core.js') for (const d of dataFiles) vm.runInContext(fs.readFileSync(path.join(dataDir, d), 'utf8'), ctx, { filename: 'data/' + d });
+}
 const V = new Proxy({}, { get: (_, k) => vm.runInContext(k, ctx) });
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL:', msg); } };
@@ -333,6 +339,17 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   ok(fit && fit.stack.att.includes('mag') && fit.stack.mag === 10 && V.magCap(fit.stack) === 45, 'fitting an extended magazine keeps the gun and raises its capacity');
   ok(!V.matchRecipe([{ id: I.REPEATER, count: 1, att: ['mag'] }, st(I.EXT_MAG), null, null, null, null, null, null, null], 3, 'bench'), "the same attachment can't be fitted twice");
   ok([I.SCOPE, I.EXT_MAG, I.SUPPRESSOR, I.FOREGRIP].every((id) => V.RECIPES.some((r) => r.out[0] === id && r.bench)), 'all four attachments are made at the bench');
+}
+
+// game data (game/data/*.js): plain JSON-shaped values, every item name resolves
+{
+  const D = V.VC.D;
+  ok(['player', 'presets', 'worldgen', 'mobs', 'guns', 'loot', 'trades'].every((k) => D[k]), 'all data files loaded');
+  ok(Object.keys(D).every((k) => JSON.stringify(JSON.parse(JSON.stringify(D[k]))) === JSON.stringify(D[k])), 'data files hold only JSON values');
+  ok(V.itemRef('WHEAT') === V.I.WHEAT && V.itemRef('block:WHEAT') === V.B.WHEAT && V.itemRef('tool:pickaxe:3') === V.toolId('pickaxe', 3), 'data names: items win, block: and tool: prefixes work');
+  ok(Object.values(V.MOB_TYPES).every((T) => T.drops(Math.random, {}).every(([id, n]) => id > 0 && n >= 0)), 'mob drops resolve');
+  ok(Object.values(V.TRADES).every((l) => l.every(([a, , b]) => a > 0 && b > 0)), 'trades resolve');
+  let threw = false; try { V.itemRef('NOT_A_THING'); } catch (e) { threw = true; } ok(threw, 'unknown data names are an error');
 }
 
 // event bus, state machine and layering rules (PROJECT_RULES.md)

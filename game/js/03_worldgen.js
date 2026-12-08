@@ -223,11 +223,9 @@ const FLORA2 = [
   [0, 0, 0, 0, 0, 0], [0.012, 0.03, 0, 0.04, 0.006, 0.01], [0.014, 0.05, 0.006, 0.05, 0.004, 0.05], [0.045, 0.12, 0.016, 0.1, 0.025, 0.006],
   [0.045, 0.07, 0.003, 0.08, 0.035, 0.03], [0, 0.02, 0, 0, 0, 0],
 ];
-const TREE_GRID = 4, TREE_MARGIN = 7;
-const ORE_VEINS = [ // [block, veins per chunk, min y, max y, min size, max size]
-  [B.COAL_ORE, 13, 6, 56, 6, 14], [B.IRON_ORE, 9, 3, 42, 4, 9], [B.GOLD_ORE, 2.4, 3, 26, 3, 7], [B.DIAMOND_ORE, 1.1, 2, 15, 2, 5],
-  [B.GRAVEL, 2.5, 6, 50, 12, 24], [B.DIRT, 2.5, 20, 56, 12, 24], [B.CLAY, 0.6, 10, 30, 8, 14],
-];
+// world-generation knobs from data/worldgen.js
+const TREE_GRID = VC.D.worldgen.treeGrid, TREE_MARGIN = VC.D.worldgen.treeMargin;
+const ORE_VEINS = VC.D.worldgen.oreVeins.map(([b, ...rest]) => [B[b], ...rest]); // [block, veins per chunk, min y, max y, min size, max size]
 
 class WorldGen2 {
   constructor(seed) {
