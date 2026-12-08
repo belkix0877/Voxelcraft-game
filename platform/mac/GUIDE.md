@@ -1,4 +1,4 @@
-# Voxelcraft 5.1
+# Voxelcraft 5.2
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -10,9 +10,9 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 
 **Graphics:**
 - **Presets:** Low, Medium, High and Ultra. The first launch picks one automatically from your GPU.
-- **Fine-tuning:** render distance (2–16 chunks), resolution scale, dynamic resolution (holds your FPS steady), FPS cap, and smooth lighting.
-- **Lighting:** sun and moon shadows (Off, Low, High, Ultra), bloom and light shafts, and an FPS counter (Gameplay tab).
-- **Detail options:** ambient occlusion, fancy or fast leaves, 3D, flat or no clouds, particles, mipmapping, anti-aliasing, waving plants, animated water, weather, brightness, field of view, view bobbing and vignette.
+- **Fine-tuning:** render distance (2–16 chunks), resolution scale, dynamic resolution (holds your FPS steady), high-resolution screens (caps the pixels drawn on Retina and 4K screens), FPS cap, and smooth lighting.
+- **Lighting:** shading (Fancy, or Fast for older and low-power GPUs), sun and moon shadows (Off, Low, High, Ultra), bloom and light shafts, and an FPS counter (Gameplay tab).
+- **Detail options:** ambient occlusion, fancy or fast leaves, leaf detail, 3D, flat or no clouds, particles, mipmapping, anti-aliasing, waving plants, animated water, weather, brightness, field of view, view bobbing and vignette.
 
 **Controls:** mouse sensitivity, invert Y, auto-jump, and every key and mouse button can be rebound. Click a binding, then press the new key or button. Picking a key that's already used swaps the two.
 
@@ -99,6 +99,15 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.2:**
+  - **Runs faster on Macs and low-end PCs:** the sky no longer redraws behind the whole world, shadows are reused between frames instead of redrawn every frame, and particles are recycled. Medium and High run about 25–30% faster, and Low now draws a sharper picture at the same speed.
+  - **Retina and 4K screens:** a new High-resolution screens setting (Full sharpness, Balanced, Performance) caps how many pixels are drawn before scaling up, a big speed-up on laptops. Dynamic resolution now adjusts more smoothly.
+  - **New settings:** Shading (Fast skips shadows, water reflections and light through leaves for older or low-power GPUs) and Leaf detail. The first launch picks a better preset from your graphics card, processor and memory.
+  - **Mac:** the game now draws through Metal, Apple's graphics system, which runs faster on Apple Silicon. If you see glitches, create a file named `use-opengl` in `~/Library/Application Support/Voxelcraft/` to switch back to OpenGL.
+  - **Smoother, steadier movement:** the game now simulates at a fixed 60 steps a second whatever your frame rate, and draws movement between steps, so jumps, mobs and timers behave the same at 30 or 144 FPS. Below 20 FPS the game no longer slows to a crawl.
+  - **Easier jumps:** you can still jump for a split second after running off a ledge, and a jump pressed just before landing is remembered.
+  - **Camera shake** when you're hit, fire a gun, a boss roars or thunder cracks. Turning off view bobbing turns it off too.
+  - **F3 overlay** shows frame time, draw calls, render resolution and shadow reuse.
 - **5.1:**
   - **Held items:** tools, swords, bows and other items are now gripped properly in the hand in first and third person, instead of floating beside it.
   - **Aetherite:** a rare glowing ore deep in the Emberdeep and inside Skyreach islands (diamond pickaxe). Smelt it into ingots for a fifth tier of tools and armor.

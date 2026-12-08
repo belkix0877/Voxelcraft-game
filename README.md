@@ -10,7 +10,8 @@ Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
 
 | Path | What's in it |
 | --- | --- |
-| `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_game.js`) and `tools/logic.test.js` |
+| `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_spawn.js`), `data/` and `tools/logic.test.js` |
+| `game/data/*.js` | Tuning as plain data: player movement, graphics presets, world generation, mobs, guns, loot, trades, spawning |
 | `game/js/03_*.js` | World generation: terrain, structures and villages, the two extra dimensions |
 | `game/js/12_*.js`, `13_render.js` | Rendering: WebGL, lighting and shadow shaders, character models, post effects |
 | `platform/windows/` | `Play.bat`, the desktop shortcut installer, `launcher.ini`, the icon and the Windows README |
@@ -18,6 +19,7 @@ Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
 | `desktop/` | Optional Electron wrapper (`npm install && npm start`) |
 | `build.sh` | Builds both downloads from this one source tree |
 | `CHANGELOG.md` | Version history |
+| `PROJECT_RULES.md` | Architecture rules: event bus, state machine, fixed timestep, data files, module map, event catalogue |
 
 The game code is shared by both platforms. Only the launchers differ.
 
@@ -35,4 +37,4 @@ This runs the engine tests and then writes `dist/Voxelcraft-<version>-windows.zi
 node game/tools/logic.test.js
 ```
 
-These cover world generation (both terrain versions, villages, structures and dimensions), lighting, meshing, saves, recipes, trades, physics, mobs and the block-update simulation (liquids, falling blocks, leaf decay).
+These cover world generation (both terrain versions, villages, structures and dimensions), lighting, meshing, saves, recipes, trades, physics, mobs and the block-update simulation (liquids, falling blocks, leaf decay), plus the architecture: event bus, state machine, game data, spawn manager, mob AI states, and a check that gameplay code never calls the UI directly.
