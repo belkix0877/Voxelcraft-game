@@ -104,9 +104,23 @@ function paintHD(ctx) {
   };
   H('stone', STONE_HD);
   H('dirt', DIRT_HD);
+  // grass: patchy colour (sunny and lush clumps) with short blades that catch the light
+  const bladeAt = (x, y) => {
+    for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) {
+      const gx = ((x >> 2) + cx + 8) % 8, gy = ((y >> 2) + cy + 8) % 8, h = hash3(gx, gy, 5, 34);
+      if (h > 0.8) continue;
+      let bx = gx * 4 + hash3(gx, gy, 6, 35) * 4, by = gy * 4 + hash3(gx, gy, 7, 36) * 4;
+      const dx = x - bx, dy = y - by, wx = dx - Math.round(dx / 32) * 32, wy = dy - Math.round(dy / 32) * 32, lean = (h - 0.4) * 1.2;
+      for (let t = 0; t <= 3; t++) if (Math.abs(wx - lean * t) < 0.6 && Math.abs(wy + t) < 0.6) return t >= 2 ? 1 : 0.5;
+      if (Math.abs(wx - 1) < 0.6 && Math.abs(wy - 1) < 0.6) return -1;
+    }
+    return 0;
+  };
   H('grass_top', (x, y, r) => {
-    const n = fbm(x, y, 31, 3, 8), blade = pv(x, y, 32, 33);
-    return shadeC(GRASS_N, 0.7 + n * 0.32 + (blade - 0.5) * 0.34 + (r() - 0.5) * 0.06);
+    const n = fbm(x, y, 31, 3, 8), patch = pv(x, y, 4, 37);
+    const C = mixC(mixC(GRASS_N, [96, 150, 70], clamp((0.45 - patch) * 3, 0, 1)), [140, 178, 92], clamp((patch - 0.62) * 3, 0, 1));
+    const b = bladeAt(x, y);
+    return shadeC(C, 0.74 + n * 0.28 + b * 0.16 + (r() - 0.5) * 0.05);
   });
   H('grass_side', (x, y, r) => {
     const hang = 5 + Math.floor(pv(x, 0, 8, 41) * 5) + (hash3(x, 1, 1, 42) < 0.3 ? 2 : 0);
@@ -117,6 +131,8 @@ function paintHD(ctx) {
   H('sand', (x, y, r) => {
     const n = fbm(x, y, 51, 4, 8), ripple = Math.sin((y + pv(x, y, 4, 52) * 7) * 0.9) * 0.025;
     let k = 0.86 + n * 0.2 + ripple; if (r() < 0.07) k += (r() - 0.5) * 0.2;
+    if (hash3(x, y, 9, 53) < 0.007) return shadeC([150, 128, 104], 0.9 + r() * 0.2); // dark grains
+    if (hash3(x, y, 9, 54) < 0.004) return shadeC([250, 246, 232], 1);           // bright quartz
     return shadeC(SAND, k);
   });
   const grav = voronoi(26, 61), GRAV = [[132, 127, 122], [110, 104, 98], [146, 136, 124], [94, 89, 86], [156, 146, 132], [120, 110, 100]];
@@ -222,7 +238,8 @@ function paintHD(ctx) {
   });
   const iceV = voronoi(8, 191);
   H('ice', (x, y) => { const v = iceV(x, y); const streak = pv(x * 0.5 + y, y, 8, 192); return [...shadeC([158, 196, 240], (v.edge < 0.9 ? 1.2 : 0.92) + streak * 0.12), 182]; });
-  H('snow', (x, y, r) => (r() < 0.02 ? [255, 255, 255] : shadeC([238, 244, 248], 0.93 + fbm(x, y, 201, 3, 8) * 0.08)));
+  // snow: soft drifts with cool blue hollows and the odd sparkle
+  H('snow', (x, y, r) => { if (r() < 0.018) return [255, 255, 255]; const n = fbm(x, y, 201, 4, 4); return mixC(shadeC([240, 246, 250], 0.95 + n * 0.06), [196, 214, 236], clamp((0.42 - n) * 2.2, 0, 0.55)); });
   H('snow_side', (x, y, r) => { const edge = 7 + Math.floor(pv(x, 0, 8, 202) * 4); return y < edge ? shadeC([238, 244, 248], 0.92 + pv(x, y, 16, 203) * 0.08) : y < edge + 1 ? shadeC([200, 205, 210], 0.9) : DIRT_HD(x, y, r); });
   H('sandstone_top', (x, y) => shadeC(SAND, 0.9 + fbm(x, y, 211, 3, 4) * 0.12));
   H('sandstone_side', (x, y, r) => { const b = y % 8; return shadeC(SAND, (b === 7 ? 0.78 : b === 0 ? 1.04 : 0.92) - (y > 24 ? 0.06 : 0) + pv(x, y * 0.5, 16, 212) * 0.08 + (r() - 0.5) * 0.04); });
@@ -336,6 +353,162 @@ function paintHD(ctx) {
   H('gunsmith_side', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 6 && x < 25 && y > 10 && y < 14) return shadeC([60, 62, 68], 0.9); if (x > 8 && x < 12 && y >= 14 && y < 24) return shadeC([150, 110, 60], 0.9); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
   H('gunsmith_front', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 10 && x < 22 && y > 8 && y < 20) return y > 13 ? shadeC([40, 42, 46], 1) : shadeC([90, 94, 100], 1.1); if (x > 14 && x < 18 && y >= 20 && y < 28) return shadeC([70, 72, 78], 1); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
+  paintCrafted(H, planks, STONE_HD);
+}
+// ── HD (32px) crafted blocks and plants: same layouts as the 16px originals at double size ──
+function paintCrafted(H, planks, STONE_HD) {
+  const IRON = [92, 94, 102], IRON_HI = [168, 172, 180];
+  const oakP = planks(OAK, 501);
+  const grainK = (x, y, seed) => 0.88 + Math.sin(x * 0.35 + pv(x, y, 8, seed) * 6) * 0.05 + pv(x, y, 32, seed + 1) * 0.08;
+  // steel with a bright top-left bevel
+  const steel = (x, y, x0, y0, x1, y1, C = IRON) => shadeC(C, (x === x0 || y === y0 ? 1.35 : x === x1 || y === y1 ? 0.7 : 1) * (0.92 + pv(x, y, 16, 509) * 0.14));
+  // crafting table: framed top with a worn grid, tools hanging on the sides
+  H('table_top', (x, y, r) => {
+    if (x < 2 || y < 2 || x > 29 || y > 29) return shadeC(OAK, x < 1 || y < 1 ? 0.72 : 0.58);
+    if (x === 15 || x === 16 || y === 15 || y === 16) return shadeC(OAK, x === 15 || y === 15 ? 0.62 : 0.74);
+    const k = grainK(x, y, 511) - (hash3(x >> 2, y >> 2, 1, 512) < 0.12 ? 0.08 : 0);
+    if (Math.abs((x - 6) - (y - 20) * 0.9) < 0.6 && x > 3 && x < 12 && y > 17 && y < 28) return shadeC(OAK, 0.66); // knife scratch
+    return shadeC(OAK, k);
+  });
+  const benchTop = (x, y) => (y < 6 ? shadeC(OAK, (y === 0 ? 1.08 : y === 5 ? 0.55 : 0.8) * (0.95 + pv(x, y, 16, 513) * 0.1)) : null);
+  H('table_side', (x, y, r) => {
+    const t = benchTop(x, y); if (t) return t;
+    // saw: a steel blade with teeth and a wooden handle
+    if (x >= 4 && x <= 15 && y >= 10 && y <= 15) { if (y === 15 && x % 2) return shadeC(IRON, 0.6); return steel(x, y, 4, 10, 15, 15, IRON_HI); }
+    if (x >= 14 && x <= 18 && y >= 9 && y <= 16) return shadeC(BARK, x === 14 || y === 9 ? 1.2 : 0.95);
+    // hammer: steel head on a long haft
+    if (x >= 21 && x <= 28 && y >= 9 && y <= 13) return steel(x, y, 21, 9, 28, 13);
+    if (x >= 24 && x <= 25 && y >= 14 && y <= 27) return shadeC(BARK, x === 24 ? 1.15 : 0.9);
+    if ((x === 2 || x === 29) && y > 6) return shadeC(OAK, 0.6);
+    return oakP(x, y, r);
+  });
+  H('table_front', (x, y, r) => {
+    const t = benchTop(x, y); if (t) return t;
+    // a tool rack: a rail with tongs and a chisel hanging from pegs
+    if (y >= 9 && y <= 10 && x >= 4 && x <= 27) return shadeC(BARK, y === 9 ? 1.15 : 0.8);
+    if ((x === 9 || x === 10) && y >= 11 && y <= 24) return steel(x, y, 9, 11, 10, 24);
+    if ((x === 13 || x === 14) && y >= 11 && y <= 22 && Math.abs(x - 11.5 - (y - 11) * 0.1) < 3) return steel(x, y, 13, 11, 14, 22);
+    if (x >= 20 && x <= 22 && y >= 11 && y <= 18) return shadeC(BARK, x === 20 ? 1.15 : 0.9);
+    if (x >= 20 && x <= 22 && y >= 19 && y <= 25) return steel(x, y, 20, 19, 22, 25, IRON_HI);
+    if ((x === 2 || x === 29) && y > 6) return shadeC(OAK, 0.6);
+    return oakP(x, y, r);
+  });
+  // furnace: mortared stone blocks around a dark arched firebox
+  const masonry = (x, y, r) => {
+    const row = Math.floor(y / 8), off = row % 2 ? 6 : 0, bx = (x + off) % 12, by = y % 8, id = Math.floor((x + off) / 12) + row * 7;
+    if (by === 7 || bx === 11) return shadeC([64, 62, 60], 0.85 + r() * 0.15);
+    let k = 0.82 + hash3(id, row, 3, 521) * 0.22 + fbm(x, y, 522, 3, 8) * 0.16;
+    if (by === 0 || bx === 0) k *= 1.12; if (by === 6 || bx === 10) k *= 0.86;
+    return shadeC([122, 120, 116], k);
+  };
+  H('furnace_side', masonry);
+  H('furnace_top', (x, y, r) => {
+    if (x < 2 || y < 2 || x > 29 || y > 29) return shadeC([110, 108, 104], x < 1 || y < 1 ? 1.1 : 0.7);
+    if (x >= 10 && x <= 21 && y >= 10 && y <= 21) return (x - 10) % 3 === 2 ? shadeC([40, 36, 34], 1) : shadeC(IRON, 0.75 + (y === 10 ? 0.4 : 0)); // flue grate
+    return shadeC(STONE_HD(x, y, r), 0.95);
+  });
+  const firebox = (lit) => (x, y, r) => {
+    if (y >= 4 && y <= 6 && x >= 5 && x <= 26) return shadeC([90, 88, 86], y === 4 ? 1.2 : 0.75); // lintel
+    const ax = x - 15.5, inside = x >= 8 && x <= 23 && y >= 13 && y <= 27 && (y >= 17 || Math.hypot(ax, (y - 17) * 1.6) <= 8);
+    const rim = !inside && x >= 7 && x <= 24 && y >= 12 && y <= 28 && (y >= 17 || Math.hypot(ax, (y - 17) * 1.6) <= 9.2);
+    if (rim) return shadeC([80, 78, 76], 0.8 + r() * 0.15);
+    if (inside) {
+      if (y >= 24) return (x % 3 === 0) ? shadeC(IRON, 0.5) : lit ? mixC([255, 120, 30], [255, 220, 90], r()) : [34, 26, 22]; // grate and coals
+      if (!lit) return shadeC([18, 16, 16], 1 + (y - 13) * 0.02);
+      const flame = clamp(1 - (27 - y) / (10 + pv(x, y, 8, 523) * 8) + Math.sin(x * 1.3) * 0.12, 0, 1);
+      return flame > 0.15 ? ramp([[0, [150, 40, 10]], [0.5, [255, 130, 30]], [1, [255, 236, 140]]], flame) : [28, 14, 10];
+    }
+    return masonry(x, y, r);
+  };
+  H('furnace_front', firebox(false)); H('furnace_lit', firebox(true));
+  // glass: a thin pale frame, faint streaks and a soft corner glint
+  H('glass', (x, y) => {
+    if (x === 0 || y === 0 || x === 31 || y === 31) return [206, 232, 240, 255];
+    if (x === 1 || y === 1 || x === 30 || y === 30) return [160, 196, 210, 200];
+    const d = x - y;
+    if ((d === 6 && x > 8 && x < 18) || (d === 7 && x > 9 && x < 16) || (d === 12 && x > 18 && x < 25)) return [246, 252, 255, 190];
+    if (x < 6 && y < 6 && x + y < 7) return [236, 248, 255, 120];
+    return T0;
+  });
+  // chest: boards bound with iron bands and corner brackets, a latch on the front
+  const CHEST = hex('#9b6b32');
+  const chestWood = (x, y, r) => { const b = Math.floor(y / 6); return shadeC(CHEST, (y % 6 === 0 ? 0.7 : 0.9) + grainK(x, y, 531 + b) * 0.1 - 0.05 + (hash3(b, 0, 2, 532) - 0.5) * 0.08); };
+  const bracket = (x, y) => (x < 4 || x > 27) && (y < 4 || y > 27);
+  H('chest_top', (x, y, r) => {
+    if (x < 2 || y < 2 || x > 29 || y > 29 || bracket(x, y)) return steel(x, y, 0, 0, 31, 31);
+    return chestWood(x, y, r);
+  });
+  const chestSide = (latch) => (x, y, r) => {
+    if (y < 4 && y >= 0 && (x < 2 || x > 29)) return steel(x, y, 0, 0, 31, 3);
+    if (x < 2 || x > 29 || y > 29 || (y >= 4 && y <= 5) || (y >= 12 && y <= 13) || ((x < 5 || x > 26) && (y > 26 || y < 8))) return steel(x, y, 0, 4, 31, 31);
+    if (latch && x >= 13 && x <= 18 && y >= 9 && y <= 17) return x >= 15 && x <= 16 && y >= 13 && y <= 15 ? [30, 28, 26] : steel(x, y, 13, 9, 18, 17, IRON_HI);
+    return chestWood(x, y, r);
+  };
+  H('chest_side', chestSide(false)); H('chest_front', chestSide(true));
+  // bed: a stitched pillow and a quilted red blanket; the side shows the blanket over a wooden frame
+  const RED = hex('#b73a32');
+  H('bed_top', (x, y, r) => {
+    if (y < 10) { const edge = y === 0 || y === 9 || x < 2 || x > 29; return shadeC([236, 230, 218], (edge ? 0.82 : 0.95) + pv(x, y, 16, 541) * 0.06 - (y > 6 ? 0.05 : 0)); }
+    const q = ((x + y) % 8 === 0 || (x - y + 64) % 8 === 0); // diamond quilting
+    return shadeC(RED, (q ? 0.78 : 0.95) + pv(x, y, 16, 542) * 0.08 + (y === 10 ? -0.15 : 0));
+  });
+  H('bed_side', (x, y, r) => (y < 14 ? T0 : y < 24 ? shadeC(RED, (y === 14 ? 1.1 : y === 23 ? 0.7 : 0.92) + pv(x, y, 16, 543) * 0.08 + ((x % 8 === 0) ? -0.1 : 0)) : shadeC(OAK, (y === 24 ? 1.05 : 0.8) * grainK(x, y, 544))));
+  // ladder: two rails and rungs lashed with rope
+  H('ladder', (x, y, r) => {
+    const rail = (x >= 4 && x <= 7) || (x >= 24 && x <= 27);
+    const rung = x > 7 && x < 24 && (y % 8 === 2 || y % 8 === 3 || y % 8 === 4);
+    if (rail) { const lash = y % 8 >= 1 && y % 8 <= 5 && (x === 7 || x === 24); return lash ? shadeC([196, 176, 130], (y % 2 ? 0.9 : 1.05)) : shadeC(OAK, (x === 4 || x === 24 ? 1.08 : x === 7 || x === 27 ? 0.68 : 0.88) * grainK(x, y, 551)); }
+    if (rung) return shadeC(OAK, (y % 8 === 2 ? 1.08 : y % 8 === 4 ? 0.7 : 0.92) * grainK(x, y, 552));
+    return T0;
+  });
+  // door: framed boards with iron hinges; a cross-paned window up top, a ring handle below
+  const doorHD = (top) => (x, y, r) => {
+    if (x < 2 || x > 29 || (top && y < 2) || (!top && y > 29)) return shadeC(OAK, x < 1 || (top && y < 1) ? 0.75 : 0.58);
+    if (x >= 3 && x <= 8 && ((top ? y >= 6 && y <= 9 : y >= 20 && y <= 23))) return steel(x, y, 3, top ? 6 : 20, 8, top ? 9 : 23); // hinges
+    if (top && x >= 8 && x <= 23 && y >= 6 && y <= 21) {
+      if (x === 8 || x === 23 || y === 6 || y === 21 || x === 15 || x === 16 || y === 13 || y === 14) return shadeC(OAK, x === 8 || y === 6 ? 0.6 : 0.7);
+      return T0;
+    }
+    if (!top && Math.abs(Math.hypot(x - 24.5, y - 9.5) - 2.2) < 0.7) return steel(x, y, 22, 7, 27, 12, IRON_HI);
+    const board = Math.floor((x - 2) / 7);
+    return shadeC(OAK, ((x - 2) % 7 === 0 ? 0.72 : 0.9) * grainK(x, y, 561 + board));
+  };
+  H('door_bottom', doorHD(false)); H('door_top', doorHD(true));
+  // plants: smoother 32px sprites with shading along blades and petals
+  const blade = (x, y, base, lean, h, w, C) => { const t = (31 - y) / h; if (t < 0 || t > 1) return null; const cx = base + lean * t * t; return Math.abs(x - cx) < w * (1 - t * 0.85) ? shadeC(C, 0.7 + t * 0.45) : null; };
+  const GR = [100, 160, 72];
+  H('tall_grass', (x, y, r) => {
+    for (const [b, l, h, w] of [[4, -3, 22, 1.4], [8, 2, 28, 1.6], [12, -4, 18, 1.3], [16, 3, 30, 1.7], [20, -2, 24, 1.5], [24, 4, 20, 1.3], [27, -3, 26, 1.4]]) { const c = blade(x, y, b, l, h, w, GR); if (c) return shadeC(c, 0.9 + hash3(b, 0, 1, 571) * 0.2); }
+    return T0;
+  });
+  const flowerHD = (petal, center, seed) => (x, y, r) => {
+    if (x >= 15 && x <= 16 && y >= 15) return shadeC([62, 124, 44], x === 15 ? 1.1 : 0.85);
+    const leafA = Math.hypot(x - 11, (y - 23) * 1.8) < 3.2, leafB = Math.hypot(x - 20, (y - 26) * 1.8) < 3;
+    if (leafA || leafB) return shadeC([78, 150, 52], 0.8 + (x < 15 ? 0.2 : 0));
+    const dx = x - 15.5, dy = y - 10.5, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (d < 2.4) return shadeC(hex(center), 0.9 + (dy < 0 ? 0.15 : 0));
+    const petalR = 6.2 + Math.cos(a * 5) * 1.6;
+    if (d < petalR) return shadeC(hex(petal), 0.72 + (1 - d / petalR) * 0.35 + (dy < 0 ? 0.08 : -0.04) + (Math.cos(a * 5) > 0.92 ? -0.12 : 0));
+    return T0;
+  };
+  H('red_flower', flowerHD('#d4322c', '#3a1a10', 581)); H('yellow_flower', flowerHD('#f2d23c', '#c88a1a', 582)); H('blue_flower', flowerHD('#4a7ae0', '#f4f0d0', 583));
+  H('dead_bush', (x, y, r) => {
+    const tw = (x0, y0, x1, y1) => { const t = clamp(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1); return Math.hypot(x - (x0 + (x1 - x0) * t), y - (y0 + (y1 - y0) * t)) < 1.1 - t * 0.4; };
+    if (tw(15, 31, 15, 18) || tw(15, 22, 7, 8) || tw(15, 20, 25, 6) || tw(10, 14, 5, 12) || tw(21, 13, 27, 14) || tw(15, 18, 17, 6)) return shadeC([124, 86, 46], 0.8 + (31 - y) * 0.012);
+    return T0;
+  });
+  const saplingHD = (leaf, trunk, seed) => (x, y, r) => {
+    if (x >= 15 && x <= 16 && y >= 17) return shadeC(hex(trunk), x === 15 ? 1.1 : 0.85);
+    const v = Math.hypot(x - 15.5, (y - 11) * 1.15);
+    if (v < 9.5 && pv(x, y, 8, seed) > 0.22 - (9.5 - v) * 0.03) return shadeC(hex(leaf), 0.68 + pv(x, y, 16, seed + 1) * 0.5 - v * 0.015);
+    return T0;
+  };
+  H('oak_sapling', saplingHD('#4d8f3a', '#6a4a2a', 591)); H('birch_sapling', saplingHD('#7cad4c', '#d8d4c8', 592));
+  H('pine_sapling', (x, y, r) => {
+    if (x >= 15 && x <= 16 && y >= 23) return shadeC([74, 52, 32], x === 15 ? 1.1 : 0.85);
+    const tier = (y - 3) % 7, wdt = ((y - 3) / 20) * 9 * (0.55 + tier / 14);
+    return y >= 3 && y < 24 && Math.abs(x - 15.5) < wdt ? shadeC([60, 110, 74], 0.7 + (tier < 2 ? 0.25 : 0) + pv(x, y, 16, 593) * 0.2) : T0;
+  });
 }
 
 function buildAtlas() {
