@@ -16,7 +16,7 @@ const G = {
   brk: { key: '', p: 0, cd: 0, snd: 0 }, useCd: 0, atkCd: 0, swingT: 0, bob: 0, equip: 0, target: null, mobTarget: null,
   saveT: 0, lastSpace: 0, lastFwd: 0, sprintLatch: false, fps: 60, frameMs: 16, dynScale: 1, perfT: 0, perfFrames: 0, perfMs: 0,
   weather: { rain: 0, target: 0, timer: 400, flash: 0, thunderT: 0, drops: [] }, stats: { crafted: 0, mined: 0 }, gpu: null, sleeping: 0, stepDist: 0,
-  colCache: new Map(),
+  colCache: new Map(), uploadQ: [],
 };
 Object.defineProperty(G, 'state', { get: () => GameState.current, enumerable: true });
 const act = (a) => Input.held(a);
@@ -103,7 +103,7 @@ function startPreview() {
 function setWorld(w) {
   if (G.world) for (const c of G.world.chunks.values()) G.renderer.freeChunk(c);
   Workers.cancel(() => true);
-  G.world = w; G.mobs = []; G.drops = []; G.falling = []; G.arrows = []; G.board = null; G.colCache.clear(); G.weather.drops = [];
+  G.world = w; G.uploadQ = []; G.streamKey = null; G.mobs = []; G.drops = []; G.falling = []; G.arrows = []; G.board = null; G.colCache.clear(); G.weather.drops = [];
   w.onFall = (x, y, z, id, meta) => G.falling.push({ id, meta, x: x + 0.5, y, z: z + 0.5, vx: 0, vy: 0, vz: 0, w: 0.98, h: 0.98, age: 0 });
   w.onDecay = (x, y, z, id, meta) => {
     if (G.player && G.mode === 'survival') for (const [did, n] of blockDrops(id, meta, Math.random(), null)) G.drops.push(makeDrop(did, n, x + 0.5, y + 0.5, z + 0.5));
@@ -118,28 +118,50 @@ function setWorld(w) {
 // ── chunk streaming ──
 function dispatchMesh(c, prio) {
   const w = G.world, S = Settings.d;
-  c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
+  c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false; const seq = c.meshSeq = (c.meshSeq || 0) + 1;
   const chunks = [], metas = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = w.getChunk(c.cx + dx, c.cz + dz); chunks.push(n.b); metas.push(n.m); }
   Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, dim: w.dim, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy', tufts: S.leaves === 'fancy' && S.tufts } }, urgent ? -1e6 : prio, (r) => {
     c.meshing = false;
     if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
-    G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
+    // edits show at once; streamed chunks go through a per-frame upload budget so loading doesn't stutter
+    if (urgent) applyMesh(c, r, seq); else G.uploadQ.push({ c, r, seq, w });
   });
+}
+function applyMesh(c, r, seq) {
+  if (seq < (c.shownSeq || 0)) return; // a newer mesh is already showing
+  c.shownSeq = seq;
+  G.renderer.uploadChunk(c, r.layers, r.vis); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
+}
+function drainUploads(budgetMs) {
+  const q = G.uploadQ, t0 = performance.now();
+  while (q.length && (performance.now() - t0 < budgetMs)) {
+    const { c, r, seq, w } = q.shift();
+    if (G.world === w && w.getChunk(c.cx, c.cz) === c) applyMesh(c, r, seq);
+  }
 }
 function stream(px, pz, radius) {
   const w = G.world, R = radius ?? Settings.d.rd, pcx = Math.floor(px / CS), pcz = Math.floor(pz / CS);
-  for (const c of [...w.chunks.values()]) {
-    if (Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) > R + 2) { G.renderer.freeChunk(c); w.unload(c); }
+  drainUploads(G.state === 'loading' ? 40 : 3);
+  // the load order only changes when you cross into another chunk (or the distance changes)
+  const key = pcx + ',' + pcz + ',' + R + ',' + w.dim;
+  const moved = G.streamKey !== key;
+  if (moved || (G.streamT = (G.streamT || 0) + 1) > 60) {
+    G.streamT = 0;
+    for (const c of [...w.chunks.values()]) {
+      if (Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) > R + 2) { G.renderer.freeChunk(c); w.unload(c); }
+    }
+  }
+  if (moved) {
+    G.streamKey = key; G.want = [];
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) G.want.push([dx * dx + dz * dz, pcx + dx, pcz + dz, Math.max(Math.abs(dx), Math.abs(dz)) <= R]);
+    G.want.sort((a, b) => a[0] - b[0]);
   }
   // urgent remeshes (edits) go first
   for (const c of w.chunks.values()) if (c.urgent && c.dirty && c.ready && !c.meshing && w.neighboursReady(c.cx, c.cz)) dispatchMesh(c, -1e6);
   let queued = Workers.queue.length;
   if (queued < 24) {
-    const want = [];
-    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) want.push([dx * dx + dz * dz, pcx + dx, pcz + dz, Math.max(Math.abs(dx), Math.abs(dz)) <= R]);
-    want.sort((a, b) => a[0] - b[0]);
-    for (const [d2, cx, cz, inR] of want) {
+    for (const [d2, cx, cz, inR] of G.want) {
       if (queued >= 24) break;
       const c = w.getChunk(cx, cz);
       if (!c) { w.request(cx, cz, d2); queued++; continue; }
@@ -1384,8 +1406,11 @@ function effectiveLight(x, y, z) { const L = G.world.light(x, y, z); return Math
 function updateMobs(dt) {
   const P = G.player, w = G.world, diff = G.rules.difficulty;
   const canTarget = G.mode === 'survival' && G.state !== 'dead' && diff !== 'peaceful';
+  const simR = (Settings.d.simDist || 4) * CS + 8;
   for (const m of G.mobs) {
     if (!w.isReady(Math.floor(m.x), Math.floor(m.z))) continue;
+    // beyond the simulation distance creatures stand still (bosses always act)
+    if (!MOB_TYPES[m.type].boss && Math.max(Math.abs(m.x - P.x), Math.abs(m.z - P.z)) > simR) continue;
     const lx = Math.floor(m.x), ly = Math.floor(m.y + m.h * 0.6), lz = Math.floor(m.z);
     const L = w.light(lx, ly, lz);
     m.sky = L.sky / 15; m.blk = L.blk / 15;
@@ -1458,8 +1483,8 @@ function updateFalling(dt) {
   if (G.falling.length) G.falling = G.falling.filter((f) => !f.gone);
 }
 function randomTicks(dt) {
-  const w = G.world, P = G.player, pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS);
-  for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) {
+  const w = G.world, P = G.player, pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS), R = Settings.d.simDist || 4;
+  for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
     const c = w.getChunk(pcx + dx, pcz + dz);
     if (!c || !c.ticks || !c.ticks.length) continue;
     for (const i of c.ticks) {
@@ -1597,6 +1622,8 @@ function skyState() {
 const STEP = 1 / 60, MAX_STEPS = 5;
 function step(dt) {
   const w = G.world;
+  // simulation distance: block updates beyond it wait until you come back (rendering is unaffected)
+  if (G.player) w.simCenter = { x: G.player.x, z: G.player.z, r: (Settings.d.simDist || 4) * CS + 8 };
   if (G.state !== 'dead') {
     G.time += dt / DAY_LENGTH;
     if (G.time >= 1) { G.time -= 1; G.day++; }
@@ -1670,6 +1697,15 @@ function applyShake(cam, dt, t) {
   const n = (f, o) => Math.sin(t * f + o) * 0.6 + Math.sin(t * f * 2.3 + o * 1.7) * 0.4;
   return Object.assign({}, cam, { yaw: cam.yaw + n(23, 1) * 0.035 * k, pitch: cam.pitch + n(29, 4) * 0.035 * k, x: cam.x + n(31, 7) * 0.06 * k, y: cam.y + n(37, 2) * 0.06 * k });
 }
+// entity distance: creatures further away (or well behind you) aren't posed or drawn
+function nearbyMobs(cam) {
+  const R = Settings.d.entityDist || 64, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), out = [];
+  for (const m of G.mobs) {
+    const dx = m.x - cam.x, dz = m.z - cam.z, d2 = dx * dx + dz * dz;
+    if (MOB_TYPES[m.type].boss || d2 < 36 || (d2 < R * R && dx * fx + dz * fz > -Math.sqrt(d2) * 0.5)) out.push(m);
+  }
+  return out;
+}
 function render(dt, t0) {
   const S = Settings.d, r = G.renderer, w = G.world;
   G.sky = skyState();
@@ -1708,7 +1744,7 @@ function render(dt, t0) {
   const scoped = ads && hasAtt(heldGun(), 'scope');
   const fov = zoom ? S.fov / 3.5 : (S.fov + (P ? P.fov : 0)) * (1 - ads * (scoped ? 0.6 : 0.28));
   r.render({
-    cam, fov, world: w, mobs: G.mobs, drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
+    cam, fov, world: w, mobs: nearbyMobs(cam), drops: G.drops, falling: G.falling || [], daylight: G.sky.daylight, skyTop: G.sky.skyTop, skyHorizon: G.sky.skyHorizon, fogCol: underwater ? [0.08, 0.2, 0.45] : inLava ? [0.8, 0.25, 0.05] : G.sky.fogCol,
     sunDir: G.sky.sunDir, glow: G.sky.glow, sunAngle: G.sky.sunAngle, night: G.sky.night, rain: G.weather.rain, moonPhase: G.sky.moonPhase,
     lightDir: G.sky.lightDir, lightCol: G.sky.lightCol, ambSky: G.sky.ambSky, ambGround: G.sky.ambGround,
     fogNear: R * (P && G.dim === 'ember' ? 0.2 : 0.55) * rainFog, fogFar: R * (P && G.dim === 'ember' ? 0.8 : 0.95) * (rainFog * 0.5 + 0.5), underwater, inLava, time: G.renderTime, pixelRatio: G.pixelRatio,

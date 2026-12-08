@@ -36,6 +36,7 @@ const Settings = {
         if (s.shading === undefined && PRESETS[s.preset]) this.d.shading = PRESETS[s.preset].shading;
         if (s.tufts === undefined && PRESETS[s.preset]) this.d.tufts = PRESETS[s.preset].tufts;
         if (s.hidpi === undefined && PRESETS[s.preset]) this.d.hidpi = PRESETS[s.preset].hidpi;
+        for (const k of ['simDist', 'entityDist']) if (s[k] === undefined && PRESETS[s.preset]) this.d[k] = PRESETS[s.preset][k];
       }
       else { // carry over v1 basics
         const v1 = JSON.parse(localStorage.getItem('voxelcraft.settings.v1') || 'null');

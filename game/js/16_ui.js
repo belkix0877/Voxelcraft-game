@@ -438,6 +438,8 @@ const UI = {
       rows.push({ type: 'info', html: `<b>${esc(gi.name || 'Unknown GPU')}</b> · ${esc(gi.api || 'WebGL 2')}${gi.software ? ' · <span class="warn">software rendering (no GPU acceleration)</span>' : ''}` });
       sel('preset', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra'], ['custom', 'Custom']], 'Pick a starting point, then fine-tune below.');
       rng('rd', 'Render distance', 2, 16, 1, (v) => `${v} chunks`);
+      rng('simDist', 'Simulation distance', 2, 8, 1, (v) => `${v} chunks`, 'How far around you mobs move, crops grow and water flows. Further chunks are still drawn, just paused. Lower helps slower processors.');
+      rng('entityDist', 'Entity distance', 16, 128, 16, (v) => `${v} blocks`, 'How far away creatures are drawn and animated.');
       rng('resScale', 'Resolution scale', 0.5, 1, 0.05, (v) => `${Math.round(v * 100)}%`, 'Lower renders fewer pixels for more speed.');
       sel('hidpi', 'High-resolution screens', [['full', 'Full sharpness'], ['balanced', 'Balanced'], ['fast', 'Performance']], 'On Retina and 4K screens, caps how many pixels are drawn before scaling up. Big speed-up on laptops.');
       tog('dynRes', 'Dynamic resolution', 'Lowers resolution automatically when FPS drops.');

@@ -1,6 +1,10 @@
 VC.module('render', function () {
 // ───────────────────────── renderer ─────────────────────────
 const MAX_PARTICLES = 1200, MAX_DROPS = 1400;
+// chunk meshes store positions as (p + POS_BIAS) * POS_SCALE in 16 bits; the model matrix undoes that
+// ranges of a chunk mesh closer together than this many indices (≈ 600 triangles) are drawn as one
+const MERGE_GAP = 1800;
+const chunkMatrix = (x0, z0) => M4.chain(M4.trans(x0 - POS_BIAS, -POS_BIAS, z0 - POS_BIAS), M4.scale(1 / POS_SCALE, 1 / POS_SCALE, 1 / POS_SCALE));
 
 class Particles {
   // pooled: dead particles go back on a free list instead of being thrown away (less garbage, no splices)
@@ -265,6 +269,75 @@ class Renderer {
     this.shadowRadius = sm && cfg ? cfg[1] * Math.min(1, sm.size / cfg[0]) : 0;
     this.shadowEvery = cfg ? cfg[2] : 0; this.shadowGap = cfg ? cfg[3] : 1; this.shadowLvp = null;
   }
+  // ── what to draw (Minecraft-style) ──
+  // 1. frustum: test each 16-block section of each chunk column
+  // 2. cave culling: walk outward from the camera's section, crossing from one section to the next
+  //    only through faces joined by open space (sectionVis from the mesher) and never doubling back;
+  //    sections the walk can't reach are hidden behind solid ground and aren't drawn
+  visibleChunks(world, P, cam) {
+    const frame = this.visFrame = (this.visFrame || 0) + 1, out = [];
+    for (const ch of world.chunks.values()) {
+      if (!ch.meshes) continue;
+      const x0 = ch.cx * CS, z0 = ch.cz * CS;
+      let fm = 0;
+      if (boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) for (let sct = 0; sct < SECTIONS; sct++) if (boxInFrustum(P, x0, sct * 16, z0, x0 + CS, sct * 16 + 16, z0 + CS)) fm |= 1 << sct;
+      ch._frame = frame; ch._fmask = fm; ch._seen = 0;
+      if (fm) out.push(ch);
+    }
+    const sy = Math.floor(cam.y / 16), start = world.getChunk(Math.floor(cam.x / CS), Math.floor(cam.z / CS));
+    const cull = this.caveCull !== false && sy >= 0 && sy < SECTIONS && start && start._frame === frame;
+    let secs = 0;
+    if (cull) {
+      const OPP = [1, 0, 3, 2, 5, 4], DX = [1, -1, 0, 0, 0, 0], DY = [0, 0, 1, -1, 0, 0], DZ = [0, 0, 0, 0, 1, -1];
+      const qc = [start], qs = [sy], qe = [-1], qd = [0];
+      start._seen = 1 << sy;
+      for (let h = 0; h < qc.length; h++) {
+        const ch = qc[h], sct = qs[h], entry = qe[h], dirs = qd[h], v = ch.vis;
+        for (let f = 0; f < 6; f++) {
+          if (dirs & (1 << OPP[f])) continue;                                   // never walk back toward the camera
+          if (entry >= 0 && v && !(v[sct * 6 + entry] & (1 << f))) continue;  // solid inside: can't see through
+          const ns = sct + DY[f]; if (ns < 0 || ns >= SECTIONS) continue;
+          const n = DX[f] || DZ[f] ? world.getChunk(ch.cx + DX[f], ch.cz + DZ[f]) : ch;
+          if (!n || n._frame !== frame || !(n._fmask & (1 << ns)) || (n._seen & (1 << ns))) continue;
+          n._seen |= 1 << ns;
+          qc.push(n); qs.push(ns); qe.push(OPP[f]); qd.push(dirs | (1 << f));
+        }
+      }
+    }
+    const vis = [];
+    for (const ch of out) {
+      ch._sec = cull ? ch._fmask & ch._seen : ch._fmask;
+      if (!ch._sec) continue;
+      const x0 = ch.cx * CS, z0 = ch.cz * CS;
+      ch._d = (x0 + 8 - cam.x) ** 2 + (z0 + 8 - cam.z) ** 2; ch._m = ch._m || chunkMatrix(x0, z0);
+      for (let k = ch._sec; k; k &= k - 1) secs++;
+      vis.push(ch);
+    }
+    this.secCount = secs;
+    return vis.sort((a, b) => a._d - b._d);
+  }
+  // draws one layer of a chunk: only visible sections, and (for solid blocks) only faces that can
+  // point at the camera — a face looking +X can't be seen from a camera west of the chunk
+  drawLayer(ch, li, cam, dirCull) {
+    const m = ch.meshes[li]; if (!m) return 0;
+    if (!m.offs) { this.g.draw(m, ch._m); return m.count / 3; }
+    const o = m.offs, sec = ch._sec, x0 = ch.cx * CS, z0 = ch.cz * CS, R = this.rangeBuf || (this.rangeBuf = new Int32Array(64));
+    let n = 0, total = 0;
+    for (const d of DIR_ORDER) {
+      if (dirCull && ((d === 0 && cam.x < x0 - 1) || (d === 1 && cam.x > x0 + CS + 1) || (d === 4 && cam.z < z0 - 1) || (d === 5 && cam.z > z0 + CS + 1))) continue;
+      for (let sct = 0; sct < SECTIONS; sct++) {
+        if (!(sec & (1 << sct))) continue;
+        if (dirCull && ((d === 2 && cam.y < sct * 16 - 1) || (d === 3 && cam.y > sct * 16 + 17))) continue;
+        const b = (d * SECTIONS + sct) * 2, a = o[b], e = a + o[b + 1];
+        if (e <= a) continue;
+        // a short run of hidden faces between two visible ranges is cheaper to draw than a second draw call
+        if (n && a - (R[n - 2] + R[n - 1]) <= MERGE_GAP && a >= R[n - 2] + R[n - 1]) R[n - 1] = e - R[n - 2]; else { R[n++] = a; R[n++] = e - a; }
+      }
+    }
+    for (let i = 1; i < n; i += 2) total += R[i];
+    this.g.drawRanges(m, ch._m, R, n);
+    return total / 3;
+  }
   // poses every character once per frame; shadow and colour passes share the result
   poseCharacters(s) {
     const dt = clamp(s.time - (this.lastTime || s.time), 0, 0.1); this.lastTime = s.time;
@@ -318,7 +391,7 @@ class Renderer {
     for (const ch of s.world.chunks.values()) {
       if (!ch.meshes) continue;
       const x0 = ch.cx * CS, z0 = ch.cz * CS;
-      if (boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) { ch._m = ch._m || M4.trans(x0, 0, z0); list.push(ch); }
+      if (boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) { ch._m = ch._m || chunkMatrix(x0, z0); list.push(ch); }
     }
     g.shadowBegin(lvp, { time: s.time, wave: s.opts.wave ? 1 : 0 });
     for (const ch of list) g.shadowDraw(ch.meshes[0], ch._m);
@@ -367,12 +440,13 @@ class Renderer {
     this.cloudSize = N * S;
     this.clouds = this.g.mesh(geo);
   }
-  uploadChunk(chunk, layers) {
+  uploadChunk(chunk, layers, vis) {
     // terrain changed: redraw shadows, but only if the chunk is inside the area they cover
     const sl = this.shadowLast, R = this.shadowRadius || 0;
     if (!sl || Math.abs(chunk.cx * CS + 8 - sl.x) < R + 24 && Math.abs(chunk.cz * CS + 8 - sl.z) < R + 24) this.shadowStale = true;
     this.freeChunk(chunk);
     chunk.meshes = layers.map((L) => (L.idx.length ? this.g.mesh(L) : null));
+    chunk.vis = vis || null;
     chunk.tris = layers.reduce((a, L) => a + L.idx.length / 3, 0);
   }
   freeChunk(chunk) { if (chunk.meshes) chunk.meshes.forEach((m) => this.g.free(m)); chunk.meshes = null; }
@@ -476,7 +550,7 @@ class Renderer {
       geo.pos[o + 6] = x + rx * hw; geo.pos[o + 7] = y + h; geo.pos[o + 8] = z + rz * hw;
       geo.pos[o + 9] = x - rx * hw; geo.pos[o + 10] = y + h; geo.pos[o + 11] = z - rz * hw;
       geo.uv[ou] = u0; geo.uv[ou + 1] = v0; geo.uv[ou + 2] = u1; geo.uv[ou + 3] = v0; geo.uv[ou + 4] = u1; geo.uv[ou + 5] = v1; geo.uv[ou + 6] = u0; geo.uv[ou + 7] = v1;
-      for (let k = 0; k < 4; k++) { geo.col[o + k * 3] = c[0]; geo.col[o + k * 3 + 1] = c[1]; geo.col[o + k * 3 + 2] = c[2]; geo.lit[o + k * 3] = sky; geo.lit[o + k * 3 + 1] = blk; geo.lit[o + k * 3 + 2] = 6; }
+      for (let k = 0; k < 4; k++) { geo.col[o + k * 3] = c[0]; geo.col[o + k * 3 + 1] = c[1]; geo.col[o + k * 3 + 2] = c[2]; geo.lit[o + k * 3] = sky; geo.lit[o + k * 3 + 1] = blk; geo.lit[o + k * 3 + 2] = 0.75; } // material code 6, stored as code/8
       n++;
     }
     return n;
@@ -556,21 +630,13 @@ class Renderer {
     const fog = s.underwater ? [0, 16] : s.inLava ? [0, 3] : [s.fogNear, s.fogFar];
     g.set({ mode: 0, texMix: 1, fog, tint: [1, 1, 1, 1], alphaTest: 0.5 });
     const P = frustumPlanes(vp);
-    const vis = [];
+    const vis = this.visibleChunks(s.world, P, c);
     let tris = 0;
-    for (const ch of s.world.chunks.values()) {
-      if (!ch.meshes) continue;
-      const x0 = ch.cx * CS, z0 = ch.cz * CS;
-      if (!boxInFrustum(P, x0, 0, z0, x0 + CS, CH, z0 + CS)) continue;
-      ch._d = (x0 + 8 - c.x) ** 2 + (z0 + 8 - c.z) ** 2; ch._m = ch._m || M4.trans(x0, 0, z0);
-      vis.push(ch); tris += ch.tris || 0;
-    }
-    vis.sort((a, b) => a._d - b._d);
-    for (const ch of vis) g.draw(ch.meshes[0], ch._m);
+    for (const ch of vis) tris += this.drawLayer(ch, 0, c, this.dirCull !== false);
     gl.disable(gl.CULL_FACE);
-    for (const ch of vis) if (ch.meshes[1]) g.draw(ch.meshes[1], ch._m);
+    for (const ch of vis) tris += this.drawLayer(ch, 1, c, false);
     gl.enable(gl.CULL_FACE);
-    this.stats = { chunks: vis.length, tris };
+    this.stats = { chunks: vis.length, tris, sections: this.secCount || 0 };
 
     // mobs and (in third person) the player, with painted skins
     g.set({ texMix: 1, alphaTest: 0.5 });
@@ -697,7 +763,7 @@ class Renderer {
     // translucent terrain (water, ice), far to near
     gl.depthMask(false); gl.disable(gl.CULL_FACE);
     g.set({ mode: 3, texMix: 1, tint: [1, 1, 1, 0.84], fog, alphaTest: 0, skyHorizon: s.skyHorizon, sunDir: s.sunDir, daylight: s.daylight });
-    for (let i = vis.length - 1; i >= 0; i--) if (vis[i].meshes[2]) g.draw(vis[i].meshes[2], vis[i]._m);
+    for (let i = vis.length - 1; i >= 0; i--) tris += this.drawLayer(vis[i], 2, c, false);
     // rain / snow
     if (s.weather && s.weather.length) {
       const nr = this.billboards(this.rGeo, s.weather, c, MAX_DROPS, (p) => p);

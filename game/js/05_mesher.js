@@ -40,7 +40,60 @@ function faceVisible(id, nb, fancy) {
 }
 function cropTile(meta) { return TILE[meta >= 7 ? 'wheat3' : meta >= 4 ? 'wheat2' : meta >= 2 ? 'wheat1' : 'wheat0']; }
 
-function newLayer() { return { pos: [], uv: [], col: [], lit: [], idx: [] }; }
+// quads are bucketed by facing direction (0-5, 6 = any) and 16-block section, so the renderer can skip
+// faces pointing away from the camera and sections it can't see (see SECTIONS / packLayer)
+const SECTIONS = CH / 16, BUCKETS = 7 * SECTIONS;
+const DIR_ORDER = [0, 4, 2, 6, 5, 1, 3]; // +X, +Z, +Y, any, -Z, -X, -Y
+function newLayer() { const idxB = []; for (let i = 0; i < BUCKETS; i++) idxB.push([]); return { pos: [], uv: [], col: [], lit: [], idxB }; }
+// compact vertex format (Minecraft-style): 16-bit positions and UVs, 8-bit colour and light
+// position p (blocks, -32..224) is stored as (p + 32) * 256, exact for whole and 1/256 blocks
+const POS_BIAS = 32, POS_SCALE = 256;
+function packLayer(L) {
+  const nv = L.pos.length / 3, pos = new Uint16Array(nv * 3), uv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 4), lit = new Uint8Array(nv * 4);
+  for (let i = 0; i < nv * 3; i++) pos[i] = Math.max(0, Math.min(65535, Math.round((L.pos[i] + POS_BIAS) * POS_SCALE)));
+  for (let i = 0; i < nv * 2; i++) uv[i] = Math.round(Math.max(0, Math.min(1, L.uv[i])) * 65535);
+  for (let v = 0; v < nv; v++) {
+    for (let k = 0; k < 3; k++) col[v * 4 + k] = Math.round(Math.max(0, Math.min(1, L.col[v * 3 + k])) * 255);
+    lit[v * 4] = Math.round(Math.min(1, L.lit[v * 3]) * 255); lit[v * 4 + 1] = Math.round(Math.min(1, L.lit[v * 3 + 1]) * 255);
+    lit[v * 4 + 2] = Math.round(Math.min(8, L.lit[v * 3 + 2]) / 8 * 255); // material/wave code 0..8, decoded in the shader
+  }
+  let n = 0; for (const b of L.idxB) n += b.length;
+  const idx = nv < 65536 ? new Uint16Array(n) : new Uint32Array(n), offs = new Int32Array(BUCKETS * 2);
+  // direction-major, then section; directions in DIR_ORDER so the usual visible set (one X side, one Z side,
+  // tops and "any") sits next to each other and draws as one or two ranges. offs: [start, count] per bucket
+  let o = 0;
+  for (const d of DIR_ORDER) for (let sct = 0; sct < SECTIONS; sct++) { const bi = d * SECTIONS + sct, b = L.idxB[bi]; offs[bi * 2] = o; offs[bi * 2 + 1] = b.length; idx.set(b, o); o += b.length; }
+  return { pos, uv, col, lit, idx, offs, packed: true };
+}
+// which faces of each 16³ section are joined through see-through cells (for cave culling):
+// out[s * 6 + a] has bit b set when you can get from face a to face b inside section s
+function sectionVis(vol) {
+  const out = new Uint8Array(SECTIONS * 6), seen = new Uint8Array(4096), stack = new Int32Array(4096);
+  for (let sct = 0; sct < SECTIONS; sct++) {
+    seen.fill(0);
+    const y0 = sct * 16;
+    for (let start = 0; start < 4096; start++) {
+      if (seen[start]) continue;
+      const sx = start & 15, sz = (start >> 4) & 15, sy = start >> 8;
+      if (T_OPAQUE[vol[(sx + CS) + (sz + CS) * PW + (y0 + sy) * PA]]) { seen[start] = 1; continue; }
+      let top = 0, faces = 0; stack[top++] = start; seen[start] = 1;
+      while (top) {
+        const c = stack[--top], x = c & 15, z = (c >> 4) & 15, y = c >> 8;
+        if (x === 15) faces |= 1; if (x === 0) faces |= 2; if (y === 15) faces |= 4; if (y === 0) faces |= 8; if (z === 15) faces |= 16; if (z === 0) faces |= 32;
+        for (let f = 0; f < 6; f++) {
+          const nx = x + (f === 0 ? 1 : f === 1 ? -1 : 0), ny = y + (f === 2 ? 1 : f === 3 ? -1 : 0), nz = z + (f === 4 ? 1 : f === 5 ? -1 : 0);
+          if (nx < 0 || nx > 15 || ny < 0 || ny > 15 || nz < 0 || nz > 15) continue;
+          const ni = nx | (nz << 4) | (ny << 8);
+          if (seen[ni]) continue;
+          seen[ni] = 1;
+          if (!T_OPAQUE[vol[(nx + CS) + (nz + CS) * PW + (y0 + ny) * PA]]) stack[top++] = ni;
+        }
+      }
+      for (let a = 0; a < 6; a++) if (faces & (1 << a)) out[sct * 6 + a] |= faces;
+    }
+  }
+  return out;
+}
 
 // d: {chunks:[9 block arrays], metas:[9 meta arrays], cx, cz, seed, opts:{smooth, ao, fancy}}
 function meshJob(d) {
@@ -96,8 +149,9 @@ function meshJob(d) {
       } else { ls[k] = s0; lb[k] = b0; }
     }
   }
+  let curDir = 6, curSec = 0;
   function pushQuad(L, P, UV, f, tint, wave, flip) {
-    const base = L.pos.length / 3;
+    const base = L.pos.length / 3, I = L.idxB[(L === layers[0] ? curDir : 6) * SECTIONS + curSec];
     for (let k = 0; k < 4; k++) {
       L.pos.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
       L.uv.push(UV[k * 2], UV[k * 2 + 1]);
@@ -105,8 +159,8 @@ function meshJob(d) {
       L.col.push(l * tint[0], l * tint[1], l * tint[2]);
       L.lit.push(ls[k] / 15, lb[k] / 15, wave ? wave[k] : 0);
     }
-    if (flip ?? (ao[0] + ao[2] < ao[1] + ao[3])) L.idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
-    else L.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if (flip ?? (ao[0] + ao[2] < ao[1] + ao[3])) I.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+    else I.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   const WHITE = [1, 1, 1], LEAF_WAVE = [0.5, 0.5, 0.5, 0.5], P = new Array(12), UV = new Array(8), WV = [0, 0, 0, 0];
 
@@ -142,7 +196,7 @@ function meshJob(d) {
         UV[k * 2] = u0 + fu * (u1 - u0); UV[k * 2 + 1] = v0 + fv * (v1 - v0);
       }
       const tt = bl.tint === 'all' || (bl.tint === 'top' && f === 2) ? tint : WHITE;
-      pushQuad(L, P, UV, F.shade, tt, bl.wave === 2 ? LEAF_WAVE : null);
+      curDir = f; pushQuad(L, P, UV, F.shade, tt, bl.wave === 2 ? LEAF_WAVE : null); curDir = 6;
     }
   }
 
@@ -168,6 +222,7 @@ function meshJob(d) {
   for (let y = 0; y < CH; y++) for (let z = 0; z < CS; z++) for (let x = 0; x < CS; x++) {
     const vx = x + CS, vz = z + CS;
     const id = vol[vx + vz * PW + y * PA];
+    curSec = y >> 4;
     if (id === 0) continue;
     const bl = BLOCKS[id], L = layers[bl.layer], ci = x + z * CS + y * CS * CS, m = meta[ci];
     const tint = bl.tint ? [tints[(x + z * CS) * 3], tints[(x + z * CS) * 3 + 1], tints[(x + z * CS) * 3 + 2]] : WHITE;
@@ -254,10 +309,7 @@ function meshJob(d) {
       }
     }
   }
-  const pack = (L) => ({
-    pos: new Float32Array(L.pos), uv: new Float32Array(L.uv), col: new Float32Array(L.col), lit: new Float32Array(L.lit), idx: new Uint32Array(L.idx),
-  });
-  return { layers: layers.map(pack), light: packCenterLight(sky, blk), emit: new Int32Array(emit), ticks: new Int32Array(ticks) };
+  return { layers: layers.map(packLayer), vis: sectionVis(vol), light: packCenterLight(sky, blk), emit: new Int32Array(emit), ticks: new Int32Array(ticks) };
 }
 
 function genJob(d) {
@@ -276,5 +328,5 @@ function transfersOf(r) {
   walk(r);
   return out;
 }
-Object.assign(globalThis, { FACES, FACE_UV, AO_LEVELS, FACING_DIR, TILE_PX, ATLAS_PX, CELL, GUT, tileRect, faceUV, faceVisible, meshJob, genJob, handleJob, transfersOf, isLeaf });
+Object.assign(globalThis, { SECTIONS, BUCKETS, DIR_ORDER, POS_BIAS, POS_SCALE, packLayer, sectionVis, FACES, FACE_UV, AO_LEVELS, FACING_DIR, TILE_PX, ATLAS_PX, CELL, GUT, tileRect, faceUV, faceVisible, meshJob, genJob, handleJob, transfersOf, isLeaf });
 }, true);

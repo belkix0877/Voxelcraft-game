@@ -16,6 +16,8 @@ const V = new Proxy({}, { get: (_, k) => vm.runInContext(k, ctx) });
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log('FAIL:', msg); } };
 const { B, I } = { B: V.B, I: V.I };
+// mesh layers are packed (16-bit positions/UVs, 8-bit colour/light): decode for checks
+const dec = (L) => Object.assign({}, L, { pos: Float32Array.from(L.pos, (v) => v / V.POS_SCALE - V.POS_BIAS), uv: Float32Array.from(L.uv, (v) => v / 65535) });
 
 // registry integrity
 const BL = V.BLOCKS;
@@ -44,8 +46,11 @@ ok(w.neighboursReady(pcx, pcz), 'neighbours ready');
 const order = []; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) order.push(w.getChunk(pcx + dx, pcz + dz).b);
 const c0 = w.getChunk(pcx, pcz);
 const r = V.handleJob('mesh', { chunks: order, meta: c0.m, cx: pcx, cz: pcz, seed: w.seed, opts: {} });
-ok(r.layers[0].idx.length > 0 && r.layers[0].lit.length === r.layers[0].pos.length, 'mesh layers built');
-ok(r.layers.every((L) => L.uv.every((v) => v >= 0 && v <= 1)), 'uvs within atlas');
+ok(r.layers[0].idx.length > 0 && r.layers[0].lit.length / 4 === r.layers[0].pos.length / 3, 'mesh layers built');
+ok(r.layers.every((L) => L.offs.length === V.BUCKETS * 2 && [...L.offs].filter((_, i) => i % 2).reduce((a, b) => a + b, 0) === L.idx.length), 'quads bucketed by direction and section');
+ok(r.vis && r.vis.length === V.SECTIONS * 6, 'section visibility computed');
+ok(r.vis[3 * 6 + 2] & (1 << 2), 'the open sky section joins its top face to itself');
+ok(r.layers.every((L) => dec(L).uv.every((v) => v >= 0 && v <= 1)), 'uvs within atlas');
 ok(r.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'indices in range');
 ok(r.light.length === V.VOL, 'light array');
 c0.light = r.light;
@@ -205,7 +210,7 @@ ok(fw.box(4, 10, 4)[5] < 0.3 + 4, 'closed door collides as a thin plate');
 fw.setBlock(6, 10, 6, B.WATER, 0); fw.setBlock(8, 10, 4, B.LADDER, 0); run(fw, 3);
 const ord = [], mts = []; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = fw.getChunk(dx, dz); ord.push(c.b); mts.push(c.m); }
 const fm = V.handleJob('mesh', { chunks: ord, metas: mts, cx: 0, cz: 0, seed: fw.seed, opts: {} });
-const wl = fm.layers[2]; let minY = 99, maxY = -1;
+const wl = dec(fm.layers[2]); let minY = 99, maxY = -1;
 for (let i = 1; i < wl.pos.length; i += 3) { if (wl.pos[i] > 10) { minY = Math.min(minY, wl.pos[i]); maxY = Math.max(maxY, wl.pos[i]); } }
 ok(wl.idx.length > 0 && maxY - minY > 0.3, `water surface slopes (${minY.toFixed(2)}..${maxY.toFixed(2)})`);
 ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh indices in range');
@@ -237,9 +242,9 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   lc.b[8 + 8 * 16 + 10 * 256] = B.LOG; lc.m[8 + 8 * 16 + 10 * 256] = 1;
   const air = new Uint8Array(V.VOL), ord = []; for (let k = 0; k < 9; k++) ord.push(k === 4 ? lc.b : air);
   const metas = []; for (let k = 0; k < 9; k++) metas.push(k === 4 ? lc.m : new Uint8Array(V.VOL));
-  const lm = V.handleJob('mesh', { chunks: ord, metas, cx: 0, cz: 0, seed: 3, opts: {} }).layers[0];
+  const lm = dec(V.handleJob('mesh', { chunks: ord, metas, cx: 0, cz: 0, seed: 3, opts: {} }).layers[0]);
   const top = V.tileRect(V.TILE.oak_log_top); let ends = 0;
-  for (let q = 0; q < lm.pos.length / 12; q++) { const xs = [0, 1, 2, 3].map((k) => lm.pos[q * 12 + k * 3]); const u = lm.uv[q * 8]; if (xs.every((x) => x === xs[0]) && u >= top[0] - 1e-6 && u <= top[2] + 1e-6) ends++; }
+  for (let q = 0; q < lm.pos.length / 12; q++) { const xs = [0, 1, 2, 3].map((k) => lm.pos[q * 12 + k * 3]); const u = lm.uv[q * 8]; if (xs.every((x) => x === xs[0]) && u >= top[0] - 3e-5 && u <= top[2] + 3e-5) ends++; }
   ok(ends === 2, `a log lying along x has rings on both x faces (${ends})`);
 }
 

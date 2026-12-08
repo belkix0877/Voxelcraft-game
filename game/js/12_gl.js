@@ -62,7 +62,7 @@ ${WAVE_GLSL}
 out vec2 vUv; out vec3 vCol; out float vDist; out vec3 vWorld; out vec2 vLit; flat out float vMat;
 void main() {
   float mat;
-  vec4 wp = wavePos(uModel * vec4(aPos, 1.0), aLit.z, mat);
+  vec4 wp = wavePos(uModel * vec4(aPos, 1.0), aLit.z * 8.0, mat); // material code is stored as code/8
   gl_Position = uVP * wp;
   if (uSkyDepth > 0.5) gl_Position.z = gl_Position.w * 0.99999; // sky things sit at the far plane, behind all terrain
   vUv = aUv + uUvOff; vCol = aCol; vDist = length(wp.xyz - uCam); vWorld = wp.xyz; vMat = mat;
@@ -210,7 +210,7 @@ in vec3 aPos; in vec2 aUv; in vec3 aLit;
 uniform mat4 uVP, uModel;
 ${WAVE_GLSL}
 out vec2 vUv;
-void main() { float mat; vUv = aUv; gl_Position = uVP * wavePos(uModel * vec4(aPos, 1.0), aLit.z, mat); }`;
+void main() { float mat; vUv = aUv; gl_Position = uVP * wavePos(uModel * vec4(aPos, 1.0), aLit.z * 8.0, mat); }`;
 const SHADOW_FS = `#version 300 es
 precision mediump float;
 in vec2 vUv; uniform sampler2D uTex; uniform float uAlphaTest; out vec4 o;
@@ -313,7 +313,7 @@ class GL {
     const gl = this.gl; this.drawn = (this.drawn || 0) + 1;
     gl.uniformMatrix4fv(this.su.uModel, false, model || this.I);
     gl.bindVertexArray(m.vao);
-    if (m.indexed) gl.drawElements(m.mode, m.count, gl.UNSIGNED_INT, 0); else gl.drawArrays(m.mode, 0, m.count);
+    if (m.indexed) gl.drawElements(m.mode, m.count, m.itype, 0); else gl.drawArrays(m.mode, 0, m.count);
   }
   shadowEnd() {
     const gl = this.gl;
@@ -370,18 +370,31 @@ class GL {
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
       return b;
     };
-    attr(0, geo.pos, 3);
-    attr(1, geo.uv && geo.uv.length ? geo.uv : new Float32Array(nv * 2), 2);
-    attr(2, geo.col && geo.col.length ? geo.col : new Float32Array(nv * 3).fill(1), 3);
-    if (geo.lit && geo.lit.length) attr(3, geo.lit, 3); else gl.disableVertexAttribArray(3);
-    let count = nv, indexed = false;
+    // packed terrain (see packLayer): raw 16-bit positions (scaled by the model matrix), normalized UVs, colour and light
+    const raw = (loc, data, size, type, norm) => {
+      const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0);
+    };
+    if (geo.packed) {
+      raw(0, geo.pos, 3, gl.UNSIGNED_SHORT, false); raw(1, geo.uv, 2, gl.UNSIGNED_SHORT, true);
+      raw(2, geo.col, 4, gl.UNSIGNED_BYTE, true); raw(3, geo.lit, 4, gl.UNSIGNED_BYTE, true);
+    } else {
+      attr(0, geo.pos, 3);
+      attr(1, geo.uv && geo.uv.length ? geo.uv : new Float32Array(nv * 2), 2);
+      attr(2, geo.col && geo.col.length ? geo.col : new Float32Array(nv * 3).fill(1), 3);
+      if (geo.lit && geo.lit.length) attr(3, geo.lit, 3); else gl.disableVertexAttribArray(3);
+    }
+    let count = nv, indexed = false, itype = gl.UNSIGNED_INT, isize = 4;
     if (geo.idx && geo.idx.length !== undefined && (geo.idx.length || dynamic)) {
       const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.idx instanceof Uint32Array ? geo.idx : new Uint32Array(geo.idx), gl.STATIC_DRAW);
+      const data = geo.idx instanceof Uint32Array || geo.idx instanceof Uint16Array ? geo.idx : new Uint32Array(geo.idx);
+      if (data instanceof Uint16Array) { itype = gl.UNSIGNED_SHORT; isize = 2; }
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW);
       count = geo.idx.length; indexed = true;
     }
     gl.bindVertexArray(null);
-    return { vao, bufs, count, indexed, mode: mode ?? gl.TRIANGLES, verts: nv };
+    return { vao, bufs, count, indexed, itype, isize, offs: geo.offs || null, mode: mode ?? gl.TRIANGLES, verts: nv };
   }
   // update a dynamic mesh's first 3-4 attribute buffers in place
   update(m, geo, count) {
@@ -396,7 +409,15 @@ class GL {
     const gl = this.gl; this.drawn = (this.drawn || 0) + 1;
     gl.uniformMatrix4fv(this.u.uModel, false, model || this.I);
     gl.bindVertexArray(m.vao);
-    if (m.indexed) gl.drawElements(m.mode, m.count, gl.UNSIGNED_INT, 0); else gl.drawArrays(m.mode, 0, m.count);
+    if (m.indexed) gl.drawElements(m.mode, m.count, m.itype, 0); else gl.drawArrays(m.mode, 0, m.count);
+  }
+  // draws parts of an indexed mesh: ranges is a flat list of [first index, count, ...]
+  drawRanges(m, model, ranges, n) {
+    if (!m || !n) return;
+    const gl = this.gl;
+    gl.uniformMatrix4fv(this.u.uModel, false, model || this.I);
+    gl.bindVertexArray(m.vao);
+    for (let i = 0; i < n; i += 2) { gl.drawElements(m.mode, ranges[i + 1], m.itype, ranges[i] * m.isize); this.drawn = (this.drawn || 0) + 1; }
   }
   light(sky, blk) { this.gl.vertexAttrib3f(3, sky, blk, 0); }
   set(o) {

@@ -1,4 +1,11 @@
 VC.module('world', function () {
+// tiny binary min-heap of [due, key] pairs for scheduled block updates
+function heapPush(h, t, k) { h.push([t, k]); let i = h.length - 1; while (i) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } }
+function heapPop(h) {
+  const top = h[0], last = h.pop();
+  if (h.length) { h[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } }
+  return top;
+}
 // ───────────────────────── world storage (main thread) ─────────────────────────
 const bidx = (x, y, z) => x + z * CS + y * CS * CS;
 const ckey = (cx, cz) => cx + ',' + cz;
@@ -31,6 +38,8 @@ class World {
     this.chests = new Map();   // "x,y,z" -> {slots: []}
     // scheduled block updates: liquids flowing, sand falling, leaves decaying
     this.pending = new Map();  // "x,y,z" -> due time
+    this.heap = [];            // [due, key] min-heap: the next due update is always on top, no scanning
+    this.simCenter = null;     // { x, z, r }: updates further than r blocks wait until you come back
     this.simTime = 0;
     this.onFall = null; this.onDecay = null; this.onWash = null; this.onHarden = null;
   }
@@ -102,7 +111,9 @@ class World {
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dz) continue;
       const border = (dx === -1 ? lx === 0 : dx === 1 ? lx === 15 : true) && (dz === -1 ? lz === 0 : dz === 1 ? lz === 15 : true);
-      if (!lightChange && !border) continue;
+      // light travels at most 15 blocks, so only neighbours within reach need relighting
+      const reach = (dx === -1 ? lx + 1 : dx === 1 ? 16 - lx : 0) + (dz === -1 ? lz + 1 : dz === 1 ? 16 - lz : 0);
+      if (!border && !(lightChange && reach <= 15)) continue;
       const n = this.getChunk(cx + dx, cz + dz);
       if (n && n.ready) { n.dirty = true; if (border) n.urgent = true; }
     }
@@ -115,7 +126,7 @@ class World {
   // ── scheduled updates ──
   schedule(x, y, z, delay) {
     const k = x + ',' + y + ',' + z, due = this.simTime + delay, cur = this.pending.get(k);
-    if (cur === undefined || due < cur) this.pending.set(k, due);
+    if (cur === undefined || due < cur) { this.pending.set(k, due); heapPush(this.heap, due, k); }
   }
   poke(x, y, z) {
     const id = this.getBlock(x, y, z);
@@ -127,7 +138,15 @@ class World {
     this.simTime += dt;
     if (!this.pending.size) return 0;
     const due = [];
-    for (const [k, t] of this.pending) { if (t <= this.simTime) { due.push(k); if (due.length >= budget) break; } }
+    const H = this.heap, C = this.simCenter, later = [];
+    while (H.length && H[0][0] <= this.simTime && due.length < budget) {
+      const [t, k] = heapPop(H);
+      if (this.pending.get(k) !== t) continue; // rescheduled or done: a stale heap entry
+      const p = k.split(','), x = +p[0], z = +p[2];
+      if (C && Math.max(Math.abs(x - C.x), Math.abs(z - C.z)) > C.r) { later.push(k); continue; } // outside simulation distance
+      due.push(k);
+    }
+    for (const k of later) { const t = this.simTime + 1 + Math.random(); this.pending.set(k, t); heapPush(H, t, k); }
     for (const k of due) {
       this.pending.delete(k);
       const p = k.split(','), x = +p[0], y = +p[1], z = +p[2];

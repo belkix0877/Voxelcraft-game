@@ -61,7 +61,13 @@ Mob AI states (`MOB_STATES`): `idle` ⇄ `wander` → `chase` (melee) or `kite` 
 - **Stage 3 — 3D World, Spatial & Entity Systems:** ✅ chunk streaming in workers, voxel collision, spawn manager (`17_spawn.js`), portals and other triggers. Voxel grids stand in for a NavMesh.
 - **Stage 4 — Progression, Inventory & HUD:** ✅ health, hunger and breath, inventory and equipment, save/load (IndexedDB, plus export/import), HUD driven by events.
 - **Stage 5 — 3D AI, Rigging & Juice:** ✅ mob AI as explicit states, part-based animation, spatial audio, particles, camera shake.
-- **Stage 6 — 3D Profiling & Optimization:** ✅ object pools (particles), frustum culling, one batched mesh per chunk layer, cached shadow maps, sky drawn after terrain, a fast shader path, a pixel budget and dynamic resolution, and an F3 profiling overlay. Not yet done: occlusion culling and LODs for distant chunks.
+- **Stage 6 — 3D Profiling & Optimization:** ✅ hidden-face culling, one cached mesh per chunk rebuilt only on change, frustum culling per 16³ section, Minecraft-style cave (occlusion) culling from per-section face connectivity, per-direction face culling, packed 18-byte vertices with 16-bit indices, merged draw ranges, object pools (particles), cached shadow maps, sky drawn after terrain, a fast shader path, a pixel budget and dynamic resolution, a per-frame mesh upload budget, light rebuilds limited to chunks light can reach, a heap-ordered block-update queue, separate render, simulation and entity distances, and an F3 profiling overlay. Not yet done: LODs for distant chunks.
+
+## Performance Rules
+- No per-frame scans of the whole world: block updates come off a time-ordered heap, random ticks only touch chunks within the simulation distance, and the chunk load order is recomputed only when the player crosses a chunk border.
+- Heavy work (generation, lighting, meshing, section visibility) runs in workers; the main thread only uploads finished meshes, within a per-frame time budget (edits upload at once).
+- Chunk meshes are bucketed by face direction and 16-block section (`DIR_ORDER`, `packLayer`); the renderer draws only visible buckets (`visibleChunks`, `drawLayer`).
+- Simulation distance and entity distance are separate from render distance: far chunks are drawn but not simulated, and far creatures are neither posed nor drawn.
 
 ## Workflow Protocol
 - Before writing code for a new stage, list the exact files you'll create or modify and wait for confirmation.
