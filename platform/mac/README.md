@@ -1,4 +1,4 @@
-# Voxelcraft 5.3 for macOS
+# Voxelcraft 5.4 for macOS
 
 A block-building survival sandbox. Nothing to install, no admin password, no internet connection.
 
@@ -27,8 +27,9 @@ macOS blocks downloaded apps that aren't signed by a registered Apple developer.
 
 - **Right-click alternatives:** two-finger click or Control-click both work as right-click, in the world and in inventories.
 - **Function keys:** F1, F2 and F3 (hide HUD, screenshot, debug) usually need the **fn** key.
-- **Graphics info:** **Settings → Graphics** shows which GPU the game is using. The game renders through Metal, Apple's fast graphics system.
-- **If graphics look wrong** (flickering or missing terrain), go back to OpenGL. In Terminal, run `touch ~/Library/Application\ Support/Voxelcraft/use-opengl`, then reopen the game. Delete that file to return to Metal.
+- **Launcher options:** hold **Option** while opening Voxelcraft to choose the graphics API (**Metal**, the default and fastest on Macs, or **OpenGL**) and whether the game opens **in its own window** or **in a normal browser window**. Your choice is remembered. DirectX is Windows-only, and Chrome can't use Vulkan on a Mac.
+- **Graphics info:** **Settings → Graphics** and **F3** show which GPU and graphics API the game is using.
+- **If graphics look wrong** (flickering or missing terrain), hold Option while opening Voxelcraft and pick OpenGL.
 - **Smoother play on older Macs:** choose the Low or Medium preset, set **High-resolution screens** to Performance, and set **Shading** to Fast. Retina screens otherwise draw up to four times as many pixels.
 - **Custom controls:** every control can be rebound under **Settings → Controls**.
 

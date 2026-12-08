@@ -3,12 +3,19 @@ VC.module('ui', function () {
 const $ = (id) => document.getElementById(id);
 const magOf_ = (s) => s.mag ?? magCap(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// graphics APIs the launchers can ask the browser for (the game itself always draws the same way)
+const API_NAMES = { opengl: 'OpenGL', directx: 'DirectX 11', vulkan: 'Vulkan', metal: 'Metal', software: 'Software (CPU)' };
+const apiKey = (gi) => (gi.software ? 'software' : { 'Direct3D 11': 'directx', 'Direct3D 9': 'directx', OpenGL: 'opengl', Vulkan: 'vulkan', Metal: 'metal' }[gi.api] || '');
+const apiLabel = (gi) => API_NAMES[apiKey(gi)] || 'Automatic';
+const requestedApi = () => { const m = /[#&]api=([a-z]+)/.exec(location.hash); return m ? m[1] : ''; };
 const UI = {
   glyph: {},
   init(atlas) {
     this.atlas = atlas;
     // every menu button clicks (segmented choices and settings tabs make their own sound)
     document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button.btn'); if (b && !b.closest('.seg')) Events.emit('sfx', { name: 'click', opts: { vol: 0.6 } }); });
+    // desktop app: the graphics API can be switched from the settings (it restarts the game)
+    if (window.voxelcraftDesktop) window.voxelcraftDesktop.graphics().then((g) => { this.desktopApis = g.apis; Settings.d.gfxApi = g.api; }).catch(() => {});
     // menu keys: the UI hears input first and swallows what belongs to its screens
     Input.capture = (code) => this.captureKey(code);
     Events.on('input:text', ({ code }) => { if (code === 'Enter' && this.current === 'scr-create') $('btnCreateGo').click(); });
@@ -435,7 +442,15 @@ const UI = {
     const tog = (k, label, hint) => rows.push({ k, label, type: 'toggle', hint });
     if (this.settingsTab === 'graphics') {
       const gi = G.gpu || {};
-      rows.push({ type: 'info', html: `<b>${esc(gi.name || 'Unknown GPU')}</b> · ${esc(gi.api || 'WebGL 2')}${gi.software ? ' · <span class="warn">software rendering (no GPU acceleration)</span>' : ''}` });
+      rows.push({ type: 'info', html: `<b>${esc(gi.name || 'Unknown GPU')}</b> · ${esc(apiLabel(gi))}${gi.software ? ' · <span class="warn">software rendering (no GPU acceleration)</span>' : ''}` });
+      // graphics API: the browser picks it at startup, so the launcher (or the desktop app) chooses it
+      const want = requestedApi(), got = apiKey(gi);
+      const fell = want && want !== 'software' && got && want !== got ? `<br><span class="warn">You chose ${esc(API_NAMES[want] || want)}, but your graphics driver couldn't start it, so the game is using ${esc(API_NAMES[got])}.</span>` : '';
+      if (this.desktopApis) sel('gfxApi', 'Graphics API', this.desktopApis.map((a) => [a, API_NAMES[a]]), 'Switching restarts the game.');
+      else rows.push({ type: 'info', html: `Graphics API: <b>${esc(API_NAMES[got] || apiLabel(gi))}</b>${fell}<br>${/Mac/.test(navigator.userAgent)
+        ? 'To switch between Metal and OpenGL, or to open the game in a browser window instead of its own, hold <b>Option</b> while opening Voxelcraft.'
+        : /Win/.test(navigator.userAgent) ? 'To switch between OpenGL, DirectX and Vulkan, or to open the game in a browser window instead of its own, close the game and run <b>Launcher Options.bat</b> in the game folder.'
+        : 'Open the game with its launcher to choose the graphics API.'}` });
       sel('preset', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra'], ['custom', 'Custom']], 'Pick a starting point, then fine-tune below.');
       rng('rd', 'Render distance', 2, 16, 1, (v) => `${v} chunks`);
       rng('simDist', 'Simulation distance', 2, 8, 1, (v) => `${v} chunks`, 'How far around you mobs move, crops grow and water flows. Further chunks are still drawn, just paused. Lower helps slower processors.');
@@ -626,5 +641,5 @@ function drawLogo(cv, atlas) {
     });
   }
 }
-Object.assign(globalThis, { $, esc, UI, drawLogo });
+Object.assign(globalThis, { $, esc, UI, drawLogo, API_NAMES, apiKey, apiLabel, requestedApi });
 });

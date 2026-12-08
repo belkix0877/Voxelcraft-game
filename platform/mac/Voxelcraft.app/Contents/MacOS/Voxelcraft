@@ -20,14 +20,47 @@ urlencode() {
 URL="file://$(urlencode "$PAGE")"
 PROFILE="$HOME/Library/Application Support/Voxelcraft/browser-profile"
 mkdir -p "$PROFILE"
-# Chrome renders through Metal on macOS, which is faster than Apple's deprecated OpenGL.
-# If graphics misbehave, create the file below to go back to OpenGL.
-ANGLE=""
-if [ -e "$HOME/Library/Application Support/Voxelcraft/use-opengl" ]; then ANGLE="--use-angle=gl"; fi
+# Launcher options, saved in ~/Library/Application Support/Voxelcraft/launcher.ini.
+# Hold Option (alt) while opening Voxelcraft to change them.
+#   renderer=metal|opengl  graphics API: Metal (default, fastest on Macs) or OpenGL (for odd graphics glitches).
+#                          DirectX is Windows-only, and Chrome can't use Vulkan on a Mac.
+#   mode=window|browser    the game in its own window (default) or a normal browser window with tabs
+SUPPORT="$HOME/Library/Application Support/Voxelcraft"
+INI="$SUPPORT/launcher.ini"
+API="metal"
+[ -e "$SUPPORT/use-opengl" ] && API="opengl"  # older way of asking for OpenGL
+MODE="window"
+if [ -f "$INI" ]; then
+  V="$(sed -n 's/^renderer=\([a-z]*\).*/\1/p' "$INI" | tail -1)"; [ -n "$V" ] && API="$V"
+  V="$(sed -n 's/^mode=\([a-z]*\).*/\1/p' "$INI" | tail -1)"; [ -n "$V" ] && MODE="$V"
+fi
+MODS="$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSEvent.modifierFlags' 2>/dev/null)"
+if [ -n "$MODS" ] && [ $(( MODS & 524288 )) -ne 0 ]; then
+  CUR="Metal (recommended)"; [ "$API" = "opengl" ] && CUR="OpenGL"
+  PICK="$(osascript -e "choose from list {\"Metal (recommended)\", \"OpenGL\"} with title \"Voxelcraft\" with prompt \"Graphics API:\" default items {\"$CUR\"}" 2>/dev/null)"
+  case "$PICK" in
+    Metal*) API="metal" ;;
+    OpenGL) API="opengl" ;;
+  esac
+  CURM="In its own window"; [ "$MODE" = "browser" ] && CURM="In a browser window"
+  PICKM="$(osascript -e "choose from list {\"In its own window\", \"In a browser window\"} with title \"Voxelcraft\" with prompt \"Open the game:\" default items {\"$CURM\"}" 2>/dev/null)"
+  case "$PICKM" in
+    "In its own window") MODE="window" ;;
+    "In a browser window") MODE="browser" ;;
+  esac
+  if [ -n "$PICK$PICKM" ] && [ "$PICK" != "false" -o "$PICKM" != "false" ]; then
+    { [ -f "$INI" ] && grep -v -e '^renderer=' -e '^mode=' "$INI"; echo "renderer=$API"; echo "mode=$MODE"; } > "$INI.tmp" && mv "$INI.tmp" "$INI"
+    rm -f "$SUPPORT/use-opengl"
+  fi
+fi
+ANGLE="--use-angle=metal"
+[ "$API" = "opengl" ] && ANGLE="--use-angle=gl"
+URL="$URL#api=$API"
 
 for BROWSER in "Google Chrome" "Microsoft Edge" "Brave Browser" "Chromium"; do
   if open -Ra "$BROWSER" >/dev/null 2>&1; then
-    exec open -na "$BROWSER" --args --app="$URL" --user-data-dir="$PROFILE" \
+    WIN="--app=$URL"; [ "$MODE" = "browser" ] && WIN="$URL"  # own window, or a normal browser window
+    exec open -na "$BROWSER" --args "$WIN" --user-data-dir="$PROFILE" \
       --window-size=1280,800 --no-first-run --no-default-browser-check \
       --autoplay-policy=no-user-gesture-required $ANGLE --ignore-gpu-blocklist --enable-unsafe-swiftshader --force_high_performance_gpu
   fi

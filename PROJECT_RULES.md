@@ -69,6 +69,9 @@ Mob AI states (`MOB_STATES`): `idle` ⇄ `wander` → `chase` (melee) or `kite` 
 - Chunk meshes are bucketed by face direction and 16-block section (`DIR_ORDER`, `packLayer`); the renderer draws only visible buckets (`visibleChunks`, `drawLayer`).
 - Simulation distance and entity distance are separate from render distance: far chunks are drawn but not simulated, and far creatures are neither posed nor drawn.
 
+## Graphics API and window mode
+The game always draws through the browser's WebGL 2 layer; the **launchers** pick the real graphics API underneath (ANGLE backend) when the browser starts: OpenGL, DirectX 11 or Vulkan on Windows (`launcher.ini` / `Launcher Options.bat`), Metal or OpenGL on macOS (Option-key menu), and the desktop build switches from Settings and restarts. Launchers pass the request as `#api=` so the game can report a driver fallback. `mode=window|browser` opens the game in its own window or a normal browser window, with the same private profile either way.
+
 ## Workflow Protocol
 - Before writing code for a new stage, list the exact files you'll create or modify and wait for confirmation.
 - Keep responses concise and code-focused; skip verbose tutorials unless asked.

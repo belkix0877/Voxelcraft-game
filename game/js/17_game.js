@@ -41,7 +41,7 @@ async function boot() {
   const cv = $('view');
   try { G.renderer = new Renderer(cv, { msaa: S.msaa, mipmaps: S.mipmaps, aniso: S.aniso }); }
   catch (e) {
-    document.body.innerHTML = `<div style="padding:40px;font:16px system-ui;color:#f3ecd9;max-width:640px;line-height:1.5">Voxelcraft needs WebGL 2, which this browser couldn't start.<br><br><code>${esc(String(e.message || e))}</code><br><br>Try Microsoft Edge or Google Chrome with hardware acceleration turned on. On Windows, set <code>renderer=software</code> in <code>launcher.ini</code> to run without a graphics card.</div>`;
+    document.body.innerHTML = `<div style="padding:40px;font:16px system-ui;color:#f3ecd9;max-width:640px;line-height:1.5">Voxelcraft couldn't start 3D graphics on this computer.<br><br><code>${esc(String(e.message || e))}</code><br><br>If you switched the graphics API, switch back to OpenGL: on Windows run <code>Launcher Options.bat</code> in the game folder, on a Mac hold Option while opening Voxelcraft. Otherwise try Microsoft Edge or Google Chrome with hardware acceleration turned on; on Windows, <code>Launcher Options.bat</code> also offers Software mode for PCs without a graphics card.</div>`;
     return;
   }
   G.gpu = G.renderer.g.gpuInfo(); G.msaaBoot = !!S.msaa;
@@ -86,6 +86,10 @@ G.applySettings = (keys) => {
     if (k === 'guiScale') document.body.className = 'gui-' + S.guiScale;
     if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
     if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
+    if (k === 'gfxApi' && window.voxelcraftDesktop && S.gfxApi) {
+      const next = S.gfxApi;
+      UI.confirm(`Restart Voxelcraft with ${API_NAMES[next]}? Your world is saved first.`, 'Restart').then(async (yes) => { if (!yes) return; await saveGame(true); window.voxelcraftDesktop.setGraphicsApi(next); });
+    }
   }
   if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'hidpi', 'msaa', 'shading', 'shadows', 'post']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
 };
@@ -1831,7 +1835,7 @@ function hudText(cam, camL) {
     const col = w.gen.column(Math.floor(P.x), Math.floor(P.z)), r = G.renderer, t = G.target, gi = G.gpu;
     hud('text', { debug:
       `Voxelcraft ${VC.version} · ${G.fps.toFixed(0)} fps · ${G.frameMs.toFixed(1)} ms/frame · ${Math.round(Settings.d.resScale * G.dynScale * 100)}% res\n` +
-      `${gi.name} · ${gi.api}${gi.software ? ' (software)' : ''}\n` +
+      `${gi.name} · ${apiLabel(gi)}${requestedApi() && apiKey(gi) !== requestedApi() ? ` (asked for ${API_NAMES[requestedApi()] || requestedApi()})` : ''}\n` +
       `${r.stats.chunks} chunks drawn · ${w.chunks.size} loaded · ${(r.stats.tris / 1000).toFixed(0)}k triangles\n` +
       `${Workers.sync ? 'Main-thread meshing' : Workers.count + ' worker threads'} · queue ${Workers.queue.length} · busy ${Workers.busy}\n` +
       `XYZ ${P.x.toFixed(2)} ${P.y.toFixed(2)} ${P.z.toFixed(2)} · facing ${facing}\nBiome ${BIOME_NAMES[col.biome]} · light sky ${camL.sky} block ${camL.blk}\n` +

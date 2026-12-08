@@ -1,4 +1,4 @@
-# Voxelcraft 5.3
+# Voxelcraft 5.4
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -7,25 +7,31 @@ A block-building survival sandbox that runs from a plain folder on Windows. Noth
 1. Unzip the folder anywhere (Desktop, Documents, a USB stick).
 2. Double-click **Play.bat**.
 3. Optional: double-click **Create Desktop Shortcut.bat** to add a Voxelcraft icon to your desktop and Start menu.
+4. Optional: double-click **Play in Browser.bat** to open the game in a normal browser window (tabs and address bar) instead of its own window. Same worlds and settings.
 
 The game opens in its own window with GPU acceleration, using Microsoft Edge (built into Windows 10 and 11) or Chrome. Your worlds are saved automatically under `%LocalAppData%\Voxelcraft`. To back up a world or move it to another PC (Mac included), use **Export world file** and **Import world file…** on the world list.
 
-### Graphics (launcher.ini)
+### Launcher options: graphics API and window or browser
 
-The game always renders through **OpenGL** for the widest compatibility. `launcher.ini` (open it in Notepad) has two options:
+Double-click **Launcher Options.bat** to choose, or edit `launcher.ini` in Notepad:
 
 | Setting | What it does |
 | --- | --- |
-| `renderer=software` | Draws on the CPU instead, only for PCs without a working graphics card (slow) |
+| `renderer=opengl` | OpenGL: works on most PCs (default) |
+| `renderer=directx` | DirectX 11: often the fastest and smoothest on Windows |
+| `renderer=vulkan` | Vulkan: for newer graphics cards with up-to-date drivers |
+| `renderer=software` | Draws on the CPU, only for PCs without a working graphics card (slow) |
+| `mode=window` | The game opens in its own window, like an app (default) |
+| `mode=browser` | The game opens in a normal browser window with tabs and an address bar |
 | `gpu=high` | Uses the dedicated graphics card on laptops that have two |
 
-**Settings → Graphics** and **F3** show which GPU the game is using.
+**Settings → Graphics** and **F3** show which GPU and graphics API the game is actually using. If your driver can't start the API you picked, the game falls back to another and says so there. If the game shows a graphics error, run **Launcher Options.bat** and pick OpenGL.
 
 ## Settings
 
 **Graphics:**
 - **Presets:** Low, Medium, High and Ultra. The first launch picks one automatically from your GPU.
-- **Fine-tuning:** render distance (2–16 chunks), resolution scale, dynamic resolution (holds your FPS steady), high-resolution screens (caps the pixels drawn on Retina and 4K screens), FPS cap, and smooth lighting.
+- **Fine-tuning:** render distance (2–16 chunks), simulation distance (2–8 chunks), entity distance, resolution scale, dynamic resolution (holds your FPS steady), high-resolution screens (caps the pixels drawn on Retina and 4K screens), FPS cap, and smooth lighting.
 - **Lighting:** shading (Fancy, or Fast for older and low-power GPUs), sun and moon shadows (Off, Low, High, Ultra), bloom and light shafts, and an FPS counter (Gameplay tab).
 - **Detail options:** ambient occlusion, fancy or fast leaves, leaf detail, 3D, flat or no clouds, particles, mipmapping, anti-aliasing, waving plants, animated water, weather, brightness, field of view, view bobbing and vignette.
 
@@ -118,6 +124,12 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.4:**
+  - **Faster rendering, the way Minecraft does it:** the world is drawn in 16-block sections, and sections hidden behind solid ground (caves you can't see into, the rock under hills) are skipped. Block faces pointing away from you aren't drawn, and terrain data is packed into less than half the memory. In our tests the game draws 25–60% fewer triangles for the same view.
+  - **New settings:** Simulation distance (how far around you mobs move, crops grow and water flows; further land is still drawn) and Entity distance (how far away creatures are drawn and animated). Both are set by each preset.
+  - **Smoother loading and building:** finished chunks reach the screen a few at a time instead of all at once, block updates no longer scan the whole world, and placing a torch or breaking a block rebuilds less of the world around it.
+  - **Choose your graphics API:** OpenGL, DirectX 11 or Vulkan on Windows (**Launcher Options.bat**), Metal or OpenGL on a Mac (hold **Option** while opening the game). **Settings → Graphics** shows what's running and warns if your driver had to fall back.
+  - **Own window or browser:** the game can open in its own window (default) or in a normal browser window: **Play in Browser.bat** or `mode=browser` on Windows, the Option-key menu on a Mac.
 - **5.3:**
   - **Real sound effects:** footsteps now sound different on stone, grass, sand, gravel, snow and wood, and so do digging, breaking and placing. Doors creak, water splashes, explosions boom, shamblers growl, sheep bleat, and guns use real gunshot recordings (muffled when suppressed). Landing from a jump makes a footstep, and menu buttons click. Every recording is CC0 (public domain); see `data/SOUND_CREDITS.md`. Music and ambience are still made live by the game.
   - **More detailed blocks:** crafting tables, furnaces (with a glowing firebox), chests, beds, ladders, doors and glass are repainted at double resolution, as are flowers, tall grass and saplings. Grass, snow and sand have more natural detail.

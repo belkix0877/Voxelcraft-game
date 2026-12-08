@@ -26,14 +26,14 @@ copy_game() { # copy_game <dest>
 }
 copy_desktop() { # copy_desktop <dest>
   mkdir -p "$1/desktop"
-  cp desktop/main.js desktop/package.json "$1/desktop/"
+  cp desktop/main.js desktop/preload.js desktop/package.json "$1/desktop/"
 }
 
 # ── Windows: a plain folder with Play.bat ──
 W="$STAGE/windows/Voxelcraft"
 copy_game "$W"
 copy_desktop "$W"
-cp platform/windows/Play.bat "platform/windows/Create Desktop Shortcut.bat" platform/windows/launcher.ini platform/windows/Voxelcraft.ico "$W/"
+cp platform/windows/Play.bat "platform/windows/Create Desktop Shortcut.bat" "platform/windows/Launcher Options.bat" "platform/windows/Play in Browser.bat" platform/windows/launcher.ini platform/windows/Voxelcraft.ico "$W/"
 cp platform/windows/README.md "$W/README.md"
 cp CHANGELOG.md "$W/CHANGELOG.md"
 # batch and ini files must keep Windows line endings
