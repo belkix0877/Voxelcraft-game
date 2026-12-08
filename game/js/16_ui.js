@@ -427,12 +427,15 @@ const UI = {
       sel('preset', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra'], ['custom', 'Custom']], 'Pick a starting point, then fine-tune below.');
       rng('rd', 'Render distance', 2, 16, 1, (v) => `${v} chunks`);
       rng('resScale', 'Resolution scale', 0.5, 1, 0.05, (v) => `${Math.round(v * 100)}%`, 'Lower renders fewer pixels for more speed.');
+      sel('hidpi', 'High-resolution screens', [['full', 'Full sharpness'], ['balanced', 'Balanced'], ['fast', 'Performance']], 'On Retina and 4K screens, caps how many pixels are drawn before scaling up. Big speed-up on laptops.');
       tog('dynRes', 'Dynamic resolution', 'Lowers resolution automatically when FPS drops.');
       sel('fpsCap', 'Max frame rate', [[0, 'Match display (V-Sync)'], [30, '30 FPS'], [60, '60 FPS'], [120, '120 FPS'], [144, '144 FPS']]);
+      sel('shading', 'Shading', [['fancy', 'Fancy (shadows, reflections)'], ['fast', 'Fast (for older or low-power GPUs)']], 'Fast skips shadows, water reflections and light through leaves for a big speed-up.');
       sel('shadows', 'Shadows', [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], 'Sun and moon shadows from terrain, trees and mobs. Higher reaches farther and looks sharper.');
       tog('post', 'Bloom and light shafts', 'Bright lights glow and sunbeams stream past hills and clouds.');
       tog('smooth', 'Smooth lighting'); tog('ao', 'Ambient occlusion', 'Soft shadows in corners and under overhangs.');
       sel('leaves', 'Leaves', [['fancy', 'Fancy (see-through)'], ['fast', 'Fast (solid)']]);
+      tog('tufts', 'Leaf detail', 'Soft leafy tufts round tree crowns (needs fancy leaves). Costs some speed.');
       sel('clouds', 'Clouds', [['fancy', 'Fancy (3D)'], ['fast', 'Fast (flat)'], ['off', 'Off']]);
       sel('particles', 'Particles', [['all', 'All'], ['reduced', 'Reduced'], ['off', 'Off']]);
       tog('mipmaps', 'Mipmapping', 'Smooths distant textures and reduces shimmer.');

@@ -41,28 +41,34 @@ async function boot() {
   await Store.open();
   await Store.migrateV1();
   $('verLabel').textContent = 'Version ' + VC.version.replace(/\.0$/, '');
-  G.applySettings(['guiScale', 'vignette', 'showCoords', 'showFps', 'particles', 'master', 'shadows', 'post']);
+  G.applySettings(['guiScale', 'vignette', 'showCoords', 'showFps', 'particles', 'master', 'shading', 'shadows', 'post']);
   resize(); addEventListener('resize', resize);
   bindInput(); bindMenus();
   startPreview();
   G.last = performance.now();
   requestAnimationFrame(frame);
 }
+// pixels the GPU may shade before the image is scaled up to the screen (Retina and 4K screens)
+const PIXEL_BUDGET = { full: Infinity, balanced: 2.2e6, fast: 1.2e6 };
 function resize() {
-  const cv = $('view'), dpr = Math.min(devicePixelRatio || 1, 2), s = Settings.d.resScale * G.dynScale;
+  const cv = $('view'), dpr = Math.min(devicePixelRatio || 1, 2);
+  const budget = PIXEL_BUDGET[Settings.d.hidpi] || Infinity, native = innerWidth * innerHeight * dpr * dpr;
+  const fit = Math.min(1, Math.sqrt(budget / native));
+  const s = Settings.d.resScale * G.dynScale * fit;
   cv.width = Math.max(320, Math.floor(innerWidth * dpr * s)); cv.height = Math.max(200, Math.floor(innerHeight * dpr * s));
   G.pixelRatio = dpr * s;
 }
 G.applySettings = (keys) => {
   const S = Settings.d, r = G.renderer;
   for (const k of keys) {
-    if (['smooth', 'ao', 'leaves'].includes(k) && G.world) for (const c of G.world.chunks.values()) c.dirty = true;
+    if (['smooth', 'ao', 'leaves', 'tufts'].includes(k) && G.world) for (const c of G.world.chunks.values()) c.dirty = true;
     if (k === 'clouds' && G.world) r.buildClouds(G.world.seed, S.clouds);
     if (k === 'mipmaps' || k === 'aniso') r.setFiltering(S.mipmaps, S.aniso);
+    if (k === 'shading') r.setShading(S.shading === 'fast');
     if (k === 'shadows') r.setShadows(S.shadows);
     if (k === 'post') r.setPost(S.post);
     if (k === 'particles') r.particles.max = S.particles === 'all' ? 1200 : S.particles === 'reduced' ? 300 : 0;
-    if (k === 'resScale' || k === 'dynRes') { if (!S.dynRes) G.dynScale = 1; resize(); }
+    if (k === 'resScale' || k === 'dynRes' || k === 'hidpi') { if (!S.dynRes) G.dynScale = 1; resize(); }
     if (k === 'vignette') $('vignette').classList.toggle('hidden', !S.vignette);
     if (k === 'showCoords') $('coords').classList.toggle('hidden', !S.showCoords);
     if (k === 'showFps') $('fpsBox').classList.toggle('hidden', !S.showFps);
@@ -70,7 +76,7 @@ G.applySettings = (keys) => {
     if (['master', 'music', 'sfx', 'ambient'].includes(k)) Sound.setVolumes({ master: S.master / 100, music: S.music / 100, sfx: S.sfx / 100, ambient: S.ambient / 100 });
     if (k === 'msaa') $('btnRestart').classList.toggle('hidden', !!S.msaa === G.msaaBoot);
   }
-  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'msaa', 'shadows', 'post']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
+  if (keys === GRAPHICS_KEYS) { G.applySettings(['clouds', 'mipmaps', 'particles', 'resScale', 'hidpi', 'msaa', 'shading', 'shadows', 'post']); if (G.world) for (const c of G.world.chunks.values()) c.dirty = true; }
 };
 
 function startPreview() {
@@ -104,7 +110,7 @@ function dispatchMesh(c, prio) {
   c.dirty = false; c.meshing = true; const urgent = c.urgent; c.urgent = false;
   const chunks = [], metas = [];
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const n = w.getChunk(c.cx + dx, c.cz + dz); chunks.push(n.b); metas.push(n.m); }
-  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, dim: w.dim, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy' } }, urgent ? -1e6 : prio, (r) => {
+  Workers.run('mesh', { chunks, metas, cx: c.cx, cz: c.cz, seed: w.seed, gen: w.genVer, dim: w.dim, opts: { smooth: S.smooth, ao: S.ao, fancy: S.leaves === 'fancy', tufts: S.leaves === 'fancy' && S.tufts } }, urgent ? -1e6 : prio, (r) => {
     c.meshing = false;
     if (G.world !== w || w.getChunk(c.cx, c.cz) !== c || !r) { if (!r) c.dirty = true; return; }
     G.renderer.uploadChunk(c, r.layers); c.light = r.light; c.emit = r.emit; c.ticks = r.ticks; c._m = null;
@@ -1765,11 +1771,12 @@ function frame(now) {
     }
   }
   G.perfT += dt; G.perfFrames++;
-  if (G.perfT >= 2) {
-    const fps = G.perfFrames / G.perfT, target = (S.fpsCap || 60) * 0.88;
+  if (G.perfT >= 1) {
+    // dynamic resolution: pixels scale with the square of this, so step by the square root of the shortfall
+    const fps = G.perfFrames / G.perfT, target = (S.fpsCap || 60) * 0.9;
     if (S.dynRes && playing) {
-      if (fps < target && G.dynScale > 0.5) { G.dynScale = Math.max(0.5, G.dynScale - 0.1); resize(); }
-      else if (fps > target * 1.08 && G.dynScale < 1) { G.dynScale = Math.min(1, G.dynScale + 0.05); resize(); }
+      const want = clamp(G.dynScale * clamp(Math.sqrt(fps / target), 0.85, 1.04), 0.65, 1);
+      if (Math.abs(want - G.dynScale) > 0.02) { G.dynScale = want; resize(); }
     }
     G.perfT = 0; G.perfFrames = 0;
   }
@@ -1811,7 +1818,9 @@ function hudText(cam, camL) {
       `${Workers.sync ? 'Main-thread meshing' : Workers.count + ' worker threads'} · queue ${Workers.queue.length} · busy ${Workers.busy}\n` +
       `XYZ ${P.x.toFixed(2)} ${P.y.toFixed(2)} ${P.z.toFixed(2)} · facing ${facing}\nBiome ${BIOME_NAMES[col.biome]} · light sky ${camL.sky} block ${camL.blk}\n` +
       `Day ${G.day} ${clock} · ${G.weather.rain > 0.5 ? 'raining' : 'clear'} · Seed ${w.seed}\n` +
-      `Mobs ${G.mobs.length} · items ${G.drops.length} · particles ${r.particles.list.length}${t ? `\nLooking at ${BLOCKS[t.id].name} ${t.x} ${t.y} ${t.z}` : ''}`;
+      `Mobs ${G.mobs.length} · items ${G.drops.length} · particles ${r.particles.list.length}\n` +
+      `Frame ${G.frameMs.toFixed(1)} ms CPU · ${r.g.calls} draw calls · ${(r.stats.tris / 1000).toFixed(0)}k triangles · ${r.stats.chunks} chunks drawn\n` +
+      `Render ${$('view').width}×${$('view').height} (${Math.round(G.dynScale * 100)}% dynamic) · ${Settings.d.shading} shading · shadows ${r.shadowRadius ? `redrawn ${r.shadowDraws || 0}, reused ${r.shadowSkips || 0}` : 'off'}${t ? `\nLooking at ${BLOCKS[t.id].name} ${t.x} ${t.y} ${t.z}` : ''}`;
   } else $('coords').textContent = `${Math.floor(P.x)}, ${Math.floor(P.y)}, ${Math.floor(P.z)} · facing ${facing}\nDay ${G.day} · ${clock}`;
 }
 

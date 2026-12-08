@@ -177,7 +177,7 @@ function meshJob(d) {
     const model = bl.model;
     if (model === 'cube' || model === 'slab' || model === 'farmland' || model === 'chest' || model === 'bed' || model === 'lantern' || model === 'ladder' || model === 'door' || model === 'portal') {
       emitBox(L, id, bl, x, y, z, vx, vz, blockBox(id, m), tint, m);
-      if (fancy && bl.wave === 2) {
+      if (fancy && opts.tufts && bl.wave === 2) {
         for (const [dx, dy, dz] of TUFT_DIRS) {
           const nb = V(vx + dx, y + dy, vz + dz);
           if (nb === 0 || (!T_OPAQUE[nb] && BLOCKS[nb].wave !== 2)) { emitTufts(L, bl, x, y, z, vx, vz, tint); break; }

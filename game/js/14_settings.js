@@ -11,10 +11,10 @@ const ACTIONS = [
 const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map((a) => [a[0], a[2]]));
 
 const PRESETS = {
-  low: { rd: 4, resScale: 0.6, dynRes: true, smooth: false, ao: false, leaves: 'fast', clouds: 'off', particles: 'reduced', mipmaps: false, msaa: false, wave: false, water: false, weather: true, shadows: 'off', post: false },
-  medium: { rd: 6, resScale: 0.85, dynRes: true, smooth: true, ao: true, leaves: 'fancy', clouds: 'fast', particles: 'all', mipmaps: true, msaa: false, wave: false, water: true, weather: true, shadows: 'low', post: false },
-  high: { rd: 9, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: false, wave: true, water: true, weather: true, shadows: 'high', post: true },
-  ultra: { rd: 12, resScale: 1, dynRes: false, smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: true, wave: true, water: true, weather: true, shadows: 'ultra', post: true },
+  low: { rd: 4, resScale: 0.8, dynRes: true, hidpi: 'fast', smooth: false, ao: false, leaves: 'fast', clouds: 'off', particles: 'reduced', mipmaps: false, msaa: false, wave: false, water: false, weather: true, shadows: 'off', post: false, shading: 'fast', tufts: false },
+  medium: { rd: 6, resScale: 0.9, dynRes: true, hidpi: 'balanced', smooth: true, ao: true, leaves: 'fancy', clouds: 'fast', particles: 'all', mipmaps: true, msaa: false, wave: false, water: true, weather: true, shadows: 'low', post: false, shading: 'fancy', tufts: false },
+  high: { rd: 9, resScale: 1, dynRes: false, hidpi: 'balanced', smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: false, wave: true, water: true, weather: true, shadows: 'high', post: true, shading: 'fancy', tufts: true },
+  ultra: { rd: 12, resScale: 1, dynRes: false, hidpi: 'full', smooth: true, ao: true, leaves: 'fancy', clouds: 'fancy', particles: 'all', mipmaps: true, msaa: true, wave: true, water: true, weather: true, shadows: 'ultra', post: true, shading: 'fancy', tufts: true },
 };
 const GRAPHICS_KEYS = Object.keys(PRESETS.high);
 const DEFAULTS = Object.assign({
@@ -38,6 +38,9 @@ const Settings = {
         // settings saved before shadows existed: take the shadow level from the chosen preset
         if (s.shadows === undefined && PRESETS[s.preset]) this.d.shadows = PRESETS[s.preset].shadows;
         if (s.post === undefined && PRESETS[s.preset]) this.d.post = PRESETS[s.preset].post;
+        if (s.shading === undefined && PRESETS[s.preset]) this.d.shading = PRESETS[s.preset].shading;
+        if (s.tufts === undefined && PRESETS[s.preset]) this.d.tufts = PRESETS[s.preset].tufts;
+        if (s.hidpi === undefined && PRESETS[s.preset]) this.d.hidpi = PRESETS[s.preset].hidpi;
       }
       else { // carry over v1 basics
         const v1 = JSON.parse(localStorage.getItem('voxelcraft.settings.v1') || 'null');
@@ -54,11 +57,16 @@ const Settings = {
   // picks a sensible preset from the GPU name the first time the game runs
   autoPreset(gpu) {
     const r = (gpu.renderer || '') + ' ' + (gpu.vendor || '');
+    const order = ['low', 'medium', 'high', 'ultra'];
     let p = 'medium';
-    if (gpu.software || /Mali|Adreno|PowerVR|Basic Render/i.test(r)) p = 'low';
-    else if (/RTX\s*[2-5]0|RX\s*[67]\d\d\d|Radeon Pro|Apple M[2-9]|Arc A7/i.test(r)) p = 'ultra';
-    else if (/NVIDIA|GeForce|Radeon|AMD|Apple M|Arc/i.test(r)) p = 'high';
-    else if (/Intel/i.test(r)) p = /Iris Xe|Arc/i.test(r) ? 'medium' : 'low';
+    if (gpu.software || /Mali|Adreno|PowerVR|Basic Render|llvmpipe/i.test(r)) p = 'low';
+    else if (/Apple M\d+ (Pro|Max|Ultra)|RTX\s*[2-5]0[6-9]0|RX\s*[67][6-9]\d\d|Radeon Pro W|Arc A7/i.test(r)) p = 'ultra';
+    else if (/Apple M\d|RTX|GTX\s*1[06]\d\d|RX\s*[5-7]\d\d\d|Radeon Pro|Arc/i.test(r)) p = 'high';
+    else if (/Iris|Radeon\(TM\) Graphics|Radeon Graphics|Vega|GTX|Radeon|NVIDIA|GeForce|Apple GPU/i.test(r)) p = 'medium';
+    else if (/Intel/i.test(r)) p = 'low'; // Intel UHD / HD graphics
+    // few CPU cores or little memory: one step down (chunk building and the browser need room too)
+    const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
+    if ((cores <= 4 || mem <= 4) && p !== 'low') p = order[order.indexOf(p) - 1];
     return p;
   },
   matchesPreset() {

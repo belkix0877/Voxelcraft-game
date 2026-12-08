@@ -57,13 +57,14 @@ vec4 wavePos(vec4 wp, float w, out float mat) {
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aUv; in vec3 aCol; in vec3 aLit;
 uniform mat4 uVP, uModel; uniform vec3 uCam; uniform vec2 uUvOff; uniform float uPointSize;
-uniform float uHandLight, uTwinkle;
+uniform float uHandLight, uTwinkle, uSkyDepth;
 ${WAVE_GLSL}
 out vec2 vUv; out vec3 vCol; out float vDist; out vec3 vWorld; out vec2 vLit; flat out float vMat;
 void main() {
   float mat;
   vec4 wp = wavePos(uModel * vec4(aPos, 1.0), aLit.z, mat);
   gl_Position = uVP * wp;
+  if (uSkyDepth > 0.5) gl_Position.z = gl_Position.w * 0.99999; // sky things sit at the far plane, behind all terrain
   vUv = aUv + uUvOff; vCol = aCol; vDist = length(wp.xyz - uCam); vWorld = wp.xyz; vMat = mat;
   if (uTwinkle > 0.0) vCol *= 0.7 + 0.3 * sin(uTime * (2.0 + mod(float(gl_VertexID), 3.0)) + float(gl_VertexID) * 12.9898);
   // block light flickers gently, like a flame; a torch in hand lights the area around you
@@ -86,6 +87,9 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 // sun shadow: 1 lit, 0 shadowed; fade says how much to fall back to sky light near the map edge
 float shadowAt(vec3 p, vec3 n, out float fade) {
   fade = 1.0;
+#ifdef LITE
+  return 1.0;
+#endif
   if (uShadowOn < 0.5) return 1.0;
   vec4 s = uShadowVP * vec4(p + n * uShadowInfo.x * 1.6, 1.0);
   vec3 c = s.xyz * 0.5 + 0.5;
@@ -129,7 +133,11 @@ void main() {
   // fog: smooth fade at the edge of the loaded world plus a little aerial haze, brighter toward the sun
   float f = clamp((vDist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   f = max(f * f * (3.0 - 2.0 * f), (1.0 - exp(-vDist / uFog.y * 1.6)) * uHaze);
+#ifdef LITE
+  float sg = max(dot(-V, uSunDir), 0.0); sg *= sg; vec3 fogc = uFogCol + uGlow * sg * sg * sg * 0.5;
+#else
   vec3 fogc = uFogCol + uGlow * pow(max(dot(-V, uSunDir), 0.0), 6.0) * 0.5;
+#endif
   if (uMode == 2) { o = vec4(mix(c.rgb + uFlash, fogc, f), c.a); return; }
 
   // flat face normal from screen-space derivatives, turned toward the viewer
@@ -139,8 +147,13 @@ void main() {
   if (mat == 2 || mat == 4) n = vec3(0.0, 1.0, 0.0);
   vec3 L = uLightDir;
   float ndl = dot(n, L), diff;
+#ifdef LITE
+  if (mat == 1) diff = max(ndl * 0.6 + 0.4, 0.0);
+  else if (mat == 2) diff = max(L.y, 0.0) * 0.55 + 0.25;
+#else
   if (mat == 1) diff = max(ndl * 0.6 + 0.4, 0.0) + pow(max(dot(-V, L), 0.0), 5.0) * 0.6; // leaves: wrap light + glow through
   else if (mat == 2) diff = max(L.y, 0.0) * 0.55 + 0.25 + pow(max(dot(-V, L), 0.0), 5.0) * 0.4;
+#endif
   else if (mat == 4) diff = 0.45;
   else diff = max(ndl, 0.0);
   float sky = vLit.x, blk = vLit.y;
@@ -151,6 +164,21 @@ void main() {
     gate = mix(s * smoothstep(0.1, 0.45, sky), gate, fade);
   }
   float up = n.y * 0.5 + 0.5;
+#ifdef LITE
+  // cheaper curves: squares instead of pow, gamma 2 instead of 2.2
+  vec3 amb = mix(uAmbGround, uAmbSky, up) * (sky * sky) * (1.0 - abs(n.x) * 0.1);
+  vec3 bl = uBlockCol * (blk * blk) * (0.7 + 0.3 * up);
+  vec3 light = amb + uLightCol * diff * gate + bl + uMinLight;
+  vec3 col = c.rgb * c.rgb * light;
+  float alpha = c.a;
+  if (uMode == 3 && n.y > 0.6) { // water: a simple sky reflection at grazing angles
+    float x = 1.0 - max(V.y, 0.0), fres = 0.03 + 0.97 * x * x * x * x;
+    vec3 skyc = mix(uSkyHorizon, uSkyTop, 0.3); skyc *= skyc * (0.15 + 0.85 * sky);
+    col = mix(col, skyc, fres * 0.85); alpha = mix(alpha, 1.0, fres * 0.6);
+  }
+  col = sqrt(aces(col * uExposure));
+  o = vec4(mix(col + uFlash, fogc, f), alpha);
+#else
   vec3 amb = mix(uAmbGround, uAmbSky, up) * pow(sky, 1.5) * (1.0 - abs(n.x) * 0.1);
   vec3 bl = uBlockCol * pow(blk, 2.1) * (0.7 + 0.3 * up);
   vec3 light = amb + uLightCol * diff * gate + bl + uMinLight;
@@ -174,6 +202,7 @@ void main() {
   col = aces(col * uExposure);
   col = pow(mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 0.9), vec3(1.0 / 2.2));
   o = vec4(mix(col + uFlash, fogc, f), alpha);
+#endif
 }`;
 // depth-only pass from the sun for shadow mapping
 const SHADOW_VS = `#version 300 es
@@ -188,7 +217,7 @@ in vec2 vUv; uniform sampler2D uTex; uniform float uAlphaTest; out vec4 o;
 void main() { if (uAlphaTest > 0.0 && textureLod(uTex, vUv, 0.0).a < uAlphaTest) discard; o = vec4(1.0); }`;
 const UNIFORMS = ['uVP', 'uModel', 'uCam', 'uUvOff', 'uPointSize', 'uTime', 'uWave', 'uWaterWave', 'uExposure', 'uMinLight', 'uHandLight',
   'uTex', 'uTexMix', 'uAlphaTest', 'uTint', 'uFlash', 'uFogCol', 'uFog', 'uMode', 'uSkyTop', 'uSkyHorizon', 'uSunDir', 'uGlow', 'uPhase', 'uTwinkle',
-  'uShadowMap', 'uShadowOn', 'uShadowVP', 'uShadowInfo', 'uLightDir', 'uLightCol', 'uAmbSky', 'uAmbGround', 'uBlockCol', 'uHaze'];
+  'uShadowMap', 'uShadowOn', 'uShadowVP', 'uShadowInfo', 'uLightDir', 'uLightCol', 'uAmbSky', 'uAmbGround', 'uBlockCol', 'uHaze', 'uSkyDepth'];
 
 class GL {
   constructor(canvas, opts = {}) {
@@ -210,12 +239,8 @@ class GL {
     this.su = {};
     for (const n of ['uVP', 'uModel', 'uTime', 'uWave', 'uWaterWave', 'uTex', 'uAlphaTest']) this.su[n] = gl.getUniformLocation(this.sp, n);
     gl.useProgram(this.sp); gl.uniform1i(this.su.uTex, 0);
-    const p = prog(VS, FS);
-    this.prog = p;
-    gl.useProgram(p);
-    this.u = {};
-    for (const n of UNIFORMS) this.u[n] = gl.getUniformLocation(p, n);
-    gl.uniform1i(this.u.uShadowMap, 1);
+    this.progFn = prog;
+    this.buildMain(!!opts.lite);
     // a 1x1 "always lit" depth texture keeps the shadow sampler valid while shadows are off
     this.noShadow = this.depthTexture(1, new Uint32Array([0xffffffff]));
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noShadow); gl.activeTexture(gl.TEXTURE0);
@@ -226,6 +251,18 @@ class GL {
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     this.maxAniso = this.aniso ? gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
     gl.uniform1i(this.u.uMode, 0);
+  }
+  // the main shader, full or "fast" (no shadows, reflections or light through leaves, cheaper maths)
+  buildMain(lite) {
+    const gl = this.gl;
+    if (this.prog && this.lite === lite) return;
+    const p = this.progFn(VS, lite ? FS.replace('#version 300 es\n', '#version 300 es\n#define LITE\n') : FS);
+    if (this.prog) gl.deleteProgram(this.prog);
+    this.prog = p; this.lite = lite;
+    gl.useProgram(p);
+    this.u = {};
+    for (const n of UNIFORMS) this.u[n] = gl.getUniformLocation(p, n);
+    gl.uniform1i(this.u.uShadowMap, 1); gl.uniform1i(this.u.uTex, 0); gl.uniform1i(this.u.uMode, 0);
   }
   depthTexture(size, data) {
     const gl = this.gl, t = gl.createTexture();
@@ -273,7 +310,7 @@ class GL {
   shadowAlpha(a) { this.gl.uniform1f(this.su.uAlphaTest, a); }
   shadowDraw(m, model) {
     if (!m || !m.count) return;
-    const gl = this.gl;
+    const gl = this.gl; this.drawn = (this.drawn || 0) + 1;
     gl.uniformMatrix4fv(this.su.uModel, false, model || this.I);
     gl.bindVertexArray(m.vao);
     if (m.indexed) gl.drawElements(m.mode, m.count, gl.UNSIGNED_INT, 0); else gl.drawArrays(m.mode, 0, m.count);
@@ -356,7 +393,7 @@ class GL {
   free(m) { if (!m) return; const gl = this.gl; gl.deleteVertexArray(m.vao); m.bufs.forEach((b) => gl.deleteBuffer(b)); }
   draw(m, model) {
     if (!m || !m.count) return;
-    const gl = this.gl;
+    const gl = this.gl; this.drawn = (this.drawn || 0) + 1;
     gl.uniformMatrix4fv(this.u.uModel, false, model || this.I);
     gl.bindVertexArray(m.vao);
     if (m.indexed) gl.drawElements(m.mode, m.count, gl.UNSIGNED_INT, 0); else gl.drawArrays(m.mode, 0, m.count);

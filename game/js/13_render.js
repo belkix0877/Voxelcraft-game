@@ -3,26 +3,29 @@ VC.module('render', function () {
 const MAX_PARTICLES = 1200, MAX_DROPS = 1400;
 
 class Particles {
-  constructor() { this.list = []; this.max = MAX_PARTICLES; }
+  // pooled: dead particles go back on a free list instead of being thrown away (less garbage, no splices)
+  constructor() { this.list = []; this.free = []; this.max = MAX_PARTICLES; }
   // tile: atlas tile to sample a random 4px patch from; color multiplier rgb
   spawn(x, y, z, o) {
-    if (this.list.length >= this.max) this.list.shift();
+    if (!this.max) return;
+    let p;
+    if (this.list.length >= this.max) p = this.list[(this.oldest = ((this.oldest || 0) + 1) % this.list.length)]; // recycle in place
+    else { p = this.free.pop() || {}; this.list.push(p); }
     const r = tileRect(o.tile ?? WHITE_TILE), du = (r[2] - r[0]) / 4, dv = (r[3] - r[1]) / 4;
     const pu = o.full ? 0 : Math.floor(Math.random() * 3) * du, pv = o.full ? 0 : Math.floor(Math.random() * 3) * dv;
     const span = o.full ? 4 : 1;
-    this.list.push({
-      x, y, z, vx: o.vx ?? (Math.random() - 0.5) * 3, vy: o.vy ?? Math.random() * 3 + 1, vz: o.vz ?? (Math.random() - 0.5) * 3,
-      life: o.life ?? 0.6 + Math.random() * 0.5, max: 0, size: o.size ?? 0.09 + Math.random() * 0.05, grav: o.grav ?? 18,
-      u0: r[0] + pu, v0: r[1] + pv, u1: r[0] + pu + du * span, v1: r[1] + pv + dv * span,
-      c: o.color || [1, 1, 1], light: o.light ?? 1, glow: !!o.glow, drag: o.drag ?? 0.5, collide: o.collide !== false,
-    });
+    p.x = x; p.y = y; p.z = z;
+    p.vx = o.vx ?? (Math.random() - 0.5) * 3; p.vy = o.vy ?? Math.random() * 3 + 1; p.vz = o.vz ?? (Math.random() - 0.5) * 3;
+    p.life = o.life ?? 0.6 + Math.random() * 0.5; p.max = 0; p.size = o.size ?? 0.09 + Math.random() * 0.05; p.grav = o.grav ?? 18;
+    p.u0 = r[0] + pu; p.v0 = r[1] + pv; p.u1 = r[0] + pu + du * span; p.v1 = r[1] + pv + dv * span;
+    p.c = o.color || [1, 1, 1]; p.light = o.light ?? 1; p.blk = o.blk || 0; p.glow = !!o.glow; p.drag = o.drag ?? 0.5; p.collide = o.collide !== false;
   }
   update(dt, world) {
     const L = this.list;
     for (let i = L.length - 1; i >= 0; i--) {
       const p = L[i];
       p.life -= dt; p.max += dt;
-      if (p.life <= 0) { L.splice(i, 1); continue; }
+      if (p.life <= 0) { L[i] = L[L.length - 1]; L.pop(); this.free.push(p); continue; } // swap-remove
       p.vy -= p.grav * dt; const k = Math.pow(p.drag, dt); p.vx *= k; p.vz *= k;
       const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, nz = p.z + p.vz * dt;
       if (p.collide && world.isSolid(Math.floor(nx), Math.floor(ny), Math.floor(nz))) { p.vx *= 0.3; p.vz *= 0.3; p.vy = 0; }
@@ -246,10 +249,15 @@ class Renderer {
     else if (!on && this.post) { this.post.free(); this.post = null; }
   }
   // shadow quality: map size and how far around the player shadows reach
+  setShading(fast) { this.g.buildMain(fast); this.lite = fast; if (fast) this.setShadows('off'); else if (this.wantShadows) this.setShadows(this.wantShadows); }
   setShadows(q) {
-    const cfg = { low: [1024, 40], high: [2048, 64], ultra: [4096, 96] }[q];
+    this.wantShadows = q;
+    if (this.lite) q = 'off'; // the fast shader has no shadows
+    // [map size, reach in blocks, seconds between refreshes while nothing big changes]
+    const cfg = { low: [1024, 36, 0.25, 4], high: [2048, 64, 0.1, 3], ultra: [4096, 96, 0.05, 2] }[q];
     const sm = this.g.shadowMap(cfg ? cfg[0] : 0);
     this.shadowRadius = sm && cfg ? cfg[1] * Math.min(1, sm.size / cfg[0]) : 0;
+    this.shadowEvery = cfg ? cfg[2] : 0; this.shadowGap = cfg ? cfg[3] : 1; this.shadowLvp = null;
   }
   // poses every character once per frame; shadow and colour passes share the result
   poseCharacters(s) {
@@ -286,6 +294,16 @@ class Renderer {
     let x = [-L[1], L[0], 0]; const xl = Math.hypot(x[0], x[1]) || 1; x = [x[0] / xl, x[1] / xl, 0];
     const y = [L[1] * x[2] - L[2] * x[1], L[2] * x[0] - L[0] * x[2], L[0] * x[1] - L[1] * x[0]];
     const texel = (2 * R) / sm.size, dot = (a) => a[0] * c.x + a[1] * c.y + a[2] * c.z;
+    // reuse the last shadow map unless the player moved, the sun turned, terrain changed or it's due a refresh
+    const last = this.shadowLast, now = s.time;
+    this.shadowFrames = (this.shadowFrames || 0) + 1;
+    if (this.shadowLvp && last && !this.shadowStale && (now - last.t < this.shadowEvery || this.shadowFrames < this.shadowGap) &&
+      Math.hypot(c.x - last.x, c.z - last.z) < R * 0.12 && Math.abs(c.y - last.y) < 4 && L[0] * last.L[0] + L[1] * last.L[1] + L[2] * last.L[2] > 0.99999) {
+      this.shadowSkips = (this.shadowSkips || 0) + 1;
+      return this.shadowLvp;
+    }
+    this.shadowLast = { t: now, x: c.x, y: c.y, z: c.z, L: L.slice() }; this.shadowStale = false; this.shadowFrames = 0;
+    this.shadowDraws = (this.shadowDraws || 0) + 1;
     // snap to whole texels so shadow edges don't crawl as you move
     const px = Math.round(dot(x) / texel) * texel, py = Math.round(dot(y) / texel) * texel, pz = dot(L);
     const view = new Float32Array([x[0], y[0], L[0], 0, x[1], y[1], L[1], 0, x[2], y[2], L[2], 0, -px, -py, -pz, 1]);
@@ -309,7 +327,7 @@ class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     g.shadowEnd();
     this.shadowTexel = texel;
-    return lvp;
+    return (this.shadowLvp = lvp);
   }
   buildClouds(seed, mode) {
     if (this.clouds) this.g.free(this.clouds);
@@ -344,6 +362,9 @@ class Renderer {
     this.clouds = this.g.mesh(geo);
   }
   uploadChunk(chunk, layers) {
+    // terrain changed: redraw shadows, but only if the chunk is inside the area they cover
+    const sl = this.shadowLast, R = this.shadowRadius || 0;
+    if (!sl || Math.abs(chunk.cx * CS + 8 - sl.x) < R + 24 && Math.abs(chunk.cz * CS + 8 - sl.z) < R + 24) this.shadowStale = true;
     this.freeChunk(chunk);
     chunk.meshes = layers.map((L) => (L.idx.length ? this.g.mesh(L) : null));
     chunk.tris = layers.reduce((a, L) => a + L.idx.length / 3, 0);
@@ -505,6 +526,7 @@ class Renderer {
   }
   render(s) {
     const g = this.g, gl = g.gl, cv = this.canvas, o = s.opts;
+    g.calls = g.drawn || 0; g.drawn = 0; // draw calls in the last frame, for the F3 overlay
     this.poseCharacters(s);
     const lvp = this.shadowPass(s);
     if (this.post) this.post.begin(cv.width, cv.height);
@@ -523,28 +545,6 @@ class Renderer {
       blockCol: [1.35, 0.86, 0.5], glow: s.glow, sunDir: s.sunDir, skyTop: s.skyTop, skyHorizon: s.skyHorizon,
       shadowOn: lvp ? 1 : 0, shadowVP: lvp || g.I, shadowInfo: [this.shadowTexel || 0, lvp ? 1 / g.sm.size : 0, 0.0004] });
     g.light(1, 0);
-
-    // sky dome + celestial bodies
-    gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
-    if (!s.underwater) {
-      g.set({ mode: 1, skyTop: s.skyTop, skyHorizon: s.skyHorizon, sunDir: s.sunDir, glow: s.glow });
-      g.draw(this.skyBox, camT);
-      g.set({ mode: 2 });
-      gl.enable(gl.BLEND);
-      const skyRot = M4.mul(camT, M4.rotZ(s.sunAngle));
-      if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)], twinkle: 1 }); g.draw(this.stars, skyRot); g.set({ twinkle: 0 }); }
-      const sunM = M4.chain(skyRot, M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
-      if (!s.dim || s.dim === 'over') { // other dimensions have no sun or moon
-        g.set({ mode: 5, tint: [1, 0.85, 0.55, 0.35 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
-        g.set({ mode: 4, tint: [1, 0.96, 0.78, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
-        const moonM = M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
-        g.set({ mode: 5, tint: [0.7, 0.8, 1, 0.12 * (1 - s.rain) * s.night] }); g.draw(this.sunHalo, moonM);
-        g.set({ mode: 6, phase: s.moonPhase ?? 1, tint: [0.9, 0.93, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, moonM);
-      }
-      g.set({ mode: 2 });
-      gl.disable(gl.BLEND);
-    }
-    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
     // terrain, front to back for early depth rejection
     const fog = s.underwater ? [0, 16] : s.inLava ? [0, 3] : [s.fogNear, s.fogFar];
@@ -651,6 +651,29 @@ class Renderer {
     });
     if (np) { g.update(this.pMesh, this.pGeo, np * 6); g.draw(this.pMesh); }
     gl.enable(gl.CULL_FACE);
+
+    // sky dome + celestial bodies, drawn after the opaque world at the far plane so only the sky
+    // that actually shows gets shaded (no full-screen pass hidden behind terrain)
+    gl.disable(gl.CULL_FACE); gl.depthMask(false); g.set({ skyDepth: 1, fog: noFog });
+    if (!s.underwater) {
+      g.set({ mode: 1, skyTop: s.skyTop, skyHorizon: s.skyHorizon, sunDir: s.sunDir, glow: s.glow });
+      g.draw(this.skyBox, camT);
+      g.set({ mode: 2 });
+      gl.enable(gl.BLEND);
+      const skyRot = M4.mul(camT, M4.rotZ(s.sunAngle));
+      if (s.night > 0.02) { g.set({ tint: [1, 1, 1, s.night * (1 - s.rain)], twinkle: 1 }); g.draw(this.stars, skyRot); g.set({ twinkle: 0 }); }
+      const sunM = M4.chain(skyRot, M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
+      if (!s.dim || s.dim === 'over') { // other dimensions have no sun or moon
+        g.set({ mode: 5, tint: [1, 0.85, 0.55, 0.35 * (1 - s.rain)] }); g.draw(this.sunHalo, sunM);
+        g.set({ mode: 4, tint: [1, 0.96, 0.78, 1 - s.rain * 0.8] }); g.draw(this.sun, sunM);
+        const moonM = M4.chain(camT, M4.rotZ(s.sunAngle + Math.PI), M4.trans(250, 0, 0), M4.rotY(-Math.PI / 2));
+        g.set({ mode: 5, tint: [0.7, 0.8, 1, 0.12 * (1 - s.rain) * s.night] }); g.draw(this.sunHalo, moonM);
+        g.set({ mode: 6, phase: s.moonPhase ?? 1, tint: [0.9, 0.93, 1, 1 - s.rain * 0.8] }); g.draw(this.moon, moonM);
+      }
+      g.set({ mode: 2 });
+      gl.disable(gl.BLEND);
+    }
+    g.set({ skyDepth: 0, mode: 0, tint: [1, 1, 1, 1], fog }); gl.depthMask(true); gl.enable(gl.CULL_FACE);
 
     // clouds
     gl.enable(gl.BLEND);

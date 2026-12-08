@@ -6,8 +6,9 @@ const { app, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
-// Render through OpenGL, same as the Play launcher
-app.commandLine.appendSwitch('use-angle', 'gl');
+// Windows: render through OpenGL, same as the Play launcher. macOS: keep Chrome's default (Metal),
+// which is faster than Apple's deprecated OpenGL.
+if (process.platform !== 'darwin') app.commandLine.appendSwitch('use-angle', 'gl');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 
 // The game sits next to this folder on Windows and inside Voxelcraft.app on macOS
