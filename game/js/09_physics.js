@@ -95,44 +95,65 @@ function makeMob(type, x, y, z) {
   return {
     kind: 'mob', id: mobSerial++, type, x, y, z, vx: 0, vy: 0, vz: 0, w: T.w, h: T.h, hp: T.hp, yaw: Math.random() * Math.PI * 2,
     onGround: false, hitWall: false, liquid: null, hurt: 0, dead: 0, ai: 0, walking: false, attackCd: 0, walkPhase: 0,
-    kbx: 0, kbz: 0, burn: 0, panic: 0, angry: 0, sheared: false, regrow: 0, soundT: 4 + Math.random() * 12,
+    kbx: 0, kbz: 0, burn: 0, panic: 0, angry: 0, sheared: false, regrow: 0, soundT: 4 + Math.random() * 12, state: 'idle', stateT: 0,
   };
 }
-// returns 'attack' when the mob hits the player this frame
+// ── creature brains: an explicit state machine per mob ──
+//   idle ⇄ wander            (timers pick a new heading every few seconds)
+//   idle/wander → chase      (hostile, can see/reach you) · → kite for archers, who keep their distance
+//   any → flee               (struck animals bolt for a few seconds) · chase/kite/flee → wander/idle when it ends
+//   any → dead
+const MOB_STATES = ['idle', 'wander', 'flee', 'chase', 'kite', 'dead'];
+function setMobState(m, s) { if (m.state !== s) { m.state = s; m.stateT = 0; } }
+// returns 'attack' when the mob hits the player this step, 'shoot' when an archer fires
 function updateMob(world, m, dt, player, ctx) {
   const T = MOB_TYPES[m.type];
   let result = null;
-  if (m.dead > 0) { m.dead += dt; m.vx *= 0.9; m.vz *= 0.9; }
+  m.stateT = (m.stateT || 0) + dt;
+  if (m.dead > 0) { setMobState(m, 'dead'); m.dead += dt; m.vx *= 0.9; m.vz *= 0.9; }
   else {
     m.ai -= dt; m.attackCd -= dt; m.panic -= dt; m.angry -= dt;
     if (m.sheared) { m.regrow -= dt; if (m.regrow <= 0) m.sheared = false; }
     const dx = player.x - m.x, dz = player.z - m.z, dist = Math.hypot(dx, dz);
+    // transitions
     const hostileNow = T.hostile && (m.type !== 'spider' || ctx.dark || m.angry > 0);
-    const chase = hostileNow && ctx.canTarget && dist < (m.type === 'spider' ? 16 : 24) && Math.abs(player.y - m.y) < 8;
-    if (chase && T.ranged) {
-      // archers keep their distance and shoot when they can see you
-      m.yaw = Math.atan2(dx, dz); m.walking = dist > 10 || (dist < 5 && Math.random() < 0.5);
-      if (dist < 5) m.yaw += Math.PI;
-      if (dist < 17 && m.attackCd <= 0 && ctx.sees) { m.attackCd = 1.8 + Math.random() * 0.8; result = 'shoot'; }
-    } else if (chase) {
-      m.yaw = Math.atan2(dx, dz); m.walking = dist > 0.8;
-      if (m.type === 'spider' && m.onGround && dist < 4 && dist > 1.5 && m.attackCd <= 0.3 && Math.random() < dt * 2) { m.vy = 6.5; m.kbx = (dx / dist) * 5; m.kbz = (dz / dist) * 5; }
-      const reach = m.type === 'spider' ? 1.6 : 1.4;
-      if (dist < reach && Math.abs(player.y - m.y) < 1.7 && m.attackCd <= 0) { m.attackCd = 1.0; result = 'attack'; }
-    } else if (m.panic > 0) {
-      if (m.ai <= 0) { m.yaw += (Math.random() - 0.5) * 2; m.ai = 0.5; }
-      m.walking = true;
-    } else if (m.ai <= 0) {
-      m.ai = 2 + Math.random() * 4;
-      m.walking = Math.random() < 0.55;
-      if (m.walking) m.yaw = Math.random() * Math.PI * 2;
-      // villagers potter about their village and head home if they stray
-      if (m.home) {
-        const hx = m.home[0] - m.x, hz = m.home[1] - m.z;
-        if (Math.hypot(hx, hz) > 14) { m.walking = true; m.yaw = Math.atan2(hx, hz) + (Math.random() - 0.5) * 0.6; }
-        if (player && Math.hypot(player.x - m.x, player.z - m.z) < 3) { m.walking = false; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }
+    const sensed = hostileNow && ctx.canTarget && dist < (m.type === 'spider' ? 16 : 24) && Math.abs(player.y - m.y) < 8;
+    if (sensed) setMobState(m, T.ranged ? 'kite' : 'chase');
+    else if (m.panic > 0) setMobState(m, 'flee');
+    else if (m.state !== 'idle' && m.state !== 'wander') setMobState(m, m.walking ? 'wander' : 'idle');
+    // behaviour for the current state
+    switch (m.state) {
+      case 'kite': // archers keep their distance and shoot when they can see you
+        m.yaw = Math.atan2(dx, dz); m.walking = dist > 10 || (dist < 5 && Math.random() < 0.5);
+        if (dist < 5) m.yaw += Math.PI;
+        if (dist < 17 && m.attackCd <= 0 && ctx.sees) { m.attackCd = 1.8 + Math.random() * 0.8; result = 'shoot'; }
+        break;
+      case 'chase': {
+        m.yaw = Math.atan2(dx, dz); m.walking = dist > 0.8;
+        if (m.type === 'spider' && m.onGround && dist < 4 && dist > 1.5 && m.attackCd <= 0.3 && Math.random() < dt * 2) { m.vy = 6.5; m.kbx = (dx / dist) * 5; m.kbz = (dz / dist) * 5; }
+        const reach = m.type === 'spider' ? 1.6 : 1.4;
+        if (dist < reach && Math.abs(player.y - m.y) < 1.7 && m.attackCd <= 0) { m.attackCd = 1.0; result = 'attack'; }
+        break;
       }
+      case 'flee':
+        if (m.ai <= 0) { m.yaw += (Math.random() - 0.5) * 2; m.ai = 0.5; }
+        m.walking = true;
+        break;
+      default: // idle / wander
+        if (m.ai <= 0) {
+          m.ai = 2 + Math.random() * 4;
+          m.walking = Math.random() < 0.55;
+          if (m.walking) m.yaw = Math.random() * Math.PI * 2;
+          // villagers potter about their village and head home if they stray
+          if (m.home) {
+            const hx = m.home[0] - m.x, hz = m.home[1] - m.z;
+            if (Math.hypot(hx, hz) > 14) { m.walking = true; m.yaw = Math.atan2(hx, hz) + (Math.random() - 0.5) * 0.6; }
+            if (player && Math.hypot(player.x - m.x, player.z - m.z) < 3) { m.walking = false; m.yaw = Math.atan2(player.x - m.x, player.z - m.z); }
+          }
+          setMobState(m, m.walking ? 'wander' : 'idle');
+        }
     }
+    const chase = m.state === 'chase' || m.state === 'kite';
     // don't wander off cliffs
     if (m.walking && !chase && m.onGround) {
       const fx = Math.floor(m.x + Math.sin(m.yaw) * 0.9), fz = Math.floor(m.z + Math.cos(m.yaw) * 0.9), fy = Math.floor(m.y);
@@ -178,5 +199,5 @@ function updateDrop(world, d, dt, player, canTake) {
   if (d.onGround) { d.vx *= Math.pow(0.002, dt); d.vz *= Math.pow(0.002, dt); }
   return d.delay <= 0 && dist < 1.3;
 }
-Object.assign(globalThis, { GRAVITY, TERMINAL, sweepAxis, moveEntity, supportedAt, liquidAt, boxOverlapsBlock, rayEntity, MOB_TYPES, makeMob, updateMob, makeDrop, updateDrop });
+Object.assign(globalThis, { GRAVITY, TERMINAL, sweepAxis, moveEntity, supportedAt, liquidAt, boxOverlapsBlock, rayEntity, MOB_TYPES, MOB_STATES, setMobState, makeMob, updateMob, makeDrop, updateDrop });
 });

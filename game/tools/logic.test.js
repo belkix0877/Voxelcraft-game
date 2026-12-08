@@ -352,6 +352,39 @@ ok(fm.layers.every((L) => L.idx.every((v) => v < L.pos.length / 3)), 'v4 mesh in
   let threw = false; try { V.itemRef('NOT_A_THING'); } catch (e) { threw = true; } ok(threw, 'unknown data names are an error');
 }
 
+// mob AI state machine (09_physics.js)
+{
+  const P = { x: sp.x, y: sp.h + 1, z: sp.z }, ctxOn = { canTarget: true, dark: true, sees: true, dt: 0.05 }, ctxOff = { canTarget: false, dark: false, sees: false, dt: 0.05 };
+  const z = V.makeMob('zombie', P.x + 4, P.y, P.z);
+  ok(z.state === 'idle', 'mob AI: new mobs start idle');
+  V.updateMob(w, z, 0.05, P, ctxOn); ok(z.state === 'chase', 'mob AI: hostile near the player chases');
+  V.updateMob(w, z, 0.05, P, ctxOff); ok(z.state === 'idle' || z.state === 'wander', 'mob AI: losing the target goes back to idle/wander');
+  const sk = V.makeMob('skeleton', P.x + 8, P.y, P.z); V.updateMob(w, sk, 0.05, P, ctxOn); ok(sk.state === 'kite', 'mob AI: archers kite');
+  const pig = V.makeMob('pig', P.x + 3, P.y, P.z); pig.panic = 2; V.updateMob(w, pig, 0.05, P, ctxOn); ok(pig.state === 'flee' && pig.walking, 'mob AI: struck animals flee');
+  const sp2 = V.makeMob('spider', P.x + 4, P.y, P.z); V.updateMob(w, sp2, 0.05, P, Object.assign({}, ctxOn, { dark: false })); ok(sp2.state !== 'chase', 'mob AI: spiders ignore you in daylight');
+  z.dead = 0.01; V.updateMob(w, z, 0.05, P, ctxOn); ok(z.state === 'dead', 'mob AI: dead is a state');
+  ok([z, sk, pig, sp2].every((m) => V.MOB_STATES.includes(m.state)), 'mob AI: states come from MOB_STATES');
+}
+
+// spawn manager (17_spawn.js) driven by data/spawns.js
+{
+  vm.runInContext('globalThis.setSlimeSize = (m, s) => { m.size = s; }; globalThis.spawnBoss = () => {};', ctx);
+  vm.runInContext(fs.readFileSync(path.join(dir, '17_spawn.js'), 'utf8'), ctx, { filename: '17_spawn.js' });
+  const Sp = V.Spawner, P = { x: sp.x, y: sp.h + 1, z: sp.z };
+  const far = V.makeMob('zombie', P.x + 100, P.y, P.z), near = V.makeMob('pig', P.x + 5, P.y, P.z), farPig = V.makeMob('pig', P.x + 100, P.y, P.z);
+  const kept = Sp.despawn([far, near, farPig], P, 'normal');
+  ok(kept.includes(near) && kept.includes(farPig) && !kept.includes(far), 'spawner: hostiles despawn beyond 72 blocks, animals stay to 110');
+  ok(!Sp.despawn([V.makeMob('zombie', P.x + 3, P.y, P.z)], P, 'peaceful').length, 'spawner: peaceful removes hostiles');
+  const mobs = [], seen = [];
+  const off = V.Events.on('mob:spawned', (e) => seen.push(e.group));
+  for (let i = 0; i < 60; i++) { Sp.timer = 0; Sp.update(1, { world: w, player: P, mobs, difficulty: 'normal', bosses: {}, light: () => 0 }); }
+  off();
+  const hostile = mobs.filter((m) => V.MOB_TYPES[m.type].hostile).length;
+  ok(hostile > 0 && hostile <= 10, 'spawner: night spawns respect the cap (' + hostile + ')');
+  ok(seen.length === mobs.length, 'spawner: every spawn is announced');
+  ok(mobs.every((m) => Math.hypot(m.x - P.x, m.z - P.z) <= 57), 'spawner: spawns stay within range');
+}
+
 // event bus, state machine and layering rules (PROJECT_RULES.md)
 {
   const E = V.Events, got = [];

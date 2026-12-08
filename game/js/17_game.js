@@ -14,7 +14,7 @@ const G = {
   time: 0.03, day: 1, container: null, cursor: null, freeLook: false, debug: false, hideHud: false,
   player: null, spawn: null, previewSeed: 0, orbit: 0, worldId: null, worldName: '', created: 0, rules: { difficulty: 'normal', keepInventory: true },
   brk: { key: '', p: 0, cd: 0, snd: 0 }, useCd: 0, atkCd: 0, swingT: 0, bob: 0, equip: 0, target: null, mobTarget: null,
-  spawnT: 0, saveT: 0, lastSpace: 0, lastFwd: 0, sprintLatch: false, fps: 60, frameMs: 16, dynScale: 1, perfT: 0, perfFrames: 0, perfMs: 0,
+  saveT: 0, lastSpace: 0, lastFwd: 0, sprintLatch: false, fps: 60, frameMs: 16, dynScale: 1, perfT: 0, perfFrames: 0, perfMs: 0,
   weather: { rain: 0, target: 0, timer: 400, flash: 0, thunderT: 0, drops: [] }, stats: { crafted: 0, mined: 0 }, gpu: null, sleeping: 0, stepDist: 0,
   colCache: new Map(),
 };
@@ -27,6 +27,7 @@ const heldStack = () => G.inv.slots[G.sel];
 const sfx = (name, opts) => Events.emit('sfx', { name, opts });
 const toast = (text, id, warn) => Events.emit('toast', { text, id, warn });
 const hud = (what, data) => Events.emit('hud:' + what, data || {});
+const shake = (amount) => Events.emit('camera:shake', { amount });
 function newPlayer(x, y, z) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, w: 0.6, h: 1.8, yaw: 0, pitch: 0, onGround: false, hitWall: false, liquid: null,
     health: 20, hunger: 20, exh: 0, regenT: 0, air: 10, maxAir: 10, drownT: 0, fallStart: y, flying: false, kbx: 0, kbz: 0, fov: 0,
@@ -576,7 +577,7 @@ function damage(amount, cause, opts = {}) {
   }
   P.health = Math.max(0, P.health - amount);
   P.exh += 0.1;
-  hud('hurt'); hud('vitals'); sfx('hurt');
+  hud('hurt'); hud('vitals'); sfx('hurt'); shake(Math.min(0.7, 0.15 + amount * 0.05));
   if (P.health <= 0) die(cause);
 }
 function die(cause) {
@@ -717,7 +718,7 @@ function spawnBoss(type, x, y, z) {
   const m = makeMob(type, x, y, z), T = MOB_TYPES[type];
   m.maxHp = T.hp; m.state = 'idle'; m.fireCd = 3; m.sumCd = 8; m.slamCd = 9; m.spitCd = 4; m.diveCd = 8; m.ang = 0; m.vel = [0, 0, 0]; m.trail = []; m.segs = [];
   G.mobs.push(m);
-  sfx('roar', { vol: 1 }); toast(`${T.name} awakens!`);
+  sfx('roar', { vol: 1 }); toast(`${T.name} awakens!`); shake(0.6);
   return m;
 }
 function shootBolt(kind, x, y, z, tx, ty, tz, speed, dmg) {
@@ -1278,7 +1279,7 @@ function updateGun(dt) {
 function fireGun(s, spec, g) {
   const P = G.player, w = G.world;
   if (magOf(s) <= 0) { sfx('dryfire'); g.cd = 0.3; startReload(); return; }
-  s.mag = magOf(s) - 1; g.cd = spec.rate; g.inspect = 0;
+  s.mag = magOf(s) - 1; g.cd = spec.rate; g.inspect = 0; shake(spec.recoil * 2.5);
   if (spec.pump) g.pump = 0.55;
   const d = lookDir(P), ex = P.x, ey = eyeY(P), ez = P.z;
   const moving = Math.hypot(P.vx, P.vz) > 1;
@@ -1414,73 +1415,9 @@ function updateMobs(dt) {
     m.soundT -= dt;
     if (m.soundT <= 0 && !m.dead) { m.soundT = 6 + Math.random() * 14; sfx(m.type, { pos: [m.x, m.y + 1, m.z], vol: 0.7 }); }
   }
-  G.mobs = G.mobs.filter((m) => {
-    const d = Math.hypot(m.x - P.x, m.z - P.z);
-    if (MOB_TYPES[m.type].boss) return m.dead < 1.6 && d < 220;
-    if (MOB_TYPES[m.type].hostile && (diff === 'peaceful' || d > 72)) return false;
-    return m.dead < 0.8 && d < 110 && m.y > -20;
-  });
-  G.spawnT -= dt;
-  if (G.spawnT > 0) return;
-  G.spawnT = 1;
-  // villagers live in their village: spawn them when you come near and none are about
-  if (w.genVer > 1 && w.dim === 'over') for (const v of villagesNear(w.gen, P.x - 72, P.z - 72, P.x + 72, P.z + 72)) {
-    if (Math.hypot(v.x - P.x, v.z - P.z) > 72 || !w.isReady(v.x, v.z) || G.mobs.some((m) => m.village === v.id)) continue;
-    for (const r of villageResidents(v)) {
-      const x = Math.floor(r.x), z = Math.floor(r.z);
-      if (!w.isReady(x, z)) continue;
-      const y = w.surfaceY(x, z) + 1, m = makeMob('villager', r.x, y, r.z);
-      Object.assign(m, { prof: r.prof, home: [v.x, v.z], village: v.id, vi: r.vi, trades: villagerTrades(r.prof, v.id, r.vi) });
-      G.mobs.push(m);
-    }
-  }
-  const count = (hostile) => G.mobs.filter((m) => MOB_TYPES[m.type].hostile === hostile).length;
-  const pick = (pairs) => { let r = Math.random(); for (const [t, p] of pairs) { if ((r -= p) <= 0) return t; } return pairs[0][0]; };
-  // the Void Wyrm guards the Skyreach's home island until it is beaten
-  if (w.dim === 'sky' && !G.bosses.wyrm && Math.hypot(P.x, P.z) < 110 && !G.mobs.some((m) => m.type === 'wyrm')) spawnBoss('wyrm', 42, 54, 0);
-  if (w.dim !== 'over') { // the other dimensions have their own creatures, day or night
-    if (diff === 'peaceful' || count(true) >= (w.dim === 'ember' ? 9 : 6)) return;
-    for (let i = 0; i < 6; i++) {
-      const a = Math.random() * Math.PI * 2, d = 16 + Math.random() * 24;
-      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
-      if (!w.isReady(x, z)) continue;
-      const y = w.surfaceY(x, z) + 1, ground = w.getBlock(x, y - 1, z);
-      if (y < 3 || w.getBlock(x, y, z) || w.getBlock(x, y + 1, z) || !T_SOLID[ground] || ground === B.LAVA) continue;
-      const type = w.dim === 'ember' ? (Math.random() < 0.7 ? 'imp' : 'skeleton') : 'stalker';
-      G.mobs.push(makeMob(type, x + 0.5, type === 'imp' ? y + 1.5 : y, z + 0.5));
-      break;
-    }
-    return;
-  }
-  if (count(false) < 10) {
-    for (let i = 0; i < 4; i++) {
-      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 32;
-      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
-      if (!w.isReady(x, z)) continue;
-      const y = w.surfaceY(x, z);
-      if (w.getBlock(x, y, z) !== B.GRASS || w.light(x, y + 1, z).sky < 12) continue;
-      const type = pick([['pig', 0.4], ['cow', 0.3], ['sheep', 0.3]]);
-      const herd = 1 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < herd; k++) { const hx = x + Math.floor(Math.random() * 3) - 1, hz = z + Math.floor(Math.random() * 3) - 1, hy = w.surfaceY(hx, hz); if (w.getBlock(hx, hy + 1, hz) === 0 && w.getBlock(hx, hy + 2, hz) === 0 && T_SOLID[w.getBlock(hx, hy, hz)]) G.mobs.push(makeMob(type, hx + 0.5, hy + 1, hz + 0.5)); }
-      break;
-    }
-  }
-  if (diff !== 'peaceful' && count(true) < 10) {
-    for (let i = 0; i < 8; i++) {
-      const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 24;
-      const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
-      if (!w.isReady(x, z)) continue;
-      const surf = w.surfaceY(x, z);
-      const y = Math.random() < 0.5 ? surf + 1 : clamp(Math.floor(P.y + (Math.random() - 0.5) * 32), 2, surf);
-      if (w.getBlock(x, y, z) !== 0 || w.getBlock(x, y + 1, z) !== 0 || !T_SOLID[w.getBlock(x, y - 1, z)] || w.getBlock(x, y - 1, z) === B.LEAVES) continue;
-      if (effectiveLight(x, y, z) > 6) continue;
-      const type = pick([['zombie', 0.42], ['spider', 0.24], ['skeleton', 0.24], ['slime', 0.1]]);
-      const mob = makeMob(type, x + 0.5, y, z + 0.5);
-      if (type === 'slime') setSlimeSize(mob, 2);
-      G.mobs.push(mob);
-      break;
-    }
-  }
+  // appearing and disappearing is the spawn manager's job (17_spawn.js, data/spawns.js)
+  G.mobs = Spawner.despawn(G.mobs, P, diff);
+  Spawner.update(dt, { world: w, player: P, mobs: G.mobs, difficulty: diff, bosses: G.bosses, light: effectiveLight });
 }
 function updateDrops(dt) {
   const P = G.player, w = G.world;
@@ -1560,7 +1497,7 @@ function updateWeather(dt, cam) {
   W.rain += (W.target - W.rain) * (1 - Math.exp(-dt / 8));
   if (W.rain > 0.85 && G.state === 'play') {
     W.thunderT -= dt;
-    if (W.thunderT <= 0) { W.thunderT = 25 + Math.random() * 50; W.flash = 1; setTimeout(() => sfx('thunder', { vol: 0.9 }), 400 + Math.random() * 1600); }
+    if (W.thunderT <= 0) { W.thunderT = 25 + Math.random() * 50; W.flash = 1; setTimeout(() => { sfx('thunder', { vol: 0.9 }); shake(0.25); }, 400 + Math.random() * 1600); }
   }
   W.flash = Math.max(0, W.flash - dt * 3);
   const want = !S.weather || W.rain < 0.05 ? 0 : Math.floor((S.particles === 'reduced' ? 450 : 1100) * W.rain);
@@ -1717,6 +1654,18 @@ function frame(now) {
   } else G.acc = 0;
   interpolated(alpha, () => render(dt, t0));
 }
+// camera shake: hits, gunfire, roars and thunder add trauma, which decays; the offset grows with
+// trauma² and follows smooth waves, so small knocks stay subtle. View bobbing off turns it off.
+const Shake = { trauma: 0 };
+Events.on('camera:shake', ({ amount }) => { Shake.trauma = Math.min(1, Shake.trauma + amount); });
+function applyShake(cam, dt, t) {
+  if (Shake.trauma <= 0) return cam;
+  const k = Settings.d.bob ? Shake.trauma * Shake.trauma : 0;
+  Shake.trauma = Math.max(0, Shake.trauma - dt * 1.5);
+  if (!k) return cam;
+  const n = (f, o) => Math.sin(t * f + o) * 0.6 + Math.sin(t * f * 2.3 + o * 1.7) * 0.4;
+  return Object.assign({}, cam, { yaw: cam.yaw + n(23, 1) * 0.035 * k, pitch: cam.pitch + n(29, 4) * 0.035 * k, x: cam.x + n(31, 7) * 0.06 * k, y: cam.y + n(37, 2) * 0.06 * k });
+}
 function render(dt, t0) {
   const S = Settings.d, r = G.renderer, w = G.world;
   G.sky = skyState();
@@ -1740,6 +1689,7 @@ function render(dt, t0) {
     const bobY = S.bob && P.onGround && !G.view ? Math.sin(G.bob * 2) * 0.035 : 0;
     cam = { x: P.x, y: eyeY(P) + bobY, z: P.z, yaw: P.yaw, pitch: P.pitch };
     if (G.view) cam = thirdPersonCam(cam, G.view);
+    cam = applyShake(cam, dt, G.renderTime);
     const hs = heldStack(); held = hs ? hs.id : 0; showHand = true;
   }
   updateWeather(dt, cam);
