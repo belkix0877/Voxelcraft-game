@@ -896,14 +896,14 @@ function updateUse(dt) {
   if (held && GUNS[held.id]) return; // right-click aims a gun (see updateGun)
   // the skateboard: hop on, hop off, or spin it in the air
   if (held && held.id === I.SKATEBOARD) {
-    Input.keys.delete(Settings.d.keys.use);
+    Input.release(Settings.d.keys.use);
     if (G.board) { if (P.onGround) dismount(); else boardTrick('360 Shuvit', 0.5); }
     else if (P.onGround && !P.liquid) { G.board = { heading: P.yaw, speed: Math.hypot(P.vx, P.vz), air: [], cur: null, lastY: P.y }; sfx('land', { vol: 0.5 }); toast('Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab'); }
     return;
   }
   // talk to a villager to trade
   if (G.mobTarget && G.mobTarget.type === 'villager' && !G.mobTarget.dead) {
-    Input.keys.delete(Settings.d.keys.use);
+    Input.release(Settings.d.keys.use);
     const m = G.mobTarget; m.walking = false; m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.ai = 4;
     sfx('villager', { pos: [m.x, m.y + 1.5, m.z] });
     openContainer('trade', { villager: m });
@@ -916,7 +916,7 @@ function updateUse(dt) {
   }
   const t = G.target;
   if (t && BLOCKS[t.id].interact && !(P.sneak && held)) {
-    Input.keys.delete(Settings.d.keys.use);
+    Input.release(Settings.d.keys.use);
     const k = `${t.x},${t.y},${t.z}`, kind = BLOCKS[t.id].interact;
     if (kind === 'table') openContainer('table');
     else if (kind === 'gunsmith') openContainer('gunsmith');
@@ -1179,6 +1179,10 @@ function updatePlayer(dt) {
   // landing, fall damage, splashes
   if (P.onGround || P.liquid || P.flying) {
     const fall = P.fallStart - P.y;
+    if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > 0.6 && !G.board) { // touchdown: a footstep on whatever you land on, louder the further you fell
+      const under = G.world.getBlock(Math.floor(P.x), Math.floor(P.y - 0.2), Math.floor(P.z));
+      if (under) sfx('step', { mat: BLOCKS[under].sound, vol: Math.min(1, 0.45 + fall * 0.08) });
+    }
     if (!wasGround && P.onGround && !P.liquid && !P.flying && fall > PL.safeFall) damage(Math.floor(fall - 3), 'You hit the ground too hard.', { raw: true });
     if (P.liquid === 'water' && fall > 2) { sfx('splash', { vol: Math.min(1, fall / 8) }); burst(P.x, P.y + 0.3, P.z, TILE.water, 10, { vy: 4 }); }
     P.fallStart = P.y;
@@ -1572,12 +1576,12 @@ function skyState() {
   const low = smoothstep(0, 0.35, h), clear = 1 - rain * 0.8;
   const sunK = 1.3 * smoothstep(-0.03, 0.1, h) * clear;
   const moonPhase = 1 - 2 * (((G.day - 1) % 8) / 8);
-  const moonK = smoothstep(-0.03, 0.12, -h) * clear * (0.4 + 0.6 * Math.abs(moonPhase));
+  const moonK = smoothstep(-0.03, 0.12, -h) * Math.max(clear, 0.45) * (0.45 + 0.55 * Math.abs(moonPhase)); // clouds dim the moon but never black it out
   const lightDir = h >= 0 ? sunDir : sunDir.map((v) => -v);
   const lightCol = h >= 0 ? [sunK, sunK * lerp(0.52, 0.94, low), sunK * lerp(0.28, 0.84, low)] : [0.15 * moonK, 0.19 * moonK, 0.3 * moonK];
   // ambient light from the sky dome, and a warmer, dimmer bounce from the ground
   const dayK = smoothstep(-0.08, 0.22, h);
-  let ambSky = [0.025, 0.035, 0.075].map((v, i) => lerp(v, [0.34, 0.41, 0.56][i], dayK));
+  let ambSky = [0.04, 0.055, 0.1].map((v, i) => lerp(v, [0.34, 0.41, 0.56][i], dayK)); // night sky glow keeps the land readable
   ambSky = ambSky.map((v, i) => lerp(v, [0.5, 0.4, 0.36][i] * dayK, duskAmt * 0.35));
   ambSky = gray(ambSky, rain * 0.6).map((v) => v * (1 - rain * 0.2) + f * 0.8);
   const ambGround = ambSky.map((v, i) => v * [0.55, 0.5, 0.42][i]);
@@ -1649,7 +1653,7 @@ function frame(now) {
   if (G.player && GameState.simulating) {
     // at most MAX_STEPS per frame: below ~12 fps the game slows down instead of spiralling
     G.acc = Math.min((G.acc || 0) + raw, STEP * MAX_STEPS);
-    while (G.acc >= STEP && GameState.simulating && G.player) { snapshotMovers(); step(STEP); G.acc -= STEP; }
+    while (G.acc >= STEP && GameState.simulating && G.player) { snapshotMovers(); step(STEP); Input.endStep(); G.acc -= STEP; }
     alpha = clamp(G.acc / STEP, 0, 1);
   } else G.acc = 0;
   interpolated(alpha, () => render(dt, t0));

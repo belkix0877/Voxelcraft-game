@@ -11,7 +11,8 @@ Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
 | Path | What's in it |
 | --- | --- |
 | `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_spawn.js`), `data/` and `tools/logic.test.js` |
-| `game/data/*.js` | Tuning as plain data: player movement, graphics presets, world generation, mobs, guns, loot, trades, spawning |
+| `game/data/*.js` | Tuning as plain data: player movement, graphics presets, world generation, mobs, guns, loot, trades, spawning, and the recorded sound effects (`sounds.js`, credits in `SOUND_CREDITS.md`) |
+| `tools/build_sounds.py` | Rebuilds `game/data/sounds.js` from the CC0 sound packs (needs Python 3, NumPy and ffmpeg) |
 | `game/js/03_*.js` | World generation: terrain, structures and villages, the two extra dimensions |
 | `game/js/12_*.js`, `13_render.js` | Rendering: WebGL, lighting and shadow shaders, character models, post effects |
 | `platform/windows/` | `Play.bat`, the desktop shortcut installer, `launcher.ini`, the icon and the Windows README |

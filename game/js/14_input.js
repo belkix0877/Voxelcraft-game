@@ -13,6 +13,8 @@ const isField = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT') &&
 
 const Input = {
   keys: new Set(),
+  // presses since the last simulation step: a tap shorter than one step still counts once
+  taps: new Set(),
   capture: null, // fn(code) → true when it took the key (key rebinding in the settings screen)
   canvas: null,
   init(canvas) {
@@ -42,10 +44,13 @@ const Input = {
     addEventListener('keyup', (e) => { this.keys.delete(e.code); Events.emit('input:keyup', { code: e.code }); });
     addEventListener('blur', () => { this.clear(); Events.emit('input:blur', {}); });
   },
-  held(action) { return this.keys.has(Settings.d.keys[action]); },
-  holding(code) { return this.keys.has(code); },
-  hold(code, ctrlClick) { this.keys.add(code); if (ctrlClick) this.ctrlClick = true; },
-  clear() { this.keys.clear(); this.ctrlClick = false; },
+  held(action) { const c = Settings.d.keys[action]; return this.keys.has(c) || this.taps.has(c); },
+  holding(code) { return this.keys.has(code) || this.taps.has(code); },
+  hold(code, ctrlClick) { this.keys.add(code); this.taps.add(code); if (ctrlClick) { this.ctrlClick = true; this.taps.add('Mouse2'); } },
+  // called after every fixed simulation step
+  endStep() { this.taps.clear(); },
+  release(code) { this.keys.delete(code); this.taps.delete(code); },
+  clear() { this.keys.clear(); this.taps.clear(); this.ctrlClick = false; },
   // lets go of the mouse; true if it was grabbed
   unlock() { if (!document.pointerLockElement) return false; document.exitPointerLock(); return true; },
   get locked() { return !!this.canvas && document.pointerLockElement === this.canvas; },

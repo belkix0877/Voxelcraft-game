@@ -1,4 +1,4 @@
-# Voxelcraft 5.2
+# Voxelcraft 5.3
 
 A block-building survival sandbox that runs from a plain folder on Windows. Nothing to install, no admin rights, no internet connection.
 
@@ -16,7 +16,7 @@ See the README next to Voxelcraft.app for how to launch the game on macOS.
 
 **Controls:** mouse sensitivity, invert Y, auto-jump, and every key and mouse button can be rebound. Click a binding, then press the new key or button. Picking a key that's already used swaps the two.
 
-**Audio:** master, music, sound effects and ambience volumes. Every sound and the background music is synthesized live by the game, with no audio files. Footsteps and digging are built from dozens of tiny grains of noise per step, so gravel crunches and wood knocks. Caves echo, birds sing during the day and crickets chirp at night.
+**Audio:** master, music, sound effects and ambience volumes. Footsteps, digging, doors, splashes, monsters and guns use real recordings (all CC0, listed in `data/SOUND_CREDITS.md`); the music, ambience and everything else is synthesized live by the game. Caves echo, birds sing during the day and crickets chirp at night.
 
 **Gameplay:** difficulty and keep-inventory for the current world, auto-collect for mined blocks, coordinates display and interface size.
 
@@ -99,6 +99,11 @@ Run the engine tests with `node tools/logic.test.js`.
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.3:**
+  - **Real sound effects:** footsteps now sound different on stone, grass, sand, gravel, snow and wood, and so do digging, breaking and placing. Doors creak, water splashes, explosions boom, shamblers growl, sheep bleat, and guns use real gunshot recordings (muffled when suppressed). Landing from a jump makes a footstep, and menu buttons click. Every recording is CC0 (public domain); see `data/SOUND_CREDITS.md`. Music and ambience are still made live by the game.
+  - **More detailed blocks:** crafting tables, furnaces (with a glowing firebox), chests, beds, ladders, doors and glass are repainted at double resolution, as are flowers, tall grass and saplings. Grass, snow and sand have more natural detail.
+  - **Nights are easier to see:** moonlight and the night sky give a little more light, and rain no longer blacks out the moon completely.
+  - **Fixes:** quick clicks and taps are no longer missed when the frame rate is low.
 - **5.2:**
   - **Runs faster on Macs and low-end PCs:** the sky no longer redraws behind the whole world, shadows are reused between frames instead of redrawn every frame, and particles are recycled. Medium and High run about 25–30% faster, and Low now draws a sharper picture at the same speed.
   - **Retina and 4K screens:** a new High-resolution screens setting (Full sharpness, Balanced, Performance) caps how many pixels are drawn before scaling up, a big speed-up on laptops. Dynamic resolution now adjusts more smoothly.

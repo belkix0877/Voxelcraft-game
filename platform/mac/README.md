@@ -1,4 +1,4 @@
-# Voxelcraft 5.2 for macOS
+# Voxelcraft 5.3 for macOS
 
 A block-building survival sandbox. Nothing to install, no admin password, no internet connection.
 

@@ -7,6 +7,8 @@ const UI = {
   glyph: {},
   init(atlas) {
     this.atlas = atlas;
+    // every menu button clicks (segmented choices and settings tabs make their own sound)
+    document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button.btn'); if (b && !b.closest('.seg')) Events.emit('sfx', { name: 'click', opts: { vol: 0.6 } }); });
     // menu keys: the UI hears input first and swallows what belongs to its screens
     Input.capture = (code) => this.captureKey(code);
     Events.on('input:text', ({ code }) => { if (code === 'Enter' && this.current === 'scr-create') $('btnCreateGo').click(); });

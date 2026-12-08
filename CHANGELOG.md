@@ -2,6 +2,11 @@
 
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
+- **5.3:**
+  - **Real sound effects:** footsteps now sound different on stone, grass, sand, gravel, snow and wood, and so do digging, breaking and placing. Doors creak, water splashes, explosions boom, shamblers growl, sheep bleat, and guns use real gunshot recordings (muffled when suppressed). Landing from a jump makes a footstep, and menu buttons click. Every recording is CC0 (public domain); see `data/SOUND_CREDITS.md`. Music and ambience are still made live by the game.
+  - **More detailed blocks:** crafting tables, furnaces (with a glowing firebox), chests, beds, ladders, doors and glass are repainted at double resolution, as are flowers, tall grass and saplings. Grass, snow and sand have more natural detail.
+  - **Nights are easier to see:** moonlight and the night sky give a little more light, and rain no longer blacks out the moon completely.
+  - **Fixes:** quick clicks and taps are no longer missed when the frame rate is low.
 - **5.2:**
   - **Runs faster on Macs and low-end PCs:** the sky no longer redraws behind the whole world, shadows are reused between frames instead of redrawn every frame, and particles are recycled. Medium and High run about 25–30% faster, and Low now draws a sharper picture at the same speed.
   - **Retina and 4K screens:** a new High-resolution screens setting (Full sharpness, Balanced, Performance) caps how many pixels are drawn before scaling up, a big speed-up on laptops. Dynamic resolution now adjusts more smoothly.
