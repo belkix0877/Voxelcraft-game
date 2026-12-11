@@ -1,0 +1,390 @@
+class_name MobManager
+extends Node3D
+## Owns every creature and arrow in the world: ticks their AI and physics on the fixed 60 Hz step
+## (only while Game.simulating(); everything freezes otherwise), runs the Spawner, and is the one door
+## gameplay uses to reach creatures (a direct call, see PLAN.md "Contracts between systems"):
+##
+##   setup(world, player)                      once, after adding the node to the scene
+##   raycast(origin, dir, max_dist)            {} or {"mob": Mob, "dist": float} — nearest living mob hit
+##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
+##                                             from `from`, flash, sound; true if it died
+##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
+##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
+##   save_data() -> Array / load_data(Array)   JSON-safe
+##   clear()
+##   shoot_arrow(origin, target, owner, dmg) / launch_arrow(origin, velocity, owner, dmg)   (the bow later)
+##
+## Events sent: player_damage {amount, cause, from}, spawn_drop {id, count, pos}, sfx, mob_killed
+## {type, pos, by_player}.
+
+const MAX_MOBS := 48            # hard cap over all groups (spawns.json caps are per group)
+const SIM_RADIUS := 72.0        # beyond this (blocks, either axis) creatures stand still (bosses always act)
+const DIFF_MUL := {"peaceful": 0.0, "easy": 0.6, "normal": 1.0, "hard": 1.5}
+const ANIMAL_VOICES := ["pig", "cow", "sheep"]
+## per-type scripts for creatures that need their own brain (stage 3: imp, stalker, villager, bosses)
+static var TYPE_SCRIPTS := {}
+
+var world: VoxelWorld
+var player: Player
+var mobs: Array[Mob] = []
+var arrows: Array[Arrow] = []
+var spawner: Spawner
+var fx: MobFx
+var ctx := Mob.Ctx.new()
+var spawning := true            # tests switch the spawner off
+var _amb_t := 0.0
+
+static var _defs := {}
+static var _drops := {}         # type -> [[id, min, max, chance, cond], ...]
+
+static func defs() -> Dictionary:
+	if _defs.is_empty():
+		_defs = Data.tables.get("mobs", {})
+	return _defs
+
+## a mob's drop table with keys resolved to ids (items first, then blocks)
+static func drop_table(type: String) -> Array:
+	if _drops.has(type):
+		return _drops[type]
+	var out := []
+	for e: Array in defs().get(type, {}).get("drops", []):
+		var key := String(e[0])
+		var id := int(Data.item_ids.get(key, Data.block_ids.get(key, -1)))
+		if id < 0:
+			push_warning("MobManager: unknown drop %s for %s" % [key, type])
+			continue
+		out.append([id, int(e[1]), int(e[2]), float(e[3]) if e.size() > 3 else 1.0, String(e[4]) if e.size() > 4 else ""])
+	_drops[type] = out
+	return out
+
+func _init() -> void:
+	name = "Mobs"
+
+func setup(w: VoxelWorld, p: Player) -> void:
+	world = w
+	player = p
+	spawner = Spawner.new()
+	ctx.world = w
+	ctx.manager = self
+	ctx.player = p
+	if fx == null:
+		fx = MobFx.new()
+		add_child(fx)
+
+# ── the tick ──
+func _physics_process(dt: float) -> void:
+	if world == null or player == null or not Game.simulating():
+		return
+	tick(dt)
+
+func _fill_ctx() -> void:
+	ctx.feet = player.position
+	ctx.eye = player.eye_position()
+	var diff := Game.difficulty()
+	ctx.can_target = not player.creative and Game.state != Game.State.DEAD and diff != "peaceful"
+	ctx.daylight = Game.daylight
+	ctx.dmul = float(DIFF_MUL.get(diff, 1.0))
+
+## one fixed step of every creature and arrow (tests call this directly)
+func tick(dt: float) -> void:
+	_fill_ctx()
+	var p := player.position
+	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
+	for i in n:
+		var m := mobs[i]
+		if m.dead >= 1.0:
+			continue
+		if not world.is_ready_at(floori(m.body.pos.x), floori(m.body.pos.z)):
+			continue
+		var far := maxf(absf(m.body.pos.x - p.x), absf(m.body.pos.z - p.z))
+		var boss := bool(m.def.get("boss", false))
+		if not boss and far > SIM_RADIUS:
+			continue
+		# far creatures think and move less often, in bigger steps
+		m.tick_every = 1 if boss or far < 32.0 or m.dead > 0.0 else (2 if far < 56.0 else 3)
+		m._since += 1
+		m._acc += dt
+		if m._since >= m.tick_every:
+			m.tick(m._acc, ctx)
+			m._since = 0
+			m._acc = 0.0
+	for i in range(mobs.size() - 1, -1, -1):
+		if mobs[i].dead >= 1.0:
+			var m := mobs[i]
+			mobs.remove_at(i)
+			m.queue_free()
+	for i in range(arrows.size() - 1, -1, -1):
+		var a := arrows[i]
+		if not a.tick(dt, self):
+			arrows.remove_at(i)
+			a.queue_free()
+	if spawning:
+		spawner.update(dt, self)
+
+func _process(dt: float) -> void:
+	# creatures are lit like the terrain: copy its sky ambient and brightness when they change
+	_amb_t -= dt
+	if _amb_t <= 0.0 and world != null and not world._materials.is_empty():
+		_amb_t = 0.2
+		var m := world._materials[0] as ShaderMaterial
+		var amb_v = m.get_shader_parameter("sky_ambient")
+		var br_v = m.get_shader_parameter("brightness")
+		var amb: Color = amb_v if amb_v is Color else MobModel.shared_ambient
+		var br: float = float(br_v) if br_v != null else MobModel.shared_brightness
+		if not amb.is_equal_approx(MobModel.shared_ambient) or not is_equal_approx(br, MobModel.shared_brightness):
+			MobModel.shared_ambient = amb
+			MobModel.shared_brightness = br
+			MobModel.shared_version += 1
+
+# ── creatures ──
+func spawn(type: String, pos: Vector3) -> Mob:
+	var d: Dictionary = defs().get(type, {})
+	if d.is_empty() or not MobModel.has_model(type) and not TYPE_SCRIPTS.has(type):
+		return null
+	var script: Script = TYPE_SCRIPTS.get(type, Mob)
+	var m: Mob = script.new()
+	m.setup(type, d, world, self)
+	if m.body.blocked_at(pos):
+		m.free()
+		return null
+	m.place(pos)
+	m.refresh_light(world, Game.daylight, true)
+	add_child(m)
+	mobs.append(m)
+	return m
+
+func remove(m: Mob) -> void:
+	var i := mobs.find(m)
+	if i >= 0:
+		mobs.remove_at(i)
+	if is_instance_valid(m):
+		m.queue_free()
+
+func count(hostile: bool) -> int:
+	var n := 0
+	for m in mobs:
+		if m.hostile == hostile and m.alive():
+			n += 1
+	return n
+
+func hostiles_near(pos: Vector3, radius: float) -> int:
+	var n := 0
+	var r2 := radius * radius
+	for m in mobs:
+		if m.hostile and m.alive() and (m.body.pos + Vector3(0, m.body.height * 0.5, 0)).distance_squared_to(pos) <= r2:
+			n += 1
+	return n
+
+## nearest living mob whose box the ray hits within max_dist: {} or {"mob": Mob, "dist": float}
+func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
+	if dir.length_squared() < 1e-8:
+		return {}
+	var d := dir.normalized()
+	var best: Mob = null
+	var best_t := max_dist
+	for m in mobs:
+		if not m.alive():
+			continue
+		var b := m.body
+		var c := b.pos + Vector3(0, b.height * 0.5, 0)
+		if c.distance_squared_to(origin) > (max_dist + 3.0) * (max_dist + 3.0):
+			continue
+		var t := _ray_box(origin, d, Vector3(b.pos.x - b.half_w, b.pos.y, b.pos.z - b.half_w), Vector3(b.pos.x + b.half_w, b.pos.y + b.height, b.pos.z + b.half_w))
+		if t >= 0.0 and t <= best_t:
+			best_t = t
+			best = m
+	if best == null:
+		return {}
+	return {"mob": best, "dist": best_t}
+
+## slab test: distance along the (unit) ray to the box, 0 if it starts inside, -1 if it misses
+static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
+	var t0 := 0.0
+	var t1 := 1e30
+	for a in 3:
+		if absf(d[a]) < 1e-9:
+			if o[a] < lo[a] or o[a] > hi[a]:
+				return -1.0
+			continue
+		var inv := 1.0 / d[a]
+		var ta := (lo[a] - o[a]) * inv
+		var tb := (hi[a] - o[a]) * inv
+		if ta > tb:
+			var s := ta; ta = tb; tb = s
+		t0 = maxf(t0, ta)
+		t1 = minf(t1, tb)
+		if t0 > t1:
+			return -1.0
+	return t0
+
+## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks.
+func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
+	if mob == null or not is_instance_valid(mob) or not mob.alive():
+		return false
+	mob.hp -= damage
+	mob.hurt = 0.35
+	mob.angry = 30.0
+	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
+	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
+	mob.kb = away * 7.0
+	mob.body.vel.y = 5.5
+	if not mob.hostile:
+		# bolt away from the blow
+		mob.panic = 4.0
+		mob.ai_t = 0.0
+		mob.flee_yaw = atan2(away.x, away.y)
+		mob.target_yaw = mob.flee_yaw
+		mob.walking = true
+	sfx(mob.type if ANIMAL_VOICES.has(mob.type) else "hurt", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
+	if crit:
+		fx.sparks(mob.body.pos + Vector3(0, mob.body.height * 0.7, 0))
+	if mob.hp <= 0.0:
+		kill(mob, true)
+		return true
+	return false
+
+## a mob dies: drops (when killed by the player), a puff, big slimes split, then it tips over and fades
+func kill(mob: Mob, drops: bool) -> void:
+	if not mob.alive():
+		return
+	mob.dead = 0.001
+	mob.hp = 0.0
+	var b := mob.body
+	if drops:
+		for e: Array in drop_table(mob.type):
+			var cond: String = e[4]
+			if cond == "small" and mob.size > 1:
+				continue
+			var n := 0
+			if float(e[3]) >= 1.0 or randf() < float(e[3]):
+				n = int(e[1]) + randi() % (int(e[2]) - int(e[1]) + 1)
+			if cond == "unsheared" and mob.sheared:
+				n = 0
+			if n > 0:
+				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
+					"pos": b.pos + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
+	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
+	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.45, 0.85, 0.35) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
+	# big slimes split into little ones
+	if mob.type == "slime" and mob.size > 1:
+		for i in 2 + randi() % 2:
+			var s := spawn("slime", b.pos + Vector3((randf() - 0.5) * 0.6, 0.2, (randf() - 0.5) * 0.6))
+			if s != null:
+				s.set_size(1)
+				s.body.vel.y = 4.0
+				s.kb = Vector2(randf() - 0.5, randf() - 0.5) * 3.0
+				s.angry = 30.0
+	Events.emit_event("mob_killed", {"type": mob.type, "pos": b.pos, "by_player": drops})
+
+## shears on an unsheared sheep: 1–3 white wool, regrows in 2–4 minutes
+func use_item(mob: Mob, stack) -> bool:
+	if mob == null or not is_instance_valid(mob) or not mob.alive() or stack == null:
+		return false
+	if mob.type == "sheep" and not mob.sheared and String(Items.tool_of(stack).get("type", "")) == "shears":
+		mob.sheared = true
+		mob.regrow = 120.0 + randf() * 120.0
+		Events.emit_event("spawn_drop", {"id": int(Data.block_ids.get("WOOL", 44)), "count": 1 + randi() % 3,
+			"pos": mob.body.pos + Vector3(0, 1.0, 0)})
+		sfx("sheep", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
+		return true
+	return false
+
+## a mob's melee blow lands on the player
+func melee(mob: Mob) -> void:
+	if not ctx.can_target:
+		return
+	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos})
+
+## an archer looses an arrow at the player's chest
+func shoot_at_player(mob: Mob) -> void:
+	var fwd := Vector3(sin(mob.yaw), 0, cos(mob.yaw))
+	var origin := mob.body.pos + Vector3(0, mob.body.height * 0.78, 0) + fwd * 0.45
+	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", float(mob.def.get("dmg", 3)) * ctx.dmul)
+
+## aimed shot: leads upward to make up for the drop, with a little scatter
+func shoot_arrow(origin: Vector3, target: Vector3, owner: String, dmg: float) -> Arrow:
+	var speed := 34.0 if owner == "player" else 22.0
+	var dx := target.x - origin.x
+	var dz := target.z - origin.z
+	var dh := maxf(Vector2(dx, dz).length(), 0.01)
+	var t := dh / speed
+	var v := Vector3(dx / dh * speed, (target.y - origin.y) / maxf(t, 0.05) + 10.0 * t, dz / dh * speed)
+	v.x += (randf() - 0.5) * 1.2
+	v.z += (randf() - 0.5) * 1.2
+	return launch_arrow(origin, v, owner, dmg)
+
+func launch_arrow(origin: Vector3, velocity: Vector3, owner: String, dmg: float) -> Arrow:
+	var a := Arrow.new(origin, velocity, owner, dmg)
+	add_child(a)
+	arrows.append(a)
+	sfx("bow", origin, 0.8)
+	return a
+
+## a mob's arrow reaching the player's box; true if it hit (the arrow is used up)
+func arrow_hits_player(a: Arrow) -> bool:
+	var p := player.position
+	if absf(a.pos.x - p.x) >= 0.4 or absf(a.pos.z - p.z) >= 0.4 or a.pos.y <= p.y or a.pos.y >= p.y + Player.HEIGHT:
+		return false
+	if Game.state == Game.State.DEAD:
+		return false
+	if not player.creative:
+		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "An arrow got you.", "from": a.pos - a.vel.normalized()})
+	return true
+
+## a player's arrow reaching a mob
+func arrow_hits_mob(a: Arrow) -> bool:
+	for m in mobs:
+		if not m.alive():
+			continue
+		var b := m.body
+		if absf(a.pos.x - b.pos.x) <= b.half_w + 0.15 and absf(a.pos.z - b.pos.z) <= b.half_w + 0.15 \
+				and a.pos.y >= b.pos.y and a.pos.y <= b.pos.y + b.height:
+			hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
+			return true
+	return false
+
+func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
+	var d := {"name": sound, "pos": pos, "vol": vol}
+	d.merge(extra)
+	Events.emit_event("sfx", d)
+
+# ── saving ──
+func save_data() -> Array:
+	var out := []
+	for m in mobs:
+		if m.alive():
+			out.append(m.save())
+	return out
+
+func load_data(data: Array) -> void:
+	for d in data:
+		if not d is Dictionary or not d.has("type"):
+			continue
+		var m := _spawn_saved(String(d.type), Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0))))
+		if m != null:
+			m.restore(d)
+
+## like spawn(), but trusts the saved spot (its chunk may not be loaded yet)
+func _spawn_saved(type: String, pos: Vector3) -> Mob:
+	var d: Dictionary = defs().get(type, {})
+	if d.is_empty():
+		return null
+	var script: Script = TYPE_SCRIPTS.get(type, Mob)
+	var m: Mob = script.new()
+	m.setup(type, d, world, self)
+	m.place(pos)
+	if world.is_ready_at(floori(pos.x), floori(pos.z)):
+		m.refresh_light(world, Game.daylight, true)
+	add_child(m)
+	mobs.append(m)
+	return m
+
+func clear() -> void:
+	for m in mobs:
+		m.queue_free()
+	mobs.clear()
+	for a in arrows:
+		a.queue_free()
+	arrows.clear()
+	if fx != null:
+		fx.clear()

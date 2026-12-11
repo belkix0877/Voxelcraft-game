@@ -1,0 +1,513 @@
+class_name Mob
+extends Node3D
+## One creature: an explicit AI state machine (ported from game/js/09_physics.js updateMob and
+## 17_game.js updateMobs), box physics through VoxelBody, and a MobModel for looks.
+##
+##   IDLE ⇄ WANDER        timers pick a new heading every few seconds (animals glance at a nearby player)
+##   → CHASE              hostile and sees you within 16 blocks (remembers you for a few seconds)
+##   → KITE               archers (skeletons) keep their distance, strafe, draw and shoot
+##   → FLEE               struck animals bolt away from the blow for a few seconds
+##   → DEAD               tips over and fades; MobManager removes it
+## Slimes hop instead of walking; spiders climb walls, leap at you, and are only hostile in the dark or
+## when provoked; zombies and skeletons burn under the open sky by day.
+##
+## Physics runs on the fixed tick (tick()); the node's position is interpolated between ticks in
+## _process for smooth motion at any frame rate. Stage 3 types (imps, stalkers, villagers, bosses)
+## extend this class and override think() (or tick()); MobManager.TYPE_SCRIPTS picks the script.
+
+enum State { IDLE, WANDER, FLEE, CHASE, KITE, DEAD }
+const STATE_NAMES := ["idle", "wander", "flee", "chase", "kite", "dead"]
+const GRAVITY := 28.0
+const SENSE_RANGE := 16.0       # sees you within this (line of sight)
+const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers you
+const MEMORY := 5.0             # seconds it keeps chasing after losing sight
+const JUMP_V := 8.2
+const CAUSES := {"zombie": "A zombie got you.", "spider": "A spider got you.", "slime": "A slime got you.",
+	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A void stalker got you."}
+
+## the world as one mob sees it this tick (one shared instance, refilled by MobManager every tick)
+class Ctx:
+	var world: VoxelWorld
+	var manager: MobManager
+	var player: Player
+	var feet := Vector3.ZERO          # player feet
+	var eye := Vector3.ZERO           # player eyes
+	var can_target := false           # survival, alive, not peaceful
+	var daylight := 1.0
+	var dmul := 1.0                   # damage multiplier by difficulty
+
+var type := ""
+var def := {}
+var hostile := false
+var body: VoxelBody
+var manager: MobManager
+var model: MobModel
+
+var hp := 10.0
+var max_hp := 10.0
+var speed := 1.0
+var yaw := 0.0                  # facing (body); the model turns to it
+var target_yaw := 0.0           # where the brain wants to face
+var move_off := 0.0             # walk direction relative to the facing (kiting: back away, strafe)
+var walking := false
+var state: int = State.IDLE
+var state_t := 0.0
+var ai_t := 0.0
+var attack_cd := 0.0
+var panic := 0.0
+var angry := 0.0
+var hurt := 0.0
+var dead := 0.0                 # seconds since death (0 = alive)
+var burn := 0.0
+var burn_t := 0.0
+var sheared := false
+var regrow := 0.0
+var sound_t := 0.0
+var size := 2                   # slimes: 2 big, 1 small
+var hop_t := 0.0
+var age := 0.0
+var kb := Vector2.ZERO          # knockback velocity (decays)
+var flee_yaw := 0.0
+var hold := 0.0                 # stop and turn (at a cliff edge, a high wall)
+var strafe := 1.0
+var strafe_t := 0.0
+var draw_t := -1.0              # skeletons: drawing the bow (seconds left, <0 not drawing)
+
+# senses
+var sees := false
+var memory := 0.0
+var see_t := 0.0
+var light_t := 0.0
+var dark := false
+var sky := 1.0                  # 0..1 sky light where the mob is (not scaled by daylight)
+var blk := 0.0                  # 0..1 block light
+var sky_raw := 15
+
+# read by MobModel
+var hspeed := 0.0
+var vel_y := 0.0
+var on_ground := false
+var chasing := false
+var looking := false
+var look_at := Vector3.ZERO
+var head_y := 1.0
+var attack_anim := 0.0
+var draw := 0.0
+
+var tick_every := 1             # MobManager ticks far creatures every 2nd or 3rd step
+var _since := 0
+var _acc := 0.0
+var _rest_n := 0
+var _prev := Vector3.ZERO       # body position at the previous tick (render interpolation)
+var _anim_skip := 0
+var _anim_dt := 0.0
+
+func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
+	type = t
+	def = d
+	manager = m
+	hostile = bool(d.get("hostile", false))
+	hp = float(d.get("hp", 10)); max_hp = hp
+	speed = float(d.get("speed", 1.0))
+	body = VoxelBody.new(w, float(d.get("w", 0.6)) * 0.5, float(d.get("h", 1.8)))
+	body.step_height = 0.55
+	head_y = body.height * 0.82
+	yaw = randf() * TAU
+	target_yaw = yaw
+	sound_t = 4.0 + randf() * 12.0
+	light_t = randf() * 0.5
+	see_t = randf() * 0.25
+	model = MobModel.new(model_name(), body.half_w)
+	model.yaw_s = yaw
+	add_child(model)
+
+func model_name() -> String:
+	return type
+
+## slimes come in two sizes
+func set_size(s: int) -> void:
+	size = s
+	var e := 0.9 if s >= 2 else 0.46
+	body.half_w = e * 0.5
+	body.height = e
+	hp = 8.0 if s >= 2 else 3.0
+	max_hp = hp
+	head_y = e * 0.7
+	model.half_w = body.half_w
+
+func place(p: Vector3) -> void:
+	body.pos = p
+	_prev = p
+	position = p
+
+func alive() -> bool:
+	return dead <= 0.0
+
+func set_state(s: int) -> void:
+	if state != s:
+		state = s
+		state_t = 0.0
+
+func state_name() -> String:
+	return STATE_NAMES[state]
+
+func damage_amount() -> float:
+	if type == "slime" and size < 2:
+		return 1.0
+	return float(def.get("dmg", 0))
+
+func death_cause() -> String:
+	return CAUSES.get(type, "A creature got you.")
+
+# ── the fixed tick ──
+func tick(dt: float, c: Ctx) -> void:
+	_prev = body.pos
+	age += dt
+	state_t += dt
+	hurt = maxf(0.0, hurt - dt)
+	attack_anim = maxf(0.0, attack_anim - dt * 3.0)
+	if dead > 0.0:
+		set_state(State.DEAD)
+		dead += dt
+		walking = false
+		looking = false
+		draw = 0.0
+		burn = 0.0
+		body.vel.x *= 0.9
+		body.vel.z *= 0.9
+		_physics(dt, c, 0.0)
+		return
+	ai_t -= dt; attack_cd -= dt; panic -= dt; angry -= dt; hold -= dt; memory -= dt
+	if sheared:
+		regrow -= dt
+		if regrow <= 0.0:
+			sheared = false
+	var to := c.feet - body.pos
+	var dist := Vector2(to.x, to.z).length()
+	_sense(dt, c, to, dist)
+	think(dt, c, to, dist)
+	_steer(dt)
+	var sp := _speed()
+	if sp > 0.0 and on_ground and not chasing:
+		sp = _avoid_hazards(c, sp)
+	_physics(dt, c, sp)
+	_hazards(dt, c)
+	_sounds(dt, dist)
+
+## light and line of sight, on timers (they cost a few lookups each)
+func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	var far := dist > 40.0
+	light_t -= dt
+	if light_t <= 0.0:
+		light_t = 1.5 if far else 0.4
+		refresh_light(c.world, c.daylight)
+	if not hostile or not c.can_target or dist > CHASE_RANGE + 2.0 or absf(to.y) > 10.0:
+		sees = false
+		return
+	see_t -= dt
+	if see_t <= 0.0:
+		see_t = 0.25
+		sees = _line_of_sight(c.world, eye_position(), c.eye)
+
+## samples the (approximate) light where the mob is; snap = no fade (just spawned)
+func refresh_light(world: VoxelWorld, daylight: float, snap := false) -> void:
+	var lx := floori(body.pos.x)
+	var ly := floori(body.pos.y + body.height * 0.6)
+	var lz := floori(body.pos.z)
+	sky_raw = MobLight.sky(world, lx, ly, lz)
+	var b := MobLight.block(world, lx, ly, lz)
+	sky = sky_raw / 15.0
+	blk = b / 15.0
+	dark = maxi(b, roundi(sky_raw * daylight)) <= 7
+	if snap:
+		model.sky_s = sky
+		model.blk_s = blk
+
+func eye_position() -> Vector3:
+	return body.pos + Vector3(0, head_y, 0)
+
+## true if nothing solid lies between a and b (plants and other non-solid blocks don't block)
+static func _line_of_sight(world: VoxelWorld, a: Vector3, b: Vector3) -> bool:
+	var d := b - a
+	var len := d.length()
+	if len < 0.01:
+		return true
+	var dir := d / len
+	var o := a
+	var left := len
+	for i in 4:
+		var hit := world.raycast(o, dir, left)
+		if hit.is_empty():
+			return true
+		var hd: float = hit.dist
+		if hd >= left - 0.3:
+			return true
+		if Blocks.solid[int(hit.id)] == 1:
+			return false
+		o += dir * (hd + 0.05)
+		left -= hd + 0.05
+	return true
+
+## the brain: state transitions and what to do in each state. Sets walking, target_yaw, move_off,
+## looking/look_at; attacks through manager. Override for new kinds of creature.
+func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	var hostile_now := hostile and (type != "spider" or dark or angry > 0.0)
+	var in_range := c.can_target and hostile_now and absf(to.y) < 8.0
+	if in_range and ((sees and dist < SENSE_RANGE) or (angry > 0.0 and dist < CHASE_RANGE)):
+		memory = MEMORY
+	var sensed := in_range and memory > 0.0 and dist < CHASE_RANGE
+	if sensed:
+		set_state(State.KITE if bool(def.get("ranged", false)) else State.CHASE)
+	elif panic > 0.0:
+		set_state(State.FLEE)
+	elif state != State.IDLE and state != State.WANDER:
+		set_state(State.WANDER if walking else State.IDLE)
+	chasing = state == State.CHASE or state == State.KITE
+	move_off = 0.0
+	if state != State.KITE:
+		draw_t = -1.0
+		draw = maxf(0.0, draw - dt * 3.0)
+	match state:
+		State.KITE:
+			_kite(dt, c, to, dist)
+		State.CHASE:
+			_chase(dt, c, to, dist)
+		State.FLEE:
+			looking = false
+			if ai_t <= 0.0:
+				ai_t = 0.4 + randf() * 0.4
+				target_yaw = flee_yaw + (randf() - 0.5) * 1.6
+			walking = true
+		_:
+			if ai_t <= 0.0:
+				ai_t = 2.0 + randf() * 4.0
+				walking = randf() < 0.55
+				if walking:
+					target_yaw = randf() * TAU
+				# animals take an interest in a player standing close by
+				looking = not hostile and dist < 7.0 and not walking and randf() < 0.7
+				set_state(State.WANDER if walking else State.IDLE)
+			if looking:
+				look_at = c.eye
+				if dist > 9.0:
+					looking = false
+
+func _chase(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	target_yaw = atan2(to.x, to.z)
+	walking = dist > 0.8
+	looking = true
+	look_at = c.eye
+	if type == "spider" and on_ground and dist < 4.0 and dist > 1.5 and attack_cd <= 0.3 and randf() < dt * 2.0:
+		body.vel.y = 6.5
+		kb = Vector2(to.x, to.z) / dist * 5.0
+	var reach := 1.6 if type == "spider" else 1.4
+	if dist < reach + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.7 and attack_cd <= 0.0:
+		attack_cd = 1.0
+		attack_anim = 1.0
+		manager.melee(self)
+
+func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	target_yaw = atan2(to.x, to.z)
+	looking = true
+	look_at = c.eye
+	strafe_t -= dt
+	if strafe_t <= 0.0:
+		strafe_t = 1.5 + randf() * 2.5
+		strafe = -strafe if randf() < 0.6 else strafe
+	if dist > 11.0:
+		walking = true
+	elif dist < 5.0:
+		walking = true
+		move_off = PI                    # back away, still facing you
+	else:
+		walking = draw_t < 0.0           # circle while not drawing
+		move_off = strafe * PI * 0.5
+	# draw, then loose an arrow (a readable wind-up instead of instant shots)
+	if draw_t >= 0.0:
+		draw_t -= dt
+		draw = minf(1.0, draw + dt * 2.2)
+		if not sees and draw_t > 0.15:
+			draw_t = -1.0
+		elif draw_t < 0.0:
+			attack_cd = 1.8 + randf() * 0.8
+			manager.shoot_at_player(self)
+	else:
+		draw = maxf(0.0, draw - dt * 3.0)
+		if dist < 17.0 and attack_cd <= 0.0 and sees:
+			draw_t = 0.55
+
+func _steer(dt: float) -> void:
+	var rate := 9.0 if chasing else (7.0 if state == State.FLEE else 4.5)
+	var d := wrapf(target_yaw - yaw, -PI, PI)
+	yaw = wrapf(yaw + clampf(d, -rate * dt, rate * dt), -PI, PI)
+
+func _speed() -> float:
+	if not walking or hold > 0.0:
+		return 0.0
+	var sp := speed * (1.9 if panic > 0.0 else 1.0) * (0.6 if body.in_liquid else 1.0)
+	if state == State.KITE and move_off != 0.0:
+		sp *= 0.65 if move_off == PI else 0.45
+	# turn mostly in place: don't march sideways while facing the wrong way
+	var off := absf(wrapf(target_yaw - yaw, -PI, PI))
+	if off > 1.2 and not chasing:
+		sp *= 0.25
+	return sp
+
+## wandering and fleeing creatures don't walk off high drops or into lava or water
+func _avoid_hazards(c: Ctx, sp: float) -> float:
+	var my := yaw + move_off
+	var ahead := body.half_w + 0.6
+	var fx := floori(body.pos.x + sin(my) * ahead)
+	var fz := floori(body.pos.z + cos(my) * ahead)
+	var fy := floori(body.pos.y + 0.01)
+	var w := c.world
+	var cliff := not w.is_solid(fx, fy, fz) and not w.is_solid(fx, fy - 1, fz) and not w.is_solid(fx, fy - 2, fz) and not w.is_solid(fx, fy - 3, fz)
+	var below := w.get_block(fx, fy - 1, fz)
+	var here := w.get_block(fx, fy, fz)
+	var wet := Blocks.model[below] == Blocks.M_LIQUID or Blocks.model[here] == Blocks.M_LIQUID
+	var unloaded := not w.is_ready_at(fx, fz)
+	if (cliff or wet or unloaded) and not body.in_liquid:
+		target_yaw = yaw + PI * (0.6 + randf() * 0.8)
+		flee_yaw = target_yaw
+		hold = 0.35
+		return 0.0
+	return sp
+
+func _physics(dt: float, c: Ctx, sp: float) -> void:
+	var hops := bool(def.get("hops", false))
+	if hops and dead <= 0.0:
+		# slimes move in hops: still on the ground, gliding in the air
+		if body.on_ground:
+			sp = 0.0
+			hop_t -= dt
+			if walking and hop_t <= 0.0:
+				body.vel.y = 6.0 + size * 0.6
+				hop_t = (0.35 if chasing else 0.6) + randf() * 0.8
+		else:
+			sp = speed * 1.3 if walking else 0.0
+	var my := yaw + move_off
+	body.vel.x = sin(my) * sp + kb.x
+	body.vel.z = cos(my) * sp + kb.y
+	kb *= pow(0.02, dt)
+	if kb.length_squared() < 0.0004:
+		kb = Vector2.ZERO
+	# liquids: creatures paddle up to the surface
+	var lid := c.world.get_block(floori(body.pos.x), floori(body.pos.y + minf(0.6, body.height * 0.5)), floori(body.pos.z))
+	var swimming := Blocks.model[lid] == Blocks.M_LIQUID
+	if swimming and dead <= 0.0:
+		body.vel.y = minf(body.vel.y + 18.0 * dt, 2.2)
+	else:
+		body.vel.y = maxf(body.vel.y - GRAVITY * dt, -40.0)
+	var before := body.pos
+	# a creature standing still on solid ground only re-checks its footing now and then
+	var resting := sp == 0.0 and kb == Vector2.ZERO and body.on_ground and not swimming and dead <= 0.0 \
+		and absf(body.vel.x) < 0.001 and absf(body.vel.z) < 0.001
+	_rest_n = _rest_n + 1 if resting else 0
+	if resting and _rest_n % 8 != 1:
+		body.vel.y = 0.0
+		hspeed = 0.0
+		vel_y = 0.0
+		return
+	if dt > 0.021:
+		# a far creature's big step: move in halves so nothing tunnels through a floor
+		body.step(dt * 0.5, 0.0)
+		var hw := body.hit_wall
+		body.step(dt * 0.5, 0.0)
+		body.hit_wall = body.hit_wall or hw
+	else:
+		body.step(dt, 0.0)
+	if dead <= 0.0 and walking:
+		if body.hit_wall and body.on_ground and not hops:
+			if chasing or _jumpable():
+				body.vel.y = JUMP_V
+			else:
+				target_yaw = yaw + PI * (0.5 + randf() * 0.5)
+				hold = 0.3
+		elif type == "spider" and body.hit_wall:
+			body.vel.y = maxf(body.vel.y, 3.2)      # spiders climb walls
+		elif swimming and body.hit_wall:
+			body.vel.y = maxf(body.vel.y, 4.5)      # climb out onto the bank
+	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)
+	vel_y = body.vel.y
+	on_ground = body.on_ground
+
+## the wall in front is one block high (a jump clears it)
+func _jumpable() -> bool:
+	var my := yaw + move_off
+	var ahead := body.half_w + 0.5
+	var fx := floori(body.pos.x + sin(my) * ahead)
+	var fz := floori(body.pos.z + cos(my) * ahead)
+	var fy := floori(body.pos.y + 0.01)
+	for k in range(1, ceili(body.height) + 1):
+		if body.world.is_solid(fx, fy + k, fz):
+			return false
+	return true
+
+## sunlight burns the undead; lava hurts everyone
+func _hazards(dt: float, c: Ctx) -> void:
+	burn = 0.0
+	if (type == "zombie" or bool(def.get("burns", false))) and c.daylight > 0.75 and sky_raw >= 14 and not body.in_liquid:
+		burn = 1.0
+		burn_t += dt
+		if burn_t > 0.6:
+			burn_t = 0.0
+			hp -= 2.0
+			hurt = maxf(hurt, 0.2)
+			if hp <= 0.0:
+				manager.kill(self, false)
+				return
+		if randf() < dt * 12.0:
+			manager.fx.fire(body.pos + Vector3((randf() - 0.5) * body.half_w * 2.0, randf() * body.height, (randf() - 0.5) * body.half_w * 2.0))
+	if body.liquid_id == Blocks.LAVA:
+		hp -= dt * 8.0
+		hurt = maxf(hurt, 0.1)
+		burn = 1.0
+		if hp <= 0.0:
+			manager.kill(self, false)
+
+func _sounds(dt: float, dist: float) -> void:
+	sound_t -= dt
+	if sound_t <= 0.0:
+		sound_t = 6.0 + randf() * 14.0
+		if dist < 32.0:
+			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7)
+
+# ── rendering ──
+func _process(dt: float) -> void:
+	var f := 1.0
+	if Game.simulating():
+		f = (float(_since) + Engine.get_physics_interpolation_fraction()) / float(tick_every)
+	position = _prev.lerp(body.pos, minf(f, 1.0))
+	# far away creatures animate at a lower rate
+	_anim_dt += dt
+	_anim_skip -= 1
+	if _anim_skip > 0:
+		return
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var d2 := cam.global_position.distance_squared_to(position) if cam != null else 0.0
+	_anim_skip = 1 if d2 < 32.0 * 32.0 else (2 if d2 < 64.0 * 64.0 else 4)
+	model.animate(self, _anim_dt)
+	_anim_dt = 0.0
+
+# ── saving ──
+func save() -> Dictionary:
+	var d := {"type": type, "x": body.pos.x, "y": body.pos.y, "z": body.pos.z, "yaw": yaw, "hp": hp, "age": age}
+	if sheared:
+		d.sheared = true
+		d.regrow = regrow
+	if type == "slime":
+		d.size = size
+	if angry > 0.0:
+		d.angry = angry
+	return d
+
+func restore(d: Dictionary) -> void:
+	if d.has("size"):
+		set_size(int(d.size))
+	yaw = float(d.get("yaw", yaw)); target_yaw = yaw
+	model.yaw_s = yaw
+	hp = float(d.get("hp", hp))
+	age = float(d.get("age", 0.0))
+	sheared = bool(d.get("sheared", false))
+	regrow = float(d.get("regrow", 0.0))
+	angry = float(d.get("angry", 0.0))
