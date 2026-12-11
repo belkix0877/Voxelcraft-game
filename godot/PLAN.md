@@ -82,6 +82,11 @@ better tooltips, a saving indicator, controller support. New features: to be pla
 Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web
 version to `legacy-web/`.
 
+## Definition of done (100%)
+The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked, all tests pass,
+the Windows and macOS builds are exported, and the player has play-tested the final build. Until then,
+progress is reported as a percentage with the ETA table below.
+
 ## Progress and ETA
 Updated at the end of each stage. A "round" is one working session (a few hours of work).
 
