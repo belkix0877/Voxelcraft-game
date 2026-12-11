@@ -118,11 +118,12 @@ func _build_crack() -> void:
 	_crack.visible = false
 	add_child(_crack)
 
-func _tile_texture(tile: int) -> AtlasTexture:
-	var t := AtlasTexture.new()
-	t.atlas = _atlas
-	t.region = Rect2((tile % 16) * 64 + 16, (tile / 16) * 64 + 16, 32, 32)
-	return t
+## points a material at one atlas tile (or a piece of it). AtlasTexture regions don't work on 3D
+## materials, so the whole atlas is used with a UV scale and offset.
+func _show_tile(mat: StandardMaterial3D, tile: int, inset_px := 0.0, size_px := 32.0) -> void:
+	mat.albedo_texture = _atlas
+	mat.uv1_scale = Vector3(size_px / 1024.0, size_px / 1024.0, 1.0)
+	mat.uv1_offset = Vector3(((tile % 16) * 64 + 16 + inset_px) / 1024.0, ((tile / 16) * 64 + 16 + inset_px) / 1024.0, 0.0)
 
 # ── input ──
 func _unhandled_input(event: InputEvent) -> void:
@@ -263,7 +264,7 @@ func _break(dt: float) -> void:
 	_crack.global_position = Vector3(p)
 	if _crack.get_meta("stage", -1) != stage:
 		_crack.set_meta("stage", stage)
-		_crack_mat.albedo_texture = _tile_texture(int(Data.tiles.get("crackBase", 128)) + stage)
+		_show_tile(_crack_mat, int(Data.tiles.get("crackBase", 128)) + stage)
 	if _break_progress >= 1.0:
 		_reset_break()
 		_break_cd = 0.15
@@ -450,12 +451,9 @@ func _burst(at: Vector3, tile: int, n: int) -> void:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		mat.vertex_color_use_as_albedo = true
-		var t := AtlasTexture.new()
-		t.atlas = _atlas
-		t.region = Rect2((tile % 16) * 64 + 16 + 12, (tile / 16) * 64 + 16 + 12, 8, 8)   # a chip of the tile
-		mat.albedo_texture = t
+		_show_tile(mat, tile, 12.0, 8.0)   # a chip from the middle of the tile
 		_burst_mats[tile] = mat
 	var q := QuadMesh.new()
 	q.size = Vector2(0.09, 0.09)

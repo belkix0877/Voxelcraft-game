@@ -15,5 +15,5 @@ void light() {
 	// light glows through leaves a little from behind
 	float gate = smoothstep(0.55, 0.95, lightv.x);
 	float wrap = clamp(dot(NORMAL, LIGHT) * 0.6 + 0.4, 0.0, 1.0);
-	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR * gate;
+	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR * gate / PI;
 }

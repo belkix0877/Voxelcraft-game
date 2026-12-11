@@ -17,7 +17,7 @@ var player: Player
 var inv: Inventory
 var drops: Array = []            # each: {stack, body: VoxelBody, node: Node3D, mesh: MeshInstance3D, age, delay, light_t, seed}
 var _meshes := {}                # id -> Mesh (cached per item)
-var _material: ShaderMaterial
+var _materials: Array[ShaderMaterial] = []   # one per light level 0..15 (shared by every drop)
 var _merge_t := 0.0
 
 func setup(w: VoxelWorld, p: Player, inventory: Inventory) -> void:
@@ -28,9 +28,14 @@ func setup(w: VoxelWorld, p: Player, inventory: Inventory) -> void:
 	Events.on("drop_stack", _on_drop_stack)
 
 func _ready() -> void:
-	_material = ShaderMaterial.new()
-	_material.shader = load("res://entities/drop_item.gdshader")
-	_material.set_shader_parameter("atlas", load("res://assets/textures/atlas.png"))
+	var shader: Shader = load("res://entities/drop_item.gdshader")
+	var atlas: Texture2D = load("res://assets/textures/atlas.png")
+	for i in 16:
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("atlas", atlas)
+		m.set_shader_parameter("light_level", max(float(i) / 15.0, 0.06))
+		_materials.append(m)
 
 func _exit_tree() -> void:
 	Events.off("spawn_drop", _on_spawn_drop)
@@ -62,7 +67,7 @@ func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -
 	var node := Node3D.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = _mesh_for(int(stack.id))
-	mesh.material_override = _material
+	mesh.material_override = _materials[15]
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mesh)
 	add_child(node)
@@ -139,8 +144,13 @@ func _process(dt: float) -> void:
 			d.light_t = 0.5 + randf() * 0.2
 			var l := world.approx_light(d.body.pos + Vector3(0, 0.2, 0))
 			var sky := l.x / 15.0 * (0.1 + 0.9 * Game.daylight)
-			var level: float = max(max(sky, l.y / 15.0), 0.06)
-			(d.mesh as MeshInstance3D).set_instance_shader_parameter("light_level", level)
+			var level: float = max(sky, l.y / 15.0)
+			var mat := _materials[clampi(roundi(level * 15.0), 0, 15)]
+			var mesh: MeshInstance3D = d.mesh
+			if mesh.material_override != mat:
+				mesh.material_override = mat
+				for c in mesh.get_children():
+					(c as MeshInstance3D).material_override = mat
 		_place(d)
 
 func _place(d: Dictionary) -> void:
@@ -198,7 +208,7 @@ func _update_copies(d: Dictionary) -> void:
 	for k in range(1, want):
 		var extra := MeshInstance3D.new()
 		extra.mesh = mesh.mesh
-		extra.material_override = _material
+		extra.material_override = mesh.material_override
 		extra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		extra.position = Vector3(0.06 * k, 0.05 * k, -0.05 * k)
 		extra.rotation.y = 0.4 * k

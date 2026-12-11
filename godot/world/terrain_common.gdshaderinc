@@ -36,7 +36,7 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	// torches flicker gently
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
 	// the sky lights tops more than sides, sides more than undersides
-	float facing = 0.62 + 0.38 * normal_world.y;
+	float facing = 0.72 + 0.28 * normal_world.y;
 	vec3 amb = sky_ambient * sky_exposure() * facing;
 	return albedo * (amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05));
 }
@@ -44,5 +44,6 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, inout vec3 diffuse) {
 	// the sun and moon reach only places that see the sky (shadows refine this near the player)
 	float gate = smoothstep(0.55, 0.95, lightv.x);
-	diffuse += clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * light_color * gate;
+	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
+	diffuse += clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * light_color * gate / PI;
 }

@@ -246,7 +246,7 @@ func _update_sky() -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	sun.light_energy = (0.9 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.08 * smoothstep(-0.03, 0.12, -h)
+	sun.light_energy = (0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * smoothstep(-0.03, 0.12, -h)
 	var e := env.environment
 	var mat := e.sky.sky_material as ProceduralSkyMaterial
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
@@ -259,7 +259,7 @@ func _update_sky() -> void:
 	e.ambient_light_energy = lerp(0.15, 0.8, day_k)
 	e.fog_light_color = hor
 	# terrain's own ambient light (it ignores the engine's): bright blue-white by day, dim blue at night
-	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.33, 0.37, 0.45), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
+	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
 	world.set_ambient(amb)
 	# underwater: thick blue fog close by
 	var far := float(world.render_distance * Blocks.CS)
