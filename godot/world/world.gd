@@ -55,6 +55,13 @@ func set_ambient(c: Color) -> void:
 	for m in _materials:
 		(m as ShaderMaterial).set_shader_parameter("sky_ambient", c)
 
+## the terrain's current sky ambient and brightness, for entities that light themselves the same way
+func terrain_lighting() -> Dictionary:
+	if _materials.is_empty():
+		return {}
+	var m := _materials[0] as ShaderMaterial
+	return {"sky_ambient": m.get_shader_parameter("sky_ambient"), "brightness": m.get_shader_parameter("brightness")}
+
 func set_waving(on: bool) -> void:
 	for m in _materials:
 		(m as ShaderMaterial).set_shader_parameter("wave_strength", 1.0 if on else 0.0)

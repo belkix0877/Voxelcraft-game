@@ -120,6 +120,8 @@ func _close_world() -> void:
 		return
 	save_game()
 	world.shutdown()
+	if mobs != null and is_instance_valid(mobs):
+		mobs.clear()
 	for n in [interaction, drops, chips, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()

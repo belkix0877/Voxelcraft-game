@@ -39,5 +39,6 @@ void fragment() {
 
 void light() {
 	float gate = smoothstep(0.55, 0.95, sky_light);
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate;
+	// LIGHT_COLOR arrives multiplied by PI (same as the terrain shader)
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
 }

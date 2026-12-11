@@ -63,7 +63,7 @@ World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 
 - [x] Sounds: footsteps by surface, dig/break/place
 - [x] Headless tests; Windows + macOS export; play-test build
 
-### Stage 2 — Survival  ← in progress
+### Stage 2 — Survival  ← done, waiting for the player's play test
 Health, hunger, breath, fall damage; inventory, crafting (2×2, table 3×3, recipe book), furnaces, chests;
 dropped items; mobs (animals, monsters) with AI states and spawning; day/night danger; death and respawn;
 world saves. Rules are ported faithfully from the web version, then polished.
@@ -84,9 +84,9 @@ world saves. Rules are ported faithfully from the web version, then polished.
       keep-inventory options when creating a world
 - [x] Block chips when digging/breaking (`entities/chips.gd`), pickup notes, auto-collect setting,
       facing blocks and sideways logs in the mesher, noon lighting fix (sun was ~3× too strong)
-- [ ] Mobs (agent): pig, cow, sheep, zombie, skeleton (arrows), spider, slime with AI states, models and
+- [x] Mobs (agent): pig, cow, sheep, zombie, skeleton (arrows), spider, slime with AI states, models and
       animation from `characters.json`, spawning from `spawns.json`, despawning, daylight burning
-- [ ] Tests, screenshots, export 0.2.0 with a "Not built yet" list
+- [x] Tests (78), screenshots, export 0.2.0 with a "what's built / not built yet" list in each zip
 
 **Contracts between systems (stage 2).** Gameplay talks to the UI only through `Events`:
 
@@ -138,12 +138,12 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | Stage | Status | Estimate |
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
-| 2 Survival | not started | 2–3 rounds |
+| 2 Survival | done (play test pending) | — |
 | 3 Web-version parity | not started | 4–6 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
-Overall: about 18% done, roughly 10–14 rounds to go (2026-12-11).
+Overall: about 35% done, roughly 7–11 rounds to go (2026-12-11, after stage 2).
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
@@ -158,11 +158,20 @@ Overall: about 18% done, roughly 10–14 rounds to go (2026-12-11).
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 1 is done and exported (dist/Voxelcraft-0.1.0-windows.zip, -mac.zip via tools/godot_export.sh).
-35 headless tests pass (core, mesher/light, worldgen, UI, end-to-end play).
-Waiting for the player's play test of 0.1.0. Next: stage 2 (survival) — list its files and confirm first.
-Known follow-ups for stage 2: crack overlay uses a separate material per stage (fine); dropped items don't
-exist yet (Q does nothing); world saves (chunks) not yet written — only world.json (time, day).
+Stage 2 is done and exported (dist/Voxelcraft-0.2.0-windows.zip, -mac.zip via tools/godot_export.sh).
+78 headless tests pass (items, core, mesher/light, worldgen, UI, survival UI, mobs, end-to-end play,
+end-to-end survival + save/reload). Each zip has WHATS-IN-THIS-BUILD.txt (source: platform/godot/).
+Waiting for the player's play test of 0.2.0 (they reported "a lot of bugs" in 0.1.0 without details —
+ask for specifics). Next: stage 3 (web-version parity) — list its files first.
+Notes for stage 3:
+- Stand-in sounds in assets/data/audio.json names (pop, eat, death, fizz, pig, cow, bow...): replace with
+  real CC0 recordings (kenney.nl / opengameart.org are reachable).
+- Doors, ladders, beds, wall torches, slabs, buckets, hoes are refused with a "Not built yet" toast in
+  player/interaction.gd (LATER table and _place) — remove those as they get built.
+- Structure chest loot (meta bits) and mob types imp/stalker/bosses/villagers slot into
+  MobManager.TYPE_SCRIPTS; arrows in flight aren't saved.
+- Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);
+  OpenGL/Compatibility has no instance uniforms; AtlasTexture regions don't work on 3D materials.
 Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must
 download them again (see tools/godot_export.sh header). Screenshots: xvfb-run + --rendering-method
 gl_compatibility (see git history of this note for the script outline).

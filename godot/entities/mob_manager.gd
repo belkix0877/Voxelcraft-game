@@ -124,11 +124,11 @@ func tick(dt: float) -> void:
 func _process(dt: float) -> void:
 	# creatures are lit like the terrain: copy its sky ambient and brightness when they change
 	_amb_t -= dt
-	if _amb_t <= 0.0 and world != null and not world._materials.is_empty():
+	if _amb_t <= 0.0 and world != null:
 		_amb_t = 0.2
-		var m := world._materials[0] as ShaderMaterial
-		var amb_v = m.get_shader_parameter("sky_ambient")
-		var br_v = m.get_shader_parameter("brightness")
+		var tl := world.terrain_lighting()
+		var amb_v = tl.get("sky_ambient")
+		var br_v = tl.get("brightness")
 		var amb: Color = amb_v if amb_v is Color else MobModel.shared_ambient
 		var br: float = float(br_v) if br_v != null else MobModel.shared_brightness
 		if not amb.is_equal_approx(MobModel.shared_ambient) or not is_equal_approx(br, MobModel.shared_brightness):
