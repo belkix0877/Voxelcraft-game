@@ -1,6 +1,6 @@
 shader_type spatial;
 // Water: translucent, rippling surface normal, sky reflection at grazing angles.
-render_mode blend_mix, cull_disabled, depth_draw_opaque, diffuse_lambert, specular_schlick_ggx;
+render_mode blend_mix, cull_disabled, depth_draw_opaque, diffuse_lambert, specular_schlick_ggx, ambient_light_disabled;
 #include "res://world/terrain_common.gdshaderinc"
 
 uniform vec3 deep_color : source_color = vec3(0.12, 0.30, 0.62);
@@ -20,6 +20,5 @@ void fragment() {
 	ROUGHNESS = 0.08;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
-	AO = sky_exposure();
-	EMISSION = block_glow(ALBEDO) * 0.6;
+	EMISSION = block_glow(ALBEDO, vec3(0.0, 1.0, 0.0)) * 0.8;
 }

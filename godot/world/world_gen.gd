@@ -508,13 +508,13 @@ func _tint(tints: PackedByteArray, ci: int, col: PackedFloat32Array, biome: int,
 	bl = lerpf(bl, 0.46, dry)
 	# cold: blue-green, then pale and frosty
 	var cold := smoothstep(-0.1, -0.35, t)
-	r = lerpf(r, 0.6, cold)
-	g = lerpf(g, 0.84, cold)
-	bl = lerpf(bl, 0.76, cold)
+	r = lerpf(r, 0.72, cold)
+	g = lerpf(g, 0.86, cold)
+	bl = lerpf(bl, 0.66, cold)
 	var frost := smoothstep(-0.4, -0.65, t)
-	r = lerpf(r, 0.84, frost)
-	g = lerpf(g, 0.93, frost)
-	bl = lerpf(bl, 0.92, frost)
+	r = lerpf(r, 0.82, frost)
+	g = lerpf(g, 0.9, frost)
+	bl = lerpf(bl, 0.8, frost)
 	# high ground is a little greyer
 	var alt := smoothstep(SEA + 25.0, SEA + 55.0, float(h)) * 0.5
 	r = lerpf(r, 0.8, alt)

@@ -50,6 +50,10 @@ func set_brightness(v: float) -> void:
 	for m in _materials:
 		(m as ShaderMaterial).set_shader_parameter("brightness", v)
 
+func set_ambient(c: Color) -> void:
+	for m in _materials:
+		(m as ShaderMaterial).set_shader_parameter("sky_ambient", c)
+
 func set_waving(on: bool) -> void:
 	for m in _materials:
 		(m as ShaderMaterial).set_shader_parameter("wave_strength", 1.0 if on else 0.0)

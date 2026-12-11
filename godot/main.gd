@@ -98,8 +98,8 @@ func _build_sky() -> void:
 	var mat := ProceduralSkyMaterial.new()
 	mat.sky_top_color = Color(0.32, 0.55, 0.92)
 	mat.sky_horizon_color = Color(0.68, 0.80, 0.95)
-	mat.ground_horizon_color = Color(0.62, 0.70, 0.80)
-	mat.ground_bottom_color = Color(0.25, 0.28, 0.32)
+	mat.ground_horizon_color = Color(0.68, 0.80, 0.95)
+	mat.ground_bottom_color = Color(0.68, 0.80, 0.95)
 	mat.sun_angle_max = 8.0
 	mat.sun_curve = 0.12
 	sky.sky_material = mat
@@ -110,8 +110,11 @@ func _build_sky() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.0
 	e.fog_enabled = true
+	# distance fog: clear up close (caves, rooms), fading into the sky at the edge of the loaded world
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_depth_curve = 1.6
 	e.fog_light_color = Color(0.68, 0.80, 0.95)
-	e.fog_density = 0.0
+	e.fog_density = 1.0
 	e.fog_sky_affect = 0.6
 	e.fog_aerial_perspective = 0.4
 	env.environment = e
@@ -152,23 +155,32 @@ func _update_sky() -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	sun.light_energy = (1.25 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.18 * smoothstep(-0.03, 0.12, -h)
+	sun.light_energy = (0.9 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.08 * smoothstep(-0.03, 0.12, -h)
 	var e := env.environment
 	var mat := e.sky.sky_material as ProceduralSkyMaterial
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
-	mat.ground_horizon_color = hor.darkened(0.1)
-	e.ambient_light_energy = lerp(0.18, 0.95, day_k)
+	# below the horizon the sky matches the horizon, so the far edge of the world fades into it
+	mat.ground_horizon_color = hor
+	mat.ground_bottom_color = hor
+	e.ambient_light_energy = lerp(0.15, 0.8, day_k)
 	e.fog_light_color = hor
-	# underwater: thick blue fog
+	# terrain's own ambient light (it ignores the engine's): bright blue-white by day, dim blue at night
+	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.33, 0.37, 0.45), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
+	world.set_ambient(amb)
+	# underwater: thick blue fog close by
+	var far := float(world.render_distance * Blocks.CS)
 	if player != null and player.head_in_water:
 		e.fog_light_color = Color(0.08, 0.22, 0.45)
-		e.fog_density = 0.09
+		e.fog_depth_begin = 0.0
+		e.fog_depth_end = 18.0
+		e.fog_density = 1.0
 	else:
-		var far := float(world.render_distance * Blocks.CS)
-		e.fog_density = 2.2 / max(far, 32.0) if Settings.get_value("fog") else 0.0
+		e.fog_depth_begin = far * 0.5
+		e.fog_depth_end = far * 0.95
+		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 
 # ── settings ──
 func _apply_all_settings() -> void:

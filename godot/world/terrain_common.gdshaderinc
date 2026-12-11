@@ -7,6 +7,10 @@ uniform float block_light_strength = 1.35;
 uniform float min_light = 0.035;
 uniform float wave_strength = 1.0;
 uniform float brightness = 0.5;
+// sky light that isn't the sun: set every frame from the time of day (main.gd → world.set_ambient).
+// Terrain opts out of the engine's ambient light and adds this itself, scaled by sky exposure, so caves
+// and nights are dark the same way on every renderer (Forward+ and OpenGL/Compatibility).
+uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 
 varying vec2 lightv;
 varying vec3 world_pos;
@@ -26,11 +30,15 @@ float sky_exposure() {
 	return pow(clamp(lightv.x, 0.0, 1.0), 1.6);
 }
 
-vec3 block_glow(vec3 albedo) {
+// light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
+vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	float b = clamp(lightv.y, 0.0, 1.0);
 	// torches flicker gently
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
-	return albedo * block_light_color * (b * b * block_light_strength * flick) + albedo * (min_light + brightness * 0.04);
+	// the sky lights tops more than sides, sides more than undersides
+	float facing = 0.62 + 0.38 * normal_world.y;
+	vec3 amb = sky_ambient * sky_exposure() * facing;
+	return albedo * (amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05));
 }
 
 void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, inout vec3 diffuse) {

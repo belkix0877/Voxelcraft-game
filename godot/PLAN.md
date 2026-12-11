@@ -49,19 +49,19 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 46.
 
 ## Stages
-### Stage 1 — Playable core  ← in progress
+### Stage 1 — Playable core  ← done, waiting for the player's play test
 - [x] Export content from the web version (blocks, items, recipes, data tables, atlas, skins, sounds)
-- [ ] Project skeleton, autoloads, input map, main scene
-- [ ] Block registry and chunk storage
-- [ ] Terrain generation (biomes, caves, ores, trees)
-- [ ] Threaded chunk meshing with face culling, AO, sky/block light
-- [ ] Chunk streaming with an upload budget
-- [ ] Player controller with voxel collision, coyote time, jump buffer, swim, fly
-- [ ] Break / place blocks, hotbar, crosshair target outline
-- [ ] Sky, sun/moon, day–night cycle, fog, shadows
-- [ ] Title, world list, create world, pause, settings (graphics API, quality, controls, audio)
-- [ ] Sounds: footsteps by surface, dig/break/place
-- [ ] Headless tests; Windows + macOS export; play-test build
+- [x] Project skeleton, autoloads, input map, main scene
+- [x] Block registry and chunk storage
+- [x] Terrain generation (biomes, caves, ores, trees)
+- [x] Threaded chunk meshing with face culling, AO, sky/block light
+- [x] Chunk streaming with an upload budget
+- [x] Player controller with voxel collision, coyote time, jump buffer, swim, fly
+- [x] Break / place blocks, hotbar, crosshair target outline
+- [x] Sky, sun/moon, day–night cycle, fog, shadows
+- [x] Title, world list, create world, pause, settings (graphics API, quality, controls, audio)
+- [x] Sounds: footsteps by surface, dig/break/place
+- [x] Headless tests; Windows + macOS export; play-test build
 
 ### Stage 2 — Survival
 Health, hunger, breath, fall damage; inventory, crafting (2×2, table 3×3, recipe book), furnaces, chests;
@@ -95,13 +95,13 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 
 | Stage | Status | Estimate |
 |---|---|---|
-| 1 Playable core | ~90% | finishes this round |
+| 1 Playable core | done (play test pending) | — |
 | 2 Survival | not started | 2–3 rounds |
 | 3 Web-version parity | not started | 4–6 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
-Overall: about 15% done, roughly 10–15 rounds to go (2026-12-11).
+Overall: about 18% done, roughly 10–14 rounds to go (2026-12-11).
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
@@ -116,4 +116,11 @@ Overall: about 15% done, roughly 10–15 rounds to go (2026-12-11).
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 1 is in progress. Content export is done (`godot/assets/`). Next: project skeleton and autoloads.
+Stage 1 is done and exported (dist/Voxelcraft-0.1.0-windows.zip, -mac.zip via tools/godot_export.sh).
+35 headless tests pass (core, mesher/light, worldgen, UI, end-to-end play).
+Waiting for the player's play test of 0.1.0. Next: stage 2 (survival) — list its files and confirm first.
+Known follow-ups for stage 2: crack overlay uses a separate material per stage (fine); dropped items don't
+exist yet (Q does nothing); world saves (chunks) not yet written — only world.json (time, day).
+Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must
+download them again (see tools/godot_export.sh header). Screenshots: xvfb-run + --rendering-method
+gl_compatibility (see git history of this note for the script outline).
