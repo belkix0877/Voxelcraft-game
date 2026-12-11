@@ -1,0 +1,252 @@
+class_name Player
+extends Node3D
+## First-person player: movement on the fixed 60 Hz tick with voxel box collision.
+## Tuning comes from assets/data/player.json (speeds, gravity, jump, coyote time, jump buffer).
+
+const HALF_W := 0.3
+const HEIGHT := 1.8
+const EYE := 1.62
+const EYE_SNEAK := 1.47
+
+var world: VoxelWorld
+var camera: Camera3D
+var vel := Vector3.ZERO
+var yaw := 0.0
+var pitch := 0.0
+var on_ground := false
+var in_water := false
+var head_in_water := false
+var flying := false
+var sneaking := false
+var sprinting := false
+var creative := false
+var air_time := 0.0
+var jump_buffer := 0.0
+var fall_start := 0.0
+var step_dist := 0.0
+var bob := 0.0
+var _sprint_toggle := false
+var _sneak_toggle := false
+var _last_jump_ms := 0
+var _eye_smooth := EYE
+var P := {}
+
+func _ready() -> void:
+	P = Data.tables.get("player", {})
+	camera = Camera3D.new()
+	camera.near = 0.05
+	camera.far = 1000.0
+	camera.fov = Settings.get_value("fov")
+	add_child(camera)
+	camera.make_current()
+	Events.on("setting_changed", _on_setting)
+
+func _on_setting(d: Dictionary) -> void:
+	if d.key == "fov":
+		camera.fov = float(d.value)
+
+func pf(key: String, def: float) -> float:
+	return float(P.get(key, def))
+
+func feet() -> Vector3:
+	return position
+
+func eye_height() -> float:
+	return EYE_SNEAK if sneaking else EYE
+
+func eye_position() -> Vector3:
+	return position + Vector3(0, _eye_smooth, 0)
+
+func look_dir() -> Vector3:
+	var cp := cos(pitch)
+	return Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp)
+
+func spawn_at(p: Vector3) -> void:
+	position = p
+	vel = Vector3.ZERO
+	fall_start = p.y
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not Game.is_playing():
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var s: float = float(Settings.get_value("sensitivity")) * 0.01
+		var inv := -1.0 if Settings.get_value("invert_y") else 1.0
+		yaw -= event.relative.x * s
+		pitch = clamp(pitch - event.relative.y * s * inv, -1.55, 1.55)
+	elif event.is_action_pressed("jump") and not event.is_echo():
+		jump_buffer = pf("jumpBuffer", 0.12)
+		if creative:
+			var now := Time.get_ticks_msec()
+			if now - _last_jump_ms < 280:
+				toggle_fly()
+			_last_jump_ms = now
+	elif event.is_action_pressed("fly") and creative:
+		toggle_fly()
+	elif event.is_action_pressed("sprint") and Settings.get_value("toggle_sprint"):
+		_sprint_toggle = not _sprint_toggle
+	elif event.is_action_pressed("sneak") and Settings.get_value("toggle_sneak"):
+		_sneak_toggle = not _sneak_toggle
+
+func toggle_fly() -> void:
+	flying = not flying
+	vel.y = 0.0
+	Events.emit_event("toast", {"text": "Flying" if flying else "Walking"})
+
+func _physics_process(dt: float) -> void:
+	if world == null or not Game.simulating():
+		return
+	# wait for the ground to exist before falling into it
+	if not world.is_ready_at(floori(position.x), floori(position.z)):
+		return
+	var playing := Game.is_playing()
+	var fwd := 0.0
+	var strafe := 0.0
+	var jump := false
+	if playing:
+		fwd = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+		strafe = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+		jump = Input.is_action_pressed("jump")
+	var want_sneak := playing and (_sneak_toggle if Settings.get_value("toggle_sneak") else Input.is_action_pressed("sneak"))
+	sneaking = want_sneak and not flying
+	var want_sprint := playing and (_sprint_toggle if Settings.get_value("toggle_sprint") else Input.is_action_pressed("sprint"))
+	sprinting = want_sprint and fwd > 0 and not sneaking and not in_water
+	if fwd <= 0: _sprint_toggle = false
+	in_water = _liquid_at(position + Vector3(0, 0.4, 0))
+	head_in_water = _liquid_at(eye_position())
+
+	var speed := pf("walkSpeed", 4.3)
+	if flying:
+		speed = pf("flySprintSpeed", 18.0) if want_sprint else pf("flySpeed", 10.5)
+	elif in_water:
+		speed = pf("swimSpeed", 2.4)
+	elif sneaking:
+		speed = pf("sneakSpeed", 1.3)
+	elif sprinting:
+		speed = pf("sprintSpeed", 5.7)
+	var wish := Vector3(-sin(yaw) * fwd + cos(yaw) * strafe, 0, -cos(yaw) * fwd - sin(yaw) * strafe)
+	if wish.length() > 1.0: wish = wish.normalized()
+	var accel := 1.0 - exp(-(14.0 if (on_ground or flying or in_water) else 4.0) * dt)
+	vel.x += (wish.x * speed - vel.x) * accel
+	vel.z += (wish.z * speed - vel.z) * accel
+
+	var g := pf("gravity", 28.0)
+	if flying:
+		var target := (8.0 if jump else 0.0) - (8.0 if (playing and Input.is_action_pressed("sneak")) else 0.0)
+		vel.y += (target - vel.y) * (1.0 - exp(-10.0 * dt))
+	elif in_water:
+		vel.y -= g * 0.22 * dt
+		if jump: vel.y = min(vel.y + 26.0 * dt, 3.4)
+		vel.y = max(vel.y, -3.0)
+	else:
+		vel.y = max(vel.y - g * dt, -pf("terminalVelocity", 40.0))
+		# coyote time: a moment after walking off a ledge still counts as standing
+		air_time = 0.0 if on_ground else air_time + dt
+		var grounded := on_ground or (air_time < pf("coyoteTime", 0.1) and vel.y <= 0.0)
+		if (jump or jump_buffer > 0.0) and grounded:
+			vel.y = pf("jumpVelocity", 8.6)
+			air_time = 1.0
+			jump_buffer = 0.0
+	jump_buffer = max(0.0, jump_buffer - dt)
+
+	var was_ground := on_ground
+	var old := position
+	_move(Vector3(0, vel.y * dt, 0))
+	_move(Vector3(vel.x * dt, 0, 0))
+	_move(Vector3(0, 0, vel.z * dt))
+	# sneaking keeps you from walking off edges: undo the horizontal move on any axis that would drop you
+	if sneaking and was_ground and not on_ground and vel.y <= 0.0:
+		var nx := position.x
+		var nz := position.z
+		position = old
+		if _supported_at(Vector3(nx, old.y, old.z)): position.x = nx
+		if _supported_at(Vector3(position.x, old.y, nz)): position.z = nz
+		vel.y = 0.0
+		on_ground = true
+	if flying and on_ground and playing and Input.is_action_pressed("sneak"):
+		flying = false
+
+	# landing, fall distance, footsteps
+	if on_ground or in_water or flying:
+		var fall := fall_start - position.y
+		if not was_ground and on_ground and fall > 0.6:
+			var under := world.get_block(floori(position.x), floori(position.y - 0.2), floori(position.z))
+			if under != Blocks.AIR:
+				Events.emit_event("sfx", {"name": "step", "mat": Blocks.sounds[under], "vol": min(1.0, 0.45 + fall * 0.08)})
+			Events.emit_event("player_landed", {"fall": fall})
+		fall_start = position.y
+	var ground_speed := Vector2(vel.x, vel.z).length()
+	if on_ground and ground_speed > 0.5:
+		bob += dt * (13.0 if sprinting else (6.0 if sneaking else 10.0))
+		step_dist += ground_speed * dt
+		if step_dist > (2.6 if sprinting else 2.0):
+			step_dist = 0.0
+			var under := world.get_block(floori(position.x), floori(position.y - 0.2), floori(position.z))
+			if under != Blocks.AIR:
+				Events.emit_event("sfx", {"name": "step", "mat": Blocks.sounds[under], "vol": 0.25 if sneaking else 0.55})
+	if position.y < -20.0:
+		spawn_at(Vector3(position.x, Blocks.CH + 2, position.z))
+
+func _process(dt: float) -> void:
+	# camera follows smoothly between physics ticks
+	_eye_smooth = lerp(_eye_smooth, eye_height(), 1.0 - exp(-14.0 * dt))
+	var bob_y := 0.0
+	if Settings.get_value("view_bobbing") and on_ground:
+		bob_y = sin(bob * 2.0) * 0.035
+	camera.position = Vector3(0, _eye_smooth + bob_y, 0)
+	camera.rotation = Vector3(pitch, yaw, 0)
+	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if sprinting else 1.0)
+	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
+
+# ── collision ──
+func _box_hits(p: Vector3) -> Array:
+	var hits := []
+	var x0 := floori(p.x - HALF_W)
+	var x1 := floori(p.x + HALF_W)
+	var y0 := floori(p.y)
+	var y1 := floori(p.y + HEIGHT)
+	var z0 := floori(p.z - HALF_W)
+	var z1 := floori(p.z + HALF_W)
+	var me := AABB(Vector3(p.x - HALF_W, p.y, p.z - HALF_W), Vector3(HALF_W * 2, HEIGHT, HALF_W * 2))
+	for y in range(y0, y1 + 1):
+		for z in range(z0, z1 + 1):
+			for x in range(x0, x1 + 1):
+				var id := world.get_block(x, y, z)
+				if Blocks.solid[id] == 0: continue
+				var o := id * 6
+				var b := AABB(Vector3(x + Blocks.box[o], y + Blocks.box[o + 1], z + Blocks.box[o + 2]),
+					Vector3(Blocks.box[o + 3] - Blocks.box[o], Blocks.box[o + 4] - Blocks.box[o + 1], Blocks.box[o + 5] - Blocks.box[o + 2]))
+				if me.intersects(b): hits.append(b)
+	return hits
+
+func _move(d: Vector3) -> void:
+	if d == Vector3.ZERO: return
+	position += d
+	var hits := _box_hits(position)
+	if hits.is_empty():
+		if d.y != 0: on_ground = false
+		return
+	const EPS := 0.001
+	if d.x != 0:
+		for b in hits: position.x = (min(position.x, b.position.x - HALF_W - EPS) if d.x > 0 else max(position.x, b.end.x + HALF_W + EPS))
+		vel.x = 0
+	elif d.z != 0:
+		for b in hits: position.z = (min(position.z, b.position.z - HALF_W - EPS) if d.z > 0 else max(position.z, b.end.z + HALF_W + EPS))
+		vel.z = 0
+	else:
+		if d.y < 0:
+			for b in hits: position.y = max(position.y, b.end.y)
+			on_ground = true
+		else:
+			for b in hits: position.y = min(position.y, b.position.y - HEIGHT - EPS)
+		vel.y = 0
+
+func _supported() -> bool:
+	return _supported_at(position)
+
+func _supported_at(p: Vector3) -> bool:
+	return not _box_hits(p + Vector3(0, -0.05, 0)).is_empty()
+
+func _liquid_at(p: Vector3) -> bool:
+	var id := world.get_block(floori(p.x), floori(p.y), floori(p.z))
+	return Blocks.model[id] == Blocks.M_LIQUID

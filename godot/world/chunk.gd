@@ -19,6 +19,10 @@ var mesh_seq := 0
 var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)
 var node: Node3D = null      # the MeshInstance3D holder in the scene
+## derived data, kept up to date by finish_generation() and set_block()
+var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)
+var emitters := PackedInt32Array()  # block indexes of light sources
+var top := 0                        # highest non-air y in the chunk (meshing stops above it)
 
 func _init(x := 0, z := 0) -> void:
 	cx = x; cz = z
@@ -26,6 +30,8 @@ func _init(x := 0, z := 0) -> void:
 	meta.resize(Blocks.VOL)
 	biome.resize(Blocks.AREA)
 	tints.resize(Blocks.AREA * 3)
+	heights.resize(Blocks.AREA)
+	heights.fill(-1)
 
 func get_block(x: int, y: int, z: int) -> int:
 	if y < 0 or y >= Blocks.CH:
@@ -35,7 +41,43 @@ func get_block(x: int, y: int, z: int) -> int:
 func set_block(x: int, y: int, z: int, id: int) -> void:
 	if y < 0 or y >= Blocks.CH:
 		return
-	blocks[x + z * Blocks.CS + y * Blocks.AREA] = id
+	var i := x + z * Blocks.CS + y * Blocks.AREA
+	var old := blocks[i]
+	blocks[i] = id
+	if Blocks.emit[old] > 0 and Blocks.emit[id] == 0:
+		var at := emitters.find(i)
+		if at >= 0: emitters.remove_at(at)
+	if Blocks.emit[id] > 0 and Blocks.emit[old] == 0:
+		emitters.append(i)
+	if id != Blocks.AIR and y > top:
+		top = y
+	var c := x + z * Blocks.CS
+	if Blocks.opaque[id] == 1 and y > heights[c]:
+		heights[c] = y
+	elif Blocks.opaque[id] == 0 and y == heights[c]:
+		var h := y - 1
+		while h >= 0 and Blocks.opaque[blocks[c + h * Blocks.AREA]] == 0:
+			h -= 1
+		heights[c] = h
+
+## builds the height map, emitter list and top after the generator has filled the blocks
+func finish_generation() -> void:
+	heights.resize(Blocks.AREA)
+	heights.fill(-1)
+	emitters = PackedInt32Array()
+	top = 0
+	for y in range(Blocks.CH - 1, -1, -1):
+		var row := y * Blocks.AREA
+		for c in Blocks.AREA:
+			var id := blocks[row + c]
+			if id == Blocks.AIR:
+				continue
+			if y > top:
+				top = y
+			if heights[c] < 0 and Blocks.opaque[id] == 1:
+				heights[c] = y
+			if Blocks.emit[id] > 0:
+				emitters.append(row + c)
 
 ## highest non-air block in a column (or -1)
 func surface_y(x: int, z: int) -> int:

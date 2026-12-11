@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Builds the Voxelcraft downloads from the Godot project:
+#   dist/Voxelcraft-<version>-windows.zip   (Voxelcraft.exe + README)
+#   dist/Voxelcraft-<version>-mac.zip       (Voxelcraft.app, ad-hoc signed + README)
+# usage: tools/godot_export.sh [path/to/godot]   (needs the 4.3 export templates installed)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+GODOT="${1:-${GODOT:-godot}}"
+VERSION="$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' godot/project.godot)"
+[ -n "$VERSION" ] || { echo "no version in godot/project.godot" >&2; exit 1; }
+echo "Voxelcraft $VERSION"
+"$GODOT" --headless --path godot --import >/dev/null 2>&1 || true
+echo "running tests…"
+"$GODOT" --headless --path godot -s res://tests/run_tests.gd 2>&1 | tail -1
+rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
+"$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Voxelcraft.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
+"$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
+cp platform/godot/README-windows.txt dist/godot/windows/README.txt
+W="dist/Voxelcraft-$VERSION-windows.zip"; M="dist/Voxelcraft-$VERSION-mac.zip"
+rm -f "$W" "$M"
+(cd dist/godot/windows && zip -qr "../../../$W" .)
+# the macOS export is a zip holding Voxelcraft.app; add the README next to it
+rm -rf dist/godot/macos/out && mkdir -p dist/godot/macos/out
+(cd dist/godot/macos/out && unzip -q ../Voxelcraft.zip && cp ../../../../platform/godot/README-mac.txt README.txt && zip -qry "../../../../$M" .)
+ls -la "$W" "$M"

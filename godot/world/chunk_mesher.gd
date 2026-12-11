@@ -1,0 +1,453 @@
+class_name ChunkMesher
+extends RefCounted
+## Builds the meshes for one chunk from it and its 8 neighbours. Runs on worker threads.
+##
+## Three layers: 0 solid blocks, 1 cutout (leaves, plants, glass), 2 water. Faces between two opaque
+## blocks are never generated. Each vertex carries:
+##   COLOR.rgb  biome tint × ambient occlusion       COLOR.a  wave (0 still, 0.5 leaves, 1 plant tip)
+##   UV2.x      sky light 0..1                       UV2.y    block light 0..1
+
+const CS := Blocks.CS
+const CH := Blocks.CH
+const AREA := Blocks.AREA
+const M := VoxelLight.M
+const W := VoxelLight.W
+const ATLAS := 1024.0
+const CELL := 64.0
+const GUT := 16.0
+const TILE := 32.0
+const AO_LEVELS := [0.5, 0.68, 0.84, 1.0]
+
+# face order: +X, -X, +Y, -Y, +Z, -Z; corners (x,y,z) of the quad in counter-clockwise order seen from outside
+const N := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+const FC := [
+	[[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+	[[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+	[[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+	[[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+	[[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+	[[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+]
+const FDX := [1, -1, 0, 0, 0, 0]
+const FDY := [0, 0, 1, -1, 0, 0]
+const FDZ := [0, 0, 0, 0, 1, -1]
+
+class Layer:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+
+var chunks: Array            # 9 chunks around the centre, index (dz+1)*3 + (dx+1)
+var center: Chunk
+var L: VoxelLight
+var smooth := true
+var use_ao := true
+var fancy := true
+var layers: Array = []
+# per-corner scratch
+var _ao := [3, 3, 3, 3]
+var _sky := [15.0, 15.0, 15.0, 15.0]
+var _blk := [0.0, 0.0, 0.0, 0.0]
+
+func _init(nine: Array, opts := {}) -> void:
+	chunks = nine
+	center = nine[4]
+	smooth = opts.get("smooth", true)
+	use_ao = opts.get("ao", true)
+	fancy = opts.get("fancy", true)
+
+## block id at chunk-local coordinates, x and z may be -1..16 (neighbour chunks)
+func at(x: int, y: int, z: int) -> int:
+	if y < 0: return Blocks.BEDROCK
+	if y >= CH: return Blocks.AIR
+	if x >= 0 and x < CS and z >= 0 and z < CS:
+		return center.blocks[x + z * CS + y * AREA]
+	var cx := 0 if x < 0 else (2 if x >= CS else 1)
+	var cz := 0 if z < 0 else (2 if z >= CS else 1)
+	var c: Chunk = chunks[cz * 3 + cx]
+	if c == null: return Blocks.STONE
+	return c.blocks[(x - (cx - 1) * CS) + (z - (cz - 1) * CS) * CS + y * AREA]
+
+func opq(x: int, y: int, z: int) -> int:
+	return Blocks.opaque[at(x, y, z)]
+
+# padded copies of the area around the chunk: x and z -1..16, y -1..top+1. Index pad(x, y, z).
+const PW := CS + 2
+const PA := PW * PW
+var pb := PackedByteArray()    # block ids
+var po := PackedByteArray()    # opaque flags
+var ps := PackedByteArray()    # sky light
+var pl := PackedByteArray()    # block light
+var ph := 0                    # padded height (levels)
+# per face and corner: padded index offsets of the two side cells and the diagonal cell (for AO and light)
+var _off := []
+
+func _pad_index(x: int, y: int, z: int) -> int:
+	return (x + 1) + (z + 1) * PW + (y + 1) * PA
+
+func _build_padded(top: int) -> void:
+	ph = min(top + 3, CH + 1) + 1
+	var n := PA * ph
+	pb.resize(n); po.resize(n); ps.resize(n); pl.resize(n)
+	# which neighbour chunk and local coordinate each padded column comes from
+	var pc := PackedInt32Array(); pc.resize(PW)
+	var plc := PackedInt32Array(); plc.resize(PW)
+	for p in PW:
+		var v := p - 1
+		pc[p] = 0 if v < 0 else (2 if v >= CS else 1)
+		plc[p] = v - (pc[p] - 1) * CS
+	var light := L.light
+	var heights := L.heights
+	var wa := VoxelLight.WA
+	var w := VoxelLight.W
+	for pz in PW:
+		for px in PW:
+			var c: Chunk = chunks[pc[pz] * 3 + pc[px]]
+			var col := plc[px] + plc[pz] * CS
+			var rx := px - 1 + M
+			var rz := pz - 1 + M
+			var lcol := rx + rz * w
+			var h := heights[lcol]
+			for py in ph:
+				var y := py - 1
+				var i := px + pz * PW + py * PA
+				var id := 0
+				if y < 0:
+					id = Blocks.BEDROCK
+				elif y >= CH:
+					id = Blocks.AIR
+				elif c == null:
+					id = Blocks.STONE
+				else:
+					id = c.blocks[col + y * AREA]
+				pb[i] = id
+				po[i] = Blocks.opaque[id]
+				if y >= CH or (y >= 0 and y > h):
+					ps[i] = 15
+					pl[i] = light[lcol + y * wa] & 15 if y < CH else 0
+				elif y < 0:
+					ps[i] = 0; pl[i] = 0
+				else:
+					var lv := light[lcol + y * wa]
+					ps[i] = lv >> 4
+					pl[i] = lv & 15
+
+func _build_offsets() -> void:
+	_off = []
+	for f in 6:
+		var n: Vector3 = N[f]
+		var per := []
+		for k in 4:
+			var c: Array = FC[f][k]
+			var s1 := Vector3i.ZERO
+			var s2 := Vector3i.ZERO
+			if n.x != 0:
+				s1.y = 1 if c[1] else -1; s2.z = 1 if c[2] else -1
+			elif n.y != 0:
+				s1.x = 1 if c[0] else -1; s2.z = 1 if c[2] else -1
+			else:
+				s1.x = 1 if c[0] else -1; s2.y = 1 if c[1] else -1
+			var d1 := s1.x + s1.z * PW + s1.y * PA
+			var d2 := s2.x + s2.z * PW + s2.y * PA
+			per.append(PackedInt32Array([d1, d2, d1 + d2]))
+		_off.append(per)
+
+func build() -> Array:
+	L = VoxelLight.new()
+	L.compute(chunks)
+	layers = [Layer.new(), Layer.new(), Layer.new()]
+	var top: int = min(center.top, CH - 1)
+	_build_padded(top)
+	_build_offsets()
+	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
+	for y in range(0, top + 1):
+		for z in CS:
+			for x in CS:
+				var id := center.blocks[x + z * CS + y * AREA]
+				if id == Blocks.AIR:
+					continue
+				match Blocks.model[id]:
+					Blocks.M_CUBE: _cube_fast(id, x, y, z, fdi)
+					Blocks.M_CROSS: _cross(id, x, y, z)
+					Blocks.M_LIQUID: _liquid(id, x, y, z)
+					Blocks.M_BOX: _box(id, x, y, z)
+	var out := []
+	for ly in layers:
+		var l: Layer = ly
+		if l.idx.is_empty():
+			out.append(null)
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = l.verts
+		arr[Mesh.ARRAY_NORMAL] = l.norms
+		arr[Mesh.ARRAY_TEX_UV] = l.uvs
+		arr[Mesh.ARRAY_TEX_UV2] = l.uv2
+		arr[Mesh.ARRAY_COLOR] = l.cols
+		arr[Mesh.ARRAY_INDEX] = l.idx
+		out.append(arr)
+	return out
+
+func _tint(id: int, face: int, x: int, z: int) -> Color:
+	var t := Blocks.tint[id]
+	if t == 0 or (t == 1 and face != 2):
+		return Color.WHITE
+	var i := (x + z * CS) * 3
+	return Color8(center.tints[i], center.tints[i + 1], center.tints[i + 2])
+
+func _tile_uv(tile: int) -> Rect2:
+	var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
+	var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
+	return Rect2(u0, v0, TILE / ATLAS, TILE / ATLAS)
+
+func _face_tile(id: int, f: int) -> int:
+	if f == 2: return Blocks.tex[id * 4]
+	if f == 3: return Blocks.tex[id * 4 + 2]
+	return Blocks.tex[id * 4 + 1]
+
+## AO and light for the 4 corners of face f whose outward cell is (ax, ay, az) in chunk coordinates
+func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
+	var rx := ax + M
+	var rz := az + M
+	var s0 := float(L.sky_at(rx, ay, rz))
+	var b0 := float(L.blk_at(rx, ay, rz))
+	var n: Vector3 = N[f]
+	var corners: Array = FC[f]
+	for k in 4:
+		var c: Array = corners[k]
+		var s1x := 0; var s1y := 0; var s1z := 0; var s2x := 0; var s2y := 0; var s2z := 0
+		if n.x != 0:
+			s1y = 1 if c[1] else -1; s2z = 1 if c[2] else -1
+		elif n.y != 0:
+			s1x = 1 if c[0] else -1; s2z = 1 if c[2] else -1
+		else:
+			s1x = 1 if c[0] else -1; s2y = 1 if c[1] else -1
+		var o1 := opq(ax + s1x, ay + s1y, az + s1z)
+		var o2 := opq(ax + s2x, ay + s2y, az + s2z)
+		var o3 := opq(ax + s1x + s2x, ay + s1y + s2y, az + s1z + s2z)
+		_ao[k] = (0 if (o1 and o2) else 3 - (o1 + o2 + o3)) if do_ao else 3
+		if smooth:
+			var ss := s0; var bs := b0; var cnt := 1.0
+			if o1 == 0:
+				ss += L.sky_at(rx + s1x, ay + s1y, rz + s1z); bs += L.blk_at(rx + s1x, ay + s1y, rz + s1z); cnt += 1.0
+			if o2 == 0:
+				ss += L.sky_at(rx + s2x, ay + s2y, rz + s2z); bs += L.blk_at(rx + s2x, ay + s2y, rz + s2z); cnt += 1.0
+			if o3 == 0 and not (o1 and o2):
+				ss += L.sky_at(rx + s1x + s2x, ay + s1y + s2y, rz + s1z + s2z); bs += L.blk_at(rx + s1x + s2x, ay + s1y + s2y, rz + s1z + s2z); cnt += 1.0
+			_sky[k] = ss / cnt; _blk[k] = bs / cnt
+		else:
+			_sky[k] = s0; _blk[k] = b0
+
+func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: Array, flip: bool) -> void:
+	var base := l.verts.size()
+	for k in 4:
+		l.verts.append(p[k])
+		l.norms.append(n)
+		l.uvs.append(uv[k])
+		l.uv2.append(Vector2(_sky[k] / 15.0, _blk[k] / 15.0))
+		var a: float = AO_LEVELS[_ao[k]]
+		l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wave[k]))
+	# Godot front faces wind clockwise: emit (0,2,1),(0,3,2); flip the diagonal to smooth AO
+	if flip:
+		l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
+	else:
+		l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+
+const STILL := [0.0, 0.0, 0.0, 0.0]
+const LEAF := [0.5, 0.5, 0.5, 0.5]
+
+func _face_visible(id: int, nb: int) -> bool:
+	if Blocks.opaque[nb] == 1:
+		return false
+	if nb == id and (id == Blocks.GLASS or Blocks.layer[id] == 2):
+		return false     # no faces between two glass or two water blocks
+	if nb == id and not fancy and Blocks.layer[id] == 1:
+		return false     # fast leaves: no inner faces
+	return true
+
+func _cube(id: int, x: int, y: int, z: int) -> void:
+	var l: Layer = layers[Blocks.layer[id]]
+	var wave: Array = LEAF if Blocks.wave[id] == 2 else STILL
+	for f in 6:
+		var nx: int = x + FDX[f]
+		var ny: int = y + FDY[f]
+		var nz: int = z + FDZ[f]
+		if not _face_visible(id, at(nx, ny, nz)):
+			continue
+		_corners(f, nx, ny, nz, use_ao)
+		var r := _tile_uv(_face_tile(id, f))
+		var corners: Array = FC[f]
+		var p := []
+		var uv := []
+		for k in 4:
+			var c: Array = corners[k]
+			p.append(Vector3(x + c[0], y + c[1], z + c[2]))
+			uv.append(_face_uv(f, c, r))
+		_quad(l, p, uv, N[f], _tint(id, f, x, z), wave, _ao[0] + _ao[2] < _ao[1] + _ao[3])
+
+## the hot path: a full cube, everything read from the padded arrays by index
+func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
+	var l: Layer = layers[Blocks.layer[id]]
+	var wv := 0.5 if Blocks.wave[id] == 2 else 0.0
+	var pi := (x + 1) + (z + 1) * PW + (y + 1) * PA
+	var lay := Blocks.layer[id]
+	for f in 6:
+		var ai := pi + fdi[f]
+		var nb := pb[ai]
+		if po[ai] == 1:
+			continue
+		if nb == id and (id == Blocks.GLASS or lay == 2 or (not fancy and lay == 1)):
+			continue
+		var s0 := ps[ai]
+		var b0 := pl[ai]
+		var per: Array = _off[f]
+		var aov := PackedInt32Array([3, 3, 3, 3])
+		var sky := PackedFloat32Array([s0, s0, s0, s0])
+		var blk := PackedFloat32Array([b0, b0, b0, b0])
+		for k in 4:
+			var o: PackedInt32Array = per[k]
+			var i1 := ai + o[0]
+			var i2 := ai + o[1]
+			var i3 := ai + o[2]
+			var o1 := po[i1]
+			var o2 := po[i2]
+			var o3 := po[i3]
+			if use_ao:
+				aov[k] = 0 if (o1 == 1 and o2 == 1) else 3 - (o1 + o2 + o3)
+			if smooth:
+				var ss := float(s0)
+				var bs := float(b0)
+				var cnt := 1.0
+				if o1 == 0:
+					ss += ps[i1]; bs += pl[i1]; cnt += 1.0
+				if o2 == 0:
+					ss += ps[i2]; bs += pl[i2]; cnt += 1.0
+				if o3 == 0 and not (o1 == 1 and o2 == 1):
+					ss += ps[i3]; bs += pl[i3]; cnt += 1.0
+				sky[k] = ss / cnt
+				blk[k] = bs / cnt
+		var tile := Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])
+		var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
+		var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
+		var us := TILE / ATLAS
+		var tint := Color.WHITE
+		var t := Blocks.tint[id]
+		if t == 2 or (t == 1 and f == 2):
+			var ti := (x + z * CS) * 3
+			tint = Color8(center.tints[ti], center.tints[ti + 1], center.tints[ti + 2])
+		var n: Vector3 = N[f]
+		var base := l.verts.size()
+		var corners: Array = FC[f]
+		for k in 4:
+			var c: Array = corners[k]
+			var cx: int = c[0]
+			var cy: int = c[1]
+			var cz: int = c[2]
+			l.verts.append(Vector3(x + cx, y + cy, z + cz))
+			l.norms.append(n)
+			var u := 0.0
+			var v := 0.0
+			match f:
+				0: u = 1.0 - cz; v = 1.0 - cy
+				1: u = cz; v = 1.0 - cy
+				2, 3: u = cx; v = cz
+				4: u = cx; v = 1.0 - cy
+				5: u = 1.0 - cx; v = 1.0 - cy
+			l.uvs.append(Vector2(u0 + u * us, v0 + v * us))
+			l.uv2.append(Vector2(sky[k] / 15.0, blk[k] / 15.0))
+			var a: float = AO_LEVELS[aov[k]]
+			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
+		if aov[0] + aov[2] < aov[1] + aov[3]:
+			l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
+		else:
+			l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+
+## texture coordinates for corner c of face f: side textures stand upright, tops follow x/z
+func _face_uv(f: int, c: Array, r: Rect2) -> Vector2:
+	var u := 0.0
+	var v := 0.0
+	match f:
+		0: u = 1.0 - c[2]; v = 1.0 - c[1]
+		1: u = c[2]; v = 1.0 - c[1]
+		2, 3: u = c[0]; v = c[2]
+		4: u = c[0]; v = 1.0 - c[1]
+		5: u = 1.0 - c[0]; v = 1.0 - c[1]
+	return Vector2(r.position.x + u * r.size.x, r.position.y + v * r.size.y)
+
+func _cross(id: int, x: int, y: int, z: int) -> void:
+	var l: Layer = layers[1]
+	var s := float(L.sky_at(x + M, y, z + M))
+	var b := float(L.blk_at(x + M, y, z + M))
+	for k in 4:
+		_ao[k] = 3; _sky[k] = s; _blk[k] = b
+	var r := _tile_uv(Blocks.tex[id * 4])
+	var tint := _tint(id, 2, x, z) if Blocks.tint[id] != 0 else Color.WHITE
+	var wave := [0.0, 0.0, 1.0, 1.0] if Blocks.wave[id] > 0 else STILL
+	# a little random offset so fields of grass don't look like a grid
+	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
+	var ox := (float(h & 255) / 255.0 - 0.5) * 0.25
+	var oz := (float((h >> 8) & 255) / 255.0 - 0.5) * 0.25
+	var uv := [Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.position.y)]
+	var a := 0.15
+	var bb := 0.85
+	for d in 2:
+		var p0 := Vector3(x + a + ox, y, z + (a if d == 0 else bb) + oz)
+		var p1 := Vector3(x + bb + ox, y, z + (bb if d == 0 else a) + oz)
+		var p := [p0, p1, p1 + Vector3.UP, p0 + Vector3.UP]
+		var n := (p1 - p0).cross(Vector3.UP).normalized()
+		_quad(l, p, uv, n, tint, wave, false)
+
+func _liquid(id: int, x: int, y: int, z: int) -> void:
+	var l: Layer = layers[2 if Blocks.layer[id] == 2 else 0]
+	var top_h := 1.0 if at(x, y + 1, z) == id else 0.875
+	var r := _tile_uv(Blocks.tex[id * 4])
+	var flow := [0.0, 0.0, 0.0, 0.0]
+	for f in 6:
+		var nx: int = x + FDX[f]
+		var ny: int = y + FDY[f]
+		var nz: int = z + FDZ[f]
+		var nb := at(nx, ny, nz)
+		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1):
+			continue
+		_corners(f, nx, ny, nz, false)
+		var corners: Array = FC[f]
+		var p := []
+		var uv := []
+		for k in 4:
+			var c: Array = corners[k]
+			p.append(Vector3(x + c[0], y + (top_h if c[1] else 0.0), z + c[2]))
+			uv.append(_face_uv(f, c, r))
+		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
+
+func _box(id: int, x: int, y: int, z: int) -> void:
+	var l: Layer = layers[Blocks.layer[id]]
+	var o := id * 6
+	var x0 := Blocks.box[o]; var y0 := Blocks.box[o + 1]; var z0 := Blocks.box[o + 2]
+	var x1 := Blocks.box[o + 3]; var y1 := Blocks.box[o + 4]; var z1 := Blocks.box[o + 5]
+	for f in 6:
+		var on_edge := (f == 0 and x1 >= 1.0) or (f == 1 and x0 <= 0.0) or (f == 2 and y1 >= 1.0) or (f == 3 and y0 <= 0.0) or (f == 4 and z1 >= 1.0) or (f == 5 and z0 <= 0.0)
+		var nx: int = x + FDX[f]
+		var ny: int = y + FDY[f]
+		var nz: int = z + FDZ[f]
+		if on_edge and Blocks.opaque[at(nx, ny, nz)] == 1:
+			continue
+		if on_edge:
+			_corners(f, nx, ny, nz, use_ao)
+		else:
+			_corners(f, x, y, z, false)
+		var r := _tile_uv(_face_tile(id, f))
+		var corners: Array = FC[f]
+		var p := []
+		var uv := []
+		for k in 4:
+			var c: Array = corners[k]
+			var px: float = x1 if c[0] else x0
+			var py: float = y1 if c[1] else y0
+			var pz: float = z1 if c[2] else z0
+			p.append(Vector3(x + px, y + py, z + pz))
+			# sample the texture where the box face sits, so small boxes show the matching part of the tile
+			uv.append(_face_uv(f, [px, py, pz], r))
+		_quad(l, p, uv, N[f], _tint(id, f, x, z), STILL, false)
