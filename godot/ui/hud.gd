@@ -267,10 +267,37 @@ func on_info(d: Dictionary) -> void:
 		coords_text = String(d.coords)
 		update_readouts()
 
-func toast(d: Dictionary) -> void:
+## pickups merge into one note per item while it's showing ("+12 Cobblestone"), so mining doesn't spam
+var _pickups := {}     # item id -> {panel, label, count}
+
+func pickup(d: Dictionary) -> void:
+	var id := int(d.get("id", 0))
+	var n := int(d.get("count", 1))
+	var e: Dictionary = _pickups.get(id, {})
+	if not e.is_empty() and is_instance_valid(e.panel) and not (e.panel as Control).is_queued_for_deletion():
+		e.count = int(e.count) + n
+		(e.label as Label).text = "+%d %s" % [e.count, Data.name_of(id)]
+		_fade(e.panel)
+		return
+	var p := toast({"text": "+%d %s" % [n, Data.name_of(id)], "icon": id})
+	if p != null:
+		_pickups[id] = {"panel": p, "label": p.get_meta("label"), "count": n}
+
+func _fade(p: Control) -> void:
+	if p.has_meta("tween"):
+		var old: Tween = p.get_meta("tween")
+		if old and old.is_valid(): old.kill()
+	p.modulate.a = 1.0
+	var tw := p.create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	p.set_meta("tween", tw)
+
+func toast(d: Dictionary) -> Control:
 	var text := String(d.get("text", ""))
 	if text == "":
-		return
+		return null
 	while toasts.get_child_count() >= MAX_TOASTS:
 		var oldest := toasts.get_child(0)
 		toasts.remove_child(oldest)
@@ -296,12 +323,15 @@ func toast(d: Dictionary) -> void:
 	row.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
 	toasts.add_child(p)
+	p.set_meta("label", l)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.15)
 	tw.tween_interval(2.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
+	p.set_meta("tween", tw)
+	return p
 
 # ── pieces ──
 class Crosshair extends Control:

@@ -16,10 +16,11 @@ rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
 "$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Voxelcraft.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 "$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 cp platform/godot/README-windows.txt dist/godot/windows/README.txt
+cp platform/godot/WHATS-IN-THIS-BUILD.txt dist/godot/windows/
 W="dist/Voxelcraft-$VERSION-windows.zip"; M="dist/Voxelcraft-$VERSION-mac.zip"
 rm -f "$W" "$M"
 (cd dist/godot/windows && zip -qr "../../../$W" .)
 # the macOS export is a zip holding Voxelcraft.app; add the README next to it
 rm -rf dist/godot/macos/out && mkdir -p dist/godot/macos/out
-(cd dist/godot/macos/out && unzip -q ../Voxelcraft.zip && cp ../../../../platform/godot/README-mac.txt README.txt && zip -qry "../../../../$M" .)
+(cd dist/godot/macos/out && unzip -q ../Voxelcraft.zip && cp ../../../../platform/godot/README-mac.txt README.txt && cp ../../../../platform/godot/WHATS-IN-THIS-BUILD.txt . && zip -qry "../../../../$M" .)
 ls -la "$W" "$M"

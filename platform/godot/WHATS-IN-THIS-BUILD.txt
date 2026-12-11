@@ -1,0 +1,45 @@
+Voxelcraft 0.2.0 — play-test build (stage 2 of 5: survival)
+==============================================================
+
+This is a work-in-progress build. Use this list to tell a bug from something that simply
+hasn't been built yet. If something below "Built" misbehaves, that's a bug — please report it.
+
+BUILT (please test these)
+-------------------------
+- Survival: health, hunger, breath underwater, fall damage, fire and lava, starving,
+  regeneration when well fed, armor that absorbs damage and wears out.
+- Death screen with Respawn / Title screen. Your items drop where you died
+  (or are kept, if "Keep inventory" was switched on when the world was created).
+- Difficulty per world: Peaceful, Easy, Normal, Hard.
+- Inventory (E): 36 slots + 4 armor slots + 2x2 crafting. Shift-click, right-click to split,
+  drag to spread, number keys to swap with the hotbar, double-click to collect, Q to drop.
+- Crafting table (3x3), recipe book (with search and "only what I can craft").
+- Furnace: smelts with fuel, keeps going while you're away, lights up while burning.
+- Chests (27 slots). Breaking a chest or furnace drops what was inside.
+- Tools: mining speed by tool and tier, tools wear out and break, the right tool is
+  needed to get drops from stone and ores.
+- Dropped items: thrown with Q, float toward you and get picked up, merge, vanish after 5 minutes.
+  (Mined blocks go straight to your inventory; switch off "Auto-collect" in Settings > Gameplay
+  to have them drop on the ground instead.)
+- Creative inventory with every block and item, search and tabs.
+- Animals and monsters (pig, cow, sheep, zombie, skeleton, spider, slime) with spawning
+  by day and night.
+- Saving: your world, inventory, furnaces, chests and dropped items are saved
+  automatically every minute, when you pause, and when you quit.
+
+NOT BUILT YET (coming in later stages — not bugs)
+-------------------------------------------------
+Stage 3 (everything the old browser version had):
+- Water and lava don't flow yet; sand and gravel don't fall; leaves don't decay; crops don't grow.
+- Doors, ladders, beds (and setting your spawn point), wall torches, slabs placed as half blocks.
+- Hoes and farmland, buckets, bone meal, bow and arrows for the player, guns and the gunsmith bench,
+  skateboard.
+- Villages, structures, trading; loot in chests found in the world.
+- The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.
+- Weather; character models for the player; held item shown in your hand; third-person view.
+- Some sounds are stand-ins (eating, picking up, animal sounds).
+Stage 4 (quality of life and new features):
+- Minimap, waypoints, death-point compass, controller support, saving indicator, more tooltips,
+  plus new features to be planned with you.
+Stage 5 (performance and polish):
+- Low-end performance pass, distant-chunk detail levels, final polish.
