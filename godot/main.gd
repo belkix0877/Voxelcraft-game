@@ -4,11 +4,20 @@ extends Node
 
 const DAY_LENGTH := 1200.0          # seconds for a full day
 const LOAD_RADIUS := 2              # chunks around the spawn that must be visible before play starts
+const AUTOSAVE_SECONDS := 60.0
+const MOB_SCRIPT := "res://entities/mob_manager.gd"
 
 var ui: UIRoot
 var world: VoxelWorld
 var player: Player
 var interaction: Interaction
+var inventory: Inventory
+var survival: Survival
+var drops: DropManager
+var block_entities: BlockEntities
+var mobs: Node3D = null             # MobManager, when present
+var save: WorldSave
+var _autosave_t := AUTOSAVE_SECONDS
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var time_of_day := 0.3              # 0..1, 0.25 sunrise-ish, 0.5 noon... (0 = midnight)
@@ -23,6 +32,7 @@ func _ready() -> void:
 	Events.on("play_world", func(d): _start_world(d.info))
 	Events.on("quit_to_menu", func(_d): _close_world())
 	Events.on("setting_changed", func(d): _apply_setting(d.key))
+	Events.on("state_changed", _on_state_changed)
 	_apply_all_settings()
 
 # ── world lifecycle ──
@@ -31,7 +41,9 @@ func _start_world(info: Dictionary) -> void:
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
+	save = WorldSave.new(Game.world_dir())
 	world = VoxelWorld.new(int(info.seed))
+	world.save = save
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	add_child(world)
@@ -40,13 +52,42 @@ func _start_world(info: Dictionary) -> void:
 	player.world = world
 	player.creative = info.get("mode", "survival") == "creative"
 	add_child(player)
-	var spawn: Vector3 = info.get("spawn", null) if info.get("spawn", null) is Vector3 else world.gen.find_spawn()
-	player.spawn_at(spawn)
+	inventory = Inventory.new()
+	survival = Survival.new()
+	player.add_child(survival)
+	survival.setup(player, inventory)
+	block_entities = BlockEntities.new()
+	add_child(block_entities)
+	block_entities.setup(world)
+	drops = DropManager.new()
+	add_child(drops)
+	drops.setup(world, player, inventory)
 	interaction = Interaction.new()
 	add_child(interaction)
-	interaction.setup(player, world, player.creative)
+	interaction.setup(player, world, inventory, survival, block_entities)
+	if ResourceLoader.exists(MOB_SCRIPT):
+		mobs = load(MOB_SCRIPT).new()
+		add_child(mobs)
+		mobs.setup(world, player)
+		interaction.mobs = mobs
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
+	Game.time_of_day = time_of_day
+	# where the player was, or a fresh spawn
+	var pd = save.load_json("player.json")
+	if pd is Dictionary:
+		_load_player(pd)
+	else:
+		var spawn := world.gen.find_spawn()
+		player.spawn_at(spawn)
+		survival.spawn_point = spawn
+		if player.creative:
+			interaction.give_creative_palette()
+	var ed = save.load_json("entities.json")
+	if ed is Dictionary:
+		block_entities.load_data(ed.get("blocks", {}))
+		drops.load_data(ed.get("drops", []))
+	_autosave_t = AUTOSAVE_SECONDS
 	# stream with a big budget until the spawn area is ready
 	var my_world := world
 	var t0 := Time.get_ticks_msec()
@@ -62,21 +103,60 @@ func _start_world(info: Dictionary) -> void:
 	# stand on the ground, not in it
 	while world.is_solid(floori(player.position.x), floori(player.position.y), floori(player.position.z)) or world.is_solid(floori(player.position.x), floori(player.position.y + 1), floori(player.position.z)):
 		player.position.y += 1.0
+	if mobs != null and ed is Dictionary:
+		mobs.load_data(ed.get("mobs", []))
 	Game.set_state(Game.State.PLAYING)
+	interaction.announce()
+	survival.send_vitals(true)
 	Events.emit_event("hud_info", {"world": info.get("name", ""), "day": day})
 	Events.emit_event("toast", {"text": "Creative mode" if player.creative else "Survival"})
 
 func _close_world() -> void:
 	if world == null:
 		return
-	_save_world_info()
+	save_game()
 	world.shutdown()
-	for n in [interaction, player, world, env, sun]:
+	for n in [interaction, drops, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	world = null; player = null; interaction = null; env = null; sun = null
+	drops = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
+
+## writes everything: world info (time), edited chunks, the player, furnaces/chests, drops and mobs
+func save_game() -> void:
+	if world == null or player == null or save == null or Game.state == Game.State.LOADING:
+		return
+	var t0 := Time.get_ticks_msec()
+	_save_world_info()
+	var n := world.save_chunks()
+	save.save_json("player.json", _player_data())
+	var ed := {"blocks": block_entities.save_data(), "drops": drops.save_data()}
+	if mobs != null:
+		ed.mobs = mobs.save_data()
+	save.save_json("entities.json", ed)
+	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
+
+func _player_data() -> Dictionary:
+	var pos := player.position
+	var vit := survival.to_dict()
+	if survival.dead:
+		# saved while dead: come back respawned (the death screen's buttons do the same)
+		pos = survival.spawn_point
+		vit.health = Survival.MAX_HEALTH; vit.hunger = Survival.MAX_HUNGER; vit.air = Survival.MAX_AIR
+	return {"version": 1, "pos": WorldSave.v3(pos), "yaw": player.yaw, "pitch": player.pitch, "flying": player.flying,
+		"selected": interaction.selected, "inventory": inventory.to_dict(), "vitals": vit}
+
+func _load_player(d: Dictionary) -> void:
+	player.spawn_at(WorldSave.to_v3(d.get("pos"), world.gen.find_spawn()))
+	player.yaw = float(d.get("yaw", 0.0))
+	player.pitch = float(d.get("pitch", 0.0))
+	player.flying = bool(d.get("flying", false)) and player.creative
+	inventory.load_dict(d.get("inventory", {}))
+	survival.spawn_point = player.position
+	survival.load_dict(d.get("vitals", {}))
+	interaction.selected = clampi(int(d.get("selected", 0)), 0, 8)
 
 func _save_world_info() -> void:
 	if Game.world_info.is_empty() or player == null:
@@ -86,9 +166,14 @@ func _save_world_info() -> void:
 	info.day = day
 	Game.save_info(info)
 
+func _on_state_changed(d: Dictionary) -> void:
+	# save when the game is paused (and so before quitting from the pause menu)
+	if int(d.to) == Game.State.PAUSED:
+		save_game()
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_save_world_info()
+		save_game()
 
 # ── sky, sun, fog ──
 func _build_sky() -> void:
@@ -134,6 +219,11 @@ func _process(dt: float) -> void:
 		if time_of_day >= 1.0:
 			time_of_day -= 1.0
 			day += 1
+		Game.time_of_day = time_of_day
+		_autosave_t -= dt
+		if _autosave_t <= 0.0:
+			_autosave_t = AUTOSAVE_SECONDS
+			save_game()
 	if player != null:
 		world.update(player.position)
 	_update_sky()
@@ -148,6 +238,7 @@ func _update_sky() -> void:
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
 	var h := sin(ang)
 	var day_k := smoothstep(-0.08, 0.25, h)
+	Game.daylight = day_k
 	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
 	var dir := Vector3(cos(ang), sin(ang), 0.25).normalized()

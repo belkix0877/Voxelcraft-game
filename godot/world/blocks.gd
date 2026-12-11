@@ -78,12 +78,29 @@ static var box := PackedFloat32Array()     # 6 per block: x0 y0 z0 x1 y1 z1
 static var hardness := PackedFloat32Array()
 static var names := PackedStringArray()
 static var sounds := PackedStringArray()
+static var orient := PackedByteArray()     # 0 none, 1 faces the player (meta 0-3), 2 log axis (meta 0 y, 1 x, 2 z)
+## the side a facing block's front is on, by meta: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
+static var FACING_FACE := PackedInt32Array([4, 1, 5, 0])
 static var defs: Array = []
+
+## the atlas tile on face f (0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z) of a block with metadata m
+static func face_tile(id: int, f: int, m: int) -> int:
+	var o := orient[id]
+	if o == 1:
+		if f == 2: return tex[id * 4]
+		if f == 3: return tex[id * 4 + 2]
+		return tex[id * 4 + 3] if f == FACING_FACE[m & 3] else tex[id * 4 + 1]
+	if o == 2 and (m & 3) != 0:
+		var ends := (f <= 1) if (m & 3) == 1 else (f >= 4)
+		return tex[id * 4] if ends else tex[id * 4 + 1]
+	if f == 2: return tex[id * 4]
+	if f == 3: return tex[id * 4 + 2]
+	return tex[id * 4 + 1]
 
 static func init(list: Array) -> void:
 	defs = list
 	count = list.size()
-	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable]:
+	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient]:
 		arr.resize(count)
 	tex.resize(count * 4); box.resize(count * 6); hardness.resize(count)
 	names.resize(count); sounds.resize(count)
@@ -99,6 +116,7 @@ static func init(list: Array) -> void:
 		tint[i] = 1 if b.tint == "top" else 2 if b.tint == "all" else 0
 		wave[i] = int(b.wave)
 		replaceable[i] = 1 if b.replace or i == AIR else 0
+		orient[i] = 1 if b.get("facing", false) else (2 if b.get("axis", false) else 0)
 		for k in 4:
 			tex[i * 4 + k] = int(b.tex[k])
 		var bx: Array = b.box if b.box != null else [0, 0, 0, 1, 1, 1]

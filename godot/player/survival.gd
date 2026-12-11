@@ -1,0 +1,210 @@
+class_name Survival
+extends Node
+## The player's body: health, hunger, exhaustion, regeneration, starvation, breath, fall damage, fire and
+## lava, armor, eating, death and respawn. Rules ported from the web version (17_game.js) so it plays the same.
+## Talks to the HUD only through Events (hud_vitals, player_hurt, player_died, toast, sfx).
+
+const MAX_HEALTH := 20.0
+const MAX_HUNGER := 20.0
+const MAX_AIR := 10.0
+
+var player: Player
+var inv: Inventory
+var health := MAX_HEALTH
+var hunger := MAX_HUNGER
+var exhaustion := 0.0
+var air := MAX_AIR
+var spawn_point := Vector3.ZERO     # feet position to respawn at (a bed may move it in stage 3)
+var last_death := {}                # {x, y, z} or {}
+var dead := false
+var _regen_t := 0.0
+var _drown_t := 0.0
+var _fire_t := 0.0
+var _fire_dmg_t := 0.0
+var _lava_t := 0.0
+var _sent := ""                     # last vitals sent, so the HUD only hears about changes
+
+func setup(p: Player, inventory: Inventory) -> void:
+	player = p
+	inv = inventory
+	Events.on("player_landed", _on_landed)
+	Events.on("player_damage", _on_damage_event)
+	Events.on("respawn_requested", _on_respawn)
+	send_vitals(true)
+
+func _exit_tree() -> void:
+	Events.off("player_landed", _on_landed)
+	Events.off("player_damage", _on_damage_event)
+	Events.off("respawn_requested", _on_respawn)
+
+func creative() -> bool:
+	return player != null and player.creative
+
+func on_fire() -> bool:
+	return _fire_t > 0.0
+
+func _physics_process(dt: float) -> void:
+	if player == null or dead or not Game.simulating() or Game.state == Game.State.DEAD:
+		return
+	var feet_id := player.world.get_block(floori(player.position.x), floori(player.position.y + 0.1), floori(player.position.z))
+	var in_lava := feet_id == Blocks.LAVA
+	var in_water := player.in_water and not in_lava
+	# fire and lava
+	if in_lava:
+		_fire_t = 4.0
+		_lava_t -= dt
+		if _lava_t <= 0.0:
+			_lava_t = 0.5
+			damage(4, "You tried to swim in lava.")
+			Events.emit_event("sfx", {"name": "fizz"})
+	if in_water:
+		_fire_t = 0.0
+	if _fire_t > 0.0:
+		_fire_t -= dt
+		_fire_dmg_t -= dt
+		if _fire_dmg_t <= 0.0 and not in_lava:
+			_fire_dmg_t = 1.0
+			damage(1, "You burned to death.", {"raw": true})
+	if creative():
+		air = MAX_AIR
+		send_vitals()
+		return
+	# hunger and regeneration
+	var diff := Game.difficulty()
+	var moving := Vector2(player.vel.x, player.vel.z).length() > 0.5 and (player.on_ground or player.in_water)
+	if diff != "peaceful":
+		var scale := 1.3 if diff == "hard" else (0.7 if diff == "easy" else 1.0)
+		exhaustion += dt * (1.0 / 90.0 + (1.0 / 120.0 if moving else 0.0) + (1.0 / 14.0 if player.sprinting else 0.0)) * scale
+	if exhaustion >= 1.0:
+		exhaustion -= 1.0
+		hunger = max(0.0, hunger - 1.0)
+	_regen_t += dt
+	if _regen_t >= (1.0 if diff == "peaceful" else 3.0):
+		_regen_t = 0.0
+		if (hunger >= 18.0 or diff == "peaceful") and health < MAX_HEALTH:
+			health = min(MAX_HEALTH, health + 1.0)
+			exhaustion += 0.6
+		elif hunger <= 0.0:
+			var floor_hp := 0.0 if diff == "hard" else (1.0 if diff == "normal" else 10.0)
+			if health > floor_hp:
+				damage(1, "You starved.", {"raw": true})
+	# breath
+	if player.head_in_water and player.world.get_block(floori(player.position.x), floori(player.eye_position().y), floori(player.position.z)) == Blocks.WATER:
+		air -= dt
+		if air <= 0.0:
+			air = 0.0
+			_drown_t += dt
+			if _drown_t >= 1.0:
+				_drown_t = 0.0
+				damage(2, "You ran out of air.", {"raw": true})
+	else:
+		air = min(MAX_AIR, air + dt * 4.0)
+		_drown_t = 0.0
+	send_vitals()
+
+func _on_landed(d: Dictionary) -> void:
+	var fall := float(d.get("fall", 0.0))
+	if fall > player.pf("safeFall", 3.5) and not player.in_water and not player.flying:
+		damage(floorf(fall - 3.0), "You hit the ground too hard.", {"raw": true})
+
+func _on_damage_event(d: Dictionary) -> void:
+	var opts := {"raw": bool(d.get("raw", false))}
+	if d.has("from"):
+		opts.from = d.from
+	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
+
+## takes damage; armor (unless raw) absorbs 4% per point and wears by 1. opts: raw, from (knockback source)
+func damage(amount: float, cause: String, opts := {}) -> void:
+	if creative() or dead or amount <= 0.0 or Game.state == Game.State.DEAD:
+		return
+	if not opts.get("raw", false):
+		var pts := inv.armor_points()
+		amount *= 1.0 - min(20, pts) * 0.04
+		if pts > 0:
+			for i in 4:
+				var s = inv.armor[i]
+				if s == null or not s.has("dur"): continue
+				s.dur = int(s.dur) - 1
+				if int(s.dur) <= 0:
+					Events.emit_event("toast", {"text": "%s broke" % Data.name_of(int(s.id)), "kind": "warn"})
+					inv.armor[i] = null
+			inv.changed()
+	if opts.has("from"):
+		var away: Vector3 = player.position - (opts.from as Vector3)
+		away.y = 0.0
+		if away.length() > 0.01:
+			player.knockback(away.normalized() * 7.0, 5.5)
+	health = max(0.0, health - amount)
+	exhaustion += 0.1
+	Events.emit_event("player_hurt", {"amount": amount, "cause": cause})
+	Events.emit_event("sfx", {"name": "hurt"})
+	send_vitals(true)
+	if health <= 0.0:
+		die(cause)
+
+func eat(stack: Dictionary) -> bool:
+	var food := Items.food_of(int(stack.id))
+	if food <= 0 or hunger >= MAX_HUNGER or creative():
+		return false
+	hunger = min(MAX_HUNGER, hunger + food)
+	Events.emit_event("sfx", {"name": "eat"})
+	send_vitals(true)
+	return true
+
+func die(cause: String) -> void:
+	dead = true
+	var at := Vector3i(floori(player.position.x), floori(player.position.y), floori(player.position.z))
+	last_death = {"x": at.x, "y": at.y, "z": at.z}
+	var keep := Game.keep_inventory() or creative()
+	if not keep:
+		var all: Array = inv.slots + inv.armor
+		for s in all:
+			if s == null: continue
+			var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
+				"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
+			if s.has("dur"): d.dur = int(s.dur)
+			Events.emit_event("spawn_drop", d)
+		inv.clear()
+		inv.changed()
+	_fire_t = 0.0
+	Events.emit_event("sfx", {"name": "death"})
+	Game.set_state(Game.State.DEAD)
+	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep})
+
+func _on_respawn(_d: Dictionary) -> void:
+	if not dead:
+		return
+	respawn()
+
+func respawn() -> void:
+	dead = false
+	health = MAX_HEALTH
+	hunger = MAX_HUNGER
+	air = MAX_AIR
+	exhaustion = 0.0
+	_fire_t = 0.0
+	player.spawn_at(spawn_point)
+	send_vitals(true)
+	Game.set_state(Game.State.PLAYING)
+
+func send_vitals(force := false) -> void:
+	var d := {"health": health, "hunger": hunger, "air": air, "max_air": MAX_AIR, "armor": inv.armor_points() if inv else 0,
+		"creative": creative(), "fire": _fire_t > 0.0}
+	var key := "%d|%d|%d|%d|%s|%s" % [int(health * 2), int(hunger), int(ceil(air * 2)), d.armor, d.creative, d.fire]
+	if force or key != _sent:
+		_sent = key
+		Events.emit_event("hud_vitals", d)
+
+func to_dict() -> Dictionary:
+	return {"health": health, "hunger": hunger, "exhaustion": exhaustion, "air": air,
+		"spawn": WorldSave.v3(spawn_point), "last_death": last_death, "fire": _fire_t}
+
+func load_dict(d: Dictionary) -> void:
+	health = clampf(float(d.get("health", MAX_HEALTH)), 0.5, MAX_HEALTH)
+	hunger = clampf(float(d.get("hunger", MAX_HUNGER)), 0.0, MAX_HUNGER)
+	exhaustion = float(d.get("exhaustion", 0.0))
+	air = clampf(float(d.get("air", MAX_AIR)), 0.0, MAX_AIR)
+	spawn_point = WorldSave.to_v3(d.get("spawn"), spawn_point)
+	last_death = d.get("last_death", {})
+	_fire_t = float(d.get("fire", 0.0))
+	send_vitals(true)

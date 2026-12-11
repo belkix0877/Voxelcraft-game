@@ -1,0 +1,126 @@
+extends RefCounted
+## End to end, survival: damage and armor, fall damage, eating, death (items dropped) and respawn,
+## a furnace smelting in the world, dropped items being picked up, and a save → reload round trip
+## (edited blocks, inventory, vitals, position, furnace contents, drops). Named zz so it runs last.
+
+var tree: SceneTree
+var main: Node
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
+func _frames(n: int) -> void:
+	for i in n:
+		await tree.physics_frame
+
+func _start(info: Dictionary) -> String:
+	var t0 := Time.get_ticks_msec()
+	Game.play_world(info)
+	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 120000:
+		await _frames(1)
+	if Game.state != Game.State.PLAYING: return "never reached PLAYING"
+	await _frames(60)
+	return ""
+
+func _id(k: String) -> int:
+	return int(Data.item_ids[k])
+
+func test_survival_and_saves() -> String:
+	main = load("res://main.tscn").instantiate()
+	tree.root.add_child(main)
+	await _frames(2)
+	var info := Game.create_world("Survival test", "777", "survival", {"difficulty": "normal", "keep_inventory": false})
+	var err: String = await _start(info)
+	if err != "": return err
+	var p: Player = main.player
+	var sv: Survival = main.survival
+	var inv: Inventory = main.inventory
+	if sv.health != 20.0 or sv.hunger != 20.0: return "fresh vitals %s/%s" % [sv.health, sv.hunger]
+
+	# armor absorbs 4% per point and wears
+	inv.armor[1] = Items.mk_stack(155)   # iron chestplate, 6 points
+	Events.emit_event("player_damage", {"amount": 10.0, "cause": "test"})
+	if not is_equal_approx(sv.health, 20.0 - 10.0 * (1.0 - 6 * 0.04)): return "armored damage left %.2f health" % sv.health
+	if int(inv.armor[1].dur) != 239: return "armor didn't wear"
+	sv.health = 20.0
+
+	# fall damage: floor(fall - 3) from 10 blocks up onto open ground
+	var gx := floori(p.position.x) + 2
+	var gz := floori(p.position.z) + 2
+	var gy: int = main.world.gen.surface_height(gx, gz)
+	for dy in range(1, 16):
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				main.world.set_block(gx + dx, gy + dy, gz + dz, Blocks.AIR)
+	main.world.set_block(gx, gy, gz, Blocks.STONE)
+	p.spawn_at(Vector3(gx + 0.5, gy + 11, gz + 0.5))
+	await _frames(120)
+	var lost := 20.0 - sv.health
+	print("  fell 10 blocks: lost %.1f health" % lost)
+	if lost < 6.0 or lost > 7.5: return "fall damage %.1f, expected 7 (from %d)" % [lost, gy + 11]
+
+	# eating
+	sv.hunger = 10.0
+	inv.slots[0] = Items.mk_stack(_id("BREAD"), 2)
+	main.interaction.select(0)
+	if not sv.eat(inv.slots[0]) or sv.hunger != 15.0: return "bread gave %s hunger" % sv.hunger
+
+	# a furnace placed in the world smelts by itself
+	var fp := Vector3i(gx + 1, gy + 1, gz)
+	main.world.set_block(fp.x, fp.y, fp.z, Blocks.FURNACE)
+	var f: Dictionary = main.block_entities.furnace_at(fp)
+	f.input = Items.mk_stack(Blocks.SAND, 3)
+	f.fuel = Items.mk_stack(_id("COAL"), 1)
+	await _frames(30)
+	if main.world.get_block(fp.x, fp.y, fp.z) != Blocks.FURNACE_LIT: return "burning furnace didn't light up"
+	await _frames(240)     # 4 s cooks one
+	if f.output == null or int(f.output.id) != Blocks.GLASS: return "furnace output %s" % [f.output]
+
+	# dropped items are picked up
+	inv.clear()
+	Events.emit_event("spawn_drop", {"id": Blocks.COBBLE, "count": 5, "pos": p.position + Vector3(0.6, 0.5, 0), "vel": Vector3.ZERO})
+	await _frames(90)
+	if inv.count(Blocks.COBBLE) != 5: return "dropped cobble not picked up (%d)" % inv.count(Blocks.COBBLE)
+
+	# death drops the inventory; respawn restores the vitals
+	inv.add(Blocks.PLANKS, 10)
+	sv.damage(100.0, "test death", {"raw": true})
+	if Game.state != Game.State.DEAD: return "not dead"
+	if not inv.is_empty(): return "items kept on death"
+	if main.drops.count() < 2: return "death didn't drop items (%d drops)" % main.drops.count()
+	Events.emit_event("respawn_requested", {})
+	if Game.state != Game.State.PLAYING or sv.health != 20.0: return "respawn failed"
+	await _frames(30)
+
+	# save, quit, reload: everything comes back
+	var mark := Vector3i(gx - 1, gy + 1, gz - 1)
+	main.world.set_block(mark.x, mark.y, mark.z, Blocks.GOLD_ORE)
+	inv.clear()
+	inv.add(Blocks.TORCH, 7)
+	inv.slots[5] = Items.mk_stack(118)   # iron pickaxe
+	inv.slots[5].dur = 100
+	sv.hunger = 13.0
+	p.spawn_at(Vector3(gx + 0.5, gy + 1, gz + 0.5))
+	await _frames(10)
+	var where := p.position
+	var furnace_out := int(f.output.count) if f.output != null else 0
+	Game.quit_to_menu()
+	await _frames(10)
+	err = await _start(info)
+	if err != "": return "reload: " + err
+	p = main.player
+	inv = main.inventory
+	sv = main.survival
+	if main.world.get_block(mark.x, mark.y, mark.z) != Blocks.GOLD_ORE: return "edited block not saved"
+	if inv.count(Blocks.TORCH) != 7: return "inventory not saved"
+	if inv.slots[5] == null or int(inv.slots[5].dur) != 100: return "tool durability not saved"
+	if sv.hunger != 13.0: return "hunger not saved (%s)" % sv.hunger
+	if p.position.distance_to(where) > 1.5: return "position not saved: %s vs %s" % [p.position, where]
+	var f2: Dictionary = main.block_entities.furnace_at(fp)
+	if f2.output == null or int(f2.output.count) < furnace_out: return "furnace not saved"
+	Game.quit_to_menu()
+	await _frames(10)
+	main.queue_free()
+	Game.delete_world(info.id)
+	await _frames(2)
+	return ""

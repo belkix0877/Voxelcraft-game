@@ -28,10 +28,10 @@ func _initialize() -> void:
 		for m in t.get_method_list():
 			if String(m.name).begins_with("test_"):
 				var r = await t.call(m.name)
-				if r == null or String(r) == "":
+				if r is String and r == "":
 					passed += 1
 				else:
 					failed += 1
-					print("FAIL %s.%s: %s" % [f, m.name, r])
+					print("FAIL %s.%s: %s" % [f, m.name, r if r != null else "(runtime error — see the log above)"])
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed else 0)

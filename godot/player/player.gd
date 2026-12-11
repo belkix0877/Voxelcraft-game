@@ -11,6 +11,7 @@ const EYE_SNEAK := 1.47
 var world: VoxelWorld
 var camera: Camera3D
 var vel := Vector3.ZERO
+var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
@@ -64,6 +65,7 @@ func look_dir() -> Vector3:
 func spawn_at(p: Vector3) -> void:
 	position = p
 	vel = Vector3.ZERO
+	kb = Vector3.ZERO
 	fall_start = p.y
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -87,6 +89,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_sprint_toggle = not _sprint_toggle
 	elif event.is_action_pressed("sneak") and Settings.get_value("toggle_sneak"):
 		_sneak_toggle = not _sneak_toggle
+
+## a push (from a hit): horizontal velocity that fades, plus an upward hop
+func knockback(horizontal: Vector3, up: float) -> void:
+	if flying:
+		return
+	kb = Vector3(horizontal.x, 0, horizontal.z)
+	vel.y = max(vel.y, up)
 
 func toggle_fly() -> void:
 	flying = not flying
@@ -151,9 +160,10 @@ func _physics_process(dt: float) -> void:
 
 	var was_ground := on_ground
 	var old := position
+	kb *= exp(-8.0 * dt)
 	_move(Vector3(0, vel.y * dt, 0))
-	_move(Vector3(vel.x * dt, 0, 0))
-	_move(Vector3(0, 0, vel.z * dt))
+	_move(Vector3((vel.x + kb.x) * dt, 0, 0))
+	_move(Vector3(0, 0, (vel.z + kb.z) * dt))
 	# sneaking keeps you from walking off edges: undo the horizontal move on any axis that would drop you
 	if sneaking and was_ground and not on_ground and vel.y <= 0.0:
 		var nx := position.x
@@ -175,6 +185,8 @@ func _physics_process(dt: float) -> void:
 				Events.emit_event("sfx", {"name": "step", "mat": Blocks.sounds[under], "vol": min(1.0, 0.45 + fall * 0.08)})
 			Events.emit_event("player_landed", {"fall": fall})
 		fall_start = position.y
+	else:
+		fall_start = max(fall_start, position.y)
 	var ground_speed := Vector2(vel.x, vel.z).length()
 	if on_ground and ground_speed > 0.5:
 		bob += dt * (13.0 if sprinting else (6.0 if sneaking else 10.0))

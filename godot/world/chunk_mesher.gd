@@ -211,7 +211,9 @@ func _tile_uv(tile: int) -> Rect2:
 	var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
 	return Rect2(u0, v0, TILE / ATLAS, TILE / ATLAS)
 
-func _face_tile(id: int, f: int) -> int:
+func _face_tile(id: int, f: int, x := 0, y := 0, z := 0) -> int:
+	if Blocks.orient[id] != 0:
+		return Blocks.face_tile(id, f, center.meta[x + z * CS + y * Blocks.AREA])
 	if f == 2: return Blocks.tex[id * 4]
 	if f == 3: return Blocks.tex[id * 4 + 2]
 	return Blocks.tex[id * 4 + 1]
@@ -285,7 +287,7 @@ func _cube(id: int, x: int, y: int, z: int) -> void:
 		if not _face_visible(id, at(nx, ny, nz)):
 			continue
 		_corners(f, nx, ny, nz, use_ao)
-		var r := _tile_uv(_face_tile(id, f))
+		var r := _tile_uv(_face_tile(id, f, x, y, z))
 		var p := []
 		var uv := []
 		for k in 4:
@@ -300,6 +302,8 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 	var wv := 0.5 if Blocks.wave[id] == 2 else 0.0
 	var pi := (x + 1) + (z + 1) * PW + (y + 1) * PA
 	var lay := Blocks.layer[id]
+	var orient := Blocks.orient[id]
+	var mt := center.meta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
 	for f in 6:
 		var ai := pi + fdi[f]
 		var nb := pb[ai]
@@ -335,7 +339,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 					ss += ps[i3]; bs += pl[i3]; cnt += 1.0
 				sky[k] = ss / cnt
 				blk[k] = bs / cnt
-		var tile := Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])
+		var tile := (Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])) if orient == 0 else Blocks.face_tile(id, f, mt)
 		var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
 		var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
 		var us := TILE / ATLAS
@@ -442,7 +446,7 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 			_corners(f, nx, ny, nz, use_ao)
 		else:
 			_corners(f, x, y, z, false)
-		var r := _tile_uv(_face_tile(id, f))
+		var r := _tile_uv(_face_tile(id, f, x, y, z))
 		var p := []
 		var uv := []
 		for k in 4:

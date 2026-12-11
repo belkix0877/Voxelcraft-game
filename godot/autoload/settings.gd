@@ -15,6 +15,8 @@ const DEFAULTS := {
 	"master": 80, "sfx": 80, "music": 50, "ambient": 60,
 	# interface
 	"show_fps": false, "show_coords": false, "gui_scale": 1.0,
+	# gameplay
+	"auto_collect": true,
 }
 ## quality presets: render distance, shadows and effects
 const PRESETS := {

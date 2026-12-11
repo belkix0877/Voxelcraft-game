@@ -152,6 +152,66 @@
    "dryfire",
    1,
    0.8
+  ],
+  "pop": [
+   "click",
+   1.7,
+   0.35
+  ],
+  "eat": [
+   "step_grass",
+   1.35,
+   0.8
+  ],
+  "death": [
+   "hit",
+   0.7,
+   1.0
+  ],
+  "fizz": [
+   "splash",
+   1.7,
+   0.45
+  ],
+  "throw": [
+   "cloth",
+   1.3,
+   0.5
+  ],
+  "pig": [
+   "hit",
+   1.5,
+   0.5
+  ],
+  "cow": [
+   "zombie",
+   1.4,
+   0.45
+  ],
+  "bow": [
+   "cloth",
+   1.6,
+   0.7
+  ],
+  "arrow_hit": [
+   "dig_wood",
+   1.3,
+   0.7
+  ],
+  "furnace": [
+   "place_stone",
+   0.8,
+   0.5
+  ],
+  "chest_open": [
+   "door_open",
+   1.2,
+   0.6
+  ],
+  "chest_close": [
+   "door_close",
+   1.2,
+   0.6
   ]
  },
  "doors": {

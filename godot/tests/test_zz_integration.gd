@@ -66,8 +66,12 @@ func test_play_a_world() -> String:
 	Input.action_release("attack")
 	if not broke: return "holding attack didn't break %s" % Blocks.names[tid]
 	var got := 0
-	for s in ix.hotbar: got += int(s.count)
-	if got < 1: return "broken block didn't reach the hotbar"
+	for s in ix.inv.slots:
+		if s != null: got += int(s.count)
+	var should_drop := Items.can_harvest(tid, null) and not Items.block_drops(tid, 0, 0.0, null).is_empty()
+	if should_drop and got < 1: return "broken %s didn't reach the inventory" % Blocks.names[tid]
+	if ix.inv.slots[0] == null:
+		ix.inv.add(Blocks.DIRT, 1)
 	# step out of the hole onto open ground, then place the block on the ground in front
 	await _frames(30)
 	var gx := floori(p.position.x) + 3

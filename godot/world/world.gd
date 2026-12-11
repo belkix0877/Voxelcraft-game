@@ -13,6 +13,7 @@ const CS := Blocks.CS
 const CH := Blocks.CH
 
 var gen: WorldGen
+var save: WorldSave = null         # set before streaming starts to load/save edited chunks
 var world_seed := 0
 var chunks := {}                   # Vector2i -> Chunk
 var kept := {}                     # Vector2i -> Chunk: player-edited chunks that went out of range (restored on return)
@@ -74,11 +75,57 @@ func is_ready_at(x: int, z: int) -> bool:
 	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
 	return c != null and c.stage == Chunk.Stage.READY
 
+func get_meta_at(x: int, y: int, z: int) -> int:
+	if y < 0 or y >= CH: return 0
+	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
+	if c == null or c.stage != Chunk.Stage.READY:
+		return 0
+	return c.meta[(x & 15) + (z & 15) * CS + y * Blocks.AREA]
+
+## changes only a block's metadata (facing, growth stage...) and remeshes its chunk
+func set_meta_at(x: int, y: int, z: int, m: int) -> void:
+	if y < 0 or y >= CH: return
+	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
+	if c == null or c.stage != Chunk.Stage.READY: return
+	var i := (x & 15) + (z & 15) * CS + y * Blocks.AREA
+	if c.meta[i] == m: return
+	c.meta[i] = m
+	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+
+## approximate light at a point for entities (dropped items, mobs): Vector2(sky 0..15, block 0..15).
+## Light is only computed exactly inside the mesher, so this uses the height map for sky light and the
+## nearby light sources (minus distance) for block light. Cheap enough to call a few times a second per entity.
+func approx_light(p: Vector3) -> Vector2:
+	var x := floori(p.x)
+	var y := floori(p.y)
+	var z := floori(p.z)
+	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
+	if c == null or c.stage != Chunk.Stage.READY:
+		return Vector2(15, 0)
+	var h := c.heights[(x & 15) + (z & 15) * CS]
+	var sky := 15.0 if y > h else clampf(13.0 - float(h - y) * 3.0, 0.0, 15.0)
+	var blk := 0.0
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var n: Chunk = chunks.get(Vector2i((x >> 4) + dx, (z >> 4) + dz))
+			if n == null or n.stage != Chunk.Stage.READY:
+				continue
+			var bx := n.cx * CS
+			var bz := n.cz * CS
+			for i in n.emitters:
+				var ex := bx + (i & 15)
+				var ez := bz + ((i >> 4) & 15)
+				var ey := i >> 8
+				var v := float(Blocks.emit[n.blocks[i]] - absi(ex - x) - absi(ey - y) - absi(ez - z))
+				if v > blk:
+					blk = v
+	return Vector2(sky, blk)
+
 func is_solid(x: int, y: int, z: int) -> bool:
 	return Blocks.solid[get_block(x, y, z)] == 1
 
 ## changes a block; remeshes this chunk (urgently) and the neighbours its light or faces can reach
-func set_block(x: int, y: int, z: int, id: int) -> bool:
+func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 	if y < 0 or y >= CH: return false
 	var cx := x >> 4
 	var cz := z >> 4
@@ -87,9 +134,14 @@ func set_block(x: int, y: int, z: int, id: int) -> bool:
 	var lx := x & 15
 	var lz := z & 15
 	var old := c.get_block(lx, y, lz)
-	if old == id: return true
+	var mi := lx + lz * CS + y * Blocks.AREA
+	if old == id:
+		if c.meta[mi] != m:
+			set_meta_at(x, y, z, m)
+		return true
 	c.set_block(lx, y, lz, id)
-	c.modified = true; c.dirty = true; c.urgent = true
+	c.meta[mi] = m
+	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
 	var light_change := Blocks.opaque[old] != Blocks.opaque[id] or Blocks.emit[old] != Blocks.emit[id] or Blocks.atten[old] != Blocks.atten[id]
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -205,7 +257,11 @@ func _unload_far(pcx: int, pcz: int) -> void:
 				c.node.queue_free()
 				c.node = null
 			chunks.erase(p)
-			if c.modified:
+			if save != null:
+				# edited chunks go to disk and are read back when they come into range again
+				if c.save_dirty:
+					save.save_chunk(c)
+			elif c.modified:
 				# keep the player's changes; the chunk is remeshed when it comes back into range
 				c.dirty = true; c.urgent = false; c.shown_seq = 0
 				kept[p] = c
@@ -218,6 +274,8 @@ func _start_gen(c: Chunk) -> void:
 
 func _gen_task(c: Chunk) -> void:
 	gen.generate(c)
+	if save != null and save.has_chunk(c.cx, c.cz):
+		save.load_chunk(c)
 	c.finish_generation()
 	_mutex.lock()
 	_done.append(["gen", c, null, 0])
@@ -301,6 +359,21 @@ func meshed_around(p: Vector3, r: int) -> Vector2i:
 			if c != null and c.shown_seq > 0:
 				done += 1
 	return Vector2i(done, total)
+
+## writes every chunk changed since its last save; returns how many were written
+func save_chunks() -> int:
+	if save == null:
+		return 0
+	var n := 0
+	for c: Chunk in chunks.values():
+		if c.save_dirty and c.stage == Chunk.Stage.READY:
+			save.save_chunk(c)
+			n += 1
+	for c: Chunk in kept.values():
+		if c.save_dirty:
+			save.save_chunk(c)
+			n += 1
+	return n
 
 func pending_jobs() -> int:
 	return _jobs

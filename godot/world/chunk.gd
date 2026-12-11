@@ -18,6 +18,7 @@ var meshing := false
 var mesh_seq := 0
 var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)
+var save_dirty := false      # changed since it was last written to disk
 var node: Node3D = null      # the MeshInstance3D holder in the scene
 ## derived data, kept up to date by finish_generation() and set_block()
 var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)

@@ -1,44 +1,77 @@
 class_name Interaction
 extends Node3D
-## Aiming, breaking and placing blocks, and the hotbar (stage 1: a 9-slot hotbar; the full inventory
-## comes in stage 2). Survival: breaking takes time and the block goes into the hotbar; placing uses it.
-## Creative: an endless palette, instant breaking.
+## What the player does with their hands: aiming (blocks and mobs), breaking blocks with tool speeds and
+## wear, drops, placing blocks (facing, log axis, support rules), using blocks (crafting table, furnace,
+## chest), eating, attacking, shearing, picking blocks, dropping items, and the hotbar.
+## Rules ported from the web version (17_game.js); the inventory and screens talk through Events.
 
 const REACH := 5.0
 const CRACK_STAGES := 10
+const CREATIVE_PALETTE := ["GRASS", "DIRT", "STONE", "COBBLE", "PLANKS", "LOG", "GLASS", "TORCH", "SAND"]
+## block interactions that arrive in stage 3 (told to the player instead of silently doing nothing)
+const LATER := {"bed": "beds", "door": "doors", "gunsmith": "the gunsmith bench"}
 
 var player: Player
 var world: VoxelWorld
-var target := {}                   # raycast result or {}
+var inv: Inventory
+var survival: Survival
+var block_entities: BlockEntities
+var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
+var target := {}                   # block raycast result or {}
+var mob_target = null              # mob in reach and nearer than the block, or null
 var selected := 0
-var hotbar: Array = []             # 9 × {"id": int, "count": int}
 var _break_pos := Vector3i(0, -999, 0)
 var _break_progress := 0.0
 var _break_sound := 0.0
+var _break_cd := 0.0
 var _use_cooldown := 0.0
-var _creative_cooldown := 0.0
+var _attack_cd := 0.0
 var _outline: MeshInstance3D
 var _crack: MeshInstance3D
 var _crack_mat: StandardMaterial3D
+var _atlas: Texture2D
+var _burst_mats := {}
 
-const CREATIVE_PALETTE := ["GRASS", "DIRT", "STONE", "COBBLE", "PLANKS", "LOG", "GLASS", "TORCH", "SAND"]
-
-func setup(p: Player, w: VoxelWorld, creative: bool) -> void:
+func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entities: BlockEntities) -> void:
 	player = p
 	world = w
-	hotbar = []
-	for i in 9:
-		hotbar.append({"id": 0, "count": 0})
-	if creative:
-		for i in CREATIVE_PALETTE.size():
-			hotbar[i] = {"id": int(Data.block_ids.get(CREATIVE_PALETTE[i], 0)), "count": 1}
+	inv = inventory
+	survival = surv
+	block_entities = entities
+	_atlas = load("res://assets/textures/atlas.png")
 	_build_outline()
 	_build_crack()
-	_announce()
+	Events.on("inventory_changed", _on_inventory_changed)
+	announce()
 
-func _announce() -> void:
-	Events.emit_event("hud_hotbar", {"slots": hotbar, "selected": selected})
+## a brand-new creative world starts with a useful hotbar
+func give_creative_palette() -> void:
+	for i in CREATIVE_PALETTE.size():
+		var id := int(Data.block_ids.get(CREATIVE_PALETTE[i], 0))
+		if id > 0:
+			inv.slots[i] = Items.mk_stack(id, Items.max_stack(id))
+	inv.changed()
 
+func _exit_tree() -> void:
+	Events.off("inventory_changed", _on_inventory_changed)
+
+func _on_inventory_changed(_d: Dictionary) -> void:
+	announce()
+
+func announce() -> void:
+	Events.emit_event("hud_hotbar", {"slots": inv.slots.slice(0, Inventory.HOTBAR), "selected": selected})
+
+func held():
+	return inv.slots[selected]
+
+func held_id() -> int:
+	var s = held()
+	return int(s.id) if s != null else 0
+
+func creative() -> bool:
+	return player.creative
+
+# ── visuals: target outline and crack overlay ──
 func _build_outline() -> void:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -85,16 +118,13 @@ func _build_crack() -> void:
 	_crack.visible = false
 	add_child(_crack)
 
-func _crack_texture(stage: int) -> Texture2D:
+func _tile_texture(tile: int) -> AtlasTexture:
 	var t := AtlasTexture.new()
-	t.atlas = load("res://assets/textures/atlas.png")
-	var tile := int(Data.tiles.get("crackBase", 128)) + stage
+	t.atlas = _atlas
 	t.region = Rect2((tile % 16) * 64 + 16, (tile / 16) * 64 + 16, 32, 32)
 	return t
 
-func held_id() -> int:
-	return int(hotbar[selected].id)
-
+# ── input ──
 func _unhandled_input(event: InputEvent) -> void:
 	if not Game.is_playing():
 		return
@@ -108,129 +138,347 @@ func _unhandled_input(event: InputEvent) -> void:
 		pick(int(target.id))
 	if event.is_action_pressed("use"):
 		_use_cooldown = 0.0
-	# dropping items arrives with dropped-item entities in stage 2; until then Q does nothing (it never destroys items)
+	if event.is_action_pressed("drop"):
+		drop_held(Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META))
+	if event.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()
+		open_container("inventory")
 
 func select(i: int) -> void:
 	selected = i
-	_announce()
+	announce()
 
-## pick block: select it in the hotbar if present, or (creative) put it in the current slot
+func open_container(kind: String, data = null) -> void:
+	_reset_break()
+	Events.emit_event("open_container", {"kind": kind, "inv": inv, "creative": creative(), "data": data})
+
+## pick block: select it if it's in the hotbar, else swap it in from the inventory (creative: a full stack)
 func pick(id: int) -> void:
-	for i in 9:
-		if int(hotbar[i].id) == id:
+	var item := id
+	if id == Blocks.FURNACE_LIT:
+		item = Blocks.FURNACE
+	elif Data.blocks[id].get("hidden", false):
+		return
+	for i in Inventory.HOTBAR:
+		var s = inv.slots[i]
+		if s != null and int(s.id) == item:
 			select(i)
 			return
-	if player.creative:
-		hotbar[selected] = {"id": id, "count": 1}
-		_announce()
+	if creative():
+		inv.slots[selected] = Items.mk_stack(item, Items.max_stack(item))
+		inv.changed()
+		return
+	for i in range(Inventory.HOTBAR, Inventory.SIZE):
+		var s = inv.slots[i]
+		if s != null and int(s.id) == item:
+			inv.slots[i] = inv.slots[selected]
+			inv.slots[selected] = s
+			inv.changed()
+			return
 
+## Q drops one of the held item; with Ctrl, the whole stack
+func drop_held(whole: bool) -> void:
+	var s = held()
+	if s == null:
+		return
+	var n := int(s.count) if whole else 1
+	var out: Dictionary = s.duplicate()
+	out.count = n
+	s.count = int(s.count) - n
+	if int(s.count) <= 0:
+		inv.slots[selected] = null
+	Events.emit_event("drop_stack", {"stack": out})
+	inv.changed()
+
+# ── every tick ──
 func _physics_process(dt: float) -> void:
 	if player == null or not Game.is_playing():
 		_outline.visible = false
 		_crack.visible = false
 		return
-	target = world.raycast(player.eye_position(), player.look_dir(), REACH)
-	_outline.visible = not target.is_empty()
+	var eye := player.eye_position()
+	var dir := player.look_dir()
+	target = world.raycast(eye, dir, REACH)
+	mob_target = null
+	if mobs != null:
+		var block_dist: float = eye.distance_to(Vector3(target.pos as Vector3i) + Vector3(0.5, 0.5, 0.5)) if not target.is_empty() else REACH
+		var m: Dictionary = mobs.raycast(eye, dir, min(REACH, block_dist))
+		if not m.is_empty():
+			mob_target = m.mob
+	_outline.visible = not target.is_empty() and mob_target == null
 	if _outline.visible:
-		var p: Vector3i = target.pos
-		_outline.global_position = Vector3(p)
+		_outline.global_position = Vector3(target.pos as Vector3i)
 	_use_cooldown -= dt
-	_creative_cooldown -= dt
-	if Input.is_action_pressed("attack") and not target.is_empty():
-		_break(dt)
+	_attack_cd -= dt
+	_break_cd -= dt
+	if Input.is_action_pressed("attack"):
+		if mob_target != null:
+			_reset_break()
+			if _attack_cd <= 0.0:
+				_attack(mob_target)
+		elif not target.is_empty():
+			_break(dt)
+		else:
+			_reset_break()
 	else:
-		_break_progress = 0.0
-		_crack.visible = false
-	if Input.is_action_pressed("use") and not target.is_empty() and _use_cooldown <= 0.0:
+		_reset_break()
+	if Input.is_action_pressed("use") and _use_cooldown <= 0.0:
 		_use_cooldown = 0.25
-		_place()
+		_use()
 
+func _reset_break() -> void:
+	_break_progress = 0.0
+	_break_pos = Vector3i(0, -999, 0)
+	if _crack:
+		_crack.visible = false
+
+# ── breaking ──
 func _break(dt: float) -> void:
 	var p: Vector3i = target.pos
 	var id := int(target.id)
-	var hard := Blocks.hardness[id]
-	if hard < 0.0:
-		return  # unbreakable
-	if player.creative:
-		if _creative_cooldown <= 0.0:
-			_creative_cooldown = 0.18
-			_remove(p, id)
+	if creative():
+		if _break_cd <= 0.0 and Blocks.hardness[id] >= 0.0:
+			_break_cd = 0.2
+			_break_block(p, id)
+		return
+	if _break_cd > 0.0:
+		return
+	var bt := Items.break_time(id, held())
+	if bt == INF:
+		_reset_break()
 		return
 	if p != _break_pos:
 		_break_pos = p
 		_break_progress = 0.0
-	var time: float = max(0.05, hard * 1.5)   # by hand; tools come in stage 2
-	_break_progress += dt / time
+	_break_progress += dt / bt
 	_break_sound -= dt
 	if _break_sound <= 0.0:
 		_break_sound = 0.24
 		Events.emit_event("sfx", {"name": "dig", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5), "vol": 0.6})
+		if randf() < 0.5:
+			var n: Vector3 = target.normal
+			_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5) + n * 0.52, Blocks.tex[id * 4 + 1], 2)
 	var stage: int = clamp(int(_break_progress * CRACK_STAGES), 0, CRACK_STAGES - 1)
 	_crack.visible = true
 	_crack.global_position = Vector3(p)
 	if _crack.get_meta("stage", -1) != stage:
 		_crack.set_meta("stage", stage)
-		_crack_mat.albedo_texture = _crack_texture(stage)
+		_crack_mat.albedo_texture = _tile_texture(int(Data.tiles.get("crackBase", 128)) + stage)
 	if _break_progress >= 1.0:
-		_break_progress = 0.0
-		_crack.visible = false
-		_remove(p, id)
-		_add_to_hotbar(id)
+		_reset_break()
+		_break_cd = 0.15
+		_break_block(p, id)
 
-func _remove(p: Vector3i, id: int) -> void:
-	if world.set_block(p.x, p.y, p.z, Blocks.AIR):
-		Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
-		Events.emit_event("block_broken", {"pos": p, "id": id})
-		# plants on top of a broken block go with it
-		var above := world.get_block(p.x, p.y + 1, p.z)
-		if Blocks.model[above] == Blocks.M_CROSS:
-			world.set_block(p.x, p.y + 1, p.z, Blocks.AIR)
+## the player broke a block: tool wear, hunger, then the block comes out
+func _break_block(p: Vector3i, id: int) -> void:
+	Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+	var t := Items.tool_of(held())
+	var wear := 0
+	if not creative():
+		if not t.is_empty() and Blocks.hardness[id] > 0.0:
+			wear = 2 if t.type == "sword" else 1
+		survival.exhaustion += 0.005
+	remove_block_at(p, true)
+	if wear > 0:
+		wear_tool(wear)   # after the drops: the tool that broke the block still counts for them
 
-func _drop_id(id: int) -> int:
-	var d = Data.blocks[id].get("drop", id)
-	if d is float or d is int:
-		return int(d)
-	return id if String(d).begins_with("rule:") and Blocks.model[id] != Blocks.M_CROSS and Blocks.layer[id] != 1 else 0
-
-func _add_to_hotbar(id: int) -> void:
-	var drop := _drop_id(id)
-	if drop <= 0 or not Data.is_block(drop):
+## removes a block with its drops; things resting on it (plants, torches, cacti) come off too
+func remove_block_at(p: Vector3i, by_player: bool) -> void:
+	var id := world.get_block(p.x, p.y, p.z)
+	if id == Blocks.AIR:
 		return
-	for s in hotbar:
-		if int(s.id) == drop and int(s.count) < 64:
-			s.count += 1
-			_announce()
-			return
-	for i in 9:
-		if int(hotbar[i].count) == 0:
-			hotbar[i] = {"id": drop, "count": 1}
-			_announce()
-			return
+	var meta := world.get_meta_at(p.x, p.y, p.z)
+	var h = held() if by_player else null
+	if not world.set_block(p.x, p.y, p.z, Blocks.AIR):
+		return
+	if not creative() and (not by_player or Items.can_harvest(id, h)):
+		for pair in Items.block_drops(id, meta, randf(), h):
+			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
+	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), Blocks.tex[id * 4 + 1], 14)
+	Events.emit_event("block_broken", {"pos": p, "id": id})
+	var above := world.get_block(p.x, p.y + 1, p.z)
+	var sup = Data.blocks[above].get("support") if above != Blocks.AIR else null
+	if sup != null and not (sup is String and (sup == "wall" or sup == "door")):
+		if not (sup is String and sup == "attach" and world.get_meta_at(p.x, p.y + 1, p.z) != 0):
+			remove_block_at(p + Vector3i(0, 1, 0), false)
 
-func _place() -> void:
-	var slot: Dictionary = hotbar[selected]
-	var id := int(slot.id)
-	if id <= 0 or not Data.is_block(id) or (not player.creative and int(slot.count) <= 0):
+## gives items to the player: straight into the inventory (auto-collect), or as a drop at `at`
+func give(id: int, n: int, dur := -1, at = null) -> void:
+	if id <= 0 or n <= 0:
+		return
+	if at != null and not Settings.get_value("auto_collect"):
+		Events.emit_event("spawn_drop", {"id": id, "count": n, "pos": at, "dur": dur, "vel": Vector3(randf_range(-1, 1), 2.5, randf_range(-1, 1))})
+		return
+	var left := inv.add(id, n, dur)
+	if left < n:
+		Events.emit_event("item_picked_up", {"id": id, "count": n - left})
+		Events.emit_event("sfx", {"name": "pop", "vol": 0.5, "pitch": randf_range(0.9, 1.2)})
+	if left > 0:
+		Events.emit_event("drop_stack", {"stack": Items.mk_stack(id, left, dur)})
+		Events.emit_event("toast", {"text": "Inventory full", "kind": "warn"})
+	inv.changed()
+
+## wears the held tool; it breaks at 0
+func wear_tool(amount: int) -> void:
+	var s = held()
+	if s == null or not s.has("dur") or creative():
+		return
+	var full := int(Items.info(int(s.id)).get("dur", 1))
+	var before := int(s.dur)
+	s.dur = before - amount
+	if before >= full * 0.1 and int(s.dur) < full * 0.1 and int(s.dur) > 0:
+		Events.emit_event("toast", {"text": "%s is about to break" % Data.name_of(int(s.id)), "kind": "warn"})
+	if int(s.dur) <= 0:
+		Events.emit_event("toast", {"text": "%s broke" % Data.name_of(int(s.id)), "kind": "warn"})
+		Events.emit_event("sfx", {"name": "break", "mat": "wood"})
+		inv.slots[selected] = null
+	inv.changed()
+
+# ── attacking ──
+func _attack(m) -> void:
+	var s = held()
+	var info := Items.info(int(s.id)) if s != null else {}
+	var dmg := float(info.get("dmg", 1.0))
+	var crit := not player.on_ground and player.vel.y < -1.0 and not player.in_water
+	if crit:
+		dmg *= 1.5
+	_attack_cd = 0.42
+	mobs.hit(m, dmg, player.position, crit)
+	if info.has("tool"):
+		wear_tool(1 if info.tool.type == "sword" else 2)
+	if not creative():
+		survival.exhaustion += 0.1
+
+# ── using ──
+func _use() -> void:
+	var s = held()
+	var info := Items.info(int(s.id)) if s != null else {}
+	# shears on a sheep
+	if mob_target != null:
+		if s != null and mobs.use_item(mob_target, s):
+			wear_tool(1)
+		return
+	# blocks you can use (sneak to place against them instead)
+	if not target.is_empty():
+		var kind = Data.blocks[int(target.id)].get("interact")
+		if kind != null and not (player.sneaking and s != null):
+			Input.action_release("use")
+			_interact(String(kind), target.pos)
+			return
+	if s != null and info.has("food") and not creative():
+		if survival.eat(s):
+			s.count = int(s.count) - 1
+			if int(s.count) <= 0:
+				inv.slots[selected] = null
+			inv.changed()
+		return
+	if s != null and not target.is_empty():
+		_place(s, info)
+
+func _interact(kind: String, p: Vector3i) -> void:
+	match kind:
+		"table":
+			open_container("table")
+		"furnace":
+			open_container("furnace", block_entities.furnace_at(p))
+		"chest":
+			Events.emit_event("sfx", {"name": "chest_open", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+			open_container("chest", block_entities.chest_at(p))
+		_:
+			Events.emit_event("toast", {"text": "Not built yet: %s (stage 3)" % LATER.get(kind, kind)})
+
+## facing meta pointing back at the player: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
+static func facing_from_yaw(yaw: float) -> int:
+	var fx := sin(yaw)
+	var fz := cos(yaw)
+	if absf(fx) > absf(fz):
+		return 3 if fx > 0.0 else 1
+	return 0 if fz > 0.0 else 2
+
+func _place(s: Dictionary, info: Dictionary) -> void:
+	var id := int(s.id)
+	if not Data.is_block(id):
+		id = int(info.get("places", 0))
+		if id <= 0 or info.has("empties"):
+			return   # buckets and other usable items arrive in stage 3
+	var def: Dictionary = Data.blocks[id]
+	var sup = def.get("support")
+	if (sup is String and (sup == "wall" or sup == "door")) or def.get("model") == "bed":
+		Events.emit_event("toast", {"text": "Not built yet: placing %s (stage 3)" % String(def.name).to_lower()})
 		return
 	var tp: Vector3i = target.pos
-	var p: Vector3i = tp + Vector3i(target.normal)
+	var normal := Vector3i(target.normal)
+	var p: Vector3i = tp + normal
 	# replaceable blocks (tall grass, water) are placed into directly
 	if Blocks.replaceable[int(target.id)] == 1:
 		p = tp
 	if Blocks.replaceable[world.get_block(p.x, p.y, p.z)] == 0:
 		return
-	# plants need ground under them
-	if Blocks.model[id] == Blocks.M_CROSS and Blocks.solid[world.get_block(p.x, p.y - 1, p.z)] == 0:
-		return
+	var below := world.get_block(p.x, p.y - 1, p.z)
+	# plants and crops only grow on what they grow on; torches need something to stand on
+	if sup is Array:
+		var ok := false
+		for b in sup:
+			if int(b) == below: ok = true
+		if not ok:
+			return
+	if (sup is String and sup == "attach") or Blocks.model[id] == Blocks.M_CROSS:
+		if Blocks.solid[below] == 0:
+			return
 	# never inside yourself
 	if Blocks.solid[id] == 1:
 		var me := AABB(player.position - Vector3(Player.HALF_W, 0, Player.HALF_W), Vector3(Player.HALF_W * 2, Player.HEIGHT, Player.HALF_W * 2))
 		if me.intersects(AABB(Vector3(p), Vector3.ONE)):
 			return
-	if world.set_block(p.x, p.y, p.z, id):
+	var meta := 0
+	if Blocks.orient[id] == 1:
+		meta = facing_from_yaw(player.yaw)
+	elif Blocks.orient[id] == 2:
+		meta = 1 if normal.x != 0 else (2 if normal.z != 0 else 0)
+	if world.set_block(p.x, p.y, p.z, id, meta):
 		Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
-		if not player.creative:
-			slot.count -= 1
-			if int(slot.count) <= 0:
-				hotbar[selected] = {"id": 0, "count": 0}
-			_announce()
+		if not creative():
+			s.count = int(s.count) - 1
+			if int(s.count) <= 0:
+				inv.slots[selected] = null
+			inv.changed()
+
+# ── particles ──
+## a puff of little block pieces (breaking, digging), shaded by the light where it happens
+func _burst(at: Vector3, tile: int, n: int) -> void:
+	if not _burst_mats.has(tile):
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.vertex_color_use_as_albedo = true
+		var t := AtlasTexture.new()
+		t.atlas = _atlas
+		t.region = Rect2((tile % 16) * 64 + 16 + 12, (tile / 16) * 64 + 16 + 12, 8, 8)   # a chip of the tile
+		mat.albedo_texture = t
+		_burst_mats[tile] = mat
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	q.material = _burst_mats[tile]
+	var pr := CPUParticles3D.new()
+	pr.one_shot = true
+	pr.amount = n
+	pr.lifetime = 0.7
+	pr.explosiveness = 0.95
+	pr.direction = Vector3.UP
+	pr.spread = 180.0
+	pr.initial_velocity_min = 1.0
+	pr.initial_velocity_max = 3.0
+	pr.gravity = Vector3(0, -14, 0)
+	pr.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	pr.emission_box_extents = Vector3(0.3, 0.3, 0.3)
+	pr.scale_amount_min = 0.6
+	pr.scale_amount_max = 1.2
+	pr.mesh = q
+	var l := world.approx_light(at)
+	var lv: float = max(max(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), 0.08)
+	pr.color = Color(lv, lv, lv)
+	add_child(pr)
+	pr.global_position = at
+	pr.emitting = true
+	pr.finished.connect(pr.queue_free)
