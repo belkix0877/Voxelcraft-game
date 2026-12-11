@@ -1,0 +1,98 @@
+# Voxelcraft (Godot) — the living plan
+
+The game is being rebuilt in **Godot 4** as a native game for **Windows and macOS**. The old browser version
+(`game/`) is discontinued: it stays in the repo only as the source the content exporters read, and moves to
+`legacy-web/` once the Godot version has everything it had.
+
+This file is the plan *and* the handoff note: it is updated at the end of every work session, so anyone
+(or any session) can pick up exactly where the last one stopped. See **Resume here** at the bottom.
+
+## Goals
+- **Well crafted.** Polished feel first: responsive controls, satisfying feedback (sound, particles, camera),
+  readable UI, no rough edges. Every stage ends playable and play-tested.
+- **Runs well on modest hardware.** Native Godot renderer (Vulkan / Direct3D 12 / Metal through Forward+,
+  OpenGL through Compatibility), chunked voxel meshes built on worker threads, Minecraft-style culling.
+- **Original.** A block-building survival game in the genre, with its own art, creatures, dimensions and
+  bosses — never a copy of another game's assets or look.
+
+## Principles (carried over from PROJECT_RULES.md)
+1. **Decoupled systems:** gameplay talks to the HUD, audio and effects only through the `Events` autoload.
+2. **Physics vs visuals:** fixed 60 Hz gameplay tick (`_physics_process`), custom voxel AABB collision,
+   visuals interpolated.
+3. **Data-driven:** blocks, items, recipes, mobs, guns, loot, trades, spawns, presets live in
+   `assets/data/*.json` (exported from the web version by `tools/export_for_godot.js` / `export_atlas.js`,
+   then edited directly once the web version is retired).
+4. **Stages:** each stage lists its files and is confirmed before it starts; each ends with tests,
+   a play-test build and a commit.
+
+## Architecture
+| Path | Role |
+|---|---|
+| `project.godot` | Project settings; autoloads; input map |
+| `autoload/events.gd` | Event bus (signals by name + `emit_event`) |
+| `autoload/game.gd` | Game state machine (MENU → LOADING → PLAYING ⇄ PAUSED / INVENTORY → DEAD) |
+| `autoload/settings.gd` | Player settings (graphics, controls, audio), saved to `user://settings.cfg` |
+| `autoload/data.gd` | Loads every JSON table; block/item registries and lookups |
+| `autoload/audio.gd` | Sound effects (recorded CC0 takes) with pooling, variation and 3D placement |
+| `world/blocks.gd` | Block constants and per-block flag tables (solid, opaque, emit…) for fast lookups |
+| `world/world_gen.gd` | Terrain: continents, mountains, rivers, biomes, caves, ores, trees (FastNoiseLite) |
+| `world/chunk.gd` | 16 × 128 × 16 block + light storage (PackedByteArray) |
+| `world/chunk_mesher.gd` | Builds chunk meshes (opaque / cutout / water) with face culling, AO, light |
+| `world/world.gd` | Chunk streaming around the player, worker-thread jobs, block get/set, updates |
+| `world/terrain.gdshader` | Atlas sampling, AO, sky light × sun, block light glow, waving plants |
+| `player/player.gd` | Movement (walk, sprint, sneak, swim, fly), coyote time, jump buffer, collision |
+| `player/interaction.gd` | Block raycast, breaking with progress, placing, picking |
+| `ui/*` | Title, world list, create world, pause, settings, HUD, hotbar |
+| `tests/run_tests.gd` | Headless test runner (`godot --headless -s tests/run_tests.gd`) |
+| `../tools/godot_export.sh` | Exports the Windows and macOS builds |
+
+World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 46.
+
+## Stages
+### Stage 1 — Playable core  ← in progress
+- [x] Export content from the web version (blocks, items, recipes, data tables, atlas, skins, sounds)
+- [ ] Project skeleton, autoloads, input map, main scene
+- [ ] Block registry and chunk storage
+- [ ] Terrain generation (biomes, caves, ores, trees)
+- [ ] Threaded chunk meshing with face culling, AO, sky/block light
+- [ ] Chunk streaming with an upload budget
+- [ ] Player controller with voxel collision, coyote time, jump buffer, swim, fly
+- [ ] Break / place blocks, hotbar, crosshair target outline
+- [ ] Sky, sun/moon, day–night cycle, fog, shadows
+- [ ] Title, world list, create world, pause, settings (graphics API, quality, controls, audio)
+- [ ] Sounds: footsteps by surface, dig/break/place
+- [ ] Headless tests; Windows + macOS export; play-test build
+
+### Stage 2 — Survival
+Health, hunger, breath, fall damage; inventory, crafting (2×2, table 3×3, recipe book), furnaces, chests;
+dropped items; mobs (animals, monsters) with AI states and spawning; day/night danger; death and respawn;
+world saves (region files in `user://worlds`).
+
+### Stage 3 — Everything the web version had
+Liquids that flow, falling blocks, leaf decay, crops; villages, structures and trading; the Emberdeep and
+Skyreach dimensions and portals; bosses; bow, guns and gunsmith bench; skateboard; weather; armor and
+character models with animation; post effects.
+
+### Stage 4 — Quality of life, new features, bug testing
+QoL: toggle sprint/sneak, shift-click item moving, recipe search, death-point compass, waypoints, minimap,
+better tooltips, a saving indicator, controller support. New features: to be planned with the player
+(ideas list below). Full automated + manual bug-testing pass.
+
+### Stage 5 — Ship
+Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web
+version to `legacy-web/`.
+
+## Ideas parking lot (to discuss)
+- Copper/bronze tier between stone and iron; tools that show wear
+- Signs and item frames; maps that fill in as you explore
+- Fishing; boats; minecarts or a rideable creature
+- A third dimension or underground biome (glowing caverns)
+- Achievements / milestones screen
+
+## Decisions log
+- 2026-12-11 — Port to Godot 4 (GDScript), ship Windows + macOS only, discontinue the web version.
+- 2026-12-11 — Chunks 16 × 128 × 16, sea level 46; terrain uses FastNoiseLite (worlds from the web version
+  are not compatible; an importer may come later).
+
+## Resume here
+Stage 1 is in progress. Content export is done (`godot/assets/`). Next: project skeleton and autoloads.

@@ -1,0 +1,103 @@
+class_name Blocks
+## Block constants and flat lookup tables built from assets/data/blocks.json, so hot loops
+## (meshing, lighting, collision) index a PackedByteArray instead of a dictionary.
+
+const CS := 16          # chunk width (x, z)
+const CH := 128         # chunk height
+const AREA := CS * CS
+const VOL := CS * CS * CH
+const SEA := 46
+
+const AIR := 0
+const GRASS := 1
+const DIRT := 2
+const STONE := 3
+const COBBLE := 4
+const SAND := 5
+const WATER := 6
+const LOG := 7
+const LEAVES := 8
+const PLANKS := 9
+const BEDROCK := 10
+const COAL_ORE := 11
+const IRON_ORE := 12
+const GOLD_ORE := 13
+const DIAMOND_ORE := 14
+const SNOW_GRASS := 15
+const CACTUS := 16
+const GRAVEL := 17
+const TABLE := 18
+const FURNACE := 19
+const GLASS := 20
+const SANDSTONE := 21
+const BIRCH_LOG := 24
+const BIRCH_LEAVES := 25
+const PINE_LOG := 27
+const PINE_LEAVES := 28
+const TALL_GRASS := 30
+const RED_FLOWER := 31
+const YELLOW_FLOWER := 32
+const BLUE_FLOWER := 33
+const DEAD_BUSH := 34
+const TORCH := 38
+const CLAY := 42
+const LAVA := 51
+const ICE := 52
+const MOSSY_COBBLE := 53
+
+## model codes
+const M_CUBE := 0
+const M_CROSS := 1
+const M_LIQUID := 2
+const M_BOX := 3        # slabs, torches, chests... drawn as their box
+const M_NONE := 4
+
+static var count := 0
+static var solid := PackedByteArray()
+static var opaque := PackedByteArray()
+static var emit := PackedByteArray()
+static var atten := PackedByteArray()
+static var layer := PackedByteArray()      # 0 opaque, 1 cutout (leaves, plants), 2 translucent (water)
+static var model := PackedByteArray()
+static var tint := PackedByteArray()       # 0 none, 1 top only, 2 all faces
+static var wave := PackedByteArray()
+static var replaceable := PackedByteArray()
+static var tex := PackedInt32Array()       # 4 per block: top, side, bottom, front
+static var box := PackedFloat32Array()     # 6 per block: x0 y0 z0 x1 y1 z1
+static var hardness := PackedFloat32Array()
+static var names := PackedStringArray()
+static var sounds := PackedStringArray()
+static var defs: Array = []
+
+static func init(list: Array) -> void:
+	defs = list
+	count = list.size()
+	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable]:
+		arr.resize(count)
+	tex.resize(count * 4); box.resize(count * 6); hardness.resize(count)
+	names.resize(count); sounds.resize(count)
+	for i in count:
+		var b: Dictionary = list[i]
+		solid[i] = 1 if b.solid else 0
+		opaque[i] = 1 if b.opaque else 0
+		emit[i] = int(b.emit)
+		atten[i] = int(b.atten)
+		layer[i] = int(b.layer)
+		var m: String = b.model
+		model[i] = M_CUBE if m == "cube" else M_CROSS if m in ["cross", "crop"] else M_LIQUID if m == "liquid" else M_NONE if i == AIR else M_BOX
+		tint[i] = 1 if b.tint == "top" else 2 if b.tint == "all" else 0
+		wave[i] = int(b.wave)
+		replaceable[i] = 1 if b.replace or i == AIR else 0
+		for k in 4:
+			tex[i * 4 + k] = int(b.tex[k])
+		var bx: Array = b.box if b.box != null else [0, 0, 0, 1, 1, 1]
+		for k in 6:
+			box[i * 6 + k] = float(bx[k])
+		hardness[i] = float(b.hard) if b.hard != null else -1.0
+		names[i] = b.name
+		sounds[i] = b.sound
+	# air is never solid or opaque
+	solid[AIR] = 0; opaque[AIR] = 0
+
+static func index(x: int, y: int, z: int) -> int:
+	return x + z * CS + y * AREA

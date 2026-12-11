@@ -1,0 +1,800 @@
+{
+ "100": {
+  "id": 100,
+  "name": "Stick",
+  "stack": 64,
+  "fuel": 2
+ },
+ "101": {
+  "id": 101,
+  "name": "Coal",
+  "stack": 64,
+  "fuel": 40
+ },
+ "102": {
+  "id": 102,
+  "name": "Iron Ingot",
+  "stack": 64
+ },
+ "103": {
+  "id": 103,
+  "name": "Gold Ingot",
+  "stack": 64
+ },
+ "104": {
+  "id": 104,
+  "name": "Diamond",
+  "stack": 64
+ },
+ "105": {
+  "id": 105,
+  "name": "Clay Ball",
+  "stack": 64
+ },
+ "106": {
+  "id": 106,
+  "name": "Brick",
+  "stack": 64
+ },
+ "107": {
+  "id": 107,
+  "name": "Wheat Seeds",
+  "stack": 64,
+  "places": 49
+ },
+ "108": {
+  "id": 108,
+  "name": "Wheat",
+  "stack": 64
+ },
+ "109": {
+  "id": 109,
+  "name": "Bread",
+  "stack": 64,
+  "food": 5
+ },
+ "110": {
+  "id": 110,
+  "name": "Wooden Pickaxe",
+  "stack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": 1
+  },
+  "dur": 60,
+  "dmg": 2,
+  "fuel": 4
+ },
+ "111": {
+  "id": 111,
+  "name": "Wooden Axe",
+  "stack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": 1
+  },
+  "dur": 60,
+  "dmg": 3,
+  "fuel": 4
+ },
+ "112": {
+  "id": 112,
+  "name": "Wooden Shovel",
+  "stack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": 1
+  },
+  "dur": 60,
+  "dmg": 1.5,
+  "fuel": 4
+ },
+ "113": {
+  "id": 113,
+  "name": "Wooden Sword",
+  "stack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": 1
+  },
+  "dur": 60,
+  "dmg": 4,
+  "fuel": 4
+ },
+ "114": {
+  "id": 114,
+  "name": "Stone Pickaxe",
+  "stack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": 2
+  },
+  "dur": 132,
+  "dmg": 3,
+  "fuel": 0
+ },
+ "115": {
+  "id": 115,
+  "name": "Stone Axe",
+  "stack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": 2
+  },
+  "dur": 132,
+  "dmg": 4,
+  "fuel": 0
+ },
+ "116": {
+  "id": 116,
+  "name": "Stone Shovel",
+  "stack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": 2
+  },
+  "dur": 132,
+  "dmg": 2,
+  "fuel": 0
+ },
+ "117": {
+  "id": 117,
+  "name": "Stone Sword",
+  "stack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": 2
+  },
+  "dur": 132,
+  "dmg": 5,
+  "fuel": 0
+ },
+ "118": {
+  "id": 118,
+  "name": "Iron Pickaxe",
+  "stack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": 3
+  },
+  "dur": 251,
+  "dmg": 4,
+  "fuel": 0
+ },
+ "119": {
+  "id": 119,
+  "name": "Iron Axe",
+  "stack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": 3
+  },
+  "dur": 251,
+  "dmg": 5,
+  "fuel": 0
+ },
+ "120": {
+  "id": 120,
+  "name": "Iron Shovel",
+  "stack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": 3
+  },
+  "dur": 251,
+  "dmg": 2.5,
+  "fuel": 0
+ },
+ "121": {
+  "id": 121,
+  "name": "Iron Sword",
+  "stack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": 3
+  },
+  "dur": 251,
+  "dmg": 6,
+  "fuel": 0
+ },
+ "122": {
+  "id": 122,
+  "name": "Diamond Pickaxe",
+  "stack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": 4
+  },
+  "dur": 1562,
+  "dmg": 5,
+  "fuel": 0
+ },
+ "123": {
+  "id": 123,
+  "name": "Diamond Axe",
+  "stack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": 4
+  },
+  "dur": 1562,
+  "dmg": 6,
+  "fuel": 0
+ },
+ "124": {
+  "id": 124,
+  "name": "Diamond Shovel",
+  "stack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": 4
+  },
+  "dur": 1562,
+  "dmg": 3,
+  "fuel": 0
+ },
+ "125": {
+  "id": 125,
+  "name": "Diamond Sword",
+  "stack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": 4
+  },
+  "dur": 1562,
+  "dmg": 7,
+  "fuel": 0
+ },
+ "126": {
+  "id": 126,
+  "name": "Wooden Hoe",
+  "stack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": 1
+  },
+  "dur": 60,
+  "dmg": 1,
+  "fuel": 4
+ },
+ "127": {
+  "id": 127,
+  "name": "Stone Hoe",
+  "stack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": 2
+  },
+  "dur": 132,
+  "dmg": 1,
+  "fuel": 0
+ },
+ "128": {
+  "id": 128,
+  "name": "Iron Hoe",
+  "stack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": 3
+  },
+  "dur": 251,
+  "dmg": 1,
+  "fuel": 0
+ },
+ "129": {
+  "id": 129,
+  "name": "Diamond Hoe",
+  "stack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": 4
+  },
+  "dur": 1562,
+  "dmg": 1,
+  "fuel": 0
+ },
+ "130": {
+  "id": 130,
+  "name": "Raw Porkchop",
+  "stack": 64,
+  "food": 3
+ },
+ "131": {
+  "id": 131,
+  "name": "Cooked Porkchop",
+  "stack": 64,
+  "food": 8
+ },
+ "132": {
+  "id": 132,
+  "name": "Rotten Flesh",
+  "stack": 64,
+  "food": 3
+ },
+ "133": {
+  "id": 133,
+  "name": "Apple",
+  "stack": 64,
+  "food": 4
+ },
+ "134": {
+  "id": 134,
+  "name": "Raw Beef",
+  "stack": 64,
+  "food": 3
+ },
+ "135": {
+  "id": 135,
+  "name": "Steak",
+  "stack": 64,
+  "food": 8
+ },
+ "136": {
+  "id": 136,
+  "name": "Raw Mutton",
+  "stack": 64,
+  "food": 2
+ },
+ "137": {
+  "id": 137,
+  "name": "Cooked Mutton",
+  "stack": 64,
+  "food": 6
+ },
+ "138": {
+  "id": 138,
+  "name": "Leather",
+  "stack": 64
+ },
+ "139": {
+  "id": 139,
+  "name": "String",
+  "stack": 64
+ },
+ "140": {
+  "id": 140,
+  "name": "Bucket",
+  "stack": 16
+ },
+ "141": {
+  "id": 141,
+  "name": "Water Bucket",
+  "stack": 1,
+  "places": 6,
+  "empties": 140
+ },
+ "142": {
+  "id": 142,
+  "name": "Lava Bucket",
+  "stack": 1,
+  "places": 51,
+  "empties": 140,
+  "fuel": 100
+ },
+ "143": {
+  "id": 143,
+  "name": "Shears",
+  "stack": 1,
+  "tool": {
+   "type": "shears",
+   "tier": 3
+  },
+  "dur": 238,
+  "dmg": 1
+ },
+ "144": {
+  "id": 144,
+  "name": "Red Dye",
+  "stack": 64
+ },
+ "145": {
+  "id": 145,
+  "name": "Yellow Dye",
+  "stack": 64
+ },
+ "146": {
+  "id": 146,
+  "name": "Blue Dye",
+  "stack": 64
+ },
+ "147": {
+  "id": 147,
+  "name": "Wooden Door",
+  "stack": 16,
+  "places": 63,
+  "fuel": 4
+ },
+ "148": {
+  "id": 148,
+  "name": "Amber",
+  "stack": 64
+ },
+ "150": {
+  "id": 150,
+  "name": "Leather Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 1,
+   "mat": 0
+  },
+  "dur": 55
+ },
+ "151": {
+  "id": 151,
+  "name": "Leather Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 3,
+   "mat": 0
+  },
+  "dur": 80
+ },
+ "152": {
+  "id": 152,
+  "name": "Leather Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 2,
+   "mat": 0
+  },
+  "dur": 75
+ },
+ "153": {
+  "id": 153,
+  "name": "Leather Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 1,
+   "mat": 0
+  },
+  "dur": 65
+ },
+ "154": {
+  "id": 154,
+  "name": "Iron Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 2,
+   "mat": 1
+  },
+  "dur": 165
+ },
+ "155": {
+  "id": 155,
+  "name": "Iron Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 6,
+   "mat": 1
+  },
+  "dur": 240
+ },
+ "156": {
+  "id": 156,
+  "name": "Iron Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 5,
+   "mat": 1
+  },
+  "dur": 225
+ },
+ "157": {
+  "id": 157,
+  "name": "Iron Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 2,
+   "mat": 1
+  },
+  "dur": 195
+ },
+ "158": {
+  "id": 158,
+  "name": "Diamond Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 3,
+   "mat": 2
+  },
+  "dur": 363
+ },
+ "159": {
+  "id": 159,
+  "name": "Diamond Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 8,
+   "mat": 2
+  },
+  "dur": 528
+ },
+ "160": {
+  "id": 160,
+  "name": "Diamond Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 6,
+   "mat": 2
+  },
+  "dur": 495
+ },
+ "161": {
+  "id": 161,
+  "name": "Diamond Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 3,
+   "mat": 2
+  },
+  "dur": 429
+ },
+ "162": {
+  "id": 162,
+  "name": "Bone",
+  "stack": 64
+ },
+ "163": {
+  "id": 163,
+  "name": "Bone Meal",
+  "stack": 64
+ },
+ "164": {
+  "id": 164,
+  "name": "Arrow",
+  "stack": 64
+ },
+ "165": {
+  "id": 165,
+  "name": "Bow",
+  "stack": 1,
+  "dur": 384,
+  "dmg": 1,
+  "fuel": 3
+ },
+ "166": {
+  "id": 166,
+  "name": "Slimeball",
+  "stack": 64
+ },
+ "167": {
+  "id": 167,
+  "name": "Ember Shard",
+  "stack": 64,
+  "fuel": 60
+ },
+ "168": {
+  "id": 168,
+  "name": "Ember Striker",
+  "stack": 1,
+  "dur": 64
+ },
+ "169": {
+  "id": 169,
+  "name": "Rift Key",
+  "stack": 1,
+  "dur": 8
+ },
+ "170": {
+  "id": 170,
+  "name": "Void Pearl",
+  "stack": 16
+ },
+ "171": {
+  "id": 171,
+  "name": "Crystal Shard",
+  "stack": 64
+ },
+ "172": {
+  "id": 172,
+  "name": "Skyfruit",
+  "stack": 64,
+  "food": 5
+ },
+ "173": {
+  "id": 173,
+  "name": "Roasted Glowcap",
+  "stack": 64,
+  "food": 4
+ },
+ "174": {
+  "id": 174,
+  "name": "Raw Aetherite",
+  "stack": 64
+ },
+ "175": {
+  "id": 175,
+  "name": "Aetherite Ingot",
+  "stack": 64
+ },
+ "176": {
+  "id": 176,
+  "name": "Aetherite Pickaxe",
+  "stack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": 5
+  },
+  "dur": 3200,
+  "dmg": 6,
+  "fuel": 0
+ },
+ "177": {
+  "id": 177,
+  "name": "Aetherite Axe",
+  "stack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": 5
+  },
+  "dur": 3200,
+  "dmg": 7,
+  "fuel": 0
+ },
+ "178": {
+  "id": 178,
+  "name": "Aetherite Shovel",
+  "stack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": 5
+  },
+  "dur": 3200,
+  "dmg": 3.5,
+  "fuel": 0
+ },
+ "179": {
+  "id": 179,
+  "name": "Aetherite Sword",
+  "stack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": 5
+  },
+  "dur": 3200,
+  "dmg": 8,
+  "fuel": 0
+ },
+ "180": {
+  "id": 180,
+  "name": "Aetherite Hoe",
+  "stack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": 5
+  },
+  "dur": 3200,
+  "dmg": 1,
+  "fuel": 0
+ },
+ "181": {
+  "id": 181,
+  "name": "Aetherite Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 4,
+   "mat": 3
+  },
+  "dur": 528
+ },
+ "182": {
+  "id": 182,
+  "name": "Aetherite Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 9,
+   "mat": 3
+  },
+  "dur": 768
+ },
+ "183": {
+  "id": 183,
+  "name": "Aetherite Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 7,
+   "mat": 3
+  },
+  "dur": 720
+ },
+ "184": {
+  "id": 184,
+  "name": "Aetherite Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 4,
+   "mat": 3
+  },
+  "dur": 624
+ },
+ "185": {
+  "id": 185,
+  "name": "Ember Effigy",
+  "stack": 1
+ },
+ "186": {
+  "id": 186,
+  "name": "Tyrant Heart",
+  "stack": 64,
+  "fuel": 2000
+ },
+ "187": {
+  "id": 187,
+  "name": "Wyrm Scale",
+  "stack": 64
+ },
+ "188": {
+  "id": 188,
+  "name": "Skateboard",
+  "stack": 1
+ },
+ "189": {
+  "id": 189,
+  "name": "Sidearm",
+  "stack": 1
+ },
+ "190": {
+  "id": 190,
+  "name": "Repeater",
+  "stack": 1
+ },
+ "191": {
+  "id": 191,
+  "name": "Scattergun",
+  "stack": 1
+ },
+ "192": {
+  "id": 192,
+  "name": "Rounds",
+  "stack": 64
+ },
+ "193": {
+  "id": 193,
+  "name": "Shells",
+  "stack": 32
+ },
+ "194": {
+  "id": 194,
+  "name": "Scope",
+  "stack": 1,
+  "attach": "scope",
+  "desc": "Zooms further when aiming, tighter aim"
+ },
+ "195": {
+  "id": 195,
+  "name": "Extended Magazine",
+  "stack": 1,
+  "attach": "mag",
+  "desc": "Holds half again as many rounds"
+ },
+ "196": {
+  "id": 196,
+  "name": "Suppressor",
+  "stack": 1,
+  "attach": "muzzle",
+  "desc": "Quieter shots, no muzzle flash"
+ },
+ "197": {
+  "id": 197,
+  "name": "Foregrip",
+  "stack": 1,
+  "attach": "grip",
+  "desc": "Less recoil, steadier spread"
+ }
+}

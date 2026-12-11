@@ -1,0 +1,103 @@
+extends Node
+## Game state machine: MENU → LOADING → PLAYING ⇄ PAUSED / INVENTORY → DEAD.
+## Every change goes through set_state(), which refuses moves the table doesn't allow and
+## announces "state_changed" {from, to} on the event bus.
+
+enum State { MENU, LOADING, PLAYING, PAUSED, INVENTORY, DEAD }
+const NAMES := ["Menu", "Loading", "Playing", "Paused", "Inventory", "GameOver"]
+const TRANSITIONS := {
+	State.MENU: [State.LOADING],
+	State.LOADING: [State.PLAYING, State.MENU],
+	State.PLAYING: [State.PAUSED, State.INVENTORY, State.DEAD, State.LOADING, State.MENU],
+	State.PAUSED: [State.PLAYING, State.LOADING, State.MENU],
+	State.INVENTORY: [State.PLAYING, State.PAUSED, State.DEAD, State.MENU],
+	State.DEAD: [State.PLAYING, State.LOADING, State.MENU],
+}
+
+const WORLDS_DIR := "user://worlds"
+
+var state: int = State.MENU
+## the world being played: {id, name, seed, mode, created, last_played}
+var world_info := {}
+
+func set_state(to: int) -> bool:
+	if to == state:
+		return true
+	if not TRANSITIONS[state].has(to):
+		push_warning("Game: %s → %s is not allowed" % [NAMES[state], NAMES[to]])
+		return false
+	var from := state
+	state = to
+	Events.emit_event("state_changed", {"from": from, "to": to})
+	return true
+
+func is_playing() -> bool:
+	return state == State.PLAYING
+
+## the world ticks while playing, in the inventory and while dead
+func simulating() -> bool:
+	return state == State.PLAYING or state == State.INVENTORY or state == State.DEAD
+
+# ── worlds on disk ──
+func list_worlds() -> Array:
+	var out := []
+	DirAccess.make_dir_recursive_absolute(WORLDS_DIR)
+	var dir := DirAccess.open(WORLDS_DIR)
+	if dir == null:
+		return out
+	for id in dir.get_directories():
+		var info := _read_info(id)
+		if not info.is_empty():
+			out.append(info)
+	out.sort_custom(func(a, b): return a.get("last_played", 0) > b.get("last_played", 0))
+	return out
+
+func _read_info(id: String) -> Dictionary:
+	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, id], FileAccess.READ)
+	if f == null:
+		return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+func save_info(info: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
+	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, info.id], FileAccess.WRITE)
+	f.store_string(JSON.stringify(info, "\t"))
+
+func create_world(world_name: String, seed_text: String, mode: String) -> Dictionary:
+	var seed_value: int
+	if seed_text.strip_edges() == "":
+		seed_value = randi()
+	elif seed_text.is_valid_int():
+		seed_value = seed_text.to_int()
+	else:
+		seed_value = seed_text.hash()
+	var now := int(Time.get_unix_time_from_system())
+	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
+		"seed": seed_value, "mode": mode, "created": now, "last_played": now, "version": 1}
+	save_info(info)
+	return info
+
+func delete_world(id: String) -> void:
+	var path := "%s/%s" % [WORLDS_DIR, id]
+	_remove_recursive(path)
+
+func _remove_recursive(path: String) -> void:
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		dir.remove(f)
+	for d in dir.get_directories():
+		_remove_recursive(path + "/" + d)
+	DirAccess.remove_absolute(path)
+
+## asks the main scene to start playing a world (main.gd listens for "play_world")
+func play_world(info: Dictionary) -> void:
+	info.last_played = int(Time.get_unix_time_from_system())
+	save_info(info)
+	world_info = info
+	Events.emit_event("play_world", {"info": info})
+
+func quit_to_menu() -> void:
+	Events.emit_event("quit_to_menu", {})
