@@ -108,10 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		pick(int(target.id))
 	if event.is_action_pressed("use"):
 		_use_cooldown = 0.0
-	if event.is_action_pressed("drop") and hotbar[selected].count > 0 and not player.creative:
-		hotbar[selected].count -= 1
-		if hotbar[selected].count <= 0: hotbar[selected] = {"id": 0, "count": 0}
-		_announce()
+	# dropping items arrives with dropped-item entities in stage 2; until then Q does nothing (it never destroys items)
 
 func select(i: int) -> void:
 	selected = i

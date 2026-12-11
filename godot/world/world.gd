@@ -15,6 +15,8 @@ const CH := Blocks.CH
 var gen: WorldGen
 var world_seed := 0
 var chunks := {}                   # Vector2i -> Chunk
+var kept := {}                     # Vector2i -> Chunk: player-edited chunks that went out of range (restored on return)
+var _unload_t := 0
 var render_distance := 8
 var max_jobs := 4
 var upload_budget_ms := 4.0
@@ -140,9 +142,12 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	var pcx := floori(focus.x / CS)
 	var pcz := floori(focus.z / CS)
 	var key := Vector3i(pcx, pcz, render_distance)
+	_unload_t += 1
+	if key != _want_key or _unload_t > 60:
+		_unload_t = 0
+		_unload_far(pcx, pcz)
 	if key != _want_key:
 		_want_key = key
-		_unload_far(pcx, pcz)
 		_want = []
 		var r := render_distance + 1
 		for dz in range(-r, r + 1):
@@ -165,7 +170,12 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 		if _jobs >= max_jobs: break
 		var p: Vector2i = w[1]
 		var c: Chunk = chunks.get(p)
-		if c == null:
+		if c == null and kept.has(p):
+			c = kept[p]
+			kept.erase(p)
+			chunks[p] = c
+			_mark_neighbours_dirty(c)
+		elif c == null:
 			c = Chunk.new(p.x, p.y)
 			chunks[p] = c
 			_start_gen(c)
@@ -189,7 +199,12 @@ func _unload_far(pcx: int, pcz: int) -> void:
 				continue   # a worker still has it; try again later
 			if c.node:
 				c.node.queue_free()
+				c.node = null
 			chunks.erase(p)
+			if c.modified:
+				# keep the player's changes; the chunk is remeshed when it comes back into range
+				c.dirty = true; c.urgent = false; c.shown_seq = 0
+				kept[p] = c
 
 func _start_gen(c: Chunk) -> void:
 	c.stage = Chunk.Stage.GENERATING
@@ -239,11 +254,7 @@ func _apply_done(budget_ms: float) -> void:
 		var c: Chunk = job[1]
 		if job[0] == "gen":
 			c.stage = Chunk.Stage.READY
-			# a new chunk changes its neighbours' borders and light
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					var n: Chunk = chunks.get(Vector2i(c.cx + dx, c.cz + dz))
-					if n != null: n.dirty = true
+			_mark_neighbours_dirty(c)
 		else:
 			c.meshing = false
 			if chunks.get(Vector2i(c.cx, c.cz)) == c and job[3] >= c.shown_seq:
@@ -251,6 +262,13 @@ func _apply_done(budget_ms: float) -> void:
 				_show_mesh(c, job[2])
 		if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
 			break
+
+## a chunk arriving changes its neighbours' borders and light
+func _mark_neighbours_dirty(c: Chunk) -> void:
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var n: Chunk = chunks.get(Vector2i(c.cx + dx, c.cz + dz))
+			if n != null: n.dirty = true
 
 func _show_mesh(c: Chunk, arrays: Array) -> void:
 	var mesh := ArrayMesh.new()

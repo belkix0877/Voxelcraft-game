@@ -212,6 +212,8 @@ func _box_hits(p: Vector3) -> Array:
 		for z in range(z0, z1 + 1):
 			for x in range(x0, x1 + 1):
 				var id := world.get_block(x, y, z)
+				# chunks that haven't loaded yet are walls, so you can't walk or fly into the void
+				if y >= 0 and y < Blocks.CH and not world.is_ready_at(x, z): id = Blocks.STONE
 				if Blocks.solid[id] == 0: continue
 				var o := id * 6
 				var b := AABB(Vector3(x + Blocks.box[o], y + Blocks.box[o + 1], z + Blocks.box[o + 2]),

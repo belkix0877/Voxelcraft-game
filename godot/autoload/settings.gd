@@ -129,8 +129,10 @@ static func key_label(key: String) -> String:
 	return key
 
 # ── graphics API ──
-## Godot picks its renderer when it starts. We store the choice in override.cfg next to the game,
-## which Godot reads at startup, then restart. "auto" removes the override.
+## Godot picks its renderer when it starts. We store the choice in user://graphics_override.cfg, which
+## project.godot names as its settings override (application/config/project_settings_override), so Godot
+## reads it at startup; then restart. It lives in the user data folder, never inside the app (a signed
+## macOS bundle must not change). "auto" removes the override.
 func api_choices() -> Array:
 	match OS.get_name():
 		"Windows": return [["auto", "Automatic"], ["d3d12", "DirectX 12"], ["vulkan", "Vulkan"], ["opengl", "OpenGL"]]
@@ -153,9 +155,7 @@ func current_api_name() -> String:
 	return driver.capitalize()
 
 func override_path() -> String:
-	if OS.has_feature("editor"):
-		return ProjectSettings.globalize_path("res://override.cfg")
-	return OS.get_executable_path().get_base_dir().path_join("override.cfg")
+	return ProjectSettings.globalize_path(String(ProjectSettings.get_setting("application/config/project_settings_override", "user://graphics_override.cfg")))
 
 func set_graphics_api(api: String) -> bool:
 	values.graphics_api = api

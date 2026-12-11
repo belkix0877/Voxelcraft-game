@@ -48,6 +48,7 @@ func _start_world(info: Dictionary) -> void:
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	# stream with a big budget until the spawn area is ready
+	var my_world := world
 	var t0 := Time.get_ticks_msec()
 	while true:
 		world.update(player.position, 30.0)
@@ -56,6 +57,8 @@ func _start_world(info: Dictionary) -> void:
 		if m.x >= m.y or Time.get_ticks_msec() - t0 > 60000:
 			break
 		await get_tree().process_frame
+		if world != my_world or world == null:
+			return  # the world was closed while loading
 	# stand on the ground, not in it
 	while world.is_solid(floori(player.position.x), floori(player.position.y), floori(player.position.z)) or world.is_solid(floori(player.position.x), floori(player.position.y + 1), floori(player.position.z)):
 		player.position.y += 1.0
