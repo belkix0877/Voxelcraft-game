@@ -1,0 +1,509 @@
+extends RefCounted
+## Survival UI: slot rules (pick, place, swap, merge, split, shift-click, drag, double-click, number keys),
+## crafting results, armor slots, furnace output, creative palette and trash, recipe book, closing a
+## container (items back, overflow thrown), HUD vitals and hotbar durability, death screen, world rules.
+
+const Logic := preload("res://ui/slot_logic.gd")
+
+var tree: SceneTree
+var ui
+var heard := {}            # event name -> Array of data
+var _fns := {}
+var made_worlds: Array[String] = []
+var saved_settings := {}
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	saved_settings = Settings.values.duplicate(true)
+	_goto(Game.State.MENU)
+	ui = load("res://ui/ui_root.gd").new()
+	tree.root.add_child(ui)
+	for ev in ["drop_stack", "container_closed", "respawn_requested", "quit_to_menu", "inventory_changed", "play_world"]:
+		var name: String = ev
+		heard[name] = []
+		_fns[name] = func(d: Dictionary) -> void: heard[name].append(d)
+		Events.on(name, _fns[name])
+	await _frames(2)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await tree.process_frame
+
+func _goto(to: int) -> void:
+	if Game.state == to:
+		return
+	if Game.state != Game.State.MENU:
+		Game.set_state(Game.State.MENU)
+	if to == Game.State.MENU:
+		return
+	Game.set_state(Game.State.LOADING)
+	if to == Game.State.LOADING:
+		return
+	Game.set_state(Game.State.PLAYING)
+	if to != Game.State.PLAYING:
+		Game.set_state(to)
+
+func _clear_heard() -> void:
+	for k in heard:
+		heard[k].clear()
+
+func _id(k: String) -> int:
+	return int(Data.item_ids[k])
+
+func _logic(kind := "inventory", data := {}) -> Logic:
+	var m := Logic.new()
+	m.open(kind, Inventory.new(), false, data)
+	return m
+
+func _r(k: String, i := 0) -> Dictionary:
+	return Logic.ref(k, i)
+
+static func _count(s) -> int:
+	return 0 if s == null else int(s.count)
+
+# ── slot rules ──
+func test_pick_place_swap_merge() -> String:
+	var m := _logic()
+	m.inv.slots[9] = Items.mk_stack(Blocks.DIRT, 10)
+	m.inv.slots[10] = Items.mk_stack(Blocks.DIRT, 60)
+	m.inv.slots[11] = Items.mk_stack(Blocks.STONE, 5)
+	if not m.click(_r("inv", 9), Logic.LEFT) or _count(m.cursor) != 10 or m.inv.slots[9] != null: return "pick up"
+	if not m.click(_r("inv", 12), Logic.LEFT) or _count(m.inv.slots[12]) != 10 or m.cursor != null: return "place"
+	m.click(_r("inv", 12), Logic.LEFT)
+	# merge into 60 dirt: 4 fit, 6 stay on the cursor
+	m.click(_r("inv", 10), Logic.LEFT)
+	if _count(m.inv.slots[10]) != 64 or _count(m.cursor) != 6: return "merge %s / %s" % [m.inv.slots[10], m.cursor]
+	# swap with stone
+	m.click(_r("inv", 11), Logic.LEFT)
+	if int(m.inv.slots[11].id) != Blocks.DIRT or int(m.cursor.id) != Blocks.STONE or _count(m.cursor) != 5: return "swap"
+	return ""
+
+func test_right_click_split_and_place_one() -> String:
+	var m := _logic()
+	m.inv.slots[0] = Items.mk_stack(Blocks.SAND, 9)
+	m.click(_r("inv", 0), Logic.RIGHT)
+	if _count(m.cursor) != 5 or _count(m.inv.slots[0]) != 4: return "split half (ceil): %s %s" % [m.cursor, m.inv.slots[0]]
+	m.click(_r("inv", 1), Logic.RIGHT)
+	m.click(_r("inv", 1), Logic.RIGHT)
+	if _count(m.inv.slots[1]) != 2 or _count(m.cursor) != 3: return "place one"
+	m.click(_r("inv", 0), Logic.RIGHT)
+	if _count(m.inv.slots[0]) != 5 or _count(m.cursor) != 2: return "add one to same stack"
+	return ""
+
+func test_shift_click_moves() -> String:
+	var m := _logic()
+	m.inv.slots[2] = Items.mk_stack(Blocks.LOG, 20)
+	m.inv.slots[20] = Items.mk_stack(Blocks.LOG, 50)
+	m.inv.slots[30] = Items.mk_stack(Blocks.COBBLE, 3)
+	# hotbar → main: tops up the 50 first, rest into the first free main slot
+	if not m.shift_click(_r("inv", 2)): return "hotbar shift"
+	if m.inv.slots[2] != null or _count(m.inv.slots[20]) != 64 or _count(m.inv.slots[9]) != 6: return "hotbar→main %s" % [m.inv.slots.slice(9, 21)]
+	# main → hotbar
+	m.shift_click(_r("inv", 30))
+	if m.inv.slots[30] != null or _count(m.inv.slots[0]) != 3: return "main→hotbar"
+	# armor goes on when its slot is free
+	m.inv.slots[15] = Items.mk_stack(155)
+	m.shift_click(_r("inv", 15))
+	if m.inv.armor[1] == null or m.inv.slots[15] != null: return "armor not equipped by shift-click"
+	m.shift_click(_r("armor", 1))
+	if m.inv.armor[1] != null or m.inv.count(155) != 1: return "armor back to inventory"
+	# chest: inventory ↔ chest
+	var chest := {"slots": []}
+	chest.slots.resize(27)
+	chest.slots.fill(null)
+	var c := Logic.new()
+	c.open("chest", m.inv, false, chest)
+	c.shift_click(_r("inv", 0))
+	if _count(chest.slots[0]) != 3 or m.inv.slots[0] != null: return "inventory→chest"
+	c.shift_click(_r("chest", 0))
+	if chest.slots[0] != null or m.inv.count(Blocks.COBBLE) != 3: return "chest→inventory"
+	# furnace: ore to the input, coal to the fuel
+	var f := Crafting.new_furnace()
+	var fu := Logic.new()
+	fu.open("furnace", m.inv, false, f)
+	m.inv.slots[5] = Items.mk_stack(Blocks.IRON_ORE, 4)
+	m.inv.slots[6] = Items.mk_stack(_id("COAL"), 2)
+	fu.shift_click(_r("inv", 5))
+	fu.shift_click(_r("inv", 6))
+	if _count(f.input) != 4 or _count(f.fuel) != 2: return "furnace shift %s" % [f]
+	return ""
+
+func test_crafting_result_consumes_grid() -> String:
+	var m := _logic()
+	m.set_slot(_r("grid", 0), Items.mk_stack(Blocks.LOG, 3))
+	if m.result.is_empty() or int(m.result.id) != Blocks.PLANKS: return "no planks result"
+	if not m.click(_r("out"), Logic.LEFT): return "take result"
+	if _count(m.cursor) != 4 or _count(m.grid[0]) != 2: return "took %s, grid %s" % [m.cursor, m.grid[0]]
+	m.click(_r("out"), Logic.LEFT)
+	if _count(m.cursor) != 8 or _count(m.grid[0]) != 1: return "stack onto cursor"
+	m.cursor = null
+	# shift: craft as many as fit straight into the inventory
+	m.set_slot(_r("grid", 0), Items.mk_stack(Blocks.LOG, 5))
+	m.take_result(true)
+	if m.grid[0] != null or not m.result.is_empty() or m.inv.count(Blocks.PLANKS) != 20: return "shift-craft %d planks" % m.inv.count(Blocks.PLANKS)
+	# nothing can be put into the result slot
+	m.cursor = Items.mk_stack(Blocks.DIRT, 1)
+	if m.click(_r("out"), Logic.LEFT): return "placed into the result"
+	return ""
+
+func test_armor_slot_rejects_wrong_items() -> String:
+	var m := _logic()
+	m.cursor = Items.mk_stack(Blocks.DIRT, 1)
+	if m.click(_r("armor", 0), Logic.LEFT) or m.inv.armor[0] != null: return "dirt helmet"
+	m.cursor = Items.mk_stack(155)   # chestplate
+	if m.click(_r("armor", 0), Logic.LEFT): return "chestplate on the head"
+	if not m.click(_r("armor", 1), Logic.LEFT) or m.inv.armor[1] == null: return "chestplate refused"
+	# number-key swap obeys the same rule
+	m.inv.slots[0] = Items.mk_stack(Blocks.DIRT, 1)
+	if m.swap_hotbar(_r("armor", 1), 0): return "number key put dirt in an armor slot"
+	return ""
+
+func test_furnace_output_take_only_and_fuel() -> String:
+	var f := Crafting.new_furnace()
+	f.output = Items.mk_stack(_id("IRON"), 3)
+	var m := _logic("furnace", f)
+	m.cursor = Items.mk_stack(_id("IRON"), 2)
+	m.click(_r("furnace", 2), Logic.LEFT)
+	if f.output != null or _count(m.cursor) != 5: return "output did not top up the cursor"
+	m.cursor = Items.mk_stack(Blocks.DIRT, 4)
+	if m.click(_r("furnace", 2), Logic.LEFT) or m.click(_r("furnace", 1), Logic.LEFT): return "placed into output or dirt as fuel"
+	m.cursor = Items.mk_stack(_id("COAL"), 4)
+	if not m.click(_r("furnace", 1), Logic.LEFT) or _count(f.fuel) != 4: return "coal refused as fuel"
+	return ""
+
+func test_drag_spreads_evenly_and_one_each() -> String:
+	var m := _logic()
+	m.cursor = Items.mk_stack(Blocks.DIRT, 10)
+	m.drag_begin(_r("inv", 9), Logic.LEFT)
+	m.drag_add(_r("inv", 10))
+	m.drag_add(_r("inv", 11))
+	m.drag_end()
+	if _count(m.inv.slots[9]) != 3 or _count(m.inv.slots[10]) != 3 or _count(m.inv.slots[11]) != 3 or _count(m.cursor) != 1:
+		return "left drag %s / %s" % [m.inv.slots.slice(9, 12), m.cursor]
+	m.cursor = Items.mk_stack(Blocks.SAND, 5)
+	m.drag_begin(_r("inv", 20), Logic.RIGHT)
+	m.drag_add(_r("inv", 21))
+	m.drag_add(_r("inv", 9))   # holds dirt: skipped
+	m.drag_end()
+	if _count(m.inv.slots[20]) != 1 or _count(m.inv.slots[21]) != 1 or _count(m.cursor) != 3 or int(m.inv.slots[9].id) != Blocks.DIRT:
+		return "right drag"
+	return ""
+
+func test_double_click_collects_and_number_keys_swap() -> String:
+	var m := _logic()
+	m.inv.slots[3] = Items.mk_stack(Blocks.COBBLE, 20)
+	m.inv.slots[17] = Items.mk_stack(Blocks.COBBLE, 30)
+	m.inv.slots[25] = Items.mk_stack(Blocks.COBBLE, 64)
+	m.cursor = Items.mk_stack(Blocks.COBBLE, 5)
+	m.gather()
+	# partial stacks first: 5 + 20 + 30 = 55, then 9 from the full stack
+	if _count(m.cursor) != 64 or m.inv.slots[3] != null or m.inv.slots[17] != null or _count(m.inv.slots[25]) != 55:
+		return "gather %s %s" % [m.cursor, m.inv.slots[25]]
+	m.cursor = null
+	m.inv.slots[0] = Items.mk_stack(Blocks.SAND, 2)
+	if not m.swap_hotbar(_r("inv", 25), 0): return "swap"
+	if int(m.inv.slots[0].id) != Blocks.COBBLE or int(m.inv.slots[25].id) != Blocks.SAND: return "swap result"
+	return ""
+
+func test_creative_palette_and_trash() -> String:
+	var m := Logic.new()
+	m.open("inventory", Inventory.new(), true)
+	if m.w != 0: return "creative has a crafting grid"
+	m.click(_r("pal", Blocks.STONE), Logic.LEFT)
+	if _count(m.cursor) != 64: return "palette full stack"
+	m.click(_r("trash"), Logic.LEFT)
+	if m.cursor != null: return "trash"
+	m.shift_click(_r("pal", _id("APPLE")))
+	if m.inv.count(_id("APPLE")) != 64: return "shift palette into inventory"
+	if Logic.category(Blocks.STONE) != "blocks" or Logic.category(_id("BREAD")) != "food": return "categories"
+	if Logic.category(155) != "tools" or Logic.category(_id("IRON")) != "materials": return "categories 2"
+	return ""
+
+# ── the screen ──
+func _open(kind := "inventory", inv: Inventory = null, data := {}, creative := false) -> Inventory:
+	if inv == null:
+		inv = Inventory.new()
+	_goto(Game.State.PLAYING)
+	Events.emit_event("open_container", {"kind": kind, "inv": inv, "creative": creative, "data": data})
+	return inv
+
+func test_open_and_close_returns_items() -> String:
+	_clear_heard()
+	var inv := _open()
+	if Game.state != Game.State.INVENTORY: return "state %d" % Game.state
+	if not ui.is_screen_visible("container") or not ui.container.is_open: return "screen not shown"
+	if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE: return "mouse hidden"
+	if ui.hud.bottom_box.visible: return "HUD hotbar shows under the screen"
+	var c = ui.container
+	c.logic.grid[0] = Items.mk_stack(Blocks.LOG, 2)
+	c.logic.cursor = Items.mk_stack(Blocks.DIRT, 5)
+	ui.close_container()
+	if inv.count(Blocks.LOG) != 2 or inv.count(Blocks.DIRT) != 5: return "items not returned"
+	if Game.state != Game.State.PLAYING: return "not playing after close"
+	if heard.container_closed.size() != 1 or String(heard.container_closed[0].kind) != "inventory": return "container_closed"
+	if heard.drop_stack.size() != 0: return "dropped with room"
+	if ui.is_screen_visible("container"): return "screen still shown"
+	# a full inventory: the cursor stack is thrown
+	var full := Inventory.new()
+	full.add(Blocks.STONE, 64 * 36)
+	_open("table", full)
+	ui.container.logic.cursor = Items.mk_stack(Blocks.SAND, 7)
+	_clear_heard()
+	ui.handle_escape()
+	if heard.drop_stack.size() != 1 or _count(heard.drop_stack[0].stack) != 7: return "overflow not dropped: %s" % [heard.drop_stack]
+	if Game.state != Game.State.PLAYING: return "escape did not close"
+	return ""
+
+func test_screen_clicks_and_refresh() -> String:
+	var inv := Inventory.new()
+	inv.slots[0] = Items.mk_stack(Blocks.PLANKS, 4)
+	_open("inventory", inv)
+	await _frames(2)
+	var c = ui.container
+	var v0 = _view(c, "inv", 0)
+	var g0 = _view(c, "grid", 0)
+	if v0 == null or g0 == null: return "slot views missing"
+	c.press(v0, MOUSE_BUTTON_LEFT)
+	if inv.slots[0] != null or c.cursor_view.visible == false: return "pick up from the screen"
+	c.press(g0, MOUSE_BUTTON_LEFT)
+	c.logic.drag_end()
+	if g0.stack == null or int(g0.stack.count) != 4: return "grid slot view not refreshed"
+	# a pickup while open shows up
+	inv.slots[5] = Items.mk_stack(Blocks.SAND, 3)
+	inv.changed()
+	if _view(c, "inv", 5).stack == null: return "inventory_changed not shown"
+	# hotbar on the HUD follows too (gameplay sends hud_hotbar on inventory_changed; here we check the event)
+	if heard.inventory_changed.is_empty(): return "no inventory_changed"
+	# clicking outside the window with a stack throws it
+	c.logic.cursor = Items.mk_stack(Blocks.DIRT, 2)
+	_clear_heard()
+	c.throw_cursor(false)
+	if heard.drop_stack.size() != 1 or _count(c.logic.cursor) != 1: return "right-click outside throws one"
+	ui.close_container()
+	return ""
+
+func test_recipe_book_fill() -> String:
+	var inv := Inventory.new()
+	inv.add(Blocks.PLANKS, 10)
+	inv.add(Blocks.DIRT, 3)
+	_open("inventory", inv)
+	var c = ui.container
+	c.set_book_open(true)
+	await _frames(1)
+	if not c.book.visible: return "book not shown"
+	# put something unrelated in the grid first: it goes back to the inventory
+	c.logic.grid[3] = Items.mk_stack(Blocks.DIRT, 1)
+	inv.take(Blocks.DIRT, 1)
+	var table_entry: Dictionary = {}
+	var stick_entry: Dictionary = {}
+	for e in c.book_entries:
+		if int(e.id) == Blocks.TABLE: table_entry = e
+		if int(e.id) == _id("STICK"): stick_entry = e
+	if table_entry.is_empty() or stick_entry.is_empty(): return "book entries missing"
+	if not c.entry_craftable(table_entry): return "table should be craftable"
+	if c.use_book_entry(table_entry) != "": return "fill failed"
+	for i in 4:
+		if c.logic.grid[i] == null or int(c.logic.grid[i].count) != 1: return "grid cell %d %s" % [i, c.logic.grid[i]]
+	if inv.count(Blocks.DIRT) != 3: return "old grid items not returned"
+	if int(c.logic.result.get("id", 0)) != Blocks.TABLE: return "result not table"
+	if inv.count(Blocks.PLANKS) != 6: return "planks taken %d" % inv.count(Blocks.PLANKS)
+	# shift: as many sets as possible (10 planks → 2 tables, 2 left)
+	c.use_book_entry(table_entry, true)
+	if int(c.logic.grid[0].count) != 2 or inv.count(Blocks.PLANKS) != 2: return "shift fill %s, left %d" % [c.logic.grid[0], inv.count(Blocks.PLANKS)]
+	# unavailable recipe: greyed out, and filling says why
+	var iron_pick: Dictionary = {}
+	for e in c.book_entries:
+		if int(e.id) == _id("STICK") + 18: iron_pick = e
+	if not iron_pick.is_empty(): return "2×2 book lists a table recipe"
+	ui.close_container()
+	_open("table", inv)
+	for e in c.book_entries:
+		if int(e.id) == _id("STICK") + 18: iron_pick = e
+	if iron_pick.is_empty(): return "table book has no iron pickaxe"
+	if c.entry_craftable(iron_pick): return "iron pickaxe craftable without iron"
+	c.set_book_open(true)
+	c.refresh_book()
+	for sv in c.book_views:
+		if sv.payload == iron_pick and not sv.dim: return "unavailable recipe not greyed"
+	if c.use_book_entry(iron_pick) != "missing": return "missing ingredients not reported"
+	c.set_book_open(false)
+	ui.close_container()
+	return ""
+
+func test_tooltip_lines() -> String:
+	var pick := Items.mk_stack(_id("STICK") + 18, 1, 100)
+	var lines: Array = ui.container.tooltip_lines(pick)
+	var text := ""
+	for l in lines: text += String(l[0]) + "|"
+	if not text.begins_with(Data.name_of(_id("STICK") + 18)): return "name first: " + text
+	if not text.contains("Durability 100 / 251"): return "durability: " + text
+	if not text.contains("attack damage"): return "damage: " + text
+	text = ""
+	for l in ui.container.tooltip_lines(Items.mk_stack(_id("BREAD"), 1)): text += String(l[0]) + "|"
+	if not text.contains("Restores"): return "food: " + text
+	text = ""
+	for l in ui.container.tooltip_lines(Items.mk_stack(_id("COAL"), 1)): text += String(l[0]) + "|"
+	if not text.contains("Fuel"): return "fuel: " + text
+	text = ""
+	for l in ui.container.tooltip_lines(Items.mk_stack(155)): text += String(l[0]) + "|"
+	if not text.contains("+6 armor"): return "armor: " + text
+	return ""
+
+func test_vitals_and_hotbar_durability() -> String:
+	_goto(Game.State.PLAYING)
+	var vit = ui.hud.vitals
+	Events.emit_event("hud_vitals", {"health": 7, "hunger": 12, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": false})
+	if not vit.visible or vit.health != 7.0 or vit.hunger != 12.0: return "vitals not applied"
+	if vit.show_air() or vit.armor != 0: return "air/armor shown when not needed"
+	if vit.icon_state(7, 3) != "half" or vit.icon_state(7, 2) != "full" or vit.icon_state(7, 4) != "empty": return "half hearts"
+	Events.emit_event("hud_vitals", {"health": 3, "hunger": 12, "air": 4.0, "max_air": 10.0, "armor": 5, "creative": false})
+	if not vit.show_air() or vit.armor != 5 or not vit.shaking(): return "air / armor / low-health shake"
+	if vit._blink <= 0.0: return "no blink after damage"
+	Events.emit_event("player_hurt", {"amount": 4, "cause": "fall"})
+	if not ui.hud.hurt_flash.visible: return "no hurt flash"
+	Events.emit_event("hud_vitals", {"health": 20, "hunger": 20, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": true})
+	if vit.visible: return "vitals shown in creative"
+	var slots := []
+	slots.resize(9)
+	slots[0] = Items.mk_stack(_id("STICK") + 18, 1, 100)
+	slots[1] = {"id": 0, "count": 0}
+	slots[2] = Items.mk_stack(Blocks.DIRT, 5)
+	Events.emit_event("hud_hotbar", {"slots": slots, "selected": 2})
+	var frac: float = ui.hud.slot_durs[0].frac
+	if absf(frac - 100.0 / 251.0) > 0.001: return "durability fraction %s" % frac
+	if ui.hud.slot_durs[2].frac >= 0.0 or ui.hud.slot_icons[1].item_id != 0 or ui.hud.slot_icons[3].item_id != 0: return "empty / plain slots"
+	if ui.hud.item_name.text != Data.name_of(Blocks.DIRT): return "selected name"
+	await _frames(2)
+	return ""
+
+func test_death_screen() -> String:
+	_clear_heard()
+	_goto(Game.State.PLAYING)
+	Game.set_state(Game.State.DEAD)
+	Events.emit_event("player_died", {"cause": "fell from a high place", "at": Vector3i(12, 70, -5), "kept": false})
+	if not ui.is_screen_visible("death"): return "death screen not shown"
+	var d = ui.death
+	if d.cause_label.text != "Fell from a high place": return "cause '%s'" % d.cause_label.text
+	if not String(d.where_label.text).contains("12, 70, -5"): return "where '%s'" % d.where_label.text
+	if d.buttons_enabled(): return "buttons armed at once"
+	ui.handle_escape()
+	if Game.state != Game.State.DEAD or ui.is_screen_visible("pause"): return "escape paused while dead"
+	await tree.create_timer(1.15).timeout
+	if not d.buttons_enabled(): return "buttons never armed"
+	d.respawn_button.emit_signal("pressed")
+	if heard.respawn_requested.size() != 1: return "respawn not requested"
+	Game.set_state(Game.State.PLAYING)
+	if ui.is_screen_visible("death"): return "death screen after respawn"
+	# kept items, then the title button: respawn first, then quit
+	Game.set_state(Game.State.DEAD)
+	Events.emit_event("player_died", {"cause": "drowned", "at": Vector3i.ZERO, "kept": true})
+	if d.where_label.text != "You kept your items": return "kept text"
+	_clear_heard()
+	d.set_buttons_enabled(true)
+	d.title_button.emit_signal("pressed")
+	if heard.respawn_requested.size() != 1 or heard.quit_to_menu.size() != 1: return "title button events"
+	_goto(Game.State.MENU)
+	return ""
+
+func test_create_world_rules_and_list() -> String:
+	_clear_heard()
+	_goto(Game.State.MENU)
+	ui.push_screen("worlds")
+	ui.push_screen("create")
+	if ui.create_difficulty != "normal" or ui.keep_inventory.button_pressed: return "defaults"
+	ui.difficulty_buttons.hard.emit_signal("pressed")
+	ui.keep_inventory.button_pressed = true
+	ui.create_name.text = "Rules Test"
+	ui.create_world()
+	if heard.play_world.size() != 1: return "play_world not sent"
+	var info: Dictionary = heard.play_world[0].info
+	made_worlds.append(String(info.id))
+	if String(info.rules.difficulty) != "hard" or not bool(info.rules.keep_inventory): return "rules %s" % [info.rules]
+	ui.show_screen("title")
+	ui.push_screen("worlds")
+	var found := false
+	for row in ui.world_list.get_children():
+		var sub: Label = row.find_child("Sub", true, false)
+		if sub and sub.text.contains("Hard") and sub.text.contains("Keep inventory"):
+			found = true
+	if not found: return "difficulty not in the world list"
+	ui.show_screen("title")
+	return ""
+
+## real mouse events through the viewport: press, drag across slots, release (at 1.5× GUI scale)
+func test_mouse_drag_through_input() -> String:
+	Settings.set_value("gui_scale", 1.5)
+	var inv := Inventory.new()
+	inv.slots[9] = Items.mk_stack(Blocks.DIRT, 9)
+	_open("chest", inv, {"slots": _empty(27)})
+	await _frames(3)
+	var c = ui.container
+	var a = _view(c, "inv", 9)
+	_mouse_click_at(a, MOUSE_BUTTON_LEFT, true)
+	_mouse_click_at(a, MOUSE_BUTTON_LEFT, false)
+	if _count(c.logic.cursor) != 9: return "press did not pick up (%s)" % [c.logic.cursor]
+	var targets := [_view(c, "inv", 18), _view(c, "inv", 19), _view(c, "inv", 20)]
+	_mouse_move_to(targets[0])
+	_mouse_click_at(targets[0], MOUSE_BUTTON_LEFT, true)
+	_mouse_move_to(targets[1])
+	_mouse_move_to(targets[2])
+	_mouse_click_at(targets[2], MOUSE_BUTTON_LEFT, false)
+	if c.logic.dragging: return "drag not ended"
+	for i in [18, 19, 20]:
+		if _count(inv.slots[i]) != 3: return "slot %d has %s" % [i, inv.slots[i]]
+	if c.logic.cursor != null: return "cursor left %s" % [c.logic.cursor]
+	# hover + number key 1 swaps with the first hotbar slot
+	_mouse_move_to(targets[1])
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_1
+	k.keycode = KEY_1
+	k.pressed = true
+	tree.root.push_input(k)
+	if _count(inv.slots[0]) != 3 or inv.slots[19] != null: return "number key swap"
+	ui.close_container()
+	Settings.set_value("gui_scale", 1.0)
+	return ""
+
+func _empty(n: int) -> Array:
+	var a := []
+	a.resize(n)
+	a.fill(null)
+	return a
+
+func _vp_pos(v: Control) -> Vector2:
+	return v.get_global_transform_with_canvas() * (v.size * 0.5)
+
+func _mouse_move_to(v: Control) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = _vp_pos(v)
+	e.global_position = e.position
+	tree.root.push_input(e)
+
+func _mouse_click_at(v: Control, button: int, pressed: bool) -> void:
+	_mouse_move_to(v)
+	var e := InputEventMouseButton.new()
+	e.position = _vp_pos(v)
+	e.global_position = e.position
+	e.button_index = button
+	e.pressed = pressed
+	tree.root.push_input(e)
+
+func test_zz_cleanup() -> String:
+	for id in made_worlds:
+		Game.delete_world(id)
+	for k in _fns:
+		Events.off(k, _fns[k])
+	_goto(Game.State.MENU)
+	Game.world_info = {}
+	ui.queue_free()
+	await _frames(1)
+	Settings.values = saved_settings.duplicate(true)
+	Settings.save_settings()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	return ""
+
+func _view(c, k: String, i: int):
+	for v in c.slot_views:
+		if String(v.ref.k) == k and int(v.ref.get("i", 0)) == i:
+			return v
+	return null

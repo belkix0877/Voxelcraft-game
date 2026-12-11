@@ -1,20 +1,28 @@
 extends Control
-## In-game HUD: crosshair, 9-slot hotbar with item icons and counts, the selected item's name, debug
-## panel (F3), FPS and coordinates readouts, and toasts. Fed only by the event bus:
-##   "hud_hotbar" {slots: [{id, count}], selected}   "hud_debug" {visible, text}
-##   "hud_info" {coords, ...}   "toast" {text, kind?}   (visibility is managed by UIRoot)
+## In-game HUD: crosshair, 9-slot hotbar with item icons, counts and durability bars, the selected item's
+## name, survival vitals (hearts, hunger, armor, air), the red hurt flash, debug panel (F3), FPS and
+## coordinates readouts, and toasts. Fed only by the event bus (through UIRoot):
+##   "hud_hotbar" {slots: [stack or null] × 9, selected}   "hud_vitals" {health, hunger, air, max_air, armor, creative}
+##   "player_hurt" {amount, cause}   "hud_debug" {visible, text}   "hud_info" {coords, ...}   "toast" {text, kind?}
 
 const ItemIcon := preload("res://ui/item_icon.gd")
 const W := preload("res://ui/widgets.gd")
+const VitalsScript := preload("res://ui/vitals.gd")
+const SlotView := preload("res://ui/slot_view.gd")
+const Glyphs := preload("res://ui/glyphs.gd")
 const SLOT_SIZE := 52.0
 const SLOTS := 9
 const MAX_TOASTS := 5
 
 var crosshair: Control
+var bottom_box: VBoxContainer
 var hotbar: PanelContainer
 var slot_nodes: Array[Control] = []
 var slot_icons: Array = []
 var slot_counts: Array[Label] = []
+var slot_durs: Array = []
+var vitals: VitalsScript
+var hurt_flash: TextureRect
 var item_name: Label
 var debug_panel: PanelContainer
 var debug_label: Label
@@ -28,6 +36,7 @@ var coords_text := ""
 var _name_tween: Tween
 var _fps_timer := 0.0
 var _hotbar_seen := false
+var _hurt_tween: Tween
 
 func _init() -> void:
 	name = "HUD"
@@ -40,6 +49,18 @@ func _ready() -> void:
 	_build()
 
 func _build() -> void:
+	# red vignette when hurt (under everything else)
+	hurt_flash = TextureRect.new()
+	hurt_flash.name = "HurtFlash"
+	hurt_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hurt_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hurt_flash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hurt_flash.stretch_mode = TextureRect.STRETCH_SCALE
+	hurt_flash.texture = _vignette_texture()
+	hurt_flash.modulate.a = 0.0
+	hurt_flash.visible = false
+	add_child(hurt_flash)
+
 	# crosshair
 	crosshair = Crosshair.new()
 	crosshair.set_anchors_preset(Control.PRESET_CENTER)
@@ -50,6 +71,8 @@ func _build() -> void:
 
 	# bottom: item name over the hotbar
 	var bottom := W.vbox(4)
+	bottom_box = bottom
+	bottom.name = "Bottom"
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -60,6 +83,9 @@ func _build() -> void:
 	item_name.custom_minimum_size.y = 26
 	item_name.modulate.a = 0.0
 	bottom.add_child(item_name)
+	vitals = VitalsScript.new()
+	vitals.size_flags_horizontal = Control.SIZE_FILL
+	bottom.add_child(vitals)
 	hotbar = W.panel("HudPanel")
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(hotbar)
@@ -83,9 +109,13 @@ func _build() -> void:
 		n.offset_right = -4
 		n.offset_bottom = 1
 		s.add_child(n)
+		var dur := SlotView.DurBar.new()
+		dur.set_anchors_preset(Control.PRESET_FULL_RECT)
+		s.add_child(dur)
 		slot_nodes.append(s)
 		slot_icons.append(icon)
 		slot_counts.append(n)
+		slot_durs.append(dur)
 	_refresh_selection()
 
 	# top-left debug panel
@@ -150,13 +180,20 @@ func on_hotbar(d: Dictionary) -> void:
 	for i in SLOTS:
 		var id := 0
 		var count := 0
+		var frac := -1.0
+		# an empty slot is null (stage 2), or {id: 0, count: 0} (stage 1)
 		if i < slots.size() and slots[i] is Dictionary:
 			var s: Dictionary = slots[i]
 			id = int(s.get("id", 0))
 			count = int(s.get("count", 0))
+			if id <= 0 or count <= 0:
+				id = 0
+			else:
+				frac = SlotView.durability_fraction(s)
 		slot_ids[i] = id
 		slot_icons[i].item_id = id
 		slot_counts[i].text = str(count) if id != 0 and count > 1 else ""
+		slot_durs[i].frac = frac
 	selected = clampi(sel, 0, SLOTS - 1)
 	_refresh_selection()
 	var cur: int = slot_ids[selected]
@@ -184,6 +221,40 @@ func _hide_item_name() -> void:
 	if _name_tween:
 		_name_tween.kill()
 	item_name.modulate.a = 0.0
+
+## under a container screen (which has its own hotbar) only toasts and readouts stay
+func set_overlaid(on: bool) -> void:
+	bottom_box.visible = not on
+	crosshair.visible = not on
+
+func on_vitals(d: Dictionary) -> void:
+	vitals.set_vitals(d)
+
+## the red vignette, stronger for bigger hits
+func on_hurt(d: Dictionary) -> void:
+	var amount := float(d.get("amount", 1.0))
+	var peak := clampf(0.35 + amount * 0.07, 0.4, 0.85)
+	if _hurt_tween:
+		_hurt_tween.kill()
+	hurt_flash.visible = true
+	hurt_flash.modulate.a = maxf(hurt_flash.modulate.a, peak * 0.6)
+	_hurt_tween = create_tween()
+	_hurt_tween.tween_property(hurt_flash, "modulate:a", peak, 0.06)
+	_hurt_tween.tween_property(hurt_flash, "modulate:a", 0.0, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_hurt_tween.tween_callback(func() -> void: hurt_flash.visible = false)
+
+static func _vignette_texture() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.75, 1.0])
+	g.colors = PackedColorArray([Color(0.8, 0.05, 0.02, 0.0), Color(0.8, 0.05, 0.02, 0.06), Color(0.72, 0.04, 0.02, 0.5), Color(0.55, 0.02, 0.01, 0.9)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 1.02)
+	t.width = 256
+	t.height = 256
+	return t
 
 func on_debug(d: Dictionary) -> void:
 	debug_panel.visible = bool(d.get("visible", debug_panel.visible))

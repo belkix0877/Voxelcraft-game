@@ -1,9 +1,12 @@
 class_name UIRoot
 extends CanvasLayer
-## The whole user interface: title, world list, create world, loading, pause, settings, HUD and
-## confirm dialogs. The main scene only does `var ui := UIRoot.new(); add_child(ui)`.
+## The whole user interface: title, world list, create world, loading, pause, settings, HUD, container
+## screens (inventory, crafting table, furnace, chest, creative), the death screen and confirm dialogs.
+## The main scene only does `var ui := UIRoot.new(); add_child(ui)`.
 ## It follows Game.state ("state_changed"), sets the mouse mode, owns the Escape key, and reads the HUD
-## events "hud_hotbar", "hud_debug", "hud_info", "hud_hidden", "toast" and "loading_progress".
+## events "hud_hotbar", "hud_vitals", "player_hurt", "hud_debug", "hud_info", "hud_hidden", "toast" and
+## "loading_progress", plus "open_container", "inventory_changed" and "player_died". It sends
+## "container_closed", "drop_stack" and "respawn_requested" (see PLAN.md, contracts between systems).
 
 const ThemeBuilder := preload("res://ui/theme.gd")
 const W := preload("res://ui/widgets.gd")
@@ -12,10 +15,19 @@ const SettingsScript := preload("res://ui/settings_screen.gd")
 const BackdropScript := preload("res://ui/backdrop.gd")
 const LogoScript := preload("res://ui/logo.gd")
 const ItemIcon := preload("res://ui/item_icon.gd")
+const ContainerScript := preload("res://ui/container_screen.gd")
+const DeathScript := preload("res://ui/death_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
-const DIMMED := ["worlds", "create", "settings", "pause"]
+const DIMMED := ["worlds", "create", "settings", "pause", "container"]
+const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
+const DIFFICULTY_HINTS := {
+	"peaceful": "No monsters. Health comes back on its own.",
+	"easy": "Fewer, weaker monsters. Hunger never takes your last hearts.",
+	"normal": "The night is dangerous. Starving can bring you to half a heart.",
+	"hard": "Monsters hit hard and starving can kill you.",
+}
 
 ## draw the scrolling block landscape behind the menus (turn off if the main scene renders a world there)
 var show_backdrop := true:
@@ -50,6 +62,13 @@ var create_seed: LineEdit
 var create_mode := "survival"
 var mode_hint: Label
 var mode_buttons := {}
+var create_difficulty := "normal"
+var difficulty_buttons := {}
+var difficulty_hint: Label
+var keep_inventory: CheckButton
+# container screens and death
+var container: ContainerScript
+var death: DeathScript
 # loading
 var load_bar: ProgressBar
 var load_text: Label
@@ -98,6 +117,13 @@ func _ready() -> void:
 	settings.confirm = confirm
 	settings.back_requested.connect(back)
 	_add_screen("settings", settings)
+	container = ContainerScript.new()
+	container.close_requested.connect(close_container)
+	_add_screen("container", container)
+	death = DeathScript.new()
+	death.respawn_pressed.connect(_on_respawn)
+	death.title_pressed.connect(_on_death_title)
+	_add_screen("death", death)
 	_build_modal()
 
 	_listen("state_changed", _on_state_changed)
@@ -109,6 +135,13 @@ func _ready() -> void:
 		hud_hidden = bool(d.get("hidden", false))
 		_update_layers())
 	_listen("toast", func(d: Dictionary) -> void: hud.toast(d))
+	_listen("hud_vitals", func(d: Dictionary) -> void:
+		hud.on_vitals(d)
+		container.set_vitals(d))
+	_listen("player_hurt", func(d: Dictionary) -> void: hud.on_hurt(d))
+	_listen("open_container", open_container)
+	_listen("inventory_changed", _on_inventory_changed)
+	_listen("player_died", _on_player_died)
 	_listen("setting_changed", _on_setting_changed)
 
 	gui_scale = float(Settings.get_value("gui_scale"))
@@ -142,6 +175,7 @@ func _layout() -> void:
 	if worlds_panel:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
+	container.fit(area)
 
 func set_gui_scale(s: float) -> void:
 	gui_scale = clampf(s, 0.5, 2.0)
@@ -209,6 +243,7 @@ func _update_layers() -> void:
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
 	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY)
+	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
 	# drop focus left on a hidden screen (Tab / arrow keys pick it up again on the visible one)
@@ -231,6 +266,9 @@ func _enter_state(to: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if to == Game.State.PLAYING else Input.MOUSE_MODE_VISIBLE
 	_close_modal()
 	settings.cancel_capture()
+	# leaving the inventory any other way (death, quitting) still puts the grid and cursor back
+	if to != Game.State.INVENTORY and container.is_open:
+		_finish_close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -239,6 +277,13 @@ func _enter_state(to: int) -> void:
 			show_screen("loading")
 		Game.State.PAUSED:
 			show_screen("pause")
+		Game.State.INVENTORY:
+			_set_stack(["container"] if container.is_open else [])
+		Game.State.DEAD:
+			if not is_screen_visible("death"):
+				death.set_info("", null, Game.keep_inventory())
+				show_screen("death")
+				death.begin()
 		_:
 			_set_stack([])
 
@@ -264,12 +309,20 @@ func handle_escape() -> bool:
 			Game.set_state(Game.State.PAUSED)
 			return true
 		Game.State.INVENTORY:
-			Game.set_state(Game.State.PLAYING)
+			if container.is_open:
+				close_container()
+			else:
+				Game.set_state(Game.State.PLAYING)
 			return true
+		Game.State.DEAD:
+			return true   # no pause menu while dead: the death screen has the choices
 		Game.State.PAUSED:
 			back()
 			return true
 		Game.State.MENU:
+			if container.is_open:
+				close_container()
+				return true
 			if stack.size() > 1:
 				W.click()
 				back()
@@ -426,7 +479,14 @@ func _world_row(i: int, w: Dictionary) -> Button:
 	title.clip_text = true
 	txt.add_child(title)
 	var played := W.time_ago(int(w.get("last_played", 0)))
-	txt.add_child(W.label("%s  ·  Last played %s" % [mode.capitalize(), played], "RowSub"))
+	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
+	var parts: Array[String] = [mode.capitalize(), DIFFICULTY_NAMES.get(String(rules.get("difficulty", "normal")), "Normal")]
+	if bool(rules.get("keep_inventory", false)):
+		parts.append("Keep inventory")
+	parts.append("Last played %s" % played)
+	var sub := W.label("  ·  ".join(parts), "RowSub")
+	sub.name = "Sub"
+	txt.add_child(sub)
 	return b
 
 func select_world(i: int) -> void:
@@ -496,6 +556,33 @@ func _build_create() -> Control:
 	mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mode_hint.custom_minimum_size = Vector2(440, 40)
 	v.add_child(mode_hint)
+	v.add_child(W.spacer(2))
+	v.add_child(W.label("DIFFICULTY", "FieldLabel"))
+	var dseg := W.hbox(0)
+	v.add_child(dseg)
+	var dgroup := ButtonGroup.new()
+	for key in Game.DIFFICULTIES:
+		var dkey := String(key)
+		var db := W.button(String(DIFFICULTY_NAMES[dkey]), "SegButton", func() -> void: set_create_difficulty(dkey), 42)
+		db.name = "Difficulty_" + dkey
+		db.toggle_mode = true
+		db.button_group = dgroup
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.add_theme_font_size_override("font_size", 16)
+		dseg.add_child(db)
+		difficulty_buttons[dkey] = db
+	difficulty_hint = W.label("", "HintLabel")
+	difficulty_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	difficulty_hint.custom_minimum_size = Vector2(440, 0)
+	v.add_child(difficulty_hint)
+	keep_inventory = CheckButton.new()
+	keep_inventory.name = "KeepInventory"
+	keep_inventory.text = "Keep inventory after dying"
+	keep_inventory.focus_mode = Control.FOCUS_ALL
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		keep_inventory.add_theme_color_override(c, UITheme.INK)
+	keep_inventory.toggled.connect(func(_on: bool) -> void: W.click())
+	v.add_child(keep_inventory)
 	v.add_child(W.spacer(4))
 	var row := W.hbox(10)
 	v.add_child(row)
@@ -513,6 +600,8 @@ func _reset_create() -> void:
 	create_name.text = default_world_name()
 	create_seed.text = ""
 	set_create_mode("survival")
+	set_create_difficulty("normal")
+	keep_inventory.set_pressed_no_signal(false)
 	_focus_later(create_name)
 	create_name.call_deferred("select_all")
 
@@ -532,13 +621,20 @@ func set_create_mode(mode: String) -> void:
 	mode_hint.text = "Gather, craft and survive. Watch your health and hunger — the night is dangerous." \
 		if mode == "survival" else "Unlimited blocks, flying and no danger. Build anything you can imagine."
 
+func set_create_difficulty(key: String) -> void:
+	create_difficulty = key if DIFFICULTY_NAMES.has(key) else "normal"
+	for k in difficulty_buttons:
+		(difficulty_buttons[k] as Button).set_pressed_no_signal(k == create_difficulty)
+	difficulty_hint.text = String(DIFFICULTY_HINTS[create_difficulty])
+
 func create_world() -> void:
 	if not is_screen_visible("create"):
 		return
 	var world_name := create_name.text.strip_edges()
 	if world_name == "":
 		world_name = default_world_name()
-	Game.play_world(Game.create_world(world_name, create_seed.text, create_mode))
+	var rules := {"difficulty": create_difficulty, "keep_inventory": keep_inventory.button_pressed}
+	Game.play_world(Game.create_world(world_name, create_seed.text, create_mode, rules))
 
 # ── loading ──
 func _build_loading() -> Control:
@@ -615,6 +711,60 @@ func _refresh_pause() -> void:
 		parts.append("Day %s" % str(info.day))
 	pause_info.text = "  ·  ".join(parts)
 	pause_info.visible = not parts.is_empty()
+
+# ── container screens ──
+## "open_container" {kind, inv, creative, data}: show the screen and switch to the INVENTORY state
+func open_container(d: Dictionary) -> void:
+	var inv = d.get("inv")
+	if not (inv is Inventory):
+		push_warning("UIRoot: open_container without an inventory")
+		return
+	# only from play (or the menu, for previews); never over the death screen, loading or pause
+	if Game.state == Game.State.DEAD or Game.state == Game.State.LOADING or Game.state == Game.State.PAUSED:
+		return
+	if container.is_open:
+		_finish_close()
+	var data = d.get("data", {})
+	container.open(String(d.get("kind", "inventory")), inv, bool(d.get("creative", false)), data if data is Dictionary else {})
+	_set_stack(["container"])
+	if Game.state != Game.State.INVENTORY:
+		Game.set_state(Game.State.INVENTORY)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_update_layers()
+
+## E, Escape or ×: put items back, go back to playing, announce it
+func close_container() -> void:
+	if not container.is_open:
+		return
+	_finish_close()
+	if current_screen() == "container":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
+	if Game.state == Game.State.PLAYING:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _finish_close() -> void:
+	var kind := container.close()
+	Events.emit_event("container_closed", {"kind": kind})
+
+func _on_inventory_changed(d: Dictionary) -> void:
+	if container.is_open and (d.get("inv") == null or d.get("inv") == container.logic.inv):
+		container.refresh()
+
+# ── death ──
+func _on_player_died(d: Dictionary) -> void:
+	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)))
+	if not is_screen_visible("death"):
+		show_screen("death")
+		death.begin()
+
+func _on_respawn() -> void:
+	Events.emit_event("respawn_requested", {})
+
+func _on_death_title() -> void:
+	Events.emit_event("respawn_requested", {})
+	Game.quit_to_menu()
 
 # ── confirm dialog ──
 func _build_modal() -> void:

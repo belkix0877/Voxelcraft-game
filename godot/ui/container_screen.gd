@@ -1,0 +1,942 @@
+extends Control
+## The container screens: the player's inventory (armor, 2×2 crafting), crafting table (3×3), furnace,
+## chest and the creative palette, with the recipe book beside the crafting grid, item tooltips and the
+## stack held on the mouse. UIRoot opens it on "open_container" and closes it (E, Escape, ×).
+## The rules live in slot_logic.gd; this script builds the window, draws it and turns mouse and keys
+## into those rules:
+##   left/right click, shift-click, number keys 1–9 over a slot, double-click (collect), drag to spread
+##   (left: evenly, right: one each), Q over a slot (drop one, Ctrl: all), click outside to throw.
+
+signal close_requested
+
+const Logic := preload("res://ui/slot_logic.gd")
+const SlotView := preload("res://ui/slot_view.gd")
+const ItemIcon := preload("res://ui/item_icon.gd")
+const Glyphs := preload("res://ui/glyphs.gd")
+const W := preload("res://ui/widgets.gd")
+const ThemeBuilder := preload("res://ui/theme.gd")
+
+const GAP := 2
+const COLS := 9
+const PALETTE_ROWS := 5
+const BOOK_COLS := 5
+const TABS := [["blocks", "Blocks"], ["tools", "Tools & combat"], ["food", "Food"], ["materials", "Materials"]]
+const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest"}
+
+## the recipe book stays open or closed between screens, as the player left it
+static var book_open := false
+static var craftable_only := false
+static var palette_tab := "blocks"
+
+var logic := Logic.new()
+var is_open := false
+var area := Vector2(1280, 720)
+var vitals := {}                       # last "hud_vitals", for the inventory's stats card
+
+var holder: Control
+var window: PanelContainer
+var book: PanelContainer
+var slot_views: Array = []             # every SlotView on screen (hit-testing and refresh)
+var hover_view: SlotView
+var cursor_view: CursorView
+var tip: PanelContainer
+var tip_box: VBoxContainer
+var close_button: Button
+var book_button: Button
+var stats := {}                        # "health"/"hunger"/"armor" -> Label
+var flame: Gauge
+var arrow: Gauge
+var craft_arrow: Gauge
+var _furnace_sig := ""
+var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels (from the events)
+var _opened_frame := -1
+
+# creative palette
+var palette_views: Array = []
+var palette_scroll: ScrollContainer
+var search: LineEdit
+var tab_buttons := {}
+
+# recipe book
+var book_entries: Array = []           # {id, count, recipes: Array}
+var book_views: Array = []
+var book_search: LineEdit
+var book_check: CheckBox
+var book_status: Label
+var book_scroll: ScrollContainer
+
+func _init() -> void:
+	name = "Container"
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+
+func _ready() -> void:
+	holder = Control.new()
+	holder.name = "Holder"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(holder)
+	window = W.panel()
+	window.name = "Window"
+	holder.add_child(window)
+	book = W.panel()
+	book.name = "RecipeBook"
+	book.visible = false
+	holder.add_child(book)
+	_build_tooltip()
+	cursor_view = CursorView.new()
+	cursor_view.name = "Cursor"
+	cursor_view.z_index = 20
+	add_child(cursor_view)
+
+# ── opening and closing ──
+## builds the window for a container and shows its contents
+func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
+	logic.open(kind, inv, creative and kind == "inventory", data)
+	is_open = true
+	_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.ZERO
+	_opened_frame = Engine.get_process_frames()
+	_build_window()
+	_build_book()
+	refresh()
+	_layout.call_deferred()
+	_layout()
+
+## puts the grid and cursor back (overflow is thrown as "drop_stack") and forgets the container.
+## Returns the kind that was open. UIRoot changes the state and announces "container_closed".
+func close() -> String:
+	if not is_open:
+		return ""
+	logic.drag_end()
+	for s in logic.return_items():
+		Events.emit_event("drop_stack", {"stack": s})
+	is_open = false
+	_set_hover(null)
+	tip.visible = false
+	cursor_view.set_stack(null)
+	logic.inv.changed()
+	return logic.kind
+
+func kind() -> String:
+	return logic.kind
+
+## true for the creative palette screen
+func creative() -> bool:
+	return logic.creative
+
+# ── layout ──
+func fit(p_area: Vector2) -> void:
+	area = p_area
+	_layout()
+
+func _layout() -> void:
+	if window == null or not is_open:
+		return
+	var ws := window.get_combined_minimum_size()
+	var total := ws
+	var bs := Vector2.ZERO
+	if book.visible:
+		bs = book.get_combined_minimum_size()
+		total = Vector2(bs.x + 8.0 + ws.x, maxf(ws.y, bs.y))
+	window.size = ws
+	window.position = Vector2(bs.x + 8.0 if book.visible else 0.0, (total.y - ws.y) * 0.5)
+	if book.visible:
+		book.position = Vector2.ZERO
+		book.size = Vector2(bs.x, total.y)
+	var s := minf(1.0, minf((area.x - 24.0) / total.x, (area.y - 24.0) / total.y))
+	holder.scale = Vector2(s, s)
+	holder.size = total
+	holder.position = ((area - total * s) * 0.5).floor()
+
+# ── building ──
+func _clear(c: Control) -> void:
+	for ch in c.get_children():
+		c.remove_child(ch)
+		ch.queue_free()
+
+func _slot(r: Dictionary, style := "slot") -> SlotView:
+	var v := SlotView.new(r, style)
+	slot_views.append(v)
+	return v
+
+func _slot_grid(k: String, from: int, count: int, cols := COLS) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = cols
+	g.add_theme_constant_override("h_separation", GAP)
+	g.add_theme_constant_override("v_separation", GAP)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in range(from, from + count):
+		g.add_child(_slot(Logic.ref(k, i)))
+	return g
+
+func _build_window() -> void:
+	_clear(window)
+	slot_views.clear()
+	palette_views.clear()
+	stats.clear()
+	flame = null
+	arrow = null
+	craft_arrow = null
+	book_button = null
+	hover_view = null
+	var v := W.vbox(6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.add_child(v)
+	var head := W.hbox(8)
+	v.add_child(head)
+	if logic.creative:
+		head.add_child(_build_tabs())
+	else:
+		var title_text := String(logic.data.get("title", TITLES.get(logic.kind, "Inventory")))
+		var title := W.label(title_text, "HeadingLabel")
+		title.name = "Title"
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(title)
+	close_button = Button.new()
+	close_button.name = "Close"
+	close_button.icon = Glyphs.cross_tex(ThemeBuilder.INK)
+	close_button.tooltip_text = "Close (%s)" % Settings.key_for("inventory")
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.custom_minimum_size = Vector2(40, 36)
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close_button.add_theme_constant_override("icon_max_width", 14)
+	close_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pad_styles(close_button, "Button", 10, 6)
+	close_button.pressed.connect(func() -> void:
+		W.click()
+		close_requested.emit())
+	head.add_child(close_button)
+
+	match logic.kind:
+		"inventory":
+			v.add_child(_build_palette() if logic.creative else _build_inventory_top())
+		"table":
+			v.add_child(_build_crafting(3))
+		"furnace":
+			v.add_child(_build_furnace())
+		"chest":
+			v.add_child(_slot_grid("chest", 0, 27))
+	if logic.kind != "inventory":
+		v.add_child(W.spacer(2))
+		v.add_child(W.label("INVENTORY", "FieldLabel"))
+	else:
+		v.add_child(W.spacer(6))
+	v.add_child(_slot_grid("inv", 9, 27))
+	v.add_child(W.spacer(4))
+	v.add_child(_slot_grid("inv", 0, 9))
+
+## survival inventory: armor column, a stats card, and the 2×2 crafting grid
+func _build_inventory_top() -> Control:
+	var row := W.hbox(10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var armor := W.vbox(GAP)
+	armor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in 4:
+		var sv := _slot(Logic.ref("armor", i))
+		sv.ghost_id = _armor_ghost(i)
+		armor.add_child(sv)
+	row.add_child(armor)
+	row.add_child(_build_stats())
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(sp)
+	row.add_child(_build_crafting(2))
+	return row
+
+## a button with tighter padding than the theme's (h, and v unless -1)
+static func _pad_styles(b: Button, type: String, h: float, v: float) -> void:
+	var t := ThemeBuilder.build()
+	for sb in ["normal", "hover", "pressed", "hover_pressed"]:
+		var box: StyleBox = t.get_stylebox(sb, type)
+		if box == null:
+			continue
+		box = box.duplicate()
+		box.content_margin_left = h
+		box.content_margin_right = h
+		if v >= 0.0:
+			var sink := box.content_margin_top - box.content_margin_bottom
+			box.content_margin_top = v + maxf(0.0, sink) * 0.5
+			box.content_margin_bottom = v - maxf(0.0, sink) * 0.5
+		b.add_theme_stylebox_override(sb, box)
+
+func _armor_ghost(slot: int) -> int:
+	var best := 0
+	for id in Data.items:
+		var a: Dictionary = Data.items[id].get("armor", {})
+		if not a.is_empty() and int(a.get("slot", -1)) == slot and (best == 0 or int(a.get("mat", 9)) == 0):
+			best = int(id)
+			if int(a.get("mat", 9)) == 0:
+				break
+	return best
+
+func _build_stats() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Stats"
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.custom_minimum_size.x = 118
+	var v := W.vbox(10)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(v)
+	for row in [["health", "heart"], ["hunger", "food"], ["armor", "armor"]]:
+		var h := W.hbox(8)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := TextureRect.new()
+		ic.texture = Glyphs.tex(String(row[1]), "full")
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.custom_minimum_size = Vector2(18, 18)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var l := W.label("", "ValueLabel")
+		l.name = String(row[0]).capitalize()
+		h.add_child(l)
+		v.add_child(h)
+		stats[row[0]] = l
+	return card
+
+func _update_stats() -> void:
+	if stats.is_empty():
+		return
+	var has_vitals := not vitals.is_empty()
+	(stats.health as Label).get_parent().visible = has_vitals
+	(stats.hunger as Label).get_parent().visible = has_vitals
+	if has_vitals:
+		(stats.health as Label).text = _half_units(float(vitals.get("health", 20))) + " / 10"
+		(stats.hunger as Label).text = _half_units(float(vitals.get("hunger", 20))) + " / 10"
+	(stats.armor as Label).text = "%d / 20" % logic.inv.armor_points()
+
+## 0–20 points shown as hearts: 17 → "8.5"
+static func _half_units(points: float) -> String:
+	var h := ceilf(points) / 2.0
+	return str(int(h)) if is_equal_approx(h, floorf(h)) else "%.1f" % h
+
+## a w×w crafting grid, arrow and result slot, with the recipe book toggle under it
+func _build_crafting(w: int) -> Control:
+	var col := W.vbox(6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if w == 3 else Control.SIZE_SHRINK_END
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if w == 2:
+		col.add_child(W.label("CRAFTING", "FieldLabel"))
+	var row := W.hbox(10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(row)
+	row.add_child(_slot_grid("grid", 0, w * w, w))
+	craft_arrow = Gauge.new("arrow")
+	craft_arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(craft_arrow)
+	var out := _slot(Logic.ref("out"), "result")
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(out)
+	book_button = Button.new()
+	book_button.name = "RecipeToggle"
+	book_button.text = "Recipe book"
+	book_button.theme_type_variation = "SegButton"
+	book_button.toggle_mode = true
+	book_button.focus_mode = Control.FOCUS_NONE
+	book_button.custom_minimum_size.y = 38
+	book_button.add_theme_font_size_override("font_size", 15)
+	book_button.tooltip_text = "Show the recipes you can make"
+	book_button.set_pressed_no_signal(book_open)
+	book_button.toggled.connect(func(on: bool) -> void:
+		W.click()
+		set_book_open(on))
+	col.add_child(book_button)
+	return col
+
+func _build_furnace() -> Control:
+	var row := W.hbox(18)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var left := W.vbox(6)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(_slot(Logic.ref("furnace", 0)))
+	flame = Gauge.new("flame")
+	flame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	left.add_child(flame)
+	left.add_child(_slot(Logic.ref("furnace", 1)))
+	row.add_child(left)
+	arrow = Gauge.new("arrow")
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(arrow)
+	var out := _slot(Logic.ref("furnace", 2), "result")
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(out)
+	var wrap := CenterContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(row)
+	return wrap
+
+# ── creative palette ──
+func _build_tabs() -> Control:
+	var tabs := W.hbox(4)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_buttons.clear()
+	var group := ButtonGroup.new()
+	group.allow_unpress = false
+	for t in TABS:
+		var key := String(t[0])
+		var b := Button.new()
+		b.name = "Tab_" + key
+		b.text = String(t[1])
+		b.theme_type_variation = "SegButton"
+		b.toggle_mode = true
+		b.button_group = group
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = 38
+		b.add_theme_font_size_override("font_size", 15)
+		_pad_styles(b, "SegButton", 11, -1)
+		b.pressed.connect(func() -> void:
+			W.click()
+			set_palette_tab(key))
+		tabs.add_child(b)
+		tab_buttons[key] = b
+	return tabs
+
+func _build_palette() -> Control:
+	var v := W.vbox(6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := W.hbox(8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(row)
+	search = LineEdit.new()
+	search.name = "Search"
+	search.placeholder_text = "Search all items"
+	search.clear_button_enabled = true
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search.custom_minimum_size.y = 40
+	search.text_changed.connect(func(_t: String) -> void: _filter_palette())
+	row.add_child(search)
+	var trash := _slot(Logic.ref("trash"), "trash")
+	trash.name = "Trash"
+	row.add_child(trash)
+	var inset := W.panel("InsetPanel")
+	v.add_child(inset)
+	palette_scroll = ScrollContainer.new()
+	palette_scroll.name = "Palette"
+	palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	palette_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	palette_scroll.custom_minimum_size = Vector2(0, PALETTE_ROWS * (SlotView.SIZE + GAP) - GAP)
+	inset.add_child(palette_scroll)
+	var g := GridContainer.new()
+	g.columns = COLS
+	g.add_theme_constant_override("h_separation", GAP)
+	g.add_theme_constant_override("v_separation", GAP)
+	g.mouse_filter = Control.MOUSE_FILTER_PASS
+	palette_scroll.add_child(g)
+	for id in Items.all_ids():
+		var sv := _slot(Logic.ref("pal", int(id)), "palette")
+		sv.clip = palette_scroll
+		sv.payload = Logic.category(int(id))
+		sv.set_stack({"id": int(id), "count": 1})
+		g.add_child(sv)
+		palette_views.append(sv)
+	set_palette_tab(palette_tab)
+	return v
+
+func set_palette_tab(key: String) -> void:
+	palette_tab = key
+	if search != null and search.text != "":
+		search.text = ""
+	_filter_palette()
+
+func _filter_palette() -> void:
+	var q := search.text.strip_edges().to_lower() if search != null else ""
+	for key in tab_buttons:
+		(tab_buttons[key] as Button).set_pressed_no_signal(q == "" and key == palette_tab)
+	for sv in palette_views:
+		var id := int((sv as SlotView).ref.i)
+		var show := Data.name_of(id).to_lower().contains(q) if q != "" else String(sv.payload) == palette_tab
+		(sv as SlotView).visible = show
+	if palette_scroll:
+		palette_scroll.scroll_vertical = 0
+
+# ── recipe book ──
+func _build_book() -> void:
+	_clear(book)
+	book_views.clear()
+	book_entries.clear()
+	if logic.w <= 0:
+		book.visible = false
+		return
+	var v := W.vbox(8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	book.add_child(v)
+	v.add_child(W.label("Recipe book", "HeadingLabel"))
+	book_search = LineEdit.new()
+	book_search.name = "BookSearch"
+	book_search.placeholder_text = "Search recipes"
+	book_search.clear_button_enabled = true
+	book_search.custom_minimum_size.y = 40
+	book_search.text_changed.connect(func(_t: String) -> void: refresh_book())
+	v.add_child(book_search)
+	book_check = CheckBox.new()
+	book_check.name = "CraftableOnly"
+	book_check.text = "Only what I can craft"
+	book_check.focus_mode = Control.FOCUS_NONE
+	book_check.button_pressed = craftable_only
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		book_check.add_theme_color_override(c, ThemeBuilder.INK)
+	book_check.toggled.connect(func(on: bool) -> void:
+		W.click()
+		craftable_only = on
+		refresh_book())
+	v.add_child(book_check)
+	var inset := W.panel("InsetPanel")
+	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(inset)
+	book_scroll = ScrollContainer.new()
+	book_scroll.name = "BookList"
+	book_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	book_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	book_scroll.custom_minimum_size = Vector2(BOOK_COLS * (SlotView.SIZE + GAP) - GAP + 14, 2 * (SlotView.SIZE + GAP))
+	book_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inset.add_child(book_scroll)
+	var g := GridContainer.new()
+	g.columns = BOOK_COLS
+	g.add_theme_constant_override("h_separation", GAP)
+	g.add_theme_constant_override("v_separation", GAP)
+	g.mouse_filter = Control.MOUSE_FILTER_PASS
+	book_scroll.add_child(g)
+	# one entry per result item; several recipes for the same item share it
+	var by_id := {}
+	for r in Crafting.recipes_for(logic.w):
+		var id := int(r.out[0])
+		if not by_id.has(id):
+			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
+			book_entries.append(by_id[id])
+		(by_id[id].recipes as Array).append(r)
+	for e in book_entries:
+		var sv := SlotView.new(Logic.ref("book", int(e.id)), "recipe")
+		sv.clip = book_scroll
+		sv.payload = e
+		sv.set_stack({"id": int(e.id), "count": int(e.count)})
+		g.add_child(sv)
+		book_views.append(sv)
+		slot_views.append(sv)
+	book_status = W.label("Click a recipe to lay it out.\nShift-click for as many as you can.", "HintLabel")
+	book_status.name = "BookStatus"
+	book_status.add_theme_font_size_override("font_size", 13)
+	book_status.custom_minimum_size.y = 36
+	v.add_child(book_status)
+	book.visible = book_open
+
+func set_book_open(on: bool) -> void:
+	book_open = on
+	if book_button:
+		book_button.set_pressed_no_signal(on)
+	if logic.w > 0:
+		book.visible = on
+	refresh_book()
+	_layout()
+
+## which recipe of a book entry to use: the first one the inventory can make (or the first one)
+func _entry_recipe(e: Dictionary) -> Dictionary:
+	for r in e.recipes:
+		if Crafting.can_craft(r, logic.inv, logic.w):
+			return r
+	return e.recipes[0]
+
+func entry_craftable(e: Dictionary) -> bool:
+	for r in e.recipes:
+		if Crafting.can_craft(r, logic.inv, logic.w):
+			return true
+	return false
+
+func refresh_book() -> void:
+	if not is_open or not book.visible or book_views.is_empty():
+		return
+	var q := book_search.text.strip_edges().to_lower() if book_search else ""
+	for sv in book_views:
+		var e: Dictionary = sv.payload
+		var can := entry_craftable(e)
+		sv.dim = not can
+		var show := (q == "" or Data.name_of(int(e.id)).to_lower().contains(q)) and (can or not craftable_only)
+		sv.visible = show
+
+## fill the grid from the book (all = as many sets as the inventory has)
+func use_book_entry(e: Dictionary, all := false) -> String:
+	var r := _entry_recipe(e)
+	var err := logic.fill_recipe(r, all)
+	if err == "":
+		book_status.text = "%s laid out." % Data.name_of(int(e.id))
+		book_status.remove_theme_color_override("font_color")
+		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
+	else:
+		book_status.text = ("Needs a crafting table." if err == "table" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
+		book_status.add_theme_color_override("font_color", Color("7d2a1a"))
+	logic.inv.changed()
+	return err
+
+# ── tooltip and cursor ──
+func _build_tooltip() -> void:
+	tip = PanelContainer.new()
+	tip.name = "Tooltip"
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip.z_index = 30
+	tip.visible = false
+	var sb: StyleBoxFlat = ThemeBuilder.flat_box(Color(0.11, 0.07, 0.16, 0.95), Color("4a2f78"), 2, 10, 6)
+	tip.add_theme_stylebox_override("panel", sb)
+	tip_box = W.vbox(1)
+	tip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip.add_child(tip_box)
+	add_child(tip)
+
+## the tooltip text for a stack: [[text, color], ...]; the first line is the name
+static func tooltip_lines(s) -> Array:
+	var out: Array = []
+	if s == null:
+		return out
+	var id := int(s.id)
+	out.append([Data.name_of(id), ThemeBuilder.BONE])
+	var info := Items.info(id)
+	var dim := Color("b9b2a0")
+	if info.has("armor"):
+		out.append(["+%d armor" % int(info.armor.get("points", 0)), Color("aecbe8")])
+	if info.has("dmg"):
+		out.append(["%s attack damage" % _num(float(info.dmg)), Color("e8a08e")])
+	if info.has("food"):
+		out.append(["Restores %s hunger" % _num(float(info.food) / 2.0), Color("e6b070")])
+	if info.has("dur"):
+		var mx := int(info.dur)
+		var left := int(s.get("dur", mx))
+		var frac := clampf(float(left) / float(max(1, mx)), 0.0, 1.0)
+		out.append(["Durability %d / %d" % [left, mx], Color.from_hsv(frac * 0.333, 0.55, 0.95)])
+	var fuel := Items.fuel_of(id)
+	if fuel > 0.0:
+		var n := fuel / Crafting.COOK_TIME
+		out.append(["Fuel · smelts %s %s" % [_num(n), "item" if n <= 1.0 else "items"], Color("e2a63b")])
+	var smelt := Crafting.smelt_result(id)
+	if smelt > 0:
+		out.append(["Smelts into %s" % Data.name_of(smelt), dim])
+	if info.has("desc"):
+		out.append([String(info.desc), dim])
+	return out
+
+static func _num(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else ("%.1f" % x)
+
+func _show_tip(lines: Array) -> void:
+	_clear(tip_box)
+	if lines.is_empty():
+		tip.visible = false
+		return
+	for i in lines.size():
+		var l := Label.new()
+		l.text = String(lines[i][0])
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_font_override("font", ThemeBuilder.font_bold() if i == 0 else ThemeBuilder.font_body())
+		l.add_theme_font_size_override("font_size", 16 if i == 0 else 14)
+		l.add_theme_color_override("font_color", lines[i][1])
+		tip_box.add_child(l)
+	tip.visible = true
+	tip.reset_size()
+	_place_tip()
+
+## the mouse in a control's own coordinates (GUI scale and window scale included)
+func mouse_in(c: Control) -> Vector2:
+	return c.get_global_transform_with_canvas().affine_inverse() * _mouse
+
+func _place_tip() -> void:
+	if not tip.visible:
+		return
+	var m := mouse_in(self)
+	var sz := tip.get_combined_minimum_size()
+	var p := m + Vector2(18, -sz.y - 6)
+	if p.y < 4.0:
+		p.y = m.y + 24.0
+	if p.x + sz.x > size.x - 4.0:
+		p.x = m.x - sz.x - 12.0
+	tip.position = p.floor()
+	tip.size = sz
+
+## what the tooltip says for the hovered slot
+func _tip_for(v: SlotView) -> Array:
+	if v == null:
+		return []
+	var k := String(v.ref.get("k", ""))
+	if k == "book":
+		return _book_tip(v.payload)
+	if k == "trash":
+		return [["Destroy item", ThemeBuilder.BONE], ["Drop a stack here to get rid of it", Color("b9b2a0")]]
+	if logic.cursor != null:
+		return []
+	if k == "armor" and v.stack == null:
+		return [[["Helmet", "Chestplate", "Leggings", "Boots"][int(v.ref.i)], Color("b9b2a0")]]
+	return tooltip_lines(v.stack)
+
+func _book_tip(e: Dictionary) -> Array:
+	var out: Array = []
+	var name_text := Data.name_of(int(e.id)) + (" × %d" % int(e.count) if int(e.count) > 1 else "")
+	out.append([name_text, ThemeBuilder.BONE])
+	var r := _entry_recipe(e)
+	var need := {}
+	var order: Array = []
+	for c in Crafting.recipe_layout(r, logic.w):
+		if c == null: continue
+		var key := JSON.stringify(c)
+		if not need.has(key):
+			order.append(c)
+		need[key] = int(need.get(key, 0)) + 1
+	var parts: Array[String] = []
+	for c in order:
+		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
+	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
+	if entry_craftable(e):
+		out.append(["Click to lay it out · Shift: as many as you can", Color("9bd06a")])
+	else:
+		out.append(["Missing ingredients", Color("e8a08e")])
+	return out
+
+## "Stick", or "any planks" for a group of items
+static func want_name(want) -> String:
+	if not (want is Array):
+		return Data.name_of(int(want))
+	var arr: Array = want
+	if arr.size() == 1:
+		return Data.name_of(int(arr[0]))
+	var words := Data.name_of(int(arr[0])).split(" ")
+	var last := words[words.size() - 1]
+	for id in arr:
+		if not Data.name_of(int(id)).ends_with(last):
+			return Data.name_of(int(arr[0]))
+	return "any " + last.to_lower()
+
+# ── refresh ──
+## redraws every slot from the inventory and container (after any change, or "inventory_changed")
+func refresh() -> void:
+	if not is_open:
+		return
+	for v in slot_views:
+		var sv: SlotView = v
+		var k := String(sv.ref.get("k", ""))
+		if k == "pal" or k == "book" or k == "trash":
+			continue
+		sv.set_stack(logic.get_slot(sv.ref))
+	cursor_view.set_stack(logic.cursor)
+	if craft_arrow:
+		craft_arrow.frac = 0.0 if logic.result.is_empty() else 1.0
+	_update_stats()
+	refresh_book()
+	_furnace_sig = _furnace_signature()
+	_refresh_hover()
+
+func set_vitals(d: Dictionary) -> void:
+	for k in d:
+		vitals[k] = d[k]
+	if is_open:
+		_update_stats()
+
+func _furnace_signature() -> String:
+	if logic.kind != "furnace":
+		return ""
+	var parts: Array[String] = []
+	for key in Logic.FURNACE_KEYS:
+		var s = logic.data.get(key)
+		parts.append("-" if s == null else "%d:%d" % [int(s.id), int(s.count)])
+	return ",".join(parts)
+
+func _process(_delta: float) -> void:
+	if not is_open or not is_visible_in_tree():
+		return
+	cursor_view.position = (mouse_in(self) - cursor_view.size * 0.5).floor()
+	if logic.kind == "furnace":
+		var f := logic.data
+		var bmax := float(f.get("burn_max", 0.0))
+		if flame:
+			flame.frac = clampf(float(f.get("burn", 0.0)) / bmax, 0.0, 1.0) if bmax > 0.0 else 0.0
+		if arrow:
+			arrow.frac = clampf(float(f.get("cook", 0.0)) / Crafting.COOK_TIME, 0.0, 1.0)
+		# gameplay ticks the furnace: show what it cooked
+		var sig := _furnace_signature()
+		if sig != _furnace_sig:
+			refresh()
+
+# ── input ──
+func _set_hover(v: SlotView) -> void:
+	if v == hover_view:
+		return
+	if hover_view != null and is_instance_valid(hover_view):
+		hover_view.hovered = false
+	hover_view = v
+	if v != null:
+		v.hovered = true
+	_refresh_hover()
+
+func _refresh_hover() -> void:
+	if hover_view != null and not is_instance_valid(hover_view):
+		hover_view = null
+	_show_tip(_tip_for(hover_view))
+
+## the slot under the mouse, or null
+func view_at_mouse() -> SlotView:
+	for v in slot_views:
+		var sv: SlotView = v
+		if not sv.is_visible_in_tree():
+			continue
+		if not Rect2(Vector2.ZERO, sv.size).has_point(mouse_in(sv)):
+			continue
+		if sv.clip != null and not Rect2(Vector2.ZERO, sv.clip.size).has_point(mouse_in(sv.clip)):
+			continue
+		return sv
+	return null
+
+func _over_window() -> bool:
+	for p in [window, book]:
+		var c: Control = p
+		if c.visible and Rect2(Vector2.ZERO, c.size).has_point(mouse_in(c)):
+			return true
+	return false
+
+func _input(event: InputEvent) -> void:
+	if not is_open or not is_visible_in_tree():
+		return
+	if event is InputEventMouse:
+		_mouse = (event as InputEventMouse).position
+	if event is InputEventMouseMotion:
+		var v := view_at_mouse()
+		_set_hover(v)
+		if logic.dragging and v != null and logic.drag_add(v.ref):
+			_changed()
+		_place_tip()
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT and mb.button_index != MOUSE_BUTTON_RIGHT:
+			return
+		if not mb.pressed:
+			if logic.dragging and mb.button_index == logic.drag_button:
+				logic.drag_end()
+				get_viewport().set_input_as_handled()
+			return
+		var v := view_at_mouse()
+		if v != null:
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus is LineEdit:
+				focus.release_focus()
+			press(v, mb.button_index, mb.shift_pressed, mb.double_click)
+			get_viewport().set_input_as_handled()
+		elif logic.cursor != null and not _over_window():
+			throw_cursor(mb.button_index == MOUSE_BUTTON_LEFT)
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if get_viewport().gui_get_focus_owner() is LineEdit:
+			return
+		if event.is_action_pressed("inventory"):
+			get_viewport().set_input_as_handled()
+			# the same key press that opened the screen must not close it again
+			if Engine.get_process_frames() != _opened_frame:
+				close_requested.emit()
+			return
+		var r := hover_view.ref if hover_view != null else {}
+		for n in 9:
+			if event.is_action_pressed("hotbar_%d" % (n + 1)):
+				get_viewport().set_input_as_handled()
+				if not r.is_empty() and String(r.k) != "book" and logic.swap_hotbar(r, n):
+					_changed()
+				return
+		if event.is_action_pressed("drop") and not r.is_empty():
+			get_viewport().set_input_as_handled()
+			var s = logic.drop_from_slot(r, (event as InputEventKey).ctrl_pressed or (event as InputEventKey).meta_pressed)
+			if s != null:
+				Events.emit_event("drop_stack", {"stack": s})
+				_changed()
+
+## a mouse press on a slot: the whole click vocabulary
+func press(v: SlotView, button: int, shift := false, double := false) -> void:
+	var r: Dictionary = v.ref
+	var k := String(r.get("k", ""))
+	var changed := false
+	if k == "book":
+		if button == MOUSE_BUTTON_LEFT:
+			use_book_entry(v.payload, shift)
+		return
+	if double and button == MOUSE_BUTTON_LEFT and not shift and logic.cursor != null and k in ["inv", "chest", "grid", "armor", "furnace"]:
+		changed = logic.gather()
+	elif shift:
+		changed = logic.shift_click(r)
+	elif logic.cursor != null and logic.drag_begin(r, button):
+		changed = true
+	else:
+		changed = logic.click(r, button)
+	if changed:
+		var armor_move := k == "armor"
+		Events.emit_event("sfx", {"name": "cloth" if armor_move else "click", "vol": 0.45, "pitch": 1.15 if k == "out" else 1.0})
+		_changed()
+
+## throw what the cursor holds (left: all, right: one) — a click outside the window
+func throw_cursor(all: bool) -> void:
+	var s = logic.drop_from_cursor(all)
+	if s != null:
+		Events.emit_event("drop_stack", {"stack": s})
+		_changed()
+
+func _changed() -> void:
+	logic.inv.changed()   # HUD hotbar and this screen refresh on "inventory_changed"
+
+# ── pieces ──
+## the stack held on the mouse
+class CursorView extends Control:
+	const SlotViewScript := preload("res://ui/slot_view.gd")
+	const ItemIconScript := preload("res://ui/item_icon.gd")
+	var icon: Control
+	var count: Label
+	var bar: Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(44, 44)
+		icon = ItemIconScript.new()
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(icon)
+		count = Label.new()
+		count.theme_type_variation = "SlotCount"
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		count.set_anchors_preset(Control.PRESET_FULL_RECT)
+		count.offset_right = 6
+		count.offset_bottom = 6
+		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(count)
+		bar = SlotViewScript.DurBar.new()
+		bar.inset = -2.0
+		bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(bar)
+
+	func set_stack(s) -> void:
+		icon.item_id = int(s.id) if s != null else 0
+		count.text = str(int(s.count)) if s != null and int(s.count) > 1 else ""
+		bar.frac = SlotViewScript.durability_fraction(s)
+		visible = s != null
+
+## the furnace flame (fuel left) or progress arrow (cooking / crafting)
+class Gauge extends Control:
+	const GlyphsScript := preload("res://ui/glyphs.gd")
+	var px := 2.0
+	var shape := "arrow"
+	var frac := 0.0:
+		set(v):
+			if not is_equal_approx(v, frac):
+				frac = v
+				queue_redraw()
+
+	func _init(p_shape := "arrow") -> void:
+		shape = p_shape
+		px = 3.0 if shape == "flame" else 2.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rows: Array = GlyphsScript.FLAME if shape == "flame" else GlyphsScript.ARROW
+		custom_minimum_size = Vector2(22 if shape == "arrow" else 13, rows.size()) * px
+
+	func _draw() -> void:
+		var off := {"o": Color(0.11, 0.1, 0.09, 0.55), "f": Color(0.23, 0.22, 0.2, 0.8), "h": Color(0.23, 0.22, 0.2, 0.8)}
+		if shape == "flame":
+			var on := {"o": Color("5a1e0c"), "f": Color("f08a24"), "h": Color("ffe27a")}
+			GlyphsScript.draw_progress(self, GlyphsScript.FLAME, Vector2.ZERO, px, on, off, frac, true)
+		else:
+			var on := {"o": Color("1c1a16"), "f": Color("f3ecd9")}
+			GlyphsScript.draw_progress(self, GlyphsScript.ARROW, Vector2.ZERO, px, on, off, frac, false)
