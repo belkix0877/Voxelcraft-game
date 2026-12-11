@@ -1,0 +1,289 @@
+class_name MobModel
+extends Node3D
+## A creature's box model from assets/data/characters.json on the characters.png skin, animated like the
+## web version (game/js/12_models.js poseModel): legs swing with speed, the head glances about or follows
+## a target, animals graze, the body breathes, slimes squash and stretch, a red flash when hurt, and a
+## tip-over with a dithered fade on death.
+##
+## Cheap to draw: every part of a type lives in ONE skinned ArrayMesh (one bone per part, shared by all
+## mobs of that type), so a mob is one draw call; each mob has its own small Skeleton3D and material
+## (light level, hurt flash, fire, fade).
+##
+## Model space: feet centre at the origin, facing +z (so rotation.y = yaw walks along (sin yaw, cos yaw)).
+
+const SKIN_PATH := "res://assets/textures/characters.png"
+const SHADER_PATH := "res://entities/mob.gdshader"
+
+static var _chars := {}
+static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
+static var _tex: Texture2D
+static var _shader: Shader
+## shared light settings copied from the terrain each frame by MobManager (sky ambient, brightness)
+static var shared_ambient := Color(0.33, 0.37, 0.45)
+static var shared_brightness := 0.5
+static var shared_version := 0
+
+var model_name := ""
+var parts: Array = []
+var skel: Skeleton3D
+var mesh_instance: MeshInstance3D
+var mat: ShaderMaterial
+var half_w := 0.3                     # for lifting the body as it tips over
+
+# animation state (render side only)
+var yaw_s := 0.0
+var walk := 0.0
+var phase := 0.0
+var t := 0.0
+var look := 0.0
+var look_p := 0.0
+var t_look := 0.0
+var t_look_p := 0.0
+var look_t := 0.0
+var graze := 0.0
+var graze_t := 0.0
+var graze_until := 0.0
+var squash := 0.0
+var was_ground := true
+var sky_s := 1.0
+var blk_s := 0.0
+var _shared_seen := -1
+var _last := {}                       # last values pushed to the material
+
+static func characters() -> Dictionary:
+	if _chars.is_empty():
+		_chars = Data.load_json("characters.json")
+	return _chars
+
+static func has_model(name: String) -> bool:
+	return characters().get("geo", {}).has(name)
+
+## builds (once per model name) the skinned mesh holding every part of the model
+static func _model(name: String) -> Dictionary:
+	if _cache.has(name):
+		return _cache[name]
+	var list: Array = characters().geo[name]
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var indices := PackedInt32Array()
+	var skin := Skin.new()
+	var parts: Array = []
+	for pi in list.size():
+		var p: Dictionary = list[pi]
+		var g: Dictionary = p.geo
+		var pv: Array = p.pivot
+		var pivot := Vector3(float(pv[0]), float(pv[1]), float(pv[2]))
+		var pos: Array = g.pos
+		var uv: Array = g.uv
+		var nv := pos.size() / 3
+		var base := verts.size()
+		for vi in nv:
+			verts.append(pivot + Vector3(float(pos[vi * 3]), float(pos[vi * 3 + 1]), float(pos[vi * 3 + 2])))
+			# the web skin canvas was uploaded flipped (v up); Godot's v points down
+			uvs.append(Vector2(float(uv[vi * 2]), 1.0 - float(uv[vi * 2 + 1])))
+			bones.append_array([pi, 0, 0, 0])
+			weights.append_array([1.0, 0.0, 0.0, 0.0])
+			normals.append(Vector3.UP)
+		# 6 faces × 4 corners per box; outward normal from the box centre, triangles wound clockwise
+		for f in nv / 4:
+			var b0 := base + (f / 6) * 24
+			var centre := Vector3.ZERO
+			for k in 24:
+				centre += verts[b0 + k]
+			centre /= 24.0
+			var v := base + f * 4
+			var fc := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25
+			var d := fc - centre
+			var ad := d.abs()
+			var n := Vector3(signf(d.x), 0, 0) if ad.x >= ad.y and ad.x >= ad.z else (Vector3(0, signf(d.y), 0) if ad.y >= ad.z else Vector3(0, 0, signf(d.z)))
+			for k in 4:
+				normals[v + k] = n
+			var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+			if cr.dot(n) > 0.0:
+				indices.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+			else:
+				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
+		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
+			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0))})
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := {"mesh": mesh, "skin": skin, "parts": parts}
+	_cache[name] = m
+	return m
+
+func _init(name: String, hw := 0.3) -> void:
+	model_name = name
+	half_w = hw
+	var m := _model(name)
+	parts = m.parts
+	if _tex == null:
+		_tex = load(SKIN_PATH)
+		_shader = load(SHADER_PATH)
+	skel = Skeleton3D.new()
+	add_child(skel)
+	for i in parts.size():
+		skel.add_bone("p%d" % i)
+		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, parts[i].pivot))
+	skel.reset_bone_poses()
+	mat = ShaderMaterial.new()
+	mat.shader = _shader
+	mat.set_shader_parameter("skin", _tex)
+	mesh_instance = MeshInstance3D.new()
+	mesh_instance.mesh = m.mesh
+	mesh_instance.skin = m.skin
+	mesh_instance.material_override = mat
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	skel.add_child(mesh_instance)
+	mesh_instance.skeleton = NodePath("..")
+	t = randf() * 10.0
+	graze_t = 4.0 + randf() * 6.0
+
+func _param(key: StringName, v: float, eps := 0.004) -> void:
+	if absf(float(_last.get(key, -99.0)) - v) > eps:
+		_last[key] = v
+		mat.set_shader_parameter(key, v)
+
+static func _wrap(a: float) -> float:
+	return wrapf(a, -PI, PI)
+
+## eases the render-side state toward what the mob is doing and poses the skeleton.
+## m is a Mob (untyped to keep this file free of a cycle): reads yaw, hspeed, speed, dead, hurt, burn,
+## sheared, size, vel_y, on_ground, chasing, look_at, looking, attack_anim, draw, sky, blk, kind.
+func animate(m, dt: float) -> void:
+	t += dt
+	var kind: String = m.type
+	var dead: float = m.dead
+	yaw_s += _wrap(float(m.yaw) - yaw_s) * minf(1.0, dt * 14.0)
+	var moving: float = clampf(float(m.hspeed) / maxf(float(m.speed) * 0.6, 0.3), 0.0, 1.0) if dead <= 0.0 else 0.0
+	walk += (moving - walk) * minf(1.0, dt * 8.0)
+	# legs cycle faster the faster it goes
+	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
+	if walk > 0.02:
+		phase += dt * rate
+	else:
+		phase = lerpf(phase, roundf(phase / PI) * PI, minf(1.0, dt * 6.0))   # settle the legs together
+	# glances: random looks about, grazing heads for sheep and cows
+	look_t -= dt
+	if look_t <= 0.0:
+		look_t = 1.5 + randf() * 3.0
+		t_look = (randf() - 0.5) * 1.3
+		t_look_p = (randf() - 0.5) * 0.5
+	var walking_now := float(m.hspeed) > 0.3
+	if kind == "sheep" or kind == "cow":
+		graze_t -= dt
+		if graze_t <= 0.0:
+			graze_t = 6.0 + randf() * 10.0
+			graze_until = t + 2.0 + randf() * 2.0
+	var grazing := graze_until > t and not walking_now and not bool(m.looking)
+	graze += ((1.0 if grazing else 0.0) - graze) * minf(1.0, dt * 4.0)
+	var want_look := t_look
+	var want_look_p := t_look_p
+	if bool(m.looking) and dead <= 0.0:
+		# follow the target (the player) with the head, within the neck's reach
+		var to: Vector3 = m.look_at - (m.global_position + Vector3(0, float(m.head_y), 0))
+		want_look = clampf(_wrap(atan2(to.x, to.z) - yaw_s), -1.1, 1.1)
+		want_look_p = clampf(-atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.6)
+	look += (want_look - look) * minf(1.0, dt * (6.0 if bool(m.looking) else 3.0))
+	look_p += (want_look_p - look_p) * minf(1.0, dt * (6.0 if bool(m.looking) else 3.0))
+
+	# whole body: bob with the stride, face the heading, tip over when dead, slimes squash and stretch
+	var sw := sin(phase) * 0.75 * walk
+	var breathe := sin(t * 2.1) * 0.012
+	var basis := Basis(Vector3.UP, yaw_s)
+	var lift := absf(cos(phase)) * 0.035 * walk
+	if kind == "slime":
+		var on_ground: bool = m.on_ground
+		if on_ground and not was_ground:
+			squash = 1.0
+		was_ground = on_ground
+		squash = maxf(0.0, squash - dt * 4.0)
+		var st := clampf(float(m.vel_y) * 0.04, -0.25, 0.3)
+		var wob := sin(t * 3.0) * 0.03
+		var sy := 1.0 + st - squash * 0.35 + wob
+		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
+		var sz := float(m.size) / 2.0
+		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
+	if dead > 0.0:
+		var tip := minf(1.0, dead * 3.0)
+		tip = tip * tip * (3.0 - 2.0 * tip)
+		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
+		lift += half_w * sin(tip * PI * 0.5)
+	transform = Transform3D(basis, Vector3(0, lift, 0))
+
+	var sheared: bool = m.sheared
+	var attack: float = m.attack_anim
+	var draw: float = m.draw
+	for i in parts.size():
+		var p: Dictionary = parts[i]
+		var pivot: Vector3 = p.pivot
+		var tag: String = p.tag
+		if (p.wool and sheared) or (p.skin and not sheared):
+			skel.set_bone_pose_scale(i, Vector3(0.001, 0.001, 0.001))
+			continue
+		skel.set_bone_pose_scale(i, Vector3.ONE)
+		var q := Quaternion.IDENTITY
+		var off := Vector3.ZERO
+		match tag:
+			"A":
+				q = Quaternion(Vector3.RIGHT, sw)
+			"B":
+				q = Quaternion(Vector3.RIGHT, -sw)
+			"body":
+				off.y = breathe
+			"torso":
+				off.y = breathe * 0.6
+			"head":
+				if kind == "zombie" and not bool(m.looking):
+					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
+				else:
+					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
+			"armL", "armR":
+				var right := tag == "armR"
+				var side := -1.0 if right else 1.0
+				if kind == "skeleton":
+					# bow arms (web pose); while drawing they follow the head's aim and the string arm pulls in
+					var aim := look_p * draw
+					q = Quaternion(Vector3.RIGHT, sin(t * 1.1 + (0.0 if right else 2.0)) * 0.05 + (0.0 if right else -0.15) + aim) \
+						* Quaternion(Vector3.UP, (0.25 if right else -0.4) + draw * (0.15 if right else -0.1))
+				elif kind == "zombie":
+					# arms out in front; a downward swipe when it strikes
+					var swing := -sin(attack * PI) * 0.9
+					q = Quaternion(Vector3.RIGHT, sin(t * 1.3 + (0.0 if right else 1.7)) * 0.08 - sw * 0.2 * side + swing) \
+						* Quaternion(Vector3.UP, side * 0.05)
+				else:
+					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+			_:
+				if tag.begins_with("L"):
+					# spider legs: fanned out, stepping in a wave
+					var li := tag.substr(1).to_int()
+					var s: float = p.side
+					var lp := sin(phase + li * 1.3) * 0.35 * maxf(walk, 0.15)
+					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3))
+		skel.set_bone_pose_position(i, pivot + off)
+		skel.set_bone_pose_rotation(i, q)
+
+	# material: light level, hurt flash, fire, death fade
+	sky_s += (float(m.sky) - sky_s) * minf(1.0, dt * 4.0)
+	blk_s += (float(m.blk) - blk_s) * minf(1.0, dt * 4.0)
+	_param(&"sky_light", sky_s)
+	_param(&"block_light", blk_s)
+	var hurt: float = m.hurt
+	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else clampf(hurt / 0.12, 0.0, 1.0), 0.02)
+	_param(&"burn", float(m.burn), 0.02)
+	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
+	if _shared_seen != shared_version:
+		_shared_seen = shared_version
+		mat.set_shader_parameter(&"sky_ambient", shared_ambient)
+		mat.set_shader_parameter(&"brightness", shared_brightness)

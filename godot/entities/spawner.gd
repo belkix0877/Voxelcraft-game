@@ -1,0 +1,138 @@
+class_name Spawner
+extends RefCounted
+## Decides where and when creatures appear and disappear, from assets/data/spawns.json
+## (ported from game/js/17_spawn.js). MobManager calls update() every tick; the work runs once per
+## `interval` seconds:
+##   despawn  — hostiles on peaceful or beyond despawn.hostile, animals beyond despawn.passive, anything
+##              fallen out of the world, and old hostiles that wandered off (age)
+##   spawn    — for each group of this dimension under its cap, a few tries at random spots in a ring
+##              around the player: "grass" (animals by day: grass under open sky, in herds), "dark"
+##              (monsters where the light is low, on the surface or in caves), "surface" (other dims)
+## Only in loaded chunks, on solid ground (not leaves) with two free blocks above.
+
+const OLD_AGE := 300.0          # hostiles older than this may leave when you're not near
+const OLD_DIST := 32.0
+
+var rules: Dictionary
+var timer := 0.0
+var dim := "over"
+
+func _init() -> void:
+	rules = Data.tables.get("spawns", {})
+
+static func _pick(pairs: Array) -> String:
+	var r := randf()
+	for p in pairs:
+		r -= float(p[1])
+		if r <= 0.0:
+			return String(p[0])
+	return String(pairs[0][0])
+
+## highest solid block that isn't leaves (the ground under trees), or -1
+static func ground_y(world: VoxelWorld, x: int, z: int) -> int:
+	var c: Chunk = world.chunks.get(Vector2i(x >> 4, z >> 4))
+	if c == null or c.stage != Chunk.Stage.READY:
+		return -1
+	var col := (x & 15) + (z & 15) * Blocks.CS
+	for y in range(c.top, 0, -1):
+		var id := c.blocks[col + y * Blocks.AREA]
+		if id != Blocks.AIR and Blocks.solid[id] == 1 and not Items.is_leaves(id):
+			return y
+	return -1
+
+## two free (air) blocks at y and y+1 over solid, non-leaf ground
+static func standable(world: VoxelWorld, x: int, y: int, z: int) -> bool:
+	if not world.is_ready_at(x, z):
+		return false
+	var below := world.get_block(x, y - 1, z)
+	return world.get_block(x, y, z) == Blocks.AIR and world.get_block(x, y + 1, z) == Blocks.AIR \
+		and Blocks.solid[below] == 1 and not Items.is_leaves(below)
+
+func update(dt: float, mm: MobManager) -> void:
+	timer -= dt
+	if timer > 0.0:
+		return
+	timer = float(rules.get("interval", 1.0))
+	despawn(mm)
+	var peaceful := Game.difficulty() == "peaceful"
+	for g: Dictionary in rules.get("groups", []):
+		if not Array(g.get("dims", ["over"])).has(dim):
+			continue
+		var hostile := bool(g.get("hostile", false))
+		if hostile and peaceful:
+			continue
+		if mm.count(hostile) >= int(g.get("cap", 10)) or mm.mobs.size() >= MobManager.MAX_MOBS:
+			continue
+		for i in int(g.get("tries", 4)):
+			if try_group(g, mm):
+				break
+
+## removes creatures that are too far, not allowed on this difficulty, or lost in the void
+func despawn(mm: MobManager) -> void:
+	var D: Dictionary = rules.get("despawn", {})
+	var p := mm.player.position
+	var peaceful := Game.difficulty() == "peaceful"
+	for m in mm.mobs.duplicate():
+		var mob: Mob = m
+		var d := Vector2(mob.body.pos.x - p.x, mob.body.pos.z - p.z).length()
+		var go := false
+		if bool(mob.def.get("boss", false)):
+			go = d > float(D.get("boss", 220))
+		elif mob.hostile:
+			go = peaceful or d > float(D.get("hostile", 72)) \
+				or (mob.age > OLD_AGE and d > OLD_DIST and mob.alive() and randf() < 1.0 / 30.0)
+		else:
+			go = d > float(D.get("passive", 110))
+		if go or mob.body.pos.y < -20.0:
+			mm.remove(mob)
+
+## one attempt at one random spot; true when something spawned
+func try_group(g: Dictionary, mm: MobManager) -> bool:
+	var w := mm.world
+	var p := mm.player.position
+	var dist: Array = g.get("dist", [24, 56])
+	var a := randf() * TAU
+	var r := float(dist[0]) + randf() * (float(dist[1]) - float(dist[0]))
+	var x := floori(p.x + cos(a) * r)
+	var z := floori(p.z + sin(a) * r)
+	if not w.is_ready_at(x, z):
+		return false
+	var surf := ground_y(w, x, z)
+	if surf < 1:
+		return false
+	var where := String(g.get("where", "surface"))
+	if where == "grass":
+		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
+			return false
+		var type := _pick(g.types)
+		var herd: Array = g.get("herd", [1, 1])
+		var n := int(herd[0]) + randi() % (int(herd[1]) - int(herd[0]) + 1)
+		var made := 0
+		for k in n:
+			var hx := x + randi() % 3 - 1
+			var hz := z + randi() % 3 - 1
+			var hy := ground_y(w, hx, hz)
+			if hy > 0 and standable(w, hx, hy + 1, hz):
+				if mm.spawn(type, Vector3(hx + 0.5, hy + 1, hz + 0.5)) != null:
+					made += 1
+		return made > 0
+	if where == "dark":
+		var y := surf + 1
+		if randf() >= 1.0 - float(g.get("caveChance", 0.5)):
+			y = clampi(floori(p.y + (randf() - 0.5) * 32.0), 2, surf)
+		if not standable(w, x, y, z):
+			return false
+		if MobLight.effective(w, x, y, z, Game.daylight) > int(g.get("maxLight", 7)):
+			return false
+		var type := _pick(g.types)
+		var m := mm.spawn(type, Vector3(x + 0.5, y, z + 0.5))
+		if m != null and type == "slime":
+			m.set_size(2)
+		return m != null
+	# surface: any solid ground that isn't lava
+	var y := surf + 1
+	var ground := w.get_block(x, y - 1, z)
+	if y < 3 or not standable(w, x, y, z) or ground == Blocks.LAVA:
+		return false
+	var type := _pick(g.types)
+	return mm.spawn(type, Vector3(x + 0.5, y + (1.5 if bool(mm.defs().get(type, {}).get("flies", false)) else 0.0), z + 0.5)) != null
