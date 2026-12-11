@@ -142,7 +142,7 @@ func _update_sky() -> void:
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
 	var h := sin(ang)
 	var day_k := smoothstep(-0.08, 0.25, h)
-	var dusk := clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
+	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
 	var dir := Vector3(cos(ang), sin(ang), 0.25).normalized()
 	if h < 0.0: dir = -dir

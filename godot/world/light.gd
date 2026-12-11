@@ -11,9 +11,9 @@ class_name VoxelLight
 const M := 15                          # margin
 const W := Blocks.CS + 2 * M           # region width (46)
 const WA := W * W
-const DX := [1, -1, 0, 0, 0, 0]
-const DY := [0, 0, 1, -1, 0, 0]
-const DZ := [0, 0, 0, 0, 1, -1]
+static var DX := PackedInt32Array([1, -1, 0, 0, 0, 0])
+static var DY := PackedInt32Array([0, 0, 1, -1, 0, 0])
+static var DZ := PackedInt32Array([0, 0, 0, 0, 1, -1])
 
 var light := PackedByteArray()
 var heights := PackedInt32Array()      # region height map: highest opaque y per column (-1 none)

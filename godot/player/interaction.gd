@@ -65,12 +65,11 @@ func _build_crack() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var e := 0.004
 	for f in 6:
-		var corners: Array = ChunkMesher.FC[f]
 		var n: Vector3 = ChunkMesher.N[f]
 		var pts := []
 		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 		for k in 4:
-			var c: Array = corners[k]
+			var c: Array = ChunkMesher.corner(f, k)
 			pts.append(Vector3(c[0], c[1], c[2]) * (1.0 + 2.0 * e) - Vector3(e, e, e))
 		for k in [0, 2, 1, 0, 3, 2]:
 			st.set_normal(n); st.set_uv(uvs[k]); st.add_vertex(pts[k])

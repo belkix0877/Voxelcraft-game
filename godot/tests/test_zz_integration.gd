@@ -1,0 +1,102 @@
+extends RefCounted
+## End to end: the real main scene, a new world, loading, walking, jumping, breaking and placing.
+## (Named zz so it runs last.)
+
+var tree: SceneTree
+var main: Node
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
+func _frames(n: int) -> void:
+	for i in n:
+		await tree.physics_frame
+
+func test_play_a_world() -> String:
+	main = load("res://main.tscn").instantiate()
+	tree.root.add_child(main)
+	await _frames(2)
+	var info := Game.create_world("Integration", "1234", "survival")
+	var t0 := Time.get_ticks_msec()
+	Game.play_world(info)
+	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 120000:
+		await _frames(1)
+	var load_ms := Time.get_ticks_msec() - t0
+	print("  world loaded in %d ms, %d chunks" % [load_ms, main.world.chunks.size()])
+	if Game.state != Game.State.PLAYING: return "never reached PLAYING"
+	var p: Player = main.player
+	# settle onto the ground
+	await _frames(90)
+	if not p.on_ground: return "player not on the ground at %s" % p.position
+	if main.world.is_solid(floori(p.position.x), floori(p.position.y + 0.5), floori(p.position.z)): return "player inside a block"
+	# walk forward for a second
+	var start := p.position
+	Input.action_press("move_forward")
+	await _frames(60)
+	Input.action_release("move_forward")
+	var walked := Vector2(p.position.x - start.x, p.position.z - start.z).length()
+	print("  walked %.2f blocks in 1 s" % walked)
+	if walked < 1.5 and not p.position.y > start.y + 0.5: return "barely moved: %.2f" % walked
+	# jump
+	await _frames(30)
+	var y0 := p.position.y
+	Input.action_press("jump")
+	var peak := y0
+	for i in 30:
+		await _frames(1)
+		peak = max(peak, p.position.y)
+	Input.action_release("jump")
+	print("  jumped %.2f blocks" % (peak - y0))
+	if peak - y0 < 1.0: return "jump too low: %.2f" % (peak - y0)
+	await _frames(60)
+	# break the block below the player's feet
+	var ix: Interaction = main.interaction
+	p.pitch = -1.5
+	await _frames(2)
+	if ix.target.is_empty(): return "no block targeted when looking down"
+	var tp: Vector3i = ix.target.pos
+	var tid := int(ix.target.id)
+	Input.action_press("attack")
+	var broke := false
+	for i in 400:
+		await _frames(1)
+		if main.world.get_block(tp.x, tp.y, tp.z) != tid:
+			broke = true
+			break
+	Input.action_release("attack")
+	if not broke: return "holding attack didn't break %s" % Blocks.names[tid]
+	var got := 0
+	for s in ix.hotbar: got += int(s.count)
+	if got < 1: return "broken block didn't reach the hotbar"
+	# step out of the hole onto open ground, then place the block on the ground in front
+	await _frames(30)
+	var gx := floori(p.position.x) + 3
+	var gz := floori(p.position.z)
+	# terrain height (ignores trees); clear a little space so a tree can't be in the way
+	var gy: int = main.world.gen.surface_height(gx, gz)
+	for dz in range(-3, 1):
+		for dy in range(1, 4):
+			main.world.set_block(gx, gy + dy, gz + dz, Blocks.AIR)
+	p.spawn_at(Vector3(gx + 0.5, gy + 1, gz + 0.5))
+	await _frames(30)
+	p.pitch = -1.2
+	await _frames(2)
+	if ix.target.is_empty():
+		var below := []
+		for dy in range(0, 4): below.append(Blocks.names[main.world.get_block(floori(p.position.x), floori(p.position.y) - dy, floori(p.position.z))])
+		return "nothing to place against at %s yaw %.2f pitch %.2f dir %s; below: %s; ray: %s" % [p.position, p.yaw, p.pitch, p.look_dir(), below, main.world.raycast(p.eye_position(), p.look_dir(), 5.0)]
+	var place_at: Vector3i = ix.target.pos + Vector3i(ix.target.normal)
+	ix.select(0)
+	Input.action_press("use")
+	await _frames(3)
+	Input.action_release("use")
+	await _frames(3)
+	if main.world.get_block(place_at.x, place_at.y, place_at.z) == Blocks.AIR: return "right click didn't place at %s" % place_at
+	# save and quit
+	Game.quit_to_menu()
+	await _frames(10)
+	if Game.state != Game.State.MENU: return "not back on the menu"
+	main.queue_free()
+	Game.delete_world(info.id)
+	await _frames(2)
+	return ""

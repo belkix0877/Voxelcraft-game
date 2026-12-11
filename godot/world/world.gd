@@ -21,6 +21,8 @@ var upload_budget_ms := 4.0
 
 var _materials: Array[Material] = []
 var _jobs := 0                     # jobs in flight
+var _tasks := {}                   # WorkerThreadPool task id -> true, so shutdown can wait for them
+var _closing := false
 var _done: Array = []              # finished jobs from worker threads: [kind, chunk, data, seq]
 var _mutex := Mutex.new()
 var _want: Array = []              # load order: [dist2, Vector2i] sorted
@@ -132,6 +134,8 @@ func _hits_box(id: int, pos: Vector3i, origin: Vector3, dir: Vector3) -> bool:
 
 # ── streaming ──
 func update(focus: Vector3, budget_ms := -1.0) -> void:
+	if _closing:
+		return
 	_focus = focus
 	var pcx := floori(focus.x / CS)
 	var pcz := floori(focus.z / CS)
@@ -146,6 +150,11 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 				_want.append([dx * dx + dz * dz, Vector2i(pcx + dx, pcz + dz)])
 		_want.sort_custom(func(a, b): return a[0] < b[0])
 	_apply_done(upload_budget_ms if budget_ms < 0 else budget_ms)
+	if _tasks.size() > 64:
+		for id in _tasks.keys():
+			if WorkerThreadPool.is_task_completed(id):
+				WorkerThreadPool.wait_for_task_completion(id)
+				_tasks.erase(id)
 	# edits first
 	for c in chunks.values():
 		var ch: Chunk = c
@@ -185,7 +194,8 @@ func _unload_far(pcx: int, pcz: int) -> void:
 func _start_gen(c: Chunk) -> void:
 	c.stage = Chunk.Stage.GENERATING
 	_jobs += 1
-	WorkerThreadPool.add_task(_gen_task.bind(c), false, "generate chunk")
+	var id := WorkerThreadPool.add_task(_gen_task.bind(c), false, "generate chunk")
+	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _gen_task(c: Chunk) -> void:
 	gen.generate(c)
@@ -205,7 +215,8 @@ func _start_mesh(c: Chunk) -> void:
 		for dx in range(-1, 2):
 			nine.append(chunks.get(Vector2i(c.cx + dx, c.cz + dz)))
 	_jobs += 1
-	WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent), urgent, "mesh chunk")
+	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent), urgent, "mesh chunk")
+	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool) -> void:
 	var arrays := ChunkMesher.new(nine, mesh_opts).build()
@@ -272,10 +283,17 @@ func meshed_around(p: Vector3, r: int) -> Vector2i:
 func pending_jobs() -> int:
 	return _jobs
 
-## waits for every worker job so the world can be freed safely
+## waits for every worker job so the world can be freed safely (a job must never outlive the world)
 func shutdown() -> void:
-	var guard := 0
-	while _jobs > 0 and guard < 2000:
-		_apply_done(1000.0)
-		OS.delay_msec(2)
-		guard += 1
+	_closing = true
+	_mutex.lock()
+	var ids := _tasks.keys()
+	_mutex.unlock()
+	for id in ids:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tasks.clear()
+	_mutex.lock(); _done.clear(); _mutex.unlock()
+	_jobs = 0
+
+func _exit_tree() -> void:
+	shutdown()

@@ -16,21 +16,29 @@ const ATLAS := 1024.0
 const CELL := 64.0
 const GUT := 16.0
 const TILE := 32.0
-const AO_LEVELS := [0.5, 0.68, 0.84, 1.0]
+static var AO_LEVELS := PackedFloat32Array([0.5, 0.68, 0.84, 1.0])
 
 # face order: +X, -X, +Y, -Y, +Z, -Z; corners (x,y,z) of the quad in counter-clockwise order seen from outside
-const N := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
-const FC := [
-	[[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
-	[[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
-	[[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
-	[[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
-	[[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
-	[[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
-]
-const FDX := [1, -1, 0, 0, 0, 0]
-const FDY := [0, 0, 1, -1, 0, 0]
-const FDZ := [0, 0, 0, 0, 1, -1]
+# Shared tables are packed arrays: several worker threads read them at once, and packed arrays can be
+# read concurrently (plain Arrays can't — their reference counting races).
+static var N := PackedVector3Array([Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)])
+## corner k of face f is (FCF[(f*4+k)*3], +1, +2)
+static var FCF := PackedInt32Array([
+	1, 0, 1,  1, 0, 0,  1, 1, 0,  1, 1, 1,
+	0, 0, 0,  0, 0, 1,  0, 1, 1,  0, 1, 0,
+	0, 1, 1,  1, 1, 1,  1, 1, 0,  0, 1, 0,
+	0, 0, 0,  1, 0, 0,  1, 0, 1,  0, 0, 1,
+	0, 0, 1,  1, 0, 1,  1, 1, 1,  0, 1, 1,
+	1, 0, 0,  0, 0, 0,  0, 1, 0,  1, 1, 0,
+])
+static var FDX := PackedInt32Array([1, -1, 0, 0, 0, 0])
+static var FDY := PackedInt32Array([0, 0, 1, -1, 0, 0])
+static var FDZ := PackedInt32Array([0, 0, 0, 0, 1, -1])
+
+## corner k of face f as an Array [x, y, z] (for the slower, rarer block shapes)
+static func corner(f: int, k: int) -> Array:
+	var i := (f * 4 + k) * 3
+	return [FCF[i], FCF[i + 1], FCF[i + 2]]
 
 class Layer:
 	var verts := PackedVector3Array()
@@ -141,7 +149,7 @@ func _build_offsets() -> void:
 		var n: Vector3 = N[f]
 		var per := []
 		for k in 4:
-			var c: Array = FC[f][k]
+			var c: Array = corner(f, k)
 			var s1 := Vector3i.ZERO
 			var s2 := Vector3i.ZERO
 			if n.x != 0:
@@ -215,9 +223,8 @@ func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
 	var s0 := float(L.sky_at(rx, ay, rz))
 	var b0 := float(L.blk_at(rx, ay, rz))
 	var n: Vector3 = N[f]
-	var corners: Array = FC[f]
 	for k in 4:
-		var c: Array = corners[k]
+		var c: Array = corner(f, k)
 		var s1x := 0; var s1y := 0; var s1z := 0; var s2x := 0; var s2y := 0; var s2z := 0
 		if n.x != 0:
 			s1y = 1 if c[1] else -1; s2z = 1 if c[2] else -1
@@ -241,7 +248,7 @@ func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
 		else:
 			_sky[k] = s0; _blk[k] = b0
 
-func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: Array, flip: bool) -> void:
+func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: PackedFloat32Array, flip: bool) -> void:
 	var base := l.verts.size()
 	for k in 4:
 		l.verts.append(p[k])
@@ -256,8 +263,8 @@ func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: Array, 
 	else:
 		l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
 
-const STILL := [0.0, 0.0, 0.0, 0.0]
-const LEAF := [0.5, 0.5, 0.5, 0.5]
+static var STILL := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+static var LEAF := PackedFloat32Array([0.5, 0.5, 0.5, 0.5])
 
 func _face_visible(id: int, nb: int) -> bool:
 	if Blocks.opaque[nb] == 1:
@@ -270,7 +277,7 @@ func _face_visible(id: int, nb: int) -> bool:
 
 func _cube(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[Blocks.layer[id]]
-	var wave: Array = LEAF if Blocks.wave[id] == 2 else STILL
+	var wave: PackedFloat32Array = LEAF if Blocks.wave[id] == 2 else STILL
 	for f in 6:
 		var nx: int = x + FDX[f]
 		var ny: int = y + FDY[f]
@@ -279,11 +286,10 @@ func _cube(id: int, x: int, y: int, z: int) -> void:
 			continue
 		_corners(f, nx, ny, nz, use_ao)
 		var r := _tile_uv(_face_tile(id, f))
-		var corners: Array = FC[f]
 		var p := []
 		var uv := []
 		for k in 4:
-			var c: Array = corners[k]
+			var c: Array = corner(f, k)
 			p.append(Vector3(x + c[0], y + c[1], z + c[2]))
 			uv.append(_face_uv(f, c, r))
 		_quad(l, p, uv, N[f], _tint(id, f, x, z), wave, _ao[0] + _ao[2] < _ao[1] + _ao[3])
@@ -340,9 +346,8 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			tint = Color8(center.tints[ti], center.tints[ti + 1], center.tints[ti + 2])
 		var n: Vector3 = N[f]
 		var base := l.verts.size()
-		var corners: Array = FC[f]
 		for k in 4:
-			var c: Array = corners[k]
+			var c: Array = corner(f, k)
 			var cx: int = c[0]
 			var cy: int = c[1]
 			var cz: int = c[2]
@@ -385,7 +390,7 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 		_ao[k] = 3; _sky[k] = s; _blk[k] = b
 	var r := _tile_uv(Blocks.tex[id * 4])
 	var tint := _tint(id, 2, x, z) if Blocks.tint[id] != 0 else Color.WHITE
-	var wave := [0.0, 0.0, 1.0, 1.0] if Blocks.wave[id] > 0 else STILL
+	var wave: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 1.0, 1.0]) if Blocks.wave[id] > 0 else STILL
 	# a little random offset so fields of grass don't look like a grid
 	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
 	var ox := (float(h & 255) / 255.0 - 0.5) * 0.25
@@ -404,7 +409,7 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[2 if Blocks.layer[id] == 2 else 0]
 	var top_h := 1.0 if at(x, y + 1, z) == id else 0.875
 	var r := _tile_uv(Blocks.tex[id * 4])
-	var flow := [0.0, 0.0, 0.0, 0.0]
+	var flow := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	for f in 6:
 		var nx: int = x + FDX[f]
 		var ny: int = y + FDY[f]
@@ -413,11 +418,10 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1):
 			continue
 		_corners(f, nx, ny, nz, false)
-		var corners: Array = FC[f]
 		var p := []
 		var uv := []
 		for k in 4:
-			var c: Array = corners[k]
+			var c: Array = corner(f, k)
 			p.append(Vector3(x + c[0], y + (top_h if c[1] else 0.0), z + c[2]))
 			uv.append(_face_uv(f, c, r))
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
@@ -439,11 +443,10 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 		else:
 			_corners(f, x, y, z, false)
 		var r := _tile_uv(_face_tile(id, f))
-		var corners: Array = FC[f]
 		var p := []
 		var uv := []
 		for k in 4:
-			var c: Array = corners[k]
+			var c: Array = corner(f, k)
 			var px: float = x1 if c[0] else x0
 			var py: float = y1 if c[1] else y0
 			var pz: float = z1 if c[2] else z0
