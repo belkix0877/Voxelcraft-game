@@ -110,10 +110,27 @@ A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`
 `MobManager` (`setup`, `raycast`, `hit`, `use_item`, `save_data`, `load_data`, `hostiles_near`).
 `Game.daylight`, `Game.time_of_day`, `Game.difficulty()`, `Game.keep_inventory()` are the shared world state.
 
-### Stage 3 — Everything the web version had
-Liquids that flow, falling blocks, leaf decay, crops; villages, structures and trading; the Emberdeep and
-Skyreach dimensions and portals; bosses; bow, guns and gunsmith bench; skateboard; weather; armor and
-character models with animation; post effects.
+### Stage 3 — Everything the web version had  ← in progress
+Ported from the web version (game/js), then polished. Phases, each ending with tests and screenshots:
+
+- [ ] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
+      (source + 7/3 flow levels, falling columns, two sources make a new one, lava + water → basalt/cobble),
+      liquid surfaces meshed by level, currents push the player/items/mobs; falling sand/gravel/cinder
+      (`entities/falling_block.gd`); leaf decay (player-placed leaves never decay); random ticks for crops,
+      saplings (grow trees), grass spreading. Buckets (fill/empty), hoe → farmland, seeds → wheat, bone meal.
+- [ ] **3b Building blocks**: doors (two-high, open/close, sounds), ladders (climbing), beds (spawn point,
+      sleep through the night when no monsters are near), wall torches, slabs as half blocks (stacking into
+      a double slab), the gunsmith bench screen.
+- [ ] **3c Player presentation**: first-person hand and held item with swing/eat/place animations,
+      third-person views (F5) with the player model from characters.json and armor on it.
+- [ ] **3d Weapons and toys**: bow and arrows for the player (charge), guns with magazines, reloading,
+      aiming down sights, recoil and attachments (guns.json), skateboard with tricks.
+- [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
+      (loot.json), villagers with professions and trading (trades.json), the trade screen.
+- [ ] **3f Dimensions** (port 03_dims.js): the Emberdeep and Skyreach, portals (Ember Striker, Rift Key),
+      their mobs (imp, stalker), bosses (Cinder Tyrant, Void Wyrm) with boss bars.
+- [ ] **3g Atmosphere**: weather (rain, snow, thunder) and sky, clouds, post effects (bloom, light shafts)
+      as options, real CC0 recordings for the stand-in sounds, ambient sounds, music.
 
 ### Stage 4 — Quality of life, new features, bug testing
 QoL: toggle sprint/sneak, shift-click item moving, recipe search, death-point compass, waypoints, minimap,
@@ -139,7 +156,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | not started | 4–6 rounds |
+| 3 Web-version parity | in progress (3a) | 4–6 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
