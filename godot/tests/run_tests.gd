@@ -18,7 +18,7 @@ func _initialize() -> void:
 	files.sort()
 	var filt := OS.get_environment("TEST_FILTER")
 	if filt != "":
-		var words := filt.split(",")
+		var words := Array(filt.split(","))
 		files = files.filter(func(f): return words.any(func(w): return f.contains(w)))
 	for f in files:
 		var script = load("res://tests/" + f)
