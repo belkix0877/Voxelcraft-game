@@ -63,10 +63,50 @@ World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 
 - [x] Sounds: footsteps by surface, dig/break/place
 - [x] Headless tests; Windows + macOS export; play-test build
 
-### Stage 2 — Survival
+### Stage 2 — Survival  ← in progress
 Health, hunger, breath, fall damage; inventory, crafting (2×2, table 3×3, recipe book), furnaces, chests;
 dropped items; mobs (animals, monsters) with AI states and spawning; day/night danger; death and respawn;
-world saves (region files in `user://worlds`).
+world saves. Rules are ported faithfully from the web version, then polished.
+
+- [x] `items/items.gd` (stacks, tools, mining speed, harvest rules, block drops), `items/inventory.gd`,
+      `items/crafting.gd` (shaped/shapeless/mirrored/group recipes, recipe book layouts, furnaces); tests
+- [x] `physics/voxel_body.gd` — shared box-vs-blocks movement for mobs, drops, arrows
+- [ ] `player/survival.gd` — health, hunger, exhaustion, regeneration, starvation, air/drowning, fall damage,
+      fire and lava, armor reduction and wear, eating, death (drops or keeps inventory), respawn
+- [ ] `player/interaction.gd` rework — inventory hotbar, tool speeds/wear, drops, attacking mobs, using
+      blocks (table, furnace, chest), eating, Q to drop
+- [ ] `entities/drops.gd` — dropped items (physics, bob/spin, magnet pickup, merging, 5-minute despawn)
+- [ ] `world/block_entities.gd` — furnaces (tick while away, lit/unlit swap) and chests
+- [ ] `world/save.gd` — modified chunks (compressed, one file per chunk), player, block entities, drops, mobs;
+      autosave every 60 s and on pause/quit
+- [ ] UI (agent): inventory with armor slots and 2×2 crafting, crafting table, furnace, chest, recipe book,
+      creative palette, item tooltips, durability bars, HUD vitals, hurt flash, death screen, difficulty and
+      keep-inventory options when creating a world
+- [ ] Mobs (agent): pig, cow, sheep, zombie, skeleton (arrows), spider, slime with AI states, models and
+      animation from `characters.json`, spawning from `spawns.json`, despawning, daylight burning
+- [ ] Tests, screenshots, export 0.2.0 with a "Not built yet" list
+
+**Contracts between systems (stage 2).** Gameplay talks to the UI only through `Events`:
+
+| Event | Sent by | Data |
+|---|---|---|
+| `hud_hotbar` | gameplay | `{slots: Array[9] of stack or null, selected: int}` |
+| `inventory_changed` | gameplay, UI | `{inv: Inventory}` |
+| `hud_vitals` | survival | `{health, hunger, air, max_air, armor, creative}` (health/hunger 0–20, air seconds) |
+| `player_hurt` | survival | `{amount, cause}` (red flash, camera shake) |
+| `player_died` | survival | `{cause: String, at: Vector3i, kept: bool}` — state is already DEAD |
+| `respawn_requested` | UI (death screen) | `{}` — gameplay respawns and sets PLAYING |
+| `open_container` | gameplay | `{kind: "inventory"/"table"/"furnace"/"chest", inv, creative: bool, data: furnace or chest Dictionary}` — UI shows it and sets INVENTORY |
+| `container_closed` | UI | `{kind}` — UI has already put grid/cursor items back (`inv.add_stack`) and set PLAYING |
+| `drop_stack` | UI, gameplay | `{stack}` — thrown from the player (overflow, or dragged out of the window) |
+| `spawn_drop` | mobs, gameplay | `{id, count, pos: Vector3, dur?: int, vel?: Vector3}` — a dropped item in the world |
+| `player_damage` | mobs, arrows | `{amount, cause, from?: Vector3, raw?: bool}` — survival applies armor and knockback |
+| `toast`, `sfx` | anyone | as in stage 1 |
+
+A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`. A furnace is
+`Crafting.new_furnace()`; a chest is `{slots: Array[27]}`. Gameplay → mobs is a direct call on
+`MobManager` (`setup`, `raycast`, `hit`, `use_item`, `save_data`, `load_data`, `hostiles_near`).
+`Game.daylight`, `Game.time_of_day`, `Game.difficulty()`, `Game.keep_inventory()` are the shared world state.
 
 ### Stage 3 — Everything the web version had
 Liquids that flow, falling blocks, leaf decay, crops; villages, structures and trading; the Emberdeep and

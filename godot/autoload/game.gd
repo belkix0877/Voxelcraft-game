@@ -17,8 +17,25 @@ const TRANSITIONS := {
 const WORLDS_DIR := "user://worlds"
 
 var state: int = State.MENU
-## the world being played: {id, name, seed, mode, created, last_played}
+## the world being played: {id, name, seed, mode, rules: {difficulty, keep_inventory}, created, last_played}
 var world_info := {}
+## shared world clock, kept up to date by main.gd while a world is open
+var time_of_day := 0.3        # 0..1 (0 = midnight, 0.5 = noon)
+var daylight := 1.0           # 0 at night .. 1 at day (sun height, smoothed through dusk)
+
+const DIFFICULTIES := ["peaceful", "easy", "normal", "hard"]
+
+func difficulty() -> String:
+	return String(world_info.get("rules", {}).get("difficulty", "normal"))
+
+func keep_inventory() -> bool:
+	return bool(world_info.get("rules", {}).get("keep_inventory", false))
+
+func is_creative() -> bool:
+	return String(world_info.get("mode", "survival")) == "creative"
+
+func world_dir() -> String:
+	return "%s/%s" % [WORLDS_DIR, world_info.get("id", "none")]
 
 func set_state(to: int) -> bool:
 	if to == state:
@@ -64,7 +81,7 @@ func save_info(info: Dictionary) -> void:
 	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, info.id], FileAccess.WRITE)
 	f.store_string(JSON.stringify(info, "\t"))
 
-func create_world(world_name: String, seed_text: String, mode: String) -> Dictionary:
+func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int
 	if seed_text.strip_edges() == "":
 		seed_value = randi()
@@ -74,7 +91,9 @@ func create_world(world_name: String, seed_text: String, mode: String) -> Dictio
 		seed_value = seed_text.hash()
 	var now := int(Time.get_unix_time_from_system())
 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
-		"seed": seed_value, "mode": mode, "created": now, "last_played": now, "version": 1}
+		"seed": seed_value, "mode": mode,
+		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
+		"created": now, "last_played": now, "version": 1}
 	save_info(info)
 	return info
 

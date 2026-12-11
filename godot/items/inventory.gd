@@ -1,0 +1,134 @@
+class_name Inventory
+extends RefCounted
+## The player's 36 slots (0–8 are the hotbar) and 4 armor slots (head, chest, legs, feet).
+## Ported from the web version. Every change should be followed by changed() so the HUD and screens refresh.
+
+const SIZE := 36
+const HOTBAR := 9
+
+var slots: Array = []     # stack Dictionary or null
+var armor: Array = [null, null, null, null]
+
+func _init(n := SIZE) -> void:
+	slots.resize(n)
+	slots.fill(null)
+
+## tell listeners (HUD, open screens) that the contents changed
+func changed() -> void:
+	Events.emit_event("inventory_changed", {"inv": self})
+
+## adds items, stacking onto matching stacks first; returns how many did not fit
+func add(id: int, count := 1, dur := -1) -> int:
+	if id <= 0 or count <= 0:
+		return 0
+	var mx := Items.max_stack(id)
+	if mx > 1:
+		for i in slots.size():
+			if count <= 0: break
+			var s = slots[i]
+			if s != null and int(s.id) == id and int(s.count) < mx:
+				var t: int = min(count, mx - int(s.count))
+				s.count = int(s.count) + t
+				count -= t
+	for i in slots.size():
+		if count <= 0: break
+		if slots[i] == null:
+			var t: int = min(count, mx)
+			slots[i] = Items.mk_stack(id, t, dur)
+			count -= t
+	return count
+
+## adds a whole stack (keeps durability); returns what is left over (or null)
+func add_stack(stack):
+	if stack == null:
+		return null
+	var left := add(int(stack.id), int(stack.count), int(stack.get("dur", -1)))
+	if left <= 0:
+		return null
+	var rest: Dictionary = stack.duplicate()
+	rest.count = left
+	return rest
+
+## how many of this id would still fit
+func room(id: int) -> int:
+	var mx := Items.max_stack(id)
+	var n := 0
+	for s in slots:
+		if s == null: n += mx
+		elif int(s.id) == id and mx > 1: n += mx - int(s.count)
+	return n
+
+## how many items match id (an int, or an Array of ids for a group such as "any planks")
+func count(id) -> int:
+	var n := 0
+	for s in slots:
+		if s != null and _matches(id, int(s.id)):
+			n += int(s.count)
+	return n
+
+## removes n matching items, last slots first; returns the ids taken (one per item)
+func take(id, n: int) -> Array:
+	var got := []
+	for i in range(slots.size() - 1, -1, -1):
+		if n <= 0: break
+		var s = slots[i]
+		if s == null or not _matches(id, int(s.id)):
+			continue
+		var t: int = min(n, int(s.count))
+		s.count = int(s.count) - t
+		n -= t
+		for k in t: got.append(int(s.id))
+		if int(s.count) <= 0:
+			slots[i] = null
+	return got
+
+static func _matches(want, id: int) -> bool:
+	if want is Array:
+		for w in want:
+			if int(w) == id: return true
+		return false
+	return int(want) == id
+
+func armor_points() -> int:
+	var n := 0
+	for s in armor:
+		if s != null:
+			n += int(Items.info(int(s.id)).get("armor", {}).get("points", 0))
+	return n
+
+func is_empty() -> bool:
+	for s in slots:
+		if s != null: return false
+	for s in armor:
+		if s != null: return false
+	return true
+
+func clear() -> void:
+	slots.fill(null)
+	armor = [null, null, null, null]
+
+func to_dict() -> Dictionary:
+	return {"slots": slots.duplicate(true), "armor": armor.duplicate(true)}
+
+## loads saved contents; unknown ids are dropped (content may change between versions)
+func load_dict(d: Dictionary) -> void:
+	clear()
+	var src: Array = d.get("slots", [])
+	for i in min(src.size(), slots.size()):
+		slots[i] = _clean(src[i])
+	var arm: Array = d.get("armor", [])
+	for i in min(arm.size(), 4):
+		var s = _clean(arm[i])
+		if s != null and Items.info(int(s.id)).has("armor"):
+			armor[i] = s
+
+static func _clean(s):
+	if not (s is Dictionary) or not s.has("id"):
+		return null
+	var id := int(s.id)
+	if not (Data.is_block(id) or Data.items.has(id)) or int(s.get("count", 0)) <= 0:
+		return null
+	var out := {"id": id, "count": int(s.count)}
+	if s.has("dur"):
+		out.dur = int(s.dur)
+	return out

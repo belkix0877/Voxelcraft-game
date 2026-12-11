@@ -39,11 +39,22 @@ const RED_FLOWER := 31
 const YELLOW_FLOWER := 32
 const BLUE_FLOWER := 33
 const DEAD_BUSH := 34
+const OAK_SAPLING := 35
+const BIRCH_SAPLING := 36
+const PINE_SAPLING := 37
 const TORCH := 38
+const CHEST := 40
+const BED := 41
 const CLAY := 42
+const FARMLAND := 48
+const WHEAT := 49
 const LAVA := 51
 const ICE := 52
 const MOSSY_COBBLE := 53
+const LADDER := 62
+const DOOR := 63
+const FURNACE_LIT := 23
+const BLOOM_LEAVES := 76
 
 ## model codes
 const M_CUBE := 0
