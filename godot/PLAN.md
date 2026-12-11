@@ -71,17 +71,19 @@ world saves. Rules are ported faithfully from the web version, then polished.
 - [x] `items/items.gd` (stacks, tools, mining speed, harvest rules, block drops), `items/inventory.gd`,
       `items/crafting.gd` (shaped/shapeless/mirrored/group recipes, recipe book layouts, furnaces); tests
 - [x] `physics/voxel_body.gd` — shared box-vs-blocks movement for mobs, drops, arrows
-- [ ] `player/survival.gd` — health, hunger, exhaustion, regeneration, starvation, air/drowning, fall damage,
+- [x] `player/survival.gd` — health, hunger, exhaustion, regeneration, starvation, air/drowning, fall damage,
       fire and lava, armor reduction and wear, eating, death (drops or keeps inventory), respawn
-- [ ] `player/interaction.gd` rework — inventory hotbar, tool speeds/wear, drops, attacking mobs, using
+- [x] `player/interaction.gd` rework — inventory hotbar, tool speeds/wear, drops, attacking mobs, using
       blocks (table, furnace, chest), eating, Q to drop
-- [ ] `entities/drops.gd` — dropped items (physics, bob/spin, magnet pickup, merging, 5-minute despawn)
-- [ ] `world/block_entities.gd` — furnaces (tick while away, lit/unlit swap) and chests
-- [ ] `world/save.gd` — modified chunks (compressed, one file per chunk), player, block entities, drops, mobs;
+- [x] `entities/drops.gd` — dropped items (physics, bob/spin, magnet pickup, merging, 5-minute despawn)
+- [x] `world/block_entities.gd` — furnaces (tick while away, lit/unlit swap) and chests
+- [x] `world/save.gd` — modified chunks (compressed, one file per chunk), player, block entities, drops, mobs;
       autosave every 60 s and on pause/quit
-- [ ] UI (agent): inventory with armor slots and 2×2 crafting, crafting table, furnace, chest, recipe book,
+- [x] UI (agent): inventory with armor slots and 2×2 crafting, crafting table, furnace, chest, recipe book,
       creative palette, item tooltips, durability bars, HUD vitals, hurt flash, death screen, difficulty and
       keep-inventory options when creating a world
+- [x] Block chips when digging/breaking (`entities/chips.gd`), pickup notes, auto-collect setting,
+      facing blocks and sideways logs in the mesher, noon lighting fix (sun was ~3× too strong)
 - [ ] Mobs (agent): pig, cow, sheep, zombie, skeleton (arrows), spider, slime with AI states, models and
       animation from `characters.json`, spawning from `spawns.json`, despawning, daylight burning
 - [ ] Tests, screenshots, export 0.2.0 with a "Not built yet" list
