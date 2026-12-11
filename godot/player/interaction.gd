@@ -30,7 +30,6 @@ var _outline: MeshInstance3D
 var _crack: MeshInstance3D
 var _crack_mat: StandardMaterial3D
 var _atlas: Texture2D
-var _burst_mats := {}
 
 func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entities: BlockEntities) -> void:
 	player = p
@@ -445,38 +444,6 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 			inv.changed()
 
 # ── particles ──
-## a puff of little block pieces (breaking, digging), shaded by the light where it happens
+## a puff of little block chips (digging, breaking): drawn by ChipEffects
 func _burst(at: Vector3, tile: int, n: int) -> void:
-	if not _burst_mats.has(tile):
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		mat.vertex_color_use_as_albedo = true
-		_show_tile(mat, tile, 12.0, 8.0)   # a chip from the middle of the tile
-		_burst_mats[tile] = mat
-	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09)
-	q.material = _burst_mats[tile]
-	var pr := CPUParticles3D.new()
-	pr.one_shot = true
-	pr.amount = n
-	pr.lifetime = 0.7
-	pr.explosiveness = 0.95
-	pr.direction = Vector3.UP
-	pr.spread = 180.0
-	pr.initial_velocity_min = 1.0
-	pr.initial_velocity_max = 3.0
-	pr.gravity = Vector3(0, -14, 0)
-	pr.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	pr.emission_box_extents = Vector3(0.3, 0.3, 0.3)
-	pr.scale_amount_min = 0.6
-	pr.scale_amount_max = 1.2
-	pr.mesh = q
-	var l := world.approx_light(at)
-	var lv: float = max(max(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), 0.08)
-	pr.color = Color(lv, lv, lv)
-	add_child(pr)
-	pr.global_position = at
-	pr.emitting = true
-	pr.finished.connect(pr.queue_free)
+	Events.emit_event("vfx_burst", {"pos": at, "tile": tile, "n": n})

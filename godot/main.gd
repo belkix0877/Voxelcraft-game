@@ -14,6 +14,7 @@ var interaction: Interaction
 var inventory: Inventory
 var survival: Survival
 var drops: DropManager
+var chips: ChipEffects
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var save: WorldSave
@@ -62,6 +63,9 @@ func _start_world(info: Dictionary) -> void:
 	drops = DropManager.new()
 	add_child(drops)
 	drops.setup(world, player, inventory)
+	chips = ChipEffects.new()
+	add_child(chips)
+	chips.setup(world)
 	interaction = Interaction.new()
 	add_child(interaction)
 	interaction.setup(player, world, inventory, survival, block_entities)
@@ -116,11 +120,11 @@ func _close_world() -> void:
 		return
 	save_game()
 	world.shutdown()
-	for n in [interaction, drops, mobs, block_entities, player, world, env, sun]:
+	for n in [interaction, drops, chips, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	world = null; player = null; interaction = null; env = null; sun = null
-	drops = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
