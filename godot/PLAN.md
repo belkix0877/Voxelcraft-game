@@ -82,6 +82,19 @@ better tooltips, a saving indicator, controller support. New features: to be pla
 Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web
 version to `legacy-web/`.
 
+## Progress and ETA
+Updated at the end of each stage. A "round" is one working session (a few hours of work).
+
+| Stage | Status | Estimate |
+|---|---|---|
+| 1 Playable core | ~90% | finishes this round |
+| 2 Survival | not started | 2–3 rounds |
+| 3 Web-version parity | not started | 4–6 rounds |
+| 4 QoL, features, bug testing | not started | 2–3 rounds |
+| 5 Performance, polish, ship | not started | 1–2 rounds |
+
+Overall: about 15% done, roughly 10–15 rounds to go (2026-12-11).
+
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
 - Signs and item frames; maps that fill in as you explore
