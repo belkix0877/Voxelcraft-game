@@ -4,3 +4,4 @@ node_modules/
 # Godot
 godot/.godot/
 godot/override.cfg
+.claude/worktrees/
