@@ -339,6 +339,8 @@ func _build_interface(p: VBoxContainer) -> void:
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")
+	_section(p, "Gameplay")
+	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
 
 # ── key capture ──
 static func key_text(key: String) -> String:
