@@ -167,9 +167,10 @@ func _add_screen(id: String, s: Control) -> void:
 # ── layout and GUI scale ──
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	scale = Vector2(gui_scale, gui_scale)
+	var k := gui_scale * dpi_scale()
+	scale = Vector2(k, k)
 	root.position = Vector2.ZERO
-	root.size = vp / gui_scale
+	root.size = vp / k
 	var area := root.size
 	if logo:
 		logo.px = clampi(int(minf(area.x - 80.0, 900.0) / 59.0), 5, 15)
@@ -177,6 +178,12 @@ func _layout() -> void:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
 	container.fit(area)
+
+## a Retina / high-DPI screen has 2× the pixels: menus grow with it so they keep their size
+static func dpi_scale() -> float:
+	if DisplayServer.get_name() == "headless":
+		return 1.0
+	return maxf(1.0, DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen()))
 
 func set_gui_scale(s: float) -> void:
 	gui_scale = clampf(s, 0.5, 2.0)

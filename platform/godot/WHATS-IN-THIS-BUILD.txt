@@ -1,5 +1,19 @@
-Voxelcraft 0.2.0 — play-test build (stage 2 of 5: survival)
-==============================================================
+Voxelcraft 0.2.1 — play-test build (stage 2 of 5: survival, plus a performance update)
+=====================================================================================
+
+NEW IN 0.2.1 (performance)
+--------------------------
+- Retina / high-DPI screens: the 3D world is now drawn at normal pixel density and scaled up (menus stay
+  sharp). On a Retina Mac that is a quarter of the work it was in 0.2.0. Settings > Graphics >
+  "Full Retina / high-DPI 3D" turns full density back on.
+- Dynamic resolution (on for Low and Medium): if the frame rate drops below 55, the 3D resolution is
+  lowered a little, and raised again when there's room.
+- The window and menus are the right size on Retina screens.
+- Fixed: choosing "Metal" in Settings > Graphics wrote a driver this engine version doesn't have. It now
+  uses Vulkan, which runs on Metal on a Mac (shown as "Metal (via Vulkan)"). Worth trying against OpenGL
+  on a Mac: Apple's OpenGL is old and slow.
+- F3 (debug screen) now shows the render resolution and where each frame's time goes. If the game
+  feels slow, a screenshot of F3 tells exactly why.
 
 This is a work-in-progress build. Use this list to tell a bug from something that simply
 hasn't been built yet. If something below "Built" misbehaves, that's a bug — please report it.

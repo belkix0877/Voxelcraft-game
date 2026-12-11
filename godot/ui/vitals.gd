@@ -53,6 +53,11 @@ func shaking() -> bool:
 	return health <= LOW_HEALTH and health > 0.0
 
 func _process(delta: float) -> void:
+	var __t := Perf.start()
+	_perf__process(delta)
+	Perf.add("hud", __t)
+
+func _perf__process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var redraw := false

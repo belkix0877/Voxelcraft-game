@@ -88,6 +88,11 @@ func clear() -> void:
 	drops.clear()
 
 func _physics_process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__physics_process(dt)
+	Perf.add("drops", __t)
+
+func _perf__physics_process(dt: float) -> void:
 	if world == null or not Game.simulating():
 		return
 	_merge_t -= dt
@@ -138,6 +143,11 @@ func _physics_process(dt: float) -> void:
 		i -= 1
 
 func _process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__process(dt)
+	Perf.add("drops", __t)
+
+func _perf__process(dt: float) -> void:
 	for d in drops:
 		d.light_t -= dt
 		if d.light_t <= 0.0:

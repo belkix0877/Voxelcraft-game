@@ -192,6 +192,11 @@ func drop_held(whole: bool) -> void:
 
 # ── every tick ──
 func _physics_process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__physics_process(dt)
+	Perf.add("aim", __t)
+
+func _perf__physics_process(dt: float) -> void:
 	if player == null or not Game.is_playing():
 		_outline.visible = false
 		_crack.visible = false

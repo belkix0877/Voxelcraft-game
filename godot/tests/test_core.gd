@@ -35,3 +35,14 @@ func test_input_map() -> String:
 	for a in ["move_forward", "jump", "attack", "use", "hotbar_9"]:
 		if not InputMap.has_action(a) or InputMap.action_get_events(a).is_empty(): return "missing " + a
 	return ""
+
+func test_metal_choice_writes_a_driver_this_engine_has() -> String:
+	var before := String(Settings.get_value("graphics_api"))
+	Settings.set_graphics_api("metal")
+	var cfg := ConfigFile.new()
+	var err := cfg.load(Settings.override_path())
+	var drv := String(cfg.get_value("rendering", "rendering_device/driver.macos", ""))
+	Settings.set_graphics_api(before if before != "metal" else "auto")
+	if err != OK: return "override not written"
+	if drv != "vulkan": return "macOS driver written as '%s' (4.3 reaches Metal through Vulkan/MoltenVK)" % drv
+	return ""

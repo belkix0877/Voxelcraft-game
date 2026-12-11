@@ -73,6 +73,11 @@ func setup(w: VoxelWorld, p: Player) -> void:
 
 # ── the tick ──
 func _physics_process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__physics_process(dt)
+	Perf.add("mobs ai", __t)
+
+func _perf__physics_process(dt: float) -> void:
 	if world == null or player == null or not Game.simulating():
 		return
 	tick(dt)
@@ -122,6 +127,11 @@ func tick(dt: float) -> void:
 		spawner.update(dt, self)
 
 func _process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__process(dt)
+	Perf.add("mobs fx", __t)
+
+func _perf__process(dt: float) -> void:
 	# creatures are lit like the terrain: copy its sky ambient and brightness when they change
 	_amb_t -= dt
 	if _amb_t <= 0.0 and world != null:

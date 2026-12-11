@@ -56,6 +56,11 @@ func burst(at: Vector3, tile: int, n: int) -> void:
 		chips.append({"node": node, "vel": v, "age": 0.0, "life": randf_range(0.45, 0.8), "size": s})
 
 func _process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__process(dt)
+	Perf.add("chips", __t)
+
+func _perf__process(dt: float) -> void:
 	var i := chips.size() - 1
 	while i >= 0:
 		var c: Dictionary = chips[i]

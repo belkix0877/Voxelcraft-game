@@ -19,6 +19,11 @@ var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
+## 3D resolution = render scale × high-DPI factor × dynamic factor
+var _dyn_scale := 1.0
+var _dyn_t := 0.0
+var _dpi_t := 0.0
+var _dpi_factor := 1.0
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var time_of_day := 0.3              # 0..1, 0.25 sunrise-ish, 0.5 noon... (0 = midnight)
@@ -28,6 +33,7 @@ var hud_hidden := false
 var _debug_t := 0.0
 
 func _ready() -> void:
+	_fit_window_to_dpi()
 	ui = UIRoot.new()
 	add_child(ui)
 	Events.on("play_world", func(d): _start_world(d.info))
@@ -35,6 +41,21 @@ func _ready() -> void:
 	Events.on("setting_changed", func(d): _apply_setting(d.key))
 	Events.on("state_changed", _on_state_changed)
 	_apply_all_settings()
+
+## Godot sizes windows in physical pixels, so on a Retina screen the default window would open at half
+## size: grow it by the screen's scale (within the usable screen area) and centre it.
+func _fit_window_to_dpi() -> void:
+	if DisplayServer.get_name() == "headless" or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var screen := DisplayServer.window_get_current_screen()
+	var sc := DisplayServer.screen_get_scale(screen)
+	if sc <= 1.0:
+		return
+	var usable := DisplayServer.screen_get_usable_rect(screen)
+	var want := Vector2i(Vector2(DisplayServer.window_get_size()) * sc)
+	want = Vector2i(mini(want.x, int(usable.size.x * 0.92)), mini(want.y, int(usable.size.y * 0.92)))
+	DisplayServer.window_set_size(want)
+	DisplayServer.window_set_position(usable.position + (usable.size - want) / 2)
 
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
@@ -218,6 +239,8 @@ func _build_sky() -> void:
 	_apply_all_settings()
 
 func _process(dt: float) -> void:
+	Perf.flush()
+	_update_dynamic_resolution(dt)
 	if world == null:
 		return
 	if Game.simulating():
@@ -230,8 +253,10 @@ func _process(dt: float) -> void:
 		if _autosave_t <= 0.0:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
+	var t := Perf.start()
 	if player != null:
 		world.update(player.position)
+	Perf.add("world", t)
 	_update_sky()
 	_debug_t -= dt
 	if _debug_t <= 0.0 and player != null:
@@ -284,6 +309,42 @@ func _apply_all_settings() -> void:
 	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness"]:
 		_apply_setting(k)
 
+## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
+## asks for full-density 3D, the world is drawn at normal density (a quarter of the work) and scaled up,
+## while menus and the HUD stay sharp.
+func _apply_render_scale() -> void:
+	var screen_scale := DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen())
+	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or screen_scale <= 1.0 else 1.0 / screen_scale
+	var s := float(Settings.get_value("render_scale")) * _dpi_factor * _dyn_scale
+	get_viewport().scaling_3d_scale = clampf(s, 0.25, 1.0)
+
+## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
+func _update_dynamic_resolution(dt: float) -> void:
+	_dpi_t -= dt
+	if _dpi_t <= 0.0:
+		_dpi_t = 2.0
+		var before := _dpi_factor
+		_apply_render_scale()    # the window may have moved to another screen
+		if before != _dpi_factor: return
+	if not Settings.get_value("dynamic_resolution") or not Game.is_playing():
+		return
+	_dyn_t -= dt
+	if _dyn_t > 0.0:
+		return
+	var fps := Engine.get_frames_per_second()
+	var cap := int(Settings.get_value("fps_cap"))
+	var target := 55.0 if cap <= 0 or cap >= 60 else cap * 0.92
+	if fps < target and _dyn_scale > 0.5:
+		_dyn_scale = max(0.5, _dyn_scale - 0.1)
+		_dyn_t = 1.0
+		_apply_render_scale()
+	elif fps >= target + 5.0 and _dyn_scale < 1.0:
+		_dyn_scale = min(1.0, _dyn_scale + 0.05)
+		_dyn_t = 3.0
+		_apply_render_scale()
+	else:
+		_dyn_t = 1.0
+
 func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
 	match key:
@@ -303,8 +364,10 @@ func _apply_setting(key: String) -> void:
 				env.environment.glow_enabled = bool(v)
 				env.environment.glow_intensity = 0.4
 				env.environment.glow_bloom = 0.05
-		"render_scale":
-			get_viewport().scaling_3d_scale = float(v)
+		"render_scale", "hidpi_3d", "dynamic_resolution":
+			if key == "dynamic_resolution" and not v:
+				_dyn_scale = 1.0
+			_apply_render_scale()
 		"vsync":
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
 		"fps_cap":
@@ -355,7 +418,8 @@ func _update_hud_text() -> void:
 		"XYZ %.2f %.2f %.2f · facing %s" % [p.x, p.y, p.z, facing],
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],
-		"Draw calls %d · objects %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)],
+		"Draw calls %d · objects %d · %dx%d at %d%%" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_viewport().size.x, get_viewport().size.y, roundi(get_viewport().scaling_3d_scale * 100.0)],
+		"Frame ms: logic %.1f · physics %.1f · %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
 	]
 	if not t.is_empty():
 		lines.append("Looking at %s %d %d %d" % [Blocks.names[int(t.id)], t.pos.x, t.pos.y, t.pos.z])

@@ -266,6 +266,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01), false)
 	_option(p, "fps_cap", "Max frame rate", [[0, "Unlimited"], [30, "30 FPS"], [60, "60 FPS"], [120, "120 FPS"], [144, "144 FPS"], [240, "240 FPS"]])
 	_check(p, "vsync", "V-Sync", "Matches the monitor's refresh rate; no tearing")
+	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
+	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
 
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])

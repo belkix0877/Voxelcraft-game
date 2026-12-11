@@ -103,6 +103,11 @@ func toggle_fly() -> void:
 	Events.emit_event("toast", {"text": "Flying" if flying else "Walking"})
 
 func _physics_process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__physics_process(dt)
+	Perf.add("player", __t)
+
+func _perf__physics_process(dt: float) -> void:
 	if world == null or not Game.simulating():
 		return
 	# wait for the ground to exist before falling into it

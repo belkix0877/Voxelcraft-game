@@ -474,6 +474,11 @@ func _sounds(dt: float, dist: float) -> void:
 
 # ── rendering ──
 func _process(dt: float) -> void:
+	var __t := Perf.start()
+	_perf__process(dt)
+	Perf.add("mobs anim", __t)
+
+func _perf__process(dt: float) -> void:
 	var f := 1.0
 	if Game.simulating():
 		f = (float(_since) + Engine.get_physics_interpolation_fraction()) / float(tick_every)

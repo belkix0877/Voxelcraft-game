@@ -145,6 +145,14 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 
 Overall: about 35% done, roughly 7–11 rounds to go (2026-12-11, after stage 2).
 
+## Performance notes
+- 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
+  logic is ~5 ms/frame and rendering is pixel-bound. Fixes: Retina-aware 3D resolution (normal density by
+  default), dynamic resolution (Low/Medium), window and menus sized for the screen's DPI, the "Metal" choice
+  now writes the Vulkan driver (MoltenVK; Godot 4.3 has no native Metal driver). F3 shows Perf breakdown.
+- Next if still slow: compare OpenGL vs "Metal (via Vulkan)" on the player's Mac; consider the Mobile renderer
+  for Vulkan on integrated GPUs; cheaper terrain fragment shader on Low.
+
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
 - Signs and item frames; maps that fill in as you explore
@@ -154,6 +162,8 @@ Overall: about 35% done, roughly 7–11 rounds to go (2026-12-11, after stage 2)
 
 ## Decisions log
 - 2026-12-11 — Port to Godot 4 (GDScript), ship Windows + macOS only, discontinue the web version.
+- 2026-12-11 — 0.2.0 play-tested by the player: no bugs found; 30 fps on a 2019 13" MacBook Pro (OpenGL, Low)
+  → performance update 0.2.1 before stage 3.
 - 2026-12-11 — Chunks 16 × 128 × 16, sea level 46; terrain uses FastNoiseLite (worlds from the web version
   are not compatible; an importer may come later).
 
