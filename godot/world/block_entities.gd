@@ -22,12 +22,19 @@ func furnace_at(p: Vector3i) -> Dictionary:
 		furnaces[p] = Crafting.new_furnace()
 	return furnaces[p]
 
+## the chest at p (made on first use). A structure chest carries a loot table in its meta (bits 2-5) until
+## it is first opened: then it fills from that table and the bits are cleared.
 func chest_at(p: Vector3i) -> Dictionary:
 	if not chests.has(p):
-		var slots := []
-		slots.resize(CHEST_SIZE)
-		slots.fill(null)
-		chests[p] = {"slots": slots}
+		var c := _new_chest(p)
+		StructureLoot.fill_from_meta(world, p, c.slots)
+	return chests[p]
+
+func _new_chest(p: Vector3i) -> Dictionary:
+	var slots := []
+	slots.resize(CHEST_SIZE)
+	slots.fill(null)
+	chests[p] = {"slots": slots}
 	return chests[p]
 
 static func is_furnace(id: int) -> bool:
@@ -115,6 +122,6 @@ func load_data(d: Dictionary) -> void:
 	var cs: Dictionary = d.get("chests", {})
 	for k in cs:
 		var src: Array = cs[k]
-		var c := chest_at(_pos(k))
+		var c := _new_chest(_pos(k))
 		for i in min(src.size(), CHEST_SIZE):
 			c.slots[i] = Inventory._clean(src[i])

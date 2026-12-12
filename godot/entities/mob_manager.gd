@@ -9,6 +9,7 @@ extends Node3D
 ##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
 ##                                             from `from`, flash, sound; true if it died
 ##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
+##   interact(mob, player_pos) -> Dictionary   right-click: {} or a screen to open, {"kind": "trade", "data"}
 ##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
 ##   save_data() -> Array / load_data(Array)   JSON-safe
 ##   clear()
@@ -59,6 +60,8 @@ static func drop_table(type: String) -> Array:
 
 func _init() -> void:
 	name = "Mobs"
+	if not TYPE_SCRIPTS.has("villager"):
+		TYPE_SCRIPTS["villager"] = load("res://entities/villager.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -173,7 +176,8 @@ func remove(m: Mob) -> void:
 func count(hostile: bool) -> int:
 	var n := 0
 	for m in mobs:
-		if m.hostile == hostile and m.alive():
+		# villagers live in their village: they don't use up the animals' spawn cap
+		if m.hostile == hostile and m.alive() and m.type != "villager":
 			n += 1
 	return n
 
@@ -285,6 +289,13 @@ func kill(mob: Mob, drops: bool) -> void:
 				s.kb = Vector2(randf() - 0.5, randf() - 0.5) * 3.0
 				s.angry = 30.0
 	Events.emit_event("mob_killed", {"type": mob.type, "pos": b.pos, "by_player": drops})
+
+## right-click on a creature that has something to say (villagers: their trades). {} if nothing, else
+## {"kind": container kind, "data": its data} for gameplay to send as "open_container"
+func interact(mob: Mob, player_pos: Vector3) -> Dictionary:
+	if mob == null or not is_instance_valid(mob) or not mob.alive() or not mob.has_method("talk"):
+		return {}
+	return mob.talk(player_pos)
 
 ## shears on an unsheared sheep: 1–3 white wool, regrows in 2–4 minutes
 func use_item(mob: Mob, stack) -> bool:

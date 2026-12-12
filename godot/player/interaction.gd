@@ -295,6 +295,9 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 	var id := world.get_block(p.x, p.y, p.z)
 	if id == Blocks.AIR:
 		return
+	# a structure chest that was never opened still holds its loot: roll it now so it spills
+	if id == Blocks.CHEST and block_entities != null:
+		block_entities.chest_at(p)
 	var meta := world.get_meta_at(p.x, p.y, p.z)
 	var h = held() if by_player else null
 	if not world.set_block(p.x, p.y, p.z, Blocks.AIR):
@@ -376,8 +379,13 @@ func _attack(m) -> void:
 func _use() -> void:
 	var s = held()
 	var info := Items.info(int(s.id)) if s != null else {}
-	# shears on a sheep
+	# talk to a villager to trade; shears on a sheep
 	if mob_target != null:
+		var talk: Dictionary = mobs.interact(mob_target, player.position) if mobs.has_method("interact") else {}
+		if not talk.is_empty():
+			Input.action_release("use")
+			open_container(String(talk.kind), talk.get("data"))
+			return
 		if s != null and mobs.use_item(mob_target, s):
 			wear_tool(1)
 		return

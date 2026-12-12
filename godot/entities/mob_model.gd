@@ -240,6 +240,9 @@ func animate(m, dt: float) -> void:
 				q = Quaternion(Vector3.RIGHT, sw)
 			"B":
 				q = Quaternion(Vector3.RIGHT, -sw)
+			"legL", "legR":
+				# two-legged models (villagers, the player's body) stride like the web version's poseModel
+				q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 1.05)
 			"body":
 				off.y = breathe
 			"torso":

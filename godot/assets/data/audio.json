@@ -212,6 +212,11 @@
    "door_close",
    1.2,
    0.6
+  ],
+  "villager": [
+   "sheep",
+   0.72,
+   0.5
   ]
  },
  "doors": {
