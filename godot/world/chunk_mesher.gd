@@ -79,6 +79,17 @@ func at(x: int, y: int, z: int) -> int:
 	if c == null: return Blocks.STONE
 	return c.blocks[(x - (cx - 1) * CS) + (z - (cz - 1) * CS) * CS + y * AREA]
 
+## metadata at chunk-local coordinates, x and z may be -1..16
+func meta_at(x: int, y: int, z: int) -> int:
+	if y < 0 or y >= CH: return 0
+	if x >= 0 and x < CS and z >= 0 and z < CS:
+		return center.meta[x + z * CS + y * AREA]
+	var cx := 0 if x < 0 else (2 if x >= CS else 1)
+	var cz := 0 if z < 0 else (2 if z >= CS else 1)
+	var c: Chunk = chunks[cz * 3 + cx]
+	if c == null: return 0
+	return c.meta[(x - (cx - 1) * CS) + (z - (cz - 1) * CS) * CS + y * AREA]
+
 func opq(x: int, y: int, z: int) -> int:
 	return Blocks.opaque[at(x, y, z)]
 
@@ -392,7 +403,7 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 	var b := float(L.blk_at(x + M, y, z + M))
 	for k in 4:
 		_ao[k] = 3; _sky[k] = s; _blk[k] = b
-	var r := _tile_uv(Blocks.tex[id * 4])
+	var r := _tile_uv(Blocks.crop_tile(center.meta[x + z * CS + y * AREA]) if Blocks.crop[id] == 1 else Blocks.tex[id * 4])
 	var tint := _tint(id, 2, x, z) if Blocks.tint[id] != 0 else Color.WHITE
 	var wave: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 1.0, 1.0]) if Blocks.wave[id] > 0 else STILL
 	# a little random offset so fields of grass don't look like a grid
@@ -409,11 +420,29 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 		var n := (p1 - p0).cross(Vector3.UP).normalized()
 		_quad(l, p, uv, n, tint, wave, false)
 
+## a liquid cell: its surface sits at the level its meta gives, and each top corner is the highest level of
+## the (up to) four liquid cells meeting there, so neighbouring cells join into one smooth sloped surface
 func _liquid(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[2 if Blocks.layer[id] == 2 else 0]
-	var top_h := 1.0 if at(x, y + 1, z) == id else 0.875
 	var r := _tile_uv(Blocks.tex[id * 4])
 	var flow := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	var covered := at(x, y + 1, z) == id
+	# corner heights for corners (x0z0, x1z0, x1z1, x0z1)
+	var ch := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
+	if not covered:
+		for k in 4:
+			var ox := 0 if (k == 0 or k == 3) else 1
+			var oz := 0 if (k == 0 or k == 1) else 1
+			var best := 0.0
+			var full := false
+			for dz in range(oz - 1, oz + 1):
+				for dx in range(ox - 1, ox + 1):
+					if at(x + dx, y, z + dz) != id:
+						continue
+					if at(x + dx, y + 1, z + dz) == id:
+						full = true
+					best = maxf(best, Blocks.fluid_height(id, meta_at(x + dx, y, z + dz)))
+			ch[k] = 1.0 if full else maxf(best, 0.05)
 	for f in 6:
 		var nx: int = x + FDX[f]
 		var ny: int = y + FDY[f]
@@ -426,7 +455,11 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 		var uv := []
 		for k in 4:
 			var c: Array = corner(f, k)
-			p.append(Vector3(x + c[0], y + (top_h if c[1] else 0.0), z + c[2]))
+			var top := 0.0
+			if c[1]:
+				var ck := (0 if c[2] == 0 else 3) if c[0] == 0 else (1 if c[2] == 0 else 2)
+				top = ch[ck]
+			p.append(Vector3(x + c[0], y + top, z + c[2]))
 			uv.append(_face_uv(f, c, r))
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
 

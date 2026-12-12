@@ -12,6 +12,7 @@ var world: VoxelWorld
 var camera: Camera3D
 var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
+var sim = null                  # WorldSim: liquid currents
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
@@ -133,7 +134,7 @@ func _perf__physics_process(dt: float) -> void:
 	if flying:
 		speed = pf("flySprintSpeed", 18.0) if want_sprint else pf("flySpeed", 10.5)
 	elif in_water:
-		speed = pf("swimSpeed", 2.4)
+		speed = pf("lavaSpeed", 1.4) if world.get_block(floori(position.x), floori(position.y + 0.4), floori(position.z)) == Blocks.LAVA else pf("swimSpeed", 2.4)
 	elif sneaking:
 		speed = pf("sneakSpeed", 1.3)
 	elif sprinting:
@@ -141,8 +142,14 @@ func _perf__physics_process(dt: float) -> void:
 	var wish := Vector3(-sin(yaw) * fwd + cos(yaw) * strafe, 0, -cos(yaw) * fwd - sin(yaw) * strafe)
 	if wish.length() > 1.0: wish = wish.normalized()
 	var accel := 1.0 - exp(-(14.0 if (on_ground or flying or in_water) else 4.0) * dt)
-	vel.x += (wish.x * speed - vel.x) * accel
-	vel.z += (wish.z * speed - vel.z) * accel
+	# flowing water (and, slowly, lava) carries you along
+	var cur := Vector3.ZERO
+	if in_water and not flying and sim != null:
+		var lava := world.get_block(floori(position.x), floori(position.y + 0.3), floori(position.z)) == Blocks.LAVA
+		cur = sim.flow_at(position + Vector3(0, 0.3, 0)) * (0.6 if lava else 1.8)
+		cur.y = 0.0
+	vel.x += (wish.x * speed + cur.x - vel.x) * accel
+	vel.z += (wish.z * speed + cur.z - vel.z) * accel
 
 	var g := pf("gravity", 28.0)
 	if flying:

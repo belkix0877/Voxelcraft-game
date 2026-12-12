@@ -94,10 +94,24 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 	if y < 0 or y >= CH: return
 	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
 	if c == null or c.stage != Chunk.Stage.READY: return
-	var i := (x & 15) + (z & 15) * CS + y * Blocks.AREA
+	var lx := x & 15
+	var lz := z & 15
+	var i := lx + lz * CS + y * Blocks.AREA
 	if c.meta[i] == m: return
 	c.meta[i] = m
 	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	# liquid surfaces and crops at a border are drawn using this block's meta too
+	if lx == 0 or lx == 15 or lz == 0 or lz == 15:
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				if (dx == -1 and lx != 0) or (dx == 1 and lx != 15) or (dz == -1 and lz != 0) or (dz == 1 and lz != 15) or (dx == 0 and dz == 0):
+					continue
+				var n: Chunk = chunks.get(Vector2i((x >> 4) + dx, (z >> 4) + dz))
+				if n != null and n.stage == Chunk.Stage.READY:
+					n.dirty = true
+					n.urgent = true
+	var id := c.blocks[i]
+	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": id, "id": id})
 
 ## approximate light at a point for entities (dropped items, mobs): Vector2(sky 0..15, block 0..15).
 ## Light is only computed exactly inside the mesher, so this uses the height map for sky light and the
@@ -164,7 +178,8 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 	return true
 
 ## voxel ray (Amanatides & Woo): first targetable block within max_dist, or {} if none
-func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
+## liquids are skipped unless want_liquid (buckets); portals are never hit
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false) -> Dictionary:
 	var pos := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var step := Vector3i(1 if dir.x > 0 else -1, 1 if dir.y > 0 else -1, 1 if dir.z > 0 else -1)
 	var inv := Vector3(1e30 if dir.x == 0 else abs(1.0 / dir.x), 1e30 if dir.y == 0 else abs(1.0 / dir.y), 1e30 if dir.z == 0 else abs(1.0 / dir.z))
@@ -176,8 +191,11 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	var t := 0.0
 	while t <= max_dist:
 		var id := get_block(pos.x, pos.y, pos.z)
-		if id != Blocks.AIR and Blocks.layer[id] != 2 and _hits_box(id, pos, origin, dir):
-			return {"pos": pos, "normal": normal, "id": id, "dist": t}
+		if id != Blocks.AIR:
+			var liquid := Blocks.model[id] == Blocks.M_LIQUID
+			var portal := Blocks.layer[id] == 2 and not liquid and Blocks.model[id] != Blocks.M_CUBE
+			if (want_liquid if liquid else not portal) and (liquid or _hits_box(id, pos, origin, dir)):
+				return {"pos": pos, "normal": normal, "id": id, "dist": t, "meta": get_meta_at(pos.x, pos.y, pos.z)}
 		if t_max.x < t_max.y and t_max.x < t_max.z:
 			pos.x += step.x; t = t_max.x; t_max.x += inv.x; normal = Vector3i(-step.x, 0, 0)
 		elif t_max.y < t_max.z:

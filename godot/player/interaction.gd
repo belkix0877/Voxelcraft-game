@@ -17,6 +17,7 @@ var inv: Inventory
 var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
+var sim: WorldSim = null           # growth (bone meal) and liquids
 var target := {}                   # block raycast result or {}
 var mob_target = null              # mob in reach and nearer than the block, or null
 var selected := 0
@@ -370,6 +371,8 @@ func _use() -> void:
 			Input.action_release("use")
 			_interact(String(kind), target.pos)
 			return
+	if s != null and _use_item(s, info):
+		return
 	if s != null and info.has("food") and not creative():
 		if survival.eat(s):
 			s.count = int(s.count) - 1
@@ -379,6 +382,86 @@ func _use() -> void:
 		return
 	if s != null and not target.is_empty():
 		_place(s, info)
+
+## items that do something to the world: buckets, hoes, bone meal. Returns true if the click was used.
+func _use_item(s: Dictionary, info: Dictionary) -> bool:
+	var id := int(s.id)
+	var bucket := int(Data.item_ids.get("BUCKET", 0))
+	# an empty bucket scoops up a liquid source
+	if id == bucket:
+		var lh := world.raycast(player.eye_position(), player.look_dir(), REACH, true)
+		if not lh.is_empty() and Blocks.is_liquid(int(lh.id)) and int(lh.meta) == 0:
+			var p: Vector3i = lh.pos
+			world.set_block(p.x, p.y, p.z, Blocks.AIR)
+			var full := int(Data.item_ids.get("WATER_BUCKET" if int(lh.id) == Blocks.WATER else "LAVA_BUCKET", 0))
+			Events.emit_event("sfx", {"name": "splash" if int(lh.id) == Blocks.WATER else "fizz", "vol": 0.6, "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+			if not creative():
+				s.count = int(s.count) - 1
+				if int(s.count) <= 0:
+					inv.slots[selected] = Items.mk_stack(full)
+				else:
+					give(full, 1)
+				inv.changed()
+		return true
+	# a full bucket pours its liquid out as a new source
+	if info.has("empties") and info.has("places"):
+		if target.is_empty():
+			return true
+		var liquid := int(info.places)
+		var tp: Vector3i = target.pos
+		var p: Vector3i = tp if Blocks.replaceable[int(target.id)] == 1 and not Blocks.is_liquid(int(target.id)) else tp + Vector3i(target.normal)
+		var cur := world.get_block(p.x, p.y, p.z)
+		if Blocks.passable[cur] == 0 and not Blocks.is_liquid(cur):
+			return true
+		if cur != Blocks.AIR and not Blocks.is_liquid(cur):
+			remove_block_at(p, false)
+		world.set_block(p.x, p.y, p.z, liquid, 0)
+		Events.emit_event("sfx", {"name": "splash" if liquid == Blocks.WATER else "fizz", "vol": 0.6, "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+		if not creative():
+			inv.slots[selected] = Items.mk_stack(int(info.empties))
+			inv.changed()
+		return true
+	if target.is_empty():
+		return false
+	var t: Vector3i = target.pos
+	var tid := int(target.id)
+	# a hoe tills grass and dirt into farmland (clearing tall grass on top)
+	if info.get("tool", {}).get("type", "") == "hoe":
+		var above := world.get_block(t.x, t.y + 1, t.z)
+		if (tid == Blocks.GRASS or tid == Blocks.DIRT) and Vector3i(target.normal).y == 1 and (above == Blocks.AIR or Blocks.passable[above] == 1):
+			if above != Blocks.AIR:
+				remove_block_at(t + Vector3i(0, 1, 0), false)
+			world.set_block(t.x, t.y, t.z, Blocks.FARMLAND)
+		elif tid == Blocks.TALL_GRASS and world.get_block(t.x, t.y - 1, t.z) == Blocks.GRASS:
+			remove_block_at(t, true)
+			world.set_block(t.x, t.y - 1, t.z, Blocks.FARMLAND)
+		else:
+			return true
+		Events.emit_event("sfx", {"name": "step", "mat": "gravel", "pos": Vector3(t) + Vector3(0.5, 1.0, 0.5)})
+		wear_tool(1)
+		return true
+	# bone meal ripens crops, grows saplings and sprouts flowers on grass
+	if id == int(Data.item_ids.get("BONE_MEAL", 0)) and sim != null:
+		var used := false
+		if tid == Blocks.WHEAT or Chunk.grows(tid):
+			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true) or tid != Blocks.WHEAT
+		elif tid == Blocks.GRASS:
+			for i in 10:
+				var x := t.x + randi_range(-2, 2)
+				var z := t.z + randi_range(-2, 2)
+				if world.get_block(x, t.y, z) == Blocks.GRASS and world.get_block(x, t.y + 1, z) == Blocks.AIR:
+					var plant: int = Blocks.TALL_GRASS if randf() < 0.7 else [Blocks.RED_FLOWER, Blocks.YELLOW_FLOWER, Blocks.BLUE_FLOWER][randi() % 3]
+					world.set_block(x, t.y + 1, z, plant)
+			used = true
+		if used:
+			_burst(Vector3(t) + Vector3(0.5, 1.0, 0.5), Blocks.tex[Blocks.GRASS * 4], 8)
+			if not creative():
+				s.count = int(s.count) - 1
+				if int(s.count) <= 0:
+					inv.slots[selected] = null
+				inv.changed()
+		return used
+	return false
 
 func _interact(kind: String, p: Vector3i) -> void:
 	match kind:
@@ -405,7 +488,7 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 	if not Data.is_block(id):
 		id = int(info.get("places", 0))
 		if id <= 0 or info.has("empties"):
-			return   # buckets and other usable items arrive in stage 3
+			return
 	var def: Dictionary = Data.blocks[id]
 	var sup = def.get("support")
 	if (sup is String and (sup == "wall" or sup == "door")) or def.get("model") == "bed":
@@ -440,6 +523,8 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 		meta = facing_from_yaw(player.yaw)
 	elif Blocks.orient[id] == 2:
 		meta = 1 if normal.x != 0 else (2 if normal.z != 0 else 0)
+	if Items.is_leaves(id):
+		meta = Blocks.LEAF_PLAYER   # leaves you place never decay
 	if world.set_block(p.x, p.y, p.z, id, meta):
 		Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 		if not creative():

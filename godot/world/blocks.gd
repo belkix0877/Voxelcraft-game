@@ -78,7 +78,31 @@ static var box := PackedFloat32Array()     # 6 per block: x0 y0 z0 x1 y1 z1
 static var hardness := PackedFloat32Array()
 static var names := PackedStringArray()
 static var sounds := PackedStringArray()
+static var crop := PackedByteArray()       # 1 for crops (texture by growth stage in meta)
+static var passable := PackedByteArray()   # liquids and falling blocks can move into it (air, plants, torches)
+static var falls := PackedByteArray()      # sand, gravel, cinder: fall when unsupported
 static var orient := PackedByteArray()     # 0 none, 1 faces the player (meta 0-3), 2 log axis (meta 0 y, 1 x, 2 z)
+## liquids: meta bits 0-2 = distance from a source (0 = source), bit 3 = falling
+const FALLING := 8
+const LEAF_PLAYER := 1        # leaves meta bit: placed by a player, never decays
+const WHEAT_TILE := 65        # wheat0..wheat3 in the atlas
+
+static func is_liquid(id: int) -> bool:
+	return id == WATER or id == LAVA
+
+static func fluid_max(id: int) -> int:
+	return 3 if id == LAVA else 7
+
+## surface height of a liquid cell from its meta (1 when falling)
+static func fluid_height(id: int, m: int) -> float:
+	if m & FALLING:
+		return 1.0
+	var l := m & 7
+	return (8.0 - l * 2.0) / 9.0 if id == LAVA else (8.0 - l) / 9.0
+
+static func crop_tile(m: int) -> int:
+	return WHEAT_TILE + (3 if m >= 7 else (2 if m >= 4 else (1 if m >= 2 else 0)))
+
 ## the side a facing block's front is on, by meta: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
 static var FACING_FACE := PackedInt32Array([4, 1, 5, 0])
 static var defs: Array = []
@@ -100,7 +124,7 @@ static func face_tile(id: int, f: int, m: int) -> int:
 static func init(list: Array) -> void:
 	defs = list
 	count = list.size()
-	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient]:
+	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient, crop, passable, falls]:
 		arr.resize(count)
 	tex.resize(count * 4); box.resize(count * 6); hardness.resize(count)
 	names.resize(count); sounds.resize(count)
@@ -117,6 +141,10 @@ static func init(list: Array) -> void:
 		wave[i] = int(b.wave)
 		replaceable[i] = 1 if b.replace or i == AIR else 0
 		orient[i] = 1 if b.get("facing", false) else (2 if b.get("axis", false) else 0)
+		crop[i] = 1 if m == "crop" else 0
+		falls[i] = 1 if b.get("falls", false) else 0
+		var washable := m == "cross" or m == "crop" or m == "torch"
+		passable[i] = 1 if i == AIR or (b.replace and not (m == "liquid")) or washable else 0
 		for k in 4:
 			tex[i * 4 + k] = int(b.tex[k])
 		var bx: Array = b.box if b.box != null else [0, 0, 0, 1, 1, 1]

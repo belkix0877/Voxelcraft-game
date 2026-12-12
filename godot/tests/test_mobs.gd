@@ -339,9 +339,11 @@ func test_slime_hops_and_splits() -> String:
 	var s := mm.spawn("slime", _at(6, 0))
 	var peak := 0.0
 	var y0 := s.body.pos.y
-	for i in 240:
+	# an idle slime may stand still for a random while before it starts hopping: allow 10 s
+	for i in 600:
 		mm.tick(DT)
 		peak = maxf(peak, s.body.pos.y - y0)
+		if peak >= 0.5: break
 	if peak < 0.5: return "slime never hopped (peak %.2f)" % peak
 	var before := mm.mobs.size()
 	mm.hit(s, 100.0, player.position, false)

@@ -1087,3 +1087,36 @@ func find_spawn() -> Vector3:
 				continue
 			return Vector3(x + 0.5, h + 1, z + 0.5)
 	return Vector3(0.5, surface_height(0, 0) + 1, 0.5)
+
+
+## the blocks of a tree grown from a sapling at (x, h + 1, z): [[Vector3i, id, meta], ...].
+## Uses the same tree shapes as the terrain; the tree is drawn into scratch copies of the 3×3 chunks around it.
+func tree_blocks(sapling: int, x: int, h: int, z: int, r: float) -> Array:
+	var kind := T_OAK
+	if sapling == Blocks.PINE_SAPLING:
+		kind = T_TALL_SPRUCE if r < 0.3 else T_SPRUCE
+	elif sapling == Blocks.BIRCH_SAPLING:
+		kind = T_BIRCH
+	elif r < 0.15:
+		kind = T_BIG_OAK
+	var out := []
+	var y0 := maxi(0, h)
+	var y1 := mini(CH - 1, h + 40)
+	var pcx := x >> 4
+	var pcz := z >> 4
+	for dcz in range(-1, 2):
+		for dcx in range(-1, 2):
+			var x0 := (pcx + dcx) * CS
+			var z0 := (pcz + dcz) * CS
+			var b := PackedByteArray()
+			b.resize(Blocks.VOL)
+			var m := PackedByteArray()
+			m.resize(Blocks.VOL)
+			_tree(b, m, x0, z0, kind, x, h, z)
+			for y in range(y0, y1 + 1):
+				var row := y * AREA
+				for c in AREA:
+					var id := b[row + c]
+					if id != AIR:
+						out.append([Vector3i(x0 + (c & 15), y, z0 + (c >> 4)), id, m[row + c]])
+	return out

@@ -15,6 +15,7 @@ const SIZE_ITEM := 0.38
 var world: VoxelWorld
 var player: Player
 var inv: Inventory
+var sim = null                   # WorldSim: currents carry drops along
 var drops: Array = []            # each: {stack, body: VoxelBody, node: Node3D, mesh: MeshInstance3D, age, delay, light_t, seed}
 var _meshes := {}                # id -> Mesh (cached per item)
 var _materials: Array[ShaderMaterial] = []   # one per light level 0..15 (shared by every drop)
@@ -128,6 +129,11 @@ func _perf__physics_process(dt: float) -> void:
 				if b.in_liquid:
 					gravity = -2.0 if b.liquid_id == Blocks.WATER else 4.0   # bob up in water, sink slowly in lava
 					b.vel *= exp(-3.0 * dt)
+					if sim != null:
+						var f: Vector3 = sim.flow_at(b.pos + Vector3(0, 0.1, 0))
+						var k := minf(1.0, dt * 3.0)
+						b.vel.x += (f.x * 2.0 - b.vel.x) * k
+						b.vel.z += (f.z * 2.0 - b.vel.z) * k
 				b.step(dt, gravity, 20.0)
 				if b.on_ground:
 					var f := exp(-8.0 * dt)
@@ -234,7 +240,7 @@ func _mesh_for(id: int) -> Mesh:
 		return _meshes[id]
 	var m: Mesh
 	if Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id):
-		m = _cube_mesh(id)
+		m = block_mesh(id, SIZE_BLOCK)
 	else:
 		m = _sprite_mesh(Data.icon_tile(id))
 	_meshes[id] = m
@@ -245,8 +251,9 @@ static func _tile_rect(tile: int) -> Rect2:
 	return Rect2((float(tile % 16) * ChunkMesher.CELL + ChunkMesher.GUT) / a, (float(tile / 16) * ChunkMesher.CELL + ChunkMesher.GUT) / a,
 		ChunkMesher.TILE / a, ChunkMesher.TILE / a)
 
-## a small block: each face uses the block's atlas tile, shaded per side like the terrain
-func _cube_mesh(id: int) -> Mesh:
+## a block of the given size (feet at y = 0): each face uses the block's atlas tile, shaded per side like
+## the terrain. Used for dropped blocks and falling sand/gravel.
+static func block_mesh(id: int, size: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var shade := [0.8, 0.8, 1.0, 0.5, 0.65, 0.65]
@@ -262,7 +269,7 @@ func _cube_mesh(id: int) -> Mesh:
 		var uvs := []
 		for k in 4:
 			var c: Array = ChunkMesher.corner(f, k)
-			pts.append((Vector3(c[0], c[1], c[2]) - Vector3(0.5, 0.0, 0.5)) * SIZE_BLOCK)
+			pts.append((Vector3(c[0], c[1], c[2]) - Vector3(0.5, 0.0, 0.5)) * size)
 			var u := 0.0
 			var v := 0.0
 			match f:

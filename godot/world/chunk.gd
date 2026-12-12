@@ -23,6 +23,7 @@ var node: Node3D = null      # the MeshInstance3D holder in the scene
 ## derived data, kept up to date by finish_generation() and set_block()
 var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)
 var emitters := PackedInt32Array()  # block indexes of light sources
+var ticks := PackedInt32Array()     # block indexes of things that grow (crops, saplings): random ticks
 var top := 0                        # highest non-air y in the chunk (meshing stops above it)
 
 func _init(x := 0, z := 0) -> void:
@@ -50,6 +51,13 @@ func set_block(x: int, y: int, z: int, id: int) -> void:
 		if at >= 0: emitters.remove_at(at)
 	if Blocks.emit[id] > 0 and Blocks.emit[old] == 0:
 		emitters.append(i)
+	var grew_old := grows(old)
+	var grows_new := grows(id)
+	if grew_old and not grows_new:
+		var at := ticks.find(i)
+		if at >= 0: ticks.remove_at(at)
+	elif grows_new and not grew_old:
+		ticks.append(i)
 	if id != Blocks.AIR and y > top:
 		top = y
 	var c := x + z * Blocks.CS
@@ -61,11 +69,15 @@ func set_block(x: int, y: int, z: int, id: int) -> void:
 			h -= 1
 		heights[c] = h
 
+static func grows(id: int) -> bool:
+	return id == Blocks.WHEAT or id == Blocks.OAK_SAPLING or id == Blocks.BIRCH_SAPLING or id == Blocks.PINE_SAPLING
+
 ## builds the height map, emitter list and top after the generator has filled the blocks
 func finish_generation() -> void:
 	heights.resize(Blocks.AREA)
 	heights.fill(-1)
 	emitters = PackedInt32Array()
+	ticks = PackedInt32Array()
 	top = 0
 	for y in range(Blocks.CH - 1, -1, -1):
 		var row := y * Blocks.AREA
@@ -79,6 +91,8 @@ func finish_generation() -> void:
 				heights[c] = y
 			if Blocks.emit[id] > 0:
 				emitters.append(row + c)
+			if grows(id):
+				ticks.append(row + c)
 
 ## highest non-air block in a column (or -1)
 func surface_y(x: int, z: int) -> int:
