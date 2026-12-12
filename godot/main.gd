@@ -17,6 +17,7 @@ var drops: DropManager
 var chips: ChipEffects
 var sim: WorldSim
 var view: PlayerView
+var weather: Weather
 var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
@@ -107,6 +108,9 @@ func _start_world(info: Dictionary) -> void:
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	weather = Weather.new()
+	add_child(weather)
+	weather.setup(world, player, info.get("weather", {}))
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -162,11 +166,11 @@ func _close_world() -> void:
 	world.shutdown()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	world = null; player = null; interaction = null; env = null; sun = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
@@ -212,6 +216,8 @@ func _save_world_info() -> void:
 	var info := Game.world_info
 	info.time = time_of_day
 	info.day = day
+	if weather != null:
+		info.weather = weather.to_dict()
 	Game.save_info(info)
 
 var _sleeping := false
@@ -320,6 +326,8 @@ func _process(dt: float) -> void:
 	if player != null:
 		world.update(player.position)
 	Perf.add("world", t)
+	if weather != null:
+		weather.update(dt, Game.simulating())
 	_update_sky()
 	_debug_t -= dt
 	if _debug_t <= 0.0 and player != null:
@@ -340,11 +348,17 @@ func _update_sky() -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	sun.light_energy = (0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * smoothstep(-0.03, 0.12, -h)
+	var rain := weather.rain if weather != null else 0.0
+	var bolt := weather.flash if weather != null else 0.0
+	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
 	var e := env.environment
 	var mat := e.sky.sky_material as ProceduralSkyMaterial
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
+	# overcast in rain: the sky greys over; lightning lights it up for a moment
+	var grey := Color(0.36, 0.39, 0.44) * lerpf(0.15, 1.0, day_k)
+	top = top.lerp(grey * 0.85, rain * 0.75).lerp(Color(0.85, 0.88, 1.0), bolt * 0.6)
+	hor = hor.lerp(grey, rain * 0.7).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
 	# below the horizon the sky matches the horizon, so the far edge of the world fades into it
@@ -354,6 +368,7 @@ func _update_sky() -> void:
 	e.fog_light_color = hor
 	# terrain's own ambient light (it ignores the engine's): bright blue-white by day, dim blue at night
 	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
+	amb = amb * (1.0 - 0.3 * rain) + Color(0.5, 0.52, 0.6) * bolt * 0.8
 	world.set_ambient(amb)
 	# underwater: thick blue fog close by
 	var far := float(world.render_distance * Blocks.CS)
@@ -363,8 +378,8 @@ func _update_sky() -> void:
 		e.fog_depth_end = 18.0
 		e.fog_density = 1.0
 	else:
-		e.fog_depth_begin = far * 0.5
-		e.fog_depth_end = far * 0.95
+		e.fog_depth_begin = far * lerpf(0.5, 0.15, rain)
+		e.fog_depth_end = far * lerpf(0.95, 0.6, rain)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 
 # ── settings ──
@@ -437,6 +452,8 @@ func _apply_setting(key: String) -> void:
 			Engine.max_fps = int(v)
 		"brightness":
 			if world: world.set_brightness(float(v))
+		"clouds":
+			if weather: weather.apply_settings()
 		"smooth_lighting", "fancy_leaves":
 			if world:
 				world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}

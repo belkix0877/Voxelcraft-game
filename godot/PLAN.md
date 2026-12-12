@@ -137,8 +137,12 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       face you, trade (deals fixed per house), are saved with the mobs; the trade screen; `WorldGen.nearest_village`.
 - [ ] **3f Dimensions** (port 03_dims.js): the Emberdeep and Skyreach, portals (Ember Striker, Rift Key),
       their mobs (imp, stalker), bosses (Cinder Tyrant, Void Wyrm) with boss bars.
-- [ ] **3g Atmosphere**: weather (rain, snow, thunder) and sky, clouds, post effects (bloom, light shafts)
-      as options, real CC0 recordings for the stand-in sounds, ambient sounds, music.
+- [x] **3g Atmosphere** (`world/weather.gd`, `tools/synth_sounds.py`, Audio ambience): rain and snow by biome,
+      thunder and lightning, an overcast sky and closer fog in rain, a blocky drifting cloud layer (setting);
+      the web version's synthesized sounds rendered to files (replacing every stand-in), ambient beds (wind,
+      cave, rain, lava, streams), birds by day, crickets by night, cave drips, muffled sound underwater, cave
+      echo, generative piano music. Bloom is the existing Glow setting; light shafts (volumetric) are Forward+
+      only in Godot — considered in stage 5.
 
 ### Stage 4 — Quality of life, new features, bug testing
 QoL: toggle sprint/sneak, shift-click item moving, recipe search, death-point compass, waypoints, minimap,
@@ -164,7 +168,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a–3e done; 3f by an agent; 3g in progress) | 1–2 rounds |
+| 3 Web-version parity | in progress (3a–3e, 3g done; 3f by an agent) | 1 round |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
@@ -199,8 +203,7 @@ end-to-end survival + save/reload). Each zip has WHATS-IN-THIS-BUILD.txt (source
 Waiting for the player's play test of 0.2.0 (they reported "a lot of bugs" in 0.1.0 without details —
 ask for specifics). Next: stage 3 (web-version parity) — list its files first.
 Notes for stage 3:
-- Stand-in sounds in assets/data/audio.json names (pop, eat, death, fizz, pig, cow, bow...): replace with
-  real CC0 recordings (kenney.nl / opengameart.org are reachable).
+- Synthesized sounds: rebuild with `python3 tools/synth_sounds.py` (needs numpy, scipy, ffmpeg).
 - Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
   world was saved waits until a nearby block changes.
 - The gunsmith bench still answers with a "Not built yet" toast (player/interaction.gd LATER table) until 3d.

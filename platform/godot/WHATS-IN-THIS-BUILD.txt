@@ -48,6 +48,10 @@ BUILT (please test these)
   torches on walls, slabs (two make a full block).
 - World simulation: water and lava flow (and harden where they meet), sand and gravel fall, leaves decay
   when their tree is cut, wheat grows on farmland, saplings grow into trees. Buckets, hoes, bone meal.
+- Weather (rain, snow in cold places, thunderstorms), clouds, ambient sounds (wind, rain, caves, lava,
+  streams, birds, crickets), muffled sound underwater, cave echoes, and quiet piano music now and then.
+- Villages with villagers you can trade with (right-click them; amber is the currency), ruins, towers,
+  temples and dungeons with loot chests.
 - Saving: your world, inventory, furnaces, chests and dropped items are saved
   automatically every minute, when you pause, and when you quit.
 
@@ -56,8 +60,6 @@ NOT BUILT YET (coming in later stages — not bugs)
 Stage 3 (everything the old browser version had):
 - Villages, structures, trading; loot in chests found in the world.
 - The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.
-- Weather.
-- Some sounds are stand-ins (eating, picking up, animal sounds).
 Stage 4 (quality of life and new features):
 - Minimap, waypoints, death-point compass, controller support, saving indicator, more tooltips,
   plus new features to be planned with you.
