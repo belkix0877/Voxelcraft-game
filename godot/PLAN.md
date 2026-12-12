@@ -186,7 +186,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
-Overall: about 35% done, roughly 7–11 rounds to go (2026-12-11, after stage 2).
+Overall: about 60% done, roughly 4–6 rounds to go (2026-12-12, after stage 3; 0.3.0 exported).
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -211,11 +211,12 @@ Overall: about 35% done, roughly 7–11 rounds to go (2026-12-11, after stage 2)
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 2 is done and exported (dist/Voxelcraft-0.2.0-windows.zip, -mac.zip via tools/godot_export.sh).
-78 headless tests pass (items, core, mesher/light, worldgen, UI, survival UI, mobs, end-to-end play,
-end-to-end survival + save/reload). Each zip has WHATS-IN-THIS-BUILD.txt (source: platform/godot/).
-Waiting for the player's play test of 0.2.0 (they reported "a lot of bugs" in 0.1.0 without details —
-ask for specifics). Next: stage 3 (web-version parity) — list its files first.
+Stage 3 is done and exported as 0.3.0 (dist/Voxelcraft-0.3.0-windows.zip, -mac.zip via tools/godot_export.sh);
+125 headless tests pass. Waiting for the player's play test of 0.3.0 (also asked: OpenGL vs "Metal (via
+Vulkan)" frame rate with F3 screenshots on their 2019 MacBook Pro). Next: stage 4 — plan the new features
+with the player (ideas parking lot), then QoL and a full bug-testing pass. Known loose ends for stage 4:
+the F3 biome name for the dimensions (shows 10/11); headless runs print `Parameter "m" is null` (find its
+source); projectiles in flight aren't saved.
 Notes for stage 3:
 - Synthesized sounds: rebuild with `python3 tools/synth_sounds.py` (needs numpy, scipy, ffmpeg).
 - Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the

@@ -1,19 +1,28 @@
-Voxelcraft 0.2.1 — play-test build (stage 2 of 5: survival, plus a performance update)
-=====================================================================================
+Voxelcraft 0.3.0 — play-test build (stage 3 of 5: everything the old browser version had)
+=========================================================================================
 
-NEW IN 0.2.1 (performance)
---------------------------
-- Retina / high-DPI screens: the 3D world is now drawn at normal pixel density and scaled up (menus stay
-  sharp). On a Retina Mac that is a quarter of the work it was in 0.2.0. Settings > Graphics >
-  "Full Retina / high-DPI 3D" turns full density back on.
-- Dynamic resolution (on for Low and Medium): if the frame rate drops below 55, the 3D resolution is
-  lowered a little, and raised again when there's room.
-- The window and menus are the right size on Retina screens.
-- Fixed: choosing "Metal" in Settings > Graphics wrote a driver this engine version doesn't have. It now
-  uses Vulkan, which runs on Metal on a Mac (shown as "Metal (via Vulkan)"). Worth trying against OpenGL
-  on a Mac: Apple's OpenGL is old and slow.
-- F3 (debug screen) now shows the render resolution and where each frame's time goes. If the game
-  feels slow, a screenshot of F3 tells exactly why.
+NEW IN 0.3.0
+------------
+- Flowing water and lava, falling sand and gravel, leaf decay, farming (hoe, wheat, bone meal),
+  saplings that grow, buckets.
+- Doors, ladders, beds (sleep through the night, set your spawn), wall torches, slabs.
+- Your arm and held item in first person; F5 for the views from behind and in front.
+- Weapons and toys: bow, guns (gunsmith bench, attachments, scope), skateboard with tricks.
+- Villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
+- Weather, clouds, real sounds for everything, ambience and music.
+- Two new dimensions:
+  * The Emberdeep: craft an Ember Striker (iron + coal), build a basalt frame (any rectangle with an
+    opening from 2x3 up to 16x16; basalt forms where water meets lava) and right-click it with the
+    striker. Stand in the portal for a moment to travel.
+  * The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of
+    ember bricks (smelt ashstone from the Emberdeep in a furnace).
+  * Creatures: imps (they fly and set you on fire) and stalkers (they blink around you).
+  * Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm
+    (it lives around the Skyreach's home island). Both have health bars and drop loot.
+  * Dying in another dimension sends you home to your spawn point.
+
+Worth checking on your Mac: the frame rate with Settings > Graphics > Graphics API set to OpenGL and to
+"Metal (via Vulkan)". A screenshot of the F3 screen in each says exactly where the time goes.
 
 This is a work-in-progress build. Use this list to tell a bug from something that simply
 hasn't been built yet. If something below "Built" misbehaves, that's a bug — please report it.
@@ -52,14 +61,13 @@ BUILT (please test these)
   streams, birds, crickets), muffled sound underwater, cave echoes, and quiet piano music now and then.
 - Villages with villagers you can trade with (right-click them; amber is the currency), ruins, towers,
   temples and dungeons with loot chests.
-- Saving: your world, inventory, furnaces, chests and dropped items are saved
-  automatically every minute, when you pause, and when you quit.
+- The Emberdeep and the Skyreach: portals, imps, stalkers, the Cinder Tyrant and the Void Wyrm.
+- Saving: your world (each dimension separately), inventory, furnaces, chests and dropped items are
+  saved automatically every minute, when you pause, and when you quit. Arrows, fireballs and orbs that
+  are still in flight are not saved.
 
 NOT BUILT YET (coming in later stages — not bugs)
 -------------------------------------------------
-Stage 3 (everything the old browser version had):
-- Villages, structures, trading; loot in chests found in the world.
-- The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.
 Stage 4 (quality of life and new features):
 - Minimap, waypoints, death-point compass, controller support, saving indicator, more tooltips,
   plus new features to be planned with you.
