@@ -40,12 +40,13 @@ func _init(seed_value: int) -> void:
 
 func _ready() -> void:
 	var atlas: Texture2D = load("res://assets/textures/atlas.png")
-	for path in ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader", "res://world/water.gdshader"]:
+	for path in ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader", "res://world/water.gdshader", "res://world/portal.gdshader"]:
 		var m := ShaderMaterial.new()
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
 	_materials[2].render_priority = 1
+	_materials[3].render_priority = 2
 
 func set_brightness(v: float) -> void:
 	for m in _materials:
@@ -359,7 +360,7 @@ func _mark_neighbours_dirty(c: Chunk) -> void:
 
 func _show_mesh(c: Chunk, arrays: Array) -> void:
 	var mesh := ArrayMesh.new()
-	for li in 3:
+	for li in arrays.size():
 		if arrays[li] != null:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[li])
@@ -399,6 +400,21 @@ func save_chunks() -> int:
 			save.save_chunk(c)
 			n += 1
 	return n
+
+## swaps in another dimension's generator and save folder: waits for every worker job, drops all chunks
+## (the caller saves edited ones first) and streams afresh from the next update()
+func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
+	shutdown()
+	for c: Chunk in chunks.values():
+		if c.node:
+			c.node.queue_free()
+	chunks.clear()
+	kept.clear()
+	_want.clear()
+	_want_key = Vector3i(1 << 30, 0, 0)
+	gen = new_gen
+	save = new_save
+	_closing = false
 
 func pending_jobs() -> int:
 	return _jobs

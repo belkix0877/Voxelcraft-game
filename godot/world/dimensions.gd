@@ -1,0 +1,440 @@
+class_name Dimensions
+extends Node
+## Dimensions at play (ported from game/js/17_game.js switchDim, lightPortal use, the Ember Effigy,
+## respawn, portal travel in step(), the boss bar in the HUD frame and spawn.js "bosses"):
+##
+##   travel           standing in a portal for a moment (2.5 s, 1 s in creative) with a swirling tint and a
+##                    rising hum takes you through. The current dimension's chunks and entities are saved
+##                    in its own folder (the Overworld at the top of the world folder, the others under
+##                    dims/<name>/), the world swaps generator and folder, and you arrive at the linked
+##                    portal near the same x/z — or a new portal is built on safe ground — stepping out
+##                    facing away from it. The dimension you're in is kept in world.json ("dim"), with
+##                    your last position in each ("dim_pos") and beaten bosses ("bosses").
+##   portals          the Ember Striker / Rift Key light frames (Portals.light), worn by 1; breaking a frame
+##                    collapses its portal (any solid block next to a portal sheet that goes away).
+##   bosses           the Ember Effigy calls up the Cinder Tyrant (only in the Emberdeep); the Void Wyrm
+##                    comes when you approach the Skyreach's home island until it is beaten. Boss bars:
+##                    "boss_bar" {visible: true, name, frac} / {visible: false}.
+##   the rest         dying in another dimension sends you home to your spawn point; falling into the
+##                    void kills (creative: back to the top); beds only work in the Overworld; each
+##                    dimension's sky, fog and light (Dims.LOOK) replace the Overworld's day cycle.
+##
+## main.gd owns one (main.dims) while a world is open: begin() before streaming, before_save() at the
+## start of save_game(), apply_sky() at the end of _update_sky().
+
+const PORTAL_TIME := 2.5
+const PORTAL_TIME_CREATIVE := 1.0
+const COOLDOWN := 4.0
+const LOAD_RADIUS := 2
+const BOSS_BAR_RANGE := 90.0
+
+var main: Node
+var dim := Dims.OVER
+var traveling := false
+var in_portal := 0.0
+var portal_fx := 0                # the kind of portal last stood in (for the tint)
+var cooldown := 0.0
+var overlay: PortalOverlay
+var _boss_key := ""
+var _boss_t := 0.0
+var _look_dim := ""
+var _stars: Texture2D
+
+func _init() -> void:
+	name = "Dimensions"
+
+## main._start_world: the world and its systems exist but nothing has streamed yet
+func begin(m: Node, info: Dictionary) -> void:
+	main = m
+	Dims.register_mobs()
+	var d := String(info.get("dim", Dims.OVER))
+	dim = d if Dims.ALL.has(d) else Dims.OVER
+	_use_dim(dim, false)
+	overlay = PortalOverlay.new()
+	add_child(overlay)
+	Events.on("block_changed", _on_block_changed)
+	Events.on("mob_killed", _on_mob_killed)
+	main.survival.home_hook = _respawn_home
+	main.interaction.dims = self
+
+func _exit_tree() -> void:
+	Events.off("block_changed", _on_block_changed)
+	Events.off("mob_killed", _on_mob_killed)
+	if main != null and main.survival != null and is_instance_valid(main.survival):
+		main.survival.home_hook = Callable()
+
+## points the world (and the spawner) at a dimension's generator and folder
+func _use_dim(d: String, reset: bool) -> void:
+	var w: VoxelWorld = main.world
+	var sv: WorldSave = main.save if d == Dims.OVER else WorldSave.new(Dims.save_dir(Game.world_dir(), d))
+	var g: WorldGen = w.gen if (d == Dims.OVER and not reset and not (w.gen is EmberGen or w.gen is SkyGen)) else Dims.make_gen(d, w.world_seed)
+	if reset:
+		w.reset(g, sv)
+	else:
+		w.gen = g
+		w.save = sv
+	if main.mobs != null:
+		main.mobs.spawner.dim = d
+	Game.world_info["dim"] = d
+
+func before_save() -> void:
+	if main == null or main.player == null:
+		return
+	# saved while dead in another dimension: come back home (respawned, as the death screen would)
+	var dead: bool = main.survival.dead
+	Game.world_info["dim"] = Dims.OVER if dead else dim
+	if not dead:
+		_remember(dim, main.player.position)
+
+func _remember(d: String, p: Vector3) -> void:
+	var dp: Dictionary = Game.world_info.get("dim_pos", {})
+	dp[d] = WorldSave.v3(p)
+	Game.world_info["dim_pos"] = dp
+
+func bosses_beaten() -> Dictionary:
+	if not Game.world_info.has("bosses"):
+		Game.world_info["bosses"] = {}
+	return Game.world_info["bosses"]
+
+# ── every tick: portals and the void ──
+func _physics_process(dt: float) -> void:
+	if main == null or main.world == null or main.player == null or traveling:
+		return
+	var p: Player = main.player
+	var w: VoxelWorld = main.world
+	if Game.state != Game.State.PLAYING:
+		overlay.set_amount(0.0, portal_fx == Dims.SKY_PORTAL)
+		return
+	var pf := w.get_block(floori(p.position.x), floori(p.position.y + 0.2), floori(p.position.z))
+	var ph := w.get_block(floori(p.position.x), floori(p.position.y + 1.4), floori(p.position.z))
+	var pid := pf if Dims.is_portal(pf) else (ph if Dims.is_portal(ph) else 0)
+	if pid != 0:
+		in_portal += dt
+		portal_fx = pid
+		if in_portal > (PORTAL_TIME_CREATIVE if p.creative else PORTAL_TIME) and cooldown <= 0.0:
+			travel(Dims.portal_target(pid, dim), pid)
+			return
+	else:
+		in_portal = maxf(0.0, in_portal - dt * 2.0)
+		cooldown -= dt
+	overlay.set_amount(minf(0.85, in_portal / PORTAL_TIME), portal_fx == Dims.SKY_PORTAL)
+	# falling out of the world (the Skyreach's void)
+	if dim != Dims.OVER and p.position.y < -12.0:
+		if p.creative:
+			p.spawn_at(Vector3(p.position.x, Blocks.CH + 4, p.position.z))
+		else:
+			main.survival.damage(1000.0, "You fell out of the world.", {"raw": true})
+
+func _process(dt: float) -> void:
+	if main == null or main.mobs == null or main.player == null or traveling:
+		return
+	_update_boss_bar()
+	_boss_t -= dt
+	if _boss_t <= 0.0 and Game.simulating():
+		_boss_t = 1.0
+		_maybe_wyrm()
+
+# ── travel ──
+## takes the player to another dimension. With a portal id: arrives at (or builds) the linked portal near
+## the same x/z. With arrive (a Vector3): exactly there (respawning at home). Otherwise: on safe ground
+## where you last were in that dimension.
+func travel(to: String, portal := 0, arrive = null) -> void:
+	if traveling or not Dims.ALL.has(to) or main == null or main.world == null:
+		return
+	traveling = true
+	var w: VoxelWorld = main.world
+	var p: Player = main.player
+	var my_world := w
+	Game.set_state(Game.State.LOADING)
+	overlay.travel_begin(Dims.display_name(to), portal == Dims.SKY_PORTAL or (portal == 0 and to == Dims.SKY))
+	Events.emit_event("sfx", {"name": "fizz", "vol": 0.8, "pitch": 0.6})
+	# leave: everything of this dimension goes to its folder
+	_remember(dim, p.position)
+	_save_here()
+	main.mobs.clear()
+	main.drops.clear()
+	main.block_entities.clear()
+	main.sim.clear()
+	_boss_key = ""
+	Events.emit_event("boss_bar", {"visible": false})
+	dim = to
+	_use_dim(to, true)
+	# where to look for the ground
+	var target := p.position
+	if arrive is Vector3:
+		target = arrive
+	elif portal == 0:
+		var dp: Dictionary = Game.world_info.get("dim_pos", {})
+		target = WorldSave.to_v3(dp.get(to), w.gen.find_spawn())
+	p.spawn_at(Vector3(target.x, Blocks.CH - 2, target.z))
+	var ed = w.save.load_json("entities.json")
+	if ed is Dictionary:
+		main.block_entities.load_data(ed.get("blocks", {}))
+		main.drops.load_data(ed.get("drops", []))
+	# stream the new surroundings
+	var t0 := Time.get_ticks_msec()
+	while true:
+		w.update(p.position, 30.0)
+		var m := w.meshed_around(p.position, LOAD_RADIUS)
+		overlay.travel_progress(m.x, m.y)
+		if m.x >= m.y or Time.get_ticks_msec() - t0 > 60000:
+			break
+		await get_tree().process_frame
+		if main == null or main.world != my_world:
+			traveling = false
+			return
+	var ax := floori(target.x)
+	var az := floori(target.z)
+	if portal != 0:
+		var spot := Portals.find_near(w, ax, az, portal, 24)
+		if spot.is_empty():
+			spot = Portals.build(w, Portals.arrival_ground(w, ax, az, to), Dims.frame_of(portal), portal, to)
+		var sp: Vector3i = spot.pos
+		var axis: int = spot.axis
+		# step out facing away from the portal
+		p.spawn_at(Vector3(sp.x + 0.5 + (1.6 if axis else 0.0), sp.y, sp.z + 0.5 + (0.0 if axis else 1.6)))
+		p.yaw = -PI / 2.0 if axis else PI
+		p.pitch = 0.0
+	elif arrive is Vector3:
+		p.spawn_at(arrive)
+	else:
+		var g := Portals.arrival_ground(w, ax, az, to)
+		p.spawn_at(Vector3(g.x + 0.5, g.y, g.z + 0.5))
+	while w.is_solid(floori(p.position.x), floori(p.position.y), floori(p.position.z)) or w.is_solid(floori(p.position.x), floori(p.position.y + 1), floori(p.position.z)):
+		p.position.y += 1.0
+	p.fall_start = p.position.y
+	cooldown = COOLDOWN
+	in_portal = 0.0
+	if ed is Dictionary and main.mobs != null:
+		main.mobs.load_data(ed.get("mobs", []))
+	Game.set_state(Game.State.PLAYING)
+	overlay.travel_end()
+	Events.emit_event("toast", {"text": Dims.display_name(to)})
+	Events.emit_event("dimension_changed", {"dim": to})
+	traveling = false
+	main.save_game()
+
+## the current dimension's edited chunks, block entities, drops and creatures
+func _save_here() -> void:
+	var w: VoxelWorld = main.world
+	if main.sim != null:
+		main.sim.settle_falling()
+	w.save_chunks()
+	w.save.save_json("entities.json", {"blocks": main.block_entities.save_data(), "drops": main.drops.save_data(),
+		"mobs": main.mobs.save_data() if main.mobs != null else []})
+
+## survival.respawn(): dying in another dimension sends you home to your spawn point
+func _respawn_home() -> bool:
+	if dim == Dims.OVER:
+		return false
+	travel(Dims.OVER, 0, main.survival.spawn_point)
+	return true
+
+# ── items ──
+## Interaction._use_item hook: portal keys, the Ember Effigy, and water boiling away in the Emberdeep.
+## True if the click was used.
+func use_item(ix: Interaction, s: Dictionary) -> bool:
+	var id := int(s.id)
+	var info := Items.info(id)
+	if dim == Dims.EMBER and int(info.get("places", 0)) == Blocks.WATER and info.has("empties") and not ix.target.is_empty():
+		# too hot for water: it boils away (the bucket comes back empty)
+		var t: Dictionary = ix.target
+		var tp: Vector3i = t.pos
+		var at := Vector3(tp + Vector3i(t.normal)) + Vector3(0.5, 0.6, 0.5)
+		Events.emit_event("sfx", {"name": "fizz", "pos": at})
+		_burst(at, Color(0.85, 0.85, 0.85), 14, 1.5)
+		if not ix.creative():
+			ix.inv.slots[ix.selected] = Items.mk_stack(int(info.empties))
+			ix.inv.changed()
+		return true
+	var portal := Dims.portal_for_key(id)
+	if portal != 0:
+		var t: Dictionary = ix.target
+		var frame := Dims.frame_of(portal)
+		Events.emit_event("player_swing", {})
+		if not t.is_empty() and int(t.id) == frame and Portals.light(main.world, t.pos, Vector3i(t.normal), frame, portal):
+			ix.wear_tool(1)
+			var at := Vector3(t.pos + Vector3i(t.normal)) + Vector3(0.5, 0.5, 0.5)
+			Events.emit_event("sfx", {"name": "fizz", "pos": at})
+			Events.emit_event("sfx", {"name": "chime", "pos": at})
+			_burst(at, Color(1.0, 0.6, 0.2) if portal == Dims.EMBER_PORTAL else Color(0.7, 0.5, 1.0), 24)
+		else:
+			Events.emit_event("toast", {"text": "Strike the inside of a basalt frame (2×3 opening or larger)" if portal == Dims.EMBER_PORTAL
+				else "Use it on the inside of an ember brick frame (2×3 opening or larger)", "kind": "warn"})
+		return true
+	if id == int(Data.item_ids.get("EMBER_EFFIGY", 185)):
+		use_effigy(ix)
+		return true
+	return false
+
+## the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep
+func use_effigy(ix: Interaction) -> Mob:
+	if dim != Dims.EMBER:
+		Events.emit_event("toast", {"text": "The effigy only stirs in the Emberdeep", "kind": "warn"})
+		return null
+	for m in main.mobs.mobs:
+		if m.type == "tyrant" and m.alive():
+			Events.emit_event("toast", {"text": "The Cinder Tyrant is already here", "kind": "warn"})
+			return null
+	var p: Player = main.player
+	var d := p.look_dir()
+	var hd := Vector2(d.x, d.z)
+	hd = hd.normalized() if hd.length_squared() > 1e-4 else Vector2(0, -1)
+	var x := floori(p.position.x + hd.x * 8.0)
+	var z := floori(p.position.z + hd.y * 8.0)
+	var y := Spawner.ground_y(main.world, x, z) + 1
+	if y < 2:
+		y = floori(p.position.y)
+	_burst(Vector3(x + 0.5, y + 1.0, z + 0.5), Color(1.0, 0.5, 0.1), 40, 3.0)
+	var boss := spawn_boss("tyrant", Vector3(x + 0.5, y + 1, z + 0.5))
+	if boss != null and not p.creative:
+		ix.inv.slots[ix.selected] = null
+		ix.inv.changed()
+	return boss
+
+# ── bosses ──
+func spawn_boss(type: String, pos: Vector3) -> Mob:
+	var mm: MobManager = main.mobs
+	var m := mm.spawn(type, pos)
+	if m == null:
+		m = mm._spawn_saved(type, pos)
+	if m == null:
+		return null
+	Events.emit_event("sfx", {"name": "roar", "vol": 1.0})
+	Events.emit_event("toast", {"text": "%s awakens!" % String(m.def.get("name", type))})
+	Events.emit_event("boss_awakened", {"type": type})
+	return m
+
+## the Void Wyrm guards the Skyreach's home island until it is beaten (spawns.json "bosses")
+func _maybe_wyrm() -> void:
+	if dim != Dims.SKY or bool(bosses_beaten().get("wyrm", false)) or Game.difficulty() == "peaceful":
+		return
+	var rules: Dictionary = Data.tables.get("spawns", {})
+	for b: Dictionary in rules.get("bosses", []):
+		if String(b.get("dim", "")) != dim:
+			continue
+		var type := String(b.type)
+		var p: Vector3 = main.player.position
+		if Vector2(p.x, p.z).length() >= float(b.get("radius", 110)):
+			continue
+		var present := false
+		for m in main.mobs.mobs:
+			if m.type == type and m.dead < 1.0:
+				present = true
+		if present:
+			continue
+		var at: Array = b.get("at", [42, 54, 0])
+		spawn_boss(type, Vector3(float(at[0]), float(at[1]) * Dims.VS, float(at[2])))
+
+func _on_mob_killed(d: Dictionary) -> void:
+	var type := String(d.get("type", ""))
+	var def: Dictionary = MobManager.defs().get(type, {})
+	if not bool(def.get("boss", false)):
+		return
+	bosses_beaten()[type] = true
+	Events.emit_event("toast", {"text": "%s has fallen!" % String(def.get("name", type))})
+	Events.emit_event("sfx", {"name": "chime"})
+	Events.emit_event("sfx", {"name": "boom", "vol": 1.0})
+	main.call_deferred("save_game")
+
+## "boss_bar" for the nearest living boss within range (sent only when it changes)
+func _update_boss_bar() -> void:
+	var best: Mob = null
+	var best_d := BOSS_BAR_RANGE
+	var p: Vector3 = main.player.position
+	for m in main.mobs.mobs:
+		if not m.alive() or not bool(m.def.get("boss", false)):
+			continue
+		var dd := Vector2(m.body.pos.x - p.x, m.body.pos.z - p.z).length()
+		if dd < best_d:
+			best_d = dd
+			best = m
+	if best == null:
+		if _boss_key != "":
+			_boss_key = ""
+			Events.emit_event("boss_bar", {"visible": false})
+		return
+	var enraged: bool = best.get("enraged") == true
+	var bname := String(best.def.get("name", best.type)) + (" · enraged" if enraged else "")
+	var frac := clampf(best.hp / maxf(best.max_hp, 1.0), 0.0, 1.0)
+	var key := "%s|%d" % [bname, roundi(frac * 400.0)]
+	if key != _boss_key:
+		_boss_key = key
+		Events.emit_event("boss_bar", {"visible": true, "name": bname, "frac": frac, "type": best.type})
+
+func _burst(at: Vector3, c: Color, n: int, up := 1.5) -> void:
+	if main.mobs == null:
+		return
+	var fx: MobFx = main.mobs.fx
+	for i in n:
+		fx.add(at + Vector3(randf() - 0.5, randf() * 2.0 - 0.5, randf() - 0.5) * 0.8,
+			Vector3((randf() - 0.5) * 2.0, up * (0.5 + randf()), (randf() - 0.5) * 2.0),
+			c.lerp(Color.WHITE, randf() * 0.3), 0.7 + randf() * 0.6, 0.08 + randf() * 0.08, -1.0)
+
+# ── blocks ──
+## a solid block next to a portal going away (the frame broken) collapses the portal
+func _on_block_changed(d: Dictionary) -> void:
+	if main == null or main.world == null or traveling:
+		return
+	var old := int(d.get("old", 0))
+	var id := int(d.get("id", 0))
+	if old == id or Dims.is_portal(old) or Blocks.solid[old] == 0 or Blocks.solid[id] == 1:
+		return
+	Portals.collapse_near(main.world, d.pos)
+
+# ── sky ──
+## main._update_sky has set the Overworld's sky; in another dimension, its own replaces it
+func apply_sky(env: WorldEnvironment, sun: DirectionalLight3D, world: VoxelWorld, player: Player) -> void:
+	var e := env.environment
+	var mat := e.sky.sky_material as ProceduralSkyMaterial
+	if dim != _look_dim:
+		_look_dim = dim
+		var stars: bool = dim != Dims.OVER and bool(Dims.LOOK[dim].stars)
+		mat.sky_cover = _star_texture() if stars else null
+		mat.sky_cover_modulate = Color(1, 1, 1, 0.9)
+		sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY if dim == Dims.OVER else DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	if dim == Dims.OVER:
+		sun.visible = true
+		return
+	var L: Dictionary = Dims.LOOK[dim]
+	Game.daylight = float(L.daylight)
+	mat.sky_top_color = L.top
+	mat.sky_horizon_color = L.horizon
+	mat.ground_horizon_color = L.horizon
+	mat.ground_bottom_color = L.horizon if dim == Dims.EMBER else L.top
+	e.ambient_light_energy = 0.6
+	world.set_ambient(L.ambient)
+	var energy := float(L.light_energy)
+	sun.visible = energy > 0.0
+	if energy > 0.0:
+		var dir: Vector3 = (L.light_dir as Vector3).normalized()
+		sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.FORWARD if absf(dir.y) > 0.99 else Vector3.UP)
+		sun.light_color = L.light
+		sun.light_energy = energy
+	if player != null and player.head_in_water:
+		return
+	e.fog_light_color = L.fog
+	var far := float(world.render_distance * Blocks.CS)
+	e.fog_depth_begin = far * float(L.fog_near)
+	e.fog_depth_end = far * float(L.fog_far)
+
+## a starfield for the Skyreach (equirectangular, made once)
+func _star_texture() -> Texture2D:
+	if _stars != null:
+		return _stars
+	var img := Image.create(2048, 1024, false, Image.FORMAT_RGB8)
+	img.fill(Color(0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	for i in 7000:
+		var x := rng.randi_range(0, 2047)
+		var y := rng.randi_range(0, 1023)
+		var b := pow(rng.randf(), 4.0)
+		var tint := Color(0.85 + rng.randf() * 0.15, 0.8 + rng.randf() * 0.15, 1.0)
+		img.set_pixel(x, y, tint * (0.2 + b * 0.8))
+		if b > 0.85 and x < 2047 and y < 1023:
+			# a few bright ones get a little more body
+			img.set_pixel(x + 1, y, tint * 0.4)
+			img.set_pixel(x, y + 1, tint * 0.4)
+	_stars = ImageTexture.create_from_image(img)
+	return _stars

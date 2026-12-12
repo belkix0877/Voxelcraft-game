@@ -18,6 +18,7 @@ var _pending_thunder := -1.0
 var _rain_fx: CPUParticles3D
 var _snow_fx: CPUParticles3D
 var _clouds: MeshInstance3D
+var overworld := true      # set by main: other dimensions have no weather, clouds or birds (the overworld's keeps turning)
 var _cloud_mat: ShaderMaterial
 var _amb_t := 0.0
 var _cold := false
@@ -121,7 +122,7 @@ func update(dt: float, simulating: bool) -> void:
 			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
 		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
-		if rain > 0.85 and Game.is_playing():
+		if rain > 0.85 and Game.is_playing() and overworld:
 			_thunder_t -= dt
 			if _thunder_t <= 0.0:
 				_thunder_t = 25.0 + randf() * 50.0
@@ -129,7 +130,7 @@ func update(dt: float, simulating: bool) -> void:
 				_pending_thunder = 0.4 + randf() * 1.6
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
-			if _pending_thunder <= 0.0:
+			if _pending_thunder <= 0.0 and overworld:
 				Events.emit_event("sfx", {"name": "thunder", "vol": 0.9})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
@@ -140,12 +141,13 @@ func update(dt: float, simulating: bool) -> void:
 		var b := world.gen.biome_at(floori(eye.x), floori(eye.z))
 		_cold = b == WorldGen.BIOME_SNOWY or b == WorldGen.BIOME_TAIGA or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0)
 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
-	var showing := rain > 0.12 and sky >= 14.0 and not player.head_in_water
+	var showing := overworld and rain > 0.12 and sky >= 14.0 and not player.head_in_water
 	_rain_fx.emitting = showing and not _cold
 	_snow_fx.emitting = showing and _cold
 	_rain_fx.global_position = eye + Vector3(0, 9, 0) + player.vel * 0.4
 	_snow_fx.global_position = eye + Vector3(0, 8, 0)
 	# clouds drift east; greyer and fuller in rain, dim at night
+	_clouds.visible = overworld and bool(Settings.get_value("clouds"))
 	if _clouds.visible:
 		_clouds.global_position = Vector3(snappedf(eye.x, 12.0), 120.0, snappedf(eye.z, 12.0))
 		var t := Time.get_ticks_msec() / 1000.0
@@ -158,6 +160,10 @@ func update(dt: float, simulating: bool) -> void:
 	if _amb_t <= 0.0:
 		_amb_t = 0.2
 		Events.emit_event("audio_ambient", _ambient(eye, sky))
+
+## the rain the player sees and hears (none outside the overworld)
+func visible_rain() -> float:
+	return rain if overworld else 0.0
 
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
 	var outdoor := clampf((sky - 6.0) / 9.0, 0.0, 1.0)
@@ -175,5 +181,5 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 					lava += 1
 				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 					water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": rain, "lava": clampf(lava / 6.0, 0.0, 1.0),
+	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
 		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y}
