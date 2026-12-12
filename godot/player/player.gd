@@ -13,6 +13,8 @@ var camera: Camera3D
 var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
 var sim = null                  # WorldSim: liquid currents
+var view_mode := 0              # 0 first person, 1 behind, 2 in front (F5 cycles)
+const VIEW_DISTANCE := 4.0
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
@@ -74,6 +76,8 @@ func spawn_at(p: Vector3) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not Game.is_playing():
 		return
+	if event.is_action_pressed("perspective"):
+		view_mode = (view_mode + 1) % 3
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var s: float = float(Settings.get_value("sensitivity")) * 0.01
 		var inv := -1.0 if Settings.get_value("invert_y") else 1.0
@@ -232,6 +236,16 @@ func _process(dt: float) -> void:
 		bob_y = sin(bob * 2.0) * 0.035
 	camera.position = Vector3(0, _eye_smooth + bob_y, 0)
 	camera.rotation = Vector3(pitch, yaw, 0)
+	if view_mode != 0:
+		# third person: the camera backs away from the eye (or stands in front, looking back), stopping short of blocks
+		var eye := global_position + Vector3(0, _eye_smooth, 0)
+		var dir := look_dir()
+		var away := -dir if view_mode == 1 else dir
+		var hit := world.raycast(eye, away, VIEW_DISTANCE + 0.3)
+		var dist := VIEW_DISTANCE if hit.is_empty() else maxf(0.3, float(hit.dist) - 0.3)
+		camera.global_position = eye + away * dist
+		if view_mode == 2:
+			camera.rotation = Vector3(-pitch, yaw + PI, 0)
 	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if sprinting else 1.0)
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
 

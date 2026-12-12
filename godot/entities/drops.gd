@@ -68,6 +68,8 @@ func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -
 	var node := Node3D.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = _mesh_for(int(stack.id))
+	if ItemMesh.is_flat(int(stack.id)):
+		mesh.scale = Vector3.ONE * SIZE_ITEM
 	mesh.material_override = _materials[15]
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mesh)
@@ -239,10 +241,10 @@ func _mesh_for(id: int) -> Mesh:
 	if _meshes.has(id):
 		return _meshes[id]
 	var m: Mesh
-	if Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id):
+	if not ItemMesh.is_flat(id):
 		m = block_mesh(id, SIZE_BLOCK)
 	else:
-		m = _sprite_mesh(Data.icon_tile(id))
+		m = ItemMesh.for_item(id)   # the icon extruded into a pixel-deep slab (scaled on the node)
 	_meshes[id] = m
 	return m
 

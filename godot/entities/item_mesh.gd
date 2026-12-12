@@ -1,0 +1,79 @@
+class_name ItemMesh
+extends RefCounted
+## 3D meshes for items: blocks are small cubes with their face textures; flat items (tools, food...) are
+## their 32×32 icon extruded into a thin slab, one pixel deep — front and back faces for every opaque
+## pixel and side walls only where a pixel borders transparency. Built once per item and cached.
+## Mesh space: 1 unit tall, centred on x/z, feet at y = 0 (items stand upright facing +z).
+
+const DEPTH := 1.0 / 16.0
+static var _cache := {}
+static var _atlas_img: Image
+
+static func for_item(id: int) -> Mesh:
+	if _cache.has(id):
+		return _cache[id]
+	var m: Mesh
+	if Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id):
+		m = DropManager.block_mesh(id, 1.0)
+	else:
+		m = extruded(Data.icon_tile(id))
+	_cache[id] = m
+	return m
+
+static func is_flat(id: int) -> bool:
+	return not (Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id))
+
+static func _atlas() -> Image:
+	if _atlas_img == null:
+		var tex: Texture2D = load("res://assets/textures/atlas.png")
+		_atlas_img = tex.get_image()
+		if _atlas_img.is_compressed():
+			_atlas_img.decompress()
+	return _atlas_img
+
+## an atlas tile as a pixel-deep slab
+static func extruded(tile: int) -> Mesh:
+	var img := _atlas()
+	var px0 := (tile % 16) * 64 + 16
+	var py0 := (tile / 16) * 64 + 16
+	var n := 32
+	var solid := PackedByteArray()
+	solid.resize(n * n)
+	for y in n:
+		for x in n:
+			solid[y * n + x] = 1 if img.get_pixel(px0 + x, py0 + y).a > 0.5 else 0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var s := 1.0 / n
+	var a := float(ChunkMesher.ATLAS)
+	var z0 := -DEPTH * 0.5
+	var z1 := DEPTH * 0.5
+	for y in n:
+		for x in n:
+			if solid[y * n + x] == 0:
+				continue
+			# texture: the middle of this pixel (so neighbours never bleed in)
+			var uv := Vector2((px0 + x + 0.5) / a, (py0 + y + 0.5) / a)
+			var x0 := x * s - 0.5
+			var x1 := x0 + s
+			var y1 := 1.0 - y * s
+			var y0 := y1 - s
+			_quad(st, [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)], uv, 1.0)   # front (+z)
+			_quad(st, [Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)], uv, 0.8)   # back
+			if x == 0 or solid[y * n + x - 1] == 0:
+				_quad(st, [Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0)], uv, 0.7)
+			if x == n - 1 or solid[y * n + x + 1] == 0:
+				_quad(st, [Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1)], uv, 0.7)
+			if y == 0 or solid[(y - 1) * n + x] == 0:
+				_quad(st, [Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0)], uv, 0.95)
+			if y == n - 1 or solid[(y + 1) * n + x] == 0:
+				_quad(st, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)], uv, 0.55)
+	return st.commit()
+
+## a quad given counter-clockwise when seen from outside; drawn with Godot's clockwise front faces
+static func _quad(st: SurfaceTool, p: Array, uv: Vector2, shade: float) -> void:
+	var c := Color(shade, shade, shade)
+	for k in [0, 2, 1, 0, 3, 2]:
+		st.set_color(c)
+		st.set_uv(uv)
+		st.add_vertex(p[k])

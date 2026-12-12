@@ -261,6 +261,7 @@ func _break(dt: float) -> void:
 	if _break_sound <= 0.0:
 		_break_sound = 0.24
 		Events.emit_event("sfx", {"name": "dig", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5), "vol": 0.6})
+		Events.emit_event("player_swing", {})
 		if randf() < 0.5:
 			var n: Vector3 = target.normal
 			_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5) + n * 0.52, Blocks.tex[id * 4 + 1], 2)
@@ -277,6 +278,7 @@ func _break(dt: float) -> void:
 
 ## the player broke a block: tool wear, hunger, then the block comes out
 func _break_block(p: Vector3i, id: int) -> void:
+	Events.emit_event("player_swing", {})
 	Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 	var t := Items.tool_of(held())
 	var wear := 0
@@ -363,6 +365,7 @@ func _attack(m) -> void:
 	if crit:
 		dmg *= 1.5
 	_attack_cd = 0.42
+	Events.emit_event("player_swing", {})
 	mobs.hit(m, dmg, player.position, crit)
 	if info.has("tool"):
 		wear_tool(1 if info.tool.type == "sword" else 2)
@@ -561,6 +564,7 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 func _put(s: Dictionary, p: Vector3i, id: int, meta: int) -> bool:
 	if not world.set_block(p.x, p.y, p.z, id, meta):
 		return false
+	Events.emit_event("player_swing", {})
 	Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 	if not creative():
 		s.count = int(s.count) - 1

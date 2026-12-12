@@ -38,6 +38,8 @@ BUILT (please test these)
 - Creative inventory with every block and item, search and tabs.
 - Animals and monsters (pig, cow, sheep, zombie, skeleton, spider, slime) with spawning
   by day and night.
+- Your arm and the item you hold are shown in first person (they swing when you dig or hit); F5 switches
+  to the views from behind and in front, showing your character with any armor you wear.
 - Doors (open and close), ladders (climb with jump), beds (set your spawn point, sleep through the night),
   torches on walls, slabs (two make a full block).
 - World simulation: water and lava flow (and harden where they meet), sand and gravel fall, leaves decay
@@ -52,7 +54,7 @@ Stage 3 (everything the old browser version had):
   skateboard.
 - Villages, structures, trading; loot in chests found in the world.
 - The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.
-- Weather; character models for the player; held item shown in your hand; third-person view.
+- Weather.
 - Some sounds are stand-ins (eating, picking up, animal sounds).
 Stage 4 (quality of life and new features):
 - Minimap, waypoints, death-point compass, controller support, saving indicator, more tooltips,

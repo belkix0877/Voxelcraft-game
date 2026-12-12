@@ -121,8 +121,9 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
 - [x] **3b Building blocks**: doors (two-high, open/close, sounds), ladders (climbing), beds (spawn point,
       sleep through the night when no monsters are near), wall torches, slabs as half blocks (stacking into
       a double slab). (The gunsmith bench screen moved to 3d, with the guns.)
-- [ ] **3c Player presentation**: first-person hand and held item with swing/eat/place animations,
-      third-person views (F5) with the player model from characters.json and armor on it.
+- [x] **3c Player presentation**: first-person arm and 3D held item (swing, equip dip, walk bob), F5
+      third-person views (behind, in front) with the player model, worn armor and the held item; your
+      shadow in first person; dropped items are now 3D (pixel-extruded) too.
 - [ ] **3d Weapons and toys**: the gunsmith bench screen, bow and arrows for the player (charge), guns with magazines, reloading,
       aiming down sights, recoil and attachments (guns.json), skateboard with tricks.
 - [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
@@ -156,7 +157,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a–3b done, 3c next) | 3–5 rounds |
+| 3 Web-version parity | in progress (3a–3c done, 3d next) | 3–4 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 

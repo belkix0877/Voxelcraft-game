@@ -262,6 +262,11 @@ func animate(m, dt: float) -> void:
 					var swing := -sin(attack * PI) * 0.9
 					q = Quaternion(Vector3.RIGHT, sin(t * 1.3 + (0.0 if right else 1.7)) * 0.08 - sw * 0.2 * side + swing) \
 						* Quaternion(Vector3.UP, side * 0.05)
+				elif kind == "player":
+					# the right arm holds what's in hand a little forward and swings down to dig or hit
+					var hold := -0.3 if (right and bool(m.holding)) else 0.0
+					var hit_swing := -sin(attack * PI) * 1.3 if right else 0.0
+					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 			_:

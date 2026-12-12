@@ -16,6 +16,7 @@ var survival: Survival
 var drops: DropManager
 var chips: ChipEffects
 var sim: WorldSim
+var view: PlayerView
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var save: WorldSave
@@ -98,6 +99,9 @@ func _start_world(info: Dictionary) -> void:
 	interaction.sim = sim
 	player.sim = sim
 	drops.sim = sim
+	view = PlayerView.new()
+	add_child(view)
+	view.setup(player, inventory, world, survival, interaction)
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
 		add_child(mobs)
@@ -151,11 +155,11 @@ func _close_world() -> void:
 	world.shutdown()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [view, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	world = null; player = null; interaction = null; env = null; sun = null
-	drops = null; chips = null; sim = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
