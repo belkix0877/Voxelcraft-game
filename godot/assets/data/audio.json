@@ -154,24 +154,24 @@
    0.8
   ],
   "pop": [
-   "click",
-   1.7,
-   0.35
+   "syn_pop",
+   1,
+   0.55
   ],
   "eat": [
-   "step_grass",
-   1.35,
+   "syn_eat",
+   1,
    0.8
   ],
   "death": [
-   "hit",
-   0.7,
-   1.0
+   "syn_death",
+   1,
+   0.8
   ],
   "fizz": [
-   "splash",
-   1.7,
-   0.45
+   "syn_fizz",
+   1,
+   0.6
   ],
   "throw": [
    "cloth",
@@ -179,19 +179,19 @@
    0.5
   ],
   "pig": [
-   "hit",
-   1.5,
-   0.5
+   "syn_pig",
+   1,
+   0.7
   ],
   "cow": [
-   "zombie",
-   1.4,
-   0.45
+   "syn_cow",
+   1,
+   0.7
   ],
   "bow": [
-   "cloth",
-   1.6,
-   0.7
+   "syn_bow",
+   1,
+   0.8
   ],
   "arrow_hit": [
    "dig_wood",
@@ -214,19 +214,84 @@
    0.6
   ],
   "slide": [
-   "magin",
-   1.35,
+   "syn_slide",
+   1,
    0.6
   ],
   "shell": [
-   "click",
-   0.75,
+   "syn_shell",
+   1,
    0.6
   ],
   "ollie": [
-   "dig_wood",
-   1.4,
+   "syn_ollie",
+   1,
+   0.7
+  ],
+  "land": [
+   "syn_land",
+   1,
+   0.7
+  ],
+  "roll": [
+   "syn_roll",
+   1,
+   0.45
+  ],
+  "swim": [
+   "syn_swim",
+   1,
+   0.5
+  ],
+  "chime": [
+   "syn_chime",
+   1,
    0.6
+  ],
+  "drip": [
+   "syn_drip",
+   1,
+   0.35
+  ],
+  "thunder": [
+   "syn_thunder",
+   1,
+   1.0
+  ],
+  "bird": [
+   "syn_bird",
+   1,
+   0.3
+  ],
+  "cricket": [
+   "syn_cricket",
+   1,
+   0.18
+  ],
+  "villager": [
+   "syn_villager",
+   1,
+   0.7
+  ],
+  "spider": [
+   "syn_spider",
+   1,
+   0.6
+  ],
+  "skeleton": [
+   "syn_skeleton",
+   1,
+   0.6
+  ],
+  "imp": [
+   "syn_imp",
+   1,
+   0.6
+  ],
+  "fireball": [
+   "syn_fireball",
+   1,
+   0.7
   ]
  },
  "doors": {

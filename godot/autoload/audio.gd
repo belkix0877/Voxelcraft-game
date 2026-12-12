@@ -2,6 +2,12 @@ extends Node
 ## Sound effects: the recorded CC0 takes in assets/sounds (<name>_<n>.mp3), chosen by the
 ## assets/data/audio.json map. Gameplay emits "sfx" {name, mat?, pos?, vol?, pitch?} on the event bus.
 ## Random take (never the same twice in a row), slight pitch variation, 3D placement, pooled players.
+##
+## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind, cave,
+## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
+## underwater, daylight, height} from main.gd; birds by day, crickets by night, drips in caves; muffled
+## sound underwater and a cave echo; a quiet piano piece every few minutes. Synthesized sounds are made by
+## tools/synth_sounds.py.
 
 const SOUND_DIR := "res://assets/sounds/"
 const POOL_2D := 12
@@ -14,6 +20,16 @@ var players_2d: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
 var next_2d := 0
 var next_3d := 0
+# ambience
+const LOOPS := ["wind", "cave", "rain", "lava", "stream"]
+var _amb := {}                  # name -> AudioStreamPlayer
+var _amb_target := {}           # name -> linear volume
+var _amb_state := {}
+var _amb_seen := 0.0            # seconds since the last ambient update (fades out on the menu)
+var _music: AudioStreamPlayer
+var _next_music := 30.0
+var _lowpass: AudioEffectLowPassFilter
+var _reverb: AudioEffectReverb
 
 func _ready() -> void:
 	for bus in ["SFX", "Music", "Ambient"]:
@@ -30,8 +46,95 @@ func _ready() -> void:
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(p); players_3d.append(p)
 	Events.on("sfx", func(d): play(d.get("name", ""), d))
+	Events.on("audio_ambient", func(d): _amb_state = d; _amb_seen = 0.0)
+	_setup_ambience()
 	Events.on("setting_changed", func(d): if d.key in ["master", "sfx", "music", "ambient"]: apply_volumes())
 	apply_volumes()
+
+func _setup_ambience() -> void:
+	for n in LOOPS:
+		var path := "%samb_%s.ogg" % [SOUND_DIR, n]
+		if not ResourceLoader.exists(path):
+			continue
+		var st = load(path)
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		var p := AudioStreamPlayer.new()
+		p.bus = "Ambient"
+		p.stream = st
+		p.volume_db = -80.0
+		add_child(p)
+		_amb[n] = p
+		_amb_target[n] = 0.0
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
+	add_child(_music)
+	var sfx := AudioServer.get_bus_index("SFX")
+	_lowpass = AudioEffectLowPassFilter.new()
+	_lowpass.cutoff_hz = 20000.0
+	AudioServer.add_bus_effect(sfx, _lowpass)
+	_reverb = AudioEffectReverb.new()
+	_reverb.room_size = 0.6
+	_reverb.damping = 0.4
+	_reverb.wet = 0.04
+	_reverb.dry = 1.0
+	AudioServer.add_bus_effect(sfx, _reverb)
+
+func _process(dt: float) -> void:
+	_amb_seen += dt
+	var st := _amb_state
+	var in_world := _amb_seen < 1.0 and not st.is_empty()
+	var outdoor := float(st.get("outdoor", 0.0)) if in_world else 0.0
+	var depth := float(st.get("depth", 0.0)) if in_world else 0.0
+	var rain := float(st.get("rain", 0.0)) if in_world else 0.0
+	var height := float(st.get("height", 64.0))
+	var t := Time.get_ticks_msec() / 1000.0
+	_amb_target["wind"] = outdoor * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain)
+	_amb_target["cave"] = depth * 0.25
+	_amb_target["rain"] = rain * (0.08 + outdoor * 0.25)
+	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
+	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
+	for n in _amb:
+		var p: AudioStreamPlayer = _amb[n]
+		var cur := db_to_linear(p.volume_db) if p.volume_db > -79.0 else 0.0
+		var want: float = _amb_target[n] * 2.5
+		cur += (want - cur) * minf(1.0, dt / 0.6)
+		p.volume_db = linear_to_db(maxf(cur, 0.00001))
+		if cur > 0.001 and not p.playing:
+			p.play(randf() * 6.0)
+		elif cur <= 0.001 and p.playing:
+			p.stop()
+	if _amb.has("wind"):
+		(_amb.wind as AudioStreamPlayer).pitch_scale = 0.85 + sin(t * 0.3) * 0.1 + clampf(height / 300.0, 0.0, 0.4)
+	if not in_world:
+		_lowpass.cutoff_hz = 20000.0
+		_reverb.wet = 0.04
+		if _music.playing and _music.volume_db > -40.0:
+			_music.volume_db -= dt * 20.0
+		elif _music.playing:
+			_music.stop()
+		_next_music = 30.0 + randf() * 30.0
+		return
+	# muffled underwater, echo in caves
+	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if st.get("underwater", false) else 20000.0, minf(1.0, dt * 12.0))
+	_reverb.wet = lerpf(_reverb.wet, 0.04 + depth * 0.4, minf(1.0, dt * 2.0))
+	# one-shots: drips in caves, birds by day, crickets at night
+	var quiet := outdoor > 0.7 and rain < 0.2 and not st.get("underwater", false)
+	var daylight := float(st.get("daylight", 1.0))
+	if depth > 0.5 and randf() < dt * 0.25:
+		play("drip", {"vol": 0.5 + randf() * 0.5})
+	if quiet and daylight > 0.6 and randf() < dt * 0.22:
+		play("bird", {"vol": 0.6 + randf() * 0.6})
+	if quiet and daylight < 0.3 and randf() < dt * 0.5:
+		play("cricket", {"vol": 0.6 + randf() * 0.6})
+	# music: a quiet piece now and then
+	_next_music -= dt
+	if _next_music <= 0.0 and takes.has("music"):
+		var list: Array = takes.music
+		_music.stream = list[randi() % list.size()]
+		_music.volume_db = linear_to_db(0.8)
+		_music.play()
+		_next_music = _music.stream.get_length() + 90.0 + randf() * 150.0
 
 func _load_takes() -> void:
 	var dir := DirAccess.open(SOUND_DIR)

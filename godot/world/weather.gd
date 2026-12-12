@@ -1,0 +1,179 @@
+class_name Weather
+extends Node3D
+## Weather and the sky's moving parts, ported from the web version (17_game.js updateWeather):
+##   • rain comes and goes (dry spells of 7–18 minutes, showers of 2.5–6.5), fading in and out over ~8 s;
+##     snow instead of rain in cold biomes; thunder and lightning flashes in heavy rain;
+##   • a blocky cloud layer drifting overhead (Settings: clouds);
+##   • the ambience state for the sound system ("audio_ambient": outdoors, cave depth, rain, lava, water…).
+## Rain is drawn only while you're under the open sky (it doesn't fall through roofs).
+
+var world: VoxelWorld
+var player: Player
+var rain := 0.0                 # 0..1 now
+var target := 0.0
+var timer := 400.0
+var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
+var _thunder_t := 30.0
+var _pending_thunder := -1.0
+var _rain_fx: CPUParticles3D
+var _snow_fx: CPUParticles3D
+var _clouds: MeshInstance3D
+var _cloud_mat: ShaderMaterial
+var _amb_t := 0.0
+var _cold := false
+var _cold_t := 0.0
+
+func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
+	world = w
+	player = p
+	rain = float(saved.get("rain", 0.0))
+	target = float(saved.get("target", 0.0))
+	timer = float(saved.get("timer", 300.0 + randf() * 500.0))
+	_rain_fx = _particles(false)
+	_snow_fx = _particles(true)
+	_build_clouds()
+	apply_settings()
+
+func to_dict() -> Dictionary:
+	return {"rain": snappedf(rain, 0.01), "target": target, "timer": snappedf(timer, 0.1)}
+
+func apply_settings() -> void:
+	if _clouds:
+		_clouds.visible = bool(Settings.get_value("clouds"))
+
+func _particles(snow: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 240 if snow else 520
+	p.lifetime = 5.0 if snow else 0.9
+	p.preprocess = p.lifetime
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(14, 1, 14)
+	p.direction = Vector3.DOWN
+	p.spread = 4.0 if snow else 2.0
+	p.initial_velocity_min = 1.4 if snow else 16.0
+	p.initial_velocity_max = 2.4 if snow else 21.0
+	p.gravity = Vector3(0, -0.5, 0) if snow else Vector3.ZERO
+	p.particle_flag_align_y = not snow
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.025, 0.55)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.7, 0.78, 0.95, 0.45)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	p.local_coords = false
+	p.emitting = false
+	add_child(p)
+	return p
+
+## clouds: one big plane high above the player, blocky by sampling a noise texture in 12-block cells
+func _build_clouds() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = world.world_seed
+	noise.frequency = 0.035
+	noise.fractal_octaves = 3
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = noise
+	_cloud_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_opaque;
+uniform sampler2D noise_tex : filter_nearest, repeat_enable;
+uniform vec2 offset = vec2(0.0);
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float cover = 0.55;
+varying vec2 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void fragment() {
+	vec2 cell = floor((wpos + offset) / 12.0);
+	float n = texture(noise_tex, cell / 256.0).r;
+	if (n < cover) discard;
+	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz);
+	ALBEDO = tint;
+	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, 0.9);
+}
+"""
+	_cloud_mat.shader = sh
+	_cloud_mat.set_shader_parameter("noise_tex", tex)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(640, 640)
+	_clouds = MeshInstance3D.new()
+	_clouds.mesh = plane
+	_clouds.material_override = _cloud_mat
+	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cloud_mat.render_priority = -1
+	_cloud_mat.set("transparency", 1)
+	add_child(_clouds)
+
+func update(dt: float, simulating: bool) -> void:
+	if player == null:
+		return
+	if simulating:
+		timer -= dt
+		if timer <= 0.0:
+			target = 0.0 if target > 0.0 else 1.0
+			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
+		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
+		# heavy rain brings lightning, and the thunder rolls in a moment later
+		if rain > 0.85 and Game.is_playing():
+			_thunder_t -= dt
+			if _thunder_t <= 0.0:
+				_thunder_t = 25.0 + randf() * 50.0
+				flash = 1.0
+				_pending_thunder = 0.4 + randf() * 1.6
+		if _pending_thunder > 0.0:
+			_pending_thunder -= dt
+			if _pending_thunder <= 0.0:
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.9})
+	flash = maxf(0.0, flash - dt * 3.0)
+	var eye := player.eye_position()
+	# rain or snow, around and above the player, only under the open sky
+	_cold_t -= dt
+	if _cold_t <= 0.0:
+		_cold_t = 1.0
+		var b := world.gen.biome_at(floori(eye.x), floori(eye.z))
+		_cold = b == WorldGen.BIOME_SNOWY or b == WorldGen.BIOME_TAIGA or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0)
+	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
+	var showing := rain > 0.12 and sky >= 14.0 and not player.head_in_water
+	_rain_fx.emitting = showing and not _cold
+	_snow_fx.emitting = showing and _cold
+	_rain_fx.global_position = eye + Vector3(0, 9, 0) + player.vel * 0.4
+	_snow_fx.global_position = eye + Vector3(0, 8, 0)
+	# clouds drift east; greyer and fuller in rain, dim at night
+	if _clouds.visible:
+		_clouds.global_position = Vector3(snappedf(eye.x, 12.0), 120.0, snappedf(eye.z, 12.0))
+		var t := Time.get_ticks_msec() / 1000.0
+		_cloud_mat.set_shader_parameter("offset", Vector2(t * 1.2, 0.0))
+		var lit := lerpf(0.12, 1.0, Game.daylight) * lerpf(1.0, 0.62, rain)
+		_cloud_mat.set_shader_parameter("tint", Color(lit, lit, lit * 1.02))
+		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
+	# the soundscape
+	_amb_t -= dt
+	if _amb_t <= 0.0:
+		_amb_t = 0.2
+		Events.emit_event("audio_ambient", _ambient(eye, sky))
+
+func _ambient(eye: Vector3, sky: float) -> Dictionary:
+	var outdoor := clampf((sky - 6.0) / 9.0, 0.0, 1.0)
+	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
+	var lava := 0
+	var water := 0
+	var x := floori(eye.x)
+	var y := floori(eye.y)
+	var z := floori(eye.z)
+	for dy in range(-4, 3, 2):
+		for dz in range(-6, 7, 2):
+			for dx in range(-6, 7, 2):
+				var id := world.get_block(x + dx, y + dy, z + dz)
+				if id == Blocks.LAVA:
+					lava += 1
+				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
+					water += 1     # flowing water babbles; still lakes are quiet
+	return {"outdoor": outdoor, "depth": depth, "rain": rain, "lava": clampf(lava / 6.0, 0.0, 1.0),
+		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y}
