@@ -17,6 +17,8 @@ var air := MAX_AIR
 var spawn_point := Vector3.ZERO     # feet position to respawn at (a bed may move it in stage 3)
 var last_death := {}                # {x, y, z} or {}
 var dead := false
+## set by Dimensions: returns true when it takes care of respawning (dying in another dimension sends you home)
+var home_hook := Callable()
 var _regen_t := 0.0
 var _drown_t := 0.0
 var _fire_t := 0.0
@@ -111,6 +113,9 @@ func _on_damage_event(d: Dictionary) -> void:
 	var opts := {"raw": bool(d.get("raw", false))}
 	if d.has("from"):
 		opts.from = d.from
+	# imps, the Tyrant and fireballs set you alight (seconds)
+	if d.has("fire") and not creative() and not dead:
+		_fire_t = maxf(_fire_t, float(d.fire))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
 
 ## takes damage; armor (unless raw) absorbs 4% per point and wears by 1. opts: raw, from (knockback source)
@@ -183,6 +188,9 @@ func respawn() -> void:
 	air = MAX_AIR
 	exhaustion = 0.0
 	_fire_t = 0.0
+	if home_hook.is_valid() and home_hook.call():
+		send_vitals(true)
+		return
 	player.spawn_at(spawn_point)
 	send_vitals(true)
 	Game.set_state(Game.State.PLAYING)

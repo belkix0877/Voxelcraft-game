@@ -152,6 +152,8 @@ func _build() -> void:
 	toasts.offset_right = -14
 	toasts.offset_bottom = -110
 	add_child(toasts)
+	# boss name and health, top centre (listens for "boss_bar" itself)
+	add_child(BossBar.new())
 	update_readouts()
 
 func _process(delta: float) -> void:

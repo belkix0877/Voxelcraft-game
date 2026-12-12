@@ -159,6 +159,14 @@ func damage_amount() -> float:
 func death_cause() -> String:
 	return CAUSES.get(type, "A creature got you.")
 
+## the boxes a blow can land on (the Void Wyrm adds its body segments)
+func hit_boxes() -> Array:
+	return [body.aabb()]
+
+## where its drops appear (bosses: at the player's feet)
+func drop_at() -> Vector3:
+	return body.pos
+
 # ── the fixed tick ──
 func tick(dt: float, c: Ctx) -> void:
 	_prev = body.pos
@@ -401,7 +409,7 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 	var before := body.pos
 	# a creature standing still on solid ground only re-checks its footing now and then
 	var resting := sp == 0.0 and kb == Vector2.ZERO and body.on_ground and not swimming and dead <= 0.0 \
-		and absf(body.vel.x) < 0.001 and absf(body.vel.z) < 0.001
+		and absf(body.vel.x) < 0.001 and absf(body.vel.z) < 0.001 and body.vel.y <= 0.0   # (not a slime taking off)
 	_rest_n = _rest_n + 1 if resting else 0
 	if resting and _rest_n % 8 != 1:
 		body.vel.y = 0.0

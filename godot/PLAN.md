@@ -102,7 +102,9 @@ world saves. Rules are ported faithfully from the web version, then polished.
 | `container_closed` | UI | `{kind}` — UI has already put grid/cursor items back (`inv.add_stack`) and set PLAYING |
 | `drop_stack` | UI, gameplay | `{stack}` — thrown from the player (overflow, or dragged out of the window) |
 | `spawn_drop` | mobs, gameplay | `{id, count, pos: Vector3, dur?: int, vel?: Vector3}` — a dropped item in the world |
-| `player_damage` | mobs, arrows | `{amount, cause, from?: Vector3, raw?: bool}` — survival applies armor and knockback |
+| `player_damage` | mobs, arrows | `{amount, cause, from?: Vector3, raw?: bool, fire?: seconds}` — survival applies armor and knockback; `fire` sets you alight (imps, the Tyrant, fireballs) |
+| `boss_bar` | dimensions | `{visible: true, name, frac, type}` / `{visible: false}` — the nearest living boss within 90 blocks (sent on change) |
+| `dimension_changed` | dimensions | `{dim: "over"/"ember"/"sky"}` — after arriving |
 | `toast`, `sfx` | anyone | as in stage 1 |
 
 A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`. A furnace is
@@ -128,8 +130,20 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       aiming down sights, recoil and attachments (guns.json), skateboard with tricks.
 - [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
       (loot.json), villagers with professions and trading (trades.json), the trade screen.
-- [ ] **3f Dimensions** (port 03_dims.js): the Emberdeep and Skyreach, portals (Ember Striker, Rift Key),
-      their mobs (imp, stalker), bosses (Cinder Tyrant, Void Wyrm) with boss bars.
+- [x] **3f Dimensions** (port 03_dims.js): the Emberdeep (`world/dim_gen_ember.gd`: lava sea, ashstone
+      hills and ridges, basalt spires, cinder shores, lava caves, ember ore, deep aetherite, glowcaps,
+      charred trees) and the Skyreach (`world/dim_gen_sky.gd`: voidstone islands with skymoss tops, the
+      home island, aetherite, skybloom trees, crystals on top and hanging below) — the web's own noise and
+      hashes (`world/web_noise.gd`, bit-exact), heights × 1.6 for the taller world; each with its sky, fog,
+      light and a starfield (Skyreach). Portals (`world/portals.gd`): Ember Striker on basalt / Rift Key on
+      ember bricks, any rectangle 2×3 to 16×16, collapse when the frame breaks, an animated translucent
+      sheet (`world/portal.gdshader`, its own mesh layer). Travel (`world/dimensions.gd`): stand in a portal
+      (swirl tint + hum, `ui/portal_overlay.gd`), each dimension saves in its own folder (`dims/<name>/`),
+      arrive at the linked portal (or one is built on safe ground); world.json keeps the dimension, last
+      positions and beaten bosses. Imp (flies, ignites), stalker (blinks), fireballs/void orbs
+      (`entities/bolt.gd`), the Cinder Tyrant (Ember Effigy, Emberdeep only; fireballs, imps, enraged
+      slam) and the Void Wyrm (Skyreach home island; 13-segment body, orbit, orbs, dives), boss bars
+      (`ui/boss_bar.gd`), loot at your feet. Dying in another dimension sends you home; the void kills.
 - [ ] **3g Atmosphere**: weather (rain, snow, thunder) and sky, clouds, post effects (bloom, light shafts)
       as options, real CC0 recordings for the stand-in sounds, ambient sounds, music.
 
@@ -157,7 +171,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a–3c done, 3d next) | 3–4 rounds |
+| 3 Web-version parity | in progress (3a–3c, 3f done; 3d, 3e, 3g to go) | 2–3 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
@@ -197,8 +211,14 @@ Notes for stage 3:
 - Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
   world was saved waits until a nearby block changes.
 - The gunsmith bench still answers with a "Not built yet" toast (player/interaction.gd LATER table) until 3d.
-- Structure chest loot (meta bits) and mob types imp/stalker/bosses/villagers slot into
-  MobManager.TYPE_SCRIPTS; arrows in flight aren't saved.
+- Structure chest loot (meta bits) and villagers slot into MobManager.TYPE_SCRIPTS (imp, stalker, tyrant,
+  wyrm are registered by Dims.register_mobs); arrows, fireballs and orbs in flight aren't saved.
+- 3f notes: a world's dimension is in world.json "dim" (missing = overworld); the overworld's files stay at
+  the top of the world folder, the others under dims/ember/ and dims/sky/ (chunks/, entities.json).
+  main.gd calls Dimensions.begin() before streaming, before_save() in save_game(), apply_sky() at the end
+  of _update_sky(); Interaction._use_item asks dims.use_item() first (keys, effigy); Survival.respawn()
+  asks home_hook. The web had no boss music; bosses roar ("roar" sfx) when they awaken and enrage.
+  The F3 screen shows the dimension biomes as numbers 10/11 (WorldGen.BIOME_NAMES has only overworld names).
 - Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);
   OpenGL/Compatibility has no instance uniforms; AtlasTexture regions don't work on 3D materials.
 Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must

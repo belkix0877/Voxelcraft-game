@@ -212,6 +212,21 @@
    "door_close",
    1.2,
    0.6
+  ],
+  "imp": [
+   "slime",
+   1.9,
+   0.55
+  ],
+  "fireball": [
+   "boom",
+   1.7,
+   0.45
+  ],
+  "chime": [
+   "metal",
+   1.8,
+   0.5
   ]
  },
  "doors": {

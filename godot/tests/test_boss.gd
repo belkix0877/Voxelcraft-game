@@ -1,0 +1,237 @@
+extends RefCounted
+## The dimensions' creatures, driven by MobManager.tick() at 60 Hz in a real Emberdeep world on a stone
+## platform in the air: imps fly at head height and set you alight; stalkers blink to you and away when
+## struck; fireballs and void orbs burst and hurt; the Cinder Tyrant hovers, throws fireballs, calls imps,
+## enrages and drops its loot at your feet; the Void Wyrm's body follows its head and can be struck;
+## the Skyreach and Emberdeep spawn groups.
+
+const DT := 1.0 / 60.0
+const R := 10
+
+var tree: SceneTree
+var world: VoxelWorld
+var mm: MobManager
+var player: Player
+var c := Vector3i.ZERO
+var damage: Array = []
+var drops: Array = []
+var _saved_info := {}
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	Dims.register_mobs()
+	_saved_info = Game.world_info
+	Game.world_info = {"rules": {"difficulty": "normal", "keep_inventory": false}, "mode": "survival"}
+	world = VoxelWorld.new(5150)
+	world.gen = Dims.make_gen(Dims.EMBER, 5150)
+	world.render_distance = 3
+	tree.root.add_child(world)
+	var spawn := world.gen.find_spawn()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		world.update(spawn, 50.0)
+		await tree.process_frame
+		var ready := true
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				if not world.is_ready_at(floori(spawn.x) + dx * 16, floori(spawn.z) + dz * 16): ready = false
+		if ready: break
+	var cx := floori(spawn.x)
+	var cz := floori(spawn.z)
+	var h := 110
+	c = Vector3i(cx, h, cz)
+	for z in range(cz - R - 2, cz + R + 3):
+		for x in range(cx - R - 2, cx + R + 3):
+			for y in range(h - 2, h + 10):
+				var inside := absi(x - cx) <= R and absi(z - cz) <= R
+				world.set_block(x, y, z, Blocks.STONE if inside and y == h else Blocks.AIR)
+	player = Player.new()           # not in the tree: a stationary target
+	player.world = world
+	player.position = _at(0, 0)
+	mm = MobManager.new()
+	tree.root.add_child(mm)
+	mm.setup(world, player)
+	mm.spawning = false
+	Events.on("player_damage", func(d): damage.append(d))
+	Events.on("spawn_drop", func(d): drops.append(d))
+
+func _at(dx: float, dz: float, dy := 0.0) -> Vector3:
+	return Vector3(c.x + 0.5 + dx, c.y + 1 + dy, c.z + 0.5 + dz)
+
+func _reset() -> void:
+	mm.clear()
+	damage.clear()
+	drops.clear()
+	Game.daylight = 0.45
+	player.creative = false
+	player.position = _at(0, 0)
+
+func _run(seconds: float, until := Callable()) -> bool:
+	for i in int(seconds / DT):
+		mm.tick(DT)
+		if until.is_valid() and until.call():
+			return true
+	return false
+
+func _hd(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+func test_imp_flies_and_ignites() -> String:
+	_reset()
+	var imp := mm.spawn("imp", _at(7, 0, 1.5))
+	if imp == null: return "couldn't spawn an imp"
+	if imp.get_script() != MobManager.TYPE_SCRIPTS["imp"]: return "the imp has no brain of its own"
+	var hit := _run(10.0, func(): return not damage.is_empty())
+	if not hit: return "the imp never struck (at %s, player %s)" % [imp.body.pos, player.position]
+	if not damage[0].has("fire"): return "the imp's blow didn't set you alight: %s" % damage[0]
+	# it flies: hovering about a block above your feet, never landing on the platform
+	if imp.body.pos.y < c.y + 1.6: return "the imp isn't flying (y %.2f, floor %d)" % [imp.body.pos.y, c.y + 1]
+	# with nobody to hunt (creative) it doesn't drop out of the air
+	player.creative = false
+	player.position = _at(0, 0)
+	var y0 := imp.body.pos.y
+	player.creative = true
+	_run(3.0)
+	if imp.body.pos.y < y0 - 1.5: return "an idle imp fell from %.1f to %.1f" % [y0, imp.body.pos.y]
+	return ""
+
+func test_stalker_blinks() -> String:
+	_reset()
+	var s := mm.spawn("stalker", _at(9.5, 9.5))
+	if s == null: return "couldn't spawn a stalker"
+	var start := s.body.pos
+	var came := _run(12.0, func(): return _hd(s.body.pos, player.position) < 4.0)
+	if not came: return "the stalker never closed in (at %s)" % s.body.pos
+	# struck: it blinks away (9 blocks out, if there's ground: the platform reaches 10)
+	var moved := false
+	for i in 5:
+		var before := s.body.pos
+		mm.hit(s, 1.0, player.position, false)
+		_run(0.1)
+		if s.body.pos.distance_to(before) > 3.0:
+			moved = true
+			break
+		_run(1.0)
+	if not moved: return "the stalker didn't blink away when struck (from %s)" % start
+	return ""
+
+func test_fireball_and_orb() -> String:
+	_reset()
+	var eye := player.eye_position()
+	Bolt.shoot(mm, "fire", eye + Vector3(6, 0, 0), eye, 12.0, 4.5)
+	if not (mm.arrows[-1] is Bolt): return "no bolt in flight"
+	_run(1.5, func(): return not damage.is_empty())
+	if damage.is_empty(): return "the fireball never hurt"
+	if float(damage[0].amount) <= 0.0 or float(damage[0].amount) > 4.5: return "fireball damage %s" % damage[0].amount
+	if not damage[0].has("fire"): return "the fireball didn't burn"
+	if mm.arrows.size() != 0: return "the fireball didn't burst"
+	damage.clear()
+	# a void orb fired wide curves in
+	Bolt.shoot(mm, "orb", eye + Vector3(7, 2, 3), eye + Vector3(0, 0, 1.5), 11.0, 5.0)   # would pass 1.6 from your chest flying straight
+	_run(3.0, func(): return not damage.is_empty())
+	if damage.is_empty(): return "the void orb never found its mark"
+	if damage[0].has("fire"): return "void orbs don't burn"
+	return ""
+
+func test_tyrant_fight() -> String:
+	_reset()
+	var t = mm.spawn("tyrant", _at(6, 0, 1))
+	if t == null: t = mm._spawn_saved("tyrant", _at(6, 0, 1))
+	if t == null: return "couldn't spawn the Tyrant"
+	var bolts := 0
+	var imps := 0
+	for i in int(9.5 / DT):
+		var before := mm.arrows.size()
+		mm.tick(DT)
+		if mm.arrows.size() > before: bolts += mm.arrows.size() - before
+		player.position = _at(0, 0)   # stand still
+	for m in mm.mobs:
+		if m.type == "imp": imps += 1
+	print("  tyrant: %d fireballs, %d imps called, hovering at %.1f above you, %d hits on you" % [bolts, imps, t.body.pos.y - player.position.y, damage.size()])
+	if bolts < 2: return "the Tyrant threw %d fireballs in 9 s" % bolts
+	if imps < 2: return "the Tyrant called %d imps" % imps
+	var above: float = t.body.pos.y - player.position.y
+	if above < 2.0 or above > 5.0: return "the Tyrant hovers %.1f above you" % above
+	if _hd(t.body.pos, player.position) < 4.0 or _hd(t.body.pos, player.position) > 12.0: return "the Tyrant keeps %.1f away" % _hd(t.body.pos, player.position)
+	if bool(t.enraged): return "enraged at full health"
+	t.hp = t.max_hp * 0.45
+	_run(0.1)
+	if not bool(t.enraged): return "not enraged below half health"
+	# enraged, it slams down near you
+	var slammed := _run(14.0, func(): return t.boss_state == "slam_down")
+	if not slammed: return "the enraged Tyrant never slammed"
+	_run(2.0)
+	# kill it: its spoils at your feet
+	drops.clear()
+	mm.hit(t, 10000.0, player.position, false)
+	var ids := {}
+	for d in drops:
+		ids[int(d.id)] = int(ids.get(int(d.id), 0)) + int(d.count)
+		if _hd(d.pos, player.position) > 1.5: return "loot landed %.1f blocks from you" % _hd(d.pos, player.position)
+	for k in ["TYRANT_HEART", "AETHER_INGOT", "EMBER_SHARD", "AMBER"]:
+		var id := int(Data.item_ids.get(k, Data.block_ids.get(k, -1)))
+		if not ids.has(id): return "no %s in the Tyrant's loot (%s)" % [k, ids]
+	if int(ids[int(Data.item_ids.TYRANT_HEART)]) != 1: return "%d hearts" % ids[int(Data.item_ids.TYRANT_HEART)]
+	_run(1.0)
+	if mm.mobs.has(t) and t.body.pos.y > c.y + 50: return "the dead Tyrant floats"
+	return ""
+
+func test_wyrm_body_follows_and_can_be_struck() -> String:
+	_reset()
+	var w = mm._spawn_saved("wyrm", Vector3(c.x + 20, c.y + 6, c.z))
+	if w == null: return "couldn't spawn the wyrm"
+	if w.segs.size() != 13: return "%d body segments" % w.segs.size()
+	if w.seg_models.size() != 13: return "%d segment models" % w.seg_models.size()
+	_run(4.0)
+	# segments trail the head about 1.3 apart
+	var prev: Vector3 = w.body.pos + Vector3(0, 0.8, 0)
+	for i in w.segs.size():
+		var d: float = prev.distance_to(w.segs[i])
+		if d > 2.2: return "segment %d is %.2f from the one in front" % [i, d]
+		prev = w.segs[i]
+	if w.segs[0].distance_to(w.segs[12]) < 6.0: return "the body is bunched up"
+	# a blow on a body segment hurts the wyrm
+	var seg: Vector3 = w.segs[6]
+	var from := seg + Vector3(0, 0, -3)
+	var r := mm.raycast(from, Vector3(0, 0, 1), 5.0)
+	if r.is_empty() or r.mob != w: return "a ray at body segment 6 missed the wyrm"
+	var hp0: float = w.hp
+	mm.hit(w, 10.0, from, false)
+	if w.hp >= hp0: return "striking the body did nothing"
+	# its orbit takes it around the home island, high up
+	var goal_y := (52.0 - 4.0) * Dims.VS
+	_run(8.0)
+	if w.body.pos.y < goal_y - 15.0 and w.boss_state == "circle": return "the wyrm circles too low (%.1f)" % w.body.pos.y
+	return ""
+
+func test_spawn_groups_per_dimension() -> String:
+	_reset()
+	var sp := Spawner.new()
+	var groups := {}
+	for g: Dictionary in sp.rules.get("groups", []):
+		for d in g.get("dims", []):
+			if not groups.has(d): groups[d] = []
+			for pair in g.get("types", []):
+				groups[d].append(String(pair[0]))
+	if not groups.get("ember", []).has("imp"): return "no imps in the Emberdeep groups"
+	if not groups.get("sky", []).has("stalker"): return "no stalkers in the Skyreach groups"
+	# the spawner fills the Emberdeep around the platform with its creatures
+	mm.spawner.dim = Dims.EMBER
+	mm.spawning = true
+	player.position = _at(0, 0)
+	_run(4.0)
+	mm.spawning = false
+	var kinds := {}
+	for m in mm.mobs:
+		kinds[m.type] = true
+	for k in kinds:
+		if not ["imp", "skeleton"].has(k): return "a %s spawned in the Emberdeep" % k
+	return ""
+
+func test_zz_teardown() -> String:
+	mm.clear()
+	mm.queue_free()
+	world.queue_free()
+	player.free()
+	Game.world_info = _saved_info
+	return ""

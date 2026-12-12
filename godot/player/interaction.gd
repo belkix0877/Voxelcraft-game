@@ -18,6 +18,7 @@ var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
+var dims = null                    # Dimensions: portal keys and the Ember Effigy (duck-typed: use_item)
 var target := {}                   # block raycast result or {}
 var mob_target = null              # mob in reach and nearer than the block, or null
 var selected := 0
@@ -403,6 +404,8 @@ func _use() -> void:
 ## items that do something to the world: buckets, hoes, bone meal. Returns true if the click was used.
 func _use_item(s: Dictionary, info: Dictionary) -> bool:
 	var id := int(s.id)
+	if dims != null and dims.use_item(self, s):
+		return true
 	var bucket := int(Data.item_ids.get("BUCKET", 0))
 	# an empty bucket scoops up a liquid source
 	if id == bucket:

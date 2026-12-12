@@ -195,14 +195,13 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	for m in mobs:
 		if not m.alive():
 			continue
-		var b := m.body
-		var c := b.pos + Vector3(0, b.height * 0.5, 0)
-		if c.distance_squared_to(origin) > (max_dist + 3.0) * (max_dist + 3.0):
-			continue
-		var t := _ray_box(origin, d, Vector3(b.pos.x - b.half_w, b.pos.y, b.pos.z - b.half_w), Vector3(b.pos.x + b.half_w, b.pos.y + b.height, b.pos.z + b.half_w))
-		if t >= 0.0 and t <= best_t:
-			best_t = t
-			best = m
+		for bx: AABB in m.hit_boxes():
+			if bx.get_center().distance_squared_to(origin) > (max_dist + 3.0) * (max_dist + 3.0):
+				continue
+			var t := _ray_box(origin, d, bx.position, bx.end)
+			if t >= 0.0 and t <= best_t:
+				best_t = t
+				best = m
 	if best == null:
 		return {}
 	return {"mob": best, "dist": best_t}
@@ -272,7 +271,7 @@ func kill(mob: Mob, drops: bool) -> void:
 				n = 0
 			if n > 0:
 				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
-					"pos": b.pos + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
+					"pos": mob.drop_at() + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
 	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.45, 0.85, 0.35) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
 	# big slimes split into little ones

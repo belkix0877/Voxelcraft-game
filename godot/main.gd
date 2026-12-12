@@ -19,6 +19,7 @@ var sim: WorldSim
 var view: PlayerView
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
+var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
@@ -107,6 +108,10 @@ func _start_world(info: Dictionary) -> void:
 		add_child(mobs)
 		mobs.setup(world, player)
 		interaction.mobs = mobs
+	# the dimension the player is in picks the world's generator and save folder (before anything streams)
+	dims = Dimensions.new()
+	add_child(dims)
+	dims.begin(self, info)
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	Game.time_of_day = time_of_day
@@ -120,7 +125,7 @@ func _start_world(info: Dictionary) -> void:
 		survival.spawn_point = spawn
 		if player.creative:
 			interaction.give_creative_palette()
-	var ed = save.load_json("entities.json")
+	var ed = world.save.load_json("entities.json")
 	if ed is Dictionary:
 		block_entities.load_data(ed.get("blocks", {}))
 		drops.load_data(ed.get("drops", []))
@@ -155,10 +160,10 @@ func _close_world() -> void:
 	world.shutdown()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [view, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [dims, view, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null
+	world = null; player = null; interaction = null; env = null; sun = null; dims = null
 	drops = null; chips = null; sim = null; view = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -168,6 +173,8 @@ func save_game() -> void:
 	if world == null or player == null or save == null or Game.state == Game.State.LOADING:
 		return
 	var t0 := Time.get_ticks_msec()
+	if dims != null:
+		dims.before_save()
 	_save_world_info()
 	if sim != null:
 		sim.settle_falling()   # falling sand/gravel lands before it is saved
@@ -176,7 +183,7 @@ func save_game() -> void:
 	var ed := {"blocks": block_entities.save_data(), "drops": drops.save_data()}
 	if mobs != null:
 		ed.mobs = mobs.save_data()
-	save.save_json("entities.json", ed)
+	world.save.save_json("entities.json", ed)   # each dimension keeps its own (dims/<name>/)
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:
@@ -214,6 +221,9 @@ func _on_sleep(d: Dictionary) -> void:
 	if world == null or _sleeping:
 		return
 	var p: Vector3i = d.pos
+	if dims != null and dims.dim != Dims.OVER:
+		Events.emit_event("toast", {"text": "Beds only work in the Overworld.", "kind": "warn"})
+		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	if Game.daylight > 0.5:
 		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
@@ -359,6 +369,8 @@ func _update_sky() -> void:
 		e.fog_depth_begin = far * 0.5
 		e.fog_depth_end = far * 0.95
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
+	if dims != null:
+		dims.apply_sky(env, sun, world, player)
 
 # ── settings ──
 func _apply_all_settings() -> void:

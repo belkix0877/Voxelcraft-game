@@ -252,7 +252,12 @@ func animate(m, dt: float) -> void:
 			"armL", "armR":
 				var right := tag == "armR"
 				var side := -1.0 if right else 1.0
-				if kind == "skeleton":
+				if kind == "tyrant":
+					# arms sway; raised overhead while casting (fireballs, calling imps)
+					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
+					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
+						* Quaternion(Vector3.BACK, side * (0.18 + cast * 0.3))
+				elif kind == "skeleton":
 					# bow arms (web pose); while drawing they follow the head's aim and the string arm pulls in
 					var aim := look_p * draw
 					q = Quaternion(Vector3.RIGHT, sin(t * 1.1 + (0.0 if right else 2.0)) * 0.05 + (0.0 if right else -0.15) + aim) \
@@ -269,6 +274,9 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+			"wingL", "wingR":
+				# imp wings beat fast
+				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
 			_:
 				if tag.begins_with("L"):
 					# spider legs: fanned out, stepping in a wave

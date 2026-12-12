@@ -17,6 +17,7 @@ uniform float block_light = 0.0;    // 0..1
 uniform float hurt = 0.0;           // red flash 0..1
 uniform float burn = 0.0;           // on fire 0..1
 uniform float fade = 1.0;           // 1 solid .. 0 gone (dithered, stays in the opaque pass)
+uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
 
 // screen-space dither threshold (interleaved gradient noise)
 float dither(vec2 p) {
@@ -35,6 +36,7 @@ void fragment() {
 	float b = clamp(block_light, 0.0, 1.0);
 	vec3 glow = sky_ambient * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
 	EMISSION = alb * glow + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;
+	EMISSION += t.rgb * smoothstep(0.5, 0.85, max(t.r, max(t.g, t.b))) * self_glow;
 }
 
 void light() {

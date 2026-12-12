@@ -177,7 +177,7 @@ func _build_offsets() -> void:
 func build() -> Array:
 	L = VoxelLight.new()
 	L.compute(chunks)
-	layers = [Layer.new(), Layer.new(), Layer.new()]
+	layers = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]   # opaque, cutout, water, portals
 	var top: int = min(center.top, CH - 1)
 	_build_padded(top)
 	_build_offsets()
@@ -464,7 +464,8 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
 
 func _box(id: int, x: int, y: int, z: int) -> void:
-	var l: Layer = layers[Blocks.layer[id]]
+	var portal := Blocks.shape[id] == Blocks.S_PORTAL
+	var l: Layer = layers[3 if portal else Blocks.layer[id]]
 	var m := center.meta[x + z * CS + y * AREA]
 	var torch := Blocks.shape[id] == Blocks.S_TORCH
 	# torches are built upright and centred, then tilted below
@@ -477,7 +478,7 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 		var nx: int = x + FDX[f]
 		var ny: int = y + FDY[f]
 		var nz: int = z + FDZ[f]
-		if on_edge and Blocks.opaque[at(nx, ny, nz)] == 1:
+		if on_edge and (Blocks.opaque[at(nx, ny, nz)] == 1 or (portal and at(nx, ny, nz) == id)):
 			continue
 		if on_edge:
 			_corners(f, nx, ny, nz, use_ao)
