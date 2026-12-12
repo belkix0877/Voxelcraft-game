@@ -38,15 +38,16 @@ BUILT (please test these)
 - Creative inventory with every block and item, search and tabs.
 - Animals and monsters (pig, cow, sheep, zombie, skeleton, spider, slime) with spawning
   by day and night.
+- World simulation: water and lava flow (and harden where they meet), sand and gravel fall, leaves decay
+  when their tree is cut, wheat grows on farmland, saplings grow into trees. Buckets, hoes, bone meal.
 - Saving: your world, inventory, furnaces, chests and dropped items are saved
   automatically every minute, when you pause, and when you quit.
 
 NOT BUILT YET (coming in later stages — not bugs)
 -------------------------------------------------
 Stage 3 (everything the old browser version had):
-- Water and lava don't flow yet; sand and gravel don't fall; leaves don't decay; crops don't grow.
 - Doors, ladders, beds (and setting your spawn point), wall torches, slabs placed as half blocks.
-- Hoes and farmland, buckets, bone meal, bow and arrows for the player, guns and the gunsmith bench,
+- Bow and arrows for the player, guns and the gunsmith bench,
   skateboard.
 - Villages, structures, trading; loot in chests found in the world.
 - The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.

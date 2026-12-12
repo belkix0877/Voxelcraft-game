@@ -113,7 +113,7 @@ A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`
 ### Stage 3 — Everything the web version had  ← in progress
 Ported from the web version (game/js), then polished. Phases, each ending with tests and screenshots:
 
-- [ ] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
+- [x] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
       (source + 7/3 flow levels, falling columns, two sources make a new one, lava + water → basalt/cobble),
       liquid surfaces meshed by level, currents push the player/items/mobs; falling sand/gravel/cinder
       (`entities/falling_block.gd`); leaf decay (player-placed leaves never decay); random ticks for crops,
@@ -156,7 +156,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a) | 4–6 rounds |
+| 3 Web-version parity | in progress (3a done, 3b next) | 4–6 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
@@ -193,7 +193,9 @@ ask for specifics). Next: stage 3 (web-version parity) — list its files first.
 Notes for stage 3:
 - Stand-in sounds in assets/data/audio.json names (pop, eat, death, fizz, pig, cow, bow...): replace with
   real CC0 recordings (kenney.nl / opengameart.org are reachable).
-- Doors, ladders, beds, wall torches, slabs, buckets, hoes are refused with a "Not built yet" toast in
+- Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
+  world was saved waits until a nearby block changes.
+- Doors, ladders, beds, wall torches, slabs are refused with a "Not built yet" toast in
   player/interaction.gd (LATER table and _place) — remove those as they get built.
 - Structure chest loot (meta bits) and mob types imp/stalker/bosses/villagers slot into
   MobManager.TYPE_SCRIPTS; arrows in flight aren't saved.
