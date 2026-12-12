@@ -261,6 +261,19 @@ static func _vignette_texture() -> GradientTexture2D:
 	t.height = 256
 	return t
 
+var _blackout: ColorRect
+
+## a full-screen fade to black and back (sleeping)
+func fade(d: Dictionary) -> void:
+	if _blackout == null:
+		_blackout = ColorRect.new()
+		_blackout.color = Color(0, 0, 0, 0)
+		_blackout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blackout.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_blackout)
+	var tw := _blackout.create_tween()
+	tw.tween_property(_blackout, "color:a", 1.0 if d.get("on", false) else 0.0, float(d.get("seconds", 1.0)))
+
 func on_debug(d: Dictionary) -> void:
 	debug_panel.visible = bool(d.get("visible", debug_panel.visible))
 	if d.has("text"):

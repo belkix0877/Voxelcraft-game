@@ -81,10 +81,45 @@ static var sounds := PackedStringArray()
 static var crop := PackedByteArray()       # 1 for crops (texture by growth stage in meta)
 static var passable := PackedByteArray()   # liquids and falling blocks can move into it (air, plants, torches)
 static var falls := PackedByteArray()      # sand, gravel, cinder: fall when unsupported
+static var shape := PackedByteArray()      # boxes that depend on meta: 1 ladder, 2 door, 3 portal, 4 torch
+static var climb := PackedByteArray()      # ladders
 static var orient := PackedByteArray()     # 0 none, 1 faces the player (meta 0-3), 2 log axis (meta 0 y, 1 x, 2 z)
 ## liquids: meta bits 0-2 = distance from a source (0 = source), bit 3 = falling
 const FALLING := 8
 const LEAF_PLAYER := 1        # leaves meta bit: placed by a player, never decays
+const DOOR_OPEN := 4          # door meta: bits 0-1 facing, bit 2 open, bit 3 top half
+const DOOR_TOP := 8
+const S_LADDER := 1
+const S_DOOR := 2
+const S_PORTAL := 3
+const S_TORCH := 4
+## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
+static var FACING_DIR := [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0)]
+
+## thin plate against one side of the cell, by facing index (ported from the web version's PLATE)
+static func _plate(t: float, f: int) -> PackedFloat32Array:
+	match f & 3:
+		0: return PackedFloat32Array([0, 0, 0, 1, 1, t])
+		1: return PackedFloat32Array([1 - t, 0, 0, 1, 1, 1])
+		2: return PackedFloat32Array([0, 0, 1 - t, 1, 1, 1])
+	return PackedFloat32Array([0, 0, 0, t, 1, 1])
+
+## the box of a block (x0 y0 z0 x1 y1 z1 in block units), which for ladders, doors, portals and wall
+## torches depends on its metadata
+static func box_of(id: int, m: int) -> PackedFloat32Array:
+	match shape[id]:
+		S_LADDER: return _plate(2.0 / 16.0, m)
+		S_DOOR: return _plate(3.0 / 16.0, ((m + 1) & 3) if (m & DOOR_OPEN) else (m & 3))
+		S_PORTAL:
+			return PackedFloat32Array([6.0 / 16, 0, 0, 10.0 / 16, 1, 1]) if (m & 1) else PackedFloat32Array([0, 0, 6.0 / 16, 1, 1, 10.0 / 16])
+		S_TORCH:
+			if m >= 1 and m <= 4:
+				# a wall torch (meta 1-4: 1 + the direction toward its wall) sits against the wall, raised a little
+				var d: Vector2i = FACING_DIR[m - 1]
+				var o := id * 6
+				return PackedFloat32Array([box[o] + d.x * 0.25, box[o + 1] + 0.2, box[o + 2] + d.y * 0.25, box[o + 3] + d.x * 0.25, box[o + 4] + 0.2, box[o + 5] + d.y * 0.25])
+	var o := id * 6
+	return box.slice(o, o + 6)
 const WHEAT_TILE := 65        # wheat0..wheat3 in the atlas
 
 static func is_liquid(id: int) -> bool:
@@ -124,7 +159,7 @@ static func face_tile(id: int, f: int, m: int) -> int:
 static func init(list: Array) -> void:
 	defs = list
 	count = list.size()
-	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient, crop, passable, falls]:
+	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient, crop, passable, falls, shape, climb]:
 		arr.resize(count)
 	tex.resize(count * 4); box.resize(count * 6); hardness.resize(count)
 	names.resize(count); sounds.resize(count)
@@ -142,6 +177,8 @@ static func init(list: Array) -> void:
 		replaceable[i] = 1 if b.replace or i == AIR else 0
 		orient[i] = 1 if b.get("facing", false) else (2 if b.get("axis", false) else 0)
 		crop[i] = 1 if m == "crop" else 0
+		shape[i] = {"ladder": S_LADDER, "door": S_DOOR, "portal": S_PORTAL, "torch": S_TORCH}.get(m, 0)
+		climb[i] = 1 if b.get("climb", false) else 0
 		falls[i] = 1 if b.get("falls", false) else 0
 		var washable := m == "cross" or m == "crop" or m == "torch"
 		passable[i] = 1 if i == AIR or (b.replace and not (m == "liquid")) or washable else 0

@@ -46,3 +46,22 @@ func test_metal_choice_writes_a_driver_this_engine_has() -> String:
 	if err != OK: return "override not written"
 	if drv != "vulkan": return "macOS driver written as '%s' (4.3 reaches Metal through Vulkan/MoltenVK)" % drv
 	return ""
+
+class _Listener extends Node:
+	var got := 0
+	func hook() -> void:
+		Events.on("test_dead_listener", func(_d): got += 1)
+
+func test_freed_listener_is_dropped() -> String:
+	var a := _Listener.new()
+	a.hook()
+	Events.emit_event("test_dead_listener", {})
+	if a.got != 1: return "listener didn't run"
+	a.free()
+	var heard := {"n": 0}
+	var fn := func(_d): heard.n += 1
+	Events.on("test_dead_listener", fn)
+	Events.emit_event("test_dead_listener", {})   # must not stop at the dead lambda
+	Events.off("test_dead_listener", fn)
+	if heard.n != 1: return "a freed listener stopped the event reaching later listeners"
+	return ""

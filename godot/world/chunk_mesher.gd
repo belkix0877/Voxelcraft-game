@@ -465,9 +465,13 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 
 func _box(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[Blocks.layer[id]]
-	var o := id * 6
-	var x0 := Blocks.box[o]; var y0 := Blocks.box[o + 1]; var z0 := Blocks.box[o + 2]
-	var x1 := Blocks.box[o + 3]; var y1 := Blocks.box[o + 4]; var z1 := Blocks.box[o + 5]
+	var m := center.meta[x + z * CS + y * AREA]
+	var torch := Blocks.shape[id] == Blocks.S_TORCH
+	# torches are built upright and centred, then tilted below
+	var bx := Blocks.box.slice(id * 6, id * 6 + 6) if torch else Blocks.box_of(id, m)
+	var x0 := bx[0]; var y0 := bx[1]; var z0 := bx[2]
+	var x1 := bx[3]; var y1 := bx[4]; var z1 := bx[5]
+	var start := l.verts.size()
 	for f in 6:
 		var on_edge := (f == 0 and x1 >= 1.0) or (f == 1 and x0 <= 0.0) or (f == 2 and y1 >= 1.0) or (f == 3 and y0 <= 0.0) or (f == 4 and z1 >= 1.0) or (f == 5 and z0 <= 0.0)
 		var nx: int = x + FDX[f]
@@ -479,7 +483,12 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 			_corners(f, nx, ny, nz, use_ao)
 		else:
 			_corners(f, x, y, z, false)
-		var r := _tile_uv(_face_tile(id, f, x, y, z))
+		if torch and f == 3:
+			continue   # nobody sees under a torch
+		var tile := _face_tile(id, f, x, y, z)
+		if Blocks.shape[id] == Blocks.S_DOOR:
+			tile = 81 if (m & Blocks.DOOR_TOP) else 80
+		var r := _tile_uv(tile)
 		var p := []
 		var uv := []
 		for k in 4:
@@ -491,3 +500,11 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 			# sample the texture where the box face sits, so small boxes show the matching part of the tile
 			uv.append(_face_uv(f, [px, py, pz], r))
 		_quad(l, p, uv, N[f], _tint(id, f, x, z), STILL, false)
+	# a wall torch (meta 1-4 = 1 + direction toward its wall): the foot rests against the wall and the
+	# head leans out from it (as in the web version)
+	if torch and m >= 1 and m <= 4:
+		var d: Vector2i = Blocks.FACING_DIR[m - 1]
+		for i in range(start, l.verts.size()):
+			var v := l.verts[i]
+			var k := 0.36 - 0.24 * ((v.y - y) / 0.625)
+			l.verts[i] = Vector3(v.x + d.x * k, v.y + 0.2, v.z + d.y * k)

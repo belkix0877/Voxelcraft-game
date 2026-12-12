@@ -16,9 +16,13 @@ func off(event: String, fn: Callable) -> void:
 
 func emit_event(event: String, data := {}) -> Dictionary:
 	if _listeners.has(event):
-		for fn in _listeners[event].duplicate():
-			if fn.is_valid():
-				fn.call(data)
+		for fn: Callable in _listeners[event].duplicate():
+			# a listener whose object was freed is dropped (a lambda stays "valid" after its owner is gone)
+			var o := fn.get_object()
+			if not fn.is_valid() or (o == null and not fn.is_custom()) or (o != null and not is_instance_valid(o)):
+				_listeners[event].erase(fn)
+				continue
+			fn.call(data)
 			if data.get("stop", false):
 				break
 	return data

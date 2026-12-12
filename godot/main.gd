@@ -37,10 +37,11 @@ func _ready() -> void:
 	_fit_window_to_dpi()
 	ui = UIRoot.new()
 	add_child(ui)
-	Events.on("play_world", func(d): _start_world(d.info))
-	Events.on("quit_to_menu", func(_d): _close_world())
-	Events.on("setting_changed", func(d): _apply_setting(d.key))
+	Events.on("play_world", _on_play_world)
+	Events.on("quit_to_menu", _on_quit_to_menu)
+	Events.on("setting_changed", _on_setting_changed)
 	Events.on("state_changed", _on_state_changed)
+	Events.on("sleep_requested", _on_sleep)
 	_apply_all_settings()
 
 ## Godot sizes windows in physical pixels, so on a Retina screen the default window would open at half
@@ -201,6 +202,48 @@ func _save_world_info() -> void:
 	info.time = time_of_day
 	info.day = day
 	Game.save_info(info)
+
+var _sleeping := false
+
+## a bed sets your spawn point; at night (with no monsters close by) you sleep through to morning
+func _on_sleep(d: Dictionary) -> void:
+	if world == null or _sleeping:
+		return
+	var p: Vector3i = d.pos
+	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
+	if Game.daylight > 0.5:
+		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
+		return
+	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
+		Events.emit_event("toast", {"text": "Spawn point set. You can't sleep with monsters nearby.", "kind": "warn"})
+		return
+	_sleeping = true
+	var my_world := world
+	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
+	await get_tree().create_timer(2.6).timeout
+	if world != my_world:
+		return
+	if time_of_day > 0.26:
+		day += 1
+	time_of_day = 0.26
+	Game.time_of_day = time_of_day
+	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
+	Events.emit_event("toast", {"text": "Good morning! Day %d" % day})
+	_sleeping = false
+
+func _on_play_world(d: Dictionary) -> void:
+	_start_world(d.info)
+
+func _on_quit_to_menu(_d: Dictionary) -> void:
+	_close_world()
+
+func _on_setting_changed(d: Dictionary) -> void:
+	_apply_setting(d.key)
+
+func _exit_tree() -> void:
+	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
+			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
+		Events.off(pair[0], pair[1])
 
 func _on_state_changed(d: Dictionary) -> void:
 	# save when the game is paused (and so before quitting from the pause menu)

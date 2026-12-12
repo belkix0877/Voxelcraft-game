@@ -16,6 +16,8 @@ var sim = null                  # WorldSim: liquid currents
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
+var hit_wall := false           # walked into something this tick (climbing ladders)
+var on_ladder := false
 var in_water := false
 var head_in_water := false
 var flying := false
@@ -152,7 +154,17 @@ func _perf__physics_process(dt: float) -> void:
 	vel.z += (wish.z * speed + cur.z - vel.z) * accel
 
 	var g := pf("gravity", 28.0)
-	if flying:
+	on_ladder = not flying and _on_climbable()
+	if on_ladder:
+		# climb with jump (or by walking into the ladder), hold sneak to stay put, otherwise slide down slowly
+		if jump or (fwd > 0.0 and hit_wall):
+			vel.y = 3.0
+		elif sneaking:
+			vel.y = 0.0
+		else:
+			vel.y = max(vel.y - g * dt, -2.2)
+		fall_start = position.y
+	elif flying:
 		var target := (8.0 if jump else 0.0) - (8.0 if (playing and Input.is_action_pressed("sneak")) else 0.0)
 		vel.y += (target - vel.y) * (1.0 - exp(-10.0 * dt))
 	elif in_water:
@@ -172,6 +184,7 @@ func _perf__physics_process(dt: float) -> void:
 
 	var was_ground := on_ground
 	var old := position
+	hit_wall = false
 	kb *= exp(-8.0 * dt)
 	_move(Vector3(0, vel.y * dt, 0))
 	_move(Vector3((vel.x + kb.x) * dt, 0, 0))
@@ -239,9 +252,8 @@ func _box_hits(p: Vector3) -> Array:
 				# chunks that haven't loaded yet are walls, so you can't walk or fly into the void
 				if y >= 0 and y < Blocks.CH and not world.is_ready_at(x, z): id = Blocks.STONE
 				if Blocks.solid[id] == 0: continue
-				var o := id * 6
-				var b := AABB(Vector3(x + Blocks.box[o], y + Blocks.box[o + 1], z + Blocks.box[o + 2]),
-					Vector3(Blocks.box[o + 3] - Blocks.box[o], Blocks.box[o + 4] - Blocks.box[o + 1], Blocks.box[o + 5] - Blocks.box[o + 2]))
+				var bx := Blocks.box_of(id, world.get_meta_at(x, y, z)) if Blocks.shape[id] == Blocks.S_DOOR else Blocks.box.slice(id * 6, id * 6 + 6)
+				var b := AABB(Vector3(x + bx[0], y + bx[1], z + bx[2]), Vector3(bx[3] - bx[0], bx[4] - bx[1], bx[5] - bx[2]))
 				if me.intersects(b): hits.append(b)
 	return hits
 
@@ -256,9 +268,11 @@ func _move(d: Vector3) -> void:
 	if d.x != 0:
 		for b in hits: position.x = (min(position.x, b.position.x - HALF_W - EPS) if d.x > 0 else max(position.x, b.end.x + HALF_W + EPS))
 		vel.x = 0
+		hit_wall = true
 	elif d.z != 0:
 		for b in hits: position.z = (min(position.z, b.position.z - HALF_W - EPS) if d.z > 0 else max(position.z, b.end.z + HALF_W + EPS))
 		vel.z = 0
+		hit_wall = true
 	else:
 		if d.y < 0:
 			for b in hits: position.y = max(position.y, b.end.y)
@@ -266,6 +280,15 @@ func _move(d: Vector3) -> void:
 		else:
 			for b in hits: position.y = min(position.y, b.position.y - HEIGHT - EPS)
 		vel.y = 0
+
+## touching a ladder anywhere along the body (corners and middle)
+func _on_climbable() -> bool:
+	var hw := HALF_W + 0.02
+	for y in range(floori(position.y), floori(position.y + HEIGHT * 0.9) + 1):
+		for o in [Vector2(-hw, -hw), Vector2(hw, -hw), Vector2(-hw, hw), Vector2(hw, hw), Vector2.ZERO]:
+			if Blocks.climb[world.get_block(floori(position.x + o.x), y, floori(position.z + o.y))] == 1:
+				return true
+	return false
 
 func _supported() -> bool:
 	return _supported_at(position)

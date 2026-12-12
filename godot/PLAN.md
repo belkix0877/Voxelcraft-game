@@ -118,12 +118,12 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       liquid surfaces meshed by level, currents push the player/items/mobs; falling sand/gravel/cinder
       (`entities/falling_block.gd`); leaf decay (player-placed leaves never decay); random ticks for crops,
       saplings (grow trees), grass spreading. Buckets (fill/empty), hoe → farmland, seeds → wheat, bone meal.
-- [ ] **3b Building blocks**: doors (two-high, open/close, sounds), ladders (climbing), beds (spawn point,
+- [x] **3b Building blocks**: doors (two-high, open/close, sounds), ladders (climbing), beds (spawn point,
       sleep through the night when no monsters are near), wall torches, slabs as half blocks (stacking into
-      a double slab), the gunsmith bench screen.
+      a double slab). (The gunsmith bench screen moved to 3d, with the guns.)
 - [ ] **3c Player presentation**: first-person hand and held item with swing/eat/place animations,
       third-person views (F5) with the player model from characters.json and armor on it.
-- [ ] **3d Weapons and toys**: bow and arrows for the player (charge), guns with magazines, reloading,
+- [ ] **3d Weapons and toys**: the gunsmith bench screen, bow and arrows for the player (charge), guns with magazines, reloading,
       aiming down sights, recoil and attachments (guns.json), skateboard with tricks.
 - [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
       (loot.json), villagers with professions and trading (trades.json), the trade screen.
@@ -156,7 +156,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a done, 3b next) | 4–6 rounds |
+| 3 Web-version parity | in progress (3a–3b done, 3c next) | 3–5 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
@@ -195,8 +195,7 @@ Notes for stage 3:
   real CC0 recordings (kenney.nl / opengameart.org are reachable).
 - Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
   world was saved waits until a nearby block changes.
-- Doors, ladders, beds, wall torches, slabs are refused with a "Not built yet" toast in
-  player/interaction.gd (LATER table and _place) — remove those as they get built.
+- The gunsmith bench still answers with a "Not built yet" toast (player/interaction.gd LATER table) until 3d.
 - Structure chest loot (meta bits) and mob types imp/stalker/bosses/villagers slot into
   MobManager.TYPE_SCRIPTS; arrows in flight aren't saved.
 - Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);

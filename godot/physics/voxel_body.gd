@@ -99,6 +99,9 @@ func _move_axis(axis: int, d: float) -> void:
 				var bx1 := x + Blocks.box[o + 3]
 				var by1 := y + Blocks.box[o + 4]
 				var bz1 := z + Blocks.box[o + 5]
+				if Blocks.shape[id] == Blocks.S_DOOR:   # doors follow their open/closed meta
+					var db := Blocks.box_of(id, c.meta[col + y * Blocks.AREA])
+					bx0 = x + db[0]; by0 = y + db[1]; bz0 = z + db[2]; bx1 = x + db[3]; by1 = y + db[4]; bz1 = z + db[5]
 				if ax1 <= bx0 or ax0 >= bx1 or ay1 <= by0 or ay0 >= by1 or az1 <= bz0 or az0 >= bz1:
 					continue
 				hit = true
@@ -136,10 +139,10 @@ func blocked_at(p: Vector3) -> bool:
 				else: id = c.blocks[col + y * Blocks.AREA]
 				if Blocks.solid[id] == 0:
 					continue
-				var o := id * 6
-				if ax1 <= x + Blocks.box[o] or ax0 >= x + Blocks.box[o + 3] \
-						or p.y + height <= y + Blocks.box[o + 1] or p.y >= y + Blocks.box[o + 4] \
-						or az1 <= z + Blocks.box[o + 2] or az0 >= z + Blocks.box[o + 5]:
+				var bb := Blocks.box_of(id, c.meta[col + y * Blocks.AREA]) if (ready and Blocks.shape[id] == Blocks.S_DOOR) else Blocks.box.slice(id * 6, id * 6 + 6)
+				if ax1 <= x + bb[0] or ax0 >= x + bb[3] \
+						or p.y + height <= y + bb[1] or p.y >= y + bb[4] \
+						or az1 <= z + bb[2] or az0 >= z + bb[5]:
 					continue
 				return true
 	return false

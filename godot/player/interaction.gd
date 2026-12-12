@@ -9,7 +9,7 @@ const REACH := 5.0
 const CRACK_STAGES := 10
 const CREATIVE_PALETTE := ["GRASS", "DIRT", "STONE", "COBBLE", "PLANKS", "LOG", "GLASS", "TORCH", "SAND"]
 ## block interactions that arrive in stage 3 (told to the player instead of silently doing nothing)
-const LATER := {"bed": "beds", "door": "doors", "gunsmith": "the gunsmith bench"}
+const LATER := {"gunsmith": "the gunsmith bench (stage 3d, with guns)"}
 
 var player: Player
 var world: VoxelWorld
@@ -300,11 +300,25 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 	if not creative() and (not by_player or Items.can_harvest(id, h)):
 		for pair in Items.block_drops(id, meta, randf(), h):
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
-	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), Blocks.tex[id * 4 + 1], 14)
+	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
 	Events.emit_event("block_broken", {"pos": p, "id": id})
+	# a door is two blocks: the other half goes with it (one door item is enough)
+	if Blocks.shape[id] == Blocks.S_DOOR:
+		var oy := p.y - 1 if (meta & Blocks.DOOR_TOP) else p.y + 1
+		if world.get_block(p.x, oy, p.z) == id:
+			world.set_block(p.x, oy, p.z, Blocks.AIR)
+	# torches and ladders hanging on this block fall off
+	for f in 4:
+		var d: Vector2i = Blocks.FACING_DIR[f]
+		var t := Vector3i(p.x - d.x, p.y, p.z - d.y)
+		if Blocks.shape[world.get_block(t.x, t.y, t.z)] == Blocks.S_TORCH and world.get_meta_at(t.x, t.y, t.z) == f + 1:
+			remove_block_at(t, false)
+		var lad := Vector3i(p.x + d.x, p.y, p.z + d.y)
+		if Blocks.shape[world.get_block(lad.x, lad.y, lad.z)] == Blocks.S_LADDER and (world.get_meta_at(lad.x, lad.y, lad.z) & 3) == f:
+			remove_block_at(lad, false)
 	var above := world.get_block(p.x, p.y + 1, p.z)
 	var sup = Data.blocks[above].get("support") if above != Blocks.AIR else null
-	if sup != null and not (sup is String and (sup == "wall" or sup == "door")):
+	if sup != null and not (sup is String and sup == "wall"):
 		if not (sup is String and sup == "attach" and world.get_meta_at(p.x, p.y + 1, p.z) != 0):
 			remove_block_at(p + Vector3i(0, 1, 0), false)
 
@@ -472,8 +486,12 @@ func _interact(kind: String, p: Vector3i) -> void:
 		"chest":
 			Events.emit_event("sfx", {"name": "chest_open", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 			open_container("chest", block_entities.chest_at(p))
+		"door":
+			toggle_door(p)
+		"bed":
+			Events.emit_event("sleep_requested", {"pos": p})
 		_:
-			Events.emit_event("toast", {"text": "Not built yet: %s (stage 3)" % LATER.get(kind, kind)})
+			Events.emit_event("toast", {"text": "Not built yet: %s" % LATER.get(kind, kind)})
 
 ## facing meta pointing back at the player: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
 static func facing_from_yaw(yaw: float) -> int:
@@ -491,12 +509,17 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 			return
 	var def: Dictionary = Data.blocks[id]
 	var sup = def.get("support")
-	if (sup is String and (sup == "wall" or sup == "door")) or def.get("model") == "bed":
-		Events.emit_event("toast", {"text": "Not built yet: placing %s (stage 3)" % String(def.name).to_lower()})
-		return
 	var tp: Vector3i = target.pos
 	var normal := Vector3i(target.normal)
 	var p: Vector3i = tp + normal
+	# a slab on top of the same slab makes the full block
+	var slab_of := int(def.get("slabOf", 0))
+	if slab_of > 0 and int(target.id) == id and normal.y == 1:
+		_put(s, tp, slab_of, 0)
+		return
+	if Blocks.shape[id] == Blocks.S_LADDER or Blocks.shape[id] == Blocks.S_DOOR:
+		_place_special(s, id, tp, normal)
+		return
 	# replaceable blocks (tall grass, water) are placed into directly
 	if Blocks.replaceable[int(target.id)] == 1:
 		p = tp
@@ -510,28 +533,89 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 			if int(b) == below: ok = true
 		if not ok:
 			return
-	if (sup is String and sup == "attach") or Blocks.model[id] == Blocks.M_CROSS:
-		if Blocks.solid[below] == 0:
+	var meta := 0
+	if sup is String and sup == "attach":
+		# torches stand on top of a block or hang on the side of one (meta 1-4: 1 + direction to the wall)
+		if normal.y == 1 and Blocks.solid[below] == 1:
+			meta = 0
+		elif normal.y == 0 and Blocks.solid[int(target.id)] == 1:
+			meta = 1 + Blocks.FACING_DIR.find(Vector2i(-normal.x, -normal.z))
+		else:
 			return
+	elif Blocks.model[id] == Blocks.M_CROSS and Blocks.solid[below] == 0:
+		return
 	# never inside yourself
 	if Blocks.solid[id] == 1:
 		var me := AABB(player.position - Vector3(Player.HALF_W, 0, Player.HALF_W), Vector3(Player.HALF_W * 2, Player.HEIGHT, Player.HALF_W * 2))
 		if me.intersects(AABB(Vector3(p), Vector3.ONE)):
 			return
-	var meta := 0
 	if Blocks.orient[id] == 1:
 		meta = facing_from_yaw(player.yaw)
 	elif Blocks.orient[id] == 2:
 		meta = 1 if normal.x != 0 else (2 if normal.z != 0 else 0)
 	if Items.is_leaves(id):
 		meta = Blocks.LEAF_PLAYER   # leaves you place never decay
-	if world.set_block(p.x, p.y, p.z, id, meta):
-		Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
-		if not creative():
-			s.count = int(s.count) - 1
-			if int(s.count) <= 0:
-				inv.slots[selected] = null
-			inv.changed()
+	_put(s, p, id, meta)
+
+## sets the block, plays its sound and uses one item from the held stack
+func _put(s: Dictionary, p: Vector3i, id: int, meta: int) -> bool:
+	if not world.set_block(p.x, p.y, p.z, id, meta):
+		return false
+	Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+	if not creative():
+		s.count = int(s.count) - 1
+		if int(s.count) <= 0:
+			inv.slots[selected] = null
+		inv.changed()
+	return true
+
+func _free(p: Vector3i) -> bool:
+	var c := world.get_block(p.x, p.y, p.z)
+	return p.y >= 0 and p.y < Blocks.CH and (c == Blocks.AIR or (Blocks.replaceable[c] == 1 and not Blocks.is_liquid(c)))
+
+func _overlaps_player(p: Vector3i) -> bool:
+	var me := AABB(player.position - Vector3(Player.HALF_W, 0, Player.HALF_W), Vector3(Player.HALF_W * 2, Player.HEIGHT, Player.HALF_W * 2))
+	return me.intersects(AABB(Vector3(p), Vector3.ONE))
+
+## ladders hang on the side of an opaque block; doors are two blocks tall on solid ground
+func _place_special(s: Dictionary, id: int, tp: Vector3i, normal: Vector3i) -> void:
+	var p := tp + normal
+	if Blocks.replaceable[int(target.id)] == 1 and not Blocks.is_liquid(int(target.id)):
+		p = tp
+	if not _free(p):
+		return
+	if Blocks.shape[id] == Blocks.S_LADDER:
+		if normal.y != 0 or Blocks.opaque[int(target.id)] == 0:
+			return
+		var f := Blocks.FACING_DIR.find(Vector2i(normal.x, normal.z))
+		if f < 0:
+			return
+		if world.get_block(p.x, p.y, p.z) != Blocks.AIR:
+			remove_block_at(p, false)
+		_put(s, p, id, f)
+		return
+	var up := p + Vector3i(0, 1, 0)
+	if not _free(up) or Blocks.solid[world.get_block(p.x, p.y - 1, p.z)] == 0:
+		return
+	if _overlaps_player(p) or _overlaps_player(up):
+		return
+	var f := facing_from_yaw(player.yaw)
+	for q in [p, up]:
+		if world.get_block(q.x, q.y, q.z) != Blocks.AIR:
+			remove_block_at(q, false)
+	world.set_block(up.x, up.y, up.z, id, f | Blocks.DOOR_TOP)
+	_put(s, p, id, f)
+
+## opens or closes both halves of a door
+func toggle_door(p: Vector3i) -> void:
+	var m := world.get_meta_at(p.x, p.y, p.z)
+	var by := p.y - 1 if (m & Blocks.DOOR_TOP) else p.y
+	var open := not (world.get_meta_at(p.x, by, p.z) & Blocks.DOOR_OPEN)
+	for yy in [by, by + 1]:
+		if world.get_block(p.x, yy, p.z) == Blocks.DOOR:
+			var mm := world.get_meta_at(p.x, yy, p.z)
+			world.set_meta_at(p.x, yy, p.z, (mm & ~Blocks.DOOR_OPEN) | (Blocks.DOOR_OPEN if open else 0))
+	Events.emit_event("sfx", {"name": "door", "open": open, "pos": Vector3(p.x + 0.5, by + 1, p.z + 0.5)})
 
 # ── particles ──
 ## a puff of little block chips (digging, breaking): drawn by ChipEffects

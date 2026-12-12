@@ -208,9 +208,9 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := fals
 func _hits_box(id: int, pos: Vector3i, origin: Vector3, dir: Vector3) -> bool:
 	if Blocks.model[id] == Blocks.M_CUBE:
 		return true
-	var o := id * 6
-	var a := Vector3(pos) + Vector3(Blocks.box[o], Blocks.box[o + 1], Blocks.box[o + 2])
-	var b := Vector3(pos) + Vector3(Blocks.box[o + 3], Blocks.box[o + 4], Blocks.box[o + 5])
+	var bx := Blocks.box_of(id, get_meta_at(pos.x, pos.y, pos.z))
+	var a := Vector3(pos) + Vector3(bx[0], bx[1], bx[2])
+	var b := Vector3(pos) + Vector3(bx[3], bx[4], bx[5])
 	if Blocks.model[id] == Blocks.M_CROSS:
 		a = Vector3(pos) + Vector3(0.15, 0, 0.15); b = Vector3(pos) + Vector3(0.85, 0.85, 0.85)
 	return AABB(a, b - a).intersects_ray(origin, dir) != null
