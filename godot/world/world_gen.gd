@@ -142,6 +142,8 @@ var _n_cave_a: FastNoiseLite
 var _n_cave_b: FastNoiseLite
 var _n_cavern: FastNoiseLite
 var _n_entrance: FastNoiseLite
+## villages and scattered structures (built into each chunk after the trees)
+var structures: Structures
 
 
 func _init(p_seed: int) -> void:
@@ -173,6 +175,7 @@ func _init(p_seed: int) -> void:
 	_n_cavern = _noise(19, 1.0 / 72.0, 2)
 	_n_entrance = _noise(20, 1.0 / 60.0, 1)
 	_load_tables()
+	structures = Structures.new(self)
 
 
 func _noise(k: int, freq: float, octaves: int) -> FastNoiseLite:
@@ -318,6 +321,18 @@ func _biome_of(col: PackedFloat32Array, h: int) -> int:
 
 func surface_height(wx: int, wz: int) -> int:
 	return _height_of(_column(float(wx), float(wz)))
+
+
+## height, biome and mountain factor of a world column: Vector3(h, biome, mtn) (structures site themselves with it)
+func column_info(wx: int, wz: int) -> Vector3:
+	var col := _column(float(wx), float(wz))
+	var h := _height_of(col)
+	return Vector3(h, _biome_of(col, h), col[C_MTN])
+
+
+## the nearest village to (x, z) within max_dist blocks, or {} (see Structures: x, z, h, style, pieces, id)
+func nearest_village(x: float, z: float, max_dist := 3000.0) -> Dictionary:
+	return structures.nearest_village(x, z, max_dist)
 
 
 ## biome at a world column (for tools, mob spawning, the F3 screen...)
@@ -480,6 +495,7 @@ func generate(chunk: Chunk) -> void:
 	_carve_caves(b, x0, z0, ylim, max_ylim)
 	_ore_veins(b, chunk.cx, chunk.cz)
 	_decorate(b, meta, x0, z0, heights, slopes, biomes, cols)
+	structures.build(chunk.cx, chunk.cz, b, meta)
 
 	chunk.blocks = b
 	chunk.meta = meta
@@ -709,11 +725,15 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 	var gz1 := floori(float(z0 + CS + M - 1) / G)
 	var gx0 := floori(float(x0 - M) / G)
 	var gx1 := floori(float(x0 + CS + M - 1) / G)
+	# villages keep their land clear of trees
+	var villages := structures.villages_near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
 	for gz in range(gz0, gz1 + 1):
 		for gx in range(gx0, gx1 + 1):
 			var px := gx * G + int(_hf(gx, 12, gz, 22) * G)
 			var pz := gz * G + int(_hf(gx, 13, gz, 23) * G)
 			if px < x0 - M or px >= x0 + CS + M or pz < z0 - M or pz >= z0 + CS + M:
+				continue
+			if not villages.is_empty() and Structures.in_village(villages, px, pz):
 				continue
 			var r := _hf(gx, 11, gz, 21)
 			if r > 0.96:

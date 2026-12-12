@@ -16,6 +16,7 @@ const OLD_DIST := 32.0
 var rules: Dictionary
 var timer := 0.0
 var dim := "over"
+var villagers := VillagerSpawner.new()
 
 func _init() -> void:
 	rules = Data.tables.get("spawns", {})
@@ -54,6 +55,8 @@ func update(dt: float, mm: MobManager) -> void:
 		return
 	timer = float(rules.get("interval", 1.0))
 	despawn(mm)
+	if dim == "over":
+		villagers.update(mm)
 	var peaceful := Game.difficulty() == "peaceful"
 	for g: Dictionary in rules.get("groups", []):
 		if not Array(g.get("dims", ["over"])).has(dim):
@@ -74,7 +77,9 @@ func despawn(mm: MobManager) -> void:
 	var peaceful := Game.difficulty() == "peaceful"
 	for m in mm.mobs.duplicate():
 		var mob: Mob = m
-		var d := Vector2(mob.body.pos.x - p.x, mob.body.pos.z - p.z).length()
+		# villagers are measured from their village, so they stay while it is near
+		var at: Vector3 = mob.call("anchor") if mob.has_method("anchor") else mob.body.pos
+		var d := Vector2(at.x - p.x, at.z - p.z).length()
 		var go := false
 		if bool(mob.def.get("boss", false)):
 			go = d > float(D.get("boss", 220))

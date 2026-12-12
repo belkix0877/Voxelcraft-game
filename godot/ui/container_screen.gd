@@ -1,6 +1,6 @@
 extends Control
 ## The container screens: the player's inventory (armor, 2×2 crafting), crafting table (3×3), furnace,
-## chest and the creative palette, with the recipe book beside the crafting grid, item tooltips and the
+## chest, a villager's trades and the creative palette, with the recipe book beside the crafting grid, item tooltips and the
 ## stack held on the mouse. UIRoot opens it on "open_container" and closes it (E, Escape, ×).
 ## The rules live in slot_logic.gd; this script builds the window, draws it and turns mouse and keys
 ## into those rules:
@@ -15,13 +15,14 @@ const ItemIcon := preload("res://ui/item_icon.gd")
 const Glyphs := preload("res://ui/glyphs.gd")
 const W := preload("res://ui/widgets.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
+const TradePanel := preload("res://ui/trade_panel.gd")
 
 const GAP := 2
 const COLS := 9
 const PALETTE_ROWS := 5
 const BOOK_COLS := 5
 const TABS := [["blocks", "Blocks"], ["tools", "Tools & combat"], ["food", "Food"], ["materials", "Materials"]]
-const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest", "gunsmith": "Gunsmith bench"}
+const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest", "gunsmith": "Gunsmith bench", "trade": "Trades"}
 
 ## the recipe book stays open or closed between screens, as the player left it
 static var book_open := false
@@ -47,6 +48,7 @@ var stats := {}                        # "health"/"hunger"/"armor" -> Label
 var flame: Gauge
 var arrow: Gauge
 var craft_arrow: Gauge
+var trades: TradePanel                 # the villager's offers (kind "trade")
 var _furnace_sig := ""
 var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels (from the events)
 var _opened_frame := -1
@@ -177,6 +179,7 @@ func _build_window() -> void:
 	flame = null
 	arrow = null
 	craft_arrow = null
+	trades = null
 	book_button = null
 	hover_view = null
 	var v := W.vbox(6)
@@ -217,6 +220,10 @@ func _build_window() -> void:
 			v.add_child(_build_furnace())
 		"chest":
 			v.add_child(_slot_grid("chest", 0, 27))
+		"trade":
+			trades = TradePanel.new(logic.inv, logic.data)
+			slot_views.append_array(trades.views)
+			v.add_child(trades)
 	if logic.kind != "inventory":
 		v.add_child(W.spacer(2))
 		v.add_child(W.label("INVENTORY", "FieldLabel"))
@@ -714,7 +721,7 @@ func refresh() -> void:
 	for v in slot_views:
 		var sv: SlotView = v
 		var k := String(sv.ref.get("k", ""))
-		if k == "pal" or k == "book" or k == "trash":
+		if k == "pal" or k == "book" or k == "trash" or k == "tcost" or k == "tget":
 			continue
 		sv.set_stack(logic.get_slot(sv.ref))
 	cursor_view.set_stack(logic.cursor)
@@ -722,6 +729,8 @@ func refresh() -> void:
 		craft_arrow.frac = 0.0 if logic.result.is_empty() else 1.0
 	_update_stats()
 	refresh_book()
+	if trades != null:
+		trades.refresh()
 	_furnace_sig = _furnace_signature()
 	_refresh_hover()
 
@@ -855,6 +864,10 @@ func press(v: SlotView, button: int, shift := false, double := false) -> void:
 	if k == "book":
 		if button == MOUSE_BUTTON_LEFT:
 			use_book_entry(v.payload, shift)
+		return
+	if k == "tcost" or k == "tget":
+		if button == MOUSE_BUTTON_LEFT and trades != null:
+			trades.do_trade(int(r.get("i", 0)), shift)
 		return
 	if double and button == MOUSE_BUTTON_LEFT and not shift and logic.cursor != null and k in ["inv", "chest", "grid", "armor", "furnace"]:
 		changed = logic.gather()

@@ -128,8 +128,13 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       guns as the web version's 3D models (hip/sights, kick, recoil, spread, headshots, magazine and shell
       reloads, inspect, flash, scope view, attachments, ammo readout), skateboard (carve, push, ollie,
       kickflip / 360 shuvit / grab with scoring and bails).
-- [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
-      (loot.json), villagers with professions and trading (trades.json), the trade screen.
+- [x] **3e Structures and villages** (`world/structures.gd`, `world/structures_loot.gd`, `entities/villager*.gd`,
+      `ui/trade_panel.gd`): villages per 240-block region (well and plaza, smithy, big house, houses, farms with
+      wheat, paths, lamp posts; oak / pine / sandstone styles by biome; levelled onto the ground; trees kept out;
+      doors, wall torches by the doors, bedrolls, furnaces, bookshelves), scattered ruins, watchtowers, desert
+      temples and dwellings, underground dungeons; chests carry a loot table in meta bits 2-5 until first opened
+      (or broken); villagers (farmer, smith, builder, shepherd, butcher) spawn at their houses, potter about,
+      face you, trade (deals fixed per house), are saved with the mobs; the trade screen; `WorldGen.nearest_village`.
 - [ ] **3f Dimensions** (port 03_dims.js): the Emberdeep and Skyreach, portals (Ember Striker, Rift Key),
       their mobs (imp, stalker), bosses (Cinder Tyrant, Void Wyrm) with boss bars.
 - [ ] **3g Atmosphere**: weather (rain, snow, thunder) and sky, clouds, post effects (bloom, light shafts)
@@ -159,7 +164,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a–3d done; 3e, 3f by agents; 3g next) | 2–3 rounds |
+| 3 Web-version parity | in progress (3a–3e done; 3f by an agent; 3g in progress) | 1–2 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 
@@ -199,8 +204,11 @@ Notes for stage 3:
 - Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
   world was saved waits until a nearby block changes.
 - The gunsmith bench still answers with a "Not built yet" toast (player/interaction.gd LATER table) until 3d.
-- Structure chest loot (meta bits) and mob types imp/stalker/bosses/villagers slot into
-  MobManager.TYPE_SCRIPTS; arrows in flight aren't saved.
+- Mob types imp/stalker/bosses slot into MobManager.TYPE_SCRIPTS (villager is registered in MobManager._init);
+  arrows in flight aren't saved.
+- 3e notes: structure layouts are cached in Structures behind a Mutex (generation threads share them); the
+  villager spawner only peeks at villages chunk generation already laid out. The villager voice is a stand-in
+  (audio.json "villager" = pitched-down sheep) until 3g. Villagers don't count toward the animal spawn cap.
 - Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);
   OpenGL/Compatibility has no instance uniforms; AtlasTexture regions don't work on 3D materials.
 Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must

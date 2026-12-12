@@ -119,7 +119,7 @@ func _process(dt: float) -> void:
 	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if st.get("underwater", false) else 20000.0, minf(1.0, dt * 12.0))
 	_reverb.wet = lerpf(_reverb.wet, 0.04 + depth * 0.4, minf(1.0, dt * 2.0))
 	# one-shots: drips in caves, birds by day, crickets at night
-	var quiet := outdoor > 0.7 and rain < 0.2 and not st.get("underwater", false)
+	var quiet: bool = outdoor > 0.7 and rain < 0.2 and not bool(st.get("underwater", false))
 	var daylight := float(st.get("daylight", 1.0))
 	if depth > 0.5 and randf() < dt * 0.25:
 		play("drip", {"vol": 0.5 + randf() * 0.5})

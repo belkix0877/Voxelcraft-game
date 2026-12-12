@@ -65,3 +65,17 @@ func test_freed_listener_is_dropped() -> String:
 	Events.off("test_dead_listener", fn)
 	if heard.n != 1: return "a freed listener stopped the event reaching later listeners"
 	return ""
+
+func test_audio_loaded() -> String:
+	# an autoload that fails to parse is silently missing: make sure the sound system is really there
+	var audio = Engine.get_main_loop().root.get_node_or_null("Audio")
+	if audio == null or not audio.has_method("play"): return "Audio autoload missing or broken"
+	if audio.takes.size() < 30: return "only %d sounds loaded" % audio.takes.size()
+	for name in ["pop", "eat", "thunder", "bird", "villager", "gun_sidearm", "step"]:
+		if name == "step":
+			if audio.recording_for("step", {"mat": "stone"}).is_empty(): return "no stone footstep"
+		elif audio.recording_for(name, {}).is_empty() or not audio.takes.has(audio.recording_for(name, {})[0]):
+			return "sound '%s' has no recording" % name
+	if not audio.takes.has("music"): return "no music"
+	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
+	return ""
