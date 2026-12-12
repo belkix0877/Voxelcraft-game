@@ -40,6 +40,10 @@ BUILT (please test these)
   by day and night.
 - Your arm and the item you hold are shown in first person (they swing when you dig or hit); F5 switches
   to the views from behind and in front, showing your character with any armor you wear.
+- Weapons and toys: the bow (hold right-click to draw, release to shoot), guns made at the gunsmith
+  bench (click to fire, right-click to aim, R to reload, V to inspect; fit a scope, extended magazine,
+  suppressor or foregrip at the bench), and the skateboard (right-click to hop on, W to push, jump to
+  ollie; in the air: click = kickflip, right-click = 360 shuvit, sneak = grab).
 - Doors (open and close), ladders (climb with jump), beds (set your spawn point, sleep through the night),
   torches on walls, slabs (two make a full block).
 - World simulation: water and lava flow (and harden where they meet), sand and gravel fall, leaves decay
@@ -50,8 +54,6 @@ BUILT (please test these)
 NOT BUILT YET (coming in later stages — not bugs)
 -------------------------------------------------
 Stage 3 (everything the old browser version had):
-- Bow and arrows for the player, guns and the gunsmith bench,
-  skateboard.
 - Villages, structures, trading; loot in chests found in the world.
 - The Emberdeep and Skyreach dimensions, portals, bosses, imps, stalkers.
 - Weather.

@@ -19,7 +19,22 @@ var inv: Inventory
 var world: VoxelWorld
 var survival: Survival
 var interaction: Interaction
+var weapons: Weapons = null
 var _held_id := -1
+var _item_base := Transform3D()    # the held item's resting pose (the bow moves from here)
+var _board: MeshInstance3D
+# guns: real-size models in a first-person rig shrunk toward the eye (same image, never cut by walls)
+const GUN_RIG_SCALE := 0.28
+var _gun_root: Node3D
+var _gun: Node3D
+var _gun_parts := {}               # body, mag, pump, att_*: MeshInstance3D
+var _gun_arm_r: MeshInstance3D
+var _gun_arm_l: MeshInstance3D
+var _gun_flash: MeshInstance3D
+var _gun_mat: ShaderMaterial
+var _gun_id := -1
+var _gun_att := ""
+var _tp_gun: Node3D
 var _swing := 1.0             # 0..1 progress of the current swing (1 = idle)
 var _equip := 0.0             # 1 → 0 while a newly selected item rises into view
 var _light_t := 0.0
@@ -126,6 +141,62 @@ func _build_first_person() -> void:
 	_fp_item.material_override = _item_mat
 	_fp_item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_rig.add_child(_fp_item)
+	_gun_mat = GunModel.flat_material()
+	_gun_root = Node3D.new()
+	_gun_root.scale = Vector3.ONE * GUN_RIG_SCALE
+	player.camera.add_child(_gun_root)
+	_gun = Node3D.new()
+	_gun_root.add_child(_gun)
+	_gun_arm_r = _mi(GunModel.arm_mesh(), _gun_mat)
+	_gun_arm_l = _mi(GunModel.arm_mesh(), _gun_mat)
+	_gun.add_child(_gun_arm_r)
+	_gun.add_child(_gun_arm_l)
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	flash_mat.vertex_color_use_as_albedo = true
+	flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	flash_mat.no_depth_test = true
+	_gun_flash = _mi(GunModel.flash_mesh(), flash_mat)
+	_gun.add_child(_gun_flash)
+	_gun_root.visible = false
+
+func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+## (re)builds the gun's parts and fitted attachments, in first person and on the third-person hand
+func _build_gun(id: int, att: Array) -> void:
+	for k in _gun_parts:
+		(_gun_parts[k] as Node).queue_free()
+	_gun_parts = {}
+	if _tp_gun != null:
+		_tp_gun.queue_free()
+	_tp_gun = Node3D.new()
+	_tp_attach.add_child(_tp_gun)
+	# web: the gun sits in the right fist, barrel forward
+	_tp_gun.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.56, 0.02)) * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, PI), Vector3.ZERO)
+	var g := GunModel.meshes(id)
+	for tag in ["body", "mag", "pump"]:
+		if g[tag] != null:
+			var fp := _mi(g[tag], _gun_mat)
+			_gun.add_child(fp)
+			_gun_parts[tag] = fp
+			var tp := _mi(g[tag], _gun_mat)
+			tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			_tp_gun.add_child(tp)
+	for k in att:
+		var am := GunModel.attachment(id, String(k))
+		if am != null:
+			var fp := _mi(am, _gun_mat)
+			_gun.add_child(fp)
+			_gun_parts["att_" + String(k)] = fp
+			_tp_gun.add_child(_mi(am, _gun_mat))
+	_gun_id = id
+	_gun_att = str(att)
 
 ## the player's right arm (from characters.json), with its shoulder pivot at the origin; faces shaded
 func _arm_mesh() -> Mesh:
@@ -245,12 +316,18 @@ func _refresh_armor() -> void:
 
 func _refresh_held(force: bool) -> void:
 	var id := _held()
-	if id == _held_id and not force:
+	var hs = interaction.held()
+	var att_changed := Guns.is_gun(hs) and str(hs.get("att", [])) != _gun_att
+	if id == _held_id and not force and not att_changed:
 		return
 	if not force:
 		_equip = 1.0
 	_held_id = id
 	_proxy.holding = id > 0
+	if _tp_gun != null and not Guns.is_gun(interaction.held()):
+		_tp_gun.queue_free()
+		_tp_gun = null
+		_gun_id = -1
 	if id <= 0:
 		_fp_item.mesh = null
 		_tp_item.mesh = null
@@ -259,7 +336,11 @@ func _refresh_held(force: bool) -> void:
 	_fp_item.mesh = m
 	_tp_item.mesh = m
 	# first person: posed in camera space just beyond the fist (−z is away from the eye)
-	if ItemMesh.is_flat(id):
+	if Guns.is_gun(hs):
+		_build_gun(id, hs.get("att", []))
+		_fp_item.mesh = null
+		_tp_item.mesh = null
+	elif ItemMesh.is_flat(id):
 		# a tool gripped in the fist: handle at the hand, head up and to the left, flat side half turned to you
 		var b := Basis(Vector3.BACK, PI * 0.16) * Basis(Vector3.RIGHT, -PI * 0.2) * Basis(Vector3.UP, -PI * 0.22)
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.13), HAND + Vector3(0.006, -0.04, -0.03))
@@ -268,11 +349,13 @@ func _refresh_held(force: bool) -> void:
 		var b := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, PI * 0.08)
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.075), HAND + Vector3(-0.008, -0.032, -0.035))
 		_tp_item.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
+	_item_base = _fp_item.transform
 
 # ── every frame ──
 func _process(dt: float) -> void:
 	if player == null:
 		return
+	_pose_board()
 	var third: bool = player.view_mode != 0
 	_fp.visible = not third and Game.state != Game.State.DEAD
 	_body.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -289,6 +372,7 @@ func _process(dt: float) -> void:
 		var level: float = maxf(maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), 0.06)
 		_arm_mat.set_shader_parameter("light_level", level)
 		_item_mat.set_shader_parameter("light_level", level)
+		_gun_mat.set_shader_parameter("light_level", level)
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = l.y / 15.0
 	_pose_first_person()
@@ -310,12 +394,125 @@ func _pose_first_person() -> void:
 	t.origin += Vector3(sin(bob) * 0.006, -absf(cos(bob)) * 0.006, 0.0) * walking
 	t.origin.y -= _equip * 0.12
 	_fp_rig.transform = t
+	_pose_weapon()
+
+## guns: from the hip toward the centre when aiming, kick back on each shot, dip and roll to reload, turn
+## over to inspect; the bow pulls back as it's drawn
+func _pose_weapon() -> void:
+	if weapons == null or _held_id <= 0:
+		return
+	var tf := _item_base
+	var gun_held := Guns.is_gun(interaction.held())
+	_gun_root.visible = gun_held and player.view_mode == 0 and _fp.visible
+	if gun_held:
+		_fp_item.visible = false
+		_fp_arm.visible = false
+		_pose_gun()
+		return
+	elif weapons.holding_bow():
+		_fp_item.visible = true
+		var dr := weapons.draw
+		tf.origin += Vector3(-0.03 * dr, 0.02 * dr, 0.035 * dr)
+		tf.basis = Basis(Vector3.BACK, -dr * 0.5) * tf.basis
+		_fp_arm.visible = true
+	else:
+		_fp_arm.visible = true
+		_fp_item.visible = true
+	_fp_item.transform = tf
+
+static func _ease(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+## the gun in first person (port of the web drawGun): hip or sights, kick, sprint carry, reload tilt with the
+## magazine dropping out and back (or the pump working shell by shell), the inspect turn, two hands, flash
+func _pose_gun() -> void:
+	var g := GunModel.meshes(_gun_id)
+	var sight: float = g.sight
+	var a := _ease(weapons.ads)
+	var k := weapons.kick
+	var bob := player.bob
+	var hx := 0.24
+	var hy := -0.22 - sight * 0.4
+	var hz := -0.42
+	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
+	var pos := Vector3(lerpf(hx, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
+		lerpf(hy, -sight, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
+		lerpf(hz, -0.3, a) + k * 0.05)
+	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09), Vector3.ZERO)
+	if player.sprinting and weapons.ads < 0.3:
+		m = m * Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -0.35), Vector3(0.04, -0.08, 0.02))
+	var mag_off := 0.0
+	var pump_off := 0.0
+	var shells: bool = Guns.spec(_gun_id).get("shells", false)
+	if weapons.reload > 0.0:
+		var p := 1.0 - weapons.reload / weapons.reload_dur
+		var tilt := _ease(minf(1.0, p * 4.0)) * _ease(minf(1.0, (1.0 - p) * 5.0))
+		m = m * Transform3D(Basis(Vector3.BACK, 0.55 * tilt) * Basis(Vector3.RIGHT, -0.3 * tilt), Vector3(0, -0.03 * tilt, 0))
+		if not shells:
+			mag_off = 0.0 if p < 0.15 else (_ease((p - 0.15) / 0.25) if p < 0.4 else (1.0 if p < 0.55 else (1.0 - _ease((p - 0.55) / 0.25) if p < 0.8 else 0.0)))
+		else:
+			pump_off = sin(p * PI) * 0.02
+	if weapons.inspect > 0.0:
+		var p := 1.0 - weapons.inspect / 2.2
+		var side := _ease(minf(1.0, p * 3.0)) * _ease(minf(1.0, (1.0 - p) * 3.0))
+		var flip := sin((p - 0.35) / 0.4 * PI) * 1.6 if (p > 0.35 and p < 0.75) else 0.0
+		m = m * Transform3D(Basis(Vector3.UP, 1.25 * side) * Basis(Vector3.BACK, flip), Vector3(-0.12 * side, 0.04 * side, 0.04 * side))
+	if weapons.pump > 0.0:
+		pump_off = sin((1.0 - weapons.pump / 0.55) * PI) * 0.09
+	_gun.transform = m
+	var mag_t := Transform3D(Basis.IDENTITY, Vector3(0, -0.22 * mag_off, 0.05 * mag_off))
+	if _gun_parts.has("mag"): (_gun_parts.mag as Node3D).transform = mag_t
+	if _gun_parts.has("att_mag"): (_gun_parts.att_mag as Node3D).transform = mag_t
+	if _gun_parts.has("pump"): (_gun_parts.pump as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, pump_off))
+	# hands: the right on the grip, the left on the fore-end (or reaching for a fresh magazine)
+	_gun_arm_r.transform = Transform3D(Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.UP, 0.28) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(0, -0.05, 0.02)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.24))
+	var fore = g.fore
+	if fore == null and weapons.reload > 0.0 and mag_off > 0.1:
+		fore = Vector3(0, -0.12 - 0.2 * mag_off, -0.08)
+	_gun_arm_l.visible = fore != null
+	if fore != null:
+		var f: Vector3 = fore
+		_gun_arm_l.transform = Transform3D(Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, -0.75) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(f.x - 0.01, f.y - 0.02, f.z + pump_off)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.26))
+	_gun_flash.visible = weapons.flash > 0.0
+	if _gun_flash.visible:
+		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * 3.0), g.muzzle)
+	# through a scope you see the scope's view, not the gun
+	if Guns.has_att(interaction.held(), "scope") and weapons.ads > 0.85:
+		_gun_root.visible = false
+
+## the skateboard under your feet while riding, spinning through tricks
+func _pose_board() -> void:
+	var riding := player.riding()
+	if not riding:
+		if _board != null:
+			_board.visible = false
+		return
+	if _board == null:
+		_board = MeshInstance3D.new()
+		_board.mesh = MobModel._model("skateboard").mesh
+		_board.material_override = _body.mat
+		add_child(_board)
+	_board.visible = true
+	var b: Dictionary = player.board
+	var basis := Basis(Vector3.UP, float(b.heading) + PI)
+	var cur = b.cur
+	if cur != null:
+		var k := clampf(float(cur.t) / float(cur.dur), 0.0, 1.0)
+		if String(cur.name) == "Kickflip":
+			basis = basis * Basis(Vector3.BACK, k * TAU)
+		else:
+			basis = basis * Basis(Vector3.UP, k * TAU)
+	elif not player.on_ground and Input.is_action_pressed("sneak"):
+		basis = basis * Basis(Vector3.RIGHT, 0.3)   # grab
+	_board.global_transform = Transform3D(basis, player.position + Vector3(0, 0.02, 0))
 
 func _pose_body(dt: float) -> void:
-	_body_root.global_position = player.position
+	var riding := player.riding()
+	_body_root.global_position = player.position + Vector3(0, 0.16 if riding else 0.0, 0)
 	_proxy.global_position = player.position
-	_proxy.yaw = player.yaw + PI
-	_proxy.hspeed = Vector2(player.vel.x, player.vel.z).length()
+	_proxy.yaw = (float(player.board.heading) + PI * 1.5) if riding else player.yaw + PI
+	_proxy.hspeed = 0.0 if riding else Vector2(player.vel.x, player.vel.z).length()
 	_proxy.vel_y = player.vel.y
 	_proxy.on_ground = player.on_ground
 	_proxy.look_at = player.eye_position() + player.look_dir() * 10.0

@@ -35,7 +35,7 @@ func open(p_kind: String, p_inv: Inventory, p_creative := false, p_data := {}) -
 	inv = p_inv
 	creative = p_creative
 	data = p_data if p_data != null else {}
-	w = 3 if kind == "table" else (2 if kind == "inventory" and not creative else 0)
+	w = 3 if (kind == "table" or kind == "gunsmith") else (2 if kind == "inventory" and not creative else 0)
 	grid = []
 	grid.resize(w * w)
 	grid.fill(null)
@@ -78,7 +78,11 @@ func set_slot(r: Dictionary, s) -> void:
 		"furnace": data[FURNACE_KEYS[i]] = s
 
 func refresh_result() -> void:
-	result = Crafting.match_recipe(grid, w) if w > 0 else {}
+	result = Crafting.match_recipe(grid, w, station()) if w > 0 else {}
+
+## which recipes this grid makes: the gunsmith bench has its own
+func station() -> String:
+	return "bench" if kind == "gunsmith" else ""
 
 ## can this stack be put into the slot? (armor only takes the matching piece, outputs take nothing)
 func accepts(r: Dictionary, s) -> bool:
@@ -241,7 +245,7 @@ func take_result(all: bool) -> bool:
 		for guard in 256:
 			if result.is_empty() or int(result.id) != id or inv.room(id) < int(result.count):
 				break
-			var left: int = move_into(Items.mk_stack(id, int(result.count)), inv.slots, _inv_order())
+			var left: int = move_into(Crafting.result_stack(result), inv.slots, _inv_order())
 			if left > 0:
 				break
 			Crafting.consume_grid(grid)
@@ -249,7 +253,7 @@ func take_result(all: bool) -> bool:
 			made += 1
 		return made > 0
 	if cursor == null:
-		cursor = Items.mk_stack(id, n)
+		cursor = Crafting.result_stack(result)
 	elif int(cursor.id) == id and Items.max_stack(id) > 1 and int(cursor.count) + n <= Items.max_stack(id) and not cursor.has("dur"):
 		cursor.count = int(cursor.count) + n
 	else:
@@ -346,7 +350,7 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 	if k == "out":
 		if hot != null or result.is_empty():
 			return false
-		inv.slots[n] = Items.mk_stack(int(result.id), int(result.count))
+		inv.slots[n] = Crafting.result_stack(result)
 		Crafting.consume_grid(grid)
 		refresh_result()
 		return true

@@ -16,6 +16,10 @@ static func fits(want, id: int) -> bool:
 
 ## the result of a w×w crafting grid (Array of stacks/null, row by row): {"id", "count", "recipe"} or {}
 static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
+	if station == "bench":
+		var fitted := fit_attachment(grid)
+		if not fitted.is_empty():
+			return fitted
 	var min_x := w
 	var min_y := w
 	var max_x := -1
@@ -76,6 +80,38 @@ static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
 			if ok:
 				return {"id": int(r.out[0]), "count": int(r.out[1]), "recipe": r}
 	return {}
+
+## the gunsmith bench fits an attachment to a gun: a gun plus one attachment it doesn't have yet gives the
+## same gun with it fitted (result has "stack": the modified gun). Scatterguns take no scope.
+static func fit_attachment(grid: Array) -> Dictionary:
+	var stacks := grid.filter(func(x): return x != null)
+	if stacks.size() != 2:
+		return {}
+	var gun = null
+	var att = null
+	for st in stacks:
+		if Guns.spec(int(st.id)).size() > 0:
+			gun = st
+		elif Items.info(int(st.id)).has("attach"):
+			att = st
+	if gun == null or att == null:
+		return {}
+	var k := String(Items.info(int(att.id)).attach)
+	var have: Array = gun.get("att", [])
+	if have.has(k) or (k == "scope" and String(Guns.spec(int(gun.id)).kind) == "scatter"):
+		return {}
+	var out: Dictionary = (gun as Dictionary).duplicate(true)
+	out.count = 1
+	var list: Array = have.duplicate()
+	list.append(k)
+	out.att = list
+	return {"id": int(gun.id), "count": 1, "stack": out}
+
+## the stack a crafting result gives (a fitted gun keeps its magazine and attachments)
+static func result_stack(r: Dictionary) -> Dictionary:
+	if r.has("stack"):
+		return (r.stack as Dictionary).duplicate(true)
+	return Items.mk_stack(int(r.id), int(r.count))
 
 ## uses up one item from every filled grid cell (after taking the result)
 static func consume_grid(grid: Array) -> void:

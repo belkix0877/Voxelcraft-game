@@ -124,8 +124,10 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
 - [x] **3c Player presentation**: first-person arm and 3D held item (swing, equip dip, walk bob), F5
       third-person views (behind, in front) with the player model, worn armor and the held item; your
       shadow in first person; dropped items are now 3D (pixel-extruded) too.
-- [ ] **3d Weapons and toys**: the gunsmith bench screen, bow and arrows for the player (charge), guns with magazines, reloading,
-      aiming down sights, recoil and attachments (guns.json), skateboard with tricks.
+- [x] **3d Weapons and toys**: the gunsmith bench (bench recipes, fitting attachments), bow (draw and release),
+      guns as the web version's 3D models (hip/sights, kick, recoil, spread, headshots, magazine and shell
+      reloads, inspect, flash, scope view, attachments, ammo readout), skateboard (carve, push, ollie,
+      kickflip / 360 shuvit / grab with scoring and bails).
 - [ ] **3e Structures and villages** (port 03_structures.js): houses, ruins, towers…, loot chests
       (loot.json), villagers with professions and trading (trades.json), the trade screen.
 - [ ] **3f Dimensions** (port 03_dims.js): the Emberdeep and Skyreach, portals (Ember Striker, Rift Key),
@@ -157,7 +159,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 |---|---|---|
 | 1 Playable core | done (play test pending) | — |
 | 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | in progress (3a–3c done, 3d next) | 3–4 rounds |
+| 3 Web-version parity | in progress (3a–3d done; 3e, 3f by agents; 3g next) | 2–3 rounds |
 | 4 QoL, features, bug testing | not started | 2–3 rounds |
 | 5 Performance, polish, ship | not started | 1–2 rounds |
 

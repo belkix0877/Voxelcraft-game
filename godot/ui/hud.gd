@@ -261,6 +261,62 @@ static func _vignette_texture() -> GradientTexture2D:
 	t.height = 256
 	return t
 
+var _ammo: Label
+
+## gun magazine / reserve, or arrows for the bow, at the bottom right
+func ammo(d: Dictionary) -> void:
+	if _ammo == null:
+		_ammo = W.label("", "HudLabel")
+		_ammo.add_theme_font_size_override("font_size", 22)
+		_ammo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ammo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_ammo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_ammo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_ammo.offset_right = -28
+		_ammo.offset_bottom = -24
+		add_child(_ammo)
+	scope(float(d.get("scope", 0.0)))
+	_ammo.visible = bool(d.get("visible", false))
+	if not _ammo.visible:
+		return
+	var reserve := int(d.get("reserve", -1))
+	var res_txt := "∞" if reserve < 0 else str(reserve)
+	if d.get("bow", false):
+		_ammo.text = "Arrows  %s" % res_txt
+	elif float(d.get("reloading", -1.0)) >= 0.0:
+		_ammo.text = "Reloading %d%%\n%d / %d   ·   %s %s" % [roundi(float(d.reloading) * 100.0), int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
+	else:
+		_ammo.text = "%d / %d\n%s %s" % [int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
+	_ammo.add_theme_color_override("font_color", Color("ff8a65") if int(d.get("mag", 1)) == 0 and not d.get("bow", false) else Color.WHITE)
+
+var _scope: Control
+
+## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring
+func scope(amount: float) -> void:
+	if _scope == null:
+		_scope = Control.new()
+		_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_scope.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_scope.draw.connect(func() -> void:
+			var sz := _scope.size
+			var r := minf(sz.x, sz.y) * 0.46
+			var c := sz * 0.5
+			var dark := Color(0, 0, 0, 0.96)
+			# the dark ring: everything outside the circle (drawn as thick arcs plus side bars)
+			_scope.draw_arc(c, r + sz.length() * 0.25, 0.0, TAU, 96, dark, sz.length() * 0.5)
+			_scope.draw_arc(c, r, 0.0, TAU, 96, Color(0, 0, 0, 0.6), 6.0)
+			var line := Color(0, 0, 0, 0.85)
+			_scope.draw_line(c - Vector2(r, 0), c - Vector2(8, 0), line, 2.0)
+			_scope.draw_line(c + Vector2(8, 0), c + Vector2(r, 0), line, 2.0)
+			_scope.draw_line(c - Vector2(0, r), c - Vector2(0, 8), line, 2.0)
+			_scope.draw_line(c + Vector2(0, 8), c + Vector2(0, r), line, 2.0)
+			_scope.draw_circle(c, 2.0, Color(0.9, 0.15, 0.1)))
+		_scope.resized.connect(_scope.queue_redraw)
+		add_child(_scope)
+	_scope.visible = amount > 0.85
+	_scope.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+
 var _blackout: ColorRect
 
 ## a full-screen fade to black and back (sleeping)

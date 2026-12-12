@@ -14,6 +14,11 @@ var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
 var sim = null                  # WorldSim: liquid currents
 var view_mode := 0              # 0 first person, 1 behind, 2 in front (F5 cycles)
+var zoom := 1.0                 # field-of-view factor (aiming down sights, drawing a bow)
+## riding the skateboard: {heading, speed, air: [trick names this jump], cur: {name, t, dur} or null, last_y}
+var board := {}
+var skate_score := 0
+const TRICK_POINTS := {"Kickflip": 100, "360 Shuvit": 120, "Grab": 60}
 const VIEW_DISTANCE := 4.0
 var yaw := 0.0
 var pitch := 0.0
@@ -58,6 +63,8 @@ func feet() -> Vector3:
 	return position
 
 func eye_height() -> float:
+	if not board.is_empty():
+		return EYE + 0.16
 	return EYE_SNEAK if sneaking else EYE
 
 func eye_position() -> Vector3:
@@ -129,7 +136,7 @@ func _perf__physics_process(dt: float) -> void:
 		strafe = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 		jump = Input.is_action_pressed("jump")
 	var want_sneak := playing and (_sneak_toggle if Settings.get_value("toggle_sneak") else Input.is_action_pressed("sneak"))
-	sneaking = want_sneak and not flying
+	sneaking = want_sneak and not flying and board.is_empty()
 	var want_sprint := playing and (_sprint_toggle if Settings.get_value("toggle_sprint") else Input.is_action_pressed("sprint"))
 	sprinting = want_sprint and fwd > 0 and not sneaking and not in_water
 	if fwd <= 0: _sprint_toggle = false
@@ -156,6 +163,11 @@ func _perf__physics_process(dt: float) -> void:
 		cur.y = 0.0
 	vel.x += (wish.x * speed + cur.x - vel.x) * accel
 	vel.z += (wish.z * speed + cur.z - vel.z) * accel
+	if not board.is_empty():
+		if in_water or flying:
+			dismount_board()
+		else:
+			_ride(dt, fwd, want_sneak)
 
 	var g := pf("gravity", 28.0)
 	on_ladder = not flying and _on_climbable()
@@ -181,7 +193,11 @@ func _perf__physics_process(dt: float) -> void:
 		air_time = 0.0 if on_ground else air_time + dt
 		var grounded := on_ground or (air_time < pf("coyoteTime", 0.1) and vel.y <= 0.0)
 		if (jump or jump_buffer > 0.0) and grounded:
-			vel.y = pf("jumpVelocity", 8.6)
+			vel.y = pf("boardJumpVelocity", 9.2) if not board.is_empty() else pf("jumpVelocity", 8.6)
+			if not board.is_empty():
+				board.air = []
+				board.cur = null
+				Events.emit_event("sfx", {"name": "ollie"})
 			air_time = 1.0
 			jump_buffer = 0.0
 	jump_buffer = max(0.0, jump_buffer - dt)
@@ -204,6 +220,12 @@ func _perf__physics_process(dt: float) -> void:
 		on_ground = true
 	if flying and on_ground and playing and Input.is_action_pressed("sneak"):
 		flying = false
+	if not board.is_empty():
+		if hit_wall and float(board.speed) > 3.0:
+			Events.emit_event("sfx", {"name": "step", "mat": "wood", "vol": 0.6})
+			board.speed = float(board.speed) * 0.2
+		if not was_ground and on_ground:
+			_board_land()
 
 	# landing, fall distance, footsteps
 	if on_ground or in_water or flying:
@@ -246,7 +268,7 @@ func _process(dt: float) -> void:
 		camera.global_position = eye + away * dist
 		if view_mode == 2:
 			camera.rotation = Vector3(-pitch, yaw + PI, 0)
-	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if sprinting else 1.0)
+	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if (sprinting or (not board.is_empty() and float(board.speed) > 7.0)) else 1.0) * zoom
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
 
 # ── collision ──
@@ -294,6 +316,74 @@ func _move(d: Vector3) -> void:
 		else:
 			for b in hits: position.y = min(position.y, b.position.y - HEIGHT - EPS)
 		vel.y = 0
+
+# ── skateboard (ported from the web version) ──
+func riding() -> bool:
+	return not board.is_empty()
+
+func mount_board() -> bool:
+	if not on_ground or in_water or flying:
+		return false
+	board = {"heading": yaw, "speed": Vector2(vel.x, vel.z).length(), "air": [], "cur": null, "last_y": position.y}
+	Events.emit_event("sfx", {"name": "step", "mat": "wood", "vol": 0.5})
+	Events.emit_event("toast", {"text": "Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab"})
+	return true
+
+func dismount_board() -> void:
+	if board.is_empty():
+		return
+	board = {}
+	Events.emit_event("sfx", {"name": "step", "mat": "wood", "vol": 0.4})
+
+func board_trick(name: String, dur: float) -> void:
+	if board.is_empty() or board.cur != null:
+		return
+	board.cur = {"name": name, "t": 0.0, "dur": dur}
+	Events.emit_event("sfx", {"name": "ollie", "vol": 0.4})
+
+func _ride(dt: float, fwd: float, grab: bool) -> void:
+	var b := board
+	if on_ground:
+		# the board carves toward where you look, builds speed as you push and coasts to a stop
+		b.heading = float(b.heading) + clampf(wrapf(yaw - float(b.heading), -PI, PI), -2.8 * dt, 2.8 * dt)
+		if fwd > 0.0: b.speed = float(b.speed) + 6.5 * dt
+		elif fwd < 0.0: b.speed = float(b.speed) - 11.0 * dt
+		b.speed = float(b.speed) - (0.45 + float(b.speed) * 0.035) * dt
+		if float(b.last_y) - position.y > 0.3:
+			b.speed = float(b.speed) + 1.2    # rolling down a step
+	b.last_y = position.y
+	b.speed = clampf(float(b.speed), 0.0, 12.0)
+	vel.x = -sin(float(b.heading)) * float(b.speed)
+	vel.z = -cos(float(b.heading)) * float(b.speed)
+	if b.cur != null:
+		b.cur.t = float(b.cur.t) + dt
+		if float(b.cur.t) >= float(b.cur.dur):
+			(b.air as Array).append(b.cur.name)
+			b.cur = null
+	if not on_ground and grab and not (b.air as Array).has("Grab"):
+		(b.air as Array).append("Grab")
+
+## landing: finish clean and score the combo, or land mid-trick and bail
+func _board_land() -> void:
+	var b := board
+	if b.cur != null and float(b.cur.t) < float(b.cur.dur) * 0.75:
+		Events.emit_event("toast", {"text": "Bailed!", "kind": "warn"})
+		Events.emit_event("sfx", {"name": "hurt", "vol": 0.5})
+		knockback(Vector3(-sin(float(b.heading)), 0, -cos(float(b.heading))) * 3.0, 0.0)   # thrown forward off the board
+		dismount_board()
+		return
+	if b.cur != null:
+		(b.air as Array).append(b.cur.name)
+		b.cur = null
+	var air: Array = b.air
+	if not air.is_empty():
+		var pts := 0
+		for n in air:
+			pts += int(TRICK_POINTS.get(n, 50))
+		pts = roundi(pts * (1.0 + 0.5 * (air.size() - 1)))
+		skate_score += pts
+		Events.emit_event("toast", {"text": "%s · +%d  (total %d)" % [" + ".join(air), pts, skate_score]})
+		b.air = []
 
 ## touching a ladder anywhere along the body (corners and middle)
 func _on_climbable() -> bool:

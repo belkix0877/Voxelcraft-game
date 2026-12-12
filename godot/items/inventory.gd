@@ -131,4 +131,11 @@ static func _clean(s):
 	var out := {"id": id, "count": int(s.count)}
 	if s.has("dur"):
 		out.dur = int(s.dur)
+	if s.has("mag"):
+		out.mag = int(s.mag)            # rounds loaded in a gun
+	if s.get("att") is Array:
+		var att: Array = []
+		for a in s.att:
+			att.append(String(a))         # fitted gun attachments: scope, mag, muzzle, grip
+		out.att = att
 	return out

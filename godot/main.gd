@@ -17,6 +17,7 @@ var drops: DropManager
 var chips: ChipEffects
 var sim: WorldSim
 var view: PlayerView
+var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var save: WorldSave
@@ -99,14 +100,20 @@ func _start_world(info: Dictionary) -> void:
 	interaction.sim = sim
 	player.sim = sim
 	drops.sim = sim
+	weapons = Weapons.new()
+	add_child(weapons)
+	weapons.setup(player, world, inventory, interaction)
+	interaction.weapons = weapons
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
 		add_child(mobs)
 		mobs.setup(world, player)
 		interaction.mobs = mobs
+		weapons.mobs = mobs
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	Game.time_of_day = time_of_day
@@ -155,11 +162,11 @@ func _close_world() -> void:
 	world.shutdown()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [view, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	world = null; player = null; interaction = null; env = null; sun = null
-	drops = null; chips = null; sim = null; view = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 

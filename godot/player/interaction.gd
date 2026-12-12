@@ -9,7 +9,7 @@ const REACH := 5.0
 const CRACK_STAGES := 10
 const CREATIVE_PALETTE := ["GRASS", "DIRT", "STONE", "COBBLE", "PLANKS", "LOG", "GLASS", "TORCH", "SAND"]
 ## block interactions that arrive in stage 3 (told to the player instead of silently doing nothing)
-const LATER := {"gunsmith": "the gunsmith bench (stage 3d, with guns)"}
+const LATER := {}
 
 var player: Player
 var world: VoxelWorld
@@ -18,6 +18,7 @@ var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
+var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
 var target := {}                   # block raycast result or {}
 var mob_target = null              # mob in reach and nearer than the block, or null
 var selected := 0
@@ -139,6 +140,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		pick(int(target.id))
 	if event.is_action_pressed("use"):
 		_use_cooldown = 0.0
+	# skateboard tricks in the air: click for a kickflip, right-click for a 360 shuvit
+	if player.riding() and not player.on_ground:
+		if event.is_action_pressed("attack"):
+			player.board_trick("Kickflip", 0.42)
+		elif event.is_action_pressed("use"):
+			player.board_trick("360 Shuvit", 0.5)
+			_use_cooldown = 0.5
 	if event.is_action_pressed("drop"):
 		drop_held(Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META))
 	if event.is_action_pressed("inventory"):
@@ -217,7 +225,16 @@ func _perf__physics_process(dt: float) -> void:
 	_use_cooldown -= dt
 	_attack_cd -= dt
 	_break_cd -= dt
-	if Input.is_action_pressed("attack"):
+	var skate := int(Data.item_ids.get("SKATEBOARD", -1))
+	if player.riding() and held_id() != skate:
+		player.dismount_board()
+	var gun_hands := weapons != null and weapons.takes_attack()
+	var bow_hands := weapons != null and weapons.takes_use()
+	if player.riding() and not player.on_ground:
+		_reset_break()      # in the air on the board, clicks are tricks (see _unhandled_input)
+	elif gun_hands:
+		_reset_break()
+	elif Input.is_action_pressed("attack"):
 		if mob_target != null:
 			_reset_break()
 			if _attack_cd <= 0.0:
@@ -228,7 +245,7 @@ func _perf__physics_process(dt: float) -> void:
 			_reset_break()
 	else:
 		_reset_break()
-	if Input.is_action_pressed("use") and _use_cooldown <= 0.0:
+	if Input.is_action_pressed("use") and _use_cooldown <= 0.0 and not bow_hands:
 		_use_cooldown = 0.25
 		_use()
 
@@ -403,6 +420,15 @@ func _use() -> void:
 ## items that do something to the world: buckets, hoes, bone meal. Returns true if the click was used.
 func _use_item(s: Dictionary, info: Dictionary) -> bool:
 	var id := int(s.id)
+	# the skateboard: hop on or off (tricks in the air are handled in _unhandled_input)
+	if id == int(Data.item_ids.get("SKATEBOARD", -1)):
+		Input.action_release("use")
+		if player.riding():
+			if player.on_ground:
+				player.dismount_board()
+		else:
+			player.mount_board()
+		return true
 	var bucket := int(Data.item_ids.get("BUCKET", 0))
 	# an empty bucket scoops up a liquid source
 	if id == bucket:
@@ -489,6 +515,8 @@ func _interact(kind: String, p: Vector3i) -> void:
 		"chest":
 			Events.emit_event("sfx", {"name": "chest_open", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 			open_container("chest", block_entities.chest_at(p))
+		"gunsmith":
+			open_container("gunsmith")
 		"door":
 			toggle_door(p)
 		"bed":

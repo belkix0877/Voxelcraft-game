@@ -212,6 +212,21 @@
    "door_close",
    1.2,
    0.6
+  ],
+  "slide": [
+   "magin",
+   1.35,
+   0.6
+  ],
+  "shell": [
+   "click",
+   0.75,
+   0.6
+  ],
+  "ollie": [
+   "dig_wood",
+   1.4,
+   0.6
   ]
  },
  "doors": {

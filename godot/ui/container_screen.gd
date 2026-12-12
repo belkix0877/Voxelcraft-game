@@ -21,7 +21,7 @@ const COLS := 9
 const PALETTE_ROWS := 5
 const BOOK_COLS := 5
 const TABS := [["blocks", "Blocks"], ["tools", "Tools & combat"], ["food", "Food"], ["materials", "Materials"]]
-const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest"}
+const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest", "gunsmith": "Gunsmith bench"}
 
 ## the recipe book stays open or closed between screens, as the player left it
 static var book_open := false
@@ -211,7 +211,7 @@ func _build_window() -> void:
 	match logic.kind:
 		"inventory":
 			v.add_child(_build_palette() if logic.creative else _build_inventory_top())
-		"table":
+		"table", "gunsmith":
 			v.add_child(_build_crafting(3))
 		"furnace":
 			v.add_child(_build_furnace())
@@ -504,7 +504,7 @@ func _build_book() -> void:
 	book_scroll.add_child(g)
 	# one entry per result item; several recipes for the same item share it
 	var by_id := {}
-	for r in Crafting.recipes_for(logic.w):
+	for r in Crafting.recipes_for(logic.w, logic.station()):
 		var id := int(r.out[0])
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
