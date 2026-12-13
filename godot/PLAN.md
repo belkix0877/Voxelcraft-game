@@ -159,9 +159,22 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       only in Godot — considered in stage 5.
 
 ### Stage 4 — Quality of life, new features, bug testing
-QoL: toggle sprint/sneak, shift-click item moving, recipe search, death-point compass, waypoints, minimap,
-better tooltips, a saving indicator, controller support. New features: to be planned with the player
-(ideas list below). Full automated + manual bug-testing pass.
+Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-click moving, recipe search.
+- [ ] **4a Loose ends from 0.3.0**: F3 names the dimensions' biomes; the headless `Parameter "m" is null`
+      errors traced to Godot's dummy renderer (headless only: it keeps no meshes), not a game bug.
+- [ ] **4b Finding your way**: a compass strip at the top of the screen (N/E/S/W, waypoints, the death point,
+      your spawn); a minimap in a corner (north-up or turning with you, zoom, setting), drawn from the loaded
+      chunks' top blocks; a full map screen (M) to pan and zoom what you've explored; waypoints (add at your
+      position, name, colour, show/hide, delete) saved per world and per dimension; the death point is an
+      automatic waypoint that clears when you get back to it.
+- [ ] **4c HUD polish**: a saving indicator; tooltips for guns (damage, fire rate, magazine, fitted
+      attachments), bows, tools (tier, mining speed) and blocks (the tool they need).
+- [ ] **4d Controller support** (agent): Xbox / PlayStation / Switch pads on Windows and Mac; move, look,
+      hotbar, all actions; menus, settings and inventory screens usable with a pad (focus and a virtual
+      cursor); button glyphs in prompts; rebindable; look sensitivity and invert; vibration (setting).
+- [ ] **4e New features**: to be planned with the player (ideas list below).
+- [ ] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
+      reload) and checks invariants; code-review sweeps of every system; fix everything found.
 
 ### Stage 5 — Ship
 Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web

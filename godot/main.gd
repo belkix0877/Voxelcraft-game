@@ -504,7 +504,10 @@ func _update_hud_text() -> void:
 	var biome := ""
 	if c != null:
 		var b := c.biome[(floori(p.x) & 15) + (floori(p.z) & 15) * 16]
-		biome = WorldGen.BIOME_NAMES[b] if b < WorldGen.BIOME_NAMES.size() else str(b)
+		if b == Dims.BIOME_EMBER or b == Dims.BIOME_SKY:
+			biome = Dims.display_name(Dims.EMBER if b == Dims.BIOME_EMBER else Dims.SKY)
+		else:
+			biome = WorldGen.BIOME_NAMES[b] if b < WorldGen.BIOME_NAMES.size() else str(b)
 	var t := interaction.target
 	var lines := [
 		"Voxelcraft %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],
