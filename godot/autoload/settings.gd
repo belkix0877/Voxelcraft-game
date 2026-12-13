@@ -44,6 +44,12 @@ func _ready() -> void:
 	values = DEFAULTS.duplicate(true)
 	load_settings()
 	apply_input_map()
+	# a renderer choice whose file isn't there (e.g. one saved by 0.3.0 under the old file name) shows as Automatic
+	if String(values.get("graphics_api", "auto")) != "auto" and not FileAccess.file_exists(override_path()):
+		values.graphics_api = "auto"
+	var probe := _probe_file_arg()
+	if probe != "":
+		_answer_probe(probe)
 
 func get_value(key: String):
 	return values.get(key, DEFAULTS.get(key))
@@ -133,15 +139,23 @@ static func key_label(key: String) -> String:
 	return key
 
 # ── graphics API ──
-## Godot picks its renderer when it starts. We store the choice in user://graphics_override.cfg, which
-## project.godot names as its settings override (application/config/project_settings_override), so Godot
-## reads it at startup; then restart. It lives in the user data folder, never inside the app (a signed
-## macOS bundle must not change). "auto" removes the override.
+## Godot picks its renderer when it starts. We store the choice in user://graphics.cfg, which project.godot
+## names as its settings override (application/config/project_settings_override), so Godot reads it at
+## startup; then restart. It lives in the user data folder, never inside the app (a signed macOS bundle must
+## not change). "auto" removes the override: OpenGL on macOS (project.godot rendering_method.macos — the safe
+## choice for older Macs), Vulkan/DirectX on Windows.
+## A choice that needs a RenderingDevice (Vulkan, DirectX 12, Metal via Vulkan) is tried first in a short
+## second launch of the game (try_graphics_api): Godot 4.3 can crash at startup when such a driver doesn't
+## work on the machine, and a stored choice would then crash every launch. (0.3.0 used graphics_override.cfg;
+## that name is no longer read, so a bad choice saved by it is left behind.)
+const PROBE_ARG := "--api-probe="
+const PROBE_SECONDS := 30.0
+
 func api_choices() -> Array:
 	match OS.get_name():
 		"Windows": return [["auto", "Automatic"], ["d3d12", "DirectX 12"], ["vulkan", "Vulkan"], ["opengl", "OpenGL"]]
 		# this engine version reaches Metal through Vulkan (MoltenVK), so "metal" writes the vulkan driver
-		"macOS": return [["auto", "Automatic"], ["metal", "Metal (via Vulkan)"], ["opengl", "OpenGL"]]
+		"macOS": return [["auto", "Automatic (OpenGL)"], ["metal", "Metal (via Vulkan)"], ["opengl", "OpenGL"]]
 		_: return [["auto", "Automatic"], ["vulkan", "Vulkan"], ["opengl", "OpenGL"]]
 
 func current_api_name() -> String:
@@ -156,12 +170,19 @@ func current_api_name() -> String:
 	match driver:
 		"d3d12": return "DirectX 12"
 		"vulkan": return "Metal (via Vulkan)" if OS.get_name() == "macOS" else "Vulkan"
-		"metal": return "Metal"
 	return driver.capitalize()
 
 func override_path() -> String:
-	return ProjectSettings.globalize_path(String(ProjectSettings.get_setting("application/config/project_settings_override", "user://graphics_override.cfg")))
+	return ProjectSettings.globalize_path(String(ProjectSettings.get_setting("application/config/project_settings_override", "user://graphics.cfg")))
 
+## the driver Godot is started with for a choice ("" for opengl/auto)
+static func driver_for(api: String) -> String:
+	match api:
+		"metal": return "vulkan"
+		"vulkan", "d3d12": return api
+	return ""
+
+## store a choice for the next start (only call with a choice that works: see try_graphics_api)
 func set_graphics_api(api: String) -> bool:
 	values.graphics_api = api
 	save_settings()
@@ -171,15 +192,82 @@ func set_graphics_api(api: String) -> bool:
 			DirAccess.remove_absolute(path)
 		return true
 	var cfg := ConfigFile.new()
-	var driver := "vulkan" if api == "metal" else api
-	if api == "opengl":
-		cfg.set_value("rendering", "renderer/rendering_method", "gl_compatibility")
-	else:
-		cfg.set_value("rendering", "renderer/rendering_method", "forward_plus")
-		cfg.set_value("rendering", "rendering_device/driver", driver)
-		cfg.set_value("rendering", "rendering_device/driver.windows", driver)
-		cfg.set_value("rendering", "rendering_device/driver.macos", driver)
+	var driver := driver_for(api)
+	var method := "gl_compatibility" if driver == "" else "forward_plus"
+	# the platform keys too: project.godot's rendering_method.macos would otherwise win over the plain key
+	for k in ["", ".macos", ".windows"]:
+		cfg.set_value("rendering", "renderer/rendering_method" + k, method)
+	if driver != "":
+		for k in ["", ".macos", ".windows"]:
+			cfg.set_value("rendering", "rendering_device/driver" + k, driver)
 	return cfg.save(path) == OK
+
+## Start the game a second time with `api`, wait for it to report that it got a working renderer, and only
+## then store the choice. Returns "" when it worked, otherwise why not (the stored choice is unchanged).
+func try_graphics_api(api: String) -> String:
+	var driver := driver_for(api)
+	if driver == "":
+		return "" if set_graphics_api(api) else "couldn't save the choice"
+	var answer := ProjectSettings.globalize_path("user://api_probe.txt")
+	if FileAccess.file_exists(answer):
+		DirAccess.remove_absolute(answer)
+	var base := OS.get_cmdline_args()
+	if not OS.has_feature("template"):
+		base = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) + base   # a development run
+	if DisplayServer.get_name() == "headless":
+		base = PackedStringArray(["--headless"]) + base
+	var args := probe_args(base, driver, answer)
+	var pid := OS.create_process(OS.get_executable_path(), args)
+	if pid <= 0:
+		return "couldn't start the test"
+	var t0 := Time.get_ticks_msec()
+	while OS.is_process_running(pid) and Time.get_ticks_msec() - t0 < PROBE_SECONDS * 1000.0:
+		await get_tree().create_timer(0.25, true, false, true).timeout
+	if OS.is_process_running(pid):
+		OS.kill(pid)
+		return "the test didn't finish"
+	var got := FileAccess.get_file_as_string(answer).strip_edges() if FileAccess.file_exists(answer) else ""
+	if FileAccess.file_exists(answer):
+		DirAccess.remove_absolute(answer)
+	if got != "ok":
+		return "it didn't start on this computer" if got == "" else "it isn't supported here (%s)" % got
+	return "" if set_graphics_api(api) else "couldn't save the choice"
+
+## this launch's arguments, minus renderer flags, scripts and user arguments, plus the probe's
+static func probe_args(base: PackedStringArray, driver: String, answer: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var skip_next := false
+	for a in base:
+		if skip_next:
+			skip_next = false
+			continue
+		if a == "--":
+			break
+		if a in ["--rendering-driver", "--rendering-method", "--resolution", "-s", "--script"]:
+			skip_next = true
+			continue
+		out.append(a)
+	out.append_array(["--rendering-driver", driver, "--rendering-method", "forward_plus", "--resolution", "480x270",
+		"--", PROBE_ARG + answer])
+	return out
+
+func _probe_file_arg() -> String:
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with(PROBE_ARG):
+			return String(a).substr(PROBE_ARG.length())
+	return ""
+
+## in the test launch: say whether a RenderingDevice came up, then quit
+func _answer_probe(path: String) -> void:
+	AudioServer.set_bus_mute(0, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ok := RenderingServer.get_rendering_device() != null
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string("ok" if ok else "no RenderingDevice")
+		f.close()
+	get_tree().quit()
 
 func restart_game() -> void:
 	OS.create_process(OS.get_executable_path(), OS.get_cmdline_args())

@@ -217,6 +217,12 @@ Overall: about 60% done, roughly 4–6 rounds to go (2026-12-12, after stage 3; 
 - Achievements / milestones screen
 
 ## Decisions log
+- 2026-12-13 — 0.3.0 crashed at launch on the player's 2019 MacBook Pro (Intel Iris Plus 655) after the
+  Graphics API was switched: Godot 4.3 on macOS crashes in RenderingServerDefault::_init (no renderer
+  registered) when the saved rendering driver doesn't come up. → 0.3.1: macOS defaults to the Compatibility
+  (OpenGL) renderer (rendering_method.macos), Vulkan/DirectX choices are tried in a test launch first
+  (Settings.try_graphics_api), and the override file is now user://graphics.cfg (the old name is ignored, so
+  a stuck install starts again). Revisit in stage 5 with Godot 4.4+ (native Metal driver).
 - 2026-12-11 — Port to Godot 4 (GDScript), ship Windows + macOS only, discontinue the web version.
 - 2026-12-11 — 0.2.0 play-tested by the player: no bugs found; 30 fps on a 2019 13" MacBook Pro (OpenGL, Low)
   → performance update 0.2.1 before stage 3.

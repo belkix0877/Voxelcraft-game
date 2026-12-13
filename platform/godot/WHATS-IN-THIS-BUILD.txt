@@ -1,5 +1,14 @@
-Voxelcraft 0.3.0 — play-test build (stage 3 of 5: everything the old browser version had)
+Voxelcraft 0.3.1 — play-test build (stage 3 of 5: everything the old browser version had)
 =========================================================================================
+
+FIXED IN 0.3.1
+--------------
+- macOS: the game could crash every time it started after the Graphics API was switched (a graphics
+  driver that doesn't work on that Mac was saved, and the engine crashes before it can say so).
+  Now: Macs start on OpenGL; switching to "Metal (via Vulkan)" (or, on Windows, DirectX 12 / Vulkan)
+  is tried in a quick test launch first and only kept if it works; and the old saved choice is
+  ignored, so a Mac stuck on the crash starts again.
+- The app now reports its real version (macOS said 0.1.0).
 
 NEW IN 0.3.0
 ------------
@@ -21,8 +30,9 @@ NEW IN 0.3.0
     (it lives around the Skyreach's home island). Both have health bars and drop loot.
   * Dying in another dimension sends you home to your spawn point.
 
-Worth checking on your Mac: the frame rate with Settings > Graphics > Graphics API set to OpenGL and to
-"Metal (via Vulkan)". A screenshot of the F3 screen in each says exactly where the time goes.
+Worth checking on your Mac: the frame rate on OpenGL, and then try Settings > Graphics > Graphics API >
+"Metal (via Vulkan)" (it is tested first; if your Mac can't run it, the game says so and stays on
+OpenGL). A screenshot of the F3 screen in each says exactly where the time goes.
 
 This is a work-in-progress build. Use this list to tell a bug from something that simply
 hasn't been built yet. If something below "Built" misbehaves, that's a bug — please report it.

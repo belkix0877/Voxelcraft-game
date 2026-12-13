@@ -42,9 +42,37 @@ func test_metal_choice_writes_a_driver_this_engine_has() -> String:
 	var cfg := ConfigFile.new()
 	var err := cfg.load(Settings.override_path())
 	var drv := String(cfg.get_value("rendering", "rendering_device/driver.macos", ""))
+	var method := String(cfg.get_value("rendering", "renderer/rendering_method.macos", ""))
 	Settings.set_graphics_api(before if before != "metal" else "auto")
 	if err != OK: return "override not written"
 	if drv != "vulkan": return "macOS driver written as '%s' (4.3 reaches Metal through Vulkan/MoltenVK)" % drv
+	if method != "forward_plus": return "the macOS rendering method isn't overridden (project.godot's .macos key would win)"
+	if not Settings.override_path().ends_with("graphics.cfg"): return "override file is %s" % Settings.override_path()
+	return ""
+
+func test_macos_defaults_to_opengl() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load("res://project.godot") != OK: return "can't read project.godot"
+	if String(cfg.get_value("rendering", "renderer/rendering_method.macos", "")) != "gl_compatibility":
+		return "macOS doesn't start on the Compatibility (OpenGL) renderer by default"
+	return ""
+
+func test_probe_args_drop_scripts_and_renderer_flags() -> String:
+	var a := Settings.probe_args(PackedStringArray(["--headless", "--path", ".", "-s", "res://x.gd", "--rendering-driver", "opengl3",
+		"--resolution", "10x10", "--", "--foo"]), "vulkan", "/tmp/a.txt")
+	var want := PackedStringArray(["--headless", "--path", ".", "--rendering-driver", "vulkan", "--rendering-method", "forward_plus",
+		"--resolution", "480x270", "--", "--api-probe=/tmp/a.txt"])
+	if a != want: return "got %s" % [a]
+	return ""
+
+## a renderer that doesn't come up in the test launch is not stored (headless has no RenderingDevice)
+func test_failed_api_probe_keeps_the_choice() -> String:
+	var before := String(Settings.get_value("graphics_api"))
+	var had := FileAccess.file_exists(Settings.override_path())
+	var why: String = await Settings.try_graphics_api("vulkan")
+	if why == "": return "a renderer that can't start was accepted"
+	if String(Settings.get_value("graphics_api")) != before: return "the stored choice changed to %s" % Settings.get_value("graphics_api")
+	if FileAccess.file_exists(Settings.override_path()) != had: return "the override file changed"
 	return ""
 
 class _Listener extends Node:

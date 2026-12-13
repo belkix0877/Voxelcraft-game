@@ -8,6 +8,9 @@ Control-click) Voxelcraft.app, choose Open, then Open again. You only need to do
 
 Your worlds and settings are saved in ~/Library/Application Support/Voxelcraft.
 
-Graphics: Settings -> Graphics -> Graphics API lets you choose Metal or OpenGL (the game
-restarts to switch). If the game won't start after switching, delete graphics_override.cfg in
-~/Library/Application Support/Voxelcraft to go back to automatic.
+Graphics: the game uses OpenGL on a Mac. Settings -> Graphics -> Graphics API can switch to
+"Metal (via Vulkan)", which can be faster on some Macs: the game tries it in a quick test launch first
+(a small window opens for a moment) and only switches if it works.
+
+If the game ever won't start, delete graphics.cfg in ~/Library/Application Support/Voxelcraft
+(Finder: Go -> Go to Folder…, paste that path) to go back to OpenGL. Your worlds are not affected.

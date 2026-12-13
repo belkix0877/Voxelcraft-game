@@ -288,11 +288,24 @@ func _on_api_selected(i: int) -> void:
 	if key == String(Settings.get_value("graphics_api")):
 		return
 	var label := api_opt.get_item_text(i)
-	Settings.set_graphics_api(key)
+	var current := Settings.current_api_name()
+	# a renderer that needs Vulkan/DirectX is tried in a short test launch before it is kept
+	if Settings.driver_for(key) != "":
+		api_opt.disabled = true
+		api_note.text = "Testing %s… (a small window opens for a moment)" % label
+	var why: String = await Settings.try_graphics_api(key)
+	if not is_instance_valid(api_opt):
+		return
+	api_opt.disabled = false
+	if why != "":
+		_select_value(api_opt, String(Settings.get_value("graphics_api")))
+		api_note.text = "Now using: %s  ·  %s %s, so it wasn't switched" % [current, label, why]
+		return
+	api_note.text = "Now using: %s" % current
 	if confirm.is_valid():
 		confirm.call("Restart now to switch to %s?\nThe world is saved first." % label, "Restart now",
 			func() -> void: Settings.restart_game(), false,
-			func() -> void: api_note.text = "Now using: %s  ·  %s after a restart" % [Settings.current_api_name(), label])
+			func() -> void: api_note.text = "Now using: %s  ·  %s after a restart" % [current, label])
 
 func _build_controls(p: VBoxContainer) -> void:
 	_section(p, "Mouse")
