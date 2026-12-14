@@ -2,11 +2,18 @@ extends Control
 ## Settings screen: tabs Graphics / Controls / Audio / Interface. Every control reads
 ## Settings.get_value(key) and writes Settings.set_value(key, value); presets go through
 ## Settings.apply_preset(), the graphics API through Settings.set_graphics_api() (+ restart prompt),
-## key bindings through Settings.bind() / Settings.reset_keys().
+## key bindings through Settings.bind() / Settings.reset_keys(), controller buttons through
+## Settings.bind_pad() / Settings.reset_pad_keys().
+## With a controller: LB/RB change tab (UIRoot), the focused row lights up, and the Controls tab puts the
+## controller sections first.
 
 signal back_requested
+signal pad_capture_changed       # a controller rebind started or ended (UIRoot updates its prompt bar)
 
 const W := preload("res://ui/widgets.gd")
+const PadGlyphs := preload("res://ui/pad_glyphs.gd")
+const Prompts := preload("res://ui/prompts.gd")
+const ThemeBuilder := preload("res://ui/theme.gd")
 const TAB_NAMES := ["Graphics", "Controls", "Audio", "Interface"]
 const CONTROL_W := 340.0
 
@@ -23,6 +30,12 @@ var api_opt: OptionButton
 var api_note: Label
 var key_buttons := {}          # action -> Button
 var capturing := ""            # action waiting for a key, or ""
+var pad_buttons := {}          # action -> Button (controller bindings)
+var capturing_pad := ""        # action waiting for a controller button, or ""
+var pad_status: Label
+var kbm_block: VBoxContainer   # Controls tab: mouse, movement and keys
+var pad_block: VBoxContainer   # Controls tab: the controller
+var _lit_row: PanelContainer   # the setting row the focus is in (controller)
 
 func _init() -> void:
 	name = "Settings"
@@ -32,6 +45,13 @@ func _init() -> void:
 func _ready() -> void:
 	_build()
 	refresh()
+	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	Events.on("input_device_changed", _on_device_changed)
+	Events.on("pad_connection", _on_pad_connection)
+
+func _exit_tree() -> void:
+	Events.off("input_device_changed", _on_device_changed)
+	Events.off("pad_connection", _on_pad_connection)
 
 func _build() -> void:
 	panel = W.panel()
@@ -57,7 +77,9 @@ func _build() -> void:
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(inset)
 	scroll = ScrollContainer.new()
+	scroll.name = "Scroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inset.add_child(scroll)
 	var margin := MarginContainer.new()
@@ -87,6 +109,7 @@ func _build() -> void:
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(fill)
 	var done := W.button("Done", "PrimaryButton", func() -> void: back_requested.emit())
+	done.name = "Done"
 	done.custom_minimum_size.x = 200
 	foot.add_child(done)
 
@@ -105,11 +128,39 @@ func _on_tab(i: int) -> void:
 	scroll.scroll_vertical = 0
 	cancel_capture()
 
+## LB / RB: the tab before or after, with the focus on its first control
+func cycle_tab(step: int) -> void:
+	W.click()
+	select_tab(posmod(tabs.current_tab + step, TAB_NAMES.size()))
+	focus_first()
+
+## the first control of the open tab takes the focus
+func focus_first() -> void:
+	var c := first_focusable(pages[tabs.current_tab])
+	if c != null:
+		c.grab_focus()
+		scroll.scroll_vertical = 0
+
+static func first_focusable(n: Node) -> Control:
+	for ch in n.get_children():
+		var c := ch as Control
+		if c == null or not c.visible:
+			continue
+		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled):
+			return c
+		var inner := first_focusable(c)
+		if inner != null:
+			return inner
+	return null
+
 ## re-read every control from Settings
 func refresh() -> void:
 	for r in refreshers:
 		r.call()
 	_refresh_keys()
+	_refresh_pad_keys()
+	_refresh_pad_status()
+	_order_controls()
 
 # ── row builders ──
 func _section(page: VBoxContainer, text: String) -> void:
@@ -307,7 +358,18 @@ func _on_api_selected(i: int) -> void:
 			func() -> void: Settings.restart_game(), false,
 			func() -> void: api_note.text = "Now using: %s  ·  %s after a restart" % [current, label])
 
-func _build_controls(p: VBoxContainer) -> void:
+func _build_controls(page: VBoxContainer) -> void:
+	page.add_theme_constant_override("separation", 10)
+	kbm_block = W.vbox(0)
+	kbm_block.name = "KeyboardMouse"
+	page.add_child(kbm_block)
+	pad_block = W.vbox(0)
+	pad_block.name = "Controller"
+	page.add_child(pad_block)
+	_build_kbm(kbm_block)
+	_build_pad(pad_block)
+
+func _build_kbm(p: VBoxContainer) -> void:
 	_section(p, "Mouse")
 	_slider(p, "sensitivity", "Mouse sensitivity", 10, 300, 5, func(x: float) -> String: return "%d%%" % int(x),
 		func(v: Variant) -> float: return float(v) / 0.25 * 100.0, func(x: float) -> float: return snappedf(x / 100.0 * 0.25, 0.0001))
@@ -339,6 +401,141 @@ func _build_controls(p: VBoxContainer) -> void:
 	reset.name = "reset_keys"
 	reset_row.add_child(reset)
 	p.add_child(reset_row)
+
+func _build_pad(p: VBoxContainer) -> void:
+	_section(p, "Controller")
+	pad_status = W.label("", "ValueLabel", HORIZONTAL_ALIGNMENT_RIGHT)
+	pad_status.name = "PadStatus"
+	pad_status.custom_minimum_size.x = CONTROL_W
+	pad_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_row(p, "Connected", pad_status)
+	_slider(p, "pad_sensitivity", "Look sensitivity", 20, 300, 5, func(x: float) -> String: return "%d%%" % int(x),
+		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01))
+	_option(p, "pad_curve", "Look response", [["linear", "Linear"], ["standard", "Standard"], ["precise", "Precise"]], Callable(),
+		"How tilting the stick turns into turning: Precise is gentle near the middle")
+	_check(p, "pad_invert_y", "Invert look Y")
+	_slider(p, "pad_deadzone", "Stick deadzone", 5, 40, 1, func(x: float) -> String: return "%d%%" % int(x),
+		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01))
+	_check(p, "pad_turn_boost", "Turn boost", "Turning speeds up a little when you hold the stick all the way")
+	_check(p, "pad_aim_assist", "Aim assist", "Looking slows a little while the crosshair is on a creature")
+	_check(p, "pad_vibration", "Vibration")
+	var strength := _slider(p, "pad_vibration_strength", "Vibration strength", 0, 100, 5,
+		func(x: float) -> String: return "Off" if x <= 0.0 else "%d%%" % int(x),
+		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01))
+	strength.value_changed.connect(func(_x: float) -> void: Pad.rumble(0.5, 0.5, 0.15))
+	_option(p, "pad_glyphs", "Button prompts", [["auto", "Automatic"], ["xbox", "Xbox"], ["ps", "PlayStation"], ["nintendo", "Nintendo"]],
+		Callable(), "Automatic picks them from the controller's name")
+	_section(p, "Controller buttons")
+	for fixed in [["Move", "ls"], ["Look", "rs"], ["Pause menu", "joy:6"]]:
+		var fb := W.button("", "", Callable(), 38)
+		fb.name = "fixed_" + String(fixed[1]).replace(":", "_")
+		fb.custom_minimum_size.x = 220
+		fb.size_flags_horizontal = Control.SIZE_SHRINK_END
+		fb.disabled = true
+		fb.focus_mode = Control.FOCUS_NONE
+		fb.set_meta("binding", fixed[1])
+		pad_buttons["#" + String(fixed[1])] = fb
+		_row(p, String(fixed[0]), fb)
+	for a in Settings.PAD_ACTIONS:
+		var action := String(a[0])
+		var b := W.button("", "", Callable(), 38)
+		b.name = "pad_" + action
+		b.custom_minimum_size.x = 220
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.add_theme_constant_override("icon_max_width", 40)
+		b.pressed.connect(func() -> void: start_pad_capture(action))
+		pad_buttons[action] = b
+		_row(p, String(a[1]), b)
+	p.add_child(W.spacer(10))
+	var reset_row := W.hbox(10)
+	var hint := W.label("Pick an action, then press the new button. Start cancels.", "RowSub")
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset_row.add_child(hint)
+	var on_reset := func() -> void:
+		cancel_capture()
+		Settings.reset_pad_keys()
+		_refresh_pad_keys()
+	var reset := W.button("Reset controller buttons", "DangerButton", on_reset, 40)
+	reset.name = "reset_pad_keys"
+	reset_row.add_child(reset)
+	p.add_child(reset_row)
+
+## the controller sections come first while a controller is in use
+func _order_controls() -> void:
+	if pad_block == null:
+		return
+	var page := pad_block.get_parent()
+	var to := 0 if Pad.active else page.get_child_count() - 1
+	if pad_block.get_index() == to:
+		return
+	page.move_child(pad_block, to)
+	# the device just changed: start the Controls tab from its top (the section for it)
+	if tabs.current_tab == TAB_NAMES.find("Controls"):
+		scroll.scroll_vertical = 0
+
+func _refresh_pad_status() -> void:
+	if pad_status == null:
+		return
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		pad_status.text = "None (plug one in or pair it)"
+	else:
+		var n := Input.get_joy_name(Pad.device if pads.has(Pad.device) else int(pads[0]))
+		pad_status.text = n if n != "" else "Controller"
+		if pads.size() > 1:
+			pad_status.text += "  (+%d)" % (pads.size() - 1)
+
+func _refresh_pad_keys() -> void:
+	pad_capture_changed.emit()
+	var fam := Pad.glyph_family()
+	for action in pad_buttons:
+		var b: Button = pad_buttons[action]
+		var binding := String(b.get_meta("binding")) if String(action).begins_with("#") else Settings.pad_key_for(action)
+		if action == capturing_pad:
+			b.text = "> Press a button <"
+			b.icon = null
+			b.theme_type_variation = "PrimaryButton"
+			continue
+		b.theme_type_variation = ""
+		b.text = PadGlyphs.binding_name(binding, fam) if binding != "" else "—"
+		b.icon = PadGlyphs.texture_for(binding, fam, 2) if binding != "" else null
+
+func start_pad_capture(action: String) -> void:
+	cancel_capture()
+	capturing_pad = action
+	_refresh_pad_keys()
+
+func _on_device_changed(_d: Dictionary) -> void:
+	_refresh_pad_keys()
+	_order_controls()
+	if not Pad.active and _lit_row != null:
+		_light_row(null)
+
+func _on_pad_connection(_d: Dictionary) -> void:
+	_refresh_pad_status()
+
+## controller: the row holding the focus lights up
+func _on_focus_changed(c: Control) -> void:
+	if not Pad.active or c == null or not is_ancestor_of(c):
+		_light_row(null)
+		return
+	var n: Node = c
+	while n != null and n != self:
+		if n is PanelContainer and (n as PanelContainer).theme_type_variation == &"SettingRow":
+			_light_row(n as PanelContainer)
+			return
+		n = n.get_parent()
+	_light_row(null)
+
+func _light_row(row: PanelContainer) -> void:
+	if _lit_row == row:
+		return
+	if _lit_row != null and is_instance_valid(_lit_row):
+		_lit_row.remove_theme_stylebox_override("panel")
+	_lit_row = row
+	if row != null:
+		row.add_theme_stylebox_override("panel", ThemeBuilder.pad_row_box())
 
 func _build_audio(p: VBoxContainer) -> void:
 	_section(p, "Volume")
@@ -382,14 +579,24 @@ func cancel_capture() -> void:
 	if capturing != "":
 		capturing = ""
 		_refresh_keys()
+	if capturing_pad != "":
+		capturing_pad = ""
+		_refresh_pad_keys()
 
 func is_capturing() -> bool:
-	return capturing != ""
+	return capturing != "" or capturing_pad != ""
 
 ## UIRoot feeds every input event here first while capturing; returns true when consumed
 func capture_event(e: InputEvent) -> bool:
+	if capturing_pad != "":
+		return _capture_pad_event(e)
 	if capturing == "":
 		return false
+	# a controller can't set a key: any of its buttons cancels (and nothing from it navigates meanwhile)
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion or e is InputEventAction:
+		if e is InputEventJoypadButton and (e as InputEventJoypadButton).pressed:
+			cancel_capture()
+		return true
 	if e is InputEventKey:
 		var k := e as InputEventKey
 		if not k.pressed or k.echo:
@@ -415,5 +622,32 @@ func capture_event(e: InputEvent) -> bool:
 		W.click()
 		capturing = ""
 		_refresh_keys()
+		return true
+	return false
+
+## while waiting for a controller button: the next button press binds (Start, or Escape / a click, cancels)
+func _capture_pad_event(e: InputEvent) -> bool:
+	if e is InputEventJoypadButton:
+		var jb := e as InputEventJoypadButton
+		if not jb.pressed:
+			return true
+		if jb.button_index == JOY_BUTTON_START or jb.button_index == JOY_BUTTON_GUIDE:
+			cancel_capture()
+			return true
+		Settings.bind_pad(capturing_pad, "joy:%d" % jb.button_index)
+		W.click()
+		capturing_pad = ""
+		_refresh_pad_keys()
+		return true
+	if e is InputEventKey:
+		var k := e as InputEventKey
+		if k.pressed and not k.echo and (k.keycode == KEY_ESCAPE or k.physical_keycode == KEY_ESCAPE):
+			cancel_capture()
+		return true
+	if e is InputEventMouseButton:
+		if (e as InputEventMouseButton).pressed and e.device != Pad.VIRTUAL_DEVICE:
+			cancel_capture()
+		return true
+	if e is InputEventAction or e is InputEventJoypadMotion:
 		return true
 	return false

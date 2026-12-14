@@ -23,6 +23,7 @@ Data="*res://autoload/data.gd"
 Settings="*res://autoload/settings.gd"
 Game="*res://autoload/game.gd"
 Audio="*res://autoload/audio.gd"
+Pad="*res://autoload/pad.gd"
 
 [display]
 

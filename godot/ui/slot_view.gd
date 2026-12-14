@@ -148,6 +148,9 @@ class Overlay extends Control:
 		Glyphs.draw_durability(self, inner, dur)
 		if slot != null and slot.hovered and slot.style != "trash":
 			draw_rect(r.grow(-2), Color(1, 1, 1, 0.14))
+			if UITheme.pad_mode:
+				# on a controller the slot under the pointer gets a bright frame too (it's what A acts on)
+				draw_rect(r.grow(-1), UITheme.OCHRE, false, 2.0)
 
 ## a durability bar over an icon (HUD hotbar, cursor stack)
 class DurBar extends Control:

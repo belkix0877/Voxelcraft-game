@@ -7,6 +7,9 @@ extends CanvasLayer
 ## events "hud_hotbar", "hud_vitals", "player_hurt", "hud_debug", "hud_info", "hud_hidden", "toast" and
 ## "loading_progress", plus "open_container", "inventory_changed" and "player_died". It sends
 ## "container_closed", "drop_stack" and "respawn_requested" (see PLAN.md, contracts between systems).
+## Controllers: A accepts and the D-pad / left stick move the focus (Godot's ui_* actions, repeated by Pad),
+## B goes back, Start pauses; every screen takes a sensible focus while the pad is in use, the mouse
+## cursor hides, and a prompt bar shows the buttons ("input_device_changed", "pad_connection").
 
 const ThemeBuilder := preload("res://ui/theme.gd")
 const W := preload("res://ui/widgets.gd")
@@ -17,6 +20,7 @@ const LogoScript := preload("res://ui/logo.gd")
 const ItemIcon := preload("res://ui/item_icon.gd")
 const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
+const Prompts := preload("res://ui/prompts.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
@@ -47,14 +51,22 @@ var gui_scale := 1.0
 
 # title
 var logo: LogoScript
+var title_play: Button
+var title_keys: Label                # the keyboard hint at the bottom right
+# controller prompts
+var pad_bar: Control                 # bottom right: the buttons that work on this screen
+var _pad_bar_key := ""
+var mouse_mode_wanted := Input.MOUSE_MODE_VISIBLE   # what _apply_mouse_mode last asked for
 # world list
 var world_list: VBoxContainer
+var world_scroll: ScrollContainer
 var world_empty: Label
 var worlds: Array = []
 var selected_world := -1
 var world_group := ButtonGroup.new()
 var btn_play: Button
 var btn_delete: Button
+var btn_create: Button
 var worlds_panel: PanelContainer
 # create
 var create_name: LineEdit
@@ -66,6 +78,7 @@ var create_difficulty := "normal"
 var difficulty_buttons := {}
 var difficulty_hint: Label
 var keep_inventory: CheckButton
+var create_go: Button
 # container screens and death
 var container: ContainerScript
 var death: DeathScript
@@ -75,6 +88,7 @@ var load_text: Label
 var load_title: Label
 # pause
 var pause_info: Label
+var pause_resume: Button
 var info := {}                       # last "hud_info"
 # modal
 var modal: Control
@@ -85,6 +99,7 @@ var _modal_ok_cb := Callable()
 var _modal_cancel_cb := Callable()
 
 var _listeners := {}
+var _return_focus := {}               # screen -> the control that opened the screen above it (pad: Back lands there)
 
 func _init() -> void:
 	name = "UIRoot"
@@ -116,6 +131,7 @@ func _ready() -> void:
 	settings = SettingsScript.new()
 	settings.confirm = confirm
 	settings.back_requested.connect(back)
+	settings.pad_capture_changed.connect(func() -> void: _update_pad_bar())
 	_add_screen("settings", settings)
 	container = ContainerScript.new()
 	container.close_requested.connect(close_container)
@@ -125,6 +141,11 @@ func _ready() -> void:
 	death.title_pressed.connect(_on_death_title)
 	_add_screen("death", death)
 	_build_modal()
+	pad_bar = Control.new()
+	pad_bar.name = "PadBar"
+	pad_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad_bar.visible = false
+	root.add_child(pad_bar)
 
 	_listen("state_changed", _on_state_changed)
 	_listen("loading_progress", _on_loading_progress)
@@ -146,6 +167,10 @@ func _ready() -> void:
 	_listen("inventory_changed", _on_inventory_changed)
 	_listen("player_died", _on_player_died)
 	_listen("setting_changed", _on_setting_changed)
+	_listen("input_device_changed", _on_device_changed)
+	_listen("pad_connection", func(_d: Dictionary) -> void:
+		if is_screen_visible("pause"):
+			_refresh_pause())
 
 	gui_scale = float(Settings.get_value("gui_scale"))
 	get_viewport().size_changed.connect(_layout)
@@ -180,6 +205,7 @@ func _layout() -> void:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
 	container.fit(area)
+	_place_pad_bar()
 
 ## a Retina / high-DPI screen has 2× the pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
@@ -212,6 +238,10 @@ func show_screen(id: String) -> void:
 func push_screen(id: String) -> void:
 	if current_screen() == id:
 		return
+	var cur := root.get_viewport().gui_get_focus_owner() if root and root.is_inside_tree() else null
+	var below: Control = screens.get(current_screen())
+	if cur != null and below != null and below.is_ancestor_of(cur):
+		_return_focus[current_screen()] = cur
 	stack.append(id)
 	_on_screen_opened(id)
 	_update_layers()
@@ -229,6 +259,7 @@ func back() -> void:
 
 func _set_stack(ids: Array) -> void:
 	stack.clear()
+	_return_focus.clear()
 	for id in ids:
 		stack.append(String(id))
 	if not stack.is_empty():
@@ -241,6 +272,8 @@ func _on_screen_opened(id: String) -> void:
 		"create": _reset_create()
 		"settings": settings.refresh()
 		"pause": _refresh_pause()
+	if Pad.active and id != "create":
+		_focus_default.call_deferred()
 
 func _update_layers() -> void:
 	if root == null:
@@ -256,6 +289,7 @@ func _update_layers() -> void:
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
+	_update_pad_bar()
 	# drop focus left on a hidden screen (Tab / arrow keys pick it up again on the visible one)
 	var owner_focus := root.get_viewport().gui_get_focus_owner() if root.is_inside_tree() else null
 	if owner_focus and not owner_focus.is_visible_in_tree():
@@ -272,8 +306,20 @@ func _grab_focus_safe(c: Control) -> void:
 func _on_state_changed(d: Dictionary) -> void:
 	_enter_state(int(d.get("to", Game.state)))
 
+## the mouse is captured in play, hidden in menus while a controller is in use, shown otherwise
+func _apply_mouse_mode(to: int = Game.state) -> void:
+	if to == Game.State.PLAYING:
+		mouse_mode_wanted = Input.MOUSE_MODE_CAPTURED
+	elif Pad.active:
+		mouse_mode_wanted = Input.MOUSE_MODE_HIDDEN
+	else:
+		mouse_mode_wanted = Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = mouse_mode_wanted
+
 func _enter_state(to: int) -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if to == Game.State.PLAYING else Input.MOUSE_MODE_VISIBLE
+	_apply_mouse_mode(to)
+	if to == Game.State.PLAYING:
+		Pad.disconnected_in_play = false
 	_close_modal()
 	settings.cancel_capture()
 	# leaving the inventory any other way (death, quitting) still puts the grid and cursor back
@@ -308,6 +354,134 @@ func _input(event: InputEvent) -> void:
 		if k.pressed and not k.echo and (k.keycode == KEY_ESCAPE or k.physical_keycode == KEY_ESCAPE):
 			if handle_escape():
 				get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed and handle_pad_button(jb.button_index):
+			get_viewport().set_input_as_handled()
+
+## the menu buttons of a controller: Start pauses (and resumes), B goes back, and a few screens have
+## shortcuts (settings: LB/RB tabs; world list: X delete, Y new world). Returns true if used.
+func handle_pad_button(b: int) -> bool:
+	match b:
+		JOY_BUTTON_START:
+			return handle_escape()
+		JOY_BUTTON_B:
+			if Game.state == Game.State.PLAYING:
+				return false          # sneaking
+			if not modal.visible and Game.state == Game.State.MENU and stack.size() <= 1:
+				return false
+			if Game.state == Game.State.MENU or Game.state == Game.State.PAUSED:
+				W.click()
+			return handle_escape()
+	if modal.visible or Game.state == Game.State.PLAYING:
+		return false
+	match current_screen():
+		"settings":
+			if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
+				settings.cycle_tab(-1 if b == JOY_BUTTON_LEFT_SHOULDER else 1)
+				return true
+		"worlds":
+			if b == JOY_BUTTON_X and selected_world >= 0:
+				W.click()
+				_ask_delete()
+				return true
+			if b == JOY_BUTTON_Y:
+				W.click()
+				push_screen("create")
+				return true
+	return false
+
+# ── controller: focus, mouse, prompts ──
+func _on_device_changed(_d: Dictionary) -> void:
+	ThemeBuilder.set_pad_mode(Pad.active)
+	_apply_mouse_mode()
+	if title_keys:
+		title_keys.visible = not Pad.active
+	_update_pad_bar(true)
+	if Pad.active:
+		_focus_default.call_deferred()
+
+## the control a screen starts on with a controller
+func default_focus(id: String) -> Control:
+	match id:
+		"title": return title_play
+		"worlds":
+			if selected_world >= 0 and selected_world < world_list.get_child_count():
+				return world_list.get_child(selected_world) as Control
+			return btn_create
+		"create": return create_go
+		"pause": return pause_resume
+		"settings": return SettingsScript.first_focusable(settings.pages[settings.tabs.current_tab])
+		"death": return death.respawn_button if death.buttons_enabled() else null
+	return null
+
+## gives the focus to the screen's default control, unless something on it already has it
+func _focus_default() -> void:
+	if not Pad.active or root == null or not root.is_inside_tree():
+		return
+	var cur := root.get_viewport().gui_get_focus_owner()
+	if modal.visible:
+		if cur == null or not modal.is_ancestor_of(cur):
+			_grab_focus_safe(modal_cancel)
+		return
+	var top := current_screen()
+	if top == "" or top == "container" or top == "loading":
+		return
+	var s: Control = screens.get(top)
+	if cur != null and s != null and s.is_ancestor_of(cur) and cur.is_visible_in_tree():
+		return
+	# back from a sub-screen: the button that opened it
+	var back_to: Variant = _return_focus.get(top)
+	_return_focus.erase(top)
+	var c: Control = back_to as Control if is_instance_valid(back_to) else null
+	if c == null or not c.is_visible_in_tree() or c.focus_mode == Control.FOCUS_NONE:
+		c = default_focus(top)
+	if c != null:
+		_grab_focus_safe(c)
+
+## what the prompt bar says on each screen (controller only)
+func _pad_bar_text(top: String) -> String:
+	if modal.visible:
+		return "{accept} Select    {back} Cancel"
+	match top:
+		"title": return "{move} Move    {jump} Jump    {inventory} Inventory    {pause} Menu"
+		"worlds": return "{accept} Play    {pad_x} Delete    {pad_y} New world    {back} Back"
+		"create": return "{accept} Select    {back} Cancel"
+		"pause": return "{accept} Select    {back} Back to game"
+		"settings":
+			if settings.capturing_pad != "":
+				return "Press the new button    {pause} Cancel"
+			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
+		"death": return "{accept} Select"
+	return ""
+
+func _update_pad_bar(force := false) -> void:
+	if pad_bar == null:
+		return
+	var text := _pad_bar_text(current_screen()) if Pad.active else ""
+	var key := text + "|" + Pad.glyph_family()
+	if key == _pad_bar_key and not force:
+		return
+	_pad_bar_key = key
+	for c in pad_bar.get_children():
+		pad_bar.remove_child(c)
+		c.queue_free()
+	pad_bar.visible = text != ""
+	if text == "":
+		return
+	var row := Prompts.row(text, "BoneLabel", 16, 26.0, true)
+	row.name = "Row"
+	row.add_theme_constant_override("separation", 6)
+	pad_bar.add_child(row)
+	_place_pad_bar()
+
+func _place_pad_bar() -> void:
+	if pad_bar == null or pad_bar.get_child_count() == 0:
+		return
+	var row := pad_bar.get_child(0) as Control
+	var sz := row.get_combined_minimum_size()
+	row.size = sz
+	pad_bar.position = (root.size - sz - Vector2(18, 14)).floor()
 
 ## what Escape does in the current state; returns true if it was used
 func handle_escape() -> bool:
@@ -364,6 +538,7 @@ func _build_title() -> Control:
 	p.add_child(v)
 	var play := W.button("Singleplayer", "PrimaryButton", func() -> void: push_screen("worlds"), 54)
 	play.name = "Singleplayer"
+	title_play = play
 	play.add_theme_font_size_override("font_size", 21)
 	v.add_child(play)
 	var set_b := W.button("Settings", "", open_settings)
@@ -388,6 +563,7 @@ func _build_title() -> Control:
 	keys.offset_right = -14
 	keys.offset_bottom = -10
 	s.add_child(keys)
+	title_keys = keys
 	return s
 
 func open_settings() -> void:
@@ -406,6 +582,8 @@ func _build_worlds() -> Control:
 	v.add_child(inset)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	world_scroll = sc
 	inset.add_child(sc)
 	var holder := W.vbox(0)
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -427,6 +605,7 @@ func _build_worlds() -> Control:
 	v.add_child(row)
 	var create := W.button("Create new world", "", func() -> void: push_screen("create"))
 	create.name = "CreateWorld"
+	btn_create = create
 	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(create)
 	btn_delete = W.button("Delete", "DangerButton", _ask_delete)
@@ -448,6 +627,7 @@ func refresh_worlds() -> void:
 	for i in worlds.size():
 		world_list.add_child(_world_row(i, worlds[i]))
 	world_empty.visible = worlds.is_empty()
+	world_scroll.scroll_vertical = 0
 	select_world(0 if not worlds.is_empty() else -1)
 
 func _world_row(i: int, w: Dictionary) -> Button:
@@ -461,7 +641,15 @@ func _world_row(i: int, w: Dictionary) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
 		W.click()
-		select_world(i))
+		# controller: the focused row is already selected, and A plays it
+		if Pad.active and selected_world == i:
+			play_selected()
+		else:
+			select_world(i))
+	b.focus_entered.connect(func() -> void:
+		if Pad.active:
+			select_world(i)
+			_scroll_to_row.call_deferred(b))
 	b.gui_input.connect(func(e: InputEvent) -> void:
 		var m := e as InputEventMouseButton
 		if m and m.double_click and m.button_index == MOUSE_BUTTON_LEFT:
@@ -498,6 +686,12 @@ func _world_row(i: int, w: Dictionary) -> Button:
 	sub.name = "Sub"
 	txt.add_child(sub)
 	return b
+
+## (follow_focus scrolls before a freshly built list has its layout; this runs once it has)
+func _scroll_to_row(b: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(b) and b.is_inside_tree() and b.has_focus():
+		world_scroll.ensure_control_visible(b)
 
 func select_world(i: int) -> void:
 	selected_world = i if i >= 0 and i < worlds.size() else -1
@@ -598,6 +792,7 @@ func _build_create() -> Control:
 	v.add_child(row)
 	var go := W.button("Create world", "PrimaryButton", create_world, 50)
 	go.name = "CreateGo"
+	create_go = go
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
 	var cancel := W.button("Cancel", "", back, 50)
@@ -612,8 +807,12 @@ func _reset_create() -> void:
 	set_create_mode("survival")
 	set_create_difficulty("normal")
 	keep_inventory.set_pressed_no_signal(false)
-	_focus_later(create_name)
-	create_name.call_deferred("select_all")
+	if Pad.active:
+		# no keyboard: the name and seed have good defaults, so start on the button
+		_focus_later(create_go)
+	else:
+		_focus_later(create_name)
+		create_name.call_deferred("select_all")
 
 func default_world_name() -> String:
 	var names := {}
@@ -696,6 +895,7 @@ func _build_pause() -> Control:
 	v.add_child(W.spacer(2))
 	var resume := W.button("Back to game", "PrimaryButton", func() -> void: Game.set_state(Game.State.PLAYING), 52)
 	resume.name = "Resume"
+	pause_resume = resume
 	v.add_child(resume)
 	var set_b := W.button("Settings", "", open_settings)
 	set_b.name = "SettingsButton"
@@ -719,6 +919,8 @@ func _refresh_pause() -> void:
 		parts.append(wname)
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
+	if Pad.disconnected_in_play:
+		parts.append("Controller disconnected" if not Pad.is_connected_pad() else "Controller reconnected")
 	pause_info.text = "  ·  ".join(parts)
 	pause_info.visible = not parts.is_empty()
 
@@ -739,7 +941,7 @@ func open_container(d: Dictionary) -> void:
 	_set_stack(["container"])
 	if Game.state != Game.State.INVENTORY:
 		Game.set_state(Game.State.INVENTORY)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_apply_mouse_mode(Game.State.INVENTORY)
 	_update_layers()
 
 ## E, Escape or ×: put items back, go back to playing, announce it
@@ -820,6 +1022,7 @@ func confirm(text: String, ok_label: String, on_ok: Callable, danger: bool = fal
 	_modal_cancel_cb = on_cancel
 	modal.visible = true
 	_focus_later(modal_cancel)
+	_update_pad_bar()
 
 func is_modal_open() -> bool:
 	return modal.visible
@@ -832,6 +1035,11 @@ func _modal_answer(ok: bool) -> void:
 
 func _close_modal() -> void:
 	if modal:
+		var was := modal.visible
 		modal.visible = false
+		if was:
+			_update_pad_bar()
+			if Pad.active:
+				_focus_default.call_deferred()
 	_modal_ok_cb = Callable()
 	_modal_cancel_cb = Callable()

@@ -12,6 +12,9 @@ const DEFAULTS := {
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
+	# controller (see autoload/pad.gd)
+	"pad_sensitivity": 1.0, "pad_invert_y": false, "pad_deadzone": 0.15, "pad_curve": "standard", "pad_turn_boost": false,
+	"pad_aim_assist": true, "pad_vibration": true, "pad_vibration_strength": 0.7, "pad_glyphs": "auto", "pad_keys": {},
 	# audio (0..100)
 	"master": 80, "sfx": 80, "music": 50, "ambient": 60,
 	# interface
@@ -36,6 +39,17 @@ const ACTIONS := [
 	["hide_hud", "Hide interface", "F1"], ["screenshot", "Screenshot", "F2"], ["debug", "Debug info", "F3"], ["fly", "Toggle flying (creative)", "F"],
 	["hotbar_1", "Hotbar 1", "1"], ["hotbar_2", "Hotbar 2", "2"], ["hotbar_3", "Hotbar 3", "3"], ["hotbar_4", "Hotbar 4", "4"], ["hotbar_5", "Hotbar 5", "5"],
 	["hotbar_6", "Hotbar 6", "6"], ["hotbar_7", "Hotbar 7", "7"], ["hotbar_8", "Hotbar 8", "8"], ["hotbar_9", "Hotbar 9", "9"],
+]
+## controller buttons for the same actions (rebindable). "joy:<button>"; the triggers are the virtual buttons
+## 120 (left) and 121 (right) that Pad makes from the trigger axes. The left stick moves, the right stick looks,
+## Start pauses and, in menus, A accepts and B goes back: those are fixed.
+const PAD_ACTIONS := [
+	["jump", "Jump / swim up / fly up", "joy:0"], ["sneak", "Sneak / fly down", "joy:1"], ["sprint", "Sprint", "joy:7"],
+	["attack", "Break / attack / fire", "joy:121"], ["use", "Place / use / aim / draw bow", "joy:120"],
+	["hotbar_prev", "Previous hotbar slot", "joy:9"], ["hotbar_next", "Next hotbar slot", "joy:10"],
+	["inventory", "Inventory", "joy:3"], ["reload", "Reload gun", "joy:2"], ["inspect", "Inspect gun", "joy:14"],
+	["drop", "Drop item (hold: the stack)", "joy:12"], ["perspective", "Change view", "joy:11"], ["pick", "Pick block", "joy:13"],
+	["map", "Map", "joy:4"],
 ]
 
 var values := {}
@@ -109,17 +123,67 @@ func reset_keys() -> void:
 	apply_input_map()
 
 func apply_input_map() -> void:
-	for a in ACTIONS:
-		var action: String = a[0]
+	var names: Array[String] = []
+	for a in ACTIONS + PAD_ACTIONS:
+		if not names.has(String(a[0])):
+			names.append(String(a[0]))
+	for action in names:
 		if InputMap.has_action(action):
 			InputMap.action_erase_events(action)
 		else:
 			InputMap.add_action(action)
-		var ev := event_for(key_for(action))
+	for a in ACTIONS:
+		var ev := event_for(key_for(a[0]))
 		if ev:
-			InputMap.action_add_event(action, ev)
+			InputMap.action_add_event(a[0], ev)
+	for a in PAD_ACTIONS:
+		var ev := event_for(pad_key_for(a[0]))
+		if ev:
+			InputMap.action_add_event(a[0], ev)
+	# the left stick walks, with its own radial deadzone (Pad.move_vector)
+	for m in [["move_forward", JOY_AXIS_LEFT_Y, -1.0], ["move_back", JOY_AXIS_LEFT_Y, 1.0], ["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0]]:
+		var jm := InputEventJoypadMotion.new()
+		jm.device = -1
+		jm.axis = m[1]
+		jm.axis_value = m[2]
+		InputMap.action_add_event(String(m[0]), jm)
+	# a button held while it was rebound would release into its new action and leave the old one held
+	for action in names:
+		if Input.is_action_pressed(action):
+			Input.action_release(action)
+
+# ── controller buttons ──
+func pad_key_for(action: String) -> String:
+	var keys: Dictionary = values.get("pad_keys", {}) if values.get("pad_keys", {}) is Dictionary else {}
+	if keys.has(action):
+		return String(keys[action])
+	for a in PAD_ACTIONS:
+		if a[0] == action:
+			return a[2]
+	return ""
+
+func bind_pad(action: String, key: String) -> void:
+	if not (values.get("pad_keys") is Dictionary):
+		values.pad_keys = {}
+	# swap with any action already using this button
+	for a in PAD_ACTIONS:
+		if a[0] != action and pad_key_for(a[0]) == key:
+			values.pad_keys[a[0]] = pad_key_for(action)
+	values.pad_keys[action] = key
+	save_settings()
+	apply_input_map()
+
+func reset_pad_keys() -> void:
+	values.pad_keys = {}
+	save_settings()
+	apply_input_map()
 
 static func event_for(key: String) -> InputEvent:
+	if key.begins_with("joy:"):
+		var j := InputEventJoypadButton.new()
+		j.device = -1          # any controller
+		j.button_index = int(key.substr(4)) as JoyButton
+		return j
 	if key.begins_with("mouse:"):
 		var m := InputEventMouseButton.new()
 		m.button_index = int(key.substr(6))

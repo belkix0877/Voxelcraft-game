@@ -99,7 +99,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_last_jump_ms = now
 	elif event.is_action_pressed("fly") and creative:
 		toggle_fly()
-	elif event.is_action_pressed("sprint") and Settings.get_value("toggle_sprint"):
+	elif event.is_action_pressed("sprint") and (Settings.get_value("toggle_sprint") or event is InputEventJoypadButton):
+		# on a controller the stick click always toggles sprint (until you stop moving forward)
 		_sprint_toggle = not _sprint_toggle
 	elif event.is_action_pressed("sneak") and Settings.get_value("toggle_sneak"):
 		_sneak_toggle = not _sneak_toggle
@@ -132,12 +133,14 @@ func _perf__physics_process(dt: float) -> void:
 	var strafe := 0.0
 	var jump := false
 	if playing:
-		fwd = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
-		strafe = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+		# keys and the left stick together; a stick tilted part way walks slower
+		var mv := Pad.move_vector()
+		fwd = mv.y
+		strafe = mv.x
 		jump = Input.is_action_pressed("jump")
 	var want_sneak := playing and (_sneak_toggle if Settings.get_value("toggle_sneak") else Input.is_action_pressed("sneak"))
 	sneaking = want_sneak and not flying and board.is_empty()
-	var want_sprint := playing and (_sprint_toggle if Settings.get_value("toggle_sprint") else Input.is_action_pressed("sprint"))
+	var want_sprint: bool = playing and (_sprint_toggle or (not Settings.get_value("toggle_sprint") and Input.is_action_pressed("sprint")))
 	sprinting = want_sprint and fwd > 0 and not sneaking and not in_water
 	if fwd <= 0: _sprint_toggle = false
 	in_water = _liquid_at(position + Vector3(0, 0.4, 0))
@@ -251,6 +254,12 @@ func _perf__physics_process(dt: float) -> void:
 		spawn_at(Vector3(position.x, Blocks.CH + 2, position.z))
 
 func _process(dt: float) -> void:
+	# the right stick looks around (every frame, like the mouse)
+	if Game.is_playing():
+		var look := Pad.look_delta(dt, zoom)
+		if look != Vector2.ZERO:
+			yaw -= look.x
+			pitch = clamp(pitch - look.y, -1.55, 1.55)
 	# camera follows smoothly between physics ticks
 	_eye_smooth = lerp(_eye_smooth, eye_height(), 1.0 - exp(-14.0 * dt))
 	var bob_y := 0.0
@@ -326,7 +335,10 @@ func mount_board() -> bool:
 		return false
 	board = {"heading": yaw, "speed": Vector2(vel.x, vel.z).length(), "air": [], "cur": null, "last_y": position.y}
 	Events.emit_event("sfx", {"name": "step", "mat": "wood", "vol": 0.5})
-	Events.emit_event("toast", {"text": "Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab"})
+	if Pad.active:
+		Events.emit_event("toast", {"text": "Push with {move_forward} · {jump} ollie · in the air: {attack} kickflip, {use} spin, {sneak} grab"})
+	else:
+		Events.emit_event("toast", {"text": "Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab"})
 	return true
 
 func dismount_board() -> void:
@@ -368,6 +380,7 @@ func _board_land() -> void:
 	var b := board
 	if b.cur != null and float(b.cur.t) < float(b.cur.dur) * 0.75:
 		Events.emit_event("toast", {"text": "Bailed!", "kind": "warn"})
+		Events.emit_event("trick_landed", {"points": 0, "bailed": true})
 		Events.emit_event("sfx", {"name": "hurt", "vol": 0.5})
 		knockback(Vector3(-sin(float(b.heading)), 0, -cos(float(b.heading))) * 3.0, 0.0)   # thrown forward off the board
 		dismount_board()
@@ -383,6 +396,7 @@ func _board_land() -> void:
 		pts = roundi(pts * (1.0 + 0.5 * (air.size() - 1)))
 		skate_score += pts
 		Events.emit_event("toast", {"text": "%s · +%d  (total %d)" % [" + ".join(air), pts, skate_score]})
+		Events.emit_event("trick_landed", {"points": pts, "bailed": false})
 		b.air = []
 
 ## touching a ladder anywhere along the body (corners and middle)
