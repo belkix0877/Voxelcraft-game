@@ -227,9 +227,22 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
 - [ ] **5a Performance on modest hardware**: measure frame cost per system and per pixel (llvmpipe under
       xvfb as a stand-in for a weak GPU); a cheaper terrain shader for Low; fewer draw calls (chunk
       visibility, shadow casters); check every preset keeps 60 fps on the player's 2019 MacBook Pro class.
-- [ ] **5b Far terrain**: low-detail meshes for chunks beyond the render distance (one colour per face from
+      Measured (llvmpipe, 4 cores, 1280×720, full resolution, a 360° turn over the spawn): the game's own
+      systems cost < 3 ms a frame; all the rest is drawing. Medium 241 ms: shadows ≈ 40% of it, fancy leaves
+      ≈ 30%, glow ≈ 20%. Done: Low shadows use 2 splits (each split redraws the world); with shadows off
+      the terrain uses unshaded "lite" shaders that light the sun per vertex (exact on flat block faces:
+      Low 85 → 66 ms); far terrain is unshaded the same way; the first launch picks Low on Intel/software
+      graphics and Medium otherwise (`Settings.auto_preset_for`), and the defaults equal Medium. Benchmark
+      script: scratchpad bench.gd (BENCH="low,medium+shadows=off" — see Resume here).
+- [x] **5b Far terrain**: low-detail meshes for chunks beyond the render distance (one colour per face from
       the map colours, a 2×2×2 block cell), so the horizon is hills and not fog; a setting (Off / Near /
       Far); built on the worker threads, never stalls; fades into the real chunks.
+      Built as `world/far_terrain.gd` + `far_terrain.gdshader`: 64-block tiles sampled every 4 blocks (8 in
+      the outer ring) with `WorldGen.far_grid()` (heights, map colours, forest canopy, sea level; no chunks
+      generated); one mesh per tile (tops + walls down to lower neighbours), sunk 0.6 blocks so real terrain
+      wins; cut away inside the loaded area with a dithered 16-block fade; two worker jobs at a time, 1.5 ms
+      apply budget; Overworld only. Near = +128 blocks (Medium), Far = +384 (High, Ultra), Off on Low. The fog
+      ends at its edge. Tests: test_far_terrain.gd. A 53-tile ring builds in ~0.3 s.
 - [ ] **5c Polish**: a screenshot walk through every screen, state and dimension; fix rough edges (layout,
       text, timing, sounds); the title screen; first-run experience (controls hint).
 - [ ] **5d Ship**: version 1.0.0; Windows and macOS builds; WHATS-IN-THIS-BUILD for 1.0; README, guides,

@@ -1,19 +1,26 @@
 shader_type spatial;
 // Far terrain (world/far_terrain.gd): flat-coloured blocky land beyond the render distance. Lit like the
-// terrain (sun Lambert, sky ambient, the brightness floor) so the two match where they meet. Inside the
-// loaded area it is cut away, with a dithered fade over the last stretch so the seam doesn't show.
-render_mode cull_back, diffuse_lambert, specular_disabled, ambient_light_disabled;
+// terrain (sun Lambert, sky ambient, the brightness floor) so the two match where they meet, but unshaded:
+// the sun is worked out per vertex, which is exact on flat faces and skips the engine's light pass. Inside
+// the loaded area it is cut away, with a dithered fade over the last stretch so the seam doesn't show.
+render_mode cull_back, unshaded;
 
 uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 uniform float brightness = 0.5;
 uniform vec2 hole_center = vec2(0.0);
 uniform float hole_radius = 100.0;
 uniform float fade_width = 16.0;
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // towards the sun or moon
+uniform vec3 sun_color = vec3(0.0);           // its colour × energy (linear)
 
 varying vec3 world_pos;
+varying vec3 light_term;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// tiles are never rotated: NORMAL is a world direction
+	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color
+		+ sky_ambient * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05);
 }
 
 // 4×4 ordered dither threshold (0..1)
@@ -29,12 +36,5 @@ void fragment() {
 	if (k < 1.0 && k < bayer4(FRAGCOORD.xy)) {
 		discard;
 	}
-	ALBEDO = COLOR.rgb;
-	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	EMISSION = ALBEDO * (sky_ambient * (0.72 + 0.28 * n.y) + vec3(0.035 + brightness * 0.05));
-}
-
-void light() {
-	// LIGHT_COLOR arrives multiplied by PI (see terrain_common.gdshaderinc)
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	ALBEDO = COLOR.rgb * light_term;
 }

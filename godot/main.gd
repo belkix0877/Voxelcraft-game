@@ -401,8 +401,6 @@ func _update_sky() -> void:
 	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
 	amb = amb * (1.0 - 0.3 * rain) + Color(0.5, 0.52, 0.6) * bolt * 0.8
 	world.set_ambient(amb)
-	if far != null:
-		far.set_lighting(amb, float(Settings.get_value("brightness")))
 	# underwater: thick blue fog close by
 	var fog_far := float(world.render_distance * Blocks.CS)
 	var far_reach := far.reach() if far != null else 0.0
@@ -419,9 +417,12 @@ func _update_sky() -> void:
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	# the lite terrain shaders and far terrain light the sun per vertex
+	var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
 	if world.lite:
-		var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
 		world.set_sun(sun.global_transform.basis.z, sc)
+	if far != null:
+		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc)
 
 # ── settings ──
 func _apply_all_settings() -> void:

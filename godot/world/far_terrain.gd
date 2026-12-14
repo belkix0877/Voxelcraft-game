@@ -51,10 +51,13 @@ func reach() -> float:
 		return 0.0
 	return float(world.render_distance * Blocks.CS + int(EXTRA[mode]))
 
-func set_lighting(ambient: Color, brightness: float) -> void:
+## the sky ambient, brightness and the sun (direction towards it, colour × energy in linear) — every frame
+func set_lighting(ambient: Color, brightness: float, sun_dir: Vector3, sun_color: Color) -> void:
 	if _material != null:
 		_material.set_shader_parameter("sky_ambient", ambient)
 		_material.set_shader_parameter("brightness", brightness)
+		_material.set_shader_parameter("sun_dir", sun_dir)
+		_material.set_shader_parameter("sun_color", Vector3(sun_color.r, sun_color.g, sun_color.b))
 
 ## call every frame; overworld = false (the Emberdeep, the Skyreach) hides it
 func update(focus: Vector3, overworld: bool) -> void:
