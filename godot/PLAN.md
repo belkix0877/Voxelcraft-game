@@ -207,7 +207,8 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       (sensitivity, response curve, invert Y, deadzone, turn boost, aim assist, vibration + strength,
       prompt style, button rebinding with swap, reset). Tests: test_gamepad.gd, test_zz_gamepad.gd (the
       real game driven only by synthetic joypad events).
-- [ ] **4e New features**: to be planned with the player (ideas list below).
+- [x] **4e New features**: set aside by the player (2026-12-14: "continue to final stage") — the ideas stay
+      in the parking lot for after 1.0.
 - [ ] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
       reload) and checks invariants; code-review sweeps of every system; fix everything found.
       So far: `tests/soak_bot.gd` (+ `tools/soak.sh`) — 12 minutes clean, node count flat across reloads.
@@ -219,8 +220,18 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       the game allocate gigabytes. Still to do: a review of world generation, the simulation and saves.
 
 ### Stage 5 — Ship
-Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web
-version to `legacy-web/`.
+- [ ] **5a Performance on modest hardware**: measure frame cost per system and per pixel (llvmpipe under
+      xvfb as a stand-in for a weak GPU); a cheaper terrain shader for Low; fewer draw calls (chunk
+      visibility, shadow casters); check every preset keeps 60 fps on the player's 2019 MacBook Pro class.
+- [ ] **5b Far terrain**: low-detail meshes for chunks beyond the render distance (one colour per face from
+      the map colours, a 2×2×2 block cell), so the horizon is hills and not fog; a setting (Off / Near /
+      Far); built on the worker threads, never stalls; fades into the real chunks.
+- [ ] **5c Polish**: a screenshot walk through every screen, state and dimension; fix rough edges (layout,
+      text, timing, sounds); the title screen; first-run experience (controls hint).
+- [ ] **5d Ship**: version 1.0.0; Windows and macOS builds; WHATS-IN-THIS-BUILD for 1.0; README, guides,
+      CHANGELOG, PROJECT_RULES rewritten for the Godot game; current screenshots in docs/; the web
+      version moved to `legacy-web/` (exporters updated).
+- [ ] **5e Final audit**: every system, setting, document and build against this plan; the player's play test.
 
 ## Definition of done (100%)
 The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked, all tests pass,
@@ -259,6 +270,9 @@ Overall: about 60% done, roughly 4–6 rounds to go (2026-12-12, after stage 3; 
 - Achievements / milestones screen
 
 ## Decisions log
+- 2026-12-14 — The player skipped 4e (new features) and asked to go on to the final stage and polish.
+  Godot stays on 4.3: 4.4's native Metal driver is for Apple Silicon only, and the player's Mac is Intel
+  (it keeps OpenGL, with "Metal (via Vulkan)" as the tested option).
 - 2026-12-13 — 0.3.0 crashed at launch on the player's 2019 MacBook Pro (Intel Iris Plus 655) after the
   Graphics API was switched: Godot 4.3 on macOS crashes in RenderingServerDefault::_init (no renderer
   registered) when the saved rendering driver doesn't come up. → 0.3.1: macOS defaults to the Compatibility
