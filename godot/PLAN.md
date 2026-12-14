@@ -255,10 +255,18 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       screen's key hint now follows rebinding (rebinding emits setting_changed "keys"). New: a controls card
       (the bound keys or pad buttons) the first time a world opens, hidden under container screens, with a
       Settings > Interface toggle to bring it back.
-- [ ] **5d Ship**: version 1.0.0; Windows and macOS builds; WHATS-IN-THIS-BUILD for 1.0; README, guides,
+- [x] **5d Ship**: version 1.0.0; Windows and macOS builds; WHATS-IN-THIS-BUILD for 1.0; README, guides,
       CHANGELOG, PROJECT_RULES rewritten for the Godot game; current screenshots in docs/; the web
       version moved to `legacy-web/` (exporters updated).
+      Done: README (with a screenshot gallery), docs/GUIDE.md (player's guide), CHANGELOG, PROJECT_RULES at
+      the root; eight screenshots in docs/screenshots/ (High preset, far terrain Far); the export stops when
+      a test fails; dist/Voxelcraft-1.0.0-{windows,mac}.zip built after 163 passing tests.
 - [ ] **5e Final audit**: every system, setting, document and build against this plan; the player's play test.
+      Done: documents checked against the code (guide recipes and mechanics, the event catalogue, file
+      locations); every doc link and path resolves; every setting is read by the game; no TODOs or stray
+      prints; versions agree (project, Windows file/product, Mac bundle); a 5-minute soak (seed 11) passed with
+      no errors and steady node counts; both zips checked (exe + README + WHATS-IN; app + Info.plist 1.0.0).
+      Left: the player's play test of 1.0.0.
 
 ## Definition of done (100%)
 The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked (except 4e, which
@@ -278,10 +286,9 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5c done; 5d done but the screenshots; 5e audit under way | the play test |
+| 5 Performance, polish, ship | 5a–5d done; 5e audit done | the player's play test |
 
-Overall: about 97% done (2026-12-14). Left: screenshots in docs/, a soak run, the final build, and the
-player's play test of 1.0.0.
+Overall: about 99% done (2026-12-14). Left: the player's play test of 1.0.0 (and fixes for anything it finds).
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -318,11 +325,9 @@ player's play test of 1.0.0.
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 5 is under way on branch claude/intelligent-cerf-3qrdlj: 5a–5c are done; 5d (version 1.0.0, docs at
-the root, docs/GUIDE.md, legacy-web/ move, builds) is done apart from the screenshots in docs/screenshots/.
-5e: a documentation audit against the code was done (fixes: guide recipes and mechanics, the event
-catalogue, atomic world.json/settings.cfg writes, the export now stops on failing tests, the unused
-presets.json removed). Left: a soak run, the final build, then the player's play test of 1.0.0.
+Stage 5 is on branch claude/intelligent-cerf-3qrdlj: 5a–5d are done and the 5e audit is done (see 5e).
+1.0.0 is built (dist/, gitignored, so a new session rebuilds it with tools/godot_export.sh). Left: the
+player's play test of 1.0.0; fix what it finds, rebuild, then tick 5e and announce 100%.
 Ask the player in the play test: does 1.0.0 start on their Mac (they never confirmed the 0.3.1 launch fix:
 their second crash report came from an old 0.1.0 app), the frame rate on OpenGL vs "Metal (via Vulkan)",
 and, on Windows, whether DirectX 12 works (the export ships without the optional D3D12 Agility SDK files;
