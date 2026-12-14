@@ -1,0 +1,164 @@
+class_name Navigation
+extends Node
+## Finding your way (stage 4b), the gameplay side: the world's waypoints (Waypoints), the explored map
+## (WorldMap), the death point and the spawn marker. main.gd owns one while a world is open.
+##   - "waypoint" (B / R3) drops a waypoint at your feet ("Waypoint 3"), with a toast
+##   - "player_died" sets the death point where you fell (in that dimension); it clears when you get back
+##     within Waypoints.CLEAR_RADIUS blocks, or by hand from the map screen
+##   - the spawn marker (Overworld only) is the survival spawn point: "Bed" when a bed is under it
+##   - "teleport_requested" {pos: Vector3} (map screen, creative only) moves you there, flying
+## The HUD (compass, minimap) and the map screen get this object through "nav_ready" {nav} (and {nav: null}
+## when the world closes) and read markers(), player_pos(), heading() and the map from it each frame.
+## main.save_game() calls save(): waypoints.json and the changed map regions.
+
+const CHECK_SECONDS := 0.25
+
+var main: Node
+var waypoints: Waypoints
+var map: WorldMap
+var _check_t := 0.0
+var _toast_death := false
+
+func _init() -> void:
+	name = "Navigation"
+
+func setup(m: Node) -> void:
+	main = m
+	waypoints = Waypoints.load_from(Game.world_dir())
+	map = WorldMap.new()
+	add_child(map)
+	map.setup(main.world, Game.world_dir(), dim())
+	Events.on("player_died", _on_died)
+	Events.on("respawn_requested", _on_respawn)
+	Events.on("teleport_requested", _on_teleport)
+	Events.emit_event("nav_ready", {"nav": self})
+
+func _exit_tree() -> void:
+	Events.off("player_died", _on_died)
+	Events.off("respawn_requested", _on_respawn)
+	Events.off("teleport_requested", _on_teleport)
+	Events.emit_event("nav_ready", {"nav": null})
+
+func shutdown() -> void:
+	if map != null:
+		map.shutdown()
+
+# ── what the HUD reads ──
+func dim() -> String:
+	return main.dims.dim if main != null and main.dims != null else Dims.OVER
+
+func player_pos() -> Vector3:
+	return main.player.position if main != null and main.player != null else Vector3.ZERO
+
+## the way you face as a compass heading in degrees: 0 north (-z), 90 east (+x), 180 south, 270 west
+func heading() -> float:
+	return heading_of(main.player.yaw) if main != null and main.player != null else 0.0
+
+static func heading_of(yaw: float) -> float:
+	return fposmod(-rad_to_deg(yaw), 360.0)
+
+## the compass bearing from one point to another (degrees, 0 = north, clockwise)
+static func bearing(from: Vector3, to: Vector3) -> float:
+	return fposmod(rad_to_deg(atan2(to.x - from.x, -(to.z - from.z))), 360.0)
+
+## a bearing relative to a heading, in -180..180 (positive: to the right)
+static func relative(bearing_deg: float, heading_deg: float) -> float:
+	return wrapf(bearing_deg - heading_deg, -180.0, 180.0)
+
+func creative() -> bool:
+	return main != null and main.player != null and main.player.creative
+
+## the spawn point (Overworld only): {pos: Vector3, bed: bool} or {}
+func spawn_marker() -> Dictionary:
+	if dim() != Dims.OVER or main == null or main.survival == null:
+		return {}
+	var sp: Vector3 = main.survival.spawn_point
+	var bed: bool = main.world != null and main.world.get_block(floori(sp.x), floori(sp.y) - 1, floori(sp.z)) == Blocks.BED
+	return {"pos": sp, "bed": bed}
+
+## everything to draw in this dimension: [{kind: "waypoint"/"death"/"spawn", name, color, pos: Vector3, id}]
+## (pos is the middle of the block, at its feet). Hidden waypoints are left out unless `all`.
+func markers(all := false) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var d := dim()
+	var sp := spawn_marker()
+	if not sp.is_empty():
+		var p: Vector3 = sp.pos
+		out.append({"kind": "spawn", "name": "Bed" if sp.bed else "Spawn", "color": Waypoints.SPAWN_COLOR,
+			"pos": Vector3(floorf(p.x) + 0.5, p.y, floorf(p.z) + 0.5), "id": -2})
+	if waypoints.death_in(d):
+		var dp: Vector3i = waypoints.death.pos
+		out.append({"kind": "death", "name": "Death point", "color": Waypoints.DEATH_COLOR, "pos": Vector3(dp.x + 0.5, dp.y, dp.z + 0.5), "id": -1})
+	for w in (waypoints.in_dim(d) if all else waypoints.shown_in(d)):
+		var wp: Vector3i = w.pos
+		out.append({"kind": "waypoint", "name": String(w.name), "color": w.color, "pos": Vector3(wp.x + 0.5, wp.y, wp.z + 0.5),
+			"id": int(w.id), "shown": bool(w.shown)})
+	return out
+
+# ── adding ──
+## a waypoint at your feet (the "waypoint" key, or "Add here" on the map screen)
+func add_here(wp_name := "") -> Dictionary:
+	var p := player_pos()
+	var w := waypoints.add(Vector3i(floori(p.x), floori(p.y), floori(p.z)), dim(), wp_name)
+	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
+	return w
+
+func add_at(x: int, z: int, wp_name := "") -> Dictionary:
+	var y := floori(player_pos().y)
+	if main != null and main.world != null and main.world.is_ready_at(x, z):
+		var c: Chunk = main.world.get_chunk(x >> 4, z >> 4)
+		var s := c.surface_y(x & 15, z & 15)
+		if s >= 0:
+			y = s + 1
+	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
+	return waypoints.add(Vector3i(x, y, z), dim(), wp_name)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if main == null or main.player == null or not Game.is_playing():
+		return
+	if event.is_action_pressed("waypoint") and not event.is_echo():
+		var w := add_here()
+		Events.emit_event("toast", {"text": "%s added · {map} Map" % String(w.name)})
+		get_viewport().set_input_as_handled()
+
+# ── the death point ──
+func _on_died(d: Dictionary) -> void:
+	var at: Vector3i = d.get("at", Vector3i.ZERO)
+	at.y = clampi(at.y, 0, Blocks.CH - 1)
+	waypoints.set_death(at, dim())
+	_toast_death = true
+
+func _on_respawn(_d: Dictionary) -> void:
+	if _toast_death:
+		_toast_death = false
+		Events.emit_event("toast", {"text": "Your death point is on the compass and the map"})
+
+func _process(dt: float) -> void:
+	if main == null or main.world == null or main.player == null:
+		return
+	var t := Perf.start()
+	if map.world != main.world:
+		map.world = main.world
+	map.focus = main.player.position
+	map.set_dim(dim())
+	Perf.add("map", t)
+	map.update(dt)
+	_check_t -= dt
+	if _check_t <= 0.0 and Game.is_playing() and not main.survival.dead:
+		_check_t = CHECK_SECONDS
+		if waypoints.check_death_reached(main.player.position, dim()):
+			Events.emit_event("toast", {"text": "You made it back. Death point cleared"})
+			Events.emit_event("sfx", {"name": "chime", "pitch": 1.1, "vol": 0.7})
+
+# ── creative: teleport ──
+func _on_teleport(d: Dictionary) -> void:
+	if not creative() or not d.has("pos"):
+		return
+	var p: Vector3 = d.pos
+	main.player.flying = true
+	main.player.spawn_at(Vector3(p.x, maxf(p.y, 1.0) + 0.5, p.z))
+
+# ── saving ──
+func save() -> void:
+	waypoints.save(Game.world_dir())
+	map.save()
