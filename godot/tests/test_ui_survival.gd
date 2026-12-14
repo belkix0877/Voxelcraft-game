@@ -562,6 +562,51 @@ func test_shift_click_log_falls_back_to_fuel() -> String:
 	if f.input == null or int(f.input.id) != Blocks.LOG: return "a log didn't go in to smelt"
 	return ""
 
+# ── first-run controls card ──
+func test_controls_card_once() -> String:
+	_goto(Game.State.MENU)
+	Settings.values.controls_hint = true
+	_goto(Game.State.PLAYING)
+	await _frames(1)
+	var card = ui.hud.controls_card
+	if card == null or not is_instance_valid(card): return "no controls card on entering a world"
+	if bool(Settings.get_value("controls_hint")): return "the card didn't turn itself off"
+	var box: Node = card.get_child(card.get_child_count() - 1)
+	if box.get_child_count() != ui.hud.CONTROLS_ROWS.size() + 2: return "card has %d rows" % box.get_child_count()
+	# every {action} became a keycap or glyph, none left as text
+	for r in box.get_children():
+		for c in r.get_children():
+			if c is Label and (c as Label).text.contains("{"): return "unreplaced token in '%s'" % (c as Label).text
+	# hidden under a container screen
+	ui.hud.set_overlaid(true)
+	if card.visible: return "card shows under a container screen"
+	ui.hud.set_overlaid(false)
+	if not card.visible: return "card didn't come back after the screen closed"
+	# a device switch rebuilds it in place
+	Events.emit_event("input_device_changed", {})
+	await _frames(1)
+	if ui.hud.controls_card != card or card.get_child_count() == 0: return "device switch lost the card"
+	ui.hud.hide_controls()
+	await _frames(1)
+	if is_instance_valid(card): return "hide_controls left the card"
+	# the next world: not again
+	_goto(Game.State.MENU)
+	_goto(Game.State.PLAYING)
+	await _frames(1)
+	if ui.hud.controls_card != null: return "the card came back with the setting off"
+	_goto(Game.State.MENU)
+	return ""
+
+func test_title_hint_follows_rebinding() -> String:
+	var before: String = ui.title_keys.text
+	if not before.contains("Space jump"): return "title hint '%s'" % before
+	Settings.bind("jump", "J")
+	var after: String = ui.title_keys.text
+	Settings.reset_keys()
+	if not after.contains("J jump"): return "after rebinding jump to J: '%s'" % after
+	if ui.title_keys.text != before: return "reset keys left '%s'" % ui.title_keys.text
+	return ""
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)

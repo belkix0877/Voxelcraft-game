@@ -186,6 +186,9 @@ func _row(page: VBoxContainer, text: String, control: Control, hint: String = ""
 	if hint != "":
 		hint_label = W.label(hint, "RowSub")
 		hint_label.add_theme_font_size_override("font_size", 13)
+		# long hints wrap instead of widening the panel
+		hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint_label.custom_minimum_size.x = 200
 		left.add_child(hint_label)
 	control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(control)
@@ -310,7 +313,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_slider(p, "render_distance", "Render distance", 4, 24, 1, func(x: float) -> String: return "%d chunks" % int(x),
 		Callable(), func(x: float) -> int: return int(x), false)
 	_option(p, "far_terrain", "Far terrain", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
-		"Simple hills and coasts past the render distance, so the horizon isn't fog (Overworld)")
+		"Simple land past the render distance, out to the horizon (Overworld)")
 	_slider(p, "sim_distance", "Simulation distance", 2, 10, 1, func(x: float) -> String: return "%d chunks" % int(x),
 		Callable(), func(x: float) -> int: return int(x), false)
 	_slider(p, "fov", "Field of view", 50, 110, 1, func(x: float) -> String: return "%d°" % int(x),
@@ -553,6 +556,7 @@ func _build_interface(p: VBoxContainer) -> void:
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")
+	_check(p, "controls_hint", "Controls card", "A short list of the main controls the next time you enter a world")
 	_section(p, "Finding your way")
 	_check(p, "compass", "Compass", "A strip along the top with your heading and your waypoints")
 	_check(p, "minimap", "Minimap", "A round map of what's around you, top right")

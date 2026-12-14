@@ -50,7 +50,7 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 46.
 
 ## Stages
-### Stage 1 — Playable core  ← done, waiting for the player's play test
+### Stage 1 — Playable core  ← done
 - [x] Export content from the web version (blocks, items, recipes, data tables, atlas, skins, sounds)
 - [x] Project skeleton, autoloads, input map, main scene
 - [x] Block registry and chunk storage
@@ -64,7 +64,7 @@ World: chunks are 16 × 128 × 16 (taller than the web version's 64), sea level 
 - [x] Sounds: footsteps by surface, dig/break/place
 - [x] Headless tests; Windows + macOS export; play-test build
 
-### Stage 2 — Survival  ← done, waiting for the player's play test
+### Stage 2 — Survival  ← done
 Health, hunger, breath, fall damage; inventory, crafting (2×2, table 3×3, recipe book), furnaces, chests;
 dropped items; mobs (animals, monsters) with AI states and spawning; day/night danger; death and respawn;
 world saves. Rules are ported faithfully from the web version, then polished.
@@ -117,7 +117,7 @@ A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`
 `MobManager` (`setup`, `raycast`, `hit`, `use_item`, `save_data`, `load_data`, `hostiles_near`).
 `Game.daylight`, `Game.time_of_day`, `Game.difficulty()`, `Game.keep_inventory()` are the shared world state.
 
-### Stage 3 — Everything the web version had  ← in progress
+### Stage 3 — Everything the web version had  ← done
 Ported from the web version (game/js), then polished. Phases, each ending with tests and screenshots:
 
 - [x] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
@@ -163,7 +163,7 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
       echo, generative piano music. Bloom is the existing Glow setting; light shafts (volumetric) are Forward+
       only in Godot — considered in stage 5.
 
-### Stage 4 — Quality of life, new features, bug testing
+### Stage 4 — Quality of life, new features, bug testing  ← done (4e set aside by the player)
 Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-click moving, recipe search.
 - [x] **4a Loose ends from 0.3.0**: F3 names the dimensions' biomes; the headless `Parameter "m" is null`
       errors traced to Godot's dummy renderer (headless only: it keeps no meshes), not a game bug.
@@ -223,8 +223,8 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       worker-thread jobs, liquids, falling blocks, leaf decay, the generator's shared caches (behind a
       mutex) and atomic saves checked and sound. 154 tests pass.
 
-### Stage 5 — Ship
-- [ ] **5a Performance on modest hardware**: measure frame cost per system and per pixel (llvmpipe under
+### Stage 5 — Ship  ← in progress
+- [x] **5a Performance on modest hardware**: measure frame cost per system and per pixel (llvmpipe under
       xvfb as a stand-in for a weak GPU); a cheaper terrain shader for Low; fewer draw calls (chunk
       visibility, shadow casters); check every preset keeps 60 fps on the player's 2019 MacBook Pro class.
       Measured (llvmpipe, 4 cores, 1280×720, full resolution, a 360° turn over the spawn): the game's own
@@ -233,7 +233,9 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       the terrain uses unshaded "lite" shaders that light the sun per vertex (exact on flat block faces:
       Low 85 → 66 ms); far terrain is unshaded the same way; the first launch picks Low on Intel/software
       graphics and Medium otherwise (`Settings.auto_preset_for`), and the defaults equal Medium. Benchmark
-      script: scratchpad bench.gd (BENCH="low,medium+shadows=off" — see Resume here).
+      script: scratchpad bench.gd (BENCH="low,medium+shadows=off" — see Resume here). After: Low 66 ms,
+      Medium 171 ms (was 241). Draw calls stay ~200 (Low) to ~350 (Medium), one per chunk mesh and far tile,
+      well within budget. The 60 fps check on the player's own Mac is part of the play test (5e).
 - [x] **5b Far terrain**: low-detail meshes for chunks beyond the render distance (one colour per face from
       the map colours, a 2×2×2 block cell), so the horizon is hills and not fog; a setting (Off / Near /
       Far); built on the worker threads, never stalls; fades into the real chunks.
@@ -243,8 +245,16 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       wins; cut away inside the loaded area with a dithered 16-block fade; two worker jobs at a time, 1.5 ms
       apply budget; Overworld only. Near = +128 blocks (Medium), Far = +384 (High, Ultra), Off on Low. The fog
       ends at its edge. Tests: test_far_terrain.gd. A 53-tile ring builds in ~0.3 s.
-- [ ] **5c Polish**: a screenshot walk through every screen, state and dimension; fix rough edges (layout,
+- [x] **5c Polish**: a screenshot walk through every screen, state and dimension; fix rough edges (layout,
       text, timing, sounds); the title screen; first-run experience (controls hint).
+      Walked (25 shots): title, worlds, create, the four settings tabs, loading, HUD by day / hurt / night /
+      sunset, inventory, table, furnace, chest, gunsmith, trades, pause, map, death, travel, the Emberdeep,
+      the Skyreach with the Void Wyrm, back to the title. Fixed: a furnace opened while empty lost what was
+      put in it (4f review); long setting hints widened the settings panel (they wrap now); the loading
+      screen showed through the portal swirl while travelling (the swirl is opaque then); the title
+      screen's key hint now follows rebinding (rebinding emits setting_changed "keys"). New: a controls card
+      (the bound keys or pad buttons) the first time a world opens, hidden under container screens, with a
+      Settings > Interface toggle to bring it back.
 - [ ] **5d Ship**: version 1.0.0; Windows and macOS builds; WHATS-IN-THIS-BUILD for 1.0; README, guides,
       CHANGELOG, PROJECT_RULES rewritten for the Godot game; current screenshots in docs/; the web
       version moved to `legacy-web/` (exporters updated).
@@ -263,21 +273,25 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 
 | Stage | Status | Estimate |
 |---|---|---|
-| 1 Playable core | done (play test pending) | — |
-| 2 Survival | done (play test pending) | — |
-| 3 Web-version parity | done (3a–3g; play test pending) | — |
-| 4 QoL, features, bug testing | not started | 2–3 rounds |
-| 5 Performance, polish, ship | not started | 1–2 rounds |
+| 1 Playable core | done | — |
+| 2 Survival | done | — |
+| 3 Web-version parity | done (3a–3g) | — |
+| 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
+| 5 Performance, polish, ship | 5a–5c done; 5d in progress | under 1 round, then the play test |
 
-Overall: about 60% done, roughly 4–6 rounds to go (2026-12-12, after stage 3; 0.3.0 exported).
+Overall: about 95% done (2026-12-14, after 5c). What is left: 5d ship 1.0.0 (docs, builds, legacy-web
+move), 5e final audit and the player's play test of 1.0.0.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
   logic is ~5 ms/frame and rendering is pixel-bound. Fixes: Retina-aware 3D resolution (normal density by
   default), dynamic resolution (Low/Medium), window and menus sized for the screen's DPI, the "Metal" choice
   now writes the Vulkan driver (MoltenVK; Godot 4.3 has no native Metal driver). F3 shows Perf breakdown.
-- Next if still slow: compare OpenGL vs "Metal (via Vulkan)" on the player's Mac; consider the Mobile renderer
-  for Vulkan on integrated GPUs; cheaper terrain fragment shader on Low.
+- 5a (llvmpipe stand-in for a weak GPU, 1280×720): Low 85 → 66 ms, Medium 241 → 171 ms a frame. Shadows,
+  fancy leaves and glow are most of Medium's cost; the game's own systems stay under 3 ms. Unshaded "lite"
+  terrain shaders with per-vertex sun when shadows are off; 2 shadow splits on Low; first launch picks Low
+  on Intel/software graphics. Far terrain Near costs Low ≈ 15 ms on llvmpipe (it is Off on Low).
+- Still to confirm on real hardware: 60 fps on the player's 2019 MacBook Pro (part of the 5e play test).
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
@@ -303,41 +317,29 @@ Overall: about 60% done, roughly 4–6 rounds to go (2026-12-12, after stage 3; 
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 3 is done and exported as 0.3.0 (dist/Voxelcraft-0.3.0-windows.zip, -mac.zip via tools/godot_export.sh);
-125 headless tests pass. Waiting for the player's play test of 0.3.0 (also asked: OpenGL vs "Metal (via
-Vulkan)" frame rate with F3 screenshots on their 2019 MacBook Pro). Next: stage 4 — plan the new features
-with the player (ideas parking lot), then QoL and a full bug-testing pass. Known loose ends for stage 4:
-the F3 biome name for the dimensions (shows 10/11); headless runs print `Parameter "m" is null` (find its
-source); projectiles in flight aren't saved.
-Notes for stage 3:
-- Synthesized sounds: rebuild with `python3 tools/synth_sounds.py` (needs numpy, scipy, ffmpeg).
-- Pending liquid/falling updates aren't saved (as in the web version): a flow that was still moving when the
-  world was saved waits until a nearby block changes.
-- The gunsmith bench still answers with a "Not built yet" toast (player/interaction.gd LATER table) until 3d.
-- Villagers are registered in MobManager._init; imp, stalker, tyrant and wyrm by Dims.register_mobs. Arrows,
-  fireballs and orbs in flight aren't saved.
-- 3e notes: structure layouts are cached in Structures behind a Mutex (generation threads share them); the
-  villager spawner only peeks at villages chunk generation already laid out. The villager voice is a stand-in
-  (audio.json "villager" = pitched-down sheep) until 3g. Villagers don't count toward the animal spawn cap.
-- 3f notes: a world's dimension is in world.json "dim" (missing = overworld); the overworld's files stay at
-  the top of the world folder, the others under dims/ember/ and dims/sky/ (chunks/, entities.json).
-  main.gd calls Dimensions.begin() before streaming, before_save() in save_game(), apply_sky() at the end
-  of _update_sky(); Interaction._use_item asks dims.use_item() first (keys, effigy); Survival.respawn()
-  asks home_hook. The web had no boss music; bosses roar ("roar" sfx) when they awaken and enrage.
-  The F3 screen shows the dimension biomes as numbers 10/11 (WorldGen.BIOME_NAMES has only overworld names).
-- Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);
-  OpenGL/Compatibility has no instance uniforms; AtlasTexture regions don't work on 3D materials.
-- 4d (controller support) is done in the agent branch: 139 headless tests pass (125 + 14 controller tests).
-  Waiting for the player's play test on a real pad (Xbox, PlayStation, Switch Pro).
-- 4d notes: default pad layout is in Settings.PAD_ACTIONS (`joy:N` = Godot's positional button index, so
-  joy:0 is A / Cross / B-on-Switch). The `map` action (Back / View / Create / Minus) is a placeholder for 4b's
-  map screen: nothing listens to it yet. R3 (right stick click) is unbound. Not verifiable without hardware:
-  the Switch Pro / Joy-Con name detection (depends on the SDL name each OS reports; the Button prompts
-  setting overrides it), how the rumble strengths feel, and trigger thresholds on worn pads. Headless test
-  gotchas: parsed input arrives on the next *process* frame (several physics frames can pass in one), the
-  headless viewport is 64 × 64 (cursor distances scale by `cursor_scale()`), and `Input.mouse_mode` doesn't
-  stick headless (tests read `UIRoot.mouse_mode_wanted`). Settings.apply_input_map() releases every action
-  it rebuilds (a button held while it was rebound used to leave its old action held).
-Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must
-download them again (see tools/godot_export.sh header). Screenshots: xvfb-run + --rendering-method
-gl_compatibility (see git history of this note for the script outline).
+Stage 5 is under way on branch claude/intelligent-cerf-3qrdlj: 5a (performance) and 5b (far terrain) are
+done, and 5c (polish) too. Next: 5d (version 1.0.0, docs, legacy-web move, builds)
+and 5e (final audit, then the player's play test of 1.0.0). The player confirmed nothing about the 0.3.1
+macOS launch fix yet (their second crash report came from an old 0.1.0 app): ask again with 1.0.0.
+
+Tools (a new session must download them again; see the tools/godot_export.sh header):
+- Godot 4.3 binary + export templates in the session scratchpad. Tests, from godot/:
+  `godot --headless --path . -s res://tests/run_tests.gd` (TEST_FILTER=name,name runs some files).
+  After adding a class_name, run `godot --headless --path . --import` once.
+- Screenshots and benchmarks: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver
+  opengl3 --rendering-method gl_compatibility --resolution 1280x720 -s <script.gd>`. The 5a benchmark script
+  forced vsync and dynamic resolution off, waited until the world and far terrain had finished streaming,
+  then timed 120 frames of a 360° turn; the 5c screenshot walk opened every screen, state and dimension.
+  Both lived in the session scratchpad (outline in this note's git history, commit messages of stage 5).
+- Builds: `GODOT=<binary> bash tools/godot_export.sh` → dist/Voxelcraft-<version>-{windows,mac}.zip (the
+  version comes from project.godot config/version).
+
+Facts worth keeping:
+- Godot 4.3 renderer: LIGHT_COLOR in light() is pre-multiplied by PI; OpenGL/Compatibility has no instance
+  uniforms; AtlasTexture regions don't work on 3D materials; front faces are clockwise.
+- Headless runs print `Parameter "m" is null` from Godot's dummy renderer: harmless, headless only.
+- A world's dimension is in world.json "dim"; the other dimensions' files are under dims/ember/ and dims/sky/.
+- Pending liquid/falling updates and projectiles in flight aren't saved (as in the web version).
+- Controller: Settings.PAD_ACTIONS (`joy:N` = Godot's positional index). Not verifiable without hardware:
+  Switch Pro name detection, rumble feel, trigger thresholds on worn pads.
+- Synthesized sounds: `python3 tools/synth_sounds.py` (needs numpy, scipy, ffmpeg).

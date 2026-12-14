@@ -12,6 +12,7 @@ uniform float amount = 0.0;          // 0 clear .. 1 fully covered
 uniform vec3 deep : source_color = vec3(0.78, 0.24, 0.04);
 uniform vec3 hot : source_color = vec3(1.0, 0.63, 0.24);
 uniform float spin = 1.0;
+uniform float cover = 0.0;          // 1 while travelling: fully opaque, so the loading screen never shows through
 void fragment() {
 	vec2 p = UV - 0.5;
 	p.x *= SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
@@ -25,7 +26,7 @@ void fragment() {
 	// clear in the middle, thick at the edges; the middle closes as amount grows
 	float edge = smoothstep(0.75 - amount * 0.75, 0.95 - amount * 0.4, r * 1.25 + (sw - 0.5) * 0.12 * amount);
 	float a_out = clamp(edge * (0.35 + amount * 0.75) + amount * amount * 0.55, 0.0, 1.0);
-	COLOR = vec4(col, a_out * clamp(amount * 3.0, 0.0, 1.0));
+	COLOR = vec4(col, max(a_out * clamp(amount * 3.0, 0.0, 1.0), cover));
 }
 """
 
@@ -114,6 +115,7 @@ func _process(dt: float) -> void:
 	var a := maxf(amount, _travel_a)
 	rect.visible = a > 0.002
 	mat.set_shader_parameter("amount", a)
+	mat.set_shader_parameter("cover", _travel_a)
 	# the hum swells and rises with the swirl
 	var vol := clampf(a * 1.3, 0.0, 1.0)
 	if vol > 0.01:

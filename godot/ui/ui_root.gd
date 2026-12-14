@@ -232,6 +232,8 @@ func set_gui_scale(s: float) -> void:
 
 func _on_setting_changed(d: Dictionary) -> void:
 	var key := String(d.get("key", ""))
+	if key == "keys" and title_keys:
+		title_keys.text = title_keys_text()
 	if key == "gui_scale":
 		set_gui_scale(float(d.get("value", 1.0)))
 	elif key == "show_fps" or key == "show_coords":
@@ -318,6 +320,11 @@ func _grab_focus_safe(c: Control) -> void:
 # ── game state ──
 func _on_state_changed(d: Dictionary) -> void:
 	_enter_state(int(d.get("to", Game.state)))
+	# the first time a world opens: the main controls, once (Settings, Interface turns it back on)
+	if int(d.get("from", -1)) == Game.State.LOADING and int(d.get("to", -1)) == Game.State.PLAYING \
+			and bool(Settings.get_value("controls_hint")):
+		hud.show_controls()
+		Settings.set_value("controls_hint", false)
 
 ## the mouse is captured in play, hidden in menus while a controller is in use, shown otherwise
 func _apply_mouse_mode(to: int = Game.state) -> void:
@@ -574,7 +581,7 @@ func _build_title() -> Control:
 	foot.offset_left = 14
 	foot.offset_bottom = -10
 	s.add_child(foot)
-	var keys := W.label("WASD move  ·  Space jump  ·  E inventory  ·  Esc menu", "BoneHint", HORIZONTAL_ALIGNMENT_RIGHT)
+	var keys := W.label(title_keys_text(), "BoneHint", HORIZONTAL_ALIGNMENT_RIGHT)
 	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -583,6 +590,10 @@ func _build_title() -> Control:
 	s.add_child(keys)
 	title_keys = keys
 	return s
+
+## the keyboard hint on the title screen, from the keys actually bound
+static func title_keys_text() -> String:
+	return Prompts.plain("{move} move  ·  {jump} jump  ·  {inventory} inventory  ·  {pause} menu", false)
 
 func open_settings() -> void:
 	push_screen("settings")

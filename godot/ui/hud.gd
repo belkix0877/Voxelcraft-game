@@ -255,6 +255,9 @@ func _hide_item_name() -> void:
 func set_overlaid(on: bool) -> void:
 	bottom_box.visible = not on
 	crosshair.visible = not on
+	_overlaid = on
+	if is_instance_valid(controls_card):
+		controls_card.visible = not on
 
 func on_vitals(d: Dictionary) -> void:
 	vitals.set_vitals(d)
@@ -522,3 +525,80 @@ class _SaveIcon extends Control:
 		draw_rect(Rect2(size.x * 0.22, 0, size.x * 0.5, size.y * 0.34), UITheme.INK)
 		draw_rect(Rect2(size.x * 0.52, size.y * 0.05, size.x * 0.12, size.y * 0.22), UITheme.OCHRE)
 		draw_rect(Rect2(size.x * 0.16, size.y * 0.52, size.x * 0.68, size.y * 0.4), UITheme.BONE)
+
+# ── first-run controls card ──
+## the main controls, left of centre, as the keys (or pad buttons) actually bound to them
+const CONTROLS_ROWS := [
+	"{move} Move  {look} Look",
+	"{jump} Jump  {sneak} Sneak  {sprint} Sprint",
+	"{attack} Break / attack  {use} Place / use",
+	"{inventory} Inventory and crafting",
+	"{map} Map  {pause} Menu",
+]
+const CONTROLS_SECONDS := 22.0
+var controls_card: PanelContainer
+var _controls_tween: Tween
+var _controls_listening := false
+var _overlaid := false
+
+## shows the card for a while, then fades it out. It follows a switch to or from a controller.
+func show_controls(seconds := CONTROLS_SECONDS) -> void:
+	if not is_instance_valid(controls_card):
+		controls_card = W.panel("ToastPanel")
+		controls_card.name = "ControlsCard"
+		controls_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		controls_card.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+		controls_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+		controls_card.offset_left = 16
+		controls_card.visible = not _overlaid
+		add_child(controls_card)
+	_fill_controls_card()
+	if _controls_tween:
+		_controls_tween.kill()
+	controls_card.modulate.a = 0.0
+	_controls_tween = controls_card.create_tween()
+	_controls_tween.tween_property(controls_card, "modulate:a", 1.0, 0.5)
+	_controls_tween.tween_interval(seconds)
+	_controls_tween.tween_property(controls_card, "modulate:a", 0.0, 1.2)
+	_controls_tween.tween_callback(hide_controls)
+	if not _controls_listening:
+		_controls_listening = true
+		Events.on("input_device_changed", _on_controls_device)
+
+func hide_controls() -> void:
+	if _controls_tween:
+		_controls_tween.kill()
+		_controls_tween = null
+	if is_instance_valid(controls_card):
+		controls_card.queue_free()
+	controls_card = null
+	if _controls_listening:
+		_controls_listening = false
+		Events.off("input_device_changed", _on_controls_device)
+
+func _on_controls_device(_d: Dictionary) -> void:
+	if is_instance_valid(controls_card):
+		_fill_controls_card()
+
+func _fill_controls_card() -> void:
+	for c in controls_card.get_children():
+		controls_card.remove_child(c)
+		c.queue_free()
+	var box := W.vbox(7)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controls_card.add_child(box)
+	var title := W.label("Controls", "HudLabel")
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_constant_override("outline_size", 0)
+	box.add_child(title)
+	for text in CONTROLS_ROWS:
+		var r := Prompts.row(text, "HudLabel", 14, 22.0)
+		for c in r.get_children():
+			if c is Label:
+				(c as Label).add_theme_constant_override("outline_size", 0)
+		box.add_child(r)
+	var foot := W.label("Shown once. Settings, Interface brings it back.", "HudLabel")
+	foot.add_theme_font_size_override("font_size", 12)
+	foot.add_theme_constant_override("outline_size", 0)
+	foot.modulate.a = 0.75
+	box.add_child(foot)

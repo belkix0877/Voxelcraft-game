@@ -18,7 +18,7 @@ const DEFAULTS := {
 	# audio (0..100)
 	"master": 80, "sfx": 80, "music": 50, "ambient": 60,
 	# interface
-	"show_fps": false, "show_coords": false, "gui_scale": 1.0,
+	"show_fps": false, "show_coords": false, "gui_scale": 1.0, "controls_hint": true,
 	# finding your way (compass strip, minimap: see ui/compass.gd, ui/minimap.gd)
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay
@@ -137,11 +137,13 @@ func bind(action: String, key: String) -> void:
 	values.keys[action] = key
 	save_settings()
 	apply_input_map()
+	Events.emit_event("setting_changed", {"key": "keys", "value": values.keys})
 
 func reset_keys() -> void:
 	values.keys = {}
 	save_settings()
 	apply_input_map()
+	Events.emit_event("setting_changed", {"key": "keys", "value": values.keys})
 
 func apply_input_map() -> void:
 	var names: Array[String] = []
