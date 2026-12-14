@@ -159,6 +159,7 @@ func _ready() -> void:
 	_listen("item_picked_up", func(d: Dictionary) -> void: hud.pickup(d))
 	_listen("hud_fade", func(d: Dictionary) -> void: hud.fade(d))
 	_listen("hud_ammo", func(d: Dictionary) -> void: hud.ammo(d))
+	_listen("game_saved", func(d: Dictionary) -> void: hud.saved(d))
 	_listen("hud_vitals", func(d: Dictionary) -> void:
 		hud.on_vitals(d)
 		container.set_vitals(d))

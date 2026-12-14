@@ -347,7 +347,33 @@ func test_tooltip_lines() -> String:
 	text = ""
 	for l in ui.container.tooltip_lines(Items.mk_stack(155)): text += String(l[0]) + "|"
 	if not text.contains("+6 armor"): return "armor: " + text
+	# tools say their tier, guns their stats and attachments, blocks what they need
+	text = _tip(Items.mk_stack(118))   # Iron Pickaxe
+	if not text.contains("Iron tier") or not text.contains("6× faster"): return "tool tier: " + text
+	var gun := Items.mk_stack(int(Data.item_ids.SIDEARM))
+	gun.att = ["scope"]
+	gun.mag = 4
+	text = _tip(gun)
+	if not text.contains("Magazine 4 / 12") or not text.contains("Fitted: Scope") or not text.contains("Uses Rounds"): return "gun: " + text
+	if text.contains("attack damage"): return "a gun shows melee damage: " + text
+	text = _tip(Items.mk_stack(int(Data.item_ids.SCATTERGUN)))
+	if not text.contains("9 pellets"): return "scattergun: " + text
+	text = _tip(Items.mk_stack(int(Data.item_ids.ROUNDS)))
+	if not text.contains("Ammo for the Sidearm and Repeater"): return "ammo: " + text
+	text = _tip(Items.mk_stack(int(Data.item_ids.BOW)))
+	if not text.contains("full draw"): return "bow: " + text
+	text = _tip(Items.mk_stack(int(Data.block_ids.get("DIAMOND_ORE", Data.block_ids.get("IRON_ORE", 0)))))
+	if not text.contains("or better to collect"): return "ore: " + text
+	text = _tip(Items.mk_stack(int(Data.block_ids.BEDROCK)))
+	if not text.contains("Can't be broken"): return "bedrock: " + text
+	text = _tip(Items.mk_stack(int(Data.block_ids.TORCH)))
+	if not text.contains("Gives light"): return "torch: " + text
 	return ""
+
+func _tip(s: Dictionary) -> String:
+	var t := ""
+	for l in ui.container.tooltip_lines(s): t += String(l[0]) + "|"
+	return t
 
 func test_vitals_and_hotbar_durability() -> String:
 	_goto(Game.State.PLAYING)

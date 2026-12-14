@@ -459,3 +459,45 @@ class Slot extends Control:
 			draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color(0, 0, 0, 0.35))
 			draw_rect(Rect2(r.position, Vector2(2, r.size.y)), Color(0, 0, 0, 0.35))
 			draw_rect(Rect2(Vector2(r.position.x, r.end.y - 2), Vector2(r.size.x, 2)), Color(1, 1, 1, 0.08))
+
+var _saved: Control
+var _saved_tween: Tween
+
+## a small "Saved" note with a disk icon at the bottom left after each save (manual, autosave, pause)
+func saved(_d: Dictionary) -> void:
+	if _saved == null:
+		_saved = HBoxContainer.new()
+		_saved.name = "SavedNote"
+		_saved.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_saved.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		_saved.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_saved.offset_left = 22
+		_saved.offset_bottom = -20
+		_saved.add_theme_constant_override("separation", 8)
+		var icon := _SaveIcon.new()
+		icon.custom_minimum_size = Vector2(18, 18)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_saved.add_child(icon)
+		var l := W.label("Saved", "HudLabel")
+		l.add_theme_font_size_override("font_size", 16)
+		l.add_theme_color_override("font_color", UITheme.BONE)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_saved.add_child(l)
+		add_child(_saved)
+	if _saved_tween != null:
+		_saved_tween.kill()
+	_saved.modulate.a = 0.0
+	_saved_tween = create_tween()
+	_saved_tween.tween_property(_saved, "modulate:a", 0.9, 0.15)
+	_saved_tween.tween_interval(1.4)
+	_saved_tween.tween_property(_saved, "modulate:a", 0.0, 0.6)
+
+class _SaveIcon extends Control:
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.45))
+		draw_rect(r, UITheme.OCHRE)
+		# the shutter and the label of a little disk
+		draw_rect(Rect2(size.x * 0.22, 0, size.x * 0.5, size.y * 0.34), UITheme.INK)
+		draw_rect(Rect2(size.x * 0.52, size.y * 0.05, size.x * 0.12, size.y * 0.22), UITheme.OCHRE)
+		draw_rect(Rect2(size.x * 0.16, size.y * 0.52, size.x * 0.68, size.y * 0.4), UITheme.BONE)

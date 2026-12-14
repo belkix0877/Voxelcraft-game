@@ -172,8 +172,10 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       chunks' top blocks; a full map screen (M) to pan and zoom what you've explored; waypoints (add at your
       position, name, colour, show/hide, delete) saved per world and per dimension; the death point is an
       automatic waypoint that clears when you get back to it.
-- [ ] **4c HUD polish**: a saving indicator; tooltips for guns (damage, fire rate, magazine, fitted
-      attachments), bows, tools (tier, mining speed) and blocks (the tool they need).
+- [x] **4c HUD polish**: a "Saved" note with a disk icon at the bottom left after every save (`game_saved`);
+      tooltips for guns (damage or pellets, auto/semi and shots a second, magazine loaded/capacity, reload
+      time, ammo, fitted attachments), the bow, tools (tier and dig speed), blocks (the tool and tier they
+      need, unbreakable, light level), ammunition (which guns) and attachments (where to fit them).
 - [x] **4d Controller support** (agent): Xbox / PlayStation / Switch pads on Windows and Mac; move, look,
       hotbar, all actions; menus, settings and inventory screens usable with a pad (focus and a virtual
       cursor); button glyphs in prompts; rebindable; look sensitivity and invert; vibration (setting).

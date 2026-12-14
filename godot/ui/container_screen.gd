@@ -648,6 +648,11 @@ func _build_tooltip() -> void:
 	tip.add_child(tip_box)
 	add_child(tip)
 
+const TIER_NAMES := ["", "Wooden", "Stone", "Iron", "Diamond", "Aetherite"]
+const STAT := Color("c9d6e3")     # neutral stat lines
+const GOOD := Color("9fd89a")     # fitted attachments
+const WARN := Color("e8b27a")     # what a block needs
+
 ## the tooltip text for a stack: [[text, color], ...]; the first line is the name
 static func tooltip_lines(s) -> Array:
 	var out: Array = []
@@ -657,9 +662,23 @@ static func tooltip_lines(s) -> Array:
 	out.append([Data.name_of(id), ThemeBuilder.BONE])
 	var info := Items.info(id)
 	var dim := Color("b9b2a0")
+	var gun := Guns.spec(id)
+	if not gun.is_empty():
+		_gun_lines(s, gun, out)
+	elif id == int(Data.item_ids.get("BOW", -1)):
+		out.append(["Arrows hit for up to 6 at full draw", Color("e8a08e")])
+		out.append(["Hold to draw (%s s), release to shoot" % _num(0.8), STAT])
+		out.append(["Uses Arrows", dim])
+	if info.has("tool"):
+		var t: Dictionary = info.tool
+		var tier := int(t.get("tier", 0))
+		if String(t.type) == "shears":
+			out.append(["Cuts leaves and wool quickly", STAT])
+		elif String(t.type) != "sword" and tier > 0 and tier < TIER_NAMES.size():
+			out.append(["%s tier · digs %s× faster" % [TIER_NAMES[tier], _num(Items.TIER_SPEED[tier])], STAT])
 	if info.has("armor"):
 		out.append(["+%d armor" % int(info.armor.get("points", 0)), Color("aecbe8")])
-	if info.has("dmg"):
+	if info.has("dmg") and gun.is_empty():
 		out.append(["%s attack damage" % _num(float(info.dmg)), Color("e8a08e")])
 	if info.has("food"):
 		out.append(["Restores %s hunger" % _num(float(info.food) / 2.0), Color("e6b070")])
@@ -668,6 +687,13 @@ static func tooltip_lines(s) -> Array:
 		var left := int(s.get("dur", mx))
 		var frac := clampf(float(left) / float(max(1, mx)), 0.0, 1.0)
 		out.append(["Durability %d / %d" % [left, mx], Color.from_hsv(frac * 0.333, 0.55, 0.95)])
+	if Data.is_block(id):
+		_block_lines(id, out)
+	if info.has("attach"):
+		out.append(["Fit it to a gun at the gunsmith bench", dim])
+	var ammo_for := _ammo_for(id)
+	if ammo_for != "":
+		out.append(["Ammo for the %s" % ammo_for, dim])
 	var fuel := Items.fuel_of(id)
 	if fuel > 0.0:
 		var n := fuel / Crafting.COOK_TIME
@@ -678,6 +704,56 @@ static func tooltip_lines(s) -> Array:
 	if info.has("desc"):
 		out.append([String(info.desc), dim])
 	return out
+
+static func _gun_lines(s: Dictionary, g: Dictionary, out: Array) -> void:
+	var pellets := int(g.get("pellets", 1))
+	var dmg := float(g.get("dmg", 0.0))
+	if pellets > 1:
+		out.append(["%d pellets × %s damage" % [pellets, _num(dmg)], Color("e8a08e")])
+	else:
+		out.append(["%s damage · double on a headshot" % _num(dmg), Color("e8a08e")])
+	var rate := float(g.get("rate", 1.0))
+	out.append(["%s · %s shots a second" % ["Automatic" if bool(g.get("auto", false)) else "Semi-automatic",
+		_num(snappedf(1.0 / maxf(rate, 0.01), 0.1))], STAT])
+	out.append(["Magazine %d / %d · reload %s s" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.get("reload", 0.0)))], STAT])
+	var ammo := String(g.get("ammo", ""))
+	if ammo != "":
+		out.append(["Uses %s" % Data.name_of(int(Data.item_ids.get(ammo, 0))), Color("b9b2a0")])
+	var names: Array = []
+	for a in s.get("att", []):
+		names.append(_attachment_name(String(a)))
+	if not names.is_empty():
+		out.append(["Fitted: " + ", ".join(names), GOOD])
+
+static func _attachment_name(k: String) -> String:
+	for iid in Data.items:
+		if String(Data.items[iid].get("attach", "")) == k:
+			return String(Data.items[iid].name)
+	return k.capitalize()
+
+## "Sidearm and Repeater" when this item is ammunition
+static func _ammo_for(id: int) -> String:
+	var names: Array = []
+	var guns: Dictionary = Data.tables.get("guns", {})
+	for key in guns:
+		if int(Data.item_ids.get(String(guns[key].get("ammo", "")), -1)) == id:
+			names.append(Data.name_of(int(Data.item_ids.get(key, 0))))
+	return " and ".join(names)
+
+static func _block_lines(id: int, out: Array) -> void:
+	var b: Dictionary = Data.blocks[id]
+	if float(b.get("hard", 0.0)) < 0.0:
+		out.append(["Can't be broken", WARN])
+		return
+	var tier := int(b.get("tier", 0))
+	var tool = b.get("tool")
+	if tier > 0 and tool != null and tier < TIER_NAMES.size():
+		out.append(["Needs a %s %s or better to collect" % [TIER_NAMES[tier].to_lower(), String(tool)], WARN])
+	elif tool != null and String(tool) != "":
+		var tn := String(tool)
+		out.append(["Quickest with " + ("shears" if tn == "shears" else "a " + tn), Color("b9b2a0")])
+	if int(b.get("emit", 0)) > 0:
+		out.append(["Gives light (level %d)" % int(b.emit), Color("f0d27a")])
 
 static func _num(x: float) -> String:
 	return str(int(x)) if is_equal_approx(x, roundf(x)) else ("%.1f" % x)
