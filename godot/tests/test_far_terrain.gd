@@ -18,6 +18,7 @@ func test_far_grid_matches_the_ground() -> String:
 	if hs.size() != n * n or cs.size() != n * n: return "grid size %d/%d" % [hs.size(), cs.size()]
 	var same := 0
 	var water := 0
+	var frozen := 0
 	for j in n:
 		for i in n:
 			var k := i + j * n
@@ -25,13 +26,16 @@ func test_far_grid_matches_the_ground() -> String:
 			if h < WorldGen.SEA:
 				if hs[k] != WorldGen.SEA: return "water column at %d, not sea level" % hs[k]
 				water += 1
+				if cs[k].a > 0.01: frozen += 1      # ice: opaque; open water carries alpha 0 (the reflection flag)
 			elif hs[k] == h:
 				same += 1
 			elif hs[k] < h + 4 or hs[k] > h + 6:
 				return "column %d,%d: far %d vs ground %d (only canopy may differ, by 4-6)" % [i, j, hs[k], h]
-			if cs[k].a < 0.99 or (cs[k].r + cs[k].g + cs[k].b) < 0.05: return "colour %s" % cs[k]
+			if h >= WorldGen.SEA and cs[k].a < 0.99: return "land flagged as water: %s" % cs[k]
+			if (cs[k].r + cs[k].g + cs[k].b) < 0.05: return "colour %s" % cs[k]
 	print("    far grid: %d ground, %d water, %d canopy of %d" % [same, water, n * n - same - water, n * n])
 	if same == 0: return "no column showed bare ground"
+	if water > 0 and frozen == water: return "no open water carried the reflection flag"
 	return ""
 
 func test_tile_mesh_tops_and_walls() -> String:

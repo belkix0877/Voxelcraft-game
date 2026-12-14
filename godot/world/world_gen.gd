@@ -593,6 +593,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 				y = SEA
 				var frozen := col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54
 				c = MapColors.colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
+				if not frozen:
+					c.a = 0.0   # open water: far terrain gives it the sky's reflection
 			else:
 				# woods: the canopy, with clearings, instead of the ground under it
 				var wood := 0.0

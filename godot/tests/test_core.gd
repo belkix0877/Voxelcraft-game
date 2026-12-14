@@ -127,3 +127,18 @@ func test_damaged_chunk_file_is_ignored() -> String:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/chunks"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
 	return ""
+
+## save files are written to a .tmp and renamed: the result is whole, replaces the old file and leaves no .tmp
+func test_write_text_atomic() -> String:
+	var path := "user://atomic_test.txt"
+	if not WorldSave.write_text_atomic(path, "first"): return "first write failed"
+	if not WorldSave.write_text_atomic(path, "second, longer text"): return "overwrite failed"
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null: return "file missing"
+	var got := f.get_as_text()
+	f.close()
+	var tmp_left := FileAccess.file_exists(path + ".tmp")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if got != "second, longer text": return "read back '%s'" % got
+	if tmp_left: return ".tmp left behind"
+	return ""

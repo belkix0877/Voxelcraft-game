@@ -422,7 +422,7 @@ func _update_sky() -> void:
 	if world.lite:
 		world.set_sun(sun.global_transform.basis.z, sc)
 	if far != null:
-		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc)
+		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc, hor)
 
 # ── settings ──
 func _apply_all_settings() -> void:

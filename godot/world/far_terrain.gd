@@ -52,8 +52,9 @@ func reach() -> float:
 	return float(world.render_distance * Blocks.CS + int(EXTRA[mode]))
 
 ## the sky ambient, brightness and the sun (direction towards it, colour × energy in linear) — every frame
-func set_lighting(ambient: Color, brightness: float, sun_dir: Vector3, sun_color: Color) -> void:
+func set_lighting(ambient: Color, brightness: float, sun_dir: Vector3, sun_color: Color, horizon := Color(0.68, 0.80, 0.95)) -> void:
 	if _material != null:
+		_material.set_shader_parameter("horizon", horizon)
 		_material.set_shader_parameter("sky_ambient", ambient)
 		_material.set_shader_parameter("brightness", brightness)
 		_material.set_shader_parameter("sun_dir", sun_dir)

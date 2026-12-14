@@ -5,7 +5,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 
 - **1.0.0:**
   - **Far terrain:** hills, coasts and seas now reach the horizon instead of fading into fog. A new
-    Far terrain setting (Off, Near, Far) is set by each preset. It's drawn simply and costs little.
+    Far terrain setting (Off, Near, Far) is set by each preset. It's drawn simply and costs little. Its seas reflect the sky
+    like the real water does.
   - **Finding your way:** a compass along the top of the screen, a minimap (three sizes, zoom, optionally
     turning with you), a full-screen map of everywhere you've been (M), waypoints (B, or right-click the map)
     with names and colours, and a marker where you last died.
