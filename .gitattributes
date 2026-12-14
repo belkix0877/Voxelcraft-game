@@ -3,4 +3,4 @@
 *.ini text eol=crlf
 *.ico binary
 *.icns binary
-platform/mac/Voxelcraft.app/Contents/MacOS/Voxelcraft text eol=lf
+legacy-web/platform/mac/Voxelcraft.app/Contents/MacOS/Voxelcraft text eol=lf

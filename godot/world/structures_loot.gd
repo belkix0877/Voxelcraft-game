@@ -1,6 +1,6 @@
 class_name StructureLoot
 extends RefCounted
-## What structures hold and villagers sell (ported from game/js/03_structures.js rollLoot / villagerTrades
+## What structures hold and villagers sell (ported from legacy-web/game/js/03_structures.js rollLoot / villagerTrades
 ## and the chest opening in 17_game.js): loot tables from assets/data/loot.json, deals from trades.json.
 ## Main thread only (reads Data). Item references in the tables: "BREAD" (items first, then blocks),
 ## "tool:pickaxe:3" (the tier-3 pickaxe), "armor:1:0" (armor of material 1 for slot 0).

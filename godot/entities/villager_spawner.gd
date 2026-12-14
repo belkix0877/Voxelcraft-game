@@ -1,6 +1,6 @@
 class_name VillagerSpawner
 extends RefCounted
-## Villagers live in their village (ported from game/js/17_spawn.js Spawner.villagers): when the player
+## Villagers live in their village (ported from legacy-web/game/js/17_spawn.js Spawner.villagers): when the player
 ## comes within spawns.json "villageRadius" of a village whose houses are loaded and none of its villagers
 ## are about, one villager appears in front of each house (smithy: a smith, big house: a builder, houses:
 ## farmers, shepherds and butchers), with the deals chosen for that house.

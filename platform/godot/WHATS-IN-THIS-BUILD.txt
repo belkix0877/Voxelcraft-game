@@ -1,85 +1,86 @@
-Voxelcraft 0.3.1 — play-test build (stage 3 of 5: everything the old browser version had)
-=========================================================================================
+Voxelcraft 1.0.0
+================
 
-FIXED IN 0.3.1
---------------
-- macOS: the game could crash every time it started after the Graphics API was switched (a graphics
-  driver that doesn't work on that Mac was saved, and the engine crashes before it can say so).
-  Now: Macs start on OpenGL; switching to "Metal (via Vulkan)" (or, on Windows, DirectX 12 / Vulkan)
-  is tried in a quick test launch first and only kept if it works; and the old saved choice is
-  ignored, so a Mac stuck on the crash starts again.
-- The app now reports its real version (macOS said 0.1.0).
+A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
+face their bosses. This is the first full release of the Godot version for Windows and macOS.
 
-NEW IN 0.3.0
+GETTING STARTED
+---------------
+Singleplayer -> Create new world. Pick Survival or Creative, a difficulty (Peaceful, Easy, Normal, Hard),
+and whether you keep your items when you die. A card with the main controls shows the first time you
+enter a world (Settings -> Interface brings it back).
+
+The first launch picks a graphics preset for your computer (Low on Intel and software graphics, Medium
+otherwise). Settings -> Graphics changes it; F3 shows the frame rate and where the time goes.
+
+CONTROLS (all rebindable in Settings -> Controls)
+--------------------------------------------------
+                        Keyboard and mouse          Controller
+Move / look             W A S D / mouse             left stick / right stick
+Jump, sneak, sprint     Space, C, Shift             A, B, left stick click
+Break / attack          left click                  right trigger
+Place / use             right click                 left trigger
+Inventory               E                           Y
+Hotbar                  1-9, mouse wheel            bumpers
+Drop, pick block        Q, middle click             D-pad down, D-pad left
+Map, add a waypoint     M, B                        Back / View, right stick click
+Reload / inspect gun    R, V                        X, D-pad right
+Change view             F5                          D-pad up
+Hide interface, screenshot, debug     F1, F2, F3
+Fly (Creative)          F or double-tap jump        double-tap A
+Menu                    Esc                         Start / Menu
+
+WHAT'S IN IT
 ------------
-- Flowing water and lava, falling sand and gravel, leaf decay, farming (hoe, wheat, bone meal),
-  saplings that grow, buckets.
-- Doors, ladders, beds (sleep through the night, set your spawn), wall torches, slabs.
-- Your arm and held item in first person; F5 for the views from behind and in front.
-- Weapons and toys: bow, guns (gunsmith bench, attachments, scope), skateboard with tricks.
-- Villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
-- Weather, clouds, real sounds for everything, ambience and music.
-- Two new dimensions:
-  * The Emberdeep: craft an Ember Striker (iron + coal), build a basalt frame (any rectangle with an
-    opening from 2x3 up to 16x16; basalt forms where water meets lava) and right-click it with the
-    striker. Stand in the portal for a moment to travel.
-  * The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of
-    ember bricks (smelt ashstone from the Emberdeep in a furnace).
-  * Creatures: imps (they fly and set you on fire) and stalkers (they blink around you).
-  * Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm
-    (it lives around the Skyreach's home island). Both have health bars and drop loot.
-  * Dying in another dimension sends you home to your spawn point.
+- Survival: health, hunger, breath underwater, fall damage, fire and lava, armor that absorbs damage
+  and wears out. Your items drop where you die, unless the world keeps them.
+- Inventory and crafting: 2x2 in the inventory, 3x3 at a crafting table, a recipe book with search and
+  "only what I can craft". Shift-click, right-click to split, drag to spread, number keys to swap with
+  the hotbar, double-click to collect.
+- Furnaces (they keep smelting while you're away) and chests. Breaking one drops what was inside.
+- Tools in five tiers; the right tool mines faster and is needed for stone and ores. Tools wear out.
+- A living world: continents, mountains, rivers and biomes; water and lava flow (and harden where they
+  meet), sand and gravel fall, leaves decay, wheat grows, saplings grow into trees; rain, snow and
+  thunderstorms; day and night; far terrain out to the horizon.
+- Villages with villagers to trade with (right-click them; amber is the currency), and ruins, towers,
+  temples and dungeons with loot.
+- Creatures: pigs, cows and sheep (shear them for wool); zombies, skeletons, spiders and slimes at night
+  and underground.
+- Doors, ladders, beds (sleep through the night and set your spawn point), wall torches, slabs.
+- Weapons and toys: the bow (hold right-click to draw), guns from the gunsmith bench (right-click to aim,
+  R to reload, V to inspect; fit a scope, extended magazine, suppressor or foregrip at the bench), and
+  the skateboard (right-click to hop on, W to push, jump to ollie; in the air: click = kickflip,
+  right-click = 360 shuvit, sneak = grab).
+- Finding your way: a compass along the top, a minimap (Settings -> Interface for size, zoom and
+  rotation), the full map of everywhere you've been (M), waypoints (B, or right-click the map), and a
+  marker where you last died.
+- Controllers: Xbox, PlayStation and Switch Pro pads with matching button prompts, a cursor in menus,
+  aim assist, vibration, and rebinding.
+- Saving: automatic every minute, when you pause and when you quit (a small icon shows it). Each
+  dimension is saved separately.
 
-Worth checking on your Mac: the frame rate on OpenGL, and then try Settings > Graphics > Graphics API >
-"Metal (via Vulkan)" (it is tested first; if your Mac can't run it, the game says so and stays on
-OpenGL). A screenshot of the F3 screen in each says exactly where the time goes.
+THE OTHER DIMENSIONS
+--------------------
+- The Emberdeep: craft an Ember Striker (iron + coal), build a basalt frame (any rectangle with an
+  opening from 2x3 up to 16x16; basalt forms where water meets lava) and right-click it with the striker.
+  Stand in the portal for a moment to travel. Imps fly and set you on fire.
+- The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of ember
+  bricks (smelt ashstone from the Emberdeep). Stalkers blink around you.
+- Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
+  circles the Skyreach's home island). Both drop rare loot, including aetherite for the best tools.
+- Dying in another dimension sends you home to your spawn point.
 
-This is a work-in-progress build. Use this list to tell a bug from something that simply
-hasn't been built yet. If something below "Built" misbehaves, that's a bug — please report it.
+KNOWN LIMITS
+------------
+- Arrows, fireballs and orbs still in flight, and water that was still flowing, aren't saved: they stop
+  where they were when the world is closed.
+- Far terrain is drawn in the Overworld only.
 
-BUILT (please test these)
--------------------------
-- Survival: health, hunger, breath underwater, fall damage, fire and lava, starving,
-  regeneration when well fed, armor that absorbs damage and wears out.
-- Death screen with Respawn / Title screen. Your items drop where you died
-  (or are kept, if "Keep inventory" was switched on when the world was created).
-- Difficulty per world: Peaceful, Easy, Normal, Hard.
-- Inventory (E): 36 slots + 4 armor slots + 2x2 crafting. Shift-click, right-click to split,
-  drag to spread, number keys to swap with the hotbar, double-click to collect, Q to drop.
-- Crafting table (3x3), recipe book (with search and "only what I can craft").
-- Furnace: smelts with fuel, keeps going while you're away, lights up while burning.
-- Chests (27 slots). Breaking a chest or furnace drops what was inside.
-- Tools: mining speed by tool and tier, tools wear out and break, the right tool is
-  needed to get drops from stone and ores.
-- Dropped items: thrown with Q, float toward you and get picked up, merge, vanish after 5 minutes.
-  (Mined blocks go straight to your inventory; switch off "Auto-collect" in Settings > Gameplay
-  to have them drop on the ground instead.)
-- Creative inventory with every block and item, search and tabs.
-- Animals and monsters (pig, cow, sheep, zombie, skeleton, spider, slime) with spawning
-  by day and night.
-- Your arm and the item you hold are shown in first person (they swing when you dig or hit); F5 switches
-  to the views from behind and in front, showing your character with any armor you wear.
-- Weapons and toys: the bow (hold right-click to draw, release to shoot), guns made at the gunsmith
-  bench (click to fire, right-click to aim, R to reload, V to inspect; fit a scope, extended magazine,
-  suppressor or foregrip at the bench), and the skateboard (right-click to hop on, W to push, jump to
-  ollie; in the air: click = kickflip, right-click = 360 shuvit, sneak = grab).
-- Doors (open and close), ladders (climb with jump), beds (set your spawn point, sleep through the night),
-  torches on walls, slabs (two make a full block).
-- World simulation: water and lava flow (and harden where they meet), sand and gravel fall, leaves decay
-  when their tree is cut, wheat grows on farmland, saplings grow into trees. Buckets, hoes, bone meal.
-- Weather (rain, snow in cold places, thunderstorms), clouds, ambient sounds (wind, rain, caves, lava,
-  streams, birds, crickets), muffled sound underwater, cave echoes, and quiet piano music now and then.
-- Villages with villagers you can trade with (right-click them; amber is the currency), ruins, towers,
-  temples and dungeons with loot chests.
-- The Emberdeep and the Skyreach: portals, imps, stalkers, the Cinder Tyrant and the Void Wyrm.
-- Saving: your world (each dimension separately), inventory, furnaces, chests and dropped items are
-  saved automatically every minute, when you pause, and when you quit. Arrows, fireballs and orbs that
-  are still in flight are not saved.
-
-NOT BUILT YET (coming in later stages — not bugs)
--------------------------------------------------
-Stage 4 (quality of life and new features):
-- Minimap, waypoints, death-point compass, controller support, saving indicator, more tooltips,
-  plus new features to be planned with you.
-Stage 5 (performance and polish):
-- Low-end performance pass, distant-chunk detail levels, final polish.
+PLEASE CHECK IN YOUR PLAY TEST
+------------------------------
+- The game starts and runs smoothly on your computer (F3 shows the frame rate; Low, Medium and High).
+- On a Mac: Settings -> Graphics -> Graphics API -> "Metal (via Vulkan)" is tried first and only kept if
+  it works. Is it faster than OpenGL on your Mac?
+- A controller, if you have one: the button prompts, aiming and menus.
+- Anything that looks wrong, feels slow, or doesn't do what you expected. Screenshots (F2) help: they're
+  saved in the screenshots folder next to your worlds.

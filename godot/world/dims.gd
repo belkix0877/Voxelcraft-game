@@ -1,5 +1,5 @@
 class_name Dims
-## The three dimensions — the Overworld, the Emberdeep and the Skyreach (ported from game/js/03_dims.js):
+## The three dimensions — the Overworld, the Emberdeep and the Skyreach (ported from legacy-web/game/js/03_dims.js):
 ## names, portal frames and keys, which generator builds each, where each keeps its files, and how each
 ## one's sky looks and lights the land.
 ##

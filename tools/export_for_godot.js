@@ -1,10 +1,10 @@
-// Exports the content of the old web version (game/) into the Godot project (godot/assets/).
+// Exports the content of the old web version (legacy-web/game/) into the Godot project (godot/assets/).
 //   node tools/export_for_godot.js
-// Writes blocks, items, recipes, smelting, tiles and every game/data table as JSON, and the
+// Writes blocks, items, recipes, smelting, tiles and every legacy-web/game/data table as JSON, and the
 // recorded sound effects as .mp3 files. The texture atlas is exported separately (it is painted
 // by the browser): see tools/export_atlas.js.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const root = path.join(__dirname, '..'), js = path.join(root, 'game', 'js'), dataDir = path.join(root, 'game', 'data');
+const root = path.join(__dirname, '..'), js = path.join(root, 'legacy-web', 'game', 'js'), dataDir = path.join(root, 'legacy-web', 'game', 'data');
 const out = path.join(root, 'godot', 'assets');
 const ctx = { console, btoa, atob, Math, Date, performance: { now: () => Date.now() }, navigator: { hardwareConcurrency: 2 } };
 ctx.globalThis = ctx; vm.createContext(ctx);

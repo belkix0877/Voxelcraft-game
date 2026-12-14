@@ -1,6 +1,6 @@
 class_name Villager
 extends Mob
-## A villager (ported from game/js: villagers in 17_spawn.js, their brain in 09_physics.js updateMob and
+## A villager (ported from legacy-web/game/js: villagers in 17_spawn.js, their brain in 09_physics.js updateMob and
 ## talking in 17_game.js updateUse): they potter about their village and head back when they stray more
 ## than 14 blocks from the well, stop and look at a player standing close, and stand facing you while you
 ## trade (and a few seconds after). Struck, they bolt like animals. Each has a profession (farmer, smith,

@@ -1,5 +1,5 @@
 class_name Portals
-## Portals between dimensions (ported from game/js/17_game.js lightPortal, collapsePortalsNear,
+## Portals between dimensions (ported from legacy-web/game/js/17_game.js lightPortal, collapsePortalsNear,
 ## findPortalNear, buildPortal, arrivalGround):
 ##   light()        an Ember Striker on a basalt frame makes an Ember Portal, a Rift Key on an ember brick
 ##                  frame makes a Rift: any rectangular opening from 2 wide × 3 tall up to MAX × MAX

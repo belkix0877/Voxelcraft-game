@@ -1,6 +1,6 @@
 class_name Arrow
 extends Node3D
-## An arrow in flight (ported from game/js/17_game.js shootArrow / updateArrows): falls in an arc,
+## An arrow in flight (ported from legacy-web/game/js/17_game.js shootArrow / updateArrows): falls in an arc,
 ## points along its velocity, sticks into the first solid block it meets (with a little quiver) and
 ## disappears after a while. owner "mob" arrows hurt the player (player_damage); owner "player" arrows
 ## (the bow, stage 3) hurt mobs through MobManager.hit.

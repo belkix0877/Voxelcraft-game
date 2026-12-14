@@ -1,7 +1,7 @@
 class_name Structures
 extends RefCounted
 ## Villages, ruins, watchtowers, desert temples and dwellings, and underground dungeons, generated with the
-## terrain (ported from game/js/03_structures.js). Their chests' loot and the villagers' deals live in
+## terrain (ported from legacy-web/game/js/03_structures.js). Their chests' loot and the villagers' deals live in
 ## structures_loot.gd (StructureLoot: main thread, reads Data); this file never touches an autoload.
 ##
 ## Everything is decided from the seed and world position alone: every chunk (on any worker thread, in any

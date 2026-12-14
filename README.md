@@ -1,41 +1,84 @@
 # Voxelcraft
 
-A block-building survival game in plain JavaScript and WebGL 2. It runs straight from `index.html`, with no install, server or libraries. World generation, lighting and meshing run in Web Workers.
+A block-building survival game for Windows and macOS, made with Godot 4. Explore a generated world of
+continents, mountains and rivers, dig and build, craft tools and armor, trade in villages, open portals to
+two other dimensions and face their bosses.
 
-## Play from source
+![A view over the hills toward the sea](docs/screenshots/overworld.png)
 
-Open `game/index.html` in Chrome, Edge or Brave. Firefox and Safari also work.
+## Play
+
+Download `Voxelcraft-<version>-windows.zip` or `Voxelcraft-<version>-mac.zip`, unzip it and open
+**Voxelcraft.exe** or **Voxelcraft.app**. Nothing to install. Each zip has a README and
+`WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
+on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
+
+New to the game? The **[player's guide](docs/GUIDE.md)** covers your first day, crafting, villages, the
+other dimensions and their bosses, settings for slower computers, and what to do if something goes wrong.
+
+### Controls (all rebindable in Settings → Controls)
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| Move, look | W A S D, mouse | left stick, right stick |
+| Jump / swim up, sneak, sprint | Space, C, Shift | A, B, left stick click |
+| Break / attack, place / use | left click, right click | right trigger, left trigger |
+| Inventory, drop, pick block | E, Q, middle click | Y, D-pad down, D-pad left |
+| Hotbar | 1–9, mouse wheel | bumpers |
+| Map, add a waypoint | M, B | Back / View, right stick click |
+| Reload / inspect a gun | R, V | X, D-pad right |
+| Change view, hide interface, screenshot, debug | F5, F1, F2, F3 | D-pad up (view) |
+| Fly (creative) | F (or double-tap jump) | double-tap A |
+
+## What's in it
+- **Survival:** health, hunger, breath, armor, fall damage, fire and lava; difficulties from Peaceful to Hard;
+  keep-inventory as a world option. **Creative** with every block and flying.
+- **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
+- **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
+  day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
+- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; two bosses, the Cinder Tyrant
+  and the Void Wyrm.
+- **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
+- **Weapons and toys:** the bow, guns with attachments, a skateboard with tricks.
+- **Finding your way:** compass, minimap, a full map of everywhere you've been, waypoints and your last death point.
+- **Controllers:** Xbox, PlayStation and Switch pads, with matching button prompts.
+- **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, four presets (the first launch
+  picks one for your computer) and dynamic resolution.
 
 ## Repository layout
-
 | Path | What's in it |
-| --- | --- |
-| `game/` | The game itself: `index.html`, `css/`, `js/` (modules `00_core.js`–`17_spawn.js`), `data/` and `tools/logic.test.js` |
-| `game/data/*.js` | Tuning as plain data: player movement, graphics presets, world generation, mobs, guns, loot, trades, spawning, and the recorded sound effects (`sounds.js`, credits in `SOUND_CREDITS.md`) |
-| `tools/build_sounds.py` | Rebuilds `game/data/sounds.js` from the CC0 sound packs (needs Python 3, NumPy and ffmpeg) |
-| `game/js/03_*.js` | World generation: terrain, structures and villages, the two extra dimensions |
-| `game/js/12_*.js`, `13_render.js` | Rendering: WebGL, lighting and shadow shaders, character models, post effects |
-| `platform/windows/` | `Play.bat`, the desktop shortcut installer, `launcher.ini`, the icon and the Windows README |
-| `platform/mac/` | `Voxelcraft.app` (launcher script, Info.plist, icon), the Mac README and the full guide |
-| `desktop/` | Optional Electron wrapper (`npm install && npm start`) |
-| `build.sh` | Builds both downloads from this one source tree |
+|---|---|
+| `godot/` | The game: a Godot 4.3 project (`project.godot`). See `godot/PLAN.md` for how it was built and what's next |
+| `godot/assets/data/` | Game data as JSON: blocks, items, recipes, mobs, spawning, loot, trades, guns, audio, presets |
+| `godot/tests/` | Headless tests and the soak bot |
+| `platform/godot/` | The READMEs and `WHATS-IN-THIS-BUILD.txt` that ship in the downloads |
+| `tools/godot_export.sh` | Builds both downloads |
+| `tools/soak.sh` | Runs the soak bot (a long, randomised play session that checks for errors and leaks) |
+| `tools/synth_sounds.py` | Renders the synthesized sounds (ambience, piano, effects) to `godot/assets/sounds/` (needs NumPy, SciPy, ffmpeg) |
+| `tools/export_for_godot.js`, `export_atlas.js` | Exported the content and textures from the browser version once. The JSON has been edited by hand since, so re-running them overwrites those changes |
+| `docs/GUIDE.md` | The player's guide |
+| `docs/screenshots/` | Screenshots of the current game |
+| `legacy-web/` | The original browser version (JavaScript/WebGL), kept for reference and no longer maintained |
 | `CHANGELOG.md` | Version history |
-| `PROJECT_RULES.md` | Architecture rules: event bus, state machine, fixed timestep, data files, module map, event catalogue |
+| `PROJECT_RULES.md` | Architecture: event bus, state machine, fixed timestep, data files, module map, event catalogue |
 
-The game code is shared by both platforms. Only the launchers differ.
-
-## Build the downloads
+## Run from source
+Open `godot/project.godot` in Godot 4.3 and press Play, or:
 
 ```bash
-./build.sh
+godot --path godot
 ```
-
-This runs the engine tests and then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`. The version comes from `game/js/00_core.js`. Use `./build.sh --no-test` to skip the tests.
 
 ## Tests
-
 ```bash
-node game/tools/logic.test.js
+godot --headless --path godot -s res://tests/run_tests.gd
 ```
 
-These cover world generation (both terrain versions, villages, structures and dimensions), lighting, meshing, saves, recipes, trades, physics, mobs and the block-update simulation (liquids, falling blocks, leaf decay), plus the architecture: event bus, state machine, game data, spawn manager, mob AI states, and a check that gameplay code never calls the UI directly.
+`TEST_FILTER=far_terrain,navigation` runs only the files whose names contain those words.
+
+## Build the downloads
+```bash
+GODOT=/path/to/godot tools/godot_export.sh
+```
+
+This runs the tests, then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`.
+It needs the Godot 4.3 export templates. The version comes from `godot/project.godot`.

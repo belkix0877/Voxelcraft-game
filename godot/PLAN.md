@@ -1,8 +1,8 @@
 # Voxelcraft (Godot) — the living plan
 
-The game is being rebuilt in **Godot 4** as a native game for **Windows and macOS**. The old browser version
-(`game/`) is discontinued: it stays in the repo only as the source the content exporters read, and moves to
-`legacy-web/` once the Godot version has everything it had.
+The game was rebuilt in **Godot 4** as a native game for **Windows and macOS**. The old browser version is
+discontinued: it is kept, unmaintained, in `legacy-web/` (its `game/` folder is what the content exporters
+read).
 
 This file is the plan *and* the handoff note: it is updated at the end of every work session, so anyone
 (or any session) can pick up exactly where the last one stopped. See **Resume here** at the bottom.
@@ -118,7 +118,7 @@ A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`
 `Game.daylight`, `Game.time_of_day`, `Game.difficulty()`, `Game.keep_inventory()` are the shared world state.
 
 ### Stage 3 — Everything the web version had  ← done
-Ported from the web version (game/js), then polished. Phases, each ending with tests and screenshots:
+Ported from the web version (legacy-web/game/js), then polished. Phases, each ending with tests and screenshots:
 
 - [x] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
       (source + 7/3 flow levels, falling columns, two sources make a new one, lava + water → basalt/cobble),

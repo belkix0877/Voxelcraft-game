@@ -1,6 +1,6 @@
 class_name Mob
 extends Node3D
-## One creature: an explicit AI state machine (ported from game/js/09_physics.js updateMob and
+## One creature: an explicit AI state machine (ported from legacy-web/game/js/09_physics.js updateMob and
 ## 17_game.js updateMobs), box physics through VoxelBody, and a MobModel for looks.
 ##
 ##   IDLE ⇄ WANDER        timers pick a new heading every few seconds (animals glance at a nearby player)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders Voxelcraft's synthesized sounds to MP3 files for the Godot version.
 
-The browser version made these sounds live with WebAudio (game/js/11_audio.js): filtered-noise bursts,
+The browser version made these sounds live with WebAudio (legacy-web/game/js/11_audio.js): filtered-noise bursts,
 pitch-swept tones, voice-like formants, ambient noise loops and a sparse generative piano. This script
 ports the same recipes and renders several varied takes of each, so the Godot game plays them like its
 recorded sounds (assets/sounds/<name>_<n>.mp3, mapped by assets/data/audio.json).

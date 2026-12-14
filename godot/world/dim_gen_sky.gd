@@ -1,6 +1,6 @@
 class_name SkyGen
 extends WorldGen
-## The Skyreach (ported from game/js/03_dims.js SkyGen): floating islands of pale voidstone drifting in a
+## The Skyreach (ported from legacy-web/game/js/03_dims.js SkyGen): floating islands of pale voidstone drifting in a
 ## starlit void — skymoss tops, a big home island around the origin, aetherite deep inside the islands,
 ## skybloom trees with round violet crowns, glowcaps, sky crystals on top and hanging underneath.
 ## Heights are the web version's × Dims.VS.

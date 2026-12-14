@@ -1,6 +1,6 @@
 class_name Dimensions
 extends Node
-## Dimensions at play (ported from game/js/17_game.js switchDim, lightPortal use, the Ember Effigy,
+## Dimensions at play (ported from legacy-web/game/js/17_game.js switchDim, lightPortal use, the Ember Effigy,
 ## respawn, portal travel in step(), the boss bar in the HUD frame and spawn.js "bosses"):
 ##
 ##   travel           standing in a portal for a moment (2.5 s, 1 s in creative) with a swirling tint and a

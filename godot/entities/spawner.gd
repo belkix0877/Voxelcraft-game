@@ -1,7 +1,7 @@
 class_name Spawner
 extends RefCounted
 ## Decides where and when creatures appear and disappear, from assets/data/spawns.json
-## (ported from game/js/17_spawn.js). MobManager calls update() every tick; the work runs once per
+## (ported from legacy-web/game/js/17_spawn.js). MobManager calls update() every tick; the work runs once per
 ## `interval` seconds:
 ##   despawn  — hostiles on peaceful or beyond despawn.hostile, animals beyond despawn.passive, anything
 ##              fallen out of the world, and old hostiles that wandered off (age)

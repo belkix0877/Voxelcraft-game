@@ -1,6 +1,6 @@
 class_name WebNoise
 extends RefCounted
-## The web version's noise and hashing (game/js/01_util.js), ported bit for bit so the Emberdeep and the
+## The web version's noise and hashing (legacy-web/game/js/01_util.js), ported bit for bit so the Emberdeep and the
 ## Skyreach keep the web shapes for the same seed: simplex noise (n2, n3, fbm2) with a permutation shuffled
 ## by mulberry32, the integer hash hash3, and mulberry32 itself. JavaScript's 32-bit integer maths
 ## (Math.imul, >>>, | 0) is done on unsigned 32-bit values held in GDScript ints.

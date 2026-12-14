@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   fs.mkdirSync(path.join(out, 'textures'), { recursive: true });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-  await page.goto('file://' + path.join(root, 'game', 'index.html'));
+  await page.goto('file://' + path.join(root, 'legacy-web', 'game', 'index.html'));
   await page.waitForFunction(() => window.G && G.renderer && G.renderer.atlas, null, { timeout: 60000 });
   const r = await page.evaluate(() => {
     const png = (c) => (c.toDataURL ? c.toDataURL('image/png') : null);

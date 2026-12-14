@@ -1,7 +1,7 @@
 class_name MobModel
 extends Node3D
 ## A creature's box model from assets/data/characters.json on the characters.png skin, animated like the
-## web version (game/js/12_models.js poseModel): legs swing with speed, the head glances about or follows
+## web version (legacy-web/game/js/12_models.js poseModel): legs swing with speed, the head glances about or follows
 ## a target, animals graze, the body breathes, slimes squash and stretch, a red flash when hurt, and a
 ## tip-over with a dithered fade on death.
 ##

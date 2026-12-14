@@ -1,73 +1,38 @@
 # Voxelcraft changelog
 
-Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
+The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
+The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **5.4:**
-  - **Faster rendering, the way Minecraft does it:** the world is drawn in 16-block sections, and sections hidden behind solid ground (caves you can't see into, the rock under hills) are skipped. Block faces pointing away from you aren't drawn, and terrain data is packed into less than half the memory. In our tests the game draws 25–60% fewer triangles for the same view.
-  - **New settings:** Simulation distance (how far around you mobs move, crops grow and water flows; further land is still drawn) and Entity distance (how far away creatures are drawn and animated). Both are set by each preset.
-  - **Smoother loading and building:** finished chunks reach the screen a few at a time instead of all at once, block updates no longer scan the whole world, and placing a torch or breaking a block rebuilds less of the world around it.
-  - **Choose your graphics API:** OpenGL, DirectX 11 or Vulkan on Windows (**Launcher Options.bat**), Metal or OpenGL on a Mac (hold **Option** while opening the game). **Settings → Graphics** shows what's running and warns if your driver had to fall back.
-  - **Own window or browser:** the game can open in its own window (default) or in a normal browser window: **Play in Browser.bat** or `mode=browser` on Windows, the Option-key menu on a Mac.
-- **5.3:**
-  - **Real sound effects:** footsteps now sound different on stone, grass, sand, gravel, snow and wood, and so do digging, breaking and placing. Doors creak, water splashes, explosions boom, shamblers growl, sheep bleat, and guns use real gunshot recordings (muffled when suppressed). Landing from a jump makes a footstep, and menu buttons click. Every recording is CC0 (public domain); see `data/SOUND_CREDITS.md`. Music and ambience are still made live by the game.
-  - **More detailed blocks:** crafting tables, furnaces (with a glowing firebox), chests, beds, ladders, doors and glass are repainted at double resolution, as are flowers, tall grass and saplings. Grass, snow and sand have more natural detail.
-  - **Nights are easier to see:** moonlight and the night sky give a little more light, and rain no longer blacks out the moon completely.
-  - **Fixes:** quick clicks and taps are no longer missed when the frame rate is low.
-- **5.2:**
-  - **Runs faster on Macs and low-end PCs:** the sky no longer redraws behind the whole world, shadows are reused between frames instead of redrawn every frame, and particles are recycled. Medium and High run about 25–30% faster, and Low now draws a sharper picture at the same speed.
-  - **Retina and 4K screens:** a new High-resolution screens setting (Full sharpness, Balanced, Performance) caps how many pixels are drawn before scaling up, a big speed-up on laptops. Dynamic resolution now adjusts more smoothly.
-  - **New settings:** Shading (Fast skips shadows, water reflections and light through leaves for older or low-power GPUs) and Leaf detail. The first launch picks a better preset from your graphics card, processor and memory.
-  - **Mac:** the game now draws through Metal, Apple's graphics system, which runs faster on Apple Silicon. If you see glitches, create a file named `use-opengl` in `~/Library/Application Support/Voxelcraft/` to switch back to OpenGL.
-  - **Smoother, steadier movement:** the game now simulates at a fixed 60 steps a second whatever your frame rate, and draws movement between steps, so jumps, mobs and timers behave the same at 30 or 144 FPS. Below 20 FPS the game no longer slows to a crawl.
-  - **Easier jumps:** you can still jump for a split second after running off a ledge, and a jump pressed just before landing is remembered.
-  - **Camera shake** when you're hit, fire a gun, a boss roars or thunder cracks. Turning off view bobbing turns it off too.
-  - **F3 overlay** shows frame time, draw calls, render resolution and shadow reuse.
-- **5.1:**
-  - **Held items:** tools, swords, bows and other items are now gripped properly in the hand in first and third person, instead of floating beside it.
-  - **Aetherite:** a rare glowing ore deep in the Emberdeep and inside Skyreach islands (diamond pickaxe). Smelt it into ingots for a fifth tier of tools and armor.
-  - **Bosses:** the Cinder Tyrant (summon it in the Emberdeep with an Ember Effigy) hurls fireballs, calls imps and slams down when enraged. The Void Wyrm circles the Skyreach's home island, spitting void orbs and diving at you. Both have health bars and drop aetherite and trophies.
-  - **Skateboard:** craft from planks and iron, right-click to ride. Push with W, ollie with jump, and in the air click to kickflip, right-click to 360 shuvit and sneak to grab. Clean landings score combos; landing mid-trick bails.
-  - **Guns:** a sidearm, a repeater (needs aetherite) and a scattergun, with magazines, recoil, spread, headshots, muzzle flash and casings. Right-click aims down the sights, R reloads and V inspects. An ammo counter shows on screen.
-  - **Gunsmith Bench:** made at a crafting table. Guns, rounds, shells and attachments are crafted there. Put a gun and an attachment in its grid to fit a scope, extended magazine, suppressor or foregrip.
-- **5.0:**
-  - **Lighting and shaders:** per-pixel sunlight and moonlight with soft shadows from terrain, trees, mobs and you (new Shadows setting). Warm torchlight, sky reflections and sun glints on rippling water, light glowing through leaves, filmic tone mapping, and haze that brightens toward the sun. Optional bloom and light shafts.
-  - **New terrain:** realistic continents, ridged mountains with snowy peaks, cliffs of bare rock and winding river valleys, generated 2.6× faster. New tree shapes: branching oaks, big oaks, tall birches, layered and tall spruces, bushes and fallen logs. Boulders, ore veins and softer, bushier leaves. Worlds made before 5.0 keep their original terrain.
-  - **Villages:** wells, houses, smithies, farms, paths and lamp posts in oak, pine or sandstone styles. Farmers, smiths, builders, shepherds and butchers live there. Right-click one to trade for Amber.
-  - **Structures:** ruins, desert wells and temples, watchtowers and hidden dungeons, with loot chests.
-  - **Two new dimensions:** the Emberdeep (ashstone, lava seas, ember ore, glowcaps, ember imps), reached through a basalt frame lit with an Ember Striker; and the Skyreach (floating islands, skymoss, crystals, skybloom trees, void stalkers), reached through an ember brick frame opened with a Rift Key.
-  - **Enemies:** skeleton archers that shoot from range, bog slimes that split when beaten, ember imps that set you alight, and teleporting void stalkers. The zombie is now the shambler.
-  - **Characters:** painted skins and smoother animation for every mob, a player character (teal tunic, red scarf), F5 third-person views, and a character preview beside your armor slots.
-  - **Items:** 3D held and dropped items with a visible arm. Also new: bow and arrows, bone meal, amber, ember shards, void pearls, crystal shards, skyfruit, dirt paths, bookshelves, sideways logs and more. Richer item art.
-  - **Settings:** Shadows, Bloom and light shafts, and Show FPS counter.
-- **4.0:**
-  - **Flowing liquids:** water spreads up to 7 blocks and lava up to 3, with sloped surfaces, and both dry up when their source is removed. Water carries you, mobs and dropped items along. Two water sources side by side make a new infinite source.
-  - **Lava meets water:** a lava source touching water turns to basalt, and flowing lava turns to cobblestone, with a hiss and steam.
-  - **Gravity:** sand and gravel fall when nothing holds them up. Flowing water washes away flowers, grass, crops and torches and drops them as items.
-  - **Leaf decay:** leaves cut off from their tree slowly fall apart and drop saplings and sticks. Leaves you place yourself never decay.
-  - **New blocks:** ladders (7 sticks make 3; climb by walking into them, hold Sneak to stay put), doors (6 planks make 3; right-click to open and close) and basalt.
-  - **Sky and water:** a round sun with a soft glow, a moon that goes through its phases over 8 days, twinkling stars, sky reflections and sun glints on water, and gently flickering torchlight.
-  - **Sound:** running water near you makes a stream sound, lava pops and bubbles, and doors creak.
-  - **Mobs:** animals and monsters avoid cliffs and lava, and spiders climb walls.
-  - **Fixes:** lava ambience now plays (it was always silent), and the Mac launcher opens the game from folders whose names have spaces or accents.
-- **3.1:**
-  - **Spawning:** new worlds always start you in the open, never inside a tree.
-  - **Icon:** the game window and taskbar show the Voxelcraft icon, and there's a desktop and Start menu shortcut installer.
-  - **Stability:** unexpected errors show a panel that saves your world first and lets you keep playing.
-  - **Polish:** the game pauses when the window loses focus in arrow-key mode, the loading screen shows the world's name, and held items are slightly smaller.
-- **3.0:**
-  - **Textures:** 32×32 HD textures for all natural blocks.
-  - **Sound:** realistic footsteps, digging and breaking sounds, formant-based animal voices, cave echo, birds and crickets.
-  - **Held light:** a torch, lantern or lava bucket in your hand lights the area around you.
-  - **Inventory:** a Sort button, double-click to gather a stack, and number keys to swap the hovered slot with the hotbar.
-  - **Interface:** biome names appear when you enter a new area, tools warn you before they break, a save indicator appears, and your last death location shows on the death screen and in the pause menu.
-- **2.1:**
-  - **Rendering:** always uses OpenGL. Fixed half-drawn frames that made parts of the world flicker out. Leaves and plants no longer fade in the distance.
-  - **Settings:** removed anisotropic filtering, which blurred textures on Windows. "Restart to apply" now only appears after you change anti-aliasing.
-  - **Held items:** tools now face the right way in your hand.
-- **2.0:**
-  - **Engine:** a new multi-threaded engine with real lighting, graphics presets and options, and GPU and graphics-API selection.
-  - **Settings:** rebindable controls and synthesized audio.
-  - **Content:** about 40 new blocks and 35 new items, farming, chests, beds, armor, buckets, three new animals, spiders, weather, particles, a recipe book and multiple world saves.
-  - **Compatibility:** v1 worlds are imported automatically.
-- **1.1:** macOS build, Ctrl-click as right-click.
-- **1.0:** first release.
+- **1.0.0:**
+  - **Far terrain:** hills, coasts and seas now reach the horizon instead of fading into fog. A new
+    Far terrain setting (Off, Near, Far) is set by each preset. It's drawn simply and costs little.
+  - **Finding your way:** a compass along the top of the screen, a minimap (three sizes, zoom, optionally
+    turning with you), a full-screen map of everywhere you've been (M), waypoints (B, or right-click the map)
+    with names and colours, and a marker where you last died.
+  - **Controllers:** Xbox, PlayStation and Switch Pro pads, with matching button prompts. Settings has
+    sensitivity, response curve, deadzone, aim assist, vibration and button rebinding. Menus have a
+    controller cursor.
+  - **Faster on modest computers:** with shadows off, the terrain skips a whole lighting pass at no cost in
+    looks. Low shadows draw the world twice instead of four times. The first launch picks a preset for
+    your graphics: Low for Intel and software graphics, Medium otherwise.
+  - **A controls card** shows the main keys (or controller buttons) the first time you enter a world.
+    Settings → Interface brings it back.
+  - **Tooltips** for tools, weapons, ammo and attachments, and a saving indicator.
+  - **Fixes:** a furnace opened while empty could swallow what you put in it. Guns lost their magazine and
+    attachments when moved into a full inventory, dropped or spilled from a broken chest. Number keys over
+    a villager's trade icons could delete a hotbar item. Dying with a screen open kept the items on the
+    cursor. The bow fired when a screen opened. The Cinder Tyrant could be summoned inside rock and called
+    imps without limit. Arrows missed the Void Wyrm's body. Creatures and items that fell out of the world
+    were never cleaned up. A damaged world file can no longer make the game run out of memory. The
+    loading screen no longer shows through the portal swirl while travelling.
+- **0.3.1:** fixed a crash at launch on Macs after the graphics API was switched. Macs start on OpenGL, and
+  a new graphics API is tried in a test launch before it's kept. The app reports its real version.
+- **0.3.0:** everything the browser version had: flowing water and lava, falling sand, leaf decay, farming,
+  doors, ladders, beds, slabs, a visible arm and 3D held items, third-person views, the bow, guns and the
+  skateboard, villages and villagers, ruins, towers, temples and dungeons, weather, real sounds, ambience
+  and music, and the Emberdeep and the Skyreach with their creatures and bosses.
+- **0.2.1:** performance: Retina-aware 3D resolution, dynamic resolution, a working Metal option, and the
+  F3 frame-time breakdown.
+- **0.2.0:** survival: health, hunger, breath, armor, inventory, crafting, the recipe book, furnaces, chests,
+  dropped items, tools in tiers, animals and monsters, death and respawn, world saves.
+- **0.1.0:** the core: terrain generation, lighting, chunk streaming, the player, menus and the HUD.

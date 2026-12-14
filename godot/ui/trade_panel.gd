@@ -1,5 +1,5 @@
 extends VBoxContainer
-## The villager's offers on the trade screen (container kind "trade", ported from game/js/16_ui.js
+## The villager's offers on the trade screen (container kind "trade", ported from legacy-web/game/js/16_ui.js
 ## renderTrades): one row per deal — what it costs, an arrow, what you get, how much of the cost you have,
 ## and a Trade button. A deal you can't afford is greyed out. Click Trade (or either icon) to trade once,
 ## Shift-click for as many times as you can afford. Overflow is thrown as "drop_stack".

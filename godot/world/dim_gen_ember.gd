@@ -1,6 +1,6 @@
 class_name EmberGen
 extends WorldGen
-## The Emberdeep (ported from game/js/03_dims.js EmberGen): a scorched wasteland under a smoky sky —
+## The Emberdeep (ported from legacy-web/game/js/03_dims.js EmberGen): a scorched wasteland under a smoky sky —
 ## ashstone hills and ridges around a sea of lava, basalt-cored spires, cinder shores, lava-floored caves,
 ## glowing ember ore, rare aetherite deep down, glowcaps on dry ground and charred dead trees.
 ## Heights are the web version's × Dims.VS (the world is twice as tall here).

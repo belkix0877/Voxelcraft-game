@@ -1,0 +1,100 @@
+# Voxelcraft player's guide
+
+For version 1.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
+**Settings → Controls**.
+
+## Your first day
+1. **Make a world:** Singleplayer → Create new world. *Survival* means health, hunger and gathering
+   everything yourself; *Creative* gives you every block and flying (double-tap jump). The difficulty
+   (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep inventory*
+   keeps your items when you die.
+2. **Punch a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
+   *Auto-collect* in Settings → Interface → Gameplay to have them drop instead).
+3. **Craft:** open the inventory (E). Logs become planks, planks become sticks and a crafting table. Place
+   the table and use it for the 3×3 recipes: tools, a furnace, chests, torches, doors and beds. The
+   **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
+4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
+   Light your shelter with torches, or sleep in a bed to skip the night (it also sets your respawn point).
+5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
+   and the villagers' food keep it full.
+
+## Tools and mining
+- Tools come in five tiers: wood, stone, iron, diamond and aetherite. A better tier mines faster and lasts
+  longer.
+- Stone and ores need a pickaxe, and the harder ores need a better one: a block mined with the wrong tool
+  gives nothing.
+- Tools wear out (the bar under the hotbar icon) and break when it runs out.
+- Smelt ores in a furnace with fuel (coal, charcoal, wood). A furnace keeps smelting while you're away.
+
+## Finding your way
+- The **compass** along the top shows your heading and your waypoints.
+- The **minimap** (top right) shows what's around you. The = and − keys zoom it; Settings → Interface sets
+  its size and whether it turns with you.
+- The **map** (M) shows everywhere you've been. Drag to move, scroll to zoom.
+- **Waypoints:** press B to mark where you stand, or right-click the map. Give them names and colours on the
+  map screen. The place you last died is marked too.
+
+## Villages and trading
+Villages have houses, farms and paths, and villagers who trade. Right-click a villager to see their offers.
+**Amber** is the currency: sell them crops and goods for amber, then spend it. Ruins, towers, temples and
+dungeons elsewhere hide chests with loot.
+
+## Weapons and toys
+- **Bow:** hold right-click to draw, release to shoot. It needs arrows.
+- **Guns:** made at the **gunsmith bench**. Click to fire, right-click to aim, R to reload, V to inspect.
+  Fit a scope, extended magazine, suppressor or foregrip at the bench.
+- **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
+  right-click for a 360 shuvit, sneak to grab.
+
+## The other dimensions
+**The Emberdeep** is a scorched land of lava seas, ember ore and imps, which fly and set you on fire.
+1. Craft an **Ember Striker**: iron and coal, corner to corner in the 2×2 grid.
+2. Build a frame of **basalt**: any rectangle with an opening from 2×3 up to 16×16. Basalt forms where
+   flowing water meets lava.
+3. Right-click the frame with the striker, then stand in the portal for a moment.
+
+**The Skyreach** is floating islands above the void, with stalkers that blink around you.
+1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
+2. Craft a **Rift Key** at a crafting table: a diamond with an ember shard on each side.
+3. Use the key on the frame.
+
+**Bosses:**
+- The **Cinder Tyrant**: craft the **Ember Effigy** (a gold block above, ember shards beside a diamond,
+  ember bricks below) and use it in the Emberdeep.
+- The **Void Wyrm** circles the Skyreach's home island.
+- Both have a health bar and drop rare loot, including aetherite for the best tools and armor.
+
+Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
+
+## Settings and performance
+- The first launch picks a **quality preset** for your computer. Low suits older and integrated graphics,
+  Medium most laptops, High and Ultra strong graphics cards.
+- The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
+  terrain to a cheaper way of lighting that looks almost the same.
+- **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
+  the horizon, at little cost.
+- **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops.
+- **F3** shows the frame rate and where each frame's time goes.
+- **Graphics API** (Settings → Graphics): Windows can use DirectX 12, Vulkan or OpenGL; a Mac uses OpenGL,
+  or "Metal (via Vulkan)". A new choice is tried in a short test launch first and only kept if it works.
+
+## Controllers
+Xbox, PlayStation and Switch Pro controllers work over USB or Bluetooth. The button prompts match the pad,
+or you can choose them in Settings → Controls. Menus have a cursor on the left stick. You can also set
+sensitivity, response curve, deadzone, aim assist and vibration, and rebind every button.
+
+## Where your worlds are
+- **Windows:** `%APPDATA%\Voxelcraft`
+- **macOS:** `~/Library/Application Support/Voxelcraft` (in Finder: Go → Go to Folder…, then paste the path)
+
+Worlds are in `worlds/`, screenshots (F2) in `screenshots/`, and your settings in `settings.cfg`. To back up
+a world, copy its folder.
+
+## If something goes wrong
+- **The game won't start after changing the Graphics API:** delete `graphics.cfg` in the folder above. The
+  game goes back to its automatic choice. Your worlds aren't affected.
+- **It runs slowly:** pick a lower preset, turn shadows off, or lower the render distance. Check F3 to see
+  what's taking the time.
+- **The mouse or a key doesn't respond:** Settings → Controls → **Reset all keys**.
+- **Report a bug:** say what you were doing, and include an F2 screenshot, or an F3 one if it's about speed.
