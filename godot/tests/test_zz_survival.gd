@@ -76,6 +76,19 @@ func test_survival_and_saves() -> String:
 	await _frames(240)     # 4 s cooks one
 	if f.output == null or int(f.output.id) != Blocks.GLASS: return "furnace output %s" % [f.output]
 
+	# a furnace opened while empty: what goes in a moment later still smelts (the screen's dictionary
+	# must stay the one that ticks)
+	var fp2 := Vector3i(gx - 1, gy + 1, gz)
+	main.world.set_block(fp2.x, fp2.y, fp2.z, Blocks.FURNACE)
+	var g: Dictionary = main.block_entities.furnace_at(fp2)
+	await _frames(30)
+	g.input = Items.mk_stack(Blocks.SAND, 1)
+	g.fuel = Items.mk_stack(_id("COAL"), 1)
+	await _frames(300)
+	if g.output == null or int(g.output.id) != Blocks.GLASS: return "a furnace opened empty never smelted: %s" % [g]
+	if main.block_entities.furnace_at(fp2) != g: return "the open furnace's entry was replaced"
+	main.world.set_block(fp2.x, fp2.y, fp2.z, Blocks.AIR)
+
 	# dropped items are picked up
 	inv.clear()
 	Events.emit_event("spawn_drop", {"id": Blocks.COBBLE, "count": 5, "pos": p.position + Vector3(0.6, 0.5, 0), "vel": Vector3.ZERO})

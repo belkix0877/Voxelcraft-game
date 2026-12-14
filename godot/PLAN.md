@@ -209,7 +209,7 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       real game driven only by synthetic joypad events).
 - [x] **4e New features**: set aside by the player (2026-12-14: "continue to final stage") — the ideas stay
       in the parking lot for after 1.0.
-- [ ] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
+- [x] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
       reload) and checks invariants; code-review sweeps of every system; fix everything found.
       So far: `tests/soak_bot.gd` (+ `tools/soak.sh`) — 12 minutes clean, node count flat across reloads.
       Reviews of player/items/UI and entities/weapons fixed: guns losing magazine and attachments,
@@ -217,7 +217,11 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       with a screen open keeping the cursor items, the bow firing when a screen opens, the boss bar
       after quitting, arrows missing the Wyrm's body, the Tyrant summoned inside rock (and unlimited
       imps), far-killed mobs never falling, void-fallen mobs and drops; damaged chunk files can't make
-      the game allocate gigabytes. Still to do: a review of world generation, the simulation and saves.
+      the game allocate gigabytes. World, simulation and saves review: a furnace opened while empty
+      dropped its entry a moment later, so ore and fuel put in it never smelted and vanished (entries
+      now stay); broken chests and furnaces spill whole stacks (guns keep their magazines). Streaming,
+      worker-thread jobs, liquids, falling blocks, leaf decay, the generator's shared caches (behind a
+      mutex) and atomic saves checked and sound. 154 tests pass.
 
 ### Stage 5 — Ship
 - [ ] **5a Performance on modest hardware**: measure frame cost per system and per pixel (llvmpipe under

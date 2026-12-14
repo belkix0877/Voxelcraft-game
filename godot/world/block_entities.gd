@@ -55,7 +55,8 @@ func _on_block_changed(d: Dictionary) -> void:
 func _spill(p: Vector3i, stacks: Array) -> void:
 	for s in stacks:
 		if s == null: continue
-		var d := {"id": int(s.id), "count": int(s.count), "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)}
+		# the whole stack travels, so a gun keeps its magazine and attachments and a tool its wear
+		var d := {"id": int(s.id), "count": int(s.count), "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5), "stack": (s as Dictionary).duplicate(true)}
 		if s.has("dur"): d.dur = int(s.dur)
 		Events.emit_event("spawn_drop", d)
 
@@ -76,13 +77,14 @@ func _physics_process(dt: float) -> void:
 			furnaces.erase(p)   # the block was replaced while its chunk was away
 			continue
 		var f: Dictionary = furnaces[p]
+		# an idle, empty furnace has nothing to do. Its entry stays: an open furnace screen holds this
+		# same dictionary, and items put in it must reach the furnace that ticks.
+		if f.input == null and f.fuel == null and f.burn <= 0.0 and id == Blocks.FURNACE:
+			continue
 		var burning := Crafting.tick_furnace(f, step)
 		var want := Blocks.FURNACE_LIT if burning else Blocks.FURNACE
 		if want != id:
 			world.set_block(p.x, p.y, p.z, want, world.get_meta_at(p.x, p.y, p.z))
-		# an idle, empty furnace needs no entry
-		if not burning and f.input == null and f.fuel == null and f.output == null:
-			furnaces.erase(p)
 
 func clear() -> void:
 	furnaces.clear()
