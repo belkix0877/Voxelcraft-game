@@ -7,6 +7,7 @@ extends Node
 ##     within Waypoints.CLEAR_RADIUS blocks, or by hand from the map screen
 ##   - the spawn marker (Overworld only) is the survival spawn point: "Bed" when a bed is under it
 ##   - "teleport_requested" {pos: Vector3} (map screen, creative only) moves you there, flying
+##   - "map" (M / View) asks UIRoot for the map screen ("open_map" {nav})
 ## The HUD (compass, minimap) and the map screen get this object through "nav_ready" {nav} (and {nav: null}
 ## when the world closes) and read markers(), player_pos(), heading() and the map from it each frame.
 ## main.save_game() calls save(): waypoints.json and the changed map regions.
@@ -115,6 +116,10 @@ func add_at(x: int, z: int, wp_name := "") -> Dictionary:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if main == null or main.player == null or not Game.is_playing():
+		return
+	if event.is_action_pressed("map") and not event.is_echo():
+		Events.emit_event("open_map", {"nav": self})
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("waypoint") and not event.is_echo():
 		var w := add_here()

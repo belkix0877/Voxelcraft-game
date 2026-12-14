@@ -1,0 +1,542 @@
+extends Control
+## The map screen (stage 4b; M, or View on a controller). The world keeps running behind it, as with the
+## inventory. Left: everything you've explored in this dimension (WorldMap's regions), with your waypoints,
+## the death point, the spawn and you. Right: the waypoint list.
+##   mouse: drag to move, wheel to zoom (around the pointer), right-click to drop a waypoint there,
+##          double-click to go there (creative only)
+##   controller: the virtual pointer (left stick), A drag, X waypoint, Y back to you, LB/RB or the right
+##          stick zoom
+##   the list: each waypoint's colour (click: the next colour), name (type to rename), Find (centres the
+##          map on it), Show/Hide (on the compass and minimap), Go (creative), × delete; and the death
+##          point's Find and Clear
+## UIRoot opens it on "open_map" (sent by Navigation) and closes it on M, Escape or B.
+
+signal close_requested
+
+const UITheme := preload("res://ui/theme.gd")
+const W := preload("res://ui/widgets.gd")
+const NavIcons := preload("res://ui/nav_icons.gd")
+const VirtualCursor := preload("res://ui/virtual_cursor.gd")
+const Compass := preload("res://ui/compass.gd")
+
+const PANEL_W := 340.0
+const MIN_SCALE := 0.25
+const MAX_SCALE := 8.0
+const ZOOM_STEP := 1.25
+const REDRAW_SECONDS := 0.25
+
+var nav: Navigation = null
+var is_open := false
+var center := Vector2.ZERO            # the map's middle, in blocks (x, z)
+var scale_px := 2.0                   # screen pixels per block
+var canvas: Control
+var panel: PanelContainer
+var title: Label
+var where: Label
+var list: VBoxContainer
+var scroll: ScrollContainer
+var readout: Label
+var hint: Label
+var vcursor: VirtualCursor
+var _dragging := false
+var _drag_from := Vector2.ZERO
+var _drag_center := Vector2.ZERO
+var _opened_frame := -1
+var _redraw_t := 0.0
+var _rows_dirty := true
+var _hover := {}
+
+func _init() -> void:
+	name = "MapScreen"
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.065, 0.058, 0.97)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	canvas = MapCanvas.new()
+	canvas.screen = self
+	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.offset_right = -PANEL_W
+	canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	canvas.clip_contents = true
+	canvas.gui_input.connect(_on_canvas_input)
+	add_child(canvas)
+	_build_panel()
+	readout = W.label("", "HudSmall")
+	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	readout.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	readout.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	readout.offset_left = 16
+	readout.offset_bottom = -12
+	add_child(readout)
+	vcursor = VirtualCursor.new()
+	vcursor.name = "PadCursor"
+	vcursor.screen = self
+	add_child(vcursor)
+
+func _build_panel() -> void:
+	panel = W.panel("InsetPanel")
+	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	panel.offset_left = -PANEL_W
+	add_child(panel)
+	var box := W.vbox(8)
+	panel.add_child(box)
+	var top := W.hbox(8)
+	box.add_child(top)
+	title = W.label("Map", "RowTitle")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	var close := W.button("×", "SegButton", func() -> void: close_requested.emit(), 34.0)
+	close.custom_minimum_size.x = 38
+	close.tooltip_text = "Close the map"
+	top.add_child(close)
+	where = W.label("", "RowSub")
+	box.add_child(where)
+	var acts := W.hbox(6)
+	box.add_child(acts)
+	var add := W.button("Waypoint here", "PrimaryButton", _add_here, 38.0)
+	add.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acts.add_child(add)
+	var me := W.button("Find me", "SegButton", recenter, 38.0)
+	acts.add_child(me)
+	var sec := W.label("WAYPOINTS", "SectionLabel")
+	box.add_child(sec)
+	scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
+	list = W.vbox(6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	hint = W.label("", "RowSub")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint)
+
+func _ready() -> void:
+	Events.on("waypoints_changed", _on_waypoints_changed)
+	Events.on("input_device_changed", _on_device)
+
+func _exit_tree() -> void:
+	Events.off("waypoints_changed", _on_waypoints_changed)
+	Events.off("input_device_changed", _on_device)
+
+func _on_waypoints_changed(_d: Dictionary) -> void:
+	_rows_dirty = true
+	canvas.queue_redraw()
+
+func _on_device(_d: Dictionary) -> void:
+	if is_open:
+		_update_hint()
+		vcursor.visible = Pad.active
+		if not Pad.active:
+			vcursor.release_all()
+
+# ── open and close ──
+func open(n: Navigation) -> void:
+	nav = n
+	is_open = true
+	_opened_frame = Engine.get_process_frames()
+	var p := nav.player_pos()
+	center = Vector2(p.x, p.z)
+	_dragging = false
+	_rows_dirty = true
+	Pad.cursor_mode = true
+	vcursor.visible = Pad.active
+	if Pad.active:
+		vcursor.place(get_viewport_rect().size * 0.5 if is_inside_tree() else Vector2(400, 300))
+	title.text = "Map · %s" % Dims.display_name(nav.dim())
+	_update_hint()
+	_refresh_rows()
+	canvas.queue_redraw()
+
+func close() -> void:
+	if not is_open:
+		return
+	is_open = false
+	_dragging = false
+	vcursor.release_all()
+	vcursor.visible = false
+	Pad.cursor_mode = false
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if f != null and is_ancestor_of(f):
+		f.release_focus()
+
+func _update_hint() -> void:
+	var lines: Array[String] = []
+	if Pad.active:
+		lines.append("A drag · X waypoint · Y find me · LB/RB zoom")
+	else:
+		lines.append("Drag to move · wheel to zoom · right-click: waypoint there")
+	if nav != null and nav.creative():
+		lines.append("Creative: double-click (or Go) to go there.")
+	hint.text = "\n".join(lines)
+
+# ── every frame ──
+func _process(dt: float) -> void:
+	if not is_open or not is_visible_in_tree() or nav == null or not is_instance_valid(nav):
+		return
+	if Pad.active:
+		vcursor.update(dt)
+	if _rows_dirty:
+		_refresh_rows()
+	_redraw_t -= dt
+	if _redraw_t <= 0.0:
+		_redraw_t = REDRAW_SECONDS      # you move, and new tiles arrive, behind the screen
+		canvas.queue_redraw()
+		var p := nav.player_pos()
+		where.text = "You: %d, %d, %d" % [floori(p.x), floori(p.y), floori(p.z)]
+		_refresh_distances()
+
+func _input(event: InputEvent) -> void:
+	if not is_open or not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if get_viewport().gui_get_focus_owner() is LineEdit:
+			return
+		if event.is_action_pressed("map") and Engine.get_process_frames() != _opened_frame:
+			get_viewport().set_input_as_handled()
+			close_requested.emit()
+	elif event is InputEventJoypadButton and Pad.active:
+		var e := event as InputEventJoypadButton
+		var fresh := Engine.get_process_frames() == _opened_frame
+		match e.button_index:
+			JOY_BUTTON_A:
+				if not fresh:
+					vcursor.button(MOUSE_BUTTON_LEFT, e.pressed)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_X:
+				if not fresh:
+					vcursor.button(MOUSE_BUTTON_RIGHT, e.pressed)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_Y:
+				if e.pressed and not fresh:
+					recenter()
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+				if e.pressed:
+					zoom_at(canvas.size * 0.5, ZOOM_STEP if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else 1.0 / ZOOM_STEP)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_BACK:
+				if e.pressed and not fresh:
+					close_requested.emit()
+				get_viewport().set_input_as_handled()
+
+# ── the map: moving, zooming, clicking ──
+## a world point (blocks, x/z) on the canvas
+func to_canvas(w: Vector2) -> Vector2:
+	return (w - center) * scale_px + canvas.size * 0.5
+
+## a canvas point in the world (blocks, x/z)
+func to_world(c: Vector2) -> Vector2:
+	return center + (c - canvas.size * 0.5) / scale_px
+
+func zoom_at(at: Vector2, k: float) -> void:
+	var before := to_world(at)
+	scale_px = clampf(scale_px * k, MIN_SCALE, MAX_SCALE)
+	center = before - (at - canvas.size * 0.5) / scale_px
+	canvas.queue_redraw()
+
+func recenter() -> void:
+	if nav == null:
+		return
+	var p := nav.player_pos()
+	center = Vector2(p.x, p.z)
+	canvas.queue_redraw()
+
+func find(pos: Vector3) -> void:
+	center = Vector2(pos.x, pos.z)
+	canvas.queue_redraw()
+
+func _on_canvas_input(event: InputEvent) -> void:
+	if not is_open or nav == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		match mb.button_index:
+			MOUSE_BUTTON_LEFT:
+				if mb.pressed and mb.double_click and nav.creative():
+					_teleport(to_world(mb.position))
+				elif mb.pressed:
+					_dragging = true
+					_drag_from = mb.position
+					_drag_center = center
+					var f := get_viewport().gui_get_focus_owner()
+					if f != null:
+						f.release_focus()
+				else:
+					_dragging = false
+			MOUSE_BUTTON_RIGHT:
+				if mb.pressed:
+					var w := to_world(mb.position)
+					var wp := nav.add_at(floori(w.x), floori(w.y))
+					Events.emit_event("toast", {"text": "%s added" % String(wp.name)})
+			MOUSE_BUTTON_WHEEL_UP:
+				if mb.pressed:
+					zoom_at(mb.position, ZOOM_STEP)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if mb.pressed:
+					zoom_at(mb.position, 1.0 / ZOOM_STEP)
+		accept_event()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _dragging:
+			center = _drag_center - (mm.position - _drag_from) / scale_px
+		_update_readout(mm.position)
+		canvas.queue_redraw()
+	elif event is InputEventMagnifyGesture:
+		zoom_at((event as InputEventMagnifyGesture).position, (event as InputEventMagnifyGesture).factor)
+	elif event is InputEventPanGesture:
+		center += (event as InputEventPanGesture).delta * 8.0 / scale_px
+		canvas.queue_redraw()
+
+func _update_readout(at: Vector2) -> void:
+	var w := to_world(at)
+	readout.text = "%d, %d" % [floori(w.x), floori(w.y)]
+	_hover = marker_at(at)
+	if not _hover.is_empty():
+		readout.text += "   %s · %s away" % [String(_hover.name), Compass.distance_text(Vector3(_hover.pos).distance_to(nav.player_pos()))]
+
+## the marker drawn under a canvas point, or {}
+func marker_at(at: Vector2) -> Dictionary:
+	var best := {}
+	var best_d := 12.0
+	for m: Dictionary in nav.markers(true):
+		var d := to_canvas(Vector2(m.pos.x, m.pos.z)).distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = m
+	return best
+
+func _teleport(w: Vector2) -> void:
+	var y := nav.player_pos().y
+	if nav.main != null and nav.main.world != null and nav.main.world.is_ready_at(floori(w.x), floori(w.y)):
+		var c: Chunk = nav.main.world.get_chunk(floori(w.x) >> 4, floori(w.y) >> 4)
+		var s := c.surface_y(floori(w.x) & 15, floori(w.y) & 15)
+		if s >= 0:
+			y = s + 1
+	Events.emit_event("teleport_requested", {"pos": Vector3(floorf(w.x) + 0.5, y, floorf(w.y) + 0.5)})
+	center = w
+	canvas.queue_redraw()
+
+func _add_here() -> void:
+	if nav == null:
+		return
+	var wp := nav.add_here()
+	Events.emit_event("toast", {"text": "%s added" % String(wp.name)})
+
+# ── the list ──
+func _refresh_rows() -> void:
+	_rows_dirty = false
+	if nav == null:
+		return
+	for c in list.get_children():
+		list.remove_child(c)
+		c.queue_free()
+	var d := nav.dim()
+	if nav.waypoints.death_in(d):
+		list.add_child(_death_row())
+	var wps := nav.waypoints.in_dim(d)
+	for w in wps:
+		list.add_child(_waypoint_row(w))
+	if wps.is_empty():
+		var none := W.label("No waypoints here yet. Press %s while playing, or right-click the map." % Settings.key_label(Settings.key_for("waypoint")), "RowSub")
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(none)
+	_refresh_distances()
+
+func _death_row() -> Control:
+	var p := W.panel("SettingRow")
+	var row := W.hbox(6)
+	p.add_child(row)
+	var icon := IconBox.new()
+	icon.marker = {"kind": "death"}
+	row.add_child(icon)
+	var txt := W.vbox(0)
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(txt)
+	txt.add_child(W.label("Death point", "SettingLabel"))
+	var sub := W.label("", "RowSub")
+	sub.set_meta("pos", _death_pos())
+	sub.add_to_group("map_dist")
+	txt.add_child(sub)
+	row.add_child(_small("Find", func() -> void: find(_death_pos())))
+	row.add_child(_small("Clear", func() -> void: nav.waypoints.clear_death(), "DangerButton"))
+	return p
+
+func _death_pos() -> Vector3:
+	var dp: Vector3i = nav.waypoints.death.get("pos", Vector3i.ZERO)
+	return Vector3(dp.x + 0.5, dp.y, dp.z + 0.5)
+
+func _waypoint_row(w: Dictionary) -> Control:
+	var id := int(w.id)
+	var wp: Vector3i = w.pos
+	var pos := Vector3(wp.x + 0.5, wp.y, wp.z + 0.5)
+	var p := W.panel("SettingRow")
+	var box := W.vbox(4)
+	p.add_child(box)
+	var top := W.hbox(6)
+	box.add_child(top)
+	var gem := IconBox.new()
+	gem.marker = {"kind": "waypoint", "color": w.color}
+	gem.tooltip_text = "Change colour"
+	gem.mouse_filter = Control.MOUSE_FILTER_STOP
+	gem.pressed.connect(func() -> void: nav.waypoints.cycle_color(id))
+	top.add_child(gem)
+	var name_edit := LineEdit.new()
+	name_edit.text = String(w.name)
+	name_edit.max_length = Waypoints.MAX_NAME
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.select_all_on_focus = true
+	name_edit.text_submitted.connect(func(t: String) -> void:
+		name_edit.release_focus())
+	name_edit.focus_exited.connect(func() -> void:
+		if not nav.waypoints.rename(id, name_edit.text):
+			name_edit.text = String(nav.waypoints.find(id).get("name", name_edit.text)))
+	top.add_child(name_edit)
+	var del := _small("×", func() -> void: nav.waypoints.remove(id), "DangerButton")
+	del.tooltip_text = "Delete"
+	top.add_child(del)
+	var bottom := W.hbox(6)
+	box.add_child(bottom)
+	var sub := W.label("", "RowSub")
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.set_meta("pos", pos)
+	sub.add_to_group("map_dist")
+	bottom.add_child(sub)
+	bottom.add_child(_small("Find", func() -> void: find(pos)))
+	var shown := bool(w.shown)
+	bottom.add_child(_small("Hide" if shown else "Show", func() -> void: nav.waypoints.set_shown(id, not shown)))
+	if nav.creative():
+		bottom.add_child(_small("Go", func() -> void: _teleport(Vector2(pos.x, pos.z))))
+	if not shown:
+		p.modulate.a = 0.6
+	return p
+
+func _small(text: String, cb: Callable, variation := "SegButton") -> Button:
+	var b := W.button(text, variation, cb, 30.0)
+	b.custom_minimum_size.x = 30 if text.length() <= 1 else 0
+	b.add_theme_font_size_override("font_size", 14)
+	return b
+
+## the "x, y, z · 120 m" lines under each row
+func _refresh_distances() -> void:
+	if nav == null:
+		return
+	var you := nav.player_pos()
+	for l in get_tree().get_nodes_in_group("map_dist") if is_inside_tree() else []:
+		if not is_ancestor_of(l):
+			continue
+		var p: Vector3 = l.get_meta("pos")
+		(l as Label).text = "%d, %d, %d · %s" % [floori(p.x), floori(p.y), floori(p.z), Compass.distance_text(p.distance_to(you))]
+
+# ── the controller's pointer (VirtualCursor) ──
+func cursor_targets() -> Array:
+	var out: Array = []
+	for c in _controls(panel):
+		if (c is Button or c is LineEdit or (c is IconBox and c.mouse_filter == Control.MOUSE_FILTER_STOP)) and c.is_visible_in_tree():
+			out.append(c.get_global_rect())
+	return out
+
+func _controls(n: Node) -> Array:
+	var out: Array = []
+	for c in n.get_children():
+		out.append(c)
+		out.append_array(_controls(c))
+	return out
+
+func cursor_scroll(at: Vector2, px: float) -> void:
+	if panel.get_global_rect().has_point(at):
+		scroll.scroll_vertical += int(px)
+	else:
+		zoom_at(canvas.get_global_transform().affine_inverse() * at, pow(ZOOM_STEP, -px / 120.0))
+
+func cursor_scale() -> float:
+	return get_global_transform_with_canvas().get_scale().x
+
+# ── drawing the map ──
+class MapCanvas extends Control:
+	var screen
+
+	func _draw() -> void:
+		var s = screen
+		var nav: Navigation = s.nav
+		if nav == null or not is_instance_valid(nav) or nav.map == null or size.x < 40.0 or size.y < 40.0:
+			return
+		var area := Rect2(Vector2.ZERO, size)
+		# the explored regions
+		var rpx := float(WorldMap.RPX)
+		for rk in nav.map.known_regions():
+			var r := Rect2(s.to_canvas(Vector2(rk.x * rpx, rk.y * rpx)), Vector2(rpx, rpx) * s.scale_px)
+			if not r.intersects(area):
+				continue
+			var tex := nav.map.region_texture(rk)
+			if tex != null:
+				draw_texture_rect(tex, r, false)
+		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
+		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
+		# markers, then you
+		var you := nav.player_pos()
+		var sc := clampf(0.8 + s.scale_px * 0.12, 0.85, 1.35)
+		var font := UITheme.font_bold()
+		for m: Dictionary in nav.markers(true):
+			var at: Vector2 = s.to_canvas(Vector2(m.pos.x, m.pos.z))
+			if not area.grow(20).has_point(at):
+				continue
+			var alpha := 0.45 if String(m.kind) == "waypoint" and not bool(m.get("shown", true)) else 1.0
+			NavIcons.marker(self, m, at, sc, alpha)
+			if s.scale_px >= 0.75 or m == s._hover:
+				var txt := String(m.name)
+				var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				var tp := at + Vector2(-w * 0.5, 12.0 * sc + 13.0)
+				draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(UITheme.INK, 0.85 * alpha))
+				draw_string(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UITheme.BONE, alpha))
+		var me: Vector2 = s.to_canvas(Vector2(you.x, you.z))
+		if area.grow(-6).has_point(me):
+			NavIcons.player_arrow(self, me, Vector2(0, -1).rotated(deg_to_rad(nav.heading())), 1.15)
+		else:
+			# off screen: an arrow on the edge toward you
+			var mid := size * 0.5
+			var dir := (me - mid).normalized()
+			var t := minf(absf((mid.x - 16.0) / dir.x) if absf(dir.x) > 1e-4 else INF, absf((mid.y - 16.0) / dir.y) if absf(dir.y) > 1e-4 else INF)
+			NavIcons.edge_arrow(self, mid + dir * t, dir, Color.WHITE, 2.0)
+		# north is up: a small rose in the corner
+		var np := Vector2(size.x - 30, 34)
+		draw_circle(np, 16, Color(UITheme.INK, 0.75))
+		draw_colored_polygon(PackedVector2Array([np + Vector2(0, -12), np + Vector2(5, 2), np + Vector2(-5, 2)]), UITheme.OCHRE)
+		draw_colored_polygon(PackedVector2Array([np + Vector2(0, 12), np + Vector2(5, 2), np + Vector2(-5, 2)]), UITheme.BONE_DIM)
+		draw_string(font, np + Vector2(-5, -15), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.OCHRE)
+
+	func _grid(s, step: float) -> void:
+		var tl: Vector2 = s.to_world(Vector2.ZERO)
+		var br: Vector2 = s.to_world(size)
+		var col := Color(UITheme.BONE, 0.07)
+		var x := floorf(tl.x / step) * step
+		while x <= br.x:
+			var cx: float = s.to_canvas(Vector2(x, 0)).x
+			draw_line(Vector2(cx, 0), Vector2(cx, size.y), col if fposmod(x, step * 4.0) != 0.0 else Color(col, 0.14), 1.0)
+			x += step
+		var z := floorf(tl.y / step) * step
+		while z <= br.y:
+			var cz: float = s.to_canvas(Vector2(0, z)).y
+			draw_line(Vector2(0, cz), Vector2(size.x, cz), col if fposmod(z, step * 4.0) != 0.0 else Color(col, 0.14), 1.0)
+			z += step
+
+## a marker icon as a small square control (the list); clickable when its mouse_filter is STOP
+class IconBox extends Control:
+	signal pressed
+	var marker := {}
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(30, 30)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			W.click()
+			pressed.emit()
+			accept_event()
+
+	func _draw() -> void:
+		NavIcons.marker(self, marker, size * 0.5, 1.05)

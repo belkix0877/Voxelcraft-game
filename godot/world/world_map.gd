@@ -101,6 +101,8 @@ func _set_dim(d: String) -> void:
 	mini_center = Vector2i(1 << 20, 0)
 	_mini_dirty = true
 	region_files.clear()
+	if not DirAccess.dir_exists_absolute(region_dir()):
+		return
 	for f in DirAccess.get_files_at(region_dir()):
 		if f.ends_with(".png"):
 			var parts := f.trim_suffix(".png").split("_")

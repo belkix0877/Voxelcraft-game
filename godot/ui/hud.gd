@@ -11,6 +11,8 @@ const VitalsScript := preload("res://ui/vitals.gd")
 const SlotView := preload("res://ui/slot_view.gd")
 const Glyphs := preload("res://ui/glyphs.gd")
 const Prompts := preload("res://ui/prompts.gd")
+const CompassScript := preload("res://ui/compass.gd")
+const MinimapScript := preload("res://ui/minimap.gd")
 const SLOT_SIZE := 52.0
 const SLOTS := 9
 const MAX_TOASTS := 5
@@ -30,6 +32,9 @@ var debug_label: Label
 var fps_label: Label
 var coords_label: Label
 var toasts: VBoxContainer
+var compass: CompassScript
+var minimap: MinimapScript
+var _info_box: Control
 
 var selected := 0
 var slot_ids: Array[int] = []
@@ -153,9 +158,22 @@ func _build() -> void:
 	toasts.offset_right = -14
 	toasts.offset_bottom = -110
 	add_child(toasts)
-	# boss name and health, top centre (listens for "boss_bar" itself)
-	add_child(BossBar.new())
+	# boss name and health, top centre (listens for "boss_bar" itself), under the compass
+	var boss := BossBar.new()
+	boss.position.y = 64
+	add_child(boss)
+	# finding your way: the compass strip and the minimap (both read the world's Navigation)
+	compass = CompassScript.new()
+	add_child(compass)
+	minimap = MinimapScript.new()
+	add_child(minimap)
+	_info_box = info
 	update_readouts()
+
+## the world's Navigation ("nav_ready"; null when the world closes)
+func set_nav(n) -> void:
+	compass.nav = n
+	minimap.nav = n
 
 func _process(delta: float) -> void:
 	var __t := Perf.start()
@@ -178,6 +196,9 @@ func update_readouts() -> void:
 	var show_coords := bool(Settings.get_value("show_coords")) and coords_text != ""
 	coords_label.visible = show_coords
 	coords_label.text = coords_text
+	# the FPS and coordinates sit under the minimap when it shows
+	if _info_box != null:
+		_info_box.offset_top = (minimap.bottom() + 6.0) if minimap.visible else 8.0
 
 # ── event handlers (called by UIRoot) ──
 func on_hotbar(d: Dictionary) -> void:

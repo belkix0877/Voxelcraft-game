@@ -167,11 +167,23 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
 Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-click moving, recipe search.
 - [x] **4a Loose ends from 0.3.0**: F3 names the dimensions' biomes; the headless `Parameter "m" is null`
       errors traced to Godot's dummy renderer (headless only: it keeps no meshes), not a game bug.
-- [ ] **4b Finding your way**: a compass strip at the top of the screen (N/E/S/W, waypoints, the death point,
+- [x] **4b Finding your way**: a compass strip at the top of the screen (N/E/S/W, waypoints, the death point,
       your spawn); a minimap in a corner (north-up or turning with you, zoom, setting), drawn from the loaded
       chunks' top blocks; a full map screen (M) to pan and zoom what you've explored; waypoints (add at your
       position, name, colour, show/hide, delete) saved per world and per dimension; the death point is an
       automatic waypoint that clears when you get back to it.
+      Done (agent built the back end, finished here after it hit a usage limit): `Navigation` (one per open
+      world) owns `Waypoints` (waypoints.json: name, colour from a fixed palette, position, dimension,
+      shown; the death point, cleared within 3 blocks) and `WorldMap` (a 16×16 colour tile per loaded chunk,
+      made on worker threads by `MapColors` from the atlas' top faces with biome tint, water depth, lava
+      glow and north/west height shading; copied into 512×512 region PNGs saved under map/<dim>/ with the
+      game, and into a wrap-around window texture the minimap's shader samples). HUD: `ui/compass.gd`
+      (±90° strip, ticks, 8 directions, markers at their bearing, name and distance of the one you face)
+      and `ui/minimap.gd` (round, north-up or turning, 3 sizes, 6 zoom steps on = / -, markers or rim
+      arrows). `ui/map_screen.gd` (M / View): drag, wheel or pinch zoom, right-click a waypoint, creative
+      double-click teleport; a side list to recolour, rename, find, hide, delete (and Go in creative);
+      the controller's virtual cursor works on it. Icons drawn in code (`ui/nav_icons.gd`). Settings >
+      Interface > Finding your way. Tests: test_navigation.gd, test_zz_navigation.gd.
 - [x] **4c HUD polish**: a "Saved" note with a disk icon at the bottom left after every save (`game_saved`);
       tooltips for guns (damage or pellets, auto/semi and shots a second, magazine loaded/capacity, reload
       time, ammo, fitted attachments), the bow, tools (tier and dig speed), blocks (the tool and tier they

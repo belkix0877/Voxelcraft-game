@@ -551,6 +551,13 @@ func _build_interface(p: VBoxContainer) -> void:
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")
+	_section(p, "Finding your way")
+	_check(p, "compass", "Compass", "A strip along the top with your heading and your waypoints")
+	_check(p, "minimap", "Minimap", "A round map of what's around you, top right")
+	_option(p, "minimap_size", "Minimap size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]])
+	_option(p, "minimap_zoom", "Minimap zoom", [[0.5, "Far"], [1.0, "Wide"], [1.5, "Medium"], [2.0, "Close"], [3.0, "Closer"], [4.0, "Closest"]],
+		Callable(), "Also the = and - keys while playing")
+	_check(p, "minimap_rotate", "Minimap turns with you", "Off: north is always up")
 	_section(p, "Gameplay")
 	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
 

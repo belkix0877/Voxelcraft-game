@@ -158,7 +158,8 @@ func _reload(info: Dictionary) -> void:
 	while game.state == game.State.LOADING and Time.get_ticks_msec() - tw < 60000:
 		await process_frame
 	var pos: Vector3 = main.player.position
-	var was := "%s dead=%s" % [main.dims.dim if main.dims != null else "?", main.survival.dead]
+	var was_dead: bool = main.survival.dead   # saved while dead: you come back respawned at home, by design
+	var was := "%s dead=%s" % [main.dims.dim if main.dims != null else "?", was_dead]
 	game.quit_to_menu()
 	var t0 := Time.get_ticks_msec()
 	while game.state != game.State.MENU and Time.get_ticks_msec() - t0 < 20000:
@@ -172,7 +173,7 @@ func _reload(info: Dictionary) -> void:
 		_fail("node count grows across reloads: %s" % [node_marks])
 	await _enter(game.world_info if not game.world_info.is_empty() else info)
 	print("SOAK reload: closed in %s at %s, back in %s at %s" % [was, pos, main.dims.dim if main.dims != null else "?", main.player.position])
-	if main.player != null and main.dims != null and main.dims.dim == DM.OVER and pos.distance_to(main.player.position) > 3.0 and pos.y > 0.0:
+	if not was_dead and main.player != null and main.dims != null and main.dims.dim == DM.OVER and pos.distance_to(main.player.position) > 3.0 and pos.y > 0.0:
 		_fail("reloaded %.1f blocks from where the game was closed (%s → %s)" % [pos.distance_to(main.player.position), pos, main.player.position])
 
 func _travel() -> void:

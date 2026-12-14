@@ -21,6 +21,7 @@ const ItemIcon := preload("res://ui/item_icon.gd")
 const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
 const Prompts := preload("res://ui/prompts.gd")
+const MapScript := preload("res://ui/map_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
@@ -81,6 +82,8 @@ var keep_inventory: CheckButton
 var create_go: Button
 # container screens and death
 var container: ContainerScript
+var map_screen: MapScript
+var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
 var load_bar: ProgressBar
@@ -136,6 +139,9 @@ func _ready() -> void:
 	container = ContainerScript.new()
 	container.close_requested.connect(close_container)
 	_add_screen("container", container)
+	map_screen = MapScript.new()
+	map_screen.close_requested.connect(close_map)
+	_add_screen("map", map_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -165,6 +171,12 @@ func _ready() -> void:
 		container.set_vitals(d))
 	_listen("player_hurt", func(d: Dictionary) -> void: hud.on_hurt(d))
 	_listen("open_container", open_container)
+	_listen("open_map", open_map)
+	_listen("nav_ready", func(d: Dictionary) -> void:
+		nav = d.get("nav")
+		hud.set_nav(nav)
+		if nav == null and map_screen.is_open:
+			map_screen.close())
 	_listen("inventory_changed", _on_inventory_changed)
 	_listen("player_died", _on_player_died)
 	_listen("setting_changed", _on_setting_changed)
@@ -286,7 +298,7 @@ func _update_layers() -> void:
 	backdrop.visible = show_backdrop and menu_state
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
-	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY)
+	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
@@ -326,6 +338,8 @@ func _enter_state(to: int) -> void:
 	# leaving the inventory any other way (death, quitting) still puts the grid and cursor back
 	if to != Game.State.INVENTORY and container.is_open:
 		_finish_close()
+	if to != Game.State.INVENTORY and map_screen.is_open:
+		map_screen.close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -335,7 +349,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else [])
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else []))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -426,7 +440,7 @@ func _focus_default() -> void:
 			_grab_focus_safe(modal_cancel)
 		return
 	var top := current_screen()
-	if top == "" or top == "container" or top == "loading":
+	if top == "" or top == "container" or top == "loading" or top == "map":
 		return
 	var s: Control = screens.get(top)
 	if cur != null and s != null and s.is_ancestor_of(cur) and cur.is_visible_in_tree():
@@ -454,6 +468,7 @@ func _pad_bar_text(top: String) -> String:
 				return "Press the new button    {pause} Cancel"
 			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
 		"death": return "{accept} Select"
+		"map": return "{accept} Drag    {pad_x} Waypoint    {pad_y} Find me    {tab_prev}{tab_next} Zoom    {back} Close"
 	return ""
 
 func _update_pad_bar(force := false) -> void:
@@ -496,6 +511,8 @@ func handle_escape() -> bool:
 		Game.State.INVENTORY:
 			if container.is_open:
 				close_container()
+			elif map_screen.is_open:
+				close_map()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -944,6 +961,26 @@ func open_container(d: Dictionary) -> void:
 		Game.set_state(Game.State.INVENTORY)
 	_apply_mouse_mode(Game.State.INVENTORY)
 	_update_layers()
+
+## the map screen ("open_map" from Navigation: M or View while playing)
+func open_map(d: Dictionary) -> void:
+	var n = d.get("nav", nav)
+	if n == null or Game.state != Game.State.PLAYING or container.is_open:
+		return
+	map_screen.open(n)
+	_set_stack(["map"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_map() -> void:
+	if not map_screen.is_open:
+		return
+	map_screen.close()
+	if current_screen() == "map":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
 
 ## E, Escape or ×: put items back, go back to playing, announce it
 func close_container() -> void:
