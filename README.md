@@ -44,6 +44,15 @@ other dimensions and their bosses, settings for slower computers, and what to do
 - **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, four presets (the first launch
   picks one for your computer) and dynamic resolution.
 
+## Screenshots
+| | |
+|---|---|
+| ![A village by the sea](docs/screenshots/village.png) | ![The same village at dusk, with the minimap and compass](docs/screenshots/dusk.png) |
+| ![The Emberdeep: a lava sea and basalt spires](docs/screenshots/emberdeep.png) | ![The Skyreach, with the Void Wyrm's health bar](docs/screenshots/skyreach.png) |
+| ![The creative inventory](docs/screenshots/inventory.png) | ![The map, with the village and the spawn point](docs/screenshots/map.png) |
+
+![The title screen](docs/screenshots/title.png)
+
 ## Repository layout
 | Path | What's in it |
 |---|---|
