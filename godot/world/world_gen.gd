@@ -26,7 +26,7 @@ const BIOME_BIRCH := 7
 const BIOME_TAIGA := 8
 const BIOME_RIVER := 9
 const BIOME_NAMES: Array[String] = ["Ocean", "Beach", "Plains", "Forest", "Desert", "Snowy Tundra",
-	"Mountains", "Birch Forest", "Taiga", "River"]
+	"Mountains", "Birch Forest", "Taiga", "River", "Emberdeep", "Skyreach"]   # 10, 11: Dims.BIOME_EMBER/SKY
 
 const CS := 16
 const CH := 128
