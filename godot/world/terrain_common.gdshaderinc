@@ -14,10 +14,26 @@ uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 
 varying vec2 lightv;
 varying vec3 world_pos;
+#ifdef LITE
+// the lite shaders (shadows off) are unshaded: the sun is worked out per vertex from these, set every frame
+// by main.gd. Block faces are flat, so this matches the per-pixel light exactly.
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+uniform vec3 sun_color = vec3(0.0);
+varying vec3 sun_term;
+#endif
 
 void vertex() {
 	lightv = UV2;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef LITE
+	// chunk meshes are never rotated, so NORMAL is already a world direction
+	float sun_gate = smoothstep(0.55, 0.95, UV2.x);
+	#ifdef LITE_WRAP
+	sun_term = clamp(dot(NORMAL, sun_dir) * 0.6 + 0.4, 0.0, 1.0) * sun_color * sun_gate;
+	#else
+	sun_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color * sun_gate;
+	#endif
+#endif
 	if (COLOR.a > 0.01 && wave_strength > 0.0) {
 		float s = sin(TIME * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(TIME * 2.3 + world_pos.z * 1.1) * 0.5;
 		VERTEX.x += s * 0.045 * COLOR.a * wave_strength;

@@ -5,8 +5,8 @@ extends Node
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	# graphics
-	"preset": "medium", "render_distance": 8, "sim_distance": 5, "fov": 75.0, "vsync": true, "fps_cap": 0,
-	"shadows": "high", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
+	"preset": "medium", "render_distance": 8, "far_terrain": "near", "sim_distance": 5, "fov": 75.0, "vsync": true, "fps_cap": 0,
+	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
@@ -26,10 +26,10 @@ const DEFAULTS := {
 }
 ## quality presets: render distance, shadows and effects
 const PRESETS := {
-	"low": {"render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
-	"medium": {"render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
-	"high": {"render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
-	"ultra": {"render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	"low": {"far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
+	"medium": {"far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
+	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
+	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
 }
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [
@@ -59,7 +59,13 @@ var values := {}
 
 func _ready() -> void:
 	values = DEFAULTS.duplicate(true)
-	load_settings()
+	if not load_settings():
+		# first launch: start on the preset that suits this computer's graphics
+		var pick := auto_preset_for(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor())
+		for k in PRESETS[pick]:
+			values[k] = PRESETS[pick][k]
+		values.preset = pick
+		save_settings()
 	apply_input_map()
 	# a renderer choice whose file isn't there (e.g. one saved by 0.3.0 under the old file name) shows as Automatic
 	if String(values.get("graphics_api", "auto")) != "auto" and not FileAccess.file_exists(override_path()):
@@ -87,13 +93,25 @@ func apply_preset(name: String) -> void:
 	values.preset = name
 	save_settings()
 
-func load_settings() -> void:
+## reads the settings file; false when there isn't one (a first launch)
+func load_settings() -> bool:
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) != OK:
-		return
+		return false
 	for k in DEFAULTS:
 		if cfg.has_section_key("settings", k):
 			values[k] = cfg.get_value("settings", k)
+	return true
+
+## the preset a first launch starts on: Low for software rendering and Intel integrated graphics, Medium for
+## everything else (dedicated graphics, Apple silicon). Dynamic resolution keeps either smooth; players can
+## raise it in Settings.
+static func auto_preset_for(adapter: String, vendor: String) -> String:
+	var a := (adapter + " " + vendor).to_lower()
+	for weak in ["llvmpipe", "softpipe", "swiftshader", "software", "basic render", "intel", "iris", "uhd graphics", "hd graphics"]:
+		if a.contains(weak):
+			return "low"
+	return "medium"
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()

@@ -506,6 +506,14 @@ func generate(chunk: Chunk) -> void:
 # ───────────────────────── tints ─────────────────────────
 
 func _tint(tints: PackedByteArray, ci: int, col: PackedFloat32Array, biome: int, h: int) -> void:
+	var c := _tint_rgb(col, biome, h)
+	tints[ci * 3] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+	tints[ci * 3 + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+	tints[ci * 3 + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+
+
+## a column's grass and foliage tint
+func _tint_rgb(col: PackedFloat32Array, biome: int, h: int) -> Color:
 	var t := col[C_T]
 	var m := col[C_M]
 	# base: fresh yellow-green meadow
@@ -538,9 +546,70 @@ func _tint(tints: PackedByteArray, ci: int, col: PackedFloat32Array, biome: int,
 	bl = lerpf(bl, 0.78, alt)
 	if biome == BIOME_DESERT or biome == BIOME_BEACH:
 		g = lerpf(g, 0.88, 0.5)
-	tints[ci * 3] = int(clampf(r, 0.0, 1.0) * 255.0)
-	tints[ci * 3 + 1] = int(clampf(g, 0.0, 1.0) * 255.0)
-	tints[ci * 3 + 2] = int(clampf(bl, 0.0, 1.0) * 255.0)
+	return Color(r, g, bl)
+
+
+# ───────────────────────── far terrain ─────────────────────────
+
+## What far terrain (stage 5b, world/far_terrain.gd) shows of the land: an n × n grid of columns sampled every
+## `step` blocks from (x0, z0), without generating chunks. heights[i] is the y of the top surface (water at sea
+## level, forest canopy above the ground) and colors[i] its colour from above (MapColors, biome-tinted).
+## Pure: safe on a worker thread. MapColors.build() must have run.
+func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
+	var hs := PackedInt32Array()
+	hs.resize(n * n)
+	var cols: Array[PackedFloat32Array] = []
+	cols.resize(n * n)
+	for j in n:
+		for i in n:
+			var col := _column(float(x0 + i * step), float(z0 + j * step))
+			cols[i + j * n] = col
+			hs[i + j * n] = _height_of(col)
+	var heights := PackedInt32Array()
+	heights.resize(n * n)
+	var colors := PackedColorArray()
+	colors.resize(n * n)
+	for j in n:
+		for i in n:
+			var k := i + j * n
+			var h := hs[k]
+			var col := cols[k]
+			var x := x0 + i * step
+			var z := z0 + j * step
+			var dmax := 0
+			if i > 0: dmax = maxi(dmax, absi(h - hs[k - 1]))
+			if i < n - 1: dmax = maxi(dmax, absi(h - hs[k + 1]))
+			if j > 0: dmax = maxi(dmax, absi(h - hs[k - n]))
+			if j < n - 1: dmax = maxi(dmax, absi(h - hs[k + n]))
+			var slope := roundi(float(dmax) / float(step))
+			var biome := _biome_of(col, h)
+			var tint := _tint_rgb(col, biome, h)
+			var top := _surface(biome, h, slope, x, z, col) & 0xFF
+			var c: Color = MapColors.colors[top]
+			if MapColors.tinted[top] == 1:
+				c *= tint
+			var y := h
+			if h < SEA:
+				y = SEA
+				var frozen := col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54
+				c = MapColors.colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
+			else:
+				# woods: the canopy, with clearings, instead of the ground under it
+				var wood := 0.0
+				match biome:
+					BIOME_FOREST, BIOME_BIRCH: wood = 0.8
+					BIOME_TAIGA: wood = 0.65
+					BIOME_PLAINS, BIOME_SNOWY: wood = 0.06
+				if wood > 0.0 and slope < 3 and _hf(x, 0, z, 41) < wood:
+					var leaf := PINE_LEAVES if biome == BIOME_TAIGA or biome == BIOME_SNOWY else (BIRCH_LEAVES if biome == BIOME_BIRCH else LEAVES)
+					c = MapColors.colors[leaf]
+					if MapColors.tinted[leaf] == 1:
+						c *= tint
+					c = c.darkened(0.12)
+					y = h + 4 + int(_hf(x, 1, z, 42) * 3.0)
+			heights[k] = y
+			colors[k] = c
+	return {"heights": heights, "colors": colors}
 
 
 # ───────────────────────── caves ─────────────────────────

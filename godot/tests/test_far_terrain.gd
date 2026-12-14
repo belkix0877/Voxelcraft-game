@@ -1,0 +1,108 @@
+extends RefCounted
+## Far terrain (stage 5b): the generator's far sampler agrees with real terrain, tile meshes are sane, and
+## the ring of tiles around the player is planned, built off the main thread, updated as the player moves
+## and dropped when turned off or outside the Overworld.
+
+var tree: SceneTree
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
+func test_far_grid_matches_the_ground() -> String:
+	MapColors.build()
+	var gen := WorldGen.new(4242)
+	var n := 24
+	var g := gen.far_grid(-200, 300, 8, n)
+	var hs: PackedInt32Array = g.heights
+	var cs: PackedColorArray = g.colors
+	if hs.size() != n * n or cs.size() != n * n: return "grid size %d/%d" % [hs.size(), cs.size()]
+	var same := 0
+	var water := 0
+	for j in n:
+		for i in n:
+			var k := i + j * n
+			var h := gen.surface_height(-200 + i * 8, 300 + j * 8)
+			if h < WorldGen.SEA:
+				if hs[k] != WorldGen.SEA: return "water column at %d, not sea level" % hs[k]
+				water += 1
+			elif hs[k] == h:
+				same += 1
+			elif hs[k] < h + 4 or hs[k] > h + 6:
+				return "column %d,%d: far %d vs ground %d (only canopy may differ, by 4-6)" % [i, j, hs[k], h]
+			if cs[k].a < 0.99 or (cs[k].r + cs[k].g + cs[k].b) < 0.05: return "colour %s" % cs[k]
+	print("    far grid: %d ground, %d water, %d canopy of %d" % [same, water, n * n - same - water, n * n])
+	if same == 0: return "no column showed bare ground"
+	return ""
+
+func test_tile_mesh_tops_and_walls() -> String:
+	MapColors.build()
+	var gen := WorldGen.new(4242)
+	var a := FarTerrain.build_arrays(gen, Vector2i(3, -2), 4)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var cells := FarTerrain.TILE / 4
+	var tops := 0
+	for i in nm.size():
+		if nm[i] == Vector3.UP: tops += 1
+	if tops != cells * cells * 4: return "tops %d, expected %d" % [tops / 4, cells * cells]
+	if ix.size() % 6 != 0 or v.size() % 4 != 0: return "not quads"
+	for p in v:
+		if p.x < -0.01 or p.x > FarTerrain.TILE + 0.01 or p.z < -0.01 or p.z > FarTerrain.TILE + 0.01: return "vertex outside its tile: %s" % p
+	# every triangle faces the way its normal says (so back-face culling keeps it): Godot's front faces are clockwise
+	for t in range(0, ix.size(), 3):
+		var p0 := v[ix[t]]
+		var p1 := v[ix[t + 1]]
+		var p2 := v[ix[t + 2]]
+		if (p1 - p0).cross(p2 - p0).dot(nm[ix[t]]) >= 0.0: return "triangle %d wound the wrong way" % (t / 3)
+	var far := FarTerrain.build_arrays(gen, Vector2i(3, -2), 8)
+	if (far[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() >= v.size(): return "the coarse tile isn't lighter"
+	return ""
+
+func test_ring_builds_moves_and_clears() -> String:
+	var world := VoxelWorld.new(4242)
+	world.render_distance = 6
+	tree.root.add_child(world)
+	var far := FarTerrain.new()
+	tree.root.add_child(far)
+	far.setup(world)
+	far.set_mode("near")
+	var focus := Vector3(8, 70, 8)
+	var t0 := Time.get_ticks_msec()
+	far.update(focus, true)
+	while (far.pending_jobs() > 0 or far.tiles.size() < far._want.size()) and Time.get_ticks_msec() - t0 < 60000:
+		await tree.process_frame
+		far.update(focus, true)
+	var want := far._want.size()
+	if want == 0 or far.tiles.size() != want: return "built %d of %d tiles" % [far.tiles.size(), want]
+	var hole := float(world.render_distance - 1) * Blocks.CS
+	var outer := float(world.render_distance * Blocks.CS + int(FarTerrain.EXTRA.near))
+	for t: Vector2i in far.tiles:
+		var c := Vector2(t.x * FarTerrain.TILE + 32, t.y * FarTerrain.TILE + 32)
+		var d := c.distance_to(Vector2(8, 8))
+		if d > outer + 46.0: return "tile %s past the ring (%.0f)" % [t, d]
+		if d + 46.0 < hole: return "tile %s hidden inside the loaded area" % t
+	if absf(far.reach() - outer) > 0.1: return "reach %.0f" % far.reach()
+	print("    far terrain: %d tiles in %d ms" % [want, Time.get_ticks_msec() - t0])
+	# moving far drops the old tiles and builds the new ring
+	var old := far.tiles.keys()
+	focus = Vector3(2000, 70, -1500)
+	t0 = Time.get_ticks_msec()
+	far.update(focus, true)
+	while (far.pending_jobs() > 0 or far.tiles.size() < far._want.size()) and Time.get_ticks_msec() - t0 < 60000:
+		await tree.process_frame
+		far.update(focus, true)
+	for t in old:
+		if far.tiles.has(t): return "old tile %s kept" % t
+	if far.tiles.size() != far._want.size(): return "new ring %d of %d" % [far.tiles.size(), far._want.size()]
+	# leaving the Overworld, or turning it off, clears it
+	far.update(focus, false)
+	if not far.tiles.is_empty() or far.reach() != 0.0: return "still shown outside the Overworld"
+	far.update(focus, true)
+	far.set_mode("off")
+	far.update(focus, true)
+	if not far.tiles.is_empty() or far.pending_jobs() != 0: return "still shown when off"
+	far.queue_free()
+	world.queue_free()
+	await tree.process_frame
+	return ""

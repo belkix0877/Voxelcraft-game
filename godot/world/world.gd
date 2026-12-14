@@ -32,6 +32,9 @@ var _want: Array = []              # load order: [dist2, Vector2i] sorted
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
+var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
+const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
+const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
 
 func _init(seed_value: int) -> void:
 	world_seed = seed_value
@@ -47,6 +50,29 @@ func _ready() -> void:
 		_materials.append(m)
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
+	if lite:
+		lite = false
+		set_lite(true)
+
+## the lite shaders skip the engine's light pass (the sun is lit per vertex, which is exact on flat block
+## faces); they can't receive shadows, so they're used only while shadows are off
+func set_lite(on: bool) -> void:
+	if on == lite and not _materials.is_empty():
+		return
+	lite = on
+	if _materials.is_empty():
+		return   # applied in _ready
+	for i in 2:
+		(_materials[i] as ShaderMaterial).shader = load((LITE_SHADERS if on else SHADERS)[i])
+
+## the sun for the lite shaders: the direction towards it and its colour × energy (linear)
+func set_sun(dir: Vector3, color: Color) -> void:
+	if not lite or _materials.is_empty():
+		return
+	for i in 2:
+		var m := _materials[i] as ShaderMaterial
+		m.set_shader_parameter("sun_dir", dir)
+		m.set_shader_parameter("sun_color", Vector3(color.r, color.g, color.b))
 
 func set_brightness(v: float) -> void:
 	for m in _materials:

@@ -23,6 +23,7 @@ var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
+var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
@@ -75,8 +76,13 @@ func _start_world(info: Dictionary) -> void:
 	world.save = save
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
+	world.set_lite(Settings.get_value("shadows") == "off")
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
+	far = FarTerrain.new()
+	add_child(far)
+	far.setup(world)
+	far.set_mode(String(Settings.get_value("far_terrain")))
 	player = Player.new()
 	player.world = world
 	player.creative = info.get("mode", "survival") == "creative"
@@ -175,12 +181,14 @@ func _close_world() -> void:
 	if nav != null:
 		nav.shutdown()
 	world.shutdown()
+	if far != null:
+		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [nav, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [far, nav, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null
+	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -344,6 +352,10 @@ func _process(dt: float) -> void:
 	if player != null:
 		world.update(player.position)
 	Perf.add("world", t)
+	if far != null and player != null:
+		t = Perf.start()
+		far.update(player.position, dims == null or dims.dim == Dims.OVER)
+		Perf.add("far", t)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
@@ -389,19 +401,27 @@ func _update_sky() -> void:
 	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
 	amb = amb * (1.0 - 0.3 * rain) + Color(0.5, 0.52, 0.6) * bolt * 0.8
 	world.set_ambient(amb)
+	if far != null:
+		far.set_lighting(amb, float(Settings.get_value("brightness")))
 	# underwater: thick blue fog close by
-	var far := float(world.render_distance * Blocks.CS)
+	var fog_far := float(world.render_distance * Blocks.CS)
+	var far_reach := far.reach() if far != null else 0.0
 	if player != null and player.head_in_water:
 		e.fog_light_color = Color(0.08, 0.22, 0.45)
 		e.fog_depth_begin = 0.0
 		e.fog_depth_end = 18.0
 		e.fog_density = 1.0
 	else:
-		e.fog_depth_begin = far * lerpf(0.5, 0.15, rain)
-		e.fog_depth_end = far * lerpf(0.95, 0.6, rain)
+		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
+		var reach := far_reach if far_reach > 0.0 else fog_far
+		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)
+		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	if world.lite:
+		var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
+		world.set_sun(sun.global_transform.basis.z, sc)
 
 # ── settings ──
 func _apply_all_settings() -> void:
@@ -449,13 +469,18 @@ func _apply_setting(key: String) -> void:
 	match key:
 		"render_distance":
 			if world: world.render_distance = int(v)
+		"far_terrain":
+			if far: far.set_mode(String(v))
 		"sim_distance":
 			pass
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"
 				sun.directional_shadow_max_distance = {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(v, 64.0)
+				# each split draws the world again for the shadow map: two are plenty over Low's short reach
+				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192}.get(v, 2048), true)
+			if world: world.set_lite(v == "off")
 		"ssao":
 			if env: env.environment.ssao_enabled = bool(v)
 		"glow":

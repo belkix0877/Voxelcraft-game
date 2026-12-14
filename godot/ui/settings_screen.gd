@@ -309,6 +309,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_section(p, "View")
 	_slider(p, "render_distance", "Render distance", 4, 24, 1, func(x: float) -> String: return "%d chunks" % int(x),
 		Callable(), func(x: float) -> int: return int(x), false)
+	_option(p, "far_terrain", "Far terrain", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
+		"Simple hills and coasts past the render distance, so the horizon isn't fog (Overworld)")
 	_slider(p, "sim_distance", "Simulation distance", 2, 10, 1, func(x: float) -> String: return "%d chunks" % int(x),
 		Callable(), func(x: float) -> int: return int(x), false)
 	_slider(p, "fov", "Field of view", 50, 110, 1, func(x: float) -> String: return "%d°" % int(x),
