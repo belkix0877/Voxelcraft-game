@@ -33,6 +33,10 @@ var _outline: MeshInstance3D
 var _crack: MeshInstance3D
 var _crack_mat: StandardMaterial3D
 var _atlas: Texture2D
+var _drop_hold := -1.0             # controller: seconds the drop button has been held (-1: not held)
+var _aim_on_mob := false           # last "crosshair_on_mob" sent (aim assist)
+const DROP_STACK_HOLD := 0.5
+const ASSIST_RANGE := 48.0         # aim assist looks this far for creatures with a gun or bow in hand
 
 func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entities: BlockEntities) -> void:
 	player = p
@@ -137,6 +141,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: select((selected + 1) % 9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: select((selected + 8) % 9)
+	if event.is_action_pressed("hotbar_next"): select((selected + 1) % 9)
+	elif event.is_action_pressed("hotbar_prev"): select((selected + 8) % 9)
 	if event.is_action_pressed("pick") and not target.is_empty():
 		pick(int(target.id))
 	if event.is_action_pressed("use"):
@@ -150,6 +156,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_use_cooldown = 0.5
 	if event.is_action_pressed("drop"):
 		drop_held(Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META))
+		# on a controller, keep holding to throw the rest of the stack
+		_drop_hold = 0.0 if event is InputEventJoypadButton else -1.0
 	if event.is_action_pressed("inventory"):
 		get_viewport().set_input_as_handled()
 		open_container("inventory")
@@ -223,6 +231,15 @@ func _perf__physics_process(dt: float) -> void:
 	_outline.visible = not target.is_empty() and mob_target == null
 	if _outline.visible:
 		_outline.global_position = Vector3(target.pos as Vector3i)
+	_update_aim_assist(eye, dir)
+	if _drop_hold >= 0.0:
+		if Input.is_action_pressed("drop"):
+			_drop_hold += dt
+			if _drop_hold >= DROP_STACK_HOLD:
+				_drop_hold = -1.0
+				drop_held(true)
+		else:
+			_drop_hold = -1.0
 	_use_cooldown -= dt
 	_attack_cd -= dt
 	_break_cd -= dt
@@ -249,6 +266,21 @@ func _perf__physics_process(dt: float) -> void:
 	if Input.is_action_pressed("use") and _use_cooldown <= 0.0 and not bow_hands:
 		_use_cooldown = 0.25
 		_use()
+
+## aim assist (controller): tell Pad whether the crosshair is on a creature, out to gun range with a gun or
+## bow in hand, and not through blocks
+func _update_aim_assist(eye: Vector3, dir: Vector3) -> void:
+	var on := false
+	if Pad.active and Settings.get_value("pad_aim_assist") and mobs != null:
+		if mob_target != null:
+			on = true
+		elif weapons != null and (weapons.holding_gun() or weapons.holding_bow()):
+			var wall := world.raycast(eye, dir, ASSIST_RANGE)
+			var reach: float = float(wall.dist) if not wall.is_empty() and wall.has("dist") else ASSIST_RANGE
+			on = not mobs.raycast(eye, dir, reach).is_empty()
+	if on != _aim_on_mob:
+		_aim_on_mob = on
+		Events.emit_event("crosshair_on_mob", {"on": on})
 
 func _reset_break() -> void:
 	_break_progress = 0.0

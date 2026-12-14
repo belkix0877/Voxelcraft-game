@@ -34,6 +34,7 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 | `autoload/settings.gd` | Player settings (graphics, controls, audio), saved to `user://settings.cfg` |
 | `autoload/data.gd` | Loads every JSON table; block/item registries and lookups |
 | `autoload/audio.gd` | Sound effects (recorded CC0 takes) with pooling, variation and 3D placement |
+| `autoload/pad.gd` | Controllers: last device used, layout family, stick shaping, look, triggers as buttons, menu navigation, vibration, hot-plugging |
 | `world/blocks.gd` | Block constants and per-block flag tables (solid, opaque, emit…) for fast lookups |
 | `world/world_gen.gd` | Terrain: continents, mountains, rivers, biomes, caves, ores, trees (FastNoiseLite) |
 | `world/chunk.gd` | 16 × 128 × 16 block + light storage (PackedByteArray) |
@@ -105,7 +106,11 @@ world saves. Rules are ported faithfully from the web version, then polished.
 | `player_damage` | mobs, arrows | `{amount, cause, from?: Vector3, raw?: bool, fire?: seconds}` — survival applies armor and knockback; `fire` sets you alight (imps, the Tyrant, fireballs) |
 | `boss_bar` | dimensions | `{visible: true, name, frac, type}` / `{visible: false}` — the nearest living boss within 90 blocks (sent on change) |
 | `dimension_changed` | dimensions | `{dim: "over"/"ember"/"sky"}` — after arriving |
-| `toast`, `sfx` | anyone | as in stage 1 |
+| `toast`, `sfx` | anyone | as in stage 1. A toast's text may name actions as `{action}` tokens (`"{jump} to ollie"`): the HUD draws the bound key or controller button there (ui/prompts.gd) |
+| `input_device_changed` | Pad | `{pad: bool, family: "xbox"/"ps"/"nintendo"}` — the last device used switched (or the prompt style changed): prompts, focus styles and the mouse cursor follow |
+| `pad_connection` | Pad | `{device, connected: bool, name}` — a controller was plugged in or out (unplugging the one in use while playing pauses) |
+| `crosshair_on_mob` | gameplay | `{on: bool}` — sent on change: the crosshair is over a creature in reach (gun/bow: in range). Aim assist slows the stick look |
+| `trick_landed` | player | `{points, bailed: bool}` — a skateboard landing (vibration) |
 
 A stack is `{id, count}` plus `dur` for items that wear; an empty slot is `null`. A furnace is
 `Crafting.new_furnace()`; a chest is `{slots: Array[27]}`. Gameplay → mobs is a direct call on
@@ -169,9 +174,25 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       automatic waypoint that clears when you get back to it.
 - [ ] **4c HUD polish**: a saving indicator; tooltips for guns (damage, fire rate, magazine, fitted
       attachments), bows, tools (tier, mining speed) and blocks (the tool they need).
-- [ ] **4d Controller support** (agent): Xbox / PlayStation / Switch pads on Windows and Mac; move, look,
+- [x] **4d Controller support** (agent): Xbox / PlayStation / Switch pads on Windows and Mac; move, look,
       hotbar, all actions; menus, settings and inventory screens usable with a pad (focus and a virtual
       cursor); button glyphs in prompts; rebindable; look sensitivity and invert; vibration (setting).
+      Done: every action goes through the InputMap (Settings.PAD_ACTIONS beside the keys), so keyboard,
+      mouse and pad all work at once; the `Pad` autoload tracks the last device used, guesses the layout
+      family from the joypad name, turns the triggers into buttons (`joy:120` LT, `joy:121` RT, with
+      hysteresis), shapes the sticks (radial deadzone, outer zone, Linear/Standard/Precise curves, no
+      acceleration, optional turn boost), slows the look a little over creatures (aim assist, pad only),
+      repeats stick/D-pad menu navigation, rumbles on hurt, landings, explosions and the Tyrant's slam,
+      gunfire and trick landings (setting + strength), and pauses when the pad in use is unplugged
+      mid-game. Menus take a default focus with a bright ochre focus frame (and a lit settings row), B goes
+      back (to the button that opened the screen), Start pauses, LB/RB switch tabs; container screens get a
+      magnetic virtual cursor (left stick, D-pad slot to slot, A/X/Y = left/right/shift click, right stick
+      scrolls, tooltips follow). Prompts (`ui/prompts.gd`, glyphs drawn in code by `ui/pad_glyphs.gd`) show
+      keycaps or Xbox / PlayStation / Nintendo buttons; a prompt bar at the bottom right lists each menu's
+      buttons; the mouse cursor hides while the pad is in use. Settings > Controls has a Controller section
+      (sensitivity, response curve, invert Y, deadzone, turn boost, aim assist, vibration + strength,
+      prompt style, button rebinding with swap, reset). Tests: test_gamepad.gd, test_zz_gamepad.gd (the
+      real game driven only by synthetic joypad events).
 - [ ] **4e New features**: to be planned with the player (ideas list below).
 - [ ] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
       reload) and checks invariants; code-review sweeps of every system; fix everything found.
@@ -248,6 +269,17 @@ Notes for stage 3:
   The F3 screen shows the dimension biomes as numbers 10/11 (WorldGen.BIOME_NAMES has only overworld names).
 - Godot 4.3 renderer facts learned: LIGHT_COLOR in custom light() is pre-multiplied by PI (divide it);
   OpenGL/Compatibility has no instance uniforms; AtlasTexture regions don't work on 3D materials.
+- 4d (controller support) is done in the agent branch: 139 headless tests pass (125 + 14 controller tests).
+  Waiting for the player's play test on a real pad (Xbox, PlayStation, Switch Pro).
+- 4d notes: default pad layout is in Settings.PAD_ACTIONS (`joy:N` = Godot's positional button index, so
+  joy:0 is A / Cross / B-on-Switch). The `map` action (Back / View / Create / Minus) is a placeholder for 4b's
+  map screen: nothing listens to it yet. R3 (right stick click) is unbound. Not verifiable without hardware:
+  the Switch Pro / Joy-Con name detection (depends on the SDL name each OS reports; the Button prompts
+  setting overrides it), how the rumble strengths feel, and trigger thresholds on worn pads. Headless test
+  gotchas: parsed input arrives on the next *process* frame (several physics frames can pass in one), the
+  headless viewport is 64 × 64 (cursor distances scale by `cursor_scale()`), and `Input.mouse_mode` doesn't
+  stick headless (tests read `UIRoot.mouse_mode_wanted`). Settings.apply_input_map() releases every action
+  it rebuilds (a button held while it was rebound used to leave its old action held).
 Tools: Godot 4.3 binary + export templates are downloaded into the session scratchpad; a new session must
 download them again (see tools/godot_export.sh header). Screenshots: xvfb-run + --rendering-method
 gl_compatibility (see git history of this note for the script outline).

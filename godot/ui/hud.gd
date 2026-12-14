@@ -10,6 +10,7 @@ const W := preload("res://ui/widgets.gd")
 const VitalsScript := preload("res://ui/vitals.gd")
 const SlotView := preload("res://ui/slot_view.gd")
 const Glyphs := preload("res://ui/glyphs.gd")
+const Prompts := preload("res://ui/prompts.gd")
 const SLOT_SIZE := 52.0
 const SLOTS := 9
 const MAX_TOASTS := 5
@@ -396,7 +397,18 @@ func toast(d: Dictionary) -> Control:
 	var l := W.label(text, "HudLabel")
 	l.add_theme_font_size_override("font_size", 15)
 	l.add_theme_constant_override("outline_size", 0)
-	row.add_child(l)
+	if text.contains("{"):
+		# "{jump} to ollie": the key or controller button bound to each action, as a glyph
+		var prompt := Prompts.row(text, "HudLabel", 15, 22.0)
+		for c in prompt.get_children():
+			if c is Label:
+				(c as Label).add_theme_constant_override("outline_size", 0)
+		row.add_child(prompt)
+		l.text = Prompts.plain(text)
+		l.visible = false
+		row.add_child(l)
+	else:
+		row.add_child(l)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
 	toasts.add_child(p)
 	p.set_meta("label", l)

@@ -6,6 +6,8 @@ extends Control
 ## into those rules:
 ##   left/right click, shift-click, number keys 1–9 over a slot, double-click (collect), drag to spread
 ##   (left: evenly, right: one each), Q over a slot (drop one, Ctrl: all), click outside to throw.
+## On a controller a virtual cursor (ui/virtual_cursor.gd) stands in for the mouse: A = left click,
+## X = right click, Y = shift-click, LB/RB = tabs, D-pad = slot to slot, right stick = scroll; B closes.
 
 signal close_requested
 
@@ -16,6 +18,8 @@ const Glyphs := preload("res://ui/glyphs.gd")
 const W := preload("res://ui/widgets.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
 const TradePanel := preload("res://ui/trade_panel.gd")
+const VirtualCursor := preload("res://ui/virtual_cursor.gd")
+const Prompts := preload("res://ui/prompts.gd")
 
 const GAP := 2
 const COLS := 9
@@ -52,6 +56,11 @@ var trades: TradePanel                 # the villager's offers (kind "trade")
 var _furnace_sig := ""
 var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels (from the events)
 var _opened_frame := -1
+var vcursor: VirtualCursor             # the controller's pointer
+var pad_hints: Control                 # the controller's button hints under the window
+const BOOK_HINT := "Click a recipe to lay it out.\nShift-click for as many as you can."
+const BOOK_HINT_PAD := "{take} on a recipe lays it out.\n{quick_move} for as many as you can."
+var _pad_was_active := false
 
 # creative palette
 var palette_views: Array = []
@@ -90,6 +99,19 @@ func _ready() -> void:
 	cursor_view.name = "Cursor"
 	cursor_view.z_index = 20
 	add_child(cursor_view)
+	vcursor = VirtualCursor.new()
+	vcursor.name = "PadCursor"
+	vcursor.screen = self
+	add_child(vcursor)
+	pad_hints = Control.new()
+	pad_hints.name = "PadHints"
+	pad_hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad_hints.visible = false
+	add_child(pad_hints)
+	Events.on("input_device_changed", _on_device_changed)
+
+func _exit_tree() -> void:
+	Events.off("input_device_changed", _on_device_changed)
 
 # ── opening and closing ──
 ## builds the window for a container and shows its contents
@@ -101,6 +123,9 @@ func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
 	_build_window()
 	_build_book()
 	refresh()
+	Pad.cursor_mode = true
+	_pad_was_active = false
+	_update_pad_mode()
 	_layout.call_deferred()
 	_layout()
 
@@ -109,10 +134,14 @@ func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
 func close() -> String:
 	if not is_open:
 		return ""
+	vcursor.release_all()
 	logic.drag_end()
 	for s in logic.return_items():
 		Events.emit_event("drop_stack", {"stack": s})
 	is_open = false
+	Pad.cursor_mode = false
+	vcursor.visible = false
+	pad_hints.visible = false
 	_set_hover(null)
 	tip.visible = false
 	cursor_view.set_stack(null)
@@ -145,10 +174,25 @@ func _layout() -> void:
 	if book.visible:
 		book.position = Vector2.ZERO
 		book.size = Vector2(bs.x, total.y)
-	var s := minf(1.0, minf((area.x - 24.0) / total.x, (area.y - 24.0) / total.y))
+	# the controller's hints take a strip under the window
+	var hint_h := 0.0
+	var hs := Vector2.ZERO
+	var hk := 1.0
+	var hint_row := pad_hints.get_node_or_null("Row") as Control if pad_hints != null and pad_hints.visible else null
+	if hint_row != null:
+		hs = hint_row.get_combined_minimum_size()
+		hk = minf(1.0, (area.x - 24.0) / maxf(hs.x, 1.0))     # a narrow window shrinks the strip to fit
+		hint_h = hs.y * hk + 10.0
+	var s := minf(1.0, minf((area.x - 24.0) / total.x, (area.y - 24.0 - hint_h) / total.y))
 	holder.scale = Vector2(s, s)
 	holder.size = total
-	holder.position = ((area - total * s) * 0.5).floor()
+	holder.position = ((area - Vector2(0, hint_h) - total * s) * 0.5).floor()
+	if hint_row != null:
+		hint_row.position = Vector2.ZERO
+		hint_row.size = hs
+		pad_hints.size = hs
+		pad_hints.scale = Vector2(hk, hk)
+		pad_hints.position = Vector2((area.x - hs.x * hk) * 0.5, holder.position.y + total.y * s + 8.0).floor()
 
 # ── building ──
 func _clear(c: Control) -> void:
@@ -199,7 +243,7 @@ func _build_window() -> void:
 	close_button = Button.new()
 	close_button.name = "Close"
 	close_button.icon = Glyphs.cross_tex(ThemeBuilder.INK)
-	close_button.tooltip_text = "Close (%s)" % Settings.key_for("inventory")
+	close_button.tooltip_text = Prompts.plain("Close ({inventory})", false)
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.custom_minimum_size = Vector2(40, 36)
 	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -445,6 +489,17 @@ func _build_palette() -> Control:
 	set_palette_tab(palette_tab)
 	return v
 
+## LB / RB on a controller: the previous or next palette tab
+func cycle_palette_tab(step: int) -> void:
+	if tab_buttons.is_empty():
+		return
+	var keys: Array = []
+	for t in TABS:
+		keys.append(String(t[0]))
+	var i := keys.find(palette_tab)
+	W.click()
+	set_palette_tab(String(keys[posmod(i + step, keys.size())]))
+
 func set_palette_tab(key: String) -> void:
 	palette_tab = key
 	if search != null and search.text != "":
@@ -525,7 +580,7 @@ func _build_book() -> void:
 		g.add_child(sv)
 		book_views.append(sv)
 		slot_views.append(sv)
-	book_status = W.label("Click a recipe to lay it out.\nShift-click for as many as you can.", "HintLabel")
+	book_status = W.label(BOOK_HINT, "HintLabel")
 	book_status.name = "BookStatus"
 	book_status.add_theme_font_size_override("font_size", 13)
 	book_status.custom_minimum_size.y = 36
@@ -694,7 +749,7 @@ func _book_tip(e: Dictionary) -> Array:
 		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
 	if entry_craftable(e):
-		out.append(["Click to lay it out · Shift: as many as you can", Color("9bd06a")])
+		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])
 	else:
 		out.append(["Missing ingredients", Color("e8a08e")])
 	return out
@@ -749,10 +804,16 @@ func _furnace_signature() -> String:
 		parts.append("-" if s == null else "%d:%d" % [int(s.id), int(s.count)])
 	return ",".join(parts)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_open or not is_visible_in_tree():
 		return
-	cursor_view.position = (mouse_in(self) - cursor_view.size * 0.5).floor()
+	if Pad.active != _pad_was_active:
+		_update_pad_mode()
+	if Pad.active:
+		vcursor.update(delta)
+	# with the controller's pointer on top, the held stack sits just below and right of its tip
+	var held_off := Vector2(14, 16) if Pad.active else Vector2.ZERO
+	cursor_view.position = (mouse_in(self) - cursor_view.size * 0.5 + held_off).floor()
 	if logic.kind == "furnace":
 		var f := logic.data
 		var bmax := float(f.get("burn_max", 0.0))
@@ -803,6 +864,10 @@ func _over_window() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_open or not is_visible_in_tree():
+		return
+	if event is InputEventJoypadButton:
+		if _pad_button(event as InputEventJoypadButton):
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse:
 		_mouse = (event as InputEventMouse).position
@@ -855,6 +920,123 @@ func _input(event: InputEvent) -> void:
 			if s != null:
 				Events.emit_event("drop_stack", {"stack": s})
 				_changed()
+
+## controller buttons on this screen (B and Start are UIRoot's: they close it). Returns true if used.
+func _pad_button(e: InputEventJoypadButton) -> bool:
+	var fresh := Engine.get_process_frames() == _opened_frame   # the press that opened the screen
+	match e.button_index:
+		JOY_BUTTON_A:
+			if not fresh:
+				vcursor.button(MOUSE_BUTTON_LEFT, e.pressed)
+			return true
+		JOY_BUTTON_X:
+			if not fresh:
+				vcursor.button(MOUSE_BUTTON_RIGHT, e.pressed)
+			return true
+		JOY_BUTTON_Y:
+			if e.pressed and not fresh:
+				vcursor.click(MOUSE_BUTTON_LEFT, true)
+			return true
+		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
+			if e.pressed:
+				cycle_palette_tab(-1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
+			return true
+		JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+			return true    # the pointer reads the D-pad itself (and focus mustn't wander)
+	return false
+
+# ── the controller's pointer ──
+func _on_device_changed(_d: Dictionary) -> void:
+	if is_open:
+		_update_pad_mode()
+
+## shows or hides the pointer and hints when the device changes
+func _update_pad_mode() -> void:
+	var on := Pad.active and is_open
+	var was := _pad_was_active
+	_pad_was_active = Pad.active
+	if on and not was:
+		var start := _mouse
+		if start == Vector2.ZERO or not get_viewport_rect().has_point(start):
+			start = _first_slot_center()
+		vcursor.place(start)
+	elif not on:
+		vcursor.release_all()
+	vcursor.visible = on
+	if book_status != null and is_instance_valid(book_status) and (book_status.text == BOOK_HINT or book_status.text == Prompts.plain(BOOK_HINT_PAD, true)):
+		book_status.text = Prompts.plain(BOOK_HINT_PAD, true) if on else BOOK_HINT
+	if trades != null and is_instance_valid(trades):
+		trades.set_pad(on)
+	_build_pad_hints()
+	_layout()
+
+func _first_slot_center() -> Vector2:
+	var t := cursor_targets()
+	return (t[0] as Rect2).get_center() if not t.is_empty() else get_viewport_rect().get_center()
+
+func _build_pad_hints() -> void:
+	for c in pad_hints.get_children():
+		pad_hints.remove_child(c)
+		c.queue_free()
+	pad_hints.visible = Pad.active and is_open
+	if not pad_hints.visible:
+		return
+	var text := "{take} Take / place    {split} Split / one    {quick_move} Quick move"
+	if logic.creative:
+		text += "    {tab_prev}{tab_next} Tabs"
+	if logic.creative or logic.w > 0:
+		text += "    {scroll} Scroll"
+	text += "    {back} Close"
+	var row := Prompts.row(text, "BoneHint", 15, 24.0, true)
+	row.name = "Row"
+	pad_hints.add_child(row)
+
+## where the pointer can land: every slot that shows, and the buttons and fields, in viewport pixels
+func cursor_targets() -> Array:
+	var out: Array = []
+	for v in slot_views:
+		var sv: SlotView = v
+		if not is_instance_valid(sv) or not sv.is_visible_in_tree():
+			continue
+		var r := _vp_rect(sv)
+		if sv.clip != null and not _vp_rect(sv.clip).has_point(r.get_center()):
+			continue
+		out.append(r)
+	for c in [close_button, book_button, search, book_search, book_check]:
+		if c != null and is_instance_valid(c) and (c as Control).is_visible_in_tree():
+			out.append(_vp_rect(c))
+	for key in tab_buttons:
+		var b: Control = tab_buttons[key]
+		if is_instance_valid(b) and b.is_visible_in_tree():
+			out.append(_vp_rect(b))
+	if trades != null and is_instance_valid(trades) and trades.is_visible_in_tree():
+		for b in trades.find_children("Trade", "Button", true, false):
+			if (b as Control).is_visible_in_tree():
+				out.append(_vp_rect(b))
+	return out
+
+func _vp_rect(c: Control) -> Rect2:
+	var xf := c.get_global_transform_with_canvas()
+	return Rect2(xf.origin, c.size * xf.get_scale())
+
+## the right stick: scroll the list under the pointer (or the palette / recipe book)
+func cursor_scroll(at: Vector2, px: float) -> void:
+	var sc: ScrollContainer = null
+	for c in [palette_scroll, book_scroll]:
+		if c != null and is_instance_valid(c) and (c as Control).is_visible_in_tree() and _vp_rect(c).has_point(at):
+			sc = c
+	if sc == null:
+		for c in [palette_scroll, book_scroll]:
+			if c != null and is_instance_valid(c) and (c as Control).is_visible_in_tree():
+				sc = c
+				break
+	if sc != null:
+		sc.scroll_vertical += int(px / maxf(0.01, cursor_scale()))
+		_set_hover(view_at_mouse())
+
+## screen pixels per GUI pixel
+func cursor_scale() -> float:
+	return get_global_transform_with_canvas().get_scale().x * holder.scale.x
 
 ## a mouse press on a slot: the whole click vocabulary
 func press(v: SlotView, button: int, shift := false, double := false) -> void:

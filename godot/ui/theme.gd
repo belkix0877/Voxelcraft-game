@@ -146,6 +146,41 @@ static func _focus_box() -> StyleBoxFlat:
 	f.set_expand_margin_all(3)
 	return f
 
+## the focus ring while a controller is in use: brighter, thicker and glowing, so the focused control
+## reads from the sofa (the mouse never needs it, so the plain ring stays for mouse and keyboard)
+static func pad_focus_box(expand: float = 4.0) -> StyleBoxFlat:
+	var f := StyleBoxFlat.new()
+	f.draw_center = false
+	f.border_color = Color("ffd27a")
+	f.set_border_width_all(3)
+	f.set_expand_margin_all(expand)
+	f.set_corner_radius_all(3)
+	f.shadow_color = Color(OCHRE, 0.55)
+	f.shadow_size = 7
+	return f
+
+## a setting row with the focus in it (controller): an ochre bar on the left and a light wash
+static func pad_row_box() -> StyleBoxFlat:
+	var sb := flat_box(Color(1.0, 0.86, 0.55, 0.12), Color("ffd27a"), 0, 10, 5)
+	sb.border_width_left = 4
+	sb.border_width_bottom = 1
+	sb.border_color = Color("ffd27a")
+	return sb
+
+static var pad_mode := false
+
+## switches the shared theme's focus styles between mouse/keyboard and controller
+static func set_pad_mode(on: bool) -> void:
+	var t := build()
+	pad_mode = on
+	for type in ["Button", "OptionButton", "MenuButton", "CheckButton", "CheckBox"]:
+		t.set_stylebox("focus", type, pad_focus_box() if on else _focus_box())
+	if on:
+		t.set_stylebox("focus", "RowButton", pad_focus_box(2.0))
+	else:
+		t.set_stylebox("focus", "RowButton", StyleBoxEmpty.new())
+	t.set_stylebox("tab_focus", "TabBar", pad_focus_box(2.0) if on else _focus_box())
+
 # ── generated icons ──
 static func _tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)

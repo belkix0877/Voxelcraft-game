@@ -9,6 +9,7 @@ extends VBoxContainer
 const SlotView := preload("res://ui/slot_view.gd")
 const Glyphs := preload("res://ui/glyphs.gd")
 const W := preload("res://ui/widgets.gd")
+const Prompts := preload("res://ui/prompts.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
 const MAX_REPEAT := 64
 
@@ -18,6 +19,9 @@ var villager = null               # the Villager (may be freed while the screen 
 var rows: Array = []              # per deal: {cost, get, arrow, have, button}
 var views: Array = []             # every SlotView, for the screen's hit-testing
 var empty_label: Label
+var hint: Label
+const HINT := "Click Trade to swap · Shift-click: as many as you can afford"
+const HINT_PAD := "{take} on Trade swaps · {quick_move}: as many as you can afford"
 
 func _init(p_inv: Inventory, data: Dictionary) -> void:
 	name = "Trades"
@@ -26,7 +30,7 @@ func _init(p_inv: Inventory, data: Dictionary) -> void:
 	villager = data.get("villager")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
-	var hint := W.label("Click Trade to swap · Shift-click: as many as you can afford", "HintLabel")
+	hint = W.label(HINT, "HintLabel")
 	hint.add_theme_font_size_override("font_size", 13)
 	add_child(hint)
 	var inset := W.panel("InsetPanel")
@@ -40,6 +44,10 @@ func _init(p_inv: Inventory, data: Dictionary) -> void:
 		list.add_child(empty_label)
 	for i in offers.size():
 		list.add_child(_row(i, offers[i]))
+
+## the hint names the controller's buttons while the pad is in use
+func set_pad(on: bool) -> void:
+	hint.text = Prompts.plain(HINT_PAD, true) if on else HINT
 
 func _row(i: int, offer: Array) -> Control:
 	var row := W.hbox(10)
