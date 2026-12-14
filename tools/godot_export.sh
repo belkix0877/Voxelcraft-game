@@ -13,7 +13,13 @@ echo "Voxelcraft $VERSION"
 sed -i -E "s/^(application\/(short_version|version))=\"[^\"]*\"/\1=\"$VERSION\"/; s/^(application\/(file_version|product_version))=\"[^\"]*\"/\1=\"$VERSION.0\"/" godot/export_presets.cfg
 "$GODOT" --headless --path godot --import >/dev/null 2>&1 || true
 echo "running tests…"
-"$GODOT" --headless --path godot -s res://tests/run_tests.gd 2>&1 | grep -E "passed, [0-9]+ failed" | tail -1
+# a build only goes out when every test passes (and the suite got to its summary line)
+result="$("$GODOT" --headless --path godot -s res://tests/run_tests.gd 2>&1 | grep -E "passed, [0-9]+ failed" | tail -1 || true)"
+echo "${result:-the tests did not finish}"
+case "$result" in
+	*" 0 failed") ;;
+	*) echo "not building: fix the tests first" >&2; exit 1 ;;
+esac
 rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
 "$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Voxelcraft.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 "$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true

@@ -48,7 +48,7 @@ other dimensions and their bosses, settings for slower computers, and what to do
 | Path | What's in it |
 |---|---|
 | `godot/` | The game: a Godot 4.3 project (`project.godot`). See `godot/PLAN.md` for how it was built and what's next |
-| `godot/assets/data/` | Game data as JSON: blocks, items, recipes, mobs, spawning, loot, trades, guns, audio, presets |
+| `godot/assets/data/` | Game data as JSON: blocks, items, recipes, smelting, mobs, spawning, loot, trades, guns, audio, player tuning, world generation |
 | `godot/tests/` | Headless tests and the soak bot |
 | `platform/godot/` | The READMEs and `WHATS-IN-THIS-BUILD.txt` that ship in the downloads |
 | `tools/godot_export.sh` | Builds both downloads |
@@ -80,5 +80,5 @@ godot --headless --path godot -s res://tests/run_tests.gd
 GODOT=/path/to/godot tools/godot_export.sh
 ```
 
-This runs the tests, then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`.
+This runs the tests (and stops if any fail), then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`.
 It needs the Godot 4.3 export templates. The version comes from `godot/project.godot`.

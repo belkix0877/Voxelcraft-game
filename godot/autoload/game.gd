@@ -78,8 +78,7 @@ func _read_info(id: String) -> Dictionary:
 
 func save_info(info: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
-	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, info.id], FileAccess.WRITE)
-	f.store_string(JSON.stringify(info, "\t"))
+	WorldSave.write_text_atomic("%s/%s/world.json" % [WORLDS_DIR, info.id], JSON.stringify(info, "\t"))
 
 func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int

@@ -8,14 +8,17 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 1. **Make a world:** Singleplayer → Create new world. *Survival* means health, hunger and gathering
    everything yourself; *Creative* gives you every block and flying (double-tap jump). The difficulty
    (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep inventory*
-   keeps your items when you die.
+   keeps your items when you die. Peaceful has no monsters and heals you on its own; on Easy, hunger never
+   takes your last hearts; on Normal, starving can bring you to half a heart; on Hard, it can kill you.
 2. **Punch a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
-   *Auto-collect* in Settings → Interface → Gameplay to have them drop instead).
-3. **Craft:** open the inventory (E). Logs become planks, planks become sticks and a crafting table. Place
-   the table and use it for the 3×3 recipes: tools, a furnace, chests, torches, doors and beds. The
+   *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
+3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
+   crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
+   tools, armor, a furnace, chests, doors and bedrolls. The
    **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
-   Light your shelter with torches, or sleep in a bed to skip the night (it also sets your respawn point).
+   Light your shelter with torches, or sleep in a bedroll to skip the night (it also sets your respawn
+   point). Bedrolls work only in the Overworld, and not with monsters nearby.
 5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
    and the villagers' food keep it full.
 
@@ -25,7 +28,12 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 - Stone and ores need a pickaxe, and the harder ores need a better one: a block mined with the wrong tool
   gives nothing.
 - Tools wear out (the bar under the hotbar icon) and break when it runs out.
-- Smelt ores in a furnace with fuel (coal, charcoal, wood). A furnace keeps smelting while you're away.
+- Smelt ores in a furnace with fuel: coal, logs, planks, sticks, wooden tools, or a lava bucket (it burns
+  longest). Logs smelt into coal. A furnace keeps smelting while you're away.
+- **Armor** comes in leather, iron, diamond and aetherite: helmet, chestplate, leggings and boots, worn in
+  the four slots beside your character in the inventory. It absorbs damage and wears out.
+- **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
+  needs a diamond pickaxe; smelt the raw aetherite into ingots. The bosses drop ingots too.
 
 ## Finding your way
 - The **compass** along the top shows your heading and your waypoints.
@@ -34,6 +42,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 - The **map** (M) shows everywhere you've been. Drag to move, scroll to zoom.
 - **Waypoints:** press B to mark where you stand, or right-click the map. Give them names and colours on the
   map screen. The place you last died is marked too.
+- In **Creative**, double-click the map to teleport there.
 
 ## Villages and trading
 Villages have houses, farms and paths, and villagers who trade. Right-click a villager to see their offers.
@@ -42,8 +51,10 @@ dungeons elsewhere hide chests with loot.
 
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
-- **Guns:** made at the **gunsmith bench**. Click to fire, right-click to aim, R to reload, V to inspect.
-  Fit a scope, extended magazine, suppressor or foregrip at the bench.
+- **Guns:** made at the **gunsmith bench**: the Sidearm, the Scattergun and the Repeater (it needs
+  aetherite), with Rounds and Shells for ammo. Click to fire, right-click to aim, R to reload, V to
+  inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
+  scope).
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, sneak to grab.
 
@@ -51,7 +62,7 @@ dungeons elsewhere hide chests with loot.
 **The Emberdeep** is a scorched land of lava seas, ember ore and imps, which fly and set you on fire.
 1. Craft an **Ember Striker**: iron and coal, corner to corner in the 2×2 grid.
 2. Build a frame of **basalt**: any rectangle with an opening from 2×3 up to 16×16. Basalt forms where
-   flowing water meets lava.
+   water touches still lava (a lava source); flowing lava turns into cobblestone instead.
 3. Right-click the frame with the striker, then stand in the portal for a moment.
 
 **The Skyreach** is floating islands above the void, with stalkers that blink around you.
@@ -63,7 +74,8 @@ dungeons elsewhere hide chests with loot.
 - The **Cinder Tyrant**: craft the **Ember Effigy** (a gold block above, ember shards beside a diamond,
   ember bricks below) and use it in the Emberdeep.
 - The **Void Wyrm** circles the Skyreach's home island.
-- Both have a health bar and drop rare loot, including aetherite for the best tools and armor.
+- Both have a health bar and drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
+  aetherite chestplate with a single ingot: eight scales around it at a crafting table.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
 
@@ -77,7 +89,10 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
 - **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops.
 - **F3** shows the frame rate and where each frame's time goes.
 - **Graphics API** (Settings → Graphics): Windows can use DirectX 12, Vulkan or OpenGL; a Mac uses OpenGL,
-  or "Metal (via Vulkan)". A new choice is tried in a short test launch first and only kept if it works.
+  or "Metal (via Vulkan)". Vulkan, DirectX 12 and Metal are tried in a short test launch first and only
+  kept if they work.
+- Also in Settings: field of view, brightness, frame-rate cap, simulation distance (how far away the world
+  keeps moving), GUI scale, the FPS and coordinate readouts, toggle sprint and sneak, and invert Y.
 
 ## Controllers
 Xbox, PlayStation and Switch Pro controllers work over USB or Bluetooth. The button prompts match the pad,

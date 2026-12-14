@@ -26,14 +26,16 @@
    (`physics/voxel_body.gd`; the player's own copy in `player/player.gd` adds sneaking, ladders and coyote
    time). Models, held items, particles and camera shake are visual only.
 5. **Data-driven:** blocks, items, recipes, smelting, mobs, spawning, loot, trades, guns, audio, player
-   tuning, presets and world generation numbers live in `godot/assets/data/*.json` (exported once from the
-   web version by `tools/export_for_godot.js`, edited by hand since). Items are named in the data
-   (`"PORK"`, `"block:WHEAT"`) and resolved to ids by `autoload/data.gd`.
+   tuning and world generation numbers live in `godot/assets/data/*.json` (exported once from the web
+   version by `tools/export_for_godot.js`, edited by hand since), loaded by `autoload/data.gd`. Recipes and
+   smelting use numeric ids; the other tables name items (`"PORK"`), and each system looks the name up in
+   `Data.item_ids` / `Data.block_ids`. Graphics presets are the `PRESETS` table in `autoload/settings.gd`.
 6. **Heavy work off the main thread:** chunk generation, meshing, map tiles and far terrain run on the
    `WorkerThreadPool`; the main thread only applies finished results within a per-frame time budget. A job
    must never outlive its world (`shutdown()` waits for them).
-7. **Saves are atomic:** every file is written to a temporary name and renamed (`world/save.gd`), and
-   loading checks sizes before trusting a file, so a crash or a damaged file can't corrupt or hang a world.
+7. **Saves are atomic:** every save file (chunks, world data, `world.json`, `settings.cfg`) is written to a
+   temporary name and renamed (`WorldSave.write_text_atomic` in `world/save.gd`), and loading checks sizes
+   before trusting a file, so a crash or a damaged file can't corrupt or hang a world.
 8. **Tests for everything:** each system has headless tests in `godot/tests/` (`test_*.gd`, run by
    `tests/run_tests.gd`). `test_zz_*` files drive the real game end to end and run last.
 
@@ -46,28 +48,29 @@
 | `setting_changed` | `Settings.set_value`, `bind` / `reset_keys` (key `"keys"`) | `main.gd`, UI, audio, pad, player, minimap | `{key, value}` |
 | `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions | `{pos, old, id}` |
 | `block_broken` | interaction | (nothing yet: for stats and achievements) | `{pos, id}` |
-| `spawn_drop` / `drop_stack` | world, mobs, survival, UI | `entities/drops.gd` | `{id, count, pos, stack?}` / `{stack}` |
+| `spawn_drop` / `drop_stack` | world, mobs, survival, interaction, UI | `entities/drops.gd` | `{id, count, pos, dur?, vel?}` / `{stack}` |
 | `item_picked_up` | drops, interaction | UI | `{id, count}` |
 | `inventory_changed` | `Inventory` | UI, player view, interaction | `{}` |
-| `open_container` / `container_closed` | interaction / UI | UI | `{kind, inv, creative, data}` |
-| `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, map screen | UI, compass, minimap, navigation | `{nav}`, `{x, z}` |
+| `open_container` / `container_closed` | interaction / UI | UI / (nothing yet) | `{kind, inv, creative, data}` / `{kind}` |
+| `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, map screen | UI, compass, minimap, navigation | `{nav}`, `{pos}` |
 | `player_damage` | mobs, bosses, bolts | `player/survival.gd` | `{amount, cause, ...}` |
 | `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, navigation | `{amount}`, `{cause, at, kept}` |
 | `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view | small payloads |
-| `crosshair_on_mob` | interaction | pad (aim assist) | `{mob}` |
+| `crosshair_on_mob` | interaction | pad (aim assist) | `{on}` |
 | `mob_killed` | mob manager | dimensions (bosses) | `{type, pos, by_player}` |
-| `boss_bar` / `boss_awakened` / `dimension_changed` | dimensions | boss bar | `{visible, name, frac}` |
+| `boss_bar` | dimensions | boss bar | `{visible, name, frac}` |
+| `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) | `{type}` / `{dim}` |
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
-| `toast` | anyone | UI | `{text, warn?}` |
+| `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
 | `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad | `{name, pos?, vol?, pitch?, mat?}` |
 | `vfx_burst` | interaction, weapons | `entities/chips.gd` | position, tile, count |
-| `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{}` |
-| `input_device_changed` / `pad_connection` | pad | UI | `{device}` |
+| `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |
+| `input_device_changed` / `pad_connection` | pad | UI | `{pad, family}` / `{device, connected, name}` |
 
 ## Module map (`godot/`)
 | Path | Role |
 |---|---|
-| `autoload/` | `events` (bus), `game` (state machine, world list), `settings` (settings, presets, key and pad bindings, graphics API), `data` (game data), `audio`, `pad` (controller), `perf` (frame-time breakdown for F3) |
+| `autoload/` | `events` (bus), `game` (state machine, world list), `settings` (settings, presets, key and pad bindings, graphics API), `data` (game data), `audio`, `pad` (controller); also `perf.gd`, the static `Perf` frame-time breakdown for F3 (a class, not an autoload) |
 | `main.gd` | Builds and tears down a world: creates every system, sky, sun, fog, saves, settings, dynamic resolution |
 | `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves, dimensions and portals, weather, navigation (waypoints, map tiles, map colours), shaders |
 | `player/` | The player body and camera, survival (health, hunger, breath, armor), interaction (dig, place, use), weapons (bow, guns), the first/third-person view |

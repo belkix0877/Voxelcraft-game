@@ -36,7 +36,7 @@ WHAT'S IN IT
   and wears out. Your items drop where you die, unless the world keeps them.
 - Inventory and crafting: 2x2 in the inventory, 3x3 at a crafting table, a recipe book with search and
   "only what I can craft". Shift-click, right-click to split, drag to spread, number keys to swap with
-  the hotbar, double-click to collect.
+  the hotbar, double-click to collect. Q drops one item, Ctrl+Q the whole stack.
 - Furnaces (they keep smelting while you're away) and chests. Breaking one drops what was inside.
 - Tools in five tiers; the right tool mines faster and is needed for stone and ores. Tools wear out.
 - A living world: continents, mountains, rivers and biomes; water and lava flow (and harden where they
@@ -46,7 +46,8 @@ WHAT'S IN IT
   temples and dungeons with loot.
 - Creatures: pigs, cows and sheep (shear them for wool); zombies, skeletons, spiders and slimes at night
   and underground.
-- Doors, ladders, beds (sleep through the night and set your spawn point), wall torches, slabs.
+- Doors, ladders, bedrolls (sleep through the night and set your spawn point; Overworld only), wall
+  torches, slabs.
 - Weapons and toys: the bow (hold right-click to draw), guns from the gunsmith bench (right-click to aim,
   R to reload, V to inspect; fit a scope, extended magazine, suppressor or foregrip at the bench), and
   the skateboard (right-click to hop on, W to push, jump to ollie; in the air: click = kickflip,
@@ -62,12 +63,15 @@ WHAT'S IN IT
 THE OTHER DIMENSIONS
 --------------------
 - The Emberdeep: craft an Ember Striker (iron + coal), build a basalt frame (any rectangle with an
-  opening from 2x3 up to 16x16; basalt forms where water meets lava) and right-click it with the striker.
-  Stand in the portal for a moment to travel. Imps fly and set you on fire.
+  opening from 2x3 up to 16x16; basalt forms where water touches still lava, a lava source) and
+  right-click it with the striker.
+  Stand in the portal for a moment to travel. Imps fly and set you on fire; skeletons roam there too.
 - The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of ember
   bricks (smelt ashstone from the Emberdeep). Stalkers blink around you.
 - Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
-  circles the Skyreach's home island). Both drop rare loot, including aetherite for the best tools.
+  circles the Skyreach's home island). Both drop rare loot, including aetherite ingots.
+- Aetherite, the best material for tools and armor, is also a rare ore deep in the Emberdeep and in the
+  Skyreach's islands (mine it with a diamond pickaxe, smelt the raw aetherite).
 - Dying in another dimension sends you home to your spawn point.
 
 KNOWN LIMITS

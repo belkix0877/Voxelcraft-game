@@ -1,6 +1,6 @@
 extends Node
-## Player settings, saved to user://settings.cfg. Keys and defaults live in DEFAULTS; quality presets
-## come from assets/data/presets.json. Changing a value emits "setting_changed" {key, value}.
+## Player settings, saved to user://settings.cfg. Keys and defaults live in DEFAULTS; quality presets in
+## PRESETS. Changing a value emits "setting_changed" {key, value}.
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
@@ -117,7 +117,7 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for k in values:
 		cfg.set_value("settings", k, values[k])
-	cfg.save(PATH)
+	WorldSave.write_text_atomic(PATH, cfg.encode_to_text())
 
 # ── input map: built from ACTIONS plus the player's rebinds ──
 func key_for(action: String) -> String:

@@ -35,7 +35,8 @@ write('tiles.json', { names: V('TILE_NAMES'), atlasCols: V('ATLAS_COLS'), crackB
   tilePx: V('TILE_PX'), cellPx: V('CELL'), gutterPx: V('GUT'), atlasPx: V('ATLAS_PX') });
 write('world.json', { chunkSize: V('CS'), chunkHeight: V('CH'), seaLevel: V('SEA') });
 const D = V('VC').D;
-for (const [k, v] of Object.entries(D)) if (k !== 'sounds') write(k + '.json', v);
+// every data table except the recorded sounds (written below) and the presets (the Godot game's are Settings.PRESETS)
+for (const [k, v] of Object.entries(D)) if (k !== 'sounds' && k !== 'presets') write(k + '.json', v);
 // sounds: one file per take, named <sound>_<n>.mp3
 let n = 0;
 for (const [name, takes] of Object.entries(D.sounds || {})) takes.forEach((b64, i) => { fs.writeFileSync(path.join(out, 'sounds', `${name}_${i}.mp3`), Buffer.from(b64, 'base64')); n++; });

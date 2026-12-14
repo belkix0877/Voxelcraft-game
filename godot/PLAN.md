@@ -123,7 +123,7 @@ Ported from the web version (legacy-web/game/js), then polished. Phases, each en
 - [x] **3a World simulation** (`world/sim.gd`): scheduled block updates — water/lava that flow with levels
       (source + 7/3 flow levels, falling columns, two sources make a new one, lava + water → basalt/cobble),
       liquid surfaces meshed by level, currents push the player/items/mobs; falling sand/gravel/cinder
-      (`entities/falling_block.gd`); leaf decay (player-placed leaves never decay); random ticks for crops,
+      (`world/sim.gd`); leaf decay (player-placed leaves never decay); random ticks for crops,
       saplings (grow trees), grass spreading. Buckets (fill/empty), hoe → farmland, seeds → wheat, bone meal.
 - [x] **3b Building blocks**: doors (two-high, open/close, sounds), ladders (climbing), beds (spawn point,
       sleep through the night when no monsters are near), wall torches, slabs as half blocks (stacking into
@@ -207,7 +207,7 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       (sensitivity, response curve, invert Y, deadzone, turn boost, aim assist, vibration + strength,
       prompt style, button rebinding with swap, reset). Tests: test_gamepad.gd, test_zz_gamepad.gd (the
       real game driven only by synthetic joypad events).
-- [x] **4e New features**: set aside by the player (2026-12-14: "continue to final stage") — the ideas stay
+- [ ] **4e New features** (not part of 1.0): set aside by the player (2026-12-14: "continue to final stage") — the ideas stay
       in the parking lot for after 1.0.
 - [x] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
       reload) and checks invariants; code-review sweeps of every system; fix everything found.
@@ -261,7 +261,8 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
 - [ ] **5e Final audit**: every system, setting, document and build against this plan; the player's play test.
 
 ## Definition of done (100%)
-The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked, all tests pass,
+The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked (except 4e, which
+the player set aside for after 1.0), all tests pass,
 the Windows and macOS builds are exported, the repository is brought fully up to date (README, guides,
 changelog, PROJECT_RULES, screenshots of the current game — nothing describing an older version), a final audit of
 every system, setting, document and build against this plan finds nothing broken, missing or forgotten, and the
@@ -277,10 +278,10 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5c done; 5d in progress | under 1 round, then the play test |
+| 5 Performance, polish, ship | 5a–5c done; 5d done but the screenshots; 5e audit under way | the play test |
 
-Overall: about 95% done (2026-12-14, after 5c). What is left: 5d ship 1.0.0 (docs, builds, legacy-web
-move), 5e final audit and the player's play test of 1.0.0.
+Overall: about 97% done (2026-12-14). Left: screenshots in docs/, a soak run, the final build, and the
+player's play test of 1.0.0.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -317,10 +318,16 @@ move), 5e final audit and the player's play test of 1.0.0.
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 5 is under way on branch claude/intelligent-cerf-3qrdlj: 5a (performance) and 5b (far terrain) are
-done, and 5c (polish) too. Next: 5d (version 1.0.0, docs, legacy-web move, builds)
-and 5e (final audit, then the player's play test of 1.0.0). The player confirmed nothing about the 0.3.1
-macOS launch fix yet (their second crash report came from an old 0.1.0 app): ask again with 1.0.0.
+Stage 5 is under way on branch claude/intelligent-cerf-3qrdlj: 5a–5c are done; 5d (version 1.0.0, docs at
+the root, docs/GUIDE.md, legacy-web/ move, builds) is done apart from the screenshots in docs/screenshots/.
+5e: a documentation audit against the code was done (fixes: guide recipes and mechanics, the event
+catalogue, atomic world.json/settings.cfg writes, the export now stops on failing tests, the unused
+presets.json removed). Left: a soak run, the final build, then the player's play test of 1.0.0.
+Ask the player in the play test: does 1.0.0 start on their Mac (they never confirmed the 0.3.1 launch fix:
+their second crash report came from an old 0.1.0 app), the frame rate on OpenGL vs "Metal (via Vulkan)",
+and, on Windows, whether DirectX 12 works (the export ships without the optional D3D12 Agility SDK files;
+the test launch keeps the old renderer if it fails). Remove the "PLEASE CHECK IN YOUR PLAY TEST" section
+from platform/godot/WHATS-IN-THIS-BUILD.txt for any build after the play test.
 
 Tools (a new session must download them again; see the tools/godot_export.sh header):
 - Godot 4.3 binary + export templates in the session scratchpad. Tests, from godot/:

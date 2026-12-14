@@ -72,14 +72,19 @@ func load_chunk(c: Chunk) -> bool:
 	return true
 
 func save_json(file: String, data) -> void:
-	var tmp := "%s/%s.tmp" % [dir, file]
+	write_text_atomic("%s/%s" % [dir, file], JSON.stringify(data, "\t"))
+
+## writes to "<path>.tmp" and renames it over `path`, so a crash mid-write leaves the old file whole.
+## Used for every save file: world data, world.json (Game.save_info) and settings.cfg.
+static func write_text_atomic(path: String, text: String) -> bool:
+	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("WorldSave: can't write " + tmp)
-		return
-	f.store_string(JSON.stringify(data, "\t"))
+		return false
+	f.store_string(text)
 	f.close()
-	DirAccess.rename_absolute(tmp, "%s/%s" % [dir, file])
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 func load_json(file: String) -> Variant:
 	var f := FileAccess.open("%s/%s" % [dir, file], FileAccess.READ)
