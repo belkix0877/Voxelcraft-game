@@ -79,6 +79,8 @@ class Proxy:
 	var burn := 0.0
 	var holding := false
 
+var hide_fp := false           # F1 (hide interface) also hides the first-person arm and item, for clean screenshots
+
 func setup(p: Player, inventory: Inventory, w: VoxelWorld, surv: Survival, ix: Interaction) -> void:
 	player = p
 	inv = inventory
@@ -91,6 +93,7 @@ func setup(p: Player, inventory: Inventory, w: VoxelWorld, surv: Survival, ix: I
 	Events.on("inventory_changed", _on_inventory)
 	Events.on("hud_hotbar", _on_inventory)
 	Events.on("player_hurt", _on_hurt)
+	Events.on("hud_hidden", _on_hud_hidden)
 	_refresh_held(true)
 	_refresh_armor()
 
@@ -99,6 +102,10 @@ func _exit_tree() -> void:
 	Events.off("inventory_changed", _on_inventory)
 	Events.off("hud_hotbar", _on_inventory)
 	Events.off("player_hurt", _on_hurt)
+	Events.off("hud_hidden", _on_hud_hidden)
+
+func _on_hud_hidden(d: Dictionary) -> void:
+	hide_fp = bool(d.get("hidden", false))
 
 func _on_swing(_d: Dictionary) -> void:
 	if _swing >= 0.5:      # restart only once the last swing is mostly done (keeps a steady rhythm)
@@ -357,7 +364,7 @@ func _process(dt: float) -> void:
 		return
 	_pose_board()
 	var third: bool = player.view_mode != 0
-	_fp.visible = not third and Game.state != Game.State.DEAD
+	_fp.visible = not third and not hide_fp and Game.state != Game.State.DEAD
 	_body.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_armor_mesh.cast_shadow = _body.mesh_instance.cast_shadow
 	_tp_item.cast_shadow = _body.mesh_instance.cast_shadow

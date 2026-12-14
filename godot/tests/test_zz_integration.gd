@@ -96,6 +96,17 @@ func test_play_a_world() -> String:
 	Input.action_release("use")
 	await _frames(3)
 	if main.world.get_block(place_at.x, place_at.y, place_at.z) == Blocks.AIR: return "right click didn't place at %s" % place_at
+	# F1 hides the interface and the first-person arm and item; F1 again brings them back
+	if not main.view._fp.visible: return "first-person arm hidden before F1"
+	for want_hidden in [true, false]:
+		for down in [true, false]:
+			var ev := InputEventAction.new()
+			ev.action = "hide_hud"
+			ev.pressed = down
+			Input.parse_input_event(ev)
+			await _frames(2)
+		if main.hud_hidden != want_hidden: return "F1 didn't toggle the interface (%s)" % want_hidden
+		if main.view._fp.visible == want_hidden: return "first-person arm visible=%s with the interface hidden=%s" % [main.view._fp.visible, want_hidden]
 	# save and quit
 	Game.quit_to_menu()
 	await _frames(10)

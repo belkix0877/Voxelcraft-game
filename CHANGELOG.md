@@ -18,6 +18,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A controls card** shows the main keys (or controller buttons) the first time you enter a world.
     Settings → Interface brings it back.
   - **Tooltips** for tools, weapons, ammo and attachments, and a saving indicator.
+  - **F1** (hide interface) now also hides your arm and held item, for clean screenshots.
   - **Fixes:** a furnace opened while empty could swallow what you put in it. Guns lost their magazine and
     attachments when moved into a full inventory, dropped or spilled from a broken chest. Number keys over
     a villager's trade icons could delete a hotbar item. Dying with a screen open kept the items on the
