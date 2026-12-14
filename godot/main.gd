@@ -22,6 +22,7 @@ var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
+var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
@@ -123,6 +124,9 @@ func _start_world(info: Dictionary) -> void:
 	dims = Dimensions.new()
 	add_child(dims)
 	dims.begin(self, info)
+	nav = Navigation.new()
+	add_child(nav)
+	nav.setup(self)
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	Game.time_of_day = time_of_day
@@ -168,13 +172,15 @@ func _close_world() -> void:
 	if world == null:
 		return
 	save_game()
+	if nav != null:
+		nav.shutdown()
 	world.shutdown()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [nav, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null
+	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -195,6 +201,8 @@ func save_game() -> void:
 	if mobs != null:
 		ed.mobs = mobs.save_data()
 	world.save.save_json("entities.json", ed)   # each dimension keeps its own (dims/<name>/)
+	if nav != null:
+		nav.save()
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:
