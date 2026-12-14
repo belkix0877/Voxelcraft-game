@@ -210,6 +210,13 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
 - [ ] **4e New features**: to be planned with the player (ideas list below).
 - [ ] **4f Bug-testing pass**: a soak bot that plays for a long time (walk, dig, build, fight, travel, save,
       reload) and checks invariants; code-review sweeps of every system; fix everything found.
+      So far: `tests/soak_bot.gd` (+ `tools/soak.sh`) — 12 minutes clean, node count flat across reloads.
+      Reviews of player/items/UI and entities/weapons fixed: guns losing magazine and attachments,
+      number keys over trade icons deleting a hotbar item, log shift-click into a busy furnace, death
+      with a screen open keeping the cursor items, the bow firing when a screen opens, the boss bar
+      after quitting, arrows missing the Wyrm's body, the Tyrant summoned inside rock (and unlimited
+      imps), far-killed mobs never falling, void-fallen mobs and drops; damaged chunk files can't make
+      the game allocate gigabytes. Still to do: a review of world generation, the simulation and saves.
 
 ### Stage 5 — Ship
 Performance pass on low-end settings, distant-chunk LODs, final polish, release builds, retire the web

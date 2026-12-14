@@ -107,3 +107,23 @@ func test_audio_loaded() -> String:
 	if not audio.takes.has("music"): return "no music"
 	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
 	return ""
+
+## a damaged chunk file (huge sizes in its header, or cut short) is ignored, not trusted
+func test_damaged_chunk_file_is_ignored() -> String:
+	var dir := "user://test_damaged_chunk"
+	var sv := WorldSave.new(dir)
+	var c := Chunk.new(3, -2)
+	c.set_block(1, 10, 1, Blocks.STONE)
+	if not sv.save_chunk(c): return "couldn't save"
+	var back := Chunk.new(3, -2)
+	if not sv.load_chunk(back) or back.get_block(1, 10, 1) != Blocks.STONE: return "a good chunk didn't load"
+	for bad in [[WorldSave.MAGIC, WorldSave.FORMAT, 0x7fffffff, 0x7fffffff], [WorldSave.MAGIC, WorldSave.FORMAT, Blocks.VOL * 2, 999999]]:
+		var f := FileAccess.open(sv.chunk_path(3, -2), FileAccess.WRITE)
+		for v in bad: f.store_32(v)
+		f.store_buffer(PackedByteArray([1, 2, 3]))
+		f.close()
+		if sv.load_chunk(Chunk.new(3, -2)): return "a damaged chunk (%s) loaded" % [bad]
+	DirAccess.remove_absolute(sv.chunk_path(3, -2))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/chunks"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
+	return ""

@@ -51,7 +51,12 @@ func load_chunk(c: Chunk) -> bool:
 		push_warning("WorldSave: unknown chunk format at %d,%d — keeping generated terrain" % [c.cx, c.cz])
 		return false
 	var raw_size := f.get_32()
-	var packed := f.get_buffer(f.get_32())
+	var packed_size := f.get_32()
+	# a damaged header must not make us allocate gigabytes: the sizes are known
+	if raw_size != Blocks.VOL * 2 or packed_size <= 0 or packed_size > f.get_length() - f.get_position():
+		push_warning("WorldSave: damaged chunk %d,%d — keeping generated terrain" % [c.cx, c.cz])
+		return false
+	var packed := f.get_buffer(packed_size)
 	var raw := packed.decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
 	if raw.size() != Blocks.VOL * 2:
 		push_warning("WorldSave: damaged chunk %d,%d — keeping generated terrain" % [c.cx, c.cz])
