@@ -237,7 +237,14 @@ func _update_bow(dt: float) -> void:
 		draw = 0.0
 		_drawing = false
 		return
-	var pressing := Input.is_action_pressed("use") and Game.is_playing()
+	if not Game.is_playing():
+		# a screen opened or the player died mid-draw: let the string down without shooting
+		if _drawing:
+			_drawing = false
+			player.zoom = 1.0
+		draw = 0.0
+		return
+	var pressing := Input.is_action_pressed("use")
 	if pressing and _bow_cd <= 0.0:
 		if not _drawing:
 			if not player.creative and inv.count(int(Data.item_ids.ARROW)) <= 0:

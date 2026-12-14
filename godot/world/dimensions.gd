@@ -60,6 +60,7 @@ func begin(m: Node, info: Dictionary) -> void:
 func _exit_tree() -> void:
 	Events.off("block_changed", _on_block_changed)
 	Events.off("mob_killed", _on_mob_killed)
+	Events.emit_event("boss_bar", {"visible": false})   # quit mid-fight: the HUD outlives the world
 	if main != null and main.survival != null and is_instance_valid(main.survival):
 		main.survival.home_hook = Callable()
 
@@ -280,17 +281,53 @@ func use_effigy(ix: Interaction) -> Mob:
 	var d := p.look_dir()
 	var hd := Vector2(d.x, d.z)
 	hd = hd.normalized() if hd.length_squared() > 1e-4 else Vector2(0, -1)
-	var x := floori(p.position.x + hd.x * 8.0)
-	var z := floori(p.position.z + hd.y * 8.0)
-	var y := Spawner.ground_y(main.world, x, z) + 1
-	if y < 2:
-		y = floori(p.position.y)
-	_burst(Vector3(x + 0.5, y + 1.0, z + 0.5), Color(1.0, 0.5, 0.1), 40, 3.0)
-	var boss := spawn_boss("tyrant", Vector3(x + 0.5, y + 1, z + 0.5))
+	# a free 3×3, 4-high space near the player's own height (not on the surface above a cave):
+	# the spot 8 blocks ahead first, then the nearest others 4–12 blocks away
+	var at := Vector3.ZERO
+	var found := false
+	var ahead := Vector2(p.position.x, p.position.z) + hd * 8.0
+	var spots: Array[Vector2i] = []
+	for ox in range(-12, 13):
+		for oz in range(-12, 13):
+			var r := Vector2(ox, oz).length()
+			if r >= 4.0 and r <= 12.0:
+				spots.append(Vector2i(floori(p.position.x) + ox, floori(p.position.z) + oz))
+	spots.sort_custom(func(u: Vector2i, v: Vector2i) -> bool:
+		return ahead.distance_squared_to(Vector2(u) + Vector2(0.5, 0.5)) < ahead.distance_squared_to(Vector2(v) + Vector2(0.5, 0.5)))
+	for c in spots:
+		var y := tyrant_room(main.world, c.x, floori(p.position.y), c.y)
+		if y >= 0:
+			at = Vector3(c.x + 0.5, y, c.y + 0.5)
+			found = true
+			break
+	if not found:
+		Events.emit_event("toast", {"text": "There's no room for the Cinder Tyrant here", "kind": "warn"})
+		return null
+	_burst(at + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.1), 40, 3.0)
+	var boss := spawn_boss("tyrant", at)
 	if boss != null and not p.creative:
 		ix.inv.slots[ix.selected] = null
 		ix.inv.changed()
 	return boss
+
+## the floor y of a free 3×3 space, 4 blocks high, over solid ground, within a few blocks of y0; -1 if none
+static func tyrant_room(w: VoxelWorld, x: int, y0: int, z: int) -> int:
+	for dy in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6]:
+		var y: int = y0 + dy
+		if y < 2 or y > Blocks.CH - 5 or not Blocks.solid[w.get_block(x, y - 1, z)] == 1:
+			continue
+		var free := true
+		for ox in range(-1, 2):
+			for oz in range(-1, 2):
+				for oy in 4:
+					if Blocks.solid[w.get_block(x + ox, y + oy, z + oz)] == 1:
+						free = false
+						break
+				if not free: break
+			if not free: break
+		if free:
+			return y
+	return -1
 
 # ── bosses ──
 func spawn_boss(type: String, pos: Vector3) -> Mob:

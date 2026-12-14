@@ -42,6 +42,19 @@ func add(id: int, count := 1, dur := -1) -> int:
 func add_stack(stack):
 	if stack == null:
 		return null
+	if Items.max_stack(int(stack.id)) == 1:
+		# a tool, armor piece or gun keeps every field it carries (durability, magazine, attachments)
+		for i in slots.size():
+			if slots[i] == null:
+				var one: Dictionary = stack.duplicate(true)
+				one.count = 1
+				slots[i] = one
+				if int(stack.count) <= 1:
+					return null
+				var more: Dictionary = stack.duplicate(true)
+				more.count = int(stack.count) - 1
+				return add_stack(more)
+		return stack
 	var left := add(int(stack.id), int(stack.count), int(stack.get("dur", -1)))
 	if left <= 0:
 		return null

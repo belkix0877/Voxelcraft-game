@@ -88,7 +88,7 @@ func despawn(mm: MobManager) -> void:
 				or (mob.age > OLD_AGE and d > OLD_DIST and mob.alive() and randf() < 1.0 / 30.0)
 		else:
 			go = d > float(D.get("passive", 110))
-		if go or mob.body.pos.y < -20.0:
+		if go or mob.body.pos.y < 0.5:   # fell into the void (bodies come to rest on the y = 0 floor)
 			mm.remove(mob)
 
 ## one attempt at one random spot; true when something spawned

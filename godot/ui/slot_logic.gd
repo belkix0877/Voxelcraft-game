@@ -11,6 +11,7 @@ extends RefCounted
 ## Every method that changes something returns true; the caller then calls inv.changed().
 
 const FURNACE_KEYS := ["input", "fuel", "output"]
+const SWAP_KINDS := ["inv", "armor", "grid", "chest", "furnace", "out", "pal"]
 const LEFT := MOUSE_BUTTON_LEFT
 const RIGHT := MOUSE_BUTTON_RIGHT
 
@@ -284,10 +285,12 @@ func shift_click(r: Dictionary) -> bool:
 			inv.armor[int(arm.slot)] = st
 			set_slot(r, null)
 			return true
-		if kind == "furnace" and Crafting.smelt_result(int(st.id)) > 0 and accepts(ref("furnace", 0), st):
-			left = _move_to_furnace(st, 0)
-		elif kind == "furnace" and Items.fuel_of(int(st.id)) > 0.0:
-			left = _move_to_furnace(st, 1)
+		if kind == "furnace" and (Crafting.smelt_result(int(st.id)) > 0 or Items.fuel_of(int(st.id)) > 0.0):
+			# smeltable things go in the top; fuel (or a log that can't fit on top) goes below
+			if Crafting.smelt_result(int(st.id)) > 0 and accepts(ref("furnace", 0), st):
+				left = _move_to_furnace(st, 0)
+			if left == before and Items.fuel_of(int(st.id)) > 0.0:
+				left = _move_to_furnace(st, 1)
 		elif kind == "chest":
 			left = move_into(st, data.slots, range(27))
 		else:
@@ -346,6 +349,8 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 	var k := String(r.get("k", ""))
 	if k == "inv" and int(r.i) == n:
 		return false
+	if not SWAP_KINDS.has(k):
+		return false   # trade icons, the recipe book and the bin hold no real slot
 	var hot = inv.slots[n]
 	if k == "out":
 		if hot != null or result.is_empty():
@@ -540,19 +545,11 @@ func return_items() -> Array:
 		back.append(cursor)
 		cursor = null
 	for s in back:
-		var rest = inv.add_stack(s) if not s.has("dur") or Items.max_stack(int(s.id)) > 1 else _add_keep(s)
+		var rest = inv.add_stack(s)   # keeps every field of a non-stacking item
 		if rest != null:
 			overflow.append(rest)
 	refresh_result()
 	return overflow
-
-## a non-stacking item keeps every field (durability and anything else it carries)
-func _add_keep(s: Dictionary):
-	for i in inv.slots.size():
-		if inv.slots[i] == null:
-			inv.slots[i] = s
-			return null
-	return s
 
 ## takes the stack (or one item) off the cursor to throw it
 func drop_from_cursor(all: bool):

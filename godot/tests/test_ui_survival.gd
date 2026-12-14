@@ -514,6 +514,54 @@ func _mouse_click_at(v: Control, button: int, pressed: bool) -> void:
 	e.pressed = pressed
 	tree.root.push_input(e)
 
+# ── review fixes (stage 4f) ──
+func test_guns_keep_magazine_and_attachments() -> String:
+	var gun := Items.mk_stack(_id("SIDEARM"))
+	gun.mag = 3
+	gun.att = ["scope", "grip"]
+	# picked up on the cursor, then the screen closes
+	var m := _logic("gunsmith")
+	m.cursor = gun.duplicate(true)
+	m.grid[0] = gun.duplicate(true)
+	m.return_items()
+	var back := 0
+	for s in m.inv.slots:
+		if s != null and int(s.id) == _id("SIDEARM"):
+			back += 1
+			if int(s.get("mag", -1)) != 3 or Array(s.get("att", [])) != ["scope", "grip"]:
+				return "the gun came back as %s" % [s]
+	if back != 2: return "%d guns came back, not 2" % back
+	# picked up off the ground: two tools in one stack still take a slot each, each whole
+	var inv := Inventory.new()
+	var pick := Items.mk_stack(118, 2, 40)
+	if inv.add_stack(pick) != null: return "the tools didn't fit"
+	if _count(inv.slots[0]) != 1 or _count(inv.slots[1]) != 1 or int(inv.slots[1].get("dur", 0)) != 40: return "tools: %s" % [inv.slots.slice(0, 2)]
+	return ""
+
+func test_number_key_over_trade_icon_keeps_hotbar() -> String:
+	var m := _logic("trade")
+	m.inv.slots[2] = Items.mk_stack(Blocks.DIRT, 9)
+	for k in ["tcost", "tget", "book", "trash"]:
+		if m.swap_hotbar(_r(k, 0), 2): return "number key over %s swapped" % k
+		if _count(m.inv.slots[2]) != 9: return "number key over %s lost the hotbar item" % k
+	return ""
+
+func test_shift_click_log_falls_back_to_fuel() -> String:
+	var f := Crafting.new_furnace()
+	f.input = Items.mk_stack(Blocks.IRON_ORE, 5)
+	var m := _logic("furnace", f)
+	m.inv.slots[10] = Items.mk_stack(Blocks.LOG, 8)
+	if not m.shift_click(_r("inv", 10)): return "shift-click did nothing"
+	if f.fuel == null or int(f.fuel.id) != Blocks.LOG or _count(f.fuel) != 8: return "fuel %s" % [f.fuel]
+	if _count(f.input) != 5: return "input changed"
+	# with the input free, a log still goes in on top (to smelt into charcoal)
+	f.input = null
+	f.fuel = null
+	m.inv.slots[10] = Items.mk_stack(Blocks.LOG, 4)
+	m.shift_click(_r("inv", 10))
+	if f.input == null or int(f.input.id) != Blocks.LOG: return "a log didn't go in to smelt"
+	return ""
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)

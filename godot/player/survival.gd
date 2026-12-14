@@ -161,6 +161,9 @@ func die(cause: String) -> void:
 	var at := Vector3i(floori(player.position.x), floori(player.position.y), floori(player.position.z))
 	last_death = {"x": at.x, "y": at.y, "z": at.z}
 	var keep := Game.keep_inventory() or creative()
+	if not keep and Game.state == Game.State.INVENTORY:
+		# close the open screen first: the cursor and crafting grid go back into the inventory, then drop with it
+		Game.set_state(Game.State.PLAYING)
 	if not keep:
 		var all: Array = inv.slots + inv.armor
 		for s in all:
@@ -168,6 +171,7 @@ func die(cause: String) -> void:
 			var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
 				"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
 			if s.has("dur"): d.dur = int(s.dur)
+			d.stack = s.duplicate(true)   # keeps a gun's magazine and attachments
 			Events.emit_event("spawn_drop", d)
 		inv.clear()
 		inv.changed()

@@ -176,6 +176,30 @@ func test_tyrant_fight() -> String:
 	if mm.mobs.has(t) and t.body.pos.y > c.y + 50: return "the dead Tyrant floats"
 	return ""
 
+func test_tyrant_imps_are_capped_and_room_is_found() -> String:
+	_reset()
+	var t = mm.spawn("tyrant", _at(6, 0, 1))
+	if t == null: t = mm._spawn_saved("tyrant", _at(6, 0, 1))
+	if t == null: return "couldn't spawn the Tyrant"
+	t.enraged = true
+	var most := 0
+	for i in int(60.0 / DT):
+		mm.tick(DT)
+		player.position = _at(0, 0)
+		var n := 0
+		for m in mm.mobs:
+			if m.type == "imp" and m.alive(): n += 1
+		most = maxi(most, n)
+	if most > t.MAX_IMPS: return "%d imps alive at once (cap %d)" % [most, t.MAX_IMPS]
+	if most < 3: return "only %d imps called in a minute" % most
+	# the effigy's spot: open platform yes; a block in the way no
+	if Dimensions.tyrant_room(world, c.x, c.y + 1, c.z) != c.y + 1: return "no room found on the open platform"
+	world.set_block(c.x + 1, c.y + 2, c.z, Blocks.STONE)
+	var y := Dimensions.tyrant_room(world, c.x, c.y + 1, c.z)
+	world.set_block(c.x + 1, c.y + 2, c.z, Blocks.AIR)
+	if y == c.y + 1: return "a blocked space counted as room"
+	return ""
+
 func test_wyrm_body_follows_and_can_be_struck() -> String:
 	_reset()
 	var w = mm._spawn_saved("wyrm", Vector3(c.x + 20, c.y + 6, c.z))
@@ -198,6 +222,12 @@ func test_wyrm_body_follows_and_can_be_struck() -> String:
 	var hp0: float = w.hp
 	mm.hit(w, 10.0, from, false)
 	if w.hp >= hp0: return "striking the body did nothing"
+	# an arrow into the tail hurts it too
+	var tail: Vector3 = w.segs[10]
+	var a := Arrow.new(tail, Vector3(0, 0, 20), "player", 4.0)
+	hp0 = w.hp
+	if not mm.arrow_hits_mob(a): return "an arrow passed through the tail"
+	if w.hp >= hp0: return "the arrow in the tail did nothing"
 	# its orbit takes it around the home island, high up
 	var goal_y := (52.0 - 4.0) * Dims.VS
 	_run(8.0)

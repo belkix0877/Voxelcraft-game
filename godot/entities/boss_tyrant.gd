@@ -8,6 +8,7 @@ extends Mob
 ##     that crushes and throws you if you're within 5 blocks
 ## Bosses always act (MobManager), ignore knockback, and drop their spoils at your feet.
 
+const MAX_IMPS := 6          # summons stop while this many imps are alive
 var enraged := false
 var cast := 0.0                       # 0..1 arms raised (casting), read by MobModel
 var boss_state := "idle"              # idle, slam_up, slam_down
@@ -99,11 +100,13 @@ func tick(dt: float, c: Ctx) -> void:
 		sum_cd = 11.0
 		cast = 1.0
 		manager.sfx("imp", body.pos + Vector3(0, 2, 0), 1.0)
-		for i in (3 if enraged else 2):
+		var live := 0
+		for m in manager.mobs:
+			if m.type == "imp" and m.alive():
+				live += 1
+		for i in mini(3 if enraged else 2, MAX_IMPS - live):
 			var at := body.pos + Vector3((randf() - 0.5) * 4.0, 1.0, (randf() - 0.5) * 4.0)
 			var imp := manager.spawn("imp", at)
-			if imp == null:
-				imp = manager._spawn_saved("imp", at)
 			if imp != null:
 				imp.angry = 30.0
 	if enraged and boss_state == "idle":

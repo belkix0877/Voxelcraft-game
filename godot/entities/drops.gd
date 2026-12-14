@@ -43,7 +43,7 @@ func _exit_tree() -> void:
 	Events.off("drop_stack", _on_drop_stack)
 
 func _on_spawn_drop(d: Dictionary) -> void:
-	var s := Items.mk_stack(int(d.id), int(d.get("count", 1)), int(d.get("dur", -1)))
+	var s: Dictionary = d.stack if d.get("stack") is Dictionary else Items.mk_stack(int(d.id), int(d.get("count", 1)), int(d.get("dur", -1)))
 	var v: Vector3 = d.get("vel", Vector3(randf_range(-1.5, 1.5), 3.0, randf_range(-1.5, 1.5)))
 	spawn(s, d.pos, v, float(d.get("delay", 0.4)))
 
@@ -109,8 +109,8 @@ func _perf__physics_process(dt: float) -> void:
 		var d: Dictionary = drops[i]
 		d.age += dt
 		d.delay -= dt
-		if d.age > LIFETIME:
-			_remove(i)
+		if d.age > LIFETIME or d.body.pos.y < 0.5:
+			_remove(i)   # too old, or fell off a Skyreach island (the world's floor is at y = 0)
 			i -= 1
 			continue
 		var b: VoxelBody = d.body
@@ -314,5 +314,7 @@ func load_data(arr: Array) -> void:
 		if not (e is Dictionary): continue
 		var s = Inventory._clean(e.get("stack"))
 		if s == null: continue
+		var n := drops.size()
 		spawn(s, WorldSave.to_v3(e.get("pos")) + Vector3(0, 0.125, 0), Vector3.ZERO, 0.0)
-		drops[-1].age = float(e.get("age", 0.0))
+		if drops.size() > n:
+			drops[-1].age = float(e.get("age", 0.0))

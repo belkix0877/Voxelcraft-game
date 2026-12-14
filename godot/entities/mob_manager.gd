@@ -106,8 +106,8 @@ func tick(dt: float) -> void:
 			continue
 		var far := maxf(absf(m.body.pos.x - p.x), absf(m.body.pos.z - p.z))
 		var boss := bool(m.def.get("boss", false))
-		if not boss and far > SIM_RADIUS:
-			continue
+		if not boss and far > SIM_RADIUS and m.dead <= 0.0:
+			continue   # far creatures wait, but one shot from afar still falls over
 		# far creatures think and move less often, in bigger steps
 		m.tick_every = 1 if boss or far < 32.0 or m.dead > 0.0 else (2 if far < 56.0 else 3)
 		m._since += 1
@@ -356,11 +356,10 @@ func arrow_hits_mob(a: Arrow) -> bool:
 	for m in mobs:
 		if not m.alive():
 			continue
-		var b := m.body
-		if absf(a.pos.x - b.pos.x) <= b.half_w + 0.15 and absf(a.pos.z - b.pos.z) <= b.half_w + 0.15 \
-				and a.pos.y >= b.pos.y and a.pos.y <= b.pos.y + b.height:
-			hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
-			return true
+		for bx in m.hit_boxes():
+			if (bx as AABB).grow(0.15).has_point(a.pos):
+				hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
+				return true
 	return false
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
