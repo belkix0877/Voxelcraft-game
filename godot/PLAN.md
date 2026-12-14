@@ -165,7 +165,7 @@ Ported from the web version (game/js), then polished. Phases, each ending with t
 
 ### Stage 4 — Quality of life, new features, bug testing
 Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-click moving, recipe search.
-- [ ] **4a Loose ends from 0.3.0**: F3 names the dimensions' biomes; the headless `Parameter "m" is null`
+- [x] **4a Loose ends from 0.3.0**: F3 names the dimensions' biomes; the headless `Parameter "m" is null`
       errors traced to Godot's dummy renderer (headless only: it keeps no meshes), not a game bug.
 - [ ] **4b Finding your way**: a compass strip at the top of the screen (N/E/S/W, waypoints, the death point,
       your spawn); a minimap in a corner (north-up or turning with you, zoom, setting), drawn from the loaded
