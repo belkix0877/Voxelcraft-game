@@ -10,7 +10,8 @@ VERSION="$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' godot/project.godot)"
 [ -n "$VERSION" ] || { echo "no version in godot/project.godot" >&2; exit 1; }
 echo "Voxelcraft $VERSION"
 # the app's own version (macOS Info.plist, Windows file properties) follows project.godot
-sed -i -E "s/^(application\/(short_version|version))=\"[^\"]*\"/\1=\"$VERSION\"/; s/^(application\/(file_version|product_version))=\"[^\"]*\"/\1=\"$VERSION.0\"/" godot/export_presets.cfg
+# (-i.bak works with both GNU sed and the BSD sed on macOS)
+sed -i.bak -E "s/^(application\/(short_version|version))=\"[^\"]*\"/\1=\"$VERSION\"/; s/^(application\/(file_version|product_version))=\"[^\"]*\"/\1=\"$VERSION.0\"/" godot/export_presets.cfg && rm -f godot/export_presets.cfg.bak
 "$GODOT" --headless --path godot --import >/dev/null 2>&1 || true
 echo "running tests…"
 # a build only goes out when every test passes (and the suite got to its summary line)

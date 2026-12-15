@@ -475,6 +475,9 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   are not compatible; an importer may come later).
 
 ## Resume here
+Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
+the task list and how to run everything locally on the player's Mac.
+
 Branch claude/intelligent-cerf-3qrdlj (2026-12-15). 5a–5d and 5f are done; 1.0.1 is built and on the player's
 Mac (dist/ is gitignored: a new session rebuilds with tools/godot_export.sh; 168 tests pass). 1.0.1 fixed
 the 1.0.0 play-test findings: chunks past the render distance are no longer drawn, far terrain is cut by an
