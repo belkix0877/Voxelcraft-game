@@ -423,16 +423,19 @@ func _on_block_changed(d: Dictionary) -> void:
 ## main._update_sky has set the Overworld's sky; in another dimension, its own replaces it
 func apply_sky(env: WorldEnvironment, sun: DirectionalLight3D, world: VoxelWorld, player: Player) -> void:
 	var e := env.environment
-	var mat := e.sky.sky_material as ProceduralSkyMaterial
+	var mat := e.sky.sky_material as VoxelSky
 	if dim != _look_dim:
 		_look_dim = dim
 		var stars: bool = dim != Dims.OVER and bool(Dims.LOOK[dim].stars)
 		mat.sky_cover = _star_texture() if stars else null
-		mat.sky_cover_modulate = Color(1, 1, 1, 0.9)
-		sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY if dim == Dims.OVER else DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		mat.cover_alpha = 0.9
 	if dim == Dims.OVER:
 		sun.visible = true
 		return
+	# the other dimensions have no sun, moon or night stars (the Skyreach has its own starfield)
+	mat.sun_alpha = 0.0
+	mat.moon_alpha = 0.0
+	mat.star_alpha = 0.0
 	var L: Dictionary = Dims.LOOK[dim]
 	Game.daylight = float(L.daylight)
 	mat.sky_top_color = L.top

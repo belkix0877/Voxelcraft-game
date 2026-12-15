@@ -142,3 +142,24 @@ func test_write_text_atomic() -> String:
 	if got != "second, longer text": return "read back '%s'" % got
 	if tmp_left: return ".tmp left behind"
 	return ""
+
+## 5f: the night sky: the moon's 8-day cycle, and the sky material passing its values to the shader
+func test_sky_moon_phases_and_material() -> String:
+	var want := {1: 1.0, 3: 0.5, 5: 0.0, 7: -0.5, 9: 1.0, 0: -0.75}
+	for d in want:
+		if absf(VoxelSky.phase_for_day(int(d)) - float(want[d])) > 0.001:
+			return "day %d phase %.2f, want %.2f" % [d, VoxelSky.phase_for_day(int(d)), want[d]]
+	var m := VoxelSky.new()
+	if m.shader == null: return "no shader"
+	m.star_alpha = 0.7
+	m.sky_top_color = Color(0.1, 0.2, 0.3)
+	if absf(float(m.get_shader_parameter("star_alpha")) - 0.7) > 0.001: return "star_alpha not passed on"
+	if m.get_shader_parameter("sky_top_color") != Color(0.1, 0.2, 0.3): return "sky colour not passed on"
+	# the starfield cover only shows while it has a texture
+	m.cover_alpha = 0.9
+	if float(m.get_shader_parameter("cover_alpha")) != 0.0: return "cover shows without a texture"
+	m.sky_cover = ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+	if absf(float(m.get_shader_parameter("cover_alpha")) - 0.9) > 0.001: return "cover hidden with a texture"
+	m.sky_cover = null
+	if float(m.get_shader_parameter("cover_alpha")) != 0.0: return "cover still shows after removal"
+	return ""

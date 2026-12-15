@@ -1,0 +1,99 @@
+// The sky (every dimension): a gradient from the horizon to the top, and, in the Overworld, the sun with
+// a soft glow, a moon with phases (8 days new to full and back) and twinkling stars that turn with the
+// night (as the web version drew them). Set through VoxelSky (world/sky_material.gd).
+shader_type sky;
+
+uniform vec3 sky_top_color : source_color = vec3(0.32, 0.55, 0.92);
+uniform vec3 sky_horizon_color : source_color = vec3(0.68, 0.80, 0.95);
+uniform vec3 ground_horizon_color : source_color = vec3(0.68, 0.80, 0.95);
+uniform vec3 ground_bottom_color : source_color = vec3(0.68, 0.80, 0.95);
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);      // toward the sun; the moon is opposite
+uniform float sun_alpha = 1.0;                   // 0 hides the sun (rain, other dimensions)
+uniform vec3 sun_color : source_color = vec3(1.0, 0.96, 0.78);
+uniform float moon_alpha = 1.0;
+uniform float moon_phase = 1.0;                  // 1 full, 0 half, -1 new (the lit part moves across)
+uniform float star_alpha = 0.0;                  // the night's stars (0 by day and in rain)
+uniform float star_spin = 0.0;                   // the sun's angle: stars wheel round with the night
+uniform sampler2D cover_tex : source_color, filter_linear;
+uniform float cover_alpha = 0.0;                 // the Skyreach's fixed starfield
+
+const float SUN_R = 0.045;                       // angular radius (radians)
+const float MOON_R = 0.035;
+const float STAR_GRID = 110.0;
+
+float hash13(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+vec3 hash33(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+// stars: one chance per cell of a 3D grid laid over the sphere of directions (t: TIME, which the
+// OpenGL renderer only allows in sky() itself)
+float stars(vec3 d, float t) {
+	vec3 p = d * STAR_GRID;
+	vec3 cell = floor(p);
+	float pick = hash13(cell);
+	if (pick > 0.0075) {
+		return 0.0;
+	}
+	vec3 at = normalize(cell + 0.25 + 0.5 * hash33(cell));
+	float dist = length(d - at) * STAR_GRID;
+	float bright = 0.5 + 0.5 * fract(pick * 977.0);
+	float twinkle = 0.7 + 0.3 * sin(t * (2.0 + mod(floor(pick * 4000.0), 3.0)) + pick * 12989.8);
+	return smoothstep(0.24, 0.0, dist) * bright * twinkle * 1.7;
+}
+
+void sky() {
+	vec3 d = EYEDIR;
+	float v = acos(clamp(d.y, -1.0, 1.0));
+	vec3 col;
+	if (d.y >= 0.0) {
+		float c = 1.0 - v / (PI * 0.5);
+		col = mix(sky_horizon_color, sky_top_color, clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
+	} else {
+		float c = (v - PI * 0.5) / (PI * 0.5);
+		col = mix(ground_horizon_color, ground_bottom_color, clamp(1.0 - pow(1.0 - c, 1.0 / 0.02), 0.0, 1.0));
+	}
+	if (cover_alpha > 0.0) {
+		col += texture(cover_tex, SKY_COORDS).rgb * cover_alpha;
+	}
+	// the sun, the moon and the stars stay out of the ambient light the sky gives the world
+	if (!AT_CUBEMAP_PASS) {
+		// below the horizon they sink behind the far land and the fog
+		float above = smoothstep(-0.06, 0.02, d.y);
+		if (star_alpha > 0.0) {
+			float s = sin(-star_spin), k = cos(-star_spin);
+			vec3 r = vec3(k * d.x - s * d.y, s * d.x + k * d.y, d.z);
+			col += vec3(0.95, 0.96, 1.0) * stars(r, TIME) * star_alpha * above;
+		}
+		if (sun_alpha > 0.0) {
+			float a = acos(clamp(dot(d, sun_dir), -1.0, 1.0));
+			float disc = smoothstep(SUN_R, SUN_R * 0.86, a);
+			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;
+			col = mix(col, sun_color * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
+		}
+		vec3 m = -sun_dir;
+		float facing = dot(d, m);
+		if (moon_alpha > 0.0 && facing > 0.99) {
+			// the disc in its own 2D frame: x across the sky's path, y up the path
+			vec3 right = normalize(cross(m, vec3(0.0, 0.0, 1.0)));
+			vec3 up = cross(right, m);
+			vec2 uv = vec2(dot(d, right), dot(d, up)) / MOON_R;
+			float r = length(uv);
+			float disc = smoothstep(1.0, 0.9, r);
+			float lit = smoothstep(0.9, 1.1, length(uv - vec2(2.0 * moon_phase, 0.0)));
+			float grain = 0.92 + 0.08 * sin(uv.x * 11.5) * sin(uv.y * 9.5);
+			vec3 moon = vec3(1.25, 1.3, 1.4) * mix(0.1, 1.0, lit) * grain;
+			float glow = pow(max(1.0 - r / 4.0, 0.0), 2.2) * 0.12;
+			col = mix(col, moon, disc * mix(0.3, 1.0, lit) * moon_alpha * above);
+			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * (0.45 + 0.55 * abs(moon_phase));
+		}
+	}
+	COLOR = col;
+}

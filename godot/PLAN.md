@@ -270,8 +270,13 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
 
 - [ ] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
       against the code). Stage 3 promised everything the web version had; these were missed:
-  - [ ] Overworld night sky: twinkling stars (fade at dawn, hidden by rain) and a moon with phases over
+  - [x] Overworld night sky: twinkling stars (fade at dawn, hidden by rain) and a moon with phases over
         8 days (the web's 4.0; today only the Skyreach has stars, and the night "moon" is a plain disc).
+        Done: `world/sky.gdshader` + `world/sky_material.gd` (VoxelSky, the old ProceduralSkyMaterial's
+        property names) replace the stock sky: the gradient, a sun disc with a halo (golden when low),
+        procedural stars that wheel with the night and twinkle, the moon opposite the sun with its phase
+        (a night keeps the phase of the evening it began); none of it in the ambient light. Moonlight is
+        brighter at full moon. Night clouds are dark blue and thinner. Tests: test_core, test_zz_dims_travel.
   - [ ] Held light: a torch, lantern or lava bucket in your hand lights the blocks around you (web 3.0).
   - [ ] Camera shake when you're hurt, fire a gun, something explodes, a boss roars or slams, or thunder
         cracks; off when view bobbing is off (web 5.2). PLAN's event table already claimed it for hurt.

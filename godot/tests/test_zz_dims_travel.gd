@@ -98,6 +98,11 @@ func test_a_portal_travel_and_saves() -> String:
 	await _frames(3)
 	if main.weather.visible_rain() != 0.0: return "it rains in the Emberdeep"
 	if main.weather._clouds.visible: return "the overworld's clouds show in the Emberdeep"
+	# no sun, moon or night stars in the Emberdeep's sky
+	var sky_mat := main.env.environment.sky.sky_material as VoxelSky
+	if sky_mat == null: return "the sky isn't a VoxelSky"
+	if sky_mat.sun_alpha != 0.0 or sky_mat.moon_alpha != 0.0 or sky_mat.star_alpha != 0.0:
+		return "the Emberdeep shows the sun %.2f, moon %.2f or stars %.2f" % [sky_mat.sun_alpha, sky_mat.moon_alpha, sky_mat.star_alpha]
 	main.weather.rain = 0.0
 	if String(Game.world_info.get("dim", "")) != Dims.EMBER: return "world.json doesn't say ember"
 	var ep := Portals.find_near(w, floori(p.position.x), floori(p.position.z), Dims.EMBER_PORTAL, 4)
@@ -118,6 +123,9 @@ func test_a_portal_travel_and_saves() -> String:
 	if w.get_block(gold.x, gold.y, gold.z) != GOLD_BLOCK: return "the overworld lost its edit"
 	if w.get_block(o.x, o.y, o.z) != Dims.EMBER_PORTAL: return "the overworld portal is gone"
 	if not (w.gen is WorldGen) or w.gen is EmberGen: return "not generating the overworld"
+	# the overworld's sun comes back (at night: the moon)
+	await _frames(3)
+	if sky_mat.sun_alpha <= 0.0 or sky_mat.moon_alpha <= 0.0: return "no sun or moon back in the overworld"
 	# and once more: the Emberdeep kept its edit
 	dims.cooldown = 0.0
 	p.position = Vector3(o.x + 1.0, o.y, o.z + 0.5)

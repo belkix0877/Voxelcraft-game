@@ -302,14 +302,7 @@ func _build_sky() -> void:
 	env = WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
-	var mat := ProceduralSkyMaterial.new()
-	mat.sky_top_color = Color(0.32, 0.55, 0.92)
-	mat.sky_horizon_color = Color(0.68, 0.80, 0.95)
-	mat.ground_horizon_color = Color(0.68, 0.80, 0.95)
-	mat.ground_bottom_color = Color(0.68, 0.80, 0.95)
-	mat.sun_angle_max = 8.0
-	mat.sun_curve = 0.12
-	sky.sky_material = mat
+	sky.sky_material = VoxelSky.new()
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -381,9 +374,22 @@ func _update_sky() -> void:
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
 	var rain := weather.visible_rain() if weather != null else 0.0
 	var bolt := weather.flash if weather != null else 0.0
-	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
+	# the moon lights the night more when it's full (as in the web version)
+	# (a night belongs to the evening it began, so the phase never changes at midnight)
+	var phase := VoxelSky.phase_for_day(day if time_of_day >= 0.5 else day - 1)
+	var moon_k := 0.45 + 0.55 * absf(phase)
+	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * moon_k * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
 	var e := env.environment
-	var mat := e.sky.sky_material as ProceduralSkyMaterial
+	var mat := e.sky.sky_material as VoxelSky
+	# the sun, the moon (opposite it) and the stars, which turn with the night and hide behind rain
+	mat.sun_dir = Vector3(cos(ang), sin(ang), 0.25).normalized()
+	mat.sun_alpha = 1.0 - rain * 0.8
+	# golden low down, pale yellow-white when high (like the sunlight itself)
+	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
+	mat.moon_alpha = 1.0 - rain * 0.8
+	mat.moon_phase = phase
+	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
+	mat.star_spin = ang
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
 	# overcast in rain: the sky greys over; lightning lights it up for a moment

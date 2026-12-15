@@ -89,6 +89,7 @@ uniform sampler2D noise_tex : filter_nearest, repeat_enable;
 uniform vec2 offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float cover = 0.55;
+uniform float opacity = 0.9;
 varying vec2 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
@@ -97,7 +98,7 @@ void fragment() {
 	if (n < cover) discard;
 	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz);
 	ALBEDO = tint;
-	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, 0.9);
+	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, opacity);
 }
 """
 	_cloud_mat.shader = sh
@@ -152,8 +153,11 @@ func update(dt: float, simulating: bool) -> void:
 		_clouds.global_position = Vector3(snappedf(eye.x, 12.0), 120.0, snappedf(eye.z, 12.0))
 		var t := Time.get_ticks_msec() / 1000.0
 		_cloud_mat.set_shader_parameter("offset", Vector2(t * 1.2, 0.0))
-		var lit := lerpf(0.12, 1.0, Game.daylight) * lerpf(1.0, 0.62, rain)
-		_cloud_mat.set_shader_parameter("tint", Color(lit, lit, lit * 1.02))
+		# at night they're a dark, moonlit blue a little lighter than the sky, and thin enough for the stars
+		var day := Game.daylight
+		var lit := Color(0.045, 0.05, 0.075).lerp(Color(1.0, 1.0, 1.02), day) * lerpf(1.0, 0.62, rain)
+		_cloud_mat.set_shader_parameter("tint", lit)
+		_cloud_mat.set_shader_parameter("opacity", lerpf(lerpf(0.55, 0.9, rain), 0.9, day))
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
 	# the soundscape
 	_amb_t -= dt
