@@ -62,6 +62,7 @@
 | `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) | `{type}` / `{dim}` |
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
 | `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
+| `biome_entered` | main (once a second, Overworld) | UI (the name near the top) | `{name, biome}` |
 | `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?}` |
 | `vfx_burst` | interaction, weapons | `entities/chips.gd` | position, tile, count |
 | `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |

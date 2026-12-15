@@ -135,6 +135,7 @@ func _start_world(info: Dictionary) -> void:
 	nav.setup(self)
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
+	_biome_shown = -1
 	Game.time_of_day = time_of_day
 	# where the player was, or a fresh spawn
 	var pd = save.load_json("player.json")
@@ -357,6 +358,8 @@ func _process(dt: float) -> void:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
 	_update_sky()
+	if player != null and Game.state == Game.State.PLAYING:
+		_update_biome(dt)
 	_debug_t -= dt
 	if _debug_t <= 0.0 and player != null:
 		_debug_t = 0.25
@@ -537,6 +540,48 @@ func _screenshot() -> void:
 	img.save_png(path)
 	Events.emit_event("toast", {"text": "Screenshot saved to " + ProjectSettings.globalize_path(path)})
 
+## the biome under the player (-1 while its chunk isn't loaded)
+func biome_here() -> int:
+	var p := player.position
+	var c: Chunk = world.get_chunk(floori(p.x / 16.0), floori(p.z / 16.0))
+	if c == null:
+		return -1
+	return c.biome[(floori(p.x) & 15) + (floori(p.z) & 15) * 16]
+
+static func biome_name(b: int) -> String:
+	if b < 0:
+		return ""
+	if b == Dims.BIOME_EMBER or b == Dims.BIOME_SKY:
+		return Dims.display_name(Dims.EMBER if b == Dims.BIOME_EMBER else Dims.SKY)
+	return WorldGen.BIOME_NAMES[b] if b < WorldGen.BIOME_NAMES.size() else str(b)
+
+## the biome's name shows when you walk into a new one (as in the web version), once you've been in it
+## for two checks a second apart, so a border or a narrow river doesn't flash names back and forth.
+## Not on arrival (a world or a dimension) and not in the other dimensions (each is one biome).
+var _biome_t := 0.0
+var _biome_shown := -1
+var _biome_seen := -1
+
+func _update_biome(dt: float) -> void:
+	_biome_t -= dt
+	if _biome_t > 0.0:
+		return
+	_biome_t = 1.0
+	if dims != null and dims.dim != Dims.OVER:
+		_biome_shown = -1
+		return
+	var b := biome_here()
+	if b < 0:
+		return
+	if _biome_shown < 0:
+		_biome_shown = b
+		_biome_seen = b
+		return
+	if b != _biome_shown and b == _biome_seen:
+		_biome_shown = b
+		Events.emit_event("biome_entered", {"name": biome_name(b), "biome": b})
+	_biome_seen = b
+
 func _update_hud_text() -> void:
 	var p := player.position
 	var facing: String = ["north", "west", "south", "east"][posmod(roundi(player.yaw / (PI / 2)), 4)]
@@ -544,14 +589,7 @@ func _update_hud_text() -> void:
 	Events.emit_event("hud_info", {"coords": "%d, %d, %d · facing %s\nDay %d · %s" % [floori(p.x), floori(p.y), floori(p.z), facing, day, clock], "world": Game.world_info.get("name", ""), "day": day})
 	if not debug_on:
 		return
-	var c: Chunk = world.get_chunk(floori(p.x / 16.0), floori(p.z / 16.0))
-	var biome := ""
-	if c != null:
-		var b := c.biome[(floori(p.x) & 15) + (floori(p.z) & 15) * 16]
-		if b == Dims.BIOME_EMBER or b == Dims.BIOME_SKY:
-			biome = Dims.display_name(Dims.EMBER if b == Dims.BIOME_EMBER else Dims.SKY)
-		else:
-			biome = WorldGen.BIOME_NAMES[b] if b < WorldGen.BIOME_NAMES.size() else str(b)
+	var biome := biome_name(biome_here())
 	var t := interaction.target
 	var lines := [
 		"Voxelcraft %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],

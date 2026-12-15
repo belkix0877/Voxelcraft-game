@@ -107,6 +107,25 @@ func test_play_a_world() -> String:
 			await _frames(2)
 		if main.hud_hidden != want_hidden: return "F1 didn't toggle the interface (%s)" % want_hidden
 		if main.view._fp.visible == want_hidden: return "first-person arm visible=%s with the interface hidden=%s" % [main.view._fp.visible, want_hidden]
+	# 5f: walking into a new biome names it, after two checks in it (not after one)
+	var named := []
+	var on_biome := func(d: Dictionary) -> void: named.append(String(d.name))
+	Events.on("biome_entered", on_biome)
+	var here: int = main.biome_here()
+	if here < 0: return "no biome under the player"
+	var other := (here + 1) % 10
+	main._biome_shown = other
+	main._biome_seen = other
+	main._biome_t = 0.0
+	main._update_biome(0.016)
+	if not named.is_empty(): return "named a biome after one check: %s" % [named]
+	main._biome_t = 0.0
+	main._update_biome(0.016)
+	Events.off("biome_entered", on_biome)
+	if named != [main.biome_name(here)]: return "after two checks heard %s, want %s" % [named, main.biome_name(here)]
+	await _frames(2)
+	var bl: Label = main.get_tree().root.find_child("BiomeName", true, false)
+	if bl == null or bl.text != main.biome_name(here): return "the HUD doesn't show the biome name"
 	# 5f: a torch in the hand lights the terrain around you; putting it away puts the light out
 	var ix2: Interaction = main.interaction
 	if Interaction.hand_light_of(Blocks.TORCH) != 13: return "a held torch lights %d, want 13" % Interaction.hand_light_of(Blocks.TORCH)

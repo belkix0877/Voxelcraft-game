@@ -293,7 +293,11 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
         then blocks, tools and weapons, armor, food, the rest; by id, bigger stacks first; wear and gun
         fields kept); the button in the inventory's title bar and on the INVENTORY row of the other
         screens. Tests: test_items, test_ui_survival.
-  - [ ] The biome's name when you enter a new one (web 3.0).
+  - [x] The biome's name when you enter a new one (web 3.0).
+        Done: main checks the biome under the player once a second in the Overworld and sends
+        `biome_entered` {name, biome} once a new one has held for two checks (no flicker at borders or narrow
+        rivers; nothing on arrival or in the other dimensions); the HUD shows it near the top with an
+        outline and fades it. Test: test_zz_integration.
   - [ ] Gun casings flicking out of the gun when it fires (web 5.1).
   - [ ] Light shafts (web 5.0, "considered in stage 5" in 3g): decide and log.
       Checked and fine: every 0.x "not built yet" item; every sound name resolves to recordings; boss

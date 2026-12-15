@@ -258,6 +258,41 @@ func set_overlaid(on: bool) -> void:
 	_overlaid = on
 	if is_instance_valid(controls_card):
 		controls_card.visible = not on
+	if is_instance_valid(biome_label):
+		biome_label.visible = not on
+
+# ── the biome's name, when you walk into a new one ("biome_entered" {name}) ──
+var biome_label: Label
+var _biome_tween: Tween
+
+func show_biome(biome_name: String) -> void:
+	if biome_name == "":
+		return
+	if not is_instance_valid(biome_label):
+		biome_label = W.label("", "HudLabel", HORIZONTAL_ALIGNMENT_CENTER)
+		biome_label.name = "BiomeName"
+		biome_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		biome_label.add_theme_font_size_override("font_size", 30)
+		# readable over bright sky and busy leaves alike
+		biome_label.add_theme_color_override("font_color", Color(0.96, 0.93, 0.85))
+		biome_label.add_theme_constant_override("outline_size", 8)
+		biome_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.7))
+		biome_label.add_theme_constant_override("shadow_offset_y", 3)
+		biome_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.45))
+		biome_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		biome_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		biome_label.anchor_top = 0.17
+		biome_label.anchor_bottom = 0.17
+		add_child(biome_label)
+	biome_label.text = biome_name
+	biome_label.visible = not _overlaid
+	if _biome_tween:
+		_biome_tween.kill()
+	biome_label.modulate.a = 0.0
+	_biome_tween = biome_label.create_tween()
+	_biome_tween.tween_property(biome_label, "modulate:a", 1.0, 0.6)
+	_biome_tween.tween_interval(2.5)
+	_biome_tween.tween_property(biome_label, "modulate:a", 0.0, 1.2)
 
 func on_vitals(d: Dictionary) -> void:
 	vitals.set_vitals(d)

@@ -162,6 +162,7 @@ func _ready() -> void:
 		hud_hidden = bool(d.get("hidden", false))
 		_update_layers())
 	_listen("toast", func(d: Dictionary) -> void: hud.toast(d))
+	_listen("biome_entered", func(d: Dictionary) -> void: hud.show_biome(String(d.get("name", ""))))
 	_listen("item_picked_up", func(d: Dictionary) -> void: hud.pickup(d))
 	_listen("hud_fade", func(d: Dictionary) -> void: hud.fade(d))
 	_listen("hud_ammo", func(d: Dictionary) -> void: hud.ammo(d))
