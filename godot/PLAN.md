@@ -436,6 +436,16 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   Low 37–60 fps, Custom (7 chunks, far Near, 100%) 36, High 14–34. Two causes found: chunks kept loaded past
   the render distance were still drawn (up to 3× the chunks), and far terrain overlapped the loaded edge
   (dots and grey blocks). Both fixed in 1.0.1. Targets per preset: Stage 6 (30 fps floor, 60 goal).
+- 1.0.1 built-in benchmark on the reference machine (2026-12-15; `Voxelcraft -- --bench=low,medium,high`;
+  Iris Plus 655, OpenGL, window 2560×1440; V-Sync and cap off; seed 4242, y 98 after travelling, then ground):
+  | Preset | High up | Ground | Draw calls |
+  |---|---|---|---|
+  | Low | 57.8 fps (17.3 ms, worst 5% 19.8) | 57.9 fps (17.3 ms) | ~190 |
+  | Medium | 26.4 fps (37.9 ms, worst 5% 41.8) | 29.2 fps (34.2 ms) | ~470 |
+  | High | 14.4 fps (69.3 ms) | 15.4 fps (64.7 ms) | ~1200 |
+  Against the reference-machine targets: Low is just short of 60 (needs ~0.6 ms), Medium is under 30
+  (needs ~4–8 ms: cheaper shadows on Medium, as the player suggested). High is a tier above this Mac.
+  Each step is about 2× the last, as the Stage 6 table wants. This is the 6a baseline.
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
