@@ -14,12 +14,15 @@ var _life := PackedFloat32Array()
 var _age := PackedFloat32Array()
 var _size := PackedFloat32Array()
 var _grav := PackedFloat32Array()
+var _land := PackedByteArray()  # 1 = comes to rest on the block below (spent gun casings)
 var _n := 0
+## set by the mob manager; only needed for particles that land
+var world: Node
 var _buf := PackedFloat32Array()
 
 func _init() -> void:
 	_pos.resize(MAX); _vel.resize(MAX); _col.resize(MAX)
-	_life.resize(MAX); _age.resize(MAX); _size.resize(MAX); _grav.resize(MAX)
+	_life.resize(MAX); _age.resize(MAX); _size.resize(MAX); _grav.resize(MAX); _land.resize(MAX)
 	_buf.resize(MAX * STRIDE)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -48,12 +51,25 @@ void fragment() {
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 
-func add(p: Vector3, v: Vector3, c: Color, life: float, size: float, grav: float) -> void:
+func add(p: Vector3, v: Vector3, c: Color, life: float, size: float, grav: float, land := false) -> void:
 	if _n >= MAX:
 		return
 	_pos[_n] = p; _vel[_n] = v; _col[_n] = c
 	_life[_n] = life; _age[_n] = 0.0; _size[_n] = size; _grav[_n] = grav
+	_land[_n] = 1 if land else 0
 	_n += 1
+
+## a spent brass casing flicked out to the right of the gun (right = the player's right-hand side)
+func casing(p: Vector3, right: Vector3, shade := 1.0) -> void:
+	add(p, right * (2.2 + randf() * 0.6) + Vector3(0, 2.3 + randf() * 0.5, 0),
+		Color(0.8 * shade, 0.6 * shade, 0.22 * shade), 0.9, 0.035, 14.0, true)
+
+## a small grey puff at the muzzle, drifting forward and up
+func muzzle_smoke(p: Vector3, d: Vector3, shade := 1.0) -> void:
+	for i in 2:
+		var g := (0.48 + randf() * 0.12) * shade
+		add(p + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.08,
+			Vector3(d.x, 0.6, d.z), Color(g, g, g), 0.7, 0.08, -0.5)
 
 ## one flame licking up from a burning creature
 func fire(p: Vector3) -> void:
@@ -88,12 +104,20 @@ func _process(dt: float) -> void:
 			_n -= 1
 			_pos[i] = _pos[_n]; _vel[i] = _vel[_n]; _col[i] = _col[_n]
 			_life[i] = _life[_n]; _age[i] = _age[_n]; _size[i] = _size[_n]; _grav[i] = _grav[_n]
+			_land[i] = _land[_n]
 			continue
 		var v := _vel[i]
 		v.y -= _grav[i] * dt
 		v *= 1.0 - minf(1.0, dt * 1.5)
+		var p := _pos[i] + v * dt
+		# casings come to rest on the block below instead of sinking through the floor
+		if _land[i] == 1 and v.y < 0.0 and world != null:
+			var h := _size[i] * 0.5
+			if world.is_solid(floori(p.x), floori(p.y - h), floori(p.z)):
+				p.y = floorf(p.y - h) + 1.0 + h
+				v = Vector3(v.x * 0.3, 0.0, v.z * 0.3)
 		_vel[i] = v
-		_pos[i] += v * dt
+		_pos[i] = p
 		i += 1
 	for k in _n:
 		var o := k * STRIDE

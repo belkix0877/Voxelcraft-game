@@ -79,9 +79,24 @@ func test_weapons_and_toys() -> String:
 	var hp0: float = pig.hp
 	w.cd = 0.0
 	w.spread = 0.0
+	var fx: MobFx = main.mobs.fx
+	fx.clear()
 	w.fire(gun, Guns.spec(int(gun.id)))
 	if int(gun.mag) != 11: return "a shot left %d rounds" % int(gun.mag)
 	if pig.hp >= hp0: return "the shot didn't hurt the pig (hp %.1f)" % pig.hp
+	# a brass casing flicks out and two puffs of smoke at the muzzle
+	if fx._n != 3: return "a shot made %d particles, wanted a casing and 2 puffs" % fx._n
+	var brass := -1
+	for i in fx._n:
+		if fx._col[i].r > fx._col[i].b * 2.0: brass = i
+	if brass < 0: return "no brass casing after a shot"
+	var right := Vector3(cos(p.yaw), 0, -sin(p.yaw))
+	if fx._vel[brass].dot(right) <= 0.0: return "the casing flew left, not right"
+	# it lands on the floor instead of falling through it
+	await _frames(40)
+	for i in fx._n:
+		if fx._col[i].r > fx._col[i].b * 2.0 and fx._pos[i].y < float(b.y) - 0.01:
+			return "the casing sank through the floor (y %.2f, floor %d)" % [fx._pos[i].y, b.y]
 
 	# reload a magazine: takes what's needed from the inventory
 	gun.mag = 5

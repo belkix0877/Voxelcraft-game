@@ -204,8 +204,21 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 	kick = steady
 	flash = 0.0 if quiet else 0.06
 	_sfx("gun_" + String(spec.kind), 0.4 if quiet else 1.0)
+	_shell_fx(spec, eye, d)
 	Events.emit_event("player_swing", {"gun": true})
 	inv.changed()
+
+## a casing flicked out to the right (not for the pump scattergun) and a puff of smoke at the muzzle
+func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
+	if mobs == null or mobs.fx == null:
+		return
+	var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
+	var l := world.approx_light(eye)
+	var shade: float = clampf(maxf(l.x / 15.0 * (0.15 + 0.85 * Game.daylight), l.y / 15.0), 0.15, 1.0)
+	if not spec.get("pump", false):
+		mobs.fx.casing(eye + Vector3(d.x, 0, d.z) * 0.5 + right * 0.25 + Vector3(0, -0.2, 0), right, shade)
+	# at the gun's muzzle (lower right of the view), not on the crosshair
+	mobs.fx.muzzle_smoke(eye + d * 0.95 + right * 0.28 + Vector3(0, -0.28, 0), d, shade)
 
 func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
 	var rng := 90.0

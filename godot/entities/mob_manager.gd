@@ -73,6 +73,7 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	if fx == null:
 		fx = MobFx.new()
 		add_child(fx)
+	fx.world = w
 
 # ── the tick ──
 func _physics_process(dt: float) -> void:

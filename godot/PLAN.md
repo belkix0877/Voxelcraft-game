@@ -298,8 +298,12 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
         `biome_entered` {name, biome} once a new one has held for two checks (no flicker at borders or narrow
         rivers; nothing on arrival or in the other dimensions); the HUD shows it near the top with an
         outline and fades it. Test: test_zz_integration.
-  - [ ] Gun casings flicking out of the gun when it fires (web 5.1).
-  - [ ] Light shafts (web 5.0, "considered in stage 5" in 3g): decide and log.
+  - [x] Gun casings flicking out of the gun when it fires (web 5.1).
+        Done: `MobFx.casing` / `MobFx.muzzle_smoke` (particles can now come to rest on the block below
+        instead of sinking through it); `Weapons._shell_fx` after each shot: a brass casing to the right
+        (none for the pump scattergun, as on the web) and two grey puffs at the muzzle, dimmed in the dark.
+        Test: test_zz_weapons (count, colour, direction, lands on the floor).
+  - [x] Light shafts (web 5.0, "considered in stage 5" in 3g): decided — not in 1.0.x (Decisions log).
       Checked and fine: every 0.x "not built yet" item; every sound name resolves to recordings; boss
       trophies; the tool-about-to-break warning; double-click gather; number-key swaps; the death point
       (now a map/compass waypoint instead of a pause-menu line). Not ported on purpose: the web's Entity
@@ -348,6 +352,10 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
 - Achievements / milestones screen
 
 ## Decisions log
+- 2026-12-15 — Light shafts are not ported. Godot's volumetric fog only runs on Forward+ (Vulkan/D3D12/
+  Metal-via-Vulkan); the Mac and low-end PCs run Compatibility (OpenGL), and a screen-space ray-march pass
+  costs a full-screen effect on exactly the machines that are already short of frame time (the player's
+  Mac plays at 14–60 fps). Parked; revisit if the game moves to Godot 4.4+ with a native Metal driver.
 - 2026-12-14 — The player skipped 4e (new features) and asked to go on to the final stage and polish.
   Godot stays on 4.3: 4.4's native Metal driver is for Apple Silicon only, and the player's Mac is Intel
   (it keeps OpenGL, with "Metal (via Vulkan)" as the tested option).
