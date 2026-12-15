@@ -8,8 +8,9 @@ extends Node3D
 ##     mesh: a top per cell, and walls down to lower neighbours, so it reads as blocks
 ##   • tiles are built on worker threads (at most two at a time) and added within a small per-frame budget, so
 ##     moving never stalls a frame; tiles that leave the ring are freed
-##   • it sits SINK blocks low so real terrain always wins where both exist, and the shader cuts it away inside
-##     the loaded area with a dithered fade (far_terrain.gdshader)
+##   • it sits SINK blocks low, and the shader cuts it away over every chunk that has a real mesh, using a small
+##     mask texture (one texel per chunk column around the player, rebuilt when the meshed set changes), so it
+##     never pokes through real terrain (far_terrain.gdshader)
 ## The "far_terrain" setting picks how far: "off", "near" (EXTRA.near blocks past the render distance) or "far".
 
 const TILE := 64
@@ -18,6 +19,7 @@ const SINK := 0.6
 const MAX_JOBS := 2
 const NEAR_STEP := 4
 const FAR_STEP := 8
+const MASK := 64                   # chunk columns per side of the mask (the loaded area is at most 2·(24+3)+1)
 
 var world: VoxelWorld
 var mode := "off"
@@ -32,12 +34,20 @@ var _done: Array = []              # [Vector2i, step, arrays, epoch]
 var _mutex := Mutex.new()
 var _epoch := 0                    # bumped on clear(): results from before are dropped
 var _active := false
+var _mask_img: Image
+var _mask_tex: ImageTexture
+var _mask_sig := -1                # a cheap signature of the meshed set the mask was built from
+var _mask_wait := 0
 
 func setup(w: VoxelWorld) -> void:
 	world = w
 	MapColors.build()
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://world/far_terrain.gdshader")
+	_mask_img = Image.create(MASK, MASK, false, Image.FORMAT_R8)
+	_mask_tex = ImageTexture.create_from_image(_mask_img)
+	_material.set_shader_parameter("chunk_mask", _mask_tex)
+	_material.set_shader_parameter("mask_size", float(MASK))
 
 func set_mode(m: String) -> void:
 	if m == mode:
@@ -73,9 +83,7 @@ func update(focus: Vector3, overworld: bool) -> void:
 	var pcz := floori(focus.z / Blocks.CS)
 	var centre := Vector2(pcx * Blocks.CS + 8, pcz * Blocks.CS + 8)
 	var hole := float(rd - 1) * Blocks.CS
-	_material.set_shader_parameter("hole_center", centre)
-	_material.set_shader_parameter("hole_radius", hole)
-	_material.set_shader_parameter("fade_width", float(Blocks.CS))
+	_update_mask(pcx, pcz)
 	var key := Vector4i(pcx, pcz, rd, int(EXTRA[mode]))
 	if key != _key:
 		_key = key
@@ -243,6 +251,47 @@ func _apply_done(budget_ms: float) -> void:
 		if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
 			break
 
+## marks the chunk columns that have a real mesh, so the shader draws far terrain only where there is none.
+## Checked every few frames; the texture is uploaded only when the set (or the player's chunk) changed.
+func _update_mask(pcx: int, pcz: int) -> void:
+	_mask_wait -= 1
+	if _mask_wait > 0:
+		return
+	_mask_wait = 4
+	var ox := pcx - MASK / 2
+	var oz := pcz - MASK / 2
+	var sig := (ox * 73856093) ^ (oz * 19349663)
+	var cells := PackedInt32Array()
+	for p in world.chunks:
+		var c: Chunk = world.chunks[p]
+		if c.node == null or not c.node.visible:
+			continue
+		var x: int = p.x - ox
+		var z: int = p.y - oz
+		if x < 0 or z < 0 or x >= MASK or z >= MASK:
+			continue
+		var i := z * MASK + x
+		cells.append(i)
+		sig = sig ^ ((i + 1) * 2654435761)
+	sig = sig ^ cells.size()
+	if sig == _mask_sig:
+		return
+	_mask_sig = sig
+	_mask_img.fill(Color(0, 0, 0))
+	for i in cells:
+		_mask_img.set_pixel(i % MASK, i / MASK, Color(1, 0, 0))
+	_mask_tex.update(_mask_img)
+	_material.set_shader_parameter("mask_origin", Vector2(ox, oz))
+
+## true when the far terrain would be cut away at this world column (the chunk there has a real mesh); tests
+func masked_at(x: float, z: float) -> bool:
+	var o: Vector2 = _material.get_shader_parameter("mask_origin")
+	var cx := floori(x / Blocks.CS) - int(o.x)
+	var cz := floori(z / Blocks.CS) - int(o.y)
+	if cx < 0 or cz < 0 or cx >= MASK or cz >= MASK:
+		return false
+	return _mask_img.get_pixel(cx, cz).r > 0.5
+
 ## drops every tile (waits for the workers first)
 func clear() -> void:
 	_wait_all()
@@ -250,6 +299,7 @@ func clear() -> void:
 	for t in tiles:
 		(tiles[t].node as Node).queue_free()
 	tiles.clear()
+	_mask_sig = -1
 	_building.clear()
 	_want.clear()
 	_key = Vector4i(1 << 30, 0, 0, 0)

@@ -16,8 +16,10 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
    **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
+   **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
+   items: blocks, then tools and weapons, armor, food and the rest.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
-   Light your shelter with torches, or sleep in a bedroll to skip the night (it also sets your respawn
+   Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
    point). Bedrolls work only in the Overworld, and not with monsters nearby.
 5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
    and the villagers' food keep it full.
@@ -87,6 +89,9 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
   the horizon, at little cost.
 - **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops.
+- **Ambient occlusion** needs Vulkan, DirectX 12 or "Metal (via Vulkan)"; with OpenGL it is greyed out.
+- **View bobbing** also turns the camera shake (when you're hurt, fire a gun or something explodes) on or
+  off.
 - **F3** shows the frame rate and where each frame's time goes.
 - **Graphics API** (Settings → Graphics): Windows can use DirectX 12, Vulkan or OpenGL; a Mac uses OpenGL,
   or "Metal (via Vulkan)". Vulkan, DirectX 12 and Metal are tried in a short test launch first and only

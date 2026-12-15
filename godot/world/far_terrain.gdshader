@@ -1,40 +1,36 @@
 shader_type spatial;
 // Far terrain (world/far_terrain.gd): flat-coloured blocky land beyond the render distance. Lit like the
 // terrain (sun Lambert, sky ambient, the brightness floor) so the two match where they meet, but unshaded:
-// the sun is worked out per vertex, which is exact on flat faces and skips the engine's light pass. Inside
-// the loaded area it is cut away, with a dithered fade over the last stretch so the seam doesn't show.
+// the sun is worked out per vertex, which is exact on flat faces and skips the engine's light pass. It is cut
+// away over every chunk column that has a real mesh (chunk_mask), so it never shows through real terrain.
 render_mode cull_back, unshaded;
 
 uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 uniform float brightness = 0.5;
-uniform vec2 hole_center = vec2(0.0);
-uniform float hole_radius = 100.0;
-uniform float fade_width = 16.0;
+uniform sampler2D chunk_mask : filter_nearest, repeat_disable;   // 1 = that chunk column has a real mesh
+uniform vec2 mask_origin = vec2(-100000.0);   // chunk coordinates of texel (0, 0)
+uniform float mask_size = 64.0;
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // towards the sun or moon
 uniform vec3 sun_color = vec3(0.0);           // its colour × energy (linear)
 uniform vec3 horizon : source_color = vec3(0.68, 0.80, 0.95);   // the sky at the horizon, which open water reflects
 
 varying vec3 world_pos;
 varying vec3 light_term;
+varying vec3 world_normal;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = NORMAL;
 	// tiles are never rotated: NORMAL is a world direction
 	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color
 		+ sky_ambient * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05);
 }
 
-// 4×4 ordered dither threshold (0..1)
-float bayer4(vec2 p) {
-	ivec2 q = ivec2(mod(p, 4.0));
-	int i = q.x + q.y * 4;
-	int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-	return (float(m[i]) + 0.5) / 16.0;
-}
-
 void fragment() {
-	float k = (length(world_pos.xz - hole_center) - hole_radius) / fade_width;
-	if (k < 1.0 && k < bayer4(FRAGCOORD.xy)) {
+	// the chunk column this face belongs to (a wall on a chunk border belongs to the cell behind it)
+	vec2 cell = floor((world_pos.xz - world_normal.xz * 0.05) / 16.0) - mask_origin;
+	if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < mask_size && cell.y < mask_size
+			&& texture(chunk_mask, (cell + 0.5) / mask_size).r > 0.5) {
 		discard;
 	}
 	vec3 col = COLOR.rgb * light_term;

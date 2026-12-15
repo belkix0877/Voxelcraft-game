@@ -110,3 +110,52 @@ func test_ring_builds_moves_and_clears() -> String:
 	world.queue_free()
 	await tree.process_frame
 	return ""
+
+## play test 1.0.0: real chunks are drawn only inside the render distance (chunks kept loaded past it used to be
+## drawn too: up to 3× the draw calls), and far terrain is cut away exactly where a real chunk is drawn (a
+## dithered band used to overlap them, so far-terrain canopy and water showed through as dots)
+func test_chunks_past_render_distance_hidden_and_masked() -> String:
+	var world := VoxelWorld.new(4242)
+	world.render_distance = 4
+	tree.root.add_child(world)
+	var far := FarTerrain.new()
+	tree.root.add_child(far)
+	far.setup(world)
+	far.set_mode("near")
+	var focus := Vector3(8, 70, 8)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		world.update(focus)
+		far.update(focus, true)
+		var m := world.meshed_around(focus, 2)
+		if m.x >= m.y and world.pending_jobs() == 0:
+			break
+		await tree.process_frame
+	for i in 6:
+		far.update(focus, true)
+		await tree.process_frame
+	var c0: Chunk = world.chunks.get(Vector2i(0, 0))
+	if c0 == null or c0.node == null or not c0.node.visible: return "the player's chunk isn't drawn"
+	if not far.masked_at(8, 8): return "far terrain not cut away over a drawn chunk"
+	if far.masked_at(8 + 16 * 10, 8): return "far terrain cut away where no chunk is drawn"
+	# move 4 chunks east: the chunks now past the render distance stay loaded but are hidden, and far terrain
+	# fills them again
+	focus = Vector3(8 + 64, 70, 8)
+	world.update(focus)
+	for i in 6:
+		far.update(focus, true)
+		await tree.process_frame
+	var back: Chunk = world.chunks.get(Vector2i(-3, 0))
+	if back == null or back.node == null: return "the chunk left behind was unloaded (it should stay loaded)"
+	if back.node.visible: return "a chunk past the render distance is still drawn"
+	if far.masked_at(-3 * 16 + 8, 8): return "far terrain still cut away over a hidden chunk"
+	if not world.in_view(4, 0) or world.in_view(-1, 0): return "in_view doesn't follow the player"
+	var drawn := 0
+	for c: Chunk in world.chunks.values():
+		if c.node != null and c.node.visible:
+			if not world.in_view(c.cx, c.cz): return "chunk %d,%d drawn out of range" % [c.cx, c.cz]
+			drawn += 1
+	far.queue_free()
+	world.queue_free()
+	await tree.process_frame
+	return ""

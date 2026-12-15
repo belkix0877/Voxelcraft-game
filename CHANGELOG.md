@@ -3,6 +3,22 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.1:**
+  - **Faster after moving around:** chunks past your render distance stay loaded (so turning back is
+    instant) but are no longer drawn. Before, flying or walking a while could leave up to three times the
+    chunks on screen, which is why the frame rate dropped most when looking out from high up.
+  - **Cleaner horizon:** far terrain is now cut away exactly where the real world is drawn. It used to
+    overlap the edge of the loaded area, so dotted patches and dark or grey blocks showed through the
+    trees and the coast.
+  - **Night sky:** stars that twinkle and wheel across the sky, and a moon with phases over eight days
+    (moonlight is brighter at full moon). Night clouds are darker and thinner.
+  - **A torch in your hand lights up the blocks around you**, as does a lava bucket.
+  - **Camera shake** when you're hurt, fire a gun, something explodes nearby, a boss roars or thunder
+    cracks (off when View bobbing is off).
+  - **Sort button** in the inventory and in every chest, furnace and crafting screen.
+  - **Biome names** appear when you walk into a new biome.
+  - **Guns** flick out spent casings and puff smoke at the muzzle.
+  - Ambient occlusion is greyed out when the game runs on OpenGL, where it has no effect.
 - **1.0.0:**
   - **Far terrain:** hills, coasts and seas now reach the horizon instead of fading into fog. A new
     Far terrain setting (Off, Near, Far) is set by each preset. It's drawn simply and costs little. Its seas reflect the sky

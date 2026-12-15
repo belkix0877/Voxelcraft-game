@@ -266,6 +266,7 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 		_unload_far(pcx, pcz)
 	if key != _want_key:
 		_want_key = key
+		_cull_range(pcx, pcz)
 		_want = []
 		var r := render_distance + 1
 		for dz in range(-r, r + 1):
@@ -406,7 +407,23 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 		c.node = mi
+		mi.visible = in_view(c.cx, c.cz)
 	(c.node as MeshInstance3D).mesh = mesh
+
+## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
+## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
+## (and they showed through the far terrain).
+func in_view(cx: int, cz: int) -> bool:
+	var dx := cx - _want_key.x
+	var dz := cz - _want_key.y
+	return dx * dx + dz * dz <= render_distance * render_distance + 1
+
+func _cull_range(pcx: int, pcz: int) -> void:
+	var r2 := render_distance * render_distance + 1
+	for p in chunks:
+		var c: Chunk = chunks[p]
+		if c.node != null:
+			c.node.visible = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
 
 ## chunks with a visible mesh within r chunks of p (for loading progress)
 func meshed_around(p: Vector3, r: int) -> Vector2i:
