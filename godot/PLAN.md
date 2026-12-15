@@ -277,7 +277,12 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
         procedural stars that wheel with the night and twinkle, the moon opposite the sun with its phase
         (a night keeps the phase of the evening it began); none of it in the ambient light. Moonlight is
         brighter at full moon. Night clouds are dark blue and thinner. Tests: test_core, test_zz_dims_travel.
-  - [ ] Held light: a torch, lantern or lava bucket in your hand lights the blocks around you (web 3.0).
+  - [x] Held light: a torch, lantern or lava bucket in your hand lights the blocks around you (web 3.0).
+        Done: `hand_light`/`hand_pos` in terrain_common.gdshaderinc (block light from the eye, one level less a
+        block, as the web did), `world.set_hand_light` each frame from main, `Interaction.hand_light_of` (a
+        light-giving block one level below its placed light: a torch 13; a lava bucket 10; Godot has no
+        lantern block); the first-person arm, the held item and the third-person body are lit by it too.
+        Test: test_zz_integration.
   - [ ] Camera shake when you're hurt, fire a gun, something explodes, a boss roars or slams, or thunder
         cracks; off when view bobbing is off (web 5.2). PLAN's event table already claimed it for hurt.
   - [ ] A Sort button in the inventory (web 3.0).

@@ -345,6 +345,10 @@ func _process(dt: float) -> void:
 	if player != null:
 		world.update(player.position)
 	Perf.add("world", t)
+	# a torch or lava bucket in your hand lights the blocks around you
+	if player != null and interaction != null:
+		var lv := Interaction.hand_light_of(interaction.held_id()) if Game.state != Game.State.DEAD else 0
+		world.set_hand_light(lv, player.position + Vector3(0, player.eye_height(), 0))
 	if far != null and player != null:
 		t = Perf.start()
 		far.update(player.position, dims == null or dims.dim == Dims.OVER)

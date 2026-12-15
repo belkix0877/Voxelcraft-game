@@ -107,6 +107,21 @@ func test_play_a_world() -> String:
 			await _frames(2)
 		if main.hud_hidden != want_hidden: return "F1 didn't toggle the interface (%s)" % want_hidden
 		if main.view._fp.visible == want_hidden: return "first-person arm visible=%s with the interface hidden=%s" % [main.view._fp.visible, want_hidden]
+	# 5f: a torch in the hand lights the terrain around you; putting it away puts the light out
+	var ix2: Interaction = main.interaction
+	if Interaction.hand_light_of(Blocks.TORCH) != 13: return "a held torch lights %d, want 13" % Interaction.hand_light_of(Blocks.TORCH)
+	if Interaction.hand_light_of(int(Data.item_ids.LAVA_BUCKET)) != 10: return "a held lava bucket should light 10"
+	if Interaction.hand_light_of(Blocks.STONE) != 0: return "held stone gives light"
+	var keep = main.inventory.slots[ix2.selected]
+	main.inventory.slots[ix2.selected] = Items.mk_stack(Blocks.TORCH, 4)
+	await _frames(3)
+	var tm := main.world._materials[0] as ShaderMaterial
+	if absf(float(tm.get_shader_parameter("hand_light")) - 13.0 / 15.0) > 0.01: return "terrain hand light %s with a torch held" % tm.get_shader_parameter("hand_light")
+	if (tm.get_shader_parameter("hand_pos") as Vector3).distance_to(p.eye_position()) > 0.5: return "the hand light isn't at the player"
+	main.inventory.slots[ix2.selected] = keep
+	await _frames(3)
+	var off = tm.get_shader_parameter("hand_light")
+	if off != null and float(off) != 0.0: return "the hand light stayed on after putting the torch away"
 	# save and quit
 	Game.quit_to_menu()
 	await _frames(10)

@@ -74,6 +74,17 @@ func held_id() -> int:
 	var s = held()
 	return int(s.id) if s != null else 0
 
+## how brightly an item lights the place around you while you hold it (0..15): a light-giving block one
+## level below its placed light (a torch 13), a lava bucket 10 (as in the web version)
+static func hand_light_of(id: int) -> int:
+	if id <= 0:
+		return 0
+	if Data.is_block(id):
+		return maxi(0, int(Blocks.emit[id]) - 1)
+	if id == int(Data.item_ids.get("LAVA_BUCKET", -1)):
+		return 10
+	return 0
+
 func creative() -> bool:
 	return player.creative
 

@@ -82,6 +82,16 @@ func set_ambient(c: Color) -> void:
 	for m in _materials:
 		(m as ShaderMaterial).set_shader_parameter("sky_ambient", c)
 
+## a light the player holds: level 0..15 (0 = none) at a point (the eye), lighting the terrain like a torch
+func set_hand_light(level: int, at: Vector3) -> void:
+	var k := clampf(level / 15.0, 0.0, 1.0)
+	for m in _materials:
+		var sm := m as ShaderMaterial
+		var was = sm.get_shader_parameter("hand_light")     # null until first set
+		if k > 0.0 or (was != null and float(was) > 0.0):
+			sm.set_shader_parameter("hand_light", k)
+			sm.set_shader_parameter("hand_pos", at)
+
 ## the terrain's current sky ambient and brightness, for entities that light themselves the same way
 func terrain_lighting() -> Dictionary:
 	if _materials.is_empty():

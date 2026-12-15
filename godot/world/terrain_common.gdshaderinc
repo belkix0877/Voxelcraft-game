@@ -11,6 +11,10 @@ uniform float brightness = 0.5;
 // Terrain opts out of the engine's ambient light and adds this itself, scaled by sky exposure, so caves
 // and nights are dark the same way on every renderer (Forward+ and OpenGL/Compatibility).
 uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
+// a light the player holds (a torch, a lava bucket): its level 0..1 (of 15) and where it is
+// (world.set_hand_light, every frame). It lights like block light, fading by one level a block.
+uniform float hand_light = 0.0;
+uniform vec3 hand_pos = vec3(0.0);
 
 varying vec2 lightv;
 varying vec3 world_pos;
@@ -49,6 +53,9 @@ float sky_exposure() {
 // light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
 vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	float b = clamp(lightv.y, 0.0, 1.0);
+	if (hand_light > 0.0) {
+		b = max(b, clamp((hand_light * 15.0 - distance(world_pos, hand_pos)) / 15.0, 0.0, 1.0));
+	}
 	// torches flicker gently
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
 	// the sky lights tops more than sides, sides more than undersides
