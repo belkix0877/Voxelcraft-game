@@ -1,8 +1,17 @@
-Voxelcraft 1.0.0
+Voxelcraft 1.0.1
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
-face their bosses. This is the first full release of the Godot version for Windows and macOS.
+face their bosses, for Windows and macOS.
+
+NEW IN 1.0.1
+------------
+- Faster after moving around: chunks past your render distance are no longer drawn (they used to pile up
+  to three times the work, most visible when looking out from high up).
+- A cleaner horizon: no more dotted patches or grey and dark blocks where the far terrain met the world.
+- A night sky with twinkling stars and a moon with phases; a torch in your hand lights the area; camera
+  shake; a Sort button in every inventory screen; biome names as you enter them; gun casings and smoke.
+- Ambient occlusion is greyed out on OpenGL, where it never had an effect.
 
 GETTING STARTED
 ---------------
@@ -82,7 +91,9 @@ KNOWN LIMITS
 
 PLEASE CHECK IN YOUR PLAY TEST
 ------------------------------
-- The game starts and runs smoothly on your computer (F3 shows the frame rate; Low, Medium and High).
+- The frame rate from high up after flying around, at the settings you tried for 1.0.0 (Low, your
+  Custom 7 chunks, High): it should be noticeably steadier. F3 shows it.
+- The horizon from a hilltop: no dotted patches or grey blocks where the near world meets the far land.
 - On a Mac: Settings -> Graphics -> Graphics API -> "Metal (via Vulkan)" is tried first and only kept if
   it works. Is it faster than OpenGL on your Mac?
 - A controller, if you have one: the button prompts, aiming and menus.
