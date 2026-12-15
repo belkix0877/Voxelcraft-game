@@ -268,6 +268,23 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       no errors and steady node counts; both zips checked (exe + README + WHATS-IN; app + Info.plist 1.0.0).
       Left: the player's play test of 1.0.0.
 
+- [ ] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
+      against the code). Stage 3 promised everything the web version had; these were missed:
+  - [ ] Overworld night sky: twinkling stars (fade at dawn, hidden by rain) and a moon with phases over
+        8 days (the web's 4.0; today only the Skyreach has stars, and the night "moon" is a plain disc).
+  - [ ] Held light: a torch, lantern or lava bucket in your hand lights the blocks around you (web 3.0).
+  - [ ] Camera shake when you're hurt, fire a gun, something explodes, a boss roars or slams, or thunder
+        cracks; off when view bobbing is off (web 5.2). PLAN's event table already claimed it for hurt.
+  - [ ] A Sort button in the inventory (web 3.0).
+  - [ ] The biome's name when you enter a new one (web 3.0).
+  - [ ] Gun casings flicking out of the gun when it fires (web 5.1).
+  - [ ] Light shafts (web 5.0, "considered in stage 5" in 3g): decide and log.
+      Checked and fine: every 0.x "not built yet" item; every sound name resolves to recordings; boss
+      trophies; the tool-about-to-break warning; double-click gather; number-key swaps; the death point
+      (now a map/compass waypoint instead of a pause-menu line). Not ported on purpose: the web's Entity
+      distance setting (creatures despawn at fixed distances and cost < 3 ms, see 5a); browser-only items.
+      Milestones (an old web task) were never built in either version: they stay in the parking lot.
+
 ## Definition of done (100%)
 The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked (except 4e, which
 the player set aside for after 1.0), all tests pass,
@@ -286,9 +303,10 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5d done; 5e audit done | the player's play test |
+| 5 Performance, polish, ship | 5a–5d done; 5e audit done; 5f gaps from the audit | about one round, then the play test |
 
-Overall: about 99% done (2026-12-14). Left: the player's play test of 1.0.0 (and fixes for anything it finds).
+Overall: about 95% done (2026-12-15): the final audit found six web-version features the port missed (5f).
+Left: 5f, a rebuild (1.0.1), then the player's play test.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -326,8 +344,9 @@ Overall: about 99% done (2026-12-14). Left: the player's play test of 1.0.0 (and
 
 ## Resume here
 Stage 5 is on branch claude/intelligent-cerf-3qrdlj: 5a–5d are done and the 5e audit is done (see 5e).
-1.0.0 is built (dist/, gitignored, so a new session rebuilds it with tools/godot_export.sh). Left: the
-player's play test of 1.0.0; fix what it finds, rebuild, then tick 5e and announce 100%.
+1.0.0 is built (dist/, gitignored, so a new session rebuilds it with tools/godot_export.sh). The audit
+found the 5f gaps: do them one at a time (each with a test and a screenshot where it shows), then 1.0.1
+(version, CHANGELOG, WHATS-IN), the build, and the player's play test; then tick 5e/5f and announce 100%.
 Ask the player in the play test: does 1.0.0 start on their Mac (they never confirmed the 0.3.1 launch fix:
 their second crash report came from an old 0.1.0 app), the frame rate on OpenGL vs "Metal (via Vulkan)",
 and, on Windows, whether DirectX 12 works (the export ships without the optional D3D12 Agility SDK files;
