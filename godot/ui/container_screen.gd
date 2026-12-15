@@ -624,6 +624,10 @@ func set_book_open(on: bool) -> void:
 
 ## which recipe of a book entry to use: the first one the inventory can make (or the first one)
 func _entry_recipe(e: Dictionary) -> Dictionary:
+	# the recipe already laid out wins: its ingredients are in the grid, not the inventory, so checking the
+	# inventory alone could switch to another recipe for the same item and empty the grid
+	if not logic.book_recipe.is_empty() and (e.recipes as Array).has(logic.book_recipe):
+		return logic.book_recipe
 	for r in e.recipes:
 		if Crafting.can_craft(r, logic.inv, logic.w):
 			return r

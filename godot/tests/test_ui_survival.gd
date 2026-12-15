@@ -187,6 +187,41 @@ func test_recipe_book_recipe_stays() -> String:
 	m.set_slot(_r("grid", 1), null)
 	m.click(_r("out"), Logic.LEFT)
 	if m.inv.count(Blocks.LOG) != 2: return "refilled a hand-arranged grid"
+	# taking the result with a number key refills too
+	m.cursor = null
+	m.return_items()
+	m.fill_recipe(planks)
+	var hot := -1
+	for i in 9:
+		if m.inv.slots[i] == null: hot = i
+	if hot < 0: return "no free hotbar slot for the test"
+	if not m.swap_hotbar(_r("out"), hot): return "number key didn't take the result"
+	if m.result.is_empty(): return "number-key craft didn't lay the recipe out again"
+	return ""
+
+## clicking a recipe again keeps the one laid out, even when the inventory alone can't make it any more (an
+## item with several recipes, e.g. planks, used to switch recipe and empty the grid)
+func test_recipe_book_click_again_keeps_recipe() -> String:
+	var inv := Inventory.new()
+	inv.add(Blocks.LOG, 1)
+	_open("inventory", inv)
+	var c = ui.container
+	c.set_book_open(true)
+	await _frames(1)
+	var entry: Dictionary = {}
+	for e in c.book_entries:
+		if int(e.id) == Blocks.PLANKS: entry = e
+	if entry.is_empty():
+		ui.close_container()
+		return "no planks in the book"
+	var first: String = c.use_book_entry(entry)
+	var second: String = c.use_book_entry(entry)
+	var in_grid := 0
+	for s in c.logic.grid:
+		if s != null: in_grid += int(s.count)
+	ui.close_container()
+	if first != "" or second != "": return "clicks failed: '%s', '%s'" % [first, second]
+	if in_grid != 1: return "second click left %d logs in the grid" % in_grid
 	return ""
 
 func test_armor_slot_rejects_wrong_items() -> String:

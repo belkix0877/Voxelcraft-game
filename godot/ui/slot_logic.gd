@@ -373,6 +373,7 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 			return false
 		inv.slots[n] = Crafting.result_stack(result)
 		Crafting.consume_grid(grid)
+		_refill_from_book()
 		refresh_result()
 		return true
 	if k == "pal":
