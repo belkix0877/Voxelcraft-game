@@ -106,6 +106,10 @@ func test_audio_loaded() -> String:
 			return "sound '%s' has no recording" % name
 	if not audio.takes.has("music"): return "no music"
 	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
+	# 1.0.2 play test: breaking wood was too loud next to the other materials
+	var wood: Array = audio.recording_for("break", {"mat": "wood"})
+	var stone: Array = audio.recording_for("break", {"mat": "stone"})
+	if wood.is_empty() or float(wood[2]) > 0.6 or float(wood[2]) >= float(stone[2]): return "breaking wood is still as loud as stone"
 	return ""
 
 ## a damaged chunk file (huge sizes in its header, or cut short) is ignored, not trusted

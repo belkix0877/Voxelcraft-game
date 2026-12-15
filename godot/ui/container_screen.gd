@@ -58,8 +58,8 @@ var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels
 var _opened_frame := -1
 var vcursor: VirtualCursor             # the controller's pointer
 var pad_hints: Control                 # the controller's button hints under the window
-const BOOK_HINT := "Click a recipe to lay it out.\nShift-click for as many as you can."
-const BOOK_HINT_PAD := "{take} on a recipe lays it out.\n{quick_move} for as many as you can."
+const BOOK_HINT := "Click a recipe to lay it out, again for more.\nShift-click for as many as you can."
+const BOOK_HINT_PAD := "{take} on a recipe lays it out, again for more.\n{quick_move} for as many as you can."
 var _pad_was_active := false
 
 # creative palette
@@ -651,7 +651,7 @@ func use_book_entry(e: Dictionary, all := false) -> String:
 	var r := _entry_recipe(e)
 	var err := logic.fill_recipe(r, all)
 	if err == "":
-		book_status.text = "%s laid out." % Data.name_of(int(e.id))
+		book_status.text = "%s laid out.\nIt stays while you have the ingredients." % Data.name_of(int(e.id))
 		book_status.remove_theme_color_override("font_color")
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:

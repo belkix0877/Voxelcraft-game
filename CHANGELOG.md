@@ -3,6 +3,14 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.3** (from the 1.0.2 play test):
+  - **Quieter weather and wood:** rain is about half as loud, storms add less wind, thunder is softer,
+    and breaking wood no longer stands out over every other block.
+  - **Climbing out of water:** swim into a bank while holding jump and you hop out, even when the bank's top
+    is level with the water (you used to bob just below the edge).
+  - **Recipe book:** a recipe stays laid out after you take the result, as long as you have the
+    ingredients. Click it again to add another set, or shift-click the result to craft everything at once
+    (all your logs into planks in one go).
 - **1.0.2:**
   - **Fixed a crash** a few minutes into a new world (often while a menu was open). New land is built on
     several processor cores at once, and they could trip over each other reading the table of how many

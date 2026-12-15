@@ -132,7 +132,7 @@ func update(dt: float, simulating: bool) -> void:
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.9})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky

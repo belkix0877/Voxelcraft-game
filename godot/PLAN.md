@@ -484,9 +484,9 @@ the crash). `main` on GitHub was fast-forwarded to this branch at the player's r
 **1.0.2 play test (2026-12-15, ~11 min, Survival):** no crash, clean log (0 `_ref` errors); the crash fix
 holds. No screenshots; horizon not checked. Frame rate: "mid-high" 12–18 fps, Medium 22–30 (matches the
 bench: Medium is below the 30 floor, so 6b stays first in Stage 6). The player's findings, to fix in 1.0.3:
-- [ ] Rain/weather sound and breaking wood are too loud.
-- [ ] Can't climb out of water onto a block whose top is at water level (jumping in the water).
-- [ ] Recipe book: clicking a recipe fills one craft only, and the recipe leaves the grid after taking the
+- [x] Rain/weather sound and breaking wood are too loud. (1.0.3: rain −6 dB, less storm wind, thunder 0.6, break_wood ×0.55)
+- [x] Can't climb out of water onto a block whose top is at water level (jumping in the water).
+- [x] Recipe book: clicking a recipe fills one craft only, and the recipe leaves the grid after taking the
       result, so logs → planks needs one click per log. Wanted: craft all (e.g. shift-click) and the recipe
       staying in the grid while ingredients last.
 Later stages: "too pixelly" → anti-aliasing (TAA / FXAA / SMAA / MSAA, whatever each renderer allows) and

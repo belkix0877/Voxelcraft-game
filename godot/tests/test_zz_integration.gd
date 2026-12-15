@@ -141,6 +141,38 @@ func test_play_a_world() -> String:
 	await _frames(3)
 	var off = tm.get_shader_parameter("hand_light")
 	if off != null and float(off) != 0.0: return "the hand light stayed on after putting the torch away"
+	# 1.0.2 play test: swimming into a bank whose top is level with the water, holding forward and jump,
+	# climbs out (it used to bob just below the edge forever). A basin in the air: pool x in [bx-3, bx], bank
+	# x in [bx+1, bx+3], water and bank tops both at by + 2.
+	var bx := gx
+	var bz := gz
+	var by := gy + 8
+	for x in range(bx - 4, bx + 4):
+		for z in range(bz - 2, bz + 3):
+			for y in range(by, by + 6):
+				var id := Blocks.AIR
+				if y == by or x == bx - 4 or z == bz - 2 or z == bz + 2:
+					id = Blocks.STONE if y <= by + 1 else Blocks.AIR
+				elif y == by + 1:
+					id = Blocks.WATER if x <= bx else Blocks.STONE
+				main.world.set_block(x, y, z, id)
+	await _frames(5)
+	p.spawn_at(Vector3(bx - 1.5, by + 1.0, bz + 0.5))
+	p.yaw = -PI / 2.0   # facing +x, the bank
+	p.pitch = 0.0
+	await _frames(10)
+	if not p.in_water: return "the swim test didn't start in water at %s" % p.position
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	var out := false
+	for i in 240:
+		await _frames(1)
+		if p.on_ground and p.position.x > bx + 1.0 and p.position.y >= by + 2.0 - 0.01:
+			out = true
+			break
+	Input.action_release("move_forward")
+	Input.action_release("jump")
+	if not out: return "couldn't climb out of the water onto the bank: at %s" % p.position
 	# save and quit
 	Game.quit_to_menu()
 	await _frames(10)

@@ -146,6 +146,49 @@ func test_crafting_result_consumes_grid() -> String:
 	if m.click(_r("out"), Logic.LEFT): return "placed into the result"
 	return ""
 
+## 1.0.2 play test: a recipe from the book left the grid after one craft, so turning many logs into planks
+## took one book click per log. The recipe now stays laid out while ingredients last, clicking it again adds
+## a set, and shift-taking the result crafts everything the inventory has.
+func test_recipe_book_recipe_stays() -> String:
+	var m := _logic()
+	m.inv.add(Blocks.LOG, 5)
+	# the book's log → planks recipe: the one whose layout, made from logs, gives planks
+	var planks := {}
+	for r in Crafting.recipes_for(2):
+		if not planks.is_empty() or not Crafting.can_craft(r, m.inv, 2):
+			continue
+		var g := []
+		g.resize(4)
+		g.fill(null)
+		var cells := Crafting.recipe_layout(r, 2)
+		for i in cells.size():
+			if cells[i] != null: g[i] = Items.mk_stack(Crafting.first_id(cells[i]), 1)
+		if int(Crafting.match_recipe(g, 2).get("id", -1)) == Blocks.PLANKS:
+			planks = r
+	if planks.is_empty(): return "no planks recipe in the book"
+	if m.fill_recipe(planks) != "": return "fill failed"
+	if m.click(_r("out"), Logic.LEFT) == false or _count(m.cursor) != 4: return "take one craft: %s" % [m.cursor]
+	if m.inv.count(Blocks.LOG) != 3 or m.result.is_empty(): return "recipe didn't stay laid out: %d logs left, result %s" % [m.inv.count(Blocks.LOG), m.result]
+	# clicking the recipe again adds a set
+	if m.fill_recipe(planks) != "": return "second fill failed"
+	var in_grid := 0
+	for s in m.grid: in_grid += _count(s)
+	if in_grid != 2 or m.inv.count(Blocks.LOG) != 2: return "second click: %d in the grid, %d left" % [in_grid, m.inv.count(Blocks.LOG)]
+	m.cursor = null
+	# shift-taking the result crafts every log: 2 in the grid + 2 in the inventory = 16 planks
+	m.take_result(true)
+	if m.inv.count(Blocks.LOG) != 0 or m.inv.count(Blocks.PLANKS) != 16: return "shift-craft: %d planks, %d logs left" % [m.inv.count(Blocks.PLANKS), m.inv.count(Blocks.LOG)]
+	for s in m.grid:
+		if s != null: return "grid not empty after crafting everything"
+	# a grid the player arranged by hand isn't refilled from the book
+	m.inv.add(Blocks.LOG, 3)
+	m.fill_recipe(planks)
+	m.set_slot(_r("grid", 1), Items.mk_stack(Blocks.DIRT, 1))
+	m.set_slot(_r("grid", 1), null)
+	m.click(_r("out"), Logic.LEFT)
+	if m.inv.count(Blocks.LOG) != 2: return "refilled a hand-arranged grid"
+	return ""
+
 func test_armor_slot_rejects_wrong_items() -> String:
 	var m := _logic()
 	m.cursor = Items.mk_stack(Blocks.DIRT, 1)

@@ -197,6 +197,10 @@ func _perf__physics_process(dt: float) -> void:
 		vel.y -= g * 0.22 * dt
 		if jump: vel.y = min(vel.y + 26.0 * dt, 3.4)
 		vel.y = max(vel.y, -3.0)
+		# swimming into a wall at the surface while holding jump hops you out: floating only lifts the feet
+		# about 0.6 below the water's top, so a bank level with the water could never be climbed onto
+		if jump and hit_wall and not _liquid_at(position + Vector3(0, 1.0, 0)):
+			vel.y = maxf(vel.y, pf("waterExitVelocity", 6.0))
 	else:
 		vel.y = max(vel.y - g * dt, -pf("terminalVelocity", 40.0))
 		# coyote time: a moment after walking off a ledge still counts as standing
