@@ -332,6 +332,12 @@ Rules that follow from it:
   Medium, dedicated GPUs get High. Ultra is only picked by hand, or for clearly high-end GPUs. (Today
   `Settings.auto_preset_for` picks only Low for Intel/software graphics and Medium for everything else.)
 
+**Reference machine (the player, 2026-12-15):** their 2019 Intel MacBook Pro (Iris Plus 655, OpenGL). In the
+1.0.0 play test Low ran at about 60 fps in normal play and Medium-like settings at 29–40. Targets on it:
+**Low holds 60 fps everywhere** (including from high up after flying — the cause fixed in 1.0.1) and **Medium
+stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is stricter than the table's
+30 fps floor for Low, and wins where they differ.
+
 - [ ] **6a Measure each preset against its targets**: frame time per preset with a fixed fly-over route
       (the 5a bench script plus the 1.0.0 play-test views from high up), on llvmpipe and on the player's Mac;
       log ms per preset in Performance notes. Check the 2× step between neighbouring presets.
@@ -341,6 +347,52 @@ Rules that follow from it:
       dedicated, old vs current); Ultra only for clearly high-end GPUs. Tests for the name rules.
 - [ ] **6d Ultra at 120 fps**: nothing on Ultra that can't scale with the GPU (no CPU-bound per-frame work that
       grows with the settings); the frame cap and V-Sync left to the player.
+
+### Stage 7 — Optimization  ← planned
+Measure before and after each one (frame time on the reference machine and the llvmpipe bench).
+- [ ] **7a** Texture arrays and compressed textures.
+- [ ] **7b** Greedy meshing.
+- [ ] **7c** Cave / occlusion culling.
+- [ ] **7d** Draw-call batching.
+- [ ] **7e** Mob and particle LOD.
+- [ ] **7f** Shadow caching.
+- [ ] **7g** Shader pre-caching (no hitch the first time something is drawn).
+- [ ] **7h** Faster parallel world generation.
+
+### Stage 8 — Graphics settings  ← planned
+- [ ] **8a** Sharpening with render scale, so a lower scale isn't blurry.
+- [ ] **8b** Texture filtering (Crisp / Balanced / Smooth) and anisotropic filtering, so distant blocks
+      aren't pixely or noisy.
+- [ ] **8c** Anti-aliasing (only what the renderer in use supports).
+- [ ] **8d** Colour look, exposure, water quality, shadow distance and softness.
+- [ ] **8e** Detail distance, particle and cloud quality, a battery saver.
+
+### Stage 9 — High / Ultra visual tier  ← planned
+As close as possible to a shaded, modded voxel look, with original art and shaders only. Low and Medium stay
+performance-first, and each tier keeps its fps targets (Stage 6).
+- [ ] **9a** Detailed textures with normal and roughness maps.
+- [ ] **9b** Reflective water.
+- [ ] **9c** Warm lighting and soft shadows.
+- [ ] **9d** Waving foliage.
+- [ ] **9e** Bloom and colour grading.
+- [ ] **9f** Volumetric light where Forward+ allows (the light-shafts decision of 2026-12-15 is revisited here).
+
+### Stage 10 — Detailed models  ← planned
+- [ ] **10a** Animals, monsters and the player: more parts, 32 px shaded skins, better animation.
+- [ ] **10b** Items and guns: real parts, visible attachments, reload and inspect animations.
+- [ ] **10c** LOD for distance.
+- [ ] **10d** Before/after screenshots for the player's approval.
+
+### Stage 11 — Audio  ← planned
+- [ ] **11a** Real recordings for every remaining synthesized sound, and surface-based footsteps.
+- [ ] **11b** Creature calls.
+- [ ] **11c** Real music tracks per area and boss, with crossfades.
+- [ ] **11d** Layered ambience, a better mix, and separate volume sliders.
+- [ ] **11e** CC0 / CC-BY sources only, credited.
+
+**Order (the player, 2026-12-15):** finish 1.0.1 and the play test first, then 6 → 7 → 8 → 9 → 10 → 11.
+Measuring and optimizing come before the heavier visuals and models, so new art doesn't push the reference
+machine below its targets.
 
 ## Definition of done (100%)
 The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked (except 4e, which
@@ -362,6 +414,11 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
 | 5 Performance, polish, ship | 5a–5d, 5f done; 5e waits for the 1.0.1 play test | the 1.0.1 build, then the play test |
 | 6 Graphics tiers | planned (6a–6d), preset targets set by the player | about two rounds after the play test |
+| 7 Optimization | planned (7a–7h) | about three rounds |
+| 8 Graphics settings | planned (8a–8e) | about two rounds |
+| 9 High/Ultra visual tier | planned (9a–9f) | about three rounds |
+| 10 Detailed models | planned (10a–10d) | about three rounds |
+| 11 Audio | planned (11a–11e) | about two rounds |
 
 Overall: about 95% done (2026-12-15): the final audit found six web-version features the port missed (5f).
 Left: 5f, a rebuild (1.0.1), then the player's play test.
