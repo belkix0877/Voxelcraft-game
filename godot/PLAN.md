@@ -479,7 +479,19 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
 creating a world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1
 crash"; 170 tests pass and the 5-minute soak (seed 11) ended clean with no `_ref` errors. Version is 1.0.2;
 next: export templates, build, then the player's play test of 1.0.2 (the 1.0.1 play test never got past
-the crash). `main` on GitHub was fast-forwarded to this branch at the player's request. Running Godot from Claude Code's sandbox on the Mac needs
+the crash). `main` on GitHub was fast-forwarded to this branch at the player's request.
+
+**1.0.2 play test (2026-12-15, ~11 min, Survival):** no crash, clean log (0 `_ref` errors); the crash fix
+holds. No screenshots; horizon not checked. Frame rate: "mid-high" 12–18 fps, Medium 22–30 (matches the
+bench: Medium is below the 30 floor, so 6b stays first in Stage 6). The player's findings, to fix in 1.0.3:
+- [ ] Rain/weather sound and breaking wood are too loud.
+- [ ] Can't climb out of water onto a block whose top is at water level (jumping in the water).
+- [ ] Recipe book: clicking a recipe fills one craft only, and the recipe leaves the grid after taking the
+      result, so logs → planks needs one click per log. Wanted: craft all (e.g. shift-click) and the recipe
+      staying in the grid while ingredients last.
+Later stages: "too pixelly" → anti-aliasing (TAA / FXAA / SMAA / MSAA, whatever each renderer allows) and
+upscaling (AMD FSR; Godot 4.3 has no NVIDIA DLSS) go into 8a/8c; "improve the design overall" → Stages 9–10
+(ask the player what bothers them most first). Running Godot from Claude Code's sandbox on the Mac needs
 `HOME=<scratch dir>` (else it crashes writing user:// logs, and tests would write into the player's saves).
 
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
