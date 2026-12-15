@@ -288,7 +288,11 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
         Done: `player/camera_shake.gd` (the web's trauma model: added by player_hurt and the gun_*, boom,
         roar and thunder sounds, explosions and roars by distance; decays 1.5/s; offset ∝ trauma²),
         applied in Player._process after the view is placed. Test: test_core.
-  - [ ] A Sort button in the inventory (web 3.0).
+  - [x] A Sort button in the inventory (web 3.0).
+        Done: `Inventory.sort()` (the web's rules: the 27 slots above the hotbar merged into full stacks,
+        then blocks, tools and weapons, armor, food, the rest; by id, bigger stacks first; wear and gun
+        fields kept); the button in the inventory's title bar and on the INVENTORY row of the other
+        screens. Tests: test_items, test_ui_survival.
   - [ ] The biome's name when you enter a new one (web 3.0).
   - [ ] Gun casings flicking out of the gun when it fires (web 5.1).
   - [ ] Light shafts (web 5.0, "considered in stage 5" in 3g): decide and log.

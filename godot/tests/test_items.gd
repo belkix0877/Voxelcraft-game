@@ -138,3 +138,38 @@ func test_block_drops() -> String:
 				for pair in Items.block_drops(i, 7, r, null):
 					if int(pair[0]) <= 0: return "rule %s gives id 0" % d
 	return ""
+
+## 5f: Sort merges the stacks above the hotbar and orders them blocks, tools, armor, food, the rest
+func test_inventory_sort() -> String:
+	var inv := Inventory.new()
+	var bread := int(Data.item_ids.BREAD)
+	var stick := int(Data.item_ids.STICK)
+	var pick := -1
+	for id in Data.items:
+		if String(Data.items[id].get("tool", {}).get("type", "")) == "pickaxe":
+			pick = int(id)
+			break
+	inv.slots[0] = Items.mk_stack(stick, 3)                  # the hotbar stays put
+	inv.slots[10] = Items.mk_stack(bread, 5)
+	inv.slots[12] = Items.mk_stack(Blocks.DIRT, 40)
+	inv.slots[20] = Items.mk_stack(pick, 1, 17)
+	inv.slots[25] = Items.mk_stack(Blocks.DIRT, 40)
+	inv.slots[30] = Items.mk_stack(stick, 7)
+	inv.slots[33] = Items.mk_stack(Blocks.STONE, 2)
+	if not inv.sort(): return "sort reported no change"
+	var got := []
+	for i in range(9, 16):
+		var s = inv.slots[i]
+		got.append("-" if s == null else "%d×%d" % [int(s.id), int(s.count)])
+	# blocks by id (dirt merged to 64 + 16), then the pickaxe, then bread, then sticks
+	var blocks := [[Blocks.DIRT, 64], [Blocks.DIRT, 16], [Blocks.STONE, 2]]
+	blocks.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] > b[1]))
+	var want := []
+	for b in blocks: want.append("%d×%d" % b)
+	want.append_array(["%d×1" % pick, "%d×5" % bread, "%d×7" % stick, "-"])
+	if got != want: return "sorted %s, want %s" % [got, want]
+	if int(inv.slots[12].get("dur", -1)) != 17: return "the pickaxe lost its wear"
+	if int(inv.slots[0].count) != 3 or int(inv.slots[0].id) != stick: return "the hotbar moved"
+	if inv.count(Blocks.DIRT) != 80: return "dirt count changed"
+	if inv.sort(): return "sorting a sorted inventory reported a change"
+	return ""

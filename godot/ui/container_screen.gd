@@ -253,6 +253,8 @@ func _build_window() -> void:
 	close_button.pressed.connect(func() -> void:
 		W.click()
 		close_requested.emit())
+	if logic.kind == "inventory":
+		head.add_child(_sort_button())
 	head.add_child(close_button)
 
 	match logic.kind:
@@ -270,12 +272,36 @@ func _build_window() -> void:
 			v.add_child(trades)
 	if logic.kind != "inventory":
 		v.add_child(W.spacer(2))
-		v.add_child(W.label("INVENTORY", "FieldLabel"))
+		var inv_row := W.hbox(8)
+		inv_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var inv_label := W.label("INVENTORY", "FieldLabel")
+		inv_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inv_label.size_flags_vertical = Control.SIZE_SHRINK_END
+		inv_row.add_child(inv_label)
+		inv_row.add_child(_sort_button())
+		v.add_child(inv_row)
 	else:
 		v.add_child(W.spacer(6))
 	v.add_child(_slot_grid("inv", 9, 27))
 	v.add_child(W.spacer(4))
 	v.add_child(_slot_grid("inv", 0, 9))
+
+## Sort: tidies the inventory above the hotbar (Inventory.sort)
+func _sort_button() -> Button:
+	var b := Button.new()
+	b.name = "Sort"
+	b.text = "Sort"
+	b.tooltip_text = "Stack and sort your inventory (the hotbar stays as it is)"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 30 if logic.kind != "inventory" else 36)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 14)
+	_pad_styles(b, "Button", 12, 4)
+	b.pressed.connect(func() -> void:
+		W.click()
+		if logic.inv.sort():
+			logic.inv.changed())
+	return b
 
 ## survival inventory: armor column, a stats card, and the 2×2 crafting grid
 func _build_inventory_top() -> Control:

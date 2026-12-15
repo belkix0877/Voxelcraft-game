@@ -254,6 +254,28 @@ func test_open_and_close_returns_items() -> String:
 	if Game.state != Game.State.PLAYING: return "escape did not close"
 	return ""
 
+## 5f: the Sort button sits in the inventory's title bar and on the INVENTORY row of other screens
+func test_sort_button() -> String:
+	var inv := Inventory.new()
+	inv.slots[30] = Items.mk_stack(Blocks.STONE, 5)
+	inv.slots[31] = Items.mk_stack(Blocks.STONE, 5)
+	_open("inventory", inv)
+	await _frames(2)
+	var b := ui.container.find_child("Sort", true, false) as Button
+	if b == null or not b.is_visible_in_tree(): return "no Sort button on the inventory"
+	b.pressed.emit()
+	await _frames(1)
+	if inv.slots[9] == null or int(inv.slots[9].count) != 10 or inv.slots[30] != null: return "Sort didn't tidy: %s" % [inv.slots.slice(9, 12)]
+	ui.close_container()
+	var chest := []
+	chest.resize(27)
+	_open("chest", inv, {"slots": chest})
+	await _frames(2)
+	b = ui.container.find_child("Sort", true, false) as Button
+	if b == null or not b.is_visible_in_tree(): return "no Sort button on the chest screen"
+	ui.close_container()
+	return ""
+
 func test_screen_clicks_and_refresh() -> String:
 	var inv := Inventory.new()
 	inv.slots[0] = Items.mk_stack(Blocks.PLANKS, 4)

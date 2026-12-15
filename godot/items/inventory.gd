@@ -62,6 +62,54 @@ func add_stack(stack):
 	rest.count = left
 	return rest
 
+## Sort (the inventory screens' button, as in the web version): the 27 slots above the hotbar are merged
+## into full stacks and ordered blocks, then tools and weapons, armor, food and the rest; by id, bigger stacks
+## first. The hotbar stays as it is. Returns whether anything moved.
+func sort() -> bool:
+	var before := str(slots)
+	var items := []
+	for i in range(HOTBAR, slots.size()):
+		if slots[i] != null:
+			items.append(slots[i])
+			slots[i] = null
+	var merged := []
+	for s in items:
+		var mx := Items.max_stack(int(s.id))
+		if mx > 1:
+			for m in merged:
+				if int(s.count) <= 0:
+					break
+				if int(m.id) == int(s.id) and int(m.count) < mx:
+					var t: int = mini(int(s.count), mx - int(m.count))
+					m.count = int(m.count) + t
+					s.count = int(s.count) - t
+		if int(s.count) > 0:
+			merged.append(s)
+	merged.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ca := sort_group(int(a.id))
+		var cb := sort_group(int(b.id))
+		if ca != cb:
+			return ca < cb
+		if int(a.id) != int(b.id):
+			return int(a.id) < int(b.id)
+		return int(a.count) > int(b.count))
+	for i in merged.size():
+		slots[HOTBAR + i] = merged[i]
+	return str(slots) != before
+
+## 0 blocks, 1 tools and weapons, 2 armor, 3 food, 4 everything else
+static func sort_group(id: int) -> int:
+	if Data.is_block(id):
+		return 0
+	var it: Dictionary = Data.items.get(id, {})
+	if it.has("tool") or it.has("dmg"):
+		return 1
+	if it.has("armor"):
+		return 2
+	if it.has("food"):
+		return 3
+	return 4
+
 ## how many of this id would still fit
 func room(id: int) -> int:
 	var mx := Items.max_stack(id)
