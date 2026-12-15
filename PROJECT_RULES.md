@@ -54,7 +54,7 @@
 | `open_container` / `container_closed` | interaction / UI | UI / (nothing yet) | `{kind, inv, creative, data}` / `{kind}` |
 | `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, map screen | UI, compass, minimap, navigation | `{nav}`, `{pos}` |
 | `player_damage` | mobs, bosses, bolts | `player/survival.gd` | `{amount, cause, ...}` |
-| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, navigation | `{amount}`, `{cause, at, kept}` |
+| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation | `{amount}`, `{cause, at, kept}` |
 | `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view | small payloads |
 | `crosshair_on_mob` | interaction | pad (aim assist) | `{on}` |
 | `mob_killed` | mob manager | dimensions (bosses) | `{type, pos, by_player}` |
@@ -62,7 +62,7 @@
 | `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) | `{type}` / `{dim}` |
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
 | `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
-| `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad | `{name, pos?, vol?, pitch?, mat?}` |
+| `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?}` |
 | `vfx_burst` | interaction, weapons | `entities/chips.gd` | position, tile, count |
 | `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |
 | `input_device_changed` / `pad_connection` | pad | UI | `{pad, family}` / `{device, connected, name}` |

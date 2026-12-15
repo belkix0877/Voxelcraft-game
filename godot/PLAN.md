@@ -283,8 +283,11 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
         light-giving block one level below its placed light: a torch 13; a lava bucket 10; Godot has no
         lantern block); the first-person arm, the held item and the third-person body are lit by it too.
         Test: test_zz_integration.
-  - [ ] Camera shake when you're hurt, fire a gun, something explodes, a boss roars or slams, or thunder
+  - [x] Camera shake when you're hurt, fire a gun, something explodes, a boss roars or slams, or thunder
         cracks; off when view bobbing is off (web 5.2). PLAN's event table already claimed it for hurt.
+        Done: `player/camera_shake.gd` (the web's trauma model: added by player_hurt and the gun_*, boom,
+        roar and thunder sounds, explosions and roars by distance; decays 1.5/s; offset ∝ trauma²),
+        applied in Player._process after the view is placed. Test: test_core.
   - [ ] A Sort button in the inventory (web 3.0).
   - [ ] The biome's name when you enter a new one (web 3.0).
   - [ ] Gun casings flicking out of the gun when it fires (web 5.1).

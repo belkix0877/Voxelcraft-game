@@ -41,6 +41,7 @@ var _sneak_toggle := false
 var _last_jump_ms := 0
 var _eye_smooth := EYE
 var P := {}
+var shake: CameraShake
 
 func _ready() -> void:
 	P = Data.tables.get("player", {})
@@ -51,6 +52,12 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	Events.on("setting_changed", _on_setting)
+	shake = CameraShake.new(func() -> Vector3: return global_position)
+
+func _exit_tree() -> void:
+	Events.off("setting_changed", _on_setting)
+	if shake != null:
+		shake.stop()
 
 func _on_setting(d: Dictionary) -> void:
 	if d.key == "fov":
@@ -277,6 +284,11 @@ func _process(dt: float) -> void:
 		camera.global_position = eye + away * dist
 		if view_mode == 2:
 			camera.rotation = Vector3(-pitch, yaw + PI, 0)
+	# hits, gunfire, explosions, roars and thunder shake the view a little (not with view bobbing off)
+	var sk := shake.step(dt)
+	if sk != Vector4.ZERO:
+		camera.rotation += Vector3(sk.y, sk.x, 0.0)
+		camera.global_position += camera.global_basis * Vector3(sk.z, sk.w, 0.0)
 	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if (sprinting or (not board.is_empty() and float(board.speed) > 7.0)) else 1.0) * zoom
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
 

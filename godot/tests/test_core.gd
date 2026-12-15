@@ -163,3 +163,38 @@ func test_sky_moon_phases_and_material() -> String:
 	m.sky_cover = null
 	if float(m.get_shader_parameter("cover_alpha")) != 0.0: return "cover still shows after removal"
 	return ""
+
+## 5f: camera shake: hurt, guns, explosions (by distance), roars and thunder add trauma, which decays;
+## view bobbing off keeps the camera still
+func test_camera_shake() -> String:
+	var bob = Settings.get_value("view_bobbing")
+	Settings.set_value("view_bobbing", true)
+	var cs := CameraShake.new(func() -> Vector3: return Vector3.ZERO)
+	var err := ""
+	Events.emit_event("player_hurt", {"amount": 4.0, "cause": "test"})
+	if absf(cs.trauma - 0.35) > 0.001: err = "hurt for 4 gave trauma %.3f, want 0.35" % cs.trauma
+	if err == "" and cs.step(0.016) == Vector4.ZERO: err = "no offset while shaking"
+	cs.trauma = 0.0
+	Events.emit_event("sfx", {"name": "gun_scatter", "vol": 1.0})
+	if err == "" and absf(cs.trauma - 0.225) > 0.001: err = "scattergun gave %.3f, want 0.225" % cs.trauma
+	cs.trauma = 0.0
+	Events.emit_event("sfx", {"name": "boom", "pos": Vector3(100, 0, 0)})
+	if err == "" and cs.trauma != 0.0: err = "an explosion 100 blocks away shook the camera"
+	Events.emit_event("sfx", {"name": "boom", "pos": Vector3(3, 0, 0)})
+	if err == "" and cs.trauma < 0.4: err = "an explosion 3 blocks away barely shook (%.2f)" % cs.trauma
+	Events.emit_event("sfx", {"name": "thunder"})
+	Events.emit_event("sfx", {"name": "roar"})
+	if err == "" and cs.trauma != 1.0: err = "trauma should cap at 1 (%.2f)" % cs.trauma
+	# view bobbing off: no movement, but the trauma still wears off
+	Settings.set_value("view_bobbing", false)
+	if err == "" and cs.step(0.016) != Vector4.ZERO: err = "shook with view bobbing off"
+	Settings.set_value("view_bobbing", true)
+	for i in 70:
+		cs.step(0.016)
+	if err == "" and cs.trauma > 0.0: err = "trauma didn't wear off (%.2f)" % cs.trauma
+	if err == "" and cs.step(0.016) != Vector4.ZERO: err = "still shaking after it wore off"
+	cs.stop()
+	Events.emit_event("player_hurt", {"amount": 4.0, "cause": "test"})
+	if err == "" and cs.trauma != 0.0: err = "still listening after stop()"
+	Settings.set_value("view_bobbing", bob)
+	return err
