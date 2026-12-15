@@ -248,6 +248,49 @@ func test_thread_safe() -> String:
 	return ""
 
 
+## 1.0.1 crashed on the player's Mac: generation workers indexed a read-only const Array (FLORA). Godot 4.3
+## copies each element of a read-only Array into one scratch slot shared by every reader, so parallel reads
+## freed inner arrays still in use (Array::_ref errors, then heap corruption). Many forest chunks at once
+## hit those lookups thousands of times; before the fix this crashed or produced chunks that differ.
+func test_thread_safe_forest() -> String:
+	var at := _find_biome(gen, [WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA])
+	var cx0 := floori(at.x / 16.0)
+	var cz0 := floori(at.y / 16.0)
+	var out: Array[Chunk] = []
+	for dz in range(-4, 4):
+		for dx in range(-4, 4):
+			out.append(Chunk.new(cx0 + dx, cz0 + dz))
+	for round_i in 3:
+		var task := func(i: int) -> void: gen.generate(out[i])
+		var id := WorkerThreadPool.add_group_task(task, out.size())
+		WorkerThreadPool.wait_for_group_task_completion(id)
+		for c in out:
+			var ref := _chunk(gen, c.cx, c.cz)
+			if ref.blocks != c.blocks or ref.meta != c.meta: return "threaded chunk (%d, %d) differs" % [c.cx, c.cz]
+	return ""
+
+
+## scripts that run on worker threads must not hold const Arrays: indexing one is a data race in Godot 4.3
+## (see test_thread_safe_forest). Packed arrays and const Dictionaries read by key are safe. The allowed
+## ones are only ever read on the main thread.
+const WORKER_SCRIPTS := ["res://world/world_gen.gd", "res://world/structures.gd", "res://world/chunk_mesher.gd",
+	"res://world/light.gd", "res://world/dim_gen_ember.gd", "res://world/dim_gen_sky.gd", "res://world/web_noise.gd",
+	"res://world/chunk.gd", "res://world/blocks.gd", "res://world/map_colors.gd", "res://world/save.gd",
+	"res://world/far_terrain.gd", "res://world/world_map.gd"]
+const MAIN_THREAD_ONLY := {"Structures.PROFESSIONS": "read only by tests", "WebNoise.GRAD": "copied in _init",
+	"WorldGen.BIOME_NAMES": "main.gd biome_name, for the HUD"}
+
+func test_worker_tables_not_read_only() -> String:
+	if not (gen.get("_flora") is PackedFloat32Array): return "WorldGen._flora should be a PackedFloat32Array"
+	for path in WORKER_SCRIPTS:
+		var s: Script = load(path)
+		var consts := s.get_script_constant_map()
+		for k in consts:
+			if typeof(consts[k]) == TYPE_ARRAY and not MAIN_THREAD_ONLY.has("%s.%s" % [s.get_global_name(), k]):
+				return "%s has a const Array %s that worker threads may index" % [path, k]
+	return ""
+
+
 func test_timing() -> String:
 	_chunk(gen, 100, 100)   # warm up
 	var t0 := Time.get_ticks_usec()

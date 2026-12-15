@@ -40,6 +40,7 @@ func _init(seed_value: int) -> void:
 	world_seed = seed_value
 	gen = WorldGen.new(seed_value)
 	max_jobs = max(2, OS.get_processor_count() - 1)
+	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
 
 func _ready() -> void:
 	var atlas: Texture2D = load("res://assets/textures/atlas.png")
@@ -355,11 +356,12 @@ func _start_mesh(c: Chunk) -> void:
 		for dx in range(-1, 2):
 			nine.append(chunks.get(Vector2i(c.cx + dx, c.cz + dz)))
 	_jobs += 1
-	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent), urgent, "mesh chunk")
+	# the options are copied here: a settings change replaces mesh_opts on the main thread while jobs run
+	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, mesh_opts.duplicate()), urgent, "mesh chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
-func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool) -> void:
-	var arrays := ChunkMesher.new(nine, mesh_opts).build()
+func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:
+	var arrays := ChunkMesher.new(nine, opts).build()
 	_mutex.lock()
 	if urgent:
 		_done.push_front(["mesh", c, arrays, seq])

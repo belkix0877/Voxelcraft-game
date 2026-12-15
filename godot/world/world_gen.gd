@@ -89,19 +89,23 @@ const CAVE_GX := 5            # grid points across a chunk (0,4,8,12,16)
 const CAVE_GY := 33           # grid points up the chunk (0..128)
 const LAVA_LEVEL := 8         # cave air at or below this becomes lava
 
-# per biome: [trees per grid cell, bushes per cell, fallen logs, boulders, tall grass, flowers]
-const FLORA := [
-	[0.0, 0.0, 0.0, 0.0, 0.0, 0.0],          # ocean
-	[0.0, 0.0, 0.0, 0.0, 0.0, 0.0],          # beach
-	[0.05, 0.07, 0.004, 0.006, 0.30, 0.035],  # plains
-	[0.72, 0.14, 0.03, 0.01, 0.14, 0.012],    # forest
-	[0.0, 0.0, 0.0, 0.0, 0.0, 0.0],          # desert (cacti + dead bushes in the plant pass)
-	[0.10, 0.03, 0.004, 0.012, 0.02, 0.0],    # snowy tundra
-	[0.14, 0.05, 0.004, 0.05, 0.06, 0.006],   # mountains
-	[0.66, 0.08, 0.025, 0.006, 0.16, 0.02],   # birch forest
-	[0.62, 0.08, 0.035, 0.03, 0.07, 0.003],   # taiga
-	[0.0, 0.0, 0.0, 0.0, 0.02, 0.0],         # river
-]
+# per biome, 6 values each: trees per grid cell, bushes per cell, fallen logs, boulders, tall grass, flowers.
+# A packed member, not a const Array: generation runs on several worker threads at once, and indexing a
+# const (read-only) Array in Godot 4.3 goes through one scratch slot shared by every reader, which freed
+# memory still in use and crashed 1.0.1.
+const FLORA_N := 6
+var _flora := PackedFloat32Array([
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0,          # ocean
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0,          # beach
+	0.05, 0.07, 0.004, 0.006, 0.30, 0.035,  # plains
+	0.72, 0.14, 0.03, 0.01, 0.14, 0.012,    # forest
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0,          # desert (cacti + dead bushes in the plant pass)
+	0.10, 0.03, 0.004, 0.012, 0.02, 0.0,    # snowy tundra
+	0.14, 0.05, 0.004, 0.05, 0.06, 0.006,   # mountains
+	0.66, 0.08, 0.025, 0.006, 0.16, 0.02,   # birch forest
+	0.62, 0.08, 0.035, 0.03, 0.07, 0.003,   # taiga
+	0.0, 0.0, 0.0, 0.0, 0.02, 0.0,         # river
+])
 
 var world_seed := 0
 var _s := 0                   # 32-bit folded seed for hashing
@@ -824,11 +828,11 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 				col = _column(float(px), float(pz))
 				h = _height_of(col)
 				biome = _biome_of(col, h)
-			var fl: Array = FLORA[biome]
-			var p_tree: float = fl[0]
-			var p_bush: float = fl[1]
-			var p_log: float = fl[2]
-			var p_rock: float = fl[3]
+			var fo := biome * FLORA_N
+			var p_tree: float = _flora[fo]
+			var p_bush: float = _flora[fo + 1]
+			var p_log: float = _flora[fo + 2]
+			var p_rock: float = _flora[fo + 3]
 			if p_tree + p_bush + p_log + p_rock <= 0.0:
 				continue
 			if h <= SEA or h > CH - 20:
@@ -1129,9 +1133,8 @@ func _plants(b: PackedByteArray, x0: int, z0: int, heights: PackedInt32Array, sl
 				continue
 			if below != GRASS:
 				continue
-			var fl: Array = FLORA[biome]
-			var p_grass: float = fl[4]
-			var p_flower: float = fl[5]
+			var p_grass: float = _flora[biome * FLORA_N + 4]
+			var p_flower: float = _flora[biome * FLORA_N + 5]
 			var patch := _n_flora.get_noise_2d(float(x) * 3.0, float(z) * 3.0)
 			if r < p_flower * maxf(0.0, 0.3 + patch * 3.0):
 				var f := _hf(x >> 3, 9, z >> 3, 43)

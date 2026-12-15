@@ -548,8 +548,8 @@ func _screenshot() -> void:
 func biome_here() -> int:
 	var p := player.position
 	var c: Chunk = world.get_chunk(floori(p.x / 16.0), floori(p.z / 16.0))
-	if c == null:
-		return -1
+	if c == null or c.stage != Chunk.Stage.READY:
+		return -1   # a generating chunk's arrays are being replaced on a worker thread
 	return c.biome[(floori(p.x) & 15) + (floori(p.z) & 15) * 16]
 
 static func biome_name(b: int) -> String:

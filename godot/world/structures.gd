@@ -80,8 +80,10 @@ const DOOR_TOP := 8
 ## building footprints: width along local x, depth along local z (the door is on the front, local z = 0)
 const PIECES := {"well": Vector2i(5, 5), "house": Vector2i(5, 5), "bighouse": Vector2i(7, 6), "smithy": Vector2i(7, 6),
 	"farm": Vector2i(9, 7), "lamp": Vector2i(1, 1)}
-## facing meta of the front of a piece turned r quarter turns (facing: 0 south, 1 west, 2 north, 3 east)
-const FRONT_FACING := [2, 3, 0, 1]
+## facing meta of the front of a piece turned r quarter turns (facing: 0 south, 1 west, 2 north, 3 east):
+## 2, 3, 0, 1 for r = 0..3. Computed, not a const Array: indexing one from worker threads is a race.
+static func front_facing(r: int) -> int:
+	return (r + 2) % 4
 ## village styles: wall, corner post, floor, roof, roof edge slab, foundation, glass, flat roof
 const STYLES := {
 	"oak": {"wall": PLANKS, "post": LOG, "floor": PLANKS, "roof": PLANKS, "slab": PLANK_SLAB, "base": COBBLE, "glass": GLASS, "flat": false},
@@ -546,7 +548,7 @@ func _build_piece(v: Dictionary, p: Dictionary, S: Dictionary, sand: bool, c: Ca
 				var top_id := t0 if t0 == SNOW_GRASS or t0 == SAND else (SAND if sand else GRASS)
 				for y in range(g + 1, py + 1):
 					c.put(q.x, y, q.y, top_id if y == py else DIRT)
-	var face: int = FRONT_FACING[int(p.r)]
+	var face := front_facing(int(p.r))
 	var back := (face + 2) % 4
 	match type:
 		"well":
