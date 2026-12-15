@@ -310,6 +310,38 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       distance setting (creatures despawn at fixed distances and cost < 3 ms, see 5a); browser-only items.
       Milestones (an old web task) were never built in either version: they stay in the parking lot.
 
+### Stage 6 — Graphics tiers  ← planned (after the 1.0.1 play test)
+The player set these preset targets on 2026-12-15. Each preset has a **30 fps floor** and a **60 fps goal** on
+named hardware:
+
+| Preset | 30 fps on | 60 fps on | 120 fps+ on |
+|---|---|---|---|
+| Low | Old hardware (like the player's 2019 Intel MacBook Pro) | Slightly newer but weak hardware | — |
+| Medium | Slightly newer but weak hardware | Modern machines with a good integrated GPU, or a weak dedicated GPU | — |
+| High | Weak laptop GPUs, or a good integrated GPU on modern hardware | Laptops with a good GPU, very strong integrated GPUs, mid-range desktops | — |
+| Ultra | The same class as High at 60 | Strong laptop GPUs, good mid-range desktops | High-end laptops and desktops (frame cap off) |
+
+Rules that follow from it:
+- Each tier sits about one hardware step above the last: a machine at 60 fps on one preset gets about 30 on the
+  next one up, a 2× frame-time budget per step.
+- Frame-time budgets: 33 ms is the floor and 16.7 ms the goal on each tier's target hardware. Ultra must also
+  reach 8.3 ms (120 fps) on high-end machines, so it holds nothing that can't scale with a stronger GPU.
+- The player's Mac: Low holds 30 fps or better (1.0.0 play test: 37–60 fps on Low, so a pass; re-check on
+  1.0.1). Medium dropping toward 30 there is acceptable, since Medium aims at newer machines.
+- Auto-pick on first launch: old or weak integrated GPUs get Low, good integrated or weak dedicated GPUs get
+  Medium, dedicated GPUs get High. Ultra is only picked by hand, or for clearly high-end GPUs. (Today
+  `Settings.auto_preset_for` picks only Low for Intel/software graphics and Medium for everything else.)
+
+- [ ] **6a Measure each preset against its targets**: frame time per preset with a fixed fly-over route
+      (the 5a bench script plus the 1.0.0 play-test views from high up), on llvmpipe and on the player's Mac;
+      log ms per preset in Performance notes. Check the 2× step between neighbouring presets.
+- [ ] **6b Rebalance the presets** so each lands one step above the last: what each turns on (render and far
+      distance, shadows, fancy leaves, glow, clouds, render scale) chosen by measured cost, not guesswork.
+- [ ] **6c Auto-pick by GPU class**: Low / Medium / High from the adapter name and vendor (integrated vs
+      dedicated, old vs current); Ultra only for clearly high-end GPUs. Tests for the name rules.
+- [ ] **6d Ultra at 120 fps**: nothing on Ultra that can't scale with the GPU (no CPU-bound per-frame work that
+      grows with the settings); the frame cap and V-Sync left to the player.
+
 ## Definition of done (100%)
 The game is announced **100% complete** only when every checkbox in stages 1–5 is ticked (except 4e, which
 the player set aside for after 1.0), all tests pass,
@@ -328,7 +360,8 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5d done; 5e audit done; 5f gaps from the audit | about one round, then the play test |
+| 5 Performance, polish, ship | 5a–5d, 5f done; 5e waits for the 1.0.1 play test | the 1.0.1 build, then the play test |
+| 6 Graphics tiers | planned (6a–6d), preset targets set by the player | about two rounds after the play test |
 
 Overall: about 95% done (2026-12-15): the final audit found six web-version features the port missed (5f).
 Left: 5f, a rebuild (1.0.1), then the player's play test.
@@ -342,7 +375,10 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   fancy leaves and glow are most of Medium's cost; the game's own systems stay under 3 ms. Unshaded "lite"
   terrain shaders with per-vertex sun when shadows are off; 2 shadow splits on Low; first launch picks Low
   on Intel/software graphics. Far terrain Near costs Low ≈ 15 ms on llvmpipe (it is Off on Low).
-- Still to confirm on real hardware: 60 fps on the player's 2019 MacBook Pro (part of the 5e play test).
+- 1.0.0 play test (2026-12-15, the player's 2019 MacBook Pro, OpenGL, from high up after flying about):
+  Low 37–60 fps, Custom (7 chunks, far Near, 100%) 36, High 14–34. Two causes found: chunks kept loaded past
+  the render distance were still drawn (up to 3× the chunks), and far terrain overlapped the loaded edge
+  (dots and grey blocks). Both fixed in 1.0.1. Targets per preset: Stage 6 (30 fps floor, 60 goal).
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
