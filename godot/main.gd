@@ -49,6 +49,10 @@ func _ready() -> void:
 	Events.on("state_changed", _on_state_changed)
 	Events.on("sleep_requested", _on_sleep)
 	_apply_all_settings()
+	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	var bench := Bench.requested()
+	if not bench.is_empty():
+		add_child(Bench.new(self, bench))
 
 ## Godot sizes windows in physical pixels, so on a Retina screen the default window would open at half
 ## size: grow it by the screen's scale (within the usable screen area) and centre it.

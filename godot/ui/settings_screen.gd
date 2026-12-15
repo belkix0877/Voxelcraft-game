@@ -328,7 +328,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
 	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
-	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
 		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
 		ao.disabled = true
 	else:
