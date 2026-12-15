@@ -475,15 +475,28 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   are not compatible; an importer may come later).
 
 ## Resume here
-Stage 5 is on branch claude/intelligent-cerf-3qrdlj: 5a–5d are done and the 5e audit is done (see 5e).
-1.0.0 is built (dist/, gitignored, so a new session rebuilds it with tools/godot_export.sh). The audit
-found the 5f gaps: do them one at a time (each with a test and a screenshot where it shows), then 1.0.1
-(version, CHANGELOG, WHATS-IN), the build, and the player's play test; then tick 5e/5f and announce 100%.
-Ask the player in the play test: does 1.0.0 start on their Mac (they never confirmed the 0.3.1 launch fix:
-their second crash report came from an old 0.1.0 app), the frame rate on OpenGL vs "Metal (via Vulkan)",
-and, on Windows, whether DirectX 12 works (the export ships without the optional D3D12 Agility SDK files;
-the test launch keeps the old renderer if it fails). Remove the "PLEASE CHECK IN YOUR PLAY TEST" section
-from platform/godot/WHATS-IN-THIS-BUILD.txt for any build after the play test.
+Branch claude/intelligent-cerf-3qrdlj (2026-12-15). 5a–5d and 5f are done; 1.0.1 is built and on the player's
+Mac (dist/ is gitignored: a new session rebuilds with tools/godot_export.sh; 168 tests pass). 1.0.1 fixed
+the 1.0.0 play-test findings: chunks past the render distance are no longer drawn, far terrain is cut by an
+exact per-chunk mask (no dots), the SSAO switch is greyed out on OpenGL. The player's Mac starts the game
+(the 0.3.1 launch fix is confirmed) and ran the built-in benchmark (Performance notes: Low ~58 fps, Medium
+26–29, High 14–15).
+
+Now: the player's 10-minute play test of 1.0.1 (F3 on, F2 screenshots, which land in
+~/Library/Application Support/Voxelcraft/screenshots/ on the Mac; the log is in its logs/ folder). The
+player may run this part in a local Claude Code session on their Mac and then come back to the cloud one.
+After the play test:
+1. Fix whatever it finds; a 5-minute soak (tools/soak.sh) still has to run for 1.0.1; then tick 5e,
+   remove the "PLEASE CHECK IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt, and
+   announce 100% only when the Definition of done is met.
+2. Then Stage 6 (graphics tiers) → 7 → 8 → 9 → 10 → 11, in the player's order. First items for 6b on the
+   reference machine: Medium needs 4–8 ms (cheaper shadows on Medium, the player's suggestion); Low needs
+   ~0.6 ms to hold 60.
+Still unasked: "Metal (via Vulkan)" vs OpenGL frame rate on the Mac; DirectX 12 on Windows; a controller.
+Running the game on the player's Mac from a cloud session: Claude Code's sandbox there kills GUI apps and
+blocks `open` and `screencapture`, so the player starts it from Terminal:
+`/Users/belix0877/Downloads/Voxelcraft-1.0.1-mac/Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,high`
+(output is buffered until exit; results also in user://bench.txt).
 
 Tools (a new session must download them again; see the tools/godot_export.sh header):
 - Godot 4.3 binary + export templates in the session scratchpad. Tests, from godot/:
