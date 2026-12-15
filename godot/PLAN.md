@@ -475,6 +475,13 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   are not compatible; an importer may come later).
 
 ## Resume here
+**2026-12-15, local session on the Mac (stopped for the usage limit):** Godot 4.3 is now in /Applications;
+export templates are not installed yet; the play test hasn't been done. 1.0.1 crashed soon after creating a
+world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1 crash",
+170 tests pass, the 5-minute soak of the fix was not confirmed. Next: soak, then a 1.0.2 build (needs the
+templates) for the play test. Running Godot from Claude Code's sandbox on the Mac needs
+`HOME=<scratch dir>` (else it crashes writing user:// logs, and tests would write into the player's saves).
+
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
