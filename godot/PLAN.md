@@ -475,11 +475,11 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   are not compatible; an importer may come later).
 
 ## Resume here
-**2026-12-15, local session on the Mac (stopped for the usage limit):** Godot 4.3 is now in /Applications;
-export templates are not installed yet; the play test hasn't been done. 1.0.1 crashed soon after creating a
-world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1 crash",
-170 tests pass, the 5-minute soak of the fix was not confirmed. Next: soak, then a 1.0.2 build (needs the
-templates) for the play test. Running Godot from Claude Code's sandbox on the Mac needs
+**2026-12-15, local session on the Mac:** Godot 4.3 is now in /Applications. 1.0.1 crashed soon after
+creating a world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1
+crash"; 170 tests pass and the 5-minute soak (seed 11) ended clean with no `_ref` errors. Version is 1.0.2;
+next: export templates, build, then the player's play test of 1.0.2 (the 1.0.1 play test never got past
+the crash). `main` on GitHub was fast-forwarded to this branch at the player's request. Running Godot from Claude Code's sandbox on the Mac needs
 `HOME=<scratch dir>` (else it crashes writing user:// logs, and tests would write into the player's saves).
 
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,

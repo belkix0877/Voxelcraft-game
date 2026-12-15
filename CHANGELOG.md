@@ -3,6 +3,11 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.2:**
+  - **Fixed a crash** a few minutes into a new world (often while a menu was open). New land is built on
+    several processor cores at once, and they could trip over each other reading the table of how many
+    trees, bushes and flowers each biome has. Village furniture could also face the wrong way for the same
+    reason, and changing Smooth lighting or Fancy leaves while the world loaded could do the same.
 - **1.0.1:**
   - **Faster after moving around:** chunks past your render distance stay loaded (so turning back is
     instant) but are no longer drawn. Before, flying or walking a while could leave up to three times the
