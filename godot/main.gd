@@ -72,6 +72,9 @@ func _fit_window_to_dpi() -> void:
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
 	_close_world()
+	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
+	_dyn_scale = 1.0
+	_dyn_t = 0.0
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
@@ -81,6 +84,7 @@ func _start_world(info: Dictionary) -> void:
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	world.set_lite(Settings.get_value("shadows") == "off")
+	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
 	far = FarTerrain.new()
@@ -436,8 +440,7 @@ func _update_sky() -> void:
 		dims.apply_sky(env, sun, world, player)
 	# the lite terrain shaders and far terrain light the sun per vertex
 	var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
-	if world.lite:
-		world.set_sun(sun.global_transform.basis.z, sc)
+	world.set_sun(sun.global_transform.basis.z, sc)
 	if far != null:
 		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc, hor)
 
@@ -469,18 +472,40 @@ func _update_dynamic_resolution(dt: float) -> void:
 	if _dyn_t > 0.0:
 		return
 	var fps := Engine.get_frames_per_second()
-	var cap := int(Settings.get_value("fps_cap"))
-	var target := 55.0 if cap <= 0 or cap >= 60 else cap * 0.92
-	if fps < target and _dyn_scale > 0.5:
+	var ceiling := dyn_res_ceiling(int(Settings.get_value("fps_cap")), bool(Settings.get_value("vsync")),
+		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()))
+	if fps < ceiling * 0.92 and _dyn_scale > 0.5:
 		_dyn_scale = max(0.5, _dyn_scale - 0.1)
 		_dyn_t = 1.0
 		_apply_render_scale()
-	elif fps >= target + 5.0 and _dyn_scale < 1.0:
+	elif fps >= ceiling - 1.5 and _dyn_scale < 1.0:
 		_dyn_scale = min(1.0, _dyn_scale + 0.05)
 		_dyn_t = 3.0
 		_apply_render_scale()
 	else:
 		_dyn_t = 1.0
+
+## the frame rate dynamic resolution aims for: 60, or less when the frame cap or V-Sync on a slower screen
+## stops the game going faster (a 30 cap, a 50 Hz screen), so the scale can climb back once frames are quick
+## enough instead of waiting for a rate the cap never allows
+## how far (in chunks from the player's) terrain keeps the full, shadow-receiving shaders for a shadows setting;
+## past it shadows have faded out, so chunks there use the cheaper lite shaders (world.lite_beyond). A chunk n
+## away has its nearest edge (n - 1) × 16 blocks off, so the ring reaches one chunk past the shadow distance.
+static func lite_ring(shadows: String) -> int:
+	if shadows == "off":
+		return -1
+	return ceili(shadow_distance(shadows) / 16.0) + 1
+
+static func shadow_distance(shadows: String) -> float:
+	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
+
+static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
+	var c := 60.0
+	if cap > 0:
+		c = minf(c, float(cap))
+	if vsync and refresh >= 20.0:
+		c = minf(c, refresh)
+	return c
 
 func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
@@ -494,11 +519,13 @@ func _apply_setting(key: String) -> void:
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"
-				sun.directional_shadow_max_distance = {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(v, 64.0)
+				sun.directional_shadow_max_distance = shadow_distance(String(v))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192}.get(v, 2048), true)
-			if world: world.set_lite(v == "off")
+			if world:
+				world.set_lite(v == "off")
+				world.set_lite_beyond(lite_ring(String(v)))
 		"ssao":
 			if env: env.environment.ssao_enabled = bool(v)
 		"glow":

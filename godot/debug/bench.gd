@@ -19,7 +19,8 @@ var lines: PackedStringArray = []
 static func requested() -> PackedStringArray:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bench"):
-			var v := a.get_slice("=", 1) if a.contains("=") else "low,medium,high"
+			# everything after the first "=" (variants such as medium+shadows=off have more)
+			var v := a.substr(a.find("=") + 1) if a.contains("=") else "low,medium,high"
 			return v.split(",", false)
 	return PackedStringArray()
 
@@ -50,10 +51,15 @@ func _turn(p: Node3D, pitch: float) -> Array:
 	var times: Array[float] = []
 	var dc := 0
 	var prev := Time.get_ticks_usec()
+	await _visible()
 	for i in FRAMES:
 		p.yaw = TAU * float(i) / FRAMES
 		p.pitch = pitch
 		await get_tree().process_frame
+		if not DisplayServer.window_can_draw():
+			# macOS skips drawing a hidden window: the frame measured nothing, so start the turn again
+			await _visible()
+			return await _turn(p, pitch)
 		var t := Time.get_ticks_usec()
 		times.append((t - prev) / 1000.0)
 		prev = t
@@ -65,20 +71,56 @@ func _turn(p: Node3D, pitch: float) -> Array:
 	times.sort()
 	return [avg, times[FRAMES / 2], times[int(FRAMES * 0.95)], dc / FRAMES]
 
+## a setting's text from the command line, as the type its default has
+static func bench_value(def: Variant, text: String) -> Variant:
+	match typeof(def):
+		TYPE_BOOL: return text in ["true", "on", "1", "yes"]
+		TYPE_INT: return int(text)
+		TYPE_FLOAT: return float(text)
+	return text
+
+## waits while the window is hidden or minimised (nothing is drawn then, so nothing could be measured)
+func _visible() -> void:
+	var told := false
+	while not DisplayServer.window_can_draw():
+		if not told:
+			_line("  (window hidden: bringing it back on screen)")
+			told = true
+		# un-minimise and raise it
+		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_move_to_foreground()
+		await _wait(30)
+	if told:
+		await _wait(30)
+
 func _line(s: String) -> void:
 	print(s)
 	lines.append(s)
+	# written as it goes, so a run that is stopped partway still leaves what it measured
+	var f := FileAccess.open("user://bench.txt", FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(lines) + "\n")
 
 func _run() -> void:
 	var saved: Dictionary = Settings.values.duplicate(true)
+	Settings.hold_saves = true
 	_line("Voxelcraft %s bench · %s · %s · %s · window %s" % [ProjectSettings.get_setting("application/config/version"),
 		OS.get_name(), RenderingServer.get_video_adapter_name(), Settings.current_api_name(), get_viewport().get_visible_rect().size])
 	var info: Dictionary = Game.create_world("Benchmark", "4242", "creative", {})
 	for pr in presets:
-		if not Settings.PRESETS.has(pr):
+		# "medium+shadows=off+glow=false": a preset with some settings changed (stage 6b: what costs what)
+		var parts := pr.split("+")
+		if not Settings.PRESETS.has(parts[0]):
 			_line("unknown preset %s" % pr)
 			continue
-		Settings.apply_preset(pr)
+		Settings.apply_preset(parts[0])
+		for kv in parts.slice(1):
+			var k := kv.get_slice("=", 0)
+			if not Settings.DEFAULTS.has(k) or not kv.contains("="):
+				_line("unknown setting %s" % kv)
+				continue
+			Settings.set_value(k, bench_value(Settings.DEFAULTS[k], kv.get_slice("=", 1)))
 		Settings.set_value("vsync", false)
 		Settings.set_value("fps_cap", 0)
 		Settings.set_value("dynamic_resolution", false)
@@ -111,6 +153,7 @@ func _run() -> void:
 	# put the player's settings back exactly as they were
 	for k in saved:
 		Settings.values[k] = saved[k]
+	Settings.hold_saves = false
 	Settings.save_settings()
 	var f := FileAccess.open("user://bench.txt", FileAccess.WRITE)
 	if f != null:

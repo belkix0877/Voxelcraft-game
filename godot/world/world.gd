@@ -33,6 +33,11 @@ var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
+## with shadows on, chunks farther than this many chunks (where shadows have faded out) draw with the lite
+## shaders too: on OpenGL a shadowed sun draws every lit object a second time, so the full shaders are kept for
+## the shadowed ring only (-1: every chunk uses the full shaders)
+var lite_beyond := -1
+const FAR_LITE := 4                # _materials index of the far (lite) terrain material; FAR_LITE + 1 cut-outs
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
 
@@ -51,6 +56,11 @@ func _ready() -> void:
 		_materials.append(m)
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
+	for path in LITE_SHADERS:
+		var m := ShaderMaterial.new()
+		m.shader = load(path)
+		m.set_shader_parameter("atlas", atlas)
+		_materials.append(m)
 	if lite:
 		lite = false
 		set_lite(true)
@@ -65,12 +75,14 @@ func set_lite(on: bool) -> void:
 		return   # applied in _ready
 	for i in 2:
 		(_materials[i] as ShaderMaterial).shader = load((LITE_SHADERS if on else SHADERS)[i])
+	_refresh_far_lite()
 
-## the sun for the lite shaders: the direction towards it and its colour × energy (linear)
+## the sun for the lite shaders (the far-chunk ones always, the near ones while shadows are off): the direction
+## towards it and its colour × energy (linear)
 func set_sun(dir: Vector3, color: Color) -> void:
-	if not lite or _materials.is_empty():
+	if _materials.is_empty():
 		return
-	for i in 2:
+	for i in ([0, 1, FAR_LITE, FAR_LITE + 1] if lite else [FAR_LITE, FAR_LITE + 1]):
 		var m := _materials[i] as ShaderMaterial
 		m.set_shader_parameter("sun_dir", dir)
 		m.set_shader_parameter("sun_color", Vector3(color.r, color.g, color.b))
@@ -268,6 +280,7 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	if key != _want_key:
 		_want_key = key
 		_cull_range(pcx, pcz)
+		_refresh_far_lite()
 		_want = []
 		var r := render_distance + 1
 		for dz in range(-r, r + 1):
@@ -397,12 +410,49 @@ func _mark_neighbours_dirty(c: Chunk) -> void:
 			var n: Chunk = chunks.get(Vector2i(c.cx + dx, c.cz + dz))
 			if n != null: n.dirty = true
 
+## true when chunk (cx, cz) is past the shadowed ring and draws with the far (lite) materials
+func far_lite(cx: int, cz: int) -> bool:
+	if lite_beyond < 0 or lite:
+		return false
+	var dx := cx - _want_key.x
+	var dz := cz - _want_key.y
+	return dx * dx + dz * dz > lite_beyond * lite_beyond
+
+## sets how far the full shaders reach (see lite_beyond) and re-materials the chunks already shown
+func set_lite_beyond(chunks_out: int) -> void:
+	if chunks_out == lite_beyond:
+		return
+	lite_beyond = chunks_out
+	_refresh_far_lite()
+
+func _material_for(layer: int, far: bool) -> Material:
+	return _materials[FAR_LITE + layer] if far and layer < 2 else _materials[layer]
+
+## swaps the terrain materials of chunks that crossed the edge of the shadowed ring
+func _refresh_far_lite() -> void:
+	if _materials.size() <= FAR_LITE + 1:
+		return
+	for p in chunks:
+		var c: Chunk = chunks[p]
+		if c.node == null:
+			continue
+		var far := far_lite(p.x, p.y)
+		var mi := c.node as MeshInstance3D
+		if mi.get_meta("far_lite", false) == far or mi.mesh == null:
+			continue
+		mi.set_meta("far_lite", far)
+		for si in mi.mesh.get_surface_count():
+			var i := _materials.find(mi.mesh.surface_get_material(si))
+			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
+				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+
 func _show_mesh(c: Chunk, arrays: Array) -> void:
 	var mesh := ArrayMesh.new()
+	var far := far_lite(c.cx, c.cz)
 	for li in arrays.size():
 		if arrays[li] != null:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[li])
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
 	if c.node == null:
 		var mi := MeshInstance3D.new()
 		mi.position = Vector3(c.cx * CS, 0, c.cz * CS)
@@ -411,6 +461,7 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		c.node = mi
 		mi.visible = in_view(c.cx, c.cz)
 	(c.node as MeshInstance3D).mesh = mesh
+	c.node.set_meta("far_lite", far)
 
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about

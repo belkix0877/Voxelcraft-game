@@ -110,7 +110,6 @@ void fragment() {
 	_clouds.material_override = _cloud_mat
 	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cloud_mat.render_priority = -1
-	_cloud_mat.set("transparency", 1)
 	add_child(_clouds)
 
 func update(dt: float, simulating: bool) -> void:

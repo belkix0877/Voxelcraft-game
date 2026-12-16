@@ -56,12 +56,16 @@ const PAD_ACTIONS := [
 ]
 
 var values := {}
+## while true nothing is written to the settings file (the benchmark changes settings as it measures; closing
+## it partway must not leave the player's file with its V-Sync off and test values)
+var hold_saves := false
 
 func _ready() -> void:
 	values = DEFAULTS.duplicate(true)
 	if not load_settings():
 		# first launch: start on the preset that suits this computer's graphics
-		var pick := auto_preset_for(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor())
+		var pick := auto_preset_for_device(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(),
+			RenderingServer.get_video_adapter_type())
 		for k in PRESETS[pick]:
 			values[k] = PRESETS[pick][k]
 		values.preset = pick
@@ -103,17 +107,202 @@ func load_settings() -> bool:
 			values[k] = cfg.get_value("settings", k)
 	return true
 
-## the preset a first launch starts on: Low for software rendering and Intel integrated graphics, Medium for
-## everything else (dedicated graphics, Apple silicon). Dynamic resolution keeps either smooth; players can
-## raise it in Settings.
+## GPU name rules for the first-launch preset (Stage 6c). Matched against the cleaned-up "adapter vendor" text
+## (see _gpu_text), which starts and ends with a space, so a leading space means "at the start of a word".
+## Software and virtual-machine graphics:
+const GPU_SOFTWARE := [" llvmpipe", " lavapipe", " softpipe", " swiftshader", " software", " basic render",
+	" gdi generic", " virgl", " virtio", " vmware", " svga3d", " parallels", " virtualbox", " apple paravirtual",
+	" microsoft remote"]
+## phone, tablet and single-board GPUs (" tegra" has its space so "integrated" doesn't match it):
+const GPU_PHONE := [" mali", " immortalis", " powervr", " img ", " videocore", " v3d", " tegra", " xclipse",
+	" maleoon", " vivante"]
+## clearly high-end GPUs, the only ones started on Ultra (" rx 7900 xt" covers the XTX too, not the GRE):
+const GPU_ULTRA := [" rtx 4080", " rtx 4090", " rtx 5080", " rtx 5090", " rtx 6000 ada", " rtx pro 6000",
+	" rx 7900 xt", " rx 9070 xt"]
+## 2-CU and old AMD APUs (Mesa chip names; Mesa reports Picasso as "raven", which is mostly Vega 8-11, so only
+## "raven2" — Athlon Vega 3 — is here) and old Radeon families:
+const GPU_AMD_LOW := [" raphael", " mendocino", " raven2", " stoney", " carrizo", " kaveri", " radeon hd",
+	" radeon r2", " radeon r4", " radeon r5", " radeon r7", " r9 m", " mobility", " firegl", " radeon x"]
+## Mesa names of weak Gen12 Intel graphics that don't say "UHD" (N100/N200, Jasper/Elkhart/Twin Lake, GT1 parts):
+const GPU_INTEL_LOW := [" gt1", " adl-n", " twl", " jsl", " ehl"]
+
+## The preset a first launch starts on, from the graphics adapter's name and vendor (Stage 6c).
+## Low: software rendering, phone GPUs, old or weak integrated graphics (Intel HD/UHD/Iris/Iris Plus — the
+## 2019 MacBook Pro's Iris Plus 655 —, Vega 3/6, Radeon 610M) and dedicated chips no faster than them (940MX,
+## MX110/MX130, GeForce GT except the GT 1030, GTX 6xx/7xx laptop chips, Radeon 520/530/610-630, old Radeon HD/R5/R7).
+## Medium: good integrated graphics (Iris Xe, Intel Arc iGPUs, Radeon Graphics/Vega 8-11/680M-890M, Apple
+## M1-M5 base chips) and weak dedicated ones (MX150-MX570, GT 1030, GTX 660-780/750 Ti, GTX 850M-980M, GTX 950/960/
+## 1050/1630, RTX 2050, RTX A500/500 Ada, Arc A3xx, RX 460/560/6400, Radeon 540, R9 M290X-M395X, HD 7850-7970).
+## High: dedicated graphics (GTX 970/1060+/16xx, RTX, RX 470+/5000+, Arc A5xx/A7xx/B, Radeon Pro 570+/5000M+)
+## and very strong integrated ones (Apple Pro/Max/Ultra, Radeon 8050S/8060S). Ultra: GPU_ULTRA only.
+## A name the rules don't know gets Medium. Players can change it in Settings.
 static func auto_preset_for(adapter: String, vendor: String) -> String:
-	var a := (adapter + " " + vendor).to_lower()
-	for weak in ["llvmpipe", "softpipe", "swiftshader", "software", "basic render", "intel", "iris", "uhd graphics", "hd graphics"]:
-		if a.contains(weak):
-			return "low"
-	return "medium"
+	var pick := gpu_class_preset(adapter, vendor)
+	return pick if pick != "" else "medium"
+
+## auto_preset_for plus RenderingServer.get_video_adapter_type() (a RenderingDevice.DeviceType; only known on
+## Vulkan/DirectX 12 — OpenGL reports DEVICE_TYPE_OTHER): CPU and virtual adapters get Low whatever their name,
+## and a name the rules don't know gets High when the device says it is discrete, Medium otherwise.
+static func auto_preset_for_device(adapter: String, vendor: String, device_type: int) -> String:
+	if device_type == RenderingDevice.DEVICE_TYPE_CPU or device_type == RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU:
+		return "low"
+	var pick := gpu_class_preset(adapter, vendor)
+	if pick != "":
+		return pick
+	return "high" if device_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else "medium"
+
+## the preset for a GPU the rules know, "" for one they don't
+static func gpu_class_preset(adapter: String, vendor: String) -> String:
+	var s := _gpu_text(adapter + " " + vendor)
+	if s.strip_edges() == "":
+		return ""
+	if _gpu_any(s, GPU_SOFTWARE) or _gpu_any(s, GPU_PHONE):
+		return "low"
+	if _gpu_any(s, GPU_ULTRA):
+		return "ultra"
+	# Apple silicon (OpenGL, ANGLE or MoltenVK): base chips are good integrated GPUs, Pro/Max/Ultra very strong ones
+	var m := _gpu_match(s, "apple m\\d+( pro| max| ultra)?")
+	if m:
+		return "high" if m.get_string(1) != "" else "medium"
+	if _gpu_match(s, "apple a\\d+"):
+		return "low"    # iPhone/iPad chips
+	if s.contains(" adreno"):
+		# Snapdragon X laptops (Adreno X1) are about a Radeon 780M; phone Adrenos are Low
+		return "medium" if _gpu_match(s, "adreno x\\d") else "low"
+	if _gpu_any(s, [" nvidia", " geforce", " quadro", " rtx", " gtx", " titan"]):
+		return _nvidia_preset(s)
+	if _gpu_any(s, [" amd", " radeon", " ati "]):
+		return _amd_preset(s)
+	if s.contains(" intel"):
+		return _intel_preset(s)
+	if s.contains(" apple"):
+		return "medium"
+	return ""
+
+static func _nvidia_preset(s: String) -> String:
+	if s.contains(" titan"):
+		# Kepler's GTX TITAN/Black/Z are GTX 780 Ti-class; TITAN X/Xp/V/RTX are High
+		return "medium" if s.contains(" gtx titan") and not s.contains(" titan x") else "high"
+	var m := _gpu_match(s, "rtx\\s*(\\d{3,4})")
+	if m:
+		var r := m.get_string(1).to_int()
+		return "medium" if r == 2050 or r < 1000 else "high"     # RTX 2050 and RTX 500 Ada are MX570-class
+	m = _gpu_match(s, "rtx\\s*a(\\d{3,4})")
+	if m:
+		return "medium" if m.get_string(1).to_int() < 1000 else "high"     # RTX A500 laptop: the same class
+	if s.contains(" rtx"):
+		return "high"
+	m = _gpu_match(s, "mx\\s*(\\d{3})")
+	if m:
+		return "medium" if m.get_string(1).to_int() >= 150 else "low"      # MX150-MX570 Medium (about Iris Xe); MX110/MX130 Low
+	if _gpu_match(s, "\\d{3}mx"):
+		return "low"    # 920MX/930MX/940MX (about an Iris Plus 655), iMac GTX 675MX/680MX
+	m = _gpu_match(s, "gtx\\s*(\\d{3,4})(m?)")
+	if m:
+		var n := m.get_string(1).to_int()
+		if n >= 1000:
+			return "medium" if n < 1060 or n == 1630 else "high"   # 1050/1050 Ti/1630 Medium; 1060+, 1650+ High
+		if m.get_string(2) == "m":
+			return "medium" if n >= 850 or (n >= 770 and n < 800) else "low"   # 770M/780M, 850M-980M Medium; older Low
+		if n >= 900:
+			return "high" if n >= 970 else "medium"                 # 970/980 High, 950/960 Medium
+		return "medium" if n >= 600 and (n % 100 >= 60 or n == 750) else "low"   # 660-690, 750/750 Ti, 760-780 Medium
+	if _gpu_match(s, "\\bgt\\s*1030"):
+		return "medium"   # GT 1030: about an MX250
+	if s.contains(" geforce"):
+		return "low"      # other GeForce GT and older: GT 750M, 940M, 9400M, 320M
+	return "medium"       # Quadro, Tesla and other workstation names
+
+static func _amd_preset(s: String) -> String:
+	var m: RegExMatch
+	if s.contains(" radeon pro") and not s.contains(" radeon pro graphics"):
+		# Macs' and workstations' dedicated Radeon Pro (not the integrated kind)
+		m = _gpu_match(s, "radeon pro\\s*wx\\s*(\\d{4})")
+		if m:
+			return "medium" if m.get_string(1).to_int() < 5000 else "high"
+		m = _gpu_match(s, "radeon pro\\s*w?(\\d{3,4})")
+		if m:
+			var p := m.get_string(1).to_int()
+			if m.get_string(1).length() == 3:
+				return "high" if p % 100 >= 70 else "medium"   # 450-560X Medium, 570-580X High
+			return "medium" if p >= 6000 and p % 1000 < 500 else "high"   # W6300/W6400 Medium like the RX 6400
+		return "high"   # 5300M-5600M, 5700 XT, W5700X, W6800X, Vega 16/20/48/56, Vega II
+	m = _gpu_match(s, "vega\\s*(\\d+)")
+	if m:
+		var cu := m.get_string(1).to_int()
+		if cu >= 16:
+			return "high"   # RX Vega 56/64
+		return "medium" if cu >= 8 else "low"   # Vega 8/10/11 integrated Medium, Vega 3/6 Low
+	if _gpu_any(s, [" rx vega", " radeon vii"]):
+		return "high"
+	m = _gpu_match(s, "rx\\s*(\\d{3,4})")
+	if m:
+		var n := m.get_string(1).to_int()
+		if n >= 1000:
+			# RX 6300/6400 (and x400-class 7000/8000) Medium; RX 5000, x500 and up, and all RX 9000 High
+			return "medium" if n >= 6000 and n < 9000 and n % 1000 < 500 else "high"
+		return "high" if n % 100 >= 70 else "medium"   # RX 470-590 High, RX 460/550/560/640 Medium
+	m = _gpu_match(s, "radeon\\s*(\\d{4})s")
+	if m:
+		return "high" if m.get_string(1).to_int() % 100 >= 50 else "medium"   # Strix Halo 8050S/8060S High
+	m = _gpu_match(s, "radeon\\s*(\\d{3})m")
+	if m:
+		return "low" if m.get_string(1).to_int() % 100 <= 10 else "medium"    # 610M Low; 660M-890M Medium
+	m = _gpu_match(s, "radeon\\s*([56]\\d{2})x?\\b")
+	if m:
+		return "medium" if m.get_string(1).to_int() % 100 >= 40 else "low"    # laptop Radeon 540/540X Medium; 520/530/610-630 Low
+	m = _gpu_match(s, "r9 m(\\d{3})")
+	if m:
+		return "medium" if m.get_string(1).to_int() % 100 >= 80 else "low"    # iMac R9 M290X-M395X Medium; MacBook Pro M370X Low
+	m = _gpu_match(s, "radeon hd\\s*(\\d{4})")
+	if m:
+		var hd := m.get_string(1).to_int()
+		return "medium" if hd >= 7800 and hd < 8000 else "low"   # HD 7850-7970 (R9 270-280X class) Medium
+	if s.contains(" firepro"):
+		# 2013 Mac Pro's FirePro D300/D500/D700 and W5000+ are HD 7850-7970 class
+		m = _gpu_match(s, "firepro\\s*([dw])\\s*(\\d{3,4})")
+		return "medium" if m and (m.get_string(1) == "d" or m.get_string(2).to_int() >= 5000) else "low"
+	if _gpu_any(s, GPU_AMD_LOW):
+		return "low"
+	return "medium"     # "Radeon Graphics" (Ryzen 4000-8000 iGPUs), Steam Deck, R9 desktop cards, unknown Radeon
+
+static func _intel_preset(s: String) -> String:
+	var m := _gpu_match(s, "\\barc\\s*(pro\\s*)?([ab])(\\d{2,3})")
+	if m:
+		if m.get_string(2) == "b":
+			return "high"   # Battlemage B570/B580
+		var model := m.get_string(3)
+		return "high" if model.length() == 3 and model.substr(0, 1).to_int() >= 5 else "medium"   # A5xx/A7xx High; A3xx, Pro A40-A60 Medium
+	if _gpu_any(s, GPU_INTEL_LOW):
+		return "low"
+	if _gpu_any(s, [" arc", " xe", " intel graphics"]):
+		return "medium"     # Iris Xe, Xe MAX, Arc iGPUs (Meteor/Lunar/Arrow Lake), Mesa's "Intel(R) Graphics (ADL GT2)"
+	return "low"            # Iris Plus/Pro/Iris, UHD, HD and older
+
+## lower case, without (R)/(TM) marks, brackets, commas, slashes and underscores as spaces, single-spaced, with
+## a space at each end ("NVIDIA GeForce GTX 1660/PCIe/SSE2" → " nvidia geforce gtx 1660 pcie sse2 ")
+static func _gpu_text(raw: String) -> String:
+	var s := raw.to_lower()
+	for mark in ["(r)", "(tm)", "®", "™"]:
+		s = s.replace(mark, "")
+	for sep in ["(", ")", ",", "/", "_"]:
+		s = s.replace(sep, " ")
+	while s.contains("  "):
+		s = s.replace("  ", " ")
+	return " " + s.strip_edges() + " "
+
+static func _gpu_any(s: String, words: Array) -> bool:
+	for w in words:
+		if s.contains(w):
+			return true
+	return false
+
+static func _gpu_match(s: String, pattern: String) -> RegExMatch:
+	return RegEx.create_from_string(pattern).search(s)
 
 func save_settings() -> void:
+	if hold_saves:
+		return
 	var cfg := ConfigFile.new()
 	for k in values:
 		cfg.set_value("settings", k, values[k])

@@ -310,7 +310,7 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       distance setting (creatures despawn at fixed distances and cost < 3 ms, see 5a); browser-only items.
       Milestones (an old web task) were never built in either version: they stay in the parking lot.
 
-### Stage 6 — Graphics tiers  ← planned (after the 1.0.1 play test)
+### Stage 6 — Graphics tiers  ← in progress (2026-12-15: 6a measured, 6b started, 6c done; not yet in a release)
 The player set these preset targets on 2026-12-15. Each preset has a **30 fps floor** and a **60 fps goal** on
 named hardware:
 
@@ -341,9 +341,14 @@ stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is 
 - [ ] **6a Measure each preset against its targets**: frame time per preset with a fixed fly-over route
       (the 5a bench script plus the 1.0.0 play-test views from high up), on llvmpipe and on the player's Mac;
       log ms per preset in Performance notes. Check the 2× step between neighbouring presets.
-- [ ] **6b Rebalance the presets** so each lands one step above the last: what each turns on (render and far
+- [ ] **6b Rebalance the presets** — started 2026-12-15, see the 6b notes under Performance notes. Done so far:
+      far chunks (past the shadowed ring) draw with the lite shaders while shadows are on (not yet measured).
+      Next: benchmark Medium with it (`-- --bench=low,medium,medium+shadows=off`); if Medium is still under 30 on
+      the reference Mac, render distance 8 → 7 on Medium is the measured next step (−10 ms). so each lands one step above the last: what each turns on (render and far
       distance, shadows, fancy leaves, glow, clouds, render scale) chosen by measured cost, not guesswork.
-- [ ] **6c Auto-pick by GPU class**: Low / Medium / High from the adapter name and vendor (integrated vs
+- [x] **6c Auto-pick by GPU class** (2026-12-15: `Settings.gpu_class_preset` / `auto_preset_for_device`, 133 name
+      cases in test_performance; Iris Plus 655 → Low, Iris Xe / Radeon iGPU / Apple M base → Medium, dedicated →
+      High, RTX 4080+/RX 7900 XT+/9070 XT → Ultra; unknown names follow the Vulkan device type): Low / Medium / High from the adapter name and vendor (integrated vs
       dedicated, old vs current); Ultra only for clearly high-end GPUs. Tests for the name rules.
 - [ ] **6d Ultra at 120 fps**: nothing on Ultra that can't scale with the GPU (no CPU-bound per-frame work that
       grows with the settings); the frame cap and V-Sync left to the player.
@@ -446,6 +451,17 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   Against the reference-machine targets: Low is just short of 60 (needs ~0.6 ms), Medium is under 30
   (needs ~4–8 ms: cheaper shadows on Medium, as the player suggested). High is a tier above this Mac.
   Each step is about 2× the last, as the Stage 6 table wants. This is the 6a baseline.
+
+- 6b cost of each Medium setting on the reference machine (2026-12-15, 1.0.3 release build, same route, ms per
+  frame high up / ground): Medium 37.9 / 34.9 · shadows off 27.5 / 24.0 · render distance 7 28.0 / 27.7 · glow off
+  35.0 / 31.4 · far terrain off 35.3 / 32.9 · fancy leaves off 35.6 / 32.9 · clouds off 35.1 / 33.2. Shadows and
+  render distance are the two big costs (~10 ms each); the rest ~2.5 ms each. The bench takes variants:
+  `--bench=medium+shadows=off+glow=false`. Theory behind the far-lite change: on OpenGL a shadowed sun draws every
+  lit object again, but Low's shadows reach only 48 m. A second run (shadows as one split, 32 m, 1024, hard) gave
+  only ~3 ms, so the shadow map itself is not the main cost. Results are only good with the Mac otherwise idle.
+- Also fixed in 6b: dynamic resolution could never raise the scale again under a frame cap or on a non-60 Hz
+  screen, and a lowered scale carried over into the next world; water in caves shone in full sun with shadows
+  off; the bench no longer writes the player's settings file while it runs, and saves results as it goes.
 
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear

@@ -22,3 +22,13 @@ void fragment() {
 	SPECULAR = 0.6;
 	EMISSION = block_glow(ALBEDO, vec3(0.0, 1.0, 0.0)) * 0.8;
 }
+
+// the sun and moon light (and glint on) water only where it sees the sky, like the terrain around it: without
+// this, water in caves and under trees shone in full sun whenever shadows were off
+void light() {
+	float gate = smoothstep(0.55, 0.95, lightv.x);
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
+	vec3 h = normalize(LIGHT + VIEW);
+	float spec = pow(clamp(dot(NORMAL, h), 0.0, 1.0), 120.0) * SPECULAR_AMOUNT;
+	SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR * gate * 0.25;
+}
