@@ -3,6 +3,13 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.4** (graphics tiers, first part):
+  - **First launch picks a preset for your graphics card:** older or weak built-in graphics start on Low,
+    good built-in or weak gaming graphics on Medium, gaming graphics on High, and only top cards on Ultra.
+  - **Medium with shadows is lighter:** land past the shadowed area is drawn the cheaper way.
+  - **Dynamic resolution** now sharpens back up when the game runs fast again, also with a frame cap or on a
+    screen that isn't 60 Hz, and every world starts at full sharpness.
+  - **Water in caves** no longer glows as if in full sun when shadows are off.
 - **1.0.3** (from the 1.0.2 play test):
   - **Quieter weather and wood:** rain is about half as loud, storms add less wind, thunder is softer,
     and breaking wood no longer stands out over every other block.

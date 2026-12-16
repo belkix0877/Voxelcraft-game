@@ -1,8 +1,15 @@
-Voxelcraft 1.0.3
+Voxelcraft 1.0.4
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.4
+------------
+- First launch picks a graphics preset to suit your graphics card (Low, Medium, High or Ultra).
+- Medium with shadows is lighter: land past the shadowed area is drawn the cheaper way.
+- Dynamic resolution sharpens back up when the game runs fast again; each world starts at full sharpness.
+- Water in caves no longer glows as if in full sun when shadows are off.
 
 NEW IN 1.0.3
 ------------
@@ -104,14 +111,14 @@ KNOWN LIMITS
 
 PLEASE CHECK IN YOUR PLAY TEST
 ------------------------------
-- No crash: create a new world, open the pause menu and Settings while it loads, and play 10 minutes.
+- First, the benchmark (about 5 minutes, Mac otherwise idle), from Terminal:
+  .../Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7
+- Which preset did a fresh install pick? (Settings -> Graphics; it should be Low on a 2019 Intel Mac.)
 - Rain and breaking wood: are they quiet enough now (or too quiet)?
 - Swim to a bank whose top is level with the water and climb out holding forward and jump.
 - Recipe book: lay out logs -> planks, take a result, shift-click the result.
-- The horizon from a hilltop (not checked in the 1.0.2 test).
-- The frame rate from high up after flying around, at the settings you tried for 1.0.0 (Low, your
-  Custom 7 chunks, High): it should be noticeably steadier. F3 shows it.
 - The horizon from a hilltop: no dotted patches or grey blocks where the near world meets the far land.
+- The frame rate from high up after flying around, on Low and Medium (F3 shows it).
 - On a Mac: Settings -> Graphics -> Graphics API -> "Metal (via Vulkan)" is tried first and only kept if
   it works. Is it faster than OpenGL on your Mac?
 - A controller, if you have one: the button prompts, aiming and menus.

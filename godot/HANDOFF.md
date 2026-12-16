@@ -2,7 +2,8 @@
 
 A new Claude Code session (cloud or local on the player's Mac) reads this file first, then
 **PLAN.md → Resume here**. Between the two you should know exactly what the last session knew.
-Last updated 2026-12-15, branch `claude/intelligent-cerf-3qrdlj`, after commit f377767.
+Last updated 2026-12-16. For the current state and next steps, PLAN.md → Resume here wins over section 3–4 below,
+which describe 2026-12-15.
 
 ---
 
@@ -30,6 +31,10 @@ Standing wishes, from earlier sessions and the player's saved Claude notes (copi
 ## 2. Rules for every session
 
 - Commit and push only to `claude/intelligent-cerf-3qrdlj`. Retry a failed push up to 4 times with backoff.
+- Local sessions on the Mac run in worktrees on their own branches (e.g. `claude/godot-playtest-…`). The
+  player's rule (2026-12-15): at each push point (end of a round of fixes, or when the player says they're
+  stopping) commit everything, merge it into `claude/intelligent-cerf-3qrdlj` and push that branch. Don't push
+  mid-task unless asked. `main` is only moved when the player asks.
 - **No pull request** unless the player asks.
 - No model names or IDs in commits, code or docs.
 - Commit messages end with the two attribution lines the session's harness gives (Co-Authored-By and
@@ -137,6 +142,9 @@ Commands (from the repo; `G=/Applications/Godot.app/Contents/MacOS/Godot`):
 
 A local session has a real GPU, so screenshots and benchmarks are true numbers, unlike the cloud container
 (software rendering, llvmpipe, slow). Prefer the Mac for anything visual or about frame rate.
+
+Running Godot from inside Claude Code's sandbox on the Mac needs `HOME=<a scratch folder>`: otherwise it crashes
+writing user:// logs, and tests would write into the player's own saves.
 
 Things that tripped the cloud session when it reached the Mac through Remote Control (a local session may not
 have these limits, but if it does): its sandbox killed GUI apps started directly (exit 137) and blocked

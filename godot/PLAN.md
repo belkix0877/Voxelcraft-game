@@ -417,16 +417,16 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5d, 5f done; 5e waits for the 1.0.1 play test | the 1.0.1 build, then the play test |
-| 6 Graphics tiers | planned (6a–6d), preset targets set by the player | about two rounds after the play test |
+| 5 Performance, polish, ship | 5a–5d, 5f done; 1.0.3 out; 5e waits for a play test of the current build | the 1.0.4 build and play test |
+| 6 Graphics tiers | in progress: 6c done, 6a/6b measured and started | about one more round |
 | 7 Optimization | planned (7a–7h) | about three rounds |
 | 8 Graphics settings | planned (8a–8e) | about two rounds |
 | 9 High/Ultra visual tier | planned (9a–9f) | about three rounds |
 | 10 Detailed models | planned (10a–10d) | about three rounds |
 | 11 Audio | planned (11a–11e) | about two rounds |
 
-Overall: about 95% done (2026-12-15): the final audit found six web-version features the port missed (5f).
-Left: 5f, a rebuild (1.0.1), then the player's play test.
+Overall (stages 1–5, the Definition of done): about 97% (2026-12-16). Left: a play test of the current build
+(1.0.4), then the final audit. Stages 6–11 are the improvement plan after that.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -491,50 +491,31 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   are not compatible; an importer may come later).
 
 ## Resume here
-**2026-12-15, local session on the Mac:** Godot 4.3 is now in /Applications. 1.0.1 crashed soon after
-creating a world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1
-crash"; 170 tests pass and the 5-minute soak (seed 11) ended clean with no `_ref` errors. Version is 1.0.2;
-next: export templates, build, then the player's play test of 1.0.2 (the 1.0.1 play test never got past
-the crash). `main` on GitHub was fast-forwarded to this branch at the player's request.
-
-**1.0.2 play test (2026-12-15, ~11 min, Survival):** no crash, clean log (0 `_ref` errors); the crash fix
-holds. No screenshots; horizon not checked. Frame rate: "mid-high" 12–18 fps, Medium 22–30 (matches the
-bench: Medium is below the 30 floor, so 6b stays first in Stage 6). The player's findings, to fix in 1.0.3:
-- [x] Rain/weather sound and breaking wood are too loud. (1.0.3: rain −6 dB, less storm wind, thunder 0.6, break_wood ×0.55)
-- [x] Can't climb out of water onto a block whose top is at water level (jumping in the water).
-- [x] Recipe book: clicking a recipe fills one craft only, and the recipe leaves the grid after taking the
-      result, so logs → planks needs one click per log. Wanted: craft all (e.g. shift-click) and the recipe
-      staying in the grid while ingredients last.
-Later stages: "too pixelly" → anti-aliasing (TAA / FXAA / SMAA / MSAA, whatever each renderer allows) and
-upscaling (AMD FSR; Godot 4.3 has no NVIDIA DLSS) go into 8a/8c; "improve the design overall" → Stages 9–10
-(ask the player what bothers them most first). Running Godot from Claude Code's sandbox on the Mac needs
-`HOME=<scratch dir>` (else it crashes writing user:// logs, and tests would write into the player's saves).
-
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
-Branch claude/intelligent-cerf-3qrdlj (2026-12-15). 5a–5d and 5f are done; 1.0.1 is built and on the player's
-Mac (dist/ is gitignored: a new session rebuilds with tools/godot_export.sh; 168 tests pass). 1.0.1 fixed
-the 1.0.0 play-test findings: chunks past the render distance are no longer drawn, far terrain is cut by an
-exact per-chunk mask (no dots), the SSAO switch is greyed out on OpenGL. The player's Mac starts the game
-(the 0.3.1 launch fix is confirmed) and ran the built-in benchmark (Performance notes: Low ~58 fps, Medium
-26–29, High 14–15).
+State (2026-12-16, cloud session after the local one): branch claude/intelligent-cerf-3qrdlj at "Stage 6:
+GPU-class auto-pick…"; 174 tests pass. `main` on GitHub was fast-forwarded to this branch once, at the player's
+request (591a5ab); it is not kept in step automatically.
+- 1.0.1 crashed a few minutes into a new world (worker threads raced on a const Array) → fixed in 1.0.2, soak
+  clean. 1.0.2 was play-tested (~11 min, no crash); its three findings are fixed in 1.0.3, which is on the
+  player's Mac (~/Downloads/Voxelcraft-1.0.3-mac). 1.0.3 itself has not been play-tested yet.
+- Stage 6 since then (not in any build yet): 6c GPU-class auto-pick done; 6b started (far chunks use the lite
+  shaders while shadows are on; measured cost of every Medium setting, see Performance notes); dynamic
+  resolution and cave-water fixes.
+- Stage 5 is not closed: 5e (final audit) still needs a play test of the current build; then remove the
+  "PLEASE CHECK IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt and announce 100%
+  only when the Definition of done is met.
 
-Now: the player's 10-minute play test of 1.0.1 (F3 on, F2 screenshots, which land in
-~/Library/Application Support/Voxelcraft/screenshots/ on the Mac; the log is in its logs/ folder). The
-player may run this part in a local Claude Code session on their Mac and then come back to the cloud one.
-After the play test:
-1. Fix whatever it finds; a 5-minute soak (tools/soak.sh) still has to run for 1.0.1; then tick 5e,
-   remove the "PLEASE CHECK IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt, and
-   announce 100% only when the Definition of done is met.
-2. Then Stage 6 (graphics tiers) → 7 → 8 → 9 → 10 → 11, in the player's order. First items for 6b on the
-   reference machine: Medium needs 4–8 ms (cheaper shadows on Medium, the player's suggestion); Low needs
-   ~0.6 ms to hold 60.
+Next:
+1. Build the current code as 1.0.4 and have the player run, from Terminal (the sandbox can't start GUI apps):
+   `<app>/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7` with the Mac otherwise
+   idle, then a short play test of 1.0.4 (it also carries the 1.0.3 fixes).
+2. 6b: if Medium is still under 30 fps high up, render distance 8 → 7 on Medium (measured −10 ms); keep Low at
+   60. Then 6a's 2×-per-step check and 6d, close Stage 6, then 7 → 8 → 9 → 10 → 11.
+3. From the 1.0.2 play test, for later stages: "too pixelly" → anti-aliasing and FSR upscaling in 8a/8c;
+   "improve the design overall" → Stages 9–10 (ask the player what bothers them most first).
 Still unasked: "Metal (via Vulkan)" vs OpenGL frame rate on the Mac; DirectX 12 on Windows; a controller.
-Running the game on the player's Mac from a cloud session: Claude Code's sandbox there kills GUI apps and
-blocks `open` and `screencapture`, so the player starts it from Terminal:
-`/Users/belix0877/Downloads/Voxelcraft-1.0.1-mac/Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,high`
-(output is buffered until exit; results also in user://bench.txt).
 
 Tools (a new session must download them again; see the tools/godot_export.sh header):
 - Godot 4.3 binary + export templates in the session scratchpad. Tests, from godot/:
