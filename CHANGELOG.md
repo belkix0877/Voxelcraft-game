@@ -3,6 +3,17 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.5** (Windows and Mac alike):
+  - **The Mac now looks like Windows:** dusk, night, caves, shaded sides and the sky were three to five
+    times darker on the Mac (and on PCs using OpenGL). OpenGL handled light differently from DirectX and
+    Vulkan; every part of the game is now lit the same way on both, checked side by side by day, at dusk, at
+    night, by torchlight and in both other dimensions.
+  - **Far land on the Mac** is no longer drawn near-black.
+  - **Windows PCs whose graphics can't run DirectX 12 or Vulkan** can now play: use "Start with OpenGL" in
+    the game's folder once, and the game remembers it.
+  - **Windows display scaling** (125%, 150%, 200%) now sizes the window and menus properly.
+  - **Fewer triangles to draw:** flat stretches of the same block are drawn as one face (up to four times
+    fewer for flat ground), and the game no longer checks every loaded chunk each frame.
 - **1.0.4** (graphics tiers, first part):
   - **First launch picks a preset for your graphics card:** older or weak built-in graphics start on Low,
     good built-in or weak gaming graphics on Medium, gaming graphics on High, and only top cards on Ultra.

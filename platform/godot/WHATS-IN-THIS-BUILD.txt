@@ -1,8 +1,16 @@
-Voxelcraft 1.0.4
+Voxelcraft 1.0.5
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.5
+------------
+- The Mac now looks like Windows: dusk, night, caves and the sky are no longer much darker on the Mac
+  (OpenGL handled light differently from DirectX and Vulkan). The far land isn't near-black there any more.
+- Windows: PCs that can't run DirectX 12 or Vulkan can play with "Start with OpenGL" (in the game's
+  folder); display scaling (125%, 150%, 200%) now sizes the window and menus properly.
+- Faster drawing: flat stretches of the same block are drawn as one face.
 
 NEW IN 1.0.4
 ------------
@@ -111,6 +119,10 @@ KNOWN LIMITS
 
 PLEASE CHECK IN YOUR PLAY TEST
 ------------------------------
+- Dusk, night, a cave with torches: on the Mac they should now be about as bright as on a Windows PC
+  (noticeably brighter than 1.0.4). Too bright, or just right?
+- Grass, leaves and the far hills by day: same colours as before, or do they look washed out?
+- On Windows: does it start (DirectX 12 by default)? On a PC that can't, does "Start with OpenGL" work?
 - First, the benchmark (about 5 minutes, Mac otherwise idle), from Terminal:
   .../Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7
 - Which preset did a fresh install pick? (Settings -> Graphics; it should be Low on a 2019 Intel Mac.)

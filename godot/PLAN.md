@@ -266,9 +266,14 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       locations); every doc link and path resolves; every setting is read by the game; no TODOs or stray
       prints; versions agree (project, Windows file/product, Mac bundle); a 5-minute soak (seed 11) passed with
       no errors and steady node counts; both zips checked (exe + README + WHATS-IN; app + Info.plist 1.0.0).
-      Left: the player's play test of 1.0.0.
+      Again for 1.0.5 (2026-12-16): 177 tests; a 5-minute soak (seed 11) with 0 failures and steady node
+      counts across reloads; no TODOs or stray prints; every doc link resolves; versions agree (1.0.5 in
+      project, Windows file/product, Mac bundle, title screen); README screenshots retaken on the current
+      game; both zips checked (exe + Start with OpenGL.bat + README + WHATS-IN; app + Info.plist 1.0.5);
+      the Windows renderer (Vulkan) and the Mac's (OpenGL) rendered side by side and matched.
+      Left: the player's play test of 1.0.5 (Mac; a Windows PC too if available).
 
-- [ ] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
+- [x] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
       against the code). Stage 3 promised everything the web version had; these were missed:
   - [x] Overworld night sky: twinkling stars (fade at dawn, hidden by rain) and a moon with phases over
         8 days (the web's 4.0; today only the Skyreach has stars, and the night "moon" is a plain disc).
@@ -427,7 +432,7 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5d, 5f done; 1.0.3 out; 5e waits for a play test of the current build | the 1.0.4 build and play test |
+| 5 Performance, polish, ship | 5a–5d, 5f done; 1.0.5 built; 5e waits only for the player's play test of 1.0.5 | the play test |
 | 6 Graphics tiers | in progress: 6c done, 6a/6b measured and started | about one more round |
 | 7 Optimization | planned (7a–7h) | about three rounds |
 | 8 Graphics settings | planned (8a–8e) | about two rounds |
@@ -435,8 +440,8 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 10 Detailed models | planned (10a–10d) | about three rounds |
 | 11 Audio | planned (11a–11e) | about two rounds |
 
-Overall (stages 1–5, the Definition of done): about 97% (2026-12-16). Left: a play test of the current build
-(1.0.4), then the final audit. Stages 6–11 are the improvement plan after that.
+Overall (stages 1–5, the Definition of done): about 99% (2026-12-16). Left: the player's play test of 1.0.5
+(the final audit is otherwise done; see 5e). Stages 6–11 are the improvement plan after that.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -521,23 +526,19 @@ Overall (stages 1–5, the Definition of done): about 97% (2026-12-16). Left: a 
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
-State (2026-12-16, cloud session after the local one): branch claude/intelligent-cerf-3qrdlj at "Stage 6:
-GPU-class auto-pick…"; 174 tests pass. `main` on GitHub was fast-forwarded to this branch once, at the player's
-request (591a5ab); it is not kept in step automatically.
-- 1.0.1 crashed a few minutes into a new world (worker threads raced on a const Array) → fixed in 1.0.2, soak
-  clean. 1.0.2 was play-tested (~11 min, no crash); its three findings are fixed in 1.0.3, which is on the
-  player's Mac (~/Downloads/Voxelcraft-1.0.3-mac). 1.0.3 itself has not been play-tested yet.
-- Stage 6 since then (not in any build yet): 6c GPU-class auto-pick done; 6b started (far chunks use the lite
-  shaders while shadows are on; measured cost of every Medium setting, see Performance notes); dynamic
-  resolution and cave-water fixes.
-- Stage 5 is not closed: 5e (final audit) still needs a play test of the current build; then remove the
-  "PLEASE CHECK IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt and announce 100%
-  only when the Definition of done is met.
+State (2026-12-16, cloud session, after the player asked for Windows and the Mac to look the same and for the
+game to be finished): branch claude/intelligent-cerf-3qrdlj; 177 tests pass; 1.0.5 built (dist/, sent to the
+player). `main` on GitHub was fast-forwarded to this branch once, at the player's request (591a5ab); it is not
+kept in step automatically.
+- 1.0.4 was built but never benchmarked or play-tested (the Mac detached); 1.0.5 replaces it.
+- 1.0.5 = 1.0.4 + OpenGL lighting made identical to Vulkan/DirectX (Decisions log 2026-12-16), the Windows
+  OpenGL launcher and DPI fix, greedy meshing (7b, cloud-verified), 6d.
+- Stage 5 is not closed only because of the play test: after it, fix what it finds, remove the "PLEASE CHECK
+  IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt, tick 5e, rebuild, and announce 100%.
 
 Next:
-1. Build the current code as 1.0.4 and have the player run, from Terminal (the sandbox can't start GUI apps):
-   `<app>/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7` with the Mac otherwise
-   idle, then a short play test of 1.0.4 (it also carries the 1.0.3 fixes).
+1. The player's play test of 1.0.5 (Mac; Windows too if they have a PC), with the benchmark first, from
+   Terminal: `<app>/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7` (Mac idle).
 2. 6b: if Medium is still under 30 fps high up, render distance 8 → 7 on Medium (measured −10 ms); keep Low at
    60. Then 6a's 2×-per-step check and 6d, close Stage 6, then 7 → 8 → 9 → 10 → 11.
 3. From the 1.0.2 play test, for later stages: "too pixelly" → anti-aliasing and FSR upscaling in 8a/8c;
