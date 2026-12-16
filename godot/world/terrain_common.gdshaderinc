@@ -16,6 +16,17 @@ uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 uniform float hand_light = 0.0;
 uniform vec3 hand_pos = vec3(0.0);
 
+// Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
+// that keeps running across a merged face. The tile repeats once per block; the gradient comes from the
+// unwrapped coordinate so mip levels don't jump at block edges.
+vec4 solid_texture(vec2 enc) {
+	vec2 cell = floor(enc / 256.0);
+	vec2 local = enc - cell * 256.0 - 64.0;
+	vec2 uv = (cell * 64.0 + 16.0 + fract(local) * 32.0) / 1024.0;
+	vec2 g = local * (32.0 / 1024.0);
+	return textureGrad(atlas, uv, dFdx(g), dFdy(g));
+}
+
 varying vec2 lightv;
 varying vec3 world_pos;
 #ifdef LITE

@@ -360,7 +360,11 @@ stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is 
 ### Stage 7 — Optimization  ← planned
 Measure before and after each one (frame time on the reference machine and the llvmpipe bench).
 - [ ] **7a** Texture arrays and compressed textures.
-- [ ] **7b** Greedy meshing.
+- [ ] **7b** Greedy meshing. 2026-12-16: written and committed **unverified** (mesher, far-terrain and
+      worldgen tests pass; the flat test chunk drops from 512 to 136 quads). Still to do before it ships: the full
+      test suite, the llvmpipe bench against the baseline, screenshots checked for cracks along merged edges
+      (T-junctions) and for texture seams, then the Mac bench. Revert `world/chunk_mesher.gd`, the
+      `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if it doesn't hold up.
 - [ ] **7c** Cave / occlusion culling.
 - [ ] **7d** Draw-call batching.
 - [ ] **7e** Mob and particle LOD.

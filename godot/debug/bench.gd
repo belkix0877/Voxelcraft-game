@@ -46,10 +46,11 @@ func _settle(p: Node3D) -> void:
 		await _wait(5)
 	await _wait(30)
 
-## one full turn: [avg ms, p50, p95, draw calls]
+## one full turn: [avg ms, p50, p95, draw calls, triangles]
 func _turn(p: Node3D, pitch: float) -> Array:
 	var times: Array[float] = []
 	var dc := 0
+	var tris := 0
 	var prev := Time.get_ticks_usec()
 	await _visible()
 	for i in FRAMES:
@@ -64,12 +65,13 @@ func _turn(p: Node3D, pitch: float) -> Array:
 		times.append((t - prev) / 1000.0)
 		prev = t
 		dc += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var avg := 0.0
 	for x in times:
 		avg += x
 	avg /= FRAMES
 	times.sort()
-	return [avg, times[FRAMES / 2], times[int(FRAMES * 0.95)], dc / FRAMES]
+	return [avg, times[FRAMES / 2], times[int(FRAMES * 0.95)], dc / FRAMES, tris / FRAMES]
 
 ## a setting's text from the command line, as the type its default has
 static func bench_value(def: Variant, text: String) -> Variant:
@@ -145,8 +147,8 @@ func _run() -> void:
 		p.position.y = float(main.world.gen.surface_height(floori(p.position.x), floori(p.position.z))) + 3.0
 		await _settle(p)
 		var low := await _turn(p, -0.05)
-		_line("%-7s high up: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws) · ground: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws)" % [
-			pr, 1000.0 / high[0], high[0], high[1], high[2], high[3], 1000.0 / low[0], low[0], low[1], low[2], low[3]])
+		_line("%-7s high up: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris) · ground: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris)" % [
+			pr, 1000.0 / high[0], high[0], high[1], high[2], high[3], high[4] / 1000, 1000.0 / low[0], low[0], low[1], low[2], low[3], low[4] / 1000])
 		Game.quit_to_menu()
 		await _wait(10)
 	Game.delete_world(info.id)

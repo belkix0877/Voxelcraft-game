@@ -4,7 +4,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled, ambient_light_disable
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
+	vec4 t = solid_texture(UV);
 	ALBEDO = t.rgb * COLOR.rgb;
 	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
