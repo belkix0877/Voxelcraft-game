@@ -13,6 +13,11 @@ uniform float mask_size = 64.0;
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);   // towards the sun or moon
 uniform vec3 sun_color = vec3(0.0);           // its colour × energy (linear)
 uniform vec3 horizon : source_color = vec3(0.68, 0.80, 0.95);   // the sky at the horizon, which open water reflects
+// OpenGL (Compatibility) works in sRGB end to end: textures aren't linearised and unshaded output isn't converted
+// back, so the real terrain's colours reach the screen as stored. far_terrain.gd sets this there, and the linear
+// tile colours are turned back into sRGB to match; without it the far land draws far too dark (Mac, and
+// "Start with OpenGL" on Windows). Godot 4.3 has no CURRENT_RENDERER macro, hence a uniform.
+uniform bool srgb_space = false;
 
 varying vec3 world_pos;
 varying vec3 light_term;
@@ -33,7 +38,11 @@ void fragment() {
 			&& texture(chunk_mask, (cell + 0.5) / mask_size).r > 0.5) {
 		discard;
 	}
-	vec3 col = COLOR.rgb * light_term;
+	vec3 base = COLOR.rgb;   // linear (far_terrain.gd converts the colours)
+	if (srgb_space) {
+		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
+	}
+	vec3 col = base * light_term;
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
 	if (COLOR.a < 0.5) {

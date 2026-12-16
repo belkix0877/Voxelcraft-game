@@ -170,3 +170,17 @@ func test_chunks_past_render_distance_hidden_and_masked() -> String:
 	world.queue_free()
 	await tree.process_frame
 	return ""
+
+## OpenGL (no RenderingDevice) works in sRGB end to end, so the far tiles' linear colours must be turned back
+## there or the far land draws near-black (the Mac, "Start with OpenGL" on Windows); Vulkan/D3D12/Metal keep them
+func test_far_colours_follow_the_renderer_colour_space() -> String:
+	var world := VoxelWorld.new(4242)
+	var far := FarTerrain.new()
+	far.setup(world)
+	var want := RenderingServer.get_rendering_device() == null
+	var got = far._material.get_shader_parameter("srgb_space")
+	far.free()
+	world.free()
+	if got != want: return "srgb_space is %s, want %s" % [got, want]
+	if not (load("res://world/far_terrain.gdshader") as Shader).code.contains("if (srgb_space)"): return "the shader ignores srgb_space"
+	return ""

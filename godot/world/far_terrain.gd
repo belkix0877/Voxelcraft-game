@@ -50,6 +50,8 @@ func setup(w: VoxelWorld) -> void:
 	_mask_tex = ImageTexture.create_from_image(_mask_img)
 	_material.set_shader_parameter("chunk_mask", _mask_tex)
 	_material.set_shader_parameter("mask_size", float(MASK))
+	# OpenGL has no RenderingDevice; it works in sRGB, so the shader turns the linear tile colours back
+	_material.set_shader_parameter("srgb_space", RenderingServer.get_rendering_device() == null)
 
 func set_mode(m: String) -> void:
 	if m == mode:

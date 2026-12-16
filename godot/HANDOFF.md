@@ -161,6 +161,10 @@ have these limits, but if it does): its sandbox killed GUI apps started directly
 - Scratch `-s` scripts can't name autoload-dependent classes at compile time: use `root.get_node("Data")`
   and `load("res://items/guns.gd")`. `--check-only -s` doesn't load autoloads, so "Identifier not found:
   Settings/Events" from it is expected.
+- Forward+ (the Windows default renderer) can be rendered in the container with Mesa's software Vulkan:
+  `apt-get install -y mesa-vulkan-drivers`, then run with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`
+  and `--rendering-driver vulkan --rendering-method forward_plus`. Wine (to run the Windows .exe) crashes in the
+  container, 32- and 64-bit alike: a real Windows PC is the only way to test the .exe itself.
 - Headless runs don't compile shaders. Sky shaders on OpenGL can't use TIME inside helper functions.
 
 ## 8. Code map and conventions (the short version; PROJECT_RULES.md has the rest)

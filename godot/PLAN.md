@@ -360,11 +360,13 @@ stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is 
 ### Stage 7 — Optimization  ← planned
 Measure before and after each one (frame time on the reference machine and the llvmpipe bench).
 - [ ] **7a** Texture arrays and compressed textures.
-- [ ] **7b** Greedy meshing. 2026-12-16: written and committed **unverified** (mesher, far-terrain and
-      worldgen tests pass; the flat test chunk drops from 512 to 136 quads). Still to do before it ships: the full
-      test suite, the llvmpipe bench against the baseline, screenshots checked for cracks along merged edges
-      (T-junctions) and for texture seams, then the Mac bench. Revert `world/chunk_mesher.gd`, the
-      `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if it doesn't hold up.
+- [ ] **7b** Greedy meshing. 2026-12-16: written; verified in the cloud: full suite passes (177), the flat test
+      chunk drops from 512 to 136 quads, renders on OpenGL and Vulkan show no cracks along merged edges and no
+      texture seams. llvmpipe bench (1280×720): Low 72.9→66.3 ms high up (154k→134k tris), 63.4→61.3 ms on the
+      ground; Medium 215.7→208.7 ms high up (942k→866k tris); Medium on the ground was noisy (apt was
+      running). Modest gain, as expected on a CPU renderer. Left: the Mac bench in the next build. Revert
+      `world/chunk_mesher.gd`, the `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if
+      the Mac shows a problem.
 - [ ] **7c** Cave / occlusion culling.
 - [ ] **7d** Draw-call batching.
 - [ ] **7e** Mob and particle LOD.
@@ -479,6 +481,20 @@ Overall (stages 1–5, the Definition of done): about 97% (2026-12-16). Left: a 
 - Achievements / milestones screen
 
 ## Decisions log
+- 2026-12-16 — Windows checked from the cloud (the player asked that everything works as well on Windows).
+  Windows starts on Forward+ (Vulkan, then DirectX 12), a path the Mac never uses: rendered it on software Vulkan
+  (lavapipe) with the High preset: no shader or script errors, shadows/glow/AO/sky/dusk look right. Fixed: Godot
+  4.3 has no OpenGL fallback, so PCs with neither Vulkan nor DX12 couldn't start the game at all → the zip has
+  "Start with OpenGL.bat", and the game then remembers OpenGL; Godot 4.3 reports display scaling as 1 on
+  Windows → read the DPI (window, menus; 3D stays full density below 200%). DX12 needs no extra DLLs in 4.3.
+  Rendering the same views on OpenGL found the far terrain near-black (also on the Mac, which runs OpenGL):
+  Compatibility works in sRGB end to end (textures aren't linearised, unshaded output isn't converted), while
+  far_terrain.gd stores linear colours → the shader turns them back to sRGB when `srgb_space` is set (OpenGL
+  only; Godot 4.3 has no CURRENT_RENDERER macro). Far band now matches Vulkan within a few levels.
+  Open (not changed, for the player to judge): dusk and night are 3–5× darker on OpenGL than on Vulkan for the
+  whole scene, because OpenGL lights in sRGB. It has always been so on the Mac.
+  Not possible here: running the real .exe (Wine crashes in the container), so a play test on a real Windows
+  PC is still needed before Stage 5 is closed.
 - 2026-12-15 — Light shafts are not ported. Godot's volumetric fog only runs on Forward+ (Vulkan/D3D12/
   Metal-via-Vulkan); the Mac and low-end PCs run Compatibility (OpenGL), and a screen-space ray-march pass
   costs a full-screen effect on exactly the machines that are already short of frame time (the player's
