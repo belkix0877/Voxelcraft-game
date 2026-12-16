@@ -17,6 +17,8 @@ var save: WorldSave = null         # set before streaming starts to load/save ed
 var world_seed := 0
 var chunks := {}                   # Vector2i -> Chunk
 var kept := {}                     # Vector2i -> Chunk: player-edited chunks that went out of range (restored on return)
+var shown_version := 0             # bumped whenever a chunk mesh appears, is hidden or shown, or goes away (far terrain's mask)
+var _urgent := {}                  # Vector2i -> Chunk: edited chunks waiting to remesh (so update() needn't scan every chunk)
 var _unload_t := 0
 var render_distance := 8
 var max_jobs := 4
@@ -149,7 +151,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 	var i := lx + lz * CS + y * Blocks.AREA
 	if c.meta[i] == m: return
 	c.meta[i] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	# liquid surfaces and crops at a border are drawn using this block's meta too
 	if lx == 0 or lx == 15 or lz == 0 or lz == 15:
 		for dz in range(-1, 2):
@@ -159,7 +161,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 				var n: Chunk = chunks.get(Vector2i((x >> 4) + dx, (z >> 4) + dz))
 				if n != null and n.stage == Chunk.Stage.READY:
 					n.dirty = true
-					n.urgent = true
+					_mark_urgent(n)
 	var id := c.blocks[i]
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": id, "id": id})
 
@@ -212,7 +214,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 		return true
 	c.set_block(lx, y, lz, id)
 	c.meta[mi] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	var light_change := Blocks.opaque[old] != Blocks.opaque[id] or Blocks.emit[old] != Blocks.emit[id] or Blocks.atten[old] != Blocks.atten[id]
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -223,7 +225,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 			var n: Chunk = chunks.get(Vector2i(cx + dx, cz + dz))
 			if n != null and n.stage == Chunk.Stage.READY:
 				n.dirty = true
-				n.urgent = true
+				_mark_urgent(n)
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id})
 	return true
 
@@ -294,10 +296,13 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 				WorkerThreadPool.wait_for_task_completion(id)
 				_tasks.erase(id)
 	# edits first
-	for c in chunks.values():
-		var ch: Chunk = c
-		if ch.urgent and ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
+	for p in _urgent.keys():
+		var ch: Chunk = _urgent[p]
+		if chunks.get(p) != ch or not ch.urgent:
+			_urgent.erase(p)   # unloaded, or already remeshed
+		elif ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
 			_start_mesh(ch)
+			_urgent.erase(p)
 	# then nearest missing or stale chunks
 	for w in _want:
 		if _jobs >= max_jobs: break
@@ -333,6 +338,7 @@ func _unload_far(pcx: int, pcz: int) -> void:
 			if c.node:
 				c.node.queue_free()
 				c.node = null
+				shown_version += 1
 			chunks.erase(p)
 			if save != null:
 				# edited chunks go to disk and are read back when they come into range again
@@ -460,6 +466,7 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		add_child(mi)
 		c.node = mi
 		mi.visible = in_view(c.cx, c.cz)
+		shown_version += 1
 	(c.node as MeshInstance3D).mesh = mesh
 	c.node.set_meta("far_lite", far)
 
@@ -476,7 +483,10 @@ func _cull_range(pcx: int, pcz: int) -> void:
 	for p in chunks:
 		var c: Chunk = chunks[p]
 		if c.node != null:
-			c.node.visible = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			if c.node.visible != v:
+				c.node.visible = v
+				shown_version += 1
 
 ## chunks with a visible mesh within r chunks of p (for loading progress)
 func meshed_around(p: Vector3, r: int) -> Vector2i:
@@ -491,6 +501,10 @@ func meshed_around(p: Vector3, r: int) -> Vector2i:
 			if c != null and c.shown_seq > 0:
 				done += 1
 	return Vector2i(done, total)
+
+func _mark_urgent(c: Chunk) -> void:
+	c.urgent = true
+	_urgent[Vector2i(c.cx, c.cz)] = c
 
 ## writes every chunk changed since its last save; returns how many were written
 func save_chunks() -> int:
@@ -515,6 +529,8 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 		if c.node:
 			c.node.queue_free()
 	chunks.clear()
+	_urgent.clear()
+	shown_version += 1
 	kept.clear()
 	_want.clear()
 	_want_key = Vector3i(1 << 30, 0, 0)

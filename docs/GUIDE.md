@@ -1,6 +1,6 @@
 # Voxelcraft player's guide
 
-For version 1.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.0.4. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -16,6 +16,8 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
    **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
+   Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
+   adds another set, and shift-clicking the result crafts all you can at once.
    **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
    items: blocks, then tools and weapons, armor, food and the rest.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
@@ -82,13 +84,15 @@ dungeons elsewhere hide chests with loot.
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
 
 ## Settings and performance
-- The first launch picks a **quality preset** for your computer. Low suits older and integrated graphics,
-  Medium most laptops, High and Ultra strong graphics cards.
+- The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
+  graphics, Medium for good built-in or entry-level gaming graphics, High for gaming graphics cards, and
+  Ultra only for top cards. You can change it any time.
 - The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
   terrain to a cheaper way of lighting that looks almost the same.
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
   the horizon, at little cost.
-- **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops.
+- **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops, and raises it again
+  once the game is running smoothly.
 - **Ambient occlusion** needs Vulkan, DirectX 12 or "Metal (via Vulkan)"; with OpenGL it is greyed out.
 - **View bobbing** also turns the camera shake (when you're hurt, fire a gun or something explodes) on or
   off.

@@ -38,6 +38,8 @@ var _mask_img: Image
 var _mask_tex: ImageTexture
 var _mask_sig := -1                # a cheap signature of the meshed set the mask was built from
 var _mask_wait := 0
+var _mask_shown := -1               # world.shown_version the mask was last checked against
+var _mask_origin := Vector2i(1 << 30, 0)
 
 func setup(w: VoxelWorld) -> void:
 	world = w
@@ -260,6 +262,11 @@ func _update_mask(pcx: int, pcz: int) -> void:
 	_mask_wait = 4
 	var ox := pcx - MASK / 2
 	var oz := pcz - MASK / 2
+	# nothing drawn has changed and the window hasn't moved: skip the scan over every loaded chunk
+	if world.shown_version == _mask_shown and _mask_origin == Vector2i(ox, oz) and _mask_sig != -1:
+		return
+	_mask_shown = world.shown_version
+	_mask_origin = Vector2i(ox, oz)
 	var sig := (ox * 73856093) ^ (oz * 19349663)
 	var cells := PackedInt32Array()
 	for p in world.chunks:

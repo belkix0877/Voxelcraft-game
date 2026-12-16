@@ -352,6 +352,10 @@ stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is 
       dedicated, old vs current); Ultra only for clearly high-end GPUs. Tests for the name rules.
 - [ ] **6d Ultra at 120 fps**: nothing on Ultra that can't scale with the GPU (no CPU-bound per-frame work that
       grows with the settings); the frame cap and V-Sync left to the player.
+      2026-12-16 (after 1.0.4): two per-frame scans over every loaded chunk removed (Ultra keeps ~1,500 loaded):
+      edited chunks now wait on their own urgent list, and far terrain's mask is rebuilt only when a chunk mesh
+      appears, hides or goes away (`VoxelWorld.shown_version`). Still to check on a fast machine: simulation
+      distance 8 (random ticks, mobs) and the remaining once-a-second chunk loops.
 
 ### Stage 7 — Optimization  ← planned
 Measure before and after each one (frame time on the reference machine and the llvmpipe bench).
