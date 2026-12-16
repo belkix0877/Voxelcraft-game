@@ -402,6 +402,11 @@ func _pose_first_person() -> void:
 	var t := Transform3D(Basis.IDENTITY, SHOULDER) * Transform3D(rot, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -SHOULDER)
 	t.origin += Vector3(sin(bob) * 0.006, -absf(cos(bob)) * 0.006, 0.0) * walking
 	t.origin.y -= _equip * 0.12
+	# eating: the food comes up to the mouth and bobs with each bite
+	if interaction != null and interaction.eating >= 0.0:
+		var e := _ease(interaction.eating * 4.0)
+		t.origin += Vector3(-0.09, 0.06 + sin(interaction.eating * 21.0) * 0.012, 0.03) * e
+		t.basis = Basis(Vector3.UP, 0.5 * e) * t.basis
 	_fp_rig.transform = t
 	_pose_weapon()
 

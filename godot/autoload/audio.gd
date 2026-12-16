@@ -6,8 +6,9 @@ extends Node
 ## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind, cave,
 ## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
 ## underwater, daylight, height} from main.gd; birds by day, crickets by night, drips in caves; muffled
-## sound underwater and a cave echo; a quiet piano piece every few minutes. Synthesized sounds are made by
-## tools/synth_sounds.py.
+## sound underwater and a cave echo; a quiet piano piece every few minutes. The recordings are cut and levelled
+## by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music and the few synthesized
+## sounds left (syn_*) are made by tools/synth_sounds.py.
 
 const SOUND_DIR := "res://assets/sounds/"
 const POOL_2D := 12
@@ -179,6 +180,11 @@ func recording_for(name: String, d: Dictionary) -> Array:
 		return [map.get("doors", {}).get("open" if d.get("open", false) else "close", ""), 1.0, 0.9]
 	var n = map.get("names", {}).get(name, null)
 	return n if n is Array else []
+
+## true if a game sound name has recordings to play (mobs fall back to a shared sound when not)
+func has_sound(name: String) -> bool:
+	var rec := recording_for(name, {})
+	return not rec.is_empty() and takes.has(rec[0])
 
 func play(name: String, d := {}) -> void:
 	var rec := recording_for(name, d)

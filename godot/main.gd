@@ -153,6 +153,7 @@ func _start_world(info: Dictionary) -> void:
 		var spawn := world.gen.find_spawn()
 		player.spawn_at(spawn)
 		survival.spawn_point = spawn
+		survival.world_spawn = spawn
 		if player.creative:
 			interaction.give_creative_palette()
 	var ed = world.save.load_json("entities.json")
@@ -262,7 +263,12 @@ func _on_sleep(d: Dictionary) -> void:
 	if dims != null and dims.dim != Dims.OVER:
 		Events.emit_event("toast", {"text": "Beds only work in the Overworld.", "kind": "warn"})
 		return
+	# you wake up standing beside the bedroll's foot: it needs two blocks of room above it
+	if Blocks.solid[world.get_block(p.x, p.y + 1, p.z)] == 1 or Blocks.solid[world.get_block(p.x, p.y + 2, p.z)] == 1:
+		Events.emit_event("toast", {"text": "There's no room to sleep here: clear the space above the bedroll.", "kind": "warn"})
+		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
+	survival.bed_spawn = true
 	if Game.daylight > 0.5:
 		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
 		return

@@ -15,7 +15,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
-   **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
+   **Recipe book** button shows every recipe (the ones that need a crafting table are marked); "only what I can craft" narrows it to what you have.
    Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
    adds another set, and shift-clicking the result crafts all you can at once.
    **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
@@ -24,7 +24,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
    point). Bedrolls work only in the Overworld, and not with monsters nearby.
 5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
-   and the villagers' food keep it full.
+   and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
 ## Tools and mining
 - Tools come in five tiers: wood, stone, iron, diamond and aetherite. A better tier mines faster and lasts

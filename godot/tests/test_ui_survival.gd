@@ -201,6 +201,26 @@ func test_recipe_book_recipe_stays() -> String:
 
 ## clicking a recipe again keeps the one laid out, even when the inventory alone can't make it any more (an
 ## item with several recipes, e.g. planks, used to switch recipe and empty the grid)
+## QA: "as many as you can" with mixed planks (3 oak, 5 birch) left a birch plank stranded in the grid;
+## now only whole sets are laid out, and crafting them all makes 2 tables
+func test_recipe_book_fill_all_mixed_kinds() -> String:
+	var m := _logic()
+	m.inv.add(Blocks.PLANKS, 3)
+	m.inv.add(int(Data.block_ids.BIRCH_PLANKS), 5)
+	var table := {}
+	for r in Crafting.recipes_for(2):
+		if int(r.out[0]) == Blocks.TABLE: table = r
+	if m.fill_recipe(table, true) != "": return "fill failed"
+	var counts := []
+	for s in m.grid:
+		if s != null: counts.append(_count(s))
+	if counts.size() != 4 or counts.min() != counts.max(): return "uneven grid %s" % [counts]
+	m.take_result(true)
+	if m.inv.count(Blocks.TABLE) != 2: return "%d tables" % m.inv.count(Blocks.TABLE)
+	for s in m.grid:
+		if s != null: return "left in the grid: %s" % [s]
+	return ""
+
 func test_recipe_book_click_again_keeps_recipe() -> String:
 	var inv := Inventory.new()
 	inv.add(Blocks.LOG, 1)
@@ -414,7 +434,13 @@ func test_recipe_book_fill() -> String:
 	var iron_pick: Dictionary = {}
 	for e in c.book_entries:
 		if int(e.id) == _id("STICK") + 18: iron_pick = e
-	if not iron_pick.is_empty(): return "2×2 book lists a table recipe"
+	# the 2×2 book lists table recipes too (QA: the guide says "every recipe"), greyed out, and says why
+	if iron_pick.is_empty(): return "2×2 book doesn't list the iron pickaxe"
+	if c.entry_craftable(iron_pick): return "table recipe craftable in the 2×2 grid"
+	if c.use_book_entry(iron_pick) != "table": return "filling a table recipe in the 2×2 grid didn't say it needs a table"
+	var tip: Array = c._book_tip(iron_pick)
+	if not tip.any(func(l): return String(l[0]).contains("crafting table")): return "tooltip doesn't say it needs a table: %s" % [tip]
+	iron_pick = {}
 	ui.close_container()
 	_open("table", inv)
 	for e in c.book_entries:

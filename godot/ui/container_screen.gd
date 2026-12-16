@@ -383,7 +383,7 @@ func _update_stats() -> void:
 	if has_vitals:
 		(stats.health as Label).text = _half_units(float(vitals.get("health", 20))) + " / 10"
 		(stats.hunger as Label).text = _half_units(float(vitals.get("hunger", 20))) + " / 10"
-	(stats.armor as Label).text = "%d / 20" % logic.inv.armor_points()
+	(stats.armor as Label).text = "%d / 24" % logic.inv.armor_points()
 
 ## 0–20 points shown as hearts: 17 → "8.5"
 static func _half_units(points: float) -> String:
@@ -592,7 +592,7 @@ func _build_book() -> void:
 	book_scroll.add_child(g)
 	# one entry per result item; several recipes for the same item share it
 	var by_id := {}
-	for r in Crafting.recipes_for(logic.w, logic.station()):
+	for r in Crafting.recipes_for(logic.w, logic.station(), true):
 		var id := int(r.out[0])
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
@@ -647,6 +647,11 @@ func refresh_book() -> void:
 		var e: Dictionary = sv.payload
 		var can := entry_craftable(e)
 		sv.dim = not can
+		# the count is the recipe shown's (a lantern from iron and a torch makes 1; from crystals, 4)
+		var n := int(_entry_recipe(e).out[1])
+		if n != int(e.count):
+			e.count = n
+			sv.set_stack({"id": int(e.id), "count": n})
 		var show := (q == "" or Data.name_of(int(e.id)).to_lower().contains(q)) and (can or not craftable_only)
 		sv.visible = show
 
@@ -842,9 +847,10 @@ func _book_tip(e: Dictionary) -> Array:
 	var name_text := Data.name_of(int(e.id)) + (" × %d" % int(e.count) if int(e.count) > 1 else "")
 	out.append([name_text, ThemeBuilder.BONE])
 	var r := _entry_recipe(e)
+	var needs_table := bool(r.get("table", false)) and logic.w < 3
 	var need := {}
 	var order: Array = []
-	for c in Crafting.recipe_layout(r, logic.w):
+	for c in Crafting.recipe_layout(r, 3 if needs_table else logic.w):
 		if c == null: continue
 		var key := JSON.stringify(c)
 		if not need.has(key):
@@ -854,7 +860,9 @@ func _book_tip(e: Dictionary) -> Array:
 	for c in order:
 		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
-	if entry_craftable(e):
+	if needs_table:
+		out.append(["Needs a crafting table", Color("e8b27a")])
+	elif entry_craftable(e):
 		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])
 	else:
 		out.append(["Missing ingredients", Color("e8a08e")])

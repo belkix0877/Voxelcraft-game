@@ -13,15 +13,21 @@ static func for_item(id: int) -> Mesh:
 	if _cache.has(id):
 		return _cache[id]
 	var m: Mesh
-	if Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id):
+	if not is_flat(id):
 		m = DropManager.block_mesh(id, 1.0)
 	else:
 		m = extruded(Data.icon_tile(id))
 	_cache[id] = m
 	return m
 
+## blocks shown as 3D models in the hand and on the ground: whole cubes and the solid box shapes (slabs,
+## chests, bedrolls, farmland, paths, lanterns); everything else is its icon extruded
+const BOX_MODELS := ["slab", "chest", "bed", "farmland", "lantern"]
+
 static func is_flat(id: int) -> bool:
-	return not (Data.is_block(id) and Blocks.model[id] == Blocks.M_CUBE and not Data.item_tiles.has(id))
+	if not Data.is_block(id) or Data.item_tiles.has(id):
+		return true
+	return not (Blocks.model[id] == Blocks.M_CUBE or BOX_MODELS.has(String(Data.blocks[id].get("model", ""))))
 
 static func _atlas() -> Image:
 	if _atlas_img == null:

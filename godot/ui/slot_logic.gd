@@ -553,6 +553,21 @@ func fill_recipe(r: Dictionary, all := false) -> String:
 				grid[i] = Items.mk_stack(int(got[0]), 1)
 			else:
 				have.count = int(have.count) + 1
+	# a cell can run out of its kind (3 oak and 5 birch planks for two tables): keep only whole sets in the
+	# grid and put the rest back, so nothing is stranded there (crafting the result lays out the next set)
+	var whole := 64
+	for i in cells.size():
+		if cells[i] != null:
+			whole = mini(whole, 0 if grid[i] == null else int(grid[i].count))
+	for i in cells.size():
+		if cells[i] != null and grid[i] != null and int(grid[i].count) > whole:
+			var extra := copy_with(grid[i], int(grid[i].count) - whole)
+			grid[i].count = whole
+			var left: int = move_into(extra, inv.slots, _inv_order())
+			if left > 0:
+				grid[i].count = int(grid[i].count) + left
+		if grid[i] != null and int(grid[i].count) <= 0:
+			grid[i] = null
 	book_recipe = r
 	refresh_result()
 	return ""

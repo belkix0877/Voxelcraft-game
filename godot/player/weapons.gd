@@ -265,6 +265,7 @@ func _update_bow(dt: float) -> void:
 				_bow_cd = 0.6
 				return
 			_drawing = true
+			Events.emit_event("sfx", {"name": "bow_draw"})
 		draw = minf(1.0, draw + dt / BOW_DRAW_TIME)
 		player.zoom = lerpf(1.0, 0.9, draw)
 	elif _drawing:
