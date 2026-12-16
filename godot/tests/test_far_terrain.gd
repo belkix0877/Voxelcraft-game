@@ -171,16 +171,20 @@ func test_chunks_past_render_distance_hidden_and_masked() -> String:
 	await tree.process_frame
 	return ""
 
-## OpenGL (no RenderingDevice) works in sRGB end to end, so the far tiles' linear colours must be turned back
-## there or the far land draws near-black (the Mac, "Start with OpenGL" on Windows); Vulkan/D3D12/Metal keep them
-func test_far_colours_follow_the_renderer_colour_space() -> String:
-	var world := VoxelWorld.new(4242)
-	var far := FarTerrain.new()
-	far.setup(world)
+## OpenGL (no RenderingDevice) works in sRGB end to end: the global `opengl_srgb` tells every lit shader to
+## put its light (and the far tiles' linear colours) through the sRGB curve there, so the Mac and "Start with
+## OpenGL" on Windows look like Vulkan/DirectX/Metal; without it dusk, night and the far land were far too dark
+func test_opengl_colour_space_switch() -> String:
 	var want := RenderingServer.get_rendering_device() == null
-	var got = far._material.get_shader_parameter("srgb_space")
-	far.free()
-	world.free()
-	if got != want: return "srgb_space is %s, want %s" % [got, want]
-	if not (load("res://world/far_terrain.gdshader") as Shader).code.contains("if (srgb_space)"): return "the shader ignores srgb_space"
+	var settings := tree.root.get_node("Settings")
+	if settings.opengl_srgb != want: return "Settings.opengl_srgb is %s, want %s" % [settings.opengl_srgb, want]
+	# the headless dummy renderer keeps no global uniforms; a real one must hold the same value
+	var got = RenderingServer.global_shader_parameter_get("opengl_srgb")
+	if got != null and got != want: return "the opengl_srgb uniform is %s, want %s" % [got, want]
+	for path in ["res://world/terrain_common.gdshaderinc", "res://world/far_terrain.gdshader", "res://world/sky.gdshader",
+			"res://entities/mob.gdshader", "res://entities/drop_item.gdshader"]:
+		if not FileAccess.get_file_as_string(path).contains("global uniform bool opengl_srgb"): return path + " ignores opengl_srgb"
+	for path in ["res://world/terrain.gdshader", "res://world/terrain_lite.gdshader", "res://world/terrain_cutout.gdshader",
+			"res://world/terrain_cutout_lite.gdshader"]:
+		if not FileAccess.get_file_as_string(path).contains("light_curve(COLOR.rgb)"): return path + " doesn't curve its tint"
 	return ""

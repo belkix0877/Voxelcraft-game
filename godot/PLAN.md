@@ -487,12 +487,15 @@ Overall (stages 1–5, the Definition of done): about 97% (2026-12-16). Left: a 
   4.3 has no OpenGL fallback, so PCs with neither Vulkan nor DX12 couldn't start the game at all → the zip has
   "Start with OpenGL.bat", and the game then remembers OpenGL; Godot 4.3 reports display scaling as 1 on
   Windows → read the DPI (window, menus; 3D stays full density below 200%). DX12 needs no extra DLLs in 4.3.
-  Rendering the same views on OpenGL found the far terrain near-black (also on the Mac, which runs OpenGL):
-  Compatibility works in sRGB end to end (textures aren't linearised, unshaded output isn't converted), while
-  far_terrain.gd stores linear colours → the shader turns them back to sRGB when `srgb_space` is set (OpenGL
-  only; Godot 4.3 has no CURRENT_RENDERER macro). Far band now matches Vulkan within a few levels.
-  Open (not changed, for the player to judge): dusk and night are 3–5× darker on OpenGL than on Vulkan for the
-  whole scene, because OpenGL lights in sRGB. It has always been so on the Mac.
+  Rendering the same views on OpenGL found the far terrain near-black and dusk/night 3–5× darker than on
+  Vulkan (the Mac too). Cause, measured: Vulkan/DirectX/Metal linearise textures and colours set from code,
+  light in linear space and convert back; OpenGL (Compatibility) multiplies the sRGB values directly, then
+  tone-maps as if they were sRGB. Fix (the player asked that Windows and the Mac look the same): a global
+  shader uniform `opengl_srgb` (project.godot [shader_globals], set by Settings) makes every lit shader put
+  its light, tint and AO through the sRGB curve on OpenGL and linearise colours set from code first
+  (terrain ×4, water, mobs, drops/hand, far terrain, sky). Godot 4.3 has no CURRENT_RENDERER macro, hence the
+  uniform. Checked with 11 views on both renderers (day, dusk, night, torches, a mob, far land, both other
+  dimensions): within a few percent of each other.
   Not possible here: running the real .exe (Wine crashes in the container), so a play test on a real Windows
   PC is still needed before Stage 5 is closed.
 - 2026-12-15 — Light shafts are not ported. Godot's volumetric fog only runs on Forward+ (Vulkan/D3D12/

@@ -49,19 +49,28 @@ float stars(vec3 d, float t) {
 	return smoothstep(0.24, 0.0, dist) * bright * twinkle * 1.7;
 }
 
+// true on OpenGL (Settings sets it): Vulkan/DirectX/Metal linearise the colours set from code and blend the
+// gradient in linear space; OpenGL blends the sRGB values, which made dusk and night skies darker and duller on
+// the Mac. There the colours are linearised here and the result turned back at the end.
+global uniform bool opengl_srgb;
+
+vec3 lin(vec3 c) {
+	return opengl_srgb ? pow(max(c, vec3(0.0)), vec3(2.2)) : c;
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	float v = acos(clamp(d.y, -1.0, 1.0));
 	vec3 col;
 	if (d.y >= 0.0) {
 		float c = 1.0 - v / (PI * 0.5);
-		col = mix(sky_horizon_color, sky_top_color, clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
+		col = mix(lin(sky_horizon_color), lin(sky_top_color), clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
 	} else {
 		float c = (v - PI * 0.5) / (PI * 0.5);
-		col = mix(ground_horizon_color, ground_bottom_color, clamp(1.0 - pow(1.0 - c, 1.0 / 0.02), 0.0, 1.0));
+		col = mix(lin(ground_horizon_color), lin(ground_bottom_color), clamp(1.0 - pow(1.0 - c, 1.0 / 0.02), 0.0, 1.0));
 	}
 	if (cover_alpha > 0.0) {
-		col += texture(cover_tex, SKY_COORDS).rgb * cover_alpha;
+		col += lin(texture(cover_tex, SKY_COORDS).rgb) * cover_alpha;
 	}
 	// the sun, the moon and the stars stay out of the ambient light the sky gives the world
 	if (!AT_CUBEMAP_PASS) {
@@ -76,7 +85,7 @@ void sky() {
 			float a = acos(clamp(dot(d, sun_dir), -1.0, 1.0));
 			float disc = smoothstep(SUN_R, SUN_R * 0.86, a);
 			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;
-			col = mix(col, sun_color * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
+			col = mix(col, lin(sun_color) * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
 		}
 		vec3 m = -sun_dir;
 		float facing = dot(d, m);
@@ -95,5 +104,5 @@ void sky() {
 			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * (0.45 + 0.55 * abs(moon_phase));
 		}
 	}
-	COLOR = col;
+	COLOR = opengl_srgb ? pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) : col;
 }

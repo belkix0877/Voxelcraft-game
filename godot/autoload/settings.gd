@@ -59,8 +59,14 @@ var values := {}
 ## while true nothing is written to the settings file (the benchmark changes settings as it measures; closing
 ## it partway must not leave the player's file with its V-Sync off and test values)
 var hold_saves := false
+## true on OpenGL (Compatibility); mirrored in the global shader uniform of the same name
+var opengl_srgb := false
 
 func _ready() -> void:
+	# OpenGL (no RenderingDevice) works in sRGB end to end; the game's shaders use this to light the way
+	# Vulkan/DirectX/Metal do (see light_curve in world/terrain_common.gdshaderinc)
+	opengl_srgb = RenderingServer.get_rendering_device() == null
+	RenderingServer.global_shader_parameter_set("opengl_srgb", opengl_srgb)
 	values = DEFAULTS.duplicate(true)
 	if not load_settings():
 		# first launch: start on the preset that suits this computer's graphics

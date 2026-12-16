@@ -18,6 +18,22 @@ uniform float hurt = 0.0;           // red flash 0..1
 uniform float burn = 0.0;           // on fire 0..1
 uniform float fade = 1.0;           // 1 solid .. 0 gone (dithered, stays in the opaque pass)
 uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
+// true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
+// world/terrain_common.gdshaderinc)
+global uniform bool opengl_srgb;
+vec3 light_curve(vec3 l) {
+	if (!opengl_srgb) return l;
+	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// light that isn't the sun or moon, as a multiplier for the albedo (before light_curve)
+vec3 glow_light(vec3 nw) {
+	float facing = 0.62 + 0.38 * nw.y;
+	float sky_exp = pow(clamp(sky_light, 0.0, 1.0), 1.6);
+	float b = clamp(block_light, 0.0, 1.0);
+	vec3 amb = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;   // Vulkan linearises colours set from code
+	return amb * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
+}
 
 // screen-space dither threshold (interleaved gradient noise)
 float dither(vec2 p) {
@@ -31,16 +47,21 @@ void fragment() {
 	vec3 alb = mix(t.rgb, vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	ALBEDO = alb;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	float facing = 0.62 + 0.38 * nw.y;
-	float sky_exp = pow(clamp(sky_light, 0.0, 1.0), 1.6);
-	float b = clamp(block_light, 0.0, 1.0);
-	vec3 glow = sky_ambient * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
-	EMISSION = alb * glow + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;
+	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;
 	EMISSION += t.rgb * smoothstep(0.5, 0.85, max(t.r, max(t.g, t.b))) * self_glow;
 }
 
 void light() {
 	float gate = smoothstep(0.55, 0.95, sky_light);
 	// LIGHT_COLOR arrives multiplied by PI (same as the terrain shader)
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
+	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
+	if (opengl_srgb) {
+		// OpenGL leaves the light's colour in sRGB: linearise its hue, keep its intensity
+		float m = max(max(s.r, s.g), max(s.b, 1e-6));
+		s = m * pow(s / m, vec3(2.2));
+		// the curve takes the glow and the sun together (see terrain_common's sun_add)
+		vec3 g = glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		s = light_curve(g + s) - light_curve(g);
+	}
+	DIFFUSE_LIGHT += s;
 }
