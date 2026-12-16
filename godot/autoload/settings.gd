@@ -77,6 +77,11 @@ func _ready() -> void:
 	var probe := _probe_file_arg()
 	if probe != "":
 		_answer_probe(probe)
+	# Windows: "Start with OpenGL.bat" starts the game with OpenGL, for graphics that can't run Vulkan or
+	# DirectX 12 (Godot 4.3 doesn't fall back to OpenGL by itself, so the plain exe wouldn't start). Remember
+	# the choice, so from then on Voxelcraft.exe starts the same way.
+	elif OS.get_name() == "Windows" and String(values.graphics_api) == "auto" and forced_opengl(OS.get_cmdline_args()):
+		set_graphics_api("opengl")
 
 func get_value(key: String):
 	return values.get(key, DEFAULTS.get(key))
@@ -452,6 +457,26 @@ func current_api_name() -> String:
 
 func override_path() -> String:
 	return ProjectSettings.globalize_path(String(ProjectSettings.get_setting("application/config/project_settings_override", "user://graphics.cfg")))
+
+## how many physical pixels the screen has per logical one (2 on Retina, 1.25 / 1.5 / 2 for Windows display
+## scaling). Godot 4.3 only reports this on macOS (and Wayland, mobile): on Windows it always says 1, so the
+## scale comes from the screen's DPI there (96 = 100%), rounded to Windows' 25% steps.
+static func screen_scale(screen: int) -> float:
+	if DisplayServer.get_name() == "headless":
+		return 1.0
+	if OS.get_name() == "Windows":
+		return windows_scale(DisplayServer.screen_get_dpi(screen))
+	return DisplayServer.screen_get_scale(screen)
+
+static func windows_scale(dpi: int) -> float:
+	return maxf(1.0, roundf(float(dpi) / 96.0 * 4.0) / 4.0)
+
+## true when the command line asks for the OpenGL renderer (as "Start with OpenGL.bat" does)
+static func forced_opengl(args: PackedStringArray) -> bool:
+	for i in args.size() - 1:
+		if (args[i] == "--rendering-driver" and args[i + 1] == "opengl3") or (args[i] == "--rendering-method" and args[i + 1] == "gl_compatibility"):
+			return true
+	return false
 
 ## the driver Godot is started with for a choice ("" for opengl/auto)
 static func driver_for(api: String) -> String:

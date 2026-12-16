@@ -65,6 +65,34 @@ func test_probe_args_drop_scripts_and_renderer_flags() -> String:
 	if a != want: return "got %s" % [a]
 	return ""
 
+## Windows display scaling comes from the screen's DPI (Godot 4.3's screen_get_scale is always 1 there)
+func test_windows_scale_from_dpi() -> String:
+	for pair in [[96, 1.0], [120, 1.25], [144, 1.5], [168, 1.75], [192, 2.0], [288, 3.0], [72, 1.0], [110, 1.25]]:
+		var got := Settings.windows_scale(pair[0])
+		if not is_equal_approx(got, pair[1]): return "%d dpi gave %.2f, not %.2f" % [pair[0], got, pair[1]]
+	return ""
+
+## Windows "Start with OpenGL.bat" asks for OpenGL in a way forced_opengl recognises (the game then keeps it)
+func test_opengl_launcher_is_recognised() -> String:
+	if not Settings.forced_opengl(PackedStringArray(["--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"])):
+		return "the launcher's arguments aren't seen as OpenGL"
+	if Settings.forced_opengl(PackedStringArray(["--rendering-driver", "vulkan", "--", "--bench=low"])):
+		return "a Vulkan launch was taken for OpenGL"
+	if Settings.forced_opengl(PackedStringArray(["--rendering-driver"])):
+		return "a dangling flag was taken for OpenGL"
+	var bat := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../platform/godot/Start with OpenGL.bat"))
+	if bat == "": return "platform/godot/Start with OpenGL.bat is missing"
+	var line := ""
+	for l in bat.split("\n"):
+		if l.begins_with("start "):
+			line = l.strip_edges()
+	var args := PackedStringArray()
+	for w in line.split(" ", false):
+		args.append(w)
+	if not Settings.forced_opengl(args): return "the .bat's start line doesn't ask for OpenGL: %s" % line
+	if not bat.contains("\r\n"): return "the .bat needs Windows line endings"
+	return ""
+
 ## a renderer that doesn't come up in the test launch is not stored (headless has no RenderingDevice)
 func test_failed_api_probe_keeps_the_choice() -> String:
 	var before := String(Settings.get_value("graphics_api"))

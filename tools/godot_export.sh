@@ -26,6 +26,7 @@ rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
 "$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 cp platform/godot/README-windows.txt dist/godot/windows/README.txt
 cp platform/godot/WHATS-IN-THIS-BUILD.txt dist/godot/windows/
+cp "platform/godot/Start with OpenGL.bat" dist/godot/windows/
 W="dist/Voxelcraft-$VERSION-windows.zip"; M="dist/Voxelcraft-$VERSION-mac.zip"
 rm -f "$W" "$M"
 (cd dist/godot/windows && zip -qr "../../../$W" .)

@@ -221,11 +221,11 @@ func _layout() -> void:
 	container.fit(area)
 	_place_pad_bar()
 
-## a Retina / high-DPI screen has 2× the pixels: menus grow with it so they keep their size
+## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
 	if DisplayServer.get_name() == "headless":
 		return 1.0
-	return maxf(1.0, DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen()))
+	return maxf(1.0, Settings.screen_scale(DisplayServer.window_get_current_screen()))
 
 func set_gui_scale(s: float) -> void:
 	gui_scale = clampf(s, 0.5, 2.0)

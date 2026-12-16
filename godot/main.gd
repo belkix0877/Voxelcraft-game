@@ -54,13 +54,13 @@ func _ready() -> void:
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
 
-## Godot sizes windows in physical pixels, so on a Retina screen the default window would open at half
-## size: grow it by the screen's scale (within the usable screen area) and centre it.
+## Godot sizes windows in physical pixels, so on a Retina screen (or with Windows display scaling) the default
+## window would open small: grow it by the screen's scale (within the usable screen area) and centre it.
 func _fit_window_to_dpi() -> void:
 	if DisplayServer.get_name() == "headless" or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
 	var screen := DisplayServer.window_get_current_screen()
-	var sc := DisplayServer.screen_get_scale(screen)
+	var sc := Settings.screen_scale(screen)
 	if sc <= 1.0:
 		return
 	var usable := DisplayServer.screen_get_usable_rect(screen)
@@ -453,8 +453,11 @@ func _apply_all_settings() -> void:
 ## asks for full-density 3D, the world is drawn at normal density (a quarter of the work) and scaled up,
 ## while menus and the HUD stay sharp.
 func _apply_render_scale() -> void:
-	var screen_scale := DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen())
-	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or screen_scale <= 1.0 else 1.0 / screen_scale
+	var screen_scale := Settings.screen_scale(DisplayServer.window_get_current_screen())
+	# Windows' 125% / 150% scaling would mean a blurry fractional upscale: there the world is drawn at full
+	# density below 200%
+	var lower := screen_scale >= (2.0 if OS.get_name() == "Windows" else 1.01)
+	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or not lower else 1.0 / screen_scale
 	var s := float(Settings.get_value("render_scale")) * _dpi_factor * _dyn_scale
 	get_viewport().scaling_3d_scale = clampf(s, 0.25, 1.0)
 
