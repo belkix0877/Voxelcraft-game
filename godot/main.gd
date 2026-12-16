@@ -310,6 +310,9 @@ func _on_state_changed(d: Dictionary) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# an open screen first puts its crafting grid and cursor back in the inventory, so they are saved
+		if ui != null and ui.has_method("close_container"):
+			ui.close_container()
 		save_game()
 
 # ── sky, sun, fog ──

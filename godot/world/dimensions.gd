@@ -109,6 +109,7 @@ func _physics_process(dt: float) -> void:
 	var pf := w.get_block(floori(p.position.x), floori(p.position.y + 0.2), floori(p.position.z))
 	var ph := w.get_block(floori(p.position.x), floori(p.position.y + 1.4), floori(p.position.z))
 	var pid := pf if Dims.is_portal(pf) else (ph if Dims.is_portal(ph) else 0)
+	cooldown -= dt
 	if pid != 0:
 		in_portal += dt
 		portal_fx = pid
@@ -117,7 +118,6 @@ func _physics_process(dt: float) -> void:
 			return
 	else:
 		in_portal = maxf(0.0, in_portal - dt * 2.0)
-		cooldown -= dt
 	overlay.set_amount(minf(0.85, in_portal / PORTAL_TIME), portal_fx == Dims.SKY_PORTAL)
 	# falling out of the world (the Skyreach's void)
 	if dim != Dims.OVER and p.position.y < -12.0:

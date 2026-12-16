@@ -222,7 +222,7 @@ func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 
 func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
 	var rng := 90.0
-	var hit := world.raycast(eye, d, rng)
+	var hit := world.raycast(eye, d, rng, false, true)   # bullets pass grass and flowers
 	var bd: float = float(hit.dist) if not hit.is_empty() else rng
 	var mh: Dictionary = mobs.raycast(eye, d, bd) if mobs != null else {}
 	if not mh.is_empty():

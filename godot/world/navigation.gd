@@ -160,6 +160,11 @@ func _on_teleport(d: Dictionary) -> void:
 	if not creative() or not d.has("pos"):
 		return
 	var p: Vector3 = d.pos
+	# a spot whose chunk isn't loaded yet: go by the generated ground there, or you could land inside it
+	var x := floori(p.x)
+	var z := floori(p.z)
+	if main.world != null and not main.world.is_ready_at(x, z) and main.world.gen != null and main.world.gen.has_method("surface_height"):
+		p.y = maxf(p.y, float(main.world.gen.surface_height(x, z)) + 1.0)
 	main.player.flying = true
 	main.player.spawn_at(Vector3(p.x, maxf(p.y, 1.0) + 0.5, p.z))
 

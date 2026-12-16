@@ -414,6 +414,9 @@ func _pose_first_person() -> void:
 ## over to inspect; the bow pulls back as it's drawn
 func _pose_weapon() -> void:
 	if weapons == null or _held_id <= 0:
+		if _gun_root != null:
+			_gun_root.visible = false
+		_fp_arm.visible = true
 		return
 	var tf := _item_base
 	var gun_held := Guns.is_gun(interaction.held())

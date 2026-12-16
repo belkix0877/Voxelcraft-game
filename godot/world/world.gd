@@ -119,11 +119,12 @@ func set_waving(on: bool) -> void:
 		(m as ShaderMaterial).set_shader_parameter("wave_strength", 1.0 if on else 0.0)
 
 # ── access ──
+var void_below := false     # the Skyreach: nothing under y 0, you fall out of the world
 func get_chunk(cx: int, cz: int) -> Chunk:
 	return chunks.get(Vector2i(cx, cz))
 
 func get_block(x: int, y: int, z: int) -> int:
-	if y < 0: return Blocks.BEDROCK
+	if y < 0: return Blocks.AIR if void_below else Blocks.BEDROCK
 	if y >= CH: return Blocks.AIR
 	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
 	if c == null or c.stage != Chunk.Stage.READY:
@@ -231,7 +232,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 
 ## voxel ray (Amanatides & Woo): first targetable block within max_dist, or {} if none
 ## liquids are skipped unless want_liquid (buckets); portals are never hit
-func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false) -> Dictionary:
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false, through_plants := false) -> Dictionary:
 	var pos := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var step := Vector3i(1 if dir.x > 0 else -1, 1 if dir.y > 0 else -1, 1 if dir.z > 0 else -1)
 	var inv := Vector3(1e30 if dir.x == 0 else abs(1.0 / dir.x), 1e30 if dir.y == 0 else abs(1.0 / dir.y), 1e30 if dir.z == 0 else abs(1.0 / dir.z))
@@ -246,7 +247,8 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := fals
 		if id != Blocks.AIR:
 			var liquid := Blocks.model[id] == Blocks.M_LIQUID
 			var portal := Blocks.layer[id] == 2 and not liquid and Blocks.model[id] != Blocks.M_CUBE
-			if (want_liquid if liquid else not portal) and (liquid or _hits_box(id, pos, origin, dir)):
+			var plant := through_plants and Blocks.model[id] == Blocks.M_CROSS
+			if (want_liquid if liquid else not portal) and not plant and (liquid or _hits_box(id, pos, origin, dir)):
 				return {"pos": pos, "normal": normal, "id": id, "dist": t, "meta": get_meta_at(pos.x, pos.y, pos.z)}
 		if t_max.x < t_max.y and t_max.x < t_max.z:
 			pos.x += step.x; t = t_max.x; t_max.x += inv.x; normal = Vector3i(-step.x, 0, 0)

@@ -84,7 +84,7 @@ func _build_clouds() -> void:
 	_cloud_mat = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
 uniform sampler2D noise_tex : filter_nearest, repeat_enable;
 uniform vec2 offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);

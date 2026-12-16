@@ -526,6 +526,28 @@ Overall (stages 1–5, the Definition of done): about 99% (2026-12-16). Left: th
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
+**Latest (2026-12-16, later, cloud session; the player said "stop here for now and continue later"):** the player
+asked for a test of every feature, block and action, better gun and mob models, and more realistic sounds.
+Done and committed: real recordings for every synthesized effect (tools/build_godot_sounds.py; packs cached in
+the cloud scratchpad only, so re-running it needs them downloaded again), mob hurt/death voices, bow draw
+sound, and the fixes from three QA agents (see the two commits after 1.0.5). Last commit's work was tested with
+a subset (core, items, weapons, dims: 39 pass); RUN THE FULL SUITE FIRST when resuming.
+Still to do, in order:
+1. Wire `world.void_below = true` for the Skyreach (world/dimensions.gd _use_dim) so the void kills (QA: an
+   invisible floor at y 0); the flag exists in world.gd but nothing sets it yet.
+2. Remaining QA findings: Create-world panel overflows at GUI 125/150% (ui/ui_root.gd _build_create: wrap in a
+   ScrollContainer); controller pictures dark in Settings → Controls (ui/theme.gd icon_normal_color INK →
+   white for icon buttons); F3 debug panel overlaps the compass; toasts don't wrap; seed " 42" ≠ "42"; every
+   rain is a thunderstorm; Escape in the map's rename field closes the map; skateboard drawn in the hand while
+   riding; no-ammo toast spam; boss damage ignores difficulty; underwater looks different on OpenGL vs Vulkan;
+   cobblestone held/dropped model looks holey (check the item material); third-person aim pose for guns/bow;
+   skeletons hold no bow; first-person bow draw barely moves; mobs look dull by day (mob.gdshader glow_light).
+3. Gun models (entities/gun_model.gd + assets/data/gun_models.json: more parts, materials, and the
+   OpenGL/Vulkan colour fix in flat_material) and mob models (legacy-web/game/js/12_models.js + re-export
+   characters only with tools/export_atlas.js).
+4. Build 1.0.6 with CHANGELOG / WHATS-IN, send it; the player's play test is still needed for 100%.
+QA reports (scripts, logs, screenshots) are in the cloud scratchpad's qa/ folder, gone after this session.
+
 State (2026-12-16, cloud session, after the player asked for Windows and the Mac to look the same and for the
 game to be finished): branch claude/intelligent-cerf-3qrdlj; 177 tests pass; 1.0.5 built (dist/, sent to the
 player). `main` on GitHub was fast-forwarded to this branch once, at the player's request (591a5ab); it is not

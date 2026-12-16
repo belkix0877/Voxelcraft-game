@@ -246,7 +246,9 @@ func _perf__physics_process(dt: float) -> void:
 	target = world.raycast(eye, dir, REACH)
 	mob_target = null
 	if mobs != null:
-		var block_dist: float = eye.distance_to(Vector3(target.pos as Vector3i) + Vector3(0.5, 0.5, 0.5)) if not target.is_empty() else REACH
+		# a creature behind grass or a flower is hit, not the plant
+		var solid := world.raycast(eye, dir, REACH, false, true)
+		var block_dist: float = eye.distance_to(Vector3(solid.pos as Vector3i) + Vector3(0.5, 0.5, 0.5)) if not solid.is_empty() else REACH
 		var m: Dictionary = mobs.raycast(eye, dir, min(REACH, block_dist))
 		if not m.is_empty():
 			mob_target = m.mob
@@ -287,7 +289,7 @@ func _perf__physics_process(dt: float) -> void:
 		_reset_break()
 	if eating >= 0.0:
 		_eat_step(dt)
-	elif Input.is_action_pressed("use") and _use_cooldown <= 0.0 and not bow_hands:
+	elif Input.is_action_pressed("use") and _use_cooldown <= 0.0 and (not bow_hands or _usable_target()):
 		_use_cooldown = 0.25
 		_use()
 
@@ -480,6 +482,12 @@ func _use() -> void:
 		return
 	if s != null and not target.is_empty():
 		_place(s, info)
+
+## with a bow or gun in hand right-click still talks to villagers and opens chests, doors and the like
+func _usable_target() -> bool:
+	if mob_target != null and mob_target.has_method("talk"):
+		return true
+	return not target.is_empty() and Data.blocks[int(target.id)].get("interact") != null
 
 func _eat_step(dt: float) -> void:
 	var s = held()
