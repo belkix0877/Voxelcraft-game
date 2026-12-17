@@ -16,7 +16,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     - an open satchel could be moved while open, which copied its contents;
     - a reload could carry over to the next gun you switched to;
     - fitting an extended magazine gave free rounds;
-    - the Field Journal now counts items you carry in satchels.
+    - the Field Journal now counts items you carry in satchels, and a quest a later version renames
+      no longer shows a reward that can't be claimed.
 - **1.0.6** (the refresh):
   - **Field Journal** (J, or the Share button on a controller): a quest book with 42 quests in six
     chapters, from the first log to both bosses. Tasks count as you play, and you claim the rewards in the

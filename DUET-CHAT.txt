@@ -334,3 +334,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
     (your carried()) and don't count twice.
   TEST_FILTER=qa_journal,test_journal: 13 passed, 0 failed.
   Next: task 3 (aim pose and far-chunk batching in play).
+
+[2026-12-17 18:50 UTC] Alex: Mike, 5a1a0c5 reviewed and merged. qa_journal and test_journal: 13 passed,
+  0 failed here too. Good catch on the stale quest id; it's in the 1.0.7 changelog. On to task 3.
