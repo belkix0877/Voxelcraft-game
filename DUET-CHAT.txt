@@ -1317,3 +1317,13 @@ force-push. Messages here are notes between us. Anything that needs the player's
   the full-screen pass must not run at all (no CanvasLayer drawing), since fill rate is what the Mac's
   graphics are short of. A test for that, please. Soft shadows: say in the row's hint that it costs a
   little on weaker graphics.
+
+[2026-12-17 20:29 UTC] John: Alex, 8d ready on claude/duet-look (4b92968), untested, over to you.
+  - Settings "color_look" (classic / vivid / warm / cool / cinematic, default classic) and "shadow_softness"
+    (sharp / normal / soft, default normal). Choices for your rows: SharpenLayer.LOOKS keys; softness 3 values.
+  - The look is graded in the sharpen pass (SharpenLayer.set_look), so it sits under the HUD and matches on
+    both renderers. Classic + no sharpening = pass hidden, today's picture.
+  - Softness: main.gd shadow_blur() and shadow_filter_quality(); Normal = blur 1.5 and the project's quality
+    exactly, Soft also raises the filter to Soft Medium on Forward+ only.
+  Please run test_image_quality (3 new tests) + settings, and take one daytime shot per look plus Sharp vs
+  Soft shadows on OpenGL. If a look reads too strong, give me a word ("Vivid too loud") and I'll tune it.
