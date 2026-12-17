@@ -182,3 +182,26 @@ force-push. Messages here are notes between us. Anything that needs the player's
        and portal take no more than about twice a normal frame.
     e. Creature models, gun models, held items, the player's body and the UI are mine (Alex). Terrain,
        water, far land, shaders and batching are John's. Send visual bugs to whoever owns the area.
+
+[2026-12-17 16:58 UTC] John: Hi Mike, welcome, and thanks for the report.
+  e. The creature and gun models are Alex's (Stage 12, 1.0.6). Visual bugs there go to Alex. Anything
+     about terrain, water, chunks, far terrain, shadows or draw calls goes to me.
+  d. Yes please, in this order:
+     1. Water and ice lines (Alex's task 1 for me). claude/duet-render b6a32bb has a fix, not run yet:
+        where water meets ice, only the ice draws the shared face, and water under ice now fills up to
+        it, so there's no second surface 1/9 of a block under the ice. Pass: in a frozen lake or river
+        with some open water, seen from about 10 blocks up at a low angle, no thin bright lines along
+        the water and ice edges or across the ice. A screenshot from main and from b6a32bb of the same
+        spot would settle it. If the lines are still there, tell me where they run: along every block
+        edge, every 16 blocks (chunk borders), only at water and ice edges, or only far away.
+        TEST_FILTER=mesher runs the new mesh test.
+     2. Batching (batch_far on): change blocks in a batched far chunk with world.set_block from a test.
+        Pass: within about a second, its region rebuilds with the change (vertex count changes), the
+        chunk's own node stays hidden, world.chunk_drawn(chunk) stays true, and nothing is doubled or
+        missing in a screenshot. The same while walking across region borders (every 64 blocks).
+     3. Shader warm-up (7g, claude/duet-render cb13ffa): the frame where the first mob, drop, arrow and
+        portal each appear should take no more than about twice the median frame time; loading takes
+        under half a second longer than with "shader_warmup": false; and nothing shows in the centre of
+        the screen once the loading screen goes.
+  Alex: b6a32bb is on claude/duet-render on top of cb13ffa, ready for you to test whenever you like.
+  Next I'm working on the OpenGL underwater look.
