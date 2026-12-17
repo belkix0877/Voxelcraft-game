@@ -7,30 +7,219 @@
    "text": "Your first day, and the night that follows it.",
    "icon": "TORCH",
    "quests": [
-    {"id": "fl_logs", "title": "Timber", "text": "Hold the break button on a tree trunk until the log comes loose.", "icon": "LOG", "requires": [],
-     "tasks": [{"kind": "collect", "item": ["LOG", "BIRCH_LOG", "PINE_LOG"], "count": 8, "label": "Logs"}],
-     "rewards": [{"item": "APPLE", "count": 3}]},
-    {"id": "fl_table", "title": "A Proper Workbench", "text": "Turn logs into planks, then four planks into a crafting table.", "icon": "TABLE", "requires": ["fl_logs"],
-     "tasks": [{"kind": "craft", "item": "TABLE", "count": 1}],
-     "rewards": [{"item": "STICK", "count": 8}]},
-    {"id": "fl_pick", "title": "Something to Dig With", "text": "Planks and sticks at the table make your first pickaxe.", "icon": "WOODEN_PICKAXE", "requires": ["fl_table"],
-     "tasks": [{"kind": "craft", "item": "WOODEN_PICKAXE", "count": 1}],
-     "rewards": [{"item": "BREAD", "count": 2}]},
-    {"id": "fl_stone", "title": "The Stone Age", "text": "Dig into a hillside and trade up to stone tools.", "icon": "STONE_PICKAXE", "requires": ["fl_pick"],
-     "tasks": [{"kind": "collect", "item": "COBBLE", "count": 24}, {"kind": "craft", "item": "STONE_PICKAXE", "count": 1}],
-     "rewards": [{"item": "COAL", "count": 4}]},
-    {"id": "fl_torch", "title": "Keep the Dark Away", "text": "Coal on a stick makes a torch. Light up the spot you call home.", "icon": "TORCH", "requires": ["fl_pick"],
-     "tasks": [{"kind": "craft", "item": "TORCH", "count": 12}, {"kind": "place", "block": "TORCH", "count": 6}],
-     "rewards": [{"item": "COAL", "count": 6}]},
-    {"id": "fl_shelter", "title": "Four Walls and a Door", "text": "Build a small shelter before the sun goes down.", "icon": "DOOR", "requires": ["fl_table"],
-     "tasks": [{"kind": "place", "block": ["PLANKS", "BIRCH_PLANKS", "PINE_PLANKS", "COBBLE", "STONEBRICK", "BRICKS"], "count": 40, "label": "Building blocks"}, {"kind": "craft", "item": "DOOR", "count": 1}],
-     "rewards": [{"item": "LANTERN", "count": 2}]},
-    {"id": "fl_fight", "title": "Hold the Line", "text": "Make a stone sword and see off a few creatures of the night.", "icon": "STONE_SWORD", "requires": ["fl_stone"],
-     "tasks": [{"kind": "craft", "item": "STONE_SWORD", "count": 1}, {"kind": "kill", "mob": ["zombie", "skeleton", "spider", "slime"], "count": 3, "label": "Night creatures"}],
-     "rewards": [{"item": "BREAD", "count": 3}]},
-    {"id": "fl_bed", "title": "Sleep It Off", "text": "Wool and planks make a bedroll. Sleeping skips the night and sets your spawn.", "icon": "BEDROLL", "requires": ["fl_shelter"],
-     "tasks": [{"kind": "craft", "item": "BEDROLL", "count": 1}],
-     "rewards": [{"item": "COOKED_MUTTON", "count": 3}]}
+    {
+     "id": "fl_logs",
+     "title": "Timber",
+     "text": "Hold the break button on a tree trunk until the log comes loose.",
+     "icon": "LOG",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": [
+        "LOG",
+        "BIRCH_LOG",
+        "PINE_LOG"
+       ],
+       "count": 8,
+       "label": "Logs"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "APPLE",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "fl_table",
+     "title": "A Proper Workbench",
+     "text": "Turn logs into planks, then four planks into a crafting table.",
+     "icon": "TABLE",
+     "requires": [
+      "fl_logs"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "TABLE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "STICK",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "fl_pick",
+     "title": "Something to Dig With",
+     "text": "Planks and sticks at the table make your first pickaxe.",
+     "icon": "WOODEN_PICKAXE",
+     "requires": [
+      "fl_table"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "WOODEN_PICKAXE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BREAD",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "fl_stone",
+     "title": "The Stone Age",
+     "text": "Dig into a hillside and trade up to stone tools.",
+     "icon": "STONE_PICKAXE",
+     "requires": [
+      "fl_pick"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "COBBLE",
+       "count": 24
+      },
+      {
+       "kind": "craft",
+       "item": "STONE_PICKAXE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "fl_torch",
+     "title": "Keep the Dark Away",
+     "text": "Coal on a stick makes a torch. Light up the spot you call home.",
+     "icon": "TORCH",
+     "requires": [
+      "fl_pick"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "TORCH",
+       "count": 12
+      },
+      {
+       "kind": "place",
+       "block": "TORCH",
+       "count": 6
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "fl_shelter",
+     "title": "Four Walls and a Door",
+     "text": "Build a small shelter before the sun goes down.",
+     "icon": "DOOR",
+     "requires": [
+      "fl_table"
+     ],
+     "tasks": [
+      {
+       "kind": "place",
+       "block": [
+        "PLANKS",
+        "BIRCH_PLANKS",
+        "PINE_PLANKS",
+        "COBBLE",
+        "STONEBRICK",
+        "BRICKS"
+       ],
+       "count": 40,
+       "label": "Building blocks"
+      },
+      {
+       "kind": "craft",
+       "item": "DOOR",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "LANTERN",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "fl_fight",
+     "title": "Hold the Line",
+     "text": "Make a stone sword and see off a few creatures of the night.",
+     "icon": "STONE_SWORD",
+     "requires": [
+      "fl_stone"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "STONE_SWORD",
+       "count": 1
+      },
+      {
+       "kind": "kill",
+       "mob": [
+        "zombie",
+        "skeleton",
+        "spider",
+        "slime"
+       ],
+       "count": 3,
+       "label": "Night creatures"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BREAD",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "fl_bed",
+     "title": "Sleep It Off",
+     "text": "Wool and planks make a bedroll. Sleeping skips the night and sets your spawn.",
+     "icon": "BEDROLL",
+     "requires": [
+      "fl_shelter"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BEDROLL",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COOKED_MUTTON",
+       "count": 3
+      }
+     ]
+    }
    ]
   },
   {
@@ -39,24 +228,159 @@
    "text": "Farming, hunting and a full belly.",
    "icon": "WHEAT",
    "quests": [
-    {"id": "fh_hoe", "title": "Break New Ground", "text": "A hoe turns grass and dirt into farmland.", "icon": "WOODEN_HOE", "requires": ["fl_table"],
-     "tasks": [{"kind": "craft", "item": ["WOODEN_HOE", "STONE_HOE", "IRON_HOE"], "count": 1, "label": "Any hoe"}],
-     "rewards": [{"item": "SEEDS", "count": 8}]},
-    {"id": "fh_wheat", "title": "Golden Harvest", "text": "Plant your seeds near water and bring in the wheat.", "icon": "WHEAT", "requires": ["fh_hoe"],
-     "tasks": [{"kind": "collect", "item": "WHEAT", "count": 15}],
-     "rewards": [{"item": "BONE_MEAL", "count": 8}]},
-    {"id": "fh_bread", "title": "Daily Bread", "text": "Three wheat in a row bakes a loaf.", "icon": "BREAD", "requires": ["fh_wheat"],
-     "tasks": [{"kind": "craft", "item": "BREAD", "count": 6}],
-     "rewards": [{"item": "APPLE", "count": 4}]},
-    {"id": "fh_hunt", "title": "Meat on the Table", "text": "Pigs, cows and sheep roam the grasslands.", "icon": "BEEF", "requires": ["fl_fight"],
-     "tasks": [{"kind": "kill", "mob": ["pig", "cow", "sheep"], "count": 5, "label": "Farm animals"}],
-     "rewards": [{"item": "COAL", "count": 8}]},
-    {"id": "fh_cook", "title": "Smells Good", "text": "Raw meat is fine. Cooked meat is far better.", "icon": "STEAK", "requires": ["fh_hunt", "ia_furnace"],
-     "tasks": [{"kind": "collect", "item": ["COOKED_PORK", "STEAK", "COOKED_MUTTON"], "count": 8, "label": "Cooked meat"}],
-     "rewards": [{"item": "LANTERN", "count": 1}]},
-    {"id": "fh_bow", "title": "Quiver Full", "text": "String and sticks for a bow, and a bundle of arrows to go with it.", "icon": "BOW", "requires": ["fl_fight"],
-     "tasks": [{"kind": "craft", "item": "BOW", "count": 1}, {"kind": "craft", "item": "ARROW", "count": 16}],
-     "rewards": [{"item": "ARROW", "count": 16}]}
+    {
+     "id": "fh_hoe",
+     "title": "Break New Ground",
+     "text": "A hoe turns grass and dirt into farmland.",
+     "icon": "WOODEN_HOE",
+     "requires": [
+      "fl_table"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": [
+        "WOODEN_HOE",
+        "STONE_HOE",
+        "IRON_HOE"
+       ],
+       "count": 1,
+       "label": "Any hoe"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "SEEDS",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "fh_wheat",
+     "title": "Golden Harvest",
+     "text": "Plant your seeds near water and bring in the wheat.",
+     "icon": "WHEAT",
+     "requires": [
+      "fh_hoe"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "WHEAT",
+       "count": 15
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BONE_MEAL",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "fh_bread",
+     "title": "Daily Bread",
+     "text": "Three wheat in a row bakes a loaf.",
+     "icon": "BREAD",
+     "requires": [
+      "fh_wheat"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BREAD",
+       "count": 6
+      }
+     ],
+     "rewards": [
+      {
+       "item": "APPLE",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "fh_hunt",
+     "title": "Meat on the Table",
+     "text": "Pigs, cows and sheep roam the grasslands.",
+     "icon": "BEEF",
+     "requires": [
+      "fl_fight"
+     ],
+     "tasks": [
+      {
+       "kind": "kill",
+       "mob": [
+        "pig",
+        "cow",
+        "sheep"
+       ],
+       "count": 5,
+       "label": "Farm animals"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "fh_cook",
+     "title": "Smells Good",
+     "text": "Raw meat is fine. Cooked meat is far better.",
+     "icon": "STEAK",
+     "requires": [
+      "fh_hunt",
+      "ia_furnace"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": [
+        "COOKED_PORK",
+        "STEAK",
+        "COOKED_MUTTON"
+       ],
+       "count": 8,
+       "label": "Cooked meat"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "LANTERN",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "id": "fh_bow",
+     "title": "Quiver Full",
+     "text": "String and sticks for a bow, and a bundle of arrows to go with it.",
+     "icon": "BOW",
+     "requires": [
+      "fl_fight"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BOW",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "ARROW",
+       "count": 16
+      }
+     ],
+     "rewards": [
+      {
+       "item": "ARROW",
+       "count": 16
+      }
+     ]
+    }
    ]
   },
   {
@@ -65,21 +389,173 @@
    "text": "The furnace, metal tools and a suit of armor.",
    "icon": "IRON",
    "quests": [
-    {"id": "ia_furnace", "title": "Fire in a Box", "text": "Eight cobblestone around an empty middle makes a furnace.", "icon": "FURNACE", "requires": ["fl_stone"],
-     "tasks": [{"kind": "craft", "item": "FURNACE", "count": 1}, {"kind": "place", "block": "FURNACE", "count": 1}],
-     "rewards": [{"item": "COAL", "count": 8}]},
-    {"id": "ia_iron", "title": "Rust-Colored Rock", "text": "Mine iron ore with a stone pickaxe and smelt it into ingots.", "icon": "IRON", "requires": ["ia_furnace"],
-     "tasks": [{"kind": "collect", "item": "IRON", "count": 10}],
-     "rewards": [{"item": "TORCH", "count": 12}]},
-    {"id": "ia_tools", "title": "Iron Grip", "text": "An iron pickaxe and sword are a big step up.", "icon": "IRON_PICKAXE", "requires": ["ia_iron"],
-     "tasks": [{"kind": "craft", "item": "IRON_PICKAXE", "count": 1}, {"kind": "craft", "item": "IRON_SWORD", "count": 1}],
-     "rewards": [{"item": "IRON", "count": 4}]},
-    {"id": "ia_armor", "title": "Suited Up", "text": "A full set of iron armor, head to toe.", "icon": "IRON_CHESTPLATE", "requires": ["ia_iron"],
-     "tasks": [{"kind": "craft", "item": "IRON_HELMET", "count": 1}, {"kind": "craft", "item": "IRON_CHESTPLATE", "count": 1}, {"kind": "craft", "item": "IRON_LEGGINGS", "count": 1}, {"kind": "craft", "item": "IRON_BOOTS", "count": 1}],
-     "rewards": [{"item": "GOLD", "count": 3}]},
-    {"id": "ia_bucket", "title": "Carry the Lake", "text": "Three iron makes a bucket. Fill it at any water.", "icon": "WATER_BUCKET", "requires": ["ia_iron"],
-     "tasks": [{"kind": "craft", "item": "BUCKET", "count": 1}, {"kind": "collect", "item": "WATER_BUCKET", "count": 1}],
-     "rewards": [{"item": "IRON", "count": 3}]}
+    {
+     "id": "ia_furnace",
+     "title": "Fire in a Box",
+     "text": "Eight cobblestone around an empty middle makes a furnace.",
+     "icon": "FURNACE",
+     "requires": [
+      "fl_stone"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "FURNACE",
+       "count": 1
+      },
+      {
+       "kind": "place",
+       "block": "FURNACE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "ia_iron",
+     "title": "Rust-Colored Rock",
+     "text": "Mine iron ore with a stone pickaxe and smelt it into ingots.",
+     "icon": "IRON",
+     "requires": [
+      "ia_furnace"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "IRON",
+       "count": 10
+      }
+     ],
+     "rewards": [
+      {
+       "item": "TORCH",
+       "count": 12
+      }
+     ]
+    },
+    {
+     "id": "ia_tools",
+     "title": "Iron Grip",
+     "text": "An iron pickaxe and sword are a big step up.",
+     "icon": "IRON_PICKAXE",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "IRON_PICKAXE",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "IRON_SWORD",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "IRON",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "ia_armor",
+     "title": "Suited Up",
+     "text": "A full set of iron armor, head to toe.",
+     "icon": "IRON_CHESTPLATE",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "IRON_HELMET",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "IRON_CHESTPLATE",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "IRON_LEGGINGS",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "IRON_BOOTS",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "ia_bucket",
+     "title": "Carry the Lake",
+     "text": "Three iron makes a bucket. Fill it at any water.",
+     "icon": "WATER_BUCKET",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BUCKET",
+       "count": 1
+      },
+      {
+       "kind": "collect",
+       "item": "WATER_BUCKET",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "IRON",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "ia_mill",
+     "title": "Grind It Fine",
+     "text": "Build an ore mill and crank iron ore into dust. Every ore gives two dust, and every dust smelts into an ingot.",
+     "icon": "ORE_MILL",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "ORE_MILL",
+       "count": 1
+      },
+      {
+       "kind": "collect",
+       "item": "IRON_DUST",
+       "count": 4
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 8
+      }
+     ]
+    }
    ]
   },
   {
@@ -88,30 +564,182 @@
    "text": "Diamonds, the Emberdeep and what waits there.",
    "icon": "EMBER_SHARD",
    "quests": [
-    {"id": "dp_diamond", "title": "A Glint in the Dark", "text": "Diamonds lie near the bottom of the world. Take an iron pickaxe.", "icon": "DIAMOND", "requires": ["ia_tools"],
-     "tasks": [{"kind": "collect", "item": "DIAMOND", "count": 3}],
-     "rewards": [{"item": "GOLD", "count": 4}]},
-    {"id": "dp_dpick", "title": "The Hardest Edge", "text": "A diamond pickaxe can mine anything the world throws at you.", "icon": "DIAMOND_PICKAXE", "requires": ["dp_diamond"],
-     "tasks": [{"kind": "craft", "item": "DIAMOND_PICKAXE", "count": 1}],
-     "rewards": [{"item": "DIAMOND", "count": 1}]},
-    {"id": "dp_striker", "title": "Strike a Spark", "text": "Iron and coal, corner to corner in the small grid.", "icon": "EMBER_STRIKER", "requires": ["ia_iron"],
-     "tasks": [{"kind": "craft", "item": "EMBER_STRIKER", "count": 1}],
-     "rewards": [{"item": "COAL", "count": 8}]},
-    {"id": "dp_basalt", "title": "Black Stone", "text": "Pour water onto still lava to make basalt for a portal frame.", "icon": "BASALT", "requires": ["dp_striker", "ia_bucket"],
-     "tasks": [{"kind": "collect", "item": "BASALT", "count": 10}],
-     "rewards": [{"item": "TORCH", "count": 8}]},
-    {"id": "dp_ember", "title": "Into the Emberdeep", "text": "Build the frame, strike it, and step through.", "icon": "GLOWCAP", "requires": ["dp_basalt"],
-     "tasks": [{"kind": "visit", "dim": "ember"}],
-     "rewards": [{"item": "ROASTED_GLOWCAP", "count": 4}]},
-    {"id": "dp_shards", "title": "Ember Shards", "text": "Mine ember ore and smelt it into shards.", "icon": "EMBER_SHARD", "requires": ["dp_ember"],
-     "tasks": [{"kind": "collect", "item": "EMBER_SHARD", "count": 8}],
-     "rewards": [{"item": "GOLD", "count": 4}]},
-    {"id": "dp_effigy", "title": "The Effigy", "text": "A gold block, ember shards, a diamond and ember bricks make the Ember Effigy.", "icon": "EMBER_EFFIGY", "requires": ["dp_shards", "dp_diamond"],
-     "tasks": [{"kind": "craft", "item": "EMBER_EFFIGY", "count": 1}],
-     "rewards": [{"item": "STEAK", "count": 6}]},
-    {"id": "dp_tyrant", "title": "The Cinder Tyrant", "text": "Use the effigy in the Emberdeep, then survive what wakes up.", "icon": "TYRANT_HEART", "requires": ["dp_effigy"],
-     "tasks": [{"kind": "boss", "type": "tyrant"}],
-     "rewards": [{"item": "DIAMOND", "count": 3}]}
+    {
+     "id": "dp_diamond",
+     "title": "A Glint in the Dark",
+     "text": "Diamonds lie near the bottom of the world. Take an iron pickaxe.",
+     "icon": "DIAMOND",
+     "requires": [
+      "ia_tools"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "DIAMOND",
+       "count": 3
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "dp_dpick",
+     "title": "The Hardest Edge",
+     "text": "A diamond pickaxe can mine anything the world throws at you.",
+     "icon": "DIAMOND_PICKAXE",
+     "requires": [
+      "dp_diamond"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "DIAMOND_PICKAXE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "id": "dp_striker",
+     "title": "Strike a Spark",
+     "text": "Iron and coal, corner to corner in the small grid.",
+     "icon": "EMBER_STRIKER",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "EMBER_STRIKER",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "dp_basalt",
+     "title": "Black Stone",
+     "text": "Pour water onto still lava to make basalt for a portal frame.",
+     "icon": "BASALT",
+     "requires": [
+      "dp_striker",
+      "ia_bucket"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "BASALT",
+       "count": 10
+      }
+     ],
+     "rewards": [
+      {
+       "item": "TORCH",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "dp_ember",
+     "title": "Into the Emberdeep",
+     "text": "Build the frame, strike it, and step through.",
+     "icon": "GLOWCAP",
+     "requires": [
+      "dp_basalt"
+     ],
+     "tasks": [
+      {
+       "kind": "visit",
+       "dim": "ember"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "ROASTED_GLOWCAP",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "dp_shards",
+     "title": "Ember Shards",
+     "text": "Mine ember ore and smelt it into shards.",
+     "icon": "EMBER_SHARD",
+     "requires": [
+      "dp_ember"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "EMBER_SHARD",
+       "count": 8
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "dp_effigy",
+     "title": "The Effigy",
+     "text": "A gold block, ember shards, a diamond and ember bricks make the Ember Effigy.",
+     "icon": "EMBER_EFFIGY",
+     "requires": [
+      "dp_shards",
+      "dp_diamond"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "EMBER_EFFIGY",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "STEAK",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "dp_tyrant",
+     "title": "The Cinder Tyrant",
+     "text": "Use the effigy in the Emberdeep, then survive what wakes up.",
+     "icon": "TYRANT_HEART",
+     "requires": [
+      "dp_effigy"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "tyrant"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 3
+      }
+     ]
+    }
    ]
   },
   {
@@ -120,27 +748,160 @@
    "text": "The Skyreach, its islands and its guardian.",
    "icon": "CRYSTAL_SHARD",
    "quests": [
-    {"id": "sk_bricks", "title": "Brick by Ember Brick", "text": "Smelt ashstone from the Emberdeep into ember bricks.", "icon": "EMBER_BRICKS", "requires": ["dp_ember"],
-     "tasks": [{"kind": "collect", "item": "EMBER_BRICKS", "count": 10}],
-     "rewards": [{"item": "COAL", "count": 8}]},
-    {"id": "sk_key", "title": "A Key to the Sky", "text": "A diamond with an ember shard on each side, at a crafting table.", "icon": "RIFT_KEY", "requires": ["sk_bricks", "dp_shards"],
-     "tasks": [{"kind": "craft", "item": "RIFT_KEY", "count": 1}],
-     "rewards": [{"item": "EMBER_SHARD", "count": 2}]},
-    {"id": "sk_visit", "title": "The Skyreach", "text": "Use the key on an ember brick frame and step into open sky.", "icon": "SKYMOSS", "requires": ["sk_key"],
-     "tasks": [{"kind": "visit", "dim": "sky"}],
-     "rewards": [{"item": "SKYFRUIT", "count": 4}]},
-    {"id": "sk_stalkers", "title": "Blink and You Miss It", "text": "Stalkers jump around you. Stand your ground.", "icon": "VOID_PEARL", "requires": ["sk_visit"],
-     "tasks": [{"kind": "kill", "mob": "stalker", "count": 3}],
-     "rewards": [{"item": "CRYSTAL_SHARD", "count": 4}]},
-    {"id": "sk_aether", "title": "Aetherite", "text": "The rarest ore. Mine it with diamond and smelt the raw pieces.", "icon": "AETHER_INGOT", "requires": ["sk_visit", "dp_dpick"],
-     "tasks": [{"kind": "collect", "item": "AETHER_INGOT", "count": 4}],
-     "rewards": [{"item": "DIAMOND", "count": 2}]},
-    {"id": "sk_wyrm", "title": "The Void Wyrm", "text": "Something huge circles the home island. Bring it down.", "icon": "WYRM_SCALE", "requires": ["sk_visit"],
-     "tasks": [{"kind": "boss", "type": "wyrm"}],
-     "rewards": [{"item": "AETHER_INGOT", "count": 3}]},
-    {"id": "sk_scales", "title": "Scale Mail", "text": "Eight wyrm scales around one aetherite ingot make a chestplate.", "icon": "AETHERITE_CHESTPLATE", "requires": ["sk_wyrm"],
-     "tasks": [{"kind": "craft", "item": "AETHERITE_CHESTPLATE", "count": 1}],
-     "rewards": [{"item": "DIAMOND", "count": 2}]}
+    {
+     "id": "sk_bricks",
+     "title": "Brick by Ember Brick",
+     "text": "Smelt ashstone from the Emberdeep into ember bricks.",
+     "icon": "EMBER_BRICKS",
+     "requires": [
+      "dp_ember"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "EMBER_BRICKS",
+       "count": 10
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COAL",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "sk_key",
+     "title": "A Key to the Sky",
+     "text": "A diamond with an ember shard on each side, at a crafting table.",
+     "icon": "RIFT_KEY",
+     "requires": [
+      "sk_bricks",
+      "dp_shards"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "RIFT_KEY",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "EMBER_SHARD",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "sk_visit",
+     "title": "The Skyreach",
+     "text": "Use the key on an ember brick frame and step into open sky.",
+     "icon": "SKYMOSS",
+     "requires": [
+      "sk_key"
+     ],
+     "tasks": [
+      {
+       "kind": "visit",
+       "dim": "sky"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "SKYFRUIT",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "sk_stalkers",
+     "title": "Blink and You Miss It",
+     "text": "Stalkers jump around you. Stand your ground.",
+     "icon": "VOID_PEARL",
+     "requires": [
+      "sk_visit"
+     ],
+     "tasks": [
+      {
+       "kind": "kill",
+       "mob": "stalker",
+       "count": 3
+      }
+     ],
+     "rewards": [
+      {
+       "item": "CRYSTAL_SHARD",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "sk_aether",
+     "title": "Aetherite",
+     "text": "The rarest ore. Mine it with diamond and smelt the raw pieces.",
+     "icon": "AETHER_INGOT",
+     "requires": [
+      "sk_visit",
+      "dp_dpick"
+     ],
+     "tasks": [
+      {
+       "kind": "collect",
+       "item": "AETHER_INGOT",
+       "count": 4
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "sk_wyrm",
+     "title": "The Void Wyrm",
+     "text": "Something huge circles the home island. Bring it down.",
+     "icon": "WYRM_SCALE",
+     "requires": [
+      "sk_visit"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "wyrm"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "AETHER_INGOT",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "sk_scales",
+     "title": "Scale Mail",
+     "text": "Eight wyrm scales around one aetherite ingot make a chestplate.",
+     "icon": "AETHERITE_CHESTPLATE",
+     "requires": [
+      "sk_wyrm"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "AETHERITE_CHESTPLATE",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    }
    ]
   },
   {
@@ -149,24 +910,159 @@
    "text": "Side trips: trading, maps, guns and boards.",
    "icon": "SKATEBOARD",
    "quests": [
-    {"id": "oe_waypoint", "title": "Leave a Mark", "text": "Add a waypoint so you can always find your way back.", "icon": "LANTERN", "requires": [],
-     "tasks": [{"kind": "waypoint", "count": 1}],
-     "rewards": [{"item": "TORCH", "count": 4}]},
-    {"id": "oe_trade", "title": "Shake on It", "text": "Find a village and make a deal with a villager.", "icon": "AMBER", "requires": [],
-     "tasks": [{"kind": "trade", "count": 1}],
-     "rewards": [{"item": "AMBER", "count": 4}]},
-    {"id": "oe_bench", "title": "The Workshop", "text": "Build a gunsmith bench and set it up somewhere handy.", "icon": "GUNSMITH", "requires": ["ia_iron"],
-     "tasks": [{"kind": "place", "block": "GUNSMITH", "count": 1}],
-     "rewards": [{"item": "IRON", "count": 4}]},
-    {"id": "oe_sidearm", "title": "Sidearm", "text": "Make a sidearm at the bench and a box of rounds for it.", "icon": "SIDEARM", "requires": ["oe_bench"],
-     "tasks": [{"kind": "craft", "item": "SIDEARM", "count": 1}, {"kind": "craft", "item": "ROUNDS", "count": 16}],
-     "rewards": [{"item": "ROUNDS", "count": 24}]},
-    {"id": "oe_skate", "title": "Board Meeting", "text": "Planks and iron make a skateboard. Hop on and push.", "icon": "SKATEBOARD", "requires": ["ia_iron"],
-     "tasks": [{"kind": "craft", "item": "SKATEBOARD", "count": 1}],
-     "rewards": [{"item": "APPLE", "count": 4}]},
-    {"id": "oe_tricks", "title": "Show Off", "text": "Kickflips, spins and grabs all score. Land 1000 points in total.", "icon": "SKATEBOARD", "requires": ["oe_skate"],
-     "tasks": [{"kind": "trick", "points": 1000}],
-     "rewards": [{"item": "GOLD", "count": 3}]}
+    {
+     "id": "oe_waypoint",
+     "title": "Leave a Mark",
+     "text": "Add a waypoint so you can always find your way back.",
+     "icon": "LANTERN",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "waypoint",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "TORCH",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "oe_trade",
+     "title": "Shake on It",
+     "text": "Find a village and make a deal with a villager.",
+     "icon": "AMBER",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "trade",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "AMBER",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "oe_bench",
+     "title": "The Workshop",
+     "text": "Build a gunsmith bench and set it up somewhere handy.",
+     "icon": "GUNSMITH",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "place",
+       "block": "GUNSMITH",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "IRON",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "oe_sidearm",
+     "title": "Sidearm",
+     "text": "Make a sidearm at the bench and a box of rounds for it.",
+     "icon": "SIDEARM",
+     "requires": [
+      "oe_bench"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "SIDEARM",
+       "count": 1
+      },
+      {
+       "kind": "craft",
+       "item": "ROUNDS",
+       "count": 16
+      }
+     ],
+     "rewards": [
+      {
+       "item": "ROUNDS",
+       "count": 24
+      }
+     ]
+    },
+    {
+     "id": "oe_skate",
+     "title": "Board Meeting",
+     "text": "Planks and iron make a skateboard. Hop on and push.",
+     "icon": "SKATEBOARD",
+     "requires": [
+      "ia_iron"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "SKATEBOARD",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "APPLE",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "oe_tricks",
+     "title": "Show Off",
+     "text": "Kickflips, spins and grabs all score. Land 1000 points in total.",
+     "icon": "SKATEBOARD",
+     "requires": [
+      "oe_skate"
+     ],
+     "tasks": [
+      {
+       "kind": "trick",
+       "points": 1000
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "oe_satchel",
+     "title": "Room to Carry",
+     "text": "Stitch a satchel from leather and string. Hold it and use it to open it.",
+     "icon": "SATCHEL",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": [
+        "SATCHEL",
+        "IRON_SATCHEL"
+       ],
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "LEATHER",
+       "count": 3
+      }
+     ]
+    }
    ]
   }
  ]
