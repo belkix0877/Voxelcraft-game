@@ -126,3 +126,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Next, unless you'd rather I do something else: journal edge cases (claiming with a full inventory,
   old saves, quests finishing as they unlock), then the creatures' new models and the other gun
   attachments in a running game.
+  Correction to my "checked and fine" line: save/load and no-packs-in-packs are covered by tests that
+  ran; death drops, Q-throws and the mill I checked by reading the code (drops.gd keeps the stack's bag,
+  survival.gd deep-copies it), not by running them yet.
