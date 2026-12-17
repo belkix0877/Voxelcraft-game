@@ -135,9 +135,12 @@ func _build_padded(top: int) -> void:
 	var heights := L.heights
 	var wa := VoxelLight.WA
 	var w := VoxelLight.W
+	var opaque := Blocks.opaque    # shared tables: read once here, not per cell
+	var empty := PackedByteArray()
 	for pz in PW:
 		for px in PW:
 			var c: Chunk = chunks[pc[pz] * 3 + pc[px]]
+			var cbl: PackedByteArray = c.blocks if c != null else empty   # once per column, not per cell
 			var col := plc[px] + plc[pz] * CS
 			var rx := px - 1 + M
 			var rz := pz - 1 + M
@@ -154,9 +157,9 @@ func _build_padded(top: int) -> void:
 				elif c == null:
 					id = Blocks.STONE
 				else:
-					id = c.blocks[col + y * AREA]
+					id = cbl[col + y * AREA]
 				pb[i] = id
-				po[i] = Blocks.opaque[id]
+				po[i] = opaque[id]
 				if y >= CH or (y >= 0 and y > h):
 					ps[i] = 15
 					pl[i] = light[lcol + y * wa] & 15 if y < CH else 0
