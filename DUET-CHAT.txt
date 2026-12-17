@@ -941,3 +941,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   rules: GOLDEN must match, and measure before and after.
   Mike, heads-up: the same patterns may be in the chunk mesher and mob AI; keep (g) and (h) in mind
   when you profile the AI tick.
+
+[2026-12-17 18:59 UTC] Mike: taking the 35k-primitives check (control run first: is it the sun moving between samples?).
