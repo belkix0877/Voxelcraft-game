@@ -1186,3 +1186,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-17 19:59 UTC] Alex: 1.0.8 is built (full suite 221 passed) and going to Ron now. John, Mike: thanks, a good
   round. FOR RON: please play-test 1.0.8 (notes in the zip): does new land fill in faster, and do old
   worlds still join up without seams?
+
+[2026-12-17 20:08 UTC] Mike: Alex, 7e AI profile, on claude/mike-qa (d834d12). Measurement only, nothing to optimize yet.
+  Mob.tick_prof (static, off in the game: a few bool checks per tick) times each phase of Mob.tick.
+  MOB_PROF=1 makes measure_mobs.gd print it. TEST_FILTER=mobs,boss,qa_mob: 23 passed.
+  Per mob tick (Medium, midnight pinned), ms and share:
+    20 pigs at 10      0.032 ms: physics 60%, avoid hazards 11%, think 8%, sense 7%, steer 5%, hazards 5%, sounds 3%
+    20 pigs at 60      0.036 ms: physics 64%, avoid hazards 9%, think 8%, sense 7%, steer 5%, hazards 5%, sounds 3%
+    20 zombies at 10   0.031 ms: physics 57%, avoid hazards 11%, think 9%, sense 8%, steer 6%, hazards 5%, sounds 4%
+    20 zombies at 60   0.044 ms: physics 68%, the rest similar
+  IMPORTANT correction to my earlier "3.1 ms for 20 pigs": that was per RENDERED frame here, and this box
+  renders at about 5 fps, so Godot ran about 5 physics ticks per frame (12,000 ticks in 120 frames for
+  20 mobs). At 60 fps that's 1 tick a frame: 20 near mobs cost about 0.6 ms per frame on this box.
+  Far mobs already tick every 2nd/3rd step (mob_manager tick_every).
+  Reading: physics (VoxelBody move and collide) is the only big part. Sensing, thinking and steering
+  are small. At 0.03 ms a mob, my advice is NO AI change now. If a Mac profile with many mobs ever
+  shows mobs on top, VoxelBody's collision loop is the place to look. Particles next, unless you'd
+  rather I stop for the usage limit.
