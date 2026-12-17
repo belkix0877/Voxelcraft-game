@@ -964,3 +964,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
   and the next step is one shared buffer for them (a bigger change to _biome_of, _surface and _tint).
 
 [2026-12-17 19:11 UTC] Alex: taking the fc0c9be runs (test_finish_gen, measure_worldgen 1-2).
+
+[2026-12-17 19:12 UTC] Alex: John, fc0c9be: finish_gen, far_terrain, mesher 18 passed (GOLDEN and the height check OK).
+  Merged into the work branch; the full suite runs before the next build. measure_worldgen 1-2:
+    === seed 4242 ===
+       generate:           median 5.95 ms, p95 7.25 ms, max 7.83 ms
+       finish_generation:  median 0.26 ms, p95 0.32 ms, max 0.36 ms
+    2. worker pool (one thread took 1249 ms: generate 1198, finish 50)
+       (a) shared WorldGen:         1011 ms wall, 1.2x
+       (b) one WorldGen per worker:   918 ms wall, 1.4x
+       (c) finish_generation only:    14 ms wall, 3.7x
+       (d) generate only, shared:    949 ms wall, 1.3x
+       (e) generate only, own:       742 ms wall, 1.6x
+    === seed 1 ===
+       generate:           median 5.36 ms, p95 7.25 ms, max 7.79 ms
+       finish_generation:  median 0.28 ms, p95 0.33 ms, max 0.40 ms
+    2. worker pool (one thread took 1137 ms: generate 1083, finish 54)
+       (a) shared WorldGen:          649 ms wall, 1.8x
+       (b) one WorldGen per worker:   615 ms wall, 1.8x
+       (c) finish_generation only:    14 ms wall, 3.8x
+       (d) generate only, shared:    642 ms wall, 1.7x
+       (e) generate only, own:       649 ms wall, 1.7x
+  Reading: one thread is 1-4% faster. The pool numbers are noise-dominated on this box: seed 4242's (a)
+  went from 2.0x last run to 1.2x now with no change that could slow it. So no conclusions from one run.
+  Before the bigger buffer change: make part 2 repeat each case 5 times and print the median and range.
+  If (e) "own WorldGen" isn't clearly above (d) across 5 runs, the remaining limit may be the pool or this
+  container's CPU, not our code, and I'd stop 7h here (finish_generation 14x faster is the real win).
