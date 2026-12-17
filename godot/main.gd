@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(ui)
 	sharpen = SharpenLayer.new()
 	add_child(sharpen)
+	sharpen.set_look(String(Settings.get_value("color_look")))
 	Events.on("play_world", _on_play_world)
 	Events.on("quit_to_menu", _on_quit_to_menu)
 	Events.on("setting_changed", _on_setting_changed)
@@ -485,7 +486,7 @@ func _update_sky() -> void:
 
 # ── settings ──
 func _apply_all_settings() -> void:
-	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing"]:
+	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness"]:
 		_apply_setting(k)
 
 ## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
@@ -572,6 +573,17 @@ static func lite_ring(shadows: String) -> int:
 static func mob_shadow_range(shadows: String) -> float:
 	return -1.0 if shadows == "off" else shadow_distance(shadows)
 
+## 8d: shadow softness. Normal is today's shadows (blur 1.5, the project's filter quality); Soft also raises
+## the filter quality on Forward+ (more taps, so softer edges without banding; OpenGL keeps its own filter)
+static func shadow_blur(softness: String) -> float:
+	return {"sharp": 0.6, "soft": 3.0}.get(softness, 1.5)
+
+static func shadow_filter_quality(softness: String, compat: bool) -> int:
+	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", RenderingServer.SHADOW_QUALITY_SOFT_LOW))
+	if softness == "soft" and not compat:
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	return base
+
 static func shadow_distance(shadows: String) -> float:
 	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
 
@@ -617,6 +629,11 @@ func _apply_setting(key: String) -> void:
 			_apply_aa()
 		"sharpen":
 			_apply_sharpen()
+		"color_look":
+			if sharpen: sharpen.set_look(String(v))
+		"shadow_softness":
+			if sun: sun.shadow_blur = shadow_blur(String(v))
+			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality(String(v), Settings.opengl_srgb))
 		"render_scale", "hidpi_3d", "dynamic_resolution":
 			if key == "dynamic_resolution" and not v:
 				_dyn_scale = 1.0
