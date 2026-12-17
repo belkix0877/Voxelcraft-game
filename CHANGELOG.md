@@ -3,6 +3,20 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.7** (the team build, in progress; John, Mike and Alex):
+  - **Far land draws much faster:** distant chunks are merged into a few big pieces, so the graphics card
+    gets about a fifth of the draw calls (167 down to 36 on Low at render distance 8).
+  - **No stutter the first time you see something:** every shader is prepared behind the loading screen.
+  - **Solid ground is cheaper to draw:** only leaves and plants run the waving code.
+  - **Ice over water** has no bright seams, and the water under ice fills right up to it.
+  - **Underwater** fog looks the same on every computer and covers the sky seen from below.
+  - **Third-person aiming:** your character raises a gun to aim and draws the bow with both arms. Zoom
+    and the scope overlay only show in first person. The first-person bow draw is stronger.
+  - **Fixes:**
+    - an open satchel could be moved while open, which copied its contents;
+    - a reload could carry over to the next gun you switched to;
+    - fitting an extended magazine gave free rounds;
+    - the Field Journal now counts items you carry in satchels.
 - **1.0.6** (the refresh):
   - **Field Journal** (J, or the Share button on a controller): a quest book with 42 quests in six
     chapters, from the first log to both bosses. Tasks count as you play, and you claim the rewards in the

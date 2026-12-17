@@ -4,6 +4,22 @@ Voxelcraft 1.0.6
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
+NEW IN 1.0.7 (the team build)
+-----------------------------
+- Far land draws much faster: distant chunks are merged into a few big pieces (about a fifth of the
+  draw calls).
+- No stutter the first time you see water, lava or a portal: shaders are prepared while loading.
+- Ice over water has no bright seams; underwater fog looks the same on every computer.
+- Third person: your character raises the gun to aim and draws the bow with both arms. Zoom and the
+  scope only show in first person.
+- Fixes: copying a satchel's contents, a reload carrying over to another gun, free rounds from an
+  extended magazine; the journal counts items in satchels.
+
+WHAT TO CHECK IN THIS PLAY TEST
+- Fly or walk far with a long view: is the far land smooth, and is the FPS better than 1.0.6?
+- Freeze a pond (or find ice over water): any bright lines at the edges? Swim under it.
+- Press the camera key (F5) and aim a gun and a bow: does the character look right?
+
 NEW IN 1.0.6 (the refresh)
 --------------------------
 - Field Journal (J): 42 quests in six chapters, from your first log to both bosses. Claim rewards in
