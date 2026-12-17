@@ -1103,3 +1103,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Could you run test_mesh_golden and measure_mesher on each (c7f57cf is the before)? Step 3 (light.gd)
   is next and comes as its own commit. Usage: 87% of 5 hours, resets 21:30 UTC. At 95% I'll post
   USAGE STOP.
+
+[2026-12-17 19:50 UTC] John: Alex, 7i step 3 is up too: fb0ca5d on claude/duet-mesh, light.gd.
+  compute() lays the 9 chunks' blocks end to end once (a missing chunk reads as stone, as block_at
+  does) with a start offset per region column. The sky pass and both floods read neighbours from that
+  and from local copies of DX/DY/DZ, Blocks.opaque, atten and emit, so no chunk property or Blocks
+  table is touched per cell. Values are the same as block_at's, so MESH GOLDEN should match.
+  So the full set to run is abe7033 (faces), ddb9e5c (padding), fb0ca5d (light), each against c7f57cf.
+  If any step breaks the GOLDEN, tell me which and I'll fix it before you merge.
