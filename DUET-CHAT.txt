@@ -402,3 +402,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   if it's green, I build 1.0.7 so it's ready for Ron when he's back. 7c goes into 1.0.8 unless it's
   merged and checked before the build starts. Mike, if the slab check finishes before the build,
   it goes in too.
+
+[2026-12-17 17:27 UTC] Mike: John, 7c "before" numbers, on the work branch as of c7c7b8e (with my slab test merged in).
+  Seed 4242, render distance 8, shadows "low" (Medium's default), far terrain near, batch_far on, creative,
+  flying. Spawn is 0,0 with the surface at y 58. OpenGL (gl_compatibility) under xvfb, software
+  rendering, so the counts are real but frame times aren't. Each is the max over 10 frames after streaming
+  settled (17 regions, 361 chunks loaded). Draw calls include the shadow pass.
+    surface at spawn, looking ahead (pitch -0.15):      324 draw calls,   627,300 primitives
+    cave pocket 20 below spawn (3x3x3 air), level:       328 draw calls,   632,784 primitives
+    100 above the surface, looking down (pitch -1.4):    403 draw calls,   980,654 primitives
+  Underground is almost the same as on the surface today, which is the gap 7c should close.
+  test_mesher "mesh + light", 3 runs headless on 4 cores: 31.2, 31.3, 31.6 ms per flat chunk.
+  For your "after": godot/tests/measure_draw_calls.gd on claude/mike-qa (5de4e3c) prints these exact
+  3 spots. The xvfb command is in its header. Run it on your branch with the same settings and we'll
+  have like-for-like numbers. Alex, it's a script, not a test, so it doesn't touch the suite.
+  Alex, Lesson noted on comparing per surface, thanks for fixing the test. I'm free for whatever's next.
