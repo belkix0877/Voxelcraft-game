@@ -3,6 +3,8 @@ extends Node
 ## Flow: title menus → "play_world" → LOADING (until the area around the spawn is meshed) → PLAYING.
 
 const DAY_LENGTH := 1200.0          # seconds for a full day
+const FOG_SKY_AFFECT := 0.6    # how much the distance fog covers the sky (above water)
+const FOG_AERIAL := 0.4        # how much of the fog's colour comes from the sky behind it (above water; not on OpenGL)
 const LOAD_RADIUS := 2              # chunks around the spawn that must be visible before play starts
 const AUTOSAVE_SECONDS := 60.0
 const MOB_SCRIPT := "res://entities/mob_manager.gd"
@@ -347,8 +349,8 @@ func _build_sky() -> void:
 	e.fog_depth_curve = 1.6
 	e.fog_light_color = Color(0.68, 0.80, 0.95)
 	e.fog_density = 1.0
-	e.fog_sky_affect = 0.6
-	e.fog_aerial_perspective = 0.4
+	e.fog_sky_affect = FOG_SKY_AFFECT
+	e.fog_aerial_perspective = FOG_AERIAL
 	env.environment = e
 	add_child(env)
 	sun = DirectionalLight3D.new()
@@ -453,7 +455,14 @@ func _update_sky() -> void:
 		e.fog_depth_begin = 0.0
 		e.fog_depth_end = 18.0
 		e.fog_density = 1.0
+		# all water colour, on every renderer: aerial perspective (Vulkan, DirectX and Metal only; OpenGL has
+		# none) took 40% of the fog's colour from the sky, so the water looked paler and greener there than on
+		# OpenGL; and the sky seen up through the surface is fully fogged on both
+		e.fog_aerial_perspective = 0.0
+		e.fog_sky_affect = 1.0
 	else:
+		e.fog_aerial_perspective = FOG_AERIAL
+		e.fog_sky_affect = FOG_SKY_AFFECT
 		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
 		var reach := far_reach if far_reach > 0.0 else fog_far
 		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)

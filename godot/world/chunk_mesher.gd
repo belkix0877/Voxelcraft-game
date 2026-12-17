@@ -539,12 +539,16 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 		_quad(l, p, uv, n, tint, wave, false)
 
 ## a liquid cell: its surface sits at the level its meta gives, and each top corner is the highest level of
-## the (up to) four liquid cells meeting there, so neighbouring cells join into one smooth sloped surface
+## the (up to) four liquid cells meeting there, so neighbouring cells join into one smooth sloped surface.
+## A translucent solid cube next to the liquid (ice) owns the face between them: the liquid draws none there,
+## and ice above the liquid is a lid (the liquid fills its cell up to it). Both drawing the face put two
+## blended quads in the same plane, and under an ice sheet a second surface 1/9 below the ice; both showed as
+## thin bright lines along the edges where water meets ice.
 func _liquid(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[2 if Blocks.layer[id] == 2 else 0]
 	var r := _tile_uv(Blocks.tex[id * 4])
 	var flow := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-	var covered := at(x, y + 1, z) == id
+	var covered := _caps(id, at(x, y + 1, z))
 	# corner heights for corners (x0z0, x1z0, x1z1, x0z1)
 	var ch := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 	if not covered:
@@ -557,7 +561,7 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 				for dx in range(ox - 1, ox + 1):
 					if at(x + dx, y, z + dz) != id:
 						continue
-					if at(x + dx, y + 1, z + dz) == id:
+					if _caps(id, at(x + dx, y + 1, z + dz)):
 						full = true
 					best = maxf(best, Blocks.fluid_height(id, meta_at(x + dx, y, z + dz)))
 			ch[k] = 1.0 if full else maxf(best, 0.05)
@@ -566,7 +570,7 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 		var ny: int = y + FDY[f]
 		var nz: int = z + FDZ[f]
 		var nb := at(nx, ny, nz)
-		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1):
+		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1) or _ice_like(nb):
 			continue
 		_corners(f, nx, ny, nz, false)
 		var p := []
@@ -580,6 +584,14 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 			p.append(Vector3(x + c[0], y + top, z + c[2]))
 			uv.append(_face_uv(f, c, r))
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
+
+## a translucent solid cube (ice): it draws the face it shares with a liquid
+static func _ice_like(nb: int) -> bool:
+	return Blocks.layer[nb] == 2 and Blocks.model[nb] == Blocks.M_CUBE and Blocks.solid[nb] == 1
+
+## the cell above a liquid cell fills it to the top: more of the same liquid, or ice over it
+static func _caps(id: int, above: int) -> bool:
+	return above == id or _ice_like(above)
 
 func _box(id: int, x: int, y: int, z: int) -> void:
 	var portal := Blocks.shape[id] == Blocks.S_PORTAL

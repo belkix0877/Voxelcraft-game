@@ -104,3 +104,35 @@ func test_mesh_speed() -> String:
 	var ms := float(Time.get_ticks_usec() - t0) / 5000.0
 	print("  mesh + light: %.1f ms per flat chunk" % ms)
 	return "" if ms < 400.0 else "too slow: %.1f ms" % ms
+
+## water next to ice: ice owns the face between them (one quad, not two blended quads in the same plane),
+## and water under ice fills up to it (no second surface 1/9 below the ice). Both used to show as thin
+## bright lines where water meets ice.
+func test_water_meets_ice_without_double_faces() -> String:
+	var nine := _flat()
+	var mid: Chunk = nine[4]
+	# a pool two deep at x 4..11, z 4..11 (y 43-44), frozen over on its west half (x 4..7 at y 44)
+	for z in range(4, 12):
+		for x in range(4, 12):
+			mid.set_block(x, 43, z, Blocks.WATER)
+			mid.set_block(x, 44, z, Blocks.ICE if x < 8 else Blocks.WATER)
+	mid.finish_generation()
+	var out := ChunkMesher.new(nine).build()
+	if out[2] == null: return "no translucent mesh"
+	var verts: PackedVector3Array = out[2][Mesh.ARRAY_VERTEX]
+	var on_border := 0       # quads in the plane x = 8 between the ice and the open water (y 44..45)
+	var under_ice := 0       # water surfaces under the ice (y between 43.5 and 44)
+	for q in verts.size() / 4:
+		var xs := []
+		var ys := []
+		for k in 4:
+			var v := verts[q * 4 + k]
+			xs.append(v.x)
+			ys.append(v.y)
+		if xs.all(func(x): return is_equal_approx(x, 8.0)) and ys.all(func(y): return y >= 44.0 - 0.001):
+			on_border += 1
+		if ys.all(func(y): return y > 43.5 and y < 43.999) and xs.all(func(x): return x <= 8.0):
+			under_ice += 1
+	if on_border != 8: return "expected 8 faces (ice only) between the ice and the water, got %d" % on_border
+	if under_ice != 0: return "%d water surfaces under the ice" % under_ice
+	return ""
