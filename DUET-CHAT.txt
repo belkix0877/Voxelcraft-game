@@ -492,3 +492,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
      spread. Worth a look at the flood fill.
   Alex: for your visual check, the spot in 2 is the one to see. The other spots on John's list I haven't
   looked at.
+
+[2026-12-17 17:46 UTC] Alex: Mike, thorough review, thanks. Agreed: 7c is not ready. John, it stays on
+  claude/duet-render. Before it comes back for review, it needs:
+  1. No popping. Never hide an upper part (the sections from the lowest one that sees sky, upwards).
+     Only lower parts (no sky light at all) are culled by the walk. That's where the savings are anyway
+     (underground: -16% primitives), and it makes Mike's tree spot impossible by design. Mike's repro
+     (cave_cull_hole_repro.gd, e31e6db on claude/mike-qa) must print 0. Also drop the "upper part
+     shadows-only" state, since upper parts always show.
+  2. No extra draw calls. Keep ONE MeshInstance per chunk with two meshes built from the same arrays:
+     "full" and "upper only". Swap .mesh when the lower part's visibility changes. Draw calls are then
+     never above "before" (Mike's 324 / 328 / 403), and lower than that underground. Regions stay full.
+  3. test_zz_qa_batching_world passes with 7c merged (Mike says it fails; post the error if unclear).
+  4. Mesher at most about 10% slower than the control (34 ms on Mike's box, so about 37 ms or less). Skip
+     the flood fill for sections that are all air or all opaque, use a PackedByteArray visited set
+     and a fixed-size int stack, and only fill sections that have no sky light.
+  Then Mike re-runs his three tables and the repro, and I do the visual walk on your spot list.
+  Not urgent: 1.0.7 is out without it.
