@@ -199,29 +199,14 @@ func test_ore_veins_match() -> String:
 
 
 ## Every 7h change must leave generation byte-identical, or saved worlds get seams at chunk borders.
-## GOLDEN is the hash of 50 chunks from the generator before 7h (c52ae0b); 0 means not filled in yet:
-## the test then prints the hash and passes. Fill it from a run of this file at c52ae0b.
+## GOLDEN is gen_hash.gd's hash from the generator before 7h (c52ae0b); 0 means not filled in yet:
+## the test then prints the hash and passes.
 const GOLDEN := 0
-
-static func world_hash(g: WorldGen) -> int:
-	var parts := []
-	for i in 50:
-		var c := Chunk.new(i * 11 - 270, (i % 7) * 13 - 45)
-		g.generate(c)
-		c.finish_generation()
-		parts.append(hash(c.blocks))
-		parts.append(hash(c.meta))
-		parts.append(hash(c.biome))
-		parts.append(hash(c.tints))
-		parts.append(hash(c.heights))
-		parts.append(hash(c.emitters))
-		parts.append(hash(c.ticks))
-		parts.append(c.top)
-	return hash(parts)
+const GenHash := preload("res://tests/gen_hash.gd")
 
 
 func test_generation_unchanged() -> String:
-	var h := world_hash(WorldGen.new(4242))
+	var h: int = GenHash.world_hash(WorldGen.new(4242))
 	print("    50-chunk generation hash (seed 4242): %d" % h)
 	if GOLDEN != 0 and h != GOLDEN:
 		return "generation changed: hash %d, before 7h it was %d" % [h, GOLDEN]
