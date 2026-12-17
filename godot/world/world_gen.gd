@@ -407,7 +407,18 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 
 # ───────────────────────── chunk generation ─────────────────────────
 
+## 7h measuring (tests/measure_worldgen.gd): when true, generate() adds the microseconds of each phase to
+## prof_us. Single-threaded use only (the game never sets it).
+var prof := false
+var prof_us := {}
+
+func _lap(phase: String, t: int) -> int:
+	var now := Time.get_ticks_usec()
+	prof_us[phase] = int(prof_us.get(phase, 0)) + now - t
+	return now
+
 func generate(chunk: Chunk) -> void:
+	var t := Time.get_ticks_usec() if prof else 0
 	var x0 := chunk.cx * CS
 	var z0 := chunk.cz * CS
 	var b := PackedByteArray()
@@ -431,6 +442,7 @@ func generate(chunk: Chunk) -> void:
 			hs[(lx + 1) + (lz + 1) * W] = _height_of(col)
 			if lx >= 0 and lx < CS and lz >= 0 and lz < CS:
 				cols[lx + lz * CS] = col
+	if prof: t = _lap("columns (noise)", t)
 
 	var heights := PackedInt32Array()
 	heights.resize(AREA)
@@ -496,10 +508,15 @@ func generate(chunk: Chunk) -> void:
 			# grass tint
 			_tint(tints, ci, col, biome, h)
 
+	if prof: t = _lap("terrain fill", t)
 	_carve_caves(b, x0, z0, ylim, max_ylim)
+	if prof: t = _lap("caves", t)
 	_ore_veins(b, chunk.cx, chunk.cz)
+	if prof: t = _lap("ores", t)
 	_decorate(b, meta, x0, z0, heights, slopes, biomes, cols)
+	if prof: t = _lap("decorate (trees, plants)", t)
 	structures.build(chunk.cx, chunk.cz, b, meta)
+	if prof: t = _lap("structures", t)
 
 	chunk.blocks = b
 	chunk.meta = meta
@@ -764,6 +781,12 @@ func _ore_veins(b: PackedByteArray, cx: int, cz: int) -> void:
 					var dx := cos(ang)
 					var dz := sin(ang)
 					for k in size:
+						# a step moves at most 1.25 sideways (0.8 + 0.45 jitter): stop once the rest of the
+						# walk can't get back to this chunk (and its 1-block margin). Its RNG is its own, so
+						# stopping early changes nothing else.
+						var left := float(size - 1 - k) * 1.3
+						if px < x0 - 1 - left or px >= x0 + CS + left or pz < z0 - 1 - left or pz >= z0 + CS + left:
+							break
 						var bx := int(floorf(px)) - x0
 						var by := int(floorf(py))
 						var bz := int(floorf(pz)) - z0

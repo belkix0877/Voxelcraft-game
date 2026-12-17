@@ -67,6 +67,8 @@ static var count := 0
 static var solid := PackedByteArray()
 static var opaque := PackedByteArray()
 static var emit := PackedByteArray()
+## ids with emit > 0, in id order (built by init; Chunk.finish_generation finds them natively)
+static var emit_ids := PackedByteArray()
 static var atten := PackedByteArray()
 static var layer := PackedByteArray()      # 0 opaque, 1 cutout (leaves, plants), 2 translucent (water)
 static var model := PackedByteArray()
@@ -198,6 +200,10 @@ static func init(list: Array) -> void:
 		hardness[i] = float(b.hard) if b.hard != null else -1.0
 		names[i] = b.name
 		sounds[i] = b.sound
+	emit_ids = PackedByteArray()
+	for i in count:
+		if emit[i] > 0:
+			emit_ids.append(i)
 	# air is never solid or opaque
 	solid[AIR] = 0; opaque[AIR] = 0
 
