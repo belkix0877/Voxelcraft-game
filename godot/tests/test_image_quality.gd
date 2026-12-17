@@ -123,3 +123,68 @@ func _expect_cutouts(world: VoxelWorld, near: String, far: String, when: String)
 	if n != near: return "%s: near cut-outs use %s, expected %s" % [when, n, near]
 	if f != far: return "%s: far cut-outs use %s, expected %s" % [when, f, far]
 	return ""
+
+## 8d: the colour look and shadow softness default to today's picture and shadows
+func test_8d_defaults_keep_todays_look() -> String:
+	if Settings.DEFAULTS.color_look != "classic": return "the colour look is %s by default" % Settings.DEFAULTS.color_look
+	if Settings.DEFAULTS.shadow_softness != "normal": return "shadow softness is %s by default" % Settings.DEFAULTS.shadow_softness
+	for p in Settings.PRESETS:
+		if Settings.PRESETS[p].has("color_look") or Settings.PRESETS[p].has("shadow_softness"):
+			return "preset %s sets the colour look or shadow softness" % p
+	var classic: Dictionary = SharpenLayer.LOOKS.classic
+	if classic.saturation != 1.0 or classic.contrast != 1.0 or classic.tint_shadow != Vector3.ONE or classic.tint_high != Vector3.ONE:
+		return "Classic changes the colour"
+	return ""
+
+## each look sets its values on the pass and turns it on; Classic with nothing to sharpen turns it off; the
+## tints keep the overall brightness (luminance within 3%), so a look changes colour, not exposure
+func test_color_looks() -> String:
+	var l := SharpenLayer.new()
+	tree.root.add_child(l)
+	var err := ""
+	var mat := (l.get_child(0) as ColorRect).material as ShaderMaterial
+	if l.visible or l.look() != "classic": err = "a new pass isn't Classic and hidden"
+	for name in SharpenLayer.LOOKS:
+		if err != "": break
+		l.set_look(name)
+		var want: Dictionary = SharpenLayer.LOOKS[name]
+		for k in want:
+			if mat.get_shader_parameter(k) != want[k]: err = "%s: %s is %s, expected %s" % [name, k, mat.get_shader_parameter(k), want[k]]
+		if err == "" and l.visible != (name != "classic"): err = "%s: the pass is %s" % [name, "drawn" if l.visible else "hidden"]
+		for t in ["tint_shadow", "tint_high"]:
+			var v: Vector3 = want[t]
+			var lum := v.x * 0.2126 + v.y * 0.7152 + v.z * 0.0722
+			if err == "" and absf(lum - 1.0) > 0.03: err = "%s: %s changes brightness by %d%%" % [name, t, roundi((lum - 1.0) * 100.0)]
+	if err == "":
+		l.set_look("warm")
+		l.update(false, 1.0)
+		if not l.visible: err = "a look was hidden by the sharpen setting being off"
+		elif l.strength() != 0.0: err = "sharpening at 100% scale"
+	if err == "":
+		l.update(true, 0.8)
+		l.set_look("nonsense")
+		if l.look() != "classic": err = "an unknown look isn't Classic"
+		elif not l.visible: err = "Classic hid the pass while it still sharpens"
+		else:
+			l.update(false, 0.8)
+			if l.visible: err = "Classic with sharpen off still draws the pass"
+	if err == "" and not (load("res://world/sharpen.gdshader") is Shader): err = "sharpen.gdshader didn't load"
+	l.queue_free()
+	await tree.process_frame
+	return err
+
+## Normal softness is exactly today's shadow (the blur _build_sky sets, the project's filter quality)
+func test_shadow_softness() -> String:
+	var M = load("res://main.gd")
+	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
+	if M.shadow_blur("normal") != 1.5: return "Normal blur is %s, today's is 1.5" % M.shadow_blur("normal")
+	if not (M.shadow_blur("sharp") < 1.5 and M.shadow_blur("soft") > 1.5): return "Sharp and Soft don't bracket Normal"
+	if M.shadow_blur("nonsense") != 1.5: return "an unknown softness isn't Normal"
+	for compat in [true, false]:
+		if M.shadow_filter_quality("normal", compat) != base: return "Normal changes the filter quality"
+		if M.shadow_filter_quality("sharp", compat) != base: return "Sharp changes the filter quality"
+	if M.shadow_filter_quality("soft", true) != base: return "Soft changes OpenGL's filter quality"
+	if M.shadow_filter_quality("soft", false) < RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM: return "Soft doesn't raise the filter quality on Forward+"
+	if not FileAccess.get_file_as_string("res://main.gd").contains("sun.shadow_blur = 1.5"):
+		return "_build_sky no longer sets blur 1.5; update shadow_blur's Normal to match"
+	return ""

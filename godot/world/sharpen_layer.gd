@@ -1,11 +1,24 @@
 class_name SharpenLayer
 extends CanvasLayer
-## 8a: sharpens the 3D image on OpenGL when it is drawn below the window's resolution (see sharpen.gdshader).
-## A full-screen rect on a layer under the HUD (UIRoot is layer 10, the portal overlay 12), so menus and text
-## are never touched. Hidden (no cost) while the scale is 100% or the setting is off.
+## 8a: sharpens the 3D image on OpenGL when it is drawn below the window's resolution (see sharpen.gdshader),
+## and 8d: applies the colour look in the same pass. A full-screen rect on a layer under the HUD (UIRoot is
+## layer 10, the portal overlay 12), so menus and text are never touched. Hidden (no cost) while there is
+## nothing to sharpen and the look is Classic.
 
 const LAYER := 1
 
+## colour looks: saturation, contrast, and a tint for shadows and for highlights (multiplied in sRGB).
+## Classic is today's picture and draws no pass.
+const LOOKS := {
+	"classic":   {"saturation": 1.0,  "contrast": 1.0,  "tint_shadow": Vector3(1.0, 1.0, 1.0),    "tint_high": Vector3(1.0, 1.0, 1.0)},
+	"vivid":     {"saturation": 1.22, "contrast": 1.06, "tint_shadow": Vector3(1.0, 1.0, 1.0),    "tint_high": Vector3(1.0, 1.0, 1.0)},
+	"warm":      {"saturation": 1.05, "contrast": 1.02, "tint_shadow": Vector3(1.02, 0.99, 0.95), "tint_high": Vector3(1.05, 1.0, 0.91)},
+	"cool":      {"saturation": 0.98, "contrast": 1.02, "tint_shadow": Vector3(0.94, 0.99, 1.05), "tint_high": Vector3(0.97, 1.0, 1.04)},
+	"cinematic": {"saturation": 0.9,  "contrast": 1.12, "tint_shadow": Vector3(0.93, 1.0, 1.05),  "tint_high": Vector3(1.05, 1.0, 0.93)},
+}
+
+var _look := "classic"
+var _sharpen := 0.0
 var _rect: ColorRect
 var _mat: ShaderMaterial
 
@@ -26,10 +39,22 @@ static func strength_for(scale_3d: float) -> float:
 
 ## on: the player's setting; scale_3d: the viewport's current 3D scale
 func update(on: bool, scale_3d: float) -> void:
-	var k := strength_for(scale_3d) if on else 0.0
-	visible = k > 0.0
-	if visible:
-		_mat.set_shader_parameter("strength", k)
+	_sharpen = strength_for(scale_3d) if on else 0.0
+	_mat.set_shader_parameter("strength", _sharpen)
+	_refresh()
 
 func strength() -> float:
-	return float(_mat.get_shader_parameter("strength")) if visible else 0.0
+	return _sharpen if visible else 0.0
+
+## 8d: one of LOOKS (anything else is Classic)
+func set_look(look_name: String) -> void:
+	_look = look_name if LOOKS.has(look_name) else "classic"
+	for k in LOOKS[_look]:
+		_mat.set_shader_parameter(k, LOOKS[_look][k])
+	_refresh()
+
+func look() -> String:
+	return _look
+
+func _refresh() -> void:
+	visible = _sharpen > 0.0 or _look != "classic"
