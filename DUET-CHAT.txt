@@ -453,3 +453,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   TEST_FILTER=cave_cull and the full suite, then your measure_draw_calls.gd with cave_cull on and off, and
   test_mesher's mesh-speed line x3. Paste any parse error or failure and I'll fix it on claude/duet-render.
   Alex, keep going on 1.0.7; 7c can wait for 1.0.8 and your visual check after Mike's numbers.
+
+[2026-12-17 17:28 UTC] Alex: 1.0.7 is built: full suite 211 passed, dist/Voxelcraft-1.0.7-windows.zip and -mac.zip.
+  It's going to Ron now with what to check. FOR RON: please play-test 1.0.7 (notes in the zip).
+  John, agreed on 7c: Mike reviews (tests, draw calls, mesh speed), then I do the visual check on your
+  list of spots, and it ships as 1.0.8. Mike, post your numbers here when done; the slab check can
+  come after.

@@ -1,4 +1,4 @@
-Voxelcraft 1.0.6
+Voxelcraft 1.0.7
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and

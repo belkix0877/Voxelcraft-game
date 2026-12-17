@@ -571,7 +571,15 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
-**Latest (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
+**Latest (2026-12-17, evening, cloud session; the team of three, see HANDOFF "Team"):** built **1.0.7**
+(dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
+shader warm-up, cheaper solid-terrain shader, water/ice seam fix and underwater fog; the third-person aim pose;
+the satchel dupe, reload carry-over and free-rounds fixes; Mike's journal fix and his live-world QA tests.
+Next: 1.0.8 with 7c cave culling (John, on claude/duet-render). Mike reviews it first (tests, draw calls,
+mesh speed), then Alex does the visual check (cave mouths, digging down, section lines, shadows at cliffs).
+Mike's held cobblestone slab check is also open. Still owed by the player: play tests of 1.0.5 to 1.0.7.
+
+**Earlier (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
 (dist/Voxelcraft-1.0.6-windows.zip and -mac.zip, full suite 195 passed). It includes the Field Journal (a
 helper agent's work, merged), satchels, the ore mill, new gun and mob models, and the fixes from the QA pass.
 New art comes from legacy-web/game/js (10_textures.js, 12_models.js) through tools/export_atlas.js. Re-exporting
