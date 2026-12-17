@@ -72,27 +72,52 @@ func set_block(x: int, y: int, z: int, id: int) -> void:
 static func grows(id: int) -> bool:
 	return id == Blocks.WHEAT or id == Blocks.OAK_SAPLING or id == Blocks.BIRCH_SAPLING or id == Blocks.PINE_SAPLING
 
-## builds the height map, emitter list and top after the generator has filled the blocks
+## builds the height map, emitter list and top after the generator has filled the blocks.
+## Same result (and the same list order) as a scan of every block from the top row down, but the
+## work is native where it can be: all-air rows are skipped with one count() each, each column stops
+## at its first opaque block, and emitters and growing blocks come from find() per block id.
 func finish_generation() -> void:
+	var b := blocks
 	heights.resize(Blocks.AREA)
 	heights.fill(-1)
-	emitters = PackedInt32Array()
-	ticks = PackedInt32Array()
 	top = 0
+	var y_top := -1
 	for y in range(Blocks.CH - 1, -1, -1):
 		var row := y * Blocks.AREA
-		for c in Blocks.AREA:
-			var id := blocks[row + c]
-			if id == Blocks.AIR:
-				continue
-			if y > top:
-				top = y
-			if heights[c] < 0 and Blocks.opaque[id] == 1:
-				heights[c] = y
-			if Blocks.emit[id] > 0:
-				emitters.append(row + c)
-			if grows(id):
-				ticks.append(row + c)
+		if b.slice(row, row + Blocks.AREA).count(Blocks.AIR) != Blocks.AREA:
+			y_top = y
+			break
+	if y_top < 0:
+		emitters = PackedInt32Array()
+		ticks = PackedInt32Array()
+		return
+	top = y_top
+	var op := Blocks.opaque
+	for c in Blocks.AREA:
+		var i := c + y_top * Blocks.AREA
+		while i >= 0:
+			if op[b[i]] == 1:
+				heights[c] = i >> 8   # i / AREA (AREA is 256)
+				break
+			i -= Blocks.AREA
+	emitters = _find_ids(b, Blocks.emit_ids)
+	ticks = _find_ids(b, PackedByteArray([Blocks.WHEAT, Blocks.OAK_SAPLING, Blocks.BIRCH_SAPLING, Blocks.PINE_SAPLING]))
+
+## every index holding one of ids, ordered by y descending, then by x + z*16 ascending
+static func _find_ids(b: PackedByteArray, ids: PackedByteArray) -> PackedInt32Array:
+	var keys := PackedInt32Array()
+	for id in ids:
+		var i := b.find(id)
+		while i >= 0:
+			# key sorts the top row first; within a row, by column
+			keys.append(((Blocks.CH - 1 - (i >> 8)) << 8) | (i & 255))   # AREA is 256
+			i = b.find(id, i + 1)
+	if keys.size() > 1:
+		keys.sort()
+	for k in keys.size():
+		var key := keys[k]
+		keys[k] = ((Blocks.CH - 1 - (key >> 8)) << 8) | (key & 255)
+	return keys
 
 ## highest non-air block in a column (or -1)
 func surface_y(x: int, z: int) -> int:

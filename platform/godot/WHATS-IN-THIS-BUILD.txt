@@ -1,8 +1,20 @@
-Voxelcraft 1.0.7
+Voxelcraft 1.0.8
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.8 (faster loading)
+-----------------------------
+- New land appears much sooner: chunk meshes build 30-35% faster and use all your processor's cores
+  (about half the time for 100 chunks on 4 cores).
+- Finishing each newly generated chunk is 14 times faster. Worlds generate exactly as before.
+- Creatures far away cast no shadow past your shadow distance, so far crowds cost less to draw.
+
+WHAT TO CHECK IN THIS PLAY TEST
+- Create a new world and fly fast in one direction: does the land fill in faster than in 1.0.7?
+- Open an old world: does it look the same, with no seams where old and new land meet?
+- At dusk, look at creatures near and far: do near ones still cast shadows?
 
 NEW IN 1.0.7 (the team build)
 -----------------------------

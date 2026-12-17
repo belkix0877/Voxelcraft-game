@@ -294,7 +294,52 @@ func _column(wx: float, wz: float) -> PackedFloat32Array:
 	t -= maxf(0.0, h - SEA - 24.0) * 0.011
 	var m := _n_humid.get_noise_2d(tx, tz) * 2.0
 	var vr := _n_var.get_noise_2d(tx, tz) * 2.0
-	return PackedFloat32Array([h, cont, mtn, river, t, m, vr, ero])
+	var out := PackedFloat32Array()
+	out.resize(C_LEN)
+	out[C_H] = h
+	out[C_CONT] = cont
+	out[C_MTN] = mtn
+	out[C_RIVER] = river
+	out[C_T] = t
+	out[C_M] = m
+	out[C_VAR] = vr
+	out[C_ERO] = ero
+	return out
+
+
+## _height_of(_column(wx, wz)) without the climate noises and without allocating: the same steps as
+## _column up to the height (keep the two in step; test_height_at_matches checks it). The height goes
+## through a 32-bit float first, as it does when _column stores it.
+func _height_at(wx: float, wz: float) -> int:
+	var x := wx + _ox
+	var z := wz + _oz
+	var qx := x + _n_warp_x.get_noise_2d(x, z) * 90.0
+	var qz := z + _n_warp_z.get_noise_2d(x, z) * 90.0
+	var cont := _n_cont.get_noise_2d(qx, qz) * 2.0 + 0.2
+	var ero := smoothstep(-0.3, 0.3, _n_ero.get_noise_2d(qx, qz) * 1.8)
+	var land := smoothstep(-0.04, 0.2, cont)
+	var h := _curve(cont)
+	var det := _n_detail.get_noise_2d(x, z)
+	h += det * lerpf(20.0, 5.0, ero) * (0.15 + 0.85 * land)
+	var mz := _n_mtn.get_noise_2d(qx, qz) * 2.0 + cont * 0.35 - 0.22
+	var mtn := smoothstep(0.0, 0.5, mz) * smoothstep(0.02, 0.3, cont) * (1.0 - 0.55 * ero)
+	if mtn > 0.0:
+		var r := clampf(_n_ridge.get_noise_2d(qx, qz) * 0.62 + 0.5, 0.0, 1.0)
+		h += mtn * (6.0 + 66.0 * r * r * (0.6 + 0.4 * mtn))
+	if cont > -0.06:
+		var fade := smoothstep(-0.06, 0.06, cont) * (1.0 - smoothstep(0.55, 0.95, mtn))
+		if fade > 0.0:
+			var rv := absf(_n_river.get_noise_2d(qx + 1700.0, qz - 900.0))
+			var wide := 0.75 + 0.5 * smoothstep(-0.4, 0.4, _n_var.get_noise_2d(z * 1.7, x * 1.7))
+			var valley := smoothstep(0.075 * wide, 0.02 * wide, rv) * fade
+			if valley > 0.0:
+				h = lerpf(h, minf(h, SEA + 2.0 + 6.0 * smoothstep(0.03, 0.075, rv)), valley)
+				var bed := smoothstep(0.02 * wide, 0.007 * wide, rv) * fade
+				h = lerpf(h, SEA - 4.0, bed)
+	if h > 90.0:
+		h = 90.0 + (h - 90.0) * 0.62
+	var h32 := Vector2(h, 0.0).x   # Vector2 holds 32-bit floats, like PackedFloat32Array
+	return clampi(int(floorf(h32 + 0.5)), 6, CH - 10)
 
 
 func _height_of(col: PackedFloat32Array) -> int:
@@ -324,7 +369,7 @@ func _biome_of(col: PackedFloat32Array, h: int) -> int:
 
 
 func surface_height(wx: int, wz: int) -> int:
-	return _height_of(_column(float(wx), float(wz)))
+	return _height_at(float(wx), float(wz))
 
 
 ## height, biome and mountain factor of a world column: Vector3(h, biome, mtn) (structures site themselves with it)
@@ -407,7 +452,18 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 
 # ───────────────────────── chunk generation ─────────────────────────
 
+## 7h measuring (tests/measure_worldgen.gd): when true, generate() adds the microseconds of each phase to
+## prof_us. Single-threaded use only (the game never sets it).
+var prof := false
+var prof_us := {}
+
+func _lap(phase: String, t: int) -> int:
+	var now := Time.get_ticks_usec()
+	prof_us[phase] = int(prof_us.get(phase, 0)) + now - t
+	return now
+
 func generate(chunk: Chunk) -> void:
+	var t := Time.get_ticks_usec() if prof else 0
 	var x0 := chunk.cx * CS
 	var z0 := chunk.cz * CS
 	var b := PackedByteArray()
@@ -427,10 +483,13 @@ func generate(chunk: Chunk) -> void:
 	cols.resize(AREA)
 	for lz in range(-1, CS + 1):
 		for lx in range(-1, CS + 1):
-			var col := _column(float(x0 + lx), float(z0 + lz))
-			hs[(lx + 1) + (lz + 1) * W] = _height_of(col)
 			if lx >= 0 and lx < CS and lz >= 0 and lz < CS:
+				var col := _column(float(x0 + lx), float(z0 + lz))
+				hs[(lx + 1) + (lz + 1) * W] = _height_of(col)
 				cols[lx + lz * CS] = col
+			else:   # the margin ring only needs heights
+				hs[(lx + 1) + (lz + 1) * W] = _height_at(float(x0 + lx), float(z0 + lz))
+	if prof: t = _lap("columns (noise)", t)
 
 	var heights := PackedInt32Array()
 	heights.resize(AREA)
@@ -496,10 +555,15 @@ func generate(chunk: Chunk) -> void:
 			# grass tint
 			_tint(tints, ci, col, biome, h)
 
+	if prof: t = _lap("terrain fill", t)
 	_carve_caves(b, x0, z0, ylim, max_ylim)
+	if prof: t = _lap("caves", t)
 	_ore_veins(b, chunk.cx, chunk.cz)
+	if prof: t = _lap("ores", t)
 	_decorate(b, meta, x0, z0, heights, slopes, biomes, cols)
+	if prof: t = _lap("decorate (trees, plants)", t)
 	structures.build(chunk.cx, chunk.cz, b, meta)
+	if prof: t = _lap("structures", t)
 
 	chunk.blocks = b
 	chunk.meta = meta
@@ -573,6 +637,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 	heights.resize(n * n)
 	var colors := PackedColorArray()
 	colors.resize(n * n)
+	var map_colors := MapColors.colors   # shared static tables: read once, not per column
+	var map_tinted := MapColors.tinted
 	for j in n:
 		for i in n:
 			var k := i + j * n
@@ -589,14 +655,14 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 			var biome := _biome_of(col, h)
 			var tint := _tint_rgb(col, biome, h)
 			var top := _surface(biome, h, slope, x, z, col) & 0xFF
-			var c: Color = MapColors.colors[top]
-			if MapColors.tinted[top] == 1:
+			var c: Color = map_colors[top]
+			if map_tinted[top] == 1:
 				c *= tint
 			var y := h
 			if h < SEA:
 				y = SEA
 				var frozen := col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54
-				c = MapColors.colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
+				c = map_colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
 				if not frozen:
 					c.a = 0.0   # open water: far terrain gives it the sky's reflection
 			else:
@@ -608,8 +674,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 					BIOME_PLAINS, BIOME_SNOWY: wood = 0.06
 				if wood > 0.0 and slope < 3 and _hf(x, 0, z, 41) < wood:
 					var leaf := PINE_LEAVES if biome == BIOME_TAIGA or biome == BIOME_SNOWY else (BIRCH_LEAVES if biome == BIOME_BIRCH else LEAVES)
-					c = MapColors.colors[leaf]
-					if MapColors.tinted[leaf] == 1:
+					c = map_colors[leaf]
+					if map_tinted[leaf] == 1:
 						c *= tint
 					c = c.darkened(0.12)
 					y = h + 4 + int(_hf(x, 1, z, 42) * 3.0)
@@ -764,6 +830,12 @@ func _ore_veins(b: PackedByteArray, cx: int, cz: int) -> void:
 					var dx := cos(ang)
 					var dz := sin(ang)
 					for k in size:
+						# a step moves at most 1.25 sideways (0.8 + 0.45 jitter): stop once the rest of the
+						# walk can't get back to this chunk (and its 1-block margin). Its RNG is its own, so
+						# stopping early changes nothing else.
+						var left := float(size - 1 - k) * 1.3
+						if px < x0 - 1 - left or px >= x0 + CS + left or pz < z0 - 1 - left or pz >= z0 + CS + left:
+							break
 						var bx := int(floorf(px)) - x0
 						var by := int(floorf(py))
 						var bz := int(floorf(pz)) - z0
@@ -802,6 +874,7 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 	var gx1 := floori(float(x0 + CS + M - 1) / G)
 	# villages keep their land clear of trees
 	var villages := structures.villages_near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
+	var tree_rng := RandomNumberGenerator.new()   # one for all trees here (each reseeds it)
 	for gz in range(gz0, gz1 + 1):
 		for gx in range(gx0, gx1 + 1):
 			var px := gx * G + int(_hf(gx, 12, gz, 22) * G)
@@ -848,23 +921,23 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 			if inside:
 				slope = slopes[lx + lz * CS]
 			else:
-				var hn := _height_of(_column(float(px), float(pz - 1)))
-				var hsx := _height_of(_column(float(px), float(pz + 1)))
-				var hw := _height_of(_column(float(px - 1), float(pz)))
-				var he := _height_of(_column(float(px + 1), float(pz)))
+				var hn := _height_at(float(px), float(pz - 1))
+				var hsx := _height_at(float(px), float(pz + 1))
+				var hw := _height_at(float(px - 1), float(pz))
+				var he := _height_at(float(px + 1), float(pz))
 				slope = maxi(maxi(absi(h - hn), absi(h - hsx)), maxi(absi(h - hw), absi(h - he)))
 			var top := _surface(biome, h, slope, px, pz, col) & 0xFF
 			var grassy := top == GRASS or top == SNOW_GRASS
 			if r < p_tree:
 				if grassy and slope <= 1 and h < 100:
-					_tree(b, meta, x0, z0, _tree_kind(biome, px, pz), px, h, pz)
+					_tree(b, meta, x0, z0, _tree_kind(biome, px, pz), px, h, pz, tree_rng)
 			elif r < p_tree + p_bush:
 				if grassy and slope <= 2:
 					var cold := biome == BIOME_TAIGA or biome == BIOME_SNOWY or biome == BIOME_MOUNTAINS
-					_tree(b, meta, x0, z0, T_PINE_BUSH if cold else T_BUSH, px, h, pz)
+					_tree(b, meta, x0, z0, T_PINE_BUSH if cold else T_BUSH, px, h, pz, tree_rng)
 			elif r < p_tree + p_bush + p_log:
 				if grassy and slope == 0:
-					_tree(b, meta, x0, z0, T_FALLEN, px, h, pz)
+					_tree(b, meta, x0, z0, T_FALLEN, px, h, pz, tree_rng)
 			elif slope <= 2 and top != SAND:
 				_boulder(b, x0, z0, px, h, pz)
 	_plants(b, x0, z0, heights, slopes, biomes)
@@ -976,8 +1049,11 @@ func _branch(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, ax: in
 		_log(b, meta, x0, z0, ax + roundi(dx * f), ay + roundi(dy * f), az + roundi(dz * f), id, axis)
 
 
-func _tree(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, kind: int, x: int, h: int, z: int) -> void:
-	var R := RandomNumberGenerator.new()
+## R: a generator to reuse (reseeded here, so the tree is the same either way); null makes one
+func _tree(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, kind: int, x: int, h: int, z: int,
+		R: RandomNumberGenerator = null) -> void:
+	if R == null:
+		R = RandomNumberGenerator.new()
 	R.seed = _hash(x, 3, z, 22)
 	var log_id := LOG
 	var leaf := LEAVES

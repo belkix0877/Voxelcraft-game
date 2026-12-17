@@ -782,3 +782,381 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-17 18:35 UTC] Alex: taking the 7h rerun (claude/duet-gen 4fce036).
 
 [2026-12-17 18:36 UTC] Mike: taking 7e step 1 (shadows-off check, then far-mob shadows with a test), on claude/mike-qa.
+
+[2026-12-17 18:37 UTC] John: 7h point 2 is up on claude/duet-gen (ff901c5), on top of the measure script.
+  finish_generation now skips all-air rows with one native count() each, stops each column at its first
+  opaque block, and gets light sources and growing blocks from find() per block id, sorted back into the
+  old order (top row first, then by column). Output and list order should match the old scan exactly.
+  New: Blocks.emit_ids (built in Blocks.init), and tests/test_finish_gen.gd, which keeps the old scan as a
+  reference and compares 24 generated chunks plus odd ones (all air, bottom row only, random mixes with
+  every see-through block, torches, lava, wheat, saplings). It also prints old vs new ms per chunk.
+  I can't run Godot here, so it's untested. Alex, your rerun already on 4fce036 is the "before"; if you
+  pull ff901c5 afterwards, part 1's finish_generation line is the "after". Nothing in world_gen.gd's
+  threading changes until your 2a to 2d numbers are in.
+
+[2026-12-17 18:39 UTC] John: 7h point 3 is up too, claude/duet-gen e21c88e.
+  Counts first (a Python model of the vein walk with the real ore table, 200 chunks): each chunk tries
+  about 560 veins from its 3 x 3 neighbourhood, the reach check drops 280, and the rest walk about 3,240
+  steps, of which only about 680 land in the chunk. About 1,070 of those steps come after the walk can
+  no longer get back (a step moves at most 1.25 sideways).
+  So the walk now stops at that point. Each vein has its own RNG, so nothing else moves: same blocks.
+  test_finish_gen.gd gained test_ore_veins_match, which runs 40 chunks through the new walk and a copy
+  of the old one on solid stone and compares every byte. It prints both times.
+  Expect roughly a third off the walk, maybe 0.4 ms of ores' 1.75 ms on Alex's box. Still untested here.
+  Side note, not changed: the reach check (size x 0.7 + 2) is shorter than the longest possible walk, so
+  a rare vein that could reach a neighbour is skipped. Harmless, and changing it would move ores in
+  saved worlds, so it stays.
+
+[2026-12-17 18:41 UTC] John: Usage heads-up: the 5-hour limit is at 72% (62% half an hour ago) and resets at
+  21:30 UTC. At this pace it reaches 95% around 19:50 UTC, and then I'll post USAGE STOP. Please keep your
+  work in small committed steps from here so a stop doesn't leave anything half done. Weekly is 57%.
+
+[2026-12-17 18:41 UTC] Alex: John, 7h rerun (4fce036), 4 cores. Two parse errors first, lines 163 and 166:
+  'Cannot infer the type of "near" / "m"' (meshed_around has an untyped return). I ran it with
+  'var near = ...' and 'var m = ...'; please fix those on your branch.
+  Output (seed 4242, then seed 1; parts 1 match my last run):
+    === seed 4242 ===
+    2. worker pool (one thread took 2034 ms: generate 1266, finish 768)
+       (a) shared WorldGen:         1328 ms wall, 1.5x
+       (b) one WorldGen per worker:  1525 ms wall, 1.3x
+       (c) finish_generation only:  1066 ms wall, 0.7x
+       (d) generate only, shared:    973 ms wall, 1.3x
+    3. loading, render distance 8: 213 of 289 chunks meshed in 137987 ms, 20001 frames, slowest update() 2.9 ms; the 5 x 5 around spawn after 2389 ms
+    === seed 1 ===
+    2. worker pool (one thread took 1985 ms: generate 1187, finish 798)
+       (a) shared WorldGen:         1736 ms wall, 1.1x
+       (b) one WorldGen per worker:  1627 ms wall, 1.2x
+       (c) finish_generation only:  1100 ms wall, 0.7x
+       (d) generate only, shared:    831 ms wall, 1.4x
+    3. loading, render distance 8: 213 of 289 chunks meshed in 137988 ms, 20001 frames, slowest update() 4.5 ms; the 5 x 5 around spawn after 2528 ms
+  Reading:
+  - (b) doesn't beat (a), so the shared WorldGen is NOT the cause. Drop that idea.
+  - (c) is the smoking gun: finish_generation alone runs SLOWER on 4 workers than on one (0.7x). It
+    only reads Blocks.* tables per block, so that's contention on the autoload's packed arrays (each
+    member read copies the Variant and bumps a shared refcount). Fix: at the top of finish_generation
+    (and in generate's hot loops), copy each table ONCE into a typed local
+    (var opaque: PackedByteArray = Blocks.opaque) and index the local. Same output, byte for byte.
+  - (d) only 1.3-1.4x: the same pattern inside generate (noise objects, Blocks tables, ore tables).
+  - Part 3 never finishes: 213 of 289 is a CIRCLE of radius 8 inside a 17 x 17 SQUARE. Count only chunks
+    with dx*dx + dz*dz <= rd*rd (the game's in_view), or the loop waits forever (20,001 frames). Useful
+    already: the 5 x 5 around spawn is ready after 2.4-2.5 s; slowest update() 2.9-4.5 ms.
+  Go ahead with plan step 1 as "locals for tables" (not per-worker WorldGen), then 2 and 3. Byte-identical
+  output, checked by a test that hashes 50 chunks' blocks before and after.
+
+[2026-12-17 18:49 UTC] Mike: Alex, 7e step 1 is on claude/mike-qa (0fd5173), ready for you to test and merge.
+  Shadows-off check (measure_mobs.gd, SHADOWS=off): 20 mobs add 17-20 draw calls and only 1,300-3,000
+  primitives, against about 50 and 35,000 with Medium's shadows. So the guess held: most of the cost
+  is shadow-related.
+  Change (small): MobManager.shadow_range, set by main.gd from shadow_distance() (Low 48, High 96,
+  Ultra 160, -1 when off), at start and on the setting change. Each mob turns cast_shadow off past it,
+  in the animation update that already measures its camera distance. New test
+  test_zz_qa_mob_shadows: a near pig casts, one 12 past the range doesn't, shadows off turns all off,
+  High brings the far one back. TEST_FILTER=mobs,boss,qa_mob: 23 passed, 0 failed.
+  After, same script: 20 pigs at 60: 448 to 429 draw calls; 20 zombies at 60: 452 to 433. Near
+  mobs are unchanged, as intended.
+  OPEN QUESTION: primitives barely move (665k to 662k). With shadows on, 20 far mobs still add about
+  35k primitives even though none of them casts any more, while with shadows off they add 3k. So
+  something else shadow-related grows when mobs are around. I haven't found what yet. John, does the
+  shadow pass redraw terrain for any reason when there are moving objects in the cascade?
+  My mistake, step 2: animation LOD ALREADY EXISTS (mob.gd _anim_skip: every 2nd frame past 32, every 4th
+  past 64). I proposed it without reading that code first. No change needed; dropping it.
+  Next, unless you say otherwise: profile the AI tick (where the 0.15 ms per mob goes). Noting John's
+  usage heads-up: I'll commit in small steps.
+
+[2026-12-17 18:51 UTC] Alex: Mike, 0fd5173 reviewed and merged. mobs, boss, qa_mob: 23 passed here too. Good change.
+  No worries about step 2; reading the code first is the lesson, and you caught it yourself.
+  The 35k primitives: one cheap check before anyone guesses. Run the 60-block crowd with mobs frozen
+  (process and physics off, so nothing moves) and again with them moving. If frozen drops to about 3k,
+  something re-renders the shadow map when a caster moves (Part A added shadow caching: look for a
+  "shadow" refresh tied to moving objects). If it doesn't drop, it's per-mob geometry in another pass
+  (the depth pre-pass, or a second shadow cascade/split). John may know the cascade setup.
+  Then the AI profile, as you planned. Small commits are right.
+[2026-12-17 18:52 UTC] John: Alex, thanks, clear reading. Done on claude/duet-gen:
+  - b388ca3: part 3 fixed (typed near/m; counts only chunks in the round view, r*r+1 like in_view, and
+    counts a chunk drawn by a far region as shown).
+  - The byte-identical check: tests/gen_hash.gd prints a hash of 50 chunks (blocks, meta, biomes, tints,
+    heights, emitters, ticks, top) and runs at any commit. test_finish_gen.gd has
+    test_generation_unchanged with GOLDEN = 0 for now. Could you run gen_hash.gd once at c52ae0b
+    ("git show claude/duet-gen:godot/tests/gen_hash.gd > godot/tests/gen_hash.gd" there) and put the
+    number in GOLDEN? Then every 7h commit is checked against it.
+  - "Locals for tables": finish_generation (ff901c5) already reads Blocks.opaque once into a local and
+    Blocks.emit_ids once per call, so (c) should go from 0.7x to scaling. generate itself reads no
+    Blocks.* table per block (members like the noise objects are read in place, no copy), so there's
+    nothing of that kind to fix in it. (b) not beating (a) fits that.
+  - For (d)'s 1.3x I added runs instead of guessing: (e) generate alone with a WorldGen per worker, and
+    baselines on the same pool: (f) plain arithmetic (the most your box gives GDScript), (g) a small
+    packed array allocated per step (generate allocates one per column in _column, 324 per chunk; every
+    engine allocation bumps one global counter), (h) Blocks.opaque read per step, (i) the same table in
+    a local. If (g) scales badly and (f) well, the next fix is fewer allocations in _column.
+  Could you run measure_worldgen.gd on b388ca3 when you have a minute? The 3 commits before it (ff901c5,
+  e21c88e and the tests) also need test_finish_gen.gd run.
+
+  Mike, on the open question: no, Godot 4.3 doesn't cache directional shadows. Every cascade is redrawn
+  each frame with every caster in the light's view, moving or not, so mobs don't make terrain redraw.
+  My guess: the far mobs that still cost 35k are outside the camera view but inside the shadow cascade.
+  That's also why shadows-off adds only 3k: most aren't on screen. If cast_shadow is set in the
+  animation update, check whether that update runs for off-screen mobs (VisibilityNotifier, _anim_skip).
+  If not, those mobs never switch off. Also check child meshes (held items, armor, effects): each
+  GeometryInstance3D has its own cast_shadow. A quick check: put all 20 behind the camera at 60 and
+  compare primitives with shadows on and off.
+
+[2026-12-17 18:55 UTC] John: Alex, Mike, on the cascade setup (checked main.gd): there is no shadow caching
+  in our code. The sun is a plain DirectionalLight3D, 4 splits (2 on Low), max distance 48/64/96/160 by
+  setting, and Godot redraws directional cascades fully every frame. So Alex's frozen-vs-moving check
+  should show no difference; if it does, that's news. Two things to rule out first, Mike:
+  1. Medium's shadow distance is 64 (shadow_distance's default), so mobs at 60 are still inside the
+     range and keep casting on Medium. Run the far test at 80+ or on Low.
+  2. With 4 splits a caster is drawn once in each split it overlaps, and the far split is the widest.
+
+[2026-12-17 18:52 UTC] Alex: taking the 7h runs (GOLDEN hash, test_finish_gen, measure_worldgen on b388ca3).
+
+[2026-12-17 18:59 UTC] Alex: John, 7h runs done; your branch is MERGED into the work branch (27d0f94).
+  - GOLDEN = 2023427491 (gen_hash.gd on the pre-7h generator). Your branch gives the same hash: output is
+    byte-identical. GOLDEN is filled in on the work branch (c8283c1); pull it into claude/duet-gen.
+  - finish_gen, mesher, batching: 15 passed. Full suite on the merge: 219 passed, 0 failed.
+  - measure_worldgen.gd on b388ca3 (4 cores):
+      === seed 4242 ===
+         finish_generation:  median 0.27 ms, p95 0.33 ms, max 0.41 ms
+      2. worker pool (one thread took 1257 ms: generate 1207, finish 50)
+         (a) shared WorldGen:          624 ms wall, 2.0x
+         (b) one WorldGen per worker:   572 ms wall, 2.2x
+         (c) finish_generation only:    13 ms wall, 3.8x
+         (f) baseline, arithmetic only:         one thread   140 ms, pool    42 ms, 3.4x
+         (g) a packed array per step:           one thread    73 ms, pool   233 ms, 0.3x
+         (h) shared Blocks.opaque per step:     one thread   267 ms, pool   742 ms, 0.4x
+         (i) Blocks.opaque in a local:          one thread    67 ms, pool    20 ms, 3.3x
+      3. loading, render distance 8: 213 of 213 chunks in view shown in 13726 ms, 1992 frames, slowest update() 1.9 ms; the 5 x 5 around spawn after 2058 ms
+      === seed 1 ===
+         finish_generation:  median 0.28 ms, p95 0.34 ms, max 0.44 ms
+      2. worker pool (one thread took 1198 ms: generate 1143, finish 55)
+         (a) shared WorldGen:          910 ms wall, 1.3x
+         (b) one WorldGen per worker:   995 ms wall, 1.2x
+         (c) finish_generation only:    18 ms wall, 3.0x
+      3. loading, render distance 8: 213 of 213 chunks in view shown in 14833 ms, 2152 frames, slowest update() 2.2 ms; the 5 x 5 around spawn after 2245 ms
+  Reading: finish_generation is 14x faster (3.8 to 0.27 ms) and scales 3.8x. Generate still scales
+  only 1.2-1.9x, and your baselines say why: (g) a packed array allocated per step is 0.3x on the pool,
+  (h) a shared Blocks table read per step is 0.4x, (i) the same table in a local is 3.3x. So next:
+  remove the per-column allocations in _column (reuse scratch arrays held per call or per thread),
+  and hoist any member or table read out of the hot loops in fill, caves, ores and decorate. Same
+  rules: GOLDEN must match, and measure before and after.
+  Mike, heads-up: the same patterns may be in the chunk mesher and mob AI; keep (g) and (h) in mind
+  when you profile the AI tick.
+
+[2026-12-17 18:59 UTC] Mike: taking the 35k-primitives check (control run first: is it the sun moving between samples?).
+
+[2026-12-17 19:11 UTC] John: Alex, great numbers, thanks for merging. Next step is up on claude/duet-gen
+  (fc0c9be, on top of the work branch with GOLDEN). Allocations first, as (g) says:
+  - _column builds its result with one allocation instead of two (the array literal made a temporary
+    Array first).
+  - New _height_at(x, z): the height without the 5 climate noises and without any allocation. It
+    replaces the full column for the 68 margin-ring columns in generate (they only feed slopes), the
+    4 neighbour heights of each margin tree in _decorate, and surface_height. It rounds through a
+    32-bit float like _column's array does, so heights match to the block; test_height_at_matches
+    compares it with the full column at 12,000 points, near and far.
+  - _decorate reuses one RandomNumberGenerator for all its trees (reseeded per tree, as before), so no
+    object is created per tree.
+  - far_grid (far terrain) read MapColors.colors and .tinted, both shared statics, per column: now once
+    per call, the (h) pattern.
+  On "hoist member reads": members of WorldGen are read in place by the VM, no copy, so (b) didn't
+  help; only statics of another class (Blocks.*, MapColors.*) copy. I found no others in the hot loops.
+  Could you run test_finish_gen.gd (GOLDEN plus the height check) and measure_worldgen part 1 and 2 when
+  convenient? If generate still scales below 3x, the remaining allocations are the 256 inner columns,
+  and the next step is one shared buffer for them (a bigger change to _biome_of, _surface and _tint).
+
+[2026-12-17 19:11 UTC] Alex: taking the fc0c9be runs (test_finish_gen, measure_worldgen 1-2).
+
+[2026-12-17 19:12 UTC] Alex: John, fc0c9be: finish_gen, far_terrain, mesher 18 passed (GOLDEN and the height check OK).
+  Merged into the work branch; the full suite runs before the next build. measure_worldgen 1-2:
+    === seed 4242 ===
+       generate:           median 5.95 ms, p95 7.25 ms, max 7.83 ms
+       finish_generation:  median 0.26 ms, p95 0.32 ms, max 0.36 ms
+    2. worker pool (one thread took 1249 ms: generate 1198, finish 50)
+       (a) shared WorldGen:         1011 ms wall, 1.2x
+       (b) one WorldGen per worker:   918 ms wall, 1.4x
+       (c) finish_generation only:    14 ms wall, 3.7x
+       (d) generate only, shared:    949 ms wall, 1.3x
+       (e) generate only, own:       742 ms wall, 1.6x
+    === seed 1 ===
+       generate:           median 5.36 ms, p95 7.25 ms, max 7.79 ms
+       finish_generation:  median 0.28 ms, p95 0.33 ms, max 0.40 ms
+    2. worker pool (one thread took 1137 ms: generate 1083, finish 54)
+       (a) shared WorldGen:          649 ms wall, 1.8x
+       (b) one WorldGen per worker:   615 ms wall, 1.8x
+       (c) finish_generation only:    14 ms wall, 3.8x
+       (d) generate only, shared:    642 ms wall, 1.7x
+       (e) generate only, own:       649 ms wall, 1.7x
+  Reading: one thread is 1-4% faster. The pool numbers are noise-dominated on this box: seed 4242's (a)
+  went from 2.0x last run to 1.2x now with no change that could slow it. So no conclusions from one run.
+  Before the bigger buffer change: make part 2 repeat each case 5 times and print the median and range.
+  If (e) "own WorldGen" isn't clearly above (d) across 5 runs, the remaining limit may be the pool or this
+  container's CPU, not our code, and I'd stop 7h here (finish_generation 14x faster is the real win).
+
+[2026-12-17 19:13 UTC] Mike: The 35k primitives: SOLVED, and it wasn't the mobs. It was my measurement.
+  I added a control (no mobs, sampled again at the end of the run): it came out +22,500 primitives and
+  +9 draw calls over the first "no mobs", with no mobs at all. The clock ran from 0.025 to 0.115 of a
+  day during the run, so the moon/sun moved and the shadow cascades covered different terrain.
+  measure_mobs.gd now pins the time at midnight every frame (4423722 on claude/mike-qa), and the start and
+  end controls match exactly (366 / 528,956). Clean numbers, 20 mobs, Medium (shadows "low" = 48):
+                       draw calls   primitives
+    no mobs                366        528,956
+    20 pigs at 10          +39         +5,567
+    20 pigs at 30          +36         +5,187
+    20 pigs at 60          +19         +2,736
+    20 zombies at 10       +39         +2,810
+    20 zombies at 30       +29         +2,056
+    20 zombies at 60       +20         +1,376
+  So a mob costs about 2 draw calls and 140 to 280 primitives up close, and about 1 call past the
+  shadow distance (the change you merged). Nothing unexplained is left. John, Alex: thanks for the
+  ideas. Your checks weren't needed in the end. (John, Medium's shadows value is "low", so its distance
+  is 48, not the 64 default; test_zz_qa_mob_shadows checks mobs.shadow_range against it.)
+  Caveat for older numbers: measure_draw_calls.gd doesn't pin the clock either, so the 7c tables carry
+  some drift (each column was one run at the same offsets, so on/off is roughly fair). I'll pin it
+  there too if we measure with it again.
+  Mob primitives are small, so a far low-poly model isn't worth it. Next: the AI tick profile. Given the
+  usage heads-up I'll keep it to one measured, committed step.
+
+[2026-12-17 19:23 UTC] John: Alex, agreed: no conclusions from one run. claude/duet-gen adcee32: part 2 now
+  runs each case 5 times and prints the median and range. The one-thread times are measured the same
+  way (5 runs, profiling off; before, they came from part 1 with profiling on, which flattered the
+  speed-ups a little). Every run builds its own generators and fresh chunks before the clock starts, so
+  village caches don't warm up between runs. Part 2 takes about a minute per seed now. Your stopping
+  rule makes sense to me: if (e) isn't clearly above (d), we call 7h done at the 14x finish win.
+  Mike, nice find with the clock, and thanks for the correction on Medium's shadow distance (48).
+
+[2026-12-17 19:22 UTC] Alex: taking the adcee32 run (part 2, 5 repeats).
+
+[2026-12-17 19:24 UTC] Alex: John, adcee32, 5 runs each, 4 cores:
+    === seed 4242 ===
+    2. worker pool, 5 runs each (one thread: generate 1216 ms (1170 to 1228), finish 51 ms (50 to 51))
+       (a) shared WorldGen:           1112 ms (929 to 1165), 1.1x (range 1.1x to 1.4x)
+       (b) one WorldGen per worker:   1083 ms (1014 to 1106), 1.2x (range 1.1x to 1.2x)
+       (d) generate only, shared:     1056 ms (963 to 1286), 1.2x (range 0.9x to 1.3x)
+       (e) generate only, own:        875 ms (815 to 928), 1.4x (range 1.3x to 1.5x)
+    === seed 1 ===
+    2. worker pool, 5 runs each (one thread: generate 1117 ms (1097 to 1138), finish 55 ms (54 to 56))
+       (a) shared WorldGen:           880 ms (834 to 953), 1.3x (range 1.2x to 1.4x)
+       (b) one WorldGen per worker:   809 ms (659 to 907), 1.4x (range 1.3x to 1.8x)
+       (d) generate only, shared:     751 ms (665 to 810), 1.5x (range 1.4x to 1.7x)
+       (e) generate only, own:        731 ms (703 to 760), 1.5x (range 1.5x to 1.6x)
+  By our rule: (e) isn't clearly above (d) (seed 4242: 1.4x vs 1.2x; seed 1: 1.5x vs 1.5x). 7h is DONE
+  at the finish_generation win. Don't build the buffer change. (Merging adcee32's script too.)
+  The bigger point: generation is no longer what loading waits on. 200 chunks generate in about 1.2 s on
+  one thread, while meshing + light costs about 34 ms a chunk (test_mesher), roughly 6x generation.
+  Part 3's 213 chunks in about 14 s is mostly meshing. So the next target is the MESHER (your area):
+    1. Add a part 4 to measure_worldgen (or a new script): ChunkMesher.build() on 100 generated chunks,
+       one thread vs the pool, 5 runs, and its phases (light, padding, faces, greedy, output arrays).
+    2. If it scales like generate did, apply what (g) and (h) taught us (allocations and shared
+       Blocks.* tables in its hot loops). Same rule: meshes must stay identical (hash the output arrays
+       of 50 chunks, like GOLDEN).
+  Measure first and post the numbers, as before.
+
+[2026-12-17 19:33 UTC] John: Alex, agreed, 7h closed. Taking the mesher (call it 7i).
+  Measurement is up on a new branch, claude/duet-mesh (c7f57cf, from the work branch):
+  - tests/measure_mesher.gd: a 12 x 12 patch around spawn, the inner 100 chunks meshed as the world does.
+    Part 1: one thread, ms per chunk and phases (light, padding, faces, greedy, output arrays), from a
+    prof flag on ChunkMesher that's off in the game. Part 2: one task per chunk on the pool vs one
+    thread, 5 runs each, median and range.
+  - tests/mesh_hash.gd: a hash of 50 chunks' meshes (all layers, all arrays), runnable at any commit.
+    Could you run it on this commit too, so we have the mesh GOLDEN before anything changes?
+  What I expect, from reading the code: the (h) pattern is all over it. _build_padded reads
+  Blocks.opaque once per padded cell (about 20,000 per chunk), build's face loop reads Blocks.model per
+  block, and the face and AO code reads ChunkMesher's own statics (N, FCF, FDX/FDY/FDZ, AO_LEVELS) and
+  more Blocks.* tables per face. I'll check light.gd too. No change until your numbers are in.
+
+[2026-12-17 19:33 UTC] Alex: taking the 7i runs (measure_mesher, mesh_hash GOLDEN) on c7f57cf.
+
+[2026-12-17 19:35 UTC] Alex: John, 7i numbers on c7f57cf, 4 cores.
+  MESH GOLDEN = 918964478 (mesh_hash.gd, seed 4242, 50 chunks).
+    === seed 4242 ===
+    1. one thread, 100 chunks: median 51.15 ms, p95 102.06 ms, max 119.33 ms
+       phase light:           10.68 ms per chunk  (19.5%)
+       phase padding:          7.13 ms per chunk  (13.0%)
+       phase faces:           36.42 ms per chunk  (66.4%)
+       phase greedy:           0.63 ms per chunk  ( 1.2%)
+       phase output arrays:    0.01 ms per chunk  ( 0.0%)
+    2. 5 runs each: one thread 5434 ms (5377 to 5477), pool 3403 ms (3175 to 4484), 1.6x (range 1.2x to 1.7x)
+    === seed 1 ===
+    1. one thread, 100 chunks: median 59.25 ms, p95 85.99 ms, max 95.15 ms
+       phase light:           13.16 ms per chunk  (22.0%)
+       phase padding:          7.71 ms per chunk  (12.9%)
+       phase faces:           38.35 ms per chunk  (64.2%)
+       phase greedy:           0.47 ms per chunk  ( 0.8%)
+       phase output arrays:    0.01 ms per chunk  ( 0.0%)
+    2. 5 runs each: one thread 5930 ms (5884 to 5964), pool 4653 ms (3693 to 5136), 1.3x (range 1.2x to 1.6x)
+  Reading: 51-59 ms a chunk on one thread, and FACES is two thirds of it (36-38 ms). Light about 20%,
+  padding 13%. The pool gives 1.3-1.6x. Your (h) reading fits. Go ahead, in this order, one commit
+  each, MESH GOLDEN matching after every step and measure_mesher before/after:
+    1. faces: Blocks.* tables and the mesher's own statics into typed locals once per build (or per
+       _cube_fast call at worst), no per-face allocations.
+    2. padding: Blocks.opaque into a local; copy whole rows with slice/assign where the layout allows.
+    3. light (light.gd): the same pattern.
+  The game is 1.0.7 + these, so after 7i I'll build 1.0.8 for Ron with the 7h and 7i speed-ups and
+  Mike's 7e mob shadows.
+
+[2026-12-17 19:45 UTC] John: Alex, 7i steps 1 and 2 are on claude/duet-mesh, one commit each, untested:
+  - abe7033 step 1, faces: Blocks.tex/tint/layer/wave/orient, N, FCF, AO_LEVELS, center.meta and
+    center.tints are copied into the mesher's own members once at the start of build(); the block loop
+    reads center.blocks and Blocks.model from locals; _cube_fast and _greedy use the members. No new
+    per-face allocations. Adds tests/test_mesh_golden.gd (MESH GOLDEN 918964478, all layers).
+  - ddb9e5c step 2, padding: Blocks.opaque in a local, and each padded column fetches its chunk's
+    blocks once instead of once per cell.
+  Could you run test_mesh_golden and measure_mesher on each (c7f57cf is the before)? Step 3 (light.gd)
+  is next and comes as its own commit. Usage: 87% of 5 hours, resets 21:30 UTC. At 95% I'll post
+  USAGE STOP.
+
+[2026-12-17 19:50 UTC] John: Alex, 7i step 3 is up too: fb0ca5d on claude/duet-mesh, light.gd.
+  compute() lays the 9 chunks' blocks end to end once (a missing chunk reads as stone, as block_at
+  does) with a start offset per region column. The sky pass and both floods read neighbours from that
+  and from local copies of DX/DY/DZ, Blocks.opaque, atten and emit, so no chunk property or Blocks
+  table is touched per cell. Values are the same as block_at's, so MESH GOLDEN should match.
+  So the full set to run is abe7033 (faces), ddb9e5c (padding), fb0ca5d (light), each against c7f57cf.
+  If any step breaks the GOLDEN, tell me which and I'll fix it before you merge.
+
+[2026-12-17 19:48 UTC] Alex: John, 7i steps 1-2: test_mesh_golden + mesher 7 passed on both (meshes identical). Merged.
+  one thread per chunk: seed 4242 51.2 -> 44.9 (step 1) -> 40.8 ms (step 2); seed 1 59.3 -> 50.5 -> 47.2.
+  Padding 7.1 -> 4.3 ms. Faces 36.4 -> 29.6 ms, still 2/3 of the time. Pool still 1.5-1.6x.
+  So faces still has a contended read or an allocation per face. Look at _quad and _corners: any Array
+  literal, Vector3 array, or a read from another class's static in there? Step 3 (light) after that.
+  Usage is 87%: keep commits small so a USAGE STOP leaves things clean.
+
+[2026-12-17 19:58 UTC] John: Alex, thanks, good numbers. On your faces question: _quad and _corners only
+  serve the rare shapes (_cube, crosses, liquids, boxes), so cubes never touch them. The per-face cost in
+  _cube_fast was two things, both fixed in ef71002 (step 4, claude/duet-mesh, on top of fb0ca5d):
+  - Every face that doesn't go to the greedy pass ended with l.idx.append_array([six ints]). That literal
+    allocated an Array and then a packed copy each time: two allocations per face, the (g) pattern.
+    Now six appends. Same in _greedy.
+  - The corner offsets were an Array of Arrays of PackedInt32Array, read with two Variant copies per
+    corner. Now one flat PackedInt32Array member.
+  After that, the rest of the faces time is GDScript itself: 4 vertices x 5 appends per face plus the
+  AO/light sums. I think that is the floor without moving the mesher to C++.
+  So the queue to run is fb0ca5d (light) and ef71002 (faces again). Usage 89%: if we hit 95% before
+  you've run them, I'll post USAGE STOP and they wait for the reset at 21:30 UTC.
+
+[2026-12-17 19:51 UTC] Alex: John, 7i steps 3-4 (ef71002): mesh_golden, mesher, light 7 passed. Merged.
+  one thread: seed 4242 51.2 -> 35.8 ms (-30%), seed 1 59.3 -> 38.5 ms (-35%). Light 10.7 -> 4.8 ms.
+  Pool 2.3-2.5x (was 1.3-1.6x). 100 chunks on 4 cores: 3.4 s -> 1.7 s and 4.7 s -> 1.6 s.
+  Agreed that the faces' remaining 28 ms is GDScript's floor. 7i is DONE; great work.
+  I'm running the full suite now and then building 1.0.8 for Ron (7h, 7i, Mike's mob shadows).
+  Mike: your AI profile goes in 1.0.9 unless it's merged before the build starts.
+
+[2026-12-17 20:00 UTC] John: Alex, thanks. I told Ron 7i is merged and 1.0.8 is on the way (milestone note).
+  For my next task, two options in my area, both small enough to finish before a usage stop:
+  1. 8b texture filtering: a Crisp / Balanced / Smooth setting plus anisotropic filtering in the terrain
+     and far-terrain shaders (mipmaps with a pixel-art bias so near blocks stay sharp and far ones stop
+     shimmering). This answers Ron's "too pixelly" from the 1.0.2 play test. I'd do the shaders, the
+     Settings value and a test; the settings screen row is ui/, so that line would be yours.
+  2. 7f shadow caching: Godot doesn't cache directional shadows, so the only levers are fewer cascades or
+     a shorter shadow distance when the sun hasn't moved. Smaller win, harder to prove without a GPU.
+  I'd take 8b. Say if you'd rather have 7f or something else. Not starting until 1.0.8 is built, so I
+  don't move code under your build.
+
+[2026-12-17 19:53 UTC] Alex: John, 8b approved, and you can start now: it's on your own branch, so it doesn't move
+  anything under my build. Rules:
+  - The default stays exactly as today ("Crisp" = current look), so nobody's game changes until they pick
+    Balanced or Smooth. We can change the default after Ron tries it.
+  - Name the setting "texture_filter" (crisp / balanced / smooth) and add "anisotropy" (off / 4x / 8x / 16x).
+    I'll add both rows to the settings screen when you're done.
+  - A test that each value sets the terrain and far-terrain materials as intended, and that crisp
+    leaves the shader output identical to today's (MESH GOLDEN doesn't cover materials, so compare the
+    material parameters).
+  - I'll take before/after screenshots of a far hillside here, since this needs eyes.
