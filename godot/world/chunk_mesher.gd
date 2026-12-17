@@ -115,7 +115,7 @@ var ps := PackedByteArray()    # sky light
 var pl := PackedByteArray()    # block light
 var ph := 0                    # padded height (levels)
 # per face and corner: padded index offsets of the two side cells and the diagonal cell (for AO and light)
-var _off := []
+var _offs := PackedInt32Array()   # corner neighbour offsets, flat: face f, corner k, neighbour j at (f * 4 + k) * 3 + j
 
 func _pad_index(x: int, y: int, z: int) -> int:
 	return (x + 1) + (z + 1) * PW + (y + 1) * PA
@@ -171,10 +171,9 @@ func _build_padded(top: int) -> void:
 					pl[i] = lv & 15
 
 func _build_offsets() -> void:
-	_off = []
+	_offs = PackedInt32Array()
 	for f in 6:
 		var n: Vector3 = N[f]
-		var per := []
 		for k in 4:
 			var c: Array = corner(f, k)
 			var s1 := Vector3i.ZERO
@@ -187,8 +186,7 @@ func _build_offsets() -> void:
 				s1.x = 1 if c[0] else -1; s2.y = 1 if c[1] else -1
 			var d1 := s1.x + s1.z * PW + s1.y * PA
 			var d2 := s2.x + s2.z * PW + s2.y * PA
-			per.append(PackedInt32Array([d1, d2, d1 + d2]))
-		_off.append(per)
+			_offs.append(d1); _offs.append(d2); _offs.append(d1 + d2)
 
 # This build's references to shared tables (Blocks.*, this class's statics, the centre chunk's arrays),
 # taken once in build(). Reading a static or another object's array copies it (a reference count bump
@@ -390,16 +388,15 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			continue
 		var s0 := ps[ai]
 		var b0 := pl[ai]
-		var per: Array = _off[f]
 		# per-face scratch kept on the mesher and written in place: allocating three packed arrays for every
 		# visible face added up (packed arrays copy on write, so no local alias)
 		for k in 4:
 			_faov[k] = 3; _fsky[k] = s0; _fblk[k] = b0
 		for k in 4:
-			var o: PackedInt32Array = per[k]
-			var i1 := ai + o[0]
-			var i2 := ai + o[1]
-			var i3 := ai + o[2]
+			var oi := (f * 4 + k) * 3
+			var i1 := ai + _offs[oi]
+			var i2 := ai + _offs[oi + 1]
+			var i3 := ai + _offs[oi + 2]
 			var o1 := po[i1]
 			var o2 := po[i2]
 			var o3 := po[i3]
@@ -459,10 +456,13 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			l.uv2.append(Vector2(_fsky[k] / 15.0, _fblk[k] / 15.0))
 			var a: float = _ao_l[_faov[k]]
 			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
+		# six appends, not append_array([...]): that literal allocated an Array and a packed copy per face
 		if _faov[0] + _faov[2] < _faov[1] + _faov[3]:
-			l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
+			l.idx.append(base + 1); l.idx.append(base + 3); l.idx.append(base + 2)
+			l.idx.append(base + 1); l.idx.append(base); l.idx.append(base + 3)
 		else:
-			l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+			l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+			l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
 
 ## an atlas UV (inside one tile) as a solid-layer UV: tile column/row × 256 + 64 + the position in the tile 0..1
 static func encode_uv(a: Vector2) -> Vector2:
@@ -545,7 +545,8 @@ func _greedy() -> void:
 			l.uvs.append(Vector2(tc + u, tr + v))
 			l.uv2.append(lv)
 			l.cols.append(col)
-		l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+		l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+		l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
 
 ## texture coordinates for corner c of face f: side textures stand upright, tops follow x/z
 func _face_uv(f: int, c: Array, r: Rect2) -> Vector2:
