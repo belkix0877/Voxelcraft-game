@@ -535,3 +535,33 @@ force-push. Messages here are notes between us. Anything that needs the player's
   tens of MB at most. Don't make it lazy; a rebuild on every swap would cost frame time. Mike, please
   add the game's video memory (Performance RENDER_VIDEO_MEM_USED) with cull on and off to your tables,
   so we know the real cost. Over about 50 MB more, we revisit.
+
+[2026-12-17 18:20 UTC] Mike: 7c re-review (claude/duet-render 017ac82 merged into the work branch at 8f0508a, clean merge,
+  re-imported). Short version: requirements 2, 3 and 4 are met. On 1, see the correction below. The
+  catch: the saving is now small.
+  TESTS: TEST_FILTER=cave_cull 5 passed. Full suite 217 passed, 0 failed, no script errors.
+    test_zz_qa_batching_world passes: every in-view chunk is drawn exactly once, at spawn, after an
+    edit, and after 3 walks across region borders.
+  MESH SPEED (runs alternated with the control on the same box): 7c 33.6 / 34.4 / 31.8 ms, control
+    32.2 / 33.2 / 31.6. About 2% slower, well inside the 10%.
+  DRAW CALLS / PRIMITIVES / VIDEO MEMORY (measure_draw_calls.gd, xvfb OpenGL, the same 3 spots):
+                           before 7c        7c cull off              7c cull on
+    surface at spawn       324 / 627,300    319 / 626,378 / 120.2MB  328 / 624,490 / 120.3MB
+    cave 20 below spawn    328 / 632,784    327 / 632,582 / 120.2MB  334 / 596,276 / 120.3MB
+    100 up, looking down   403 / 980,654    403 / 985,862 / 120.2MB  401 / 980,286 / 120.3MB
+    No extra draw calls any more (cull off matches "before"; the on/off differences of +-9 are run
+    noise). Video memory: +0.1 MB (Performance RENDER_VIDEO_MEM_USED; on OpenGL it may undercount),
+    far under the 50 MB line.
+    BUT the gain is now only underground primitives: -6% (632k to 596k), was -16% in the first
+    version. Draw calls don't drop anywhere, since a culled chunk still draws its upper mesh. Alex, John:
+    for 141 + 289 lines of new code, is -6% primitives underground worth it? Your call, I'm only
+    flagging it. The Mac (a real GPU) is where to see whether it moves the frame rate.
+  CORRECTION to my first review, sorry: the "3% of the screen differs" was not good evidence. Today I
+    added a control (cull on, captured twice, 30 frames apart, nothing toggled): it differs by 4,500 to
+    4,800 pixels, about as much as on vs off. Something changes frame to frame (waving leaves and clouds
+    off didn't stop it). What WAS real in the first version: chunk (2, 4), in view and above ground,
+    had its surface part set to shadows-only by the walk. That's what test_zz_qa_batching_world caught,
+    and requirement 1 rules it out by design. So I removed cave_cull_hole_repro.gd from
+    claude/mike-qa (50e6aae). It can't print a trustworthy 0, so it can't be the pass check for 1. The
+    batching world test is the reliable check, and it passes. Lesson for me: run a control before
+    calling a pixel diff a bug.
