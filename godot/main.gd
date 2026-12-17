@@ -94,6 +94,7 @@ func _start_world(info: Dictionary) -> void:
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
 	world.texture_filter = String(Settings.get_value("texture_filter"))
+	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
 	Settings.apply_anisotropy(get_viewport())
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
@@ -524,7 +525,8 @@ func _apply_aa() -> void:
 	vp.msaa_3d = Viewport.MSAA_2X if v == "msaa2" else (Viewport.MSAA_4X if v == "msaa4" else Viewport.MSAA_DISABLED)
 	if not Settings.opengl_srgb:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
-		vp.use_taa = v == "taa"
+		vp.use_taa = false   # TAA isn't offered (see Settings.aa_choices); this clears it if something set it
+	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
 func _update_dynamic_resolution(dt: float) -> void:

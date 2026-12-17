@@ -82,6 +82,9 @@ func _ready() -> void:
 	if lite:
 		lite = false
 		set_lite(true)
+	if alpha_coverage:
+		alpha_coverage = false
+		set_alpha_coverage(true)
 	if texture_filter != "crisp":
 		var f := texture_filter
 		texture_filter = "crisp"
@@ -135,8 +138,32 @@ func set_lite(on: bool) -> void:
 	if _materials.is_empty():
 		return   # applied in _ready
 	for i in 2:
-		(_materials[i] as ShaderMaterial).shader = load((LITE_SHADERS if on else SHADERS)[i])
+		(_materials[i] as ShaderMaterial).shader = load(_cutout_path((LITE_SHADERS if on else SHADERS)[i]))
 	_refresh_far_lite()
+
+## 8c: alpha-to-coverage on the cut-out materials (leaves, plants, glass) while MSAA is on, so their edges are
+## smoothed too. Set it before add_child, or call set_alpha_coverage later. Off keeps the original shaders.
+var alpha_coverage := false
+const A2C_SHADERS := {
+	"res://world/terrain_cutout.gdshader": "res://world/terrain_cutout_a2c.gdshader",
+	"res://world/terrain_cutout_lite.gdshader": "res://world/terrain_cutout_lite_a2c.gdshader",
+}
+
+func _cutout_path(path: String) -> String:
+	return A2C_SHADERS.get(path, path) if alpha_coverage else path
+
+func set_alpha_coverage(on: bool) -> void:
+	if on == alpha_coverage and not _materials.is_empty():
+		return
+	alpha_coverage = on
+	if _materials.is_empty():
+		return   # applied in _ready
+	for i in [1, FAR_LITE + 1]:
+		var m := _materials[i] as ShaderMaterial
+		var base: String = LITE_SHADERS[1] if (i == FAR_LITE + 1 or lite) else SHADERS[1]
+		m.shader = load(_cutout_path(base))
+		if on and m.get_shader_parameter("atlas_cover") == null:
+			m.set_shader_parameter("atlas_cover", m.get_shader_parameter("atlas"))
 
 ## the sun for the lite shaders (the far-chunk ones always, the near ones while shadows are off): the direction
 ## towards it and its colour × energy (linear)
