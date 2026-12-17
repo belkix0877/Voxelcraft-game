@@ -31,6 +31,24 @@ case "$result" in
 	*" 0 failed") ;;
 	*) echo "not building: fix the tests first" >&2; exit 1 ;;
 esac
+# headless runs can't compile shaders, so the shader test only checks for a forbidden "return" there; with
+# xvfb (Linux, the cloud) every shader is also compiled on OpenGL, the renderer the Mac uses
+if command -v xvfb-run >/dev/null 2>&1; then
+	echo "compiling every shader on OpenGL…"
+	shaderlog="$(mktemp)"
+	TEST_FILTER=shaders xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path godot --rendering-driver opengl3 \
+		--rendering-method gl_compatibility --resolution 1280x720 -s res://tests/run_tests.gd >"$shaderlog" 2>&1 || true
+	shaders="$(grep -E "passed, [0-9]+ failed" "$shaderlog" | tail -1 || true)"
+	echo "${shaders:-the shader test did not finish}"
+	if ! echo "$shaders" | grep -q " 0 failed" || grep -q "SHADER ERROR" "$shaderlog"; then
+		grep -E "^FAIL |SHADER ERROR" "$shaderlog" | head -20 >&2
+		rm -f "$shaderlog"
+		echo "not building: a shader doesn't compile" >&2; exit 1
+	fi
+	rm -f "$shaderlog"
+else
+	echo "(no xvfb-run here: shaders were only scanned, not compiled; run the game once on OpenGL to check)"
+fi
 rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
 "$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Voxelcraft.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 "$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true

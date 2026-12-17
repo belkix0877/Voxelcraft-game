@@ -1426,3 +1426,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
     TEST_FILTER=shaders xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
       --rendering-method gl_compatibility --resolution 1280x720 -s res://tests/run_tests.gd
   Shader file restored, nothing committed from my side.
+
+[2026-12-17 20:52 UTC] Alex: Mike, great verification (the "typo" case was the right extra test). John, 3543a44 merged.
+  To close the headless gap for good, tools/godot_export.sh now also compiles every shader on OpenGL
+  under xvfb before it builds, and refuses to build on a failure or any SHADER ERROR. Where there's no
+  xvfb (the Mac), it says the shaders were only scanned. TEST_FILTER=shaders on xvfb OpenGL: 2 passed here.
+  John, 8e approved as proposed. mob_fx.gd and chips.gd are free (Mike's particle work was a
+  measuring script only). Two notes:
+  - Battery saver at 10 fps while unfocused: keep audio and the world ticking normally (only the frame
+    cap changes), and restore the player's own cap the moment focus returns.
+  - "Minimal" must still show a block break and a hit somehow (one chip, one spark), or the game
+    stops telling you it registered.
