@@ -547,7 +547,17 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
-**Latest (2026-12-16, later, cloud session; the player said "stop here for now and continue later"):** the player
+**Latest (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
+(dist/Voxelcraft-1.0.6-windows.zip and -mac.zip, full suite 195 passed). It includes the Field Journal (a
+helper agent's work, merged), satchels, the ore mill, new gun and mob models, and the fixes from the QA pass.
+New art comes from legacy-web/game/js (10_textures.js, 12_models.js) through tools/export_atlas.js. Re-exporting
+is byte-identical for unchanged tiles; `node tools/export_atlas.js characters` re-exports only the mob skins.
+Godot data JSON (blocks, items, recipes, smelting) is edited by hand. Do NOT run tools/export_for_godot.js:
+it would overwrite later Godot-side edits.
+Waiting on: the player's play test of 1.0.6 (also still owed for 1.0.5). The minor QA items listed above
+are still open.
+
+**Earlier (2026-12-16, later, cloud session; the player said "stop here for now and continue later"):** the player
 asked for a test of every feature, block and action, better gun and mob models, and more realistic sounds.
 Done and committed: real recordings for every synthesized effect (tools/build_godot_sounds.py; packs cached in
 the cloud scratchpad only, so re-running it needs them downloaded again), mob hurt/death voices, bow draw
