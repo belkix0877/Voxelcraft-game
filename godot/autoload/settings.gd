@@ -18,6 +18,8 @@ const DEFAULTS := {
 	"anti_aliasing": "off",  # 8c: off | msaa2 | msaa4 | fxaa (only what the renderer has: aa_choices)
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
+	"particles": "all",  # 8e: all | decreased | minimal (rain and snow, block chips, poofs, sparks, smoke)
+	"battery_saver": false,  # 8e: frames capped at 30, and 10 while the window isn't focused
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
 	# controller (see autoload/pad.gd)
@@ -560,6 +562,20 @@ func set_graphics_api(api: String) -> bool:
 # ── anti-aliasing (8c) ──
 ## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
 ## and Metal (Forward+) also have FXAA and TAA
+# ── particles (8e) ──
+const PARTICLE_DENSITY := {"all": 1.0, "decreased": 0.5, "minimal": 0.25}
+
+static func density_for(value: String) -> float:
+	return PARTICLE_DENSITY.get(value, 1.0)
+
+## the share of particles to make for the "particles" setting (1.0 = all, today's amounts)
+func particle_density() -> float:
+	return density_for(String(get_value("particles")))
+
+## n particles at a density: all of them at 1.0, otherwise fewer but never none
+static func scaled_count(n: int, density: float) -> int:
+	return n if density >= 1.0 else maxi(1, roundi(n * density))
+
 static func aa_choices(compat: bool) -> Array:
 	var out := [["off", "Off"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]]
 	if not compat:

@@ -333,6 +333,10 @@ func _on_state_changed(d: Dictionary) -> void:
 		save_game()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		if bool(Settings.get_value("battery_saver")):
+			_apply_frame_cap()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# an open screen first puts its crafting grid and cursor back in the inventory, so they are saved
 		if ui != null and ui.has_method("close_container"):
@@ -543,7 +547,7 @@ func _update_dynamic_resolution(dt: float) -> void:
 	if _dyn_t > 0.0:
 		return
 	var fps := Engine.get_frames_per_second()
-	var ceiling := dyn_res_ceiling(int(Settings.get_value("fps_cap")), bool(Settings.get_value("vsync")),
+	var ceiling := dyn_res_ceiling(frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused), bool(Settings.get_value("vsync")),
 		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()))
 	if fps < ceiling * 0.92 and _dyn_scale > 0.5:
 		_dyn_scale = max(0.5, _dyn_scale - 0.1)
@@ -586,6 +590,22 @@ static func shadow_filter_quality(softness: String, compat: bool) -> int:
 
 static func shadow_distance(shadows: String) -> float:
 	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
+
+## 8e: the frame cap in effect: the player's cap (0 = none), or with the battery saver 30 (or the player's
+## lower cap) and 10 while the window isn't focused
+static func frame_cap(cap: int, battery_saver: bool, focused: bool) -> int:
+	if not battery_saver:
+		return cap
+	if not focused:
+		return BACKGROUND_FPS
+	return SAVER_FPS if cap <= 0 or cap > SAVER_FPS else cap
+
+const SAVER_FPS := 30
+const BACKGROUND_FPS := 10
+var _focused := true
+
+func _apply_frame_cap() -> void:
+	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
 
 static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
 	var c := 60.0
@@ -640,8 +660,10 @@ func _apply_setting(key: String) -> void:
 			_apply_render_scale()
 		"vsync":
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
-		"fps_cap":
-			Engine.max_fps = int(v)
+		"fps_cap", "battery_saver":
+			_apply_frame_cap()
+		"particles":
+			if weather: weather.apply_settings()   # chips and mob effects read it as they spawn
 		"brightness":
 			if world: world.set_brightness(float(v))
 		"clouds":

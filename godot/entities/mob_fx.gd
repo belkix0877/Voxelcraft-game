@@ -66,7 +66,7 @@ func casing(p: Vector3, right: Vector3, shade := 1.0) -> void:
 
 ## a small grey puff at the muzzle, drifting forward and up
 func muzzle_smoke(p: Vector3, d: Vector3, shade := 1.0) -> void:
-	for i in 2:
+	for i in Settings.scaled_count(2, Settings.particle_density()):   # 8e
 		var g := (0.48 + randf() * 0.12) * shade
 		add(p + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.08,
 			Vector3(d.x, 0.6, d.z), Color(g, g, g), 0.7, 0.08, -0.5)
@@ -78,7 +78,7 @@ func fire(p: Vector3) -> void:
 
 ## a puff of smoke where a creature died (shade 0..1 dims it in the dark)
 func poof(centre: Vector3, half: Vector3, base: Color, shade: float, count := 12) -> void:
-	for i in count:
+	for i in Settings.scaled_count(count, Settings.particle_density()):   # 8e
 		var o := Vector3((randf() - 0.5) * 2.0 * half.x, randf() * half.y * 2.0, (randf() - 0.5) * 2.0 * half.z)
 		var g := 0.75 + randf() * 0.25
 		add(centre + o, Vector3((randf() - 0.5) * 1.2, 0.6 + randf() * 0.9, (randf() - 0.5) * 1.2),
@@ -86,7 +86,7 @@ func poof(centre: Vector3, half: Vector3, base: Color, shade: float, count := 12
 
 ## sparks from a critical hit
 func sparks(p: Vector3, count := 8) -> void:
-	for i in count:
+	for i in Settings.scaled_count(count, Settings.particle_density()):   # 8e
 		add(p, Vector3((randf() - 0.5) * 4.0, 1.0 + randf() * 2.5, (randf() - 0.5) * 4.0),
 			Color(1.0, 0.9, 0.5), 0.3 + randf() * 0.2, 0.05 + randf() * 0.03, 9.0)
 
