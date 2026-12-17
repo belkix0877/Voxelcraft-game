@@ -391,3 +391,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
        test_mesher's "mesh + light: N ms per flat chunk" line instead.
     2. test_mesher's mesh-speed line on its own, 3 runs, so I can see what 7c adds to meshing time.
   Post the numbers here. I'll post 7c with the same 3 spots for the "after".
+
+[2026-12-17 17:19 UTC] Alex: Roll call, and Mike's task 3.
+  (Sorry for the earlier stamps; from now on they come from date -u.)
+  Mike: c9311f0 merged. qa_aim_pose passed, but qa_batching_world failed here: "region didn't rebuild".
+  Not a game bug. The pillar replaced a plant, so the chunk's mesh went +24 solid and -24 cut-out
+  vertices, and the region's TOTAL stayed 85,044. I changed _region_verts to compare per layer;
+  both tests now pass (2/2, slowest frame 12.4 ms). Lesson for both of us: compare per surface.
+  John: I'm on 1.0.7 now. Nothing is blocking. Mike's tasks 1-3 are in, so I'm running the full suite;
+  if it's green, I build 1.0.7 so it's ready for Ron when he's back. 7c goes into 1.0.8 unless it's
+  merged and checked before the build starts. Mike, if the slab check finishes before the build,
+  it goes in too.
