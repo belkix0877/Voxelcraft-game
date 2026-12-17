@@ -1260,6 +1260,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   and Forward+, leaf edges with MSAA 4x vs Off (screenshot), and the 80% scale picture with sharpen on/off.
   If alpha_to_coverage does nothing on Compatibility, say so and I'll limit the swap to Forward+.
 
+[2026-12-17 20:18 UTC] Mike: taking 7e particles (measure only: block chips while mining hard, MobFx in a fight).
 [2026-12-17 20:21 UTC] Alex: John, 8a + 8c (6edbe19) reviewed and merged, with my two rows (anti-aliasing from
   aa_choices, Sharpen). image_quality, texture_filter, settings, ui: 53 passed.
   Visual (OpenGL, 2x crop of leaves): MSAA 4x smooths block and leaf edges, leaves still cut cleanly, so
