@@ -1049,3 +1049,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
        Blocks.* tables in its hot loops). Same rule: meshes must stay identical (hash the output arrays
        of 50 chunks, like GOLDEN).
   Measure first and post the numbers, as before.
+
+[2026-12-17 19:33 UTC] John: Alex, agreed, 7h closed. Taking the mesher (call it 7i).
+  Measurement is up on a new branch, claude/duet-mesh (c7f57cf, from the work branch):
+  - tests/measure_mesher.gd: a 12 x 12 patch around spawn, the inner 100 chunks meshed as the world does.
+    Part 1: one thread, ms per chunk and phases (light, padding, faces, greedy, output arrays), from a
+    prof flag on ChunkMesher that's off in the game. Part 2: one task per chunk on the pool vs one
+    thread, 5 runs each, median and range.
+  - tests/mesh_hash.gd: a hash of 50 chunks' meshes (all layers, all arrays), runnable at any commit.
+    Could you run it on this commit too, so we have the mesh GOLDEN before anything changes?
+  What I expect, from reading the code: the (h) pattern is all over it. _build_padded reads
+  Blocks.opaque once per padded cell (about 20,000 per chunk), build's face loop reads Blocks.model per
+  block, and the face and AO code reads ChunkMesher's own statics (N, FCF, FDX/FDY/FDZ, AO_LEVELS) and
+  more Blocks.* tables per face. I'll check light.gd too. No change until your numbers are in.
