@@ -1,8 +1,9 @@
 extends RefCounted
 ## Stage 7c: cave culling. The mesher splits each chunk into an upper part (from its lowest open-sky section up)
-## and a lower part, and records which sides of each 16-block section connect through open cells. The world
-## walks from the camera's section through connected sides only, never back against a direction already taken,
-## and hides a part when no section of it with faces was reached.
+## and a lower part, and records which sides of each lower 16-block section connect through open cells. The
+## world walks from the camera's section through connected sides only, never back against a direction already
+## taken. The upper part is always drawn; a chunk's one node shows its whole mesh while a lower section of it
+## with faces was reached, and the upper part alone otherwise.
 
 var tree: SceneTree
 
@@ -63,10 +64,10 @@ func test_split_parts_and_connectivity() -> String:
 	for e in 6:
 		if conn[e] != 0: return "solid section 0 connects side %d" % e
 		if conn[6 + e] != 0: return "the sealed cave in section 1 connects side %d (%d)" % [e, conn[6 + e]]
-		var want := 0 if e == 3 else 55   # the air over the grass touches every side but the bottom
-		if conn[12 + e] != want: return "section 2, side %d connects %d, expected %d" % [e, conn[12 + e], want]
-		for s in range(3, ChunkMesher.SECTIONS):
-			if conn[s * 6 + e] != 63: return "air section %d isn't fully open" % s
+		for s in range(2, ChunkMesher.SECTIONS):
+			if conn[s * 6 + e] != 63: return "upper section %d isn't all open (it is always drawn)" % s
+	# skipping sections without faces gives what filling every lower section gives
+	if ChunkMesher.connectivity(nine[4], 2, 255) != conn: return "the fill without the faces shortcut disagrees"
 	# the joined mesh is both parts
 	var whole := ChunkMesher.new(nine).build()
 	if whole.size() != 4: return "build() gave %d layers" % whole.size()
@@ -115,31 +116,26 @@ func _world() -> VoxelWorld:
 			c.finish_generation()
 			c.stage = Chunk.Stage.READY
 			c.dirty = false
-			c.conn = ChunkMesher.connectivity(c)
 			c.split = ChunkMesher.split_section(c)
+			c.conn = ChunkMesher.connectivity(c, c.split)
 			world.chunks[Vector2i(x, z)] = c
 	for x in range(-1, 3):
 		var nine := []
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				nine.append(world.chunks[Vector2i(x + dx, dz)])
-		var parts := ChunkMesher.new(nine).build_parts()
+		var parts := VoxelWorld.mesh_parts(ChunkMesher.new(nine).build_parts())
 		var c: Chunk = world.chunks[Vector2i(x, 0)]
-		world._show_mesh(c, parts["up"], parts)
+		world._show_mesh(c, parts["whole"], parts)
 	return world
 
 func _at(world: VoxelWorld, x: int) -> Chunk:
 	return world.chunks[Vector2i(x, 0)]
 
-## what the lower and upper nodes of chunk (x, 0) show, as text for messages
+## what chunk (x, 0) shows, as text for messages
 func _state(world: VoxelWorld, x: int) -> String:
 	var c := _at(world, x)
-	return "upper %s, lower %s" % [_drawn(c.node), c.low.visible if c.low != null else "none"]
-
-## drawn in the main pass (a shadows-only part is still in the shadow map, so the sun can't leak into caves)
-func _drawn(mi: GeometryInstance3D) -> bool:
-	return mi != null and mi.visible and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-
+	return "node %s, lower part %s" % [c.node.visible, "drawn" if world.lower_drawn(c) else ("none" if c.upper_mesh == null else "hidden")]
 
 func test_cave_mouth_seen_from_the_surface_stays_visible() -> String:
 	var world := _world()
@@ -150,44 +146,45 @@ func test_cave_mouth_seen_from_the_surface_stays_visible() -> String:
 	var shaft := _at(world, 1)
 	var tunnel := _at(world, 2)
 	var sealed := _at(world, -1)
-	if tunnel.low == null or sealed.low == null:
+	if tunnel.upper_mesh == null or sealed.upper_mesh == null:
 		err = "the tunnel's and the sealed cave's chunks should have lower parts (%s / %s)" % [_state(world, 2), _state(world, -1)]
-	elif not _drawn(home.node): err = "the camera's own chunk is hidden"
-	elif not _drawn(shaft.node): err = "the shaft's chunk is hidden"
-	elif not _drawn(tunnel.node): err = "the tunnel chunk's surface is hidden"
-	elif not tunnel.low.visible: err = "the tunnel end, seen down the shaft, is hidden"
-	elif sealed.low.visible: err = "the sealed cave next door is drawn (%s)" % _state(world, -1)
-	elif not _drawn(sealed.node): err = "the sealed cave chunk's surface is hidden"
+	elif not home.node.visible: err = "the camera's own chunk is hidden"
+	elif not shaft.node.visible: err = "the shaft's chunk is hidden"
+	elif not tunnel.node.visible: err = "the tunnel chunk's surface is hidden"
+	elif not world.lower_drawn(tunnel): err = "the tunnel end, seen down the shaft, is hidden"
+	elif world.lower_drawn(sealed): err = "the sealed cave next door is drawn (%s)" % _state(world, -1)
+	elif not sealed.node.visible: err = "the sealed cave chunk's surface is hidden"
+	elif (sealed.node as MeshInstance3D).mesh != sealed.upper_mesh: err = "the sealed cave's chunk doesn't show its upper part"
 	# turning culling off shows everything again
 	if err == "":
 		world.set_cave_cull(false)
-		if not sealed.low.visible: err = "culling off left the sealed cave hidden"
+		if not world.lower_drawn(sealed): err = "culling off left the sealed cave hidden"
 	world.queue_free()
 	return err
 
-func test_sealed_cave_under_the_camera_is_hidden_and_underground_hides_the_surface() -> String:
+func test_sealed_cave_under_the_camera_is_hidden_and_the_surface_always_drawn() -> String:
 	var world := _world()
 	var err := ""
 	world.cave_cull = true
 	var sealed := _at(world, -1)
 	# on the surface right above the sealed cave
 	world.cave_search(Vector3(-7.5, 46.6, 8.5))
-	if sealed.low == null: err = "the sealed cave has no lower part"
-	elif sealed.low.visible: err = "the sealed cave under the camera is drawn"
-	elif not _drawn(sealed.node): err = "the ground the camera stands on is hidden"
-	# inside the sealed cave: its own walls are drawn, the surface above and the tunnel two chunks east aren't
+	if sealed.upper_mesh == null: err = "the sealed cave has no lower part"
+	elif world.lower_drawn(sealed): err = "the sealed cave under the camera is drawn"
+	elif not sealed.node.visible: err = "the ground the camera stands on is hidden"
+	# inside the sealed cave: its own walls are drawn, the tunnel two chunks east isn't, and every chunk's
+	# upper part still is (it is never hidden, so nothing on the surface can pop)
 	if err == "":
 		world.cave_search(Vector3(-7.5, 5.6, 8.5))
-		if not sealed.low.visible: err = "the cave the camera is in is hidden"
-		elif _drawn(sealed.node): err = "the surface over a sealed cave is drawn from inside it"
-		elif _drawn(_at(world, 0).node): err = "the next chunk's surface is drawn from inside a sealed cave"
-		elif not world.lite and not world.far_lite(-1, 0) and not sealed.node.visible:
-			err = "the ground over the cave left the shadow map, so the sun would shine into the cave"
-		elif _at(world, 2).low.visible: err = "a tunnel two chunks away is drawn from inside a sealed cave"
+		if not world.lower_drawn(sealed): err = "the cave the camera is in is hidden"
+		elif world.lower_drawn(_at(world, 2)): err = "a tunnel two chunks away is drawn from inside a sealed cave"
+		else:
+			for x in range(-1, 3):
+				if not _at(world, x).node.visible: err = "chunk %d's upper part is hidden from inside a cave" % x
 	# the camera inside a block (it can't tell where it is): everything is drawn
 	if err == "":
 		world.cave_search(Vector3(-7.5, 20.5, 8.5))
-		if not sealed.low.visible or not _drawn(sealed.node) or not _at(world, 2).low.visible:
+		if not world.lower_drawn(sealed) or not world.lower_drawn(_at(world, 2)):
 			err = "a camera inside stone hid something"
 	world.queue_free()
 	return err
@@ -200,7 +197,7 @@ func test_digging_into_a_cave_shows_it() -> String:
 	var sealed := _at(world, -1)
 	var eye := Vector3(-7.5, 46.6, 8.5)
 	world.cave_search(eye)
-	if sealed.low == null or sealed.low.visible: err = "the sealed cave should start hidden"
+	if sealed.upper_mesh == null or world.lower_drawn(sealed): err = "the sealed cave should start hidden"
 	if err == "":
 		for y in range(10, 45):
 			sealed.set_block(8, y, 8, Blocks.AIR)
@@ -208,11 +205,10 @@ func test_digging_into_a_cave_shows_it() -> String:
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				nine.append(world.chunks[Vector2i(-1 + dx, dz)])
-		var parts := ChunkMesher.new(nine).build_parts()
-		if not world._show_mesh(sealed, parts["up"], parts): err = "the dug chunk's connectivity didn't change"
+		var parts := VoxelWorld.mesh_parts(ChunkMesher.new(nine).build_parts())
+		if not world._show_mesh(sealed, parts["whole"], parts): err = "the dug chunk's connectivity didn't change"
 		else:
 			world.cave_search(eye)
-			if sealed.low != null and not sealed.low.visible: err = "the cave stays hidden after digging into it"
-			if sealed.low == null and not _drawn(sealed.node): err = "the dug chunk is hidden"
+			if not world.lower_drawn(sealed): err = "the cave stays hidden after digging into it (%s)" % _state(world, -1)
 	world.queue_free()
 	return err

@@ -11,8 +11,9 @@ extends RefCounted
 ## Faces whose four corners share light, AO and tint are merged into larger quads (greedy meshing).
 ##
 ## Cave culling (7c): build_parts() puts the faces of blocks below the chunk's lowest open-sky section in a
-## separate "lower" set of layers, and works out which sides of each 16-block section connect through open
-## cells (connectivity()), so the world can hide the lower part while nothing could see into it.
+## separate "lower" set of layers, and works out which sides of each lower 16-block section connect through
+## open cells (connectivity()), so the world can draw the chunk without its lower part while nothing could see
+## into it. The upper part is always drawn.
 
 const CS := Blocks.CS
 const CH := Blocks.CH
@@ -201,13 +202,11 @@ func _build_offsets() -> void:
 ## the chunk's mesh as one set of 4 layer arrays (opaque, cutout, water, portals; null where empty)
 func build() -> Array:
 	var parts := build_parts()
-	var out := []
-	for li in 4:
-		out.append(_join(parts["up"][li], parts["lo"][li]))
-	return out
+	return join_layers(parts["up"], parts["lo"])
 
-## the mesh split for cave culling: {up: 4 layer arrays, lo: 4 layer arrays (blocks below split_y),
-## split: the first section of the upper part, conn: connectivity(), faces: a bit per section with faces}
+## the mesh split for cave culling: {up: 4 layer arrays, lo: 4 layer arrays (blocks below split_y; all null
+## when the chunk has no lower faces), split: the first section of the upper part, conn: connectivity(),
+## faces: a bit per section with faces}
 func build_parts() -> Dictionary:
 	L = VoxelLight.new()
 	L.compute(chunks)
@@ -240,7 +239,8 @@ func build_parts() -> Dictionary:
 	_greedy()
 	_grid = PackedInt64Array()
 	_cells = PackedInt32Array()
-	return {"up": _arrays_of(_up), "lo": _arrays_of(_lo), "split": split_y / SEC, "conn": connectivity(center), "faces": faces}
+	var sp := split_y / SEC
+	return {"up": _arrays_of(_up), "lo": _arrays_of(_lo), "split": sp, "conn": connectivity(center, sp, faces), "faces": faces}
 
 static func _arrays_of(set: Array) -> Array:
 	var out := []
@@ -260,10 +260,29 @@ static func _arrays_of(set: Array) -> Array:
 		out.append(arr)
 	return out
 
-## one layer's arrays from the upper and lower parts (either may be null)
+## the whole mesh's 4 layers from the upper and lower parts
+static func join_layers(up: Array, lo: Array) -> Array:
+	var out := []
+	for li in up.size():
+		out.append(_join(up[li], lo[li]))
+	return out
+
+## true when any of a part's layers has faces
+static func has_faces(part: Array) -> bool:
+	for a in part:
+		if a != null:
+			return true
+	return false
+
+## one layer's arrays from the upper and lower parts (either may be null). The order of the faces doesn't
+## matter, so the part with fewer indices goes second: only its indices are shifted, one by one.
 static func _join(a, b):
 	if a == null: return b
 	if b == null: return a
+	if (b[Mesh.ARRAY_INDEX] as PackedInt32Array).size() > (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size():
+		var t = a
+		a = b
+		b = t
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
@@ -291,8 +310,11 @@ static func split_section(c: Chunk) -> int:
 
 ## For each 16 × 16 × 16 section, which of its 6 sides connect to which through open (not opaque) cells:
 ## byte s * 6 + e holds a bit per side f (+X, -X, +Y, -Y, +Z, -Z, as N) that some open region touching side e
-## also touches. A side with any open cell has its own bit set. Air above the chunk's top connects everything.
-static func connectivity(c: Chunk) -> PackedByteArray:
+## also touches. A side with any open cell has its own bit set. Only the lower sections (below split_s) are
+## worked out; the upper ones are always drawn, so the search may pass through them freely (all open).
+## face_bits (build_parts' faces) skips the fill where it can: a section with both open and opaque cells has
+## an opaque cell next to an open one, and so a face, so a section without faces is all one or the other.
+static func connectivity(c: Chunk, split_s: int, face_bits := 255) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(SECTIONS * 6)
 	var op := Blocks.opaque
@@ -303,10 +325,15 @@ static func connectivity(c: Chunk) -> PackedByteArray:
 	stack.resize(SEC * AREA)
 	for s in SECTIONS:
 		var base := s * SEC * AREA
-		if s * SEC > c.top:
+		if s >= split_s or s * SEC > c.top:
 			for e in 6:
 				out[s * 6 + e] = 63
 			continue
+		if (face_bits & (1 << s)) == 0:
+			if op[bl[base]] == 0:
+				for e in 6:
+					out[s * 6 + e] = 63
+			continue             # all opaque: no side connects
 		var closed := 0
 		for i in SEC * AREA:
 			var o := op[bl[base + i]]
