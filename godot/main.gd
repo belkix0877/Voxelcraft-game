@@ -184,6 +184,12 @@ func _start_world(info: Dictionary) -> void:
 		player.position.y += 1.0
 	if mobs != null and ed is Dictionary:
 		mobs.load_data(ed.get("mobs", []))
+	# 7g: compile every shader now, behind the loading screen, not the first time each thing is drawn in play
+	if bool(Settings.get_value("shader_warmup")):
+		Events.emit_event("loading_progress", {"done": 1, "total": 1, "text": "Preparing shaders…"})
+		await ShaderWarmup.run(self, player.camera)
+		if world != my_world or world == null:
+			return  # the world was closed while loading
 	Game.set_state(Game.State.PLAYING)
 	interaction.announce()
 	survival.send_vitals(true)

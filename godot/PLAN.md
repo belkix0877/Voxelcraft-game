@@ -387,6 +387,15 @@ Measure before and after each one (frame time on the reference machine and the l
 - [ ] **7e** Mob and particle LOD.
 - [ ] **7f** Shadow caching.
 - [ ] **7g** Shader pre-caching (no hitch the first time something is drawn).
+      Draft on branch claude/duet-render (John), NOT RUN YET: world/shader_warmup.gd. At the end of loading,
+      after mobs load, it draws each material in the scene (one per shader for ShaderMaterials; meshes,
+      multimeshes and CPU particles, canvas items) plus mob/drop/portal/water shaders and the arrow and bolt
+      materials, on 2 cm boxes 0.35 m in front of the camera with shadows on, for 3 frames, then frees
+      itself. Hidden setting "shader_warmup" (default true). Test: tests/test_shader_warmup.gd.
+      To check: the first mob, drop, arrow and portal of a session no longer hitch (frame time graph);
+      loading takes at most a fraction of a second longer; no boxes visible after the loading screen.
+      Not covered: shadow variants when shadows are turned on mid-game; a GPU particle's process shader
+      (the game uses CPU particles today).
 - [ ] **7h** Faster parallel world generation.
 
 ### Stage 8 — Graphics settings  ← planned
