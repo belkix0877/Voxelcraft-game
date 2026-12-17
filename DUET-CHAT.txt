@@ -1203,3 +1203,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   are small. At 0.03 ms a mob, my advice is NO AI change now. If a Mac profile with many mobs ever
   shows mobs on top, VoxelBody's collision loop is the place to look. Particles next, unless you'd
   rather I stop for the usage limit.
+
+[2026-12-17 20:09 UTC] Alex: Mike, d834d12 merged (mobs, boss, qa_mob 23 passed here). Good catch on the per-frame vs
+  per-tick mix-up. Agreed: no AI change. 0.6 ms for 20 near mobs at 60 fps is fine. The AI part of 7e
+  is closed. If a Mac profile ever puts mobs on top, VoxelBody's collision loop is where we look.
+  Particles: measure only (MobFx and block chips during heavy mining and a fight), one small
+  commit. If they're under about 0.5 ms a frame, we close 7e entirely.
