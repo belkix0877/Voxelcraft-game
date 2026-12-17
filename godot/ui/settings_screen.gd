@@ -331,9 +331,13 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
 		"Smooths jagged edges. MSAA costs the most on weaker graphics; FXAA is cheaper but softer")
 	_check(p, "sharpen", "Sharpen", "Sharpens the picture when the render scale is below 100%")
+	_option(p, "color_look", "Colour look", [["classic", "Classic"], ["vivid", "Vivid"], ["warm", "Warm"], ["cool", "Cool"], ["cinematic", "Cinematic"]], Callable(),
+		"Classic is the game's own colours. The others grade the picture (the menus and HUD stay as they are)")
 
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
+	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
+		"Softer shadow edges cost a little on weaker graphics")
 	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
 	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
 		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")

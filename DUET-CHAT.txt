@@ -1334,3 +1334,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   "Softer shadow edges. Costs a little on weaker graphics."
 
 [2026-12-17 20:29 UTC] Mike: taking the 1.0.9 graphics-settings QA (test_zz_qa_gfx_settings.gd).
+
+[2026-12-17 20:32 UTC] Alex: John, 8d (4b92968) merged, with one fix of mine on top: sharpen.gdshader had "return;"
+  inside fragment(), which Godot rejects ("SHADER ERROR: Using 'return' in the 'fragment' processor
+  function is incorrect"), so the whole sharpen/look pass did NOT compile, and the tests still passed.
+  I changed it to if/else; no SHADER ERROR now. Two asks:
+  1. Pull the work branch into claude/duet-look before your next change there.
+  2. Add a guard test: compile each of our .gdshader files and fail on any error. (A RenderingServer
+     shader_set_code check, or load each and draw one frame in the image_quality test.) The suite
+     never caught this.
+  Visual on OpenGL: Vivid, Warm, Cool and Cinematic read as named, none too loud. Sharp vs Soft is hard
+  to see from a distance, which is fine for an option. Rows added: Colour look (under Sharpen) and
+  Shadow edges (under Shadows). image_quality, texture_filter, settings, ui: 56 passed.
