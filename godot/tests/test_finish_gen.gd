@@ -54,7 +54,7 @@ static func _same(c: Chunk, label: String) -> String:
 func test_generated_chunks_match() -> String:
 	for i in 24:
 		var c := Chunk.new(i * 5 - 60, (i % 6) * 7 - 20)
-		gen.generate(c)   # generate calls finish_generation; _same runs it again against the reference
+		gen.generate(c)
 		var err := _same(c, "chunk %d,%d" % [c.cx, c.cz])
 		if err != "":
 			return err

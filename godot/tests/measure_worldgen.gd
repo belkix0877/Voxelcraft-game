@@ -6,14 +6,17 @@ extends SceneTree
 ##      Chunk.finish_generation (median, p95, max), and generate's phases (WorldGen.prof).
 ##   2. the same 200 chunks on the WorkerThreadPool, to show how well generation spreads over the cores, four
 ##      ways: (a) one shared WorldGen, as the game does; (b) one WorldGen per worker; (c) finish_generation
-##      alone, on chunks generated already; (d) generate alone with the shared WorldGen. If (b) scales and
-##      (a) doesn't, the workers are fighting over the shared generator's objects (reference counts of its
-##      noise objects and arrays); if (c) doesn't scale either, it's the shared Blocks tables.
+##      alone, on chunks generated already; (d) generate alone with the shared WorldGen; (e) generate alone,
+##      one WorldGen per worker. Then, for the first seed only, baselines on the same pool: (f) arithmetic
+##      only (the most this machine gives GDScript), (g) a small packed array allocated per step, (h) a
+##      shared static table (Blocks.opaque) read per step, (i) the same table copied into a local once.
 ##   3. loading: a VoxelWorld at render distance 8 around spawn, updated every frame (as the game does)
-##      until every chunk within 8 is meshed: wall time, frames, and the slowest frame.
+##      until every chunk the game keeps in view (radius 8) is on screen: wall time, frames, and the
+##      slowest frame.
 ## Paste the whole output in DUET-CHAT.txt.
 
 const N := 200
+var _first_seed := 0
 
 func _initialize() -> void:
 	await process_frame
@@ -22,6 +25,7 @@ func _initialize() -> void:
 		seeds.append(int(a))
 	if seeds.is_empty():
 		seeds = [4242, 1]
+	_first_seed = int(seeds[0])
 	print("cores %d, worker threads %d" % [OS.get_processor_count(), ProjectSettings.get_setting("threading/worker_pool/max_threads", -1)])
 	for s in seeds:
 		await _run(s)
@@ -61,6 +65,54 @@ func _gen_own(k: int, gens: Array, made: Array) -> void:
 		g.generate(c)
 		c.finish_generation()
 		i += gens.size()
+
+## worker k of n generates (without finishing) chunks k, k + n ... with its own generator
+func _gen_own_only(k: int, gens: Array, made: Array) -> void:
+	var g: WorldGen = gens[k]
+	var i := k
+	while i < made.size():
+		g.generate(made[i])
+		i += gens.size()
+
+## baselines for how well plain GDScript spreads over this machine's cores
+func _math_one(k: int, res: Array) -> void:          # arithmetic only, no allocation, nothing shared
+	var acc := 0.0
+	for i in 200000:
+		acc += sin(float(i + k) * 0.001) * 0.5
+	res[k] = acc
+
+func _alloc_one(k: int, res: Array) -> void:         # a small packed array per step (like WorldGen._column)
+	var acc := 0.0
+	for i in 40000:
+		var a := PackedFloat32Array()
+		a.resize(12)
+		a[0] = float(i + k)
+		acc += a[0]
+	res[k] = acc
+
+func _static_one(k: int, res: Array) -> void:        # a shared static table per step (like Blocks.opaque[id])
+	var n := 0
+	for i in 200000:
+		n += Blocks.opaque[(i + k) & 31]
+	res[k] = n
+
+func _local_one(k: int, res: Array) -> void:         # the same table copied once into a local
+	var op := Blocks.opaque
+	var n := 0
+	for i in 200000:
+		n += op[(i + k) & 31]
+	res[k] = n
+
+## runs task(k, res) for k in 0..n-1 on this thread, then on the pool; prints the speed-up
+func _scale(label: String, task: Callable, n: int) -> void:
+	var res := []
+	res.resize(n)
+	var t := Time.get_ticks_usec()
+	for k in n:
+		task.call(k, res)
+	var serial := (Time.get_ticks_usec() - t) / 1000.0
+	var wall := _pool(task.bind(res), n)
+	print("   %-38s one thread %5.0f ms, pool %5.0f ms, %.1fx" % [label, serial, wall, serial / wall])
 
 func _finish_one(i: int, made: Array) -> void:
 	(made[i] as Chunk).finish_generation()
@@ -145,6 +197,17 @@ func _run(seed_v: int) -> void:
 	var gen3 := WorldGen.new(seed_v)
 	wall = _pool(_generate_one.bind(gen3, made), N)
 	print("   (d) generate only, shared:  %5.0f ms wall, %.1fx" % [wall, serial_g / wall])
+	# (e) generate alone, one generator per worker
+	made = _fresh(coords)
+	wall = _pool(_gen_own_only.bind(gens, made), cores)
+	print("   (e) generate only, own:     %5.0f ms wall, %.1fx" % [wall, serial_g / wall])
+	# baselines: the most this machine gives plain GDScript, and what allocation and shared tables cost
+	if seed_v == _first_seed:
+		var tasks := cores * 4
+		_scale("(f) baseline, arithmetic only:", _math_one, tasks)
+		_scale("(g) a packed array per step:", _alloc_one, tasks)
+		_scale("(h) shared Blocks.opaque per step:", _static_one, tasks)
+		_scale("(i) Blocks.opaque in a local:", _local_one, tasks)
 
 	# 3. loading at render distance 8 (world.gd names autoloads, so it is loaded once they exist)
 	var world = load("res://world/world.gd").new(seed_v)
@@ -160,14 +223,35 @@ func _run(seed_v: int) -> void:
 		world.update(focus)
 		worst = maxf(worst, (Time.get_ticks_usec() - tf) / 1000.0)
 		frames += 1
-		var near := world.meshed_around(focus, 2)
+		var near: Vector2i = world.meshed_around(focus, 2)
 		if first_ring < 0 and near.x == near.y:
 			first_ring = (Time.get_ticks_usec() - t_load) / 1000.0
-		var m := world.meshed_around(focus, 8)
+		var m := _shown_in_view(world, spawn, 8)
 		if m.x == m.y or frames > 20000:
-			print("3. loading, render distance 8: %d of %d chunks meshed in %.0f ms, %d frames, slowest update() %.1f ms; the 5 x 5 around spawn after %.0f ms" % [m.x, m.y, (Time.get_ticks_usec() - t_load) / 1000.0, frames, worst, first_ring])
+			print("3. loading, render distance 8: %d of %d chunks in view shown in %.0f ms, %d frames, slowest update() %.1f ms; the 5 x 5 around spawn after %.0f ms" % [m.x, m.y, (Time.get_ticks_usec() - t_load) / 1000.0, frames, worst, first_ring])
 			break
 		await process_frame
 	world.shutdown()
 	world.queue_free()
 	await process_frame
+
+
+## chunks the game keeps in view (dx*dx + dz*dz <= r*r + 1, as world.in_view) that are on screen:
+## meshed, or drawn as part of a far region. x = shown, y = all in view.
+func _shown_in_view(world: Node, p: Vector3, r: int) -> Vector2i:
+	var pcx := floori(p.x / 16.0)
+	var pcz := floori(p.z / 16.0)
+	var chunks: Dictionary = world.get("chunks")
+	var regions = world.get("_region_of")
+	var done := 0
+	var total := 0
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dz * dz > r * r + 1:
+				continue
+			total += 1
+			var k := Vector2i(pcx + dx, pcz + dz)
+			var c: Chunk = chunks.get(k)
+			if c != null and (c.shown_seq > 0 or (regions is Dictionary and regions.has(k))):
+				done += 1
+	return Vector2i(done, total)
