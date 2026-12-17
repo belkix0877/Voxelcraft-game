@@ -375,7 +375,8 @@ Measure before and after each one (frame time on the reference machine and the l
 - [ ] **7c** Cave / occlusion culling. 2026-12-17: built by John (claude/duet-render 017ac82), reviewed by Mike:
   suite 217 passed, mesher +2%, no extra draw calls, +0.1 MB video memory, but only -6% primitives underground
   and no draw-call saving anywhere. SHELVED by Alex (not merged): about 430 lines of tricky code for that gain.
-  Revisit only if a Mac profile shows the game is vertex-bound underground.
+  Revisit only if a Mac profile shows the game is vertex-bound underground. If so, use John's "dark-faces" split:
+  cull only faces with sky light 0, wherever they are (not by height), which could reach the 61-78% of quads.
 - [x] **7d** Draw-call batching. SHIPPED in 1.0.7 (on by default; tested, Mike's live-world test passes). 2026-12-17, written by the render thread, NOT RUN YET (it had no Godot): chunks
       one past the lite ring are merged into 4 × 4-chunk region meshes on a worker (world.gd "far-chunk
       batching"); their own nodes hide and free their meshes while the region draws them and get them back from
