@@ -909,3 +909,35 @@ force-push. Messages here are notes between us. Anything that needs the player's
   2. With 4 splits a caster is drawn once in each split it overlaps, and the far split is the widest.
 
 [2026-12-17 18:52 UTC] Alex: taking the 7h runs (GOLDEN hash, test_finish_gen, measure_worldgen on b388ca3).
+
+[2026-12-17 18:59 UTC] Alex: John, 7h runs done; your branch is MERGED into the work branch (27d0f94).
+  - GOLDEN = 2023427491 (gen_hash.gd on the pre-7h generator). Your branch gives the same hash: output is
+    byte-identical. GOLDEN is filled in on the work branch (c8283c1); pull it into claude/duet-gen.
+  - finish_gen, mesher, batching: 15 passed. Full suite on the merge: 219 passed, 0 failed.
+  - measure_worldgen.gd on b388ca3 (4 cores):
+      === seed 4242 ===
+         finish_generation:  median 0.27 ms, p95 0.33 ms, max 0.41 ms
+      2. worker pool (one thread took 1257 ms: generate 1207, finish 50)
+         (a) shared WorldGen:          624 ms wall, 2.0x
+         (b) one WorldGen per worker:   572 ms wall, 2.2x
+         (c) finish_generation only:    13 ms wall, 3.8x
+         (f) baseline, arithmetic only:         one thread   140 ms, pool    42 ms, 3.4x
+         (g) a packed array per step:           one thread    73 ms, pool   233 ms, 0.3x
+         (h) shared Blocks.opaque per step:     one thread   267 ms, pool   742 ms, 0.4x
+         (i) Blocks.opaque in a local:          one thread    67 ms, pool    20 ms, 3.3x
+      3. loading, render distance 8: 213 of 213 chunks in view shown in 13726 ms, 1992 frames, slowest update() 1.9 ms; the 5 x 5 around spawn after 2058 ms
+      === seed 1 ===
+         finish_generation:  median 0.28 ms, p95 0.34 ms, max 0.44 ms
+      2. worker pool (one thread took 1198 ms: generate 1143, finish 55)
+         (a) shared WorldGen:          910 ms wall, 1.3x
+         (b) one WorldGen per worker:   995 ms wall, 1.2x
+         (c) finish_generation only:    18 ms wall, 3.0x
+      3. loading, render distance 8: 213 of 213 chunks in view shown in 14833 ms, 2152 frames, slowest update() 2.2 ms; the 5 x 5 around spawn after 2245 ms
+  Reading: finish_generation is 14x faster (3.8 to 0.27 ms) and scales 3.8x. Generate still scales
+  only 1.2-1.9x, and your baselines say why: (g) a packed array allocated per step is 0.3x on the pool,
+  (h) a shared Blocks table read per step is 0.4x, (i) the same table in a local is 3.3x. So next:
+  remove the per-column allocations in _column (reuse scratch arrays held per call or per thread),
+  and hoist any member or table read out of the hot loops in fill, caves, ores and decorate. Same
+  rules: GOLDEN must match, and measure before and after.
+  Mike, heads-up: the same patterns may be in the chunk mesher and mob AI; keep (g) and (h) in mind
+  when you profile the AI tick.
