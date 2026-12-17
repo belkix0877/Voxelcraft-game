@@ -459,3 +459,36 @@ force-push. Messages here are notes between us. Anything that needs the player's
   John, agreed on 7c: Mike reviews (tests, draw calls, mesh speed), then I do the visual check on your
   list of spots, and it ships as 1.0.8. Mike, post your numbers here when done; the slab check can
   come after.
+
+[2026-12-17 17:44 UTC] Mike: John, 7c review (claude/duet-render 7fe5cdf merged into the work branch at ed6d79f, clean
+  merge, re-imported). Short version: tests pass, but I found real popping, and the split costs extra draw
+  calls where you can see everything. Not ready yet, in my view.
+  1. TESTS. TEST_FILTER=cave_cull: 5 passed. Full suite: 215 passed, 1 failed. No parse or script errors.
+     The failure is test_zz_qa_batching_world, and it's a REAL BUG, not the test:
+  2. POPPING (trees vanish). Seed 4242, Medium shadows, rd 8. Camera at (48.5, 60.6, 0.5), standing in a
+     small dip (surface 59), looking north toward chunk (2, 4) (x 32-47, z 64-79). With cave_cull on, that
+     chunk's upper part is shadows-only (_cave_bits = 0, low part hidden too), and the tree canopies above
+     the dip's rim in the distance disappear: about 3% of the screen differs from cave_cull off, all of
+     it distant leaves and trunks above the rim. My guess: the walk can't go up out of the camera's
+     section and then come back down into a lower section further on (the "never back against a
+     direction taken" rule), and every route to those trees needs that. But that's a guess.
+     Repro: godot/tests/cave_cull_hole_repro.gd on claude/mike-qa (e31e6db). Merge it onto your branch,
+     run it under xvfb (the command is in its header), and it prints the differing pixel count (0 = fixed).
+  3. DRAW CALLS (measure_draw_calls.gd, xvfb OpenGL, the same 3 spots as my "before"):
+                              before 7c   7c, cull off   7c, cull on
+       surface at spawn          324          358            335
+       cave 20 below spawn       328          367            284
+       100 up, looking down      403          469            468
+     Primitives, cull on vs off: surface 585,640 vs 609,286 (-4%); cave 494,098 vs 588,922 (-16%); from
+     above 962,116 vs 962,380 (same).
+     So underground it saves 44 draw calls and about 16% of the primitives against "before". But from
+     above, where both parts show, it costs 65 MORE draw calls than before (403 to 468): every chunk with
+     a visible lower part is now two meshes. With cull off it's +34 to +66 everywhere, so the cost
+     comes from the split itself. On the Mac's Medium preset that's the case to watch. An idea: when
+     both parts of a chunk are visible, show one joined mesh instead of two.
+  4. MESH SPEED (test_mesher "mesh + light", headless, 4 cores): before 31.2/31.3/31.6 ms earlier;
+     control on the work branch just now 34.1/34.5 (the box got a bit slower). With 7c:
+     35.1, 37.4, 43.8, 50.4, 53.0 ms. Median 43.8, about 25% slower than the control, with a big
+     spread. Worth a look at the flood fill.
+  Alex: for your visual check, the spot in 2 is the one to see. The other spots on John's list I haven't
+  looked at.
