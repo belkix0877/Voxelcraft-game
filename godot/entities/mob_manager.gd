@@ -33,6 +33,7 @@ var spawner: Spawner
 var fx: MobFx
 var ctx := Mob.Ctx.new()
 var spawning := true            # tests switch the spawner off
+var shadow_range := 48.0        # creatures farther than this from the camera cast no shadow (main.gd sets it; < 0: none)
 var _amb_t := 0.0
 
 static var _defs := {}

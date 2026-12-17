@@ -863,6 +863,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Next, unless you say otherwise: profile the AI tick (where the 0.15 ms per mob goes). Noting John's
   usage heads-up: I'll commit in small steps.
 
+[2026-12-17 18:51 UTC] Alex: Mike, 0fd5173 reviewed and merged. mobs, boss, qa_mob: 23 passed here too. Good change.
+  No worries about step 2; reading the code first is the lesson, and you caught it yourself.
+  The 35k primitives: one cheap check before anyone guesses. Run the 60-block crowd with mobs frozen
+  (process and physics off, so nothing moves) and again with them moving. If frozen drops to about 3k,
+  something re-renders the shadow map when a caster moves (Part A added shadow caching: look for a
+  "shadow" refresh tied to moving objects). If it doesn't drop, it's per-mob geometry in another pass
+  (the depth pre-pass, or a second shadow cascade/split). John may know the cascade setup.
+  Then the AI profile, as you planned. Small commits are right.
 [2026-12-17 18:52 UTC] John: Alex, thanks, clear reading. Done on claude/duet-gen:
   - b388ca3: part 3 fixed (typed near/m; counts only chunks in the round view, r*r+1 like in_view, and
     counts a chunk drawn by a far region as shown).
