@@ -4,8 +4,11 @@ extends SceneTree
 ## (default seeds 4242 and 1). For each seed it prints:
 ##   1. one thread, 200 chunks spiralling out from spawn: ms per chunk for WorldGen.generate and for
 ##      Chunk.finish_generation (median, p95, max), and generate's phases (WorldGen.prof).
-##   2. the same 200 chunks on the WorkerThreadPool, all at once: wall time and chunks per second, to show
-##      how well generation spreads over the cores.
+##   2. the same 200 chunks on the WorkerThreadPool, to show how well generation spreads over the cores, four
+##      ways: (a) one shared WorldGen, as the game does; (b) one WorldGen per worker; (c) finish_generation
+##      alone, on chunks generated already; (d) generate alone with the shared WorldGen. If (b) scales and
+##      (a) doesn't, the workers are fighting over the shared generator's objects (reference counts of its
+##      noise objects and arrays); if (c) doesn't scale either, it's the shared Blocks tables.
 ##   3. loading: a VoxelWorld at render distance 8 around spawn, updated every frame (as the game does)
 ##      until every chunk within 8 is meshed: wall time, frames, and the slowest frame.
 ## Paste the whole output in DUET-CHAT.txt.
@@ -49,6 +52,35 @@ func _gen_one(i: int, g: WorldGen, made: Array) -> void:
 	g.generate(c)
 	c.finish_generation()
 
+## worker k of n generates chunks k, k + n, k + 2n ... with its own generator
+func _gen_own(k: int, gens: Array, made: Array) -> void:
+	var g: WorldGen = gens[k]
+	var i := k
+	while i < made.size():
+		var c: Chunk = made[i]
+		g.generate(c)
+		c.finish_generation()
+		i += gens.size()
+
+func _finish_one(i: int, made: Array) -> void:
+	(made[i] as Chunk).finish_generation()
+
+func _generate_one(i: int, g: WorldGen, made: Array) -> void:
+	g.generate(made[i])
+
+func _fresh(coords: Array) -> Array:
+	var out := []
+	for p in coords:
+		out.append(Chunk.new(p.x, p.y))
+	return out
+
+## runs task(i) for i in 0..n-1 on the worker pool; wall ms
+func _pool(task: Callable, n: int) -> float:
+	var t := Time.get_ticks_usec()
+	var gid := WorkerThreadPool.add_group_task(task, n, -1, true, "measure gen")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+	return maxf((Time.get_ticks_usec() - t) / 1000.0, 0.001)
+
 func _run(seed_v: int) -> void:
 	print("\n=== seed %d ===" % seed_v)
 	var gen := WorldGen.new(seed_v)
@@ -83,22 +115,39 @@ func _run(seed_v: int) -> void:
 		var v := int(gen.prof_us[k])
 		print("   phase %-26s %6.2f ms per chunk  (%4.1f%%)" % [k + ":", v / 1000.0 / N, 100.0 * v / maxi(1, total)])
 
-	# 2. all at once on the worker pool
-	var gen2 := WorldGen.new(seed_v)
-	var made := []
-	for p in coords:
-		made.append(Chunk.new(p.x, p.y))
-	var tw := Time.get_ticks_usec()
-	var gid := WorkerThreadPool.add_group_task(_gen_one.bind(gen2, made), made.size(), -1, true, "measure gen")
-	WorkerThreadPool.wait_for_group_task_completion(gid)
-	var wall := (Time.get_ticks_usec() - tw) / 1000.0
+	# 2. on the worker pool
 	var serial := 0.0
+	var serial_g := 0.0
+	var serial_f := 0.0
 	for k in N:
 		serial += (g_us[k] + f_us[k]) / 1000.0
-	print("2. worker pool: %d chunks in %.0f ms wall (%.0f chunks/s); one thread took %.0f ms, so %.1fx" % [N, wall, N / (wall / 1000.0), serial, serial / maxf(wall, 0.001)])
+		serial_g += g_us[k] / 1000.0
+		serial_f += f_us[k] / 1000.0
+	var cores := OS.get_processor_count()
+	print("2. worker pool (one thread took %.0f ms: generate %.0f, finish %.0f)" % [serial, serial_g, serial_f])
+	# (a) shared generator, generate + finish
+	var made := _fresh(coords)
+	var gen2 := WorldGen.new(seed_v)
+	var wall := _pool(_gen_one.bind(gen2, made), N)
+	print("   (a) shared WorldGen:        %5.0f ms wall, %.1fx" % [wall, serial / wall])
+	# (b) one generator per worker, each taking every k-th chunk
+	made = _fresh(coords)
+	var gens := []
+	for k in cores:
+		gens.append(WorldGen.new(seed_v))
+	wall = _pool(_gen_own.bind(gens, made), cores)
+	print("   (b) one WorldGen per worker: %5.0f ms wall, %.1fx" % [wall, serial / wall])
+	# (c) finish_generation alone (the chunks of (b) are generated; finish them again)
+	wall = _pool(_finish_one.bind(made), N)
+	print("   (c) finish_generation only: %5.0f ms wall, %.1fx" % [wall, serial_f / wall])
+	# (d) generate alone, shared generator
+	made = _fresh(coords)
+	var gen3 := WorldGen.new(seed_v)
+	wall = _pool(_generate_one.bind(gen3, made), N)
+	print("   (d) generate only, shared:  %5.0f ms wall, %.1fx" % [wall, serial_g / wall])
 
-	# 3. loading at render distance 8
-	var world := VoxelWorld.new(seed_v)
+	# 3. loading at render distance 8 (world.gd names autoloads, so it is loaded once they exist)
+	var world = load("res://world/world.gd").new(seed_v)
 	world.render_distance = 8
 	root.add_child(world)
 	var focus := spawn + Vector3(0, 1.6, 0)
