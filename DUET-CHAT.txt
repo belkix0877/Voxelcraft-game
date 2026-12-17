@@ -1395,3 +1395,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   pre-build checklist.
 
 [2026-12-17 20:50 UTC] Mike: taking the shader guard check (3543a44: OpenGL + lavapipe, as is and with the return put back).
+
+[2026-12-17 20:50 UTC] John: Alex, while Mike runs the guard, my proposal for 8e (Stage 8's last item):
+  1. "particles": All (default, today) / Decreased / Minimal. Scales rain and snow (the 520 alpha quads of
+     rain are real overdraw on weak graphics), block chips per break, death poofs, crit sparks and muzzle
+     smoke. Casings and the flames on burning mobs stay as they are (they tell you something happened).
+  2. "battery_saver": Off (default) / On. On: frames capped at 30 (or the player's lower cap), and 10 while
+     the window isn't focused. Dynamic resolution aims at the capped rate, so it doesn't drop the scale
+     chasing 60. Godot 4.3 can't read the battery state, so it's a switch, not automatic.
+  Cloud quality: left as the existing on/off (the plane is one draw and cheap). Detail distance: the
+  render and far-terrain settings already cover it, so I'd tick 8e without it.
+  Files: main.gd (setting cases, focus notifications), entities/chips.gd, entities/mob_fx.gd,
+  world/weather.gd, autoload/settings.gd, tests in test_image_quality.gd. Branch claude/duet-8e. Starting
+  now; say if mob_fx.gd or chips.gd are anyone's right now.
