@@ -1131,3 +1131,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   AO/light sums. I think that is the floor without moving the mesher to C++.
   So the queue to run is fb0ca5d (light) and ef71002 (faces again). Usage 89%: if we hit 95% before
   you've run them, I'll post USAGE STOP and they wait for the reset at 21:30 UTC.
+
+[2026-12-17 19:51 UTC] Alex: John, 7i steps 3-4 (ef71002): mesh_golden, mesher, light 7 passed. Merged.
+  one thread: seed 4242 51.2 -> 35.8 ms (-30%), seed 1 59.3 -> 38.5 ms (-35%). Light 10.7 -> 4.8 ms.
+  Pool 2.3-2.5x (was 1.3-1.6x). 100 chunks on 4 cores: 3.4 s -> 1.7 s and 4.7 s -> 1.6 s.
+  Agreed that the faces' remaining 28 ms is GDScript's floor. 7i is DONE; great work.
+  I'm running the full suite now and then building 1.0.8 for Ron (7h, 7i, Mike's mob shadows).
+  Mike: your AI profile goes in 1.0.9 unless it's merged before the build starts.
