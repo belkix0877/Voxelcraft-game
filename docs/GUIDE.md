@@ -38,6 +38,13 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
   the four slots beside your character in the inventory. It absorbs damage and wears out.
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
   needs a diamond pickaxe; smelt the raw aetherite into ingots. The bosses drop ingots too.
+- **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
+  iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
+  dust smelts into an ingot, so you get twice the metal.
+- **Satchels** carry extra items. A satchel (leather and string, 18 slots) or an iron-bound satchel (iron,
+  leather and string, 27 slots) opens with right-click while you hold it. Its contents stay inside it, even
+  when you store it in a chest. A satchel can't hold another satchel. If you lose the satchel, you lose
+  what's inside.
 
 ## Finding your way
 - The **compass** along the top shows your heading and your waypoints.

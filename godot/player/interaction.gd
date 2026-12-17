@@ -53,6 +53,7 @@ func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entit
 	_build_crack()
 	Events.on("inventory_changed", _on_inventory_changed)
 	Events.on("container_closed", _on_container_closed)
+	_mill_table()
 	announce()
 
 ## a brand-new creative world starts with a useful hotbar
@@ -403,6 +404,43 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 		if not (sup is String and sup == "attach" and world.get_meta_at(p.x, p.y + 1, p.z) != 0):
 			remove_block_at(p + Vector3i(0, 1, 0), false)
 
+## ore the mill grinds: ore block -> dust item (2 dust smelt into 2 ingots, twice what the ore gives)
+static var MILL := {}
+const MILL_DUST := 2
+
+static func _mill_table() -> void:
+	if MILL.is_empty():
+		MILL[int(Data.block_ids.IRON_ORE)] = int(Data.item_ids.IRON_DUST)
+		MILL[int(Data.block_ids.GOLD_ORE)] = int(Data.item_ids.GOLD_DUST)
+
+## one turn of the mill's crank: the held ore becomes dust
+func _grind(p: Vector3i) -> void:
+	var s = held()
+	if s == null or not MILL.has(int(s.id)):
+		return
+	_use_cooldown = 0.55
+	var ore := int(s.id)
+	var dust: int = MILL[ore]
+	if not creative():
+		s.count = int(s.count) - 1
+		if int(s.count) <= 0:
+			inv.slots[selected] = null
+	var at := Vector3(p) + Vector3(0.5, 1.1, 0.5)
+	Events.emit_event("sfx", {"name": "dig", "mat": "stone", "pos": at, "vol": 0.8, "pitch": randf_range(0.7, 0.85)})
+	Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.face_tile(ore, 2, 0), "n": 6})
+	give(dust, MILL_DUST)
+
+## opens a satchel in hand: its slots live in the stack itself, so they travel and save with it
+func open_satchel(s: Dictionary) -> void:
+	var n := int(Items.info(int(s.id)).get("bag", 0))
+	if not (s.get("bag") is Array):
+		s.bag = []
+	var bag: Array = s.bag
+	while bag.size() < n:
+		bag.append(null)
+	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+	open_container("chest", {"slots": bag, "satchel": true, "title": String(Items.info(int(s.id)).get("name", "Satchel"))})
+
 ## gives items to the player: straight into the inventory (auto-collect), or as a drop at `at`
 func give(id: int, n: int, dur := -1, at = null) -> void:
 	if id <= 0 or n <= 0:
@@ -469,9 +507,16 @@ func _use() -> void:
 	if not target.is_empty():
 		var kind = Data.blocks[int(target.id)].get("interact")
 		if kind != null and not (player.sneaking and s != null):
+			if kind == "mill" and s != null and MILL.has(int(s.id)):
+				_grind(target.pos)        # hold the button to keep cranking
+				return
 			Input.action_release("use")
 			_interact(String(kind), target.pos)
 			return
+	if s != null and int(info.get("bag", 0)) > 0:
+		Input.action_release("use")
+		open_satchel(s)
+		return
 	if s != null and _use_item(s, info):
 		return
 	if s != null and info.has("food") and not creative():
@@ -612,6 +657,8 @@ func _interact(kind: String, p: Vector3i) -> void:
 			open_container("chest", block_entities.chest_at(p))
 		"gunsmith":
 			open_container("gunsmith")
+		"mill":
+			Events.emit_event("toast", {"text": "Hold iron or gold ore and use the mill to grind it into dust"})
 		"door":
 			toggle_door(p)
 		"bed":

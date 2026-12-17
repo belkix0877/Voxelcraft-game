@@ -202,3 +202,35 @@ func test_inventory_sort() -> String:
 	if inv.count(Blocks.DIRT) != 80: return "dirt count changed"
 	if inv.sort(): return "sorting a sorted inventory reported a change"
 	return ""
+
+## 12d: a satchel's contents live in its stack and survive a save; no packs inside packs
+func test_satchel_contents_save() -> String:
+	var inv := Inventory.new()
+	var bag := Items.mk_stack(_id("SATCHEL"))
+	bag.bag = [Items.mk_stack(Blocks.COBBLE, 40), null, Items.mk_stack(_id("IRON_SATCHEL")), {"id": _id("SIDEARM"), "count": 1, "mag": 5, "att": ["scope"]}]
+	inv.slots[4] = bag
+	var back := Inventory.new()
+	back.load_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
+	var b = back.slots[4]
+	if b == null or not (b.get("bag") is Array): return "satchel lost its bag: %s" % [b]
+	if (b.bag as Array).size() != 18: return "satchel has %d slots, expected 18" % (b.bag as Array).size()
+	if b.bag[0] == null or int(b.bag[0].count) != 40: return "cobble in the satchel lost"
+	if b.bag[2] != null: return "a satchel inside a satchel survived the load"
+	if b.bag[3] == null or int(b.bag[3].mag) != 5 or not ("scope" in b.bag[3].att): return "gun in the satchel lost its fields"
+	if int(Items.info(_id("IRON_SATCHEL")).bag) != 27: return "iron-bound satchel size"
+	return ""
+
+## 12d/12e recipes
+func test_satchel_and_mill_recipes() -> String:
+	var L := _id("LEATHER")
+	var S := _id("STRING")
+	var I := _id("IRON")
+	var r := Crafting.match_recipe(_grid(3, {0: L, 1: S, 2: L, 3: L, 5: L, 6: L, 7: L, 8: L}), 3)
+	if int(r.get("id", -1)) != _id("SATCHEL"): return "satchel recipe %s" % [r]
+	r = Crafting.match_recipe(_grid(3, {0: I, 1: L, 2: I, 3: L, 4: S, 5: L, 6: I, 7: L, 8: I}), 3)
+	if int(r.get("id", -1)) != _id("IRON_SATCHEL"): return "iron-bound satchel recipe %s" % [r]
+	var st := _id("STICK")
+	r = Crafting.match_recipe(_grid(3, {0: st, 1: I, 2: st, 3: Blocks.COBBLE, 4: Blocks.COBBLE, 5: Blocks.COBBLE, 6: 26, 7: 9, 8: 29}), 3)
+	if int(r.get("id", -1)) != int(Data.block_ids.ORE_MILL): return "ore mill recipe %s" % [r]
+	if Crafting.smelt_result(_id("GOLD_DUST")) != _id("GOLD"): return "gold dust smelting"
+	return ""

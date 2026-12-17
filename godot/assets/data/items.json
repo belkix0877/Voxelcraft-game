@@ -796,5 +796,29 @@
   "stack": 1,
   "attach": "grip",
   "desc": "Less recoil, steadier spread"
+ },
+ "198": {
+  "id": 198,
+  "name": "Satchel",
+  "stack": 1,
+  "bag": 18,
+  "desc": "A leather pack with 18 slots. Use it from your hand to open it"
+ },
+ "199": {
+  "id": 199,
+  "name": "Iron-bound Satchel",
+  "stack": 1,
+  "bag": 27,
+  "desc": "A sturdy pack with 27 slots. Use it from your hand to open it"
+ },
+ "200": {
+  "id": 200,
+  "name": "Iron Dust",
+  "stack": 64
+ },
+ "201": {
+  "id": 201,
+  "name": "Gold Dust",
+  "stack": 64
  }
 }

@@ -106,6 +106,9 @@ func accepts(r: Dictionary, s) -> bool:
 			return true
 		"out", "pal":
 			return false
+		"chest":
+			if data.get("satchel", false) and Items.info(int(s.id)).has("bag"):
+				return false
 	return true
 
 ## the most of this stack's item that fits in the slot
@@ -308,7 +311,9 @@ func shift_click(r: Dictionary) -> bool:
 			if left == before and Items.fuel_of(int(st.id)) > 0.0:
 				left = _move_to_furnace(st, 1)
 		elif kind == "chest":
-			left = move_into(st, data.slots, range(27))
+			if not accepts(ref("chest", 0), st):
+				return false
+			left = move_into(st, data.slots, range((data.slots as Array).size()))
 		else:
 			left = move_into(st, inv.slots, range(9, 36) if i < 9 else range(0, 9))
 	else:

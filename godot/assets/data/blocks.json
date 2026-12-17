@@ -3327,5 +3327,46 @@
   "climb": false,
   "falls": false,
   "axis": false
+ },
+ {
+  "id": 80,
+  "name": "Ore Mill",
+  "tex": [
+   103,
+   104,
+   4,
+   104
+  ],
+  "model": "cube",
+  "hard": 3,
+  "tool": "pickaxe",
+  "tier": 1,
+  "drop": 80,
+  "solid": true,
+  "opaque": true,
+  "layer": 0,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": "mill",
+  "fuel": 0,
+  "sound": "stone",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
  }
 ]

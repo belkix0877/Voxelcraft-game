@@ -265,7 +265,7 @@ func _build_window() -> void:
 		"furnace":
 			v.add_child(_build_furnace())
 		"chest":
-			v.add_child(_slot_grid("chest", 0, 27))
+			v.add_child(_slot_grid("chest", 0, (logic.data.slots as Array).size()))
 		"trade":
 			trades = TradePanel.new(logic.inv, logic.data)
 			slot_views.append_array(trades.views)

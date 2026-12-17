@@ -15,6 +15,7 @@ const TILE_NAMES = [
   'ashstone', 'cinder', 'ember_ore', 'glowcap', 'charwood', 'charwood_top', 'ember_bricks', 'ember_portal',
   'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal', 'aether_ore',
   'gunsmith_top', 'gunsmith_side', 'gunsmith_front',
+  'mill_top', 'mill_side',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -35,7 +36,7 @@ const B = {
   // the Skyreach
   VOIDSTONE: 73, SKYMOSS: 74, CRYSTAL: 75, BLOOM_LEAVES: 76, SKY_PORTAL: 77,
   // found in both
-  AETHER_ORE: 78, GUNSMITH: 79,
+  AETHER_ORE: 78, GUNSMITH: 79, ORE_MILL: 80,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
@@ -49,6 +50,7 @@ const I = {
   EMBER_EFFIGY: 185, TYRANT_HEART: 186, WYRM_SCALE: 187, SKATEBOARD: 188,
   SIDEARM: 189, REPEATER: 190, SCATTERGUN: 191, ROUNDS: 192, SHELLS: 193,
   SCOPE: 194, EXT_MAG: 195, SUPPRESSOR: 196, FOREGRIP: 197,
+  SATCHEL: 198, IRON_SATCHEL: 199, IRON_DUST: 200, GOLD_DUST: 201,
 };
 const LOGS = [B.LOG, B.BIRCH_LOG, B.PINE_LOG, B.CHARWOOD], PLANKS = [B.PLANKS, B.BIRCH_PLANKS, B.PINE_PLANKS];
 const LEAVES = [B.LEAVES, B.BIRCH_LEAVES, B.PINE_LEAVES, B.BLOOM_LEAVES], WOOLS = [B.WOOL, B.WOOL_RED, B.WOOL_YELLOW, B.WOOL_BLUE];
@@ -179,6 +181,7 @@ defBlock(B.BLOOM_LEAVES, 'Skybloom Leaves', { tex: 'bloom_leaves', hard: 0.2, to
 defBlock(B.SKY_PORTAL, 'Rift', { tex: 'sky_portal', model: 'portal', solid: false, opaque: false, layer: 2, hard: -1, drop: 0, emit: 11, sound: 'glass', hidden: true });
 defBlock(B.AETHER_ORE, 'Aetherite Ore', { tex: 'aether_ore', hard: 5, tool: 'pickaxe', tier: 4, emit: 4, drop: () => [[I.RAW_AETHER, 1]] });
 defBlock(B.GUNSMITH, 'Gunsmith Bench', { tex: ['gunsmith_top', 'gunsmith_side', 'oak_planks', 'gunsmith_front'], hard: 2.5, tool: 'axe', interact: 'gunsmith', sound: 'wood', facing: true });
+defBlock(B.ORE_MILL, 'Ore Mill', { tex: ['mill_top', 'mill_side', 'cobble', 'mill_side'], hard: 3, tool: 'pickaxe', interact: 'mill', sound: 'stone' });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
@@ -274,6 +277,10 @@ defItem(I.SCOPE, 'Scope', { stack: 1, attach: 'scope', desc: 'Zooms further when
 defItem(I.EXT_MAG, 'Extended Magazine', { stack: 1, attach: 'mag', desc: 'Holds half again as many rounds' });
 defItem(I.SUPPRESSOR, 'Suppressor', { stack: 1, attach: 'muzzle', desc: 'Quieter shots, no muzzle flash' });
 defItem(I.FOREGRIP, 'Foregrip', { stack: 1, attach: 'grip', desc: 'Less recoil, steadier spread' });
+defItem(I.SATCHEL, 'Satchel', { stack: 1, bag: 18, desc: 'A leather pack with 18 slots. Use it from your hand to open it' });
+defItem(I.IRON_SATCHEL, 'Iron-bound Satchel', { stack: 1, bag: 27, desc: 'A sturdy pack with 27 slots. Use it from your hand to open it' });
+defItem(I.IRON_DUST, 'Iron Dust');
+defItem(I.GOLD_DUST, 'Gold Dust');
 // attachment kind -> item, and a gun's magazine size with them fitted
 const ATTACH_ITEM = { scope: I.SCOPE, mag: I.EXT_MAG, muzzle: I.SUPPRESSOR, grip: I.FOREGRIP };
 const hasAtt = (s, k) => !!(s && s.att && s.att.includes(k));

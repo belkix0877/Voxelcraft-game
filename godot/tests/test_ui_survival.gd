@@ -752,3 +752,25 @@ func _view(c, k: String, i: int):
 		if String(v.ref.k) == k and int(v.ref.get("i", 0)) == i:
 			return v
 	return null
+
+## 12d: a satchel screen is its own slots; it takes anything but another pack
+func test_satchel_screen() -> String:
+	var bag: Array = []
+	bag.resize(18)
+	var m := _logic("chest", {"slots": bag, "satchel": true, "title": "Satchel"})
+	m.inv.slots[2] = Items.mk_stack(Blocks.LOG, 20)
+	m.inv.slots[3] = Items.mk_stack(int(Data.item_ids.SATCHEL))
+	if not m.shift_click(_r("inv", 2)) or _count(bag[0]) != 20: return "logs not moved into the satchel %s" % [bag.slice(0, 2)]
+	if m.shift_click(_r("inv", 3)): return "a satchel went into a satchel"
+	if m.accepts(_r("chest", 5), m.inv.slots[3]): return "satchel slot accepts a pack"
+	# an ordinary chest still takes a satchel
+	var chest: Array = []
+	chest.resize(27)
+	var c := _logic("chest", {"slots": chest})
+	if not c.accepts(_r("chest", 0), Items.mk_stack(int(Data.item_ids.SATCHEL))): return "chest refuses a satchel"
+	# fill to the end: 18 slots, no more
+	for i in 18:
+		bag[i] = Items.mk_stack(Blocks.DIRT, 64)
+	m.inv.slots[4] = Items.mk_stack(Blocks.STONE, 5)
+	if m.shift_click(_r("inv", 4)): return "moved into a full satchel"
+	return ""

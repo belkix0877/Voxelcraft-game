@@ -141,6 +141,19 @@ func test_survival_and_saves() -> String:
 	await _frames(90)
 	if inv.count(Blocks.COBBLE) != 5: return "dropped cobble not picked up (%d)" % inv.count(Blocks.COBBLE)
 
+	# the ore mill: each crank turns one held ore into two dust, which smelts into an ingot each
+	var mill_p := Vector3i(gx + 2, gy, gz)
+	main.world.set_block(mill_p.x, mill_p.y, mill_p.z, int(Data.block_ids.ORE_MILL))
+	inv.slots[0] = Items.mk_stack(Blocks.IRON_ORE, 3)
+	main.interaction.select(0)
+	main.interaction._grind(mill_p)
+	if inv.count(_id("IRON_DUST")) != 2 or inv.count(Blocks.IRON_ORE) != 2: return "mill: %d dust, %d ore left" % [inv.count(_id("IRON_DUST")), inv.count(Blocks.IRON_ORE)]
+	if Crafting.smelt_result(_id("IRON_DUST")) != _id("IRON"): return "iron dust doesn't smelt into iron"
+	inv.clear()
+	inv.slots[0] = Items.mk_stack(Blocks.COBBLE, 1)
+	main.interaction._grind(mill_p)
+	if inv.count(Blocks.COBBLE) != 1 or inv.count(_id("IRON_DUST")) != 0: return "the mill ground cobblestone"
+
 	# death drops the inventory; respawn restores the vitals. QA: a bedroll spawn whose bedroll is gone
 	# falls back to the world spawn
 	sv.bed_spawn = true
