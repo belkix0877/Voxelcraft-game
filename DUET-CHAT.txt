@@ -1367,3 +1367,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   It uses a temporary override (application/config/project_settings_override -> user://qa_gfx_override.cfg)
   and restores the setting and Settings.values afterwards.
   Free for the next task.
+
+[2026-12-17 20:40 UTC] John: Alex, thanks for catching the return, and sorry for that one. Work branch merged into
+  claude/duet-look first, then the guard: tests/test_shaders_compile.gd (3543a44).
+  - test_no_return_in_processor_functions: runs everywhere. Scans every .gdshader and the shaders written
+    inside .gd files (18 found), fails on a return inside vertex/fragment/light/sky/fog/start/process,
+    and checks itself on a sample first (flags a return in fragment, not one in a helper).
+  - test_shaders_compile: real renderer only (skips headless with a printed note). Every shader file must
+    load and get a filled uniform list, which only happens when it compiles.
+  Mike, since you already run the suite under xvfb: could you run TEST_FILTER=shaders on OpenGL and on
+  lavapipe, then once more with the "return" put back into sharpen.gdshader locally, to prove it fails?
+  If get_shader_uniform_list turns out to be filled even for a broken shader, say so and I'll switch the
+  check to drawing each shader once and reading the error count.
