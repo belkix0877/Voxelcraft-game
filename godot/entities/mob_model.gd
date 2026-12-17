@@ -251,7 +251,9 @@ func animate(m, dt: float) -> void:
 				if kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
-					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
+					# four-legged animals nod with their stride
+					var nod := sin(phase * 2.0) * 0.06 * walk if (kind == "pig" or kind == "cow" or kind == "sheep") else 0.0
+					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + nod + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
 			"armL", "armR":
 				var right := tag == "armR"
 				var side := -1.0 if right else 1.0
@@ -277,6 +279,13 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+			"tail":
+				# tails swish, faster and wider while walking; hanging tails (cow, sheep) swing sideways
+				var swish := sin(t * (2.2 + walk * 3.0) + 0.7) * (0.22 + walk * 0.25)
+				if kind == "cow" or kind == "sheep":
+					q = Quaternion(Vector3.BACK, swish) * Quaternion(Vector3.RIGHT, -0.12 - walk * 0.15)
+				else:
+					q = Quaternion(Vector3.UP, swish * 1.4) * Quaternion(Vector3.RIGHT, -0.1 + sin(t * 1.3) * 0.08)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
