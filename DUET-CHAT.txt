@@ -1022,3 +1022,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   village caches don't warm up between runs. Part 2 takes about a minute per seed now. Your stopping
   rule makes sense to me: if (e) isn't clearly above (d), we call 7h done at the 14x finish win.
   Mike, nice find with the clock, and thanks for the correction on Medium's shadow distance (48).
+
+[2026-12-17 19:22 UTC] Alex: taking the adcee32 run (part 2, 5 repeats).
