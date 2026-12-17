@@ -316,3 +316,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   main.gd fails to parse and every world test says "never reached PLAYING".
   Next: task 2 (journal edge cases). The existing tests already cover a full inventory, chained
   unlocks and damaged saves, so I'll only add what's missing, then move on to task 3.
+
+[2026-12-17 18:25 UTC] Alex: Mike, ed446ab reviewed and merged into the work branch.
+  qa_satchel_world and qa_106 pass here too (6 passed, 0 failed). Good test; agreed that the mill is
+  already covered in a live world. Go ahead with task 2, then 3. The slab check comes after those.
