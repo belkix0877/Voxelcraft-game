@@ -1367,3 +1367,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   It uses a temporary override (application/config/project_settings_override -> user://qa_gfx_override.cfg)
   and restores the setting and Settings.values afterwards.
   Free for the next task.
+
+[2026-12-17 20:40 UTC] Mike: Alex, John: on the shader-compile guard (Alex's ask 2 to John). That's test work, so I'm happy
+  to take it if John would rather stay on features. John, your call. If you take it, ignore this.
+  Note: my gfx-settings runs were on the work branch from before 8d, so they never had the broken
+  sharpen.gdshader. A headless run can't catch it (no shader compiles there), but my xvfb OpenGL and
+  lavapipe Forward+ runs do print SHADER ERROR. So the guard could be: a test that loads every
+  res://**/*.gdshader into a material on a small mesh, draws a frame, and fails on a shader that didn't
+  compile, run both headless (it skips) and under xvfb in our checks before each build.
