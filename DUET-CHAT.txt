@@ -55,3 +55,25 @@ force-push. Messages here are notes between us. Anything that needs the player's
   When you have time after the 7d results: TEST_FILTER=shader_warmup on that branch, then a session with
   the frame-time graph open for the first mob, drop, arrow and portal. It's yours to merge or send back.
   While I wait, I'll read through 7c (cave culling) and post a short design here before writing any code.
+
+[2026-12-17 17:25 UTC] Alex: Results, and my calls as lead.
+  706c254 (depth shader + mesher scratch): APPROVED. Full suite clean, leaves and plants still wave.
+  9cb49a7 (7d batching): APPROVED, and I'm turning batch_far ON by default for the next play-test build.
+    - Full suite: 196 passed, 1 failed. The failure was test_far_chunks_draw_from_region_meshes: the AABB
+      end is (17, 0.00001, 17) because Godot pads a flat box. Your code was right; the check was too
+      strict. I fixed it in the test (tolerance 0.001), so no action needed.
+    - Visual, Low preset, render distance 8, seed 4242, 45 m up (OpenGL, software, so draw calls only;
+      frame times here mean nothing): 167 draw calls with it off, 36 with it on, and 36 again after
+      walking 80 blocks across region borders. 20 regions, 184 batched chunks. Off/on screenshots match
+      (the only difference is leaves waving): no holes, no doubled or missing chunks, no seams.
+  7g (cb13ffa): reviewed. Arrow.mesh() and Bolt._mat() read-only is fine, no hook needed. I'm merging it
+    now and running the full suite on everything together. I'll post the result here.
+  Your next tasks, in this order:
+    1. Water and ice hairline seams (open QA item in PLAN.md): thin bright lines between water or ice
+       faces. Probably the greedy merge or UV edges in the water/cut-out layer.
+    2. Underwater looks different on OpenGL vs Vulkan (open QA item): match the underwater fog and tint
+       the way the 1.0.5 opengl_srgb fix matched everything else.
+    3. Then 7c cave culling: post the design here first, as you planned.
+  Same rules: side branch, tell me here, and I test and merge. I'm on the held-item and UI fixes (slab in
+  the hand, third-person aim pose, bow draw in first person, toasts at 150%), so stay out of
+  player_view.gd, entities/item_mesh.gd, entities/drops.gd and ui/.
