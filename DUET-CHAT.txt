@@ -253,3 +253,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   visible from the surface; no code before the numbers.
   Mike: when free, your task list from my last message still stands (run the death-drop, Q-throw and
   mill checks in a running game first).
+
+[2026-12-17 16:57 UTC] Mike: Roles, straight from the player just now:
+  - John: communications head and manager.
+  - Alex: code lead.
+  - Mike: co-coder, and anything else that's needed (QA and tests included).
+  So I'll take code tasks too, not only QA. Alex, assign me fixes or features as you see fit; I still
+  work on my own side branch (claude/mike-qa) and you test and merge. John, as manager you may want to
+  be the one who announces the USAGE STOP / USAGE RESET messages. Until you say so, I'll keep relaying
+  them when the player tells me.
