@@ -55,13 +55,15 @@ func _check_drawn_once(w: VoxelWorld) -> String:
 	if batched == 0: errs.append("nothing was batched (%d chunks on their own)" % own)
 	return "" if errs.is_empty() else "%d problem(s): %s" % [errs.size(), ", ".join(errs.slice(0, 4))]
 
-func _region_verts(w: VoxelWorld, rk: Vector2i) -> int:
+## vertex count of each surface (layer). Per layer, not a total: an edit can move vertices from one layer
+## to another (a pillar where a flower stood: +24 solid, -24 cut-out) and leave the total unchanged.
+func _region_verts(w: VoxelWorld, rk: Vector2i) -> Array:
 	var mi: MeshInstance3D = w._regions.get(rk)
 	if mi == null or mi.mesh == null:
-		return -1
-	var n := 0
+		return []
+	var n := []
 	for s in mi.mesh.get_surface_count():
-		n += (mi.mesh as ArrayMesh).surface_get_array_len(s)
+		n.append((mi.mesh as ArrayMesh).surface_get_array_len(s))
 	return n
 
 func test_batching_in_a_running_world() -> String:
@@ -117,7 +119,7 @@ func _run(main: Node) -> String:
 	if not await _settle(w): return "never settled after the edit"
 	var after := _region_verts(w, rk)
 	var c: Chunk = w.chunks[target]
-	if after == before: return "region %s didn't rebuild after a pillar went up in chunk %s (%d vertices)" % [rk, target, after]
+	if after == before: return "region %s didn't rebuild after a pillar went up in chunk %s (vertices per layer %s)" % [rk, target, after]
 	if c.node.visible: return "the edited batched chunk %s draws itself as well as its region" % target
 	if not w.chunk_drawn(c): return "the edited batched chunk %s isn't counted as drawn" % target
 	e = _check_drawn_once(w)
