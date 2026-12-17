@@ -1,7 +1,7 @@
 extends RefCounted
 ## Chunk.finish_generation must give exactly what the old block-by-block scan gave: the same heights,
 ## the same top, and the same emitter and growth lists in the same order (lighting and random ticks
-## read them in that order).
+## read them in that order). The ore veins' early stop must leave every block as the full walk did.
 
 var gen: WorldGen
 
@@ -116,4 +116,83 @@ func test_finish_speed() -> String:
 		c.finish_generation()
 	var t2 := Time.get_ticks_usec()
 	print("    finish_generation: %.2f ms per chunk, old scan %.2f ms" % [(t2 - t1) / 1000.0 / chunks.size(), (t1 - t0) / 1000.0 / chunks.size()])
+	return ""
+
+
+## the ore veins as they were before the early stop (a copy of WorldGen._ore_veins), the reference
+static func _ref_ore_veins(g: WorldGen, b: PackedByteArray, cx: int, cz: int) -> void:
+	var CS := Blocks.CS
+	var CH := Blocks.CH
+	var AREA := Blocks.AREA
+	var STONE := Blocks.STONE
+	var x0 := cx * CS
+	var z0 := cz * CS
+	var rng := RandomNumberGenerator.new()
+	var walk := RandomNumberGenerator.new()
+	for oz in range(-1, 2):
+		for ox in range(-1, 2):
+			rng.seed = g._hash(cx + ox, 77, cz + oz, 61)
+			for o in g._ore_id.size():
+				var per := g._ore_per[o]
+				var cnt := int(per) + (1 if rng.randf() < per - floorf(per) else 0)
+				var ore := g._ore_id[o]
+				for v in cnt:
+					var px := float((cx + ox) * CS) + rng.randf() * CS
+					var pz := float((cz + oz) * CS) + rng.randf() * CS
+					var py := float(g._ore_y0[o]) + rng.randf() * float(g._ore_y1[o] - g._ore_y0[o])
+					var size := rng.randi_range(g._ore_s0[o], g._ore_s1[o])
+					var vseed := rng.randi()
+					var reach := float(size) * 0.7 + 2.0
+					if px + reach < x0 or px - reach >= x0 + CS or pz + reach < z0 or pz - reach >= z0 + CS:
+						continue
+					walk.seed = vseed
+					var big := size >= 10
+					var ang := walk.randf() * TAU
+					var dy := (walk.randf() - 0.5) * 0.8
+					var dx := cos(ang)
+					var dz := sin(ang)
+					for k in size:
+						var bx := int(floorf(px)) - x0
+						var by := int(floorf(py))
+						var bz := int(floorf(pz)) - z0
+						if bx >= -1 and bx < CS and bz >= -1 and bz < CS and by >= 0 and by < CH - 1:
+							if big:
+								for yy in range(maxi(by, 1), by + 2):
+									for zz in range(maxi(bz, 0), mini(bz + 2, CS)):
+										var row := zz * CS + yy * AREA
+										for xx in range(maxi(bx, 0), mini(bx + 2, CS)):
+											if b[row + xx] == STONE:
+												b[row + xx] = ore
+							elif bx >= 0 and bz >= 0 and by >= 1:
+								var i := bx + bz * CS + by * AREA
+								if b[i] == STONE:
+									b[i] = ore
+						px += dx * 0.8 + (walk.randf() - 0.5) * 0.9
+						py += dy * 0.8 + (walk.randf() - 0.5) * 0.7
+						pz += dz * 0.8 + (walk.randf() - 0.5) * 0.9
+						if walk.randf() < 0.3:
+							ang += (walk.randf() - 0.5) * 1.6
+							dx = cos(ang)
+							dz = sin(ang)
+
+
+func test_ore_veins_match() -> String:
+	var t_new := 0
+	var t_old := 0
+	for i in 40:
+		var cx := i * 7 - 140
+		var cz := (i % 8) * 9 - 36
+		var a := PackedByteArray()
+		a.resize(Blocks.VOL)
+		a.fill(Blocks.STONE)
+		var b := a.duplicate()
+		var t0 := Time.get_ticks_usec()
+		gen._ore_veins(a, cx, cz)
+		var t1 := Time.get_ticks_usec()
+		_ref_ore_veins(gen, b, cx, cz)
+		t_new += t1 - t0
+		t_old += Time.get_ticks_usec() - t1
+		if a != b:
+			return "ore veins differ from the full walk in chunk %d,%d" % [cx, cz]
+	print("    ore veins: %.2f ms per chunk, full walk %.2f ms" % [t_new / 40000.0, t_old / 40000.0])
 	return ""

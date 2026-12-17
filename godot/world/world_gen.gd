@@ -781,6 +781,12 @@ func _ore_veins(b: PackedByteArray, cx: int, cz: int) -> void:
 					var dx := cos(ang)
 					var dz := sin(ang)
 					for k in size:
+						# a step moves at most 1.25 sideways (0.8 + 0.45 jitter): stop once the rest of the
+						# walk can't get back to this chunk (and its 1-block margin). Its RNG is its own, so
+						# stopping early changes nothing else.
+						var left := float(size - 1 - k) * 1.3
+						if px < x0 - 1 - left or px >= x0 + CS + left or pz < z0 - 1 - left or pz >= z0 + CS + left:
+							break
 						var bx := int(floorf(px)) - x0
 						var by := int(floorf(py))
 						var bz := int(floorf(pz)) - z0
