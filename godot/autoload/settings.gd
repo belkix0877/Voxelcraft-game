@@ -12,6 +12,8 @@ const DEFAULTS := {
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
+	"texture_filter": "crisp",  # crisp | balanced | smooth (8b; world.set_texture_filter)
+	"anisotropy": "off",  # off | 4x | 8x | 16x (8b; for Balanced and Smooth; see set_anisotropy_override)
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
 	# controller (see autoload/pad.gd)
@@ -80,7 +82,7 @@ func _ready() -> void:
 		save_settings()
 	apply_input_map()
 	# a renderer choice whose file isn't there (e.g. one saved by 0.3.0 under the old file name) shows as Automatic
-	if String(values.get("graphics_api", "auto")) != "auto" and not FileAccess.file_exists(override_path()):
+	if String(values.get("graphics_api", "auto")) != "auto" and not override_has_renderer():
 		values.graphics_api = "auto"
 	var probe := _probe_file_arg()
 	if probe != "":
@@ -96,6 +98,8 @@ func get_value(key: String):
 
 func set_value(key: String, value) -> void:
 	values[key] = value
+	if key == "anisotropy":
+		set_anisotropy_override(String(value))
 	if PRESETS.has(values.preset) and PRESETS[values.preset].has(key) and PRESETS[values.preset][key] != value:
 		values.preset = "custom"
 	save_settings()
@@ -493,16 +497,52 @@ static func driver_for(api: String) -> String:
 		"vulkan", "d3d12": return api
 	return ""
 
+## the override file's renderer keys (set_graphics_api writes them; anything else in the file is kept)
+const RENDERER_KEYS := ["renderer/rendering_method", "renderer/rendering_method.macos", "renderer/rendering_method.windows",
+	"rendering_device/driver", "rendering_device/driver.macos", "rendering_device/driver.windows"]
+const ANISO_KEY := "textures/default_filters/anisotropic_filtering_level"
+## Settings "anisotropy" -> the engine's level (0 off, 1 2x, 2 4x, 3 8x, 4 16x)
+const ANISO_LEVELS := {"off": 0, "4x": 2, "8x": 3, "16x": 4}
+
+## the settings override as it is on disk (empty when there is no file)
+func _load_override() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	if FileAccess.file_exists(override_path()):
+		cfg.load(override_path())
+	return cfg
+
+## writes the override, or removes the file when nothing is left in it (so "auto" with defaults leaves no file)
+func _save_override(cfg: ConfigFile) -> bool:
+	var path := override_path()
+	for sec in cfg.get_sections():
+		if cfg.get_section_keys(sec).is_empty():
+			cfg.erase_section(sec)
+	if cfg.get_sections().is_empty():
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+		return true
+	return cfg.save(path) == OK
+
+static func _erase_keys(cfg: ConfigFile, section: String, keys: Array) -> void:
+	for k in keys:
+		if cfg.has_section_key(section, k):
+			cfg.erase_section_key(section, k)
+
+func override_has_renderer() -> bool:
+	var cfg := _load_override()
+	for k in RENDERER_KEYS:
+		if cfg.has_section_key("rendering", k):
+			return true
+	return false
+
 ## store a choice for the next start (only call with a choice that works: see try_graphics_api)
 func set_graphics_api(api: String) -> bool:
 	values.graphics_api = api
 	save_settings()
-	var path := override_path()
+	var cfg := _load_override()
+	_erase_keys(cfg, "rendering", RENDERER_KEYS)
 	if api == "auto":
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-		return true
-	var cfg := ConfigFile.new()
+		return _save_override(cfg)
 	var driver := driver_for(api)
 	var method := "gl_compatibility" if driver == "" else "forward_plus"
 	# the platform keys too: project.godot's rendering_method.macos would otherwise win over the plain key
@@ -511,7 +551,29 @@ func set_graphics_api(api: String) -> bool:
 	if driver != "":
 		for k in ["", ".macos", ".windows"]:
 			cfg.set_value("rendering", "rendering_device/driver" + k, driver)
-	return cfg.save(path) == OK
+	return _save_override(cfg)
+
+# ── anisotropic filtering (8b) ──
+## Godot 4.3 reads the anisotropic level once, at startup, from the project settings. So the level goes in the
+## settings override beside the renderer choice and takes effect at the next start ("off" removes the key).
+## An engine that can change it while running (Viewport.anisotropic_filtering_level, newer than 4.3) also gets
+## it at once, through apply_anisotropy.
+func set_anisotropy_override(level: String) -> bool:
+	var cfg := _load_override()
+	_erase_keys(cfg, "rendering", [ANISO_KEY])
+	var n: int = ANISO_LEVELS.get(level, 0)
+	if n > 0:
+		cfg.set_value("rendering", ANISO_KEY, n)
+	return _save_override(cfg)
+
+## true when this engine can change the level without a restart
+static func anisotropy_is_live(vp: Viewport) -> bool:
+	return vp != null and vp.get("anisotropic_filtering_level") != null
+
+## the stored level on a viewport, where the engine allows it while running (see set_anisotropy_override)
+func apply_anisotropy(vp: Viewport) -> void:
+	if anisotropy_is_live(vp):
+		vp.set("anisotropic_filtering_level", ANISO_LEVELS.get(String(get_value("anisotropy")), 0))
 
 ## Start the game a second time with `api`, wait for it to report that it got a working renderer, and only
 ## then store the choice. Returns "" when it worked, otherwise why not (the stored choice is unchanged).

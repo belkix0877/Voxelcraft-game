@@ -5,7 +5,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_dis
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
+	vec4 t = atlas_texture(UV);
 	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

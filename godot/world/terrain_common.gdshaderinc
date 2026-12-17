@@ -2,6 +2,14 @@
 //   COLOR.rgb  biome tint × ambient occlusion     COLOR.a  wave amount (0 still, 0.5 leaves, 1 plant tips)
 //   UV2.x      sky light 0..1                     UV2.y    block light 0..1
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
+// Texture filtering (8b, Settings "texture_filter", set by world.set_texture_filter): 0 Crisp (the original look:
+// the atlas has no mip levels, so every block shows its texels at any distance), 1 Balanced (texels stay sharp
+// up close, distant blocks use mip levels so they stop shimmering), 2 Smooth (as Balanced, and texel edges are
+// blended over one screen pixel). Balanced and Smooth read a copy of the atlas with mip levels
+// (world.gd mip_atlas); their samplers are anisotropic, at the level Settings "anisotropy" sets.
+uniform int texture_filter = 0;
+uniform sampler2D atlas_mip : source_color, filter_nearest_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_smooth : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 block_light_color : source_color = vec3(1.0, 0.70, 0.42);
 uniform float block_light_strength = 1.35;
 uniform float min_light = 0.035;
@@ -42,6 +50,32 @@ vec3 sun_light_colour(vec3 lc) {
 	return m * pow(lc / m, vec3(2.2));
 }
 
+// a gradient (atlas units per pixel) shortened to at most 16 atlas texels: the footprint then stays inside the
+// tile's 16-texel gutter (its edge texels repeated), so no neighbouring tile bleeds in, and the deepest mip
+// level used is 4 (a 32-texel tile as 2 × 2)
+vec2 clamp_grad(vec2 d) {
+	float len = length(d) * 1024.0;
+	return len > 16.0 ? d * (16.0 / len) : d;
+}
+
+// Balanced and Smooth (texture_filter 1 and 2): uv in the atlas, gx and gy its change per screen pixel
+vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
+	// texels per screen pixel along u and v (before the clamp), for Smooth
+	vec2 px = clamp((abs(gx) + abs(gy)) * 1024.0, vec2(1e-4), vec2(1.0));
+	gx = clamp_grad(gx);
+	gy = clamp_grad(gy);
+	if (texture_filter == 1) {
+		return textureGrad(atlas_mip, uv, gx, gy);
+	}
+	// Smooth: snap to the texel centre except within one screen pixel of a texel edge, where the linear filter
+	// blends the two texels. Close up this looks like Crisp without the stair-stepped edges; once a texel is a
+	// pixel or smaller (px = 1) it is a plain linear filter over the mip levels.
+	vec2 t = uv * 1024.0;
+	vec2 seam = floor(t + 0.5);
+	t = seam + clamp((t - seam) / px, -0.5, 0.5);
+	return textureGrad(atlas_smooth, t / 1024.0, gx, gy);
+}
+
 // Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
 // that keeps running across a merged face. The tile repeats once per block; the gradient comes from the
 // unwrapped coordinate so mip levels don't jump at block edges.
@@ -50,7 +84,22 @@ vec4 solid_texture(vec2 enc) {
 	vec2 local = enc - cell * 256.0 - 64.0;
 	vec2 uv = (cell * 64.0 + 16.0 + fract(local) * 32.0) / 1024.0;
 	vec2 g = local * (32.0 / 1024.0);
-	return textureGrad(atlas, uv, dFdx(g), dFdy(g));
+	if (texture_filter == 0) {
+		return textureGrad(atlas, uv, dFdx(g), dFdy(g));   // Crisp: exactly the original lookup
+	}
+	return filtered_texture(uv, dFdx(g), dFdy(g));
+}
+
+// the cut-out layer (leaves, plants, glass, torches) and other plain atlas lookups. Crisp is the original
+// texture(atlas, uv). Balanced and Smooth filter the colour but keep the alpha of the sharp level-0 texel, so
+// leaves and plants keep their shape far away instead of thinning out as mip levels average their holes.
+vec4 atlas_texture(vec2 uv) {
+	if (texture_filter == 0) {
+		return texture(atlas, uv);
+	}
+	vec4 c = filtered_texture(uv, dFdx(uv), dFdy(uv));
+	c.a = textureLod(atlas, uv, 0.0).a;
+	return c;
 }
 
 varying vec2 lightv;

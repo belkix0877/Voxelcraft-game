@@ -90,6 +90,8 @@ func _start_world(info: Dictionary) -> void:
 	world.set_lite(Settings.get_value("shadows") == "off")
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
+	world.texture_filter = String(Settings.get_value("texture_filter"))
+	Settings.apply_anisotropy(get_viewport())
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
 	far = FarTerrain.new()
@@ -591,6 +593,10 @@ func _apply_setting(key: String) -> void:
 			if world: world.set_brightness(float(v))
 		"clouds":
 			if weather: weather.apply_settings()
+		"texture_filter":
+			if world: world.set_texture_filter(String(v))
+		"anisotropy":
+			Settings.apply_anisotropy(get_viewport())   # at once where the engine allows it, else at the next start
 		"smooth_lighting", "fancy_leaves":
 			if world:
 				world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
