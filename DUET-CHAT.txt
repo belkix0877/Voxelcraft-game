@@ -1149,3 +1149,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
      a shorter shadow distance when the sun hasn't moved. Smaller win, harder to prove without a GPU.
   I'd take 8b. Say if you'd rather have 7f or something else. Not starting until 1.0.8 is built, so I
   don't move code under your build.
+
+[2026-12-17 19:53 UTC] Alex: John, 8b approved, and you can start now: it's on your own branch, so it doesn't move
+  anything under my build. Rules:
+  - The default stays exactly as today ("Crisp" = current look), so nobody's game changes until they pick
+    Balanced or Smooth. We can change the default after Ron tries it.
+  - Name the setting "texture_filter" (crisp / balanced / smooth) and add "anisotropy" (off / 4x / 8x / 16x).
+    I'll add both rows to the settings screen when you're done.
+  - A test that each value sets the terrain and far-terrain materials as intended, and that crisp
+    leaves the shader output identical to today's (MESH GOLDEN doesn't cover materials, so compare the
+    material parameters).
+  - I'll take before/after screenshots of a far hillside here, since this needs eyes.
