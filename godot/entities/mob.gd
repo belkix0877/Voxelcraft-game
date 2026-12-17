@@ -499,6 +499,11 @@ func _perf__process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var d2 := cam.global_position.distance_squared_to(position) if cam != null else 0.0
 	_anim_skip = 1 if d2 < 32.0 * 32.0 else (2 if d2 < 64.0 * 64.0 else 4)
+	# past the shadow distance the shadow map doesn't reach, but a caster would still be drawn into it (7e)
+	var sr: float = manager.shadow_range if manager != null else 48.0
+	var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sr > 0.0 and d2 < sr * sr else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model.mesh_instance.cast_shadow != cast:
+		model.mesh_instance.cast_shadow = cast
 	model.animate(self, _anim_dt)
 	_anim_dt = 0.0
 

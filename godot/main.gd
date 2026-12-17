@@ -137,6 +137,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs = load(MOB_SCRIPT).new()
 		add_child(mobs)
 		mobs.setup(world, player)
+		mobs.shadow_range = mob_shadow_range(String(Settings.get_value("shadows")))
 		interaction.mobs = mobs
 		weapons.mobs = mobs
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
@@ -531,6 +532,12 @@ static func lite_ring(shadows: String) -> int:
 		return -1
 	return ceili(shadow_distance(shadows) / 16.0) + 1
 
+## how far from the camera creatures still cast a shadow: the shadow distance (past it the sun's shadow map
+## doesn't reach, but Godot still draws far casters into it: about 1.5 draw calls and 1,700 primitives a mob, 7e).
+## -1 when shadows are off.
+static func mob_shadow_range(shadows: String) -> float:
+	return -1.0 if shadows == "off" else shadow_distance(shadows)
+
 static func shadow_distance(shadows: String) -> float:
 	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
 
@@ -563,6 +570,8 @@ func _apply_setting(key: String) -> void:
 			if world:
 				world.set_lite(v == "off")
 				world.set_lite_beyond(lite_ring(String(v)))
+			if mobs:
+				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
 			if env: env.environment.ssao_enabled = bool(v)
 		"glow":
