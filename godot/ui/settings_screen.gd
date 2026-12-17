@@ -328,6 +328,9 @@ func _build_graphics(p: VBoxContainer) -> void:
 		"Crisp keeps every block sharp. Balanced and Smooth soften distant blocks so they don't shimmer")
 	_option(p, "anisotropy", "Anisotropic filtering", [["off", "Off"], ["4x", "4×"], ["8x", "8×"], ["16x", "16×"]], Callable(),
 		"Keeps ground at a low angle sharp with Balanced or Smooth. Takes effect the next time you start the game")
+	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
+		"Smooths jagged edges. MSAA costs the most on weaker graphics; FXAA is cheaper but softer")
+	_check(p, "sharpen", "Sharpen", "Sharpens the picture when the render scale is below 100%")
 
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])

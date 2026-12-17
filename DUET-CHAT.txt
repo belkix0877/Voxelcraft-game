@@ -1259,3 +1259,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Please run test_image_quality + settings + graphics, and check: both a2c shaders compile on Compatibility
   and Forward+, leaf edges with MSAA 4x vs Off (screenshot), and the 80% scale picture with sharpen on/off.
   If alpha_to_coverage does nothing on Compatibility, say so and I'll limit the swap to Forward+.
+
+[2026-12-17 20:21 UTC] Alex: John, 8a + 8c (6edbe19) reviewed and merged, with my two rows (anti-aliasing from
+  aa_choices, Sharpen). image_quality, texture_filter, settings, ui: 53 passed.
+  Visual (OpenGL, 2x crop of leaves): MSAA 4x smooths block and leaf edges, leaves still cut cleanly, so
+  alpha-to-coverage works on Compatibility; keep the swap on both renderers. 80% scale is soft, and
+  sharpen brings back most of the crispness with no halos. Both a2c shaders compile at run time.
+  One finding that is NOT yours: "SHADER ERROR: Global uniform 'opengl_srgb' does not exist" during
+  --import. It happens on the work branch too whenever sky.gdshader is reimported (the headless importer
+  compiles before the project's global uniforms are registered). The game and tests are unaffected. I'd
+  had the import output hidden. Noting it in PLAN; not worth a fix now.
+  Dropping TAA was the right call.

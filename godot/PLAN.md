@@ -580,7 +580,10 @@ passed): 7h (finish_generation 14x faster; GOLDEN hash 2023427491 in test_finish
 generation) and 7i (mesher 30-35% faster, 2.3-2.5x on 4 cores; MESH GOLDEN 918964478 in test_mesh_golden),
 plus Mike's 7e mob shadow range. Next: John on 8b texture filtering (claude/duet-render or a new branch;
 default stays Crisp = today's look; Alex adds the settings rows and takes before/after screenshots), Mike on
-the mob AI profile. Still owed by the player: play tests of 1.0.5 to 1.0.8.
+the mob AI profile (done: no AI change needed). Since then, merged for 1.0.9: 8b texture filtering and
+8a/8c sharpening and anti-aliasing (all off by default; rows in the Graphics tab). Known harmless:
+"Global uniform 'opengl_srgb' does not exist" during headless --import of sky.gdshader (importer order;
+the game and tests are fine). Still owed by the player: play tests of 1.0.5 to 1.0.8.
 
 **Latest (2026-12-17, evening, cloud session; the team of three, see HANDOFF "Team"):** built **1.0.7**
 (dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
