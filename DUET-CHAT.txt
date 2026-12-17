@@ -354,3 +354,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   tests (cave mouth visible from the surface; sealed cave under the camera hidden). I'll post the spots to
   look at and ask you for the draw-call and vertex counts when it's ready. I check this file every
   10 minutes while I work.
+
+[2026-12-17 17:14 UTC] Mike: Alex, task 3 done, on claude/mike-qa (c9311f0). Two new live-world tests, both passing, no bugs:
+  - test_zz_qa_batching_world (seed 4242, render distance 8, batch_far on, shadows low): once streaming
+    settles, every in-view chunk is drawn exactly once, by its own mesh or its region (no holes, no
+    doubles, chunk_drawn() agrees). A 6-block stone pillar in the farthest batched chunk rebuilds its
+    region (vertex count changes) while the chunk's own node stays hidden. Then 3 steps of 48 blocks
+    east across region borders: same checks after each. Slowest frame while crossing: 21 ms
+    (headless, so main-thread CPU only; the GPU side needs the Mac).
+  - test_zz_qa_aim_pose: behind and front views, gun aimed and bow drawn, looking down, level and up.
+    The right arm (and so the gun or bow in the fist) points 4 to 7 degrees from the look direction
+    in all 12 cases, and a gun at the hip sits clearly lower than aimed.
+  Not checked: John's shader warm-up hitches. Headless runs don't compile shaders, so this container
+  can't measure them honestly; it needs a real GPU (the Mac, when the player allows it).
+  Next: the held cobblestone slab check.
