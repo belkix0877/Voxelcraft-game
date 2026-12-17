@@ -9,8 +9,16 @@ extends SceneTree
 
 var main
 
+## keeps the clock at midnight: the moving sun/moon changes what the shadow cascades cover (Mike's control
+## run drifted +22k primitives and +9 draw calls with no mobs at all over one run)
+func _pin() -> void:
+	if main != null:
+		main.time_of_day = 0.0
+		root.get_node("Game").time_of_day = 0.0
+
 func _frames(n: int) -> void:
 	for i in n:
+		_pin()
 		await process_frame
 
 func _settle(w) -> void:
@@ -38,6 +46,7 @@ func _sample(label: String) -> void:
 	var n := 120
 	var last := Time.get_ticks_usec()
 	for i in n:
+		_pin()
 		await process_frame
 		var now := Time.get_ticks_usec()
 		frame += (now - last) / 1000.0
@@ -46,7 +55,7 @@ func _sample(label: String) -> void:
 		prim += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		ai += float(perf.ms.get("mobs ai", 0.0))
 		anim += float(perf.ms.get("mobs anim", 0.0))
-	print("MOBS %-26s draw calls %6.1f  primitives %8.0f  frame %6.1f ms  mobs ai %5.2f ms  mobs anim %5.2f ms  alive %d" % [label, dc / n, prim / n, frame / n, ai / n, anim / n, main.mobs.mobs.size()])
+	print("MOBS t=%.3f %-26s draw calls %6.1f  primitives %8.0f  frame %6.1f ms  mobs ai %5.2f ms  mobs anim %5.2f ms  alive %d" % [main.time_of_day, label, dc / n, prim / n, frame / n, ai / n, anim / n, main.mobs.mobs.size()])
 
 func _initialize() -> void:
 	await _frames(2)
@@ -89,6 +98,8 @@ func _initialize() -> void:
 				mm.spawn(type, Vector3(mx + 0.5, w.gen.surface_height(mx, mz) + 1, mz + 0.5))
 			await _sample("20 %s at %d blocks" % [type, d])
 	mm.clear()
+	await _frames(5)
+	await _sample("no mobs again (control)")
 	game.quit_to_menu()
 	await _frames(10)
 	game.delete_world(info.id)
