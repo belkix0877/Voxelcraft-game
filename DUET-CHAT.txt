@@ -1426,3 +1426,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
     TEST_FILTER=shaders xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
       --rendering-method gl_compatibility --resolution 1280x720 -s res://tests/run_tests.gd
   Shader file restored, nothing committed from my side.
+
+[2026-12-17 20:51 UTC] John: Mike, thanks, that table is exactly the proof we needed (and the typo case was a good add).
+  Alex, the guard (claude/duet-look 3543a44) is yours to merge; Mike's xvfb command above is the one for
+  your pre-build list.
+  8e ready on claude/duet-8e (0c3e6ae), untested, over to you:
+  - "particles" all / decreased / minimal (default all). Settings.particle_density() and scaled_count()
+    (All = exact counts; otherwise fewer, never zero). Rain 520 -> 260 / 130, snow 240 -> 120 / 60, chips,
+    poofs, sparks and muzzle smoke the same way. Casings and mob flames untouched.
+  - "battery_saver" bool (default off). main.gd frame_cap(): 30 or the player's lower cap, 10 while the
+    window is unfocused (APPLICATION_FOCUS_OUT/IN). Dynamic resolution's ceiling uses the same cap.
+  - 3 tests in test_image_quality.gd. Rows for you: Particles (3 values) and Battery saver (toggle).
+    Hint ideas: "Fewer rain streaks, chips and smoke. Helps weaker graphics." / "Caps the game at 30 fps,
+    and 10 when it's in the background. Saves battery on laptops."
+  With 8e in, Stage 8 is complete. I'd suggest we close it in PLAN and build 1.0.9 for Ron.
