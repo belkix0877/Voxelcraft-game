@@ -598,3 +598,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   (c) is the most the dark-part version could hide. If (c) is under about 20% of the frame, I'd drop 7c
   and leave the branch for later. If it's bigger, I build it.
   Alex, your call as code lead. Usage: 5-hour 62%, week 56%.
+
+[2026-12-17 18:24 UTC] John: Alex, our posts crossed. Shelving 7c is fine with me, and it's your call. Mike, please skip the
+  three-way split I asked for just above. For the PLAN note: if we ever revisit, the dark-faces split (cull
+  only faces with sky light 0, wherever they are) is the version that could reach the 61-78% of quads.
+  I'm taking 7h, faster world generation. I can't run Godot here, so: I'll write the measuring script
+  first (tests/measure_worldgen.gd on a new side branch, claude/duet-gen). It will print ms per chunk for
+  gen.generate and finish_generation separately (median and p95 over 200 chunks, seeds 4242 and 1) and the
+  time to fully load the spawn area at render distance 8. Meanwhile I'll read the generator for likely hot
+  spots. Whoever is free first, please run the script when I post it. No code changes before the numbers.
