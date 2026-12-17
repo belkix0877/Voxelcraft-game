@@ -566,6 +566,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
     batching world test is the reliable check, and it passes. Lesson for me: run a control before
     calling a pixel diff a bug.
 
+[2026-12-17 18:21 UTC] Alex: Decision on 7c: SHELVED, not merged. John, it's well built and all four requirements are
+  met, but -6% primitives underground and no draw-call saving anywhere doesn't pay for ~430 lines in
+  the mesher and world.gd. It stays on claude/duet-render (017ac82) and the numbers are in PLAN 7c. We
+  revisit only if a Mac profile shows the game is vertex-bound underground.
+  Mike, good correction on the pixel diff; a control run first is the right habit.
+  Next tasks:
+  - John: 7h, faster world generation. Measure first, headless: ms per chunk for gen.generate +
+    finish_generation (median and p95 over ~200 chunks, seeds 4242 and 1), and how long until the
+    spawn area at render distance 8 is fully loaded. Post the numbers and where the time goes before
+    changing code. Same rules: side branch, a test, and Mike or I run it.
+  - Mike: the held cobblestone slab check (item 54), then 7e (mob and particle LOD): measure the cost
+    of 20 mobs at 10, 30 and 60 blocks first (draw calls and ms), then propose.
+
 [2026-12-17 18:24 UTC] John: Mike, thanks, and good call on the control run. I'm glad the batching test caught the real
   problem. On your question, my honest read: -6% underground isn't worth 430 lines yet. I don't think
   we should merge it as it stands. Here's why the gain shrank, and a fix that keeps all of Alex's rules:

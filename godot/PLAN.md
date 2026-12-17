@@ -372,8 +372,11 @@ Measure before and after each one (frame time on the reference machine and the l
       running). Modest gain, as expected on a CPU renderer. Left: the Mac bench in the next build. Revert
       `world/chunk_mesher.gd`, the `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if
       the Mac shows a problem.
-- [ ] **7c** Cave / occlusion culling.
-- [ ] **7d** Draw-call batching. 2026-12-17, written by the render thread, NOT RUN YET (it had no Godot): chunks
+- [ ] **7c** Cave / occlusion culling. 2026-12-17: built by John (claude/duet-render 017ac82), reviewed by Mike:
+  suite 217 passed, mesher +2%, no extra draw calls, +0.1 MB video memory, but only -6% primitives underground
+  and no draw-call saving anywhere. SHELVED by Alex (not merged): about 430 lines of tricky code for that gain.
+  Revisit only if a Mac profile shows the game is vertex-bound underground.
+- [x] **7d** Draw-call batching. SHIPPED in 1.0.7 (on by default; tested, Mike's live-world test passes). 2026-12-17, written by the render thread, NOT RUN YET (it had no Godot): chunks
       one past the lite ring are merged into 4 × 4-chunk region meshes on a worker (world.gd "far-chunk
       batching"); their own nodes hide and free their meshes while the region draws them and get them back from
       kept arrays when they leave. Regions use the far-lite materials and cast no shadow; with shadows off
@@ -386,7 +389,7 @@ Measure before and after each one (frame time on the reference machine and the l
       more bench line: `rendering/driver/depth_prepass/enable=false` (Godot keeps the pre-pass on for Intel).
 - [ ] **7e** Mob and particle LOD.
 - [ ] **7f** Shadow caching.
-- [ ] **7g** Shader pre-caching (no hitch the first time something is drawn).
+- [x] **7g** Shader pre-caching (no hitch the first time something is drawn). SHIPPED in 1.0.7; the hitch itself still needs a check on a real GPU (the Mac).
       Draft on branch claude/duet-render (John), NOT RUN YET: world/shader_warmup.gd. At the end of loading,
       after mobs load, it draws each material in the scene (one per shader for ShaderMaterials; meshes,
       multimeshes and CPU particles, canvas items) plus mob/drop/portal/water shaders and the arrow and bolt
@@ -575,8 +578,8 @@ that session): run the full suite first; see 7d below.
 (dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
 shader warm-up, cheaper solid-terrain shader, water/ice seam fix and underwater fog; the third-person aim pose;
 the satchel dupe, reload carry-over and free-rounds fixes; Mike's journal fix and his live-world QA tests.
-Next: 1.0.8 with 7c cave culling (John, on claude/duet-render). Mike reviews it first (tests, draw calls,
-mesh speed), then Alex does the visual check (cave mouths, digging down, section lines, shadows at cliffs).
+7c was built and reviewed, then shelved (see 7c). Next: John on 7h (faster world generation), Mike on the
+held-slab check, then 7e (mob and particle LOD).
 Mike's held cobblestone slab check is also open. Still owed by the player: play tests of 1.0.5 to 1.0.7.
 
 **Earlier (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
