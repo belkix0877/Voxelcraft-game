@@ -38,7 +38,7 @@ const ACTIONS := [
 	["attack", "Break / attack", "mouse:1"], ["use", "Place / use", "mouse:2"], ["pick", "Pick block", "mouse:3"],
 	["inventory", "Inventory", "E"], ["drop", "Drop item", "Q"], ["perspective", "Change view", "F5"],
 	["reload", "Reload gun", "R"], ["inspect", "Inspect gun", "V"],
-	["map", "Map", "M"], ["waypoint", "Add a waypoint here", "B"], ["minimap_zoom_in", "Minimap zoom in", "Equal"], ["minimap_zoom_out", "Minimap zoom out", "Minus"],
+	["map", "Map", "M"], ["journal", "Field journal", "J"], ["waypoint", "Add a waypoint here", "B"], ["minimap_zoom_in", "Minimap zoom in", "Equal"], ["minimap_zoom_out", "Minimap zoom out", "Minus"],
 	["hide_hud", "Hide interface", "F1"], ["screenshot", "Screenshot", "F2"], ["debug", "Debug info", "F3"], ["fly", "Toggle flying (creative)", "F"],
 	["hotbar_1", "Hotbar 1", "1"], ["hotbar_2", "Hotbar 2", "2"], ["hotbar_3", "Hotbar 3", "3"], ["hotbar_4", "Hotbar 4", "4"], ["hotbar_5", "Hotbar 5", "5"],
 	["hotbar_6", "Hotbar 6", "6"], ["hotbar_7", "Hotbar 7", "7"], ["hotbar_8", "Hotbar 8", "8"], ["hotbar_9", "Hotbar 9", "9"],
@@ -52,7 +52,7 @@ const PAD_ACTIONS := [
 	["hotbar_prev", "Previous hotbar slot", "joy:9"], ["hotbar_next", "Next hotbar slot", "joy:10"],
 	["inventory", "Inventory", "joy:3"], ["reload", "Reload gun", "joy:2"], ["inspect", "Inspect gun", "joy:14"],
 	["drop", "Drop item (hold: the stack)", "joy:12"], ["perspective", "Change view", "joy:11"], ["pick", "Pick block", "joy:13"],
-	["map", "Map", "joy:4"], ["waypoint", "Add a waypoint here", "joy:8"],
+	["map", "Map", "joy:4"], ["waypoint", "Add a waypoint here", "joy:8"], ["journal", "Field journal", "joy:15"],
 ]
 
 var values := {}

@@ -736,6 +736,7 @@ func _put(s: Dictionary, p: Vector3i, id: int, meta: int) -> bool:
 		return false
 	Events.emit_event("player_swing", {})
 	Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+	Events.emit_event("block_placed", {"id": id, "pos": p})
 	if not creative():
 		s.count = int(s.count) - 1
 		if int(s.count) <= 0:

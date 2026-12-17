@@ -22,6 +22,7 @@ const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const MapScript := preload("res://ui/map_screen.gd")
+const JournalScreen := preload("res://ui/journal_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
@@ -84,6 +85,7 @@ var create_panel: Control          # scaled down to fit short windows at large G
 # container screens and death
 var container: ContainerScript
 var map_screen: MapScript
+var journal_screen: JournalScreen      # the Field Journal (J; "open_journal" from world/journal.gd)
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
@@ -143,6 +145,9 @@ func _ready() -> void:
 	map_screen = MapScript.new()
 	map_screen.close_requested.connect(close_map)
 	_add_screen("map", map_screen)
+	journal_screen = JournalScreen.new()
+	journal_screen.close_requested.connect(close_journal)
+	_add_screen("journal", journal_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -174,6 +179,7 @@ func _ready() -> void:
 	_listen("player_hurt", func(d: Dictionary) -> void: hud.on_hurt(d))
 	_listen("open_container", open_container)
 	_listen("open_map", open_map)
+	_listen("open_journal", open_journal)
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
 		hud.set_nav(nav)
@@ -313,7 +319,7 @@ func _update_layers() -> void:
 	backdrop.visible = show_backdrop and menu_state
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
-	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map"
+	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
@@ -360,6 +366,8 @@ func _enter_state(to: int) -> void:
 		_finish_close()
 	if to != Game.State.INVENTORY and map_screen.is_open:
 		map_screen.close()
+	if to != Game.State.INVENTORY and journal_screen.is_open:
+		journal_screen.close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -369,7 +377,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else []))
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else [])))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -421,6 +429,10 @@ func handle_pad_button(b: int) -> bool:
 			if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
 				settings.cycle_tab(-1 if b == JOY_BUTTON_LEFT_SHOULDER else 1)
 				return true
+		"journal":
+			if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
+				journal_screen.cycle_chapter(-1 if b == JOY_BUTTON_LEFT_SHOULDER else 1)
+				return true
 		"worlds":
 			if b == JOY_BUTTON_X and selected_world >= 0:
 				W.click()
@@ -454,6 +466,7 @@ func default_focus(id: String) -> Control:
 		"pause": return pause_resume
 		"settings": return SettingsScript.first_focusable(settings.pages[settings.tabs.current_tab])
 		"death": return death.respawn_button if death.buttons_enabled() else null
+		"journal": return journal_screen.default_focus()
 	return null
 
 ## gives the focus to the screen's default control, unless something on it already has it
@@ -494,6 +507,7 @@ func _pad_bar_text(top: String) -> String:
 				return "Press the new button    {pause} Cancel"
 			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
 		"death": return "{accept} Select"
+		"journal": return "{accept} Select    {tab_prev}{tab_next} Chapters    {back} Close"
 		"map": return "{accept} Drag    {pad_x} Waypoint    {pad_y} Find me    {tab_prev}{tab_next} Zoom    {back} Close"
 	return ""
 
@@ -539,6 +553,8 @@ func handle_escape() -> bool:
 				close_container()
 			elif map_screen.is_open:
 				close_map()
+			elif journal_screen.is_open:
+				close_journal()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -1011,6 +1027,26 @@ func close_map() -> void:
 		return
 	map_screen.close()
 	if current_screen() == "map":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
+
+## the Field Journal ("open_journal" from the world's journal: J while playing)
+func open_journal(d: Dictionary) -> void:
+	var j = d.get("journal")
+	if j == null or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open:
+		return
+	journal_screen.open(j)
+	_set_stack(["journal"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_journal() -> void:
+	if not journal_screen.is_open:
+		return
+	journal_screen.close()
+	if current_screen() == "journal":
 		_set_stack([])
 	if Game.state == Game.State.INVENTORY:
 		Game.set_state(Game.State.PLAYING)

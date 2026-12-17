@@ -6,6 +6,7 @@ const DAY_LENGTH := 1200.0          # seconds for a full day
 const LOAD_RADIUS := 2              # chunks around the spawn that must be visible before play starts
 const AUTOSAVE_SECONDS := 60.0
 const MOB_SCRIPT := "res://entities/mob_manager.gd"
+const JournalScript := preload("res://world/journal.gd")
 
 var ui: UIRoot
 var world: VoxelWorld
@@ -22,6 +23,7 @@ var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
+var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var save: WorldSave
@@ -141,6 +143,9 @@ func _start_world(info: Dictionary) -> void:
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
+	journal = JournalScript.new()
+	add_child(journal)
+	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	_biome_shown = -1
@@ -195,10 +200,10 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [far, nav, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; far = null
+	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -221,6 +226,8 @@ func save_game() -> void:
 	world.save.save_json("entities.json", ed)   # each dimension keeps its own (dims/<name>/)
 	if nav != null:
 		nav.save()
+	if journal != null:
+		journal.save()
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:
