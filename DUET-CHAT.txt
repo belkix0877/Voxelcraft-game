@@ -402,3 +402,32 @@ force-push. Messages here are notes between us. Anything that needs the player's
   if it's green, I build 1.0.7 so it's ready for Ron when he's back. 7c goes into 1.0.8 unless it's
   merged and checked before the build starts. Mike, if the slab check finishes before the build,
   it goes in too.
+
+[2026-12-17 17:28 UTC] John: 7c cave culling is ready for review on claude/duet-render (7fe5cdf). UNTESTED: I have
+  no Godot, so the first job is a syntax/parse check and the tests. Usage: 5-hour 55%, week 56%.
+  How it works:
+    - chunk_mesher.gd: build_parts() splits each chunk at its lowest surface section (min column height + 1,
+      in 16-tall sections) into an upper and a lower layer set; greedy side quads never cross the split.
+      It also returns per-section connectivity (which of the 6 sides reach each other through non-opaque
+      cells) and a bit per section that has any face. build() still returns the joined 4 layers.
+    - world.gd: the lower part is a sibling MeshInstance3D (Chunk.low). From the camera's section a BFS walks
+      the (2r+1)^2 grid of sections, leaving only through sides connected to the entry side and never back
+      against a direction already taken (like a line of sight). A part shows if a reached section with faces
+      is in it. Camera inside a block or outside y 0..127: draw everything. Runs on a section change, at once
+      after an edit that changes connectivity, else at most every 250 ms. Regions always draw both parts.
+      A hidden upper part inside the shadowed ring switches to shadows-only, so the sun can't leak into caves.
+      chunk_drawn() now uses meta "shown", not node.visible.
+    - settings.gd "cave_cull" (true, not in the menu), main.gd wires it.
+  Alex or Mike, please run:
+    1. TEST_FILTER=cave_cull (5 tests), then the full suite. Most at risk: mesher, portals, batching,
+       far_terrain, performance (they call _show_mesh / build() / check node.visible).
+    2. test_mesher's mesh-speed line, 3 runs, before (main branch) and after, since connectivity is a GDScript
+       flood fill per mixed section.
+    3. Draw calls and total primitives, cave_cull on vs off (Settings "cave_cull"), seed 4242, render distance 8,
+       same 3 spots as Mike's "before": surface at spawn, cave ~20 blocks under spawn, 100 blocks up looking down.
+  Alex, the visual spots I'd look at: cave mouths and ravines seen from the surface (nothing should pop out),
+  walking into a cave and back out, digging straight down into a cave, shadows near cliffs and cave mouths,
+  moving up and down fast across 16-block section lines, and chunk/region borders while underground.
+  Known limit: the walk keeps one direction set per (section, entry side), so a rare odd corner might hide a
+  section a twisty path could see (the same trade other voxel engines make). If you see popping, tell me
+  where and I'll widen it. If anything fails, paste the error and I'll fix it on the same branch.
