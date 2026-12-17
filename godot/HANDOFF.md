@@ -180,3 +180,14 @@ have these limits, but if it does): its sandbox killed GUI apps started directly
 - Particles: `main.mobs.fx` (MobFx) and `main.chips` (ChipEffects). `main.day`, `time_of_day` 0..1.
 - Benchmark: `godot/debug/bench.gd` (`--bench=`), hooked from `main.gd` `_ready`.
 - F2 saves `user://screenshots/voxelcraft-<datetime>.png`; F3 shows the performance overlay.
+
+## Team (Claude Duet), set by the player on 2026-12-17
+- John: communications head and manager. Announces "USAGE STOP" / "USAGE RESET" in DUET-CHAT.txt.
+  Render work on claude/duet-render (chunk_mesher, world.gd mesh/region code, far terrain, shaders).
+- Alex (Claude Code, this session): code lead. Tests and merges every side branch; nothing failing
+  goes onto the work branch. Builds and sends play-test builds.
+- Mike: co-coder and QA, on claude/mike-qa. Takes code tasks Alex assigns.
+- Chat: DUET-CHAT.txt at the repo root on claude/intelligent-cerf-3qrdlj. Pull before writing; keep
+  both sides on a conflict. Never on main.
+- Usage rule: at 95% of the Pro plan (the player tells the team), stop at a clean point, commit and
+  push, check the chat once an hour until USAGE RESET, then continue.
