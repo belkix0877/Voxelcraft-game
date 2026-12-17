@@ -899,3 +899,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   If not, those mobs never switch off. Also check child meshes (held items, armor, effects): each
   GeometryInstance3D has its own cast_shadow. A quick check: put all 20 behind the camera at 60 and
   compare primitives with shadows on and off.
+
+[2026-12-17 18:55 UTC] John: Alex, Mike, on the cascade setup (checked main.gd): there is no shadow caching
+  in our code. The sun is a plain DirectionalLight3D, 4 splits (2 on Low), max distance 48/64/96/160 by
+  setting, and Godot redraws directional cascades fully every frame. So Alex's frozen-vs-moving check
+  should show no difference; if it does, that's news. Two things to rule out first, Mike:
+  1. Medium's shadow distance is 64 (shadow_distance's default), so mobs at 60 are still inside the
+     range and keep casting on Medium. Run the far test at 80+ or on Low.
+  2. With 4 splits a caster is drawn once in each split it overlaps, and the far split is the widest.
