@@ -11,6 +11,7 @@ const MOB_SCRIPT := "res://entities/mob_manager.gd"
 const JournalScript := preload("res://world/journal.gd")
 
 var ui: UIRoot
+var sharpen: SharpenLayer       # 8a: the OpenGL sharpen pass (world/sharpen_layer.gd)
 var world: VoxelWorld
 var player: Player
 var interaction: Interaction
@@ -47,6 +48,8 @@ func _ready() -> void:
 	_fit_window_to_dpi()
 	ui = UIRoot.new()
 	add_child(ui)
+	sharpen = SharpenLayer.new()
+	add_child(sharpen)
 	Events.on("play_world", _on_play_world)
 	Events.on("quit_to_menu", _on_quit_to_menu)
 	Events.on("setting_changed", _on_setting_changed)
@@ -91,6 +94,7 @@ func _start_world(info: Dictionary) -> void:
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
 	world.texture_filter = String(Settings.get_value("texture_filter"))
+	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
 	Settings.apply_anisotropy(get_viewport())
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
@@ -481,7 +485,7 @@ func _update_sky() -> void:
 
 # ── settings ──
 func _apply_all_settings() -> void:
-	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness"]:
+	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing"]:
 		_apply_setting(k)
 
 ## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
@@ -494,7 +498,35 @@ func _apply_render_scale() -> void:
 	var lower := screen_scale >= (2.0 if OS.get_name() == "Windows" else 1.01)
 	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or not lower else 1.0 / screen_scale
 	var s := float(Settings.get_value("render_scale")) * _dpi_factor * _dyn_scale
-	get_viewport().scaling_3d_scale = clampf(s, 0.25, 1.0)
+	var vp := get_viewport()
+	vp.scaling_3d_scale = clampf(s, 0.25, 1.0)
+	_apply_sharpen()
+
+## 8a: while the 3D image is drawn below the window's resolution, sharpen it as it is scaled up: FSR 1 on
+## Forward+ (Vulkan, DirectX 12, Metal), the sharpen pass on OpenGL, which has no FSR. Off, or at 100%, the
+## plain bilinear scaling of the project settings, as before 8a.
+func _apply_sharpen() -> void:
+	var vp := get_viewport()
+	var on := bool(Settings.get_value("sharpen"))
+	var below := vp.scaling_3d_scale < 0.999
+	if not Settings.opengl_srgb:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if on and below else int(ProjectSettings.get_setting("rendering/scaling_3d/mode", 0))
+		vp.fsr_sharpness = FSR_SHARPNESS
+	if sharpen:
+		sharpen.update(on and Settings.opengl_srgb, vp.scaling_3d_scale)
+
+## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
+const FSR_SHARPNESS := 0.2
+
+## 8c: the anti-aliasing setting on the viewport, limited to what this renderer has (Settings.aa_choices)
+func _apply_aa() -> void:
+	var vp := get_viewport()
+	var v := Settings.effective_aa(String(Settings.get_value("anti_aliasing")), Settings.opengl_srgb)
+	vp.msaa_3d = Viewport.MSAA_2X if v == "msaa2" else (Viewport.MSAA_4X if v == "msaa4" else Viewport.MSAA_DISABLED)
+	if not Settings.opengl_srgb:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.use_taa = false   # TAA isn't offered (see Settings.aa_choices); this clears it if something set it
+	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
 func _update_dynamic_resolution(dt: float) -> void:
@@ -581,6 +613,10 @@ func _apply_setting(key: String) -> void:
 				env.environment.glow_enabled = bool(v)
 				env.environment.glow_intensity = 0.4
 				env.environment.glow_bloom = 0.05
+		"anti_aliasing":
+			_apply_aa()
+		"sharpen":
+			_apply_sharpen()
 		"render_scale", "hidpi_3d", "dynamic_resolution":
 			if key == "dynamic_resolution" and not v:
 				_dyn_scale = 1.0

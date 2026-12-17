@@ -14,6 +14,8 @@ const DEFAULTS := {
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
 	"texture_filter": "crisp",  # crisp | balanced | smooth (8b; world.set_texture_filter)
 	"anisotropy": "off",  # off | 4x | 8x | 16x (8b; for Balanced and Smooth; see set_anisotropy_override)
+	"sharpen": false,  # 8a: sharpen the 3D image while it's drawn below the window's resolution (FSR 1 / sharpen pass)
+	"anti_aliasing": "off",  # 8c: off | msaa2 | msaa4 | fxaa (only what the renderer has: aa_choices)
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
 	# controller (see autoload/pad.gd)
@@ -552,6 +554,24 @@ func set_graphics_api(api: String) -> bool:
 		for k in ["", ".macos", ".windows"]:
 			cfg.set_value("rendering", "rendering_device/driver" + k, driver)
 	return _save_override(cfg)
+
+# ── anti-aliasing (8c) ──
+## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
+## and Metal (Forward+) also have FXAA and TAA
+static func aa_choices(compat: bool) -> Array:
+	var out := [["off", "Off"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]]
+	if not compat:
+		out.append(["fxaa", "FXAA (fast, softer)"])
+	# No TAA: Godot's motion vectors don't follow vertex-shader motion, so waving leaves and plants would smear,
+	# and moving pixel art (mobs, the held item, falling blocks) ghosts. A saved "taa" acts as Off.
+	return out
+
+## a stored choice the running renderer doesn't have (TAA saved on Vulkan, then started on OpenGL) acts as Off
+static func effective_aa(value: String, compat: bool) -> String:
+	for c in aa_choices(compat):
+		if c[0] == value:
+			return value
+	return "off"
 
 # ── anisotropic filtering (8b) ──
 ## Godot 4.3 reads the anisotropic level once, at startup, from the project settings. So the level goes in the

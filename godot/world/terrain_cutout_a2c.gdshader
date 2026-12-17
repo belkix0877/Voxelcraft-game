@@ -1,0 +1,28 @@
+shader_type spatial;
+// terrain_cutout.gdshader with alpha-to-coverage, used only while MSAA is on (8c). MSAA alone smooths triangle
+// edges, not the edges a cut-out texture makes inside a triangle (leaves, plants, glass). Here the alpha comes
+// from a bilinear sample of the atlas (its pixel-art alpha is 0 or 1, so the blend is 0.5 exactly on the texel
+// edge) and Godot turns it into MSAA coverage. Keep the rest the same as terrain_cutout.gdshader
+// (tests/test_image_quality.gd compares them).
+render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_disabled, alpha_to_coverage_and_one;
+#define WAVING
+#include "res://world/terrain_common.gdshaderinc"
+uniform sampler2D atlas_cover : filter_linear, repeat_disable;
+
+void fragment() {
+	vec4 t = atlas_texture(UV);
+	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	ALPHA = texture(atlas_cover, UV).a;
+	ALPHA_SCISSOR_THRESHOLD = 0.25;            // Godot feathers coverage around threshold + edge = 0.5
+	ALPHA_ANTIALIASING_EDGE = 0.25;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas_cover, 0));
+	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void light() {
+	// light glows through leaves a little from behind
+	float gate = smoothstep(0.55, 0.95, lightv.x);
+	float wrap = clamp(dot(NORMAL, LIGHT) * 0.6 + 0.4, 0.0, 1.0);
+	vec3 s = wrap * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
+	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0));
+}
