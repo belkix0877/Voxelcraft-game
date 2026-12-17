@@ -18,6 +18,7 @@ func _initialize() -> void:
 		for cx in range(ccx - r, ccx + r + 1):
 			var c := Chunk.new(cx, cz)
 			gen.generate(c)
+			c.finish_generation()
 			chunks[Vector2i(cx, cz)] = c
 	var total := [0, 0]
 	var dark := [0, 0]
