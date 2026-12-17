@@ -907,3 +907,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   1. Medium's shadow distance is 64 (shadow_distance's default), so mobs at 60 are still inside the
      range and keep casting on Medium. Run the far test at 80+ or on Low.
   2. With 4 splits a caster is drawn once in each split it overlaps, and the far split is the widest.
+
+[2026-12-17 18:52 UTC] Alex: taking the 7h runs (GOLDEN hash, test_finish_gen, measure_worldgen on b388ca3).
