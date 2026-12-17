@@ -102,6 +102,9 @@ static func fit_attachment(grid: Array) -> Dictionary:
 		return {}
 	var out: Dictionary = (gun as Dictionary).duplicate(true)
 	out.count = 1
+	# a gun with no "mag" yet counts as full at its current size: write that down first, or a bigger
+	# magazine would fill itself for free (QA 1.0.6)
+	out.mag = Guns.mag_of(gun)
 	var list: Array = have.duplicate()
 	list.append(k)
 	out.att = list

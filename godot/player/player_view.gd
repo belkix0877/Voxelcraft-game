@@ -78,6 +78,10 @@ class Proxy:
 	var hurt := 0.0
 	var burn := 0.0
 	var holding := false
+	var aim := 0.0         # 0..1: raising a gun to aim, or drawing a bow (arms come up to the eye line)
+	var aim_pitch := 0.0   # where the eyes point (radians, + up), so the arms follow it while aiming
+
+const TP_GUN_BASE := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, PI), Vector3(0, -0.56, 0.02))
 
 var hide_fp := false           # F1 (hide interface) also hides the first-person arm and item, for clean screenshots
 
@@ -185,7 +189,7 @@ func _build_gun(id: int, att: Array) -> void:
 	_tp_gun = Node3D.new()
 	_tp_attach.add_child(_tp_gun)
 	# web: the gun sits in the right fist, barrel forward
-	_tp_gun.transform = Transform3D(Basis.IDENTITY, Vector3(0, -0.56, 0.02)) * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, PI), Vector3.ZERO)
+	_tp_gun.transform = TP_GUN_BASE
 	var g := GunModel.meshes(id)
 	for tag in ["body", "mag", "pump"]:
 		if g[tag] != null:
@@ -429,9 +433,11 @@ func _pose_weapon() -> void:
 		return
 	elif weapons.holding_bow():
 		_fp_item.visible = true
-		var dr := weapons.draw
-		tf.origin += Vector3(-0.03 * dr, 0.02 * dr, 0.035 * dr)
-		tf.basis = Basis(Vector3.BACK, -dr * 0.5) * tf.basis
+		# drawing: the bow comes up and in toward the eye and tilts, with a slight tremble at full draw
+		var dr := _ease(weapons.draw)
+		var tremble := sin(Time.get_ticks_msec() * 0.045) * 0.0025 * smoothstep(0.85, 1.0, weapons.draw)
+		tf.origin += Vector3(-0.07 * dr, 0.05 * dr + tremble, 0.1 * dr)
+		tf.basis = Basis(Vector3.BACK, -dr * 0.6) * Basis(Vector3.UP, dr * 0.25) * tf.basis
 		_fp_arm.visible = true
 	else:
 		_fp_arm.visible = true
@@ -538,4 +544,18 @@ func _pose_body(dt: float) -> void:
 	_proxy.attack_anim = maxf(0.0, _proxy.attack_anim - dt * 3.0)
 	_proxy.hurt = _hurt
 	_proxy.burn = 1.0 if (survival != null and survival.on_fire()) else 0.0
+	# third person: raise the gun to the eye when aiming, bring the bow up while drawing
+	var want_aim := 0.0
+	if weapons != null and not riding:
+		if Guns.is_gun(interaction.held()):
+			want_aim = maxf(weapons.ads, 0.35)   # a gun is carried half raised, all the way up when aiming
+		elif weapons.holding_bow():
+			want_aim = weapons.draw
+	_proxy.aim += (want_aim - _proxy.aim) * minf(1.0, dt * 12.0)
+	_proxy.aim_pitch = player.pitch
+	if _tp_gun != null:
+		# the arm swings up to point forward, so the gun turns in the hand to keep the barrel along the arm
+		var tf := TP_GUN_BASE
+		tf.basis = Basis(Vector3.RIGHT, PI * 0.5 * _proxy.aim) * tf.basis
+		_tp_gun.transform = tf
 	_body.animate(_proxy, dt)

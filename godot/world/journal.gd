@@ -264,6 +264,16 @@ func _announce(qs: Array) -> void:
 	Events.emit_event("journal_changed", {})
 
 ## collect and waypoint tasks count what you have right now (the best so far sticks)
+## how many of the items the player carries: the inventory plus what's inside satchels in it
+static func carried(i: Inventory, ids: Array) -> int:
+	var n := i.count(ids)
+	for st in i.slots:
+		if st is Dictionary and st.get("bag") is Array:
+			for inner in st.bag:
+				if inner is Dictionary and ids.has(int(inner.id)):
+					n += int(inner.count)
+	return n
+
 func _count_held() -> void:
 	for q in all_quests():
 		var id := String(q.id)
@@ -276,7 +286,7 @@ func _count_held() -> void:
 			match String(t.get("kind", "")):
 				"collect":
 					if inv != null:
-						have = inv.count(ids_of(t.get("item", "")))
+						have = carried(inv, ids_of(t.get("item", "")))
 				"waypoint":
 					if nav != null and nav.get("waypoints") != null:
 						have = nav.waypoints.list.size()

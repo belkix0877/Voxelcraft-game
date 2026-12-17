@@ -277,6 +277,13 @@ func animate(m, dt: float) -> void:
 					var hold := -0.3 if (right and bool(m.holding)) else 0.0
 					var hit_swing := -sin(attack * PI) * 1.3 if right else 0.0
 					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+					var aim: float = m.get("aim") if m.get("aim") != null else 0.0
+					if aim > 0.01:
+						# aiming: both arms up to the eye line, following the look up and down, the left hand
+						# reaching across to support the gun or hold the bow
+						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
+						var up := Quaternion(Vector3.UP, 0.12 if right else -0.45) * Quaternion(Vector3.RIGHT, -PI * 0.5 - ap)
+						q = q.slerp(up, clampf(aim, 0.0, 1.0))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 			"tail":

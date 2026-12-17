@@ -126,6 +126,12 @@ static func copy_with(s: Dictionary, n: int) -> Dictionary:
 	c.count = n
 	return c
 
+## the satchel whose window this is: it stays put while open (moving it copied its bag, so the window kept
+## filling the old copy and the items were doubled — QA 1.0.6)
+func locked(st) -> bool:
+	return st is Dictionary and kind == "chest" and bool(data.get("satchel", false)) and st.get("bag") is Array \
+		and is_same(st.bag, data.slots)
+
 # ── clicks ──
 ## a plain left or right click on a slot (no shift); returns true if anything changed
 func click(r: Dictionary, button: int) -> bool:
@@ -140,6 +146,8 @@ func click(r: Dictionary, button: int) -> bool:
 	if k == "out":
 		return take_result(false)
 	var st = get_slot(r)
+	if locked(st):
+		return false
 	var take_only := k == "furnace" and int(r.i) == 2
 	if button == RIGHT:
 		if cursor == null:
@@ -303,7 +311,7 @@ func shift_click(r: Dictionary) -> bool:
 	if k == "trash":
 		return false
 	var st = get_slot(r)
-	if st == null:
+	if st == null or locked(st):
 		return false
 	var before := int(st.count)
 	var left := before
@@ -383,6 +391,8 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 	if not SWAP_KINDS.has(k):
 		return false   # trade icons, the recipe book and the bin hold no real slot
 	var hot = inv.slots[n]
+	if locked(hot) or (k == "inv" and locked(get_slot(r))):
+		return false
 	if k == "out":
 		if hot != null or result.is_empty():
 			return false
@@ -625,7 +635,7 @@ func drop_from_slot(r: Dictionary, all: bool):
 	if not (k in ["inv", "armor", "grid", "chest", "furnace"]):
 		return null
 	var st = get_slot(r)
-	if st == null:
+	if st == null or locked(st):
 		return null
 	if all or int(st.count) <= 1:
 		set_slot(r, null)

@@ -27,6 +27,7 @@ var spread := 0.0
 var flash := 0.0
 var pump := 0.0
 var _last_id := 0
+var _last_stack = null        # the gun stack in hand: a reload belongs to that gun, not to its kind (QA 1.0.6)
 var _trigger := false
 var _flash_light: OmniLight3D
 # bow
@@ -122,12 +123,14 @@ func _update_gun(dt: float) -> void:
 		reload = 0.0
 		inspect = 0.0
 		_last_id = 0
+		_last_stack = null
 		_trigger = false
 		player.zoom = 1.0
 		return
 	var spec := Guns.spec(int(s.id))
-	if _last_id != int(s.id):
+	if _last_id != int(s.id) or not is_same(s, _last_stack):
 		_last_id = int(s.id)
+		_last_stack = s
 		reload = 0.0
 		inspect = 0.0
 		cd = 0.35
