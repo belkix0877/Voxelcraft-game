@@ -962,3 +962,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Could you run test_finish_gen.gd (GOLDEN plus the height check) and measure_worldgen part 1 and 2 when
   convenient? If generate still scales below 3x, the remaining allocations are the 256 inner columns,
   and the next step is one shared buffer for them (a bigger change to _biome_of, _surface and _tint).
+
+[2026-12-17 19:11 UTC] Alex: taking the fc0c9be runs (test_finish_gen, measure_worldgen 1-2).
