@@ -1,0 +1,351 @@
+extends Control
+## The Field Journal screen (J, or the Share button on a controller). Left: the chapters, each with how many
+## of its quests are done. Right: the chosen chapter's quests: icon, title, one line of text, a progress bar
+## for each task ("12 / 16 Oak Log"), the rewards and a Claim button once it is complete. A quest whose
+## earlier quests aren't done yet is dimmed and says which ones ("Finish Timber first").
+## The world keeps running behind it, as with the map. UIRoot opens it on "open_journal" (sent by the
+## world's journal, world/journal.gd) and closes it on J, Escape or B; LB / RB change chapter.
+
+signal close_requested
+
+const UITheme := preload("res://ui/theme.gd")
+const W := preload("res://ui/widgets.gd")
+const ItemIcon := preload("res://ui/item_icon.gd")
+const JournalScript := preload("res://world/journal.gd")
+
+const LEFT_W := 210.0
+
+var journal = null                    # world/journal.gd
+var is_open := false
+var chapter := 0
+var chapter_buttons: Array[Button] = []
+var chapter_list: VBoxContainer
+var heading: Label
+var blurb: Label
+var summary: Label
+var creative_note: Label
+var claim_all_btn: Button
+var quest_scroll: ScrollContainer
+var quest_list: VBoxContainer
+var _group := ButtonGroup.new()
+var _opened_frame := -1
+var _fn_changed := Callable()
+
+func _init() -> void:
+	name = "JournalScreen"
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.065, 0.058, 0.9)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	add_child(margin)
+	var frame := W.panel()
+	margin.add_child(frame)
+	var box := W.vbox(8)
+	frame.add_child(box)
+	# header: title, how far along, Claim all, close
+	var top := W.hbox(10)
+	box.add_child(top)
+	var title := W.label("Field Journal", "HeadingLabel")
+	top.add_child(title)
+	summary = W.label("", "RowSub")
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(summary)
+	claim_all_btn = W.button("Claim all", "PrimaryButton", _claim_all, 36.0)
+	top.add_child(claim_all_btn)
+	var close := W.button("×", "SegButton", func() -> void: close_requested.emit(), 36.0)
+	close.custom_minimum_size.x = 40
+	close.tooltip_text = "Close the journal"
+	top.add_child(close)
+	creative_note = W.label("Quests are tracked in survival. In creative, nothing completes on its own.", "HintLabel")
+	creative_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(creative_note)
+	# body: chapters on the left, quests on the right
+	var body := W.hbox(12)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(body)
+	var left_scroll := ScrollContainer.new()
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.custom_minimum_size.x = LEFT_W
+	left_scroll.follow_focus = true
+	body.add_child(left_scroll)
+	chapter_list = W.vbox(6)
+	chapter_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(chapter_list)
+	var right := W.vbox(6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	heading = W.label("", "RowTitle")
+	right.add_child(heading)
+	blurb = W.label("", "RowSub")
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(blurb)
+	quest_scroll = ScrollContainer.new()
+	quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	quest_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	quest_scroll.follow_focus = true
+	right.add_child(quest_scroll)
+	quest_list = W.vbox(8)
+	quest_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_scroll.add_child(quest_list)
+
+func _enter_tree() -> void:
+	_fn_changed = func(_d: Dictionary) -> void:
+		if is_open:
+			refresh()
+	Events.on("journal_changed", _fn_changed)
+
+func _exit_tree() -> void:
+	Events.off("journal_changed", _fn_changed)
+
+func open(j) -> void:
+	journal = j
+	is_open = true
+	_opened_frame = Engine.get_process_frames()
+	chapter = _first_open_chapter()
+	_build_chapters()
+	refresh()
+
+func close() -> void:
+	is_open = false
+	journal = null
+
+## the first chapter with something still to do or to claim
+func _first_open_chapter() -> int:
+	var cs := JournalScript.chapters()
+	for i in cs.size():
+		for q in cs[i].get("quests", []):
+			var st: String = journal.status(String(q.id)) if journal != null else "active"
+			if st == "done" or st == "active":
+				return i
+	return 0
+
+func _build_chapters() -> void:
+	for c in chapter_list.get_children():
+		chapter_list.remove_child(c)
+		c.queue_free()
+	chapter_buttons.clear()
+	var cs := JournalScript.chapters()
+	for i in cs.size():
+		var c: Dictionary = cs[i]
+		var b := W.button("", "RowButton", select_chapter.bind(i), 52.0)
+		b.toggle_mode = true
+		b.button_group = _group
+		b.clip_contents = true
+		var row := W.hbox(8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 8
+		row.offset_right = -8
+		b.add_child(row)
+		var ic := ItemIcon.new()
+		ic.item_id = JournalScript.item_id(String(c.get("icon", "")))
+		ic.custom_minimum_size = Vector2(26, 26)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var t := W.label(String(c.get("title", "")), "")
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.max_lines_visible = 2
+		t.add_theme_constant_override("line_spacing", -2)
+		row.add_child(t)
+		var n := W.label("", "RowSub", HORIZONTAL_ALIGNMENT_RIGHT)
+		n.name = "Count"
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(n)
+		chapter_list.add_child(b)
+		chapter_buttons.append(b)
+
+func select_chapter(i: int) -> void:
+	var cs := JournalScript.chapters()
+	if cs.is_empty():
+		return
+	chapter = clampi(i, 0, cs.size() - 1)
+	refresh()
+	quest_scroll.scroll_vertical = 0
+
+## LB / RB on a controller
+func cycle_chapter(d: int) -> void:
+	var n := JournalScript.chapters().size()
+	if n == 0:
+		return
+	select_chapter(posmod(chapter + d, n))
+	if Pad.active and chapter < chapter_buttons.size():
+		chapter_buttons[chapter].grab_focus()
+
+func default_focus() -> Control:
+	return chapter_buttons[chapter] if chapter < chapter_buttons.size() else null
+
+func refresh() -> void:
+	if journal == null:
+		return
+	var cs := JournalScript.chapters()
+	var total := 0
+	var finished := 0
+	for i in cs.size():
+		var cnt: Vector2i = journal.chapter_counts(cs[i])
+		total += cnt.y
+		finished += cnt.x
+		if i < chapter_buttons.size():
+			var b := chapter_buttons[i]
+			b.set_pressed_no_signal(i == chapter)
+			(b.find_child("Count", true, false) as Label).text = "%d/%d" % [cnt.x, cnt.y]
+	summary.text = "%d of %d quests done" % [finished, total]
+	var waiting: int = journal.unclaimed()
+	claim_all_btn.visible = waiting > 1
+	claim_all_btn.text = "Claim all (%d)" % waiting
+	creative_note.visible = journal.creative
+	var had_focus := _focus_inside(quest_list)
+	for c in quest_list.get_children():
+		quest_list.remove_child(c)
+		c.queue_free()
+	if cs.is_empty():
+		heading.text = "No quests"
+		blurb.text = ""
+		return
+	var c: Dictionary = cs[chapter]
+	heading.text = String(c.get("title", ""))
+	blurb.text = String(c.get("text", ""))
+	for q in c.get("quests", []):
+		quest_list.add_child(_quest_card(q))
+	if had_focus and Pad.active:
+		default_focus().grab_focus.call_deferred()
+
+func _focus_inside(n: Control) -> bool:
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return f != null and n.is_ancestor_of(f)
+
+func _quest_card(q: Dictionary) -> Control:
+	var id := String(q.id)
+	var st: String = journal.status(id)
+	var card := W.panel("InsetPanel")
+	card.name = "Quest_" + id
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var row := W.hbox(10)
+	card.add_child(row)
+	var ic := ItemIcon.new()
+	ic.item_id = JournalScript.icon_of(q)
+	ic.custom_minimum_size = Vector2(40, 40)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(ic)
+	var mid := W.vbox(4)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(mid)
+	var title := W.label(String(q.get("title", "")), "RowTitle")
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if st == "done":
+		title.add_theme_color_override("font_color", UITheme.OCHRE)
+	mid.add_child(title)
+	var text := W.label(String(q.get("text", "")), "RowSub")
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mid.add_child(text)
+	if st == "locked":
+		var names := []
+		for r in journal.missing_requires(id):
+			names.append(String(JournalScript.quest(r).get("title", r)))
+		var lk := W.label("Finish %s first" % _and_list(names), "RowSub")
+		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lk.add_theme_color_override("font_color", UITheme.EMBER.lightened(0.25))
+		mid.add_child(lk)
+	var tasks: Array = q.get("tasks", [])
+	for i in tasks.size():
+		mid.add_child(_task_row(id, i, tasks[i], st))
+	# rewards and the button
+	var side := W.vbox(6)
+	side.custom_minimum_size.x = 112
+	row.add_child(side)
+	var rl := W.label("Rewards", "SectionLabel")
+	side.add_child(rl)
+	var icons := HFlowContainer.new()
+	icons.add_theme_constant_override("h_separation", 4)
+	icons.add_theme_constant_override("v_separation", 4)
+	icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_child(icons)
+	for r in q.get("rewards", []):
+		icons.add_child(_reward_icon(r))
+	match st:
+		"done":
+			var b := W.button("Claim", "PrimaryButton", func() -> void: journal.claim(id), 34.0)
+			b.name = "Claim"
+			side.add_child(b)
+		"claimed":
+			side.add_child(W.label("Claimed", "RowSub"))
+	if st == "locked":
+		card.modulate = Color(1, 1, 1, 0.5)
+	elif st == "claimed":
+		card.modulate = Color(1, 1, 1, 0.75)
+	return card
+
+func _task_row(id: String, i: int, t: Dictionary, st: String) -> Control:
+	var target := JournalScript.task_target(t)
+	var have: int = target if (st == "done" or st == "claimed") else journal.task_progress(id, i)
+	var box := W.vbox(2)
+	var verb := JournalScript.task_verb(t)
+	var lbl := JournalScript.task_label(t)
+	var l := W.label("%d / %d  %s %s" % [have, target, verb, lbl], "RowSub")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(l)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.min_value = 0
+	bar.max_value = target
+	bar.value = have
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(bar)
+	return box
+
+func _reward_icon(r: Dictionary) -> Control:
+	var id := JournalScript.item_id(String(r.get("item", "")))
+	var n := int(r.get("count", 1))
+	var slot := Panel.new()
+	slot.custom_minimum_size = Vector2(32, 32)
+	slot.mouse_filter = Control.MOUSE_FILTER_PASS
+	slot.tooltip_text = "%d %s" % [n, Data.name_of(id)] if n > 1 else Data.name_of(id)
+	var ic := ItemIcon.new()
+	ic.item_id = id
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ic.offset_left = 3
+	ic.offset_top = 3
+	ic.offset_right = -3
+	ic.offset_bottom = -3
+	slot.add_child(ic)
+	if n > 1:
+		var c := W.label(str(n), "HudSmall", HORIZONTAL_ALIGNMENT_RIGHT)
+		c.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		c.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		c.offset_right = -1
+		c.offset_bottom = 2
+		slot.add_child(c)
+	return slot
+
+static func _and_list(names: Array) -> String:
+	if names.size() <= 1:
+		return "" if names.is_empty() else String(names[0])
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[-1]]
+
+func _claim_all() -> void:
+	if journal != null:
+		journal.claim_all()
+
+func _input(event: InputEvent) -> void:
+	if not is_open or not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.is_action_pressed("journal") and Engine.get_process_frames() != _opened_frame:
+			get_viewport().set_input_as_handled()
+			close_requested.emit()
+	elif event is InputEventJoypadButton and event.pressed:
+		if event.is_action_pressed("journal") and Engine.get_process_frames() != _opened_frame:
+			get_viewport().set_input_as_handled()
+			close_requested.emit()

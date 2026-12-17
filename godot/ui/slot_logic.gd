@@ -243,15 +243,20 @@ func take_result(all: bool) -> bool:
 	var n := int(result.count)
 	if all:
 		var made := 0
+		var items := 0
 		for guard in 256:
 			if result.is_empty() or int(result.id) != id or inv.room(id) < int(result.count):
 				break
+			var per := int(result.count)
 			var left: int = move_into(Crafting.result_stack(result), inv.slots, _inv_order())
 			if left > 0:
 				break
 			Crafting.consume_grid(grid)
 			refresh_result()
 			made += 1
+			items += per
+		if items > 0:
+			_crafted(id, items)
 		return made > 0
 	if cursor == null:
 		cursor = Crafting.result_stack(result)
@@ -261,7 +266,12 @@ func take_result(all: bool) -> bool:
 		return false
 	Crafting.consume_grid(grid)
 	refresh_result()
+	_crafted(id, n)
 	return true
+
+## "item_crafted" {id, count}: the Field Journal counts what you make
+func _crafted(id: int, n: int) -> void:
+	Events.emit_event("item_crafted", {"id": id, "count": n})
 
 # ── shift-click (quick move) ──
 func shift_click(r: Dictionary) -> bool:
@@ -357,6 +367,7 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 			return false
 		inv.slots[n] = Crafting.result_stack(result)
 		Crafting.consume_grid(grid)
+		_crafted(int(inv.slots[n].id), int(inv.slots[n].count))
 		refresh_result()
 		return true
 	if k == "pal":

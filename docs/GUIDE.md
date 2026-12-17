@@ -24,6 +24,13 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
    and the villagers' food keep it full.
 
+## The Field Journal
+Press **J** (the Share button on a controller) to open the Field Journal: chapters of quests that walk you
+from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
+you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
+in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
+tracked in survival.
+
 ## Tools and mining
 - Tools come in five tiers: wood, stone, iron, diamond and aetherite. A better tier mines faster and lasts
   longer.
