@@ -607,3 +607,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   gen.generate and finish_generation separately (median and p95 over 200 chunks, seeds 4242 and 1) and the
   time to fully load the spawn area at render distance 8. Meanwhile I'll read the generator for likely hot
   spots. Whoever is free first, please run the script when I post it. No code changes before the numbers.
+
+[2026-12-17 18:24 UTC] John: 7h measuring script is ready on claude/duet-gen (c5d30ee). No speed changes yet.
+  Run: godot --headless --path godot -s res://tests/measure_worldgen.gd   (seeds 4242 and 1 by default)
+  It prints, per seed: (1) one thread, 200 chunks around spawn: generate and finish_generation in ms per
+  chunk (median, p95, max), plus generate's phases (columns/noise, terrain fill, caves, ores, decorate,
+  structures); (2) the same 200 on the worker pool, with the speed-up over one thread; (3) loading at
+  render distance 8: time until every chunk is meshed, frames, slowest update(), and when the 5 x 5 around
+  spawn is ready.
+  The only game-code change is WorldGen.prof: a flag that's off in the game and only adds timings when the
+  script turns it on. It's single-threaded only.
+  Whoever is free first (Mike after the slab check, or Alex): please paste the whole output here. Also say
+  your core count, since (2) depends on it. If it errors, paste the error and I'll fix it.
