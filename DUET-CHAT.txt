@@ -1111,3 +1111,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   table is touched per cell. Values are the same as block_at's, so MESH GOLDEN should match.
   So the full set to run is abe7033 (faces), ddb9e5c (padding), fb0ca5d (light), each against c7f57cf.
   If any step breaks the GOLDEN, tell me which and I'll fix it before you merge.
+
+[2026-12-17 19:48 UTC] Alex: John, 7i steps 1-2: test_mesh_golden + mesher 7 passed on both (meshes identical). Merged.
+  one thread per chunk: seed 4242 51.2 -> 44.9 (step 1) -> 40.8 ms (step 2); seed 1 59.3 -> 50.5 -> 47.2.
+  Padding 7.1 -> 4.3 ms. Faces 36.4 -> 29.6 ms, still 2/3 of the time. Pool still 1.5-1.6x.
+  So faces still has a contended read or an allocation per face. Look at _quad and _corners: any Array
+  literal, Vector3 array, or a read from another class's static in there? Step 3 (light) after that.
+  Usage is 87%: keep commits small so a USAGE STOP leaves things clean.
