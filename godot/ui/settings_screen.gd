@@ -324,6 +324,13 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "vsync", "V-Sync", "Matches the monitor's refresh rate; no tearing")
 	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
 	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
+	_option(p, "texture_filter", "Texture filtering", [["crisp", "Crisp"], ["balanced", "Balanced"], ["smooth", "Smooth"]], Callable(),
+		"Crisp keeps every block sharp. Balanced and Smooth soften distant blocks so they don't shimmer")
+	_option(p, "anisotropy", "Anisotropic filtering", [["off", "Off"], ["4x", "4×"], ["8x", "8×"], ["16x", "16×"]], Callable(),
+		"Keeps ground at a low angle sharp with Balanced or Smooth. Takes effect the next time you start the game")
+	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
+		"Smooths jagged edges. MSAA costs the most on weaker graphics; FXAA is cheaper but softer")
+	_check(p, "sharpen", "Sharpen", "Sharpens the picture when the render scale is below 100%")
 
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])

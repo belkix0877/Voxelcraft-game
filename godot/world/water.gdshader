@@ -7,7 +7,7 @@ uniform vec3 deep_color : source_color = vec3(0.12, 0.30, 0.62);
 uniform float opacity = 0.78;
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
+	vec4 t = atlas_texture(UV);
 	vec2 p = world_pos.xz;
 	float tt = TIME * 0.8;
 	vec2 g = vec2(cos(p.x * 1.9 + tt * 1.7) * 0.5 + cos((p.x + p.y) * 3.1 + tt * 2.3) * 0.3,
