@@ -187,13 +187,25 @@ func _build_offsets() -> void:
 			per.append(PackedInt32Array([d1, d2, d1 + d2]))
 		_off.append(per)
 
+## profiling for tests/measure_mesher.gd (off in the game): microseconds per phase, added up
+var prof := false
+var prof_us := {}
+
+func _lap(phase: String, t: int) -> int:
+	var now := Time.get_ticks_usec()
+	prof_us[phase] = int(prof_us.get(phase, 0)) + now - t
+	return now
+
 func build() -> Array:
+	var t := Time.get_ticks_usec() if prof else 0
 	L = VoxelLight.new()
 	L.compute(chunks)
+	if prof: t = _lap("light", t)
 	layers = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]   # opaque, cutout, water, portals
 	var top: int = min(center.top, CH - 1)
 	_build_padded(top)
 	_build_offsets()
+	if prof: t = _lap("padding", t)
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
 	_gh = top + 1
 	_gsize = CS * CS * _gh
@@ -211,7 +223,9 @@ func build() -> Array:
 					Blocks.M_CROSS: _cross(id, x, y, z)
 					Blocks.M_LIQUID: _liquid(id, x, y, z)
 					Blocks.M_BOX: _box(id, x, y, z)
+	if prof: t = _lap("faces", t)
 	_greedy()
+	if prof: t = _lap("greedy", t)
 	_grid = PackedInt64Array()
 	_cells = PackedInt32Array()
 	var out := []
@@ -229,6 +243,7 @@ func build() -> Array:
 		arr[Mesh.ARRAY_COLOR] = l.cols
 		arr[Mesh.ARRAY_INDEX] = l.idx
 		out.append(arr)
+	if prof: t = _lap("output arrays", t)
 	return out
 
 func _tint(id: int, face: int, x: int, z: int) -> Color:
