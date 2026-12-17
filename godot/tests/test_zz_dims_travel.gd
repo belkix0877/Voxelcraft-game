@@ -105,6 +105,8 @@ func test_a_portal_travel_and_saves() -> String:
 		return "the Emberdeep shows the sun %.2f, moon %.2f or stars %.2f" % [sky_mat.sun_alpha, sky_mat.moon_alpha, sky_mat.star_alpha]
 	main.weather.rain = 0.0
 	if String(Game.world_info.get("dim", "")) != Dims.EMBER: return "world.json doesn't say ember"
+	# only the Skyreach has a void below y 0 (QA: it had an invisible floor); the Emberdeep keeps its bedrock
+	if w.void_below or w.get_block(0, -1, 0) != Blocks.BEDROCK: return "the Emberdeep lost its floor"
 	var ep := Portals.find_near(w, floori(p.position.x), floori(p.position.z), Dims.EMBER_PORTAL, 4)
 	if ep.is_empty(): return "no ember portal next to the arrival at %s" % p.position
 	if _hdist(p.position, Vector3(portal_o)) > 8.0: return "arrived %.1f blocks from the overworld portal's x/z" % _hdist(p.position, Vector3(portal_o))

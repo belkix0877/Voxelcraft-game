@@ -127,12 +127,15 @@ func _build() -> void:
 	# top-left debug panel
 	debug_panel = W.panel("DebugPanel")
 	debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	debug_panel.position = Vector2(8, 8)
+	debug_panel.position = Vector2(8, 64)     # under the compass's row, so they never overlap
 	debug_panel.visible = false
 	add_child(debug_panel)
 	debug_label = W.label("", "HudSmall")
 	debug_label.add_theme_constant_override("outline_size", 0)
 	debug_label.add_theme_constant_override("line_spacing", 3)
+	# long lines wrap instead of running off the screen (QA: "Frame ms" was cut off at 1024 and 1280 wide)
+	debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	debug_label.custom_minimum_size.x = 400
 	debug_panel.add_child(debug_label)
 
 	# top-right readouts
@@ -456,6 +459,10 @@ func toast(d: Dictionary) -> Control:
 	var l := W.label(text, "HudLabel")
 	l.add_theme_font_size_override("font_size", 15)
 	l.add_theme_constant_override("outline_size", 0)
+	# long toasts (a screenshot's full path) wrap instead of running off the screen
+	if text.length() > 60 and not text.contains("{"):
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 520
 	if text.contains("{"):
 		# "{jump} to ollie": the key or controller button bound to each action, as a glyph
 		var prompt := Prompts.row(text, "HudLabel", 15, 22.0)

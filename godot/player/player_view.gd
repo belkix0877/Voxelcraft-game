@@ -434,7 +434,8 @@ func _pose_weapon() -> void:
 		_fp_arm.visible = true
 	else:
 		_fp_arm.visible = true
-		_fp_item.visible = true
+		_fp_item.visible = not player.riding()   # the board is under your feet, not in your hand
+	_tp_item.visible = not player.riding()
 	_fp_item.transform = tf
 
 static func _ease(x: float) -> float:

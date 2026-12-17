@@ -80,6 +80,7 @@ var difficulty_buttons := {}
 var difficulty_hint: Label
 var keep_inventory: CheckButton
 var create_go: Button
+var create_panel: Control          # scaled down to fit short windows at large GUI scales
 # container screens and death
 var container: ContainerScript
 var map_screen: MapScript
@@ -219,7 +220,18 @@ func _layout() -> void:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
 	container.fit(area)
+	_fit_create(area)
 	_place_pad_bar()
+
+## the Create-world panel has no scrolling: when the window is too short (GUI 125–150% on a small screen)
+## it shrinks, from its middle, until everything down to the buttons fits
+func _fit_create(area: Vector2) -> void:
+	if create_panel == null:
+		return
+	var need := create_panel.get_combined_minimum_size()
+	var k := minf(1.0, minf((area.y - 24.0) / maxf(need.y, 1.0), (area.x - 24.0) / maxf(need.x, 1.0)))
+	create_panel.pivot_offset = need * 0.5
+	create_panel.scale = Vector2(k, k)
 
 ## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
@@ -375,6 +387,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and (k.keycode == KEY_ESCAPE or k.physical_keycode == KEY_ESCAPE):
+			# Escape while typing in a text field (a map waypoint's name) leaves the field, not the screen
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus is LineEdit and Game.state != Game.State.MENU:
+				focus.release_focus()
+				get_viewport().set_input_as_handled()
+				return
 			if handle_escape():
 				get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton:
@@ -751,6 +769,7 @@ func _build_create() -> Control:
 	var s := W.screen("Create")
 	var p := W.panel()
 	p.custom_minimum_size.x = 500
+	create_panel = p
 	W.center_in(s, p)
 	var v := W.vbox(8)
 	p.add_child(v)
@@ -859,12 +878,14 @@ func set_create_mode(mode: String) -> void:
 		(mode_buttons[k] as Button).set_pressed_no_signal(k == mode)
 	mode_hint.text = "Gather, craft and survive. Watch your health and hunger — the night is dangerous." \
 		if mode == "survival" else "Unlimited blocks, flying and no danger. Build anything you can imagine."
+	_fit_create.call_deferred(root.size)
 
 func set_create_difficulty(key: String) -> void:
 	create_difficulty = key if DIFFICULTY_NAMES.has(key) else "normal"
 	for k in difficulty_buttons:
 		(difficulty_buttons[k] as Button).set_pressed_no_signal(k == create_difficulty)
 	difficulty_hint.text = String(DIFFICULTY_HINTS[create_difficulty])
+	_fit_create.call_deferred(root.size)
 
 func create_world() -> void:
 	if not is_screen_visible("create"):

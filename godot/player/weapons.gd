@@ -87,6 +87,8 @@ func _physics_process(dt: float) -> void:
 	_announce()
 
 # ── guns ──
+var _no_ammo_ms := -100000
+
 func start_reload() -> void:
 	var s = held()
 	if not Guns.is_gun(s) or reload > 0.0:
@@ -95,8 +97,11 @@ func start_reload() -> void:
 	if Guns.mag_of(s) >= Guns.mag_cap(s):
 		return
 	if not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
-		Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
-		_sfx("dryfire")
+		# once per trigger pull, not every dry click while it's held (QA: 7 toasts in 2 s)
+		var now := Time.get_ticks_msec()
+		if now - _no_ammo_ms > 1500:
+			Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
+		_no_ammo_ms = now
 		return
 	inspect = 0.0
 	reload_dur = float(spec.reload)

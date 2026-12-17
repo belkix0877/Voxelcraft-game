@@ -82,7 +82,8 @@ func save_info(info: Dictionary) -> void:
 
 func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int
-	if seed_text.strip_edges() == "":
+	seed_text = seed_text.strip_edges()   # " 42" and "42" are the same world
+	if seed_text == "":
 		seed_value = randi()
 	elif seed_text.is_valid_int():
 		seed_value = seed_text.to_int()

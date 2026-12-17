@@ -118,7 +118,8 @@ func update(dt: float, simulating: bool) -> void:
 	if simulating:
 		timer -= dt
 		if timer <= 0.0:
-			target = 0.0 if target > 0.0 else 1.0
+			# about a third of the showers are thunderstorms (heavy rain); the rest stay below the lightning line
+			target = 0.0 if target > 0.0 else (1.0 if randf() < 0.35 else 0.7)
 			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
 		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later

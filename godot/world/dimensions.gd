@@ -74,6 +74,7 @@ func _use_dim(d: String, reset: bool) -> void:
 	else:
 		w.gen = g
 		w.save = sv
+	w.void_below = d == Dims.SKY     # the Skyreach has no floor: falling below the islands is the void
 	if main.mobs != null:
 		main.mobs.spawner.dim = d
 	Game.world_info["dim"] = d
