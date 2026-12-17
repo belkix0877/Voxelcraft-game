@@ -84,6 +84,15 @@ godot --headless --path godot -s res://tests/run_tests.gd
 
 `TEST_FILTER=far_terrain,navigation` runs only the files whose names contain those words.
 
+## Benchmark
+```bash
+godot --path godot -- --bench=low,medium,high
+```
+
+Flies a fixed route in a test world for each preset and prints the frame times (also saved to `bench.txt` in
+the game's user folder). Variants change single settings: `medium+shadows=off`, `medium+render_distance=7`.
+Run it on an exported build for real numbers (the same arguments after `--`), with the computer otherwise idle.
+
 ## Build the downloads
 ```bash
 GODOT=/path/to/godot tools/godot_export.sh

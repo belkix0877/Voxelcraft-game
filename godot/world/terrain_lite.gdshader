@@ -6,7 +6,7 @@ render_mode cull_back, unshaded;
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
-	vec3 albedo = t.rgb * COLOR.rgb;
-	ALBEDO = albedo * sun_term + block_glow(albedo, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec4 t = solid_texture(UV);
+	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }

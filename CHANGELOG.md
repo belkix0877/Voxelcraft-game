@@ -3,6 +3,37 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.5** (Windows and Mac alike):
+  - **The Mac now looks like Windows:** dusk, night, caves, shaded sides and the sky were three to five
+    times darker on the Mac (and on PCs using OpenGL). OpenGL handled light differently from DirectX and
+    Vulkan; every part of the game is now lit the same way on both, checked side by side by day, at dusk, at
+    night, by torchlight and in both other dimensions.
+  - **Far land on the Mac** is no longer drawn near-black.
+  - **Windows PCs whose graphics can't run DirectX 12 or Vulkan** can now play: use "Start with OpenGL" in
+    the game's folder once, and the game remembers it.
+  - **Windows display scaling** (125%, 150%, 200%) now sizes the window and menus properly.
+  - **Fewer triangles to draw:** flat stretches of the same block are drawn as one face (up to four times
+    fewer for flat ground), and the game no longer checks every loaded chunk each frame.
+- **1.0.4** (graphics tiers, first part):
+  - **First launch picks a preset for your graphics card:** older or weak built-in graphics start on Low,
+    good built-in or weak gaming graphics on Medium, gaming graphics on High, and only top cards on Ultra.
+  - **Medium with shadows is lighter:** land past the shadowed area is drawn the cheaper way.
+  - **Dynamic resolution** now sharpens back up when the game runs fast again, also with a frame cap or on a
+    screen that isn't 60 Hz, and every world starts at full sharpness.
+  - **Water in caves** no longer glows as if in full sun when shadows are off.
+- **1.0.3** (from the 1.0.2 play test):
+  - **Quieter weather and wood:** rain is about half as loud, storms add less wind, thunder is softer,
+    and breaking wood no longer stands out over every other block.
+  - **Climbing out of water:** swim into a bank while holding jump and you hop out, even when the bank's top
+    is level with the water (you used to bob just below the edge).
+  - **Recipe book:** a recipe stays laid out after you take the result, as long as you have the
+    ingredients. Click it again to add another set, or shift-click the result to craft everything at once
+    (all your logs into planks in one go).
+- **1.0.2:**
+  - **Fixed a crash** a few minutes into a new world (often while a menu was open). New land is built on
+    several processor cores at once, and they could trip over each other reading the table of how many
+    trees, bushes and flowers each biome has. Village furniture could also face the wrong way for the same
+    reason, and changing Smooth lighting or Fancy leaves while the world loaded could do the same.
 - **1.0.1:**
   - **Faster after moving around:** chunks past your render distance stay loaded (so turning back is
     instant) but are no longer drawn. Before, flying or walking a while could leave up to three times the

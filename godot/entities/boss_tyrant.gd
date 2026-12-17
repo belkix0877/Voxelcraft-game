@@ -119,7 +119,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0})
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6 * c.dmul, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0})
 
 ## the slam lands: a ring of fire and a shockwave
 func _land(c: Ctx) -> void:
@@ -131,7 +131,7 @@ func _land(c: Ctx) -> void:
 			Color(1.0, 0.5, 0.15), 0.6, 0.2, 2.0)
 	var away := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
 	if c.can_target and away.length() < 5.0 and absf(c.feet.y - body.pos.y) < 3.0:
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)), "cause": "The Cinder Tyrant crushed you.", "from": body.pos})
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * c.dmul, "cause": "The Cinder Tyrant crushed you.", "from": body.pos})
 		var dir := away.normalized() if away.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(dir.x, 0, dir.y) * 12.0, 9.0)
 

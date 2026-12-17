@@ -22,11 +22,17 @@ func _initialize() -> void:
 		files = files.filter(func(f): return words.any(func(w): return f.contains(w)))
 	for f in files:
 		var script = load("res://tests/" + f)
+		# a file that doesn't parse fails (instead of stopping the whole run)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FAIL %s: doesn't load (parse error — see the log above)" % f)
+			continue
 		var t = script.new()
 		if t.has_method("setup"):
 			await t.setup(self)
 		for m in t.get_method_list():
 			if String(m.name).begins_with("test_"):
+				if OS.get_environment("TEST_VERBOSE") != "": print("RUN ", f, ".", m.name)
 				var r = await t.call(m.name)
 				if r is String and r == "":
 					passed += 1

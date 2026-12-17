@@ -159,13 +159,14 @@ static func can_craft(r: Dictionary, inv: Inventory, w: int) -> bool:
 			return false
 	return true
 
-## recipes that can be made in a w×w grid (recipe book), in data order
-static func recipes_for(w: int, station := "") -> Array:
+## recipes that can be made in a w×w grid (recipe book), in data order; with_table also lists the ones
+## that need a crafting table (the inventory's book shows them, marked as needing one)
+static func recipes_for(w: int, station := "", with_table := false) -> Array:
 	var out := []
 	for r in Data.recipes:
 		if bool(r.get("bench", false)) != (station == "bench"):
 			continue
-		if bool(r.get("table", false)) and w < 3:
+		if bool(r.get("table", false)) and w < 3 and not with_table:
 			continue
 		out.append(r)
 	return out

@@ -84,7 +84,7 @@ func _build_clouds() -> void:
 	_cloud_mat = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
 uniform sampler2D noise_tex : filter_nearest, repeat_enable;
 uniform vec2 offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
@@ -110,7 +110,6 @@ void fragment() {
 	_clouds.material_override = _cloud_mat
 	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cloud_mat.render_priority = -1
-	_cloud_mat.set("transparency", 1)
 	add_child(_clouds)
 
 func update(dt: float, simulating: bool) -> void:
@@ -119,7 +118,8 @@ func update(dt: float, simulating: bool) -> void:
 	if simulating:
 		timer -= dt
 		if timer <= 0.0:
-			target = 0.0 if target > 0.0 else 1.0
+			# about a third of the showers are thunderstorms (heavy rain); the rest stay below the lightning line
+			target = 0.0 if target > 0.0 else (1.0 if randf() < 0.35 else 0.7)
 			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
 		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
@@ -132,7 +132,7 @@ func update(dt: float, simulating: bool) -> void:
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.9})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky

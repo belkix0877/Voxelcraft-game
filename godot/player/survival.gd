@@ -14,7 +14,9 @@ var health := MAX_HEALTH
 var hunger := MAX_HUNGER
 var exhaustion := 0.0
 var air := MAX_AIR
-var spawn_point := Vector3.ZERO     # feet position to respawn at (a bed may move it in stage 3)
+var spawn_point := Vector3.ZERO     # feet position to respawn at (a bedroll moves it)
+var bed_spawn := false              # spawn_point is a bedroll's (checked on respawn: it may be gone)
+var world_spawn := Vector3.ZERO     # the world's own spawn, to fall back on
 var last_death := {}                # {x, y, z} or {}
 var dead := false
 ## set by Dimensions: returns true when it takes care of respawning (dying in another dimension sends you home)
@@ -118,13 +120,18 @@ func _on_damage_event(d: Dictionary) -> void:
 		_fire_t = maxf(_fire_t, float(d.fire))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
 
-## takes damage; armor (unless raw) absorbs 4% per point and wears by 1. opts: raw, from (knockback source)
+## the share of a hit that gets through armor: 4% less per point up to a full diamond set (20 points, 80%),
+## then 2% per point above that, so a full aetherite set (24) absorbs 88%
+static func armor_factor(pts: int) -> float:
+	return 1.0 - (mini(pts, 20) * 0.04 + clampi(pts - 20, 0, 4) * 0.02)
+
+## takes damage; armor (unless raw) absorbs it (armor_factor) and wears by 1. opts: raw, from (knockback source)
 func damage(amount: float, cause: String, opts := {}) -> void:
 	if creative() or dead or amount <= 0.0 or Game.state == Game.State.DEAD:
 		return
 	if not opts.get("raw", false):
 		var pts := inv.armor_points()
-		amount *= 1.0 - min(20, pts) * 0.04
+		amount *= armor_factor(pts)
 		if pts > 0:
 			for i in 4:
 				var s = inv.armor[i]
@@ -195,9 +202,27 @@ func respawn() -> void:
 	if home_hook.is_valid() and home_hook.call():
 		send_vitals(true)
 		return
+	if not bed_ok():
+		Events.emit_event("toast", {"text": "Your bedroll was missing or blocked, so you're back at the world spawn.", "kind": "warn"})
+		bed_spawn = false
+		if world_spawn != Vector3.ZERO:
+			spawn_point = world_spawn
 	player.spawn_at(spawn_point)
 	send_vitals(true)
 	Game.set_state(Game.State.PLAYING)
+
+## false when the spawn point is a bedroll that has been broken or built over (true while its chunk isn't
+## loaded: it can't be checked, and the world loads around you as you respawn)
+func bed_ok() -> bool:
+	if not bed_spawn or player == null or player.world == null:
+		return true
+	var w := player.world
+	var x := floori(spawn_point.x)
+	var y := floori(spawn_point.y)
+	var z := floori(spawn_point.z)
+	if not w.is_ready_at(x, z):
+		return true
+	return w.get_block(x, y - 1, z) == Blocks.BED and Blocks.solid[w.get_block(x, y, z)] == 0 and Blocks.solid[w.get_block(x, y + 1, z)] == 0
 
 func send_vitals(force := false) -> void:
 	var d := {"health": health, "hunger": hunger, "air": air, "max_air": MAX_AIR, "armor": inv.armor_points() if inv else 0,
@@ -209,7 +234,8 @@ func send_vitals(force := false) -> void:
 
 func to_dict() -> Dictionary:
 	return {"health": health, "hunger": hunger, "exhaustion": exhaustion, "air": air,
-		"spawn": WorldSave.v3(spawn_point), "last_death": last_death, "fire": _fire_t}
+		"spawn": WorldSave.v3(spawn_point), "bed_spawn": bed_spawn, "world_spawn": WorldSave.v3(world_spawn),
+		"last_death": last_death, "fire": _fire_t}
 
 func load_dict(d: Dictionary) -> void:
 	health = clampf(float(d.get("health", MAX_HEALTH)), 0.5, MAX_HEALTH)
@@ -217,6 +243,8 @@ func load_dict(d: Dictionary) -> void:
 	exhaustion = float(d.get("exhaustion", 0.0))
 	air = clampf(float(d.get("air", MAX_AIR)), 0.0, MAX_AIR)
 	spawn_point = WorldSave.to_v3(d.get("spawn"), spawn_point)
+	bed_spawn = bool(d.get("bed_spawn", false))
+	world_spawn = WorldSave.to_v3(d.get("world_spawn"), Vector3.ZERO if bed_spawn else spawn_point)
 	last_death = d.get("last_death", {})
 	_fire_t = float(d.get("fire", 0.0))
 	send_vitals(true)

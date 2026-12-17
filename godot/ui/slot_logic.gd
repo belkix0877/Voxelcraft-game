@@ -23,6 +23,7 @@ var w := 0                       # crafting grid width (0 = no grid)
 var grid: Array = []
 var cursor = null                # the stack held on the mouse
 var result := {}                 # Crafting.match_recipe() of the grid, kept up to date
+var book_recipe := {}            # the recipe the book laid out: refilled after each craft while ingredients last
 
 # drag-spreading state
 var dragging := false
@@ -41,6 +42,7 @@ func open(p_kind: String, p_inv: Inventory, p_creative := false, p_data := {}) -
 	grid.resize(w * w)
 	grid.fill(null)
 	cursor = null
+	book_recipe = {}
 	dragging = false
 	drag_refs = []
 	refresh_result()
@@ -74,6 +76,7 @@ func set_slot(r: Dictionary, s) -> void:
 		"armor": inv.armor[i] = s
 		"grid":
 			grid[i] = s
+			book_recipe = {}   # the player arranged the grid by hand
 			refresh_result()
 		"chest": (data.slots as Array)[i] = s
 		"furnace": data[FURNACE_KEYS[i]] = s
@@ -252,6 +255,7 @@ func take_result(all: bool) -> bool:
 			if left > 0:
 				break
 			Crafting.consume_grid(grid)
+			_refill_from_book()
 			refresh_result()
 			made += 1
 			items += per
@@ -265,6 +269,7 @@ func take_result(all: bool) -> bool:
 	else:
 		return false
 	Crafting.consume_grid(grid)
+	_refill_from_book()
 	refresh_result()
 	_crafted(id, n)
 	return true
@@ -272,6 +277,17 @@ func take_result(all: bool) -> bool:
 ## "item_crafted" {id, count}: the Field Journal counts what you make
 func _crafted(id: int, n: int) -> void:
 	Events.emit_event("item_crafted", {"id": id, "count": n})
+
+## once a craft empties a grid the book laid out, lay the same recipe out again if the inventory still has it
+func _refill_from_book() -> void:
+	if book_recipe.is_empty():
+		return
+	for s in grid:
+		if s != null:
+			return
+	var r := book_recipe
+	if not Crafting.can_craft(r, inv, w) or fill_recipe(r) != "":
+		book_recipe = {}
 
 # ── shift-click (quick move) ──
 func shift_click(r: Dictionary) -> bool:
@@ -368,6 +384,7 @@ func swap_hotbar(r: Dictionary, n: int) -> bool:
 		inv.slots[n] = Crafting.result_stack(result)
 		Crafting.consume_grid(grid)
 		_crafted(int(inv.slots[n].id), int(inv.slots[n].count))
+		_refill_from_book()
 		refresh_result()
 		return true
 	if k == "pal":
@@ -501,6 +518,13 @@ func fill_recipe(r: Dictionary, all := false) -> String:
 	var cells := Crafting.recipe_layout(r, w)
 	if cells.is_empty():
 		return "table"
+	# clicking the recipe that is already laid out adds one more set
+	var had := 0
+	if not all and book_recipe == r:
+		had = 64
+		for i in cells.size():
+			if cells[i] != null:
+				had = mini(had, 0 if grid[i] == null else int(grid[i].count))
 	for i in grid.size():
 		if grid[i] != null:
 			var left: int = move_into(grid[i], inv.slots, _inv_order())
@@ -511,20 +535,20 @@ func fill_recipe(r: Dictionary, all := false) -> String:
 			return "missing"  # the inventory is full and the grid could not be cleared
 	if not Crafting.can_craft(r, inv, w):
 		return "missing"
-	var sets := 1
-	if all:
-		sets = 64
-		var need := {}
-		for c in cells:
-			if c == null: continue
-			var key := JSON.stringify(c)
-			need[key] = int(need.get(key, 0)) + 1
-		for key in need:
-			sets = min(sets, int(inv.count(JSON.parse_string(key)) / int(need[key])))
-		for c in cells:
-			if c != null:
-				sets = min(sets, Items.max_stack(Crafting.first_id(c)))
-		sets = max(sets, 1)
+	# the most sets the inventory (and a stack per cell) allows
+	var most := 64
+	var need := {}
+	for c in cells:
+		if c == null: continue
+		var key := JSON.stringify(c)
+		need[key] = int(need.get(key, 0)) + 1
+	for key in need:
+		most = min(most, int(inv.count(JSON.parse_string(key)) / int(need[key])))
+	for c in cells:
+		if c != null:
+			most = min(most, Items.max_stack(Crafting.first_id(c)))
+	most = max(most, 1)
+	var sets := most if all else mini(1 + had, most)
 	for n in sets:
 		for i in cells.size():
 			var want = cells[i]
@@ -540,12 +564,29 @@ func fill_recipe(r: Dictionary, all := false) -> String:
 				grid[i] = Items.mk_stack(int(got[0]), 1)
 			else:
 				have.count = int(have.count) + 1
+	# a cell can run out of its kind (3 oak and 5 birch planks for two tables): keep only whole sets in the
+	# grid and put the rest back, so nothing is stranded there (crafting the result lays out the next set)
+	var whole := 64
+	for i in cells.size():
+		if cells[i] != null:
+			whole = mini(whole, 0 if grid[i] == null else int(grid[i].count))
+	for i in cells.size():
+		if cells[i] != null and grid[i] != null and int(grid[i].count) > whole:
+			var extra := copy_with(grid[i], int(grid[i].count) - whole)
+			grid[i].count = whole
+			var left: int = move_into(extra, inv.slots, _inv_order())
+			if left > 0:
+				grid[i].count = int(grid[i].count) + left
+		if grid[i] != null and int(grid[i].count) <= 0:
+			grid[i] = null
+	book_recipe = r
 	refresh_result()
 	return ""
 
 # ── closing ──
 ## puts the crafting grid and the cursor back into the inventory; returns what didn't fit (to drop)
 func return_items() -> Array:
+	book_recipe = {}
 	var overflow: Array = []
 	var back: Array = []
 	for i in grid.size():

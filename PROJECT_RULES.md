@@ -83,6 +83,7 @@
 | `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, controller glyphs and the virtual cursor |
 | `assets/` | Game data (JSON), the texture atlas, sounds |
 | `tests/` | Headless tests, the soak bot (`soak_bot.gd`, `tools/soak.sh`) |
+| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt` |
 
 Mob AI states: `idle` ⇄ `wander` → `chase` (melee) or `kite` (archers keep their distance) when they sense
 you; struck animals `flee`; any → `dead`. Bosses run their own phase machines (`entities/boss_*.gd`).

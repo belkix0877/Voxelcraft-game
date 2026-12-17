@@ -402,6 +402,11 @@ func _pose_first_person() -> void:
 	var t := Transform3D(Basis.IDENTITY, SHOULDER) * Transform3D(rot, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -SHOULDER)
 	t.origin += Vector3(sin(bob) * 0.006, -absf(cos(bob)) * 0.006, 0.0) * walking
 	t.origin.y -= _equip * 0.12
+	# eating: the food comes up to the mouth and bobs with each bite
+	if interaction != null and interaction.eating >= 0.0:
+		var e := _ease(interaction.eating * 4.0)
+		t.origin += Vector3(-0.09, 0.06 + sin(interaction.eating * 21.0) * 0.012, 0.03) * e
+		t.basis = Basis(Vector3.UP, 0.5 * e) * t.basis
 	_fp_rig.transform = t
 	_pose_weapon()
 
@@ -409,6 +414,9 @@ func _pose_first_person() -> void:
 ## over to inspect; the bow pulls back as it's drawn
 func _pose_weapon() -> void:
 	if weapons == null or _held_id <= 0:
+		if _gun_root != null:
+			_gun_root.visible = false
+		_fp_arm.visible = true
 		return
 	var tf := _item_base
 	var gun_held := Guns.is_gun(interaction.held())
@@ -426,7 +434,8 @@ func _pose_weapon() -> void:
 		_fp_arm.visible = true
 	else:
 		_fp_arm.visible = true
-		_fp_item.visible = true
+		_fp_item.visible = not player.riding()   # the board is under your feet, not in your hand
+	_tp_item.visible = not player.riding()
 	_fp_item.transform = tf
 
 static func _ease(x: float) -> float:

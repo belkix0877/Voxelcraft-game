@@ -122,6 +122,14 @@ static func box_of(id: int, m: int) -> PackedFloat32Array:
 	return box.slice(o, o + 6)
 const WHEAT_TILE := 65        # wheat0..wheat3 in the atlas
 
+## a solid block whose collision box is a whole cube: torches, doors and the like can stand on its top or
+## hang on its side (not on a slab, chest, bedroll or lantern, which would leave them floating)
+static func full_cube(id: int) -> bool:
+	if id <= 0 or id >= solid.size() or solid[id] == 0 or shape[id] == S_DOOR:
+		return false
+	var i := id * 6
+	return box[i] <= 0.0 and box[i + 1] <= 0.0 and box[i + 2] <= 0.0 and box[i + 3] >= 1.0 and box[i + 4] >= 1.0 and box[i + 5] >= 1.0
+
 static func is_liquid(id: int) -> bool:
 	return id == WATER or id == LAVA
 

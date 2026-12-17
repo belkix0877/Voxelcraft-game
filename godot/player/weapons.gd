@@ -87,6 +87,8 @@ func _physics_process(dt: float) -> void:
 	_announce()
 
 # ── guns ──
+var _no_ammo_ms := -100000
+
 func start_reload() -> void:
 	var s = held()
 	if not Guns.is_gun(s) or reload > 0.0:
@@ -95,8 +97,11 @@ func start_reload() -> void:
 	if Guns.mag_of(s) >= Guns.mag_cap(s):
 		return
 	if not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
-		Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
-		_sfx("dryfire")
+		# once per trigger pull, not every dry click while it's held (QA: 7 toasts in 2 s)
+		var now := Time.get_ticks_msec()
+		if now - _no_ammo_ms > 1500:
+			Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
+		_no_ammo_ms = now
 		return
 	inspect = 0.0
 	reload_dur = float(spec.reload)
@@ -222,7 +227,7 @@ func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 
 func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
 	var rng := 90.0
-	var hit := world.raycast(eye, d, rng)
+	var hit := world.raycast(eye, d, rng, false, true)   # bullets pass grass and flowers
 	var bd: float = float(hit.dist) if not hit.is_empty() else rng
 	var mh: Dictionary = mobs.raycast(eye, d, bd) if mobs != null else {}
 	if not mh.is_empty():
@@ -265,6 +270,7 @@ func _update_bow(dt: float) -> void:
 				_bow_cd = 0.6
 				return
 			_drawing = true
+			Events.emit_event("sfx", {"name": "bow_draw"})
 		draw = minf(1.0, draw + dt / BOW_DRAW_TIME)
 		player.zoom = lerpf(1.0, 0.9, draw)
 	elif _drawing:

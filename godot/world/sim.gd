@@ -350,17 +350,25 @@ func grow(p: Vector3i, id: int, m: int, forced := false) -> bool:
 	if Chunk.grows(id):
 		if not forced and (randf() >= 0.35 or world.approx_light(Vector3(p) + Vector3(0.5, 1.5, 0.5)).x < 10.0):
 			return false
+		if forced and not tree_room(p):
+			return false  # boxed in: no bone meal used
 		if forced and randf() >= 0.45:
 			return true   # bone meal used, the tree didn't grow this time
 		return grow_tree(id, p)
 	return false
 
-## grows a tree from a sapling if there is room above it
-func grow_tree(sapling: int, p: Vector3i) -> bool:
+## true if a sapling has room to grow (six blocks of air or leaves above it)
+func tree_room(p: Vector3i) -> bool:
 	for dy in range(1, 7):
 		var b := world.get_block(p.x, p.y + dy, p.z)
 		if b != Blocks.AIR and not _is_leaves(b):
 			return false
+	return true
+
+## grows a tree from a sapling if there is room above it
+func grow_tree(sapling: int, p: Vector3i) -> bool:
+	if not tree_room(p):
+		return false
 	world.set_block(p.x, p.y, p.z, Blocks.AIR)
 	for e in world.gen.tree_blocks(sapling, p.x, p.y - 1, p.z, randf()):
 		var q: Vector3i = e[0]

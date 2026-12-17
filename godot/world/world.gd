@@ -17,6 +17,8 @@ var save: WorldSave = null         # set before streaming starts to load/save ed
 var world_seed := 0
 var chunks := {}                   # Vector2i -> Chunk
 var kept := {}                     # Vector2i -> Chunk: player-edited chunks that went out of range (restored on return)
+var shown_version := 0             # bumped whenever a chunk mesh appears, is hidden or shown, or goes away (far terrain's mask)
+var _urgent := {}                  # Vector2i -> Chunk: edited chunks waiting to remesh (so update() needn't scan every chunk)
 var _unload_t := 0
 var render_distance := 8
 var max_jobs := 4
@@ -33,6 +35,11 @@ var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
+## with shadows on, chunks farther than this many chunks (where shadows have faded out) draw with the lite
+## shaders too: on OpenGL a shadowed sun draws every lit object a second time, so the full shaders are kept for
+## the shadowed ring only (-1: every chunk uses the full shaders)
+var lite_beyond := -1
+const FAR_LITE := 4                # _materials index of the far (lite) terrain material; FAR_LITE + 1 cut-outs
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
 
@@ -51,6 +58,11 @@ func _ready() -> void:
 		_materials.append(m)
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
+	for path in LITE_SHADERS:
+		var m := ShaderMaterial.new()
+		m.shader = load(path)
+		m.set_shader_parameter("atlas", atlas)
+		_materials.append(m)
 	if lite:
 		lite = false
 		set_lite(true)
@@ -65,12 +77,14 @@ func set_lite(on: bool) -> void:
 		return   # applied in _ready
 	for i in 2:
 		(_materials[i] as ShaderMaterial).shader = load((LITE_SHADERS if on else SHADERS)[i])
+	_refresh_far_lite()
 
-## the sun for the lite shaders: the direction towards it and its colour × energy (linear)
+## the sun for the lite shaders (the far-chunk ones always, the near ones while shadows are off): the direction
+## towards it and its colour × energy (linear)
 func set_sun(dir: Vector3, color: Color) -> void:
-	if not lite or _materials.is_empty():
+	if _materials.is_empty():
 		return
-	for i in 2:
+	for i in ([0, 1, FAR_LITE, FAR_LITE + 1] if lite else [FAR_LITE, FAR_LITE + 1]):
 		var m := _materials[i] as ShaderMaterial
 		m.set_shader_parameter("sun_dir", dir)
 		m.set_shader_parameter("sun_color", Vector3(color.r, color.g, color.b))
@@ -105,11 +119,12 @@ func set_waving(on: bool) -> void:
 		(m as ShaderMaterial).set_shader_parameter("wave_strength", 1.0 if on else 0.0)
 
 # ── access ──
+var void_below := false     # the Skyreach: nothing under y 0, you fall out of the world
 func get_chunk(cx: int, cz: int) -> Chunk:
 	return chunks.get(Vector2i(cx, cz))
 
 func get_block(x: int, y: int, z: int) -> int:
-	if y < 0: return Blocks.BEDROCK
+	if y < 0: return Blocks.AIR if void_below else Blocks.BEDROCK
 	if y >= CH: return Blocks.AIR
 	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
 	if c == null or c.stage != Chunk.Stage.READY:
@@ -137,7 +152,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 	var i := lx + lz * CS + y * Blocks.AREA
 	if c.meta[i] == m: return
 	c.meta[i] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	# liquid surfaces and crops at a border are drawn using this block's meta too
 	if lx == 0 or lx == 15 or lz == 0 or lz == 15:
 		for dz in range(-1, 2):
@@ -147,7 +162,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 				var n: Chunk = chunks.get(Vector2i((x >> 4) + dx, (z >> 4) + dz))
 				if n != null and n.stage == Chunk.Stage.READY:
 					n.dirty = true
-					n.urgent = true
+					_mark_urgent(n)
 	var id := c.blocks[i]
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": id, "id": id})
 
@@ -200,7 +215,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 		return true
 	c.set_block(lx, y, lz, id)
 	c.meta[mi] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	var light_change := Blocks.opaque[old] != Blocks.opaque[id] or Blocks.emit[old] != Blocks.emit[id] or Blocks.atten[old] != Blocks.atten[id]
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -211,13 +226,13 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 			var n: Chunk = chunks.get(Vector2i(cx + dx, cz + dz))
 			if n != null and n.stage == Chunk.Stage.READY:
 				n.dirty = true
-				n.urgent = true
+				_mark_urgent(n)
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id})
 	return true
 
 ## voxel ray (Amanatides & Woo): first targetable block within max_dist, or {} if none
 ## liquids are skipped unless want_liquid (buckets); portals are never hit
-func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false) -> Dictionary:
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false, through_plants := false) -> Dictionary:
 	var pos := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var step := Vector3i(1 if dir.x > 0 else -1, 1 if dir.y > 0 else -1, 1 if dir.z > 0 else -1)
 	var inv := Vector3(1e30 if dir.x == 0 else abs(1.0 / dir.x), 1e30 if dir.y == 0 else abs(1.0 / dir.y), 1e30 if dir.z == 0 else abs(1.0 / dir.z))
@@ -232,7 +247,8 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := fals
 		if id != Blocks.AIR:
 			var liquid := Blocks.model[id] == Blocks.M_LIQUID
 			var portal := Blocks.layer[id] == 2 and not liquid and Blocks.model[id] != Blocks.M_CUBE
-			if (want_liquid if liquid else not portal) and (liquid or _hits_box(id, pos, origin, dir)):
+			var plant := through_plants and Blocks.model[id] == Blocks.M_CROSS
+			if (want_liquid if liquid else not portal) and not plant and (liquid or _hits_box(id, pos, origin, dir)):
 				return {"pos": pos, "normal": normal, "id": id, "dist": t, "meta": get_meta_at(pos.x, pos.y, pos.z)}
 		if t_max.x < t_max.y and t_max.x < t_max.z:
 			pos.x += step.x; t = t_max.x; t_max.x += inv.x; normal = Vector3i(-step.x, 0, 0)
@@ -268,6 +284,7 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	if key != _want_key:
 		_want_key = key
 		_cull_range(pcx, pcz)
+		_refresh_far_lite()
 		_want = []
 		var r := render_distance + 1
 		for dz in range(-r, r + 1):
@@ -281,10 +298,13 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 				WorkerThreadPool.wait_for_task_completion(id)
 				_tasks.erase(id)
 	# edits first
-	for c in chunks.values():
-		var ch: Chunk = c
-		if ch.urgent and ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
+	for p in _urgent.keys():
+		var ch: Chunk = _urgent[p]
+		if chunks.get(p) != ch or not ch.urgent:
+			_urgent.erase(p)   # unloaded, or already remeshed
+		elif ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
 			_start_mesh(ch)
+			_urgent.erase(p)
 	# then nearest missing or stale chunks
 	for w in _want:
 		if _jobs >= max_jobs: break
@@ -320,6 +340,7 @@ func _unload_far(pcx: int, pcz: int) -> void:
 			if c.node:
 				c.node.queue_free()
 				c.node = null
+				shown_version += 1
 			chunks.erase(p)
 			if save != null:
 				# edited chunks go to disk and are read back when they come into range again
@@ -397,12 +418,49 @@ func _mark_neighbours_dirty(c: Chunk) -> void:
 			var n: Chunk = chunks.get(Vector2i(c.cx + dx, c.cz + dz))
 			if n != null: n.dirty = true
 
+## true when chunk (cx, cz) is past the shadowed ring and draws with the far (lite) materials
+func far_lite(cx: int, cz: int) -> bool:
+	if lite_beyond < 0 or lite:
+		return false
+	var dx := cx - _want_key.x
+	var dz := cz - _want_key.y
+	return dx * dx + dz * dz > lite_beyond * lite_beyond
+
+## sets how far the full shaders reach (see lite_beyond) and re-materials the chunks already shown
+func set_lite_beyond(chunks_out: int) -> void:
+	if chunks_out == lite_beyond:
+		return
+	lite_beyond = chunks_out
+	_refresh_far_lite()
+
+func _material_for(layer: int, far: bool) -> Material:
+	return _materials[FAR_LITE + layer] if far and layer < 2 else _materials[layer]
+
+## swaps the terrain materials of chunks that crossed the edge of the shadowed ring
+func _refresh_far_lite() -> void:
+	if _materials.size() <= FAR_LITE + 1:
+		return
+	for p in chunks:
+		var c: Chunk = chunks[p]
+		if c.node == null:
+			continue
+		var far := far_lite(p.x, p.y)
+		var mi := c.node as MeshInstance3D
+		if mi.get_meta("far_lite", false) == far or mi.mesh == null:
+			continue
+		mi.set_meta("far_lite", far)
+		for si in mi.mesh.get_surface_count():
+			var i := _materials.find(mi.mesh.surface_get_material(si))
+			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
+				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+
 func _show_mesh(c: Chunk, arrays: Array) -> void:
 	var mesh := ArrayMesh.new()
+	var far := far_lite(c.cx, c.cz)
 	for li in arrays.size():
 		if arrays[li] != null:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[li])
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
 	if c.node == null:
 		var mi := MeshInstance3D.new()
 		mi.position = Vector3(c.cx * CS, 0, c.cz * CS)
@@ -410,7 +468,9 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		add_child(mi)
 		c.node = mi
 		mi.visible = in_view(c.cx, c.cz)
+		shown_version += 1
 	(c.node as MeshInstance3D).mesh = mesh
+	c.node.set_meta("far_lite", far)
 
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
@@ -425,7 +485,10 @@ func _cull_range(pcx: int, pcz: int) -> void:
 	for p in chunks:
 		var c: Chunk = chunks[p]
 		if c.node != null:
-			c.node.visible = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			if c.node.visible != v:
+				c.node.visible = v
+				shown_version += 1
 
 ## chunks with a visible mesh within r chunks of p (for loading progress)
 func meshed_around(p: Vector3, r: int) -> Vector2i:
@@ -440,6 +503,10 @@ func meshed_around(p: Vector3, r: int) -> Vector2i:
 			if c != null and c.shown_seq > 0:
 				done += 1
 	return Vector2i(done, total)
+
+func _mark_urgent(c: Chunk) -> void:
+	c.urgent = true
+	_urgent[Vector2i(c.cx, c.cz)] = c
 
 ## writes every chunk changed since its last save; returns how many were written
 func save_chunks() -> int:
@@ -464,6 +531,8 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 		if c.node:
 			c.node.queue_free()
 	chunks.clear()
+	_urgent.clear()
+	shown_version += 1
 	kept.clear()
 	_want.clear()
 	_want_key = Vector3i(1 << 30, 0, 0)

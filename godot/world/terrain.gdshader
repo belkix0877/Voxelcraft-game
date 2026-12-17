@@ -4,11 +4,11 @@ render_mode cull_back, diffuse_lambert, specular_disabled, ambient_light_disable
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
-	ALBEDO = t.rgb * COLOR.rgb;
+	vec4 t = solid_texture(UV);
+	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
 	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void light() {
-	terrain_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, DIFFUSE_LIGHT);
+	terrain_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, DIFFUSE_LIGHT);
 }

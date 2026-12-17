@@ -15,8 +15,18 @@ sed -i.bak -E "s/^(application\/(short_version|version))=\"[^\"]*\"/\1=\"$VERSIO
 "$GODOT" --headless --path godot --import >/dev/null 2>&1 || true
 echo "running tests…"
 # a build only goes out when every test passes (and the suite got to its summary line)
-result="$("$GODOT" --headless --path godot -s res://tests/run_tests.gd 2>&1 | grep -E "passed, [0-9]+ failed" | tail -1 || true)"
+# (and no script error was logged: a GDScript runtime error skips the rest of that line but the test
+# can still return "passed", so the log is checked too)
+testlog="$(mktemp)"
+"$GODOT" --headless --path godot -s res://tests/run_tests.gd >"$testlog" 2>&1 || true
+result="$(grep -E "passed, [0-9]+ failed" "$testlog" | tail -1 || true)"
 echo "${result:-the tests did not finish}"
+if grep -qE "SCRIPT ERROR|Parse Error" "$testlog"; then
+	grep -A1 -E "SCRIPT ERROR|Parse Error" "$testlog" | head -20 >&2
+	result="script errors"
+fi
+grep -E "^FAIL " "$testlog" >&2 || true
+rm -f "$testlog"
 case "$result" in
 	*" 0 failed") ;;
 	*) echo "not building: fix the tests first" >&2; exit 1 ;;
@@ -26,6 +36,7 @@ rm -rf dist/godot && mkdir -p dist/godot/windows dist/godot/macos
 "$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 cp platform/godot/README-windows.txt dist/godot/windows/README.txt
 cp platform/godot/WHATS-IN-THIS-BUILD.txt dist/godot/windows/
+cp "platform/godot/Start with OpenGL.bat" dist/godot/windows/
 W="dist/Voxelcraft-$VERSION-windows.zip"; M="dist/Voxelcraft-$VERSION-mac.zip"
 rm -f "$W" "$M"
 (cd dist/godot/windows && zip -qr "../../../$W" .)

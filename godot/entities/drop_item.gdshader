@@ -6,9 +6,16 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 uniform sampler2D atlas : source_color, filter_nearest, repeat_disable;
 uniform float light_level = 1.0;
+// true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
+// world/terrain_common.gdshaderinc)
+global uniform bool opengl_srgb;
+vec3 light_curve(vec3 l) {
+	if (!opengl_srgb) return l;
+	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
+}
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
 	if (t.a < 0.5) discard;
-	ALBEDO = t.rgb * COLOR.rgb * light_level;
+	ALBEDO = t.rgb * light_curve(COLOR.rgb * light_level);
 }

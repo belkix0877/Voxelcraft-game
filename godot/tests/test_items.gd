@@ -52,6 +52,35 @@ func test_shaped_recipe_anywhere_and_mirrored() -> String:
 	var m := Crafting.match_recipe(_grid(2, {1: _id("IRON"), 2: _id("COAL")}), 2)
 	if m.is_empty() or m.id != 168: return "mirrored striker"
 	if not Crafting.match_recipe(_grid(2, {0: _id("COAL"), 2: _id("COAL")}), 2).is_empty(): return "nonsense matched"
+	# QA: every diagonal works ("iron and coal, corner to corner"), coal first too
+	for cells in [{0: _id("COAL"), 3: _id("IRON")}, {1: _id("COAL"), 2: _id("IRON")}]:
+		if int(Crafting.match_recipe(_grid(2, cells), 2).get("id", -1)) != 168: return "striker diagonal %s" % [cells]
+	return ""
+
+## QA: torches, doors and wall torches need a whole block to stand on or hang from, not a slab or chest
+func test_full_cube_support() -> String:
+	for id in [Blocks.STONE, Blocks.PLANKS, Blocks.GRASS]:
+		if not Blocks.full_cube(id): return "%s should hold a torch" % Blocks.names[id]
+	for key in ["COBBLE_SLAB", "CHEST", "BEDROLL", "LANTERN", "FARMLAND", "TORCH", "AIR"]:
+		var id := int(Data.block_ids.get(key, 0))
+		if Blocks.full_cube(id): return "%s shouldn't hold a torch" % key
+	return ""
+
+## QA: aetherite armor (24 points) protects better than diamond (20); no armor lets everything through
+func test_armor_tiers() -> String:
+	if Survival.armor_factor(0) != 1.0: return "no armor"
+	if absf(Survival.armor_factor(20) - 0.2) > 0.001: return "diamond %s" % Survival.armor_factor(20)
+	if Survival.armor_factor(24) >= Survival.armor_factor(20) - 0.05: return "aetherite no better than diamond"
+	return ""
+
+## QA: held and dropped slabs, chests and bedrolls are 3D models of their shape; the furnace shows its front
+func test_block_item_models() -> String:
+	for key in ["COBBLE_SLAB", "CHEST", "BEDROLL", "FURNACE", "STONE"]:
+		if ItemMesh.is_flat(int(Data.block_ids[key])): return "%s is a flat card" % key
+	if not ItemMesh.is_flat(Blocks.TORCH): return "a torch should be its icon"
+	var slab := DropManager.block_mesh(int(Data.block_ids.COBBLE_SLAB), 1.0)
+	if absf(slab.get_aabb().size.y - 0.5) > 0.01: return "slab model %s tall" % slab.get_aabb().size.y
+	if Blocks.face_tile(Blocks.FURNACE, 4, 0) == Blocks.face_tile(Blocks.FURNACE, 0, 0): return "furnace front isn't facing +z"
 	return ""
 
 func test_group_and_shapeless_recipes() -> String:

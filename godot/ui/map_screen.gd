@@ -192,6 +192,13 @@ func _process(dt: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open or not is_visible_in_tree():
 		return
+	# the map bound to a mouse button closes with it too
+	if event is InputEventMouseButton and event.pressed and event.is_action_pressed("map") \
+			and (event as InputEventMouseButton).button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		get_viewport().set_input_as_handled()
+		if Engine.get_process_frames() != _opened_frame:
+			close_requested.emit()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return

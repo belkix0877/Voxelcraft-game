@@ -255,13 +255,18 @@ static func _tile_rect(tile: int) -> Rect2:
 
 ## a block of the given size (feet at y = 0): each face uses the block's atlas tile, shaded per side like
 ## the terrain. Used for dropped blocks and falling sand/gravel.
+## a block as a small 3D model: its collision box (a whole cube, a slab, a chest...) with each face's
+## texture cropped to the box as in the world, the front (furnaces, tables, chests) facing +z
 static func block_mesh(id: int, size: float) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var shade := [0.8, 0.8, 1.0, 0.5, 0.65, 0.65]
 	var grass := Color(0.55, 0.78, 0.36)
+	var bx := Blocks.box.slice(id * 6, id * 6 + 6) if Blocks.model[id] == Blocks.M_BOX else PackedFloat32Array([0, 0, 0, 1, 1, 1])
+	var lo := Vector3(bx[0], bx[1], bx[2])
+	var hi := Vector3(bx[3], bx[4], bx[5])
 	for f in 6:
-		var tile := Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])
+		var tile := Blocks.face_tile(id, f, 0)
 		var r := _tile_rect(tile)
 		var col := Color(shade[f], shade[f], shade[f])
 		var t := Blocks.tint[id]
@@ -271,15 +276,16 @@ static func block_mesh(id: int, size: float) -> Mesh:
 		var uvs := []
 		for k in 4:
 			var c: Array = ChunkMesher.corner(f, k)
-			pts.append((Vector3(c[0], c[1], c[2]) - Vector3(0.5, 0.0, 0.5)) * size)
+			var q := lo + (hi - lo) * Vector3(c[0], c[1], c[2])
+			pts.append((q - Vector3(0.5, lo.y, 0.5)) * size)
 			var u := 0.0
 			var v := 0.0
 			match f:
-				0: u = 1.0 - c[2]; v = 1.0 - c[1]
-				1: u = c[2]; v = 1.0 - c[1]
-				2, 3: u = c[0]; v = c[2]
-				4: u = c[0]; v = 1.0 - c[1]
-				5: u = 1.0 - c[0]; v = 1.0 - c[1]
+				0: u = 1.0 - q.z; v = 1.0 - q.y
+				1: u = q.z; v = 1.0 - q.y
+				2, 3: u = q.x; v = q.z
+				4: u = q.x; v = 1.0 - q.y
+				5: u = 1.0 - q.x; v = 1.0 - q.y
 			uvs.append(Vector2(r.position.x + u * r.size.x, r.position.y + v * r.size.y))
 		for k in [0, 2, 1, 0, 3, 2]:
 			st.set_color(col)

@@ -7,6 +7,7 @@ const HALF_W := 0.3
 const HEIGHT := 1.8
 const EYE := 1.62
 const EYE_SNEAK := 1.47
+const STEP_UP := 0.6             # highest ledge walked up without jumping (a slab), like creatures
 
 var world: VoxelWorld
 var camera: Camera3D
@@ -197,6 +198,10 @@ func _perf__physics_process(dt: float) -> void:
 		vel.y -= g * 0.22 * dt
 		if jump: vel.y = min(vel.y + 26.0 * dt, 3.4)
 		vel.y = max(vel.y, -3.0)
+		# swimming into a wall at the surface while holding jump hops you out: floating only lifts the feet
+		# about 0.6 below the water's top, so a bank level with the water could never be climbed onto
+		if jump and hit_wall and not _liquid_at(position + Vector3(0, 1.0, 0)):
+			vel.y = maxf(vel.y, pf("waterExitVelocity", 6.0))
 	else:
 		vel.y = max(vel.y - g * dt, -pf("terminalVelocity", 40.0))
 		# coyote time: a moment after walking off a ledge still counts as standing
@@ -217,8 +222,33 @@ func _perf__physics_process(dt: float) -> void:
 	hit_wall = false
 	kb *= exp(-8.0 * dt)
 	_move(Vector3(0, vel.y * dt, 0))
-	_move(Vector3((vel.x + kb.x) * dt, 0, 0))
-	_move(Vector3(0, 0, (vel.z + kb.z) * dt))
+	var before := position
+	var want := Vector2(vel.x + kb.x, vel.z + kb.z) * dt
+	var want_vel := Vector2(vel.x, vel.z)
+	_move(Vector3(want.x, 0, 0))
+	_move(Vector3(0, 0, want.y))
+	# step up low ledges while walking (a slab, or a path or farmland's lip onto the next block), as
+	# creatures do: try the move again from STEP_UP higher and keep it if that gets further
+	if hit_wall and was_ground and not flying and not in_water and board.is_empty():
+		var blocked := position
+		var up := before + Vector3(0, STEP_UP, 0)
+		if _box_hits(up).is_empty():
+			position = up
+			hit_wall = false
+			_move(Vector3(want.x, 0, 0))
+			_move(Vector3(0, 0, want.y))
+			var gain := Vector2(position.x - before.x, position.z - before.z).length()
+			var had := Vector2(blocked.x - before.x, blocked.z - before.z).length()
+			if gain > had + 0.001:
+				vel.x = want_vel.x
+				vel.z = want_vel.y
+				_move(Vector3(0, -STEP_UP - 0.01, 0))   # settle onto the step
+				on_ground = true
+				vel.y = maxf(vel.y, 0.0)
+				_eye_smooth -= position.y - before.y   # the view eases up the step
+			else:
+				position = blocked
+				hit_wall = true
 	# sneaking keeps you from walking off edges: undo the horizontal move on any axis that would drop you
 	if sneaking and was_ground and not on_ground and vel.y <= 0.0:
 		var nx := position.x

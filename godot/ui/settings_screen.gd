@@ -510,6 +510,10 @@ func _refresh_pad_keys() -> void:
 		b.theme_type_variation = ""
 		b.text = PadGlyphs.binding_name(binding, fam) if binding != "" else "—"
 		b.icon = PadGlyphs.texture_for(binding, fam, 2) if binding != "" else null
+		# the button pictures are already coloured: don't tint them with the dark text colour (QA: they
+		# looked black until hovered)
+		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+			b.add_theme_color_override(c, Color.WHITE)
 
 func start_pad_capture(action: String) -> void:
 	cancel_capture()

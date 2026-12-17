@@ -139,7 +139,7 @@ func tick(dt: float, c: Ctx) -> void:
 	_follow()
 	if c.can_target and attack_cd <= 0.0 and Vector3(target.x, target.y - 0.6, target.z).distance_to(head) < 2.4:
 		attack_cd = 1.3
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)), "cause": "The Void Wyrm got you.", "from": body.pos})
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)) * c.dmul, "cause": "The Void Wyrm got you.", "from": body.pos})
 		var hv := Vector2(v.x, v.z)
 		hv = hv.normalized() if hv.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(hv.x, 0, hv.y) * 12.0, 7.0)

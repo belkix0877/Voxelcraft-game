@@ -146,6 +146,104 @@ func test_crafting_result_consumes_grid() -> String:
 	if m.click(_r("out"), Logic.LEFT): return "placed into the result"
 	return ""
 
+## 1.0.2 play test: a recipe from the book left the grid after one craft, so turning many logs into planks
+## took one book click per log. The recipe now stays laid out while ingredients last, clicking it again adds
+## a set, and shift-taking the result crafts everything the inventory has.
+func test_recipe_book_recipe_stays() -> String:
+	var m := _logic()
+	m.inv.add(Blocks.LOG, 5)
+	# the book's log → planks recipe: the one whose layout, made from logs, gives planks
+	var planks := {}
+	for r in Crafting.recipes_for(2):
+		if not planks.is_empty() or not Crafting.can_craft(r, m.inv, 2):
+			continue
+		var g := []
+		g.resize(4)
+		g.fill(null)
+		var cells := Crafting.recipe_layout(r, 2)
+		for i in cells.size():
+			if cells[i] != null: g[i] = Items.mk_stack(Crafting.first_id(cells[i]), 1)
+		if int(Crafting.match_recipe(g, 2).get("id", -1)) == Blocks.PLANKS:
+			planks = r
+	if planks.is_empty(): return "no planks recipe in the book"
+	if m.fill_recipe(planks) != "": return "fill failed"
+	if m.click(_r("out"), Logic.LEFT) == false or _count(m.cursor) != 4: return "take one craft: %s" % [m.cursor]
+	if m.inv.count(Blocks.LOG) != 3 or m.result.is_empty(): return "recipe didn't stay laid out: %d logs left, result %s" % [m.inv.count(Blocks.LOG), m.result]
+	# clicking the recipe again adds a set
+	if m.fill_recipe(planks) != "": return "second fill failed"
+	var in_grid := 0
+	for s in m.grid: in_grid += _count(s)
+	if in_grid != 2 or m.inv.count(Blocks.LOG) != 2: return "second click: %d in the grid, %d left" % [in_grid, m.inv.count(Blocks.LOG)]
+	m.cursor = null
+	# shift-taking the result crafts every log: 2 in the grid + 2 in the inventory = 16 planks
+	m.take_result(true)
+	if m.inv.count(Blocks.LOG) != 0 or m.inv.count(Blocks.PLANKS) != 16: return "shift-craft: %d planks, %d logs left" % [m.inv.count(Blocks.PLANKS), m.inv.count(Blocks.LOG)]
+	for s in m.grid:
+		if s != null: return "grid not empty after crafting everything"
+	# a grid the player arranged by hand isn't refilled from the book
+	m.inv.add(Blocks.LOG, 3)
+	m.fill_recipe(planks)
+	m.set_slot(_r("grid", 1), Items.mk_stack(Blocks.DIRT, 1))
+	m.set_slot(_r("grid", 1), null)
+	m.click(_r("out"), Logic.LEFT)
+	if m.inv.count(Blocks.LOG) != 2: return "refilled a hand-arranged grid"
+	# taking the result with a number key refills too
+	m.cursor = null
+	m.return_items()
+	m.fill_recipe(planks)
+	var hot := -1
+	for i in 9:
+		if m.inv.slots[i] == null: hot = i
+	if hot < 0: return "no free hotbar slot for the test"
+	if not m.swap_hotbar(_r("out"), hot): return "number key didn't take the result"
+	if m.result.is_empty(): return "number-key craft didn't lay the recipe out again"
+	return ""
+
+## clicking a recipe again keeps the one laid out, even when the inventory alone can't make it any more (an
+## item with several recipes, e.g. planks, used to switch recipe and empty the grid)
+## QA: "as many as you can" with mixed planks (3 oak, 5 birch) left a birch plank stranded in the grid;
+## now only whole sets are laid out, and crafting them all makes 2 tables
+func test_recipe_book_fill_all_mixed_kinds() -> String:
+	var m := _logic()
+	m.inv.add(Blocks.PLANKS, 3)
+	m.inv.add(int(Data.block_ids.BIRCH_PLANKS), 5)
+	var table := {}
+	for r in Crafting.recipes_for(2):
+		if int(r.out[0]) == Blocks.TABLE: table = r
+	if m.fill_recipe(table, true) != "": return "fill failed"
+	var counts := []
+	for s in m.grid:
+		if s != null: counts.append(_count(s))
+	if counts.size() != 4 or counts.min() != counts.max(): return "uneven grid %s" % [counts]
+	m.take_result(true)
+	if m.inv.count(Blocks.TABLE) != 2: return "%d tables" % m.inv.count(Blocks.TABLE)
+	for s in m.grid:
+		if s != null: return "left in the grid: %s" % [s]
+	return ""
+
+func test_recipe_book_click_again_keeps_recipe() -> String:
+	var inv := Inventory.new()
+	inv.add(Blocks.LOG, 1)
+	_open("inventory", inv)
+	var c = ui.container
+	c.set_book_open(true)
+	await _frames(1)
+	var entry: Dictionary = {}
+	for e in c.book_entries:
+		if int(e.id) == Blocks.PLANKS: entry = e
+	if entry.is_empty():
+		ui.close_container()
+		return "no planks in the book"
+	var first: String = c.use_book_entry(entry)
+	var second: String = c.use_book_entry(entry)
+	var in_grid := 0
+	for s in c.logic.grid:
+		if s != null: in_grid += int(s.count)
+	ui.close_container()
+	if first != "" or second != "": return "clicks failed: '%s', '%s'" % [first, second]
+	if in_grid != 1: return "second click left %d logs in the grid" % in_grid
+	return ""
+
 func test_armor_slot_rejects_wrong_items() -> String:
 	var m := _logic()
 	m.cursor = Items.mk_stack(Blocks.DIRT, 1)
@@ -336,7 +434,13 @@ func test_recipe_book_fill() -> String:
 	var iron_pick: Dictionary = {}
 	for e in c.book_entries:
 		if int(e.id) == _id("STICK") + 18: iron_pick = e
-	if not iron_pick.is_empty(): return "2×2 book lists a table recipe"
+	# the 2×2 book lists table recipes too (QA: the guide says "every recipe"), greyed out, and says why
+	if iron_pick.is_empty(): return "2×2 book doesn't list the iron pickaxe"
+	if c.entry_craftable(iron_pick): return "table recipe craftable in the 2×2 grid"
+	if c.use_book_entry(iron_pick) != "table": return "filling a table recipe in the 2×2 grid didn't say it needs a table"
+	var tip: Array = c._book_tip(iron_pick)
+	if not tip.any(func(l): return String(l[0]).contains("crafting table")): return "tooltip doesn't say it needs a table: %s" % [tip]
+	iron_pick = {}
 	ui.close_container()
 	_open("table", inv)
 	for e in c.book_entries:

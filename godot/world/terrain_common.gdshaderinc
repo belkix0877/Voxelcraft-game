@@ -15,6 +15,43 @@ uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 // (world.set_hand_light, every frame). It lights like block light, fading by one level a block.
 uniform float hand_light = 0.0;
 uniform vec3 hand_pos = vec3(0.0);
+// true on OpenGL (Settings sets it). Vulkan, DirectX and Metal light in linear space: the texture is linearised,
+// multiplied by the tint and the light, and the result turned back into sRGB. OpenGL multiplies the sRGB
+// texture by them directly (and leaves colours set from code in sRGB), so anything dim (dusk, night, caves,
+// shaded sides, ambient occlusion) came out 3–5× darker on the Mac than on Windows. On OpenGL every multiplier
+// goes through the sRGB curve instead, which gives the same picture: srgb(t × linear(c)) = curve(t) × c.
+// (Measured: both renderers then show the same brightness at noon, dusk and night.)
+global uniform bool opengl_srgb;
+
+vec3 light_curve(vec3 l) {
+	if (!opengl_srgb) return l;
+	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// a colour set from code (Vulkan linearises those itself; OpenGL doesn't)
+vec3 code_colour(vec3 c) {
+	if (!opengl_srgb) return c;
+	return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+// the sun's or moon's LIGHT_COLOR (colour × energy × PI): OpenGL leaves the colour in sRGB, so its hue is
+// linearised here, keeping the intensity (the brightest channel) as it is
+vec3 sun_light_colour(vec3 lc) {
+	if (!opengl_srgb) return lc;
+	float m = max(max(lc.r, lc.g), max(lc.b, 1e-4));
+	return m * pow(lc / m, vec3(2.2));
+}
+
+// Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
+// that keeps running across a merged face. The tile repeats once per block; the gradient comes from the
+// unwrapped coordinate so mip levels don't jump at block edges.
+vec4 solid_texture(vec2 enc) {
+	vec2 cell = floor(enc / 256.0);
+	vec2 local = enc - cell * 256.0 - 64.0;
+	vec2 uv = (cell * 64.0 + 16.0 + fract(local) * 32.0) / 1024.0;
+	vec2 g = local * (32.0 / 1024.0);
+	return textureGrad(atlas, uv, dFdx(g), dFdy(g));
+}
 
 varying vec2 lightv;
 varying vec3 world_pos;
@@ -51,7 +88,8 @@ float sky_exposure() {
 }
 
 // light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
-vec3 block_glow(vec3 albedo, vec3 normal_world) {
+// (a multiplier for the albedo, before light_curve)
+vec3 glow_light(vec3 normal_world) {
 	float b = clamp(lightv.y, 0.0, 1.0);
 	if (hand_light > 0.0) {
 		b = max(b, clamp((hand_light * 15.0 - distance(world_pos, hand_pos)) / 15.0, 0.0, 1.0));
@@ -60,13 +98,26 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
 	// the sky lights tops more than sides, sides more than undersides
 	float facing = 0.72 + 0.28 * normal_world.y;
-	vec3 amb = sky_ambient * sky_exposure() * facing;
-	return albedo * (amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05));
+	vec3 amb = code_colour(sky_ambient) * sky_exposure() * facing;
+	return amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05);
 }
 
-void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, inout vec3 diffuse) {
+vec3 block_glow(vec3 albedo, vec3 normal_world) {
+	return albedo * light_curve(glow_light(normal_world));
+}
+
+// what a sun/moon contribution `s` (already divided by PI) adds to DIFFUSE_LIGHT. On OpenGL the curve has to
+// take the glow and the sun together (curve(a + b) is not curve(a) + curve(b)), so the glow is worked out
+// again here and only the difference is added.
+vec3 sun_add(vec3 s, vec3 glow) {
+	if (!opengl_srgb) return s;
+	return light_curve(glow + s) - light_curve(glow);
+}
+
+void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, inout vec3 diffuse) {
 	// the sun and moon reach only places that see the sky (shadows refine this near the player)
 	float gate = smoothstep(0.55, 0.95, lightv.x);
 	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
-	diffuse += clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * light_color * gate / PI;
+	vec3 s = clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * sun_light_colour(light_color) * gate / PI;
+	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0));
 }

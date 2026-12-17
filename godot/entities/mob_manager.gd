@@ -249,7 +249,8 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 		mob.flee_yaw = atan2(away.x, away.y)
 		mob.target_yaw = mob.flee_yaw
 		mob.walking = true
-	sfx(mob.type if ANIMAL_VOICES.has(mob.type) else "hurt", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
+	if mob.hp > 0.0:
+		sfx(voice(mob.type, "hurt"), mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
 	if crit:
 		fx.sparks(mob.body.pos + Vector3(0, mob.body.height * 0.7, 0))
 	if mob.hp <= 0.0:
@@ -264,6 +265,7 @@ func kill(mob: Mob, drops: bool) -> void:
 	mob.dead = 0.001
 	mob.hp = 0.0
 	var b := mob.body
+	sfx(voice(mob.type, "death"), b.pos + Vector3(0, mob.head_y, 0), 0.85)
 	if drops:
 		for e: Array in drop_table(mob.type):
 			var cond: String = e[4]
@@ -362,6 +364,15 @@ func arrow_hits_mob(a: Arrow) -> bool:
 				hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
 				return true
 	return false
+
+## the sound a creature makes when hurt or killed: its own "<type>_hurt" / "<type>_death" recording when
+## there is one, else animals use their call and everything else the shared hit sound
+func voice(type: String, kind: String) -> String:
+	if Audio.has_sound(type + "_" + kind):
+		return type + "_" + kind
+	if kind == "death" and Audio.has_sound(type + "_hurt"):
+		return type + "_hurt"
+	return type if ANIMAL_VOICES.has(type) else "hurt"
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	var d := {"name": sound, "pos": pos, "vol": vol}

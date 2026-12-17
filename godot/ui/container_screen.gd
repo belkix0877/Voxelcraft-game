@@ -58,8 +58,8 @@ var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels
 var _opened_frame := -1
 var vcursor: VirtualCursor             # the controller's pointer
 var pad_hints: Control                 # the controller's button hints under the window
-const BOOK_HINT := "Click a recipe to lay it out.\nShift-click for as many as you can."
-const BOOK_HINT_PAD := "{take} on a recipe lays it out.\n{quick_move} for as many as you can."
+const BOOK_HINT := "Click a recipe to lay it out, again for more.\nShift-click for as many as you can."
+const BOOK_HINT_PAD := "{take} on a recipe lays it out, again for more.\n{quick_move} for as many as you can."
 var _pad_was_active := false
 
 # creative palette
@@ -383,7 +383,7 @@ func _update_stats() -> void:
 	if has_vitals:
 		(stats.health as Label).text = _half_units(float(vitals.get("health", 20))) + " / 10"
 		(stats.hunger as Label).text = _half_units(float(vitals.get("hunger", 20))) + " / 10"
-	(stats.armor as Label).text = "%d / 20" % logic.inv.armor_points()
+	(stats.armor as Label).text = "%d / 24" % logic.inv.armor_points()
 
 ## 0–20 points shown as hearts: 17 → "8.5"
 static func _half_units(points: float) -> String:
@@ -592,7 +592,7 @@ func _build_book() -> void:
 	book_scroll.add_child(g)
 	# one entry per result item; several recipes for the same item share it
 	var by_id := {}
-	for r in Crafting.recipes_for(logic.w, logic.station()):
+	for r in Crafting.recipes_for(logic.w, logic.station(), true):
 		var id := int(r.out[0])
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
@@ -624,6 +624,10 @@ func set_book_open(on: bool) -> void:
 
 ## which recipe of a book entry to use: the first one the inventory can make (or the first one)
 func _entry_recipe(e: Dictionary) -> Dictionary:
+	# the recipe already laid out wins: its ingredients are in the grid, not the inventory, so checking the
+	# inventory alone could switch to another recipe for the same item and empty the grid
+	if not logic.book_recipe.is_empty() and (e.recipes as Array).has(logic.book_recipe):
+		return logic.book_recipe
 	for r in e.recipes:
 		if Crafting.can_craft(r, logic.inv, logic.w):
 			return r
@@ -643,6 +647,11 @@ func refresh_book() -> void:
 		var e: Dictionary = sv.payload
 		var can := entry_craftable(e)
 		sv.dim = not can
+		# the count is the recipe shown's (a lantern from iron and a torch makes 1; from crystals, 4)
+		var n := int(_entry_recipe(e).out[1])
+		if n != int(e.count):
+			e.count = n
+			sv.set_stack({"id": int(e.id), "count": n})
 		var show := (q == "" or Data.name_of(int(e.id)).to_lower().contains(q)) and (can or not craftable_only)
 		sv.visible = show
 
@@ -651,7 +660,7 @@ func use_book_entry(e: Dictionary, all := false) -> String:
 	var r := _entry_recipe(e)
 	var err := logic.fill_recipe(r, all)
 	if err == "":
-		book_status.text = "%s laid out." % Data.name_of(int(e.id))
+		book_status.text = "%s laid out.\nIt stays while you have the ingredients." % Data.name_of(int(e.id))
 		book_status.remove_theme_color_override("font_color")
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:
@@ -838,9 +847,10 @@ func _book_tip(e: Dictionary) -> Array:
 	var name_text := Data.name_of(int(e.id)) + (" × %d" % int(e.count) if int(e.count) > 1 else "")
 	out.append([name_text, ThemeBuilder.BONE])
 	var r := _entry_recipe(e)
+	var needs_table := bool(r.get("table", false)) and logic.w < 3
 	var need := {}
 	var order: Array = []
-	for c in Crafting.recipe_layout(r, logic.w):
+	for c in Crafting.recipe_layout(r, 3 if needs_table else logic.w):
 		if c == null: continue
 		var key := JSON.stringify(c)
 		if not need.has(key):
@@ -850,7 +860,9 @@ func _book_tip(e: Dictionary) -> Array:
 	for c in order:
 		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
-	if entry_craftable(e):
+	if needs_table:
+		out.append(["Needs a crafting table", Color("e8b27a")])
+	elif entry_craftable(e):
 		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])
 	else:
 		out.append(["Missing ingredients", Color("e8a08e")])
@@ -966,6 +978,13 @@ func _over_window() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_open or not is_visible_in_tree():
+		return
+	# the inventory bound to a mouse button closes with it too (QA: only keys did)
+	if event is InputEventMouseButton and event.pressed and event.is_action_pressed("inventory") \
+			and (event as InputEventMouseButton).button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		get_viewport().set_input_as_handled()
+		if Engine.get_process_frames() != _opened_frame:
+			close_requested.emit()
 		return
 	if event is InputEventJoypadButton:
 		if _pad_button(event as InputEventJoypadButton):

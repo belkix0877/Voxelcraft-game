@@ -6,6 +6,9 @@ extends RefCounted
 ## blocks are never generated. Each vertex carries:
 ##   COLOR.rgb  biome tint × ambient occlusion       COLOR.a  wave (0 still, 0.5 leaves, 1 plant tip)
 ##   UV2.x      sky light 0..1                       UV2.y    block light 0..1
+## Solid blocks (layer 0) use encoded UVs: tile column/row × 256 + 64 + a block coordinate that keeps running
+## across merged faces; the solid shaders repeat the tile from it (terrain_common.gdshaderinc, solid_texture).
+## Faces whose four corners share light, AO and tint are merged into larger quads (greedy meshing).
 
 const CS := Blocks.CS
 const CH := Blocks.CH
@@ -55,6 +58,12 @@ var smooth := true
 var use_ao := true
 var fancy := true
 var layers: Array = []
+# greedy meshing: one grid of face keys (0 = none) per face direction, back to back (_gsize cells each), and the
+# cells that hold a key in the order they were found (raster order within each direction's slices)
+var _grid := PackedInt64Array()
+var _cells := PackedInt32Array()
+var _gh := 0                   # grid rows for the side faces (top + 1)
+var _gsize := 0
 # per-corner scratch
 var _ao := [3, 3, 3, 3]
 var _sky := [15.0, 15.0, 15.0, 15.0]
@@ -182,6 +191,11 @@ func build() -> Array:
 	_build_padded(top)
 	_build_offsets()
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
+	_gh = top + 1
+	_gsize = CS * CS * _gh
+	_grid = PackedInt64Array()
+	_grid.resize(_gsize * 6)
+	_cells = PackedInt32Array()
 	for y in range(0, top + 1):
 		for z in CS:
 			for x in CS:
@@ -193,6 +207,9 @@ func build() -> Array:
 					Blocks.M_CROSS: _cross(id, x, y, z)
 					Blocks.M_LIQUID: _liquid(id, x, y, z)
 					Blocks.M_BOX: _box(id, x, y, z)
+	_greedy()
+	_grid = PackedInt64Array()
+	_cells = PackedInt32Array()
 	var out := []
 	for ly in layers:
 		var l: Layer = ly
@@ -263,10 +280,11 @@ func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
 
 func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: PackedFloat32Array, flip: bool) -> void:
 	var base := l.verts.size()
+	var solid: bool = l == layers[0]
 	for k in 4:
 		l.verts.append(p[k])
 		l.norms.append(n)
-		l.uvs.append(uv[k])
+		l.uvs.append(encode_uv(uv[k]) if solid else uv[k])
 		l.uv2.append(Vector2(_sky[k] / 15.0, _blk[k] / 15.0))
 		var a: float = AO_LEVELS[_ao[k]]
 		l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wave[k]))
@@ -359,8 +377,20 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		if t == 2 or (t == 1 and f == 2):
 			var ti := (x + z * CS) * 3
 			tint = Color8(center.tints[ti], center.tints[ti + 1], center.tints[ti + 2])
+		if lay == 0 and wv == 0.0 and aov[0] == aov[1] and aov[0] == aov[2] and aov[0] == aov[3] \
+				and sky[0] == sky[1] and sky[0] == sky[2] and sky[0] == sky[3] \
+				and blk[0] == blk[1] and blk[0] == blk[2] and blk[0] == blk[3]:
+			# a uniform face: left for the greedy pass to merge with its like neighbours
+			var key: int = (1 << 50) | tile | (aov[0] << 8) | (roundi(sky[0] * 12.0) << 10) | (roundi(blk[0] * 12.0) << 18) \
+				| (tint.r8 << 26) | (tint.g8 << 34) | (tint.b8 << 42)
+			var gi := (y * AREA + z * CS + x) if f == 2 or f == 3 else ((x * CS * _gh + y * CS + z) if f < 2 else (z * CS * _gh + y * CS + x))
+			_grid[f * _gsize + gi] = key
+			_cells.append(f * _gsize + gi)
+			continue
 		var n: Vector3 = N[f]
 		var base := l.verts.size()
+		var tc := float(tile % 16) * 256.0 + 64.0
+		var tr := float(tile / 16) * 256.0 + 64.0
 		for k in 4:
 			var c: Array = corner(f, k)
 			var cx: int = c[0]
@@ -376,7 +406,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 				2, 3: u = cx; v = cz
 				4: u = cx; v = 1.0 - cy
 				5: u = 1.0 - cx; v = 1.0 - cy
-			l.uvs.append(Vector2(u0 + u * us, v0 + v * us))
+			l.uvs.append(Vector2(tc + u, tr + v) if lay == 0 else Vector2(u0 + u * us, v0 + v * us))
 			l.uv2.append(Vector2(sky[k] / 15.0, blk[k] / 15.0))
 			var a: float = AO_LEVELS[aov[k]]
 			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
@@ -384,6 +414,89 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
 		else:
 			l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+
+## an atlas UV (inside one tile) as a solid-layer UV: tile column/row × 256 + 64 + the position in the tile 0..1
+static func encode_uv(a: Vector2) -> Vector2:
+	var px := a * ATLAS
+	var col := floorf(px.x / CELL)
+	var row := floorf(px.y / CELL)
+	return Vector2(col * 256.0 + 64.0 + (px.x - col * CELL - GUT) / TILE, row * 256.0 + 64.0 + (px.y - row * CELL - GUT) / TILE)
+
+## merges the uniform faces recorded by _cube_fast into rectangles (each grows along a, then along b) and
+## emits one quad per rectangle. Cells within a direction f (offset f * _gsize): ±Y faces y*256 + z*16 + x
+## (a = x, b = z, 16 rows); ±X faces x*16*H + y*16 + z (a = z, b = y); ±Z faces z*16*H + y*16 + x (a = x,
+## b = y), H = top + 1.
+func _greedy() -> void:
+	var l: Layer = layers[0]
+	for ci in _cells:
+		var key := _grid[ci]
+		if key == 0:
+			continue   # already part of a rectangle
+		var f := ci / _gsize
+		var gi := ci - f * _gsize
+		var rows := CS if f == 2 or f == 3 else _gh
+		var plane := CS * rows
+		var r := gi % plane
+		var a := r % CS
+		var b := r / CS
+		var w := 1
+		while a + w < CS and _grid[ci + w] == key:
+			w += 1
+		var h := 1
+		while b + h < rows:
+			var row := ci + h * CS
+			var ok := true
+			for i in w:
+				if _grid[row + i] != key:
+					ok = false
+					break
+			if not ok:
+				break
+			h += 1
+		for jj in h:
+			for i in w:
+				_grid[ci + jj * CS + i] = 0
+		# the rectangle's first block and its size along x, y, z
+		var s := gi / plane
+		var x0 := 0
+		var y0 := 0
+		var z0 := 0
+		var wx := 1
+		var wy := 1
+		var wz := 1
+		if f == 2 or f == 3:
+			x0 = a; z0 = b; y0 = s; wx = w; wz = h
+		elif f < 2:
+			z0 = a; y0 = b; x0 = s; wz = w; wy = h
+		else:
+			x0 = a; y0 = b; z0 = s; wx = w; wy = h
+		var n: Vector3 = N[f]
+		var tile := key & 255
+		var ao: float = AO_LEVELS[(key >> 8) & 3]
+		var lv := Vector2(float((key >> 10) & 255) / 180.0, float((key >> 18) & 255) / 180.0)   # (×12) / 15
+		var col := Color(float((key >> 26) & 255) / 255.0 * ao, float((key >> 34) & 255) / 255.0 * ao, float((key >> 42) & 255) / 255.0 * ao, 0.0)
+		var tc := float(tile % 16) * 256.0 + 64.0
+		var tr := float(tile / 16) * 256.0 + 64.0
+		var base := l.verts.size()
+		for k in 4:
+			var fi := (f * 4 + k) * 3
+			var cx := FCF[fi]
+			var cy := FCF[fi + 1]
+			var cz := FCF[fi + 2]
+			l.verts.append(Vector3(x0 + cx * wx, y0 + cy * wy, z0 + cz * wz))
+			l.norms.append(n)
+			var u := 0.0
+			var v := 0.0
+			match f:
+				0: u = wz * (1 - cz); v = wy * (1 - cy)
+				1: u = wz * cz; v = wy * (1 - cy)
+				2, 3: u = wx * cx; v = wz * cz
+				4: u = wx * cx; v = wy * (1 - cy)
+				5: u = wx * (1 - cx); v = wy * (1 - cy)
+			l.uvs.append(Vector2(tc + u, tr + v))
+			l.uv2.append(lv)
+			l.cols.append(col)
+		l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
 
 ## texture coordinates for corner c of face f: side textures stand upright, tops follow x/z
 func _face_uv(f: int, c: Array, r: Rect2) -> Vector2:
