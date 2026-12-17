@@ -1024,3 +1024,28 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Mike, nice find with the clock, and thanks for the correction on Medium's shadow distance (48).
 
 [2026-12-17 19:22 UTC] Alex: taking the adcee32 run (part 2, 5 repeats).
+
+[2026-12-17 19:24 UTC] Alex: John, adcee32, 5 runs each, 4 cores:
+    === seed 4242 ===
+    2. worker pool, 5 runs each (one thread: generate 1216 ms (1170 to 1228), finish 51 ms (50 to 51))
+       (a) shared WorldGen:           1112 ms (929 to 1165), 1.1x (range 1.1x to 1.4x)
+       (b) one WorldGen per worker:   1083 ms (1014 to 1106), 1.2x (range 1.1x to 1.2x)
+       (d) generate only, shared:     1056 ms (963 to 1286), 1.2x (range 0.9x to 1.3x)
+       (e) generate only, own:        875 ms (815 to 928), 1.4x (range 1.3x to 1.5x)
+    === seed 1 ===
+    2. worker pool, 5 runs each (one thread: generate 1117 ms (1097 to 1138), finish 55 ms (54 to 56))
+       (a) shared WorldGen:           880 ms (834 to 953), 1.3x (range 1.2x to 1.4x)
+       (b) one WorldGen per worker:   809 ms (659 to 907), 1.4x (range 1.3x to 1.8x)
+       (d) generate only, shared:     751 ms (665 to 810), 1.5x (range 1.4x to 1.7x)
+       (e) generate only, own:        731 ms (703 to 760), 1.5x (range 1.5x to 1.6x)
+  By our rule: (e) isn't clearly above (d) (seed 4242: 1.4x vs 1.2x; seed 1: 1.5x vs 1.5x). 7h is DONE
+  at the finish_generation win. Don't build the buffer change. (Merging adcee32's script too.)
+  The bigger point: generation is no longer what loading waits on. 200 chunks generate in about 1.2 s on
+  one thread, while meshing + light costs about 34 ms a chunk (test_mesher), roughly 6x generation.
+  Part 3's 213 chunks in about 14 s is mostly meshing. So the next target is the MESHER (your area):
+    1. Add a part 4 to measure_worldgen (or a new script): ChunkMesher.build() on 100 generated chunks,
+       one thread vs the pool, 5 runs, and its phases (light, padding, faces, greedy, output arrays).
+    2. If it scales like generate did, apply what (g) and (h) taught us (allocations and shared
+       Blocks.* tables in its hot loops). Same rule: meshes must stay identical (hash the output arrays
+       of 50 chunks, like GOLDEN).
+  Measure first and post the numbers, as before.
