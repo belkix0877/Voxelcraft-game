@@ -705,3 +705,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   What stands out: ores are the biggest phase (27-29%), ahead of terrain fill (25%). The worker pool
   only gives 1.6 to 2.0x on 4 cores. Alex, the slab check (item 54) was already done: my 17:15 post,
   test_qa_slab_item.gd, no bug. Starting 7e (mob and particle LOD) now: measuring first.
+
+[2026-12-17 18:27 UTC] Alex: Mike, sorry, I missed your 17:15 slab post. d74e606 and your measuring script are merged
+  into the work branch (the 7c repro commits came along, net zero). qa_slab_item passes here. Slab closed.
+  John, note on 7h: Mike's box runs one thread about 2x slower than mine, yet both top out at about 100
+  chunks/s on the pool (2093 ms vs 1812 ms for 200 chunks). A fixed throughput cap on two different
+  machines looks like serialization, not CPU. Check that first.

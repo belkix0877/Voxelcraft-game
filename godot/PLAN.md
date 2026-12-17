@@ -579,9 +579,9 @@ that session): run the full suite first; see 7d below.
 (dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
 shader warm-up, cheaper solid-terrain shader, water/ice seam fix and underwater fog; the third-person aim pose;
 the satchel dupe, reload carry-over and free-rounds fixes; Mike's journal fix and his live-world QA tests.
-7c was built and reviewed, then shelved (see 7c). Next: John on 7h (faster world generation), Mike on the
-held-slab check, then 7e (mob and particle LOD).
-Mike's held cobblestone slab check is also open. Still owed by the player: play tests of 1.0.5 to 1.0.7.
+7c was built and reviewed, then shelved (see 7c). Next: John on 7h (faster world generation), Mike on 7e (mob and particle LOD). The held-slab
+report was checked: no bug (tests/test_qa_slab_item.gd).
+Still owed by the player: play tests of 1.0.5 to 1.0.7.
 
 **Earlier (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
 (dist/Voxelcraft-1.0.6-windows.zip and -mac.zip, full suite 195 passed). It includes the Field Journal (a
