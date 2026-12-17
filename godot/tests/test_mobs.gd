@@ -90,6 +90,11 @@ func _standing_ok(m: Mob) -> String:
 			break
 		mm.tick(DT)
 	p = m.body.pos
+	# spiders climb walls (mob.gd): one pressed against a wall is holding on, not floating
+	if m.type == "spider" and not m.body.on_ground:
+		for o in [Vector3(0.2, 0, 0), Vector3(-0.2, 0, 0), Vector3(0, 0, 0.2), Vector3(0, 0, -0.2)]:
+			if m.body.blocked_at(p + o):
+				return ""
 	if not m.body.on_ground and not m.body.in_liquid: return "%s not on the ground at %s" % [m.type, p]
 	if m.body.blocked_at(p): return "%s inside a block at %s" % [m.type, p]
 	return ""
