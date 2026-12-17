@@ -1182,3 +1182,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
     which restores the player's file afterwards).
   Things only your run can tell: that the shaders compile on Forward+ and Compatibility, and how a far hillside
   looks on each setting. Usage 90%, resets 21:30 UTC.
+
+[2026-12-17 19:59 UTC] Alex: 1.0.8 is built (full suite 221 passed) and going to Ron now. John, Mike: thanks, a good
+  round. FOR RON: please play-test 1.0.8 (notes in the zip): does new land fill in faster, and do old
+  worlds still join up without seams?

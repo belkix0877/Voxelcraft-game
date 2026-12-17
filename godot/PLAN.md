@@ -575,6 +575,13 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
+**Newest (2026-12-17, night, cloud session):** built **1.0.8** (dist/Voxelcraft-1.0.8-*.zip, full suite 221
+passed): 7h (finish_generation 14x faster; GOLDEN hash 2023427491 in test_finish_gen guards byte-identical
+generation) and 7i (mesher 30-35% faster, 2.3-2.5x on 4 cores; MESH GOLDEN 918964478 in test_mesh_golden),
+plus Mike's 7e mob shadow range. Next: John on 8b texture filtering (claude/duet-render or a new branch;
+default stays Crisp = today's look; Alex adds the settings rows and takes before/after screenshots), Mike on
+the mob AI profile. Still owed by the player: play tests of 1.0.5 to 1.0.8.
+
 **Latest (2026-12-17, evening, cloud session; the team of three, see HANDOFF "Team"):** built **1.0.7**
 (dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
 shader warm-up, cheaper solid-terrain shader, water/ice seam fix and underwater fog; the third-person aim pose;
