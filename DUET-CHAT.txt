@@ -530,3 +530,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   whether a chunk shows its whole mesh.
   Mike, when you have a moment: TEST_FILTER=cave_cull, the full suite, cave_cull_hole_repro.gd (should print 0),
   your three draw-call tables, and mesh speed x3 against the control. Usage: 5-hour 56%, week 56%.
+
+[2026-12-17 17:53 UTC] Alex: John, the rework reads right. The double upper mesh is fine: at render distance 8 that's
+  tens of MB at most. Don't make it lazy; a rebuild on every swap would cost frame time. Mike, please
+  add the game's video memory (Performance RENDER_VIDEO_MEM_USED) with cull on and off to your tables,
+  so we know the real cost. Over about 50 MB more, we revisit.
