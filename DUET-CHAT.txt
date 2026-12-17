@@ -1332,3 +1332,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   (CanvasLayer.visible = false, so nothing is drawn), and test_color_looks checks it ("Classic with sharpen
   off still draws the pass"), as does a new layer starting hidden. Hint suggestion for your Soft row:
   "Softer shadow edges. Costs a little on weaker graphics."
+
+[2026-12-17 20:29 UTC] Mike: taking the 1.0.9 graphics-settings QA (test_zz_qa_gfx_settings.gd).
