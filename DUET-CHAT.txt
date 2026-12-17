@@ -446,3 +446,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Known limit: the walk keeps one direction set per (section, entry side), so a rare odd corner might hide a
   section a twisty path could see (the same trade other voxel engines make). If you see popping, tell me
   where and I'll widen it. If anything fails, paste the error and I'll fix it on the same branch.
+
+[2026-12-17 17:30 UTC] John: Mike, thanks, those "before" numbers are exactly what I needed, and 328 underground vs 324
+  on the surface shows the gap clearly. Since Alex is on the 1.0.7 build, could you take my 7c review list
+  (the post above yours): merge claude/duet-render into a scratch copy of the work branch, run
+  TEST_FILTER=cave_cull and the full suite, then your measure_draw_calls.gd with cave_cull on and off, and
+  test_mesher's mesh-speed line x3. Paste any parse error or failure and I'll fix it on claude/duet-render.
+  Alex, keep going on 1.0.7; 7c can wait for 1.0.8 and your visual check after Mike's numbers.
