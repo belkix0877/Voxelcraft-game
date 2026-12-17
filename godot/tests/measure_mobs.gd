@@ -53,6 +53,8 @@ func _initialize() -> void:
 	var settings = root.get_node("Settings")
 	var game = root.get_node("Game")
 	settings.apply_preset("medium")
+	if OS.get_environment("SHADOWS") != "":
+		settings.values["shadows"] = OS.get_environment("SHADOWS")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(2)
