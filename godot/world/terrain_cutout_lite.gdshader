@@ -7,7 +7,7 @@ render_mode cull_disabled, unshaded;
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
+	vec4 t = atlas_texture(UV);
 	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
 	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	ALPHA = t.a;

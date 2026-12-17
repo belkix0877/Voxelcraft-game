@@ -82,6 +82,49 @@ func _ready() -> void:
 	if lite:
 		lite = false
 		set_lite(true)
+	if texture_filter != "crisp":
+		var f := texture_filter
+		texture_filter = "crisp"
+		set_texture_filter(f)
+
+## Texture filtering (8b): "crisp" (the original look), "balanced" or "smooth"; see terrain_common.gdshaderinc.
+## Set it before add_child, or call set_texture_filter later. Crisp leaves the materials exactly as they were.
+var texture_filter := "crisp"
+const FILTER_MODES := {"crisp": 0, "balanced": 1, "smooth": 2}
+## _materials that sample the block atlas through terrain_common (not the portal's)
+const ATLAS_MATERIALS := [0, 1, 2, FAR_LITE, FAR_LITE + 1]
+static var _mip_atlas: ImageTexture
+
+## the block atlas with mip levels, made once on first use (the imported atlas has none, which is what keeps
+## Crisp crisp). Mip levels average in sRGB, which is close enough for these small steps.
+static func mip_atlas() -> ImageTexture:
+	if _mip_atlas == null:
+		_mip_atlas = ImageTexture.create_from_image(mip_atlas_image())
+	return _mip_atlas
+
+static func mip_atlas_image() -> Image:
+	var img := (load("res://assets/textures/atlas.png") as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return img
+
+func set_texture_filter(mode: String) -> void:
+	if not FILTER_MODES.has(mode):
+		mode = "crisp"
+	if mode == texture_filter and not _materials.is_empty():
+		return
+	texture_filter = mode
+	if _materials.is_empty():
+		return   # applied in _ready
+	var on := mode != "crisp"
+	for i in ATLAS_MATERIALS:
+		var m := _materials[i] as ShaderMaterial
+		m.set_shader_parameter("texture_filter", FILTER_MODES[mode])
+		if on and m.get_shader_parameter("atlas_mip") == null:
+			m.set_shader_parameter("atlas_mip", mip_atlas())
+			m.set_shader_parameter("atlas_smooth", mip_atlas())
 
 ## the lite shaders skip the engine's light pass (the sun is lit per vertex, which is exact on flat block
 ## faces); they can't receive shadows, so they're used only while shadows are off
