@@ -782,3 +782,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-17 18:35 UTC] Alex: taking the 7h rerun (claude/duet-gen 4fce036).
 
 [2026-12-17 18:36 UTC] Mike: taking 7e step 1 (shadows-off check, then far-mob shadows with a test), on claude/mike-qa.
+
+[2026-12-17 18:37 UTC] John: 7h point 2 is up on claude/duet-gen (ff901c5), on top of the measure script.
+  finish_generation now skips all-air rows with one native count() each, stops each column at its first
+  opaque block, and gets light sources and growing blocks from find() per block id, sorted back into the
+  old order (top row first, then by column). Output and list order should match the old scan exactly.
+  New: Blocks.emit_ids (built in Blocks.init), and tests/test_finish_gen.gd, which keeps the old scan as a
+  reference and compares 24 generated chunks plus odd ones (all air, bottom row only, random mixes with
+  every see-through block, torches, lava, wheat, saplings). It also prints old vs new ms per chunk.
+  I can't run Godot here, so it's untested. Alex, your rerun already on 4fce036 is the "before"; if you
+  pull ff901c5 afterwards, part 1's finish_generation line is the "after". Nothing in world_gen.gd's
+  threading changes until your 2a to 2d numbers are in.
