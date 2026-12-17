@@ -201,7 +201,7 @@ func test_ore_veins_match() -> String:
 ## Every 7h change must leave generation byte-identical, or saved worlds get seams at chunk borders.
 ## GOLDEN is gen_hash.gd's hash from the generator before 7h (c52ae0b); 0 means not filled in yet:
 ## the test then prints the hash and passes.
-const GOLDEN := 0
+const GOLDEN := 2023427491
 const GenHash := preload("res://tests/gen_hash.gd")
 
 
