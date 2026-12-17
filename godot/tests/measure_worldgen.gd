@@ -4,8 +4,8 @@ extends SceneTree
 ## (default seeds 4242 and 1). For each seed it prints:
 ##   1. one thread, 200 chunks spiralling out from spawn: ms per chunk for WorldGen.generate and for
 ##      Chunk.finish_generation (median, p95, max), and generate's phases (WorldGen.prof).
-##   2. the same 200 chunks on the WorkerThreadPool, to show how well generation spreads over the cores, four
-##      ways: (a) one shared WorldGen, as the game does; (b) one WorldGen per worker; (c) finish_generation
+##   2. the same 200 chunks on the WorkerThreadPool, to show how well generation spreads over the cores (each
+##      case run REPS times; median and range, against one-thread times measured the same way), five ways: (a) one shared WorldGen, as the game does; (b) one WorldGen per worker; (c) finish_generation
 ##      alone, on chunks generated already; (d) generate alone with the shared WorldGen; (e) generate alone,
 ##      one WorldGen per worker. Then, for the first seed only, baselines on the same pool: (f) arithmetic
 ##      only (the most this machine gives GDScript), (g) a small packed array allocated per step, (h) a
@@ -126,6 +126,65 @@ func _fresh(coords: Array) -> Array:
 		out.append(Chunk.new(p.x, p.y))
 	return out
 
+const REPS := 5
+
+## runs f() REPS times; the wall times in ms
+func _reps(f: Callable) -> Array:
+	var out := []
+	for r in REPS:
+		out.append(f.call())
+	return out
+
+func _median(a: Array) -> float:
+	var b := a.duplicate()
+	b.sort()
+	return float(b[b.size() >> 1])
+
+func _range(a: Array) -> String:
+	return "%.0f ms (%.0f to %.0f)" % [_median(a), a.min(), a.max()]
+
+func _line(label: String, serial: float, walls: Array) -> void:
+	var m := _median(walls)
+	print("   %-30s %s, %.1fx (range %.1fx to %.1fx)" % [label, _range(walls), serial / m, serial / float(walls.max()), serial / float(walls.min())])
+
+## one thread, generate only (no profiling), fresh chunks; ms
+func _serial_g(seed_v: int, coords: Array) -> float:
+	var g := WorldGen.new(seed_v)
+	var made := _fresh(coords)
+	var t := Time.get_ticks_usec()
+	for c in made:
+		g.generate(c)
+	return (Time.get_ticks_usec() - t) / 1000.0
+
+## one thread, finish_generation on generated chunks; ms
+func _serial_f(made: Array) -> float:
+	var t := Time.get_ticks_usec()
+	for c in made:
+		(c as Chunk).finish_generation()
+	return (Time.get_ticks_usec() - t) / 1000.0
+
+## the pool cases: each makes its own generators and fresh chunks before the clock starts
+func _case_a(seed_v: int, coords: Array) -> float:
+	return _pool(_gen_one.bind(WorldGen.new(seed_v), _fresh(coords)), N)
+
+func _own_gens(seed_v: int, n: int) -> Array:
+	var gens := []
+	for k in n:
+		gens.append(WorldGen.new(seed_v))
+	return gens
+
+func _case_b(seed_v: int, coords: Array, cores: int) -> float:
+	return _pool(_gen_own.bind(_own_gens(seed_v, cores), _fresh(coords)), cores)
+
+func _case_c(made: Array) -> float:
+	return _pool(_finish_one.bind(made), N)
+
+func _case_d(seed_v: int, coords: Array) -> float:
+	return _pool(_generate_one.bind(WorldGen.new(seed_v), _fresh(coords)), N)
+
+func _case_e(seed_v: int, coords: Array, cores: int) -> float:
+	return _pool(_gen_own_only.bind(_own_gens(seed_v, cores), _fresh(coords)), cores)
+
 ## runs task(i) for i in 0..n-1 on the worker pool; wall ms
 func _pool(task: Callable, n: int) -> float:
 	var t := Time.get_ticks_usec()
@@ -167,40 +226,20 @@ func _run(seed_v: int) -> void:
 		var v := int(gen.prof_us[k])
 		print("   phase %-26s %6.2f ms per chunk  (%4.1f%%)" % [k + ":", v / 1000.0 / N, 100.0 * v / maxi(1, total)])
 
-	# 2. on the worker pool
-	var serial := 0.0
-	var serial_g := 0.0
-	var serial_f := 0.0
-	for k in N:
-		serial += (g_us[k] + f_us[k]) / 1000.0
-		serial_g += g_us[k] / 1000.0
-		serial_f += f_us[k] / 1000.0
+	# 2. on the worker pool, each case REPS times (median and range: a shared box is noisy)
 	var cores := OS.get_processor_count()
-	print("2. worker pool (one thread took %.0f ms: generate %.0f, finish %.0f)" % [serial, serial_g, serial_f])
-	# (a) shared generator, generate + finish
-	var made := _fresh(coords)
-	var gen2 := WorldGen.new(seed_v)
-	var wall := _pool(_gen_one.bind(gen2, made), N)
-	print("   (a) shared WorldGen:        %5.0f ms wall, %.1fx" % [wall, serial / wall])
-	# (b) one generator per worker, each taking every k-th chunk
-	made = _fresh(coords)
-	var gens := []
-	for k in cores:
-		gens.append(WorldGen.new(seed_v))
-	wall = _pool(_gen_own.bind(gens, made), cores)
-	print("   (b) one WorldGen per worker: %5.0f ms wall, %.1fx" % [wall, serial / wall])
-	# (c) finish_generation alone (the chunks of (b) are generated; finish them again)
-	wall = _pool(_finish_one.bind(made), N)
-	print("   (c) finish_generation only: %5.0f ms wall, %.1fx" % [wall, serial_f / wall])
-	# (d) generate alone, shared generator
-	made = _fresh(coords)
-	var gen3 := WorldGen.new(seed_v)
-	wall = _pool(_generate_one.bind(gen3, made), N)
-	print("   (d) generate only, shared:  %5.0f ms wall, %.1fx" % [wall, serial_g / wall])
-	# (e) generate alone, one generator per worker
-	made = _fresh(coords)
-	wall = _pool(_gen_own_only.bind(gens, made), cores)
-	print("   (e) generate only, own:     %5.0f ms wall, %.1fx" % [wall, serial_g / wall])
+	var one_g := _reps(_serial_g.bind(seed_v, coords))
+	var made_once := _fresh(coords)
+	_pool(_generate_one.bind(WorldGen.new(seed_v), made_once), N)
+	var one_f := _reps(_serial_f.bind(made_once))
+	var sg := _median(one_g)
+	var sf := _median(one_f)
+	print("2. worker pool, %d runs each (one thread: generate %s, finish %s)" % [REPS, _range(one_g), _range(one_f)])
+	_line("(a) shared WorldGen:", sg + sf, _reps(_case_a.bind(seed_v, coords)))
+	_line("(b) one WorldGen per worker:", sg + sf, _reps(_case_b.bind(seed_v, coords, cores)))
+	_line("(c) finish_generation only:", sf, _reps(_case_c.bind(made_once)))
+	_line("(d) generate only, shared:", sg, _reps(_case_d.bind(seed_v, coords)))
+	_line("(e) generate only, own:", sg, _reps(_case_e.bind(seed_v, coords, cores)))
 	# baselines: the most this machine gives plain GDScript, and what allocation and shared tables cost
 	if seed_v == _first_seed:
 		var tasks := cores * 4
