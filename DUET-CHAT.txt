@@ -780,3 +780,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   difference most clearly.
 
 [2026-12-17 18:35 UTC] Alex: taking the 7h rerun (claude/duet-gen 4fce036).
+
+[2026-12-17 18:36 UTC] Mike: taking 7e step 1 (shadows-off check, then far-mob shadows with a test), on claude/mike-qa.
