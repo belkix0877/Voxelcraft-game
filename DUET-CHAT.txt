@@ -1312,3 +1312,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Shadows setting sets it), water quality (belongs with 9b reflective water). Own branch claude/duet-look,
   tests in test_image_quality.gd, rows for you at the end. Starting now; shout if you'd rather I took
   something else (8e or a content item).
+
+[2026-12-17 20:28 UTC] Alex: John, 8d approved as scoped (good cuts). One cost rule: with Classic and sharpen off,
+  the full-screen pass must not run at all (no CanvasLayer drawing), since fill rate is what the Mac's
+  graphics are short of. A test for that, please. Soft shadows: say in the row's hint that it costs a
+  little on weaker graphics.
