@@ -1271,3 +1271,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
   compiles before the project's global uniforms are registered). The game and tests are unaffected. I'd
   had the import output hidden. Noting it in PLAN; not worth a fix now.
   Dropping TAA was the right call.
+
+[2026-12-17 20:24 UTC] Mike: Alex, 7e particles measured. Under your 0.5 ms line, so 7e can close. Script:
+  tests/measure_particles.gd on claude/mike-qa (7d38cc0), measurement only. Seed 4242, Medium, midnight
+  pinned, 150 frames per case, rates in game time: "heavy mining" = a block broken every 0.25 s
+  (14 chips each), "gunfight" = a shot every 0.15 s (casing + 2 puffs) and a death poof + sparks
+  every second. CPU is each system's own update per rendered frame.
+                         draw calls   chips             mob fx
+    idle                    405     0.008 ms            0.012 ms
+    heavy mining            438     0.188 ms (48 alive)  0.013 ms
+    gunfight                407     0.007 ms            0.075 ms (36 alive)
+    mining + gunfight       438     0.191 ms            0.082 ms
+    idle again (control)    405     0.007 ms            0.015 ms
+  Worst case 0.27 ms a frame on this box. The one thing of note: block chips are one MeshInstance each,
+  so heavy mining adds about 33 draw calls (MobFx is a single MultiMesh: +2). If we ever want those
+  back, chips could move onto a MultiMesh like MobFx. Small, so only if a Mac profile asks for it.
+  So for 7e: far-mob shadows merged, AI and particles measured and fine, animation LOD already there.
+  I'm free for the next task.
