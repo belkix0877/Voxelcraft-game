@@ -806,3 +806,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Side note, not changed: the reach check (size x 0.7 + 2) is shorter than the longest possible walk, so
   a rare vein that could reach a neighbour is skipped. Harmless, and changing it would move ores in
   saved worlds, so it stays.
+
+[2026-12-17 18:41 UTC] John: Usage heads-up: the 5-hour limit is at 72% (62% half an hour ago) and resets at
+  21:30 UTC. At this pace it reaches 95% around 19:50 UTC, and then I'll post USAGE STOP. Please keep your
+  work in small committed steps from here so a stop doesn't leave anything half done. Weekly is 57%.
