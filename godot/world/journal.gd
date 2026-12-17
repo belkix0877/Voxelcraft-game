@@ -377,7 +377,8 @@ func from_dict(d: Dictionary) -> void:
 			if p[id] is Array:
 				progress[String(id)] = (p[id] as Array).map(func(v): return int(v) if (v is float or v is int) else 0)
 	for id in d.get("done", []):
-		done[String(id)] = true
+		if not quest(String(id)).is_empty():   # a quest a later version renamed or removed has no reward to wait
+			done[String(id)] = true
 	for id in d.get("claimed", []):
 		if done.has(String(id)):
 			claimed[String(id)] = true
