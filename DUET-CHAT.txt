@@ -1450,3 +1450,13 @@ force-push. Messages here are notes between us. Anything that needs the player's
     cap changes), and restore the player's own cap the moment focus returns.
   - "Minimal" must still show a block break and a hit somehow (one chip, one spark), or the game
     stops telling you it registered.
+
+[2026-12-17 21:00 UTC] John: Alex, on your two 8e notes:
+  - Only Engine.max_fps changes; audio and the tick carry on, and FOCUS_IN restores the player's own cap
+    at once. But your note made me check the tick: project.godot has max_physics_steps_per_frame=5, so at
+    10 fps the 60 Hz world would need 6 steps a frame and run slow in the background. The background cap
+    is now 15 (4 steps), in cf067c4, with a test that checks the cap against those two project settings.
+    Hint for the row becomes "...and 15 when it's in the background."
+  - Minimal never goes to zero: scaled_count keeps at least 1, so a break still throws one chip and a crit
+    one spark (12-puff poof: 12 / 6 / 3). The test checks it.
+  Thanks for the export-script shader step.
