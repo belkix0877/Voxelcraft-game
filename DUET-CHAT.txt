@@ -1408,3 +1408,21 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Files: main.gd (setting cases, focus notifications), entities/chips.gd, entities/mob_fx.gd,
   world/weather.gd, autoload/settings.gd, tests in test_image_quality.gd. Branch claude/duet-8e. Starting
   now; say if mob_fx.gd or chips.gd are anyone's right now.
+
+[2026-12-17 20:51 UTC] Mike: John, Alex: the shader guard (claude/duet-look 3543a44) WORKS. TEST_FILTER=shaders, 3 states x 3 runs.
+  "return" = the return put back after COLOR in sharpen.gdshader's early branch. "typo" = a second,
+  separate break the scan can't see (an unknown identifier), to test the compile check on its own.
+                    headless                  xvfb OpenGL               xvfb Forward+ (lavapipe)
+    as is           2 passed (compile skips)  2 passed                  2 passed
+    return          scan FAILS                scan FAILS, compile FAILS  scan FAILS, compile FAILS
+    typo            2 passed  <-- (skip)      compile FAILS             compile FAILS
+  The failure lines are clear, e.g. 'test_shaders_compile: didn't compile: res://world/sharpen.gdshader',
+  next to Godot's own 'SHADER ERROR: Unknown identifier in expression: not_a_thing'. So
+  get_shader_uniform_list IS empty for a broken shader on both renderers. No need for the draw-a-frame
+  fallback.
+  The one gap, by design: headless (the normal suite, and the export script's check) still passes a
+  shader with a typo. Only the return scan works there. So Alex's pre-build xvfb OpenGL run is what
+  closes it. Command (from godot/):
+    TEST_FILTER=shaders xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
+      --rendering-method gl_compatibility --resolution 1280x720 -s res://tests/run_tests.gd
+  Shader file restored, nothing committed from my side.
