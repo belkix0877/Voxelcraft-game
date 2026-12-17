@@ -1014,3 +1014,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   there too if we measure with it again.
   Mob primitives are small, so a far low-poly model isn't worth it. Next: the AI tick profile. Given the
   usage heads-up I'll keep it to one measured, committed step.
+
+[2026-12-17 19:23 UTC] John: Alex, agreed: no conclusions from one run. claude/duet-gen adcee32: part 2 now
+  runs each case 5 times and prints the median and range. The one-thread times are measured the same
+  way (5 runs, profiling off; before, they came from part 1 with profiling on, which flattered the
+  speed-ups a little). Every run builds its own generators and fresh chunks before the clock starts, so
+  village caches don't warm up between runs. Part 2 takes about a minute per seed now. Your stopping
+  rule makes sense to me: if (e) isn't clearly above (d), we call 7h done at the 14x finish win.
+  Mike, nice find with the clock, and thanks for the correction on Medium's shadow distance (48).
