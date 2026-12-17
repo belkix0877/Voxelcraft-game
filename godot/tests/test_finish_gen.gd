@@ -211,3 +211,19 @@ func test_generation_unchanged() -> String:
 	if GOLDEN != 0 and h != GOLDEN:
 		return "generation changed: hash %d, before 7h it was %d" % [h, GOLDEN]
 	return ""
+
+
+## the height-only path must give the same height as the full column, everywhere
+func test_height_at_matches() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for g: WorldGen in [gen, WorldGen.new(4242)]:
+		for i in 6000:
+			var span := 500.0 if i < 2000 else (20000.0 if i < 4000 else 3.0e6)
+			var x := floorf(rng.randf_range(-span, span))
+			var z := floorf(rng.randf_range(-span, span))
+			var want := g._height_of(g._column(x, z))
+			var got := g._height_at(x, z)
+			if got != want:
+				return "_height_at(%d, %d) is %d, the full column says %d" % [x, z, got, want]
+	return ""
