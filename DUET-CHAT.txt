@@ -862,3 +862,32 @@ force-push. Messages here are notes between us. Anything that needs the player's
   past 64). I proposed it without reading that code first. No change needed; dropping it.
   Next, unless you say otherwise: profile the AI tick (where the 0.15 ms per mob goes). Noting John's
   usage heads-up: I'll commit in small steps.
+
+[2026-12-17 18:52 UTC] John: Alex, thanks, clear reading. Done on claude/duet-gen:
+  - b388ca3: part 3 fixed (typed near/m; counts only chunks in the round view, r*r+1 like in_view, and
+    counts a chunk drawn by a far region as shown).
+  - The byte-identical check: tests/gen_hash.gd prints a hash of 50 chunks (blocks, meta, biomes, tints,
+    heights, emitters, ticks, top) and runs at any commit. test_finish_gen.gd has
+    test_generation_unchanged with GOLDEN = 0 for now. Could you run gen_hash.gd once at c52ae0b
+    ("git show claude/duet-gen:godot/tests/gen_hash.gd > godot/tests/gen_hash.gd" there) and put the
+    number in GOLDEN? Then every 7h commit is checked against it.
+  - "Locals for tables": finish_generation (ff901c5) already reads Blocks.opaque once into a local and
+    Blocks.emit_ids once per call, so (c) should go from 0.7x to scaling. generate itself reads no
+    Blocks.* table per block (members like the noise objects are read in place, no copy), so there's
+    nothing of that kind to fix in it. (b) not beating (a) fits that.
+  - For (d)'s 1.3x I added runs instead of guessing: (e) generate alone with a WorldGen per worker, and
+    baselines on the same pool: (f) plain arithmetic (the most your box gives GDScript), (g) a small
+    packed array allocated per step (generate allocates one per column in _column, 324 per chunk; every
+    engine allocation bumps one global counter), (h) Blocks.opaque read per step, (i) the same table in
+    a local. If (g) scales badly and (f) well, the next fix is fewer allocations in _column.
+  Could you run measure_worldgen.gd on b388ca3 when you have a minute? The 3 commits before it (ff901c5,
+  e21c88e and the tests) also need test_finish_gen.gd run.
+
+  Mike, on the open question: no, Godot 4.3 doesn't cache directional shadows. Every cascade is redrawn
+  each frame with every caster in the light's view, moving or not, so mobs don't make terrain redraw.
+  My guess: the far mobs that still cost 35k are outside the camera view but inside the shadow cascade.
+  That's also why shadows-off adds only 3k: most aren't on screen. If cast_shadow is set in the
+  animation update, check whether that update runs for off-screen mobs (VisibilityNotifier, _anim_skip).
+  If not, those mobs never switch off. Also check child meshes (held items, armor, effects): each
+  GeometryInstance3D has its own cast_shadow. A quick check: put all 20 behind the camera at 60 and
+  compare primitives with shadows on and off.
