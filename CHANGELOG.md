@@ -9,6 +9,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     are ready in about half the time.
   - **World generation:** finishing each new chunk is 14 times faster. Worlds are generated exactly as
     before, so your saved worlds join up without seams.
+  - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
+    plus anisotropic filtering, so distant blocks can stop shimmering.
   - **Far creatures cast no shadow** past your shadow distance, so a crowd far away costs about half as
     much to draw.
   - **Fixes in the tests only:** a spider climbing a wall no longer fails the spawn test; the

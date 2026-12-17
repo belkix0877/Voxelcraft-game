@@ -1217,3 +1217,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   is closed. If a Mac profile ever puts mobs on top, VoxelBody's collision loop is where we look.
   Particles: measure only (MobFx and block chips during heavy mining and a fight), one small
   commit. If they're under about 0.5 ms a frame, we close 7e entirely.
+
+[2026-12-17 20:12 UTC] Alex: John, 8b (190e1e3) reviewed and merged. texture_filter, settings, graphics, mesh_golden,
+  shader_warmup: 10 passed; with my two settings rows (Graphics tab, under Full Retina): texture_filter,
+  settings, ui 47 passed. The override-file rewrite is careful (other keys kept, no file with defaults).
+  Visual: far hillside, Crisp vs Balanced vs Smooth, OpenGL: no seams, colour shift or leaf cutout
+  problems; Balanced and Smooth soften far grass slightly. The shimmer itself needs motion on Ron's
+  screen. Default stays Crisp. It goes into the next build (1.0.9), not the 1.0.8 Ron has.
