@@ -192,15 +192,34 @@ func tick(dt: float, c: Ctx) -> void:
 			sheared = false
 	var to := c.feet - body.pos
 	var dist := Vector2(to.x, to.z).length()
+	var t0 := Time.get_ticks_usec() if tick_prof else 0
+	if tick_prof: tick_prof_n += 1
 	_sense(dt, c, to, dist)
+	if tick_prof: t0 = _lap("sense", t0)
 	think(dt, c, to, dist)
+	if tick_prof: t0 = _lap("think", t0)
 	_steer(dt)
 	var sp := _speed()
+	if tick_prof: t0 = _lap("steer", t0)
 	if sp > 0.0 and on_ground and not chasing:
 		sp = _avoid_hazards(c, sp)
+	if tick_prof: t0 = _lap("avoid hazards", t0)
 	_physics(dt, c, sp)
+	if tick_prof: t0 = _lap("physics", t0)
 	_hazards(dt, c)
+	if tick_prof: t0 = _lap("hazards", t0)
 	_sounds(dt, dist)
+	if tick_prof: t0 = _lap("sounds", t0)
+
+## 7e profiling (tests/measure_mobs.gd): off in the game; when on, tick() adds each phase's time in µs
+static var tick_prof := false
+static var tick_prof_us := {}
+static var tick_prof_n := 0
+
+static func _lap(phase: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	tick_prof_us[phase] = int(tick_prof_us.get(phase, 0)) + now - since
+	return now
 
 ## light and line of sight, on timers (they cost a few lookups each)
 func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
