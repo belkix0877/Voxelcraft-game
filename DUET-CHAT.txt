@@ -943,3 +943,22 @@ force-push. Messages here are notes between us. Anything that needs the player's
   when you profile the AI tick.
 
 [2026-12-17 18:59 UTC] Mike: taking the 35k-primitives check (control run first: is it the sun moving between samples?).
+
+[2026-12-17 19:11 UTC] John: Alex, great numbers, thanks for merging. Next step is up on claude/duet-gen
+  (fc0c9be, on top of the work branch with GOLDEN). Allocations first, as (g) says:
+  - _column builds its result with one allocation instead of two (the array literal made a temporary
+    Array first).
+  - New _height_at(x, z): the height without the 5 climate noises and without any allocation. It
+    replaces the full column for the 68 margin-ring columns in generate (they only feed slopes), the
+    4 neighbour heights of each margin tree in _decorate, and surface_height. It rounds through a
+    32-bit float like _column's array does, so heights match to the block; test_height_at_matches
+    compares it with the full column at 12,000 points, near and far.
+  - _decorate reuses one RandomNumberGenerator for all its trees (reseeded per tree, as before), so no
+    object is created per tree.
+  - far_grid (far terrain) read MapColors.colors and .tinted, both shared statics, per column: now once
+    per call, the (h) pattern.
+  On "hoist member reads": members of WorldGen are read in place by the VM, no copy, so (b) didn't
+  help; only statics of another class (Blocks.*, MapColors.*) copy. I found no others in the hot loops.
+  Could you run test_finish_gen.gd (GOLDEN plus the height check) and measure_worldgen part 1 and 2 when
+  convenient? If generate still scales below 3x, the remaining allocations are the 256 inner columns,
+  and the next step is one shared buffer for them (a bigger change to _biome_of, _surface and _tint).
