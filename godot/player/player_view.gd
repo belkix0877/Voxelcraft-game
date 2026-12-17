@@ -553,9 +553,5 @@ func _pose_body(dt: float) -> void:
 			want_aim = weapons.draw
 	_proxy.aim += (want_aim - _proxy.aim) * minf(1.0, dt * 12.0)
 	_proxy.aim_pitch = player.pitch
-	if _tp_gun != null:
-		# the arm swings up to point forward, so the gun turns in the hand to keep the barrel along the arm
-		var tf := TP_GUN_BASE
-		tf.basis = Basis(Vector3.RIGHT, PI * 0.5 * _proxy.aim) * tf.basis
-		_tp_gun.transform = tf
+	# (the gun lies along the arm in the fist, so raising the arm points the barrel where you aim)
 	_body.animate(_proxy, dt)

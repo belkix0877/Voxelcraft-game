@@ -137,7 +137,8 @@ func _update_gun(dt: float) -> void:
 		spread = float(spec.spread)
 	var aiming := Input.is_action_pressed("use") and Game.is_playing() and reload <= 0.0 and not player.sprinting
 	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * 12.0)
-	player.zoom = lerpf(1.0, 0.45 if Guns.has_att(s, "scope") else 0.78, ads)
+	# the sights zoom only in first person; seen from behind or in front you just see the character aim
+	player.zoom = lerpf(1.0, 0.45 if Guns.has_att(s, "scope") else 0.78, ads) if player.view_mode == 0 else 1.0
 	spread = maxf(float(spec.spread), spread - dt * maxf(float(spec.spread), 0.02) * 5.0)
 	if inspect > 0.0:
 		inspect -= dt
@@ -275,7 +276,7 @@ func _update_bow(dt: float) -> void:
 			_drawing = true
 			Events.emit_event("sfx", {"name": "bow_draw"})
 		draw = minf(1.0, draw + dt / BOW_DRAW_TIME)
-		player.zoom = lerpf(1.0, 0.9, draw)
+		player.zoom = lerpf(1.0, 0.9, draw) if player.view_mode == 0 else 1.0
 	elif _drawing:
 		_drawing = false
 		player.zoom = 1.0
@@ -305,7 +306,7 @@ func _announce() -> void:
 			"reloading": (1.0 - reload / reload_dur) if reload > 0.0 else -1.0, "name": Data.name_of(Guns.ammo_id(s))}
 	elif holding_bow():
 		d = {"visible": true, "bow": true, "reserve": inv.count(int(Data.item_ids.ARROW)) if not player.creative else -1, "draw": draw}
-	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope")) else 0.0
+	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
 	var key := str(d)
 	if key != _sent:
 		_sent = key
