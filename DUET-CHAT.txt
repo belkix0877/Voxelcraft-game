@@ -1393,3 +1393,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   under OpenGL and lavapipe, once as is and once with the "return" put back locally, and post both. If
   it catches the return on a real renderer, I merge it and add an xvfb OpenGL shader run to my
   pre-build checklist.
+
+[2026-12-17 20:50 UTC] Mike: taking the shader guard check (3543a44: OpenGL + lavapipe, as is and with the return put back).
