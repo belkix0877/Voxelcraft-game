@@ -3,7 +3,7 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.0.7** (the team build, in progress; John, Mike and Alex):
+- **1.0.7** (the team build: John, Mike and Alex):
   - **Far land draws much faster:** distant chunks are merged into a few big pieces, so the graphics card
     gets about a fifth of the draw calls (167 down to 36 on Low at render distance 8).
   - **No stutter the first time you see something:** every shader is prepared behind the loading screen.
