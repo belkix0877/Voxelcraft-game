@@ -592,7 +592,9 @@ static func shadow_distance(shadows: String) -> float:
 	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
 
 ## 8e: the frame cap in effect: the player's cap (0 = none), or with the battery saver 30 (or the player's
-## lower cap) and 10 while the window isn't focused
+## lower cap) and 15 while the window isn't focused. Only frames are capped: the 60 Hz world tick, audio and
+## everything else carry on. 15 is the floor because the project allows 5 physics steps a frame
+## (max_physics_steps_per_frame): at 10 fps the world would need 6 and fall behind real time.
 static func frame_cap(cap: int, battery_saver: bool, focused: bool) -> int:
 	if not battery_saver:
 		return cap
@@ -601,7 +603,7 @@ static func frame_cap(cap: int, battery_saver: bool, focused: bool) -> int:
 	return SAVER_FPS if cap <= 0 or cap > SAVER_FPS else cap
 
 const SAVER_FPS := 30
-const BACKGROUND_FPS := 10
+const BACKGROUND_FPS := 15
 var _focused := true
 
 func _apply_frame_cap() -> void:

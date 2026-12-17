@@ -233,11 +233,16 @@ func test_battery_saver_caps() -> String:
 	var cases := [
 		# cap, saver, focused, expected
 		[0, false, true, 0], [0, false, false, 0], [144, false, false, 144],
-		[0, true, true, 30], [60, true, true, 30], [24, true, true, 24], [0, true, false, 10], [24, true, false, 10],
+		[0, true, true, 30], [60, true, true, 30], [24, true, true, 24], [0, true, false, 15], [24, true, false, 15],
 	]
 	for c in cases:
 		var got: int = M.frame_cap(c[0], c[1], c[2])
 		if got != c[3]: return "cap %d, saver %s, focused %s: %d fps, expected %d" % [c[0], c[1], c[2], got, c[3]]
+	# the world keeps its 60 Hz tick in the background: the frames there need no more physics steps than allowed
+	var ticks := int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second"))
+	var steps := int(ProjectSettings.get_setting("physics/common/max_physics_steps_per_frame"))
+	if ceili(float(ticks) / M.frame_cap(0, true, false)) > steps:
+		return "at %d fps the %d Hz world needs more than %d steps a frame and would slow down" % [M.frame_cap(0, true, false), ticks, steps]
 	# dynamic resolution aims at the capped rate, so it doesn't lower the scale chasing 60
 	if M.dyn_res_ceiling(M.frame_cap(0, true, true), false, 60.0) != 30.0: return "dynamic resolution still aims at 60 with the saver on"
 	return ""

@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
 	"particles": "all",  # 8e: all | decreased | minimal (rain and snow, block chips, poofs, sparks, smoke)
-	"battery_saver": false,  # 8e: frames capped at 30, and 10 while the window isn't focused
+	"battery_saver": false,  # 8e: frames capped at 30, and 15 while the window isn't focused
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
 	# controller (see autoload/pad.gd)
