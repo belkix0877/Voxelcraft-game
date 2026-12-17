@@ -163,6 +163,24 @@ static func _mag_box(m: Dictionary) -> AABB:
 			return AABB(a, b - a)
 	return AABB()
 
+## the lowest point of the pump, or a large number when the gun has none
+static func _pump_bottom(m: Dictionary) -> float:
+	var lo := 1.0
+	for p in m.get("parts", []):
+		if _tag(p) == "pump":
+			lo = minf(lo, float(p[2]) if p is Array else _v3(p.get("a")).y)
+	return lo
+
+## a tube magazine under the barrel (a "dark" cylinder below the muzzle): [x, y, radius, front z] or []
+static func _mag_tube(m: Dictionary) -> Array:
+	var mz: Array = m.get("muzzle", [0, 0, 0])
+	for p in m.get("parts", []):
+		if p is Dictionary and String(p.get("s", "")) == "cyl" and String(p.get("c", "")) == "dark" and _tag(p) == "body":
+			var at: Array = p.get("at", [0, 0])
+			if float(at[1]) < float(mz[1]) - 0.02:
+				return [float(at[0]), float(at[1]), float(p.get("r", 0.01)), _v3(p.get("a")).z]
+	return []
+
 ## an attachment's mesh on this gun (scope, mag, muzzle, grip), or null
 static func attachment(id: int, k: String) -> Mesh:
 	var key := "%d:%s" % [id, k]
@@ -196,14 +214,26 @@ static func attachment(id: int, k: String) -> Mesh:
 		"mag":
 			var mb := _mag_box(m)
 			made = mb.size != Vector3.ZERO
-			if made:
+			var tube := _mag_tube(m)
+			if not made and tube.size() == 4:
+				# a tube-fed gun: a longer magazine tube past the old cap, a clamp to the barrel and a new cap
+				var at := Vector2(tube[0], tube[1])
+				var r: float = tube[2]
+				var z0: float = tube[3]
+				_cyl(st, at, r + 0.0005, z0 - 0.04, z0 + 0.004, _col("dark"))
+				_cyl(st, at, r + 0.0015, z0 - 0.05, z0 - 0.04, _col("metal"))
+				_box(st, Vector3(-r * 0.9, at.y, z0 - 0.032), Vector3(r * 0.9, mz.y, z0 - 0.024), _col("dark"))
+				made = true
+			elif made:
 				_box(st, mb.position - Vector3(0.002, 0.07, 0), Vector3(mb.end.x + 0.002, mb.position.y + 0.005, mb.end.z), _col("dark"))
 				_box(st, mb.position - Vector3(0.004, 0.078, 0.004), Vector3(mb.end.x + 0.004, mb.position.y - 0.068, mb.end.z + 0.004), _col("poly"))
 		"grip":
+			# hangs under the handguard; on a pump gun under the pump, which carries it (player_view)
 			var f: Vector3 = g.fore if g.fore != null else Vector3(0, 0, -0.12)
-			_cyl(st, Vector2(f.x, f.y - 0.05), 0.015, f.z - 0.018, f.z + 0.018, _col("poly"))
-			_box(st, Vector3(f.x - 0.015, f.y - 0.096, f.z - 0.02), Vector3(f.x + 0.015, f.y - 0.004, f.z + 0.02), _col("poly"))
-			_box(st, Vector3(f.x - 0.017, f.y - 0.1, f.z - 0.022), Vector3(f.x + 0.017, f.y - 0.09, f.z + 0.022), _col("dark"))
+			var top := minf(f.y - 0.004, _pump_bottom(m))
+			_box(st, Vector3(f.x - 0.012, top - 0.006, f.z - 0.024), Vector3(f.x + 0.012, top + 0.002, f.z + 0.024), _col("dark"))
+			_box(st, Vector3(f.x - 0.015, top - 0.092, f.z - 0.02), Vector3(f.x + 0.015, top - 0.006, f.z + 0.02), _col("poly"))
+			_box(st, Vector3(f.x - 0.017, top - 0.096, f.z - 0.022), Vector3(f.x + 0.017, top - 0.086, f.z + 0.022), _col("dark"))
 		_:
 			made = false
 	var mesh: Mesh = st.commit() if made else null

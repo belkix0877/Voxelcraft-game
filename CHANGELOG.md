@@ -3,6 +3,33 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.6** (the refresh):
+  - **Field Journal** (J, or the Share button on a controller): a quest book with 42 quests in six
+    chapters, from the first log to both bosses. Tasks count as you play, and you claim the rewards in the
+    book. Progress is saved with each world.
+  - **Satchels:** a leather satchel (18 slots) and an iron-bound one (27 slots). Hold one and right-click to
+    open it. What's inside stays in the satchel, even in a chest.
+  - **Ore mill:** crank iron or gold ore into two dust each, and smelt the dust into ingots. That's twice
+    the metal.
+  - **New gun models:** rounded barrels and sights, rails, vents, muzzle brakes, a shell saddle and shiny
+    metal. The scope, suppressor, extended magazine and foregrip have real shapes. The scattergun's foregrip
+    slides with the pump.
+  - **More detailed creatures:** tails that swish, ears, spider fangs, and skeletons now hold the bow they
+    shoot. Grazing animals nod as they walk.
+  - **Real recorded sounds** for every creature (hurt and death), bows, chests, furnaces and eating.
+  - **Eating takes a moment** of holding right-click, with crunching.
+  - **Fixes from a full test pass:**
+    - you step up onto blocks smoothly;
+    - armor protects as its tier says;
+    - a missing bedroll sends you to the world spawn;
+    - furnaces keep smelting while you're away;
+    - bone meal isn't wasted where a tree can't grow;
+    - bullets and arrows pass through grass and flowers;
+    - right-click with a gun or bow still opens doors and chests and talks to villagers;
+    - the Skyreach's void and the Emberdeep's floor behave properly;
+    - "out of ammo" no longer floods the screen;
+    - the new-world panel fits small windows;
+    - long messages wrap.
 - **1.0.5** (Windows and Mac alike):
   - **The Mac now looks like Windows:** dusk, night, caves, shaded sides and the sky were three to five
     times darker on the Mac (and on PCs using OpenGL). OpenGL handled light differently from DirectX and

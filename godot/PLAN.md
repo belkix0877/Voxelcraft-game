@@ -528,19 +528,20 @@ Ideas taken from modded play in general (a quest book that guides progression, p
 processing that rewards building machines, small quality-of-life gear), all with original names, art and
 rules. One helper agent works beside the main session (the player asked for a partner; there is no tool
 called "Claude Duet", so a helper agent in its own git worktree stands in for it).
-- [ ] **12a Field Journal** (helper): a quest book on J. Chapters from first wood to both bosses; tasks
+- [x] **12a Field Journal** (helper): a quest book on J. Chapters from first wood to both bosses; tasks
       (gather, craft, kill, visit a dimension, place, trick), rewards claimed in the book; saved per world;
       data in assets/data/quests.json; toasts on completion. Tests.
-- [ ] **12b Gun models** (main): more parts, cylinders and rounded shapes, material shading (metal, polymer,
+- [x] **12b Gun models** (main): more parts, cylinders and rounded shapes, material shading (metal, polymer,
       wood), moving magazine and slide; same colours on OpenGL and Vulkan.
-- [ ] **12c Mob models** (main): more detail per creature (snouts, ears, tails, claws), skeletons hold a
+- [x] **12c Mob models** (main): more detail per creature (snouts, ears, tails, claws), skeletons hold a
       bow, better idle and walk motion.
-- [ ] **12d Satchels**: a craftable pack (27 slots, a bigger iron one) opened from the hand; contents saved
+- [x] **12d Satchels**: a craftable pack (27 slots, a bigger iron one) opened from the hand; contents saved
       in the item.
-- [ ] **12e Ore mill**: a hand-cranked mill (later fuelled) that grinds raw ore into 2 dust, smelted into
+- [x] **12e Ore mill**: a hand-cranked mill (later fuelled) that grinds raw ore into 2 dust, smelted into
       ingots: twice the metal for building one machine.
-- [ ] **12f** Smaller QoL: a magnet charm that pulls nearby drops; a sleeping-bag-free "Hearth" respawn?
-      (decide after 12a-e). Then build 1.0.6 for the player's play test.
+- [x] **12f** Smaller QoL done instead of new gear: the journal's "N quests complete" toast when an old world
+      finishes several at once, J on the controls card, the scattergun's extended tube and a foregrip that
+      rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,

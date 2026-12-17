@@ -1,8 +1,27 @@
-Voxelcraft 1.0.5
+Voxelcraft 1.0.6
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.6 (the refresh)
+--------------------------
+- Field Journal (J): 42 quests in six chapters, from your first log to both bosses. Claim rewards in
+  the book.
+- Satchels: a leather one (18 slots) and an iron-bound one (27 slots). Hold one and right-click to open.
+- Ore mill: crank iron or gold ore into two dust each, then smelt the dust. That's twice the metal.
+- Detailed new gun models and attachments; creatures with tails, ears and fangs; skeletons hold their bow.
+- Real recorded sounds for creatures, bows, chests, furnaces and eating; eating takes a moment.
+- Many fixes from a full test pass: smoother step-ups, armor tiers, the bedroll respawn, furnaces while
+  away, shots through grass, opening doors and chests with a gun in hand, and more.
+
+WHAT TO CHECK IN THIS PLAY TEST
+- Press J: does the journal read well and do quests tick off as you play?
+- Craft a satchel (7 leather and 1 string on a crafting table), fill it, save, quit and reload: is
+  everything still inside?
+- Build an ore mill (2 sticks and 1 iron over 3 cobblestone over 3 planks). Hold iron ore and right-click
+  it. Does the dust smelt into ingots?
+- Look at the guns (aim, reload, attachments) and the creatures up close. Anything look off?
 
 NEW IN 1.0.5
 ------------

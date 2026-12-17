@@ -575,7 +575,7 @@ const CONTROLS_ROWS := [
 	"{jump} Jump  {sneak} Sneak  {sprint} Sprint",
 	"{attack} Break / attack  {use} Place / use",
 	"{inventory} Inventory and crafting",
-	"{map} Map  {pause} Menu",
+	"{map} Map  {journal} Journal  {pause} Menu",
 ]
 const CONTROLS_SECONDS := 22.0
 var controls_card: PanelContainer

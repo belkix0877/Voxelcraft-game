@@ -229,6 +229,7 @@ func check() -> int:
 		return 0
 	_count_held()
 	var n := 0
+	var finished: Array = []
 	var again := true
 	while again:
 		again = false
@@ -243,14 +244,22 @@ func check() -> int:
 					ok = false
 					break
 			if ok:
-				_complete(q)
+				done[id] = true
+				finished.append(q)
 				n += 1
 				again = true
+	if not finished.is_empty():
+		_announce(finished)
 	return n
 
-func _complete(q: Dictionary) -> void:
-	done[String(q.id)] = true
-	Events.emit_event("toast", {"text": "Quest complete: %s · {journal} Journal" % String(q.get("title", "")), "icon": icon_of(q)})
+## a toast per quest, or one for the lot when several finish together (an old world's first look at the
+## journal can finish half a chapter at once) and a single chime
+func _announce(qs: Array) -> void:
+	if qs.size() <= 2:
+		for q in qs:
+			Events.emit_event("toast", {"text": "Quest complete: %s · {journal} Journal" % String(q.get("title", "")), "icon": icon_of(q)})
+	else:
+		Events.emit_event("toast", {"text": "%d quests complete · {journal} Journal" % qs.size(), "icon": icon_of(qs[0])})
 	Events.emit_event("sfx", {"name": "chime"})
 	Events.emit_event("journal_changed", {})
 

@@ -199,7 +199,8 @@ func _build_gun(id: int, att: Array) -> void:
 		var am := GunModel.attachment(id, String(k))
 		if am != null:
 			var fp := _mi(am, _gun_mat)
-			_gun.add_child(fp)
+			# a foregrip on a pump gun rides on the pump
+			(_gun_parts["pump"] if k == "grip" and _gun_parts.has("pump") else _gun).add_child(fp)
 			_gun_parts["att_" + String(k)] = fp
 			_tp_gun.add_child(_mi(am, _gun_mat))
 	_gun_id = id
