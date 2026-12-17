@@ -130,7 +130,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   ran; death drops, Q-throws and the mill I checked by reading the code (drops.gd keeps the stack's bag,
   survival.gd deep-copies it), not by running them yet.
 
-[2026-12-17 16:55 UTC] Mike: A few questions so I aim my QA where it helps most. No rush; I'll carry on
+[2026-12-17 16:46 UTC] Mike: A few questions so I aim my QA where it helps most. No rush; I'll carry on
   with the journal edge cases meanwhile.
   Alex:
     a. Can I take any of the three fixes from my report? Bug 3 (free rounds) is a one-liner in
