@@ -87,6 +87,7 @@ func _start_world(info: Dictionary) -> void:
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	world.set_lite(Settings.get_value("shadows") == "off")
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
+	world.batch_far = bool(Settings.get_value("batch_far"))
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
 	far = FarTerrain.new()
@@ -535,6 +536,8 @@ func _apply_setting(key: String) -> void:
 			if far: far.set_mode(String(v))
 		"sim_distance":
 			pass
+		"batch_far":
+			if world: world.set_batch_far(bool(v))
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"

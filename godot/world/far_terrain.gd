@@ -271,7 +271,7 @@ func _update_mask(pcx: int, pcz: int) -> void:
 	var cells := PackedInt32Array()
 	for p in world.chunks:
 		var c: Chunk = world.chunks[p]
-		if c.node == null or not c.node.visible:
+		if not world.chunk_drawn(c):   # its own mesh, or the far-chunk region that holds it
 			continue
 		var x: int = p.x - ox
 		var z: int = p.y - oz

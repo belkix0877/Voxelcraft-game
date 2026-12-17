@@ -9,6 +9,7 @@ const DEFAULTS := {
 	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
+	"batch_far": false,  # merge far chunks into region meshes (fewer draw calls, 7d); off until benched, not in the menu
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},

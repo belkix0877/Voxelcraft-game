@@ -373,7 +373,17 @@ Measure before and after each one (frame time on the reference machine and the l
       `world/chunk_mesher.gd`, the `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if
       the Mac shows a problem.
 - [ ] **7c** Cave / occlusion culling.
-- [ ] **7d** Draw-call batching.
+- [ ] **7d** Draw-call batching. 2026-12-17, written by the render thread, NOT RUN YET (it had no Godot): chunks
+      one past the lite ring are merged into 4 × 4-chunk region meshes on a worker (world.gd "far-chunk
+      batching"); their own nodes hide and free their meshes while the region draws them and get them back from
+      kept arrays when they leave. Regions use the far-lite materials and cast no shadow; with shadows off
+      batching starts past 3 chunks. Far terrain's mask asks world.chunk_drawn(). Hidden setting `batch_far`,
+      default **false** until benched: run tests/test_batching.gd and the full suite, then
+      `--bench=medium,medium+batch_far=true,low,low+batch_far=true`; turn the default on only if it wins.
+      Same day, same thread, also not run: solid terrain's shader no longer writes VERTEX (waving behind
+      `#ifdef WAVING`, defined only in the cut-out shaders), so on OpenGL its depth pre-pass and shadow draws use
+      Godot's shared depth material; and `_cube_fast` no longer allocates three packed arrays per face. Worth one
+      more bench line: `rendering/driver/depth_prepass/enable=false` (Godot keeps the pre-pass on for Intel).
 - [ ] **7e** Mob and particle LOD.
 - [ ] **7f** Shadow caching.
 - [ ] **7g** Shader pre-caching (no hitch the first time something is drawn).
@@ -546,6 +556,11 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 ## Resume here
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
+
+**Render thread (2026-12-17, a second session the player set up in Claude Duet):** it works on Stage 7 renderer
+items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts of world/world.gd, the terrain
+shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
+that session): run the full suite first; see 7d below.
 
 **Latest (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
 (dist/Voxelcraft-1.0.6-windows.zip and -mac.zip, full suite 195 passed). It includes the Field Journal (a

@@ -43,6 +43,22 @@ const FAR_LITE := 4                # _materials index of the far (lite) terrain 
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
 
+## Far-chunk batching (7d). Every chunk is its own MeshInstance3D with up to 4 surfaces, and each surface is a
+## draw call in every pass (the depth pre-pass too), which costs most on integrated GPUs and OpenGL drivers.
+## Chunks far enough out to draw with the lite shaders anyway are merged into REGION × REGION meshes on a worker
+## thread, so the outer rings cost a few draw calls per region instead of a few per chunk. Near chunks stay
+## separate so edits show at once. The ring where batching starts is one chunk past where the lite shaders
+## start, so a region built a moment ago never draws a chunk that should already have the full shaders.
+var batch_far := false
+const REGION := 4                  # chunks per region side (64 × 64 blocks)
+const BATCH_NEAR_LITE := 2         # shadows off (every chunk lite): batch chunks more than this many out (+1)
+const REGION_SETTLE_MS := 250      # a region is rebuilt once nothing in it changed for this long
+var _arrays := {}                  # Vector2i -> the mesher's arrays, kept for chunks in or near the batched ring
+var _region_of := {}               # Vector2i chunk -> Vector2i region: chunks drawn by a built region (own node hidden)
+var _regions := {}                 # Vector2i region -> MeshInstance3D
+var _region_dirty := {}            # Vector2i region -> msec of its last change, waiting to be rebuilt
+var _region_jobs := {}             # Vector2i region -> true while a worker builds it
+
 func _init(seed_value: int) -> void:
 	world_seed = seed_value
 	gen = WorldGen.new(seed_value)
@@ -292,6 +308,8 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 				_want.append([dx * dx + dz * dz, Vector2i(pcx + dx, pcz + dz)])
 		_want.sort_custom(func(a, b): return a[0] < b[0])
 	_apply_done(upload_budget_ms if budget_ms < 0 else budget_ms)
+	if not _region_dirty.is_empty():
+		_start_region_jobs()
 	if _tasks.size() > 64:
 		for id in _tasks.keys():
 			if WorkerThreadPool.is_task_completed(id):
@@ -342,6 +360,10 @@ func _unload_far(pcx: int, pcz: int) -> void:
 				c.node = null
 				shown_version += 1
 			chunks.erase(p)
+			_arrays.erase(p)
+			if _region_of.has(p):
+				_mark_region(_region_of[p])
+				_region_of.erase(p)
 			if save != null:
 				# edited chunks go to disk and are read back when they come into range again
 				if c.save_dirty:
@@ -399,6 +421,11 @@ func _apply_done(budget_ms: float) -> void:
 		if job == null:
 			break
 		_jobs -= 1
+		if job[0] == "region":
+			_finish_region(job[1], job[2])
+			if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
+				break
+			continue
 		var c: Chunk = job[1]
 		if job[0] == "gen":
 			c.stage = Chunk.Stage.READY
@@ -453,14 +480,18 @@ func _refresh_far_lite() -> void:
 			var i := _materials.find(mi.mesh.surface_get_material(si))
 			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
 				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+	_restate_batches()
 
 func _show_mesh(c: Chunk, arrays: Array) -> void:
-	var mesh := ArrayMesh.new()
-	var far := far_lite(c.cx, c.cz)
-	for li in arrays.size():
-		if arrays[li] != null:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
+	var p := Vector2i(c.cx, c.cz)
+	if batch_far:
+		var ring := _batch_ring()
+		if _region_of.has(p) or _keeps_arrays(p, ring):
+			_arrays[p] = arrays
+		else:
+			_arrays.erase(p)
+		if _region_of.has(p) or _batchable(p, ring):
+			_mark_region(_region_key(p))
 	if c.node == null:
 		var mi := MeshInstance3D.new()
 		mi.position = Vector3(c.cx * CS, 0, c.cz * CS)
@@ -469,8 +500,27 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		c.node = mi
 		mi.visible = in_view(c.cx, c.cz)
 		shown_version += 1
+	if _region_of.has(p):
+		# its region draws it (from the arrays above once rebuilt); a mesh of its own would only be hidden
+		(c.node as MeshInstance3D).mesh = null
+		return
+	_set_node_mesh(c, arrays)
+
+func _set_node_mesh(c: Chunk, arrays: Array) -> void:
+	var mesh := ArrayMesh.new()
+	var far := far_lite(c.cx, c.cz)
+	for li in arrays.size():
+		if arrays[li] != null:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
 	(c.node as MeshInstance3D).mesh = mesh
 	c.node.set_meta("far_lite", far)
+
+## true when chunk c's terrain is on screen: its own mesh, or the region mesh that holds it (far terrain's mask)
+func chunk_drawn(c: Chunk) -> bool:
+	if c.node == null:
+		return false
+	return c.node.visible or _region_of.has(Vector2i(c.cx, c.cz))
 
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
@@ -485,7 +535,7 @@ func _cull_range(pcx: int, pcz: int) -> void:
 	for p in chunks:
 		var c: Chunk = chunks[p]
 		if c.node != null:
-			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2 and not _region_of.has(p)
 			if c.node.visible != v:
 				c.node.visible = v
 				shown_version += 1
@@ -503,6 +553,228 @@ func meshed_around(p: Vector3, r: int) -> Vector2i:
 			if c != null and c.shown_seq > 0:
 				done += 1
 	return Vector2i(done, total)
+
+# ── far-chunk batching (see batch_far) ──
+
+## turns batching on or off; off puts every chunk back on its own mesh at once
+func set_batch_far(on: bool) -> void:
+	if on == batch_far:
+		return
+	batch_far = on
+	if on:
+		_restate_batches()
+	else:
+		_clear_regions()
+
+## how many chunks out the lite shaders start for batching purposes (-1: no batching)
+func _batch_ring() -> int:
+	if not batch_far:
+		return -1
+	return BATCH_NEAR_LITE if lite else lite_beyond
+
+func _d2(p: Vector2i) -> int:
+	var dx := p.x - _want_key.x
+	var dz := p.y - _want_key.y
+	return dx * dx + dz * dz
+
+## the chunk is in the lite ring: keep its arrays, so it can join a region without being meshed again
+func _keeps_arrays(p: Vector2i, ring: int) -> bool:
+	return ring >= 0 and _d2(p) > ring * ring and in_view(p.x, p.y)
+
+## the chunk belongs in its region mesh (one chunk past the start of the lite ring)
+func _batchable(p: Vector2i, ring: int) -> bool:
+	return ring >= 0 and _d2(p) > (ring + 1) * (ring + 1) and in_view(p.x, p.y)
+
+func _region_key(p: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(p.x) / REGION), floori(float(p.y) / REGION))
+
+func _mark_region(rk: Vector2i) -> void:
+	_region_dirty[rk] = Time.get_ticks_msec()
+
+## after the player moved a chunk or a setting changed: which chunks should be batched now, and which regions
+## have to be rebuilt for it
+func _restate_batches() -> void:
+	if not batch_far:
+		if not _regions.is_empty() or not _region_of.is_empty():
+			_clear_regions()
+		return
+	var ring := _batch_ring()
+	for p in chunks:
+		var c: Chunk = chunks[p]
+		if c.node == null:
+			continue
+		var keep := _keeps_arrays(p, ring)
+		var want := _batchable(p, ring)
+		var inr := _region_of.has(p)
+		if want and not _arrays.has(p) and not inr:
+			if not c.meshing:
+				c.dirty = true      # it came from the near rings: mesh it again to get its arrays
+		elif want != inr:
+			_mark_region(_region_of[p] if inr else _region_key(p))
+		if not keep and not inr:
+			_arrays.erase(p)
+
+## starts a worker for each region that changed and has settled (at most max_jobs jobs in flight overall)
+func _start_region_jobs() -> void:
+	var now := Time.get_ticks_msec()
+	for rk in _region_dirty.keys():
+		if _jobs >= max_jobs:
+			break
+		if _region_jobs.has(rk) or now - int(_region_dirty[rk]) < REGION_SETTLE_MS or _region_meshing(rk):
+			continue
+		_region_dirty.erase(rk)
+		_start_region(rk)
+
+## a chunk of the region is being meshed: wait for it, so the region isn't built twice in a row
+func _region_meshing(rk: Vector2i) -> bool:
+	for dz in REGION:
+		for dx in REGION:
+			var c: Chunk = chunks.get(Vector2i(rk.x * REGION + dx, rk.y * REGION + dz))
+			if c != null and c.meshing:
+				return true
+	return false
+
+func _start_region(rk: Vector2i) -> void:
+	var ring := _batch_ring()
+	var members: Array = []
+	var parts: Array = []
+	for dz in REGION:
+		for dx in REGION:
+			var p := Vector2i(rk.x * REGION + dx, rk.y * REGION + dz)
+			var c: Chunk = chunks.get(p)
+			if c == null or c.node == null or not _arrays.has(p) or not _batchable(p, ring):
+				continue
+			members.append(p)
+			parts.append([Vector3(dx * CS, 0, dz * CS), _arrays[p]])
+	if members.is_empty():
+		_finish_region(rk, [members, [null, null, null, null]])
+		return
+	_region_jobs[rk] = true
+	_jobs += 1
+	var id := WorkerThreadPool.add_task(_region_task.bind(rk, members, parts), false, "batch region")
+	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
+
+## worker: joins the members' arrays layer by layer, moving each chunk to its place in the region. The arrays
+## are only read here; the main thread replaces a chunk's arrays when it is meshed again, never edits them.
+func _region_task(rk: Vector2i, members: Array, parts: Array) -> void:
+	var out := []
+	for li in 4:
+		var verts := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		for part in parts:
+			var layers: Array = part[1]
+			var a = layers[li] if li < layers.size() else null
+			if a == null or a[Mesh.ARRAY_VERTEX] == null or a[Mesh.ARRAY_INDEX] == null:
+				continue
+			var off: Vector3 = part[0]
+			var base := verts.size()
+			var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n := pv.size()
+			verts.resize(base + n)
+			for i in n:
+				verts[base + i] = pv[i] + off
+			if a[Mesh.ARRAY_NORMAL] != null: norms.append_array(a[Mesh.ARRAY_NORMAL])
+			if a[Mesh.ARRAY_TEX_UV] != null: uvs.append_array(a[Mesh.ARRAY_TEX_UV])
+			if a[Mesh.ARRAY_TEX_UV2] != null: uv2.append_array(a[Mesh.ARRAY_TEX_UV2])
+			if a[Mesh.ARRAY_COLOR] != null: cols.append_array(a[Mesh.ARRAY_COLOR])
+			var src: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var ib := idx.size()
+			var m := src.size()
+			idx.resize(ib + m)
+			for i in m:
+				idx[ib + i] = src[i] + base
+		if idx.is_empty():
+			out.append(null)
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_INDEX] = idx
+		# an attribute goes in only if every part had it (the mesher always gives all of them)
+		var nv := verts.size()
+		if norms.size() == nv: arr[Mesh.ARRAY_NORMAL] = norms
+		if uvs.size() == nv: arr[Mesh.ARRAY_TEX_UV] = uvs
+		if uv2.size() == nv: arr[Mesh.ARRAY_TEX_UV2] = uv2
+		if cols.size() == nv: arr[Mesh.ARRAY_COLOR] = cols
+		out.append(arr)
+	_mutex.lock()
+	_done.append(["region", rk, [members, out], 0])
+	_mutex.unlock()
+
+## main thread: shows the built region and hands each chunk over in the same frame, so nothing is drawn twice
+## or not at all. Chunks no longer in it get their own mesh back from the kept arrays.
+func _finish_region(rk: Vector2i, data: Array) -> void:
+	_region_jobs.erase(rk)
+	if _closing or not batch_far:
+		return
+	var members: Array = data[0]
+	var out: Array = data[1]
+	var mi: MeshInstance3D = _regions.get(rk)
+	var mesh: ArrayMesh = null
+	for li in out.size():
+		if out[li] == null:
+			continue
+		if mesh == null:
+			mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out[li])
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, true))
+	var now_in := {}
+	if mesh != null:
+		if mi == null:
+			mi = MeshInstance3D.new()
+			mi.position = Vector3(rk.x * REGION * CS, 0, rk.y * REGION * CS)
+			# past the shadowed ring: a region's large box would pull all of it into the shadow map
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_regions[rk] = mi
+		mi.mesh = mesh
+		for p in members:
+			var c: Chunk = chunks.get(p)
+			if c != null and c.node != null:
+				now_in[p] = true
+	elif mi != null:
+		mi.queue_free()
+		_regions.erase(rk)
+	for p in _region_of.keys():
+		if _region_of[p] == rk and not now_in.has(p):
+			_region_of.erase(p)
+			_release_chunk(p)
+	for p in now_in:
+		_region_of[p] = rk
+		var c: Chunk = chunks[p]
+		c.node.visible = false
+		(c.node as MeshInstance3D).mesh = null    # the region draws it; its arrays stay for the next rebuild
+	shown_version += 1
+
+## a chunk left its region: back on its own mesh, rebuilt from the kept arrays (or meshed again without them)
+func _release_chunk(p: Vector2i) -> void:
+	var c: Chunk = chunks.get(p)
+	if c == null or c.node == null:
+		_arrays.erase(p)
+		return
+	if _arrays.has(p):
+		_set_node_mesh(c, _arrays[p])
+	else:
+		c.dirty = true
+	c.node.visible = in_view(p.x, p.y)
+	if not _keeps_arrays(p, _batch_ring()):
+		_arrays.erase(p)
+
+## every chunk back on its own mesh, every region gone (batching off, a dimension change)
+func _clear_regions() -> void:
+	for p in _region_of.keys():
+		_region_of.erase(p)
+		_release_chunk(p)
+	for rk in _regions:
+		(_regions[rk] as Node).queue_free()
+	_regions.clear()
+	_region_dirty.clear()
+	_arrays.clear()
+	shown_version += 1
 
 func _mark_urgent(c: Chunk) -> void:
 	c.urgent = true
@@ -532,6 +804,7 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 			c.node.queue_free()
 	chunks.clear()
 	_urgent.clear()
+	_clear_regions()
 	shown_version += 1
 	kept.clear()
 	_want.clear()
@@ -554,6 +827,7 @@ func shutdown() -> void:
 	_tasks.clear()
 	_mutex.lock(); _done.clear(); _mutex.unlock()
 	_jobs = 0
+	_region_jobs.clear()
 
 func _exit_tree() -> void:
 	shutdown()
