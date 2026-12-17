@@ -3,14 +3,15 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.0.9** (in progress):
+  - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
+    plus anisotropic filtering, so distant blocks can stop shimmering.
 - **1.0.8** (faster loading; the team build, part 2):
   - **New land appears much sooner:** building each chunk's mesh is 30 to 35% faster, and it now
     uses your processor's cores properly (about 2.5 times as fast on 4 cores, up from 1.5). 100 chunks
     are ready in about half the time.
   - **World generation:** finishing each new chunk is 14 times faster. Worlds are generated exactly as
     before, so your saved worlds join up without seams.
-  - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
-    plus anisotropic filtering, so distant blocks can stop shimmering.
   - **Far creatures cast no shadow** past your shadow distance, so a crowd far away costs about half as
     much to draw.
   - **Fixes in the tests only:** a spider climbing a wall no longer fails the spawn test; the
