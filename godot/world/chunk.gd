@@ -20,6 +20,13 @@ var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)
 var save_dirty := false      # changed since it was last written to disk
 var node: Node3D = null      # the MeshInstance3D holder in the scene
+## cave culling (7c), set from each mesh job: the lower mesh (sections below `split`), and which faces of
+## each 16-block section connect through open cells (ChunkMesher.connectivity), and which sections have faces.
+## Empty conn: not meshed yet.
+var low: MeshInstance3D = null
+var split := 0
+var conn := PackedByteArray()
+var faces := 255               # a bit per section that has any face
 ## derived data, kept up to date by finish_generation() and set_block()
 var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)
 var emitters := PackedInt32Array()  # block indexes of light sources

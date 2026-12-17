@@ -90,6 +90,7 @@ func _start_world(info: Dictionary) -> void:
 	world.set_lite(Settings.get_value("shadows") == "off")
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
+	world.cave_cull = bool(Settings.get_value("cave_cull"))
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
 	far = FarTerrain.new()
@@ -553,6 +554,8 @@ func _apply_setting(key: String) -> void:
 			pass
 		"batch_far":
 			if world: world.set_batch_far(bool(v))
+		"cave_cull":
+			if world: world.set_cave_cull(bool(v))
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"

@@ -53,11 +53,28 @@ var batch_far := false
 const REGION := 4                  # chunks per region side (64 × 64 blocks)
 const BATCH_NEAR_LITE := 2         # shadows off (every chunk lite): batch chunks more than this many out (+1)
 const REGION_SETTLE_MS := 250      # a region is rebuilt once nothing in it changed for this long
-var _arrays := {}                  # Vector2i -> the mesher's arrays, kept for chunks in or near the batched ring
+var _arrays := {}                  # Vector2i -> [upper, lower] mesher arrays, kept for chunks in or near the batched ring
 var _region_of := {}               # Vector2i chunk -> Vector2i region: chunks drawn by a built region (own node hidden)
 var _regions := {}                 # Vector2i region -> MeshInstance3D
 var _region_dirty := {}            # Vector2i region -> msec of its last change, waiting to be rebuilt
 var _region_jobs := {}             # Vector2i region -> true while a worker builds it
+
+## Cave culling (7c). Most quads in a loaded world are faces of caves nobody can see (61-78% have no sky light
+## at all). Each near chunk has an upper mesh (from its lowest open-sky section up) and a lower mesh (the
+## sections below), and the mesher says which sides of each 16-block section connect through open cells.
+## A search from the camera's section walks from section to section, only through sides that connect to the
+## side it came in by, and never back against a direction it already took (a line of sight runs one way along
+## each axis). Every section it reaches could be seen; a mesh is drawn only if one of its sections was
+## reached. Sections of chunks not meshed yet count as all open, so nothing is hidden on a guess. Regions of
+## batched far chunks draw both parts, as before.
+var cave_cull := false
+const CAVE_SETTLE_MS := 250        # after streaming changes connectivity, search again at most this often
+var _cave_sec := PackedByteArray() # per section of the search grid: 1 if the last search reached it
+var _cave_org := Vector3i(0, 0, -1)   # the grid's centre chunk (x, z) and radius; radius < 0: draw everything
+var _cave_key := Vector4i(0, 0, 0, -1)   # camera chunk x, section, chunk z, render distance of the last search
+var _cave_dirty := false           # a chunk's connectivity changed since the last search
+var _cave_now := false             # ... and an edit did it: search before the frame is drawn
+var _cave_t := 0                   # msec of the last search
 
 func _init(seed_value: int) -> void:
 	world_seed = seed_value
@@ -308,6 +325,7 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 				_want.append([dx * dx + dz * dz, Vector2i(pcx + dx, pcz + dz)])
 		_want.sort_custom(func(a, b): return a[0] < b[0])
 	_apply_done(upload_budget_ms if budget_ms < 0 else budget_ms)
+	_cave_update()
 	if not _region_dirty.is_empty():
 		_start_region_jobs()
 	if _tasks.size() > 64:
@@ -359,6 +377,9 @@ func _unload_far(pcx: int, pcz: int) -> void:
 				c.node.queue_free()
 				c.node = null
 				shown_version += 1
+			if c.low:
+				c.low.queue_free()
+				c.low = null
 			chunks.erase(p)
 			_arrays.erase(p)
 			if _region_of.has(p):
@@ -404,12 +425,12 @@ func _start_mesh(c: Chunk) -> void:
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:
-	var arrays := ChunkMesher.new(nine, opts).build()
+	var parts := ChunkMesher.new(nine, opts).build_parts()
 	_mutex.lock()
 	if urgent:
-		_done.push_front(["mesh", c, arrays, seq])
+		_done.push_front(["mesh", c, parts, seq, true])
 	else:
-		_done.append(["mesh", c, arrays, seq])
+		_done.append(["mesh", c, parts, seq, false])
 	_mutex.unlock()
 
 func _apply_done(budget_ms: float) -> void:
@@ -434,7 +455,9 @@ func _apply_done(budget_ms: float) -> void:
 			c.meshing = false
 			if chunks.get(Vector2i(c.cx, c.cz)) == c and job[3] >= c.shown_seq:
 				c.shown_seq = job[3]
-				_show_mesh(c, job[2])
+				var parts: Dictionary = job[2]
+				if _show_mesh(c, parts["up"], parts) and job[4]:
+					_cave_now = true
 		if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
 			break
 
@@ -472,22 +495,36 @@ func _refresh_far_lite() -> void:
 		if c.node == null:
 			continue
 		var far := far_lite(p.x, p.y)
-		var mi := c.node as MeshInstance3D
-		if mi.get_meta("far_lite", false) == far or mi.mesh == null:
-			continue
-		mi.set_meta("far_lite", far)
-		for si in mi.mesh.get_surface_count():
-			var i := _materials.find(mi.mesh.surface_get_material(si))
-			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
-				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+		_relite(c.node as MeshInstance3D, far)
+		_relite(c.low, far)
 	_restate_batches()
 
-func _show_mesh(c: Chunk, arrays: Array) -> void:
+func _relite(mi: MeshInstance3D, far: bool) -> void:
+	if mi == null or mi.get_meta("far_lite", false) == far or mi.mesh == null:
+		return
+	mi.set_meta("far_lite", far)
+	for si in mi.mesh.get_surface_count():
+		var i := _materials.find(mi.mesh.surface_get_material(si))
+		if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
+			mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+
+## shows a chunk's new mesh: `arrays` the upper part (or the whole mesh), parts the mesher's build_parts()
+## (its lower part and connectivity). Returns true when the chunk's connectivity changed.
+func _show_mesh(c: Chunk, arrays: Array, parts := {}) -> bool:
 	var p := Vector2i(c.cx, c.cz)
+	var lo: Array = parts.get("lo", [])
+	var changed := false
+	if parts.has("conn"):
+		changed = parts["conn"] != c.conn or int(parts["split"]) != c.split or int(parts.get("faces", 255)) != c.faces
+		c.conn = parts["conn"]
+		c.split = parts["split"]
+		c.faces = parts.get("faces", 255)
+		if changed:
+			_cave_dirty = true
 	if batch_far:
 		var ring := _batch_ring()
 		if _region_of.has(p) or _keeps_arrays(p, ring):
-			_arrays[p] = arrays
+			_arrays[p] = [arrays, lo]
 		else:
 			_arrays.erase(p)
 		if _region_of.has(p) or _batchable(p, ring):
@@ -498,29 +535,77 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 		c.node = mi
-		mi.visible = in_view(c.cx, c.cz)
+		mi.set_meta("shown", in_view(c.cx, c.cz))
 		shown_version += 1
 	if _region_of.has(p):
 		# its region draws it (from the arrays above once rebuilt); a mesh of its own would only be hidden
 		(c.node as MeshInstance3D).mesh = null
-		return
-	_set_node_mesh(c, arrays)
+		_drop_low(c)
+		_apply_vis(c)
+		return changed
+	_set_node_mesh(c, arrays, lo)
+	return changed
 
-func _set_node_mesh(c: Chunk, arrays: Array) -> void:
-	var mesh := ArrayMesh.new()
+func _set_node_mesh(c: Chunk, arrays: Array, lo := []) -> void:
 	var far := far_lite(c.cx, c.cz)
+	var um := _mesh_from(arrays, far)
+	(c.node as MeshInstance3D).mesh = um if um != null else ArrayMesh.new()   # an empty mesh: not in a region
+	c.node.set_meta("far_lite", far)
+	var lm := _mesh_from(lo, far)
+	if lm == null:
+		_drop_low(c)
+	else:
+		if c.low == null:
+			c.low = MeshInstance3D.new()
+			c.low.position = c.node.position
+			c.low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(c.low)
+		c.low.mesh = lm
+		c.low.set_meta("far_lite", far)
+	_apply_vis(c)
+
+## one layer set as a mesh (null when every layer is empty)
+func _mesh_from(arrays: Array, far: bool) -> ArrayMesh:
+	var mesh: ArrayMesh = null
 	for li in arrays.size():
 		if arrays[li] != null:
+			if mesh == null:
+				mesh = ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
-	(c.node as MeshInstance3D).mesh = mesh
-	c.node.set_meta("far_lite", far)
+	return mesh
 
-## true when chunk c's terrain is on screen: its own mesh, or the region mesh that holds it (far terrain's mask)
+func _drop_low(c: Chunk) -> void:
+	if c.low != null:
+		c.low.queue_free()
+		c.low = null
+
+## true when chunk c's terrain is on screen: its own mesh, or the region mesh that holds it (far terrain's mask).
+## Cave culling doesn't count: a chunk whose parts are hidden because nothing can see them is still "drawn",
+## so far terrain never fills in for it.
 func chunk_drawn(c: Chunk) -> bool:
 	if c.node == null:
 		return false
-	return c.node.visible or _region_of.has(Vector2i(c.cx, c.cz))
+	return bool(c.node.get_meta("shown", false)) or _region_of.has(Vector2i(c.cx, c.cz))
+
+## sets the chunk's nodes visible: inside the render distance, not drawn by a region, and (cave culling)
+## one of the part's sections could be seen. An upper part nobody can see but that is in the shadowed ring
+## still casts its shadow (shadows only): it is the ground over a cave, and without it the sun would shine
+## through onto a cave floor near the mouth.
+func _apply_vis(c: Chunk) -> void:
+	if c.node == null:
+		return
+	var p := Vector2i(c.cx, c.cz)
+	var shown: bool = c.node.get_meta("shown", false) and not _region_of.has(p)
+	var bits := _cave_bits(c) if shown else 0
+	var mi := c.node as MeshInstance3D
+	var shadow_only := shown and (bits & 1) == 0 and not lite and not far_lite(c.cx, c.cz)
+	var cast: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_only else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if mi.cast_shadow != cast:
+		mi.cast_shadow = cast
+	mi.visible = shown and ((bits & 1) != 0 or shadow_only)
+	if c.low != null:
+		c.low.visible = shown and (bits & 2) != 0
 
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
@@ -535,10 +620,11 @@ func _cull_range(pcx: int, pcz: int) -> void:
 	for p in chunks:
 		var c: Chunk = chunks[p]
 		if c.node != null:
-			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2 and not _region_of.has(p)
-			if c.node.visible != v:
-				c.node.visible = v
+			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			if c.node.get_meta("shown", false) != v:
+				c.node.set_meta("shown", v)
 				shown_version += 1
+			_apply_vis(c)
 
 ## chunks with a visible mesh within r chunks of p (for loading progress)
 func meshed_around(p: Vector3, r: int) -> Vector2i:
@@ -645,7 +731,8 @@ func _start_region(rk: Vector2i) -> void:
 			if c == null or c.node == null or not _arrays.has(p) or not _batchable(p, ring):
 				continue
 			members.append(p)
-			parts.append([Vector3(dx * CS, 0, dz * CS), _arrays[p]])
+			parts.append([Vector3(dx * CS, 0, dz * CS), _arrays[p][0]])
+			parts.append([Vector3(dx * CS, 0, dz * CS), _arrays[p][1]])
 	if members.is_empty():
 		_finish_region(rk, [members, [null, null, null, null]])
 		return
@@ -746,8 +833,9 @@ func _finish_region(rk: Vector2i, data: Array) -> void:
 	for p in now_in:
 		_region_of[p] = rk
 		var c: Chunk = chunks[p]
-		c.node.visible = false
 		(c.node as MeshInstance3D).mesh = null    # the region draws it; its arrays stay for the next rebuild
+		_drop_low(c)
+		_apply_vis(c)
 	shown_version += 1
 
 ## a chunk left its region: back on its own mesh, rebuilt from the kept arrays (or meshed again without them)
@@ -757,10 +845,11 @@ func _release_chunk(p: Vector2i) -> void:
 		_arrays.erase(p)
 		return
 	if _arrays.has(p):
-		_set_node_mesh(c, _arrays[p])
+		_set_node_mesh(c, _arrays[p][0], _arrays[p][1])
 	else:
 		c.dirty = true
-	c.node.visible = in_view(p.x, p.y)
+	c.node.set_meta("shown", in_view(p.x, p.y))
+	_apply_vis(c)
 	if not _keeps_arrays(p, _batch_ring()):
 		_arrays.erase(p)
 
@@ -775,6 +864,140 @@ func _clear_regions() -> void:
 	_region_dirty.clear()
 	_arrays.clear()
 	shown_version += 1
+
+# ── cave culling (see cave_cull) ──
+
+func set_cave_cull(on: bool) -> void:
+	if on == cave_cull:
+		return
+	cave_cull = on
+	_cave_key = Vector4i(0, 0, 0, -1)
+	_cave_org = Vector3i(0, 0, -1)
+	if on:
+		_cave_update()
+	else:
+		for p in chunks:
+			_apply_vis(chunks[p])
+
+## where the scene is seen from: the current camera, else the streaming focus (headless tests)
+func _eye() -> Vector3:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_position if cam != null else _focus
+
+## searches again when the camera entered another section, an edit changed what connects (at once, before
+## the frame is drawn), or streaming did (at most every CAVE_SETTLE_MS)
+func _cave_update() -> void:
+	if not cave_cull:
+		return
+	var eye := _eye()
+	var key := Vector4i(floori(eye.x / CS), floori(eye.y / ChunkMesher.SEC), floori(eye.z / CS), render_distance)
+	if key != _cave_key or _cave_now or (_cave_dirty and Time.get_ticks_msec() - _cave_t >= CAVE_SETTLE_MS):
+		_cave_key = key
+		cave_search(eye)
+
+## the search itself (see cave_cull), then every chunk's parts shown or hidden to match
+func cave_search(eye: Vector3) -> void:
+	_cave_t = Time.get_ticks_msec()
+	_cave_dirty = false
+	_cave_now = false
+	var ex := floori(eye.x)
+	var ey := floori(eye.y)
+	var ez := floori(eye.z)
+	if ey < 0 or ey >= CH or Blocks.opaque[get_block(ex, ey, ez)] == 1:
+		_cave_org = Vector3i(0, 0, -1)     # above or below the world, or inside a block: draw everything
+	else:
+		_cave_org = Vector3i(floori(eye.x / CS), floori(eye.z / CS), render_distance + 1)
+		_cave_sec = _cave_reach(_cave_org, ey / ChunkMesher.SEC)
+	for p in chunks:
+		_apply_vis(chunks[p])
+
+## the breadth-first walk over the (2r + 1)² chunks around org, 8 sections each. Returns a byte per section
+## (index (gz * w + gx) * 8 + s): 1 if a line of sight from the camera's section could reach it.
+func _cave_reach(org: Vector3i, cam_s: int) -> PackedByteArray:
+	var S := ChunkMesher.SECTIONS
+	var r := org.z
+	var w := 2 * r + 1
+	var n := w * w * S
+	# each section's connectivity rows; chunks not meshed yet are all open
+	var open := PackedByteArray()
+	open.resize(S * 6)
+	open.fill(63)
+	var rows := PackedByteArray()
+	for gz in w:
+		for gx in w:
+			var c: Chunk = chunks.get(Vector2i(org.x + gx - r, org.y + gz - r))
+			rows.append_array(c.conn if c != null and c.conn.size() == S * 6 else open)
+	var sec := PackedByteArray()
+	sec.resize(n)
+	var done := PackedByteArray()     # per section and side it was entered by (6: the camera's own): sides left by
+	done.resize(n * 7)
+	var q := PackedInt32Array()       # section << 9 | entry side << 6 | directions taken so far
+	var start := (r * w + r) * S + clampi(cam_s, 0, S - 1)
+	sec[start] = 1
+	q.append((start << 9) | (6 << 6))
+	var head := 0
+	while head < q.size():
+		var v := q[head]
+		head += 1
+		var i := v >> 9
+		var e := (v >> 6) & 7
+		var m := v & 63
+		# never step against a direction already taken: +X (bit 0) rules out -X (bit 1), and so on
+		var exits := 63 & ~(((m & 21) << 1) | ((m & 42) >> 1))
+		if e < 6:
+			exits &= rows[i * 6 + e]
+		var fresh := exits & ~done[i * 7 + e]
+		if fresh == 0:
+			continue
+		done[i * 7 + e] |= fresh
+		var s := i % S
+		var col := i / S
+		var gx := col % w
+		var gz := col / w
+		for f in 6:
+			if (fresh & (1 << f)) == 0:
+				continue
+			var j := -1
+			if f == 0:
+				if gx < w - 1: j = i + S
+			elif f == 1:
+				if gx > 0: j = i - S
+			elif f == 2:
+				if s < S - 1: j = i + 1
+			elif f == 3:
+				if s > 0: j = i - 1
+			elif f == 4:
+				if gz < w - 1: j = i + w * S
+			elif gz > 0:
+				j = i - w * S
+			if j < 0:
+				continue
+			sec[j] = 1
+			q.append((j << 9) | ((f ^ 1) << 6) | m | (1 << f))
+	return sec
+
+## which of chunk c's parts the last search could see: bit 0 the upper mesh, bit 1 the lower
+func _cave_bits(c: Chunk) -> int:
+	if not cave_cull or _cave_org.z < 0:
+		return 3
+	var r := _cave_org.z
+	var w := 2 * r + 1
+	var gx := c.cx - _cave_org.x + r
+	var gz := c.cz - _cave_org.y + r
+	if gx < 0 or gz < 0 or gx >= w or gz >= w:
+		return 3
+	var S := ChunkMesher.SECTIONS
+	var b := (gz * w + gx) * S
+	var known := c.conn.size() > 0
+	var split := c.split if known else 0
+	var faces := c.faces if known else 255
+	var bits := 0
+	for s in S:
+		# a section counts if the search reached it and a face of this chunk is in it (a section of solid rock
+		# next to the camera's is reached, but has nothing to draw)
+		if _cave_sec[b + s] == 1 and (faces & (1 << s)) != 0:
+			bits |= 1 if s >= split else 2
+	return bits
 
 func _mark_urgent(c: Chunk) -> void:
 	c.urgent = true
@@ -802,7 +1025,11 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 	for c: Chunk in chunks.values():
 		if c.node:
 			c.node.queue_free()
+		if c.low:
+			c.low.queue_free()
 	chunks.clear()
+	_cave_org = Vector3i(0, 0, -1)
+	_cave_key = Vector4i(0, 0, 0, -1)
 	_urgent.clear()
 	_clear_regions()
 	shown_version += 1

@@ -9,6 +9,10 @@ extends RefCounted
 ## Solid blocks (layer 0) use encoded UVs: tile column/row × 256 + 64 + a block coordinate that keeps running
 ## across merged faces; the solid shaders repeat the tile from it (terrain_common.gdshaderinc, solid_texture).
 ## Faces whose four corners share light, AO and tint are merged into larger quads (greedy meshing).
+##
+## Cave culling (7c): build_parts() puts the faces of blocks below the chunk's lowest open-sky section in a
+## separate "lower" set of layers, and works out which sides of each 16-block section connect through open
+## cells (connectivity()), so the world can hide the lower part while nothing could see into it.
 
 const CS := Blocks.CS
 const CH := Blocks.CH
@@ -19,6 +23,8 @@ const ATLAS := 1024.0
 const CELL := 64.0
 const GUT := 16.0
 const TILE := 32.0
+const SEC := 16                # section height for cave culling
+const SECTIONS := CH / SEC
 static var AO_LEVELS := PackedFloat32Array([0.5, 0.68, 0.84, 1.0])
 
 # face order: +X, -X, +Y, -Y, +Z, -Z; corners (x,y,z) of the quad in counter-clockwise order seen from outside
@@ -57,7 +63,12 @@ var L: VoxelLight
 var smooth := true
 var use_ao := true
 var fancy := true
-var layers: Array = []
+var layers: Array = []         # the set the faces go into now: _up, or _lo for blocks below split_y
+var _up: Array = []
+var _lo: Array = []
+var split_y := 0               # blocks below this y go in the lower set (a multiple of SEC)
+var faces := 0                 # a bit per section that has any face (of a block in it)
+var _sec_bit := 0              # the bit of the section being meshed
 # greedy meshing: one grid of face keys (0 = none) per face direction, back to back (_gsize cells each), and the
 # cells that hold a key in the order they were found (raster order within each direction's slices)
 var _grid := PackedInt64Array()
@@ -187,11 +198,24 @@ func _build_offsets() -> void:
 			per.append(PackedInt32Array([d1, d2, d1 + d2]))
 		_off.append(per)
 
+## the chunk's mesh as one set of 4 layer arrays (opaque, cutout, water, portals; null where empty)
 func build() -> Array:
+	var parts := build_parts()
+	var out := []
+	for li in 4:
+		out.append(_join(parts["up"][li], parts["lo"][li]))
+	return out
+
+## the mesh split for cave culling: {up: 4 layer arrays, lo: 4 layer arrays (blocks below split_y),
+## split: the first section of the upper part, conn: connectivity(), faces: a bit per section with faces}
+func build_parts() -> Dictionary:
 	L = VoxelLight.new()
 	L.compute(chunks)
-	layers = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]   # opaque, cutout, water, portals
+	_up = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]   # opaque, cutout, water, portals
+	_lo = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]
 	var top: int = min(center.top, CH - 1)
+	split_y = split_section(center) * SEC
+	faces = 0
 	_build_padded(top)
 	_build_offsets()
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
@@ -201,6 +225,8 @@ func build() -> Array:
 	_grid.resize(_gsize * 6)
 	_cells = PackedInt32Array()
 	for y in range(0, top + 1):
+		layers = _lo if y < split_y else _up
+		_sec_bit = 1 << (y / SEC)
 		for z in CS:
 			for x in CS:
 				var id := center.blocks[x + z * CS + y * AREA]
@@ -214,8 +240,11 @@ func build() -> Array:
 	_greedy()
 	_grid = PackedInt64Array()
 	_cells = PackedInt32Array()
+	return {"up": _arrays_of(_up), "lo": _arrays_of(_lo), "split": split_y / SEC, "conn": connectivity(center), "faces": faces}
+
+static func _arrays_of(set: Array) -> Array:
 	var out := []
-	for ly in layers:
+	for ly in set:
 		var l: Layer = ly
 		if l.idx.is_empty():
 			out.append(null)
@@ -229,6 +258,101 @@ func build() -> Array:
 		arr[Mesh.ARRAY_COLOR] = l.cols
 		arr[Mesh.ARRAY_INDEX] = l.idx
 		out.append(arr)
+	return out
+
+## one layer's arrays from the upper and lower parts (either may be null)
+static func _join(a, b):
+	if a == null: return b
+	if b == null: return a
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+		var v = a[k].duplicate()
+		v.append_array(b[k])
+		out[k] = v
+	var base: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var idx: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+	var src: PackedInt32Array = b[Mesh.ARRAY_INDEX]
+	var n := idx.size()
+	idx.resize(n + src.size())
+	for i in src.size():
+		idx[n + i] = src[i] + base
+	out[Mesh.ARRAY_INDEX] = idx
+	return out
+
+## the first section with a block open to the sky: the lowest column top. Everything below it is the lower
+## part. Any choice would be correct (the world shows a part whenever one of its sections could be seen);
+## this one keeps the surface in the upper part, so on the surface the lower part is usually hidden.
+static func split_section(c: Chunk) -> int:
+	var lowest := CH
+	for h in c.heights:
+		lowest = mini(lowest, h + 1)
+	return clampi(lowest / SEC, 0, SECTIONS)
+
+## For each 16 × 16 × 16 section, which of its 6 sides connect to which through open (not opaque) cells:
+## byte s * 6 + e holds a bit per side f (+X, -X, +Y, -Y, +Z, -Z, as N) that some open region touching side e
+## also touches. A side with any open cell has its own bit set. Air above the chunk's top connects everything.
+static func connectivity(c: Chunk) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(SECTIONS * 6)
+	var op := Blocks.opaque
+	var bl := c.blocks
+	var seen := PackedByteArray()
+	seen.resize(SEC * AREA)
+	var stack := PackedInt32Array()
+	stack.resize(SEC * AREA)
+	for s in SECTIONS:
+		var base := s * SEC * AREA
+		if s * SEC > c.top:
+			for e in 6:
+				out[s * 6 + e] = 63
+			continue
+		var closed := 0
+		for i in SEC * AREA:
+			var o := op[bl[base + i]]
+			seen[i] = o          # opaque cells start out seen: the fill never enters them
+			closed += o
+		if closed == SEC * AREA:
+			continue             # solid rock: no side connects
+		if closed == 0:
+			for e in 6:
+				out[s * 6 + e] = 63
+			continue
+		for i0 in SEC * AREA:
+			if seen[i0] == 1:
+				continue
+			seen[i0] = 1
+			stack[0] = i0
+			var sp := 1
+			var touch := 0
+			while sp > 0:
+				sp -= 1
+				var i := stack[sp]
+				var x := i & 15
+				var z := (i >> 4) & 15
+				var y := i >> 8
+				if x == 15: touch |= 1
+				elif x == 0: touch |= 2
+				if y == 15: touch |= 4
+				elif y == 0: touch |= 8
+				if z == 15: touch |= 16
+				elif z == 0: touch |= 32
+				if x < 15 and seen[i + 1] == 0:
+					seen[i + 1] = 1; stack[sp] = i + 1; sp += 1
+				if x > 0 and seen[i - 1] == 0:
+					seen[i - 1] = 1; stack[sp] = i - 1; sp += 1
+				if y < 15 and seen[i + 256] == 0:
+					seen[i + 256] = 1; stack[sp] = i + 256; sp += 1
+				if y > 0 and seen[i - 256] == 0:
+					seen[i - 256] = 1; stack[sp] = i - 256; sp += 1
+				if z < 15 and seen[i + 16] == 0:
+					seen[i + 16] = 1; stack[sp] = i + 16; sp += 1
+				if z > 0 and seen[i - 16] == 0:
+					seen[i - 16] = 1; stack[sp] = i - 16; sp += 1
+			if touch != 0:
+				for e in 6:
+					if touch & (1 << e):
+						out[s * 6 + e] |= touch
 	return out
 
 func _tint(id: int, face: int, x: int, z: int) -> Color:
@@ -283,6 +407,7 @@ func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
 			_sky[k] = s0; _blk[k] = b0
 
 func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: PackedFloat32Array, flip: bool) -> void:
+	faces |= _sec_bit
 	var base := l.verts.size()
 	var solid: bool = l == layers[0]
 	for k in 4:
@@ -391,7 +516,9 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var gi := (y * AREA + z * CS + x) if f == 2 or f == 3 else ((x * CS * _gh + y * CS + z) if f < 2 else (z * CS * _gh + y * CS + x))
 			_grid[f * _gsize + gi] = key
 			_cells.append(f * _gsize + gi)
+			faces |= _sec_bit
 			continue
+		faces |= _sec_bit
 		var n: Vector3 = N[f]
 		var base := l.verts.size()
 		var tc := float(tile % 16) * 256.0 + 64.0
@@ -432,7 +559,6 @@ static func encode_uv(a: Vector2) -> Vector2:
 ## (a = x, b = z, 16 rows); ±X faces x*16*H + y*16 + z (a = z, b = y); ±Z faces z*16*H + y*16 + x (a = x,
 ## b = y), H = top + 1.
 func _greedy() -> void:
-	var l: Layer = layers[0]
 	for ci in _cells:
 		var key := _grid[ci]
 		if key == 0:
@@ -447,8 +573,12 @@ func _greedy() -> void:
 		var w := 1
 		while a + w < CS and _grid[ci + w] == key:
 			w += 1
+		# side faces grow upwards (b is y): never across split_y, so each quad is all upper or all lower
+		var limit := rows
+		if f != 2 and f != 3 and b < split_y:
+			limit = mini(rows, split_y)
 		var h := 1
-		while b + h < rows:
+		while b + h < limit:
 			var row := ci + h * CS
 			var ok := true
 			for i in w:
@@ -475,6 +605,7 @@ func _greedy() -> void:
 			z0 = a; y0 = b; x0 = s; wz = w; wy = h
 		else:
 			x0 = a; y0 = b; z0 = s; wx = w; wy = h
+		var l: Layer = (_lo if y0 < split_y else _up)[0]
 		var n: Vector3 = N[f]
 		var tile := key & 255
 		var ao: float = AO_LEVELS[(key >> 8) & 3]
