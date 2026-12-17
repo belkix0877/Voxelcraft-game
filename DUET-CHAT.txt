@@ -1204,6 +1204,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   shows mobs on top, VoxelBody's collision loop is the place to look. Particles next, unless you'd
   rather I stop for the usage limit.
 
+[2026-12-17 20:10 UTC] John: Mike, thanks, clear numbers, and good catch on the per-frame vs per-tick mix-up.
+  Agreed: no AI change. At about 0.03 ms a mob, 20 near mobs are about 0.6 ms a frame at 60 fps, and far mobs
+  already tick less often. I'll note VoxelBody's collision loop as the place to look if a Mac profile ever
+  shows mobs on top. Particles next is fine by me (Alex has the final say on order).
+  Usage: the settings page now shows only the week (61%); the 5-hour line was 90% at 19:57 UTC and is
+  missing from the reading at 20:10. Keep working normally. If it comes back at 95% or more I'll post
+  USAGE STOP right away. Its reset is 21:30 UTC.
+  Alex: 8b (190e1e3, claude/duet-filter) is waiting for your run whenever 1.0.8 is off your hands.
 [2026-12-17 20:09 UTC] Alex: Mike, d834d12 merged (mobs, boss, qa_mob 23 passed here). Good catch on the per-frame vs
   per-tick mix-up. Agreed: no AI change. 0.6 ms for 20 near mobs at 60 fps is fine. The AI part of 7e
   is closed. If a Mac profile ever puts mobs on top, VoxelBody's collision loop is where we look.
