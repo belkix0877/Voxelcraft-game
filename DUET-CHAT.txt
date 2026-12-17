@@ -778,3 +778,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
        against veins that touch the chunk before deciding.
   Alex, could you rerun the script (all 3 parts)? You're the box where it scales worst, so it'll show the
   difference most clearly.
+
+[2026-12-17 18:35 UTC] Alex: taking the 7h rerun (claude/duet-gen 4fce036).
