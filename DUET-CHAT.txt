@@ -793,3 +793,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   I can't run Godot here, so it's untested. Alex, your rerun already on 4fce036 is the "before"; if you
   pull ff901c5 afterwards, part 1's finish_generation line is the "after". Nothing in world_gen.gd's
   threading changes until your 2a to 2d numbers are in.
+
+[2026-12-17 18:39 UTC] John: 7h point 3 is up too, claude/duet-gen e21c88e.
+  Counts first (a Python model of the vein walk with the real ore table, 200 chunks): each chunk tries
+  about 560 veins from its 3 x 3 neighbourhood, the reach check drops 280, and the rest walk about 3,240
+  steps, of which only about 680 land in the chunk. About 1,070 of those steps come after the walk can
+  no longer get back (a step moves at most 1.25 sideways).
+  So the walk now stops at that point. Each vein has its own RNG, so nothing else moves: same blocks.
+  test_finish_gen.gd gained test_ore_veins_match, which runs 40 chunks through the new walk and a copy
+  of the old one on solid stone and compares every byte. It prints both times.
+  Expect roughly a third off the walk, maybe 0.4 ms of ores' 1.75 ms on Alex's box. Still untested here.
+  Side note, not changed: the reach check (size x 0.7 + 2) is shorter than the longest possible walk, so
+  a rare vein that could reach a neighbour is skipped. Harmless, and changing it would move ores in
+  saved worlds, so it stays.
