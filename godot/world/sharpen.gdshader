@@ -28,8 +28,7 @@ void fragment() {
 	vec3 c = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	if (strength <= 0.0) {
 		COLOR = vec4(grade(c), 1.0);
-		return;
-	}
+	} else {
 	vec3 n = textureLod(screen_tex, SCREEN_UV + vec2(0.0, -px.y), 0.0).rgb;
 	vec3 s = textureLod(screen_tex, SCREEN_UV + vec2(0.0, px.y), 0.0).rgb;
 	vec3 e = textureLod(screen_tex, SCREEN_UV + vec2(px.x, 0.0), 0.0).rgb;
@@ -41,4 +40,5 @@ void fragment() {
 	vec3 amount = sqrt(room) * strength;
 	vec3 sharp = c + (c - (n + s + e + w) * 0.25) * amount * 2.0;
 	COLOR = vec4(grade(clamp(sharp, lo, hi)), 1.0);
+	}
 }
