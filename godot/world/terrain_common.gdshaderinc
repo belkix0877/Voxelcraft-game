@@ -75,11 +75,16 @@ void vertex() {
 	sun_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color * sun_gate;
 	#endif
 #endif
+#ifdef WAVING
+	// only the cut-out shaders wave (leaves and plants are layer 1; solid blocks never do). A shader that writes
+	// VERTEX can't use Godot's shared depth/shadow material on OpenGL, so the solid terrain leaves this out and
+	// its depth pre-pass and shadow-map draws use the engine's plain depth shader.
 	if (COLOR.a > 0.01 && wave_strength > 0.0) {
 		float s = sin(TIME * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(TIME * 2.3 + world_pos.z * 1.1) * 0.5;
 		VERTEX.x += s * 0.045 * COLOR.a * wave_strength;
 		VERTEX.z += cos(TIME * 1.3 + world_pos.x * 0.6) * 0.035 * COLOR.a * wave_strength;
 	}
+#endif
 }
 
 // how much of the sky this point sees, as a light multiplier (1 outdoors, 0 deep underground)

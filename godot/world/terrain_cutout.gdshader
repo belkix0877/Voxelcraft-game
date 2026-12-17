@@ -1,6 +1,7 @@
 shader_type spatial;
 // Leaves, plants, glass, torches: alpha-tested, both sides, waving.
 render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_disabled;
+#define WAVING
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {

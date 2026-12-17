@@ -64,6 +64,10 @@ var _grid := PackedInt64Array()
 var _cells := PackedInt32Array()
 var _gh := 0                   # grid rows for the side faces (top + 1)
 var _gsize := 0
+# per-face scratch for _cube_fast (each job has its own mesher, so worker threads never share these)
+var _faov := PackedInt32Array([3, 3, 3, 3])
+var _fsky := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _fblk := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 # per-corner scratch
 var _ao := [3, 3, 3, 3]
 var _sky := [15.0, 15.0, 15.0, 15.0]
@@ -343,9 +347,10 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		var s0 := ps[ai]
 		var b0 := pl[ai]
 		var per: Array = _off[f]
-		var aov := PackedInt32Array([3, 3, 3, 3])
-		var sky := PackedFloat32Array([s0, s0, s0, s0])
-		var blk := PackedFloat32Array([b0, b0, b0, b0])
+		# per-face scratch kept on the mesher and written in place: allocating three packed arrays for every
+		# visible face added up (packed arrays copy on write, so no local alias)
+		for k in 4:
+			_faov[k] = 3; _fsky[k] = s0; _fblk[k] = b0
 		for k in 4:
 			var o: PackedInt32Array = per[k]
 			var i1 := ai + o[0]
@@ -355,7 +360,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var o2 := po[i2]
 			var o3 := po[i3]
 			if use_ao:
-				aov[k] = 0 if (o1 == 1 and o2 == 1) else 3 - (o1 + o2 + o3)
+				_faov[k] = 0 if (o1 == 1 and o2 == 1) else 3 - (o1 + o2 + o3)
 			if smooth:
 				var ss := float(s0)
 				var bs := float(b0)
@@ -366,8 +371,8 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 					ss += ps[i2]; bs += pl[i2]; cnt += 1.0
 				if o3 == 0 and not (o1 == 1 and o2 == 1):
 					ss += ps[i3]; bs += pl[i3]; cnt += 1.0
-				sky[k] = ss / cnt
-				blk[k] = bs / cnt
+				_fsky[k] = ss / cnt
+				_fblk[k] = bs / cnt
 		var tile := (Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])) if orient == 0 else Blocks.face_tile(id, f, mt)
 		var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
 		var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
@@ -377,11 +382,11 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		if t == 2 or (t == 1 and f == 2):
 			var ti := (x + z * CS) * 3
 			tint = Color8(center.tints[ti], center.tints[ti + 1], center.tints[ti + 2])
-		if lay == 0 and wv == 0.0 and aov[0] == aov[1] and aov[0] == aov[2] and aov[0] == aov[3] \
-				and sky[0] == sky[1] and sky[0] == sky[2] and sky[0] == sky[3] \
-				and blk[0] == blk[1] and blk[0] == blk[2] and blk[0] == blk[3]:
+		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
+				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
+				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:
 			# a uniform face: left for the greedy pass to merge with its like neighbours
-			var key: int = (1 << 50) | tile | (aov[0] << 8) | (roundi(sky[0] * 12.0) << 10) | (roundi(blk[0] * 12.0) << 18) \
+			var key: int = (1 << 50) | tile | (_faov[0] << 8) | (roundi(_fsky[0] * 12.0) << 10) | (roundi(_fblk[0] * 12.0) << 18) \
 				| (tint.r8 << 26) | (tint.g8 << 34) | (tint.b8 << 42)
 			var gi := (y * AREA + z * CS + x) if f == 2 or f == 3 else ((x * CS * _gh + y * CS + z) if f < 2 else (z * CS * _gh + y * CS + x))
 			_grid[f * _gsize + gi] = key
@@ -392,10 +397,10 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		var tc := float(tile % 16) * 256.0 + 64.0
 		var tr := float(tile / 16) * 256.0 + 64.0
 		for k in 4:
-			var c: Array = corner(f, k)
-			var cx: int = c[0]
-			var cy: int = c[1]
-			var cz: int = c[2]
+			var fi := (f * 4 + k) * 3
+			var cx := FCF[fi]
+			var cy := FCF[fi + 1]
+			var cz := FCF[fi + 2]
 			l.verts.append(Vector3(x + cx, y + cy, z + cz))
 			l.norms.append(n)
 			var u := 0.0
@@ -407,10 +412,10 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 				4: u = cx; v = 1.0 - cy
 				5: u = 1.0 - cx; v = 1.0 - cy
 			l.uvs.append(Vector2(tc + u, tr + v) if lay == 0 else Vector2(u0 + u * us, v0 + v * us))
-			l.uv2.append(Vector2(sky[k] / 15.0, blk[k] / 15.0))
-			var a: float = AO_LEVELS[aov[k]]
+			l.uv2.append(Vector2(_fsky[k] / 15.0, _fblk[k] / 15.0))
+			var a: float = AO_LEVELS[_faov[k]]
 			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
-		if aov[0] + aov[2] < aov[1] + aov[3]:
+		if _faov[0] + _faov[2] < _faov[1] + _faov[3]:
 			l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
 		else:
 			l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])

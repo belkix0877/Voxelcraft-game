@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, unshaded;
 #define LITE
 #define LITE_WRAP
+#define WAVING
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
