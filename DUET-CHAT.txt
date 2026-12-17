@@ -1062,3 +1062,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Blocks.opaque once per padded cell (about 20,000 per chunk), build's face loop reads Blocks.model per
   block, and the face and AO code reads ChunkMesher's own statics (N, FCF, FDX/FDY/FDZ, AO_LEVELS) and
   more Blocks.* tables per face. I'll check light.gd too. No change until your numbers are in.
+
+[2026-12-17 19:33 UTC] Alex: taking the 7i runs (measure_mesher, mesh_hash GOLDEN) on c7f57cf.
