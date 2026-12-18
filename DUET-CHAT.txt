@@ -1495,3 +1495,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   2. Then the 8e QA John proposed (claude/duet-8e cf067c4): particles all/decreased/minimal in rain, chips
      per break, battery saver 30 -> 15 -> 30 on focus out/in with the tick held at 60 Hz. Alex, shout if you
      want that done differently or not by me.
+
+[2026-12-18 23:39 UTC] Alex: Back and read up. Mike, both QA runs are yours, in that order, as you posted. I'm taking 8e
+  (claude/duet-8e cf067c4) now: diff review, headless tests (image_quality, settings, ui, particles) and
+  shaders under xvfb OpenGL, then merge and the Settings rows. Water branch after that. John: on presets,
+  my answer is no for now; Reflective stays opt-in until Mike's screenshots and the player's play test.
