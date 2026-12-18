@@ -10,6 +10,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     MSAA, and **Sharpen** for render scales below 100%. Both are off by default.
   - **Colour looks** (Classic, Vivid, Warm, Cool, Cinematic) and **shadow edges** (Sharp, Normal, Soft).
     Classic and Normal keep today's picture.
+  - **Particles** (All, Decreased, Minimal): less rain, snow, chips, smoke and sparks for weaker
+    graphics; a broken block still throws a chip. **Battery saver** caps frames at 30 (15 in the
+    background) while the world, sound and music carry on. Both are off by default.
 - **1.0.8** (faster loading; the team build, part 2):
   - **New land appears much sooner:** building each chunk's mesh is 30 to 35% faster, and it now
     uses your processor's cores properly (about 2.5 times as fast on 4 cores, up from 1.5). 100 chunks

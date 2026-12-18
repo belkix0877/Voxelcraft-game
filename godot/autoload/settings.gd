@@ -560,8 +560,6 @@ func set_graphics_api(api: String) -> bool:
 	return _save_override(cfg)
 
 # ── anti-aliasing (8c) ──
-## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
-## and Metal (Forward+) also have FXAA and TAA
 # ── particles (8e) ──
 const PARTICLE_DENSITY := {"all": 1.0, "decreased": 0.5, "minimal": 0.25}
 
@@ -576,6 +574,8 @@ func particle_density() -> float:
 static func scaled_count(n: int, density: float) -> int:
 	return n if density >= 1.0 else maxi(1, roundi(n * density))
 
+## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
+## and Metal (Forward+) also have FXAA and TAA
 static func aa_choices(compat: bool) -> Array:
 	var out := [["off", "Off"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]]
 	if not compat:

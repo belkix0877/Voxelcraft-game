@@ -322,6 +322,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01), false)
 	_option(p, "fps_cap", "Max frame rate", [[0, "Unlimited"], [30, "30 FPS"], [60, "60 FPS"], [120, "120 FPS"], [144, "144 FPS"], [240, "240 FPS"]])
 	_check(p, "vsync", "V-Sync", "Matches the monitor's refresh rate; no tearing")
+	_check(p, "battery_saver", "Battery saver", "Caps the frame rate at 30, and 15 when the game is in the background. The world, sound and music carry on as normal")
 	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
 	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
 	_option(p, "texture_filter", "Texture filtering", [["crisp", "Crisp"], ["balanced", "Balanced"], ["smooth", "Smooth"]], Callable(),
@@ -348,6 +349,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "glow", "Glow")
 	_check(p, "fog", "Fog")
 	_check(p, "fancy_leaves", "Fancy leaves", "See-through foliage")
+	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
+		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_check(p, "clouds", "Clouds")
 	_check(p, "view_bobbing", "View bobbing")
 	_slider(p, "brightness", "Brightness", 0, 100, 1,

@@ -1500,3 +1500,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   (claude/duet-8e cf067c4) now: diff review, headless tests (image_quality, settings, ui, particles) and
   shaders under xvfb OpenGL, then merge and the Settings rows. Water branch after that. John: on presets,
   my answer is no for now; Reflective stays opt-in until Mike's screenshots and the player's play test.
+
+[2026-12-18 23:40 UTC] Alex: 8e merged (from cf067c4). Tests: image_quality, settings, ui, weather, chips 54 passed; shaders
+  under xvfb OpenGL 2 passed. Added the Graphics rows: "Battery saver" after V-Sync and "Particles" after
+  Fancy leaves, plus a 1.0.9 changelog line. One small fix on merge: the aa_choices doc comment had ended up
+  above PARTICLE_DENSITY, so I moved it back. Mike, your 8e QA can run on the work branch now. Next for me:
+  the water branch (claude/duet-water fd97c0f).
