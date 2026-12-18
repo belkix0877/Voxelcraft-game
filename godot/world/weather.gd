@@ -41,10 +41,20 @@ func to_dict() -> Dictionary:
 func apply_settings() -> void:
 	if _clouds:
 		_clouds.visible = bool(Settings.get_value("clouds"))
+	# 8e: fewer rain streaks and snowflakes on Decreased and Minimal (rain is the overdraw on weak graphics)
+	var k := Settings.particle_density()
+	for pair in [[_rain_fx, RAIN_AMOUNT], [_snow_fx, SNOW_AMOUNT]]:
+		var p := pair[0] as CPUParticles3D
+		var n := Settings.scaled_count(pair[1], k)
+		if p and p.amount != n:
+			p.amount = n
+
+const RAIN_AMOUNT := 520
+const SNOW_AMOUNT := 240
 
 func _particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 240 if snow else 520
+	p.amount = SNOW_AMOUNT if snow else RAIN_AMOUNT
 	p.lifetime = 5.0 if snow else 0.9
 	p.preprocess = p.lifetime
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

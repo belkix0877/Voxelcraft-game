@@ -188,3 +188,61 @@ func test_shadow_softness() -> String:
 	if not FileAccess.get_file_as_string("res://main.gd").contains("sun.shadow_blur = 1.5"):
 		return "_build_sky no longer sets blur 1.5; update shadow_blur's Normal to match"
 	return ""
+
+## 8e: particles and the battery saver default to today's game
+func test_8e_defaults_keep_todays_game() -> String:
+	if Settings.DEFAULTS.particles != "all": return "particles are %s by default" % Settings.DEFAULTS.particles
+	if Settings.DEFAULTS.battery_saver != false: return "the battery saver is on by default"
+	for p in Settings.PRESETS:
+		if Settings.PRESETS[p].has("particles") or Settings.PRESETS[p].has("battery_saver"):
+			return "preset %s sets particles or the battery saver" % p
+	if Settings.density_for("all") != 1.0: return "All isn't every particle"
+	for n in [1, 2, 8, 12, 14, 520]:
+		if Settings.scaled_count(n, 1.0) != n: return "All changes %d particles to %d" % [n, Settings.scaled_count(n, 1.0)]
+	return ""
+
+## fewer particles at each step down, never none, and the effects use the setting
+func test_particle_density() -> String:
+	var dec := Settings.density_for("decreased")
+	var mini := Settings.density_for("minimal")
+	if not (mini < dec and dec < 1.0): return "Minimal (%s) < Decreased (%s) < All doesn't hold" % [mini, dec]
+	if Settings.density_for("nonsense") != 1.0: return "an unknown value isn't All"
+	for n in [1, 2, 8, 12, 14, 520]:
+		var a := Settings.scaled_count(n, dec)
+		var b := Settings.scaled_count(n, mini)
+		if b < 1 or a < b or a > n: return "%d particles: Decreased %d, Minimal %d" % [n, a, b]
+	if Settings.scaled_count(520, mini) > 140: return "Minimal rain still has %d streaks" % Settings.scaled_count(520, mini)
+	var saved = Settings.values.get("particles")
+	var fx := MobFx.new()
+	var err := ""
+	for pair in [["all", 12], ["decreased", 6], ["minimal", 3]]:
+		Settings.values["particles"] = pair[0]
+		fx.clear()
+		fx.poof(Vector3.ZERO, Vector3.ONE, Color.WHITE, 1.0, 12)
+		if fx._n != pair[1]: err = "%s: a 12-puff poof made %d" % [pair[0], fx._n]; break
+		fx.clear()
+		fx.casing(Vector3.ZERO, Vector3.RIGHT)
+		if fx._n != 1: err = "%s: a casing was dropped (they stay on every setting)" % pair[0]; break
+	Settings.values["particles"] = saved
+	fx.free()
+	return err
+
+## the battery saver's frame caps
+func test_battery_saver_caps() -> String:
+	var M = load("res://main.gd")
+	var cases := [
+		# cap, saver, focused, expected
+		[0, false, true, 0], [0, false, false, 0], [144, false, false, 144],
+		[0, true, true, 30], [60, true, true, 30], [24, true, true, 24], [0, true, false, 15], [24, true, false, 15],
+	]
+	for c in cases:
+		var got: int = M.frame_cap(c[0], c[1], c[2])
+		if got != c[3]: return "cap %d, saver %s, focused %s: %d fps, expected %d" % [c[0], c[1], c[2], got, c[3]]
+	# the world keeps its 60 Hz tick in the background: the frames there need no more physics steps than allowed
+	var ticks := int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second"))
+	var steps := int(ProjectSettings.get_setting("physics/common/max_physics_steps_per_frame"))
+	if ceili(float(ticks) / M.frame_cap(0, true, false)) > steps:
+		return "at %d fps the %d Hz world needs more than %d steps a frame and would slow down" % [M.frame_cap(0, true, false), ticks, steps]
+	# dynamic resolution aims at the capped rate, so it doesn't lower the scale chasing 60
+	if M.dyn_res_ceiling(M.frame_cap(0, true, true), false, 60.0) != 30.0: return "dynamic resolution still aims at 60 with the saver on"
+	return ""
