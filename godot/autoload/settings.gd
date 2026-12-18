@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"anti_aliasing": "off",  # 8c: off | msaa2 | msaa4 | fxaa (only what the renderer has: aa_choices)
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
+	"water_quality": "classic",  # 9b: classic | reflective | mirror (only what the renderer has: water_choices)
 	# controls
 	"sensitivity": 0.25, "invert_y": false, "toggle_sprint": false, "toggle_sneak": false, "keys": {},
 	# controller (see autoload/pad.gd)
@@ -566,6 +567,16 @@ static func aa_choices(compat: bool) -> Array:
 		out.append(["fxaa", "FXAA (fast, softer)"])
 	# No TAA: Godot's motion vectors don't follow vertex-shader motion, so waving leaves and plants would smear,
 	# and moving pixel art (mobs, the held item, falling blocks) ghosts. A saved "taa" acts as Off.
+	return out
+
+# ── water quality (9b) ──
+## Classic is the original water. Reflective mirrors the sky on every renderer; Mirror also reflects the world
+## (screen-space, so only what's on screen), on Forward+ only. A saved "mirror" acts as Reflective on OpenGL
+## (world.water_mode).
+static func water_choices(compat: bool) -> Array:
+	var out := [["classic", "Classic"], ["reflective", "Reflective (sky)"]]
+	if not compat:
+		out.append(["mirror", "Mirror (sky and world)"])
 	return out
 
 ## a stored choice the running renderer doesn't have (TAA saved on Vulkan, then started on OpenGL) acts as Off

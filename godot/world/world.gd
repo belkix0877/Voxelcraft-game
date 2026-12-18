@@ -89,6 +89,8 @@ func _ready() -> void:
 		var f := texture_filter
 		texture_filter = "crisp"
 		set_texture_filter(f)
+	if water_quality != "classic":
+		set_water_quality(water_quality, water_compat)
 
 ## Texture filtering (8b): "crisp" (the original look), "balanced" or "smooth"; see terrain_common.gdshaderinc.
 ## Set it before add_child, or call set_texture_filter later. Crisp leaves the materials exactly as they were.
@@ -164,6 +166,50 @@ func set_alpha_coverage(on: bool) -> void:
 		m.shader = load(_cutout_path(base))
 		if on and m.get_shader_parameter("atlas_cover") == null:
 			m.set_shader_parameter("atlas_cover", m.get_shader_parameter("atlas"))
+
+## 9b: water quality. "classic" is the original water (the material is left exactly as it was); "reflective"
+## mirrors the sky's colours (by time of day, rain and dimension) with a Fresnel falloff; "mirror" also reflects
+## what's on screen (hills, trees, mobs), traced through the depth buffer, on Forward+ only: on OpenGL
+## (compat) it acts as reflective. Set water_quality and water_compat before add_child, or call
+## set_water_quality later.
+var water_quality := "classic"
+var water_compat := false
+const WATER_MODES := {"classic": 0, "reflective": 1, "mirror": 2}
+const WATER_SHADER := "res://world/water.gdshader"
+const WATER_SSR_SHADER := "res://world/water_ssr.gdshader"
+var _sky_top := Color(0.32, 0.55, 0.92)
+var _sky_horizon := Color(0.68, 0.80, 0.95)
+
+## the water shader's reflect_mode for a quality on a renderer (0 classic, 1 sky, 2 sky + screen)
+static func water_mode(quality: String, compat: bool) -> int:
+	var m: int = WATER_MODES.get(quality, 0)
+	return mini(m, 1) if compat else m
+
+func set_water_quality(quality: String, compat := false) -> void:
+	if not WATER_MODES.has(quality):
+		quality = "classic"
+	water_quality = quality
+	water_compat = compat
+	if _materials.is_empty():
+		return   # applied in _ready
+	var m := _materials[2] as ShaderMaterial
+	var mode := water_mode(quality, compat)
+	var path := WATER_SSR_SHADER if mode == 2 else WATER_SHADER
+	if m.shader.resource_path != path:
+		m.shader = load(path)
+	m.set_shader_parameter("reflect_mode", mode)
+	set_sky_colors(_sky_top, _sky_horizon)
+
+## the sky's top and horizon colours this frame (main._update_sky, after a dimension's own sky), for the
+## reflective water; kept while the water is classic, so switching later starts with the right sky
+func set_sky_colors(top: Color, horizon: Color) -> void:
+	_sky_top = top
+	_sky_horizon = horizon
+	if water_quality == "classic" or _materials.is_empty():
+		return
+	var m := _materials[2] as ShaderMaterial
+	m.set_shader_parameter("sky_top", top)
+	m.set_shader_parameter("sky_horizon", horizon)
 
 ## the sun for the lite shaders (the far-chunk ones always, the near ones while shadows are off): the direction
 ## towards it and its colour × energy (linear)
