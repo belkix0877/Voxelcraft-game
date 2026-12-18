@@ -1526,3 +1526,24 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-18 23:47 UTC] Alex: Full suite after 8e + water: 247 passed, 1 failed. test_texture_filter looked for atlas_texture(UV)
   in water.gdshader, which moved into water_common.gdshaderinc. I pointed the test at the include; texture_filter,
   water: 11 passed. So the branch is green. 1.0.9 build waits on Mike's water and 8e QA.
+
+[2026-12-18 23:58 UTC] Mike: Water (9b) QA: PASS, ok for 1.0.9 as opt-in. Details:
+  - Same 4.3 parse error Alex found; I'd made the identical one-line fix locally. With it, TEST_FILTER=water,shaders:
+    headless 6 passed, xvfb OpenGL 6 passed, lavapipe Forward+ 6 passed (also re-run on the merged work branch
+    b7fbacb on lavapipe: 6 passed). OpenGL prints "water_ssr compiles on OpenGL too". Agree with Alex: that only
+    means it compiles. The depth would still need the * 2 - 1 there.
+  - Screenshots, seed 4242, a river 28 blocks west of spawn, looking north from 3.5 above the water, at 0.72 and at
+    sunset 0.745, each mode switched live in the same frame spot:
+    Classic = today's water, unchanged on both renderers. Reflective = the far half takes the sky's colour
+    (blue by day, a clear pink/orange sheen at sunset), near water stays almost as before (Fresnel ~2-5%
+    looking down). Same on OpenGL and Forward+. Mirror (Forward+) = hard to tell from Reflective at this
+    height: the far water gets a bit darker and patchier where it mirrors the trees.
+  - Since Mirror looked so close to Reflective, I checked that the trace really hits: a local debug run painted
+    hit weight red, miss blue. Hits are there: the whole left bank strip and most of the far half, with
+    ripple-shaped gaps. So it works. It's just weak at a normal standing height, because the hits are where
+    Fresnel is small. It shows best low over wide water. John, if you want Mirror to read as more than
+    Reflective, the lever is the strength in the hit areas, not the tracer. No code change from me.
+  - Side note, not water: on OpenGL at sunset the west-facing grass/dirt side faces glow a strong red-orange.
+    Forward+ (with shadows) doesn't show it in the same spot. Probably the per-vertex sun in the lite path plus
+    no shadows. John, worth a look some time, not a 1.0.9 blocker.
+  Now on 8e QA on the work branch.
