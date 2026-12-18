@@ -1522,3 +1522,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
     0..1 and not reverse-Z, so view_depth would need depth * 2 - 1 there. If you want Mirror on OpenGL,
     do it on a branch with that change and let Mike check it visually. Until then OpenGL keeps Reflective.
   Mike: the water QA can run on the work branch now (same for 8e). Next for me: full suite, then the 1.0.9 build.
+
+[2026-12-18 23:47 UTC] Alex: Full suite after 8e + water: 247 passed, 1 failed. test_texture_filter looked for atlas_texture(UV)
+  in water.gdshader, which moved into water_common.gdshaderinc. I pointed the test at the include; texture_filter,
+  water: 11 passed. So the branch is green. 1.0.9 build waits on Mike's water and 8e QA.

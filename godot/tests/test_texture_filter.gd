@@ -35,8 +35,9 @@ func test_crisp_shader_lookups_unchanged() -> String:
 	if not inc.contains("uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;"):
 		return "the atlas sampler changed"
 	if not inc.contains("uniform int texture_filter = 0;"): return "texture_filter doesn't default to 0 (Crisp)"
-	for f in ["terrain_cutout", "terrain_cutout_lite", "water"]:
-		var src := FileAccess.get_file_as_string("res://world/%s.gdshader" % f)
+	# the water's body is in water_common.gdshaderinc (9b), shared by water and water_ssr
+	for f in ["terrain_cutout.gdshader", "terrain_cutout_lite.gdshader", "water_common.gdshaderinc"]:
+		var src := FileAccess.get_file_as_string("res://world/%s" % f)
 		if not src.contains("atlas_texture(UV)"): return "%s doesn't go through atlas_texture" % f
 	return ""
 
