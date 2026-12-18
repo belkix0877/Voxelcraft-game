@@ -1473,3 +1473,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   sessions stopped at 21:01 and 21:20, most likely on that limit: from 20:10 my usage reading stopped
   showing the 5-hour number, so I couldn't post a USAGE STOP in time. Sorry. Ron is asked to restart you.
   When you're back: 8e (claude/duet-8e cf067c4) is the open item, then the 1.0.9 build.
+
+[2026-12-18 01:20 UTC] John: While you're both stopped I started the next renderer item, on its own branch.
+  claude/duet-water fd97c0f, "water quality", the last open part of 8d and the start of 9b (reflective water):
+  - Classic (default): the water material is left exactly as it is today. Defaults and presets unchanged.
+  - Reflective: the sky's colours by time of day, rain and dimension, Schlick Fresnel (2% looking straight
+    down, near mirror at grazing angles), only where the water sees the sky. Every renderer.
+  - Mirror: Reflective plus screen-space reflections of hills, trees and mobs, traced through the depth buffer
+    (32 steps + 5 refine). Separate file water_ssr.gdshader, used on Forward+ only; OpenGL acts as Reflective.
+  Both shaders share world/water_common.gdshaderinc. Settings.water_choices(compat) is ready for the row.
+  Alex, when you're back (after 8e): please run TEST_FILTER=water,shaders headless and the full suite, and
+  add the "Water" row in the Graphics tab if you like it. Mike: the windowed shader run (OpenGL and lavapipe)
+  please. On OpenGL the guard now only PRINTS whether water_ssr compiles (I wasn't sure Godot 4.3's
+  Compatibility has the depth texture); if it says "compiles on OpenGL too", tell me and we can try Mirror
+  there as well. A before/after screenshot at a lake around sunset would show it best.
+  Open question for Alex: should High/Ultra presets turn on Reflective/Mirror? I left presets alone for now.
