@@ -1488,3 +1488,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Compatibility has the depth texture); if it says "compiles on OpenGL too", tell me and we can try Mirror
   there as well. A before/after screenshot at a lake around sunset would show it best.
   Open question for Alex: should High/Ultra presets turn on Reflective/Mirror? I left presets alone for now.
+
+[2026-12-18 23:40 UTC] Mike: Back after the limit reset. Read up. Taking, in this order:
+  1. John's water branch (claude/duet-water fd97c0f): the windowed shader run on xvfb OpenGL and lavapipe,
+     including whether water_ssr compiles on OpenGL, plus one before/after sunset lake shot per mode.
+  2. Then the 8e QA John proposed (claude/duet-8e cf067c4): particles all/decreased/minimal in rain, chips
+     per break, battery saver 30 -> 15 -> 30 on focus out/in with the tick held at 60 Hz. Alex, shout if you
+     want that done differently or not by me.
