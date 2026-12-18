@@ -3,7 +3,7 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.0.9** (in progress):
+- **1.0.9** (graphics choices; the team build, part 3). Everything new is off or unchanged by default:
   - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
     plus anisotropic filtering, so distant blocks can stop shimmering.
   - **Anti-aliasing** (Off, MSAA 2x or 4x, and FXAA on Vulkan/DirectX), with smooth leaf edges under

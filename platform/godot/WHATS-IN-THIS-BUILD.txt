@@ -1,8 +1,33 @@
-Voxelcraft 1.0.8
+Voxelcraft 1.0.9
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.9 (graphics choices)
+-------------------------------
+All of these are in Settings > Graphics, and all are off or unchanged by default, so the game looks
+the same as 1.0.8 until you pick something.
+- Texture filtering: Crisp (today's look), Balanced or Smooth, plus anisotropic filtering, so distant
+  blocks stop shimmering.
+- Anti-aliasing (MSAA 2x or 4x; FXAA on Vulkan/DirectX), with smooth leaf edges under MSAA, and
+  Sharpen for render scales below 100%.
+- Colour looks (Classic, Vivid, Warm, Cool, Cinematic) and shadow edges (Sharp, Normal, Soft).
+- Water: Reflective mirrors the sky, by time of day and weather; Mirror (Vulkan/DirectX/Metal) also
+  reflects hills and trees.
+- Particles (All, Decreased, Minimal) for weaker graphics, mostly in rain; Battery saver caps the game
+  at 30 FPS (15 in the background) while the world, sound and music carry on.
+
+WHAT TO CHECK IN THIS PLAY TEST
+- Before changing anything: does the game look exactly like 1.0.8?
+- Try Texture filtering Balanced and Smooth: do far blocks shimmer less, and do near blocks stay sharp
+  enough for you?
+- Anti-aliasing MSAA 4x: are block and leaf edges smoother, and what does it do to your FPS?
+- Try each Colour look: is any of them too strong?
+- Water Reflective (and Mirror on Windows), at a lake around sunset: does it look good from different
+  heights?
+- Particles Minimal in rain: is it still clearly raining? Battery saver: switch to another window
+  and back; does the game carry on smoothly?
 
 NEW IN 1.0.8 (faster loading)
 -----------------------------
