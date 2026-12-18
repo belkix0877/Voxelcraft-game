@@ -8,6 +8,8 @@ extends RefCounted
 ##    compile, which shows as its uniform list being filled in. Headless, it skips (and says so once).
 
 const PROCESSORS := ["vertex", "fragment", "light", "start", "process", "sky", "fog"]
+## shaders the game only uses on Forward+ (Vulkan, DirectX 12, Metal); on OpenGL their result is only printed
+const FORWARD_PLUS_ONLY := ["res://world/water_ssr.gdshader"]
 
 var tree: SceneTree
 
@@ -16,8 +18,8 @@ func setup(t: SceneTree) -> void:
 
 func test_no_return_in_processor_functions() -> String:
 	var sources := {}
-	for path in _files("res://", [".gdshader"]):
-		sources[path] = FileAccess.get_file_as_string(path)
+	for path in _files("res://", [".gdshader", ".gdshaderinc"]):
+		sources[path] = FileAccess.get_file_as_string(path)   # includes too: water_common holds fragment()
 	for path in _files("res://", [".gd"]):
 		var i := 0
 		for code in _inline_shaders(FileAccess.get_file_as_string(path)):
@@ -54,7 +56,12 @@ func test_shaders_compile() -> String:
 		if sh == null:
 			bad.append(path + " (didn't load)")
 		elif (sh.code.contains("uniform ") or sh.code.contains("#include")) and sh.get_shader_uniform_list().is_empty():
-			bad.append(path)   # every shader of ours has uniforms (directly or from an include)
+			if path in FORWARD_PLUS_ONLY and RenderingServer.get_rendering_device() == null:
+				print("  (%s doesn't compile on OpenGL; the game uses it on Forward+ only)" % path)
+			else:
+				bad.append(path)   # every shader of ours has uniforms (directly or from an include)
+		elif path in FORWARD_PLUS_ONLY and RenderingServer.get_rendering_device() == null:
+			print("  (%s compiles on OpenGL too)" % path)
 	return "" if bad.is_empty() else "didn't compile: %s" % ", ".join(bad)
 
 # ── helpers ──

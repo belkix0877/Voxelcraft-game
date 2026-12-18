@@ -13,6 +13,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Particles** (All, Decreased, Minimal): less rain, snow, chips, smoke and sparks for weaker
     graphics; a broken block still throws a chip. **Battery saver** caps frames at 30 (15 in the
     background) while the world, sound and music carry on. Both are off by default.
+  - **Water** (Classic, Reflective, Mirror): Reflective mirrors the sky by time of day and weather,
+    strongest at low angles; Mirror (Vulkan/DirectX/Metal) also reflects hills, trees and creatures.
+    Classic, the default, is today's water.
 - **1.0.8** (faster loading; the team build, part 2):
   - **New land appears much sooner:** building each chunk's mesh is 30 to 35% faster, and it now
     uses your processor's cores properly (about 2.5 times as fast on 4 cores, up from 1.5). 100 chunks

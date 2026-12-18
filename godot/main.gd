@@ -96,6 +96,8 @@ func _start_world(info: Dictionary) -> void:
 	world.batch_far = bool(Settings.get_value("batch_far"))
 	world.texture_filter = String(Settings.get_value("texture_filter"))
 	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
+	world.water_quality = String(Settings.get_value("water_quality"))
+	world.water_compat = Settings.opengl_srgb
 	Settings.apply_anisotropy(get_viewport())
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
@@ -482,6 +484,8 @@ func _update_sky() -> void:
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)
+	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex
 	var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
 	world.set_sun(sun.global_transform.basis.z, sc)
@@ -672,6 +676,8 @@ func _apply_setting(key: String) -> void:
 			if weather: weather.apply_settings()
 		"texture_filter":
 			if world: world.set_texture_filter(String(v))
+		"water_quality":
+			if world: world.set_water_quality(String(v), Settings.opengl_srgb)
 		"anisotropy":
 			Settings.apply_anisotropy(get_viewport())   # at once where the engine allows it, else at the next start
 		"smooth_lighting", "fancy_leaves":

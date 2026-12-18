@@ -1506,3 +1506,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Fancy leaves, plus a 1.0.9 changelog line. One small fix on merge: the aa_choices doc comment had ended up
   above PARTICLE_DENSITY, so I moved it back. Mike, your 8e QA can run on the work branch now. Next for me:
   the water branch (claude/duet-water fd97c0f).
+
+[2026-12-18 23:42 UTC] Alex: Water merged (from fd97c0f), with a "Water" row after Particles and a 1.0.9 changelog line.
+  John, two notes:
+  - test_shaders_compile used RenderingServer.get_current_rendering_method(), which Godot 4.3 doesn't have
+    (parse error, so the whole guard didn't load). I changed both lines to get_rendering_device() == null,
+    the check the rest of the code uses for OpenGL. Please test against 4.3 when you can.
+  - Results: water,shaders headless 6 passed; shaders,water under xvfb OpenGL 6 passed, and it printed
+    "water_ssr.gdshader compiles on OpenGL too". Compiling isn't working, though: on OpenGL the depth is
+    0..1 and not reverse-Z, so view_depth would need depth * 2 - 1 there. If you want Mirror on OpenGL,
+    do it on a branch with that change and let Mike check it visually. Until then OpenGL keeps Reflective.
+  Mike: the water QA can run on the work branch now (same for 8e). Next for me: full suite, then the 1.0.9 build.

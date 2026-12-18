@@ -1,0 +1,127 @@
+// The water's body, shared by water.gdshader and water_ssr.gdshader (which defines WATER_SSR first).
+// Translucent, rippling surface normal; 9b adds reflections, off by default (reflect_mode 0 = the original water).
+#include "res://world/terrain_common.gdshaderinc"
+
+uniform vec3 deep_color : source_color = vec3(0.12, 0.30, 0.62);
+uniform float opacity = 0.78;
+// 9b water quality (world.set_water_quality): 0 classic, the original look; 1 reflective, the sky's colours
+// (by time of day, rain and dimension) with a Fresnel falloff; 2 mirror, also what's on screen (hills, trees,
+// mobs), traced through the depth buffer: only in water_ssr.gdshader, which only Forward+ uses
+uniform int reflect_mode = 0;
+// the sky's top and horizon colours, as the sky shader has them this frame (world.set_sky_colors)
+uniform vec3 sky_top : source_color = vec3(0.32, 0.55, 0.92);
+uniform vec3 sky_horizon : source_color = vec3(0.68, 0.80, 0.95);
+
+#ifdef WATER_SSR
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+const int SSR_STEPS = 32;     // march steps, each 15% longer than the last (about 60 m of reach)
+const int SSR_REFINE = 5;     // halvings once the ray has passed behind something
+#endif
+
+// the sky's colour in a direction (linear), with the same gradient as sky.gdshader above the horizon; a
+// reflection off water never looks below it
+vec3 sky_reflection(vec3 dir_world) {
+	float up = clamp(dir_world.y, 0.0, 1.0);
+	float c = 1.0 - acos(up) / (PI * 0.5);
+	return mix(code_colour(sky_horizon), code_colour(sky_top), clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
+}
+
+#ifdef WATER_SSR
+// the view-space depth (negative z) of what's drawn at a screen point. Forward+ only: its depth is already
+// the NDC z (OpenGL would need depth * 2 - 1), and the inverse projection undoes the reverse-Z mapping.
+float view_depth(vec2 uv, mat4 inv_proj) {
+	float d = textureLod(depth_tex, uv, 0.0).r;
+	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
+	return v.z / v.w;
+}
+
+vec2 to_screen(vec3 p, mat4 proj) {
+	vec4 c = proj * vec4(p, 1.0);
+	return c.xy / c.w * 0.5 + 0.5;
+}
+
+// marches the reflected ray from the water through the depth buffer. Returns the colour it hits and how far to
+// trust it (a): faded towards the screen's edges and the end of its reach, 0 when it leaves the screen or
+// reaches the sky, so the sky colour shows there instead.
+vec4 trace_screen(vec3 origin, vec3 dir, mat4 proj, mat4 inv_proj) {
+	float step_len = 0.25;
+	vec3 p = origin;
+	vec3 last = origin;
+	for (int i = 0; i < SSR_STEPS; i++) {
+		last = p;
+		p += dir * step_len;
+		step_len *= 1.15;
+		if (p.z > -0.05) break;   // came back past the camera's near plane
+		vec2 uv = to_screen(p, proj);
+		if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+		float behind = view_depth(uv, inv_proj) - p.z;   // > 0 once the ray is past the surface drawn there
+		if (behind > 0.0 && behind < step_len * 2.0 + 0.3) {
+			// halve the last step until the hit is exact
+			vec3 a = last;
+			vec3 b = p;
+			for (int j = 0; j < SSR_REFINE; j++) {
+				vec3 m = (a + b) * 0.5;
+				if (view_depth(to_screen(m, proj), inv_proj) - m.z > 0.0) {
+					b = m;
+				} else {
+					a = m;
+				}
+			}
+			vec2 hit = to_screen(b, proj);
+			vec2 edge = smoothstep(vec2(0.0), vec2(0.08), hit) * (1.0 - smoothstep(vec2(0.92), vec2(1.0), hit));
+			float reach = 1.0 - float(i) / float(SSR_STEPS);
+			return vec4(textureLod(screen_tex, hit, 0.0).rgb, edge.x * edge.y * reach);
+		}
+		if (behind >= step_len * 2.0 + 0.3) break;   // passed behind a thin edge: nothing to reflect there
+	}
+	return vec4(0.0);
+}
+#endif
+
+void fragment() {
+	vec4 t = atlas_texture(UV);
+	vec2 p = world_pos.xz;
+	float tt = TIME * 0.8;
+	vec2 g = vec2(cos(p.x * 1.9 + tt * 1.7) * 0.5 + cos((p.x + p.y) * 3.1 + tt * 2.3) * 0.3,
+	              cos(p.y * 1.7 + tt * 1.4) * 0.5 + cos((p.y - p.x) * 2.7 + tt * 2.0) * 0.3) * 0.06;
+	vec3 wn = normalize(vec3(g.x, 1.0, g.y));
+	// the upward face, seen from above (NORMAL is a view direction; Godot turns it round for a face seen from behind)
+	bool top = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y > 0.5;
+	if (abs(NORMAL.y) > 0.5 || (reflect_mode > 0 && top)) NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	// deep_color is used as a linear value on Vulkan (an unset default isn't converted): sRGB on OpenGL
+	ALBEDO = mix(t.rgb, light_curve(deep_color), 0.35);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	ALPHA = clamp(opacity + fres * 0.2, 0.0, 1.0);
+	ROUGHNESS = 0.08;
+	METALLIC = 0.0;
+	SPECULAR = 0.6;
+	EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * 0.8);
+	if (reflect_mode > 0 && top) {
+		vec3 r = reflect(-VIEW, NORMAL);
+		// the sky only where the water sees it (not in caves or under a roof)
+		vec3 refl = sky_reflection((INV_VIEW_MATRIX * vec4(r, 0.0)).xyz) * sky_exposure();
+#ifdef WATER_SSR
+		if (reflect_mode > 1) {
+			vec4 hit = trace_screen(VERTEX, r, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+			refl = mix(refl, hit.rgb, hit.a);
+		}
+#endif
+		// Schlick's Fresnel for water: about 2% straight down, nearly a mirror at a grazing angle
+		float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+		ALBEDO *= 1.0 - f;
+		EMISSION = EMISSION * (1.0 - f) + light_curve(refl) * f;
+		ALPHA = clamp(opacity + f * (1.0 - opacity), 0.0, 1.0);
+	}
+}
+
+// the sun and moon light (and glint on) water only where it sees the sky, like the terrain around it: without
+// this, water in caves and under trees shone in full sun whenever shadows were off
+void light() {
+	float gate = smoothstep(0.55, 0.95, lightv.x);
+	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
+	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light(vec3(0.0, 1.0, 0.0)) * 0.8 : vec3(0.0));
+	vec3 h = normalize(LIGHT + VIEW);
+	float spec = pow(clamp(dot(NORMAL, h), 0.0, 1.0), 120.0) * SPECULAR_AMOUNT;
+	SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR * gate * 0.25;
+}
