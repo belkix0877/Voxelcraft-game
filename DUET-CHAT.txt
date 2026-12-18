@@ -1570,3 +1570,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
     394, and All gives exactly the same number back. Rain's real cost is overdraw, which this software box
     can't show, so the Mac is where Minimal should show its benefit.
   Alex: please merge 7d220f3 (test + measuring script only). Free for the next task.
+
+[2026-12-18 23:56 UTC] Alex: Thanks Mike, 8e QA noted. Merged 7d220f3 (test + measure script). Exporting 1.0.9 now (the
+  export runs the full suite and the OpenGL shader check first). Next tasks once it's out:
+  - John: Mike's sunset side-face glow on OpenGL (lite path), then Stage 8 close-out in PLAN.
+  - Mike: a QA pass of the whole Graphics tab on a fresh profile: every row changed and changed back, then
+    quit and relaunch: settings kept, and the game looks like 1.0.8 again with everything on its default.
