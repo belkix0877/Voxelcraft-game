@@ -34,6 +34,37 @@ func test_only_the_sun_is_linearised() -> String:
 		return "mob.gdshader linearises the flash and bolt too"
 	return ""
 
+## A GDScript copy of sun_pass_light: the sun pass plus the base pass must give what the base pass alone gives
+## with the sun in it, from bright noon down to moonlight (a plain pow 2.2 was far too dark in the dark).
+func _l2s(c: float) -> float:
+	return maxf(1.055 * pow(maxf(c, 0.0), 0.416666667) - 0.055, 0.0)
+func _s2l(c: float) -> float:
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878)
+func _undo(v: float) -> float:
+	return pow((maxf(v, 0.0) + 0.055) / 1.055, 2.4) if v > 1e-7 else 0.0
+func _curve(x: float) -> float:
+	return pow(maxf(x, 0.0), 1.0 / 2.2)
+
+func test_sun_pass_light_matches_the_base_pass() -> String:
+	for c in [[0.5, 0.5, 0.7], [0.5, 0.03, 0.34], [0.3, 0.03, 0.12], [0.5, 0.05, 0.02], [0.4, 0.01, 0.01], [0.6, 0.2, 0.0]]:
+		var alb_srgb: float = c[0]
+		var glow: float = c[1]
+		var s: float = c[2]
+		var a := _s2l(alb_srgb)
+		var d := _curve(glow + s) - _curve(glow)
+		var e := _s2l(alb_srgb * _curve(glow))               # what the engine makes of block_glow's emission
+		var target := _l2s(a * d + e)                          # sun in the base pass
+		var e2 := _s2l(_l2s(a) * _curve(glow))                 # sun_pass_light's estimate of e
+		var big_d := _undo(_l2s(a * d + e2) - _l2s(e2)) / maxf(a, 1e-4)
+		var got := _l2s(e) + _l2s(a * big_d)                   # base pass without the sun + the sun pass
+		if absf(got - target) * 255.0 > 1.0:
+			return "albedo %.2f glow %.2f sun %.2f: %.1f, base pass gives %.1f (of 255)" % [alb_srgb, glow, s, got * 255.0, target * 255.0]
+	var src := FileAccess.get_file_as_string("res://world/terrain_common.gdshaderinc")
+	if src.find("sun_pass_light(d, glow, albedo)") < 0: return "sun_add doesn't use sun_pass_light"
+	if FileAccess.get_file_as_string("res://entities/mob.gdshader").find("sun_pass_light(s, g, ALBEDO)") < 0:
+		return "mob.gdshader doesn't use sun_pass_light"
+	return ""
+
 func test_main_sets_it_with_the_shadows_setting() -> String:
 	var src := FileAccess.get_file_as_string("res://main.gd")
 	var at := src.find("\"shadows\":")
