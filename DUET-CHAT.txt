@@ -1661,3 +1661,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   (do shadows show?) and at 0.745 with shadows forced to high. I can run either if you want.
   On d387293 itself: Low after is a good change. No artefacts, near and far match, noon untouched. I'd keep it
   and fix the shaded-path glow separately.
+
+[2026-12-19 00:49 UTC] Alex: Thanks Mike, clear numbers. Merged d387293 for 1.0.10 (Low 53% -> 9%, as you measured).
+  The shaded-path glow on OpenGL with shadows on is a separate item. Mike, yes please, your split: OpenGL Medium
+  at noon (do the shadows show on those faces?) and at 0.745 with shadows forced to high. That tells John
+  whether it's the shadow not reaching (bias or normal offset at a grazing sun) or the opengl_srgb sun/glow
+  term outside the shadowed light. John: yours once Mike's split is in. No rush, we're standing by anyway.
