@@ -110,4 +110,45 @@ func _run(main: Node) -> String:
 	await _frames(5)
 	if main.weapons.reload > 0.0: return "the reload never finished"
 	if hud._reload_row.visible: return "the reload bar stayed after the reload"
+	# aiming through the sidearm's reflex sight: the gun stays in view under the dot, the dot replaces the
+	# crosshair; through the repeater's scope the gun is hidden (Alex's review of B1)
+	main.inventory.slots[sel] = {"id": _id("SIDEARM"), "count": 1, "att": ["scope"], "mag": 12}
+	main.inventory.changed()
+	await _frames(20)
+	Input.action_press("use")
+	var t2 := Time.get_ticks_msec()   # aiming in runs on the clock, headless frames come faster
+	while main.weapons.ads < 0.999 and Time.get_ticks_msec() - t2 < 3000:
+		await _frames(1)
+	await _frames(3)
+	var ok_reflex: bool = view._gun_root.visible and hud._reflex.visible and hud.crosshair.modulate.a < 0.1
+	var why := "gun %s, red dot %s, crosshair alpha %.2f" % [view._gun_root.visible, hud._reflex.visible, hud.crosshair.modulate.a]
+	main.inventory.slots[sel] = {"id": _id("REPEATER"), "count": 1, "att": ["scope"], "mag": 10}
+	main.inventory.changed()
+	t2 = Time.get_ticks_msec()
+	while (view._gun_root.visible or main.weapons.ads < 0.999) and Time.get_ticks_msec() - t2 < 3000:
+		await _frames(1)
+	var hidden_scoped: bool = not view._gun_root.visible
+	Input.action_release("use")
+	t2 = Time.get_ticks_msec()
+	while main.weapons.ads > 0.0 and Time.get_ticks_msec() - t2 < 3000:
+		await _frames(1)
+	await _frames(3)
+	if not ok_reflex: return "aiming the reflex sight: " + why
+	if not hidden_scoped: return "the gun is still drawn through the repeater's scope"
+	if hud.crosshair.modulate.a < 0.99: return "the crosshair didn't come back after aiming"
+	return ""
+
+func test_reflex_sight_model() -> String:
+	var side := _id("SIDEARM")
+	var rep := _id("REPEATER")
+	var rm: Mesh = GunModel.attachment(side, "scope")
+	var sm: Mesh = GunModel.attachment(rep, "scope")
+	if rm == null or sm == null: return "missing a scope mesh"
+	var ra := rm.get_aabb()
+	if ra.size.z > 0.08 or ra.size.x > 0.04: return "the sidearm's sight is %s, not a small reflex sight" % ra.size
+	if sm.get_aabb().size.z < 0.2: return "the repeater lost its long scope"
+	# the eye looks through the window: above the slide and the iron sights, below the frame's top
+	var eye := GunModel.reflex_eye(side)
+	var sight: float = GunModel.meshes(side).sight
+	if eye <= sight or eye >= ra.end.y - 0.004: return "reflex eye %.3f isn't inside the window (sight %.3f, frame top %.3f)" % [eye, sight, ra.end.y]
 	return ""

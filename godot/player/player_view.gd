@@ -181,7 +181,19 @@ func _build_first_person() -> void:
 	_gun_root.visible = false
 	var casing := GunModel.casing_mesh()
 	var puff := QuadMesh.new()
-	puff.size = Vector2(0.05, 0.05)
+	puff.size = Vector2(0.06, 0.06)
+	# a soft round puff, not a square: white fading to clear from the middle out
+	var soft := GradientTexture2D.new()
+	soft.width = 32
+	soft.height = 32
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	grad.add_point(0.45, Color(1, 1, 1, 0.55))
+	soft.gradient = grad
 	for i in FX_POOL:
 		var c := _mi(casing, _gun_mat)
 		c.visible = false
@@ -192,6 +204,7 @@ func _build_first_person() -> void:
 		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		sm.albedo_color = Color(0.85, 0.85, 0.85, 0.0)
+		sm.albedo_texture = soft
 		_smoke_mats.append(sm)
 		var m := _mi(puff, sm)
 		m.visible = false
@@ -490,12 +503,17 @@ func _pose_gun() -> void:
 	var a := _ease(weapons.ads)
 	var k := weapons.kick
 	var bob := player.bob
+	# with a reflex sight the eye looks through its window, above the iron sights
+	var held = interaction.held()
+	var ads_y := float(g.ads_sight)
+	if Guns.has_att(held, "scope") and Weapons.scope_style(held) == "reflex":
+		ads_y = GunModel.reflex_eye(_gun_id)
 	var hx := 0.24
 	var hy := -0.22 - sight * 0.4
 	var hz := -0.42
 	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
 	var pos := Vector3(lerpf(hx, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
-		lerpf(hy, -float(g.ads_sight), a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
+		lerpf(hy, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
 		lerpf(hz, float(g.ads_z), a) + k * 0.05)
 	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
 	if player.sprinting and weapons.ads < 0.3:
@@ -540,9 +558,9 @@ func _pose_gun() -> void:
 		_gun_arm_l.transform = Transform3D(reload_roll.inverse() * Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, -0.75) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(f.x - 0.01, f.y - 0.02, f.z + pump_off)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.26))
 	_gun_flash.visible = weapons.flash > 0.0
 	if _gun_flash.visible:
-		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * 3.0), g.muzzle)
-	# through a scope you see the scope's view, not the gun
-	if Guns.has_att(interaction.held(), "scope") and weapons.ads > 0.85:
+		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.15)), g.muzzle)
+	# through a scope you see the scope's view, not the gun (a reflex sight keeps the gun in view under the dot)
+	if Guns.has_att(held, "scope") and Weapons.scope_style(held) == "scope" and weapons.ads > 0.85:
 		_gun_root.visible = false
 
 ## a shot in first person: a casing flicked up and out of the right side (not for the pump gun, which ejects as it
@@ -594,7 +612,7 @@ func _update_fx(dt: float) -> void:
 		else:
 			node.position += f.vel * dt
 			node.scale = Vector3.ONE * (1.0 + t * 1.6)
-			(f.mat as StandardMaterial3D).albedo_color.a = 0.32 * (1.0 - t) * minf(1.0, t * 8.0)
+			(f.mat as StandardMaterial3D).albedo_color.a = 0.45 * (1.0 - t) * minf(1.0, t * 8.0)
 
 ## the skateboard under your feet while riding, spinning through tricks
 func _pose_board() -> void:

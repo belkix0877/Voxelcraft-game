@@ -395,14 +395,15 @@ func scope(amount: float, style := "scope") -> void:
 			var sz := _reflex.size
 			var c := sz * 0.5
 			var u := minf(sz.x, sz.y) / 720.0   # sizes follow the screen, as the dark scope ring does
-			# the sight's glass edge, faint, then the reticle: a thin red ring with a bright dot
-			_reflex.draw_arc(c, 150.0 * u, 0.0, TAU, 96, Color(0.1, 0.1, 0.12, 0.35), 3.0 * u)
+			# the reticle (the sight's frame is the gun model's): a thin red ring with a bright dot
 			_reflex.draw_arc(c, 16.0 * u, 0.0, TAU, 48, Color(1.0, 0.2, 0.15, 0.75), 1.6 * u)
 			_reflex.draw_circle(c, 2.2 * u, Color(1.0, 0.25, 0.18, 0.95)))
 		_reflex.resized.connect(_reflex.queue_redraw)
 		add_child(_reflex)
 	_reflex.visible = style == "reflex" and amount > 0.85
 	_reflex.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+	# the red dot takes the crosshair's place
+	crosshair.modulate.a = 1.0 - _reflex.modulate.a if _reflex.visible else 1.0
 	if style == "reflex":
 		amount = 0.0
 	if _scope == null:

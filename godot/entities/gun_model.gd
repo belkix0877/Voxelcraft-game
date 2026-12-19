@@ -186,6 +186,10 @@ static func _mag_tube(m: Dictionary) -> Array:
 				return [float(at[0]), float(at[1]), float(p.get("r", 0.01)), _v3(p.get("a")).z]
 	return []
 
+## with a reflex sight on: the eye height (gun space) that looks through the middle of its window
+static func reflex_eye(id: int) -> float:
+	return float(meshes(id).sight) + 0.01
+
 ## an attachment's mesh on this gun (scope, mag, muzzle, grip), or null
 static func attachment(id: int, k: String) -> Mesh:
 	var key := "%d:%s" % [id, k]
@@ -199,6 +203,19 @@ static func attachment(id: int, k: String) -> Mesh:
 	var sight: float = g.sight
 	var made := true
 	match k:
+		"scope" when String(Guns.spec(id).get("kind", "")) == "sidearm":
+			# a reflex sight (Weapons.scope_style): a low base on the slide and an open window frame, its glass edge
+			# tinted, the emitter at the base. The eye looks through the window (reflex_eye), the slide stays in view.
+			var y0 := sight - 0.011
+			var w0 := sight - 0.005
+			var w1 := sight + 0.025
+			_box(st, Vector3(-0.016, y0, -0.1), Vector3(0.016, w0, -0.045), _col("dark"))
+			_box(st, Vector3(-0.004, w0, -0.09), Vector3(0.004, w0 + 0.006, -0.08), _col("poly"))
+			for sx in [-1.0, 1.0]:
+				_box(st, Vector3(minf(sx * 0.016, sx * 0.0125), w0, -0.062), Vector3(maxf(sx * 0.016, sx * 0.0125), w1, -0.05), _col("poly"))
+				_box(st, Vector3(minf(sx * 0.0125, sx * 0.011), w0, -0.06), Vector3(maxf(sx * 0.0125, sx * 0.011), w1 - 0.0035, -0.058), _col("glow"))
+			_box(st, Vector3(-0.016, w1 - 0.0035, -0.062), Vector3(0.016, w1, -0.05), _col("poly"))
+			_box(st, Vector3(-0.011, w1 - 0.005, -0.06), Vector3(0.011, w1 - 0.0035, -0.058), _col("glow"))
 		"scope":
 			# two rings on the rail, a tube with a wider objective bell, glass at both ends
 			var y := sight + 0.03
@@ -272,14 +289,34 @@ static func casing_mesh() -> Mesh:
 static func flash_mesh() -> Mesh:
 	if _cache.has("flash"):
 		return _cache.flash
+	# drawn additively (player_view): black adds nothing, so every flame fades out to its tips by colour alone,
+	# the same on both renderers. A hot core and an uneven 8-point star facing the eye, then two crossed tongues
+	# of flame thrown forward.
+	var hot := Color(1.0, 0.93, 0.62)
+	var mid := Color(0.95, 0.5, 0.12)
+	var none := Color(0, 0, 0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for q in [[Vector3(-0.07, -0.07, 0), Vector3(0.07, -0.07, 0), Vector3(0.07, 0.07, 0), Vector3(-0.07, 0.07, 0)],
-			[Vector3(0, -0.06, 0.02), Vector3(0, -0.06, -0.14), Vector3(0, 0.06, -0.14), Vector3(0, 0.06, 0.02)],
-			[Vector3(-0.06, 0, 0.02), Vector3(0.06, 0, 0.02), Vector3(0.06, 0, -0.14), Vector3(-0.06, 0, -0.14)]]:
-		for k in [0, 1, 2, 0, 2, 3]:
-			st.set_color(Color(1, 0.78, 0.35))
-			st.add_vertex(q[k])
+	var tri := func(a: Vector3, ca: Color, b: Vector3, cb: Color, c: Vector3, cc: Color) -> void:
+		st.set_color(ca); st.add_vertex(a)
+		st.set_color(cb); st.add_vertex(b)
+		st.set_color(cc); st.add_vertex(c)
+	var pts := []
+	var cols := []
+	for i in 16:
+		var ang := TAU * i / 16.0
+		var r: float = [0.078, 0.022, 0.05, 0.022][i % 4]   # long and short spikes, valleys between
+		pts.append(Vector3(cos(ang) * r, sin(ang) * r, 0.0))
+		cols.append(none if i % 2 == 0 else mid * 0.7)
+	for i in 16:
+		tri.call(Vector3.ZERO, hot, pts[i], cols[i], pts[(i + 1) % 16], cols[(i + 1) % 16])
+	for side in [Vector3(1, 0, 0), Vector3(0, 1, 0)]:
+		var w: Vector3 = side * 0.026
+		var base := Vector3(0, 0, 0.01)
+		var tip := Vector3(0, 0, -0.17)
+		var waist := Vector3(0, 0, -0.035)
+		tri.call(base, hot, waist + w, mid, tip, none)
+		tri.call(base, hot, tip, none, waist - w, mid)
 	_cache.flash = st.commit()
 	return _cache.flash
 
