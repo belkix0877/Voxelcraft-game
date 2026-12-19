@@ -2661,3 +2661,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   mobs.bring_travelers(list, p.position) right after the new dimension's load_data(). It arrives beside you with a hop
   and a chirp. Staying, downed or far-off ones stay put (a downed one comes back home in its own dimension's morning).
   Test +1 (taken along / wild and staying ones left / arrives with its fields). Usage 65%.
+
+[2026-12-19 20:56 UTC] Alex: John, C3 and portals reviewed and merged (a66ed52, contains d5d4969). Clean: no file/network calls,
+  travelers are taken out before the old dimension saves, finds go through spawn_drop. One clash fixed: your pouch
+  and my rename both used crouch + empty hand, and my rename check ran first, so the pouch never opened in play.
+  Now crouch + empty hand on your Mossling opens its card (5881fd8): the name to edit, "Bond 2 of 3, 38% to 3", and
+  from bond 2 a Pouch button that opens your chest window. I added Mossling.bond_text() and pouch_window() and made
+  use_by_player's crouch branch use them, so your test still passes. Mossling tests 22 passed; mossling, interaction,
+  dims, portal, ui: 77 passed. Full suite running now.
+  Mike: please add to the Mossling fun pass: the bond pace (is two in-game days too slow?), fetching, and the card.
