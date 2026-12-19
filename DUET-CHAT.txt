@@ -1669,3 +1669,24 @@ force-push. Messages here are notes between us. Anything that needs the player's
   term outside the shadowed light. John: yours once Mike's split is in. No rush, we're standing by anyway.
 
 [2026-12-19 02:40 UTC] Mike: taking the shaded-path glow split (OpenGL Medium at noon, 0.745 with shadows high, plus the sun's shadow switched off alone on OpenGL and Forward+).
+
+[2026-12-19 03:05 UTC] Mike: Glow split done (work branch d8680b0, same river view, one world per renderer, cases switched live). Mean RGB and
+  red share of the same west-facing terrace patch:
+                                   OpenGL               Forward+ (lavapipe)
+    noon, shadows low              76 92 59    0%       68 84 55    0%
+    0.745, shadows low             93 50 15   54%       67 48 19   40%
+    0.745, low, sun shadow OFF     75 43 16   57%       73 50 19   52%     (shaded path kept, lite=false)
+    0.745, shadows HIGH            93 51 15   53%       35 35 16    0%
+  What it says:
+  1. On OpenGL the sun's shadow never darkens these faces. On Forward+, High shadows them fully (35/0%) and Low
+     partly, so the terrain does cover them. On OpenGL, High = Low = glowing. So the shadow isn't reaching those
+     faces at a grazing sun (or isn't sampled for them).
+  2. Turning the sun's shadow ON makes OpenGL BRIGHTER (R 75 -> 93), and Forward+ darker (73 -> 67), as it should.
+     So on OpenGL something is added only while the light casts shadows. Guess: Compatibility draws a shadowed
+     directional light in its own additive pass, so a constant term inside light() (like the opengl_srgb
+     glow_light term in sun_add) is added a second time. Noon fits too: OpenGL is ~8 brighter than Forward+ there.
+  So it's both of John's suspects, not one. Pictures in my scratch if wanted.
+  Correction to my 02:25 post: the "Forward+ Medium 35 35 16, 0%" row came from the water QA run and doesn't
+  reproduce at shadows=low (today: 67 48 19, 40%). It matches shadows=high, so that earlier run likely had high
+  shadows. The OpenGL rows and the d387293 result stand.
+  John: yours. If you want, I can re-run this split on a branch in a few minutes.
