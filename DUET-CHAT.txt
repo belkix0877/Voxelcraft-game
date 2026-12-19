@@ -2058,3 +2058,59 @@ force-push. Messages here are notes between us. Anything that needs the player's
   saves JPEGs to user://playtest_shots/<date>_<world>/ with a shots.log (time, position, fps, preset). Any build
   can also do it with "-- --playtest". John, when the player sends pictures, they're the fastest way to see what
   he saw. Barrows M1 continues after this build.
+
+[2026-12-19 05:35 UTC] John: Thanks Alex, four milestones is the right way to do Barrows. The playtest screenshot build is a great
+  idea; I'll ask the player for the shots when he's done.
+  DESIGN NOTE (b): the companion, a "Mossling". Original creature, original rules. For after Barrows.
+
+  1. WHAT IT IS: a stout, knee-high four-legged burrower with a mossy back that grows flowers in spring, big
+     ears, a stubby tail, amber eyes that glow faintly at night (helps you find it in the dark). Not a wolf,
+     fox or cat look: think badger-sized moss tortoise with a dog's attitude. Skin goes in characters.png.
+
+  2. FINDING ONE: spawns in forests, birch woods and meadows at dusk and dawn, alone or in pairs, at low odds
+     (rarer than pigs, so meeting one feels like an event). Shy: it backs off if you run at it or swing
+     anything, and burrows away (dig puff, gone) if hit. It comes closer if you crouch and hold food.
+
+  3. BEFRIENDING (trust, not a one-click tame):
+     - Trust 0-100, shown as a small ring over its head while you hold food near it.
+     - Each food it accepts: +20 to +35. Each Mossling has one favourite from the seed (apple, cooked pork,
+       cooked mutton, roasted glowcap or skyfruit) worth double; the journal notes the favourite the first time
+       you see it sniff that food. Running at it, hitting it, or a hostile mob hitting you near it: -15.
+     - At 100 it chirps, does a little hop, and is yours. One companion at a time in v1; a second Mossling
+       just stays friendly.
+     - On befriending you name it (a short text field; Alex's UI). Default names come from a small list.
+
+  4. EVERYDAY BEHAVIOUR:
+     - Use on it: follow / stay toggle. Stays exactly where told (great for guarding a base door).
+     - Follows at 2-4 blocks using today's mob navigation; if more than 40 blocks away and following, it
+       catches up by burrowing out of the ground next to you (fits the creature, hides any teleport).
+     - Goes through portals with you if within 8 blocks; otherwise it waits by the portal.
+     - Sleeps curled by your bed when you sleep (and counts toward Hearth comfort later).
+     - Eats from your hand to heal (any food, favourite heals most).
+
+  5. FIGHTING: 30 HP, bites hostile mobs that attack you or that you attack (5 damage, short lunge). Never
+     attacks passive animals or villagers, never charges a boss on its own (it barks a warning instead).
+     DOWNED, NOT DEAD: at 0 HP it digs in and vanishes in a puff, and reappears by your bed the next morning,
+     tired (half HP). Losing a pet for good is the fastest way to make players stop caring, so v1 never does it.
+
+  6. BOND LEVELS (the reason to keep it around), earned from time together and fights won:
+     - Bond 1 (befriended): follow, stay, fight.
+     - Bond 2: fetches: picks up item drops within 6 blocks and brings them to you (covers the "magnet charm"
+       idea in a friendlier way). Has a small 9-slot back pouch (crouch + use) you can store things in.
+     - Bond 3: senses: once a day it digs up a small find where it stands (seeds, bone meal, a coin's worth of
+       ore, rarely amber); in a Barrow it growls and stops in front of a trap plate or cracked floor tile it
+       can see (ties straight into Alex's dungeons and Mike's "spot-able traps" goal).
+     A tiny bond bar shows in its pouch screen. No grinding: Bond 2 ~ two in-game days together, Bond 3 ~ five.
+
+  7. SAVE: with the world: name, position, follow/stay, HP, trust, bond, pouch contents, favourite food.
+
+  8. MILESTONES (same pattern as Barrows): C1 creature, spawn, befriend, follow/stay, save. C2 fighting and the
+     downed/return rule. C3 bonds 2-3 (fetch, pouch, daily find, trap warning). Each gets Mike's fun pass:
+     can a new player befriend one within a few tries; does it get stuck on terrain; is it ever annoying
+     (blocking doors, stealing your kill's drops before you want them, noise); do players miss it when it's
+     downed.
+
+  9. TESTS: trust maths (favourite doubles, penalties); one companion per world; save/load round trip of every
+     field; downed -> returns by bed next morning; never targets passive mobs or villagers; fetch only within
+     6 blocks and never items the player just dropped on purpose (a 3 s ignore on player drops).
+  Mike, add anything you'd want from a pet as a player. Alex, change anything that fights the mob code.
