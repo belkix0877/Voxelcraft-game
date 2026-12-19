@@ -4,9 +4,11 @@ extends Mob
 ## tell you can read:
 ##   - overhead cleave (close in): it raises the blade for 0.8 s, glowing, then brings it down on a wide arc in front.
 ##     Step back out of reach.
-##   - shield rush (from 5-16 blocks): it crouches behind the shield for 0.6 s, then charges in a straight line. If it
-##     runs into a pillar or a wall it is stunned for 2 s: the window to hit it hard. Pillars break, so a fight can
-##     go wrong if you mine them all.
+##   - shield rush (from 7-16 blocks, only when it can see you): it crouches behind the shield for 0.6 s, then
+##     charges in a straight line. If it runs into a pillar it is stunned for 2 s: the window to hit it hard. It
+##     pulls up short of the arena's walls, so the stun has to be set up with a pillar. Pillars break, so a fight
+##     can go wrong if you mine them all.
+## Walking into a pillar between you, it steers round it instead of pushing at the stone.
 ##   - once, at half health: it strikes the floor and two skeleton archers climb out at the arena's sides.
 ## Its shield takes most of a blow from the front while it guards or charges; stunned, it takes more.
 ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
@@ -18,6 +20,10 @@ const GUARD_T := 0.6              # the tell: crouched behind the shield
 const RUSH_SPEED := 10.5
 const RUSH_MAX := 1.6
 const STUN_T := 2.0
+const RUSH_MIN := 7.0             # closer than this a charge is too fast to read (Mike's fun pass)
+const PILLAR := 22                # stone brick: the arena's pillars stun a charge; anything else, it brakes
+const STUCK_T := 0.4              # pushing at a wall this long while walking: it steers along it
+const SIDE_T := 1.0
 
 var mode := "walk"                # walk, cleave_up, cleave, guard, rush, stunned, summon
 var mode_t := 0.0
@@ -30,6 +36,9 @@ var arena := {}                   # set by BarrowManager: {cx, cz, y, perp: Vect
 var raise := 0.0
 var guard := 0.0
 var slump := 0.0
+var _stuck_t := 0.0
+var _side_t := 0.0
+var _side := Vector2.ZERO
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super(t, d, w, m)
@@ -98,11 +107,11 @@ func tick(dt: float, c: Ctx) -> void:
 			elif dist < CLEAVE_RANGE - 0.4 and cleave_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 2.5:
 				_mode("cleave_up")
 				manager.sfx("metal", body.pos + Vector3(0, 2.2, 0), 0.6)
-			elif dist > 5.0 and dist < 16.0 and rush_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5:
+			elif dist > RUSH_MIN and dist < 16.0 and rush_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
 				_mode("guard")
 				manager.sfx("metal", body.pos + Vector3(0, 1.2, 0), 0.7)
 			elif dist > 1.6:
-				move = to.normalized() * speed
+				move = _walk_dir(c, to, dt) * speed
 				walking = true
 			_turn(face, dt, 6.0)
 		"cleave_up":
@@ -129,8 +138,13 @@ func tick(dt: float, c: Ctx) -> void:
 				c.player.knockback(Vector3(rush_dir.x, 0, rush_dir.y) * 13.0, 7.0)
 				rush_cd = 6.0
 				_mode("walk")
+			elif mode_t > 0.05 and wall_ahead(c.world) > 0 and wall_ahead(c.world) != PILLAR:
+				_brake()
 			elif mode_t > 0.1 and body.hit_wall:
-				_stun()
+				if _block_hit(c.world) == PILLAR:
+					_stun()
+				else:
+					_brake()
 			elif mode_t >= RUSH_MAX:
 				rush_cd = 4.0
 				_mode("walk")
@@ -153,6 +167,62 @@ func tick(dt: float, c: Ctx) -> void:
 	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)
 	vel_y = body.vel.y
 	on_ground = body.on_ground
+
+## a clear line from its eyes to yours (no charging at a pillar you hide behind)
+func clear_line(c: Ctx) -> bool:
+	return Mob._line_of_sight(c.world, body.pos + Vector3(0, 1.8, 0), c.eye)
+
+## straight at you, or, after pushing at stone for a moment, along it toward the freer side for a second
+func _walk_dir(c: Ctx, to: Vector2, dt: float) -> Vector2:
+	var fwd := to.normalized()
+	if _side_t > 0.0:
+		_side_t -= dt
+		return (_side * 0.85 + fwd * 0.3).normalized()
+	if body.hit_wall and hspeed < speed * 0.35:
+		_stuck_t += dt
+	else:
+		_stuck_t = maxf(0.0, _stuck_t - dt)
+	if _stuck_t >= STUCK_T:
+		_stuck_t = 0.0
+		_side_t = SIDE_T
+		var perp := Vector2(-fwd.y, fwd.x)
+		var a := Vector3(perp.x, 0, perp.y)
+		var free_a := not c.world.is_solid(floori(body.pos.x + a.x * 1.2), floori(body.pos.y + 0.5), floori(body.pos.z + a.z * 1.2))
+		var free_b := not c.world.is_solid(floori(body.pos.x - a.x * 1.2), floori(body.pos.y + 0.5), floori(body.pos.z - a.z * 1.2))
+		_side = perp if free_a and (not free_b or randf() < 0.5) else -perp
+		return _side
+	return fwd
+
+## the block a little ahead of a charge (waist or chest high), or 0 if both are clear
+func wall_ahead(w: VoxelWorld) -> int:
+	var reach := body.half_w + 1.1
+	var x := floori(body.pos.x + rush_dir.x * reach)
+	var z := floori(body.pos.z + rush_dir.y * reach)
+	for dy in [0.5, 1.5]:
+		var y := floori(body.pos.y + dy)
+		if w.is_solid(x, y, z):
+			return w.get_block(x, y, z)
+	return 0
+
+## the block it ran into (just past its shield)
+func _block_hit(w: VoxelWorld) -> int:
+	var reach := body.half_w + 0.3
+	for dy in [0.5, 1.5]:
+		var x := floori(body.pos.x + rush_dir.x * reach)
+		var y := floori(body.pos.y + dy)
+		var z := floori(body.pos.z + rush_dir.y * reach)
+		if w.is_solid(x, y, z):
+			return w.get_block(x, y, z)
+	return 0
+
+## a charge at the arena wall: it digs its heels in and stops short, no stun
+func _brake() -> void:
+	rush_cd = 3.5
+	_mode("walk")
+	body.vel.x = rush_dir.x * 1.5
+	body.vel.z = rush_dir.y * 1.5
+	manager.sfx("metal", body.pos + Vector3(0, 0.3, 0), 0.5)
+	manager.fx.poof(body.pos + Vector3(rush_dir.x * 0.5, 0.2, rush_dir.y * 0.5), Vector3(0.6, 0.2, 0.6), Color(0.5, 0.47, 0.44), 0.5, 10)
 
 func _turn(want: float, dt: float, rate: float) -> void:
 	yaw = lerp_angle(yaw, want, minf(1.0, dt * rate))

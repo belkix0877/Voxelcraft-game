@@ -91,16 +91,44 @@ func _fight() -> String:
 	var fwd := Vector3(sin(k.yaw), 0, cos(k.yaw))
 	if absf(k.damage_taken(k.body.pos + fwd * 3.0) - 0.25) > 0.01: return "the shield didn't take a blow from the front"
 	if absf(k.damage_taken(k.body.pos - fwd * 3.0) - 1.0) > 0.01: return "the shield took a blow from behind"
-	# 4. the charge: from across a pillar, it rushes, hits stone and reels
+	# 4. the charge (Mike's fun pass). You behind a pillar: no charge, and it walks round the pillar to you
 	sv.health = Survival.MAX_HEALTH
 	k._mode("walk")
-	k.place(c)
+	k.place(Vector3(ar.cx + 5.0, fl.y, ar.cz + 1.5))    # straight behind the (+x, +z) pillar from you: the case that stuck
 	k.rush_cd = 0.0
 	k.cleave_cd = 99.0
-	p.spawn_at(Vector3(ar.cx + 8.5, fl.y, ar.cz + 8.5))
-	if not await _until(func() -> bool: return k.mode == "rush", 3.0): return "it never charged (mode %s)" % k.mode
-	if not await _until(func() -> bool: return k.mode == "stunned", 3.0): return "the charge didn't end in a stun against the pillar (mode %s at %s)" % [k.mode, k.body.pos]
+	p.spawn_at(Vector3(ar.cx + 5.0, fl.y, ar.cz + 8.5))
+	var charged := [false]
+	var got_round := await _until(func() -> bool:
+		if k.mode == "guard" or k.mode == "rush": charged[0] = true
+		return Vector2(k.body.pos.x - p.position.x, k.body.pos.z - p.position.z).length() < 3.0, 9.0)
+	if charged[0]: return "it charged at a player hidden behind a pillar"
+	if not got_round: return "it got stuck on the pillar between you (at %s)" % k.body.pos
+	sv.health = Survival.MAX_HEALTH
+	# a charge into a pillar: it hits stone and reels
+	k.place(Vector3(ar.cx + 5.0, fl.y, ar.cz - 1.5))
+	k.rush_dir = Vector2(0, 1)
+	k.yaw = 0.0
+	k._mode("rush")
+	p.spawn_at(Vector3(ar.cx - 6.5, fl.y, ar.cz - 6.5))
+	if not await _until(func() -> bool: return k.mode != "rush", 3.0) or k.mode != "stunned": return "the charge didn't end in a stun against the pillar (mode %s at %s)" % [k.mode, k.body.pos]
 	if absf(k.damage_taken(p.global_position) - 1.6) > 0.01: return "a stunned Knight doesn't take extra damage"
+	# a charge at the arena wall: it pulls up short, no stun
+	k.place(Vector3(ar.cx + 0.5, fl.y, ar.cz + 2.5))
+	k.rush_dir = Vector2(0, 1)
+	k._mode("rush")
+	var stunned := [false]
+	await _until(func() -> bool:
+		if k.mode == "stunned": stunned[0] = true
+		return k.mode != "rush", 3.0)
+	if stunned[0] or k.mode != "walk": return "a charge at the wall should brake, not stun (mode %s)" % k.mode
+	# in the open, from 8 blocks with a clear line, it charges
+	k.place(c)
+	k.rush_cd = 0.0
+	p.spawn_at(Vector3(ar.cx + 0.5, fl.y, ar.cz + 8.0))
+	if not await _until(func() -> bool: return k.mode == "guard" or k.mode == "rush", 3.0): return "it never charged in the open (mode %s)" % k.mode
+	k.rush_cd = 99.0
+	k._mode("walk")
 	# 5. half health: two archers climb out
 	k.rush_cd = 99.0
 	k.hp = k.max_hp * 0.45

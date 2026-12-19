@@ -12,7 +12,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Pressure plates, dart walls and cracked stone bricks also work in your own builds. Guards you run away from
     aren't lost: they wait, still hurt, until you come back (by Mike).
   - **The Barrow Knight** waits on a third floor, in an arena with four pillars. Three moves with clear tells: a
-    raised, glowing blade (step back), a shield rush (let it hit a pillar: it's stunned and takes extra damage),
+    raised, glowing blade (step back), a shield rush from 7+ blocks (dodge so it hits a pillar: it's stunned and takes extra damage; it
+    stops short of the walls and walks round a pillar you hide behind),
     and archers called at half health. The door seals for the fight; leave and it resets. Beat it and the vault's
     **Barrow Seal** crumbles: the best loot in the Barrow. The Journal has a new chapter, **Below**.
   - **The Mossling** (by John): a shy, knee-high burrower with a mossy back that comes out at dawn and dusk.

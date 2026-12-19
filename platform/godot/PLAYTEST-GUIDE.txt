@@ -23,7 +23,7 @@ BEFORE YOU START
    - Find the shrine (a circle of lanterns): it heals you once per visit.
    - Go all the way down to the third floor: an arena with pillars and the Barrow Knight. He swings his
      blade overhead (step back), guards behind his shield, and charges in a straight line; if he hits a
-     wall or a pillar he's stunned for a moment, which is your chance. At half health he calls two
+     pillar he's stunned for a moment, which is your chance (he stops short of the walls). At half health he calls two
      skeleton archers. Beat him and the seal on the vault crumbles. The journal (J) has a "Below" chapter.
    Good looks like: each room feels different, the second floor looks darker and pays better, the Knight
    is hard but fair with iron gear, and you never get stuck or lost on the way out.
@@ -31,7 +31,8 @@ BEFORE YOU START
 1b. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
    The second floor's stair room leads down to an arena. Bring iron gear or better, food and a bow if you have one.
    - Step in: the door seals and the Knight wakes. Watch for its raised, glowing blade (step back) and for it
-     crouching behind its shield (get a pillar between you: a charge into stone stuns it).
+     crouching behind its shield (stand in front of a pillar and step aside as it charges: a charge into a
+     pillar stuns it). Hiding behind a pillar shouldn't work: it walks round instead of charging.
    - At half health two archers climb out. Walk out and back in: the fight should start over.
    - Beat it: the glowing wall at the far end crumbles and the vault opens.
    Good looks like: each move is readable the first time you see it, the stun feels earned, and the vault is
