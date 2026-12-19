@@ -23,6 +23,7 @@ const DeathScript := preload("res://ui/death_screen.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const MapScript := preload("res://ui/map_screen.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
+const PetNameScreen := preload("res://ui/pet_name_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
@@ -86,6 +87,7 @@ var create_panel: Control          # scaled down to fit short windows at large G
 var container: ContainerScript
 var map_screen: MapScript
 var journal_screen: JournalScreen      # the Field Journal (J; "open_journal" from world/journal.gd)
+var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befriended" / "pet_rename" {mob})
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
@@ -148,6 +150,9 @@ func _ready() -> void:
 	journal_screen = JournalScreen.new()
 	journal_screen.close_requested.connect(close_journal)
 	_add_screen("journal", journal_screen)
+	pet_name_screen = PetNameScreen.new()
+	pet_name_screen.close_requested.connect(close_pet_name)
+	_add_screen("pet_name", pet_name_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -180,6 +185,8 @@ func _ready() -> void:
 	_listen("open_container", open_container)
 	_listen("open_map", open_map)
 	_listen("open_journal", open_journal)
+	_listen("mossling_befriended", open_pet_name)
+	_listen("pet_rename", open_pet_name)
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
 		hud.set_nav(nav)
@@ -368,6 +375,8 @@ func _enter_state(to: int) -> void:
 		map_screen.close()
 	if to != Game.State.INVENTORY and journal_screen.is_open:
 		journal_screen.close()
+	if to != Game.State.INVENTORY and pet_name_screen.is_open:
+		pet_name_screen.close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -377,7 +386,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else [])))
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else []))))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -467,6 +476,7 @@ func default_focus(id: String) -> Control:
 		"settings": return SettingsScript.first_focusable(settings.pages[settings.tabs.current_tab])
 		"death": return death.respawn_button if death.buttons_enabled() else null
 		"journal": return journal_screen.default_focus()
+		"pet_name": return pet_name_screen.default_focus()
 	return null
 
 ## gives the focus to the screen's default control, unless something on it already has it
@@ -555,6 +565,8 @@ func handle_escape() -> bool:
 				close_map()
 			elif journal_screen.is_open:
 				close_journal()
+			elif pet_name_screen.is_open:
+				close_pet_name()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -1047,6 +1059,26 @@ func close_journal() -> void:
 		return
 	journal_screen.close()
 	if current_screen() == "journal":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
+
+## "Name your Mossling" (befriending one, or sneak + empty hand on yours): only from plain play
+func open_pet_name(d: Dictionary) -> void:
+	var m = d.get("mob")
+	if m == null or not is_instance_valid(m) or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open or journal_screen.is_open:
+		return
+	pet_name_screen.open(m)
+	_set_stack(["pet_name"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_pet_name() -> void:
+	if not pet_name_screen.is_open:
+		return
+	pet_name_screen.close()
+	if current_screen() == "pet_name":
 		_set_stack([])
 	if Game.state == Game.State.INVENTORY:
 		Game.set_state(Game.State.PLAYING)

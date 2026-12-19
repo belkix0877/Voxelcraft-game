@@ -146,7 +146,7 @@ func befriend() -> void:
 	_chirp(1.25)
 	manager.sfx("chime", body.pos, 0.8)
 	Events.emit_event("toast", {"text": "%s trusts you now · empty hand: follow or stay" % pet_name})
-	Events.emit_event("mossling_befriended", {"name": pet_name})
+	Events.emit_event("mossling_befriended", {"name": pet_name, "mob": self})
 
 ## a monster hit you nearby, or you ran at it: a wild one trusts you less
 func startle() -> void:

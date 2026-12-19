@@ -15,6 +15,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     raised, glowing blade (step back), a shield rush (let it hit a pillar: it's stunned and takes extra damage),
     and archers called at half health. The door seals for the fight; leave and it resets. Beat it and the vault's
     **Barrow Seal** crumbles: the best loot in the Barrow. The Journal has a new chapter, **Below**.
+  - **The Mossling** (by John): a shy, knee-high burrower with a mossy back that comes out at dawn and dusk.
+    Feed it to win its trust (it has a favourite food that counts double); once it trusts you it follows you,
+    heals when you feed it, burrows up beside you if it falls behind, and never despawns. Empty hand: follow or
+    stay. A box asks you to name it when it trusts you; sneak and use an empty hand on it to rename it.
   - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
     shown above their trades; the Journal remembers what you were told, and the map (M) shows a soft search
     circle where the Barrow should be. Hover it to read the villager's words again.

@@ -13,6 +13,9 @@ class Holder extends RefCounted:
 	func held_id() -> int:
 		return id
 
+class PetFake extends RefCounted:
+	var pet_name := "Pip"
+
 var tree: SceneTree
 var world: VoxelWorld
 var mm: MobManager
@@ -271,6 +274,38 @@ func test_spawn_group_rules() -> String:
 
 func test_model() -> String:
 	if not MobModel.has_model("mossling"): return "no mossling model in characters.json"
+	return ""
+
+## the name box: starts with its name, Enter keeps what you typed (tidied), blank keeps the old one;
+## befriending opens it and sneak + empty hand on yours opens it again
+func test_name_box() -> String:
+	var PN: Script = load("res://ui/pet_name_screen.gd")
+	if PN.clean("  Moss\nBud  ") != "MossBud": return "clean() kept a line break or edge spaces: '%s'" % PN.clean("  Moss\nBud  ")
+	if PN.clean("abcdefghijklmnopqrstuvwxyz").length() != 20: return "names aren't capped at 20"
+	var box: Control = PN.new()
+	var pet := PetFake.new()
+	var closed := [0]
+	box.close_requested.connect(func() -> void: closed[0] += 1)
+	box.open(pet)
+	var starts: String = box.field.text
+	box.field.text = "  Sprout "
+	box.confirm()
+	var named := pet.pet_name
+	box.open(pet)
+	box.field.text = "   "
+	box.confirm()
+	var kept := pet.pet_name
+	box.free()
+	if starts != "Pip": return "the box didn't start with its name (%s)" % starts
+	if named != "Sprout": return "Enter didn't name it Sprout (%s)" % named
+	if kept != "Sprout": return "a blank name replaced it (%s)" % kept
+	if closed[0] != 2: return "the box didn't close after OK (%d)" % closed[0]
+	if not toasts.any(func(t): return t.contains("Sprout it is")): return "no toast for the new name"
+	var ui := FileAccess.get_file_as_string("res://ui/ui_root.gd")
+	if ui.find("_listen(\"mossling_befriended\", open_pet_name)") < 0 or ui.find("_listen(\"pet_rename\", open_pet_name)") < 0:
+		return "UIRoot doesn't open the box on befriend / rename"
+	if FileAccess.get_file_as_string("res://entities/mossling.gd").find("\"mob\": self") < 0: return "befriending doesn't say which Mossling"
+	if FileAccess.get_file_as_string("res://player/interaction.gd").find("\"pet_rename\"") < 0: return "sneak + empty hand doesn't rename"
 	return ""
 
 func test_zz_cleanup() -> String:

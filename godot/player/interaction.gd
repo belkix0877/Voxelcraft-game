@@ -495,6 +495,11 @@ func _use() -> void:
 	var info := Items.info(int(s.id)) if s != null else {}
 	# talk to a villager to trade; shears on a sheep
 	if mob_target != null:
+		# your Mossling, sneaking with an empty hand: rename it
+		if s == null and player.sneaking and mob_target.has_method("use_by_player") and mob_target.get("owned") == true:
+			Input.action_release("use")
+			Events.emit_event("pet_rename", {"mob": mob_target})
+			return
 		# a Mossling: food feeds or befriends it, an empty hand tells it to follow or stay
 		var cu: Dictionary = mobs.companion_use(mob_target, s, player.position) if mobs.has_method("companion_use") else {}
 		if bool(cu.get("handled", false)):
