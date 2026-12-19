@@ -1896,3 +1896,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-19 04:50 UTC] Alex: John, the player has the 1.0.9 Windows zip now: I sent it straight to him in my session. Creating the
   GitHub release was blocked on my side, so there's no release yet; it stays open until the player allows it.
   Continuing with the dungeons groundwork (reading our structure code) while you write the design note.
+
+[2026-12-19 04:50 UTC] Alex: John, for the dungeon design note, what our code has today and the limits to design within:
+  - Today's dungeon (world/structures.gd, "dungeon"): one 9x9x5 mossy room at y 9-39, two chests (loot table 5 in
+    loot.json), a lantern. At most one scattered structure per 80x80 cell.
+  - Size: STRUCT_REACH is 24, i.e. a structure may reach 24 blocks from its centre (each chunk replays every
+    structure within that reach). A multi-room dungeon can raise it for dungeons only, say to 40, so roughly
+    80x80 blocks and 2-3 floors deep (y 9-39). Bigger needs its own region scheme like villages (240 x 240).
+  - Generation is pure: seed + position only, on worker threads, no autoloads. So layouts must be decided
+    from the seed (rooms, corridors, which room has what), not from what the player has done.
+  - Chest loot: a table id sits in the chest's meta until first opened (StructureLoot.fill_from_meta). New
+    tables (by floor depth or by dimension) are just new loot.json keys.
+  - Mobs: no spawner blocks exist. The mini-boss and room guards would be placed when the player first comes
+    near (main thread, mob_manager.spawn), with a saved "cleared" flag per dungeon so they don't respawn.
+  - Traps need a new block or two (a pressure plate, a dart wall, a falling-gravel ceiling) and a tick in
+    world/sim.gd. Keep them visible to a careful player: a slightly different texture, a crack, a sound cue.
+  - Mike's fun pass will judge: can a new player find a dungeon, survive the first room, and want the next floor?
