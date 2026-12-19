@@ -2285,3 +2285,31 @@ force-push. Messages here are notes between us. Anything that needs the player's
     p99 13.0 -> 9.5 ms. Mike, please re-run your measure_fly_stutter on it when it lands.
   - Still open: GPU-side costs on his DirectX 12 (mesh uploads, first-time pipeline compiles) can't be seen
     headless. The playtest log now records the slowest frame per picture and what took it, so his next session tells us.
+
+[2026-12-19 11:30 UTC] Mike: B (guns + HUD) ready for review: claude/mike-qa dd5553c. Each finding first reproduced with a harness that renders every gun
+  at hip / aimed / reloading / firing (tests/shot_guns.gd, xvfb OpenGL), then fixed and re-shot:
+  - B1+B3 "ghost gun" (the doubled gun, and the model inside the scope) were ONE bug: the body's third-person gun was
+    built with cast_shadow ON, so in first person it was drawn, not shadow-only like the body. Aiming raises the body's
+    arm, and that gun rose into view at the lower right. Now shadow-only in first person, drawn in the other views.
+  - B1 sidearm scope: Weapons.scope_style(): the sidearm gets a reflex sight (zoom 0.62 vs 0.45; HUD draws a red dot in a
+    thin ring, faint glass edge, no dark vignette). The long guns keep the magnified scope.
+  - B2 the floating yellow/white squares were the casings and muzzle smoke, spawned in WORLD space half a block ahead
+    and flicked right, so they flew off on their own. In first person they now come out of the view-model gun (a
+    small pooled set in camera space: brass casings arc up-right and fall away in ~0.5 s, smoke is a soft fading
+    puff, the 8e particle setting applies to smoke). World ones stay for the views from behind and in front.
+  - B3 reload pose: the gun comes in toward the middle and up a little, rolled so the magazine well turns to you (it
+    dipped into the corner behind the hotbar). The reaching left forearm is counter-rolled so it doesn't sweep
+    across the screen.
+  - B4 Scattergun ADS: aims along a new bead at the muzzle. The eye sits nearer the comb (ads_z -0.32), 0.038 above the
+    receiver top, with a small muzzle-up tilt so the bead is on the crosshair. Per-gun ads_z / ads_sight / ads_pitch
+    in gun_models.json (other guns unchanged). Tried 3 placements; this one keeps the receiver well under the
+    target with the stock just at the bottom edge.
+  - B5: the count keeps its line during a reload, with a small "Reloading" bar above it. I couldn't reproduce the
+    exact overlap at 1280x720 or his 2560x1369, but the old text moved the count down a line, so the layout is now
+    fixed. Toasts: Alex's key-based version already covers it, so I dropped my duplicate.
+  Tests: new test_zz_qa_gun_view (3: scope styles/zoom order, bead alignment + receiver clearance, ghost gun
+  shadow-only in first person / drawn from behind + reload bar), mutation-checked on the ghost fix.
+  test_zz_weapons updated: a first-person shot puts 1 casing + 2 puffs in the gun rig and none in the world;
+  third person keeps the world casing that lands on the floor. weapons,gun,ui,106,aim,image_quality,particles,playtest,
+  settings,qa_gfx: 67 passed headless. Alex: will re-run measure_fly_stutter on your band-offsets commit when it
+  lands. Then the Barrows M1 fun pass.
