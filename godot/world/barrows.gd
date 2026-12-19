@@ -521,3 +521,62 @@ func _sign(b: Dictionary, c) -> void:
 	for i in 3:
 		var fx := px + 2 + i
 		c.put(fx, g.surface_height(fx, bz + 2), bz + 2, stone.call(fx, 0, bz + 2))
+
+# ───────────────────────── rumours (M4) ─────────────────────────
+# Villagers have heard of the nearest Barrow: which way (8-way), how far (a word), and one landmark from the
+# biome it sits in. Pure: seed only, the same answer from any village every time.
+
+const RUMOUR_RANGE := 400.0
+const DIRS: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+
+## the nearest Barrow within max_dist of (x, z), or {}
+func nearest(x: float, z: float, max_dist := RUMOUR_RANGE) -> Dictionary:
+	var best := {}
+	var bd := max_dist
+	for rz in range(floori((z - max_dist) / REGION), floori((z + max_dist) / REGION) + 1):
+		for rx in range(floori((x - max_dist) / REGION), floori((x + max_dist) / REGION) + 1):
+			var b := barrow_at(rx, rz)
+			if b.is_empty():
+				continue
+			var d := Vector2(float(b.x) - x, float(b.z) - z).length()
+			if d <= bd:
+				bd = d
+				best = b
+	return best
+
+## which way, 8-way, going (dx, dz): north is -z, east is +x (the minimap's and F3's convention)
+static func direction_word(dx: float, dz: float) -> String:
+	return DIRS[posmod(roundi(atan2(dx, -dz) / (PI / 4.0)), 8)]
+
+static func distance_word(d: float) -> String:
+	if d < 160.0:
+		return "not far"
+	if d < 280.0:
+		return "a fair walk"
+	return "a long walk"
+
+## a few words for where it is, from the biome over it ("" when there's nothing to say)
+static func landmark(biome: int) -> String:
+	var words := {WorldGen.BIOME_PLAINS: "across the open grass", WorldGen.BIOME_FOREST: "through the woods",
+		WorldGen.BIOME_BIRCH: "past the birch woods", WorldGen.BIOME_TAIGA: "among the pines",
+		WorldGen.BIOME_SNOWY: "out in the snow", WorldGen.BIOME_DESERT: "out in the sands",
+		WorldGen.BIOME_MOUNTAINS: "up in the hills"}
+	return String(words.get(biome, ""))
+
+## what a villager at (x, z) says about the nearest Barrow: {"text", "x", "z", "rx", "rz"}, or {} if none is near
+func rumour(x: float, z: float) -> Dictionary:
+	var b := nearest(x, z)
+	if b.is_empty():
+		return {}
+	var dx := float(b.x) - x
+	var dz := float(b.z) - z
+	var way := direction_word(dx, dz)
+	var far := distance_word(Vector2(dx, dz).length())
+	var where := landmark(int(b.biome))
+	var lead := (where + " to the " + way) if where != "" else ("to the " + way)
+	var text := ""
+	match int(_r(int(b.rx), int(b.rz), 40) * 3.0):
+		0: text = "They say an old barrow lies %s, %s from here." % [lead, far]
+		1: text = "My grandmother spoke of a sealed barrow %s. It's %s." % [lead, far]
+		_: text = "Folk hear knocking under the ground %s, %s off. A barrow, they reckon." % [lead, far]
+	return {"text": text, "x": int(b.x), "z": int(b.z), "rx": int(b.rx), "rz": int(b.rz)}

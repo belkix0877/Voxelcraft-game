@@ -15,6 +15,7 @@ extends Node
 ##   trick {points}         "trick_landed" {points}: points in total
 ##   trade {count}          "villager_trade" {count} (ui/trade_panel.gd)
 ##   waypoint {count}       how many waypoints you have ("waypoints_changed")
+## It also keeps the Barrow rumours villagers tell you ("barrow_rumour" {text, x, z, rx, rz}, world gen 2).
 ## An "item", "block" or "mob" may be a list: any of them counts. Locked quests still count, so a quest you
 ## already did the work for completes the moment it unlocks. In creative nothing counts.
 ##
@@ -23,7 +24,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -35,6 +36,7 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
+var rumours := {}             # "rx:rz" -> {"text", "x", "z"}: Barrows a villager told you about (world gen 2)
 var _fns := {}
 
 static var _name_keys := {}   # "WOODEN_PICKAXE" -> 110, from the item names
@@ -335,6 +337,21 @@ func _on_trick_landed(d: Dictionary) -> void:
 func _on_villager_trade(d: Dictionary) -> void:
 	_bump("trade", func(_t): return true, int(d.get("count", 1)))
 
+## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
+func _on_barrow_rumour(d: Dictionary) -> void:
+	if not note_rumour(d):
+		return
+	Events.emit_event("toast", {"text": "%s · noted in your Journal" % String(d.get("text", "")), "icon": item_id("TORCH")})
+	Events.emit_event("journal_changed", {})
+
+## true if this Barrow's rumour is new (and keeps it)
+func note_rumour(d: Dictionary) -> bool:
+	var key := "%d:%d" % [int(d.get("rx", 0)), int(d.get("rz", 0))]
+	if rumours.has(key) or String(d.get("text", "")) == "":
+		return false
+	rumours[key] = {"text": String(d.text), "x": int(d.get("x", 0)), "z": int(d.get("z", 0))}
+	return true
+
 # ── rewards ──
 ## gives a finished quest's rewards (what doesn't fit drops at your feet); false if it can't be claimed
 func claim(id: String) -> bool:
@@ -365,7 +382,8 @@ func claim_all() -> int:
 
 # ── saving ──
 func to_dict() -> Dictionary:
-	return {"version": 1, "progress": progress, "done": done.keys(), "claimed": claimed.keys(), "hinted": hinted}
+	return {"version": 1, "progress": progress, "done": done.keys(), "claimed": claimed.keys(), "hinted": hinted,
+		"rumours": rumours}
 
 func from_dict(d: Dictionary) -> void:
 	progress = {}
@@ -383,6 +401,12 @@ func from_dict(d: Dictionary) -> void:
 		if done.has(String(id)):
 			claimed[String(id)] = true
 	hinted = bool(d.get("hinted", false))
+	rumours = {}
+	var rs = d.get("rumours", {})
+	if rs is Dictionary:
+		for k in rs:
+			if rs[k] is Dictionary and String(rs[k].get("text", "")) != "":
+				rumours[String(k)] = {"text": String(rs[k].text), "x": int(rs[k].get("x", 0)), "z": int(rs[k].get("z", 0))}
 
 func save() -> void:
 	if dir == "":

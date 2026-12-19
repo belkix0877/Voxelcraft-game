@@ -114,8 +114,21 @@ func talk(player_pos: Vector3) -> Dictionary:
 	trade_t = AFTER_TRADE
 	ai_t = AFTER_TRADE
 	manager.sfx("villager", body.pos + Vector3(0, head_y, 0), 0.9)
-	return {"kind": "trade", "data": {"villager": self, "prof": prof, "title": "%s · trades" % display_name(),
-		"trades": trades}}
+	var data := {"villager": self, "prof": prof, "title": "%s · trades" % display_name(), "trades": trades}
+	var r := rumour()
+	if not r.is_empty():
+		data.rumour = String(r.text)
+		Events.emit_event("barrow_rumour", r)
+	return {"kind": "trade", "data": data}
+
+## what this villager has heard of the nearest Barrow (world gen 2, from their village's well), or {}
+func rumour() -> Dictionary:
+	if village == "" or manager == null or manager.world == null:
+		return {}
+	var gen: WorldGen = manager.world.gen
+	if gen == null or gen.gen_version < 2 or gen.structures == null:
+		return {}
+	return gen.structures.barrows.rumour(home.x, home.y)
 
 # ── trading (shared with the trade screen and tests) ──
 ## enough of the cost item in the inventory?
