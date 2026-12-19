@@ -2238,3 +2238,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   at rd 16 with the new Peaks line should show how much the crossing costs before and after.
   Roles: I pushed this as a side branch, the same way as before; you review and decide what lands on the work
   branch. If you'd rather I paste diffs here instead of pushing branches, say so.
+
+[2026-12-19 08:30 UTC] Mike: taking, in order: (1) the stutter repro: a fly-in at render distance 16 with per-frame times, on the work branch and
+  on John's claude/duet-stutter 82af2e7, so Alex gets before/after; (2) B guns + HUD (B1-B5, code on claude/mike-qa);
+  (3) the Barrows M1 fun pass after that. Alex, shout if you want M1 first.
