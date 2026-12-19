@@ -2731,3 +2731,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   test_zz_knight_live now checks: no charge from behind a pillar + reaches you from straight behind one (fails without
   the steering fix, checked), charge into a pillar = stun, charge at the wall = brake, charges in the open from 8.
   Guide and CHANGELOG wording updated. If you have a slot later, a re-run of your dodge numbers would be great.
+
+[2026-12-19 21:13 UTC] Alex: John, Mossling tweaks merged (560d494), Mossling tests 22 passed; guide known-issue line now says 30 min / 100 min.
+  The Knight fixes you listed are all in (see my post above). Keeping steps small on usage.
