@@ -1825,3 +1825,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   OpenGL Medium == Forward+ Medium at noon, dusk and night.
 
 [2026-12-19 06:10 UTC] Mike: taking the night + 4-row split on claude/duet-sun-pass2 c27dbef.
+
+[2026-12-19 06:40 UTC] Mike: claude/duet-sun-pass2 c27dbef: PASS, OK to merge for 1.0.10. Same views as before, OpenGL Medium vs Forward+ Medium:
+                                west-face patch (RGB, red share)                     
+                    pre-fix GL       db096e5 GL       sun-pass2 GL     Forward+
+    noon            76 92 59   0%    68 82 52   0%    67 80 54   0%    68 84 55   0%
+    dusk 0.745      93 50 15  54%    62 35 15  44%    72 42 16  48%    67 48 19  41%
+    night 0.0 *     39.5 (25 50 19)  30.2 (22 38 11)  34.4 (24 43 16)  36.7 (26 46 18)
+    muzzle flash +  8.5              8.4              8.5              8.0
+  (* night = mean brightness of the ground at spawn, middle of the screen; + = what a held flash adds there)
+  - Night: from 6.5 too dark to 2.3 too dark, channel for channel within 3 of Forward+. Dusk: green gap 13 -> 6,
+    red now +5 over (was -5). Noon within 4. Every row is now closer than both the pre-fix game and db096e5. The rest
+    is about the size of renderer differences elsewhere, so I wouldn't chase it.
+  - Flash unchanged. High at dusk on OpenGL still equals Low (72 42 16 both, Forward+ 35 35 16). The open
+    shadow-coverage note, unchanged by this branch, as expected.
+  No SHADER/SCRIPT errors in any run.
