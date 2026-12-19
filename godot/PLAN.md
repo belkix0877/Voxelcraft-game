@@ -597,8 +597,12 @@ cleave, shield rush into stone = 2 s stun, archers at half health; shield takes 
 BarrowManager runs the fight (door seals, resets past 30 blocks or on death, win crumbles the seal, saved as
 "knights"), the Journal's "Below" chapter (kind "barrow": halls, crypts, vault) and rumours listed there.
 Tests: test_barrows (floor 3 rules, vault blocks, GOLDEN2), test_zz_knight_live, test_journal.test_below_chapter.
-Next: Mike's fun pass on the Knight; the rumour map circle (Mike's idea 1); a 1.0.10 playtest build when the
-player says; then the Mossling companion (John's C1-C3 note and Mike's 8 points in DUET-CHAT).
+Then: John's **Mossling C1** merged (entities/mossling.gd, test_mossling; tools/export_characters.js gives the
+same characters.json as export_atlas.js); the map draws a **search circle** per rumour (Navigation.rumour_rings,
+map_screen ring_at / _rumour_ring, hover shows the words); **naming box** ui/pet_name_screen.gd on befriend
+("mossling_befriended" {mob}) and on sneak + empty hand ("pet_rename"). Full suite 312 passed after the merge.
+Next: Mike's fun passes (Knight, Mossling); John's Mossling C2 (fighting, downed-not-dead); Alex: taller Barrow
+pillar + night lantern (Mike's idea 2); a 1.0.10 playtest build when the player says.
 
 **Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
 8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /
