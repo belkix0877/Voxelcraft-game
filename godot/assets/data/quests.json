@@ -1,5 +1,5 @@
 {
- "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint.",
+ "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault).",
  "chapters": [
   {
    "id": "first_light",
@@ -893,6 +893,103 @@
        "kind": "craft",
        "item": "AETHERITE_CHESTPLATE",
        "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "below",
+   "title": "Below",
+   "text": "Old Barrows lie under rings of stone. What sleeps at the bottom?",
+   "icon": "LANTERN",
+   "quests": [
+    {
+     "id": "bl_find",
+     "title": "Under the Stones",
+     "text": "Find a Barrow: a ring of old stones, a lantern on a broken pillar, a stair going down. Villagers may know where.",
+     "icon": "LANTERN",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "barrow",
+       "where": "halls",
+       "label": "The Halls"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "TORCH",
+       "count": 8
+      },
+      {
+       "item": "BREAD",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "bl_crypts",
+     "title": "The Crypts",
+     "text": "Find the stair room on the first floor and go down to the crypts. Watch the floor.",
+     "icon": "STONEBRICK",
+     "requires": [
+      "bl_find"
+     ],
+     "tasks": [
+      {
+       "kind": "barrow",
+       "where": "crypts",
+       "label": "The Crypts"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "IRON",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "bl_knight",
+     "title": "The Barrow Knight",
+     "text": "At the bottom, behind a sealed door, a knight still keeps watch. Read its moves: back off from the raised blade, let its charge hit stone.",
+     "icon": "DIAMOND",
+     "requires": [
+      "bl_crypts"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "knight"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "bl_vault",
+     "title": "What It Guarded",
+     "text": "With the Knight fallen, its vault's seal crumbles. Step inside.",
+     "icon": "CHEST",
+     "requires": [
+      "bl_knight"
+     ],
+     "tasks": [
+      {
+       "kind": "barrow",
+       "where": "vault",
+       "label": "The Vault"
       }
      ],
      "rewards": [

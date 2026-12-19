@@ -590,11 +590,15 @@ and F2 screenshots on workers (autosave 65 -> 5 ms); John's load-order sort once
 crossings visit only band offsets near the edge circles (world.band_offsets, test_zz_crossing_band); far terrain
 plans per 2x2 chunk cell, mask pass spread over frames. Headless rd 24 fly-in (tests/measure_flyin.gd): worst
 frame 35 -> 14 ms, crossing 8.6 -> 2.0 ms. GPU-side costs (D3D12 uploads, pipeline compiles) still unmeasured:
-the playtest log now records the slowest frame and its systems. Next: Barrows M2 traps (blocks 81-83 with art
-are in blocks.json and the atlas; world/traps.gd written; the barrows patch, test_traps and test_zz_traps_live
-are done, see the M2 commit), then M3 vault and
-Barrow Knight, M4 rumours, then the Mossling companion (John's C1-C3 note and Mike's 8 points in DUET-CHAT).
-Mike owns the gun/HUD fixes (B1-B5) on claude/mike-qa; John owns the look notes (C).
+the playtest log now records the slowest frame and its systems. Since then: Barrows M2 traps, Mike's parked guards,
+reflex sight and muzzle flash, John's dusk sky (with Mike's Forward+ colour fix) and M4 rumours, and **Barrows M3**:
+floor 3 (antechamber, 17x17 arena, vault in Barrow Seal, block 84, loot 8), the Barrow Knight (entities/knight.gd:
+cleave, shield rush into stone = 2 s stun, archers at half health; shield takes 25% from the front, stunned 160%),
+BarrowManager runs the fight (door seals, resets past 30 blocks or on death, win crumbles the seal, saved as
+"knights"), the Journal's "Below" chapter (kind "barrow": halls, crypts, vault) and rumours listed there.
+Tests: test_barrows (floor 3 rules, vault blocks, GOLDEN2), test_zz_knight_live, test_journal.test_below_chapter.
+Next: Mike's fun pass on the Knight; the rumour map circle (Mike's idea 1); a 1.0.10 playtest build when the
+player says; then the Mossling companion (John's C1-C3 note and Mike's 8 points in DUET-CHAT).
 
 **Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
 8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /

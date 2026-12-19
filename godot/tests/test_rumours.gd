@@ -92,8 +92,8 @@ func test_villager_wiring() -> String:
 	var src := FileAccess.get_file_as_string("res://entities/villager.gd")
 	if src.find("\"barrow_rumour\"") < 0 or src.find("data.rumour") < 0: return "talk() doesn't pass the rumour on"
 	if src.find("gen_version < 2") < 0: return "old worlds (gen 1) could hear of Barrows they don't have"
-	var js := FileAccess.get_file_as_string("res://world/journal.gd")
-	if js.find("\"barrow_rumour\"]") < 0: return "the journal doesn't listen for rumours"
+	var events: Array = load("res://world/journal.gd").EVENTS
+	if not events.has("barrow_rumour"): return "the journal doesn't listen for rumours"
 	return ""
 
 ## the trade screen shows what the villager has heard, quoted above the deals; no rumour, no line

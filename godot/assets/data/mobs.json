@@ -230,5 +230,27 @@
     2
    ]
   ]
+ },
+ "knight": {
+  "w": 0.8,
+  "h": 2.4,
+  "hp": 120,
+  "speed": 2.4,
+  "hostile": true,
+  "dmg": 7,
+  "boss": true,
+  "name": "The Barrow Knight",
+  "drops": [
+   [
+    "DIAMOND",
+    2,
+    3
+   ],
+   [
+    "armor:2:1",
+    1,
+    1
+   ]
+  ]
  }
 }

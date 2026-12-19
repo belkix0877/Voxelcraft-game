@@ -11,6 +11,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     cracked floors that give way a moment after you stand on them, over a pit with a slime and a ladder.
     Pressure plates, dart walls and cracked stone bricks also work in your own builds. Guards you run away from
     aren't lost: they wait, still hurt, until you come back (by Mike).
+  - **The Barrow Knight** waits on a third floor, in an arena with four pillars. Three moves with clear tells: a
+    raised, glowing blade (step back), a shield rush (let it hit a pillar: it's stunned and takes extra damage),
+    and archers called at half health. The door seals for the fight; leave and it resets. Beat it and the vault's
+    **Barrow Seal** crumbles: the best loot in the Barrow. The Journal has a new chapter, **Below**.
   - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
     shown above their trades; the Journal remembers what you were told.
   - **Sunrise and sunset** (by John): a warm glow along the horizon toward the sun and a faint pink band

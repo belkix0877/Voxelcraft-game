@@ -24,7 +24,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -112,7 +112,7 @@ static func ids_of(v) -> Array:
 
 static func task_target(t: Dictionary) -> int:
 	match String(t.get("kind", "")):
-		"visit", "boss": return 1
+		"visit", "boss", "barrow": return 1
 		"trick": return maxi(1, int(t.get("points", 1)))
 	return maxi(1, int(t.get("count", 1)))
 
@@ -139,7 +139,7 @@ static func task_label(t: Dictionary) -> String:
 ## the verb in front of the label: "Collect", "Craft", "Place", "Defeat", "Reach"...
 static func task_verb(t: Dictionary) -> String:
 	return {"collect": "Have", "craft": "Craft", "place": "Place", "kill": "Defeat", "boss": "Defeat",
-		"visit": "Reach", "trick": "Land", "trade": "Make", "waypoint": "Add"}.get(String(t.get("kind", "")), "")
+		"visit": "Reach", "barrow": "Reach", "trick": "Land", "trade": "Make", "waypoint": "Add"}.get(String(t.get("kind", "")), "")
 
 static func icon_of(q: Dictionary) -> int:
 	return item_id(String(q.get("icon", "")))
@@ -336,6 +336,11 @@ func _on_trick_landed(d: Dictionary) -> void:
 
 func _on_villager_trade(d: Dictionary) -> void:
 	_bump("trade", func(_t): return true, int(d.get("count", 1)))
+
+## BarrowManager: the player set foot in a Barrow's halls, its crypts or its open vault ("where")
+func _on_barrow_reached(d: Dictionary) -> void:
+	var where := String(d.get("where", ""))
+	_bump("barrow", func(t): return String(t.get("where", "")) == where, 1)
 
 ## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
 func _on_barrow_rumour(d: Dictionary) -> void:

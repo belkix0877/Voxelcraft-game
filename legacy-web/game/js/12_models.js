@@ -169,6 +169,42 @@ const P = {
     }
     return ny > 0.35 && py % 3 !== 2 ? P.bone(f, nx, ny, nz, px, py, W, H) : ny < 0.2 ? P.bone(f, nx, ny, nz, px, py, W, H) : HOLE;
   },
+  // ── the Barrow Knight: blackened plate over old bones, a visor glowing violet, a crimson crest, a carved shield ──
+  knPlate(f, nx, ny, nz, px, py, W, H) {
+    if (py === 0 && f !== 2 && f !== 3) return k3([150, 112, 60], 0.85 + hash3(px, py, f, 601) * 0.2);   // worn bronze trim along the top
+    if (px === 0 || px === W - 1 || py === H - 1) return k3([36, 36, 42], 0.9 + hash3(px, py, f, 604) * 0.15);   // dark seams
+    if ((px === 2 || px === W - 3) && (py === 2 || py === H - 3)) return [176, 170, 160];     // rivets
+    let k = 0.78 + vn(px, py, 4, 602 + f) * 0.22 - (hash3(px, py, f, 603) < 0.05 ? 0.12 : 0);
+    if (py === 1 || px === 1) k *= 1.15;
+    return k3([64, 64, 72], k);
+  },
+  knMail(f, nx, ny, nz, px, py, W, H) { return (px + py) % 2 ? k3([92, 92, 98], 0.85 + hash3(px, py, f, 611) * 0.2) : [34, 34, 40]; },
+  knGreave(f, nx, ny, nz, px, py, W, H) { return ny < 0.12 ? k3([40, 38, 42], 0.9 + hash3(px, py, f, 612) * 0.1) : P.knPlate(f, nx, ny, nz, px, py, W, H); },
+  knArm(f, nx, ny, nz, px, py, W, H) { return ny < 0.18 ? k3([46, 40, 36], 0.9 + hash3(px, py, f, 613) * 0.12) : P.knMail(f, nx, ny, nz, px, py, W, H); },
+  knHelm(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const slit = py >= Math.round(H * 0.38) && py <= Math.round(H * 0.38) + 1 && px > W * 0.12 && px < W * 0.88;
+      if (slit) return (px > W * 0.2 && px < W * 0.38) || (px > W * 0.62 && px < W * 0.8) ? [205, 170, 255] : [14, 12, 18];
+      if (py > H * 0.55 && Math.abs(px + 0.5 - W / 2) < 0.8) return [150, 112, 60];        // the nasal ridge
+      if (py > H * 0.62 && py < H * 0.92 && px % 3 === 1 && px > W * 0.2 && px < W * 0.8) return [24, 22, 26];   // breaths
+    }
+    return P.knPlate(f, nx, ny, nz, px, py, W, H);
+  },
+  knCrest(f, nx, ny, nz, px, py, W, H) { return k3([140, 28, 34], 0.75 + vn(px, py, 2, 621 + f) * 0.35); },
+  knShield(f, nx, ny, nz, px, py, W, H) {
+    if (f !== 1) return P.knPlate(f, nx, ny, nz, px, py, W, H);        // the face the world sees is -x
+    const cx = px + 0.5 - W / 2, cy = py + 0.5 - H / 2, e = Math.min(px, py, W - 1 - px, H - 1 - py);
+    if (e < 1) return [150, 112, 60];
+    const r = Math.min(W, H) * 0.36, ring = Math.abs(Math.hypot(cx, cy * W / H) - r);
+    if (ring < 0.8 || (Math.abs(cx) < 0.9 && Math.abs(cy) < H * 0.32)) return [196, 160, 255];
+    return k3([58, 46, 72], 0.8 + vn(px, py, 3, 622) * 0.25);
+  },
+  knBlade(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1) return [226, 228, 236];                                   // the edges catch the light
+    if (Math.abs(px + 0.5 - W / 2) < 1 && py % 5 === 2) return [176, 150, 236];            // faint runes down the fuller
+    return k3([150, 154, 166], 0.85 + vn(px, py, 3, 631 + f) * 0.18);
+  },
+  knHilt(f, nx, ny, nz, px, py, W, H) { return k3([150, 112, 60], 0.8 + hash3(px, py, f, 632) * 0.25); },
   // ── bog slime: a jelly cube with a darker core and a face ──
   slime(f, nx, ny, nz, px, py, W, H) {
     if (f === 4) {
@@ -365,6 +401,18 @@ const MODELS = {
       [-0.03, -0.09, 0.62, 0.03, 0.09, 0.69, 'bowWood'], [-0.025, 0.09, 0.6, 0.025, 0.38, 0.65, 'bowWood'], [-0.025, -0.38, 0.6, 0.025, -0.09, 0.65, 'bowWood'],
       [-0.025, 0.36, 0.52, 0.025, 0.42, 0.6, 'bowWood'], [-0.025, -0.42, 0.52, 0.025, -0.36, 0.6, 'bowWood'], [-0.008, -0.37, 0.53, 0.008, 0.37, 0.545, 'bowString']] },
     { pivot: [0.3, 1.44, 0], tag: 'armR', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+  ],
+  // the Barrow Knight, 2.4 tall: shield on the left arm (its face to the -x side, swung forward to guard), the long
+  // blade in the right hand pointing forward (raised overhead for the cleave)
+  knight: [
+    { pivot: [-0.14, 0.95, 0], tag: 'A', boxes: [[-0.1, -0.95, -0.11, 0.1, 0, 0.11, 'knGreave']] },
+    { pivot: [0.14, 0.95, 0], tag: 'B', boxes: [[-0.1, -0.95, -0.11, 0.1, 0, 0.11, 'knGreave']] },
+    { pivot: [0, 0.95, 0], tag: 'torso', boxes: [[-0.31, 0.12, -0.18, 0.31, 0.86, 0.18, 'knPlate'], [-0.28, -0.08, -0.16, 0.28, 0.14, 0.16, 'knMail']] },
+    { pivot: [0, 1.81, 0], tag: 'head', boxes: [[-0.23, 0, -0.23, 0.23, 0.46, 0.23, 'knHelm'], [-0.035, 0.46, -0.22, 0.035, 0.62, 0.2, 'knCrest']] },
+    { pivot: [-0.42, 1.7, 0], tag: 'armL', boxes: [[-0.09, -0.8, -0.09, 0.09, 0.04, 0.09, 'knArm'], [-0.15, -0.14, -0.15, 0.15, 0.12, 0.15, 'knPlate'],
+      [-0.2, -0.95, -0.3, -0.12, -0.05, 0.3, 'knShield']] },
+    { pivot: [0.42, 1.7, 0], tag: 'armR', boxes: [[-0.09, -0.8, -0.09, 0.09, 0.04, 0.09, 'knArm'], [-0.15, -0.14, -0.15, 0.15, 0.12, 0.15, 'knPlate'],
+      [-0.035, -0.82, -0.12, 0.035, -0.7, 0.06, 'knHilt'], [-0.14, -0.84, 0.06, 0.14, -0.68, 0.11, 'knHilt'], [-0.04, -0.83, 0.11, 0.04, -0.69, 1.45, 'knBlade']] },
   ],
   imp: [
     { pivot: [-0.08, 0.3, 0], tag: 'A', boxes: [[-0.05, -0.3, -0.05, 0.05, 0, 0.05, 'impHorn']] },

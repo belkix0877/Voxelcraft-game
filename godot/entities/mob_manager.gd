@@ -55,6 +55,10 @@ static func drop_table(type: String) -> Array:
 	for e: Array in defs().get(type, {}).get("drops", []):
 		var key := String(e[0])
 		var id := int(Data.item_ids.get(key, Data.block_ids.get(key, -1)))
+		if key.contains(":"):
+			id = StructureLoot.item_ref(key)   # "armor:2:1" (a diamond chestplate) and "tool:..." keys, as loot tables use
+			if id == 0:
+				id = -1
 		if id < 0:
 			push_warning("MobManager: unknown drop %s for %s" % [key, type])
 			continue
@@ -66,6 +70,8 @@ func _init() -> void:
 	name = "Mobs"
 	if not TYPE_SCRIPTS.has("villager"):
 		TYPE_SCRIPTS["villager"] = load("res://entities/villager.gd")
+	if not TYPE_SCRIPTS.has("knight"):
+		TYPE_SCRIPTS["knight"] = load("res://entities/knight.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -239,6 +245,7 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
 		return false
+	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
 	mob.angry = 30.0

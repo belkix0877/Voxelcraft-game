@@ -8,6 +8,8 @@ extends Node
 ## - when a trap hall's cracked floor starts to give way (Traps: "trap_sprung"), a slime appears in the pit below;
 ## - a guard you leave behind (too far away, or old) is parked here, not lost, and stands up again where it was
 ##   when you come back into its room: walking off doesn't clear a room.
+## - floor 3: stepping into the arena wakes the Barrow Knight and seals its door behind you; leave (30 blocks) or die
+##   and the fight resets, the door opens; beat it and the vault's seal crumbles (saved: it never comes back)
 ## What has been spawned, and who is parked, is saved with the world (Game.world_info.barrows, see main._save_world_info).
 
 const DOOR := 1.5               # a room wakes from this far outside its floor area: standing in its doorway
@@ -18,6 +20,10 @@ const SHRINE_RECHARGE := 64.0     # walk this far from a used shrine and it work
 var main: Node
 var spawned := {}                 # "rx,rz,f,i" -> true
 var parked := {}                  # room key -> Array of Mob.save() dicts
+var knights_down := {}            # "rx,rz" -> true: that Barrow's Knight is beaten and its vault open
+var _fight := {}                  # the fight going on: {key, fl, knight}
+var _peace_told := false
+var _reached := {}                # "rx,rz,where" -> true: "barrow_reached" sent this session (the Journal keeps the rest)
 var _used_shrines := {}           # key -> Vector2 (x, z) of the shrine, until the player is far from it
 var _t := 0.0
 
@@ -59,13 +65,17 @@ func _on_trap_sprung(d: Dictionary) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"spawned": spawned.keys(), "parked": parked}
+	return {"spawned": spawned.keys(), "parked": parked, "knights": knights_down.keys()}
 
 
 func load_dict(d: Dictionary) -> void:
 	spawned.clear()
 	for k in d.get("spawned", []):
 		spawned[String(k)] = true
+	knights_down.clear()
+	for k in d.get("knights", []):
+		knights_down[String(k)] = true
+	_fight = {}
 	parked.clear()
 	var pk = d.get("parked", {})
 	if pk is Dictionary:
@@ -107,6 +117,7 @@ func _process(dt: float) -> void:
 			_used_shrines.erase(k)
 	for b: Dictionary in gen.structures.barrows.barrows_near(int(p.x), int(p.z), int(p.x) + 1, int(p.z) + 1):
 		check(b, p)
+	_run_fight(p)
 
 
 ## guards and shrines of one Barrow for a player at p
@@ -118,8 +129,17 @@ func check(b: Dictionary, p: Vector3) -> void:
 			continue
 		for i in fl.rooms.size():
 			var room: Dictionary = fl.rooms[i]
+			if in_room(room, p):
+				var where := "vault" if room.type == Barrows.VAULT else (["halls", "crypts", ""][f] as String)
+				var rk := barrow_key(b) + "," + where
+				if where != "" and not _reached.has(rk):
+					_reached[rk] = true
+					Events.emit_event("barrow_reached", {"where": where, "pos": p})
 			var d := Vector2(p.x - (room.cx + 0.5), p.z - (room.cz + 0.5)).length()
 			var key := room_key(b, f, i)
+			if room.type == Barrows.ARENA:
+				_arena(b, fl, room, p)
+				continue
 			if room.type == Barrows.SHRINE:
 				if d < SHRINE_RADIUS and not _used_shrines.has(key):
 					_used_shrines[key] = Vector2(room.cx + 0.5, room.cz + 0.5)
@@ -167,6 +187,88 @@ func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
 			m.restore(d)
 			m.age = 0.0
 			m.barrow = key
+
+
+# ───────────────────────── the Barrow Knight ─────────────────────────
+
+static func barrow_key(b: Dictionary) -> String:
+	return "%d,%d" % [int(b.rx), int(b.rz)]
+
+
+## the player is on floor 3 near the arena: wake the Knight once they're well inside
+func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void:
+	var key := barrow_key(b)
+	if knights_down.has(key) or not _fight.is_empty() or not room_loaded(room):
+		return
+	# a door left shut (the world was saved mid-fight) opens again, and a Knight saved mid-fight leaves
+	_set_gate(fl, "door", Blocks.AIR, false)
+	var inside: bool = p.x >= room.x0 + 1 and p.x <= room.x1 and p.z >= room.z0 + 1 and p.z <= room.z1
+	if not inside or main.mobs == null:
+		return
+	if Game.difficulty() == "peaceful":
+		if not _peace_told:
+			_peace_told = true
+			Events.emit_event("toast", {"text": "The Barrow Knight sleeps on Peaceful."})
+		return
+	for m: Mob in main.mobs.mobs.duplicate():
+		if m.type == "knight" and Vector2(m.body.pos.x - room.cx, m.body.pos.z - room.cz).length() < 14.0:
+			main.mobs.remove(m)
+	var k: Mob = main.mobs.spawn("knight", Vector3(room.cx + 0.5, fl.y, room.cz + 0.5))
+	if k == null:
+		return
+	var dir: Vector2i = fl.dir
+	k.yaw = atan2(float(dir.x), float(dir.y))
+	k.target_yaw = k.yaw
+	k.angry = 30.0
+	k.set("arena", {"cx": int(room.cx), "cz": int(room.cz), "y": int(fl.y), "perp": fl.perp})
+	_set_gate(fl, "door", Blocks.BARROW_SEAL, false)
+	main.mobs.sfx("boom", Vector3(room.cx, fl.y + 1, room.cz), 0.6)
+	Events.emit_event("toast", {"text": "The doors seal behind you. The Barrow Knight wakes."})
+	_fight = {"key": key, "fl": fl, "knight": k}
+
+
+## each tick of a fight: the Knight beaten opens the vault; the player gone or dead resets it
+func _run_fight(p: Vector3) -> void:
+	if _fight.is_empty():
+		return
+	var fl: Dictionary = _fight.fl
+	var ar: Dictionary = fl.rooms[fl.arena]
+	var k = _fight.knight
+	if is_instance_valid(k) and k.dead > 0.0:
+		_victory()
+		return
+	var gone: bool = not is_instance_valid(k) or Vector2(p.x - ar.cx, p.z - ar.cz).length() > 30.0 \
+		or absf(p.y - float(fl.y)) > 8.0 or (main.survival != null and main.survival.dead)
+	if gone:
+		if is_instance_valid(k) and k.alive():
+			main.mobs.remove(k)
+		_set_gate(fl, "door", Blocks.AIR, false)
+		_fight = {}
+
+
+func _victory() -> void:
+	var fl: Dictionary = _fight.fl
+	knights_down[String(_fight.key)] = true
+	_fight = {}
+	_set_gate(fl, "door", Blocks.AIR, false)
+	_set_gate(fl, "seal", Blocks.AIR, true)
+	var vt: Dictionary = fl.rooms[fl.vault]
+	main.mobs.sfx("boom", Vector3(vt.cx, fl.y + 1, vt.cz), 1.0)
+	Events.emit_event("toast", {"text": "The vault's seal crumbles."})
+	Events.emit_event("barrow_vault_opened", {"pos": Vector3(vt.cx, fl.y, vt.cz)})
+	main.call_deferred("save_game")
+
+
+## sets the 9 blocks of the arena's door or the vault's seal (only those that differ; with a burst of chips)
+func _set_gate(fl: Dictionary, which: String, id: int, burst: bool) -> void:
+	var w = main.world
+	for q: Vector3i in Barrows.gate(fl, which):
+		var was: int = w.get_block(q.x, q.y, q.z)
+		if was == id or (id == Blocks.AIR and was != Blocks.BARROW_SEAL):
+			continue
+		w.set_block(q.x, q.y, q.z, id)
+		if burst:
+			Events.emit_event("vfx_burst", {"pos": Vector3(q) + Vector3(0.5, 0.5, 0.5), "tile": Blocks.tex[Blocks.BARROW_SEAL * 4], "n": 8})
 
 
 ## every chunk under the room (and its walls) is loaded

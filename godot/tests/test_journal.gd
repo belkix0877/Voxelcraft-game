@@ -5,7 +5,7 @@ extends RefCounted
 const JournalScript := preload("res://world/journal.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const UITheme := preload("res://ui/theme.gd")
-const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint"]
+const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow"]
 const DIR := "user://test_journal_world"
 
 var tree: SceneTree
@@ -37,7 +37,7 @@ func test_quests_json_is_sound() -> String:
 	var cs := JournalScript.chapters()
 	if cs.size() < 5: return "only %d chapters" % cs.size()
 	var all := JournalScript.all_quests()
-	if all.size() < 30 or all.size() > 45: return "%d quests" % all.size()
+	if all.size() < 30 or all.size() > 55: return "%d quests" % all.size()
 	var ids := {}
 	for q in all:
 		if ids.has(q.id): return "duplicate id " + String(q.id)
@@ -65,7 +65,8 @@ func test_quests_json_is_sound() -> String:
 			if kind == "kill":
 				for m in JournalScript.refs(t.mob):
 					if not Data.tables.mobs.has(m): return "%s: unknown mob %s" % [where, m]
-			if kind == "boss" and not ["tyrant", "wyrm"].has(String(t.get("type", ""))): return where + " boss type"
+			if kind == "boss" and not ["tyrant", "wyrm", "knight"].has(String(t.get("type", ""))): return where + " boss type"
+			if kind == "barrow" and not ["halls", "crypts", "vault"].has(String(t.get("where", ""))): return where + " barrow place"
 			if kind == "visit" and not ["ember", "sky"].has(String(t.get("dim", ""))): return where + " dim"
 			if JournalScript.task_label(t) == "": return where + " task has no label"
 		if (q.get("rewards", []) as Array).is_empty(): return where + " has no rewards"
@@ -287,4 +288,31 @@ func test_opens_through_ui_root() -> String:
 func test_zz_cleanup() -> String:
 	for ev in _fns:
 		Events.off(ev, _fns[ev])
+	return ""
+
+
+## the "Below" chapter follows a Barrow down: its halls, its crypts, the Knight, the vault (BarrowManager and the
+## Knight's death send the events)
+func test_below_chapter() -> String:
+	var j := _make()
+	var order := [["bl_find", "barrow_reached", {"where": "halls"}], ["bl_crypts", "barrow_reached", {"where": "crypts"}],
+		["bl_knight", "mob_killed", {"type": "knight", "by_player": true}], ["bl_vault", "barrow_reached", {"where": "vault"}]]
+	var err := ""
+	for step in order:
+		var id: String = step[0]
+		if j.status(id) != "active":
+			err = "%s is %s before its step" % [id, j.status(id)]
+			break
+		Events.emit_event(step[1], step[2])
+		if j.status(id) != "done":
+			err = "%s is %s after %s %s" % [id, j.status(id), step[1], step[2]]
+			break
+	# out of order counts for nothing: the vault before the crypts
+	var j2 := _make()
+	Events.emit_event("barrow_reached", {"where": "vault"})
+	var early: String = j2.status("bl_vault")
+	j.queue_free()
+	j2.queue_free()
+	if err != "": return err
+	if early == "done": return "the vault counted before the chapter got there"
 	return ""

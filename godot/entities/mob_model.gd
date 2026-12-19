@@ -247,6 +247,7 @@ func animate(m, dt: float) -> void:
 				off.y = breathe
 			"torso":
 				off.y = breathe * 0.6
+
 			"head":
 				if kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
@@ -262,6 +263,19 @@ func animate(m, dt: float) -> void:
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
 					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
 						* Quaternion(Vector3.BACK, side * (0.18 + cast * 0.3))
+				elif kind == "knight":
+					# the shield arm swings round to hold the shield in front while it guards or charges; the blade arm
+					# lifts the blade high for the cleave (the tell), then brings it down; stunned, both arms hang
+					var raise: float = m.get("raise")
+					var guard: float = m.get("guard")
+					var slump: float = m.get("slump")
+					if right:
+						var swing := sin(attack * PI) * 0.9
+						q = Quaternion(Vector3.RIGHT, -0.35 - sw * 0.25 - raise * 2.7 + swing + slump * 0.5 + sin(t * 1.3) * 0.03) \
+							* Quaternion(Vector3.BACK, -0.06 - raise * 0.25)
+					else:
+						q = Quaternion(Vector3.UP, guard * PI * 0.5) * Quaternion(Vector3.RIGHT, sw * 0.3 - guard * 0.55 + slump * 0.4) \
+							* Quaternion(Vector3.BACK, 0.08 + guard * 0.1)
 				elif kind == "skeleton":
 					# bow arms (web pose); while drawing they follow the head's aim and the string arm pulls in
 					var aim := look_p * draw
@@ -303,6 +317,19 @@ func animate(m, dt: float) -> void:
 					var s: float = p.side
 					var lp := sin(phase + li * 1.3) * 0.35 * maxf(walk, 0.15)
 					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3))
+		if kind == "knight" and tag != "A" and tag != "B":
+			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
+			# arms move down and forward with the leaning chest
+			var g: float = m.get("guard")
+			var sl: float = m.get("slump")
+			var tilt := g * 0.18 + sl * 0.35
+			off.y -= g * 0.12 + sl * 0.22
+			if tag == "torso":
+				q = Quaternion(Vector3.RIGHT, tilt)
+			else:
+				off.z += sin(tilt) * 0.86
+				if tag == "head":
+					q = q * Quaternion(Vector3.RIGHT, sl * 0.55)
 		skel.set_bone_pose_position(i, pivot + off)
 		skel.set_bone_pose_rotation(i, q)
 

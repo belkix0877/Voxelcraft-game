@@ -217,8 +217,25 @@ func refresh() -> void:
 	blurb.text = String(c.get("text", ""))
 	for q in c.get("quests", []):
 		quest_list.add_child(_quest_card(q))
+	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
+		quest_list.add_child(_rumours_card())
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
+
+## what villagers have told you about Barrows, under the "Below" chapter: their words and where it points from
+func _rumours_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Rumours"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	col.add_child(W.label("Heard in the villages", "RowTitle"))
+	for k in journal.rumours:
+		var r: Dictionary = journal.rumours[k]
+		var line := W.label("\u201c%s\u201d" % String(r.get("text", "")), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
 
 func _focus_inside(n: Control) -> bool:
 	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null

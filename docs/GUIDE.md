@@ -80,6 +80,19 @@ plate to disarm it. **Cracked stone bricks** give way a moment after you stand o
 you drop into a pit (a ladder leads out, and something lives down there). All three blocks can be mined and used
 in your own builds.
 
+The second floor's stair room goes down to the **vault floor**: a dark antechamber, a corridor, and an arena with
+four pillars where the **Barrow Knight** waits. Step in and the door seals behind you. Read its moves:
+- it **raises its blade** for a moment, glowing: step back out of reach before it comes down;
+- it **crouches behind its shield**, then charges in a straight line: get a pillar between you and it. A charge
+  into stone stuns it for 2 seconds, and a stunned Knight takes extra damage. Its shield takes most of a blow from
+  the front while it guards or charges. Pillars can be mined, so don't mine them all;
+- at **half health** it strikes the floor and two skeleton archers climb out.
+
+Walk away (or fall) and the fight resets with the door open. Beat it and the glowing **Barrow Seal** on the far wall
+crumbles: the vault behind it holds the best loot of the Barrow (diamonds, gold, ember ore, diamond armour), and the
+Knight drops diamonds and a diamond chestplate. Barrow Seal can't be broken any other way. The Journal's **Below**
+chapter follows you down, and lists what villagers have told you about Barrows.
+
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
 - **Guns:** made at the **gunsmith bench**: the Sidearm, the Scattergun and the Repeater (it needs

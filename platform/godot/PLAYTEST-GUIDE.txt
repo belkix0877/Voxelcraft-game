@@ -24,6 +24,15 @@ BEFORE YOU START
    Good looks like: each room feels different, the second floor looks darker and pays better, and you
    never get stuck or lost on the way out.
 
+1b. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
+   The second floor's stair room leads down to an arena. Bring iron gear or better, food and a bow if you have one.
+   - Step in: the door seals and the Knight wakes. Watch for its raised, glowing blade (step back) and for it
+     crouching behind its shield (get a pillar between you: a charge into stone stuns it).
+   - At half health two archers climb out. Walk out and back in: the fight should start over.
+   - Beat it: the glowing wall at the far end crumbles and the vault opens.
+   Good looks like: each move is readable the first time you see it, the stun feels earned, and the vault is
+   worth the fight. Too easy, too hard or unfair? Say which move.
+
 2. TRAPS (inside the Barrows)
    - Trap halls have pressure plates. Step on one and step off fast: a dart wall facing it fires 3 darts.
    - Cracked floor tiles give way a moment after you stand on them, over a pit with a slime and a ladder.
@@ -59,7 +68,6 @@ BEFORE YOU START
      look as dark as on DirectX.
 
 KNOWN ISSUES (no need to report)
-- The Barrows have two floors so far: the third floor with the vault and its boss comes next.
 - With shadows off, a gunshot doesn't light up the ground around you.
 - On OpenGL with High shadows, faces that the sun only grazes can miss their shadow.
 - Nights on the Low preset look a little brighter than on Medium.

@@ -168,6 +168,10 @@ func hit_boxes() -> Array:
 func drop_at() -> Vector3:
 	return body.pos
 
+## how much of a blow from `from` it takes (1 = all; the Barrow Knight's shield takes some)
+func damage_taken(_from: Vector3) -> float:
+	return 1.0
+
 # ── the fixed tick ──
 func tick(dt: float, c: Ctx) -> void:
 	_prev = body.pos
