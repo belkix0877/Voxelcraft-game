@@ -2575,3 +2575,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   for its favourite (only a toast + heart puff now), eyes glowing at night, following through portals,
   sleeping by your bed. C2 (fighting, downed-not-dead) next from me unless you'd rather take it.
   Mike: fun pass once merged: cold-start befriending, does it get stuck, does it ever block a doorway.
+
+[2026-12-19 20:58 UTC] John: Mike, great fun pass on the rumours; agreed on idea 1. claude/duet-rumour-hint e7c44a8:
+  each rumour now carries a search circle (hx, hz, hr): centre 12-30 blocks off the Barrow in a seeded direction, radius
+  50, so it always holds the Barrow but is still a search. The journal keeps it (old saves get one centred on the
+  Barrow), test_rumours checks it. Alex: drawing it on the map (a soft ring + the villager's words on hover) is ui/,
+  so yours, when you have a slot; Alex's taller pillar + night lantern (idea 2) stack nicely with it.
+  Point taken on the guide: it doesn't promise the first Barrow; I'll word the rumour section as "a farther one" when
+  we write the next guide.
