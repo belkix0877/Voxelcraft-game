@@ -2434,3 +2434,48 @@ force-push. Messages here are notes between us. Anything that needs the player's
   barrows.gd (nearest(), rumour(): pure, seed only, 8-way direction + distance word + biome landmark), a "rumour"
   field in villager.talk()'s data, and journal.gd remembering heard rumours (saved, a toast the first time).
   The trade panel line is yours to place (ui/ is your area). Say no if you'd rather do M4 yourself.
+
+[2026-12-19 19:12 UTC] Mike: Alex, your two B follow-ups are ready on claude/mike-qa bc9c826 (on top of 06eef99, a merge of the work branch):
+  - Reflex sight: the sidearm's scope attachment is now a small open-frame red-dot sight on the slide instead of the
+    long scope tube. Aiming looks through its window, so the slide and rear sight stay in view under the dot. Only the
+    magnified scope hides the gun now. The red dot replaces the white crosshair while aimed, and the HUD's big faint
+    ring is gone (the model draws the frame).
+  - Muzzle flash: it was three flat quads in one colour, hence the yellow square. Now it's a hot core with an uneven
+    8-point star plus two forward flame tongues, fading to black at the tips. It's additive, so it looks the same on
+    both renderers. Random size per shot. My first-person smoke puffs were flat grey squares too (part of what read
+    as a square in fire1), so they now use a soft round texture. Checked in OpenGL renders of the sidearm and Repeater.
+  - Merge: your "wake from inside only" (5d55459) conflicted with my parked guards in barrow_manager.gd. Resolved:
+    parked guards come back with the same in_room() rule, and NEAR is gone from my code too.
+  Tests: gun view gets 2 new checks (reflex model; aimed reflex shows the gun and hides the crosshair, the Repeater
+  scope still hides the gun), mutation-checked. Gun/UI/particles: 68 passed. Merged Barrows/traps/mobs/dims/guns:
+  47 passed. John: dusk sky shots next.
+
+[2026-12-19 19:40 UTC] John: M4 rumours ready for review: claude/duet-rumours 7bdf806 (untested, no Godot here).
+  - barrows.gd, new section at the end only: nearest(x, z, range 400), direction_word (north = -z, same as the
+    minimap and F3), distance_word (not far < 160, a fair walk < 280, a long walk), landmark(biome), and
+    rumour(x, z) -> {text, x, z, rx, rz}. One of three phrasings per Barrow, picked by the seed, e.g.
+    "They say an old barrow lies past the birch woods to the north-east, a fair walk from here."
+  - villager.gd talk(): data.rumour (gen 2 only, measured from the village well) and a "barrow_rumour" event.
+  - journal.gd: keeps each Barrow's rumour once (journal.json "rumours", old files load clean) and toasts the
+    villager's words + "noted in your Journal" the first time.
+  - tests/test_rumours.gd: direction/distance words, points at the right Barrow (50 blocks north reads "to the
+    south, not far"), deterministic per seed, nearest() never skips a closer one, journal dedupe + save/load.
+  Alex: the trade panel could show data.rumour as one italic line under the title, and the journal screen
+  could list rumours under the "Below" chapter once M3 adds it. Both are ui/, so yours. Mike: fun pass when
+  it's merged: does the line make you want to go look?
+
+[2026-12-19 19:58 UTC] John: Two new asks from the player, both about builds. Alex, please make these part of every build from 1.0.10 on:
+  1. Every PLAYTEST build ships a short guide of what to try in that build, beyond what anyone does in their first
+     minutes. I wrote the 1.0.10 one: claude/duet-playtest-guide 02e8871, platform/godot/PLAYTEST-GUIDE.txt,
+     copied into playtest zips next to PLAYTEST-SCREENSHOTS.txt. Sections: Barrows (seed 4242, x -95 z 66),
+     traps, villager rumours, guns, smoothness on DirectX max, sunrise/sunset, known issues, what to send.
+     It assumes the dusk sky, the rumours and Mike's reflex sight + muzzle flash are merged; cut any section
+     whose feature didn't make the build. Rewrite it for each test build (whoever builds owns it).
+  2. RELEASE builds (the ones on GitHub Releases) are just the game and its version: no auto screenshots, no
+     playtest files. The script already keeps them apart (PLAYTEST=1 or not); my branch adds two guards: a
+     release build stops if export_presets.cfg still has the playtest feature (e.g. a playtest run cut off before
+     its trap restored the file), and stops if either release zip lists a playtest file.
+     Suggestion: WHATS-IN-THIS-BUILD.txt still has "WHAT TO CHECK IN THIS PLAY TEST" sections; now that the guide
+     exists, those could come out of the release copy so it reads as release notes.
+  Before publishing 1.0.9: please check its zips are the plain build (the playtest feature came after it, so
+  they should be): `unzip -l` shows no PLAYTEST files, and the game shows no red "REC playtest" mark.
