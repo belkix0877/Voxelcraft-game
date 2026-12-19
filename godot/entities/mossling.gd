@@ -613,7 +613,9 @@ func _speed() -> float:
 	var sp := super._speed()
 	if owned and following and sp > 0.0:
 		var d := Vector2(body.pos.x - manager.ctx.feet.x, body.pos.z - manager.ctx.feet.z).length()
-		sp *= 1.0 + clampf((d - FOLLOW_FAR) / 6.0, 0.0, 0.9)
+		# catches up quickly past FOLLOW_FAR: at your walking pace (4.3) it holds about 5.5 blocks behind instead of
+		# trailing to 8 (Mike's fun pass); flat out (x3.2, 4.8) it still loses a sprinting player
+		sp *= 1.0 + clampf((d - FOLLOW_FAR) / 0.8, 0.0, 2.2)
 	return sp
 
 ## a sidestep to the left or right of your path, if there's room; false if not (a narrow spot)
