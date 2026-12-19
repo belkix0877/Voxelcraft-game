@@ -392,6 +392,21 @@ function paintHD(ctx) {
     if (r() < 0.02) return shadeC(c, 0.75);
     return c;
   });
+  // the Barrow seal: a dark basalt slab carved with a glowing ring and a blade; it holds until the Barrow Knight falls
+  H('barrow_seal', (x, y, r) => {
+    const e = Math.min(x, y, 31 - x, 31 - y), cx = x + 0.5 - 16, cy = y + 0.5 - 16, d = Math.hypot(cx, cy);
+    let k = 0.78 + fbm(x, y, 461, 3, 4) * 0.3;
+    if (e < 2) k *= (x < 2 || y < 2) ? 1.2 : 0.7;
+    // a sword point-up: a tapering blade with a tip, a crossguard, a short grip and a round pommel
+    const half = cy < -9 ? 1.6 * (cy + 13) / 4 : 1.6;
+    const blade = (Math.abs(cx) < half && cy > -13 && cy < 3) || (Math.abs(cy - 3.5) < 0.9 && Math.abs(cx) < 5)
+      || (Math.abs(cx) < 0.8 && cy >= 3 && cy < 7.5) || Math.hypot(cx, cy - 8.5) < 1.5;
+    const ring = Math.abs(d - 11.5);
+    if (ring < 0.9 || blade) return mixC([150, 110, 240], [225, 205, 255], (blade ? 0.7 : 0.45) + r() * 0.15);
+    if (ring < 1.8 || (Math.abs(cx) < half + 1 && cy > -14 && cy < 3) || (Math.abs(cy - 3.5) < 1.8 && Math.abs(cx) < 6)) return shadeC([30, 26, 40], 1 + r() * 0.1);   // the carved groove
+    for (const [px, py] of [[5, 5], [26, 5], [5, 26], [26, 26]]) if (Math.hypot(x - px, y - py) < 1.6) return shadeC([120, 118, 130], 1.1);
+    return shadeC([50, 47, 58], k);
+  });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
   paintCrafted(H, planks, STONE_HD);
 }

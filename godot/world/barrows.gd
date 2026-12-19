@@ -4,7 +4,9 @@ extends RefCounted
 ## Overworld, under solid land: a ruined arch and a mossy shaft head at the surface, a spiral stair down to
 ## floor 1 "Halls" (cobble, lit), then a stair room down to floor 2 "Crypts" (stone brick, darker, better loot).
 ## Rooms sit on a 5 x 5 grid of 13 x 13 cells, joined by 3-wide corridors (a spanning tree plus a loop or two).
-## Floor 3, the Barrow Knight and the vault come in a later milestone: floor 2's stair room is caved in for now.
+## Floor 3 "Vault": floor 2's stair room spirals down to a basalt antechamber, a corridor leads to a 17 x 17 arena
+## with four pillars (the Barrow Knight's, BarrowManager runs the fight), and behind the arena's far wall a vault
+## wrapped in Barrow Seal (unbreakable), its 3 x 3 door crumbling only when the Knight falls.
 ##
 ## Like the other structures, a Barrow is decided from the seed and its region alone and drawn into each chunk
 ## it reaches (REACH blocks from its centre), on worker threads; layouts are cached behind a Mutex and never
@@ -30,9 +32,15 @@ const CRYPT := "crypt"
 const FLOODED := "flooded"
 const SHRINE := "shrine"
 const TRAP := "trap"
+const ARENA := "arena"
+const VAULT := "vault"
+const ARENA_HALF := 8       # the arena's floor is 17 x 17 round the Barrow's centre
+const ARENA_H := 5          # air in the arena: y .. y + 4 (its roof is level with the floor of a trap pit above)
+const VAULT_HALF := 2       # the vault's floor is 5 x 5
 
 const LOOT_HALLS := 6       # loot.json keys
 const LOOT_CRYPTS := 7
+const LOOT_VAULT := 8
 
 ## block ids and chunk sizes (the same numbers as structures.gd, kept here so the two scripts don't depend on
 ## each other's constants)
@@ -51,6 +59,7 @@ const LADDER := 62
 const PRESSURE_PLATE := 81
 const DART_WALL := 82
 const CRACKED_BRICK := 83
+const BARROW_SEAL := 84
 const CS := 16
 const CH := 128
 const SEA := 46
@@ -134,7 +143,41 @@ func _make(rx: int, rz: int) -> Dictionary:
 		var fl := _floor(rx, rz, f, entry, y1 - f * FLOOR_GAP, x, z)
 		b.floors.append(fl)
 		entry = fl.rooms[fl.stair].cell
+	b.floors.append(_vault_floor(rx, rz, entry, y1 - 2 * FLOOR_GAP, x, z))
 	return b
+
+
+## floor 3: the antechamber where floor 2's stair lands, a corridor to the arena (the Barrow's centre), and the
+## sealed vault behind the arena's far wall. "dir" points from the arena's middle to its door (where the corridor
+## comes in), "perp" along the door's width; the vault lies the other way.
+func _vault_floor(rx: int, rz: int, entry: Vector2i, y: int, bx: int, bz: int) -> Dictionary:
+	var k0 := 400
+	var landing := _room(rx, rz, k0 + 50, entry, LANDING, bx, bz)
+	var arena := {"cell": Vector2i(2, 2), "type": ARENA, "cx": bx, "cz": bz, "x0": bx - ARENA_HALF, "x1": bx + ARENA_HALF,
+		"z0": bz - ARENA_HALF, "z1": bz + ARENA_HALF, "seed": k0 + 60}
+	# the corridor is an L from the antechamber; its last leg comes into the arena along x or along z
+	var flag: bool = false if entry.x == 2 else (true if entry.y == 2 else _r(rx, rz, k0 + 1) < 0.5)
+	var dir := Vector2i(0, signi(entry.y - 2)) if (flag and entry.y != 2) or entry.x == 2 else Vector2i(signi(entry.x - 2), 0)
+	var perp := Vector2i(absi(dir.y), absi(dir.x))
+	var vc := Vector2i(bx, bz) - dir * (ARENA_HALF + 2 + VAULT_HALF)
+	var vault := {"cell": Vector2i(2, 2), "type": VAULT, "cx": vc.x, "cz": vc.y, "x0": vc.x - VAULT_HALF, "x1": vc.x + VAULT_HALF,
+		"z0": vc.y - VAULT_HALF, "z1": vc.y + VAULT_HALF, "seed": k0 + 70}
+	return {"f": 2, "y": y, "rooms": [landing, arena, vault], "links": [[0, 1, flag]], "entry": 0, "stair": -1,
+		"arena": 1, "vault": 2, "dir": dir, "perp": perp}
+
+
+## the 9 blocks (3 wide, 3 high) of the arena's door (which = "door", closed while the Knight fights) or of the
+## vault's sealed door (which = "seal"), on floor 3
+static func gate(fl: Dictionary, which: String) -> Array[Vector3i]:
+	var a: Dictionary = fl.rooms[fl.arena]
+	var dir: Vector2i = fl.dir
+	var perp: Vector2i = fl.perp
+	var c := Vector2i(a.cx, a.cz) + dir * (ARENA_HALF + 1) * (1 if which == "door" else -1)
+	var out: Array[Vector3i] = []
+	for dy in 3:
+		for w in [-1, 0, 1]:
+			out.append(Vector3i(c.x + perp.x * w, int(fl.y) + dy, c.y + perp.y * w))
+	return out
 
 
 ## one floor: rooms on the grid (the entry where the stair above lands, a stair room on the edge, others dealt
@@ -329,6 +372,9 @@ func build(b: Dictionary, c) -> void:
 func _build_floor(b: Dictionary, fl: Dictionary, c) -> void:
 	var f: int = fl.f
 	var y: int = fl.y
+	if f == 2:
+		_build_vault(b, fl, c)
+		return
 	# 1. shells: every room and corridor as solid wall (the stair room in the next floor's style)
 	for room: Dictionary in fl.rooms:
 		var style := f + 1 if room.type == STAIR else f
@@ -353,16 +399,52 @@ func _build_floor(b: Dictionary, fl: Dictionary, c) -> void:
 			var bent: bool = (legs[0][0] != legs[0][2] or legs[0][1] != legs[0][3]) and (legs[1][0] != legs[1][2] or legs[1][1] != legs[1][3])
 			if bent:
 				c.put(corner.x, y + COR_H - 1, corner.y, LANTERN)
-	# 4. the stairs down (floor 1's stair room); floor 2's has caved in until the deeper floor exists
+	# 4. the stairs down from the stair room
 	var sr: Dictionary = fl.rooms[fl.stair]
-	if f + 1 < b.floors.size():
-		var below: int = b.floors[f + 1].y
-		_spiral(c, sr.cx, sr.cz, y, below, f + 1, below + ROOM_H, y - 1, sr.seed, ROOM_H - 1)
-	else:
-		_fill(c, sr.cx - 1, y, sr.cz - 1, sr.cx + 1, y, sr.cz + 1, GRAVEL)
-		c.put(sr.cx, y + 1, sr.cz, GRAVEL)
-		c.put(sr.cx + 1, y + 1, sr.cz, COBBLE)
-		c.put(sr.cx - 2, y, sr.cz + 1, COBBLE_SLAB)
+	var below: int = b.floors[f + 1].y
+	_spiral(c, sr.cx, sr.cz, y, below, mini(f + 1, 2), below + ROOM_H, y - 1, sr.seed, ROOM_H - 1)
+
+
+## floor 3: basalt and crystal throughout; the arena is taller, its four pillars break (a shield rush that hits one
+## stuns the Knight), and the vault is wrapped in Barrow Seal so it can't be dug into
+func _build_vault(b: Dictionary, fl: Dictionary, c) -> void:
+	var y: int = fl.y
+	var ld: Dictionary = fl.rooms[0]
+	var ar: Dictionary = fl.rooms[fl.arena]
+	var vt: Dictionary = fl.rooms[fl.vault]
+	# shells, then the seal round the vault (it takes over the stretch of arena wall it shares)
+	_solid(c, ld.x0 - 1, y - 1, ld.z0 - 1, ld.x1 + 1, y + ROOM_H, ld.z1 + 1, 2)
+	_solid(c, ar.x0 - 1, y - 1, ar.z0 - 1, ar.x1 + 1, y + ARENA_H, ar.z1 + 1, 2)
+	for leg: Array in link_legs(fl, fl.links[0]):
+		_solid(c, leg[0] - 2, y - 1, leg[1] - 2, leg[2] + 2, y + COR_H, leg[3] + 2, 2)
+	_fill(c, vt.x0 - 1, y - 1, vt.z0 - 1, vt.x1 + 1, y + ROOM_H, vt.z1 + 1, BARROW_SEAL)
+	# air
+	_fill(c, ld.x0, y, ld.z0, ld.x1, y + ROOM_H - 1, ld.z1, AIR)
+	_fill(c, ar.x0, y, ar.z0, ar.x1, y + ARENA_H - 1, ar.z1, AIR)
+	for leg: Array in link_legs(fl, fl.links[0]):
+		_fill(c, leg[0] - 1, y, leg[1] - 1, leg[2] + 1, y + COR_H - 1, leg[3] + 1, AIR)
+	_fill(c, vt.x0, y, vt.z0, vt.x1, y + ROOM_H - 1, vt.z1, AIR)
+	# the antechamber: one lantern, like the other landings
+	c.put(ld.x0 + 1, y + ROOM_H - 1, ld.z0 + 1, LANTERN)
+	# the arena: four 2 x 2 stone brick pillars, lanterns hanging in the corners and by the pillars, a dais in the middle
+	var cx: int = ar.cx
+	var cz: int = ar.cz
+	for sz in [-1, 1]:
+		for sx in [-1, 1]:
+			_fill(c, mini(cx + sx * 4, cx + sx * 5), y, mini(cz + sz * 4, cz + sz * 5), maxi(cx + sx * 4, cx + sx * 5), y + ARENA_H - 1, maxi(cz + sz * 4, cz + sz * 5), STONEBRICK)
+			c.put(cx + sx * 7, y + ARENA_H - 1, cz + sz * 7, LANTERN)
+			c.put(cx + sx * 3, y + ARENA_H - 1, cz + sz * 3, LANTERN)
+	_fill(c, cx - 1, y - 1, cz - 1, cx + 1, y - 1, cz + 1, STONEBRICK)
+	c.put(cx, y - 1, cz, CRYSTAL)
+	# the vault: the chest facing the sealed door, two lanterns behind it
+	var dir: Vector2i = fl.dir
+	var facing: int = {Vector2i(0, 1): 0, Vector2i(-1, 0): 1, Vector2i(0, -1): 2, Vector2i(1, 0): 3}[dir]
+	c.put(vt.cx, y, vt.cz, CHEST, facing | (LOOT_VAULT << 2))
+	var back := Vector2i(vt.cx, vt.cz) - dir * VAULT_HALF
+	var perp: Vector2i = fl.perp
+	for w in [-1, 1]:
+		var lp: Vector2i = back + perp * w * VAULT_HALF
+		c.put(lp.x, y + ROOM_H - 1, lp.y, LANTERN)
 
 
 ## furniture, light and loot by room type. Furniture keeps off the room's middle lines (|dx| or |dz| <= 1),

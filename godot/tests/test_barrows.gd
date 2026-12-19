@@ -34,7 +34,9 @@ func test_found_and_deterministic() -> String:
 func test_layout_rules() -> String:
 	for seed_value in [4242, 1, 77]:
 		for b: Dictionary in _find(seed_value, 5):
-			if b.floors.size() != 2: return "%d floors" % b.floors.size()
+			if b.floors.size() != 3: return "%d floors" % b.floors.size()
+			var e := _vault_rules(b)
+			if e != "": return e
 			for f in 2:
 				var fl: Dictionary = b.floors[f]
 				var n: int = fl.rooms.size()
@@ -71,7 +73,7 @@ func test_layout_rules() -> String:
 	return ""
 
 func test_loot_tables() -> String:
-	for table in [Barrows.LOOT_HALLS, Barrows.LOOT_CRYPTS]:
+	for table in [Barrows.LOOT_HALLS, Barrows.LOOT_CRYPTS, Barrows.LOOT_VAULT]:
 		var got := StructureLoot.roll_loot(table, 10, 20, 30, 4242)
 		if got.is_empty(): return "table %d rolled nothing" % table
 		for e: Array in got:
@@ -115,9 +117,39 @@ func test_blocks_come_out() -> String:
 	if not any_step: return "no steps in the spiral"
 	return ""
 
+## floor 3: the antechamber under floor 2's stairs, the arena round the centre with its door where the corridor
+## comes in, the vault on the far side (never linked: its only way in is the sealed door), all within reach
+func _vault_rules(b: Dictionary) -> String:
+	var fl: Dictionary = b.floors[2]
+	if fl.rooms[0].cell != b.floors[1].rooms[b.floors[1].stair].cell: return "floor 3's antechamber isn't under floor 2's stairs"
+	if int(fl.y) < 10: return "floor 3 too deep: y %d" % fl.y
+	var ar: Dictionary = fl.rooms[fl.arena]
+	var vt: Dictionary = fl.rooms[fl.vault]
+	if ar.type != Barrows.ARENA or vt.type != Barrows.VAULT: return "floor 3 rooms: %s %s" % [ar.type, vt.type]
+	if int(ar.cx) != int(b.x) or int(ar.cz) != int(b.z): return "the arena isn't at the Barrow's centre"
+	if fl.links.size() != 1: return "floor 3 has %d corridors" % fl.links.size()
+	for room: Dictionary in fl.rooms:
+		for v in [room.x0 - 1 - int(b.x), room.x1 + 1 - int(b.x), room.z0 - 1 - int(b.z), room.z1 + 1 - int(b.z)]:
+			if absi(v) > Barrows.REACH: return "a floor 3 room pokes out of reach"
+	# the door is where the corridor's last leg meets the arena wall, the seal is on the opposite wall
+	var door := Barrows.gate(fl, "door")
+	var seal := Barrows.gate(fl, "seal")
+	var legs := Barrows.link_legs(fl, fl.links[0])
+	for p: Vector3i in door:
+		var on := false
+		for leg: Array in legs:
+			if p.x >= leg[0] - 1 and p.x <= leg[2] + 1 and p.z >= leg[1] - 1 and p.z <= leg[3] + 1:
+				on = true
+		if not on: return "the arena door at %s isn't on the corridor" % p
+	for p: Vector3i in seal:
+		var nx: int = clampi(p.x, vt.x0, vt.x1)
+		var nz: int = clampi(p.z, vt.z0, vt.z1)
+		if absi(p.x - nx) + absi(p.z - nz) != 1: return "the vault's seal at %s isn't in the vault's wall" % p
+	return ""
+
 ## gen 2 must stay byte-identical once players have worlds made with it (or Barrows get cut at chunk seams).
 ## GOLDEN2 is the hash of the 5 x 5 chunks round seed 4242's nearest Barrow; 0 means not filled in yet.
-const GOLDEN2 := 1795893811   # M2: trap halls in the deal, the taller plain sign pillar
+const GOLDEN2 := 1946926471   # M3: floor 3 (antechamber, arena, sealed vault)
 
 func test_gen2_unchanged() -> String:
 	var b: Dictionary = _find(4242, 1)[0]
@@ -186,4 +218,43 @@ func test_room_waits_for_its_ground() -> String:
 	var b := BarrowManager.room_loaded_in(w, across)
 	if not a: return "a room on loaded ground counts as unloaded"
 	if b: return "a room half over unloaded ground counts as loaded"
+	return ""
+
+
+## floor 3 built into real chunks: the arena is open with its door clear, the vault is closed in Barrow Seal all round
+## with its sealed door, and its chest holds the vault's loot table
+func test_vault_blocks() -> String:
+	var b: Dictionary = _find(4242, 1)[0]
+	var g := WorldGen.new(4242)
+	g.gen_version = 2
+	var chunks := {}
+	for cz in range(floori((int(b.z) - 20) / 16.0), floori((int(b.z) + 20) / 16.0) + 1):
+		for cx in range(floori((int(b.x) - 20) / 16.0), floori((int(b.x) + 20) / 16.0) + 1):
+			var c := Chunk.new(cx, cz)
+			g.generate(c)
+			c.finish_generation()
+			chunks[Vector2i(cx, cz)] = c
+	var at := func(x: int, y: int, z: int) -> int:
+		var c: Chunk = chunks[Vector2i(x >> 4, z >> 4)]
+		return c.get_block(x & 15, y, z & 15)
+	var fl: Dictionary = b.floors[2]
+	var y: int = fl.y
+	var ar: Dictionary = fl.rooms[fl.arena]
+	var vt: Dictionary = fl.rooms[fl.vault]
+	if at.call(ar.cx + 2, y + 2, ar.cz) != Blocks.AIR: return "the arena isn't open"
+	for p: Vector2i in [Vector2i(4, 4), Vector2i(-5, 4), Vector2i(4, -5), Vector2i(-5, -5)]:
+		if at.call(ar.cx + p.x, y + 2, ar.cz + p.y) != Barrows.STONEBRICK: return "no pillar at %s in the arena" % p
+	for p: Vector3i in Barrows.gate(fl, "door"):
+		if at.call(p.x, p.y, p.z) != Blocks.AIR: return "the arena door is blocked at %s" % p
+	for p: Vector3i in Barrows.gate(fl, "seal"):
+		if at.call(p.x, p.y, p.z) != Blocks.BARROW_SEAL: return "the vault door isn't sealed at %s" % p
+	# every block round the vault (walls, floor, roof) is seal
+	for yy in range(y - 1, y + Barrows.ROOM_H + 1):
+		for z in range(vt.z0 - 1, vt.z1 + 2):
+			for x in range(vt.x0 - 1, vt.x1 + 2):
+				var edge: bool = yy == y - 1 or yy == y + Barrows.ROOM_H or x == vt.x0 - 1 or x == vt.x1 + 1 or z == vt.z0 - 1 or z == vt.z1 + 1
+				if edge and at.call(x, yy, z) != Blocks.BARROW_SEAL: return "a gap in the vault's seal at %s" % Vector3i(x, yy, z)
+	if at.call(vt.cx, y, vt.cz) != Blocks.CHEST: return "no chest in the vault"
+	var c: Chunk = chunks[Vector2i(int(vt.cx) >> 4, int(vt.cz) >> 4)]
+	if (c.meta[(int(vt.cx) & 15) + (int(vt.cz) & 15) * Blocks.CS + y * Blocks.AREA] >> 2) & 15 != Barrows.LOOT_VAULT: return "the vault chest isn't on the vault's loot table"
 	return ""
