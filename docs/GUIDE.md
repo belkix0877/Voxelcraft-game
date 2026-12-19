@@ -67,6 +67,19 @@ Villages have houses, farms and paths, and villagers who trade. Right-click a vi
 **Amber** is the currency: sell them crops and goods for amber, then spend it. Ruins, towers, temples and
 dungeons elsewhere hide chests with loot.
 
+## Barrows
+Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
+stones with a tall pale pillar (a lantern burns on top at night) and a broken one beside it; a spiral stair in the
+ring leads down. The first floor always has a storeroom with two chests; the second, darker floor has better loot
+and tougher guards. Guards wake when you step into their room, once. A shrine room heals you once, and again after
+you've been far away.
+
+Trap halls are fair if you look: a slightly raised **pressure plate** on the floor, and a **dart wall** with three
+holes in a side wall facing it. Step on the plate and keep walking: the darts come 0.4 s after the click. Mine the
+plate to disarm it. **Cracked stone bricks** give way a moment after you stand on them; sprint or jump across, or
+you drop into a pit (a ladder leads out, and something lives down there). All three blocks can be mined and used
+in your own builds.
+
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
 - **Guns:** made at the **gunsmith bench**: the Sidearm, the Scattergun and the Repeater (it needs

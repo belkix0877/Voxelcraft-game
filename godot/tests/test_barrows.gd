@@ -117,7 +117,7 @@ func test_blocks_come_out() -> String:
 
 ## gen 2 must stay byte-identical once players have worlds made with it (or Barrows get cut at chunk seams).
 ## GOLDEN2 is the hash of the 5 x 5 chunks round seed 4242's nearest Barrow; 0 means not filled in yet.
-const GOLDEN2 := 1892390697
+const GOLDEN2 := 1795893811   # M2: trap halls in the deal, the taller plain sign pillar
 
 func test_gen2_unchanged() -> String:
 	var b: Dictionary = _find(4242, 1)[0]
@@ -158,4 +158,14 @@ func test_spawned_rooms_saved() -> String:
 			for t in g.structures.barrows.guards(b, f, i):
 				if not String(t) in ["zombie", "skeleton", "spider", "stalker"]: return "unknown guard %s" % t
 				if f == 0 and t == "stalker": return "a stalker on floor 1"
+	return ""
+
+## guards wake when you step into their room or its doorway, never through a wall from the corridor next door
+func test_rooms_wake_from_inside_only() -> String:
+	var room := {"x0": 10, "x1": 18, "z0": -4, "z1": 4, "cx": 14, "cz": 0}
+	if not BarrowManager.in_room(room, Vector3(14.5, 40, 0.5)): return "the middle of the room doesn't wake it"
+	if not BarrowManager.in_room(room, Vector3(9.2, 40, 0.5)): return "the west doorway doesn't wake it"
+	if not BarrowManager.in_room(room, Vector3(14.5, 40, 5.8)): return "the south doorway doesn't wake it"
+	if BarrowManager.in_room(room, Vector3(14.5, 40, 8.0)): return "it woke from 3 blocks past its south wall"
+	if BarrowManager.in_room(room, Vector3(6.0, 40, 0.5)): return "it woke from 4 blocks past its west wall"
 	return ""

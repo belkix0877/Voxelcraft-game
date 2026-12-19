@@ -1,14 +1,16 @@
 class_name BarrowManager
 extends Node
 ## The living parts of the Barrows (world/barrows.gd), on the main thread:
-## - each room's guards appear once, when the player first comes within NEAR blocks of the room on its floor
-##   (never again, so a cleared Barrow stays cleared; not on Peaceful);
-## - a shrine heals the player to full once, and again only after they've been far away.
+## - each room's guards appear once, when the player first steps into the room or its doorway on its floor (never
+##   through a wall: a corridor between two rooms used to wake both; never again, so a cleared Barrow stays
+##   cleared; not on Peaceful);
+## - a shrine heals the player to full once, and again only after they've been far away;
+## - when a trap hall's cracked floor starts to give way (Traps: "trap_sprung"), a slime appears in the pit below;
 ## - a guard you leave behind (too far away, or old) is parked here, not lost, and stands up again where it was
-##   when you come back near its room: walking off doesn't clear a room.
+##   when you come back into its room: walking off doesn't clear a room.
 ## What has been spawned, and who is parked, is saved with the world (Game.world_info.barrows, see main._save_world_info).
 
-const NEAR := 12.0
+const DOOR := 1.5               # a room wakes from this far outside its floor area: standing in its doorway
 const TICK := 0.4
 const SHRINE_RADIUS := 1.8
 const SHRINE_RECHARGE := 64.0     # walk this far from a used shrine and it works again
@@ -23,6 +25,37 @@ var _t := 0.0
 func setup(m: Node) -> void:
 	main = m
 	load_dict(Game.world_info.get("barrows", {}))
+	Events.on("trap_sprung", _on_trap_sprung)
+
+
+func _exit_tree() -> void:
+	Events.off("trap_sprung", _on_trap_sprung)
+
+
+## a cracked floor giving way in a trap hall: the pit's slime, once per Barrow room (not on Peaceful)
+func _on_trap_sprung(d: Dictionary) -> void:
+	if String(d.get("kind", "")) != "floor" or main == null or main.world == null:
+		return
+	var gen: WorldGen = main.world.gen
+	if gen.gen_version < 2 or gen.structures == null or (main.dims != null and main.dims.dim != Dims.OVER):
+		return
+	var q: Vector3i = d.pos
+	for b: Dictionary in gen.structures.barrows.barrows_near(q.x, q.z, q.x + 1, q.z + 1):
+		for f in b.floors.size():
+			var fl: Dictionary = b.floors[f]
+			if q.y != int(fl.y) - 1:
+				continue
+			for i in fl.rooms.size():
+				var room: Dictionary = fl.rooms[i]
+				if room.type != Barrows.TRAP or q.x < room.x0 or q.x > room.x1 or q.z < room.z0 or q.z > room.z1:
+					continue
+				var key := room_key(b, f, i) + ",pit"
+				if spawned.has(key):
+					return
+				spawned[key] = true
+				if Game.difficulty() != "peaceful" and main.mobs != null:
+					main.mobs.spawn("slime", Vector3(room.cx - 3 + 0.5, fl.y - 4, room.cz + 0.5))
+				return
 
 
 func to_dict() -> Dictionary:
@@ -92,9 +125,9 @@ func check(b: Dictionary, p: Vector3) -> void:
 					_used_shrines[key] = Vector2(room.cx + 0.5, room.cz + 0.5)
 					_shrine_heal()
 				continue
-			if d <= NEAR and parked.has(key):
+			if parked.has(key) and in_room(room, p):
 				_unpark(b, f, i, key)
-			if d > NEAR or spawned.has(key):
+			if spawned.has(key) or not in_room(room, p):
 				continue
 			spawned[key] = true
 			if Game.difficulty() == "peaceful" or main.mobs == null:
@@ -124,7 +157,7 @@ func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
 			continue
 		var at := Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0)))
 		var m: Mob = null
-		if absf(at.y - float(fl.y)) <= 3.0 and Vector2(at.x - room.cx, at.z - room.cz).length() <= NEAR + 8.0:
+		if absf(at.y - float(fl.y)) <= 3.0 and at.x >= room.x0 - 8 and at.x <= room.x1 + 9 and at.z >= room.z0 - 8 and at.z <= room.z1 + 9:
 			m = main.mobs.spawn(String(d.type), at)
 		if m == null and j < spots.size():
 			m = main.mobs.spawn(String(d.type), spots[j])
@@ -132,6 +165,11 @@ func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
 			m.restore(d)
 			m.age = 0.0
 			m.barrow = key
+
+
+## the player is inside the room or in one of its doorways (the room's floor area grown by DOOR blocks)
+static func in_room(room: Dictionary, p: Vector3) -> bool:
+	return p.x >= room.x0 - DOOR and p.x <= room.x1 + 1 + DOOR and p.z >= room.z0 - DOOR and p.z <= room.z1 + 1 + DOOR
 
 
 func _shrine_heal() -> void:

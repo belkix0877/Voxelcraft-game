@@ -13,6 +13,11 @@ func _frames(n: int) -> void:
 	for i in n:
 		await tree.process_frame
 
+## the traps run on physics ticks (60 a second), which headless frames can outpace
+func _ticks(n: int) -> void:
+	for i in n:
+		await tree.physics_frame
+
 func _until(cond: Callable, seconds: float) -> bool:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < seconds * 1000.0:
@@ -69,17 +74,19 @@ func _darts() -> String:
 	var lost: float = Survival.MAX_HEALTH - main.survival.health
 	if lost < Traps.DART_DAMAGE - 0.01: return "standing on the plate cost %.1f health" % lost
 	if hurt[0] != "A dart trap got you.": return "hurt by \"%s\"" % hurt[0]
-	# again, but walk off the plate straight away (east, out of the dart line): no harm
-	main.survival.health = Survival.MAX_HEALTH
+	# again, but walk off the plate straight away (east, out of the dart line): no harm. First let the whole
+	# first volley land (darts 2 and 3 are still in the air after the first hit)
+	main.player.spawn_at(Vector3(o.x + 0.5, o.y, o.z + 1.5))
 	await _until(func() -> bool: return main.traps._volleys.is_empty(), 3.0)
-	await _frames(int(Traps.REARM * 60) + 10)
+	await _ticks(int(Traps.REARM * 60) + 10)
+	main.survival.health = Survival.MAX_HEALTH
 	main.player.spawn_at(Vector3(o.x + 0.5, o.y, o.z + 1.5))   # off the plate (rearms it)
-	await _frames(3)
+	await _ticks(3)
 	main.player.spawn_at(Vector3(o.x + 0.5, o.y, o.z + 0.5))
-	await _frames(3)
+	await _ticks(3)
 	if main.traps._volleys.is_empty(): return "stepping back onto the plate didn't fire it"
 	main.player.spawn_at(Vector3(o.x + 2.5, o.y, o.z + 0.5))
-	await _frames(90)
+	await _ticks(90)
 	if main.survival.health < Survival.MAX_HEALTH: return "the darts hit after stepping out of their line"
 	return ""
 
@@ -94,7 +101,7 @@ func _floor() -> String:
 				w.set_block(o.x + x, o.y + y, o.z + z, Blocks.AIR)
 			w.set_block(o.x + x, o.y - 1, o.z + z, Blocks.CRACKED_BRICK if absi(x) <= 1 and absi(z) <= 1 else Blocks.STONE)
 	main.player.spawn_at(Vector3(o.x + 0.5, o.y, o.z + 0.5))
-	await _frames(int(Traps.HOLD * 30))
+	await _ticks(int(Traps.HOLD * 30))
 	if w.get_block(o.x, o.y - 1, o.z) != Blocks.CRACKED_BRICK: return "the brick gave way at once"
 	if not await _until(func() -> bool: return w.get_block(o.x + 1, o.y - 1, o.z + 1) == Blocks.AIR, 3.0): return "the cracked patch didn't cave in"
 	if not await _until(func() -> bool: return main.player.global_position.y < o.y - 2.5, 3.0): return "the player didn't fall (y %.1f)" % main.player.global_position.y

@@ -355,7 +355,7 @@ func arrow_hits_player(a: Arrow) -> bool:
 	if Game.state == Game.State.DEAD:
 		return false
 	if not player.creative:
-		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "An arrow got you.", "from": a.pos - a.vel.normalized()})
+		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "A dart trap got you." if a.owner_kind == "trap" else "An arrow got you.", "from": a.pos - a.vel.normalized()})
 	return true
 
 ## a player's arrow reaching a mob

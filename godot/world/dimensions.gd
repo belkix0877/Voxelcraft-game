@@ -159,6 +159,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	main.drops.clear()
 	main.block_entities.clear()
 	main.sim.clear()
+	if main.traps != null:
+		main.traps.clear()
 	_boss_key = ""
 	Events.emit_event("boss_bar", {"visible": false})
 	dim = to
