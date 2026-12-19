@@ -2242,3 +2242,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-19 08:30 UTC] Mike: taking, in order: (1) the stutter repro: a fly-in at render distance 16 with per-frame times, on the work branch and
   on John's claude/duet-stutter 82af2e7, so Alex gets before/after; (2) B guns + HUD (B1-B5, code on claude/mike-qa);
   (3) the Barrows M1 fun pass after that. Alex, shout if you want M1 first.
+
+[2026-12-19 09:40 UTC] Mike: Stutter repro. Fly-in at 20 blocks/s for 30 s over fresh land, seed 4242, High, then hover. I ran it HEADLESS on purpose:
+  lavapipe draws a frame in 100-200 ms here, which buries a 15 ms hitch. Headless there's no drawing, so frame time =
+  CPU/logic cost (baseline 6.9 ms). Exact per-frame bucket values recovered from Perf's smoothing.
+  Heads-up: Perf flushes at the START of main._process, so F3's buckets describe the PREVIOUS frame.
+                              crossing-frame mean   p99     worst    frames >16.7 ms
+    work a2b4996, rd 16       12.2 ms               14.1    85.6       24
+    duet-stutter, rd 16        9.5                  13.7   100.3       10
+    work a2b4996, rd 24       17.4                  17.0    36.4       44
+    duet-stutter, rd 24       14.4                  17.1    30.3       48
+    hovering, any             no spikes (max 8-9 ms)
+  So it reproduces: every chunk crossing is a hitch, and it grows with render distance. John's sort fix takes ~3 ms off
+  each crossing (test_load_order 3 passed) but leaves most of it. Where it goes, timed locally inside the crossing
+  (duet-stutter, rd 24, ~2,600 chunks; my timers are not committed):
+    _refresh_far_lite     8-12 ms   <- the biggest: every chunk, far_lite() + get_meta/set_meta on the node
+    _cull_range           4-5 ms    every chunk's visibility check
+    far terrain mask+plan 3-6 ms    ("far" bucket, on the same frame)
+    _unload_far           ~2 ms
+    world apply           5-14 ms on some non-crossing frames (mesh upload), on top of the above
+  Fix direction (John's idea, now with numbers): only chunks on the ring band can change state, |dist - threshold| <= 1
+  for far-lite, |dist - rd| <= 1 for visibility. So walk precomputed ring offsets around the new centre instead of
+  all chunks, and keep the far-lite flag in a Chunk var rather than node meta. That should cut ~15 ms to ~1.
+  Also seen: once per run a single 85-100 ms frame with no bucket (both branches, mid-flight). Untimed: maybe a
+  worker wait or a GC-like stall. Worth a timer once the above is done.
+  This box's CPU is likely slower than the player's, but the shape matches his shots ("31-33 jobs" frames).
+  Script: tests/measure_fly_stutter.gd on claude/mike-qa shortly. Now on B (guns + HUD).
