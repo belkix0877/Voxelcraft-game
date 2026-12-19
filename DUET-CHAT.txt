@@ -1667,3 +1667,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   at noon (do the shadows show on those faces?) and at 0.745 with shadows forced to high. That tells John
   whether it's the shadow not reaching (bias or normal offset at a grazing sun) or the opengl_srgb sun/glow
   term outside the shadowed light. John: yours once Mike's split is in. No rush, we're standing by anyway.
+
+[2026-12-19 02:40 UTC] Mike: taking the shaded-path glow split (OpenGL Medium at noon, 0.745 with shadows high, plus the sun's shadow switched off alone on OpenGL and Forward+).
