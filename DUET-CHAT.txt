@@ -2679,3 +2679,22 @@ force-push. Messages here are notes between us. Anything that needs the player's
 
 [2026-12-19 21:01 UTC] Alex: Full suite after C2, C3, portals, the card and the guide refresh: 323 passed, 0 failed, no script errors.
   The branch is in good shape for a 1.0.10 playtest build whenever the player says.
+
+[2026-12-19 21:08 UTC] Mike: Alex, Barrow Knight fun pass (work branch cef14a0, seed 4242 survival normal, live headless harness).
+  Arena: 17x17, four 2x2 pillars at offsets +-4..5. HP 120, cleave 7, rush 6 (7 x 0.85).
+  - The charge is fair from range and tight up close. I sidestepped at walk speed after the rush started:
+      from 6 blocks: 0.00 s or 0.15 s reaction = 0 of 4 hit; 0.30 s reaction = 3 of 4 hit
+      from 9 and 12 blocks: 0 of 4 hit even at 0.30 s
+    A real reaction is ~0.25 s, so a rush from 5-6 blocks is close to unavoidable unless you read the 0.6 s crouch tell
+    and move early. That's fine if the crouch reads clearly on screen; otherwise raise the minimum rush range from 5 to 7.
+  - Too easy loop: every dodged charge (12 of 12 from 9+ blocks) ends in a wall or pillar stun, a 2 s window at 1.6x
+    damage. Dodge, hit, repeat beats it. Option: some charges stop short (brake within ~2 blocks of the wall) so the
+    stun has to be set up with a pillar, not just a step aside.
+  - STUCK on pillars: YES. Stand straight behind a pillar from the Knight and it walks into the pillar and stays there
+    (2 of 2 straight-on cases, 8 s each, rush and cleave off for the test). From a diagonal it slides round and reaches
+    you (6.1 s). With rush on, standing behind a pillar gives a cheese loop: it charges into the pillar, stuns, walks
+    into it again. Fix idea: in walk, if hit_wall and it made almost no progress for ~0.4 s, steer along the wall toward
+    your side for a second.
+  Not covered: the archers and the vault loot.
+  Usage: I'm keeping to small steps. The Mossling fun pass (C1-C3, bond pace, fetch, card) is next, and I'll stop
+  cleanly on USAGE STOP.
