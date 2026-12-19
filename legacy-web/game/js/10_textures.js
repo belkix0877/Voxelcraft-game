@@ -354,6 +354,44 @@ function paintHD(ctx) {
   H('mill_top', (x, y, r) => { const d = Math.hypot(x - 15.5, y - 15.5); if (d < 3) return shadeC(OAK, 0.6 + r() * 0.1); if (d < 13) return shadeC([150, 148, 140], (Math.floor(Math.atan2(y - 15.5, x - 15.5) * 4) % 2 ? 0.82 : 0.95) + pv(x, y, 8, 441) * 0.15 - (d > 12 ? 0.25 : 0)); return COB(x, y, r); });
   H('mill_side', (x, y, r) => { if (y > 3 && y < 10) return shadeC([150, 148, 140], (y === 4 || y === 9 ? 0.7 : 0.92) + pv(x, y, 8, 442) * 0.12); if (x > 26 && y > 12 && y < 18) return shadeC(OAK, 0.8 + r() * 0.1); return COB(x, y, r); });
   H('gunsmith_front', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 10 && x < 22 && y > 8 && y < 20) return y > 13 ? shadeC([40, 42, 46], 1) : shadeC([90, 94, 100], 1.1); if (x > 14 && x < 18 && y >= 20 && y < 28) return shadeC([70, 72, 78], 1); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
+  // Barrow traps: a worn pressure plate, a dart wall (stone brick with three bored holes) and cracked stone brick
+  const SBRICK = (x, y, r) => {
+    const row = y >> 4, off = row ? 16 : 0, bx = (x + off) % 32, by = y % 16;
+    if (by === 15 || bx === 31) return shadeC([70, 70, 68], 0.9 + r() * 0.15);
+    let k = 0.82 + fbm(x, y, 221 + row, 3, 8) * 0.28;
+    if (by === 0 || bx === 0) k *= 1.12; if (by === 14 || bx === 30) k *= 0.85;
+    return shadeC([128, 128, 125], k);
+  };
+  const segD = (x, y, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t); };
+  const lineD = (x, y, pts) => { let d = 1e9; for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i])); return d; };
+  H('pressure_plate', (x, y, r) => {
+    const e = Math.min(x, y, 31 - x, 31 - y);
+    if (e < 1) return shadeC([92, 90, 84], 0.9 + r() * 0.1);
+    let k = 0.86 + fbm(x, y, 451, 3, 4) * 0.22;
+    if (e < 3) k *= (x < 3 || y < 3) ? 1.16 : 0.78;          // bevel: lit top-left edge, shaded bottom-right
+    else if (e === 5) k *= 0.82;                                // the groove of the pressing face
+    if (e > 5 && pv(x * 0.3 + y, y * 0.3 - x, 8, 452) > 0.78) k *= 0.88; // scuffs from boots
+    return shadeC([150, 144, 128], k);
+  });
+  H('dart_wall', (x, y, r) => {
+    for (const hx of [8, 16, 24]) {
+      const d = Math.hypot(x + 0.5 - hx, y + 0.5 - 7);
+      if (d < 2.3) return shadeC([18, 16, 14], 1 + r() * 0.2);
+      if (d < 3.4) return shadeC([96, 94, 90], y < 7 ? 0.7 : 1.15);   // bored rim, lit from above
+      if (Math.abs(x + 0.5 - hx) < 1.2 && y > 9 && y < 14) return shadeC(SBRICK(x, y, r), 0.72); // soot streak
+    }
+    return SBRICK(x, y, r);
+  });
+  const CRACKS = [[[2, 1], [8, 8], [7, 14], [13, 19], [12, 26], [17, 31]], [[8, 8], [16, 10], [22, 5], [27, 6]], [[13, 19], [21, 22], [29, 21]], [[21, 22], [24, 28]]];
+  H('stonebrick_cracked', (x, y, r) => {
+    let d = 1e9;
+    for (const c of CRACKS) d = Math.min(d, lineD(x + 0.5, y + 0.5, c));
+    if (d < 0.75) return shadeC([34, 32, 30], 1 + r() * 0.2);
+    const c = SBRICK(x, y, r);
+    if (d < 1.6) return shadeC(c, 0.8);
+    if (r() < 0.02) return shadeC(c, 0.75);
+    return c;
+  });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
   paintCrafted(H, planks, STONE_HD);
 }

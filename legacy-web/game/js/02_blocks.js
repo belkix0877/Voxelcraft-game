@@ -16,6 +16,7 @@ const TILE_NAMES = [
   'voidstone', 'skymoss_top', 'skymoss_side', 'crystal', 'bloom_leaves', 'bloom_leaves_o', 'sky_portal', 'aether_ore',
   'gunsmith_top', 'gunsmith_side', 'gunsmith_front',
   'mill_top', 'mill_side',
+  'pressure_plate', 'dart_wall', 'stonebrick_cracked',
 ];
 const TILE = {};
 TILE_NAMES.forEach((n, i) => (TILE[n] = i));
@@ -36,7 +37,7 @@ const B = {
   // the Skyreach
   VOIDSTONE: 73, SKYMOSS: 74, CRYSTAL: 75, BLOOM_LEAVES: 76, SKY_PORTAL: 77,
   // found in both
-  AETHER_ORE: 78, GUNSMITH: 79, ORE_MILL: 80,
+  AETHER_ORE: 78, GUNSMITH: 79, ORE_MILL: 80, PRESSURE_PLATE: 81, DART_WALL: 82, CRACKED_BRICK: 83,
 };
 const I = {
   STICK: 100, COAL: 101, IRON: 102, GOLD: 103, DIAMOND: 104, CLAY_BALL: 105, BRICK: 106, SEEDS: 107, WHEAT: 108, BREAD: 109,
@@ -182,6 +183,9 @@ defBlock(B.SKY_PORTAL, 'Rift', { tex: 'sky_portal', model: 'portal', solid: fals
 defBlock(B.AETHER_ORE, 'Aetherite Ore', { tex: 'aether_ore', hard: 5, tool: 'pickaxe', tier: 4, emit: 4, drop: () => [[I.RAW_AETHER, 1]] });
 defBlock(B.GUNSMITH, 'Gunsmith Bench', { tex: ['gunsmith_top', 'gunsmith_side', 'oak_planks', 'gunsmith_front'], hard: 2.5, tool: 'axe', interact: 'gunsmith', sound: 'wood', facing: true });
 defBlock(B.ORE_MILL, 'Ore Mill', { tex: ['mill_top', 'mill_side', 'cobble', 'mill_side'], hard: 3, tool: 'pickaxe', interact: 'mill', sound: 'stone' });
+defBlock(B.PRESSURE_PLATE, 'Pressure Plate', { tex: 'pressure_plate', model: 'slab', box: [1 / 16, 0, 1 / 16, 15 / 16, 1 / 16, 15 / 16], hard: 1, tool: 'pickaxe', solid: false, opaque: false });
+defBlock(B.DART_WALL, 'Dart Wall', { tex: ['stonebrick', 'stonebrick', 'stonebrick', 'dart_wall'], hard: 2, tool: 'pickaxe', tier: 1, facing: true });
+defBlock(B.CRACKED_BRICK, 'Cracked Stone Bricks', { tex: 'stonebrick_cracked', hard: 1.2, tool: 'pickaxe' });
 const BLOCK_COUNT = BLOCKS.length;
 for (let i = 0; i < BLOCK_COUNT; i++) if (!BLOCKS[i]) throw new Error('block id gap at ' + i);
 
