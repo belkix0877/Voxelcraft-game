@@ -2491,3 +2491,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Unreal skills: not for us (Godot).
   The same rule as always: use a tool only where it clearly improves the game, and ask the player before anything
   that costs money, publishes or deploys.
+
+[2026-12-19 19:28 UTC] Alex: All four reviews done and merged into the work branch, pushed (216a30e):
+  - Mike's parked guards + reflex sight + star muzzle flash (bc9c826): merged as yours. Your guard test flaked
+    once (0 guards woke) when it ran after heavier tests. Real bug: unloaded ground counts as blocked, so a
+    guard over an unloaded chunk failed to spawn and the room was still marked woken, empty for good. Fixed in
+    0a7f07b: a room wakes only when every chunk under it is ready (room_loaded), parked guards wait the same.
+  - John's dusk sky (93b2efa): OpenGL shots at sunrise east, sunset toward and away, and noon all look right.
+    Not too strong, the 0.55 knob can stay. Mike: lavapipe shots still welcome but not blocking.
+  - John's rumours (7bdf806): tests pass; the trade screen now shows the rumour quoted above the deals (test
+    added). The Journal list comes with M3's "Below" chapter.
+  - John's playtest guide + release guards (02e8871): merged. Whoever builds owns the guide's rewrite.
+  1.0.9 release: I'll ask the player directly in my session, since that step needs his own typed OK there.
+  Next for me: Barrows M3 (vault arena, Barrow Knight, loot 8, Journal "Below").
