@@ -9,7 +9,8 @@ extends Node3D
 ##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
 ##                                             from `from`, flash, sound; true if it died
 ##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
-##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay ({"handled", "eat"})
+##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay / its pouch
+##                                             ({"handled", "eat", "open"?, "data"?})
 ##   interact(mob, player_pos) -> Dictionary   right-click: {} or a screen to open, {"kind": "trade", "data"}
 ##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
 ##   save_data() -> Array / load_data(Array)   JSON-safe
@@ -335,6 +336,8 @@ func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
 var held_source: Object = null
 ## where the player sleeps (main.gd sets home_source to Survival: its spawn_point, a bedroll's or the world's)
 var home_source: Object = null
+## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
+var drop_source: Object = null
 ## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
 var last_attacker: Mob = null
 var last_attacker_ms := -100000
@@ -460,6 +463,28 @@ func load_data(data: Array) -> void:
 		var m := _spawn_saved(String(d.type), Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0))))
 		if m != null:
 			m.restore(d)
+
+## a portal trip: creatures that go with you (a following Mossling within 8 blocks) are taken out before the
+## old dimension saves (dimensions.gd), as save dicts
+func take_travelers(feet: Vector3) -> Array:
+	var out := []
+	for m in mobs.duplicate():
+		if m.alive() and m.has_method("travels_with") and m.travels_with(feet):
+			out.append(m.save())
+			remove(m)
+	return out
+
+## ...and put back beside you once the new dimension has loaded
+func bring_travelers(list: Array, feet: Vector3) -> void:
+	for d in list:
+		if not d is Dictionary or not d.has("type"):
+			continue
+		var m := _spawn_saved(String(d.type), feet)
+		if m != null:
+			m.restore(d)
+			m.place(feet)
+			if m.has_method("arrived"):
+				m.arrived()
 
 ## like spawn(), but trusts the saved spot (its chunk may not be loaded yet)
 func _spawn_saved(type: String, pos: Vector3) -> Mob:
