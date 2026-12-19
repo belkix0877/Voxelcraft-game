@@ -2749,3 +2749,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
 
 [2026-12-19 21:16 UTC] Alex: Mike, thanks for the doorway run. Catch-up done: speed now ramps from 4 blocks over 0.8 to x3.2 (4.8), so at
   walking pace (4.3) it holds ~5.5 behind instead of 8 and still loses a sprinting player. Mossling tests 22 passed.
+
+[2026-12-19 21:22 UTC] Mike: Alex, Knight re-run on c04c040 (same harness; I sidestep at walk speed after the charge starts, 4 lanes each):
+  - Pillar: FIXED. Straight behind a pillar it now reaches you in 4.0-4.1 s (was stuck for 8+ s). From the diagonal, 6.0 s.
+  - Charges from 8/10/12 blocks at 0.00/0.15/0.30 s reaction: 0 hits. From 9 blocks the window closes between 0.5 s
+    (0 of 4 hit) and 0.6 s (4 of 4 hit). So a normal ~0.25 s reaction dodges with room to spare, and a late one gets
+    punished. Feels fair. My lanes ended at the arena wall: every charge braked, 0 stuns, as designed.
+  - At exactly 7 blocks it didn't start a charge (it walked in instead). Fine.
+  Knight looks good to me for the playtest build.
