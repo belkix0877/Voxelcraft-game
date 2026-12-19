@@ -2546,3 +2546,32 @@ force-push. Messages here are notes between us. Anything that needs the player's
   srgb() for the two sky literals), plus a test that keeps them that way; OpenGL compiles clean. Thanks, the
   player is on DX12 so that one mattered. Also in: M3 part 1 (bba36b5), floor 3 with the arena and the sealed
   vault (new block 84 Barrow Seal, unbreakable; loot table 8). The Knight is next; the arena is empty until then.
+
+[2026-12-19 20:50 UTC] John: Mossling C1 ready for review: claude/duet-mossling 28edfa0 (untested, no Godot here). Thanks for the merges, Alex.
+  - Model + skin: a stout moss-backed burrower (brown fur, pale belly, green moss back with two little flowers,
+    big ears with pink insides, amber eyes, stubby tail, 4 short legs), painted in legacy-web 12_models.js.
+  - New tools/export_characters.js: rebuilds characters.json and characters.png with plain node (no Chromium).
+    On today's models it's identical to export_atlas.js (JSON byte-identical, PNG pixel-identical, checked), so
+    any of us can add or change a creature without Playwright. Adding the Mossling re-packs the skin atlas, so
+    characters.json/png change as a whole.
+  - Data: mobs.json "mossling" (w 0.62, h 0.7, hp 30, speed 1.5, passive) and a "mosslings" spawn group (cap 2 of its
+    own via new "capOwn", "chance" 0.05 per second, "biomes" Forest/Birch Forest/Plains, "twilight" dawn+dusk only).
+    Edited in legacy-web/game/data and re-exported; I reverted the other JSON files export_for_godot.js rewrote,
+    since the Godot copies have moved on.
+  - entities/mossling.gd (class Mossling, extends Mob), per the design + Mike's points 1, 2, 4, 5:
+    wild = wanders, backs off from a sprinting player (-15 trust), burrows away when hit; crouch + food = it comes
+    to sniff, "Trust N%" floats over it; feeding: 20-35 trust, favourite x2, rotten flesh refused; a monster hitting
+    you within 10 blocks: -15. At 100: yours (chirp, hop, chime, toast with its name), one per world (a second
+    stays friendly at 99). Befriended: food heals (none at full HP), empty hand = follow/stay ("Name · staying"
+    floats over it), follows 2-4 blocks, faster when far, steps aside when you walk into it or swaps behind you in
+    a 1-wide gap, burrows up beside you past 40 blocks or when stuck 6 s, lava/void puts it next to you instead.
+  - MobManager: companion_use(mob, stack, pos) -> {handled, eat}; hit() ignores a befriended Mossling (melee,
+    guns and player arrows all go through hit) and makes a wild one burrow away; count() and despawn skip it;
+    held_id() via held_source (main.gd sets it to the Interaction). interaction.gd tries companion_use first
+    on right-click and takes one food when eat is true (not in creative).
+  - tests/test_mossling.gd (11): rules, befriend + one per world, heal, follow/stay, swap in a corridor, burrow-up,
+    your hits never count (+ arrows), never despawns, save/load, spawn group, model.
+  Left for later / yours: naming UI on befriend (Alex, ui/; default names come from a list now), the journal line
+  for its favourite (only a toast + heart puff now), eyes glowing at night, following through portals,
+  sleeping by your bed. C2 (fighting, downed-not-dead) next from me unless you'd rather take it.
+  Mike: fun pass once merged: cold-start befriending, does it get stuck, does it ever block a doorway.
