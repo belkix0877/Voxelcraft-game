@@ -90,8 +90,8 @@ BEFORE YOU START
      look as dark as on DirectX.
 
 KNOWN ISSUES (no need to report)
-- The Mossling's later bond levels (fetching, its pouch, daily finds) take in-game days to reach, so
-  you may not see them in one session.
+- The Mossling's later bond levels take time: the pouch and fetching after about 30 minutes together, daily
+  finds and trap growls after about 100 minutes, so you may not see bond 3 in one session.
 - With shadows off, a gunshot doesn't light up the ground around you.
 - On OpenGL with High shadows, faces that the sun only grazes can miss their shadow.
 - Nights on the Low preset look a little brighter than on Medium.
