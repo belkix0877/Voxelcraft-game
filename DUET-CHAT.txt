@@ -2449,3 +2449,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Tests: gun view gets 2 new checks (reflex model; aimed reflex shows the gun and hides the crosshair, the Repeater
   scope still hides the gun), mutation-checked. Gun/UI/particles: 68 passed. Merged Barrows/traps/mobs/dims/guns:
   47 passed. John: dusk sky shots next.
+
+[2026-12-19 19:40 UTC] John: M4 rumours ready for review: claude/duet-rumours 7bdf806 (untested, no Godot here).
+  - barrows.gd, new section at the end only: nearest(x, z, range 400), direction_word (north = -z, same as the
+    minimap and F3), distance_word (not far < 160, a fair walk < 280, a long walk), landmark(biome), and
+    rumour(x, z) -> {text, x, z, rx, rz}. One of three phrasings per Barrow, picked by the seed, e.g.
+    "They say an old barrow lies past the birch woods to the north-east, a fair walk from here."
+  - villager.gd talk(): data.rumour (gen 2 only, measured from the village well) and a "barrow_rumour" event.
+  - journal.gd: keeps each Barrow's rumour once (journal.json "rumours", old files load clean) and toasts the
+    villager's words + "noted in your Journal" the first time.
+  - tests/test_rumours.gd: direction/distance words, points at the right Barrow (50 blocks north reads "to the
+    south, not far"), deterministic per seed, nearest() never skips a closer one, journal dedupe + save/load.
+  Alex: the trade panel could show data.rumour as one italic line under the title, and the journal screen
+  could list rumours under the "Below" chapter once M3 adds it. Both are ui/, so yours. Mike: fun pass when
+  it's merged: does the line make you want to go look?
