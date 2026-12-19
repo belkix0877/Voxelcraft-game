@@ -114,3 +114,36 @@ func test_trade_panel_shows_rumour() -> String:
 	if not ok: return "the rumour isn't the trade screen's first line"
 	if not none: return "a villager with nothing to say still shows a rumour line"
 	return ""
+
+## the map: each rumour is a search circle in the Overworld (none elsewhere), and the pointer finds it
+func test_map_search_circle() -> String:
+	var gd := GDScript.new()
+	gd.source_code = "extends Node\nvar dims\nvar journal\nvar player = null\nvar survival = null\nvar world = null\n"
+	gd.reload()
+	var m: Node = Node.new()
+	m.set_script(gd)
+	var j = JournalScript.new()
+	j.note_rumour({"text": "They say an old barrow lies to the west.", "x": -300, "z": 40, "hx": -280, "hz": 30, "hr": 50, "rx": -1, "rz": 0})
+	m.journal = j
+	m.dims = {"dim": Dims.OVER}
+	var nav := Navigation.new()
+	nav.main = m
+	var rings: Array[Dictionary] = nav.rumour_rings()
+	var ms: Control = load("res://ui/map_screen.gd").new()
+	ms.nav = nav
+	ms.canvas.size = Vector2(800, 600)
+	ms.center = Vector2(-280, 30)
+	ms.scale_px = 2.0
+	var inside: Dictionary = ms.ring_at(ms.to_canvas(Vector2(-250, 50)))
+	var outside: Dictionary = ms.ring_at(ms.to_canvas(Vector2(-200, 30)))
+	m.dims = {"dim": Dims.EMBER}
+	var elsewhere: Array[Dictionary] = nav.rumour_rings()
+	ms.free(); nav.free(); j.free(); m.free()
+	if rings.size() != 1: return "%d circles for one rumour" % rings.size()
+	if Vector2(rings[0].centre) != Vector2(-280, 30) or float(rings[0].r) != 50.0: return "the circle is at %s r %s" % [rings[0].centre, rings[0].r]
+	if inside.is_empty() or not String(inside.text).contains("west"): return "the pointer inside the circle didn't find it"
+	if not outside.is_empty(): return "the pointer 80 blocks off still found the circle"
+	if not elsewhere.is_empty(): return "rumour circles show outside the Overworld"
+	var src := FileAccess.get_file_as_string("res://ui/map_screen.gd")
+	if src.find("_rumour_ring(") < 0: return "the map doesn't draw the circles"
+	return ""

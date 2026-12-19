@@ -1,7 +1,8 @@
 extends Control
 ## The map screen (stage 4b; M, or View on a controller). The world keeps running behind it, as with the
 ## inventory. Left: everything you've explored in this dimension (WorldMap's regions), with your waypoints,
-## the death point, the spawn and you. Right: the waypoint list.
+## the death point, the spawn, you, and a search circle for each Barrow a villager told you about (hover it
+## for their words). Right: the waypoint list.
 ##   mouse: drag to move, wheel to zoom (around the pointer), right-click to drop a waypoint there,
 ##          double-click to go there (creative only)
 ##   controller: the virtual pointer (left stick), A drag, X waypoint, Y back to you, LB/RB or the right
@@ -45,6 +46,7 @@ var _opened_frame := -1
 var _redraw_t := 0.0
 var _rows_dirty := true
 var _hover := {}
+var _hover_ring := {}              # the rumour circle under the pointer (rumour_rings()), when no marker is
 
 func _init() -> void:
 	name = "MapScreen"
@@ -302,8 +304,23 @@ func _update_readout(at: Vector2) -> void:
 	var w := to_world(at)
 	readout.text = "%d, %d" % [floori(w.x), floori(w.y)]
 	_hover = marker_at(at)
+	var was: Dictionary = _hover_ring
+	_hover_ring = {} if not _hover.is_empty() else ring_at(at)
 	if not _hover.is_empty():
 		readout.text += "   %s · %s away" % [String(_hover.name), Compass.distance_text(Vector3(_hover.pos).distance_to(nav.player_pos()))]
+	elif not _hover_ring.is_empty():
+		readout.text += "   A Barrow is somewhere in this circle"
+	if was != _hover_ring:
+		canvas.queue_redraw()
+
+## the rumour circle a canvas point is inside (the smallest, if they overlap), or {}
+func ring_at(at: Vector2) -> Dictionary:
+	var best := {}
+	var w := to_world(at)
+	for r: Dictionary in nav.rumour_rings():
+		if w.distance_to(r.centre) <= float(r.r) and (best.is_empty() or float(r.r) < float(best.r)):
+			best = r
+	return best
 
 ## the marker drawn under a canvas point, or {}
 func marker_at(at: Vector2) -> Dictionary:
@@ -483,10 +500,13 @@ class MapCanvas extends Control:
 				draw_texture_rect(tex, r, false)
 		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
 		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
+		# rumours: a soft search circle for each Barrow a villager told you about
+		var font := UITheme.font_bold()
+		for ring: Dictionary in nav.rumour_rings():
+			_rumour_ring(s, ring, font, ring == s._hover_ring)
 		# markers, then you
 		var you := nav.player_pos()
 		var sc := clampf(0.8 + s.scale_px * 0.12, 0.85, 1.35)
-		var font := UITheme.font_bold()
 		for m: Dictionary in nav.markers(true):
 			var at: Vector2 = s.to_canvas(Vector2(m.pos.x, m.pos.z))
 			if not area.grow(20).has_point(at):
@@ -514,6 +534,28 @@ class MapCanvas extends Control:
 		draw_colored_polygon(PackedVector2Array([np + Vector2(0, -12), np + Vector2(5, 2), np + Vector2(-5, 2)]), UITheme.OCHRE)
 		draw_colored_polygon(PackedVector2Array([np + Vector2(0, 12), np + Vector2(5, 2), np + Vector2(-5, 2)]), UITheme.BONE_DIM)
 		draw_string(font, np + Vector2(-5, -15), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.OCHRE)
+
+	## one rumour: a faint ochre disc with a dashed rim, a "?" in the middle, and the villager's words on hover
+	func _rumour_ring(s, ring: Dictionary, font: Font, hot: bool) -> void:
+		var c: Vector2 = s.to_canvas(ring.centre)
+		var rad: float = float(ring.r) * s.scale_px
+		if not Rect2(Vector2.ZERO, size).grow(rad).has_point(c) or rad < 3.0:
+			return
+		draw_circle(c, rad, Color(UITheme.OCHRE, 0.16 if hot else 0.09))
+		var n := clampi(int(rad * 0.35), 16, 96)          # dashes round the rim
+		var rim := Color(UITheme.OCHRE, 0.9 if hot else 0.6)
+		for i in n:
+			var a0 := TAU * float(i) / float(n)
+			draw_arc(c, rad, a0, a0 + TAU / float(n) * 0.55, 4, rim, 2.0 if hot else 1.5, true)
+		if rad >= 10.0:
+			draw_string_outline(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(UITheme.INK, 0.8))
+			draw_string(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UITheme.OCHRE)
+		if hot:
+			var txt := "\u201c%s\u201d" % String(ring.text)
+			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			var tp := Vector2(clampf(c.x - w * 0.5, 8.0, maxf(8.0, size.x - w - 8.0)), clampf(c.y - rad - 10.0, 22.0, size.y - 8.0))
+			draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(UITheme.INK, 0.9))
+			draw_string(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UITheme.BONE)
 
 	func _grid(s, step: float) -> void:
 		var tl: Vector2 = s.to_world(Vector2.ZERO)

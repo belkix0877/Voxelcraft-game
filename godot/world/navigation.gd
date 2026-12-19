@@ -77,6 +77,18 @@ func spawn_marker() -> Dictionary:
 	var bed: bool = main.world != null and main.world.get_block(floori(sp.x), floori(sp.y) - 1, floori(sp.z)) == Blocks.BED
 	return {"pos": sp, "bed": bed}
 
+## the Barrow rumours villagers told you, as search circles on the map (Overworld only):
+## [{centre: Vector2 (x, z), r: float (blocks), text}]. The Barrow is somewhere inside, not at the middle.
+func rumour_rings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if dim() != Dims.OVER or main == null or main.journal == null:
+		return out
+	for k in main.journal.rumours:
+		var r: Dictionary = main.journal.rumours[k]
+		out.append({"centre": Vector2(int(r.get("hx", 0)), int(r.get("hz", 0))), "r": float(r.get("hr", 50)),
+			"text": String(r.get("text", ""))})
+	return out
+
 ## everything to draw in this dimension: [{kind: "waypoint"/"death"/"spawn", name, color, pos: Vector3, id}]
 ## (pos is the middle of the block, at its feet). Hidden waypoints are left out unless `all`.
 func markers(all := false) -> Array[Dictionary]:

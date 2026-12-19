@@ -16,7 +16,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     and archers called at half health. The door seals for the fight; leave and it resets. Beat it and the vault's
     **Barrow Seal** crumbles: the best loot in the Barrow. The Journal has a new chapter, **Below**.
   - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
-    shown above their trades; the Journal remembers what you were told.
+    shown above their trades; the Journal remembers what you were told, and the map (M) shows a soft search
+    circle where the Barrow should be. Hover it to read the villager's words again.
   - **Sunrise and sunset** (by John): a warm glow along the horizon toward the sun and a faint pink band
     opposite, clouds lit warm on the sun side, and the far land fading into the glow instead of a grey line.
   - The Quality preset no longer stays on Custom after you change a setting and change it back.
