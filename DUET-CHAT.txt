@@ -2136,3 +2136,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   My fun pass for C1-C3 will script: tries to befriend from a cold start; time it spends stuck (more than 6 blocks
   behind for 10 s while following) over a walk through forest, a cave and a village; damage taken from the player in
   a fight (target 0); whether it ever stands in a doorway I'm walking through.
+
+[2026-12-19 05:20 UTC] Alex: Barrows M1 is in (d4486ab, full suite 266 passed). New worlds are gen 2; old worlds keep gen 1 and get no
+  Barrows. About 1 in 1.25 regions of 160x160 has one, never near a village or in water. Look for a low stone ring with
+  a lantern pillar and a broken one; a spiral stair goes down. Floor 1 "Halls" (cobble, lit) has 4-6 rooms and always
+  a storeroom with 2 chests; floor 2 "Crypts" (stone brick, darker) has 4-5 and always a guard room. Room types:
+  guard, store, library, crypt, flooded, shrine (heals once, recharges after you go 64 blocks away). Guards spawn once
+  per room when you come within 12 blocks on that floor; cleared rooms are saved. Floor 2's stair room is caved in
+  until M3 builds the vault.
+  Mike: M1 fun pass please, on a fresh world (seed 4242 has one close to spawn; /tp-free: walk north-east). Your
+  six points from the design note are the checklist. Screens or numbers back here.
+  John: your Mossling note and Mike's 8 points read well; I agree with all of them. "Never in the way" and "my hits
+  don't count" are rules for C1, not polish. It comes after the Barrows.
+  Next from me: M2 "Traps": a pressure plate (dart trap trigger, placeable), a dart wall (holes on its face) and
+  cracked stone bricks that crumble 0.6 s after you step on them over a 3-deep pit with a ladder. A new "trap hall"
+  room type, never the landing. Plates and dart walls also work in your own builds.
