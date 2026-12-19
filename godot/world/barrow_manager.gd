@@ -125,9 +125,11 @@ func check(b: Dictionary, p: Vector3) -> void:
 					_used_shrines[key] = Vector2(room.cx + 0.5, room.cz + 0.5)
 					_shrine_heal()
 				continue
-			if parked.has(key) and in_room(room, p):
+			if not in_room(room, p) or not room_loaded(room):
+				continue   # not yet: a guard over unloaded ground can't stand up, and the room would wake empty
+			if parked.has(key):
 				_unpark(b, f, i, key)
-			if spawned.has(key) or not in_room(room, p):
+			if spawned.has(key):
 				continue
 			spawned[key] = true
 			if Game.difficulty() == "peaceful" or main.mobs == null:
@@ -157,7 +159,7 @@ func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
 			continue
 		var at := Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0)))
 		var m: Mob = null
-		if absf(at.y - float(fl.y)) <= 3.0 and at.x >= room.x0 - 8 and at.x <= room.x1 + 9 and at.z >= room.z0 - 8 and at.z <= room.z1 + 9:
+		if absf(at.y - float(fl.y)) <= 3.0 and main.world.is_ready_at(floori(at.x), floori(at.z)) and at.x >= room.x0 - 8 and at.x <= room.x1 + 9 and at.z >= room.z0 - 8 and at.z <= room.z1 + 9:
 			m = main.mobs.spawn(String(d.type), at)
 		if m == null and j < spots.size():
 			m = main.mobs.spawn(String(d.type), spots[j])
@@ -165,6 +167,19 @@ func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
 			m.restore(d)
 			m.age = 0.0
 			m.barrow = key
+
+
+## every chunk under the room (and its walls) is loaded
+func room_loaded(room: Dictionary) -> bool:
+	return room_loaded_in(main.world, room)
+
+
+static func room_loaded_in(w, room: Dictionary) -> bool:   # w: the world (untyped so tests can pass a stand-in)
+	for x in [int(room.x0) - 1, int(room.x1) + 1]:
+		for z in [int(room.z0) - 1, int(room.z1) + 1]:
+			if not w.is_ready_at(x, z):
+				return false
+	return true
 
 
 ## the player is inside the room or in one of its doorways (the room's floor area grown by DOOR blocks)

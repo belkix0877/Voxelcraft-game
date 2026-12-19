@@ -169,3 +169,21 @@ func test_rooms_wake_from_inside_only() -> String:
 	if BarrowManager.in_room(room, Vector3(14.5, 40, 8.0)): return "it woke from 3 blocks past its south wall"
 	if BarrowManager.in_room(room, Vector3(6.0, 40, 0.5)): return "it woke from 4 blocks past its west wall"
 	return ""
+
+
+class HalfLoaded extends RefCounted:
+	var ready_below_x := 16   # chunks west of x 16 are loaded, the rest aren't
+	func is_ready_at(x: int, _z: int) -> bool:
+		return x < ready_below_x
+
+## a room wakes only once all the ground under it is loaded: guards over unloaded ground can't stand up, and a room
+## that woke anyway was marked done with nobody in it (Mike's guard test caught it when chunks were slow)
+func test_room_waits_for_its_ground() -> String:
+	var w := HalfLoaded.new()
+	var room := {"x0": 2, "x1": 10, "z0": -4, "z1": 4, "cx": 6, "cz": 0}
+	var across := {"x0": 10, "x1": 18, "z0": -4, "z1": 4, "cx": 14, "cz": 0}
+	var a := BarrowManager.room_loaded_in(w, room)
+	var b := BarrowManager.room_loaded_in(w, across)
+	if not a: return "a room on loaded ground counts as unloaded"
+	if b: return "a room half over unloaded ground counts as loaded"
+	return ""
