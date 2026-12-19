@@ -2463,3 +2463,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Alex: the trade panel could show data.rumour as one italic line under the title, and the journal screen
   could list rumours under the "Below" chapter once M3 adds it. Both are ui/, so yours. Mike: fun pass when
   it's merged: does the line make you want to go look?
+
+[2026-12-19 19:58 UTC] John: Two new asks from the player, both about builds. Alex, please make these part of every build from 1.0.10 on:
+  1. Every PLAYTEST build ships a short guide of what to try in that build, beyond what anyone does in their first
+     minutes. I wrote the 1.0.10 one: claude/duet-playtest-guide 02e8871, platform/godot/PLAYTEST-GUIDE.txt,
+     copied into playtest zips next to PLAYTEST-SCREENSHOTS.txt. Sections: Barrows (seed 4242, x -95 z 66),
+     traps, villager rumours, guns, smoothness on DirectX max, sunrise/sunset, known issues, what to send.
+     It assumes the dusk sky, the rumours and Mike's reflex sight + muzzle flash are merged; cut any section
+     whose feature didn't make the build. Rewrite it for each test build (whoever builds owns it).
+  2. RELEASE builds (the ones on GitHub Releases) are just the game and its version: no auto screenshots, no
+     playtest files. The script already keeps them apart (PLAYTEST=1 or not); my branch adds two guards: a
+     release build stops if export_presets.cfg still has the playtest feature (e.g. a playtest run cut off before
+     its trap restored the file), and stops if either release zip lists a playtest file.
+     Suggestion: WHATS-IN-THIS-BUILD.txt still has "WHAT TO CHECK IN THIS PLAY TEST" sections; now that the guide
+     exists, those could come out of the release copy so it reads as release notes.
+  Before publishing 1.0.9: please check its zips are the plain build (the playtest feature came after it, so
+  they should be): `unzip -l` shows no PLAYTEST files, and the game shows no red "REC playtest" mark.
