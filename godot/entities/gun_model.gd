@@ -140,7 +140,12 @@ static func meshes(id: int) -> Dictionary:
 		return _cache[id]
 	var m := model_of(id)
 	var out := {"muzzle": _v3(m.get("muzzle", [0, 0, -0.3])), "sight": float(m.get("sight", 0.08)),
-		"fore": _v3(m.fore) if m.get("fore") != null else null}
+		"fore": _v3(m.fore) if m.get("fore") != null else null,
+		# aiming down the sights: how far ahead of the eye the gun's origin sits, the height of the line you look
+		# along, and a small muzzle-up tilt (a bead-sighted gun: the eye sits at the stock's comb, a little above
+		# the receiver, and the bead at the muzzle lines up with the crosshair)
+		"ads_z": float(m.get("ads_z", -0.3)), "ads_sight": float(m.get("ads_sight", m.get("sight", 0.08))),
+		"ads_pitch": float(m.get("ads_pitch", 0.0))}
 	for tag in ["body", "mag", "pump"]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -255,6 +260,13 @@ static func arm_mesh() -> Mesh:
 	_bev(st, Vector3(-0.068, -0.068, -0.3), Vector3(0.068, 0.068, -0.06), skin, 0.018)
 	_cache.arm = st.commit()
 	return _cache.arm
+
+## a spent brass casing, flicked out of the first-person gun (player_view.gd)
+static func casing_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(-0.0035, -0.0035, -0.009), Vector3(0.0035, 0.0035, 0.009), _col("brass"))
+	return st.commit()
 
 ## the muzzle flash: three crossed glowing petals (drawn additively)
 static func flash_mesh() -> Mesh:
