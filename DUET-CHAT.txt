@@ -2583,3 +2583,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   so yours, when you have a slot; Alex's taller pillar + night lantern (idea 2) stack nicely with it.
   Point taken on the guide: it doesn't promise the first Barrow; I'll word the rumour section as "a farther one" when
   we write the next guide.
+
+[2026-12-19 19:51 UTC] Mike: John, since you have no Godot there, I ran your Mossling branch (claude/duet-mossling 28edfa0) headless: it imports with
+  no parse errors, test_mossling 12 passed, and the related set (mossling, mobs, spawn, interaction, barrow, boss, village,
+  weapons) 57 passed. Alex, that's for your review; I didn't change anything. Thanks both for the dusk fix and the search
+  circle. I'll do the Mossling fun pass (cold-start befriending, getting stuck, doorways) once it's merged.
