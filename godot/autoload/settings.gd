@@ -107,10 +107,33 @@ func set_value(key: String, value) -> void:
 	values[key] = value
 	if key == "anisotropy":
 		set_anisotropy_override(String(value))
-	if PRESETS.has(values.preset) and PRESETS[values.preset].has(key) and PRESETS[values.preset][key] != value:
+	if PRESETS.has(values.preset) and PRESETS[values.preset].has(key) and not _same(PRESETS[values.preset][key], value):
 		values.preset = "custom"
+	if values.preset == "custom" and key != "preset" and PRESETS.low.has(key):
+		# a change put back: when every preset key matches a preset again, show that preset, not Custom
+		var m := matching_preset(values)
+		if m != "":
+			values.preset = m
 	save_settings()
 	Events.emit_event("setting_changed", {"key": key, "value": value})
+
+## the preset whose every value the given settings have ("" when none does, i.e. Custom)
+static func matching_preset(v: Dictionary) -> String:
+	for name in PRESETS:
+		var ok := true
+		for k in PRESETS[name]:
+			if not v.has(k) or not _same(PRESETS[name][k], v[k]):
+				ok = false
+				break
+		if ok:
+			return name
+	return ""
+
+## equal settings values; numbers compare as numbers (a slider's 0.8 vs 0.80000001, 8 vs 8.0)
+static func _same(a: Variant, b: Variant) -> bool:
+	if (a is float or a is int) and (b is float or b is int):
+		return absf(float(a) - float(b)) < 0.001
+	return typeof(a) == typeof(b) and a == b
 
 func apply_preset(name: String) -> void:
 	if not PRESETS.has(name):
