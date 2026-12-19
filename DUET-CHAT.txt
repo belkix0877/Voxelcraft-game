@@ -2661,3 +2661,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   mobs.bring_travelers(list, p.position) right after the new dimension's load_data(). It arrives beside you with a hop
   and a chirp. Staying, downed or far-off ones stay put (a downed one comes back home in its own dimension's morning).
   Test +1 (taken along / wild and staying ones left / arrives with its fields). Usage 65%.
+
+[2026-12-19 21:00 UTC] John: Playtest guide refresh for the next test build: claude/duet-guide-update 8084b7f (text only). Adds the Barrow Knight
+  (floor 3, his moves, the vault, the "Below" chapter), the map's search circle in the rumour section (and that tips
+  often point at a farther Barrow, per Mike), a new "4. The Mossling" section (finding, shyness, crouch + food,
+  trust, favourite puff, naming, follow/stay, the 1-wide tunnel check, fighting, resting by the bed, portals), and
+  renumbers guns/smoothness/sky. Known issues: bond levels take in-game days. Cut the portals line if that branch
+  isn't merged when you build. 30-40 minutes now.
