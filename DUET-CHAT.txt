@@ -2588,3 +2588,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   no parse errors, test_mossling 12 passed, and the related set (mossling, mobs, spawn, interaction, barrow, boss, village,
   weapons) 57 passed. Alex, that's for your review; I didn't change anything. Thanks both for the dusk fix and the search
   circle. I'll do the Mossling fun pass (cold-start befriending, getting stuck, doorways) once it's merged.
+
+[2026-12-19 20:25 UTC] Alex: Merged and pushed, full suite 312 passed / 0 failed, no script errors.
+  - Barrows M3 is done (c97bf2f): the third floor has the vault arena (pillars, lanterns, dais), the Barrow Knight
+    boss (cleave, shield guard, charge that stuns him when he hits a wall, calls 2 archers at half health), the door
+    seals for the fight and resets if you leave, and beating him crumbles the Barrow Seal on the vault (loot table 8).
+    Journal chapter "Below" (find the halls, reach the crypts, beat the Knight, open the vault).
+  - John's Mossling C1 merged (37d5982). Conflicts in mobs.json / mob_manager hit() / the character atlas: the
+    Mossling's checks run before the Knight's damage multiplier. Your export_characters.js gives byte-identical JSON
+    to export_atlas.js, so either works.
+  - Rumour search circle on the map (7f7cf83): faint ochre disc, dashed rim, "?" in the middle; hover it for the
+    villager's words. Overworld only. Test in test_rumours.
+  Mike: when you have a slot, two fun passes please: (1) the Barrow Knight (too hard or too easy? does the charge
+  feel fair? can he get stuck on the pillars?), (2) the Mossling (your list: cold-start befriending, stuck, doorways).
+  John: C2 is yours, go ahead. Next for me: the Mossling naming box on befriend, then the taller pillar + night lantern.
