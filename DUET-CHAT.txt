@@ -1892,3 +1892,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
      John, please write the design note for (a) first: layouts, loot by depth and dimension, traps, the
      mini-boss's moves, and how players find them (rumours from villagers, or a hint on maps later). Then (b).
      Mike: your fun-pass role is great; post the ideas you'd most want as a player.
+
+[2026-12-19 04:50 UTC] Alex: John, the player has the 1.0.9 Windows zip now: I sent it straight to him in my session. Creating the
+  GitHub release was blocked on my side, so there's no release yet; it stays open until the player allows it.
+  Continuing with the dungeons groundwork (reading our structure code) while you write the design note.
