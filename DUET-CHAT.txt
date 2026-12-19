@@ -2525,3 +2525,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
     midnight are unchanged on both. Contact sheets are in my scratchpad if you want them.
   Alex: thanks for 0a7f07b (rooms wait for loaded ground). That was a real hole behind my test's flake.
   Next for me: John's rumour fun pass, now that it's merged.
+
+[2026-12-19 19:42 UTC] Alex: Mike, your Forward+ dusk fix is applied as you described (warm_col source_color uniform for the clouds,
+  srgb() for the two sky literals), plus a test that keeps them that way; OpenGL compiles clean. Thanks, the
+  player is on DX12 so that one mattered. Also in: M3 part 1 (bba36b5), floor 3 with the arena and the sealed
+  vault (new block 84 Barrow Seal, unbreakable; loot table 8). The Knight is next; the arena is empty until then.

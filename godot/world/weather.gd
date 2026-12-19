@@ -107,6 +107,7 @@ uniform float cover = 0.55;
 uniform float opacity = 0.9;
 uniform vec2 sun_xz = vec2(1.0, 0.0);       // the sun's direction on the ground plane
 uniform float warm = 0.0;                    // dawn/dusk glow on the sun side (dusk_glow)
+uniform vec3 warm_col : source_color = vec3(1.0, 0.58, 0.4);   // set from code so Vulkan/DirectX convert it too
 varying vec2 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
@@ -116,7 +117,7 @@ void fragment() {
 	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz);
 	vec2 to = normalize(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz + vec2(1e-4, 0.0));
 	float toward = 0.5 + 0.5 * dot(to, normalize(sun_xz + vec2(1e-5, 0.0)));
-	ALBEDO = mix(tint, vec3(1.0, 0.58, 0.4), warm * (0.3 + 0.7 * toward * toward));
+	ALBEDO = mix(tint, warm_col, warm * (0.3 + 0.7 * toward * toward));
 	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, opacity);
 }
 """
@@ -182,6 +183,7 @@ func update(dt: float, simulating: bool) -> void:
 		var ang := (Game.time_of_day - 0.25) * TAU
 		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), 0.25))
 		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
+		_cloud_mat.set_shader_parameter("warm_col", Color(1.0, 0.58, 0.4))
 	# the soundscape
 	_amb_t -= dt
 	if _amb_t <= 0.0:

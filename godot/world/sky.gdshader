@@ -54,6 +54,10 @@ float stars(vec3 d, float t) {
 // the Mac. There the colours are linearised here and the result turned back at the end.
 global uniform bool opengl_srgb;
 
+// a colour written here as sRGB, to linear on every renderer (lin() only converts where the renderer needs it,
+// but literals are taken as linear on Vulkan/DirectX, so dusk came out pale there: Mike's Forward+ check)
+vec3 srgb(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+
 vec3 lin(vec3 c) {
 	return opengl_srgb ? pow(max(c, vec3(0.0)), vec3(2.2)) : c;
 }
@@ -94,8 +98,8 @@ void sky() {
 				float toward = pow(0.5 + 0.5 * az, 3.0);
 				float away = pow(0.5 - 0.5 * az, 3.0);
 				vec3 warm = mix(vec3(1.0, 0.42, 0.16), vec3(1.0, 0.62, 0.38), clamp(d.y * 4.0, 0.0, 1.0));
-				col += lin(warm) * band * toward * low * 0.55 * sun_alpha;
-				col += lin(vec3(0.85, 0.55, 0.65)) * band * away * low * 0.12 * sun_alpha;
+				col += srgb(warm) * band * toward * low * 0.55 * sun_alpha;
+				col += srgb(vec3(0.85, 0.55, 0.65)) * band * away * low * 0.12 * sun_alpha;
 			}
 			float a = acos(clamp(dot(d, sun_dir), -1.0, 1.0));
 			float disc = smoothstep(SUN_R, SUN_R * 0.86, a);
