@@ -569,6 +569,17 @@ func come_back() -> void:
 	stay_at = spot
 	Events.emit_event("toast", {"text": "%s is back by your bed" % pet_name})
 
+## goes through a portal with you: befriended, following, not downed, within 8 blocks
+func travels_with(feet: Vector3) -> bool:
+	return owned and following and not downed and body.pos.distance_to(feet) < 8.0
+
+## just came through a portal with you: perks up and looks around
+func arrived() -> void:
+	stay_at = body.pos
+	_hop = 1.0
+	body.vel.y = 3.5
+	_chirp(1.2, 0.5)
+
 ## nothing to hit while it's dug in
 func hit_boxes() -> Array:
 	return [] if downed else super.hit_boxes()

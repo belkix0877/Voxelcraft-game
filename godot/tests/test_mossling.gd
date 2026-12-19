@@ -454,6 +454,26 @@ func test_growls_at_a_trap() -> String:
 	if not toast: return "no toast the first time"
 	return ""
 
+func test_goes_through_portals_with_you() -> String:
+	_reset()
+	var m := _befriended(2, 0)
+	m.pet_name = "Fern"
+	var far := _moss(9, 9)         # a wild one farther off
+	var staying := _moss(-2, 0)
+	var list := mm.take_travelers(player.position)
+	if list.size() != 1 or mm.mobs.has(m): return "the following companion wasn't taken along (%d)" % list.size()
+	if not mm.mobs.has(staying) or not mm.mobs.has(far): return "a wild one was taken along"
+	mm.bring_travelers(list, _at(-5, 5))
+	var back: Mossling = null
+	for x in mm.mobs:
+		if x.get("pet_name") == "Fern":
+			back = x as Mossling
+	if back == null: return "it didn't arrive"
+	if not back.owned or back.trust != 100 or back.body.pos.distance_to(_at(-5, 5)) > 0.6: return "it arrived wrong: %s" % back.save()
+	back.following = false
+	if not mm.take_travelers(player.position).is_empty(): return "a staying companion came along"
+	return ""
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()

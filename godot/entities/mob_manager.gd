@@ -464,6 +464,28 @@ func load_data(data: Array) -> void:
 		if m != null:
 			m.restore(d)
 
+## a portal trip: creatures that go with you (a following Mossling within 8 blocks) are taken out before the
+## old dimension saves (dimensions.gd), as save dicts
+func take_travelers(feet: Vector3) -> Array:
+	var out := []
+	for m in mobs.duplicate():
+		if m.alive() and m.has_method("travels_with") and m.travels_with(feet):
+			out.append(m.save())
+			remove(m)
+	return out
+
+## ...and put back beside you once the new dimension has loaded
+func bring_travelers(list: Array, feet: Vector3) -> void:
+	for d in list:
+		if not d is Dictionary or not d.has("type"):
+			continue
+		var m := _spawn_saved(String(d.type), feet)
+		if m != null:
+			m.restore(d)
+			m.place(feet)
+			if m.has_method("arrived"):
+				m.arrived()
+
 ## like spawn(), but trusts the saved spot (its chunk may not be loaded yet)
 func _spawn_saved(type: String, pos: Vector3) -> Mob:
 	var d: Dictionary = defs().get(type, {})

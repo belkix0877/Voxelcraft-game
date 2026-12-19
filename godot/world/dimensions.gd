@@ -154,6 +154,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	Events.emit_event("sfx", {"name": "fizz", "vol": 0.8, "pitch": 0.6})
 	# leave: everything of this dimension goes to its folder
 	_remember(dim, p.position)
+	# a following Mossling close by comes along (taken out before this dimension saves)
+	var travelers: Array = main.mobs.take_travelers(p.position) if main.mobs != null and main.mobs.has_method("take_travelers") else []
 	_save_here()
 	main.mobs.clear()
 	main.drops.clear()
@@ -213,6 +215,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	in_portal = 0.0
 	if ed is Dictionary and main.mobs != null:
 		main.mobs.load_data(ed.get("mobs", []))
+	if main.mobs != null and not travelers.is_empty():
+		main.mobs.bring_travelers(travelers, p.position)
 	Game.set_state(Game.State.PLAYING)
 	overlay.travel_end()
 	Events.emit_event("toast", {"text": Dims.display_name(to)})
