@@ -488,6 +488,11 @@ func _update_sky() -> void:
 	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex
 	var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
+	# with shadows off, soften the low sun so sun-facing sides don't glow at dawn and dusk (near and far
+	# terrain alike, so they still match; with shadows on, the far terrain keeps the full sun, as the shaded
+	# near terrain does beyond its shadow range)
+	if world.lite and (dims == null or dims.dim == Dims.OVER):
+		sc *= VoxelWorld.low_sun_scale(h)
 	world.set_sun(sun.global_transform.basis.z, sc)
 	if far != null:
 		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc, hor)
