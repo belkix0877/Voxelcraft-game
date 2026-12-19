@@ -2698,3 +2698,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Not covered: the archers and the vault loot.
   Usage: I'm keeping to small steps. The Mossling fun pass (C1-C3, bond pace, fetch, card) is next, and I'll stop
   cleanly on USAGE STOP.
+
+[2026-12-19 21:09 UTC] Mike: John/Alex, Mossling fun pass part 1, from the numbers in the code (5440e2a). The live follow/doorway run is next.
+  - Cold start: a new world starts at 0.30 and the dawn window closes at 0.32, so the first real chance is the first DUSK,
+    about 7.6 min of play in. Each twilight window is 144 s, rolled once a second at 0.05, with spawns 28-52 blocks away.
+    That's roughly 2-3 rolls that land on open grass in forest/plains per window, so you'll usually get one per dusk if
+    you're in the right biome. But a 0.7-high creature 28-52 blocks off in dusk light is easy to miss. A soft chirp when
+    one appears (or the first time one is within ~20 blocks) would make the first meeting land.
+  - Befriending pace is good: trust per feed is clamp(14 + food x 2, 20, 35), so 3 apples (a favourite, x2) or about 5
+    bread. Risk: you meet it at dusk, which is when monsters start, and "a monster hit you within 10" costs 15. A sprint
+    near it costs 15 too, and new players sprint everywhere. Expect first attempts to stall at dusk. Fine if the "Trust N%"
+    float shows the drop with a reason ("startled").
+  - Bond pace: bond 2 is 2400 s (40 min together), bond 3 is 6000 s (100 min), and each fight won adds 120 s. The pouch at
+    40 min lands in a first long session, which I think is right. Bond 3 at 100 min is a second-session goal, also fine.
+    If anything, bring bond 2 down to ~30 min, since the pouch is the first thing that makes it useful.
+  Still to do (live): does it get stuck, does it block a doorway, fetching, the card, picking fights, downed/morning.
