@@ -64,7 +64,7 @@ void light() {
 		// the curve takes the glow and the sun together (see terrain_common's sun_add)
 		vec3 g = glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		s = light_curve(g + s) - light_curve(g);
-		if (sun_additive) s = pow(max(s, vec3(0.0)), vec3(2.2));
+		if (sun_additive && LIGHT_IS_DIRECTIONAL) s = pow(max(s, vec3(0.0)), vec3(2.2));
 	}
 	DIFFUSE_LIGHT += s;
 }

@@ -23,6 +23,17 @@ func test_shaders_use_it() -> String:
 		if src.find("sun_additive") == src.rfind("sun_additive"): return "%s declares sun_additive but never uses it" % p
 	return ""
 
+func test_only_the_sun_is_linearised() -> String:
+	# the muzzle flash and bolt (omni lights, no shadows) stay in the base pass, so the flag needs LIGHT_IS_DIRECTIONAL
+	var common := FileAccess.get_file_as_string("res://world/terrain_common.gdshaderinc")
+	if common.find("(sun_additive && directional)") < 0: return "sun_add doesn't check the light is directional"
+	for p in ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader", "res://world/terrain_cutout_a2c.gdshader",
+			"res://world/water_common.gdshaderinc"]:
+		if FileAccess.get_file_as_string(p).find("LIGHT_IS_DIRECTIONAL") < 0: return "%s doesn't pass LIGHT_IS_DIRECTIONAL" % p
+	if FileAccess.get_file_as_string("res://entities/mob.gdshader").find("sun_additive && LIGHT_IS_DIRECTIONAL") < 0:
+		return "mob.gdshader linearises the flash and bolt too"
+	return ""
+
 func test_main_sets_it_with_the_shadows_setting() -> String:
 	var src := FileAccess.get_file_as_string("res://main.gd")
 	var at := src.find("\"shadows\":")

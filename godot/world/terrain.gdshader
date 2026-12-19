@@ -10,5 +10,5 @@ void fragment() {
 }
 
 void light() {
-	terrain_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, DIFFUSE_LIGHT);
+	terrain_light(NORMAL, LIGHT, LIGHT_COLOR, ATTENUATION, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, LIGHT_IS_DIRECTIONAL, DIFFUSE_LIGHT);
 }
