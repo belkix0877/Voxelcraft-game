@@ -70,6 +70,18 @@ func _run() -> void:
 			if sum < 3.0:
 				loose += 1
 	print("frames over 16.7 ms with under 3 ms in any system: %d; max_jobs %d; chunks %d" % [loose, main.world.max_jobs, main.world.chunks.size()])
+	var cross: Array = frames.filter(func(f): return f[1].has("world cross") and float(f[1]["world cross"]) > 0.0).map(func(f): return float(f[1]["world cross"]))
+	cross.sort()
+	if not cross.is_empty():
+		print("crossing frames: %d, world cross median %.2f ms, max %.2f ms" % [cross.size(), cross[cross.size() / 2], cross[cross.size() - 1]])
+	var farc: Array = frames.filter(func(f): return f[1].has("far")).map(func(f): return float(f[1]["far"]))
+	farc.sort()
+	print("far on crossing-ish frames: p99 %.2f ms, max %.2f ms" % [farc[int(farc.size() * 0.99)], farc[farc.size() - 1]])
+	for k in ["far mask", "far plan", "world apply"]:
+		var v: Array = frames.filter(func(f): return f[1].has(k)).map(func(f): return float(f[1][k]))
+		v.sort()
+		if not v.is_empty():
+			print("%s: p99 %.2f ms, max %.2f ms" % [k, v[int(v.size() * 0.99)], v[v.size() - 1]])
 	print("in slow frames (sum ms): ", ", ".join(ks.slice(0, 10).map(func(k): return "%s %.0f" % [k, tot[k]])))
 	frames.sort_custom(func(a, b): return a[0] > b[0])
 	for f in frames.slice(0, 8):

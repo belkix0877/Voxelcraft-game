@@ -79,11 +79,12 @@ func test_ring_builds_moves_and_clears() -> String:
 		far.update(focus, true)
 	var want := far._want.size()
 	if want == 0 or far.tiles.size() != want: return "built %d of %d tiles" % [far.tiles.size(), want]
-	var hole := float(world.render_distance - 1) * Blocks.CS
+	# the ring is planned round the player's 2 x 2 chunk cell (centre 16, 16 here), its hole a chunk smaller
+	var hole := float(world.render_distance - 2) * Blocks.CS
 	var outer := float(world.render_distance * Blocks.CS + int(FarTerrain.EXTRA.near))
 	for t: Vector2i in far.tiles:
 		var c := Vector2(t.x * FarTerrain.TILE + 32, t.y * FarTerrain.TILE + 32)
-		var d := c.distance_to(Vector2(8, 8))
+		var d := c.distance_to(Vector2(16, 16))
 		if d > outer + 46.0: return "tile %s past the ring (%.0f)" % [t, d]
 		if d + 46.0 < hole: return "tile %s hidden inside the loaded area" % t
 	if absf(far.reach() - outer) > 0.1: return "reach %.0f" % far.reach()

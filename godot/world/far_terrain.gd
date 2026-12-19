@@ -19,6 +19,7 @@ const SINK := 0.6
 const MAX_JOBS := 2
 const NEAR_STEP := 4
 const FAR_STEP := 8
+const MASK_PER_FRAME := 500
 const MASK := 64                   # chunk columns per side of the mask (the loaded area is at most 2·(24+3)+1)
 
 var world: VoxelWorld
@@ -27,6 +28,7 @@ var tiles := {}                    # Vector2i -> {"node": MeshInstance3D, "step"
 var _material: ShaderMaterial
 var _want: Array = []              # [dist², Vector2i, step], nearest first
 var _key := Vector4i(1 << 30, 0, 0, 0)
+var _scan := true                  # the plan may still have tiles to start
 var _building := {}                # Vector2i -> step being built
 var _jobs := 0
 var _tasks := {}
@@ -38,6 +40,10 @@ var _mask_img: Image
 var _mask_tex: ImageTexture
 var _mask_sig := -1                # a cheap signature of the meshed set the mask was built from
 var _mask_wait := 0
+var _pass_keys: Array = []         # a mask pass in progress: the chunks to look at, how far it got, what it found
+var _pass_i := 0
+var _pass_cells := PackedInt32Array()
+var _pass_sig := 0
 var _mask_shown := -1               # world.shown_version the mask was last checked against
 var _mask_origin := Vector2i(1 << 30, 0)
 
@@ -83,34 +89,49 @@ func update(focus: Vector3, overworld: bool) -> void:
 	var rd := world.render_distance
 	var pcx := floori(focus.x / Blocks.CS)
 	var pcz := floori(focus.z / Blocks.CS)
-	var centre := Vector2(pcx * Blocks.CS + 8, pcz * Blocks.CS + 8)
-	var hole := float(rd - 1) * Blocks.CS
+	# the ring is planned round 2 x 2 chunk cells, so walking re-plans it every other chunk crossing at most (a
+	# plan is ~700 tiles); the hole is a chunk smaller to make up for the centre being up to a chunk off
+	var qx := floori(pcx / 2.0)
+	var qz := floori(pcz / 2.0)
+	var centre := Vector2(qx * 2 * Blocks.CS + Blocks.CS, qz * 2 * Blocks.CS + Blocks.CS)
+	var hole := float(rd - 2) * Blocks.CS
+	var tm := Perf.start()
 	_update_mask(pcx, pcz)
-	var key := Vector4i(pcx, pcz, rd, int(EXTRA[mode]))
+	Perf.add("far mask", tm)
+	var key := Vector4i(qx, qz, rd, int(EXTRA[mode]))
 	if key != _key:
 		_key = key
+		tm = Perf.start()
 		_plan(centre, hole, float(rd * Blocks.CS + int(EXTRA[mode])), float(rd * Blocks.CS + 96))
+		Perf.add("far plan", tm)
+		_scan = true
 	if _tasks.size() > 32:
 		for id in _tasks.keys():
 			if WorkerThreadPool.is_task_completed(id):
 				WorkerThreadPool.wait_for_task_completion(id)
 				_tasks.erase(id)
-	for w in _want:
-		if _jobs >= MAX_JOBS:
-			break
-		var t: Vector2i = w[1]
-		var step: int = w[2]
-		if _building.has(t):
-			continue
-		var have = tiles.get(t)
-		if have != null and int(have.step) == step:
-			continue
-		_start(t, step)
+	# tiles still to build (once a plan is all built or building, nothing new comes until the next plan)
+	if _scan:
+		var full := false
+		for w in _want:
+			if _jobs >= MAX_JOBS:
+				full = true
+				break
+			var t: Vector2i = w[1]
+			var step: int = w[2]
+			if _building.has(t):
+				continue
+			var have = tiles.get(t)
+			if have != null and int(have.step) == step:
+				continue
+			_start(t, step)
+		_scan = full
 
 ## which tiles the ring needs, nearest first; frees the ones it no longer needs
 func _plan(c: Vector2, hole: float, outer: float, near_edge: float) -> void:
 	_want.clear()
 	var needed := {}
+	var buckets: Array = []
 	var t0 := Vector2i(floori((c.x - outer) / TILE), floori((c.y - outer) / TILE))
 	var t1 := Vector2i(floori((c.x + outer) / TILE), floori((c.y + outer) / TILE))
 	for tz in range(t0.y, t1.y + 1):
@@ -129,8 +150,13 @@ func _plan(c: Vector2, hole: float, outer: float, near_edge: float) -> void:
 			var t := Vector2i(tx, tz)
 			var step := NEAR_STEP if nearest < near_edge else FAR_STEP
 			needed[t] = true
-			_want.append([nearest, t, step])
-	_want.sort_custom(func(a, b): return a[0] < b[0])
+			var bi := int(nearest / Blocks.CS)
+			while buckets.size() <= bi:
+				buckets.append([])
+			buckets[bi].append([nearest, t, step])
+	# nearest first, by 16-block buckets (a sort with a comparison function cost milliseconds here)
+	for bk: Array in buckets:
+		_want.append_array(bk)
 	for t in tiles.keys():
 		if not needed.has(t):
 			(tiles[t].node as Node).queue_free()
@@ -256,36 +282,51 @@ func _apply_done(budget_ms: float) -> void:
 ## marks the chunk columns that have a real mesh, so the shader draws far terrain only where there is none.
 ## Checked every few frames; the texture is uploaded only when the set (or the player's chunk) changed.
 func _update_mask(pcx: int, pcz: int) -> void:
-	_mask_wait -= 1
-	if _mask_wait > 0:
-		return
-	_mask_wait = 4
-	var ox := pcx - MASK / 2
-	var oz := pcz - MASK / 2
-	# nothing drawn has changed and the window hasn't moved: skip the scan over every loaded chunk
-	if world.shown_version == _mask_shown and _mask_origin == Vector2i(ox, oz) and _mask_sig != -1:
-		return
-	_mask_shown = world.shown_version
-	_mask_origin = Vector2i(ox, oz)
-	var sig := (ox * 73856093) ^ (oz * 19349663)
-	var cells := PackedInt32Array()
-	for p in world.chunks:
-		var c: Chunk = world.chunks[p]
-		if not world.chunk_drawn(c):   # its own mesh, or the far-chunk region that holds it
-			continue
+	if _pass_keys.is_empty():
+		_mask_wait -= 1
+		if _mask_wait > 0:
+			return
+		_mask_wait = 4
+		var ox := pcx - MASK / 2
+		var oz := pcz - MASK / 2
+		# nothing drawn has changed and the window hasn't moved: no pass
+		if world.shown_version == _mask_shown and _mask_origin == Vector2i(ox, oz) and _mask_sig != -1:
+			return
+		_mask_shown = world.shown_version
+		_mask_origin = Vector2i(ox, oz)
+		_pass_keys = world.chunks.keys()
+		_pass_i = 0
+		_pass_cells = PackedInt32Array()
+		_pass_sig = (ox * 73856093) ^ (oz * 19349663)
+	# the pass looks at MASK_PER_FRAME chunks a frame: over every loaded chunk at once it took up to 9 ms, every
+	# few frames while chunks stream in (the play test's stutter). The mask trails by a few frames; far terrain
+	# sits a little lower than the real ground, so the overlap doesn't show.
+	var ox := _mask_origin.x
+	var oz := _mask_origin.y
+	var batched: Dictionary = world._region_of
+	var end := mini(_pass_i + MASK_PER_FRAME, _pass_keys.size())
+	for j in range(_pass_i, end):
+		var p: Vector2i = _pass_keys[j]
 		var x: int = p.x - ox
 		var z: int = p.y - oz
 		if x < 0 or z < 0 or x >= MASK or z >= MASK:
 			continue
+		var c: Chunk = world.chunks.get(p)   # (it may have unloaded since the pass began)
+		if c == null or c.node == null or not (c.node.visible or batched.has(p)):
+			continue
 		var i := z * MASK + x
-		cells.append(i)
-		sig = sig ^ ((i + 1) * 2654435761)
-	sig = sig ^ cells.size()
+		_pass_cells.append(i)
+		_pass_sig = _pass_sig ^ ((i + 1) * 2654435761)
+	_pass_i = end
+	if _pass_i < _pass_keys.size():
+		return
+	_pass_keys = []
+	var sig := _pass_sig ^ _pass_cells.size()
 	if sig == _mask_sig:
 		return
 	_mask_sig = sig
 	_mask_img.fill(Color(0, 0, 0))
-	for i in cells:
+	for i in _pass_cells:
 		_mask_img.set_pixel(i % MASK, i / MASK, Color(1, 0, 0))
 	_mask_tex.update(_mask_img)
 	_material.set_shader_parameter("mask_origin", Vector2(ox, oz))
@@ -307,6 +348,7 @@ func clear() -> void:
 		(tiles[t].node as Node).queue_free()
 	tiles.clear()
 	_mask_sig = -1
+	_pass_keys = []
 	_building.clear()
 	_want.clear()
 	_key = Vector4i(1 << 30, 0, 0, 0)

@@ -20,6 +20,8 @@ var kept := {}                     # Vector2i -> Chunk: player-edited chunks tha
 var shown_version := 0             # bumped whenever a chunk mesh appears, is hidden or shown, or goes away (far terrain's mask)
 var _urgent := {}                  # Vector2i -> Chunk: edited chunks waiting to remesh (so update() needn't scan every chunk)
 var _unload_t := 0
+var _unload_busy := {}             # Vector2i -> true: should unload, but a worker had it
+var _bands := {}                   # radii -> offsets near those circles (band_offsets)
 var render_distance := 8
 var max_jobs := 4
 var upload_budget_ms := 4.0
@@ -430,15 +432,21 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	var pcx := floori(focus.x / CS)
 	var pcz := floori(focus.z / CS)
 	var key := Vector3i(pcx, pcz, render_distance)
+	# one chunk over (walking, flying): only chunks near the edge circles can change, so the passes below visit a
+	# band of offsets round the new centre instead of every loaded chunk (2,600 at render distance 24: 15-25 ms
+	# a crossing in the play test's stutter). A jump (teleport, portal, new render distance) does full passes.
+	var step := key.z == _want_key.z and absi(key.x - _want_key.x) <= 1 and absi(key.y - _want_key.y) <= 1
 	_unload_t += 1
-	if key != _want_key or _unload_t > 60:
+	if key != _want_key:
+		_unload_far(pcx, pcz, step)
+	elif _unload_t > 60:
 		_unload_t = 0
-		_unload_far(pcx, pcz)
+		_unload_retry(pcx, pcz)
 	if key != _want_key:
 		var tc := Perf.start()
 		_want_key = key
-		_cull_range(pcx, pcz)
-		_refresh_far_lite()
+		_cull_range(pcx, pcz, step)
+		_refresh_far_lite(step)
 		want_offsets(render_distance + 1)
 		_want_centre = Vector2i(pcx, pcz)
 		Perf.add("world cross", tc)
@@ -496,30 +504,52 @@ func _neighbours_ready(cx: int, cz: int) -> bool:
 				return false
 	return true
 
-func _unload_far(pcx: int, pcz: int) -> void:
+func _unload_far(pcx: int, pcz: int, band := false) -> void:
 	var r := render_distance + 3
-	for p in chunks.keys():
-		if abs(p.x - pcx) > r or abs(p.y - pcz) > r:
-			var c: Chunk = chunks[p]
-			if c.stage == Chunk.Stage.GENERATING or c.meshing:
-				continue   # a worker still has it; try again later
-			if c.node:
-				c.node.queue_free()
-				c.node = null
-				shown_version += 1
-			chunks.erase(p)
-			_arrays.erase(p)
-			if _region_of.has(p):
-				_mark_region(_region_of[p])
-				_region_of.erase(p)
-			if save != null:
-				# edited chunks go to disk and are read back when they come into range again
-				if c.save_dirty:
-					save.save_chunk(c)
-			elif c.modified:
-				# keep the player's changes; the chunk is remeshed when it comes back into range
-				c.dirty = true; c.urgent = false; c.shown_seq = 0
-				kept[p] = c
+	if not band:
+		_unload_busy.clear()
+		for p in chunks.keys():
+			if abs(p.x - pcx) > r or abs(p.y - pcz) > r:
+				_unload_chunk(p)
+		return
+	# after a one-chunk move only the squares just outside the keep square can hold chunks to drop
+	for d in range(r + 1, r + 3):
+		for i in range(-d, d + 1):
+			for o: Vector2i in [Vector2i(i, -d), Vector2i(i, d), Vector2i(-d, i), Vector2i(d, i)]:
+				var p := Vector2i(pcx, pcz) + o
+				if chunks.has(p):
+					_unload_chunk(p)
+
+## chunks that were busy with a worker when they should have unloaded: tried again about once a second
+func _unload_retry(pcx: int, pcz: int) -> void:
+	var r := render_distance + 3
+	for p: Vector2i in _unload_busy.keys():
+		_unload_busy.erase(p)
+		if chunks.has(p) and (abs(p.x - pcx) > r or abs(p.y - pcz) > r):
+			_unload_chunk(p)
+
+func _unload_chunk(p: Vector2i) -> void:
+	var c: Chunk = chunks[p]
+	if c.stage == Chunk.Stage.GENERATING or c.meshing:
+		_unload_busy[p] = true   # a worker still has it; try again later
+		return
+	if c.node:
+		c.node.queue_free()
+		c.node = null
+		shown_version += 1
+	chunks.erase(p)
+	_arrays.erase(p)
+	if _region_of.has(p):
+		_mark_region(_region_of[p])
+		_region_of.erase(p)
+	if save != null:
+		# edited chunks go to disk and are read back when they come into range again
+		if c.save_dirty:
+			save.save_chunk(c)
+	elif c.modified:
+		# keep the player's changes; the chunk is remeshed when it comes back into range
+		c.dirty = true; c.urgent = false; c.shown_seq = 0
+		kept[p] = c
 
 func _start_gen(c: Chunk) -> void:
 	c.stage = Chunk.Stage.GENERATING
@@ -612,10 +642,14 @@ func _material_for(layer: int, far: bool) -> Material:
 	return _materials[FAR_LITE + layer] if far and layer < 2 else _materials[layer]
 
 ## swaps the terrain materials of chunks that crossed the edge of the shadowed ring
-func _refresh_far_lite() -> void:
+func _refresh_far_lite(band := false) -> void:
 	if _materials.size() <= FAR_LITE + 1:
 		return
-	for p in chunks:
+	var near_edge := band and lite_beyond >= 0 and not lite
+	if band and not near_edge:
+		_restate_batches(true)   # nothing is far-lite (or everything is): only the batching can change
+		return
+	for p in (_chunks_at(band_offsets([lite_beyond])) if near_edge else chunks.keys()):
 		var c: Chunk = chunks[p]
 		if c.node == null:
 			continue
@@ -628,7 +662,7 @@ func _refresh_far_lite() -> void:
 			var i := _materials.find(mi.mesh.surface_get_material(si))
 			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
 				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
-	_restate_batches()
+	_restate_batches(band)
 
 func _show_mesh(c: Chunk, arrays: Array) -> void:
 	var p := Vector2i(c.cx, c.cz)
@@ -673,14 +707,45 @@ func chunk_drawn(c: Chunk) -> bool:
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
 ## (and they showed through the far terrain).
+## the chunk offsets within 2 chunks of any of these radii (circles round the player): after a one-chunk move
+## no chunk farther from every circle can have crossed one (a move changes a distance by at most 1.42)
+func band_offsets(radii: Array) -> Array:
+	var key := str(radii)
+	if _bands.has(key):
+		return _bands[key]
+	var out: Array[Vector2i] = []
+	var rmax := 0
+	for r in radii:
+		rmax = maxi(rmax, int(r))
+	rmax += 2
+	for dz in range(-rmax, rmax + 1):
+		for dx in range(-rmax, rmax + 1):
+			var d := sqrt(float(dx * dx + dz * dz))
+			for r in radii:
+				if absf(d - float(r)) <= 2.0:
+					out.append(Vector2i(dx, dz))
+					break
+	_bands[key] = out
+	return out
+
+## the chunks round the player at these offsets (only those loaded)
+func _chunks_at(offsets: Array) -> Array:
+	var out := []
+	var o0 := Vector2i(_want_key.x, _want_key.y)
+	for o: Vector2i in offsets:
+		var p := o0 + o
+		if chunks.has(p):
+			out.append(p)
+	return out
+
 func in_view(cx: int, cz: int) -> bool:
 	var dx := cx - _want_key.x
 	var dz := cz - _want_key.y
 	return dx * dx + dz * dz <= render_distance * render_distance + 1
 
-func _cull_range(pcx: int, pcz: int) -> void:
+func _cull_range(pcx: int, pcz: int, band := false) -> void:
 	var r2 := render_distance * render_distance + 1
-	for p in chunks:
+	for p in (_chunks_at(band_offsets([render_distance])) if band else chunks.keys()):
 		var c: Chunk = chunks[p]
 		if c.node != null:
 			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2 and not _region_of.has(p)
@@ -741,13 +806,17 @@ func _mark_region(rk: Vector2i) -> void:
 
 ## after the player moved a chunk or a setting changed: which chunks should be batched now, and which regions
 ## have to be rebuilt for it
-func _restate_batches() -> void:
+func _restate_batches(band := false) -> void:
 	if not batch_far:
 		if not _regions.is_empty() or not _region_of.is_empty():
 			_clear_regions()
 		return
 	var ring := _batch_ring()
-	for p in chunks:
+	if band and ring < 0:
+		return   # nothing is batched, and a one-chunk move can't change that
+	# a chunk's state turns on its distance against ring (keeps arrays), ring + 1 (batched) and the render distance
+	var todo: Array = _chunks_at(band_offsets([ring, ring + 1, render_distance])) if band and ring >= 0 else chunks.keys()
+	for p in todo:
 		var c: Chunk = chunks[p]
 		if c.node == null:
 			continue
