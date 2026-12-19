@@ -69,6 +69,8 @@ func _use_dim(d: String, reset: bool) -> void:
 	var w: VoxelWorld = main.world
 	var sv: WorldSave = main.save if d == Dims.OVER else WorldSave.new(Dims.save_dir(Game.world_dir(), d))
 	var g: WorldGen = w.gen if (d == Dims.OVER and not reset and not (w.gen is EmberGen or w.gen is SkyGen)) else Dims.make_gen(d, w.world_seed)
+	if d == Dims.OVER:
+		g.gen_version = w.gen_version   # Barrows only in worlds made with them (gen 2)
 	if reset:
 		w.reset(g, sv)
 	else:

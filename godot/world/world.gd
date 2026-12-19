@@ -59,9 +59,14 @@ var _regions := {}                 # Vector2i region -> MeshInstance3D
 var _region_dirty := {}            # Vector2i region -> msec of its last change, waiting to be rebuilt
 var _region_jobs := {}             # Vector2i region -> true while a worker builds it
 
-func _init(seed_value: int) -> void:
+## the world's generation (WorldGen.gen_version): 1 for worlds made before 1.0.10, 2 for newer ones
+var gen_version := 1
+
+func _init(seed_value: int, p_gen_version := 1) -> void:
 	world_seed = seed_value
+	gen_version = p_gen_version
 	gen = WorldGen.new(seed_value)
+	gen.gen_version = gen_version
 	max_jobs = max(2, OS.get_processor_count() - 1)
 	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
 

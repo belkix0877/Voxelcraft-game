@@ -1,0 +1,161 @@
+extends RefCounted
+## Barrows (world gen 2): layouts are pure and deterministic, fit their reach, every room can be walked to, the
+## loot tables are valid, old worlds (gen 1) never get one, and the blocks really come out underground.
+
+var tree: SceneTree
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
+## some Barrows of a seed (gen 2), searched over a square of regions
+func _find(seed_value: int, want: int) -> Array:
+	var g := WorldGen.new(seed_value)
+	g.gen_version = 2
+	var out := []
+	for rz in range(-4, 5):
+		for rx in range(-4, 5):
+			var b := g.structures.barrows.barrow_at(rx, rz)
+			if not b.is_empty():
+				out.append(b)
+				if out.size() >= want:
+					return out
+	return out
+
+func test_found_and_deterministic() -> String:
+	var a := _find(4242, 6)
+	if a.size() < 4: return "only %d Barrows in 81 regions of seed 4242" % a.size()
+	var g2 := WorldGen.new(4242)
+	g2.gen_version = 2
+	for b: Dictionary in a:
+		var again := g2.structures.barrows.barrow_at(b.rx, b.rz)
+		if JSON.stringify(again) != JSON.stringify(b): return "region %d,%d came out differently the second time" % [b.rx, b.rz]
+	return ""
+
+func test_layout_rules() -> String:
+	for seed_value in [4242, 1, 77]:
+		for b: Dictionary in _find(seed_value, 5):
+			if b.floors.size() != 2: return "%d floors" % b.floors.size()
+			for f in 2:
+				var fl: Dictionary = b.floors[f]
+				var n: int = fl.rooms.size()
+				if n < 4 or n > 6: return "floor %d has %d rooms" % [f, n]
+				var types := {}
+				var cells := {}
+				for room: Dictionary in fl.rooms:
+					types[room.type] = int(types.get(room.type, 0)) + 1
+					if cells.has(room.cell): return "two rooms in cell %s" % room.cell
+					cells[room.cell] = true
+					# reach: rooms and walls within REACH of the centre
+					if absi(room.x0 - 1 - int(b.x)) > Barrows.REACH or absi(room.x1 + 1 - int(b.x)) > Barrows.REACH: return "a room pokes out of reach"
+				if int(types.get(Barrows.STAIR, 0)) != 1 or int(types.get(Barrows.LANDING, 0)) != 1: return "floor %d: stairs %s" % [f, types]
+				if f == 0 and not types.has(Barrows.STORE): return "floor 1 has no storeroom"
+				if f == 1 and not types.has(Barrows.GUARD): return "floor 2 has no guard room"
+				# every room reachable from the entry along the corridors
+				var seen := {0: true}
+				var grew := true
+				while grew:
+					grew = false
+					for l: Array in fl.links:
+						if seen.has(l[0]) != seen.has(l[1]):
+							seen[l[0]] = true
+							seen[l[1]] = true
+							grew = true
+				if seen.size() != n: return "floor %d: only %d of %d rooms can be reached" % [f, seen.size(), n]
+				# the stair room sits on the grid's edge, not next to the entry
+				var s: Vector2i = fl.rooms[fl.stair].cell
+				if not (s.x == 0 or s.y == 0 or s.x == 4 or s.y == 4): return "stair room off the edge"
+				if Barrows._grid_dist(s, fl.rooms[fl.entry].cell) < 3: return "stair room next to the entry"
+			# floor 2 starts where floor 1's stairs go down
+			if b.floors[1].rooms[0].cell != b.floors[0].rooms[b.floors[0].stair].cell: return "floor 2's landing isn't under the stairs"
+			if int(b.floors[1].y) < 9 + 10: return "floor 2 too deep to leave room for floor 3"
+	return ""
+
+func test_loot_tables() -> String:
+	for table in [Barrows.LOOT_HALLS, Barrows.LOOT_CRYPTS]:
+		var got := StructureLoot.roll_loot(table, 10, 20, 30, 4242)
+		if got.is_empty(): return "table %d rolled nothing" % table
+		for e: Array in got:
+			if int(e[0]) <= 0: return "table %d has an unknown item" % table
+	return ""
+
+func test_old_worlds_have_none() -> String:
+	var g := WorldGen.new(4242)   # gen 1, as every world made before 1.0.10
+	var b: Dictionary = _find(4242, 1)[0]
+	var c := Chunk.new(floori(float(b.x) / 16.0), floori(float(b.z) / 16.0))
+	g.generate(c)
+	c.finish_generation()
+	var y1: int = b.floors[0].y
+	var lx := int(b.x) - c.cx * 16
+	var lz := int(b.z) - c.cz * 16
+	if c.get_block(lx, y1 + 1, lz) == Structures.LANTERN: return "a gen 1 world built a Barrow's landing"
+	return ""
+
+func test_blocks_come_out() -> String:
+	var b: Dictionary = _find(4242, 1)[0]
+	var g := WorldGen.new(4242)
+	g.gen_version = 2
+	# the landing room under the shaft: air in the room, a pillar in the middle, the surface ring at the top
+	var c := Chunk.new(floori(float(b.x) / 16.0), floori(float(b.z) / 16.0))
+	g.generate(c)
+	c.finish_generation()
+	var lx := int(b.x) - c.cx * 16
+	var lz := int(b.z) - c.cz * 16
+	var y1: int = b.floors[0].y
+	var room: Dictionary = b.floors[0].rooms[0]
+	var rx: int = room.x1 - 1 - c.cx * 16
+	if rx >= 0 and rx < 16:
+		if c.get_block(rx, y1 + 1, lz) != Blocks.AIR: return "no air inside the landing room"
+	if c.get_block(lx, y1 + 2, lz) == Blocks.AIR: return "no centre pillar in the stairwell"
+	var any_step := false
+	for p: Vector2i in Barrows.RING:
+		for y in range(y1, int(b.top)):
+			var id := c.get_block(lx + p.x, y, lz + p.y)
+			if id == Blocks.COBBLE or id == Structures.COBBLE_SLAB:
+				any_step = true
+	if not any_step: return "no steps in the spiral"
+	return ""
+
+## gen 2 must stay byte-identical once players have worlds made with it (or Barrows get cut at chunk seams).
+## GOLDEN2 is the hash of the 5 x 5 chunks round seed 4242's nearest Barrow; 0 means not filled in yet.
+const GOLDEN2 := 1892390697
+
+func test_gen2_unchanged() -> String:
+	var b: Dictionary = _find(4242, 1)[0]
+	var g := WorldGen.new(4242)
+	g.gen_version = 2
+	var h := 0
+	var ccx := floori(float(b.x) / 16.0)
+	var ccz := floori(float(b.z) / 16.0)
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var c := Chunk.new(ccx + dx, ccz + dz)
+			g.generate(c)
+			c.finish_generation()
+			h = (h * 31 + hash(c.blocks) + hash(c.meta) * 7) & 0x7FFFFFFF
+	print("    gen 2 Barrow hash (seed 4242): %d" % h)
+	if GOLDEN2 != 0 and h != GOLDEN2:
+		return "gen 2 generation changed: hash %d, it was %d" % [h, GOLDEN2]
+	return ""
+
+## guards spawn once: what was spawned survives a save and load, so a cleared Barrow stays cleared
+func test_spawned_rooms_saved() -> String:
+	var b: Dictionary = _find(4242, 1)[0]
+	var m := BarrowManager.new()
+	m.spawned[BarrowManager.room_key(b, 0, 2)] = true
+	m.spawned[BarrowManager.room_key(b, 1, 3)] = true
+	var d: Dictionary = JSON.parse_string(JSON.stringify(m.to_dict()))   # as the world info file stores it
+	var m2 := BarrowManager.new()
+	m2.load_dict(d)
+	var ok := m2.spawned.has(BarrowManager.room_key(b, 0, 2)) and m2.spawned.has(BarrowManager.room_key(b, 1, 3)) and m2.spawned.size() == 2
+	m.free()
+	m2.free()
+	if not ok: return "spawned rooms didn't survive save and load"
+	# every guard list names creatures the game has, and floor 1 has no stalkers
+	var g := WorldGen.new(4242)
+	g.gen_version = 2
+	for f in 2:
+		for i in b.floors[f].rooms.size():
+			for t in g.structures.barrows.guards(b, f, i):
+				if not String(t) in ["zombie", "skeleton", "spider", "stalker"]: return "unknown guard %s" % t
+				if f == 0 and t == "stalker": return "a stalker on floor 1"
+	return ""

@@ -26,6 +26,7 @@ var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
+var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
@@ -87,7 +88,7 @@ func _start_world(info: Dictionary) -> void:
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
 	save = WorldSave.new(Game.world_dir())
-	world = VoxelWorld.new(int(info.seed))
+	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
@@ -133,6 +134,9 @@ func _start_world(info: Dictionary) -> void:
 	drops.sim = sim
 	weapons = Weapons.new()
 	add_child(weapons)
+	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
+	add_child(barrows)
+	barrows.setup(self)
 	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
 		var cap := PlaytestCapture.new()
 		cap.main = self
@@ -281,6 +285,8 @@ func _save_world_info() -> void:
 	info.day = day
 	if weather != null:
 		info.weather = weather.to_dict()
+	if barrows != null:
+		info.barrows = barrows.to_dict()
 	Game.save_info(info)
 
 var _sleeping := false

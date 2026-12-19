@@ -93,7 +93,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
-		"created": now, "last_played": now, "version": 1}
+		"created": now, "last_played": now, "version": 1, "gen": 2}   # gen 2: Barrows (worlds without "gen" are 1)
 	save_info(info)
 	return info
 
