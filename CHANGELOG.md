@@ -6,6 +6,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 - **1.0.10** (in progress):
   - The Quality preset no longer stays on Custom after you change a setting and change it back.
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
+  - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
+    darken properly, dusk no longer glows red, and noon matches Vulkan/DirectX/Metal.
 - **1.0.9** (graphics choices; the team build, part 3). Everything new is off or unchanged by default:
   - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
     plus anisotropic filtering, so distant blocks can stop shimmering.
