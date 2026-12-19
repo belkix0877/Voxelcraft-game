@@ -15,5 +15,6 @@ VC.data('mobs', {
   "wyrm":     { "w": 1.6, "h": 1.6,  "hp": 400, "speed": 11,  "hostile": true, "dmg": 9, "boss": true, "name": "The Void Wyrm",
                 "drops": [["WYRM_SCALE", 6, 10], ["AETHER_INGOT", 4, 7], ["VOID_PEARL", 4, 7], ["AMBER", 8, 15]] },
   "villager": { "w": 0.6, "h": 1.8,  "hp": 20,  "speed": 1.3, "hostile": false, "dmg": 0, "drops": [] },
-  "spider":   { "w": 1.3, "h": 0.85, "hp": 16,  "speed": 3.1, "hostile": true, "dmg": 2, "drops": [["STRING", 0, 2]] }
+  "spider":   { "w": 1.3, "h": 0.85, "hp": 16,  "speed": 3.1, "hostile": true, "dmg": 2, "drops": [["STRING", 0, 2]] },
+  "mossling": { "w": 0.62, "h": 0.7, "hp": 30,  "speed": 1.5, "hostile": false, "dmg": 0, "drops": [] }
 });

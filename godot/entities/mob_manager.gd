@@ -9,6 +9,7 @@ extends Node3D
 ##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
 ##                                             from `from`, flash, sound; true if it died
 ##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
+##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay ({"handled", "eat"})
 ##   interact(mob, player_pos) -> Dictionary   right-click: {} or a screen to open, {"kind": "trade", "data"}
 ##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
 ##   save_data() -> Array / load_data(Array)   JSON-safe
@@ -72,6 +73,8 @@ func _init() -> void:
 		TYPE_SCRIPTS["villager"] = load("res://entities/villager.gd")
 	if not TYPE_SCRIPTS.has("knight"):
 		TYPE_SCRIPTS["knight"] = load("res://entities/knight.gd")
+	if not TYPE_SCRIPTS.has("mossling"):
+		TYPE_SCRIPTS["mossling"] = load("res://entities/mossling.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -187,8 +190,8 @@ func remove(m: Mob) -> void:
 func count(hostile: bool) -> int:
 	var n := 0
 	for m in mobs:
-		# villagers live in their village: they don't use up the animals' spawn cap
-		if m.hostile == hostile and m.alive() and m.type != "villager":
+		# villagers live in their village and a befriended Mossling is yours: neither uses up the animals' cap
+		if m.hostile == hostile and m.alive() and m.type != "villager" and m.get("owned") != true:
 			n += 1
 	return n
 
@@ -244,6 +247,11 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 ## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks.
 func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
+		return false
+	if mob.has_method("player_hits_count") and not mob.player_hits_count():
+		return false   # a befriended Mossling: your own blows, shots and arrows never hurt it
+	if mob.has_method("burrow_away"):
+		mob.burrow_away()   # a wild Mossling you hit digs in and is gone
 		return false
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
@@ -310,6 +318,21 @@ func interact(mob: Mob, player_pos: Vector3) -> Dictionary:
 		return {}
 	return mob.talk(player_pos)
 
+## right-click on a Mossling (food in hand: feed or befriend; empty hand: follow or stay):
+## {"handled": bool, "eat": bool}; eat = take one of the held food (gameplay does that)
+func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
+	if mob == null or not is_instance_valid(mob) or not mob.alive() or not mob.has_method("use_by_player"):
+		return {"handled": false, "eat": false}
+	return mob.use_by_player(stack, player_pos)
+
+## what the player holds (main.gd sets held_source to the Interaction), for creatures that react to it
+var held_source: Object = null
+
+func held_id() -> int:
+	if held_source == null or not is_instance_valid(held_source) or not held_source.has_method("held_id"):
+		return 0
+	return int(held_source.held_id())
+
 ## shears on an unsheared sheep: 1–3 white wool, regrows in 2–4 minutes
 func use_item(mob: Mob, stack) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive() or stack == null:
@@ -328,6 +351,10 @@ func melee(mob: Mob) -> void:
 	if not ctx.can_target:
 		return
 	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos})
+	# a wild Mossling that sees you get hurt trusts you a little less
+	for m in mobs:
+		if m.has_method("startle") and m.alive() and m.body.pos.distance_squared_to(ctx.feet) < 100.0:
+			m.startle()
 
 ## an archer looses an arrow at the player's chest
 func shoot_at_player(mob: Mob) -> void:

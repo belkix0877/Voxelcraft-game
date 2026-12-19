@@ -51,6 +51,50 @@ const P = {
     if (ny < 0.16 || f === 3) return k3([96, 66, 60], 0.9 + hash3(px, py, 3, 14) * 0.15);
     return P.pigBody(f, nx, ny, nz, px, py, W, H);
   },
+  // ── mossling (the companion): a stout, knee-high burrower with a mossy back ──
+  mossFur(f, px, py, seed) {
+    const n = vn(px, py, 3, seed + f), streak = vn(px * 0.5, py * 2.2, 3, seed + 40 + f);
+    let k = 0.86 + n * 0.16 + (streak - 0.5) * 0.1; if (f === 3) k *= 0.78;
+    return k3([126, 101, 78], k);
+  },
+  mossBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3 || (f < 2 && ny < 0.3)) return k3([176, 154, 122], 0.9 + vn(px, py, 3, 50 + f) * 0.12); // pale belly
+    return P.mossFur(f, px, py, 51);
+  },
+  mossBack(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return P.mossFur(f, px, py, 52);
+    const clump = vn(px, py, 2.6, 53 + f), big = vn(px, py, 6, 54 + f), h = hash3(px, py, f, 55);
+    let c = mix3([58, 92, 38], [118, 158, 66], clump * 0.7 + big * 0.3);
+    if (h < 0.05) c = [146, 182, 84];                 // light tips
+    else if (h > 0.97) c = [44, 70, 32];              // deep shade
+    if (f !== 2 && ny < 0.28) c = mix3(c, [92, 78, 60], 0.55); // where the moss meets the fur
+    return c;
+  },
+  mossHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const pupil = [24, 18, 14];
+      const e = eyeAt(px, py, W, H, 0.12, 0.34, pupil, true) || eyeAt(px, py, W, H, 0.66, 0.34, pupil, false);
+      if (e) return e[0] === 236 ? [232, 168, 46] : e;   // amber eyes with a dark pupil
+      if (py === Math.round(0.34 * H) - 1 && (Math.abs(px - (0.12 * W + 1)) < 2 || Math.abs(px - (0.66 * W + 1)) < 2)) return [92, 72, 54];
+    }
+    return P.mossFur(f, px, py, 56);
+  },
+  mossSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py <= H * 0.4 && Math.abs(px + 0.5 - W / 2) < W * 0.22) return [40, 30, 28]; // nose
+    return k3([196, 174, 140], 0.92 + hash3(px, py, f, 57) * 0.08);
+  },
+  mossEar(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && nx > 0.2 && nx < 0.8 && ny > 0.15 && ny < 0.85) return k3([200, 140, 128], 0.94 + hash3(px, py, f, 58) * 0.08);
+    return P.mossFur(f, px, py, 59);
+  },
+  mossLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.3 || f === 3) return k3([62, 48, 38], 0.9 + hash3(px, py, 3, 60) * 0.15);
+    return P.mossFur(f, px, py, 61);
+  },
+  mossFlower(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2) return (px + py) % 2 === 0 ? [240, 214, 96] : [236, 150, 176];   // yellow heart, pink petals
+    return ny > 0.5 ? [236, 150, 176] : [84, 132, 56];
+  },
   // ── cow ──
   cowCoat(f, px, py, seed) {
     const white = vn(px, py, 6, seed + f) > 0.64;
@@ -377,6 +421,14 @@ const MODELS = {
     { pivot: [0, 1.02, -0.55], tag: 'tail', wool: true, boxes: [[-0.08, -0.24, -0.1, 0.08, 0.02, 0.02, 'wool']] },
     { pivot: [0, 1.0, 0.5], tag: 'head', wool: true, boxes: [[-0.21, 0.06, 0.02, 0.21, 0.24, 0.24, 'wool']] },
     leg4(-0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(0.2, -0.38, 0.6, 0.11, 'sheepLeg'), leg4(0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(-0.2, -0.38, 0.6, 0.11, 'sheepLeg'),
+  ],
+  mossling: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.27, 0.2, -0.36, 0.27, 0.5, 0.32, 'mossBody'], [-0.3, 0.46, -0.38, 0.3, 0.62, 0.3, 'mossBack'],
+      [0.07, 0.62, -0.17, 0.14, 0.68, -0.1, 'mossFlower'], [-0.17, 0.62, 0.05, -0.1, 0.67, 0.12, 'mossFlower']] },
+    { pivot: [0, 0.42, 0.3], tag: 'head', boxes: [[-0.19, -0.13, 0, 0.19, 0.19, 0.28, 'mossHead'], [-0.09, -0.11, 0.28, 0.09, 0.03, 0.38, 'mossSnout'],
+      [-0.27, 0.1, 0.06, -0.15, 0.3, 0.12, 'mossEar'], [0.15, 0.1, 0.06, 0.27, 0.3, 0.12, 'mossEar'], [-0.12, 0.19, 0.03, 0.12, 0.24, 0.2, 'mossBack']] },
+    { pivot: [0, 0.4, -0.36], tag: 'tail', boxes: [[-0.06, -0.05, -0.14, 0.06, 0.07, 0, 'mossBody']] },
+    leg4(-0.17, 0.22, 0.2, 0.075, 'mossLeg'), leg4(0.17, -0.25, 0.2, 0.075, 'mossLeg'), leg4(0.17, 0.22, 0.2, 0.075, 'mossLeg'), leg4(-0.17, -0.25, 0.2, 0.075, 'mossLeg'),
   ],
   zombie: [
     { pivot: [-0.125, 0.75, 0], tag: 'A', boxes: [[-0.125, -0.75, -0.125, 0.125, 0, 0.125, 'zLeg']] },

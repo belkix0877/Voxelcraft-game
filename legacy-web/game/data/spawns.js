@@ -11,6 +11,8 @@ VC.data('spawns', {
   "groups": [
     { "name": "animals", "dims": ["over"], "hostile": false, "cap": 10, "tries": 4, "dist": [24, 56], "where": "grass", "minSky": 12, "herd": [1, 3],
       "types": [["pig", 0.4], ["cow", 0.3], ["sheep", 0.3]] },
+    { "name": "mosslings", "dims": ["over"], "hostile": false, "cap": 2, "capOwn": true, "tries": 1, "chance": 0.05, "dist": [28, 52], "where": "grass",
+      "minSky": 12, "herd": [1, 2], "biomes": ["Forest", "Birch Forest", "Plains"], "twilight": true, "types": [["mossling", 1]] },
     { "name": "night", "dims": ["over"], "hostile": true, "cap": 10, "tries": 8, "dist": [20, 44], "where": "dark", "maxLight": 6, "caveChance": 0.5,
       "types": [["zombie", 0.42], ["spider", 0.24], ["skeleton", 0.24], ["slime", 0.1]] },
     { "name": "emberdeep", "dims": ["ember"], "hostile": true, "cap": 9, "tries": 6, "dist": [16, 40], "where": "surface",

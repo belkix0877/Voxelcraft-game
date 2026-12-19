@@ -41,6 +41,39 @@
    ]
   },
   {
+   "name": "mosslings",
+   "dims": [
+    "over"
+   ],
+   "hostile": false,
+   "cap": 2,
+   "capOwn": true,
+   "tries": 1,
+   "chance": 0.05,
+   "dist": [
+    28,
+    52
+   ],
+   "where": "grass",
+   "minSky": 12,
+   "herd": [
+    1,
+    2
+   ],
+   "biomes": [
+    "Forest",
+    "Birch Forest",
+    "Plains"
+   ],
+   "twilight": true,
+   "types": [
+    [
+     "mossling",
+     1
+    ]
+   ]
+  },
+  {
    "name": "night",
    "dims": [
     "over"

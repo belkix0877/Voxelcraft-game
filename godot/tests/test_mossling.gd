@@ -1,0 +1,285 @@
+extends RefCounted
+## The Mossling, companion C1: trust maths (favourite doubles, rotten flesh refused), befriending and
+## one companion per world, follow and stay, stepping aside or swapping places in a 1-wide gap, burrowing
+## up beside you, your own hits never hurting a befriended one (a wild one burrows away), never
+## despawning, the spawn rules (own cap, dawn and dusk), and save/load of every field.
+## Same raised stone platform as test_mobs.gd, driven through MobManager.tick() at 60 Hz.
+
+const DT := 1.0 / 60.0
+const R := 10
+
+class Holder extends RefCounted:
+	var id := 0
+	func held_id() -> int:
+		return id
+
+var tree: SceneTree
+var world: VoxelWorld
+var mm: MobManager
+var player: Player
+var spawn := Vector3.ZERO
+var c := Vector3i.ZERO
+var damage: Array = []
+var drops: Array = []
+var toasts: Array = []
+var holder := Holder.new()
+var _saved_info := {}
+
+func _on_toast(d: Dictionary) -> void:
+	toasts.append(String(d.get("text", "")))
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	_saved_info = Game.world_info
+	Game.world_info = {"rules": {"difficulty": "normal", "keep_inventory": false}, "mode": "survival"}
+	world = VoxelWorld.new(4242)
+	world.render_distance = 3
+	tree.root.add_child(world)
+	spawn = world.gen.find_spawn()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		world.update(spawn, 50.0)
+		await tree.process_frame
+		if _ready_around(spawn, 3):
+			break
+	# the platform, 24 blocks east of the spawn
+	var cx := floori(spawn.x) + 24
+	var cz := floori(spawn.z)
+	var top := 0
+	for z in range(cz - R - 2, cz + R + 3):
+		for x in range(cx - R - 2, cx + R + 3):
+			top = maxi(top, Spawner.ground_y(world, x, z))
+	var h := mini(top + 7, Blocks.CH - 12)
+	c = Vector3i(cx, h, cz)
+	for z in range(cz - R - 2, cz + R + 3):
+		for x in range(cx - R - 2, cx + R + 3):
+			for y in range(h - 6, h + 8):
+				var inside := absi(x - cx) <= R and absi(z - cz) <= R
+				world.set_block(x, y, z, Blocks.STONE if inside and y == h else Blocks.AIR)
+	player = Player.new()           # not in the tree: a stationary target
+	player.position = _at(0, 0)
+	mm = MobManager.new()
+	tree.root.add_child(mm)
+	mm.setup(world, player)
+	mm.spawning = false
+	mm.held_source = holder
+	Events.on("toast", _on_toast)
+
+func _ready_around(p: Vector3, r: int) -> bool:
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if not world.is_ready_at(floori(p.x) + dx * 16, floori(p.z) + dz * 16):
+				return false
+	return true
+
+## a spot on the platform (feet position), offset from its centre
+func _at(dx: float, dz: float) -> Vector3:
+	return Vector3(c.x + 0.5 + dx, c.y + 1, c.z + 0.5 + dz)
+
+func _reset(day := 1.0, difficulty := "normal") -> void:
+	mm.clear()
+	mm.spawning = false
+	damage.clear()
+	drops.clear()
+	toasts.clear()
+	holder.id = 0
+	player.sneaking = false
+	player.vel = Vector3.ZERO
+	Game.daylight = day
+	Game.world_info.rules.difficulty = difficulty
+	player.creative = false
+	player.position = _at(0, 0)
+
+func _run(seconds: float, until := Callable()) -> bool:
+	for i in int(seconds / DT):
+		mm.tick(DT)
+		if until.is_valid() and until.call():
+			return true
+	return false
+
+
+const APPLE := 133
+const BREAD := 109
+const FLESH := 132
+const COOKED_PORK := 131
+
+func _food(id: int, n := 8) -> Dictionary:
+	return {"id": id, "count": n}
+
+func _moss(dx: float, dz: float) -> Mossling:
+	return mm.spawn("mossling", _at(dx, dz)) as Mossling
+
+func _befriended(dx: float, dz: float) -> Mossling:
+	var m := _moss(dx, dz)
+	m.fav = "APPLE"
+	for i in 3:
+		mm.companion_use(m, _food(APPLE), player.position)
+	return m
+
+func test_rules() -> String:
+	var a := Mossling.trust_gain(APPLE, "APPLE")
+	var b := Mossling.trust_gain(BREAD, "APPLE")
+	if a != 2 * Mossling.trust_gain(APPLE, "SKYFRUIT"): return "the favourite should give double (%d)" % a
+	if b < 20 or b > 35: return "bread gives %d, outside 20-35" % b
+	if Mossling.trust_gain(COOKED_PORK, "APPLE") > 35: return "a non-favourite gave more than 35"
+	if Mossling.trust_gain(FLESH, "FLESH") != 0: return "rotten flesh should be refused"
+	if Mossling.trust_gain(Blocks.DIRT, "APPLE") != 0: return "dirt counted as food"
+	if Mossling.heal_of(APPLE, "APPLE") != 2.0 * Mossling.heal_of(APPLE, "BREAD"): return "favourite heal isn't double"
+	if Mossling.name_for(12345) != Mossling.name_for(12345) or Mossling.name_for(-7) == "": return "names aren't stable"
+	if not Spawner.is_twilight(0.25) or not Spawner.is_twilight(0.75) or Spawner.is_twilight(0.5) or Spawner.is_twilight(0.0):
+		return "dawn and dusk windows are off"
+	return ""
+
+func test_befriend_and_one_per_world() -> String:
+	_reset()
+	var m := _moss(2, 0)
+	if m == null: return "no Mossling spawned"
+	m.fav = "APPLE"
+	var r := mm.companion_use(m, _food(FLESH), player.position)
+	if not r.handled or r.eat or m.trust != 0: return "rotten flesh: %s, trust %d" % [r, m.trust]
+	r = mm.companion_use(m, null, player.position)
+	if r.handled: return "an empty hand did something to a wild one"
+	for i in 2:
+		r = mm.companion_use(m, _food(APPLE), player.position)
+		if not r.eat: return "it didn't take the apple"
+	if m.owned: return "befriended before 100 trust (%d)" % m.trust
+	mm.companion_use(m, _food(APPLE), player.position)
+	if not m.owned or m.trust != 100: return "three favourites didn't befriend it (trust %d)" % m.trust
+	if m.pet_name == "" or not toasts.any(func(t): return t.find(m.pet_name) >= 0): return "no name or no toast"
+	var second := _moss(-2, 0)
+	second.fav = "APPLE"
+	for i in 4:
+		mm.companion_use(second, _food(APPLE), player.position)
+	if second.owned: return "a second companion in one world"
+	if second.trust != 99: return "the second should stay friendly at 99, not %d" % second.trust
+	return ""
+
+func test_feeding_heals_only_when_hurt() -> String:
+	_reset()
+	var m := _befriended(2, 0)
+	var r := mm.companion_use(m, _food(BREAD), player.position)
+	if r.eat: return "it ate at full health"
+	m.hp = 10.0
+	r = mm.companion_use(m, _food(BREAD), player.position)
+	if not r.eat or m.hp <= 10.0: return "it didn't heal from bread"
+	return ""
+
+func test_follow_and_stay() -> String:
+	_reset()
+	var m := _befriended(-7, 0)
+	player.position = _at(7, 0)
+	_run(8.0)
+	var d := Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).length()
+	if d > 4.6: return "following, it's still %.1f blocks away" % d
+	var r := mm.companion_use(m, null, player.position)
+	if not r.handled or m.following: return "an empty hand didn't tell it to stay"
+	var spot: Vector3 = m.stay_at
+	player.position = _at(-7, -7)
+	_run(6.0)
+	if Vector2(m.body.pos.x - spot.x, m.body.pos.z - spot.z).length() > 1.2: return "it wandered off its spot"
+	mm.companion_use(m, null, player.position)
+	if not m.following: return "a second click didn't make it follow again"
+	return ""
+
+func test_swaps_in_a_narrow_gap() -> String:
+	_reset()
+	# a 1-wide corridor along x
+	for x in range(c.x - 6, c.x + 7):
+		for y in [c.y + 1, c.y + 2]:
+			world.set_block(x, y, c.z - 1, Blocks.STONE)
+			world.set_block(x, y, c.z + 1, Blocks.STONE)
+	var m := _befriended(0, 0)
+	player.position = _at(-1.0, 0)
+	player.vel = Vector3(4.0, 0, 0)
+	_run(0.1)
+	var ok: bool = m.body.pos.x < player.position.x - 0.5
+	for x in range(c.x - 6, c.x + 7):
+		for y in [c.y + 1, c.y + 2]:
+			world.set_block(x, y, c.z - 1, Blocks.AIR)
+			world.set_block(x, y, c.z + 1, Blocks.AIR)
+	if not ok: return "it stayed in the way at x %.2f (player %.2f)" % [m.body.pos.x, player.position.x]
+	return ""
+
+func test_burrows_up_beside_you() -> String:
+	_reset()
+	var m := _befriended(-8, -8)
+	player.position = _at(8, 8)
+	mm.tick(DT)
+	if not m.catch_up(mm.ctx): return "found no spot beside the player"
+	var d := m.body.pos.distance_to(player.position)
+	if d > 3.5: return "came up %.1f blocks away" % d
+	if m.body.blocked_at(m.body.pos): return "came up inside a block"
+	return ""
+
+func test_your_hits_never_count() -> String:
+	_reset()
+	var m := _befriended(2, 0)
+	var hp: float = m.hp
+	if mm.hit(m, 50.0, player.position, true): return "a befriended one died from your blow"
+	if m.hp != hp or not m.alive() or m.trust != 100: return "your blow hurt it or cost trust"
+	var a := mm.launch_arrow(player.eye_position(), Vector3(0, 0, 1), "player", 9.0)
+	a.pos = m.body.pos + Vector3(0, 0.3, 0)
+	mm.arrow_hits_mob(a)
+	if m.hp != hp: return "your arrow hurt it"
+	var wild := _moss(-3, 0)
+	mm.hit(wild, 1.0, player.position, false)
+	if mm.mobs.has(wild): return "a wild one you hit didn't burrow away"
+	return ""
+
+func test_never_despawns() -> String:
+	_reset()
+	var m := _befriended(2, 0)
+	var wild := _moss(-2, 0)
+	player.position = _at(0, 0) + Vector3(400, 0, 0)
+	mm.spawner.despawn(mm)
+	player.position = _at(0, 0)
+	if not mm.mobs.has(m): return "the companion despawned"
+	if mm.mobs.has(wild): return "a wild one 400 blocks away stayed"
+	if mm.count(false) != 0: return "the companion counts toward the animal cap"
+	return ""
+
+func test_save_and_load() -> String:
+	_reset()
+	var m := _befriended(2, 1)
+	m.pet_name = "Bramble"
+	mm.companion_use(m, null, player.position)
+	m.hp = 17.0
+	var d: Dictionary = JSON.parse_string(JSON.stringify(m.save()))
+	var n := mm.spawn("mossling", _at(-3, -3)) as Mossling
+	n.restore(d)
+	if not n.owned or n.pet_name != "Bramble" or n.following or n.fav != "APPLE" or n.trust != 100 or n.hp != 17.0:
+		return "fields lost: %s" % d
+	if n.stay_at.distance_to(m.stay_at) > 0.01: return "the stay spot was lost"
+	var wd: Dictionary = JSON.parse_string(JSON.stringify(_moss(1, -2).save()))
+	var w2 := mm.spawn("mossling", _at(-4, 3)) as Mossling
+	w2.restore(wd)
+	if w2.owned or w2.fav != String(wd.fav): return "a wild one came back wrong"
+	return ""
+
+func test_spawn_group_rules() -> String:
+	var g := {}
+	for gr in Data.tables.spawns.groups:
+		if String(gr.name) == "mosslings":
+			g = gr
+	if g.is_empty(): return "no mosslings spawn group"
+	if not bool(g.get("twilight", false)) or not Array(g.biomes).has("Forest"): return "rules missing: %s" % g
+	_reset()
+	_befriended(2, 0)
+	_moss(-2, 0)
+	if Spawner._count_own(g, mm) != 1: return "own cap counts %d, the companion shouldn't count" % Spawner._count_own(g, mm)
+	return ""
+
+func test_model() -> String:
+	if not MobModel.has_model("mossling"): return "no mossling model in characters.json"
+	return ""
+
+func test_zz_cleanup() -> String:
+	mm.clear()
+	mm.queue_free()
+	world.shutdown()
+	world.queue_free()
+	player.free()
+	Events.off("toast", _on_toast)
+	Game.world_info = _saved_info
+	Game.daylight = 1.0
+	return ""
