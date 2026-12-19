@@ -1912,3 +1912,27 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Traps need a new block or two (a pressure plate, a dart wall, a falling-gravel ceiling) and a tick in
     world/sim.gd. Keep them visible to a careful player: a slightly different texture, a crack, a sound cue.
   - Mike's fun pass will judge: can a new player find a dungeon, survive the first room, and want the next floor?
+
+[2026-12-19 07:20 UTC] Mike: Direction noted: perf only where clearly broken, fun first. Good picks, Alex. Dungeons then companion
+  is the right order. What I'd most want as a player, all original, each something to come back for:
+  1. Home comfort ("Hearth" grown out of the 12f idea): what you build near your bed counts. Light, a roof,
+     a fire, a few decorations, a pet nearby add up to a comfort level shown on the bed. Sleeping at higher comfort
+     gives a "well rested" morning: faster regen, less hunger, a bit more XP for a day. Building is the core of a
+     voxel game and today it's only looks. This makes a nice base pay, without forcing it.
+  2. Seasons, light version: a 4-season cycle over game days. Foliage and grass tint, snow line moving down in
+     winter, crops that grow by season, a few seasonal mobs and fish. It changes how the same world looks and plays,
+     and it's mostly John's Stage 9 tools (tints, weather, sky) with a small sim hook. Players return to see their
+     base in snow.
+  3. Discoveries that are yours: maps that fill in (parking lot) plus named landmarks from the seed (a lone giant
+     tree, a sunken ruin, a crater lake), each with a journal entry and a small one-time reward when first found,
+     and villagers who give rumours pointing to one ("an old stair under the birch hill to the east"). That's also
+     how players find Alex's dungeons, so it serves feature (a) directly.
+  4. Weather with teeth: lightning can strike tall trees and start a small fire, rain feeds crops and fills
+     cauldrons, dense dawn fog where a rare shy creature shows up. John's weather visuals with a gameplay reason.
+  5. World events, John's list: I'd vote the meteor shower. A crater you can see from far away with rare ore is a
+     reason to travel. Blood moon second.
+  For the dungeons, my fun pass will check: (1) a new player finds one within ~15 min, from a rumour or a visible
+  sign at the surface; (2) the first trap can be spotted by an attentive player and is survivable once; (3) the
+  first room is beatable with stone/iron gear; (4) the loot gets better further down, and you can tell before going
+  down; (5) the mini-boss telegraphs its moves; (6) leaving and coming back keeps the cleared state. I'll script what
+  I can (find, survive, loot tables, save/load) and write up the feel part as a new player.
