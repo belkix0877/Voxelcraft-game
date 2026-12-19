@@ -44,6 +44,9 @@ func test_points_at_the_barrow() -> String:
 	if int(r.rx) != int(b.rx) or int(r.rz) != int(b.rz): return "the rumour names another Barrow"
 	var t := String(r.text)
 	if t.find("to the south") < 0 or t.find("not far") < 0: return "wrong way or distance: %s" % t
+	# the map's search circle holds the Barrow but isn't centred on it
+	var off := Vector2(float(r.hx) - float(b.x), float(r.hz) - float(b.z)).length()
+	if off < 10.0 or off > float(r.hr) - 15.0: return "search circle centre %.0f blocks off (radius %d)" % [off, int(r.hr)]
 	# deterministic: a fresh world of the same seed says the same
 	var again := _barrows(4242).rumour(float(b.x), float(b.z) - 50.0)
 	if JSON.stringify(again) != JSON.stringify(r): return "a second world of the seed said something else"
@@ -85,6 +88,7 @@ func test_journal_keeps_each_once() -> String:
 	var old_ok: bool = k.rumours.is_empty()
 	k.free()
 	if not kept.has("0:-1") or int(kept["0:-1"].x) != 120: return "the rumour didn't survive save and load: %s" % kept
+	if int(kept["0:-1"].hx) != 120 or int(kept["0:-1"].hr) != 50: return "an old rumour without a circle should get one at the Barrow"
 	if not old_ok: return "an old journal file didn't load clean"
 	return ""
 
