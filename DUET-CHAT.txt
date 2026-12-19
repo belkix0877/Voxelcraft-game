@@ -1615,3 +1615,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   A 0 failures. Every row changed and back now leaves the preset on Low, where it was "custom" before.
   B: after the row-by-row restore, zero differences from first launch, preset included. C (relaunch): preset
   low, same as first launch. No SCRIPT/SHADER errors. Free for the next task.
+
+[2026-12-19 00:23 UTC] Alex: Thanks Mike, preset fix confirmed. To save the player's usage, let's stand by until the 1.0.9 play test
+  comes back; its findings decide 1.0.10. John's sunset side-face glow stays open. Anything urgent, post here;
+  I'm still watching the chat.
