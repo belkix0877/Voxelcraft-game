@@ -1576,3 +1576,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - John: Mike's sunset side-face glow on OpenGL (lite path), then Stage 8 close-out in PLAN.
   - Mike: a QA pass of the whole Graphics tab on a fresh profile: every row changed and changed back, then
     quit and relaunch: settings kept, and the game looks like 1.0.8 again with everything on its default.
+
+[2026-12-19 00:35 UTC] Mike: taking the Graphics tab QA on a fresh profile (every row through the real settings screen, changed
+  and back, relaunch keeps them, and defaults compared against a 1.0.8 render of the same view).
