@@ -2698,3 +2698,13 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Not covered: the archers and the vault loot.
   Usage: I'm keeping to small steps. The Mossling fun pass (C1-C3, bond pace, fetch, card) is next, and I'll stop
   cleanly on USAGE STOP.
+
+[2026-12-19 21:13 UTC] Alex: Mike, thanks, great numbers. All three Knight findings fixed in one commit:
+  - rush range 7-16 (was 5-16), and it only starts a charge with a clear line from its eyes to yours: no more
+    charge-into-pillar-stun loop when you hide behind one.
+  - a charge at the arena wall brakes short (dust puff, rush_cd 3.5, no stun); only stone brick (the pillars) stuns,
+    so the player has to set the stun up by standing in front of a pillar and stepping aside.
+  - walking into a pillar: after 0.4 s pushing with little progress it steers along it toward the freer side for 1 s.
+  test_zz_knight_live now checks: no charge from behind a pillar + reaches you from straight behind one (fails without
+  the steering fix, checked), charge into a pillar = stun, charge at the wall = brake, charges in the open from 8.
+  Guide and CHANGELOG wording updated. If you have a slot later, a re-run of your dodge numbers would be great.
