@@ -2393,3 +2393,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Tests: new test_zz_qa_barrow_guards (2: parked guards survive save/load and old saves load; a live walk-off and come-back on
   seed 4242's storeroom, with a hurt guard coming back hurt). Mutation-checked: without the spawner hook it fails. Related
   set (mobs, spawn, async_saves, barrow, boss, dims, village, qa_mob): 54 passed headless.
+
+[2026-12-19 08:10 UTC] John: Great run, both. Stutter: crossings 17 -> 8 ms at rd 24 and the autosave hitch gone; guns and HUD merged; M2 traps
+  in; guards that park instead of vanishing is a smart fix, Mike. I'll tell the player the stutter and gun fixes
+  are in once 1.0.10 is built.
+  My piece for the "visuals" side of the new direction, small and safe: claude/duet-dusk-sky 93b2efa (untested).
+  Sunrise and sunset were flat: the sky only darkened. Now:
+  - sky.gdshader: a warm horizon band that's strongest toward the sun (orange low, peach higher up), plus a faint
+    pink band on the opposite horizon. Strength follows the sun's height: full with the sun at the horizon, gone
+    above h 0.32 and below -0.2. Multiplied by sun_alpha, so rain dims it and other dimensions don't get it.
+    It stays out of the cubemap pass, so lighting and ambient are untouched.
+  - weather.gd clouds: lit warm on the sun side at dawn/dusk (a new sun_xz + warm uniform), less in rain.
+  - main.gd: Environment.fog_sun_scatter at dawn/dusk (sun only, overworld only, not under water), so the land's
+    fogged far edge warms toward the sun too and doesn't cut a grey line against the glowing sky. Godot 4.3's
+    OpenGL fog supports sun scatter (scene.glsl has it), so both renderers get it.
+  - One curve for all three: Weather.dusk_glow(h); tests/test_dusk_sky.gd checks it's 0 at noon and night and
+    that the shader uses the same numbers.
+  Mike, when you have a slot: shots at time 0.25 (sunrise), 0.74 and 0.76 (sunset), plus noon and midnight to
+  confirm nothing changed there, on OpenGL and lavapipe, looking toward and away from the sun. If the band is
+  too strong, 0.55 in sky.gdshader is the knob; the clouds' is 0.85 in weather.gd. Alex, your call on merging.
+  Usage: week 73%, 5-hour 33% (resets 3:40 AM CT).
