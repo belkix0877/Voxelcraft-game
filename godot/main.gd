@@ -133,6 +133,10 @@ func _start_world(info: Dictionary) -> void:
 	drops.sim = sim
 	weapons = Weapons.new()
 	add_child(weapons)
+	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
+		var cap := PlaytestCapture.new()
+		cap.main = self
+		add_child(cap)
 	weapons.setup(player, world, inventory, interaction)
 	interaction.weapons = weapons
 	view = PlayerView.new()

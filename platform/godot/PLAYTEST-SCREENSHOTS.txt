@@ -1,0 +1,27 @@
+VOXELCRAFT PLAYTEST BUILD: AUTOMATIC SCREENSHOTS
+================================================
+
+This build is 1.0.9 plus the fixes made for 1.0.10 so far:
+- the Quality preset no longer stays on "Custom" after you change a setting and change it back;
+- with shadows off, block sides facing a low sun no longer glow orange at dawn and dusk;
+- OpenGL with shadows on: sunlight isn't counted twice any more, so shadows darken properly and dusk
+  doesn't glow red.
+
+And it has one extra: while a world is open, it saves a screenshot every
+10 seconds (with the HUD and any open menu), so the team can see what you saw. A small red
+"REC playtest" mark in the top-left corner shows it's on. Pictures are skipped while the game window
+isn't focused or is minimised.
+
+Where the pictures go (one folder per world and session, e.g. "2026-12-19_1430_My World"):
+  Windows: %APPDATA%\Voxelcraft\playtest_shots\
+           (paste that into the File Explorer address bar)
+  macOS:   ~/Library/Application Support/Voxelcraft/playtest_shots/
+           (Finder: Go > Go to Folder..., then paste it)
+The game also shows the exact folder in a message when the world opens.
+
+Each folder has shot_0001.jpg, shot_0002.jpg, ... and shots.log, which lists every picture with the
+time, where you stood, the frame rate and the graphics preset. About 1-2 MB per minute of play; the
+oldest pictures go after about 4 hours in one session.
+
+To share: zip the session folder, or pick the pictures that show something odd, and send them with a
+line on what you noticed. Your normal saves and settings aren't touched.

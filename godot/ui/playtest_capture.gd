@@ -1,0 +1,120 @@
+class_name PlaytestCapture
+extends Node
+## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
+## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
+## Voxelcraft folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
+## the player stood, the frame rate and the graphics preset. A small "REC" mark in the corner shows it's on.
+## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).
+
+const INTERVAL := 10.0
+const KEEP := 1500          # oldest pictures in the session folder go beyond this (about 4 hours of play)
+const MAX_WIDTH := 1600     # larger windows are scaled down so a picture stays around 150-300 KB
+const ROOT := "user://playtest_shots"
+
+var main: Node
+var folder := ""
+var _t := 3.0               # first picture a few seconds after the world appears
+var _n := 0
+var _busy := false
+var _task := -1
+var _label: Label
+
+## on in playtest exports, or when the game is started with "-- --playtest" (any build, e.g. from a terminal)
+static func enabled() -> bool:
+	return OS.has_feature("playtest") or "--playtest" in OS.get_cmdline_user_args()
+
+## the session folder for a world: playtest_shots/2026-12-19_1430_My World (characters a file name can't hold
+## are replaced)
+static func session_folder(world_name: String, unix_time: int) -> String:
+	var d := Time.get_datetime_dict_from_unix_time(unix_time)
+	var safe := world_name.strip_edges()
+	for ch in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]:
+		safe = safe.replace(ch, "_")
+	if safe == "":
+		safe = "world"
+	return "%s/%04d-%02d-%02d_%02d%02d_%s" % [ROOT, d.year, d.month, d.day, d.hour, d.minute, safe.left(40)]
+
+## a picture's file name: shot_0001.jpg, shot_0002.jpg, ...
+static func shot_name(n: int) -> String:
+	return "shot_%04d.jpg" % n
+
+## the size a picture is saved at: the window's, scaled down to at most MAX_WIDTH wide
+static func saved_size(w: int, h: int) -> Vector2i:
+	if w <= MAX_WIDTH:
+		return Vector2i(w, h)
+	return Vector2i(MAX_WIDTH, maxi(1, roundi(float(h) * MAX_WIDTH / w)))
+
+func _ready() -> void:
+	var info: Dictionary = Game.world_info
+	folder = session_folder(String(info.get("name", "world")), int(Time.get_unix_time_from_system()))
+	DirAccess.make_dir_recursive_absolute(folder)
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	_label = Label.new()
+	_label.text = "● REC playtest"
+	_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3, 0.85))
+	_label.add_theme_font_size_override("font_size", 13)
+	_label.offset_left = 8      # top-left: the compass and minimap use the top centre and right
+	_label.offset_top = 4
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_label)
+	Events.emit_event("toast", {"text": "Playtest build: a screenshot every 10 s goes to " + ProjectSettings.globalize_path(folder)})
+
+func _process(dt: float) -> void:
+	_t -= dt
+	if _t > 0.0 or _busy:
+		return
+	_t = INTERVAL
+	if not DisplayServer.window_is_focused() or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
+		return
+	_capture()
+
+func _capture() -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var s := saved_size(img.get_width(), img.get_height())
+	if s.x != img.get_width():
+		img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
+	_n += 1
+	var path := "%s/%s" % [folder, shot_name(_n)]
+	var line := "%s  %s  %s\n" % [shot_name(_n), Time.get_datetime_string_from_system(), _status()]
+	_busy = true
+	# JPEG encoding takes a few tens of milliseconds: off the main thread, so the game doesn't hitch
+	_task = WorkerThreadPool.add_task(func() -> void:
+		img.save_jpg(path, 0.85)
+		_done.call_deferred(line))
+
+func _done(line: String) -> void:
+	_busy = false
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)   # already finished: just releases the task
+		_task = -1
+	var f := FileAccess.open(folder + "/shots.log", FileAccess.READ_WRITE if FileAccess.file_exists(folder + "/shots.log") else FileAccess.WRITE)
+	if f:
+		f.seek_end()
+		f.store_string(line)
+		f.close()
+	if _n > KEEP:
+		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+## where the player is and how the game runs, for the log
+func _status() -> String:
+	var parts: Array[String] = []
+	var p = main.get("player") if main else null
+	if p is Node3D:
+		var pos: Vector3 = p.global_position
+		parts.append("pos %d %d %d" % [roundi(pos.x), roundi(pos.y), roundi(pos.z)])
+	var dims = main.get("dims") if main else null
+	if dims != null:
+		parts.append("dim %s" % String(dims.get("dim")))
+	parts.append("fps %d" % Engine.get_frames_per_second())
+	parts.append("preset %s" % String(Settings.get_value("preset")))
+	parts.append("%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
+	return "  ".join(parts)
