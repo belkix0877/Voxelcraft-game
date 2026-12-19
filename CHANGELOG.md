@@ -9,7 +9,12 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     a shrine that heals you once, and guard rooms whose guards wake when you step in. Deeper floors hold better
     loot. **Trap halls** have pressure plates (step off quickly: a dart wall facing the plate fires 3 darts) and
     cracked floors that give way a moment after you stand on them, over a pit with a slime and a ladder.
-    Pressure plates, dart walls and cracked stone bricks also work in your own builds.
+    Pressure plates, dart walls and cracked stone bricks also work in your own builds. Guards you run away from
+    aren't lost: they wait, still hurt, until you come back (by Mike).
+  - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
+    shown above their trades; the Journal remembers what you were told.
+  - **Sunrise and sunset** (by John): a warm glow along the horizon toward the sun and a faint pink band
+    opposite, clouds lit warm on the sun side, and the far land fading into the glow instead of a grey line.
   - The Quality preset no longer stays on Custom after you change a setting and change it back.
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
   - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
@@ -20,7 +25,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     for a burst instead of a stack of long paths.
   - Guns (from the 1.0.9 play test, by Mike): no more ghost gun beside the view or inside the scope; casings and
     smoke come out of the gun you see instead of floating ahead; reloads bring the gun in toward the middle; the
-    Scattergun aims along a bead at the muzzle; a scope on the sidearm is a see-through red-dot sight; a reload
+    Scattergun aims along a bead at the muzzle; a scope on the sidearm is a small open red-dot sight you look through, with the gun still in view; the muzzle
+    flash is a bright star instead of a yellow square; a reload
     shows as a small bar above the ammo count.
   - The F3 screen now shows the worst frame of the last second and which systems caused it ("Peaks"),
     and the playtest build logs the slowest frame and its systems with every picture.

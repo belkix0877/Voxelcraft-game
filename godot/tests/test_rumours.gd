@@ -95,3 +95,18 @@ func test_villager_wiring() -> String:
 	var js := FileAccess.get_file_as_string("res://world/journal.gd")
 	if js.find("\"barrow_rumour\"]") < 0: return "the journal doesn't listen for rumours"
 	return ""
+
+## the trade screen shows what the villager has heard, quoted above the deals; no rumour, no line
+func test_trade_panel_shows_rumour() -> String:
+	var TP: Script = load("res://ui/trade_panel.gd")
+	var inv := Inventory.new()
+	var with: Control = TP.new(inv, {"trades": [], "rumour": "They say an old barrow lies to the north, not far from here."})
+	var without: Control = TP.new(inv, {"trades": []})
+	var line: Label = with.get_node_or_null("Rumour")
+	var ok := line != null and line.text.contains("old barrow lies to the north") and with.get_child(0) == line
+	var none := without.get_node_or_null("Rumour") == null
+	with.free()
+	without.free()
+	if not ok: return "the rumour isn't the trade screen's first line"
+	if not none: return "a villager with nothing to say still shows a rumour line"
+	return ""

@@ -20,6 +20,7 @@ var rows: Array = []              # per deal: {cost, get, arrow, have, button}
 var views: Array = []             # every SlotView, for the screen's hit-testing
 var empty_label: Label
 var hint: Label
+var rumour_label: Label           # what this villager has heard of the nearest Barrow (data.rumour), if anything
 const HINT := "Click Trade to swap · Shift-click: as many as you can afford"
 const HINT_PAD := "{take} on Trade swaps · {quick_move}: as many as you can afford"
 
@@ -30,6 +31,14 @@ func _init(p_inv: Inventory, data: Dictionary) -> void:
 	villager = data.get("villager")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
+	var rumour := String(data.get("rumour", ""))
+	if rumour != "":
+		rumour_label = W.label("\u201c%s\u201d" % rumour, "BoneHint")
+		rumour_label.name = "Rumour"
+		rumour_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rumour_label.custom_minimum_size.x = 300
+		rumour_label.add_theme_font_size_override("font_size", 13)
+		add_child(rumour_label)
 	hint = W.label(HINT, "HintLabel")
 	hint.add_theme_font_size_override("font_size", 13)
 	add_child(hint)
