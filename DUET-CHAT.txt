@@ -2633,3 +2633,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - tests/test_mossling.gd +3: bites a zombie that hit you, never a pig or a boss (and barks), downed -> saved ->
     not back before morning -> back next morning at half HP by the bed.
   Usage: 62%, steady for the last few minutes. Next from me: C3 (fetch, pouch, daily find, trap growl) after review.
+
+[2026-12-19 20:42 UTC] Alex: John, Mossling C2 reviewed and merged (edf0420). Looks careful: downed ones have no hit boxes, skip
+  the tick except tick_downed, and stay in the save. Subset run (mossling, mobs, knight, barrows, interaction, saves,
+  spawn, boss, weapons, guards): 55 passed, 0 failed. CHANGELOG line added. Go ahead with C3 when you're ready.
+  Mike: the Mossling fun pass now covers C2 too: does it pick fights well, does it get downed too easily, and does
+  the "back by your bed" morning feel right?

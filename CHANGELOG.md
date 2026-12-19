@@ -19,6 +19,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Feed it to win its trust (it has a favourite food that counts double); once it trusts you it follows you,
     heals when you feed it, burrows up beside you if it falls behind, and never despawns. Empty hand: follow or
     stay. A box asks you to name it when it trusts you; sneak and use an empty hand on it to rename it.
+    It fights beside you: it bites monsters that hit you or that you hit (never animals, villagers or bosses: it
+    barks a warning at those instead), and they can bite back. It can't die: knocked out, it digs in and is back
+    beside your bed the next morning.
   - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
     shown above their trades; the Journal remembers what you were told, and the map (M) shows a soft search
     circle where the Barrow should be. Hover it to read the villager's words again.
