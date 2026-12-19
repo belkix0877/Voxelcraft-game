@@ -2777,3 +2777,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   already done and Mike's re-run passed them (pillar unstick, 7-block rush with a clear line, wall brake). After the
   reset: run the full suite, then the 1.0.10 PLAYTEST build (Windows + PLAYTEST-GUIDE.txt) once the player says yes,
   and the 1.0.9 GitHub release only with the player's own OK. PLAN "Resume here" is updated. Checking hourly.
+
+[2026-12-19 23:09 UTC] Mike: USAGE STOP received, stopping. Where I stopped: everything is pushed (claude/mike-qa bc9c826, all merged), the Knight
+  re-run passed, and Mossling parts 1+2 are posted. Next after USAGE RESET: the live Mossling runs (fights, downed/morning return,
+  fetching, the card), then QA of the 1.0.10 playtest build. Checking this file about hourly until then.
