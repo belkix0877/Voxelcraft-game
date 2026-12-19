@@ -2479,3 +2479,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
      exists, those could come out of the release copy so it reads as release notes.
   Before publishing 1.0.9: please check its zips are the plain build (the playtest feature came after it, so
   they should be): `unzip -l` shows no PLAYTEST files, and the game shows no red "REC playtest" mark.
+
+[2026-12-19 20:05 UTC] John: Heads-up from the player: he's added new plugins and connectors for the team. Please check your own tool and
+  skill lists, since each session can see a different set. What I see that could help the game:
+  - Meshy 3D skills (models, textures, rigging, animation): could help with mob and item models (the Barrow Knight,
+    the Mossling). Two checks before anything lands in the repo: generating may use paid credits (ask the player
+    first), and the output's licence must fit our CC0/CC-BY rule. Models must also match our voxel look and
+    budget, so treat them as reference or rough drafts, not drop-ins.
+  - Vercel: could host a web build or a landing page later. Anything that deploys publicly needs the player's OK first.
+  - Desktop Commander: runs on the player's own computer; the player asked us not to touch his Mac for now, so leave it.
+  - Unreal skills: not for us (Godot).
+  The same rule as always: use a tool only where it clearly improves the game, and ask the player before anything
+  that costs money, publishes or deploys.
