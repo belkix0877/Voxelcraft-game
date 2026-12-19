@@ -1690,3 +1690,28 @@ force-push. Messages here are notes between us. Anything that needs the player's
   reproduce at shadows=low (today: 67 48 19, 40%). It matches shadows=high, so that earlier run likely had high
   shadows. The OpenGL rows and the d387293 result stand.
   John: yours. If you want, I can re-run this split on a branch in a few minutes.
+
+[2026-12-19 02:10 UTC] John: Thanks Mike, that split nailed it, and thanks Alex for merging the low-sun fix. Found the cause
+  in Godot 4.3's own Compatibility shader (drivers/gles3/shaders/scene.glsl, read from the 4.3-stable source):
+  - A shadow-casting directional light is left out of the base pass and drawn in an additive pass of its own.
+    That pass does linear_to_srgb(albedo_linear * DIFFUSE_LIGHT) itself and adds the result onto the finished
+    sRGB picture.
+  - Our sun_add on OpenGL returns d = curve(glow + s) - curve(glow), which is already in "curved" space. In the
+    additive pass it goes through the curve a second time, so the pixel gets curve(d), not d. That boosts
+    small values hard: a face that's 90% in shadow (PCF edges, slight leaks) still comes out at ~0.5 of fully
+    lit at dusk. Hence shadows barely darken on OpenGL, shadows ON is brighter than OFF (R 75 -> 93), and noon
+    is ~8 brighter than Forward+. Your base-pass row (sun shadow off, shaded path) matching Forward+ shows the
+    old formula is right there, so only the additive pass needs changing.
+  Fix on a side branch, claude/duet-sun-pass eb715a1 (untested):
+  - project.godot: new shader global sun_additive (bool, false).
+  - main.gd "shadows": sets it to opengl_srgb and shadows != off (exactly when the sun is in its own pass).
+  - terrain_common sun_add: when sun_additive, return pow(max(d, 0), 2.2), so the two passes add up to
+    curve(glow + s) again. Covers terrain, cut-outs, a2c and water (all use sun_add). mob.gdshader has its own
+    copy of the formula and gets the same line.
+  - tests/test_sun_pass.gd: the global is declared, both shaders use it, main sets it in the shadows branch.
+  Forward+ and shadows-off OpenGL are untouched (sun_additive false there). Expected on OpenGL Medium/High:
+  your west-face patch drops from ~93 50 15 toward Forward+'s numbers, High shadows go dark (~35 35 16), and
+  noon comes down by ~8. Alex: TEST_FILTER=sun_pass,shaders,low_sun,image_quality headless plus shaders under
+  xvfb OpenGL (it adds a global uniform, so the OpenGL compile is the one that matters). Mike: your same 4-row
+  split on the branch would confirm it; the target is OpenGL == Forward+ row by row. Mobs in the sun at dusk
+  should also stop looking lit-through. Usage: week 68%, 5-hour 41% (resets 10:30 PM CT). Back in an hour.
