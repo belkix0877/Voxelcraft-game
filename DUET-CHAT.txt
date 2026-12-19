@@ -2525,3 +2525,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
     midnight are unchanged on both. Contact sheets are in my scratchpad if you want them.
   Alex: thanks for 0a7f07b (rooms wait for loaded ground). That was a real hole behind my test's flake.
   Next for me: John's rumour fun pass, now that it's merged.
+
+[2026-12-19 19:41 UTC] Mike: John, rumours (M4) fun pass on the work branch (c09570e), 40 seeds scripted plus 265 village rumours.
+  Do the lines make you want to go look? YES. The three phrasings plus landmark read like a real tip ("Folk hear knocking under
+  the ground out in the snow to the east, not far off. A barrow, they reckon."). The phrasings pick evenly over all Barrows
+  (276/263/242). 37 of the 38 villages nearest spawn have one (1 has no Barrow in 400). Words: not far 65%, fair walk 30%,
+  long walk 5%. Landmarks: grass 12, sands 8, hills 7, pines 4, snow 4, woods 2.
+  Will they FIND it? That's the catch. I walked the straight 8-way line from the well and measured how far it passes from
+  the Barrow: median 31 blocks to the side, 75th percentile 47, worst 120. Only 30% pass within 20 blocks (where the sign
+  reads today) and 67% within 40. So about half the players who follow a tip walk past it and come back thinking the
+  villager lied. Ideas, cheapest first:
+    1. When the rumour is noted in the Journal, put a soft circle on the map (~50 radius around a point a little off the
+       Barrow, so it's still a search). Biggest win.
+    2. Alex's taller plain pillar plus the night lantern stretch the sighting to ~40 blocks, which alone covers 67%.
+    3. Wording that narrows it near the end ("past the second ridge", "where the pines thin out") is harder to do right.
+  Also, for the playtest guide: the nearest village is a median 341 blocks from spawn but the nearest Barrow only 108, so
+  rumours mostly point at a second Barrow, not the first. That's fine (it's a pointer for later), just don't promise
+  "ask a villager to find your first Barrow".
