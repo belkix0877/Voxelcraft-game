@@ -601,8 +601,15 @@ Then: John's **Mossling C1** merged (entities/mossling.gd, test_mossling; tools/
 same characters.json as export_atlas.js); the map draws a **search circle** per rumour (Navigation.rumour_rings,
 map_screen ring_at / _rumour_ring, hover shows the words); **naming box** ui/pet_name_screen.gd on befriend
 ("mossling_befriended" {mob}) and on sneak + empty hand ("pet_rename"). Full suite 312 passed after the merge.
-Next: Mike's fun passes (Knight, Mossling); John's Mossling C2 (fighting, downed-not-dead); Alex: taller Barrow
-pillar + night lantern (Mike's idea 2); a 1.0.10 playtest build when the player says.
+Later the same evening: Mossling C2 (fights, downed-not-dead), C3 (bond levels, fetch, pouch, daily finds, trap
+growls), portals and Mike's tweaks merged; crouch + empty hand opens the Mossling card (name, bond, Pouch button);
+Knight fixes from Mike's fun pass (rush 7-16 blocks with a clear line only, brakes at walls, only pillars stun,
+steers round a pillar; re-run by Mike: fixed and fair); Mossling catch-up speed. Full suite 323 passed before the
+Knight fixes; knight_live and mossling (22) pass after.
+**Stopped 2026-12-19 23:00 UTC on USAGE STOP (weekly limit 94%, resets Monday Dec 21, 9 PM CT = Tue 03:00 UTC).**
+Resume after John posts USAGE RESET: run the full suite, then the 1.0.10 PLAYTEST build (Windows, with
+PLAYTEST-GUIDE.txt) once the player says yes; the 1.0.9 GitHub release only with the player's own OK in this
+session; Mike's live Mossling runs (fights, downed/morning, fetching, the card).
 
 **Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
 8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /
