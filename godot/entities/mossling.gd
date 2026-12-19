@@ -7,7 +7,11 @@ extends Mob
 ## Befriended (one per world): food heals it, an empty hand toggles follow and stay. It follows 2-4 blocks
 ## behind, steps aside or swaps places when you walk into it, burrows up next to you when it falls far
 ## behind or gets stuck, and never takes damage or loses trust from your own hits, shots or arrows.
-## It never despawns. Fighting, downed-not-dead and the bond levels come in C2 and C3.
+## It never despawns.
+## Fighting (C2): it bites (5, a short lunge) a monster that hit you or that you hit, within 16 blocks, and the
+## monster may strike back. It never goes for animals, villagers or a boss (it barks a warning instead, at most
+## every 5 s). Downed, not dead: at 0 HP it digs in and is gone until the next morning, when it's back by your
+## bed (or the world spawn) with half its health. The bond levels come in C3.
 
 const MAX_TRUST := 100
 const NAMES: Array[String] = ["Pip", "Moss", "Bramble", "Tuft", "Clover", "Fern", "Burr", "Sprout", "Pebble", "Hazel",
@@ -21,6 +25,11 @@ const CATCH_UP := 40.0                        # burrows up beside you beyond thi
 const STUCK_TIME := 6.0                       # more than 6 blocks behind and no closer for this long: burrows up
 const SHY_RANGE := 6.0
 const LURE_RANGE := 9.0
+const BITE := 5.0
+const BITE_CD := 1.1
+const GUARD_RANGE := 16.0                     # bites monsters this close to it (and to you)
+const FRESH_MS := 8000                        # a monster that hit you, or that you hit, counts this long
+const BARK_CD := 5.0
 
 var trust := 0
 var owned := false
@@ -34,6 +43,11 @@ var _best := INF              # closest it got to you since it last made progres
 var _cue_t := 0.0             # time to the next "sniff" cue at its favourite
 var _hop := 0.0               # the happy hop when befriended
 var _tag: Label3D = null
+var downed := false           # dug in after a fight: gone until the next morning
+var _night_passed := false
+var _last_tod := -1.0
+var foe: Mob = null           # what it's biting
+var _bark_cd := 0.0
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super.setup(t, d, w, m)
@@ -211,10 +225,15 @@ func _think_wild(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 
 func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	panic = 0.0
+	_bark_cd -= dt
 	var p := c.player
 	looking = dist < 10.0
 	look_at = c.eye
 	_favourite_cue(dt, _held_id(c))
+	foe = pick_foe(c)
+	if foe != null:
+		_fight(dt, c)
+		return
 	if not following:
 		# stays put: turns to watch you, steps back onto its spot if pushed off
 		var off := stay_at - body.pos
@@ -255,6 +274,115 @@ func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	else:
 		_best = INF
 		_stuck_t = 0.0
+
+## the monster to bite: one that hit you or that you hit in the last few seconds, close to it and to you;
+## never an animal, a villager or a boss (a boss gets a warning bark instead)
+func pick_foe(c: Ctx) -> Mob:
+	if manager == null:
+		return null
+	var now := Time.get_ticks_msec()
+	var near_to := body.pos if following else stay_at
+	var reach := GUARD_RANGE if following else 5.0
+	var best: Mob = null
+	for cand in [manager.last_attacker if now - manager.last_attacker_ms < FRESH_MS else null,
+			manager.last_struck if now - manager.last_struck_ms < FRESH_MS else null, foe]:
+		if cand == null or not is_instance_valid(cand) or not cand.alive() or not cand.hostile or cand == self:
+			continue
+		var m: Mob = cand
+		if m.body.pos.distance_to(near_to) > reach or m.body.pos.distance_to(c.feet) > GUARD_RANGE + 4.0:
+			continue
+		if bool(m.def.get("boss", false)):
+			if _bark_cd <= 0.0:
+				bark()
+			continue
+		if best == null or m.body.pos.distance_squared_to(body.pos) < best.body.pos.distance_squared_to(body.pos):
+			best = m
+	return best
+
+## runs at its foe and bites; the foe may strike back
+func _fight(dt: float, c: Ctx) -> void:
+	var d := foe.body.pos - body.pos
+	var flat := Vector2(d.x, d.z).length()
+	target_yaw = atan2(d.x, d.z)
+	looking = true
+	look_at = foe.eye_position()
+	set_state(State.CHASE)
+	var reach := 0.9 + body.half_w + foe.body.half_w
+	walking = flat > reach - 0.3
+	if flat < reach and absf(d.y) < 1.6 and attack_cd <= 0.0:
+		attack_cd = BITE_CD
+		attack_anim = 1.0
+		kb = Vector2(d.x, d.z) / maxf(flat, 0.01) * 3.0
+		manager.companion_bite(self, foe, BITE)
+		_chirp(0.7, 0.5)
+		# a monster it bites up close may strike back
+		if is_instance_valid(foe) and foe.alive() and not bool(foe.def.get("ranged", false)) and foe.attack_cd <= 0.0 \
+				and float(foe.def.get("dmg", 0)) > 0.0:
+			foe.attack_cd = 1.0
+			foe.attack_anim = 1.0
+			take_hit(foe.damage_amount() * c.dmul, foe.body.pos)
+
+## a monster's blow lands on it (your own never do); at 0 HP it's downed, not dead
+func take_hit(amount: float, from: Vector3) -> void:
+	if downed or amount <= 0.0:
+		return
+	hp -= amount
+	hurt = 0.35
+	var away := Vector2(body.pos.x - from.x, body.pos.z - from.z)
+	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(yaw + PI), cos(yaw + PI))
+	kb = away * 5.0
+	body.vel.y = 4.0
+	if manager != null:
+		manager.sfx("pig_hurt", body.pos + Vector3(0, head_y, 0), 0.7, {"pitch": 1.6})
+	if hp <= 0.0:
+		go_down()
+
+## digs in and is gone until the next morning (losing a pet for good is what makes players stop caring)
+func go_down() -> void:
+	downed = true
+	hp = max_hp * 0.5
+	foe = null
+	walking = false
+	body.vel = Vector3.ZERO
+	kb = Vector2.ZERO
+	_puff(body.pos)
+	visible = false
+	_last_tod = Game.time_of_day
+	_night_passed = Game.time_of_day < 0.25   # downed after midnight: this morning is the next one
+	Events.emit_event("toast", {"text": "%s is resting at home" % pet_name})
+
+## called every tick while downed, near or far: back by your bed once a night has passed and it's morning
+func tick_downed() -> void:
+	var tod := Game.time_of_day
+	if _last_tod >= 0.0 and tod < _last_tod - 0.3:
+		_night_passed = true   # past midnight (or you slept)
+	_last_tod = tod
+	if _night_passed and tod >= 0.25 and tod < 0.6:
+		come_back()
+
+## morning: it's back beside your bed (or the world spawn), with half its health
+func come_back() -> void:
+	downed = false
+	_night_passed = false
+	visible = true
+	hp = maxf(hp, max_hp * 0.5)
+	var home: Vector3 = manager.home_point() if manager != null else body.pos
+	var spot := home + Vector3(1.0, 0.0, 0.0)
+	if body.world.is_ready_at(floori(spot.x), floori(spot.z)) and body.blocked_at(spot):
+		spot = home
+	place(spot)
+	stay_at = spot
+	Events.emit_event("toast", {"text": "%s is back by your bed" % pet_name})
+
+## nothing to hit while it's dug in
+func hit_boxes() -> Array:
+	return [] if downed else super.hit_boxes()
+
+## a warning bark (a boss, or later a trap): at most one every 5 s
+func bark() -> void:
+	_bark_cd = BARK_CD
+	if manager != null:
+		manager.sfx("pig", body.pos + Vector3(0, head_y, 0), 0.9, {"pitch": 0.75})
 
 func _speed() -> float:
 	var sp := super._speed()
@@ -397,6 +525,10 @@ func save() -> Dictionary:
 		d.pet_name = pet_name
 		d.following = following
 		d.stay_at = [stay_at.x, stay_at.y, stay_at.z]
+		if downed:
+			d.downed = true
+			d.night_passed = _night_passed
+			d.last_tod = _last_tod
 	return d
 
 func restore(d: Dictionary) -> void:
@@ -409,3 +541,7 @@ func restore(d: Dictionary) -> void:
 	following = bool(d.get("following", true))
 	var s = d.get("stay_at", null)
 	stay_at = Vector3(float(s[0]), float(s[1]), float(s[2])) if s is Array and s.size() >= 3 else body.pos
+	downed = owned and bool(d.get("downed", false))
+	_night_passed = bool(d.get("night_passed", false))
+	_last_tod = float(d.get("last_tod", -1.0))
+	visible = not downed
