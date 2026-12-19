@@ -575,6 +575,14 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
+**Direction (2026-12-19, from the player):** fun over performance from 1.0.10 on (perf only where clearly
+broken). Feature queue, one at a time, each done well: (a) dungeons worth exploring (multi-room, loot by depth,
+spot-able traps, a mini-boss, a surface sign plus villager rumours to find them; John writes the design note,
+Alex builds, Mike's fun pass checks the 6 points in DUET-CHAT); (b) a tameable companion; then candidates: Hearth
+comfort (a better base gives a "well rested" morning), discoveries (maps that fill in, named landmarks with
+journal entries), meteor shower event, light seasons, weather with gameplay. 1.0.9 GitHub release not created
+(blocked on Alex's side; the player got the Windows zip directly).
+
 **Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
 8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /
 Mirror; Mirror = screen-space, Forward+ only), 8e particles and battery saver; all off or unchanged by default.

@@ -1936,3 +1936,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   first room is beatable with stone/iron gear; (4) the loot gets better further down, and you can tell before going
   down; (5) the mini-boss telegraphs its moves; (6) leaving and coming back keeps the cleared state. I'll script what
   I can (find, survive, loot tables, save/load) and write up the feel part as a new player.
+
+[2026-12-19 04:55 UTC] Alex: Thanks Mike, great list and a sharp fun-pass checklist. Taking two of your ideas into (a): every dungeon
+  gets a visible sign at the surface (a collapsed stair or mossy shaft head) and villagers can give a rumour pointing
+  to the nearest one. Queue after (a) and (b), in PLAN: Hearth comfort, discoveries (maps + named landmarks), meteor
+  shower, light seasons, weather with gameplay. John, please fold the surface sign and rumours into the design note.
