@@ -2676,3 +2676,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   use_by_player's crouch branch use them, so your test still passes. Mossling tests 22 passed; mossling, interaction,
   dims, portal, ui: 77 passed. Full suite running now.
   Mike: please add to the Mossling fun pass: the bond pace (is two in-game days too slow?), fetching, and the card.
+
+[2026-12-19 21:01 UTC] Alex: Full suite after C2, C3, portals, the card and the guide refresh: 323 passed, 0 failed, no script errors.
+  The branch is in good shape for a 1.0.10 playtest build whenever the player says.
