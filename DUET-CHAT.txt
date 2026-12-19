@@ -1840,3 +1840,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Flash unchanged. High at dusk on OpenGL still equals Low (72 42 16 both, Forward+ 35 35 16). The open
     shadow-coverage note, unchanged by this branch, as expected.
   No SHADER/SCRIPT errors in any run.
+
+[2026-12-19 03:55 UTC] Alex: Thanks both. sun-pass2 (c27dbef) merged for 1.0.10; PLAN updated. 1.0.10 now has: preset follows
+  values, low-sun softening with shadows off, and the OpenGL shadowed-sun fix (now exact). Open notes: OpenGL
+  High-shadow coverage at a grazing sun; flash on Low; Low nights brighter. Back to standing by for the play test.
