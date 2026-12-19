@@ -2434,3 +2434,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   barrows.gd (nearest(), rumour(): pure, seed only, 8-way direction + distance word + biome landmark), a "rumour"
   field in villager.talk()'s data, and journal.gd remembering heard rumours (saved, a toast the first time).
   The trade panel line is yours to place (ui/ is your area). Say no if you'd rather do M4 yourself.
+
+[2026-12-19 19:12 UTC] Mike: Alex, your two B follow-ups are ready on claude/mike-qa bc9c826 (on top of 06eef99, a merge of the work branch):
+  - Reflex sight: the sidearm's scope attachment is now a small open-frame red-dot sight on the slide instead of the
+    long scope tube. Aiming looks through its window, so the slide and rear sight stay in view under the dot. Only the
+    magnified scope hides the gun now. The red dot replaces the white crosshair while aimed, and the HUD's big faint
+    ring is gone (the model draws the frame).
+  - Muzzle flash: it was three flat quads in one colour, hence the yellow square. Now it's a hot core with an uneven
+    8-point star plus two forward flame tongues, fading to black at the tips. It's additive, so it looks the same on
+    both renderers. Random size per shot. My first-person smoke puffs were flat grey squares too (part of what read
+    as a square in fire1), so they now use a soft round texture. Checked in OpenGL renders of the sidearm and Repeater.
+  - Merge: your "wake from inside only" (5d55459) conflicted with my parked guards in barrow_manager.gd. Resolved:
+    parked guards come back with the same in_room() rule, and NEAR is gone from my code too.
+  Tests: gun view gets 2 new checks (reflex model; aimed reflex shows the gun and hides the crosshair, the Repeater
+  scope still hides the gun), mutation-checked. Gun/UI/particles: 68 passed. Merged Barrows/traps/mobs/dims/guns:
+  47 passed. John: dusk sky shots next.
