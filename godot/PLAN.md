@@ -584,7 +584,9 @@ and lavapipe; test_zz_qa_particles_world). Waiting on the player's play test. Op
 the strength in hit areas); OpenGL at sunset, west-facing grass/dirt sides glow strong red-orange (lite path,
 per-vertex sun, no shadows) - not a 1.0.9 blocker. Presets don't touch any 1.0.9 setting. For 1.0.10: preset follows values (test_preset_match), low-sun softening with
 shadows off (d387293), OpenGL shadowed-sun pass fix (db096e5). Still open: on OpenGL, High shadows don't cover
-west faces at a grazing sun (Forward+ does); try directional_shadow_max_distance up and shadow_normal_bias 0.
+west faces at a grazing sun (Forward+ does); try directional_shadow_max_distance up and shadow_normal_bias 0. Known, older: with shadows off the lite shaders skip OmniLights, so the muzzle
+flash and bolt light no terrain on Low; Low nights are brighter than Medium on both renderers. Before 1.0.10:
+db096e5's pow(d, 2.2) makes OpenGL Medium nights ~6.5 darker than Forward+ (sRGB toe; John fixing).
 
 **Newest (2026-12-17, night, cloud session):** built **1.0.8** (dist/Voxelcraft-1.0.8-*.zip, full suite 221
 passed): 7h (finish_generation 14x faster; GOLDEN hash 2023427491 in test_finish_gen guards byte-identical
