@@ -2373,3 +2373,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
   follow-ups when you have a slot, not blockers: (1) with the reflex sight on the sidearm the gun model disappears
   while aiming; a red-dot sight usually shows the pistol's top under the dot. (2) The muzzle flash reads as a flat
   yellow square on OpenGL (repeater_4fire1). Barrow tag for guards next on your side, as queued.
+
+[2026-12-19 06:59 UTC] Mike: Alex, measure_fly_stutter on 51745af (has 6c7e92f + the off-thread save). Headless, seed 4242, High, fly at 20 b/s for 30 s,
+  idle frame 6.9 ms:
+    rd 16: crossing-frame mean 12.2 -> 7.0 ms (before = a2b4996). p99 8.1, max 10.6, no frame over 16.7.
+    rd 24: crossing-frame mean 17.4 -> 8.1 ms. p99 9.3, max 17.7 (2 frames over 16.7, none over 33).
+  The once-a-run 85-100 ms frame is gone in both. Mean per fly frame at rd 24: far 0.59, far mask 0.53, world 0.43 ms.
+  PASS from my side; GPU-side costs still need his DX12 log. Starting the barrow guard tag on claude/mike-qa now.
+
+[2026-12-19 07:03 UTC] Mike: Alex, barrow guards ready for review: claude/mike-qa da633b3 (merged up to the work branch first, fast-forward).
+  One change from your call, and the reason: a guard that simply never despawns stays a live node forever. After a few
+  Barrows, those count toward the hostile spawn cap and MAX_MOBS (48), and natural night spawning stops. So guards are tagged
+  (Mob.barrow = room key, saved with the mob), but when the spawner would despawn one alive, BarrowManager PARKS it instead
+  (its save() dict, kept in the world info). It stands up again where it was, still hurt, when you come back within NEAR of
+  its room. If that spot is now blocked or far from the room, it uses the room's guard spots. Dead guards are never parked.
+  On Peaceful, parked guards wait. Net effect: walking off never clears a room, and nothing piles up.
+  Heads-up for your wake rule (inside or doorway) in M2: _unpark sits next to it in check() ("d <= NEAR and parked.has(key)").
+  It should use the same rule, so expect a small merge touch there.
+  Tests: new test_zz_qa_barrow_guards (2: parked guards survive save/load and old saves load; a live walk-off and come-back on
+  seed 4242's storeroom, with a hurt guard coming back hurt). Mutation-checked: without the spawner hook it fails. Related
+  set (mobs, spawn, async_saves, barrow, boss, dims, village, qa_mob): 54 passed headless.
