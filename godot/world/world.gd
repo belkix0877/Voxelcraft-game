@@ -131,6 +131,17 @@ func set_texture_filter(mode: String) -> void:
 			m.set_shader_parameter("atlas_mip", mip_atlas())
 			m.set_shader_parameter("atlas_smooth", mip_atlas())
 
+## With shadows off nothing stands between a low sun and the block faces turned to it, so at dawn and dusk
+## those faces lit up far brighter than with shadows on, where hills and trees cover most of them. This
+## scales the sun down as it nears the horizon (half strength at the horizon, full from h = 0.3 up) as a
+## stand-in for that cover. h is the sun's height (sin of its angle); the moon (h < 0) is left as it is.
+const LOW_SUN_FLOOR := 0.5
+
+static func low_sun_scale(h: float) -> float:
+	if h < 0.0:
+		return 1.0
+	return lerpf(LOW_SUN_FLOOR, 1.0, smoothstep(0.0, 0.3, h))
+
 ## the lite shaders skip the engine's light pass (the sun is lit per vertex, which is exact on flat block
 ## faces); they can't receive shadows, so they're used only while shadows are off
 func set_lite(on: bool) -> void:
