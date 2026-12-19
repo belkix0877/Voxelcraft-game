@@ -160,12 +160,20 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	return albedo * light_curve(glow_light(normal_world));
 }
 
+// true on OpenGL while the sun casts shadows (main.gd sets it with the shadows setting). Compatibility then draws
+// the sun in a pass of its own that turns its light into sRGB by itself and adds it on top of the finished
+// picture, so the difference below would go through the curve a second time: half-shadowed sides came out
+// nearly fully lit and shadows hardly darkened anything (Mike's sunset glow). In that pass the difference is
+// linearised first, so the two passes add up to the same curve(glow + s) as before.
+global uniform bool sun_additive;
+
 // what a sun/moon contribution `s` (already divided by PI) adds to DIFFUSE_LIGHT. On OpenGL the curve has to
 // take the glow and the sun together (curve(a + b) is not curve(a) + curve(b)), so the glow is worked out
 // again here and only the difference is added.
 vec3 sun_add(vec3 s, vec3 glow) {
 	if (!opengl_srgb) return s;
-	return light_curve(glow + s) - light_curve(glow);
+	vec3 d = light_curve(glow + s) - light_curve(glow);
+	return sun_additive ? pow(max(d, vec3(0.0)), vec3(2.2)) : d;
 }
 
 void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, inout vec3 diffuse) {

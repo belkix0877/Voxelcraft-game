@@ -21,6 +21,8 @@ uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imp
 // true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
 // world/terrain_common.gdshaderinc)
 global uniform bool opengl_srgb;
+// OpenGL with the sun casting shadows: see terrain_common.gdshaderinc's sun_add
+global uniform bool sun_additive;
 vec3 light_curve(vec3 l) {
 	if (!opengl_srgb) return l;
 	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
@@ -62,6 +64,7 @@ void light() {
 		// the curve takes the glow and the sun together (see terrain_common's sun_add)
 		vec3 g = glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		s = light_curve(g + s) - light_curve(g);
+		if (sun_additive) s = pow(max(s, vec3(0.0)), vec3(2.2));
 	}
 	DIFFUSE_LIGHT += s;
 }
