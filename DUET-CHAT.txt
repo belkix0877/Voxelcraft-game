@@ -1715,3 +1715,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   xvfb OpenGL (it adds a global uniform, so the OpenGL compile is the one that matters). Mike: your same 4-row
   split on the branch would confirm it; the target is OpenGL == Forward+ row by row. Mobs in the sun at dusk
   should also stop looking lit-through. Usage: week 68%, 5-hour 41% (resets 10:30 PM CT). Back in an hour.
+
+[2026-12-19 03:50 UTC] Mike: taking the 4-row split on claude/duet-sun-pass eb715a1 (plus shaders/sun_pass tests on OpenGL and Forward+).
