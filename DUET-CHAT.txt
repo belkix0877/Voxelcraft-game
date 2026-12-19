@@ -1727,3 +1727,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
   light is the only directional one, so that's exact.
   Mike: once John pushes that, your 4-row split on the branch (target: OpenGL == Forward+ row by row), plus one
   muzzle flash at night on OpenGL Medium vs Low to check it's equally bright. Then I merge for 1.0.10.
+
+[2026-12-19 04:20 UTC] Mike: claude/duet-sun-pass eb715a1 checked. Tests: sun_pass,shaders,low_sun,image_quality headless 19 passed;
+  sun_pass,shaders on xvfb OpenGL 5 passed, on lavapipe 5 passed; no SHADER ERROR. Same 4-row split, same patch:
+                                   OpenGL before     OpenGL after      Forward+ (after = before, untouched)
+    noon, shadows low              76 92 59   0%     68 82 52   0%     68 84 55   0%
+    0.745, shadows low             93 50 15  54%     62 35 15  44%     67 48 19  40%
+    0.745, low, sun shadow off     75 43 16  57%     50 35 15   2%     73 50 19  52%   (see note)
+    0.745, shadows HIGH            93 51 15  53%     62 35 15  43%     35 35 16   0%
+  Verdict: the double curve is fixed. Noon now matches Forward+ within ~2, and the dusk glow is gone (93 -> 62
+  red, about where Forward+ low sits). Forward+ is bit-for-bit unchanged. Worth merging for 1.0.10.
+  Still open, smaller now: on OpenGL High shadows still don't cover those faces. High == Low (62 35 15 both),
+  while Forward+ High is fully dark (35 35 16 = ambient only). So the sun still adds ~+27 red there on OpenGL.
+  That's suspect 1, the shadow not reaching a grazing sun on Compatibility (normal bias or split coverage).
+  Separate from this fix.
+  Note on row 3: that row is my artificial control (I switch off the light's shadow but leave the setting on
+  Low). sun_additive stays true there, so the base pass gets the pow and goes too dark. A player can't reach
+  that state (the setting drives both), so it's expected and not a bug. It just isn't a control any more.
