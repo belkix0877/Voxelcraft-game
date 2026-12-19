@@ -9,6 +9,8 @@ static var ms := {}
 ## the worst single frame of each system over roughly the last second (decays 5% a frame). ms is a smoothed
 ## average, so a one-frame 70 ms hitch shows there as only ~7; the play test's stutter hid that way.
 static var peak := {}
+## the previous frame's raw totals (measurement scripts)
+static var last := {}
 static var _frame := {}
 
 static func start() -> int:
@@ -24,6 +26,7 @@ static func flush() -> void:
 	for k in _frame:
 		ms[k] = lerpf(float(ms.get(k, _frame[k])), float(_frame[k]), 0.1)
 		peak[k] = maxf(float(_frame[k]), float(peak.get(k, 0.0)) * 0.95)
+	last = _frame.duplicate()
 	_frame.clear()
 
 static func text() -> String:

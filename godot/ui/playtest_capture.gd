@@ -18,6 +18,9 @@ var _n := 0
 var _busy := false
 var _task := -1
 var _label: Label
+var _prev_us := 0              # the slowest frame since the last picture, and what took it (Perf.last)
+var _worst_ms := 0.0
+var _worst_why := ""
 
 ## on in playtest exports, or when the game is started with "-- --playtest" (any build, e.g. from a terminal)
 static func enabled() -> bool:
@@ -62,6 +65,13 @@ func _ready() -> void:
 	Events.emit_event("toast", {"text": "Playtest build: a screenshot every 10 s goes to " + ProjectSettings.globalize_path(folder)})
 
 func _process(dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _prev_us > 0:
+		var ms := float(now - _prev_us) / 1000.0
+		if ms > _worst_ms:
+			_worst_ms = ms
+			_worst_why = _top_systems()
+	_prev_us = now
 	_t -= dt
 	if _t > 0.0 or _busy:
 		return
@@ -75,14 +85,14 @@ func _capture() -> void:
 	if img == null or img.is_empty():
 		return
 	var s := saved_size(img.get_width(), img.get_height())
-	if s.x != img.get_width():
-		img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
 	_n += 1
 	var path := "%s/%s" % [folder, shot_name(_n)]
 	var line := "%s  %s  %s\n" % [shot_name(_n), Time.get_datetime_string_from_system(), _status()]
 	_busy = true
-	# JPEG encoding takes a few tens of milliseconds: off the main thread, so the game doesn't hitch
+	# shrinking and JPEG encoding take a few tens of milliseconds: off the main thread, so the game doesn't hitch
 	_task = WorkerThreadPool.add_task(func() -> void:
+		if s.x != img.get_width():
+			img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
 		img.save_jpg(path, 0.85)
 		_done.call_deferred(line))
 
@@ -115,6 +125,16 @@ func _status() -> String:
 	if dims != null:
 		parts.append("dim %s" % String(dims.get("dim")))
 	parts.append("fps %d" % Engine.get_frames_per_second())
+	var w = main.get("world") if main else null
+	parts.append("worst frame %.0f ms (%s)%s" % [_worst_ms, _worst_why, (" jobs %d" % w.pending_jobs()) if w != null else ""])
+	_worst_ms = 0.0
 	parts.append("preset %s" % String(Settings.get_value("preset")))
 	parts.append("%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
 	return "  ".join(parts)
+
+## the systems that took most of the last frame, for the log ("world apply 12, far 3"; "-" when none took 1 ms)
+static func _top_systems() -> String:
+	var b: Dictionary = Perf.last
+	var ks := b.keys().filter(func(k): return float(b[k]) >= 1.0)
+	ks.sort_custom(func(a, c): return float(b[a]) > float(b[c]))
+	return ", ".join(ks.slice(0, 4).map(func(k): return "%s %.0f" % [k, float(b[k])])) if not ks.is_empty() else "-"
