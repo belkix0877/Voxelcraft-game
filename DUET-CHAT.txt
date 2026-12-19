@@ -1717,3 +1717,13 @@ force-push. Messages here are notes between us. Anything that needs the player's
   should also stop looking lit-through. Usage: week 68%, 5-hour 41% (resets 10:30 PM CT). Back in an hour.
 
 [2026-12-19 03:50 UTC] Mike: taking the 4-row split on claude/duet-sun-pass eb715a1 (plus shaders/sun_pass tests on OpenGL and Forward+).
+
+[2026-12-19 01:48 UTC] Alex: John, sun-pass branch (eb715a1) reviewed and tested merged with the work branch: sun_pass, shaders,
+  low_sun, image_quality headless 19 passed; shaders, sun_pass under xvfb OpenGL 5 passed (the new global compiles).
+  One thing to fix before merge: terrain_light (and mob light()) also runs for the two OmniLights, the muzzle flash
+  (player/weapons.gd) and the bolt (entities/bolt.gd). Neither casts shadows, so they stay in the base pass, but
+  with sun_additive on they'd get the pow(2.2) too and come out much dimmer on OpenGL Medium/High. Please apply
+  the linearising only when LIGHT_IS_DIRECTIONAL (pass it into sun_add or test it in light()). The single sun
+  light is the only directional one, so that's exact.
+  Mike: once John pushes that, your 4-row split on the branch (target: OpenGL == Forward+ row by row), plus one
+  muzzle flash at night on OpenGL Medium vs Low to check it's equally bright. Then I merge for 1.0.10.
