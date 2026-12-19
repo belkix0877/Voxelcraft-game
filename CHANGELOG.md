@@ -4,6 +4,12 @@ The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 w
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
 - **1.0.10** (in progress):
+  - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
+    spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,
+    a shrine that heals you once, and guard rooms whose guards wake when you step in. Deeper floors hold better
+    loot. **Trap halls** have pressure plates (step off quickly: a dart wall facing the plate fires 3 darts) and
+    cracked floors that give way a moment after you stand on them, over a pit with a slime and a ladder.
+    Pressure plates, dart walls and cracked stone bricks also work in your own builds.
   - The Quality preset no longer stays on Custom after you change a setting and change it back.
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
   - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows

@@ -55,6 +55,9 @@ const LADDER := 62
 const DOOR := 63
 const FURNACE_LIT := 23
 const BLOOM_LEAVES := 76
+const PRESSURE_PLATE := 81
+const DART_WALL := 82
+const CRACKED_BRICK := 83
 
 ## model codes
 const M_CUBE := 0

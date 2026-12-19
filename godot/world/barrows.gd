@@ -29,6 +29,7 @@ const LIBRARY := "library"
 const CRYPT := "crypt"
 const FLOODED := "flooded"
 const SHRINE := "shrine"
+const TRAP := "trap"
 
 const LOOT_HALLS := 6       # loot.json keys
 const LOOT_CRYPTS := 7
@@ -46,6 +47,10 @@ const LANTERN := 39
 const CHEST := 40
 const MOSSY_COBBLE := 53
 const COBBLE_SLAB := 54
+const LADDER := 62
+const PRESSURE_PLATE := 81
+const DART_WALL := 82
+const CRACKED_BRICK := 83
 const CS := 16
 const CH := 128
 const SEA := 46
@@ -152,9 +157,9 @@ func _floor(rx: int, rz: int, f: int, entry: Vector2i, y: int, bx: int, bz: int)
 				others.append([_r(rx, rz, k0 + 10 + j * GRID + i), cell])
 	others.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var n := (4 + int(_r(rx, rz, k0 + 2) * 3)) if f == 0 else (4 + int(_r(rx, rz, k0 + 2) * 2))
-	# room types: floor 1 always has a storeroom, floor 2 always a guard room; then a seeded deal
-	var deal: Array = [STORE] if f == 0 else [GUARD]
-	var pool: Array = [GUARD, GUARD, LIBRARY, CRYPT, FLOODED, SHRINE] if f == 0 else [CRYPT, CRYPT, LIBRARY, FLOODED, SHRINE, STORE, GUARD]
+	# room types: floor 1 always has a storeroom, floor 2 always a guard room and a trap hall; then a seeded deal
+	var deal: Array = [STORE] if f == 0 else [GUARD, TRAP]
+	var pool: Array = [GUARD, GUARD, LIBRARY, CRYPT, FLOODED, SHRINE, TRAP] if f == 0 else [CRYPT, CRYPT, LIBRARY, FLOODED, SHRINE, STORE, GUARD]
 	var keyed := []
 	for i in pool.size():
 		keyed.append([_r(rx, rz, k0 + 40 + i), pool[i]])
@@ -196,7 +201,7 @@ func _floor(rx: int, rz: int, f: int, entry: Vector2i, y: int, bx: int, bz: int)
 
 func _room(rx: int, rz: int, k: int, cell: Vector2i, type: String, bx: int, bz: int) -> Dictionary:
 	var sizes := [7, 9, 11]
-	var big := type in [LANDING, STAIR, FLOODED, SHRINE]
+	var big := type in [LANDING, STAIR, FLOODED, SHRINE, TRAP]
 	var w: int = 11 if type == LANDING else (sizes[1 + int(_r(rx, rz, k) * 2)] if big else sizes[int(_r(rx, rz, k) * 3)])
 	var d: int = 11 if type == LANDING else (sizes[1 + int(_r(rx, rz, k + 1) * 2)] if big else sizes[int(_r(rx, rz, k + 1) * 3)])
 	var cx := bx + (cell.x - 2) * CELL
@@ -374,7 +379,7 @@ func _furnish(b: Dictionary, fl: Dictionary, i: int, c) -> void:
 	var cz: int = room.cz
 	var loot := LOOT_HALLS if f == 0 else LOOT_CRYPTS
 	var h := func(k: int) -> float: return _r(b.rx, b.rz, room.seed + 2000 + k)
-	var lit: bool = room.type != CRYPT and (f == 0 or room.type in [SHRINE, LANDING, STAIR] or h.call(0) < 0.5)
+	var lit: bool = room.type != CRYPT and (f == 0 or room.type in [SHRINE, LANDING, STAIR, TRAP] or h.call(0) < 0.5)
 	if lit:
 		if room.type in [LANDING, STAIR]:
 			c.put(x0 + 1, y + ROOM_H - 1, z0 + 1, LANTERN)
@@ -418,9 +423,33 @@ func _furnish(b: Dictionary, fl: Dictionary, i: int, c) -> void:
 				c.put(cx + p.x, y, cz + p.y, LANTERN)
 			_fill(c, cx - 1, y - 1, cz - 1, cx + 1, y - 1, cz + 1, STONEBRICK)
 			c.put(cx, y - 1, cz, CRYSTAL)
+		TRAP:
+			_trap_hall(c, room, f, y)
 		LANDING:
 			c.put(x1, y, z1, COBBLE_SLAB)
 			c.put(x1 - 1, y, z1, COBBLE)
+
+
+## a trap hall (9 or 11 wide): two dart lines across the walk lines, each a raised plate with a dart wall in the
+## side wall that faces it (holes at chest height), and a cracked floor west of the middle over a 3-deep pit with
+## a ladder up its east side (the ladder's top shows in the floor: a clue for those who look)
+func _trap_hall(c, room: Dictionary, f: int, y: int) -> void:
+	var cx: int = room.cx
+	var cz: int = room.cz
+	# the east-west walk line: a plate east of the middle; its dart wall in the north wall shoots south (facing 0)
+	c.put(cx + 2, y, cz, PRESSURE_PLATE)
+	c.put(cx + 2, y + 1, room.z0 - 1, DART_WALL, 0)
+	# the north-south walk line: a plate north of the middle; its dart wall in the east wall shoots west (facing 1)
+	c.put(cx, y, cz - 2, PRESSURE_PLATE)
+	c.put(room.x1 + 1, y + 1, cz - 2, DART_WALL, 1)
+	# the cracked floor and the pit under it
+	var px0 := maxi(room.x0 + 1, cx - 4)
+	var px1 := cx - 2
+	_solid(c, px0 - 1, y - 5, cz - 2, px1 + 1, y - 2, cz + 2, f)
+	_fill(c, px0, y - 4, cz - 1, px1, y - 2, cz + 1, AIR)
+	_fill(c, px0, y - 1, cz - 1, px1, y - 1, cz + 1, CRACKED_BRICK)
+	for yy in range(y - 4, y):
+		c.put(px1, yy, cz + 1, LADDER, 1)   # against the pit's east wall
 
 
 ## a spiral stair round a centre pillar at (cx, cz), from walk surface `top` down to walk surface `bottom`, in
@@ -473,15 +502,18 @@ func _sign(b: Dictionary, c) -> void:
 					c.put(gx, gy, gz, stone.call(gx, gy, gz))
 				if absi(dx) == 3 and absi(dz) == 3:   # corner posts
 					c.put(gx, gy + 1, gz, stone.call(gx, gy + 1, gz))
-	# the arch over it: one pillar still standing, 7 high, with what's left of its lintel and a lantern hanging
-	# from it; the other broken at 3, its top lying in the grass beside it. Seen from about 40 blocks.
+	# the arch over it: one pillar still standing, 9 high and plain (moss blended into grass and leaves from
+	# afar), with what's left of its lintel, a lantern hanging from it and one burning on top, the pointer at
+	# night; the other broken at 3, its top lying in the grass beside it
+	var plain := SANDSTONE if desert else STONEBRICK
 	var ax := bx - 3
 	var ay := g.surface_height(ax, bz)
-	for dy in 7:
-		c.put(ax, ay + dy, bz, stone.call(ax, ay + dy, bz))
+	for dy in 9:
+		c.put(ax, ay + dy, bz, plain)
 	for dx in range(1, 4):
-		c.put(ax + dx, ay + 6, bz, stone.call(ax + dx, ay + 6, bz))
-	c.put(ax + 3, ay + 5, bz, LANTERN)
+		c.put(ax + dx, ay + 8, bz, plain)
+	c.put(ax + 3, ay + 7, bz, LANTERN)
+	c.put(ax, ay + 9, bz, LANTERN)
 	var px := bx + 3
 	var py := g.surface_height(px, bz)
 	for dy in 3:

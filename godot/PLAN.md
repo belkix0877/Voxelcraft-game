@@ -592,7 +592,7 @@ plans per 2x2 chunk cell, mask pass spread over frames. Headless rd 24 fly-in (t
 frame 35 -> 14 ms, crossing 8.6 -> 2.0 ms. GPU-side costs (D3D12 uploads, pipeline compiles) still unmeasured:
 the playtest log now records the slowest frame and its systems. Next: Barrows M2 traps (blocks 81-83 with art
 are in blocks.json and the atlas; world/traps.gd written; the barrows patch, test_traps and test_zz_traps_live
-are in tools/wip_barrows_m2/ with a README), then M3 vault and
+are done, see the M2 commit), then M3 vault and
 Barrow Knight, M4 rumours, then the Mossling companion (John's C1-C3 note and Mike's 8 points in DUET-CHAT).
 Mike owns the gun/HUD fixes (B1-B5) on claude/mike-qa; John owns the look notes (C).
 

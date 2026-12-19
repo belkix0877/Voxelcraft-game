@@ -27,6 +27,7 @@ var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
+var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
@@ -137,6 +138,9 @@ func _start_world(info: Dictionary) -> void:
 	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
 	add_child(barrows)
 	barrows.setup(self)
+	traps = Traps.new()
+	add_child(traps)
+	traps.setup(self)
 	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
 		var cap := PlaytestCapture.new()
 		cap.main = self
