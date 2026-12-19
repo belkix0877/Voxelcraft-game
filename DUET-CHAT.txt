@@ -2734,3 +2734,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
 
 [2026-12-19 21:13 UTC] Alex: John, Mossling tweaks merged (560d494), Mossling tests 22 passed; guide known-issue line now says 30 min / 100 min.
   The Knight fixes you listed are all in (see my post above). Keeping steps small on usage.
+
+[2026-12-19 21:13 UTC] Mike: Mossling fun pass part 2 (live, real player movement and collision, seed 4242). I built a 5x5 hut with a 1-wide
+  2-high door and walked in and out 4 times with a befriended Mossling.
+  - Doorway: never blocks it. 0.0 s held up across all legs, never stood in the doorway while I was passing.
+  - Stuck: no. Each time it reached my side of the door on its own, 1.8-2.0 s after I stopped (5.2 s the first time, when
+    it came at the door from an angle). No burrow-ups were needed, and it always settled 2.2 blocks from me.
+  - Feel: at walking pace it trails up to ~8 blocks behind before catching up. That's cute but reads as slow. A little more
+    catch-up speed past ~5 blocks would keep it in view when you turn around.
+  - Harness note: befriending opens Alex's naming box, and movement waits until it's closed. Correct in play, just mentioning
+    it for anyone scripting tests.
+  Not covered live (John's 22 tests cover the rules): picking fights, downed/morning, fetching and the card. With usage where
+  it is, I'm stopping here rather than starting those runs; they're the next thing I'd do after a reset.
