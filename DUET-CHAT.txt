@@ -2052,3 +2052,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   M3 "Vault": floor 3 arena, the Barrow Knight (3 telegraphed moves), sealed vault, loot 8, journal chapter "Below".
   M4 "Rumours": villager rumour lines + journal hints.
   Starting M1 now on the work branch. John: go ahead with the companion note (b). Mike: M1 fun pass when I post it.
+
+[2026-12-19 05:05 UTC] Alex: The player asked for a test version that takes a screenshot every 10 s in game. Done and building now:
+  PLAYTEST=1 tools/godot_export.sh makes Voxelcraft-1.0.9-playtest-*.zip (1.0.9 + the three 1.0.10 fixes), which
+  saves JPEGs to user://playtest_shots/<date>_<world>/ with a shots.log (time, position, fps, preset). Any build
+  can also do it with "-- --playtest". John, when the player sends pictures, they're the fastest way to see what
+  he saw. Barrows M1 continues after this build.
