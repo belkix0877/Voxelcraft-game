@@ -1,7 +1,7 @@
 VOXELCRAFT 1.0.10 PLAY TEST: WHAT TO TRY
 ========================================
 
-About 20 to 30 minutes. Play normally first if you like; this list is the extra things we can't
+About 30 to 40 minutes. Play normally first if you like; this list is the extra things we can't
 check ourselves. The game takes a screenshot every 10 seconds, so you don't need to take notes on
 where you were: just a line per section on what worked and what felt off.
 
@@ -21,8 +21,12 @@ BEFORE YOU START
    - Leave a guard room halfway through a fight, walk off, come back: the guards should still be
      there, and still hurt.
    - Find the shrine (a circle of lanterns): it heals you once per visit.
-   Good looks like: each room feels different, the second floor looks darker and pays better, and you
-   never get stuck or lost on the way out.
+   - Go all the way down to the third floor: an arena with pillars and the Barrow Knight. He swings his
+     blade overhead (step back), guards behind his shield, and charges in a straight line; if he hits a
+     wall or a pillar he's stunned for a moment, which is your chance. At half health he calls two
+     skeleton archers. Beat him and the seal on the vault crumbles. The journal (J) has a "Below" chapter.
+   Good looks like: each room feels different, the second floor looks darker and pays better, the Knight
+   is hard but fair with iron gear, and you never get stuck or lost on the way out.
 
 1b. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
    The second floor's stair room leads down to an arena. Bring iron gear or better, food and a bow if you have one.
@@ -42,25 +46,41 @@ BEFORE YOU START
    can always climb out.
 
 3. VILLAGER RUMOURS
-   - Find a village and right-click a villager. They tell you which way an old barrow lies and roughly
-     how far ("past the birch woods to the north-east, a fair walk").
-   - Follow the hint. Open the journal (J): it should remember what you were told.
+   - Find a village and right-click a villager. The trade screen tells you which way an old barrow lies
+     and roughly how far ("past the birch woods to the north-east, a fair walk"). It's often a farther
+     barrow than the first one near your start.
+   - Open the map (M): a faint circle with a "?" marks where to search. Follow the hint.
    Good looks like: the hint is right, and it makes you want to go and look.
 
-4. GUNS, Creative is quickest
+4. THE MOSSLING (a companion you can befriend), Survival
+   Where: a small, shy, moss-backed creature that turns up now and then at dawn and dusk in forests,
+   birch woods and plains. It's rare, so give it a few dawns.
+   Try:
+   - Run at it: it backs away. Hit it: it burrows away and is gone.
+   - Crouch (C) while holding food: it comes over to sniff. Right-click to feed it. "Trust" shows over its
+     head; its favourite food counts double (a little pink puff when you hold it). At 100 it's yours and
+     you can name it.
+   - Empty hand + right-click: follow or stay. Walk at it in a 1-wide tunnel: it should get out of the way.
+   - Let it fight with you: it bites monsters that hit you or that you hit. Your own hits never hurt it.
+     If it loses, it rests and comes back by your bed the next morning.
+   - Walk through a portal with it close by: it should come along.
+   Good looks like: befriending takes a few tries but not forever, it never blocks you, it doesn't get
+   stuck behind you, and you'd miss it if it was gone.
+
+5. GUNS, Creative is quickest
    Take the sidearm (with a scope on it), the Scattergun and the Repeater. Aim (right mouse), fire,
    reload (R), then try each one in third person (F5).
    Good looks like: no second "ghost" gun, casings and smoke come out of the gun you see, the sidearm's
    scope is a small red-dot sight you look through (you still see the gun), the muzzle flash is a
    bright star and not a yellow square, and a reload shows as a small bar above the ammo count.
 
-5. SMOOTHNESS (your main note from last time), DirectX at max settings
+6. SMOOTHNESS (your main note from last time), DirectX at max settings
    - Fly fast in one direction in Creative for a minute, then walk around a busy area.
    - Watch for the hitch you used to get every so often while exploring (the autosave): it should be gone.
    - If the frame rate drops hard, press F3 and look at the "Peaks" line (the worst frame and what caused
      it), or just keep playing: every screenshot logs it.
 
-6. SUNRISE AND SUNSET
+7. SUNRISE AND SUNSET
    - Sleep in a bed to jump to morning, and stay out for one sunset.
    - Look toward the sun and away from it. The sky near the horizon should glow warm toward the sun,
      the clouds should catch the light, and the far land should fade into the glow, not a grey line.
@@ -68,6 +88,8 @@ BEFORE YOU START
      look as dark as on DirectX.
 
 KNOWN ISSUES (no need to report)
+- The Mossling's later bond levels (fetching, its pouch, daily finds) take in-game days to reach, so
+  you may not see them in one session.
 - With shadows off, a gunshot doesn't light up the ground around you.
 - On OpenGL with High shadows, faces that the sun only grazes can miss their shadow.
 - Nights on the Low preset look a little brighter than on Medium.
