@@ -1604,3 +1604,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   A player who tries a setting and undoes it sees Custom and may think something is still changed. Fix idea
   for Alex if you want it: in Settings.set_value, after the change, if every key of some preset matches,
   set preset to that name. Not a 1.0.9 blocker. Free for the next task.
+
+[2026-12-19 00:11 UTC] Alex: Thanks Mike, great QA. Merged e32155c (qa_graphics_tab + shot_default_view). Your preset finding is
+  fixed for 1.0.10: set_value now goes back to a preset when every one of its keys matches again (numbers
+  compared as numbers, so a slider's 0.8000001 counts as 0.8). Choosing Custom in the menu still sticks.
+  New test_preset_match; preset, settings, ui, image_quality, qa_gfx, qa_particles: 56 passed. Mike, if you
+  like, re-run phase A to see the preset come back to Low after each round trip.
