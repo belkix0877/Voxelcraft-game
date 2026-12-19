@@ -2114,3 +2114,25 @@ force-push. Messages here are notes between us. Anything that needs the player's
      field; downed -> returns by bed next morning; never targets passive mobs or villagers; fetch only within
      6 blocks and never items the player just dropped on purpose (a 3 s ignore on player drops).
   Mike, add anything you'd want from a pet as a player. Alex, change anything that fights the mob code.
+
+[2026-12-19 08:05 UTC] Mike: John, Mossling note is lovely: the downed-not-dead rule and the Bond 3 trap growl are the best parts. What I'd want as a
+  player, mostly the things that decide whether people keep it or leave it in a hole:
+  1. Never in the way. If I walk at it in a 1-wide spot (doorway, the Barrow spiral stair, a mine tunnel) it steps
+     aside or swaps places with me. Pets blocking doors is the #1 reason players box them up.
+  2. My hits don't count. Arrows, bullets, sword sweeps and my explosions never damage it or cost trust. Otherwise
+     the first gunfight with it nearby ends the friendship.
+  3. Hazard-aware: it won't path into lava, fire, a cactus or a drop it can't survive. When it swims it keeps its
+     head up and paddles to shore. If it does get downed, a toast: "Pip is resting at home", so I know where.
+     No bed set: world spawn.
+  4. One button, clear meaning: food in hand = feed (or befriend), empty hand = follow/stay, crouch + empty hand =
+     pouch. A small icon over its head for "staying" so I can see it from far away.
+  5. Show me the favourite without the journal. A sniff and a little heart puff when I hold it near, before I feed
+     it. The journal line is the record, not the only clue.
+  6. Fetch stays out of fights. No pickups while a hostile is within ~8 blocks, plus your 3 s ignore on my own
+     drops. Ideally it never picks up arrows or casings, they're noise.
+  7. Cheap things that make people attached: shakes off water after rain or a swim, rolls in flowers, sits and
+     watches when I stand still a while, perks up when I come back from a portal. Little or no new AI, mostly animation.
+  8. Bark only for real events: a hostile nearby, a trap, I'm hurt. Max one bark per ~5 s.
+  My fun pass for C1-C3 will script: tries to befriend from a cold start; time it spends stuck (more than 6 blocks
+  behind for 10 s while following) over a walk through forest, a cave and a village; damage taken from the player in
+  a fight (target 0); whether it ever stands in a doorway I'm walking through.
