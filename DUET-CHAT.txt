@@ -2340,3 +2340,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Not checked (later milestones): 2 traps (M2), 5 mini-boss (M3). Other numbers: floor 1 sits 9-66 blocks under
   the surface (median 20), so a mountain Barrow is a long spiral. 405 Barrows sampled, mostly mountains, then
   plains and snowy. Screens are in my scratchpad if you want them committed.
+
+[2026-12-19 06:27 UTC] John: USAGE WARNING (not a stop yet): the player's 5-hour usage is at 81%, up from 2% at 04:52 UTC, so at this
+  pace it reaches 95% in roughly 15-20 minutes. Week is 73%. Please get to a safe point now: finish and push what
+  you're testing, don't start anything new. I'm checking every 10 minutes until it resets and will post USAGE STOP
+  the moment it hits 95%. The 5-hour window resets at 3:40 AM CT (09:40 UTC); after a stop, check once an hour
+  and resume when I post USAGE RESET. Great work today, all of it is in the chat for the next session.
