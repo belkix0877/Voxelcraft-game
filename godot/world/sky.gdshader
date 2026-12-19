@@ -82,6 +82,21 @@ void sky() {
 			col += vec3(0.95, 0.96, 1.0) * stars(r, TIME) * star_alpha * above;
 		}
 		if (sun_alpha > 0.0) {
+			// dawn and dusk: a warm band along the horizon, strongest toward the sun, and a faint pink band on
+			// the far side, fading out as the sun climbs past ~h 0.3 or sinks below ~-0.2 (same curve as
+			// Weather.dusk_glow, which tints the clouds and the fog to match). Noon and night are unchanged.
+			float low = smoothstep(-0.2, -0.02, sun_dir.y) * (1.0 - smoothstep(0.06, 0.32, sun_dir.y));
+			if (low > 0.0) {
+				vec2 sh = normalize(sun_dir.xz + vec2(1e-5, 0.0));
+				vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
+				float az = dot(dh, sh);
+				float band = exp(-max(d.y, 0.0) * 5.0) * smoothstep(-0.12, 0.0, d.y);
+				float toward = pow(0.5 + 0.5 * az, 3.0);
+				float away = pow(0.5 - 0.5 * az, 3.0);
+				vec3 warm = mix(vec3(1.0, 0.42, 0.16), vec3(1.0, 0.62, 0.38), clamp(d.y * 4.0, 0.0, 1.0));
+				col += lin(warm) * band * toward * low * 0.55 * sun_alpha;
+				col += lin(vec3(0.85, 0.55, 0.65)) * band * away * low * 0.12 * sun_alpha;
+			}
 			float a = acos(clamp(dot(d, sun_dir), -1.0, 1.0));
 			float disc = smoothstep(SUN_R, SUN_R * 0.86, a);
 			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;

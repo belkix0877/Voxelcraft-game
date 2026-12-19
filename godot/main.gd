@@ -502,6 +502,10 @@ func _update_sky() -> void:
 		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)
 		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
+	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
+	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)
+	var over := dims == null or dims.dim == Dims.OVER
+	e.fog_sun_scatter = (0.3 * Weather.dusk_glow(h) * (1.0 - 0.8 * rain)) if (over and h >= 0.0 and not (player != null and player.head_in_water)) else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
 	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)

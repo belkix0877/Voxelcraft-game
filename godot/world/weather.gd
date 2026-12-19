@@ -80,6 +80,11 @@ func _particles(snow: bool) -> CPUParticles3D:
 	add_child(p)
 	return p
 
+## how much dawn/dusk colour the sky, clouds and fog get for a sun at height h (the sine of its angle): 0 at noon
+## and at night, most with the sun just at the horizon. sky.gdshader uses the same curve.
+static func dusk_glow(h: float) -> float:
+	return smoothstep(-0.2, -0.02, h) * (1.0 - smoothstep(0.06, 0.32, h))
+
 ## clouds: one big plane high above the player, blocky by sampling a noise texture in 12-block cells
 func _build_clouds() -> void:
 	var noise := FastNoiseLite.new()
@@ -100,6 +105,8 @@ uniform vec2 offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float cover = 0.55;
 uniform float opacity = 0.9;
+uniform vec2 sun_xz = vec2(1.0, 0.0);       // the sun's direction on the ground plane
+uniform float warm = 0.0;                    // dawn/dusk glow on the sun side (dusk_glow)
 varying vec2 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
@@ -107,7 +114,9 @@ void fragment() {
 	float n = texture(noise_tex, cell / 256.0).r;
 	if (n < cover) discard;
 	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz);
-	ALBEDO = tint;
+	vec2 to = normalize(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz + vec2(1e-4, 0.0));
+	float toward = 0.5 + 0.5 * dot(to, normalize(sun_xz + vec2(1e-5, 0.0)));
+	ALBEDO = mix(tint, vec3(1.0, 0.58, 0.4), warm * (0.3 + 0.7 * toward * toward));
 	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, opacity);
 }
 """
@@ -169,6 +178,10 @@ func update(dt: float, simulating: bool) -> void:
 		_cloud_mat.set_shader_parameter("tint", lit)
 		_cloud_mat.set_shader_parameter("opacity", lerpf(lerpf(0.55, 0.9, rain), 0.9, day))
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
+		# lit warm from the sun side at dawn and dusk, like the sky behind them
+		var ang := (Game.time_of_day - 0.25) * TAU
+		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), 0.25))
+		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
 	# the soundscape
 	_amb_t -= dt
 	if _amb_t <= 0.0:
