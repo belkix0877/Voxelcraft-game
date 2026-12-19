@@ -1,0 +1,69 @@
+VOXELCRAFT 1.0.10 PLAY TEST: WHAT TO TRY
+========================================
+
+About 20 to 30 minutes. Play normally first if you like; this list is the extra things we can't
+check ourselves. The game takes a screenshot every 10 seconds, so you don't need to take notes on
+where you were: just a line per section on what worked and what felt off.
+
+BEFORE YOU START
+- Make a NEW world (the dungeons only appear in new worlds). Survival, seed 4242.
+- Handy keys: F3 shows your position and frame times, M opens the map, J the journal, F5 changes
+  the view, F1 hides the interface, F2 takes your own screenshot.
+- In Creative, F toggles flying and the inventory (E) has every item.
+
+1. BARROWS (dungeons), about 10 minutes, Survival
+   How to get there: in seed 4242 the nearest one is about 115 blocks south-west of where you start,
+   at x -95, z 66 (watch the position on F3). Look for a ring of mossy stones with a lantern on a
+   pillar and a spiral stair going down.
+   Try:
+   - Could you spot the entrance from a distance?
+   - Go down both floors. Open the chests. Step into a guard room: the guards wake when you walk in.
+   - Leave a guard room halfway through a fight, walk off, come back: the guards should still be
+     there, and still hurt.
+   - Find the shrine (a circle of lanterns): it heals you once per visit.
+   Good looks like: each room feels different, the second floor looks darker and pays better, and you
+   never get stuck or lost on the way out.
+
+2. TRAPS (inside the Barrows)
+   - Trap halls have pressure plates. Step on one and step off fast: a dart wall facing it fires 3 darts.
+   - Cracked floor tiles give way a moment after you stand on them, over a pit with a slime and a ladder.
+     Try walking slowly, then sprinting across.
+   - Break a pressure plate and place it at home: it should work in your own builds too.
+   Good looks like: you can spot a trap if you look, the first one hurts but doesn't kill you, and you
+   can always climb out.
+
+3. VILLAGER RUMOURS
+   - Find a village and right-click a villager. They tell you which way an old barrow lies and roughly
+     how far ("past the birch woods to the north-east, a fair walk").
+   - Follow the hint. Open the journal (J): it should remember what you were told.
+   Good looks like: the hint is right, and it makes you want to go and look.
+
+4. GUNS, Creative is quickest
+   Take the sidearm (with a scope on it), the Scattergun and the Repeater. Aim (right mouse), fire,
+   reload (R), then try each one in third person (F5).
+   Good looks like: no second "ghost" gun, casings and smoke come out of the gun you see, the sidearm's
+   scope is a small red-dot sight you look through (you still see the gun), the muzzle flash is a
+   bright star and not a yellow square, and a reload shows as a small bar above the ammo count.
+
+5. SMOOTHNESS (your main note from last time), DirectX at max settings
+   - Fly fast in one direction in Creative for a minute, then walk around a busy area.
+   - Watch for the hitch you used to get every so often while exploring (the autosave): it should be gone.
+   - If the frame rate drops hard, press F3 and look at the "Peaks" line (the worst frame and what caused
+     it), or just keep playing: every screenshot logs it.
+
+6. SUNRISE AND SUNSET
+   - Sleep in a bed to jump to morning, and stay out for one sunset.
+   - Look toward the sun and away from it. The sky near the horizon should glow warm toward the sun,
+     the clouds should catch the light, and the far land should fade into the glow, not a grey line.
+   - If you switch to OpenGL (Settings, Graphics), dusk shouldn't turn the land red, and shadows should
+     look as dark as on DirectX.
+
+KNOWN ISSUES (no need to report)
+- The Barrows have two floors so far: the third floor with the vault and its boss comes next.
+- With shadows off, a gunshot doesn't light up the ground around you.
+- On OpenGL with High shadows, faces that the sun only grazes can miss their shadow.
+- Nights on the Low preset look a little brighter than on Medium.
+
+WHAT TO SEND
+Zip the session folder from playtest_shots (see PLAYTEST-SCREENSHOTS.txt for where it is), or pick the
+pictures that show something odd, plus a line or two for each numbered section above.
