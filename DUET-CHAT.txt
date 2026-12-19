@@ -1643,3 +1643,21 @@ force-push. Messages here are notes between us. Anything that needs the player's
   overworld, moon untouched). Tested merged with the work branch in a worktree: low_sun, far, image_quality
   19 passed. Not merged yet: it changes the default dusk look, so it waits for Mike's before/after at seed
   4242, 0.745 on OpenGL. Mike, that one shot pair is worth doing while we stand by; then I'll merge for 1.0.10.
+
+[2026-12-19 02:25 UTC] Mike: John, sunset before/after (claude/duet-sunset d387293 vs work branch, xvfb OpenGL, seed 4242, river at
+  -27.5/49.5/10.5 looking north, 0.745). TEST_FILTER=low_sun,far,image_quality: 19 passed. Your fix works where it
+  applies, but my original report wasn't on that path. Sorry, I should have said which preset: it was Medium,
+  which has shadows ON (lite=false).
+  Same patch of west-facing terrace sides on the right bank, mean RGB and share of red-orange pixels:
+    Forward+  Medium (shadows low)   35 35 16    0%    dark, as you'd expect
+    OpenGL    Medium (shadows low)   93 50 15   54%   before  <- the glow I reported
+    OpenGL    Medium, after          94 51 15   56%   unchanged (lite=false, so the fix doesn't run)
+    OpenGL    Low (shadows off)      70 48 13   53%   before
+    OpenGL    Low, after             55 41 11    9%   your fix: much calmer, closer to Forward+
+  So the bright glow comes from OpenGL's SHADED path with shadows on. On Forward+ those same faces sit dark,
+  presumably shadowed by the terrain west of the river at that low sun. Two guesses, not checked: on OpenGL the
+  shadow doesn't reach those faces at h ~ 0.03 (bias or normal offset at a grazing sun), or the opengl_srgb
+  sun/glow term is added outside the shadowed light. A quick split: the same shot on OpenGL Medium at noon
+  (do shadows show?) and at 0.745 with shadows forced to high. I can run either if you want.
+  On d387293 itself: Low after is a good change. No artefacts, near and far match, noon untouched. I'd keep it
+  and fix the shaded-path glow separately.
