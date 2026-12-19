@@ -12,7 +12,7 @@ extends Mob
 ## monster may strike back. It never goes for animals, villagers or a boss (it barks a warning instead, at most
 ## every 5 s). Downed, not dead: at 0 HP it digs in and is gone until the next morning, when it's back by your
 ## bed (or the world spawn) with half its health.
-## Bond levels (C3), from time together (following you) and fights won: bond 2 (about two in-game days) it
+## Bond levels (C3), from time together (following you) and fights won: bond 2 (about 30 minutes) it
 ## fetches drops within 6 blocks and flicks them to you (not in a fight, not fresh drops, never arrows), and
 ## carries a 9-slot pouch (crouch + empty hand); bond 3 (about five days) it digs up a small find once a day
 ## and, in a Barrow, growls and stops at a pressure plate or cracked floor near you.
@@ -34,7 +34,8 @@ const BITE_CD := 1.1
 const GUARD_RANGE := 16.0                     # bites monsters this close to it (and to you)
 const FRESH_MS := 8000                        # a monster that hit you, or that you hit, counts this long
 const BARK_CD := 5.0
-const BOND_2 := 2400.0                        # seconds together (two in-game days); fights won add FIGHT_BOND
+const BOND_2 := 1800.0                        # seconds together (30 min, so the pouch lands in a first long
+                                              # session: Mike's fun pass); fights won add FIGHT_BOND
 const BOND_3 := 6000.0
 const FIGHT_BOND := 120.0
 const FETCH_RANGE := 6.0
@@ -51,6 +52,8 @@ var following := true
 var fav := ""                 # its favourite food's item key
 var stay_at := Vector3.ZERO   # where it was told to stay
 var startle_cd := 0.0
+var _startled_t := 0.0        # shows "startled" next to its trust for a moment after it lost some
+var _greeted := false         # chirped the first time you came within 20 blocks (so you notice it)
 var _stuck_t := 0.0
 var _best := INF              # closest it got to you since it last made progress
 var _cue_t := 0.0             # time to the next "sniff" cue at its favourite
@@ -235,6 +238,8 @@ func startle() -> void:
 	if owned or startle_cd > 0.0:
 		return
 	startle_cd = 3.0
+	if trust > 0:
+		_startled_t = 2.5
 	trust = maxi(0, trust - STARTLE)
 	panic = 2.5
 
@@ -257,6 +262,11 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_update_tag(c, dist)
 
 func _think_wild(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	_startled_t -= dt
+	# the first time you come within 20 blocks it chirps, so a small creature at dusk doesn't go unseen
+	if not _greeted and dist < 20.0:
+		_greeted = true
+		_chirp(1.1, 0.8)
 	var p := c.player
 	var held := _held_id(c)
 	var lure := p != null and p.sneaking and Items.food_of(held) > 0 and dist < LURE_RANGE
@@ -695,7 +705,7 @@ func _update_tag(c: Ctx, dist: float) -> void:
 		return
 	var text := ""
 	if not owned and dist < LURE_RANGE and Items.food_of(_held_id(c)) > 0:
-		text = "Trust %d%%" % trust
+		text = ("Trust %d%% · startled" if _startled_t > 0.0 else "Trust %d%%") % trust
 	elif owned and not following and dist < 64.0:
 		text = "%s · staying" % pet_name
 	elif owned and dist < 8.0 and c.player != null and c.player.sneaking:
