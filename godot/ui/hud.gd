@@ -3,7 +3,7 @@ extends Control
 ## name, survival vitals (hearts, hunger, armor, air), the red hurt flash, debug panel (F3), FPS and
 ## coordinates readouts, and toasts. Fed only by the event bus (through UIRoot):
 ##   "hud_hotbar" {slots: [stack or null] × 9, selected}   "hud_vitals" {health, hunger, air, max_air, armor, creative}
-##   "player_hurt" {amount, cause}   "hud_debug" {visible, text}   "hud_info" {coords, ...}   "toast" {text, kind?}
+##   "player_hurt" {amount, cause}   "hud_debug" {visible, text}   "hud_info" {coords, ...}   "toast" {text, kind?, key?}
 
 const ItemIcon := preload("res://ui/item_icon.gd")
 const W := preload("res://ui/widgets.gd")
@@ -437,12 +437,21 @@ func toast(d: Dictionary) -> Control:
 	var text := String(d.get("text", ""))
 	if text == "":
 		return null
+	# a toast with a key replaces the one before it with that key (screenshots: one line with a count, not a stack)
+	var key := String(d.get("key", ""))
+	if key != "":
+		for c in toasts.get_children():
+			if String(c.get_meta("key", "")) == key:
+				toasts.remove_child(c)
+				c.queue_free()
 	while toasts.get_child_count() >= MAX_TOASTS:
 		var oldest := toasts.get_child(0)
 		toasts.remove_child(oldest)
 		oldest.queue_free()
 	var p := W.panel("ToastPanel")
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if key != "":
+		p.set_meta("key", key)
 	if String(d.get("kind", "")) == "warn":
 		var sb: StyleBoxFlat = (p.get_theme_stylebox("panel", "ToastPanel") as StyleBoxFlat).duplicate()
 		sb.border_color = Color("d4573a")

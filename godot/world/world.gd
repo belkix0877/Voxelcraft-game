@@ -30,7 +30,12 @@ var _tasks := {}                   # WorkerThreadPool task id -> true, so shutdo
 var _closing := false
 var _done: Array = []              # finished jobs from worker threads: [kind, chunk, data, seq]
 var _mutex := Mutex.new()
-var _want: Array = []              # load order: [dist2, Vector2i] sorted
+# load order around the player: [dist2, Vector2i offset] nearest first, built and sorted once per render distance
+# (want_offsets) and read relative to _want_centre. Rebuilding and sorting ~2,600 entries on every chunk crossing
+# cost tens of ms at high render distances, which showed up as a stutter whenever the player moved or flew.
+var _want_offsets: Array = []
+var _want_offsets_r := -1
+var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
@@ -430,16 +435,16 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 		_unload_t = 0
 		_unload_far(pcx, pcz)
 	if key != _want_key:
+		var tc := Perf.start()
 		_want_key = key
 		_cull_range(pcx, pcz)
 		_refresh_far_lite()
-		_want = []
-		var r := render_distance + 1
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				_want.append([dx * dx + dz * dz, Vector2i(pcx + dx, pcz + dz)])
-		_want.sort_custom(func(a, b): return a[0] < b[0])
+		want_offsets(render_distance + 1)
+		_want_centre = Vector2i(pcx, pcz)
+		Perf.add("world cross", tc)
+	var ta := Perf.start()
 	_apply_done(upload_budget_ms if budget_ms < 0 else budget_ms)
+	Perf.add("world apply", ta)
 	if not _region_dirty.is_empty():
 		_start_region_jobs()
 	if _tasks.size() > 64:
@@ -456,9 +461,9 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 			_start_mesh(ch)
 			_urgent.erase(p)
 	# then nearest missing or stale chunks
-	for w in _want:
+	for w in _want_offsets:
 		if _jobs >= max_jobs: break
-		var p: Vector2i = w[1]
+		var p: Vector2i = _want_centre + (w[1] as Vector2i)
 		var c: Chunk = chunks.get(p)
 		if c == null and kept.has(p):
 			c = kept[p]
@@ -471,6 +476,17 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 			_start_gen(c)
 		elif c.stage == Chunk.Stage.READY and c.dirty and not c.meshing and w[0] <= render_distance * render_distance + 1 and _neighbours_ready(p.x, p.y):
 			_start_mesh(c)
+
+## the load order's offsets for a square of radius r (Chebyshev), nearest first; sorted only when r changes
+func want_offsets(r: int) -> Array:
+	if r != _want_offsets_r:
+		_want_offsets_r = r
+		_want_offsets = []
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				_want_offsets.append([dx * dx + dz * dz, Vector2i(dx, dz)])
+		_want_offsets.sort_custom(func(a, b): return a[0] < b[0])
+	return _want_offsets
 
 func _neighbours_ready(cx: int, cz: int) -> bool:
 	for dz in range(-1, 2):
@@ -939,7 +955,6 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 	_clear_regions()
 	shown_version += 1
 	kept.clear()
-	_want.clear()
 	_want_key = Vector3i(1 << 30, 0, 0)
 	gen = new_gen
 	save = new_save

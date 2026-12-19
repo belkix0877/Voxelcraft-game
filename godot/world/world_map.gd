@@ -48,6 +48,7 @@ var _scan_t := 0.0
 var _upload_t := 0.0
 var _mini_dirty := false
 var _evict_t := 5.0
+var _save_task := -1               # the worker writing the last save's PNGs
 
 class Region:
 	var img: Image = null          # null while it is being read from disk
@@ -388,35 +389,50 @@ func finish_loading() -> void:
 	_tasks.clear()
 	_apply_done()
 
-## writes the regions that changed since the last save
+## writes the regions that changed since the last save. The PNGs are encoded on a worker thread (each one took
+## ~40 ms on the main thread, a hitch at every autosave while exploring); a region still loading from disk keeps
+## its new tiles until the next save, and shutdown() writes whatever is left before the world closes
 func save() -> int:
 	if world_dir == "":
 		return 0
-	var n := 0
-	var wrote_dir := false
-	for key in regions:
-		if (regions[key] as Region).loading:
-			finish_loading()
-			break
+	_wait_save()
+	var jobs := []
 	for key in regions:
 		var r: Region = regions[key]
 		if r.img == null or not r.dirty:
 			continue
-		if not wrote_dir:
-			DirAccess.make_dir_recursive_absolute(region_dir())
-			wrote_dir = true
-		var path := region_path(key)
+		jobs.append([r.img.duplicate(), region_path(key)])
+		r.dirty = false
+		region_files[key] = true
+	if jobs.is_empty():
+		return 0
+	DirAccess.make_dir_recursive_absolute(region_dir())
+	_save_task = WorkerThreadPool.add_task(_write_pngs.bind(jobs), false, "save map")
+	return jobs.size()
+
+static func _write_pngs(jobs: Array) -> void:
+	for j in jobs:
+		var path: String = j[1]
 		var tmp := path + ".tmp.png"
-		if r.img.save_png(tmp) == OK:
+		if (j[0] as Image).save_png(tmp) == OK:
 			DirAccess.rename_absolute(tmp, path)
-			r.dirty = false
-			region_files[key] = true
-			n += 1
-	return n
+		else:
+			push_error("WorldMap: can't write " + tmp)
+
+## blocks until the last save's PNGs are on disk (tests; shutdown does it too)
+func wait_saved() -> void:
+	_wait_save()
+
+func _wait_save() -> void:
+	if _save_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_save_task)
+		_save_task = -1
 
 ## drops regions far from the player that are saved and not needed (memory)
 func _evict() -> void:
 	if regions.size() <= KEEP_REGIONS:
+		return
+	if _save_task != -1 and not WorkerThreadPool.is_task_completed(_save_task):
 		return
 	var pr := chunk_region(Vector2i(floori(focus.x / 16.0), floori(focus.z / 16.0)))
 	for key in regions.keys():
@@ -442,3 +458,6 @@ func shutdown() -> void:
 		if int(r[0]) == _gen:
 			_region_loaded(r[1], r[2])
 	_in_flight.clear()
+	# the world is closing or the dimension changing: nothing explored is lost
+	save()
+	_wait_save()

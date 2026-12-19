@@ -109,6 +109,9 @@ func _play(info: Dictionary) -> String:
 	main.save_game()
 	var dir := Game.world_dir()
 	if not FileAccess.file_exists(dir + "/waypoints.json"): return "no waypoints.json"
+	# the map's PNGs are written on a worker thread (no hitch at autosave): wait for that job, without letting
+	# frames pass (they would clear the death point the player respawned next to)
+	nav.map.wait_saved()
 	var pngs := DirAccess.get_files_at(dir + "/map/over")
 	if pngs.is_empty(): return "no map regions saved"
 	# quit and come back

@@ -8,6 +8,12 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
   - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
     darken properly, dusk no longer glows red, and noon matches Vulkan/DirectX/Metal.
+  - Smoother frame timing (from the 1.0.9 play test): the autosave no longer hitches while you explore
+    (the map is written in the background: 65 ms down to 5 here), crossing into new chunks no longer
+    re-sorts the whole load list, and F2 screenshots save in the background, with one toast and a count
+    for a burst instead of a stack of long paths.
+  - The F3 screen now shows the worst frame of the last second and which systems caused it ("Peaks"),
+    and the playtest build logs the slowest frame and its systems with every picture.
 - **1.0.9** (graphics choices; the team build, part 3). Everything new is off or unchanged by default:
   - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
     plus anisotropic filtering, so distant blocks can stop shimmering.

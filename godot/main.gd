@@ -290,6 +290,9 @@ func _save_world_info() -> void:
 	Game.save_info(info)
 
 var _sleeping := false
+var _shot_tasks: Array[int] = []   # screenshots being encoded
+var _shots_in_burst := 0
+var _last_shot_ms := -100000
 
 ## a bed sets your spawn point; at night (with no monsters close by) you sleep through to morning
 func _on_sleep(d: Dictionary) -> void:
@@ -335,6 +338,9 @@ func _on_setting_changed(d: Dictionary) -> void:
 	_apply_setting(d.key)
 
 func _exit_tree() -> void:
+	for id in _shot_tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_shot_tasks.clear()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
 		Events.off(pair[0], pair[1])
@@ -716,12 +722,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("screenshot"):
 		_screenshot()
 
+## F2: the image is read back here and encoded on a worker thread (a 2560 px PNG took long enough on the main
+## thread to show as a hitch); shots in a burst share one toast with a count
 func _screenshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("user://screenshots")
-	var path := "user://screenshots/voxelcraft-%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
-	img.save_png(path)
-	Events.emit_event("toast", {"text": "Screenshot saved to " + ProjectSettings.globalize_path(path)})
+	var name := "voxelcraft-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
+	var path := "user://screenshots/" + name
+	for id in _shot_tasks.duplicate():
+		if WorkerThreadPool.is_task_completed(id):
+			WorkerThreadPool.wait_for_task_completion(id)
+			_shot_tasks.erase(id)
+	_shot_tasks.append(WorkerThreadPool.add_task(func() -> void: img.save_png(path), false, "screenshot"))
+	var now := Time.get_ticks_msec()
+	_shots_in_burst = _shots_in_burst + 1 if now - _last_shot_ms < 5000 else 1
+	_last_shot_ms = now
+	var text := ("Screenshot saved: screenshots/" + name) if _shots_in_burst == 1 else ("%d screenshots saved in screenshots/" % _shots_in_burst)
+	Events.emit_event("toast", {"text": text, "key": "screenshot"})
 
 ## the biome under the player (-1 while its chunk isn't loaded)
 func biome_here() -> int:
@@ -780,7 +797,7 @@ func _update_hud_text() -> void:
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],
 		"Draw calls %d · objects %d · %dx%d at %d%%" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_viewport().size.x, get_viewport().size.y, roundi(get_viewport().scaling_3d_scale * 100.0)],
-		"Frame ms: logic %.1f · physics %.1f · %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
+		"Frame ms, worst in the last second: logic %.1f · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
 	]
 	if not t.is_empty():
 		lines.append("Looking at %s %d %d %d" % [Blocks.names[int(t.id)], t.pos.x, t.pos.y, t.pos.z])
