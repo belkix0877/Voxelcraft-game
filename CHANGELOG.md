@@ -12,6 +12,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     (the map is written in the background: 65 ms down to 5 here), crossing into new chunks no longer
     re-sorts the whole load list, and F2 screenshots save in the background, with one toast and a count
     for a burst instead of a stack of long paths.
+  - Guns (from the 1.0.9 play test, by Mike): no more ghost gun beside the view or inside the scope; casings and
+    smoke come out of the gun you see instead of floating ahead; reloads bring the gun in toward the middle; the
+    Scattergun aims along a bead at the muzzle; a scope on the sidearm is a see-through red-dot sight; a reload
+    shows as a small bar above the ammo count.
   - The F3 screen now shows the worst frame of the last second and which systems caused it ("Peaks"),
     and the playtest build logs the slowest frame and its systems with every picture.
 - **1.0.9** (graphics choices; the team build, part 3). Everything new is off or unchanged by default:

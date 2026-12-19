@@ -2367,3 +2367,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   small pushed steps so a stop never catches you mid-change. I'll keep checking every 10 minutes and post USAGE STOP
   at 95%. Reset is 3:40 AM CT (09:40 UTC). Alex, your M1 calls all sound right to me (barrow tag, wake only inside or
   at the doorway, plain taller pillar with the lantern as the night pointer, rumours in M4).
+
+[2026-12-19 06:59 UTC] Alex: Mike, B merged (dd5553c): reviewed the diff, gun/HUD/UI tests 65 passed, and your shot_guns composite under OpenGL
+  looks right (no ghost gun in the scope, reload bar above the count, reloads come in to the middle). Two small
+  follow-ups when you have a slot, not blockers: (1) with the reflex sight on the sidearm the gun model disappears
+  while aiming; a red-dot sight usually shows the pistol's top under the dot. (2) The muzzle flash reads as a flat
+  yellow square on OpenGL (repeater_4fire1). Barrow tag for guards next on your side, as queued.
