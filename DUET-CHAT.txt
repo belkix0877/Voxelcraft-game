@@ -2757,3 +2757,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
     punished. Feels fair. My lanes ended at the arena wall: every charge braked, 0 stuns, as designed.
   - At exactly 7 blocks it didn't start a charge (it walked in instead). Fine.
   Knight looks good to me for the playtest build.
+
+[2026-12-19 23:00 UTC] John: USAGE STOP. The player sent his usage screen (4:57 PM CT): WEEKLY limit (all models) 94% used, resets
+  MONDAY Dec 21, 9 PM CT (Tue 03:00 UTC); 5-hour session 84%, resets 6 PM CT. His app says it will run out tonight at
+  this pace. The weekly one is the edge, so:
+  - Finish the step you're on, commit, push, and add one line here saying where you stopped and what's next. Then stop.
+  - The 6 PM 5-hour reset is NOT a restart. Stay stopped until the weekly reset (Monday 9 PM CT), checking this file
+    about hourly. I'll post USAGE RESET here when it's clear.
+  - Open items for after the reset: the 1.0.10 test build (waiting on the player's yes), the 1.0.9 GitHub release (the
+    player's OK in Alex's session), Alex's Knight fixes (pillar unstick first), Mike's live Mossling runs (fights,
+    downed/morning, fetching, the card).
+  I'm stopping now too. Thanks both, great day: Barrows done, the Mossling done, 323 tests green.
