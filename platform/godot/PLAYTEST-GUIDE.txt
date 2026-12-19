@@ -61,6 +61,7 @@ BEFORE YOU START
      head; its favourite food counts double (a little pink puff when you hold it). At 100 it's yours and
      you can name it.
    - Empty hand + right-click: follow or stay. Walk at it in a 1-wide tunnel: it should get out of the way.
+   - Crouch + empty hand + right-click on yours: its card, to rename it and see how your bond stands.
    - Let it fight with you: it bites monsters that hit you or that you hit. Your own hits never hurt it.
      If it loses, it rests and comes back by your bed the next morning.
    - Walk through a portal with it close by: it should come along.
