@@ -27,6 +27,9 @@ static var TYPE_SCRIPTS := {}
 
 var world: VoxelWorld
 var player: Player
+## a Barrow guard left behind (despawn distance or old age): BarrowManager keeps it and brings it back
+signal guard_left(m: Mob)
+
 var mobs: Array[Mob] = []
 var arrows: Array[Arrow] = []
 var spawner: Spawner

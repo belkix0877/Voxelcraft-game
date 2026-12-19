@@ -4,7 +4,9 @@ extends Node
 ## - each room's guards appear once, when the player first comes within NEAR blocks of the room on its floor
 ##   (never again, so a cleared Barrow stays cleared; not on Peaceful);
 ## - a shrine heals the player to full once, and again only after they've been far away.
-## What has been spawned is saved with the world (Game.world_info.barrows, see main._save_world_info).
+## - a guard you leave behind (too far away, or old) is parked here, not lost, and stands up again where it was
+##   when you come back near its room: walking off doesn't clear a room.
+## What has been spawned, and who is parked, is saved with the world (Game.world_info.barrows, see main._save_world_info).
 
 const NEAR := 12.0
 const TICK := 0.4
@@ -13,6 +15,7 @@ const SHRINE_RECHARGE := 64.0     # walk this far from a used shrine and it work
 
 var main: Node
 var spawned := {}                 # "rx,rz,f,i" -> true
+var parked := {}                  # room key -> Array of Mob.save() dicts
 var _used_shrines := {}           # key -> Vector2 (x, z) of the shrine, until the player is far from it
 var _t := 0.0
 
@@ -23,13 +26,28 @@ func setup(m: Node) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"spawned": spawned.keys()}
+	return {"spawned": spawned.keys(), "parked": parked}
 
 
 func load_dict(d: Dictionary) -> void:
 	spawned.clear()
 	for k in d.get("spawned", []):
 		spawned[String(k)] = true
+	parked.clear()
+	var pk = d.get("parked", {})
+	if pk is Dictionary:
+		for k in pk:
+			if pk[k] is Array:
+				parked[String(k)] = pk[k]
+
+
+## MobManager.guard_left: keep a guard that is despawning so it can come back
+func park(m: Mob) -> void:
+	if m.barrow == "":
+		return
+	var list: Array = parked.get(m.barrow, [])
+	list.append(m.save())
+	parked[m.barrow] = list
 
 
 static func room_key(b: Dictionary, f: int, i: int) -> String:
@@ -43,6 +61,8 @@ func _process(dt: float) -> void:
 	_t = TICK
 	if main == null or main.world == null or main.player == null:
 		return
+	if main.mobs != null and not main.mobs.guard_left.is_connected(park):
+		main.mobs.guard_left.connect(park)
 	if main.dims != null and main.dims.dim != Dims.OVER:
 		return
 	var gen: WorldGen = main.world.gen
@@ -72,6 +92,8 @@ func check(b: Dictionary, p: Vector3) -> void:
 					_used_shrines[key] = Vector2(room.cx + 0.5, room.cz + 0.5)
 					_shrine_heal()
 				continue
+			if d <= NEAR and parked.has(key):
+				_unpark(b, f, i, key)
 			if d > NEAR or spawned.has(key):
 				continue
 			spawned[key] = true
@@ -80,7 +102,36 @@ func check(b: Dictionary, p: Vector3) -> void:
 			var types: Array = bs.guards(b, f, i)
 			var spots: Array = bs.guard_spots(b, f, i, types.size())
 			for j in mini(types.size(), spots.size()):
-				main.mobs.spawn(String(types[j]), spots[j])
+				var m: Mob = main.mobs.spawn(String(types[j]), spots[j])
+				if m != null:
+					m.barrow = key
+
+
+## the parked guards of a room stand up again where they were (or, if that spot is taken or far from the room,
+## where the room's guards stand), as hurt as they were
+func _unpark(b: Dictionary, f: int, i: int, key: String) -> void:
+	if Game.difficulty() == "peaceful" or main.mobs == null:
+		return   # they wait for a harder difficulty
+	var list: Array = parked[key]
+	parked.erase(key)
+	var bs: Barrows = main.world.gen.structures.barrows
+	var fl: Dictionary = b.floors[f]
+	var room: Dictionary = fl.rooms[i]
+	var spots: Array = bs.guard_spots(b, f, i, list.size())
+	for j in list.size():
+		var d = list[j]
+		if not d is Dictionary or not d.has("type"):
+			continue
+		var at := Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0)))
+		var m: Mob = null
+		if absf(at.y - float(fl.y)) <= 3.0 and Vector2(at.x - room.cx, at.z - room.cz).length() <= NEAR + 8.0:
+			m = main.mobs.spawn(String(d.type), at)
+		if m == null and j < spots.size():
+			m = main.mobs.spawn(String(d.type), spots[j])
+		if m != null:
+			m.restore(d)
+			m.age = 0.0
+			m.barrow = key
 
 
 func _shrine_heal() -> void:

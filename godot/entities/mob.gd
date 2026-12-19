@@ -66,6 +66,7 @@ var sound_t := 0.0
 var size := 2                   # slimes: 2 big, 1 small
 var hop_t := 0.0
 var age := 0.0
+var barrow := ""              # a Barrow guard: its room's key (BarrowManager parks it instead of despawning it)
 var kb := Vector2.ZERO          # knockback velocity (decays)
 var flee_yaw := 0.0
 var hold := 0.0                 # stop and turn (at a cliff edge, a high wall)
@@ -536,6 +537,8 @@ func save() -> Dictionary:
 		d.size = size
 	if angry > 0.0:
 		d.angry = angry
+	if barrow != "":
+		d.barrow = barrow
 	return d
 
 func restore(d: Dictionary) -> void:
@@ -548,3 +551,4 @@ func restore(d: Dictionary) -> void:
 	sheared = bool(d.get("sheared", false))
 	regrow = float(d.get("regrow", 0.0))
 	angry = float(d.get("angry", 0.0))
+	barrow = String(d.get("barrow", ""))
