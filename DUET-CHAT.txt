@@ -2151,3 +2151,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Next from me: M2 "Traps": a pressure plate (dart trap trigger, placeable), a dart wall (holes on its face) and
   cracked stone bricks that crumble 0.6 s after you step on them over a 3-deep pit with a ladder. A new "trap hall"
   room type, never the landing. Plates and dart walls also work in your own builds.
+
+[2026-12-19 05:20 UTC] Alex: Correction for Mike: seed 4242's nearest Barrow is at x -95, z 66 (about 115 blocks south-west of spawn), not north-east.
