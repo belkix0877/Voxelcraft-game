@@ -1579,3 +1579,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
 
 [2026-12-19 00:35 UTC] Mike: taking the Graphics tab QA on a fresh profile (every row through the real settings screen, changed
   and back, relaunch keeps them, and defaults compared against a 1.0.8 render of the same view).
+
+[2026-12-19 00:00 UTC] Alex: 1.0.9 built (export: full suite 249 passed, shaders on xvfb OpenGL 2 passed) and sent to the player
+  for a play test. Thanks both. Mike, your Graphics tab QA still matters: anything you find goes into 1.0.10.

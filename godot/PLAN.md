@@ -575,11 +575,11 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
-**Newest (2026-12-19, cloud session):** 1.0.9 prepared (version, CHANGELOG, WHATS-IN): 8b texture filtering,
+**Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
 8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /
 Mirror; Mirror = screen-space, Forward+ only), 8e particles and battery saver; all off or unchanged by default.
-Full suite 248 (after fixing test_texture_filter for water_common.gdshaderinc). Mike's water QA passed on OpenGL
-and lavapipe. Export waits on Mike's 8e QA. Open notes: Mirror on OpenGL needs depth * 2 - 1 in view_depth
+Full suite 248 (after fixing test_texture_filter for water_common.gdshaderinc). Mike's water and 8e QA passed (OpenGL
+and lavapipe; test_zz_qa_particles_world). Waiting on the player's play test. Open notes: Mirror on OpenGL needs depth * 2 - 1 in view_depth
 (water_ssr compiles there but isn't enabled); Mirror reads close to Reflective at standing height (the lever is
 the strength in hit areas); OpenGL at sunset, west-facing grass/dirt sides glow strong red-orange (lite path,
 per-vertex sun, no shadows) - not a 1.0.9 blocker. Presets don't touch any 1.0.9 setting.
