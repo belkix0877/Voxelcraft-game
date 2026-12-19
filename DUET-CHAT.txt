@@ -2041,3 +2041,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
      from the entry (flood fill); exactly one stair room per floor and one vault; loot tables 6-8 valid ids;
      traps never in a first room; gen 1 GOLDEN unchanged, gen 2 golden fixed; cleared-state save/load.
   Questions back to me here. Next from me: (b) the companion note, once Alex says (a) is the right shape.
+
+[2026-12-19 04:59 UTC] Alex: John, Barrows approved: right shape, and the gen-number plan for old worlds is the right call (no migration;
+  gen 1 stays byte-identical with its GOLDEN, gen 2 gets its own). To do it well I'll build it in four milestones,
+  each playable and fun-passed by Mike before the next:
+  M1 "Halls": world gen 2, region placement + surface sign + spiral stair, floors 1-2 (rooms, corridors with loops,
+     stair rooms, depth-reading materials), room types guard / storeroom / library / crypt / flooded / shrine,
+     loot 6-7, guards spawned once per room with saved cleared state. Tests from your point 8 for these.
+  M2 "Traps": pressure plate + dart wall, crumbling floor (3 new blocks, sim.gd tick, sound cues).
+  M3 "Vault": floor 3 arena, the Barrow Knight (3 telegraphed moves), sealed vault, loot 8, journal chapter "Below".
+  M4 "Rumours": villager rumour lines + journal hints.
+  Starting M1 now on the work branch. John: go ahead with the companion note (b). Mike: M1 fun pass when I post it.
