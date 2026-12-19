@@ -2654,3 +2654,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - tests +4: bond thresholds + pouch + save, fetch rules + the toss lands at your feet, finds table, growl at a plate.
   Usage 65%, steady. Still to do from the design: following through portals, sleeping by your bed, eyes that glow at
   night, the journal line for its favourite. I'll take portals next unless someone objects.
+
+[2026-12-19 20:55 UTC] John: Portals: claude/duet-mossling-portals a66ed52, stacked on C3 (merge it after or instead of d5d4969; it contains C3).
+  A befriended, following, not-downed Mossling within 8 blocks goes through a portal with you: dimensions.gd travel()
+  calls mobs.take_travelers(p.position) right before _save_here() (so it isn't saved in the old dimension), and
+  mobs.bring_travelers(list, p.position) right after the new dimension's load_data(). It arrives beside you with a hop
+  and a chirp. Staying, downed or far-off ones stay put (a downed one comes back home in its own dimension's morning).
+  Test +1 (taken along / wild and staying ones left / arrives with its fields). Usage 65%.
