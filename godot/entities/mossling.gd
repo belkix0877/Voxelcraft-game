@@ -11,7 +11,11 @@ extends Mob
 ## Fighting (C2): it bites (5, a short lunge) a monster that hit you or that you hit, within 16 blocks, and the
 ## monster may strike back. It never goes for animals, villagers or a boss (it barks a warning instead, at most
 ## every 5 s). Downed, not dead: at 0 HP it digs in and is gone until the next morning, when it's back by your
-## bed (or the world spawn) with half its health. The bond levels come in C3.
+## bed (or the world spawn) with half its health.
+## Bond levels (C3), from time together (following you) and fights won: bond 2 (about two in-game days) it
+## fetches drops within 6 blocks and flicks them to you (not in a fight, not fresh drops, never arrows), and
+## carries a 9-slot pouch (crouch + empty hand); bond 3 (about five days) it digs up a small find once a day
+## and, in a Barrow, growls and stops at a pressure plate or cracked floor near you.
 
 const MAX_TRUST := 100
 const NAMES: Array[String] = ["Pip", "Moss", "Bramble", "Tuft", "Clover", "Fern", "Burr", "Sprout", "Pebble", "Hazel",
@@ -30,6 +34,15 @@ const BITE_CD := 1.1
 const GUARD_RANGE := 16.0                     # bites monsters this close to it (and to you)
 const FRESH_MS := 8000                        # a monster that hit you, or that you hit, counts this long
 const BARK_CD := 5.0
+const BOND_2 := 2400.0                        # seconds together (two in-game days); fights won add FIGHT_BOND
+const BOND_3 := 6000.0
+const FIGHT_BOND := 120.0
+const FETCH_RANGE := 6.0
+const FETCH_FRESH := 3.0                      # drops younger than this are left alone (one you just threw)
+const POUCH_SIZE := 9
+const FINDS := [["SEEDS", 2, 4, 0.3], ["BONE_MEAL", 1, 3, 0.25], ["COAL", 1, 3, 0.2], ["IRON_DUST", 1, 2, 0.15],
+	["GOLD_DUST", 1, 1, 0.07], ["AMBER", 1, 1, 0.03]]
+const TRAP_KEYS := ["PRESSURE_PLATE", "CRACKED_BRICK"]
 
 var trust := 0
 var owned := false
@@ -48,6 +61,16 @@ var _night_passed := false
 var _last_tod := -1.0
 var foe: Mob = null           # what it's biting
 var _bark_cd := 0.0
+var bond_xp := 0.0
+var pouch: Array = []         # 9 slots (null or a stack), opened like a chest
+var _fetch = null             # the drop it's going for (a DropManager entry)
+var _fetch_t := 0.0
+var _scan_t := 0.0
+var _find_ready := false      # a night has passed since its last find
+var _find_tod := -1.0
+var _growl_t := 0.0
+var _growl_at := Vector3.ZERO
+var _warned := {}             # trap block positions it already growled at
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super.setup(t, d, w, m)
@@ -89,6 +112,31 @@ static func item_key(id: int) -> String:
 static func name_for(seed_value: int) -> String:
 	return NAMES[posmod(seed_value, NAMES.size())]
 
+## the bond level for an amount of time together: 1, 2 or 3
+static func bond_for(xp: float) -> int:
+	return 3 if xp >= BOND_3 else (2 if xp >= BOND_2 else 1)
+
+func bond() -> int:
+	return bond_for(bond_xp) if owned else 0
+
+## time together or a fight won: a toast when the bond grows
+func add_bond(amount: float) -> void:
+	var before := bond()
+	bond_xp += amount
+	var now := bond()
+	if now > before:
+		_chirp(1.2)
+		if now == 2:
+			_say("%s's bond grew: it fetches what you drop near it, and carries a pouch (crouch + empty hand)" % pet_name)
+		else:
+			_say("%s's bond grew: it digs up finds and warns you about traps" % pet_name)
+
+## the pouch's 9 slots (made on first use)
+func pouch_slots() -> Array:
+	while pouch.size() < POUCH_SIZE:
+		pouch.append(null)
+	return pouch
+
 ## the other befriended Mossling in this world, or null
 func other_companion() -> Mob:
 	if manager == null:
@@ -115,6 +163,17 @@ func use_by_player(stack, player_pos: Vector3) -> Dictionary:
 	if id == 0:
 		if not owned:
 			return {"handled": false, "eat": false}
+		var crouching: bool = manager != null and manager.player != null and manager.player.sneaking
+		if crouching:
+			if bond() < 2:
+				_say("%s will carry things for you when your bond is stronger (bond %d of 3)" % [pet_name, bond()])
+				return {"handled": true, "eat": false}
+			_chirp(1.1, 0.5)
+			var lvl := bond()
+			var into := 1.0 if lvl >= 3 else clampf((bond_xp - BOND_2) / (BOND_3 - BOND_2), 0.0, 1.0)
+			var bar := "bond 3 of 3" if lvl >= 3 else "bond 2 of 3, %d%% to 3" % int(into * 100.0)
+			return {"handled": true, "eat": false, "open": "chest",
+				"data": {"slots": pouch_slots(), "title": "%s's pouch · %s" % [pet_name, bar]}}
 		following = not following
 		if not following:
 			stay_at = body.pos
@@ -232,8 +291,35 @@ func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_favourite_cue(dt, _held_id(c))
 	foe = pick_foe(c)
 	if foe != null:
+		_fetch = null
 		_fight(dt, c)
 		return
+	if following and dist < GUARD_RANGE:
+		add_bond(dt)
+	var lvl := bond()
+	if _growl_t > 0.0:
+		# growling at a trap: stands and stares at it
+		_growl_t -= dt
+		walking = false
+		target_yaw = atan2(_growl_at.x - body.pos.x, _growl_at.z - body.pos.z)
+		set_state(State.IDLE)
+		return
+	_scan_t -= dt
+	if _scan_t <= 0.0:
+		_scan_t = 0.5
+		if lvl >= 3 and following:
+			var trap := find_trap(c)
+			if trap != Vector3i(-1, -1, -1):
+				growl_at(trap)
+				return
+		if lvl >= 2 and following and _fetch == null:
+			_fetch = find_fetch(c)
+			_fetch_t = 0.0
+	if lvl >= 3:
+		_daily_find(c, dist)
+	if _fetch != null and following:
+		if _do_fetch(dt, c):
+			return
 	if not following:
 		# stays put: turns to watch you, steps back onto its spot if pushed off
 		var off := stay_at - body.pos
@@ -299,6 +385,114 @@ func pick_foe(c: Ctx) -> Mob:
 			best = m
 	return best
 
+## a drop to fetch: within 6 blocks of it, not fresh, not an arrow, not already at your feet, and no
+## monster within 8 blocks (fetching stays out of fights). null if none.
+func find_fetch(c: Ctx) -> Variant:
+	var src = manager.drop_source if manager != null else null
+	if src == null or not is_instance_valid(src) or manager.hostiles_near(body.pos, 8.0) > 0:
+		return null
+	var arrow := int(Data.item_ids.get("ARROW", -1))
+	var best = null
+	var bd := FETCH_RANGE
+	for d in src.drops:
+		if float(d.age) < FETCH_FRESH or int(d.stack.id) == arrow:
+			continue
+		var p: Vector3 = d.body.pos
+		if p.distance_to(c.feet) < 2.5 or absf(p.y - body.pos.y) > 2.5:
+			continue
+		var dd := p.distance_to(body.pos)
+		if dd < bd:
+			bd = dd
+			best = d
+	return best
+
+## walks to its drop and flicks it to you with its nose; true while busy with it
+func _do_fetch(dt: float, c: Ctx) -> bool:
+	var src = manager.drop_source
+	_fetch_t += dt
+	if src == null or not is_instance_valid(src) or not src.drops.has(_fetch) or _fetch_t > 8.0:
+		_fetch = null
+		return false
+	var p: Vector3 = _fetch.body.pos
+	var d := p - body.pos
+	var flat := Vector2(d.x, d.z).length()
+	if flat > 0.9:
+		walking = true
+		target_yaw = atan2(d.x, d.z)
+		set_state(State.WANDER)
+		return true
+	toss_to(_fetch, c.feet)
+	_chirp(1.1, 0.45)
+	_fetch = null
+	return false
+
+## flicks a drop in an arc that lands at your feet
+static func toss_to(drop: Dictionary, feet: Vector3) -> void:
+	var b = drop.body
+	var to: Vector3 = feet - b.pos
+	var t := 0.6
+	b.vel = Vector3(to.x / t, 9.0 * t + to.y / t, to.z / t)   # drops fall at 18 blocks/s² (DropManager)
+	b.pos.y += 0.2
+
+## a pressure plate or cracked floor tile it can see within 5 blocks of you that it hasn't growled at
+func find_trap(c: Ctx) -> Vector3i:
+	var ids := []
+	for k in TRAP_KEYS:
+		ids.append(int(Data.block_ids.get(k, -1)))
+	var f := Vector3i(floori(c.feet.x), floori(c.feet.y), floori(c.feet.z))
+	for dz in range(-5, 6):
+		for dx in range(-5, 6):
+			for dy in [0, -1]:
+				var q := Vector3i(f.x + dx, f.y + dy, f.z + dz)
+				if _warned.has(q) or not ids.has(c.world.get_block(q.x, q.y, q.z)):
+					continue
+				var eye := eye_position()
+				if Mob._line_of_sight(c.world, eye, Vector3(q) + Vector3(0.5, 1.05, 0.5)):
+					return q
+	return Vector3i(-1, -1, -1)
+
+## growls and stands facing a trap for 3 s (a bark, and a toast the first time)
+func growl_at(q: Vector3i) -> void:
+	_warned[q] = true
+	_growl_at = Vector3(q) + Vector3(0.5, 0.5, 0.5)
+	_growl_t = 3.0
+	_fetch = null
+	if _bark_cd <= 0.0:
+		bark()
+	if _warned.size() == 1:
+		_say("%s growls at the floor ahead" % pet_name)
+
+## once a day (a night has to pass), standing on grass or dirt near you, it digs up something small
+func _daily_find(c: Ctx, dist: float) -> void:
+	var tod := Game.time_of_day
+	if _find_tod >= 0.0 and tod < _find_tod - 0.3:
+		_find_ready = true
+	_find_tod = tod
+	if not _find_ready or walking or dist > 8.0 or not on_ground:
+		return
+	var under := c.world.get_block(floori(body.pos.x), floori(body.pos.y) - 1, floori(body.pos.z))
+	if under != Blocks.GRASS and under != Blocks.DIRT:
+		return
+	_find_ready = false
+	var f := pick_find(randf())
+	var id := int(Data.item_ids.get(String(f[0]), -1))
+	if id <= 0:
+		return
+	_puff(body.pos)
+	var n := int(f[1]) + randi() % (int(f[2]) - int(f[1]) + 1)
+	Events.emit_event("spawn_drop", {"id": id, "count": n, "pos": body.pos + Vector3(0, 0.4, 0),
+		"vel": Vector3(0, 3.0, 0)})
+	_chirp(1.3)
+	_say("%s dug up %s" % [pet_name, Data.name_of(id)])
+
+## which find a roll gives (weights in FINDS)
+static func pick_find(r: float) -> Array:
+	for f in FINDS:
+		r -= float(f[3])
+		if r <= 0.0:
+			return f
+	return FINDS[0]
+
 ## runs at its foe and bites; the foe may strike back
 func _fight(dt: float, c: Ctx) -> void:
 	var d := foe.body.pos - body.pos
@@ -313,7 +507,8 @@ func _fight(dt: float, c: Ctx) -> void:
 		attack_cd = BITE_CD
 		attack_anim = 1.0
 		kb = Vector2(d.x, d.z) / maxf(flat, 0.01) * 3.0
-		manager.companion_bite(self, foe, BITE)
+		if manager.companion_bite(self, foe, BITE):
+			add_bond(FIGHT_BOND)
 		_chirp(0.7, 0.5)
 		# a monster it bites up close may strike back
 		if is_instance_valid(foe) and foe.alive() and not bool(foe.def.get("ranged", false)) and foe.attack_cd <= 0.0 \
@@ -521,6 +716,10 @@ func save() -> Dictionary:
 	d.trust = trust
 	d.fav = fav
 	if owned:
+		d.bond_xp = bond_xp
+		d.find_ready = _find_ready
+		if not pouch.is_empty():
+			d.pouch = pouch.duplicate(true)
 		d.owned = true
 		d.pet_name = pet_name
 		d.following = following
@@ -541,6 +740,13 @@ func restore(d: Dictionary) -> void:
 	following = bool(d.get("following", true))
 	var s = d.get("stay_at", null)
 	stay_at = Vector3(float(s[0]), float(s[1]), float(s[2])) if s is Array and s.size() >= 3 else body.pos
+	bond_xp = maxf(0.0, float(d.get("bond_xp", 0.0)))
+	_find_ready = bool(d.get("find_ready", false))
+	pouch = []
+	var pp = d.get("pouch", [])
+	if pp is Array:
+		for st in pp:
+			pouch.append(st if st is Dictionary and int(st.get("count", 0)) > 0 else null)
 	downed = owned and bool(d.get("downed", false))
 	_night_passed = bool(d.get("night_passed", false))
 	_last_tod = float(d.get("last_tod", -1.0))

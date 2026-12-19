@@ -162,6 +162,7 @@ func _start_world(info: Dictionary) -> void:
 		interaction.mobs = mobs
 		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
+		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()

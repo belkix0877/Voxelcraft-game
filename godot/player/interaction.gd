@@ -504,6 +504,10 @@ func _use() -> void:
 		var cu: Dictionary = mobs.companion_use(mob_target, s, player.position) if mobs.has_method("companion_use") else {}
 		if bool(cu.get("handled", false)):
 			Input.action_release("use")
+			if cu.has("open"):
+				Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+				open_container(String(cu.open), cu.get("data"))
+				return
 			if bool(cu.get("eat", false)) and s != null and not creative():
 				s.count = int(s.count) - 1
 				if int(s.count) <= 0:

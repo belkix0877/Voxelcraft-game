@@ -4,6 +4,7 @@ extends RefCounted
 ## up beside you, your own hits never hurting a befriended one (a wild one burrows away), never
 ## despawning, the spawn rules (own cap, dawn and dusk), and save/load of every field. C2: it bites a monster
 ## that hit you (never an animal or a boss), monsters strike back, and downed-not-dead (back by your bed next morning).
+## C3: bond levels, the pouch, fetching (never fresh drops, arrows or in a fight), the toss arc, finds, trap growls.
 ## Same raised stone platform as test_mobs.gd, driven through MobManager.tick() at 60 Hz.
 
 const DT := 1.0 / 60.0
@@ -13,6 +14,9 @@ class Holder extends RefCounted:
 	var id := 0
 	func held_id() -> int:
 		return id
+
+class FakeDrops extends RefCounted:
+	var drops: Array = []
 
 class PetFake extends RefCounted:
 	var pet_name := "Pip"
@@ -92,6 +96,7 @@ func _reset(day := 1.0, difficulty := "normal") -> void:
 	mm.last_attacker = null
 	mm.last_struck = null
 	mm.home_source = null
+	mm.drop_source = null
 	Game.daylight = day
 	Game.world_info.rules.difficulty = difficulty
 	player.creative = false
@@ -371,6 +376,83 @@ func test_downed_then_back_by_your_bed() -> String:
 		elif m.body.pos.distance_to(player.position) > 2.5: bad = "not back by the bed (player spot)"
 	Game.time_of_day = tod
 	return bad
+
+func _drop(id: int, at: Vector3, age := 5.0) -> Dictionary:
+	var b := VoxelBody.new(world, 0.125, 0.25)
+	b.pos = at
+	return {"stack": {"id": id, "count": 1}, "body": b, "age": age, "delay": 0.0}
+
+func test_bond_levels_and_pouch() -> String:
+	if Mossling.bond_for(0.0) != 1 or Mossling.bond_for(Mossling.BOND_2) != 2 or Mossling.bond_for(Mossling.BOND_3 + 1.0) != 3:
+		return "bond thresholds are off"
+	_reset()
+	var m := _befriended(2, 0)
+	player.sneaking = true
+	var r := mm.companion_use(m, null, player.position)
+	if r.has("open"): return "the pouch opened at bond 1"
+	m.add_bond(Mossling.BOND_2)
+	if not toasts.any(func(t): return t.find("bond grew") >= 0): return "no toast when the bond grew"
+	r = mm.companion_use(m, null, player.position)
+	player.sneaking = false
+	if String(r.get("open", "")) != "chest" or (r.data.slots as Array).size() != 9: return "no 9-slot pouch at bond 2: %s" % r
+	if String(r.data.title).find("pouch") < 0: return "pouch title: %s" % r.data.title
+	if not m.following: return "opening the pouch toggled follow/stay"
+	(r.data.slots as Array)[0] = {"id": 101, "count": 7}
+	var d: Dictionary = JSON.parse_string(JSON.stringify(m.save()))
+	var n := mm.spawn("mossling", _at(-3, -3)) as Mossling
+	n.restore(d)
+	if n.bond() != 2 or n.pouch.size() < 1 or n.pouch[0] == null or int(n.pouch[0].count) != 7: return "bond or pouch lost on save: %s" % d
+	return ""
+
+func test_fetches_and_tosses() -> String:
+	_reset()
+	var src := FakeDrops.new()
+	mm.drop_source = src
+	var m := _befriended(0, 3)
+	m.bond_xp = Mossling.BOND_2
+	player.position = _at(-5, -5)
+	var fresh := _drop(101, _at(3, 3), 1.0)
+	var arrow := _drop(int(Data.item_ids.ARROW), _at(3, 4))
+	src.drops = [fresh, arrow]
+	mm.tick(DT)
+	if m.find_fetch(mm.ctx) != null: return "it went for a fresh drop or an arrow"
+	var coal := _drop(101, _at(3, 2))
+	src.drops.append(coal)
+	var z := mm.spawn("zombie", _at(1, 6))
+	if m.find_fetch(mm.ctx) != null: return "it fetched with a monster close by"
+	mm.remove(z)
+	m._scan_t = 0.0
+	var got := _run(6.0, func(): return coal.body.vel.y > 1.0)
+	if not got: return "it never flicked the coal (at %s, coal at %s)" % [m.body.pos, coal.body.pos]
+	# the arc lands at your feet: drops fall at 18 blocks/s² for 0.6 s
+	var t := 0.6
+	var land: Vector3 = coal.body.pos + coal.body.vel * t + Vector3(0, -9.0 * t * t, 0)
+	if Vector2(land.x - player.position.x, land.z - player.position.z).length() > 0.3: return "the toss lands %s, not at %s" % [land, player.position]
+	return ""
+
+func test_finds() -> String:
+	var sum := 0.0
+	for f in Mossling.FINDS:
+		sum += float(f[3])
+		if int(Data.item_ids.get(String(f[0]), -1)) <= 0: return "unknown find %s" % f[0]
+	if absf(sum - 1.0) > 0.001: return "find weights add up to %.3f" % sum
+	if String(Mossling.pick_find(0.0)[0]) != "SEEDS" or String(Mossling.pick_find(0.999)[0]) != "AMBER": return "find picks are off"
+	return ""
+
+func test_growls_at_a_trap() -> String:
+	_reset()
+	var plate := int(Data.block_ids.PRESSURE_PLATE)
+	world.set_block(c.x + 3, c.y + 1, c.z, plate)
+	var m := _befriended(-1, 1)
+	m.bond_xp = Mossling.BOND_3
+	m._scan_t = 0.0
+	mm.tick(DT)
+	var ok: bool = m._growl_t > 0.0
+	var toast := toasts.any(func(t): return t.find("growls") >= 0)
+	world.set_block(c.x + 3, c.y + 1, c.z, Blocks.AIR)
+	if not ok: return "no growl at a pressure plate 3 blocks away"
+	if not toast: return "no toast the first time"
+	return ""
 
 func test_zz_cleanup() -> String:
 	mm.clear()

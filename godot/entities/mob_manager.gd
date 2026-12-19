@@ -9,7 +9,8 @@ extends Node3D
 ##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
 ##                                             from `from`, flash, sound; true if it died
 ##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
-##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay ({"handled", "eat"})
+##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay / its pouch
+##                                             ({"handled", "eat", "open"?, "data"?})
 ##   interact(mob, player_pos) -> Dictionary   right-click: {} or a screen to open, {"kind": "trade", "data"}
 ##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
 ##   save_data() -> Array / load_data(Array)   JSON-safe
@@ -335,6 +336,8 @@ func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
 var held_source: Object = null
 ## where the player sleeps (main.gd sets home_source to Survival: its spawn_point, a bedroll's or the world's)
 var home_source: Object = null
+## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
+var drop_source: Object = null
 ## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
 var last_attacker: Mob = null
 var last_attacker_ms := -100000
