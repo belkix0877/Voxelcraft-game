@@ -152,6 +152,7 @@ func _ready() -> void:
 	_add_screen("journal", journal_screen)
 	pet_name_screen = PetNameScreen.new()
 	pet_name_screen.close_requested.connect(close_pet_name)
+	pet_name_screen.pouch_requested.connect(_open_pouch)
 	_add_screen("pet_name", pet_name_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
@@ -186,7 +187,7 @@ func _ready() -> void:
 	_listen("open_map", open_map)
 	_listen("open_journal", open_journal)
 	_listen("mossling_befriended", open_pet_name)
-	_listen("pet_rename", open_pet_name)
+	_listen("pet_rename", func(d: Dictionary) -> void: open_pet_name(d, true))
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
 		hud.set_nav(nav)
@@ -1064,15 +1065,26 @@ func close_journal() -> void:
 		Game.set_state(Game.State.PLAYING)
 
 ## "Name your Mossling" (befriending one, or sneak + empty hand on yours): only from plain play
-func open_pet_name(d: Dictionary) -> void:
+func open_pet_name(d: Dictionary, card := false) -> void:
 	var m = d.get("mob")
 	if m == null or not is_instance_valid(m) or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open or journal_screen.is_open:
 		return
-	pet_name_screen.open(m)
+	pet_name_screen.open(m, card, d.get("inv"), bool(d.get("creative", false)))
 	_set_stack(["pet_name"])
 	Game.set_state(Game.State.INVENTORY)
 	_apply_mouse_mode(Game.State.INVENTORY)
 	_update_layers()
+
+## the card's Pouch button: the Mossling's 9 slots in the chest window, with your inventory
+func _open_pouch() -> void:
+	var m = pet_name_screen.mob
+	var inv = pet_name_screen.inv
+	var cr := pet_name_screen.creative
+	close_pet_name()
+	if m == null or not is_instance_valid(m) or not (inv is Inventory) or not m.has_method("pouch_window"):
+		return
+	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+	open_container({"kind": "chest", "inv": inv, "creative": cr, "data": m.pouch_window()})
 
 func close_pet_name() -> void:
 	if not pet_name_screen.is_open:

@@ -1,10 +1,12 @@
 extends Control
-## "Name your Mossling": a small box over the game when you befriend one ("mossling_befriended" {mob}), or
-## when you sneak and use an empty hand on yours ("pet_rename" {mob}). The field starts with its current
-## name, all selected, so typing replaces it. Enter or OK keeps what you typed (blank keeps the old name);
-## Escape, B or × leave the name as it was. The world keeps running behind it, as with the map.
+## "Name your Mossling": a small box over the game when you befriend one ("mossling_befriended" {mob}). Sneak
+## and use an empty hand on yours and it opens again as its card ("pet_rename" {mob, inv, creative}): the
+## name, how the bond stands and, from bond 2, a Pouch button (pouch_requested; UIRoot opens the chest window).
+## The field starts with its current name, all selected, so typing replaces it. Enter or OK keeps what you
+## typed (blank keeps the old name); Escape, B or × leave the name as it was. The world keeps running behind it.
 
 signal close_requested
+signal pouch_requested
 
 const W := preload("res://ui/widgets.gd")
 
@@ -15,6 +17,10 @@ var mob = null                 # the Mossling being named (anything with pet_nam
 var title: Label
 var field: LineEdit
 var ok: Button
+var bond_line: Label
+var pouch: Button
+var inv = null                 # the player's inventory and mode, for the pouch window (from "pet_rename")
+var creative := false
 
 func _init() -> void:
 	name = "PetNameScreen"
@@ -41,6 +47,10 @@ func _init() -> void:
 	close.tooltip_text = "Keep its name"
 	top.add_child(close)
 	v.add_child(W.label("It will answer to this, and it shows over its head.", "RowSub"))
+	bond_line = W.label("", "BoneHint")
+	bond_line.name = "Bond"
+	bond_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(bond_line)
 	field = LineEdit.new()
 	field.name = "Name"
 	field.max_length = MAX_LEN
@@ -48,16 +58,44 @@ func _init() -> void:
 	field.select_all_on_focus = true
 	field.text_submitted.connect(func(_t: String) -> void: confirm())
 	v.add_child(field)
+	var row := W.hbox(10)
+	v.add_child(row)
 	ok = W.button("OK", "PrimaryButton", confirm)
 	ok.name = "Ok"
-	v.add_child(ok)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ok)
+	pouch = W.button("Pouch", "", open_pouch)
+	pouch.name = "Pouch"
+	pouch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(pouch)
 
-func open(m) -> void:
+## card: false when befriending (just the name), true from sneak + empty hand (name, bond, pouch)
+func open(m, card := false, player_inv = null, is_creative := false) -> void:
 	mob = m
 	is_open = true
-	field.text = String(m.get("pet_name")) if m != null else ""
-	title.text = "Name your Mossling"
+	inv = player_inv
+	creative = is_creative
+	var pet := String(m.get("pet_name")) if m != null else ""
+	field.text = pet
+	title.text = pet if card and pet != "" else "Name your Mossling"
+	var lvl := int(m.bond()) if m != null and m.has_method("bond") else 0
+	bond_line.visible = card and lvl > 0
+	if bond_line.visible:
+		bond_line.text = _first_up(String(m.bond_text())) if m.has_method("bond_text") else "Bond %d of 3" % lvl
+		if lvl < 2:
+			bond_line.text += " · at bond 2 it carries a pouch and fetches what you drop"
+	pouch.visible = card and lvl >= 2 and inv != null
 	_focus.call_deferred()
+
+static func _first_up(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1)
+
+## the Pouch button: keeps a typed name, then asks for the chest window
+func open_pouch() -> void:
+	var n := clean(field.text)
+	if n != "" and mob != null and is_instance_valid(mob):
+		mob.set("pet_name", n)
+	pouch_requested.emit()
 
 func _focus() -> void:
 	if is_open and is_visible_in_tree():
@@ -70,6 +108,7 @@ func _focus() -> void:
 func close() -> void:
 	is_open = false
 	mob = null
+	inv = null
 	field.release_focus()
 
 ## Enter / OK: the typed name, if any, then back to the game

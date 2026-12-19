@@ -18,10 +18,14 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Mossling** (by John): a shy, knee-high burrower with a mossy back that comes out at dawn and dusk.
     Feed it to win its trust (it has a favourite food that counts double); once it trusts you it follows you,
     heals when you feed it, burrows up beside you if it falls behind, and never despawns. Empty hand: follow or
-    stay. A box asks you to name it when it trusts you; sneak and use an empty hand on it to rename it.
+    stay. A box asks you to name it when it trusts you.
     It fights beside you: it bites monsters that hit you or that you hit (never animals, villagers or bosses: it
     barks a warning at those instead), and they can bite back. It can't die: knocked out, it digs in and is back
     beside your bed the next morning.
+    Your bond grows with time together and fights won. At bond 2 it fetches items you drop near it and carries a
+    9-slot pouch; at bond 3 it digs up a small find once a day and growls at pressure plates and cracked floors in
+    a Barrow. Crouch and use an empty hand on it for its card: rename it, see the bond, open the pouch. It follows
+    you through portals.
   - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
     shown above their trades; the Journal remembers what you were told, and the map (M) shows a soft search
     circle where the Barrow should be. Hover it to read the villager's words again.

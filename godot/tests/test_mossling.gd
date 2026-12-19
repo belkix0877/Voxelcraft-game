@@ -311,10 +311,43 @@ func test_name_box() -> String:
 	if closed[0] != 2: return "the box didn't close after OK (%d)" % closed[0]
 	if not toasts.any(func(t): return t.contains("Sprout it is")): return "no toast for the new name"
 	var ui := FileAccess.get_file_as_string("res://ui/ui_root.gd")
-	if ui.find("_listen(\"mossling_befriended\", open_pet_name)") < 0 or ui.find("_listen(\"pet_rename\", open_pet_name)") < 0:
+	if ui.find("_listen(\"mossling_befriended\", open_pet_name)") < 0 or ui.find("_listen(\"pet_rename\"") < 0:
 		return "UIRoot doesn't open the box on befriend / rename"
 	if FileAccess.get_file_as_string("res://entities/mossling.gd").find("\"mob\": self") < 0: return "befriending doesn't say which Mossling"
 	if FileAccess.get_file_as_string("res://player/interaction.gd").find("\"pet_rename\"") < 0: return "sneak + empty hand doesn't rename"
+	if ui.find("pouch_requested.connect(_open_pouch)") < 0: return "UIRoot doesn't open the pouch from the card"
+	return ""
+
+## sneak + empty hand opens the card: bond 1 shows how the bond stands and no Pouch; bond 2 has the Pouch button
+func test_companion_card() -> String:
+	_reset()
+	var m := _befriended(2, 0)
+	var box: Control = load("res://ui/pet_name_screen.gd").new()
+	var inv := Inventory.new()
+	box.open(m, true, inv)
+	var b1_pouch: bool = box.pouch.visible
+	var b1_text: String = box.bond_line.text
+	var b1_title: String = box.title.text
+	m.bond_xp = Mossling.BOND_2 + (Mossling.BOND_3 - Mossling.BOND_2) * 0.4
+	box.open(m, true, inv)
+	var b2_pouch: bool = box.pouch.visible
+	var b2_text: String = box.bond_line.text
+	box.open(m)
+	var plain_pouch: bool = box.pouch.visible
+	var asked := [0]
+	box.pouch_requested.connect(func() -> void: asked[0] += 1)
+	box.open(m, true, inv)
+	box.open_pouch()
+	box.free()
+	var win: Dictionary = m.pouch_window()
+	if b1_pouch: return "the Pouch button shows at bond 1"
+	if not b1_text.begins_with("Bond 1 of 3") or b1_text.find("pouch") < 0: return "bond 1 line: %s" % b1_text
+	if b1_title != m.pet_name: return "the card's title isn't its name (%s)" % b1_title
+	if not b2_pouch: return "no Pouch button at bond 2"
+	if not b2_text.begins_with("Bond 2 of 3, 40% to 3"): return "bond 2 line: %s" % b2_text
+	if plain_pouch: return "the befriend box shows a Pouch button"
+	if asked[0] != 1: return "the Pouch button didn't ask for the window"
+	if (win.slots as Array).size() != 9 or String(win.title).find("pouch") < 0: return "pouch window: %s" % win
 	return ""
 
 func test_bites_a_monster_that_hit_you() -> String:

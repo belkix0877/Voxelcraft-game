@@ -131,6 +131,19 @@ func add_bond(amount: float) -> void:
 		else:
 			_say("%s's bond grew: it digs up finds and warns you about traps" % pet_name)
 
+## how the bond stands, in words: "bond 2 of 3, 40% to 3" (the pouch's title and the companion card)
+func bond_text() -> String:
+	var lvl := bond()
+	if lvl >= 3:
+		return "bond 3 of 3"
+	var lo := 0.0 if lvl <= 1 else BOND_2
+	var hi := BOND_2 if lvl <= 1 else BOND_3
+	return "bond %d of 3, %d%% to %d" % [lvl, int(clampf((bond_xp - lo) / (hi - lo), 0.0, 1.0) * 100.0), lvl + 1]
+
+## the chest window's data for its pouch
+func pouch_window() -> Dictionary:
+	return {"slots": pouch_slots(), "title": "%s's pouch · %s" % [pet_name, bond_text()]}
+
 ## the pouch's 9 slots (made on first use)
 func pouch_slots() -> Array:
 	while pouch.size() < POUCH_SIZE:
@@ -169,11 +182,7 @@ func use_by_player(stack, player_pos: Vector3) -> Dictionary:
 				_say("%s will carry things for you when your bond is stronger (bond %d of 3)" % [pet_name, bond()])
 				return {"handled": true, "eat": false}
 			_chirp(1.1, 0.5)
-			var lvl := bond()
-			var into := 1.0 if lvl >= 3 else clampf((bond_xp - BOND_2) / (BOND_3 - BOND_2), 0.0, 1.0)
-			var bar := "bond 3 of 3" if lvl >= 3 else "bond 2 of 3, %d%% to 3" % int(into * 100.0)
-			return {"handled": true, "eat": false, "open": "chest",
-				"data": {"slots": pouch_slots(), "title": "%s's pouch · %s" % [pet_name, bar]}}
+			return {"handled": true, "eat": false, "open": "chest", "data": pouch_window()}
 		following = not following
 		if not following:
 			stay_at = body.pos
