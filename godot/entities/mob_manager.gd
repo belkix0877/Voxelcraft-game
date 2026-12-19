@@ -116,6 +116,9 @@ func tick(dt: float) -> void:
 		var m := mobs[i]
 		if m.dead >= 1.0:
 			continue
+		if m.get("downed") == true:
+			m.tick_downed()   # a downed Mossling waits for the morning wherever you are
+			continue
 		if not world.is_ready_at(floori(m.body.pos.x), floori(m.body.pos.z)):
 			continue
 		var far := maxf(absf(m.body.pos.x - p.x), absf(m.body.pos.z - p.z))
@@ -253,6 +256,9 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	if mob.has_method("burrow_away"):
 		mob.burrow_away()   # a wild Mossling you hit digs in and is gone
 		return false
+	if mob.hostile and not _companion_blow:
+		last_struck = mob
+		last_struck_ms = Time.get_ticks_msec()
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
@@ -327,6 +333,26 @@ func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
 
 ## what the player holds (main.gd sets held_source to the Interaction), for creatures that react to it
 var held_source: Object = null
+## where the player sleeps (main.gd sets home_source to Survival: its spawn_point, a bedroll's or the world's)
+var home_source: Object = null
+## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
+var last_attacker: Mob = null
+var last_attacker_ms := -100000
+var last_struck: Mob = null
+var last_struck_ms := -100000
+var _companion_blow := false
+
+func home_point() -> Vector3:
+	if home_source != null and is_instance_valid(home_source) and home_source.get("spawn_point") != null:
+		return home_source.spawn_point
+	return player.position if player != null else Vector3.ZERO
+
+## a befriended Mossling bites a monster: a normal blow, but it doesn't count as yours for its next pick
+func companion_bite(m: Mob, target: Mob, damage: float) -> bool:
+	_companion_blow = true
+	var died := hit(target, damage, m.body.pos, false)
+	_companion_blow = false
+	return died
 
 func held_id() -> int:
 	if held_source == null or not is_instance_valid(held_source) or not held_source.has_method("held_id"):
@@ -351,6 +377,8 @@ func melee(mob: Mob) -> void:
 	if not ctx.can_target:
 		return
 	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos})
+	last_attacker = mob
+	last_attacker_ms = Time.get_ticks_msec()
 	# a wild Mossling that sees you get hurt trusts you a little less
 	for m in mobs:
 		if m.has_method("startle") and m.alive() and m.body.pos.distance_squared_to(ctx.feet) < 100.0:

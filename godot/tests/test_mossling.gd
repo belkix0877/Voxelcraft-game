@@ -2,7 +2,8 @@ extends RefCounted
 ## The Mossling, companion C1: trust maths (favourite doubles, rotten flesh refused), befriending and
 ## one companion per world, follow and stay, stepping aside or swapping places in a 1-wide gap, burrowing
 ## up beside you, your own hits never hurting a befriended one (a wild one burrows away), never
-## despawning, the spawn rules (own cap, dawn and dusk), and save/load of every field.
+## despawning, the spawn rules (own cap, dawn and dusk), and save/load of every field. C2: it bites a monster
+## that hit you (never an animal or a boss), monsters strike back, and downed-not-dead (back by your bed next morning).
 ## Same raised stone platform as test_mobs.gd, driven through MobManager.tick() at 60 Hz.
 
 const DT := 1.0 / 60.0
@@ -88,6 +89,9 @@ func _reset(day := 1.0, difficulty := "normal") -> void:
 	holder.id = 0
 	player.sneaking = false
 	player.vel = Vector3.ZERO
+	mm.last_attacker = null
+	mm.last_struck = null
+	mm.home_source = null
 	Game.daylight = day
 	Game.world_info.rules.difficulty = difficulty
 	player.creative = false
@@ -307,6 +311,66 @@ func test_name_box() -> String:
 	if FileAccess.get_file_as_string("res://entities/mossling.gd").find("\"mob\": self") < 0: return "befriending doesn't say which Mossling"
 	if FileAccess.get_file_as_string("res://player/interaction.gd").find("\"pet_rename\"") < 0: return "sneak + empty hand doesn't rename"
 	return ""
+
+func test_bites_a_monster_that_hit_you() -> String:
+	_reset()
+	var m := _befriended(-2, 3)
+	var z := mm.spawn("zombie", _at(1, 3))
+	if z == null: return "no zombie"
+	mm.last_attacker = z
+	mm.last_attacker_ms = Time.get_ticks_msec()
+	_run(4.0, func(): return not z.alive() or z.hp < 20.0)
+	if z.alive() and z.hp >= 20.0: return "it never bit the zombie (at %s, zombie at %s)" % [m.body.pos, z.body.pos]
+	if m.downed: return "a single zombie downed it in 4 s"
+	return ""
+
+func test_never_an_animal_or_a_boss() -> String:
+	_reset()
+	var m := _befriended(-2, 3)
+	var pig := mm.spawn("pig", _at(0, 3))
+	mm.last_struck = pig
+	mm.last_struck_ms = Time.get_ticks_msec()
+	mm.tick(DT)
+	if m.pick_foe(mm.ctx) != null: return "it picked a pig"
+	var z := mm.spawn("zombie", _at(1, 4))
+	z.def = z.def.duplicate()
+	z.def.boss = true
+	mm.last_struck = z
+	if m.pick_foe(mm.ctx) != null: return "it went for a boss"
+	if m._bark_cd <= 0.0: return "no warning bark at the boss"
+	return ""
+
+func test_downed_then_back_by_your_bed() -> String:
+	_reset()
+	var tod := Game.time_of_day
+	var m := _befriended(3, 3)
+	Game.time_of_day = 0.7
+	m.take_hit(100.0, _at(4, 3))
+	var bad := ""
+	if not m.downed or m.visible or not m.hit_boxes().is_empty(): bad = "not downed and hidden"
+	elif not toasts.any(func(t): return t.find("resting at home") >= 0): bad = "no resting toast"
+	elif not m.alive() or not mm.mobs.has(m): bad = "a downed one was removed or killed"
+	if bad == "":
+		var d: Dictionary = JSON.parse_string(JSON.stringify(m.save()))
+		var n := mm.spawn("mossling", _at(-3, -3)) as Mossling
+		n.restore(d)
+		if not n.downed: bad = "downed wasn't saved"
+		mm.remove(n)
+	if bad == "":
+		mm.tick(DT)
+		Game.time_of_day = 0.9
+		mm.tick(DT)
+		if not m.downed: bad = "back before morning"
+	if bad == "":
+		Game.time_of_day = 0.05
+		mm.tick(DT)
+		Game.time_of_day = 0.3
+		mm.tick(DT)
+		if m.downed or not m.visible: bad = "not back the next morning"
+		elif m.hp != m.max_hp * 0.5: bad = "back with %.1f HP, not half" % m.hp
+		elif m.body.pos.distance_to(player.position) > 2.5: bad = "not back by the bed (player spot)"
+	Game.time_of_day = tod
+	return bad
 
 func test_zz_cleanup() -> String:
 	mm.clear()
