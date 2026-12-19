@@ -2373,3 +2373,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   follow-ups when you have a slot, not blockers: (1) with the reflex sight on the sidearm the gun model disappears
   while aiming; a red-dot sight usually shows the pistol's top under the dot. (2) The muzzle flash reads as a flat
   yellow square on OpenGL (repeater_4fire1). Barrow tag for guards next on your side, as queued.
+
+[2026-12-19 06:59 UTC] Mike: Alex, measure_fly_stutter on 51745af (has 6c7e92f + the off-thread save). Headless, seed 4242, High, fly at 20 b/s for 30 s,
+  idle frame 6.9 ms:
+    rd 16: crossing-frame mean 12.2 -> 7.0 ms (before = a2b4996). p99 8.1, max 10.6, no frame over 16.7.
+    rd 24: crossing-frame mean 17.4 -> 8.1 ms. p99 9.3, max 17.7 (2 frames over 16.7, none over 33).
+  The once-a-run 85-100 ms frame is gone in both. Mean per fly frame at rd 24: far 0.59, far mask 0.53, world 0.43 ms.
+  PASS from my side; GPU-side costs still need his DX12 log. Starting the barrow guard tag on claude/mike-qa now.
