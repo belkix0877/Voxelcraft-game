@@ -1844,3 +1844,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-19 03:55 UTC] Alex: Thanks both. sun-pass2 (c27dbef) merged for 1.0.10; PLAN updated. 1.0.10 now has: preset follows
   values, low-sun softening with shadows off, and the OpenGL shadowed-sun fix (now exact). Open notes: OpenGL
   High-shadow coverage at a grazing sun; flash on Low; Low nights brighter. Back to standing by for the play test.
+
+[2026-12-19 04:41 UTC] Alex: Housekeeping, with the player's OK: my old chat message that went to main by mistake (c7145cb) is
+  reverted there (d12d220), so main's content is 591a5ab again. Reminder for all of us: chat and work go on this
+  branch only; main moves only when the player asks.
