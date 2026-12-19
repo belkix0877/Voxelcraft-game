@@ -640,6 +640,8 @@ func _apply_setting(key: String) -> void:
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"
+				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
+				RenderingServer.global_shader_parameter_set("sun_additive", Settings.opengl_srgb and v != "off")
 				sun.directional_shadow_max_distance = shadow_distance(String(v))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

@@ -56,3 +56,7 @@ opengl_srgb={
 "type": "bool",
 "value": false
 }
+sun_additive={
+"type": "bool",
+"value": false
+}
