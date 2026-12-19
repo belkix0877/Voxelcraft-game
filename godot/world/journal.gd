@@ -36,7 +36,8 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
-var rumours := {}             # "rx:rz" -> {"text", "x", "z"}: Barrows a villager told you about (world gen 2)
+var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
+                              # (world gen 2); hx, hz, hr: the map's search circle (it holds the Barrow, off-centre)
 var _fns := {}
 
 static var _name_keys := {}   # "WOODEN_PICKAXE" -> 110, from the item names
@@ -354,7 +355,8 @@ func note_rumour(d: Dictionary) -> bool:
 	var key := "%d:%d" % [int(d.get("rx", 0)), int(d.get("rz", 0))]
 	if rumours.has(key) or String(d.get("text", "")) == "":
 		return false
-	rumours[key] = {"text": String(d.text), "x": int(d.get("x", 0)), "z": int(d.get("z", 0))}
+	rumours[key] = {"text": String(d.text), "x": int(d.get("x", 0)), "z": int(d.get("z", 0)),
+		"hx": int(d.get("hx", d.get("x", 0))), "hz": int(d.get("hz", d.get("z", 0))), "hr": int(d.get("hr", 50))}
 	return true
 
 # ── rewards ──
@@ -411,7 +413,9 @@ func from_dict(d: Dictionary) -> void:
 	if rs is Dictionary:
 		for k in rs:
 			if rs[k] is Dictionary and String(rs[k].get("text", "")) != "":
-				rumours[String(k)] = {"text": String(rs[k].text), "x": int(rs[k].get("x", 0)), "z": int(rs[k].get("z", 0))}
+				var r: Dictionary = rs[k]
+				rumours[String(k)] = {"text": String(r.text), "x": int(r.get("x", 0)), "z": int(r.get("z", 0)),
+					"hx": int(r.get("hx", r.get("x", 0))), "hz": int(r.get("hz", r.get("z", 0))), "hr": int(r.get("hr", 50))}
 
 func save() -> void:
 	if dir == "":

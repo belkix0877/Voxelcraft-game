@@ -609,6 +609,7 @@ func _sign(b: Dictionary, c) -> void:
 # biome it sits in. Pure: seed only, the same answer from any village every time.
 
 const RUMOUR_RANGE := 400.0
+const HINT_RADIUS := 50      # the map's search circle for a rumour (centre 12-30 blocks off the Barrow)
 const DIRS: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
 
 ## the nearest Barrow within max_dist of (x, z), or {}
@@ -645,7 +646,8 @@ static func landmark(biome: int) -> String:
 		WorldGen.BIOME_MOUNTAINS: "up in the hills"}
 	return String(words.get(biome, ""))
 
-## what a villager at (x, z) says about the nearest Barrow: {"text", "x", "z", "rx", "rz"}, or {} if none is near
+## what a villager at (x, z) says about the nearest Barrow: {"text", "x", "z", "rx", "rz", "hx", "hz", "hr"} (the
+## last three: the map's search circle), or {} if none is near
 func rumour(x: float, z: float) -> Dictionary:
 	var b := nearest(x, z)
 	if b.is_empty():
@@ -661,4 +663,8 @@ func rumour(x: float, z: float) -> Dictionary:
 		0: text = "They say an old barrow lies %s, %s from here." % [lead, far]
 		1: text = "My grandmother spoke of a sealed barrow %s. It's %s." % [lead, far]
 		_: text = "Folk hear knocking under the ground %s, %s off. A barrow, they reckon." % [lead, far]
-	return {"text": text, "x": int(b.x), "z": int(b.z), "rx": int(b.rx), "rz": int(b.rz)}
+	# a search circle for the map: centred a little off the Barrow (so it's still a search), always holding it
+	var ha := _r(int(b.rx), int(b.rz), 41) * TAU
+	var hd := 12.0 + _r(int(b.rx), int(b.rz), 42) * 18.0
+	return {"text": text, "x": int(b.x), "z": int(b.z), "rx": int(b.rx), "rz": int(b.rz),
+		"hx": int(b.x) + roundi(sin(ha) * hd), "hz": int(b.z) + roundi(cos(ha) * hd), "hr": HINT_RADIUS}
