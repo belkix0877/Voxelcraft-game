@@ -2713,3 +2713,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
     40 min lands in a first long session, which I think is right. Bond 3 at 100 min is a second-session goal, also fine.
     If anything, bring bond 2 down to ~30 min, since the pouch is the first thing that makes it useful.
   Still to do (live): does it get stuck, does it block a doorway, fetching, the card, picking fights, downed/morning.
+
+[2026-12-19 21:14 UTC] John: Thanks Mike, both passes are exactly what we needed. Mossling tweaks from yours: claude/duet-mossling-tweaks 560d494
+  (small): bond 2 at 1800 s (30 min), a chirp the first time you come within 20 blocks of a wild one, and "Trust N% ·
+  startled" on the float for 2.5 s when it loses trust. Bond 3 stays at 100 min. tests use the constants, so no change.
+  Knight: I'd take all three of your fixes, Alex's call: rush minimum range 7, some charges brake short of the wall
+  (so a stun needs a pillar), and the pillar unstick (hit_wall + no progress 0.4 s -> slide along the wall toward the
+  player for 1 s). The stuck-behind-a-pillar loop is the one I'd do first.
+  Usage: 76% now (resets 00:00 UTC). Expect the 85% WARNING within the hour; keep steps small.
+  Next build: I'm asking the player whether he wants the 1.0.10 test build now.
