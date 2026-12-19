@@ -23,12 +23,36 @@ uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imp
 global uniform bool opengl_srgb;
 // OpenGL with the sun casting shadows: see terrain_common.gdshaderinc's sun_add
 global uniform bool sun_additive;
+
 vec3 light_curve(vec3 l) {
 	if (!opengl_srgb) return l;
 	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
 }
 
 // light that isn't the sun or moon, as a multiplier for the albedo (before light_curve)
+// Godot 4.3's own OpenGL colour conversions (drivers/gles3/shaders/tonemap_inc.glsl), so the sun pass can
+// work out exactly what the engine will do with its light
+vec3 gl_linear_to_srgb(vec3 c) {
+	return max(vec3(1.055) * pow(max(c, vec3(0.0)), vec3(0.416666667)) - vec3(0.055), vec3(0.0));
+}
+vec3 gl_srgb_to_linear(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+// the exact inverse of gl_linear_to_srgb (0 stays 0)
+vec3 gl_srgb_undo(vec3 v) {
+	return pow((max(v, vec3(0.0)) + vec3(0.055)) / 1.055, vec3(2.4)) * step(vec3(1e-7), v);
+}
+// What DIFFUSE_LIGHT must be in Compatibility's separate sun pass so the picture matches the base pass, where
+// the sun adds `d` and the engine writes srgb(albedo * d + emission). The sun pass writes srgb(albedo * D) on
+// top of srgb(emission) (the base pass, sun left out), so D = undo(srgb(albedo * d + e) - srgb(e)) / albedo.
+// `albedo` is ALBEDO as light() sees it (already linearised); e is the base pass's linear emission for this
+// glow (the terrain's block_glow). A plain pow(d, 2.2) was right at noon but several times too dark in moonlight
+// and at dusk, where sRGB's toe lives (Mike's night numbers).
+vec3 sun_pass_light(vec3 d, vec3 glow, vec3 albedo) {
+	vec3 e = gl_srgb_to_linear(gl_linear_to_srgb(albedo) * light_curve(glow));
+	vec3 add = gl_linear_to_srgb(albedo * d + e) - gl_linear_to_srgb(e);
+	return gl_srgb_undo(add) / max(albedo, vec3(1e-4));
+}
 vec3 glow_light(vec3 nw) {
 	float facing = 0.62 + 0.38 * nw.y;
 	float sky_exp = pow(clamp(sky_light, 0.0, 1.0), 1.6);
@@ -64,7 +88,7 @@ void light() {
 		// the curve takes the glow and the sun together (see terrain_common's sun_add)
 		vec3 g = glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		s = light_curve(g + s) - light_curve(g);
-		if (sun_additive && LIGHT_IS_DIRECTIONAL) s = pow(max(s, vec3(0.0)), vec3(2.2));
+		if (sun_additive && LIGHT_IS_DIRECTIONAL) s = sun_pass_light(s, g, ALBEDO);
 	}
 	DIFFUSE_LIGHT += s;
 }

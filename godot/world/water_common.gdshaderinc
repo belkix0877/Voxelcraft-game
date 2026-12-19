@@ -120,7 +120,7 @@ void fragment() {
 void light() {
 	float gate = smoothstep(0.55, 0.95, lightv.x);
 	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
-	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light(vec3(0.0, 1.0, 0.0)) * 0.8 : vec3(0.0), LIGHT_IS_DIRECTIONAL);
+	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light(vec3(0.0, 1.0, 0.0)) * 0.8 : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);
 	vec3 h = normalize(LIGHT + VIEW);
 	float spec = pow(clamp(dot(NORMAL, h), 0.0, 1.0), 120.0) * SPECULAR_AMOUNT;
 	SPECULAR_LIGHT += spec * ATTENUATION * LIGHT_COLOR * gate * 0.25;

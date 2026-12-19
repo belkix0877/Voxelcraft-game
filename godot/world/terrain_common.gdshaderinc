@@ -164,24 +164,48 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 // the sun in a pass of its own that turns its light into sRGB by itself and adds it on top of the finished
 // picture, so the difference below would go through the curve a second time: half-shadowed sides came out
 // nearly fully lit and shadows hardly darkened anything (Mike's sunset glow). In that pass the difference is
-// linearised first, so the two passes add up to the same curve(glow + s) as before. Only the sun (the one
+// converted first (sun_pass_light), so the two passes add up to what the base pass gave. Only the sun (the one
 // directional light) is drawn that way: the muzzle flash and lightning bolt cast no shadows and stay in the
 // base pass, so callers pass LIGHT_IS_DIRECTIONAL as `directional`.
 global uniform bool sun_additive;
 
+// Godot 4.3's own OpenGL colour conversions (drivers/gles3/shaders/tonemap_inc.glsl), so the sun pass can
+// work out exactly what the engine will do with its light
+vec3 gl_linear_to_srgb(vec3 c) {
+	return max(vec3(1.055) * pow(max(c, vec3(0.0)), vec3(0.416666667)) - vec3(0.055), vec3(0.0));
+}
+vec3 gl_srgb_to_linear(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+// the exact inverse of gl_linear_to_srgb (0 stays 0)
+vec3 gl_srgb_undo(vec3 v) {
+	return pow((max(v, vec3(0.0)) + vec3(0.055)) / 1.055, vec3(2.4)) * step(vec3(1e-7), v);
+}
+// What DIFFUSE_LIGHT must be in Compatibility's separate sun pass so the picture matches the base pass, where
+// the sun adds `d` and the engine writes srgb(albedo * d + emission). The sun pass writes srgb(albedo * D) on
+// top of srgb(emission) (the base pass, sun left out), so D = undo(srgb(albedo * d + e) - srgb(e)) / albedo.
+// `albedo` is ALBEDO as light() sees it (already linearised); e is the base pass's linear emission for this
+// glow (the terrain's block_glow). A plain pow(d, 2.2) was right at noon but several times too dark in moonlight
+// and at dusk, where sRGB's toe lives (Mike's night numbers).
+vec3 sun_pass_light(vec3 d, vec3 glow, vec3 albedo) {
+	vec3 e = gl_srgb_to_linear(gl_linear_to_srgb(albedo) * light_curve(glow));
+	vec3 add = gl_linear_to_srgb(albedo * d + e) - gl_linear_to_srgb(e);
+	return gl_srgb_undo(add) / max(albedo, vec3(1e-4));
+}
+
 // what a sun/moon contribution `s` (already divided by PI) adds to DIFFUSE_LIGHT. On OpenGL the curve has to
 // take the glow and the sun together (curve(a + b) is not curve(a) + curve(b)), so the glow is worked out
 // again here and only the difference is added.
-vec3 sun_add(vec3 s, vec3 glow, bool directional) {
+vec3 sun_add(vec3 s, vec3 glow, bool directional, vec3 albedo) {
 	if (!opengl_srgb) return s;
 	vec3 d = light_curve(glow + s) - light_curve(glow);
-	return (sun_additive && directional) ? pow(max(d, vec3(0.0)), vec3(2.2)) : d;
+	return (sun_additive && directional) ? sun_pass_light(d, glow, albedo) : d;
 }
 
-void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, bool directional, inout vec3 diffuse) {
+void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, bool directional, vec3 albedo, inout vec3 diffuse) {
 	// the sun and moon reach only places that see the sky (shadows refine this near the player)
 	float gate = smoothstep(0.55, 0.95, lightv.x);
 	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
 	vec3 s = clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * sun_light_colour(light_color) * gate / PI;
-	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0), directional);
+	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0), directional, albedo);
 }
