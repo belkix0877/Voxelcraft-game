@@ -327,38 +327,84 @@ static func _vignette_texture() -> GradientTexture2D:
 	return t
 
 var _ammo: Label
+var _ammo_box: VBoxContainer
+var _reload_row: HBoxContainer
+var _reload_bar: ProgressBar
 
 ## gun magazine / reserve, or arrows for the bow, at the bottom right
 func ammo(d: Dictionary) -> void:
 	if _ammo == null:
+		# the count always stays on the same line; a reload shows as a small bar above it (the reload text used to
+		# take the count's place and push it down a line, and in the play test it overlapped it)
+		_ammo_box = W.vbox(4)
+		_ammo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ammo_box.alignment = BoxContainer.ALIGNMENT_END
+		_ammo_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_ammo_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_ammo_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_ammo_box.offset_right = -28
+		_ammo_box.offset_bottom = -24
+		add_child(_ammo_box)
+		_reload_row = W.hbox(8)
+		_reload_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reload_row.alignment = BoxContainer.ALIGNMENT_END
+		var rl := W.label("Reloading", "HudLabel")
+		rl.add_theme_font_size_override("font_size", 15)
+		_reload_row.add_child(rl)
+		_reload_bar = ProgressBar.new()
+		_reload_bar.show_percentage = false
+		_reload_bar.custom_minimum_size = Vector2(96, 8)
+		_reload_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_reload_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reload_bar.max_value = 1.0
+		_reload_row.add_child(_reload_bar)
+		_ammo_box.add_child(_reload_row)
 		_ammo = W.label("", "HudLabel")
 		_ammo.add_theme_font_size_override("font_size", 22)
 		_ammo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ammo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_ammo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_ammo.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_ammo.offset_right = -28
-		_ammo.offset_bottom = -24
-		add_child(_ammo)
-	scope(float(d.get("scope", 0.0)))
-	_ammo.visible = bool(d.get("visible", false))
+		_ammo_box.add_child(_ammo)
+	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
+	_ammo_box.visible = bool(d.get("visible", false))
+	_ammo.visible = _ammo_box.visible
 	if not _ammo.visible:
 		return
 	var reserve := int(d.get("reserve", -1))
 	var res_txt := "∞" if reserve < 0 else str(reserve)
 	if d.get("bow", false):
 		_ammo.text = "Arrows  %s" % res_txt
-	elif float(d.get("reloading", -1.0)) >= 0.0:
-		_ammo.text = "Reloading %d%%\n%d / %d   ·   %s %s" % [roundi(float(d.reloading) * 100.0), int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
 	else:
 		_ammo.text = "%d / %d\n%s %s" % [int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
+	var reloading := float(d.get("reloading", -1.0))
+	_reload_row.visible = reloading >= 0.0 and not d.get("bow", false)
+	if _reload_row.visible:
+		_reload_bar.value = reloading
 	_ammo.add_theme_color_override("font_color", Color("ff8a65") if int(d.get("mag", 1)) == 0 and not d.get("bow", false) else Color.WHITE)
 
 var _scope: Control
+var _reflex: Control
 
-## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring
-func scope(amount: float) -> void:
+## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring. On the sidearm
+## the scope is a small reflex sight instead: a red dot in a thin ring, nothing else covered (style "reflex")
+func scope(amount: float, style := "scope") -> void:
+	if _reflex == null:
+		_reflex = Control.new()
+		_reflex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reflex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_reflex.draw.connect(func() -> void:
+			var sz := _reflex.size
+			var c := sz * 0.5
+			var u := minf(sz.x, sz.y) / 720.0   # sizes follow the screen, as the dark scope ring does
+			# the sight's glass edge, faint, then the reticle: a thin red ring with a bright dot
+			_reflex.draw_arc(c, 150.0 * u, 0.0, TAU, 96, Color(0.1, 0.1, 0.12, 0.35), 3.0 * u)
+			_reflex.draw_arc(c, 16.0 * u, 0.0, TAU, 48, Color(1.0, 0.2, 0.15, 0.75), 1.6 * u)
+			_reflex.draw_circle(c, 2.2 * u, Color(1.0, 0.25, 0.18, 0.95)))
+		_reflex.resized.connect(_reflex.queue_redraw)
+		add_child(_reflex)
+	_reflex.visible = style == "reflex" and amount > 0.85
+	_reflex.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+	if style == "reflex":
+		amount = 0.0
 	if _scope == null:
 		_scope = Control.new()
 		_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE

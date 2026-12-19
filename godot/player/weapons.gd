@@ -138,7 +138,7 @@ func _update_gun(dt: float) -> void:
 	var aiming := Input.is_action_pressed("use") and Game.is_playing() and reload <= 0.0 and not player.sprinting
 	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * 12.0)
 	# the sights zoom only in first person; seen from behind or in front you just see the character aim
-	player.zoom = lerpf(1.0, 0.45 if Guns.has_att(s, "scope") else 0.78, ads) if player.view_mode == 0 else 1.0
+	player.zoom = lerpf(1.0, scope_zoom(s), ads) if player.view_mode == 0 else 1.0
 	spread = maxf(float(spec.spread), spread - dt * maxf(float(spec.spread), 0.02) * 5.0)
 	if inspect > 0.0:
 		inspect -= dt
@@ -161,6 +161,17 @@ func _update_gun(dt: float) -> void:
 	if Game.is_playing() and pull and cd <= 0.0:
 		fire(s, spec)
 	_trigger = false
+
+## how far the sights zoom: iron sights a little, the rifle scope a lot; a scope on the sidearm is a small reflex sight
+## (low zoom, see-through, no dark ring)
+static func scope_zoom(s) -> float:
+	if not Guns.has_att(s, "scope"):
+		return 0.78
+	return 0.62 if scope_style(s) == "reflex" else 0.45
+
+## "scope" (the long guns: a magnified view in a dark ring) or "reflex" (the sidearm: a dot in a thin ring)
+static func scope_style(s) -> String:
+	return "reflex" if String(Guns.spec(int(s.id)).get("kind", "")) == "sidearm" else "scope"
 
 func _finish_reload(s: Dictionary, spec: Dictionary) -> void:
 	var ammo := Guns.ammo_id(s)
@@ -220,6 +231,10 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 ## a casing flicked out to the right (not for the pump scattergun) and a puff of smoke at the muzzle
 func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 	if mobs == null or mobs.fx == null:
+		return
+	# in first person the casing and smoke come out of the gun you see (player_view.gd); these world-space ones
+	# are for the views from behind and in front
+	if player.view_mode == 0:
 		return
 	var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	var l := world.approx_light(eye)
@@ -307,6 +322,8 @@ func _announce() -> void:
 	elif holding_bow():
 		d = {"visible": true, "bow": true, "reserve": inv.count(int(Data.item_ids.ARROW)) if not player.creative else -1, "draw": draw}
 	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
+	if d.scope > 0.0:
+		d.scope_style = scope_style(s)
 	var key := str(d)
 	if key != _sent:
 		_sent = key

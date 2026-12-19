@@ -84,8 +84,26 @@ func test_weapons_and_toys() -> String:
 	w.fire(gun, Guns.spec(int(gun.id)))
 	if int(gun.mag) != 11: return "a shot left %d rounds" % int(gun.mag)
 	if pig.hp >= hp0: return "the shot didn't hurt the pig (hp %.1f)" % pig.hp
-	# a brass casing flicks out and two puffs of smoke at the muzzle
-	if fx._n != 3: return "a shot made %d particles, wanted a casing and 2 puffs" % fx._n
+	# first person: the casing and two puffs come out of the gun you see, in the gun rig (player_view.gd); the
+	# world gets none (world-space ones flew off from half a block ahead: the 1.0.9 play test's floating squares)
+	if fx._n != 0: return "a first-person shot made %d world particles, wanted none" % fx._n
+	var casings := []
+	var puffs := 0
+	for f in main.view._fx:
+		if f.age < f.life:
+			if f.kind == "casing": casings.append(f)
+			else: puffs += 1
+	if casings.size() != 1 or puffs != 2: return "a first-person shot made %d casings and %d puffs, wanted 1 and 2" % [casings.size(), puffs]
+	if casings[0].vel.x <= 0.0: return "the first-person casing flew left, not right"
+	await _frames(60)
+	for f in main.view._fx:
+		if f.age < f.life: return "a first-person %s was still showing a second after the shot" % f.kind
+	# seen from behind: a brass casing flicks out into the world and two puffs of smoke at the muzzle
+	p.view_mode = 1
+	await _frames(2)
+	w.cd = 0.0
+	w.fire(gun, Guns.spec(int(gun.id)))
+	if fx._n != 3: return "a third-person shot made %d particles, wanted a casing and 2 puffs" % fx._n
 	var brass := -1
 	for i in fx._n:
 		if fx._col[i].r > fx._col[i].b * 2.0: brass = i
@@ -97,6 +115,7 @@ func test_weapons_and_toys() -> String:
 	for i in fx._n:
 		if fx._col[i].r > fx._col[i].b * 2.0 and fx._pos[i].y < float(b.y) - 0.01:
 			return "the casing sank through the floor (y %.2f, floor %d)" % [fx._pos[i].y, b.y]
+	p.view_mode = 0
 
 	# reload a magazine: takes what's needed from the inventory
 	gun.mag = 5

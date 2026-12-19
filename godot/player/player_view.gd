@@ -35,6 +35,12 @@ var _gun_mat: ShaderMaterial
 var _gun_id := -1
 var _gun_att := ""
 var _tp_gun: Node3D
+# first-person casings and muzzle smoke, in the gun rig's own (camera) space so they leave the gun you see
+# (world-space ones flew off from a point half a block ahead: the 1.0.9 play test's floating squares)
+const FX_POOL := 12
+var _fx: Array = []                # {node, vel, age, life, kind}
+var _fx_next := 0
+var _smoke_mats: Array = []
 var _swing := 1.0             # 0..1 progress of the current swing (1 = idle)
 var _equip := 0.0             # 1 → 0 while a newly selected item rises into view
 var _light_t := 0.0
@@ -111,7 +117,9 @@ func _exit_tree() -> void:
 func _on_hud_hidden(d: Dictionary) -> void:
 	hide_fp = bool(d.get("hidden", false))
 
-func _on_swing(_d: Dictionary) -> void:
+func _on_swing(d: Dictionary) -> void:
+	if d.get("gun", false):
+		_gun_shot_fx()
 	if _swing >= 0.5:      # restart only once the last swing is mostly done (keeps a steady rhythm)
 		_swing = 0.0
 	_proxy.attack_anim = 1.0
@@ -171,6 +179,24 @@ func _build_first_person() -> void:
 	_gun_flash = _mi(GunModel.flash_mesh(), flash_mat)
 	_gun.add_child(_gun_flash)
 	_gun_root.visible = false
+	var casing := GunModel.casing_mesh()
+	var puff := QuadMesh.new()
+	puff.size = Vector2(0.05, 0.05)
+	for i in FX_POOL:
+		var c := _mi(casing, _gun_mat)
+		c.visible = false
+		_gun_root.add_child(c)
+		_fx.append({"node": c, "vel": Vector3.ZERO, "spin": Vector3.ZERO, "age": 1.0, "life": 0.0, "kind": "casing"})
+		var sm := StandardMaterial3D.new()
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sm.albedo_color = Color(0.85, 0.85, 0.85, 0.0)
+		_smoke_mats.append(sm)
+		var m := _mi(puff, sm)
+		m.visible = false
+		_gun_root.add_child(m)
+		_fx.append({"node": m, "vel": Vector3.ZERO, "spin": Vector3.ZERO, "age": 1.0, "life": 0.0, "kind": "smoke", "mat": sm})
 
 func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -373,6 +399,12 @@ func _process(dt: float) -> void:
 	_body.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_armor_mesh.cast_shadow = _body.mesh_instance.cast_shadow
 	_tp_item.cast_shadow = _body.mesh_instance.cast_shadow
+	# the gun in the body's hand too: in first person it only casts its shadow. Drawn, it rose into view beside the
+	# first-person gun when aiming (the play test's "ghost gun" and the model inside the scope)
+	if _tp_gun != null:
+		for c in _tp_gun.get_children():
+			if c is GeometryInstance3D and (c as GeometryInstance3D).cast_shadow != _body.mesh_instance.cast_shadow:
+				(c as GeometryInstance3D).cast_shadow = _body.mesh_instance.cast_shadow
 	_body_root.visible = Game.state != Game.State.DEAD
 	_swing = minf(1.0, _swing + dt / SWING_TIME)
 	_equip = maxf(0.0, _equip - dt / EQUIP_TIME)
@@ -391,6 +423,7 @@ func _process(dt: float) -> void:
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
 	_pose_body(dt)
+	_update_fx(dt)
 
 func _pose_first_person() -> void:
 	# the arm: from the shoulder (below the screen) to the hand, its +y pointing back up toward the shoulder
@@ -462,18 +495,22 @@ func _pose_gun() -> void:
 	var hz := -0.42
 	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
 	var pos := Vector3(lerpf(hx, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
-		lerpf(hy, -sight, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
-		lerpf(hz, -0.3, a) + k * 0.05)
-	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09), Vector3.ZERO)
+		lerpf(hy, -float(g.ads_sight), a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
+		lerpf(hz, float(g.ads_z), a) + k * 0.05)
+	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
 	if player.sprinting and weapons.ads < 0.3:
 		m = m * Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -0.35), Vector3(0.04, -0.08, 0.02))
 	var mag_off := 0.0
 	var pump_off := 0.0
+	var reload_roll := Basis.IDENTITY
 	var shells: bool = Guns.spec(_gun_id).get("shells", false)
 	if weapons.reload > 0.0:
 		var p := 1.0 - weapons.reload / weapons.reload_dur
 		var tilt := _ease(minf(1.0, p * 4.0)) * _ease(minf(1.0, (1.0 - p) * 5.0))
-		m = m * Transform3D(Basis(Vector3.BACK, 0.55 * tilt) * Basis(Vector3.RIGHT, -0.3 * tilt), Vector3(0, -0.03 * tilt, 0))
+		# in toward the middle and a little up, rolled so the magazine well turns to face you, muzzle slightly up
+		# (it used to dip and roll the other way, out to the corner behind the hotbar)
+		reload_roll = Basis(Vector3.BACK, -0.6 * tilt) * Basis(Vector3.RIGHT, 0.12 * tilt)
+		m = m * Transform3D(reload_roll, Vector3(-0.09 * tilt, 0.06 * tilt, 0.03 * tilt))
 		if not shells:
 			mag_off = 0.0 if p < 0.15 else (_ease((p - 0.15) / 0.25) if p < 0.4 else (1.0 if p < 0.55 else (1.0 - _ease((p - 0.55) / 0.25) if p < 0.8 else 0.0)))
 		else:
@@ -498,13 +535,66 @@ func _pose_gun() -> void:
 	_gun_arm_l.visible = fore != null
 	if fore != null:
 		var f: Vector3 = fore
-		_gun_arm_l.transform = Transform3D(Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, -0.75) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(f.x - 0.01, f.y - 0.02, f.z + pump_off)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.26))
+		# the left forearm keeps pointing back to the shoulder while the gun rolls for a reload (rolled with the gun,
+		# it swung out across the screen)
+		_gun_arm_l.transform = Transform3D(reload_roll.inverse() * Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, -0.75) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(f.x - 0.01, f.y - 0.02, f.z + pump_off)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.26))
 	_gun_flash.visible = weapons.flash > 0.0
 	if _gun_flash.visible:
 		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * 3.0), g.muzzle)
 	# through a scope you see the scope's view, not the gun
 	if Guns.has_att(interaction.held(), "scope") and weapons.ads > 0.85:
 		_gun_root.visible = false
+
+## a shot in first person: a casing flicked up and out of the right side (not for the pump gun, which ejects as it
+## pumps), and a soft puff or two of smoke drifting off the muzzle
+func _gun_shot_fx() -> void:
+	if player.view_mode != 0 or not _gun_root.visible or _gun_id <= 0:
+		return
+	var g := GunModel.meshes(_gun_id)
+	var spec := Guns.spec(_gun_id)
+	if not spec.get("pump", false):
+		var port := _gun.transform * Vector3(0.03, float(g.sight) * 0.7, float((g.muzzle as Vector3).z) * 0.25)
+		_emit_fx("casing", port, Vector3(randf_range(2.2, 2.8), randf_range(1.8, 2.4), randf_range(0.2, 0.6)), 0.55)
+	for i in Settings.scaled_count(2, Settings.particle_density()):
+		var mz := _gun.transform * (g.muzzle as Vector3)
+		_emit_fx("smoke", mz + Vector3(randf_range(-0.01, 0.01), randf_range(-0.01, 0.01), 0), Vector3(randf_range(-0.05, 0.05), randf_range(0.12, 0.2), -0.1), randf_range(0.35, 0.5))
+
+func _emit_fx(kind: String, at: Vector3, vel: Vector3, life: float) -> void:
+	for n in _fx.size():
+		var i := (_fx_next + n) % _fx.size()
+		var f: Dictionary = _fx[i]
+		if f.kind == kind and f.age >= f.life:
+			_fx_next = (i + 1) % _fx.size()
+			f.age = 0.0
+			f.life = life
+			f.vel = vel
+			f.spin = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
+			var node: Node3D = f.node
+			node.position = at
+			node.rotation = Vector3(0, randf() * TAU, 0) if kind == "casing" else Vector3(0, 0, randf() * TAU)
+			node.scale = Vector3.ONE
+			node.visible = true
+			return
+
+func _update_fx(dt: float) -> void:
+	for f in _fx:
+		if f.age >= f.life:
+			continue
+		var node: Node3D = f.node
+		f.age += dt
+		if f.age >= f.life or player.view_mode != 0:
+			f.age = f.life
+			node.visible = false
+			continue
+		var t: float = f.age / f.life
+		if f.kind == "casing":
+			f.vel.y -= 14.0 * dt   # rig units: the rig is drawn at GUN_RIG_SCALE, so this falls like real brass
+			node.position += f.vel * dt
+			node.rotation += f.spin * dt
+		else:
+			node.position += f.vel * dt
+			node.scale = Vector3.ONE * (1.0 + t * 1.6)
+			(f.mat as StandardMaterial3D).albedo_color.a = 0.32 * (1.0 - t) * minf(1.0, t * 8.0)
 
 ## the skateboard under your feet while riding, spinning through tricks
 func _pose_board() -> void:
