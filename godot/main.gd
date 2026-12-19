@@ -160,6 +160,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.setup(world, player)
 		mobs.shadow_range = mob_shadow_range(String(Settings.get_value("shadows")))
 		interaction.mobs = mobs
+		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
 		weapons.mobs = mobs
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()

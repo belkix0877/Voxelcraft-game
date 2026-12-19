@@ -495,6 +495,16 @@ func _use() -> void:
 	var info := Items.info(int(s.id)) if s != null else {}
 	# talk to a villager to trade; shears on a sheep
 	if mob_target != null:
+		# a Mossling: food feeds or befriends it, an empty hand tells it to follow or stay
+		var cu: Dictionary = mobs.companion_use(mob_target, s, player.position) if mobs.has_method("companion_use") else {}
+		if bool(cu.get("handled", false)):
+			Input.action_release("use")
+			if bool(cu.get("eat", false)) and s != null and not creative():
+				s.count = int(s.count) - 1
+				if int(s.count) <= 0:
+					inv.slots[selected] = null
+				inv.changed()
+			return
 		var talk: Dictionary = mobs.interact(mob_target, player.position) if mobs.has_method("interact") else {}
 		if not talk.is_empty():
 			Input.action_release("use")

@@ -230,5 +230,14 @@
     2
    ]
   ]
+ },
+ "mossling": {
+  "w": 0.62,
+  "h": 0.7,
+  "hp": 30,
+  "speed": 1.5,
+  "hostile": false,
+  "dmg": 0,
+  "drops": []
  }
 }
