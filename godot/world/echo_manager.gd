@@ -1,0 +1,328 @@
+class_name EchoManager
+extends Node
+## The death echo (docs/design/NEXT-UPDATE.md, section 3) and the Second Wind charm.
+##
+##   notes        while you play it keeps four tallies on how you fight, in world.json "echo_notes":
+##                  melee   blows that landed from close in (under 4 blocks)
+##                  ranged  blows that landed from further (guns, bows)
+##                  hitrun  close blows after which you backed off 2+ blocks within a second
+##                  build   blocks you placed in a fight (a creature hit you in the last 8 s, or one is close)
+##                They are halved when they grow large, so recent fights count most.
+##   style        style_for(notes): marksman when most blows land from range; bulwark when you build a lot in
+##                fights; skirmisher when you often hit and back off; else brawler (and brawler until it knows).
+##   a death      survival.echo_hook asks: a fight death (a creature, its arrow, bolt or fireball, or burning
+##                right after one hit you) on normal or hard, with no echo already out and something to carry?
+##                Then your belongings go into the record (world.json "echo") instead of onto the ground, and the
+##                echo rises where you fell. Falls, lava, the void, drowning, starving and traps: no echo.
+##                "One echo at a time until it is defeated": while one is out, deaths drop as before.
+##   the echo     made from the record whenever you're in its dimension and within 64 blocks (entities/echo.gd).
+##   beaten       your things drop where it falls, with a bonus (materials by its strength) and an Echo Shard.
+##   Second Wind  five Echo Shards make the charm. Carried, once a day a killing blow leaves you at one heart
+##                (not falling out of the world). survival.spare_hook asks.
+##
+## main.gd owns one (main.echo) while a world is open: setup() after the mobs and dimensions exist.
+
+const ENSURE_RANGE := 64.0
+const FIGHT_WINDOW_MS := 8000
+const MELEE_DIST := 4.0
+const NOTES_CAP := 60.0
+const NOT_FIGHTS := ["You tried to swim in lava.", "You burned to death.", "You starved.", "You ran out of air.",
+	"You hit the ground too hard.", "You fell out of the world.", "A dart trap got you."]
+const BURNED := "You burned to death."
+const VOID := "You fell out of the world."
+
+var main: Node
+var echo: Mob = null
+var _last_fight_ms := -1000000
+var _checks: Array = []          # [mob, dist at the blow, seconds left]
+var _ensure_t := 0.0
+var _tell_on_respawn := false
+
+func _init() -> void:
+	name = "EchoManager"
+
+func setup(m: Node) -> void:
+	main = m
+	main.survival.echo_hook = on_death
+	main.survival.spare_hook = spare
+	Events.on("player_damage", _on_player_damage)
+	Events.on("player_struck_mob", _on_struck)
+	Events.on("block_placed", _on_block_placed)
+	Events.on("mob_killed", _on_mob_killed)
+	Events.on("respawn_requested", _on_respawn)
+
+func _exit_tree() -> void:
+	Events.off("player_damage", _on_player_damage)
+	Events.off("player_struck_mob", _on_struck)
+	Events.off("block_placed", _on_block_placed)
+	Events.off("mob_killed", _on_mob_killed)
+	Events.off("respawn_requested", _on_respawn)
+
+# ── the record ──
+static func record() -> Dictionary:
+	return Game.world_info.get("echo", {})
+
+static func has_echo() -> bool:
+	return not record().is_empty()
+
+static func notes() -> Dictionary:
+	if not Game.world_info.has("echo_notes"):
+		Game.world_info["echo_notes"] = {"melee": 0.0, "ranged": 0.0, "hitrun": 0.0, "build": 0.0}
+	return Game.world_info["echo_notes"]
+
+static func note(key: String, n := 1.0) -> void:
+	var d := notes()
+	d[key] = float(d.get(key, 0.0)) + n
+	var total := 0.0
+	for k in d: total += float(d[k])
+	if total > NOTES_CAP:
+		for k in d: d[k] = float(d[k]) * 0.5
+
+## the fight style that matches the notes
+static func style_for(n: Dictionary) -> String:
+	var melee := float(n.get("melee", 0.0))
+	var ranged := float(n.get("ranged", 0.0))
+	var hitrun := float(n.get("hitrun", 0.0))
+	var build := float(n.get("build", 0.0))
+	var blows := melee + ranged
+	if blows < 4.0:
+		return "brawler"
+	if ranged / blows >= 0.55:
+		return "marksman"
+	if build >= 4.0 and build >= blows * 0.35:
+		return "bulwark"
+	if melee > 0.0 and hitrun / melee >= 0.4:
+		return "skirmisher"
+	return "brawler"
+
+## is this death a fight death? (the killing blow from a creature, or burning just after one hit you)
+func is_fight(cause: String) -> bool:
+	if cause == BURNED:
+		return Time.get_ticks_msec() - _last_fight_ms < FIGHT_WINDOW_MS
+	return not NOT_FIGHTS.has(cause)
+
+## the echo's numbers from what you carried: {hp, dmg, weapon, armor: [4 ids], tier}
+static func stats_for(slots: Array, armor: Array, style: String) -> Dictionary:
+	var pts := 0
+	var ids := [0, 0, 0, 0]
+	for i in mini(armor.size(), 4):
+		var s = armor[i]
+		if s == null: continue
+		ids[i] = int(s.id)
+		pts += int(Items.info(int(s.id)).get("armor", {}).get("points", 0))
+	var best_melee := 0
+	var best_dmg := 1.0
+	var ranged := 0
+	for s in slots:
+		if s == null: continue
+		var id := int(s.id)
+		var info := Items.info(id)
+		var d := float(info.get("dmg", 0.0))
+		var tool: Dictionary = info.get("tool", {})
+		if d > best_dmg and String(tool.get("type", "")) in ["sword", "axe"]:
+			best_dmg = d
+			best_melee = id
+		if ranged == 0 and (Guns.is_gun(s) or id == int(Data.item_ids.get("BOW", 165))):
+			ranged = id
+	var weapon := ranged if style == "marksman" and ranged != 0 else best_melee
+	var hp := clampf(20.0 + pts * 1.5, 20.0, 56.0)
+	var dmg := clampf(best_dmg * 0.65, 2.5, 6.0) if style != "marksman" else clampf(2.5 + pts * 0.12, 2.5, 5.0)
+	var tier := clampi(int(pts / 6.0) + (1 if best_dmg >= 6.0 else 0), 0, 4)
+	return {"hp": hp, "dmg": dmg, "weapon": weapon, "armor": ids, "tier": tier}
+
+# ── survival's hooks ──
+## true when your death echo takes your belongings (survival then clears the inventory instead of dropping it)
+func on_death(cause: String, slots: Array, armor: Array) -> bool:
+	if has_echo() or Game.difficulty() == "peaceful" or not is_fight(cause):
+		return false
+	var any := false
+	for s in slots + armor:
+		if s != null:
+			any = true
+			break
+	if not any:
+		return false
+	var p: Vector3 = main.player.position
+	var at := stand_spot(main.world, p)
+	var style := style_for(notes())
+	var rec := stats_for(slots, armor, style)
+	rec.style = style
+	rec.dim = main.dims.dim if main.dims != null else Dims.OVER
+	rec.x = at.x
+	rec.y = at.y
+	rec.z = at.z
+	rec.slots = slots
+	rec.armor_stacks = armor
+	rec.day = int(main.day)
+	Game.world_info["echo"] = rec
+	_tell_on_respawn = true
+	_spawn()
+	Events.emit_event("echo_risen", {"pos": at, "style": style})
+	main.call_deferred("save_game")
+	return true
+
+## Second Wind: once a day a killing blow leaves you at one heart
+func spare(cause: String) -> bool:
+	if cause == VOID or main.inventory.count(int(Data.item_ids.get("SECOND_WIND", 203))) <= 0:
+		return false
+	if int(Game.world_info.get("second_wind_day", -1)) == int(main.day):
+		return false
+	Game.world_info["second_wind_day"] = int(main.day)
+	Events.emit_event("toast", {"text": "Your Second Wind holds. It will be ready again tomorrow."})
+	Events.emit_event("sfx", {"name": "chime"})
+	return true
+
+## a free 2-high spot to stand near p (up first, then a little around); p itself if none
+static func stand_spot(w: VoxelWorld, p: Vector3) -> Vector3:
+	var x0 := floori(p.x)
+	var y0 := floori(p.y)
+	var z0 := floori(p.z)
+	for r in [0, 1, 2, 3]:
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				for dy in [0, 1, -1, 2, 3, -2, 4, 5, 6]:
+					var x: int = x0 + dx
+					var y: int = y0 + dy
+					var z: int = z0 + dz
+					if y < 1 or y > Blocks.CH - 3:
+						continue
+					if w.is_solid(x, y - 1, z) and not w.is_solid(x, y, z) and not w.is_solid(x, y + 1, z) \
+							and w.get_block(x, y, z) != Blocks.LAVA:
+						return Vector3(x + 0.5, y, z + 0.5)
+	return p
+
+# ── keeping the echo in the world ──
+func _physics_process(dt: float) -> void:
+	for i in range(_checks.size() - 1, -1, -1):
+		var ch: Array = _checks[i]
+		ch[2] = float(ch[2]) - dt
+		if float(ch[2]) > 0.0:
+			continue
+		var m: Mob = ch[0]
+		if is_instance_valid(m) and main.player != null:
+			var d := Vector2(m.body.pos.x - main.player.position.x, m.body.pos.z - main.player.position.z).length()
+			if d > float(ch[1]) + 2.0:
+				note("hitrun")
+		_checks.remove_at(i)
+	_ensure_t -= dt
+	if _ensure_t <= 0.0:
+		_ensure_t = 2.0
+		_ensure()
+
+## the echo exists whenever you're in its dimension and near enough
+func _ensure() -> void:
+	if echo != null and (not is_instance_valid(echo) or not echo.alive() or not main.mobs.mobs.has(echo)):
+		echo = null
+	var rec := record()
+	if rec.is_empty() or main.mobs == null or main.player == null:
+		return
+	var here: String = main.dims.dim if main.dims != null else Dims.OVER
+	if String(rec.get("dim", Dims.OVER)) != here:
+		if echo != null:
+			main.mobs.remove(echo)
+			echo = null
+		return
+	if echo != null:
+		return
+	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
+	var p: Vector3 = main.player.position
+	if Vector2(at.x - p.x, at.z - p.z).length() > ENSURE_RANGE or not main.world.is_ready_at(floori(at.x), floori(at.z)):
+		return
+	_spawn()
+
+func _spawn() -> void:
+	var rec := record()
+	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
+	var m: Mob = main.mobs._spawn_saved("echo", at)
+	if m == null:
+		return
+	m.call("configure", rec)
+	echo = m
+
+# ── notes ──
+func _on_player_damage(d: Dictionary) -> void:
+	if d.has("from"):
+		_last_fight_ms = Time.get_ticks_msec()
+
+func _on_struck(d: Dictionary) -> void:
+	var mob = d.get("mob")
+	if mob is Mob and mob.type == "echo":
+		return   # how you fight your own echo doesn't teach the next one
+	var dist := float(d.get("dist", 0.0))
+	if dist < MELEE_DIST:
+		note("melee")
+		_checks.append([mob, dist, 1.0])
+	else:
+		note("ranged")
+
+func _on_block_placed(_d: Dictionary) -> void:
+	if main.player == null or main.mobs == null:
+		return
+	if Time.get_ticks_msec() - _last_fight_ms < FIGHT_WINDOW_MS or main.mobs.hostiles_near(main.player.position, 10.0) > 0:
+		note("build")
+
+# ── beaten ──
+func _on_mob_killed(d: Dictionary) -> void:
+	if String(d.get("type", "")) != "echo":
+		return
+	if not bool(d.get("by_player", false)):
+		echo = null
+		return   # something else got it (it shouldn't): it comes back from the record
+	var rec := record()
+	if rec.is_empty():
+		return
+	var at: Vector3 = d.get("pos", Vector3(float(rec.x), float(rec.y), float(rec.z)))
+	for s in rec.get("slots", []) + rec.get("armor_stacks", []):
+		if s == null or not s is Dictionary:
+			continue
+		var st: Dictionary = ints(s)
+		_drop(st, at)
+	for b in bonus(int(rec.get("tier", 0))):
+		_drop(Items.mk_stack(int(b[0]), int(b[1])), at)
+	Game.world_info.erase("echo")
+	echo = null
+	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with an Echo Shard."})
+	Events.emit_event("sfx", {"name": "chime"})
+	main.call_deferred("save_game")
+
+func _drop(st: Dictionary, at: Vector3) -> void:
+	var dd := {"id": int(st.id), "count": int(st.get("count", 1)), "pos": at + Vector3(0, 0.6, 0),
+		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)), "stack": st}
+	if st.has("dur"): dd.dur = int(st.dur)
+	Events.emit_event("spawn_drop", dd)
+
+## the bonus for beating an echo of this tier (0-4): [[id, count], ...], always ending with an Echo Shard
+static func bonus(tier: int) -> Array:
+	var iron := int(Data.item_ids.get("IRON", 102))
+	var gold := int(Data.item_ids.get("GOLD", 103))
+	var diamond := int(Data.item_ids.get("DIAMOND", 104))
+	var out := []
+	match clampi(tier, 0, 4):
+		0: out = [[iron, 2]]
+		1: out = [[iron, 3], [gold, 1]]
+		2: out = [[iron, 3], [gold, 2]]
+		3: out = [[gold, 2], [diamond, 1]]
+		_: out = [[gold, 3], [diamond, 2]]
+	out.append([int(Data.item_ids.get("ECHO_SHARD", 202)), 1])
+	return out
+
+## JSON turns whole numbers into floats: back to ints (ids, counts, durability, a gun's rounds)
+static func ints(v):
+	if v is float and v == floorf(v) and absf(v) < 1e9:
+		return int(v)
+	if v is Dictionary:
+		var o := {}
+		for k in v: o[k] = ints(v[k])
+		return o
+	if v is Array:
+		var a := []
+		for x in v: a.append(ints(x))
+		return a
+	return v
+
+func _on_respawn(_d: Dictionary) -> void:
+	if _tell_on_respawn:
+		_tell_on_respawn = false
+		Events.emit_event("toast", {"text": "Your echo waits where you fell. Beat it to get your things back."})

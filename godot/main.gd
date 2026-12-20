@@ -27,6 +27,7 @@ var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
+var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
@@ -168,6 +169,10 @@ func _start_world(info: Dictionary) -> void:
 	dims = Dimensions.new()
 	add_child(dims)
 	dims.begin(self, info)
+	if mobs != null:
+		echo = EchoManager.new()
+		add_child(echo)
+		echo.setup(self)
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
@@ -234,10 +239,10 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
+	echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)

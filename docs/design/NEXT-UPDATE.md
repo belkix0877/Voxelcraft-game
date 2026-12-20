@@ -103,19 +103,24 @@ Rules, from the player:
 - **Preset fight styles, no AI training.** While you play we keep a few simple tallies on how you fight, and the
   echo picks the style that matches:
   - **Brawler:** most of your hits were in melee and you close in. It rushes and swings.
-  - **Marksman:** most damage came from guns or bows. It keeps 8-14 blocks away and fires slow, visible bolts.
+  - **Marksman:** most blows landed from range. It keeps 8-14 blocks away, circles, draws and shoots arrows.
   - **Skirmisher:** you hit and back off. It darts in, strikes, retreats, circles.
-  - **Bulwark:** you block up and pillar. It advances behind short-lived ghost walls.
-- **Fair, not punishing.** Its health is your full health; its damage is set by your gear tier with a cap below
-  the bosses. It waits near where you died and only fights once you come within 16 blocks. It never despawns.
+  - **Bulwark:** you build a lot mid-fight. It advances behind a raised guard that turns most blows from the
+    front, and drops it to bash you back. Hit it from the side, or right after a bash.
+  - Every blow has a short wind-up you can see and step out of.
+- **Fair, not punishing.** Its health is your full health plus a little per armour point; its damage comes from
+  your best weapon, capped below the bosses. It waits near where you died and only fights once you come within
+  16 blocks. If you run, it walks back and heals. It is a ghost: lava and water don't hurt it. It never despawns.
 - **Bonus:** materials scaled to its strength, and an **Echo Shard**. Shards are a trophy with one use: five of
   them craft a **Second Wind** charm (once per day, a killing blow leaves you at one heart).
 - **Not on peaceful, keep-inventory or creative:** those keep today's behaviour.
-- **Readable:** the death screen says "Your echo waits where you fell", the journal and map mark it, and it hums
-  so you hear it before you see it.
+- **Readable:** when you respawn a message says "Your echo waits where you fell"; the map's death marker is
+  where it waits; it glows and hums so you see and hear it before it fights.
 
-Code: `entities/echo.gd` (the mob), `world/echo_manager.gd` (fight notes, styles, spawning, saving), a small
-hook in `player/survival.gd` so the echo can take the items, tests in `tests/test_echo.gd`.
+Code: `entities/echo.gd` (the mob), `world/echo_manager.gd` (fight notes, styles, spawning, the record in
+world.json, rewards, Second Wind), two hooks in `player/survival.gd`, one event in `MobManager.hit`, the wiring
+in `main.gd`, two items and their icons (`tools/paint_items.js` draws them into free atlas tiles 245 and 246),
+tests in `tests/test_echo.gd`.
 
 ## 4. A world that remembers you
 

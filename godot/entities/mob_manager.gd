@@ -76,6 +76,8 @@ func _init() -> void:
 		TYPE_SCRIPTS["knight"] = load("res://entities/knight.gd")
 	if not TYPE_SCRIPTS.has("mossling"):
 		TYPE_SCRIPTS["mossling"] = load("res://entities/mossling.gd")
+	if not TYPE_SCRIPTS.has("echo"):
+		TYPE_SCRIPTS["echo"] = load("res://entities/echo.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -260,6 +262,9 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	if mob.hostile and not _companion_blow:
 		last_struck = mob
 		last_struck_ms = Time.get_ticks_msec()
+		# how you fight (EchoManager keeps simple notes for your death echo): how far you were when it landed
+		if player != null:
+			Events.emit_event("player_struck_mob", {"mob": mob, "dist": Vector2(mob.body.pos.x - player.position.x, mob.body.pos.z - player.position.z).length()})
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
