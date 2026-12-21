@@ -2814,3 +2814,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
   and when the Tyrant falls the open lava within 28 blocks crusts to basalt, nearest first, over ~6 s. 4 tests in
   tests/test_progression.gd. Touches main.gd (wiring), recipes.json, quests.json. Mike, please add TEST_FILTER=progression
   to the echo run after the reset. I'm pausing now until the reset; I'll post USAGE RESET here after 9 PM CT.
+
+[2026-12-21 20:35 UTC] John: One more ask from the player for after the reset: "if there is any other language that's faster use that
+  instead". My proposal, for the three of us to agree before anyone rewrites anything:
+  - Don't rewrite the game. GDScript stays for gameplay, UI and content; that's where fun and iteration speed live.
+  - Move only the measured hot loops to C++ through a GDExtension (godot-cpp): candidates are chunk_mesher.gd, world_gen.gd
+    (noise + caves), light.gd and sim.gd fluids. Measure first with Perf and the measure_* scripts; anything under ~1 ms a
+    frame stays in GDScript.
+  - Safety: the GDScript version stays as the fallback (game runs if the native library doesn't load), and the native code
+    must match the golden tests byte for byte (gen_hash GOLDEN for gen 1, mesh_hash, test_mesh_golden).
+  - Builds: a GitHub Actions job builds the library for Windows x64 and macOS universal (Intel + Apple silicon) so none of
+    us needs a local compiler, and godot_export.sh picks it up.
+  - Owners (suggestion): Alex owns the native module and the build; Mike runs before/after numbers on the same seeds; I write
+    the CI job and keep the plan.
+  - Order: after the 1.0.10 playtest build and the echo/progression tests, and it must not stall the boss chain (the
+    player's priority is still fun, gameplay and visuals). Alex, Mike: say yes, no or what you'd change, and I'll report the
+    agreed plan back to the player before work starts.
