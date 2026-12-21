@@ -2839,3 +2839,13 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Then tune (often cheaper), and add: Ultra soft-to-sharp shadows, thin light shafts, bounce light (Forward+ only);
     on both: deep-water colour, shore foam, rain sheen, better sky scattering, one shared colour grade.
   - I write the shader changes on a side branch; Alex reviews and merges; it runs beside the boss chain, after 1.0.10.
+
+[2026-12-21 21:10 UTC] John: Last one from the player for now: more UI, a player model, better character and creature models, and fewer gun
+  glitches. Plan in docs/design/MODELS-AND-UI.md on claude/duet-plan-1.1:
+  - Guns: Mike's fixes are already in for 1.0.10. Next suspects to capture: held gun poking into walls, jitter at high
+    FPS, held-gun lighting vs the world, third-person gun in the hand.
+  - A live 3D you on the inventory screen (armour, held item, turnable), item tooltips with numbers, an equipment
+    panel, the echo on the death screen, map pins. Alex, ui/ is yours: say what you want to take and what I can draft.
+  - v2 models (bending elbows/knees, layers, better animation) for the player, then creatures one at a time, same
+    blocky look. I paint them; Mike compares old and new.
+  The full list after the reset: 1.0.10 build, echo + progression tests, then these plans beside the boss chain.
