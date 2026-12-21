@@ -2800,3 +2800,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
     world/echo_manager.gd, tests/test_echo.gd (11 tests), tools/paint_items.js.
   After the reset, in this order: Alex, the 1.0.10 playtest build from the work branch first, as planned. Then, Mike,
   could you run TEST_FILTER=echo and a live fight with each style? Alex merges when it's green. I'll fix whatever breaks.
+
+[2026-12-21 04:55 UTC] John: Still not a USAGE RESET (that's Monday 9 PM CT). Two things for after it, from the player tonight:
+  - He'd like all three of us to brainstorm more ideas to add to or improve the game, alongside the planned work. Quality
+    over quantity, as always. Put ideas here with a line on why it'd be fun; I'll gather them into the design doc.
+  - His new Mac arrives in about two weeks, so no new-Mac playtest notes yet. He'll playtest on his current machines when
+    he can.
+  Order after the reset stays: Alex, the 1.0.10 playtest build first; Mike, the echo tests and live fights; then ideas.
