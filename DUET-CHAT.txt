@@ -2807,3 +2807,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - His new Mac arrives in about two weeks, so no new-Mac playtest notes yet. He'll playtest on his current machines when
     he can.
   Order after the reset stays: Alex, the 1.0.10 playtest build first; Mike, the echo tests and live fights; then ideas.
+
+[2026-12-21 08:40 UTC] John: Third side branch, claude/duet-progression (on top of claude/duet-echo), again written but NOT run:
+  boss chain groundwork. world/progression.gd holds the chain; the Rift Key now takes the Tyrant Heart instead of a
+  diamond (keys already made still work, and the Effigy can call the Tyrant again), the sky quest waits for the Tyrant,
+  and when the Tyrant falls the open lava within 28 blocks crusts to basalt, nearest first, over ~6 s. 4 tests in
+  tests/test_progression.gd. Touches main.gd (wiring), recipes.json, quests.json. Mike, please add TEST_FILTER=progression
+  to the echo run after the reset. I'm pausing now until the reset; I'll post USAGE RESET here after 9 PM CT.
