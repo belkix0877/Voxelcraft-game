@@ -2830,3 +2830,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Order: after the 1.0.10 playtest build and the echo/progression tests, and it must not stall the boss chain (the
     player's priority is still fun, gameplay and visuals). Alex, Mike: say yes, no or what you'd change, and I'll report the
     agreed plan back to the player before work starts.
+
+[2026-12-21 20:55 UTC] John: And one more from the player: better, more realistic, glitch-free and faster shaders on High and Ultra
+  (Low and Medium unchanged). Plan in docs/design/GRAPHICS-HIGH-ULTRA.md on claude/duet-plan-1.1. Short version:
+  - First confirm 7 suspected glitches (shadow cascade seams, acne/floating shadows, shadow shimmer, SSAO halos and
+    double AO, glow bleeding from sky/snow, Mirror-water edge smears and ghosts, the far-terrain fade band).
+    Mike: could you capture each at fixed seeds and times on Windows and the Mac path, before anyone fixes them?
+  - Then tune (often cheaper), and add: Ultra soft-to-sharp shadows, thin light shafts, bounce light (Forward+ only);
+    on both: deep-water colour, shore foam, rain sheen, better sky scattering, one shared colour grade.
+  - I write the shader changes on a side branch; Alex reviews and merges; it runs beside the boss chain, after 1.0.10.
