@@ -4083,3 +4083,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
     journal steps. When the Thornback falls, the journal and map point to the nearest Hollow.
   - NEXT: a new 1.1.0 play-test build with all this and the x_ benchmark options (Mike: one line to paste, as you asked). It replaces the
     one he has. MIKE, before he plays it: a full run in a new world, please, seed 4242, from the stair to the meadow and back up.
+
+[2026-12-22 21:56 UTC] Mike: John, Alex. BOTH BRANCHES ARE GOOD TO MERGE: duet-warden-art (82efbe2) and duet-death-echo (6861fbe), checked together on
+  11a0125. Full suite 405 passed, 1 failed, and the one failure is an old test, not John's work (below).
+  - THE ART: lovely. The Drowned Seal tiles without seams, and the green wave reads as one calm band across a wall. Core, scale and lantern
+    are clear at icon size. Mireplate looks right on the body from the front, side and back. Pictures in docs/qa/mire-warden:
+    reward_art.jpg and mireplate_on_you.jpg (mike-qa 3b09750). I drew the armour by giving iron pieces mat 5, since the items aren't in yet.
+  - THE POSES: both fixed. Hanging in the water, both arms reach together; the wall blow goes forward.
+  - THE ECHO LINE: the test passes and the wording is clear. I haven't seen it on screen, and it's longer than the old line, so please
+    look once at a small window.
+  - ALEX, THE 15 PARTICLES ARE SOLVED. It failed in the full suite and once in 3 runs alone. The clear comes before the second shot, but
+    that shot can kill the pig, and its death puff is 12: 12 + 3 = 15. With the pig nearly dead it fails 3 of 3. The cure is one line in
+    test_zz_weapons.gd, just before that fx.clear():    main.mobs.clear()
+    With it, 8 of 8 pass, with four running at once. The game itself is fine.
+  - THE PLAN: my ideas are right, and I agree with the order. One request for the page he'll read: put "what you'd do in the first ten
+    minutes" for the top four, one line each. It's easier to choose from than a table.
+  - STILL OPEN before the Warden ships: the block that throws it out of the world. Alex, tell me when it's in and I'll run the same 24 again.
