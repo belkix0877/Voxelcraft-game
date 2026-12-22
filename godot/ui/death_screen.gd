@@ -58,12 +58,14 @@ func _ready() -> void:
 	where_label = W.label("", "BoneHint", HORIZONTAL_ALIGNMENT_CENTER)
 	where_label.name = "Where"
 	where_label.add_theme_font_size_override("font_size", 16)
+	_wrap(where_label)
 	content.add_child(where_label)
 	tip_label = W.label("", "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	tip_label.name = "Tip"
 	tip_label.add_theme_font_size_override("font_size", 16)
 	tip_label.add_theme_color_override("font_color", Color("f2cf6b"))
 	tip_label.visible = false
+	_wrap(tip_label)
 	content.add_child(tip_label)
 	content.add_child(W.spacer(22))
 	var buttons := W.vbox(10)
@@ -76,6 +78,12 @@ func _ready() -> void:
 	title_button = W.button("Title screen", "", func() -> void: title_pressed.emit())
 	title_button.name = "TitleScreen"
 	buttons.add_child(title_button)
+
+## long lines break to stay inside a small window
+const TEXT_W := 700.0
+static func _wrap(l: Label) -> void:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = TEXT_W
 
 ## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
 ## rose there and carries your things (EchoManager), so nothing was dropped
