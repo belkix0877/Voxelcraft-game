@@ -55,6 +55,11 @@ static func characters() -> Dictionary:
 		_chars = Data.load_json("characters.json")
 	return _chars
 
+## a float the creature may or may not have (0 when it doesn't)
+static func _f(m, key: String) -> float:
+	var v = m.get(key)
+	return float(v) if v != null else 0.0
+
 static func has_model(name: String) -> bool:
 	return characters().get("geo", {}).has(name)
 
@@ -293,6 +298,12 @@ func animate(m, dt: float) -> void:
 		var lw: float = m.get("lower")
 		basis = basis * Basis(Vector3.RIGHT, -rr * 0.42 + lw * 0.06)
 		lift += sin(rr * 0.42) * 1.0
+	if kind == "warden" and dead <= 0.0:
+		# the Mire Warden leans forward as it swims (its head stays up: it floats 2.7 blocks deep), and rocks a little
+		# as it wades; hanging over your platform it leans further in
+		var swm: float = _f(m, "swim")
+		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
+		basis = basis * Basis(Vector3.RIGHT, swm * 0.22 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -325,13 +336,24 @@ func animate(m, dt: float) -> void:
 			"legL", "legR":
 				# two-legged models (villagers, the player's body) stride like the web version's poseModel
 				q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 1.05)
+				if kind == "warden":
+					# a heavy, shorter stride; slow kicks while it swims
+					var swl: float = _f(m, "swim")
+					var kick := sin(t * 3.2 + (0.0 if tag == "legL" else PI)) * 0.45
+					q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 0.7 * (1.0 - swl) + kick * swl)
 			"body":
 				off.y = breathe
 			"torso":
 				off.y = breathe * 0.6
 
 			"head":
-				if kind == "thornback":
+				if kind == "warden":
+					# it follows you slowly; it bows its head as the lantern gathers light for the pulse, and looks up
+					# before a lunge (raise)
+					var cst := clampf(_f(m, "cast"), 0.0, 1.0)
+					var rse := clampf(_f(m, "raise"), 0.0, 1.0)
+					q = Quaternion(Vector3.UP, look * 0.55) * Quaternion(Vector3.RIGHT, look_p * 0.35 + cst * 0.3 - rse * 0.25 + sin(t * 0.9) * 0.03)
+				elif kind == "thornback":
 					# head down for a gore or a charge, up as it rears; it follows you only a little
 					var lw2: float = m.get("lower")
 					var rr2: float = m.get("raise")
@@ -345,7 +367,19 @@ func animate(m, dt: float) -> void:
 			"armL", "armR":
 				var right := tag == "armR"
 				var side := -1.0 if right else 1.0
-				if kind == "tyrant":
+				if kind == "warden":
+					# long arms that drag: the right one is drawn back or raised for the swipe, the sweep and the lunge
+					# (raise), then swings through (attack_anim); hanging over your platform (stun) both reach forward.
+					# Swimming, they pull in long slow strokes.
+					var rse2 := clampf(_f(m, "raise"), 0.0, 1.0)
+					var stn2 := clampf(_f(m, "stun"), 0.0, 1.0)
+					var swa: float = _f(m, "swim")
+					var stroke := sin(t * 2.4 + (0.0 if right else PI)) * 0.9 * swa
+					var hang := sin(t * 1.2 + (0.0 if right else 1.4)) * 0.05
+					q = Quaternion(Vector3.RIGHT, -sw * side * 0.5 * (1.0 - swa) + hang - stroke - stn2 * 1.25) * Quaternion(Vector3.BACK, side * (0.12 + swa * 0.25))
+					if right:
+						q = Quaternion(Vector3.RIGHT, -rse2 * 2.3 + sin(attack * PI) * 1.6) * q
+				elif kind == "tyrant":
 					# arms sway; raised overhead while casting (fireballs, calling imps)
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
 					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
@@ -394,6 +428,12 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.BACK, swish) * Quaternion(Vector3.RIGHT, -0.12 - walk * 0.15)
 				else:
 					q = Quaternion(Vector3.UP, swish * 1.4) * Quaternion(Vector3.RIGHT, -0.1 + sin(t * 1.3) * 0.08)
+			"lantern":
+				# the Mire Warden's lantern swings on its chain, turns a little with its head, and lifts forward while
+				# it gathers light for the pulse (cast) so you can see it coming
+				var cst2 := clampf(_f(m, "cast"), 0.0, 1.0)
+				q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, sin(t * 1.7) * 0.22 * (1.0 - cst2) - cst2 * 0.7) \
+					* Quaternion(Vector3.BACK, sin(t * 1.3 + 0.6) * 0.15)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))

@@ -653,6 +653,80 @@ const LATE_MODELS = {
   ],
 };
 
+// ── the Mire Warden (Godot only; painted after the Thornhide armour, see LATER_MODELS, so nothing older moves) ──
+// A hunched, drowned giant about 3.6 tall (the "warden" creature): a coat of dark reeds over silt-green skin, barnacled stone on its shoulders,
+// long arms that drag its knuckles, a jutting skull with pale green eyes, and a lantern of trapped light hung from its
+// jaw on a chain (its own part, "lantern", so the fight can swing it and dip it for the Lantern Pulse).
+Object.assign(P, {
+  mwSkin(f, nx, ny, nz, px, py, W, H) {
+    const n = vn(px, py, 4, 801 + f), weed = vn(px * 0.5, py * 1.8, 3, 802 + f);
+    let c = mix3([58, 78, 62], [40, 56, 46], n);
+    if (weed > 0.72) c = mix3(c, [86, 112, 54], 0.6);                     // strands of weed stuck to it
+    return k3(c, (f === 3 ? 0.72 : 0.92) + hash3(px, py, f, 803) * 0.1);
+  },
+  mwCoat(f, nx, ny, nz, px, py, W, H) {
+    const reed = (px + Math.floor(vn(px, py, 6, 811 + f) * 3)) % 3 === 0;   // long hanging reeds
+    const wet = vn(px, py, 5, 812 + f) * 0.2;
+    if (ny < 0.12 && hash3(px, 0, f, 813) < 0.45) return HOLE;           // ragged hem
+    return k3(reed ? [62, 70, 38] : [44, 52, 30], 0.78 + wet + hash3(px, py, f, 814) * 0.1);
+  },
+  mwStone(f, nx, ny, nz, px, py, W, H) {
+    const b = hash3(Math.floor(px / 3), Math.floor(py / 3), f, 821);
+    if (b < 0.12) return k3([214, 206, 178], 0.85 + hash3(px, py, f, 822) * 0.15);   // barnacles
+    if (b < 0.2) return k3([30, 34, 36], 0.9);                                        // their dark mouths
+    const moss = vn(px, py, 4, 823 + f) > (f === 2 ? 0.5 : 0.7);
+    if (moss) return k3([70, 104, 56], 0.85 + hash3(px, py, f, 824) * 0.2);
+    return k3([96, 102, 98], 0.75 + vn(px, py, 3, 825 + f) * 0.25);
+  },
+  mwHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.18, 0.4, [170, 255, 190], true) || eyeAt(px, py, W, H, 0.7, 0.4, [170, 255, 190], false);
+      if (e) return e[0] === 236 ? [200, 255, 214] : e;                    // pale, glowing eyes
+      if (py === Math.round(0.4 * H) - 1 && (px < 0.42 * W || px > 0.58 * W)) return [24, 32, 26];   // a heavy brow
+      if (py > 0.7 * H && Math.abs(px - W / 2) < 1) return [30, 40, 32];  // the nose slits
+    }
+    return P.mwSkin(f, nx, ny, nz, px, py, W, H);
+  },
+  mwJaw(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py < 0.4 * H && px % 3 !== 1) return [196, 188, 150];   // a row of blunt teeth
+    return k3(P.mwSkin(f, nx, ny, nz, px, py, W, H), 0.85);
+  },
+  mwArm(f, nx, ny, nz, px, py, W, H) { return P.mwSkin(f, nx, ny, nz, px, py, W, H); },
+  mwHand(f, nx, ny, nz, px, py, W, H) {
+    if (ny > 0.8) return P.mwStone(f, nx, ny, nz, px, py, W, H);            // barnacled wrist
+    return k3(P.mwSkin(f, nx, ny, nz, px, py, W, H), 0.9);
+  },
+  mwClaw(f, nx, ny, nz, px, py, W, H) { return k3(mix3([34, 30, 26], [120, 110, 92], ny), 0.9 + hash3(px, py, f, 831) * 0.1); },
+  mwLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.35) return k3([58, 46, 34], 0.75 + vn(px, py, 3, 841 + f) * 0.2);   // caked in silt
+    return P.mwSkin(f, nx, ny, nz, px, py, W, H);
+  },
+  mwChain(f, nx, ny, nz, px, py, W, H) { return py % 2 === 0 ? [70, 66, 58] : [44, 42, 38]; },
+  mwLantern(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1 || py === 0 || py === H - 1 || f === 2 || f === 3) return k3([48, 46, 40], 0.9 + hash3(px, py, f, 851) * 0.1);   // the iron cage
+    const d = Math.hypot((px + 0.5) / W - 0.5, (py + 0.5) / H - 0.5);
+    return mix3([236, 255, 220], [120, 220, 150], Math.min(1, d * 2.2));  // the trapped light: white at the heart, sea-green out
+  },
+});
+const LATER_MODELS = {
+  // facing +z; knuckles near the ground, about 3.6 to the top of the hump
+  warden: [
+    { pivot: [0.44, 1.2, -0.1], tag: 'legL', boxes: [[-0.3, -1.2, -0.3, 0.3, 0, 0.3, 'mwLeg'], [-0.36, -1.2, -0.24, 0.36, -0.95, 0.46, 'mwLeg']] },
+    { pivot: [-0.44, 1.2, -0.1], tag: 'legR', boxes: [[-0.3, -1.2, -0.3, 0.3, 0, 0.3, 'mwLeg'], [-0.36, -1.2, -0.24, 0.36, -0.95, 0.46, 'mwLeg']] },
+    { pivot: [0, 1.1, 0], tag: 'torso', boxes: [[-0.82, 0.1, -0.58, 0.82, 1.5, 0.58, 'mwCoat'], [-0.9, -0.1, -0.64, 0.9, 0.42, 0.64, 'mwCoat'],
+      [-0.96, 1.2, -0.7, 0.96, 2.3, 0.7, 'mwStone'], [-0.6, 2.3, -0.5, 0.6, 2.5, 0.3, 'mwStone']] },
+    // the lantern hangs from a hooked spine over its brow, in front of its face: head and lantern stay above the water
+    // when it floats (2.7 of its 4 blocks under)
+    { pivot: [0, 3.0, 0.62], tag: 'head', boxes: [[-0.46, -0.38, 0, 0.46, 0.34, 0.8, 'mwHead'], [-0.42, -0.62, 0.06, 0.42, -0.38, 0.84, 'mwJaw'],
+      [-0.05, 0.34, 0.5, 0.05, 0.62, 0.6, 'mwClaw'], [-0.05, 0.54, 0.6, 0.05, 0.62, 0.92, 'mwClaw']] },
+    { pivot: [0, 3.6, 1.5], tag: 'lantern', boxes: [[-0.03, -0.24, -0.03, 0.03, 0, 0.03, 'mwChain'], [-0.17, -0.58, -0.17, 0.17, -0.22, 0.17, 'mwLantern']] },
+    { pivot: [1.08, 3.0, 0.2], tag: 'armL', boxes: [[-0.26, -1.5, -0.26, 0.26, 0.1, 0.26, 'mwArm'], [-0.32, -2.5, -0.3, 0.32, -1.44, 0.34, 'mwHand'],
+      [-0.28, -2.78, 0, 0.28, -2.5, 0.32, 'mwClaw']] },
+    { pivot: [-1.08, 3.0, 0.2], tag: 'armR', boxes: [[-0.26, -1.5, -0.26, 0.26, 0.1, 0.26, 'mwArm'], [-0.32, -2.5, -0.3, 0.32, -1.44, 0.34, 'mwHand'],
+      [-0.28, -2.78, 0, 0.28, -2.5, 0.32, 'mwClaw']] },
+  ],
+};
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 function buildSkins() {
@@ -662,11 +736,12 @@ function buildSkins() {
   let sx = 0, sy = 0, rowH = 0;
   const GUT = 2;
   // returns per-face uv rects [u0, vBottom, u1, vTop]
-  const paintBox = (box, painter) => {
+  // density: texels per block (SKIN_PX; LATER_MODELS' big creatures use half, so they fit in what's left)
+  const paintBox = (box, painter, density = SKIN_PX) => {
     const [x0, y0, z0, x1, y1, z1] = box, ext = [x1 - x0, y1 - y0, z1 - z0], rects = [];
     for (let f = 0; f < 6; f++) {
       const ua = f < 2 ? 2 : 0, va = f === 2 || f === 3 ? 2 : 1;
-      const W = Math.max(2, Math.round(ext[ua] * SKIN_PX)), H = Math.max(2, Math.round(ext[va] * SKIN_PX));
+      const W = Math.max(2, Math.round(ext[ua] * density)), H = Math.max(2, Math.round(ext[va] * density));
       if (sx + W + GUT * 2 > SKIN_SIZE) { sx = 0; sy += rowH; rowH = 0; }
       const ox = sx + GUT, oy = sy + GUT, F = FACES[f], c0 = F.c[0], c1 = F.c[1], c3 = F.c[3];
       for (let py = -GUT; py < H + GUT; py++) for (let px = -GUT; px < W + GUT; px++) {
@@ -703,6 +778,15 @@ function buildSkins() {
   for (const mat of LATE_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
+  // LATER_MODELS: creatures added after the late armour, painted last of all, at half density (chunkier texels
+  // on a body twice the size reads about the same, and the skin has little room left)
+  for (const [type, parts] of Object.entries(LATER_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]], SKIN_PX / 2));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }
