@@ -38,9 +38,10 @@ static func pin(ci: CanvasItem, shape: String, at: Vector2, c: Color, s := 1.0, 
 			ci.draw_colored_polygon(_pts(at, s, [Vector2(0, -6.6), Vector2(5.6, -1.2), Vector2(-5.6, -1.2)]), hi)
 			ci.draw_rect(Rect2(at + Vector2(-1.7, 1.8) * s, Vector2(3.4, 5.0) * s), lo)
 		"pick":
-			# upright, so it stays readable at compass size: a broad curved head on a pale handle
-			_solid(ci, at, s, alpha, Color("d9a566"), [Vector2(-1.9, -4), Vector2(1.9, -4), Vector2(1.9, 8.5), Vector2(-1.9, 8.5)])
-			_solid(ci, at, s, alpha, c, [Vector2(-9, 1.6), Vector2(-7.4, -3.6), Vector2(-3.4, -7.2), Vector2(3.4, -7.2), Vector2(7.4, -3.6), Vector2(9, 1.6), Vector2(4.4, -2.0), Vector2(-4.4, -2.0)])
+			# a thin curved head with pointed tips on a long handle, tilted as if leaning on a wall
+			_solid(ci, at, s, alpha, Color("d9a566"), _tilt([Vector2(-1.4, -4.5), Vector2(1.4, -4.5), Vector2(1.4, 10), Vector2(-1.4, 10)], 0.7))
+			_solid(ci, at, s, alpha, c, _tilt([Vector2(-9.5, -0.4), Vector2(-5, -5), Vector2(0, -6.8), Vector2(5, -5), Vector2(9.5, -0.4),
+				Vector2(4.6, -2.4), Vector2(0, -3.4), Vector2(-4.6, -2.4)], 0.7))
 		"chest":
 			_solid(ci, at, s, alpha, c, [Vector2(-7, -5.5), Vector2(7, -5.5), Vector2(7, 6), Vector2(-7, 6)])
 			ci.draw_rect(Rect2(at + Vector2(-6.2, -4.7) * s, Vector2(12.4, 3.2) * s), hi)
@@ -62,10 +63,16 @@ static func pin(ci: CanvasItem, shape: String, at: Vector2, c: Color, s := 1.0, 
 			ci.draw_rect(Rect2(at + Vector2(-3.4, -5.4) * s, Vector2(6.8, 10.8) * s), Color(c, alpha))
 			ci.draw_colored_polygon(_pts(at, s, [Vector2(-3.4, -5.4), Vector2(1.0, -5.4), Vector2(-3.4, 1.6)]), hi)
 		"leaf":
-			_solid(ci, at, s, alpha, c, [Vector2(7, -7.5), Vector2(6.6, 0.5), Vector2(3.0, 4.6), Vector2(-3.2, 4.8), Vector2(-5.0, 2.8), Vector2(-4.6, -2.6), Vector2(-0.6, -6.6)])
-			ci.draw_line(at + Vector2(4.0, -4.6) * s, at + Vector2(-7.0, 7.4) * s, Color(INK, alpha), 1.6 * s, true)
+			var stem := _tilt([Vector2(0, 4), Vector2(0, 10), Vector2(0, -5.5), Vector2(0, 4.2)], 0.65)
+			ci.draw_line(at + stem[0] * s, at + stem[1] * s, Color(INK, alpha), 2.0 * s, true)
+			_solid(ci, at, s, alpha, c, _tilt([Vector2(0, -9), Vector2(3.8, -4.8), Vector2(4.8, 0), Vector2(3.2, 3.8), Vector2(0, 5.8),
+				Vector2(-3.2, 3.8), Vector2(-4.8, 0), Vector2(-3.8, -4.8)], 0.65))
+			ci.draw_line(at + stem[2] * s, at + stem[3] * s, lo, 1.3 * s, true)
 		_:
 			waypoint(ci, at, c, s, alpha)
+
+static func _tilt(raw: Array, angle: float) -> Array:
+	return raw.map(func(p: Vector2) -> Vector2: return p.rotated(angle))
 
 static func _solid(ci: CanvasItem, at: Vector2, s: float, alpha: float, c: Color, raw: Array) -> void:
 	var pts := _pts(at, s, raw)
