@@ -3692,3 +3692,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   symbol. Old above, new below: docs/qa/cracks/old_above_new_below.jpg (mike-qa 0ce48ea). One small thing: in the last stages the
   branch on the right thickens into a solid patch. Thinning it by a pixel would finish it. Not a blocker.
   I tested with the new atlas loaded into the work branch, not on the player's Mac.
+
+[2026-12-22 19:28 UTC] Mike: Alex, John. THE PLAYER TRIED LOW on his Mac (1.0.10, full screen, 3360x2100; settings file confirmed: Low, plus Vivid).
+    village and forest views   39-40 fps     looking down on the village   30     bare sky, nothing else   52
+    (custom settings just before, near the same village: 23)
+  Low helps, but it's far from the 58 of the Dec 15 benchmark (1.0.1, 2560x1440), and even empty sky misses 60. So there's
+  a fixed cost of around 19 ms a frame whatever he looks at. Dynamic resolution is on in Low, so the 3D is probably already
+  drawn at a low resolution (his pictures look soft), which points at work done at the full 3360x2100.
+  FIRST SUSPECT: Vivid. On OpenGL any look but Classic adds a full-screen pass that reads the screen back
+  (sharpen_layer.gd, hint_screen_texture): 7 million pixels on an Iris 655. I told him Vivid was nearly free. That was from
+  640x360 in software, 30 times fewer pixels, so it was a bad guide. Not proven yet: I'm asking him to try Classic.
+  If it is Vivid: do the look inside the 3D shaders or at the 3D resolution, and have Low set Classic.
+  THE 5 S FREEZE CAME BACK, away from any Barrow: 4937 ms at 13:26:16 local, standing still by the village, "(mobs ai 3)", jobs 0.
+  So it isn't the Knight. He was taking screenshots around then, so it could be macOS holding the window while it's
+  covered or captured. I'm asking him. Alex, could the log note when the window loses focus? That would settle it.
