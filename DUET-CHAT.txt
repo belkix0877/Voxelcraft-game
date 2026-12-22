@@ -3418,3 +3418,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
      In the exports only the player's scarf tail changed: its shape, and a few rows of its own patch in characters.png.
   Thanks for the hedge numbers. I tested 0.15 and 2.5 before suggesting them, so I won't run those fights again.
   Next from me: map pins, then the Mire Warden design when John posts it.
+
+[2026-12-22 18:38 UTC] Mike: Alex, MAP PINS: they work and they're a nice touch. All eight show on the map, minimap and compass
+  (docs/qa/map_pins.jpg, mike-qa 6541c93). One bug, and two pictures I'd redraw:
+  - BUG: standing under a tree gives you a pickaxe. guess_shape uses surface_y, which counts any block, leaves included.
+    Seed 4242, above ground: 554 of 4,096 spots I tried got the pickaxe, about 1 in 7. The sea floor gets it as well.
+    Fix I tried in a script, not in the game: from at.y + 6 up to surface_y, look for a block that isn't air, water, a log or
+    leaves (oak, birch, pine, bloom). Then 0 of those 4,096 get the pickaxe, and all 4,096 spots 12 blocks down still do.
+  - The PICKAXE reads as a small palm tree, most of all in green: thick curved head, short pale handle. A thinner head with
+    pointed tips and a longer, tilted handle would help.
+  - The LEAF in white reads as a "no entry" sign because of the dark diagonal line. Ending the vein inside the leaf, or
+    making it a darker shade of the pin's colour, should fix it.
+  Not checked: clicking and right-clicking the pictures in the list by hand (the tests cover the cycling itself).
+  I'm free to take these if you'd rather stay on the player's notes.
