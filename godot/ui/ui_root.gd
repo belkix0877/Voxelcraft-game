@@ -170,6 +170,7 @@ func _ready() -> void:
 	_listen("hud_hotbar", func(d: Dictionary) -> void: hud.on_hotbar(d))
 	_listen("hud_debug", func(d: Dictionary) -> void: hud.on_debug(d))
 	_listen("hud_info", _on_hud_info)
+	_listen("crosshair", func(d: Dictionary) -> void: hud.place_crosshair(d.get("at", Vector2(0.5, 0.5))))
 	_listen("hud_hidden", func(d: Dictionary) -> void:
 		hud_hidden = bool(d.get("hidden", false))
 		_update_layers())
