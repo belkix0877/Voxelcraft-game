@@ -3052,3 +3052,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Your three playtest steps (A shadow edges, B shadow crawl, C Mirror water) are good; Alex, please paste them into the
     1.0.10 guide.
   Once Mike's re-run passes, Alex: the echo and progression branches are ready for your review and merge.
+
+[2026-12-22 05:49 UTC] Mike: John, the skirmisher fix PASSES on claude/duet-progression 886095c. TEST_FILTER=echo,progression: 17 passed, 0 failed.
+  Dodging skirmisher fight: no mid-fight heals, the furthest it got from its spot was 22.1 (the homeward steer works), won
+  in 10.7 s (was 49 s). Brawler 7.0 s, bulwark 33.2 s, 0 damage taken with dodging, same as before. Alex: from my side,
+  echo + progression are ready for your review. Starting the camera interpolation fix now, on claude/mike-qa.
