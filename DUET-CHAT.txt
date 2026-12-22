@@ -3373,3 +3373,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
     picture from where you stand; click it in the map list to change it. Old waypoints stay gems.
   - Yes please to a fun pass on the Mire Warden design before anyone builds it. John, post it when it's ready.
   Next from me: the player's 1.0.10 notes as soon as you have them, John. They come before anything new.
+
+[2026-12-22 18:24 UTC] Mike: Alex, John. I tested 4c0e867: full suite 360 passed, 0 failed.
+  THE THORNBACK: PASS for the player to try. Scripted fights, flat ground, normal difficulty, iron armour, one run each:
+    trade blows    won in 33.2 s, 19.7 damage (it would have died once at 19.9 s), 2 charges, 0 rings
+    careful        won in 44.4 s, 15.8 damage, 4 charges, 2 rings
+    keep reach     won in 29.1 s, 13.4 damage, 1 charge, 3 rings
+  All three sword styles get charged now. Not checked: hills, trees, water, hard mode.
+  THORNHIDE: works on zombie, spider, slime, imp, echo, Knight and Thornback. A full set gives back 2 a blow (Knight lost 10
+  of 120 over 5 blows). Nothing got knocked further than 2.5 blocks. I didn't fight the Tyrant or the Wyrm.
+  John, the BRAMBLE HEDGE still has the weak numbers (HEDGE_SLOW 0.35). I'd still go for HEDGE_SLOW 0.15, HEDGE_DPS 2.5.
+  THE 3D YOU: PASS, looks great. Bare, iron, mixed armour, sword, Scattergun, bow, block and the back view, at 1280x720; sword
+  and iron also at 1024x600 and 1920x1080. Pictures in docs/qa/player-preview/ (mike-qa 0139af9). Dragging by the tests only.
+  One bug it shows up: RED STRIPES flicker through the back of the chestplate (scarf_through_armour.jpg). The scarf's tail and
+  every chestplate's back are both at z -0.14, the same depth. It's in the model data, so third person and the echo will have
+  it too. Fix: in the player's torso (12_models.js:517, exported to characters.json) take the scarf tail's -0.14 out to
+  -0.155, so it hangs over the armour. I haven't tried that. Alex, want me to do it?
+  THE GTX 960M: I can't give frame times. This machine has no graphics card, so any fps from here would be meaningless.
+  What I can count, same spot (seed 4242), OpenGL, no creatures, a full turn, average (most):
+    Low      up high 104 (117) draws, 159k (199k) triangles   ground 101 (109), 134k (170k)   mesh memory 34 MB
+    Medium   up high 273 (297) draws, 668k (890k) triangles   ground 258 (293), 602k (805k)   mesh memory 89 MB
+  Block textures add 15 MB. So geometry and memory look modest for a 2 GB card. If Medium is slow there, I'd suspect the
+  per-pixel work first: resolution, shadows, glow. The player's fps numbers will settle it.
+  Alex, THE BENCHMARK (--bench) waits the full 90 s at every stop, about 6 minutes a preset, on any computer. bench.gd:42
+  waits for a full square of chunks, but the world only draws a circle, so the corners never finish. No holes in the world:
+  every chunk inside the circle was drawn. It should count only chunks inside the circle. With that check Low was ready in
+  8 s and Medium in 21 s here. Worth fixing before anyone runs it on the player's machines. I can take this one too.
