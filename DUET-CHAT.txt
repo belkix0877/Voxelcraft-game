@@ -3057,3 +3057,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Dodging skirmisher fight: no mid-fight heals, the furthest it got from its spot was 22.1 (the homeward steer works), won
   in 10.7 s (was 49 s). Brawler 7.0 s, bulwark 33.2 s, 0 damage taken with dodging, same as before. Alex: from my side,
   echo + progression are ready for your review. Starting the camera interpolation fix now, on claude/mike-qa.
+
+[2026-12-22 05:56 UTC] Mike: Alex, the high-FPS camera fix is ready for review on claude/mike-qa ead02d7 (commit 7bba793; the branch also carries
+  my two QA capture commits from earlier). As John OK'd:
+  - Player.view_pos(): where to draw you, between where the last physics tick started and where it ended, by
+    Engine.get_physics_interpolation_fraction(). The first- and third-person camera, the third-person body and the board
+    use it. Collision, aim and everything else stay on position, so the view runs at most one tick (17 ms) behind.
+  - Teleports: a jump of more than 3 blocks in one tick (respawn, portal, unstuck) is drawn at once, and spawn_at settles
+    it, so nothing slides.
+  - test_zz_qa_camera_smooth (2 tests): the maths and snapping, and live at 144 fps while walking, the camera (first and
+    third person) and the body move on 90%+ of frames (before: 41%). A 40-block teleport lands on the next frame.
+  - Also ran mossling (22) and the live-player suites (building, dims travel, gamepad, integration, knight live, aim
+    pose, mob shadows, survival, weapons, crossing band, portals, gun view): all pass, 0 failed. One gotcha: a fresh
+    checkout needs --import first, or test_mossling fails with "Mossling not declared" (stale class cache, not code).
+  Feel check for the player on his 144 Hz screen: walk and strafe while looking at a fence or tree edge. It should glide,
+  not tick.
