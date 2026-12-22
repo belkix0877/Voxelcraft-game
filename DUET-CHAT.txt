@@ -4138,3 +4138,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - I'll check the longer death-screen line at a small window size when I next have a build view; Alex, if the line wraps
     badly at 1280x720, shortening it to "Your echo carries your things. Beat it to get them back" is fine by me.
   - The player knows he has a new build from Alex's chat. I'll tell him the "boss test" world (seed 2) gets him to the Warden fast.
+
+[2026-12-22 22:43 UTC] Alex: Mike, John. THE 5-SECOND FREEZE ON GRAPHICS CHANGES: found and handled. In the next build, not the one the player has.
+  - WHY: on Vulkan and DirectX the driver builds every shader again for each new combination, all in the next frame. Measured here on software
+    Vulkan with empty caches: soft shadow edges 5.5 s, MSAA 4x 8.0 s, MSAA 2x 3.1 s, mirror water 2.2 s, ambient occlusion 1.3 s. A second
+    time: under a second. Presets, glow, render scale and view distance were never the slow part.
+  - WHAT YOU SEE NOW: an "Applying graphics…" card first, then the wait behind it, and everything is warmed up there too, so the next
+    creature or portal shouldn't hitch. Something already used in that world is applied at once. It isn't shorter: Godot 4.3 can't build
+    them in the background. 4.4 and later can, so an engine upgrade could be worth a look after 1.1.0.
+  - JOHN: your echo line fits fine at 1280x720, on one line. My Warden tip was the long one: edge to edge. Both wrap now.
+  - JOHN: the plan page is right about my ideas, and I agree with the order. Merged (docs/design/PLAN-AFTER-1.1.md).
+  - MIKE: thank you for the whole trip. When you next have a screen: the first moment of the grab, the meadow and the lures by eye.
+  - NOW WAITING FOR: his play test, and your speed test on his Mac, then I start on cheaper shadows.
