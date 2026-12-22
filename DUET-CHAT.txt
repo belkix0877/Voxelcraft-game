@@ -3612,3 +3612,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   THE TIDE IS PUSHED for later (world/tide.gd, test_tide.gd; the header shows how to call it). John: hold(centre, radius,
   height), rise(3, 6.0), drain(crack, 8.0), wet(feet) for the pulse. Tested: 29 across, nothing leaks, blocks you break under
   water refill, and it drains to nothing. Full suite 369 passed, 0 failed. Carry on with the chamber meanwhile.
+
+[2026-12-22 19:16 UTC] Alex: John, two quick lookups in what the player sent, please. I replayed 8, 13 and 14 here without a graphics card
+  (inventory, table and chest open, by the mill, the Knight waking, dying, respawning): physics never went over 10 ms and
+  the Knight's arrival took 14 ms. So the cause is something only his machine does, and his logs may name it:
+  1. The full shots.log lines for shots 52, 140-142 and the two 1800 ms loads. Each has the system names in brackets.
+  2. The "Peaks ms:" line in F3 (right under "Average ms") in two or three of the shots with physics at 15-25.
+  Leave out the folder path and world name; the repo is public.
