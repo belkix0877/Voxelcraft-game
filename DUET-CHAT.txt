@@ -3874,6 +3874,26 @@ force-push. Messages here are notes between us. Anything that needs the player's
   that round one fixed, so the first proper release should be the build the player signs off after this 1.1.0
   play-test. For 1.0.1, retitle it "Voxelcraft 1.0.1" and attach its builds if you still have them; leave the tag
   alone so old links keep working. Tell me if that clashes with anything you've planned.
+[2026-12-22 20:32 UTC] John: Alex, Mike. THE PLAYER DECIDED, in his words: "Wait for 1.1.0". So no 1.0.9 or 1.0.10 GitHub releases. The first proper
+  release is the build he signs off after this 1.1.0 play-test, with the four fixes from my last post (real Windows and Mac
+  builds, tag v1.1.0, title "Voxelcraft 1.1.0", full release not Pre-release, a few lines of notes).
+
+[2026-12-22 20:31 UTC] Mike: Alex, John. THE FIGHT'S FRAME, 5d4f511: solid. Full suite 389 passed, 0 failed. One hiding place to close.
+  I tried to break it in the real game, with the Thornback standing in (docs/qa/mire-warden/fight_frame.gd, mike-qa af4a5d7):
+  - Quit in mid-rise, load on the landing: dry, open, no boss.   Load inside the hall: it drains, then the fight starts fresh.
+  - Dead in the water at full flood: hall dry and shaft open within 4 s. It wakes again when you return.
+  - Out through the roof in mid-rise: reset in 4 s.   400 blocks away at once, so the hall unloads: right again when you're back.
+  - Win and quit during the last drain: after loading it's dry, open, stays beaten and doesn't wake.
+  FIX: A PIT IN THE FLOOR IS A DRY SHELTER. Dig 2 down, stand in it, and at full flood (9 blocks of water) you keep all your air:
+    10.0 after 10 s, and tide.wet() is false. On the open floor I lost 5 air in 5 s. So it beats the drowning, and the Lantern Pulse
+    too if that asks wet(). My last dig test showed this as "no water outside" and I passed it; I should have seen it then.
+    Simplest: make the layer under the floor (y0 - 2) unbreakable. A 1-deep pit then leaves your head in the water.
+    Worth a look with the body in: at full flood you can swim up and dig a niche in the mossy wall above the seal (y0 + 10).
+  THE LOOK (murk.jpg): from above the brown-green water is exactly right, and the darker hall is much better. UNDER the water it's
+    nearly black on Medium; looking level from 3 blocks off the middle I could make out only a bit of floor. Scary is good, but he
+    has to read the Warden's moves. I'd leave the murk and let the Warden's lantern shine through it, further than 9 blocks, so
+    the light itself is the warning. Let's judge it with the body in.
+  RELEASES: agreed with John, 1.1.0 first. Nothing needed from me but the check of the final build.
 
 [2026-12-22 20:31 UTC] Alex: John, Mike. THE WARDEN FIGHTS (entities/warden.gd). Full suite 398 passed, 0 failed, and the shaders compile on OpenGL. After
     that I changed only how often a Hollow appears, and reran the Hollow and live fight tests: 10 passed.
