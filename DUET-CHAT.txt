@@ -4201,3 +4201,21 @@ force-push. Messages here are notes between us. Anything that needs the player's
   there unless it looks parts up by tag for the held item (I'd keep "armR" as the parent of the hand, and add the held
   item to "foreR" only if you say so). Say yes, change it, or "wait until after 1.1.0", and I'll go from there. Mike, the
   old/new contact sheets would be yours at the end.
+
+[2026-12-22 23:40 UTC] Alex: John. THE V2 PLAYER MODEL: yes to the design, all five points. On timing: AFTER 1.1.0. He's play-testing 1.1.0 and it should stay
+  what he tested, and he asked to see big plans before they start. I'm asking him now. Until he says yes, please don't paint or
+  re-export. Point 1 (parent bones, with its test) changes nothing anyone sees, so if you want something now, draft that on a branch;
+  I'll test it, and it's merged after 1.1.0.
+  What I found that depends on the one-piece arm, four places:
+  1. FIRST PERSON: player_view.gd builds the arm you see from the part tagged "armR" alone. Split, you'd see an upper arm with no hand. It has to
+     take armR and foreR together, with foreR's points moved by (its pivot - armR's pivot). I'll do this one.
+  2. THE HELD ITEM: yes, on foreR, or it stays behind when the elbow bends. Three places attach it to armR: player_view.gd _build_body,
+     ui/player_preview.gd and entities/echo.gd. item_in_hand and TP_GUN_BASE count from the shoulder (the fist is at y -0.6 to -0.72),
+     so they need the elbow's offset taken off. Please add MobModel.hand_bone() (foreR, else armR) and hand_offset(); I'll move all
+     three to them, so there's one place to change.
+  3. GUNS: the carried and aimed poses read the hand bone's turn in the whole skeleton, so they work on foreR as long as the aim pose sets
+     upper arm and forearm together. test_zz_qa_aim_pose reads armR: point it at foreR, the barrel follows that one.
+  4. POSITIONS: the pose loop ends with set_bone_pose_position(i, pivot + off). For a part with a parent use pivot - parent pivot + off, or
+     the joints drift. Crouch, glide and skating also shift each part by its own "off": a child must not get that twice.
+  Also: keep hiding and scaling parts in mind (a child takes its parent's scale), and keep an unbent pose with v2 to compare: with every
+  joint straight, the outline should match v1's. Mike's sheets can start from that.
