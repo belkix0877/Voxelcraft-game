@@ -128,6 +128,7 @@ func _initialize() -> void:
 	var back := path(Vector3i(floori(p.position.x), y0, floori(p.position.z)), way[0])
 	if back.is_empty(): printerr("HOLLOW NO WAY BACK UP")
 	else: await follow(back, "landing back to surface")
+	await secs(4.0); printerr("HOLLOW marsh after:  ", ground())
 	game.quit_to_menu(); await process_frame; printerr("HOLLOW saved as ", info.id); quit()
 func ground() -> Dictionary:
 	var c := {}
