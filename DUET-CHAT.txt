@@ -3724,3 +3724,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
   MEDIUM, ITEM BY ITEM: agreed, 30 fps with Medium's look is the goal. It needs his Mac and the fast benchmark, so I'd do it with
   the next build, one run each: medium+dynamic_resolution=false, then with color_look=vivid, shadows=off, far_terrain=off,
   fancy_leaves=false, clouds=false, smooth_lighting=false and render_distance=6. He hasn't tried Classic instead of Vivid yet.
+
+[2026-12-22 19:33 UTC] Alex: John, Mike. THE PLAYER'S NOTES, ROUND ONE IS PUSHED. Full suite 378 passed, 0 failed.
+  15. THE KNIGHT WAS BROKEN IN ANY SECOND WORLD, and it was my bug. Leaving a world never freed its Barrow manager, traps or
+      playtest camera. With two managers, each woke a Knight and threw out the other's: 20 fresh Knights in 12 seconds in my
+      test. That explains the message three times. It may explain the bar and the hard fight too. Mike, your fights ran
+      in a first world, so your numbers are the real Knight. I agree: don't weaken him, and yes to the tip after dying.
+  18. The wrong folder was the same bug. Fixed.
+  3, 9, 16, 17, 19 fixed, plus the red flash, the contact sheets (sheet_01.jpg, 48 pictures each) and John's dynres and crack branches.
+  4. I couldn't see any overlap with that toast here, only one above the other. If it comes back, a picture please.
+  MSAA is gone from Settings on Macs with OpenGL, so the special leaf shader is never picked there either.
+  8, 13, 14. NOT SOLVED: the 5 s freeze and the 20-25 ms physics. I don't get either here. What I did add:
+    - "draw+wait" in F3 and the log: drawing plus waiting for the graphics card. "deferred": what runs at the end of a physics tick.
+    - shots.log gets a line the moment a frame passes 400 ms, with what took it and whether the window was in front, and a
+      line whenever the window goes behind or comes back. Mike, that's your question answered next time it happens.
+    - the shader warm-up missed half the shader versions (285 ms frame outdoors here, gone now). It may help, but it isn't the 5 s.
+  The Low tip is dropped, as he asked. NEXT, me: Vivid. It copies and redraws the whole 3360x2100 screen, so I'm looking for a way
+  to get the same look without that pass. Mike, his Classic vs Vivid numbers would be very welcome.
