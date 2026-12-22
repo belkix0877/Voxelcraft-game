@@ -150,6 +150,74 @@ func _init(name: String, hw := 0.3) -> void:
 	t = randf() * 10.0
 	graze_t = 4.0 + randf() * 6.0
 
+## the index of the part (and bone) with this tag, or -1
+func part_index(tag: String) -> int:
+	for i in parts.size():
+		if String(parts[i].tag) == tag:
+			return i
+	return -1
+
+## a mesh of the armour pieces in `ids` (one per slot, 0 = none) fitted to `mm`'s skeleton, from characters.json
+static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
+	var chars := characters()
+	var bone_of := {}
+	for i in mm.parts.size():
+		bone_of[String(mm.parts[i].tag)] = i
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for slot in mini(ids.size(), 4):
+		var id := int(ids[slot])
+		if id <= 0:
+			continue
+		var mat := int(Items.info(id).get("armor", {}).get("mat", 0))
+		for piece in chars.armor[mat][slot]:
+			var tag := String(piece.tag)
+			if not bone_of.has(tag):
+				continue
+			var bi: int = bone_of[tag]
+			var pivot: Vector3 = mm.parts[bi].pivot
+			var g: Dictionary = piece.geo
+			var pos: Array = g.pos
+			var uv: Array = g.uv
+			var nv := pos.size() / 3
+			var base := verts.size()
+			for i in nv:
+				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
+				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+				bones.append_array([bi, 0, 0, 0])
+				weights.append_array([1.0, 0.0, 0.0, 0.0])
+				normals.append(Vector3.UP)
+			var centre := Vector3.ZERO
+			for i in nv: centre += verts[base + i]
+			centre /= float(nv)
+			for f in nv / 4:
+				var v := base + f * 4
+				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
+				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
+				for k in 4: normals[v + k] = n
+				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+				if cr.dot(n) > 0.0:
+					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+				else:
+					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+	if verts.is_empty():
+		return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
 		_last[key] = v

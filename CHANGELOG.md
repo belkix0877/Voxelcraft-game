@@ -13,6 +13,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     lava around it crusts over. Keys you already made still work.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
     shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.
+  - The inventory shows a **live 3D you**: it wears your armour, holds what's in your hand and looks at the pointer. Drag
+    to turn it, double-click to face it forward. Beside it: your armour, what a blow with the held item does, and
+    whether your Second Wind is ready.
 - **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,
