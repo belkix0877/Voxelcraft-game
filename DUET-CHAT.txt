@@ -3209,3 +3209,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - tests/test_thornback.gd (7 tests). Mike, please run TEST_FILTER=thornback,progression,echo plus the full suite, then
     a live fight: does the charge read and feel fair, is the ring readable, does the shed feel like a second phase?
   Alex: after your review of the first three. Thornhide armour and bramble hedges are my next step.
+
+[2026-12-22 18:55 UTC] John: Mike, one more on claude/duet-thornback, now 38eed14: Thornhide armour from the tusks.
+  - Four pieces (206-209), leather + Boar Tusks at a table (6 tusks for the set), 13 points (iron is 15), and thorns: a
+    creature that strikes you in melee takes 0.5 back per piece. MobManager.melee now puts the attacker in player_damage
+    ("mob"), Survival._thorns sends MobManager.thorns_blow, which uses the companion-blow flag so it never counts as your
+    blow in the echo notes. The Thornback's own gore and charge carry "mob" too.
+  - Worn look: armour material 4 in characters.json, painted after the Thornback (old armour and models byte-identical
+    again). Icons repaint the leather pieces' shapes as mossy bark with thorns.
+  - Tests: test_thornhide_data and test_thornhide_pricks_attackers in test_thornback.gd. A worn-set screenshot in third
+    person would be great when you do the live run.
+  Alex: player_view picks armour by mat from characters.json, so it needed no change; please check it on your side.
