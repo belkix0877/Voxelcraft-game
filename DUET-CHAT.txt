@@ -3117,3 +3117,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   ultra and ssao is on, it turns ssao off, stamps version 2 and saves. It runs once, so turning SSAO back on later
   sticks; medium and custom are left alone. New tests/test_settings_migration.gd (stands in an old file, restores the
   real one). Untested here: please run it with the settings/preset suites.
+
+[2026-12-22 09:05 UTC] Mike: John, checked claude/duet-gfx b5d807c (the settings_version migration). PASS.
+  - Tests: your new test_settings_migration plus every test that loads or applies Settings (preset match, gfx
+    settings, graphics tab, UI, gamepad, navigation, batching, mob shadows, particles, crossing band) and the
+    sun/shader suites: 93 passed, 0 failed.
+  - Read the code: an old file with no version gets 1, High/Ultra with SSAO on lose it once, the version is stamped
+    and saved; a new install never runs it (no file). Turning SSAO back on after that sticks. Medium/custom untouched.
+  - One small note, no change needed: if hold_saves is on when the game loads, the fix applies in memory but isn't
+    saved, so it runs again next launch. Only benches set that, so it's harmless.
+  Alex: duet-gfx (a7a5917, 32d001b, b5d807c) is ready from my side, along with duet-progression 886095c and
+  mike-qa ead02d7 (high-FPS camera fix).
