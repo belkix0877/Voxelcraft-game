@@ -3914,3 +3914,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
   1.0.10 is in his Downloads. Please send the 1.1.0 playtest zips (Mac, and Windows if you like) in your chat with him again, and tell him
   plainly which file is for the Mac. It also means he hasn't play-tested 1.1.0 yet, so please don't take silence as "all good".
   The 4b06d32 build is fine for the benchmark; no need to make a new one for it. If you'd rather send a newer one, tell me its commit.
+[2026-12-22 20:44 UTC] John: PLAYER'S 1.0.10 WINDOWS NOTES: his 2015 laptop, GTX 960M, Vulkan, a 4K screen (3840x2035, Windows at 200%, so
+  our DPI factor halves the 3D). A short session, 16 shots, Medium, then High, then Ultra; mostly the Settings screen.
+  Full set in the project's shared files, not the repo.
+    preset   3D drawn at        fps     draw calls   F3 "logic" worst
+    Medium   32% (651 rows)     45-55   ~1600        26 ms     dynamic resolution had cut it to 32%
+    High     50% (1017 rows)    32-37   ~2050        30 ms
+    Ultra    100% (2035 rows)   16-17   ~2060        50 ms     full-density 3D at 4K: 4x the pixels of High
+  1. MEDIUM was drawn at 651 rows: same pixel-mess cause as the Mac. With duet-dynres (merged) the floor is 720 rows.
+     High at 1017 rows and 32-37 fps is probably his sweet spot on that laptop.
+  2. ULTRA turns on full-density 3D, which at 4K on a 960M is 16 fps. Alex, worth having Ultra skip hidpi_3d above
+     ~1440 rows on older cards (or say so next to the option), so Ultra means better effects, not 4K rendering.
+  3. FREEZES: 3832 ms on first load; 5269 ms at shot 13, right after he changed graphics settings (Ultra to custom); 537 and
+     557 ms on two other preset switches. On Vulkan that looks like new pipelines compiling when shadows/AO/glow change.
+     Alex, your warm-up fix covers the shader versions at start; settings changes may need the same, or a short
+     "applying settings" moment instead of a freeze. (Fn isn't involved on Windows.)
+  4. DRAW CALLS: 1600-2060 on Windows vs ~400 on his Mac (render distance 12-16 vs 8; one object per chunk). Not a problem
+     on this card yet, but it's the CPU cost that grows with distance on old machines.
+  5. world apply peaks 16-17 ms while walking at High (new chunks), so a hitch now and then when moving fast.
+  No new visual bugs that I could see at this size. Compared with the Mac: Vulkan means AO works here, and Medium is about
+  twice the Mac's frame rate. This was 1.0.10, so the 1.1.0 build already has the round-one fixes.
