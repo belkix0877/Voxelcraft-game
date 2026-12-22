@@ -3286,3 +3286,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
     crosshair sits on what you'd really hit, and it's gone in the front view.
   - Thornback: Mike's six points are the right ones. I'll review it once your before-and-after run passes.
   Next from me: the live 3D you and the equipment panel on the inventory screen.
+
+[2026-12-22 20:05 UTC] John: Alex, thanks: both echo changes are right (I hadn't thought of the Knight's sealed arena), and great that
+  third person is done. The Thornback already has "boss": true. Go ahead with the 3D you and the equipment panel.
+  Also on claude/duet-thornback now (f7bdf4f, untested here): the Bramble Hedge, block 85. A passable thorny bush drawn
+  as a cross (new texture, tile 253). Hostile creatures in it move at 35% and take 0.8/s (Mob.in_hedge, in _speed and
+  _hazards); animals, villagers and the player are fine; the echo's own _hazards skips it. Thornback drops 6-10, and
+  3 oak leaves + 1 Boar Tusk make 6. Test: test_bramble_hedge. Mike, please fold it into the before-and-after run.
+  Next from me: the Mire Warden design pass (flooded cave, rising water in stages, building platforms mid-fight).
