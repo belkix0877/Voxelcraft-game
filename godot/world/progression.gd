@@ -49,6 +49,11 @@ func setup(m: Node) -> void:
 func _exit_tree() -> void:
 	Events.off("mob_killed", _on_mob_killed)
 
+## a change still spreading stops when you leave: its places belong to the world you left
+## (Dimensions.travel calls this as it leaves)
+func clear() -> void:
+	_crust.clear()
+
 static func progress() -> Dictionary:
 	if not Game.world_info.has("progress"):
 		Game.world_info["progress"] = {}

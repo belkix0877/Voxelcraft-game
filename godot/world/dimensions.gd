@@ -163,6 +163,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	main.sim.clear()
 	if main.traps != null:
 		main.traps.clear()
+	if main.get("progression") != null:
+		main.progression.clear()
 	_boss_key = ""
 	Events.emit_event("boss_bar", {"visible": false})
 	dim = to

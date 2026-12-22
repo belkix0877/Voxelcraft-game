@@ -364,16 +364,18 @@ func companion_bite(m: Mob, target: Mob, damage: float) -> bool:
 	_companion_blow = false
 	return died
 
-## Thornhide armour pricks a creature that struck you: a normal blow, but not one of yours for the death echo's
-## notes or the Mossling's next pick
+## Thornhide armour pricks a creature that struck you. Not a blow of yours: no knockback, it can't stagger a boss,
+## shields don't stop it, and the death echo's notes and the Mossling's next pick ignore it
 func thorns_blow(target: Mob, damage: float) -> bool:
 	if target == null or not target.alive():
 		return false
-	_companion_blow = true
-	var died := hit(target, damage, player.position if player != null else target.body.pos, false)
-	_companion_blow = false
+	target.hp -= damage
+	target.hurt = 0.2
 	fx.add(target.body.pos + Vector3(0, target.body.height * 0.6, 0), Vector3(0, 1.5, 0), Color(0.55, 0.25, 0.2), 0.3, 0.08, 4.0)
-	return died
+	if target.hp <= 0.0:
+		kill(target, true)
+		return true
+	return false
 
 func held_id() -> int:
 	if held_source == null or not is_instance_valid(held_source) or not held_source.has_method("held_id"):

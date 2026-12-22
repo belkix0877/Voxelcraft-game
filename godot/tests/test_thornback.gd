@@ -250,6 +250,10 @@ func test_meadow_blooms_when_it_falls() -> String:
 			world.set_block(x, c.y, z, Blocks.STONE)
 	var n := pr.start_bloom(world, _at(0, 0))
 	if n < 50: return "only %d spots to bloom" % n
+	# leaving through a portal stops it: the spots belong to the world you left
+	pr.clear()
+	if pr.crusting() or pr.step_crust(world, 10.0) != 0: return "the bloom goes on after you leave the dimension"
+	n = pr.start_bloom(world, _at(0, 0))
 	pr.step_crust(world, 0.5)
 	var early := _plants(4)
 	for i in 160:
@@ -304,7 +308,7 @@ func test_thornhide_data() -> String:
 		made[id] = false
 	for r in Data.recipes:
 		if made.has(int(r.out[0])):
-			if not r.key.values().has(int(ids.BOAR_TUSK)): return "a Thornhide recipe without a tusk"
+			if not r.key.values().map(func(v): return int(v)).has(int(ids.BOAR_TUSK)): return "a Thornhide recipe without a tusk"
 			made[int(r.out[0])] = true
 	for id in made:
 		if not made[id]: return "no recipe for %d" % id
@@ -329,11 +333,13 @@ func test_thornhide_pricks_attackers() -> String:
 	sv.health = Survival.MAX_HEALTH
 	mm.melee(z)
 	var lost := hp0 - z.hp
+	var thrown: bool = z.kb.length() > 0.01 or z.body.vel.y > 1.0
 	Events.off("player_damage", sv._on_damage_event)
 	Events.off("player_landed", sv._on_landed)
 	Events.off("respawn_requested", sv._on_respawn)
 	sv.free()
 	if absf(lost - 4 * Survival.THORNS_PER_PIECE) > 0.05: return "a full set pricked it for %.2f" % lost
+	if thrown: return "the thorns threw it back like a blow of yours"
 	return ""
 
 func test_bramble_hedge() -> String:

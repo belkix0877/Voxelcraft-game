@@ -134,7 +134,7 @@ func tick(dt: float, c: Ctx) -> void:
 			move = rush_dir * RUSH_SPEED
 			walking = true
 			if c.can_target and dist < 1.4 and absf(c.feet.y - body.pos.y) < 2.0:
-				Events.emit_event("player_damage", {"amount": float(def.get("dmg", 7)) * 0.85 * c.dmul, "cause": "The Barrow Knight ran you down.", "from": body.pos})
+				Events.emit_event("player_damage", {"amount": float(def.get("dmg", 7)) * 0.85 * c.dmul, "cause": "The Barrow Knight ran you down.", "from": body.pos, "mob": self})
 				c.player.knockback(Vector3(rush_dir.x, 0, rush_dir.y) * 13.0, 7.0)
 				rush_cd = 6.0
 				_mode("walk")
@@ -239,7 +239,7 @@ func _cleave(c: Ctx, to: Vector2, dist: float) -> void:
 		return
 	if dist > 0.6 and absf(angle_difference(atan2(to.x, to.y), yaw)) > CLEAVE_ARC:
 		return
-	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 7)) * c.dmul, "cause": death_cause(), "from": body.pos})
+	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 7)) * c.dmul, "cause": death_cause(), "from": body.pos, "mob": self})
 	var away := to.normalized() if dist > 0.01 else Vector2(sin(yaw), cos(yaw))
 	c.player.knockback(Vector3(away.x, 0, away.y) * 9.0, 5.0)
 

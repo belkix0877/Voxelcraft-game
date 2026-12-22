@@ -11,6 +11,12 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Second Wind** (five Echo Shards): once a day, a killing blow leaves you at one heart.
   - **The boss chain begins** (by John): the Rift Key now takes the Cinder Tyrant's heart, and when the Tyrant falls the
     lava around it crusts over. Keys you already made still work.
+  - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
+    once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
+    aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
+  - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
+  - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
     shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.
   - The inventory shows a **live 3D you**: it wears your armour, holds what's in your hand and looks at the pointer. Drag
