@@ -582,9 +582,10 @@ from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, n
 The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
 the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
 Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
-(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** Left: John's
-pictures (atlas tiles 109-116, armour paint 5; until then the hall's sealed walls draw black), Mike's fight runs with the
-lures, then a new playtest build.
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The second **1.1.0 PLAYTEST** build
+(Voxelcraft-1.1.0-playtest2-*.zip, from 4efaf82, 409 tests, sent Dec 22) has all of it; a new Survival world named "boss test" with
+seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
+fight run in that build. Next from Alex: the 5 s freeze when graphics settings change on Windows; shadows on the Mac after Mike's numbers.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
 1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
 CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The

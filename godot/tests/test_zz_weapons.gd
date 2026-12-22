@@ -101,6 +101,7 @@ func test_weapons_and_toys() -> String:
 	# seen from behind: a brass casing flicks out into the world and two puffs of smoke at the muzzle
 	p.view_mode = 1
 	await _frames(2)
+	main.mobs.clear()      # or the second shot kills it, and its puff counts as well (Mike)
 	fx.clear()      # the pig's own puffs, if it died or landed meanwhile
 	w.cd = 0.0
 	w.fire(gun, Guns.spec(int(gun.id)))
