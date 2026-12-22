@@ -302,5 +302,16 @@
     10
    ]
   ]
+ },
+ "warden": {
+  "w": 1.8,
+  "h": 4.0,
+  "hp": 420,
+  "speed": 2.0,
+  "hostile": true,
+  "dmg": 6,
+  "boss": true,
+  "name": "The Mire Warden",
+  "drops": []
  }
 }
