@@ -14,6 +14,7 @@ const TILE_W := 240         # contact sheets (sheet_01.jpg, ...): SHEET_COLS x S
 const SHEET_COLS := 8       # hundred KB, so a whole session fits in one message; number and time in each corner
 const SHEET_ROWS := 6
 const SHEET_EVERY := 6      # rewritten every this many pictures, and when the world closes
+const FREEZE_MS := 400.0     # a frame this long gets its own line in the log, at once
 const ROOT := "user://playtest_shots"
 
 var main: Node
@@ -77,6 +78,9 @@ func _process(dt: float) -> void:
 	var now := Time.get_ticks_usec()
 	if _prev_us > 0:
 		var ms := float(now - _prev_us) / 1000.0
+		if ms > FREEZE_MS:
+			_log("%s  FREEZE %.0f ms (%s) window %s" % [Time.get_datetime_string_from_system(), ms, _top_systems(),
+				"in front" if DisplayServer.window_is_focused() else "behind"])
 		if ms > _worst_ms:
 			_worst_ms = ms
 			_worst_why = _top_systems()
@@ -115,13 +119,23 @@ func _done(line: String) -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)   # already finished: just releases the task
 		_task = -1
+	_log(line.strip_edges())
+	if _n > KEEP:
+		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
+
+## the window going behind and coming back, for freezes that are macOS holding a covered window
+func _notification(what: int) -> void:
+	if folder == "":
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_log("%s  window %s" % [Time.get_datetime_string_from_system(), "in front" if what == NOTIFICATION_APPLICATION_FOCUS_IN else "behind"])
+
+func _log(line: String) -> void:
 	var f := FileAccess.open(folder + "/shots.log", FileAccess.READ_WRITE if FileAccess.file_exists(folder + "/shots.log") else FileAccess.WRITE)
 	if f:
 		f.seek_end()
-		f.store_string(line)
+		f.store_string(line + "\n")
 		f.close()
-	if _n > KEEP:
-		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
 
 func _exit_tree() -> void:
 	if _task >= 0:

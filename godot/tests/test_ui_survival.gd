@@ -221,6 +221,31 @@ func test_recipe_book_fill_all_mixed_kinds() -> String:
 		if s != null: return "left in the grid: %s" % [s]
 	return ""
 
+## creative at the gunsmith bench: "Only what I can craft" left ticked in survival emptied the book (1.0.10 play test)
+func test_recipe_book_in_creative_is_free() -> String:
+	var c = ui.container
+	var was: bool = c.craftable_only
+	c.craftable_only = true
+	c.open("gunsmith", Inventory.new(), true)
+	c.set_book_open(true)
+	await _frames(1)
+	var err := ""
+	var shown: Array = c.book_views.filter(func(v): return v.visible)
+	if shown.size() < 5: err = "%d recipes shown" % shown.size()
+	elif c.book_check.visible: err = "the tick box still shows"
+	else:
+		c.use_book_entry(shown[0].payload)
+		if c.logic.cursor == null or int(c.logic.cursor.id) != int(shown[0].payload.id): err = "clicking a recipe gave %s" % [c.logic.cursor]
+		c.logic.cursor = null
+	c.close()
+	# in survival it still filters
+	c.open("gunsmith", Inventory.new(), false)
+	await _frames(1)
+	if err == "" and c.book_views.any(func(v): return v.visible): err = "survival shows recipes you can't make"
+	c.close()
+	c.craftable_only = was
+	return err
+
 func test_recipe_book_click_again_keeps_recipe() -> String:
 	var inv := Inventory.new()
 	inv.add(Blocks.LOG, 1)
