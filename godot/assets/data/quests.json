@@ -773,11 +773,12 @@
     {
      "id": "sk_key",
      "title": "A Key to the Sky",
-     "text": "A diamond with an ember shard on each side, at a crafting table.",
+     "text": "The Cinder Tyrant's heart with an ember shard on each side, at a crafting table.",
      "icon": "RIFT_KEY",
      "requires": [
       "sk_bricks",
-      "dp_shards"
+      "dp_shards",
+      "dp_tyrant"
      ],
      "tasks": [
       {

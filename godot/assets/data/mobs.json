@@ -261,5 +261,14 @@
   "hostile": false,
   "dmg": 0,
   "drops": []
+ },
+ "echo": {
+  "w": 0.6,
+  "h": 1.8,
+  "hp": 20,
+  "speed": 2.5,
+  "hostile": true,
+  "dmg": 4,
+  "name": "Your Echo"
  }
 }

@@ -820,5 +820,15 @@
   "id": 201,
   "name": "Gold Dust",
   "stack": 64
+ },
+ "202": {
+  "id": 202,
+  "name": "Echo Shard",
+  "stack": 16
+ },
+ "203": {
+  "id": 203,
+  "name": "Second Wind",
+  "stack": 1
  }
 }
