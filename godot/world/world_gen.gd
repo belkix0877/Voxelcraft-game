@@ -149,7 +149,8 @@ var _n_entrance: FastNoiseLite
 ## villages and scattered structures (built into each chunk after the trees)
 var structures: Structures
 ## the world's generation: 1 for worlds made before 1.0.10 (generated exactly as they always were), 2 adds the
-## Barrows (world/barrows.gd). Set right after construction, before any chunk is generated (world info "gen").
+## Barrows (world/barrows.gd), 3 the Drowned Hollows (world/hollows.gd). Set right after construction, before any
+## chunk is generated (world info "gen").
 var gen_version := 1
 
 

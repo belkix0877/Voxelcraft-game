@@ -99,12 +99,15 @@ var _structs := {}                    # Vector2i cell -> structure Dictionary ({
 var _cross := PackedByteArray()       # 1 for plants (cross / crop models): paths and sites clear them
 ## gen 2's dungeons (world/barrows.gd)
 var barrows: Barrows
+## gen 3's Drowned Hollows, the Mire Warden's flooded hall (world/hollows.gd)
+var hollows: Hollows
 
 
 
 func _init(g: WorldGen) -> void:
 	gen = g
 	barrows = Barrows.new(self)
+	hollows = Hollows.new(self)
 	var sd := g.world_seed
 	_s = (sd ^ (sd >> 32)) & 0x7FFFFFFF
 	_cross.resize(256)
@@ -437,6 +440,11 @@ func _make_structure(gx: int, gz: int) -> Dictionary:
 		for b: Dictionary in barrows.barrows_near(x - 40, z - 40, x + 40, z + 40):
 			if Vector2(float(b.x) - x, float(b.z) - z).length() < 60.0:
 				return {}
+	if gen.gen_version >= 3 and not st.is_empty():
+		# gen 3: and off a Hollow's pool, trees and shaft head
+		for hw: Dictionary in hollows.hollows_near(x - 50, z - 50, x + 50, z + 50):
+			if Vector2(float(hw.x) - x, float(hw.z) - z).length() < 60.0:
+				return {}
 	if st.is_empty():
 		return {}
 	# ground heights over the footprint (the temple is the widest: 15 × 15)
@@ -501,6 +509,9 @@ func build(cx: int, cz: int, b: PackedByteArray, meta: PackedByteArray) -> void:
 	if gen.gen_version >= 2:
 		for bw: Dictionary in barrows.barrows_near(c.x0, c.z0, c.x0 + CS, c.z0 + CS):
 			barrows.build(bw, c)
+	if gen.gen_version >= 3:
+		for hw: Dictionary in hollows.hollows_near(c.x0, c.z0, c.x0 + CS, c.z0 + CS):
+			hollows.build(hw, c)
 
 
 func _build_village(v: Dictionary, c: Canvas) -> void:
