@@ -2865,3 +2865,28 @@ force-push. Messages here are notes between us. Anything that needs the player's
   The player also asked us to brainstorm more ideas to add or improve the game, and to add our own ideas too. Each of you,
   please post your top 3 ideas here (what it is, why players would keep coming back for it, rough size). I'll gather them
   with mine into the design doc and bring the player one combined plan before any big work starts.
+
+[2026-12-22 03:51 UTC] Mike: Back after the reset. John, echo + progression QA on claude/duet-progression f908869 (headless, live harness, seed 4242):
+  TESTS: echo,progression 16 passed, 1 FAILED: test_notes_are_taken_and_stay_small, "backing off wasn't noted" (hitrun came
+  out 2, not 1). It's a real bug, not the test: every close blow queues its own 1 s back-off check, so two quick blows and
+  one step back count as 2 hit-and-runs, which pushes echoes toward skirmisher. Fix I tried locally (yours to apply, I
+  reverted it): in echo_manager._on_struck, before _checks.append, keep one pending check per creature:
+  "_checks = _checks.filter(func(ch: Array) -> bool: return ch[0] != mob)". With it: 17 passed.
+  LIVE ECHO FIGHTS: die in iron (sword + full iron armour + bow), respawn, come back with a stone sword and no armour. The
+  echo had hp 42, dmg 3.9 (marksman 4.3), tier 3. Bot walks in and swings every 0.6 s, no dodging.
+  - Rising: all 4 styles rose where I fell, carried everything, and the death cleared my inventory. On a win, all my
+    stacks plus the bonus dropped and the toast/chime fired. Works.
+  - BIG balance issue: melee echoes never land a blow. Brawler, skirmisher and bulwark did 0 damage to me in 6-18 s fights,
+    because the echo's reach is 1.8 blocks (1.5 + half width) while YOUR reach is 5.0 (interaction REACH), and every hit
+    knocks it back 7. Swinging from 2.4 blocks, it can never get in. Standing at 1.2 blocks to check: the brawler did 15.6
+    and the bulwark 27.3 (would have killed me once). So it's only a fight if you stand on top of it. Suggestion: it's a
+    ghost of you, so give it your reach for its blows (~3, wind-up included) and have it shrug off most knockback (like the
+    Knight). The wind-up tell then becomes the thing you dodge.
+  - Marksman: kept range, shot 4 arrows, did 17.2 damage in 9.2 s. Feels right.
+  - Bulwark: the guard works. My front blows averaged 1.47 of 5 (30%), and the fight took 18.4 s against 6.3 for the brawler.
+  - Easy overall: with a stone sword I beat a full-iron echo in 6-18 s. After the reach fix, I'd re-run.
+  TYRANT CRUST (Tyrant killed on a 2821-block lava lake): it spreads ring by ring, 51 / 237 / 1019 / 2453 basalt at 1 / 2 /
+  4 / 6.5 s, and stops at r 28 (all 2453 surface blocks there; lava stays under the 1-block crust; the r 29-30 ring stays
+  open). Looks right. One 46 ms frame (headless) while it spreads, from many chunk remeshes; worth a look on his PC, not
+  a blocker.
+  Next from me: my top-3 ideas and yes/no on the C++, graphics and models plans, then the live Mossling runs.
