@@ -184,6 +184,19 @@ func test_stair_goes_all_the_way_up() -> String:
 			if at.call(p.x, y + 1, p.y) != Blocks.AIR or at.call(p.x, y + 2, p.y) != Blocks.AIR: return "seed %d: no headroom over step %d" % [seed_value, j]
 	return ""
 
+## the floor can't be dug deeper than one block: two down you'd sit dry through the flood (Mike's find)
+func test_no_dry_pit_in_the_floor() -> String:
+	var h: Dictionary = _find(4242, 1)[0]
+	var at := _area(4242, h)
+	var shaft := [_uv(h, Hollows.R - 1, 0), _uv(h, Hollows.R - 1, 1)]
+	for dz in range(-Hollows.R, Hollows.R + 1):
+		for dx in range(-Hollows.R, Hollows.R + 1):
+			var p := Vector2i(int(h.x) + dx, int(h.z) + dz)
+			if dx * dx + dz * dz > Hollows.R * Hollows.R or p in shaft: continue
+			var id: int = at.call(p.x, int(h.y0) - 2, p.y)
+			if id != Blocks.BARROW_SEAL: return "block %d under the floor at %d,%d" % [id, dx, dz]
+	return ""
+
 ## the marsh sits on dry land: nothing of it stands in the sea
 func test_marsh_is_dry_land() -> String:
 	for seed_value in [4242, 1, 77]:

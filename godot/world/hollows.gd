@@ -280,8 +280,9 @@ func _build_chamber(h: Dictionary, c) -> void:
 				continue
 			if d2 <= R * R:
 				# inside: stone, the floor, air, the roof
-				for y in range(y0 - 3, y0 - 1):
-					c.put(x, y, z, STONE)
+				c.put(x, y0 - 3, z, STONE)
+				# sealed under the floor: two blocks down you'd stand dry in a pit while the hall is flooded
+				c.put(x, y0 - 2, z, BARROW_SEAL)
 				c.put(x, y0 - 1, z, _floor_block(x, z))
 				for y in range(y0, roof0):
 					c.put(x, y, z, AIR)
@@ -331,7 +332,7 @@ func _build_ubend(h: Dictionary, c) -> void:
 	for u in range(up_u - 1, well_u + 2):
 		for v in range(-1, 3):
 			for y in range(t - 1, y0 - 1):
-				_put_uv(c, h, u, v, y, STONE)
+				_put_uv(c, h, u, v, y, BARROW_SEAL if y == y0 - 2 and u <= R else STONE)
 	# the tunnel (2 wide, 2 high) under the wall, full of water
 	for u in range(up_u, well_u + 1):
 		for v in range(0, 2):

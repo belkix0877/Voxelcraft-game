@@ -132,6 +132,11 @@ func test_pulse_spares_the_dry() -> String:
 	_step(0.4)
 	if absf(_dealt() - 5.0) > 0.01 or absf(_air() - 3.0) > 0.01: return "in the water it cost %.1f health and %.1f air" % [_dealt(), _air()]
 	if m.pulse_cd < 8.0: return "the next pulse is %.1f s away in the first tide" % m.pulse_cd
+	# in a hole in the floor the rest of you is still in the water
+	m = _begin(3, _at(0, -1, 8))
+	m.pulse_cd = 0.0
+	_step(1.6)
+	if hurts.is_empty(): return "a hole in the floor keeps the pulse off"
 	# on a deck level with the water
 	m = _begin(3, _at(0, 3, 8))
 	_deck(0, 8, 3, 1)

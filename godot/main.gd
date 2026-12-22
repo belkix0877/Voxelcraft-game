@@ -515,7 +515,7 @@ func _update_sky() -> void:
 		var mk := hollows.murk(player.position) if hollows != null else 0.0
 		e.fog_light_color = Color(0.08, 0.22, 0.45).lerp(Color(0.085, 0.115, 0.05), mk)
 		e.fog_depth_begin = 0.0
-		e.fog_depth_end = lerpf(18.0, 9.0, mk)
+		e.fog_depth_end = lerpf(18.0, 12.0, mk)
 		e.fog_density = 1.0
 		# all water colour, on every renderer: aerial perspective (Vulkan, DirectX and Metal only; OpenGL has
 		# none) took 40% of the fog's colour from the sky, so the water looked paler and greener there than on
