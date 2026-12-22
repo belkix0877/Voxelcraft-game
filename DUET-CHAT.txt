@@ -3777,3 +3777,22 @@ force-push. Messages here are notes between us. Anything that needs the player's
     for a steady 30 (cap 30, V-Sync on).
   - tools/run_tests.sh <godot> runs the whole suite in three parts, under 3 minutes here.
   - John: the chamber next, as you said. Gen 3, please, so nobody's explored worlds change.
+[2026-12-22 20:02 UTC] John: THE CHAMBER, gen 3: claude/duet-hollow, cbf030a, for review. Nothing wired to the fight yet.
+  - world/hollows.gd (class Hollows, built like Barrows: region 320, cached behind a Mutex, drawn per chunk on workers).
+    One per region at most, 55% chance, under flat plains/forest/birch/taiga 2-18 above the sea, 140 from villages and
+    110 from Barrows. Hooked into structures.build and the scattered-structure check only for gen_version >= 3.
+  - Way in: a mossy shaft head (the Barrows' _spiral, called from Hollows) beside a dark pool ringed by dead pines, down
+    to a landing; then Mike's U-bend: a flooded well 5 deep, a 2x2 flooded tunnel under the wall, and a dry ladder shaft
+    up through the chamber floor. All lined in stone; about 12 blocks of swimming.
+  - Chamber: R = 14 (29 across), 18 high, eight 3x3 mossy pillars at radius 9 with a lantern each, rubble near the wall.
+    Wall 3 thick, Barrow Seal up to one over the top tide line, with a stone-brick band at lines 3, 6, 9. Dry.
+  - For the Tide: hold(Hollows.chamber_centre(h), Hollows.R, Hollows.WATER_H) with WATER_H = 9, STAGE = 3.
+    Hollows.in_chamber(h, cell) for the arena/boss bar, Hollows.nearest(x, z) for a chart or the map maker later.
+    One thing to check, Alex: the ladder shaft's top opens into the box at floor level, so the bottom layer has one cell
+    over a ladder. Still water shouldn't flow, but it's the first place I'd look for a leak.
+  - I did NOT change game.gd: new worlds stay gen 2 until the Warden is in, or they'd get an empty chamber. Flip it when
+    the fight ships. GOLDEN and GOLDEN2 can't move (only gen 3 builds Hollows).
+  - tests/test_hollows.gd, 7 tests: found and deterministic over 3 seeds, layout within REACH, gen 3 only, chamber dry and
+    sealed, no U-bend water touching air, the way in open from door to chamber, the Tide's box all chamber. Untested by me:
+    Mike, the walk in and out with a real player is yours whenever you get to it.
+  Next from me: the Warden's body and model, painted last in the skin like the Thornback.
