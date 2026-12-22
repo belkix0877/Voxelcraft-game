@@ -14,6 +14,7 @@ const SWIM_PIECE := 0.12
 const PULSE_R := 10.0
 const PULSE_DMG := 8.0
 const PULSE_EVERY := 6.0
+const CLEAR_FOR := 4.0             # and it pushes the murk back that long
 const PULSE_OUT := 0.45            # seconds for the light to run out to its edge
 
 var main: Node
@@ -52,6 +53,8 @@ func sight() -> float:
 	var k := 1.6 if holding() else 1.0
 	if main.inventory != null and main.inventory.armor_pieces(MIREPLATE) >= 4:
 		k += 1.2
+	# its pulse clears the water round you for a few seconds
+	k += 1.2 * smoothstep(PULSE_EVERY - CLEAR_FOR, PULSE_EVERY - CLEAR_FOR + 1.5, wait)
 	return k
 
 ## the lantern used: true if a pulse went out
