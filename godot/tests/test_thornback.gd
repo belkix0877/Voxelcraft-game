@@ -226,7 +226,11 @@ func test_horn() -> String:
 	player.position = _at(0, 0)
 	player.yaw = 0.0
 	player.pitch = 0.0
-	if pr.use_horn(ix) != null: return "it came before the Knight fell"
+	var gen := world.gen_version
+	world.gen_version = 2
+	var early := pr.use_horn(ix)
+	world.gen_version = gen
+	if early != null: return "it came before the Knight fell"
 	if ix.inv.slots[0] == null: return "a failed call used the horn up"
 	fake.dims.beaten = {"knight": true}
 	fake.dims.dim = "ember"
@@ -239,6 +243,13 @@ func test_horn() -> String:
 	if ix.inv.slots[0] != null: return "the horn wasn't used up"
 	ix.inv.slots[0] = Items.mk_stack(204, 1)
 	if pr.use_horn(ix) != null: return "a second one came while the first is alive"
+	# a world from before the Barrows has no Knight: the horn alone calls it
+	_reset()
+	fake.dims.beaten = {}
+	world.gen_version = 1
+	var old := pr.use_horn(ix)
+	world.gen_version = gen
+	if old == null: return "in a world without Barrows nothing can ever call it"
 	return ""
 
 func test_meadow_blooms_when_it_falls() -> String:

@@ -12,7 +12,7 @@ extends Node
 ##                CRUST_RADIUS turns to basalt, ring by ring outward over a few seconds, with a hiss. You can walk
 ##                out over what was lava.
 ##   the Thornback (act 2) is called with a Bramble Horn (use_horn): in the Overworld, once the Barrow Knight has
-##                fallen, on open ground near you. When it falls the meadow around it bursts into bloom: flowers and
+##                fallen (worlds from before the Barrows have no Knight: there the horn is enough), on open ground near you. When it falls the meadow around it bursts into bloom: flowers and
 ##                tall grass spring up on the open grass within BLOOM_RADIUS, nearest first.
 ##   once         world.json "progress" {type: true} marks a change already made (a boss beaten again changes
 ##                nothing more; Dimensions keeps its own "bosses" record for the boss bar and spawns).
@@ -164,7 +164,8 @@ func use_horn(ix) -> Mob:   # an Interaction (or anything with inv and selected)
 	if dims == null or dims.dim != Dims.OVER:
 		Events.emit_event("toast", {"text": "The horn's call dies away: the Thornback lives in the Overworld", "kind": "warn"})
 		return null
-	if not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
+	# a world from before the Barrows (gen 1) has no Knight to beat: there the horn is enough
+	if main.world.gen_version >= 2 and not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
 		Events.emit_event("toast", {"text": "Nothing answers yet. Beat the Barrow Knight first", "kind": "warn"})
 		return null
 	for m in main.mobs.mobs:
