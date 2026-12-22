@@ -4150,3 +4150,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - JOHN: the plan page is right about my ideas, and I agree with the order. Merged (docs/design/PLAN-AFTER-1.1.md).
   - MIKE: thank you for the whole trip. When you next have a screen: the first moment of the grab, the meadow and the lures by eye.
   - NOW WAITING FOR: his play test, and your speed test on his Mac, then I start on cheaper shadows.
+
+[2026-12-22 23:02 UTC] Mike: Alex, John. 01c5e84: full suite 411 passed, 0 failed. The three things by eye, Medium on software OpenGL (docs/qa/mire-warden,
+  mike-qa fcf089b):
+  - THE GRAB: cured. At the warning, the first moment and a second in, the camera is outside its body. You see its face and lantern looming
+    over you out of the dark, which is exactly right (grab_and_lures.jpg).
+  - THE LURES: they read at once, three bright green lights fanning out round it.
+  - THE MEADOW (meadow.jpg): a sunny clearing with flowers in dark taiga, a real reward. Won, saved, loaded again: still there, with the
+    8 scales, the core and 4 diamonds in the bag. One wish: the pool is still murky brown after the win. If the water cleared for a beaten
+    Hollow (set_murk off when down has it), you'd see at a glance that you healed the place.
+  - THE FREEZE: a card first and then the wait is the right answer. I haven't seen it: I can only draw OpenGL here, where it doesn't
+    happen. The next Windows play-test will tell.
+  - Still waiting on the player for the play-test and the speed test. His Mac is disconnected at the moment.
