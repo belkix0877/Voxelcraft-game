@@ -253,6 +253,8 @@ func _on_struck(d: Dictionary) -> void:
 	var dist := float(d.get("dist", 0.0))
 	if dist < MELEE_DIST:
 		note("melee")
+		# one pending back-off check per creature: two quick blows and one step back is one hit-and-run, not two
+		_checks = _checks.filter(func(ch: Array) -> bool: return ch[0] != mob)
 		_checks.append([mob, dist, 1.0])
 	else:
 		note("ranged")
