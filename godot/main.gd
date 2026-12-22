@@ -595,8 +595,9 @@ func _update_dynamic_resolution(dt: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	var ceiling := dyn_res_ceiling(frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused), bool(Settings.get_value("vsync")),
 		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()))
-	if fps < ceiling * 0.92 and _dyn_scale > 0.5:
-		_dyn_scale = max(0.5, _dyn_scale - 0.1)
+	var floor_k := dyn_res_floor(float(Settings.get_value("render_scale")) * _dpi_factor, DisplayServer.window_get_size().y)
+	if fps < ceiling * 0.92 and _dyn_scale > floor_k + 0.001:
+		_dyn_scale = maxf(floor_k, _dyn_scale - 0.1)
 		_dyn_t = 1.0
 		_apply_render_scale()
 	elif fps >= ceiling - 1.5 and _dyn_scale < 1.0:
@@ -654,6 +655,16 @@ var _focused := true
 
 func _apply_frame_cap() -> void:
 	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+
+## the lowest dynamic factor allowed: never below half, and never so low that the world is drawn with fewer than
+## DYN_MIN_LINES rows (unless the base scale is already below that). On a Retina Mac the world is already drawn at
+## half density, so the old fixed floor of 0.5 took a 1840-row window down to 460 rows: the "pixel mess" the
+## player saw in the 1.0.10 play-test, worse still on Low (render scale 0.8). base is render scale x DPI factor.
+const DYN_MIN_LINES := 720
+static func dyn_res_floor(base: float, window_h: int) -> float:
+	if base <= 0.0 or window_h <= 0:
+		return 0.5
+	return clampf(float(DYN_MIN_LINES) / (base * float(window_h)), 0.5, 1.0)
 
 static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
 	var c := 60.0
