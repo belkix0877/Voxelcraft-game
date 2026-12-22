@@ -587,7 +587,6 @@ func _apply_aa() -> void:
 		vp.use_taa = false   # TAA isn't offered (see Settings.aa_choices); this clears it if something set it
 	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
-## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
 var _draw_from := 0
 var _defer_from := 0
 
@@ -596,6 +595,7 @@ func _tick_ended() -> void:
 	_defer_from = Perf.start()
 	(func() -> void: Perf.add("deferred", _defer_from)).call_deferred()
 
+## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
 func _update_dynamic_resolution(dt: float) -> void:
 	_dpi_t -= dt
 	if _dpi_t <= 0.0:

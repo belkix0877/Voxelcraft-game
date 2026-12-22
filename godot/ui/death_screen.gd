@@ -15,6 +15,7 @@ var content: VBoxContainer
 var title: Label
 var cause_label: Label
 var where_label: Label
+var tip_label: Label
 var respawn_button: Button
 var title_button: Button
 var _tween: Tween
@@ -58,6 +59,12 @@ func _ready() -> void:
 	where_label.name = "Where"
 	where_label.add_theme_font_size_override("font_size", 16)
 	content.add_child(where_label)
+	tip_label = W.label("", "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	tip_label.name = "Tip"
+	tip_label.add_theme_font_size_override("font_size", 16)
+	tip_label.add_theme_color_override("font_color", Color("f2cf6b"))
+	tip_label.visible = false
+	content.add_child(tip_label)
 	content.add_child(W.spacer(22))
 	var buttons := W.vbox(10)
 	buttons.custom_minimum_size.x = 340
@@ -83,6 +90,19 @@ func set_info(cause: String, at, kept: bool) -> void:
 	else:
 		var p := _pos_text(at)
 		where_label.text = "Your items were dropped at %s" % p if p != "" else "Your items were dropped where you died"
+
+## what would have helped, after losing to a boss (its name is in the cause)
+const TIPS := {
+	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
+	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
+	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+}
+func set_tip(cause: String) -> void:
+	tip_label.text = ""
+	for boss in TIPS:
+		if cause.containsn(boss):
+			tip_label.text = TIPS[boss]
+	tip_label.visible = tip_label.text != ""
 
 static func _pos_text(at) -> String:
 	if at is Vector3i or at is Vector3:

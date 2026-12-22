@@ -1121,6 +1121,7 @@ func _on_inventory_changed(d: Dictionary) -> void:
 # ── death ──
 func _on_player_died(d: Dictionary) -> void:
 	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)))
+	death.set_tip(String(d.get("cause", "")))
 	if not is_screen_visible("death"):
 		show_screen("death")
 		death.begin()

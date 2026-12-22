@@ -1,5 +1,5 @@
 extends Control
-## "Name your Mossling": a small box over the game when you befriend one ("mossling_befriended" {mob}). Sneak
+## "Name your Mossling": a small box over the game when you befriend one ("mossling_befriended" {mob}). Crouch
 ## and use an empty hand on yours and it opens again as its card ("pet_rename" {mob, inv, creative}): the
 ## name, how the bond stands and, from bond 2, a Pouch button (pouch_requested; UIRoot opens the chest window).
 ## The field starts with its current name, all selected, so typing replaces it. Enter or OK keeps what you

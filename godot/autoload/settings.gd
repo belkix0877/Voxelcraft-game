@@ -46,7 +46,7 @@ const PRESETS := {
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [
 	["move_forward", "Move forward", "W"], ["move_back", "Move back", "S"], ["move_left", "Move left", "A"], ["move_right", "Move right", "D"],
-	["jump", "Jump / swim up", "Space"], ["sneak", "Sneak", "C"], ["sprint", "Sprint", "Shift"],
+	["jump", "Jump / swim up", "Space"], ["sneak", "Crouch", "C"], ["sprint", "Sprint", "Shift"],
 	["attack", "Break / attack", "mouse:1"], ["use", "Place / use", "mouse:2"], ["pick", "Pick block", "mouse:3"],
 	["inventory", "Inventory", "E"], ["drop", "Drop item", "Q"], ["perspective", "Change view", "F5"],
 	["reload", "Reload gun", "R"], ["inspect", "Inspect gun", "V"],
@@ -59,7 +59,7 @@ const ACTIONS := [
 ## 120 (left) and 121 (right) that Pad makes from the trigger axes. The left stick moves, the right stick looks,
 ## Start pauses and, in menus, A accepts and B goes back: those are fixed.
 const PAD_ACTIONS := [
-	["jump", "Jump / swim up / fly up", "joy:0"], ["sneak", "Sneak / fly down", "joy:1"], ["sprint", "Sprint", "joy:7"],
+	["jump", "Jump / swim up / fly up", "joy:0"], ["sneak", "Crouch / fly down", "joy:1"], ["sprint", "Sprint", "joy:7"],
 	["attack", "Break / attack / fire", "joy:121"], ["use", "Place / use / aim / draw bow", "joy:120"],
 	["hotbar_prev", "Previous hotbar slot", "joy:9"], ["hotbar_next", "Next hotbar slot", "joy:10"],
 	["inventory", "Inventory", "joy:3"], ["reload", "Reload gun", "joy:2"], ["inspect", "Inspect gun", "joy:14"],
@@ -404,6 +404,9 @@ func apply_input_map() -> void:
 		var ev := event_for(key_for(a[0]))
 		if ev:
 			InputMap.action_add_event(a[0], ev)
+	var second := second_crouch_key()
+	if second != "":
+		InputMap.action_add_event("sneak", event_for(second))
 	for a in PAD_ACTIONS:
 		var ev := event_for(pad_key_for(a[0]))
 		if ev:
@@ -419,6 +422,15 @@ func apply_input_map() -> void:
 	for action in names:
 		if Input.is_action_pressed(action):
 			Input.action_release(action)
+
+## crouch also answers to the key by the player's little finger (nobody guessed C, the 1.0.10 play test): Ctrl, but Option on
+## a Mac, where Ctrl + click is a right click and mining crouched would place blocks. "" when something else uses it
+func second_crouch_key(mac := OS.get_name() == "macOS") -> String:
+	var key := "Alt" if mac else "Ctrl"
+	for a in ACTIONS:
+		if key_for(a[0]) == key:
+			return ""
+	return key
 
 # ── controller buttons ──
 func pad_key_for(action: String) -> String:

@@ -27,6 +27,23 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     the map's list to change it. The compass and minimap show the same pictures.
   - Fixed (by Mike): the scarf flickered in red stripes through the back of chestplates; now it hangs over them. The
     built-in benchmark (`--bench`) no longer waits its full 90 seconds at every stop.
+  - Fixed from the 1.0.10 play test:
+    - **The Barrow Knight, once you'd opened a second world:** leaving a world left its Barrows, traps and playtest
+      camera running, so the next world had two of each. Each woke a Knight and threw out the other's: a fresh one at
+      full health about twice a second. Now there's one, and "The doors seal behind you" shows once.
+    - Crouch also answers to Ctrl (Option on a Mac), and is called Crouch. A warning before the Knight's floor, and a
+      tip on the death screen after losing to a boss.
+    - A blow makes a creature flash red and fade instead of staying solid red.
+    - The outline round the block you look at is thin bars now: on a Mac one of its lines could run across the screen.
+    - Thin branching cracks instead of a black blob when you mine (by John).
+    - The gunsmith bench in creative lists every recipe and hands them over free.
+    - A repeated message replaces itself instead of stacking up.
+    - Less stutter the first time something is seen from further away: the loading screen prepares both versions of
+      each shader, with and without a light nearby.
+    - Dynamic resolution never drops below 720 rows, so a Retina screen no longer turns into pixels (by John).
+    - Macs on OpenGL no longer offer MSAA, which never worked there. F3 shows drawing time on its own ("draw+wait").
+    - Playtest builds: contact sheets for sending, no pictures of the game menu, the right folder for each world, and
+      freezes and window switches noted in shots.log.
 - **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,

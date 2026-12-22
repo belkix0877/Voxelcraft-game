@@ -21,20 +21,10 @@ echo "running tests…"
 # a build only goes out when every test passes (and the suite got to its summary line)
 # (and no script error was logged: a GDScript runtime error skips the rest of that line but the test
 # can still return "passed", so the log is checked too)
-testlog="$(mktemp)"
-"$GODOT" --headless --path godot -s res://tests/run_tests.gd >"$testlog" 2>&1 || true
-result="$(grep -E "passed, [0-9]+ failed" "$testlog" | tail -1 || true)"
-echo "${result:-the tests did not finish}"
-if grep -qE "SCRIPT ERROR|Parse Error" "$testlog"; then
-	grep -A1 -E "SCRIPT ERROR|Parse Error" "$testlog" | head -20 >&2
-	result="script errors"
+if ! tools/run_tests.sh "$GODOT"; then
+	echo "not building: fix the tests first" >&2
+	exit 1
 fi
-grep -E "^FAIL " "$testlog" >&2 || true
-rm -f "$testlog"
-case "$result" in
-	*" 0 failed") ;;
-	*) echo "not building: fix the tests first" >&2; exit 1 ;;
-esac
 # headless runs can't compile shaders, so the shader test only checks for a forbidden "return" there; with
 # xvfb (Linux, the cloud) every shader is also compiled on OpenGL, the renderer the Mac uses
 if command -v xvfb-run >/dev/null 2>&1; then

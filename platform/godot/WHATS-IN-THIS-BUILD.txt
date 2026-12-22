@@ -1,8 +1,22 @@
-Voxelcraft 1.0.10
-=================
+Voxelcraft 1.1.0
+================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.1.0
+------------
+- Your death echo: when a fight kills you, a ghost of you rises where you fell, with your gear, and fights like
+  you do. Beat it to get everything back, plus an Echo Shard. Five shards make a Second Wind, which saves you
+  from one killing blow a day.
+- The Thornback: a huge bramble-backed boar, called with a Bramble Horn. Its tusks make Thornhide armour, which
+  pricks whatever hits you, and Bramble Hedges.
+- The inventory shows a live 3D you, wearing your armour. Drag to turn it.
+- Map pins with eight pictures and eight colours.
+- Better third person (F5): guns carried across the body, and a crosshair that shows what you'd really hit.
+- Crouch is on Ctrl too (Option on a Mac), beside C.
+- Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
+  line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
 
 NEW IN 1.0.10 (the Barrows and the Mossling)
 --------------------------------------------
@@ -19,11 +33,6 @@ Make a NEW world to find Barrows. Your old worlds still load and play as before.
 - Guns: no more ghost gun, a red-dot scope you can see past, a better muzzle flash, a reload bar.
 - Fixed: Glow off washed out the picture on OpenGL; dusk glowed red and shadows were pale on OpenGL;
   the Quality preset stuck on Custom.
-
-WHAT TO CHECK IN THIS PLAY TEST
-- A Barrow from the entrance to the vault: is the Knight hard but fair?
-- Befriending a Mossling: worth the effort, and never in your way?
-- Walking and looking around: does it feel smooth on your screen?
 
 NEW IN 1.0.9 (graphics choices)
 -------------------------------

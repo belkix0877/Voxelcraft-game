@@ -637,7 +637,7 @@ class _SaveIcon extends Control:
 ## the main controls, left of centre, as the keys (or pad buttons) actually bound to them
 const CONTROLS_ROWS := [
 	"{move} Move  {look} Look",
-	"{jump} Jump  {sneak} Sneak  {sprint} Sprint",
+	"{jump} Jump  {sneak} Crouch  {sprint} Sprint",
 	"{attack} Break / attack  {use} Place / use",
 	"{inventory} Inventory and crafting",
 	"{map} Map  {journal} Journal  {pause} Menu",

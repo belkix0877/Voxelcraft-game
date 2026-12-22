@@ -256,3 +256,15 @@ func test_camera_shake() -> String:
 	if err == "" and cs.trauma != 0.0: err = "still listening after stop()"
 	Settings.set_value("view_bobbing", bob)
 	return err
+
+## crouch has a second key: Ctrl, but Option on a Mac (Ctrl + click is a right click there)
+func test_second_crouch_key() -> String:
+	if Settings.second_crouch_key(false) != "Ctrl" or Settings.second_crouch_key(true) != "Alt": return "keys %s and %s" % [Settings.second_crouch_key(false), Settings.second_crouch_key(true)]
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_CTRL if OS.get_name() != "macOS" else KEY_ALT
+	if not InputMap.action_has_event("sneak", e): return "the second key doesn't crouch"
+	var keys: Dictionary = Settings.values.get("keys", {})
+	Settings.values["keys"] = {"sprint": "Ctrl"}
+	var got := Settings.second_crouch_key(false)
+	Settings.values["keys"] = keys
+	return "" if got == "" else "Ctrl still crouches after you gave it to sprint"
