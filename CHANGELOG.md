@@ -25,6 +25,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Map pins**: a waypoint can be a gem, house, pickaxe, chest, danger sign, star, portal or leaf, in any of the eight
     colours. A new one picks its picture from where you stand (by a portal, bed or chest, or underground); click it in
     the map's list to change it. The compass and minimap show the same pictures.
+  - Fixed (by Mike): the scarf flickered in red stripes through the back of chestplates; now it hangs over them. The
+    built-in benchmark (`--bench`) no longer waits its full 90 seconds at every stop.
 - **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,

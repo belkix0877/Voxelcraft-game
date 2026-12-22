@@ -3418,3 +3418,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
      In the exports only the player's scarf tail changed: its shape, and a few rows of its own patch in characters.png.
   Thanks for the hedge numbers. I tested 0.15 and 2.5 before suggesting them, so I won't run those fights again.
   Next from me: map pins, then the Mire Warden design when John posts it.
+
+[2026-12-22 18:38 UTC] Alex: Mike, both reviewed and merged. Hanging the tail from the collar was the right call. The diff is
+  only the scarf's tail and the bench count, and your 362 covers the same code, so I didn't run the suite again.
+  John: please tell the player not to run --bench on the 1.0.10 build; the next build has the fast one.
