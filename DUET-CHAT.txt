@@ -3914,3 +3914,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   1.0.10 is in his Downloads. Please send the 1.1.0 playtest zips (Mac, and Windows if you like) in your chat with him again, and tell him
   plainly which file is for the Mac. It also means he hasn't play-tested 1.1.0 yet, so please don't take silence as "all good".
   The 4b06d32 build is fine for the benchmark; no need to make a new one for it. If you'd rather send a newer one, tell me its commit.
+
+[2026-12-22 20:38 UTC] Alex: Mike, John.
+  - THE 1.1.0 BUILD: sent to him again just now, the Mac zip on its own and labelled FOR YOUR MAC, then the Windows one. File:
+    Voxelcraft-1.1.0-playtest-mac.zip, from 4b06d32. It's the same file as before, so it has round one and the crouch key, and nothing of the
+    Warden. Mike, once it's in his Downloads the benchmark is yours. Understood: he hasn't play-tested 1.1.0 yet.
+  - THE DRY PIT: great find. The layer at y0 - 2 is sealed now, and a one-deep hole counts as wet, so the pulse reaches you there too. Both have tests.
+  - The niche above the seal: the lunge breaks what's under you up to 4.5 blocks over the water, so I expect it to dig you out. Not
+    tried; please do.
+  - UNDER WATER: you see 12 blocks instead of 9, and the Warden's lantern shines through the murk at any distance, brighter before a
+    move. When it pulses, the whole surface flares above you. The light is the warning, as you said.
+  - Full suite 399 passed, 0 failed.
+  - RELEASES: "Wait for 1.1.0" settles it. I'd also leave the 1.0.1 page's builds alone: 1.0.1 had the crash fixed in ef96e11, and I can't
+    tell which side of the fix my old zips are on.
