@@ -113,14 +113,14 @@ func _air() -> float:
 func test_swipe() -> String:
 	var m := _begin(0, _at(0, 0, 2.4))
 	if not _step(1.0, func() -> bool: return m.mode == "swipe_up"): return "no swipe at 2.4 blocks (%s)" % m.mode
-	_step(0.5)
+	_step(0.7)
 	if not hurts.is_empty(): return "hit before the tell was over"
 	_step(0.4)
 	if absf(_dealt() - 6.0) > 0.01: return "the swipe dealt %.1f" % _dealt()
 	m = _begin(0, _at(0, 0, 2.4))
 	_step(1.0, func() -> bool: return m.mode == "swipe_up")
 	player.position = _at(0, 0, 4.6)
-	_step(0.8)
+	_step(1.1)
 	return "" if hurts.is_empty() else "it hit you after you stepped back"
 
 func test_pulse_spares_the_dry() -> String:
@@ -251,14 +251,60 @@ func test_floats_and_comes_for_you() -> String:
 	for x in range(-R, R + 1):
 		for y in 5: world.set_block(c.x + x, c.y + y, c.z + 4, Blocks.STONE)
 	if not _step(14.0, func() -> bool: return m.body.pos.z > c.z + 6): return "your wall stopped it for 14 s"
-	# a pillar between you
+	# something it can't break and doesn't know about between you
 	m = _begin(0, _at(0, 0, 9))
+	m.arena = {"y0": c.y}
 	var pillar: Array[Vector3i] = []
 	for x in range(-1, 2):
 		for z in range(3, 6):
 			for y in 8: pillar.append(c + Vector3i(x, y, z))
 	world.fill(pillar, Blocks.BARROW_SEAL)
 	return "" if _step(9.0, func() -> bool: return m.body.pos.z > c.z + 5.5) else "a pillar stopped it for 9 s"
+
+## a pillar right between it and you, from wherever you hide behind it, wet or dry
+func test_goes_round_pillars() -> String:
+	var m := _begin(0, _at(0, 0, 6))
+	m.arena = {"x": c.x, "z": c.z, "y0": c.y}
+	var stone: Array[Vector3i] = []
+	for k in 8:
+		var pl := Hollows.pillar(m.arena, k)
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				for y in 8: stone.append(Vector3i(pl.x + x, c.y + y, pl.y + z))
+	world.fill(stone, Blocks.BARROW_SEAL)
+	var err := ""
+	for k in 8:
+		for turn in [-0.12, 0.0, 0.12]:
+			var a := TAU * k / 8.0 + PI / 8.0
+			m.body.pos = _at(0, 0, 0)
+			player.position = _at(cos(a + turn) * 13.0, 0, sin(a + turn) * 13.0)
+			if err == "" and not _step(12.0, func() -> bool: return Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).length() < 3.2):
+				err = "pillar %d (%.2f): 12 s and still %.1f away" % [k, turn, Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).length()]
+	world.fill(stone, Blocks.AIR)
+	return err
+
+## a niche dug in the wall just over the full flood: Mike's bot sat in one for a minute unharmed
+func test_no_safe_niche() -> String:
+	var m := _begin(9, _at(0, 10, 0))
+	var wall: Array[Vector3i] = []
+	for z in range(-17, 18):
+		for x in range(-17, 18):
+			var d2 := x * x + z * z
+			if d2 > 14 * 14 and d2 <= 17 * 17:
+				for y in 16: wall.append(c + Vector3i(x, y, z))
+	world.fill(wall, Blocks.BARROW_SEAL)
+	for deep in [1, 2]:
+		var niche: Array[Vector3i] = []
+		for k in deep:
+			for y in 2: niche.append(c + Vector3i(0, 10 + y, 15 + k))
+		world.fill(niche, Blocks.AIR)
+		player.position = _at(0, 10, 14.0 + deep)
+		m.pulse_cd = 5.0
+		m.sweep_cd = 6.0
+		hurts.clear()
+		if not _step(20.0, func() -> bool: return not hurts.is_empty()): return "20 s in a niche %d deep and nothing came (%s, %.1f away, big %.1f)" % [deep, m.mode, Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).length(), m.big]
+	world.fill(wall, Blocks.AIR)
+	return ""
 
 func test_slam_first_and_one_at_a_time() -> String:
 	var m := _begin(3, _at(0, 1, 2.5))

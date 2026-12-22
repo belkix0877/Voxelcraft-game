@@ -3,9 +3,10 @@ extends Mob
 ## from its jaw, asleep in a Drowned Hollow. HollowManager wakes it, seals the hall and raises the water at 75, 50 and
 ## 25% of its health. The water is its own, so being in it is the danger; being dry on what you build is the answer, and
 ## the bait. Only one big move at a time (they share `big`), each with a tell you can read:
-##   - swipe (dry floor, close in): an arm drawn back for 0.7 s, then a wide arc. Step back.
+##   - swipe (dry floor, close in): an arm drawn back for 0.9 s, then a wide arc. Step back.
 ##   - Lantern Pulse (from the first tide on, every 7-9 s): light runs out from its lantern through all the water for
-##     1.2 s, then flashes. Touching the water costs 5 health and 3 air. Standing dry costs nothing.
+##     1.2 s, then flashes. Touching the water costs 5 health (armour doesn't help)
+##     and 3 air. Standing dry costs nothing.
 ##   - lunge (you're dry, it's below you): it looks up for 0.8 s, then its arm and lantern crash down where you stood and
 ##     break the blocks there. Step aside: it hangs over the edge for 3 s, and blows land twice as hard.
 ##   - grab (in the water, within 3 blocks): the lantern swings forward, then it holds you under for up to 4 s and
@@ -18,7 +19,7 @@ extends Mob
 const SWIPE_START := 3.0
 const SWIPE_RANGE := 3.9
 const SWIPE_ARC := 1.1
-const SWIPE_T := 0.7
+const SWIPE_T := 0.9               # Mike's fighter, stepping back 0.35 s into 0.7, was hit every time
 const PULSE_T := 1.2
 const PULSE_DMG := 5.0
 const PULSE_AIR := 3.0
@@ -68,6 +69,7 @@ var _side_t := 0.0
 var _side := 1.0
 var _side_keep := 0.0             # it sticks to the side it chose for this long
 var _wall_t := 0.0
+var _pillar := -1                  # the pillar it is going round
 var _glow := 0.0
 var _lamp: OmniLight3D
 var _halo: MeshInstance3D          # the lantern seen through the murk: its light is the warning
@@ -331,6 +333,7 @@ func _hurt(c: Ctx, amount: float, cause: String, push := true, air := 0.0) -> vo
 		d["from"] = body.pos
 	if air > 0.0:
 		d["air"] = air
+		d["raw"] = true          # the light goes through armour: iron made it 2, and swimming as good as building
 	Events.emit_event("player_damage", d)
 
 ## from its chest to yours
@@ -449,10 +452,34 @@ func _turn(want: float, dt: float, rate: float) -> void:
 	yaw = lerp_angle(yaw, want, minf(1.0, dt * rate))
 	target_yaw = yaw
 
-## straight at you; held up by a pillar it goes round, held up by something you built it breaks through
-func _way(c: Ctx, to: Vector2, dt: float) -> Vector2:
+const ROUND := 3.3                 # how wide it goes round a pillar's middle
+
+## the way round the nearest of the hall's pillars between it and you, or straight at you
+func _round(to: Vector2) -> Vector2:
 	var fwd := to.normalized()
+	if not arena.has("x"):
+		return fwd
+	var best := INF
+	var out := fwd
+	for k in 8:
+		var pl := Hollows.pillar(arena, k)
+		var d := Vector2(pl.x + 0.5 - body.pos.x, pl.y + 0.5 - body.pos.z)
+		var along := d.dot(fwd)
+		var off := fwd.x * d.y - fwd.y * d.x         # > 0: the pillar stands to the side _side = 1 leads to
+		if along <= 0.0 or along >= to.length() or absf(off) >= ROUND - 0.4 or along >= best:
+			continue
+		best = along
+		if _pillar != k or _side_keep <= 0.0:
+			_pillar = k
+			_side = -1.0 if off > 0.0 else 1.0
+		_side_keep = 1.5
+		out = d.normalized().rotated(_side * asin(minf(1.0, ROUND / maxf(d.length(), 0.1))))
+	return out
+
+## straight at you, round the pillars; held up by something you built it breaks through
+func _way(c: Ctx, to: Vector2, dt: float) -> Vector2:
 	_side_keep -= dt
+	var fwd := _round(to)
 	_wall_t = maxf(0.0, _wall_t - dt)
 	if _side_t > 0.0:
 		_side_t -= dt

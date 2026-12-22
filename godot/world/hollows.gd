@@ -9,8 +9,8 @@ extends RefCounted
 ##             chamber's wall, and a dry ladder up through the chamber's floor: you arrive wet, and no water can pour
 ##             in (water doesn't climb, and the well's surface is level with nothing open)
 ##   chamber   R = 14 (29 across), CHAMBER_H = 18 blocks of air, eight 3 x 3 mossy pillars in a ring, rubble piles,
-##             a lantern set in every second pillar. The wall is 3 thick and Barrow Seal (unbreakable) up to one block over the
-##             highest water line (WATER_H), mossy stone above; the inner face carries a band at each of the three
+##             a lantern set in every second pillar. The wall is 3 thick and Barrow Seal (unbreakable); over the highest water line
+##             (WATER_H) its innermost block is mossy stone, too shallow a hole to hide in; the inner face carries a band at each of the three
 ##             tide lines. The floor is gravel, clay and mossy cobble over stone.
 ##
 ## The water itself isn't part of the blocks: the chamber is dry until the fight, when the Tide (world/tide.gd) holds
@@ -271,7 +271,6 @@ func _build_chamber(h: Dictionary, c) -> void:
 	var cz: int = h.z
 	var y0: int = h.y0
 	var outer := R + WALL
-	var seal_top := y0 + WATER_H          # the wall is sealed up to one layer over the highest water
 	var roof0 := y0 + CHAMBER_H
 	for z in range(maxi(cz - outer, c.z0), mini(cz + outer, c.z0 + CS - 1) + 1):
 		for x in range(maxi(cx - outer, c.x0), mini(cx + outer, c.x0 + CS - 1) + 1):
@@ -289,12 +288,12 @@ func _build_chamber(h: Dictionary, c) -> void:
 				for y in range(roof0, roof0 + ROOF):
 					c.put(x, y, z, _mossy(x, y, z))
 			else:
-				# the wall: sealed low, mossy high; the innermost ring marks the three tide lines
+				# the wall: sealed, with a mossy skin above the water; the innermost ring marks the three tide lines
 				var inner := d2 <= (R + 1) * (R + 1)
 				for y in range(y0 - 3, roof0 + ROOF):
-					var id := BARROW_SEAL if y <= seal_top else _mossy(x, y, z)
+					var id := _mossy(x, y, z) if inner and y > y0 + WATER_H else BARROW_SEAL
 					if inner and y > y0 and (y - y0) % STAGE == 0 and y - y0 <= WATER_H:
-						id = STONEBRICK if y <= seal_top else id
+						id = STONEBRICK
 					c.put(x, y, z, id)
 	# pillars: eight 3 x 3 columns in a ring, a lantern set in every second one, facing the middle
 	for k in 8:

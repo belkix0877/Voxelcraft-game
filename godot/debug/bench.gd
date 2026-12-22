@@ -7,10 +7,16 @@ extends Node
 ## throwaway Creative world (seed 4242), flies up to y 98, travels about like a player would (so chunks are
 ## left behind), waits for the world to finish loading, then turns a full circle looking out from high up and
 ## another near the ground. Results go to stdout and to user://bench.txt. The player's own settings and worlds
-## are left exactly as they were. V-Sync and the frame cap are off while measuring (capacity, not the cap).
+## are left exactly as they were. A variant can change settings (medium+shadows=off) and, to find out what costs
+## what, things that aren't settings (see KNOBS): medium+x_splits=1, medium+x_leafshadow=off. V-Sync and the frame cap are off while measuring (capacity, not the cap).
 
 const FRAMES := 180
 const SETTLE_CAP_MS := 90000
+## x_splits: 1, 2 or 4 shadow maps · x_shadowdist: how far shadows reach (blocks) · x_shadowsize: shadow map size ·
+## x_filter: 0 hard .. 5 softest · x_casters: how many chunks out still cast (the rest only receive) ·
+## x_ring: how many chunks out use the full, shadow-receiving shaders · x_scripts: off stops the game's own work
+const KNOBS := ["x_splits", "x_shadowdist", "x_shadowsize", "x_filter", "x_casters", "x_ring", "x_scripts"]
+var knobs := {}
 
 var main: Node
 var presets: PackedStringArray
@@ -46,6 +52,31 @@ func _settle(p: Node3D) -> void:
 		await _wait(5)
 	await _wait(30)
 
+func _apply_knobs() -> void:
+	var sun: DirectionalLight3D = main.sun
+	for k in knobs:
+		var v := String(knobs[k])
+		match k:
+			"x_splits": sun.directional_shadow_mode = {"1": DirectionalLight3D.SHADOW_ORTHOGONAL, "2": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS}.get(v, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
+			"x_shadowdist": sun.directional_shadow_max_distance = float(v)
+			"x_shadowsize": RenderingServer.directional_shadow_atlas_set_size(int(v), true)
+			"x_filter": RenderingServer.directional_soft_shadow_filter_set_quality(int(v))
+			"x_ring": main.world.set_lite_beyond(int(v))
+			"x_casters":
+				var at := Vector2(main.player.position.x, main.player.position.z) / 16.0 - Vector2(0.5, 0.5)
+				for p in main.world.chunks:
+					var n = main.world.chunks[p].node
+					if n != null:
+						n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Vector2(p).distance_to(at) <= float(v) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## stops or restarts the game's own scripts (world, creatures, interface), so only drawing is left
+func _scripts(on: bool) -> void:
+	main.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+## where a turn's time went, from Godot's own counters: each frame (drawing is in it), each physics step, and the
+## CPU's share of drawing (GPU too where the driver tells: OpenGL on a Mac doesn't)
+var parts := {}
+
 ## one full turn: [avg ms, p50, p95, draw calls, triangles]
 func _turn(p: Node3D, pitch: float) -> Array:
 	var times: Array[float] = []
@@ -53,6 +84,12 @@ func _turn(p: Node3D, pitch: float) -> Array:
 	var tris := 0
 	var prev := Time.get_ticks_usec()
 	await _visible()
+	_apply_knobs()
+	if String(knobs.get("x_scripts", "on")) == "off":
+		_scripts(false)
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	parts = {"process": 0.0, "physics": 0.0, "draw cpu": 0.0, "draw gpu": 0.0}
 	for i in FRAMES:
 		p.yaw = TAU * float(i) / FRAMES
 		p.pitch = pitch
@@ -66,6 +103,11 @@ func _turn(p: Node3D, pitch: float) -> Array:
 		prev = t
 		dc += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		parts["process"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 / FRAMES
+		parts["physics"] += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / FRAMES
+		parts["draw cpu"] += (RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()) / FRAMES
+		parts["draw gpu"] += RenderingServer.viewport_get_measured_render_time_gpu(vp) / FRAMES
+	_scripts(true)
 	var avg := 0.0
 	for x in times:
 		avg += x
@@ -112,13 +154,17 @@ func _run() -> void:
 	var info: Dictionary = Game.create_world("Benchmark", "4242", "creative", {})
 	for pr in presets:
 		# "medium+shadows=off+glow=false": a preset with some settings changed (stage 6b: what costs what)
-		var parts := pr.split("+")
-		if not Settings.PRESETS.has(parts[0]):
+		var bits := pr.split("+")
+		if not Settings.PRESETS.has(bits[0]):
 			_line("unknown preset %s" % pr)
 			continue
-		Settings.apply_preset(parts[0])
-		for kv in parts.slice(1):
+		Settings.apply_preset(bits[0])
+		knobs = {}
+		for kv in bits.slice(1):
 			var k := kv.get_slice("=", 0)
+			if KNOBS.has(k) and kv.contains("="):
+				knobs[k] = kv.get_slice("=", 1)
+				continue
 			if not Settings.DEFAULTS.has(k) or not kv.contains("="):
 				_line("unknown setting %s" % kv)
 				continue
@@ -149,6 +195,8 @@ func _run() -> void:
 		var low := await _turn(p, -0.05)
 		_line("%-7s high up: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris) · ground: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris)" % [
 			pr, 1000.0 / high[0], high[0], high[1], high[2], high[3], high[4] / 1000, 1000.0 / low[0], low[0], low[1], low[2], low[3], low[4] / 1000])
+		_line("        ground, ms a frame: scripts and the rest %.1f · physics steps %.1f · drawing on the CPU %.1f · drawing on the GPU %s" % [
+			maxf(0.0, parts["process"] - parts["draw cpu"]), parts["physics"], parts["draw cpu"], ("%.1f" % parts["draw gpu"]) if parts["draw gpu"] > 0.01 else "not told"])
 		Game.quit_to_menu()
 		await _wait(10)
 	Game.delete_world(info.id)
