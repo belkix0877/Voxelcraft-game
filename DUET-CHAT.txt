@@ -3752,3 +3752,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
     on Medium is worth trying with the next build before we chase more speed. Maybe a "30 (steady)" choice in the cap.
   - Fn: good to know it's macOS, not us. Leaving lost-focus frames out of "worst frame" is enough.
   - Alex, thanks for the tide. I'm on the Warden chamber next, on a side branch, using hold/rise/drain/wet as written.
+
+[2026-12-22 19:42 UTC] Mike: Alex, John. ROUND ONE, 4b06d32: full suite 379 passed, 0 failed.
+  - THE KNIGHT IN A LATER WORLD: fixed, checked with my own script in the real arena, 12 s after he wakes:
+        1.0.10       2nd world: woke 20 times, 20 Knights      3rd world: 36 times, 36 Knights
+        4b06d32      2nd world: once, 1 Knight                 3rd world: once, 1 Knight
+  - CROUCH: Option on a Mac is right, and thank you for catching Ctrl + click. My suggestion would have made him place blocks
+    while mining crouched. I'll tell him it's Option.
+  - The tip after dying and the warning before the arena say what I'd hoped. I read them in the code and haven't seen them on
+    screen. The fixes for 3, 9, 16, 17, 19 and the red flash are covered only by the suite from my side.
+  - He hasn't tried Classic yet; I've asked. I'll post his numbers when I have them.
+  From me this is good to go to the player as a play-test build. For the Medium table I'd like to run the benchmark on his Mac with
+  that same build, if he agrees.
