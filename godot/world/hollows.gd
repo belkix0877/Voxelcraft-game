@@ -1,0 +1,367 @@
+class_name Hollows
+extends RefCounted
+## Drowned Hollows (world generation 3): the Mire Warden's flooded hall (docs/design/MIRE-WARDEN.md). One at most
+## per 320 x 320 region of the Overworld, under low, flat land: plains, forest, birch or taiga a little above the sea.
+##
+##   surface   a ring of dead trees round a dark pool, and a mossy shaft head with a lantern
+##   shaft     a spiral stair (the Barrows' own) down to the chamber's floor level
+##   U-bend    from the stair's foot a short landing, then a flooded well 5 deep, a flooded tunnel that passes under the
+##             chamber's wall, and a dry ladder up through the chamber's floor: you arrive wet, and no water can pour
+##             in (water doesn't climb, and the well's surface is level with nothing open)
+##   chamber   R = 14 (29 across), CHAMBER_H = 18 blocks of air, eight 3 x 3 mossy pillars in a ring, rubble piles,
+##             lanterns set in the pillars. The wall is 3 thick and Barrow Seal (unbreakable) up to one block over the
+##             highest water line (WATER_H), mossy stone above; the inner face carries a band at each of the three
+##             tide lines. The floor is gravel, clay and mossy cobble over stone.
+##
+## The water itself isn't part of the blocks: the chamber is dry until the fight, when the Tide (world/tide.gd) holds
+## it with hold(chamber_centre(h), R, WATER_H) and raises it a stage at a time.
+##
+## Like the Barrows, a Hollow is decided from the seed and its region alone and drawn into each chunk it reaches
+## (REACH blocks from its centre), on worker threads; layouts are cached behind a Mutex and never written after
+## they're published. Only gen 3 worlds get them, so gen 1 and gen 2 worlds generate exactly as before.
+
+const REGION := 320
+const R := 14                 # the chamber's air: dx^2 + dz^2 <= R^2
+const WALL := 3               # wall thickness
+const CHAMBER_H := 18         # air from y0 to y0 + 17
+const ROOF := 3
+const WATER_H := 9            # three tide stages of 3 layers
+const STAGE := 3
+const COVER := 5              # ground left over the roof at the lowest point of the footprint
+const REACH := 36             # no block of a Hollow is farther than this from its centre (x and z)
+const STAIR_U := 24           # the spiral's centre, out from the chamber's centre along the entry direction
+const PILLAR_RING := 9
+const MIN_Y0 := 14
+const CHANCE := 0.55
+
+const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+const LADDER_FACING := {Vector2i(1, 0): 1, Vector2i(0, 1): 2, Vector2i(-1, 0): 3, Vector2i(0, -1): 0}
+
+const AIR := 0
+const GRASS := 1
+const DIRT := 2
+const STONE := 3
+const COBBLE := 4
+const WATER := 6
+const GRAVEL := 17
+const STONEBRICK := 22
+const PINE_LOG := 27
+const DEAD_BUSH := 34
+const LANTERN := 39
+const CLAY := 42
+const MOSSY_COBBLE := 53
+const LADDER := 62
+const BARROW_SEAL := 84
+const CS := 16
+const CH := 128
+const SEA := 46
+
+var st                      # Structures
+var _mutex := Mutex.new()
+var _cache := {}            # Vector2i region -> Hollow Dictionary ({} = none)
+
+
+func _init(s) -> void:
+	st = s
+
+
+func _r(rx: int, rz: int, k: int) -> float:
+	return st._hf(rx, k, rz, 811)
+
+
+# ───────────────────────── where ─────────────────────────
+
+## the Hollow of a region, or {} (cached, thread-safe)
+func hollow_at(rx: int, rz: int) -> Dictionary:
+	var key := Vector2i(rx, rz)
+	_mutex.lock()
+	var known := _cache.has(key)
+	var h: Dictionary = _cache.get(key, {})
+	_mutex.unlock()
+	if known:
+		return h
+	h = _make(rx, rz)
+	_mutex.lock()
+	if _cache.has(key):
+		h = _cache[key]
+	else:
+		_cache[key] = h
+	_mutex.unlock()
+	return h
+
+
+## every Hollow that reaches the box [x0, x1) x [z0, z1)
+func hollows_near(x0: int, z0: int, x1: int, z1: int) -> Array:
+	var out := []
+	for rz in range(floori(float(z0 - REACH) / REGION), floori(float(z1 + REACH) / REGION) + 1):
+		for rx in range(floori(float(x0 - REACH) / REGION), floori(float(x1 + REACH) / REGION) + 1):
+			var h := hollow_at(rx, rz)
+			if h.is_empty():
+				continue
+			if int(h.x) + REACH > x0 and int(h.x) - REACH < x1 and int(h.z) + REACH > z0 and int(h.z) - REACH < z1:
+				out.append(h)
+	return out
+
+
+## the nearest Hollow's centre within max_dist blocks, or {} (for the Mire Chart and the map maker, later)
+func nearest(x: float, z: float, max_dist := 1200.0) -> Dictionary:
+	var best := {}
+	var bd := max_dist
+	var rx0 := floori((x - max_dist) / REGION)
+	var rz0 := floori((z - max_dist) / REGION)
+	for rz in range(rz0, floori((z + max_dist) / REGION) + 1):
+		for rx in range(rx0, floori((x + max_dist) / REGION) + 1):
+			var h := hollow_at(rx, rz)
+			if h.is_empty():
+				continue
+			var d := Vector2(float(h.x) - x, float(h.z) - z).length()
+			if d < bd:
+				bd = d
+				best = h
+	return best
+
+
+## the cell the Tide holds: the middle of the chamber's lowest layer of air
+static func chamber_centre(h: Dictionary) -> Vector3i:
+	return Vector3i(int(h.x), int(h.y0), int(h.z))
+
+
+## is a block inside a Hollow's chamber air (for the fight: the arena, the boss bar, leaving)?
+static func in_chamber(h: Dictionary, p: Vector3i) -> bool:
+	var dx := p.x - int(h.x)
+	var dz := p.z - int(h.z)
+	return dx * dx + dz * dz <= R * R and p.y >= int(h.y0) and p.y < int(h.y0) + CHAMBER_H
+
+
+func _make(rx: int, rz: int) -> Dictionary:
+	if _r(rx, rz, 1) >= CHANCE:
+		return {}
+	var margin := REACH + 8
+	var x := rx * REGION + margin + int(_r(rx, rz, 2) * (REGION - 2 * margin))
+	var z := rz * REGION + margin + int(_r(rx, rz, 3) * (REGION - 2 * margin))
+	var gen: WorldGen = st.gen
+	var ci := gen.column_info(x, z)
+	var top := int(ci.x)
+	var biome := int(ci.y)
+	if not biome in [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]:
+		return {}
+	if top < SEA + 2 or top > SEA + 18:
+		return {}
+	var dir: Vector2i = DIRS[int(_r(rx, rz, 4) * 4.0) % 4]
+	var sx := x + dir.x * STAIR_U
+	var sz := z + dir.y * STAIR_U
+	# the roof stays covered by COVER blocks under the lowest ground of the chamber's footprint, and the land is flat
+	var low := top
+	var high := top
+	for dz in [-16, -8, 0, 8, 16]:
+		for dx in [-16, -8, 0, 8, 16]:
+			var hh := gen.surface_height(x + dx, z + dz)
+			low = mini(low, hh)
+			high = maxi(high, hh)
+	if high - low > 8:
+		return {}
+	var stair_top := gen.surface_height(sx, sz)
+	if stair_top <= SEA:
+		return {}
+	var y0 := low - COVER - ROOF - CHAMBER_H
+	if y0 < MIN_Y0:
+		return {}
+	for v: Dictionary in st.villages_near(x - 140, z - 140, x + 140, z + 140):
+		if Vector2(float(v.x) - x, float(v.z) - z).length() < 140.0:
+			return {}
+	for b: Dictionary in st.barrows.barrows_near(x - 110, z - 110, x + 110, z + 110):
+		if Vector2(float(b.x) - x, float(b.z) - z).length() < 110.0:
+			return {}
+	# the pool and the dead trees at the surface, beside the shaft head
+	var perp := Vector2i(-dir.y, dir.x)
+	var pool := Vector2i(sx + perp.x * 7, sz + perp.y * 7)
+	var trees: Array[Vector2i] = []
+	for k in 6:
+		var a := TAU * (float(k) + _r(rx, rz, 20 + k) * 0.6) / 6.0
+		var rr := 6.0 + _r(rx, rz, 30 + k) * 2.5
+		var tp := Vector2i(pool.x + roundi(cos(a) * rr), pool.y + roundi(sin(a) * rr))
+		if absi(tp.x - sx) > 3 or absi(tp.y - sz) > 3:     # never in or against the shaft head
+			trees.append(tp)
+	return {"rx": rx, "rz": rz, "x": x, "z": z, "y0": y0, "top": top, "biome": biome, "dir": dir,
+		"stair": Vector2i(sx, sz), "stair_top": stair_top, "pool": pool, "pool_top": gen.surface_height(pool.x, pool.y),
+		"trees": trees}
+
+
+# ───────────────────────── drawing ─────────────────────────
+
+## a mossy wall block for the parts above the water line and the roof
+func _mossy(x: int, y: int, z: int) -> int:
+	var h: float = st._hf(x, y, z, 823)
+	return MOSSY_COBBLE if h < 0.55 else (STONEBRICK if h < 0.7 else COBBLE)
+
+
+## the floor's top layer: silt and old stone
+func _floor_block(x: int, z: int) -> int:
+	var h: float = st._hf(x, 3, z, 827)
+	if h < 0.45: return GRAVEL
+	if h < 0.75: return CLAY
+	return MOSSY_COBBLE
+
+
+## a cell given along the entry direction: u out from the chamber's centre, v across
+func _at(h: Dictionary, u: int, v: int) -> Vector2i:
+	var d: Vector2i = h.dir
+	return Vector2i(int(h.x) + d.x * u - d.y * v, int(h.z) + d.y * u + d.x * v)
+
+
+func _put_uv(c, h: Dictionary, u: int, v: int, y: int, id: int, mt := 0) -> void:
+	var p := _at(h, u, v)
+	c.put(p.x, y, p.y, id, mt)
+
+
+## draws the parts of a Hollow that fall inside the chunk
+func build(h: Dictionary, c) -> void:
+	if not c.near(int(h.x), int(h.z), REACH):
+		return
+	_build_chamber(h, c)
+	_build_stair(h, c)       # before the U-bend: the bend cuts the stair's door into the shaft wall
+	_build_ubend(h, c)
+	_build_surface(h, c)
+
+
+func _build_chamber(h: Dictionary, c) -> void:
+	var cx: int = h.x
+	var cz: int = h.z
+	var y0: int = h.y0
+	var outer := R + WALL
+	var seal_top := y0 + WATER_H          # the wall is sealed up to one layer over the highest water
+	var roof0 := y0 + CHAMBER_H
+	for z in range(maxi(cz - outer, c.z0), mini(cz + outer, c.z0 + CS - 1) + 1):
+		for x in range(maxi(cx - outer, c.x0), mini(cx + outer, c.x0 + CS - 1) + 1):
+			var d2 := (x - cx) * (x - cx) + (z - cz) * (z - cz)
+			if d2 > outer * outer:
+				continue
+			if d2 <= R * R:
+				# inside: stone, the floor, air, the roof
+				for y in range(y0 - 3, y0 - 1):
+					c.put(x, y, z, STONE)
+				c.put(x, y0 - 1, z, _floor_block(x, z))
+				for y in range(y0, roof0):
+					c.put(x, y, z, AIR)
+				for y in range(roof0, roof0 + ROOF):
+					c.put(x, y, z, _mossy(x, y, z))
+			else:
+				# the wall: sealed low, mossy high; the innermost ring marks the three tide lines
+				var inner := d2 <= (R + 1) * (R + 1)
+				for y in range(y0 - 3, roof0 + ROOF):
+					var id := BARROW_SEAL if y <= seal_top else _mossy(x, y, z)
+					if inner and y > y0 and (y - y0) % STAGE == 0 and y - y0 <= WATER_H:
+						id = STONEBRICK if y <= seal_top else id
+					c.put(x, y, z, id)
+	# pillars: eight 3 x 3 columns in a ring, a lantern set in each, facing the middle
+	for k in 8:
+		var a := TAU * float(k) / 8.0 + PI / 8.0
+		var px := cx + roundi(cos(a) * PILLAR_RING)
+		var pz := cz + roundi(sin(a) * PILLAR_RING)
+		if not c.near(px, pz, 2):
+			continue
+		for y in range(y0, roof0):
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					c.put(px + dx, y, pz + dz, _mossy(px + dx, y, pz + dz))
+		var ix := px - signi(px - cx) if absi(px - cx) >= absi(pz - cz) else px
+		var iz := pz - signi(pz - cz) if absi(pz - cz) > absi(px - cx) else pz
+		c.put(ix, y0 + 12, iz, LANTERN)
+	# rubble near the wall: loose cobble to build with if you came without blocks
+	for k in 7:
+		var a := TAU * (float(k) + _r(int(h.rx), int(h.rz), 40 + k)) / 7.0
+		var rx := cx + roundi(cos(a) * (R - 2))
+		var rz := cz + roundi(sin(a) * (R - 2))
+		c.put(rx, y0, rz, COBBLE)
+		if _r(int(h.rx), int(h.rz), 50 + k) < 0.5:
+			c.put(rx + 1, y0, rz, COBBLE)
+			c.put(rx, y0 + 1, rz, MOSSY_COBBLE)
+
+
+## the flooded U-bend from the stair's foot into the chamber, lined with stone so no water finds a cave
+func _build_ubend(h: Dictionary, c) -> void:
+	var y0: int = h.y0
+	var t := y0 - 5                        # the tunnel's floor of water (it is 2 high: t, t + 1)
+	var up_u := R - 1                      # the dry ladder shaft up through the chamber's floor
+	var well_u := STAIR_U - 4              # the flooded well beside the landing
+	# stone lining round the whole bend
+	for u in range(up_u - 1, well_u + 2):
+		for v in range(-1, 3):
+			for y in range(t - 1, y0 - 1):
+				_put_uv(c, h, u, v, y, STONE)
+	# the tunnel (2 wide, 2 high) under the wall, full of water
+	for u in range(up_u, well_u + 1):
+		for v in range(0, 2):
+			for y in range(t, t + 2):
+				_put_uv(c, h, u, v, y, WATER)
+	# the well: water from the tunnel up to the landing's floor
+	for v in range(0, 2):
+		for y in range(t, y0 - 1):
+			_put_uv(c, h, well_u, v, y, WATER)
+	# the dry ladder shaft up into the chamber (water doesn't climb, so it stays dry above the tunnel)
+	var facing: int = LADDER_FACING[h.dir]
+	for y in range(t + 2, y0):
+		_put_uv(c, h, up_u, 0, y, LADDER, facing)
+		_put_uv(c, h, up_u, 1, y, AIR)
+	# the landing between the stair's door and the well: 3 across, 3 high, on a stone floor
+	for u in range(well_u - 1, STAIR_U - 2):
+		for v in range(-1, 3):
+			_put_uv(c, h, u, v, y0 - 1, STONE)
+			for y in range(y0, y0 + 4):
+				var edge := v == -1 or v == 2 or u == well_u - 1 or y == y0 + 3
+				_put_uv(c, h, u, v, y, _mossy(u, y, v) if edge else AIR)
+	for v in range(0, 2):
+		_put_uv(c, h, well_u, v, y0 - 1, WATER)
+	# the stair's door onto the landing
+	for y in range(y0, y0 + 2):
+		_put_uv(c, h, STAIR_U - 2, 0, y, AIR)
+		_put_uv(c, h, STAIR_U - 2, 1, y, AIR)
+	_put_uv(c, h, well_u - 1, 0, y0 + 2, LANTERN)
+	# nothing (rubble) sits on the ladder's way out into the chamber
+	for v in range(0, 2):
+		for y in range(y0, y0 + 2):
+			_put_uv(c, h, up_u, v, y, AIR)
+
+
+func _build_stair(h: Dictionary, c) -> void:
+	var s: Vector2i = h.stair
+	var top: int = h.stair_top
+	var y0: int = h.y0
+	# the Barrows' spiral, in their mossy cobble style
+	st.barrows._spiral(c, s.x, s.y, top, y0, 0, y0 - 1, top - 1, 7, 5)
+	# the last steps beside the door come out, so the way onto the landing is open (a one-block drop at most)
+	for v in range(0, 2):
+		for y in range(y0, y0 + 2):
+			_put_uv(c, h, STAIR_U - 1, v, y, AIR)
+
+
+func _build_surface(h: Dictionary, c) -> void:
+	# a dark pool sunk one block into the ground, over clay
+	var p: Vector2i = h.pool
+	var pt: int = h.pool_top
+	if c.near(p.x, p.y, 4):
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				var d2 := dx * dx + dz * dz
+				if d2 > 9:
+					continue
+				var x := p.x + dx
+				var z := p.y + dz
+				if d2 <= 5:
+					c.put(x, pt - 2, z, CLAY)
+					c.put(x, pt - 1, z, WATER)
+					c.put(x, pt, z, AIR)
+				else:
+					c.put(x, pt - 1, z, CLAY)
+					if st._hf(x, 5, z, 829) < 0.3:
+						c.put(x, pt, z, DEAD_BUSH)
+	# dead trees: bare pine trunks, some broken off short
+	for k in (h.trees as Array).size():
+		var tp: Vector2i = h.trees[k]
+		if not c.near(tp.x, tp.y, 1):
+			continue
+		var gy: int = st.gen.surface_height(tp.x, tp.y)
+		var tall := 3 + int(st._hf(tp.x, 7, tp.y, 831) * 4.0)
+		c.put(tp.x, gy, tp.y, DIRT)
+		for y in range(gy + 1, gy + 1 + tall):
+			c.put(tp.x, y, tp.y, PINE_LOG)
