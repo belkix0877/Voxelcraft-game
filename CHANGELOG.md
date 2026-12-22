@@ -16,6 +16,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - The inventory shows a **live 3D you**: it wears your armour, holds what's in your hand and looks at the pointer. Drag
     to turn it, double-click to face it forward. Beside it: your armour, what a blow with the held item does, and
     whether your Second Wind is ready.
+  - **Map pins**: a waypoint can be a gem, house, pickaxe, chest, danger sign, star, portal or leaf, in any of the eight
+    colours. A new one picks its picture from where you stand (by a portal, bed or chest, or underground); click it in
+    the map's list to change it. The compass and minimap show the same pictures.
 - **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,
