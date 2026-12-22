@@ -134,6 +134,13 @@ void vertex() {
 		VERTEX.z += cos(TIME * 1.3 + world_pos.x * 0.6) * 0.035 * COLOR.a * wave_strength;
 	}
 #endif
+#ifdef WATER_SWELL
+	// the Mire Warden's wave (world.set_swell): only upward faces near the crest, only in a Hollow
+	if (swell.w > 0.0 && murk.z > 0.0 && distance(world_pos.xz, murk.xy) < murk.z) {
+		float wd = dot(world_pos.xz, swell.xy) - swell.z;
+		VERTEX.y += swell.w * exp(-wd * wd * 0.9);
+	}
+#endif
 }
 
 // how much of the sky this point sees, as a light multiplier (1 outdoors, 0 deep underground)

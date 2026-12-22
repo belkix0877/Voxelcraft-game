@@ -1,11 +1,16 @@
 // The water's body, shared by water.gdshader and water_ssr.gdshader (which defines WATER_SSR first).
 // Translucent, rippling surface normal; 9b adds reflections, off by default (reflect_mode 0 = the original water).
+#define WATER_SWELL
+// a Drowned Hollow's water (world.set_murk): centre x, centre z, radius, fading out over 12 blocks; radius 0 = none
+uniform vec3 murk = vec3(0.0);
+// the Mire Warden's wave: direction x and z, where along it the crest is, its height
+uniform vec4 swell = vec4(0.0);
+// light running out through a Hollow's water from its lantern: x, z, how far it has got, strength
+uniform vec4 pulse = vec4(0.0);
 #include "res://world/terrain_common.gdshaderinc"
 
 uniform vec3 deep_color : source_color = vec3(0.12, 0.30, 0.62);
 uniform float opacity = 0.78;
-// a Drowned Hollow's water (world.set_murk): centre x, centre z, radius, fading out over 12 blocks; radius 0 = none
-uniform vec3 murk = vec3(0.0);
 const vec3 MURK_COLOR = vec3(0.120, 0.150, 0.050);
 // 9b water quality (world.set_water_quality): 0 classic, the original look; 1 reflective, the sky's colours
 // (by time of day, rain and dimension) with a Fresnel falloff; 2 mirror, also what's on screen (hills, trees,
@@ -105,6 +110,15 @@ void fragment() {
 	// the engine mirrors the sky in it, so only where the water sees the sky: in caves and flooded halls it shone bright blue
 	SPECULAR = 0.6 * clamp(sky_exposure(), 0.0, 1.0) * (1.0 - 0.7 * mk);
 	EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * 0.8);
+	if (mk > 0.0) {
+		// foam along the wave's crest
+		float wd = dot(p, swell.xy) - swell.z;
+		float foam = swell.w * exp(-wd * wd * 1.6) * (0.6 + 6.0 * abs(g.x));
+		// the pulse: brightest at its running edge, a glow behind it
+		float pd = distance(p, pulse.xy);
+		float lit = pulse.w * (1.0 - smoothstep(pulse.z - 1.5, pulse.z, pd)) * (0.45 + 0.55 * exp(-pow((pulse.z - pd) * 0.35, 2.0)) + 1.2 * (g.x + g.y));
+		EMISSION += (vec3(0.42, 0.46, 0.34) * foam + vec3(0.42, 0.74, 0.30) * max(lit, 0.0)) * mk;
+	}
 	if (reflect_mode > 0 && top) {
 		vec3 r = reflect(-VIEW, NORMAL);
 		// the sky only where the water sees it (not in caves or under a roof)

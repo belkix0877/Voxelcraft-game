@@ -230,6 +230,16 @@ func set_murk(zone: Vector3) -> void:
 	if not _materials.is_empty():
 		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
 
+## light running through a Hollow's water from the Warden's lantern: x, z, how far it has got, strength (0 = none)
+func set_water_glow(g: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("pulse", g)
+
+## a wave crossing a Hollow's water: direction x and z, how far along it the crest is, its height (0 = none)
+func set_swell(w: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("swell", w)
+
 ## the sky's top and horizon colours this frame (main._update_sky, after a dimension's own sky), for the
 ## reflective water; kept while the water is classic, so switching later starts with the right sky
 func set_sky_colors(top: Color, horizon: Color) -> void:

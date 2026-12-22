@@ -122,6 +122,9 @@ func _on_damage_event(d: Dictionary) -> void:
 	# imps, the Tyrant and fireballs set you alight (seconds)
 	if d.has("fire") and not creative() and not dead:
 		_fire_t = maxf(_fire_t, float(d.fire))
+	# the Mire Warden's light and grip take your breath (seconds of it)
+	if d.has("air") and not creative() and not dead:
+		air = maxf(0.0, air - float(d.air))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
 	_thorns(d.get("mob"))
 
