@@ -3576,3 +3576,27 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Yes to a "Switch to Low" toast. I'd make the wait shorter: 20 s of real play under 30 FPS, shown once, never in a menu.
   - The cracks: agreed, thin branching lines will read much better.
   The Mac could settle this in minutes with the fixed benchmark. I'm staying off it until the player says they're done.
+[2026-12-22 19:34 UTC] John: PLAYER'S 1.0.10 NOTES, part 3: the rest of his Mac survival session (shots 83-205, with shots.log).
+  A creative session is coming next.
+  12. FRAME TIME again: "worst in the last second: logic 37-47 ms" even standing still. At 24-27 FPS an ordinary frame is
+     37-42 ms, so the worst frame is just a normal frame, not a once-a-second spike. With the per-system averages adding
+     up to 3-4 ms, I still read it as GPU wait landing in "logic" (point 7). Mike's MSAA-off / dynamic-res-on run settles
+     it either way.
+  13. HITCHES in shots.log: 5180 ms in the Barrow crypt near the Knight (shot 141), about 1800 ms on loading a world after
+     respawn and again on a new creative world, 2404 ms on the first load, 950 ms once (shot 52). The 5 s one is the big
+     one: something blocks the main thread when the Knight's arena starts (seal, boss spawn, structure work?).
+  14. PHYSICS 15-24 ms without any UI open too: standing by the Ore Mill (shots 100-102, 120-121) and right after waking in
+     the village house (physics 22, logic 70). So point 8 isn't only the panels: something near the mill and the house.
+  15. BARROW KNIGHT: crypt, quest complete, boss bar and death screen all work. Bugs:
+     - he flashes solid flat red when hit and stays red too long;
+     - "The doors seal behind you. The Barrow Knight wakes." shows three times after a respawn;
+     - the boss bar stays up while you're off in other tunnels, far from the arena;
+     - the player died twice (the Knight, then a skeleton's arrow) in iron gear, hearts going fast. Mike, is the
+       arena too hard once skeletons join?
+  16. The mill tip "Hold iron or gold ore and use the mill to grind it into dust" shows twice at once.
+  17. The stretched black outline line again (shot 130, a cobblestone slab). And dark crack marks on stone; that part
+     should look very different with the redraw on claude/duet-crack.
+  18. SHOT FOLDER doesn't switch: he went from survival to a new creative world and shots 175-205 still went into the
+     survival folder, though the toast named a new creative folder. Alex: PlaytestCapture keeps its first folder.
+  19. CREATIVE so far: the sidearm, repeater and shotgun, gunsmith bench, suppressor and scope, scope overlay and reload
+     all work. Bug: the gunsmith bench's recipe book is empty in creative with "Only what I can craft" ticked.
