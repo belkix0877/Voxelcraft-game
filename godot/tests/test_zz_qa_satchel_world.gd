@@ -119,7 +119,7 @@ func _run(main: Node) -> String:
 		d.delay = 999.0          # keep the earlier satchel on the floor out of the way
 	inv.slots[3] = _satchel()
 	var before: int = main.drops.count()
-	main.survival.damage(100.0, "qa death", {"raw": true})
+	main.survival.damage(100.0, "You hit the ground too hard.", {"raw": true})   # a fall: no death echo
 	if Game.state != Game.State.DEAD: return "didn't die"
 	if not inv.is_empty(): return "items kept on death"
 	if main.drops.count() <= before: return "death didn't drop the satchel"
@@ -135,4 +135,24 @@ func _run(main: Node) -> String:
 	await _wait_pickup(inv, 400)
 	e = _intact(_find_satchel(inv))
 	if e != "": return "after death and pickup: " + e
-	return ""
+
+	# 4. a fight death: the death echo carries the satchel, through a save, and gives it back whole when beaten
+	if main.get("echo") == null: return ""   # a build without the death echo
+	main.drops.load_data([])
+	inv.clear()
+	inv.slots[3] = _satchel()
+	main.survival.damage(100.0, "A zombie got you.", {"raw": true})
+	if Game.state != Game.State.DEAD: return "didn't die in the fight"
+	if not Game.world_info.has("echo"): return "a fight death left no echo"
+	if not inv.is_empty() or main.drops.count() != 0: return "the echo didn't take everything (%d drops)" % main.drops.count()
+	await _frames(2)   # the save after the echo rises
+	Game.world_info["echo"] = JSON.parse_string(JSON.stringify(Game.world_info["echo"]))   # as world.json gives it back
+	Events.emit_event("respawn_requested", {})
+	await _frames(2)
+	Events.emit_event("mob_killed", {"type": "echo", "by_player": true, "pos": Vector3(b.x + 0.5, b.y, b.z + 0.5)})
+	if Game.world_info.has("echo"): return "the beaten echo is still on record"
+	for d in main.drops.drops:
+		if int(d.stack.id) == _id("SATCHEL"):
+			e = _intact(d.stack)
+			return "" if e == "" else "back from the echo: " + e
+	return "the beaten echo didn't give the satchel back"

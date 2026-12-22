@@ -160,7 +160,7 @@ func test_survival_and_saves() -> String:
 	sv.spawn_point = Vector3(gx + 0.5, gy + 1, gz + 0.5)
 	if sv.world_spawn == Vector3.ZERO: return "no world spawn kept"
 	inv.add(Blocks.PLANKS, 10)
-	sv.damage(100.0, "You hit the ground too hard.", {"raw": true})   # a fall: a fight death would raise your echo instead
+	sv.damage(100.0, "You hit the ground too hard.", {"raw": true})   # a fall: a fight death leaves a death echo instead
 	if Game.state != Game.State.DEAD: return "not dead"
 	if not inv.is_empty(): return "items kept on death"
 	if main.drops.count() < 2: return "death didn't drop items (%d drops)" % main.drops.count()
