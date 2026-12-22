@@ -72,6 +72,32 @@ func test_layout_rules() -> String:
 			if int(b.floors[1].y) < 9 + 10: return "floor 2 too deep to leave room for floor 3"
 	return ""
 
+## killed by the Knight, your death echo waits in the room before the arena (clear of the stair, and out of its own
+## 16-block reach from the arena), never inside it; with no fight on it stays where you fell
+func test_echo_waits_outside_the_arena() -> String:
+	var bm := BarrowManager.new()
+	var err := ""
+	for b: Dictionary in _find(4242, 6):
+		var fl: Dictionary = b.floors[2]
+		var ar: Dictionary = fl.rooms[fl.arena]
+		var died := Vector3(ar.cx + 0.5, fl.y, ar.cz + 0.5)
+		bm._fight = {}
+		if bm.echo_spot(died) != died:
+			err = "moved with no fight on"
+			break
+		bm._fight = {"fl": fl}
+		var at := bm.echo_spot(died)
+		var landing: Dictionary = fl.rooms[fl.entry]
+		if at.x < landing.x0 or at.x > landing.x1 + 1 or at.z < landing.z0 or at.z > landing.z1 + 1:
+			err = "%s isn't in the room before the arena" % at
+			break
+		var gap := Vector2(maxf(absf(at.x - ar.cx) - Barrows.ARENA_HALF, 0.0), maxf(absf(at.z - ar.cz) - Barrows.ARENA_HALF, 0.0)).length()
+		if gap < 10.0:
+			err = "only %.1f blocks from the arena" % gap
+			break
+	bm.free()
+	return err
+
 func test_loot_tables() -> String:
 	for table in [Barrows.LOOT_HALLS, Barrows.LOOT_CRYPTS, Barrows.LOOT_VAULT]:
 		var got := StructureLoot.roll_loot(table, 10, 20, 30, 4242)

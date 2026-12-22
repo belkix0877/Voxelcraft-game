@@ -87,6 +87,10 @@ class Proxy:
 	var aim := 0.0         # 0..1: raising a gun to aim, or drawing a bow (arms come up to the eye line)
 	var aim_pitch := 0.0   # where the eyes point (radians, + up), so the arms follow it while aiming
 
+## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie
+## across the body at a low ready, muzzle forward, down and to the left; a pistol points ahead and down
+const TP_CARRY_LONG := Vector2(0.75, 0.3)     # turned left, tipped down (radians)
+const TP_CARRY_PISTOL := Vector2(0.1, 0.5)
 const TP_GUN_BASE := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, PI), Vector3(0, -0.56, 0.02))
 
 var hide_fp := false           # F1 (hide interface) also hides the first-person arm and item, for clean screenshots
@@ -664,3 +668,17 @@ func _pose_body(dt: float) -> void:
 	_proxy.aim_pitch = player.pitch
 	# (the gun lies along the arm in the fist, so raising the arm points the barrel where you aim)
 	_body.animate(_proxy, dt)
+	_pose_carried_gun()
+
+## the gun in the body's hand: carried (TP_CARRY_*) until you aim, then along the arm, which points where you look
+func _pose_carried_gun() -> void:
+	if _tp_gun == null or not is_instance_valid(_tp_gun):
+		return
+	var aimed := clampf((_proxy.aim - 0.35) / 0.65, 0.0, 1.0)
+	var arm := _body.skel.get_bone_global_pose(_tp_attach.bone_idx).basis.get_rotation_quaternion()
+	var c := TP_CARRY_PISTOL if _gun_id == int(Data.item_ids.get("SIDEARM", 0)) else TP_CARRY_LONG
+	# the barrel along +z, upright (what TP_GUN_BASE gives on an arm held straight out), then turned and tipped
+	var ahead := Quaternion(Vector3.RIGHT, -PI * 0.5) * TP_GUN_BASE.basis.get_rotation_quaternion()
+	var carried := arm.inverse() * (Quaternion(Vector3.UP, c.x) * Quaternion(Vector3.RIGHT, c.y) * ahead)
+	var q := carried.slerp(TP_GUN_BASE.basis.get_rotation_quaternion(), aimed)
+	_tp_gun.transform = Transform3D(Basis(q), TP_GUN_BASE.origin)

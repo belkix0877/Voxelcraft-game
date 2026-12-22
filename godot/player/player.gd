@@ -12,6 +12,7 @@ const STEP_UP := 0.6             # highest ledge walked up without jumping (a sl
 var world: VoxelWorld
 var camera: Camera3D
 var _prev_pos := Vector3.ZERO   # where the current physics tick started (view_pos)
+var _cross := Vector2(INF, INF)   # where the crosshair was last put (crosshair_at)
 const VIEW_SNAP := 3.0          # blocks in one tick: more is a teleport, drawn at once
 var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
@@ -23,6 +24,8 @@ var board := {}
 var skate_score := 0
 const TRICK_POINTS := {"Kickflip": 100, "360 Shuvit": 120, "Grab": 60}
 const VIEW_DISTANCE := 4.0
+const SHOULDER := 0.6            # behind you, the camera sits this far to the right, so you don't stand on your own aim
+const AIM_FAR := 64.0            # how far ahead the behind-view crosshair looks for what you'd hit
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
@@ -96,6 +99,22 @@ func view_pos(frac := -1.0) -> Vector3:
 	if frac < 0.0:
 		frac = Engine.get_physics_interpolation_fraction()
 	return _prev_pos.lerp(position, clampf(frac, 0.0, 1.0))
+
+## where the crosshair belongs on screen, as a share of it (0.5, 0.5 is the middle). You aim from your eyes: in first
+## person that's the middle, but the camera behind you stands to one side, so there it's drawn over what your aim
+## line meets. In the front view you're looking at yourself and there's nothing to aim at: (-1, -1), no crosshair.
+func crosshair_at() -> Vector2:
+	if view_mode == 0 or world == null:
+		return Vector2(0.5, 0.5)
+	if view_mode == 2:
+		return Vector2(-1, -1)
+	var eye := global_position + (view_pos() - position) + Vector3(0, _eye_smooth, 0)
+	var dir := look_dir()
+	var hit := world.raycast(eye, dir, AIM_FAR)
+	var at := eye + dir * (AIM_FAR if hit.is_empty() else float(hit.dist))
+	if camera.is_position_behind(at):
+		return Vector2(0.5, 0.5)
+	return camera.unproject_position(at) / camera.get_viewport().get_visible_rect().size
 
 func spawn_at(p: Vector3) -> void:
 	position = p
@@ -327,9 +346,14 @@ func _process(dt: float) -> void:
 		var eye := global_position + drawn + Vector3(0, _eye_smooth, 0)
 		var dir := look_dir()
 		var away := -dir if view_mode == 1 else dir
-		var hit := world.raycast(eye, away, VIEW_DISTANCE + 0.3)
-		var dist := VIEW_DISTANCE if hit.is_empty() else maxf(0.3, float(hit.dist) - 0.3)
-		camera.global_position = eye + away * dist
+		var to_cam := away * VIEW_DISTANCE
+		if view_mode == 1:
+			to_cam += Vector3(cos(yaw), 0.0, -sin(yaw)) * SHOULDER   # over the right shoulder
+		var full := to_cam.length()
+		to_cam /= full
+		var hit := world.raycast(eye, to_cam, full + 0.3)
+		var dist := full if hit.is_empty() else maxf(0.3, float(hit.dist) - 0.3)
+		camera.global_position = eye + to_cam * dist
 		if view_mode == 2:
 			camera.rotation = Vector3(-pitch, yaw + PI, 0)
 	# hits, gunfire, explosions, roars and thunder shake the view a little (not with view bobbing off)
@@ -339,6 +363,10 @@ func _process(dt: float) -> void:
 		camera.global_position += camera.global_basis * Vector3(sk.z, sk.w, 0.0)
 	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if (sprinting or (not board.is_empty() and float(board.speed) > 7.0)) else 1.0) * zoom
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
+	var cross := crosshair_at()
+	if cross != _cross:
+		_cross = cross
+		Events.emit_event("crosshair", {"at": cross})
 
 # ── collision ──
 func _box_hits(p: Vector3) -> Array:
