@@ -60,8 +60,11 @@ threats:
 Barrow Knight has fallen; it bursts out of the undergrowth 8-14 blocks away. Once village tiers exist, the horn's
 recipe or the call moves behind the Village tier as planned (a "Thornback rumour" at the bell).
 **When it falls:** the meadow around it bursts into bloom (flowers and tall grass on open grass, nearest first).
-**Drops:** 2 Boar Tusks (for Thornhide gear, next), leather and pork. Thornhide (light armour that doesn't slow
-sprinting) and bramble seeds (a hedge that slows mobs) come in the next step.
+**Drops:** 2 Boar Tusks, leather and pork.
+**Thornhide armour** (built): four pieces from leather and Boar Tusks (6 tusks for the set, so about three hunts),
+13 armour points for the set (just under iron's 15), and thorns: a creature that strikes you in melee takes 0.5
+back per piece worn (2 for the set). Grooved bark with moss and red thorns on the worn model and the icons.
+Bramble seeds (a hedge that slows mobs) are the next step.
 
 ### Mire Warden (late game, new)
 

@@ -163,7 +163,7 @@ func tick(dt: float, c: Ctx) -> void:
 			walking = true
 			if not _hit_player and c.can_target and dist < 1.6 and absf(c.feet.y - body.pos.y) < 2.0:
 				_hit_player = true
-				Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * 1.1 * c.dmul, "cause": "The Thornback ran you down.", "from": body.pos})
+				Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * 1.1 * c.dmul, "cause": "The Thornback ran you down.", "from": body.pos, "mob": self})
 				c.player.knockback(Vector3(charge_dir.x, 0, charge_dir.y) * 12.0, 7.0)
 				charge_cd = 6.0
 				_mode("walk")
@@ -246,7 +246,7 @@ func _gore(c: Ctx, to: Vector2, dist: float) -> void:
 		return
 	if dist > 0.6 and absf(angle_difference(atan2(to.x, to.y), yaw)) > GORE_ARC:
 		return
-	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * c.dmul, "cause": death_cause(), "from": body.pos})
+	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * c.dmul, "cause": death_cause(), "from": body.pos, "mob": self})
 	var away := to.normalized() if dist > 0.01 else Vector2(sin(yaw), cos(yaw))
 	c.player.knockback(Vector3(away.x, 0, away.y) * 7.0, 8.0)
 

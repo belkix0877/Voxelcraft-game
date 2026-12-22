@@ -3,7 +3,8 @@ extends RefCounted
 ## (stand still and it runs you down; step aside and it skids to a stop, winded and open to harder blows), the
 ## bramble ring (on the band hurts, inside or outside is safe, it withers), shedding its bark at half health (plates
 ## hidden, every blow then staggers it), the Bramble Horn (Overworld only, after the Knight, one at a time, used up),
-## and the meadow blooming when it falls. Same raised stone platform as test_echo.gd.
+## the meadow blooming when it falls, and Thornhide armour from its tusks (four pieces whose thorns prick a creature
+## that strikes you). Same raised stone platform as test_echo.gd.
 
 const DT := 1.0 / 60.0
 const R := 14
@@ -259,6 +260,49 @@ func test_meadow_blooms_when_it_falls() -> String:
 	for z in range(c.z - 1, c.z + 2):
 		for x in range(c.x - 1, c.x + 2):
 			if world.get_block(x, c.y + 1, z) != Blocks.AIR: return "a plant grew on stone"
+	return ""
+
+func test_thornhide_data() -> String:
+	var ids: Dictionary = Data.item_ids
+	var made := {}
+	for key in ["THORNHIDE_HELMET", "THORNHIDE_CHESTPLATE", "THORNHIDE_LEGGINGS", "THORNHIDE_BOOTS"]:
+		var id := int(ids.get(key, 0))
+		if id == 0: return "no %s" % key
+		var a: Dictionary = Items.info(id).get("armor", {})
+		if int(a.get("mat", -1)) != 4: return "%s isn't Thornhide (mat 4)" % key
+		made[id] = false
+	for r in Data.recipes:
+		if made.has(int(r.out[0])):
+			if not r.key.values().has(int(ids.BOAR_TUSK)): return "a Thornhide recipe without a tusk"
+			made[int(r.out[0])] = true
+	for id in made:
+		if not made[id]: return "no recipe for %d" % id
+	var armor: Array = MobModel.characters().armor
+	if armor.size() < 5 or (armor[4] as Array).size() != 4: return "no worn look for Thornhide"
+	return ""
+
+func test_thornhide_pricks_attackers() -> String:
+	_reset()
+	var inv := Inventory.new()
+	var sv := Survival.new()
+	sv.setup(player, inv)
+	var z := mm.spawn("zombie", _at(1.2, 0))
+	if z == null: return "no zombie"
+	_run(0.05)
+	var hp0: float = z.hp
+	mm.melee(z)                                    # bare: nothing comes back
+	if absf(z.hp - hp0) > 0.001: return "no armour, but the zombie got hurt"
+	for i in 4:
+		var id := 206 + i
+		inv.armor[i] = Items.mk_stack(id, 1, 200)
+	sv.health = Survival.MAX_HEALTH
+	mm.melee(z)
+	var lost := hp0 - z.hp
+	Events.off("player_damage", sv._on_damage_event)
+	Events.off("player_landed", sv._on_landed)
+	Events.off("respawn_requested", sv._on_respawn)
+	sv.free()
+	if absf(lost - 4 * Survival.THORNS_PER_PIECE) > 0.05: return "a full set pricked it for %.2f" % lost
 	return ""
 
 func _plants(r: int) -> int:

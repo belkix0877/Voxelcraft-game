@@ -7,6 +7,8 @@
 //   246 Second Wind  a teardrop charm on a cord with a white spiral of breath inside
 //   247 Bramble Horn a curled bone horn bound with a thorny bramble cord
 //   248 Boar Tusk    a heavy curved ivory tusk, darker at the root
+//   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
+//                    repainted as grooved bark with moss and red-brown thorns along the top
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -149,7 +151,39 @@ function boarTusk() {
   return outline(c, [70, 56, 40, 255]);
 }
 
-const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk };
+// repaints a leather armour icon (same silhouette and light) as Thornhide: bark, moss, thorns
+function thornhideFrom(src) {
+  return () => {
+    const c = canvas(), cx = (src % 16) * 64 + 16, cy = Math.floor(src / 16) * 64 + 16;
+    const bark = [118, 86, 56], moss = [78, 106, 52], thorn = [178, 82, 66];
+    let sum = 0, n = 0;
+    const lum = (i) => 0.3 * img.px[i] + 0.59 * img.px[i + 1] + 0.11 * img.px[i + 2];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const i = at(cx + x, cy + y); if (img.px[i + 3] > 0) { sum += lum(i); n++; } }
+    const avg = sum / Math.max(1, n);
+    let top = 32;
+    for (let y = 0; y < 32 && top === 32; y++) for (let x = 0; x < 32; x++) if (img.px[at(cx + x, cy + y) + 3] > 0) { top = y; break; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const i = at(cx + x, cy + y);
+      if (img.px[i + 3] === 0) continue;
+      const k = Math.min(1.5, lum(i) / avg);
+      let base = bark;
+      const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+      if (k > 0.7 && ((x >> 2) * 2 + (y >> 2) * 3) % 5 === 0 && (h % 5) !== 0) base = moss;   // moss in patches
+      if (k > 0.6 && x % 4 === 1) base = mix(base, [70, 50, 32], 0.35);                     // bark grooves
+      let col = base.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+      c[y][x] = [...col, img.px[i + 3]];
+    }
+    // thorns poking up from the top edge
+    for (let x = 1; x < 31; x++) {
+      if (x % 5 !== 2) continue;
+      for (let y = 0; y < 32; y++) if (c[y][x] && y <= top + 1) { if (y > 1 && !c[y - 1][x]) { c[y - 1][x] = [...thorn, 255]; if (y > 2) c[y - 2][x] = [...mix(thorn, [230, 160, 130], 0.4), 255]; } break; }
+    }
+    return c;
+  };
+}
+
+const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+  249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196) };
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;

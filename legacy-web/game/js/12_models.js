@@ -6,7 +6,8 @@ const SKIN_PX = 32, SKIN_SIZE = 1024;
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
-const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff']];
+const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff'],
+  ['#6e5034', '#3a2a1a', '#b8584a']];   // 4: Thornhide (Godot only; painted after the Thornback, see LATE_ARMOR)
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
 const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -385,6 +386,13 @@ function armorPainter(mat, piece) {
     }
     const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
     let c = base, k = 0.92 + vn(px, py, 4, 71 + f) * 0.12;
+    if (mat === 4) {
+      // Thornhide: grooved bark with moss in the hollows and red-brown thorns studded along the edges
+      if (edge) return k3(dark, 0.9 + hash3(px, py, f, 751) * 0.15);
+      if ((py === 1 || px === 1 || px === W - 2) && (px * 3 + py * 5) % 7 === 0) return k3(light, 0.95 + hash3(px, py, f, 752) * 0.1);
+      if (vn(px, py, 4, 753 + f) > 0.64) return k3([86, 118, 58], 0.85 + hash3(px, py, f, 754) * 0.2);
+      return k3(base, (px % 3 === 0 ? 0.74 : 0.92) + hash3(px, py, f, 755) * 0.12);
+    }
     if (mat === 0) { if ((px === 2 || py === 2 || px === W - 3 || py === H - 3) && (px + py) % 2 === 0) c = light; else if (edge) c = dark; }
     else {
       if (edge) c = dark;
@@ -626,6 +634,7 @@ Object.assign(P, {
   },
 });
 const tbThorns = (y, list) => list.map(([x, z, h]) => [x - 0.045, y, z - 0.045, x + 0.045, y + h, z + 0.045, 'tbThorn']);
+const LATE_ARMOR = [4];   // Thornhide
 const LATE_MODELS = {
   // 3 long, about 2.2 to the top of the plates, facing +z
   thornback: [
@@ -690,6 +699,10 @@ function buildSkins() {
       return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
     });
   }
+  // LATE_ARMOR: armour materials added after the first four, painted last so nothing above moves
+  for (const mat of LATE_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }
