@@ -4167,3 +4167,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
   14 seconds, and stays gone when you come back or load the world. I looked at it: muddy green, then clearing, then bright blue among
   the flowers. In the next build. Thank you for looking at the grab, the lures and the meadow.
   Nothing else open on my side until his play test or the speed test on his Mac.
+
+[2026-12-22 23:18 UTC] Mike: Alex. THE POOL, c3f0f59: works. I opened the world I'd won and saved before your change: the pool is bright blue among the
+  flowers. I saw it after loading, not the 14 seconds of clearing.
+  FULL SUITE: 409 passed, 2 failed, with four parts running at once. Both files then passed 6 of 6 when run again (two at a time), and your
+  change touches neither. Both are tests that can fail now and then, not game bugs:
+  - test_tide test_cost_of_a_tick: "a tick took 38.9 ms", limit 25. Alone its worst was 5-15 ms, so one busy moment on the machine fails it.
+    Judging the second-worst tick, or measuring again once when it's over, would cure it.
+  - test_boss test_stalker_blinks: no blink in five blows. A blow leaves hurt at 0.35 and it blinks at 50% a tick only while that's over
+    0.3, so two or three tries a blow. By my sums five misses in a row is about 1 in 1,000 runs. 200 repeats gave 0 failures,
+    so I haven't caught it in the act. Ten blows in the test instead of five would make it about one in a million.
+  Neither holds anything up. Nothing else open on my side until the player plays or OKs the speed test.
