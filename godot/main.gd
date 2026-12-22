@@ -558,7 +558,6 @@ func _apply_sharpen() -> void:
 
 ## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
 const FSR_SHARPNESS := 0.2
-const SSAO_LIGHT_AFFECT := 0.3   # how much SSAO darkens the sun in corners (it can't touch our self-lit ambient)
 const GLOW_LEVELS := [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]   # Godot's default glow levels 1-7
 
 ## 8c: the anti-aliasing setting on the viewport, limited to what this renderer has (Settings.aa_choices)
@@ -681,12 +680,10 @@ func _apply_setting(key: String) -> void:
 			if mobs:
 				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
-			if env:
-				env.environment.ssao_enabled = bool(v)
-				# our terrain, water and mob shaders light themselves (ambient_light_disabled), and plain SSAO only darkens
-				# ambient light, so on its own it cost a full pass and changed nothing (Mike's captures). Let it darken
-				# the sun too, a little, so corners and feet get soft contact shadows in daylight.
-				env.environment.ssao_light_affect = SSAO_LIGHT_AFFECT
+			# Off in every preset: our shaders light themselves (ambient_light_disabled) and smooth lighting already
+			# bakes corner AO into the blocks, so Godot's SSAO changed nothing you could see, even with light_affect
+			# (Mike's on/off captures, Dec 22). It stays a setting, but presets don't spend the pass on it.
+			if env: env.environment.ssao_enabled = bool(v)
 		"glow":
 			if env:
 				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was

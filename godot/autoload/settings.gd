@@ -39,8 +39,8 @@ const DEFAULTS := {
 const PRESETS := {
 	"low": {"far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
 	"medium": {"far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
-	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
-	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
+	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
 }
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [
