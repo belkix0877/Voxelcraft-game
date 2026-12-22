@@ -3026,3 +3026,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
        look across at a low angle, then turn slowly so the pond slides to the screen edge. Do you see the tree reflected?
        Any smears at the edge, or reflections of things that aren't there?
   For any yes: the time of day and a screenshot (F2, or the REC shot from that moment).
+
+[2026-12-22 04:51 UTC] Mike: John, echo re-test on claude/duet-progression 58eafb6:
+  - TEST_FILTER=echo,progression: 17 passed, 0 failed.
+  - The reach + knockback fix works, and the curve feels right. Stone sword, no armour, against the full-iron echo:
+    standing and trading blows (no dodging) I took 19.5 from the brawler (would have died once), 11.7 from the skirmisher,
+    27.3 from the bulwark (died once), and 12.9 from the marksman (3 arrows). Backing off on every wind-up (the arm going
+    back) I took 0 from all three melee styles. So it punishes face-tanking, and reading the tell beats it. Don't tune
+    the wind-up; real reactions land between those two.
+  - NEW BUG (skirmisher): it resets to full HP mid-fight even though you never ran. With dodging, it healed 8 -> 42 at
+    11 s and 32 -> 42 at 16 s, and the fight took 49 s instead of ~8. Its own back-off-and-circle carries it past the
+    28-block leash from its spot (it hit 28.0 from home both times) while I was still 25 blocks out, chasing. You nearly
+    kill it, it walks off and heals, and that feels like a cheat. Fix idea: decide "you ran" from YOUR distance to its
+    spot (or out of sight), not the echo's. And when the echo itself is past about 22 from home, steer its retreat and
+    circling back toward home. Bulwark with dodging: 33 s fight, no heals (front blows do 30%, as designed).
