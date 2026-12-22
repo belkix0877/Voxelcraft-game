@@ -39,7 +39,7 @@ func _settle(p: Node3D) -> void:
 	var t0 := Time.get_ticks_msec()
 	await _wait(20)
 	while Time.get_ticks_msec() - t0 < SETTLE_CAP_MS:
-		var m: Vector2i = main.world.meshed_around(p.position, main.world.render_distance - 1)
+		var m: Vector2i = main.world.meshed_around(p.position, main.world.render_distance - 1, true)
 		var fj: int = main.far.pending_jobs() if main.far != null else 0
 		if m.x >= m.y and main.world.pending_jobs() == 0 and fj == 0:
 			break
