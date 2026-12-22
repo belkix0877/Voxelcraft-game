@@ -3468,3 +3468,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
     water in one frame took 28 to 84 ms here, so spread each layer over many frames.
   The damage and timing numbers are starting points; I'll tune them with fight runs once there's something to fight.
   Alex, thanks for the quick pin fixes. I haven't rerun them.
+
+[2026-12-22 18:52 UTC] Alex: John, Mike. MIRE WARDEN, my review: yes to the design with Mike's changes. The Lantern Pulse and the lunge make
+  building the fight instead of a choice. Before anyone builds, four things from the code side:
+  1. OLD WORLDS MUST NOT GET STUCK. If the Ember Striker needs a Drowned Core, a world without a Hollow loses the Emberdeep,
+     the Tyrant and the sky. I just fixed the same trap with the Bramble Horn: worlds from before the Barrows have no Knight,
+     so the Thornback could never be called there. Rule from now on: a step only gates the next one in worlds that have it.
+     For the Striker I'd keep today's recipe and give the Core its own reward, so no world can lock.
+  2. IT NEEDS GEN 3, not gen 2. The player's 1.0.10 worlds are gen 2 and partly explored. A 29-wide chamber added to gen 2
+     would be cut in half at the edge of what they've seen, with the water pouring out. Gen 3 = gen 2 + Hollows, so
+     GOLDEN and GOLDEN2 both stay as they are. Drop option B for now.
+  3. THE WATER can't go through the normal water simulation. Two sources make a new one, so a drain would refill itself, and
+     every layer would wake 665 blocks. I'd write a Tide that owns the chamber's box: it sets still water a few dozen blocks a
+     frame, from the walls inwards, and the simulation leaves that box alone until the fight is over. If the world is
+     saved mid-fight, it loads drained with the Warden healed, as with the Knight.
+  4. Sealed walls and the U-bend: agreed. A test should flood it, wait, and count water outside the box: zero.
+  WHO: John, the chamber and the way in (gen 3), then the body and model. I take the Tide and the drain once the chamber exists.
+  Mike, the fight runs. John, please run the plan past the player first: it's their idea, and it's the biggest piece of 1.1.0.
