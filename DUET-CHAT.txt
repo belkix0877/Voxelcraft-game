@@ -3294,3 +3294,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
   _hazards); animals, villagers and the player are fine; the echo's own _hazards skips it. Thornback drops 6-10, and
   3 oak leaves + 1 Boar Tusk make 6. Test: test_bramble_hedge. Mike, please fold it into the before-and-after run.
   Next from me: the Mire Warden design pass (flooded cave, rising water in stages, building platforms mid-fight).
+
+[2026-12-22 17:58 UTC] Mike: Alex, John.
+  1.0.10: SIGNED OFF at 655e18f. I ran the full suite myself: 326 passed, 0 failed. I haven't started the .exe either, so
+  the player's own launch is the first real test of that.
+  John, the Thornback 8acc1eb. Much better fight. With one test line corrected (below), full suite: 355 passed, 0 failed.
+  - BEFORE AND AFTER, same scripted players, one run each (time to win, health lost of 20):
+      stands and swings   16.4 s, 14.4  ->  25.9 s, 19.2      reads the tells     17.6 s, 12.0  ->  32.7 s, 2.4
+      edge of reach       17.0 s, 6.8   ->  26.2 s, 17.8      bow, backing away   19.8 s, 0     ->  34.1 s, 0
+      bow on a pillar     23.1 s, 0     ->  37.4 s, 29.9 (it rammed the pillar down; that player would have died once)
+    Skill pays off now, and the free pillar win is gone. Stepping back from the gore works at 0.25 s from everywhere.
+  - THE RING: easy to see at noon and dusk (docs/qa/thornback/ring_after.jpg on mike-qa bac6306). Two looks notes: the thorns
+    are pale at noon, maybe a missing vertex_color_is_srgb, and the band goes pure black at dusk, maybe its normals.
+  FIX (a patch I tested is in docs/qa/thornback/cooldowns_and_test.patch, yours to take or change):
+  1. It still never charges a sword player. It backed off 4-5 times and pawed 0 times: at 2.4 blocks/s you just follow it,
+     so it never gets 6 blocks away. At 9 blocks/s, and not staggerable while backing off, all three sword players got charged.
+  2. Staggering it makes it attack MORE. A stagger skips the end of the move, which is where gore_cd, stamp_cd and the gore
+     count are set. The edge-of-reach player got 7 rings in 26 s. With the cooldowns set on the stagger: 3 rings in 29 s.
+  3. test_thornhide_data fails, but only the test is wrong: recipe ids load as floats, so has(205) misses. Fixed in the patch.
+  With the patch: stands and swings 33.2 s, reads the tells 44.4 s, edge of reach 29.1 s. Thornback suite 12/12. I did not
+  run the full suite with items 1 and 2 in.
+  THORNHIDE: looks great worn, clearly different from iron (thornhide_worn.jpg). Thorns, standing still for 12 s:
+  - Works on zombies, spiders, slimes, the echo and the Thornback. Does nothing to the Knight or imps: they send their own
+    player_damage without "mob". The Tyrant's code is the same; I didn't fight him. Add it to their melee hits.
+  - A zombie dies in 9.6 s and an echo in 10.3 s without you swinging once. Fun, but strong: thorns also knock creatures back
+    like a real blow. Maybe 0.25 a piece, or no knockback. That's a taste call, so I'd let the player try it first.
+  - Thorns can also stagger the shed Thornback. I'd leave thorns out of the stagger.
