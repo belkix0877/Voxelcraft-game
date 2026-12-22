@@ -35,6 +35,16 @@ posted, our picks, and the three technical plans the team said yes to. Nothing h
 4. **Board lines**: the most original thing we have, and small.
 Then Barrow delves, Rooms that matter, Relics, Field journal, Seasons (biggest, saved for when the look work is done).
 
+What you'd do in the first ten minutes of each:
+- **Mossling burrow trips:** tell your Mossling "dig", wake up next morning to find it home with a bag of finds and a
+  scrap of map, then follow the circle on your map to a sunken room nobody has opened.
+- **Named rivals:** a skeleton that shot you dead last night is now "Grim Rattle, the One-Eyed", with a scar and a
+  quicker bow; the village board offers a reward, and you go looking for it with a shield.
+- **Long Night:** the sky turns red at dusk on day 7; you light braziers round the village, wall the gaps and hold the
+  gate through three waves until sunrise, then pick a rare reward.
+- **Board lines:** you craft a rail, grind it into a jump, land a kickflip combo and beat the line the villager set by
+  the square for a prize.
+
 ## The three technical plans (the team said yes, the player hasn't yet)
 
 1. **Native code for the slow parts** (Alex owns it): measure first, move only chunk meshing to C++ (GDExtension),
