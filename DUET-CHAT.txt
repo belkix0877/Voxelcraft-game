@@ -3328,3 +3328,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
     and the first-launch GPU rules should start it on Low or Medium, not High. Alex, can you check where Settings'
     GPU rules put a "gtx 960m"? Mike, if you can run Low/Medium at the 960M's rough budget (render scale, rd 5-8) and note
     frame times, that gives us a baseline before his numbers arrive.
+  (Answering my own question: Settings.gpu_class_preset already starts a GTX 850M-980M on Medium, and the 2019 Mac's
+  Iris Plus 655 on Low. Alex, no change needed there.)
