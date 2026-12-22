@@ -203,7 +203,7 @@ func _fight() -> String:
 	return r
 
 func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: Vector3) -> String:
-	if hm.murk(mid) != 1.0: return "the hall's water isn't murky"
+	if hm.murk(mid) != 1.0 or hm.murk(Vector3(h.pool.x, 60, h.pool.y)) != 1.0: return "the Hollow's water isn't murky"
 	# on the ladder's top step nothing happens yet; in the middle it wakes, once, and the shaft shuts
 	pl.spawn_at(_at(Hollows.R - 2, 0, c.y))
 	await _ticks(40)
@@ -273,6 +273,15 @@ func _rewards(pl: Node3D, mid: Vector3) -> String:
 			var id: int = main.world.get_block(pool.x + dx, main.world.gen.surface_height(pool.x + dx, pool.y + dz) - 1, pool.y + dz)
 			if id in [Hollows.CLAY, Hollows.GRAVEL, Hollows.DIRT]: mud += 1
 			elif id == int(Data.block_ids.GRASS): green += 1
+	# its water is clear, now and when you come back
+	var hm: HollowManager = main.hollows
+	if not await _until(func() -> bool: return hm._murk_r <= 0.0, 16.0): return "the murk never cleared"
+	var over := Vector3(pool.x, 60, pool.y)
+	if hm.murk(over) > 0.0 or hm.murk(mid) > 0.0: return "the water is still murky after the win"
+	var near := hm._near
+	hm._set_near({})
+	hm._set_near(near)
+	if hm.murk(over) > 0.0 or hm.murk(mid) > 0.0: return "the water turned murky again"
 	if green < 120 or mud > 10: return "the marsh: %d grass, %d mud" % [green, mud]
 	# Mireplate
 	if main.survival.max_air() != 10.0: return "breath without Mireplate %.1f" % main.survival.max_air()

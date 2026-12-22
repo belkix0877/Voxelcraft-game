@@ -21,7 +21,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     weakens, three times, so you build to stay dry. Its lantern is your warning: it brightens before the pulse that
     burns everything wet, and goes dark before it lets its drifting lights out. It lunges at your platform (step aside
     and hit it while it hangs there), drags you under, sends a wave across the hall and knocks down towers. When the
-    Thornback falls, your journal and map point to the nearest one. Beat it and the marsh above turns to meadow.
+    Thornback falls, your journal and map point to the nearest one. Beat it and the marsh above turns to meadow, and
+    its brown water runs clear.
   - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
     monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
     four you see far under water.

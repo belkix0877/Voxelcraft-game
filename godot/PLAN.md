@@ -586,7 +586,8 @@ Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and th
 (Voxelcraft-1.1.0-playtest2-*.zip, from 4efaf82, 409 tests, sent Dec 22) has all of it; a new Survival world named "boss test" with
 seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test. Mike's fight run is done (passed).
 Since that build (in the next one): the freeze on graphics changes has an "Applying graphics…" card (ui/graphics_change.gd: the driver
-rebuilds every shader per new combination, 3-8 s on software Vulkan), and the death screen's long tips wrap. Next from Alex: shadows
+rebuilds every shader per new combination, 3-8 s on software Vulkan), the death screen's long tips wrap, and a beaten Hollow's water
+runs clear (HollowManager._murk_r). Next from Alex: shadows
 on the Mac after Mike's numbers. After 1.1.0: docs/design/PLAN-AFTER-1.1.md, once the player has chosen.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
 1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits

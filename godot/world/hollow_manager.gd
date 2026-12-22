@@ -17,6 +17,7 @@ const TELL := 1.5
 const RISE := 6.0
 const DRAIN := 8.0
 const RESET_DRAIN := 1.5
+const CLEARS_IN := 14.0             # seconds for the murk to go once the Warden is beaten
 const RUBBLE := 8                   # cobble that falls beside you after each tide
 
 var main: Node
@@ -27,6 +28,7 @@ var stage := 0                      # tides called so far in this fight
 var _fight := {}                    # {key, h, boss}
 var _tell := -1.0                   # seconds until the called tide starts to rise
 var _near := {}                     # the Hollow you're near
+var _murk_r := 0.0                  # how far its murky water reaches from the middle of the hall; 0 once its Warden is beaten
 var _tidied := {}                   # key -> true: looked over since you came near
 var _open_after: Dictionary = {}    # the Hollow whose shaft opens once the water is gone
 var _peace_told := false
@@ -63,9 +65,9 @@ func fighting() -> bool:
 
 ## how murky the water is at a place, 0..1 (the shader has the same circle)
 func murk(p: Vector3) -> float:
-	if _near.is_empty():
+	if _near.is_empty() or _murk_r <= 0.0:
 		return 0.0
-	return 1.0 - smoothstep(float(Hollows.REACH), Hollows.REACH + VoxelWorld.MURK_FADE, Vector2(p.x - int(_near.x), p.z - int(_near.z)).length())
+	return 1.0 - smoothstep(_murk_r, _murk_r + VoxelWorld.MURK_FADE, Vector2(p.x - int(_near.x), p.z - int(_near.z)).length())
 
 
 func _process(dt: float) -> void:
@@ -77,6 +79,10 @@ func _process(dt: float) -> void:
 		_look(main.player.global_position)
 	if fighting():
 		_run(dt, main.player.global_position)
+	elif _murk_r > 0.0 and down.has(key_of(_near)):
+		# beaten: the murk draws back from the pool toward the hall, and every bit of its water is clear for good
+		_murk_r = maxf(0.0, _murk_r - dt * Hollows.REACH / CLEARS_IN)
+		_show_murk()
 
 
 func _look(p: Vector3) -> void:
@@ -112,7 +118,12 @@ func _set_near(h: Dictionary) -> void:
 		return
 	_near = h
 	_tidied.clear()
-	main.world.set_murk(Vector3.ZERO if h.is_empty() else Vector3(int(h.x) + 0.5, int(h.z) + 0.5, Hollows.REACH))
+	_murk_r = 0.0 if h.is_empty() or down.has(key_of(h)) else float(Hollows.REACH)
+	_show_murk()
+
+
+func _show_murk() -> void:
+	main.world.set_murk(Vector3.ZERO if _murk_r <= 0.0 else Vector3(int(_near.x) + 0.5, int(_near.z) + 0.5, _murk_r))
 
 
 ## every chunk under the hall and its walls is loaded
