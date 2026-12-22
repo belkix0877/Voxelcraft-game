@@ -2,19 +2,31 @@ extends Mob
 ## The Thornback (mid game, docs/design/NEXT-UPDATE.md, act 2): a huge boar armoured in bark plates and bramble,
 ## called up on open ground with a Bramble Horn (Progression.use_horn). One arena, gentler than the Knight's room,
 ## every move with a tell you can read:
-##   - gore (close in): it drops its head for 0.45 s, then tosses its tusks across a short arc in front. Step back.
+##   - gore (close in): it drops its head for 0.7 s, then tosses its tusks across a short arc in front. Step back out
+##     of reach. After two gores it backs off to make room, then paws for a charge.
 ##   - gore charge (6-22 blocks, when it can see you): it paws the ground twice (the tell, 1 s), then charges in a
 ##     straight line. Hit, you're thrown. Dodge sideways and it overshoots: it skids to a stop, winded, flank open
 ##     for 2 s (blows land harder). A charge into a tree or rock winds it at once.
+##   - ram (you stand on something tall near it, out of its reach, for a few seconds): it paws, rams the base of
+##     whatever you stand on and breaks it out from under you (soft blocks only; never bedrock or seals).
 ##   - bramble ring (3-7 blocks): it rears up (0.8 s), then stamps; thorns burst from the ground in a ring RING_R
-##     around where it stood and stay for 10 s. Stand inside the ring or outside it, never on it.
+##     around where it stood and stay for 10 s (thorn spikes and a dark trampled band on the ground). Stand inside the
+##     ring or outside it, never on it.
 ##   - shed, once at half health: it rears, and its bark plates fall away. From then on it's faster and its tells
 ##     shorter, but every blow staggers it for a moment (it can't be staggered again straight away).
 ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
 
-const GORE_RANGE := 3.0
-const GORE_ARC := 1.0             # radians either side of its facing
-const GORE_T := 0.45              # the tell: head down
+const GORE_RANGE := 3.4           # it strikes from here; it starts the gore inside GORE_START and stops at STOP_AT
+const GORE_START := 3.1
+const STOP_AT := 2.8              # far enough that its head (the tell) stays in view
+const GORE_ARC := 0.7             # radians either side of its facing
+const GORE_T := 0.7               # the tell: head down (Mike's QA: stepping back works at a 0.3 s reaction)
+const GORE_TRACK := 1.2           # how fast it turns to follow you with its head down
+const BACK_OFF := 9.0             # after two gores it backs off this far (or BACK_OFF_T), then paws for a charge
+const BACK_OFF_T := 2.5
+const PERCH_T := 2.5              # you above it and out of reach this long: it rams what you stand on
+const RAM_BREAK := 4              # at most this many blocks from under you
+const RAM_HARD := 3.0             # it breaks blocks up to this hardness
 const PAW_T := 1.0                # the tell: two paws at the ground (0.65 once shed)
 const CHARGE_SPEED := 11.0        # 13 once shed
 const CHARGE_MAX := 1.8
@@ -32,13 +44,18 @@ const STAGGER_CD := 1.2
 const SHED_SPEED := 1.3
 const STUCK_T := 0.4
 
-var mode := "walk"                # walk, gore_down, gore, paw, charge, skid, winded, stamp_up, stamp, shed, stagger
+var mode := "walk"                # walk, gore_down, gore, back_off, paw, charge, skid, winded, stamp_up, stamp, shed,
+                                  # stagger, ram_paw, ram
 var mode_t := 0.0
 var charge_dir := Vector2.ZERO
 var charge_cd := 3.0
 var gore_cd := 0.0
 var stamp_cd := 5.0
 var shed := false
+var gores := 0                    # gores since the last charge
+var perch := 0.0                  # seconds you've stood above it out of reach
+var _ram_at := Vector3i.ZERO      # the column it rams (under your feet when it started)
+var ring_node: Node3D = null      # the thorns you see (ThornRing)
 var _hit_player := false
 var _stagger_cd := 0.0
 var _stagger_req := false
@@ -91,6 +108,7 @@ func tick(dt: float, c: Ctx) -> void:
 		set_state(State.DEAD)
 		dead += dt
 		ring = {}
+		_drop_ring_node()
 		return
 	light_t -= dt
 	if light_t <= 0.0:
@@ -107,6 +125,11 @@ func tick(dt: float, c: Ctx) -> void:
 	var level := absf(c.feet.y - body.pos.y) < 2.5
 	looking = c.can_target
 	look_at = c.eye
+	# you on a pillar or ledge above it, close by and out of its reach: after a while it rams what you stand on
+	if c.can_target and c.feet.y - body.pos.y > 1.5 and c.feet.y - body.pos.y < 7.0 and dist < 5.0:
+		perch += dt
+	else:
+		perch = maxf(0.0, perch - dt * 2.0)
 	if _stagger_req:
 		_stagger_req = false
 		if _stagger_cd <= 0.0 and mode != "winded":
@@ -123,20 +146,28 @@ func tick(dt: float, c: Ctx) -> void:
 			elif not shed and hp < max_hp * 0.5:
 				_mode("shed")
 				manager.sfx("roar", body.pos, 0.9)
-			elif dist < GORE_RANGE - 0.3 and gore_cd <= 0.0 and level:
+			elif perch >= PERCH_T:
+				perch = 0.0
+				_ram_at = Vector3i(floori(c.feet.x), floori(c.feet.y), floori(c.feet.z))
+				_mode("ram_paw")
+				manager.sfx("roar", body.pos, 0.7)
+			elif gores >= 2 and charge_cd <= 1.0:
+				gores = 0
+				_mode("back_off")
+			elif dist < GORE_START and gore_cd <= 0.0 and level:
 				_mode("gore_down")
 				manager.sfx("pig", body.pos + Vector3(0, 1.4, 0), 0.8, {"pitch": 0.5})
 			elif dist > CHARGE_MIN and dist < 22.0 and charge_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
 				_mode("paw")
-			elif dist > 3.0 and dist < 7.0 and stamp_cd <= 0.0 and level:
+			elif dist > GORE_START and dist < 7.0 and stamp_cd <= 0.0 and level:
 				_mode("stamp_up")
 				manager.sfx("roar", body.pos, 0.55)
-			elif dist > 2.2:
+			elif dist > STOP_AT:
 				move = _walk_dir(c, to, dt) * sp
 				walking = true
 			_turn(face, dt, 5.0)
 		"gore_down":
-			_turn(face, dt, 3.0)    # it tracks you slowly with its head down: sidestepping works too
+			_turn(face, dt, GORE_TRACK)    # it tracks you slowly with its head down
 			if mode_t >= GORE_T * (0.75 if shed else 1.0):
 				_mode("gore")
 				attack_anim = 1.0
@@ -144,6 +175,15 @@ func tick(dt: float, c: Ctx) -> void:
 		"gore":
 			if mode_t >= 0.4:
 				gore_cd = 1.6
+				gores += 1
+				_mode("walk")
+		"back_off":
+			# it backs away from you, still facing you, to make room for a charge
+			_turn(face, dt, 6.0)
+			move = -to.normalized() * sp * 1.1 if dist > 0.01 else Vector2.ZERO
+			walking = true
+			if dist >= BACK_OFF or mode_t >= BACK_OFF_T or (mode_t > 0.3 and body.hit_wall):
+				charge_cd = 0.0
 				_mode("walk")
 		"paw":
 			_turn(face, dt, 8.0)
@@ -156,8 +196,25 @@ func tick(dt: float, c: Ctx) -> void:
 			if mode_t >= p:
 				charge_dir = Vector2(sin(yaw), cos(yaw))
 				_hit_player = false
+				gores = 0
 				_mode("charge")
 				manager.sfx("roar", body.pos, 0.7)
+		"ram_paw":
+			var rto := Vector2(_ram_at.x + 0.5 - body.pos.x, _ram_at.z + 0.5 - body.pos.z)
+			_turn(atan2(rto.x, rto.y), dt, 8.0)
+			if mode_t - dt < 0.3 and mode_t >= 0.3:
+				manager.sfx("step_grass", body.pos + Vector3(0, 0.2, 0), 0.9)
+			if mode_t >= 0.7:
+				_mode("ram")
+		"ram":
+			var rto2 := Vector2(_ram_at.x + 0.5 - body.pos.x, _ram_at.z + 0.5 - body.pos.z)
+			move = rto2.normalized() * CHARGE_SPEED * 0.8 if rto2.length() > 0.01 else Vector2.ZERO
+			walking = true
+			if rto2.length() < body.half_w + 1.0 or (mode_t > 0.15 and body.hit_wall):
+				_ram(c)
+				_mode("winded")
+			elif mode_t >= 2.0:
+				_mode("walk")
 		"charge":
 			move = charge_dir * CHARGE_SPEED * (13.0 / 11.0 if shed else 1.0)
 			walking = true
@@ -262,10 +319,32 @@ func _winded() -> void:
 	_mode("winded")
 	manager.sfx("pig", body.pos + Vector3(0, 1.2, 0), 0.8, {"pitch": 0.4})
 
+## the ram lands: the soft blocks under where you stood (from its feet up to yours) break out
+func _ram(c: Ctx) -> void:
+	manager.sfx("boom", body.pos, 0.9)
+	var broken := 0
+	var y0 := floori(body.pos.y)
+	for y in range(y0, _ram_at.y):
+		if broken >= RAM_BREAK:
+			break
+		var b := c.world.get_block(_ram_at.x, y, _ram_at.z)
+		if b == Blocks.AIR:
+			continue
+		var h := Blocks.hardness[b]
+		if h < 0.0 or h > RAM_HARD:
+			continue
+		if c.world.set_block(_ram_at.x, y, _ram_at.z, Blocks.AIR):
+			broken += 1
+			manager.fx.poof(Vector3(_ram_at.x + 0.5, y + 0.5, _ram_at.z + 0.5), Vector3(0.5, 0.5, 0.5), Color(0.5, 0.42, 0.32), 0.7, 10)
+
 ## the stamp: thorns burst from the ground in a ring around where it stood
 func _stamp(c: Ctx) -> void:
 	manager.sfx("boom", body.pos, 0.8)
 	ring = {"x": body.pos.x, "y": body.pos.y, "z": body.pos.z, "t": RING_LIFE, "tick": 0.0, "fx": 0.0}
+	_drop_ring_node()
+	ring_node = ThornRing.new()
+	ring_node.build(c.world, Vector3(body.pos.x, body.pos.y, body.pos.z), RING_R, RING_BAND, RING_LIFE)
+	manager.add_child(ring_node)
 	for i in 36:
 		var a := float(i) / 36.0 * TAU
 		manager.fx.add(Vector3(ring.x + cos(a) * RING_R, ring.y + 0.1, ring.z + sin(a) * RING_R), Vector3(cos(a) * 0.6, 4.0, sin(a) * 0.6),
@@ -288,8 +367,11 @@ func _tick_ring(dt: float, c: Ctx) -> void:
 	if ring.is_empty():
 		return
 	ring.t = float(ring.t) - dt
+	if ring_node != null and is_instance_valid(ring_node):
+		ring_node.age(dt)
 	if float(ring.t) <= 0.0:
 		ring = {}
+		_drop_ring_node()
 		return
 	ring.tick = float(ring.tick) + dt
 	if float(ring.tick) >= RING_TICK:
@@ -300,13 +382,21 @@ func _tick_ring(dt: float, c: Ctx) -> void:
 	ring.fx = float(ring.fx) + dt
 	if float(ring.fx) >= 0.08:
 		ring.fx = 0.0
-		var n := 8 if float(ring.t) > 2.0 else 3
+		var n := 3 if float(ring.t) > 2.0 else 1
 		for i in n:
 			var a := randf() * TAU
 			var r := RING_R + (randf() - 0.5) * RING_BAND * 1.6
 			var col := Color(0.3, 0.46, 0.2) if randf() < 0.7 else Color(0.55, 0.24, 0.18)
 			manager.fx.add(Vector3(float(ring.x) + cos(a) * r, float(ring.y) + 0.05, float(ring.z) + sin(a) * r), Vector3(0, 1.6 + randf(), 0),
 				col, 0.45, 0.1, 2.0)
+
+func _drop_ring_node() -> void:
+	if ring_node != null and is_instance_valid(ring_node):
+		ring_node.queue_free()
+	ring_node = null
+
+func _exit_tree() -> void:
+	_drop_ring_node()
 
 ## at half health the bark plates fall away (MobModel hides them like shorn wool)
 func _shed() -> void:

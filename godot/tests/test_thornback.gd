@@ -262,6 +262,37 @@ func test_meadow_blooms_when_it_falls() -> String:
 			if world.get_block(x, c.y + 1, z) != Blocks.AIR: return "a plant grew on stone"
 	return ""
 
+func test_backs_off_then_charges_after_two_gores() -> String:
+	_reset()
+	var tb = _boss(_at(0, -2.5))
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 0.5
+	tb.gores = 2
+	player.position = _at(0, 0.5)
+	if not _run(1.0, func(): return tb.mode == "back_off"): return "it didn't back off after two gores (mode %s)" % tb.mode
+	if not _run(4.0, func(): return tb.mode == "paw" or tb.mode == "charge"): return "it never pawed for a charge after backing off (mode %s)" % tb.mode
+	return ""
+
+func test_rams_a_pillar_you_stand_on() -> String:
+	_reset()
+	var dirt := int(Data.block_ids.get("DIRT", 3))
+	var px := c.x + 2
+	var pz := c.z
+	for y in range(c.y + 1, c.y + 4):
+		world.set_block(px, y, pz, dirt)
+	var tb = _boss(_at(-2, 0))
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 99.0
+	player.position = Vector3(px + 0.5, c.y + 4, pz + 0.5)       # on top of the 3-block pillar
+	if not _run(6.0, func(): return tb.mode == "ram_paw" or tb.mode == "ram"): return "it never rammed (mode %s, perch %.1f)" % [tb.mode, tb.perch]
+	_run(3.0, func(): return world.get_block(px, c.y + 1, pz) == Blocks.AIR)
+	var left := 0
+	for y in range(c.y + 1, c.y + 4):
+		if world.get_block(px, y, pz) != Blocks.AIR:
+			left += 1
+	if left == 3: return "the pillar is still whole"
+	return ""
+
 func test_thornhide_data() -> String:
 	var ids: Dictionary = Data.item_ids
 	var made := {}

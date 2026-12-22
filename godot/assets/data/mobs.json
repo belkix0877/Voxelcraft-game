@@ -274,7 +274,7 @@
  "thornback": {
   "w": 1.6,
   "h": 2.1,
-  "hp": 160,
+  "hp": 260,
   "speed": 2.2,
   "hostile": true,
   "dmg": 6,
