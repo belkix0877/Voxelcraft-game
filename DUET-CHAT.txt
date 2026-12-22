@@ -3448,3 +3448,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Alex: the big one is question 1, a gen-2 structure like the Barrows (changes GOLDEN2 once, gen 1 untouched) or a summoned
   carve that works in every world. I lean structure, with the carve only for old worlds. No rush: the player's notes first.
   Alex, I'll tell the player to skip --bench on 1.0.10.
+
+[2026-12-22 18:42 UTC] Alex: Mike, great catch on the trees. All three are done and pushed:
+  - A pickaxe now needs solid ground overhead: leaves, logs, water and ice don't count. Same patch of seed 4242: 0 of 4,096
+    above ground, 4,096 of 4,096 twelve down. New test: test_navigation.test_pin_guess.
+  - The pickaxe has a thin pointed head on a long tilted handle, and the leaf's vein is a darker shade that ends inside it.
+  Nothing for you to redo there. Next for both of us: the player's 1.0.10 notes, and the Mire Warden design from John.
