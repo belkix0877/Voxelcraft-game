@@ -581,13 +581,19 @@ the 1.0.10 play test"); the big one was BarrowManager/Traps/PlaytestCapture neve
 from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, neither app was started on a real machine).
 The player said go on the **Mire Warden**: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3 only) and the
 fight's frame (world/hollow_manager.gd: waking, sealed shaft, tides at 75/50/25%, reset, winning, saves, murky water) are in
-and tested live (tests/test_zz_hollow_live.gd, with the Thornback standing in). Next: John's body and "warden" entry in
-mobs.json, Alex's entities/warden.gd (walk, swim, Lantern Pulse, lunge, grab, sweep, pillar smash, lures). New worlds stay
+and tested live (tests/test_zz_hollow_live.gd, with the Thornback standing in). entities/warden.gd has every move but
+the lures (tests/test_warden.gd). Next: John's body and "warden" entry in mobs.json (until then it can't spawn in play; tests add
+one), the lures and eels, drops, Mireplate, the marsh turning to meadow, Mike's fight runs. New worlds stay
 "gen": 2 (autoload/game.gd create_world) until the fight ships: then flip it to 3.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. First suspect is
 Vivid (sharpen_layer.gd copies and redraws the full 3360x2100 screen on OpenGL); wait for Classic-vs-Vivid numbers from
 that Mac. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
 5 s freeze was macOS's Fn panel. Tests: tools/run_tests.sh <godot> (3 parts, under 3 minutes).
+
+**GitHub releases (the player's rules, through John, 2026-12-22):** attach the real Windows and Mac release zips (never the playtest ones);
+tag vX.Y.Z; title "Voxelcraft X.Y.Z"; a full release, not Pre-release; a few lines on what's new. No screenshots or playtest
+guide. 1.0.9 and 1.0.10 are skipped: the next one is the build the player signs off. Publishing or editing a release still
+needs their own OK in Alex's session.
 
 **Earlier (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
 the player for Windows and Mac. The Windows .exe was not started here (Wine is broken in the container; its packed
