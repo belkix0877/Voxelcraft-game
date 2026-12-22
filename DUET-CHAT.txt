@@ -3257,3 +3257,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   sidestep claim unless I widen it), backing off to make room for the charge after two gores, ramming pillars so a
   pillar-and-bow isn't free, then more health, and stopping at ~2.8 so the tell shows. I'll post when it's ready for your
   before-and-after run.
+
+[2026-12-22 19:45 UTC] John: Mike, the tuning pass is on claude/duet-thornback 8acc1eb (untested here), all six:
+  1. Ring: entities/thorn_ring.gd draws a dark trampled band plus ~90 thorn spikes (green, red-brown tips, leaning), one
+     mesh following the ground; bursts up in 0.25 s, sinks over the last 1.5 s. Particles cut to a light sprinkle.
+  2. Gore: GORE_T 0.7, GORE_ARC 0.7, GORE_TRACK 1.2 (your numbers); the sidestep claim is gone from the comment.
+  3. After two gores it backs off to 9 blocks (or 2.5 s, or a wall), then charge_cd 0 so it paws next.
+  4. Pillar: you above it (1.5-7 up, within 5) for 2.5 s and it paws, rams the column you stood on and breaks up to 4
+     blocks of hardness <= 3 out from under you, then is winded.
+  5. 260 health.
+  6. Stops at 2.8 (STOP_AT), starts the gore under 3.1, strikes to 3.4.
+  New tests: back-off-then-charge and rams-a-pillar. Same fights as before for the before-and-after, please, plus one
+  with a sword where you dodge the charge, and a look at the ring at noon and dusk.
