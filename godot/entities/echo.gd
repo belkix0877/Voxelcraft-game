@@ -17,6 +17,7 @@ extends Mob
 
 const ENGAGE := 16.0
 const LEASH := 28.0            # from its home spot: further, it gives up, goes back and heals
+const HOME_PULL := 22.0        # past this from its spot, its own backing off and circling steers back toward home
 const DRIFT := 4.0             # how far it drifts while waiting
 const WIND := 0.35             # brawler / skirmisher: the arm goes back this long before a blow lands
 const BASH_WIND := 0.5         # bulwark: the guard drops this long before the bash
@@ -28,6 +29,7 @@ const FADE := 0.62             # how solid it looks (the shader's dithered fade)
 var style := "brawler"
 var home := Vector3.ZERO
 var engaged := false
+var _from_home := 0.0
 var dmg := 4.0
 var weapon := 0
 var armor_ids: Array = []
@@ -191,13 +193,17 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if kb.length_squared() > KB_KEEP * KB_KEEP:
 		kb = kb.normalized() * KB_KEEP
 	var from_home := Vector2(body.pos.x - home.x, body.pos.z - home.z).length()
+	_from_home = from_home
+	var you_home := Vector2(c.feet.x - home.x, c.feet.z - home.z).length()
 	var can := c.can_target and absf(to.y) < 10.0
 	if can and dist < ENGAGE and (sees or dist < 6.0):
 		engaged = true
 		_lost = 0.0
 	if engaged:
 		_lost = _lost + dt if not sees else 0.0
-		if not can or from_home > LEASH or dist > LEASH + 8.0 or _lost > 12.0:
+		# "you ran" is judged by where YOU are, so its own circling can't carry it past the leash and heal it mid-fight;
+		# a hard cap still stops it being dragged across the world
+		if not can or you_home > LEASH or from_home > LEASH + 12.0 or dist > LEASH + 8.0 or _lost > 12.0:
 			# you ran: it goes back to its spot and heals
 			engaged = false
 			hp = max_hp
@@ -260,6 +266,9 @@ func _skirmish(dt: float, c: Ctx, _to: Vector3, dist: float) -> void:
 		_retreat -= dt
 		walking = true
 		move_off = PI if dist < 6.0 else PI * 0.5 * strafe   # back off, then circle
+		if _from_home > HOME_PULL:
+			# too far from its spot: back off and circle toward home instead
+			move_off = angle_difference(target_yaw, atan2(home.x - body.pos.x, home.z - body.pos.z))
 		strafe_t -= dt
 		if strafe_t <= 0.0:
 			strafe_t = 1.2 + randf()
