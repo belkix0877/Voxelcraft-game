@@ -212,6 +212,8 @@ func _start_world(info: Dictionary) -> void:
 		survival.world_spawn = spawn
 		if player.creative:
 			interaction.give_creative_palette()
+		elif PlaytestCapture.enabled():
+			PlaytestCapture.boss_kit(self)
 	var ed = world.save.load_json("entities.json")
 	if ed is Dictionary:
 		block_entities.load_data(ed.get("blocks", {}))

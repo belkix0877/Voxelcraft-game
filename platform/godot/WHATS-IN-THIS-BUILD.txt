@@ -9,6 +9,8 @@ NEW IN 1.1.0
 - Your death echo: when a fight kills you, a ghost of you rises where you fell, with your gear, and fights like
   you do. Beat it to get everything back, plus an Echo Shard. Five shards make a Second Wind, which saves you
   from one killing blow a day.
+- The Mire Warden (new worlds): find a marsh of dead trees, swim down to a drowned hall and fight a giant that
+  lets the water in. Build to stay dry. Win its lantern, and Mireplate armour for life under water.
 - The Thornback: a huge bramble-backed boar, called with a Bramble Horn. Its tusks make Thornhide armour, which
   pricks whatever hits you, and Bramble Hedges.
 - The inventory shows a live 3D you, wearing your armour. Drag to turn it.

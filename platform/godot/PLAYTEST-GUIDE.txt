@@ -1,32 +1,43 @@
 VOXELCRAFT 1.1.0 PLAY TEST: WHAT TO TRY
 =======================================
 
-About 40 minutes, in any order. Play normally first if you like. The game takes a screenshot every 10 seconds, so
+About an hour, in any order; section 1 is the new boss. Play normally first if you like. The game takes a screenshot every 10 seconds, so
 a line per section on what worked and what felt off is plenty.
 
 Your 1.0.10 worlds work in this build. Copy a world first if you care about it: this is still a test build.
 Handy keys: F3 position and frame times, M map, J journal, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its own panel and the game freezes.
 
-1. THE BARROW KNIGHT AGAIN, about 10 minutes, Survival
+1. THE MIRE WARDEN (new), about 15 minutes, Survival
+   Shortcut: create a NEW world, Survival, Normal, named   boss test   with seed   2
+   You start with full iron, a sword, a bow, food and three stacks of cobblestone, and a pin on the map marks the place,
+   about 70 blocks from where you start. (In a normal new world you find it later: the Thornback's fall points the way.)
+   - Dead trees round a dark pool. The stair down is in the ring of broken stones beside it.
+   - At the bottom, drop into the water, swim the tunnel and climb the ladder. Go to the middle of the hall.
+   - It floods the hall three times. Build up with your cobblestone: standing dry, its light can't hurt you.
+   - When it reaches for your platform, step aside, then hit it while it hangs there.
+   - Beat it, then climb back up and look at the marsh. Craft the Warden's Lantern (4 iron, 2 glass, the Core).
+   Say: fair, too easy, too hard? Did you always know why you got hurt? Could you see enough under water?
+
+2. THE BARROW KNIGHT AGAIN, about 10 minutes, Survival
    Last time this fight was broken if you had opened another world before: a fresh Knight kept replacing the hurt one.
    - Open any world, go back to the title, then open your Barrow world. That's what used to break it.
    - Eat, and wear full iron if you can. Seed 4242's Barrow is at x -95, z 66.
    - "The doors seal behind you" should show once, and his health should only go down.
    Say: fair now, too easy, or too hard? In which gear?
 
-2. YOUR DEATH ECHO, about 5 minutes, Survival
+3. YOUR DEATH ECHO, about 5 minutes, Survival
    - Let a monster kill you while you carry something you like. A ghost of you waits where you fell.
    - Go back and beat it: everything returns, plus an Echo Shard.
    Say: is it a good fight, or just annoying? Is it easy enough to find?
 
-3. THE THORNBACK, about 10 minutes, after the Knight (or in Creative, with the horn from the inventory)
+4. THE THORNBACK, about 10 minutes, after the Knight (or in Creative, with the horn from the inventory)
    - Bramble Horn: 4 bones, a string and a leather. Use it in open country.
    - It lowers its head before it gores, and paws the ground before it charges: step aside.
    - Beat it, and make Thornhide armour from its tusks. Then let a few monsters hit you.
    Say: which move felt unfair? Are Thornhide's thorns too strong?
 
-4. SMALLER THINGS, about 5 minutes
+5. SMALLER THINGS, about 5 minutes
    - Inventory (E): the 3D you. Put armour on, drag to turn it.
    - Map (M): add a pin and click its picture and its colour dot. Is each picture clear at a glance?
    - F5: walk around with a gun in third person.
@@ -34,7 +45,7 @@ Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its
    - Hit a monster fast: a quick red flash each time, not solid red.
    - Creative, gunsmith bench, recipe book: everything is listed, and a click gives it to you.
 
-5. FRAME RATE, on the Mac, about 5 minutes
+6. FRAME RATE, on the Mac, about 5 minutes
    We're after 30 FPS with the look you like. Stand in one spot with a good view, press F3, and note the FPS with:
    a. Quality: Medium, Dynamic resolution: off, Colour look: Vivid
    b. the same, with Colour look: Classic
@@ -42,7 +53,7 @@ Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its
    A picture of each with F3 open is perfect.
 
 KNOWN ISSUES (no need to report)
-- Medium is still under 30 FPS in some views on the 2019 Mac. That's what section 5 is for.
+- Medium is still under 30 FPS in some views on the 2019 Mac. That's what section 6 is for.
 - Under thick trees it's dark and the leaves look noisy.
 
 WHAT TO SEND

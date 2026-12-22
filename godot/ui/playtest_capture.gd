@@ -36,6 +36,34 @@ var _worst_why := ""
 static func enabled() -> bool:
 	return OS.has_feature("playtest") or "--playtest" in OS.get_cmdline_user_args()
 
+## a new Survival world named "boss test" (playtest builds only) starts you ready for the Mire Warden: full iron, an
+## iron sword, a bow, blocks, food, and a pin on the map at the nearest Drowned Hollow
+static func boss_kit(m: Node) -> bool:
+	if String(Game.world_info.get("name", "")).strip_edges().to_lower() != "boss test" or m.player.creative:
+		return false
+	var inv: Inventory = m.inventory
+	for i in 4:
+		inv.armor[i] = Items.mk_stack(_named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	var ids := Data.item_ids
+	for s in [[_named("Iron Sword"), 1], [int(ids.BOW), 1], [Blocks.COBBLE, 64], [Blocks.COBBLE, 64], [int(ids.STEAK), 24], [_named("Iron Pickaxe"), 1],
+			[int(Data.block_ids.TORCH), 32], [int(ids.ARROW), 64], [Blocks.COBBLE, 64]]:
+		inv.add(int(s[0]), int(s[1]))
+	inv.changed()
+	if m.world.gen.gen_version >= 3 and m.nav != null:
+		var p: Vector3 = m.player.position
+		var h: Dictionary = m.world.gen.structures.hollows.nearest(p.x, p.z, 2400.0)
+		if not h.is_empty():
+			var pool: Vector2i = h.pool
+			m.nav.waypoints.add(Vector3i(pool.x, int(h.pool_top), pool.y), Dims.OVER, "Drowned Hollow", null, "danger")
+	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
+	return true
+
+static func _named(item: String) -> int:
+	for k in Data.items:
+		if String(Data.items[k].get("name", "")) == item:
+			return int(k)
+	return 0
+
 ## the session folder for a world: playtest_shots/2026-12-19_1430_My World (characters a file name can't hold
 ## are replaced)
 static func session_folder(world_name: String, unix_time: int) -> String:

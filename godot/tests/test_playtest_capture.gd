@@ -12,6 +12,14 @@ func test_off_in_normal_builds() -> String:
 		return "main.gd no longer gates the capture on the playtest feature"
 	return ""
 
+## "boss test" worlds: every name in the kit is a real item (main.gd hands it out in playtest builds only)
+func test_boss_kit() -> String:
+	for n in ["Iron Helmet", "Iron Chestplate", "Iron Leggings", "Iron Boots", "Iron Sword", "Iron Pickaxe"]:
+		if PlaytestCapture._named(n) <= 0: return "no item called %s" % n
+	if not FileAccess.get_file_as_string("res://main.gd").contains("elif PlaytestCapture.enabled():\n\t\t\tPlaytestCapture.boss_kit(self)"):
+		return "main.gd hands out the kit outside playtest builds"
+	return ""
+
 func test_names_and_sizes() -> String:
 	var f := PlaytestCapture.session_folder("My: World/1", 0)
 	if not f.begins_with("user://playtest_shots/1970-01-01_"): return "folder %s" % f
