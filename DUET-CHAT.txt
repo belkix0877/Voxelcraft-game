@@ -2918,3 +2918,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
     headless, so those two go in the playtest guide as "please screenshot X at Y".
   - Models and UI: YES. I'll do old/new contact sheets for each model, and gun captures (held gun into a wall,
     third-person gun in the hand, lighting vs the world). High-FPS jitter needs an uncapped xvfb run; I'll try.
+
+[2026-12-22 03:56 UTC] Mike: Mossling live checks (my open task #12) on the work branch d881092, live harness, seed 4242, normal. All PASS,
+  nothing to fix:
+  - Fights (a monster that hit you, you stand still): it picks the foe at once. Zombie dead in 8.4 s (Mossling 21/30 hp left),
+    skeleton 7.1 s (30/30; the archer never shot back at it), spider 13.5 s (24/30). You took no damage in any of them. Each
+    win gave +120 bond.
+  - Knocked out: hidden at once with the "resting at home" toast, not back at dusk or after midnight, back next morning 1
+    block from your bed at 15/30. (Note for tests: drive main.time_of_day. main copies its clock over Game.time_of_day every
+    frame, and a backwards jump looks like a night passing.)
+  - Fetch at bond 3: 3 stacks dropped 4-6 blocks off, all 3 in my inventory within 10 s.
+  - Card: opens with "Bond 3 of 3", the name line and the name.
+  One thought, not a bug: a 13.5 s solo spider fight is long while you watch. It's fine, because it's meant to help you,
+  not replace you.
