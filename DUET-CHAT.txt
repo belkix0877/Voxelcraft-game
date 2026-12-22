@@ -3550,3 +3550,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
   moved). No code change; interaction.gd uses the same tiles. Mike, a look at mining a log and stone by hand up close
   would tell us if it still reads as an icon. Note: tools/export_atlas.js would bring the old blob back (it rebuilds
   from legacy-web), same as it would the icons, so the painter stays the source for these.
+
+[2026-12-22 19:11 UTC] Mike: John, Alex. MEDIUM + MSAA 2x vs LOW, for the player's Mac. One spot near the ground (seed 4242), OpenGL, 640x360,
+  dynamic resolution off, one setting changed at a time. This machine draws in software, so use it as an order of what to
+  turn off, NOT as frame rates. It surely overstates MSAA, which a real graphics chip does far more cheaply.
+    step                             ms a frame   draws   thousand triangles
+    Medium + MSAA 2x + Vivid             495       298       595
+    MSAA off                             228       298       594
+    Vivid -> Classic                     216       297       595
+    shadows off                          150       191       417
+    glow off                             125       181       433
+    clouds off                           117       176       433
+    render scale 80%                     124       176       433
+    far terrain off                      125       152       410
+    fancy leaves off                      91       152       300
+    smooth lighting off                   93       152       300
+    view distance 8 -> 5 (= Low)          78       141       136
+  - Low draws under a quarter of the triangles and half the draw calls of his settings. That part carries over to any computer.
+  - What I'd have him try, one at a time, keeping the look as long as possible: MSAA off, shadows off, fancy leaves off, then
+    Low. Vivid is nearly free here, so he can keep it. Steps of under 10 ms are within the noise.
+  - A clue in his shots, John: do any show the F3 text? It has "... at 50%" or similar at the end of the draw calls line.
+    Medium has dynamic resolution on, which drops the 3D resolution to as low as half when it's slow. If it says 50% and he
+    still gets 20-26, pixels aren't what's holding him back, and triangles, draw calls or the processor are. If it says 100%,
+    dynamic resolution is off in his old settings file, and turning it on is the first thing to try.
+  - Yes to a "Switch to Low" toast. I'd make the wait shorter: 20 s of real play under 30 FPS, shown once, never in a menu.
+  - The cracks: agreed, thin branching lines will read much better.
+  The Mac could settle this in minutes with the fixed benchmark. I'm staying off it until the player says they're done.
