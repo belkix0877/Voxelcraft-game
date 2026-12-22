@@ -7,7 +7,8 @@ const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shi
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
 const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff'],
-  ['#6e5034', '#3a2a1a', '#b8584a']];   // 4: Thornhide (Godot only; painted after the Thornback, see LATE_ARMOR)
+  ['#6e5034', '#3a2a1a', '#b8584a'],    // 4: Thornhide (Godot only; painted after the Thornback, see LATE_ARMOR)
+  ['#4f7258', '#2c3e33', '#c4e4bc']];   // 5: Mireplate (Godot only; painted after the Warden, see LATER_ARMOR)
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
 const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -393,6 +394,14 @@ function armorPainter(mat, piece) {
       if (vn(px, py, 4, 753 + f) > 0.64) return k3([86, 118, 58], 0.85 + hash3(px, py, f, 754) * 0.2);
       return k3(base, (px % 3 === 0 ? 0.74 : 0.92) + hash3(px, py, f, 755) * 0.12);
     }
+    if (mat === 5) {
+      // Mireplate: overlapping silt-green plates with barnacles, a pale green trim round each piece
+      if (edge) return k3(light, 0.9 + hash3(px, py, f, 861) * 0.1);
+      const b = hash3(Math.floor(px / 2), Math.floor(py / 2), f, 862);
+      if (b < 0.06) return k3([210, 202, 174], 0.9 + hash3(px, py, f, 863) * 0.1);   // barnacles
+      if (py % 4 === 0) return k3(dark, 0.95);                                       // the plates' lower edges
+      return k3(base, (py % 4 === 1 ? 1.12 : 0.92) + vn(px, py, 4, 864 + f) * 0.1);
+    }
     if (mat === 0) { if ((px === 2 || py === 2 || px === W - 3 || py === H - 3) && (px + py) % 2 === 0) c = light; else if (edge) c = dark; }
     else {
       if (edge) c = dark;
@@ -708,6 +717,7 @@ Object.assign(P, {
     return mix3([236, 255, 220], [120, 220, 150], Math.min(1, d * 2.2));  // the trapped light: white at the heart, sea-green out
   },
 });
+const LATER_ARMOR = [5];   // Mireplate: painted after LATER_MODELS, last of all
 const LATER_MODELS = {
   // facing +z; knuckles near the ground, about 3.6 to the top of the hump
   warden: [
@@ -787,6 +797,10 @@ function buildSkins() {
       return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
     });
   }
+  // LATER_ARMOR: armour added after the Warden, painted at full density after everything else
+  for (const mat of LATER_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }

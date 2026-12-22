@@ -374,11 +374,14 @@ func animate(m, dt: float) -> void:
 					var rse2 := clampf(_f(m, "raise"), 0.0, 1.0)
 					var stn2 := clampf(_f(m, "stun"), 0.0, 1.0)
 					var swa: float = _f(m, "swim")
-					var stroke := sin(t * 2.4 + (0.0 if right else PI)) * 0.9 * swa
+					# no stroke while it hangs over your platform: both arms reach forward together
+					var stroke := sin(t * 2.4 + (0.0 if right else PI)) * 0.9 * swa * (1.0 - stn2)
 					var hang := sin(t * 1.2 + (0.0 if right else 1.4)) * 0.05
 					q = Quaternion(Vector3.RIGHT, -sw * side * 0.5 * (1.0 - swa) + hang - stroke - stn2 * 1.25) * Quaternion(Vector3.BACK, side * (0.12 + swa * 0.25))
 					if right:
-						q = Quaternion(Vector3.RIGHT, -rse2 * 2.3 + sin(attack * PI) * 1.6) * q
+						# from a raised arm the blow comes down; from a lowered one (breaking your wall) it thrusts forward
+						var through := sin(attack * PI) * (1.6 * rse2 - 1.1 * (1.0 - rse2))
+						q = Quaternion(Vector3.RIGHT, -rse2 * 2.3 + through) * q
 				elif kind == "tyrant":
 					# arms sway; raised overhead while casting (fireballs, calling imps)
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
