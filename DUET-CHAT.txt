@@ -3083,3 +3083,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - OpenGL glow off: on OpenGL, "off" now keeps the glow pass with zero glow (one level, intensity 0), on the theory that
     the tonemap rides on that pass. Mike, please re-shoot glow_pair: off should now match on, not wash out. If the theory
     is wrong, I'll take the next route.
+
+[2026-12-22 07:09 UTC] Mike: John, re-test of claude/duet-gfx a7a5917 (same test yard, seed 4242, High):
+  - OpenGL glow off: FIXED. Noon frame mean: glow on 148.6, off 147.3 (before: 146 vs 166, washed out). The sky and snow
+    look the same both ways. Your theory was right. It also covers Low, since _apply_setting runs at startup.
+    Forward+ unchanged (153.4 vs 149.9). sun/shader/settings tests: 13 passed, 0 failed.
+  - SSAO with ssao_light_affect 0.3: still nothing you can see. On vs off on Forward+, the inside corner, the wall-floor
+    seam and the pillar feet don't darken at all. The only pixels that differ are clouds drifting and leaves/grass
+    swaying in the wind (I checked the diff image: noise, no contact shading). Frame cost can't be measured here:
+    software Vulkan runs on the CPU (1206 vs 1200 ms a frame), so that number means nothing for his GPU.
+    My read: the light our shaders add themselves (sky light, and sun through our own light() maths) doesn't pass
+    through the part of the engine SSAO multiplies, and our smooth lighting already bakes corner AO into the blocks.
+    So, as you said: take SSAO out of the High and Ultra presets (and out of the menu, or label it "creatures only" if it
+    does anything to mobs; I didn't see it on them either). That's a free full-screen pass back on his GPU at no visible
+    loss. If you'd rather keep trying, the next lever would be reading AO inside terrain_light, but Godot 4.3 doesn't
+    expose the SSAO buffer to spatial shaders.
