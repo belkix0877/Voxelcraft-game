@@ -608,9 +608,12 @@ static func scaled_count(n: int, density: float) -> int:
 	return n if density >= 1.0 else maxi(1, roundi(n * density))
 
 ## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
-## and Metal (Forward+) also have FXAA and TAA
-static func aa_choices(compat: bool) -> Array:
-	var out := [["off", "Off"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]]
+## and Metal (Forward+) also have FXAA and TAA. A Mac on OpenGL has neither: Godot reports "MSAA is not supported on
+## this device" there (seen on an Iris Plus 655), and offering it only cost him the leaf shader made for it
+static func aa_choices(compat: bool, mac := OS.get_name() == "macOS") -> Array:
+	var out := [["off", "Off"]]
+	if not (compat and mac):
+		out.append_array([["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]])
 	if not compat:
 		out.append(["fxaa", "FXAA (fast, softer)"])
 	# No TAA: Godot's motion vectors don't follow vertex-shader motion, so waving leaves and plants would smear,

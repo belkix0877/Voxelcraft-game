@@ -218,6 +218,10 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
 
+const FLASH := 0.22
+var _flash := 0.0
+var _hurt_was := 0.0
+
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
 		_last[key] = v
@@ -422,7 +426,13 @@ func animate(m, dt: float) -> void:
 	_param(&"sky_light", sky_s)
 	_param(&"block_light", blk_s)
 	var hurt: float = m.hurt
-	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else clampf(hurt / 0.12, 0.0, 1.0), 0.02)
+	# a blow flashes red and fades within FLASH seconds; the next one only once that has mostly faded, so quick hits
+	# (a repeater, fire) flicker instead of painting the creature solid red
+	_flash = maxf(0.0, _flash - dt / FLASH)
+	if hurt > _hurt_was + 0.001 and _flash < 0.25:
+		_flash = 0.55 if m.get("max_hp") != null and float(m.max_hp) >= 150.0 else 1.0
+	_hurt_was = hurt
+	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else _flash * _flash, 0.02)
 	_param(&"burn", float(m.burn), 0.02)
 	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
 	if _shared_seen != shared_version:

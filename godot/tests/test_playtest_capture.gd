@@ -22,3 +22,26 @@ func test_names_and_sizes() -> String:
 	if PlaytestCapture.saved_size(1280, 720) != Vector2i(1280, 720): return "1280x720 was resized"
 	if PlaytestCapture.saved_size(3200, 1800) != Vector2i(1600, 900): return "3200x1800 -> %s" % PlaytestCapture.saved_size(3200, 1800)
 	return ""
+
+## 50 pictures make two contact sheets (48 on the first), each small enough to send
+func test_contact_sheets() -> String:
+	var cap := PlaytestCapture.new()
+	cap.folder = "user://test_sheets"
+	DirAccess.make_dir_recursive_absolute(cap.folder)
+	for i in 50:
+		var img := Image.create(1280, 720, false, Image.FORMAT_RGB8)
+		img.fill(Color.from_hsv(i / 50.0, 0.6, 0.7))
+		cap._add_tile(img, i + 1, "19:0%d" % (i % 10))
+	cap._save_sheet()
+	cap.free()
+	var err := ""
+	var one := Image.load_from_file("user://test_sheets/sheet_01.jpg")
+	var two := Image.load_from_file("user://test_sheets/sheet_02.jpg")
+	if one == null or two == null: err = "sheets missing"
+	elif one.get_size() != Vector2i(1920, 810): err = "sheet is %s" % one.get_size()
+	elif two.get_pixel(120, 80).get_luminance() < 0.2: err = "picture 49 isn't on the second sheet"
+	elif two.get_pixel(600, 80).get_luminance() > 0.1: err = "a tile where there's no picture"
+	elif FileAccess.get_file_as_bytes("user://test_sheets/sheet_01.jpg").size() > 1500000: err = "too big to send"
+	for f in ["sheet_01.jpg", "sheet_02.jpg"]: DirAccess.remove_absolute("user://test_sheets/" + f)
+	DirAccess.remove_absolute("user://test_sheets")
+	return err

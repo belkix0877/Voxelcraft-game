@@ -29,6 +29,7 @@ var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, t
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
+var capture: PlaytestCapture = null    # playtest builds only
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
@@ -62,6 +63,11 @@ func _ready() -> void:
 	Events.on("sleep_requested", _on_sleep)
 	_apply_all_settings()
 	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	# drawing, and waiting for the graphics card, as its own line in the frame timings
+	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
+	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
+	# and what waits for the end of a physics tick (deferred calls: screens laying out and redrawing themselves)
+	get_tree().physics_frame.connect(func() -> void: _tick_ended.call_deferred())
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
@@ -144,9 +150,9 @@ func _start_world(info: Dictionary) -> void:
 	add_child(traps)
 	traps.setup(self)
 	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
-		var cap := PlaytestCapture.new()
-		cap.main = self
-		add_child(cap)
+		capture = PlaytestCapture.new()
+		capture.main = self
+		add_child(capture)
 	weapons.setup(player, world, inventory, interaction)
 	interaction.weapons = weapons
 	view = PlayerView.new()
@@ -243,9 +249,11 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
+	for n in [barrows, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
+	barrows = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
@@ -580,6 +588,14 @@ func _apply_aa() -> void:
 	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
+var _draw_from := 0
+var _defer_from := 0
+
+## runs first among a physics tick's deferred calls, and queues one that runs last
+func _tick_ended() -> void:
+	_defer_from = Perf.start()
+	(func() -> void: Perf.add("deferred", _defer_from)).call_deferred()
+
 func _update_dynamic_resolution(dt: float) -> void:
 	_dpi_t -= dt
 	if _dpi_t <= 0.0:
@@ -595,8 +611,9 @@ func _update_dynamic_resolution(dt: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	var ceiling := dyn_res_ceiling(frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused), bool(Settings.get_value("vsync")),
 		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()))
-	if fps < ceiling * 0.92 and _dyn_scale > 0.5:
-		_dyn_scale = max(0.5, _dyn_scale - 0.1)
+	var floor_k := dyn_res_floor(float(Settings.get_value("render_scale")) * _dpi_factor, DisplayServer.window_get_size().y)
+	if fps < ceiling * 0.92 and _dyn_scale > floor_k + 0.001:
+		_dyn_scale = maxf(floor_k, _dyn_scale - 0.1)
 		_dyn_t = 1.0
 		_apply_render_scale()
 	elif fps >= ceiling - 1.5 and _dyn_scale < 1.0:
@@ -654,6 +671,16 @@ var _focused := true
 
 func _apply_frame_cap() -> void:
 	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+
+## the lowest dynamic factor allowed: never below half, and never so low that the world is drawn with fewer than
+## DYN_MIN_LINES rows (unless the base scale is already below that). On a Retina Mac the world is already drawn at
+## half density, so the old fixed floor of 0.5 took a 1840-row window down to 460 rows: the "pixel mess" the
+## player saw in the 1.0.10 play-test, worse still on Low (render scale 0.8). base is render scale x DPI factor.
+const DYN_MIN_LINES := 720
+static func dyn_res_floor(base: float, window_h: int) -> float:
+	if base <= 0.0 or window_h <= 0:
+		return 0.5
+	return clampf(float(DYN_MIN_LINES) / (base * float(window_h)), 0.5, 1.0)
 
 static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
 	var c := 60.0
@@ -828,7 +855,7 @@ func _update_hud_text() -> void:
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],
 		"Draw calls %d · objects %d · %dx%d at %d%%" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_viewport().size.x, get_viewport().size.y, roundi(get_viewport().scaling_3d_scale * 100.0)],
-		"Frame ms, worst in the last second: logic %.1f · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
+		"Frame ms, worst in the last second: whole frame %.1f (drawing included) · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
 	]
 	if not t.is_empty():
 		lines.append("Looking at %s %d %d %d" % [Blocks.names[int(t.id)], t.pos.x, t.pos.y, t.pos.z])

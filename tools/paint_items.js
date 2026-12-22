@@ -10,6 +10,9 @@
 //   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
 //                    repainted as grooved bark with moss and red-brown thorns along the top
 //   253 Bramble Hedge (block, drawn as a cross like tall grass): arching thorny canes, leaves and a few dark berries
+//   128-137 the block crack overlay, ten stages: thin dark lines that branch out from near the middle toward the
+//           edges, a little further each stage (16 px art doubled, like the rest of the block tiles). Replaces the old
+//           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -208,8 +211,61 @@ function brambleHedge() {
   return c;
 }
 
+// ── the crack overlay: one fixed network of thin lines, revealed outward stage by stage ──
+// Each branch starts near the middle and walks outward at its own angle with a little wander; twigs fork off the
+// branches part way. Stage k shows every branch up to (k+1)/10 of its length, and twigs once their fork point shows,
+// so the crack spreads across the face instead of piling up in one spot.
+function crackNet() {
+  let seed = 4242;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const walk = (x, y, ang, len) => {
+    const pts = []; let lastKey = '';
+    for (let i = 0; i < len * 2; i++) {
+      ang += (rnd() - 0.5) * 0.35;
+      x += Math.cos(ang) * 0.5; y += Math.sin(ang) * 0.5;
+      const px = Math.round(x), py = Math.round(y);
+      if (px < 1 || py < 1 || px > 14 || py > 14) break;   // stay off the tile's edge, so nothing smears into the gutter
+      const k = px + ',' + py;
+      if (k !== lastKey) { pts.push([px, py]); lastKey = k; }
+    }
+    return { pts, ang };
+  };
+  const branches = [], twigs = [];
+  const n = 5, base = rnd() * Math.PI * 2;
+  for (let b = 0; b < n; b++) {
+    const ang = base + (b / n) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+    const br = walk(7.5 + (rnd() - 0.5) * 1.5, 7.5 + (rnd() - 0.5) * 1.5, ang, 10 + rnd() * 3);
+    branches.push(br.pts);
+    // one or two twigs fork off this branch, partway out
+    for (let t = 0; t < 1 + (rnd() < 0.5 ? 1 : 0); t++) {
+      const at = Math.floor(br.pts.length * (0.35 + rnd() * 0.35));
+      if (!br.pts[at]) continue;
+      const side = rnd() < 0.5 ? -1 : 1;
+      const tw = walk(br.pts[at][0], br.pts[at][1], ang + side * (0.7 + rnd() * 0.5), 3 + rnd() * 3);
+      twigs.push({ from: at / Math.max(1, br.pts.length), pts: tw.pts });
+    }
+  }
+  return { branches, twigs };
+}
+const CRACK_NET = crackNet();
+function crackStage(k) {
+  const f = (k + 1) / 10, on = new Set();
+  for (const pts of CRACK_NET.branches) pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).forEach(([x, y]) => on.add(x + y * 16));
+  for (const tw of CRACK_NET.twigs) {
+    if (f <= tw.from) continue;
+    const g = Math.min(1, (f - tw.from) / (1 - tw.from + 1e-6) * 1.4);
+    tw.pts.slice(0, Math.ceil(tw.pts.length * g)).forEach(([x, y]) => on.add(x + y * 16));
+  }
+  return () => {
+    const c = canvas(), col = [22, 20, 18, 200];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (on.has((x >> 1) + (y >> 1) * 16)) c[y][x] = col;
+    return c;
+  };
+}
+
 const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
+for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;

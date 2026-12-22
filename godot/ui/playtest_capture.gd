@@ -3,12 +3,18 @@ extends Node
 ## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
 ## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
 ## Voxelcraft folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
-## the player stood, the frame rate and the graphics preset. A small "REC" mark in the corner shows it's on.
+## the player stood, the frame rate and the graphics preset, and contact sheets (sheet_01.jpg, ...) small enough to
+## send in one go. Nothing is taken in the game menu. A small "REC" mark in the corner shows it's on.
 ## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).
 
 const INTERVAL := 10.0
 const KEEP := 1500          # oldest pictures in the session folder go beyond this (about 4 hours of play)
 const MAX_WIDTH := 1600     # larger windows are scaled down so a picture stays around 150-300 KB
+const TILE_W := 240         # contact sheets (sheet_01.jpg, ...): SHEET_COLS x SHEET_ROWS small pictures each, a few
+const SHEET_COLS := 8       # hundred KB, so a whole session fits in one message; number and time in each corner
+const SHEET_ROWS := 6
+const SHEET_EVERY := 6      # rewritten every this many pictures, and when the world closes
+const FREEZE_MS := 400.0     # a frame this long gets its own line in the log, at once
 const ROOT := "user://playtest_shots"
 
 var main: Node
@@ -18,6 +24,10 @@ var _n := 0
 var _busy := false
 var _task := -1
 var _label: Label
+var _sheet: Image = null       # the contact sheet being filled (only the worker touches it while _busy)
+var _sheet_no := 0
+var _sheet_n := 0              # pictures on it
+var _sheet_saved := 0
 var _prev_us := 0              # the slowest frame since the last picture, and what took it (Perf.last)
 var _worst_ms := 0.0
 var _worst_why := ""
@@ -68,6 +78,9 @@ func _process(dt: float) -> void:
 	var now := Time.get_ticks_usec()
 	if _prev_us > 0:
 		var ms := float(now - _prev_us) / 1000.0
+		if ms > FREEZE_MS:
+			_log("%s  FREEZE %.0f ms (%s) window %s" % [Time.get_datetime_string_from_system(), ms, _top_systems(),
+				"in front" if DisplayServer.window_is_focused() else "behind"])
 		if ms > _worst_ms:
 			_worst_ms = ms
 			_worst_why = _top_systems()
@@ -76,6 +89,8 @@ func _process(dt: float) -> void:
 	if _t > 0.0 or _busy:
 		return
 	_t = INTERVAL
+	if Game.state == Game.State.PAUSED or Game.state == Game.State.MENU or Game.state == Game.State.LOADING:
+		return      # the game menu: 23 of the first 32 pictures the player sent were of it
 	if not DisplayServer.window_is_focused() or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
 		return
 	_capture()
@@ -87,6 +102,8 @@ func _capture() -> void:
 	var s := saved_size(img.get_width(), img.get_height())
 	_n += 1
 	var path := "%s/%s" % [folder, shot_name(_n)]
+	var n := _n
+	var clock := Time.get_time_string_from_system().left(5)
 	var line := "%s  %s  %s\n" % [shot_name(_n), Time.get_datetime_string_from_system(), _status()]
 	_busy = true
 	# shrinking and JPEG encoding take a few tens of milliseconds: off the main thread, so the game doesn't hitch
@@ -94,6 +111,7 @@ func _capture() -> void:
 		if s.x != img.get_width():
 			img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
 		img.save_jpg(path, 0.85)
+		_add_tile(img, n, clock)
 		_done.call_deferred(line))
 
 func _done(line: String) -> void:
@@ -101,18 +119,68 @@ func _done(line: String) -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)   # already finished: just releases the task
 		_task = -1
+	_log(line.strip_edges())
+	if _n > KEEP:
+		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
+
+## the window going behind and coming back, for freezes that are macOS holding a covered window
+func _notification(what: int) -> void:
+	if folder == "":
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_log("%s  window %s" % [Time.get_datetime_string_from_system(), "in front" if what == NOTIFICATION_APPLICATION_FOCUS_IN else "behind"])
+
+func _log(line: String) -> void:
 	var f := FileAccess.open(folder + "/shots.log", FileAccess.READ_WRITE if FileAccess.file_exists(folder + "/shots.log") else FileAccess.WRITE)
 	if f:
 		f.seek_end()
-		f.store_string(line)
+		f.store_string(line + "\n")
 		f.close()
-	if _n > KEEP:
-		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
 
 func _exit_tree() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+	_save_sheet()
+
+## puts a picture on the contact sheet (on the worker, after the full-size one is saved)
+func _add_tile(img: Image, n: int, clock: String) -> void:
+	var th := maxi(1, roundi(float(TILE_W) * img.get_height() / img.get_width()))
+	if _sheet == null or _sheet_n >= SHEET_COLS * SHEET_ROWS or _sheet.get_height() != th * SHEET_ROWS:
+		_save_sheet()
+		_sheet = Image.create(TILE_W * SHEET_COLS, th * SHEET_ROWS, false, Image.FORMAT_RGB8)
+		_sheet_no += 1
+		_sheet_n = 0
+		_sheet_saved = 0
+	var t: Image = img.duplicate()
+	t.resize(TILE_W, th, Image.INTERPOLATE_BILINEAR)
+	t.convert(Image.FORMAT_RGB8)
+	var at := Vector2i(_sheet_n % SHEET_COLS * TILE_W, _sheet_n / SHEET_COLS * th)
+	_sheet.blit_rect(t, Rect2i(0, 0, TILE_W, th), at)
+	stamp(_sheet, at, "%d %s" % [n, clock])
+	_sheet_n += 1
+	if _sheet_n - _sheet_saved >= SHEET_EVERY:
+		_save_sheet()
+
+func _save_sheet() -> void:
+	if _sheet != null and _sheet_n > _sheet_saved:
+		_sheet.save_jpg("%s/sheet_%02d.jpg" % [folder, _sheet_no], 0.8)
+		_sheet_saved = _sheet_n
+
+## small numbers drawn straight into an image (a worker thread can't use the game's fonts): 0-9, ':' and ' '
+const GLYPHS := {
+	"0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7], "4": [5, 5, 7, 1, 1],
+	"5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7], "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7],
+	":": [0, 2, 0, 2, 0], " ": [0, 0, 0, 0, 0]}
+static func stamp(img: Image, at: Vector2i, text: String) -> void:
+	const PX := 2
+	img.fill_rect(Rect2i(at, Vector2i(text.length() * 4 * PX + 2 * PX, 7 * PX)), Color.BLACK)
+	for i in text.length():
+		var g: Array = GLYPHS.get(text[i], GLYPHS[" "])
+		for y in 5:
+			for x in 3:
+				if int(g[y]) & (4 >> x):
+					img.fill_rect(Rect2i(at + Vector2i(1 + i * 4 + x, 1 + y) * PX, Vector2i(PX, PX)), Color.WHITE)
 
 ## where the player is and how the game runs, for the log
 func _status() -> String:
@@ -126,15 +194,19 @@ func _status() -> String:
 		parts.append("dim %s" % String(dims.get("dim")))
 	parts.append("fps %d" % Engine.get_frames_per_second())
 	var w = main.get("world") if main else null
+	parts.append("physics %.0f ms" % (Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0))
 	parts.append("worst frame %.0f ms (%s)%s" % [_worst_ms, _worst_why, (" jobs %d" % w.pending_jobs()) if w != null else ""])
 	_worst_ms = 0.0
+	parts.append("peaks %s" % _over(Perf.peak, 3.0))
 	parts.append("preset %s" % String(Settings.get_value("preset")))
 	parts.append("%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
 	return "  ".join(parts)
 
 ## the systems that took most of the last frame, for the log ("world apply 12, far 3"; "-" when none took 1 ms)
 static func _top_systems() -> String:
-	var b: Dictionary = Perf.last
-	var ks := b.keys().filter(func(k): return float(b[k]) >= 1.0)
+	return _over(Perf.last, 1.0)
+
+static func _over(b: Dictionary, least: float) -> String:
+	var ks := b.keys().filter(func(k): return float(b[k]) >= least)
 	ks.sort_custom(func(a, c): return float(b[a]) > float(b[c]))
 	return ", ".join(ks.slice(0, 4).map(func(k): return "%s %.0f" % [k, float(b[k])])) if not ks.is_empty() else "-"

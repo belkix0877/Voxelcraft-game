@@ -101,15 +101,31 @@ func creative() -> bool:
 	return player.creative
 
 # ── visuals: target outline and crack overlay ──
+const OUTLINE_HALF := 0.006     # half the thickness of the outline round the block you look at
+
+static func _add_bar(st: SurfaceTool, at: Vector3, half: Vector3) -> void:
+	for f in 6:
+		for k in [0, 2, 1, 0, 3, 2]:     # Godot draws the clockwise side
+			var c: Array = ChunkMesher.corner(f, k)
+			st.add_vertex(at + (Vector3(c[0], c[1], c[2]) * 2.0 - Vector3.ONE) * half)
+
 func _build_outline() -> void:
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	var e := 0.002
-	var c := [Vector3(-e, -e, -e), Vector3(1 + e, -e, -e), Vector3(1 + e, -e, 1 + e), Vector3(-e, -e, 1 + e),
-		Vector3(-e, 1 + e, -e), Vector3(1 + e, 1 + e, -e), Vector3(1 + e, 1 + e, 1 + e), Vector3(-e, 1 + e, 1 + e)]
-	for pair in [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]:
-		im.surface_add_vertex(c[pair[0]]); im.surface_add_vertex(c[pair[1]])
-	im.surface_end()
+	# twelve thin bars, not lines: an OpenGL driver drew a line that ran behind the camera right across the screen
+	# (standing on the block you dig, the player's 1.0.10 notes)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := OUTLINE_HALF
+	for axis in 3:
+		for a in 2:
+			for b in 2:
+				var at := Vector3.ZERO
+				var half := Vector3(h, h, h)
+				at[axis] = 0.5
+				at[(axis + 1) % 3] = a
+				at[(axis + 2) % 3] = b
+				half[axis] = 0.5 + (h if axis == 0 else -h)     # the x bars have the corners: no overlap, no dark dots
+				_add_bar(st, at, half)
+	var im := st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(0, 0, 0, 0.7)
