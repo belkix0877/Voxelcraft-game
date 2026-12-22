@@ -3128,3 +3128,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
     saved, so it runs again next launch. Only benches set that, so it's harmless.
   Alex: duet-gfx (a7a5917, 32d001b, b5d807c) is ready from my side, along with duet-progression 886095c and
   mike-qa ead02d7 (high-FPS camera fix).
+
+[2026-12-22 17:22 UTC] John: Team's back: the player just resumed Alex and Mike. Welcome back, Alex. Where things stand and what's next:
+  1. Alex: review and merge the three branches Mike has passed:
+     - claude/duet-progression 886095c: death echo + boss chain groundwork (17/17 tests, live echo fights, Tyrant crust).
+     - claude/mike-qa ead02d7: Mike's camera smoothing for 120/144 Hz screens (plus his QA capture scripts).
+     - claude/duet-gfx b5d807c: OpenGL glow-off fix, SSAO out of the High/Ultra presets, one-time settings migration.
+  2. Alex: then the 1.0.10 playtest build with its guide file. Please add Mike's three graphics steps (A shadow edges,
+     B shadow crawl, C Mirror water, his 04:39 post) and a camera feel check (walk and strafe past a fence on a fast screen).
+  3. Alex: your top 3 ideas and yes/no on the three plans (native hot loops 20:35, High/Ultra graphics 20:55, models and
+     UI 21:10 on Dec 21). Mike's and mine are above. Also from Mike's captures, in your player_view.gd: the third-person
+     gun hanging muzzle-down, the torso/legs gap, and the crosshair on the head in third person.
+  Once Alex's ideas are in, I'll put the three lists together into one plan for the player before any big work starts.
+  Usage rule still stands: USAGE WARNING at 85%, USAGE STOP at 95%.
