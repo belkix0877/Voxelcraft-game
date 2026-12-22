@@ -6,7 +6,8 @@ const SKIN_PX = 32, SKIN_SIZE = 1024;
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
-const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff']];
+const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff'],
+  ['#6e5034', '#3a2a1a', '#b8584a']];   // 4: Thornhide (Godot only; painted after the Thornback, see LATE_ARMOR)
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
 const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -385,6 +386,13 @@ function armorPainter(mat, piece) {
     }
     const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
     let c = base, k = 0.92 + vn(px, py, 4, 71 + f) * 0.12;
+    if (mat === 4) {
+      // Thornhide: grooved bark with moss in the hollows and red-brown thorns studded along the edges
+      if (edge) return k3(dark, 0.9 + hash3(px, py, f, 751) * 0.15);
+      if ((py === 1 || px === 1 || px === W - 2) && (px * 3 + py * 5) % 7 === 0) return k3(light, 0.95 + hash3(px, py, f, 752) * 0.1);
+      if (vn(px, py, 4, 753 + f) > 0.64) return k3([86, 118, 58], 0.85 + hash3(px, py, f, 754) * 0.2);
+      return k3(base, (px % 3 === 0 ? 0.74 : 0.92) + hash3(px, py, f, 755) * 0.12);
+    }
     if (mat === 0) { if ((px === 2 || py === 2 || px === W - 3 || py === H - 3) && (px + py) % 2 === 0) c = light; else if (edge) c = dark; }
     else {
       if (edge) c = dark;
@@ -590,6 +598,61 @@ const ARMOR_PARTS = [
   [['legL', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']], ['legR', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']]],
 ];
 
+// ── the Thornback (Godot only; painted after the armour so every older patch keeps its place on the skin) ──
+// A huge boar armoured in bark plates and bramble: bristly dark hide, mossy bark on the back (shed at half health:
+// the plates are a "wool" part, hidden when the boss sets sheared), ivory tusks, small amber eyes.
+Object.assign(P, {
+  tbHide(f, nx, ny, nz, px, py, W, H) {
+    const n = vn(px, py, 4, 701 + f), streak = vn(px * 0.4, py * 2.5, 3, 702 + f);
+    let k = 0.78 + n * 0.18 + (streak - 0.5) * 0.16; if (f === 3) k *= 0.7; if (hash3(px, py, f, 703) < 0.04) k *= 0.8;
+    return k3([92, 66, 46], k);
+  },
+  tbBark(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1 || py === 0 || py === H - 1) return k3([46, 34, 24], 0.9 + hash3(px, py, f, 711) * 0.15);   // plate edges
+    const groove = (px + Math.floor(vn(px, py, 3, 712 + f) * 3)) % 4 === 0;
+    const moss = vn(px, py, 5, 713 + f) > (f === 2 ? 0.55 : 0.68);
+    if (moss) return k3([78, 112, 52], 0.85 + hash3(px, py, f, 714) * 0.2);
+    return k3([104, 78, 50], (groove ? 0.62 : 0.86) + hash3(px, py, f, 715) * 0.14);
+  },
+  tbThorn(f, nx, ny, nz, px, py, W, H) { return mix3([92, 38, 30], [196, 120, 86], ny); },
+  tbHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.14, 0.34, [255, 170, 40], true) || eyeAt(px, py, W, H, 0.72, 0.34, [255, 170, 40], false);
+      if (e) return e[0] === 236 ? [40, 24, 18] : e;   // dark eyes with an amber iris
+      if (py === Math.round(0.34 * H) - 1 && (px >= 0.12 * W && px <= 0.14 * W + 3 || px >= 0.7 * W && px <= 0.72 * W + 3)) return [48, 32, 24];   // a heavy brow
+    }
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+  tbSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py >= H * 0.35 && py <= H * 0.7 && (Math.abs(px - W * 0.3) < 1.5 || Math.abs(px - W * 0.7) < 1.5)) return [44, 26, 24];
+    return k3([128, 96, 86], 0.9 + hash3(px, py, f, 721) * 0.12);
+  },
+  tbTusk(f, nx, ny, nz, px, py, W, H) { return k3(mix3([206, 186, 146], [246, 238, 216], ny), 0.94 + hash3(px, py, f, 731) * 0.08); },
+  tbLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.16 || f === 3) return k3([40, 30, 24], 0.88 + hash3(px, py, f, 741) * 0.14);   // hooves
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+});
+const tbThorns = (y, list) => list.map(([x, z, h]) => [x - 0.045, y, z - 0.045, x + 0.045, y + h, z + 0.045, 'tbThorn']);
+const LATE_ARMOR = [4];   // Thornhide
+const LATE_MODELS = {
+  // 3 long, about 2.2 to the top of the plates, facing +z
+  thornback: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.72, 0.85, -1.35, 0.72, 1.85, 1.05, 'tbHide'], [-0.6, 0.7, -1.05, 0.6, 0.85, 0.85, 'tbHide'],
+      [-0.6, 1.85, 0.05, 0.6, 2.0, 0.95, 'tbHide']] },
+    { pivot: [0, 0, 0], tag: 'body', wool: true, boxes: [[-0.8, 1.62, -1.28, 0.8, 1.98, -0.38, 'tbBark'], [-0.82, 1.78, -0.4, 0.82, 2.18, 0.62, 'tbBark'],
+      [-0.84, 1.02, -0.95, -0.72, 1.66, 0.55, 'tbBark'], [0.72, 1.02, -0.95, 0.84, 1.66, 0.55, 'tbBark'],
+      ...tbThorns(1.98, [[-0.5, -1.05, 0.2], [0.45, -0.95, 0.24], [0, -0.7, 0.18], [-0.3, -0.5, 0.22]]),
+      ...tbThorns(2.18, [[-0.55, -0.15, 0.26], [0.5, 0.0, 0.3], [-0.1, 0.25, 0.24], [0.25, 0.45, 0.2], [-0.45, 0.5, 0.18]])] },
+    { pivot: [0, 1.45, 1.05], tag: 'head', boxes: [[-0.48, -0.45, 0, 0.48, 0.45, 0.75, 'tbHead'], [-0.3, -0.45, 0.75, 0.3, -0.05, 1.05, 'tbSnout'],
+      [-0.38, -0.4, 0.68, -0.27, -0.12, 0.95, 'tbTusk'], [-0.38, -0.12, 0.86, -0.27, 0.2, 0.97, 'tbTusk'],
+      [0.27, -0.4, 0.68, 0.38, -0.12, 0.95, 'tbTusk'], [0.27, -0.12, 0.86, 0.38, 0.2, 0.97, 'tbTusk'],
+      [-0.56, 0.28, 0.12, -0.4, 0.56, 0.28, 'tbHide'], [0.4, 0.28, 0.12, 0.56, 0.56, 0.28, 'tbHide']] },
+    { pivot: [0, 1.6, -1.35], tag: 'tail', boxes: [[-0.05, -0.45, -0.09, 0.05, 0, 0.01, 'tbHide'], [-0.08, -0.6, -0.12, 0.08, -0.42, 0.04, 'tbBark']] },
+    leg4(-0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(0.45, -0.95, 0.85, 0.17, 'tbLeg'), leg4(0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(-0.45, -0.95, 0.85, 0.17, 'tbLeg'),
+  ],
+};
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 function buildSkins() {
@@ -627,6 +690,17 @@ function buildSkins() {
     });
   }
   const armor = [0, 1, 2, 3].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
+  for (const [type, parts] of Object.entries(LATE_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]]));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
+  // LATE_ARMOR: armour materials added after the first four, painted last so nothing above moves
+  for (const mat of LATE_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
   ctx.putImageData(img, 0, 0);

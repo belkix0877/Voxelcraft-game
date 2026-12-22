@@ -830,5 +830,59 @@
   "id": 203,
   "name": "Second Wind",
   "stack": 1
+ },
+ "204": {
+  "id": 204,
+  "name": "Bramble Horn",
+  "stack": 1
+ },
+ "205": {
+  "id": 205,
+  "name": "Boar Tusk",
+  "stack": 16
+ },
+ "206": {
+  "id": 206,
+  "name": "Thornhide Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 2,
+   "mat": 4
+  },
+  "dur": 180
+ },
+ "207": {
+  "id": 207,
+  "name": "Thornhide Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 5,
+   "mat": 4
+  },
+  "dur": 260
+ },
+ "208": {
+  "id": 208,
+  "name": "Thornhide Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 4,
+   "mat": 4
+  },
+  "dur": 245
+ },
+ "209": {
+  "id": 209,
+  "name": "Thornhide Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 2,
+   "mat": 4
+  },
+  "dur": 210
  }
 }

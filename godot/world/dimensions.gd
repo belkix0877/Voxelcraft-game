@@ -163,6 +163,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	main.sim.clear()
 	if main.traps != null:
 		main.traps.clear()
+	if main.get("progression") != null:
+		main.progression.clear()
 	_boss_key = ""
 	Events.emit_event("boss_bar", {"visible": false})
 	dim = to
@@ -274,6 +276,9 @@ func use_item(ix: Interaction, s: Dictionary) -> bool:
 		return true
 	if id == int(Data.item_ids.get("EMBER_EFFIGY", 185)):
 		use_effigy(ix)
+		return true
+	if id == int(Data.item_ids.get("BRAMBLE_HORN", 204)) and main.get("progression") != null:
+		main.progression.use_horn(ix)
 		return true
 	return false
 

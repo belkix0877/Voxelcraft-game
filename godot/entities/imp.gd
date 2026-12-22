@@ -25,7 +25,7 @@ func _chase(_dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		attack_cd = 1.0
 		attack_anim = 1.0
 		if c.can_target:
-			Events.emit_event("player_damage", {"amount": damage_amount() * c.dmul, "cause": death_cause(), "from": body.pos, "fire": FIRE_SECONDS})
+			Events.emit_event("player_damage", {"amount": damage_amount() * c.dmul, "cause": death_cause(), "from": body.pos, "fire": FIRE_SECONDS, "mob": self})
 
 func _physics(dt: float, c: Ctx, sp: float) -> void:
 	if dead > 0.0:
