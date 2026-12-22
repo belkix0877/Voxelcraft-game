@@ -7,6 +7,11 @@ extends RefCounted
 const Compass := preload("res://ui/compass.gd")
 const Minimap := preload("res://ui/minimap.gd")
 
+var tree: SceneTree
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
 func test_waypoints_add_rename_hide_delete() -> String:
 	var w := Waypoints.new()
 	w._announce = false
@@ -46,6 +51,29 @@ func test_pin_shapes() -> String:
 	back.from_dict({"waypoints": [{"pos": [1, 2, 3]}, {"pos": [1, 2, 3], "shape": "volcano"}]})
 	if String(back.list[0].shape) != "gem" or String(back.list[1].shape) != "gem": return "old or unknown shapes aren't gems"
 	return ""
+
+## a pin's first picture comes from where you stand: rock overhead means underground, a tree or the sea doesn't
+func test_pin_guess() -> String:
+	var world := VoxelWorld.new(4242)
+	world.render_distance = 2
+	tree.root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while not world.is_ready_at(8, 8) and Time.get_ticks_msec() - t0 < 60000:
+		world.update(Vector3(8, 98, 8))
+		await tree.process_frame
+	var err := "the world never loaded"
+	if world.is_ready_at(8, 8):
+		err = ""
+		for y in range(90, Blocks.CH): world.set_block(8, y, 8, Blocks.AIR)
+		var at := Vector3i(8, 90, 8)
+		for c in [[Blocks.AIR, "gem"], [Blocks.LEAVES, "gem"], [Blocks.PINE_LOG, "gem"], [Blocks.WATER, "gem"], [Blocks.ICE, "gem"], [Blocks.STONE, "pick"]]:
+			world.set_block(8, 100, 8, c[0])
+			var got := Navigation.guess_shape(world, at, "over")
+			if err == "" and got != c[1]: err = "block %d overhead gives a %s, not a %s" % [c[0], got, c[1]]
+		if err == "" and Navigation.guess_shape(world, at, "ember") != "gem": err = "a pickaxe under the Emberdeep's roof"
+	world.queue_free()
+	await tree.process_frame
+	return err
 
 func test_death_point_and_getting_back() -> String:
 	var w := Waypoints.new()
