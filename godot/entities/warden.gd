@@ -70,6 +70,7 @@ var _side_keep := 0.0             # it sticks to the side it chose for this long
 var _wall_t := 0.0
 var _glow := 0.0
 var _lamp: OmniLight3D
+var _halo: MeshInstance3D          # the lantern seen through the murk: its light is the warning
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super(t, d, w, m)
@@ -79,6 +80,30 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	_lamp.omni_range = 9.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
+	_halo = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(3.0, 3.0)
+	_halo.mesh = quad
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.85, 1.0, 0.6), Color(0.34, 0.62, 0.22), Color(0.08, 0.17, 0.05), Color.BLACK])
+	g.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 1.0])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.disable_fog = true
+	mat.albedo_texture = tex
+	_halo.material_override = mat
+	add_child(_halo)
 
 func model_name() -> String:
 	return "warden" if MobModel.has_model("warden") else "knight"
@@ -381,6 +406,8 @@ func _tick_wave(dt: float, c: Ctx) -> void:
 func _tick_glow(dt: float, c: Ctx) -> void:
 	var l := lantern()
 	_lamp.position = l - body.pos
+	_halo.position = _lamp.position
+	_halo.scale = Vector3.ONE * (0.5 + cast + _glow) * (1.0 if dead <= 0.0 else maxf(0.01, 1.0 - dead))
 	_lamp.light_energy = (0.5 + cast * 1.6 + _glow) * (1.0 if dead <= 0.0 else maxf(0.0, 1.0 - dead))
 	if mode == "pulse_up":
 		var k := minf(1.0, mode_t / PULSE_T)

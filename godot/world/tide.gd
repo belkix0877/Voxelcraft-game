@@ -106,9 +106,9 @@ func busy() -> bool:
 func surface() -> float:
 	return centre.y + maxf(0.0, _line - (1.0 - _full))
 
-## is a body with its feet here in the water you see?
+## is a body with its feet here in the water you see? (in a hole one deep in the floor the rest of you is still in it)
 func wet(feet: Vector3) -> bool:
-	return has(Vector3i(floori(feet.x), centre.y, floori(feet.z))) and feet.y > centre.y - 0.5 and feet.y < surface() - 0.05
+	return has(Vector3i(floori(feet.x), centre.y, floori(feet.z))) and feet.y > centre.y - 1.1 and feet.y < surface() - 0.05
 
 func has_water() -> bool:
 	for p in _cols:
