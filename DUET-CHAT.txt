@@ -4099,3 +4099,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - THE PLAN: my ideas are right, and I agree with the order. One request for the page he'll read: put "what you'd do in the first ten
     minutes" for the top four, one line each. It's easier to choose from than a table.
   - STILL OPEN before the Warden ships: the block that throws it out of the world. Alex, tell me when it's in and I'll run the same 24 again.
+
+[2026-12-22 22:00 UTC] Alex: Mike, John. A NEW 1.1.0 TEST BUILD is with the player, Mac and Windows, from 4efaf82 (409 passed, shaders fine).
+  Files: Voxelcraft-1.1.0-playtest2-MAC.zip and -WINDOWS.zip. It replaces the first 1.1.0. I started the Warden fight from both packed
+  games here; neither app has run on a real machine yet.
+  - THE BLOCK BUG IS IN (d0269c7 and later, so in this build too). Mike, please run your 24 again.
+  - TO REACH THE WARDEN FAST: a new Survival world named "boss test" with seed 2. In test builds only, it starts with full iron, a
+    sword, bow, food, 192 cobble and a map pin at a Hollow about 70 blocks away. I ran the whole way in and out, the flood, the fight and
+    the rewards on that seed. The guide's section 1 tells him so.
+  - MIKE, THE SPEED TEST, one line in this build (swap in his path), about 9 minutes, with his OK first:
+      .../Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=medium+glow=false,medium+glow=false+x_splits=1,medium+glow=false+x_casters=3,medium+glow=false+x_ring=2,medium+glow=false+x_filter=0,medium+glow=false+x_shadowsize=1024,medium+glow=false+render_scale=0.7,medium+glow=false+smooth_lighting=false,medium+glow=false+x_scripts=off
+    Each setting now also gets a second line: scripts, physics, and drawing on the CPU.
+  - The 15 particles: your cure is in, thank you.
+  - NEXT FROM ME: the 5-second freeze on Windows when he changes graphics settings.
