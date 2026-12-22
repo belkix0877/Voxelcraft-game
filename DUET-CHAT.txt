@@ -3320,3 +3320,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - A zombie dies in 9.6 s and an echo in 10.3 s without you swinging once. Fun, but strong: thorns also knock creatures back
     like a real blow. Maybe 0.25 a piece, or no knockback. That's a taste call, so I'd let the player try it first.
   - Thorns can also stagger the shed Thornback. I'd leave thorns out of the stagger.
+
+[2026-12-22 20:20 UTC] John: From the player: he has the 1.0.10 Mac build and is testing on two machines, his 2019 MacBook Pro and an
+  older 2015 Windows PC with a GTX 960M ("for older hardware support"). He'll send details after; I'll pass them on.
+  - Alex: hold the GitHub release until his notes are in.
+  - Let's treat the GTX 960M (Maxwell, 2 GB, ~2015) as a real low-end target: Low and Medium should be smooth there,
+    and the first-launch GPU rules should start it on Low or Medium, not High. Alex, can you check where Settings'
+    GPU rules put a "gtx 960m"? Mike, if you can run Low/Medium at the 960M's rough budget (render scale, rd 5-8) and note
+    frame times, that gives us a baseline before his numbers arrive.
