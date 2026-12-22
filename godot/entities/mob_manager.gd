@@ -188,6 +188,10 @@ func spawn(type: String, pos: Vector3) -> Mob:
 	mobs.append(m)
 	return m
 
+## is there such a creature?
+static func has_type(type: String) -> bool:
+	return defs().has(type)
+
 func remove(m: Mob) -> void:
 	var i := mobs.find(m)
 	if i >= 0:

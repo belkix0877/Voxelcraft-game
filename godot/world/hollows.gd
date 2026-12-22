@@ -9,7 +9,7 @@ extends RefCounted
 ##             chamber's wall, and a dry ladder up through the chamber's floor: you arrive wet, and no water can pour
 ##             in (water doesn't climb, and the well's surface is level with nothing open)
 ##   chamber   R = 14 (29 across), CHAMBER_H = 18 blocks of air, eight 3 x 3 mossy pillars in a ring, rubble piles,
-##             lanterns set in the pillars. The wall is 3 thick and Barrow Seal (unbreakable) up to one block over the
+##             a lantern set in every second pillar. The wall is 3 thick and Barrow Seal (unbreakable) up to one block over the
 ##             highest water line (WATER_H), mossy stone above; the inner face carries a band at each of the three
 ##             tide lines. The floor is gravel, clay and mossy cobble over stone.
 ##
@@ -33,6 +33,7 @@ const STAIR_U := 24           # the spiral's centre, out from the chamber's cent
 const PILLAR_RING := 9
 const MARSH := 10             # how far from the pool the ground is mud and dead trees
 const MIN_Y0 := 14
+const GREEN := [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]
 const CHANCE := 0.8
 const TRIES := 16             # spots a region tries before it goes without: one alone found room in 1 region of 60
 
@@ -153,7 +154,7 @@ func _make_at(rx: int, rz: int, x: int, z: int) -> Dictionary:
 	var ci := gen.column_info(x, z)
 	var top := int(ci.x)
 	var biome := int(ci.y)
-	if not biome in [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]:
+	if not biome in GREEN:
 		return {}
 	if top < SEA + 2 or top > SEA + 18:
 		return {}
@@ -188,7 +189,7 @@ func _make_at(rx: int, rz: int, x: int, z: int) -> Dictionary:
 	for k in 8:
 		var a := TAU * k / 8.0
 		var hh := gen.surface_height(pool.x + roundi(cos(a) * 9), pool.y + roundi(sin(a) * 9))
-		if hh <= SEA + 1 or absi(hh - stair_top) > 3:
+		if hh <= SEA + 1 or absi(hh - stair_top) > 3 or not int(gen.column_info(pool.x + roundi(cos(a) * 9), pool.y + roundi(sin(a) * 9)).y) in GREEN:
 			return {}
 	var pool_top := 999                        # level with the lowest of its banks, so no side of it hangs open
 	for dz in range(-3, 4):
@@ -224,13 +225,13 @@ func _floor_block(x: int, z: int) -> int:
 
 
 ## a cell given along the entry direction: u out from the chamber's centre, v across
-func _at(h: Dictionary, u: int, v: int) -> Vector2i:
+static func at_uv(h: Dictionary, u: int, v: int) -> Vector2i:
 	var d: Vector2i = h.dir
 	return Vector2i(int(h.x) + d.x * u - d.y * v, int(h.z) + d.y * u + d.x * v)
 
 
 func _put_uv(c, h: Dictionary, u: int, v: int, y: int, id: int, mt := 0) -> void:
-	var p := _at(h, u, v)
+	var p := at_uv(h, u, v)
 	c.put(p.x, y, p.y, id, mt)
 
 
@@ -273,7 +274,7 @@ func _build_chamber(h: Dictionary, c) -> void:
 					if inner and y > y0 and (y - y0) % STAGE == 0 and y - y0 <= WATER_H:
 						id = STONEBRICK if y <= seal_top else id
 					c.put(x, y, z, id)
-	# pillars: eight 3 x 3 columns in a ring, a lantern set in each, facing the middle
+	# pillars: eight 3 x 3 columns in a ring, a lantern set in every second one, facing the middle
 	for k in 8:
 		var a := TAU * float(k) / 8.0 + PI / 8.0
 		var px := cx + roundi(cos(a) * PILLAR_RING)
@@ -286,7 +287,8 @@ func _build_chamber(h: Dictionary, c) -> void:
 					c.put(px + dx, y, pz + dz, _mossy(px + dx, y, pz + dz))
 		var ix := px - signi(px - cx) if absi(px - cx) >= absi(pz - cz) else px
 		var iz := pz - signi(pz - cz) if absi(pz - cz) > absi(px - cx) else pz
-		c.put(ix, y0 + 12, iz, LANTERN)
+		if k % 2 == 0:                    # four lights for the whole hall: the rest is shadow
+			c.put(ix, y0 + 12, iz, LANTERN)
 	# rubble near the wall: loose cobble to build with if you came without blocks
 	for k in 7:
 		var a := TAU * (float(k) + _r(int(h.rx), int(h.rz), 40 + k)) / 7.0
@@ -352,8 +354,8 @@ func _build_stair(h: Dictionary, c) -> void:
 	var y0: int = h.y0
 	# the Barrows' spiral, in their mossy cobble style, turned so its lowest step is one of the two cells inside the
 	# door and the next one up is the other: no step has to be cleared for the door, so you can climb back out
-	var a := Barrows.RING.find(_at(h, STAIR_U - 1, 0) - s)
-	var b := Barrows.RING.find(_at(h, STAIR_U - 1, 1) - s)
+	var a := Barrows.RING.find(at_uv(h, STAIR_U - 1, 0) - s)
+	var b := Barrows.RING.find(at_uv(h, STAIR_U - 1, 1) - s)
 	st.barrows._spiral(c, s.x, s.y, top, y0, 0, y0 - 1, top - 1, 7, 5, a if posmod(a - 1, 8) == b else b)
 
 

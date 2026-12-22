@@ -223,6 +223,13 @@ func set_water_quality(quality: String, compat := false) -> void:
 	m.set_shader_parameter("reflect_mode", mode)
 	set_sky_colors(_sky_top, _sky_horizon)
 
+const MURK_FADE := 12.0     # blocks over which a Hollow's murky water turns clear again (water_common.gdshaderinc)
+
+## water inside this circle (centre x, centre z, radius; radius 0 = none) is a Drowned Hollow's: brown-green and thick
+func set_murk(zone: Vector3) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
+
 ## the sky's top and horizon colours this frame (main._update_sky, after a dimension's own sky), for the
 ## reflective water; kept while the water is classic, so switching later starts with the right sky
 func set_sky_colors(top: Color, horizon: Color) -> void:

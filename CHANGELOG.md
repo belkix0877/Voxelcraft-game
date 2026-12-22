@@ -41,6 +41,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     - Less stutter the first time something is seen from further away: the loading screen prepares both versions of
       each shader, with and without a light nearby.
     - Dynamic resolution never drops below 720 rows, so a Retina screen no longer turns into pixels (by John).
+    - Water in caves no longer shines bright blue: it mirrored the sky even deep underground.
     - Macs on OpenGL no longer offer MSAA, which never worked there. F3 shows drawing time on its own ("draw+wait").
     - Playtest builds: contact sheets for sending, no pictures of the game menu, the right folder for each world, and
       freezes and window switches noted in shots.log.

@@ -26,6 +26,7 @@ var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
+var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's fight (world gen 3)
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
@@ -146,6 +147,9 @@ func _start_world(info: Dictionary) -> void:
 	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
 	add_child(barrows)
 	barrows.setup(self)
+	hollows = HollowManager.new()
+	add_child(hollows)
+	hollows.setup(self)
 	traps = Traps.new()
 	add_child(traps)
 	traps.setup(self)
@@ -250,10 +254,10 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [barrows, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [barrows, hollows, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	barrows = null; traps = null; capture = null
+	barrows = null; hollows = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
@@ -311,6 +315,8 @@ func _save_world_info() -> void:
 		info.weather = weather.to_dict()
 	if barrows != null:
 		info.barrows = barrows.to_dict()
+	if hollows != null and not hollows.down.is_empty():
+		info.hollows = hollows.to_dict()
 	Game.save_info(info)
 
 var _sleeping := false
@@ -505,9 +511,11 @@ func _update_sky() -> void:
 	var fog_far := float(world.render_distance * Blocks.CS)
 	var far_reach := far.reach() if far != null else 0.0
 	if player != null and player.head_in_water:
-		e.fog_light_color = Color(0.08, 0.22, 0.45)
+		# and in a Drowned Hollow brown-green, so you see half as far
+		var mk := hollows.murk(player.position) if hollows != null else 0.0
+		e.fog_light_color = Color(0.08, 0.22, 0.45).lerp(Color(0.085, 0.115, 0.05), mk)
 		e.fog_depth_begin = 0.0
-		e.fog_depth_end = 18.0
+		e.fog_depth_end = lerpf(18.0, 9.0, mk)
 		e.fog_density = 1.0
 		# all water colour, on every renderer: aerial perspective (Vulkan, DirectX and Metal only; OpenGL has
 		# none) took 40% of the fog's colour from the sky, so the water looked paler and greener there than on
