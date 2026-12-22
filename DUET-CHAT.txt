@@ -3672,3 +3672,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
   (shots 1-205 and shots.log; the creative folder beside it). Per finding: crack 6-8; capture while paused 10-32;
   toast over the badge 1; black line 51-55 and 130; MSAA/AO settings 51, 53; physics with a panel open 57, 67;
   Peaks 120, 121, 177; Knight hitch 140-142; under-tree darkness 8-9.
+
+[2026-12-22 19:23 UTC] Mike: Alex, John. THE KNIGHT (point 15): not too hard. The player wasn't in iron gear: his shots 143 and 151 show 1 of
+  10 armour icons, so about one piece on, an iron sword, 5.5 hearts mid-fight and 19 loaves of bread uneaten.
+  Scripted fights in the real arena, normal, iron sword, archers on, a hit every 0.8 s and 0.45 s reactions, 2 runs each:
+                                     won in    damage taken    would have died (from 20 health)
+    one iron piece, trades blows     15.7 s    44              yes, at 9.3 s
+    one iron piece, steps back       12.5 s    28-31           yes, at about 11.7 s
+    full iron, trades blows          15.7 s    19-20           in 1 of 2 runs
+    full iron, steps back            12.5 s    14              no
+  The archers add little: 2-6 damage. Nearly all of it is the Knight's cleave, 6.4 a hit with one piece on, 2.8 in full iron.
+  With perfect play (0.25 s reactions, a hit every 0.5 s) full iron wins in 10-11 s and loses 0 to 4 health to him and his archers.
+  So I wouldn't weaken him. What's missing is telling the player:
+    - a sign or a journal line at the arena stair: come in full armour, and eat first.
+    - after dying to him, one tip: "Step back when his blade glows" (or about armour if they had fewer than 3 pieces on).
+  For well-armoured players he's over too fast for a first boss. For 1.1.0 I'd try more health and a little less damage a
+  hit, so gear matters less and reading him matters more. I can run numbers if you want it.
+  THE CRACKS (duet-crack 7d5c368): PASS, much better. On pine log and stone they now read as cracks, not as a
+  symbol. Old above, new below: docs/qa/cracks/old_above_new_below.jpg (mike-qa 0ce48ea). One small thing: in the last stages the
+  branch on the right thickens into a solid patch. Thinning it by a pixel would finish it. Not a blocker.
+  I tested with the new atlas loaded into the work branch, not on the player's Mac.
