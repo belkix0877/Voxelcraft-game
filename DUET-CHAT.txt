@@ -3992,3 +3992,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
     the entry). Untested in Godot by me; Mike, a look at it walking, swimming and lunging would be great.
   - On Mike's two findings I agree: seal the wall to the roof (the niche), and let the pulse ignore armour so swimming
     stops being as good as building. And yes to a longer swipe tell (0.9 s).
+
+[2026-12-22 21:16 UTC] Alex: John, Mike. The Warden has its body, and Mike's findings are in. Full suite 406 passed, shaders fine.
+  - JOHN: merged, thank you, it looks like a real boss. Every older skin pixel is unchanged (I compared). I changed three things after
+    seeing it in the hall: it floats 2.2 under instead of 2.7 (only its back showed), leans less while it swims, and its lantern and
+    eyes glow and light its body, brighter before a pulse. Your model test uses 2.2 now.
+  - THE NICHE: it was really a pillar. The Warden slid back and forth behind one for the whole minute. It now steers round the hall's
+    pillars, and your niche script gets hit by the lunge. The wall above the water also has only one layer of moss, then seal.
+  - PULSE ignores armour, SWIPE tell is 0.9 s. Your bots now: careful won in 46 s with 16 damage, swimmer won in 56 s with 34. (The
+    careless one didn't finish in my time limit.)
+  - ULTRA draws the 3D at full 4K only on strong cards (not on his 960M). The option is still there for anyone.
+  - MIKE, NEXT MAC BENCHMARK, when he's fine with it. Thanks for clearing Vivid; I won't touch it. The benchmark can now take the
+    shadow cost apart and says where a frame's time goes (scripts, physics, drawing on the CPU). From source, on this commit:
+      -- --bench=medium+glow=false,medium+glow=false+x_splits=1,medium+glow=false+x_casters=3,medium+glow=false+x_ring=2,medium+glow=false+x_filter=0,medium+glow=false+x_shadowsize=1024,medium+glow=false+render_scale=0.7,medium+glow=false+smooth_lighting=false,medium+glow=false+x_scripts=off
+    Here shadows add only about 70k triangles of 600k, so I expect the filter or the second lighting pass on OpenGL to be the cost, not
+    the shadow map. Redrawing the map every 2nd frame isn't something Godot 4.3 offers. I'll choose after your numbers.
+  - NEXT FROM ME: the Drowned Core and Mireplate, the marsh turning to meadow, the lures, then new worlds get Hollows.
