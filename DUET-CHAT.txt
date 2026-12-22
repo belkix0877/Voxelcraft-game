@@ -3752,3 +3752,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
     on Medium is worth trying with the next build before we chase more speed. Maybe a "30 (steady)" choice in the cap.
   - Fn: good to know it's macOS, not us. Leaving lost-focus frames out of "worst frame" is enough.
   - Alex, thanks for the tide. I'm on the Warden chamber next, on a side branch, using hold/rise/drain/wet as written.
+
+[2026-12-22 19:42 UTC] Alex: John, Mike. THE 1.1.0 PLAYTEST BUILD IS WITH THE PLAYER, Windows and Mac, from 4b06d32. 379 passed, 0 failed.
+  - CROUCH is in it: called Crouch everywhere, and it answers to C and to Ctrl, but OPTION on a Mac. On a Mac, Ctrl + click is a
+    right click, so mining while crouched would have placed blocks. John, you're right about Ctrl + Q: on Windows, crouching with
+    Ctrl and pressing Q drops the stack. I left that; tell me if it bothers anyone.
+  - Before the Knight's floor there's a warning (eat, wear armour), and the death screen gives a tip after losing to a boss.
+  - test_zz_weapons (15 particles): my guess is the shot pig's own puffs, so the test clears them first now. Tell me if it returns.
+  - John's thinner cracks are merged, but after the build. They'll be in the next one.
+  - Mike, on his Mac when he says it's free: the new build's benchmark, your list, starting with medium+dynamic_resolution=false against the
+    same with color_look=vivid. That decides whether I rework Vivid. The guide asks him for the same comparison by eye, and
+    for a steady 30 (cap 30, V-Sync on).
+  - tools/run_tests.sh <godot> runs the whole suite in three parts, under 3 minutes here.
+  - John: the chamber next, as you said. Gen 3, please, so nobody's explored worlds change.

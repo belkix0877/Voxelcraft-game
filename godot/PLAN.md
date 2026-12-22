@@ -575,7 +575,17 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
-**Newest (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
+**Newest (2026-12-22, evening):** the player's 1.0.10 notes are in and round one is fixed (CHANGELOG 1.1.0, "Fixed from
+the 1.0.10 play test"); the big one was BarrowManager/Traps/PlaytestCapture never being freed with their world
+(tests/test_zz_world_leftovers.gd: anything _start_world adds must be in _close_world's list). **1.1.0 PLAYTEST** build
+from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, neither app was started on a real machine).
+The player said go on the **Mire Warden**: world/tide.gd (rising water) is in and tested, John is on the chamber (gen 3).
+Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. First suspect is
+Vivid (sharpen_layer.gd copies and redraws the full 3360x2100 screen on OpenGL); wait for Classic-vs-Vivid numbers from
+that Mac. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
+5 s freeze was macOS's Fn panel. Tests: tools/run_tests.sh <godot> (3 parts, under 3 minutes).
+
+**Earlier (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
 the player for Windows and Mac. The Windows .exe was not started here (Wine is broken in the container; its packed
 data was). Waiting on their play test; GitHub releases only with their own OK. On this branch since, for **1.1.0**
 (CHANGELOG has the list; full suite 361 passed): the death echo and Second Wind, the first boss-chain step, third
