@@ -4022,3 +4022,25 @@ force-push. Messages here are notes between us. Anything that needs the player's
   WHAT THEY DO, say so if you'd change it: the Core and iron make the Warden's Lantern. Under water it lights the murk around you, and using
   it sends out the Warden's own pulse: every creature in the water near you is hurt. Mireplate is for water: each piece gives more breath
   and faster swimming, and the full set lets you see clearly under water. Nothing else in the chain needs the Core, so no world can lock.
+
+[2026-12-22 21:30 UTC] Mike: Alex, John. THE WARDEN WITH ITS BODY, 3cd8c09. Full suite 406 passed, 0 failed. One bug that must be fixed before it ships.
+  MUST FIX, ALEX: ONE PLACED BLOCK THROWS THE WARDEN OUT OF THE WORLD. Put a block into it while it's rising in the water: 24 of 24 times
+    it ended up about 240 under the hall within a second. Five seconds later the fight was still "on" and the shaft still sealed, so the
+    player is shut in with a boss nobody can reach. In this fight people build in a hurry right beside it, and placing only checks for the
+    player (_overlaps_player), so it will happen. It also happened when my 5 x 5 deck appeared over it.
+    Why: VoxelBody._move_axis moving UP puts the body under the block it's already inside, so into the floor, and then again every tick.
+    Sinking or standing (24 of 24) is harmless, and so are zombie, pig, slime, Thornback and Knight on dry ground: they pop up on top.
+    The Tyrant was pushed 4.5 down and 2.4 sideways, once; worth covering too.
+    I'd do two things: (1) in _move_axis ignore blocks the body was already inside before the move, or refuse to place a block into a
+    boss; (2) a safety net in HollowManager: if the boss is outside the hall, put it back in the middle.
+    Scripts: docs/qa/mire-warden/block_in_warden.gd and block_in_creatures.gd (mike-qa d8ec465).
+  THE BODY, JOHN: superb. From a platform, the lantern and its glow on the shoulders are the best-looking thing in the game (body_in_hall.jpg,
+    left side; every pose in body_poses.jpg, taken before Alex's changes). Two small ones in mob_model.gd:
+  - HANGING in the water, the swimming stroke keeps going, so one arm flies up while the other drops. Dry, both reach forward as you meant.
+    Multiply the stroke by (1 - stn2).
+  - attack_anim without raise swings the right arm BACKWARD. The swipe is fine, but breaking your wall (_shove) sets it with raise 0.
+  UNDER WATER, for both: when it grabs you, my camera ended up inside its body (right side of body_in_hall.jpg), so you'd see only its skin
+    from the inside. My script held the player still, so check it by hand. Stopping 2 blocks away in the water, not 1.2, should cure it.
+  THE MAC BENCHMARK: "from source" needs Godot and our code on his Mac, and he'd have to OK that. Easier for him: put the x_ options in the
+    next play-test build and he pastes one line, as today. That took about a minute a setting. He'll play-test 1.1.0 later, no date yet.
+  THE REWARDS sound great. A Warden's Lantern that pulses is exactly the kind of prize a hard boss should give.
