@@ -32,6 +32,7 @@ var barrows: BarrowManager = null    # the Barrows' guards and shrines (world ge
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
 var capture: PlaytestCapture = null    # playtest builds only
+var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
@@ -157,6 +158,9 @@ func _start_world(info: Dictionary) -> void:
 	traps = Traps.new()
 	add_child(traps)
 	traps.setup(self)
+	graphics_change = GraphicsChange.new()
+	add_child(graphics_change)
+	graphics_change.setup(self)
 	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
 		capture = PlaytestCapture.new()
 		capture.main = self
@@ -260,10 +264,10 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [barrows, hollows, water_gear, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	barrows = null; hollows = null; water_gear = null; traps = null; capture = null
+	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
@@ -371,6 +375,8 @@ func _on_quit_to_menu(_d: Dictionary) -> void:
 	_close_world()
 
 func _on_setting_changed(d: Dictionary) -> void:
+	if graphics_change != null and graphics_change.holds(d.key):
+		return   # it shows "Applying graphics…" first, then applies it
 	_apply_setting(d.key)
 
 func _exit_tree() -> void:

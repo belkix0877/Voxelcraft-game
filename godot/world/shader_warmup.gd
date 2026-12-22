@@ -44,13 +44,19 @@ var _seen := {}                        # Shader or Material -> true, so each sha
 
 ## warms everything under root in front of camera; returns after its last frame
 static func run(root: Node, camera: Camera3D) -> void:
+	await start(root, camera).finished
+
+## the same without waiting: the node frees itself when done. size shrinks the boxes toward the middle of the view
+## (ui/graphics_change.gd hides them behind its card)
+static func start(root: Node, camera: Camera3D, size := 1.0) -> ShaderWarmup:
 	var w := ShaderWarmup.new()
 	w.process_mode = Node.PROCESS_MODE_ALWAYS   # counts its frames even if the tree is paused
 	w.gather(root.get_tree().root if root.is_inside_tree() else root)
 	w.add_extras()
 	root.add_child(w)
 	w.place(camera)
-	await w.finished
+	w.scale = Vector3.ONE * size
+	return w
 
 ## collects the materials of every node under n
 func gather(n: Node) -> void:
