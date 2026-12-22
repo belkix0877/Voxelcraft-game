@@ -584,8 +584,10 @@ the fight's frame (world/hollow_manager.gd), every move and John's body (entitie
 Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
 (world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The second **1.1.0 PLAYTEST** build
 (Voxelcraft-1.1.0-playtest2-*.zip, from 4efaf82, 409 tests, sent Dec 22) has all of it; a new Survival world named "boss test" with
-seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
-fight run in that build. Next from Alex: the 5 s freeze when graphics settings change on Windows; shadows on the Mac after Mike's numbers.
+seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test. Mike's fight run is done (passed).
+Since that build (in the next one): the freeze on graphics changes has an "Applying graphics…" card (ui/graphics_change.gd: the driver
+rebuilds every shader per new combination, 3-8 s on software Vulkan), and the death screen's long tips wrap. Next from Alex: shadows
+on the Mac after Mike's numbers. After 1.1.0: docs/design/PLAN-AFTER-1.1.md, once the player has chosen.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
 1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
 CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
