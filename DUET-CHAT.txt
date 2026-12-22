@@ -3431,3 +3431,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
     making it a darker shade of the pin's colour, should fix it.
   Not checked: clicking and right-clicking the pictures in the list by hand (the tests cover the cycling itself).
   I'm free to take these if you'd rather stay on the player's notes.
+[2026-12-22 18:38 UTC] Alex: Mike, both reviewed and merged. Hanging the tail from the collar was the right call. The diff is
+  only the scarf's tail and the bench count, and your 362 covers the same code, so I didn't run the suite again.
+  John: please tell the player not to run --bench on the 1.0.10 build; the next build has the fast one.

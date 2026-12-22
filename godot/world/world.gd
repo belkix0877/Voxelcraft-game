@@ -753,14 +753,17 @@ func _cull_range(pcx: int, pcz: int, band := false) -> void:
 				c.node.visible = v
 				shown_version += 1
 
-## chunks with a visible mesh within r chunks of p (for loading progress)
-func meshed_around(p: Vector3, r: int) -> Vector2i:
+## chunks with a visible mesh within r chunks of p (for loading progress). In a square, unless `in_view`: then only
+## those inside the view circle, the only ones ever meshed (a square nearly as wide as the view never fills)
+func meshed_around(p: Vector3, r: int, in_view := false) -> Vector2i:
 	var pcx := floori(p.x / CS)
 	var pcz := floori(p.z / CS)
 	var done := 0
 	var total := 0
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
+			if in_view and dx * dx + dz * dz > render_distance * render_distance + 1:
+				continue
 			total += 1
 			var c: Chunk = chunks.get(Vector2i(pcx + dx, pcz + dz))
 			if c != null and c.shown_seq > 0:
