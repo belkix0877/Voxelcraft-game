@@ -3,7 +3,29 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.0.10** (in progress):
+- **1.1.0** (in progress; not in the 1.0.10 test build):
+  - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
+    best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
+    an Echo Shard. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
+    Knight killed you it waits outside his arena, and near a living boss it holds back until you strike it.
+  - **Second Wind** (five Echo Shards): once a day, a killing blow leaves you at one heart.
+  - **The boss chain begins** (by John): the Rift Key now takes the Cinder Tyrant's heart, and when the Tyrant falls the
+    lava around it crusts over. Keys you already made still work.
+  - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
+    once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
+    aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
+  - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
+  - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
+  - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
+    shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.
+  - The inventory shows a **live 3D you**: it wears your armour, holds what's in your hand and looks at the pointer. Drag
+    to turn it, double-click to face it forward. Beside it: your armour, what a blow with the held item does, and
+    whether your Second Wind is ready.
+  - **Map pins**: a waypoint can be a gem, house, pickaxe, chest, danger sign, star, portal or leaf, in any of the eight
+    colours. A new one picks its picture from where you stand (by a portal, bed or chest, or underground); click it in
+    the map's list to change it. The compass and minimap show the same pictures.
+- **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,
     a shrine that heals you once, and guard rooms whose guards wake when you step in. Deeper floors hold better
@@ -36,6 +58,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
   - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
     darken properly, dusk no longer glows red, and noon matches Vulkan/DirectX/Metal.
+  - Smoother movement on 120, 144 and 165 Hz screens (found by Mike): the view used to move only 60 times a
+    second while you walked, so the world and the held gun seemed to shake. It now glides on every frame.
+  - Turning Glow off on OpenGL (and the Low preset there) no longer washes out the whole picture; High and Ultra
+    no longer spend time on an ambient occlusion pass that changed nothing you could see (by John).
   - Smoother frame timing (from the 1.0.9 play test): the autosave no longer hitches while you explore
     (the map is written in the background: 65 ms down to 5 here), crossing into new chunks no longer
     re-sorts the whole load list, and F2 screenshots save in the background, with one toast and a count

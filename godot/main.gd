@@ -27,6 +27,8 @@ var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
+var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
+var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
@@ -168,6 +170,13 @@ func _start_world(info: Dictionary) -> void:
 	dims = Dimensions.new()
 	add_child(dims)
 	dims.begin(self, info)
+	if mobs != null:
+		echo = EchoManager.new()
+		add_child(echo)
+		echo.setup(self)
+	progression = Progression.new()
+	add_child(progression)
+	progression.setup(self)
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
@@ -234,10 +243,10 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -558,6 +567,7 @@ func _apply_sharpen() -> void:
 
 ## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
 const FSR_SHARPNESS := 0.2
+const GLOW_LEVELS := [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]   # Godot's default glow levels 1-7
 
 ## 8c: the anti-aliasing setting on the viewport, limited to what this renderer has (Settings.aa_choices)
 func _apply_aa() -> void:
@@ -679,12 +689,22 @@ func _apply_setting(key: String) -> void:
 			if mobs:
 				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
+			# Off in every preset: our shaders light themselves (ambient_light_disabled) and smooth lighting already
+			# bakes corner AO into the blocks, so Godot's SSAO changed nothing you could see, even with light_affect
+			# (Mike's on/off captures, Dec 22). It stays a setting, but presets don't spend the pass on it.
 			if env: env.environment.ssao_enabled = bool(v)
 		"glow":
 			if env:
-				env.environment.glow_enabled = bool(v)
-				env.environment.glow_intensity = 0.4
-				env.environment.glow_bloom = 0.05
+				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was
+				# skipped and the whole picture washed out (Mike's glow_pair capture). There, "off" keeps the pass
+				# with no glow in it: one small level at zero strength.
+				var on := bool(v)
+				var keep_pass := not on and Settings.opengl_srgb
+				env.environment.glow_enabled = on or keep_pass
+				env.environment.glow_intensity = 0.4 if on else 0.0
+				env.environment.glow_bloom = 0.05 if on else 0.0
+				for i in 7:
+					env.environment.set_glow_level(i, (1.0 if i == 0 else 0.0) if keep_pass else GLOW_LEVELS[i])
 		"anti_aliasing":
 			_apply_aa()
 		"sharpen":

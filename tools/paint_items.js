@@ -1,0 +1,234 @@
+// Paints original item icons into godot/assets/textures/atlas.png (64 px cells: 32 px art in the middle, 16 px
+// gutters filled by extending the edge pixels). Plain node, no browser. Run from the repo root:
+//   node tools/paint_items.js            paints every icon below into its tile
+//   node tools/paint_items.js --check    only reports whether each target tile is empty
+// Icons (pixel art drawn in code, so it's ours and easy to tweak):
+//   245 Echo Shard   a pale, glowing sliver of crystal with a faint inner light
+//   246 Second Wind  a teardrop charm on a cord with a white spiral of breath inside
+//   247 Bramble Horn a curled bone horn bound with a thorny bramble cord
+//   248 Boar Tusk    a heavy curved ivory tusk, darker at the root
+//   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
+//                    repainted as grooved bark with moss and red-brown thorns along the top
+//   253 Bramble Hedge (block, drawn as a cross like tall grass): arching thorny canes, leaves and a few dark berries
+const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
+
+function decode(buf) {
+  let p = 8, w = 0, h = 0, idat = [];
+  while (p < buf.length) {
+    const len = buf.readUInt32BE(p), type = buf.toString('ascii', p + 4, p + 8), data = buf.subarray(p + 8, p + 8 + len);
+    if (type === 'IHDR') {
+      w = data.readUInt32BE(0); h = data.readUInt32BE(4);
+      if (data[8] !== 8 || data[9] !== 6 || data[12] !== 0) throw new Error('expects 8-bit RGBA, not interlaced');
+    } else if (type === 'IDAT') idat.push(data);
+    p += 12 + len;
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat)), px = Buffer.alloc(w * h * 4), bpp = 4, stride = w * 4;
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = y * (stride + 1) + 1, dst = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? px[dst + x - bpp] : 0, b = y > 0 ? px[dst - stride + x] : 0, c = x >= bpp && y > 0 ? px[dst - stride + x - bpp] : 0;
+      let v = raw[src + x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[dst + x] = v & 255;
+    }
+  }
+  return { w, h, px };
+}
+
+function encode(img) {
+  const { w, h, px } = img, raw = Buffer.alloc((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) { raw[y * (w * 4 + 1)] = 0; px.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4); }
+  const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t, 'ascii'), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// ── the icons: each returns a 32×32 array of [r,g,b,a] or null ──
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+function canvas() { return Array.from({ length: 32 }, () => Array(32).fill(null)); }
+function outline(c, col) {
+  const out = canvas();
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    if (c[y][x]) { out[y][x] = c[y][x]; continue; }
+    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => c[y + dy] && c[y + dy][x + dx]);
+    if (n) out[y][x] = col;
+  }
+  return out;
+}
+
+function echoShard() {
+  const c = canvas(), deep = [70, 150, 170, 255], pale = [205, 245, 250, 255], core = [255, 255, 255, 255];
+  // a slanted sliver: a thin diamond along the diagonal from (9,27) to (23,4)
+  const ax = 9, ay = 27, bx = 23, by = 4, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const rx = x + 0.5 - ax, ry = y + 0.5 - ay, along = rx * ux + ry * uy, across = rx * -uy + ry * ux;
+    if (along < 0 || along > L) continue;
+    const t = along / L, half = 4.2 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 0.4;
+    if (Math.abs(across) > half) continue;
+    const side = across / half;                 // -1 .. 1 across the facet
+    let col = mix(deep, pale, 0.35 + 0.65 * (1 - Math.abs(side + 0.3)));
+    if (side < -0.35) col = mix(col, deep, 0.45); // shadowed facet
+    if (Math.abs(across) < 0.9 && t > 0.2 && t < 0.75) col = mix(col, core, 0.7); // the inner light
+    c[y][x] = col;
+  }
+  const o = outline(c, [28, 70, 86, 255]);
+  for (const [x, y] of [[26, 7], [25, 6], [27, 6], [26, 5], [26, 8], [6, 14], [7, 22]]) if (!o[y][x]) o[y][x] = [220, 255, 255, 200];
+  return o;
+}
+
+function secondWind() {
+  const c = canvas(), cord = [120, 86, 54, 255], gemD = [60, 120, 175, 255], gemL = [190, 230, 255, 255], swirl = [255, 255, 255, 255];
+  // the cord: two strands meeting above the gem
+  for (let i = 0; i <= 10; i++) { c[3 + i][6 + i] = cord; c[3 + i][25 - i] = cord; }
+  c[13][15] = cord; c[13][16] = cord; c[14][15] = [170, 150, 90, 255]; c[14][16] = [170, 150, 90, 255];
+  // the teardrop: round at the bottom (centre 16,22 r 7), pointed at the top (y 14)
+  for (let y = 14; y < 31; y++) for (let x = 6; x < 26; x++) {
+    const dx = x + 0.5 - 16, dy = y + 0.5 - 22.5;
+    const inside = dy >= 0 ? dx * dx + dy * dy <= 49 : Math.abs(dx) <= 7 * (1 + dy / 8);
+    if (!inside) continue;
+    const t = Math.min(1, Math.max(0, (Math.hypot(dx + 2, dy + 2)) / 9));
+    c[y][x] = mix(gemL, gemD, t);
+  }
+  // a spiral of breath inside
+  for (let a = 0; a < 4.6 * Math.PI; a += 0.12) {
+    const r = 0.5 + a * 0.38, x = Math.round(16 + Math.cos(a) * r * 0.9), y = Math.round(22 + Math.sin(a) * r * 0.9);
+    if (c[y] && c[y][x]) c[y][x] = mix(c[y][x], swirl, 0.85);
+  }
+  return outline(c, [24, 50, 80, 255]);
+}
+
+function brambleHorn() {
+  const c = canvas(), boneD = [176, 150, 108, 255], boneL = [236, 222, 186, 255], tip = [120, 96, 66, 255];
+  // a horn curling from the wide mouth (lower left) up to a point (upper right): circles shrinking along an arc
+  const N = 60;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.05 - 0.75 * t);
+    const x = 16 + Math.cos(a) * 8 + t * 4, y = 16 - Math.sin(a) * 7 + (1 - t) * 5 - t * 4, r = 4.2 * (1 - t) + 0.7;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(boneL, boneD, Math.min(1, (yy + 0.5 - y + r) / (2 * r)));
+      if (t > 0.85) col = mix(col, tip, (t - 0.85) / 0.15);
+      if (i % 9 < 1) col = mix(col, boneD, 0.5);   // growth rings
+      c[yy][xx] = col;
+    }
+  }
+  // the mouth: a dark opening at the wide end
+  for (let y = 18; y < 26; y++) for (let x = 5; x < 12; x++) if (Math.hypot(x + 0.5 - 8.3, y + 0.5 - 21.6) < 2.2 && c[y][x]) c[y][x] = [70, 50, 36, 255];
+  // the bramble cord: a dark green band with thorns, wound twice round the middle
+  const vine = [58, 92, 44, 255], thorn = [150, 60, 48, 255];
+  for (const bx of [13, 18]) for (let y = 0; y < 32; y++) for (let x = bx; x < bx + 2; x++) {
+    if (c[y][x]) { c[y][x] = vine; if (!c[y - 1] || !c[y - 1][x]) { if (c[y - 2]) c[y - 2][x] = thorn; } }
+  }
+  return outline(c, [52, 38, 26, 255]);
+}
+
+function boarTusk() {
+  const c = canvas(), root = [150, 120, 84, 255], ivory = [244, 236, 214, 255], shade = [196, 182, 150, 255];
+  // a thick crescent: the root at the lower left, curving up to a sharp tip at the upper right
+  const N = 70;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t);
+    const x = 16 + Math.cos(a) * 10, y = 20 - Math.sin(a) * 13 + t * 2, r = 3.6 * (1 - t * t) + 0.6;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(ivory, shade, Math.min(1, Math.max(0, (xx + 0.5 - x) / r * 0.5 + 0.5)));
+      if (t < 0.18) col = mix(root, col, t / 0.18);
+      c[yy][xx] = col;
+    }
+  }
+  // a highlight along the inner curve
+  for (let i = 10; i < 55; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t), x = Math.round(16 + Math.cos(a) * 10 - 1.2), y = Math.round(20 - Math.sin(a) * 13 + t * 2 - 1);
+    if (c[y] && c[y][x]) c[y][x] = mix(c[y][x], [255, 255, 250, 255], 0.6);
+  }
+  return outline(c, [70, 56, 40, 255]);
+}
+
+// repaints a leather armour icon (same silhouette and light) as Thornhide: bark, moss, thorns
+function thornhideFrom(src) {
+  return () => {
+    const c = canvas(), cx = (src % 16) * 64 + 16, cy = Math.floor(src / 16) * 64 + 16;
+    const bark = [118, 86, 56], moss = [78, 106, 52], thorn = [178, 82, 66];
+    let sum = 0, n = 0;
+    const lum = (i) => 0.3 * img.px[i] + 0.59 * img.px[i + 1] + 0.11 * img.px[i + 2];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const i = at(cx + x, cy + y); if (img.px[i + 3] > 0) { sum += lum(i); n++; } }
+    const avg = sum / Math.max(1, n);
+    let top = 32;
+    for (let y = 0; y < 32 && top === 32; y++) for (let x = 0; x < 32; x++) if (img.px[at(cx + x, cy + y) + 3] > 0) { top = y; break; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const i = at(cx + x, cy + y);
+      if (img.px[i + 3] === 0) continue;
+      const k = Math.min(1.5, lum(i) / avg);
+      let base = bark;
+      const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+      if (k > 0.7 && ((x >> 2) * 2 + (y >> 2) * 3) % 5 === 0 && (h % 5) !== 0) base = moss;   // moss in patches
+      if (k > 0.6 && x % 4 === 1) base = mix(base, [70, 50, 32], 0.35);                     // bark grooves
+      let col = base.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+      c[y][x] = [...col, img.px[i + 3]];
+    }
+    // thorns poking up from the top edge
+    for (let x = 1; x < 31; x++) {
+      if (x % 5 !== 2) continue;
+      for (let y = 0; y < 32; y++) if (c[y][x] && y <= top + 1) { if (y > 1 && !c[y - 1][x]) { c[y - 1][x] = [...thorn, 255]; if (y > 2) c[y - 2][x] = [...mix(thorn, [230, 160, 130], 0.4), 255]; } break; }
+    }
+    return c;
+  };
+}
+
+function brambleHedge() {
+  const c = canvas(), cane = [64, 84, 38, 255], caneD = [42, 56, 26, 255], thorn = [176, 72, 56, 255], leaf = [66, 108, 44, 255], leafL = [100, 144, 62, 255], berry = [58, 30, 64, 255];
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const put = (x, y, col, over) => { if (x >= 1 && x <= 30 && y >= 1 && y <= 31 && (over || !c[y][x])) c[y][x] = col; };
+  const tips = [];
+  // nine canes rooted across the bottom, each arching up and over to one side
+  for (let k = 0; k < 9; k++) {
+    const x0 = 3 + k * 3.1 + rnd(), side = k % 2 ? 1 : -1, h = 16 + rnd() * 12, bend = 2 + rnd() * 4;
+    let last = null;
+    for (let i = 0; i <= 50; i++) {
+      const t = i / 50, x = Math.round(x0 + side * bend * t * t), y = Math.round(31 - h * t);
+      put(x, y, t < 0.2 ? caneD : cane, true);
+      if (t < 0.12) put(x + 1, y, caneD, true);
+      if (i % 7 === 3) put(x + (i % 14 === 3 ? 1 : -1), y, thorn, false);
+      if (i % 11 === 6) for (const [dx, dy] of [[1, 0], [2, 0], [1, -1], [2, -1], [3, -1]]) put(x + side * dx, y + dy, dy < 0 ? leafL : leaf, false);
+      last = [x, y];
+    }
+    tips.push(last);
+  }
+  // berries hang at a few cane tips
+  tips.forEach(([x, y], i) => { if (i % 3 === 1) for (const [dx, dy] of [[0, 1], [1, 1], [0, 2], [1, 2]]) put(x + dx, y + dy, berry, true); });
+  return c;
+}
+
+const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+  249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
+
+const img = decode(fs.readFileSync(FILE));
+const at = (x, y) => (y * img.w + x) * 4;
+function cellEmpty(t) {
+  const cx = (t % 16) * 64, cy = Math.floor(t / 16) * 64;
+  for (let y = cy; y < cy + 64; y++) for (let x = cx; x < cx + 64; x++) if (img.px[at(x, y) + 3] !== 0) return false;
+  return true;
+}
+if (process.argv.includes('--check')) {
+  for (const t of Object.keys(ICONS)) console.log('tile', t, cellEmpty(+t) ? 'empty' : 'IN USE');
+  process.exit(0);
+}
+for (const [t, draw] of Object.entries(ICONS)) {
+  const art = draw(), cx = (t % 16) * 64, cy = Math.floor(t / 16) * 64;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const sx = Math.min(31, Math.max(0, x - 16)), sy = Math.min(31, Math.max(0, y - 16)), v = art[sy][sx] || [0, 0, 0, 0];
+    const i = at(cx + x, cy + y);
+    img.px[i] = v[0]; img.px[i + 1] = v[1]; img.px[i + 2] = v[2]; img.px[i + 3] = v[3];
+  }
+  console.log('painted tile', t);
+}
+fs.writeFileSync(FILE, encode(img));

@@ -21,6 +21,10 @@ var last_death := {}                # {x, y, z} or {}
 var dead := false
 ## set by Dimensions: returns true when it takes care of respawning (dying in another dimension sends you home)
 var home_hook := Callable()
+## set by EchoManager: echo_hook(cause, slots, armor) -> true when your death echo takes your belongings instead
+## of them dropping; spare_hook(cause) -> true when a Second Wind charm turns a killing blow aside
+var echo_hook := Callable()
+var spare_hook := Callable()
 var _regen_t := 0.0
 var _drown_t := 0.0
 var _fire_t := 0.0
@@ -119,6 +123,18 @@ func _on_damage_event(d: Dictionary) -> void:
 	if d.has("fire") and not creative() and not dead:
 		_fire_t = maxf(_fire_t, float(d.fire))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
+	_thorns(d.get("mob"))
+
+## Thornhide (armour material 4): a creature that strikes you in melee takes THORNS_PER_PIECE back for each piece
+const THORNS_MAT := 4
+const THORNS_PER_PIECE := 0.5
+
+func _thorns(mob) -> void:
+	if mob == null or not is_instance_valid(mob) or not (mob is Mob) or not mob.alive() or creative() or inv == null:
+		return
+	var n := inv.armor_pieces(THORNS_MAT)
+	if n > 0 and mob.manager != null:
+		mob.manager.thorns_blow(mob, THORNS_PER_PIECE * n)
 
 ## the share of a hit that gets through armor: 4% less per point up to a full diamond set (20 points, 80%),
 ## then 2% per point above that, so a full aetherite set (24) absorbs 88%
@@ -148,6 +164,8 @@ func damage(amount: float, cause: String, opts := {}) -> void:
 			player.knockback(away.normalized() * 7.0, 5.5)
 	health = max(0.0, health - amount)
 	exhaustion += 0.1
+	if health <= 0.0 and spare_hook.is_valid() and bool(spare_hook.call(cause)):
+		health = 2.0
 	Events.emit_event("player_hurt", {"amount": amount, "cause": cause})
 	Events.emit_event("sfx", {"name": "hurt"})
 	send_vitals(true)
@@ -171,7 +189,11 @@ func die(cause: String) -> void:
 	if not keep and Game.state == Game.State.INVENTORY:
 		# close the open screen first: the cursor and crafting grid go back into the inventory, then drop with it
 		Game.set_state(Game.State.PLAYING)
-	if not keep:
+	var echoed := not keep and echo_hook.is_valid() and bool(echo_hook.call(cause, inv.slots.duplicate(true), inv.armor.duplicate(true)))
+	if echoed:
+		inv.clear()   # your death echo carries them now
+		inv.changed()
+	elif not keep:
 		var all: Array = inv.slots + inv.armor
 		for s in all:
 			if s == null: continue
@@ -185,7 +207,7 @@ func die(cause: String) -> void:
 	_fire_t = 0.0
 	Events.emit_event("sfx", {"name": "death"})
 	Game.set_state(Game.State.DEAD)
-	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep})
+	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed})
 
 func _on_respawn(_d: Dictionary) -> void:
 	if not dead:

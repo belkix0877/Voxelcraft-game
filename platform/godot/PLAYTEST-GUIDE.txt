@@ -1,7 +1,7 @@
 VOXELCRAFT 1.0.10 PLAY TEST: WHAT TO TRY
 ========================================
 
-About 30 to 40 minutes. Play normally first if you like; this list is the extra things we can't
+About 45 minutes (do it in any order, or over a few sessions). Play normally first if you like; this list is the extra things we can't
 check ourselves. The game takes a screenshot every 10 seconds, so you don't need to take notes on
 where you were: just a line per section on what worked and what felt off.
 
@@ -21,24 +21,21 @@ BEFORE YOU START
    - Leave a guard room halfway through a fight, walk off, come back: the guards should still be
      there, and still hurt.
    - Find the shrine (a circle of lanterns): it heals you once per visit.
-   - Go all the way down to the third floor: an arena with pillars and the Barrow Knight. He swings his
-     blade overhead (step back), guards behind his shield, and charges in a straight line; if he hits a
-     pillar he's stunned for a moment, which is your chance (he stops short of the walls). At half health he calls two
-     skeleton archers. Beat him and the seal on the vault crumbles. The journal (J) has a "Below" chapter.
-   Good looks like: each room feels different, the second floor looks darker and pays better, the Knight
-   is hard but fair with iron gear, and you never get stuck or lost on the way out.
+   - The third floor is the Barrow Knight's arena: see 2.
+   Good looks like: each room feels different, the second floor looks darker and pays better, and
+   you never get stuck or lost on the way out.
 
-1b. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
-   The second floor's stair room leads down to an arena. Bring iron gear or better, food and a bow if you have one.
+2. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
+   The second floor's stair room leads down to an arena with four pillars. Bring iron gear or better, food and a bow if you have one.
    - Step in: the door seals and the Knight wakes. Watch for its raised, glowing blade (step back) and for it
      crouching behind its shield (stand in front of a pillar and step aside as it charges: a charge into a
      pillar stuns it). Hiding behind a pillar shouldn't work: it walks round instead of charging.
    - At half health two archers climb out. Walk out and back in: the fight should start over.
-   - Beat it: the glowing wall at the far end crumbles and the vault opens.
+   - Beat it: the glowing wall at the far end crumbles and the vault opens. The journal (J) has a "Below" chapter.
    Good looks like: each move is readable the first time you see it, the stun feels earned, and the vault is
    worth the fight. Too easy, too hard or unfair? Say which move.
 
-2. TRAPS (inside the Barrows)
+3. TRAPS (inside the Barrows)
    - Trap halls have pressure plates. Step on one and step off fast: a dart wall facing it fires 3 darts.
    - Cracked floor tiles give way a moment after you stand on them, over a pit with a slime and a ladder.
      Try walking slowly, then sprinting across.
@@ -46,14 +43,14 @@ BEFORE YOU START
    Good looks like: you can spot a trap if you look, the first one hurts but doesn't kill you, and you
    can always climb out.
 
-3. VILLAGER RUMOURS
+4. VILLAGER RUMOURS
    - Find a village and right-click a villager. The trade screen tells you which way an old barrow lies
      and roughly how far ("past the birch woods to the north-east, a fair walk"). It's often a farther
      barrow than the first one near your start.
    - Open the map (M): a faint circle with a "?" marks where to search. Follow the hint.
    Good looks like: the hint is right, and it makes you want to go and look.
 
-4. THE MOSSLING (a companion you can befriend), Survival
+5. THE MOSSLING (a companion you can befriend), Survival
    Where: a small, shy, moss-backed creature that turns up now and then at dawn and dusk in forests,
    birch woods and plains. It's rare, so give it a few dawns.
    Try:
@@ -69,25 +66,37 @@ BEFORE YOU START
    Good looks like: befriending takes a few tries but not forever, it never blocks you, it doesn't get
    stuck behind you, and you'd miss it if it was gone.
 
-5. GUNS, Creative is quickest
+6. GUNS, Creative is quickest
    Take the sidearm (with a scope on it), the Scattergun and the Repeater. Aim (right mouse), fire,
    reload (R), then try each one in third person (F5).
    Good looks like: no second "ghost" gun, casings and smoke come out of the gun you see, the sidearm's
    scope is a small red-dot sight you look through (you still see the gun), the muzzle flash is a
    bright star and not a yellow square, and a reload shows as a small bar above the ammo count.
 
-6. SMOOTHNESS (your main note from last time), DirectX at max settings
+7. SMOOTHNESS (your main note from last time), DirectX at max settings
    - Fly fast in one direction in Creative for a minute, then walk around a busy area.
+   - Walk and strafe while looking at a fence or the edge of a tree. On a 120 Hz or faster screen the world
+     used to tick along at 60 steps a second, and the gun seemed to shake against it. It should glide now.
    - Watch for the hitch you used to get every so often while exploring (the autosave): it should be gone.
    - If the frame rate drops hard, press F3 and look at the "Peaks" line (the worst frame and what caused
      it), or just keep playing: every screenshot logs it.
 
-7. SUNRISE AND SUNSET
+8. SUNRISE AND SUNSET
    - Sleep in a bed to jump to morning, and stay out for one sunset.
    - Look toward the sun and away from it. The sky near the horizon should glow warm toward the sun,
      the clouds should catch the light, and the far land should fade into the glow, not a grey line.
    - If you switch to OpenGL (Settings, Graphics), dusk shouldn't turn the land red, and shadows should
      look as dark as on DirectX.
+
+9. THREE GRAPHICS CHECKS, High or Ultra, under a minute each (skip them if you're out of time)
+   For any "yes": the time of day, and a picture (F2, or the REC picture from that moment).
+   A. Shadow edges far off: on a sunny mid-morning, walk slowly toward a row of trees on open ground. Watch
+      the tree shadows 20 to 40 blocks ahead. Do they suddenly sharpen or jump at some distance?
+   B. Shadow crawl: stand still near a block wall in sunlight, then step sideways very slowly (hold Sneak).
+      Do the shadow edges on the ground shimmer or crawl like ants?
+   C. Mirror water (Windows, not OpenGL): Settings > Graphics > Water: Mirror. Stand at a pond with a tree on
+      the far side, look across at a low angle, then turn slowly so the pond slides to the screen edge. Do you
+      see the tree reflected? Any smears at the edge, or reflections of things that aren't there?
 
 KNOWN ISSUES (no need to report)
 - The Mossling's later bond levels take time: the pouch and fetching after about 30 minutes together, daily

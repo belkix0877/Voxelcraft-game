@@ -7,7 +7,7 @@ extends RefCounted
 ## waypoints has no file: it simply has none.
 ##
 ## Every change announces "waypoints_changed" {} so the compass, minimap and map screen redraw.
-## An entry: {id: int, name: String, color: Color, pos: Vector3i, dim: String, shown: bool}
+## An entry: {id: int, name: String, color: Color, shape: String (SHAPES), pos: Vector3i, dim: String, shown: bool}
 ## The death point: {pos: Vector3i, dim: String} or {}.
 
 const FILE := "waypoints.json"
@@ -18,6 +18,8 @@ const MAX_NAME := 32
 ## a fixed, friendly palette that reads on grass, sand, snow, stone and lava alike (and isn't the death red)
 static var PALETTE: Array[Color] = [Color("f2b23a"), Color("4fb4f0"), Color("8fd14f"), Color("c084f5"),
 	Color("3fd6c0"), Color("f58ac6"), Color("f5e26a"), Color("f0f0f0")]
+## what a pin looks like (NavIcons draws them); a file from before shapes, or a name it doesn't know, gives a gem
+const SHAPES := ["gem", "house", "pick", "chest", "danger", "star", "portal", "leaf"]
 const DEATH_COLOR := Color("e0483a")
 const SPAWN_COLOR := Color("f3ecd9")
 
@@ -49,10 +51,10 @@ static func palette_index(c: Color) -> int:
 			return i
 	return -1
 
-func add(pos: Vector3i, dim: String, wp_name := "", color = null) -> Dictionary:
+func add(pos: Vector3i, dim: String, wp_name := "", color = null, shape := "gem") -> Dictionary:
 	var n := wp_name.strip_edges().left(MAX_NAME)
 	var w := {"id": _next_id, "name": n if n != "" else default_name(), "color": color if color is Color else next_color(),
-		"pos": pos, "dim": dim, "shown": true}
+		"shape": shape if SHAPES.has(shape) else SHAPES[0], "pos": pos, "dim": dim, "shown": true}
 	_next_id += 1
 	list.append(w)
 	_changed()
@@ -89,6 +91,15 @@ func cycle_color(id: int) -> Color:
 	var i := palette_index(w.color)
 	recolor(id, PALETTE[(i + 1) % PALETTE.size()])
 	return w.color
+
+## the next shape for a pin (the map list's shape button cycles through them; back = the one before)
+func cycle_shape(id: int, back := false) -> String:
+	var w := find(id)
+	if w.is_empty():
+		return ""
+	w.shape = SHAPES[posmod(SHAPES.find(String(w.shape)) + (-1 if back else 1), SHAPES.size())]
+	_changed()
+	return w.shape
 
 func set_shown(id: int, on: bool) -> bool:
 	var w := find(id)
@@ -152,7 +163,7 @@ func to_dict() -> Dictionary:
 	for w in list:
 		var c: Color = w.color
 		var p: Vector3i = w.pos
-		out.append({"id": int(w.id), "name": String(w.name), "color": c.to_html(false), "pos": [p.x, p.y, p.z],
+		out.append({"id": int(w.id), "name": String(w.name), "color": c.to_html(false), "shape": String(w.shape), "pos": [p.x, p.y, p.z],
 			"dim": String(w.dim), "shown": bool(w.shown)})
 	var d := {"version": FORMAT, "next_id": _next_id, "waypoints": out}
 	if not death.is_empty():
@@ -175,7 +186,9 @@ func from_dict(d: Dictionary) -> void:
 				continue
 			var col := Color.from_string(String(e.get("color", "")), PALETTE[0])
 			var id := int(e.get("id", _next_id))
-			list.append({"id": id, "name": String(e.get("name", "Waypoint")).left(MAX_NAME), "color": col, "pos": pos,
+			var shape := String(e.get("shape", ""))
+			list.append({"id": id, "name": String(e.get("name", "Waypoint")).left(MAX_NAME), "color": col,
+				"shape": shape if SHAPES.has(shape) else SHAPES[0], "pos": pos,
 				"dim": String(e.get("dim", "over")), "shown": bool(e.get("shown", true))})
 			_next_id = maxi(_next_id, id + 1)
 	var de: Variant = d.get("death")

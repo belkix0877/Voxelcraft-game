@@ -150,6 +150,74 @@ func _init(name: String, hw := 0.3) -> void:
 	t = randf() * 10.0
 	graze_t = 4.0 + randf() * 6.0
 
+## the index of the part (and bone) with this tag, or -1
+func part_index(tag: String) -> int:
+	for i in parts.size():
+		if String(parts[i].tag) == tag:
+			return i
+	return -1
+
+## a mesh of the armour pieces in `ids` (one per slot, 0 = none) fitted to `mm`'s skeleton, from characters.json
+static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
+	var chars := characters()
+	var bone_of := {}
+	for i in mm.parts.size():
+		bone_of[String(mm.parts[i].tag)] = i
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for slot in mini(ids.size(), 4):
+		var id := int(ids[slot])
+		if id <= 0:
+			continue
+		var mat := int(Items.info(id).get("armor", {}).get("mat", 0))
+		for piece in chars.armor[mat][slot]:
+			var tag := String(piece.tag)
+			if not bone_of.has(tag):
+				continue
+			var bi: int = bone_of[tag]
+			var pivot: Vector3 = mm.parts[bi].pivot
+			var g: Dictionary = piece.geo
+			var pos: Array = g.pos
+			var uv: Array = g.uv
+			var nv := pos.size() / 3
+			var base := verts.size()
+			for i in nv:
+				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
+				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+				bones.append_array([bi, 0, 0, 0])
+				weights.append_array([1.0, 0.0, 0.0, 0.0])
+				normals.append(Vector3.UP)
+			var centre := Vector3.ZERO
+			for i in nv: centre += verts[base + i]
+			centre /= float(nv)
+			for f in nv / 4:
+				var v := base + f * 4
+				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
+				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
+				for k in 4: normals[v + k] = n
+				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+				if cr.dot(n) > 0.0:
+					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+				else:
+					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+	if verts.is_empty():
+		return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
 		_last[key] = v
@@ -215,6 +283,12 @@ func animate(m, dt: float) -> void:
 		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
 		var sz := float(m.size) / 2.0
 		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
+	if kind == "thornback" and dead <= 0.0:
+		# the Thornback rears up on its hind legs for the stamp (pivoting at its back feet), and leans into a charge
+		var rr: float = m.get("raise")
+		var lw: float = m.get("lower")
+		basis = basis * Basis(Vector3.RIGHT, -rr * 0.42 + lw * 0.06)
+		lift += sin(rr * 0.42) * 1.0
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -238,6 +312,10 @@ func animate(m, dt: float) -> void:
 		match tag:
 			"A":
 				q = Quaternion(Vector3.RIGHT, sw)
+				if kind == "thornback" and pivot.z > 0.0:
+					# the front leg scrapes at the ground: the charge's tell
+					var pw: float = m.get("paw")
+					q = q * Quaternion(Vector3.RIGHT, -absf(sin(t * 9.0)) * 0.8 * pw)
 			"B":
 				q = Quaternion(Vector3.RIGHT, -sw)
 			"legL", "legR":
@@ -249,7 +327,12 @@ func animate(m, dt: float) -> void:
 				off.y = breathe * 0.6
 
 			"head":
-				if kind == "zombie" and not bool(m.looking):
+				if kind == "thornback":
+					# head down for a gore or a charge, up as it rears; it follows you only a little
+					var lw2: float = m.get("lower")
+					var rr2: float = m.get("raise")
+					q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, look_p * 0.4 + lw2 * 0.5 - rr2 * 0.35 + sin(attack * PI) * -0.9)
+				elif kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
 					# four-legged animals nod with their stride

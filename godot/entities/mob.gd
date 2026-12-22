@@ -377,6 +377,8 @@ func _speed() -> float:
 	if not walking or hold > 0.0:
 		return 0.0
 	var sp := speed * (1.9 if panic > 0.0 else 1.0) * (0.6 if body.in_liquid else 1.0)
+	if hostile and in_hedge():
+		sp *= HEDGE_SLOW
 	if state == State.KITE and move_off != 0.0:
 		sp *= 0.65 if move_off == PI else 0.45
 	# turn mostly in place: don't march sideways while facing the wrong way
@@ -475,9 +477,30 @@ func _jumpable() -> bool:
 			return false
 	return true
 
-## sunlight burns the undead; lava hurts everyone
+## a Bramble Hedge (the Thornback's drop): hostile creatures in it slow to HEDGE_SLOW and take HEDGE_DPS
+const HEDGE_SLOW := 0.15       # with HEDGE_DPS from Mike's runs: one row buys 1-2.5 s, three rows stop a zombie
+const HEDGE_DPS := 2.5
+static var _hedge_id := -1
+
+func in_hedge() -> bool:
+	if _hedge_id < 0:
+		_hedge_id = int(Data.block_ids.get("BRAMBLE_HEDGE", 0))
+	if _hedge_id == 0 or body == null or body.world == null:
+		return false
+	var x := floori(body.pos.x)
+	var z := floori(body.pos.z)
+	return body.world.get_block(x, floori(body.pos.y + 0.1), z) == _hedge_id \
+		or body.world.get_block(x, floori(body.pos.y + minf(0.9, body.height * 0.6)), z) == _hedge_id
+
+## sunlight burns the undead; lava hurts everyone; brambles prick hostile creatures
 func _hazards(dt: float, c: Ctx) -> void:
 	burn = 0.0
+	if hostile and dead <= 0.0 and in_hedge():
+		hp -= dt * HEDGE_DPS
+		hurt = maxf(hurt, 0.08)
+		if hp <= 0.0:
+			manager.kill(self, false)
+			return
 	if (type == "zombie" or bool(def.get("burns", false))) and c.daylight > 0.75 and sky_raw >= 14 and not body.in_liquid:
 		burn = 1.0
 		burn_t += dt

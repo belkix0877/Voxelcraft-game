@@ -575,6 +575,16 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
+**Newest (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
+the player for Windows and Mac. The Windows .exe was not started here (Wine is broken in the container; its packed
+data was). Waiting on their play test; GitHub releases only with their own OK. On this branch since, for **1.1.0**
+(CHANGELOG has the list; full suite 361 passed): the death echo and Second Wind, the first boss-chain step, third
+person, the inventory's live 3D you (ui/player_preview.gd; MobModel.armor_mesh and PlayerView.item_in_hand /
+gun_in_hand / gun_carried are shared with the body and the echo), the Thornback with Thornhide and the Bramble Hedge,
+and map pins (Waypoints.SHAPES, NavIcons.pin, Navigation.guess_shape). Next: Mike's final Thornback run, John's Mire
+Warden, the player's 1.0.10 notes (two machines: a 2019 MacBook Pro and a GTX 960M PC). Bigger plans (C++
+module, v2 models, extra High/Ultra effects, the team's idea lists) wait for one combined plan the player agrees to.
+
 **Direction (2026-12-19, from the player):** fun over performance from 1.0.10 on (perf only where clearly
 broken). Feature queue, one at a time, each done well: (a) dungeons worth exploring (multi-room, loot by depth,
 spot-able traps, a mini-boss, a surface sign plus villager rumours to find them; John writes the design note,

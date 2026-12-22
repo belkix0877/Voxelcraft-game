@@ -7,7 +7,7 @@ extends Control
 ##          double-click to go there (creative only)
 ##   controller: the virtual pointer (left stick), A drag, X waypoint, Y back to you, LB/RB or the right
 ##          stick zoom
-##   the list: each waypoint's colour (click: the next colour), name (type to rename), Find (centres the
+##   the list: each waypoint's picture (click: the next one, right-click: back), colour (click: the next), name (type to rename), Find (centres the
 ##          map on it), Show/Hide (on the compass and minimap), Go (creative), × delete; and the death
 ##          point's Find and Clear
 ## UIRoot opens it on "open_map" (sent by Navigation) and closes it on M, Escape or B.
@@ -403,11 +403,20 @@ func _waypoint_row(w: Dictionary) -> Control:
 	var top := W.hbox(6)
 	box.add_child(top)
 	var gem := IconBox.new()
-	gem.marker = {"kind": "waypoint", "color": w.color}
-	gem.tooltip_text = "Change colour"
+	gem.name = "Shape"
+	gem.marker = {"kind": "waypoint", "color": w.color, "shape": w.shape}
+	gem.tooltip_text = "Change the picture (right-click: back)"
 	gem.mouse_filter = Control.MOUSE_FILTER_STOP
-	gem.pressed.connect(func() -> void: nav.waypoints.cycle_color(id))
+	gem.pressed.connect(func(back: bool) -> void: nav.waypoints.cycle_shape(id, back))
 	top.add_child(gem)
+	var dot := IconBox.new()
+	dot.name = "Colour"
+	dot.custom_minimum_size.x = 22
+	dot.marker = {"kind": "swatch", "color": w.color}
+	dot.tooltip_text = "Change colour"
+	dot.mouse_filter = Control.MOUSE_FILTER_STOP
+	dot.pressed.connect(func(_back: bool) -> void: nav.waypoints.cycle_color(id))
+	top.add_child(dot)
 	var name_edit := LineEdit.new()
 	name_edit.text = String(w.name)
 	name_edit.max_length = Waypoints.MAX_NAME
@@ -574,7 +583,7 @@ class MapCanvas extends Control:
 
 ## a marker icon as a small square control (the list); clickable when its mouse_filter is STOP
 class IconBox extends Control:
-	signal pressed
+	signal pressed(back: bool)       # back: the right button
 	var marker := {}
 
 	func _init() -> void:
@@ -582,9 +591,9 @@ class IconBox extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and e.pressed and (e.button_index == MOUSE_BUTTON_LEFT or e.button_index == MOUSE_BUTTON_RIGHT):
 			W.click()
-			pressed.emit()
+			pressed.emit(e.button_index == MOUSE_BUTTON_RIGHT)
 			accept_event()
 
 	func _draw() -> void:

@@ -15,6 +15,8 @@ extends Node
 const CHECK_SECONDS := 0.25
 
 var main: Node
+const NEAR := 4                    # blocks around you that decide a new pin's shape
+
 var waypoints: Waypoints
 var map: WorldMap
 var _check_t := 0.0
@@ -104,7 +106,7 @@ func markers(all := false) -> Array[Dictionary]:
 		out.append({"kind": "death", "name": "Death point", "color": Waypoints.DEATH_COLOR, "pos": Vector3(dp.x + 0.5, dp.y, dp.z + 0.5), "id": -1})
 	for w in (waypoints.in_dim(d) if all else waypoints.shown_in(d)):
 		var wp: Vector3i = w.pos
-		out.append({"kind": "waypoint", "name": String(w.name), "color": w.color, "pos": Vector3(wp.x + 0.5, wp.y, wp.z + 0.5),
+		out.append({"kind": "waypoint", "name": String(w.name), "color": w.color, "shape": String(w.shape), "pos": Vector3(wp.x + 0.5, wp.y, wp.z + 0.5),
 			"id": int(w.id), "shown": bool(w.shown)})
 	return out
 
@@ -112,9 +114,33 @@ func markers(all := false) -> Array[Dictionary]:
 ## a waypoint at your feet (the "waypoint" key, or "Add here" on the map screen)
 func add_here(wp_name := "") -> Dictionary:
 	var p := player_pos()
-	var w := waypoints.add(Vector3i(floori(p.x), floori(p.y), floori(p.z)), dim(), wp_name)
+	var at := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	var w := waypoints.add(at, dim(), wp_name, null, guess_shape(main.world if main != null else null, at, dim()))
 	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
 	return w
+
+## the shape a pin dropped here starts with: a portal, bed or chest close by, or a pickaxe when you're underground
+static func guess_shape(world: VoxelWorld, at: Vector3i, d: String) -> String:
+	if world == null or not world.is_ready_at(at.x, at.z):
+		return "gem"
+	var near := {}
+	for dy in range(-1, 4):
+		for dz in range(-NEAR, NEAR + 1):
+			for dx in range(-NEAR, NEAR + 1):
+				var id := world.get_block(at.x + dx, at.y + dy, at.z + dz)
+				if id != Blocks.AIR:
+					near[id] = true
+	if near.has(Dims.EMBER_PORTAL) or near.has(Dims.SKY_PORTAL):
+		return "portal"
+	if near.has(Blocks.BED):
+		return "house"
+	if near.has(Blocks.CHEST):
+		return "chest"
+	if d == Dims.OVER:
+		var s := world.get_chunk(at.x >> 4, at.z >> 4).surface_y(at.x & 15, at.z & 15)
+		if s > at.y + 5:
+			return "pick"
+	return "gem"
 
 func add_at(x: int, z: int, wp_name := "") -> Dictionary:
 	var y := floori(player_pos().y)

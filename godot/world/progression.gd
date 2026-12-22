@@ -1,0 +1,199 @@
+class_name Progression
+extends Node
+## The boss chain (docs/design/NEXT-UPDATE.md, section 1): each boss changes the world when it falls and opens the
+## way to the next. This first piece holds the chain as data and the one change built so far; the others join as
+## their bosses are built.
+##
+##   CHAIN        boss type -> {act, changes, unlocks}: what beating it does, in the words the toasts use.
+##   gates        recipes.json carries the gates themselves: the Rift Key needs the Tyrant Heart (the Cinder Tyrant's
+##                drop), so the sky opens only after the Emberdeep's boss. Keys already made stay usable, and a new
+##                Effigy can call the Tyrant again for another heart, so old worlds are never locked out.
+##   the Tyrant   when it falls, the lava sea around its arena crusts over: every lava block open to the air within
+##                CRUST_RADIUS turns to basalt, ring by ring outward over a few seconds, with a hiss. You can walk
+##                out over what was lava.
+##   the Thornback (act 2) is called with a Bramble Horn (use_horn): in the Overworld, once the Barrow Knight has
+##                fallen, on open ground near you. When it falls the meadow around it bursts into bloom: flowers and
+##                tall grass spring up on the open grass within BLOOM_RADIUS, nearest first.
+##   once         world.json "progress" {type: true} marks a change already made (a boss beaten again changes
+##                nothing more; Dimensions keeps its own "bosses" record for the boss bar and spawns).
+##
+## main.gd owns one (main.progression) while a world is open: setup() after the dimensions exist.
+
+const CRUST_RADIUS := 28
+const CRUST_DEPTH := 6          # how far down from the kill height it looks for the lava surface
+const CRUST_UP := 4             # and how far up
+const CRUST_TIME := 6.0         # seconds for the crust to spread to the edge
+const BLOOM_RADIUS := 20
+const BLOOM_TIME := 6.0
+const BLOOM_SHARE := 0.55       # of the open grass around it, how much gets a flower or tall grass
+
+const CHAIN := {
+	"knight": {"act": 1, "changes": "", "unlocks": "A Bramble Horn would call something bigger out of the wild now."},
+	"thornback": {"act": 2, "changes": "The meadow around you bursts into bloom.", "unlocks": ""},
+	"tyrant": {"act": 4, "changes": "The lava sea around you crusts over.",
+		"unlocks": "Its heart is the core of a Rift Key: the way to the sky is open."},
+	"wyrm": {"act": 5, "changes": "", "unlocks": ""},
+}
+
+var main: Node
+var _crust: Array = []          # [x, y, z, at_seconds, block it must still be, block it becomes], sorted by time
+var _t := 0.0
+
+func _init() -> void:
+	name = "Progression"
+
+func setup(m: Node) -> void:
+	main = m
+	Events.on("mob_killed", _on_mob_killed)
+
+func _exit_tree() -> void:
+	Events.off("mob_killed", _on_mob_killed)
+
+## a change still spreading stops when you leave: its places belong to the world you left
+## (Dimensions.travel calls this as it leaves)
+func clear() -> void:
+	_crust.clear()
+
+static func progress() -> Dictionary:
+	if not Game.world_info.has("progress"):
+		Game.world_info["progress"] = {}
+	return Game.world_info["progress"]
+
+static func done(type: String) -> bool:
+	return bool(progress().get(type, false))
+
+func _on_mob_killed(d: Dictionary) -> void:
+	var type := String(d.get("type", ""))
+	if not CHAIN.has(type) or done(type):
+		return
+	progress()[type] = true
+	var step: Dictionary = CHAIN[type]
+	var pos: Vector3 = d.get("pos", Vector3.ZERO)
+	if type == "tyrant":
+		start_crust(main.world, pos)
+	elif type == "thornback":
+		start_bloom(main.world, pos)
+	for line in [String(step.changes), String(step.unlocks)]:
+		if line != "":
+			Events.emit_event("toast", {"text": line})
+
+## the Tyrant's fall: lava open to the air around `at` turns to basalt, nearest first
+func start_crust(w: VoxelWorld, at: Vector3) -> int:
+	_crust.clear()
+	_t = 0.0
+	var cx := floori(at.x)
+	var cy := floori(at.y)
+	var cz := floori(at.z)
+	for dz in range(-CRUST_RADIUS, CRUST_RADIUS + 1):
+		for dx in range(-CRUST_RADIUS, CRUST_RADIUS + 1):
+			var r := sqrt(float(dx * dx + dz * dz))
+			if r > CRUST_RADIUS:
+				continue
+			for y in range(cy + CRUST_UP, cy - CRUST_DEPTH - 1, -1):
+				if y < 1 or y >= Blocks.CH - 1:
+					continue
+				var x := cx + dx
+				var z := cz + dz
+				if w.get_block(x, y, z) == Blocks.LAVA and not Blocks.solid[w.get_block(x, y + 1, z)] == 1 \
+						and w.get_block(x, y + 1, z) != Blocks.LAVA:
+					_crust.append([x, y, z, r / CRUST_RADIUS * CRUST_TIME + randf() * 0.4, Blocks.LAVA, basalt()])
+					break
+	_crust.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
+	return _crust.size()
+
+## the Thornback's fall: open grass around `at` sprouts flowers and tall grass, nearest first
+func start_bloom(w: VoxelWorld, at: Vector3) -> int:
+	_crust.clear()
+	_t = 0.0
+	var grass := int(Data.block_ids.get("GRASS", 1))
+	var plants := [int(Data.block_ids.get("RED_FLOWER", 31)), int(Data.block_ids.get("YELLOW_FLOWER", 32)),
+		int(Data.block_ids.get("BLUE_FLOWER", 33)), Blocks.TALL_GRASS, Blocks.TALL_GRASS, Blocks.TALL_GRASS]
+	var cx := floori(at.x)
+	var cy := floori(at.y)
+	var cz := floori(at.z)
+	for dz in range(-BLOOM_RADIUS, BLOOM_RADIUS + 1):
+		for dx in range(-BLOOM_RADIUS, BLOOM_RADIUS + 1):
+			var r := sqrt(float(dx * dx + dz * dz))
+			if r > BLOOM_RADIUS or randf() > BLOOM_SHARE:
+				continue
+			for y in range(cy + 6, cy - 7, -1):
+				if y < 1 or y >= Blocks.CH - 1:
+					continue
+				var x := cx + dx
+				var z := cz + dz
+				var below := w.get_block(x, y - 1, z)
+				if below == grass and w.get_block(x, y, z) == Blocks.AIR:
+					_crust.append([x, y, z, r / BLOOM_RADIUS * BLOOM_TIME + randf() * 0.5, Blocks.AIR, plants[randi() % plants.size()]])
+					break
+				if below != Blocks.AIR and Blocks.solid[below] == 1:
+					break       # the ground here isn't grass: leave it
+	_crust.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
+	return _crust.size()
+
+func _physics_process(dt: float) -> void:
+	if _crust.is_empty() or main == null or main.world == null:
+		return
+	step_crust(main.world, dt)
+
+## advances the crust by dt; returns how many blocks turned this step
+func step_crust(w: VoxelWorld, dt: float) -> int:
+	_t += dt
+	var n := 0
+	while not _crust.is_empty() and float(_crust[0][3]) <= _t:
+		var c: Array = _crust.pop_front()
+		var x := int(c[0])
+		var y := int(c[1])
+		var z := int(c[2])
+		var was := int(c[4])
+		if w.get_block(x, y, z) == was and w.set_block(x, y, z, int(c[5])):
+			n += 1
+			if n == 1 or randf() < 0.04:
+				Events.emit_event("sfx", {"name": "fizz" if was == Blocks.LAVA else "pop", "pos": Vector3(x + 0.5, y + 1.0, z + 0.5), "vol": 0.6 if was == Blocks.LAVA else 0.35})
+	return n
+
+static func basalt() -> int:
+	return int(Data.block_ids.get("BASALT", 61))
+
+func crusting() -> bool:
+	return not _crust.is_empty()
+
+## the Bramble Horn: calls the Thornback onto open ground near you, in the Overworld, once the Knight has fallen.
+## Returns the boss, or null (with a toast saying why) if it can't come.
+func use_horn(ix) -> Mob:   # an Interaction (or anything with inv and selected)
+	var dims = main.dims
+	if dims == null or dims.dim != Dims.OVER:
+		Events.emit_event("toast", {"text": "The horn's call dies away: the Thornback lives in the Overworld", "kind": "warn"})
+		return null
+	if not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
+		Events.emit_event("toast", {"text": "Nothing answers yet. Beat the Barrow Knight first", "kind": "warn"})
+		return null
+	for m in main.mobs.mobs:
+		if m.type == "thornback" and m.alive():
+			Events.emit_event("toast", {"text": "The Thornback is already here", "kind": "warn"})
+			return null
+	var p: Player = main.player
+	var d := p.look_dir()
+	var hd := Vector2(d.x, d.z)
+	hd = hd.normalized() if hd.length_squared() > 1e-4 else Vector2(0, -1)
+	# it bursts out of the undergrowth 10 blocks ahead, or the nearest free spot 8-14 blocks away, at about your height
+	var ahead := Vector2(p.position.x, p.position.z) + hd * 10.0
+	var spots: Array[Vector2i] = []
+	for ox in range(-14, 15):
+		for oz in range(-14, 15):
+			var r := Vector2(ox, oz).length()
+			if r >= 8.0 and r <= 14.0:
+				spots.append(Vector2i(floori(p.position.x) + ox, floori(p.position.z) + oz))
+	spots.sort_custom(func(u: Vector2i, v: Vector2i) -> bool:
+		return ahead.distance_squared_to(Vector2(u) + Vector2(0.5, 0.5)) < ahead.distance_squared_to(Vector2(v) + Vector2(0.5, 0.5)))
+	for c in spots:
+		var y := Dimensions.tyrant_room(main.world, c.x, floori(p.position.y), c.y)
+		if y >= 0:
+			var at := Vector3(c.x + 0.5, y, c.y + 0.5)
+			Events.emit_event("sfx", {"name": "roar", "pos": at, "vol": 0.8, "pitch": 0.6})
+			var boss: Mob = dims.spawn_boss("thornback", at)
+			if boss != null and not p.creative:
+				ix.inv.slots[ix.selected] = null
+				ix.inv.changed()
+			return boss
+	Events.emit_event("toast", {"text": "There's no room for the Thornback here. Try open ground", "kind": "warn"})
+	return null

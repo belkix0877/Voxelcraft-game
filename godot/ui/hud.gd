@@ -254,10 +254,18 @@ func _hide_item_name() -> void:
 		_name_tween.kill()
 	item_name.modulate.a = 0.0
 
+## the crosshair's place, as a share of the screen (Player.crosshair_at); (-1, -1) hides it
+var _no_aim := false
+func place_crosshair(at: Vector2) -> void:
+	_no_aim = at.x < 0.0
+	crosshair.visible = not _overlaid and not _no_aim
+	if not _no_aim:
+		crosshair.position = (size * at - Vector2(12, 12)).round()
+
 ## under a container screen (which has its own hotbar) only toasts and readouts stay
 func set_overlaid(on: bool) -> void:
 	bottom_box.visible = not on
-	crosshair.visible = not on
+	crosshair.visible = not on and not _no_aim
 	_overlaid = on
 	if is_instance_valid(controls_card):
 		controls_card.visible = not on

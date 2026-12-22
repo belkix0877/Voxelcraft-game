@@ -227,6 +227,16 @@ func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void
 	_fight = {"key": key, "fl": fl, "knight": k}
 
 
+## where a death echo waits when you fall to the Knight: the room before the arena. In the arena you'd come back
+## without your gear, be sealed in, and fight your echo and the Knight at once. Anywhere else: p unchanged.
+func echo_spot(p: Vector3) -> Vector3:
+	if _fight.is_empty():
+		return p
+	var fl: Dictionary = _fight.fl
+	var landing: Dictionary = fl.rooms[fl.entry]
+	return Vector3(float(landing.cx) + 3.5, float(fl.y), float(landing.cz) + 3.5)   # beside the stair, not on it
+
+
 ## each tick of a fight: the Knight beaten opens the vault; the player gone or dead resets it
 func _run_fight(p: Vector3) -> void:
 	if _fight.is_empty():

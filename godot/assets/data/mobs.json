@@ -261,5 +261,46 @@
   "hostile": false,
   "dmg": 0,
   "drops": []
+ },
+ "echo": {
+  "w": 0.6,
+  "h": 1.8,
+  "hp": 20,
+  "speed": 2.5,
+  "hostile": true,
+  "dmg": 4,
+  "name": "Your Echo"
+ },
+ "thornback": {
+  "w": 1.6,
+  "h": 2.1,
+  "hp": 260,
+  "speed": 2.2,
+  "hostile": true,
+  "dmg": 6,
+  "boss": true,
+  "name": "The Thornback",
+  "drops": [
+   [
+    "BOAR_TUSK",
+    2,
+    2
+   ],
+   [
+    "LEATHER",
+    5,
+    9
+   ],
+   [
+    "PORK",
+    6,
+    10
+   ],
+   [
+    "BRAMBLE_HEDGE",
+    6,
+    10
+   ]
+  ]
  }
 }
