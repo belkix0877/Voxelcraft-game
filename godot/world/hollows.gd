@@ -32,9 +32,10 @@ const REACH := 36             # no block of a Hollow is farther than this from i
 const STAIR_U := 24           # the spiral's centre, out from the chamber's centre along the entry direction
 const PILLAR_RING := 9
 const MARSH := 10             # how far from the pool the ground is mud and dead trees
+const DRY := 45               # no desert this near the hall's middle
 const MIN_Y0 := 14
 const GREEN := [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]
-const CHANCE := 0.8
+const CHANCE := 1.0             # every region with room for one has one
 const TRIES := 16             # spots a region tries before it goes without: one alone found room in 1 region of 60
 
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
@@ -136,6 +137,21 @@ static func in_chamber(h: Dictionary, p: Vector3i) -> bool:
 	return dx * dx + dz * dz <= R * R and p.y >= int(h.y0) and p.y < int(h.y0) + CHAMBER_H
 
 
+## the middle column of pillar k (0..7)
+static func pillar(h: Dictionary, k: int) -> Vector2i:
+	var a := TAU * float(k) / 8.0 + PI / 8.0
+	return Vector2i(int(h.x) + roundi(cos(a) * PILLAR_RING), int(h.z) + roundi(sin(a) * PILLAR_RING))
+
+
+## is this column part of one of the hall's pillars?
+static func in_pillar(h: Dictionary, x: int, z: int) -> bool:
+	for k in 8:
+		var p := pillar(h, k)
+		if absi(x - p.x) <= 1 and absi(z - p.y) <= 1:
+			return true
+	return false
+
+
 func _make(rx: int, rz: int) -> Dictionary:
 	if _r(rx, rz, 1) >= CHANCE:
 		return {}
@@ -171,6 +187,11 @@ func _make_at(rx: int, rz: int, x: int, z: int) -> Dictionary:
 			high = maxi(high, hh)
 	if high - low > 8:
 		return {}
+	# a drowned place has no business beside a desert
+	for k in 8:
+		var a := TAU * k / 8.0
+		if int(gen.column_info(x + roundi(cos(a) * DRY), z + roundi(sin(a) * DRY)).y) == WorldGen.BIOME_DESERT:
+			return {}
 	var stair_top := gen.surface_height(sx, sz)
 	if stair_top <= SEA:
 		return {}
@@ -276,9 +297,9 @@ func _build_chamber(h: Dictionary, c) -> void:
 					c.put(x, y, z, id)
 	# pillars: eight 3 x 3 columns in a ring, a lantern set in every second one, facing the middle
 	for k in 8:
-		var a := TAU * float(k) / 8.0 + PI / 8.0
-		var px := cx + roundi(cos(a) * PILLAR_RING)
-		var pz := cz + roundi(sin(a) * PILLAR_RING)
+		var pc := pillar(h, k)
+		var px := pc.x
+		var pz := pc.y
 		if not c.near(px, pz, 2):
 			continue
 		for y in range(y0, roof0):

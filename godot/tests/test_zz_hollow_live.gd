@@ -2,7 +2,7 @@ extends RefCounted
 ## A Drowned Hollow in the real game (main.tscn, a gen 3 survival world): the Tide fills John's chamber without leaking
 ## down the open ladder shaft and drains it dry again; and the real player gets in from the foot of the stair (well,
 ## flooded tunnel, ladder) with air to spare, back out the same way, and up the stair to the surface. Then the fight's
-## frame (HollowManager), with the Thornback standing in: waking, the sealed shaft, the tides, leaving, a world saved
+## frame (HollowManager) with the real Warden: waking, the sealed shaft, the tides, leaving, a world saved
 ## in the middle of it, winning.
 
 var tree: SceneTree
@@ -194,7 +194,8 @@ func _fight() -> String:
 	var c := Hollows.chamber_centre(h)
 	var mid := Vector3(c.x + 0.5, c.y, c.z + 0.5)
 	var landing := _at(Hollows.STAIR_U - 3, 0, int(h.y0))
-	hm.boss_type = "thornback"
+	if not MobManager.defs().has("warden"):      # until its own entry is in mobs.json
+		MobManager.defs()["warden"] = {"w": 1.8, "h": 4.0, "hp": 420, "speed": 2.0, "hostile": true, "dmg": 6, "boss": true, "name": "The Mire Warden", "drops": []}
 	var keep := func() -> void: main.survival.health = Survival.MAX_HEALTH
 	tree.physics_frame.connect(keep)
 	var r := await _frame(hm, pl, c, mid, landing)
@@ -216,6 +217,7 @@ func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: V
 	boss.hp = boss.max_hp * 0.4
 	await _until(func() -> bool: return hm.stage == 1, 2.0)
 	if hm.tide.busy(): return "the water rose without a warning"
+	if not await _until(func() -> bool: return boss.mode == "slam", 4.0): return "it didn't slam the floor (%s)" % boss.mode
 	if not await _until(func() -> bool: return hm.tide.level == 3, 12.0): return "the first tide stopped at %d" % hm.tide.level
 	if not await _until(func() -> bool: return hm.stage == 2 and hm.tide.busy(), 5.0): return "the second tide never came"
 	# out of the hall: it all goes back
@@ -230,7 +232,7 @@ func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: V
 	hm.tide.rise(3, 0.5)
 	await _until(func() -> bool: return not hm.tide.busy(), 5.0)
 	hm.tide.let_go()
-	var left: Mob = main.mobs.spawn("thornback", mid)
+	var left: Mob = main.mobs.spawn("warden", mid)
 	if left == null: return "no stand-in"
 	hm._tidied.clear()
 	await _ticks(30)

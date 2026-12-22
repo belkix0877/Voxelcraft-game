@@ -9,8 +9,6 @@ extends Node
 ## - beat it and the floor cracks where it fell: the water runs out, then the way is open for good (saved).
 ## A world saved in the middle of a fight is put right when you come near again (_tidy).
 
-signal tide_warning(stage: int)     # the Warden is about to slam (for its body: 1..3)
-
 const TICK := 0.25
 const NEAR := 110.0                 # from this far on a Hollow's water is murky
 const WAKE_R := 10                  # this near the hall's middle, on your feet, you wake it (the shaft is at 13)
@@ -19,6 +17,7 @@ const TELL := 1.5
 const RISE := 6.0
 const DRAIN := 8.0
 const RESET_DRAIN := 1.5
+const RUBBLE := 8                   # cobble that falls beside you after each tide
 
 var main: Node
 var tide: Tide
@@ -44,6 +43,7 @@ func setup(m: Node) -> void:
 	add_child(tide)
 	tide.setup(main.world, main.sim)
 	tide.drained.connect(_on_drained)
+	tide.risen.connect(_on_risen)
 	for k in (Game.world_info.get("hollows", {}) as Dictionary).get("down", []):
 		down[String(k)] = true
 
@@ -146,6 +146,16 @@ func _empty(h: Dictionary, crack: Vector3i, seconds: float) -> void:
 		_on_drained()
 
 
+## each tide shakes loose stone from the roof: something to build with, beside you
+func _on_risen() -> void:
+	if not fighting():
+		return
+	var p: Vector3 = main.player.global_position
+	main.mobs.sfx("break_stone", p + Vector3(0, 4, 0), 1.0)
+	for i in 2:
+		Events.emit_event("spawn_drop", {"id": Hollows.COBBLE, "count": RUBBLE / 2, "pos": p + Vector3(randf() - 0.5, 2.5, randf() - 0.5) * Vector3(2, 1, 2)})
+
+
 func _on_drained() -> void:
 	if _open_after.is_empty():
 		return
@@ -221,7 +231,8 @@ func _run(dt: float, p: Vector3) -> void:
 	elif stage < STAGES.size() and not tide.busy() and float(boss.hp) <= float(boss.max_hp) * STAGES[stage]:
 		stage += 1
 		_tell = TELL
-		tide_warning.emit(stage)
+		if boss.has_method("slam"):
+			boss.slam()
 		main.mobs.sfx("boom", boss.body.pos, 1.0)
 		main.mobs.sfx("roar", boss.body.pos, 0.6)
 		if stage == 1:
