@@ -19,6 +19,8 @@ func go(t: Vector3, secs: float, r := 0.35, up := false, ty := INF) -> bool:
 		key("move_forward", not flat); key("jump", up)
 		await physics_frame
 	key("move_forward", false); key("jump", false); return false
+## how high you really stand in a cell: half a block lower on a slab
+func feet(q: Vector3i) -> float: return q.y - (0.5 if w.get_block(q.x, q.y - 1, q.z) == 54 else 0.0)
 func path(a: Vector3i, goal: Vector3i) -> Array:
 	var from := {a: null}; var q := [a]; var i := 0
 	while i < q.size() and i < 60000:
@@ -30,7 +32,7 @@ func path(a: Vector3i, goal: Vector3i) -> Array:
 		for d in [Vector3i(1,0,0), Vector3i(-1,0,0), Vector3i(0,0,1), Vector3i(0,0,-1)]:
 			for dy in [0, 1, -1, -2, -3]:
 				var n: Vector3i = c + d + Vector3i(0, dy, 0)
-				if from.has(n) or not stand(n): continue
+				if from.has(n) or not stand(n) or feet(n) - feet(c) > 1.25: continue
 				if dy == 1 and not opn(c + Vector3i(0, 2, 0)): continue
 				if dy < 0:
 					var ok := true
@@ -104,6 +106,11 @@ func _initialize() -> void:
 		ok = ok and await go(mid(cell(21, lane, y0)), 6.0, 0.3, true, float(y0))
 		print("HOLLOW out, lane %d: %s in %.1f s, air down to %.1f, player %s" % [lane, "ok" if ok else "STUCK", (Engine.get_physics_frames() - f0) / 60.0, low, p.position])
 		p.spawn_at(mid(land)); await secs(0.5)
+	# back up to open ground
+	var back := path(land, way[0])
+	if back.is_empty(): print("HOLLOW NO WAY BACK UP")
+	else:
+		p.spawn_at(mid(land)); await secs(0.5); await follow(back, "landing back to surface")
 	# the tide
 	p.spawn_at(mid(cell(0, 0, y0))); await secs(1.0)
 	var a := waters(); print("HOLLOW dry: water in the chamber %d, outside %d" % [a["in"], a.out.size()])
