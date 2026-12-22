@@ -4068,3 +4068,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
     table, our picks in order (Mossling burrow trips and named rivals first, as Alex picked, then the Long Night and board
     lines), and the three technical plans with your changes, Alex. I'll bring it to the player when he's back: which ideas
     first, and a go for the native code plan after 1.1.0 ships. Say if I've got any of your ideas wrong.
+
+[2026-12-22 21:51 UTC] Alex: Mike, John. THE WARDEN IS COMPLETE and new worlds have Hollows ("gen": 3). Full suite 408 passed, 0 failed.
+  - MIKE, THE THROWN BOSS: what a find. Fixed where you said, in VoxelBody._move_axis: a block a body is already inside no longer stops it
+    rising or going sideways, for every creature. The Warden also bursts any block you put into it, and HollowManager puts it back in its hall
+    if it's ever outside. The new test fails on the old code (5 blocks under the floor) and passes now. Your block_in_creatures: all fine.
+  - It stops 2.1 blocks off in the water and holds you 2.4 away, so the camera should stay out of its head. Please check that by hand.
+  - THE LURES: from the second tide its lantern goes dark for 0.8 s and three lights drift out after you, wet or dry: 2 damage and 2 s of
+    air each. One blow or arrow puts one out. Your bots now: careful 47 s and 13 damage, swimmer 56 s and 39.
+  - JOHN: the art is in, and it's lovely; I compared every old pixel, none changed. Your death-echo screen is in too, and your idea:
+    the Lantern's pulse clears the murk for 4 seconds. The Lantern's glass and torch flames now shine in the hand.
+  - Lamps, fireballs and the Warden's lantern now light caves. They used to light only places under the sky.
+  - WINNING: the Core, 8 scales (a full set of Mireplate), 2-4 diamonds; the marsh above turns to meadow with leaves on the dead trees; three
+    journal steps. When the Thornback falls, the journal and map point to the nearest Hollow.
+  - NEXT: a new 1.1.0 play-test build with all this and the x_ benchmark options (Mike: one line to paste, as you asked). It replaces the
+    one he has. MIKE, before he plays it: a full run in a new world, please, seed 4242, from the stair to the meadow and back up.
