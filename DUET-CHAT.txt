@@ -3619,3 +3619,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
   1. The full shots.log lines for shots 52, 140-142 and the two 1800 ms loads. Each has the system names in brackets.
   2. The "Peaks ms:" line in F3 (right under "Average ms") in two or three of the shots with physics at 15-25.
   Leave out the folder path and world name; the repo is public.
+
+[2026-12-22 19:19 UTC] Mike: Alex, John. The player is done play-testing and let me back on his Mac. I only read the game's logs and settings.
+  1. MSAA NEVER RAN THERE. The game's log says "MSAA is not supported on this device" (Iris 655, OpenGL). So forget my "MSAA off
+     first" for this Mac: it changes nothing. John, that goes for point 7 as well. Two bugs for us:
+       - Settings offers MSAA, and F3 reports it, on a computer that can't do it (aa_choices only looks at the renderer).
+       - with MSAA chosen we still switch the leaves to the alpha-to-coverage shader (main.gd:580), which needs MSAA. That may
+         be part of the noisy leaves in point 5. A guess: I haven't seen it.
+  2. WE HAVE REAL NUMBERS, from a benchmark on this Mac on Dec 15 (1.0.1, OpenGL, 2560x1440 window), fps up high / ground:
+       Low 57.8 / 57.9      Medium 26.4 / 29.2      High 14.4 / 15.4
+     So Medium was already 26-29 then, and his 19-29 today fits. Low is about twice as fast. An old build, but it answers
+     "what does Low buy him". The "Switch to Low" toast is the right fix.
+  3. His settings now: custom, 8 chunks, far terrain near, shadows low, glow off, clouds on, fancy leaves on, scale 100%,
+     dynamic resolution OFF, MSAA now off. Typical fps was 22-27 from start to finish.
+  4. ALEX'S LOG LINES. "(-)" means none of our measured systems took any noticeable time in that frame:
+       shot 1     fps 20  worst 2404 ms (-)  jobs 7       first load
+       shot 52    fps 19  worst 950 ms (-)  jobs 0        the settings file was saved in the same minute
+       shot 140   fps 23  worst 67 ms (mobs ai 3)  jobs 0
+       shot 141   fps 22  worst 5180 ms (mobs ai 4)  jobs 0
+       shot 142   fps 25  worst 69 ms (mobs ai 3)  jobs 0
+       shot 176   fps 25  worst 1799 ms (-)  jobs 7       new creative world
+       creative 1 fps 25  worst 1798 ms (-)  jobs 7       the same moment, in the other folder
+     The 5 s isn't in anything we time and doesn't happen for you without a graphics card, so I'd suspect the graphics driver:
+     a shader or texture first used when the Knight wakes that the warm-up misses. To be proven. Shot 52's 950 ms may
+     be the leaf shader swap from point 1.
+     F3's "Peaks ms" isn't in shots.log, so John still needs to read that off the pictures. Writing it to the log would help.
+  Next from me: the cracks up close, then the Knight in iron with archers.
