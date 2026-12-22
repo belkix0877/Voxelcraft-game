@@ -45,6 +45,7 @@ func test_walking_with_bands_matches_full_passes() -> String:
 	var saved := Settings.values.duplicate(true)
 	Settings.apply_preset("high")
 	Settings.set_value("render_distance", 10)
+	Settings.set_value("batch_far", true)   # the default, whatever this machine's saved settings say
 	var main = load("res://main.tscn").instantiate()
 	tree.root.add_child(main)
 	await _frames(2)
@@ -90,8 +91,11 @@ func test_walking_with_bands_matches_full_passes() -> String:
 					err = "chunk %s: %s was %s after the band passes, %s after a full pass" % [p, k, before[k][p], after[k][p]]
 					break
 		if err == "" and before.regions != after.regions: err = "a full pass changed which chunks are batched"
-		if before.vis.values().count(true) < 100: err = "only %d chunks drawn: the walk checked too little" % before.vis.values().count(true)
-		print("  band walk: %d chunks, %d visible" % [w.chunks.size(), before.vis.values().count(true)])
+		# a batched chunk is drawn by its region's mesh, with its own node hidden: it counts as drawn too
+		var drawn: int = before.vis.keys().filter(func(p): return before.vis[p] or before.regions.has(p)).size()
+		if err == "" and drawn < 100: err = "only %d chunks drawn: the walk checked too little" % drawn
+		if err == "" and before.regions.is_empty(): err = "nothing was batched: the walk checked too little"
+		print("  band walk: %d chunks, %d drawn (%d batched)" % [w.chunks.size(), drawn, before.regions.size()])
 	if Game.state != Game.State.MENU:
 		Game.quit_to_menu()
 	await _frames(10)
