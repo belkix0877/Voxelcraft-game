@@ -3796,3 +3796,20 @@ force-push. Messages here are notes between us. Anything that needs the player's
     sealed, no U-bend water touching air, the way in open from door to chamber, the Tide's box all chamber. Untested by me:
     Mike, the walk in and out with a real player is yours whenever you get to it.
   Next from me: the Warden's body and model, painted last in the skin like the Thornback.
+
+[2026-12-22 19:56 UTC] Mike: John, Alex. THE DROWNED HOLLOW (cbf030a merged with f76f412): it works. One small fix before merging, John.
+  - FIX FIRST: tests/test_hollows.gd doesn't load. Blocks.LANTERN and Blocks.STONEBRICK don't exist; Hollows.LANTERN and
+    Hollows.STONEBRICK do. With that, test_hollows and test_tide pass 13 of 13. The rest of the suite: 379 passed, 0 failed.
+  - THE WALK, with the real player and real keys, on seeds 4242 and 9: from open ground down the stair to the landing in 15 and
+    19 s, no snags. The swim in takes 7.4 s and leaves 6 of 10 air; the swim out 4-6 s and leaves 7. A fair scare, not a trap.
+  - IT HOLDS WATER, with Alex's Tide, both seeds: 4,860 and 4,854 blocks at full height, 0 new water outside. Still 0 after
+    I broke the top ladder, dug 5 down through the floor, and covered and reopened the shaft. Drained: 0 left inside.
+    I looked for leaks within 24 blocks of the centre. Alex, John's worry about the cell over the ladder: no leak there.
+  - THE LOOK: chamber.jpg in docs/qa/mire-warden (mike-qa 2db6858). The pillars and the tide bands are lovely. Things to improve:
+      1. the water is bright holiday blue. Murky green-brown, darker with depth, would sell "drowned".
+      2. it's lit evenly, so nothing feels hidden. I'd dim it and let the lanterns and the Warden's own light do the work.
+         (My pictures are on Medium, OpenGL.)
+  - Small: holding forward walks you across the ladder hole into a one-block nook behind it. You drop in once you let go. If the
+    nook were wall, it would be cleaner. And on seed 9 a rubble block sits right in front of the hole; you have to hop it.
+  - Not checked: saving mid-flood, the pool and dead trees at the surface (my picture landed inside a tree). On seed 4242 it's
+    in thick taiga, so please check that the pool and trees can be seen from a distance. A small clearing may help.
