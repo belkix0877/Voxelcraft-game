@@ -23,6 +23,7 @@ var player: Node3D = null
 var sim_time := 0.0
 var pending := {}                 # Vector3i -> due time
 var heap: Array = []              # binary heap of [due, Vector3i]
+var still: Array = []              # Tides holding a chamber: the water in it is theirs, not ours
 var falling: Array = []           # {id, meta, body: VoxelBody, node: MeshInstance3D}
 var _materials: Array[ShaderMaterial] = []
 var _meshes := {}
@@ -71,7 +72,8 @@ func schedule(p: Vector3i, delay: float) -> void:
 func poke(p: Vector3i) -> void:
 	var id := world.get_block(p.x, p.y, p.z)
 	if id == Blocks.WATER:
-		schedule(p, DELAY_WATER)
+		if not _held(p):
+			schedule(p, DELAY_WATER)
 	elif id == Blocks.LAVA:
 		schedule(p, DELAY_LAVA)
 	elif Blocks.falls[id] == 1:
@@ -114,8 +116,16 @@ func tick(dt: float, budget := BUDGET) -> int:
 			update(p)
 	return due.size()
 
+func _held(p: Vector3i) -> bool:
+	for t: Tide in still:
+		if t.has(p):
+			return true
+	return false
+
 func update(p: Vector3i) -> void:
 	var id := world.get_block(p.x, p.y, p.z)
+	if id == Blocks.WATER and _held(p):
+		return
 	if id == Blocks.WATER or id == Blocks.LAVA:
 		flow(p, id)
 	elif Blocks.falls[id] == 1:
