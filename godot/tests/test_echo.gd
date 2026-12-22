@@ -265,6 +265,28 @@ func test_waits_then_fights() -> String:
 	if e.persistent() != true: return "it can despawn"
 	return ""
 
+## near a living boss it bides (two fights at once would be a trap), until you strike it
+func test_bides_near_a_boss() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	var e := _echo()
+	if e == null: return "no echo"
+	sv.dead = false
+	Game.state = Game.State.PLAYING
+	var boss := mm.spawn("cow", _at(9, 9))
+	if boss == null: return "no stand-in boss"
+	boss.def = boss.def.duplicate()
+	boss.def.boss = true
+	player.position = _at(-6, 0)
+	hurts.clear()
+	_run(5.0)
+	if e.get("engaged") == true or not hurts.is_empty(): return "it fought you beside a living boss"
+	mm.hit(e, 1.0, player.position, false)
+	if not _run(1.0, func(): return e.get("engaged") == true): return "it didn't fight back when struck"
+	_reset()
+	return ""
+
 func test_bulwark_guard() -> String:
 	_reset()
 	_gear()

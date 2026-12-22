@@ -16,6 +16,7 @@ extends Node
 ##                echo rises where you fell. Falls, lava, the void, drowning, starving and traps: no echo.
 ##                "One echo at a time until it is defeated": while one is out, deaths drop as before.
 ##   the echo     made from the record whenever you're in its dimension and within 64 blocks (entities/echo.gd).
+##                Killed by the Barrow Knight, it waits in the room before his arena, not inside it.
 ##   beaten       your things drop where it falls, with a bonus (materials by its strength) and an Echo Shard.
 ##   Second Wind  five Echo Shards make the charm. Carried, once a day a killing blow leaves you at one heart
 ##                (not falling out of the world). survival.spare_hook asks.
@@ -143,6 +144,9 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
 	if not any:
 		return false
 	var p: Vector3 = main.player.position
+	var barrows = main.get("barrows")
+	if barrows != null:
+		p = barrows.echo_spot(p)   # not inside the Barrow Knight's sealed arena
 	var at := stand_spot(main.world, p)
 	var style := style_for(notes())
 	var rec := stats_for(slots, armor, style)

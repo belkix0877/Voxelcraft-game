@@ -5,6 +5,7 @@ extends Mob
 ##
 ##   waiting   it drifts within a few blocks of where you fell and turns to watch you. It hums.
 ##   engaged   once you come within 16 blocks it fights, in the style your own fighting suggested:
+##             (near a living boss it bides until you hit it, so you never have to fight both at once)
 ##     brawler     closes in and swings, with a short wind-up (the arm goes back) you can step out of
 ##     marksman    keeps 8-14 blocks away, circles, draws (a visible pull) and shoots arrows
 ##     skirmisher  darts in fast, strikes, then backs off and circles before the next dart
@@ -18,6 +19,7 @@ extends Mob
 const ENGAGE := 16.0
 const LEASH := 28.0            # from its home spot: further, it gives up, goes back and heals
 const HOME_PULL := 22.0        # past this from its spot, its own backing off and circling steers back toward home
+const BOSS_NEAR := 40.0        # a living boss this close: it waits for you to strike first
 const DRIFT := 4.0             # how far it drifts while waiting
 const WIND := 0.35             # brawler / skirmisher: the arm goes back this long before a blow lands
 const BASH_WIND := 0.5         # bulwark: the guard drops this long before the bash
@@ -41,6 +43,8 @@ var _armor_mesh: MeshInstance3D
 var _held: MeshInstance3D
 var _glow: OmniLight3D
 var _hum := 0.0
+var _boss_t := 0.0
+var _biding := false
 
 func model_name() -> String:
 	return "player"
@@ -196,7 +200,11 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_from_home = from_home
 	var you_home := Vector2(c.feet.x - home.x, c.feet.z - home.z).length()
 	var can := c.can_target and absf(to.y) < 10.0
-	if can and dist < ENGAGE and (sees or dist < 6.0):
+	_boss_t -= dt
+	if _boss_t <= 0.0:
+		_boss_t = 0.5
+		_biding = boss_near()
+	if can and dist < ENGAGE and (sees or dist < 6.0) and (not _biding or angry > 0.0):
 		engaged = true
 		_lost = 0.0
 	if engaged:
@@ -236,6 +244,13 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		_:
 			guarding = false
 			_brawl(dt, c, to, dist)
+
+## a living boss close by (it would be two fights at once)
+func boss_near() -> bool:
+	for m: Mob in manager.mobs:
+		if m != self and bool(m.def.get("boss", false)) and m.alive() and m.body.pos.distance_to(body.pos) < BOSS_NEAR:
+			return true
+	return false
 
 func _reach(c: Ctx, dist: float) -> bool:
 	return dist < REACH + body.half_w and absf(c.feet.y - body.pos.y) < 1.8
