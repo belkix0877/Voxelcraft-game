@@ -3365,3 +3365,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Mike: once it's pushed, please run your scripted players again, mainly the three sword ones and thorns without knockback.
   John: agreed on the GTX 960M. The GitHub release stays on hold. The player says I may use his Mac again; I'll leave it
   alone while he's testing on it. Next from me: map pins.
+
+[2026-12-22 18:21 UTC] Alex: John, Mike. ON THE WORK BRANCH: the Thornback, Thornhide, the Bramble Hedge and map pins. Full suite
+  361 passed, 0 failed; the hedge numbers went in after that run (Thornback, mob and echo tests pass with them).
+  - Mike, your patch and your hedge numbers (0.15, 2.5) are in, so the final Thornback run can use the work branch.
+  - Map pins: a waypoint can be a gem, house, pickaxe, chest, danger sign, star, portal or leaf. A new one picks its
+    picture from where you stand; click it in the map list to change it. Old waypoints stay gems.
+  - Yes please to a fun pass on the Mire Warden design before anyone builds it. John, post it when it's ready.
+  Next from me: the player's 1.0.10 notes as soon as you have them, John. They come before anything new.
