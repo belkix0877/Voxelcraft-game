@@ -31,8 +31,10 @@ const COVER := 5              # ground left over the roof at the lowest point of
 const REACH := 36             # no block of a Hollow is farther than this from its centre (x and z)
 const STAIR_U := 24           # the spiral's centre, out from the chamber's centre along the entry direction
 const PILLAR_RING := 9
+const MARSH := 10             # how far from the pool the ground is mud and dead trees
 const MIN_Y0 := 14
-const CHANCE := 0.55
+const CHANCE := 0.8
+const TRIES := 16             # spots a region tries before it goes without: one alone found room in 1 region of 60
 
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 const LADDER_FACING := {Vector2i(1, 0): 1, Vector2i(0, 1): 2, Vector2i(-1, 0): 3, Vector2i(0, -1): 0}
@@ -137,8 +139,16 @@ func _make(rx: int, rz: int) -> Dictionary:
 	if _r(rx, rz, 1) >= CHANCE:
 		return {}
 	var margin := REACH + 8
-	var x := rx * REGION + margin + int(_r(rx, rz, 2) * (REGION - 2 * margin))
-	var z := rz * REGION + margin + int(_r(rx, rz, 3) * (REGION - 2 * margin))
+	for k in TRIES:
+		var h := _make_at(rx, rz, rx * REGION + margin + int(_r(rx, rz, 100 + 2 * k) * (REGION - 2 * margin)),
+			rz * REGION + margin + int(_r(rx, rz, 101 + 2 * k) * (REGION - 2 * margin)))
+		if not h.is_empty():
+			return h
+	return {}
+
+
+## a Hollow centred here, or {} where the land doesn't suit it
+func _make_at(rx: int, rz: int, x: int, z: int) -> Dictionary:
 	var gen: WorldGen = st.gen
 	var ci := gen.column_info(x, z)
 	var top := int(ci.x)
@@ -172,19 +182,29 @@ func _make(rx: int, rz: int) -> Dictionary:
 	for b: Dictionary in st.barrows.barrows_near(x - 110, z - 110, x + 110, z + 110):
 		if Vector2(float(b.x) - x, float(b.z) - z).length() < 110.0:
 			return {}
-	# the pool and the dead trees at the surface, beside the shaft head
+	# the pool and the dead trees at the surface, beside the shaft head: dry, fairly level ground all round
 	var perp := Vector2i(-dir.y, dir.x)
 	var pool := Vector2i(sx + perp.x * 7, sz + perp.y * 7)
+	for k in 8:
+		var a := TAU * k / 8.0
+		var hh := gen.surface_height(pool.x + roundi(cos(a) * 9), pool.y + roundi(sin(a) * 9))
+		if hh <= SEA + 1 or absi(hh - stair_top) > 3:
+			return {}
+	var pool_top := 999                        # level with the lowest of its banks, so no side of it hangs open
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			pool_top = mini(pool_top, gen.surface_height(pool.x + dx, pool.y + dz))
+	if pool_top <= SEA + 1 or absi(pool_top - stair_top) > 3:
+		return {}
 	var trees: Array[Vector2i] = []
-	for k in 6:
-		var a := TAU * (float(k) + _r(rx, rz, 20 + k) * 0.6) / 6.0
-		var rr := 6.0 + _r(rx, rz, 30 + k) * 2.5
+	for k in 9:
+		var a := TAU * (float(k) + _r(rx, rz, 20 + k) * 0.6) / 9.0
+		var rr := 5.0 + _r(rx, rz, 30 + k) * 4.0
 		var tp := Vector2i(pool.x + roundi(cos(a) * rr), pool.y + roundi(sin(a) * rr))
 		if absi(tp.x - sx) > 3 or absi(tp.y - sz) > 3:     # never in or against the shaft head
 			trees.append(tp)
 	return {"rx": rx, "rz": rz, "x": x, "z": z, "y0": y0, "top": top, "biome": biome, "dir": dir,
-		"stair": Vector2i(sx, sz), "stair_top": stair_top, "pool": pool, "pool_top": gen.surface_height(pool.x, pool.y),
-		"trees": trees}
+		"stair": Vector2i(sx, sz), "stair_top": stair_top, "pool": pool, "pool_top": pool_top, "trees": trees}
 
 
 # ───────────────────────── drawing ─────────────────────────
@@ -317,51 +337,85 @@ func _build_ubend(h: Dictionary, c) -> void:
 		_put_uv(c, h, STAIR_U - 2, 0, y, AIR)
 		_put_uv(c, h, STAIR_U - 2, 1, y, AIR)
 	_put_uv(c, h, well_u - 1, 0, y0 + 2, LANTERN)
-	# nothing (rubble) sits on the ladder's way out into the chamber
-	for v in range(0, 2):
-		for y in range(y0, y0 + 2):
-			_put_uv(c, h, up_u, v, y, AIR)
+	# nothing (rubble) sits on or before the ladder's way out into the chamber, and the one-block nook behind it is wall
+	for u in range(up_u - 3, up_u + 1):
+		for v in range(-1, 3):
+			for y in range(y0, y0 + 2):
+				_put_uv(c, h, u, v, y, AIR)
+	for y in range(y0, y0 + WATER_H + 1):
+		_put_uv(c, h, R, 0, y, BARROW_SEAL)
 
 
 func _build_stair(h: Dictionary, c) -> void:
 	var s: Vector2i = h.stair
 	var top: int = h.stair_top
 	var y0: int = h.y0
-	# the Barrows' spiral, in their mossy cobble style
-	st.barrows._spiral(c, s.x, s.y, top, y0, 0, y0 - 1, top - 1, 7, 5)
-	# the last steps beside the door come out, so the way onto the landing is open (a one-block drop at most)
-	for v in range(0, 2):
-		for y in range(y0, y0 + 2):
-			_put_uv(c, h, STAIR_U - 1, v, y, AIR)
+	# the Barrows' spiral, in their mossy cobble style, turned so its lowest step is one of the two cells inside the
+	# door and the next one up is the other: no step has to be cleared for the door, so you can climb back out
+	var a := Barrows.RING.find(_at(h, STAIR_U - 1, 0) - s)
+	var b := Barrows.RING.find(_at(h, STAIR_U - 1, 1) - s)
+	st.barrows._spiral(c, s.x, s.y, top, y0, 0, y0 - 1, top - 1, 7, 5, a if posmod(a - 1, 8) == b else b)
 
 
 func _build_surface(h: Dictionary, c) -> void:
-	# a dark pool sunk one block into the ground, over clay
+	var gen: WorldGen = st.gen
 	var p: Vector2i = h.pool
+	var s: Vector2i = h.stair
 	var pt: int = h.pool_top
+	# the ground round the pool has gone to mud and old stone, thinning out, and the living trees over it are gone
+	for z in range(maxi(p.y - MARSH, c.z0), mini(p.y + MARSH, c.z0 + CS - 1) + 1):
+		for x in range(maxi(p.x - MARSH, c.x0), mini(p.x + MARSH, c.x0 + CS - 1) + 1):
+			var r := Vector2(x - p.x, z - p.y).length()
+			if r > MARSH or (absi(x - s.x) <= 2 and absi(z - s.y) <= 2):
+				continue
+			var gy := gen.surface_height(x, z)
+			for y in range(gy, gy + 16):
+				c.put(x, y, z, AIR)
+			var n: float = st._hf(x, 9, z, 833)
+			if n > r / MARSH - 0.25:
+				var m: float = st._hf(x >> 1, 11, z >> 1, 835)
+				c.put(x, gy - 1, z, CLAY if m < 0.3 else (GRAVEL if m < 0.5 else (MOSSY_COBBLE if m < 0.65 else DIRT)))
+			if n < 0.07 and r > 4.0:
+				c.put(x, gy, z, DEAD_BUSH)
+	# a dark pool sunk one block below its lowest bank, over clay
 	if c.near(p.x, p.y, 4):
 		for dz in range(-3, 4):
 			for dx in range(-3, 4):
 				var d2 := dx * dx + dz * dz
-				if d2 > 9:
+				if d2 > 10:
 					continue
 				var x := p.x + dx
 				var z := p.y + dz
-				if d2 <= 5:
-					c.put(x, pt - 2, z, CLAY)
-					c.put(x, pt - 1, z, WATER)
-					c.put(x, pt, z, AIR)
-				else:
-					c.put(x, pt - 1, z, CLAY)
-					if st._hf(x, 5, z, 829) < 0.3:
-						c.put(x, pt, z, DEAD_BUSH)
-	# dead trees: bare pine trunks, some broken off short
+				for y in range(pt, pt + 4):
+					c.put(x, y, z, AIR)
+				c.put(x, pt - 3, z, CLAY)
+				c.put(x, pt - 2, z, WATER if d2 <= 5 else CLAY)
+				c.put(x, pt - 1, z, WATER if d2 <= 5 else MOSSY_COBBLE)
+	# a broken rim of old stone round the shaft head, with a post left standing at two corners
+	if c.near(s.x, s.y, 4):
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				if absi(dx) != 3 and absi(dz) != 3:
+					continue
+				var x := s.x + dx
+				var z := s.y + dz
+				var gy := gen.surface_height(x, z)
+				c.put(x, gy - 1, z, _mossy(x, gy - 1, z))
+				if st._hf(x, 13, z, 837) < 0.6:
+					c.put(x, gy, z, _mossy(x, gy, z))
+				if dx == dz and absi(dx) == 3:
+					for y in range(gy, gy + (4 if dx > 0 else 2)):
+						c.put(x, y, z, _mossy(x, y, z))
+	# dead trees: bare trunks, some broken off short, the tall ones with a stump of a branch
 	for k in (h.trees as Array).size():
 		var tp: Vector2i = h.trees[k]
-		if not c.near(tp.x, tp.y, 1):
+		if not c.near(tp.x, tp.y, 2):
 			continue
-		var gy: int = st.gen.surface_height(tp.x, tp.y)
-		var tall := 3 + int(st._hf(tp.x, 7, tp.y, 831) * 4.0)
-		c.put(tp.x, gy, tp.y, DIRT)
-		for y in range(gy + 1, gy + 1 + tall):
+		var gy := gen.surface_height(tp.x, tp.y)
+		var tall := 2 + int(st._hf(tp.x, 7, tp.y, 831) * 8.0)
+		c.put(tp.x, gy - 1, tp.y, DIRT)
+		for y in range(gy, gy + tall):
 			c.put(tp.x, y, tp.y, PINE_LOG)
+		if tall >= 5:
+			var side: Vector2i = DIRS[int(st._hf(tp.x, 8, tp.y, 831) * 4.0) % 4]
+			c.put(tp.x + side.x, gy + tall - 2, tp.y + side.y, PINE_LOG)

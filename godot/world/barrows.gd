@@ -538,7 +538,7 @@ func _trap_hall(c, room: Dictionary, f: int, y: int) -> void:
 ## half-block steps (a block, then a slab), 8 steps a turn (4 blocks down a turn, 3 blocks of head room). The 5 x 5
 ## shaft walls stand from wy0 to wy1 (block y) in the given style; the 3 x 3 inside is cleared from the bottom to
 ## `above` blocks over the top (more at the surface, where the ground round the shaft head can be higher).
-func _spiral(c, cx: int, cz: int, top: int, bottom: int, style: int, wy0: int, wy1: int, seed_k: int, above: int) -> void:
+func _spiral(c, cx: int, cz: int, top: int, bottom: int, style: int, wy0: int, wy1: int, seed_k: int, above: int, foot := -1) -> void:
 	if not c.near(cx, cz, 3):
 		return
 	for y in range(wy0, wy1 + 1):
@@ -552,6 +552,8 @@ func _spiral(c, cx: int, cz: int, top: int, bottom: int, style: int, wy0: int, w
 	_fill(c, cx, bottom - 1, cz, cx, top - 1, cz, mat)
 	c.put(cx, top, cz, LANTERN)
 	var start := int(_r(cx, cz, 900 + seed_k) * 8.0)
+	if foot >= 0:
+		start = posmod(foot - 2 * (top - bottom), 8)     # the lowest step lands on RING[foot]
 	for k in range(0, 2 * (top - bottom) + 1):
 		var p: Vector2i = RING[(start + k) % 8]
 		if k % 2 == 0:

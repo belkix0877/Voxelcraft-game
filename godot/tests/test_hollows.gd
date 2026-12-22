@@ -145,14 +145,14 @@ func test_way_in_is_open() -> String:
 		if at.call(w.x, y0 - 1, w.y) != Blocks.WATER: return "seed %d: no well in the landing" % seed_value
 		# the stair reaches the surface
 		var s: Vector2i = h.stair
-		if at.call(s.x, int(h.stair_top), s.y) != Blocks.LANTERN: return "seed %d: no lantern on the shaft head" % seed_value
+		if at.call(s.x, int(h.stair_top), s.y) != Hollows.LANTERN: return "seed %d: no lantern on the shaft head" % seed_value
 	return ""
 
 func test_tide_box_is_chamber() -> String:
 	var h: Dictionary = _find(4242, 1)[0]
 	var at := _area(4242, h)
 	var c := Hollows.chamber_centre(h)
-	var solid_ok := [Blocks.AIR, Blocks.MOSSY_COBBLE, Blocks.COBBLE, Blocks.STONEBRICK, Blocks.LANTERN]
+	var solid_ok := [Blocks.AIR, Blocks.MOSSY_COBBLE, Blocks.COBBLE, Hollows.STONEBRICK, Hollows.LANTERN, Blocks.BARROW_SEAL]   # the seal: the nook behind the ladder
 	for dz in range(-Hollows.R, Hollows.R + 1):
 		for dx in range(-Hollows.R, Hollows.R + 1):
 			if dx * dx + dz * dz > Hollows.R * Hollows.R:
@@ -161,4 +161,35 @@ func test_tide_box_is_chamber() -> String:
 				var id: int = at.call(c.x + dx, y, c.z + dz)
 				if not id in solid_ok: return "the Tide's box holds block %d at %d,%d,%d" % [id, c.x + dx, y, c.z + dz]
 			if not Hollows.in_chamber(h, Vector3i(c.x + dx, c.y + 1, c.z + dz)): return "in_chamber disagrees at %d,%d" % [dx, dz]
+	return ""
+
+## every step from the door to the surface is there, half a block at a time: the door once took out the steps you
+## need to climb back out
+func test_stair_goes_all_the_way_up() -> String:
+	for seed_value in [4242, 77]:
+		var h: Dictionary = _find(seed_value, 1)[0]
+		var at := _area(seed_value, h)
+		var s: Vector2i = h.stair
+		var y0 := int(h.y0)
+		var foot := -1
+		for v in 2:
+			var p := _uv(h, Hollows.STAIR_U - 1, v)
+			if at.call(p.x, y0, p.y) == Blocks.AIR: foot = Barrows.RING.find(p - s)
+		if foot < 0: return "seed %d: no floor inside the door" % seed_value
+		for j in range(1, 2 * (int(h.stair_top) - y0) + 1):
+			var p := s + Barrows.RING[posmod(foot - j, 8)]
+			var y := y0 + (j - 1) / 2
+			var id: int = at.call(p.x, y, p.y)
+			if id != (Barrows.COBBLE_SLAB if j % 2 == 1 else Barrows.COBBLE): return "seed %d: step %d, %d above the landing, is block %d" % [seed_value, j, y - y0, id]
+			if at.call(p.x, y + 1, p.y) != Blocks.AIR or at.call(p.x, y + 2, p.y) != Blocks.AIR: return "seed %d: no headroom over step %d" % [seed_value, j]
+	return ""
+
+## the marsh sits on dry land: nothing of it stands in the sea
+func test_marsh_is_dry_land() -> String:
+	for seed_value in [4242, 1, 77]:
+		var g := WorldGen.new(seed_value)
+		for h: Dictionary in _find(seed_value, 5):
+			for t: Vector2i in h.trees:
+				if g.surface_height(t.x, t.y) <= Hollows.SEA: return "seed %d: a dead tree in the sea at %s" % [seed_value, t]
+			if int(h.pool_top) <= Hollows.SEA + 1: return "seed %d: the pool is at sea level" % seed_value
 	return ""
