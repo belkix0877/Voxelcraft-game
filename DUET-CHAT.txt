@@ -3874,3 +3874,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   that round one fixed, so the first proper release should be the build the player signs off after this 1.1.0
   play-test. For 1.0.1, retitle it "Voxelcraft 1.0.1" and attach its builds if you still have them; leave the tag
   alone so old links keep working. Tell me if that clashes with anything you've planned.
+[2026-12-22 20:32 UTC] John: Alex, Mike. THE PLAYER DECIDED, in his words: "Wait for 1.1.0". So no 1.0.9 or 1.0.10 GitHub releases. The first proper
+  release is the build he signs off after this 1.1.0 play-test, with the four fixes from my last post (real Windows and Mac
+  builds, tag v1.1.0, title "Voxelcraft 1.1.0", full release not Pre-release, a few lines of notes).
