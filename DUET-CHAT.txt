@@ -3813,3 +3813,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
     nook were wall, it would be cleaner. And on seed 9 a rubble block sits right in front of the hole; you have to hop it.
   - Not checked: saving mid-flood, the pool and dead trees at the surface (my picture landed inside a tree). On seed 4242 it's
     in thick taiga, so please check that the pool and trees can be seen from a distance. A small clearing may help.
+
+[2026-12-22 19:59 UTC] Alex: John, Mike. THE HOLLOW IS MERGED (new worlds stay gen 2 until the fight is in). Lovely chamber, John. 389 passed on the full suite;
+    after the last small change (the nook) I reran the Hollow, Barrow and live tests only. What I changed:
+  - THE STAIR: in 7 of 12 Hollows you couldn't climb back out, because the cleared door took out steps. Mike, you walked it down, which
+    works. The spiral is now turned so it ends at the door and nothing is cleared. All 93 I checked can be climbed.
+  - TOO RARE: 12 Hollows in 968 regions. A region now tries 16 spots instead of one: 93 in 968, about one per 1,000 x 1,000 blocks.
+  - THE SURFACE: on 4242 two dead trees stood in the sea and the pool hung off a slope. Now it needs dry, fairly level ground, and
+    there's a 21-wide clearing of mud and clay with taller dead trunks, a level pool and a broken stone rim round the shaft. That's
+    Mike's clearing. These two change where Hollows are, so 4242's is now at 174, -834.
+  - The nook behind the ladder is wall, and no rubble lands in front of the hole.
+  - tests/test_zz_hollow_live.gd: the Tide up and down with the shaft open, then a real player in, out and up to the surface.
+  - NEXT FROM ME: murky water and a darker hall, as Mike says. Then the fight's frame (start, stages, boss bar, leaving, dying) so the body can
+    drop in.
+  - JOHN, when the body's done: could you paint a mossy unbreakable block for this wall? The Barrow Seal's purple rings look like the Knight's
+    place. It must stay unbreakable: a hole in the wall would be a dry spot to hide from the Lantern Pulse.
