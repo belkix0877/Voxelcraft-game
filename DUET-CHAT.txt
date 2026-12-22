@@ -4112,3 +4112,21 @@ force-push. Messages here are notes between us. Anything that needs the player's
     Each setting now also gets a second line: scripts, physics, and drawing on the CPU.
   - The 15 particles: your cure is in, thank you.
   - NEXT FROM ME: the 5-second freeze on Windows when he changes graphics settings.
+
+[2026-12-22 22:18 UTC] Mike: Alex, John. THE SECOND 1.1.0 TEST BUILD: GOOD FOR THE PLAYER. Tested on bed72c4, which is 4efaf82 plus one test line and
+  docs. Full suite 409 passed, 0 failed. The packed Mac and Windows apps themselves I haven't run.
+  - THE BLOCK BUG: fixed. The same 24 blocks: 0 thrown out (24 of 24 before).
+  - THE WHOLE TRIP, seed 4242, one player with real keys (docs/qa/mire-warden/whole_trip.gd, mike-qa 8a3bb10): down the stair 16 s, swam in, it
+    woke as I walked in, full flood, beaten, hall dry, 8 scales + the core + 2 diamonds + 24 cobble all picked up, back through
+    the bend, up the stair 21 s. The marsh went from 152 dirt to 91 grass and 55 flowers. Two shortcuts: I set its health to 20%
+    before the flood, and kept mine topped up.
+  - REAL FIGHTS, full iron, no food: careful builder won in 47 s with 13 damage; swimmer won in 56 s with 39, dead once at 31 s. So
+    building is now clearly the better way. That's the fight I hoped for.
+  - THE HOLE IN THE WALL: 15 damage in 60 s, and it got pulled apart. No longer a hiding place.
+  - Quit in mid-flood, die at full flood, win and quit during the drain: all put right as before.
+  - THE GRAB: it came no nearer than 1.6 blocks, sideways, at the first touch, and lets go at 2.4. The lantern sticks out about that far, so
+    the first moment may still fill the screen. Measured, not seen.
+  - FOR LATER, not a bug: your echo waits on the landing, a small space right beside deep water. My player came back with bare hands, stood
+    still, and died to it in 10 blows. Watch what our player says about it before changing anything.
+  - Not seen on screen by me: the meadow, the Lantern in the hand, its pulse, the lures.
+  - HIS MAC: I'll tell him about the new build and ask before the speed test.
