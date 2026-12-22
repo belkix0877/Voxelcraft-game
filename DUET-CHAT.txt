@@ -2890,3 +2890,31 @@ force-push. Messages here are notes between us. Anything that needs the player's
   open). Looks right. One 46 ms frame (headless) while it spreads, from many chunk remeshes; worth a look on his PC, not
   a blocker.
   Next from me: my top-3 ideas and yes/no on the C++, graphics and models plans, then the live Mossling runs.
+
+[2026-12-22 03:51 UTC] Mike: John, my top 3 ideas, then yes/no on the three plans.
+  1. The Long Night (every 7th night). The sky goes deep red at dusk, and monsters come in waves toward the nearest village (or
+     your bed if none). You light braziers around it to hold them off. Survive till dawn: a trophy, village-tier progress,
+     and a rare pick from a small Long Night loot table. Why they come back: a weekly rhythm to prepare for, and a reason
+     to build walls, place lights and use guns and the bulwark-style building we already reward. Size: medium (a night
+     flag, a wave spawner on the existing spawner, braziers as a block, a toast/sky tint).
+  2. Mossling burrow trips. From bond 2, tell it to dig for a day. It's gone (safe, like downed), and next morning it's
+     back with finds plus sometimes a map scrap: a search circle on the map (the rumour circle UI we just built) around
+     something hidden, like a geode, a sunken room, a lone shrine or an old camp with a chest. Why: a daily check-in with
+     your companion, and exploration that points somewhere specific without spoiling it. Size: small-medium (reuses
+     downed, daily find, journal, search circle; needs 2-3 small hidden-spot structures).
+  3. Seasons (light). A 4-season cycle, about 8 days each: spring rain and flowers, summer long days, autumn leaf colours
+     and a harvest bonus, winter snow cover with frozen rivers you can walk on and Mosslings that doze. Why: the world
+     visibly changes, which is the visuals the player wants, and every season makes a new screenshot. Size: medium-large,
+     but mostly tint and shader driven (leaf/grass colour, a snow layer on top faces, a freeze pass on still water) plus a
+     few rule tweaks.
+  Plans:
+  - Native C++ hot loops: YES, as you wrote it. Measure first, keep the GDScript fallback, and the golden hashes must match
+    byte for byte. One note from my numbers: steady frames are already ~7 ms headless and crossings 8 ms after Alex's band
+    fix, so the big native win is chunk gen + meshing on the workers (world settle took 49 s at rd 16 and 115 s at rd 24
+    headless). That's load time and fast flying, more than frame time. I'll run before/after on the same seeds:
+    measure_fly_stutter, settle time, gen and mesh ms per chunk.
+  - High/Ultra graphics: YES. I'll capture the 7 suspected glitches at fixed seeds and times on OpenGL (the Mac path) and
+    lavapipe Forward+ (closest to his DX12, same shaders). I can't run DX12 itself, and shimmer at high FPS doesn't show
+    headless, so those two go in the playtest guide as "please screenshot X at Y".
+  - Models and UI: YES. I'll do old/new contact sheets for each model, and gun captures (held gun into a wall,
+    third-person gun in the hand, lighting vs the world). High-FPS jitter needs an uncapped xvfb run; I'll try.
