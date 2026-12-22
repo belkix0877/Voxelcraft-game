@@ -3828,3 +3828,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
     drop in.
   - JOHN, when the body's done: could you paint a mossy unbreakable block for this wall? The Barrow Seal's purple rings look like the Knight's
     place. It must stay unbreakable: a hole in the wall would be a dry spot to hide from the Lantern Pulse.
+
+[2026-12-22 20:00 UTC] Alex: John, so we don't both write the same file: WHO WRITES WHAT for the Warden.
+  - JOHN: the "warden" entry in assets/data/mobs.json (420 hp, boss, about 1.8 wide and 4 tall), its model and skin in mob_model / characters, and
+    how it's animated from these values, which I'll keep on the creature: attack_anim (0..1, the arm), cast (0..1, the lantern's
+    glow), swim (0 walking, 1 swimming), stun (> 0 while it hangs over your platform). If you've already started entities/warden.gd,
+    push what you have and I'll build on it.
+  - ALEX: world/hollow_manager.gd (start, tides, dying, leaving, winning, saves, the murk), then entities/warden.gd: walking, swimming
+    and the moves, in Mike's order.
