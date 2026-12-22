@@ -89,6 +89,7 @@ class Proxy:
 
 ## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie
 ## across the body at a low ready, muzzle forward, down and to the left; a pistol points ahead and down
+const CARRY_AIM := 0.35       # how far the arms come up for a gun you're not aiming
 const TP_CARRY_LONG := Vector2(0.75, 0.3)     # turned left, tipped down (radians)
 const TP_CARRY_PISTOL := Vector2(0.1, 0.5)
 const TP_GUN_BASE := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.BACK, PI), Vector3(0, -0.56, 0.02))
@@ -139,7 +140,10 @@ func _held() -> int:
 	return interaction.held_id()
 
 # ── building ──
-func _material(tex: Texture2D) -> ShaderMaterial:
+static func item_material() -> ShaderMaterial:
+	return _material(load("res://assets/textures/atlas.png"))
+
+static func _material(tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://entities/drop_item.gdshader")
 	m.set_shader_parameter("atlas", tex)
@@ -296,78 +300,25 @@ func _build_body() -> void:
 	_armor_mesh.skeleton = NodePath("..")
 	_armor_mesh.skin = MobModel._model("player").skin
 	# the held item rides on the right hand
-	var arm_bone := -1
-	for i in _body.parts.size():
-		if String(_body.parts[i].tag) == "armR":
-			arm_bone = i
 	_tp_attach = BoneAttachment3D.new()
 	_body.skel.add_child(_tp_attach)
-	_tp_attach.bone_idx = maxi(arm_bone, 0)
+	_tp_attach.bone_idx = maxi(_body.part_index("armR"), 0)
 	_tp_item = MeshInstance3D.new()
 	_tp_item.material_override = _item_mat
 	_tp_attach.add_child(_tp_item)
 
 ## armor pieces from characters.json fitted over the body parts they cover, on the body's skeleton
 func _refresh_armor() -> void:
-	var chars := MobModel.characters()
-	var bone_of := {}
-	for i in _body.parts.size():
-		bone_of[String(_body.parts[i].tag)] = i
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	var idx := PackedInt32Array()
-	for slot in 4:
-		var s = inv.armor[slot]
-		if s == null:
-			continue
-		var mat := int(Items.info(int(s.id)).get("armor", {}).get("mat", 0))
-		for piece in chars.armor[mat][slot]:
-			var tag := String(piece.tag)
-			if not bone_of.has(tag):
-				continue
-			var bi: int = bone_of[tag]
-			var pivot: Vector3 = _body.parts[bi].pivot
-			var g: Dictionary = piece.geo
-			var pos: Array = g.pos
-			var uv: Array = g.uv
-			var nv := pos.size() / 3
-			var base := verts.size()
-			for i in nv:
-				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
-				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				bones.append_array([bi, 0, 0, 0])
-				weights.append_array([1.0, 0.0, 0.0, 0.0])
-				normals.append(Vector3.UP)
-			var centre := Vector3.ZERO
-			for i in nv: centre += verts[base + i]
-			centre /= float(nv)
-			for f in nv / 4:
-				var v := base + f * 4
-				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
-				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
-				for k in 4: normals[v + k] = n
-				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
-				if cr.dot(n) > 0.0:
-					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
-				else:
-					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
-	if verts.is_empty():
-		_armor_mesh.mesh = null
-		return
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_NORMAL] = normals
-	arr[Mesh.ARRAY_TEX_UV] = uvs
-	arr[Mesh.ARRAY_BONES] = bones
-	arr[Mesh.ARRAY_WEIGHTS] = weights
-	arr[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_armor_mesh.mesh = mesh
+	var ids := []
+	for s in inv.armor:
+		ids.append(0 if s == null else int(s.id))
+	_armor_mesh.mesh = MobModel.armor_mesh(_body, ids)
+
+## how an item sits in the body's right fist (on the arm's bone): a tool by its handle, a block in the palm
+static func item_in_hand(id: int) -> Transform3D:
+	if ItemMesh.is_flat(id):
+		return Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -PI * 0.25) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -0.6, 0.12))
+	return Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
 
 func _refresh_held(force: bool) -> void:
 	var id := _held()
@@ -390,6 +341,7 @@ func _refresh_held(force: bool) -> void:
 	var m := ItemMesh.for_item(id)
 	_fp_item.mesh = m
 	_tp_item.mesh = m
+	_tp_item.transform = item_in_hand(id)
 	# first person: posed in camera space just beyond the fist (−z is away from the eye)
 	if Guns.is_gun(hs):
 		_build_gun(id, hs.get("att", []))
@@ -399,11 +351,9 @@ func _refresh_held(force: bool) -> void:
 		# a tool gripped in the fist: handle at the hand, head up and to the left, flat side half turned to you
 		var b := Basis(Vector3.BACK, PI * 0.16) * Basis(Vector3.RIGHT, -PI * 0.2) * Basis(Vector3.UP, -PI * 0.22)
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.13), HAND + Vector3(0.006, -0.04, -0.03))
-		_tp_item.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -PI * 0.25) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -0.6, 0.12))
 	else:
 		var b := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, PI * 0.08)
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.075), HAND + Vector3(-0.008, -0.032, -0.035))
-		_tp_item.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
 	_item_base = _fp_item.transform
 
 # ── every frame ──
@@ -661,7 +611,7 @@ func _pose_body(dt: float) -> void:
 	var want_aim := 0.0
 	if weapons != null and not riding:
 		if Guns.is_gun(interaction.held()):
-			want_aim = maxf(weapons.ads, 0.35)   # a gun is carried half raised, all the way up when aiming
+			want_aim = maxf(weapons.ads, CARRY_AIM)   # a gun is carried half raised, all the way up when aiming
 		elif weapons.holding_bow():
 			want_aim = weapons.draw
 	_proxy.aim += (want_aim - _proxy.aim) * minf(1.0, dt * 12.0)
@@ -674,11 +624,29 @@ func _pose_body(dt: float) -> void:
 func _pose_carried_gun() -> void:
 	if _tp_gun == null or not is_instance_valid(_tp_gun):
 		return
-	var aimed := clampf((_proxy.aim - 0.35) / 0.65, 0.0, 1.0)
 	var arm := _body.skel.get_bone_global_pose(_tp_attach.bone_idx).basis.get_rotation_quaternion()
-	var c := TP_CARRY_PISTOL if _gun_id == int(Data.item_ids.get("SIDEARM", 0)) else TP_CARRY_LONG
+	_tp_gun.transform = gun_carried(_gun_id, arm, clampf((_proxy.aim - CARRY_AIM) / (1.0 - CARRY_AIM), 0.0, 1.0))
+
+## where a gun sits on an arm turned by `arm`: aimed 0 carried across the body, 1 along the arm
+static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:
+	var c := TP_CARRY_PISTOL if id == int(Data.item_ids.get("SIDEARM", 0)) else TP_CARRY_LONG
+	var along := TP_GUN_BASE.basis.get_rotation_quaternion()
 	# the barrel along +z, upright (what TP_GUN_BASE gives on an arm held straight out), then turned and tipped
-	var ahead := Quaternion(Vector3.RIGHT, -PI * 0.5) * TP_GUN_BASE.basis.get_rotation_quaternion()
+	var ahead := Quaternion(Vector3.RIGHT, -PI * 0.5) * along
 	var carried := arm.inverse() * (Quaternion(Vector3.UP, c.x) * Quaternion(Vector3.RIGHT, c.y) * ahead)
-	var q := carried.slerp(TP_GUN_BASE.basis.get_rotation_quaternion(), aimed)
-	_tp_gun.transform = Transform3D(Basis(q), TP_GUN_BASE.origin)
+	return Transform3D(Basis(carried.slerp(along, aimed)), TP_GUN_BASE.origin)
+
+## a gun and its fitted attachments for a body's hand (the inventory's 3D you)
+static func gun_in_hand(id: int, att: Array, gun_mat: Material) -> Node3D:
+	var n := Node3D.new()
+	var g := GunModel.meshes(id)
+	var list := [g.body, g.mag, g.pump]
+	for k in att:
+		list.append(GunModel.attachment(id, String(k)))
+	for m in list:
+		if m != null:
+			var mi := MeshInstance3D.new()
+			mi.mesh = m
+			mi.material_override = gun_mat
+			n.add_child(mi)
+	return n

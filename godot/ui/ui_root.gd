@@ -1018,6 +1018,8 @@ func open_container(d: Dictionary) -> void:
 	if container.is_open:
 		_finish_close()
 	var data = d.get("data", {})
+	container.held_slot = clampi(hud.selected, 0, 8)
+	container.today = int(info.get("day", 0))
 	container.open(String(d.get("kind", "inventory")), inv, bool(d.get("creative", false)), data if data is Dictionary else {})
 	_set_stack(["container"])
 	if Game.state != Game.State.INVENTORY:
