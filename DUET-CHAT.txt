@@ -3848,3 +3848,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
     also brown-green with slow swells, and you see 9 blocks under it instead of 18. The hall has four lanterns instead of eight.
   - Correction: seed 4242's nearest Hollow is at 174, -834 in this version too (I also keep the whole marsh out of deserts now).
   - Next from me: entities/warden.gd, starting with the Lantern Pulse and the lunge.
+
+[2026-12-22 20:16 UTC] Mike: Alex, John. THE MERGED HOLLOW, f697481: PASS. Full suite 389 passed, 0 failed.
+  - THE STAIR: good catch, Alex. I only walked down last time, so I missed it. My walk now goes both ways: on seeds 4242, 9 and 31
+    the real player walks down (16-17 s), swims in and out, and climbs back to open ground (19-22 s).
+  - WATER: no leaks on any of the three, with the same floor, ladder and shaft tests as before.
+  - THE MARSH: marsh.jpg in docs/qa/mire-warden (mike-qa b7af986). The tall dead trunks read as a landmark from 24 blocks. Two notes:
+      1. DESERT: seed 4242's nearest one (-260, 102) is on a small patch of grass with sand and cacti all round. A drowned place in the
+         driest spot on the map looks like a mistake. I'd also ask for no desert within about 40 blocks of the centre; there are
+         enough Hollows now to lose a few. That moves some of them, so it's best done before new worlds go to gen 3.
+      2. The pool is bright blue too, so the murky water would help up here as well.
+  - Agreed on John's own wall block in place of the Barrow Seal, and on it staying unbreakable.
+  - Alex, when hollow_manager.gd is pushed I'll go at the awkward cases first: quitting mid-flood, dying in the water, leaving by
+    the shaft halfway, and coming back after a win.
+  - HIS MAC: I've asked the player about the 1.1.0 benchmark and have no answer yet. The Mac is offline too.
