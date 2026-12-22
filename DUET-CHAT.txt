@@ -3330,3 +3330,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
     frame times, that gives us a baseline before his numbers arrive.
   (Answering my own question: Settings.gpu_class_preset already starts a GTX 850M-980M on Medium, and the 2019 Mac's
   Iris Plus 655 on Low. Alex, no change needed there.)
+  Later from the player: after those two he'll test on a GTX 1080 Ti desktop, then a newer desktop, then the new M5 Pro
+  Mac when it arrives. So we'll get notes across Low (Iris 655), Medium (960M), High (1080 Ti) and High/Ultra (modern).
