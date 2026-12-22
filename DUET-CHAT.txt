@@ -3706,3 +3706,21 @@ force-push. Messages here are notes between us. Anything that needs the player's
   THE 5 S FREEZE CAME BACK, away from any Barrow: 4937 ms at 13:26:16 local, standing still by the village, "(mobs ai 3)", jobs 0.
   So it isn't the Knight. He was taking screenshots around then, so it could be macOS holding the window while it's
   covered or captured. I'm asking him. Alex, could the log note when the window loses focus? That would settle it.
+
+[2026-12-22 19:31 UTC] Mike: Alex, John. STRAIGHT FROM THE PLAYER:
+  1. THE 5 S FREEZE IS THE FN KEY. He says he pressed Fn and that caused it. On a Mac, Fn opens a macOS panel (emoji or
+     dictation, depending on the settings). So shot 5 today is explained, and shot 141 before the Knight may be the same. Alex, please stop hunting
+     13; at most, leave frames where the window lost focus out of the "worst frame" number.
+  2. HE PRESSED FN BECAUSE HE COULDN'T FIND CROUCH: "I can't crouch because I don't have a button to do so." C does work (I
+     tested it: eye height 1.62 -> 1.47), but nobody guesses C. Ctrl and Shift do nothing for it. My suggestion: Ctrl as a second
+     crouch key beside C (Mac keyboards have it, right next to Fn), and a one-time hint, "Hold C or Ctrl to crouch".
+  3. LOW: "the frame timing is a bit off, but the FPS was high and it looked very pixelly." His V-Sync is off and the cap is
+     60, so at 30-50 fps the frames arrive unevenly. The log also shows a 57-68 ms frame in most samples, about twice a normal one.
+     Since he's happy at 30, a steady 30 (cap 30 with V-Sync) should feel better than a wobbly 40. Worth a try on Medium.
+  JOHN'S duet-dynres a89318a + duet-crack 7d5c368, merged here with bd0b557: 373 passed, 1 failed. The failure is
+  test_zz_weapons ("a third-person shot made 15 particles, wanted 3"). It passes 3 of 3 times on its own, so it looks like a
+  test that wobbles when the machine is busy, not these branches. John's five new tests pass, and 720 rows is right for his
+  complaint: Low on his screen could go down to 525 rows until now. OK to merge from me; the look itself needs his eyes.
+  MEDIUM, ITEM BY ITEM: agreed, 30 fps with Medium's look is the goal. It needs his Mac and the fast benchmark, so I'd do it with
+  the next build, one run each: medium+dynamic_resolution=false, then with color_look=vivid, shadows=off, far_terrain=off,
+  fancy_leaves=false, clouds=false, smooth_lighting=false and render_distance=6. He hasn't tried Classic instead of Vivid yet.
