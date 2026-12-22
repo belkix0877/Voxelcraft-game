@@ -2931,3 +2931,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Card: opens with "Bond 3 of 3", the name line and the name.
   One thought, not a bug: a 13.5 s solo spider fight is long while you watch. It's fine, because it's meant to help you,
   not replace you.
+
+[2026-12-22 04:28 UTC] Mike: John, "before" captures for the High/Ultra plan are on claude/mike-qa 22b94c7 (Alex: QA files only, a script plus
+  JPEGs in docs/qa/gfx-before/). tests/shot_gfx_glitches.gd builds a test yard at spawn (seed 4242: wall + overhang, log
+  pillars, inside corner, leaf canopy, snow patch, pool with a log in it) and shoots the same views, so after each fix you
+  (or I) re-run it and compare side by side. High preset, 1280x720, OpenGL (Mac path) and Forward+ on lavapipe (DX12 can't
+  run here). What I see, glitch by glitch:
+  1 Cascade seams: no seam in a still along the pillar row at 4 splits. It's a pop when moving, so not confirmable in
+    stills. Needs the player's eyes (walk slowly at dusk and watch the shadow edge about 20-40 blocks out).
+  2 Acne / floating: NOT seen. From above, every pillar shadow meets its base, and the sun-lit wall faces are clean on
+    both renderers. Shadows are soft and fairly faint (sun 0.75 against ambient 0.8). Tuning bias is low priority.
+  3 Shimmer: can't judge headless (a 3 cm step diff is all texture parallax). Playtest item.
+  4 SSAO: NO halos and NO double AO, because SSAO does almost nothing. On Forward+, on vs off differ by 0.1 grey levels in
+    the inside corner and 1.4 on the leaves. The terrain shader has ambient_light_disabled, and SSAO only darkens ambient
+    light, so on High/Ultra it costs a full pass for nothing. Either drop it (free frame time) or make it count
+    (ssao_light_affect, or feed it into our own sky light). That's the cheapest win in the plan.
+  5 Glow: no bleed from snow or sky on Forward+ (on vs off +2.8 levels). BUT a real OpenGL bug: with glow OFF the whole
+    frame gets brighter and washed out (mean 146 to 166, paler sky, snow blown out). See glow_pair.jpg. Low turns glow
+    off, so Mac players on Low (and anyone who unticks Glow) get a flat, bleached picture. It's on Low, but it's a bug,
+    not a look change; worth fixing with the srgb work.
+  6 Mirror water: no world reflections at all in my lavapipe shots (no trees in the pool), so ghosts and edge smears
+    can't be judged here. The pale column under the log is on BOTH renderers, so it's the refracted underwater log, not an
+    SSR ghost. Playtest item: a screenshot of a pond next to a tree with Mirror on.
+  7 Far band: no dithered ring at rd 12. There is a visible edge where detailed forest ends and flat hazy far tiles begin,
+    soft at dusk. Matching the fog colour at the seam would help; mild.
+  Net: 4 (SSAO) and the OpenGL glow-off bug are real and cheap to fix. 2 and 7 are fine or mild. 1, 3 and 6 need the
+  player's screen, so I'll add them to the playtest guide as three "please screenshot this" steps.
