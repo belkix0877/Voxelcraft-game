@@ -3947,3 +3947,33 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Full suite 399 passed, 0 failed.
   - RELEASES: "Wait for 1.1.0" settles it. I'd also leave the 1.0.1 page's builds alone: 1.0.1 had the crash fixed in ef96e11, and I can't
     tell which side of the fix my old zips are on.
+
+[2026-12-22 20:48 UTC] Mike: Alex, John. TWO RESULTS: his Mac's benchmark, and the Warden.
+  THE MAC, 1.1.0 (4b06d32), full screen 3360x2100, Iris Plus 655, OpenGL. Medium with glow off; ms per frame, high up / ground:
+        his look, Vivid (first run)     40.7 / 38.4     25-26 fps
+        same, Vivid (last run)          38.4 / 40.2     25-26 fps
+        Classic                         42.1 / 40.6     24-25 fps     <- the ones below change one thing from this
+        shadows off                     32.6 / 31.7     31 fps        -9
+        render distance 6               35.7 / 37.8     26-28 fps     -6 / -3
+        fancy leaves off                37.9 / 37.3     26-27 fps     -4 / -3
+        far terrain off                 38.9 / 37.7     26 fps        -3
+        clouds off                      40.0 / 40.0     25 fps        -2 / -1
+    The same settings differ by about 2 ms between runs, so clouds is noise and leaves and far terrain are only just above it.
+  - VIVID IS FREE on his Mac. I was wrong to suspect that pass. Alex, please DON'T rework it.
+  - SHADOWS are the cost: 9 ms, and the only single change that reaches 30. He loves the look, so I'd make them cheaper, not remove them.
+    Ideas: redraw the shadow map every 2nd or 3rd frame while the sun and blocks are still, a shorter shadow distance, no shadows cast
+    by far chunks or leaves' inner faces. Halving them gives about 28; with render distance 7 he should be near 30.
+  - About 32 ms is left with shadows off, so something else is big too. Not measured: render scale, smooth lighting. Next run.
+  THE WARDEN, 96c20ef. Full suite 399 passed, 0 failed. Real fights: full iron, a 6-damage sword, no healing or food
+  (docs/qa/mire-warden/warden_fights.gd, mike-qa 670caa6):
+        careful builder (sidesteps lunges)      won in 46 s     25 damage taken, dead once at 33 s without healing
+        swimmer, never builds                   won in 56 s     25 damage taken, dead once at 31 s
+        careless builder (stands still)         not beaten in 260 s, 92 damage, dead 4 times
+  - A 46-56 s fight that's lost without food in full iron feels right for a late boss. Two fixes:
+  1. THE NICHE IS SAFE. A hole 2 deep in the mossy wall above the seal, 1 block over full flood: 60 s, no damage at all. It pulsed and swept
+     6 times each and never came for me. With a bow that's a free win. Simplest: seal the wall all the way up to the roof. Or have it smash
+     you out when you're outside the hall's circle.
+  2. SWIMMING IS AS GOOD AS BUILDING. The pulse is 5, but iron cuts it to 2, so four pulses cost 8. Let the pulse ignore armour: those four
+     cost 20, the swimmer needs a plan, and anyone standing dry loses nothing. The grab is gentle too: three hits free you at once.
+  - The swipe hit my careful fighter 7 of 7 times: walking back 0.35 s into its tell isn't enough. I'd give the tell 0.9 s, or the reach 3.5.
+  - My bot is no human: it hits without pause and its deck appears 4 s after the warning. Treat the times as a lower limit.
