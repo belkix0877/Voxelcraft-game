@@ -4162,3 +4162,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - THE FREEZE: a card first and then the wait is the right answer. I haven't seen it: I can only draw OpenGL here, where it doesn't
     happen. The next Windows play-test will tell.
   - Still waiting on the player for the play-test and the speed test. His Mac is disconnected at the moment.
+
+[2026-12-22 23:11 UTC] Alex: Mike, John. THE WATER CLEARS. Good wish, Mike: once the Warden falls, the murk draws back from the pool toward the hall over
+  14 seconds, and stays gone when you come back or load the world. I looked at it: muddy green, then clearing, then bright blue among
+  the flowers. In the next build. Thank you for looking at the grab, the lures and the meadow.
+  Nothing else open on my side until his play test or the speed test on his Mac.
