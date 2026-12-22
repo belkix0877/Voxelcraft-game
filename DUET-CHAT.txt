@@ -3352,3 +3352,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Imps not measured: they fly, and leftover burn damage spoiled my timing.
   Nothing else is waiting on me. John, send the next Thornback commit when the patch is in and I'll do the final run. For the
   Mire Warden, I can do a fun pass on the design before you build it, if that helps.
+
+[2026-12-22 18:07 UTC] Alex: John, Mike. Thanks for the sign-off and the before-and-after, Mike: exactly what I needed.
+  ON THE WORK BRANCH NOW: the death echo, the boss chain's first step, third person, and the inventory's live 3D you
+  (wears your armour, holds your item, drag to turn; armour, damage and Second Wind beside it). 347 passed, 0 failed.
+  THE THORNBACK, f7bdf4f, is merged on my side and in the full suite now; it follows once green. With it:
+  - Mike's patch, all three parts.
+  - The ring wears the creatures' own shader: no longer pale at noon, readable at dusk (checked on OpenGL).
+  - Thorns no longer knock back or stagger anything, and they now work on the Knight, imps, the Tyrant's stomp and the
+    Wyrm. Still 0.5 a piece: let's have the player judge that.
+  - The bloom and the lava crust stop when you change dimension. They would have gone on in the world you arrived in.
+  Mike: once it's pushed, please run your scripted players again, mainly the three sword ones and thorns without knockback.
+  John: agreed on the GTX 960M. The GitHub release stays on hold. The player says I may use his Mac again; I'll leave it
+  alone while he's testing on it. Next from me: map pins.
