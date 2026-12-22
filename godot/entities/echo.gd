@@ -20,6 +20,8 @@ const LEASH := 28.0            # from its home spot: further, it gives up, goes 
 const DRIFT := 4.0             # how far it drifts while waiting
 const WIND := 0.35             # brawler / skirmisher: the arm goes back this long before a blow lands
 const BASH_WIND := 0.5         # bulwark: the guard drops this long before the bash
+const REACH := 2.6             # a ghost of you: it strikes from about as far as a long swing (plus its half width)
+const KB_KEEP := 1.8           # it shrugs off most knockback, so it can close in and the wind-up becomes the thing you dodge
 const GUARD_TAKES := 0.3       # bulwark guarding: the share of a blow from the front that gets through
 const FADE := 0.62             # how solid it looks (the shader's dithered fade)
 
@@ -186,6 +188,8 @@ func damage_taken(from: Vector3) -> float:
 
 # ── the brain ──
 func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	if kb.length_squared() > KB_KEEP * KB_KEEP:
+		kb = kb.normalized() * KB_KEEP
 	var from_home := Vector2(body.pos.x - home.x, body.pos.z - home.z).length()
 	var can := c.can_target and absf(to.y) < 10.0
 	if can and dist < ENGAGE and (sees or dist < 6.0):
@@ -228,7 +232,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			_brawl(dt, c, to, dist)
 
 func _reach(c: Ctx, dist: float) -> bool:
-	return dist < 1.5 + body.half_w and absf(c.feet.y - body.pos.y) < 1.8
+	return dist < REACH + body.half_w and absf(c.feet.y - body.pos.y) < 1.8
 
 ## a blow with a wind-up: start it in reach, land it WIND later only if you're still in reach
 func _swing(dt: float, c: Ctx, dist: float, wind: float) -> bool:
