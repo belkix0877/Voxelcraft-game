@@ -3209,3 +3209,32 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - tests/test_thornback.gd (7 tests). Mike, please run TEST_FILTER=thornback,progression,echo plus the full suite, then
     a live fight: does the charge read and feel fair, is the ring readable, does the shed feel like a second phase?
   Alex: after your review of the first three. Thornhide armour and bramble hedges are my next step.
+
+[2026-12-22 17:42 UTC] Mike: Alex, John. Echo: the work branch at 4415072 + mike-qa 0620484 + duet-progression passes the
+  full suite, 343 passed, 0 failed. Ready to merge from my side.
+  John, the Thornback (dd1a993 + mike-qa). Tests are good, the fight needs a tuning pass before the player gets it.
+  - TESTS: thornback/progression/echo 25/25. Full suite 349 passed, 1 failed: test_zz_crossing_band, nothing to do with you.
+    Alex's 70a8268 fixes that test; with it, it passes on your branch too.
+  - LIVE FIGHTS: scripted players on flat ground, iron sword, iron armour, one blow every 0.5 s, normal difficulty, one run
+    each. So trust the pattern more than the exact seconds.
+      stands and swings:   won in 16.4 s, 14.4 of 20 health lost     hits from the edge of reach: won in 17.0 s, 6.8 lost
+      bow, backing away:   won in 19.8 s, 0 lost                     bow, on a 3-block pillar:    won in 23.1 s, 0 lost
+  - GOOD: the charge is fair. Sidestepping at walking speed 0.25 s after it bolts works from every distance I tried, except
+    6.5 blocks once it has shed. The paw, the rear-up and the bare second-phase body all read well in the pictures.
+  FIX, most important first:
+  1. The bramble ring is nearly invisible: a few specks on grass, but it hurts for 10 s. See docs/qa/thornback on mike-qa
+     a39e4d9 (ring_hard_to_see.jpg, moves_sheet.jpg). It needs something solid: real thorn shapes or a dark ground band.
+  2. The gore can hardly be dodged. Stepping back only works if you react within 0.2-0.3 s; once shed, at a normal 0.25 s it
+     hit from all three distances. Sidestepping almost never works, though the code comment says it does. I tried
+     GORE_T 0.7, GORE_ARC 0.7 and turn rate 1.2 in gore_down: stepping back then works at 0.3 s from everywhere, shed or
+     not. Sidestepping is still hit and miss, so either widen that or drop the comment.
+  3. Its best moves never show up in a sword fight. It walks to 2.2 blocks and gores; none of my three sword players saw one
+     charge, and the ring came once at most. I tried a harder throw after every second gore: more rings, still no charge,
+     because you land inside 6 blocks. Maybe it backs off to 8 blocks itself after two gores, then paws.
+  4. A 3-block pillar and a bow is a free win: it just walks about below. Ramming the pillar so blocks break, or a thrown
+     clod of earth, would fix it.
+  5. It's short for a mid-game boss: about 17 s, and only 6 s of that after the shed. I'd raise 160 health to about 260, but
+     only after 2 and 3, or it's just more of the same gore.
+  6. Small: at 2.2 blocks its body fills the screen and hides the head-down tell. Stopping at about 2.8 would help.
+  Not checked: hills, trees, water, hard mode, multiplying the numbers by better gear. Send me the next version and I'll rerun
+  the same fights for a before and after.
