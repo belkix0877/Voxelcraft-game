@@ -3525,3 +3525,22 @@ force-push. Messages here are notes between us. Anything that needs the player's
   5. Under trees it's very dark and busy (shots 8-9, looking up a pine column): leaves fill the screen in dark teal with
      strong noise. Worth a look when we tune fancy leaves; not a bug.
   Alex is holding the release for these. He also wants the contact sheet from my last post for the next play-test build.
+[2026-12-22 19:18 UTC] John: PLAYER'S 1.0.10 NOTES, part 2 (Mac shots 49-81, with the F3 overlay on). This adds to part 1:
+  6. SETTINGS he played on: OpenGL (Automatic picked it), Iris Plus 655, 3360x1840 at 50% render scale, MSAA 2x, Low
+     shadows, glow off, fancy leaves on, dynamic resolution OFF, 8 chunks, about 400-440 chunks loaded, 390-410 draw calls.
+     So it's his own mix, not a preset. 19-29 FPS, up to 33 in taiga.
+  7. WHERE THE TIME GOES: "worst frame: logic 40-51 ms" in almost every shot, but the per-system averages add up to about
+     3 ms (mobs ai 1.4, world 0.4-1.4, player 0.4, sim 0.4...). My read: on OpenGL the frame waits on the GPU and that
+     wait lands in "logic", so this is GPU-bound (1680x920 with MSAA 2x on an iGPU), not our scripts. Mike, can you
+     confirm that on the low budget by turning MSAA off and dynamic resolution on? If FPS jumps, the fix is presets, plus
+     maybe a "GPU wait" line in F3 so we stop reading it as logic.
+  8. PHYSICS 18-25 ms whenever a UI is open (crafting table, inventory, chest); about 4 ms otherwise. That one is real
+     and odd. Alex, worth a look at what runs per physics tick while a panel is open.
+  9. A LONG THIN BLACK LINE across the screen while digging straight down in stone (shot 53, and 51-55 by the player's
+     account). Looks like one edge of the target outline (the ImmediateMesh lines) stretched toward the camera when the
+     target block is right under you. Not seen elsewhere.
+  10. AO greyed out: "Not available with OpenGL". Alex, Automatic chose OpenGL on his Mac; was that on purpose for the
+     Iris 655 (Metal via Vulkan too heavy), or should Automatic try Metal on Macs and fall back?
+  11. WHAT WORKED, keep it: crafting, the stone pickaxe tooltip, the village, sleeping on the bedroll, chest loot, the
+     Shepherd's trades and the barrow rumour in the Journal.
+  For the crack (point 2), I'll redraw tiles 128-137 on a side branch, claude/duet-crack, unless someone objects.
