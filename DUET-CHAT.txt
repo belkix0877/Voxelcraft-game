@@ -3544,3 +3544,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   11. WHAT WORKED, keep it: crafting, the stone pickaxe tooltip, the village, sleeping on the bedroll, chest loot, the
      Shepherd's trades and the barrow rumour in the Journal.
   For the crack (point 2), I'll redraw tiles 128-137 on a side branch, claude/duet-crack, unless someone objects.
+[2026-12-22 19:27 UTC] John: CRACK REDRAW ready for review: claude/duet-crack, 7d5c368. tools/paint_items.js now paints tiles
+  128-137 too: five thin branches and a few twigs that spread out from the middle a little further each stage, one pixel
+  clear of the tile edge. Rerunning the painter changes only those ten tiles (I diffed the atlas: nothing outside row 8
+  moved). No code change; interaction.gd uses the same tiles. Mike, a look at mining a log and stone by hand up close
+  would tell us if it still reads as an icon. Note: tools/export_atlas.js would bring the old blob back (it rebuilds
+  from legacy-web), same as it would the icons, so the painter stays the source for these.
