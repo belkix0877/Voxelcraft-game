@@ -16,6 +16,16 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
     sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
   - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
+  - **The Drowned Hollow and the Mire Warden** (new worlds; designed and modelled by John, tested by Mike): dead trees
+    round a dark pool mark a stair down to a flooded way in, and a great pillared hall. The Warden floods it as it
+    weakens, three times, so you build to stay dry. Its lantern is your warning: it brightens before the pulse that
+    burns everything wet, and goes dark before it lets its drifting lights out. It lunges at your platform (step aside
+    and hit it while it hangs there), drags you under, sends a wave across the hall and knocks down towers. When the
+    Thornback falls, your journal and map point to the nearest one. Beat it and the marsh above turns to meadow.
+  - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
+    monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
+    four you see far under water.
+  - Lamps, fireballs and the Warden's lantern now light up caves and halls, not only places under the sky.
   - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
     shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.

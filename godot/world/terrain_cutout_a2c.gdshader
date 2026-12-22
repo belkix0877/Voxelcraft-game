@@ -21,7 +21,7 @@ void fragment() {
 
 void light() {
 	// light glows through leaves a little from behind
-	float gate = smoothstep(0.55, 0.95, lightv.x);
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
 	float wrap = clamp(dot(NORMAL, LIGHT) * 0.6 + 0.4, 0.0, 1.0);
 	vec3 s = wrap * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
 	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);

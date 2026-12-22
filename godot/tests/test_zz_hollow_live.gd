@@ -187,7 +187,7 @@ func _where() -> String:
 func _shut() -> int:
 	var n := 0
 	for v in 2:
-		if _block(Hollows.R - 1, v, int(h.y0) - 1) == Blocks.BARROW_SEAL: n += 1
+		if _block(Hollows.R - 1, v, int(h.y0) - 1) == Blocks.DROWNED_SEAL: n += 1
 	return n
 
 func _fight() -> String:
@@ -251,7 +251,67 @@ func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: V
 	await _ticks(60)
 	if hm.fighting(): return "it woke again after you beat it"
 	await _ticks(10)
+	r = await _rewards(pl, mid)
+	if r != "": return r
 	if not (Game.world_info.get("hollows", {}) as Dictionary).get("down", []).has(HollowManager.key_of(h)): return "the win wasn't saved"
+	return ""
+
+## what winning leaves: the Core and the scales, the marsh gone green, and the Lantern and Mireplate doing their work
+func _rewards(pl: Node3D, mid: Vector3) -> String:
+	var ids := Data.item_ids
+	await _ticks(120)
+	var inv: Inventory = main.inventory
+	if inv.count(int(ids.DROWNED_CORE)) != 1 or inv.count(int(ids.WARDEN_SCALE)) != 8: return "the spoils: %d cores, %d scales" % [inv.count(int(ids.DROWNED_CORE)), inv.count(int(ids.WARDEN_SCALE))]
+	if not await _until(func() -> bool: return not main.progression.crusting(), 14.0): return "the marsh is still changing"
+	var pool: Vector2i = h.pool
+	var mud := 0
+	var green := 0
+	for dz in range(-Hollows.MARSH, Hollows.MARSH + 1):
+		for dx in range(-Hollows.MARSH, Hollows.MARSH + 1):
+			var r := Vector2(dx, dz).length()
+			if r > Hollows.MARSH - 1 or r < 4.5: continue
+			var id: int = main.world.get_block(pool.x + dx, main.world.gen.surface_height(pool.x + dx, pool.y + dz) - 1, pool.y + dz)
+			if id in [Hollows.CLAY, Hollows.GRAVEL, Hollows.DIRT]: mud += 1
+			elif id == int(Data.block_ids.GRASS): green += 1
+	if green < 120 or mud > 10: return "the marsh: %d grass, %d mud" % [green, mud]
+	# Mireplate
+	if main.survival.max_air() != 10.0: return "breath without Mireplate %.1f" % main.survival.max_air()
+	for i in 4: inv.armor[i] = Items.mk_stack(int(ids.MIREPLATE_HELMET) + i, 1)
+	inv.changed()
+	await _ticks(5)
+	if main.survival.max_air() != 30.0 or absf(pl.swim_boost - 1.48) > 0.001: return "Mireplate: %.1f s of breath, swimming x%.2f" % [main.survival.max_air(), pl.swim_boost]
+	# the Lantern: nothing on dry land, then a pulse that hurts what stands in water and nothing else
+	inv.slots[main.interaction.selected] = Items.mk_stack(int(ids.WARDEN_LANTERN), 1)
+	inv.changed()
+	await _ticks(3)
+	pl.yaw = 0.0
+	pl.pitch = 0.0
+	if main.water_gear.use_lantern(): return "a pulse with no water about"
+	var c := Vector3i(floori(mid.x), floori(mid.y), floori(mid.z))
+	var pond: Array[Vector3i] = []
+	for z in range(-3, 4):
+		for x in range(-3, 4): pond.append(c + Vector3i(x, 0, z))
+	main.world.fill(pond, Blocks.WATER)
+	pl.spawn_at(mid)
+	await _ticks(10)
+	var wet: Mob = main.mobs.spawn("zombie", mid + Vector3(2, 0, 0))
+	var dry: Mob = main.mobs.spawn("zombie", mid + Vector3(8, 0, 0))
+	var before := [wet.hp, dry.hp]
+	if not main.water_gear.use_lantern(): return "no pulse in water"
+	if main.water_gear.use_lantern(): return "a second pulse at once"
+	await _ticks(50)
+	var after := [wet.hp if is_instance_valid(wet) else 0.0, dry.hp if is_instance_valid(dry) else 0.0]
+	main.world.fill(pond, Blocks.AIR)
+	main.mobs.remove(wet)
+	main.mobs.remove(dry)
+	for i in 4: inv.armor[i] = null
+	if after[0] > before[0] - 7.9 or after[1] != before[1]: return "the pulse: in water %s, on land %s" % [[before[0], after[0]], [before[1], after[1]]]
+	# the way there: the Thornback's fall gives you a rumour and a circle on the map that holds the pool
+	if not main.progression.hollow_hint(main.world, Vector3(pool.x + 60, 70, pool.y)): return "no hint"
+	var ring := {}
+	for q: Dictionary in main.nav.rumour_rings():
+		if String(q.text).contains("green light"): ring = q
+	if ring.is_empty() or Vector2(ring.centre).distance_to(Vector2(pool)) > float(ring.r): return "the hint's circle: %s" % ring
 	return ""
 
 func _dry(when: String) -> String:

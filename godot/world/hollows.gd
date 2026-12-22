@@ -9,7 +9,7 @@ extends RefCounted
 ##             chamber's wall, and a dry ladder up through the chamber's floor: you arrive wet, and no water can pour
 ##             in (water doesn't climb, and the well's surface is level with nothing open)
 ##   chamber   R = 14 (29 across), CHAMBER_H = 18 blocks of air, eight 3 x 3 mossy pillars in a ring, rubble piles,
-##             a lantern set in every second pillar. The wall is 3 thick and Barrow Seal (unbreakable); over the highest water line
+##             a lantern set in every second pillar. The wall is 3 thick and Drowned Seal (unbreakable); over the highest water line
 ##             (WATER_H) its innermost block is mossy stone, too shallow a hole to hide in; the inner face carries a band at each of the three
 ##             tide lines. The floor is gravel, clay and mossy cobble over stone.
 ##
@@ -55,7 +55,7 @@ const LANTERN := 39
 const CLAY := 42
 const MOSSY_COBBLE := 53
 const LADDER := 62
-const BARROW_SEAL := 84
+const SEAL := Blocks.DROWNED_SEAL
 const CS := 16
 const CH := 128
 const SEA := 46
@@ -281,7 +281,7 @@ func _build_chamber(h: Dictionary, c) -> void:
 				# inside: stone, the floor, air, the roof
 				c.put(x, y0 - 3, z, STONE)
 				# sealed under the floor: two blocks down you'd stand dry in a pit while the hall is flooded
-				c.put(x, y0 - 2, z, BARROW_SEAL)
+				c.put(x, y0 - 2, z, SEAL)
 				c.put(x, y0 - 1, z, _floor_block(x, z))
 				for y in range(y0, roof0):
 					c.put(x, y, z, AIR)
@@ -291,7 +291,7 @@ func _build_chamber(h: Dictionary, c) -> void:
 				# the wall: sealed, with a mossy skin above the water; the innermost ring marks the three tide lines
 				var inner := d2 <= (R + 1) * (R + 1)
 				for y in range(y0 - 3, roof0 + ROOF):
-					var id := _mossy(x, y, z) if inner and y > y0 + WATER_H else BARROW_SEAL
+					var id := _mossy(x, y, z) if inner and y > y0 + WATER_H else SEAL
 					if inner and y > y0 and (y - y0) % STAGE == 0 and y - y0 <= WATER_H:
 						id = STONEBRICK
 					c.put(x, y, z, id)
@@ -331,7 +331,7 @@ func _build_ubend(h: Dictionary, c) -> void:
 	for u in range(up_u - 1, well_u + 2):
 		for v in range(-1, 3):
 			for y in range(t - 1, y0 - 1):
-				_put_uv(c, h, u, v, y, BARROW_SEAL if y == y0 - 2 and u <= R else STONE)
+				_put_uv(c, h, u, v, y, SEAL if y == y0 - 2 and u <= R else STONE)
 	# the tunnel (2 wide, 2 high) under the wall, full of water
 	for u in range(up_u, well_u + 1):
 		for v in range(0, 2):
@@ -366,7 +366,7 @@ func _build_ubend(h: Dictionary, c) -> void:
 			for y in range(y0, y0 + 2):
 				_put_uv(c, h, u, v, y, AIR)
 	for y in range(y0, y0 + WATER_H + 1):
-		_put_uv(c, h, R, 0, y, BARROW_SEAL)
+		_put_uv(c, h, R, 0, y, SEAL)
 
 
 func _build_stair(h: Dictionary, c) -> void:

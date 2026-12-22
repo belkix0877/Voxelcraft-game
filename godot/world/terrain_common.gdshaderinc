@@ -210,8 +210,9 @@ vec3 sun_add(vec3 s, vec3 glow, bool directional, vec3 albedo) {
 }
 
 void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, bool directional, vec3 albedo, inout vec3 diffuse) {
-	// the sun and moon reach only places that see the sky (shadows refine this near the player)
-	float gate = smoothstep(0.55, 0.95, lightv.x);
+	// the sun and moon reach only places that see the sky (shadows refine this near the player); a lamp, a
+	// fireball or the Warden's lantern lights a cave as well
+	float gate = directional ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
 	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
 	vec3 s = clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * sun_light_colour(light_color) * gate / PI;
 	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0), directional, albedo);

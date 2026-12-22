@@ -579,15 +579,15 @@ that session): run the full suite first; see 7d below.
 the 1.0.10 play test"); the big one was BarrowManager/Traps/PlaytestCapture never being freed with their world
 (tests/test_zz_world_leftovers.gd: anything _start_world adds must be in _close_world's list). **1.1.0 PLAYTEST** build
 from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, neither app was started on a real machine).
-The player said go on the **Mire Warden**: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3 only) and the
-fight's frame (world/hollow_manager.gd: waking, sealed shaft, tides at 75/50/25%, reset, winning, saves, murky water) are in
-and tested live (tests/test_zz_hollow_live.gd, with the Thornback standing in). entities/warden.gd has every move but
-the lures (tests/test_warden.gd). Next: John's body and "warden" entry in mobs.json (until then it can't spawn in play; tests add
-one), the lures and eels, drops, Mireplate, the marsh turning to meadow, Mike's fight runs. New worlds stay
-"gen": 2 (autoload/game.gd create_world) until the fight ships: then flip it to 3.
-Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. First suspect is
-Vivid (sharpen_layer.gd copies and redraws the full 3360x2100 screen on OpenGL); wait for Classic-vs-Vivid numbers from
-that Mac. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
+The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
+the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
+Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** Left: John's
+pictures (atlas tiles 109-116, armour paint 5; until then the hall's sealed walls draw black), Mike's fight runs with the
+lures, then a new playtest build.
+Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
+1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
+CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
 5 s freeze was macOS's Fn panel. Tests: tools/run_tests.sh <godot> (3 parts, under 3 minutes).
 
 **GitHub releases (the player's rules, through John, 2026-12-22):** attach the real Windows and Mac release zips (never the playtest ones);

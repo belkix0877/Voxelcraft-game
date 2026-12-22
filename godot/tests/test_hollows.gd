@@ -74,9 +74,9 @@ func test_only_in_gen_3() -> String:
 	var wall := Vector2i(int(h.x) + Hollows.R + 2, int(h.z))
 	var y := int(h.y0) + 2
 	var at2 := _area(4242, h, 2, 20)
-	if at2.call(wall.x, y, wall.y) == Blocks.BARROW_SEAL: return "a gen 2 world has a Hollow's wall"
+	if at2.call(wall.x, y, wall.y) == Blocks.DROWNED_SEAL: return "a gen 2 world has a Hollow's wall"
 	var at3 := _area(4242, h, 3, 20)
-	if at3.call(wall.x, y, wall.y) != Blocks.BARROW_SEAL: return "a gen 3 world has no Hollow's wall (%d)" % at3.call(wall.x, y, wall.y)
+	if at3.call(wall.x, y, wall.y) != Blocks.DROWNED_SEAL: return "a gen 3 world has no Hollow's wall (%d)" % at3.call(wall.x, y, wall.y)
 	return ""
 
 func test_chamber_dry_and_sealed() -> String:
@@ -101,7 +101,7 @@ func test_chamber_dry_and_sealed() -> String:
 					# the wall behind the inner ring: sealed all the way up past the highest water
 					for y in range(y0, y0 + Hollows.WATER_H + 1):
 						var id: int = at.call(cx + dx, y, cz + dz)
-						if id != Blocks.BARROW_SEAL: return "seed %d: wall at %d,%d,%d is %d, not Barrow Seal" % [seed_value, cx + dx, y, cz + dz, id]
+						if id != Blocks.DROWNED_SEAL: return "seed %d: wall at %d,%d,%d is %d, not Drowned Seal" % [seed_value, cx + dx, y, cz + dz, id]
 		if float(air) / cells < 0.85: return "seed %d: only %d of %d chamber cells are air" % [seed_value, air, cells]
 	return ""
 
@@ -152,7 +152,7 @@ func test_tide_box_is_chamber() -> String:
 	var h: Dictionary = _find(4242, 1)[0]
 	var at := _area(4242, h)
 	var c := Hollows.chamber_centre(h)
-	var solid_ok := [Blocks.AIR, Blocks.MOSSY_COBBLE, Blocks.COBBLE, Hollows.STONEBRICK, Hollows.LANTERN, Blocks.BARROW_SEAL]   # the seal: the nook behind the ladder
+	var solid_ok := [Blocks.AIR, Blocks.MOSSY_COBBLE, Blocks.COBBLE, Hollows.STONEBRICK, Hollows.LANTERN, Blocks.DROWNED_SEAL]   # the seal: the nook behind the ladder
 	for dz in range(-Hollows.R, Hollows.R + 1):
 		for dx in range(-Hollows.R, Hollows.R + 1):
 			if dx * dx + dz * dz > Hollows.R * Hollows.R:
@@ -194,7 +194,7 @@ func test_no_dry_pit_in_the_floor() -> String:
 			var p := Vector2i(int(h.x) + dx, int(h.z) + dz)
 			if dx * dx + dz * dz > Hollows.R * Hollows.R or p in shaft: continue
 			var id: int = at.call(p.x, int(h.y0) - 2, p.y)
-			if id != Blocks.BARROW_SEAL: return "block %d under the floor at %d,%d" % [id, dx, dz]
+			if id != Blocks.DROWNED_SEAL: return "block %d under the floor at %d,%d" % [id, dx, dz]
 	return ""
 
 ## the marsh sits on dry land: nothing of it stands in the sea

@@ -30,6 +30,7 @@ var _near := {}                     # the Hollow you're near
 var _tidied := {}                   # key -> true: looked over since you came near
 var _open_after: Dictionary = {}    # the Hollow whose shaft opens once the water is gone
 var _peace_told := false
+var _reached := {}                  # key -> true: the journal knows you were there
 var _t := 0.0
 
 
@@ -98,6 +99,10 @@ func _look(p: Vector3) -> void:
 	if not fighting() and not _tidied.has(key):
 		_tidied[key] = true
 		_tidy(_near)
+	# the journal: you're down there, on the landing or in the hall
+	if not _reached.has(key) and Vector2(p.x - int(_near.x), p.z - int(_near.z)).length() < Hollows.STAIR_U and absf(p.y - int(_near.y0)) < 5.0:
+		_reached[key] = true
+		Events.emit_event("barrow_reached", {"where": "hollow"})
 	if not fighting() and not tide.held and not down.has(key):
 		_wake(_near, p)
 
@@ -130,7 +135,7 @@ func _send_off(h: Dictionary) -> void:
 	if main.mobs == null:
 		return
 	for m: Mob in main.mobs.mobs.duplicate():
-		if m.type == boss_type and m.dead <= 0.0 and Vector2(m.body.pos.x - int(h.x), m.body.pos.z - int(h.z)).length() < Hollows.R + 4 and absf(m.body.pos.y - int(h.y0)) < Hollows.CHAMBER_H + 4:
+		if m.type in [boss_type, "lure"] and m.dead <= 0.0 and Vector2(m.body.pos.x - int(h.x), m.body.pos.z - int(h.z)).length() < Hollows.R + 4 and absf(m.body.pos.y - int(h.y0)) < Hollows.CHAMBER_H + 4:
 			main.mobs.remove(m)
 
 
@@ -171,14 +176,14 @@ func _set_shaft(h: Dictionary, open: bool) -> void:
 	var y := int(h.y0) - 1
 	for v in 2:
 		var p := Hollows.at_uv(h, Hollows.R - 1, v)
-		var is_shut: bool = main.world.get_block(p.x, y, p.y) == Blocks.BARROW_SEAL
+		var is_shut: bool = main.world.get_block(p.x, y, p.y) == Blocks.DROWNED_SEAL
 		if open and is_shut:
 			if v == 0:
 				main.world.set_block(p.x, y, p.y, Hollows.LADDER, int(Hollows.LADDER_FACING[h.dir]))
 			else:
 				main.world.set_block(p.x, y, p.y, Blocks.AIR)
 		elif not open and not is_shut:
-			main.world.set_block(p.x, y, p.y, Blocks.BARROW_SEAL)
+			main.world.set_block(p.x, y, p.y, Blocks.DROWNED_SEAL)
 
 
 # ───────────────────────── the fight ─────────────────────────
@@ -246,6 +251,7 @@ func _reset() -> void:
 	_tell = -1.0
 	if is_instance_valid(boss) and boss.alive():
 		main.mobs.remove(boss)
+	_send_off(h)
 	_empty(h, Hollows.chamber_centre(h), RESET_DRAIN)
 
 
@@ -254,6 +260,7 @@ func _victory(boss: Mob) -> void:
 	down[String(_fight.key)] = true
 	_fight = {}
 	_tell = -1.0
+	_send_off(h)
 	var c := Hollows.chamber_centre(h)
 	var crack := Vector3i(clampi(floori(boss.body.pos.x), c.x - 9, c.x + 9), c.y, clampi(floori(boss.body.pos.z), c.z - 9, c.z + 9))
 	main.mobs.sfx("boom", Vector3(crack), 1.0)

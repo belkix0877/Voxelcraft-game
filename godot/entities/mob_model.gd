@@ -178,7 +178,7 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 		var id := int(ids[slot])
 		if id <= 0:
 			continue
-		var mat := int(Items.info(id).get("armor", {}).get("mat", 0))
+		var mat := mini(int(Items.info(id).get("armor", {}).get("mat", 0)), (chars.armor as Array).size() - 1)
 		for piece in chars.armor[mat][slot]:
 			var tag := String(piece.tag)
 			if not bone_of.has(tag):

@@ -37,6 +37,7 @@ var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
+                             # (and "hollow…": the Drowned Hollow you heard of when the Thornback fell)
                               # (world gen 2); hx, hz, hr: the map's search circle (it holds the Barrow, off-centre)
 var _fns := {}
 
@@ -352,7 +353,7 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 
 ## true if this Barrow's rumour is new (and keeps it)
 func note_rumour(d: Dictionary) -> bool:
-	var key := "%d:%d" % [int(d.get("rx", 0)), int(d.get("rz", 0))]
+	var key := "%s%d:%d" % [String(d.get("kind", "")), int(d.get("rx", 0)), int(d.get("rz", 0))]
 	if rumours.has(key) or String(d.get("text", "")) == "":
 		return false
 	rumours[key] = {"text": String(d.text), "x": int(d.get("x", 0)), "z": int(d.get("z", 0)),

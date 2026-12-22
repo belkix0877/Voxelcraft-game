@@ -229,7 +229,7 @@ func _rumours_card() -> Control:
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var col := W.vbox(4)
 	card.add_child(col)
-	col.add_child(W.label("Heard in the villages", "RowTitle"))
+	col.add_child(W.label("Rumours", "RowTitle"))
 	for k in journal.rumours:
 		var r: Dictionary = journal.rumours[k]
 		var line := W.label("\u201c%s\u201d" % String(r.get("text", "")), "RowSub")

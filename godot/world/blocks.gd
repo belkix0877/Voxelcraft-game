@@ -59,6 +59,7 @@ const PRESSURE_PLATE := 81
 const DART_WALL := 82
 const CRACKED_BRICK := 83
 const BARROW_SEAL := 84
+const DROWNED_SEAL := 86          # the same, for the Drowned Hollows
 
 ## model codes
 const M_CUBE := 0

@@ -45,10 +45,13 @@ const BREAK_HARD := 3.0            # it breaks blocks up to this hardness
 const SWIM := 3.2
 const FLOAT := 2.2                 # its feet hang this far under the surface: shoulders, head and lantern stay out
 const HANG := 2.3                  # and this far under your platform when it hangs over the edge
+const LURE_T := 0.8                # its lantern goes dark, then the lights drift out
+const LURES := 3
+const LURE_EVERY := 16.0
 const GAP := 1.6                   # between two big moves
 
 var mode := "walk"                 # walk, slam, swipe_up, swipe, pulse_up, pulse, lunge_up, hang, grab_up, hold, sweep_up,
-                                   # sweep, smash_up, smash, reel
+                                   # sweep, smash_up, smash, reel, lure_up
 var mode_t := 0.0
 var arena := {}                    # set by HollowManager: the Hollow
 var tide: Tide = null              # and its water
@@ -56,6 +59,7 @@ var big := 2.0                     # seconds until the next big move may start
 var pulse_cd := 5.0
 var grab_cd := 3.0
 var sweep_cd := 6.0
+var lure_cd := 9.0
 var aim := Vector3.ZERO            # where the lunge comes down
 var held_hits := 0
 var wave := {}                     # the sweep's wave: {o: Vector2, d: Vector2, s, hit}
@@ -83,29 +87,7 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	_lamp.omni_range = 9.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
-	_halo = MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(3.0, 3.0)
-	_halo.mesh = quad
-	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(0.85, 1.0, 0.6), Color(0.34, 0.62, 0.22), Color(0.08, 0.17, 0.05), Color.BLACK])
-	g.offsets = PackedFloat32Array([0.0, 0.18, 0.5, 1.0])
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 64
-	tex.height = 64
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.billboard_keep_scale = true
-	mat.disable_fog = true
-	mat.albedo_texture = tex
-	_halo.material_override = mat
+	_halo = Lure.halo(3.0)
 	add_child(_halo)
 
 func model_name() -> String:
@@ -159,7 +141,7 @@ func tick(dt: float, c: Ctx) -> void:
 	walking = false
 	attack_anim = maxf(0.0, attack_anim - dt * 2.5)
 	raise = move_toward(raise, 1.0 if mode in ["swipe_up", "sweep_up", "smash_up", "slam", "lunge_up"] else 0.0, dt * 3.0)
-	cast = move_toward(cast, 1.0 if mode in ["pulse_up", "grab_up", "hold", "lunge_up"] else 0.25, dt * 2.0)
+	cast = move_toward(cast, 1.0 if mode in ["pulse_up", "grab_up", "hold", "lunge_up"] else (0.0 if mode == "lure_up" else 0.25), dt * 2.0)
 	stun = move_toward(stun, 1.0 if mode in ["hang", "reel"] else 0.0, dt * 5.0)
 	var deep := depth() > 2.0
 	swim = move_toward(swim, 1.0 if deep else 0.0, dt * 1.5)
@@ -177,6 +159,7 @@ func tick(dt: float, c: Ctx) -> void:
 	pulse_cd -= dt
 	grab_cd -= dt
 	sweep_cd -= dt
+	lure_cd -= dt
 	var to := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
 	var dist := to.length()
 	var face := atan2(to.x, to.y)
@@ -284,6 +267,12 @@ func tick(dt: float, c: Ctx) -> void:
 			if mode_t >= 0.8:
 				sweep_cd = 9.0
 				_done()
+		"lure_up":
+			_turn(face, dt, 1.0)
+			if mode_t >= LURE_T:
+				lure_cd = LURE_EVERY
+				_let_out()
+				_done()
 		"smash_up":
 			_turn(face, dt, 4.0)
 			if dist > 2.4:
@@ -319,11 +308,30 @@ func _choose(c: Ctx, dist: float, wet: bool, above: float) -> bool:
 	elif watery and sweep_cd <= 0.0 and dist > 3.0 and above < 2.0:
 		_mode("sweep_up")
 		manager.sfx("splash", body.pos, 0.8, {"pitch": 0.8})
+	elif depth() > 5.5 and lure_cd <= 0.0 and dist > 3.0 and _lures() == 0:
+		_mode("lure_up")
+		manager.sfx("chime", lantern(), 0.8, {"pitch": 1.3})
 	elif not watery and level and dist < SWIPE_START:
 		_mode("swipe_up")
 	else:
 		return false
 	return true
+
+func _lures() -> int:
+	var n := 0
+	for m in manager.mobs:
+		if m.type == "lure" and m.alive():
+			n += 1
+	return n
+
+## from the second tide on: lights drift out of its lantern and come for you, wet or dry
+func _let_out() -> void:
+	for i in LURES:
+		var side := yaw + (float(i) - (LURES - 1) * 0.5) * 1.1
+		var out := Vector3(sin(side), 0.35, cos(side))
+		var l := manager.spawn("lure", lantern() + out * 0.5 - Vector3(0, 0.2, 0))
+		if l != null:
+			(l as Lure).out = out
 
 func _done(gap := GAP) -> void:
 	big = maxf(big, gap)
@@ -414,7 +422,7 @@ func _tick_glow(dt: float, c: Ctx) -> void:
 	_halo.position = _lamp.position
 	# small up close, where you see the lantern itself; wide from afar, where only its light gets through the murk
 	var far := clampf((c.feet - body.pos).length() / 9.0, 0.25, 0.6)
-	_halo.scale = Vector3.ONE * (far + cast * 0.9 + _glow) * (1.0 if dead <= 0.0 else maxf(0.01, 1.0 - dead))
+	_halo.scale = Vector3.ONE * (0.12 if mode == "lure_up" else far + cast * 0.9 + _glow) * (1.0 if dead <= 0.0 else maxf(0.01, 1.0 - dead))
 	_lamp.light_energy = (0.5 + cast * 1.6 + _glow) * (1.0 if dead <= 0.0 else maxf(0.0, 1.0 - dead))
 	if mode == "pulse_up":
 		var k := minf(1.0, mode_t / PULSE_T)

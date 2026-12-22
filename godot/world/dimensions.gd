@@ -280,6 +280,9 @@ func use_item(ix: Interaction, s: Dictionary) -> bool:
 	if id == int(Data.item_ids.get("BRAMBLE_HORN", 204)) and main.get("progression") != null:
 		main.progression.use_horn(ix)
 		return true
+	if id == WaterGear.lantern_id() and main.get("water_gear") != null:
+		main.water_gear.use_lantern()
+		return true
 	return false
 
 ## the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep

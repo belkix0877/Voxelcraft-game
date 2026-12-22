@@ -65,8 +65,8 @@ func test_quests_json_is_sound() -> String:
 			if kind == "kill":
 				for m in JournalScript.refs(t.mob):
 					if not Data.tables.mobs.has(m): return "%s: unknown mob %s" % [where, m]
-			if kind == "boss" and not ["tyrant", "wyrm", "knight"].has(String(t.get("type", ""))): return where + " boss type"
-			if kind == "barrow" and not ["halls", "crypts", "vault"].has(String(t.get("where", ""))): return where + " barrow place"
+			if kind == "boss" and not ["tyrant", "wyrm", "knight", "warden"].has(String(t.get("type", ""))): return where + " boss type"
+			if kind == "barrow" and not ["halls", "crypts", "vault", "hollow"].has(String(t.get("where", ""))): return where + " barrow place"
 			if kind == "visit" and not ["ember", "sky"].has(String(t.get("dim", ""))): return where + " dim"
 			if JournalScript.task_label(t) == "": return where + " task has no label"
 		if (q.get("rewards", []) as Array).is_empty(): return where + " has no rewards"

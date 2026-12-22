@@ -80,7 +80,7 @@ void fragment() {
 }
 
 void light() {
-	float gate = smoothstep(0.55, 0.95, sky_light);
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, sky_light) : 1.0;
 	// LIGHT_COLOR arrives multiplied by PI (same as the terrain shader)
 	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
 	if (opengl_srgb) {

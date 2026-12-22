@@ -96,6 +96,7 @@ const TIPS := {
 	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
 	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
 }
 func set_tip(cause: String) -> void:
 	tip_label.text = ""

@@ -908,7 +908,7 @@
   {
    "id": "below",
    "title": "Below",
-   "text": "Old Barrows lie under rings of stone. What sleeps at the bottom?",
+   "text": "Old Barrows lie under rings of stone, and something worse under the marsh. What sleeps at the bottom?",
    "icon": "LANTERN",
    "quests": [
     {
@@ -997,6 +997,71 @@
       {
        "item": "DIAMOND",
        "count": 2
+      }
+     ]
+    },
+    {
+     "id": "bl_hollow",
+     "title": "The Drowned Hollow",
+     "text": "Dead trees round a dark pool, and a broken ring of stones beside it. Go down, and swim the way in.",
+     "icon": "LANTERN",
+     "requires": [
+      "bl_knight"
+     ],
+     "tasks": [
+      {
+       "kind": "barrow",
+       "where": "hollow",
+       "label": "The Drowned Hollow"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COBBLE",
+       "count": 32
+      }
+     ]
+    },
+    {
+     "id": "bl_warden",
+     "title": "The Mire Warden",
+     "text": "It lets the water in as it weakens. Build to stay dry: its light only burns what's wet.",
+     "icon": "WARDEN_SCALE",
+     "requires": [
+      "bl_hollow"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "warden"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 3
+      }
+     ]
+    },
+    {
+     "id": "bl_lantern",
+     "title": "Its Light, Yours",
+     "text": "Set the Drowned Core in iron and glass. Now the pulse is yours.",
+     "icon": "WARDEN_LANTERN",
+     "requires": [
+      "bl_warden"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "WARDEN_LANTERN",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 8
       }
      ]
     }

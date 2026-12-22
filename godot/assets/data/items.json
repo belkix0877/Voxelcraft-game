@@ -884,5 +884,66 @@
    "mat": 4
   },
   "dur": 210
+ },
+ "210": {
+  "id": 210,
+  "name": "Drowned Core",
+  "stack": 1,
+  "desc": "The Mire Warden's light, still beating. Iron and glass would hold it"
+ },
+ "211": {
+  "id": 211,
+  "name": "Warden Scale",
+  "stack": 64
+ },
+ "212": {
+  "id": 212,
+  "name": "Warden's Lantern",
+  "stack": 1,
+  "desc": "Lights dark water. Use it in or on water to send out the Warden's pulse"
+ },
+ "213": {
+  "id": 213,
+  "name": "Mireplate Helmet",
+  "stack": 1,
+  "armor": {
+   "slot": 0,
+   "points": 3,
+   "mat": 5
+  },
+  "dur": 240
+ },
+ "214": {
+  "id": 214,
+  "name": "Mireplate Chestplate",
+  "stack": 1,
+  "armor": {
+   "slot": 1,
+   "points": 6,
+   "mat": 5
+  },
+  "dur": 350
+ },
+ "215": {
+  "id": 215,
+  "name": "Mireplate Leggings",
+  "stack": 1,
+  "armor": {
+   "slot": 2,
+   "points": 5,
+   "mat": 5
+  },
+  "dur": 330
+ },
+ "216": {
+  "id": 216,
+  "name": "Mireplate Boots",
+  "stack": 1,
+  "armor": {
+   "slot": 3,
+   "points": 3,
+   "mat": 5
+  },
+  "dur": 285
  }
 }

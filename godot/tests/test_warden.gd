@@ -83,6 +83,7 @@ func _begin(level: int, p: Vector3) -> Mob:
 	m.pulse_cd = 99.0
 	m.grab_cd = 99.0
 	m.sweep_cd = 99.0
+	m.lure_cd = 99.0
 	m.yaw = atan2(p.x - m.body.pos.x, p.z - m.body.pos.z)
 	hurts.clear()
 	return m
@@ -260,6 +261,25 @@ func test_floats_and_comes_for_you() -> String:
 			for y in 8: pillar.append(c + Vector3i(x, y, z))
 	world.fill(pillar, Blocks.BARROW_SEAL)
 	return "" if _step(9.0, func() -> bool: return m.body.pos.z > c.z + 5.5) else "a pillar stopped it for 9 s"
+
+## the lights it lets out: three, only in deep water, slow enough to swim from; one blow each, or they burst on you
+func test_lures() -> String:
+	var lures := func() -> Array: return mm.mobs.filter(func(x) -> bool: return x.type == "lure" and x.alive())
+	var m := _begin(3, _at(0, 0, 9))
+	m.lure_cd = 0.0
+	_step(3.0)
+	if not lures.call().is_empty(): return "lures at the first tide"
+	m = _begin(6, _at(0, 4, 10))
+	m.lure_cd = 0.0
+	if not _step(3.0, func() -> bool: return m.mode == "lure_up"): return "it never let them out (%s)" % m.mode
+	if not _step(1.5, func() -> bool: return lures.call().size() == 3): return "%d lures" % lures.call().size()
+	hurts.clear()
+	var first: Mob = lures.call()[0]
+	if not mm.hit(first, 1.0, player.position, false): return "a bare hand didn't put one out"
+	mm.remove(m)
+	if not _step(12.0, func() -> bool: return lures.call().is_empty()): return "%d still about after 12 s" % lures.call().size()
+	if hurts.size() != 2 or not is_equal_approx(_dealt(), 4.0) or not is_equal_approx(_air(), 4.0): return "two bursts: %s" % [hurts]
+	return ""
 
 ## a pillar right between it and you, from wherever you hide behind it, wet or dry
 func test_goes_round_pillars() -> String:
