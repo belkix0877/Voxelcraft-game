@@ -43,7 +43,8 @@ const SMASH_ROWS := 3
 const SLAM_T := 1.5                # HollowManager.TELL: the water starts to rise as it lands
 const BREAK_HARD := 3.0            # it breaks blocks up to this hardness
 const SWIM := 3.2
-const FLOAT := 2.7                 # its feet hang this far under the surface: head and lantern stay out
+const FLOAT := 2.2                 # its feet hang this far under the surface: shoulders, head and lantern stay out
+const HANG := 2.3                  # and this far under your platform when it hangs over the edge
 const GAP := 1.6                   # between two big moves
 
 var mode := "walk"                 # walk, slam, swipe_up, swipe, pulse_up, pulse, lunge_up, hang, grab_up, hold, sweep_up,
@@ -140,9 +141,10 @@ func _surface() -> float:
 func _floor() -> float:
 	return float(arena.get("y0", floori(body.pos.y)))
 
-## where its lantern hangs
+## where its lantern hangs (the model's: 1.5 in front, 3.2 up, brought forward and down as it leans)
 func lantern() -> Vector3:
-	return body.pos + Vector3(sin(yaw) * 1.1, body.height * 0.72, cos(yaw) * 1.1)
+	var at := Vector2(1.5, 3.2).rotated(-(swim * 0.12 + clampf(stun, 0.0, 1.0) * 0.18))
+	return body.pos + Vector3(sin(yaw) * at.x, at.y, cos(yaw) * at.x)
 
 func _stage() -> int:
 	return clampi(ceili(depth() / 3.0), 0, 3)
@@ -234,12 +236,12 @@ func tick(dt: float, c: Ctx) -> void:
 			var side := Vector2(aim.x - body.pos.x, aim.z - body.pos.z)
 			if side.length() > 2.0:
 				move = side.normalized() * SWIM * 1.6
-			want_y = aim.y - 3.2
+			want_y = aim.y - HANG
 			if mode_t >= LUNGE_T:
 				_lunge(c)
 		"hang":
 			set_state(State.IDLE)
-			want_y = aim.y - 3.2
+			want_y = aim.y - HANG
 			var in_reach := Vector2(aim.x - body.pos.x, aim.z - body.pos.z)
 			if in_reach.length() > 2.0:
 				move = in_reach.normalized() * 2.0
@@ -410,7 +412,9 @@ func _tick_glow(dt: float, c: Ctx) -> void:
 	var l := lantern()
 	_lamp.position = l - body.pos
 	_halo.position = _lamp.position
-	_halo.scale = Vector3.ONE * (0.5 + cast + _glow) * (1.0 if dead <= 0.0 else maxf(0.01, 1.0 - dead))
+	# small up close, where you see the lantern itself; wide from afar, where only its light gets through the murk
+	var far := clampf((c.feet - body.pos).length() / 9.0, 0.25, 0.6)
+	_halo.scale = Vector3.ONE * (far + cast * 0.9 + _glow) * (1.0 if dead <= 0.0 else maxf(0.01, 1.0 - dead))
 	_lamp.light_energy = (0.5 + cast * 1.6 + _glow) * (1.0 if dead <= 0.0 else maxf(0.0, 1.0 - dead))
 	if mode == "pulse_up":
 		var k := minf(1.0, mode_t / PULSE_T)
@@ -435,7 +439,7 @@ func _go(dt: float, move: Vector2, want_y: float, deep: bool) -> void:
 		# afloat with its head out; it follows you down, and hauls itself up an edge to reach you
 		var y := _surface() - FLOAT
 		if mode in ["lunge_up", "hang"]:
-			y = minf(want_y, _surface() + LUNGE_REACH - 3.0)
+			y = minf(want_y, _surface() + LUNGE_REACH - HANG)
 		elif want_y != INF:
 			y = minf(want_y, y)
 		y = maxf(y, _floor())

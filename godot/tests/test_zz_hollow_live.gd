@@ -144,7 +144,9 @@ func _swim() -> String:
 	var air := [Survival.MAX_AIR]
 	var watch := func() -> void: air[0] = minf(air[0], main.survival.air)
 	tree.physics_frame.connect(watch)
+	main.hollows.boss_type = "nobody"        # the Warden sleeps through the swim
 	var r := await _in_and_out(pl, y0, air)
+	main.hollows.boss_type = "warden"
 	tree.physics_frame.disconnect(watch)
 	return r
 
@@ -194,8 +196,6 @@ func _fight() -> String:
 	var c := Hollows.chamber_centre(h)
 	var mid := Vector3(c.x + 0.5, c.y, c.z + 0.5)
 	var landing := _at(Hollows.STAIR_U - 3, 0, int(h.y0))
-	if not MobManager.defs().has("warden"):      # until its own entry is in mobs.json
-		MobManager.defs()["warden"] = {"w": 1.8, "h": 4.0, "hp": 420, "speed": 2.0, "hostile": true, "dmg": 6, "boss": true, "name": "The Mire Warden", "drops": []}
 	var keep := func() -> void: main.survival.health = Survival.MAX_HEALTH
 	tree.physics_frame.connect(keep)
 	var r := await _frame(hm, pl, c, mid, landing)

@@ -18,6 +18,7 @@ uniform float hurt = 0.0;           // red flash 0..1
 uniform float burn = 0.0;           // on fire 0..1
 uniform float fade = 1.0;           // 1 solid .. 0 gone (dithered, stays in the opaque pass)
 uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
+uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
 // true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
 // world/terrain_common.gdshaderinc)
 global uniform bool opengl_srgb;
@@ -75,6 +76,7 @@ void fragment() {
 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;
 	EMISSION += t.rgb * smoothstep(0.5, 0.85, max(t.r, max(t.g, t.b))) * self_glow;
+	EMISSION += t.rgb * smoothstep(0.55, 0.85, t.g) * smoothstep(1.02, 1.08, t.g / max(t.r, 0.01)) * green_glow;
 }
 
 void light() {

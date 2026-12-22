@@ -303,7 +303,7 @@ func animate(m, dt: float) -> void:
 		# as it wades; hanging over your platform it leans further in
 		var swm: float = _f(m, "swim")
 		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
-		basis = basis * Basis(Vector3.RIGHT, swm * 0.22 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
+		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -465,6 +465,11 @@ func animate(m, dt: float) -> void:
 	blk_s += (float(m.blk) - blk_s) * minf(1.0, dt * 4.0)
 	_param(&"sky_light", sky_s)
 	_param(&"block_light", blk_s)
+	if kind == "warden":
+		# its own lantern lights it, and flares with the pulse; both go out as it dies
+		var alive := maxf(0.0, 1.0 - dead)
+		_param(&"block_light", maxf(blk_s, (0.5 + 0.2 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive))
+		_param(&"green_glow", (0.9 + 1.4 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive)
 	var hurt: float = m.hurt
 	# a blow flashes red and fades within FLASH seconds; the next one only once that has mostly faded, so quick hits
 	# (a repeater, fire) flicker instead of painting the creature solid red

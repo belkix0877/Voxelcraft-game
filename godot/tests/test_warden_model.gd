@@ -1,9 +1,9 @@
 extends RefCounted
 ## The Mire Warden's body (legacy-web 12_models.js LATER_MODELS.warden, exported to characters.json): every part the
-## animation drives is there, the head and the lantern stay above the water while it floats (2.7 of its 4 blocks
+## animation drives is there, the head and the lantern stay above the water while it floats (2.2 of its 4 blocks
 ## under), it stands on the ground, and mobs.json has its entry.
 
-const FLOAT_DEPTH := 2.7
+const FLOAT_DEPTH := 2.2
 
 func _parts() -> Array:
 	var f := FileAccess.open("res://assets/data/characters.json", FileAccess.READ)

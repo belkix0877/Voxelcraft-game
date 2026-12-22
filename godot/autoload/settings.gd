@@ -141,9 +141,19 @@ func apply_preset(name: String) -> void:
 		return
 	for k in PRESETS[name]:
 		values[k] = PRESETS[name][k]
+		if k == "hidpi_3d" and values[k] and not draws_4k(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()):
+			values[k] = false
 		Events.emit_event("setting_changed", {"key": k, "value": values[k]})
 	values.preset = name
 	save_settings()
+
+## can this card draw the 3D at a high-DPI screen's full density (4 times the pixels)? Ultra asks it to only then: on
+## the player's GTX 960M with a 4K screen it took Ultra from about 30 fps to 16. The setting stays there for anyone.
+static func draws_4k(adapter: String, vendor: String) -> bool:
+	var s := _gpu_text(adapter + " " + vendor)
+	return gpu_class_preset(adapter, vendor) in ["high", "ultra"] and not _gpu_any(s, GPU_NOT_4K) \
+		and _gpu_match(s, "gtx\\s*(1060|16\\d\\d)|gtx\\s*9\\d\\d|rtx\\s*(2060|3050|4050)") == null
+const GPU_NOT_4K := [" rx 5500", " rx 6400", " rx 6500", " rx 570", " rx 580", " rx 590"]
 
 ## reads the settings file; false when there isn't one (a first launch)
 func load_settings() -> bool:

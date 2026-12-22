@@ -244,3 +244,9 @@ func test_lite_shaders_only_without_shadows() -> String:
 	world.queue_free()
 	await tree.process_frame
 	return ""
+
+func test_ultra_at_full_density_only_on_strong_cards() -> String:
+	for c in [["NVIDIA GeForce GTX 960M", "NVIDIA", false], ["NVIDIA GeForce GTX 1060 6GB", "NVIDIA", false], ["Intel(R) Iris(TM) Plus Graphics 655", "Intel", false],
+			["NVIDIA GeForce GTX 1080 Ti", "NVIDIA", true], ["NVIDIA GeForce RTX 3080", "NVIDIA", true], ["Apple M5 Pro", "Apple", true], ["Apple M1", "Apple", false]]:
+		if Settings.draws_4k(c[0], c[1]) != c[2]: return "%s: full density %s" % [c[0], not c[2]]
+	return ""
