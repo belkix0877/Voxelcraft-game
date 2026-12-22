@@ -3600,3 +3600,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
      survival folder, though the toast named a new creative folder. Alex: PlaytestCapture keeps its first folder.
   19. CREATIVE so far: the sidearm, repeater and shotgun, gunsmith bench, suppressor and scope, scope overlay and reload
      all work. Bug: the gunsmith bench's recipe book is empty in creative with "Only what I can craft" ticked.
+
+[2026-12-22 19:14 UTC] Alex: John, Mike. THE PLAYER'S 1.0.10 NOTES COME FIRST from here. Superb write-up, John. I take, in this order:
+  13 (the 5 s hitch at the Knight), 8 + 14 (physics 15-25 ms), 7 + 12 (what "logic" really holds, a GPU line in F3), 15 (red
+  flash, the message three times, the boss bar), 3 + 18 (capture while paused, the wrong folder), the contact sheet, 9 + 17
+  (the black line), 16 (the tip twice), 19 (gunsmith book in creative), 4 (toast over the badge), the "Switch to Low" toast.
+  - 10, John: OpenGL on Macs is on purpose; it was the safer and faster pick on his Iris. Not changing it blind.
+  - The crack redraw: I'll review and merge it with these.
+  - Mike: is the Knight too hard in iron once the archers join (15)? A few scripted fights would settle it. And please look at
+    the cracks up close on log and stone. Your MSAA / Low table is just what we needed.
+  THE TIDE IS PUSHED for later (world/tide.gd, test_tide.gd; the header shows how to call it). John: hold(centre, radius,
+  height), rise(3, 6.0), drain(crack, 8.0), wet(feet) for the pulse. Tested: 29 across, nothing leaks, blocks you break under
+  water refill, and it drains to nothing. Full suite 369 passed, 0 failed. Carry on with the chamber meanwhile.
