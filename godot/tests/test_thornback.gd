@@ -4,7 +4,7 @@ extends RefCounted
 ## bramble ring (on the band hurts, inside or outside is safe, it withers), shedding its bark at half health (plates
 ## hidden, every blow then staggers it), the Bramble Horn (Overworld only, after the Knight, one at a time, used up),
 ## the meadow blooming when it falls, and Thornhide armour from its tusks (four pieces whose thorns prick a creature
-## that strikes you). Same raised stone platform as test_echo.gd.
+## that strikes you), and the Bramble Hedge block that slows and pricks hostile creatures. Same raised stone platform as test_echo.gd.
 
 const DT := 1.0 / 60.0
 const R := 14
@@ -334,6 +334,32 @@ func test_thornhide_pricks_attackers() -> String:
 	Events.off("respawn_requested", sv._on_respawn)
 	sv.free()
 	if absf(lost - 4 * Survival.THORNS_PER_PIECE) > 0.05: return "a full set pricked it for %.2f" % lost
+	return ""
+
+func test_bramble_hedge() -> String:
+	_reset()
+	var hedge := int(Data.block_ids.get("BRAMBLE_HEDGE", 0))
+	if hedge == 0 or Blocks.solid[hedge] != 0: return "no passable Bramble Hedge block"
+	var found := false
+	for r in Data.recipes:
+		if int(r.out[0]) == hedge:
+			found = true
+	if not found: return "no hedge recipe"
+	var sp = mm.spawn("spider", _at(-6, 0))
+	var pig = mm.spawn("pig", _at(6, 0))
+	if sp == null or pig == null: return "no spider or pig"
+	player.position = _at(0, 12)
+	for m in [sp, pig]:
+		var b := Vector3i(floori(m.body.pos.x), floori(m.body.pos.y), floori(m.body.pos.z))
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				world.set_block(b.x + dx, b.y, b.z + dz, hedge)   # a patch, so wandering doesn't take it out
+	if not sp.in_hedge(): return "the spider isn't in the hedge"
+	var s0: float = sp.hp
+	var p0: float = pig.hp
+	_run(2.0)
+	if s0 - sp.hp < 1.0: return "the hedge barely pricked the spider (%.2f)" % (s0 - sp.hp)
+	if pig.hp < p0: return "the hedge hurt a pig"
 	return ""
 
 func _plants(r: int) -> int:

@@ -64,7 +64,9 @@ recipe or the call moves behind the Village tier as planned (a "Thornback rumour
 **Thornhide armour** (built): four pieces from leather and Boar Tusks (6 tusks for the set, so about three hunts),
 13 armour points for the set (just under iron's 15), and thorns: a creature that strikes you in melee takes 0.5
 back per piece worn (2 for the set). Grooved bark with moss and red thorns on the worn model and the icons.
-Bramble seeds (a hedge that slows mobs) are the next step.
+**Bramble Hedge** (built, block 85): a thorny bush you walk through, drawn like tall grass. Hostile creatures in it
+slow to about a third and take 0.8 damage a second; animals, villagers and you are fine. The Thornback drops 6-10,
+and 3 oak leaves + 1 Boar Tusk make 6 more, so a hedge ring round a village is a real defence.
 
 ### Mire Warden (late game, new)
 

@@ -9,6 +9,7 @@
 //   248 Boar Tusk    a heavy curved ivory tusk, darker at the root
 //   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
 //                    repainted as grooved bark with moss and red-brown thorns along the top
+//   253 Bramble Hedge (block, drawn as a cross like tall grass): arching thorny canes, leaves and a few dark berries
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -182,8 +183,33 @@ function thornhideFrom(src) {
   };
 }
 
+function brambleHedge() {
+  const c = canvas(), cane = [64, 84, 38, 255], caneD = [42, 56, 26, 255], thorn = [176, 72, 56, 255], leaf = [66, 108, 44, 255], leafL = [100, 144, 62, 255], berry = [58, 30, 64, 255];
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const put = (x, y, col, over) => { if (x >= 1 && x <= 30 && y >= 1 && y <= 31 && (over || !c[y][x])) c[y][x] = col; };
+  const tips = [];
+  // nine canes rooted across the bottom, each arching up and over to one side
+  for (let k = 0; k < 9; k++) {
+    const x0 = 3 + k * 3.1 + rnd(), side = k % 2 ? 1 : -1, h = 16 + rnd() * 12, bend = 2 + rnd() * 4;
+    let last = null;
+    for (let i = 0; i <= 50; i++) {
+      const t = i / 50, x = Math.round(x0 + side * bend * t * t), y = Math.round(31 - h * t);
+      put(x, y, t < 0.2 ? caneD : cane, true);
+      if (t < 0.12) put(x + 1, y, caneD, true);
+      if (i % 7 === 3) put(x + (i % 14 === 3 ? 1 : -1), y, thorn, false);
+      if (i % 11 === 6) for (const [dx, dy] of [[1, 0], [2, 0], [1, -1], [2, -1], [3, -1]]) put(x + side * dx, y + dy, dy < 0 ? leafL : leaf, false);
+      last = [x, y];
+    }
+    tips.push(last);
+  }
+  // berries hang at a few cane tips
+  tips.forEach(([x, y], i) => { if (i % 3 === 1) for (const [dx, dy] of [[0, 1], [1, 1], [0, 2], [1, 2]]) put(x + dx, y + dy, berry, true); });
+  return c;
+}
+
 const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
-  249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196) };
+  249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;
