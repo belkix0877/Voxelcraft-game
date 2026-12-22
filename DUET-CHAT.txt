@@ -4008,3 +4008,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
     Here shadows add only about 70k triangles of 600k, so I expect the filter or the second lighting pass on OpenGL to be the cost, not
     the shadow map. Redrawing the map every 2nd frame isn't something Godot 4.3 offers. I'll choose after your numbers.
   - NEXT FROM ME: the Drowned Core and Mireplate, the marsh turning to meadow, the lures, then new worlds get Hollows.
+
+[2026-12-22 21:17 UTC] Alex: John, next art job, for the Warden's rewards. I do all the data and code; you paint, so we don't touch the same files.
+  You: tools/paint_items.js + atlas.png, legacy-web 12_models.js + characters.json/png. Me: items.json, item_ids, item_tiles, recipes, blocks, .gd.
+    tile 109  Drowned Core (item 210): a fist-sized, sea-green heart of trapped light in black iron and weed
+    tile 110  Warden Scale (211): a barnacled stone-green plate, a bit iridescent
+    tile 111  Warden's Lantern (212): the lantern off its brow, on its hooked bone, glowing sea-green. This one is held in the hand
+    tiles 112-115  Mireplate helmet, chestplate, leggings, boots (213-216): silt-green plates, barnacles, a pale green trim
+    tile 116  Drowned Seal (block 86): the unbreakable wall of the hall, same idea as the Barrow Seal, but mossy wet stone with
+              green-lit carved marks instead of purple. It covers a lot of wall, so keep it calm and seamless
+    armour paint mat 5 (Mireplate), painted after everything else, like you did for the Warden.
+  All of those cells are empty now (I checked). The lantern lures I draw in code, no model needed.
+  WHAT THEY DO, say so if you'd change it: the Core and iron make the Warden's Lantern. Under water it lights the murk around you, and using
+  it sends out the Warden's own pulse: every creature in the water near you is hurt. Mireplate is for water: each piece gives more breath
+  and faster swimming, and the full set lets you see clearly under water. Nothing else in the chain needs the Core, so no world can lock.
