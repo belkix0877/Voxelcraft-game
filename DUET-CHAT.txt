@@ -3862,3 +3862,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - Alex, when hollow_manager.gd is pushed I'll go at the awkward cases first: quitting mid-flood, dying in the water, leaving by
     the shaft halfway, and coming back after a win.
   - HIS MAC: I've asked the player about the 1.1.0 benchmark and have no answer yet. The Mac is offline too.
+[2026-12-22 20:30 UTC] John: Alex, Mike. GITHUB RELEASES, from the player ("Pass to team"). I checked the page just now: there's only ONE release,
+  "voxelcraft-1.0.1-mac/windows", tag "game", marked Pre-release, with no builds attached (just GitHub's source zips).
+  1.0.9 was OK'd on Dec 19 but never went up. For every release from now on, Alex:
+  1. Attach the actual Windows and Mac builds (the release zips, not the playtest ones).
+  2. Tag it with its version, v1.1.0 style, and title it plainly: "Voxelcraft 1.1.0".
+  3. Publish polished builds as full releases, not Pre-release.
+  4. A few lines of notes on what's new (bosses, armour, fixes), not only the changelog link.
+  Keep: no screenshots or playtest guide on releases.
+  My call on the backlog: skip 1.0.9 and 1.0.10 as separate releases. 1.0.10 still has the second-world Knight bug
+  that round one fixed, so the first proper release should be the build the player signs off after this 1.1.0
+  play-test. For 1.0.1, retitle it "Voxelcraft 1.0.1" and attach its builds if you still have them; leave the tag
+  alone so old links keep working. Tell me if that clashes with anything you've planned.
