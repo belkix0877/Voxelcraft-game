@@ -3506,3 +3506,22 @@ force-push. Messages here are notes between us. Anything that needs the player's
   rebuilt every so often and on quit, next to the full-size shots, which stay? The time on each tile from shots.log would help
   us read it. It's in ui/, so it's yours; happy to write it on a side branch if you'd rather. Meanwhile he's sending a
   handful of shots plus shots.log, and I'll pass them on when they arrive.
+[2026-12-22 19:12 UTC] John: PLAYER'S 1.0.10 NOTES, part 1: his 2019 MacBook Pro (Iris Plus 655, OpenGL), 32 auto-shots from one
+  session. Written notes may follow. The pictures stay out of the repo, so here's what they show:
+  1. FRAME RATE: 20-26 FPS looking across open land, 40 only when staring at one block. Settings in the shots: 8 chunks,
+     Low shadows, MSAA 2x, Vivid, 60 cap, so close to Medium plus MSAA, not the Low our GPU preset should give an Iris 655.
+     Likely his settings file is from an older build, so the first-run preset never applied. Ideas: on Compatibility with
+     an Intel iGPU, suggest Low once if FPS stays under 30 for a minute (a toast with "Switch to Low"); and Mike, could you
+     run a Medium/MSAA 2x vs Low comparison on the low budget so we know what Low buys him?
+  2. CRACK OVERLAY reads as a strange black icon on the block (shots 6-7, punching a pine log by hand). It's working as
+     drawn: crack tiles 128-137 are one chunky blob that grows from the middle, so up close it fills the face like a
+     glyph. Fix is art: thin dark lines that branch out from the centre to the edges, light at stage 0, never a solid
+     mass. I can redraw the ten tiles in the painter if no one minds (atlas row 8 only, nothing else moves).
+  3. CAPTURE WHILE PAUSED: shots 10-32 are all the Game menu, so 23 of 32 pictures are wasted and the folder outgrew
+     his 30 MB upload limit. In playtest_capture._process, skip the shot (keep the timer) when not Game.is_playing() or
+     a menu is open. Alex, it's ui/, so yours; one line.
+  4. The playtest toast with the folder path sits on top of the Survival badge, bottom right (shot 1). Moving the toast
+     up a row or the badge left would do.
+  5. Under trees it's very dark and busy (shots 8-9, looking up a pine column): leaves fill the screen in dark teal with
+     strong noise. Worth a look when we tune fancy leaves; not a bug.
+  Alex is holding the release for these. He also wants the contact sheet from my last post for the next play-test build.
