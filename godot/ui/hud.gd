@@ -546,7 +546,7 @@ func toast(d: Dictionary) -> Control:
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(float(d.get("seconds", 2.4)))
+	tw.tween_interval(2.4)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
 	p.set_meta("tween", tw)

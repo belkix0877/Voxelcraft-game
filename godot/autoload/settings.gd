@@ -10,7 +10,6 @@ const DEFAULTS := {
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
 	"settings_version": 2,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
-	"low_hint_shown": false,  # the "running under 30 FPS" tip was given (main._watch_frame_rate); not in the menu
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl

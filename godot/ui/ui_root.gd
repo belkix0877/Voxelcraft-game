@@ -97,7 +97,6 @@ var load_title: Label
 # pause
 var pause_info: Label
 var pause_resume: Button
-var pause_low: Button            # "Switch to Low graphics", once the game has run slowly for a while ("low_hint")
 var info := {}                       # last "hud_info"
 # modal
 var modal: Control
@@ -175,7 +174,6 @@ func _ready() -> void:
 	_listen("hud_hidden", func(d: Dictionary) -> void:
 		hud_hidden = bool(d.get("hidden", false))
 		_update_layers())
-	_listen("low_hint", func(_d: Dictionary) -> void: pause_low.visible = true)
 	_listen("toast", func(d: Dictionary) -> void: hud.toast(d))
 	_listen("biome_entered", func(d: Dictionary) -> void: hud.show_biome(String(d.get("name", ""))))
 	_listen("item_picked_up", func(d: Dictionary) -> void: hud.pickup(d))
@@ -980,13 +978,6 @@ func _build_pause() -> Control:
 	resume.name = "Resume"
 	pause_resume = resume
 	v.add_child(resume)
-	pause_low = W.button("Switch to Low graphics", "", func() -> void:
-		Settings.apply_preset("low")
-		pause_low.visible = false
-		Events.emit_event("toast", {"text": "Low graphics on. Settings has the other presets."}))
-	pause_low.name = "SwitchToLow"
-	pause_low.visible = false
-	v.add_child(pause_low)
 	var set_b := W.button("Settings", "", open_settings)
 	set_b.name = "SettingsButton"
 	v.add_child(set_b)

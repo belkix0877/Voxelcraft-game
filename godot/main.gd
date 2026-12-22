@@ -66,6 +66,8 @@ func _ready() -> void:
 	# drawing, and waiting for the graphics card, as its own line in the frame timings
 	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
 	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
+	# and what waits for the end of a physics tick (deferred calls: screens laying out and redrawing themselves)
+	get_tree().physics_frame.connect(func() -> void: _tick_ended.call_deferred())
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
@@ -91,8 +93,6 @@ func _start_world(info: Dictionary) -> void:
 	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
 	_dyn_scale = 1.0
 	_dyn_t = 0.0
-	_slow_t = 0.0
-	_played_t = 0.0
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
@@ -417,7 +417,6 @@ func _build_sky() -> void:
 func _process(dt: float) -> void:
 	Perf.flush()
 	_update_dynamic_resolution(dt)
-	_watch_frame_rate(dt)
 	if world == null:
 		return
 	if Game.simulating():
@@ -589,26 +588,13 @@ func _apply_aa() -> void:
 	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
-## 20 seconds of real play under 30 fps on anything above Low: say so once, ever, and offer Low in the game menu
-const SLOW_FPS := 30.0
-const SLOW_SECONDS := 20.0
-const SETTLE_SECONDS := 20.0      # the first moments of a world are still loading
-var _slow_t := 0.0
-var _played_t := 0.0
 var _draw_from := 0
+var _defer_from := 0
 
-func _watch_frame_rate(dt: float) -> void:
-	if world == null or not Game.is_playing() or not _focused or bool(Settings.get_value("low_hint_shown")):
-		return
-	_played_t += dt
-	var cap := frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
-	if _played_t < SETTLE_SECONDS or String(Settings.get_value("preset")) == "low" or (cap > 0 and cap <= SLOW_FPS):
-		return
-	_slow_t = maxf(0.0, _slow_t + (dt if Engine.get_frames_per_second() < SLOW_FPS else -dt))
-	if _slow_t >= SLOW_SECONDS:
-		Settings.set_value("low_hint_shown", true)
-		Events.emit_event("low_hint", {})
-		Events.emit_event("toast", {"text": "Running under 30 FPS. {pause} opens the menu, where Low graphics makes it smoother.", "seconds": 8.0})
+## runs first among a physics tick's deferred calls, and queues one that runs last
+func _tick_ended() -> void:
+	_defer_from = Perf.start()
+	(func() -> void: Perf.add("deferred", _defer_from)).call_deferred()
 
 func _update_dynamic_resolution(dt: float) -> void:
 	_dpi_t -= dt

@@ -180,15 +180,19 @@ func _status() -> String:
 		parts.append("dim %s" % String(dims.get("dim")))
 	parts.append("fps %d" % Engine.get_frames_per_second())
 	var w = main.get("world") if main else null
+	parts.append("physics %.0f ms" % (Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0))
 	parts.append("worst frame %.0f ms (%s)%s" % [_worst_ms, _worst_why, (" jobs %d" % w.pending_jobs()) if w != null else ""])
 	_worst_ms = 0.0
+	parts.append("peaks %s" % _over(Perf.peak, 3.0))
 	parts.append("preset %s" % String(Settings.get_value("preset")))
 	parts.append("%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
 	return "  ".join(parts)
 
 ## the systems that took most of the last frame, for the log ("world apply 12, far 3"; "-" when none took 1 ms)
 static func _top_systems() -> String:
-	var b: Dictionary = Perf.last
-	var ks := b.keys().filter(func(k): return float(b[k]) >= 1.0)
+	return _over(Perf.last, 1.0)
+
+static func _over(b: Dictionary, least: float) -> String:
+	var ks := b.keys().filter(func(k): return float(b[k]) >= least)
 	ks.sort_custom(func(a, c): return float(b[a]) > float(b[c]))
 	return ", ".join(ks.slice(0, 4).map(func(k): return "%s %.0f" % [k, float(b[k])])) if not ks.is_empty() else "-"

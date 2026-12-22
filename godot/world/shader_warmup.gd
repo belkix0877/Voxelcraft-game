@@ -16,7 +16,8 @@ extends Node3D
 
 signal finished
 
-const FRAMES := 3            # drawn frames; the compile happens in the first, the rest cover a lagging pass
+const FRAMES := 6            # drawn frames: half without a lamp, half with one (see _lamp); a compile happens in the
+                             # first of each, the rest cover a lagging pass
 const BOX := 0.02            # size of each box (m), well inside the camera's near view
 const AHEAD := 0.35          # how far in front of the camera the boxes sit (camera.near is 0.05)
 enum Kind { SPATIAL, MULTIMESH, CANVAS }
@@ -32,6 +33,12 @@ var spatial: Array[Material] = []      # drawn on a MeshInstance3D
 var multimesh: Array[Material] = []    # drawn on a MultiMeshInstance3D (multimeshes, CPU particles)
 var canvas: Array[Material] = []       # drawn on a ColorRect under the loading screen
 var _left := FRAMES
+## OpenGL has two versions of every shader: for things a small light reaches, and for the rest. The gun's flash light sits
+## at the camera all the time (dark until it fires), so only the first kind was ready here, and the other compiled in
+## play when something was first drawn further away: a frame of 560 ms instead of 135 on the test machine. So the
+## lights already in the scene are hidden for the first half, and a lamp shines in the second.
+var _lamp: OmniLight3D
+var _lights: Array[OmniLight3D] = []
 var _layer: CanvasLayer
 var _seen := {}                        # Shader or Material -> true, so each shader is drawn once per kind
 
@@ -73,6 +80,8 @@ func gather(n: Node) -> void:
 			_add_mesh(mi.mesh, Kind.SPATIAL)
 	elif n is GeometryInstance3D:
 		_add_geometry(n as GeometryInstance3D, Kind.SPATIAL)
+	elif n is OmniLight3D and (n as OmniLight3D).visible:
+		_lights.append(n)
 	elif n is CanvasItem and n != _layer:
 		var ci := n as CanvasItem
 		if ci.material is ShaderMaterial:
@@ -135,6 +144,14 @@ func place(camera: Camera3D) -> void:
 	mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D.IDENTITY)
 	mm.set_instance_color(0, Color.WHITE)
+	for l in _lights:
+		l.visible = false
+	_lamp = OmniLight3D.new()
+	_lamp.position = Vector3(0, 0, 0.1)
+	_lamp.omni_range = 2.0
+	_lamp.light_energy = 0.05
+	_lamp.visible = false
+	add_child(_lamp)
 	var i := 0
 	for m in spatial:
 		var mi := MeshInstance3D.new()
@@ -173,11 +190,24 @@ func _slot(i: int) -> Vector3:
 
 func _process(_dt: float) -> void:
 	_left -= 1
+	if _lamp != null and _left <= FRAMES / 2 and not _lamp.visible:
+		_lamp.visible = true
+		_show_lights()
 	if _left > 0:
 		return
 	set_process(false)
+	_show_lights()
 	finished.emit()
 	queue_free()
+
+func _show_lights() -> void:
+	for l in _lights:
+		if is_instance_valid(l):
+			l.visible = true
+	_lights.clear()
+
+func _exit_tree() -> void:
+	_show_lights()
 
 func count() -> int:
 	return spatial.size() + multimesh.size() + canvas.size()
