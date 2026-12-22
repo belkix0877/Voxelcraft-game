@@ -15,6 +15,8 @@ extends Node
 const CHECK_SECONDS := 0.25
 
 var main: Node
+const NOT_ROOF := [Blocks.LOG, Blocks.LEAVES, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, Blocks.PINE_LOG, Blocks.PINE_LEAVES,
+	Blocks.BLOOM_LEAVES, Blocks.ICE]
 const NEAR := 4                    # blocks around you that decide a new pin's shape
 
 var waypoints: Waypoints
@@ -137,9 +139,12 @@ static func guess_shape(world: VoxelWorld, at: Vector3i, d: String) -> String:
 	if near.has(Blocks.CHEST):
 		return "chest"
 	if d == Dims.OVER:
-		var s := world.get_chunk(at.x >> 4, at.z >> 4).surface_y(at.x & 15, at.z & 15)
-		if s > at.y + 5:
-			return "pick"
+		# rock or earth overhead, not just a tree, the sea or its ice
+		var c := world.get_chunk(at.x >> 4, at.z >> 4)
+		for y in range(at.y + 6, c.surface_y(at.x & 15, at.z & 15) + 1):
+			var id := c.get_block(at.x & 15, y, at.z & 15)
+			if Blocks.solid[id] == 1 and not NOT_ROOF.has(id):
+				return "pick"
 	return "gem"
 
 func add_at(x: int, z: int, wp_name := "") -> Dictionary:
