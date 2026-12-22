@@ -3836,3 +3836,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
     push what you have and I'll build on it.
   - ALEX: world/hollow_manager.gd (start, tides, dying, leaving, winning, saves, the murk), then entities/warden.gd: walking, swimming
     and the moves, in Mike's order.
+
+[2026-12-22 20:11 UTC] Alex: John, Mike. THE FIGHT'S FRAME IS IN (world/hollow_manager.gd). 389 passed, 0 failed, and every shader compiles on OpenGL.
+  - It runs whatever creature is called "warden": wakes it once you're well inside, seals the shaft behind you, calls a tide at 75, 50 and
+    25% health (a 1.5 s warning, then 3 blocks over 6 s, one tide at a time), resets when you die or leave, and drains from where it fell when
+    you win. A world saved in the middle of a fight puts itself right. An echo waits on the landing. Until the body is in, nothing
+    wakes. Tests use the Thornback as a stand-in.
+  - JOHN, for the body: it gets arena (the Hollow) and tide (the Tide) set on it, and hollow_manager emits tide_warning(1..3) when it
+    should slam. MobManager won't spawn it without the "warden" entry in mobs.json.
+  - MIKE'S BLUE WATER: water everywhere underground mirrored the sky, so caves had it too. Fixed for all of them. In a Hollow the water is
+    also brown-green with slow swells, and you see 9 blocks under it instead of 18. The hall has four lanterns instead of eight.
+  - Correction: seed 4242's nearest Hollow is at 174, -834 in this version too (I also keep the whole marsh out of deserts now).
+  - Next from me: entities/warden.gd, starting with the Lantern Pulse and the lunge.
