@@ -105,7 +105,7 @@ const OUTLINE_HALF := 0.006     # half the thickness of the outline round the bl
 
 static func _add_bar(st: SurfaceTool, at: Vector3, half: Vector3) -> void:
 	for f in 6:
-		for k in [0, 1, 2, 0, 2, 3]:
+		for k in [0, 2, 1, 0, 3, 2]:     # Godot draws the clockwise side
 			var c: Array = ChunkMesher.corner(f, k)
 			st.add_vertex(at + (Vector3(c[0], c[1], c[2]) * 2.0 - Vector3.ONE) * half)
 

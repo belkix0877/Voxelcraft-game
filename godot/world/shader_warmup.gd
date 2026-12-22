@@ -151,7 +151,6 @@ func place(camera: Camera3D) -> void:
 	_lamp.omni_range = 2.0
 	_lamp.light_energy = 0.05
 	_lamp.visible = false
-	add_child(_lamp)
 	var i := 0
 	for m in spatial:
 		var mi := MeshInstance3D.new()
@@ -169,6 +168,7 @@ func place(camera: Camera3D) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mmi)
 		i += 1
+	add_child(_lamp)
 	if not canvas.is_empty():
 		_layer = CanvasLayer.new()
 		_layer.layer = -128           # under every screen, so the loading screen hides it
