@@ -250,11 +250,21 @@ function crackNet() {
 const CRACK_NET = crackNet();
 function crackStage(k) {
   const f = (k + 1) / 10, on = new Set();
-  for (const pts of CRACK_NET.branches) pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).forEach(([x, y]) => on.add(x + y * 16));
+  // a pixel that would fill a 2x2 square is left out, so lines that cross or run side by side stay thin lines
+  // instead of thickening into a solid patch (seen on the right branch in the late stages)
+  const has = (x, y) => on.has(x + y * 16);
+  const add = ([x, y]) => {
+    for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+      const ax = x + dx, ay = y + dy, sq = [[ax, ay], [ax + 1, ay], [ax, ay + 1], [ax + 1, ay + 1]];
+      if (sq.every(([qx, qy]) => (qx === x && qy === y) || has(qx, qy))) return;
+    }
+    on.add(x + y * 16);
+  };
+  for (const pts of CRACK_NET.branches) pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).forEach(add);
   for (const tw of CRACK_NET.twigs) {
     if (f <= tw.from) continue;
     const g = Math.min(1, (f - tw.from) / (1 - tw.from + 1e-6) * 1.4);
-    tw.pts.slice(0, Math.ceil(tw.pts.length * g)).forEach(([x, y]) => on.add(x + y * 16));
+    tw.pts.slice(0, Math.ceil(tw.pts.length * g)).forEach(add);
   }
   return () => {
     const c = canvas(), col = [22, 20, 18, 200];
