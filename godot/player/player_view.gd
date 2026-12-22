@@ -638,12 +638,13 @@ func _pose_board() -> void:
 			basis = basis * Basis(Vector3.UP, k * TAU)
 	elif not player.on_ground and Input.is_action_pressed("sneak"):
 		basis = basis * Basis(Vector3.RIGHT, 0.3)   # grab
-	_board.global_transform = Transform3D(basis, player.position + Vector3(0, 0.02, 0))
+	_board.global_transform = Transform3D(basis, player.view_pos() + Vector3(0, 0.02, 0))
 
 func _pose_body(dt: float) -> void:
 	var riding := player.riding()
-	_body_root.global_position = player.position + Vector3(0, 0.16 if riding else 0.0, 0)
-	_proxy.global_position = player.position
+	var at := player.view_pos()   # drawn between physics ticks, with the camera (Player.view_pos)
+	_body_root.global_position = at + Vector3(0, 0.16 if riding else 0.0, 0)
+	_proxy.global_position = at
 	_proxy.yaw = (float(player.board.heading) + PI * 1.5) if riding else player.yaw + PI
 	_proxy.hspeed = 0.0 if riding else Vector2(player.vel.x, player.vel.z).length()
 	_proxy.vel_y = player.vel.y

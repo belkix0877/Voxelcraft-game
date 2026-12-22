@@ -11,6 +11,8 @@ const STEP_UP := 0.6             # highest ledge walked up without jumping (a sl
 
 var world: VoxelWorld
 var camera: Camera3D
+var _prev_pos := Vector3.ZERO   # where the current physics tick started (view_pos)
+const VIEW_SNAP := 3.0          # blocks in one tick: more is a teleport, drawn at once
 var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
 var sim = null                  # WorldSim: liquid currents
@@ -82,8 +84,22 @@ func look_dir() -> Vector3:
 	var cp := cos(pitch)
 	return Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp)
 
+## where to draw you this frame. Movement happens 60 times a second (physics ticks), but a 120/144/165 Hz screen
+## draws more frames than that: drawn at `position`, the world would hold still on most frames and then jump (judder,
+## and the held gun seems to shake against the world). So the camera and the body are drawn between where the last
+## tick started and where it ended, by how far the clock is into the next one. Collision, aim and everything else stay
+## on `position`; the view runs up to one tick (17 ms) behind it. A jump of more than VIEW_SNAP blocks in one tick is a
+## teleport (respawn, portal, unstuck, a test moving you) and is drawn at once, not slid across.
+func view_pos(frac := -1.0) -> Vector3:
+	if (position - _prev_pos).length_squared() > VIEW_SNAP * VIEW_SNAP:
+		return position
+	if frac < 0.0:
+		frac = Engine.get_physics_interpolation_fraction()
+	return _prev_pos.lerp(position, clampf(frac, 0.0, 1.0))
+
 func spawn_at(p: Vector3) -> void:
 	position = p
+	_prev_pos = p
 	vel = Vector3.ZERO
 	kb = Vector3.ZERO
 	fall_start = p.y
@@ -126,6 +142,7 @@ func toggle_fly() -> void:
 	Events.emit_event("toast", {"text": "Flying" if flying else "Walking"})
 
 func _physics_process(dt: float) -> void:
+	_prev_pos = position   # this tick starts here: the view is drawn between here and where it ends (view_pos)
 	var __t := Perf.start()
 	_perf__physics_process(dt)
 	Perf.add("player", __t)
@@ -302,11 +319,12 @@ func _process(dt: float) -> void:
 	var bob_y := 0.0
 	if Settings.get_value("view_bobbing") and on_ground:
 		bob_y = sin(bob * 2.0) * 0.035
-	camera.position = Vector3(0, _eye_smooth + bob_y, 0)
+	var drawn := view_pos() - position   # between physics ticks (see view_pos)
+	camera.position = Vector3(0, _eye_smooth + bob_y, 0) + drawn
 	camera.rotation = Vector3(pitch, yaw, 0)
 	if view_mode != 0:
 		# third person: the camera backs away from the eye (or stands in front, looking back), stopping short of blocks
-		var eye := global_position + Vector3(0, _eye_smooth, 0)
+		var eye := global_position + drawn + Vector3(0, _eye_smooth, 0)
 		var dir := look_dir()
 		var away := -dir if view_mode == 1 else dir
 		var hit := world.raycast(eye, away, VIEW_DISTANCE + 0.3)
