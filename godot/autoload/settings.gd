@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
 	"settings_version": 2,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
+	"low_hint_shown": false,  # the "running under 30 FPS" tip was given (main._watch_frame_rate); not in the menu
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
@@ -608,9 +609,12 @@ static func scaled_count(n: int, density: float) -> int:
 	return n if density >= 1.0 else maxi(1, roundi(n * density))
 
 ## the choices the running renderer has: OpenGL (Compatibility) has MSAA only in Godot 4.3; Vulkan, DirectX 12
-## and Metal (Forward+) also have FXAA and TAA
-static func aa_choices(compat: bool) -> Array:
-	var out := [["off", "Off"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]]
+## and Metal (Forward+) also have FXAA and TAA. A Mac on OpenGL has neither: Godot reports "MSAA is not supported on
+## this device" there (seen on an Iris Plus 655), and offering it only cost him the leaf shader made for it
+static func aa_choices(compat: bool, mac := OS.get_name() == "macOS") -> Array:
+	var out := [["off", "Off"]]
+	if not (compat and mac):
+		out.append_array([["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"]])
 	if not compat:
 		out.append(["fxaa", "FXAA (fast, softer)"])
 	# No TAA: Godot's motion vectors don't follow vertex-shader motion, so waving leaves and plants would smear,

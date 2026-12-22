@@ -29,6 +29,7 @@ var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, t
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
+var capture: PlaytestCapture = null    # playtest builds only
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
@@ -62,6 +63,9 @@ func _ready() -> void:
 	Events.on("sleep_requested", _on_sleep)
 	_apply_all_settings()
 	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	# drawing, and waiting for the graphics card, as its own line in the frame timings
+	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
+	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
@@ -87,6 +91,8 @@ func _start_world(info: Dictionary) -> void:
 	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
 	_dyn_scale = 1.0
 	_dyn_t = 0.0
+	_slow_t = 0.0
+	_played_t = 0.0
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
@@ -144,9 +150,9 @@ func _start_world(info: Dictionary) -> void:
 	add_child(traps)
 	traps.setup(self)
 	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
-		var cap := PlaytestCapture.new()
-		cap.main = self
-		add_child(cap)
+		capture = PlaytestCapture.new()
+		capture.main = self
+		add_child(capture)
 	weapons.setup(player, world, inventory, interaction)
 	interaction.weapons = weapons
 	view = PlayerView.new()
@@ -243,9 +249,11 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
+	for n in [barrows, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
+	barrows = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
@@ -409,6 +417,7 @@ func _build_sky() -> void:
 func _process(dt: float) -> void:
 	Perf.flush()
 	_update_dynamic_resolution(dt)
+	_watch_frame_rate(dt)
 	if world == null:
 		return
 	if Game.simulating():
@@ -580,6 +589,27 @@ func _apply_aa() -> void:
 	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
+## 20 seconds of real play under 30 fps on anything above Low: say so once, ever, and offer Low in the game menu
+const SLOW_FPS := 30.0
+const SLOW_SECONDS := 20.0
+const SETTLE_SECONDS := 20.0      # the first moments of a world are still loading
+var _slow_t := 0.0
+var _played_t := 0.0
+var _draw_from := 0
+
+func _watch_frame_rate(dt: float) -> void:
+	if world == null or not Game.is_playing() or not _focused or bool(Settings.get_value("low_hint_shown")):
+		return
+	_played_t += dt
+	var cap := frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+	if _played_t < SETTLE_SECONDS or String(Settings.get_value("preset")) == "low" or (cap > 0 and cap <= SLOW_FPS):
+		return
+	_slow_t = maxf(0.0, _slow_t + (dt if Engine.get_frames_per_second() < SLOW_FPS else -dt))
+	if _slow_t >= SLOW_SECONDS:
+		Settings.set_value("low_hint_shown", true)
+		Events.emit_event("low_hint", {})
+		Events.emit_event("toast", {"text": "Running under 30 FPS. {pause} opens the menu, where Low graphics makes it smoother.", "seconds": 8.0})
+
 func _update_dynamic_resolution(dt: float) -> void:
 	_dpi_t -= dt
 	if _dpi_t <= 0.0:
@@ -828,7 +858,7 @@ func _update_hud_text() -> void:
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],
 		"Draw calls %d · objects %d · %dx%d at %d%%" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_viewport().size.x, get_viewport().size.y, roundi(get_viewport().scaling_3d_scale * 100.0)],
-		"Frame ms, worst in the last second: logic %.1f · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
+		"Frame ms, worst in the last second: whole frame %.1f (drawing included) · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
 	]
 	if not t.is_empty():
 		lines.append("Looking at %s %d %d %d" % [Blocks.names[int(t.id)], t.pos.x, t.pos.y, t.pos.z])
