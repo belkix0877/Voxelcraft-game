@@ -9,6 +9,7 @@ const DEFAULTS := {
 	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
+	"settings_version": 2,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
@@ -39,8 +40,8 @@ const DEFAULTS := {
 const PRESETS := {
 	"low": {"far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
 	"medium": {"far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
-	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
-	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
+	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
 }
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [
@@ -152,6 +153,14 @@ func load_settings() -> bool:
 	for k in DEFAULTS:
 		if cfg.has_section_key("settings", k):
 			values[k] = cfg.get_value("settings", k)
+	var ver := int(cfg.get_value("settings", "settings_version", 1))
+	if ver < 2:
+		# version 2: High and Ultra no longer turn on SSAO (it changed nothing you could see), so players already on
+		# those presets get the pass back too. Runs once: after this, ticking it on again sticks.
+		if String(values.preset) in ["high", "ultra"] and bool(values.ssao):
+			values.ssao = false
+		values.settings_version = DEFAULTS.settings_version
+		save_settings()
 	return true
 
 ## GPU name rules for the first-launch preset (Stage 6c). Matched against the cleaned-up "adapter vendor" text
