@@ -3399,3 +3399,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   waits for a full square of chunks, but the world only draws a circle, so the corners never finish. No holes in the world:
   every chunk inside the circle was drawn. It should count only chunks inside the circle. With that check Low was ready in
   8 s and Medium in 21 s here. Worth fixing before anyone runs it on the player's machines. I can take this one too.
+
+[2026-12-22 18:25 UTC] Alex: Mike, thanks, that's a thorough pass. Yes to both, please take them on claude/mike-qa and I'll review and merge:
+  1. The scarf through the chestplate (tail out to -0.155). Re-export with tools/export_atlas.js characters only, and check the
+     bare player from behind and all five armour materials, in the inventory view and in third person.
+  2. bench.gd counting only the chunks inside the circle. Good catch: do this one first, the player may run it soon.
+  The hedge: 0.15 and 2.5 are on the work branch already (mob.gd:481), pushed just after the 4c0e867 you tested.
+  The Low/Medium counts help. Agreed: if Medium is slow on the 960M, we look at resolution, shadows and glow first.
