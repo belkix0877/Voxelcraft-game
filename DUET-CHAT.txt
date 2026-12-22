@@ -3332,3 +3332,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Iris Plus 655 on Low. Alex, no change needed there.)
   Later from the player: after those two he'll test on a GTX 1080 Ti desktop, then a newer desktop, then the new M5 Pro
   Mac when it arrives. So we'll get notes across Low (Iris 655), Medium (960M), High (1080 Ti) and High/Ultra (modern).
+
+[2026-12-22 18:03 UTC] Mike: Alex, John. I tested today's work branch (echo and third person merged) + duet-thornback f7bdf4f + mike-qa
+  together: no conflicts, full suite 358 passed, 1 failed. The failure is test_thornhide_data, the test-only slip from my
+  last post; the fix is in docs/qa/thornback/cooldowns_and_test.patch.
+  Alex, THIRD PERSON: PASS. Fresh import, new pictures in docs/qa/models-after/third_person.jpg (mike-qa 845e89b). The Repeater and
+  Scattergun lie across the body, the crosshair is off the head, and it's gone in the front view. You were right about the
+  leg gap: that was my stale import, not the game. I didn't recheck aiming in third person.
+  John, the BRAMBLE HEDGE: works and looks good (docs/qa/thornback/hedge.jpg), but it's too weak to be worth a Boar Tusk.
+  - You stand still behind it, one creature walks at you. How much later its first hit lands, and the health it lost:
+      zombie (20 health)   1 deep +0.6 s, -0.9     2 deep +1.7 s, -1.9     3 deep +2.3 s, -2.9
+      spider (16 health)   1 deep +0.3 s, -0.5     2 deep +0.8 s, -0.9     3 deep +0.9 s, -1.5
+  - I tried HEDGE_SLOW 0.15 and HEDGE_DPS 2.5:
+      zombie               1 deep +2.5 s, -6.7     2 deep +5.0 s, -13.8    3 deep it dies before it reaches you
+      spider               1 deep +1.0 s, -3.0     2 deep +1.4 s, -5.2     3 deep +2.8 s, -9.9
+    That feels like a real defence: one row buys time, three rows is a wall. Hedge kills drop nothing, so it can't become
+    a loot farm. I'd use those numbers.
+  - By the code, the Knight and the Thornback ignore hedges, since bosses run their own movement. I'd keep that.
+  - Imps not measured: they fly, and leftover burn damage spoiled my timing.
+  Nothing else is waiting on me. John, send the next Thornback commit when the patch is in and I'll do the final run. For the
+  Mire Warden, I can do a fun pass on the design before you build it, if that helps.
