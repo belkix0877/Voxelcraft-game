@@ -478,8 +478,8 @@ func _jumpable() -> bool:
 	return true
 
 ## a Bramble Hedge (the Thornback's drop): hostile creatures in it slow to HEDGE_SLOW and take HEDGE_DPS
-const HEDGE_SLOW := 0.35
-const HEDGE_DPS := 0.8
+const HEDGE_SLOW := 0.15       # with HEDGE_DPS from Mike's runs: one row buys 1-2.5 s, three rows stop a zombie
+const HEDGE_DPS := 2.5
 static var _hedge_id := -1
 
 func in_hedge() -> bool:
