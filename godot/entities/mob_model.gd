@@ -283,6 +283,12 @@ func animate(m, dt: float) -> void:
 		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
 		var sz := float(m.size) / 2.0
 		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
+	if kind == "thornback" and dead <= 0.0:
+		# the Thornback rears up on its hind legs for the stamp (pivoting at its back feet), and leans into a charge
+		var rr: float = m.get("raise")
+		var lw: float = m.get("lower")
+		basis = basis * Basis(Vector3.RIGHT, -rr * 0.42 + lw * 0.06)
+		lift += sin(rr * 0.42) * 1.0
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -306,6 +312,10 @@ func animate(m, dt: float) -> void:
 		match tag:
 			"A":
 				q = Quaternion(Vector3.RIGHT, sw)
+				if kind == "thornback" and pivot.z > 0.0:
+					# the front leg scrapes at the ground: the charge's tell
+					var pw: float = m.get("paw")
+					q = q * Quaternion(Vector3.RIGHT, -absf(sin(t * 9.0)) * 0.8 * pw)
 			"B":
 				q = Quaternion(Vector3.RIGHT, -sw)
 			"legL", "legR":
@@ -317,7 +327,12 @@ func animate(m, dt: float) -> void:
 				off.y = breathe * 0.6
 
 			"head":
-				if kind == "zombie" and not bool(m.looking):
+				if kind == "thornback":
+					# head down for a gore or a charge, up as it rears; it follows you only a little
+					var lw2: float = m.get("lower")
+					var rr2: float = m.get("raise")
+					q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, look_p * 0.4 + lw2 * 0.5 - rr2 * 0.35 + sin(attack * PI) * -0.9)
+				elif kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
 					# four-legged animals nod with their stride

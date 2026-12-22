@@ -157,6 +157,14 @@ func armor_points() -> int:
 			n += int(Items.info(int(s.id)).get("armor", {}).get("points", 0))
 	return n
 
+## how many armour pieces of one material you wear (Thornhide, mat 4, hurts creatures that strike you)
+func armor_pieces(mat: int) -> int:
+	var n := 0
+	for s in armor:
+		if s != null and int(Items.info(int(s.id)).get("armor", {}).get("mat", -1)) == mat:
+			n += 1
+	return n
+
 func is_empty() -> bool:
 	for s in slots:
 		if s != null: return false

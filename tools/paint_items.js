@@ -5,6 +5,11 @@
 // Icons (pixel art drawn in code, so it's ours and easy to tweak):
 //   245 Echo Shard   a pale, glowing sliver of crystal with a faint inner light
 //   246 Second Wind  a teardrop charm on a cord with a white spiral of breath inside
+//   247 Bramble Horn a curled bone horn bound with a thorny bramble cord
+//   248 Boar Tusk    a heavy curved ivory tusk, darker at the root
+//   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
+//                    repainted as grooved bark with moss and red-brown thorns along the top
+//   253 Bramble Hedge (block, drawn as a cross like tall grass): arching thorny canes, leaves and a few dark berries
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -96,7 +101,115 @@ function secondWind() {
   return outline(c, [24, 50, 80, 255]);
 }
 
-const ICONS = { 245: echoShard, 246: secondWind };
+function brambleHorn() {
+  const c = canvas(), boneD = [176, 150, 108, 255], boneL = [236, 222, 186, 255], tip = [120, 96, 66, 255];
+  // a horn curling from the wide mouth (lower left) up to a point (upper right): circles shrinking along an arc
+  const N = 60;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.05 - 0.75 * t);
+    const x = 16 + Math.cos(a) * 8 + t * 4, y = 16 - Math.sin(a) * 7 + (1 - t) * 5 - t * 4, r = 4.2 * (1 - t) + 0.7;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(boneL, boneD, Math.min(1, (yy + 0.5 - y + r) / (2 * r)));
+      if (t > 0.85) col = mix(col, tip, (t - 0.85) / 0.15);
+      if (i % 9 < 1) col = mix(col, boneD, 0.5);   // growth rings
+      c[yy][xx] = col;
+    }
+  }
+  // the mouth: a dark opening at the wide end
+  for (let y = 18; y < 26; y++) for (let x = 5; x < 12; x++) if (Math.hypot(x + 0.5 - 8.3, y + 0.5 - 21.6) < 2.2 && c[y][x]) c[y][x] = [70, 50, 36, 255];
+  // the bramble cord: a dark green band with thorns, wound twice round the middle
+  const vine = [58, 92, 44, 255], thorn = [150, 60, 48, 255];
+  for (const bx of [13, 18]) for (let y = 0; y < 32; y++) for (let x = bx; x < bx + 2; x++) {
+    if (c[y][x]) { c[y][x] = vine; if (!c[y - 1] || !c[y - 1][x]) { if (c[y - 2]) c[y - 2][x] = thorn; } }
+  }
+  return outline(c, [52, 38, 26, 255]);
+}
+
+function boarTusk() {
+  const c = canvas(), root = [150, 120, 84, 255], ivory = [244, 236, 214, 255], shade = [196, 182, 150, 255];
+  // a thick crescent: the root at the lower left, curving up to a sharp tip at the upper right
+  const N = 70;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t);
+    const x = 16 + Math.cos(a) * 10, y = 20 - Math.sin(a) * 13 + t * 2, r = 3.6 * (1 - t * t) + 0.6;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(ivory, shade, Math.min(1, Math.max(0, (xx + 0.5 - x) / r * 0.5 + 0.5)));
+      if (t < 0.18) col = mix(root, col, t / 0.18);
+      c[yy][xx] = col;
+    }
+  }
+  // a highlight along the inner curve
+  for (let i = 10; i < 55; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t), x = Math.round(16 + Math.cos(a) * 10 - 1.2), y = Math.round(20 - Math.sin(a) * 13 + t * 2 - 1);
+    if (c[y] && c[y][x]) c[y][x] = mix(c[y][x], [255, 255, 250, 255], 0.6);
+  }
+  return outline(c, [70, 56, 40, 255]);
+}
+
+// repaints a leather armour icon (same silhouette and light) as Thornhide: bark, moss, thorns
+function thornhideFrom(src) {
+  return () => {
+    const c = canvas(), cx = (src % 16) * 64 + 16, cy = Math.floor(src / 16) * 64 + 16;
+    const bark = [118, 86, 56], moss = [78, 106, 52], thorn = [178, 82, 66];
+    let sum = 0, n = 0;
+    const lum = (i) => 0.3 * img.px[i] + 0.59 * img.px[i + 1] + 0.11 * img.px[i + 2];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const i = at(cx + x, cy + y); if (img.px[i + 3] > 0) { sum += lum(i); n++; } }
+    const avg = sum / Math.max(1, n);
+    let top = 32;
+    for (let y = 0; y < 32 && top === 32; y++) for (let x = 0; x < 32; x++) if (img.px[at(cx + x, cy + y) + 3] > 0) { top = y; break; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const i = at(cx + x, cy + y);
+      if (img.px[i + 3] === 0) continue;
+      const k = Math.min(1.5, lum(i) / avg);
+      let base = bark;
+      const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+      if (k > 0.7 && ((x >> 2) * 2 + (y >> 2) * 3) % 5 === 0 && (h % 5) !== 0) base = moss;   // moss in patches
+      if (k > 0.6 && x % 4 === 1) base = mix(base, [70, 50, 32], 0.35);                     // bark grooves
+      let col = base.map((v) => Math.max(0, Math.min(255, Math.round(v * k))));
+      c[y][x] = [...col, img.px[i + 3]];
+    }
+    // thorns poking up from the top edge
+    for (let x = 1; x < 31; x++) {
+      if (x % 5 !== 2) continue;
+      for (let y = 0; y < 32; y++) if (c[y][x] && y <= top + 1) { if (y > 1 && !c[y - 1][x]) { c[y - 1][x] = [...thorn, 255]; if (y > 2) c[y - 2][x] = [...mix(thorn, [230, 160, 130], 0.4), 255]; } break; }
+    }
+    return c;
+  };
+}
+
+function brambleHedge() {
+  const c = canvas(), cane = [64, 84, 38, 255], caneD = [42, 56, 26, 255], thorn = [176, 72, 56, 255], leaf = [66, 108, 44, 255], leafL = [100, 144, 62, 255], berry = [58, 30, 64, 255];
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const put = (x, y, col, over) => { if (x >= 1 && x <= 30 && y >= 1 && y <= 31 && (over || !c[y][x])) c[y][x] = col; };
+  const tips = [];
+  // nine canes rooted across the bottom, each arching up and over to one side
+  for (let k = 0; k < 9; k++) {
+    const x0 = 3 + k * 3.1 + rnd(), side = k % 2 ? 1 : -1, h = 16 + rnd() * 12, bend = 2 + rnd() * 4;
+    let last = null;
+    for (let i = 0; i <= 50; i++) {
+      const t = i / 50, x = Math.round(x0 + side * bend * t * t), y = Math.round(31 - h * t);
+      put(x, y, t < 0.2 ? caneD : cane, true);
+      if (t < 0.12) put(x + 1, y, caneD, true);
+      if (i % 7 === 3) put(x + (i % 14 === 3 ? 1 : -1), y, thorn, false);
+      if (i % 11 === 6) for (const [dx, dy] of [[1, 0], [2, 0], [1, -1], [2, -1], [3, -1]]) put(x + side * dx, y + dy, dy < 0 ? leafL : leaf, false);
+      last = [x, y];
+    }
+    tips.push(last);
+  }
+  // berries hang at a few cane tips
+  tips.forEach(([x, y], i) => { if (i % 3 === 1) for (const [dx, dy] of [[0, 1], [1, 1], [0, 2], [1, 2]]) put(x + dx, y + dy, berry, true); });
+  return c;
+}
+
+const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+  249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;

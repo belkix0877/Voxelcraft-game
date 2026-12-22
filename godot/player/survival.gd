@@ -123,6 +123,18 @@ func _on_damage_event(d: Dictionary) -> void:
 	if d.has("fire") and not creative() and not dead:
 		_fire_t = maxf(_fire_t, float(d.fire))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
+	_thorns(d.get("mob"))
+
+## Thornhide (armour material 4): a creature that strikes you in melee takes THORNS_PER_PIECE back for each piece
+const THORNS_MAT := 4
+const THORNS_PER_PIECE := 0.5
+
+func _thorns(mob) -> void:
+	if mob == null or not is_instance_valid(mob) or not (mob is Mob) or not mob.alive() or creative() or inv == null:
+		return
+	var n := inv.armor_pieces(THORNS_MAT)
+	if n > 0 and mob.manager != null:
+		mob.manager.thorns_blow(mob, THORNS_PER_PIECE * n)
 
 ## the share of a hit that gets through armor: 4% less per point up to a full diamond set (20 points, 80%),
 ## then 2% per point above that, so a full aetherite set (24) absorbs 88%
