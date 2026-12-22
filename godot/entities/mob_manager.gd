@@ -78,6 +78,8 @@ func _init() -> void:
 		TYPE_SCRIPTS["mossling"] = load("res://entities/mossling.gd")
 	if not TYPE_SCRIPTS.has("echo"):
 		TYPE_SCRIPTS["echo"] = load("res://entities/echo.gd")
+	if not TYPE_SCRIPTS.has("thornback"):
+		TYPE_SCRIPTS["thornback"] = load("res://entities/thornback.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -362,6 +364,17 @@ func companion_bite(m: Mob, target: Mob, damage: float) -> bool:
 	_companion_blow = false
 	return died
 
+## Thornhide armour pricks a creature that struck you: a normal blow, but not one of yours for the death echo's
+## notes or the Mossling's next pick
+func thorns_blow(target: Mob, damage: float) -> bool:
+	if target == null or not target.alive():
+		return false
+	_companion_blow = true
+	var died := hit(target, damage, player.position if player != null else target.body.pos, false)
+	_companion_blow = false
+	fx.add(target.body.pos + Vector3(0, target.body.height * 0.6, 0), Vector3(0, 1.5, 0), Color(0.55, 0.25, 0.2), 0.3, 0.08, 4.0)
+	return died
+
 func held_id() -> int:
 	if held_source == null or not is_instance_valid(held_source) or not held_source.has_method("held_id"):
 		return 0
@@ -384,7 +397,7 @@ func use_item(mob: Mob, stack) -> bool:
 func melee(mob: Mob) -> void:
 	if not ctx.can_target:
 		return
-	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos})
+	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos, "mob": mob})
 	last_attacker = mob
 	last_attacker_ms = Time.get_ticks_msec()
 	# a wild Mossling that sees you get hurt trusts you a little less

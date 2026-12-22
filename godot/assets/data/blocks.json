@@ -3532,5 +3532,46 @@
   "climb": false,
   "falls": false,
   "axis": false
+ },
+ {
+  "id": 85,
+  "name": "Bramble Hedge",
+  "tex": [
+   253,
+   253,
+   253,
+   253
+  ],
+  "model": "cross",
+  "hard": 0.4,
+  "tool": null,
+  "tier": 0,
+  "solid": false,
+  "opaque": false,
+  "layer": 1,
+  "box": [
+   0.06,
+   0,
+   0.06,
+   0.94,
+   0.95,
+   0.94
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": null,
+  "wave": 1,
+  "interact": null,
+  "fuel": 0,
+  "sound": "grass",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false,
+  "drop": 85
  }
 ]

@@ -275,6 +275,9 @@ func use_item(ix: Interaction, s: Dictionary) -> bool:
 	if id == int(Data.item_ids.get("EMBER_EFFIGY", 185)):
 		use_effigy(ix)
 		return true
+	if id == int(Data.item_ids.get("BRAMBLE_HORN", 204)) and main.get("progression") != null:
+		main.progression.use_horn(ix)
+		return true
 	return false
 
 ## the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep
