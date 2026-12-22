@@ -558,6 +558,8 @@ func _apply_sharpen() -> void:
 
 ## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
 const FSR_SHARPNESS := 0.2
+const SSAO_LIGHT_AFFECT := 0.3   # how much SSAO darkens the sun in corners (it can't touch our self-lit ambient)
+const GLOW_LEVELS := [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]   # Godot's default glow levels 1-7
 
 ## 8c: the anti-aliasing setting on the viewport, limited to what this renderer has (Settings.aa_choices)
 func _apply_aa() -> void:
@@ -679,12 +681,24 @@ func _apply_setting(key: String) -> void:
 			if mobs:
 				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
-			if env: env.environment.ssao_enabled = bool(v)
+			if env:
+				env.environment.ssao_enabled = bool(v)
+				# our terrain, water and mob shaders light themselves (ambient_light_disabled), and plain SSAO only darkens
+				# ambient light, so on its own it cost a full pass and changed nothing (Mike's captures). Let it darken
+				# the sun too, a little, so corners and feet get soft contact shadows in daylight.
+				env.environment.ssao_light_affect = SSAO_LIGHT_AFFECT
 		"glow":
 			if env:
-				env.environment.glow_enabled = bool(v)
-				env.environment.glow_intensity = 0.4
-				env.environment.glow_bloom = 0.05
+				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was
+				# skipped and the whole picture washed out (Mike's glow_pair capture). There, "off" keeps the pass
+				# with no glow in it: one small level at zero strength.
+				var on := bool(v)
+				var keep_pass := not on and Settings.opengl_srgb
+				env.environment.glow_enabled = on or keep_pass
+				env.environment.glow_intensity = 0.4 if on else 0.0
+				env.environment.glow_bloom = 0.05 if on else 0.0
+				for i in 7:
+					env.environment.set_glow_level(i, (1.0 if i == 0 else 0.0) if keep_pass else GLOW_LEVELS[i])
 		"anti_aliasing":
 			_apply_aa()
 		"sharpen":
