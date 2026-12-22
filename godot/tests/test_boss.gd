@@ -103,8 +103,9 @@ func test_stalker_blinks() -> String:
 	var came := _run(12.0, func(): return _hd(s.body.pos, player.position) < 4.0)
 	if not came: return "the stalker never closed in (at %s)" % s.body.pos
 	# struck: it blinks away (9 blocks out, if there's ground: the platform reaches 10)
+	# (by chance, two or three tries a blow: ten blows without one is about one in a million)
 	var moved := false
-	for i in 5:
+	for i in 10:
 		var before := s.body.pos
 		mm.hit(s, 1.0, player.position, false)
 		_run(0.1)
