@@ -1,8 +1,29 @@
-Voxelcraft 1.0.9
-================
+Voxelcraft 1.0.10
+=================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.0.10 (the Barrows and the Mossling)
+--------------------------------------------
+Make a NEW world to find Barrows. Your old worlds still load and play as before.
+- Barrows: old burial halls under a ring of mossy stones and a lantern on a pillar. Two floors of rooms,
+  chests, guard rooms and a healing shrine; trap halls with dart walls and floors that crumble.
+- The Barrow Knight: a boss on the third floor, with an arena, clear tells and a sealed vault behind him.
+- The Mossling: a small, shy creature you can befriend with food at dawn or dusk. It follows you, fights
+  beside you, grows closer over time (fetching, a pouch, daily finds) and can't die for good.
+- Villagers tell you which way the nearest Barrow lies, and the map marks where to search.
+- Sunrises and sunsets glow toward the sun, on the sky, the clouds and the far land.
+- Smoother: walking glides on 120 Hz and faster screens, the autosave no longer hitches, and F2
+  screenshots save in the background.
+- Guns: no more ghost gun, a red-dot scope you can see past, a better muzzle flash, a reload bar.
+- Fixed: Glow off washed out the picture on OpenGL; dusk glowed red and shadows were pale on OpenGL;
+  the Quality preset stuck on Custom.
+
+WHAT TO CHECK IN THIS PLAY TEST
+- A Barrow from the entrance to the vault: is the Knight hard but fair?
+- Befriending a Mossling: worth the effort, and never in your way?
+- Walking and looking around: does it feel smooth on your screen?
 
 NEW IN 1.0.9 (graphics choices)
 -------------------------------

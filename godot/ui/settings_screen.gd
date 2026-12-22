@@ -344,7 +344,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
 		ao.disabled = true
 	else:
-		_check(p, "ssao", "Ambient occlusion", "Soft contact shadows in corners (SSAO)")
+		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
 	_check(p, "fog", "Fog")

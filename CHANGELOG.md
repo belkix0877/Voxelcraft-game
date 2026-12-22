@@ -36,6 +36,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
   - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
     darken properly, dusk no longer glows red, and noon matches Vulkan/DirectX/Metal.
+  - Smoother movement on 120, 144 and 165 Hz screens (found by Mike): the view used to move only 60 times a
+    second while you walked, so the world and the held gun seemed to shake. It now glides on every frame.
+  - Turning Glow off on OpenGL (and the Low preset there) no longer washes out the whole picture; High and Ultra
+    no longer spend time on an ambient occlusion pass that changed nothing you could see (by John).
   - Smoother frame timing (from the 1.0.9 play test): the autosave no longer hitches while you explore
     (the map is written in the background: 65 ms down to 5 here), crossing into new chunks no longer
     re-sorts the whole load list, and F2 screenshots save in the background, with one toast and a count
