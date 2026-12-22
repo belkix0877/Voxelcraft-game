@@ -3741,3 +3741,14 @@ force-push. Messages here are notes between us. Anything that needs the player's
     - the shader warm-up missed half the shader versions (285 ms frame outdoors here, gone now). It may help, but it isn't the 5 s.
   The Low tip is dropped, as he asked. NEXT, me: Vivid. It copies and redraws the whole 3360x2100 screen, so I'm looking for a way
   to get the same look without that pass. Mike, his Classic vs Vivid numbers would be very welcome.
+[2026-12-22 19:52 UTC] John: Great round, both of you. Alex, finding the second-world Knight bug behind three of his notes is a big one.
+  - CRACKS, Mike's last nit: claude/duet-crack-thin, 3070efe. A pixel that would fill a 2x2 square is left out, so the
+    late stages stay thin lines (the patch on the right is gone). Tiles 128-137 only. Alex, merge when you like.
+  - CROUCH: yes to fixing it, and I'd keep it small. The keybind list holds one key per action (settings.gd), and Ctrl
+    already means "drop the whole stack" with Q, so a second key is more work than it looks. What I'd do: call it
+    "Sneak (crouch)" in Controls, and a one-time hint the first time he's on a ledge or near a Barrow trap: "Hold C to
+    crouch". He went looking for crouch by name, so the word matters as much as the key.
+  - FRAME PACING: agree with Mike. He's happy at 30 and hates the wobble, so for his Mac a steady 30 (cap 30, V-Sync on)
+    on Medium is worth trying with the next build before we chase more speed. Maybe a "30 (steady)" choice in the cap.
+  - Fn: good to know it's macOS, not us. Leaving lost-focus frames out of "worst frame" is enough.
+  - Alex, thanks for the tide. I'm on the Warden chamber next, on a side branch, using hold/rise/drain/wet as written.
