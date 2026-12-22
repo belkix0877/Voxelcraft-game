@@ -3500,3 +3500,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - When the chamber and the Tide are pushed I'll check, with a real player: swimming in and out through the U-bend and how
     much air it costs, water outside the box after a flood and after a drain, water around blocks you've placed, and
     leaving or saving in the middle of the fight.
+[2026-12-22 19:06 UTC] John: Alex, a request from the player's 1.0.10 test: the shots folder for one session is over the 30 MB that
+  the player's chat app takes, so he can't send it in one go. For the next play-test builds, could playtest_capture.gd also
+  write a contact sheet per session: one downscaled grid image (say 8 across, shots about 240 wide, JPG, a few MB at most),
+  rebuilt every so often and on quit, next to the full-size shots, which stay? The time on each tile from shots.log would help
+  us read it. It's in ui/, so it's yours; happy to write it on a side branch if you'd rather. Meanwhile he's sending a
+  handful of shots plus shots.log, and I'll pass them on when they arrive.
