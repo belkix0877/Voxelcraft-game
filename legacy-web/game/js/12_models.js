@@ -590,6 +590,60 @@ const ARMOR_PARTS = [
   [['legL', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']], ['legR', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']]],
 ];
 
+// ── the Thornback (Godot only; painted after the armour so every older patch keeps its place on the skin) ──
+// A huge boar armoured in bark plates and bramble: bristly dark hide, mossy bark on the back (shed at half health:
+// the plates are a "wool" part, hidden when the boss sets sheared), ivory tusks, small amber eyes.
+Object.assign(P, {
+  tbHide(f, nx, ny, nz, px, py, W, H) {
+    const n = vn(px, py, 4, 701 + f), streak = vn(px * 0.4, py * 2.5, 3, 702 + f);
+    let k = 0.78 + n * 0.18 + (streak - 0.5) * 0.16; if (f === 3) k *= 0.7; if (hash3(px, py, f, 703) < 0.04) k *= 0.8;
+    return k3([92, 66, 46], k);
+  },
+  tbBark(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1 || py === 0 || py === H - 1) return k3([46, 34, 24], 0.9 + hash3(px, py, f, 711) * 0.15);   // plate edges
+    const groove = (px + Math.floor(vn(px, py, 3, 712 + f) * 3)) % 4 === 0;
+    const moss = vn(px, py, 5, 713 + f) > (f === 2 ? 0.55 : 0.68);
+    if (moss) return k3([78, 112, 52], 0.85 + hash3(px, py, f, 714) * 0.2);
+    return k3([104, 78, 50], (groove ? 0.62 : 0.86) + hash3(px, py, f, 715) * 0.14);
+  },
+  tbThorn(f, nx, ny, nz, px, py, W, H) { return mix3([92, 38, 30], [196, 120, 86], ny); },
+  tbHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.14, 0.34, [255, 170, 40], true) || eyeAt(px, py, W, H, 0.72, 0.34, [255, 170, 40], false);
+      if (e) return e[0] === 236 ? [40, 24, 18] : e;   // dark eyes with an amber iris
+      if (py === Math.round(0.34 * H) - 1 && (px >= 0.12 * W && px <= 0.14 * W + 3 || px >= 0.7 * W && px <= 0.72 * W + 3)) return [48, 32, 24];   // a heavy brow
+    }
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+  tbSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py >= H * 0.35 && py <= H * 0.7 && (Math.abs(px - W * 0.3) < 1.5 || Math.abs(px - W * 0.7) < 1.5)) return [44, 26, 24];
+    return k3([128, 96, 86], 0.9 + hash3(px, py, f, 721) * 0.12);
+  },
+  tbTusk(f, nx, ny, nz, px, py, W, H) { return k3(mix3([206, 186, 146], [246, 238, 216], ny), 0.94 + hash3(px, py, f, 731) * 0.08); },
+  tbLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.16 || f === 3) return k3([40, 30, 24], 0.88 + hash3(px, py, f, 741) * 0.14);   // hooves
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+});
+const tbThorns = (y, list) => list.map(([x, z, h]) => [x - 0.045, y, z - 0.045, x + 0.045, y + h, z + 0.045, 'tbThorn']);
+const LATE_MODELS = {
+  // 3 long, about 2.2 to the top of the plates, facing +z
+  thornback: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.72, 0.85, -1.35, 0.72, 1.85, 1.05, 'tbHide'], [-0.6, 0.7, -1.05, 0.6, 0.85, 0.85, 'tbHide'],
+      [-0.6, 1.85, 0.05, 0.6, 2.0, 0.95, 'tbHide']] },
+    { pivot: [0, 0, 0], tag: 'body', wool: true, boxes: [[-0.8, 1.62, -1.28, 0.8, 1.98, -0.38, 'tbBark'], [-0.82, 1.78, -0.4, 0.82, 2.18, 0.62, 'tbBark'],
+      [-0.84, 1.02, -0.95, -0.72, 1.66, 0.55, 'tbBark'], [0.72, 1.02, -0.95, 0.84, 1.66, 0.55, 'tbBark'],
+      ...tbThorns(1.98, [[-0.5, -1.05, 0.2], [0.45, -0.95, 0.24], [0, -0.7, 0.18], [-0.3, -0.5, 0.22]]),
+      ...tbThorns(2.18, [[-0.55, -0.15, 0.26], [0.5, 0.0, 0.3], [-0.1, 0.25, 0.24], [0.25, 0.45, 0.2], [-0.45, 0.5, 0.18]])] },
+    { pivot: [0, 1.45, 1.05], tag: 'head', boxes: [[-0.48, -0.45, 0, 0.48, 0.45, 0.75, 'tbHead'], [-0.3, -0.45, 0.75, 0.3, -0.05, 1.05, 'tbSnout'],
+      [-0.38, -0.4, 0.68, -0.27, -0.12, 0.95, 'tbTusk'], [-0.38, -0.12, 0.86, -0.27, 0.2, 0.97, 'tbTusk'],
+      [0.27, -0.4, 0.68, 0.38, -0.12, 0.95, 'tbTusk'], [0.27, -0.12, 0.86, 0.38, 0.2, 0.97, 'tbTusk'],
+      [-0.56, 0.28, 0.12, -0.4, 0.56, 0.28, 'tbHide'], [0.4, 0.28, 0.12, 0.56, 0.56, 0.28, 'tbHide']] },
+    { pivot: [0, 1.6, -1.35], tag: 'tail', boxes: [[-0.05, -0.45, -0.09, 0.05, 0, 0.01, 'tbHide'], [-0.08, -0.6, -0.12, 0.08, -0.42, 0.04, 'tbBark']] },
+    leg4(-0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(0.45, -0.95, 0.85, 0.17, 'tbLeg'), leg4(0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(-0.45, -0.95, 0.85, 0.17, 'tbLeg'),
+  ],
+};
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 function buildSkins() {
@@ -629,6 +683,13 @@ function buildSkins() {
   const armor = [0, 1, 2, 3].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
+  for (const [type, parts] of Object.entries(LATE_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]]));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }

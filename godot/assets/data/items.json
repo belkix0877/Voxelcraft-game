@@ -830,5 +830,15 @@
   "id": 203,
   "name": "Second Wind",
   "stack": 1
+ },
+ "204": {
+  "id": 204,
+  "name": "Bramble Horn",
+  "stack": 1
+ },
+ "205": {
+  "id": 205,
+  "name": "Boar Tusk",
+  "stack": 16
  }
 }

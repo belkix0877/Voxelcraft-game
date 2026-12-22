@@ -78,6 +78,8 @@ func _init() -> void:
 		TYPE_SCRIPTS["mossling"] = load("res://entities/mossling.gd")
 	if not TYPE_SCRIPTS.has("echo"):
 		TYPE_SCRIPTS["echo"] = load("res://entities/echo.gd")
+	if not TYPE_SCRIPTS.has("thornback"):
+		TYPE_SCRIPTS["thornback"] = load("res://entities/thornback.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w

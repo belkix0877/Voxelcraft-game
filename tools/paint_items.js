@@ -5,6 +5,8 @@
 // Icons (pixel art drawn in code, so it's ours and easy to tweak):
 //   245 Echo Shard   a pale, glowing sliver of crystal with a faint inner light
 //   246 Second Wind  a teardrop charm on a cord with a white spiral of breath inside
+//   247 Bramble Horn a curled bone horn bound with a thorny bramble cord
+//   248 Boar Tusk    a heavy curved ivory tusk, darker at the root
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -96,7 +98,58 @@ function secondWind() {
   return outline(c, [24, 50, 80, 255]);
 }
 
-const ICONS = { 245: echoShard, 246: secondWind };
+function brambleHorn() {
+  const c = canvas(), boneD = [176, 150, 108, 255], boneL = [236, 222, 186, 255], tip = [120, 96, 66, 255];
+  // a horn curling from the wide mouth (lower left) up to a point (upper right): circles shrinking along an arc
+  const N = 60;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.05 - 0.75 * t);
+    const x = 16 + Math.cos(a) * 8 + t * 4, y = 16 - Math.sin(a) * 7 + (1 - t) * 5 - t * 4, r = 4.2 * (1 - t) + 0.7;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(boneL, boneD, Math.min(1, (yy + 0.5 - y + r) / (2 * r)));
+      if (t > 0.85) col = mix(col, tip, (t - 0.85) / 0.15);
+      if (i % 9 < 1) col = mix(col, boneD, 0.5);   // growth rings
+      c[yy][xx] = col;
+    }
+  }
+  // the mouth: a dark opening at the wide end
+  for (let y = 18; y < 26; y++) for (let x = 5; x < 12; x++) if (Math.hypot(x + 0.5 - 8.3, y + 0.5 - 21.6) < 2.2 && c[y][x]) c[y][x] = [70, 50, 36, 255];
+  // the bramble cord: a dark green band with thorns, wound twice round the middle
+  const vine = [58, 92, 44, 255], thorn = [150, 60, 48, 255];
+  for (const bx of [13, 18]) for (let y = 0; y < 32; y++) for (let x = bx; x < bx + 2; x++) {
+    if (c[y][x]) { c[y][x] = vine; if (!c[y - 1] || !c[y - 1][x]) { if (c[y - 2]) c[y - 2][x] = thorn; } }
+  }
+  return outline(c, [52, 38, 26, 255]);
+}
+
+function boarTusk() {
+  const c = canvas(), root = [150, 120, 84, 255], ivory = [244, 236, 214, 255], shade = [196, 182, 150, 255];
+  // a thick crescent: the root at the lower left, curving up to a sharp tip at the upper right
+  const N = 70;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t);
+    const x = 16 + Math.cos(a) * 10, y = 20 - Math.sin(a) * 13 + t * 2, r = 3.6 * (1 - t * t) + 0.6;
+    for (let yy = Math.floor(y - r); yy <= Math.ceil(y + r); yy++) for (let xx = Math.floor(x - r); xx <= Math.ceil(x + r); xx++) {
+      if (xx < 0 || yy < 0 || xx > 31 || yy > 31) continue;
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y);
+      if (d > r) continue;
+      let col = mix(ivory, shade, Math.min(1, Math.max(0, (xx + 0.5 - x) / r * 0.5 + 0.5)));
+      if (t < 0.18) col = mix(root, col, t / 0.18);
+      c[yy][xx] = col;
+    }
+  }
+  // a highlight along the inner curve
+  for (let i = 10; i < 55; i++) {
+    const t = i / N, a = Math.PI * (1.15 - 0.85 * t), x = Math.round(16 + Math.cos(a) * 10 - 1.2), y = Math.round(20 - Math.sin(a) * 13 + t * 2 - 1);
+    if (c[y] && c[y][x]) c[y][x] = mix(c[y][x], [255, 255, 250, 255], 0.6);
+  }
+  return outline(c, [70, 56, 40, 255]);
+}
+
+const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk };
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;

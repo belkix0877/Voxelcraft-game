@@ -1,0 +1,286 @@
+extends RefCounted
+## The Thornback, the mid-game boss (entities/thornback.gd, world/progression.gd): its data and model, the charge
+## (stand still and it runs you down; step aside and it skids to a stop, winded and open to harder blows), the
+## bramble ring (on the band hurts, inside or outside is safe, it withers), shedding its bark at half health (plates
+## hidden, every blow then staggers it), the Bramble Horn (Overworld only, after the Knight, one at a time, used up),
+## and the meadow blooming when it falls. Same raised stone platform as test_echo.gd.
+
+const DT := 1.0 / 60.0
+const R := 14
+const RING_R := 4.5        # Thornback.RING_R
+
+class FakeDims extends RefCounted:
+	var dim := "over"
+	var beaten := {}
+	var mm: MobManager
+	func bosses_beaten() -> Dictionary:
+		return beaten
+	func spawn_boss(type: String, pos: Vector3) -> Mob:
+		return mm.spawn(type, pos)
+
+class FakeMain extends Node:
+	var player: Player
+	var world: VoxelWorld
+	var mobs: MobManager
+	var dims: FakeDims
+	var progression: Progression
+
+class FakeIx extends RefCounted:
+	var inv: Inventory
+	var selected := 0
+
+var tree: SceneTree
+var world: VoxelWorld
+var mm: MobManager
+var player: Player
+var fake: FakeMain
+var pr: Progression
+var c := Vector3i.ZERO
+var hurts: Array = []
+var toasts: Array = []
+var _saved_info := {}
+var _saved_state := 0
+
+func _on_damage(d: Dictionary) -> void:
+	hurts.append(d)
+
+func _on_toast(d: Dictionary) -> void:
+	toasts.append(String(d.get("text", "")))
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	_saved_info = Game.world_info
+	_saved_state = Game.state
+	Game.world_info = {"rules": {"difficulty": "normal", "keep_inventory": false}, "mode": "survival"}
+	world = VoxelWorld.new(4245)
+	world.render_distance = 3
+	tree.root.add_child(world)
+	var spawn := world.gen.find_spawn()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		world.update(spawn, 50.0)
+		await tree.process_frame
+		if _ready_around(spawn, 3):
+			break
+	var cx := floori(spawn.x) + 20
+	var cz := floori(spawn.z)
+	var top := 0
+	for z in range(cz - R - 2, cz + R + 3):
+		for x in range(cx - R - 2, cx + R + 3):
+			top = maxi(top, Spawner.ground_y(world, x, z))
+	var h := mini(top + 7, Blocks.CH - 12)
+	c = Vector3i(cx, h, cz)
+	_platform(Blocks.STONE)
+	player = Player.new()           # not in the tree: a stationary target
+	player.position = _at(0, 0)
+	mm = MobManager.new()
+	tree.root.add_child(mm)
+	mm.setup(world, player)
+	mm.spawning = false
+	fake = FakeMain.new()
+	fake.player = player
+	fake.world = world
+	fake.mobs = mm
+	fake.dims = FakeDims.new()
+	fake.dims.mm = mm
+	pr = Progression.new()
+	pr.setup(fake)
+	fake.progression = pr
+	Events.on("player_damage", _on_damage)
+	Events.on("toast", _on_toast)
+
+func _platform(floor_id: int) -> void:
+	for z in range(c.z - R - 2, c.z + R + 3):
+		for x in range(c.x - R - 2, c.x + R + 3):
+			for y in range(c.y - 6, c.y + 8):
+				var inside := absi(x - c.x) <= R and absi(z - c.z) <= R
+				world.set_block(x, y, z, floor_id if inside and y == c.y else Blocks.AIR)
+
+func _ready_around(p: Vector3, r: int) -> bool:
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if not world.is_ready_at(floori(p.x) + dx * 16, floori(p.z) + dz * 16):
+				return false
+	return true
+
+func _at(dx: float, dz: float) -> Vector3:
+	return Vector3(c.x + 0.5 + dx, c.y + 1, c.z + 0.5 + dz)
+
+func _reset() -> void:
+	mm.clear()
+	mm.spawning = false
+	hurts.clear()
+	toasts.clear()
+	Game.world_info.erase("progress")
+	Game.state = Game.State.PLAYING
+	Game.daylight = 1.0
+	player.creative = false
+	player.position = _at(0, 0)
+	fake.dims.dim = "over"
+	fake.dims.beaten = {}
+	_platform(Blocks.STONE)
+
+func _run(seconds: float, until := Callable()) -> bool:
+	for i in int(seconds / DT):
+		mm.tick(DT)
+		if until.is_valid() and until.call():
+			return true
+	return false
+
+func _boss(at: Vector3) -> Mob:
+	var m := mm.spawn("thornback", at)
+	return m
+
+func test_data_and_model() -> String:
+	var ids: Dictionary = Data.item_ids
+	if int(ids.get("BRAMBLE_HORN", 0)) != 204 or int(ids.get("BOAR_TUSK", 0)) != 205: return "item ids"
+	if not Data.items.has(204) and not Data.items.has("204"): return "no Bramble Horn item"
+	var found := false
+	for r in Data.recipes:
+		if int(r.out[0]) == 204:
+			found = true
+	if not found: return "no Bramble Horn recipe"
+	var def: Dictionary = MobManager.defs().get("thornback", {})
+	if def.is_empty() or not bool(def.get("boss", false)): return "no boss def"
+	if not MobModel.has_model("thornback"): return "no model"
+	var plates := false
+	for p in MobModel.characters().geo.thornback:
+		if bool(p.get("wool", false)):
+			plates = true
+	if not plates: return "the bark plates aren't a part it can shed"
+	if not Progression.CHAIN.has("thornback"): return "not in the chain"
+	return ""
+
+func test_standing_still_gets_you_run_down() -> String:
+	_reset()
+	var tb = _boss(_at(0, -10))
+	if tb == null: return "no Thornback"
+	tb.gore_cd = 99.0
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 0.0
+	player.position = _at(0, 2)
+	if not _run(3.0, func(): return tb.mode == "charge"): return "it never charged (mode %s)" % tb.mode
+	if not _run(3.0, func(): return not hurts.is_empty()): return "the charge never hit you"
+	if String(hurts[0].cause) != "The Thornback ran you down.": return "cause: %s" % hurts[0].cause
+	return ""
+
+func test_stepping_aside_winds_it() -> String:
+	_reset()
+	var tb = _boss(_at(0, -10))
+	tb.gore_cd = 99.0
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 0.0
+	player.position = _at(0, 2)
+	if not _run(3.0, func(): return tb.mode == "charge"): return "it never charged"
+	player.position = _at(6, 2)      # sidestep as it starts its run
+	if not _run(3.0, func(): return tb.mode == "winded"): return "it never got winded (mode %s)" % tb.mode
+	if not hurts.is_empty(): return "it hit you anyway"
+	if absf(tb.damage_taken(player.position) - 1.6) > 0.01: return "winded, blows should land harder"
+	if not _run(2.5, func(): return tb.mode != "winded"): return "it stayed winded"
+	return ""
+
+func test_bramble_ring() -> String:
+	_reset()
+	var tb = _boss(_at(0, 0))
+	tb.gore_cd = 99.0
+	tb.charge_cd = 99.0
+	tb.stamp_cd = 0.0
+	player.position = _at(0, RING_R)          # on the band
+	if not _run(3.0, func(): return not tb.ring.is_empty()): return "it never stamped"
+	if hurts.is_empty() or String(hurts.back().cause).find("brambles") < 0: return "the band didn't hurt you"
+	player.position = _at(0, 1.6)                # inside the ring
+	hurts.clear()
+	tb.stamp_cd = 99.0
+	_run(2.0)
+	for h in hurts:
+		if String(h.cause).find("brambles") >= 0: return "inside the ring still hurt"
+	if not tb.on_ring(Vector3(float(tb.ring.x), float(tb.ring.y), float(tb.ring.z) + RING_R)): return "on_ring"
+	if tb.on_ring(Vector3(float(tb.ring.x), float(tb.ring.y), float(tb.ring.z) + RING_R + 3.0)): return "outside counted as on it"
+	if not _run(10.0, func(): return tb.ring.is_empty()): return "the brambles never withered"
+	return ""
+
+func test_shed_at_half_health() -> String:
+	_reset()
+	var tb = _boss(_at(0, -5))
+	tb.charge_cd = 99.0
+	tb.stamp_cd = 99.0
+	tb.gore_cd = 99.0
+	tb.hp = tb.max_hp * 0.45
+	if not _run(1.0, func(): return tb.mode == "shed"): return "it didn't rear to shed"
+	if not _run(2.0, func(): return tb.shed): return "it never shed"
+	if not tb.sheared: return "the plates are still showing"
+	if absf(tb.damage_taken(player.position) - 1.0) > 0.01: return "shed, blows should land in full"
+	_run(0.1)
+	mm.hit(tb, 1.0, player.position, false)
+	if not _run(0.3, func(): return tb.mode == "stagger"): return "a blow didn't stagger it (mode %s)" % tb.mode
+	var d: Dictionary = tb.save()
+	if not bool(d.get("shed", false)): return "shed isn't saved"
+	return ""
+
+func test_horn() -> String:
+	_reset()
+	var ix := FakeIx.new()
+	ix.inv = Inventory.new()
+	ix.inv.slots[0] = Items.mk_stack(204, 1)
+	player.position = _at(0, 0)
+	player.yaw = 0.0
+	player.pitch = 0.0
+	if pr.use_horn(ix) != null: return "it came before the Knight fell"
+	if ix.inv.slots[0] == null: return "a failed call used the horn up"
+	fake.dims.beaten = {"knight": true}
+	fake.dims.dim = "ember"
+	if pr.use_horn(ix) != null: return "it came in the Emberdeep"
+	fake.dims.dim = "over"
+	var tb := pr.use_horn(ix)
+	if tb == null: return "it didn't come (%s)" % (toasts.back() if not toasts.is_empty() else "no toast")
+	var d := Vector2(tb.body.pos.x - player.position.x, tb.body.pos.z - player.position.z).length()
+	if d < 7.5 or d > 14.5: return "it came %.1f blocks away" % d
+	if ix.inv.slots[0] != null: return "the horn wasn't used up"
+	ix.inv.slots[0] = Items.mk_stack(204, 1)
+	if pr.use_horn(ix) != null: return "a second one came while the first is alive"
+	return ""
+
+func test_meadow_blooms_when_it_falls() -> String:
+	_reset()
+	_platform(int(Data.block_ids.get("GRASS", 1)))
+	# a stone patch in the middle stays bare
+	for z in range(c.z - 1, c.z + 2):
+		for x in range(c.x - 1, c.x + 2):
+			world.set_block(x, c.y, z, Blocks.STONE)
+	var n := pr.start_bloom(world, _at(0, 0))
+	if n < 50: return "only %d spots to bloom" % n
+	pr.step_crust(world, 0.5)
+	var early := _plants(4)
+	for i in 160:
+		pr.step_crust(world, 0.05)
+	var all := _plants(Progression.BLOOM_RADIUS + 1)
+	if all < 50: return "only %d plants" % all
+	if early > all / 2: return "it didn't spread from the middle out"
+	for z in range(c.z - 1, c.z + 2):
+		for x in range(c.x - 1, c.x + 2):
+			if world.get_block(x, c.y + 1, z) != Blocks.AIR: return "a plant grew on stone"
+	return ""
+
+func _plants(r: int) -> int:
+	var n := 0
+	for z in range(c.z - r, c.z + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			var b := world.get_block(x, c.y + 1, z)
+			if b != Blocks.AIR:
+				n += 1
+	return n
+
+func test_zz_cleanup() -> String:
+	mm.clear()
+	mm.queue_free()
+	world.shutdown()
+	world.queue_free()
+	pr.free()
+	fake.free()
+	player.free()
+	Events.off("player_damage", _on_damage)
+	Events.off("toast", _on_toast)
+	Game.world_info = _saved_info
+	Game.state = _saved_state
+	Game.daylight = 1.0
+	return ""

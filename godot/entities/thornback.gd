@@ -1,0 +1,328 @@
+extends Mob
+## The Thornback (mid game, docs/design/NEXT-UPDATE.md, act 2): a huge boar armoured in bark plates and bramble,
+## called up on open ground with a Bramble Horn (Progression.use_horn). One arena, gentler than the Knight's room,
+## every move with a tell you can read:
+##   - gore (close in): it drops its head for 0.45 s, then tosses its tusks across a short arc in front. Step back.
+##   - gore charge (6-22 blocks, when it can see you): it paws the ground twice (the tell, 1 s), then charges in a
+##     straight line. Hit, you're thrown. Dodge sideways and it overshoots: it skids to a stop, winded, flank open
+##     for 2 s (blows land harder). A charge into a tree or rock winds it at once.
+##   - bramble ring (3-7 blocks): it rears up (0.8 s), then stamps; thorns burst from the ground in a ring RING_R
+##     around where it stood and stay for 10 s. Stand inside the ring or outside it, never on it.
+##   - shed, once at half health: it rears, and its bark plates fall away. From then on it's faster and its tells
+##     shorter, but every blow staggers it for a moment (it can't be staggered again straight away).
+## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
+
+const GORE_RANGE := 3.0
+const GORE_ARC := 1.0             # radians either side of its facing
+const GORE_T := 0.45              # the tell: head down
+const PAW_T := 1.0                # the tell: two paws at the ground (0.65 once shed)
+const CHARGE_SPEED := 11.0        # 13 once shed
+const CHARGE_MAX := 1.8
+const CHARGE_MIN := 6.0           # closer than this a charge is too fast to read
+const SKID_T := 0.55
+const WINDED_T := 2.0
+const STAMP_T := 0.8              # the tell: reared up
+const RING_R := 4.5
+const RING_BAND := 0.85           # half the width of the thorny band
+const RING_LIFE := 10.0
+const RING_DMG := 2.5             # each RING_TICK on the band
+const RING_TICK := 0.5
+const STAGGER_T := 0.4
+const STAGGER_CD := 1.2
+const SHED_SPEED := 1.3
+const STUCK_T := 0.4
+
+var mode := "walk"                # walk, gore_down, gore, paw, charge, skid, winded, stamp_up, stamp, shed, stagger
+var mode_t := 0.0
+var charge_dir := Vector2.ZERO
+var charge_cd := 3.0
+var gore_cd := 0.0
+var stamp_cd := 5.0
+var shed := false
+var _hit_player := false
+var _stagger_cd := 0.0
+var _stagger_req := false
+var _stuck_t := 0.0
+## the bramble ring on the ground: {x, y, z, t (seconds left), tick}; empty when there is none
+var ring := {}
+## read by MobModel: 0..1 head lowered (gore, charge), 0..1 reared up (stamp, shed), 0..1 pawing
+var lower := 0.0
+var raise := 0.0
+var paw := 0.0
+
+func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
+	super(t, d, w, m)
+	body.step_height = 0.6
+
+func drop_at() -> Vector3:
+	return manager.player.position if manager != null and manager.player != null else body.pos
+
+func death_cause() -> String:
+	return "The Thornback gored you."
+
+## winded, its flank is open; shed of its plates, every blow staggers it (once in a while)
+func damage_taken(_from: Vector3) -> float:
+	if mode == "winded":
+		return 1.6
+	if shed and mode != "charge" and mode != "skid" and mode != "shed":
+		_stagger_req = true
+	return 1.0 if shed else 0.85
+
+func _mode(m: String) -> void:
+	mode = m
+	mode_t = 0.0
+
+func _paw_t() -> float:
+	return PAW_T * (0.65 if shed else 1.0)
+
+func tick(dt: float, c: Ctx) -> void:
+	_prev = body.pos
+	age += dt
+	state_t += dt
+	mode_t += dt
+	hurt = maxf(0.0, hurt - dt)
+	kb = Vector2.ZERO
+	walking = false
+	attack_anim = maxf(0.0, attack_anim - dt * 2.5)
+	lower = move_toward(lower, 1.0 if mode in ["gore_down", "charge", "paw"] else 0.0, dt * 5.0)
+	raise = move_toward(raise, 1.0 if mode in ["stamp_up", "shed"] else 0.0, dt * (2.5 if mode in ["stamp_up", "shed"] else 7.0))
+	paw = move_toward(paw, 1.0 if mode == "paw" else 0.0, dt * 6.0)
+	if dead > 0.0:
+		set_state(State.DEAD)
+		dead += dt
+		ring = {}
+		return
+	light_t -= dt
+	if light_t <= 0.0:
+		light_t = 0.4
+		refresh_light(c.world, c.daylight)
+	charge_cd -= dt
+	gore_cd -= dt
+	stamp_cd -= dt
+	_stagger_cd -= dt
+	_tick_ring(dt, c)
+	var to := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
+	var dist := to.length()
+	var face := atan2(to.x, to.y)
+	var level := absf(c.feet.y - body.pos.y) < 2.5
+	looking = c.can_target
+	look_at = c.eye
+	if _stagger_req:
+		_stagger_req = false
+		if _stagger_cd <= 0.0 and mode != "winded":
+			_stagger_cd = STAGGER_CD
+			_mode("stagger")
+			manager.sfx("pig", body.pos + Vector3(0, 1.4, 0), 0.9, {"pitch": 0.45})
+	var sp := speed * (SHED_SPEED if shed else 1.0)
+	var move := Vector2.ZERO
+	match mode:
+		"walk":
+			set_state(State.CHASE if c.can_target else State.IDLE)
+			if not c.can_target:
+				pass
+			elif not shed and hp < max_hp * 0.5:
+				_mode("shed")
+				manager.sfx("roar", body.pos, 0.9)
+			elif dist < GORE_RANGE - 0.3 and gore_cd <= 0.0 and level:
+				_mode("gore_down")
+				manager.sfx("pig", body.pos + Vector3(0, 1.4, 0), 0.8, {"pitch": 0.5})
+			elif dist > CHARGE_MIN and dist < 22.0 and charge_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
+				_mode("paw")
+			elif dist > 3.0 and dist < 7.0 and stamp_cd <= 0.0 and level:
+				_mode("stamp_up")
+				manager.sfx("roar", body.pos, 0.55)
+			elif dist > 2.2:
+				move = _walk_dir(c, to, dt) * sp
+				walking = true
+			_turn(face, dt, 5.0)
+		"gore_down":
+			_turn(face, dt, 3.0)    # it tracks you slowly with its head down: sidestepping works too
+			if mode_t >= GORE_T * (0.75 if shed else 1.0):
+				_mode("gore")
+				attack_anim = 1.0
+				_gore(c, to, dist)
+		"gore":
+			if mode_t >= 0.4:
+				gore_cd = 1.6
+				_mode("walk")
+		"paw":
+			_turn(face, dt, 8.0)
+			# two scrapes at the ground (sound and dust at each) are the tell
+			var p := _paw_t()
+			for k in [0.15, 0.55]:
+				if mode_t - dt < p * k and mode_t >= p * k:
+					manager.sfx("step_grass", body.pos + Vector3(0, 0.2, 0), 0.9)
+					manager.fx.poof(body.pos + Vector3(sin(yaw) * 0.9, 0.1, cos(yaw) * 0.9), Vector3(0.4, 0.1, 0.4), Color(0.45, 0.36, 0.26), 0.6, 8)
+			if mode_t >= p:
+				charge_dir = Vector2(sin(yaw), cos(yaw))
+				_hit_player = false
+				_mode("charge")
+				manager.sfx("roar", body.pos, 0.7)
+		"charge":
+			move = charge_dir * CHARGE_SPEED * (13.0 / 11.0 if shed else 1.0)
+			walking = true
+			if not _hit_player and c.can_target and dist < 1.6 and absf(c.feet.y - body.pos.y) < 2.0:
+				_hit_player = true
+				Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * 1.1 * c.dmul, "cause": "The Thornback ran you down.", "from": body.pos})
+				c.player.knockback(Vector3(charge_dir.x, 0, charge_dir.y) * 12.0, 7.0)
+				charge_cd = 6.0
+				_mode("walk")
+			elif mode_t > 0.1 and body.hit_wall:
+				_wind_at_wall()
+			elif mode_t > 0.25 and (to.dot(charge_dir) < 0.0 and dist > 2.0 or mode_t >= CHARGE_MAX):
+				# you stepped aside (it's past you) or it ran out of breath: it digs in and skids
+				_mode("skid")
+				manager.sfx("step_grass", body.pos, 1.0)
+		"skid":
+			var k := 1.0 - mode_t / SKID_T
+			move = charge_dir * CHARGE_SPEED * 0.6 * maxf(0.0, k)
+			if int(mode_t * 20.0) % 2 == 0:
+				manager.fx.poof(body.pos + Vector3(0, 0.1, 0), Vector3(0.6, 0.1, 0.6), Color(0.45, 0.36, 0.26), 0.5, 3)
+			if body.hit_wall and mode_t > 0.05:
+				_wind_at_wall()
+			elif mode_t >= SKID_T:
+				_winded()
+		"winded":
+			set_state(State.IDLE)
+			if mode_t >= WINDED_T:
+				charge_cd = 4.5 if shed else 5.5
+				_mode("walk")
+		"stamp_up":
+			_turn(face, dt, 4.0)
+			if mode_t >= STAMP_T * (0.75 if shed else 1.0):
+				_mode("stamp")
+				_stamp(c)
+		"stamp":
+			if mode_t >= 0.5:
+				stamp_cd = 7.0
+				_mode("walk")
+		"shed":
+			set_state(State.IDLE)
+			if mode_t >= 1.0:
+				_shed()
+				_mode("walk")
+		"stagger":
+			set_state(State.IDLE)
+			if mode_t >= STAGGER_T:
+				_mode("walk")
+	# move: the brain's speed, eased; no knockback for a boar this size
+	var k_ease := minf(1.0, dt * (10.0 if mode == "charge" else 7.0))
+	body.vel.x += (move.x - body.vel.x) * k_ease
+	body.vel.z += (move.y - body.vel.z) * k_ease
+	var before := body.pos
+	body.step(dt)
+	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)
+	vel_y = body.vel.y
+	on_ground = body.on_ground
+
+## a clear line from its eyes to yours (no charging at a tree you hide behind)
+func clear_line(c: Ctx) -> bool:
+	return Mob._line_of_sight(c.world, body.pos + Vector3(0, 1.5, 0), c.eye)
+
+## straight at you; after pushing at something solid for a moment it hops (step) or slides along it
+func _walk_dir(_c: Ctx, to: Vector2, dt: float) -> Vector2:
+	var fwd := to.normalized()
+	if body.hit_wall and hspeed < speed * 0.35:
+		_stuck_t += dt
+		if body.on_ground and _stuck_t > STUCK_T:
+			body.vel.y = 7.0      # a heavy hop over a one-block step
+			_stuck_t = 0.0
+	else:
+		_stuck_t = maxf(0.0, _stuck_t - dt)
+	return fwd
+
+func _turn(want: float, dt: float, rate: float) -> void:
+	yaw = lerp_angle(yaw, want, minf(1.0, dt * rate))
+	target_yaw = yaw
+
+## the tusks toss across a short arc in front
+func _gore(c: Ctx, to: Vector2, dist: float) -> void:
+	manager.sfx("pig_hurt", body.pos + Vector3(0, 1.2, 0), 0.9)
+	for i in 6:
+		var a := yaw + (float(i) / 5.0 - 0.5) * GORE_ARC * 2.0
+		manager.fx.add(body.pos + Vector3(sin(a) * 2.0, 0.9, cos(a) * 2.0), Vector3(sin(a) * 1.5, 3.0, cos(a) * 1.5),
+			Color(0.9, 0.85, 0.7), 0.35, 0.1, 9.0)
+	if not c.can_target or dist > GORE_RANGE or absf(c.feet.y - body.pos.y) > 2.5:
+		return
+	if dist > 0.6 and absf(angle_difference(atan2(to.x, to.y), yaw)) > GORE_ARC:
+		return
+	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * c.dmul, "cause": death_cause(), "from": body.pos})
+	var away := to.normalized() if dist > 0.01 else Vector2(sin(yaw), cos(yaw))
+	c.player.knockback(Vector3(away.x, 0, away.y) * 7.0, 8.0)
+
+## a charge into a tree or rock: it reels, winded
+func _wind_at_wall() -> void:
+	manager.sfx("boom", body.pos, 0.7)
+	manager.fx.poof(body.pos + Vector3(charge_dir.x * 1.0, 1.0, charge_dir.y * 1.0), Vector3(0.6, 0.8, 0.6), Color(0.42, 0.33, 0.22), 0.8, 16)
+	body.vel.x = -charge_dir.x * 3.0
+	body.vel.z = -charge_dir.y * 3.0
+	_winded()
+
+func _winded() -> void:
+	_mode("winded")
+	manager.sfx("pig", body.pos + Vector3(0, 1.2, 0), 0.8, {"pitch": 0.4})
+
+## the stamp: thorns burst from the ground in a ring around where it stood
+func _stamp(c: Ctx) -> void:
+	manager.sfx("boom", body.pos, 0.8)
+	ring = {"x": body.pos.x, "y": body.pos.y, "z": body.pos.z, "t": RING_LIFE, "tick": 0.0, "fx": 0.0}
+	for i in 36:
+		var a := float(i) / 36.0 * TAU
+		manager.fx.add(Vector3(ring.x + cos(a) * RING_R, ring.y + 0.1, ring.z + sin(a) * RING_R), Vector3(cos(a) * 0.6, 4.0, sin(a) * 0.6),
+			Color(0.36, 0.5, 0.22), 0.7, 0.14, 9.0)
+	if c.can_target:
+		_ring_hurts(c)
+
+## true when you stand on the thorny band (not inside it, not outside it)
+func on_ring(feet: Vector3) -> bool:
+	if ring.is_empty():
+		return false
+	var d := Vector2(feet.x - float(ring.x), feet.z - float(ring.z)).length()
+	return absf(d - RING_R) <= RING_BAND and absf(feet.y - float(ring.y)) < 2.5
+
+func _ring_hurts(c: Ctx) -> void:
+	if on_ring(c.feet):
+		Events.emit_event("player_damage", {"amount": RING_DMG * c.dmul, "cause": "The Thornback's brambles tore you apart.", "from": Vector3(float(ring.x), float(ring.y), float(ring.z))})
+
+func _tick_ring(dt: float, c: Ctx) -> void:
+	if ring.is_empty():
+		return
+	ring.t = float(ring.t) - dt
+	if float(ring.t) <= 0.0:
+		ring = {}
+		return
+	ring.tick = float(ring.tick) + dt
+	if float(ring.tick) >= RING_TICK:
+		ring.tick = 0.0
+		if c.can_target:
+			_ring_hurts(c)
+	# the thorns: a ring of dark green and red-brown spikes, thinning as it withers
+	ring.fx = float(ring.fx) + dt
+	if float(ring.fx) >= 0.08:
+		ring.fx = 0.0
+		var n := 8 if float(ring.t) > 2.0 else 3
+		for i in n:
+			var a := randf() * TAU
+			var r := RING_R + (randf() - 0.5) * RING_BAND * 1.6
+			var col := Color(0.3, 0.46, 0.2) if randf() < 0.7 else Color(0.55, 0.24, 0.18)
+			manager.fx.add(Vector3(float(ring.x) + cos(a) * r, float(ring.y) + 0.05, float(ring.z) + sin(a) * r), Vector3(0, 1.6 + randf(), 0),
+				col, 0.45, 0.1, 2.0)
+
+## at half health the bark plates fall away (MobModel hides them like shorn wool)
+func _shed() -> void:
+	shed = true
+	sheared = true
+	manager.sfx("boom", body.pos, 0.9)
+	manager.fx.poof(body.pos + Vector3(0, 1.8, 0), Vector3(0.9, 0.5, 1.3), Color(0.4, 0.3, 0.2), 0.8, 30)
+	manager.fx.poof(body.pos + Vector3(0, 1.8, 0), Vector3(0.9, 0.5, 1.3), Color(0.32, 0.44, 0.2), 0.7, 12)
+	Events.emit_event("toast", {"text": "The Thornback sheds its bark: faster now, but every blow staggers it", "kind": "warn"})
+
+func save() -> Dictionary:
+	var d := super()
+	d.shed = shed
+	return d
+
+func restore(d: Dictionary) -> void:
+	super(d)
+	shed = bool(d.get("shed", false))
+	sheared = shed

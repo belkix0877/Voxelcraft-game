@@ -43,20 +43,25 @@ progression node listens to the same event and applies the world change once.
 **Old saves.** A world that already reached the Emberdeep or Skyreach keeps its portals and keys. The new
 ingredients only gate new crafts. A world with the Tyrant or Wyrm already beaten gets those world changes on load.
 
-### Thornback (mid game, new)
+### Thornback (mid game, new; first build on claude/duet-thornback)
 
-A huge boar armoured in bramble and bark, in a ring of standing stones in a meadow. One arena, three moves, all
-readable, gentler than the Knight's room-wide threats:
+A huge boar armoured in bark plates and bramble. One arena, readable moves, gentler than the Knight's room-wide
+threats:
 
-- **Gore charge:** it paws the ground twice (the tell), then charges. Dodge sideways; it skids and its flank
-  is open for 2 s.
-- **Bramble ring:** it stamps; thorny bushes sprout in a ring at a fixed distance. Stand inside the ring or
-  outside it, never on it. The bushes wither after 10 s.
-- **Shed:** at half health it sheds its bark plates. Faster, but every hit now staggers it.
+- **Gore:** close in, it drops its head (0.45 s, the tell), then tosses its tusks across a short arc. Step back.
+- **Gore charge:** from 6-22 blocks, it paws the ground twice (1 s, the tell), then charges. Stand still and it runs
+  you down. Step aside and it overshoots, skids and is winded for 2 s (blows land harder). A charge into a tree or
+  rock winds it at once.
+- **Bramble ring:** from 3-7 blocks it rears up (0.8 s), then stamps: thorns burst from the ground in a ring 4.5
+  blocks round where it stood, for 10 s. Stand inside the ring or outside it, never on it.
+- **Shed:** at half health it rears and its bark plates fall away. Faster, shorter tells, but every blow staggers it.
 
-Spawns once per world when you ring a village bell at Village tier with a "Thornback rumour" active, so the
-player chooses when. Drops: Thornhide (light armour that doesn't slow sprinting), bramble seeds (a hedge block
-that slows mobs).
+**Calling it (for now):** a Bramble Horn (5 bone, 1 leather, 1 string at a table), blown in the Overworld once the
+Barrow Knight has fallen; it bursts out of the undergrowth 8-14 blocks away. Once village tiers exist, the horn's
+recipe or the call moves behind the Village tier as planned (a "Thornback rumour" at the bell).
+**When it falls:** the meadow around it bursts into bloom (flowers and tall grass on open grass, nearest first).
+**Drops:** 2 Boar Tusks (for Thornhide gear, next), leather and pork. Thornhide (light armour that doesn't slow
+sprinting) and bramble seeds (a hedge that slows mobs) come in the next step.
 
 ### Mire Warden (late game, new)
 
