@@ -59,7 +59,7 @@ var big := 2.0                     # seconds until the next big move may start
 var pulse_cd := 5.0
 var grab_cd := 3.0
 var sweep_cd := 6.0
-var lure_cd := 9.0
+var lure_cd := 0.0                 # its first after the second tide comes as soon as it can
 var aim := Vector3.ZERO            # where the lunge comes down
 var held_hits := 0
 var wave := {}                     # the sweep's wave: {o: Vector2, d: Vector2, s, hit}
@@ -74,6 +74,7 @@ var _side_t := 0.0
 var _side := 1.0
 var _side_keep := 0.0             # it sticks to the side it chose for this long
 var _wall_t := 0.0
+var _inside_t := 0.0               # how long a block has been inside it
 var _pillar := -1                  # the pillar it is going round
 var _glow := 0.0
 var _lamp: OmniLight3D
@@ -155,6 +156,11 @@ func tick(dt: float, c: Ctx) -> void:
 	if light_t <= 0.0:
 		light_t = 0.4
 		refresh_light(c.world, c.daylight)
+	# a block built into it: it bursts out of it
+	_inside_t = _inside_t + dt if body.blocked_at(body.pos) else 0.0
+	if _inside_t > 0.25:
+		_inside_t = 0.0
+		_break_out(c)
 	big -= dt
 	pulse_cd -= dt
 	grab_cd -= dt
@@ -177,7 +183,7 @@ func tick(dt: float, c: Ctx) -> void:
 				_slam = false
 				_mode("slam")
 			elif c.can_target and not _choose(c, dist, wet, above):
-				var stop := 1.2 if wet else 2.2
+				var stop := 2.1 if wet else 2.2      # any nearer and you would look out from inside its head
 				if dist > stop:
 					move = _way(c, to, dt) * (SWIM if deep else speed)
 					walking = true
@@ -248,7 +254,7 @@ func tick(dt: float, c: Ctx) -> void:
 				_mode("reel")
 			else:
 				# it drags you down in front of it; your air goes twice as fast (once from being under, once here)
-				var at := body.pos + Vector3(sin(yaw) * 1.6, 0.3, cos(yaw) * 1.6)
+				var at := body.pos + Vector3(sin(yaw) * 2.4, 0.3, cos(yaw) * 2.4)
 				c.player.vel = ((at - c.feet) * 6.0).limit_length(7.0)
 				Events.emit_event("player_damage", {"amount": 0.0, "air": dt})
 		"reel":
@@ -295,6 +301,9 @@ func _choose(c: Ctx, dist: float, wet: bool, above: float) -> bool:
 	if watery and pulse_cd <= 0.0:
 		_mode("pulse_up")
 		manager.sfx("chime", lantern(), 0.9, {"pitch": 0.5})
+	elif depth() > 5.5 and lure_cd <= 0.0 and _lures() == 0:
+		_mode("lure_up")
+		manager.sfx("chime", lantern(), 0.8, {"pitch": 1.3})
 	elif wet and grab_cd <= 0.0 and depth() > 2.0 and _reach(c) < GRAB_RANGE:
 		_mode("grab_up")
 		manager.sfx("roar", body.pos, 0.4, {"pitch": 1.2})
@@ -308,9 +317,6 @@ func _choose(c: Ctx, dist: float, wet: bool, above: float) -> bool:
 	elif watery and sweep_cd <= 0.0 and dist > 3.0 and above < 2.0:
 		_mode("sweep_up")
 		manager.sfx("splash", body.pos, 0.8, {"pitch": 0.8})
-	elif depth() > 5.5 and lure_cd <= 0.0 and dist > 3.0 and _lures() == 0:
-		_mode("lure_up")
-		manager.sfx("chime", lantern(), 0.8, {"pitch": 1.3})
 	elif not watery and level and dist < SWIPE_START:
 		_mode("swipe_up")
 	else:
@@ -517,6 +523,17 @@ func _way(c: Ctx, to: Vector2, dt: float) -> Vector2:
 	else:
 		_stuck_t = 0.0
 	return fwd
+
+func _break_out(c: Ctx) -> void:
+	var cells: Array[Vector3i] = []
+	var b := body.aabb()
+	for y in range(floori(b.position.y + 0.01), floori(b.end.y - 0.01) + 1):
+		for z in range(floori(b.position.z), floori(b.end.z) + 1):
+			for x in range(floori(b.position.x), floori(b.end.x) + 1):
+				if not (arena.has("x") and Hollows.in_pillar(arena, x, z)):
+					cells.append(Vector3i(x, y, z))
+	if _break(c.world, cells) > 0:
+		manager.sfx("boom", body.pos, 0.5)
 
 ## breaks what you built in its way, as wide and tall as itself (never the hall's pillars); returns how many blocks
 func _shove(c: Ctx, fwd: Vector2) -> int:

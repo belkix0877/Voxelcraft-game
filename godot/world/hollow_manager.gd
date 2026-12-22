@@ -228,6 +228,11 @@ func _run(dt: float, p: Vector3) -> void:
 	if not is_instance_valid(boss) or out or (main.survival != null and main.survival.dead):
 		_reset()
 		return
+	# whatever happened to it, it fights in its hall
+	var bp: Vector3 = boss.body.pos
+	if Vector2(bp.x - int(h.x) - 0.5, bp.z - int(h.z) - 0.5).length() > Hollows.R + 1.5 or bp.y < int(h.y0) - 1.5 or bp.y > int(h.y0) + Hollows.CHAMBER_H:
+		boss.place(Vector3(int(h.x) + 0.5, int(h.y0) + 0.1, int(h.z) + 0.5))
+		boss.body.vel = Vector3.ZERO
 	# the tides: one at a time, each with its warning, however fast its health goes
 	if _tell >= 0.0:
 		_tell -= dt

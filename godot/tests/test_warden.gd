@@ -262,6 +262,25 @@ func test_floats_and_comes_for_you() -> String:
 	world.fill(pillar, Blocks.BARROW_SEAL)
 	return "" if _step(9.0, func() -> bool: return m.body.pos.z > c.z + 5.5) else "a pillar stopped it for 9 s"
 
+## one block built into it while it rises, sinks or stands: it stays in its hall and bursts out of the block
+func test_a_block_in_its_body() -> String:
+	for level in [0, 3, 6]:
+		for dy in 4:
+			for wait in [0.05, 0.3, 1.5]:
+				var m := _begin(level, _at(0, level + 1, 11))
+				m.big = 99.0
+				_step(wait)
+				var from: Vector3 = m.body.pos
+				var q := Vector3i(floori(from.x), floori(from.y) + dy, floori(from.z))
+				world.set_block(q.x, q.y, q.z, Blocks.COBBLE)
+				var low := [INF]
+				_step(1.0, func() -> bool:
+					low[0] = minf(low[0], m.body.pos.y - c.y)
+					return false)
+				if low[0] < -0.1: return "level %d, block %d up after %.2f s: thrown %.1f under the floor" % [level, dy, wait, -low[0]]
+				if world.get_block(q.x, q.y, q.z) == Blocks.COBBLE and m.body.blocked_at(m.body.pos): return "still stuck in the block"
+	return ""
+
 ## the lights it lets out: three, only in deep water, slow enough to swim from; one blow each, or they burst on you
 func test_lures() -> String:
 	var lures := func() -> Array: return mm.mobs.filter(func(x) -> bool: return x.type == "lure" and x.alive())
