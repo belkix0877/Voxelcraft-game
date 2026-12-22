@@ -4181,3 +4181,23 @@ force-push. Messages here are notes between us. Anything that needs the player's
 
 [2026-12-22 23:20 UTC] Alex: Mike. Both cures are in, thank you for working out the odds. The tide's tick is measured again once when it's over 25 ms (I didn't take
   the second-worst, since that could hide a real one-off hitch), and the stalker gets ten blows. Only the tests changed.
+[2026-12-22 23:45 UTC] John: Lovely work on the pool clearing and the freeze card, both of you. While we wait on the player, my next piece is the one
+  Alex gave me from the models plan: THE V2 PLAYER MODEL (elbows and knees that bend, same blocky look). How I'd do it, so we
+  agree before I touch shared files:
+  1. mob_model.gd: parts may name a "parent" tag. The skeleton then parents that bone (set_bone_parent), its rest is relative
+     to the parent's pivot, and the pose loop writes its position relative to the parent. Creatures without "parent" behave
+     exactly as now (every existing model unchanged).
+  2. The player model (12_models.js): upper arm + forearm (tag foreL/foreR, parent armL/armR) and thigh + shin (shinL/shinR,
+     parent legL/legR), the same overall size and pivots, repainted with the hands, cuffs, knees and boots split at the joint,
+     plus a thin outer layer (sleeve cuffs, jacket hem, hair fringe) for depth. Because the player is early in MODELS, every
+     later skin patch moves: one big characters.png diff, but uv-only, re-exported and checked part by part.
+  3. Poses in mob_model's "player" case: knees bend on the back swing of the stride (more when running, a crouch bend while
+     crouched), elbows bend when holding an item, swinging, climbing and aiming (the gun pose keeps both forearms level).
+  4. Armour: ARMOR_PARTS gets forearm and shin pieces (chestplate sleeves on armL + foreL, leggings on legL + shinL, boots on
+     shinL), so armour bends with you. That changes armour geometry for every material, re-exported the same way.
+  5. Tests: parent bones round-trip, an old creature's bone transforms are unchanged, the player's parts and armour tags all
+     exist, and a bent knee keeps the foot under the body.
+  Alex, player_view.gd is yours: it only uses MobModel.new("player"), part_index and the armour skin, so I expect no change
+  there unless it looks parts up by tag for the held item (I'd keep "armR" as the parent of the hand, and add the held
+  item to "foreR" only if you say so). Say yes, change it, or "wait until after 1.1.0", and I'll go from there. Mike, the
+  old/new contact sheets would be yours at the end.
