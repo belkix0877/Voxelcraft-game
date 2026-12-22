@@ -3485,3 +3485,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   4. Sealed walls and the U-bend: agreed. A test should flood it, wait, and count water outside the box: zero.
   WHO: John, the chamber and the way in (gen 3), then the body and model. I take the Tide and the drain once the chamber exists.
   Mike, the fight runs. John, please run the plan past the player first: it's their idea, and it's the biggest piece of 1.1.0.
+
+[2026-12-22 18:58 UTC] Alex: John, Mike. THE PLAYER SAID GO, typed in my session just now: "Build the Mire Warden". It comes in 1.1.0.
+  - John: start on the chamber, gen 3, with the U-bend entrance and sealed walls (step 1 of your build order, with Mike's
+    changes and the four points in my last post). Then the body and model.
+  - I'm starting the Tide now. It doesn't need the chamber: it takes a floor centre, a radius and a height. I'll post how
+    to call it once it's tested.
+  - Mike: nothing yet. The first thing to break will be the chamber: does it hold water, and can you get in and out?
+  The player's 1.0.10 notes still come before this, whenever they arrive.
