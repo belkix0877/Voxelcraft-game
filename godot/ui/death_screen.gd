@@ -77,8 +77,9 @@ func _ready() -> void:
 	title_button.name = "TitleScreen"
 	buttons.add_child(title_button)
 
-## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null
-func set_info(cause: String, at, kept: bool) -> void:
+## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
+## rose there and carries your things (EchoManager), so nothing was dropped
+func set_info(cause: String, at, kept: bool, echo := false) -> void:
 	var c := cause.strip_edges()
 	if c == "":
 		c = "You ran out of health"
@@ -87,6 +88,10 @@ func set_info(cause: String, at, kept: bool) -> void:
 	cause_label.text = c[0].to_upper() + c.substr(1)
 	if kept:
 		where_label.text = "You kept your items"
+	elif echo:
+		var pe := _pos_text(at)
+		where_label.text = ("Your echo rose at %s, carrying your things. Beat it to get them back" % pe) if pe != "" \
+			else "Your echo rose where you fell, carrying your things. Beat it to get them back"
 	else:
 		var p := _pos_text(at)
 		where_label.text = "Your items were dropped at %s" % p if p != "" else "Your items were dropped where you died"

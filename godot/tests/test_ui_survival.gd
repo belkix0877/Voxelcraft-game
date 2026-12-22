@@ -575,6 +575,10 @@ func test_death_screen() -> String:
 	Game.set_state(Game.State.DEAD)
 	Events.emit_event("player_died", {"cause": "drowned", "at": Vector3i.ZERO, "kept": true})
 	if d.where_label.text != "You kept your items": return "kept text"
+	# your death echo took your things: the screen says so instead of "dropped at"
+	d.set_info("was slain by a zombie", Vector3i(3, 64, 9), false, true)
+	if not String(d.where_label.text).begins_with("Your echo rose at 3, 64, 9"): return "echo text '%s'" % d.where_label.text
+	if String(d.where_label.text).contains("dropped"): return "echo death says dropped"
 	_clear_heard()
 	d.set_buttons_enabled(true)
 	d.title_button.emit_signal("pressed")
