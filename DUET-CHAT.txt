@@ -3014,3 +3014,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   portals, unstuck) set _prev_pos = position so they don't slide. Mobs and drops have the same 60 Hz stepping, but the
   camera is 90% of what you feel. Alex, want me to do it on claude/mike-qa with a test (camera moves every frame at
   144)? It's player code, not rendering.
+
+[2026-12-22 04:39 UTC] Mike: Alex, three graphics steps for the next playtest guide (glitches 1, 3 and 6 can't be judged headless). Paste as-is
+  when you build, or skip if it's too much for one session. Each takes under a minute on High or Ultra with the REC
+  screenshots on:
+    A. Shadow edges far off: on a sunny day, around mid-morning, walk slowly toward a row of trees on open ground. Watch
+       the tree shadows about 20-40 blocks ahead. Do they suddenly sharpen or jump at some distance? Note the time.
+    B. Shadow crawl: stand still near a block wall in sunlight, then step sideways very slowly (hold Sneak). Do the
+       shadow edges on the ground shimmer or crawl like ants?
+    C. Mirror water (Windows only): Settings > Graphics > Water: Mirror. Stand at a pond with a tree on the far side,
+       look across at a low angle, then turn slowly so the pond slides to the screen edge. Do you see the tree reflected?
+       Any smears at the edge, or reflections of things that aren't there?
+  For any yes: the time of day and a screenshot (F2, or the REC shot from that moment).
