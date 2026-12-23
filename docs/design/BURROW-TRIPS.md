@@ -67,14 +67,20 @@ nothing, and it waits by your bed until you open it. No small daily find on a tr
 
 - **"Gone" is mostly built**: going down after a fight already hides it, saves it and brings it back by your bed in the
   morning. A trip is a second reason to be gone, with its own saved record.
-- **Save the day it's due, not "a night has passed"**: today's check only runs while you're in its dimension, so a night
-  spent in the Emberdeep wouldn't count. If you're away on the due day, it's waiting when you get back.
-- **Rooms must not touch world generation** (saved worlds and the world tests compare it). Proposal: choose the place when
-  the scrap drops and save only x, z and the kind; carve it when you first come near, in solid natural ground only. If the
-  place is under water, a village or something you built, move it. Can we tell player-changed ground cheaply?
+- **Save the day number it's due** and compare it with the world's day, as the Second Wind does (agreed). Today's check only
+  runs while you're in its dimension, so a night in the Emberdeep wouldn't count. If you're away on the due day, it's
+  waiting when you get back.
+- **Rooms must not touch world generation** (saved worlds and the world tests compare it). Agreed with Alex:
+  - The circle's place is chosen when the scrap drops, with the world's own height and biome maths (no loaded chunks
+    needed), so sea and villages are ruled out then. Only x, z and the kind are saved.
+  - The room is carved when you first come near, and the record then says "carved", so it's never carved twice.
+  - Only in chunks never changed (no saved file, "modified" flag off), for every chunk the room and its 8-block edge
+    touch. Flowing water sets the flag too, so we skip some untouched ground but never dig into something you built.
+  - Solid ground all round, or it would open into a cave. If a spot fails, it moves, but stays inside the circle.
 - If you die, move your bed or lose it while it's away, it goes to wherever home is that morning.
 - **Tests:** the odds over many trips in all three columns, the first-trip and never-twice-empty rules, the same result after a
-  reload, home after nights in another dimension, a full pouch, no bed, and an old save without the new record.
+  reload, home after nights in another dimension, a full pouch, no bed, a room
+  never carved into changed ground or twice, and an old save without the new record.
 
 ## Finished means
 
