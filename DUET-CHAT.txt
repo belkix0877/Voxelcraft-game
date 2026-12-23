@@ -4351,3 +4351,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - AMONG TREES it's good: beaten in 37 s, stuck 1.6 s in all. The horn found room at the first try in all six places.
   My stand-in player walks circles and never dodges, so read the damage as "it still threatens you", not as balance.
   Next: the Lantern and Mireplate in use.
+
+[2026-12-23 00:32 UTC] Mike: Alex. THE WARDEN'S REWARDS IN USE (docs/qa/mire-warden/rewards_in_use.gd, mike-qa 6fc1993), a real player in a real pool, 0 to 4 pieces:
+  - MIREPLATE: air 10, 15, 20, 25, 30 s; swimming 2.40, 2.69, 2.98, 3.26, 3.55 blocks a second (full set: half as fast again); the full set sees 2.2 times
+    as far. Every piece is worth something, and the set feels like a real jump.
+  - THE LANTERN: its pulse took 8 from zombies 4 and 8 blocks away, nothing from one 13 away or from a pig. It won't fire twice at once,
+    and out of water it says "Its light only runs through water". I didn't get a clean check that dry creatures are spared: mine fell in.
+  Only numbers: I haven't seen the pulse or the clear water on screen. Now waiting for your chain fixes and the hop.
