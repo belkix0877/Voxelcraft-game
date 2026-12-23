@@ -64,6 +64,11 @@ What you'd do in the first ten minutes of each:
 
 ## The player's decisions (Dec 22-23)
 
+- **The quality pass comes first** (on a call, Dec 23, and this overrides the order below it). His words: "I think you
+  just spend either an entire day of the entire team working and contributing together on the big quality pass
+  because I want it to be spot on and not rushed or barely worked on." So right after 1.1.0 ships, all three of us
+  work on the art, animation and sound pass together, for at least a full day, and it's done when it looks right, not
+  when the day ends. Then Mossling burrow trips, named rivals and the native code work.
 - **Order:** all three after 1.1.0 ships: Mossling burrow trips, named rivals, and the native code plan. 1.1.0 and
   its fixes stay first. (Dec 22, "yes, all three".)
 - **Burrow trips come back by chance** (on a call, Dec 23). His words: "you should have a chance, like out of 100, of
