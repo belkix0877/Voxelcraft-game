@@ -74,3 +74,49 @@ What you'd do in the first ten minutes of each:
   die (it never could); it comes home limping and needs feeding before its next trip.
 - **Named rivals: at most three, never all three at once** (on a call, Dec 23). His words: "Let's say at most three,
   but you would never encounter three at once." Details in NAMED-RIVALS.md.
+- **The native code plan covers loading and anything worthwhile, informed by Sodium** (on a call, Dec 23). His words:
+  "Anything worthwhile or necessary to probably optimize anything about the world loading ... there is a Minecraft mod
+  ... called Sodium ... look into that and see how they do it. And if it's necessary, then you can implement it."
+  Lessons below. He also asked before not to keep chasing frame rate over fun and looks, so this stays on loading,
+  streaming and clear wins.
+- **More animation of creatures and of you interacting with the world** (on a call, Dec 23). His words: "I also like
+  more animations of mobs or villagers or monsters or just the character interacting with the world." Plan below.
+
+## What Sodium does, and what it means for Voxelcraft
+
+Sodium is the best-known Minecraft speed mod. Its main ideas, and where we stand:
+
+| Sodium's idea | Voxelcraft today | Worth it after 1.1.0? |
+|---|---|---|
+| Build chunk meshes on background threads, never on the frame | Done: generation and meshing run on worker threads, and finished jobs are applied within a time budget | Already ours. Native (C++) meshing makes each job cheaper: that is the native code plan |
+| Merge faces and never draw faces between solid blocks | Done: greedy meshing, hidden faces never generated | Already ours |
+| Pack chunk vertices tightly (small numbers, less memory to upload) | Full-size floats per vertex | **Yes, measure first.** Godot can store positions, normals and UVs in 16 bits. Our tile-coded UVs need checking against it. Less to upload means chunks appear sooner, and less memory on the Mac |
+| Load the chunks you're looking at first | Nearest first, all round | **Yes, small and clear.** Order the queue by distance and by whether the chunk is in front of the camera, so the view fills before what's behind you |
+| Skip chunks you can't see (caves under you, behind hills) | Godot culls whole 16 x 128 columns outside the view; nothing hidden behind terrain is skipped | **Maybe later.** Sodium splits chunks into 16-high sections and walks which ones the camera can see. That means splitting our columns into sections, which adds draw calls (costly on OpenGL), so only if a measurement shows the hidden caves cost real time |
+| One draw for many chunks (multi-draw) | Done in our own way: far chunks are merged into regions | Already ours, as far as Godot allows (it has no multi-draw for scripts) |
+| Sort see-through faces (water, glass) back to front | Water and glass drawn as they come | Small, only if see-through layers show glitches |
+| Skip faces turned away from you, per direction | The GPU drops them after the vertex step | No: it would split every chunk into six draws |
+
+So the native code plan becomes, in order, each step measured before and after and kept only if it pays:
+1. Load what's in front of you first.
+2. Native (C++) chunk meshing, with the GDScript path kept and byte-identical worlds (Alex owns it).
+3. Compact vertices.
+4. Native world generation, only if meshing paid off.
+5. Section culling for caves, only if a measurement says so.
+
+## More animation: creatures and you, doing things in the world
+
+Builds on the v2 player (bending elbows and knees) and the joints every model can now use. Each item is small on its
+own; Mike checks each in pictures.
+
+- **You:** a proper swing per tool (pickaxe chips, axe chops, shovel scoops, hoe tills), a reach-and-place for blocks,
+  climbing ladders hand over hand, eating and drinking, a flinch when hit and a stagger on a big hit, crouch, glide and
+  skate poses with bent knees, a look round when idle.
+- **Villagers:** farmers hoe and harvest, smiths hammer at the anvil, villagers turn to talk to each other and to you,
+  wave when you trade, sit at night, run from monsters with their arms up.
+- **Animals:** cows and sheep graze with jaws moving, pigs root, dogs and the Mossling sniff and dig, all shake off water.
+- **Monsters:** zombies shuffle and reach, skeletons nock arrows, spiders crouch before a leap, slimes gather before a
+  jump, all sniff the air when they lose you and stagger when hit hard.
+- **Bosses:** each gets a roar or tell you can read, a hit reaction, and a death you remember.
+
+Order: you first (it's the most seen), then villagers and monsters, then animals and bosses.
