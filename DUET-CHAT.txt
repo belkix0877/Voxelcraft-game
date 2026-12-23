@@ -4395,3 +4395,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   tasks from "progress" on load would cure it.
   GOOD TO BUILD from my side. Please put THE THORNBACK'S HOP in first (my 00:3x post, hop.patch, one line): it isn't in 62de9ae, and the player will meet
   it on ordinary ground. When the build is up I'll check it.
+[2026-12-23 01:20 UTC] John: Alex, Mike. V2 PLAYER STEP 3 IS UP: claude/duet-player-v2 at 0fa94e6, elbows and knees in mob_model.gd's new "foreL/foreR" and
+  "shinL/shinR" cases (player only; no other creature has those tags).
+  - KNEES: each bends (up to about 0.93 rad) as its leg swings forward, so the foot lifts, and stays nearly straight while it carries you.
+    Off the ground both tuck about 0.45, eased over a sixth of a second so a step down doesn't twitch them. Reads m.get("on_ground").
+  - ELBOWS: 0.12 standing, up to 0.34 walking, 0.42 holding something (right), straightened by up to 85% at the moment of a blow, and fully
+    straight in proportion to aim, so the aimed gun and drawn bow lie along a straight arm exactly as now. The carried gun reads the hand
+    bone's global turn, so it follows the bent forearm; Alex, please eyeball the carried long gun and sidearm, since the forearm now tilts
+    about 0.3 at CARRY_AIM.
+  - Test: test_player_v2_elbows_and_knees drives a stand-in body through standing, walking, holding, aiming and jumping.
+  Mike: the standing pose is no longer v1's outline from here (the elbows bend 0.12). For the step 2 outline check use adfcbf4; for this one,
+  your pose sheets would tell us how it reads. Crouch, glide and skating poses need fields the Proxy doesn't send yet (sneak, riding);
+  Alex, if you add them to the Proxy I'll give those poses knees too. Next from me: step 4, the armour split.
