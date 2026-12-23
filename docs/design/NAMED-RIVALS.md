@@ -49,6 +49,9 @@ over the trees.
 
 - Each time it kills you again it gains a **rank** (up to 3), a second and then a third trait, and a tougher look
   (a cracked helmet, glowing eyes). The toast and journal keep score: "Grim Rattle has bested you 3 times".
+- **Each rank adds one thing you can see coming,** not just more health and damage (Mike's rule for a fair rank 3):
+  a new move with a clear tell, like a skeleton that plants its feet and glows before a volley, a zombie that roars
+  before a charge, a spider that rears before a web shot. Traits that only add numbers are capped at one.
 - Its rank is capped by how far you've come: rank 2 needs the Barrow Knight beaten, rank 3 the Thornback. So a new
   player never meets a rank 3 monster on day two.
 - If you hurt it below a quarter of its health and it gets away (you run, or it flees out of range), it heals and
@@ -87,3 +90,21 @@ Size: medium. Steps 1 to 3 are the heart of it; 4 can come a little later.
 - Should a creature that runs from you badly hurt also become a rival, or only one that killed you?
 - Name tags always shown once you've seen the rival, or only when you're close?
 - Should bounties pay the village's usual trade goods, or something only rivals give?
+
+## Review notes against the code (Alex, Dec 23; proposals, not yet worked into the page above)
+
+- **Arrows:** carry the archer under a new key ("shooter"), never as "mob": Thornhide pricks whoever is in "mob", so it would
+  hurt an archer 15 blocks away. If the archer is already dead when the arrow lands: no rival.
+- **"player_died"** needs the killer; today it carries only the cause in words.
+- **The creature** is made from its record like the echo, so its save() must be empty, or it comes back twice. "Beaten" goes
+  by the record's id, not the type.
+- **The lair:** save only x and z; the ground there isn't loaded when you die. Find the height when you first come near.
+- **Near home:** don't forbid births within 24 blocks of bed or spawn, since that rules out most first-night deaths, the very
+  story in the pitch. Keep the lair 60+ blocks from both instead.
+- **Epithets:** try the rare ones first (rain, 12+ blocks, low health, cave), then the trait, and night last, or nearly every
+  rival is "of the Long Dark".
+- **Stalkers** live only in the Skyreach: leave them out of the first version.
+- **Notice Board:** crafted or sold by a villager, never part of world generation (saved worlds must not change).
+- **Fleeing hurt:** common monsters have no such behaviour today. Leave it out of the first version.
+- **First version:** zombie, skeleton, spider, slime; name, epithet, scar, one trait, ranks, journal page, trophy. Board and
+  bounties second.
