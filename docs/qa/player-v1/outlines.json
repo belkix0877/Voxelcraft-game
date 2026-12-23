@@ -1,0 +1,864 @@
+{
+ "blocks_per_pixel": 0.00866666666666667,
+ "cell": [
+  220,
+  300
+ ],
+ "poses": {
+  "aim down / back": {
+   "box": [
+    58,
+    50,
+    159,
+    259
+   ],
+   "cell": [
+    2420,
+    300
+   ],
+   "pixels": 12985,
+   "tall": 1.82,
+   "wide": 0.884
+  },
+  "aim down / front": {
+   "box": [
+    60,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    1980,
+    300
+   ],
+   "pixels": 12985,
+   "tall": 1.82,
+   "wide": 0.884
+  },
+  "aim down / side": {
+   "box": [
+    0,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    2200,
+    300
+   ],
+   "pixels": 9076,
+   "tall": 1.82,
+   "wide": 1.187
+  },
+  "aim repeater / back": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    1100,
+    300
+   ],
+   "pixels": 11640,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "aim repeater / front": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    660,
+    300
+   ],
+   "pixels": 11640,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "aim repeater / side": {
+   "box": [
+    0,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    880,
+    300
+   ],
+   "pixels": 8707,
+   "tall": 1.82,
+   "wide": 1.187
+  },
+  "aim sidearm / back": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    3080,
+    300
+   ],
+   "pixels": 11605,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "aim sidearm / front": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    2640,
+    300
+   ],
+   "pixels": 11605,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "aim sidearm / side": {
+   "box": [
+    22,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    2860,
+    300
+   ],
+   "pixels": 8287,
+   "tall": 1.82,
+   "wide": 0.997
+  },
+  "aim up / back": {
+   "box": [
+    58,
+    27,
+    159,
+    259
+   ],
+   "cell": [
+    1760,
+    300
+   ],
+   "pixels": 12963,
+   "tall": 2.019,
+   "wide": 0.884
+  },
+  "aim up / front": {
+   "box": [
+    60,
+    27,
+    161,
+    259
+   ],
+   "cell": [
+    1320,
+    300
+   ],
+   "pixels": 12963,
+   "tall": 2.019,
+   "wide": 0.884
+  },
+  "aim up / side": {
+   "box": [
+    3,
+    27,
+    136,
+    259
+   ],
+   "cell": [
+    1540,
+    300
+   ],
+   "pixels": 8768,
+   "tall": 2.019,
+   "wide": 1.161
+  },
+  "carry repeater / back": {
+   "box": [
+    60,
+    50,
+    174,
+    259
+   ],
+   "cell": [
+    440,
+    300
+   ],
+   "pixels": 14051,
+   "tall": 1.82,
+   "wide": 0.997
+  },
+  "carry repeater / front": {
+   "box": [
+    45,
+    50,
+    159,
+    259
+   ],
+   "cell": [
+    0,
+    300
+   ],
+   "pixels": 14051,
+   "tall": 1.82,
+   "wide": 0.997
+  },
+  "carry repeater / side": {
+   "box": [
+    14,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    220,
+    300
+   ],
+   "pixels": 9061,
+   "tall": 1.82,
+   "wide": 1.066
+  },
+  "draw bow / back": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    440,
+    600
+   ],
+   "pixels": 11755,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "draw bow / front": {
+   "box": [
+    61,
+    50,
+    158,
+    259
+   ],
+   "cell": [
+    0,
+    600
+   ],
+   "pixels": 11755,
+   "tall": 1.82,
+   "wide": 0.849
+  },
+  "draw bow / side": {
+   "box": [
+    3,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    220,
+    600
+   ],
+   "pixels": 9357,
+   "tall": 1.82,
+   "wide": 1.161
+  },
+  "iron / back": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    2420,
+    600
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "iron / front": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    1980,
+    600
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "iron / side": {
+   "box": [
+    81,
+    47,
+    138,
+    261
+   ],
+   "cell": [
+    2200,
+    600
+   ],
+   "pixels": 8060,
+   "tall": 1.863,
+   "wide": 0.503
+  },
+  "iron stride / back": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    3080,
+    600
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "iron stride / front": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    2640,
+    600
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "iron stride / side": {
+   "box": [
+    41,
+    47,
+    178,
+    246
+   ],
+   "cell": [
+    2860,
+    600
+   ],
+   "pixels": 12273,
+   "tall": 1.733,
+   "wide": 1.196
+  },
+  "leather / back": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    1100,
+    600
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "leather / front": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    660,
+    600
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "leather / side": {
+   "box": [
+    81,
+    47,
+    138,
+    261
+   ],
+   "cell": [
+    880,
+    600
+   ],
+   "pixels": 8060,
+   "tall": 1.863,
+   "wide": 0.503
+  },
+  "leather stride / back": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    1760,
+    600
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "leather stride / front": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    1320,
+    600
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "leather stride / side": {
+   "box": [
+    41,
+    47,
+    178,
+    246
+   ],
+   "cell": [
+    1540,
+    600
+   ],
+   "pixels": 12273,
+   "tall": 1.733,
+   "wide": 1.196
+  },
+  "mireplate / back": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    1760,
+    900
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "mireplate / front": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    1320,
+    900
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "mireplate / side": {
+   "box": [
+    81,
+    47,
+    138,
+    261
+   ],
+   "cell": [
+    1540,
+    900
+   ],
+   "pixels": 8060,
+   "tall": 1.863,
+   "wide": 0.503
+  },
+  "mireplate stride / back": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    2420,
+    900
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "mireplate stride / front": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    1980,
+    900
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "mireplate stride / side": {
+   "box": [
+    41,
+    47,
+    178,
+    246
+   ],
+   "cell": [
+    2200,
+    900
+   ],
+   "pixels": 12273,
+   "tall": 1.733,
+   "wide": 1.196
+  },
+  "pickaxe / back": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    2420,
+    0
+   ],
+   "pixels": 14332,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "pickaxe / front": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    1980,
+    0
+   ],
+   "pixels": 14332,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "pickaxe / side": {
+   "box": [
+    70,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    2200,
+    0
+   ],
+   "pixels": 8392,
+   "tall": 1.82,
+   "wide": 0.581
+  },
+  "stand / back": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    440,
+    0
+   ],
+   "pixels": 14038,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "stand / front": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    0,
+    0
+   ],
+   "pixels": 14038,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "stand / side": {
+   "box": [
+    83,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    220,
+    0
+   ],
+   "pixels": 6876,
+   "tall": 1.82,
+   "wide": 0.468
+  },
+  "stride / back": {
+   "box": [
+    58,
+    50,
+    161,
+    243
+   ],
+   "cell": [
+    1100,
+    0
+   ],
+   "pixels": 13152,
+   "tall": 1.681,
+   "wide": 0.901
+  },
+  "stride / front": {
+   "box": [
+    58,
+    50,
+    161,
+    243
+   ],
+   "cell": [
+    660,
+    0
+   ],
+   "pixels": 13152,
+   "tall": 1.681,
+   "wide": 0.901
+  },
+  "stride / side": {
+   "box": [
+    44,
+    50,
+    175,
+    243
+   ],
+   "cell": [
+    880,
+    0
+   ],
+   "pixels": 10845,
+   "tall": 1.681,
+   "wide": 1.144
+  },
+  "stride back / back": {
+   "box": [
+    58,
+    50,
+    161,
+    243
+   ],
+   "cell": [
+    1760,
+    0
+   ],
+   "pixels": 13152,
+   "tall": 1.681,
+   "wide": 0.901
+  },
+  "stride back / front": {
+   "box": [
+    58,
+    50,
+    161,
+    243
+   ],
+   "cell": [
+    1320,
+    0
+   ],
+   "pixels": 13152,
+   "tall": 1.681,
+   "wide": 0.901
+  },
+  "stride back / side": {
+   "box": [
+    44,
+    50,
+    175,
+    243
+   ],
+   "cell": [
+    1540,
+    0
+   ],
+   "pixels": 10845,
+   "tall": 1.681,
+   "wide": 1.144
+  },
+  "swing / back": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    3080,
+    0
+   ],
+   "pixels": 13033,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "swing / front": {
+   "box": [
+    58,
+    50,
+    161,
+    259
+   ],
+   "cell": [
+    2640,
+    0
+   ],
+   "pixels": 13033,
+   "tall": 1.82,
+   "wide": 0.901
+  },
+  "swing / side": {
+   "box": [
+    0,
+    50,
+    136,
+    259
+   ],
+   "cell": [
+    2860,
+    0
+   ],
+   "pixels": 9235,
+   "tall": 1.82,
+   "wide": 1.187
+  },
+  "thornhide / back": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    440,
+    900
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "thornhide / front": {
+   "box": [
+    58,
+    47,
+    161,
+    261
+   ],
+   "cell": [
+    0,
+    900
+   ],
+   "pixels": 15502,
+   "tall": 1.863,
+   "wide": 0.901
+  },
+  "thornhide / side": {
+   "box": [
+    81,
+    47,
+    138,
+    261
+   ],
+   "cell": [
+    220,
+    900
+   ],
+   "pixels": 8060,
+   "tall": 1.863,
+   "wide": 0.503
+  },
+  "thornhide stride / back": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    1100,
+    900
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "thornhide stride / front": {
+   "box": [
+    58,
+    47,
+    161,
+    247
+   ],
+   "cell": [
+    660,
+    900
+   ],
+   "pixels": 14790,
+   "tall": 1.742,
+   "wide": 0.901
+  },
+  "thornhide stride / side": {
+   "box": [
+    41,
+    47,
+    178,
+    246
+   ],
+   "cell": [
+    880,
+    900
+   ],
+   "pixels": 12273,
+   "tall": 1.733,
+   "wide": 1.196
+  }
+ }
+}
