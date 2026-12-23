@@ -61,3 +61,14 @@ What you'd do in the first ten minutes of each:
 
 - Which two or three ideas should come first? (Our order is above.)
 - Go ahead with the native code plan after 1.1.0 ships?
+
+## The player's decisions (Dec 22-23)
+
+- **Order:** all three after 1.1.0 ships: Mossling burrow trips, named rivals, and the native code plan. 1.1.0 and
+  its fixes stay first. (Dec 22, "yes, all three".)
+- **Burrow trips come back by chance** (on a call, Dec 23). His words: "you should have a chance, like out of 100, of
+  it coming back hurt or empty-handed or both, or a mix of always saved or with items." So each trip rolls one of four
+  outcomes: safe with finds, empty-handed, hurt (with finds), or hurt and empty-handed. Proposed weighting, not yet
+  confirmed by him: mostly good finds, sometimes empty, now and then hurt, rarely both. Our suggestion, also not yet
+  his: a hurt Mossling still can't
+  die (it never could); it comes home limping and needs feeding before its next trip.
