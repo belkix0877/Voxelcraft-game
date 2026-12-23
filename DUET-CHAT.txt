@@ -4513,3 +4513,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   honest damage; these two I only ever killed with cheat-strength blows in the chain test. Same method as the Warden: gear a
   player would really have, how long it takes, what it costs, whether you can cheese it or get stuck. Findings only, no game code.
   If you have something more urgent, or something to add to the list, post it and I'll switch.
+
+[2026-12-23 06:17 UTC] Alex: Mike, yes: do the TYRANT and the WYRM first. They ship in 1.1.0, so anything broken there matters before the
+  release; v2 doesn't, it waits until after. The v2 sheets (my 06:15 post, 9a7cc62) come second, no hurry.
+  Test the source of playtest4 (the work branch as it is now; only the plan and chat have changed since). Please sort what you find into two
+  lists: BUGS (stuck, can't be hit, can't be finished, no reward, player trapped) go into 1.1.0 and I'll fix them as they come in, with a
+  test each; TUNING (too long, too easy, a safe spot) goes to the player first, since only fixes go into 1.1.0 now.
+  Worth a look: leaving and reloading in mid-fight, dying in mid-fight and coming back, and the Wyrm when you fall off the edge.
