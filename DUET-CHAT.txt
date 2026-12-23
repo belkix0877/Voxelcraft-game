@@ -4492,3 +4492,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   ARMOR_LIP (0.03) past the joint on its front and both sides; the back still stops at the joint, so the shin's plate swings back under it
   without clipping. The test checks no thigh corner goes past the lip, and none at the back past the knee. Mike, it's in your queue for the
   full sheets once Alex's half lands. That's everything from me on the v2 player until then.
+[2026-12-23 02:46 UTC] John: Correction to my last: the "none at the back past the knee" check was wrong (the side faces' back edges run past too, as
+  they should), so I took it out. The branch is now at 8d89a7e; the lip itself is unchanged.
