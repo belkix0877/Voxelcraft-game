@@ -159,7 +159,7 @@ func _build_first_person() -> void:
 	_arm_mat = _material(load(MobModel.SKIN_PATH))
 	_item_mat = _material(load("res://assets/textures/atlas.png"))
 	_fp_arm = MeshInstance3D.new()
-	_fp_arm.mesh = arm_mesh(MobModel.characters().geo.player)
+	_fp_arm.mesh = arm_mesh(MobModel.characters().geo[MobModel.source_model("player")])
 	_fp_arm.material_override = _arm_mat
 	_fp_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_arm.scale = Vector3.ONE * ARM_SCALE
@@ -303,7 +303,7 @@ func _build_body() -> void:
 	_armor_mesh.material_override = _body.mat
 	_body.skel.add_child(_armor_mesh)
 	_armor_mesh.skeleton = NodePath("..")
-	_armor_mesh.skin = MobModel._model("player").skin
+	_armor_mesh.skin = _body.mesh_instance.skin
 	# the held item rides on the right hand
 	_tp_hand = _body.add_hand()
 	_tp_item = MeshInstance3D.new()

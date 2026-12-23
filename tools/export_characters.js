@@ -23,7 +23,11 @@ vm.runInContext(faces + '\nObject.assign(globalThis, { FACES, FACE_UV });\ngloba
 vm.runInContext(js('12_models.js'), ctx);
 const r = vm.runInContext(`(() => { const S = buildSkins();
   const plainJ = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'function' ? undefined : v instanceof Float32Array || v instanceof Uint32Array ? Array.from(v) : v)));
-  return plainJ({ size: SKIN_SIZE, models: MODELS, geo: S.geo, armor: S.armor, look: PLAYER_LOOK }); })()`, ctx);
+  return plainJ({ size: SKIN_SIZE, models: MODELS, geo: S.geo, armor: S.armor, look: PLAYER_LOOK, used: skinUsed() }); })()`, ctx);
+// a patch painted past the bottom of the skin would wrap into the wrong texels (or none): refuse to write it
+if (r.used > r.size) { console.error('the skin overflows: ' + r.used + ' of ' + r.size + ' rows used'); process.exit(1); }
+console.log('skin rows used: ' + r.used + ' of ' + r.size);
+delete r.used;
 fs.writeFileSync(jsonOut, JSON.stringify(r));
 // PNG (RGBA, filter 0)
 const img = lastImg, W = img.width, H = img.height, raw = Buffer.alloc((W * 4 + 1) * H);

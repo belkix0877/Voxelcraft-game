@@ -718,6 +718,32 @@ Object.assign(P, {
   },
 });
 const LATER_ARMOR = [5];   // Mireplate: painted after LATER_MODELS, last of all
+
+// ── the player, v2 (Godot only; painted after everything above, so no older patch moves) ──
+// The same body with jointed limbs: each arm is an upper arm and a forearm that hangs off it at the elbow, each leg
+// a thigh and a shin that hangs off it at the knee. Straight, the outline is v1's exactly: the lower piece reaches a
+// little up inside the upper one (and is a hair thinner there), so a bent joint shows no gap. The head and torso
+// reuse v1's patches. Godot builds "player" from geo.player_v2 when it has it (MobModel.use_player_v2).
+// painters for part of a limb: the v1 painter, with the limb's height mapped to the piece's share of it
+const limbSpan = (fn, a, b) => (f, nx, ny, nz, px, py, W, H) => fn(f, nx, a + (b - a) * ny, nz, px, py, W, H);
+const ARM_TOP = 0.04, ARM_BOT = -0.62, ELBOW = -0.29, LEG_TOP = 0, LEG_BOT = -0.7, KNEE = -0.35, TUCK = 0.03, INSET = 0.004;
+Object.assign(P, {
+  // ny over the whole v1 limb box (0 at its bottom, 1 at its top) for each piece
+  pArmUpper: limbSpan(P.pArm, (ELBOW - ARM_BOT) / (ARM_TOP - ARM_BOT), 1),
+  pArmFore: limbSpan(P.pArm, 0, (ELBOW + TUCK - ARM_BOT) / (ARM_TOP - ARM_BOT)),
+  pLegThigh: limbSpan(P.pLeg, (KNEE - LEG_BOT) / (LEG_TOP - LEG_BOT), 1),
+  pLegShin: limbSpan(P.pLeg, 0, (KNEE + TUCK - LEG_BOT) / (LEG_TOP - LEG_BOT)),
+});
+const PLAYER_V2_LIMBS = [
+  { pivot: [0.11, 0.7, 0], tag: 'legL', boxes: [[-0.105, KNEE, -0.105, 0.105, LEG_TOP, 0.105, 'pLegThigh']] },
+  { pivot: [0.11, 0.7 + KNEE, 0], tag: 'shinL', parent: 'legL', boxes: [[-0.105 + INSET, LEG_BOT - KNEE, -0.105 + INSET, 0.105 - INSET, TUCK, 0.105 - INSET, 'pLegShin']] },
+  { pivot: [-0.11, 0.7, 0], tag: 'legR', boxes: [[-0.105, KNEE, -0.105, 0.105, LEG_TOP, 0.105, 'pLegThigh']] },
+  { pivot: [-0.11, 0.7 + KNEE, 0], tag: 'shinR', parent: 'legR', boxes: [[-0.105 + INSET, LEG_BOT - KNEE, -0.105 + INSET, 0.105 - INSET, TUCK, 0.105 - INSET, 'pLegShin']] },
+  { pivot: [0.32, 1.3, 0], tag: 'armL', boxes: [[-0.1, ELBOW, -0.1, 0.1, ARM_TOP, 0.1, 'pArmUpper']] },
+  { pivot: [0.32, 1.3 + ELBOW, 0], tag: 'foreL', parent: 'armL', boxes: [[-0.1 + INSET, ARM_BOT - ELBOW, -0.1 + INSET, 0.1 - INSET, TUCK, 0.1 - INSET, 'pArmFore']] },
+  { pivot: [-0.32, 1.3, 0], tag: 'armR', boxes: [[-0.1, ELBOW, -0.1, 0.1, ARM_TOP, 0.1, 'pArmUpper']] },
+  { pivot: [-0.32, 1.3 + ELBOW, 0], tag: 'foreR', parent: 'armR', boxes: [[-0.1 + INSET, ARM_BOT - ELBOW, -0.1 + INSET, 0.1 - INSET, TUCK, 0.1 - INSET, 'pArmFore']] },
+];
 const LATER_MODELS = {
   // facing +z; knuckles near the ground, about 3.6 to the top of the hump
   warden: [
@@ -739,6 +765,7 @@ const LATER_MODELS = {
 
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
+let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
 function buildSkins() {
   if (SKINS) return SKINS;
   const cv = document.createElement('canvas'); cv.width = cv.height = SKIN_SIZE;
@@ -801,6 +828,14 @@ function buildSkins() {
   for (const mat of LATER_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
+  // the v2 player: v1's legs, then the jointed limbs (painted here, last), then v1's torso and head, in v1's order
+  // so every part keeps its place in the list; a child always comes after its parent
+  const limb = (p) => { const g = geoNew(); for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]]));
+    return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side, parent: p.parent }; };
+  const v2 = Object.fromEntries(PLAYER_V2_LIMBS.map((p) => [p.tag, limb(p)]));
+  const v1 = Object.fromEntries(geo.player.map((p) => [p.tag, p]));
+  geo.player_v2 = [v2.legL, v2.shinL, v2.legR, v2.shinR, v1.torso, v1.head, v2.armL, v2.foreL, v2.armR, v2.foreR];
+  SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }
@@ -916,5 +951,5 @@ function poseModel(type, parts, e, A) {
   return out;
 }
 
-Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE });
+Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, skinUsed: () => SKIN_USED });
 });

@@ -45,7 +45,7 @@ func _init() -> void:
 	_armor.material_override = body.mat
 	body.skel.add_child(_armor)
 	_armor.skeleton = NodePath("..")
-	_armor.skin = MobModel._model("player").skin
+	_armor.skin = body.mesh_instance.skin
 	_hand = body.add_hand()
 	_item_mat = PlayerView.item_material()
 	_gun_mat = GunModel.flat_material()

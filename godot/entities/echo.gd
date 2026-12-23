@@ -84,7 +84,7 @@ func _dress() -> void:
 		_armor_mesh.material_override = model.mat
 		model.skel.add_child(_armor_mesh)
 		_armor_mesh.skeleton = NodePath("..")
-		_armor_mesh.skin = MobModel._model("player").skin
+		_armor_mesh.skin = model.mesh_instance.skin
 	_armor_mesh.mesh = MobModel.armor_mesh(model, armor_ids)
 	if _held == null:
 		_held = MeshInstance3D.new()
