@@ -328,6 +328,11 @@ func _count_held() -> void:
 				"collect":
 					if inv != null:
 						have = carried(inv, ids_of(t.get("item", "")))
+				"boss":       # beaten before the journal asked for it (an older version): the world remembers
+					var type := String(t.get("type", ""))
+					for rec in ["progress", "bosses"]:
+						if bool((Game.world_info.get(rec, {}) as Dictionary).get(type, false)):
+							have = 1
 				"waypoint":
 					if nav != null and nav.get("waypoints") != null:
 						have = nav.waypoints.list.size()

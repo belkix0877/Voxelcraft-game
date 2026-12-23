@@ -127,6 +127,18 @@ func test_the_way_down_is_told_step_by_step() -> String:
 	Game.world_info = keep
 	return bad
 
+## a boss that fell under a version whose journal didn't ask for it counts all the same
+func test_bosses_beaten_before_count() -> String:
+	var keep := Game.world_info
+	Game.world_info = {"gen": 3, "progress": {"thornback": true}}
+	var j := _make()
+	for id in ["bl_find", "bl_crypts", "bl_knight", "bl_horn"]: j.done[id] = true
+	j.check()
+	var bad := "" if j.status("bl_thornback") == "done" and j.status("bl_hollow") == "active" else "thornback %s, hollow %s" % [j.status("bl_thornback"), j.status("bl_hollow")]
+	j.free()
+	Game.world_info = keep
+	return bad
+
 func test_item_keys() -> String:
 	if _id("COAL") != int(Data.item_ids.COAL): return "item key"
 	if _id("TORCH") != Blocks.TORCH: return "block key"

@@ -16,6 +16,8 @@ NEW IN 1.1.0
 - The inventory shows a live 3D you, wearing your armour. Drag to turn it.
 - Map pins with eight pictures and eight colours.
 - Better third person (F5): guns carried across the body, and a crosshair that shows what you'd really hit.
+- The Field Journal leads you from boss to boss, and the last one to fall gets a last word.
+- Changing graphics settings shows a card while your graphics card gets ready, instead of freezing.
 - Crouch is on Ctrl too (Option on a Mac), beside C.
 - Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
   line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
