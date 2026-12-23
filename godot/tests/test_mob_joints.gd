@@ -144,3 +144,51 @@ func test_existing_models_unchanged() -> String:
 		if err != "": break
 	_cleanup()
 	return err
+
+## the player's v2 body: jointed arms and legs, every joint hanging off the right part, and straight it fills exactly
+## the space v1 did (per limb and overall), with the hand half an arm down from the shoulder
+func test_player_v2_unbent_matches_v1() -> String:
+	if not MobModel.has_model("player_v2"): return "characters.json has no player_v2"
+	if MobModel.source_model("player") != "player_v2": return "the player isn't built from player_v2"
+	var v2 := MobModel.new("player")
+	var want_parent := {"shinL": "legL", "shinR": "legR", "foreL": "armL", "foreR": "armR"}
+	var err := ""
+	for child in want_parent:
+		var c := v2.part_index(child)
+		var pa := v2.part_index(want_parent[child])
+		if c < 0 or pa < 0: err = "player v2 has no %s or %s" % [child, want_parent[child]]
+		elif v2.skel.get_bone_parent(c) != pa: err = "%s doesn't hang off %s" % [child, want_parent[child]]
+		if err != "": break
+	if err == "" and not v2.hand_offset().is_equal_approx(Vector3(0, -0.29, 0)): err = "the hand is %s from the shoulder" % v2.hand_offset()
+	v2.free()
+	if err != "": return err
+	var geo: Dictionary = MobModel.characters().geo
+	var v1_box := {}
+	for p: Dictionary in geo.player:
+		v1_box[p.tag] = _bounds([p])
+	for tag in ["legL", "legR", "armL", "armR"]:
+		var group := []
+		for p: Dictionary in geo.player_v2:
+			if p.tag == tag or String(p.get("parent", "")) == tag:
+				group.append(p)
+		var b := _bounds(group)
+		if not b.position.is_equal_approx(v1_box[tag].position) or not b.size.is_equal_approx(v1_box[tag].size):
+			return "straight, the v2 %s spans %s, v1's %s" % [tag, b, v1_box[tag]]
+	var all1 := _bounds(geo.player)
+	var all2 := _bounds(geo.player_v2)
+	if not all1.position.is_equal_approx(all2.position) or not all1.size.is_equal_approx(all2.size):
+		return "the whole v2 body spans %s, v1 %s" % [all2, all1]
+	return ""
+
+## the space a set of parts takes (their boxes placed at their pivots)
+static func _bounds(list: Array) -> AABB:
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for p: Dictionary in list:
+		var pv := Vector3(float(p.pivot[0]), float(p.pivot[1]), float(p.pivot[2]))
+		var pos: Array = p.geo.pos
+		for i in range(0, pos.size(), 3):
+			var v := pv + Vector3(float(pos[i]), float(pos[i + 1]), float(pos[i + 2]))
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return AABB(lo, hi - lo)

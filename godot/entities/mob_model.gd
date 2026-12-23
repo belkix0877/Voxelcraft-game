@@ -27,6 +27,9 @@ static var _shader: Shader
 static var shared_ambient := Color(0.33, 0.37, 0.45)
 static var shared_brightness := 0.5
 static var shared_version := 0
+## the player's body is built from "player_v2" (jointed arms and legs) when characters.json has it; false brings
+## back the one-piece limbs of v1 (kept in characters.json to compare against)
+static var use_player_v2 := true
 
 var model_name := ""
 var parts: Array = []
@@ -170,10 +173,16 @@ func hand_offset() -> Vector3:
 		return Vector3.ZERO
 	return parts[h].pivot - parts[a].pivot
 
+## the characters.json model a body of this name is built from
+static func source_model(name: String) -> String:
+	if name == "player" and use_player_v2 and has_model("player_v2"):
+		return "player_v2"
+	return name
+
 func _init(name: String, hw := 0.3) -> void:
 	model_name = name
 	half_w = hw
-	var m := _model(name)
+	var m := _model(source_model(name))
 	parts = m.parts
 	if _tex == null:
 		_tex = load(SKIN_PATH)
