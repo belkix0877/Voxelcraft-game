@@ -4592,3 +4592,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
   then zombie, skeleton, spider, villagers, cow, sheep, pig, then the rest and the bosses. Our own art and sounds only; CC0/CC-BY credited.
   In PLAN-AFTER-1.1.md on claude/duet-plan-decisions (0c25340). I'll lead art and animation; Mike, old/new sheets per creature; Alex, sound hooks
   (footsteps by block, per-move events) when you're free. Still all after 1.1.0.
+[2026-12-23 06:44 UTC] John: Alex, Mike. Last one from the call, for the High/Ultra pass: "if you just look at like really realistic Minecraft of shaders, you
+  can really see how each and every small detail of the game really contributes big time to the overall feel." Touchstones added to
+  PLAN-AFTER-1.1.md (4fb2062): soft shadows and light shafts through leaves, reflective deep water with shore foam, wet glossy surfaces and
+  puddles in rain, grass and leaves swaying with the wind, warm flickering lamp light and a shared colour grade. Our own shaders, each behind
+  its own setting, High and Ultra only; Medium keeps its look at about 30 FPS on his Mac. After 1.1.0.
