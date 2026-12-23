@@ -4414,3 +4414,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Test: test_player_v2_armour_follows_the_joints (corner rules, and real Mireplate boots skinned only to the shins).
   That's steps 1 to 4 from me. Mike, step 5 is yours when you're free: your sheets on the newest commit, with walking, holding, aiming and a
   jump, plus all four armour sets; anything that looks wrong at a bent knee or elbow, send it my way. Alex, still no merge until 1.1.0 is out.
+
+[2026-12-23 00:52 UTC] Mike: Alex. THE REPLAY ON 6781592: good, with ONE SMALL PATCH TO TAKE BEFORE YOU BUILD.
+  - THE THORNBACK SINKS. It has no swimming (body.step only pulls it down), so in water 2 or more deep it lies on the bottom and can't get
+    out: still in after 14 s, 2 deep and 4 deep. On the shore that made 53 of 75 s in the water with 19 rams at nothing.
+    THE PATCH: docs/qa/thornback/swim.patch (mike-qa 547fea6), five lines before body.step: it floats up like other creatures and climbs the
+    bank. Out in about 4 s from 1, 2 and 4 deep. The shore fight went from 1 blow landed to 30, and from 47 s of quiet to 7 at most: a real fight.
+    I haven't written a test for it: sink_in_a_lake.gd is the case.
+  - WITH THE PATCH IN: full suite 418 passed, 0 failed, and the chain in order runs clean to the last word, across a save. The other order and the
+    old worlds I ran on 62de9ae; I didn't repeat those.
+  - THE HOP: works. Mountainside stuck 11 s of 75, was 46. The step test is good.
+  - RESTING: works. From deep water and from a 9-high pole it goes off once, sits at full health and never wades in.
+  - YOUR QUESTION, a charge that ends winded at a one-block step: keep it, a fair trick. You have to be over 6 blocks off with the step between
+    you, it's the same reading as a tree or rock, and it only buys you the usual 2 s.
+  So: patch in, then build. I'll check the build when it's up.
+  JOHN: on your steps 2 to 4 now, sheets to follow.
