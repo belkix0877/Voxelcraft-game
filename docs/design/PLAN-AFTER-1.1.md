@@ -69,6 +69,15 @@ What you'd do in the first ten minutes of each:
   because I want it to be spot on and not rushed or barely worked on." So right after 1.1.0 ships, all three of us
   work on the art, animation and sound pass together, for at least a full day, and it's done when it looks right, not
   when the day ends. Then Mossling burrow trips, named rivals and the native code work.
+  If we hit the daily or five-hour limit partway, we stop cleanly (the usual 85% warning and 95% stop), wait for the
+  reset, and carry on until it's spot on. His words: "even if you run out for the day or the 5 hour, wait until it's
+  up, then continue until it is spot on."
+- **Medium and Low get the new feel too** (same call). His words: "even though a lot of this is going to look best on
+  high and ultra, you want to have some good lookingness on the medium and potentially low. So even end hardware can
+  experience somewhat of the new feel or quality of the game. While still at least trying to sustain the same FPS or
+  if you can more." So the better models, skins, animations and sounds are on every setting; Medium and Low get
+  lighter versions of the new effects (sway, wet look, warmer light) where they cost little, and every setting keeps
+  at least today's frame rate, measured before and after.
 - **Order:** all three after 1.1.0 ships: Mossling burrow trips, named rivals, and the native code plan. 1.1.0 and
   its fixes stay first. (Dec 22, "yes, all three".)
 - **Burrow trips come back by chance** (on a call, Dec 23). His words: "you should have a chance, like out of 100, of
