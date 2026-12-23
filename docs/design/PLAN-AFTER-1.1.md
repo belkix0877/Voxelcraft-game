@@ -120,3 +120,24 @@ own; Mike checks each in pictures.
 - **Bosses:** each gets a roar or tell you can read, a hit reaction, and a death you remember.
 
 Order: you first (it's the most seen), then villagers and monsters, then animals and bosses.
+
+## Alive, not bland: art first, then animation, then sound (the player's call, Dec 23)
+
+His words: "You gotta make the game feel alive and you're immersed into it. Than rather a pretty bland voxel game."
+And: "animations only go great if the actual textures and detail of the game and characters and mobs are spot on
+also ... you can't just have ... very simply made mobs or characters that look like they've done in like 5 minutes
+... Along with the sounds, because good, crisp, and nice sounds that go with the animations would deliver that final
+point."
+
+So the animation pass above becomes one quality pass, done creature by creature in this order:
+1. **Art:** each creature and the player get a careful look at shape and skin: more boxes where the silhouette needs
+   them (snouts, ears, tails, claws, hair, clothes), hand-tuned painters with real shading, wear and detail, and the
+   same care for the most-seen blocks. Our own art only, never copied from any other game; Mike compares old and new.
+2. **Animation:** then the moves listed above, on the new joints.
+3. **Sound:** then sounds matched to each move: footsteps per block type, each tool's hit and break, every creature's
+   own calls, hurt and death sounds, villagers' murmurs, water and weather. Original or CC0/CC-BY, credited in
+   docs/SOUND_CREDITS.md.
+
+Start with the player and the creatures you meet most (zombie, skeleton, spider, villagers, cow, sheep, pig), then
+the rest, then the bosses. One creature fully finished (art, moves, sound) before the next, so each one shows the
+standard.
