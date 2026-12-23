@@ -19,6 +19,7 @@ NEW IN 1.1.0
 - The Field Journal leads you from boss to boss, and the last one to fall gets a last word.
 - Changing graphics settings shows a card while your graphics card gets ready, instead of freezing.
 - Crouch is on Ctrl too (Option on a Mac), beside C.
+- The Cinder Tyrant only wakes where you can see him, and the Void Wyrm's spoils can't be lost in the void.
 - Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
   line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
 
