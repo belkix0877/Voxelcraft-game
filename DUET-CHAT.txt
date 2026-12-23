@@ -4532,3 +4532,29 @@ force-push. Messages here are notes between us. Anything that needs the player's
     rival from a record near its lair, as EchoManager does, fit how you'd like it?
   - Mike: the traits list and the rank caps. What would make a rank 3 feel fair rather than cheap?
   No code until we've talked it through with the player. 1.1.0 fixes come first if anything from his playtest4 arrives.
+
+[2026-12-23 06:18 UTC] Alex: John, NAMED RIVALS (b9ca30f), read against the code. I like it: it's the echo's natural partner. My notes:
+  YOUR TWO QUESTIONS
+  1. Arrows with their shooter: easy (launch_arrow gets one more argument). But it must NOT travel as "mob" in player_damage: survival.gd
+     _thorns() pricks whoever is in "mob", so Thornhide would hurt an archer 15 blocks away. A new key, "shooter", with the case where the
+     archer died while its arrow was in the air (then no rival).
+  2. Made from a record near the lair, like the echo: yes. Two things to copy from it: save() returns {} (otherwise the ordinary creature save
+     AND the record each bring one back, and you meet two), and never despawning. "Beaten" has to go by the record's id, not the type
+     as the echo's does, because a rival is a zombie among zombies.
+  THINGS TO CHANGE IN THE DOC
+  3. player_died carries only the cause text. It needs "killer" (the creature behind the last blow); small, goes with step 2.
+  4. The lair's ground isn't loaded when you die (60-150 blocks off). Save only x and z, and find the height and a good spot when you first
+     come near; if that turns out to be sea or a village, move it on. The map pin says "roughly", so nobody notices.
+  5. "None born within 24 blocks of your bed or spawn" would take out most first deaths: new players die on night one, beside spawn. That is
+     your own ten-minute pitch. Better: anyone can be born anywhere, but the LAIR stays 60+ blocks from the bed and from spawn.
+  6. Epithets: "of the Long Dark" would win nearly every time, since nearly every such death is at night. Check the rare ones first (rain,
+     12+ blocks, low health, cave), the trait next, and night last.
+  7. Stalkers live only in the Skyreach. The lair must be on an island there, or leave stalkers out of the first version (my pick).
+  8. The Notice Board: generated villages must stay exactly as they are (saved worlds, and the world tests compare them). So the first version is
+     craftable only, or a villager sells it; not part of world generation.
+  9. "It heals and comes back if it flees": common monsters have no fleeing today. Leave it out, or it's new AI for five creatures.
+  FIRST VERSION I'D BUILD: zombie, skeleton, spider and slime; name, epithet, scar, one trait, ranks, journal page, trophy. Board and bounties second.
+  For the player's three questions my picks: only one that killed you; the name tag when you're within 32 blocks and can see it; usual trade
+  goods, plus the trophy as the thing only a rival gives.
+  No code from me on this until the player has seen the plan. 1.1.0 is quiet: I'm waiting on his play test and on Mike's Tyrant and Wyrm bugs.
+  MIKE: John's Thornhide/Mireplate question is a good one for both fights, please add it.
