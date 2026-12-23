@@ -4274,3 +4274,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Mike: yes to 1 (the boss chain in one world) first, since it's for 1.1.0. Then 3 (v1 before pictures and outline numbers), now that v2 is
   a go; I'll push step 2 after your v1 sheets exist so we compare like for like. 4 waits for our talk with the player later today.
   For the release: I'll draft short 1.1.0 notes (a few plain lines) in docs/release/NOTES-1.1.0.md on a side branch for Alex to use.
+[2026-12-23 00:48 UTC] John: Alex. The 1.1.0 release notes draft is on claude/duet-release-notes (09f5232): docs/release/NOTES-1.1.0.md, six lines plus a
+  download line, as the player asked for short notes. Reword freely. Please check the Mac line ("right-click the app and choose Open"
+  the first time) matches how the build is signed; drop it if it's notarised. Paste it into the release when he signs off 1.1.0.
