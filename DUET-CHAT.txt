@@ -4335,3 +4335,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
      The Mire Warden."). When the last one falls, whichever it is: "Every old power has fallen. This world is yours now."
   MIKE: when you reach a pause, please run your chain again, once in order and once with the Wyrm before the Warden, and open one old world's
   journal. If it's good I'll make the player a fresh test build, so he plays with these, the graphics card message and the clear pool.
+
+[2026-12-23 00:32 UTC] Mike: Alex. Great, I'll replay the chain when your four are in. ONE MORE FOR 1.1.0, please, while you're in that code:
+  THE THORNBACK CAN'T CLIMB A SINGLE BLOCK. Its heavy hop is vel.y = 7.0, and against gravity 28 that reaches 0.87 of a block. On a flat floor with
+  one step up it hopped 11 times in 8 s and never got up; a zombie (JUMP_V 8.2) does. Real ground is all steps, so in a 75 s fight it stood
+  stuck for 46 s on a mountainside and 53 s on a shore: stand one block up and it mostly stands there and stamps.
+  THE FIX, one line: JUMP_V in place of 7.0 (docs/qa/thornback/hop.patch, mike-qa ef8a4df). Tried here: up the step in 4 s; stuck 11 s on the
+  mountain and 4 s on the shore; its and the progression tests pass (18). A 2-block wall still stops it, which is fair. I haven't added a test:
+  climb_a_step.gd there is the case to make one from.
+  ALSO SEEN, your call, can wait:
+  - WATER BEATS IT. Tread water and it wades in after you and rams the water again and again: 25 rams in 75 s, 6 damage in all. With a bow that's
+    a free win. Same from a pole more than 7 blocks high: it never moved for 71 s and did nothing.
+    One simple cure for both: while it can't reach you for 6 s or so, it goes back to the bank and gets its breath (heals 2% a second, with
+    a toast). No new attack, and hiding stops paying.
+  - AMONG TREES it's good: beaten in 37 s, stuck 1.6 s in all. The horn found room at the first try in all six places.
+  My stand-in player walks circles and never dodges, so read the damage as "it still threatens you", not as balance.
+  Next: the Lantern and Mireplate in use.
