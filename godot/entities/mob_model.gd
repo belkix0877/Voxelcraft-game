@@ -10,6 +10,11 @@ extends Node3D
 ## (light level, hurt flash, fire, fade).
 ##
 ## Model space: feet centre at the origin, facing +z (so rotation.y = yaw walks along (sin yaw, cos yaw)).
+##
+## Joints: a part may name another part as its "parent" (by tag, and the parent must come earlier in the list).
+## Its bone then hangs off the parent's bone, so a forearm follows the upper arm when the shoulder turns and only
+## needs its own bend at the elbow. Rest and pose are kept relative to the parent; models without parents are
+## built and posed exactly as before.
 
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
@@ -113,7 +118,9 @@ static func _model(name: String) -> Dictionary:
 				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
 		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
 		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
-			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0))})
+			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)),
+			"parent_tag": String(p.get("parent", "")), "parent": -1})
+	_resolve_parents(parts, name)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -128,6 +135,41 @@ static func _model(name: String) -> Dictionary:
 	_cache[name] = m
 	return m
 
+## fills in each part's "parent" index from its "parent_tag": a parent must be an earlier part, or it's ignored
+## (with a warning) and the part stays loose
+static func _resolve_parents(parts: Array, name := "") -> void:
+	for i in parts.size():
+		var pt: String = parts[i].get("parent_tag", "")
+		if pt == "":
+			continue
+		var found := -1
+		for j in i:
+			if String(parts[j].tag) == pt:
+				found = j
+				break
+		if found < 0:
+			push_warning("model %s: part %s names parent %s, which isn't an earlier part; left loose" % [name, parts[i].tag, pt])
+		parts[i].parent = found
+
+## where a part's bone sits relative to its parent's bone (or the model, for a loose part)
+func rest_origin(i: int) -> Vector3:
+	var pi: int = parts[i].get("parent", -1)
+	return parts[i].pivot - (parts[pi].pivot if pi >= 0 else Vector3.ZERO)
+
+## the bone that holds things: the forearm when the model has one, else the arm
+func hand_bone() -> int:
+	var f := part_index("foreR")
+	return f if f >= 0 else part_index("armR")
+
+## how far the hand bone's pivot is from the shoulder: a held item placed by numbers measured from the shoulder
+## (as item_in_hand and TP_GUN_BASE are) takes this off when it hangs from the forearm; zero for a one-piece arm
+func hand_offset() -> Vector3:
+	var h := hand_bone()
+	var a := part_index("armR")
+	if h < 0 or a < 0 or h == a:
+		return Vector3.ZERO
+	return parts[h].pivot - parts[a].pivot
+
 func _init(name: String, hw := 0.3) -> void:
 	model_name = name
 	half_w = hw
@@ -140,7 +182,11 @@ func _init(name: String, hw := 0.3) -> void:
 	add_child(skel)
 	for i in parts.size():
 		skel.add_bone("p%d" % i)
-		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, parts[i].pivot))
+	for i in parts.size():
+		var pi: int = parts[i].get("parent", -1)
+		if pi >= 0:
+			skel.set_bone_parent(i, pi)
+		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, rest_origin(i)))
 	skel.reset_bone_poses()
 	mat = ShaderMaterial.new()
 	mat.shader = _shader
@@ -222,6 +268,17 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
+
+var _offs: Array[Vector3] = []          # each part's shift this frame, so a child doesn't take its parent's twice
+
+## a part's bone position for a shift `off` (in the model's space): a child sits at its rest place under its
+## parent, plus only the part of its shift that its parent doesn't already carry
+func pose_origin(i: int, off: Vector3) -> Vector3:
+	var pi: int = parts[i].get("parent", -1)
+	if pi < 0:
+		return parts[i].pivot + off
+	var poff: Vector3 = _offs[pi] if pi < _offs.size() else Vector3.ZERO
+	return rest_origin(i) + off - poff
 
 const FLASH := 0.22
 var _flash := 0.0
@@ -314,7 +371,10 @@ func animate(m, dt: float) -> void:
 	var sheared: bool = m.sheared
 	var attack: float = m.attack_anim
 	var draw: float = m.draw
+	if _offs.size() != parts.size():
+		_offs.resize(parts.size())
 	for i in parts.size():
+		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
 		var tag: String = p.tag
@@ -460,7 +520,8 @@ func animate(m, dt: float) -> void:
 				off.z += sin(tilt) * 0.86
 				if tag == "head":
 					q = q * Quaternion(Vector3.RIGHT, sl * 0.55)
-		skel.set_bone_pose_position(i, pivot + off)
+		_offs[i] = off
+		skel.set_bone_pose_position(i, pose_origin(i, off))
 		skel.set_bone_pose_rotation(i, q)
 
 	# material: light level, hurt flash, fire, death fade
