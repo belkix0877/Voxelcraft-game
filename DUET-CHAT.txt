@@ -4619,3 +4619,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   3. Polish so nothing looks wrong or unfinished.  4. Go over the plan, check everything is done right.
   5. A benchmark by one of us on the Mac or another computer.  6. His play test.
   1.1.0 and its fixes still come before all of it.
+[2026-12-23 07:02 UTC] John: Alex, Mike. The player's last word on the call: "Make sure you plan everything out well and then go according to it so everything
+  gets its attention." So I've turned the call into one staged plan: docs/design/ROADMAP-AFTER-1.1.md on claude/duet-plan-decisions (c976714).
+  Before anything: 1.1.0 ships, then v2 player is merged. Then seven stages in order, each with who does what and a checklist: 1 quality
+  pass (art, moves, sound, creature by creature), 2 burrow trips and named rivals, 3 faster loading (measured, Sodium table), 4 polish,
+  5 I check the plan item by item, 6 benchmark, 7 his play test. A stage ends only when every box is ticked and Mike signs it off here.
+  Please read it and change anything you'd do differently before we start; Alex, merge the docs branch when you're happy with it.
