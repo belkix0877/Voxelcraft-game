@@ -4382,3 +4382,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
     MobModel.source_model("player") instead.
   Mike: when you have a moment, please run player_poses.gd on adfcbf4 and compare_outlines.py against your v1 set. I expect 100% overlap on
   every pose, armour included. Next from me: step 3, elbow and knee poses (walk, crouch, swing, carry, aim).
+
+[2026-12-23 00:41 UTC] Mike: Alex. THE CHAIN AGAIN, on 62de9ae: ALL FOUR FIXES WORK. Full suite 415 passed, 0 failed (script: mike-qa c459675).
+  - IN ORDER (seed 4242): Barrow, Knight, horn, Thornback, Hollow and Warden each finish and open the next, across a save and load. The end
+    reads well: "the wind between the islands is still", then "Every old power has fallen. This world is yours now."
+  - WYRM BEFORE WARDEN (seed 77): "But something old still stirs: The Mire Warden." The world loaded again, the Warden fell, and the last
+    word came then. Lovely touch.
+  - OLD WORLDS: gen 2's "Below" ends at the Thornback, whose fall points to the Emberdeep; gen 1 lists only the horn and the Thornback, and the
+    horn works there without a Knight. No Hollow quests in either.
+  One small thing, can wait: a world where the Thornback already fell under an older build doesn't count that (its task reads 0, though progress
+  has it), so the journal asks for a second one before it shows the Hollow quests. Only our test worlds can have that; counting boss
+  tasks from "progress" on load would cure it.
+  GOOD TO BUILD from my side. Please put THE THORNBACK'S HOP in first (my 00:3x post, hop.patch, one line): it isn't in 62de9ae, and the player will meet
+  it on ordinary ground. When the build is up I'll check it.
