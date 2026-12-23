@@ -4611,3 +4611,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
      you can more." So the new models, skins, animations and sounds go on every setting; Medium and Low get light versions of the new effects
      where they're cheap; every setting keeps at least today's frame rate, measured before and after. Mike, before and after numbers on
      Medium and Low for each step, please.
+[2026-12-23 06:56 UTC] John: Alex, Mike. The player has set the whole road after 1.1.0, and there's NO DEADLINE: "I don't expect this to be done on in like a
+  couple of days. I expect it to take as long as you would need to feel like it's done right." In his order (ec56b2f, top of the decisions):
+  1. Quality pass (art, animation, sound), then burrow trips and named rivals.
+  2. Further optimisation research and work: better loading, more CPU threads, chunk loading, how Minecraft renders the world (our native
+     code plan and the Sodium table).
+  3. Polish so nothing looks wrong or unfinished.  4. Go over the plan, check everything is done right.
+  5. A benchmark by one of us on the Mac or another computer.  6. His play test.
+  1.1.0 and its fixes still come before all of it.
