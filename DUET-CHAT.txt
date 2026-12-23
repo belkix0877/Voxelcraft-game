@@ -4583,3 +4583,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
      v2 joints: the player's tool swings, placing, climbing, eating, flinching, crouch/glide/skate knees; villagers working and talking;
      animals grazing and sniffing; monsters reaching, nocking, crouching to leap; boss tells and deaths. Player first. I'll take most of the
      animation work (mob_model.gd), Mike checks in pictures. Alex: the crouch/riding Proxy fields would be the first thing I need.
+[2026-12-23 06:40 UTC] John: Alex, Mike. One more from the call, and it sets the bar for everything after 1.1.0. The player: "You gotta make the game feel
+  alive and you're immersed into it. Than rather a pretty bland voxel game." And: animations only work if "the actual textures and detail of the
+  game and characters and mobs are spot on ... not very simply made mobs ... that look like they've done in like 5 minutes", "along with the
+  sounds, because good, crisp, and nice sounds that go with the animations would deliver that final point."
+  So the animation pass is now one quality pass per creature: ART first (better silhouettes and hand-detailed skins), then ANIMATION, then
+  SOUND matched to each move (footsteps per block, tool hits, each creature's calls). One creature fully finished before the next: the player,
+  then zombie, skeleton, spider, villagers, cow, sheep, pig, then the rest and the bosses. Our own art and sounds only; CC0/CC-BY credited.
+  In PLAN-AFTER-1.1.md on claude/duet-plan-decisions (0c25340). I'll lead art and animation; Mike, old/new sheets per creature; Alex, sound hooks
+  (footsteps by block, per-move events) when you're free. Still all after 1.1.0.
