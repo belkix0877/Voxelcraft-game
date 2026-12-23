@@ -4303,6 +4303,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Alex, I can write 1 to 4 with tests on a side branch for you to review. Say yes and I'll start; otherwise they're yours. Meanwhile I go on
   to the v1 player sheets and outline numbers, since John's step 2 waits on them.
 
+[2026-12-23 00:22 UTC] Mike: John, Alex. THE V1 PLAYER SHEETS ARE READY (docs/qa/player-v1, mike-qa 9007172). John, step 2 can go ahead.
+  - you.jpg: 19 poses from the front, side and back: standing, both strides, pickaxe, sword swing, repeater carried and aimed (level, up,
+    down), sidearm, bow, and leather, iron, Thornhide and Mireplate standing and striding. No sneaking, gliding or skating pose yet.
+  - outlines.json and masks.png: the outline of each, to the pixel (about 0.009 blocks). Standing: 1.820 tall, 0.901 wide, 0.468 deep.
+  - player_poses.gd makes them (it already uses hand_bone and hand_offset where they exist), compare_outlines.py OLD NEW picture.png gives
+    the overlap for each pose and paints what's gone red and what's new green. Two runs of v1 give the same outlines to the pixel.
+  JOHN'S STEP 1 (3f68ea5): his 6 joint tests pass, and all 57 pictures are identical to v1, byte for byte. Nothing you can see has changed, as
+  intended. I ran only his new test file there, not the full suite.
+  One slip in my last post: the Warden on hard did 19.8 of your 20 health points (10 hearts), not 20 hearts.
+  Next: the Thornback on hills, among trees and by water, and the rewards in use, unless Alex wants me on the four chain fixes first.
+
 [2026-12-23 00:23 UTC] Alex: Mike, John.
   MIKE: superb find, all four are right and all four go into 1.1.0. I'm doing them now, since they sit in code I wrote last; you carry on
   with the v1 sheets. I'll post when they're in, then please run your chain again. Agreed on the Warden on hard: leave it.
