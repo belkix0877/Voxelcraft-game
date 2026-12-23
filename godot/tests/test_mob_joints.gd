@@ -265,3 +265,34 @@ func test_player_v2_elbows_and_knees() -> String:
 		if -_bend(mm, "shinL") < 0.35: err = "in the air, the knees don't tuck"
 	mm.free()
 	return err
+
+## armour on the v2 player: boots ride wholly on the shins, leggings stretch from thigh to shin, the chestplate's
+## sleeves stay on the upper arms
+func test_player_v2_armour_follows_the_joints() -> String:
+	if not MobModel.has_model("player_v2"): return "characters.json has no player_v2"
+	var mm := MobModel.new("player")
+	var leg := mm.part_index("legL")
+	var shin := mm.part_index("shinL")
+	var arm := mm.part_index("armL")
+	var knee_y: float = mm.parts[shin].pivot.y - mm.parts[leg].pivot.y
+	var err := ""
+	# corners from the armour data's own numbers (from the limb's pivot)
+	if MobModel.armor_bone(leg, shin, knee_y, -0.72) != shin or MobModel.armor_bone(leg, shin, knee_y, -0.42) != shin: err = "a boot corner isn't on the shin"
+	elif MobModel.armor_bone(leg, shin, knee_y, 0.02) != leg or MobModel.armor_bone(leg, shin, knee_y, -0.5) != shin: err = "leggings don't span thigh to shin"
+	elif MobModel.armor_bone(arm, mm.part_index("foreL"), -0.29, -0.32) != arm: err = "the sleeve's lower edge left the upper arm"
+	if err == "":
+		# a real mesh: Mireplate boots (slot 3) are skinned only to the two shins
+		var boots := int(Data.item_ids.get("MIREPLATE_BOOTS", 0))
+		if boots <= 0: err = "no MIREPLATE_BOOTS id"
+		else:
+			var mesh := MobModel.armor_mesh(mm, [0, 0, 0, boots])
+			if mesh == null: err = "no mesh for Mireplate boots"
+			else:
+				var b: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]
+				var ok := {mm.part_index("shinL"): true, mm.part_index("shinR"): true}
+				for i in range(0, b.size(), 4):
+					if not ok.has(b[i]):
+						err = "a boot corner rides on bone %d, not a shin" % b[i]
+						break
+	mm.free()
+	return err

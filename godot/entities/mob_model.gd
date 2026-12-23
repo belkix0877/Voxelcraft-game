@@ -223,6 +223,14 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var bone_of := {}
 	for i in mm.parts.size():
 		bone_of[String(mm.parts[i].tag)] = i
+	# jointed limbs (the v2 player): armour made for a one-piece limb is split at the joint corner by corner, so
+	# boots ride on the shin and leggings stretch over a bent knee; a piece that ends just past the joint (the
+	# chestplate's sleeve) stays whole on the upper part
+	var lower_of := {}
+	for i in mm.parts.size():
+		var pi: int = mm.parts[i].get("parent", -1)
+		if pi >= 0:
+			lower_of[pi] = i
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -240,6 +248,8 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 				continue
 			var bi: int = bone_of[tag]
 			var pivot: Vector3 = mm.parts[bi].pivot
+			var lower: int = lower_of.get(bi, -1)
+			var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
 			var g: Dictionary = piece.geo
 			var pos: Array = g.pos
 			var uv: Array = g.uv
@@ -248,7 +258,7 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 			for i in nv:
 				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
 				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				bones.append_array([bi, 0, 0, 0])
+				bones.append_array([armor_bone(bi, lower, joint_y, float(pos[i * 3 + 1])), 0, 0, 0])
 				weights.append_array([1.0, 0.0, 0.0, 0.0])
 				normals.append(Vector3.UP)
 			var centre := Vector3.ZERO
@@ -289,6 +299,12 @@ func pose_origin(i: int, off: Vector3) -> Vector3:
 		return parts[i].pivot + off
 	var poff: Vector3 = _offs[pi] if pi < _offs.size() else Vector3.ZERO
 	return rest_origin(i) + off - poff
+
+## the bone an armour corner `y` (from its limb's pivot) rides on: the lower part of a jointed limb when the corner is
+## clearly past the joint, else the limb's own bone
+const ARMOR_JOINT_SLACK := 0.05
+static func armor_bone(bi: int, lower: int, joint_y: float, y: float) -> int:
+	return lower if lower >= 0 and y < joint_y - ARMOR_JOINT_SLACK else bi
 
 const FLASH := 0.22
 var _flash := 0.0
