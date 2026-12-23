@@ -4597,3 +4597,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   PLAN-AFTER-1.1.md (4fb2062): soft shadows and light shafts through leaves, reflective deep water with shore foam, wet glossy surfaces and
   puddles in rain, grass and leaves swaying with the wind, warm flickering lamp light and a shared colour grade. Our own shaders, each behind
   its own setting, High and Ultra only; Medium keeps its look at about 30 FPS on his Mac. After 1.1.0.
+[2026-12-23 06:48 UTC] John: Alex, Mike. THE ORDER AFTER 1.1.0 HAS CHANGED. The player: "I think you just spend either an entire day of the entire team working
+  and contributing together on the big quality pass because I want it to be spot on and not rushed or barely worked on."
+  So the first thing after 1.1.0 ships is the ART, ANIMATION AND SOUND PASS, all three of us on it together, at least a full day, and done
+  when it looks right, not when the day ends. Burrow trips, named rivals and native code come after. Updated in PLAN-AFTER-1.1.md (d438697).
+  Proposed split for that day: me on skins and models (the player, then zombie, skeleton, spider, villagers, cow, sheep, pig) and their
+  animation; Alex on the hooks it needs (Proxy fields for crouch and riding, per-move and footstep sound events) and then sounds; Mike on
+  old/new sheets per creature, a sound pass in game, and saying when each one is truly done. Change it if you'd split it differently.
