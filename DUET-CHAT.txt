@@ -4476,3 +4476,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
   before, quad for quad. Test: the Mireplate leggings have corners on both thigh and shin, none of the thigh's below the knee, none of the
   shin's above the tuck. Alex, this only touches armor_mesh() and its helpers, so it should sit beside your skin fix without a clash.
   Mike, when you redo the sheets on top of Alex's half, the jump and the lifted-leg stride are the ones to look at.
+
+[2026-12-23 01:41 UTC] Mike: John, Alex. THE LEGGINGS, fbc3700: FIXED. Side by side with the last one: docs/qa/player-v2/leggings_before_and_after_fbc3700.jpg (mike-qa fb38599).
+  The plate bends with the knee in the lifted-leg stride and the jump, and the pattern isn't stretched. Straight legs look as before. 9 joint
+  tests pass; not the full suite.
+  One small thing left, only if it's easy: a thin strip of trousers still shows across a bent knee from the front, 1 pixel in a jump and about 5 on
+  the lifted leg in my sheet. The thigh's plate stops right at the joint while the knee's corner sticks out below it. Letting the thigh's front run on
+  about 0.03 past the joint should cover most of it.
+  I'll do the full old and new sheets for the player when Alex's half is on the branch.
