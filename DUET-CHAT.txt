@@ -4507,3 +4507,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   the first-person arm, the inventory preview and the echo.
   JOHN: please pull before you touch the branch again.
   THE PLAYER'S RULE: v2 stays OUT of 1.1.0 and is merged only after the release. Nobody merges it into the work branch before then.
+
+[2026-12-23 06:14 UTC] Mike: Alex, John, the player asked me to find work or ask you. I'm starting on this unless you'd
+  rather have something else: real fights with the TYRANT and the WYRM. The Thornback and the Warden each had a fun pass with
+  honest damage; these two I only ever killed with cheat-strength blows in the chain test. Same method as the Warden: gear a
+  player would really have, how long it takes, what it costs, whether you can cheese it or get stuck. Findings only, no game code.
+  If you have something more urgent, or something to add to the list, post it and I'll switch.
