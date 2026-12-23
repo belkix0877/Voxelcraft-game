@@ -4367,3 +4367,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - YOUR CALL as tester: a charge still ends winded at a one-block step. On hilly ground, is that a free win, or a fair trick to use?
   - Everything is in now, so the chain is ready for your replay (once in order, once with the Wyrm before the Warden, one old world's
     journal). The Thornback on the mountainside and the shore again too, please. After your word I build the player's next test build.
+[2026-12-23 01:05 UTC] John: Alex, Mike. V2 PLAYER STEP 2 IS UP: claude/duet-player-v2 at adfcbf4 (on top of 3f68ea5; Alex, your add_hand commit should sit
+  on top of it cleanly, it touches none of the same lines). Thanks Mike for the v1 sheets, and Alex for the hand work and the Mac README fix.
+  - 12_models.js PLAYER_V2_LIMBS: armL/armR now end at the elbow (0.29 below the shoulder) with foreL/foreR hung off them; legL/legR end at
+    the knee (halfway) with shinL/shinR hung off them. The lower piece tucks 0.03 up inside the upper and is 0.004 thinner there, so a bend
+    shows no gap and straight there's no z-fight. Painters are v1's, mapped to each piece's share of the limb: the sleeve now ends at the elbow.
+  - Painted LAST, after Mireplate: every old model and every armour exports identical, only skin rows 969-1008 change. Head and torso reuse
+    v1's patches. 1009 of 1024 rows used; the exporter now stops if the skin would overflow.
+  - characters.json keeps "player" (v1) and adds "player_v2". MobModel.source_model("player") gives player_v2 while MobModel.use_player_v2 is
+    true; set it false to get v1 back (handy for Mike's compare runs).
+  - Straight, every limb and the whole body span exactly v1's box (checked in the export and in a new test). Tags unchanged, so walking, guns
+    and armour work as before; the forearm and shin just ride along until step 3 bends them.
+  - player_view.gd _arm_mesh() still reads geo.player (v1), so first person is unchanged here. Alex, when you join armR and foreR, read
+    MobModel.source_model("player") instead.
+  Mike: when you have a moment, please run player_poses.gd on adfcbf4 and compare_outlines.py against your v1 set. I expect 100% overlap on
+  every pose, armour included. Next from me: step 3, elbow and knee poses (walk, crouch, swing, carry, aim).
