@@ -1,0 +1,76 @@
+diff --git a/godot/entities/boss_wyrm.gd b/godot/entities/boss_wyrm.gd
+index 46b566a..e07eddc 100644
+--- a/godot/entities/boss_wyrm.gd
++++ b/godot/entities/boss_wyrm.gd
+@@ -28,6 +28,7 @@ var segs := PackedVector3Array()      # body segment centres, head to tail
+ var seg_models: Array[MobModel] = []
+ var _jaw := -1
+ var _t := 0.0
++var _stood := Vector3.INF             # where you last had ground under you
+ 
+ func model_name() -> String:
+ 	return "wyrm_head"
+@@ -59,8 +60,17 @@ func place(p: Vector3) -> void:
+ 		trail.append(Vector3(cos(a) * RADIUS, head.y, sin(a) * RADIUS) if Vector2(p.x, p.z).length() > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
+ 	_follow()
+ 
++## at your feet; if you're over the void as it dies, where you last stood (it is only ever fought once a world)
+ func drop_at() -> Vector3:
+-	return manager.player.position if manager != null and manager.player != null else body.pos
++	if manager == null or manager.player == null:
++		return body.pos
++	var p := manager.player.position
++	if _stood == Vector3.INF:
++		return p
++	for dy in 8:
++		if Blocks.solid[manager.world.get_block(floori(p.x), floori(p.y) - dy, floori(p.z))] == 1:
++			return p
++	return _stood
+ 
+ ## the head and every body segment can be struck
+ func hit_boxes() -> Array:
+@@ -80,6 +90,8 @@ func tick(dt: float, c: Ctx) -> void:
+ 		dead += dt
+ 		body.pos.y -= dt * 2.0
+ 		return
++	if c.player != null and c.player.on_ground:
++		_stood = c.feet
+ 	attack_cd -= dt
+ 	light_t -= dt
+ 	if light_t <= 0.0:
+diff --git a/godot/world/dimensions.gd b/godot/world/dimensions.gd
+index a9c019b..6eb1bcd 100644
+--- a/godot/world/dimensions.gd
++++ b/godot/world/dimensions.gd
+@@ -311,10 +311,13 @@ func use_effigy(ix: Interaction) -> Mob:
+ 				spots.append(Vector2i(floori(p.position.x) + ox, floori(p.position.z) + oz))
+ 	spots.sort_custom(func(u: Vector2i, v: Vector2i) -> bool:
+ 		return ahead.distance_squared_to(Vector2(u) + Vector2(0.5, 0.5)) < ahead.distance_squared_to(Vector2(v) + Vector2(0.5, 0.5)))
++	# only a spot you can see from where you stand: he must never wake behind a wall of rock (refused, the effigy is kept)
+ 	for c in spots:
+ 		var y := tyrant_room(main.world, c.x, floori(p.position.y), c.y)
+-		if y >= 0:
+-			at = Vector3(c.x + 0.5, y, c.y + 0.5)
++		if y < 0:
++			continue
++		at = Vector3(c.x + 0.5, y, c.y + 0.5)
++		if clear_line(main.world, p.eye_position(), at + Vector3(0, 1.7, 0)):
+ 			found = true
+ 			break
+ 	if not found:
+@@ -327,6 +330,15 @@ func use_effigy(ix: Interaction) -> Mob:
+ 		ix.inv.changed()
+ 	return boss
+ 
++## nothing solid on the straight line between two points
++static func clear_line(w: VoxelWorld, a: Vector3, b: Vector3) -> bool:
++	var n := ceili(a.distance_to(b) / 0.1)
++	for i in n + 1:
++		var q := a.lerp(b, float(i) / maxi(n, 1))
++		if Blocks.solid[w.get_block(floori(q.x), floori(q.y), floori(q.z))] == 1:
++			return false
++	return true
++
+ ## the floor y of a free 3×3 space, 4 blocks high, over solid ground, within a few blocks of y0; -1 if none
+ static func tyrant_room(w: VoxelWorld, x: int, y0: int, z: int) -> int:
+ 	for dy in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, 6]:
