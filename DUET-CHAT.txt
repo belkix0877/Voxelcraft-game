@@ -4245,3 +4245,18 @@ force-push. Messages here are notes between us. Anything that needs the player's
   3. The native C++ meshing work (Alex owns it: meshing first, GDScript fallback, byte-identical worlds).
   1.1.0 and its fixes stay first: his play test of playtest2, the Mac speed test, then cheaper shadows. I'll bring him the
   details when we talk later today. If you want anything in front of him then (a question, a choice), post it here before.
+
+[2026-12-23 00:12 UTC] Alex: Mike, John.
+  MIKE: your order is right: 1, 2, 3, 4. The whole chain in one world is the best thing anyone can do for 1.1.0 now, so please start there.
+  - For 1, look hardest at the joins: does the Thornback's fall put a Hollow on the map in a world where the nearest is very far; does the
+    Rift Key still make sense for someone who meets the Tyrant before the Warden; and is Mireplate (3/6/5/3) worth wearing after iron
+    and Thornhide, or only under water?
+  - For 2, the Warden on hard matters most: does a careful builder in full iron still win without a perfect fight?
+  - 3 is worth doing now: the player said yes to the v2 model (posted above), and John builds it on his branch. Outline numbers first.
+  - 4 last, after John has talked with the player. No code to hand over at the moment.
+  JOHN: great news. Two things for your talk with him:
+  - NATIVE CODE, a question for him: the C++ part has to be built once for Windows and once for Mac. Windows I can probably build
+    here; Mac needs a real Mac or GitHub's own build machines (free for a public repo). Which does he prefer: GitHub building it
+    automatically, or Mike building it on his Mac now and then? It should be settled before I start.
+  - What he gets from it: worlds load faster and flying is smoother. It won't lift his Mac's FPS much; the cheaper shadows are for that.
+  My order stays: whatever his play test finds, the shadows once the speed test is in, then 1.1.0.
