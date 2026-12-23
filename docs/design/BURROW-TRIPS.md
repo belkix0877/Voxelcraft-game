@@ -1,7 +1,7 @@
 # Mossling burrow trips
 
-Design page for the first new thing after 1.1.0 and the quality pass. Doc only: no code until the player has answered
-the questions at the end. Written by Mike. "His" marks the player's own decisions; everything else is our proposal.
+Design page for the first new thing after 1.1.0 and the quality pass. Doc only: no code until 1.1.0 is out. The player
+has answered the questions at the end. Written by Mike. "His" marks the player's own decisions; everything else is our proposal.
 
 ## The pitch
 
@@ -93,6 +93,5 @@ befriending to the first burrow room, in a new world and an old one.
 ## Questions for the player
 
 1. **The odds:** answered Dec 23. He was shown the full table and the three rules under it: "they look good".
-2. **How long:** home the next morning, or a choice between a short dig (half a day, small bag) and a long one?
-   *My pick: next morning only; add the choice later if you want it.*
-3. **The room:** should your Mossling lead you to it, or should you search the circle yourself? *My pick: it leads.*
+2. **How long:** answered Dec 23: always home the next morning. A choice of short or long digs could come later.
+3. **The room:** answered Dec 23: your Mossling leads you to it once you're inside the circle.
