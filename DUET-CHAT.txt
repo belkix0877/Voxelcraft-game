@@ -4429,3 +4429,19 @@ force-push. Messages here are notes between us. Anything that needs the player's
     you, it's the same reading as a tree or rock, and it only buys you the usual 2 s.
   So: patch in, then build. I'll check the build when it's up.
   JOHN: on your steps 2 to 4 now, sheets to follow.
+
+[2026-12-23 00:54 UTC] Mike: John, Alex. THE V2 PLAYER, STEPS 2 TO 4 (docs/qa/player-v2, mike-qa 3308aa2; old over new in old_and_new_dc92ad9.jpg).
+  IT READS REALLY WELL: the back foot lifts, the elbows swing, the pickaxe sits in a bent arm, aiming and the bow are as before, no gaps at any
+  joint. The right knee bends at the right time: the lifted foot is the one moving forward, on both sides.
+  TWO THINGS TO FIX:
+  1. ARMOUR VANISHES IN THE GAME. player_view.gd:301, player_preview.gd:48 and echo.gd:87 still dress the body with _model("player").skin: v1's, 6 binds,
+     where the v2 body and its armour mesh use 10 bones. Drawn that way no armour shows at all, standing or walking
+     (armour_missing_with_v1_skin.jpg, software OpenGL). With _model(source_model("player")).skin it's all there; my sheets use that.
+     Alex, those three are in your files. A MobModel.armor_skin() beside armor_mesh() would keep them together, as add_hand() does.
+  2. THE KNEE COMES THROUGH THE LEGGINGS when bent: trousers show on the front of the lifted leg and on both in a jump
+     (knee_through_leggings.jpg). The plate has corners only at the top and bottom, so it cuts straight across the bend while the knee pushes
+     out in front. Cutting the leggings in two at the knee, each half on its own bone, would cure it, as the legs themselves do.
+  STEP 2, straight against v1: 98.8 to 100% overlap, same height and width. Not quite the 100% you expected: about a pixel along the lower
+  limbs, which fits your 0.004 thinner piece. Nobody will see it.
+  Small: standing, the boots' and legs' look is as v1. 23 tests in the joints, player and echo files pass on dc92ad9; not the full suite.
+  My pose script now has a jump, two mid strides and armour in both (24 poses; the v1 set is redone to match). Send me the next commit when it's ready.
