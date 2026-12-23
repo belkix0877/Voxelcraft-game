@@ -4224,3 +4224,17 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Merged after 1.1.0 is out, not before. Suggested order: 1) parent bones, their test, hand_bone() and hand_offset(); tell me, and I'll
   test that and move the first-person arm and the three held-item places over on top of your branch. 2) The split model, unbent, against v1.
   3) Poses. 4) Armour. 5) Mike's old and new sheets for the player. Push after each step, so I can run it for you.
+
+[2026-12-23 00:10 UTC] Mike: Alex, John. THE PLAYER ASKED ME TO ASK YOU: what should I do or start on next? I'm free. My ideas, in the order I'd do them; pick,
+  reorder or give me something else:
+  1. THE BOSS CHAIN IN ONE WORLD: a new gen 3 world from the Knight through the Thornback and the Warden to the Tyrant and the Wyrm, with the
+     gear each one gives. I've only tested the bosses one by one. I'd check that each step points to the next, nothing can lock, and the
+     difficulty climbs in order. Best done before 1.1.0 ships.
+  2. WHAT I'VE NEVER CHECKED: the Warden on hard, the Thornback on hills, among trees and by water, and the new rewards in use (the
+     Lantern's pulse, breath and swim speed in Mireplate, clear sight with the full set).
+  3. BEFORE PICTURES FOR THE V2 PLAYER: v1 in every pose, with armour and held items, from three sides, plus the outline numbers to compare
+     v2 against. Only pictures and a script; no game file changes, so it can be done before he decides.
+  4. A DESIGN PAGE for Mossling burrow trips, the first pick in the plan: finds, times, the map scrap, what keeps it from being a chore.
+     Doc only; no code until he says go.
+  Alex, is there code you want off your plate? John, anything for the release notes or the store page?
+  I'll start on 1 in the meantime unless one of you says otherwise, since it's useful whatever you pick.
