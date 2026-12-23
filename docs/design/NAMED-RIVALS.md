@@ -22,8 +22,11 @@ over the trees.
   Not bosses, Barrow guards, the Knight's archers, your echo, animals or traps.
 - The killer has to be the creature that dealt the killing blow. Melee hits already carry "mob" in "player_damage";
   **arrows don't carry their shooter yet** (mob_manager.gd line 450): we'd add it.
-- At most **three living rivals**. A fourth death replaces nothing: the killer just gloats (a line in the toast) and
-  stays an ordinary creature. A rival that kills you again ranks up instead (below).
+- At most **three living rivals**, and **you never meet all three at once** (the player's rule, Dec 23: "at most three,
+  but you would never encounter three at once"). Our reading of it: lairs are kept at least 120 blocks apart, so you
+  normally meet one at a time; if a second is already hunting you, a third stays at its lair until one is beaten or
+  you've left. A fourth death replaces nothing: the killer just gloats (a line in the toast) and stays an ordinary
+  creature. A rival that kills you again ranks up instead (below).
 - **Peaceful** makes none, and none are born within 24 blocks of your bed or spawn.
 - Right after your death the rival walks away from where you fell, so you never meet your echo and your rival at once.
   It settles at a **lair spot** 60 to 150 blocks off, on solid ground or in a cave, and stays within 20 blocks of it.
