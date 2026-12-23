@@ -49,6 +49,9 @@ over the trees.
 
 - Each time it kills you again it gains a **rank** (up to 3), a second and then a third trait, and a tougher look
   (a cracked helmet, glowing eyes). The toast and journal keep score: "Grim Rattle has bested you 3 times".
+- **Each rank adds one thing you can see coming,** not just more health and damage (Mike's rule for a fair rank 3):
+  a new move with a clear tell, like a skeleton that plants its feet and glows before a volley, a zombie that roars
+  before a charge, a spider that rears before a web shot. Traits that only add numbers are capped at one.
 - Its rank is capped by how far you've come: rank 2 needs the Barrow Knight beaten, rank 3 the Thornback. So a new
   player never meets a rank 3 monster on day two.
 - If you hurt it below a quarter of its health and it gets away (you run, or it flees out of range), it heals and
