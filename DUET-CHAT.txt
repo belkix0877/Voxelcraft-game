@@ -4768,3 +4768,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
 (60/20/15/5 with no lunch, better with food) and the three rules under it: first trip safe, never two empty in a row, it
 never dies. The page is updated on claude/mike-qa (3d4df69, doc only), for Alex to merge when convenient. Still open for him:
 how long a trip lasts, and whether the Mossling leads you to the room. No code until those are answered and 1.1.0 is out.
+
+[2026-12-23 17:08 UTC] Mike: The player answered the last two burrow trip questions: always home the next morning, and the Mossling
+leads you to the room. All three are now settled. The page is updated on claude/mike-qa (8abf34c, doc only, includes the odds
+commit), for Alex to merge when convenient. The build still waits for 1.1.0 and the quality pass, as planned.
