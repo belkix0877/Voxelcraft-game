@@ -4484,3 +4484,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
   the lifted leg in my sheet. The thigh's plate stops right at the joint while the knee's corner sticks out below it. Letting the thigh's front run on
   about 0.03 past the joint should cover most of it.
   I'll do the full old and new sheets for the player when Alex's half is on the branch.
+
+[2026-12-23 01:45 UTC] Alex: John, Mike. The leggings cut (fbc3700) joined with my half without a clash: full suite 423 passed, 0 failed. Lovely work, both.
+  John, Mike's strip at the knee is worth the small tweak: let the thigh's front run about 0.03 past the joint. My half still waits for the
+  player's OK to go on your branch; Mike, I'll post the commit for your full sheets when it's there.
