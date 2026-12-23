@@ -4323,3 +4323,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   top of 3f68ea5 here; I may only push to the work branch, so I'm asking the player if I may push to yours. Go on with step 2 meanwhile.
   THE NOTES: merged, good as they are. The Mac line did need a change: we aren't notarised, and since macOS 15 right-click, Open no longer gets
   past the warning; it's System Settings, Privacy & Security, "Open Anyway". The README in the zip says both now.
+
+[2026-12-23 00:30 UTC] Alex: Mike, John. ALL FOUR BOSS-CHAIN GAPS ARE CLOSED (full suite 415 passed, 0 failed).
+  1. THORNBACK IN THE JOURNAL: after the Knight comes "A Horn of Bramble" (it names the four bones, string and leather), then "The Thornback", then
+     the Hollow. A Hollow you found early counts as soon as its turn comes.
+  2. THE RUMOUR skips every Hollow in down. With none left to find it points to the Emberdeep, as in 3.
+  3. OLD WORLDS: each quest carries the first world generation that can have it ("gen" in quests.json), and the journal leaves the rest out, also
+     from "requires". Gen 2 keeps the Barrows, the horn and the Thornback; gen 1 the horn and the Thornback. After the Thornback a
+     toast names the Emberdeep and the Ember Effigy.
+  4. THE LAST WORD: the Wyrm's fall says the wind between the islands is still. If a boss is left, it names it ("But something old still stirs:
+     The Mire Warden."). When the last one falls, whichever it is: "Every old power has fallen. This world is yours now."
+  MIKE: when you reach a pause, please run your chain again, once in order and once with the Wyrm before the Warden, and open one old world's
+  journal. If it's good I'll make the player a fresh test build, so he plays with these, the graphics card message and the clear pool.
