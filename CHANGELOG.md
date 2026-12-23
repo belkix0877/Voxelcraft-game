@@ -27,6 +27,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
     monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
     four you see far under water.
+  - Fixed (found and patched by Mike): the Ember Effigy could wake the Cinder Tyrant behind a wall of rock; now he only
+    wakes where you can see him, and otherwise you keep the effigy. The Void Wyrm's spoils fell into the void with you
+    if it died while you were falling; now they land where you last stood.
   - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
     "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
     portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.

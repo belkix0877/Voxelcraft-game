@@ -585,7 +585,8 @@ Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and th
 (world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The fourth **1.1.0 PLAYTEST** build
 (Voxelcraft-1.1.0-playtest4-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
 boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
-gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
+gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). Since that build: two
+boss fixes (the Effigy only wakes the Tyrant in plain sight; the Wyrm's spoils never fall into the void). Waiting on the player's play test and Mike's
 speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
 After 1.1.0: follow docs/design/ROADMAP-AFTER-1.1.md stage by stage (the player's order, Dec 23, no deadline): the quality pass (art, moves,
 sound) first, then Mossling burrow trips and named rivals, faster loading, polish, plan check, benchmark, his play test. The v2 player model (bending elbows and knees) has the player's yes: it is
