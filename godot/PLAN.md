@@ -582,9 +582,9 @@ from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, n
 The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
 the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
 Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
-(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The third **1.1.0 PLAYTEST** build
-(Voxelcraft-1.1.0-playtest3-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
-boss chain, and a Thornback that climbs steps and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The fourth **1.1.0 PLAYTEST** build
+(Voxelcraft-1.1.0-playtest4-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
+boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
 gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
 speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
 After 1.1.0 (docs/design/PLAN-AFTER-1.1.md; the player said yes to all three, John confirms details): Mossling burrow trips, named rivals,

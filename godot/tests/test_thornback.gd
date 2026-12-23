@@ -321,6 +321,20 @@ func test_climbs_a_step() -> String:
 	if not _run(6.0, func(): return tb.body.pos.x > c.x + 4.0 and tb.body.pos.y > c.y + 1.9): return "it never got up one block (at %s)" % (tb.body.pos - Vector3(c))
 	return ""
 
+## knocked or charged into a deep pool, it swims up and climbs out after you (it used to lie on the bottom)
+func test_swims_out_of_a_pool() -> String:
+	_reset()
+	for z in range(c.z - 3, c.z + 4):
+		for x in range(c.x - 1, c.x + 6):
+			for y in range(c.y - 3, c.y + 1): world.set_block(x, y, z, Blocks.WATER)
+			world.set_block(x, c.y - 4, z, Blocks.STONE)
+	var tb = _boss(_at(2, 0) + Vector3(0, -4, 0))
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 99.0
+	player.position = _at(-6, 0)
+	if not _run(8.0, func(): return tb.body.pos.x < c.x - 1.0 and tb.body.pos.y > c.y + 0.9): return "still in the pool after 8 s (at %s)" % (tb.body.pos - Vector3(c))
+	return ""
+
 ## out of its reach, on a tall hard pole or floating in deep water, it goes off and gets its breath; face it and it's back
 func test_hiding_doesnt_pay() -> String:
 	for where in ["pole", "pool"]:

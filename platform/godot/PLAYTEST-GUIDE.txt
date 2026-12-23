@@ -36,7 +36,7 @@ Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its
    leather, after the Barrow Knight. The journal tells you so now.)
    - Use the horn in open country, away from the pool.
    - It lowers its head before it gores, and paws the ground before it charges: step aside.
-   - It climbs steps now, and if you hide in deep water or up on a pole it goes off to rest. Try it once.
+   - It climbs steps and swims now, and if you hide in deep water or up on a pole it goes off to rest. Try it once.
    - Beat it, and make Thornhide armour from its tusks. Then let a few monsters hit you.
    Say: which move felt unfair? Are Thornhide's thorns too strong?
 
