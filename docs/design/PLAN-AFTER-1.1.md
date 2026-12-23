@@ -64,6 +64,8 @@ What you'd do in the first ten minutes of each:
 
 ## The player's decisions (Dec 22-23)
 
+The stages we follow, with what each covers and how we know it's done, are in ROADMAP-AFTER-1.1.md.
+
 - **The whole road after 1.1.0, in his order** (on a call, Dec 23). No deadline: "I don't expect this to be done on
   in like a couple of days. I expect it to take as long as you would need to feel like it's done right."
   1. The quality pass (art, animation, sound), then the new things: burrow trips and named rivals.
