@@ -177,6 +177,23 @@ func test_tyrant_fight() -> String:
 	if mm.mobs.has(t) and t.body.pos.y > c.y + 50: return "the dead Tyrant floats"
 	return ""
 
+## the death tip says "run": the shockwave reaches 4 blocks, so a sprint from the moment it rises gets you clear
+func test_tyrant_slam_reach() -> String:
+	for far in [3.6, 4.4]:
+		_reset()
+		var t = mm._spawn_saved("tyrant", _at(0, 0))
+		if t == null: return "couldn't spawn the Tyrant"
+		_run(0.05)
+		damage.clear()
+		t.body.pos = _at(0, 0)
+		player.position = _at(far, 0)
+		mm.ctx.feet = player.position
+		t._land(mm.ctx)
+		var crushed := damage.any(func(d): return "crushed" in String(d.get("cause", "")))
+		if crushed != (far < 4.0): return "%.1f blocks from the slam: crushed %s" % [far, crushed]
+	player.position = _at(0, 0)
+	return ""
+
 func test_tyrant_imps_are_capped_and_room_is_found() -> String:
 	_reset()
 	var t = mm.spawn("tyrant", _at(6, 0, 1))

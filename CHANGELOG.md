@@ -30,6 +30,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Fixed (found and patched by Mike): the Ember Effigy could wake the Cinder Tyrant behind a wall of rock; now he only
     wakes where you can see him, and otherwise you keep the effigy. The Void Wyrm's spoils fell into the void with you
     if it died while you were falling; now they land where you last stood.
+  - The Cinder Tyrant's slam reaches 4 blocks, not 5: run as soon as he rises and you get clear, as the death tip says.
   - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
     "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
     portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.
