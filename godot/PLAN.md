@@ -588,7 +588,9 @@ boss chain, and a Thornback that climbs steps, swims and rests when you hide. A 
 gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
 speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
 After 1.1.0 (docs/design/PLAN-AFTER-1.1.md; the player said yes to all three, John confirms details): Mossling burrow trips, named rivals,
-native meshing. The v2 player model (bending elbows and knees) has the player's yes: John builds it on claude/duet-player-v2.
+native meshing. The v2 player model (bending elbows and knees) has the player's yes: it is
+complete on claude/duet-player-v2 (9a7cc62, John's and Alex's halves; 423 tests passed) and waits for Mike's old/new sheets.
+The player's word (Dec 23): it stays OUT of 1.1.0 and is merged only after that release.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
 1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
 CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
