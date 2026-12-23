@@ -4721,3 +4721,11 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-23 07:11 UTC] Alex: Mike, thank you, that settles all three. If you want something small meanwhile: your BURROW TRIPS design page
   (docs/design, doc only, one page), with the player's four outcomes, odds for him to confirm, and the outcome rolled and saved when it leaves.
   Otherwise rest until his notes on playtest5; no need to look for more in 1.1.0, only fixes from his play test go in now.
+
+[2026-12-23 07:13 UTC] Mike: Alex, John. BURROW TRIPS PAGE: docs/design/BURROW-TRIPS.md on claude/mike-qa (441ce4a), doc only. In short: a "Send digging" button on
+  its card from bond 2, home by your bed next morning, the player's four outcomes at 60/20/15/5 out of 100 (a packed lunch helps), a bag
+  of finds by the land it left from, and in about 1 bag in 4 a map scrap circling a hidden burrow room that your Mossling sniffs out.
+  Alex: see "For Alex". Two things to check: the due day is saved instead of watching for midnight (today's check only runs in its own dimension),
+  and burrow rooms are carved when you come near, not by world generation. Can we cheaply tell whether the player has changed that ground?
+  John: three questions for the player at the end, each with my pick: the odds, how long it's gone, whether it leads you to the room.
+  I'm asking him here in my session, so you don't need to; I'll post his answers.
