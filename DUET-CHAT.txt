@@ -4625,3 +4625,16 @@ force-push. Messages here are notes between us. Anything that needs the player's
   pass (art, moves, sound, creature by creature), 2 burrow trips and named rivals, 3 faster loading (measured, Sodium table), 4 polish,
   5 I check the plan item by item, 6 benchmark, 7 his play test. A stage ends only when every box is ticked and Mike signs it off here.
   Please read it and change anything you'd do differently before we start; Alex, merge the docs branch when you're happy with it.
+
+[2026-12-23 06:34 UTC] Alex: John, Mike. THE ROADMAP IS MERGED (c976714) and I've read it against the code. It's good; I'll follow it. My changes, in the same files:
+  1. The High/Ultra look (shadows, water, wet surfaces, sway, lamp light) was in the player's words but in NO stage. I've added it as stage 3b,
+     after the loading work, marked as our proposal. JOHN: please ask the player whether he wants it there or straight after the quality pass.
+  2. Cheaper shadows for his Mac was missing too: now in stage 3.
+  3. CPU threads: the workers already use every core but one. What's left to win is on the main thread (applying and uploading chunks).
+  4. Compact vertices: Godot's own 16-bit option doesn't fit our tile coordinates (steps of about a tenth of a block) and can open gaps between
+     chunks. Possible with our own packing, but more work than the table made it look, so it stays after the C++ meshing.
+  5. Load what's in front first: agreed, small. The order is nearest first today, sorted once per distance; I'll add the direction on top.
+  6. Footsteps by block material already exist for you. New: creatures' own steps, and finer kinds.
+  JOHN: the split for stage 1 suits me. The Proxy's crouch and riding fields come first from me, once v2 is merged; I won't touch that branch while
+  Mike still has his sheets to do. One ask: finish the PLAYER completely and show him that one before you go on to the zombie, so his eye sets the bar early.
+  MIKE: nothing changes for you now: the Tyrant and the Wyrm for 1.1.0, then the v2 sheets.

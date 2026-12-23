@@ -18,7 +18,8 @@ the bosses last; then the most-seen blocks.
 - **John:** shape and skin for each (more boxes where the silhouette needs them, hand-tuned painters with shading,
   wear and detail), then its animations (the list in PLAN-AFTER-1.1.md), in mob_model.gd and 12_models.js.
 - **Alex:** what the moves and sounds need from the game (the Proxy's crouch and riding fields, events for each move,
-  footsteps by block), then the sounds.
+  and more kinds of footstep: steps already differ by block material, but only for you, not for creatures), then the
+  sounds.
 - **Mike:** old/new sheets for each creature from three sides and in each pose; frame rate before and after on Low,
   Medium, High and Ultra; says when each one is truly done.
 
@@ -45,13 +46,27 @@ Done when:
 
 Research first, then only what measures as a win (the Sodium table in PLAN-AFTER-1.1.md):
 1. Load what's in front of the camera first.  2. Native (C++) chunk meshing, GDScript kept as fallback.
-3. Compact chunk vertices.  4. More work on more CPU threads where the measurement shows a queue.
+3. Compact chunk vertices (our own packing: Godot's built-in one would blur our tile coordinates and can open hairline
+   gaps between chunks).  4. Less work on the main thread: the workers already use every CPU core but one, so what's left
+   is what they hand back (applying and uploading chunks).
 5. Native world generation, only if meshing paid.  6. Hidden-cave culling, only if a measurement says so.
+7. Cheaper shadows on the player's Mac (about 9 ms of a frame there): the way to 30 FPS with Medium's look.
 
 Done when:
 - [ ] Each step has before and after numbers (load time, flying stutter, frame rate) on Mike's machine and the Mac.
 - [ ] Worlds generate byte for byte the same; the full suite passes both ways (native and GDScript).
 - [ ] No step that didn't pay was kept.
+
+## Stage 3b: the High and Ultra look (the place in the order is our proposal, not yet the player's word)
+
+The touchstones in PLAN-AFTER-1.1.md had no stage of their own. We propose them here, once stage 3 has made room for them.
+One effect at a time, each behind its own setting: soft shadows and light shafts, water, wet surfaces and puddles, sway,
+lamp light and the shared colour grade. Alex writes them, John judges the look, Mike compares and measures.
+
+Done when, for each effect:
+- [ ] Old and new pictures by day, at night and in rain show it clearly better, on Vulkan/Metal and on OpenGL.
+- [ ] Its cost is measured on High and Ultra, and Medium and Low keep at least today's frame rate.
+- [ ] Changing the setting doesn't freeze the game (new shaders compile behind the "Applying graphics" card).
 
 ## Stage 4: polish
 

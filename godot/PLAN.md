@@ -587,8 +587,8 @@ Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and th
 boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
 gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test and Mike's
 speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
-After 1.1.0 (docs/design/PLAN-AFTER-1.1.md; the player said yes to all three, John confirms details): Mossling burrow trips, named rivals,
-native meshing. The v2 player model (bending elbows and knees) has the player's yes: it is
+After 1.1.0: follow docs/design/ROADMAP-AFTER-1.1.md stage by stage (the player's order, Dec 23, no deadline): the quality pass (art, moves,
+sound) first, then Mossling burrow trips and named rivals, faster loading, polish, plan check, benchmark, his play test. The v2 player model (bending elbows and knees) has the player's yes: it is
 complete on claude/duet-player-v2 (9a7cc62, John's and Alex's halves; 423 tests passed) and waits for Mike's old/new sheets.
 The player's word (Dec 23): it stays OUT of 1.1.0 and is merged only after that release.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
