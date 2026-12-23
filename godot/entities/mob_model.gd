@@ -278,6 +278,7 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
 
+var _air := 0.0                         # the player: eased 0 on the ground .. 1 in the air
 var _offs: Array[Vector3] = []          # each part's shift this frame, so a child doesn't take its parent's twice
 
 ## a part's bone position for a shift `off` (in the model's space): a child sits at its rest place under its
@@ -377,6 +378,10 @@ func animate(m, dt: float) -> void:
 		lift += half_w * sin(tip * PI * 0.5)
 	transform = Transform3D(basis, Vector3(0, lift, 0))
 
+	if kind == "player":
+		# off the ground for more than a moment: the knees tuck (eased, so a step down doesn't twitch them)
+		var og = m.get("on_ground")
+		_air += ((0.0 if (og == null or bool(og)) else 1.0) - _air) * minf(1.0, dt * 6.0)
 	var sheared: bool = m.sheared
 	var attack: float = m.attack_anim
 	var draw: float = m.draw
@@ -506,6 +511,23 @@ func animate(m, dt: float) -> void:
 				var cst2 := clampf(_f(m, "cast"), 0.0, 1.0)
 				q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, sin(t * 1.7) * 0.22 * (1.0 - cst2) - cst2 * 0.7) \
 					* Quaternion(Vector3.BACK, sin(t * 1.3 + 0.6) * 0.15)
+			"foreL", "foreR":
+				# the player's elbows (v2): a little bent standing, more as the arms swing, well bent to hold something
+				# forward; the arm straightens into a blow and lies straight along a raised gun or drawn bow
+				var right_e := tag == "foreR"
+				var bend := 0.12 + walk * 0.22 + sin(t * 1.7 + 1.0) * 0.02
+				if right_e and bool(m.holding):
+					bend = 0.42 + walk * 0.08
+				if right_e:
+					bend *= 1.0 - sin(attack * PI) * 0.85
+				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
+				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
+				q = Quaternion(Vector3.RIGHT, -bend)
+			"shinL", "shinR":
+				# the player's knees (v2): each bends as its leg swings forward (lifting the foot), stays nearly
+				# straight while it carries you, and both tuck up in the air
+				var lift_k := maxf(0.0, -cos(phase)) if tag == "shinL" else maxf(0.0, cos(phase))
+				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))

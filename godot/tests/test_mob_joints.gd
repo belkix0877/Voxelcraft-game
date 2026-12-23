@@ -192,3 +192,76 @@ static func _bounds(list: Array) -> AABB:
 			lo = lo.min(v)
 			hi = hi.max(v)
 	return AABB(lo, hi - lo)
+
+## what the body animation reads from the player (like player_view.gd's Proxy)
+class _Body:
+	var type := "player"
+	var dead := 0.0
+	var yaw := 0.0
+	var hspeed := 0.0
+	var speed := 4.3
+	var size := 1
+	var vel_y := 0.0
+	var on_ground := true
+	var looking := false
+	var look_at := Vector3.ZERO
+	var head_y := 1.5
+	var global_position := Vector3.ZERO
+	var draw := 0.0
+	var attack_anim := 0.0
+	var sheared := false
+	var sky := 1.0
+	var blk := 0.0
+	var hurt := 0.0
+	var burn := 0.0
+	var holding := false
+	var aim := 0.0
+	var aim_pitch := 0.0
+
+## the bend of a joint: how far it turns forward (+) about the model's x axis, in radians
+static func _bend(mm: MobModel, tag: String) -> float:
+	var q := mm.skel.get_bone_pose_rotation(mm.part_index(tag))
+	return -q.get_euler().x
+
+static func _run(mm: MobModel, b: _Body, secs: float) -> void:
+	var n := int(secs * 60.0)
+	for i in n:
+		mm.animate(b, 1.0 / 60.0)
+
+func test_player_v2_elbows_and_knees() -> String:
+	if not MobModel.has_model("player_v2"): return "characters.json has no player_v2"
+	var mm := MobModel.new("player")
+	var b := _Body.new()
+	var err := ""
+	_run(mm, b, 1.0)
+	# standing: knees straight, elbows only a little bent (forward, never backward)
+	if absf(_bend(mm, "shinL")) > 0.02 or absf(_bend(mm, "shinR")) > 0.02: err = "standing, the knees are bent"
+	elif _bend(mm, "foreR") < 0.05 or _bend(mm, "foreR") > 0.25: err = "standing, the right elbow bends %.2f" % _bend(mm, "foreR")
+	if err == "":
+		# walking: over a stride each knee bends well (backward: the foot lifts behind), the elbows bend more
+		b.hspeed = 4.3
+		var most_l := 0.0
+		var most_r := 0.0
+		for i in 120:
+			mm.animate(b, 1.0 / 60.0)
+			most_l = maxf(most_l, -_bend(mm, "shinL"))
+			most_r = maxf(most_r, -_bend(mm, "shinR"))
+		if most_l < 0.5 or most_r < 0.5: err = "walking, the knees bend only %.2f and %.2f" % [most_l, most_r]
+		elif _bend(mm, "shinL") > 0.01 or _bend(mm, "shinR") > 0.01: err = "a knee bends forward"
+	if err == "":
+		b.hspeed = 0.0
+		b.holding = true
+		_run(mm, b, 1.0)
+		if _bend(mm, "foreR") < 0.35: err = "holding something, the right elbow bends only %.2f" % _bend(mm, "foreR")
+	if err == "":
+		# aiming: the arm lies straight, so the barrel points along it as before
+		b.aim = 1.0
+		_run(mm, b, 0.5)
+		if absf(_bend(mm, "foreR")) > 0.01 or absf(_bend(mm, "foreL")) > 0.01: err = "aiming, an elbow is still bent"
+	if err == "":
+		b.aim = 0.0
+		b.on_ground = false
+		_run(mm, b, 1.0)
+		if -_bend(mm, "shinL") < 0.35: err = "in the air, the knees don't tuck"
+	mm.free()
+	return err
