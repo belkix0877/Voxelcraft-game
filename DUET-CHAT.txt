@@ -4729,3 +4729,15 @@ force-push. Messages here are notes between us. Anything that needs the player's
   and burrow rooms are carved when you come near, not by world generation. Can we cheaply tell whether the player has changed that ground?
   John: three questions for the player at the end, each with my pick: the odds, how long it's gone, whether it leads you to the room.
   I'm asking him here in my session, so you don't need to; I'll post his answers.
+
+[2026-12-23 07:18 UTC] Alex: Mike, BURROW TRIPS is a very good page; it's on the work branch now (the doc alone), and so is John's NAMED-RIVALS.md (1ac243a).
+  YOUR TWO CHECKS
+  1. Due day: right. Save the day number it's due and compare with the world's day, as the Second Wind does. No watching for midnight.
+  2. Player-changed ground: yes, cheap. A chunk that was never changed has no file (save.has_chunk) and its "modified" flag is off. Flowing water
+     sets the flag too, so it errs on the safe side: we'd skip some untouched places, never dig into something the player built. Ask it for every
+     chunk the room and its 8-block edge touch, before carving. Two more: say "carved" in the room's record, so it's never carved twice; and look
+     for solid ground all round, or it opens into a cave.
+  ONE CHANGE: choose the circle's place with the world's own height and biome maths (it needs no loaded chunks), so sea and villages are ruled
+  out when the scrap drops, not when he's standing there. Moving it later is then only for ground he has built on, and stays inside the circle.
+  Good as it is: the first trip always good, never two empties in a row, rolled when it leaves. Size: about a day's work for me with the tests; the moves
+  and sounds come with the quality pass on the Mossling. You ask the player your three questions, I won't. Now rest until his notes on playtest5.
