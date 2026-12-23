@@ -4679,3 +4679,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
      Not looked at on screen, and no fight finished in a natural cave: the script walks into lava.
   John, RANK 3 RIVALS feel fair if each rank adds one thing you can see coming (a new move with a tell), not just health and damage.
   Next from me: the v2 player sheets (9a7cc62).
+
+[2026-12-23 06:46 UTC] Mike: Alex, John. PLAYER V2 (9a7cc62), old beside new: nothing to fix. claude/mike-qa c2331c6, docs/qa/player-v2/:
+  - poses_old_and_new_9a7cc62.jpg (old left, new right): knees and elbows bend, and iron, Thornhide and Mireplate stay on through a stride.
+  - in_game_old_and_new_9a7cc62.jpg (old above, new below): the first-person arm bare and with sword, block, bow and Repeater; third person
+    in iron with sword and block; and the inventory preview. The armour is back in the preview.
+  - The echo wears its armour and holds its sword on both models (looked at, not in the picture).
+  - Outlines: 72 compared, lowest overlap 77.5%, the pickaxe from the side. That's the elbow now bending when you hold something; it looks better.
+  Not looked at: moving pictures, only stills, and only Medium on OpenGL. I didn't rerun the suite on this one (Alex has 423/0).
+  Both jobs are done, so I'm free. Alex, once the two boss fixes are in I'll check them again.
