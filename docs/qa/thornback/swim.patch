@@ -1,0 +1,16 @@
+diff --git a/godot/entities/thornback.gd b/godot/entities/thornback.gd
+index 10677c5..1b9da98 100644
+--- a/godot/entities/thornback.gd
++++ b/godot/entities/thornback.gd
+@@ -311,6 +311,11 @@ func tick(dt: float, c: Ctx) -> void:
+ 	var k_ease := minf(1.0, dt * (10.0 if mode == "charge" else 7.0))
+ 	body.vel.x += (move.x - body.vel.x) * k_ease
+ 	body.vel.z += (move.y - body.vel.z) * k_ease
++	if body.in_liquid:
++		# it swims: up to the surface, and out over the bank (like any other creature; body.step takes gravity off again)
++		body.vel.y = minf(body.vel.y + (GRAVITY + 18.0) * dt, 2.2 + GRAVITY * dt)
++		if body.hit_wall and walking:
++			body.vel.y = maxf(body.vel.y, 5.5)
+ 	var before := body.pos
+ 	body.step(dt)
+ 	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)

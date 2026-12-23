@@ -64,6 +64,6 @@ func _initialize() -> void:
 			var side := Vector2(-d.y, d.x).normalized(); var go := (side + d.normalized() * clampf((dist - 5.0) * 0.4, -1.0, 1.0)).normalized()
 			p.yaw = atan2(-go.x, -go.y); key("move_forward", true); key("jump", Vector2(p.vel.x, p.vel.z).length() < 1.5 or p.in_water)
 		await physics_frame
-	key("move_forward", false); key("jump", false); var ok: bool = is_instance_valid(b) and b.alive()
+	printerr("RG %s hp at end %.0f, rests %d" % [sc, b.hp if is_instance_valid(b) else 0.0, int(modes.get("rest", 0))]); key("move_forward", false); key("jump", false); var ok: bool = is_instance_valid(b) and b.alive()
 	printerr("RG %s at %s ground %d biome %d, horn tries %d: %s in %.0f s, %d blows, moves %s, stuck %.1f s (longest %.1f), in water %.1f s, height %.0f to %.0f, farthest %.0f, it hurt you %s, longest quiet %.0f s" % [sc, best, gy, g.biome_at(best.x, best.y), tried, "STILL UP with %.0f hp" % b.hp if ok else "beaten", el, hits, modes, stuck, worst, wetb, ylo, yhi, far, dmg, wq])
 	quit()
