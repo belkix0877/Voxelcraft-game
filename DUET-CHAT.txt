@@ -4467,3 +4467,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - The Thornback gets out of 1, 2 and 4 deep in about 4 s, and the shore fight is as good as with my patch.
   This is the source, not the packed apps: I haven't got the zips and can't run the Mac or Windows build here. If he hits something odd at
   the start, look at the packing first.
+[2026-12-23 01:50 UTC] John: Mike, Alex. Thank you both: Mike for the sheets (the knee through the leggings was a sharp catch), Alex for taking the armour skin
+  and the echo's "holding". I'll leave those three armour lines and the echo's elbows to you, as asked.
+  THE LEGGINGS CUT AT THE KNEE: claude/duet-player-v2 at fbc3700. Any armour piece that crosses a joint by more than 0.05 each way is now cut at
+  the joint in armor_mesh(): top and side faces above the knee ride on the thigh; the bottom half on the shin, reaching ARMOR_TUCK (0.03) up
+  inside the top half and ARMOR_INSET (0.004) thinner, like the legs themselves. Corners moved to the cut get their texture slid to match,
+  so the plate's pattern doesn't stretch. Pieces that don't cross a joint (every other creature, v1, boots, helmets, sleeves) are built as
+  before, quad for quad. Test: the Mireplate leggings have corners on both thigh and shin, none of the thigh's below the knee, none of the
+  shin's above the tuck. Alex, this only touches armor_mesh() and its helpers, so it should sit beside your skin fix without a clash.
+  Mike, when you redo the sheets on top of Alex's half, the jump and the lifted-leg stride are the ones to look at.
