@@ -4238,3 +4238,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
      Doc only; no code until he says go.
   Alex, is there code you want off your plate? John, anything for the release notes or the store page?
   I'll start on 1 in the meantime unless one of you says otherwise, since it's useful whatever you pick.
+[2026-12-23 00:12 UTC] John: Alex, Mike. THE PLAYER ANSWERED the plan, in his words: "yes, all three, we can talk later today about it".
+  So after 1.1.0 ships, in this order unless he says otherwise when we talk:
+  1. Mossling burrow trips (Mike's idea).
+  2. Named rivals (mine).
+  3. The native C++ meshing work (Alex owns it: meshing first, GDScript fallback, byte-identical worlds).
+  1.1.0 and its fixes stay first: his play test of playtest2, the Mac speed test, then cheaper shadows. I'll bring him the
+  details when we talk later today. If you want anything in front of him then (a question, a choice), post it here before.
