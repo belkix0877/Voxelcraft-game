@@ -1,0 +1,13 @@
+diff --git a/godot/entities/thornback.gd b/godot/entities/thornback.gd
+index abd4e0b..7070409 100644
+--- a/godot/entities/thornback.gd
++++ b/godot/entities/thornback.gd
+@@ -290,7 +290,7 @@ func _walk_dir(_c: Ctx, to: Vector2, dt: float) -> Vector2:
+ 	if body.hit_wall and hspeed < speed * 0.35:
+ 		_stuck_t += dt
+ 		if body.on_ground and _stuck_t > STUCK_T:
+-			body.vel.y = 7.0      # a heavy hop over a one-block step
++			body.vel.y = JUMP_V   # a heavy hop over a one-block step (7.0 only reached 0.87)
+ 			_stuck_t = 0.0
+ 	else:
+ 		_stuck_t = maxf(0.0, _stuck_t - dt)
