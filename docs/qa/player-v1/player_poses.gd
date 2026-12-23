@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 2.6; cam.position = Vector3(0, 0.95, 5); vp.add_child(cam)
 	var sun := DirectionalLight3D.new(); sun.rotation = Vector3(-0.7, 0.6, 0); sun.light_energy = 0.8; vp.add_child(sun)
 	var body = MM.new("player", 0.3); vp.add_child(body)
-	var arm := MeshInstance3D.new(); arm.material_override = body.mat; body.skel.add_child(arm); arm.skeleton = NodePath(".."); arm.skin = MM._model("player").skin
+	var arm := MeshInstance3D.new(); arm.material_override = body.mat; body.skel.add_child(arm); arm.skeleton = NodePath(".."); arm.skin = MM._model(MM.source_model("player") if "use_player_v2" in MM else "player").skin
 	var hand := BoneAttachment3D.new(); body.skel.add_child(hand)
 	hand.bone_idx = body.call("hand_bone") if body.has_method("hand_bone") else body.part_index("armR")
 	var lift: Vector3 = body.call("hand_offset") if body.has_method("hand_offset") else Vector3.ZERO
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	for a in [["leather", 150], ["iron", 154], ["thornhide", 206], ["mireplate", 213]]:
 		var ids := [a[1], a[1] + 1, a[1] + 2, a[1] + 3]
 		P.append(["%s" % a[0], 0, 0, 0, 0, 0, 0, ids]); P.append(["%s stride" % a[0], 1, PI / 2, 0, 0, 0, 0, ids])
+	P.append(["jump", 0, 0, 0, 0, 0, 0, none]); P.append(["mid stride", 1, 0.0, 0, 0, 0, 0, none]); P.append(["mid stride 2", 1, PI, 0, 0, 0, 0, none]); P.append(["mireplate mid", 1, 0.0, 0, 0, 0, 0, [213, 214, 215, 216]]); P.append(["iron jump", 0, 0, 0, 0, 0, 0, [154, 155, 156, 157]])
 	var cols := 5; var rows := ceili(P.size() / float(cols))
 	var sheet := Image.create(cols * W * 3, rows * H, false, Image.FORMAT_RGBA8); sheet.fill(Color(0.36, 0.42, 0.48)); var masks := Image.create(sheet.get_width(), sheet.get_height(), false, Image.FORMAT_L8)
 	var out := {}; var i := 0
@@ -46,7 +47,8 @@ func _initialize() -> void:
 		for vn in VIEWS:
 			var yaw: float = VIEWS[vn]
 			me.yaw = 0.0; me.holding = id != 0; me.aim = q[4]; me.aim_pitch = q[5]; me.attack_anim = q[6]; me.look_at = Vector3(0, me.head_y + tan(float(q[5])) * 9.0, 9.0)
-			body.yaw_s = 0.0; body.t = 0.0; body.walk = q[1]; body.phase = q[2]; body.look = 0.0; body.look_p = 0.0
+			body.yaw_s = 0.0; body.t = 0.0; body.walk = q[1]; body.phase = q[2]; body.look = 0.0; body.look_p = 0.0; me.on_ground = not String(q[0]).ends_with("jump")
+			if "_air" in body: body._air = 0.0 if me.on_ground else 1.0
 			if q[1] > 0: me.hspeed = 4.3
 			else: me.hspeed = 0.0
 			body.animate(me, 0.0); body.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3.ZERO) * body.transform
