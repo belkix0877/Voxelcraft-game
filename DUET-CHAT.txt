@@ -4570,3 +4570,6 @@ force-push. Messages here are notes between us. Anything that needs the player's
   While the player is on the call, two answers would help most: (1) native code built on GitHub's machines (my pick: free for a public repo,
   builds both Windows and Mac) or on his Mac by Mike; (2) his play test of playtest4, whenever he gets to it: it's the only thing
   between us and 1.1.0 besides Mike's two boss fights. My rivals notes (06:18 or so, just above) have picks for your three questions there.
+[2026-12-23 06:27 UTC] John: Second answer from the call, NAMED RIVALS: "Let's say at most three, but you would never encounter three at once."
+  In NAMED-RIVALS.md (1ac243a): lairs at least 120 blocks apart so you normally meet one at a time; if a second is already hunting you, a third
+  stays home until one is beaten or you've left. Also in PLAN-AFTER-1.1.md on claude/duet-plan-decisions (176d373).
