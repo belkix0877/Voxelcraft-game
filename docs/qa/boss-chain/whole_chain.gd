@@ -20,7 +20,10 @@ func held() -> Dictionary:
 	return g
 func quests(n: String) -> void:
 	var o := []
-	for q in ["bl_knight", "bl_hollow", "bl_warden", "bl_lantern", "dp_tyrant", "sk_key", "sk_visit", "sk_wyrm"]: o.append(q + "=" + J.status(q))
+	
+	for c in J.chapters():
+		if c.id == "below":
+			for q in c.quests: o.append(String(q.id).substr(3) + "=" + J.status(q.id))
 	say("  journal %s: %s" % [n, ", ".join(o)])
 func slay(b, n: String) -> void:
 	if b == null: say("  %s DID NOT COME" % n); return
@@ -40,7 +43,7 @@ func _initialize() -> void:
 	await process_frame
 	D = root.get_node("Data"); root.get_node("Events").on("toast", _t)
 	var game = root.get_node("Game"); main = load("res://main.tscn").instantiate(); root.add_child(main); await process_frame
-	var part := OS.get_environment("PART"); var gen := int(OS.get_environment("GEN"))
+	var order := OS.get_environment("ORDER"); var part := OS.get_environment("PART"); var gen := int(OS.get_environment("GEN"))
 	if part == "1":
 		var info = game.create_world("ch", OS.get_environment("SEED"), "survival", {"difficulty": "normal"}); info["gen"] = gen; game.play_world(info)
 	else: game.play_world(game.list_worlds()[0])
@@ -48,9 +51,17 @@ func _initialize() -> void:
 	main.mobs.spawning = false; main.mobs.clear(); p = main.player; sv = main.survival; J = main.journal; toasts.clear()
 	var pr = main.progression; var ix = main.interaction
 	say("PART %s seed %s gen %d" % [part, OS.get_environment("SEED"), main.world.gen_version]); quests("at start")
+	if part == "3":
+		say("  picked up in %s, progress %s" % [main.dims.dim, str(Progression.progress())])
+		if main.dims.dim != "over":
+			main.dims.travel("over"); while main.dims.traveling or game.state != game.State.PLAYING: await process_frame
+		main.mobs.spawning = false; await settle(); await _warden(); game.quit_to_menu(); await process_frame; say("done"); quit(); return
+	if part == "look": await wait(1.0); quests("just opened"); say("  thornback task counted: %d, warden %d" % [J.task_progress("bl_thornback", 0), J.task_progress("bl_warden", 0)]); say("  progress %s" % str(Progression.progress())); quit(); return
 	if part == "1":
+		if gen >= 2: for wh in ["halls", "crypts"]: root.get_node("Events").emit_event("barrow_reached", {"where": wh})
 		await settle(); give("BRAMBLE_HORN", 1); use("BRAMBLE_HORN"); var r = pr.use_horn(ix); say("  horn before the Knight: %s" % ("CAME" if r != null else "refused")); flush("early horn")
 		await slay(main.mobs.spawn("knight", p.position + Vector3(2, 0, 0)), "KNIGHT")
+		root.get_node("Events").emit_event("item_crafted", {"id": int(D.item_ids["BRAMBLE_HORN"]), "count": 1}); quests("horn made")
 		var b = pr.use_horn(ix); flush("horn")
 		var tries := 0
 		while b == null and tries < 12: tries += 1; p.spawn_at(p.position + Vector3(24, 30, 0)); await settle(); p.spawn_at(Vector3(p.position.x, main.world.gen.surface_height(floori(p.position.x), floori(p.position.z)) + 1, p.position.z)); await settle(); b = pr.use_horn(ix)
@@ -58,13 +69,22 @@ func _initialize() -> void:
 		await slay(b, "THORNBACK"); say("  rumours: %s" % str(J.rumours))
 		game.quit_to_menu(); await process_frame; say("saved"); quit(); return
 	say("  rumours kept: %d, knight done %s, thornback done %s" % [J.rumours.size(), Progression.done("knight"), Progression.done("thornback")])
+	if order == "wyrm":
+		await _far(); main.dims.travel("over"); while main.dims.traveling or game.state != game.State.PLAYING: await process_frame
+		main.mobs.spawning = false; await settle(); await _warden()
+	else: await _warden(); await _far()
+	say("  a second Wyrm: %s, progress %s" % [main.mobs.mobs.any(func(m): return m.type == "wyrm" and m.alive()), str(Progression.progress())])
+	game.quit_to_menu(); await process_frame; say("done"); quit()
+func _warden() -> void:
 	var h: Dictionary = main.world.gen.structures.hollows.nearest(p.position.x, p.position.z, 2400.0)
-	p.spawn_at(Vector3(int(h.x) + 0.5, int(h.y0) + 1, int(h.z) + 0.5)); await settle(); var hm = main.hollows
+	p.spawn_at(Vector3(int(h.x) + 0.5, int(h.y0) + 1, int(h.z) + 0.5)); await settle(); var hm = main.hollows; var g = null
 	for i in 600:
 		if hm.fighting(): break
 		await wait(0.02)
 	flush("walking in"); quests("in the hall")
 	await slay(hm._fight.boss if hm.fighting() else null, "WARDEN")
+func _far() -> void:
+	var game = root.get_node("Game"); var ix = main.interaction
 	main.dims.travel("ember"); while main.dims.traveling or game.state != game.State.PLAYING: await process_frame
 	main.mobs.spawning = false; await settle(); give("EMBER_EFFIGY", 1); use("EMBER_EFFIGY"); toasts.clear()
 	var ty = main.dims.use_effigy(ix); flush("effigy"); await slay(ty, "TYRANT")
@@ -73,5 +93,3 @@ func _initialize() -> void:
 	var wy = null
 	for m in main.mobs.mobs: if m.type == "wyrm": wy = m
 	await slay(wy, "WYRM"); await wait(4.0)
-	say("  a second Wyrm: %s, progress %s" % [main.mobs.mobs.any(func(m): return m.type == "wyrm" and m.alive()), str(Progression.progress())])
-	game.quit_to_menu(); await process_frame; say("done"); quit()
