@@ -309,7 +309,8 @@ func test_player_v2_armour_follows_the_joints() -> String:
 			for i in vs.size():
 				if bs[i * 4] == leg:
 					on_thigh += 1
-					if vs[i].y < knee - 0.001: err = "a legging corner on the thigh hangs below the knee (%.3f)" % vs[i].y
+					if vs[i].y < knee - MobModel.ARMOR_LIP - 0.001: err = "a legging corner on the thigh hangs below its lip (%.3f)" % vs[i].y
+					if vs[i].y < knee - 0.001 and vs[i].z < mm.parts[leg].pivot.z - 0.01: err = "the back of the thigh's plate runs past the knee"
 				elif bs[i * 4] == shin:
 					on_shin += 1
 					if vs[i].y > knee + MobModel.ARMOR_TUCK + 0.001: err = "a legging corner on the shin reaches above the tuck (%.3f)" % vs[i].y

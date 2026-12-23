@@ -287,7 +287,8 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 				if n.y < -0.5:
 					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
 					continue
-				var up := _armor_cut(q4, t4, joint_y, INF)
+				# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
+				var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
 				var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
 				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
 				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
@@ -322,6 +323,7 @@ func pose_origin(i: int, off: Vector3) -> Vector3:
 const ARMOR_JOINT_SLACK := 0.05
 const ARMOR_TUCK := 0.03                # the bottom half of cut armour reaches this far up inside the top half
 const ARMOR_INSET := 0.004              # and is this much thinner, so the two never fight over a pixel
+const ARMOR_LIP := 0.03                 # the top half's front and sides reach this far past the joint
 
 ## one armour quad, in its limb's space, into the mesh arrays: placed at the limb's pivot, wound to face `n`
 static func _armor_quad(verts: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array, bones: PackedInt32Array,
