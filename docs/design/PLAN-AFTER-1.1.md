@@ -72,3 +72,5 @@ What you'd do in the first ten minutes of each:
   confirmed by him: mostly good finds, sometimes empty, now and then hurt, rarely both. Our suggestion, also not yet
   his: a hurt Mossling still can't
   die (it never could); it comes home limping and needs feeding before its next trip.
+- **Named rivals: at most three, never all three at once** (on a call, Dec 23). His words: "Let's say at most three,
+  but you would never encounter three at once." Details in NAMED-RIVALS.md.
