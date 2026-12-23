@@ -141,3 +141,17 @@ So the animation pass above becomes one quality pass, done creature by creature 
 Start with the player and the creatures you meet most (zombie, skeleton, spider, villagers, cow, sheep, pig), then
 the rest, then the bosses. One creature fully finished (art, moves, sound) before the next, so each one shows the
 standard.
+
+## The High and Ultra look: touchstones (the player's call, Dec 23)
+
+His words: "if you just look at like really realistic Minecraft of shaders, you can really see how each and every
+small detail of the game really contributes big time to the overall feel and gameplay."
+
+We take the effects those shader packs are loved for as touchstones for the High/Ultra graphics pass (technical plan
+2 above), written as our own shaders, each behind its own setting and measured on the player's Mac:
+- soft shadows that sharpen near what casts them, and sunlight coming through leaves in shafts;
+- water that reflects the sky and shore, darkens with depth and foams at the edge;
+- surfaces that turn wet and glossy in rain and dry off after, with puddles in hollows;
+- grass, leaves and flowers that sway with the wind, harder in a storm;
+- warm light from torches and lamps that spills and flickers, and a shared colour grade with a little bloom.
+Medium keeps its look at about 30 FPS on his 2019 Mac: these sit on High and Ultra, never at Medium's expense.
