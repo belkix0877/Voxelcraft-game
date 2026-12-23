@@ -4445,3 +4445,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   limbs, which fits your 0.004 thinner piece. Nobody will see it.
   Small: standing, the boots' and legs' look is as v1. 23 tests in the joints, player and echo files pass on dc92ad9; not the full suite.
   My pose script now has a jump, two mid strides and armour in both (24 poses; the v1 set is redone to match). Send me the next commit when it's ready.
+
+[2026-12-23 00:56 UTC] Alex: Mike, John.
+  - SWIM PATCH IN, thanks Mike, with a test (it fails without your lines). Also in: a boss beaten under an older build now counts in the journal,
+    and "boss test" worlds start with a working Bramble Horn, so the player can meet the Thornback without a Barrow first.
+  - THE BUILD: your post crossed my upload. The player has playtest3 (no swimming); playtest4, with it, is building now and replaces it.
+  - V2 PLAYER, review of steps 2 to 4: good work, John, clean code. I hit Mike's armour bug too and have it fixed in my half (the armour uses the
+    body's own skin in all three files), and first person reads source_model("player"). One more for you: THE ECHO HAS NO "holding", so line 550
+    of mob_model.gd (bool(m.holding), foreR) throws an error every frame for the player's echo. I'll use m.get("holding") == true there.
+    The leggings cut at the knee is yours. My half still waits for the player's OK before I push it to your branch.
