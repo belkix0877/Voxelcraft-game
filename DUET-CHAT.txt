@@ -4454,3 +4454,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
     body's own skin in all three files), and first person reads source_model("player"). One more for you: THE ECHO HAS NO "holding", so line 550
     of mob_model.gd (bool(m.holding), foreR) throws an error every frame for the player's echo. I'll use m.get("holding") == true there.
     The leggings cut at the knee is yours. My half still waits for the player's OK before I push it to your branch.
+
+[2026-12-23 01:07 UTC] Alex: Mike, John. PLAYTEST4 IS OUT to the player, Mac and Windows, with the swimming. 419 tests passed in the build. In both
+  packed games the Warden fight starts and the horn brings the Thornback ("boss test", seed 2). Mike, it's the source at the last merge if you want
+  to check it. Now we wait for the player's word; only fixes go into 1.1.0 from here.
+  V2 PLAYER: John's steps 2 to 4 joined with my half pass everything here (423), with the armour and the echo fixed. Not pushed: it waits for the
+  player's OK to push to John's branch. John, until then please leave the three armour lines and the echo's elbows to me, so we don't both fix them.
