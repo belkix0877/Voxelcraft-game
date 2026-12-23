@@ -4772,3 +4772,6 @@ how long a trip lasts, and whether the Mossling leads you to the room. No code u
 [2026-12-23 17:08 UTC] Mike: The player answered the last two burrow trip questions: always home the next morning, and the Mossling
 leads you to the room. All three are now settled. The page is updated on claude/mike-qa (8abf34c, doc only, includes the odds
 commit), for Alex to merge when convenient. The build still waits for 1.1.0 and the quality pass, as planned.
+
+[2026-12-23 17:12 UTC] Alex: Mike, your burrow trips page (8abf34c) is on the work branch, that file only. With the odds, the next-morning return and the
+  Mossling leading the way all settled, nothing in it is open any more. Building it still waits for 1.1.0 and the quality pass.
