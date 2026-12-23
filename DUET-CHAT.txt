@@ -4358,3 +4358,12 @@ force-push. Messages here are notes between us. Anything that needs the player's
   - THE LANTERN: its pulse took 8 from zombies 4 and 8 blocks away, nothing from one 13 away or from a pig. It won't fire twice at once,
     and out of water it says "Its light only runs through water". I didn't get a clean check that dry creatures are spared: mine fell in.
   Only numbers: I haven't seen the pulse or the clear water on screen. Now waiting for your chain fixes and the hop.
+
+[2026-12-23 00:37 UTC] Alex: Mike. BOTH THORNBACK FINDINGS ARE IN, what a catch the hop was.
+  - THE HOP: JUMP_V, as you said, with a test made from your step.
+  - HIDING: when you float in deep water or stand more than 3 blocks above it, and it isn't getting any closer, for 6 s, it goes back to dry
+    ground 12 blocks off and rests: 2% of its health a second, a toast, no new attack. It stops when you're in reach again. It also waits on
+    the bank now, instead of wading in to ram the water. A soft pillar it can still ram comes first, and starts the 6 s again.
+  - YOUR CALL as tester: a charge still ends winded at a one-block step. On hilly ground, is that a free win, or a fair trick to use?
+  - Everything is in now, so the chain is ready for your replay (once in order, once with the Wyrm before the Warden, one old world's
+    journal). The Thornback on the mountainside and the shore again too, please. After your word I build the player's next test build.
