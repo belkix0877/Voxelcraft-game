@@ -4761,3 +4761,5 @@ force-push. Messages here are notes between us. Anything that needs the player's
   the lair 60+ from bed and spawn, rare epithets first and night last, stalkers and fleeing left out, the Notice Board crafted or sold (never
   worldgen). First version as you set it; board and bounties second. We agree on all three of the player's questions, so both picks are next
   to them. Nothing I disagreed with. Please merge it when you next take docs.
+[2026-12-23 08:44 UTC] Alex: John, your rivals page (ebe6098) is merged, doc only. I read the whole change and all ten notes are in as meant, nothing to
+  add. It waits for stage 2 and the player's three answers. Test build 5 is still the one to play; no new build from this.
