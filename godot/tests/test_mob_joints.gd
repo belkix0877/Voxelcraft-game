@@ -117,6 +117,36 @@ func test_hand_bone_and_offset() -> String:
 		if err != "": return err
 	return ""
 
+## what the hand holds sits in the same place on an arm with an elbow (unbent) as on one without, and follows the elbow
+func test_the_hand_holds_things_alike() -> String:
+	var mm := MobModel.new(NAME)
+	var item := Node3D.new()
+	item.position = Vector3(0, -0.6, 0.12)      # as PlayerView.item_in_hand: from the shoulder, along a straight arm
+	var hand := mm.add_hand()
+	hand.add_child(item)
+	var fore := mm.part_index("foreR")
+	var err := ""
+	# (outside the tree a BoneAttachment3D doesn't follow its bone, so its place is worked out from the bone's)
+	var place := func() -> Vector3:
+		_global_origin(mm.skel, fore)
+		return mm.skel.get_bone_global_pose((hand.get_parent() as BoneAttachment3D).bone_idx) * (hand.transform * item.position)
+	if (hand.get_parent() as BoneAttachment3D).bone_idx != fore: err = "the hand isn't on the forearm"
+	elif not (place.call() as Vector3).is_equal_approx(Vector3(0.4, 0.9, 0.12)): err = "unbent, the item is at %s" % place.call()
+	mm.skel.set_bone_pose_rotation(fore, Quaternion(Vector3.RIGHT, -PI * 0.5))
+	if err == "" and not (place.call() as Vector3).is_equal_approx(Vector3(0.4, 1.12, 0.1)): err = "with the elbow bent the item is at %s" % place.call()
+	if err == "" and not mm.hand_turn().is_equal_approx(Quaternion(Vector3.RIGHT, -PI * 0.5)): err = "hand_turn doesn't see the elbow"
+	_done(mm)
+	return err
+
+## the first-person arm keeps its forearm and hand when the arm has an elbow
+func test_first_person_arm_is_whole() -> String:
+	var whole := PlayerView.arm_mesh([_part("armR", Vector3(0.4, 1.5, 0))]).get_aabb()
+	var split := PlayerView.arm_mesh([_part("armR", Vector3(0.4, 1.5, 0)), _part("foreR", Vector3(0.4, 1.0, 0), "armR")]).get_aabb()
+	if absf(whole.position.y + 0.5) > 0.001: return "a one-piece arm reaches %.2f down" % whole.position.y
+	if absf(split.position.y + 1.0) > 0.001 or absf(split.end.y) > 0.001: return "a jointed arm spans %.2f to %.2f" % [split.position.y, split.end.y]
+	if absf(split.size.x - whole.size.x) > 0.001: return "the forearm is out of line"
+	return ""
+
 func test_a_later_parent_leaves_the_part_loose() -> String:
 	var mm := MobModel.new(NAME_BAD)
 	var fore := mm.part_index("foreR")

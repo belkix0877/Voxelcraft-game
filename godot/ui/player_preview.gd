@@ -9,7 +9,7 @@ const REST_YAW := 0.35         # it stands a little turned, so you see its side 
 var body: MobModel
 var _vp: SubViewport
 var _armor: MeshInstance3D
-var _hand: BoneAttachment3D
+var _hand: Node3D
 var _held: Node3D = null
 var _held_key := ""
 var _armor_key := "?"
@@ -46,9 +46,7 @@ func _init() -> void:
 	body.skel.add_child(_armor)
 	_armor.skeleton = NodePath("..")
 	_armor.skin = MobModel._model("player").skin
-	_hand = BoneAttachment3D.new()
-	body.skel.add_child(_hand)
-	_hand.bone_idx = maxi(body.part_index("armR"), 0)
+	_hand = body.add_hand()
 	_item_mat = PlayerView.item_material()
 	_gun_mat = GunModel.flat_material()
 	for m: ShaderMaterial in [_item_mat, _gun_mat]:
@@ -108,5 +106,4 @@ func _process(dt: float) -> void:
 	body.rotation.y = _yaw
 	body.animate(_me, dt)
 	if _held != null and Guns.is_gun({"id": _held_key.to_int()}):
-		var arm := body.skel.get_bone_global_pose(_hand.bone_idx).basis.get_rotation_quaternion()
-		_held.transform = PlayerView.gun_carried(_held_key.to_int(), arm, 0.0)
+		_held.transform = PlayerView.gun_carried(_held_key.to_int(), body.hand_turn(), 0.0)

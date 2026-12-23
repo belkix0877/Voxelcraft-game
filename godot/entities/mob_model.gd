@@ -170,6 +170,21 @@ func hand_offset() -> Vector3:
 		return Vector3.ZERO
 	return parts[h].pivot - parts[a].pivot
 
+## a node that rides on the hand: items put on it are placed by numbers measured from the shoulder, along a straight
+## arm (item_in_hand, TP_GUN_BASE), and it takes the elbow's distance off itself, so they fit either kind of arm
+func add_hand() -> Node3D:
+	var at := BoneAttachment3D.new()
+	skel.add_child(at)
+	at.bone_idx = maxi(hand_bone(), 0)
+	var hand := Node3D.new()
+	hand.position = -hand_offset()
+	at.add_child(hand)
+	return hand
+
+## how the hand is turned, in the model's space
+func hand_turn() -> Quaternion:
+	return skel.get_bone_global_pose(maxi(hand_bone(), 0)).basis.get_rotation_quaternion()
+
 func _init(name: String, hw := 0.3) -> void:
 	model_name = name
 	half_w = hw

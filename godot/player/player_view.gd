@@ -60,7 +60,7 @@ var _body: MobModel
 var _proxy := Proxy.new()
 var _armor_mesh: MeshInstance3D
 var _tp_item: MeshInstance3D
-var _tp_attach: BoneAttachment3D
+var _tp_hand: Node3D
 
 ## what MobModel.animate reads for the player's body
 class Proxy:
@@ -159,7 +159,7 @@ func _build_first_person() -> void:
 	_arm_mat = _material(load(MobModel.SKIN_PATH))
 	_item_mat = _material(load("res://assets/textures/atlas.png"))
 	_fp_arm = MeshInstance3D.new()
-	_fp_arm.mesh = _arm_mesh()
+	_fp_arm.mesh = arm_mesh(MobModel.characters().geo.player)
 	_fp_arm.material_override = _arm_mat
 	_fp_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_arm.scale = Vector3.ONE * ARM_SCALE
@@ -234,7 +234,7 @@ func _build_gun(id: int, att: Array) -> void:
 	if _tp_gun != null:
 		_tp_gun.queue_free()
 	_tp_gun = Node3D.new()
-	_tp_attach.add_child(_tp_gun)
+	_tp_hand.add_child(_tp_gun)
 	# web: the gun sits in the right fist, barrel forward
 	_tp_gun.transform = TP_GUN_BASE
 	var g := GunModel.meshes(id)
@@ -257,21 +257,26 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_id = id
 	_gun_att = str(att)
 
-## the player's right arm (from characters.json), with its shoulder pivot at the origin; faces shaded
-func _arm_mesh() -> Mesh:
-	var list: Array = MobModel.characters().geo.player
+## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
+## an arm with an elbow has its forearm and hand in a part of their own
+static func arm_mesh(list: Array) -> Mesh:
+	var shoulder := Vector3.ZERO
+	for p in list:
+		if String(p.get("tag", "")) == "armR":
+			shoulder = Vector3(float(p.pivot[0]), float(p.pivot[1]), float(p.pivot[2]))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p in list:
-		if String(p.get("tag", "")) != "armR":
+		if not (String(p.get("tag", "")) in ["armR", "foreR"]):
 			continue
+		var at := Vector3(float(p.pivot[0]), float(p.pivot[1]), float(p.pivot[2])) - shoulder
 		var g: Dictionary = p.geo
 		var pos: Array = g.pos
 		var uv: Array = g.uv
 		var nv := pos.size() / 3
 		var verts := []
 		for i in nv:
-			verts.append(Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
+			verts.append(at + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
 		var centre := Vector3.ZERO
 		for v in verts: centre += v
 		centre /= float(nv)
@@ -300,12 +305,10 @@ func _build_body() -> void:
 	_armor_mesh.skeleton = NodePath("..")
 	_armor_mesh.skin = MobModel._model("player").skin
 	# the held item rides on the right hand
-	_tp_attach = BoneAttachment3D.new()
-	_body.skel.add_child(_tp_attach)
-	_tp_attach.bone_idx = maxi(_body.part_index("armR"), 0)
+	_tp_hand = _body.add_hand()
 	_tp_item = MeshInstance3D.new()
 	_tp_item.material_override = _item_mat
-	_tp_attach.add_child(_tp_item)
+	_tp_hand.add_child(_tp_item)
 
 ## armor pieces from characters.json fitted over the body parts they cover, on the body's skeleton
 func _refresh_armor() -> void:
@@ -624,8 +627,7 @@ func _pose_body(dt: float) -> void:
 func _pose_carried_gun() -> void:
 	if _tp_gun == null or not is_instance_valid(_tp_gun):
 		return
-	var arm := _body.skel.get_bone_global_pose(_tp_attach.bone_idx).basis.get_rotation_quaternion()
-	_tp_gun.transform = gun_carried(_gun_id, arm, clampf((_proxy.aim - CARRY_AIM) / (1.0 - CARRY_AIM), 0.0, 1.0))
+	_tp_gun.transform = gun_carried(_gun_id, _body.hand_turn(), clampf((_proxy.aim - CARRY_AIM) / (1.0 - CARRY_AIM), 0.0, 1.0))
 
 ## where a gun sits on an arm turned by `arm`: aimed 0 carried across the body, 1 along the arm
 static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:
