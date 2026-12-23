@@ -14,7 +14,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
     once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
     aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
-    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls. Hide where it can't reach
+    you, in deep water or on a tall hard pole, and it goes off to get its breath back.
   - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
   - **The Drowned Hollow and the Mire Warden** (new worlds; designed and modelled by John, tested by Mike): dead trees
     round a dark pool mark a stair down to a flooded way in, and a great pillared hall. The Warden floods it as it

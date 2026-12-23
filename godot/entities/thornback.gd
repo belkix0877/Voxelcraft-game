@@ -12,6 +12,9 @@ extends Mob
 ##   - bramble ring (3-7 blocks): it rears up (0.8 s), then stamps; thorns burst from the ground in a ring RING_R
 ##     around where it stood and stay for 10 s (thorn spikes and a dark trampled band on the ground). Stand inside the
 ##     ring or outside it, never on it.
+##   - rest (you float in deep water, or stand up high, where it can't get at you for REST_AFTER): it stops wading in and
+##     bumping about, goes back to dry ground and gets its breath, healing a little, until you face it again. So hiding
+##     and shooting doesn't pay.
 ##   - shed, once at half health: it rears, and its bark plates fall away. From then on it's faster and its tells
 ##     shorter, but every blow staggers it for a moment (it can't be staggered again straight away).
 ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
@@ -44,9 +47,12 @@ const STAGGER_T := 0.4
 const STAGGER_CD := 1.2
 const SHED_SPEED := 1.3
 const STUCK_T := 0.4
+const REST_AFTER := 6.0          # seconds without a way to reach you
+const REST_HEAL := 0.02          # of its full health a second
+const REST_FAR := 12.0           # it goes this far from you
 
 var mode := "walk"                # walk, gore_down, gore, back_off, paw, charge, skid, winded, stamp_up, stamp, shed,
-                                  # stagger, ram_paw, ram
+                                  # stagger, ram_paw, ram, rest
 var mode_t := 0.0
 var charge_dir := Vector2.ZERO
 var charge_cd := 3.0
@@ -55,6 +61,9 @@ var stamp_cd := 5.0
 var shed := false
 var gores := 0                    # gores since the last charge
 var perch := 0.0                  # seconds you've stood above it out of reach
+var away := 0.0                   # seconds you've been where it can't get at you
+var _back_t := 0.0                # and, while it rests, seconds since you came back
+var _rest_told := -99.0
 var _ram_at := Vector3i.ZERO      # the column it rams (under your feet when it started)
 var ring_node: Node3D = null      # the thorns you see (ThornRing)
 var _hit_player := false
@@ -131,9 +140,14 @@ func tick(dt: float, c: Ctx) -> void:
 		perch += dt
 	else:
 		perch = maxf(0.0, perch - dt * 2.0)
+	var hidden := c.can_target and dist < 40.0 and (c.feet.y - body.pos.y > 3.0 or _deep(c.world, c.feet))
+	if not hidden:
+		away = maxf(0.0, away - dt * 3.0)
+	elif hspeed < 1.0 or _deep(c.world, c.feet):       # (still on its way up a hill to you: that's not out of reach)
+		away += dt
 	if _stagger_req:
 		_stagger_req = false
-		if _stagger_cd <= 0.0 and mode != "winded" and mode != "back_off":
+		if _stagger_cd <= 0.0 and mode != "rest" and mode != "winded" and mode != "back_off":
 			_stagger_cd = STAGGER_CD
 			# an interrupted move still counts: without this its cooldown was never set, so staggering it made it attack more
 			if mode == "gore":
@@ -159,21 +173,44 @@ func tick(dt: float, c: Ctx) -> void:
 				_ram_at = Vector3i(floori(c.feet.x), floori(c.feet.y), floori(c.feet.z))
 				_mode("ram_paw")
 				manager.sfx("roar", body.pos, 0.7)
+			elif away >= REST_AFTER:
+				_back_t = 0.0
+				_mode("rest")
+				if age - _rest_told > 20.0:
+					_rest_told = age
+					Events.emit_event("toast", {"text": "The Thornback can't reach you, and goes to get its breath back", "kind": "warn"})
 			elif gores >= 2 and charge_cd <= 1.0:
 				gores = 0
 				_mode("back_off")
 			elif dist < GORE_START and gore_cd <= 0.0 and level:
 				_mode("gore_down")
 				manager.sfx("pig", body.pos + Vector3(0, 1.4, 0), 0.8, {"pitch": 0.5})
-			elif dist > CHARGE_MIN and dist < 22.0 and charge_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
+			elif not hidden and dist > CHARGE_MIN and dist < 22.0 and charge_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
 				_mode("paw")
 			elif dist > GORE_START and dist < 7.0 and stamp_cd <= 0.0 and level:
 				_mode("stamp_up")
 				manager.sfx("roar", body.pos, 0.55)
+			elif hidden and _water_ahead(c.world, to):
+				pass                       # it waits on the bank
 			elif dist > STOP_AT:
 				move = _walk_dir(c, to, dt) * sp
 				walking = true
 			_turn(face, dt, 5.0)
+		"rest":
+			# to dry ground, some way off, then it stands and breathes, watching you
+			var off := dist < REST_FAR or c.world.get_block(floori(body.pos.x), floori(body.pos.y), floori(body.pos.z)) == Blocks.WATER
+			if off and mode_t < 6.0 and dist > 0.01:
+				_turn(face + PI, dt, 5.0)
+				move = _walk_dir(c, -to, dt) * sp
+				walking = true
+			else:
+				set_state(State.IDLE)
+				_turn(face, dt, 4.0)
+			hp = minf(max_hp, hp + max_hp * REST_HEAL * dt)
+			_back_t = 0.0 if hidden else _back_t + dt
+			if _back_t > 0.3 or not c.can_target:
+				away = 0.0
+				_mode("walk")
 		"gore_down":
 			_turn(face, dt, GORE_TRACK)    # it tracks you slowly with its head down
 			if mode_t >= GORE_T * (0.75 if shed else 1.0):
@@ -284,13 +321,28 @@ func tick(dt: float, c: Ctx) -> void:
 func clear_line(c: Ctx) -> bool:
 	return Mob._line_of_sight(c.world, body.pos + Vector3(0, 1.5, 0), c.eye)
 
+## is this deep water (over your head, or you float in it)?
+static func _deep(w: VoxelWorld, feet: Vector3) -> bool:
+	var x := floori(feet.x)
+	var y := floori(feet.y + 0.1)
+	var z := floori(feet.z)
+	return w.get_block(x, y, z) == Blocks.WATER and (w.get_block(x, y - 1, z) == Blocks.WATER or w.get_block(x, y + 1, z) == Blocks.WATER)
+
+## water just in front of it, at its feet or a step below?
+func _water_ahead(w: VoxelWorld, to: Vector2) -> bool:
+	var d := to.normalized() * (body.half_w + 0.7)
+	for dy in [0, -1]:
+		if w.get_block(floori(body.pos.x + d.x), floori(body.pos.y + 0.1) + dy, floori(body.pos.z + d.y)) == Blocks.WATER:
+			return true
+	return false
+
 ## straight at you; after pushing at something solid for a moment it hops (step) or slides along it
 func _walk_dir(_c: Ctx, to: Vector2, dt: float) -> Vector2:
 	var fwd := to.normalized()
 	if body.hit_wall and hspeed < speed * 0.35:
 		_stuck_t += dt
 		if body.on_ground and _stuck_t > STUCK_T:
-			body.vel.y = 7.0      # a heavy hop over a one-block step
+			body.vel.y = JUMP_V   # a heavy hop over a one-block step (7.0 only reached 0.87 of a block; found by Mike)
 			_stuck_t = 0.0
 	else:
 		_stuck_t = maxf(0.0, _stuck_t - dt)
@@ -312,8 +364,9 @@ func _gore(c: Ctx, to: Vector2, dist: float) -> void:
 	if dist > 0.6 and absf(angle_difference(atan2(to.x, to.y), yaw)) > GORE_ARC:
 		return
 	Events.emit_event("player_damage", {"amount": float(def.get("dmg", 6)) * c.dmul, "cause": death_cause(), "from": body.pos, "mob": self})
-	var away := to.normalized() if dist > 0.01 else Vector2(sin(yaw), cos(yaw))
-	c.player.knockback(Vector3(away.x, 0, away.y) * 7.0, 8.0)
+	var push := to.normalized() if dist > 0.01 else Vector2(sin(yaw), cos(yaw))
+	c.player.knockback(Vector3(push.x, 0, push.y) * 7.0, 8.0)
+	away = 0.0
 
 ## a charge into a tree or rock: it reels, winded
 func _wind_at_wall() -> void:
@@ -343,6 +396,7 @@ func _ram(c: Ctx) -> void:
 			continue
 		if c.world.set_block(_ram_at.x, y, _ram_at.z, Blocks.AIR):
 			broken += 1
+			away = 0.0             # that's one way to reach you
 			manager.fx.poof(Vector3(_ram_at.x + 0.5, y + 0.5, _ram_at.z + 0.5), Vector3(0.5, 0.5, 0.5), Color(0.5, 0.42, 0.32), 0.7, 10)
 
 ## the stamp: thorns burst from the ground in a ring around where it stood
