@@ -223,9 +223,9 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var bone_of := {}
 	for i in mm.parts.size():
 		bone_of[String(mm.parts[i].tag)] = i
-	# jointed limbs (the v2 player): armour made for a one-piece limb is split at the joint corner by corner, so
-	# boots ride on the shin and leggings stretch over a bent knee; a piece that ends just past the joint (the
-	# chestplate's sleeve) stays whole on the upper part
+	# jointed limbs (the v2 player): armour made for a one-piece limb goes with the part it covers: boots on the
+	# shin, a piece that ends just past the joint (the chestplate's sleeve) whole on the upper part, and one across
+	# the joint (leggings over the knee) cut in two there
 	var lower_of := {}
 	for i in mm.parts.size():
 		var pi: int = mm.parts[i].get("parent", -1)
@@ -254,26 +254,43 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 			var pos: Array = g.pos
 			var uv: Array = g.uv
 			var nv := pos.size() / 3
-			var base := verts.size()
-			for i in nv:
-				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
-				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				bones.append_array([armor_bone(bi, lower, joint_y, float(pos[i * 3 + 1])), 0, 0, 0])
-				weights.append_array([1.0, 0.0, 0.0, 0.0])
-				normals.append(Vector3.UP)
+			# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
+			var pts: Array[Vector3] = []
+			var tex: Array[Vector2] = []
 			var centre := Vector3.ZERO
-			for i in nv: centre += verts[base + i]
+			var lo := INF
+			var hi := -INF
+			for i in nv:
+				var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
+				pts.append(p)
+				tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+				centre += p
+				lo = minf(lo, p.y)
+				hi = maxf(hi, p.y)
 			centre /= float(nv)
+			var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
 			for f in nv / 4:
-				var v := base + f * 4
-				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
+				var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
+				var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
+				var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
 				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
-				for k in 4: normals[v + k] = n
-				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
-				if cr.dot(n) > 0.0:
-					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
-				else:
-					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+				if not spans:
+					var b4: Array[int] = []
+					for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
+					continue
+				# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
+				# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
+				if n.y > 0.5:
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
+					continue
+				if n.y < -0.5:
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
+					continue
+				var up := _armor_cut(q4, t4, joint_y, INF)
+				var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
 	if verts.is_empty():
 		return null
 	var arr := []
@@ -303,6 +320,55 @@ func pose_origin(i: int, off: Vector3) -> Vector3:
 ## the bone an armour corner `y` (from its limb's pivot) rides on: the lower part of a jointed limb when the corner is
 ## clearly past the joint, else the limb's own bone
 const ARMOR_JOINT_SLACK := 0.05
+const ARMOR_TUCK := 0.03                # the bottom half of cut armour reaches this far up inside the top half
+const ARMOR_INSET := 0.004              # and is this much thinner, so the two never fight over a pixel
+
+## one armour quad, in its limb's space, into the mesh arrays: placed at the limb's pivot, wound to face `n`
+static func _armor_quad(verts: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array, bones: PackedInt32Array,
+		weights: PackedFloat32Array, idx: PackedInt32Array, pivot: Vector3, q4: Array, t4: Array, n: Vector3, b4: Array) -> void:
+	var v := verts.size()
+	for k in 4:
+		verts.append(pivot + q4[k])
+		uvs.append(t4[k])
+		bones.append_array([int(b4[k]), 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+		normals.append(n)
+	var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+	if cr.dot(n) > 0.0:
+		idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+	else:
+		idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+
+## a side quad kept between heights y0 and y1: corners outside move to the edge, their texture slid with them
+static func _armor_cut(q4: Array, t4: Array, y0: float, y1: float) -> Array:
+	var out_q: Array[Vector3] = []
+	var out_t: Array[Vector2] = []
+	for k in 4:
+		var p: Vector3 = q4[k]
+		var y := clampf(p.y, y0, y1)
+		if y == p.y:
+			out_q.append(p)
+			out_t.append(t4[k])
+			continue
+		# its partner straight above or below it on the same quad
+		var m := k
+		for j in 4:
+			var c: Vector3 = q4[j]
+			if j != k and absf(c.x - p.x) < 1e-5 and absf(c.z - p.z) < 1e-5:
+				m = j
+				break
+		var o: Vector3 = q4[m]
+		var t := 0.0 if m == k or absf(o.y - p.y) < 1e-6 else (y - p.y) / (o.y - p.y)
+		out_q.append(Vector3(p.x, y, p.z))
+		out_t.append((t4[k] as Vector2).lerp(t4[m], t))
+	return [out_q, out_t]
+
+## the quad pulled in toward the piece's centre line by ARMOR_INSET
+static func _armor_inset(q4: Array, centre: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Vector3 in q4:
+		out.append(Vector3(p.x - signf(p.x - centre.x) * ARMOR_INSET, p.y, p.z - signf(p.z - centre.z) * ARMOR_INSET))
+	return out
 static func armor_bone(bi: int, lower: int, joint_y: float, y: float) -> int:
 	return lower if lower >= 0 and y < joint_y - ARMOR_JOINT_SLACK else bi
 
