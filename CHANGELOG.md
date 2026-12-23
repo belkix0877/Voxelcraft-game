@@ -29,6 +29,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
     "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
     portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.
+  - The journal leads you down the whole chain (found by Mike): it names the Bramble Horn and the Thornback after the Knight, older
+    worlds list only the quests they can finish, a rumour never sends you back to a Hollow you've beaten, and the last boss
+    to fall gets a last word.
   - Lamps, fireballs and the Warden's lantern now light up caves and halls, not only places under the sky.
   - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your

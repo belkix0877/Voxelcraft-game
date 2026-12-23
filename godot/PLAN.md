@@ -587,7 +587,9 @@ Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and th
 seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test. Mike's fight run is done (passed).
 Since that build (in the next one): the freeze on graphics changes has an "Applying graphics…" card (ui/graphics_change.gd: the driver
 rebuilds every shader per new combination, 3-8 s on software Vulkan), the death screen's long tips wrap, and a beaten Hollow's water
-runs clear (HollowManager._murk_r). Next from Alex: shadows
+runs clear (HollowManager._murk_r). The journal names the horn and
+the Thornback, old worlds list only quests they can finish (quests.json "gen"), rumours skip beaten Hollows, and the last boss gets a last word.
+Next from Alex: shadows
 on the Mac after Mike's numbers. After 1.1.0: docs/design/PLAN-AFTER-1.1.md, once the player has chosen.
 The v2 player model (bending elbows and knees) has the player's yes: John builds it on his own branch, merged only after 1.1.0 is out.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured

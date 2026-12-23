@@ -65,7 +65,7 @@ func test_quests_json_is_sound() -> String:
 			if kind == "kill":
 				for m in JournalScript.refs(t.mob):
 					if not Data.tables.mobs.has(m): return "%s: unknown mob %s" % [where, m]
-			if kind == "boss" and not ["tyrant", "wyrm", "knight", "warden"].has(String(t.get("type", ""))): return where + " boss type"
+			if kind == "boss" and not ["tyrant", "wyrm", "knight", "thornback", "warden"].has(String(t.get("type", ""))): return where + " boss type"
 			if kind == "barrow" and not ["halls", "crypts", "vault", "hollow"].has(String(t.get("where", ""))): return where + " barrow place"
 			if kind == "visit" and not ["ember", "sky"].has(String(t.get("dim", ""))): return where + " dim"
 			if JournalScript.task_label(t) == "": return where + " task has no label"
@@ -85,6 +85,47 @@ func test_quests_json_is_sound() -> String:
 				moved = true
 	if finished.size() != all.size(): return "a cycle in requires (%d of %d reachable)" % [finished.size(), all.size()]
 	return ""
+
+## a world from before the Barrows or the Hollows lists only what it can have, and nothing there waits for the rest
+func test_old_worlds_list_what_they_have() -> String:
+	var keep := Game.world_info
+	var bad := ""
+	var want := {1: ["bl_horn", "bl_thornback"], 2: ["bl_find", "bl_crypts", "bl_knight", "bl_vault", "bl_horn", "bl_thornback"],
+		3: ["bl_find", "bl_crypts", "bl_knight", "bl_vault", "bl_horn", "bl_thornback", "bl_hollow", "bl_warden", "bl_lantern"]}
+	var n := {}
+	for gen in want:
+		Game.world_info = {"gen": gen}
+		var all := JournalScript.all_quests()
+		n[gen] = all.size()
+		var got: Array = all.map(func(q): return String(q.id)).filter(func(id): return id.begins_with("bl_"))
+		if got != want[gen]: bad = "gen %d lists %s" % [gen, got]
+		for q in all:
+			for r in q.requires:
+				if JournalScript.quest(String(r)).is_empty(): bad = "gen %d: %s waits for %s, which isn't there" % [gen, q.id, r]
+	Game.world_info = {}
+	if JournalScript.all_quests().size() != n[3]: bad = "with no world open some quests are missing"
+	Game.world_info = keep
+	if JournalScript.chapters().size() < 5: bad = "chapters went missing"
+	return bad
+
+## Knight, horn, Thornback, Hollow: each step opens the next, and a Hollow found early counts once its turn comes
+func test_the_way_down_is_told_step_by_step() -> String:
+	var keep := Game.world_info
+	Game.world_info = {"gen": 3}
+	var j := _make()
+	var bad := ""
+	Events.emit_event("barrow_reached", {"where": "hollow"})
+	for w in ["halls", "crypts"]: Events.emit_event("barrow_reached", {"where": w})
+	Events.emit_event("mob_killed", {"type": "knight", "by_player": true, "pos": Vector3.ZERO})
+	if j.status("bl_horn") != "active": bad = "the horn isn't next after the Knight (%s)" % j.status("bl_horn")
+	elif j.status("bl_hollow") != "locked": bad = "the Hollow is listed before anything tells you where it is"
+	Events.emit_event("item_crafted", {"id": _id("BRAMBLE_HORN"), "count": 1})
+	if bad == "" and j.status("bl_thornback") != "active": bad = "the Thornback isn't next after the horn"
+	Events.emit_event("mob_killed", {"type": "thornback", "by_player": true, "pos": Vector3.ZERO})
+	if bad == "" and j.status("bl_hollow") != "done": bad = "a Hollow found early didn't count (%s)" % j.status("bl_hollow")
+	j.free()
+	Game.world_info = keep
+	return bad
 
 func test_item_keys() -> String:
 	if _id("COAL") != int(Data.item_ids.COAL): return "item key"

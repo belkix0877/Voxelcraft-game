@@ -69,9 +69,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 # ── the book's contents ──
+## the chapters as the open world can have them: a quest's "gen" is the first world generation with what it asks for (2:
+## Barrows, 3: Drowned Hollows), so an older world leaves it out, and nothing there waits for it. With no world open
+## (or in a new one) that's everything.
 static func chapters() -> Array:
 	var t = Data.tables.get("quests", {})
-	return t.get("chapters", []) if t is Dictionary else []
+	var all: Array = t.get("chapters", []) if t is Dictionary else []
+	var gen := NEWEST_GEN if Game.world_info.is_empty() else int(Game.world_info.get("gen", 1))
+	if gen >= NEWEST_GEN:
+		return all
+	if not is_same(_old_from, all):
+		_old_from = all
+		_old_chapters = {}
+	if not _old_chapters.has(gen):
+		_old_chapters[gen] = _chapters_for(all, gen)
+	return _old_chapters[gen]
+
+const NEWEST_GEN := 3
+static var _old_chapters := {}   # gen -> the chapters without what that world can't have
+static var _old_from: Array = []
+
+static func _chapters_for(all: Array, gen: int) -> Array:
+	var gone := {}
+	for c in all:
+		for q in c.get("quests", []):
+			if int(q.get("gen", 1)) > gen:
+				gone[String(q.id)] = true
+	var out := []
+	for c in all:
+		var c2: Dictionary = c.duplicate()
+		c2.quests = []
+		for q in c.get("quests", []):
+			if gone.has(String(q.id)):
+				continue
+			var q2: Dictionary = q.duplicate()
+			q2.requires = (q.get("requires", []) as Array).filter(func(r) -> bool: return not gone.has(String(r)))
+			c2.quests.append(q2)
+		if gen < 2 and c.has("old_text"):
+			c2.text = c.old_text
+		out.append(c2)
+	return out
 
 static func all_quests() -> Array:
 	var out := []
