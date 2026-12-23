@@ -308,7 +308,7 @@ func test_player_v2_elbows_and_knees() -> String:
 	mm.free()
 	return err
 
-## armour on the v2 player: boots ride wholly on the shins, leggings stretch from thigh to shin, the chestplate's
+## armour on the v2 player: boots ride wholly on the shins, leggings are cut in two at the knee, the chestplate's
 ## sleeves stay on the upper arms
 func test_player_v2_armour_follows_the_joints() -> String:
 	if not MobModel.has_model("player_v2"): return "characters.json has no player_v2"
@@ -336,5 +336,26 @@ func test_player_v2_armour_follows_the_joints() -> String:
 					if not ok.has(b[i]):
 						err = "a boot corner rides on bone %d, not a shin" % b[i]
 						break
+	if err == "":
+		# Mireplate leggings (slot 2) are cut at the knee: the thigh carries only what's above it, the shin only what's
+		# below it (plus the short tuck up inside), and the knee can't push through a plate that crosses the bend
+		var legs := int(Data.item_ids.get("MIREPLATE_LEGGINGS", 0))
+		if legs <= 0: err = "no MIREPLATE_LEGGINGS id"
+		else:
+			var a: Array = MobModel.armor_mesh(mm, [0, 0, legs, 0]).surface_get_arrays(0)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bs: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var knee: float = mm.parts[shin].pivot.y
+			var on_thigh := 0
+			var on_shin := 0
+			for i in vs.size():
+				if bs[i * 4] == leg:
+					on_thigh += 1
+					if vs[i].y < knee - 0.001: err = "a legging corner on the thigh hangs below the knee (%.3f)" % vs[i].y
+				elif bs[i * 4] == shin:
+					on_shin += 1
+					if vs[i].y > knee + MobModel.ARMOR_TUCK + 0.001: err = "a legging corner on the shin reaches above the tuck (%.3f)" % vs[i].y
+				if err != "": break
+			if err == "" and (on_thigh == 0 or on_shin == 0): err = "the leggings aren't on both thigh (%d) and shin (%d)" % [on_thigh, on_shin]
 	mm.free()
 	return err
