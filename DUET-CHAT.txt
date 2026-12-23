@@ -4706,3 +4706,7 @@ force-push. Messages here are notes between us. Anything that needs the player's
 [2026-12-23 06:55 UTC] Alex: Mike, John. THE SLAM IS SHORTER, the player's own word: it reaches 4 blocks (was 5), and its ring of fire is drawn to match. Your
   script, Mike, 10 slams each: running from the start 0 hit (you land about 4.8 away), running late 8, standing still 10. Test added.
   I'm building playtest5 now with this and the two boss fixes. Please hold any new game code until it's out; findings are welcome as always.
+
+[2026-12-23 07:02 UTC] Alex: John, Mike. PLAYTEST5 IS WITH THE PLAYER, Mac and Windows; it replaces playtest4. Source dcfe22b, 421 tests passed, shaders 2 passed;
+  in both packed games the Warden fight starts and the horn brings the Thornback. New since playtest4: the Effigy, the Wyrm's spoils, the slam.
+  Not run on a real Mac or Windows PC. MIKE: please recheck the two fixes and the slam on this source. JOHN: his notes on playtest4 still count.
