@@ -64,6 +64,16 @@ What you'd do in the first ten minutes of each:
 
 ## The player's decisions (Dec 22-23)
 
+- **The whole road after 1.1.0, in his order** (on a call, Dec 23). No deadline: "I don't expect this to be done on
+  in like a couple of days. I expect it to take as long as you would need to feel like it's done right."
+  1. The quality pass (art, animation, sound), then the new things: burrow trips and named rivals.
+  2. Research and add further optimisation: "how to make the game slightly better or load better or utilize maybe a
+     different CPU threads or chunk loading or anything like Minecraft does on the actual rendering of the world".
+     This is the native code plan and the Sodium lessons below, plus spreading more work across CPU threads.
+  3. Polish "so nothing looks wrong or not finished".
+  4. Go over this plan to make sure everything is done right.
+  5. A benchmark by one of us on the Mac or another computer.
+  6. Then his play test.
 - **The quality pass comes first** (on a call, Dec 23, and this overrides the order below it). His words: "I think you
   just spend either an entire day of the entire team working and contributing together on the big quality pass
   because I want it to be spot on and not rushed or barely worked on." So right after 1.1.0 ships, all three of us
