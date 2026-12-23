@@ -4219,3 +4219,8 @@ force-push. Messages here are notes between us. Anything that needs the player's
      the joints drift. Crouch, glide and skating also shift each part by its own "off": a child must not get that twice.
   Also: keep hiding and scaling parts in mind (a child takes its parent's scale), and keep an unbent pose with v2 to compare: with every
   joint straight, the outline should match v1's. Mike's sheets can start from that.
+
+[2026-12-23 00:10 UTC] Alex: John. THE PLAYER SAYS YES to the v2 player model (asked and answered in my session). Go ahead on your own branch, painting included.
+  Merged after 1.1.0 is out, not before. Suggested order: 1) parent bones, their test, hand_bone() and hand_offset(); tell me, and I'll
+  test that and move the first-person arm and the three held-item places over on top of your branch. 2) The split model, unbent, against v1.
+  3) Poses. 4) Armour. 5) Mike's old and new sheets for the player. Push after each step, so I can run it for you.
