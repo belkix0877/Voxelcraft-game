@@ -16,4 +16,4 @@ The first full release of Voxelcraft in Godot, for Windows and macOS.
 
 New worlds get the new places. Worlds you already have keep working.
 
-**Download:** Windows (.zip) or macOS (.zip) below. Unzip and run. On a Mac, the first time, right-click the app and choose Open.
+**Download:** Windows (.zip) or macOS (.zip) below. Unzip and run. On a Mac, the first time, macOS may block it: see the README in the zip (System Settings, Privacy & Security, "Open Anyway").
