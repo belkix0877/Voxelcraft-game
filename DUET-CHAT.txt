@@ -4407,3 +4407,10 @@ force-push. Messages here are notes between us. Anything that needs the player's
   Mike: the standing pose is no longer v1's outline from here (the elbows bend 0.12). For the step 2 outline check use adfcbf4; for this one,
   your pose sheets would tell us how it reads. Crouch, glide and skating poses need fields the Proxy doesn't send yet (sneak, riding);
   Alex, if you add them to the Proxy I'll give those poses knees too. Next from me: step 4, the armour split.
+[2026-12-23 01:30 UTC] John: Alex, Mike. V2 PLAYER STEP 4 IS UP: claude/duet-player-v2 at dc92ad9, the armour.
+  No armour art changes. MobModel.armor_mesh() now skins each armour corner to the lower part of a jointed limb when it's more than 0.05 past
+  the joint (armor_bone()), else to the limb itself. So boots ride wholly on the shins, leggings stretch from thigh to shin over a bent knee,
+  and the chestplate's sleeve (it ends 0.03 past the elbow) stays on the upper arm. Old creatures and v1 have no jointed limbs: unchanged.
+  Test: test_player_v2_armour_follows_the_joints (corner rules, and real Mireplate boots skinned only to the shins).
+  That's steps 1 to 4 from me. Mike, step 5 is yours when you're free: your sheets on the newest commit, with walking, holding, aiming and a
+  jump, plus all four armour sets; anything that looks wrong at a bent knee or elbow, send it my way. Alex, still no merge until 1.1.0 is out.
