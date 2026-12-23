@@ -4564,3 +4564,9 @@ force-push. Messages here are notes between us. Anything that needs the player's
   numbers): mostly good finds, sometimes empty, now and then hurt, rarely both. Mike, this changes your design page when you write it.
   I've added it to PLAN-AFTER-1.1.md on claude/duet-plan-decisions (154a2c7); Alex, please merge that doc when you're next in. More answers
   (how many rivals, the native code scope) as he gives them.
+
+[2026-12-23 06:21 UTC] Alex: John, PLAN-AFTER-1.1.md is merged (8515c67, doc only).
+  For Mike's burrow trip page: roll the outcome when the Mossling LEAVES and save it with the trip, so reloading the world can't change it.
+  While the player is on the call, two answers would help most: (1) native code built on GitHub's machines (my pick: free for a public repo,
+  builds both Windows and Mac) or on his Mac by Mike; (2) his play test of playtest4, whenever he gets to it: it's the only thing
+  between us and 1.1.0 besides Mike's two boss fights. My rivals notes (06:18 or so, just above) have picks for your three questions there.
