@@ -37,7 +37,8 @@ static func enabled() -> bool:
 	return OS.has_feature("playtest") or "--playtest" in OS.get_cmdline_user_args()
 
 ## a new Survival world named "boss test" (playtest builds only) starts you ready for the Mire Warden: full iron, an
-## iron sword, a bow, blocks, food, and a pin on the map at the nearest Drowned Hollow
+## iron sword, a bow, blocks, food, and a pin on the map at the nearest Drowned Hollow; and a Bramble Horn the Thornback
+## answers (the Barrow Knight counts as beaten)
 static func boss_kit(m: Node) -> bool:
 	if String(Game.world_info.get("name", "")).strip_edges().to_lower() != "boss test" or m.player.creative:
 		return false
@@ -46,9 +47,10 @@ static func boss_kit(m: Node) -> bool:
 		inv.armor[i] = Items.mk_stack(_named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
 	var ids := Data.item_ids
 	for s in [[_named("Iron Sword"), 1], [int(ids.BOW), 1], [Blocks.COBBLE, 64], [Blocks.COBBLE, 64], [int(ids.STEAK), 24], [_named("Iron Pickaxe"), 1],
-			[int(Data.block_ids.TORCH), 32], [int(ids.ARROW), 64], [Blocks.COBBLE, 64]]:
+			[int(Data.block_ids.TORCH), 32], [int(ids.ARROW), 64], [Blocks.COBBLE, 64], [int(ids.BRAMBLE_HORN), 1]]:
 		inv.add(int(s[0]), int(s[1]))
 	inv.changed()
+	Progression.progress()["knight"] = true
 	if m.world.gen.gen_version >= 3 and m.nav != null:
 		var p: Vector3 = m.player.position
 		var h: Dictionary = m.world.gen.structures.hollows.nearest(p.x, p.z, 2400.0)

@@ -42,6 +42,7 @@ var half_w := 0.3                     # for lifting the body as it tips over
 var yaw_s := 0.0
 var walk := 0.0
 var phase := 0.0
+var _foot := 0             # how many feet have come down so far (they land where the legs are furthest apart)
 var t := 0.0
 var look := 0.0
 var look_p := 0.0
@@ -417,6 +418,10 @@ func animate(m, dt: float) -> void:
 		phase += dt * rate
 	else:
 		phase = lerpf(phase, roundf(phase / PI) * PI, minf(1.0, dt * 6.0))   # settle the legs together
+	var foot := floori(phase / PI - 0.5)
+	if foot > _foot and walk > 0.35 and m.has_method("footfall"):
+		m.footfall()             # a sound exactly when the foot comes down
+	_foot = foot
 	# glances: random looks about, grazing heads for sheep and cows
 	look_t -= dt
 	if look_t <= 0.0:

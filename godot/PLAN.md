@@ -582,14 +582,16 @@ from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, n
 The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
 the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
 Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
-(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The second **1.1.0 PLAYTEST** build
-(Voxelcraft-1.1.0-playtest2-*.zip, from 4efaf82, 409 tests, sent Dec 22) has all of it; a new Survival world named "boss test" with
-seed 2 starts with gear and a map pin 70 blocks from the Hollow (playtest builds only). Waiting on the player's play test. Mike's fight run is done (passed).
-Since that build (in the next one): the freeze on graphics changes has an "Applying graphics…" card (ui/graphics_change.gd: the driver
-rebuilds every shader per new combination, 3-8 s on software Vulkan), the death screen's long tips wrap, and a beaten Hollow's water
-runs clear (HollowManager._murk_r). Next from Alex: shadows
-on the Mac after Mike's numbers. After 1.1.0: docs/design/PLAN-AFTER-1.1.md, once the player has chosen.
-The v2 player model (bending elbows and knees) has the player's yes: John builds it on his own branch, merged only after 1.1.0 is out.
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The fifth **1.1.0 PLAYTEST** build
+(Voxelcraft-1.1.0-playtest5-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
+boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
+gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). It also has two
+boss fixes (the Effigy only wakes the Tyrant in plain sight; the Wyrm's spoils never fall into the void) and the Tyrant's 4-block slam. Waiting on the player's play test and Mike's
+speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
+After 1.1.0: follow docs/design/ROADMAP-AFTER-1.1.md stage by stage (the player's order, Dec 23, no deadline): the quality pass (art, moves,
+sound) first, then Mossling burrow trips and named rivals, faster loading, polish, plan check, benchmark, his play test. The v2 player model (bending elbows and knees) has the player's yes: it is
+complete on claude/duet-player-v2 (9a7cc62, John's and Alex's halves; 423 tests passed) and waits for Mike's old/new sheets.
+The player's word (Dec 23): it stays OUT of 1.1.0 and is merged only after that release.
 Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
 1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
 CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The

@@ -246,7 +246,7 @@ func startle() -> void:
 ## hit by the player while wild: it burrows away (dig puff, gone)
 func burrow_away() -> void:
 	_puff(body.pos)
-	manager.sfx("dig_grass" if Audio.has_sound("dig_grass") else "pop", body.pos, 0.7)
+	manager.sfx("dig", body.pos, 0.9, {"mat": "grass"})
 	manager.remove(self)
 
 # ── the brain ──
@@ -683,8 +683,8 @@ func _sounds(dt: float, dist: float) -> void:
 	sound_t -= dt
 	if sound_t <= 0.0:
 		sound_t = 8.0 + randf() * 16.0
-		if dist < 24.0:
-			_chirp(0.9 + randf() * 0.3, 0.45)
+		if dist < 24.0 and manager != null and manager.may_call(type):
+			_chirp(0.9 + randf() * 0.3, 0.45, {"call": true})
 
 # ── little things that show what it's thinking ──
 func _held_id(c: Ctx) -> int:
@@ -731,9 +731,9 @@ func _sniff(fav_food: bool) -> void:
 	if fav_food:
 		_cue_t = 0.0
 
-func _chirp(pitch: float, vol := 0.6) -> void:
+func _chirp(pitch: float, vol := 0.6, extra := {}) -> void:
 	if manager != null:
-		manager.sfx("pig", body.pos + Vector3(0, head_y, 0), vol, {"pitch": 1.7 * pitch})
+		manager.sfx("pig", body.pos + Vector3(0, head_y, 0), vol, {"pitch": 1.7 * pitch}.merged(extra))
 
 func _say(text: String) -> void:
 	Events.emit_event("toast", {"text": text})

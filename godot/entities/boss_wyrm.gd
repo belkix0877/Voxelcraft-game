@@ -28,6 +28,7 @@ var segs := PackedVector3Array()      # body segment centres, head to tail
 var seg_models: Array[MobModel] = []
 var _jaw := -1
 var _t := 0.0
+var _stood := Vector3.INF             # where you last had ground under you
 
 func model_name() -> String:
 	return "wyrm_head"
@@ -59,8 +60,17 @@ func place(p: Vector3) -> void:
 		trail.append(Vector3(cos(a) * RADIUS, head.y, sin(a) * RADIUS) if Vector2(p.x, p.z).length() > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
 	_follow()
 
+## at your feet; if you're over the void as it dies, where you last stood (it is only ever fought once a world)
 func drop_at() -> Vector3:
-	return manager.player.position if manager != null and manager.player != null else body.pos
+	if manager == null or manager.player == null:
+		return body.pos
+	var p := manager.player.position
+	if _stood == Vector3.INF:
+		return p
+	for dy in 8:
+		if Blocks.solid[manager.world.get_block(floori(p.x), floori(p.y) - dy, floori(p.z))] == 1:
+			return p
+	return _stood
 
 ## the head and every body segment can be struck
 func hit_boxes() -> Array:
@@ -80,6 +90,8 @@ func tick(dt: float, c: Ctx) -> void:
 		dead += dt
 		body.pos.y -= dt * 2.0
 		return
+	if c.player != null and c.player.on_ground:
+		_stood = c.feet
 	attack_cd -= dt
 	light_t -= dt
 	if light_t <= 0.0:
@@ -88,7 +100,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if not enraged and hp < max_hp * 0.5:
 		enraged = true
 		Events.emit_event("toast", {"text": "%s is enraged!" % String(def.get("name", "The Void Wyrm"))})
-		manager.sfx("roar", body.pos, 1.0)
+		manager.tell("roar", body.pos, 1.0)
 	var rage := 1.6 if enraged else 1.0
 	var target := Vector3(c.feet.x, c.eye.y, c.feet.z)
 	var head := body.pos + Vector3(0, 0.8, 0)
@@ -119,7 +131,7 @@ func tick(dt: float, c: Ctx) -> void:
 				dive_cd = 9.0 + randf() * 4.0
 				boss_state = "dive"
 				st = 3.5
-				manager.sfx("roar", body.pos, 0.8)
+				manager.tell("roar", body.pos, 0.8)
 	spit = maxf(0.0, spit - dt)
 	var to := goal - head
 	var l := maxf(to.length(), 0.001)

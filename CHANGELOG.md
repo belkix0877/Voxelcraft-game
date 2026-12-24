@@ -14,7 +14,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
     once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
     aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
-    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls. Hide where it can't reach
+    you, in deep water or on a tall hard pole, and it goes off to get its breath back.
   - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
   - **The Drowned Hollow and the Mire Warden** (new worlds; designed and modelled by John, tested by Mike): dead trees
     round a dark pool mark a stair down to a flooded way in, and a great pillared hall. The Warden floods it as it
@@ -26,9 +27,16 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
     monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
     four you see far under water.
+  - Fixed (found and patched by Mike): the Ember Effigy could wake the Cinder Tyrant behind a wall of rock; now he only
+    wakes where you can see him, and otherwise you keep the effigy. The Void Wyrm's spoils fell into the void with you
+    if it died while you were falling; now they land where you last stood.
+  - The Cinder Tyrant's slam reaches 4 blocks, not 5: run as soon as he rises and you get clear, as the death tip says.
   - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
     "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
     portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.
+  - The journal leads you down the whole chain (found by Mike): it names the Bramble Horn and the Thornback after the Knight, older
+    worlds list only the quests they can finish, a rumour never sends you back to a Hollow you've beaten, and the last boss
+    to fall gets a last word.
   - Lamps, fireballs and the Warden's lantern now light up caves and halls, not only places under the sky.
   - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
