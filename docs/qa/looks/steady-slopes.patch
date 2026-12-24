@@ -1,0 +1,38 @@
+diff --git a/godot/world/rich.gdshaderinc b/godot/world/rich.gdshaderinc
+index 27998c4..8c12aa8 100644
+--- a/godot/world/rich.gdshaderinc
++++ b/godot/world/rich.gdshaderinc
+@@ -67,14 +67,17 @@ vec2 sunk(vec2 enc, vec3 n, vec3 at, vec3 eye, float deep, vec2 real) {
+ #endif
+ 
+ // the surface's own direction with the grain in it. n: the face's, in the world · hollow: below 1 in the cracks
+-vec3 rough_normal(vec2 enc, vec3 n, vec3 at, float strength, vec2 real, out float hollow) {
++// even: the place before the relief moved it. Its slopes are the ones to use: the moved place jumps where the relief does,
++// and there a slope across two pixels points anywhere (black dashes along the boards)
++vec3 rough_normal(vec2 enc, vec2 even, vec3 n, vec3 at, float strength, vec2 real, out float hollow) {
+ 	hollow = 1.0;
+ 	vec2 cell = floor(enc / 256.0);
+ 	vec2 local = enc - cell * 256.0 - 64.0;
+ 	vec3 px = dFdx(at);
+ 	vec3 py = dFdy(at);
+-	vec2 lx = dFdx(local);
+-	vec2 ly = dFdy(local);
++	even -= floor(even / 256.0) * 256.0;
++	vec2 lx = dFdx(even);
++	vec2 ly = dFdy(even);
+ 	if (strength <= 0.01) return n;
+ 	// which way the tile's own two axes run in the world
+ 	vec3 a = cross(py, n);
+diff --git a/godot/world/terrain_rich.gdshaderinc b/godot/world/terrain_rich.gdshaderinc
+index 69db6a8..5f5f6d3 100644
+--- a/godot/world/terrain_rich.gdshaderinc
++++ b/godot/world/terrain_rich.gdshaderinc
+@@ -31,7 +31,7 @@ void fragment() {
+ 		if (look.x > 0.5 && grass) tint *= lawn(world_pos, n, eye, TIME);
+ 		float hollow;
+ 		float close = 1.0 - smoothstep(18.0, 40.0, far);
+-		vec3 rough = rough_normal(enc, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
++		vec3 rough = rough_normal(enc, UV, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
+ 		tint *= hollow;
+ 		// wet ground: open to the sky, tops more than walls; snow only gets darker
+ 		float snowy = smoothstep(0.55, 0.80, dot(t.rgb, vec3(0.333)));

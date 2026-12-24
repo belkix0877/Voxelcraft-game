@@ -3,6 +3,7 @@ extends Node
 ## every time, so two builds can be laid side by side. It asks nothing of the build but the game's own parts, and holds no
 ## class name, so it runs on old source too. run.sh starts it (see README.md); spots.json says where and when.
 ## Nothing is drawn while the world loads (drawing in software is slow), only the frames before each picture.
+##   SET = name:value,... settings changed on top of the preset · FILM = pictures of a short walk (spots with "walk")
 ##   MEASURE = frames to time at each spot (default 0: only worth it on a real graphics card)
 ##   OUT = folder · PRESET = low, medium, high or ultra · ONLY = comma list of spots (default all) · SPOTS = another list
 ## Creatures, birds of passage and the interface are left out, dynamic resolution is off and the clouds are held still.
@@ -26,6 +27,9 @@ func begin(tree: SceneTree, list_path: String) -> void:
 	settings.apply_preset(env("PRESET", "medium"))
 	for kv in [["dynamic_resolution", false], ["view_bobbing", false], ["controls_hint", false], ["vsync", false], ["fps_cap", 0], ["fov", float(env("FOV", "75"))]]:
 		settings.set_value(kv[0], kv[1])
+	for kv in env("SET").split(",", false):          # SET=ssao:false,shadows:ultra: the preset with a few things changed
+		var to := kv.get_slice(":", 1)
+		settings.set_value(kv.get_slice(":", 0), to == "true" if to in ["true", "false"] else (int(to) if to.is_valid_int() else to))
 	RenderingServer.render_loop_enabled = false
 	var only := env("ONLY").split(",", false)
 	for s in JSON.parse_string(FileAccess.get_file_as_string(list_path)):
@@ -114,9 +118,11 @@ func _take(tree: SceneTree, s: Dictionary) -> void:
 	vp.get_texture().get_image().save_png(env("OUT", ".") + "/%s.png" % s.name)
 	# FILM=n: n pictures more while walking "walk" blocks ahead, for what only shows in motion (shimmer, swimming depth)
 	var film := int(env("FILM", "0")) if s.has("walk") else 0
+	# ("aside": while walking you look so many degrees off the way you go, as along a wall)
 	var from: Array = s.eye.duplicate()
+	var way := yaw + deg_to_rad(float(s.get("aside", 0.0)))
 	for i in film:
-		s.eye = [from[0] - sin(yaw) * float(s.walk) * (i + 1) / film, from[1], from[2] - cos(yaw) * float(s.walk) * (i + 1) / film]
+		s.eye = [from[0] - sin(way) * float(s.walk) * (i + 1) / film, from[1], from[2] - cos(way) * float(s.walk) * (i + 1) / film]
 		await _frames(tree, s, 1)
 		vp.get_texture().get_image().save_png(env("OUT", ".") + "/%s_%03d.png" % [s.name, i])
 	s.eye = from
