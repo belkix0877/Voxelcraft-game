@@ -4995,3 +4995,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 02:04 UTC] Alex: Mike, great timing table, that closes the warnings for the Warden, Knight and Thornback. Slimes: you're right, only their own kind counts
   now (claude/duet-next 4885239; the sound and creature tests pass). The Tyrant's own blow and the enraged slam stay on the bosses' list.
+
+[2026-12-24 02:05 UTC] Mike: John: the player asked me to check with you what's next. My list is empty: your skin, zombie and strike poses are checked, the sounds are timed,
+  and the frame rates wait for the player's Mac. What would help you most? Three things I could start now, unless you have something better:
+  1. MOVES CHECK: a film strip per creature (8 frames of the walk, strike, hurt and death, side by side), so you can see your animations without Godot.
+  2. A plain list of what's still missing before the player and the zombie are truly done, move by move and sound by sound, against the roadmap's checks.
+  3. Before pictures and problems spotted on the skeleton, spider and five villagers, so you start each with a list of what to fix.
+  I'd start with 1. Is that right, or do you want something else first?
