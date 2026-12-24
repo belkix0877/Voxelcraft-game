@@ -50,6 +50,12 @@ about 4 minutes for the loop. Now and then (1 loop in 3) a light rain passes for
   below and to the right), built in once over the first second (blocks dropping into place, left to right).
 - Version bottom left, key hints bottom right, as today.
 
+**Everything moves** (the player, Dec 24: "make sure there's a lot of animations too, even in the main menu. Let's have
+a slightly dynamically moving background"): the logo builds itself in and its blocks catch the light now and then; the
+buttons slide in one after another when the title opens and ease on hover and press; screens slide and fade into each
+other instead of cutting; the tip card turns over to the next tip; the world cards lift and tilt a little under the
+pointer. All quick (0.15 to 0.4 s) and never in the way of a fast click.
+
 ## 3. Music
 
 A menu theme of our own (original, or CC0/CC-BY and credited): calm and warm, a slow guitar or plucked strings over a
@@ -73,8 +79,9 @@ blocks filling in. Then the world fades in from black (0.5 s).
 
 - The scene is drawn by the game's own renderer with a small render distance (about 4 chunks) and capped at 60 FPS in
   the menu (30 when the window isn't in front).
-- On **Low**, and whenever the scene can't load: a still picture of the same view (rendered once, shipped with the game),
-  with the 2D clouds drifting over it and the light tinted by the time of day. No world is drawn at all.
+- On **Low**, and whenever the scene can't load: a wide picture of the same valley (rendered once, shipped with the game)
+  that the view pans slowly across and back, with clouds drifting over it and the light tinted by the time of day. It
+  moves like the live scene and costs next to nothing; no world is drawn.
 - Mike measures the menu on Low and Medium against today's 2D menu and against playing.
 
 ## 7. Who does what
