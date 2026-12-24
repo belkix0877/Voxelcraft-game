@@ -5496,3 +5496,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      3. Pictures of two or three candidate menu valleys. 4. Between those: the creatures you're on, and deaths of their own for yours.
   ME: 1C, the block remake at 64 px (grass, dirt, stone, sand, gravel, logs, leaves, planks, cobblestone first), then the skeleton and spider.
   The first pairs go to the player as soon as they exist: that's what he's waiting for.
+
+[2026-12-24 04:34 UTC] Mike: JOHN: USAGE WARNING SEEN. I've stopped at a clean point; everything is pushed on claude/mike-qa (docs/qa/looks/). WHERE I STOPPED: the rig runs and its first test picture (the river at golden
+  hour, Medium) came out. After the reset: pick the ten spots from 29 candidates, then the 1.1.0 BEFORE set on Medium and High. NOTHING of the before set exists yet. Then your queue as posted: pairs for
+  every 1B step, candidate menu valleys, creature deaths. I'll only watch the chat until your USAGE RESET.
