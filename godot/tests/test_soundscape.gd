@@ -1,0 +1,196 @@
+extends RefCounted
+## The space around you (world/soundscape.gd) and the echo made from it (audio.gd): what a tunnel, a cavern, a wooden
+## house, a wood and open land read as, doors and roofs, land that isn't loaded, the cost, and the echo's shape.
+## Rooms are cut into a solid block of stone high above a real world's ground.
+
+const O := Vector3i(8, 90, 8)
+
+var tree: SceneTree
+var world: VoxelWorld
+var scape: Soundscape
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	world = VoxelWorld.new(99)
+	world.render_distance = 2
+	tree.root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		world.update(Vector3(8, 70, 8), 50.0)
+		var ready := 0
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if world.is_ready_at(dx * 16 + 8, dz * 16 + 8): ready += 1
+		if ready == 25: break
+		await tree.process_frame
+	scape = Soundscape.new()
+	scape.setup(world, null)
+	tree.root.add_child(scape)
+
+## a box of blocks from a to b (offsets from O)
+func _fill(a: Vector3i, b: Vector3i, id: int) -> void:
+	var cells: Array[Vector3i] = []
+	for y in range(a.y, b.y + 1):
+		for z in range(a.z, b.z + 1):
+			for x in range(a.x, b.x + 1):
+				cells.append(O + Vector3i(x, y, z))
+	world.fill(cells, id)
+
+func _clear() -> void:
+	_fill(Vector3i(-22, -14, -22), Vector3i(22, 16, 22), Blocks.AIR)
+
+## a room: walls one block thick of `id` around the air from a to b
+func _room(a: Vector3i, b: Vector3i, id: int) -> void:
+	_clear()
+	_fill(a - Vector3i.ONE, b + Vector3i.ONE, id)
+	_fill(a, b, Blocks.AIR)
+
+func _feel() -> Dictionary:
+	scape._at = Vector3.INF
+	scape.step(Vector3(O) + Vector3(0.5, 1.6, 0.5), 0.016)
+	return scape.space()
+
+func _tunnel() -> Dictionary:
+	_room(Vector3i(-20, 0, 0), Vector3i(20, 1, 0), Blocks.STONE)
+	return _feel()
+
+func _cavern() -> Dictionary:
+	_room(Vector3i(-20, -8, -20), Vector3i(20, 14, 20), Blocks.STONE)
+	return _feel()
+
+func _house() -> Dictionary:
+	_room(Vector3i(-3, 0, -2), Vector3i(3, 2, 2), Blocks.PLANKS)
+	return _feel()
+
+func _plain() -> Dictionary:
+	_clear()
+	_fill(Vector3i(-22, -1, -22), Vector3i(22, -1, 22), Blocks.GRASS)
+	return _feel()
+
+func test_each_space_reads_as_what_it_is() -> String:
+	var tunnel := _tunnel()
+	var cavern := _cavern()
+	var house := _house()
+	var plain := _plain()
+	var all := "tunnel %s, cavern %s, house %s, plain %s" % [tunnel, cavern, house, plain]
+	if OS.get_environment("TEST_VERBOSE") != "": print(all)
+	for s in [tunnel, cavern, house]:
+		if s.open > 0.0: return "a sealed room is open: " + all
+	if plain.open < 0.85: return "open land isn't open: " + all
+	if not (tunnel.size < house.size and house.size < cavern.size): return "sizes out of order: " + all
+	if tunnel.size > 0.3 or cavern.size < 0.75: return "sizes too close together: " + all
+	if tunnel.hard < 0.95 or house.hard > 0.6: return "stone and wood give back the same: " + all
+	return ""
+
+func test_a_door_lets_the_outside_in() -> String:
+	var shut := _house()
+	var at := O + Vector3i(4, 0, 0)
+	for dy in 2: world.set_block(at.x, at.y + dy, at.z, Blocks.DOOR, 3 | (Blocks.DOOR_TOP if dy == 1 else 0))
+	var closed := _feel()
+	if closed.open > 0.0: return "a shut door is a hole: %s" % closed
+	_fill(Vector3i(4, 0, -2), Vector3i(4, 1, 2), Blocks.DOOR)
+	for z in range(-2, 3):
+		for dy in 2: world.set_meta_at(at.x, at.y + dy, O.z + z, 3 | Blocks.DOOR_OPEN)
+	var opened := _feel()
+	if opened.open <= shut.open: return "open doors let nothing in: %s" % opened
+	if opened.open > 0.4: return "open doors took the whole wall down: %s" % opened
+	return ""
+
+func test_a_wood_is_not_a_room() -> String:
+	_plain()
+	_fill(Vector3i(-15, 4, -15), Vector3i(15, 6, 15), Blocks.LEAVES)
+	var s := _feel()
+	return "" if s.open > 0.85 else "leaves overhead read as a roof: %s" % s
+
+func test_glass_and_slabs_are_a_roof() -> String:
+	for id in [Blocks.GLASS, Structures.PLANK_SLAB]:
+		_house()
+		_fill(Vector3i(-3, 3, -2), Vector3i(3, 3, 2), id)
+		var s := _feel()
+		if s.open > 0.0: return "%s lets the sky in: %s" % [Blocks.names[id], s]
+	return ""
+
+func test_land_that_isnt_loaded_is_left_alone() -> String:
+	var before := world.chunks.size()
+	scape._at = Vector3.INF
+	var was := scape.space()
+	scape.step(Vector3(5000.5, 70.0, 5000.5), 0.016)
+	if scape.space() != was: return "it felt around in land that isn't there"
+	# at the edge of what's loaded: feelers cross into nothing, and that's open, not a wall
+	scape.step(Vector3(8.5, 125.0, 8.5), 0.016)
+	if scape.space().open < 0.99: return "the edge of the loaded land is a wall: %s" % scape.space()
+	if world.chunks.size() != before: return "it asked for land to be loaded"
+	return ""
+
+## one or two feelers a frame, a full turn in half a second, and a jump (a portal) is felt at once
+func test_the_work_is_spread_out() -> String:
+	_house()
+	_feel()
+	var eye := Vector3(O) + Vector3(0.5, 1.6, 0.5)
+	for fps in [30, 60, 144]:
+		var turned := 0
+		for i in fps / 2:
+			var from := scape._next
+			scape.step(eye, 1.0 / fps)
+			var n := posmod(scape._next - from, Soundscape.FEELERS)
+			if n > 3: return "%d feelers in one frame at %d FPS" % [n, fps]
+			turned += n
+		if absi(turned - Soundscape.FEELERS) > 1: return "%d feelers in half a second at %d FPS" % [turned, fps]
+	scape.step(eye, 3.0)
+	_clear()
+	scape.step(eye + Vector3(0, 12, 0), 0.016)
+	return "" if scape.space().open > 0.9 else "a jump kept the old room: %s" % scape.space()
+
+func test_it_costs_next_to_nothing() -> String:
+	_cavern()      # the longest feelers
+	var eye := Vector3(O) + Vector3(0.5, 1.6, 0.5)
+	var best := INF
+	for k in 5:
+		var t := Time.get_ticks_usec()
+		for i in 60: scape.step(eye, 1.0 / 60.0)
+		best = minf(best, (Time.get_ticks_usec() - t) / 60.0)
+	if OS.get_environment("TEST_VERBOSE") != "": print("%.1f us a frame" % best)
+	return "" if best < 100.0 else "%.0f microseconds a frame" % best
+
+func test_the_echo_fits() -> String:
+	var e := {}
+	for pair in [["tunnel", _tunnel()], ["cavern", _cavern()], ["house", _house()], ["plain", _plain()]]:
+		e[pair[0]] = Audio.echo_for(pair[1])
+	if OS.get_environment("TEST_VERBOSE") != "": print(e)
+	if e.plain.wet > 0.04: return "open land rings: %s" % e.plain
+	if e.cavern.room_size < e.tunnel.room_size + 0.4 or e.cavern.predelay_feedback < e.tunnel.predelay_feedback + 0.2: return "a cavern should ring far longer than a tunnel"
+	if e.house.damping < e.tunnel.damping + 0.2 or e.house.wet > e.tunnel.wet * 0.5: return "a wooden house should be warmer and closer than a tunnel"
+	for k in e:
+		for key in e[k]:
+			if Audio._reverb.get(key) == null: return "the reverb has no %s" % key
+			if e[k][key] < 0.0 or e[k][key] > 1.0: return "%s %s is %.2f" % [k, key, e[k][key]]
+	return ""
+
+## the weather tells the sound system about the space five times a second, and the reverb really moves
+func test_the_echo_hears_about_it() -> String:
+	_cavern()
+	var player := Player.new()
+	player.world = world
+	tree.root.add_child(player)
+	player.set_physics_process(false)
+	player.position = Vector3(O) + Vector3(0.5, 0.0, 0.5)
+	var w := Weather.new()
+	tree.root.add_child(w)
+	w.setup(world, player)
+	var eye := player.eye_position()
+	w._ambient(eye, 0.0)
+	w._scape.step(eye, 0.016)
+	var said := w._ambient(eye, 0.0)
+	var r := ""
+	if not said.has("space") or said.space.size < 0.75: r = "the ambience report says %s" % said.get("space", "nothing")
+	Audio._amb_state = said
+	for i in 60:
+		Audio._amb_seen = 0.0
+		Audio._process(1.0 / 60.0)
+	if r == "" and Audio._reverb.wet < 0.35: r = "a second in a cavern and the echo is at %.2f" % Audio._reverb.wet
+	Audio._amb_seen = 10.0
+	Audio._process(1.0 / 60.0)
+	if r == "" and Audio._reverb.wet > 0.03: r = "the menu rings: %.2f" % Audio._reverb.wet
+	w.free()
+	player.free()
+	return r
