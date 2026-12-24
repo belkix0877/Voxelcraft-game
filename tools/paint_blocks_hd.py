@@ -184,28 +184,29 @@ def t_grass_side(rng):
     green and brown stripes (Mike's finding from the menu valleys): long clumps, short bites, a few lone blades"""
     img = _dirt(rng)
     top = t_grass_top(rng)[0]
-    edge = 29 + 9 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 6 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2
+    S = N / 64.0                                          # sizes are for 64 px; the Realistic set paints at 128
+    edge = (29 + 9 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 6 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2) * S
     # a few long clumps hanging well down, wrapping left-right
     for _ in range(4):
         cx = rng.integers(0, N)
-        w = rng.integers(4, 10)
-        drop = rng.integers(8, 16)
+        w = int(rng.integers(4, 10) * S)
+        drop = rng.integers(8, 16) * S
         for dx in range(-w, w + 1):
             k = 1 - (dx / (w + 0.5)) ** 2
             edge[(cx + dx) % N] += drop * k
-    edge = np.clip(edge, 14, 50)
+    edge = np.clip(edge, 14 * S, 50 * S)
     ys = np.arange(N)
     for x in range(N):
-        e = edge[x] + (rng.integers(1, 4) if rng.random() < 0.4 else 0)
+        e = edge[x] + (rng.integers(1, 4) * S if rng.random() < 0.4 else 0)
         grass = ys < e
         shade = np.clip(1.0 - (ys / max(e, 1)) * 0.22, 0.76, 1.0)          # the turf darkens toward its tips
         img[grass, x] = top[grass, x] * shade[grass, None]
         if rng.random() < 0.18:                                           # a lone blade below the turf
-            L = rng.integers(2, 6)
+            L = int(rng.integers(2, 6) * S)
             sel = (ys >= e) & (ys < e + L)
             img[sel, x] = top[sel, x] * 0.74
             e = e + L
-        under = (ys >= e) & (ys < e + 3)                                  # damp soil just under the turf
+        under = (ys >= e) & (ys < e + 3 * S)                              # damp soil just under the turf
         img[under, x] = img[under, x] * 0.76
     return np.clip(img, 0, 255), None
 
@@ -289,16 +290,17 @@ def t_oak_log_top(rng, wood=(184, 146, 96), bark_fn=None):
     ys, xs = np.mgrid[0:N, 0:N]
     cy = cx = N / 2 - 0.5
     wob = fbm(rng, (4, 8), [1, 0.5])
-    r = np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) + wob * 3.0
+    S = N / 64.0
+    r = (np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) + wob * 3.0 * S) / S
     rings = 0.5 + 0.5 * np.sin(r * 1.15)
     img = colour(list(wood), 0.86 + 0.14 * rings - 0.1 * (r / N))
     img = np.where((rings > 0.86)[..., None], img * 0.82, img)
     # the bark round the edge, and a few cracks out from the heart
-    bark = np.maximum(np.abs(ys - cy), np.abs(xs - cx)) > N / 2 - 4.5
+    bark = np.maximum(np.abs(ys - cy), np.abs(xs - cx)) > N / 2 - 4.5 * S
     img = np.where(bark[..., None], (bark_fn or t_oak_log)(rng)[0], img)
     ang = np.arctan2(ys - cy, xs - cx)
     a0 = rng.random() * 2 * math.pi                          # one dry split from the heart outward
-    crack = (np.abs(np.angle(np.exp(1j * (ang - a0)))) < 0.05) & (r < N * 0.38) & (r > 2)
+    crack = (np.abs(np.angle(np.exp(1j * (ang - a0)))) < 0.05) & (r < 64 * 0.38) & (r > 2)
     img = np.where(crack[..., None], img * 0.72, img)
     return np.clip(img, 0, 255), None
 
@@ -432,19 +434,20 @@ def t_snow_side(rng):
 def _ore(rng, ore_cols, size=(2.2, 3.6), count=8):
     """clear nuggets that stand out by torchlight: a dark seat, a bright face and a glint (Mike: the first try was too faint)"""
     img = t_stone(rng)[0]
+    S = N / 64.0
     ys, xs = np.mgrid[0:N, 0:N]
     for _ in range(count):
         cy, cx = rng.integers(0, N, 2)
         for _k in range(rng.integers(3, 6)):                       # each vein is a little cluster of nuggets
-            y = cy + rng.normal(0, 3.2)
-            x = cx + rng.normal(0, 3.2)
-            r = size[0] + rng.random() * (size[1] - size[0])
+            y = cy + rng.normal(0, 3.2) * S
+            x = cx + rng.normal(0, 3.2) * S
+            r = (size[0] + rng.random() * (size[1] - size[0])) * S
             dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
             dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
             d = np.sqrt(dx * dx + dy * dy)
             col = np.array(ore_cols[rng.integers(0, len(ore_cols))], float)
             nug = d < r
-            img = np.where((d < r + 1.2)[..., None] & ~nug[..., None], img * 0.55, img)    # a dark rim seats it in the rock
+            img = np.where((d < r + 1.2 * S)[..., None] & ~nug[..., None], img * 0.55, img)    # a dark rim seats it in the rock
             img = np.where(nug[..., None], col[None, None, :] * (1.2 - 0.4 * (d / r))[..., None], img)
             gy, gx = int(round(y - r * 0.4)) % N, int(round(x - r * 0.35)) % N     # one glint, upper left of the nugget
             img[gy, gx] = np.minimum(col * 1.5 + 50, 255)
