@@ -72,6 +72,12 @@ PACKS = {
     "aporee_24947_28941": ("The rain knocks on the roof of the tent", "Nikolaj Terent'ev", "CC-BY 3.0"),
 }
 
+# what the game uses from tools/build_recorded_steps.py, all from archive.org: used for, title, author, licence, item
+# (its other sounds are listed there, and move here once the player has picked them)
+RECORDED = [
+    ("Footsteps on stone", "The sound of footsteps crushing fallen leaves", "isyizhou", "Public domain", "aporee_63152_72660"),
+]
+
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it
 # replaces, and sources: (pack, file glob inside the pack, how): how = "whole" | "split" (cut at silences) |
 # (start_s, dur_s). Options: n (takes wanted), dur (min, max seconds per take), hp (high-pass Hz), lp (low-pass Hz),
@@ -530,6 +536,8 @@ def credits(used):
     for slug in sorted(used, key=lambda s: PACKS[s][0].lower()):
         title, author, lic = PACKS[slug]
         lines.append(f"| {', '.join(sorted(used[slug]))} | {title} | {author} | {lic} | {page_of(slug)} |")
+    lines += ["", "Cut by `tools/build_recorded_steps.py`:", "", "| Used for | Recording | Author | Licence | Source |", "|---|---|---|---|---|"]
+    lines += [f"| {use} | {title} | {author} | {lic} | {IA}/details/{item} |" for use, title, author, lic, item in RECORDED]
     legacy = os.path.join(ROOT, "legacy-web", "game", "data", "SOUND_CREDITS.md")
     lines += ["", "Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,",
               "explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:", ""]

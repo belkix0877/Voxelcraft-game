@@ -42,6 +42,8 @@ Sound
   when it's far.
 - You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, a bow being drawn.
   Only the nearest few, so herds and villages stay quiet. New voices for the sheep and the spider.
+- Caves: the steady hum is gone. Your steps and the drips are softer, and now and then a stone shifts far off.
+- The stone steps you picked, twelve of them. Every sound plays all its versions before one comes back.
 - Warnings before a blow stand out, and big fights no longer distort the sound.
 Names of our own
 - Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.

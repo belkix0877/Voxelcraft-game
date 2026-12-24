@@ -370,3 +370,52 @@ func test_the_echo_hears_about_it() -> String:
 	player.free()
 	_clear()
 	return r
+
+## takes are dealt like cards: all of them before any comes back, and never the same one twice running
+func test_takes_are_dealt_like_cards() -> String:
+	if Audio.takes.step_stone.size() < 12: return "only %d steps on stone" % Audio.takes.step_stone.size()
+	for rec in ["step_stone", "step_grass", "thunder_far", "music"]:
+		var n: int = Audio.takes[rec].size()
+		Audio._decks.erase(rec)
+		var last := -1
+		for round in 20:
+			var seen := {}
+			for i in n:
+				var k: int = Audio.deal(rec)
+				if k == last and n > 1: return "%s: take %d twice running" % [rec, k]
+				last = k
+				seen[k] = true
+			if seen.size() != n: return "%s: %d of %d takes in a round" % [rec, seen.size(), n]
+	return ""
+
+## a cave: no steady sound of its own, your steps a little softer, a stone far off now and then, and nowhere else
+func test_a_cave_is_quiet_but_not_dead() -> String:
+	if Audio._amb.has("cave"): return "caves still have a steady sound"
+	var cave := {"depth": 1.0, "space": _cavern(), "wild": true}
+	var heard := {}
+	for place in [["cave", cave], ["wooden cellar", cave.merged({"space": _house()}, true)], ["open land", {"depth": 0.0, "space": _plain(), "wild": true}],
+			["Emberdeep", cave.merged({"wild": false}, true)], ["cave lake", cave.merged({"underwater": true}, true)]]:
+		Audio._amb_state = place[1]
+		Audio._next_stone = 30.0
+		var last := -1
+		var n := 0
+		for i in 1200:             # ten minutes
+			Audio._amb_seen = 0.0
+			Audio._process(0.5)
+			if Audio.last_take.get("cave_stones", -1) != last:
+				last = Audio.last_take.get("cave_stones", -1)
+				n += 1 if i > 0 else 0
+		heard[place[0]] = n
+	var loud := []
+	for depth in [0.0, 1.0]:
+		Audio._amb_state = {"depth": depth, "space": {}}
+		Audio._amb_seen = 0.0
+		Audio.play("step", {"mat": "stone", "vol": 0.55})
+		loud.append(Audio.players_2d[(Audio.next_2d + Audio.POOL_2D - 1) % Audio.POOL_2D].volume_db)
+	Audio._amb_state = {}
+	Audio._amb_seen = 10.0
+	_clear()
+	if heard.cave < 9 or heard.cave > 31: return "%d stones in ten minutes in a cave" % heard.cave
+	for place in heard:
+		if place != "cave" and heard[place] > 0: return "%d stones shift in the %s" % [heard[place], place]
+	return "" if absf(loud[0] - loud[1] - 4.0) < 0.2 else "steps in a cave are %.1f dB down" % (loud[0] - loud[1])

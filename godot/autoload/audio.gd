@@ -1,11 +1,12 @@
 extends Node
 ## Sound effects: the recorded CC0 takes in assets/sounds (<name>_<n>.mp3), chosen by the
 ## assets/data/audio.json map. Gameplay emits "sfx" {name, mat?, pos?, vol?, pitch?} on the event bus.
-## Random take (never the same twice in a row), slight pitch variation, 3D placement, pooled players.
+## Takes are dealt like cards (all of them before any comes back), slight pitch variation, 3D placement, pooled players.
 ##
-## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind, cave,
+## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind,
 ## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
-## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves with water near; muffled
+## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves with water near and, now and then,
+## a stone shifting far off; muffled
 ## sound underwater; an echo that fits the room you're in ("space", from world/soundscape.gd); a quiet piano piece
 ## every few minutes. The recordings are cut and levelled
 ## by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music and the few synthesized
@@ -26,6 +27,7 @@ const HUSH_MAX_MS := 900
 
 var takes := {}          # recording name -> [AudioStream]
 var last_take := {}
+var _decks := {}         # recording name -> the takes not played yet this round, shuffled
 var map := {}
 var players_2d: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
@@ -35,7 +37,7 @@ var _hush_until := 0            # ms: a warning is playing near you
 var next_2d := 0
 var _started := {}              # 3D player -> when it last started (ms), to give up the oldest when all are busy
 # ambience
-const LOOPS := ["wind", "cave", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
+const LOOPS := ["wind", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
 ## the rain out in the open. It reaches you through openings only, just as it is: under a roof you hear the roof
 const OPEN_RAIN := ["rain", "rain_b", "rain_leaves", "rain_stone", "rain_water"]
 const RAIN := 0.24              # all the rain's layers together in a storm, in the open: as loud as the one loop was after
@@ -50,6 +52,11 @@ var _amb_state := {}
 var _amb_seen := 0.0            # seconds since the last ambient update (fades out on the menu)
 var _music: AudioStreamPlayer
 var _next_music := 30.0
+## caves have no steady sound of their own (the player: a stone far off "only sounds like a sound that happens once in a
+## while"): your own steps with their echo, a little softer than outside, and rarely a stone shifting somewhere
+const CAVE_STEPS := 0.63        # 4 dB down, as the player heard and liked it
+const STONE_EVERY := Vector2(20.0, 60.0)      # seconds
+var _next_stone := 30.0
 var _lowpass: AudioEffectLowPassFilter
 ## a wall between you and the outdoors: two gentle shelves that turn the highs down about 5 dB an octave and always leave
 ## some (measured: 11 dB down at 2 kHz, 15 at 4, 17 at 8 behind wood; stone also takes 5 dB at 500 Hz, where wood takes 2). A steep cut with nothing left
@@ -206,7 +213,6 @@ func _process(dt: float) -> void:
 	_water.cutoff_hz = lerpf(_water.cutoff_hz, 500.0 if wet else 20000.0, minf(1.0, dt * 12.0))
 	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
 	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
-	_amb_target["cave"] = depth * 0.12       # a presence, not a sound you notice (the player: "make sure it's not that loud")
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
 	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
 	for n in _amb:
@@ -238,6 +244,11 @@ func _process(dt: float) -> void:
 	var daylight := float(st.get("daylight", 1.0))
 	if depth > 0.5 and bool(st.get("damp", false)) and randf() < dt * 0.25:      # a dry cave doesn't drip
 		play("drip", {"vol": 0.5 + randf() * 0.5})
+	if in_a_cave(st):
+		_next_stone -= dt
+		if _next_stone <= 0.0:
+			_next_stone = randf_range(STONE_EVERY.x, STONE_EVERY.y)
+			play("cave_stones", {"vol": randf_range(0.7, 1.0), "bus": "Ambient"})      # (its echo is in the recording)
 	if quiet and daylight > 0.6 and randf() < dt * 0.22:
 		play("bird", {"vol": 0.6 + randf() * 0.6})
 	if quiet and daylight < 0.3 and randf() < dt * 0.5:
@@ -250,6 +261,11 @@ func _process(dt: float) -> void:
 		_music.volume_db = linear_to_db(0.8)
 		_music.play()
 		_next_music = _music.stream.get_length() + 90.0 + randf() * 150.0
+
+## deep under the land with bare rock round you: not a house, not a cellar you lined with wood
+static func in_a_cave(st: Dictionary) -> bool:
+	return float(st.get("depth", 0.0)) > 0.5 and float(st.get("space", {}).get("hard", 0.0)) > 0.6 \
+		and bool(st.get("wild", true)) and not bool(st.get("underwater", false))
 
 func _load_takes() -> void:
 	var dir := DirAccess.open(SOUND_DIR)
@@ -279,6 +295,18 @@ func apply_volumes() -> void:
 		var i := AudioServer.get_bus_index(pair[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, lin.call(Settings.get_value(pair[1])))
+
+## the next take of a recording: all of them, in a new order each round, and never the same one twice running
+func deal(rec: String) -> int:
+	var deck: Array = _decks.get(rec, [])
+	if deck.is_empty():
+		deck = range((takes[rec] as Array).size())
+		deck.shuffle()
+		if deck.size() > 1 and deck[-1] == last_take.get(rec, -1):
+			deck.push_front(deck.pop_back())
+		_decks[rec] = deck
+	last_take[rec] = deck.pop_back()
+	return last_take[rec]
 
 ## which recording plays for a game sound: [recording, pitch, volume] or []
 func recording_for(name: String, d: Dictionary) -> Array:
@@ -364,12 +392,11 @@ func play(name: String, d := {}) -> void:
 	elif d.has("tell"):
 		own = _free_or_oldest(tell_players)
 	var list: Array = takes[rec[0]]
-	var i := randi() % list.size()
-	if list.size() > 1 and i == last_take.get(rec[0], -1):
-		i = (i + 1) % list.size()
-	last_take[rec[0]] = i
+	var i := deal(rec[0])
 	var pitch: float = rec[1] * d.get("pitch", 1.0) * randf_range(0.93, 1.07)
 	var vol_db := linear_to_db(max(rec[2] * d.get("vol", 1.0), 0.0001))
+	if name == "step" and not d.has("foot") and not d.has("pos") and _amb_seen < 1.0:      # yours, nobody else's
+		vol_db += linear_to_db(lerpf(1.0, CAVE_STEPS, float(_amb_state.get("depth", 0.0))))
 	if d.has("pos"):
 		var walls := _behind(name, d)
 		vol_db += BEHIND_DB[walls]

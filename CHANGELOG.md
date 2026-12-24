@@ -42,6 +42,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Digging, placing, eating and other sounds no longer jump in loudness from one time to the next (by Mike).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.
+  - **Caves sound like caves** (by Mike, from sounds the player picked): no steady hum, softer steps and drips, and now and then
+    a stone shifting far off. Twelve new steps on stone, and every sound plays all its takes before one comes back.
   - Rain falls in finer streaks.
   - New land appears faster: a chunk's mesh is built in about 30% less time.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A

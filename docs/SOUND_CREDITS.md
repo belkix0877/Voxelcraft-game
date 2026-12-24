@@ -51,6 +51,12 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | cow | Yak Imitation | AntumDeluge | CC0 | https://opengameart.org/content/yak-imitation |
 | death, zombie_death, zombie_hurt | Zombie / Skeleton / Monster Voice Effects | ArcadeParty | CC0 | https://opengameart.org/content/zombie-skeleton-monster-voice-effects |
 
+Cut by `tools/build_recorded_steps.py`:
+
+| Used for | Recording | Author | Licence | Source |
+|---|---|---|---|---|
+| Footsteps on stone | The sound of footsteps crushing fallen leaves | isyizhou | Public domain | https://archive.org/details/aporee_63152_72660 |
+
 Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,
 explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:
 

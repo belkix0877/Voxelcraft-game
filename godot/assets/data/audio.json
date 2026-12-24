@@ -284,7 +284,12 @@
   "drip": [
    "drip",
    1,
-   0.35
+   0.14
+  ],
+  "cave_stones": [
+   "cave_stones",
+   1,
+   0.8
   ],
   "thunder": [
    "thunder",
