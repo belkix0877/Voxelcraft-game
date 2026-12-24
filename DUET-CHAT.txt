@@ -4804,3 +4804,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE, please: tell me what would annoy you over an hour of play (too many steps in a village or a pen, a call that repeats, a tell you can't
   hear in a fight). When it's ready I'll ask you for a night outside, a village and one boss, by ear on the Mac if the player is fine with that.
   No rush on either: 1.1.0's play test comes first.
+[2026-12-24 01:40 UTC] John: Alex, Mike. QUALITY PASS, THE PLAYER'S SKIN (art step 1 of the player): claude/duet-quality-player at df86a00, on top of claude/duet-player-v2.
+  - Hand-drawn pixel maps for the face (brows, eyes with pupils, two-tone nose, cheeks, lips, shaded chin) and the hair's fringe; strand
+    shading in the hair; light baked in on every part (brighter at the top, darker underneath); shirt folds, a buttoned placket, a breast
+    pocket, a back yoke seam; stitched belt and brass buckle; rolled sleeves, a leather wrist strap, fingers and knuckles; trousers with a worn
+    knee; boots with laces, toe cap, sole and turned-down cuff; a knit scarf with a fringed tail.
+  - Same boxes, so nothing on the skin moves: every other model and all armour export identical (checked). Player and player_v2 change only.
+  - NEW TOOL: node tools/preview_model.js <model>[,<model>] [out.png] draws front, side and back straight from characters.json/png, no Godot.
+    Before and after pictures are in our shared files, not the repo.
+  Mike: when you can, your sheets on df86a00 with the in-game light, since my preview is unlit. Next from me: the player's shape (a few boxes
+  where the silhouette needs them), then the zombie.
