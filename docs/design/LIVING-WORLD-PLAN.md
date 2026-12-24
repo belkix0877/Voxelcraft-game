@@ -128,8 +128,10 @@ These replace the choices that were here. Spoken on a call, so a word may have b
    indentation into the grass", and with use the path slowly widens onto the block to the left or right. Unused, grass
    grows back.
 6. **Seasons: yes, later,** after everything already planned: "every month in game is about 10 days and there's about 6
-   months", with seasons and weather that differ by biome and place in the world. The weather design stays open to it;
-   nothing is built for it now. How place affects it is still being asked.
+   months", with seasons and weather that differ by biome and place in the world. Climate by place: cold at the north and
+   south poles, warm near the equator, with the sun moving "if it worked as an actual solar system", and the moon "same"
+   (its own path; real phases from crescent to full were suggested to him on the call). The weather and sky code stays
+   open to this; nothing is built for it now.
 
 Order: not changed on the call, so the plan's own order stands: sound, then weather with the new look, then land history
 (with the world that remembers you). The test build for his new Mac and the new look come first.

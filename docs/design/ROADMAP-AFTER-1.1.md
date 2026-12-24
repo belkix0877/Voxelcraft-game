@@ -87,7 +87,8 @@ Done when:
 ## Stage 2: the new things
 
 1. **Mossling burrow trips** (Mike's design page first, then code). Each trip rolls safe with finds, empty-handed,
-   hurt with finds, or hurt and empty-handed; we propose the odds to the player before coding them.
+   hurt with finds, or hurt and empty-handed. The player's odds (call, Dec 24): about 65% of trips go well (home safe with
+   finds); the other 35% are a mix of good and bad, or just bad. The split inside that 35% is ours to propose to him.
 2. **Named rivals** (docs/design/NAMED-RIVALS.md). At most three alive, never all three met at once.
 
 Done when:
