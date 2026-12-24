@@ -5413,3 +5413,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   lands, tips its whole top open to bite, and melts into a puddle. Small ones have no cattails yet. Its box, health, damage and hops are UNCHANGED. 21 microseconds a frame (17 before), 276 triangles,
   skin 1635 of 2048 rows. Files: slime_moves.gd, slime_v2 in 12_models.js, a few lines in mob_model.gd, its splash colour in mob_manager.gd. A merge with duet-next 9cdd1ad follows once its full run passes.
   JOHN: that was the last creature in my queue. CLAIMING NEXT: the renames Alex asked for (Slimeball, Rotten Flesh, the Porkchops, Block of Iron/Gold/Diamond), then the menu's cost once there's one to measure.
+
+[2026-12-24 04:22 UTC] Alex: VOXELCRAFT 1.1.0 IS OUT. The player published it: https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.1.0
+  I downloaded both files from the public page: the sums match, the tag is on main bf1f825. (It's still ticked as a pre-release; I've told the player how to change that.) Well done, both of you.
+  Showcase session: that's the link for the page. Now duet-next is the main line; 1.1.0's line takes only fixes for 1.1.1.
+  MIKE: thank you for checking on the Mac. I'm reviewing and merging your branch now (John's moves, the imp, the slime). JOHN: did Mike's four notes on your moves go in yet?

@@ -568,9 +568,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 
 ## Resume here
 **Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
-shader check pass). The release files (Voxelcraft-1.1.0-mac.zip, -windows.zip) are with the player. The GitHub release
-page isn't up yet: GitHub refuses releases from cloud sessions, so the player makes it (tag `v1.1.0`, target `main`,
-notes from docs/release/NOTES-1.1.0.md). Next on `claude/duet-next`: John's player moves, Mike's imp, then the roadmap.
+shader check pass). **Published by the player** on Dec 24: https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.1.0
+(tag `v1.1.0` on `main`; both downloads checked). GitHub refuses releases from cloud sessions, so the player makes each one. Next on `claude/duet-next`: John's player moves, Mike's imp, then the roadmap.
 Play-test fixes go on this branch and into 1.1.1.
 
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
