@@ -37,6 +37,8 @@ const TILES := {
 	"basalt_top": 0.016,
 	"clay": 0.012,
 	"furnace_side": 0.024,
+	"ashstone": 0.03,
+	"voidstone": 0.028,
 }
 const PICTURE := "res://assets/textures/blocks_real.png"
 const SIZE := 128

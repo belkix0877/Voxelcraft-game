@@ -67,10 +67,12 @@ func test_the_heron_fishes_and_rests() -> String:
 	var stood := false
 	for i in 60 * 240:
 		var was := h.position
+		var faced := h.rotation.y
 		h.live(1.0 / 60.0, false)
 		seen[h.doing] = true
 		stood = stood or h.one_leg > 0.95
 		if h.position.distance_to(was) > 0.02: err = "it jumped"
+		if absf(wrapf(h.rotation.y - faced, -PI, PI)) > Heron.TURN / 60.0 + 0.001: err = "it spun round"
 		if h.position.y != 10.0 or h.position.x < -0.01 or h.position.x > 12.01 or absf(h.position.z) > 0.01: err = "it left the shallows: %s" % h.position
 		if h.doing == "strike": deepest = minf(deepest, h.bill_tip().y)
 	for d in ["stand", "look", "wade", "stalk", "strike", "gulp"]:

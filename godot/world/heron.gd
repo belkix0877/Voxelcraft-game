@@ -9,6 +9,7 @@ const HIP := 0.42                       # the hips above the water (all of it ti
 const THIGH := 0.24
 const NECK := 0.19                      # each of three pieces
 const WALK := 0.30                      # blocks a second
+const TURN := 1.2                       # radians a second at most
 const GREY := Color(0.44, 0.50, 0.58)
 const SLATE := Color(0.23, 0.27, 0.34)
 const PALE := Color(0.72, 0.71, 0.68)
@@ -19,7 +20,7 @@ const LEG := Color(0.45, 0.40, 0.29)
 const POSES := {
 	"stand": [-0.20, 0.95, -0.45, 0.30, 0.05],
 	"look": [-0.32, 0.45, -0.05, 0.10, -0.05],
-	"hunch": [-0.50, 2.05, -1.55, 0.75, 0.25],
+	"hunch": [-0.50, 0.55, -0.40, 0.40, 0.22],
 	"stalk": [0.02, 1.15, 0.70, 0.85, 0.50],
 	"strike": [0.42, 1.70, 2.25, 2.60, 1.50],
 	"gulp": [-0.34, 0.35, -0.05, -0.20, -0.95],
@@ -31,6 +32,7 @@ var strikes := 0
 var _pose := PackedFloat32Array([-0.20, 0.95, -0.45, 0.30, 0.05])
 var _left := 4.0                        # seconds until it does something else
 var _tuck := false
+var _pulled := 0.0                      # 1: the neck drawn in between the shoulders
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _aim := Vector3.ZERO
@@ -100,17 +102,17 @@ func _init(from: Vector3, to: Vector3, deep: float, luck := 0) -> void:
 		thigh.position = Vector3(side, HIP - 0.02, -0.03)
 		add_child(thigh)
 		_piece(thigh, mat, [[Vector3(0, 0.04, 0), Vector3(0, -0.10, 0), Vector2(0.06, 0.07), Vector2(0.032, 0.032), GREY],
-			[Vector3(0, -0.08, 0), Vector3(0, -THIGH, 0), Vector2(0.030, 0.030), Vector2(0.034, 0.034), LEG]])
+			[Vector3(0, -0.08, 0), Vector3(0, -THIGH, 0), Vector2(0.030, 0.030), Vector2(0.034, 0.034), LEG]], false)
 		var shin := Node3D.new()
 		shin.position.y = -THIGH
 		thigh.add_child(shin)
-		_piece(shin, mat, [[Vector3(0, 0.01, 0), Vector3(0, -(HIP - 0.02 - THIGH + deep / SIZE), 0), Vector2(0.034, 0.034), Vector2(0.026, 0.026), LEG]])
+		_piece(shin, mat, [[Vector3(0, 0.01, 0), Vector3(0, -(HIP - 0.02 - THIGH + deep / SIZE), 0), Vector2(0.034, 0.034), Vector2(0.026, 0.026), LEG]], false)
 		_thighs.append(thigh)
 		_shins.append(shin)
 	_make_splash()
 
 ## one body part: [from, to, width and thickness there, width and thickness here, colour] for each tapered beam of it
-static func _piece(on: Node3D, mat: Material, beams: Array) -> void:
+static func _piece(on: Node3D, mat: Material, beams: Array, shadow := true) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b in beams:
@@ -132,6 +134,7 @@ static func _piece(on: Node3D, mat: Material, beams: Array) -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
 	m.material_override = mat
+	if not shadow: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(m)
 
 func _make_splash() -> void:
@@ -205,9 +208,11 @@ func live(dt: float, sleepy: bool) -> void:
 	if walking:
 		_face = atan2(to.x, to.z)
 		if absf(wrapf(_face - rotation.y, -PI, PI)) < 0.6: position += to.normalized() * minf(to.length(), WALK * _going * dt)
-	rotation.y = lerp_angle(rotation.y, _face, 1.0 - exp(-1.6 * dt))
+	var turn := wrapf(_face - rotation.y, -PI, PI)
+	rotation.y += clampf(turn * (1.0 - exp(-1.6 * dt)), -TURN * dt, TURN * dt)
 	_steps += dt * 2.3 * _going
 	one_leg = move_toward(one_leg, float(_tuck and _going <= 0.0), dt * 0.9)
+	_pulled = move_toward(_pulled, float(doing == "hunch"), dt * 0.7)
 	_show(dt)
 
 func _next(sleepy: bool) -> void:
@@ -240,10 +245,14 @@ func _show(dt: float) -> void:
 	_trunk.position.y = HIP + sin(_steps * 2.0) * 0.012 * _going - 0.05 * clampf(_pose[0], 0.0, 1.0)
 	_trunk.rotation.x = _pose[0] + breath
 	var turned := _pose[0]
+	var short := 1.0 - 0.45 * smoothstep(0.0, 1.0, _pulled)
+	for i in 3: (_joints[i].get_child(0) as Node3D).scale.y = short
 	for i in 4:
 		# each lean is measured from upright, so take off what the part below already leans; a wading neck nods
 		var lean := _pose[i + 1] + (sin(_steps * 2.0 + 0.6) * 0.10 * _going if i < 2 else 0.0)
 		_joints[i].rotation.x = lean - turned
+		if i > 0: _joints[i].position.y = NECK * short
+		else: _joints[i].position = Vector3(0, 0.08 - 0.04 * _pulled, 0.23 - 0.05 * _pulled)
 		turned = lean
 	_joints[3].rotation.y = (sin(_t * 0.37) + sin(_t * 0.23 + 1.0)) * 0.42 * (1.0 if doing in ["stand", "look", "wade"] else 0.1)
 	for i in 2:

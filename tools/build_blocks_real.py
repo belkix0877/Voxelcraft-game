@@ -18,14 +18,16 @@ N = 128
 EVEN = {'stone', 'dirt', 'sand', 'grass_top', 'gravel', 'snow', 'sandstone_top', 'clay'}
 
 
-def evened(rgb, high):
-    """colour and height without what's broader than about a sixth of the tile (wrapping round, so it still repeats)"""
+def evened(rgb, high, by=None):
+    """colour and height without what's broader than about a sixth of the tile (wrapping round, so it still repeats).
+    by: take off what is broad in this other picture instead (the ores lie in the very stone round them)"""
     f = np.fft.fftfreq(N)
     low = np.exp(-(f[:, None] ** 2 + f[None, :] ** 2) * 2 * (np.pi * 11.0) ** 2)
     def broad(x): return np.fft.ifft2(np.fft.fft2(x) * low).real
-    lum = rgb @ np.array([0.30, 0.55, 0.15])
+    from_rgb, from_high = by or (rgb, high)
+    lum = from_rgb @ np.array([0.30, 0.55, 0.15])
     rgb = rgb * (lum.mean() / np.maximum(broad(lum), 1.0))[..., None]
-    b = broad(high)
+    b = broad(from_high)
     return np.clip(rgb, 0, 255).astype(np.uint8), np.clip(high - (b - b.mean()) * 0.7, 0, 255).astype(np.uint8)
 
 
@@ -34,12 +36,18 @@ def order():
     return re.findall(r'^\t"(\w+)":', src, re.M)
 
 
+def picture(name):
+    return [np.array(Image.open(os.path.join(SRC, name + end)).convert(mode).resize((N, N))).astype(float)
+            for end, mode in (('.png', 'RGB'), ('_height.png', 'L'))]
+
+
 def main():
     rows = []
     for name in order():
-        rgb = np.array(Image.open(os.path.join(SRC, name + '.png')).convert('RGB').resize((N, N)))
-        high = np.array(Image.open(os.path.join(SRC, name + '_height.png')).convert('L').resize((N, N)))
-        if name in EVEN: rgb, high = evened(rgb.astype(float), high.astype(float))
+        rgb, high = picture(name)
+        if name in EVEN: rgb, high = evened(rgb, high)
+        elif name.endswith('_ore'): rgb = evened(rgb, high, picture('stone'))[0].astype(float)      # (their heights are on a scale of their own)
+        rgb, high = rgb.astype(np.uint8), high.astype(np.uint8)
         rows.append(np.dstack([rgb, high]))
     Image.fromarray(np.vstack(rows), 'RGBA').save(os.path.join(ROOT, 'assets', 'textures', 'blocks_real.png'))
     print('%d blocks' % len(rows))
