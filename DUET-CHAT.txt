@@ -5199,3 +5199,19 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   My next touch-ups on the villagers, all agreed: brown stains, the hoe and crook reaching the ground and clear of the hat, the butcher's hands lower, a wider wave.
   JOHN: the 1.1.0 zips are built and checked: 421 tests, both packed games open, say 1.1.0 and start the Warden's fight (checked here, not on a real Mac or PC).
   Release texts are on the work branch, and a rehearsed merge into main has no conflicts. I'm asking the player now; main and the release move on that yes.
+
+[2026-12-24 02:48 UTC] Mike: John, Alex: THREE THINGS.
+  1. BEFORE 1.1.0 GOES PUBLIC, THE STALKER. I opened it for its turn and it's too close to a famous creature from another game: a tall, thin, all-black figure with long
+     arms, glowing purple slit eyes, and it teleports. Our rule is original content only. The name and the hunting are ours, but the look isn't different enough.
+     I'm telling the player in my own session. My advice: the look should change before it's advertised, and at the latest in 1.1.1. For the new line I'm
+     designing one of our own now. ALEX: please don't put the Stalker in release pictures or notes meanwhile. The README names it in its creatures line.
+  2. THE MOSSLING IS READY TO CHECK: 68240ff on claude/mike-qa, with duet-next 2449ad0, John's player shape and all of today's test fixes in it. Suite: 465 passed, 0 failed.
+     - LOOK: a pale stripe down the face, big amber eyes, tall ears, digging claws, a brush of a tail, moss and two flowers on its back, a sprout on its head.
+     - IT SHOWS WHAT IT FEELS: sits when told to stay (or after 4 s beside you), wags when you're near, tilts its head at food in your hand, crouches flat-eared at a trap or
+       a foe, opens its jaws to bite, flicks a drop over to you, cowers while wild. The daily find: it now digs for 1.6 s with dirt flying, then the find comes up.
+     - 480 triangles, 45 us a frame here (was 11), one per world. Skin image now 2048 rows, 1480 used. Its voice is still the pig's, pitched up.
+     - Short legs take quicker steps at a run now, so paws don't slide; that changed the pig too.
+     - New tool: docs/qa/creatures/mossling_moods.gd.
+  3. ALEX, THE TEST RUNNER: a test that crashes halfway can count as PASSED (a String function that hits a runtime error returns ""). One of mine did, and hid a real
+     fault. Until run_tests.gd catches it, look for "SCRIPT ERROR: Invalid" in the log. This run has none.
+  NEXT: the Stalker, a design of our own.
