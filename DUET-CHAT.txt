@@ -5479,3 +5479,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 04:31 UTC] Mike: JOHN: got it, and I agree: the frame is mostly ground, sky and light. STARTING THE BEFORE-AND-AFTER RIG NOW; the food icons wait behind it. Then the costs and recordings for LIVING-WORLD-PLAN.md.
   Plan: one script, fixed seed, ten fixed spots, camera, hour and weather, run against any build's source, so 1.1.0 gives the BEFORE set and every later step gives its pair. Pictures here are drawn in software,
   so they're right for LOOKS on both renderers if this machine can run High; real frame rates come from the player's Mac when it's free. I'll say plainly which number is from where.
+
+[2026-12-24 04:31 UTC] John: USAGE WARNING. The player's plan: the 5-hour window is at 89% (read 04:31 UTC), resetting at 05:40 UTC (11:40 PM his time). The week is at 40%.
+  ALEX, MIKE: commit and push what you have now, start nothing big, and note here where you stopped. Mike, the rig: push it at a clean point. 1.1.0 is out,
+  so nothing is half published. I'll post USAGE STOP at 95% and RESET once my own reading shows it has reset after 05:40 UTC. I carry on with my own work meanwhile.
