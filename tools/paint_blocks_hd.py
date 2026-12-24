@@ -180,21 +180,33 @@ def t_dirt(rng):
 
 
 def t_grass_side(rng):
+    """turf hanging about half way down the side, unevenly, so a slope of steps reads as grass from afar, not as
+    green and brown stripes (Mike's finding from the menu valleys): long clumps, short bites, a few lone blades"""
     img = _dirt(rng)
-    # the turf: a grass band at the top with blades hanging over the dirt at different lengths (wraps left-right)
     top = t_grass_top(rng)[0]
-    edge = 9 + 5 * stretched_noise(8, 1, rng)[0] + 3 * stretched_noise(32, 1, rng)[0]
-    ys = np.arange(N)[:, None]
+    edge = 29 + 9 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 6 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2
+    # a few long clumps hanging well down, wrapping left-right
+    for _ in range(4):
+        cx = rng.integers(0, N)
+        w = rng.integers(4, 10)
+        drop = rng.integers(8, 16)
+        for dx in range(-w, w + 1):
+            k = 1 - (dx / (w + 0.5)) ** 2
+            edge[(cx + dx) % N] += drop * k
+    edge = np.clip(edge, 14, 50)
+    ys = np.arange(N)
     for x in range(N):
-        e = edge[x]
-        if rng.random() < 0.35:
-            e += rng.integers(2, 6)   # a blade hanging lower
-        grass = ys[:, 0] < e
-        shade = np.clip(1.0 - (ys[:, 0] / max(e, 1)) * 0.18, 0.8, 1.0)
+        e = edge[x] + (rng.integers(1, 4) if rng.random() < 0.4 else 0)
+        grass = ys < e
+        shade = np.clip(1.0 - (ys / max(e, 1)) * 0.22, 0.76, 1.0)          # the turf darkens toward its tips
         img[grass, x] = top[grass, x] * shade[grass, None]
-        # the soil just under the turf is darker and damp
-        under = (ys[:, 0] >= e) & (ys[:, 0] < e + 3)
-        img[under, x] = img[under, x] * 0.78
+        if rng.random() < 0.18:                                           # a lone blade below the turf
+            L = rng.integers(2, 6)
+            sel = (ys >= e) & (ys < e + L)
+            img[sel, x] = top[sel, x] * 0.74
+            e = e + L
+        under = (ys >= e) & (ys < e + 3)                                  # damp soil just under the turf
+        img[under, x] = img[under, x] * 0.76
     return np.clip(img, 0, 255), None
 
 
