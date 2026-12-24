@@ -7,7 +7,7 @@ face their bosses, for Windows and macOS.
 NEW IN 1.1.0
 ------------
 - Your death echo: when a fight kills you, a ghost of you rises where you fell, with your gear, and fights like
-  you do. Beat it to get everything back, plus an Echo Shard. Five shards make a Second Wind, which saves you
+  you do. Beat it to get everything back, plus a Lost Breath. Five of them make a Second Wind, which saves you
   from one killing blow a day.
 - The Mire Warden (new worlds): find a marsh of dead trees, swim down to a drowned hall and fight a giant that
   lets the water in. Build to stay dry. Win its lantern, and Mireplate armour for life under water.

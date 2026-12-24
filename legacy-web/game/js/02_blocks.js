@@ -46,7 +46,7 @@ const I = {
   RED_DYE: 144, YELLOW_DYE: 145, BLUE_DYE: 146, DOOR: 147, AMBER: 148,
   // 150-161 are armor
   BONE: 162, BONE_MEAL: 163, ARROW: 164, BOW: 165, SLIMEBALL: 166,
-  EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, VOID_PEARL: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
+  EMBER_SHARD: 167, EMBER_STRIKER: 168, RIFT_KEY: 169, STORM_PLUME: 170, CRYSTAL_SHARD: 171, SKYFRUIT: 172, ROASTED_GLOWCAP: 173,
   RAW_AETHER: 174, AETHER_INGOT: 175, // 176-180 aetherite tools, 181-184 aetherite armor
   EMBER_EFFIGY: 185, TYRANT_HEART: 186, WYRM_SCALE: 187, SKATEBOARD: 188,
   SIDEARM: 189, REPEATER: 190, SCATTERGUN: 191, ROUNDS: 192, SHELLS: 193,
@@ -263,7 +263,7 @@ defItem(I.SLIMEBALL, 'Slimeball');
 defItem(I.EMBER_SHARD, 'Ember Shard', { fuel: 60 });
 defItem(I.EMBER_STRIKER, 'Ember Striker', { stack: 1, dur: 64 });
 defItem(I.RIFT_KEY, 'Rift Key', { stack: 1, dur: 8 });
-defItem(I.VOID_PEARL, 'Void Pearl', { stack: 16 });
+defItem(I.STORM_PLUME, 'Storm Plume', { stack: 16 });
 defItem(I.CRYSTAL_SHARD, 'Crystal Shard');
 defItem(I.SKYFRUIT, 'Skyfruit', { food: 5 });
 defItem(I.ROASTED_GLOWCAP, 'Roasted Glowcap', { food: 4 });
