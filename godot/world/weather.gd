@@ -5,7 +5,7 @@ extends Node3D
 ##     snow instead of rain in cold biomes, and brings the lightning flashes and the thunder;
 ##   • with the classic light, a flat cloud layer drifting overhead (Settings: clouds);
 ##   • the ambience state for the sound system ("audio_ambient": outdoors, cave depth, rain, lava, water…).
-## Rain is drawn only while you're under the open sky (it doesn't fall through roofs).
+## Rain doesn't fall through roofs, and from under one you see it fall outside (world/rain_cover.gd).
 
 var world: VoxelWorld
 var player: Player
@@ -105,7 +105,8 @@ var white := 0.0
 var dust := 0.0
 var _desert := false
 var _parched := 0.0             # 1: this storm brings dust here, not rain
-var _open := 1.0                # how much of the sky you see: indoors the air is clear
+var _open := 1.0                # whether open land lies near you, whatever is over your head: deep in a cave the air is clear
+var cover := RainCover.new()
 var _drift_fx: CPUParticles3D
 
 ## what it does to the view: its colour, and how much of it there is (a)
@@ -121,14 +122,14 @@ func veil(day: float) -> Color:
 static func sight(clear: float, a: float) -> float:
 	return clear * pow(30.0 / maxf(clear, 30.0), a)
 
-func _rage(dt: float, sky: float) -> void:
+func _rage(dt: float, sky: float, outside: bool) -> void:
 	var r := storm.rage(_desert)
 	white = move_toward(white, r if _cold else 0.0, dt * 0.2)
 	dust = move_toward(dust, r if _desert else 0.0, dt * 0.2)
 	_parched = move_toward(_parched, 1.0 if _desert and storm.thunder else 0.0, dt * 0.2)
-	_open = move_toward(_open, clampf((sky - 5.0) / 8.0, 0.0, 1.0), dt * 0.8)
+	_open = move_toward(_open, clampf(cover.open / 12.0, 0.0, 1.0) if cover.at.w > 0.0 else clampf((sky - 5.0) / 8.0, 0.0, 1.0), dt * 0.8)
 	var k := maxf(white, dust)
-	_drift_fx.emitting = overworld and k > 0.05 and sky >= 13.0 and not player.head_in_water
+	_drift_fx.emitting = overworld and k > 0.05 and outside and not player.head_in_water
 	if _drift_fx.emitting:
 		var way := Vector3(Breeze.WAY.x, -0.16 if white > dust else -0.05, Breeze.WAY.y).normalized()
 		fall(_drift_fx, k, way)
@@ -304,8 +305,16 @@ func update(dt: float, simulating: bool) -> void:
 		_cold = b == WorldGen.BIOME_SNOWY or b == WorldGen.BIOME_TAIGA or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0)
 		_desert = b == WorldGen.BIOME_DESERT
 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
-	_rage(dt, sky)
-	var showing := overworld and visible_rain() > 0.12 and sky >= 14.0 and not player.head_in_water
+	# what falls is seen wherever open land is near, from under a roof too: the drops know what's sheltered
+	if overworld and (rain > 0.02 or storm.target > 0.0 or dust > 0.0 or white > 0.0):
+		cover.update(world, eye)
+		for p: CPUParticles3D in [_rain_fx, _snow_fx, _drift_fx]:
+			var m := p.mesh.surface_get_material(0) as ShaderMaterial
+			m.set_shader_parameter("cover", cover.texture)
+			m.set_shader_parameter("cover_at", cover.at)
+	var outside := cover.open > 0 if cover.at.w > 0.0 else sky >= 14.0
+	_rage(dt, sky, outside)
+	var showing := overworld and visible_rain() > 0.12 and outside and not player.head_in_water
 	_rain_fx.emitting = showing and not _cold
 	_snow_fx.emitting = showing and _cold
 	# the wind slants it, so it starts out to windward; a light rain is thinner to look at

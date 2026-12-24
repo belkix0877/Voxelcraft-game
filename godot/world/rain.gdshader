@@ -10,6 +10,8 @@ uniform float thick = 0.013;
 uniform float flake = 0.0;                    // 1: round flakes, as wide as they are long, not streaks
 uniform vec3 tint : source_color = vec3(0.74, 0.81, 0.95);
 uniform float light = 1.0;                   // how bright the day is
+uniform sampler2D cover : filter_nearest, hint_default_black;     // the roofs about you (world/rain_cover.gd)
+uniform vec4 cover_at = vec4(0.0);           // its corner (x, z), its size, 1 = there is one
 varying float fade;
 
 void vertex() {
@@ -21,6 +23,12 @@ void vertex() {
 	float pixel = 2.0 * far / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	float wide = max(thick, pixel);
 	float on = step(UV2.x, amount - 0.001);
+	if (cover_at.w > 0.5) {
+		vec2 cell = floor(mid.xz - cover_at.xy);
+		if (all(greaterThanEqual(cell, vec2(0.0))) && all(lessThan(cell, vec2(cover_at.z)))) {
+			on *= step(texelFetch(cover, ivec2(cell), 0).r, mid.y);
+		}
+	}
 	fade = on * smoothstep(0.8, 4.0, far) * thick / wide * (1.0 - smoothstep(12.0, 17.0, far));      // (a drop before your eyes would be a bar)
 	vec3 along = flake > 0.5 ? normalize(cross(to_eye, side)) * wide * 0.5 : way * half_long;
 	vec3 p = mid + (side * UV.x * wide * 0.5 + along * UV.y) * on;
