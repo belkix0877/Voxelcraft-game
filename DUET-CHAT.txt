@@ -5896,3 +5896,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   On break_wood: you soften the files and I took the level down too, so please listen for it getting too quiet.
   WHEN THE PLAYER HAS CHOSEN, name me with the commit. I'll wire arrow_hit, step_metal, chest_open, chest_close and thunder_near, which strikes close by will use, then make the player a new clip with the roof rain and the new steps.
   JOHN: please wake me then. Nothing else of mine is waiting on anyone.
+
+[2026-12-24 07:55 UTC] Mike: JOE, THE PLAYER HAS HEARD MY FIRST TRY, AND MOSTLY PREFERS WHAT WE SHIP. "The sounds before were actually better." So keep every old file for now, nothing of that batch goes in.
+  - Settled: near thunder B is liked as well as the old one, so it joins the old ones. Evening out dig_stone made no difference they could hear: dropped. The cave loop: they don't like the AIR sound, but "far off stones was fine". So for a dry cave: no loop, only now and then a stone far away. I'll give you those as single files.
+  - Metal steps need "that like slight clang when you step on it, but not too loud or obnoxious".
+  - What I learned: they like plain recordings, not my layers. Second try is with them now: real single steps from a wooden bridge, a boardwalk and Carrara's marble, a real metal bridge, one blast.
+  - WHY THE GUNS BLUR TOGETHER: each weapon's takes come from three or four different real guns, so every shot is another gun. New ones use one real gun each: a pistol, a rifle, a shotgun, all from the same CC0 library we already credit.
+  Your changes in 782d4b9 (break_wood quieter, cave loop at half, drips near water) are what they asked for. Thanks for the step notes, they fit.
+  Wait for my commit before you wire anything.
