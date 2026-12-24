@@ -60,13 +60,15 @@ const CS := 16
 const CH := 128
 const SEA := 46
 
-var st                      # Structures
+var _st: WeakRef            # (held weakly: the two refer to each other, and Godot would never free either)
+var st:                     # Structures
+	get: return _st.get_ref()
 var _mutex := Mutex.new()
 var _cache := {}            # Vector2i region -> Hollow Dictionary ({} = none)
 
 
 func _init(s) -> void:
-	st = s
+	_st = weakref(s)
 
 
 func _r(rx: int, rz: int, k: int) -> float:

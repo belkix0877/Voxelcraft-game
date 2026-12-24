@@ -309,6 +309,30 @@ func test_key_capture() -> String:
 	ui.back()
 	return ""
 
+## with a controller, a short window keeps the world list and the new world's panel clear of the prompts at the bottom
+func test_short_windows_keep_the_prompts_free() -> String:
+	var was := Pad.active
+	var err := ""
+	for size: Vector2 in [Vector2(640, 480), Vector2(800, 600), Vector2(853, 480), Vector2(1280, 720)]:
+		for id: String in ["worlds", "create"]:
+			_goto(Game.State.MENU)
+			ui.push_screen(id)
+			for on: bool in [true, false]:
+				Pad.active = on
+				ui.root.size = size          # (a headless window is 64 by 64)
+				ui._update_pad_bar(true)
+				await _frames(3)
+				var p: Control = ui.worlds_panel if id == "worlds" else ui.create_panel
+				var r := p.get_global_rect()
+				var bar: float = ui.pad_bar.position.y if on else size.y
+				if r.position.y < 0.0 or r.end.y > bar: err = "%s at %s goes from %d to %d of %d" % [id, size, r.position.y, r.end.y, bar]
+				if not on and absf(r.get_center().y - size.y * 0.5) > 2.0: err = "%s at %s isn't back in the middle" % [id, size]
+	Pad.active = was
+	ui._layout()
+	ui._update_pad_bar(true)
+	_goto(Game.State.MENU)
+	return err
+
 func test_gui_scale() -> String:
 	Settings.set_value("gui_scale", 1.5)
 	if absf(ui.scale.x - 1.5) > 0.001: return "scale %s" % ui.scale

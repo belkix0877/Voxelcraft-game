@@ -956,14 +956,14 @@ func _screenshot() -> void:
 ## the picture on the world's card: one frame without the interface or your hands, as the pause menu opens. The frame is
 ## read back here; the rest happens on a worker thread
 func _take_world_picture() -> void:
-	if world == null or valley != null or player == null or ui == null or DisplayServer.get_name() == "headless": return
+	if world == null or valley != null or player == null or view == null or ui == null or DisplayServer.get_name() == "headless": return
 	if _picture_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_picture_task): return
 		WorkerThreadPool.wait_for_task_completion(_picture_task)
 		_picture_task = -1
 	var to := WorldPicture.path(String(Game.world_info.get("id", "none")))
 	await RenderingServer.frame_pre_draw          # (everything has had its say about what shows: this is the last word)
-	if world == null: return
+	if world == null or valley != null or view == null: return    # (left the world in the very frame it was paused)
 	var away: Array[Node3D] = [view._fp, interaction._outline]
 	var was: Array[bool] = [away[0].visible, away[1].visible]
 	for n in away: n.visible = false

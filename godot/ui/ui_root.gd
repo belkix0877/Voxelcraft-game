@@ -278,24 +278,26 @@ func _layout() -> void:
 	var area := root.size
 	if logo:
 		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / 59.0), 5, 15)
-	if worlds_panel:
-		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	_fit_view(blur, _pause_shape)
 	_fit_view(load_view, _load_shape)
 	settings.fit(area)
 	container.fit(area)
-	_fit_create(area)
 	_place_pad_bar()
+	_fit_worlds()
+	_fit_create(area)
 
-## the Create-world panel has no scrolling: when the window is too short (GUI 125–150% on a small screen)
-## it shrinks, from its middle, until everything down to the buttons fits
+## the Create-world panel has no scrolling: when the window is too short (a small one, or GUI 125–150%) it shrinks until
+## everything down to the buttons fits. (Placed by hand: a CenterContainer sets its child's scale back to 1)
 func _fit_create(area: Vector2) -> void:
 	if create_panel == null:
 		return
 	var need := create_panel.get_combined_minimum_size()
-	var k := minf(1.0, minf((area.y - 24.0) / maxf(need.y, 1.0), (area.x - 24.0) / maxf(need.x, 1.0)))
-	create_panel.pivot_offset = need * 0.5
+	var bar := _under(minf(need.y, area.y - 24.0))
+	var free := Vector2(area.x, area.y - bar)
+	var k := minf(1.0, minf((free.y - (12.0 if bar > 0.0 else 24.0)) / maxf(need.y, 1.0), (free.x - 24.0) / maxf(need.x, 1.0)))
 	create_panel.scale = Vector2(k, k)
+	create_panel.size = need
+	create_panel.position = ((free - need * k) * 0.5).floor()
 
 ## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
@@ -600,12 +602,31 @@ func _update_pad_bar(force := false) -> void:
 		c.queue_free()
 	pad_bar.visible = text != ""
 	if text == "":
+		_fit_worlds()
+		_fit_create(root.size)
 		return
 	var row := Prompts.row(text, "BoneLabel", 16, 26.0, true)
 	row.name = "Row"
 	row.add_theme_constant_override("separation", 6)
 	pad_bar.add_child(row)
 	_place_pad_bar()
+	_fit_worlds()
+	_fit_create(root.size)
+
+## how much of the window's bottom the controller's prompts take from a panel this tall: nothing if it stands clear of them
+func _under(tall: float) -> float:
+	if pad_bar == null or not pad_bar.visible or pad_bar.get_child_count() == 0: return 0.0
+	var bar := root.size.y - pad_bar.position.y + 6.0
+	return bar if (root.size.y - tall) * 0.5 < bar else 0.0
+
+## the world list in the middle of the window, above the controller's prompts where the window is too short for both
+func _fit_worlds() -> void:
+	if worlds_panel == null: return
+	var area := root.size
+	var tall := minf(560.0, area.y - 32.0)
+	var bar := _under(tall)
+	worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(tall, area.y - bar - 16.0))
+	(worlds_panel.get_parent() as Control).offset_bottom = -bar
 
 func _place_pad_bar() -> void:
 	if pad_bar == null or pad_bar.get_child_count() == 0:
@@ -917,7 +938,8 @@ func _build_create() -> Control:
 	var p := W.panel()
 	p.custom_minimum_size.x = 500
 	create_panel = p
-	W.center_in(s, p)
+	s.add_child(p)
+	p.minimum_size_changed.connect(func() -> void: _fit_create(root.size))
 	var v := W.vbox(8)
 	p.add_child(v)
 	v.add_child(W.label("Create new world", "HeadingLabel"))

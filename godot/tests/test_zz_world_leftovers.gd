@@ -29,6 +29,7 @@ func test_second_world_starts_clean() -> String:
 	var before := _names()
 	var err := ""
 	var info := {}
+	var land: WeakRef
 	for round in 2:
 		info = Game.create_world("Leftovers", "4242", "survival", {"difficulty": "normal"})
 		Game.play_world(info)
@@ -38,8 +39,10 @@ func test_second_world_starts_clean() -> String:
 		main.mobs.spawning = false
 		main.mobs.clear()
 		if round == 0:
+			land = weakref(main.world.gen)
 			Game.quit_to_menu()
 			for i in 5: await tree.process_frame
+			if land.get_ref() != null: err = "the land generator stays in memory after its world closed"
 			Game.delete_world(info.id)
 			var left := _names()
 			for n in before: left.erase(n)

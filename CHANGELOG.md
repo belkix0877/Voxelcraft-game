@@ -69,6 +69,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Mire Warden's swipe and the Cinder Tyrant's fireballs, whose own blow is heard now too.
   - Fixed: the Thornback's paw scrapes, the Drowned Hollow's falling stone and a wild Mossling's dig were silent; big
     fights distorted the sound; creatures and you walked on the spot behind the pause menu.
+  - Fixed: in a small window, or at a big interface size, "Create new world" ran off the bottom of the window, its button
+    out of reach; the controller's prompts lay over the world list.
+  - Fixed: every world you left kept a little memory until you quit (found and fixed by Mike).
 
 - **1.1.0** (in progress; not in the 1.0.10 test build):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
