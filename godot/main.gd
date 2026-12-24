@@ -844,8 +844,9 @@ func _apply_setting(key: String) -> void:
 				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
 				RenderingServer.global_shader_parameter_set("sun_additive", Settings.opengl_srgb and v != "off")
 				sun.directional_shadow_max_distance = shadow_distance(String(v))
-				# Realistic: a shadow is sharp where it begins and softens with distance, as the sun is a disc (Forward+)
-				sun.light_angular_distance = 0.6 if v == "real" else 0.0
+				# Realistic: a shadow is sharp where it begins and softens with distance, as the sun is a disc (Forward+).
+				# Keep it small: at 0.15 a tree's shadow is a faint smear, at 0.6 there is none
+				sun.light_angular_distance = 0.05 if v == "real" else 0.0
 				RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality("real" if v == "real" else String(Settings.get_value("shadow_softness")), Settings.opengl_srgb))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

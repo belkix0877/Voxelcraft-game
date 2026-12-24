@@ -53,9 +53,10 @@ vec3 clouds(vec3 behind, vec3 haze, vec3 d, float grain) {
 	// average of the places that stopped it. The softness covers one step, so the steps don't show
 	float n = float(cloud_steps);
 	// where the steps are longer than the heaps, look at a blurrier map; and with many steps start each pixel's a little
-	// apart where they are long, or low clouds show them as ribs (up high it would only show as a fine hatching)
-	float step_lod = max(lod, log2((r1 - r0) / n * (1024.0 / CLOUD_MAP)) - 2.0);
-	float shift = cloud_steps >= 8 ? (grain - 0.5) * 0.7 * smoothstep(40.0, 130.0, (r1 - r0) / n) : 0.0;
+	// apart, or clouds show them as ribs and combed edges (less so up high, where it would show as a fine hatching)
+	bool fine = cloud_steps >= 8;
+	float step_lod = max(lod, log2((r1 - r0) / n * (1024.0 / CLOUD_MAP)) - (fine ? 1.2 : 2.0));
+	float shift = fine ? (grain - 0.5) * mix(0.45, 0.7, smoothstep(40.0, 130.0, (r1 - r0) / n)) : 0.0;
 	float through = 1.0, k = 0.0, top = 0.0;
 	for (int i = 0; i <= cloud_steps; i++) {
 		float at = clamp((float(i) + shift) / n, 0.0, 1.0);
