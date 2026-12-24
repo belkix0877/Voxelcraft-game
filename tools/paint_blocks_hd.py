@@ -7,7 +7,7 @@ Writes <out_dir>/<name>.png for each tile (names as in godot/assets/data/tiles.j
 <out_dir>/_preview.png (every tile, large) and <out_dir>/_hillside.png (each tile repeated 8 x 8 with the
 game's planned mirroring, every other column flipped left-right and every other row flipped up-down), so any grid
 or seam shows before the game sees the tiles. Default out_dir: godot/assets/textures/blocks_hd (it holds a .gdignore,
-so Godot leaves the folder alone until the 2048 atlas is built from it).
+so Godot leaves the folder alone; tools/build_atlas_hd.py makes the game's atlas from it).
 
 Rules for every tile (Alex's shader mirrors tiles by row and column, so edges always meet):
   - each tile repeats cleanly at all four edges: everything is painted from noise and shapes that wrap round;

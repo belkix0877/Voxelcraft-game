@@ -89,7 +89,7 @@ func _dress() -> void:
 	if _held == null:
 		_held = MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load("res://assets/textures/atlas.png")
+		m.albedo_texture = load(Blocks.ATLAS)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.albedo_color = Color(0.75, 0.95, 1.0, 1.0)

@@ -10,11 +10,11 @@ class_name MapColors
 ##     cliffs and tree crowns read; high ground is a touch lighter overall
 ##   - columns with nothing in them (the Skyreach's void) are fully transparent
 
-const ATLAS_PATH := "res://assets/textures/atlas.png"
+const ATLAS_PATH := Blocks.ATLAS
 const COLS := 16          # atlas tiles per row
-const CELL := 64          # atlas cell (32-px art with a 16-px gutter)
-const GUT := 16
-const ART := 32
+const CELL := Blocks.ATLAS_CELL
+const GUT := Blocks.ATLAS_GUTTER
+const ART := Blocks.ATLAS_TILE
 
 const K_SKIP := 0
 const K_SOLID := 1
@@ -65,7 +65,7 @@ static func classify(id: int) -> int:
 		return K_LAVA
 	return K_SOLID
 
-## the average colour of an atlas tile's opaque pixels (every other pixel is plenty), a little livelier
+## the average colour of an atlas tile's opaque pixels (one in sixteen is plenty), a little livelier
 static func average_tile(img: Image, tile: int) -> Color:
 	var data := img.get_data()
 	var w := img.get_width()
@@ -75,9 +75,9 @@ static func average_tile(img: Image, tile: int) -> Color:
 	var g := 0.0
 	var b := 0.0
 	var cnt := 0
-	for y in range(0, ART, 2):
+	for y in range(0, ART, 4):
 		var row := ((y0 + y) * w + x0) * 4
-		for x in range(0, ART, 2):
+		for x in range(0, ART, 4):
 			var i := row + x * 4
 			if data[i + 3] > 128:
 				r += data[i]; g += data[i + 1]; b += data[i + 2]

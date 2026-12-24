@@ -17,6 +17,13 @@ float past_clouds(vec2 at) {
 	return 1.0 - cloud_land.w * smoothstep(0.0, 0.16, m - 1.0 + cloud_land.z);
 }
 
+// no two patches of land have quite the same colour: a little lighter or darker, a little drier or lusher, over tens of
+// blocks. It hides that one tile repeats over a whole hillside, and sets one tree off from the next. A linear multiplier
+vec3 patches(vec3 at) {
+	vec2 m = texture(cloud_shadows, (at.xz + at.y * vec2(0.61, 0.37)) / 420.0).rg - 0.5;
+	return (1.0 + 0.30 * m.y) * (1.0 + m.x * vec3(0.24, 0.04, -0.16));
+}
+
 #include "res://world/air.gdshaderinc"
 
 // flame light: near white-gold beside the flame, deep orange where it runs out. b is the block light, 0..1

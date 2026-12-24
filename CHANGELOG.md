@@ -13,6 +13,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     and close to grey in a storm. Their shadows cross the land. (Classic light keeps the flat ones.)
   - **Air you can see**: far hills turn blue and sink into the sky behind them, mist lies in the valleys on some mornings and
     after rain, and burns off as the sun climbs.
+  - **New blocks** (painted by John): grass, stone, wood, ores, sand, snow, leaves and everything you build with at twice the
+    detail. Distant blocks no longer shimmer, and no two patches of land have quite the same colour.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
   - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes

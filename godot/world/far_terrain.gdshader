@@ -49,7 +49,7 @@ void fragment() {
 	if (opengl_srgb) {
 		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
 	}
-	vec3 col = seen(base, 1.0, 0.0) * light_curve(light_term);
+	vec3 col = seen(base, 1.0, 0.0) * light_curve(look.x > 0.5 ? light_term * patches(world_pos) : light_term);
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
 	if (COLOR.a < 0.5) {

@@ -78,7 +78,7 @@ func _init(seed_value: int, p_gen_version := 1) -> void:
 	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
 
 func _ready() -> void:
-	var atlas: Texture2D = load("res://assets/textures/atlas.png")
+	var atlas: Texture2D = load(Blocks.ATLAS)
 	for path in ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader", "res://world/water.gdshader", "res://world/portal.gdshader"]:
 		var m := ShaderMaterial.new()
 		m.shader = load(path)
@@ -111,22 +111,6 @@ var texture_filter := "crisp"
 const FILTER_MODES := {"crisp": 0, "balanced": 1, "smooth": 2}
 ## _materials that sample the block atlas through terrain_common (not the portal's)
 const ATLAS_MATERIALS := [0, 1, 2, FAR_LITE, FAR_LITE + 1]
-static var _mip_atlas: ImageTexture
-
-## the block atlas with mip levels, made once on first use (the imported atlas has none, which is what keeps
-## Crisp crisp). Mip levels average in sRGB, which is close enough for these small steps.
-static func mip_atlas() -> ImageTexture:
-	if _mip_atlas == null:
-		_mip_atlas = ImageTexture.create_from_image(mip_atlas_image())
-	return _mip_atlas
-
-static func mip_atlas_image() -> Image:
-	var img := (load("res://assets/textures/atlas.png") as Texture2D).get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	return img
 
 func set_texture_filter(mode: String) -> void:
 	if not FILTER_MODES.has(mode):
@@ -136,13 +120,12 @@ func set_texture_filter(mode: String) -> void:
 	texture_filter = mode
 	if _materials.is_empty():
 		return   # applied in _ready
-	var on := mode != "crisp"
 	for i in ATLAS_MATERIALS:
 		var m := _materials[i] as ShaderMaterial
 		m.set_shader_parameter("texture_filter", FILTER_MODES[mode])
-		if on and m.get_shader_parameter("atlas_mip") == null:
-			m.set_shader_parameter("atlas_mip", mip_atlas())
-			m.set_shader_parameter("atlas_smooth", mip_atlas())
+		if m.get_shader_parameter("atlas_mip") == null:      # the same texture, read in other ways
+			m.set_shader_parameter("atlas_mip", m.get_shader_parameter("atlas"))
+			m.set_shader_parameter("atlas_smooth", m.get_shader_parameter("atlas"))
 
 ## With shadows off nothing stands between a low sun and the block faces turned to it, so at dawn and dusk
 ## those faces lit up far brighter than with shadows on, where hills and trees cover most of them. This

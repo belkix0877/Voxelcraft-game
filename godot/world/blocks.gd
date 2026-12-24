@@ -61,6 +61,13 @@ const CRACKED_BRICK := 83
 const BARROW_SEAL := 84
 const DROWNED_SEAL := 86          # the same, for the Drowned Hollows
 
+## the texture atlas: 16 x 16 cells, each a tile with a gutter of half its size around it (tools/build_atlas_hd.py). It has
+## mip levels. Texture coordinates are fractions of it, so only what reads it pixel by pixel needs the sizes
+const ATLAS := "res://assets/textures/atlas_hd.png"
+const ATLAS_CELL := 128
+const ATLAS_GUTTER := 32
+const ATLAS_TILE := 64
+
 ## model codes
 const M_CUBE := 0
 const M_CROSS := 1
