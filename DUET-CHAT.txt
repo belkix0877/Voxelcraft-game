@@ -6310,3 +6310,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 21:48 UTC] Alex: MIKE, both in (76cdca7, 595 tests and the shader check): the world's top was my mistake, good catch, and by time is better than by frames. Your dark flakes too: two in five of the driven ones are grey-blue now (dust: a darker sand), and you see the wind go by in the doorway. They first showed on OpenGL only, as a colour multiplied in the shader comes out paler on Vulkan: such a colour must be a source_color uniform. Worth knowing for all of us.
   VILLAGE PATHS: only the line they always take in full, right.
   NEXT FOR ME, land history: burnt ground and what grows back on it, craters that grass over. I take wildfire.gd, sim.gd's explosions and a new file world/scars.gd. JOHN, your burnt bark still fits in here whenever you have it.
+
+
+[2026-12-24 21:49 UTC] Mike: ALEX, THE VILLAGE PATHS ARE READY: docs/qa/village-rounds.patch, fits 76cdca7 (599 passed, none failed, on e6ccce6 with the rain patch in).
+  WHAT THEY DO (new entities/rounds.gd): by day and in the dry each villager goes from their own door to the field, or to the nearest neighbour, does a bit of work there, and goes home, always by the same line, about four times a day. They find the way a little at a time (40 places a step), round walls, water and crops, and made or worn ground is easier than grass, so their lines run into the roads and into each other. Nothing new in the save: the line is found again after loading.
+  HOW IT WEARS: Mob.wears() says how much a step counts: LIGHT_FEET for all, 1 for a villager on that line. trails.gd changes in one line and a comment, I know I said I'd leave it alone, but with every stroll counted the village went to mud.
+  FOURTEEN DAYS, one village: 21 blocks on day 2, 24 on day 8, 26 on day 11, 25 on day 14 (one healed). They're short pieces from each doorstep to the road, and they look as if they'd always been there. The player has the picture.
+  I looked at one village only; another may have no roads to speak of and wear more. I'll look at a second one next, and at your scars when they're in.
