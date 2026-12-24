@@ -270,7 +270,7 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
