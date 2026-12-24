@@ -67,6 +67,7 @@ var squash := 0.0
 var was_ground := true
 var sky_s := 1.0
 var blk_s := 0.0
+var _alert := 0.0                     # archers: 0 the bow hangs .. 1 it has seen you
 var _shared_seen := -1
 var _last := {}                       # last values pushed to the material
 
@@ -492,6 +493,19 @@ func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
 		a = a.lerp(Vector3(0.45 + sin(t * 2.3) * 0.16, 1.15 + sin(t * 3.1 + 0.8) * 0.28, 0.1 + sin(t * 1.9) * 0.12), talk)
 	return a.lerp(b, work)
 
+## an archer's arms (each one straight bone, held out ahead when nothing turns it). The bow hangs at its side, comes up
+## half-way once it has seen you, and to draw it is levelled at you: the free hand takes the string, then pulls it back
+## to the chest. So the shot can be read from afar.
+func _archer_arm(right: bool, pitch: float, draw: float, sw: float) -> Quaternion:
+	var up := smoothstep(0.0, 0.45, draw)
+	var pull := smoothstep(0.4, 1.0, draw)
+	var sway := sin(t * 1.1 + (0.0 if right else 2.0)) * 0.04
+	if right:
+		var rest := Quaternion(Vector3.UP, 0.06) * Quaternion(Vector3.RIGHT, 1.35 - _alert * 0.35 + sway + sw * 0.5)
+		return rest.slerp(Quaternion(Vector3.RIGHT, pitch * (1.0 - pull * 0.4)) * Quaternion(Vector3.UP, -0.84 - pull * 0.28), up)
+	var low := Quaternion(Vector3.UP, -0.12) * Quaternion(Vector3.RIGHT, 1.2 - _alert * 0.55 + sway - sw * 0.25)
+	return low.slerp(Quaternion(Vector3.RIGHT, pitch) * Quaternion(Vector3.UP, sway * 0.3), up)
+
 ## eases the render-side state toward what the mob is doing and poses the skeleton.
 ## m is a Mob (untyped to keep this file free of a cycle): reads yaw, hspeed, speed, dead, hurt, burn,
 ## sheared, size, vel_y, on_ground, chasing, look_at, looking, attack_anim, draw, sky, blk, kind.
@@ -655,6 +669,9 @@ func animate(m, dt: float) -> void:
 	var sheared: bool = m.sheared
 	var attack: float = m.attack_anim
 	var draw: float = m.draw
+	if kind == "skeleton":
+		_alert = move_toward(_alert, float(bool(m.chasing) and dead <= 0.0), dt * 2.5)
+		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.0, 0.02)      # its eyes; they flare as it draws
 	if _offs.size() != parts.size():
 		_offs.resize(parts.size())
 	if _farm != null:
@@ -773,10 +790,7 @@ func animate(m, dt: float) -> void:
 						q = Quaternion(Vector3.UP, guard * PI * 0.5) * Quaternion(Vector3.RIGHT, sw * 0.3 - guard * 0.55 + slump * 0.4) \
 							* Quaternion(Vector3.BACK, 0.08 + guard * 0.1)
 				elif kind == "skeleton":
-					# bow arms (web pose); while drawing they follow the head's aim and the string arm pulls in
-					var aim := look_p * draw
-					q = Quaternion(Vector3.RIGHT, sin(t * 1.1 + (0.0 if right else 2.0)) * 0.05 + (0.0 if right else -0.15) + aim) \
-						* Quaternion(Vector3.UP, (0.25 if right else -0.4) + draw * (0.15 if right else -0.1))
+					q = _archer_arm(right, look_p, draw, sw)
 				elif kind == "zombie":
 					# arms out in front; when it strikes they come up a little and then down on you
 					var swing := _chop(attack, 0.7, 0.9)
