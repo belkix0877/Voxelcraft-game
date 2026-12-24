@@ -109,7 +109,7 @@ chapter follows you down, and lists what villagers have told you about Barrows.
    water touches still lava (a lava source); flowing lava turns into cobblestone instead.
 3. Right-click the frame with the striker, then stand in the portal for a moment.
 
-**The Skyreach** is floating islands above the void, with stalkers that blink around you.
+**The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
 2. Craft a **Rift Key** at a crafting table: a diamond with an ember shard on each side.
 3. Use the key on the frame.

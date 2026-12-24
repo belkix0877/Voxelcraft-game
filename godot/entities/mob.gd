@@ -23,7 +23,7 @@ const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers y
 const MEMORY := 5.0             # seconds it keeps chasing after losing sight
 const JUMP_V := 8.2
 const CAUSES := {"zombie": "A zombie got you.", "spider": "A spider got you.", "slime": "A slime got you.",
-	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A void stalker got you."}
+	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A stalker got you."}
 
 ## the world as one mob sees it this tick (one shared instance, refilled by MobManager every tick)
 class Ctx:

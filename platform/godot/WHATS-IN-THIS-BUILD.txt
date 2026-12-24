@@ -20,6 +20,8 @@ NEW IN 1.1.0
 - Changing graphics settings shows a card while your graphics card gets ready, instead of freezing.
 - Crouch is on Ctrl too (Option on a Mac), beside C.
 - The Cinder Tyrant only wakes where you can see him, and you can outrun his slam if you go as he rises.
+- The Stalker is a new creature: a storm heron in a cloak of feathers that travels as a gust you can follow with
+  your eyes, and can't strike until it has unfolded.
 - The Void Wyrm's spoils can't be lost in the void.
 - Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
   line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
@@ -183,7 +185,8 @@ THE OTHER DIMENSIONS
   right-click it with the striker.
   Stand in the portal for a moment to travel. Imps fly and set you on fire; skeletons roam there too.
 - The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of ember
-  bricks (smelt ashstone from the Emberdeep). Stalkers blink around you.
+  bricks (smelt ashstone from the Emberdeep). Stalkers, gaunt storm
+  herons, ride the wind around you as a gust of feathers.
 - Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
   circles the Skyreach's home island). Both drop rare loot, including aetherite ingots.
 - Aetherite, the best material for tools and armor, is also a rare ore deep in the Emberdeep and in the
