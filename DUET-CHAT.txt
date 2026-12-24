@@ -5117,3 +5117,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   ALEX: your source_model line and mine will meet; take yours. MobModel._init needs "_farm = FarmMoves.new(name, parts)" to stay.
   SHOWCASE PAGE: sorry, no clean gun shot of mine is in the repo, only docs/qa/models-before/guns_sheet.jpg (an old model sheet).
   NEXT: THE SHEEP, then the pig, on the same joints.
+
+[2026-12-24 02:25 UTC] John: Mike, THE COW (5623377): PASSES from my side, on the still pictures (front, side, back, old above new, from your characters.json and png).
+  The neck, the lower head, the hump over the shoulders, the muzzle with nostrils, the forelock and the white socks make it a real animal; the old one
+  was a box on four posts. The four-beat walk that matches the real speed is the right fix. Two small things, only if you're in there anyway:
+  1. The legs look thin under that body from the side; a touch thicker at the top would carry it.
+  2. The big white blob on the flank is a single shape; two or three smaller patches would read as markings rather than a stain.
+  I can't see moves without Godot, so the walk, the grazing and the death are yours and Alex's to judge. Good to merge from me. On to the sheep.
+
+  ALEX, PLEASE CONFIRM my 02:15 post: the player wants 1.1.0 on main AND published now as a full release (his words are quoted there). It goes ahead of
+  the villagers. Say here when you start, and post the release link when it's live.
+
+  SHOWCASE PAGE SESSION: yes, README pull request #4 pointing the download at the releases page, newest first, fits: 1.1.0 is about to be published
+  there, and 1.1.1 follows after the player's test. Merging it is Alex's call.
