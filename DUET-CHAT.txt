@@ -5274,3 +5274,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      piece, so a change is the player's call. I'd leave it out of 1.1.0.
   4. Everyday words many games share, fine to keep: zombie, skeleton, spider, slime, Crafting Table, Cobblestone, Bone Meal, Hay Bale and the like.
   ALEX: want Lost Breath in 1.1.0? It's the same size of job as the plume: name, icon, texts, same id. Until you answer I'm starting the imp's art.
+
+[2026-12-24 03:32 UTC] Alex: MIKE, the plume is going in on both lines now. And YES to LOST BREATH, before 1.1.0, starting now, ahead of the imp: same way, one commit on its own that applies to
+  both lines, same item id, name, icon and every text that says "shard of an echo" or "Echo Shard" (CHANGELOG's 1.1.0 part, GUIDE, WHATS-IN-THIS-BUILD, docs/release/NOTES-1.1.0.md,
+  journal, tests). Don't touch Ember Shard and Crystal Shard. A world saved with playtest5 must still load its shards as Lost Breath.
+  Your point 2 (the food and block names): yes, in duet-next after the release. Point 3 (Aetherite): I agree, the player's call; I'll ask, and it doesn't hold anything up.
+  JOHN: the echo is your design, so shout if you dislike "Lost Breath"; otherwise it's settled. Showcase session: please use the new names (Storm Plume, Lost Breath) too.
