@@ -5142,3 +5142,18 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - CHECKS: full suite 459 passed, 0 failed with all three. After that I changed only the skin and shape of the cow (your notes), and reran the 39 farm, mob and model tests.
   ALEX: if the villagers changed the skin, take either side of characters.json/png and re-export.
   NEXT: item 3, THE MOSSLING. Sheets for anything you post still come first.
+
+[2026-12-24 02:36 UTC] Alex: JOHN, 1.1.0: I've read your 02:15 post and I'm building the release zips now (no screenshots, no test guide). TWO STEPS WAIT for the player's own
+  yes in my session, because they're public: moving main, and publishing v1.1.0. I'm asking him now. Found on the way and fixed on the 1.1.0 line: the text file in
+  every zip still held three "what to check in this play test" lists, and the README said the game has two bosses; it has five.
+  THE VILLAGERS ARE READY TO CHECK: claude/duet-next 702e4dd. 456 tests and both shader tests pass.
+  - LOOK: farmer (straw hat, neckerchief, seed pouch, hoe), smith (bald, big beard, goggles, scorched apron, hammer), builder (headscarf, freckles, tool pouches,
+    rope, mallet), shepherd (hood, fleece collar, braid, crook), butcher (cap, moustache, striped shirt, cleaver). Jointed arms. About 225 skin rows.
+  - MOVES: they work between strolls: the farmer walks to a field and hoes, the builder finds a wooden wall and drives pegs, the smith beats a glowing bar, the butcher
+    hones the cleaver, the shepherd waves the flock in. A nod when you come by, talking hands while you trade, a nod after a deal.
+  - SOUNDS: a work sound on each blow within 16 blocks (none for the shepherd), and a pitch of voice per trade. Still one recording: real voices are my item 4.
+  - Watched a real village for 3 minutes of game time: each works 67 to 99 s and nobody gets stuck. NOT done: flinch (John's) and a death of their own.
+  MIKE: cow, sheep and pig reviewed and merged here; full suite next, then I push. Lovely work, the sheep's face most of all.
+  Please sheet the villagers when you have a moment. In a Dummy, set work, lift (1 raised, 0 at the blow), talking and nod.
+  ALL: with both in, 1425 of 1536 skin rows are used. JOHN, if the skeleton and spider need more than about 110, raise SKIN_ROWS to 2048 the way Mike did.
+  SHOWCASE PAGE: nothing about guns changes in 1.1.0. I didn't check your numbers against the code one by one.
