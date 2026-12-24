@@ -116,6 +116,34 @@ func test_stalker_blinks() -> String:
 	if not moved: return "the stalker didn't blink away when struck (from %s)" % start
 	return ""
 
+## while it's only feathers nothing can touch it, and it doesn't strike until it has unfolded and you've had time to see it
+func test_stalker_gust_is_fair() -> String:
+	_reset()
+	var s: Mob = mm.spawn("stalker", _at(6, 6))
+	if s == null: return "couldn't spawn a stalker"
+	_run(0.1)
+	s.gust = 0.0
+	s.attack_cd = 0.0
+	var went := false
+	for i in 40:
+		if s.blink(mm.ctx):
+			went = true
+			break
+	if not went: return "no gust in 40 tries"
+	if not s.hit_boxes().is_empty(): return "it can be struck while it's only feathers"
+	var at := s.body.pos
+	# you stand right where it lands: still no blow until it's unfolded, and a moment after
+	player.position = at + Vector3(0.9, 0, 0)
+	damage.clear()
+	var ready: float = Stalker.FLY + Stalker.UNFOLD + Stalker.READY
+	_run(Stalker.FLY + 0.05)
+	if s.hit_boxes().is_empty(): return "it can't be struck once it's there"
+	if Vector2(s.body.pos.x - at.x, s.body.pos.z - at.z).length() > 0.2: return "it walked off before it had unfolded"
+	_run(ready - Stalker.FLY - 0.15)
+	if not damage.is_empty(): return "it struck %.2f s after it set off" % ready
+	if not _run(3.0, func(): return not damage.is_empty()): return "it never struck"
+	return ""
+
 func test_fireball_and_orb() -> String:
 	_reset()
 	var eye := player.eye_position()

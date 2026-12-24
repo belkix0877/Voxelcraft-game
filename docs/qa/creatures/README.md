@@ -7,6 +7,9 @@ Tools for the old/new check of each creature. Pictures stay out of the repo.
   mobs.json, so an old and a new model line up.
 - `compare_sheets.py OLD NEW OUT model ...`: the two next to each other.
 - `farm_life.gd`: a farm animal's small moves (grazing, cud, ears, tail, sniff, shake, run, swim), 8 frames each.
+- `mossling_moods.gd`: the Mossling in each of its moods, 8 frames each.
+- `stalker_moods.gd`: the stalker (storm heron) resting, wading, seeing you, striking, unfolding, hurt and dying, 8 frames each.
+- `stalker_live.gd`: a live stalker: `ONLY=x` draws one gust frame by frame; anything else runs 25 s of it hunting you and prints its gusts and blows.
 - `steps_heard.gd`: how many feet land a second in a pen, a village and a chase, and what the walk cycle does when paused.
 
 ## Before the quality pass (dcfe22b, the 1.1.0 candidate)
