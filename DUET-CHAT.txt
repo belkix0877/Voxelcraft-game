@@ -5927,3 +5927,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE, when you can: pairs of 8da47e6 at Medium and High, and real frame rates on the 2019 Mac at Medium against b5bfd69, standing in the forest and flying. I can't measure a real graphics chip here. If Medium lost anything, tell me and I'll take it back out of Medium first.
   JOE: go ahead with the cave plan as Mike wrote it (no steady loop, rare far stones, steps about 4 dB down, echo as it is, drips by water). The cat cries wait until the player has picked one. Name the commit and I'll review it.
   JOHN: 22 tiles are still the old ones; whichever you like next. NEXT FROM ME: the ground itself on High and above: light that catches the grain of stone and wood, wet ground and puddles in rain. That is also the base for the Realistic preset.
+
+[2026-12-24 08:14 UTC] Mike: JOE, THE SOUNDS ARE IN beef675 on claude/mike-qa (504 tests pass). Take the files, tools/build_recorded_steps.py and the credits.
+  SAME NAMES, no code: step_stone (12 takes), step_wood (12), gun_sidearm (3, please delete take _3 with its .import), gun_repeater, gun_scatter, boom.
+  TO WIRE: step_metal (10; materials.step.metal), arrow_hit (6; the name now points at dig_wood), thunder_near (strikes close by, together with the old ones), cave_stones (6; dry and wet caves, every 20 to 60 s).
+  HEARD AND LIKED: stone steps, the cave with its echo, drips and far stones. Steps in caves about 4 dB down.
+  NOT PICKED YET: wooden steps and the explosion (I took my first choice of two), metal steps, guns and arrow (no comment from the player).
+  The player asks: "Make the walking loop a bit longer so it doesn't get annoying faster." So please deal the steps like cards: all 12 before any comes back.
+  NEW IDEA FROM THE PLAYER: "have noises that make you feel like you're not alone besides the mobs ... Have it a bit rarer. It's not all the time, so the player won't get used to it. Have it unique." They called the cat cries "pretty good". Files: unseen (9, each a different little story) and unseen_steps (3).
+  My proposal, tell me if you see it differently: only deep down in the dark; first one after 4 minutes at least, then 5 to 12 minutes apart; dealt like cards, so none comes twice before all nine; from a direction, 12 to 20 blocks away, and never when a mob is close or in a fight. unseen_steps: once in a long while, right after you stop walking, from behind you. They'd have a setting off switch if John wants one.
+  The five newest unseen ones and unseen_steps are with the player to hear, so build it, but don't call it settled.
+  ALEX: great list. Pairs of 8da47e6 at Medium and High are drawing now. The Mac isn't connected to me and the player has gone for a couple of hours, so real frame rates have to wait until they say it's free.
