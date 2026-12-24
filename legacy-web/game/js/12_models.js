@@ -1938,6 +1938,89 @@ FARM_MODELS.skeleton_v2 = [
   skelArm(0.3, 'armR', []),
 ];
 
+// ── the spider (Dec 24, John): a cave hunter the size of a dog. A low armoured front with a cluster of eight eyes, the two
+// big ones glossy, heavy fangs with pale tips; a round soft abdomen with a pale chevron down its back and short bristles;
+// eight jointed legs that rise to a knee and come down to the ground, banded at each joint. It moves by
+// godot/entities/spider_moves.gd (Alex cut the legs at the knee for that).
+const SPID = (() => {
+  const { vn3 } = FARM;
+  const CHITIN = [52, 40, 34], DARK = [26, 20, 18], RUST = [104, 62, 38], PALE = [176, 150, 112], SHINE = [150, 130, 118], RED = [190, 30, 26], FANG = [214, 196, 160];
+  const lit = (f, y) => f === 2 ? 1.12 : f === 3 ? 0.55 : 0.78 + 0.3 * clamp((y - 0.2) / 0.7, 0, 1);
+  // bristles: short pale hairs scattered over the dark, more along the edges
+  const hair = (f, px, py, seed) => hash3(px, py, f, seed) < 0.09 ? 1.45 : hash3(px, py, f, seed + 1) < 0.2 ? 0.8 : 1;
+  const chitin = (f, at, px, py, base = CHITIN) => {
+    const c = mix3(base, RUST, clamp(vn3(at[0], at[1], at[2], 0.12, 1001) - 0.45, 0, 0.4));
+    return k3(c, lit(f, at[1]) * hair(f, px, py, 1002) * (0.9 + hash3(px, py, f, 1003) * 0.12));
+  };
+  // the eyes on the front of the head, [across, up, how big] as fractions of it: two big glossy ones, six small round them
+  const EYES = [[0.21, 0.52, 0.15], [0.13, 0.8, 0.07], [0.33, 0.8, 0.07], [0.42, 0.3, 0.07]];
+  return {
+    // the round abdomen: a pale chevron down the middle of the back, darker below
+    abdomen: (f, at, px, py, W, H, n) => {
+      if (f === 2) {
+        const u = Math.abs(n[0] - 0.5), v = n[2];
+        const chev = Math.abs(((v * 4 + u * 2.4) % 1) - 0.5) < 0.12 && u < 0.28 - v * 0.12;
+        if (chev) return k3(PALE, 0.85 + hash3(px, py, f, 1010) * 0.2);
+        if (u < 0.04) return k3(PALE, 0.7);
+      }
+      return chitin(f, at, px, py, f === 3 ? DARK : CHITIN);
+    },
+    // the armoured front: glossy plates, a groove down the middle
+    thorax: (f, at, px, py, W, H, n) => {
+      if (f === 2 && Math.abs(n[0] - 0.5) < 0.05) return k3(DARK, 1.2);
+      const c = chitin(f, at, px, py, DARK);
+      return f === 2 && vn3(at[0], at[1], at[2], 0.08, 1012) > 0.62 ? mix3(c, SHINE, 0.35) : c;
+    },
+    head: (f, at, px, py, W, H, n) => {
+      if (f === 4) {
+        for (const [ex, ey, r] of EYES) {
+          const dx = Math.abs(n[0] - 0.5) - ex, dy = (n[1] - ey) * H / W, d = Math.hypot(dx, dy);
+          if (d > r) continue;
+          if (r > 0.1 && dx < 0 && dy > 0 && d < r * 0.75) return [255, 206, 190];                  // the gloss in a big eye
+          return k3(RED, r > 0.1 ? (d > r * 0.75 ? 0.6 : 1.1) : 0.85);
+        }
+      }
+      return chitin(f, at, px, py, DARK);
+    },
+    fang: (f, at, px, py, W, H, n) => n[1] < 0.4 ? k3(FANG, 0.9 + hash3(px, py, f, 1020) * 0.12) : chitin(f, at, px, py, DARK),
+    // a leg's segments: dark with a pale band at each joint, bristled
+    leg: (f, at, px, py, W, H, n) => {
+      if (n[0] > 0.9 || n[0] < 0.08) return k3(PALE, 0.65 * lit(f, at[1]));
+      return chitin(f, at, px, py, CHITIN);
+    },
+    knee: (f, at, px, py, W, H, n) => k3(PALE, 0.7 * lit(f, at[1]) * hair(f, px, py, 1030)),
+    shin: (f, at, px, py, W, H, n) => n[1] < 0.12 ? k3(DARK, 0.9) : n[1] > 0.88 ? k3(PALE, 0.62 * lit(f, at[1])) : chitin(f, at, px, py, CHITIN),
+  };
+})();
+// a leg in two parts, thigh (L) and shin (S), that spider_moves.gd in the game bends at the knee: THIGH out from the hip,
+// SHIN down from the knee. All eight hang on the armoured front, as a spider's do; side is -1 or +1
+const SPID_THIGH = 0.5, SPID_SHIN = 0.78;
+const spidLeg = (i, s) => {
+  const X = (a, b) => s > 0 ? [a, b] : [-b, -a], n = i * 2 + (s > 0 ? 1 : 0), hip = [s * 0.2, 0.52, 0.24 - i * 0.09];
+  const [a0, a1] = X(0, SPID_THIGH - 0.04), [k0, k1] = X(SPID_THIGH - 0.06, SPID_THIGH + 0.04);
+  const down = (w, y0, y1, p) => [-w, y0, -w, w, y1, w, p];
+  return [
+    { pivot: hip, tag: 'L' + n, side: s, boxes: [[a0, -0.045, -0.045, a1, 0.045, 0.045, SPID.leg], [k0, -0.055, -0.055, k1, 0.055, 0.055, SPID.knee]] },
+    { pivot: [hip[0] + s * SPID_THIGH, hip[1], hip[2]], tag: 'S' + n, side: s, boxes: [
+      down(0.04, -0.4, 0.02, SPID.leg), down(0.045, -0.45, -0.39, SPID.knee), down(0.028, -SPID_SHIN, -0.44, SPID.shin)] },
+  ];
+};
+FARM_MODELS.spider_v2 = [
+  { pivot: [0, 0.52, 0.1], tag: 'body', boxes: [
+    [-0.12, -0.1, -0.24, 0.12, 0.1, -0.12, SPID.thorax],          // the waist
+    [-0.24, -0.16, -0.14, 0.24, 0.16, 0.2, SPID.thorax], [-0.17, 0.16, -0.08, 0.17, 0.21, 0.14, SPID.thorax],
+  ] },
+  { pivot: [0, 0.56, -0.1], tag: 'abdomen', boxes: [
+    [-0.34, -0.24, -0.7, 0.34, 0.26, -0.06, SPID.abdomen], [-0.26, -0.17, -0.8, 0.26, 0.19, -0.7, SPID.abdomen], [-0.26, 0.26, -0.62, 0.26, 0.33, -0.12, SPID.abdomen],
+    [-0.27, -0.3, -0.6, 0.27, -0.24, -0.14, SPID.abdomen], [-0.07, -0.12, -0.88, 0.07, 0.0, -0.8, SPID.thorax],     // its belly, and the spinnerets
+  ] },
+  { pivot: [0, 0.54, 0.3], tag: 'head', boxes: [
+    [-0.2, -0.15, 0, 0.2, 0.17, 0.26, SPID.head], [-0.15, 0.17, 0.03, 0.15, 0.21, 0.2, SPID.thorax],
+    [-0.14, -0.3, 0.2, -0.03, -0.08, 0.33, SPID.fang], [0.03, -0.3, 0.2, 0.14, -0.08, 0.33, SPID.fang],
+  ] },
+  ...[0, 1, 2, 3].flatMap((i) => [-1, 1].flatMap((side) => spidLeg(i, side))),
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)

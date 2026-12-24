@@ -22,6 +22,7 @@ const FarmMoves := preload("res://entities/farm_moves.gd")
 const StalkerMoves := preload("res://entities/stalker_moves.gd")
 const ImpMoves := preload("res://entities/imp_moves.gd")
 const SlimeMoves := preload("res://entities/slime_moves.gd")
+const SpiderMoves := preload("res://entities/spider_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -47,6 +48,7 @@ var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 var _heron: StalkerMoves               # the same for the stalker
 var _imp: ImpMoves                     # and for the ember imp
+var _spider: SpiderMoves               # and for the spider
 var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
@@ -248,6 +250,8 @@ func _init(name: String, hw := 0.3) -> void:
 		_heron = StalkerMoves.new(parts)
 	if name == "imp" and source_model(name) == "imp_v2":
 		_imp = ImpMoves.new(parts)
+	if name == "spider" and source_model(name) == "spider_v2":
+		_spider = SpiderMoves.new(parts)
 	if name == "slime" and source_model(name) == "slime_v2":
 		_slime = SlimeMoves.new(parts)
 	if _tex == null:
@@ -520,6 +524,8 @@ func animate(m, dt: float) -> void:
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
 	if _farm != null:
 		rate = _farm.cadence(float(m.hspeed))
+	if _spider != null:
+		rate = SpiderMoves.cadence(float(m.hspeed), walk)
 	if _heron != null:
 		rate = StalkerMoves.cadence(float(m.hspeed))
 	if walk > 0.02:
@@ -637,6 +643,9 @@ func animate(m, dt: float) -> void:
 		_imp.update(self, m, dt)
 		lift = 0.0
 		_param(&"self_glow", _imp.fire, 0.02)
+	if _spider != null:
+		_spider.update(self, m, dt)
+		lift = 0.0
 	if _slime != null:
 		_slime.update(self, m, dt)
 		lift = 0.0
@@ -655,6 +664,9 @@ func animate(m, dt: float) -> void:
 		_imp.tumble(dead, bool(m.on_ground), dt)
 		basis = basis * Basis(Vector3.UP, _imp.spin * _side) * Basis(Vector3.RIGHT, _imp.pitched)
 		lift += _imp.raised
+	elif dead > 0.0 and _spider != null:         # onto its back, its legs curled in
+		basis = basis * Basis(Vector3.BACK, _spider.rolled * _side)
+		lift += _spider.raised
 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -682,7 +694,9 @@ func animate(m, dt: float) -> void:
 		_imp.apply(skel)
 	if _slime != null:
 		_slime.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null else 0):
+	if _spider != null:
+		_spider.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
