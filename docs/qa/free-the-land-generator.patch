@@ -1,0 +1,62 @@
+--- a/godot/world/structures.gd
++++ b/godot/world/structures.gd
+@@ -91,7 +91,9 @@
+ 	"sand": {"wall": SANDSTONE, "post": SANDSTONE, "floor": SANDSTONE, "roof": SANDSTONE, "slab": SANDSTONE_SLAB, "base": SANDSTONE, "glass": GLASS, "flat": true},
+ }
+ 
+-var gen: WorldGen
++var _gen: WeakRef                    # (held weakly: the two refer to each other, and Godot would never free either)
++var gen: WorldGen:
++	get: return _gen.get_ref()
+ var _s := 0
+ var _mutex := Mutex.new()
+ var _villages := {}                   # Vector2i region -> village Dictionary ({} = none)
+@@ -105,7 +107,7 @@
+ 
+ 
+ func _init(g: WorldGen) -> void:
+-	gen = g
++	_gen = weakref(g)
+ 	barrows = Barrows.new(self)
+ 	hollows = Hollows.new(self)
+ 	var sd := g.world_seed
+--- a/godot/world/barrows.gd
++++ b/godot/world/barrows.gd
+@@ -68,13 +68,15 @@
+ const RING: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0),
+ 	Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
+ 
+-var st          # the Structures that owns this (hashing, the generator, villages); untyped: the two refer to each other
++var _st: WeakRef  # (held weakly: the two refer to each other, and Godot would never free either)
++var st:          # the Structures that owns this (hashing, the generator, villages)
++	get: return _st.get_ref()
+ var _mutex := Mutex.new()
+ var _cache := {}            # Vector2i region -> Barrow Dictionary ({} = none)
+ 
+ 
+ func _init(s) -> void:
+-	st = s
++	_st = weakref(s)
+ 
+ 
+ func _r(rx: int, rz: int, k: int) -> float:
+--- a/godot/world/hollows.gd
++++ b/godot/world/hollows.gd
+@@ -60,13 +60,15 @@
+ const CH := 128
+ const SEA := 46
+ 
+-var st                      # Structures
++var _st: WeakRef            # (held weakly: the two refer to each other, and Godot would never free either)
++var st:                     # Structures
++	get: return _st.get_ref()
+ var _mutex := Mutex.new()
+ var _cache := {}            # Vector2i region -> Hollow Dictionary ({} = none)
+ 
+ 
+ func _init(s) -> void:
+-	st = s
++	_st = weakref(s)
+ 
+ 
+ func _r(rx: int, rz: int, k: int) -> float:
