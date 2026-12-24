@@ -60,6 +60,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     A struck tree's crown burns away and leaves the bare trunk, with smoke you can see from afar. A wooden roof catches
     fire half the time, but the rain puts it out within five seconds and nothing is harmed. Don't stand beside the tallest
     tree. Settings > Interface > More monsters in thunderstorms brings them out in a storm (off unless you want it).
+  - **Paths wear in**: walk the same way more than ten times and the grass gives out, the ground sinks a little and a path
+    is there. Keep using it and it slowly widens to three blocks. Villagers wear paths between their houses too. Leave one
+    alone for a few days and grass takes it back; paths you lay yourself stay.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

@@ -37,6 +37,7 @@ var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
+var trails: Trails = null             # paths worn into the grass
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var contact: ContactShade = null      # corners and the foot of things a little darker (Settings "ssao")
 var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
@@ -166,6 +167,7 @@ func _start_world(info: Dictionary) -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(world, player, info.get("weather", {}))
+	trails = Trails.new(world, info.get("trails", []))
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -330,7 +332,7 @@ func _close_world() -> void:
 			n.queue_free()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
@@ -384,6 +386,8 @@ func _save_world_info() -> void:
 	info.day = day
 	if weather != null:
 		info.weather = weather.to_dict()
+	if trails != null:
+		info.trails = trails.to_list()
 	if barrows != null:
 		info.barrows = barrows.to_dict()
 	if hollows != null and not hollows.down.is_empty():
@@ -541,6 +545,8 @@ func _process(dt: float) -> void:
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
+		if trails != null and weather.overworld and Game.simulating():
+			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
 		Breeze.tell(dt, weather.storm.wind if weather.overworld else Breeze.FAIR)
 	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:

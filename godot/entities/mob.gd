@@ -102,6 +102,7 @@ var tick_every := 1             # MobManager ticks far creatures every 2nd or 3r
 var _since := 0
 var _acc := 0.0
 var _rest_n := 0
+var trod := Vector3i(0, -99, 0)     # the block it last stood on (world/trails.gd)
 var _prev := Vector3.ZERO       # body position at the previous tick (render interpolation)
 var _anim_skip := 0
 var _anim_dt := 0.0
