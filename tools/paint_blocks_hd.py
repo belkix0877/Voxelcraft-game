@@ -75,7 +75,7 @@ def stretched_noise(px, py, rng):
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
 
-def worley(points):
+def worley(points, ay=1.0):
     """for each pixel: distance to the nearest and second nearest point, and the nearest's index (wrapping)"""
     ys, xs = np.mgrid[0:N, 0:N]
     d1 = np.full((N, N), 1e9)
@@ -86,7 +86,7 @@ def worley(points):
         dx = np.abs(xs - px)
         dy = np.minimum(dy, N - dy)
         dx = np.minimum(dx, N - dx)
-        d = np.sqrt(dx * dx + dy * dy)
+        d = np.sqrt(dx * dx + (dy * ay) ** 2)
         closer = d < d1
         d2 = np.where(closer, d1, np.minimum(d2, d))
         idx = np.where(closer, k, idx)
@@ -254,31 +254,31 @@ def t_sand(rng):
     return np.clip(img, 0, 255), None
 
 
-def t_oak_log(rng):
+def t_oak_log(rng, base=(104, 78, 50), moss=True):
     # bark: deep furrows running up the trunk, ridges between them, all wrapping top to bottom
     ridges = stretched_noise(10, 2, rng) * 0.7 + stretched_noise(20, 4, rng) * 0.3
     fine = fbm(rng, (16, 32), [1, 0.7])
     furrow = np.clip((0.42 - ridges) * 4, 0, 1)
-    img = colour([104, 78, 50], 0.95 - 0.45 * furrow + 0.18 * (fine - 0.5))
+    img = colour(list(base), 0.95 - 0.45 * furrow + 0.18 * (fine - 0.5))
     # lighter flakes on the ridge tops, and a little moss in a few furrows
     top = ridges > 0.62
     img = np.where(top[..., None], img * 1.12, img)
-    moss = (furrow > 0.6) & (fbm(rng, (2, 4)) > 0.66)
+    moss = (furrow > 0.6) & (fbm(rng, (2, 4)) > (0.66 if moss else 9))
     img = np.where(moss[..., None], np.array([86, 104, 52])[None, None, :] * (0.8 + 0.3 * fine[..., None]), img)
     return np.clip(img, 0, 255), None
 
 
-def t_oak_log_top(rng):
+def t_oak_log_top(rng, wood=(184, 146, 96), bark_fn=None):
     ys, xs = np.mgrid[0:N, 0:N]
     cy = cx = N / 2 - 0.5
     wob = fbm(rng, (4, 8), [1, 0.5])
     r = np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) + wob * 3.0
     rings = 0.5 + 0.5 * np.sin(r * 1.15)
-    img = colour([184, 146, 96], 0.86 + 0.14 * rings - 0.1 * (r / N))
+    img = colour(list(wood), 0.86 + 0.14 * rings - 0.1 * (r / N))
     img = np.where((rings > 0.86)[..., None], img * 0.82, img)
     # the bark round the edge, and a few cracks out from the heart
     bark = np.maximum(np.abs(ys - cy), np.abs(xs - cx)) > N / 2 - 4.5
-    img = np.where(bark[..., None], t_oak_log(rng)[0], img)
+    img = np.where(bark[..., None], (bark_fn or t_oak_log)(rng)[0], img)
     ang = np.arctan2(ys - cy, xs - cx)
     a0 = rng.random() * 2 * math.pi                          # one dry split from the heart outward
     crack = (np.abs(np.angle(np.exp(1j * (ang - a0)))) < 0.05) & (r < N * 0.38) & (r > 2)
@@ -286,7 +286,7 @@ def t_oak_log_top(rng):
     return np.clip(img, 0, 255), None
 
 
-def t_oak_planks(rng):
+def t_oak_planks(rng, base=(178, 136, 84)):
     ys, xs = np.mgrid[0:N, 0:N]
     rows = 4
     h = N // rows
@@ -294,7 +294,7 @@ def t_oak_planks(rng):
     tone = 0.86 + 0.22 * rng.random(rows)
     grain = stretched_noise(2, 32, rng) * 0.6 + stretched_noise(4, 64, rng) * 0.4      # long lines along each board
     fine = fbm(rng, (16, 32), [1, 0.6])
-    img = colour([178, 136, 84], (tone[plank] * (0.88 + 0.22 * grain + 0.08 * (fine - 0.5))))
+    img = colour(list(base), (tone[plank] * (0.88 + 0.22 * grain + 0.08 * (fine - 0.5))))
     # gaps between boards, and one butt joint per board at its own place (wrapping)
     gap = (ys % h) == h - 1
     img = np.where(gap[..., None], img * 0.55, img)
@@ -324,22 +324,23 @@ def _leaf_shapes():
     return shapes
 
 
-def t_oak_leaves(rng, opaque=False):
+def t_oak_leaves(rng, opaque=False, leaf=(60, 112, 44), deep=(38, 70, 30), needles=False):
     img = np.zeros((N, N, 3))
     alpha = np.zeros((N, N), dtype=np.uint8)
-    deep = np.array([38, 70, 30])
+    deep = np.array(deep)
     if opaque:
         img[:] = deep * (0.8 + 0.4 * fbm(rng, (8, 16))[..., None])
         alpha[:] = 255
     clump = fbm(rng, (2, 4), [1, 0.6])                    # leaves gather in clumps, thinner between them
     shapes = _leaf_shapes()
+    needle_shapes = [np.ones((1, 5), bool), np.ones((5, 1), bool), np.eye(4, dtype=bool), np.fliplr(np.eye(4, dtype=bool))]
     for _ in range(900):
         y, x = rng.integers(0, N, 2)
         if rng.random() > 0.35 + 0.65 * clump[y, x]:
             continue
-        s = shapes[rng.integers(0, len(shapes))]
+        s = shapes[rng.integers(0, len(shapes))] if not needles else needle_shapes[rng.integers(0, len(needle_shapes))]
         k = rng.random()
-        c = np.array([60, 112, 44]) * (0.75 + 0.5 * k) + np.array([10, 8, -6]) * clump[y, x]
+        c = np.array(leaf) * (0.75 + 0.5 * k) + np.array([10, 8, -6]) * clump[y, x]
         stamp(img, alpha, y, x, s, c)
         # a darker vein or edge on some leaves, painted symmetric
         if rng.random() < 0.4:
@@ -358,13 +359,195 @@ def t_oak_leaves(rng, opaque=False):
     return np.clip(img, 0, 255), alpha
 
 
+def t_birch_log(rng):
+    # pale bark with dark horizontal marks that wrap top to bottom, peeling a little
+    fine = fbm(rng, (8, 16, 32), [0.6, 1, 0.6])
+    img = colour([214, 210, 198], 0.9 + 0.14 * (fine - 0.5))
+    ys, xs = np.mgrid[0:N, 0:N]
+    for _ in range(14):
+        y, x = rng.integers(0, N, 2)
+        w = rng.integers(4, 14)
+        h = rng.integers(1, 3)
+        dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
+        dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
+        mark = (dy < h) & (dx < w / 2) & (fbm(rng, (8, 16)) > 0.3)
+        img = np.where(mark[..., None], np.array([46, 42, 38])[None, None, :] * (0.9 + 0.3 * fine[..., None]), img)
+    peel = stretched_noise(16, 4, rng) > 0.72
+    img = np.where(peel[..., None], img * np.array([1.0, 0.92, 0.8]), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_pine_log(rng):
+    # dark, scaly bark: plates between deep cracks
+    pts = jittered_points(6, rng, 0.9)
+    d1, d2, idx = worley(pts, ay=0.45)                       # plates taller than they are wide
+    fine = fbm(rng, (16, 32), [1, 0.7])
+    rnd = rng.random(len(pts))
+    edge = d2 - d1
+    img = colour([84, 58, 40], (0.78 + 0.25 * rnd[idx]) * (0.8 + 0.25 * np.clip(edge / 4, 0, 1)) + 0.1 * (fine - 0.5))
+    img = np.where((edge < 1.0)[..., None], img * 0.55, img)
+    return np.clip(img, 0, 255), None
+
+
+def t_snow(rng):
+    fine = fbm(rng, (4, 8, 16, 32), [0.6, 0.6, 0.8, 1])
+    img = colour([238, 242, 248], 0.94 + 0.08 * (fine - 0.5))
+    for _ in range(60):
+        y, x = rng.integers(0, N, 2)
+        img[y, x] = np.minimum(img[y, x] * 1.06 + 6, 255)        # sparkle
+    return np.clip(img, 0, 255), None
+
+
+def t_snow_side(rng):
+    img = _dirt(rng)
+    snow = t_snow(rng)[0]
+    edge = 12 + 4 * stretched_noise(8, 1, rng)[0] + 2 * stretched_noise(32, 1, rng)[0]
+    ys = np.arange(N)
+    for x in range(N):
+        e = edge[x] + (rng.integers(2, 5) if rng.random() < 0.2 else 0)
+        on = ys < e
+        img[on, x] = snow[on, x]
+        under = (ys >= e) & (ys < e + 2)
+        img[under, x] = img[under, x] * 0.75
+    return np.clip(img, 0, 255), None
+
+
+def _ore(rng, ore_cols, size=(1.6, 3.0), count=7):
+    img = t_stone(rng)[0]
+    ys, xs = np.mgrid[0:N, 0:N]
+    for _ in range(count):
+        cy, cx = rng.integers(0, N, 2)
+        for _k in range(rng.integers(3, 6)):                       # each vein is a little cluster of nuggets
+            y = cy + rng.normal(0, 3)
+            x = cx + rng.normal(0, 3)
+            r = size[0] + rng.random() * (size[1] - size[0])
+            dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
+            dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
+            d = np.sqrt(dx * dx + dy * dy)
+            col = np.array(ore_cols[rng.integers(0, len(ore_cols))], float)
+            nug = d < r
+            img = np.where((d < r + 0.8)[..., None] & ~nug[..., None], img * 0.72, img)    # a dark rim seats it in the rock
+            img = np.where(nug[..., None], col[None, None, :] * (1.15 - 0.35 * (d / r))[..., None], img)
+    return np.clip(img, 0, 255), None
+
+
+def _bricks(rng, base, mortar, rows=8, per=2, rough=0.14):
+    ys, xs = np.mgrid[0:N, 0:N]
+    h = N // rows
+    w = N // per
+    row = ys // h
+    off = (row % 2) * (w // 2)
+    col = ((xs + off) // w) % per
+    cell = row * per + col
+    tone = 0.84 + 0.26 * rng.random(rows * per)
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    chips = fbm(rng, (8, 16)) > 0.72
+    img = colour(base, tone[cell] * (0.92 + rough * (fine - 0.5)))
+    img = np.where(chips[..., None], img * 0.86, img)
+    gap = ((ys % h) == h - 1) | (((xs + off) % w) == w - 1)
+    img = np.where(gap[..., None], np.asarray(mortar, float)[None, None, :] * (0.9 + 0.2 * fine[..., None]), img)
+    return np.clip(img, 0, 255)
+
+
+def t_bricks(rng):
+    return _bricks(rng, [158, 82, 62], [176, 166, 150], rows=8, per=4), None
+
+
+def t_stonebrick(rng):
+    return _bricks(rng, [124, 122, 118], [80, 78, 74], rows=4, per=2, rough=0.2), None
+
+
+def t_mossy_cobble(rng):
+    img = t_cobble(rng)[0]
+    moss = fbm(rng, (2, 4, 8), [1, 0.6, 0.4])
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    img = np.where((moss > 0.56)[..., None], np.array([78, 112, 52])[None, None, :] * (0.78 + 0.4 * fine[..., None]), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_path_top(rng):
+    img = _dirt(rng, warm=1.05) * 1.06
+    fine = fbm(rng, (4, 8), [1, 0.6])
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = img * (0.95 + 0.06 * np.sin(2 * math.pi * xs / N * 2 + fine * 3))[..., None]   # trodden smooth
+    tufts = fbm(rng, (8, 16)) > 0.74
+    img = np.where(tufts[..., None], np.array([96, 132, 56])[None, None, :] * (0.85 + 0.3 * fine[..., None]), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_sandstone_top(rng):
+    return np.clip(t_sand(rng)[0] * np.array([0.96, 0.93, 0.86]), 0, 255), None
+
+
+def t_sandstone_side(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    bands = stretched_noise(1, 8, rng) * 0.6 + stretched_noise(2, 16, rng) * 0.4      # layers laid down over time
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    img = colour([206, 182, 128], 0.84 + 0.2 * bands + 0.1 * (fine - 0.5))
+    img = np.where(((ys % 21) == 20)[..., None], img * 0.82, img)
+    return np.clip(img, 0, 255), None
+
+
+def t_clay(rng):
+    fine = fbm(rng, (4, 8, 16), [0.6, 0.8, 1])
+    return np.clip(colour([152, 158, 172], 0.9 + 0.12 * (fine - 0.5)), 0, 255), None
+
+
+def t_glass(rng):
+    img = np.zeros((N, N, 3)) + np.array([206, 226, 232])
+    alpha = np.full((N, N), 34, dtype=np.uint8)                  # mostly clear
+    frame = np.zeros((N, N), bool)
+    frame[:2, :] = True
+    frame[-2:, :] = True
+    frame[:, :2] = True
+    frame[:, -2:] = True
+    img[frame] = [232, 240, 244]
+    alpha[frame] = 220
+    for k in range(3):                                           # two soft streaks of reflection
+        for i in range(N):
+            for o in (10 + k, 30 + k):
+                y = (i + o) % N
+                if 2 < i < N - 3 and 2 < y < N - 3:
+                    alpha[y, i] = max(alpha[y, i], 70 - k * 15)
+                    img[y, i] = [244, 250, 252]
+    return img, alpha
+
+
+def t_ice(rng):
+    fine = fbm(rng, (4, 8, 16), [1, 0.7, 0.5])
+    d1, d2, idx = worley(jittered_points(3, rng, 0.9))
+    img = colour([168, 204, 236], 0.88 + 0.16 * fine)
+    img = np.where(((d2 - d1) < 0.8)[..., None], np.minimum(img * 1.12 + 12, 255), img)     # pale fracture lines
+    return np.clip(img, 0, 255), None
+
+
+def t_bedrock(rng):
+    return _stones(rng, 6, [[66, 64, 62], [42, 40, 40], [84, 80, 76], [30, 30, 32]], 1.2, [20, 20, 22], grain=0.2), None
+
+
 PAINTERS = {
     'grass_top': t_grass_top, 'grass_side': t_grass_side, 'dirt': t_dirt, 'stone': t_stone, 'cobble': t_cobble,
     'sand': t_sand, 'gravel': t_gravel, 'oak_log': t_oak_log, 'oak_log_top': t_oak_log_top,
     'oak_planks': t_oak_planks, 'oak_leaves': t_oak_leaves, 'oak_leaves_o': lambda r: t_oak_leaves(r, True),
+    'snow': t_snow, 'snow_side': t_snow_side,
+    'birch_log': t_birch_log, 'birch_log_top': lambda r: t_oak_log_top(r, (214, 190, 140), t_birch_log),
+    'birch_planks': lambda r: t_oak_planks(r, (206, 182, 128)),
+    'birch_leaves': lambda r: t_oak_leaves(r, False, (98, 140, 56), (54, 84, 34)),
+    'birch_leaves_o': lambda r: t_oak_leaves(r, True, (98, 140, 56), (54, 84, 34)),
+    'pine_log': t_pine_log, 'pine_log_top': lambda r: t_oak_log_top(r, (170, 128, 84), t_pine_log),
+    'pine_planks': lambda r: t_oak_planks(r, (128, 92, 58)),
+    'pine_leaves': lambda r: t_oak_leaves(r, False, (44, 88, 52), (24, 50, 32), True),
+    'pine_leaves_o': lambda r: t_oak_leaves(r, True, (44, 88, 52), (24, 50, 32), True),
+    'coal_ore': lambda r: _ore(r, [[34, 32, 32], [48, 46, 46]]),
+    'iron_ore': lambda r: _ore(r, [[208, 166, 132], [184, 140, 110]]),
+    'gold_ore': lambda r: _ore(r, [[246, 210, 84], [222, 176, 52]], (1.2, 2.4)),
+    'diamond_ore': lambda r: _ore(r, [[120, 234, 228], [178, 250, 246]], (1.2, 2.2), 5),
+    'bricks': t_bricks, 'stonebrick': t_stonebrick, 'mossy_cobble': t_mossy_cobble, 'path_top': t_path_top,
+    'sandstone_top': t_sandstone_top, 'sandstone_side': t_sandstone_side, 'clay': t_clay, 'glass': t_glass,
+    'ice': t_ice, 'bedrock': t_bedrock,
 }
 # tiles that show one way up (a turf edge on top): the game must not flip these up-down
-UPRIGHT = {'grass_side'}
+UPRIGHT = {'grass_side', 'snow_side'}
 
 
 def paint(name):
