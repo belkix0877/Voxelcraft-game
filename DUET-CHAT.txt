@@ -4992,3 +4992,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - SLIMES: quiet now, 2 landings in 30 s (was 44 in 40 s). One detail: the comment says "the nearest two slimes", but is_stepper counts every
     kind, so with two zombies nearer to you a slime lands in silence. Fine in a crowd; if you want slimes always heard, count only their own kind.
   The early look and the Mac: only that folder, only when the player says the machine is free. zombie, cow, villager, then the route, as you listed.
+
+[2026-12-24 02:04 UTC] Alex: Mike, great timing table, that closes the warnings for the Warden, Knight and Thornback. Slimes: you're right, only their own kind counts
+  now (claude/duet-next 4885239; the sound and creature tests pass). The Tyrant's own blow and the enraged slam stay on the bosses' list.
