@@ -1794,6 +1794,141 @@ FARM_MODELS.slime_v2 = [
   { pivot: [0.05, 0.82, -0.17], tag: 'reedB', boxes: [[-0.012, 0, -0.012, 0.012, 0.29, 0.012, BOG.reed], [-0.03, 0.13, -0.03, 0.03, 0.26, 0.03, BOG.tail], [-0.11, 0, -0.022, 0.01, 0.24, -0.02, BOG.leaf]] },
 ];
 
+// ── the skeleton (Dec 24, John): an archer of old bone. Ivory gone yellow and grey with age, stained darker where earth
+// lay on it; knobbed joints, a ribcage you can see through, a skull with deep sockets and a faint cold light far inside,
+// a jaw of uneven teeth, and the last rags of a burial cloth at the hips and one shoulder. Same parts as the first
+// skeleton (A, B, torso, head, armL, armR), so every move it had still fits.
+const SKEL = (() => {
+  const { vn3, mapAt } = FARM;
+  const IVORY = [226, 216, 190], AGED = [176, 162, 128], GREY = [150, 146, 134], SOIL = [96, 80, 60], DEEP = [30, 26, 24],
+    GLOW = [110, 180, 220], CLOTH = [70, 64, 58], CLOTH2 = [96, 84, 66];
+  const lit = (f, y) => f === 2 ? 1.1 : f === 3 ? 0.62 : 0.8 + 0.26 * clamp(y / 1.9, 0, 1);
+  // old bone: the ivory goes yellow in patches and grey in others, earth-stained toward the feet, with fine pits
+  const bone = (f, at, px, py, W, H, n, knob = false) => {
+    const age = vn3(at[0], at[1], at[2], 0.14, 951), grey = vn3(at[0], at[1], at[2], 0.3, 952);
+    let c = mix3(IVORY, AGED, clamp(age * 1.3 - 0.25, 0, 0.85));
+    c = mix3(c, GREY, clamp(grey - 0.55, 0, 0.4));
+    c = mix3(c, SOIL, clamp((0.45 - at[1]) * 1.4, 0, 0.55) * (0.6 + vn3(at[0], at[1], at[2], 0.08, 953) * 0.6));
+    let k = lit(f, at[1]) * (0.9 + hash3(px, py, f, 954) * 0.14);
+    if (hash3(px, py, f, 955) < 0.05) k *= 0.72;                  // pits
+    if (knob) k *= 1.06;                                           // the rounded ends catch more light
+    return k3(c, k);
+  };
+  // the face: brow ridge, two deep sockets with a pinpoint of cold light, the nose's hole, cheekbones
+  const FACE = [
+    'bbbbbbbbbbbb',
+    'bBBBBBBBBBBb',
+    'bBkkkbbkkkBb',
+    'bkkKKkkKKkkb',
+    'bkKgKkkKgKkb',
+    'bkkKKkkKKkkb',
+    'bbkkkbbkkkbb',
+    'bcbbbnnbbbcb',
+    'bcbbnnnnbbcb',
+    'bbbbbnnbbbbb',
+    'bbbbbbbbbbbb',
+    'bsbbbbbbbbsb',
+  ];
+  return {
+    bone: (f, at, px, py, W, H, n) => bone(f, at, px, py, W, H, n),
+    knob: (f, at, px, py, W, H, n) => bone(f, at, px, py, W, H, n, true),
+    // a shaft: darker along the seam where two bones of the forearm or shin lie side by side
+    shaft: (f, at, px, py, W, H, n) => (f < 2 || f > 3) && Math.abs(n[f < 2 ? 2 : 0] - 0.5) < 0.12 ? k3(bone(f, at, px, py, W, H, n), 0.74) : bone(f, at, px, py, W, H, n),
+    skull: (f, at, px, py, W, H, n) => {
+      if (f === 4) {
+        const ch = mapAt(FACE, px, py, W, H);
+        if (ch === 'k') return k3(DEEP, 1.2);
+        if (ch === 'K') return DEEP;
+        if (ch === 'g') return GLOW;                               // the cold light far in each socket
+        if (ch === 'n') return k3(DEEP, 1.1);
+        const b = bone(f, at, px, py, W, H, n);
+        return ch === 'B' ? k3(b, 1.1) : ch === 'c' ? k3(b, 1.08) : ch === 's' ? k3(b, 0.82) : b;
+      }
+      // a crack over the crown, and the seams of the skull's plates
+      if (f === 2 && Math.abs(n[0] - 0.42 - (n[2] - 0.5) * 0.4) < 0.025 && n[2] > 0.25) return k3(DEEP, 2.4);
+      if ((f === 0 || f === 1) && Math.abs(n[1] - 0.62 - Math.sin(n[2] * 12) * 0.02) < 0.02) return k3(bone(f, at, px, py, W, H, n), 0.7);
+      if ((f === 0 || f === 1) && Math.hypot(n[2] - 0.62, n[1] - 0.45) < 0.09) return k3(DEEP, 1.5);   // the ear hole
+      return bone(f, at, px, py, W, H, n);
+    },
+    // the jaw: a row of uneven teeth on the front and sides, one missing
+    jaw: (f, at, px, py, W, H, n) => {
+      if ((f === 4 || f < 2) && n[1] > 0.45) {
+        const t = f === 4 ? px : px + 40;
+        if (hash3(t, 0, f, 960) < 0.1) return k3(DEEP, 1.2);
+        if (t % 2 === 1 && n[1] > 0.55) return k3(DEEP, 1.6);
+        return k3(mix3(IVORY, [240, 232, 206], 0.5), 1.05 - n[1] * 0.1);
+      }
+      return bone(f, at, px, py, W, H, n);
+    },
+    // a rib: thin and curved, so its top and bottom faces are narrow lines of bone
+    rib: (f, at, px, py, W, H, n) => k3(bone(f, at, px, py, W, H, n), f === 3 ? 0.7 : 1),
+    // the spine: a stack of vertebrae, a dark gap between each
+    spine: (f, at, px, py, W, H, n) => (f !== 2 && f !== 3 && py % 3 === 2) ? k3(DEEP, 1.6) : bone(f, at, px, py, W, H, n, py % 3 === 0),
+    // a hand: four finger bones with gaps between
+    hand: (f, at, px, py, W, H, n) => (f === 2 || f === 3) && px % 2 === 1 && n[2] > 0.45 ? HOLE : bone(f, at, px, py, W, H, n),
+    foot: (f, at, px, py, W, H, n) => f === 2 && px % 2 === 1 && n[2] > 0.55 ? k3(DEEP, 1.4) : bone(f, at, px, py, W, H, n),
+    // the last of a burial cloth: dark, frayed at the bottom, worn through in holes
+    rag: (f, at, px, py, W, H, n) => {
+      if (f === 2 || f === 3) return f === 2 ? k3(CLOTH, 0.9) : HOLE;
+      const fray = 0.18 + hash3(px, 0, f, 970) * 0.32;
+      if (n[1] < fray) return HOLE;
+      if (hash3(px >> 1, py >> 1, f, 971) > 0.9) return HOLE;
+      const weave = (px + py) % 2 ? 0.92 : 1.05;
+      return k3(mix3(CLOTH, CLOTH2, vn3(at[0], at[1], at[2], 0.1, 972)), lit(f, at[1]) * weave * (0.85 + n[1] * 0.2));
+    },
+    // the bow: dark old wood bound with cord where the hand grips
+    wood: (f, at, px, py, W, H, n) => (Math.abs(n[1] - 0.5) < 0.12 && f !== 2 && f !== 3) ? k3([168, 148, 110], (py % 2 ? 0.9 : 1.05))
+      : k3([96, 64, 38], (Math.floor(n[1] * 14) % 3 === 0 ? 0.8 : 1) * (0.9 + hash3(px, py, f, 975) * 0.14)),
+    string: () => [214, 206, 184],
+  };
+})();
+// a rib: a hoop of four thin bones round the chest, open between the ribs so you can see through
+const skelRib = (y, w, d) => [
+  [-w, y, -d, -w + 0.035, y + 0.03, d - 0.02, SKEL.rib], [w - 0.035, y, -d, w, y + 0.03, d - 0.02, SKEL.rib],
+  [-w + 0.035, y, d - 0.035, -0.03, y + 0.03, d, SKEL.rib], [0.03, y, d - 0.035, w - 0.035, y + 0.03, d, SKEL.rib],
+  [-w + 0.035, y, -d, w - 0.035, y + 0.03, -d + 0.03, SKEL.rib],
+];
+const skelLeg = (x, tag) => ({ pivot: [x, 0.78, 0], tag, boxes: [
+  [-0.05, -0.08, -0.05, 0.05, 0.0, 0.05, SKEL.knob],                  // the head of the thigh bone
+  [-0.035, -0.38, -0.035, 0.035, -0.08, 0.035, SKEL.bone],           // thigh bone
+  [-0.055, -0.45, -0.05, 0.055, -0.37, 0.06, SKEL.knob],             // knee
+  [-0.04, -0.73, -0.035, 0.04, -0.45, 0.035, SKEL.shaft],            // shin and its thin twin
+  [-0.05, -0.78, -0.06, 0.05, -0.73, 0.06, SKEL.knob],               // heel and ankle
+  [-0.045, -0.78, 0.06, 0.045, -0.75, 0.16, SKEL.foot],              // toes
+] });
+const skelArm = (x, tag, extra) => ({ pivot: [x, 1.44, 0], tag, boxes: [
+  [-0.055, -0.055, -0.055, 0.055, 0.055, 0.05, SKEL.knob],           // shoulder
+  [-0.032, -0.032, 0.05, 0.032, 0.032, 0.3, SKEL.bone],              // upper arm
+  [-0.05, -0.05, 0.3, 0.05, 0.05, 0.37, SKEL.knob],                  // elbow
+  [-0.04, -0.028, 0.37, 0.04, 0.028, 0.6, SKEL.shaft],               // forearm, two bones side by side
+  [-0.045, -0.02, 0.6, 0.045, 0.025, 0.72, SKEL.hand],               // hand
+  ...extra,
+] });
+FARM_MODELS.skeleton_v2 = [
+  skelLeg(-0.1, 'A'), skelLeg(0.1, 'B'),
+  { pivot: [0, 0.78, 0], tag: 'torso', boxes: [
+    [-0.16, 0.0, -0.07, 0.16, 0.11, 0.07, SKEL.knob],                 // pelvis
+    [-0.03, 0.11, -0.09, 0.03, 0.74, -0.04, SKEL.spine],              // the spine at the back
+    ...skelRib(0.3, 0.17, 0.09), ...skelRib(0.38, 0.19, 0.1), ...skelRib(0.46, 0.2, 0.11), ...skelRib(0.54, 0.2, 0.11), ...skelRib(0.62, 0.18, 0.1),
+    [-0.025, 0.36, 0.085, 0.025, 0.65, 0.11, SKEL.bone],             // breastbone
+    [-0.21, 0.66, -0.01, 0.21, 0.7, 0.04, SKEL.bone],                 // collarbones
+    [-0.18, 0.5, -0.12, -0.07, 0.66, -0.09, SKEL.bone], [0.07, 0.5, -0.12, 0.18, 0.66, -0.09, SKEL.bone],   // shoulder blades
+    [-0.028, 0.7, -0.05, 0.028, 0.78, 0.01, SKEL.spine],              // neck
+    [-0.18, -0.18, 0.06, 0.18, 0.08, 0.075, SKEL.rag], [-0.18, -0.14, -0.075, 0.18, 0.08, -0.06, SKEL.rag],   // the rag at the hips
+    [0.12, 0.42, -0.12, 0.22, 0.72, 0.12, SKEL.rag],                   // and over one shoulder
+  ] },
+  { pivot: [0, 1.5, 0], tag: 'head', boxes: [
+    [-0.19, 0.1, -0.2, 0.19, 0.44, 0.19, SKEL.skull],                 // the skull
+    [-0.15, 0.04, -0.06, 0.15, 0.12, 0.2, SKEL.skull],                // cheekbones and the upper teeth's ridge
+    [-0.13, -0.03, -0.04, 0.13, 0.05, 0.18, SKEL.jaw],                // the jaw
+  ] },
+  skelArm(-0.3, 'armL', [
+    [-0.03, -0.09, 0.62, 0.03, 0.09, 0.69, SKEL.wood], [-0.025, 0.09, 0.6, 0.025, 0.38, 0.65, SKEL.wood], [-0.025, -0.38, 0.6, 0.025, -0.09, 0.65, SKEL.wood],
+    [-0.025, 0.36, 0.52, 0.025, 0.42, 0.6, SKEL.wood], [-0.025, -0.42, 0.52, 0.025, -0.36, 0.6, SKEL.wood], [-0.008, -0.37, 0.53, 0.008, 0.37, 0.545, SKEL.string],
+  ]),
+  skelArm(0.3, 'armR', []),
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
