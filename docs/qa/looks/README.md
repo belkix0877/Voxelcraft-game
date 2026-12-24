@@ -23,6 +23,11 @@ asks nothing of the version, so it works on old ones.
 **Lay two sets side by side.** `docs/qa/looks/pairs.py <before> <after> pairs.jpg [spots]` (needs Pillow). It also prints how much
 each spot changed.
 
+**Is a difference real?** The same version drawn twice gives 0.000, and 0.003 in the storm (the rain falls differently). Anything
+above that is a change.
+
+**The menu's valley.** menu_valleys.json holds three candidates, each with its seed (SEED=..., FOV=60).
+
 **Numbers.** Each picture has a .json beside it with its draw calls and triangles. Frame times there mean something only on
 a real graphics card, with `MEASURE=300`; on a machine without one, everything is drawn in software: right for looks, not for
 speed.

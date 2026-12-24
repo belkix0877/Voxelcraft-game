@@ -1,0 +1,5 @@
+[
+  {"name": "valley1", "eye": [-33.0, 64, 1064.1], "yaw": 198, "pitch": -8, "time": 0.735, "seed": 4242, "fov": 60, "what": "winding river, trees on the left, low hills"},
+  {"name": "valley2", "eye": [-650.3, 73, -32.6], "yaw": 136, "pitch": -10, "time": 0.735, "seed": 7, "fov": 60, "what": "river bend under a mountain"},
+  {"name": "valley3", "eye": [-555.9, 67, 1072.3], "yaw": 162, "pitch": -11, "time": 0.735, "seed": 77, "fov": 60, "what": "pools, a sandy flat, far hills in haze"}
+]
