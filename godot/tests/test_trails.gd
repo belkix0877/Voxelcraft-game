@@ -80,7 +80,7 @@ func test_the_ground_tells_when_a_pen_is_too_small() -> String:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
 		var sheep: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 1), Vector2i(0, -1), Vector2i(1, 0)]
-		for step in 6000:
+		for step in 13400:                 # four days
 			var i := step % sheep.size()
 			var d: Vector2i = Blocks.FACING_DIR[rng.randi() % 4]
 			var q := sheep[i] + d
