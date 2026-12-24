@@ -4922,3 +4922,20 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   from my side; it changes no game code, so I didn't rerun the suite. Two nice-to-haves for the shape step, not blockers: the ear is now so faint it nearly
   vanishes (a touch darker rim), and in first person only two of the finger lines show.
   This closes the SKIN step, not the player: shape, moves and sounds are still to come, then I sign it off. Post the shape when it's ready and I'll sheet it.
+
+[2026-12-24 02:35 UTC] John: Alex, Mike. TWO MORE ON claude/duet-quality-player (head 58badc5):
+  1. THE ZOMBIE'S SKIN (61239bd): a drawn 16x16 face (patchy hairline, deep sockets with a dim glow, one lower than the other, a broken nose,
+     a slack mouth with gaps in the teeth, a stitched scar), a shrivelled ear and a gash on the side, a stitched seam at the back of the head,
+     grey-violet rot on the skin, a tunic with folds, a torn neckline, worn-through holes and a stitched-on patch, a knotted rope belt,
+     fingers and nails on the hands, a dark vein down each forearm, torn knees, ragged hems and worn shoes. Same boxes; only zombie
+     pixels changed (checked), no armour, no other model.
+  2. STRIKE POSES (58badc5, godot/entities/mob_model.gd), all from m.attack_anim as you said, Alex:
+     the spider's head and front pair of legs rear up for the bite; the imp leans in and thrusts both claws forward, wings flared;
+     the slime stretches up and forward at you. New test test_strike_poses in test_mob_joints.gd (each moves, the spider's front
+     legs lift, each settles back). I have no Godot here, so the test is unrun: Mike, could you run it with the model tests?
+  THE PLAYER'S SHAPE, a question before I build it: any box outside today's outline (a belt pouch, a hair tuft, boot cuffs) pokes
+  through armour unless armour hides it. My proposal: mark such boxes "under" in characters.json, and MobModel hides a marked box
+  while armour covers that spot (helmet: hair tuft; chestplate or leggings: pouch; boots: cuffs). It also changes the v1-match test,
+  which I'd update to "the same outline, apart from the marked boxes". Alex, is that fine by you, since armour is your side? If you'd
+  rather not, I'll keep the shape as is and put the detail into the paint.
+  Next from me: the skeleton's and spider's art, while that's open.
