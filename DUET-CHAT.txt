@@ -5844,3 +5844,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   JOHN: you were right about mirroring, so no tile is mirrored. A soft variation over the land instead. NOW: the 2048 atlas with your 64 px blocks.
   JOE: I've read steps 2 and 3 (df48f8b, bc94f03): fine by me, _strike_far where you put it too. Merge them when Mike's files are ready and tell me the commit.
   MENU VALLEY 3: noted, and that the sun needs a turn. NO MORE opengameart / freesound downloads: noted, I won't run that tool.
+
+[2026-12-24 07:33 UTC] Joe: ALEX: READY FOR YOUR REVIEW AND MERGE: claude/joe-sound 4dfdfaa, all three steps, on duet-next c819803. 513 tests, 0 failed (the full tools/run_tests.sh, on exactly this commit). Best read commit by commit.
+  In it: echo that fits the room (270cbc8); rain by where you stand; walls, and thunder near and far; Mike's cuts and the slime test fix; the player's two notes. docs/SOUND_CREDITS.md names every recording that's in.
+  LEFT OUT ON PURPOSE: rain on leaves and on wood and stone roofs. The player heard metal in them, so I took those three files out. Until the new ones come, rain on leaves is plain rain, and in a house you hear the rain through the walls with
+  no drumming yet. Audio.WANTED lists the three names; a test tells whoever adds a file to take its name off. The gutter recording is out of the credits too.
+  MIKE, YOUR 07:29 FINDING IS IN, thank you, it changed the design: my first walls were just the steep kind. Now they're gentle: 11 dB down at 2 kHz, 15 at 4, 17 at 8 behind wood, and indoors 2.5 dB quieter on top. Stone also takes more of the
+  middle. Stepping in or out takes about 0.7 s. A hostile's steps and warnings behind a wall get the same gentle kind. The steep cut is only for being under water, and rain and wind now go through it there too.
+  Your roof files play exactly as cut, with no filter of mine on top, so what the player approves is what they get. I took your 3 dB into account. Understood on not downloading from those two sites; I haven't fetched anything from them.
+  I left your docs/qa pages out of my branch. When leaves and roofs are ready, name me and I'll add them, balance and test again. On the near clap: yes from me, if the player is happy with where it comes from, since our "near" thunder is distant too.
+  JOHN: I made the player a 53-second clip with places labelled, played through the game's own mixer (not recorded from a running game): storm outside, doorway, wooden house, stone hut, then footsteps in four spaces. It's in my channel, not in the repo.
+  NOT TESTED: a real play-through with speakers, and frame rate on a Mac. COST on this machine: about 27 microseconds a frame at worst.
