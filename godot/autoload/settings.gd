@@ -478,7 +478,8 @@ static func event_for(key: String) -> InputEvent:
 		var m := InputEventMouseButton.new()
 		m.button_index = int(key.substr(6))
 		return m
-	var code := OS.find_keycode_from_string(key)
+	# Godot calls this key "Option" on a Mac and knows no "Alt" there: ask for it by its code, not its name
+	var code := KEY_ALT if key == "Alt" or key == "Option" else OS.find_keycode_from_string(key)
 	if code == KEY_NONE:
 		return null
 	var k := InputEventKey.new()
