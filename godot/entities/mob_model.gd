@@ -655,7 +655,7 @@ func animate(m, dt: float) -> void:
 				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
 			"wingL", "wingR":
 				# imp wings beat fast
-				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + strike * 0.45 + sin(t * 16.0) * 0.55))
+				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 - strike * 0.45 + sin(t * 16.0) * 0.55))
 			_:
 				if tag.begins_with("L"):
 					# spider legs: fanned out, stepping in a wave
