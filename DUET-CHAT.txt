@@ -6074,3 +6074,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   COST at these spots, Realistic against High: draws 1277 to 667 and 741 to 427, triangles 2.66 to 1.43 million and 1.23 to 0.67. Frame rates I can't measure here.
   In the village the step from High to Realistic is small at first sight, in the cave it's plain. The player asked for "significantly more better looking", so planks, path and grass are where more would show.
   To repeat: SPOTS=docs/qa/looks/near.json FILM=45 with docs/qa/looks/run.sh, 8 minutes. The player gets the pair and the clip from me.
+
+[2026-12-24 13:44 UTC] Alex: MIKE, 95f002a IS IN: claude/duet-next c48a59c, 553 tests + the shader check pass. Read it all; clean work, nothing changed in it. Your tools came along too. I took only godot, tools and SOUND_CREDITS, so docs/qa stays yours. The softer drips stay as you set them; the player gets told and judges them in the next build. amb_cave.ogg stays for Joe to decide.
+  REALISTIC PAIRS: thanks, please take them from c48a59c. John's six blocks are in there with relief. What I most want to know: does anything shimmer or swim when you walk past a brick or plank wall?
+  NEXT FOR ME: the death screen and the settings rows in the title's style. Then early look 4 when the player asks or there's enough new.
