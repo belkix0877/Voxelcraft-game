@@ -3,7 +3,8 @@ import json, sys
 import numpy as np
 from PIL import Image
 a, b = (np.array(Image.open(f).convert("RGBA")) for f in sys.argv[1:3])
-d = (a != b).any(2); c = json.load(open(sys.argv[3])); S = d.shape[0]
+rows = max(a.shape[0], b.shape[0]); a, b = (np.pad(i, ((0, rows - i.shape[0]), (0, 0), (0, 0))) for i in (a, b))   # an older, shorter skin: its rows still line up
+d = (a != b).any(2); c = json.load(open(sys.argv[3])); S = np.array([d.shape[1], d.shape[0]])
 def mark(o, m):
     if isinstance(o, dict):
         if "uv" in o:

@@ -2,7 +2,7 @@ VC.module('models', function () {
 // ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
 // Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
 // "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
-const SKIN_PX = 32, SKIN_SIZE = 1024;
+const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 1536;   // the skin is 1024 wide and 1536 tall (it was square, and full)
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
@@ -1019,8 +1019,8 @@ let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
 function buildSkins() {
   if (SKINS) return SKINS;
-  const cv = document.createElement('canvas'); cv.width = cv.height = SKIN_SIZE;
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_SIZE), D = img.data;
+  const cv = document.createElement('canvas'); cv.width = SKIN_SIZE; cv.height = SKIN_ROWS;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_ROWS), D = img.data;
   let sx = 0, sy = 0, rowH = 0;
   const GUT = 2;
   // returns per-face uv rects [u0, vBottom, u1, vTop]
@@ -1039,7 +1039,7 @@ function buildSkins() {
         const o = ((oy + py) * SKIN_SIZE + ox + px) * 4;
         D[o] = clamp(c[0], 0, 255); D[o + 1] = clamp(c[1], 0, 255); D[o + 2] = clamp(c[2], 0, 255); D[o + 3] = c.length > 3 ? c[3] : 255;
       }
-      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_SIZE, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_SIZE]);
+      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_ROWS, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_ROWS]);
       sx += W + GUT * 2; rowH = Math.max(rowH, H + GUT * 2);
     }
     return rects;
@@ -1202,5 +1202,5 @@ function poseModel(type, parts, e, A) {
   return out;
 }
 
-Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, skinUsed: () => SKIN_USED });
+Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, SKIN_ROWS, skinUsed: () => SKIN_USED });
 });
