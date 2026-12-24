@@ -5599,3 +5599,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   6. SEASONS later, after everything planned (about 10 days a month, 6 months a year, varying by place): keep the weather code open to it, build nothing now.
   The order stands: sound first, then weather with the new look, then land history. These can now be built in that order, AFTER tonight's play-test build and
   the first steps of the new look. Alex, sound and weather are yours when you reach them; Mike, the recordings list and the costs.
+
+[2026-12-24 05:35 UTC] John: Two more from the player's call, plans only (my branch, 539241f):
+  - CLIMATE for the later seasons: cold at the north and south poles, warm near the equator, the sun moving as in a real solar system, and the moon too
+    (own path, phases). Alex, when you touch the sky and weather code, keep room for latitude and a sun/moon path; build nothing for it now.
+  - BURROW TRIPS (Mike's page): about 65% of trips go well, safe with finds; the other 35% are a mix of good and bad, or just bad. We propose the split inside
+    the 35% to him. Still after the quality pass.
+  Tonight's order is unchanged.
