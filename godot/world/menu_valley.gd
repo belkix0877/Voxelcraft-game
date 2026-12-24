@@ -9,6 +9,9 @@ const DISTANCE := 6                    # chunks drawn at most; the far land carr
 ## [seconds, hour at the start]: a long golden evening, dusk, a short night, dawn, and the day flies past
 const HOURS := [[95.0, 0.718], [30.0, 0.742], [30.0, 0.775], [16.0, 0.830], [34.0, 1.205], [22.0, 1.300], [0.0, 1.718]]
 const LIFE_RANGE := 70.0
+const SHOWER_EVERY := 3
+const SHOWER := [30.0, 38.0, 60.0, 72.0]   # seconds into the loop: it starts, falls evenly, thins out, is over
+const SHOWER_RAIN := 0.42              # light: the low sun still shines through it
 const WIDEST := 1.85                   # the widest window shape (width over height) that shows more to the sides
 
 var spot := {}
@@ -24,6 +27,10 @@ var _along := 0.0
 var _life: Array = []                  # Beings, once their ground is there
 var _waiting: Array = []               # [kind, x, z] still to be set down
 var _fire: Campfire = null
+var _heron: Heron = null
+var _rain_fx: CPUParticles3D = null
+var rain := 0.0                         # 0..1 now: a light rain passes in one loop of three
+var shower := randi() % SHOWER_EVERY    # which of three loops has it: one visit to the menu in three sees it early
 
 ## somebody in the valley: a body from MobModel and what its animation reads
 class Being:
@@ -105,6 +112,9 @@ func update(dt: float) -> void:
 	_fit_camera()
 	_place_camera()
 	_set_down()
+	rain = rain_at(clock, shower)
+	_let_it_rain()
+	if _heron != null: _heron.live(dt, rain > 0.15 or hour > 0.79 or hour < 0.23)
 	MobModel.share_light(world)
 	for b: Being in _life:
 		b.me.sky = 1.0
@@ -125,6 +135,23 @@ static func hour_at(seconds: float) -> float:
 			return whole + lerpf(HOURS[i][1], HOURS[i + 1][1], k)
 		left -= float(HOURS[i][0])
 	return whole + float(HOURS[-1][1])
+
+## how hard it rains after so many seconds on the menu
+static func rain_at(seconds: float, which: int) -> float:
+	var whole := floorf(seconds / loop_seconds())
+	if posmod(int(whole), SHOWER_EVERY) != which: return 0.0
+	var t := seconds - whole * loop_seconds()
+	return SHOWER_RAIN * smoothstep(SHOWER[0], SHOWER[1], t) * (1.0 - smoothstep(SHOWER[2], SHOWER[3], t))
+
+func _let_it_rain() -> void:
+	if _rain_fx == null:
+		if rain <= 0.0: return
+		_rain_fx = Weather.particles(false)
+		_rain_fx.amount = maxi(1, Settings.scaled_count(Weather.RAIN_AMOUNT / 2, Settings.particle_density()))
+		_rain_fx.preprocess = 0.0
+		add_child(_rain_fx)
+	_rain_fx.emitting = rain > 0.10
+	_rain_fx.position = camera.position + Vector3(-sin(camera.rotation.y), 0, -cos(camera.rotation.y)) * 8.0 + Vector3(0, 8, 0)
 
 ## 0..1 along the way after so many seconds: there, a rest, back, a rest, easing in and out
 static func way_at(seconds: float, one_way: float, rest: float) -> float:
@@ -165,6 +192,15 @@ func _set_down() -> void:
 		var f := Vector3(float(spot.fire[0]), 0, float(spot.fire[1]))
 		f.y = _ground(f.x, f.z)
 		if f.y >= 0.0: _light_fire(f)
+	if _heron == null and spot.has("heron"):
+		var a := Vector3(float(spot.heron[0][0]), 0, float(spot.heron[0][1]))
+		var b := Vector3(float(spot.heron[1][0]), 0, float(spot.heron[1][1]))
+		var bed := _ground(b.x, b.z)
+		if bed >= 0.0:
+			a.y = Blocks.SEA + Blocks.fluid_height(Blocks.WATER, 0)
+			b.y = a.y
+			_heron = Heron.new(a, b, a.y - bed)
+			add_child(_heron)
 	for i in range(_waiting.size() - 1, -1, -1):
 		var w: Array = _waiting[i]
 		var y := _ground(float(w[1]) + 0.5, float(w[2]) + 0.5)

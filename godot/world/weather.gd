@@ -32,8 +32,10 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	rain = float(saved.get("rain", 0.0))
 	target = float(saved.get("target", 0.0))
 	timer = float(saved.get("timer", 300.0 + randf() * 500.0))
-	_rain_fx = _particles(false)
-	_snow_fx = _particles(true)
+	_rain_fx = particles(false)
+	_snow_fx = particles(true)
+	add_child(_rain_fx)
+	add_child(_snow_fx)
 	_build_clouds()
 	apply_settings()
 
@@ -62,7 +64,8 @@ const SNOW_AMOUNT := 240
 func snowing() -> bool:
 	return _cold
 
-func _particles(snow: bool) -> CPUParticles3D:
+## what falls, not yet anywhere: whoever asks adds it and moves it along (the menu's valley has a light rain too)
+static func particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = SNOW_AMOUNT if snow else RAIN_AMOUNT
 	p.lifetime = 5.0 if snow else 0.9
@@ -91,7 +94,6 @@ func _particles(snow: bool) -> CPUParticles3D:
 	p.mesh = q
 	p.local_coords = false
 	p.emitting = false
-	add_child(p)
 	return p
 
 ## how much dawn/dusk colour the sky, clouds and fog get for a sun at height h (the sine of its angle): 0 at noon

@@ -24,7 +24,7 @@ than play (60), so it looks like a shot, not a person standing there.
 
 **The light.** Golden hour by default: sun low on the right, warm, long shadows (on High and Ultra). Over a long sitting
 it moves on: golden hour, dusk with fireflies over the grass, a short night with the moon, dawn, golden hour again,
-about 4 minutes for the loop. Now and then (1 loop in 3) a light rain passes for 30 seconds, then clears.
+about 4 minutes for the loop. Now and then (1 loop in 3) a light rain passes for 30 seconds, then clears. (Built: `MenuValley.rain_at`, in the golden evening. One visit in three starts with the loop that has it.)
 
 **The life** (all creatures with their new 1.2.0 models and moves, none of them hostile):
 - the player's own character, sitting by a small campfire on the near bank, with the new `sit` pose
@@ -32,6 +32,7 @@ about 4 minutes for the loop. Now and then (1 loop in 3) a light rain passes for
   Wearing what the player last wore in their most recent world, if that's easy; otherwise no armour.
 - a Mossling lying beside the fire, now and then lifting its head;
 - a heron wading in the shallows downstream, standing on one leg, now and then striking at the water;
+  (built: `world/heron.gd`; it sits hunched up at night and in the rain; its beat is "heron" in menu_valley.json)
 - three or four sheep grazing on the far bank; a cow or two further off;
 - birds or leaves drifting across now and then (cheap particles).
 - sounds: the river, the fire crackling, wind in the trees, a bleat now and then, all under the music.

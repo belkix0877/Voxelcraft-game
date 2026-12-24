@@ -47,6 +47,55 @@ func test_everyone_stands_on_dry_land() -> String:
 			return "the camera is in the ground at \"%s\"" % end
 	return ""
 
+## the heron's beat is one or two blocks of water from end to end
+func test_the_heron_wades_in_shallow_water() -> String:
+	var spot := MenuValley.spot_data()
+	var gen := WorldGen.new(int(spot.seed))
+	gen.gen_version = int(spot.gen)
+	var a: Array = spot.heron[0]; var b: Array = spot.heron[1]
+	for i in 27:
+		var x := lerpf(a[0], b[0], i / 26.0); var z := lerpf(a[1], b[1], i / 26.0)
+		_column(gen, floori(x), floori(z))
+		if _top < Blocks.SEA - 2 or _top >= Blocks.SEA: return "at %.1f, %.1f the ground is at %d" % [x, z, _top]
+	return ""
+
+func test_the_heron_fishes_and_rests() -> String:
+	var h := Heron.new(Vector3(0, 10, 0), Vector3(12, 10, 0), 0.9, 5)
+	var err := ""
+	var seen := {}
+	var deepest := 1.0
+	var stood := false
+	for i in 60 * 240:
+		var was := h.position
+		h.live(1.0 / 60.0, false)
+		seen[h.doing] = true
+		stood = stood or h.one_leg > 0.95
+		if h.position.distance_to(was) > 0.02: err = "it jumped"
+		if h.position.y != 10.0 or h.position.x < -0.01 or h.position.x > 12.01 or absf(h.position.z) > 0.01: err = "it left the shallows: %s" % h.position
+		if h.doing == "strike": deepest = minf(deepest, h.bill_tip().y)
+	for d in ["stand", "look", "wade", "stalk", "strike", "gulp"]:
+		if not seen.has(d): err = "never did: " + d
+	if not stood: err = "never stood on one leg"
+	if deepest > -0.02: err = "its bill stops %.2f above the water" % deepest
+	for i in 60 * 6: h.live(1.0 / 60.0, true)
+	if h.doing != "hunch" or h.one_leg < 0.95: err = "it doesn't rest at night"
+	h.free()
+	return err
+
+func test_a_light_rain_passes_in_one_loop_of_three() -> String:
+	var loop := MenuValley.loop_seconds()
+	for which in 3:
+		var wet := 0
+		var last := 0.0
+		for i in int(loop * 3.0 * 4.0):
+			var r := MenuValley.rain_at(i * 0.25, which)
+			if r > MenuValley.SHOWER_RAIN + 0.001: return "it pours"
+			if absf(r - last) > 0.05: return "it starts or stops at once"
+			last = r
+			if r > 0.1: wet += 1
+		if wet * 0.25 < 25.0 or wet * 0.25 > 45.0: return "%.0f s of rain in three loops" % (wet * 0.25)
+	return ""
+
 var _chunks := {}
 var _top := 0
 func _column(gen: WorldGen, x: int, z: int) -> int:

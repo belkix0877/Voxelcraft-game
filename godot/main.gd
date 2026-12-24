@@ -566,7 +566,7 @@ func _update_sky(dt := 0.0) -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	var rain := weather.visible_rain() if weather != null else 0.0
+	var rain := weather.visible_rain() if weather != null else (valley.rain if valley != null else 0.0)
 	var bolt := weather.flash if weather != null else 0.0
 	# the moon lights the night more when it's full (as in the web version)
 	# (a night belongs to the evening it began, so the phase never changes at midnight)
@@ -620,7 +620,7 @@ func _update_sky(dt := 0.0) -> void:
 		amb = nl.shade
 	world.set_ambient(amb)
 	# the ground gets wet within half a minute of rain and dries over two
-	var pouring := rain > 0.35 and not weather.snowing()
+	var pouring := rain > 0.35 and not (weather != null and weather.snowing())
 	_wet = float(pouring) if _wet < 0.0 else move_toward(_wet, float(pouring), dt / (25.0 if pouring else 120.0))
 	world.set_wet(_wet if natural and over else 0.0)
 	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, rain if natural and over else 0.0,
