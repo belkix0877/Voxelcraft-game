@@ -20,6 +20,8 @@ const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
 const FarmMoves := preload("res://entities/farm_moves.gd")
 const StalkerMoves := preload("res://entities/stalker_moves.gd")
+const ImpMoves := preload("res://entities/imp_moves.gd")
+const SlimeMoves := preload("res://entities/slime_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -43,6 +45,8 @@ var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 var _heron: StalkerMoves               # the same for the stalker
+var _imp: ImpMoves                     # and for the ember imp
+var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -74,6 +78,22 @@ static func characters() -> Dictionary:
 static func _f(m, key: String) -> float:
 	var v = m.get(key)
 	return float(v) if v != null else 0.0
+
+## a two-part blow from attack_anim (1 at the click, falling to 0): the arm comes up to `up` radians over the first
+## quarter, then drives down through rest to `over` past it and settles back
+static func _chop(a: float, up: float, over: float) -> float:
+	if a <= 0.0:
+		return 0.0
+	if a > 0.75:
+		return -up * (1.0 - a) / 0.25
+	var u := a / 0.75
+	return -up * u + over * sin(u * PI)
+
+## how far the arm is drawn up in that blow, 0..1 (for the elbow)
+static func _chop_raise(a: float) -> float:
+	if a <= 0.0:
+		return 0.0
+	return (1.0 - a) / 0.25 if a > 0.75 else a / 0.75
 
 static func has_model(name: String) -> bool:
 	return characters().get("geo", {}).has(name)
@@ -212,6 +232,10 @@ func _init(name: String, hw := 0.3) -> void:
 		_farm = FarmMoves.new(name, parts)
 	if name == "stalker":
 		_heron = StalkerMoves.new(parts)
+	if name == "imp" and source_model(name) == "imp_v2":
+		_imp = ImpMoves.new(parts)
+	if name == "slime" and source_model(name) == "slime_v2":
+		_slime = SlimeMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -414,6 +438,7 @@ static func armor_bone(bi: int, lower: int, joint_y: float, y: float) -> int:
 const FLASH := 0.22
 var _flash := 0.0
 var _hurt_was := 0.0
+var _recoil := 0.0                       # 1 at a blow, easing to 0: every creature's flinch (head and chest jerk back)
 
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
@@ -513,9 +538,11 @@ func animate(m, dt: float) -> void:
 	# strikes for the creatures that had none (the spider's bite, the imp's claws, the slime's lunge): each reads
 	# attack_anim, set to 1 at the blow and falling to 0, so the pose peaks halfway through
 	var strike := sin(clampf(float(m.attack_anim), 0.0, 1.0) * PI) if dead <= 0.0 else 0.0
-	if kind == "imp":
+	if kind == "imp" and _imp == null:
 		basis = basis * Basis(Vector3.RIGHT, strike * 0.35)   # it leans into the swipe
-	if kind == "slime":
+	if _slime != null:
+		basis = basis * Basis.from_scale(Vector3.ONE * float(m.size) / 2.0)
+	elif kind == "slime":
 		var on_ground: bool = m.on_ground
 		if on_ground and not was_ground:
 			squash = 1.0
@@ -539,21 +566,64 @@ func animate(m, dt: float) -> void:
 		var swm: float = _f(m, "swim")
 		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
 		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
+	# the player's moves (PlayerView.Proxy; each eases 0..1): crouching lowers the hips and leans the chest, riding and
+	# the grab crouch over the board, swimming lays the body out flat (turning about its middle, so it stays where it is)
+	var p_crouch := 0.0
+	var p_ride := 0.0
+	var p_grab := 0.0
+	var p_swim := 0.0
+	var p_climb := 0.0
+	var p_eat := 0.0
+	var p_fall := 0.0
+	var p_lean := 0.0
+	var p_climb_ph := 0.0
+	var p_walky := 1.0           # how much of the ordinary stride is left under the other moves
+	var shift := Vector3.ZERO
+	if kind == "player" and dead <= 0.0:
+		p_crouch = _f(m, "crouch")
+		p_ride = _f(m, "ride")
+		p_grab = _f(m, "grab")
+		p_swim = _f(m, "swim")
+		p_climb = _f(m, "climb")
+		p_eat = _f(m, "eat")
+		p_fall = _f(m, "fall")
+		p_lean = 0.3 * p_crouch + 0.12 * p_ride + 0.45 * p_grab
+		p_climb_ph = _f(m, "climb_y") * PI * 1.6
+		p_walky = clampf(1.0 - p_swim - p_climb - p_ride, 0.0, 1.0)
+		lift -= 0.09 * p_crouch + 0.03 * p_ride + 0.14 * p_grab
+		if p_swim > 0.001:
+			var centre := Vector3(0, 0.9, 0)
+			var lay := Basis(Vector3.RIGHT, p_swim * 1.25)
+			shift = Basis(Vector3.UP, yaw_s) * (centre - lay * centre)
+			basis = basis * lay
+	# every creature flinches at a blow (farm animals and the heron do it in their own moves)
+	if dead <= 0.0 and float(m.hurt) > _hurt_was + 0.001:
+		_recoil = 1.0
+	_recoil = maxf(0.0, _recoil - dt * 4.0)
+	var rc := _recoil * _recoil
 	if _farm != null:
 		_farm.update(self, m, dt)
 		lift = 0.0                   # its hooves are kept on the ground there
+	if _imp != null:
+		_imp.update(self, m, dt)
+		lift = 0.0
+		_param(&"self_glow", _imp.fire, 0.02)
+	if _slime != null:
+		_slime.update(self, m, dt)
+		lift = 0.0
+		_param(&"self_glow", _slime.glow, 0.02)
 	if _heron != null:
 		_heron.update(self, m, dt)
 		lift = 0.0
 		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
 		mesh_instance.visible = there > 0.0
 		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
-	elif dead > 0.0:
+	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
 		lift += half_w * sin(tip * PI * 0.5)
-	transform = Transform3D(basis, Vector3(0, lift, 0))
+	transform = Transform3D(basis, Vector3(0, lift, 0) + shift)
 
 	if kind == "player":
 		# off the ground for more than a moment: the knees tuck (eased, so a step down doesn't twitch them)
@@ -568,7 +638,11 @@ func animate(m, dt: float) -> void:
 		_farm.pose(skel, sheared)
 	if _heron != null:
 		_heron.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null else 0):
+	if _imp != null:
+		_imp.apply(skel)
+	if _slime != null:
+		_slime.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
@@ -591,6 +665,15 @@ func animate(m, dt: float) -> void:
 			"legL", "legR":
 				# two-legged models (villagers, the player's body) stride like the web version's poseModel
 				q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 1.05)
+				if kind == "player":
+					# the stride gives way to the other moves: thighs forward to crouch or ride, a flutter kick
+					# swimming, a knee lifted to the next rung, one leg ahead of the other in a fall
+					var lft := tag == "legL"
+					var kick := sin(t * 7.0 + (0.0 if lft else PI)) * 0.35
+					var rung := maxf(0.0, sin(p_climb_ph + (0.0 if lft else PI)))
+					var a := (sw if lft else -sw) * 1.05 * p_walky - 0.5 * p_crouch - 0.25 * p_ride - 0.55 * p_grab \
+						+ kick * p_swim - 0.7 * rung * p_climb + (0.12 if lft else -0.18) * p_fall
+					q = Quaternion(Vector3.BACK, (0.12 if lft else -0.12) * p_ride) * Quaternion(Vector3.RIGHT, a)
 				if kind == "warden":
 					# a heavy, shorter stride; slow kicks while it swims
 					var swl: float = _f(m, "swim")
@@ -600,6 +683,10 @@ func animate(m, dt: float) -> void:
 				off.y = breathe + (strike * 0.05 if kind == "spider" else 0.0)
 			"torso":
 				off.y = breathe * 0.6
+				if kind == "player":
+					# leans into a crouch or over the board, and turns a little into an overhead blow
+					var tw := sin(clampf(attack, 0.0, 1.0) * PI) if (m.get("tool") == "pickaxe" or m.get("tool") == "axe") else 0.0
+					q = Quaternion(Vector3.RIGHT, p_lean) * Quaternion(Vector3.UP, -0.18 * tw)
 
 			"head":
 				if kind == "warden":
@@ -668,15 +755,42 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.RIGHT, sin(t * 1.1 + (0.0 if right else 2.0)) * 0.05 + (0.0 if right else -0.15) + aim) \
 						* Quaternion(Vector3.UP, (0.25 if right else -0.4) + draw * (0.15 if right else -0.1))
 				elif kind == "zombie":
-					# arms out in front; a downward swipe when it strikes
-					var swing := -sin(attack * PI) * 0.9
+					# arms out in front; when it strikes they come up a little and then down on you
+					var swing := _chop(attack, 0.7, 0.9)
 					q = Quaternion(Vector3.RIGHT, sin(t * 1.3 + (0.0 if right else 1.7)) * 0.08 - sw * 0.2 * side + swing) \
 						* Quaternion(Vector3.UP, side * 0.05)
 				elif kind == "player":
 					# the right arm holds what's in hand a little forward and swings down to dig or hit
 					var hold := -0.3 if (right and bool(m.holding)) else 0.0
-					var hit_swing := -sin(attack * PI) * 1.3 if right else 0.0
-					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+					# each tool has its own blow: a pickaxe or axe comes up over the shoulder and drives down, a shovel
+					# scoops forward low, anything else (a sword, a block, a bare hand) swings down and across
+					var tool: String = String(m.get("tool")) if m.get("tool") != null else ""
+					var hit_swing := 0.0
+					var across := 0.0
+					if right:
+						if tool == "pickaxe" or tool == "axe":
+							hit_swing = _chop(attack, 2.5, 0.5)
+						elif tool == "shovel" or tool == "hoe":
+							hit_swing = -sin(attack * PI) * 1.0
+						else:
+							hit_swing = -sin(attack * PI) * 1.3
+							across = sin(attack * PI) * 0.45
+					var balance := (0.7 * p_ride + 0.5 * p_fall + (0.9 * p_grab if not right else 0.0)) * side
+					q = Quaternion(Vector3.UP, across) * Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) * p_walky + hold + hit_swing \
+						+ sin(t * 1.7) * 0.03 - 0.25 * p_crouch - 0.2 * p_ride - 0.35 * p_fall - (0.4 * p_grab if right else 0.0) \
+						+ sin(t * 1.6 + side) * 0.08 * p_ride) * Quaternion(Vector3.BACK, side * 0.05 + balance)
+					if p_swim > 0.001:
+						# breaststroke: reach ahead together, sweep out and back
+						var stroke := sin(t * 3.2)
+						var sq := Quaternion(Vector3.RIGHT, -1.8 + stroke * 0.9) * Quaternion(Vector3.BACK, side * (0.35 + 0.3 * stroke))
+						q = q.slerp(sq, clampf(p_swim, 0.0, 1.0))
+					if p_climb > 0.001:
+						# hand over hand up the ladder, as fast as you actually climb
+						var cq := Quaternion(Vector3.RIGHT, -2.5 + sin(p_climb_ph + (0.0 if right else PI)) * 0.45) * Quaternion(Vector3.BACK, side * 0.1)
+						q = q.slerp(cq, clampf(p_climb, 0.0, 1.0))
+					if right and p_eat > 0.001:
+						# the food up to the mouth
+						q = q.slerp(Quaternion(Vector3.UP, 0.45) * Quaternion(Vector3.RIGHT, -1.3), clampf(p_eat, 0.0, 1.0))
 					var aim: float = m.get("aim") if m.get("aim") != null else 0.0
 					if aim > 0.01:
 						# aiming: both arms up to the eye line, following the look up and down, the left hand
@@ -719,6 +833,12 @@ func animate(m, dt: float) -> void:
 					bend = 0.42 + walk * 0.08
 				if right_e:
 					bend *= 1.0 - sin(attack * PI) * 0.85
+					if m.get("tool") == "pickaxe" or m.get("tool") == "axe":
+						bend += 0.9 * _chop_raise(attack) * (1.0 if attack > 0.75 else 0.3)   # drawn back over the shoulder
+					bend = lerpf(bend, 1.45, clampf(p_eat, 0.0, 1.0))                   # food to the mouth
+				bend += 0.25 * p_crouch + 0.3 * p_ride
+				bend = lerpf(bend, 0.55 + 0.35 * maxf(0.0, -sin(p_climb_ph + (0.0 if right_e else PI))), clampf(p_climb, 0.0, 1.0))
+				bend = lerpf(bend, 0.45 + 0.35 * sin(t * 3.2 + 0.6), clampf(p_swim, 0.0, 1.0))
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				q = Quaternion(Vector3.RIGHT, -bend)
@@ -735,7 +855,10 @@ func animate(m, dt: float) -> void:
 				# the player's knees (v2): each bends as its leg swings forward (lifting the foot), stays nearly
 				# straight while it carries you, and both tuck up in the air
 				var lift_k := maxf(0.0, -cos(phase)) if tag == "shinL" else maxf(0.0, cos(phase))
-				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
+				var still := clampf(1.0 - p_swim - p_climb, 0.0, 1.0)   # swimming or on a ladder, the knees have their own work
+				var rung_k := maxf(0.0, sin(p_climb_ph + (0.0 if tag == "shinL" else PI)))
+				q = Quaternion(Vector3.RIGHT, (walk * (0.08 + 0.85 * lift_k) + _air * 0.45) * still + 1.0 * p_crouch + 0.5 * p_ride + 1.1 * p_grab \
+					+ (0.2 + 0.25 * sin(t * 7.0 + (0.6 if tag == "shinL" else 0.6 + PI))) * p_swim + (0.25 + 0.9 * rung_k) * p_climb)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 - strike * 0.45 + sin(t * 16.0) * 0.55))
@@ -748,6 +871,26 @@ func animate(m, dt: float) -> void:
 					var rear := strike * 1.2 if li <= 1 else 0.0   # the front pair rears up for the bite
 					if li <= 1: lp *= 1.0 - strike
 					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3 + rear))
+		if p_lean > 0.0001 and (tag == "head" or tag == "armL" or tag == "armR"):
+			# the head and arms don't hang off the chest, so they move forward and down with its lean
+			var reach := 0.66 if tag == "head" else 0.6
+			off.z += sin(p_lean) * reach
+			off.y -= (1.0 - cos(p_lean)) * reach
+		if tag == "head" and p_eat > 0.001:
+			q = q * Quaternion(Vector3.RIGHT, sin(t * 14.0) * 0.07 * p_eat)   # chewing
+		if rc > 0.001:
+			# the flinch: the head snaps back, the chest jerks back, the arms come up
+			match tag:
+				"head":
+					q = q * Quaternion(Vector3.RIGHT, -0.4 * rc)
+				"torso":
+					q = q * Quaternion(Vector3.RIGHT, -0.18 * rc)
+					off.z -= 0.03 * rc
+				"body":
+					off.z -= 0.06 * rc
+					off.y += 0.02 * rc
+				"armL", "armR":
+					q = Quaternion(Vector3.RIGHT, -0.3 * rc) * q
 		if kind == "knight" and tag != "A" and tag != "B":
 			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
 			# arms move down and forward with the leaning chest

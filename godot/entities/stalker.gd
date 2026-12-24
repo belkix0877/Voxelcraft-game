@@ -13,7 +13,11 @@ const READY := 0.4          # and at least this long after that before it can st
 
 const FEATHERS := [Color(0.27, 0.37, 0.46), Color(0.16, 0.22, 0.31), Color(0.42, 0.5, 0.56), Color(0.73, 0.67, 0.54)]
 
+const CLATTER_GAP := 9.0    # it doesn't clatter at you again sooner than this
+
 var gust := 0.0             # seconds left of FLY + UNFOLD (0: it's standing there like anyone)
+var _was_chasing := false
+var _clatter_cd := 0.0
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super(t, d, w, m)
@@ -25,6 +29,12 @@ func tick(dt: float, c: Ctx) -> void:
 	if dead > 0.0:
 		gust = 0.0
 		return
+	# it has seen you: the mantle goes up (stalker_moves.gd) and the beak clatters, before it comes
+	_clatter_cd = maxf(0.0, _clatter_cd - dt)
+	if chasing and not _was_chasing and _clatter_cd <= 0.0:
+		_clatter_cd = CLATTER_GAP
+		manager.tell("stalker_clatter", body.pos + Vector3(0, head_y, 0))
+	_was_chasing = chasing
 	if gust > 0.0 or not c.can_target:
 		return
 	var dist := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z).length()

@@ -1624,6 +1624,176 @@ FARM_MODELS.stalker = [
   ...heronLeg('L', 0.11), ...heronLeg('R', -0.11),
 ];
 
+// ── the ember imp (Dec 24): a little furnace on wings. A burnt, cracked crust around a real fire, which shows between its
+// ribs, behind its teeth and along the torn edges of its wings; a flame for a tail tip. ImpMoves in Godot strings its loose
+// parts together. The bright texels glow (self_glow), and go out when it dies.
+const CINDER = (() => {
+  const { vn3, mapAt } = FARM;
+  const CRUST = [74, 58, 54], CHAR = [38, 31, 33], RUST = [128, 58, 38], HOT = [255, 214, 112], FIRE = [255, 144, 44], EMBER = [214, 74, 24];
+  const lit = (f, y) => f === 2 ? 1.12 : f === 3 ? 0.62 : 0.8 + 0.3 * clamp((y - 0.25) / 0.7, 0, 1);
+  // cooled crust: ash-dark plates, rust where it's thin, and hairline cracks with the fire behind them
+  const crust = (f, at, px, py, open = 0.045) => {
+    // a crack runs where the plate next door (one texel on) is another one, so it's never wider than a line
+    const plate = (x, y, z) => vn3(x, y, z, 0.12, 902) > 0.5, here = plate(at[0], at[1], at[2]), T = 1 / 32, a = Math.abs(vn3(at[0], at[1], at[2], 0.12, 902) - 0.5);
+    const next = plate(at[0] + (f > 1 ? T : 0), at[1], at[2] + (f < 2 ? T : 0)) !== here || plate(at[0], at[1] - (f === 2 || f === 3 ? 0 : T), at[2] + (f === 2 || f === 3 ? T : 0)) !== here;
+    if (open > 0 && here && next && vn3(at[0], at[1], at[2], 0.2, 901) > 0.62 - open * 4) return mix3(FIRE, EMBER, hash3(px, py, f, 903));
+    let c = mix3(CHAR, CRUST, clamp(vn3(at[0], at[1], at[2], 0.07, 904) * 1.6 - 0.3, 0, 1));
+    c = mix3(c, RUST, clamp(1 - a / 0.16, 0, 1) * 0.55);
+    return k3(c, lit(f, at[1]) * (0.9 + hash3(px, py, f, 905) * 0.18));
+  };
+  const fire = (t, px, py, f) => t < 0.5 ? mix3(HOT, FIRE, t * 2 + (hash3(px, py, f, 910) - 0.5) * 0.3) : mix3(FIRE, EMBER, (t - 0.5) * 2 + (hash3(px, py, f, 911) - 0.5) * 0.3);
+  const FACE = ['kccccccccck', 'cddcccccddc', 'dhhhdcdhhhd', 'dfhehdhehfd', 'cdffdcdffdc', 'ccccckccccc', 'chhhhhhhhhc', 'ctftftftftc'];
+  return {
+    crust,
+    // the grate: a breastbone, ribs, and gaps the fire shows through
+    ribs: (f, at, px, py, W, H) => {
+      if (f === 2 || f === 3) return crust(f, at, px, py);
+      const edge = px === 0 || px === W - 1, mid = f === 4 && Math.abs(px - (W - 1) / 2) < 1, rib = (py + (f === 4 && Math.abs(px - (W - 1) / 2) > 2 ? 1 : 0)) % 2 === 0;
+      if (f !== 5 && py > 1 && py < H - 1 && !edge && !mid && !rib) return HOLE;
+      return k3(crust(f, at, px, py, 0.02), mid || !rib ? 1 : 1.12);
+    },
+    core: (f, at, px, py, W, H, n) => fire(clamp(Math.hypot((f < 2 ? n[2] : n[0]) - 0.5, n[1] - 0.42) * 1.5, 0, 1), px, py, f),
+    skull: (f, at, px, py, W, H) => {
+      if (f !== 4) return crust(f, at, px, py, 0.03);
+      const ch = mapAt(FACE, px, py, W, H);
+      return ch === 'h' ? HOT : ch === 'f' ? FIRE : ch === 'e' ? [48, 20, 14] : ch === 'k' || ch === 'd' ? k3(CHAR, 0.85) : ch === 't' ? k3(CHAR, 1.25) : k3(crust(f, at, px, py, 0.0), 1.1);
+    },
+    jaw: (f, at, px, py, W, H, n) => f === 2 ? mix3(HOT, FIRE, n[2]) : f === 4 && py === 0 && px % 2 === 0 && px > 0 && px < W - 1 ? FIRE : k3(CHAR, f === 3 ? 0.7 : 1.1),
+    // big bat's ears, thin enough for the glow to come through
+    ear: (f, at, px, py, W, H, n) => {
+      const taper = Math.abs(n[0] - 0.5) > 0.5 * (1.1 - n[1] * 0.85); if (f > 3 && taper) return HOLE; if (f < 4 && n[1] > 0.5) return HOLE;
+      return f === 4 && Math.abs(n[0] - 0.5) < 0.28 * (1.1 - n[1]) ? mix3(EMBER, RUST, n[1]) : k3(CRUST, 0.75 + n[1] * 0.25);
+    },
+    // a spike of cooled slag
+    slag: (f, at, px, py, W, H, n) => k3(mix3(CHAR, CRUST, n[1]), f === 2 ? 1.2 : 0.95),
+    arm: (f, at, px, py) => crust(f, at, px, py, 0.02),
+    claw: (f, at, px, py, W, H, n) => px % 2 && f !== 2 && n[1] < 0.6 ? HOLE : mix3([150, 128, 108], CHAR, clamp(n[1] * 1.3, 0, 1)),
+    // a wing's leather between dark fingers: scalloped and torn along the bottom, the edge still smouldering
+    wing: (outer) => (f, at, px, py, W, H, n) => {
+      if (f < 4) return f === 2 ? k3(CHAR, 1.1) : HOLE;
+      const u = outer ? n[0] : n[0], span = f === 5 ? 1 - n[0] : n[0], finger = Math.abs(((span * (outer ? 2 : 2) + 0.02) % 1) - 0.0);
+      const x = px / Math.max(1, W - 1), k = (x * 2) % 1, dip = Math.sin(k * Math.PI) * 0.3 + (hash3(px, 4, 0, 920) > 0.75 ? 0.12 : 0), low = (outer ? 0.12 : 0.02) + dip + (outer ? (at[0] < 0 ? -at[0] - 0.4 : at[0] - 0.4) * 0.5 : 0);
+      if (n[1] < low) return HOLE;
+      if (hash3(px >> 1, py >> 1, outer ? 5 : 6, 921) > 0.965) return HOLE;
+      if (py === 0) return k3(CHAR, 1.25);
+      if (n[1] < low + 1.6 / H) return hash3(px, py, 0, 922) > 0.3 ? mix3(FIRE, EMBER, hash3(px, py, 0, 923)) : k3(CHAR, 0.9);
+      if (k < 1.2 / W * 2 && py > 0) return k3(CHAR, 1.05);
+      return k3(mix3([104, 42, 34], [150, 62, 40], clamp(vn3(at[0], at[1], 0, 0.09, 924) * 1.4 - 0.2, 0, 1)), 0.75 + 0.35 * (1 - n[1]));
+    },
+    foot: (f, at, px, py, W, H, n) => n[2] > 0.7 && (f !== 4 || px % 2 === 0) ? [146, 124, 104] : k3(CHAR, f === 2 ? 1.2 : 0.95),
+    flame: (f, at, px, py, W, H, n) => {
+      if (f === 3) return FIRE; if (f === 2) return HOLE;
+      const off = Math.abs(px / Math.max(1, W - 1) - 0.5) * 2;
+      return n[1] > 1.02 - off * 0.62 - (hash3(px, 2, f, 930) - 0.5) * 0.25 || (n[1] < 0.12 && off > 0.8) ? HOLE : fire(clamp(n[1] * 1.1, 0, 1), px, py, f);
+    },
+  };
+})();
+FARM_MODELS.imp_v2 = [
+  { pivot: [0, 0.42, 0], tag: 'torso', boxes: [[-0.145, -0.1, -0.1, 0.145, 0.21, 0.1, CINDER.ribs], [-0.11, -0.06, -0.07, 0.11, 0.17, 0.07, CINDER.core], [-0.1, -0.17, -0.075, 0.1, -0.1, 0.075, CINDER.crust], [-0.17, 0.13, -0.11, 0.17, 0.225, 0.085, CINDER.crust]] },
+  { pivot: [0, 0.64, 0.02], tag: 'head', boxes: [[-0.17, 0.02, -0.12, 0.17, 0.25, 0.14, CINDER.skull], [-0.035, 0.25, -0.02, 0.035, 0.31, 0.07, CINDER.slag], [-0.03, 0.25, -0.11, 0.03, 0.29, -0.04, CINDER.slag], [-0.1, 0.25, 0.0, -0.05, 0.28, 0.05, CINDER.slag], [0.05, 0.25, 0.0, 0.1, 0.28, 0.05, CINDER.slag]] },
+  { pivot: [0, 0.665, 0.0], tag: 'jaw', boxes: [[-0.13, -0.05, -0.02, 0.13, 0.0, 0.135, CINDER.jaw]] },
+  { pivot: [0.14, 0.82, -0.02], tag: 'earL', boxes: [[-0.05, 0, -0.012, 0.13, 0.27, 0.012, CINDER.ear]] },
+  { pivot: [-0.14, 0.82, -0.02], tag: 'earR', boxes: [[-0.13, 0, -0.012, 0.05, 0.27, 0.012, CINDER.ear]] },
+  { pivot: [0.17, 0.6, 0.02], tag: 'armL', boxes: [[-0.03, -0.17, -0.035, 0.035, 0.03, 0.035, CINDER.arm]] },
+  { pivot: [0.172, 0.44, 0.02], tag: 'foreL', boxes: [[-0.035, -0.13, -0.04, 0.04, 0.02, 0.04, CINDER.arm], [-0.045, -0.21, -0.03, 0.05, -0.12, 0.045, CINDER.claw]] },
+  { pivot: [-0.17, 0.6, 0.02], tag: 'armR', boxes: [[-0.035, -0.17, -0.035, 0.03, 0.03, 0.035, CINDER.arm]] },
+  { pivot: [-0.172, 0.44, 0.02], tag: 'foreR', boxes: [[-0.04, -0.13, -0.04, 0.035, 0.02, 0.04, CINDER.arm], [-0.05, -0.21, -0.03, 0.045, -0.12, 0.045, CINDER.claw]] },
+  { pivot: [0.07, 0.28, 0], tag: 'legL', boxes: [[-0.035, -0.17, -0.035, 0.035, 0.02, 0.035, CINDER.arm], [-0.04, -0.21, -0.03, 0.04, -0.165, 0.085, CINDER.foot]] },
+  { pivot: [-0.07, 0.28, 0], tag: 'legR', boxes: [[-0.035, -0.17, -0.035, 0.035, 0.02, 0.035, CINDER.arm], [-0.04, -0.21, -0.03, 0.04, -0.165, 0.085, CINDER.foot]] },
+  { pivot: [0, 0.29, -0.07], tag: 'tailA', boxes: [[-0.028, -0.028, -0.2, 0.028, 0.028, 0.02, CINDER.arm]] },
+  { pivot: [0, 0.29, -0.26], tag: 'tailB', boxes: [[-0.02, -0.02, -0.19, 0.02, 0.02, 0.01, CINDER.arm]] },
+  { pivot: [0, 0.28, -0.45], tag: 'flame', boxes: [[-0.07, -0.04, -0.012, 0.07, 0.2, 0.012, CINDER.flame], [-0.012, -0.04, -0.07, 0.012, 0.2, 0.07, CINDER.flame]] },
+  { pivot: [0.08, 0.61, -0.11], tag: 'wingL', boxes: [[0, -0.26, -0.01, 0.32, 0.04, 0.01, CINDER.wing(false)], [0, 0.01, -0.02, 0.32, 0.045, 0.02, CINDER.slag]] },
+  { pivot: [0.4, 0.61, -0.11], tag: 'tipL', boxes: [[0, -0.28, -0.009, 0.36, 0.04, 0.009, CINDER.wing(true)], [0, 0.01, -0.016, 0.3, 0.04, 0.016, CINDER.slag]] },
+  { pivot: [-0.08, 0.61, -0.11], tag: 'wingR', boxes: [[-0.32, -0.26, -0.01, 0, 0.04, 0.01, CINDER.wing(false)], [-0.32, 0.01, -0.02, 0, 0.045, 0.02, CINDER.slag]] },
+  { pivot: [-0.4, 0.61, -0.11], tag: 'tipR', boxes: [[-0.36, -0.28, -0.009, 0, 0.04, 0.009, CINDER.wing(true)], [-0.3, 0.01, -0.016, 0, 0.04, 0.016, CINDER.slag]] },
+];
+
+// ── the bog slime (Dec 24): a lump of the marsh that got up. Bottle-green jelly round an amber light, dark with silt at the
+// bottom, with what it has swallowed showing in it, a cap of living moss with cattails, and two marsh lights adrift inside
+// for eyes. Its whole top tips back to bite, and its light shows. SlimeMoves in Godot strings its loose parts together.
+// The bright texels glow (self_glow).
+const BOG = (() => {
+  const { vn3 } = FARM;
+  const SILT = [38, 44, 34], DEEP = [44, 82, 66], GLASS = [74, 124, 86], GOLD = [184, 158, 72], HEART = [236, 190, 84], BONE = [204, 208, 168];
+  const MOSS = [84, 112, 44], FERN = [118, 142, 58], LOAM = [58, 74, 34];
+  // what it swallowed: a fish, a boot and a key
+  const FISH = ['.........b.', '..b.b.b.bb.', '.bobbbbbbb.', '..b.b.b.bb.', '.........b.'];
+  const BOOT = ['.ddd...', '.ddd...', '.dhd...', '.ddddd.', '.ddddhd', '.bbbbbb'];
+  const KEY = ['.bb......', 'b..b.....', 'b..bbbbbb', '.bb...b.b'];
+  // jelly: the light in its middle fades out to green glass, darker toward the edges and the silt. Smooth: no grain,
+  // only a few bubbles, a pale rim where the light catches the top, and a glint
+  const jelly = (f, at, px, py, W, H) => {
+    if (f === 3) return k3(DEEP, 0.6);
+    const side = f < 2 ? at[2] : at[0], d = Math.hypot(side * 0.9, (at[1] - 0.34) * 1.1) + (vn3(at[0], at[1], at[2], 0.16, 951) - 0.5) * 0.12;
+    let c = f === 2 ? mix3(GLASS, DEEP, clamp(Math.hypot(at[0], at[2]) * 1.6 - 0.2, 0, 1)) : d < 0.24 ? mix3(GOLD, GLASS, clamp(d / 0.24, 0, 1)) : mix3(GLASS, DEEP, clamp((d - 0.24) / 0.22, 0, 1));
+    c = mix3(c, SILT, clamp(0.8 - at[1] / 0.13 + (vn3(at[0], at[1], at[2], 0.07, 952) - 0.5) * 0.8, 0, 0.8));
+    if (hash3(px, py, f, 953) > 0.985) c = mix3(c, [168, 204, 150], 0.7);
+    return k3(c, (f === 2 ? 1.18 : 1) * (0.985 + hash3(px, py, f, 954) * 0.03));
+  };
+  const swallowed = (rows, x0, y0, px, py, c) => {
+    const x = px - x0, y = py - y0;
+    if (x < 0 || y < 0 || x >= rows[0].length || y >= rows.length) return c;
+    const ch = rows[y][x];
+    return ch === 'b' ? mix3(BONE, c, 0.42) : ch === 'o' ? k3(c, 0.4) : ch === 'd' ? mix3([46, 38, 30], c, 0.3) : ch === 'h' ? mix3([112, 88, 56], c, 0.35) : c;
+  };
+  const rim = (c, on) => on ? mix3(c, [164, 204, 146], 0.45) : c;
+  return {
+    foot: (f, at, px, py, W, H) => jelly(f, at, px, py, W, H),
+    // `gulp`: the belly's broad box, which has the gullet on top and the swallowed things on its sides
+    belly: (gulp) => (f, at, px, py, W, H, n) => {
+      if (f === 2) {                                            // seen when the top tips back: a dark throat and the light down in it
+        const r = Math.hypot(at[0], at[2]) / 0.4;
+        return r > 0.95 ? k3(GLASS, 1.15) : r < 0.42 ? mix3([255, 226, 130], HEART, clamp(r / 0.42, 0, 1)) : mix3(HEART, [22, 34, 30], clamp((r - 0.42) / 0.24 + (hash3(px, py, f, 955) - 0.5) * 0.25, 0, 1));
+      }
+      let c = jelly(f, at, px, py, W, H);
+      if (f === 0 && !gulp) c = swallowed(FISH, Math.round(W / 2) - 6, 2, px, py, c);
+      if (f === 1 && !gulp) c = swallowed(BOOT, Math.round(W / 2) - 3, 2, px, py, c);
+      if (f === 5 && gulp) c = swallowed(KEY, Math.round(W / 2) - 4, 3, px, py, c);
+      return c;
+    },
+    crown: (f, at, px, py, W, H, n) => {
+      if (f === 3) return mix3([120, 116, 60], [22, 34, 30], clamp(Math.hypot(n[0] - 0.5, n[2] - 0.5) * 2.4, 0, 1));
+      if (f === 2) return jelly(f, at, px, py, W, H);
+      return py === H - 1 ? k3(DEEP, 0.62) : rim(jelly(f, at, px, py, W, H), py === 0 && hash3(px >> 1, f, 0, 958) > 0.3);
+    },
+    // the lip: it sags over the belly in drips of different lengths
+    lip: (f, at, px, py, W, H, n) => f === 2 || f === 3 ? HOLE : n[1] < 1 - [0.35, 0.9, 0.55, 0.2, 0.75, 1, 0.4, 0.15][(px + f * 3) % 8 >> 0] * (0.5 + 0.5 * hash3(px >> 1, f, 0, 956)) ? HOLE : k3(jelly(f, at, px, py, W, H), 1.12),
+    string: (f, at, px, py) => f === 2 || f === 3 ? GLASS : mix3([150, 176, 104], GLASS, hash3(px, py >> 2, f, 957) * 0.8),
+    // living moss, hanging over the edge in uneven drips
+    moss: (f, at, px, py, W, H, n) => {
+      const c = mix3(mix3(MOSS, LOAM, clamp(vn3(at[0], at[1], at[2], 0.09, 960) * 1.5 - 0.35, 0, 1)), FERN, hash3(px, py, f, 961) > 0.72 ? 0.75 : 0);
+      if (f === 2) return hash3(px, py, f, 962) > 0.975 ? [186, 74, 84] : k3(c, 1.08);          // here and there a cranberry
+      if (f === 3) return k3(LOAM, 0.7);
+      if (n[1] < 0.72 - hash3(px >> 1, f, 0, 963) * 0.75) return HOLE;
+      return k3(c, 0.72 + n[1] * 0.3);
+    },
+    reed: (f, at, px, py, W, H, n) => k3(mix3([92, 104, 48], [150, 146, 78], n[1]), f < 2 ? 0.85 : 1),
+    tail: (f, at, px, py, W, H, n) => k3([104, 62, 34], (f === 2 ? 1.2 : f < 2 ? 0.82 : 0.98) * (0.92 + hash3(px, py, f, 966) * 0.16)),
+    leaf: (f, at, px, py, W, H, n) => f < 4 ? HOLE : Math.abs(n[0] - 0.5) > 0.62 - n[1] * 0.6 ? HOLE : k3(mix3([74, 98, 42], [138, 144, 66], n[1]), 0.95),
+    // a marsh light: round, brightest in the middle, with a dark speck that looks at you
+    light: (big) => (f, at, px, py, W, H, n) => {
+      if (f !== 4) return HOLE;
+      const cx = px === 0 || px === W - 1, cy = py === 0 || py === H - 1;
+      if (cx && cy) return big ? HOLE : [176, 200, 104];
+      const pupil = big ? Math.abs(px - (W - 1) / 2) < 1 && Math.abs(py - (H - 1) / 2) < 1 : px === (W >> 1) && py === (H >> 1);
+      return pupil ? [32, 46, 34] : cx || cy ? [206, 226, 122] : [244, 252, 184];
+    },
+  };
+})();
+const bogTier = (a, b, y0, y1, z, p, q = p) => [[-a, y0, z - b, a, y1, z + b, p], [-b, y0, z - a, b, y1 - 0.004, z + a, q]];          // two boxes crossed: a block with its corners taken off
+FARM_MODELS.slime_v2 = [
+  { pivot: [0, 0, 0], tag: 'foot', boxes: bogTier(0.44, 0.35, 0, 0.13, 0, BOG.foot) },
+  { pivot: [0, 0.12, 0], tag: 'belly', boxes: bogTier(0.47, 0.37, 0, 0.32, 0, BOG.belly(false), BOG.belly(true)) },
+  { pivot: [0, 0.44, -0.3], tag: 'crown', boxes: [...bogTier(0.43, 0.34, 0, 0.22, 0.3, BOG.crown), [-0.31, 0.22, -0.01, 0.31, 0.32, 0.61, BOG.crown], [-0.345, -0.13, -0.045, 0.345, 0.03, 0.74, BOG.lip], [-0.44, -0.11, -0.03, 0.44, 0.03, 0.63, BOG.lip]] },
+  { pivot: [0, 0.44, 0.33], tag: 'strings', boxes: [[-0.25, 0, -0.02, -0.19, 1, 0.02, BOG.string], [-0.06, 0, -0.05, -0.03, 1, -0.02, BOG.string], [0.1, 0, -0.03, 0.15, 1, 0.01, BOG.string], [0.24, 0, -0.012, 0.27, 1, 0.012, BOG.string]] },
+  { pivot: [0.15, 0.575, 0.435], tag: 'eyeL', boxes: [[-0.0625, -0.0625, -0.03, 0.0625, 0.0625, 0.012, BOG.light(true)]] },
+  { pivot: [-0.155, 0.56, 0.435], tag: 'eyeR', boxes: [[-0.047, -0.047, -0.03, 0.047, 0.047, 0.012, BOG.light(false)]] },
+  { pivot: [0, 0.76, -0.02], tag: 'moss', boxes: [[-0.33, -0.13, -0.31, 0.33, 0.03, 0.35, BOG.moss], [-0.2, 0.03, -0.22, 0.16, 0.08, 0.14, BOG.moss]] },
+  { pivot: [-0.1, 0.82, -0.12], tag: 'reedA', boxes: [[-0.014, 0, -0.014, 0.014, 0.42, 0.014, BOG.reed], [-0.035, 0.22, -0.035, 0.035, 0.38, 0.035, BOG.tail], [-0.02, 0, 0.02, 0.1, 0.3, 0.022, BOG.leaf]] },
+  { pivot: [0.05, 0.82, -0.17], tag: 'reedB', boxes: [[-0.012, 0, -0.012, 0.012, 0.29, 0.012, BOG.reed], [-0.03, 0.13, -0.03, 0.03, 0.26, 0.03, BOG.tail], [-0.11, 0, -0.022, 0.01, 0.24, -0.02, BOG.leaf]] },
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)

@@ -24,6 +24,8 @@ OGA = "https://opengameart.org"
 PACKS = {
     "pig-sfx-pack": ("Pig SFX Pack", "Vinrax", "CC-BY 3.0"),
     "sci-fi-aliens-and-cows-pack": ("Sci-Fi Aliens and Cows Pack", "qubodup", "CC0"),
+    "crow": ("Crow", "fvcalderan", "CC0"),
+    "crow-caw": ("Crow caw", "zeroisnotnull", "CC0"),
     "yak-imitation": ("Yak Imitation", "AntumDeluge", "CC0"),
     "insect-or-alien-scream-short": ("Insect or alien scream (short)", "qubodup", "CC0"),
     "sheep-baa": ("Sheep Baa", "AntumDeluge", "CC0"),
@@ -89,8 +91,14 @@ RECIPES = [
     {"out": "imp", "ref": -10.4, "src": [("tiny-vicious-creature", "*.ogg", "split")], "dur": (0.18, 1.0), "n": 6, "hp": 150},
     {"out": "imp_hurt", "ref": -12.0, "src": [("80-cc0-rpg-sfx", "creature_hurt_0*.ogg", "whole")], "n": 3, "rate": [1.25], "hp": 150},
     {"out": "imp_death", "ref": -12.0, "src": [("80-cc0-rpg-sfx", "creature_die_0*.ogg", "whole")], "n": 2, "rate": [1.2], "hp": 150},
-    {"out": "stalker", "ref": -15.0, "src": [("80-cc0-creture-sfx-2", "weird_0*.ogg", "whole")], "dur": (0.2, 2.0), "n": 6, "hp": 60},
-    {"out": "stalker_death", "ref": -15.0, "src": [("monster-or-beast-sounds", "*/Dieing Beast.wav", "whole")], "n": 1, "dur": (0.2, 3.0), "hp": 60},
+    # the Void Wyrm's bolts (the first stalker's voice)
+    {"out": "void_bolt", "ref": -15.0, "src": [("80-cc0-creture-sfx-2", "weird_0*.ogg", "whole")], "dur": (0.2, 2.0), "n": 6, "hp": 60},
+    # the stalker, a storm heron: a crow's caw played slow is a heron's croak; its beak clatters when it sees you
+    {"out": "stalker", "ref": -15.0, "src": [("crow", "*.ogg", "whole"), ("crow-caw", "*.wav", "whole")], "rate": [0.56, 0.66], "n": 4, "hp": 90},
+    {"out": "stalker_attack", "ref": -15.0, "src": [("crow", "*.ogg", "whole"), ("crow-caw", "*.wav", "whole")], "rate": [0.86], "n": 2, "hp": 120},
+    {"out": "stalker_hurt", "ref": -15.0, "src": [("crow", "*.ogg", "whole")], "rate": [1.0, 1.12], "n": 2, "hp": 150},
+    {"out": "stalker_death", "ref": -15.0, "src": [("crow", "*.ogg", "whole")], "rate": [0.42], "n": 1, "hp": 60},
+    {"out": "stalker_clatter", "ref": -17.0, "src": [("bones-rattle", "*", "clatter")], "n": 3, "hp": 500, "press": 3},
     {"out": "roar", "ref": -16.0, "src": [("big-scary-troll-sounds", "troll-roars*.ogg", "split"),
                                           ("monster-or-beast-sounds", "*/Beast Growl*.wav", "whole"),
                                           ("monster-or-beast-sounds", "*/Demon Growl.wav", "whole")], "dur": (0.5, 3.0), "n": 7, "hp": 40},
@@ -267,6 +275,20 @@ def rattle(clicks, rng):
     return out[: t + int(0.15 * SR)]
 
 
+def clatter(clicks, rng):
+    # a big bird's beak: one dry knock, over and over, speeding up and dying away (a stork's greeting, a heron's threat)
+    c = clicks[rng.integers(len(clicks))]
+    c = c[: int(0.05 * SR)] * np.linspace(1, 0, min(len(c), int(0.05 * SR))) ** 2
+    k = int(rng.integers(11, 15))
+    out = np.zeros(int(1.6 * SR))
+    t = 0
+    for i in range(k):
+        g = rng.uniform(0.8, 1.0) * min(1.0, 0.5 + i * 0.15) * (1.0 if i < k - 5 else (k - i) / 6)
+        out[t:t + len(c)] += c * g
+        t += int((0.092 - 0.035 * min(1.0, i / 7)) * rng.uniform(0.94, 1.06) * SR)
+    return out[: t + int(0.05 * SR)]
+
+
 def encode(x, path):
     pcm = np.clip(x, -1, 1).astype(np.float32).tobytes()
     if path.endswith(".ogg"):
@@ -305,6 +327,16 @@ def candidates(cache, r, rng):
                     parts = [rattle(clicks, rng) for _ in range(r["n"])]
                     out += [(pack, p) for p in parts]
                     break
+                elif how == "clatter":
+                    # single hits, cut at their attack and brightened: played a third faster they're beak, not bone
+                    clicks = []
+                    for c in files_of(cache, pack, pattern):
+                        if c.lower().endswith((".ogg", ".wav", ".flac", ".mp3")):
+                            y = highpass(load(c, 1.35), r.get("hp", 0))
+                            top = int(np.argmax(np.abs(y)))
+                            clicks.append(y[max(0, top - 60): top + int(0.06 * SR)])
+                    out += [(pack, clatter(clicks, rng)) for _ in range(r["n"])]
+                    break
                 else:
                     a, dur = how
                     seg = x[int(a * SR): int((a + dur) * SR)]
@@ -315,7 +347,7 @@ def candidates(cache, r, rng):
                         parts = [seg]
                     parts = [trim(q) for q in parts]
                 for p in parts:
-                    if how in ("peaks", "rattle") or lo <= len(p) / SR <= hi:
+                    if how in ("peaks", "rattle", "clatter") or lo <= len(p) / SR <= hi:
                         out.append((pack, p))
     return out
 

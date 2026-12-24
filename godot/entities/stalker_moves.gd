@@ -57,7 +57,7 @@ func update(mm, m, dt: float) -> void:
 	sink = sink * sink * (3.0 - 2.0 * sink)
 	var alive := 1.0 - sink
 	var gust: float = m.gust if "gust" in m else 0.0
-	var hunting: bool = m.chasing and dead <= 0.0
+	var hunting: bool = m.get("chasing") == true and dead <= 0.0
 	if hunting and not _was_hunting:
 		_flare_t = 1.0
 	_was_hunting = hunting
@@ -97,7 +97,8 @@ func update(mm, m, dt: float) -> void:
 	_hang(NECK_A, Quaternion(Vector3.UP, mm.look * 0.15 * alive) * Quaternion(Vector3.RIGHT, na))
 	_hang(NECK_B, Quaternion(Vector3.UP, mm.look * 0.25 * alive) * Quaternion(Vector3.RIGHT, nb))
 	_hang(HEAD, Quaternion(Vector3.RIGHT, up) * Quaternion(Vector3.UP, mm.look * 0.6 * alive) * Quaternion(Vector3.RIGHT, 0.1 + mm.look_p * 0.8 * alive + strike * 0.12 + sink * 0.5))
-	_hang(JAW, Quaternion(Vector3.RIGHT, 0.02 + _flare * 0.35 * alive + (0.4 if a > 0.55 else 0.0) * strike + hurt * 0.4))
+	var clatter := absf(sin(t * 28.0)) * 0.22 - 0.2 if _flare_t > 0.0 and gust <= 0.0 else 0.0          # the beak knocks, as you hear it
+	_hang(JAW, Quaternion(Vector3.RIGHT, 0.02 + _flare * (0.35 + clatter) * alive + (0.4 if a > 0.55 else 0.0) * strike + hurt * 0.4))
 	_hang(CREST, Quaternion(Vector3.RIGHT, 0.12 + _flare * 0.75 + _hunt * 0.2 - absf(dart) * 0.4 + sin(t * 2.3) * 0.03))      # raised when it means it
 
 	# the mantle: hangs close, stirs in the wind of the heights, streams behind as it goes, and is thrown open

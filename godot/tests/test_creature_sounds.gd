@@ -420,6 +420,36 @@ func test_villagers_greet_and_thank() -> String:
 		if float(d.pitch) > 0.86: return "the smith's voice is pitched %.2f" % d.pitch
 	return ""
 
+## the stalker's beak clatters when it sees you: at once, as a warning, before any blow, and not over and over
+func test_stalker_clatters_when_it_sees_you() -> String:
+	_reset(0.0)
+	var s: Mob = mm.spawn("stalker", _at(0, 7))
+	if s == null: return "no stalker"
+	if not _run(4.0, func(): return s.chasing): return "it never saw you"
+	_run(DT * 2.0)
+	var told := _named("stalker_clatter")
+	if told.size() != 1: return "%d clatters as it saw you" % told.size()
+	if not told[0].has("tell"): return "the clatter isn't played as a warning"
+	if not damage.is_empty(): return "it struck before it clattered"
+	# lost and found again straight away: no second clatter; much later: another
+	s.chasing = false
+	s._was_chasing = false
+	_run(1.0)
+	if _named("stalker_clatter").size() != 1: return "it clattered again within %d s" % int(Stalker.CLATTER_GAP)
+	s._was_chasing = false
+	s._clatter_cd = 0.0
+	_run(DT * 2.0)
+	if _named("stalker_clatter").size() != 2: return "it never clatters a second time"
+	return ""
+
+## the Void Wyrm's bolts keep their own sound: not the bird's croak
+func test_void_bolts_are_not_the_stalker() -> String:
+	_reset()
+	var eye := player.eye_position()
+	Bolt.shoot(mm, "orb", eye + Vector3(6, 0, 0), eye, 12.0, 1.0)
+	if not _named("stalker").is_empty() or _named("void_bolt").size() != 1: return "a void bolt sounds like %s" % [heard.map(func(d): return d.name)]
+	return ""
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()

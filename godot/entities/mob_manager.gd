@@ -321,7 +321,7 @@ func kill(mob: Mob, drops: bool) -> void:
 				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
 					"pos": mob.drop_at() + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
-	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.45, 0.85, 0.35) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
+	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
 	# big slimes split into little ones
 	if mob.type == "slime" and mob.size > 1:
 		for i in 2 + randi() % 2:
