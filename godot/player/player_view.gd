@@ -84,8 +84,18 @@ class Proxy:
 	var hurt := 0.0
 	var burn := 0.0
 	var holding := false
+	var tool := ""         # the kind of tool in hand ("pickaxe", "axe", "shovel"…; "" for anything else), for its own swing
 	var aim := 0.0         # 0..1: raising a gun to aim, or drawing a bow (arms come up to the eye line)
 	var aim_pitch := 0.0   # where the eyes point (radians, + up), so the arms follow it while aiming
+	# what you're doing, for the model's poses: each eases 0..1 and back, so a pose blends in and out (_ease_moves)
+	var crouch := 0.0
+	var ride := 0.0        # on the skateboard
+	var grab := 0.0        # ...holding its edge in the air
+	var swim := 0.0
+	var climb := 0.0       # on a ladder
+	var climb_y := 0.0     # ...how far up it you've climbed (blocks), for hand over hand
+	var eat := 0.0         # food at the mouth
+	var fall := 0.0        # in the air (not swimming, flying or on a ladder)
 
 ## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie
 ## across the body at a low ready, muzzle forward, down and to the left; a pistol points ahead and down
@@ -333,6 +343,7 @@ func _refresh_held(force: bool) -> void:
 		_equip = 1.0
 	_held_id = id
 	_proxy.holding = id > 0
+	_proxy.tool = String(Data.items.get(id, {}).get("tool", {}).get("type", "")) if id > 0 else ""
 	if _tp_gun != null and not Guns.is_gun(interaction.held()):
 		_tp_gun.queue_free()
 		_tp_gun = null
@@ -597,7 +608,31 @@ func _pose_board() -> void:
 		basis = basis * Basis(Vector3.RIGHT, 0.3)   # grab
 	_board.global_transform = Transform3D(basis, player.view_pos() + Vector3(0, 0.02, 0))
 
+const MOVE_EASE := 10.0        # per second: a pose is nearly there in a quarter of a second
+func _ease_moves(dt: float) -> void:
+	var k := minf(1.0, dt * MOVE_EASE)
+	var riding := player.riding()
+	var wet := player.in_water and not player.on_ground and not riding
+	var climbing := player.on_ladder and not player.on_ground
+	var want := {
+		"crouch": player.sneaking and not riding and not climbing and not wet,
+		"ride": riding,
+		"grab": riding and not player.on_ground and player.board.get("cur") == null and Input.is_action_pressed("sneak"),
+		"swim": wet and not climbing,
+		"climb": climbing,
+		"eat": interaction != null and interaction.eating >= 0.0,
+		"fall": not player.on_ground and not wet and not climbing and not player.flying and not riding,
+	}
+	for f in want:
+		var now: float = _proxy.get(f)
+		var to := 1.0 if want[f] else 0.0
+		now += (to - now) * k
+		_proxy.set(f, to if absf(to - now) < 0.004 else now)
+	if climbing:
+		_proxy.climb_y += player.vel.y * dt
+
 func _pose_body(dt: float) -> void:
+	_ease_moves(dt)
 	var riding := player.riding()
 	var at := player.view_pos()   # drawn between physics ticks, with the camera (Player.view_pos)
 	_body_root.global_position = at + Vector3(0, 0.16 if riding else 0.0, 0)

@@ -246,7 +246,7 @@ func startle() -> void:
 ## hit by the player while wild: it burrows away (dig puff, gone)
 func burrow_away() -> void:
 	_puff(body.pos)
-	manager.sfx("dig_grass" if Audio.has_sound("dig_grass") else "pop", body.pos, 0.7)
+	manager.sfx("dig", body.pos, 0.9, {"mat": "grass"})
 	manager.remove(self)
 
 # ── the brain ──

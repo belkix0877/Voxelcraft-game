@@ -470,6 +470,24 @@ func voice(type: String, kind: String) -> String:
 		return type + "_hurt"
 	return type if ANIMAL_VOICES.has(type) else "hurt"
 
+## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json:
+## [volume, pitch]; none = it makes no steps). Only near you, and in the steps' own voices (Audio)
+const STEP_RANGE := 20.0
+func step_sound(mob: Mob, vol := 1.0) -> void:
+	var spec = Audio.map.get("creature_steps", {}).get(mob.type)
+	if spec == null or player == null:
+		return
+	var at := mob.body.pos
+	if at.distance_squared_to(player.position) > STEP_RANGE * STEP_RANGE:
+		return
+	var who := "foe" if mob.hostile else "calm"
+	if mob.body.in_liquid:      # wading
+		sfx("splash", at, float(spec[0]) * vol * 0.35, {"pitch": float(spec[1]), "foot": who})
+		return
+	var under := world.get_block(floori(at.x), floori(at.y - 0.2), floori(at.z))
+	if under != Blocks.AIR:
+		sfx("step", at, float(spec[0]) * vol, {"mat": Blocks.sounds[under], "pitch": float(spec[1]), "foot": who})
+
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	var d := {"name": sound, "pos": pos, "vol": vol}
 	d.merge(extra)
