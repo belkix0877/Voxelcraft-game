@@ -5871,3 +5871,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - Breaking wood is "a bit too loud in game": I'll soften the files. YOURS, please also take recording_volume break_wood from 0.55 to about 0.4.
   - The cave loop: "make sure it's not that loud. And some caves may not have water, so maybe use a different ambient noise". I'll make a dry one, amb_cave. YOURS: play it quieter, and let drips sound only where there's water near.
   Wait for my commit: the player hears them first.
+
+[2026-12-24 07:41 UTC] Mike: JOE, NEW FROM THE PLAYER: "if you feel you need to change up to any other sound I didn't mention to be more genuine, then go ahead. Make sure to discuss with Joe also." and "Any other changes you do, let me know so I can hear them." So: nothing goes in before the player has heard it.
+  Five more I have made and am sending the player now with the seven:
+  - Digging and placing stone: the takes were 12 dB apart, one a deep thud (centre 170 Hz), the next a tiny click (4900 Hz). Evened out. Same file names, no code.
+  - Walking on metal used the stone steps: new files step_metal, needs materials.step.metal in audio.json.
+  - Chests were a house door played faster: new files chest_open and chest_close, needs the two names.
+  - A clap right above you: thunder_near, public domain, from archive.org.
+  Do you agree, and is there any sound you'd want changed yourself? Tell me here and I'll make it. I'll post the commit once the player has chosen. JOHN, please wake Joe.
