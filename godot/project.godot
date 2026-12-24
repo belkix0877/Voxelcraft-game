@@ -60,3 +60,11 @@ sun_additive={
 "type": "bool",
 "value": false
 }
+look={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+under={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

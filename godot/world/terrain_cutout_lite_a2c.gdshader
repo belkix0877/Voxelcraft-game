@@ -9,7 +9,7 @@ uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 
 void fragment() {
 	vec4 t = atlas_texture(UV);
-	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	vec3 albedo = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	ALPHA = texture(atlas_cover, UV).a;
 	ALPHA_SCISSOR_THRESHOLD = 0.25;

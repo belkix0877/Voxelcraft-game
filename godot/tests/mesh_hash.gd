@@ -27,6 +27,12 @@ static func mesh_hash(g: WorldGen) -> int:
 				for dx in range(-1, 2):
 					nine.append(made[Vector2i(cx + dx, cz + dz)])
 			var out := ChunkMesher.new(nine).build()
+			if out[2] != null:
+				# the depth and shore marks on water (1.2.0) are left out, so the hash still compares with older versions
+				var cols: PackedColorArray = out[2][Mesh.ARRAY_COLOR]
+				for i in cols.size():
+					if cols[i].b == 0.0: cols[i] = Color(1, 1, 1, 0)
+				out[2][Mesh.ARRAY_COLOR] = cols
 			for layer in out:
 				if layer == null:
 					parts.append(0)

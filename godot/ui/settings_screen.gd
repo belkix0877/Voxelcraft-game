@@ -336,6 +336,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 		"Classic is the game's own colours. The others grade the picture (the menus and HUD stay as they are)")
 
 	_section(p, "Lighting & effects")
+	_option(p, "lighting", "Light and colour", [["natural", "Natural"], ["classic", "Classic"]], Callable(),
+		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is how 1.1.0 looked")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
 	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
 		"Softer shadow edges cost a little on weaker graphics")

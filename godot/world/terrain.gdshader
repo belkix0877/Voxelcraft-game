@@ -5,7 +5,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled, ambient_light_disable
 
 void fragment() {
 	vec4 t = solid_texture(UV);
-	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 

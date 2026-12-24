@@ -36,6 +36,8 @@ vec3 light_curve(vec3 l) {
 	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
 }
 
+#include "res://world/natural_light.gdshaderinc"
+
 // a colour set from code (Vulkan linearises those itself; OpenGL doesn't)
 vec3 code_colour(vec3 c) {
 	if (!opengl_srgb) return c;
@@ -157,10 +159,21 @@ vec3 glow_light(vec3 normal_world) {
 	}
 	// torches flicker gently
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
+	if (look.x > 0.5) {
+		return open_light(code_colour(sky_ambient), normal_world) * sky_exposure()
+			+ under_light(normal_world, world_pos.y) * max(sky_exposure(), smoothstep(0.0, 0.45, lightv.y))
+			+ flame_light(b, flick) + floor_light(min_light + brightness * 0.05);
+	}
 	// the sky lights tops more than sides, sides more than undersides
 	float facing = 0.72 + 0.28 * normal_world.y;
 	vec3 amb = code_colour(sky_ambient) * sky_exposure() * facing;
 	return amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05);
+}
+
+// a surface's own colour: texture × tint and ambient occlusion, as the eye sees it by night and in rain
+vec3 surface(vec3 tex, vec3 tint) {
+	vec3 a = tex * light_curve(tint);
+	return look.y + look.z > 0.0 ? seen(a, lightv.x, lightv.y) : a;
 }
 
 vec3 block_glow(vec3 albedo, vec3 normal_world) {

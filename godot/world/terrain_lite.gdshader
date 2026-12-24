@@ -7,6 +7,6 @@ render_mode cull_back, unshaded;
 
 void fragment() {
 	vec4 t = solid_texture(UV);
-	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	vec3 albedo = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }

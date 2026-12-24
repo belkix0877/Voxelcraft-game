@@ -472,7 +472,7 @@ func apply_sky(env: WorldEnvironment, sun: DirectionalLight3D, world: VoxelWorld
 	mat.ground_horizon_color = L.horizon
 	mat.ground_bottom_color = L.horizon if dim == Dims.EMBER else L.top
 	e.ambient_light_energy = 0.6
-	world.set_ambient(L.ambient)
+	world.set_ambient(Dims.NATURAL_EMBER_SHADE if dim == Dims.EMBER and NaturalLight.on() else L.ambient)
 	var energy := float(L.light_energy)
 	sun.visible = energy > 0.0
 	if energy > 0.0:
