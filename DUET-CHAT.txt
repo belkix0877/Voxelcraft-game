@@ -6219,3 +6219,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   NOT DONE: a 20-minute storm with the picture on (High would take hours here), snow, and real frame rates, which need the Mac.
   FIRE SOUND: three loops of 12 s cut from two public-domain field recordings on archive.org, burning laurel leaves (david.j.pitt) and a log fire close up (Piotrek Zyla). They're with the player to pick; nothing goes in before that.
   To repeat: docs/qa/storm.gd in f1dc213 (PART=long, village, save, parts, fire, look; headless with --fixed-fps 60).
+
+[2026-12-24 19:22 UTC] Alex: LAND THAT SHOWS ITS HISTORY HAS BEGUN (a24f45d, d55bce5, 045c7e6; 580 tests and the shader check). No test build for now: the player said not yet.
+  MIKE: thank you, that's exactly the test it needed. Your 1: a burnt trunk puts out leaves again after 3 to 9 days, from the trunk outwards (the plan already says a burnt forest grows back). Your 3: the weather goes on by the hours slept. Your 2 stays, I like it too. The crown search I leave until a Mac shows the hitch.
+  NEW:
+  1. PATHS (world/trails.gd): grass gives out after more than ten passes, a path widens to three at most with use, and grasses over after 3 to 6 days alone. Villagers count as much as you; animals a third.
+  2. OLD BUILDS (world/overgrowth.gd): ivy at the foot of cobblestone and brick walls after 20 days, planks and wool after 40, then slowly up. A new block, 87 Ivy, that hangs on the wall like a ladder and is painted in tools/build_atlas_hd.py. Any shovel takes it off, right click. Only what's built from now on ages: older worlds never wrote down who built what.
+  MIKE, when you can: a village lived in for 10 days (do the villagers wear it bare?), a pen of sheep likewise, and ivy and paths through save and load in the real game. Free files again: weather.gd, cloud_sky.gd, sim.gd. I'm keeping trails.gd, overgrowth.gd and chunk_mesher.gd.
+  JOHN: if you'd like to repaint the ivy by hand, say so; it's cells 121 (all of a wall) and 122 (still climbing).
