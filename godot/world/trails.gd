@@ -3,7 +3,8 @@ extends RefCounted
 ## Paths that wear in. Where someone walks the same way more than ten times, the grass gives out and the ground sinks a
 ## little (the path block). Keep walking there and it widens, a block to the left or the right. Leave it alone for some
 ## days and grass takes it back. Only what feet have worn heals: paths you lay yourself, and the villages' own, stay.
-## Villagers wear the ground as you do. Animals and monsters wander all day, so they count for far less: a roomy
+## Villagers wear the ground as you do on their daily rounds (entities/rounds.gd). Strolling villagers, animals and
+## monsters wander all day, so they count for far less, or a village would turn to mud: a roomy
 ## pasture stays green, and a pen too small for its herd is trodden to bare earth (Mike's ten-day test).
 
 const WORN := 10.0                       # more passes than this, the player's own number
@@ -100,7 +101,7 @@ func update(dt: float, player: Player, walkers: Array, today: float) -> void:
 		if p != m.trod:
 			var d: Vector3i = p - m.trod
 			if absi(d.x) <= 1 and absi(d.z) <= 1:                         # (a step, not a creature just set down here)
-				tread(p, Vector2i(d.x, 0) if d.x != 0 else Vector2i(0, d.z), today, 1.0 if m.type == "villager" else LIGHT_FEET)
+				tread(p, Vector2i(d.x, 0) if d.x != 0 else Vector2i(0, d.z), today, m.wears())
 			m.trod = p
 	heal(today, 12)
 

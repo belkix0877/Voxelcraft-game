@@ -51,6 +51,7 @@ var spot_t := 0.0                 # give up walking there after this
 var nod := 0.0                    # 1 → 0 through a nod
 var talking := 0.0                # eased: the free hand talks along
 var greet_cd := 0.0
+var rounds := Rounds.new()        # to the field or a neighbour and home again, always the same way
 var stood := 0.0                  # how long they've stood with you: up to PATIENCE, forgotten as you move apart
 
 func model_name() -> String:
@@ -87,14 +88,14 @@ func _start_work(world: VoxelWorld) -> void:
 	spot_t = 6.0 if spot == null else 4.0 + body.pos.distance_to(spot) * 1.8
 
 ## the nearest field for a farmer, the nearest wall for a builder; the others work where they stand
-func _find_spot(world: VoxelWorld):
+func _find_spot(world: VoxelWorld, from := body.pos):
 	if world == null or not (prof == "farmer" or prof == "builder"):
 		return null
 	var best = null
 	var best_d := INF
-	var x0 := floori(body.pos.x)
-	var y0 := floori(body.pos.y + 0.1)
-	var z0 := floori(body.pos.z)
+	var x0 := floori(from.x)
+	var y0 := floori(from.y + 0.1)
+	var z0 := floori(from.z)
 	# (every other column will do for a field, which is wider than that)
 	var reach := FIELD_RANGE if prof == "farmer" else SPOT_RANGE
 	var step := 2 if prof == "farmer" else 1
@@ -189,6 +190,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	talking = move_toward(talking, 1.0 if trading and panic <= 0.0 else 0.0, dt * 3.0)
 	if panic > 0.0:
 		work_t = 0.0
+		rounds.leave()
 		set_state(State.FLEE)
 		looking = false
 		if ai_t <= 0.0:
@@ -221,6 +223,12 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			target_yaw = atan2(-to.x, -to.z) + (randf() - 0.5) * 1.4
 	else:
 		stood = maxf(0.0, minf(stood, PATIENCE) - dt * 0.4)
+	if not _minds(dist) and village != "" and c.world != null:
+		if Game.gloom >= 0.45 or c.daylight < Rounds.DAYLIGHT:
+			rounds.leave()
+		elif rounds.step(self, c.world, dt):
+			_watch(c, to, dist)
+			return
 	if not _minds(dist) and _work(dt, dist):
 		_watch(c, to, dist)
 		return
@@ -250,6 +258,10 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			set_state(State.IDLE)
 		target_yaw = atan2(to.x, to.z)
 	_watch(c, to, dist)
+
+## on the line they always take they wear a path; strolling about, no more than a sheep does
+func wears() -> float:
+	return 1.0 if rounds.leg == Rounds.OUT or rounds.leg == Rounds.BACK else super.wears()
 
 ## you're right beside them, and they still have time for you
 func _minds(dist: float) -> bool:

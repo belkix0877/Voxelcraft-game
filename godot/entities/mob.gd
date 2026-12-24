@@ -394,6 +394,10 @@ func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			draw_t = 0.55
 			manager.tell("bow_draw", body.pos + Vector3(0, head_y, 0))   # you hear the string before the arrow
 
+## how much a step of theirs wears the ground, beside one of yours (world/trails.gd)
+func wears() -> float:
+	return Trails.LIGHT_FEET
+
 func _steer(dt: float) -> void:
 	var rate := 9.0 if chasing else (7.0 if state == State.FLEE else 4.5)
 	var d := wrapf(target_yaw - yaw, -PI, PI)

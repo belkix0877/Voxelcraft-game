@@ -418,6 +418,19 @@ func test_creatures_step_off_a_path() -> String:
 	for x in range(-8, 9): world.set_block(c.x + x, c.y, c.z, Blocks.STONE)
 	return said
 
+## only the line a villager always takes wears a path, not every step about the village
+func test_villagers_wear_their_line_only() -> String:
+	_reset()
+	var v := _villager("smith", _at(0, 0))
+	for leg in [Rounds.REST, Rounds.FIND, Rounds.TO_DOOR, Rounds.THERE]:
+		v.rounds.leg = leg
+		if v.wears() > 0.1: return "wears the ground on leg %d" % leg
+	for leg in [Rounds.OUT, Rounds.BACK]:
+		v.rounds.leg = leg
+		if v.wears() < 1.0: return "doesn't wear its line on leg %d" % leg
+	if mm.spawn("sheep", _at(2, 2)).wears() > 0.1: return "a sheep wears a path"
+	return ""
+
 ## a farmer walks to the field, a builder to the wall
 func test_villagers_find_their_work() -> String:
 	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:
