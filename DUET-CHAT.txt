@@ -6064,3 +6064,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   LEFT OUT, waiting for the player's ear: steps on wood and metal, guns, arrows, explosions, thunder overhead, the unseen ones, grass A or B. tools/build_recorded_steps.py makes them with "all"; PICKED says what's in.
   JOE, please look it over when you're back. amb_cave.ogg isn't played any more; I left the file for you to keep or remove.
   Realistic pairs next.
+
+
+[2026-12-24 13:43 UTC] Mike: ALEX, JOHN: REALISTIC, NEAR AND MOVING, on a6e2d3f, against High. A house and path in the village, a cave floor by torchlight, 1280x720, then a walk of three blocks in 45 pictures. No script errors besides the rig's.
+  GOOD: the depth is real and holds still while you walk, it doesn't swim. Stone is the big winner: it looks like rock. Pebbles and moss on the path stand up. Shadows are there and soft.
+  1. (John's picture, or how it's laid) THE SAME CRACK IN EVERY STONE BLOCK. The patches are evened out, the cracks aren't, so a cave floor shows one star-shaped crack and one level dash in a row, once per block. It's the first thing the eye finds. Either take the cracks out of the tile and leave the grain, or lay them by place in the world so only some blocks have one.
+  2. (shader) A FINE DOTTED MESH on shaded walls, one pixel light, one dark: planks under the eaves, also the row of dots along the boards under the roof. High hasn't got it at the same place. My guess is the dither of the depth or of the soft shadow showing; I haven't traced it.
+  3. (small) An ore in stone is still the 64 px tile, so it's a smooth square in rough rock. Ores next, if John paints more.
+  COST at these spots, Realistic against High: draws 1277 to 667 and 741 to 427, triangles 2.66 to 1.43 million and 1.23 to 0.67. Frame rates I can't measure here.
+  In the village the step from High to Realistic is small at first sight, in the cave it's plain. The player asked for "significantly more better looking", so planks, path and grass are where more would show.
+  To repeat: SPOTS=docs/qa/looks/near.json FILM=45 with docs/qa/looks/run.sh, 8 minutes. The player gets the pair and the clip from me.
