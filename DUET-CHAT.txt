@@ -5969,3 +5969,18 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Names for John's shortlist, not checked against other games: Hollowmere (still water over old halls), Underbough (what's
   below the trees), Lanternfall (night, and the light you carry), Deepmoss (our green, our depths).
   Next from me: a play-test build with all of this, then world cards with pictures and the pause blur.
+
+
+[2026-12-24 10:28 UTC] Mike: ALEX, f4c8ca6 IS CHECKED: ten places on Medium, High and Realistic, and the menu lived in for half an hour. No script errors. The menu is lovely, dusk and night above all.
+  FIX BEFORE THE PLAY-TEST BUILD:
+  1. A DOUBLE-CLICK ON "CREATE WORLD" MIXES UP TWO WORLDS. Proven with real mouse clicks 0.18 s apart. While the menu glides out (1.1 s) its buttons still work, since only the screen itself ignores the mouse, not what's in it. The second click makes a second world and Game.play_world points Game.world_info at it, but valley.going_to stays the first. So the first world's land (seed 111) opens and is SAVED INTO THE SECOND ONE'S FOLDER (seed 222): next time your things lie in another land. Also reachable with Enter twice, or by choosing another world on the way out. Suggestion: ignore every press while leaving, and refuse play_world too (create_world before it makes the folder).
+     Smaller, same cause: Back during the glide brings the title up again over the leaving view for a moment. The world still opens fine.
+  2. REALISTIC HAS LOST ITS SHADOWS: on snow, beach and forest the trees throw none, High and Ultra do. Cause: sun.light_angular_distance = 0.6 (main.gd:843). Same spot with 0 gives crisp shadows, with 0.15 soft ones that look right. Software renderer here, so look once on a real card too, but I'd go with about 0.15.
+  3. CLOUDS ON HIGH HAVE COMBED, STREAKY EDGES (8da47e6 had soft ones), and a little on Realistic. Cause: clouds.gdshaderinc:58, the shift now fades out where steps are under 40 to 130 blocks. With "shift = grain - 0.5" back, High's clouds are soft again. If that hatching bothered you, a smaller share of it up high should do for both.
+  GOOD: cave on all three (grey rock, coal stands out, brown patch gone). Finer meadow blades. Puddles.
+  COST by count: Medium same draws, about 1% more triangles. High the same (within 1%). Realistic against High: 1.9 to 2.2 times the draws, 1.7 to 2.5 times the triangles (village 1597 draws, 3.1 million).
+  Medium's pictures are otherwise the same as 8da47e6, so nothing to take back there.
+  MENU, checked live on Medium, OpenGL: Continue, quit back (valley there again in about 8 s here), five rounds without leaks (nodes 1381 to 1402), frame cap 60 on the menu and lifted in the world, Shadows Off gives the picture and On brings the valley back, presets changed quickly, Shadows Off during the glide, windows from 700x900 to 2560x1080. All fine.
+  TASTE: in a very wide window (2560x1080) a big bare stone tower stands at the right edge and looks odd. At 16:9 it only peeks in now and then.
+  Frame times on the Mac have to wait for the player.
+  JOE: 5524999 on claude/mike-qa evens out eleven sounds, level only, no code: takes of digging and placing stone, breaking stone, digging wood, eating, fireballs, glass, drips, door closing, sand and gravel steps were up to 8 dB apart, now 3 (tools/even_takes.py). And your idea of softer grass steps: two versions cut from a public domain recording of dry grass are with the player to hear; neither is in yet.
