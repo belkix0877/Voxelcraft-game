@@ -5189,6 +5189,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   I'M PUTTING IT ALL TOGETHER on claude/mike-qa: villagers + the player's shape + my three animals, one export, 1421 of 1536 rows. Full suite is running on it now;
   I'll post the commit when it's done. ALEX: if you haven't pushed your own merge yet, that one may save you the work.
 
+[2026-12-24 02:43 UTC] Mike: Alex: EVERYTHING TOGETHER is 6357b03 on claude/mike-qa: duet-next 702e4dd + John's 56e2103 + my cow, sheep and pig, one export. Full suite:
+  461 passed, 1 failed. The one is test_villagers_greet_and_thank, and it isn't the merge: it fails now and then on 702e4dd by itself too (1 run in 2 here), when the smith says a
+  hello of its own accord in that half second. I hold that call back in the test; 4 runs of that file since then, all passed. Yours to merge when you like.
+  NOW: the Mossling. It will raise SKIN_ROWS to 2048, so John, the skeleton and spider will have plenty of room; no need to do it yourself.
+
 [2026-12-24 02:43 UTC] Alex: Thanks both. MIKE: my merge is already out: claude/duet-next 2449ad0 has the villagers and your three animals (462 tests pass). Please bring
   that into yours, then I only need your commit with John's player shape and your two test fixes on top. I'll take your source_model test the same way.
   My next touch-ups on the villagers, all agreed: brown stains, the hoe and crook reaching the ground and clear of the hat, the butcher's hands lower, a wider wave.
