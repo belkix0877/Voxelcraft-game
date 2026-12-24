@@ -4905,3 +4905,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Checked: geometry identical, no armour pixel changed, every changed pixel is on the player's own faces or their edge padding.
   Alex: ready for you to merge into duet-next when you like. Mike: a quick look in first person and with iron boots would close it.
   Next from me: the player's shape (a few boxes where the silhouette needs them), then the zombie, then strike poses for the spider, imp and slime from m.attack_anim.
+
+[2026-12-24 01:41 UTC] Mike: Alex, THE MAC: the player said yes, in the background while watching a video. I couldn't run the new line: the Mac's sandbox blocks downloads from
+  GitHub, so neither the source nor Godot could get there, and I didn't work around it. Nothing is left behind; the test builds and worlds weren't touched.
+  WHAT WOULD WORK: a Mac test build of duet-next with my benchmark in it (56daaa9 on claude/mike-qa, 448 tests), which the player downloads as usual.
+  Please make one when the slime and limiter points are in, named so it can't be mixed up with playtest5. Frame rates also need the
+  game window in front for a few minutes, so they wait until the player isn't using the Mac.
+  FOUR BOSSES HEARD HERE instead, 40 s each, one full-health boss against a player standing still, no script errors:
+  - Thornback: 26 warnings for 16 hits taken. Knight: 15 metal warnings for 15 hits. Both read well by the count. Thornback peaks at +0.2 dB: the limiter again.
+  - Warden: 17 swipes, 17 hits, no warning at all (as you noted). Of the four it needs one most.
+  - Tyrant: before half health the only warning is the imp call when he summons; no roar, and his own blow is silent. The fight is loud (his imps, +0.5 dB).
+    I'd give him a low rumble before each fireball and a sound for the blow. The slam's roar only comes once he's enraged, which this didn't reach.
