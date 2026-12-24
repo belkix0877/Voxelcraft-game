@@ -1,8 +1,20 @@
-Voxelcraft 1.1.0
+Voxelcraft 1.2.0, early look
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is a separate build)
+-----------------------------------------------------------
+- A new you: bending elbows and knees, and redrawn skin, face, hair and clothes. A redrawn zombie too.
+- You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, and a skeleton's
+  bow being drawn. Only the nearest few, so herds and villages stay quiet.
+- Warnings before a blow stand out: they're a little louder, and footsteps hush while they play. The Mire Warden's
+  swipe and the Cinder Tyrant's fireballs have one now.
+- The spider rears up to bite, the imp thrusts its claws, the slime stretches at you.
+- Big fights no longer distort the sound.
+- Creatures no longer walk on the spot behind the pause menu.
+The creatures' voices are stand-ins for now; better ones are coming.
 
 NEW IN 1.1.0
 ------------

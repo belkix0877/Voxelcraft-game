@@ -719,6 +719,257 @@ Object.assign(P, {
 });
 const LATER_ARMOR = [5];   // Mireplate: painted after LATER_MODELS, last of all
 
+// ── the player, quality pass (Dec 24): hand-drawn pixel maps for the face and hair, shading baked in on every part ──
+// Same boxes as before, so nothing on the skin moves; only the player's own patches are painted anew. A map is read in
+// its own pixels when the face is the size it was drawn for, and stretched to fit otherwise.
+const PQ = (() => {
+  const mix = mix3, sk = C.skin, hair = C.hair;
+  const pal = {
+    s: sk, S: k3(sk, 0.86), c: mix(sk, [226, 118, 104], 0.22), n: k3(sk, 0.9), N: k3(sk, 0.78),
+    b: k3(hair, 0.95), W: [240, 238, 232], w: [214, 212, 206], I: mix(C.eyes, [120, 170, 220], 0.35), P: [22, 30, 44],
+    m: [156, 92, 80], M: [118, 62, 56], h: hair, H: k3(hair, 0.78), l: mix(hair, [168, 120, 78], 0.45), d: k3(hair, 0.62),
+  };
+  const map = (rows) => ({ rows, w: rows[0].length, h: rows.length });
+  const at = (m, px, py, W, H) => m.rows[Math.min(m.h - 1, Math.floor(py * m.h / H))][Math.min(m.w - 1, Math.floor(px * m.w / W))];
+  return {
+    pal, at,
+    // 14 x 14: brows, eyes with a pupil and a white, a two-tone nose, cheeks, lips and a shaded chin (the top rows sit under the hair)
+    face: map([
+      'hhhhhhhhhhhhhh',
+      'hhhhhhhhhhhhhh',
+      'hhhhhhhhhhhhhh',
+      'Hhhhhhhhhhhhhh',
+      'sHsssHsssHsssH',
+      'ssssssssssssss',
+      'ssbbbssssbbbss',
+      'sSWIWssssWIWSs',
+      'ssWPwssssWPwss',
+      'sssssssnssssss',
+      'scssssnNsssscs',
+      'ssssssssssssss',
+      'sssssmMMmsssss',
+      'SSSSSSSSSSSSSS',
+    ]),
+    // 15 x 11, the front of the hair box: a full crown, then a fringe swept to the character's right, open over the face
+    hairFront: map([
+      'hhhhhhhhhhhhhhh',
+      'hhhhhhhhhhhhhhh',
+      'hhhHhhhhhhhHhhh',
+      'HhhhhhhhhhhhhhH',
+      'HhhhHhhhh.hhh.H',
+      'Hhh..hH...h...H',
+      'HH....h.......H',
+      'H.............H',
+      'd.............d',
+      'd.............d',
+      '...............',
+    ]),
+  };
+})();
+// baked light: faces a touch brighter at the top, darker toward the bottom and underneath
+const pLit = (c, f, ny) => k3(c, f === 2 ? 1.05 : f === 3 ? 0.72 : 0.88 + 0.14 * ny);
+Object.assign(P, {
+  pHead(f, nx, ny, nz, px, py, W, H) {
+    const base = k3(C.skin, 0.96 + vn(px, py, 4, 61) * 0.06);
+    if (f === 4) { const ch = PQ.at(PQ.face, px, py, W, H); return ch === 's' ? pLit(base, f, ny) : PQ.pal[ch]; }
+    if (f === 0 || f === 1) {
+      // ears: a rim, a darker hollow and a lobe
+      const ex = Math.abs(nz - 0.5), ey = ny - 0.47;
+      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.74) : k3(C.skin, 0.88);   // hollow taller than wide
+      if (ny > 0.72) return k3(C.hair, 0.8 + hash3(px, py, f, 611) * 0.15);       // hair down the sides under the box
+    }
+    if (f === 5 && ny > 0.3) return k3(C.hair, 0.78 + hash3(px, py, f, 612) * 0.15);
+    return pLit(base, f, ny);
+  },
+  pHair(f, nx, ny, nz, px, py, W, H) {
+    // strands: each column its own shade, darker at the roots, a few light glints
+    const col = (f === 0 || f === 1) ? py * 7 + px * 3 : px;
+    const strand = 0.84 + ((col * 5 + (py >> 1)) % 4) * 0.05 + hash3(px, py, f, 62) * 0.06;
+    const glint = 1;
+    const c = k3(C.hair, strand * glint * (f === 2 ? 1.04 : 0.86 + 0.14 * ny));
+    if (f === 3) return HOLE;
+    if (f === 2) return c;
+    if (f === 4) { const ch = PQ.at(PQ.hairFront, px, py, W, H); return ch === '.' ? HOLE : (ch === 'h' ? c : PQ.pal[ch]); }
+    if (f === 5) return ny < 0.12 && (px % 3 === 1) ? HOLE : c;                         // ragged at the nape
+    // sides: down to the jaw at the back, open around the ear, a short sideburn in front
+    if (ny < 0.3) return nz < 0.18 ? c : HOLE;
+    if (ny < 0.62 && Math.abs(nz - 0.5) < 0.17) return HOLE;
+    return c;
+  },
+  pBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.pants, 0.8);
+    const edge = (f === 4 || f === 5) ? Math.min(nx, 1 - nx) : Math.min(nz, 1 - nz);
+    const ao = 0.9 + Math.min(0.1, edge * 0.5);                                            // darker toward the side edges
+    if (ny < 0.2 && ny > 0.09) { // the belt: tooled leather, stitched edges, a brass buckle in front and a pouch strap at the side
+      if (f === 4 && Math.abs(nx - 0.5) < 0.11) {
+        const inner = Math.abs(nx - 0.5) < 0.05 && Math.abs(ny - 0.145) < 0.025;
+        return inner ? k3(C.belt, 0.8) : k3(C.buckle, Math.abs(nx - 0.5) > 0.08 ? 0.82 : 1.06);
+      }
+      const stitch = (ny > 0.17 || ny < 0.11) && px % 2 === 0;
+      return k3(C.belt, (stitch ? 1.2 : 0.88) + hash3(px, py, f, 63) * 0.1);
+    }
+    if (ny <= 0.09) return k3(C.pants, 0.9 * ao);                                           // trousers above the legs
+    let c = k3(C.shirt, (0.9 + vn(px, py, 3, 64 + f) * 0.1) * ao * (0.92 + 0.1 * ny));
+    // folds: soft diagonal creases pulled toward the belt
+    if ((f === 4 || f === 5) && ny < 0.5 && ((px + Math.floor(py * 0.5)) % 7 === 0)) c = k3(c, 0.9);
+    if (ny > 0.2 && ny < 0.24) c = k3(c, 0.88);                                             // the shirt bunching over the belt
+    if (f === 4) {
+      if (Math.abs(nx - 0.5) < 0.035 && ny > 0.25) c = ny > 0.55 && (py % 3 === 0) ? k3(C.buckle, 0.7) : k3(C.shirtDark, 0.95); // placket, buttons
+      if (nx > 0.62 && nx < 0.86 && ny > 0.52 && ny < 0.7) {                               // a pocket on the left breast
+        c = (ny > 0.66 || nx < 0.64 || nx > 0.84) ? k3(C.shirtDark, 0.9) : k3(c, 0.97);
+      }
+    }
+    if (f === 5 && ny > 0.78 && ny < 0.81) c = k3(C.shirtDark, 0.9);                       // the yoke seam across the back
+    if ((f === 4 || f === 5) && (nx < 0.05 || nx > 0.95)) c = k3(C.shirtDark, 0.92);         // side seams
+    if (f === 2) c = k3(C.shirtDark, 1.02);
+    return c;
+  },
+  pScarf(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3 || f === 2) return HOLE;
+    // knit: alternating V stitches in rows, a darker stripe, and a fringe at the bottom of the hanging end
+    const knit = ((px + (py % 2)) % 2 === 0) ? 1.04 : 0.9;
+    const stripe = (py % 6 === 4) ? 0.78 : 1;
+    if (H > W * 2 && ny < 0.12) return px % 2 === 0 ? k3(C.scarf, 0.85) : HOLE;           // fringe on the tail
+    return k3(C.scarf, knit * stripe * (0.94 + hash3(px, py, f, 65) * 0.08) * (0.9 + 0.12 * ny));
+  },
+  pArm(f, nx, ny, nz, px, py, W, H) {
+    // ny over the whole arm: a rolled sleeve down to the elbow, a leather wrist strap, then the hand
+    if (f === 2) return C.shirtDark;
+    if (ny > 0.57) return k3(C.shirt, (0.9 + vn(px, py, 3, 66 + f) * 0.1) * (0.88 + 0.14 * (ny - 0.57) / 0.43));
+    if (ny > 0.49) return k3(C.shirt, ny > 0.53 ? 0.82 : 1.0);                              // the rolled cuff, two tones
+    const skin = k3(C.skin, 0.9 + 0.12 * ny * 2 + hash3(px, py, f, 67) * 0.04);
+    if (ny > 0.2 && ny < 0.27) return k3(C.belt, (py % 2 ? 0.9 : 1.05));                    // wrist strap
+    if (ny < 0.2) {
+      if (f === 3) return k3(C.skin, 0.75);
+      if ((f === 4 || f === 5) && ny < 0.07 && px % 2 === 1) return k3(C.skin, 0.9);          // between the fingers (soft, short)
+      if ((f === 4) && ny > 0.15) return k3(C.skin, 0.92);                                    // knuckles
+      return k3(C.skin, 0.93);
+    }
+    return skin;
+  },
+  pLeg(f, nx, ny, nz, px, py, W, H) {
+    // ny over the whole leg: trousers with a patched knee, boots with a turned-down cuff, laces and a sole
+    if (f === 3) return k3(C.boots, 0.55);
+    if (ny < 0.3) {
+      if (ny < 0.05) return k3(C.boots, 0.6);                                                 // sole
+      if (ny > 0.25) return k3(C.boots, 1.45 + hash3(px, py, f, 681) * 0.1);                  // the turned-down cuff
+      if (f === 4 && Math.abs(nx - 0.5) < 0.09 && ny > 0.1 && ny < 0.24 && py % 2 === 0) return [112, 92, 68];     // laces: a dark centred line of crosses
+      if (f === 4 && ny < 0.1) return k3(C.boots, 0.75);                                       // toe cap
+      return k3(C.boots, 0.92 + hash3(px, py, f, 68) * 0.14 - (ny < 0.15 ? 0.06 : 0));
+    }
+    let c = k3(C.pants, (0.88 + vn(px, py, 3, 69 + f) * 0.12) * (0.9 + 0.12 * ny));
+    if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.07) c = C.pantsDark;                    // outer seam
+    if (f === 4 && ny > 0.42 && ny < 0.55 && nx > 0.2 && nx < 0.8) c = k3(mix3(c, [126, 110, 84], 0.35), 1.02);   // a worn, softer knee
+    if (ny > 0.3 && ny < 0.34) c = k3(c, 0.85);                                               // tucked into the boot
+    return c;
+  },
+});
+
+// ── the shambler (zombie), quality pass (Dec 24): a drawn face with sunken eyes, a rotted tunic with a stitched patch ──
+// Same boxes as before, so nothing on the skin moves; only the zombie's own patches are painted anew.
+const ZQ = (() => {
+  const sk = [118, 146, 92];
+  const pal = {
+    g: sk, G: k3(sk, 0.8), b: k3(sk, 1.08), n: k3(sk, 1.05), N: [52, 62, 44], k: [46, 56, 40], K: [24, 28, 20],
+    y: [176, 164, 66], Y: [246, 230, 118], h: [48, 42, 34], H: [30, 26, 22], t: [196, 186, 140], T: [32, 22, 20],
+    r: [74, 54, 50], x: [104, 100, 92],
+  };
+  // 16 x 16: a patchy hairline, a scar with stitches, deep sockets with a dim glow (one lower than the other), a broken nose,
+  // a slack mouth with gaps in the teeth and a hollow under the cheekbones
+  const face = [
+    'hhHhhhhHhhhhhHhh',
+    'hHgghhHhhggghhHh',
+    'gggggghgggggggrg',
+    'ggbbbbgggbbbbgrg',
+    'gGkkkkGgGkkkkGrg',
+    'gkKyYkkgkkkkKkgg',
+    'gGkkkkGgkKYykkgg',
+    'gggGggnngGkkGxgg',
+    'GgggggnNggggxxgG',
+    'GgggggNNgggggxgG',
+    'GGgggggggggggggG',
+    'GgTtTtTtTTtTgggG',
+    'GgGTTTTTTTTTGggG',
+    'GGgggGGGGgggggGG',
+    'GGGgggggggggGGGG',
+    'GGGGGGGGGGGGGGGG',
+  ];
+  const at = (rows, px, py, W, H) => rows[Math.min(rows.length - 1, Math.floor(py * rows.length / H))][Math.min(rows[0].length - 1, Math.floor(px * rows[0].length / W))];
+  const skin = (f, px, py, ny) => {
+    let c = k3(sk, 0.86 + vn(px, py, 3, 141 + f) * 0.2);
+    if (vn(px, py, 4, 151 + f) > 0.72) c = mix3(c, pal.x, 0.45);                         // grey-violet rot
+    if (hash3(px, py, f, 152) < 0.04) c = k3(c, 0.84);                                   // pocks
+    return pLit(c, f, ny);
+  };
+  const cloth = (f, px, py, ny, seed) => {
+    let c = k3([92, 76, 50], 0.84 + vn(px, py, 2, seed + f) * 0.2);
+    if (((px + (hash3(py >> 2, f, 3, seed) * 3 | 0)) % 5) === 0) c = k3(c, 0.86);         // folds in the weave
+    return pLit(c, f, ny);
+  };
+  return { pal, face, at, skin, cloth };
+})();
+Object.assign(P, {
+  zSkin(f, px, py) { return ZQ.skin(f, px, py, 0.6); },
+  zHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) { const ch = ZQ.at(ZQ.face, px, py, W, H); return ch === 'g' ? ZQ.skin(f, px, py, ny) : (ch === 'h' || ch === 'H') ? k3(ZQ.pal[ch], 0.9 + hash3(px, py, f, 161) * 0.2) : ZQ.pal[ch]; }
+    const hairy = f === 2 ? vn(px, py, 3, 162) < 0.68 : (ny > 0.8 - vn(px, 1, 2, 163 + f) * 0.18 && (f !== 5 || vn(px, py, 2, 164) < 0.7));
+    if (hairy) return k3(ZQ.pal.h, (f === 2 ? 1 : 0.82) + hash3(px, py, f, 165) * 0.25);
+    if (f === 0 || f === 1) {
+      const ex = Math.abs(nz - 0.45), ey = ny - 0.46;
+      if (ex < 0.1 && Math.abs(ey) < 0.12) return ex < 0.04 && Math.abs(ey) < 0.07 ? ZQ.pal.K : k3(ZQ.pal.g, 0.78);   // a shrivelled ear
+      if (f === 0 && nz > 0.6 && Math.abs(ny - 0.62 + (nz - 0.6) * 0.5) < 0.035) return ZQ.pal.r;                         // a gash to the temple
+    }
+    if (f === 5 && Math.abs(nx - 0.55) < 0.03 && ny > 0.3 && ny < 0.75) return py % 2 ? ZQ.pal.r : k3(ZQ.pal.g, 0.7);    // a stitched seam
+    if (f === 3) return k3(ZQ.pal.g, 0.62);
+    return ZQ.skin(f, px, py, ny);
+  },
+  zBody(f, nx, ny, nz, px, py, W, H) {
+    const front = f === 4;
+    if (Math.abs(ny - 0.22) < 0.045) {                                                    // rope belt, knotted at the front
+      if (front && Math.abs(nx - 0.62) < 0.07) return k3([150, 128, 86], 0.9 + hash3(px, py, f, 171) * 0.12);
+      return k3([132, 112, 74], 0.84 + ((px + py) % 3) * 0.06);
+    }
+    if (front && ny > 0.86 && Math.abs(nx - 0.5) < (ny - 0.86) * 2.2) return ZQ.skin(f, px, py, ny);   // a torn neckline
+    if (front && nx > 0.16 && nx < 0.46 && ny > 0.4 && ny < 0.68) {                       // a faded, stitched-on patch
+      const edge = nx < 0.19 || nx > 0.43 || ny < 0.43 || ny > 0.65;
+      return edge ? (py % 2 ? [176, 160, 118] : [70, 74, 84]) : pLit(k3([96, 96, 100], 0.85 + vn(px, py, 2, 172) * 0.15), f, ny);
+    }
+    const tear = vn(px, py, 3, 173 + f);
+    if (tear > 0.81) return ZQ.skin(f, px, py, ny);                                        // holes worn through
+    if (tear > 0.77) return [48, 38, 26];                                                  // their frayed rim
+    if (ny < 0.12 && hash3(px, 1, f, 174) < 0.35) return ZQ.skin(f, px, py, ny);          // a ragged hem
+    if (f === 2 && Math.abs(nx - 0.5) < 0.22) return ZQ.skin(f, px, py, ny);               // the neck shows at the top
+    return ZQ.cloth(f, px, py, ny, 175);
+  },
+  zArm(f, nx, ny, nz, px, py, W, H) {
+    // arms point forward along +z; the sleeve covers the shoulder end, torn at its edge; the hand is the +z end
+    if (f === 4) {                                                                          // fingers, dark gaps, pale nails at the bottom
+      const fx = Math.floor(nx * 4), gap = (nx * 4) % 1 > 0.78;
+      if (gap && ny < 0.75) return k3(ZQ.pal.g, 0.6);
+      if (ny < 0.2 && (nx * 4) % 1 > 0.25 && (nx * 4) % 1 < 0.6) return [150, 150, 112];   // a nail on each finger
+      return ZQ.skin(f, px + fx, py, 0.5 + ny * 0.3);
+    }
+    const edge = 0.36 + hash3(px, py >> 1, f, 181) * 0.16;
+    if (nz < edge) return nz > edge - 0.04 ? [52, 42, 28] : ZQ.cloth(f, px, py, ny, 182);
+    if ((f === 0 || f === 1) && Math.abs(ny - 0.5 - Math.sin(nz * 9) * 0.12) < 0.05 && nz > 0.55) return k3(ZQ.pal.g, 0.74);   // a dark vein
+    if (f === 3) return k3(ZQ.pal.g, 0.7);
+    return ZQ.skin(f, px, py, ny);
+  },
+  zLeg(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return [34, 28, 24];
+    if (ny < 0.1) {                                                                          // worn shoes, a toe through the front of one
+      if (f === 4 && ny < 0.07 && Math.abs(nx - 0.35) < 0.12 && hash3(f, 1, 2, px > 0 ? 191 : 192) < 2) return ZQ.skin(f, px, py, ny);
+      return k3([46, 38, 32], 0.84 + hash3(px, py, f, 193) * 0.2 + (ny > 0.07 ? 0.1 : 0));
+    }
+    if (ny < 0.2 + hash3(px, 1, f, 194) * 0.12) return ZQ.skin(f, px, py, ny);            // ragged hems over bare shins
+    if (f === 4 && Math.abs(nx - 0.55) < 0.16 && Math.abs(ny - 0.52) < 0.05 + hash3(px, py, f, 195) * 0.03) return ZQ.skin(f, px, py, ny);   // a torn knee
+    let c = k3([60, 58, 72], 0.82 + vn(px, py, 3, 196 + f) * 0.18);
+    if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.06) c = k3(c, 0.8);               // the outer seam
+    if (ny > 0.92) c = k3(c, 0.82);                                                         // in the shadow of the tunic
+    return pLit(c, f, ny);
+  },
+});
+
 // ── the player, v2 (Godot only; painted after everything above, so no older patch moves) ──
 // The same body with jointed limbs: each arm is an upper arm and a forearm that hangs off it at the elbow, each leg
 // a thigh and a shin that hangs off it at the knee. Straight, the outline is v1's exactly: the lower piece reaches a

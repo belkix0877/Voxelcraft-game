@@ -3,6 +3,17 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.2.0** (in progress, on its own line; not in 1.1.0):
+  - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
+    redrawn zombie, and strike poses for the spider, the imp and the slime.
+  - **You hear creatures**: a step as each foot comes down, by the block underfoot and the creature's weight; swings,
+    growls, leaps, landings, a skeleton's bow being drawn. Only the nearest few are heard and a kind takes turns
+    calling, so herds and villages stay quiet.
+  - **Warnings before a blow** have voices of their own, a little louder, and hush footsteps and calls. New ones for the
+    Mire Warden's swipe and the Cinder Tyrant's fireballs, whose own blow is heard now too.
+  - Fixed: the Thornback's paw scrapes, the Drowned Hollow's falling stone and a wild Mossling's dig were silent; big
+    fights distorted the sound; creatures and you walked on the spot behind the pause menu.
+
 - **1.1.0** (in progress; not in the 1.0.10 test build):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and

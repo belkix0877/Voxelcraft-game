@@ -50,6 +50,10 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	# a big fight adds up to more than the speakers can take (Mike measured +1.4 dB): held just under, it never crackles
+	var limit := AudioEffectHardLimiter.new()
+	limit.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limit)
 	map = Data.tables.get("audio", {})
 	_load_takes()
 	for i in POOL_2D:

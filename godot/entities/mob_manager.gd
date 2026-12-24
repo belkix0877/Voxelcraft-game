@@ -472,7 +472,8 @@ func voice(type: String, kind: String) -> String:
 	return type if ANIMAL_VOICES.has(type) else "hurt"
 
 ## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json: [volume,
-## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "11100000" a spider's skitter];
+## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "11100000" a spider's skitter, "0" none:
+## a slime only slaps when it lands];
 ## none = it makes no steps). Every foot of a herd would be 13 to 31 steps a second (Mike's count), so only the
 ## nearest few are heard, harmless creatures only close by, and those that hunt you count as nearer
 const STEP_RANGE := 20.0
@@ -484,7 +485,7 @@ func step_sound(mob: Mob, vol := 1.0, foot := 0) -> void:
 	if spec == null or player == null:
 		return
 	var feet := String(spec[2])
-	if feet[foot % feet.length()] == "0" or not _is_stepper(mob):
+	if feet[foot % feet.length()] == "0" or not is_stepper(mob, STEPPERS if mob.hostile else CALM_STEPPERS):
 		return
 	var at := mob.body.pos
 	var who := "foe" if mob.hostile else "calm"
@@ -502,16 +503,16 @@ func _step_near(m: Mob) -> float:
 		return INF
 	return d * (0.4 if m.hostile else 1.0)
 
-## is it one of the few whose steps you hear now?
-func _is_stepper(mob: Mob) -> bool:
+## is it one of the few (`most`) whose steps you hear now? own_kind: only its own kind counts against it
+func is_stepper(mob: Mob, most: int, own_kind := false) -> bool:
 	var mine := _step_near(mob)
 	if mine == INF:
 		return false
 	var nearer := 0
 	for m in mobs:
-		if m != mob and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
+		if m != mob and (not own_kind or m.type == mob.type) and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
 			nearer += 1
-			if nearer >= (STEPPERS if mob.hostile else CALM_STEPPERS):
+			if nearer >= most:
 				return false
 	return true
 

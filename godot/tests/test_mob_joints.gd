@@ -359,3 +359,101 @@ func test_player_v2_armour_follows_the_joints() -> String:
 			if err == "" and (on_thigh == 0 or on_shin == 0): err = "the leggings aren't on both thigh (%d) and shin (%d)" % [on_thigh, on_shin]
 	mm.free()
 	return err
+
+## strike poses: the spider, the imp and the slime had none; now each moves when it strikes (attack_anim), the
+## spider's front legs rear up, and every pose settles back once the blow is over
+func test_strike_poses() -> String:
+	var err := ""
+	for kind in ["spider", "imp", "slime"]:
+		var mm := MobModel.new(kind)
+		var b := _Body.new()
+		b.type = kind
+		b.size = 2
+		b.speed = 3.0
+		mm.look_t = 100.0   # no glances about, so the head settles and holds still
+		mm.t_look = 0.0
+		mm.t_look_p = 0.0
+		_run(mm, b, 2.0)
+		var rest := _snap(mm, b)
+		b.attack_anim = 0.5
+		var mid := _snap(mm, b)
+		if _pose_gap(rest, mid) < 0.15: err = "the %s barely moves when it strikes (%.3f)" % [kind, _pose_gap(rest, mid)]
+		elif kind == "spider" and _lift_of(mm, "L0") <= 0.0: err = "the spider's front legs don't rear up for the bite"
+		if err == "":
+			b.attack_anim = 0.0
+			_run(mm, b, 0.5)
+			if _pose_gap(rest, _snap(mm, b)) > 0.05: err = "the %s doesn't settle back after its strike" % kind
+		mm.free()
+		if err != "": break
+	return err
+
+## one frame at a fixed moment with no glance under way, so the wing beat, breathing and looks about are the same
+## every time and only the strike differs
+static func _snap(mm: MobModel, b: _Body) -> PackedFloat32Array:
+	mm.t = 10.0
+	mm.look_t = 100.0
+	mm.t_look = 0.0
+	mm.t_look_p = 0.0
+	mm.animate(b, 1.0 / 60.0)
+	return _pose_of(mm)
+
+## the whole pose as numbers: the body's transform, then each bone's rotation and position
+static func _pose_of(mm: MobModel) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var nums: Array[float] = []
+	for v: Vector3 in [mm.transform.basis.x, mm.transform.basis.y, mm.transform.basis.z]:
+		nums.append_array([v.x, v.y, v.z])
+	for i in mm.parts.size():
+		var q := mm.skel.get_bone_pose_rotation(i)
+		var o := mm.skel.get_bone_pose_position(i)
+		nums.append_array([q.x, q.y, q.z, q.w, o.x, o.y, o.z])
+	for n in nums:
+		out.append(n)
+	return out
+
+static func _pose_gap(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var most := 0.0
+	for i in mini(a.size(), b.size()):
+		most = maxf(most, absf(a[i] - b[i]))
+	return most
+
+## how far a leg's tip sits above its root, in the model's space
+static func _lift_of(mm: MobModel, tag: String) -> float:
+	var i := mm.part_index(tag)
+	var q := mm.skel.get_bone_pose_rotation(i)
+	var side: float = mm.parts[i].get("side", 1.0)
+	return (q * Vector3(side, 0, 0)).y
+
+## a box outside the body's outline (characters.json "player_extras") shows until armour covers its place
+func test_extras_give_way_to_armour() -> String:
+	var mm := MobModel.new("player", 0.3)
+	var chars := MobModel.characters()
+	var had: Variant = chars.get("player_extras")
+	var helmet := int(Data.item_ids.get("IRON_HELMET", 0))
+	var boots := int(Data.item_ids.get("IRON_BOOTS", 0))
+	for id in Data.items:       # any helmet and boots will do
+		var a: Dictionary = Data.items[id].get("armor", {})
+		if a.is_empty(): continue
+		if int(a.get("slot", -1)) == 0: helmet = int(id)
+		if int(a.get("slot", -1)) == 3: boots = int(id)
+	var count := func(ids: Array) -> int:
+		var m := MobModel.armor_mesh(mm, ids)
+		return 0 if m == null else (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	chars.erase("player_extras")
+	var plain_helmet: int = count.call([helmet, 0, 0, 0])
+	var plain_boots: int = count.call([0, 0, 0, boots])
+	var none: int = count.call([0, 0, 0, 0])
+	var tuft: Dictionary = (chars.armor[0][0][0] as Dictionary).duplicate()
+	tuft["under"] = [0]
+	chars["player_extras"] = [tuft]
+	var n := (tuft.geo.pos as Array).size() / 3
+	var err := ""
+	if helmet <= 0 or boots <= 0: err = "no helmet or boots to try"
+	elif none != 0: err = "bare skin has %d armour corners" % none
+	elif count.call([0, 0, 0, 0]) != n: err = "the tuft isn't there on a bare head"
+	elif count.call([helmet, 0, 0, 0]) != plain_helmet: err = "the tuft shows through the helmet"
+	elif count.call([0, 0, 0, boots]) != plain_boots + n: err = "boots took the tuft away"
+	if had == null: chars.erase("player_extras")
+	else: chars["player_extras"] = had
+	mm.free()
+	return err

@@ -253,61 +253,70 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var idx := PackedInt32Array()
+	var pieces: Array = []
+	var worn: Array[int] = []
 	for slot in mini(ids.size(), 4):
 		var id := int(ids[slot])
 		if id <= 0:
 			continue
+		worn.append(slot)
 		var mat := mini(int(Items.info(id).get("armor", {}).get("mat", 0)), (chars.armor as Array).size() - 1)
-		for piece in chars.armor[mat][slot]:
-			var tag := String(piece.tag)
-			if not bone_of.has(tag):
+		pieces.append_array(chars.armor[mat][slot])
+	# what sticks out of the body's plain outline (a pouch, a tuft of hair, boot cuffs) is drawn with the armour, so
+	# armour worn over it takes its place: characters.json "player_extras", [{tag, geo, under: [armour slots]}]
+	for e in chars.get("player_extras", []):
+		if not (e.under as Array).any(func(sl) -> bool: return worn.has(int(sl))):
+			pieces.append(e)
+	for piece in pieces:
+		var tag := String(piece.tag)
+		if not bone_of.has(tag):
+			continue
+		var bi: int = bone_of[tag]
+		var pivot: Vector3 = mm.parts[bi].pivot
+		var lower: int = lower_of.get(bi, -1)
+		var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
+		var g: Dictionary = piece.geo
+		var pos: Array = g.pos
+		var uv: Array = g.uv
+		var nv := pos.size() / 3
+		# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
+		var pts: Array[Vector3] = []
+		var tex: Array[Vector2] = []
+		var centre := Vector3.ZERO
+		var lo := INF
+		var hi := -INF
+		for i in nv:
+			var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
+			pts.append(p)
+			tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+			centre += p
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+		centre /= float(nv)
+		var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
+		for f in nv / 4:
+			var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
+			var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
+			var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
+			var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
+			if not spans:
+				var b4: Array[int] = []
+				for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
 				continue
-			var bi: int = bone_of[tag]
-			var pivot: Vector3 = mm.parts[bi].pivot
-			var lower: int = lower_of.get(bi, -1)
-			var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
-			var g: Dictionary = piece.geo
-			var pos: Array = g.pos
-			var uv: Array = g.uv
-			var nv := pos.size() / 3
-			# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
-			var pts: Array[Vector3] = []
-			var tex: Array[Vector2] = []
-			var centre := Vector3.ZERO
-			var lo := INF
-			var hi := -INF
-			for i in nv:
-				var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
-				pts.append(p)
-				tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				centre += p
-				lo = minf(lo, p.y)
-				hi = maxf(hi, p.y)
-			centre /= float(nv)
-			var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
-			for f in nv / 4:
-				var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
-				var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
-				var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
-				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
-				if not spans:
-					var b4: Array[int] = []
-					for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
-					continue
-				# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
-				# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
-				if n.y > 0.5:
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
-					continue
-				if n.y < -0.5:
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
-					continue
-				# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
-				var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
-				var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
-				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
-				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
+			# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
+			# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
+			if n.y > 0.5:
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
+				continue
+			if n.y < -0.5:
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
+				continue
+			# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
+			var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
+			var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
+			_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
+			_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
 	if verts.is_empty():
 		return null
 	var arr := []
@@ -451,6 +460,11 @@ func animate(m, dt: float) -> void:
 	var breathe := sin(t * 2.1) * 0.012
 	var basis := Basis(Vector3.UP, yaw_s)
 	var lift := absf(cos(phase)) * 0.035 * walk
+	# strikes for the creatures that had none (the spider's bite, the imp's claws, the slime's lunge): each reads
+	# attack_anim, set to 1 at the blow and falling to 0, so the pose peaks halfway through
+	var strike := sin(clampf(float(m.attack_anim), 0.0, 1.0) * PI) if dead <= 0.0 else 0.0
+	if kind == "imp":
+		basis = basis * Basis(Vector3.RIGHT, strike * 0.35)   # it leans into the swipe
 	if kind == "slime":
 		var on_ground: bool = m.on_ground
 		if on_ground and not was_ground:
@@ -459,10 +473,10 @@ func animate(m, dt: float) -> void:
 		squash = maxf(0.0, squash - dt * 4.0)
 		var st := clampf(float(m.vel_y) * 0.04, -0.25, 0.3)
 		var wob := sin(t * 3.0) * 0.03
-		var sy := 1.0 + st - squash * 0.35 + wob
-		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
+		var sy := 1.0 + st - squash * 0.35 + wob + strike * 0.22
+		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5 - strike * 0.1
 		var sz := float(m.size) / 2.0
-		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
+		basis = basis * Basis(Vector3.RIGHT, strike * 0.2) * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)   # it stretches up and forward at you
 	if kind == "thornback" and dead <= 0.0:
 		# the Thornback rears up on its hind legs for the stamp (pivoting at its back feet), and leans into a charge
 		var rr: float = m.get("raise")
@@ -520,7 +534,7 @@ func animate(m, dt: float) -> void:
 					var kick := sin(t * 3.2 + (0.0 if tag == "legL" else PI)) * 0.45
 					q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 0.7 * (1.0 - swl) + kick * swl)
 			"body":
-				off.y = breathe
+				off.y = breathe + (strike * 0.05 if kind == "spider" else 0.0)
 			"torso":
 				off.y = breathe * 0.6
 
@@ -536,6 +550,10 @@ func animate(m, dt: float) -> void:
 					var lw2: float = m.get("lower")
 					var rr2: float = m.get("raise")
 					q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, look_p * 0.4 + lw2 * 0.5 - rr2 * 0.35 + sin(attack * PI) * -0.9)
+				elif kind == "spider":
+					# the bite: the head rears up and the fangs come forward
+					q = Quaternion(Vector3.UP, look * 0.6) * Quaternion(Vector3.RIGHT, look_p * 0.5 - strike * 0.55)
+					off.y += strike * 0.08
 				elif kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
@@ -600,6 +618,9 @@ func animate(m, dt: float) -> void:
 						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
 						var up := Quaternion(Vector3.UP, 0.12 if right else -0.45) * Quaternion(Vector3.RIGHT, -PI * 0.5 - ap)
 						q = q.slerp(up, clampf(aim, 0.0, 1.0))
+				elif kind == "imp":
+					# both claws thrust forward and out for the swipe
+					q = Quaternion(Vector3.RIGHT, -sw * side * 0.3 + sin(t * 1.7) * 0.03 - strike * 1.5) * Quaternion(Vector3.BACK, side * (0.05 + strike * 0.25))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 			"tail":
@@ -634,14 +655,16 @@ func animate(m, dt: float) -> void:
 				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
 			"wingL", "wingR":
 				# imp wings beat fast
-				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
+				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 - strike * 0.45 + sin(t * 16.0) * 0.55))
 			_:
 				if tag.begins_with("L"):
 					# spider legs: fanned out, stepping in a wave
 					var li := tag.substr(1).to_int()
 					var s: float = p.side
 					var lp := sin(phase + li * 1.3) * 0.35 * maxf(walk, 0.15)
-					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3))
+					var rear := strike * 1.2 if li <= 1 else 0.0   # the front pair rears up for the bite
+					if li <= 1: lp *= 1.0 - strike
+					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3 + rear))
 		if kind == "knight" and tag != "A" and tag != "B":
 			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
 			# arms move down and forward with the leaning chest
