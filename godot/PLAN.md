@@ -567,14 +567,16 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, usage warning (89%, reset 05:40 UTC). Alex, straight after the reset, on `claude/duet-next` (8fbf39e, all pushed):**
-1. Merge claude/mike-qa (79894d4 names) and claude/duet-quality-player (roadmap); full suite.
-2. Play-test build "1.2.0 early look 2" for the player's new M5 Pro MacBook and Windows, with a benchmark line per preset.
-3. The overhaul, stage 1B of ROADMAP-AFTER-1.1 (the player's bar: "like an old game was remade with modern hardware"): colour,
-   light, sky, fog, water, foliage, one at a time, each with a before/after pair and its Medium cost.
-4. A small idea ready to build with John's 64 px blocks: break up the repeating grid in `solid_texture()` (terrain_common.gdshaderinc).
-   Mirror each tile left-right by a hash of its column and up-down by a hash of its row: the edges always meet, so no seams, no
-   extra triangles, no mesher change (the world column and row come from world_pos and the running UV). Plus soft tone patches.
+**Dec 24, 10:30 UTC. Alex, on `claude/duet-next` (f4c8ca6 pushed, 539 tests and the shader check pass):**
+Done tonight, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground,
+puddles and light shafts; the REALISTIC preset above Ultra; the living main menu (docs/design/MAIN-MENU.md); where you hear things.
+Next, in this order:
+1. Play-test build "1.2.0 early look 3" (guide and notes rewritten). Realistic only goes in once `--bench=realistic` runs to the end.
+2. NOTHING NEW HAS BEEN TIMED ON A REAL GRAPHICS CARD. As soon as the Mac is free: menu, Medium, High. Medium must be no slower than
+   1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
+3. The rest of the menu: world cards with pictures, blur behind the pause menu, loading screen, light rain, a heron.
+4. Joe's sound commit, when he names it: review and merge. Nothing goes in before the player has heard it.
+5. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
 
 **Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
 shader check pass). **Published by the player** on Dec 24: https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.1.0
