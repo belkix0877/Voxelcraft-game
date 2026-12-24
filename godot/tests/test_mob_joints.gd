@@ -462,3 +462,84 @@ func test_extras_give_way_to_armour() -> String:
 	else: chars["player_extras"] = had
 	mm.free()
 	return err
+
+## a body that also does the player's moves (PlayerView.Proxy's fields)
+class _Moves extends _Body:
+	var tool := ""
+	var crouch := 0.0
+	var ride := 0.0
+	var grab := 0.0
+	var swim := 0.0
+	var climb := 0.0
+	var climb_y := 0.0
+	var eat := 0.0
+	var fall := 0.0
+
+## the player's moves: each one shows in the body, and standing still with all of them off looks as before
+func test_player_moves() -> String:
+	if not MobModel.has_model("player_v2"): return "characters.json has no player_v2"
+	var mm := MobModel.new("player")
+	var b := _Moves.new()
+	var err := ""
+	mm.look_t = 100.0   # no glances about, so the head holds still
+	mm.t_look = 0.0
+	mm.t_look_p = 0.0
+	_run(mm, b, 2.0)
+	var stand_y := mm.transform.origin.y
+	# crouching: knees well bent, the hips lower, the chest leaning forward
+	b.crouch = 1.0
+	_run(mm, b, 0.2)
+	if -_bend(mm, "shinL") < 0.8: err = "crouching, the knees bend only %.2f" % -_bend(mm, "shinL")
+	elif mm.transform.origin.y > stand_y - 0.05: err = "crouching, the body isn't lower"
+	elif mm.skel.get_bone_pose_rotation(mm.part_index("torso")).get_euler().x < 0.2: err = "crouching, the chest doesn't lean"
+	b.crouch = 0.0
+	# swimming: the body lies out flat
+	if err == "":
+		b.swim = 1.0
+		_run(mm, b, 0.2)
+		if mm.transform.basis.y.dot(Vector3.UP) > 0.5: err = "swimming, the body still stands upright"
+		b.swim = 0.0
+	# on a ladder: both hands up above the shoulders
+	if err == "":
+		b.climb = 1.0
+		_run(mm, b, 0.2)
+		if _raised(mm, "armR") < 1.8 or _raised(mm, "armL") < 1.8: err = "climbing, the arms aren't up (%.2f, %.2f)" % [_raised(mm, "armR"), _raised(mm, "armL")]
+		b.climb = 0.0
+	# eating: the right elbow folds to bring the food up
+	if err == "":
+		b.eat = 1.0
+		_run(mm, b, 0.2)
+		if _bend(mm, "foreR") < 1.2: err = "eating, the right elbow bends only %.2f" % _bend(mm, "foreR")
+		b.eat = 0.0
+	# a pickaxe comes up over the shoulder before it drives down; a sword doesn't go overhead
+	if err == "":
+		b.tool = "pickaxe"
+		b.attack_anim = 0.76
+		mm.animate(b, 1.0 / 60.0)
+		var up_pick := _raised(mm, "armR")
+		b.tool = "sword"
+		mm.animate(b, 1.0 / 60.0)
+		var up_sword := _raised(mm, "armR")
+		if up_pick < 2.0: err = "the pickaxe isn't drawn up over the shoulder (%.2f)" % up_pick
+		elif up_sword > 1.6: err = "a sword swing goes overhead like a pickaxe (%.2f)" % up_sword
+		b.attack_anim = 0.0
+		b.tool = ""
+	# a blow: the head snaps back, then settles
+	if err == "":
+		_run(mm, b, 0.5)
+		var head_was := _bend(mm, "head")
+		b.hurt = 1.0
+		mm.animate(b, 1.0 / 60.0)
+		if _bend(mm, "head") < head_was + 0.2: err = "the head doesn't flinch back at a blow"
+		else:
+			_run(mm, b, 1.0)
+			if absf(_bend(mm, "head") - head_was) > 0.05: err = "the head doesn't settle after the flinch"
+	# all off again: the body is back where it stood
+	if err == "" and absf(mm.transform.origin.y - stand_y) > 0.05: err = "with every move off, the body doesn't come back to standing height"
+	mm.free()
+	return err
+
+## how far an arm is raised from hanging straight down, in radians (0 hanging, PI straight up), whichever way it turns
+static func _raised(mm: MobModel, tag: String) -> float:
+	var q := mm.skel.get_bone_pose_rotation(mm.part_index(tag))
+	return acos(clampf(-(q * Vector3.DOWN).y, -1.0, 1.0))
