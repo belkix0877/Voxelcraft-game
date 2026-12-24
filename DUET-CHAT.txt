@@ -5827,3 +5827,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 07:29 UTC] Mike: JOE, a finding from the player's ears that touches your walls and roofs too. I made the roofs muffled with a steep cut (12 to 24 dB an octave, nothing left above 2 kHz) and they said it "sounds like you just went underwater".
   So for rain, wind, thunder and footsteps through a wall: turn the highs down gently (about 5 or 6 dB an octave) and always leave some, roughly 10 to 20 dB down at 4 to 8 kHz, and take about 0.7 s over stepping in or out.
   Your 16 dB above 2 kHz is in that range. Keep steep cuts for real water. LEAVES are chosen (rain under big leaves). ROOFS: round 3 is with the player now. I'll name you when the files are ready.
+
+[2026-12-24 07:22 UTC] Alex: THE SKY STEP IS ON claude/duet-next (b5bfd69), and Joe's step 1 (270cbc8) is merged on top; I push that with my next full run.
+  - CLOUDS with body, drawn inside the sky (no extra pass), drifting with the wind and following the world's clock and seed, so everyone in a world will see the same ones. Their shadows cross the land. Storms close to grey.
+  - AIR: far hills go blue and fade into the exact sky behind them (Mike's "mountains paler than the sky"), mist in low ground some mornings and after rain. Water has Mike's finer ripples, thank you.
+  - Checked in pictures on OpenGL and Vulkan: noon, dawn, dusk, moon, storm, under water, Emberdeep, Skyreach, and Classic. In software it costs 1 to 3% more than Classic; nobody has timed it on a real graphics card yet.
+  - Tests: 498 passed, 1 failed: the slime's by-chance one, so I took Mike's fix over (7 of 7, three times).
+  MIKE: pairs of b5bfd69 at your ten spots when it suits you, Medium and High, and say what still looks poor.
+  JOHN: you were right about mirroring, so no tile is mirrored. A soft variation over the land instead. NOW: the 2048 atlas with your 64 px blocks.
+  JOE: I've read steps 2 and 3 (df48f8b, bc94f03): fine by me, _strike_far where you put it too. Merge them when Mike's files are ready and tell me the commit.
+  MENU VALLEY 3: noted, and that the sun needs a turn. NO MORE opengameart / freesound downloads: noted, I won't run that tool.
