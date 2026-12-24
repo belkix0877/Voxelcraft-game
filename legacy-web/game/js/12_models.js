@@ -2,7 +2,7 @@ VC.module('models', function () {
 // ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
 // Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
 // "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
-const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 1536;   // the skin is 1024 wide and 1536 tall (it was square, and full)
+const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 2048;   // the skin is 1024 wide and 2048 tall (it was square, and full)
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
@@ -775,7 +775,7 @@ Object.assign(P, {
     if (f === 0 || f === 1) {
       // ears: a rim, a darker hollow and a lobe
       const ex = Math.abs(nz - 0.5), ey = ny - 0.47;
-      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.74) : k3(C.skin, 0.88);   // hollow taller than wide
+      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.72) : k3(C.skin, 0.8);   // hollow taller than wide, a darker rim
       if (ny > 0.72) return k3(C.hair, 0.8 + hash3(px, py, f, 611) * 0.15);       // hair down the sides under the box
     }
     if (f === 5 && ny > 0.3) return k3(C.hair, 0.78 + hash3(px, py, f, 612) * 0.15);
@@ -888,8 +888,8 @@ const ZQ = (() => {
     'GgggggnNggggxxgG',
     'GgggggNNgggggxgG',
     'GGgggggggggggggG',
-    'GgTtTtTtTTtTgggG',
-    'GgGTTTTTTTTTGggG',
+    'GgggTtTtTTtggggG',
+    'GggTTTTTTTTTgggG',
     'GGgggGGGGgggggGG',
     'GGGgggggggggGGGG',
     'GGGGGGGGGGGGGGGG',
@@ -1104,7 +1104,7 @@ function villagerV2Painters(prof) {
       let c = k3(VQ.lit(base, f, ny), 0.9 + vn(px, py, 4, 970 + f) * 0.14);
       if (px === 0 || px === W - 1 || py === H - 1) return k3(c, 0.76);
       if (prof === 'smith' && f === 4) { if (vn(px, py, 2, 971) > 0.8) return [58, 42, 32]; if (hash3(px, py, 4, 972) < 0.03) return [226, 132, 52]; }     // scorch marks and a live spark or two
-      if (prof === 'butcher' && f === 4 && ny < 0.72) { const s = vn(px, py * 0.6, 3, 973); if (s > 0.68) return mix3(c, [150, 44, 40], Math.min(0.85, (s - 0.62) * 5)); }                // smears
+      if (prof === 'butcher' && f === 4 && ny < 0.72) { const s = vn(px, py * 0.6, 3, 973); if (s > 0.68) return mix3(c, [116, 80, 52], Math.min(0.7, (s - 0.62) * 5)); }                // smears
       return c;
     },
     armUp(f, nx, ny, nz, px, py) {
@@ -1154,7 +1154,7 @@ for (const prof of Object.keys(VQ.T)) {
       [0.05, 0.07, 0.2, 0.17, 0.09, 0.3, 'vqGreen']);                                                                               // a stalk between the teeth
     torso.push([-0.24, 0.86, -0.15, 0.24, 0.95, 0.15, 'vqBand'], [-0.05, 0.74, 0.13, 0.05, 0.88, 0.16, 'vqBand']);                    // a knotted neckerchief
     torso.push([0.2, 0.1, -0.08, 0.31, 0.3, 0.1, 'vqLeather'], [0.22, 0.3, -0.04, 0.28, 0.36, 0.05, 'vqGreen']);                        // a seed pouch, sprouting
-    prop.push([-0.025, -0.025, -0.78, 0.025, 0.025, 0.72, 'vqWood'], [-0.12, -0.03, 0.68, 0.12, 0.03, 0.74, 'vqIron'], [-0.12, -0.16, 0.7, 0.12, -0.03, 0.73, 'vqIron']);   // the hoe
+    prop.push([-0.025, -0.025, -0.72, 0.025, 0.025, 0.72, 'vqWood'], [-0.12, -0.03, 0.68, 0.12, 0.03, 0.74, 'vqIron'], [-0.12, -0.16, 0.7, 0.12, -0.03, 0.73, 'vqIron']);   // the hoe
   } else if (prof === 'smith') {
     head.push([-0.215, -0.13, 0.02, 0.215, 0.13, 0.235, n('hair')], [-0.14, -0.22, 0.06, 0.14, -0.13, 0.225, n('hair')], [-0.07, 0.085, 0.234, 0.07, 0.11, 0.24, n('nose')]);        // the beard and lip
     head.push([-0.215, 0.29, -0.215, 0.215, 0.34, 0.215, 'vqLeather'], [-0.15, 0.27, 0.21, -0.03, 0.36, 0.25, 'vqIron'], [0.03, 0.27, 0.21, 0.15, 0.36, 0.25, 'vqIron']);        // goggles pushed up
@@ -1172,7 +1172,7 @@ for (const prof of Object.keys(VQ.T)) {
       [0.1, -0.3, 0.1, 0.19, 0.08, 0.19, n('hair')], [0.105, -0.22, 0.095, 0.185, -0.18, 0.195, 'vqBand']);                               // a hood, and a tied braid over the shoulder
     torso.push([-0.25, 0.76, -0.18, 0.25, 0.95, 0.17, 'vqFleece'], [-0.24, 0.42, -0.17, 0.24, 0.76, -0.12, n('hat')]);                   // a fleece collar over a short cloak
     torso.push([-0.3, 0.08, -0.08, -0.2, 0.28, 0.12, 'vqFleece']);                                                                    // a bag of wool
-    prop.push([-0.022, -0.022, -0.82, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
+    prop.push([-0.022, -0.022, -0.95, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
   } else {
     head.push([-0.22, 0.33, -0.22, 0.22, 0.45, 0.22, 'vqWhite'], [-0.24, 0.45, -0.24, 0.24, 0.55, 0.2, 'vqWhite']);                      // a cook's cap
     head.push([-0.13, 0.075, 0.2, 0.13, 0.115, 0.232, n('hair')], [-0.17, 0.05, 0.2, -0.12, 0.1, 0.228, n('hair')], [0.12, 0.05, 0.2, 0.17, 0.1, 0.228, n('hair')]);           // a moustache with drooping ends
@@ -1194,6 +1194,53 @@ for (const prof of Object.keys(VQ.T)) {
     ...(piece.length ? [{ pivot: [sx, 1.24 + bot + 0.06, 0], tag: 'piece', parent: 'foreL', boxes: piece }] : []),
   ];
 }
+// ── the player's extras (Godot only): what sticks out of the body's plain outline. Each box hangs off a part (in that
+// part's own space) and is drawn with the armour, so armour worn over it takes its place ("under": 0 helmet, 1 chestplate,
+// 2 leggings, 3 boots). The body's own boxes, and so its outline, stay exactly as they are.
+const PLAYER_EXTRAS = [
+  // a cowlick lifting the hair at the crown
+  { tag: 'head', under: [0], box: [-0.1, 0.46, -0.16, 0.08, 0.5, 0.04, 'pxTuft'] },
+  // a leather pouch on the belt at the left hip, its flap buckled
+  { tag: 'torso', under: [1, 2], box: [0.1, 0.0, 0.11, 0.2, 0.13, 0.16, 'pxPouch'] },
+  // the shirt sleeves' roll, standing proud just above each elbow
+  { tag: 'armL', under: [1], box: [-0.112, -0.29, -0.112, 0.112, -0.235, 0.112, 'pxRoll'] },
+  { tag: 'armR', under: [1], box: [-0.112, -0.29, -0.112, 0.112, -0.235, 0.112, 'pxRoll'] },
+  // the boots' folded-down cuffs
+  { tag: 'shinL', under: [3], box: [-0.116, -0.165, -0.116, 0.116, -0.11, 0.116, 'pxCuff'] },
+  { tag: 'shinR', under: [3], box: [-0.116, -0.165, -0.116, 0.116, -0.11, 0.116, 'pxCuff'] },
+];
+Object.assign(P, {
+  pxLock(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.hair, 0.6);
+    if (f === 4 && ny < 0.3 && (px % 2 === 1 || ny < 0.12)) return HOLE;                    // the lock ends in strands
+    return k3(C.hair, (0.82 + ((px * 5 + (py >> 1)) % 4) * 0.05) * (f === 2 ? 1.04 : 0.86 + 0.14 * ny));
+  },
+  pxTuft(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.hair, 0.6);
+    if (f !== 2 && ny > 0.5 && (nx < 0.15 || nx > 0.85 || nz < 0.15 || nz > 0.85)) return HOLE;   // rounded off at the ends
+    return k3(C.hair, (0.86 + ((px * 3 + py) % 3) * 0.05) * (f === 2 ? 1.06 : 0.9));
+  },
+  pxPouch(f, nx, ny, nz, px, py, W, H) {
+    const lea = [112, 74, 42];
+    if (f === 3) return k3(lea, 0.6);
+    if (f === 4 && ny > 0.5) {                                                              // the flap, a shade darker, with a brass stud
+      if (Math.abs(nx - 0.5) < 0.17 && Math.abs(ny - 0.6) < 0.1) return k3(C.buckle, 1.0);
+      return k3(lea, ny > 0.92 ? 0.95 : 0.78);
+    }
+    if (f === 4 && ny > 0.44) return k3(lea, 0.6);                                          // the flap's shadow
+    const stitch = (f === 4 || f === 5) && (nx < 0.12 || nx > 0.88) && py % 2 === 0;
+    return pLit(k3(lea, (stitch ? 1.15 : 0.92) + hash3(px, py, f, 801) * 0.08), f, ny);
+  },
+  pxRoll(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 || f === 3) return HOLE;                                                     // a ring: the arm shows through top and bottom
+    return k3(C.shirt, ny > 0.55 ? 1.02 : ny > 0.3 ? 0.86 : 0.74);                          // folded cloth, lit on top
+  },
+  pxCuff(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 || f === 3) return HOLE;
+    const c = mix3(C.boots, [150, 112, 76], 0.45);                                           // the lining folded out, lighter than the boot
+    return k3(c, ny > 0.6 ? 1.05 : ny < 0.25 ? 0.7 : 0.9 + hash3(px, py, f, 802) * 0.08);
+  },
+});
 const LATER_MODELS = {
   // facing +z; knuckles near the ground, about 3.6 to the top of the hump
   warden: [
@@ -1401,6 +1448,48 @@ const PIG = (() => {
     tail: (f, at, px, py) => k3(mix3(PINK, WARM, 0.4), 0.85 + hash3(px, py, f, 670) * 0.15),
   };
 })();
+// the Mossling, your companion: a badger's striped face with big amber eyes, tall ears, a garden growing on its back
+const MOSS = (() => {
+  const { vn3, lit, fur, mapAt } = FARM;
+  const FUR = [146, 110, 80], DARK = [98, 72, 54], CREAM = [230, 208, 170], AMBER = [240, 172, 48], LEAF = [122, 176, 66];
+  const coat = (f, at, px, py, lo = 0.12, hi = 0.6) => {
+    const d = clamp((at[1] - 0.2) * -9 + (vn3(at[0], at[1], at[2], 0.08, 701) - 0.5) * 1.4, 0, 1);    // a pale belly, ragged where it meets the fur
+    return k3(mix3(mix3(FUR, DARK, clamp(vn3(at[0], at[1], at[2], 0.14, 702) * 1.3 - 0.45, 0, 0.8)), CREAM, d * 0.85), lit(f, at[1], lo, hi) * fur(f, px, py, at, 703));
+  };
+  // moss: small cushions, bright on top and dark between, with a few dewy tips
+  const moss = (f, at, px, py) => {
+    const a = vn3(at[0], at[1], at[2], 0.055, 710), b = vn3(at[0], at[1], at[2], 0.17, 711), h = hash3(px, py, f, 712);
+    let c = mix3([54, 86, 38], [126, 172, 70], clamp(a * 0.95 + b * 0.35 - 0.12, 0, 1));
+    if (h > 0.96) c = [182, 212, 112]; else if (h < 0.04) c = [40, 66, 32];
+    return k3(c, lit(f, at[1], 0.35, 0.6));
+  };
+  const FACE = ['dfffssssfffd', 'fdaadssdaadf', 'fageassageaf', 'faeeassaeeaf', 'ffaafssfaaff', 'llfffssfffll', 'llfffssfffll', 'lllfssssflll', 'lllfssssflll', 'llllssssllll'];
+  return {
+    body: (f, at, px, py) => coat(f, at, px, py), neck: (f, at, px, py) => coat(f, at, px, py), thigh: (f, at, px, py) => k3(coat(f, [at[0], at[1] + 0.12, at[2]], px, py), 0.95),
+    moss, fringe: (f, at, px, py, W, H) => (f !== 2 && f !== 3 && py >= H - 1 - Math.floor(hash3(px >> 1, 1, f, 715) * 3)) || (f === 3) ? HOLE : k3(moss(f, at, px, py), 1 - 0.18 * py / H),
+    skull: (f, at, px, py, W, H, n) => {
+      const c = coat(f, [at[0], at[1] + 0.1, at[2]], px, py, 0.3, 0.7);
+      if (f === 4) { const ch = mapAt(FACE, px, py, W, H);
+        if (ch === 'g') return [255, 250, 236]; if (ch === 'a') return k3(AMBER, py > H * 0.45 ? 0.86 : 1.02); if (ch === 'e' || ch === 'E') return [26, 18, 16];
+        if (ch === 's') return k3(CREAM, 0.94 + hash3(px, py, f, 720) * 0.08); if (ch === 'd') return k3(DARK, 0.82); if (ch === 'l') return k3(mix3(FUR, CREAM, 0.6), 0.95); }
+      if (f === 2 && Math.abs(n[0] - 0.5) < 0.17) return k3(CREAM, 0.95);
+      // the badger's dark band runs from the eye back to the ear
+      if (f < 2 && n[1] > 0.42 && n[1] < 0.78) return k3(DARK, 0.86 + hash3(px, py, f, 721) * 0.14);
+      return c;
+    },
+    cheek: (f, at, px, py, W, H) => (f === 3 || (f !== 2 && py === H - 1 && hash3(px, 1, f, 724) > 0.5)) ? HOLE : k3(mix3(FUR, CREAM, 0.45), 0.84 + hash3(px, py >> 1, f, 725) * 0.18),
+    snout: (f, at, px, py, W, H) => f < 2 && py === H - 1 ? k3(DARK, 0.7) : k3(CREAM, (f === 3 ? 0.72 : f === 2 ? 1.04 : 0.94) * (0.96 + hash3(px, py, f, 728) * 0.06)),
+    nose: (f, at, px, py) => f === 2 || (f === 4 && py === 0 && px === 0) ? [104, 84, 82] : [44, 32, 32],
+    jaw: (f, at, px, py, W, H, n) => f === 2 ? (n[2] > 0.55 ? [226, 120, 124] : [150, 78, 80]) : k3(CREAM, f === 3 ? 0.7 : 0.86),
+    ear: (f, at, px, py, W, H, n) => f === 4 && n[1] < 0.84 && n[0] > 0.2 && n[0] < 0.8 ? k3([222, 146, 130], 0.82 + n[1] * 0.2) : k3(DARK, 0.92 + hash3(px, py, f, 730) * 0.16), tip: (f, at, px, py) => k3(CREAM, 0.9 + hash3(px, py, f, 731) * 0.1),
+    shin: (f, at, px, py) => k3(DARK, (0.8 + at[1] * 1.6) * fur(f, px, py, at, 733)),
+    hoof: (f, at, px, py, W, H, n) => (f === 4 || (f === 2 && n[2] > 0.7)) && px % 2 === 1 ? [226, 210, 180] : k3(DARK, f === 3 ? 0.5 : 0.7),   // digging claws
+    tail: (f, at, px, py) => coat(f, [at[0], 0.4, at[2]], px, py), brush: (f, at, px, py, W, H, n) => n[2] < 0.42 + (hash3(px, 3, f, 735) - 0.5) * 0.3 ? k3(mix3(CREAM, FUR, 0.15), 0.86 + hash3(px, py, f, 736) * 0.16) : k3(mix3(FUR, DARK, 0.4), 0.88 + hash3(px >> 1, py, f, 737) * 0.2),
+    stem: (f, at, px, py) => k3([88, 134, 54], 0.9 + hash3(px, py, f, 740) * 0.2),
+    leaf: (f, at, px, py, W, H, n) => k3(LEAF, (f === 3 ? 0.72 : 1) * (Math.abs(n[2] - 0.5) < 0.17 ? 1.22 : 0.94)),
+    bloom: (col, heart) => (f, at, px, py, W, H, n) => f === 2 && Math.abs(n[0] - 0.5) < 0.3 && Math.abs(n[2] - 0.5) < 0.3 ? heart : k3(col, f === 3 ? 0.7 : 0.92 + hash3(px, py, f, 742) * 0.12),
+  };
+})();
 // a jointed leg: the upper part turns at the hip or shoulder, the lower part at the knee, with a hoof
 const farmLeg = (name, x, z, hip, knee, up, low, foot, A) => [
   { pivot: [x, hip, z], tag: 'leg' + name, boxes: [[up[0], knee - hip - 0.02, up[1], up[2], up[3], up[4], A.thigh]] },
@@ -1441,6 +1530,23 @@ const FARM_MODELS = {
     ...farmLeg('FL', 0.18, 0.28, 0.58, 0.32, [-0.08, -0.09, 0.08, 0.06, 0.09], 0.058, [0.068, 0.07], SHEEP), ...farmLeg('FR', -0.18, 0.28, 0.58, 0.32, [-0.08, -0.09, 0.08, 0.06, 0.09], 0.058, [0.068, 0.07], SHEEP),
     ...farmLeg('BL', 0.18, -0.36, 0.58, 0.32, [-0.085, -0.1, 0.085, 0.1, 0.12], 0.058, [0.068, 0.07], SHEEP), ...farmLeg('BR', -0.18, -0.36, 0.58, 0.32, [-0.085, -0.1, 0.085, 0.1, 0.12], 0.058, [0.068, 0.07], SHEEP),
     ...[['FL', 0.18, 0.28], ['FR', -0.18, 0.28], ['BL', 0.18, -0.36], ['BR', -0.18, -0.36]].map(([n, x, z]) => ({ pivot: [x, 0.58, z], tag: 'leg' + n, wool: true, boxes: [[-0.115, -0.2, -0.125, 0.115, 0.08, z < 0 ? 0.15 : 0.12, SHEEP.cuff]] })),
+  ],
+  mossling_v2: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.22, 0.16, -0.31, 0.22, 0.44, 0.22, MOSS.body], [-0.245, 0.19, -0.29, 0.245, 0.4, -0.05, MOSS.body], [-0.18, 0.13, -0.22, 0.18, 0.16, 0.16, MOSS.body],
+      [-0.25, 0.41, -0.33, 0.25, 0.5, 0.22, MOSS.moss], [-0.19, 0.5, -0.27, 0.19, 0.555, 0.14, MOSS.moss], [-0.11, 0.555, -0.2, 0.13, 0.59, 0.02, MOSS.moss], [-0.262, 0.31, -0.3, 0.262, 0.47, 0.16, MOSS.fringe]] },
+    { pivot: [0, 0.34, 0.16], tag: 'neck', boxes: [[-0.165, -0.14, -0.04, 0.165, 0.11, 0.13, MOSS.neck]] },
+    { pivot: [0, 0.4, 0.25], tag: 'head', parent: 'neck', boxes: [[-0.19, -0.15, 0, 0.19, 0.16, 0.24, MOSS.skull], [-0.225, -0.13, 0.05, 0.225, 0.015, 0.17, MOSS.cheek], [-0.085, -0.12, 0.24, 0.085, -0.01, 0.34, MOSS.snout],
+      [-0.04, -0.045, 0.34, 0.04, 0.01, 0.365, MOSS.nose], [-0.1, 0.16, 0.01, 0.1, 0.195, 0.15, MOSS.moss]] },
+    { pivot: [0.13, 0.54, 0.31], tag: 'earL', parent: 'head', boxes: [[-0.05, -0.01, -0.03, 0.09, 0.17, 0.015, MOSS.ear], [-0.025, 0.17, -0.03, 0.065, 0.21, 0.015, MOSS.tip]] },
+    { pivot: [-0.13, 0.54, 0.31], tag: 'earR', parent: 'head', boxes: [[-0.09, -0.01, -0.03, 0.05, 0.17, 0.015, MOSS.ear], [-0.065, 0.17, -0.03, 0.025, 0.21, 0.015, MOSS.tip]] },
+    { pivot: [0, 0.28, 0.34], tag: 'jaw', parent: 'head', boxes: [[-0.07, -0.03, 0, 0.07, 0, 0.23, MOSS.jaw]] },
+    { pivot: [0, 0.36, -0.31], tag: 'tail', boxes: [[-0.04, -0.035, -0.12, 0.04, 0.045, 0.02, MOSS.tail]] },
+    { pivot: [0, 0.365, -0.42], tag: 'tailtip', parent: 'tail', boxes: [[-0.07, -0.06, -0.17, 0.07, 0.075, 0.01, MOSS.brush], [-0.04, -0.03, -0.22, 0.04, 0.05, -0.17, MOSS.brush]] },
+    { pivot: [0.02, 0.59, 0.33], tag: 'sprout', parent: 'head', boxes: [[-0.014, 0, -0.014, 0.014, 0.1, 0.014, MOSS.stem], [0.01, 0.09, -0.035, 0.12, 0.112, 0.035, MOSS.leaf], [-0.1, 0.075, -0.03, -0.01, 0.097, 0.03, MOSS.leaf]] },
+    { pivot: [0.12, 0.54, -0.18], tag: 'bloomA', boxes: [[-0.012, 0, -0.012, 0.012, 0.09, 0.012, MOSS.stem], [-0.045, 0.085, -0.045, 0.045, 0.115, 0.045, MOSS.bloom([240, 158, 186], [250, 214, 92])]] },
+    { pivot: [-0.13, 0.54, 0.02], tag: 'bloomB', boxes: [[-0.012, 0, -0.012, 0.012, 0.06, 0.012, MOSS.stem], [-0.04, 0.055, -0.04, 0.04, 0.085, 0.04, MOSS.bloom([246, 238, 220], [240, 190, 70])]] },
+    ...farmLeg('FL', 0.14, 0.13, 0.22, 0.12, [-0.07, -0.075, 0.07, 0.05, 0.075], 0.055, [0.066, 0.05], MOSS), ...farmLeg('FR', -0.14, 0.13, 0.22, 0.12, [-0.07, -0.075, 0.07, 0.05, 0.075], 0.055, [0.066, 0.05], MOSS),
+    ...farmLeg('BL', 0.15, -0.2, 0.22, 0.12, [-0.08, -0.09, 0.08, 0.06, 0.1], 0.055, [0.066, 0.05], MOSS), ...farmLeg('BR', -0.15, -0.2, 0.22, 0.12, [-0.08, -0.09, 0.08, 0.06, 0.1], 0.055, [0.066, 0.05], MOSS),
   ],
   pig_v2: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.3, 0.33, -0.48, 0.3, 0.86, 0.42, PIG.body], [-0.345, 0.41, -0.38, 0.345, 0.77, 0.3, PIG.body], [-0.21, 0.86, -0.38, 0.21, 0.91, 0.24, PIG.body],
@@ -1529,14 +1635,6 @@ function buildSkins() {
   const v2 = Object.fromEntries(PLAYER_V2_LIMBS.map((p) => [p.tag, limb(p)]));
   const v1 = Object.fromEntries(geo.player.map((p) => [p.tag, p]));
   geo.player_v2 = [v2.legL, v2.shinL, v2.legR, v2.shinR, v1.torso, v1.head, v2.armL, v2.foreL, v2.armR, v2.foreR];
-  // the v2 villagers, after everything else
-  // (boxes of one size with one painter share a patch: left and right limbs, the wood and iron of the tools)
-  const shared = new Map();
-  const patch = (b) => { const k = b[6] + [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => v.toFixed(3)); if (!shared.has(k)) shared.set(k, paintBox(b, P[b[6]])); return shared.get(k); };
-  for (const [type, parts] of Object.entries(VILLAGERS_V2)) geo[type] = parts.map((p) => {
-    const g = geoNew(); for (const b of p.boxes) boxGeoSkin(g, b, patch(b));
-    return { geo: g, pivot: p.pivot, tag: p.tag, parent: p.parent };
-  });
   // the farm animals' own models, painted last; each painter is told where on the animal the texel is
   for (const [type, parts] of Object.entries(FARM_MODELS)) {
     geo[type] = parts.map((p) => {
@@ -1548,9 +1646,19 @@ function buildSkins() {
       return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side, parent: p.parent };
     });
   }
+  // the v2 villagers, after everything else
+  // (boxes of one size with one painter share a patch: left and right limbs, the wood and iron of the tools)
+  const shared = new Map();
+  const patch = (b) => { const k = b[6] + [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => v.toFixed(3)); if (!shared.has(k)) shared.set(k, paintBox(b, P[b[6]])); return shared.get(k); };
+  for (const [type, parts] of Object.entries(VILLAGERS_V2)) geo[type] = parts.map((p) => {
+    const g = geoNew(); for (const b of p.boxes) boxGeoSkin(g, b, patch(b));
+    return { geo: g, pivot: p.pivot, tag: p.tag, parent: p.parent };
+  });
+  // the player's extras, last of all (Godot only; drawn with the armour, see PLAYER_EXTRAS)
+  const extras = PLAYER_EXTRAS.map((e) => { const g = geoNew(); boxGeoSkin(g, e.box, paintBox(e.box, P[e.box[6]])); return { tag: e.tag, geo: g, under: e.under }; });
   SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
-  return (SKINS = { canvas: cv, geo, armor });
+  return (SKINS = { canvas: cv, geo, armor, extras });
 }
 function boxGeoSkin(geo, box, rects) {
   const [x0, y0, z0, x1, y1, z1] = box;

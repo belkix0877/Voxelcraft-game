@@ -10,6 +10,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     and tools. They work between strolls, nod when you come by, and talk with their hands while you trade.
   - **A new cow, sheep and pig** (by Mike): jointed bodies that walk without sliding, graze, chew, sniff, flick their ears,
     shake off water, and flinch when hurt. The pig roots in the soil.
+  - **The Mossling shows how it feels** (by Mike): it sits, wags, tilts its head at food, crouches at danger and digs up its daily
+    find, with a new striped face and a small garden on its back.
   - The Cinder Tyrant's slam hits you once, not twice in the same instant.
   - **You hear creatures**: a step as each foot comes down, by the block underfoot and the creature's weight; swings,
     growls, leaps, landings, a skeleton's bow being drawn. Only the nearest few are heard and a kind takes turns

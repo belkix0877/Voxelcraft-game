@@ -37,7 +37,7 @@ func test_every_farm_animal_uses_its_new_model() -> String:
 		var b := MobModel.new(kind, 0.45)
 		for p in b.parts:
 			if not String(p.tag) in MobModel.FarmMoves.PARTS: b.free(); return "%s has a part nothing moves: %s" % [kind, p.tag]
-		for tag in MobModel.FarmMoves.PARTS:
+		for tag in MobModel.FarmMoves.PARTS.slice(0, 16 if kind != "mossling" else 19):
 			if b.part_index(tag) < 0: b.free(); return "%s has no %s" % [kind, tag]
 		b.free()
 	return ""
@@ -123,8 +123,38 @@ func test_nothing_snaps() -> String:
 			for i in b.parts.size():
 				var q := b.skel.get_bone_pose_rotation(i)
 				var d := rad_to_deg(was[i].angle_to(q))
-				# a flinch is meant to be quick
-				if d > (45.0 if n >= 420 and n < 425 else 22.0): b.free(); return "%s: %s turned %.0f degrees in frame %d" % [kind, b.parts[i].tag, d, n]
+				# a flinch is meant to be quick, and short legs at a run patter (a leg goes back and forth once a cycle)
+				var most := 32.0 if n >= 420 and n < 425 else 22.0
+				if String(b.parts[i].tag).begins_with("shin"): most = maxf(most, rad_to_deg(b._farm.cadence(m.hspeed) * DT) * 1.15)   # (a fold of up to 1.1 radians)
+				if d > most: 
+					var said := "%s: %s turned %.0f degrees in frame %d" % [kind, b.parts[i].tag, d, n]
+					b.free()
+					return said
 				was[i] = q
 		b.free()
 	return ""
+
+func test_moods_ease_in_and_out() -> String:
+	var r := _make("mossling"); var b: MobModel = r[0]
+	var m := Moody.new()
+	m.type = "mossling"
+	var was: Array[Quaternion] = []
+	b.animate(m, DT)
+	for i in b.parts.size(): was.append(b.skel.get_bone_pose_rotation(i))
+	var moods := ["pose_sit", "pose_growl", "pose_dig", "pose_happy", "pose_curious", "pose_shy"]
+	for n in 60 * moods.size() * 2:
+		for k in moods.size(): m.set(moods[k], 1.0 if (n / 60) % moods.size() == k else 0.0)
+		b.animate(m, DT)
+		for i in b.parts.size():
+			var q := b.skel.get_bone_pose_rotation(i)
+			var d := rad_to_deg(was[i].angle_to(q))
+			if d > 26.0:
+				var said := "%s turned %.0f degrees in one frame, going into %s" % [b.parts[i].tag, d, moods[(n / 60) % moods.size()]]
+				b.free()
+				return said
+			was[i] = q
+	b.free()
+	return ""
+
+class Moody extends Beast:
+	var pose_sit := 0.0; var pose_growl := 0.0; var pose_dig := 0.0; var pose_happy := 0.0; var pose_curious := 0.0; var pose_shy := 0.0; var pose_toss := 0.0

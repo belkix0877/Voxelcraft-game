@@ -31,7 +31,11 @@ func _run(cs) -> String:
 	await tree.process_frame
 	var you = cs.you
 	if you == null: return "no 3D you on the survival inventory"
-	if you._armor.mesh != null or you._held != null: return "bare and empty-handed, yet it wears or holds something"
+	# bare, it wears only what sticks out of the body itself (the pouch, cuffs and the like: "player_extras")
+	var own := 0
+	for e in MobModel.characters().get("player_extras", []): own += (e.geo.pos as Array).size() / 3
+	var worn: int = 0 if you._armor.mesh == null else you._armor.mesh.surface_get_array_len(0)
+	if worn != own or you._held != null: return "bare and empty-handed, yet it wears or holds something (%d corners, its own are %d)" % [worn, own]
 	if cs.stats.damage.text != "1 dmg" or cs.stats.wind.visible: return "bare hands: %s, wind %s" % [cs.stats.damage.text, cs.stats.wind.visible]
 	for i in 4: inv.armor[i] = Items.mk_stack(IRON[i], 1, 100)
 	inv.slots[0] = Items.mk_stack(SWORD, 1, 100)

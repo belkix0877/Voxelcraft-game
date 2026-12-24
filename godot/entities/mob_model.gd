@@ -432,18 +432,19 @@ func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
 	var a: Vector3
 	var b: Vector3
 	if right:
-		a = Vector3(0.28 + sw * 0.12, 1.29 - sw * 0.12, 0.3 if prof == "farmer" else 0.12) if staff else Vector3(sw + idle, 0.3 + wk * 0.2, 0.06)
+		a = (Vector3(0.1 + sw * 0.12, 1.1 - sw * 0.12, 0.16) if prof == "farmer" else Vector3(0.28 + sw * 0.12, 1.29 - sw * 0.12, 0.0)) if staff else Vector3(sw + idle, 0.3 + wk * 0.2, 0.06)
 		match prof:
 			"smith": b = Vector3(0.55 + lift * 1.0, 0.1 + lift * 1.5, -0.1)
 			"builder": b = Vector3(0.6 + lift * 0.8, 0.12 + lift * 1.35, -0.16)
-			"butcher": b = Vector3(0.5 + lift * 0.55, 1.25 - lift * 0.5, -0.3 + lift * 0.2)
+			"butcher": b = Vector3(0.12 + lift * 0.5, 1.3 - lift * 0.5, -0.3 + lift * 0.2)
 			"farmer": b = Vector3(0.25 + lift * 0.75, 0.5 + lift * 0.35, -0.1)
 			_: b = Vector3(0.28, 1.29, 0.12)          # the shepherd leans on the crook
 	else:
 		a = Vector3(-sw + idle, 0.14 + wk * 0.22, 0.06)
 		match prof:
 			"farmer": b = Vector3(0.6 + lift * 0.6, 0.55 + lift * 0.2, -0.55)      # the second hand on the hoe
-			"shepherd": b = Vector3(2.7, 0.25 + lift * 0.35, 0.15 + lift * 0.35)     # waving the flock in
+			"butcher": b = Vector3(0.12, 1.1, -0.25)
+			"shepherd": b = Vector3(2.75, 0.55 - lift * 0.45, -0.15 + lift * 0.95)     # waving the flock in
 			_: b = Vector3(0.45, 1.05, -0.25)
 		var talk: float = _f(m, "talking")
 		a = a.lerp(Vector3(0.45 + sin(t * 2.3) * 0.16, 1.15 + sin(t * 3.1 + 0.8) * 0.28, 0.1 + sin(t * 1.9) * 0.12), talk)
@@ -461,6 +462,8 @@ func animate(m, dt: float) -> void:
 	walk += (moving - walk) * minf(1.0, dt * 8.0)
 	# legs cycle faster the faster it goes
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
+	if _farm != null:
+		rate = _farm.cadence(float(m.hspeed))
 	if walk > 0.02:
 		phase += dt * rate
 	else:
@@ -706,9 +709,9 @@ func animate(m, dt: float) -> void:
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				q = Quaternion(Vector3.RIGHT, -bend)
 			"prop":
-				# a villager's tool: the farmer turns the hoe down to the soil
+				# a villager's tool: the farmer walks with the hoe blade down, like a stick, and swings it out to work
 				if kind == "villager" and model_name.begins_with("villager_farmer"):
-					q = Quaternion(Vector3.RIGHT, _f(m, "work") * 1.95)
+					q = Quaternion(Vector3.RIGHT, lerpf(2.77, 1.95, _f(m, "work")))
 			"piece":
 				# what the left hand holds, only while it works
 				skel.set_bone_pose_scale(i, Vector3.ONE if _f(m, "work") > 0.35 else Vector3(0.001, 0.001, 0.001))

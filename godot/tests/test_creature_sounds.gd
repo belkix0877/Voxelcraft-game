@@ -404,6 +404,7 @@ func test_villagers_greet_and_thank() -> String:
 	_run(1.5)
 	var again := _run(5.0, func(): return v.nod > 0.0)
 	if again: return "it nodded twice"
+	v.sound_t = 99.0             # not one of its hellos of its own accord just now
 	heard.clear()
 	var was := Game.state
 	Game.state = Game.State.INVENTORY

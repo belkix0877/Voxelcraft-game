@@ -16,10 +16,16 @@ const KINDS := {
 		"neck": 1.3, "head": -0.25, "down": 0.12, "reach": 0.04, "stretch": 0.08, "spread": 0.36, "chew": 9.0, "ear": 0.3, "swish": 0.1, "muzzle": 0.3},
 	"pig": {"hip": 0.42, "knee": 0.22, "front": 0.27, "hind": -0.34, "mid": 0.6,
 		"neck": 0.62, "head": 0.18, "down": 0.05, "reach": 0.02, "stretch": 0.02, "spread": 0.2, "chew": 7.5, "ear": 0.12, "swish": 0.35, "muzzle": 0.29, "root": 1.0},
+	# the companion moves on the same joints, and has moods as well (Mossling.pose_*)
+	"mossling": {"hip": 0.22, "knee": 0.12, "front": 0.13, "hind": -0.2, "mid": 0.34, "hoof": 0.065,
+		"neck": 0.62, "head": 0.3, "down": 0.03, "reach": 0.03, "stretch": 0.03, "spread": 0.2, "chew": 8.0, "ear": 0.1, "swish": 0.25, "muzzle": 0.23, "root": 0.7, "pet": true},
 }
 
 ## the parts it moves; `turn` and `shift` (in the model's space) are kept in this order
-const PARTS := ["body", "neck", "head", "earL", "earR", "jaw", "tail", "tailtip", "legFL", "shinFL", "legFR", "shinFR", "legBL", "shinBL", "legBR", "shinBR"]
+const PARTS := ["body", "neck", "head", "earL", "earR", "jaw", "tail", "tailtip", "legFL", "shinFL", "legFR", "shinFR", "legBL", "shinBL", "legBR", "shinBR",
+	"sprout", "bloomA", "bloomB"]            # (only the Mossling grows these)
+const SPROUT := 16
+const BLOOM := 17
 enum {BODY, NECK, HEAD, EAR_L, EAR_R, JAW, TAIL, TAILTIP, LEGS}
 var turn: Array[Quaternion] = []
 var shift: Array[Vector3] = []
@@ -32,6 +38,16 @@ var _put_q: Array[Quaternion] = []
 var _bare := -1
 var _neck_at := Vector3.ZERO
 var _tail_at := Vector3.ZERO
+var _bloom_at := [Vector3.ZERO, Vector3.ZERO]
+var _pet := false
+# the companion's moods, eased 0 .. 1
+var _sit := 0.0
+var _growl := 0.0
+var _dig := 0.0
+var _happy := 0.0
+var _curious := 0.0
+var _shy := 0.0
+var _hoof := 0.08
 # this animal's numbers (KINDS)
 var _hip := 0.7
 var _thigh := 0.3
@@ -45,7 +61,8 @@ var _swim := 0.0
 var _wet := 0.0               # how long it has been in water
 var _shake := 0.0             # 1 .. 0 while it shakes itself
 var _was_sheared := false
-var _flinch := 0.0
+var _flinch := 0.0            # the recoil from a blow: up in a few frames, then away
+var _blow := 0.0
 var _hurt_was := 0.0
 var _chew_t := 0.0            # the jaw's clock
 var _cud := 0.0
@@ -71,6 +88,8 @@ func _init(type: String, parts: Array) -> void:
 	_thigh = _hip - _knee
 	_front = K.front
 	_hind = K.hind
+	_hoof = K.get("hoof", 0.08)
+	_pet = K.get("pet", false)
 	turn.resize(PARTS.size())
 	shift.resize(PARTS.size())
 	turn.fill(Quaternion.IDENTITY)
@@ -86,6 +105,8 @@ func _init(type: String, parts: Array) -> void:
 			_neck_at = p.pivot
 		elif p.tag == "tail":
 			_tail_at = p.pivot
+		elif String(p.tag).begins_with("bloom"):
+			_bloom_at[0 if p.tag == "bloomA" else 1] = p.pivot
 	_cud_t = randf() * 6.0
 	_sniff_t = 3.0 + randf() * 10.0
 	_ear_t = [randf() * 4.0, randf() * 4.0]
@@ -142,6 +163,16 @@ func _idle(dt: float, calm: bool, grazing: bool) -> void:
 		if calm and not grazing:
 			_sniff = 1.0
 
+## the walk cycle's speed (radians a second): short legs have to take quicker steps to keep up with a run
+const FASTEST := 34.0
+func cadence(speed: float) -> float:
+	return maxf(5.0 + 2.6 * speed, minf(speed * PI / (2.0 * _hip * 0.5), FASTEST))
+
+func _mood(was: float, m, key: String, k: float) -> float:
+	var want = m.get(key)
+	var v := was + ((float(want) if want != null else 0.0) - was) * k
+	return 0.0 if v < 0.002 else v
+
 ## works out every part for this frame. mm is the MobModel (its walk, phase, look, graze and clock), m the creature
 func update(mm, m, dt: float) -> void:
 	var t: float = mm.t
@@ -156,9 +187,11 @@ func update(mm, m, dt: float) -> void:
 	# ── what has just happened to it ──
 	var hurt: float = m.hurt
 	if hurt > _hurt_was + 0.001 and dead <= 0.0:
-		_flinch = 1.0
+		_blow = 1.0
 	_hurt_was = hurt
-	_flinch = maxf(0.0, _flinch - dt / 0.4)
+	_blow = maxf(0.0, _blow - dt / 0.4)
+	_flinch += (_blow - _flinch) * minf(1.0, dt * 20.0)
+	if _flinch < 0.002: _flinch = 0.0
 	if wet:
 		_wet = minf(_wet + dt, 1.0)
 	elif _wet > 0.0:
@@ -172,8 +205,19 @@ func update(mm, m, dt: float) -> void:
 	_shake = maxf(0.0, _shake - dt / 1.0)
 	_idle(dt, speed < 0.3 and hurt <= 0.0 and dead <= 0.0 and not wet, mm.graze > 0.3)
 
+	if _pet:
+		var k := 1.0 if dt <= 0.0 else minf(1.0, dt * 6.0)
+		_sit = _mood(_sit, m, "pose_sit", k)
+		_growl = _mood(_growl, m, "pose_growl", k)
+		_dig = _mood(_dig, m, "pose_dig", k)
+		_happy = _mood(_happy, m, "pose_happy", k)
+		_curious = _mood(_curious, m, "pose_curious", k)
+		_shy = _mood(_shy, m, "pose_shy", k)
+	var attack: float = m.attack_anim
+	var strike := sin(clampf(attack, 0.0, 1.0) * PI) * alive if _pet else 0.0
+
 	# ── legs ──
-	var rate := 5.0 + 2.6 * speed                  # MobModel's own: radians of the walk cycle a second
+	var rate := cadence(speed)
 	var want := asin(clampf(speed * PI / (2.0 * _hip * rate), 0.0, 0.62)) * 1.1
 	_stride += (want - _stride) * ease
 	_run += (smoothstep(1.6, 2.4, speed) - _run) * ease
@@ -201,13 +245,21 @@ func update(mm, m, dt: float) -> void:
 		else:
 			a += 0.07 + lifted * 0.12                # the hock bends the other way
 			b = -0.1 - lifted * (0.5 + _run * 0.2)
+		if _pet:
+			var low_k := maxf(_growl, _shy * 0.7) * (1.0 - _sit)
+			if front:                                  # crouched to growl or in fright, scooping as it digs, straight as it sits
+				a = lerpf(a, -0.85, low_k) * (1.0 - _sit) + sin(t * 21.0 + (0.0 if left else PI)) * 0.75 * _dig - 0.25 * _dig
+				b = lerpf(b, 1.25, low_k) * (1.0 - _sit) + 0.3 * _dig
+			else:                                      # it sits down on its hind legs
+				a = lerpf(lerpf(a, -0.6, _shy * 0.7), -1.35, _sit)
+				b = lerpf(lerpf(b, 0.9, _shy * 0.7), 1.35, _sit)
 		if dead > 0.0:                               # in death the legs draw up
 			a = lerpf(a, (-0.55 if front else 0.35) + (0.15 if left else 0.0), dead)
 			b = lerpf(b, 1.1 if front else -0.9, dead)
 		var k := LEGS + n * 2
 		turn[k] = Quaternion(Vector3.RIGHT, a)
 		turn[k + 1] = Quaternion(Vector3.RIGHT, b)
-		var low := _hip - _thigh * cos(a) - _knee * cos(a + b) - 0.08 * absf(sin(a + b))    # its hoof's height with the hip up
+		var low := _hip - _thigh * cos(a) - _knee * cos(a + b) - _hoof * absf(sin(a + b))    # its hoof's height with the hip up
 		if front:
 			drop_f = minf(drop_f, low)
 		else:
@@ -220,9 +272,11 @@ func update(mm, m, dt: float) -> void:
 
 	# ── body: it rides on its legs, breathes, sways a little with the walk, shakes and flinches ──
 	var sh := sin(_shake * 38.0) * sin(_shake * PI) * alive if _shake > 0.0 else 0.0
-	var pitch := (drop_h - drop_f) / (_front - _hind) + g * 0.035
+	var pitch := (drop_h - drop_f) / (_front - _hind) + g * 0.035 - _sit * 0.26
 	var roll := sin(ph) * 0.022 * bend * alive + sh * 0.16
 	var qb := _x(pitch) * _z(roll + _flinch * 0.07)
+	if _pet:                                       # the whole creature wags when it's happy, and trembles as it growls
+		qb = _y(sin(t * 11.0) * 0.07 * _happy) * qb * _z(sin(t * 57.0) * 0.012 * _growl)
 	var c := Vector3(0, K.mid, (_front + _hind) * 0.5)
 	var up := c + Vector3(0, (drop_f + drop_h) * 0.5 + sin(t * 1.9) * 0.006 * alive, 0)
 	turn[BODY] = qb
@@ -249,25 +303,36 @@ func update(mm, m, dt: float) -> void:
 	var snf := sin(_sniff * PI) * quiet
 	var np := look_p * 0.35 * quiet + nod + g * float(K.neck) + snf * 0.3 - tear * 0.1 - _flinch * 0.45 - _swim * 0.35 + dead * 0.25 - shove * 0.08
 	var hp := look_p * 0.65 * quiet - nod * 0.7 + g * float(K.head) + snf * (0.12 + sin(t * 21.0) * 0.05) + tear * 0.12 - _flinch * 0.25 + _swim * 0.1 - shove * 0.24
+	if _pet:
+		np += -pitch * 0.85 + _growl * 0.2 + _dig * 0.75 + _shy * 0.1 - _happy * 0.08 - strike * 0.12
+		hp += -_growl * 0.12 + _dig * (0.1 + sin(t * 10.5) * 0.12) + strike * 0.2
+		if m.get("pose_toss") != null:              # it flicks what it fetched over to you
+			np -= sin(clampf(m.pose_toss, 0.0, 1.0) * PI) * 0.75
 	var qn := qb * _y(look * 0.4 * quiet) * _x(np)
 	turn[NECK] = qn
 	var ns := up + qb * (_neck_at - c) - _neck_at + Vector3(0, -float(K.down) * g, float(K.reach) * g)
 	shift[NECK] = ns
-	turn[HEAD] = _y(look * 0.6 * quiet + sin(t * 0.9) * 0.25 * g) * _x(hp) * _z(sh * -0.3 + sin(t * 0.63) * 0.03)
+	turn[HEAD] = _y(look * 0.6 * quiet + sin(t * 0.9) * 0.25 * g) * _x(hp) * _z(sh * -0.3 + sin(t * 0.63) * 0.03 + clampf(sin(t * 1.4) * 5.0, -1.0, 1.0) * 0.32 * _curious)
 	# a shift that isn't the neck's own: the head slides out along the neck as it stretches to the grass or sniffs
-	var hs := ns + Vector3(0, 0, float(K.stretch) * g + snf * 0.05 + shove * 0.07)
+	var hs := ns + Vector3(0, 0, float(K.stretch) * g + snf * 0.05 + shove * 0.07 + strike * 0.09)
 	shift[HEAD] = hs
 	# the jaw drops and slides round in a circle: chewing isn't up and down
-	var chew := maxf(_cud, g * 0.9)
+	var chew := maxf(_cud if not _pet else 0.0, g * 0.9)
 	var open := (0.5 - 0.5 * cos(_chew_t)) * chew * 0.17 + tear * 0.12 + dead * 0.25 + _flinch * 0.3
+	if _pet:                                       # panting, a bared growl, and jaws that open for the bite and snap shut
+		open += _happy * (0.13 + sin(t * 13.0) * 0.05) + _growl * 0.12 + strike * smoothstep(0.35, 0.6, attack) * 0.6
 	turn[JAW] = _x(open)
 	shift[JAW] = hs + Vector3(sin(_chew_t) * 0.02 * chew, 0, 0)
 	var alert := 0.35 if bool(m.looking) else 0.0
-	var back := clampf(_flinch * 2.0 + _run, 0.0, 1.0)
+	var back := clampf(_flinch * 1.3 + _run, 0.0, 1.0)
 	for e in 2:
 		var s := 1.0 if e == 0 else -1.0
 		var fl: float = sin(_ear[e] * TAU) * _ear[e] * 0.65
 		turn[EAR_L + e] = _z(s * (-float(K.ear) - fl - sh * 0.8 - dead * 0.3)) * _y(s * (-alert * (1.0 - back) + back * 0.75))
+		if _pet:                                     # tall ears say what it feels: pricked, flat back, or flung out in joy
+			var flat := clampf(maxf(maxf(_growl, _shy), back * 0.8), 0.0, 1.0)
+			turn[EAR_L + e] = _z(s * (-float(K.ear) - fl * 0.6 - sh * 0.8 - _happy * (0.22 + sin(t * 11.0) * 0.08) - _shy * 0.35 - dead * 0.5)) \
+				* _x((0.16 * alert / 0.35 + _curious * 0.15) * (1.0 - flat) - flat * 1.0)
 		shift[EAR_L + e] = hs
 
 	# ── tail: hangs and swishes, lashes at a fly, streams behind when it runs; the tuft follows late ──
@@ -279,6 +344,23 @@ func update(mm, m, dt: float) -> void:
 	shift[TAIL] = up + qb * (_tail_at - c) - _tail_at
 	turn[TAILTIP] = _z((late - sway * 0.4) * alive) * _x(_run * 0.2)
 	shift[TAILTIP] = shift[TAIL]
+	if _pet:                                       # a brush held out behind: it wags side to side, stands up in a growl, tucks in fright
+		var wag := sin(t * 11.0) * 0.65 * _happy + sway * (1.0 - _happy) * (1.0 - _growl)
+		var wag_late := sin(t * 11.0 - 0.9) * 0.55 * _happy + late * 0.7 * (1.0 - _happy) * (1.0 - _growl)
+		var lift := 0.12 + _sit * 0.3 + _happy * 0.35 + _growl * 0.65 - _shy * 0.75 + _run * 0.15 - dead * 0.4
+		turn[TAIL] = qb * _y(wag) * _x(lift - pitch)
+		turn[TAILTIP] = _y(wag_late) * _x(lift * 0.35 + sin(t * 1.3) * 0.06)
+		_garden(t, ph, sh, hs, qb, up, c)
+
+## what grows on it nods as it walks and flies about as it shakes itself
+func _garden(t: float, ph: float, sh: float, hs: Vector3, qb: Quaternion, up: Vector3, c: Vector3) -> void:
+	var bob := sin(ph * 2.0 - 0.7) * _stride * 0.55 + sin(t * 21.0) * _dig * 0.12
+	turn[SPROUT] = _x(bob + sin(t * 1.9) * 0.08 - _flinch * 0.5) * _z(sh * 0.9 + sin(t * 1.3) * 0.1 + sin(t * 11.0 - 1.0) * _happy * 0.16)
+	shift[SPROUT] = hs
+	for e in 2:
+		var p: Vector3 = _bloom_at[e]
+		turn[BLOOM + e] = qb * _x(bob * 0.8 + sin(t * 1.7 + e * 2.0) * 0.09) * _z(sh * 1.1 + sin(t * 1.2 + e) * 0.09)
+		shift[BLOOM + e] = up + qb * (p - c) - p
 
 func _start_shake(m, was_wet: bool) -> void:
 	_shake = 1.0
