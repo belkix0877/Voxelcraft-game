@@ -813,6 +813,215 @@ def _door(rng, top):
     img = _rivets(img, [(hinge_y[0] + 2, 8), (hinge_y[0] + 2, 18)])
     return np.clip(img, 0, 255), alpha
 
+
+# ── batch 4: the Emberdeep, the Skyreach, metal blocks, farmland, cactus ──
+def _wrapd(ys, xs, y, x):
+    dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
+    dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
+    return np.sqrt(dx * dx + dy * dy)
+
+
+def t_ashstone(rng):
+    big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
+    fine = fbm(rng, (16, 32), [1, 0.9])
+    img = colour([86, 66, 62], 0.76 + 0.3 * big + 0.14 * (fine - 0.5))
+    d1, d2, idx = worley(jittered_points(4, rng, 0.9))
+    vein = (d2 - d1) < 0.9
+    glow = vein & (fbm(rng, (4, 8)) > 0.6)                     # a few cracks still hot inside
+    img = np.where(vein[..., None], img * 0.62, img)
+    img = np.where(glow[..., None], np.array([196, 70, 30])[None, None, :] * (0.8 + 0.3 * fine[..., None]), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_cinder(rng):
+    img = _stones(rng, 7, [[78, 54, 48], [64, 44, 40], [92, 62, 52]], 1.1, [30, 22, 20], grain=0.24, round_k=0.14)
+    pores = fbm(rng, (32,), [1]) > 0.7                         # little gas holes
+    return np.clip(np.where(pores[..., None], img * 0.55, img), 0, 255), None
+
+
+def t_ember_ore(rng):
+    img = t_ashstone(rng)[0]
+    ys, xs = np.mgrid[0:N, 0:N]
+    for _ in range(6):
+        cy, cx = rng.integers(0, N, 2)
+        for _k in range(rng.integers(2, 5)):
+            d = _wrapd(ys, xs, cy + rng.normal(0, 3), cx + rng.normal(0, 3))
+            r = 1.6 + rng.random() * 1.8
+            img = np.where(((d < r + 2.4) & (d >= r))[..., None], img * np.array([1.25, 0.95, 0.8])[None, None, :], img)  # warm halo
+            img = np.where((d < r)[..., None], mix([255, 222, 110], [232, 96, 22], np.clip(d / r, 0, 1)), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_basalt_side(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    wob = stretched_noise(1, 8, rng) * 4
+    col = ((xs + wob) // 8).astype(int) % 8
+    tone = 0.76 + 0.22 * rng.random(8)
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    run = stretched_noise(16, 2, rng)
+    img = colour([60, 60, 66], tone[col] * (0.9 + 0.14 * run + 0.1 * (fine - 0.5)))
+    seam = ((xs + wob) % 8) < 1
+    img = np.where(seam[..., None], img * 0.55, img)
+    pores = (fbm(rng, (32,), [1]) > 0.72)
+    return np.clip(np.where(pores[..., None], img * 0.7, img), 0, 255), None
+
+
+def t_basalt_top(rng):
+    return _stones(rng, 6, [[64, 64, 70], [56, 56, 62], [70, 68, 74]], 1.3, [30, 30, 34], grain=0.18), None
+
+
+def t_charwood(rng):
+    img = t_oak_log(rng, (46, 36, 32), moss=False)[0]
+    ys, xs = np.mgrid[0:N, 0:N]
+    cracks = stretched_noise(16, 2, rng)
+    hot = (cracks > 0.72) & (fbm(rng, (8, 16)) > 0.55)
+    flick = fbm(rng, (8, 16), [1, 0.6])
+    img = np.where(hot[..., None], mix([150, 40, 16], [255, 150, 50], np.clip((cracks - 0.72) * 5 * flick, 0, 1)), img)
+    return np.clip(img, 0, 255), None
+
+
+def t_charwood_top(rng):
+    img = t_oak_log_top(rng, (78, 56, 44), t_charwood)[0]
+    return np.clip(img, 0, 255), None
+
+
+def t_ember_bricks(rng):
+    img = _bricks(rng, [132, 46, 34], [38, 20, 16], rows=8, per=4, rough=0.2)
+    ys, xs = np.mgrid[0:N, 0:N]
+    seep = (((ys % 8) == 7) | ((xs + (ys // 8 % 2) * 8) % 16 == 15)) & (fbm(rng, (4, 8)) > 0.64)
+    return np.clip(np.where(seep[..., None], np.array([230, 110, 36])[None, None, :], img), 0, 255), None
+
+
+def _portal(rng, a, b, spin):
+    ys, xs = np.mgrid[0:N, 0:N]
+    u = 2 * np.pi * xs / N
+    v = 2 * np.pi * ys / N
+    swirl = np.sin(u + spin * np.sin(v) + fbm(rng, (2, 4, 8)) * 5) * 0.5 + np.sin(v * 2 - u + fbm(rng, (4, 8)) * 4) * 0.5
+    t = swirl * 0.5 + 0.5
+    img = mix(a, b, t)
+    sparks = fbm(rng, (32,), [1]) > 0.9
+    img = np.where(sparks[..., None], np.minimum(img * 1.3 + 30, 255), img)
+    return np.clip(img, 0, 255), np.full((N, N), 200, np.uint8)
+
+
+def t_voidstone(rng):
+    big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    img = colour([206, 202, 214], 0.82 + 0.18 * big + 0.08 * (fine - 0.5))
+    d1, d2, idx = worley(jittered_points(3, rng, 0.9))
+    seams = ((d2 - d1) < 0.7)
+    img = np.where(seams[..., None], img * np.array([0.88, 0.86, 0.96])[None, None, :], img)
+    flecks = fbm(rng, (32,), [1]) > 0.9                      # pale shimmer flecks, sparse
+    return np.clip(np.where(flecks[..., None], np.array([236, 232, 250])[None, None, :], img), 0, 255), None
+
+
+SKYMOSS = (150, 112, 196)
+
+
+def t_skymoss_top(rng):
+    fine = fbm(rng, (16, 32), [1, 0.9])
+    clumps = fbm(rng, (4, 8), [1, 0.6])
+    img = colour(SKYMOSS, 0.74 + 0.26 * clumps + 0.16 * (fine - 0.5))
+    buds = fbm(rng, (32,), [1]) > 0.9
+    return np.clip(np.where(buds[..., None], np.array([232, 196, 250])[None, None, :], img), 0, 255), None
+
+
+def t_skymoss_side(rng):
+    img = t_voidstone(rng)[0]
+    top = t_skymoss_top(rng)[0]
+    edge = 24 + 10 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 5 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2
+    ys = np.arange(N)
+    for x in range(N):
+        e = edge[x] + (rng.integers(2, 8) if rng.random() < 0.3 else 0)      # moss trails hang down
+        on = ys < e
+        img[on, x] = top[on, x] * np.clip(1 - ys[on] / max(e, 1) * 0.2, 0.78, 1)[:, None]
+        under = (ys >= e) & (ys < e + 2)
+        img[under, x] = img[under, x] * 0.8
+    return np.clip(img, 0, 255), None
+
+
+def t_crystal(rng):
+    d1, d2, idx = worley(jittered_points(4, rng, 0.9))
+    n = int(idx.max()) + 1
+    tone = 0.72 + 0.4 * rng.random(n)
+    tilt = rng.random(n) * 2 - 1
+    ys, xs = np.mgrid[0:N, 0:N]
+    facet = tone[idx] + 0.05 * tilt[idx] * ((xs - ys) / N)
+    img = colour([170, 140, 255], facet)
+    edge = (d2 - d1) < 1.0
+    img = np.where(edge[..., None], np.array([244, 236, 255])[None, None, :], img)
+    alpha = np.where(edge, 255, 200).astype(np.uint8)
+    return np.clip(img, 0, 255), alpha
+
+
+def t_aether_ore(rng):
+    big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
+    img = colour([54, 50, 64], 0.8 + 0.3 * big)
+    ys, xs = np.mgrid[0:N, 0:N]
+    for _ in range(7):
+        cy, cx = rng.integers(0, N, 2)
+        for _k in range(rng.integers(3, 5)):
+            d = _wrapd(ys, xs, cy + rng.normal(0, 3), cx + rng.normal(0, 3))
+            r = 2.0 + rng.random() * 2.2
+            hue = np.clip(d / r + ((xs - ys) % 7) * 0.02, 0, 1)
+            img = np.where((d < r)[..., None], mix([150, 240, 255], [124, 84, 232], hue), img)
+            img = np.where(((d >= r) & (d < r + 0.9))[..., None], img * 0.7, img)
+    return np.clip(img, 0, 255), None
+
+
+def _metal_block(rng, base):
+    ys, xs = np.mgrid[0:N, 0:N]
+    brushed = stretched_noise(64, 2, rng)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = colour(base, 0.86 + 0.12 * brushed + 0.05 * (fine - 0.5))
+    plate = ((xs % 32) == 31) | ((ys % 32) == 31) | ((xs % 32) == 0) | ((ys % 32) == 0)
+    img = np.where(plate[..., None], img * 0.72, img)
+    for cy in (5, 26, 37, 58):
+        for cx in (5, 26, 37, 58):
+            d = _wrapd(ys, xs, cy, cx)
+            img = np.where((d < 1.6)[..., None], img * 1.18, img)
+            img = np.where(((d >= 1.6) & (d < 2.4))[..., None], img * 0.78, img)
+    return np.clip(img, 0, 255), None
+
+
+def t_farmland(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = _dirt(rng, warm=0.9) * 0.86
+    row = ys % 16
+    furrow = row < 4
+    ridge = (row >= 6) & (row < 12)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = np.where(furrow[..., None], img * (0.66 + 0.1 * fine[..., None]), img)
+    img = np.where(ridge[..., None], img * 1.08, img)
+    damp = fbm(rng, (4, 8), [1, 0.6]) > 0.55
+    return np.clip(np.where((damp & furrow)[..., None], img * 0.82, img), 0, 255), None
+
+
+def t_cactus_side(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    rib = 0.5 + 0.5 * np.cos(2 * np.pi * xs / 16)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = colour([80, 138, 46], 0.74 + 0.26 * rib + 0.1 * (fine - 0.5))
+    for x0 in range(0, N, 16):                               # spine clusters along each rib
+        for y0 in range(4, N, 10):
+            y = (y0 + (x0 // 16) * 5) % N
+            img[y, (x0 + 8) % N] = [236, 228, 180]
+            img[(y + 1) % N, (x0 + 7) % N] = [214, 204, 150]
+            img[(y + 1) % N, (x0 + 9) % N] = [214, 204, 150]
+    return np.clip(img, 0, 255), None
+
+
+def t_cactus_top(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    r = np.hypot(ys - 31.5, xs - 31.5)
+    a = np.arctan2(ys - 31.5, xs - 31.5)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    star = 0.5 + 0.5 * np.cos(a * 8)
+    img = colour([92, 150, 56], 0.8 + 0.12 * star * np.clip(r / 30, 0, 1) + 0.1 * (fine - 0.5))
+    img = np.where((r > 28)[..., None], img * 0.74, img)
+    img = np.where((r < 4)[..., None], np.array([232, 220, 150])[None, None, :], img)   # the woolly crown
+    return np.clip(img, 0, 255), None
+
 PAINTERS = {
     'grass_top': t_grass_top, 'grass_side': t_grass_side, 'dirt': t_dirt, 'stone': t_stone, 'cobble': t_cobble,
     'sand': t_sand, 'gravel': t_gravel, 'oak_log': t_oak_log, 'oak_log_top': t_oak_log_top,
@@ -841,10 +1050,20 @@ PAINTERS = {
     'wool_white': lambda r: _wool(r, [232, 230, 224]), 'wool_red': lambda r: _wool(r, [181, 51, 44]),
     'wool_yellow': lambda r: _wool(r, [230, 194, 46]), 'wool_blue': lambda r: _wool(r, [55, 86, 168]),
     'ladder': t_ladder, 'door_bottom': lambda r: _door(r, False), 'door_top': lambda r: _door(r, True),
+    'ashstone': t_ashstone, 'cinder': t_cinder, 'ember_ore': t_ember_ore, 'basalt_side': t_basalt_side, 'basalt_top': t_basalt_top,
+    'charwood': t_charwood, 'charwood_top': t_charwood_top, 'ember_bricks': t_ember_bricks,
+    'ember_portal': lambda r: _portal(r, [255, 110, 30], [255, 220, 120], 2.0),
+    'voidstone': t_voidstone, 'skymoss_top': t_skymoss_top, 'skymoss_side': t_skymoss_side, 'crystal': t_crystal,
+    'bloom_leaves': lambda r: t_oak_leaves(r, False, (196, 130, 214), (120, 70, 150)),
+    'bloom_leaves_o': lambda r: t_oak_leaves(r, True, (196, 130, 214), (120, 70, 150)),
+    'sky_portal': lambda r: _portal(r, [60, 30, 140], [190, 160, 255], -2.0), 'aether_ore': t_aether_ore,
+    'iron_block': lambda r: _metal_block(r, [216, 216, 216]), 'gold_block': lambda r: _metal_block(r, [243, 207, 58]),
+    'diamond_block': lambda r: _metal_block(r, [95, 224, 220]),
+    'farmland': t_farmland, 'cactus_side': t_cactus_side, 'cactus_top': t_cactus_top,
 }
 # tiles that show one way up (a turf edge on top): the game must not flip these up-down
 UPRIGHT = {'grass_side', 'snow_side', 'table_side', 'table_front', 'furnace_front', 'furnace_lit', 'chest_side',
-           'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top'}
+           'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top', 'skymoss_side'}
 
 
 def paint(name):
