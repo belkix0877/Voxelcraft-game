@@ -295,19 +295,19 @@
  },
  "130": {
   "id": 130,
-  "name": "Raw Porkchop",
+  "name": "Raw Pork",
   "stack": 64,
   "food": 3
  },
  "131": {
   "id": 131,
-  "name": "Cooked Porkchop",
+  "name": "Roast Pork",
   "stack": 64,
   "food": 8
  },
  "132": {
   "id": 132,
-  "name": "Rotten Flesh",
+  "name": "Spoiled Meat",
   "stack": 64,
   "food": 3
  },
@@ -566,7 +566,7 @@
  },
  "166": {
   "id": 166,
-  "name": "Slimeball",
+  "name": "Bog Jelly",
   "stack": 64
  },
  "167": {

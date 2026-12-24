@@ -1,5 +1,5 @@
 extends RefCounted
-## The Mossling, companion C1: trust maths (favourite doubles, rotten flesh refused), befriending and
+## The Mossling, companion C1: trust maths (favourite doubles, spoiled meat refused), befriending and
 ## one companion per world, follow and stay, stepping aside or swapping places in a 1-wide gap, burrowing
 ## up beside you, your own hits never hurting a befriended one (a wild one burrows away), never
 ## despawning, the spawn rules (own cap, dawn and dusk), and save/load of every field. C2: it bites a monster
@@ -134,7 +134,7 @@ func test_rules() -> String:
 	if a != 2 * Mossling.trust_gain(APPLE, "SKYFRUIT"): return "the favourite should give double (%d)" % a
 	if b < 20 or b > 35: return "bread gives %d, outside 20-35" % b
 	if Mossling.trust_gain(COOKED_PORK, "APPLE") > 35: return "a non-favourite gave more than 35"
-	if Mossling.trust_gain(FLESH, "FLESH") != 0: return "rotten flesh should be refused"
+	if Mossling.trust_gain(FLESH, "FLESH") != 0: return "spoiled meat should be refused"
 	if Mossling.trust_gain(Blocks.DIRT, "APPLE") != 0: return "dirt counted as food"
 	if Mossling.heal_of(APPLE, "APPLE") != 2.0 * Mossling.heal_of(APPLE, "BREAD"): return "favourite heal isn't double"
 	if Mossling.name_for(12345) != Mossling.name_for(12345) or Mossling.name_for(-7) == "": return "names aren't stable"
@@ -148,7 +148,7 @@ func test_befriend_and_one_per_world() -> String:
 	if m == null: return "no Mossling spawned"
 	m.fav = "APPLE"
 	var r := mm.companion_use(m, _food(FLESH), player.position)
-	if not r.handled or r.eat or m.trust != 0: return "rotten flesh: %s, trust %d" % [r, m.trust]
+	if not r.handled or r.eat or m.trust != 0: return "spoiled meat: %s, trust %d" % [r, m.trust]
 	r = mm.companion_use(m, null, player.position)
 	if r.handled: return "an empty hand did something to a wild one"
 	for i in 2:

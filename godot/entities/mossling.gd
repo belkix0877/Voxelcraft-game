@@ -21,7 +21,7 @@ const MAX_TRUST := 100
 const NAMES: Array[String] = ["Pip", "Moss", "Bramble", "Tuft", "Clover", "Fern", "Burr", "Sprout", "Pebble", "Hazel",
 	"Thistle", "Nettle"]
 const FAVOURITES: Array[String] = ["APPLE", "COOKED_PORK", "COOKED_MUTTON", "ROASTED_GLOWCAP", "SKYFRUIT"]
-const REFUSED: Array[String] = ["FLESH"]      # rotten flesh: it sniffs and turns away
+const REFUSED: Array[String] = ["FLESH"]      # spoiled meat: it sniffs and turns away
 const STARTLE := 15                           # trust lost when you run at it or a monster hits you near it
 const FOLLOW_NEAR := 2.2                      # stops this close when following
 const FOLLOW_FAR := 4.0                       # starts walking again past this

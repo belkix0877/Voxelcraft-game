@@ -356,7 +356,7 @@ func test_slime_hops_and_splits() -> String:
 	if small < 2 or small > 3: return "split into %d" % small
 	for m in mm.mobs:
 		if m != s and (m.size != 1 or m.body.height > 0.5): return "child slime not small"
-	if not drops.is_empty(): return "a big slime dropped slimeballs"
+	if not drops.is_empty(): return "a big slime dropped bog jelly"
 	var kid: Mob = mm.mobs[mm.mobs.size() - 1]
 	mm.hit(kid, 100.0, player.position, false)
 	return ""
