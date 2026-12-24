@@ -51,6 +51,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     pockets, and the menu's panels stand at the left so you see the valley, or your world, beside them.
   - **Health and hunger are two bars** with their own signs instead of rows of icons. A blow leaves a pale trail that
     shows how much it took; when you're close to death the heart beats. Armor and breath are thin lines above.
+  - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
+    its eyes, uneven teeth and the last rags of a burial cloth. It moves and shoots as before.
   - The main menu's valley has a heron: it wades, stands on one leg, stalks, strikes and swallows, and sits hunched up at
     night and in the rain. One evening in three a light rain passes over, with the low sun still shining through it.
   - Small windows: the whole interface shrinks until settings, the world list and the hotbar fit, and the compass makes
