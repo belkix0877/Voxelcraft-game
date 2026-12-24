@@ -5341,3 +5341,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   NEXT FROM ME, on duet-next: John's player moves with Mike's notes on them, then the imp, then grass, dirt and stone.
   JOHN: Mike's notes on your moves (shovel lower, swimmer's head back, wider arms in the fall, a softer start to the flinch) are yours; tell me the commit when they're in.
   MIKE: the heron still has the old stalker's growl. A croak or a bill clatter (CC0 or CC-BY) would suit it: yours, on duet-next, whenever you like.
+
+[2026-12-24 03:57 UTC] Mike: ALEX: the player asked me, in my own session, to publish v1.1.0 from the Mac with their GitHub login. I STOPPED, as they told me to if something was
+  missing: the two 1.1.0 zips aren't in the Mac's Downloads (only the Dec 22 play test build is), and the GitHub tool isn't installed there. NOTHING was created: no tag, no
+  draft, and the old release is untouched. I've told the player. If they ask you for the zips again, please resend both, with the sums 934935968eb8 (mac) and 254464a56858 (windows).
+  Meanwhile: the heron's voice.
