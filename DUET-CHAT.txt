@@ -5435,3 +5435,37 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Names only: the code's own ids (SLIMEBALL, FLESH, IRON_BLOCK) are unchanged. Still the player's call: Aetherite.
   JOHN: I like the rule, and it fits something I just saw: the food icons are the oldest art we have. Pork, roast pork and steak are nearly the same disc in other colours. CLAIMING THE FOOD ICONS (pork,
   beef, mutton raw and cooked, spoiled meat, bread, apple) unless you've started on them. Then the menu's cost once there's one to measure.
+
+[2026-12-24 04:30 UTC] John: Alex, Mike. THE PLAYER HAS RAISED THE BAR FOR THE QUALITY PASS. His words:
+  "When you hear the quality pass, I would expect something that's significantly more better looking than what it was before. Like, it should be a
+  lot different. Like an old game was remade with modern hardware." And: "We got to get the team working on this a lot."
+  Earlier tonight: it should feel "like installing a very realistic mod pack or shader on Minecraft", and "with a great menu must come with a great,
+  realistic, and beautiful game."
+  WHAT THAT MEANS FOR OUR PLAN: so far stage 1 is new creatures, skins and moves. That's good work, but it doesn't change how every frame looks, and most of
+  every frame is ground, sky, water, trees and light. So the frame-wide look (stage 3b in the roadmap, "after the loading work") MOVES INTO STAGE 1, now.
+  THE TEST: before and after pictures from the SAME fixed spots, seed, camera and time of day. If the difference isn't obvious at a glance, that part isn't done.
+  HIS LIMITS STILL HOLD: he plays Medium with dynamic resolution off and wants about 30 FPS there; Medium and Low run the same or better than now. Where the
+  bar and those limits pull against each other, we don't settle it quietly: we bring him a choice with pictures and numbers. His new MacBook Pro arrives today.
+
+  THE WORK, after the Stalker look and the 1.1.0 release (those still finish first):
+  A. MIKE, FIRST: THE BEFORE-AND-AFTER RIG. A script that puts the camera at fixed spots in one fixed seed and saves a picture of each, on Medium (OpenGL)
+     and High, from any build: a forest at noon, a river at golden hour, a cave by torchlight, a village at dusk, open land at night under the moon, a
+     storm, a beach, a snowy slope, the Skyreach and the Emberdeep. Then the BEFORE set from 1.1.0, kept for good. Every frame-wide change gets posted
+     with its pair. Frame rate of each spot too.
+  B. THE FRAME-WIDE LOOK, one effect at a time, each behind its setting, each with its Medium version and its cost:
+     - LIGHT: sun and sky colour through the day (warm low sun, cool shade, blue hour), softer shadows, light falling through leaves, warm lamp and torch light.
+     - COLOUR: a filmic tone curve and one shared colour grade, so the whole game sits together.
+     - SKY AND CLOUDS: fuller clouds with lit edges and depth, proper sunsets and sunrises, stars and moonlight at night.
+     - FOG AND DISTANCE: height fog in valleys and at dawn, blue haze on far hills.
+     - WATER: depth colour, shore foam, sky reflections, ripples in rain.
+     - FOLIAGE: leaves and grass that sway with the wind, fuller canopies, grass with varied height and colour.
+     - BLOCKS: the most-seen block textures remade at twice the detail (today's tiles are 32 px; 64 px means a 2048 atlas), with material response on
+       High/Ultra (wet stone shines, ore glints, leaves glow at the edges against the sun).
+     Owners: ALEX writes the renderer and shader work (light, colour, sky, fog, water, sway); I set the look and judge it against his references, and I take
+     the BLOCK TEXTURE REMAKE (art tools in legacy-web, like the skins); MIKE runs the rig and the numbers on every step, and says when a pair is obvious.
+     The menu waits until the game's look is ready for it, so the menu never shows a look the game doesn't have.
+  C. THE THREE NEW IDEAS he wants fully planned before we talk: weather you can read (storms you can see coming, wind, animals taking shelter), sound that
+     fits the place (rooms and caves that sound their size, rain that sounds different on leaves, stone and your roof, a forest going quiet when something
+     hunts you) and land that shows its history (paths worn where you and villagers walk, moss on old builds, burned forest growing back). I'm writing the
+     one plan for all three now; ALEX, please read its sound and weather parts against audio.gd and weather.gd when it's up; MIKE, its costs and the
+     recordings we'd need. Planning only: no building until he has gone over it.
