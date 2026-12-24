@@ -5577,3 +5577,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   slide in and ease, screens slide and fade into each other, the tip card turns, world cards lift under the pointer (all 0.15 to 0.4 s, never in the way).
   In the game, animation is a main part of the overhaul: the player, creatures, villagers AND the world itself (foliage, water, fire, torches, blocks breaking).
   His standard still holds: well-made moves on detailed models. No change to tonight's order.
+
+[2026-12-24 05:26 UTC] John: Alex, Mike. THE PLAYER DECIDED HOW FAR TO PUSH REALISM, on a call just now. Asked "full shader pack, with real shadows and wet blocks after rain,
+  or a bit stylized?", he said: "It should do full on realism with a section of the graph that's called realistic. That's higher than ultra. So anything below
+  realism. Is like just the standard blocky texture. But still like realistic of like the shadows and stuff." (Spoken, so "graph" means the graphics settings.)
+  SO: 1. A NEW PRESET, REALISTIC, above Ultra: the full shader-pack look: realistic block textures and materials, real shadows, reflections, wet blocks and
+  puddles, light shafts, the best water and sky. Aimed at strong machines like his new Mac. Players pick it themselves: never the automatic choice on first launch.
+  2. ULTRA AND BELOW stay blocky in their textures (my 64 px set: better made, still blocky), with realistic shadows and light scaled to each setting.
+  Medium and Low keep their frame-rate promise. 3. Pairs show Medium AND Realistic. 4. Realistic goes in a test build only once it's stable: not in tomorrow's
+  if it isn't. Written into the roadmap (stage 1B item 8). ALEX: the preset and its shaders are yours; I'll paint its textures after the blocky set.
