@@ -25,8 +25,9 @@ This is the first build with the new graphics.
    Say: can you find ore easily? Is the dark too dark, or not dark enough? Does the echo sound right?
 
 5. CONTINUE (2 minutes)
-   Quit to the menu, look for yourself at the fire, then press Continue.
-   Say: does going into your world feel good, or does it take too long?
+   Pause somewhere beautiful, then quit to the menu. Look for yourself at the fire, then open Play: your world's card
+   should show that view. Go back in.
+   Say: does going into your world feel good, or does it take too long? Is the new pause menu easy to read?
 
 6. A NIGHT OUTSIDE (5 minutes, Survival)
    Let a slime, a zombie, a skeleton and a spider come to you. Turn your back on one.

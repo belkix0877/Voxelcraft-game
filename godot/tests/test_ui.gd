@@ -179,7 +179,7 @@ func test_escape_and_pause() -> String:
 	if Game.state != Game.State.PAUSED: return "escape did not pause"
 	var e := _only_visible("pause")
 	if e != "": return e
-	if not String(ui.pause_info.text).contains("Testland") or not String(ui.pause_info.text).contains("Day 4"):
+	if ui.pause_name.text != "Testland" or not String(ui.pause_info.text).contains("Day 4"):
 		return "pause info '%s'" % ui.pause_info.text
 	ui.open_settings()
 	e = _only_visible("settings")

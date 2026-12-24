@@ -38,7 +38,9 @@ const TIPS := [
 	"Your bedroll is where you wake after a fall.",
 ]
 ## screens drawn over a dimmed background
-const DIMMED := ["worlds", "create", "settings", "pause", "container"]
+const DIMMED := ["worlds", "create", "settings", "container"]
+const WorldCard := preload("res://ui/world_card.gd")
+const BlockBar := preload("res://ui/block_bar.gd")
 const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
 const DIFFICULTY_HINTS := {
 	"peaceful": "No monsters. Health comes back on its own.",
@@ -57,6 +59,9 @@ var root: Control
 var backdrop: BackdropScript
 var hud: HudScript
 var dim: ColorRect
+var blur: ColorRect          # the world out of focus, behind the pause menu
+var _blur_tw: Tween
+var _pause_shape := 16.0 / 9.0
 var screens := {}                    # name -> Control
 var stack: Array[String] = []        # open screens, top = visible
 var settings: SettingsScript
@@ -113,11 +118,17 @@ var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befrien
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
-var load_bar: ProgressBar
+var load_bar: BlockBar
+var load_tip: Label
+var load_view: ColorRect     # where you last stood in the world that is loading
+var _load_shape := 16.0 / 9.0
+var _load_tw: Tween
 var load_text: Label
 var load_title: Label
 # pause
 var pause_info: Label
+var pause_name: Label
+var pause_column: VBoxContainer
 var pause_resume: Button
 var info := {}                       # last "hud_info"
 # modal
@@ -145,6 +156,7 @@ func _ready() -> void:
 	backdrop = BackdropScript.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
+	load_view = _soft_view()
 	hud = HudScript.new()
 	root.add_child(hud)
 	dim = ColorRect.new()
@@ -152,6 +164,7 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
+	blur = _soft_view()
 
 	_add_screen("title", _build_title())
 	_add_screen("worlds", _build_worlds())
@@ -238,6 +251,18 @@ func _listen(ev: String, fn: Callable) -> void:
 	_listeners[ev] = fn
 	Events.on(ev, fn)
 
+## a picture over the whole window, out of focus and shaded for the words on its left
+func _soft_view() -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.visible = false
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ui/soft_view.gdshader")
+	r.material = m
+	root.add_child(r)
+	return r
+
 func _add_screen(id: String, s: Control) -> void:
 	s.visible = false
 	screens[id] = s
@@ -255,6 +280,8 @@ func _layout() -> void:
 		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / 59.0), 5, 15)
 	if worlds_panel:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
+	_fit_view(blur, _pause_shape)
+	_fit_view(load_view, _load_shape)
 	settings.fit(area)
 	container.fit(area)
 	_fit_create(area)
@@ -339,7 +366,9 @@ func _on_screen_opened(id: String) -> void:
 		"worlds": refresh_worlds()
 		"create": _reset_create()
 		"settings": settings.refresh()
-		"pause": _refresh_pause()
+		"pause":
+			_refresh_pause()
+			_open_pause()
 	if Pad.active and id != "create":
 		_focus_default.call_deferred()
 
@@ -354,6 +383,9 @@ func _update_layers() -> void:
 	backdrop.column = 1.0 if top == "title" else 0.0
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
+	if Game.state == Game.State.LOADING: load_view.visible = true
+	elif Game.state != Game.State.PLAYING: load_view.visible = false
+	blur.visible = top == "pause"      # (not behind Settings: there you want to see what a setting does)
 	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
@@ -374,6 +406,7 @@ func _grab_focus_safe(c: Control) -> void:
 # ── game state ──
 func _on_state_changed(d: Dictionary) -> void:
 	_enter_state(int(d.get("to", Game.state)))
+	if int(d.get("from", -1)) == Game.State.LOADING and int(d.get("to", -1)) == Game.State.PLAYING: _dissolve_loading()
 	# the first time a world opens: the main controls, once (Settings, Interface turns it back on)
 	if int(d.get("from", -1)) == Game.State.LOADING and int(d.get("to", -1)) == Game.State.PLAYING \
 			and bool(Settings.get_value("controls_hint")):
@@ -822,14 +855,10 @@ func refresh_worlds() -> void:
 	select_world(0 if not worlds.is_empty() else -1)
 
 func _world_row(i: int, w: Dictionary) -> Button:
-	var b := Button.new()
+	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
+	var b: Button = WorldCard.new(w, DIFFICULTY_NAMES.get(String(rules.get("difficulty", "normal")), "Normal"))
 	b.name = "World%d" % i
-	b.theme_type_variation = "RowButton"
-	b.toggle_mode = true
 	b.button_group = world_group
-	b.custom_minimum_size.y = 68
-	b.focus_mode = Control.FOCUS_ALL
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
 		W.click()
 		# controller: the focused row is already selected, and A plays it
@@ -846,36 +875,6 @@ func _world_row(i: int, w: Dictionary) -> Button:
 		if m and m.double_click and m.button_index == MOUSE_BUTTON_LEFT:
 			select_world(i)
 			play_selected())
-	var h := W.hbox(14)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 12
-	h.offset_right = -12
-	b.add_child(h)
-	var mode := String(w.get("mode", "survival"))
-	var icon: Control = ItemIcon.new()
-	icon.custom_minimum_size = Vector2(44, 44)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.item_id = 1 if mode != "creative" else 60
-	h.add_child(icon)
-	var txt := W.vbox(2)
-	txt.alignment = BoxContainer.ALIGNMENT_CENTER
-	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(txt)
-	var title := W.label(String(w.get("name", "World")), "RowTitle")
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.clip_text = true
-	txt.add_child(title)
-	var played := W.time_ago(int(w.get("last_played", 0)))
-	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
-	var parts: Array[String] = [mode.capitalize(), DIFFICULTY_NAMES.get(String(rules.get("difficulty", "normal")), "Normal")]
-	if bool(rules.get("keep_inventory", false)):
-		parts.append("Keep inventory")
-	parts.append("Last played %s" % played)
-	var sub := W.label("  ·  ".join(parts), "RowSub")
-	sub.name = "Sub"
-	txt.add_child(sub)
 	return b
 
 ## (follow_focus scrolls before a freshly built list has its layout; this runs once it has)
@@ -889,6 +888,7 @@ func select_world(i: int) -> void:
 	var rows := world_list.get_children()
 	for r in rows.size():
 		(rows[r] as Button).set_pressed_no_signal(r == selected_world)
+		rows[r].warm()
 	btn_play.disabled = selected_world < 0
 	btn_delete.disabled = selected_world < 0
 
@@ -1042,29 +1042,56 @@ func create_world() -> void:
 # ── loading ──
 func _build_loading() -> Control:
 	var s := W.screen("Loading")
-	var p := W.panel()
-	p.custom_minimum_size.x = 440
-	W.center_in(s, p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	load_title = W.label("Generating world", "HeadingLabel")
+	var v := W.vbox(8)
+	v.name = "Column"
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 56
+	v.offset_right = 620
+	v.offset_bottom = -56
+	s.add_child(v)
+	load_title = W.label("", "TitleLabel")
+	load_title.add_theme_font_size_override("font_size", 40)
+	load_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	load_title.clip_text = true
 	v.add_child(load_title)
-	load_bar = ProgressBar.new()
+	load_bar = BlockBar.new()
 	load_bar.name = "Progress"
-	load_bar.show_percentage = false
-	load_bar.custom_minimum_size.y = 22
-	load_bar.min_value = 0
-	load_bar.max_value = 100
 	v.add_child(load_bar)
-	load_text = W.label("Preparing…", "HintLabel")
+	load_text = W.label("Preparing…", "BoneLabel")
 	v.add_child(load_text)
+	v.add_child(W.spacer(10))
+	load_tip = W.label("", "BoneHint")
+	load_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	load_tip.custom_minimum_size = Vector2(476, 40)
+	load_tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(load_tip)
 	return s
 
 func _reset_loading() -> void:
-	load_bar.value = 0
+	load_bar.restart()
 	load_text.text = "Preparing…"
+	load_tip.text = TIPS[randi() % TIPS.size()]
 	var wname := String(Game.world_info.get("name", ""))
-	load_title.text = "Loading %s" % wname if wname != "" else "Generating world"
+	load_title.text = wname if wname != "" else "New world"
+	# behind it, out of focus: where you last stood in this world (or the menu's valley, for a new one)
+	var tex := WorldPicture.read(String(Game.world_info.get("id", "")))
+	if tex == null and ResourceLoader.exists(BackdropScript.PICTURE): tex = load(BackdropScript.PICTURE)
+	var m := load_view.material as ShaderMaterial
+	m.set_shader_parameter("has_view", tex != null)
+	m.set_shader_parameter("amount", 1.0)
+	if tex != null:
+		m.set_shader_parameter("view", ImageTexture.create_from_image(WorldPicture.soft(tex.get_image())))
+		_load_shape = float(tex.get_width()) / tex.get_height()
+	_fit_view(load_view, _load_shape)
+
+## you arrive: the picture sharpens into the world itself
+func _dissolve_loading() -> void:
+	if _load_tw: _load_tw.kill()
+	var m := load_view.material as ShaderMaterial
+	_load_tw = create_tween()
+	_load_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 1.0, 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	_load_tw.tween_callback(func() -> void: load_view.visible = false)
 
 func _on_loading_progress(d: Dictionary) -> void:
 	var done := int(d.get("done", 0))
@@ -1076,28 +1103,66 @@ func _on_loading_progress(d: Dictionary) -> void:
 # ── pause ──
 func _build_pause() -> Control:
 	var s := W.screen("Pause")
-	var p := W.panel()
-	p.custom_minimum_size.x = 420
-	W.center_in(s, p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	var head := W.vbox(2)
-	v.add_child(head)
-	head.add_child(W.label("Game menu", "HeadingLabel"))
-	pause_info = W.label("", "HintLabel")
-	head.add_child(pause_info)
-	v.add_child(W.spacer(2))
-	var resume := W.button("Back to game", "PrimaryButton", func() -> void: Game.set_state(Game.State.PLAYING), 52)
+	var v := W.vbox(4)
+	v.name = "Column"
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 56
+	v.offset_right = 620
+	v.offset_bottom = -36
+	s.add_child(v)
+	pause_column = v
+	pause_name = W.label("", "TitleLabel")
+	pause_name.add_theme_font_size_override("font_size", 40)
+	pause_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pause_name.clip_text = true
+	v.add_child(pause_name)
+	pause_info = W.label("", "BoneLabel")
+	v.add_child(pause_info)
+	v.add_child(W.spacer(18))
+	var resume := MenuRow.new("Back to game", true)
+	resume.pressed.connect(func() -> void: Game.set_state(Game.State.PLAYING))
 	resume.name = "Resume"
 	pause_resume = resume
 	v.add_child(resume)
-	var set_b := W.button("Settings", "", open_settings)
+	v.add_child(W.spacer(6))
+	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
+	set_b.pressed.connect(open_settings)
 	v.add_child(set_b)
-	var quit := W.button("Save and quit to title", "", func() -> void: Game.quit_to_menu())
+	var quit := MenuRow.new("Save and quit to title")
 	quit.name = "SaveQuit"
+	quit.pressed.connect(func() -> void: Game.quit_to_menu())
 	v.add_child(quit)
 	return s
+
+## the last frame, made tiny (main.gd _take_world_picture): it comes a moment after the menu opens
+func set_pause_view(img: Image) -> void:
+	var m := blur.material as ShaderMaterial
+	m.set_shader_parameter("view", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("has_view", true)
+	_pause_shape = float(img.get_width()) / img.get_height()
+	_fit_view(blur, _pause_shape)
+
+## a picture of another shape than the window fills it, and loses its edges
+func _fit_view(what: ColorRect, shape: float) -> void:
+	var now := root.size.x / maxf(root.size.y, 1.0)
+	(what.material as ShaderMaterial).set_shader_parameter("fit", Vector2(1.0, shape / now) if now > shape else Vector2(now / shape, 1.0))
+
+## the pause menu opens: the world goes out of focus and the rows come in, quicker than on the title
+func _open_pause() -> void:
+	if not is_inside_tree(): return
+	if _blur_tw: _blur_tw.kill()
+	var m := blur.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.0)
+	m.set_shader_parameter("has_view", false)
+	_blur_tw = create_tween()
+	_blur_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+	var i := 0
+	for c in pause_column.get_children():
+		if c is MenuRow:
+			(c as MenuRow).enter(0.03 + 0.04 * i)
+			i += 1
 
 func _on_hud_info(d: Dictionary) -> void:
 	for k in d:
@@ -1109,8 +1174,7 @@ func _on_hud_info(d: Dictionary) -> void:
 func _refresh_pause() -> void:
 	var wname := String(info.get("world", info.get("world_name", Game.world_info.get("name", ""))))
 	var parts: Array[String] = []
-	if wname != "":
-		parts.append(wname)
+	pause_name.text = wname if wname != "" else "Game menu"
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
 	if Pad.disconnected_in_play:

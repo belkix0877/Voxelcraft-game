@@ -21,6 +21,9 @@ The new look
 A living main menu
 - A valley from the game, with its own sunset, night and morning, and you at a campfire in the armour you last wore.
 - Continue takes you straight back to your last world.
+- Each world on the list is a card with the view from where you last stood. (Older worlds get theirs the first time
+  you pause in them.) Loading shows the same view, and it sharpens into the world as you arrive.
+- The pause menu: the same look, over your world out of focus.
 - Too much for your computer? Settings > Interface > Main menu > Still picture. (Low does that by itself.)
 Creatures and people
 - A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top

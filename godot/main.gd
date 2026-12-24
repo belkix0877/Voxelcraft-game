@@ -389,6 +389,7 @@ func _save_world_info() -> void:
 	Game.save_info(info)
 
 var _sleeping := false
+var _picture_task := -1             # the world card's picture being saved
 var _shot_tasks: Array[int] = []   # screenshots being encoded
 var _shots_in_burst := 0
 var _last_shot_ms := -100000
@@ -448,6 +449,7 @@ func _on_setting_changed(d: Dictionary) -> void:
 func _exit_tree() -> void:
 	for id in _shot_tasks:
 		WorkerThreadPool.wait_for_task_completion(id)
+	if _picture_task >= 0: WorkerThreadPool.wait_for_task_completion(_picture_task)
 	_shot_tasks.clear()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
@@ -457,6 +459,7 @@ func _on_state_changed(d: Dictionary) -> void:
 	# save when the game is paused (and so before quitting from the pause menu)
 	if int(d.to) == Game.State.PAUSED:
 		save_game()
+		_take_world_picture()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -507,6 +510,7 @@ func _process(dt: float) -> void:
 		_run_valley(dt)
 		return
 	if Game.simulating():
+		Game.world_info.played = float(Game.world_info.get("played", 0.0)) + dt
 		time_of_day += dt / DAY_LENGTH
 		if time_of_day >= 1.0:
 			time_of_day -= 1.0
@@ -946,6 +950,31 @@ func _screenshot() -> void:
 	_last_shot_ms = now
 	var text := ("Screenshot saved: screenshots/" + name) if _shots_in_burst == 1 else ("%d screenshots saved in screenshots/" % _shots_in_burst)
 	Events.emit_event("toast", {"text": text, "key": "screenshot"})
+
+## the picture on the world's card: one frame without the interface or your hands, as the pause menu opens. The frame is
+## read back here; the rest happens on a worker thread
+func _take_world_picture() -> void:
+	if world == null or valley != null or player == null or ui == null or DisplayServer.get_name() == "headless": return
+	if _picture_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_picture_task): return
+		WorkerThreadPool.wait_for_task_completion(_picture_task)
+		_picture_task = -1
+	var to := WorldPicture.path(String(Game.world_info.get("id", "none")))
+	await RenderingServer.frame_pre_draw          # (everything has had its say about what shows: this is the last word)
+	if world == null: return
+	var away: Array[Node3D] = [view._fp, interaction._outline]
+	var was: Array[bool] = [away[0].visible, away[1].visible]
+	for n in away: n.visible = false
+	ui.root.modulate.a = 0.0
+	await RenderingServer.frame_post_draw
+	ui.root.modulate.a = 1.0
+	for i in 2:
+		if is_instance_valid(away[i]): away[i].visible = was[i]
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty(): return
+	_picture_task = WorkerThreadPool.add_task(func() -> void:
+		ui.set_pause_view.call_deferred(WorldPicture.soft(img))
+		WorldPicture.store(img, to), false, "world picture")
 
 ## the biome under the player (-1 while its chunk isn't loaded)
 func biome_here() -> int:
