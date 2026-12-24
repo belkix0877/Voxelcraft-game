@@ -75,7 +75,7 @@ func set_stack(s) -> void:
 func _update_look() -> void:
 	var ghost := stack == null and ghost_id > 0
 	if ghost:
-		icon.modulate = Color(0.1, 0.1, 0.1, 0.32)
+		icon.modulate = Color(1.9, 1.8, 1.6, 0.2)
 	elif dim:
 		icon.modulate = Color(0.55, 0.55, 0.55, 0.45)
 	else:
@@ -99,7 +99,7 @@ static func pocket(kind: String) -> StyleBoxFlat:
 	if _boxes.is_empty():
 		var bone := UITheme.BONE
 		_boxes = {
-			"rest": UITheme.plate(Color(bone, 0.125), Color(bone, 0.13), Vector4i.ONE),
+			"rest": UITheme.plate(Color(bone, 0.15), Color(bone, 0.12), Vector4i.ONE),
 			"dim": UITheme.plate(Color(bone, 0.05), Color(bone, 0.05), Vector4i.ONE),
 			"hover": UITheme.plate(Color(OCHRE, 0.2), Color(OCHRE, 0.95), Vector4i(2, 2, 2, 2)),
 			"result": UITheme.plate(Color(OCHRE, 0.1), Color(OCHRE, 0.7), Vector4i(2, 2, 2, 2), 0, 0, 7),
@@ -108,6 +108,22 @@ static func pocket(kind: String) -> StyleBoxFlat:
 		}
 	return _boxes[kind]
 
+static var _light: GradientTexture2D
+
+## a soft pool of light behind a thing, so coal, basalt and gunmetal stand out from the dark glass
+static func light() -> GradientTexture2D:
+	if _light == null:
+		_light = GradientTexture2D.new()
+		_light.width = 96
+		_light.height = 96
+		_light.fill = GradientTexture2D.FILL_RADIAL
+		_light.fill_from = Vector2(0.5, 0.5)
+		_light.fill_to = Vector2(0.5, 1.0)
+		_light.gradient = Gradient.new()
+		_light.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		_light.gradient.colors = PackedColorArray([Color(UITheme.BONE, 0.36), Color(UITheme.BONE, 0.24), Color(UITheme.BONE, 0.0)])
+	return _light
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var kind := "rest"
@@ -115,6 +131,7 @@ func _draw() -> void:
 	elif style == "recipe" and dim: kind = "dim"
 	draw_style_box(pocket(kind), r)
 	if hovered and style != "trash": draw_style_box(pocket("hover"), r)
+	if stack != null and not dim: draw_texture_rect(light(), r, false)
 	if style == "trash":
 		_draw_bin(r)
 

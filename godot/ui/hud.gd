@@ -199,6 +199,11 @@ func update_readouts() -> void:
 	var show_coords := bool(Settings.get_value("show_coords")) and coords_text != ""
 	coords_label.visible = show_coords
 	coords_label.text = coords_text
+	# a narrow window: the compass makes room for the minimap
+	var middle := size.x * 0.5
+	var left := minf(middle - CompassScript.WIDTH * 0.5, (size.x + minimap.offset_left - 8.0 if minimap.visible else size.x) - CompassScript.WIDTH)
+	compass.offset_left = maxf(left, 0.0) - middle
+	compass.offset_right = compass.offset_left + CompassScript.WIDTH
 	# the FPS and coordinates sit under the minimap when it shows
 	if _info_box != null:
 		_info_box.offset_top = (minimap.bottom() + 6.0) if minimap.visible else 8.0
@@ -224,6 +229,7 @@ func on_hotbar(d: Dictionary) -> void:
 				frac = SlotView.durability_fraction(s)
 		slot_ids[i] = id
 		slot_icons[i].item_id = id
+		slot_nodes[i].filled = id > 0
 		slot_counts[i].text = str(count) if id != 0 and count > 1 else ""
 		slot_durs[i].frac = frac
 	selected = clampi(sel, 0, SLOTS - 1)
@@ -568,6 +574,11 @@ class Crosshair extends Control:
 		draw_rect(Rect2(c.x - 10, c.y - 1, 20, 2), white)
 
 class Slot extends Control:
+	var filled := false:
+		set(v):
+			if v != filled:
+				filled = v
+				queue_redraw()
 	var selected := false:
 		set(v):
 			if v != selected:
@@ -581,6 +592,7 @@ class Slot extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_style_box(SlotView.pocket("held" if selected else "hud"), r.grow_individual(2, 5, 2, 2) if selected else r)
+		if filled: draw_texture_rect(SlotView.light(), r, false)
 
 var _saved: Control
 var _saved_tween: Tween

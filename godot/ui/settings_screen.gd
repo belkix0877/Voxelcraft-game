@@ -37,6 +37,8 @@ var kbm_block: VBoxContainer   # Controls tab: mouse, movement and keys
 var pad_block: VBoxContainer   # Controls tab: the controller
 var _lit_row: PanelContainer   # the setting row the focus is in (controller)
 
+var done: Button
+
 func _init() -> void:
 	name = "Settings"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,7 +110,7 @@ func _build() -> void:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(fill)
-	var done := W.button("Done", "PrimaryButton", func() -> void: back_requested.emit())
+	done = W.button("Done", "PrimaryButton", func() -> void: back_requested.emit())
 	done.name = "Done"
 	done.custom_minimum_size.x = 200
 	foot.add_child(done)
@@ -130,6 +132,11 @@ func _on_tab(i: int) -> void:
 		pages[p].visible = p == i
 	scroll.scroll_vertical = 0
 	cancel_capture()
+	# down from a tab's last control is Done (the engine's own search misses it from the narrow ones)
+	var last := last_focusable(pages[i])
+	if last != null and done != null:
+		last.focus_neighbor_bottom = last.get_path_to(done)
+		done.focus_neighbor_top = done.get_path_to(last)
 
 ## LB / RB: the tab before or after, with the focus on its first control
 func cycle_tab(step: int) -> void:
@@ -143,6 +150,17 @@ func focus_first() -> void:
 	if c != null:
 		c.grab_focus()
 		scroll.scroll_vertical = 0
+
+static func last_focusable(n: Node) -> Control:
+	var kids := n.get_children()
+	kids.reverse()
+	for ch in kids:
+		var c := ch as Control
+		if c == null or not c.visible: continue
+		var inner := last_focusable(c)
+		if inner != null: return inner
+		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled): return c
+	return null
 
 static func first_focusable(n: Node) -> Control:
 	for ch in n.get_children():

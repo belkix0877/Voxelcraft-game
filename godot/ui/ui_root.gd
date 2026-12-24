@@ -272,7 +272,7 @@ func _add_screen(id: String, s: Control) -> void:
 # ── layout and GUI scale ──
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	var k := gui_scale * dpi_scale()
+	var k := fitting_scale(gui_scale * dpi_scale(), vp)
 	scale = Vector2(k, k)
 	root.position = Vector2.ZERO
 	root.size = vp / k
@@ -286,6 +286,13 @@ func _layout() -> void:
 	_place_pad_bar()
 	_fit_worlds()
 	_fit_create(area)
+
+## the widest panel (settings) and the hotbar need this much room, in points
+const ROOM := Vector2(712, 420)
+
+## the interface's scale, made smaller where the window is too small for it to fit (the tests' own window is smaller still)
+static func fitting_scale(k: float, window: Vector2) -> float:
+	return k if window.x < 320.0 else minf(k, minf(window.x / ROOM.x, window.y / ROOM.y))
 
 ## the Create-world panel has no scrolling: when the window is too short (a small one, or GUI 125–150%) it shrinks until
 ## everything down to the buttons fits. (Placed by hand: a CenterContainer sets its child's scale back to 1)

@@ -94,9 +94,8 @@ func _draw() -> void:
 	var beat := 0.5 + 0.5 * sin(_beat * 9.0) if shaking() else 0.0
 	var c: Color = LOOK.heart
 	c = c.lightened(0.35 * beat)
-	if _blink > 0.0: c = c.lerp(Color.WHITE, 0.6 * _blink / 0.6)
 	_line(24.0, half - 24.0, y, TALL, health / 20.0, c, false, trail / 20.0, 10)
-	draw_sign(self, "heart", Vector2(10, y) + _shake, 9.0 + 1.2 * beat, c)
+	draw_sign(self, "heart", Vector2(10, y) + _shake, 9.0 + 1.2 * beat, c.lerp(Color.WHITE, _blink))      # (the line stays red: you read what's left)
 	var x0 := size.x - half
 	_line(x0, half - 24.0, y, TALL, hunger / 20.0, LOOK.food, true, 0.0, 10)
 	draw_sign(self, "food", Vector2(size.x - 10, y), 9.0, LOOK.food)
@@ -111,7 +110,7 @@ func _draw() -> void:
 func _line(x: float, wide: float, y: float, tall: float, much: float, c: Color, from_right := false, was := 0.0, marks := 0) -> void:
 	var r := Rect2(x, y - tall * 0.5, wide, tall)
 	draw_rect(r.grow(1.5), HOLE)
-	if was > much: draw_rect(_part(r, was, from_right), Color(1.0, 0.9, 0.78, 0.8))
+	if was > much: draw_rect(_part(r, was, from_right), Color(1.0, 0.94, 0.84, 0.95))
 	var full := _part(r, much, from_right)
 	if full.size.x > 0.0:
 		draw_rect(full, c)

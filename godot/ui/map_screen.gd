@@ -167,9 +167,7 @@ func close() -> void:
 
 func _update_hint() -> void:
 	var lines: Array[String] = []
-	if Pad.active:
-		lines.append("A drag · X waypoint · Y find me · LB/RB zoom")
-	else:
+	if not Pad.active:          # (a controller's buttons are in the bar at the bottom of the window)
 		lines.append("Drag to move · wheel to zoom · right-click: waypoint there")
 	if nav != null and nav.creative():
 		lines.append("Creative: double-click (or Go) to go there.")

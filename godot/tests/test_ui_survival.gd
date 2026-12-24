@@ -769,6 +769,20 @@ func test_title_hint_follows_rebinding() -> String:
 	if ui.title_keys.text != before: return "reset keys left '%s'" % ui.title_keys.text
 	return ""
 
+## a box opened after the creative inventory: the controller's pointer still finds every slot (the old tabs used to stop it)
+func test_pointer_finds_slots_after_the_creative_inventory() -> String:
+	var places: Array[int] = []
+	for creative_first in [false, true]:
+		if creative_first:
+			_open("inventory", null, {}, true)
+			ui.close_container()
+		_open("table")
+		await _frames(2)          # (the old window goes at the end of the frame)
+		var found = ui.container.cursor_targets()
+		places.append(found.size() if found is Array else -1)
+		ui.close_container()
+	return "" if places[0] > 40 and places[1] == places[0] else "the pointer finds %d places on a table, after the creative inventory %d" % places
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)

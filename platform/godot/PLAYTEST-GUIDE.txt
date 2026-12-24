@@ -1,9 +1,10 @@
-VOXELCRAFT 1.2.0, EARLY LOOK 3: WHAT TO TRY
+VOXELCRAFT 1.2.0, EARLY LOOK 4: WHAT TO TRY
 ===========================================
 
 Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
 first if you care about it, or make a new one here. About 40 minutes, with the sound on.
-This is the first build with the new graphics.
+Since early look 3: every panel redrawn, bars for health and hunger, a new death screen, new cave sounds and the stone
+steps you picked, and 31 finer blocks for Realistic.
 
 1. THE MENU (2 minutes)
    Just watch it for a minute or two: the sun sets, night comes, morning follows.
@@ -22,7 +23,9 @@ This is the first build with the new graphics.
 
 4. A CAVE (5 minutes)
    Go down with torches.
-   Say: can you find ore easily? Is the dark too dark, or not dark enough? Does the echo sound right?
+   Then stop and listen for a minute, and walk on stone.
+   Say: can you find ore easily? Is the dark too dark, or not dark enough? Do the steps, the drips, the stones shifting
+   far off and the echo sound right? Is it too quiet now?
 
 5. CONTINUE (2 minutes)
    Pause somewhere beautiful, then quit to the menu. Look for yourself at the fire, then open Play: your world's card
@@ -36,6 +39,12 @@ This is the first build with the new graphics.
 7. YOU, AND THE PEOPLE (5 minutes)
    Press F5 and mine, swim, climb, eat, ride the skateboard. Then trade in a village.
    Say: which move looks best, and which looks wrong? (We know the swimmer's face and the shovel need work.)
+
+8. THE NEW PANELS AND BARS (5 minutes)
+   Open the inventory, a chest, a crafting table, the journal (J), the map (M) and the settings. Get hit a few times, go
+   hungry, dive. Then let something kill you, and read the screen that comes.
+   Say: does it look like one game, and like our own? Can you read your health at a glance in a fight? Do you miss
+   anything from the old hearts? Does dying feel right?
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.

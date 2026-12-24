@@ -342,6 +342,28 @@ func test_gui_scale() -> String:
 	if absf(ui.scale.x - 1.0) > 0.001: return "scale not restored"
 	return ""
 
+## however small the window or big the interface, settings and the hotbar have the room they need
+func test_the_interface_shrinks_to_fit_small_windows() -> String:
+	for window: Vector2 in [Vector2(640, 480), Vector2(800, 600), Vector2(1024, 576), Vector2(1280, 720), Vector2(600, 900)]:
+		for want: float in [0.75, 1.0, 1.25, 1.5]:
+			var k: float = ui.fitting_scale(want, window)
+			if k > want: return "grew"
+			var room := window / k
+			if room.x < ui.ROOM.x - 0.1 or room.y < ui.ROOM.y - 0.1: return "%s at %s leaves %s" % [window, want, room]
+	ui.push_screen("settings")
+	await _frames(2)
+	var err := ""
+	for i in 4:
+		ui.settings.select_tab(i)
+		var last: Control = ui.settings.last_focusable(ui.settings.pages[i])
+		if last == null or last.find_valid_focus_neighbor(SIDE_BOTTOM) != ui.settings.done: err = "tab %d doesn't lead to Done" % i
+	ui.settings.panel.custom_minimum_size = Vector2.ZERO
+	var need: Vector2 = ui.settings.panel.get_combined_minimum_size()
+	if need.x + 32.0 > ui.ROOM.x: err = "settings need %s" % need
+	ui._layout()
+	ui.back()
+	return err
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)

@@ -51,6 +51,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     pockets, and the menu's panels stand at the left so you see the valley, or your world, beside them.
   - **Health and hunger are two bars** with their own signs instead of rows of icons. A blow leaves a pale trail that
     shows how much it took; when you're close to death the heart beats. Armor and breath are thin lines above.
+  - Small windows: the whole interface shrinks until settings, the world list and the hotbar fit, and the compass makes
+    room for the minimap.
+  - Controller: after opening the creative inventory, the D-pad works again in chests, tables, furnaces and trades (found
+    and fixed by Mike).
   - **Caves sound like caves** (by Mike, from sounds the player picked): no steady hum, softer steps and drips, and now and then
     a stone shifting far off. Twelve new steps on stone, and every sound plays all its takes before one comes back.
   - Rain falls in finer streaks.

@@ -225,6 +225,7 @@ func _build_window() -> void:
 	_clear(window)
 	slot_views.clear()
 	palette_views.clear()
+	tab_buttons.clear()          # (they went with the window; kept, they stopped the controller's pointer in the next box)
 	stats.clear()
 	you = null
 	flame = null
