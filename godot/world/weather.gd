@@ -16,6 +16,7 @@ var timer := 400.0
 var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
 var _thunder_t := 30.0
 var _pending_thunder := -1.0
+var _strike_far := 0.0          # 0 overhead … 1 miles off: the longer after the flash, the further away
 var _rain_fx: CPUParticles3D
 var _snow_fx: CPUParticles3D
 var _clouds: MeshInstance3D
@@ -155,10 +156,11 @@ func update(dt: float, simulating: bool) -> void:
 				_thunder_t = 25.0 + randf() * 50.0
 				flash = 1.0
 				_pending_thunder = 0.4 + randf() * 1.6
+				_strike_far = (_pending_thunder - 0.4) / 1.6
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6, "far": _strike_far})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky
@@ -222,6 +224,6 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 					lava += 1
 				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 					water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
+	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
 		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
-		"space": _scape.space()}
+		"space": _scape.space(), "walls_to": _scape.walls_to}
