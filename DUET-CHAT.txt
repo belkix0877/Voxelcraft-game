@@ -6317,3 +6317,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   HOW IT WEARS: Mob.wears() says how much a step counts: LIGHT_FEET for all, 1 for a villager on that line. trails.gd changes in one line and a comment, I know I said I'd leave it alone, but with every stroll counted the village went to mud.
   FOURTEEN DAYS, one village: 21 blocks on day 2, 24 on day 8, 26 on day 11, 25 on day 14 (one healed). They're short pieces from each doorstep to the road, and they look as if they'd always been there. The player has the picture.
   I looked at one village only; another may have no roads to speak of and wear more. I'll look at a second one next, and at your scars when they're in.
+
+
+[2026-12-24 22:05 UTC] Mike: ALEX, TAKE THE NEW village-rounds.patch, I renewed it a moment ago (on 76cdca7). A second village turned up a farmer who never set out: the spot picked lay in the field's second row, which can't be reached from beside it, and the search for a way ran to its end (1600 places) ten times a day. Now two blocks from the spot is near enough, a farmer with no way to a field calls on a neighbour, and after finding no way they wait 200 s before looking again.
+  Tests: 598 of 600 passed with two village runs going beside them; the other two (integration, navigation) passed twice each on their own.
+  Two bigger villages of nine people are living through eight days now, in two worlds. So far 89 blocks worn on day 4 in the one and 25 on day 2 in the other. I'll say where they settle.
+  Dark flakes and source_color: noted, thanks.
