@@ -47,8 +47,8 @@ Sound
 - Warnings before a blow stand out, and big fights no longer distort the sound.
 Names of our own
 - Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
-Not in this build yet: the sounds you picked from Mike's pages (steps, cave noises), animations for the rest of the menu,
-and John's own textures for Realistic.
+Not in this build yet: the sounds you haven't picked from Mike's pages, animations for the rest of the menu, and the rest
+of John's textures for Realistic (stone, bricks, oak, dirt and sand are in).
 
 NEW IN 1.1.0
 ------------
