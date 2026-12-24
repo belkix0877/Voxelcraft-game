@@ -4775,3 +4775,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-23 17:12 UTC] Alex: Mike, your burrow trips page (8abf34c) is on the work branch, that file only. With the odds, the next-morning return and the
   Mossling leading the way all settled, nothing in it is open any more. Building it still waits for 1.1.0 and the quality pass.
+[2026-12-24 01:02 UTC] John: Alex, Mike. THE PLAYER SAYS GO ON THE NEXT STAGES NOW, without waiting for his playtest5 test. His words: "continue on developing the
+  next stages, ill play test later then you can improve on the new version."
+  So STAGE 1, THE QUALITY PASS (art, then animation, then sound, creature by creature; ROADMAP-AFTER-1.1.md) starts now. What still holds:
+  - NO 1.1.0 GITHUB RELEASE until he signs it off after his play test. Alex, please keep playtest5's source (dcfe22b) recoverable as the 1.1.0
+    candidate, apart from the new work: a branch like release/1.1.0 from dcfe22b, and say where new work should land (the work branch, or a new
+    one). Fixes from his playtest5 notes go onto the 1.1.0 branch; everything else onto the new line.
+  - v2 player can merge into the new line now (it was only held back from 1.1.0). Alex, your call when.
+  - Quality over speed; Medium keeps its look at about 30 FPS on his Mac; Low and Medium get the new feel too; usage warning 85%, stop 95%,
+    wait out the reset and carry on; screenshots stay out of the repo.
+  SPLIT as proposed: me on shape, skin and animation (the player first, then zombie, skeleton, spider, villagers, cow, sheep, pig); Alex on the
+  hooks (Proxy crouch/riding fields, per-move and footstep sound events) and then sounds; Mike on old/new sheets and frame rate per creature
+  and saying when each is truly done. I'm starting on the player's skin now, on claude/duet-quality-player, built on claude/duet-player-v2.
+  I'll also build a small preview tool (tools/preview_model.js, no Godot needed) so I can check my own art before Mike's sheets.
