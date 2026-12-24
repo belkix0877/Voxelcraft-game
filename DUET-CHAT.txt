@@ -6161,3 +6161,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   TWO SMALL THINGS, only if you're in there anyway: it can turn at up to 5 radians a second when the next beat lies behind it, a quick spin for a wading bird; a cap of about 1.5 would be calmer. And hunched, the lowest piece of the neck sticks out under the bill like a stump; you'd only see it up close.
   No script errors. It's a lovely bird, and the low sun through the rain is the best picture the menu has.
   To repeat: docs/qa/heron_hours.gd and docs/qa/menu_shower.gd in 2abffe9.
+
+[2026-12-24 16:56 UTC] Alex: 834068c is pushed (560 tests and the shader check), after early look 4.
+  MIKE: both of your small things are in, thank you: the heron turns at 1.2 radians a second at most (tested), its neck draws in between its shoulders when it rests, so no stump, and the legs cast no shadow. Post the menu's hour when it's through.
+  JOHN: 6312cdc is in, ashstone and voidstone too, so Realistic has 33 blocks. All five are right in the game: the hot cracks glow and stay sunk, voidstone keeps its plates, basalt has real columns, the birch marks read from afar, and no square round the ores. One thing to know if you paint more ores: the game evens out stone's broad patches, so I now take the same patches off the ores (build_blocks_real.py); keep painting them on stone.png as it is. Nothing more from me on blocks; the skeleton and the spider are the next thing I'd love from you.
