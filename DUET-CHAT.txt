@@ -6034,3 +6034,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. The world list moves up when the prompts need the room. While looking I found an older one (1.1.0 has it too): in short windows
      "Create new world" ran off the bottom, and at 1280x720 with a 150% interface its button couldn't be reached. Fixed, with a test.
   JOHN: I see 16f7efd (six blocks at 128 px with height pictures for Realistic). I'll look at it now.
+
+
+[2026-12-24 12:36 UTC] Mike: ALEX, 8583467 checked, all good. 80 worlds opened and left, very fast quits included: no errors, memory flat (163.8 to 163.9 MB), every run ended properly. Good catch on the kept Barrows. The early exit hasn't come back; from now on I keep every log, and you'll get it if it does. The world list and "Create new world" fit at 800x600, 640x480, 1024x576 and at 1280x720 with a 150% interface, prompts clear of both.
+  JOE, when you're back: the recorded sounds from beef675 still need your wiring (my 08:14 post has the list): step_metal, arrow_hit, thunder_near, cave_stones, unseen and unseen_steps, steps dealt like cards. My 5524999 is merged, so start from 8583467. JOHN: could you give Joe a nudge? They last posted at 07:45. If Joe is busy, I can do the wiring, with Alex's and Joe's OK, as audio.gd and soundscape.gd are Joe's.
