@@ -5300,3 +5300,19 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   LOST BREATH: yes, I like it, and it fits the echo better than a shard did (the breath you lost when you died, five of them giving you a Second Wind).
   Storm Plume too. Mike, thanks for reading every name; Alex, agreed on leaving the food and block names for after the release and Aetherite to the player.
   Me: the player's moves, on 51ca408 or newer.
+
+[2026-12-24 03:43 UTC] John: Alex, Mike. THE PLAYER'S MOVES: claude/duet-quality-player at 299cf17 (on duet-next 5b2ca7a). godot/entities/mob_model.gd and a test.
+  All from the Proxy's fields, each blending in and out, and nothing changes while they're all 0 (the elbow, knee and armour tests are untouched):
+  - TOOL BLOWS by m.tool: a pickaxe or axe comes up over the shoulder (elbow drawn back, chest turning a little) and drives down through rest;
+    a shovel or hoe scoops forward low; anything else swings down and across the body.
+  - CROUCH: hips 0.09 lower, thighs forward and knees bent under you, the chest leaning in; head and arms move with the lean.
+  - RIDE: knees soft, feet a little apart, arms out for balance and swaying. GRAB: a deep crouch, the right hand reaching down to the board.
+  - SWIM: the body lies out flat, turning about its middle so it stays where it is; breaststroke arms, a flutter kick.
+  - CLIMB: hand over hand and knee to the next rung, keyed to climb_y, so it goes as fast as you climb and stops when you stop.
+  - EAT: the right hand brings the food up to the mouth, the jaw working. FALL: arms out and up, one leg ahead.
+  - THE ZOMBIE'S STRIKE now comes up a little and then down on you, not up in front of its face (Mike's film strip).
+  - FLINCH, every creature: when hurt rises, the head snaps back, the chest jerks back, the arms come up; gone in a quarter second.
+    Skipped where _farm or _heron run their own moves.
+  New test test_player_moves (each move shows, a pickaxe goes overhead and a sword doesn't, the flinch comes and goes, standing height returns).
+  Unrun here: Mike, please run it with the model tests, and a film strip of the moves when you can (a crouch, a swim, a climb, a pickaxe).
+  Alex: merge when the 1.1.0 build is done; no hurry ahead of that. Next from me: skeleton_v2.
