@@ -525,6 +525,282 @@ def t_bedrock(rng):
     return _stones(rng, 6, [[66, 64, 62], [42, 40, 40], [84, 80, 76], [30, 30, 32]], 1.2, [20, 20, 22], grain=0.2), None
 
 
+
+# ── crafted blocks (batch 3): faces that have a right way up, framed, made by hand ──
+def _frame(w):
+    ys, xs = np.mgrid[0:N, 0:N]
+    return (ys < w) | (ys >= N - w) | (xs < w) | (xs >= N - w)
+
+
+def _bevel(mask_w, k=0.12):
+    """soft rounding inward from a frame edge, the same on every side (no lit corner)"""
+    ys, xs = np.mgrid[0:N, 0:N]
+    d = np.minimum(np.minimum(ys, N - 1 - ys), np.minimum(xs, N - 1 - xs)).astype(float)
+    return 1.0 - k * np.clip(1 - d / max(mask_w, 1), 0, 1)
+
+
+def _boards_v(rng, base, cols=4, gap_k=0.55):
+    """upright boards, for doors, chest sides and the table's legs"""
+    ys, xs = np.mgrid[0:N, 0:N]
+    w = N / cols
+    board = np.minimum((xs // w).astype(int), cols - 1)
+    tone = 0.86 + 0.2 * rng.random(cols)
+    grain = stretched_noise(32, 2, rng) * 0.6 + stretched_noise(64, 4, rng) * 0.4
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = colour(base, tone[board] * (0.88 + 0.22 * grain + 0.08 * (fine - 0.5)))
+    gap = (np.floor((xs + 1) / w) != np.floor(xs / w)) & (xs < N - 1)
+    return np.where(gap[..., None], img * gap_k, img), gap
+
+
+def _iron(img, mask, fine, base=(92, 92, 96)):
+    return np.where(mask[..., None], np.asarray(base, float)[None, None, :] * (0.85 + 0.3 * fine[..., None]), img)
+
+
+def _rivets(img, pts, col=(150, 150, 156)):
+    for (y, x) in pts:
+        img[y % N, x % N] = col
+        img[(y + 1) % N, x % N] = np.asarray(col) * 0.6
+    return img
+
+
+def t_table_top(rng):
+    img = t_oak_planks(rng, (168, 126, 76))[0]
+    fr = _frame(4)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = np.where(fr[..., None], np.array([112, 80, 48])[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)
+    ys, xs = np.mgrid[0:N, 0:N]
+    grid = (((xs - 4) % 14 == 13) | ((ys - 4) % 14 == 13)) & ~fr & (xs > 4) & (xs < N - 5) & (ys > 4) & (ys < N - 5)
+    img = np.where(grid[..., None], img * 0.62, img)                        # the worn working grid
+    wear = fbm(rng, (4, 8), [1, 0.6])
+    img = np.where(((wear > 0.6) & ~fr)[..., None], img * 1.08, img)        # rubbed paler where hands go
+    return np.clip(img * _bevel(4)[..., None], 0, 255), None
+
+
+def _table_side(rng, tools):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = t_oak_planks(rng, (150, 110, 66))[0]
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    top = ys < 12
+    img = np.where(top[..., None], np.array([116, 82, 50])[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)
+    img[11, :] = img[11, :] * 0.5
+    legs = ((xs < 8) | (xs >= N - 8)) & ~top
+    img = np.where(legs[..., None], np.array([104, 74, 44])[None, None, :] * (0.82 + 0.3 * fine[..., None]), img)
+    img[:, 7] = img[:, 7] * 0.6
+    img[:, N - 8] = img[:, N - 8] * 0.6
+    if tools:     # a saw and a hammer hung on pegs
+        for x in range(16, 40):
+            for y in range(20, 27):
+                if y - 20 < (x - 16) * 0.3 + 1:
+                    img[y, x] = [176, 180, 186] if y < 26 else [120, 124, 130]
+            if x % 2 == 0:
+                img[26, x] = [96, 98, 104]
+        img[20:28, 12:17] = [118, 72, 40]
+        for y in range(34, 54):
+            img[y, 46:49] = [112, 76, 44]
+        img[32:37, 42:53] = [110, 112, 120]
+        img[32, 42:53] = [150, 152, 160]
+        for (y, x) in ((19, 30), (31, 47)):
+            img[y, x] = [60, 44, 28]
+    return np.clip(img, 0, 255), None
+
+
+def t_furnace_side(rng):
+    img = _bricks(rng, [118, 116, 112], [70, 68, 64], rows=4, per=2, rough=0.22)
+    soot = fbm(rng, (2, 4), [1, 0.5])
+    return np.clip(img * (0.92 + 0.1 * soot[..., None]), 0, 255), None
+
+
+def t_furnace_top(rng):
+    img = t_furnace_side(rng)[0]
+    ys, xs = np.mgrid[0:N, 0:N]
+    r = np.hypot(ys - 31.5, xs - 31.5)
+    plate = r < 14
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = _iron(img, plate, fine, (70, 70, 74))
+    vent = plate & (((ys - 18) % 6) < 2) & (np.abs(xs - 31.5) < 9)
+    img = np.where(vent[..., None], np.array([22, 20, 20])[None, None, :], img)
+    ring = (r >= 13) & (r < 14.5)
+    img = np.where(ring[..., None], img * 0.6, img)
+    return np.clip(img, 0, 255), None
+
+
+def _furnace_front(rng, lit):
+    img = t_furnace_side(rng)[0]
+    ys, xs = np.mgrid[0:N, 0:N]
+    cx = 31.5
+    arch = ((np.abs(xs - cx) < 16) & (ys > 30) & (ys < 54)) | (np.hypot(xs - cx, ys - 30) < 16) & (ys <= 30) & (ys > 18)
+    rim = (((np.abs(xs - cx) < 19) & (ys > 30) & (ys < 57)) | ((np.hypot(xs - cx, ys - 30) < 19) & (ys <= 30) & (ys > 14))) & ~arch
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    img = np.where(rim[..., None], np.array([150, 146, 138])[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)
+    inside = np.array([20, 18, 18], float)[None, None, :] * (0.8 + 0.4 * fine[..., None])
+    img = np.where(arch[..., None], inside, img)
+    # grate bars across the opening
+    bars = arch & (((xs - 18) % 7) < 2) & (ys > 38)
+    img = np.where(bars[..., None], np.array([58, 56, 58])[None, None, :], img)
+    if lit:
+        h = np.clip((ys - 18) / 30.0, 0, 1) ** 0.7
+        flick = fbm(rng, (4, 8, 16), [1, 0.7, 0.5])
+        fire = arch & (flick * h > 0.2)
+        hot = mix([226, 92, 24], [255, 214, 96], np.clip((flick * h - 0.2) * 2.2, 0, 1))
+        img = np.where(fire[..., None], hot, img)
+        embers = arch & (ys > 48) & (fine > 0.5)
+        img = np.where(embers[..., None], np.array([255, 150, 40])[None, None, :] * (0.8 + 0.3 * fine[..., None]), img)
+        glow = rim & (ys > 26)
+        img = np.where(glow[..., None], img * np.array([1.18, 1.02, 0.9])[None, None, :], img)
+    return np.clip(img, 0, 255), None
+
+
+CHEST_WOOD = (150, 104, 56)
+
+
+def _chest(rng, face):
+    ys, xs = np.mgrid[0:N, 0:N]
+    if face == 'top':
+        img = t_oak_planks(rng, CHEST_WOOD)[0]
+    else:
+        img, _ = _boards_v(rng, CHEST_WOOD, cols=1)
+        rows = 5
+        h = N // rows
+        tone = 0.88 + 0.18 * rng.random(rows)
+        img = img * tone[np.minimum(ys // h, rows - 1)][..., None]
+        img = np.where(((ys % h) == h - 1)[..., None], img * 0.6, img)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    bands = _frame(5)
+    if face != 'top':
+        bands = bands | ((ys >= 22) & (ys < 26))                      # the lid's iron edge
+    img = _iron(img, bands, fine)
+    corners = ((xs < 12) | (xs >= N - 12)) & ((ys < 12) | (ys >= N - 12))
+    img = _iron(img, corners & bands | corners & (np.minimum(np.minimum(xs, N - 1 - xs), np.minimum(ys, N - 1 - ys)) < 9), fine, (108, 108, 114))
+    pts = [(2, 2), (2, N - 3), (N - 3, 2), (N - 3, N - 3), (2, 31), (N - 3, 31), (31, 2), (31, N - 3)]
+    img = _rivets(img, pts)
+    if face == 'front':
+        lat = (np.abs(xs - 31.5) < 5) & (ys >= 18) & (ys < 34)
+        img = np.where(lat[..., None], np.array([196, 168, 92])[None, None, :] * (0.8 + 0.3 * fine[..., None]), img)
+        img[27:30, 30:34] = [40, 34, 26]                              # the keyhole
+        img[30, 31:33] = [40, 34, 26]
+    return np.clip(img * _bevel(5, 0.08)[..., None], 0, 255), None
+
+
+def t_bookshelf(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = t_oak_planks(rng, (160, 118, 70))[0]
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    spines = [(132, 48, 40), (58, 86, 130), (64, 108, 60), (150, 120, 60), (96, 58, 104), (176, 160, 130), (48, 48, 52)]
+    for top, bot in ((6, 28), (36, 58)):
+        img[bot:bot + 5, :] = img[bot:bot + 5, :] * 0.8
+        img[top - 1, :] = img[top - 1, :] * 0.55
+        x = 2
+        while x < N - 2:
+            w = int(rng.integers(3, 7))
+            hgt = int(rng.integers(bot - top - 8, bot - top))
+            if rng.random() < 0.1:                                   # a gap, then a leaning book
+                x += w
+                continue
+            c = np.asarray(spines[int(rng.integers(0, len(spines)))], float) * (0.85 + 0.25 * rng.random())
+            x2 = min(x + w, N - 2)
+            for yy in range(bot - hgt, bot):
+                for xx in range(x, x2):
+                    edge = (xx == x) or (xx == x2 - 1)
+                    img[yy, xx] = c * (0.7 if edge else 0.92 + 0.12 * fine[yy, xx])
+            band = bot - hgt + max(2, hgt // 4)                       # gilt band on the spine
+            if rng.random() < 0.6:
+                img[band, x + 1:x2 - 1] = [208, 180, 96]
+            x = x2 + (1 if rng.random() < 0.3 else 0)
+    img[:, :2] = img[:, :2] * 0.6
+    img[:, N - 2:] = img[:, N - 2:] * 0.6
+    return np.clip(img, 0, 255), None
+
+
+def t_hay_side(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    straw = stretched_noise(64, 2, rng) * 0.6 + stretched_noise(32, 4, rng) * 0.4
+    fine = fbm(rng, (16, 32), [1, 0.8])
+    img = colour([206, 168, 62], 0.76 + 0.34 * straw + 0.08 * (fine - 0.5))
+    stray = (fine > 0.74) & (straw > 0.6)
+    img = np.where(stray[..., None], img * 1.12, img)
+    for y0 in (12, 48):                                             # two twine bands, wrapping round the bale
+        band = (np.abs(ys - y0) < 3)
+        twist = ((xs + ys) % 4) < 2
+        img = np.where(band[..., None], np.array([126, 72, 34])[None, None, :] * np.where(twist, 1.0, 0.8)[..., None], img)
+    return np.clip(img, 0, 255), None
+
+
+def t_hay_top(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    fine = fbm(rng, (8, 16, 32), [0.6, 1, 0.8])
+    r = np.hypot(ys - 31.5, xs - 31.5)
+    a = np.arctan2(ys - 31.5, xs - 31.5)
+    swirl = 0.5 + 0.5 * np.sin(r * 0.9 + a * 2 + fine * 4)
+    img = colour([200, 160, 58], 0.8 + 0.1 * swirl + 0.2 * (fine - 0.5))
+    ends = fine > 0.7                                               # cut straw ends
+    img = np.where(ends[..., None], img * 0.78, img)
+    for x0 in (12, 48):
+        band = (np.abs(xs - x0) < 3)
+        img = np.where(band[..., None], np.array([126, 72, 34])[None, None, :] * (0.85 + 0.2 * fine[..., None]), img)
+    return np.clip(img, 0, 255), None
+
+
+def _wool(rng, base):
+    ys, xs = np.mgrid[0:N, 0:N]
+    fine = fbm(rng, (16, 32), [1, 0.9])
+    tufts = worley(jittered_points(10, rng, 0.9))[0] / (N / 10.0)
+    knit = 0.5 + 0.5 * np.sin(xs * 2 * np.pi / 4 + np.sin(ys * 2 * np.pi / 8) * 1.6)
+    shade = 0.8 + 0.12 * (1 - np.clip(tufts * 1.4, 0, 1)) + 0.05 * knit + 0.08 * (fine - 0.5)
+    return np.clip(colour(base, shade), 0, 255), None
+
+
+def t_ladder(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = np.zeros((N, N, 3))
+    alpha = np.zeros((N, N), np.uint8)
+    wood = (150, 108, 62)
+    grain = stretched_noise(32, 2, rng)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    rails = (np.abs(xs - 9.5) < 4) | (np.abs(xs - 54.5) < 4)
+    rungs = ((ys % 16) >= 6) & ((ys % 16) < 10) & (xs > 9) & (xs < 55)
+    wood_px = colour(wood, 0.84 + 0.2 * grain + 0.08 * (fine - 0.5))
+    rung_px = colour((166, 122, 72), 0.86 + 0.2 * stretched_noise(2, 32, rng))
+    img = np.where(rails[..., None], wood_px, img)
+    img = np.where((rungs & ~rails)[..., None], rung_px, img)
+    img = np.where(((rungs & ~rails) & (((ys % 16) == 9)))[..., None], img * 0.7, img)
+    rope = rails & rungs & (((xs + ys) % 3) == 0)
+    img = np.where(rope[..., None], np.array([196, 176, 130])[None, None, :], img)
+    for x0 in (5, 13, 50, 58):
+        img[:, x0] = img[:, x0] * 0.7
+    alpha[rails | rungs] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def _door(rng, top):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img, gap = _boards_v(rng, (152, 108, 62), cols=3)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    frame = _frame(5)
+    img = np.where(frame[..., None], np.array([118, 82, 48])[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)
+    alpha = np.full((N, N), 255, np.uint8)
+    if top:
+        win = (xs > 12) & (xs < 51) & (ys > 10) & (ys < 44)
+        cross = win & ((np.abs(xs - 31.5) < 2) | (np.abs(ys - 27) < 2))
+        pane = win & ~cross
+        img = np.where(pane[..., None], np.array([196, 220, 228])[None, None, :], img)
+        alpha[pane] = 70
+        img = np.where(cross[..., None], np.array([118, 82, 48])[None, None, :], img)
+        img[10, 12:52] = img[10, 12:52] * 0.6
+        img[44, 12:52] = img[44, 12:52] * 0.6
+        hinge_y = (50, 56)
+    else:
+        brace = (np.abs((ys - 8) - (xs - 6) * (48 / 52.0)) < 3) & ~frame       # a diagonal brace
+        img = np.where(brace[..., None], img * 0.82, img)
+        hinge_y = (8, 14)
+        r = np.hypot(ys - 26, xs - 50)                                        # ring handle
+        ring = (r > 3) & (r < 5.2)
+        img = _iron(img, ring, fine, (80, 80, 86))
+        img[24:28, 48:52] = [60, 60, 64]
+    hinge = (ys >= hinge_y[0]) & (ys < hinge_y[1]) & (xs < 26)
+    img = _iron(img, hinge, fine)
+    img = _rivets(img, [(hinge_y[0] + 2, 8), (hinge_y[0] + 2, 18)])
+    return np.clip(img, 0, 255), alpha
+
 PAINTERS = {
     'grass_top': t_grass_top, 'grass_side': t_grass_side, 'dirt': t_dirt, 'stone': t_stone, 'cobble': t_cobble,
     'sand': t_sand, 'gravel': t_gravel, 'oak_log': t_oak_log, 'oak_log_top': t_oak_log_top,
@@ -545,9 +821,18 @@ PAINTERS = {
     'bricks': t_bricks, 'stonebrick': t_stonebrick, 'mossy_cobble': t_mossy_cobble, 'path_top': t_path_top,
     'sandstone_top': t_sandstone_top, 'sandstone_side': t_sandstone_side, 'clay': t_clay, 'glass': t_glass,
     'ice': t_ice, 'bedrock': t_bedrock,
+    'table_top': t_table_top, 'table_side': lambda r: _table_side(r, False), 'table_front': lambda r: _table_side(r, True),
+    'furnace_side': t_furnace_side, 'furnace_top': t_furnace_top,
+    'furnace_front': lambda r: _furnace_front(r, False), 'furnace_lit': lambda r: _furnace_front(r, True),
+    'chest_top': lambda r: _chest(r, 'top'), 'chest_side': lambda r: _chest(r, 'side'), 'chest_front': lambda r: _chest(r, 'front'),
+    'bookshelf': t_bookshelf, 'hay_side': t_hay_side, 'hay_top': t_hay_top,
+    'wool_white': lambda r: _wool(r, [232, 230, 224]), 'wool_red': lambda r: _wool(r, [181, 51, 44]),
+    'wool_yellow': lambda r: _wool(r, [230, 194, 46]), 'wool_blue': lambda r: _wool(r, [55, 86, 168]),
+    'ladder': t_ladder, 'door_bottom': lambda r: _door(r, False), 'door_top': lambda r: _door(r, True),
 }
 # tiles that show one way up (a turf edge on top): the game must not flip these up-down
-UPRIGHT = {'grass_side', 'snow_side'}
+UPRIGHT = {'grass_side', 'snow_side', 'table_side', 'table_front', 'furnace_front', 'furnace_lit', 'chest_side',
+           'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top'}
 
 
 def paint(name):
