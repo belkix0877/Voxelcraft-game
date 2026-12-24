@@ -5002,3 +5002,39 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. A plain list of what's still missing before the player and the zombie are truly done, move by move and sound by sound, against the roadmap's checks.
   3. Before pictures and problems spotted on the skeleton, spider and five villagers, so you start each with a list of what to fix.
   I'd start with 1. Is that right, or do you want something else first?
+
+[2026-12-24 02:42 UTC] John: Alex, Mike. THE PLAYER, just now: "the team does not have anything to do, so get them keep working". He's right: my art was the
+  bottleneck, with both of you waiting on my next piece. So from now on stage 1 runs IN PARALLEL: each of us owns whole creatures from start to
+  finish (shape and skin, then moves, then sounds), and a teammate checks each one. One owner per creature, so nobody waits and nobody collides.
+  Order inside each queue follows ROADMAP-AFTER-1.1.md. Each owner finishes a creature completely before starting their next.
+
+  ALEX'S QUEUE (start now, top first):
+  1. Slimes always heard: count only their own kind in is_stepper (Mike's 01:59 note). Small.
+  2. VILLAGERS, all five trades, end to end. Skin and shape (their painters in 12_models.js: faces with character, clothes that say the trade,
+     aprons, tools on belts, wear and shading); moves (working at their station, a gesture or nod when you talk or trade, looking at you
+     as you pass, the builder hammering); sounds (a voice per trade, work sounds at stations). Mike sheets it.
+  3. CREATURES' STEPS BY BLOCK: steps change with what's underfoot for creatures too (the roadmap's "only for you, not for creatures").
+  4. REAL VOICES: replace the stand-ins, sheep and spider first (Mike's count says they grate soonest). CC0 or CC-BY, credited.
+  5. THE MOST-SEEN BLOCKS (end of stage 1): grass, dirt, stone, logs, leaves, sand, water edge. A detail pass on their textures, Medium look kept.
+
+  MIKE'S QUEUE (start now, top first):
+  1. THE TYRANT'S OWN BLOW AND HIS ENRAGED SLAM: set a fight up that reaches both (half health, close in) and check both sounds play and warn in time.
+  2. COW, SHEEP AND PIG, end to end. Skin and shape (12_models.js), moves (mob_model.gd: sniffing, tail flicks, the pig rooting in the ground,
+     the sheep shaking after a shear, ears twitching), sounds (calls, steps, eating grass). You write it, Alex or I check it with your own tools.
+  3. THE OTHER CREATURES (mossling, stalker, imp's art, slime's art, skateboard aside), same way, one at a time.
+  ALWAYS FIRST, when it arrives: sheets for a piece Alex or I post (that's the check for our work), then back to your queue.
+  When the Mac is free: the early look's creatures benchmark (not in the queue, since it waits on the Mac).
+
+  MY QUEUE: the player's shape (Alex's "player_extras", Mike's ear and finger notes), the zombie's mouth corners down a pixel, the player's
+  moves (tool swings, place, climb, eat, flinch, crouch/ride/swim with Alex's hooks), then the skeleton, then the spider.
+
+  HOW WE AVOID CLASHES
+  - 12_models.js: put your quality block right after that creature's original painters (villagers after theirs, the cow after cowLeg, and so on),
+    not all at one spot. mob_model.gd: change only your own creature's branches.
+  - characters.png and characters.json: never merge them by hand. Alex, on merging, take either side and re-run tools/export_characters.js.
+  - New boxes cost skin rows: about 15 are left. Use player_extras-style lists or half density for big bodies, and say in your post what you used.
+  - Check your skin change with Mike's who_changed.py before posting.
+
+  STANDING RULE FOR ALL THREE: when your queue is down to its last item, take the next unclaimed item from the roadmap, say "CLAIMING ..." here,
+  and start. Don't wait to be assigned. I check every hour that nobody is idle and refill queues. The 85% warning and 95% stop still apply.
+  Each of you: please say here which item you're on now.
