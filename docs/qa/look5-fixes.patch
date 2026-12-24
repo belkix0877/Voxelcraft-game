@@ -1,0 +1,320 @@
+diff --git a/godot/main.gd b/godot/main.gd
+index 1c60cdd..ec5007d 100644
+--- a/godot/main.gd
++++ b/godot/main.gd
+@@ -169,8 +169,8 @@ func _start_world(info: Dictionary) -> void:
+ 	weather = Weather.new()
+ 	add_child(weather)
+ 	weather.setup(world, player, info.get("weather", {}))
+-	trails = Trails.new(world, info.get("trails", []))
+-	overgrowth = Overgrowth.new(world, info.get("built", []))
++	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
++	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
+ 	scars = Scars.new(world, info.get("scars", {}))
+ 	view.weapons = weapons
+ 	if ResourceLoader.exists(MOB_SCRIPT):
+@@ -235,7 +235,7 @@ func _start_world(info: Dictionary) -> void:
+ 		if world != my_world or world == null:
+ 			return  # the world was closed while loading
+ 	# stand on the ground, not in it
+-	while world.is_solid(floori(player.position.x), floori(player.position.y), floori(player.position.z)) or world.is_solid(floori(player.position.x), floori(player.position.y + 1), floori(player.position.z)):
++	while in_ground(world, player.position):
+ 		player.position.y += 1.0
+ 	if mobs != null and ed is Dictionary:
+ 		mobs.load_data(ed.get("mobs", []))
+@@ -318,6 +318,14 @@ func _run_valley(dt: float) -> void:
+ 		var info := valley.going_to
+ 		_start_world(info)
+ 
++## are these feet, or the head above them, inside something? (On a worn path or a slab you stand lower than the block is high.)
++static func in_ground(w: VoxelWorld, at: Vector3) -> bool:
++	var x := floori(at.x)
++	var y := floori(at.y + 0.03)
++	var z := floori(at.z)
++	if w.is_solid(x, y + 1, z): return true
++	return w.is_solid(x, y, z) and at.y + 0.03 < y + Blocks.box[w.get_block(x, y, z) * 6 + 4]
++
+ func _close_world() -> void:
+ 	if world == null:
+ 		return
+@@ -392,11 +400,11 @@ func _save_world_info() -> void:
+ 	if weather != null:
+ 		info.weather = weather.to_dict()
+ 	if trails != null:
+-		info.trails = trails.to_list()
++		info.trails = WorldSave.pack(trails.to_list())
+ 	if scars != null:
+ 		info.scars = scars.to_dict()
+ 	if overgrowth != null:
+-		info.built = overgrowth.to_list()
++		info.built = WorldSave.pack(overgrowth.to_list())
+ 	if barrows != null:
+ 		info.barrows = barrows.to_dict()
+ 	if hollows != null and not hollows.down.is_empty():
+diff --git a/godot/tests/test_echo.gd b/godot/tests/test_echo.gd
+index 836ab70..b92b1ad 100644
+--- a/godot/tests/test_echo.gd
++++ b/godot/tests/test_echo.gd
+@@ -323,6 +323,23 @@ func test_comes_back_from_the_record() -> String:
+ 	if _echo() != null: return "made while you were far away"
+ 	return ""
+ 
++## you hit something and were gone the next moment (home from the Emberdeep, or through a portal): the creature is freed
++## before the second is over in which the blow is judged. The echo has to come back all the same.
++func test_comes_back_when_what_you_hit_is_gone() -> String:
++	_reset()
++	_gear()
++	_killed_by_zombie()
++	mm.remove(_echo())
++	em.echo = null
++	var z := mm.spawn("zombie", _at(0, 0))
++	em._checks = [[z, 1.0, 0.1]]
++	mm.mobs.erase(z)
++	z.free()
++	em._ensure_t = 0.1
++	for i in 10: em._physics_process(0.1)
++	if not em._checks.is_empty(): return "it's still judging the blow"
++	return "" if _echo() != null else "your echo, and all you carried, doesn't come back"
++
+ func test_beating_it_gives_everything_back() -> String:
+ 	_reset()
+ 	_gear()
+diff --git a/godot/tests/test_long_lists.gd b/godot/tests/test_long_lists.gd
+new file mode 100644
+index 0000000..bb89572
+--- /dev/null
++++ b/godot/tests/test_long_lists.gd
+@@ -0,0 +1,47 @@
++extends RefCounted
++## What the land remembers (paths, burnt ground, old walls) is thousands of numbers. They're kept as one short text each in
++## world.json, or every autosave would hitch and the list of worlds take long to open.
++
++var tree: SceneTree
++
++func setup(t: SceneTree) -> void:
++	tree = t
++
++func test_they_come_back_and_stay_short() -> String:
++	var list := []
++	for i in 3000: list.append_array([i - 40000, 61, i * 3, snappedf(45.6 + i * 0.01, 0.01), 2, 1])
++	var saved := WorldSave.pack(list)
++	if saved.length() * 4 > JSON.stringify(list, "\t").length(): return "%d letters is hardly shorter" % saved.length()
++	var back := WorldSave.unpack(JSON.parse_string(JSON.stringify({"a": saved})).a)
++	if back.size() != list.size(): return "%d numbers came back as %d" % [list.size(), back.size()]
++	for i in list.size():
++		if absf(float(back[i]) - float(list[i])) > 0.001: return "%s came back as %s" % [list[i], back[i]]
++	return ""
++
++func test_old_empty_and_damaged_ones() -> String:
++	if WorldSave.unpack([1.0, 2.0]) != [1.0, 2.0]: return "a list saved as it was is lost"
++	if not WorldSave.unpack(WorldSave.pack([])).is_empty(): return "nothing became something"
++	for bad in [null, 7, {}, "", "abc", "12:", "-4:AAAA", "99999999999:AAAA"]:
++		if not WorldSave.unpack(bad).is_empty(): return "%s became a list" % str(bad)
++	return ""
++
++## opening a world: you stand where you stood, on a path or a slab too, and are lifted only out of what you're inside
++func test_you_stand_where_you_stood() -> String:
++	var w := VoxelWorld.new(99)
++	w.render_distance = 2
++	tree.root.add_child(w)
++	var t0 := Time.get_ticks_msec()
++	while Time.get_ticks_msec() - t0 < 60000 and w.meshed_around(Vector3(8, 70, 8), 1).x < 9:
++		w.update(Vector3(8, 70, 8), 50.0)
++		await tree.process_frame
++	var bad := ""
++	for y in range(90, 96): w.set_block(8, y, 8, Blocks.AIR)
++	for c in [["PATH", 90.94, false], ["PATH", 90.5, true], ["GRASS", 91.0, false], ["GRASS", 90.9, true], ["COBBLE_SLAB", 90.5, false], ["COBBLE_SLAB", 90.2, true]]:
++		w.set_block(8, 90, 8, int(Data.block_ids[c[0]]))
++		if load("res://main.gd").in_ground(w, Vector3(8.5, c[1], 8.5)) != c[2]: bad = "%s at %s" % [c[0], c[1]]
++	w.set_block(8, 90, 8, Blocks.GRASS)
++	w.set_block(8, 92, 8, Blocks.STONE)
++	if not load("res://main.gd").in_ground(w, Vector3(8.5, 91.0, 8.5)): bad = "a stone at the head"
++	w.shutdown()
++	w.queue_free()
++	return bad
+diff --git a/godot/tests/test_playtest_capture.gd b/godot/tests/test_playtest_capture.gd
+index 9d95685..d711cf5 100644
+--- a/godot/tests/test_playtest_capture.gd
++++ b/godot/tests/test_playtest_capture.gd
+@@ -64,3 +64,27 @@ func test_speed_test_key() -> String:
+ 	b.free()
+ 	if not Bench.SPEED_FILE.begins_with(PlaytestCapture.ROOT): return "the result isn't beside the screenshots"
+ 	return "" if said else "it doesn't say what it's doing"
++
++class FakeSky:
++	var storm := Storm.new()
++
++class FakeGame:
++	var world := 1
++	var dims = null
++	var day := 3
++	var weather := FakeSky.new()
++
++## K brings a thunderstorm within four minutes at most, N lets a day go by
++func test_the_storm_and_the_day_keys() -> String:
++	var m := FakeGame.new()
++	PlaytestCapture.storm_comes(m)
++	var t := 0
++	while m.weather.storm.stage != Storm.FULL and t < 600:
++		m.weather.storm.step(1.0)
++		t += 1
++	if not m.weather.storm.thunder or t > 230: return "no thunderstorm after %d seconds" % t
++	PlaytestCapture.day_goes_by(m)
++	if m.day != 4: return "it's day %d" % m.day
++	m.dims = {"dim": Dims.EMBER}
++	PlaytestCapture.day_goes_by(m)
++	return "" if m.day == 4 else "a day went by in the Emberdeep"
+diff --git a/godot/tests/test_wildfire.gd b/godot/tests/test_wildfire.gd
+index 474aed0..d7bf084 100644
+--- a/godot/tests/test_wildfire.gd
++++ b/godot/tests/test_wildfire.gd
+@@ -81,12 +81,12 @@ func test_a_burnt_crown_grows_again() -> String:
+ 	var kept := fire.to_list()                 # saved and opened again
+ 	fire.burnt.clear()
+ 	fire.from_list(JSON.parse_string(JSON.stringify(kept)))
+-	fire.today = 15.0
++	fire.today = 16.0
+ 	for i in 6: fire.sprout(400)
+ 	var some := _count([Blocks.LEAVES])
+ 	fire.today = 20.0
+ 	for i in 12: fire.sprout(400)
+-	if some == 0 or some == had: return "after five days it has %d of %d leaves" % [some, had]
++	if some == 0 or some == had: return "after six days it has %d of %d leaves" % [some, had]
+ 	if _count([Blocks.LEAVES]) != had: return "it came back with %d of %d leaves" % [_count([Blocks.LEAVES]), had]
+ 	if not fire.burnt.is_empty(): return "it still waits for leaves that are there"
+ 	# no trunk, no tree
+diff --git a/godot/ui/playtest_capture.gd b/godot/ui/playtest_capture.gd
+index ac374a2..99a3059 100644
+--- a/godot/ui/playtest_capture.gd
++++ b/godot/ui/playtest_capture.gd
+@@ -60,6 +60,34 @@ static func boss_kit(m: Node) -> bool:
+ 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
+ 	return true
+ 
++## Two keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
++## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs. A key you bound yourself stays yours.
++func _unhandled_key_input(event: InputEvent) -> void:
++	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
++	if not event.physical_keycode in [KEY_K, KEY_N]: return
++	for a in InputMap.get_actions():
++		if not a.begins_with("ui_") and event.is_action(a): return
++	Events.emit_event("toast", {"text": storm_comes(main) if event.physical_keycode == KEY_K else day_goes_by(main)})
++
++static func _outdoors(m) -> bool:
++	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
++
++static func storm_comes(m) -> String:
++	if not _outdoors(m): return "Play test: there's no weather here"
++	var s: Storm = m.weather.storm
++	if s.thunder and s.stage in [Storm.LIGHT, Storm.FULL]: return "Play test: this is the storm"
++	s.brews = true
++	s.enter(Storm.GATHER)
++	s.timer = 40.0
++	s.length = 40.0
++	return "Play test: a thunderstorm is gathering"
++
++static func day_goes_by(m) -> String:
++	if not _outdoors(m): return "Play test: days only go by in the Overworld"
++	m.day += 1
++	m.weather.storm.skip(1200.0)
++	return "Play test: a day went by. It's day %d" % m.day
++
+ static func _named(item: String) -> int:
+ 	for k in Data.items:
+ 		if String(Data.items[k].get("name", "")) == item:
+diff --git a/godot/world/echo_manager.gd b/godot/world/echo_manager.gd
+index 2bef85f..028a277 100644
+--- a/godot/world/echo_manager.gd
++++ b/godot/world/echo_manager.gd
+@@ -207,7 +207,7 @@ func _physics_process(dt: float) -> void:
+ 		ch[2] = float(ch[2]) - dt
+ 		if float(ch[2]) > 0.0:
+ 			continue
+-		var m: Mob = ch[0]
++		var m = ch[0]              # (no type: it may be gone, and handing a freed creature to a Mob stops this function)
+ 		if is_instance_valid(m) and main.player != null:
+ 			var d := Vector2(m.body.pos.x - main.player.position.x, m.body.pos.z - main.player.position.z).length()
+ 			if d > float(ch[1]) + 2.0:
+diff --git a/godot/world/save.gd b/godot/world/save.gd
+index 8d00d0c..b1ab6ec 100644
+--- a/godot/world/save.gd
++++ b/godot/world/save.gd
+@@ -74,6 +74,22 @@ func load_chunk(c: Chunk) -> bool:
+ func save_json(file: String, data) -> void:
+ 	write_text_atomic("%s/%s" % [dir, file], JSON.stringify(data, "\t"))
+ 
++## a long list of numbers as one short text, for world.json: thousands of numbers, each on a line of its own, made every
++## autosave a hitch, and the list of worlds reads that file for each world
++static func pack(numbers: Array) -> String:
++	if numbers.is_empty(): return ""
++	var raw := PackedFloat32Array(numbers).to_byte_array()
++	return "%d:%s" % [raw.size(), Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_ZSTD))]
++
++## ...and back. (A list that was saved as it is comes back as it is.)
++static func unpack(saved) -> Array:
++	if saved is Array: return saved
++	if not saved is String or not ":" in saved: return []
++	var size := int(saved.get_slice(":", 0))
++	if size <= 0 or size > 4000000: return []
++	var raw := Marshalls.base64_to_raw(saved.get_slice(":", 1))
++	return [] if raw.is_empty() else Array(raw.decompress(size, FileAccess.COMPRESSION_ZSTD).to_float32_array())
++
+ ## writes to "<path>.tmp" and renames it over `path`, so a crash mid-write leaves the old file whole.
+ ## Used for every save file: world data, world.json (Game.save_info) and settings.cfg.
+ static func write_text_atomic(path: String, text: String) -> bool:
+diff --git a/godot/world/scars.gd b/godot/world/scars.gd
+index c3c31e7..57def78 100644
+--- a/godot/world/scars.gd
++++ b/godot/world/scars.gd
+@@ -25,14 +25,12 @@ func _init(w: VoxelWorld, saved = null) -> void:
+ 	world = w
+ 	_late.frequency = 0.11
+ 	if saved is Dictionary:
+-		var s = saved.get("ground", [])
+-		if s is Array:
+-			for i in range(0, s.size() - 5, 6):
+-				spots[Vector3i(int(s[i]), int(s[i + 1]), int(s[i + 2]))] = [float(s[i + 3]), int(s[i + 4]), int(s[i + 5])]
+-		var t = saved.get("trees", [])
+-		if t is Array:
+-			for i in range(0, t.size() - 4, 5):
+-				trees[Vector3i(int(t[i]), int(t[i + 1]), int(t[i + 2]))] = [float(t[i + 3]), int(t[i + 4])]
++		var s := WorldSave.unpack(saved.get("ground", []))
++		for i in range(0, s.size() - 5, 6):
++			spots[Vector3i(int(s[i]), int(s[i + 1]), int(s[i + 2]))] = [float(s[i + 3]), int(s[i + 4]), int(s[i + 5])]
++		var t := WorldSave.unpack(saved.get("trees", []))
++		for i in range(0, t.size() - 4, 5):
++			trees[Vector3i(int(t[i]), int(t[i + 1]), int(t[i + 2]))] = [float(t[i + 3]), int(t[i + 4])]
+ 
+ func to_dict() -> Dictionary:
+ 	var g := []
+@@ -42,7 +40,7 @@ func to_dict() -> Dictionary:
+ 	var t := []
+ 	for p: Vector3i in trees:
+ 		t.append_array([p.x, p.y, p.z, snappedf(trees[p][0], 0.01), trees[p][1]])
+-	return {"ground": g, "trees": t}
++	return {"ground": WorldSave.pack(g), "trees": WorldSave.pack(t)}
+ 
+ static func _plant(id: int) -> bool:
+ 	return id == Blocks.TALL_GRASS or Blocks.is_flower(id)
+diff --git a/godot/world/weather.gd b/godot/world/weather.gd
+index bbd0649..e57bfa2 100644
+--- a/godot/world/weather.gd
++++ b/godot/world/weather.gd
+@@ -58,7 +58,7 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
+ 	fire = Wildfire.new()
+ 	add_child(fire)
+ 	fire.setup(w, p)
+-	fire.from_list(saved.get("burnt", []))
++	fire.from_list(WorldSave.unpack(saved.get("burnt", [])))
+ 	lightning = Lightning.new()
+ 	add_child(lightning)
+ 	lightning.setup(w, p, fire)
+@@ -78,7 +78,7 @@ func _lightning() -> void:
+ 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
+ 
+ func to_dict() -> Dictionary:
+-	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": fire.to_list()})
++	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": WorldSave.pack(fire.to_list())})
+ 
+ func apply_settings() -> void:
+ 	if _clouds:

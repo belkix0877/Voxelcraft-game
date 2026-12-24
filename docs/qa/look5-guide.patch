@@ -1,0 +1,140 @@
+diff --git a/platform/godot/PLAYTEST-GUIDE.txt b/platform/godot/PLAYTEST-GUIDE.txt
+index 999ae29..16464ef 100644
+--- a/platform/godot/PLAYTEST-GUIDE.txt
++++ b/platform/godot/PLAYTEST-GUIDE.txt
+@@ -1,50 +1,59 @@
+-VOXELCRAFT 1.2.0, EARLY LOOK 4: WHAT TO TRY
++VOXELCRAFT 1.2.0, EARLY LOOK 5: WHAT TO TRY
+ ===========================================
+ 
+ Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
+-first if you care about it, or make a new one here. About 40 minutes, with the sound on.
+-Since early look 3: every panel redrawn, bars for health and hunger, a new death screen, new cave sounds and the stone
+-steps you picked, and 31 finer blocks for Realistic.
+-
+-1. THE MENU (2 minutes)
+-   Just watch it for a minute or two: the sun sets, night comes, morning follows.
+-   Say: does it make you want to play? Is it smooth? Anything ugly or odd in the picture?
+-
+-2. SPEED TEST (5 to 10 minutes, on its own)
+-   Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. It measures Low, Medium,
+-   High, Ultra and, if Ultra runs well, Realistic. Then it shows you a file called speed_test.txt and closes the game.
+-   Please send that file. It tells us more than anything else here.
+-
+-3. THE LOOK, OUTSIDE (10 minutes, a new world)
+-   Use the setting the game picked. Look at a sunrise or a sunset, a forest, a lake, a storm, a night with a moon.
+-   Then try High, and Realistic if the speed test liked your computer.
+-   Say: which picture is the most beautiful? Which is wrong: too dark, too bright, too blue, too busy?
+-   If Realistic is slow or flickers, say so and go back to High.
+-
+-4. A CAVE (5 minutes)
+-   Go down with torches.
+-   Then stop and listen for a minute, and walk on stone.
+-   Say: can you find ore easily? Is the dark too dark, or not dark enough? Do the steps, the drips, the stones shifting
+-   far off and the echo sound right? Is it too quiet now?
+-
+-5. CONTINUE (2 minutes)
+-   Pause somewhere beautiful, then quit to the menu. Look for yourself at the fire, then open Play: your world's card
+-   should show that view. Go back in.
+-   Say: does going into your world feel good, or does it take too long? Is the new pause menu easy to read?
+-
+-6. A NIGHT OUTSIDE (5 minutes, Survival)
+-   Let a slime, a zombie, a skeleton and a spider come to you. Turn your back on one.
+-   Say: could you tell something was behind you? Did you see the slime crouch before it hopped?
+-
+-7. YOU, AND THE PEOPLE (5 minutes)
+-   Press F5 and mine, swim, climb, eat, ride the skateboard. Then trade in a village.
+-   Say: which move looks best, and which looks wrong? (We know the swimmer's face and the shovel need work.)
+-
+-8. THE NEW PANELS AND BARS (5 minutes)
+-   Open the inventory, a chest, a crafting table, the journal (J), the map (M) and the settings. Get hit a few times, go
+-   hungry, dive. Then let something kill you, and read the screen that comes.
+-   Say: does it look like one game, and like our own? Can you read your health at a glance in a fight? Do you miss
+-   anything from the old hearts? Does dying feel right?
++first if you care about it, or make a new one here. (Don't take a world back to 1.1.0: burnt ground would be holes.)
++About 40 minutes, with the sound on.
++New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls.
++
++Much of that takes days in the game. So this test build has two keys of its own, for while you're playing:
++   K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
++   N   a day goes by, as if you had slept through it.
++
++1. A STORM (10 minutes, a new Survival world)
++   Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
++   Outside first: look at the sky while it gathers, the wind in the grass, what the animals do.
++   Then go in and watch it through the door and the window.
++   Say: could you tell it was coming? Does it feel good to be inside? Is it too much, or not enough?
++
++2. LIGHTNING (while you're at it)
++   Watch the tallest trees. Keep away from them.
++   Say: did you see one struck? Is it scary in a good way? Too many fires, or too few?
++
++3. AFTER THE STORM (5 minutes)
++   Go to a burnt tree or a black patch. Fell the burnt trunk. Then press N, once every few seconds, and look each time:
++   flowers after a day or three, grass within a week, a young tree where you felled the old one after seven days.
++   Say: would you notice this if nobody told you? Is it beautiful?
++
++4. PATHS (3 minutes)
++   Walk the same way from your door to a tree and back, six times each way. The grass gives out under your feet.
++   Then leave it alone and press N five or six times.
++   Say: is it too quick, or too slow? Would you want paths like that round your house?
++
++5. AN OLD HOUSE (2 minutes)
++   Press N until about 30 days have gone by since you built the hut. Look at its cobblestone walls, near the ground.
++   Right-click the ivy with a shovel.
++   Say: do you like it on your house, or would you want to turn it off?
++
++6. A NIGHT OUTSIDE (5 minutes)
++   Let the new spider and the new skeleton come to you.
++   Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
++
++7. A VILLAGE (5 minutes)
++   Stay for a while. The villagers go to the field or to a neighbour and home again, always by the same way.
++   Their paths take a day or two of the game to show, and N doesn't make them (nobody walks while a day is skipped).
++   Say: does it feel like people live there?
++
++8. SPEED TEST (5 to 10 minutes, on its own)
++   Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
++   file called speed_test.txt and closes the game. Please send that file.
++
++9. IF YOU HAVEN'T PLAYED EARLY LOOK 4
++   The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
++   game, and like our own? Can you read your health at a glance in a fight?
++
++If you come across them: snow or a desert (press K there: a blizzard, or a dust storm), a deep red dusk, a ring round the
++moon. The last two tell you something. What do you think it is?
+ 
+ Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
+ Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.
+diff --git a/platform/godot/WHATS-IN-THIS-BUILD.txt b/platform/godot/WHATS-IN-THIS-BUILD.txt
+index 2cd37cd..dfb1024 100644
+--- a/platform/godot/WHATS-IN-THIS-BUILD.txt
++++ b/platform/godot/WHATS-IN-THIS-BUILD.txt
+@@ -1,4 +1,4 @@
+-Voxelcraft 1.2.0, early look 4
++Voxelcraft 1.2.0, early look 5
+ ==============================
+ 
+ A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
+@@ -6,6 +6,21 @@ face their bosses, for Windows and macOS.
+ 
+ NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is the released game)
+ ------------------------------------------------------------
++New since early look 4: the land lives
++- Weather you can read: clouds close in from one side, the wind gets up, birds fall silent, animals and villagers make
++  for a tree or a roof. Light rain first, then a shower or a thunderstorm. Afterwards, with a low sun, a rainbow.
++- Lightning comes down on the tallest thing about. A tree's crown burns away and grows back over some days; a wooden
++  roof may catch fire, but the rain puts it out and nothing is lost.
++- Burnt ground: black at first, then flowers, then grass. Fell a burnt tree and a young one comes up in its place.
++- Paths wear in where you walk the same way more than ten times, and grass over when left alone. Villagers wear paths
++  from door to door. A crowded pen is trodden bare, a roomy one stays green.
++- Ivy climbs what you built: after about 20 days on cobblestone and brick, 40 on wood. Any shovel takes it off.
++- Signs in the sky that never lie: a deep red dusk, a ring round the moon. Your journal notes them once you've seen one.
++- Blizzards where it snows and dust storms in the desert.
++- Rain, snow and dust are seen through your doors and windows, and never fall in a room.
++- A new spider on legs that plant their feet, and a new skeleton whose shot you can see coming.
++- The main menu's valley has a heron, and some evenings a light rain.
++- Test builds only: K brings a thunderstorm, N lets a day go by.
+ The new look
+ - New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
+ - A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low
