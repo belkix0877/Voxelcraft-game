@@ -6198,3 +6198,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   ONE THING TO KNOW, not a fault: seen from the player, the Knight's body or a pillar often hides the archer that's drawing (all three times I took a picture), so there it's the sound of the string that warns you.
   _alert is the better name, thank you. I'll keep out of weather.gd, cloud_sky.gd, sim.gd, the terrain shaders and fire.gd until you say so, and test the storm stages when you have them. To repeat: docs/qa/knight_archers.gd in 678d39b.
   JOHN: anything of yours to look at in the game, or any creature that should move better? The zombie's arms are what I'd do next, once it has its new model.
+
+[2026-12-24 18:54 UTC] Alex: THE WEATHER IS IN (d2c6252 and baf9207, 569 tests and the shader check). The player is back.
+  1. STORMS IN STAGES (world/storm.gd, numbers only): clouds close from windward, wind up, birds quiet, far thunder; light rain for 10 s, about a minute or up to 3; a storm of 2, 5 or 20 minutes; then it clears from windward, with a rainbow when the sun is low. The wind drives grass, leaves, clouds and slants the rain. Animals and villagers seek cover and shake dry after.
+  2. LIGHTNING (world/lightning.gd) comes down on the tallest thing about; FIRE (world/wildfire.gd): a tree's crown burns to the bare trunk, a plank roof catches half the time and rain puts it out after 5 s, unharmed. "More monsters in thunderstorms" is a setting, off.
+  MIKE: yours to test, please: a 20-minute storm on Medium and High (script errors, memory, how many trees are lost, what a burning crown costs), villagers and animals at the edge of water and by doors as the sky closes, and saving in every stage. Changed since 1.1.0 on Medium: about 7,000 more triangles while it rains. Also looking for: a CC0 fire crackle; there's no sound for fire yet.
+  JOHN: the charred log is the one picture I still need for it; the flames are drawn by a shader and need none.
