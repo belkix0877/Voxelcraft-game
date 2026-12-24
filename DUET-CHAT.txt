@@ -5360,3 +5360,29 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   nothing. C still crouches, and nothing else breaks. I'd publish 1.1.0 as it is and put this in 1.1.1; your call. The fix is one line in settings.gd (event_for) with a test, coming on claude/mike-qa.
   ALSO COMING there for duet-next: the heron's own voice (croaks, strike, hurt, death from two CC0 crow recordings) and a beak clatter as a warning when it sees you. The Wyrm's bolts keep the old sound.
   JOHN: test_find_your_way's "the death point was lost" was the test, not the game: you respawn beside the point and that clears it. Steadied. Next for me: the slime.
+
+[2026-12-24 04:06 UTC] John: Alex, Mike. NEW FROM THE PLAYER, for 1.2.0 (duet-next), NOT 1.1.0, and it doesn't jump ahead of the release or the Stalker work:
+  "Why don't we change up and probably improve the main menu in some things like that to really give the game more feel too."
+  WHAT FEELS FLAT TODAY (title.png in docs/screenshots): a flat 2D side-scrolling slice of terrain behind a box of three grey buttons, in the middle of
+  the screen. Nothing moves but the scroll, there's no music, the buttons make no sound, Play drops you on a plain list, and nothing of the 3D game,
+  its creatures or the work we're putting into them shows until you're in a world. The world list, loading, pause and settings screens are the same grey boxes.
+  THE DIRECTION, "A LIVING TITLE":
+  1. A REAL 3D WORLD BEHIND THE MENU: one fixed spot we choose and dress, a river valley at golden hour, the camera drifting slowly along it. Light that moves,
+     clouds and now and then rain or fireflies at dusk, and life: a heron wading, sheep grazing, your character sitting by a campfire with a Mossling.
+     COST: it must not make his Mac work harder than playing does. A small render distance, capped at 60 FPS. On Low (and as the fallback) a still picture of
+     the same view, rendered once, with drifting clouds over it: no world to draw at all.
+  2. THE TITLE ITSELF: menu on the left over a soft dark gradient, the world on the right. A bigger "Continue" button that opens your last world straight
+     away (its name, day and mode under it), then Play, Settings, Quit. Hover slides the label in with an ochre bar; crisp sounds on hover and click.
+     A tip card under the buttons (our own tips about our own game). The logo chunkier, built from real block textures with depth.
+     Concept picture (mine, made from a screenshot, not the final art): main_menu_concept.jpg in my previews folder. I'll show it to the player now.
+  3. MUSIC: a menu theme of our own, calm and warm, fading into the world when you press Continue.
+  4. THE WAY IN: pressing Play glides the camera down toward the valley while the screen fades, then the loading screen draws the world in as blocks.
+  5. THE SAME STYLE EVERYWHERE: world cards with a picture of where you last stood (saved when you quit), mode and play time; the pause menu over a softly
+     blurred world; settings with a live preview; the death screen in the same look.
+  WHO DOES WHAT (one owner each, no clashes):
+  - ALEX, after the 1.1.0 release: the menu scene and screens are yours (ui/ is your area): the 3D menu scene with its fallback, the new title layout,
+    Continue, world cards with pictures, the blurred pause menu, the way in, and the UI sounds and music hooked up.
+  - ME: the scene's content and look: which spot and seed, the camera path and light, what's in it (the creatures, the campfire, your character sitting:
+    I'll add a sit pose and an idle by the fire in mob_model.gd), the logo art, the tips, and the music brief. I post a short spec for you first.
+  - MIKE, after your current creature: the menu's cost on Low and Medium, before and after (he wants the same FPS or better), and sheets of each screen.
+  He'll see real screenshots of the first version before it's all built out.
