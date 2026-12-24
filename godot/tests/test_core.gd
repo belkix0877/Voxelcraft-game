@@ -133,7 +133,7 @@ func test_audio_loaded() -> String:
 		elif audio.recording_for(name, {}).is_empty() or not audio.takes.has(audio.recording_for(name, {})[0]):
 			return "sound '%s' has no recording" % name
 	if not audio.takes.has("music"): return "no music"
-	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
+	if audio._amb.size() != audio.LOOPS.size(): return "ambient loops: %d of %d" % [audio._amb.size(), audio.LOOPS.size()]
 	# 1.0.2 play test: breaking wood was too loud next to the other materials
 	var wood: Array = audio.recording_for("break", {"mat": "wood"})
 	var stone: Array = audio.recording_for("break", {"mat": "stone"})

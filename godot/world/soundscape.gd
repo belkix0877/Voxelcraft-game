@@ -7,6 +7,10 @@ extends Node
 ##   open  0 sealed in … 1 nothing but sky     (a doorway or a window lets a little in)
 ##   size  0 a crawlspace … 1 a great cavern   (from the mean distance to what's around you)
 ##   hard  0 wool and hay … 1 bare stone       (what the walls give back)
+## Beside them it learns what the rain is doing here:
+##   leaves, stone, water   the share of the ground around you (or what stands on it) that the rain lands on
+##   roof_wood, roof_stone  how loudly it drums on the roof over your head (a thin one loudest)
+##   through                how much of the outdoors comes through what's over you: 1 one block … 0 a cave
 ## Only loaded chunks are read, and none is ever asked for: where the land isn't loaded yet a feeler counts as open.
 
 const FEELERS := 32
@@ -16,6 +20,10 @@ const JUMP := 6.0              # moved this far since the last frame (a portal, 
 const NEAR := 1.4              # mean distance of the tightest tunnel…
 const FAR := 17.0              # …and of a great cavern, for "size"
 ## how much of a sound each kind of surface gives back (the block's sound material)
+const SPOTS := 16              # places around you where the rain is watched landing, in the same half second
+const SPOTS_OUT := 10.0        # blocks: as far as single drops are told apart
+const SPOTS_UP := 14           # above and below you
+const THICK := 8               # this many blocks overhead let nothing through
 const HARD := {"stone": 1.0, "metal": 1.0, "glass": 0.9, "water": 0.85, "lava": 0.6, "wood": 0.45, "gravel": 0.35,
 	"sand": 0.25, "grass": 0.2, "snow": 0.1, "cloth": 0.05}
 
@@ -27,6 +35,9 @@ var _back := PackedFloat32Array()     # what the surface it met gives back
 var _next := 0
 var _due := 0.0
 var _at := Vector3.INF
+var _under := false                   # head under water: then water carries sound instead of stopping it
+var _lands := PackedByteArray()       # per spot, what the rain lands on: 0 nothing that tells, 1 leaves, 2 stone, 3 water
+var _over := {"roof_wood": 0.0, "roof_stone": 0.0, "through": 1.0}
 static var _hard := PackedFloat32Array()     # per block id
 static var _through := PackedByteArray()     # per block id: 1 = sound passes (air, leaves, plants, torches), 2 = a door
 
@@ -38,6 +49,7 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	_dirs = directions()
 	_dist.resize(FEELERS); _dist.fill(-1.0)
 	_back.resize(FEELERS); _back.fill(0.0)
+	_lands.resize(SPOTS); _lands.fill(0)
 
 static func _learn_blocks() -> void:
 	if _hard.size() == Blocks.count:
@@ -79,8 +91,13 @@ func step(eye: Vector3, dt: float) -> void:
 		n = int(_due)
 		_due -= n
 	_at = eye
+	_under = world.get_block(floori(eye.x), floori(eye.y), floori(eye.z)) == Blocks.WATER
 	for i in n:
 		_feel(_next, eye)
+		if _next % 2 == 0:
+			_watch(_next / 2, eye)
+		if _next == 1:
+			_look_up(eye)
 		_next = (_next + 1) % FEELERS
 
 ## one feeler: straight through the blocks to the first one that stops sound
@@ -108,8 +125,7 @@ func _feel(i: int, eye: Vector3) -> void:
 			_dist[i] = -1.0
 			return
 		var id := world.get_block(x, y, z)
-		var pass_through := _through[id]
-		if pass_through == 1 or (pass_through == 2 and (world.get_meta_at(x, y, z) & Blocks.DOOR_OPEN) != 0):
+		if not _stops(world, x, y, z, id) or (_under and id == Blocks.WATER):
 			continue
 		_dist[i] = t
 		_back[i] = _hard[id]
@@ -120,6 +136,57 @@ func _feel(i: int, eye: Vector3) -> void:
 	else:
 		_dist[i] = REACH
 		_back[i] = 1.0
+
+static func _stops(w: VoxelWorld, x: int, y: int, z: int, id: int) -> bool:
+	var t := _through[id]
+	return t == 0 or (t == 2 and (w.get_meta_at(x, y, z) & Blocks.DOOR_OPEN) == 0)
+
+## what the rain lands on in one spot: the first thing on the way down (only near your own height: further off, it all
+## runs together)
+func _watch(i: int, eye: Vector3) -> void:
+	var a := i * PI * (3.0 - sqrt(5.0))
+	var r := SPOTS_OUT * sqrt((i + 0.5) / SPOTS)
+	var x := floori(eye.x + cos(a) * r)
+	var z := floori(eye.z + sin(a) * r)
+	_lands[i] = 0
+	var top := mini(floori(eye.y) + SPOTS_UP, Blocks.CH - 1)
+	if not world.is_ready_at(x, z) or not is_open(world, x, top, z):
+		return
+	for y in range(top, maxi(top - 2 * SPOTS_UP, 0), -1):
+		var id := world.get_block(x, y, z)
+		if id == Blocks.AIR:
+			continue
+		if id == Blocks.WATER:
+			_lands[i] = 3
+		elif Blocks.sounds[id] == "grass" and (_through[id] == 1 or Blocks.opaque[id] == 0):
+			_lands[i] = 1
+		elif _hard[id] >= 0.9:
+			_lands[i] = 2
+		return
+
+## what's straight overhead: the first block is the roof the rain drums on, and each one more swallows about half
+func _look_up(eye: Vector3) -> void:
+	var x := floori(eye.x)
+	var z := floori(eye.z)
+	var roof := -1
+	var thick := 0
+	for y in range(floori(eye.y) + 1, Blocks.CH):
+		var id := world.get_block(x, y, z)
+		if id == Blocks.AIR or not _stops(world, x, y, z, id):
+			continue
+		thick += 1
+		if roof < 0:
+			roof = id
+		if thick >= THICK:
+			break
+	var through := 0.0 if thick >= THICK else pow(0.55, maxi(thick - 1, 0))
+	_over = {"roof_wood": 0.0, "roof_stone": 0.0, "through": through}
+	if roof < 0 or Blocks.is_liquid(roof):
+		return
+	if _hard[roof] >= 0.9:
+		_over.roof_stone = through
+	else:
+		_over.roof_wood = through * (1.0 if Blocks.sounds[roof] == "wood" else 0.35)     # earth, hay and wool only thud
 
 static func is_open(w: VoxelWorld, x: int, y: int, z: int) -> bool:
 	if not w.is_ready_at(x, z):
@@ -136,6 +203,10 @@ func space() -> Dictionary:
 			met += 1
 			far += _dist[i]
 			back += _back[i]
-	if met == 0:
-		return {"open": 1.0, "size": 0.0, "hard": 0.0}
-	return {"open": 1.0 - float(met) / FEELERS, "size": clampf(log(far / met / NEAR) / log(FAR / NEAR), 0.0, 1.0), "hard": back / met}
+	var out := {"open": 1.0, "size": 0.0, "hard": 0.0, "leaves": _lands.count(1) / float(SPOTS), "stone": _lands.count(2) / float(SPOTS),
+		"water": _lands.count(3) / float(SPOTS)}
+	if met > 0:
+		out.open = 1.0 - float(met) / FEELERS
+		out.size = clampf(log(far / met / NEAR) / log(FAR / NEAR), 0.0, 1.0)
+		out.hard = back / met
+	return out.merged(_over)

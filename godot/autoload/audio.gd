@@ -35,7 +35,10 @@ var _hush_until := 0            # ms: a warning is playing near you
 var next_2d := 0
 var _started := {}              # 3D player -> when it last started (ms), to give up the oldest when all are busy
 # ambience
-const LOOPS := ["wind", "cave", "rain", "lava", "stream"]
+const LOOPS := ["wind", "cave", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
+## these are out in the weather: walls and a roof dull them ("Outdoors", a bus of its own that feeds Ambient)
+const OUTDOORS := ["wind", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water"]
+const RAIN := 0.17              # all the rain's layers together in a storm, in the open (halved after the 1.0.2 play test)
 var _amb := {}                  # name -> AudioStreamPlayer
 var _amb_target := {}           # name -> linear volume
 var _amb_state := {}
@@ -43,15 +46,18 @@ var _amb_seen := 0.0            # seconds since the last ambient update (fades o
 var _music: AudioStreamPlayer
 var _next_music := 30.0
 var _lowpass: AudioEffectLowPassFilter
+var _walls: AudioEffectLowPassFilter      # what's outside, heard from inside
+const OPEN_HZ := 20000.0
+const SHUT_HZ := 420.0
 var _reverb: AudioEffectReverb
 const ECHO_AFTER_MS := 150.0    # fixed: moving it while something sounds would warble. Rooms change how loud it is
 
 func _ready() -> void:
-	for bus in ["SFX", "Music", "Ambient"]:
+	for bus in ["SFX", "Music", "Ambient", "Outdoors"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Ambient" if bus == "Outdoors" else "Master")
 	# a big fight adds up to more than the speakers can take (Mike measured +1.4 dB): held just under, it never crackles
 	var limit := AudioEffectHardLimiter.new()
 	limit.ceiling_db = -1.0
@@ -84,7 +90,7 @@ func _setup_ambience() -> void:
 		if st is AudioStreamOggVorbis:
 			(st as AudioStreamOggVorbis).loop = true
 		var p := AudioStreamPlayer.new()
-		p.bus = "Ambient"
+		p.bus = "Outdoors" if n in OUTDOORS else "Ambient"
 		p.stream = st
 		p.volume_db = -80.0
 		add_child(p)
@@ -97,6 +103,9 @@ func _setup_ambience() -> void:
 	_lowpass = AudioEffectLowPassFilter.new()
 	_lowpass.cutoff_hz = 20000.0
 	AudioServer.add_bus_effect(sfx, _lowpass)
+	_walls = AudioEffectLowPassFilter.new()
+	_walls.cutoff_hz = OPEN_HZ
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Outdoors"), _walls)
 	_reverb = AudioEffectReverb.new()
 	_reverb.dry = 1.0
 	_reverb.predelay_msec = ECHO_AFTER_MS
@@ -117,6 +126,30 @@ static func echo_for(space: Dictionary) -> Dictionary:
 		"spread": lerpf(0.3, 1.0, size),
 		"predelay_feedback": 0.4 * shut * size * hard}   # a great cavern answers a moment later, too
 
+## how much of the open air reaches you: 1 out in it, 0 shut in. A door left open already lets in a good deal
+static func outside(space: Dictionary) -> float:
+	return pow(clampf(float(space.get("open", 1.0)) / 0.6, 0.0, 1.0), 0.6)
+
+## the rain's layers where you stand (loop name -> volume) and "hz", how far up the outdoors is still heard. Outside
+## it's crisp and sounds like what it lands on; under a roof it drums on that roof and the rest comes dull through the
+## walls; deep underground, and where it falls as snow, there's nothing to hear
+static func rain_mix(rain: float, snow: bool, space: Dictionary) -> Dictionary:
+	var out := outside(space)
+	var air := lerpf(0.3 * float(space.get("through", 1.0)), 1.0, out)
+	var mix := {"rain": 0.8, "rain_b": 0.8, "rain_leaves": 1.4 * sqrt(float(space.get("leaves", 0.0))),
+		"rain_stone": 0.7 * sqrt(float(space.get("stone", 0.0))), "rain_water": 1.0 * sqrt(float(space.get("water", 0.0)))}
+	var power := 0.0
+	for n in mix:
+		power += mix[n] * mix[n]
+	var amount := 0.0 if snow else rain
+	for n in mix:
+		mix[n] *= RAIN * amount * air / sqrt(power)      # the same loudness whatever it lands on, only another sound
+	# standing half out of the door you hear less of the roof
+	mix["rain_roof_wood"] = 0.13 * amount * float(space.get("roof_wood", 0.0)) * (1.0 - 0.6 * out)
+	mix["rain_roof_stone"] = 0.09 * amount * float(space.get("roof_stone", 0.0)) * (1.0 - 0.6 * out)
+	mix["hz"] = SHUT_HZ * pow(OPEN_HZ / SHUT_HZ, out)
+	return mix
+
 func _ease_echo(want: Dictionary, k: float) -> void:
 	for key in want:
 		_reverb.set(key, lerpf(float(_reverb.get(key)), float(want[key]), k))
@@ -130,9 +163,17 @@ func _process(dt: float) -> void:
 	var rain := float(st.get("rain", 0.0)) if in_world else 0.0
 	var height := float(st.get("height", 64.0))
 	var t := Time.get_ticks_msec() / 1000.0
-	_amb_target["wind"] = outdoor * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
+	var space: Dictionary = st.get("space", {})
+	var wet: bool = st.get("underwater", false)
+	var falls := rain_mix(rain, bool(st.get("snow", false)), space)
+	var hz: float = minf(falls.hz, 500.0) if wet else falls.hz
+	falls.erase("hz")
+	_amb_target.merge(falls, true)
+	# (the filter's own steps are heard as pitch, so it slides by ratio)
+	_walls.cutoff_hz *= pow(hz / _walls.cutoff_hz, minf(1.0, dt * 4.0))
+	var air := lerpf(0.3 * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
+	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
 	_amb_target["cave"] = depth * 0.25
-	_amb_target["rain"] = rain * (0.04 + outdoor * 0.13)   # halved (-6 dB) after the 1.0.2 play test
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
 	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
 	for n in _amb:
@@ -142,7 +183,7 @@ func _process(dt: float) -> void:
 		cur += (want - cur) * minf(1.0, dt / 0.6)
 		p.volume_db = linear_to_db(maxf(cur, 0.00001))
 		if cur > 0.001 and not p.playing:
-			p.play(randf() * 6.0)
+			p.play(randf() * p.stream.get_length())
 		elif cur <= 0.001 and p.playing:
 			p.stop()
 	if _amb.has("wind"):
@@ -157,8 +198,8 @@ func _process(dt: float) -> void:
 		_next_music = 30.0 + randf() * 30.0
 		return
 	# muffled underwater; the echo follows the room, over about half a second, so a doorway is a change and not a switch
-	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if st.get("underwater", false) else 20000.0, minf(1.0, dt * 12.0))
-	_ease_echo(echo_for(st.get("space", {})), minf(1.0, dt * 4.0))
+	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if wet else 20000.0, minf(1.0, dt * 12.0))
+	_ease_echo(echo_for(space), minf(1.0, dt * 4.0))
 	# one-shots: drips in caves, birds by day, crickets at night
 	var quiet: bool = outdoor > 0.7 and rain < 0.2 and not bool(st.get("underwater", false)) and bool(st.get("wild", true))
 	var daylight := float(st.get("daylight", 1.0))

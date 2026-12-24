@@ -1,6 +1,6 @@
 extends RefCounted
 ## The space around you (world/soundscape.gd) and the echo made from it (audio.gd): what a tunnel, a cavern, a wooden
-## house, a wood and open land read as, doors and roofs, land that isn't loaded, the cost, and the echo's shape.
+## house, a wood and open land read as, what the rain lands on and drums on, how it sounds inside and out, doors and roofs, land that isn't loaded, the cost, and the echo's shape.
 ## Rooms are cut into a solid block of stone high above a real world's ground.
 
 const O := Vector3i(8, 90, 8)
@@ -37,7 +37,7 @@ func _fill(a: Vector3i, b: Vector3i, id: int) -> void:
 	world.fill(cells, id)
 
 func _clear() -> void:
-	_fill(Vector3i(-22, -14, -22), Vector3i(22, 16, 22), Blocks.AIR)
+	_fill(Vector3i(-22, -14, -22), Vector3i(22, 24, 22), Blocks.AIR)
 
 ## a room: walls one block thick of `id` around the air from a to b
 func _room(a: Vector3i, b: Vector3i, id: int) -> void:
@@ -165,6 +165,73 @@ func test_the_echo_fits() -> String:
 			if Audio._reverb.get(key) == null: return "the reverb has no %s" % key
 			if e[k][key] < 0.0 or e[k][key] > 1.0: return "%s %s is %.2f" % [k, key, e[k][key]]
 	return ""
+
+func _rain_in(space: Dictionary, rain := 1.0, snow := false) -> Dictionary:
+	return Audio.rain_mix(rain, snow, space)
+
+static func _bed(m: Dictionary) -> float:
+	var p := 0.0
+	for n in Audio.OUTDOORS:
+		p += pow(float(m.get(n, 0.0)), 2.0)
+	return sqrt(p)
+
+func test_rain_drums_on_the_roof_and_is_crisp_outside() -> String:
+	var plain := _rain_in(_plain())
+	var house := _rain_in(_house())
+	_room(Vector3i(-3, 0, -2), Vector3i(3, 2, 2), Blocks.STONE)
+	var hut := _rain_in(_feel())
+	if absf(_bed(plain) - Audio.RAIN) > 0.001: return "the open air is at %.3f, not %.3f" % [_bed(plain), Audio.RAIN]
+	if plain.hz < 15000.0 or plain.rain_roof_wood + plain.rain_roof_stone > 0.0: return "outside isn't crisp: %s" % plain
+	if house.hz > 700.0: return "rain through the walls isn't dull: %.0f Hz" % house.hz
+	if _bed(house) > _bed(plain) * 0.4: return "it's as wet inside as out"
+	if house.rain_roof_wood < 0.1 or house.rain_roof_stone > 0.0: return "a wooden roof doesn't drum: %s" % house
+	if hut.rain_roof_stone < 0.05 or hut.rain_roof_wood > 0.0: return "a stone roof sounds like wood: %s" % hut
+	return ""
+
+func test_an_attic_softens_it_and_a_cave_is_silent() -> String:
+	var one := _rain_in(_house())
+	_fill(Vector3i(-4, 6, -3), Vector3i(4, 6, 3), Blocks.PLANKS)
+	var two := _rain_in(_feel())
+	if two.rain_roof_wood > one.rain_roof_wood * 0.7: return "an upper floor changes nothing"
+	_cavern()
+	_fill(Vector3i(-3, 15, -3), Vector3i(3, 15 + Soundscape.THICK, 3), Blocks.STONE)
+	var deep := _rain_in(_feel())
+	if _bed(deep) + deep.rain_roof_stone > 0.0001: return "rain deep underground: %s" % deep
+	_clear()
+	return ""
+
+func test_an_open_door_lets_the_rain_in() -> String:
+	var shut := _rain_in(_house())
+	_fill(Vector3i(4, 0, 0), Vector3i(4, 1, 0), Blocks.AIR)
+	var some := _rain_in(_feel())
+	if _bed(some) < _bed(shut) * 1.2 or some.hz < shut.hz * 1.5: return "a doorway changes nothing"
+	if some.hz > 8000.0: return "one doorway and the wall is gone: %.0f Hz" % some.hz
+	return ""
+
+func test_rain_sounds_like_what_it_lands_on() -> String:
+	for want in [["leaves", Blocks.LEAVES], ["stone", Blocks.STONE], ["water", Blocks.WATER]]:
+		_plain()
+		var y := 4 if want[0] == "leaves" else -1
+		_fill(Vector3i(-12, y, -12), Vector3i(12, y, 12), want[1])
+		var s := _feel()
+		var m := _rain_in(s)
+		if s[want[0]] < 0.9: return "rain on %s isn't seen: %s" % [want[0], s]
+		if absf(_bed(m) - _bed(_rain_in({}))) > 0.02: return "%s changes how loud it rains" % want[0]
+		for other in ["leaves", "stone", "water"]:
+			if (m["rain_" + other] > 0.03) != (other == want[0]): return "on %s: %s" % [want[0], m]
+	_clear()
+	return ""
+
+func test_snow_falls_in_silence() -> String:
+	return "" if _bed(_rain_in(_plain(), 1.0, true)) == 0.0 else "snow sounds like rain"
+
+func test_under_water_is_not_a_tunnel() -> String:
+	_clear()
+	_fill(Vector3i(-12, -1, -12), Vector3i(12, 6, 12), Blocks.WATER)
+	var s := _feel()
+	_clear()
+	if s.open < 0.5: return "water around you reads as walls: %s" % s
+	return "" if s.roof_wood + s.roof_stone == 0.0 else "the lake is a roof: %s" % s
 
 ## the weather tells the sound system about the space five times a second, and the reverb really moves
 func test_the_echo_hears_about_it() -> String:

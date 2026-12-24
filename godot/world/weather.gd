@@ -216,6 +216,6 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 					lava += 1
 				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 					water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
+	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
 		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
 		"space": _scape.space()}
