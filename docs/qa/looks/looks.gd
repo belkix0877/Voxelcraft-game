@@ -112,6 +112,14 @@ func _take(tree: SceneTree, s: Dictionary) -> void:
 	await _frames(tree, s, 6)
 	var vp := main.get_tree().root
 	vp.get_texture().get_image().save_png(env("OUT", ".") + "/%s.png" % s.name)
+	# FILM=n: n pictures more while walking "walk" blocks ahead, for what only shows in motion (shimmer, swimming depth)
+	var film := int(env("FILM", "0")) if s.has("walk") else 0
+	var from: Array = s.eye.duplicate()
+	for i in film:
+		s.eye = [from[0] - sin(yaw) * float(s.walk) * (i + 1) / film, from[1], from[2] - cos(yaw) * float(s.walk) * (i + 1) / film]
+		await _frames(tree, s, 1)
+		vp.get_texture().get_image().save_png(env("OUT", ".") + "/%s_%03d.png" % [s.name, i])
+	s.eye = from
 	var measure := int(env("MEASURE", "0"))
 	var t0 := Time.get_ticks_usec()
 	await _frames(tree, s, measure)
