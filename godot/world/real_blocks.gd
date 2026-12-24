@@ -31,6 +31,12 @@ const TILES := {
 	"iron_ore": 0.028,
 	"gold_ore": 0.028,
 	"diamond_ore": 0.028,
+	"snow_side": 0.03,
+	"mossy_cobble": 0.04,
+	"basalt_side": 0.02,
+	"basalt_top": 0.016,
+	"clay": 0.012,
+	"furnace_side": 0.024,
 }
 const PICTURE := "res://assets/textures/blocks_real.png"
 const SIZE := 128

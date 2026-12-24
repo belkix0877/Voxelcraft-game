@@ -15,7 +15,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot')
 SRC = os.path.join(ROOT, 'assets', 'textures', 'blocks_real')
 N = 128
 # whole hillsides show these: broad light and dark patches would repeat with every block and draw a grid, so they go
-EVEN = {'stone', 'dirt', 'sand', 'grass_top', 'gravel', 'snow', 'sandstone_top'}
+EVEN = {'stone', 'dirt', 'sand', 'grass_top', 'gravel', 'snow', 'sandstone_top', 'clay'}
 
 
 def evened(rgb, high):

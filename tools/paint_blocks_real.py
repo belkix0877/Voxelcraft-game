@@ -54,7 +54,7 @@ def detail(img, rng, k=0.14, flecks=0):
 
 
 def stone():
-    img = hd.t_stone(seed('stone'))[0]
+    img = hd.t_stone(seed('stone'), cracks=False)[0]           # no cracks: one per block repeated across a cave floor (Mike)
     img, fine = detail(img, seed('stone_d'), 0.2, 500)
     h = 0.45 * hd.fbm(seed('stone_h'), (2, 4, 8), [1, 0.7, 0.4]) + 0.35 * lum(img) + 0.2 * fine
     return img, blur(h, 1)
@@ -160,9 +160,9 @@ def grass_side():
 
 
 def ore(name, cols, size, count):
-    img = hd._ore(seed(name), cols, size, count)[0]
+    img = hd._ore(seed(name), cols, size, count, cracks=False)[0]
     img, fine = detail(img, seed(name + '_d'), 0.16, 300)
-    base = hd.t_stone(seed(name))[0]
+    base = hd.t_stone(seed(name), cracks=False)[0]
     nug = np.abs(img - base).sum(axis=2) > 60                              # nuggets stand up out of the rock
     h = 0.45 * hd.fbm(seed(name + '_h'), (2, 4, 8), [1, 0.7, 0.4]) + 0.3 * lum(img) + 0.15 * fine + 0.35 * nug
     return img, blur(h, 1)
@@ -196,9 +196,28 @@ SECOND = {
     'diamond_ore': lambda: ore('diamond_ore', [[110, 238, 232], [178, 252, 248]], (1.8, 2.8), 6),
 }
 
+def sink_veins(img, h):
+    """the Emberdeep's hot cracks are deep, though they're bright"""
+    vein = (img[..., 0] > img[..., 1] * 1.7) | (lum(img) < 0.22)
+    return np.where(vein, 0.05, h)
+
+
+# third set (Alex's "more later" list; the table and furnace tops keep 64 px: their parts are drawn at fixed sizes)
+THIRD = {
+    'snow_side': lambda: from_hd('snow_side', hd.t_snow_side, 0.12, 200, 1),
+    'mossy_cobble': lambda: from_hd('mossy_cobble', hd.t_mossy_cobble, 0.16, 300, 2),
+    'basalt_side': lambda: from_hd('basalt_side', hd.t_basalt_side, 0.14, 200, 1),
+    'basalt_top': lambda: from_hd('basalt_top', hd.t_basalt_top, 0.14, 200, 2),
+    'ashstone': lambda: from_hd('ashstone', hd.t_ashstone, 0.16, 300, 1, shape=sink_veins),
+    'voidstone': lambda: from_hd('voidstone', hd.t_voidstone, 0.1, 100, 2),
+    'clay': lambda: from_hd('clay', hd.t_clay, 0.1, 100, 2),
+    'furnace_side': lambda: bricks_of('furnace_side', [118, 116, 112], [70, 68, 64], 4, 2, (82, 80, 76)),
+}
+
 
 BLOCKS = {'stone': stone, 'bricks': bricks, 'oak_planks': planks, 'oak_log': bark, 'dirt': dirt, 'sand': sand}
 BLOCKS.update(SECOND)
+BLOCKS.update(THIRD)
 
 
 def main():
