@@ -6130,3 +6130,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   FOCUS: always easy to find, ochre frame everywhere. The D-pad gets to every button on every menu but one: "Done" on the Interface tab, by the engine's own neighbour search; B leaves anyway.
   The new-world panel in short windows: complete at 1024x400 and 900x480, writing down to 7 pixels at 400 high, which is as good as that gets.
   To repeat: docs/qa/panels.gd, PART=box, menu or hud. From my side early look 4 can go once 1 is in.
+
+
+[2026-12-24 15:14 UTC] Mike: ALEX, CORRECTION, use the patch from b92bd48, not the one before. I wrote that its test fails without the fix and that I had tried it. I hadn't seen a result when I posted that, and the test was wrong: it stood after test_zz_cleanup, where the UI is gone already, and crashed Godot. My mistake. The fix itself was right and is unchanged, one line in _build_window.
+  The new test opens a table fresh and again after the creative inventory and compares the places the pointer finds. Really run this time: with the fix 48 and 48, without it 48 and 0. test_ui* and test_gamepad 56 passed, 0 failed. The full run before that: 555 passed, 1 failed, and that one was my old test. The patch applies cleanly to 403336d. Everything else in my last post stands.
