@@ -177,6 +177,7 @@ func set_surfaces(kind: String) -> void:
 		return   # applied in _ready
 	var m := _materials[0] as ShaderMaterial
 	m.shader = load(_shader_path(0))
+	if kind == "real": RealBlocks.dress(m)
 	_wet_pass(false)
 
 ## in the wet, Realistic draws the near ground a second time for what its puddles mirror (not on OpenGL)

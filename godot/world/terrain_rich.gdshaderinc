@@ -16,15 +16,22 @@ void fragment() {
 		vec2 enc = UV;
 		bool grass = n.y > 0.5 && (is_cell(UV, LAWN_CELL) || is_cell(UV, MOSS_CELL));
 		float far = distance(world_pos, CAMERA_POSITION_WORLD);
+		vec2 real = vec2(-1.0, 0.0);
 #ifdef DEEP
-		enc = sunk(UV, n, world_pos, eye, (grass ? 0.03 : 0.06) * (1.0 - smoothstep(10.0, 22.0, far)));
+		real = real_tile(UV);
+		enc = sunk(UV, n, world_pos, eye, (real.x >= 0.0 ? real.y : (grass ? 0.03 : 0.06)) * (1.0 - smoothstep(10.0, 22.0, far)), real);
 #endif
 		vec4 t = solid_texture(enc);
+#ifdef DEEP
+		// (the slopes of the unshifted place: they don't jump where the relief does)
+		vec2 even = UV - floor(UV / 256.0) * 256.0 - 64.0;
+		if (real.x >= 0.0) t = vec4(textureGrad(real_blocks, vec3(enc - floor(enc / 256.0) * 256.0 - 64.0, real.x), dFdx(even), dFdy(even)).rgb, 1.0);
+#endif
 		vec3 tint = COLOR.rgb;   // tint × ambient occlusion
 		if (look.x > 0.5 && grass) tint *= lawn(world_pos, n, eye, TIME);
 		float hollow;
 		float close = 1.0 - smoothstep(18.0, 40.0, far);
-		vec3 rough = rough_normal(enc, n, world_pos, close * (grass ? 0.5 : 1.0), hollow);
+		vec3 rough = rough_normal(enc, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
 		tint *= hollow;
 		// wet ground: open to the sky, tops more than walls; snow only gets darker
 		float snowy = smoothstep(0.55, 0.80, dot(t.rgb, vec3(0.333)));
