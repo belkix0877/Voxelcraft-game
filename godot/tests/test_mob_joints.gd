@@ -327,7 +327,12 @@ func test_player_v2_armour_follows_the_joints() -> String:
 		var boots := int(Data.item_ids.get("MIREPLATE_BOOTS", 0))
 		if boots <= 0: err = "no MIREPLATE_BOOTS id"
 		else:
+			# (without the player's extras, which are drawn with the armour and sit all over the body)
+			var chars := MobModel.characters()
+			var extras: Variant = chars.get("player_extras", [])
+			chars["player_extras"] = []
 			var mesh := MobModel.armor_mesh(mm, [0, 0, 0, boots])
+			chars["player_extras"] = extras
 			if mesh == null: err = "no mesh for Mireplate boots"
 			else:
 				var b: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]

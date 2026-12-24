@@ -21,8 +21,128 @@ var trades: Array = []            # [[cost id, cost count, result id, result cou
 var trading := false              # the trade screen is open on them
 var trade_t := 0.0                # keep facing the player this long
 
+# ── at work ──
+# Between strolls they work for a while: the farmer hoes at the nearest field, the builder drives pegs into a wall, the
+# smith beats a glowing bar, the butcher hones the cleaver, the shepherd leans on the crook and waves the flock in.
+## seconds a stroke takes, and what it sounds like as it lands: [event, volume, pitch, block sound]
+const TRADE := {
+	"farmer": {"stroke": 1.7, "sound": ["dig", 0.45, 0.9, "gravel"]},
+	"smith": {"stroke": 1.15, "sound": ["metal", 0.4, 1.35, ""]},
+	"builder": {"stroke": 0.85, "sound": ["dig", 0.45, 1.15, "wood"]},
+	"shepherd": {"stroke": 1.4, "sound": []},
+	"butcher": {"stroke": 0.95, "sound": ["metal", 0.14, 2.1, ""]},
+}
+## how each one's voice sits (one recording for now)
+const VOICE := {"farmer": 0.96, "smith": 0.8, "builder": 1.14, "shepherd": 1.26, "butcher": 0.87}
+const BLOW := 0.7                 # the point in the stroke where it lands
+const SPOT_RANGE := 7             # how far they look for a place to work
+const FIELD_RANGE := 18           # a farmer goes further: the fields lie at the edge of the village
+const WORK_HEAR := 16.0           # and how far off you hear it
+const GREET := 5.0                # a player coming this close gets a nod
+const GREET_AGAIN := 40.0         # seconds before the same villager greets you again
+
+var work := 0.0                   # eased 0..1 (MobModel poses the arms by it)
+var work_t := 0.0                 # seconds of work left
+var stroke := 0.0                 # 0..1 through the stroke
+var lift := 0.0                   # how high the tool is in it, 1 raised, 0 at the blow
+var spot = null                   # the block they're walking to or working at (Vector3, its middle), or null
+var spot_t := 0.0                 # give up walking there after this
+var nod := 0.0                    # 1 → 0 through a nod
+var talking := 0.0                # eased: the free hand talks along
+var greet_cd := 0.0
+
 func model_name() -> String:
 	return "villager_" + prof
+
+## how high the tool is in this stroke: up slowly, down fast, a rest at the bottom
+func _lift() -> float:
+	if stroke < BLOW - 0.12:
+		return smoothstep(0.0, BLOW - 0.2, stroke)
+	return 1.0 - smoothstep(BLOW - 0.12, BLOW, stroke)
+
+func say(vol: float, call := false) -> void:
+	var extra := {"pitch": float(VOICE.get(prof, 1.0)) * randf_range(0.96, 1.04)}
+	if call:
+		extra.call = true
+	manager.sfx("villager", body.pos + Vector3(0, head_y, 0), vol, extra)
+
+## you struck a deal: a nod, and a word
+func thank() -> void:
+	nod = 1.0
+	say(0.6)
+
+func _sounds(dt: float, dist: float) -> void:
+	sound_t -= dt
+	if sound_t <= 0.0:
+		sound_t = 6.0 + randf() * 14.0
+		if dist < 32.0 and manager.may_call(type):
+			say(0.7, true)
+
+func _start_work(world: VoxelWorld) -> void:
+	work_t = 6.0 + randf() * 6.0
+	stroke = 0.0
+	spot = _find_spot(world)
+	spot_t = 6.0 if spot == null else 4.0 + body.pos.distance_to(spot) * 1.8
+
+## the nearest field for a farmer, the nearest wall for a builder; the others work where they stand
+func _find_spot(world: VoxelWorld):
+	if world == null or not (prof == "farmer" or prof == "builder"):
+		return null
+	var best = null
+	var best_d := INF
+	var x0 := floori(body.pos.x)
+	var y0 := floori(body.pos.y + 0.1)
+	var z0 := floori(body.pos.z)
+	# (every other column will do for a field, which is wider than that)
+	var reach := FIELD_RANGE if prof == "farmer" else SPOT_RANGE
+	var step := 2 if prof == "farmer" else 1
+	for dz in range(-reach, reach + 1, step):
+		for dx in range(-reach, reach + 1, step):
+			var d := float(dx * dx + dz * dz)
+			if d >= best_d:
+				continue
+			if prof == "farmer":
+				for y in [y0 - 1, y0, y0 - 2]:
+					if world.get_block(x0 + dx, y, z0 + dz) == Data.block_ids.FARMLAND:
+						best = Vector3(x0 + dx + 0.5, y + 1.0, z0 + dz + 0.5)
+						best_d = d
+						break
+			elif Blocks.sounds[world.get_block(x0 + dx, y0 + 1, z0 + dz)] == "wood" and world.is_solid(x0 + dx, y0 + 1, z0 + dz) \
+					and world.is_solid(x0 + dx, y0, z0 + dz):
+				best = Vector3(x0 + dx + 0.5, y0 + 1.0, z0 + dz + 0.5)
+				best_d = d
+	return best
+
+## walking to the spot, then stroke after stroke; false when there's no work on
+func _work(dt: float, dist: float) -> bool:
+	if work_t <= 0.0:
+		return false
+	ai_t = maxf(ai_t, 0.3)
+	if spot != null:
+		var at := Vector2(spot.x - body.pos.x, spot.z - body.pos.z)
+		target_yaw = atan2(at.x, at.y)
+		if at.length() > 1.45 and spot_t > 0.0:
+			spot_t -= dt
+			walking = true
+			set_state(State.WANDER)
+			if spot_t <= 0.0:
+				work_t = 0.0        # something's in the way: leave it
+			return true
+	walking = false
+	set_state(State.IDLE)
+	work_t -= dt
+	var was := stroke
+	stroke += dt / float(TRADE[prof].stroke) * work
+	if was < BLOW and stroke >= BLOW and dist < WORK_HEAR:
+		var s: Array = TRADE[prof].sound
+		if not s.is_empty():
+			var extra := {"pitch": float(s[2]) * randf_range(0.95, 1.05)}
+			if s[3] != "":
+				extra.mat = s[3]
+			manager.sfx(s[0], body.pos + Vector3(0, 0.9, 0), float(s[1]), extra)
+	stroke = fmod(stroke, 1.0)
+	lift = _lift()
+	return true
 
 ## who they are and where they live; swaps in the model for a different profession
 func set_villager(p_prof: String, p_home: Vector2, p_village: String, p_vi: int, p_trades: Array) -> void:
@@ -60,7 +180,13 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		trading = false
 		trade_t = AFTER_TRADE
 	trade_t -= dt
+	greet_cd -= dt
+	nod = maxf(0.0, nod - dt / 0.9)
+	var busy := panic <= 0.0 and not trading and trade_t <= 0.0 and work_t > 0.0 and not walking and dist >= NOTICE
+	work = move_toward(work, 1.0 if busy else 0.0, dt * 3.0)
+	talking = move_toward(talking, 1.0 if trading and panic <= 0.0 else 0.0, dt * 3.0)
 	if panic > 0.0:
+		work_t = 0.0
 		set_state(State.FLEE)
 		looking = false
 		if ai_t <= 0.0:
@@ -80,16 +206,25 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		set_state(State.IDLE)
 		ai_t = maxf(ai_t, 0.5)
 		return
+	if dist < GREET and absf(to.y) < 3.0 and c.player != null and greet_cd <= 0.0:
+		greet_cd = GREET_AGAIN
+		nod = 1.0
+	if dist >= NOTICE and _work(dt, dist):
+		_watch(c, to, dist)
+		return
 	if ai_t <= 0.0:
 		ai_t = 2.0 + randf() * 4.0
-		walking = randf() < 0.55
+		walking = randf() < 0.45
 		if walking:
 			target_yaw = randf() * TAU
+		elif randf() < 0.55:
+			_start_work(c.world)
 		# they potter about their village and head home if they stray
 		if village != "":
 			var hx := home.x - body.pos.x
 			var hz := home.y - body.pos.z
 			if Vector2(hx, hz).length() > HOME_RANGE:
+				work_t = 0.0
 				walking = true
 				target_yaw = atan2(hx, hz) + (randf() - 0.5) * 0.6
 		set_state(State.WANDER if walking else State.IDLE)
@@ -99,7 +234,10 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			walking = false
 			set_state(State.IDLE)
 		target_yaw = atan2(to.x, to.z)
-	# and they watch a player standing nearby
+	_watch(c, to, dist)
+
+## they watch a player standing nearby
+func _watch(c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	looking = c.player != null and not walking and dist < LOOK_RANGE and absf(to.y) < 4.0
 	if looking:
 		look_at = c.eye
@@ -113,7 +251,8 @@ func talk(player_pos: Vector3) -> Dictionary:
 	trading = true
 	trade_t = AFTER_TRADE
 	ai_t = AFTER_TRADE
-	manager.sfx("villager", body.pos + Vector3(0, head_y, 0), 0.9)
+	work_t = 0.0
+	say(0.9)
 	var data := {"villager": self, "prof": prof, "title": "%s · trades" % display_name(), "trades": trades}
 	var r := rumour()
 	if not r.is_empty():
