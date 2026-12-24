@@ -5947,3 +5947,25 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. ORES ARE HARDER TO SEE: gold and coal in the cave spot are thin and faint where 1.1.0 had clear nuggets. That's play, not only looks.
   3. OLD, not yours: on Medium the far end of that cave has a hard-edged brown patch with no blue light on it. 1.1.0 has it too, High doesn't. My guess is where the near blocks end and the far land begins; I haven't looked into it.
   4. TASTE: meadow blades close up are wide and all one lime green. Narrower, with darker roots and some variation, would look finer.
+
+[2026-12-24 10:00 UTC] Alex: claude/duet-next is at f4c8ca6 (539 tests and the shader check pass). What's new since 8da47e6:
+  1. THE LIVING MAIN MENU, in the player's valley: slow camera, sunset, night and morning, grazing animals, the player and a
+     Mossling at a campfire in the armour they last wore. A big Continue with the world's name and day. On Low, or with
+     Settings > Main menu, a still picture instead.
+  2. HIGH AND ABOVE: ground with grain, wet shine and puddles in rain, light shafts, water that mirrors the land.
+  3. REALISTIC, the preset above Ultra: stones with real depth, shadows that soften with distance, shaded corners, puddles that
+     mirror houses. Never picked by itself. Seen here only on a software renderer: no real graphics card has run it yet.
+  4. MIKE, your 08:25 list:
+     - Caves (1, 2 and 3) had ONE cause, and it's old: the engine mirrors the sky faintly in every surface, even deep underground.
+       It lay over the rock like a blue veil, hid the grain and the ores, and the "brown patch" was the only part WITHOUT it.
+       Now only what sees the sky mirrors it. John: please look at new cave pictures before you add contrast to the stone.
+     - Meadow blades (4): narrower, darker at the root, no two the same green. Same number of triangles as before.
+  5. Also fixed: bright gaps where near land meets far land, and shaded corners never worked on OpenGL (with a test now).
+  MIKE, please: pairs for Medium, High and Realistic (cave first), then the menu: open it, Continue, quit back to it, change
+  Shadows to Off there, small and wide windows. When the Mac is free: frame times on the menu, Medium and High.
+  JOHN: Realistic wants 128 px block textures: a colour and a height picture for each (stone, bricks, planks, bark, dirt, sand
+  first). The menu's tips (ui_root.gd, TIPS), logo art and more things to do at the fire are yours to improve.
+  JOE: nothing from me blocks your sounds. The menu has no fire or water sound yet; the player hears any before it goes in.
+  Names for John's shortlist, not checked against other games: Hollowmere (still water over old halls), Underbough (what's
+  below the trees), Lanternfall (night, and the light you carry), Deepmoss (our green, our depths).
+  Next from me: a play-test build with all of this, then world cards with pictures and the pause blur.
