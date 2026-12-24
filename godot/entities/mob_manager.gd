@@ -118,6 +118,7 @@ func _fill_ctx() -> void:
 ## one fixed step of every creature and arrow (tests call this directly)
 func tick(dt: float) -> void:
 	_fill_ctx()
+	_call_clock += dt
 	var p := player.position
 	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
 	for i in n:
@@ -470,16 +471,22 @@ func voice(type: String, kind: String) -> String:
 		return type + "_hurt"
 	return type if ANIMAL_VOICES.has(type) else "hurt"
 
-## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json:
-## [volume, pitch]; none = it makes no steps). Only near you, and in the steps' own voices (Audio)
+## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json: [volume,
+## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "11100000" a spider's skitter];
+## none = it makes no steps). Every foot of a herd would be 13 to 31 steps a second (Mike's count), so only the
+## nearest few are heard, harmless creatures only close by, and those that hunt you count as nearer
 const STEP_RANGE := 20.0
-func step_sound(mob: Mob, vol := 1.0) -> void:
+const CALM_STEP_RANGE := 8.0
+const STEPPERS := 4
+const CALM_STEPPERS := 2
+func step_sound(mob: Mob, vol := 1.0, foot := 0) -> void:
 	var spec = Audio.map.get("creature_steps", {}).get(mob.type)
 	if spec == null or player == null:
 		return
-	var at := mob.body.pos
-	if at.distance_squared_to(player.position) > STEP_RANGE * STEP_RANGE:
+	var feet := String(spec[2])
+	if feet[foot % feet.length()] == "0" or not _is_stepper(mob):
 		return
+	var at := mob.body.pos
 	var who := "foe" if mob.hostile else "calm"
 	if mob.body.in_liquid:      # wading
 		sfx("splash", at, float(spec[0]) * vol * 0.35, {"pitch": float(spec[1]), "foot": who})
@@ -487,6 +494,40 @@ func step_sound(mob: Mob, vol := 1.0) -> void:
 	var under := world.get_block(floori(at.x), floori(at.y - 0.2), floori(at.z))
 	if under != Blocks.AIR:
 		sfx("step", at, float(spec[0]) * vol, {"mat": Blocks.sounds[under], "pitch": float(spec[1]), "foot": who})
+
+## how near it counts for being heard, or INF if it's out of earshot
+func _step_near(m: Mob) -> float:
+	var d := m.body.pos.distance_to(player.position)
+	if d > (STEP_RANGE if m.hostile else CALM_STEP_RANGE):
+		return INF
+	return d * (0.4 if m.hostile else 1.0)
+
+## is it one of the few whose steps you hear now?
+func _is_stepper(mob: Mob) -> bool:
+	var mine := _step_near(mob)
+	if mine == INF:
+		return false
+	var nearer := 0
+	for m in mobs:
+		if m != mob and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
+			nearer += 1
+			if nearer >= (STEPPERS if mob.hostile else CALM_STEPPERS):
+				return false
+	return true
+
+## idle calls: a kind shares a clock, so ten cows don't moo ten times as often as one
+const CALL_GAP := 5.0
+var _call_clock := 0.0
+var _next_call := {}            # type -> when one of its kind may call again
+func may_call(type: String) -> bool:
+	if _call_clock < float(_next_call.get(type, 0.0)):
+		return false
+	_next_call[type] = _call_clock + CALL_GAP + randf() * 4.0
+	return true
+
+## the warning before a blow: it has its own voices, and steps and calls hush while it plays (Audio)
+func tell(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
+	sfx(sound, pos, vol, {"tell": true}.merged(extra))
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	var d := {"name": sound, "pos": pos, "vol": vol}

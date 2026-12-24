@@ -100,7 +100,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if not enraged and hp < max_hp * 0.5:
 		enraged = true
 		Events.emit_event("toast", {"text": "%s is enraged!" % String(def.get("name", "The Void Wyrm"))})
-		manager.sfx("roar", body.pos, 1.0)
+		manager.tell("roar", body.pos, 1.0)
 	var rage := 1.6 if enraged else 1.0
 	var target := Vector3(c.feet.x, c.eye.y, c.feet.z)
 	var head := body.pos + Vector3(0, 0.8, 0)
@@ -131,7 +131,7 @@ func tick(dt: float, c: Ctx) -> void:
 				dive_cd = 9.0 + randf() * 4.0
 				boss_state = "dive"
 				st = 3.5
-				manager.sfx("roar", body.pos, 0.8)
+				manager.tell("roar", body.pos, 0.8)
 	spit = maxf(0.0, spit - dt)
 	var to := goal - head
 	var l := maxf(to.length(), 0.001)

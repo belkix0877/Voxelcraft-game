@@ -403,7 +403,7 @@ func _process(dt: float) -> void:
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
-	_pose_body(dt)
+	_pose_body(dt if Game.state != Game.State.PAUSED else 0.0)   # no jogging on the spot behind the pause menu
 	_update_fx(dt)
 
 func _pose_first_person() -> void:

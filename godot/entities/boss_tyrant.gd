@@ -47,7 +47,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if not enraged and hp < max_hp * 0.5:
 		enraged = true
 		Events.emit_event("toast", {"text": "%s is enraged!" % String(def.get("name", "The Cinder Tyrant"))})
-		manager.sfx("roar", body.pos, 1.0)
+		manager.tell("roar", body.pos, 1.0)
 	var rage := 1.6 if enraged else 1.0
 	var tx := c.feet.x
 	var tz := c.feet.z
@@ -100,7 +100,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if sum_cd <= 0.0:
 		sum_cd = 11.0
 		cast = 1.0
-		manager.sfx("imp", body.pos + Vector3(0, 2, 0), 1.0)
+		manager.tell("imp", body.pos + Vector3(0, 2, 0), 1.0)
 		var live := 0
 		for m in manager.mobs:
 			if m.type == "imp" and m.alive():
@@ -116,7 +116,7 @@ func tick(dt: float, c: Ctx) -> void:
 			slam_cd = 7.0 + randf() * 3.0
 			boss_state = "slam_up"
 			st = 1.4
-			manager.sfx("roar", body.pos, 0.7)
+			manager.tell("roar", body.pos, 0.7)
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0

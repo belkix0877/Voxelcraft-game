@@ -180,6 +180,7 @@ func test_landing_thumps_once() -> String:
 	return "" if n == 1 else "%d thumps for one landing" % n
 
 func test_a_herd_cant_take_every_voice() -> String:
+	Audio._hush_until = 0
 	for p in Audio.step_players + Audio.players_3d: p.stop()
 	for i in 40:
 		Audio.play("step", {"mat": "grass", "pos": Vector3.ZERO, "foot": "calm"})
@@ -191,10 +192,91 @@ func test_a_herd_cant_take_every_voice() -> String:
 	for p in Audio.step_players: p.stop()
 	return "" if others == 0 else "steps took %d of the other sounds' voices" % others
 
+## ten of a kind round you: Mike counted 13 (cows) to 31 (zombies) feet a second with every foot heard
+func test_a_crowd_is_a_few_steps_a_second() -> String:
+	var seconds := 4.0
+	for spec in [["cow", 4.0], ["villager", 7.0], ["spider", 6.0], ["zombie", 16.0]]:
+		_reset(0.0)
+		for i in 10:
+			var a := TAU * i / 10.0
+			mm.spawn(spec[0], _at(cos(a) * 6.0, sin(a) * 6.0))
+		for i in int(seconds * 60.0):
+			player.position = _at(0, 0)
+			for m in mm.mobs:
+				if not m.hostile:       # round and round, near you
+					m.ai_t = 5.0; m.walking = true; m.hold = 0.0
+					m.target_yaw = atan2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z) + PI * 0.55
+			_run(DT)
+		var rate := _named("step").size() / seconds
+		print("  ten of %s: %.1f steps a second" % [spec[0], rate])
+		if rate > float(spec[1]): return "%.1f steps a second from ten of %s" % [rate, spec[0]]
+		if rate < 0.5: return "ten of %s are silent" % spec[0]
+	return ""
+
+func test_what_hunts_you_is_heard_first() -> String:
+	_reset(0.0)
+	for i in 6:
+		mm.spawn("cow", _at(2 + i * 0.7, 3)).walking = true
+	var z := mm.spawn("zombie", _at(0, -7))
+	z.walking = true
+	if not mm._is_stepper(z): return "a zombie behind you is lost among the cows"
+	var cows := mm.mobs.filter(func(m): return m.type == "cow" and mm._is_stepper(m)).size()
+	if cows != MobManager.CALM_STEPPERS - 1: return "%d cows heard beside it, not %d" % [cows, MobManager.CALM_STEPPERS - 1]
+	z.body.pos = _at(0, -9); mm.mobs[0].body.pos = _at(0, 9)
+	if not mm._is_stepper(z): return "a zombie at 9 blocks isn't heard"
+	return "" if not mm._is_stepper(mm.mobs[0]) else "a cow at 9 blocks is heard"
+
+func test_ten_cows_share_one_clock() -> String:
+	_reset()
+	for i in 10:
+		var m := mm.spawn("cow", _at(i - 5, 4))
+		m.sound_t = randf() * 6.0
+	_run(60.0)
+	var calls := heard.filter(func(d): return d.name == "cow" and d.has("call")).size()
+	if calls < 4 or calls > 13: return "%d moos in a minute from ten cows" % calls
+	return ""
+
+func test_a_warning_hushes_steps_and_calls() -> String:
+	var busy := func(pool: Array) -> int: return pool.filter(func(p): return p.playing).size()
+	for p in Audio.step_players + Audio.players_3d + Audio.tell_players: p.stop()
+	Audio._hush_until = 0
+	var here := {"pos": Vector3.ZERO}
+	for i in Audio.POOL_3D + 8:
+		Audio.play("boom", here)
+	Audio.play("roar", here.merged({"tell": true}))
+	if busy.call(Audio.tell_players) != 1: return "the warning has no voice of its own"
+	Audio.play("step", here.merged({"mat": "stone", "foot": "foe"}))
+	if busy.call(Audio.step_players) != 0: return "a step over the warning"
+	for p in Audio.players_3d: p.stop()
+	Audio.play("cow", here.merged({"call": true}))
+	if busy.call(Audio.players_3d) != 0: return "a moo over the warning"
+	Audio._hush_until = 0
+	Audio.play("step", here.merged({"mat": "stone", "foot": "foe"}))
+	var ok: bool = busy.call(Audio.step_players) == 1
+	for p in Audio.step_players + Audio.tell_players: p.stop()
+	return "" if ok else "still hushed afterwards"
+
+func test_nothing_walks_behind_the_pause_menu() -> String:
+	_reset(0.0)
+	player.position = _at(0, 7)
+	var z := mm.spawn("zombie", _at(0, -5))
+	_run(1.0)
+	var was := Game.state
+	var p0: float = z.model.phase
+	Game.state = Game.State.PAUSED
+	for i in 60: z._process(DT)
+	var moved: float = z.model.phase - p0
+	Game.state = Game.State.PLAYING
+	for i in 10: z._process(DT)
+	var after: float = z.model.phase - p0 - moved
+	Game.state = was
+	if moved != 0.0: return "it walks on the spot while paused"
+	return "" if after > 0.0 else "it never walks again"
+
 ## the Thornback's scrapes, the Hollow's falling stone and the Mossling's dig were once asked for by names that
 ## have no recording, so nothing played
 func test_every_sound_the_code_asks_for_exists() -> String:
-	var re := RegEx.create_from_string("(?:sfx\\(|_sfx\\(|\"sfx\", \\{\"name\": )\"([a-z_]+)\"(.?)")
+	var re := RegEx.create_from_string("(?:sfx\\(|_sfx\\(|tell\\(|\"sfx\", \\{\"name\": )\"([a-z_]+)\"(.?)")
 	var seen := 0
 	for dir in ["entities", "world", "player", "items", "ui"]:
 		for f in DirAccess.get_files_at("res://" + dir):

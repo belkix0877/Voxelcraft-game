@@ -300,23 +300,23 @@ func _choose(c: Ctx, dist: float, wet: bool, above: float) -> bool:
 	var level := above < 1.6
 	if watery and pulse_cd <= 0.0:
 		_mode("pulse_up")
-		manager.sfx("chime", lantern(), 0.9, {"pitch": 0.5})
+		manager.tell("chime", lantern(), 0.9, {"pitch": 0.5})
 	elif depth() > 5.5 and lure_cd <= 0.0 and _lures() == 0:
 		_mode("lure_up")
-		manager.sfx("chime", lantern(), 0.8, {"pitch": 1.3})
+		manager.tell("chime", lantern(), 0.8, {"pitch": 1.3})
 	elif wet and grab_cd <= 0.0 and depth() > 2.0 and _reach(c) < GRAB_RANGE:
 		_mode("grab_up")
-		manager.sfx("roar", body.pos, 0.4, {"pitch": 1.2})
+		manager.tell("roar", body.pos, 0.4, {"pitch": 1.2})
 	elif watery and not wet and above >= -0.3 and above <= LUNGE_REACH and dist < 5.0:
 		aim = c.feet
 		_mode("lunge_up")
-		manager.sfx("roar", body.pos, 0.6)
+		manager.tell("roar", body.pos, 0.6)
 	elif not wet and above > (LUNGE_REACH if watery else 1.6) and dist < 6.0:
 		_mode("smash_up")
-		manager.sfx("roar", body.pos, 0.7)
+		manager.tell("roar", body.pos, 0.7)
 	elif watery and sweep_cd <= 0.0 and dist > 3.0 and above < 2.0:
 		_mode("sweep_up")
-		manager.sfx("splash", body.pos, 0.8, {"pitch": 0.8})
+		manager.tell("splash", body.pos, 0.8, {"pitch": 0.8})
 	elif not watery and level and dist < SWIPE_START:
 		_mode("swipe_up")
 	else:

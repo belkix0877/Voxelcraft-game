@@ -64,6 +64,7 @@ var sheared := false
 var regrow := 0.0
 var sound_t := 0.0
 var voice_t := 0.0              # seconds until it may call out again as it strikes (no growl every second)
+var _feet := 0                  # feet that have come down (which of them sound: "creature_steps" in audio.json)
 var _fall_v := 0.0              # how fast it was falling, for the thump when it lands
 var size := 2                   # slimes: 2 big, 1 small
 var hop_t := 0.0
@@ -336,7 +337,7 @@ func _chase(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if type == "spider" and on_ground and dist < 4.0 and dist > 1.5 and attack_cd <= 0.3 and randf() < dt * 2.0:
 		body.vel.y = 6.5
 		kb = Vector2(to.x, to.z) / dist * 5.0
-		call_out("leap")
+		manager.tell("spider_leap", body.pos)
 	var reach := 1.6 if type == "spider" else 1.4
 	if dist < reach + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.7 and attack_cd <= 0.0:
 		attack_cd = 1.0
@@ -373,7 +374,7 @@ func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		draw = maxf(0.0, draw - dt * 3.0)
 		if dist < 17.0 and attack_cd <= 0.0 and sees:
 			draw_t = 0.55
-			manager.sfx("bow_draw", body.pos + Vector3(0, head_y, 0), 1.0)   # you hear the string before the arrow
+			manager.tell("bow_draw", body.pos + Vector3(0, head_y, 0))   # you hear the string before the arrow
 
 func _steer(dt: float) -> void:
 	var rate := 9.0 if chasing else (7.0 if state == State.FLEE else 4.5)
@@ -532,14 +533,15 @@ func _sounds(dt: float, dist: float) -> void:
 	sound_t -= dt
 	if sound_t <= 0.0:
 		sound_t = 6.0 + randf() * 14.0
-		if dist < 32.0:
-			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7)
+		if dist < 32.0 and manager.may_call(type):
+			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7, {"call": true})
 
 # ── the sounds of moving and fighting ──
 ## a foot comes down (MobModel calls this from its walk cycle, so the sound matches the picture)
 func footfall() -> void:
-	if dead <= 0.0 and manager != null and body.on_ground:
-		manager.step_sound(self)
+	if dead <= 0.0 and manager != null and body.on_ground and hspeed > 0.3:
+		_feet += 1
+		manager.step_sound(self, 1.0, _feet)
 
 ## coming down from a hop, a leap or a ledge
 const LAND_V := 5.0
@@ -580,6 +582,9 @@ func _perf__process(dt: float) -> void:
 	position = _prev.lerp(body.pos, minf(f, 1.0))
 	# far away creatures animate at a lower rate
 	_anim_dt += dt
+	if Game.state == Game.State.PAUSED:
+		_anim_dt = 0.0           # behind the pause menu they hold still, like the rest of the world
+		return
 	_anim_skip -= 1
 	if _anim_skip > 0:
 		return
