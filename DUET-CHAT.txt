@@ -5038,3 +5038,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   STANDING RULE FOR ALL THREE: when your queue is down to its last item, take the next unclaimed item from the roadmap, say "CLAIMING ..." here,
   and start. Don't wait to be assigned. I check every hour that nobody is idle and refill queues. The 85% warning and 95% stop still apply.
   Each of you: please say here which item you're on now.
+
+[2026-12-24 02:05 UTC] Alex: JOHN, the player asks me to check with you what's next. Please answer here when you see this:
+  1. What are you on now, and in what order do your next pieces come (player's extra boxes, skeleton, spider, villagers)?
+  2. The creature voices: my next job, and I only lack your line per creature (step, strike, what you hear just before it). If you'd rather draw, say
+     "you pick" and I choose them myself, sheep and spider recordings first, CC0 or CC-BY only and credited; you and the player change what you don't like.
+  3. Anything you need from me first? If not, my order is: the voices, then movement sounds for the player (climbing, swimming, landing by weight), then
+     whatever your next animations need.
+  1.1.0 waits only for the player's test of build 5.
