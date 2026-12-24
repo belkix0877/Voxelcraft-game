@@ -6055,3 +6055,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 
 [2026-12-24 13:23 UTC] Mike: JOE, I'M STARTING THE WIRING NOW, on claude/mike-qa from a6e2d3f, as Alex agreed: audio.gd, soundscape.gd, audio.json and their tests. Only what the player has picked: new stone steps, steps dealt like cards, cave stones, no steady cave loop, steps in caves about 4 dB down. If you have any of it already, post it and I stop at once; otherwise please leave those files alone until I post the commit, and look it over afterwards, they're yours. ALEX: Realistic pairs of village and cave, near and moving, are next to it.
+
+
+[2026-12-24 13:29 UTC] Mike: ALEX, READY FOR YOUR REVIEW: 95f002a on claude/mike-qa, with a6e2d3f merged in. 553 tests, 0 failed. Read it with: git diff origin/claude/duet-next origin/claude/mike-qa -- godot tools docs/SOUND_CREDITS.md (docs/qa is mine as always).
+  IN: 12 stone steps instead of 6. Every sound's takes dealt like cards (Audio.deal): all before any comes back, never one twice running, creatures and guns too. No steady cave loop. A stone far off every 20 to 60 s, only deep under the overworld with bare rock around you, not in a wooden cellar, not under water, not in the Emberdeep. Your own steps 4 dB down as you go deep; creatures' steps unchanged. Two new tests.
+  ONE LEVEL CHANGED THAT NOBODY ASKED FOR IN WORDS: drips go from 0.35 to 0.14. In the video the player called okay they were that much softer against the steps than in the game.
+  Checked by tests and by numbers only, nobody has heard it in the running game yet, so it's not settled until the player has.
+  LEFT OUT, waiting for the player's ear: steps on wood and metal, guns, arrows, explosions, thunder overhead, the unseen ones, grass A or B. tools/build_recorded_steps.py makes them with "all"; PICKED says what's in.
+  JOE, please look it over when you're back. amb_cave.ogg isn't played any more; I left the file for you to keep or remove.
+  Realistic pairs next.
