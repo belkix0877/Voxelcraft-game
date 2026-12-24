@@ -5,11 +5,13 @@ extends RefCounted
 ## Hovering: the wings beat in two joints, the tips trailing the arms; each downstroke lifts the body, and the legs and the
 ## tail swing after it. Flying at you it leans in, tucks its legs and beats faster, with its ears back, its mouth open and its
 ## claws out; the blow is both arms swiped across as it lunges. Left alone it looks about, ears turning, and now and then
-## scratches the soot off its chest. Struck, it tumbles back. Dying, its fire goes out and its wings fold over it.
+## scratches the soot off its chest. Struck, it tumbles back. Dying, its fire goes out, it
+## tumbles out of the air and ends in a heap, its wings fallen over it.
 
 const PARTS := ["torso", "head", "jaw", "earL", "earR", "armL", "foreL", "armR", "foreR", "legL", "legR", "tailA", "tailB", "flame", "wingL", "tipL", "wingR", "tipR"]
 const ON := [-1, 0, 1, 1, 1, 0, 5, 0, 7, 0, 0, 0, 11, 12, 0, 14, 0, 16]
 enum {TORSO, HEAD, JAW, EAR_L, EAR_R, ARM_L, FORE_L, ARM_R, FORE_R, LEG_L, LEG_R, TAIL_A, TAIL_B, FLAME, WING_L, TIP_L, WING_R, TIP_R}
+const LIE := 0.2                         # half as thick as it is, lying down
 const X := Vector3.RIGHT
 const Y := Vector3.UP
 const Z := Vector3.BACK
@@ -27,6 +29,20 @@ var _scratch := 0.0
 var _scratch_t := 3.0 + randf() * 6.0
 var _drag := 0.0                         # the legs and tail lag behind a turn or a rise
 var _rise := 0.0
+
+# the fall (read by mob_model.gd): how far it has turned, how far it has pitched over, and how far it's raised so it lies on the
+# ground, not in it
+var spin := 0.0
+var pitched := 0.0
+var raised := 0.0
+var _heap := 0.0                         # 0 in the air .. 1 crumpled on the ground
+
+func tumble(dead: float, landed: bool, dt: float) -> void:
+	_heap = move_toward(_heap, 1.0 if landed else 0.0, dt * (6.0 if landed else 2.0))
+	var h := _heap * _heap * (3.0 - 2.0 * _heap)
+	spin += dt * 9.0 * smoothstep(0.0, 0.12, dead) * (1.0 - h)
+	pitched = lerpf(0.9 * smoothstep(0.0, 0.3, dead), 1.45, h) - sin(h * PI) * 0.18
+	raised = LIE * h + 0.3 * smoothstep(0.0, 0.3, dead) * (1.0 - h)
 
 func _init(parts: Array) -> void:
 	for tag: String in PARTS:

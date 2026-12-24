@@ -173,11 +173,21 @@ func _mood(was: float, m, key: String, k: float) -> float:
 	var v := was + ((float(want) if want != null else 0.0) - was) * k
 	return 0.0 if v < 0.002 else v
 
+## how far over it has toppled, `dead` seconds after its death: 0 upright .. 1 on its side. Its knees give first; then it goes
+## over slowly at first and ever faster, as heavy things do, and rocks back a little as it lands
+static func toppled(dead: float) -> float:
+	var f := (dead - 0.13) / 0.29
+	if f <= 0.0: return 0.0
+	if f < 1.0: return f * f * (0.35 + 0.65 * f)
+	return 1.0 - 0.085 * sin(clampf((dead - 0.42) / 0.17, 0.0, 1.0) * PI)
+
 ## works out every part for this frame. mm is the MobModel (its walk, phase, look, graze and clock), m the creature
 func update(mm, m, dt: float) -> void:
 	var t: float = mm.t
-	var dead := clampf(float(m.dead) * 3.0, 0.0, 1.0)
-	var alive := 1.0 - dead
+	var died: float = m.dead
+	var dead := smoothstep(0.14, 0.42, died)           # the fall itself; before it, the forelegs fold and its head goes down
+	var kneel := smoothstep(0.0, 0.15, died) * (1.0 - smoothstep(0.34, 0.52, died))
+	var alive := 1.0 - smoothstep(0.0, 0.2, died)
 	var speed: float = m.hspeed
 	var g: float = smoothstep(0.0, 1.0, mm.graze) * alive
 	var body = m.get("body")
@@ -186,7 +196,7 @@ func update(mm, m, dt: float) -> void:
 
 	# ── what has just happened to it ──
 	var hurt: float = m.hurt
-	if hurt > _hurt_was + 0.001 and dead <= 0.0:
+	if hurt > _hurt_was + 0.001 and died <= 0.0:
 		_blow = 1.0
 	_hurt_was = hurt
 	_blow = maxf(0.0, _blow - dt / 0.4)
@@ -203,7 +213,7 @@ func update(mm, m, dt: float) -> void:
 		_start_shake(m, false)
 	_was_sheared = bool(m.sheared)
 	_shake = maxf(0.0, _shake - dt / 1.0)
-	_idle(dt, speed < 0.3 and hurt <= 0.0 and dead <= 0.0 and not wet, mm.graze > 0.3)
+	_idle(dt, speed < 0.3 and hurt <= 0.0 and died <= 0.0 and not wet, mm.graze > 0.3)
 
 	if _pet:
 		var k := 1.0 if dt <= 0.0 else minf(1.0, dt * 6.0)
@@ -253,7 +263,9 @@ func update(mm, m, dt: float) -> void:
 			else:                                      # it sits down on its hind legs
 				a = lerpf(lerpf(a, -0.6, _shy * 0.7), -1.35, _sit)
 				b = lerpf(lerpf(b, 0.9, _shy * 0.7), 1.35, _sit)
-		if dead > 0.0:                               # in death the legs draw up
+		if died > 0.0:                               # in death the forelegs give way, then all four draw up
+			a = lerpf(a, (-0.95 + (0.12 if left else -0.1)) if front else 0.12, kneel)
+			b = lerpf(b, 1.95 if front else -0.25, kneel)
 			a = lerpf(a, (-0.55 if front else 0.35) + (0.15 if left else 0.0), dead)
 			b = lerpf(b, 1.1 if front else -0.9, dead)
 		var k := LEGS + n * 2
@@ -264,8 +276,8 @@ func update(mm, m, dt: float) -> void:
 			drop_f = minf(drop_f, low)
 		else:
 			drop_h = minf(drop_h, low)
-	drop_f *= -alive
-	drop_h *= -alive
+	drop_f *= -1.0
+	drop_h *= -1.0
 	for k in 4:
 		shift[LEGS + k].y = drop_f
 		shift[LEGS + 4 + k].y = drop_h
@@ -301,7 +313,7 @@ func update(mm, m, dt: float) -> void:
 	_chews = chews
 	var nod := sin(ph * 2.0 + 0.6) * 0.16 * _stride
 	var snf := sin(_sniff * PI) * quiet
-	var np := look_p * 0.35 * quiet + nod + g * float(K.neck) + snf * 0.3 - tear * 0.1 - _flinch * 0.45 - _swim * 0.35 + dead * 0.25 - shove * 0.08
+	var np := look_p * 0.35 * quiet + nod + g * float(K.neck) + snf * 0.3 - tear * 0.1 - _flinch * 0.45 - _swim * 0.35 + dead * 0.25 + kneel * 0.4 - shove * 0.08
 	var hp := look_p * 0.65 * quiet - nod * 0.7 + g * float(K.head) + snf * (0.12 + sin(t * 21.0) * 0.05) + tear * 0.12 - _flinch * 0.25 + _swim * 0.1 - shove * 0.24
 	if _pet:
 		np += -pitch * 0.85 + _growl * 0.2 + _dig * 0.75 + _shy * 0.1 - _happy * 0.08 - strike * 0.12

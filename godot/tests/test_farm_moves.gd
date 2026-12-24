@@ -134,6 +134,28 @@ func test_nothing_snaps() -> String:
 		b.free()
 	return ""
 
+## dying, it goes down on its knees first and only then topples; it ends up on its side, and stays on the ground all the way
+func test_it_falls_like_something_heavy() -> String:
+	for kind in _kinds():
+		var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+		for n in 20: b.animate(m, DT)
+		var chest := _pose(b, "legFL").origin.y
+		var said := ""; var knelt := 0.0; var was := 0.0; var hip: float = b._farm._hip
+		for n in 60:
+			m.dead += DT
+			b.animate(m, DT)
+			var tilt := rad_to_deg(b.transform.basis.get_rotation_quaternion().get_angle())
+			if n == 7: knelt = chest - _pose(b, "legFL").origin.y
+			if n == 7 and tilt > 3.0: said = "%s tipped before its knees gave" % kind
+			if m.dead < 0.42 and tilt < was - 0.01: said = "%s got up again at %.2f s" % [kind, m.dead]
+			if absf(tilt - was) > 16.0: said = "%s fell %.0f degrees in one frame" % [kind, tilt - was]
+			was = tilt
+		b.free()
+		if said != "": return said
+		if knelt < hip * 0.12: return "%s's forelegs only gave %.2f" % [kind, knelt]
+		if absf(was - 90.0) > 1.0: return "%s came to rest at %.0f degrees" % [kind, was]
+	return ""
+
 func test_moods_ease_in_and_out() -> String:
 	var r := _make("mossling"); var b: MobModel = r[0]
 	var m := Moody.new()
