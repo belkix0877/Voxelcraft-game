@@ -116,7 +116,10 @@ func _build() -> void:
 ## fit the panel to the available area (called by UIRoot on resize / GUI scale change)
 func fit(area: Vector2) -> void:
 	if panel:
-		panel.custom_minimum_size = Vector2(minf(900.0, area.x - 32.0), minf(640.0, area.y - 32.0))
+		var wide := minf(860.0, area.x - 32.0)
+		panel.custom_minimum_size = Vector2(wide, minf(640.0, area.y - 32.0))
+		# at the left where there's room, so the world behind shows what a setting does
+		(panel.get_parent() as Control).offset_right = -(area.x - wide - 112.0) if area.x - wide > 300.0 else 0.0
 
 func select_tab(i: int) -> void:
 	tabs.current_tab = i

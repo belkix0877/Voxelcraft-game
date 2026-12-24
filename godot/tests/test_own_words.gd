@@ -5,7 +5,8 @@ extends RefCounted
 const WorldNames := preload("res://ui/world_names.gd")
 const NOT_OURS := ["you died!", "respawn", "title screen", "back to game", "save and quit", "singleplayer", "select world", "create new world",
 	"play selected world", "leave blank for a random", "new world 1", "a long time!", "building terrain", "generating terrain", "swim in lava",
-	"hit the ground too hard", "burned to death", "starved to death", "fell out of the world", "was slain by", "sleep at night", "monsters nearby", "keep inventory"]
+	"hit the ground too hard", "burned to death", "starved to death", "fell out of the world", "was slain by", "sleep at night", "monsters nearby", "keep inventory",
+	"stone age", "suit up", "suited up", "we need to go deeper", "getting an upgrade", "acquire hardware", "monster hunter"]
 const PLACES := ["ui", "autoload", "entities", "player", "world", "assets/data"]
 
 func test_no_borrowed_phrases() -> String:

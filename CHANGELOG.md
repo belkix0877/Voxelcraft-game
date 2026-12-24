@@ -46,6 +46,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     things are, what would have helped and where you'll wake up. (Before: "You died!" on red.)
   - **Our own words**: phrases that read like another block game are gone from the menus, the loading screen, dying and
     sleeping. New worlds suggest a name of their own, like Fernwick or Otterford. A test keeps borrowed phrases out.
+  - **Every panel redrawn** in the title's style: dark glass and warm lettering instead of grey bevelled stone, for the
+    inventory, crafting, furnace, chest, trading, journal, map, world list, new world and settings. Slots are rounded
+    pockets, and the menu's panels stand at the left so you see the valley, or your world, beside them.
+  - **Health and hunger are two bars** with their own signs instead of rows of icons. A blow leaves a pale trail that
+    shows how much it took; when you're close to death the heart beats. Armor and breath are thin lines above.
   - **Caves sound like caves** (by Mike, from sounds the player picked): no steady hum, softer steps and drips, and now and then
     a stone shifting far off. Twelve new steps on stone, and every sound plays all its takes before one comes back.
   - Rain falls in finer streaks.

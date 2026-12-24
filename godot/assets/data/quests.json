@@ -78,7 +78,7 @@
     },
     {
      "id": "fl_stone",
-     "title": "The Stone Age",
+     "title": "Harder Than Wood",
      "text": "Dig into a hillside and trade up to stone tools.",
      "icon": "STONE_PICKAXE",
      "requires": [
@@ -467,7 +467,7 @@
     },
     {
      "id": "ia_armor",
-     "title": "Suited Up",
+     "title": "Dressed for Trouble",
      "text": "A full set of iron armor, head to toe.",
      "icon": "IRON_CHESTPLATE",
      "requires": [

@@ -95,7 +95,7 @@ func _build() -> void:
 	hotbar = W.panel("HudPanel")
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(hotbar)
-	var row := W.hbox(2)
+	var row := W.hbox(5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar.add_child(row)
 	for i in SLOTS:
@@ -580,16 +580,7 @@ class Slot extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		if selected:
-			draw_rect(r.grow(2), Color("1c1a16"))
-			draw_rect(r, Color("e2a63b"))
-			draw_rect(r.grow(-3), Color(0.33, 0.27, 0.16, 0.95))
-			draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 2)), Color(1, 0.85, 0.5, 0.35))
-		else:
-			draw_rect(r, Color(0.23, 0.22, 0.2, 0.55))
-			draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color(0, 0, 0, 0.35))
-			draw_rect(Rect2(r.position, Vector2(2, r.size.y)), Color(0, 0, 0, 0.35))
-			draw_rect(Rect2(Vector2(r.position.x, r.end.y - 2), Vector2(r.size.x, 2)), Color(1, 1, 1, 0.08))
+		draw_style_box(SlotView.pocket("held" if selected else "hud"), r.grow_individual(2, 5, 2, 2) if selected else r)
 
 var _saved: Control
 var _saved_tween: Tween

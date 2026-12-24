@@ -72,7 +72,8 @@ blocks filling in. Then the world fades in from black (0.5 s).
 - World list: a card per world with a picture of where you last stood (saved at quit, small), its name, mode, day and
   play time, last played. The selected card lifts a little.
 - Pause menu: over the world, softly blurred and dimmed, the same left column (Resume first and biggest).
-- Settings: the same rows; graphics settings show a live preview of the scene behind them.
+- Settings, the world list and the new-world panel stand at the left where the title's words were, on dark glass, with the scene in
+  view beside them (so a graphics setting shows what it does). The same look runs through every panel in the game: `ui/theme.gd`.
 - Death screen: the same type and colours, over the world out of focus and without its colour (done).
 
 ## 6. Cost (the player: Medium and Low keep the same frame rate or better)

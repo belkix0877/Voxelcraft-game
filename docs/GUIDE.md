@@ -7,10 +7,10 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 ## Your first day
 1. **Make a world:** Play → Start a new world. *Survival* means health, hunger and gathering
    everything yourself; *Creative* gives you every block and flying (double-tap jump). The difficulty
-   (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep inventory*
-   keeps your items when you die. Peaceful has no monsters and heals you on its own; on Easy, hunger never
-   takes your last hearts; on Normal, starving can bring you to half a heart; on Hard, it can kill you.
-2. **Punch a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
+   (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep your things when
+   you die* does what it says. Peaceful has no monsters and heals you on its own; on Easy, hunger
+   weakens you but never kills; on Normal, starving can leave you barely alive; on Hard, it can kill you.
+2. **Take down a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
    *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:

@@ -1,4 +1,4 @@
-Voxelcraft 1.2.0, early look 3
+Voxelcraft 1.2.0, early look 4
 ==============================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
@@ -27,6 +27,9 @@ A living main menu
 - When you die: no more red screen. The world loses its colour, and you read what got you, where your things are, what
   would have helped, and where you'll wake up.
 - The game's own words everywhere: menus, loading, sleeping and dying. New worlds suggest a name, like Fernwick.
+- Every panel in the game is redrawn to match: inventory, crafting, chests, trading, journal, map, worlds, settings.
+- Health and hunger are two bars over the hotbar, with armour and breath as thin lines above them. A hit leaves a pale
+  trail that shows how much it took.
 - Too much for your computer? Settings > Interface > Main menu > Still picture. (Low does that by itself.)
 Creatures and people
 - A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top

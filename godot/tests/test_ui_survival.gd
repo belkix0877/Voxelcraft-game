@@ -532,10 +532,13 @@ func test_vitals_and_hotbar_durability() -> String:
 	Events.emit_event("hud_vitals", {"health": 7, "hunger": 12, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": false})
 	if not vit.visible or vit.health != 7.0 or vit.hunger != 12.0: return "vitals not applied"
 	if vit.show_air() or vit.armor != 0: return "air/armor shown when not needed"
-	if vit.icon_state(7, 3) != "half" or vit.icon_state(7, 2) != "full" or vit.icon_state(7, 4) != "empty": return "half hearts"
+	if vit.trail < 7.0: return "the trail is behind health"
 	Events.emit_event("hud_vitals", {"health": 3, "hunger": 12, "air": 4.0, "max_air": 10.0, "armor": 5, "creative": false})
 	if not vit.show_air() or vit.armor != 5 or not vit.shaking(): return "air / armor / low-health shake"
 	if vit._blink <= 0.0: return "no blink after damage"
+	if vit.trail <= 3.0: return "a blow leaves no trail"
+	await _frames(90)
+	if vit.trail > vit.health + 4.0 and vit.is_visible_in_tree(): return "the trail doesn't run out"
 	Events.emit_event("player_hurt", {"amount": 4, "cause": "fall"})
 	if not ui.hud.hurt_flash.visible: return "no hurt flash"
 	Events.emit_event("hud_vitals", {"health": 20, "hunger": 20, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": true})

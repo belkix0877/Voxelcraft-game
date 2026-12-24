@@ -7,7 +7,6 @@ extends VBoxContainer
 ## index) for tooltips and clicks, and calls refresh() whenever the inventory changes.
 
 const SlotView := preload("res://ui/slot_view.gd")
-const Glyphs := preload("res://ui/glyphs.gd")
 const W := preload("res://ui/widgets.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
@@ -148,7 +147,6 @@ func do_trade(i: int, all := false) -> int:
 ## the progress arrow from the crafting screens: bright when the deal is affordable
 class OfferArrow extends Control:
 	const GlyphsScript := preload("res://ui/glyphs.gd")
-	const PX := 2.0
 	var frac := 0.0:
 		set(v):
 			if not is_equal_approx(v, frac):
@@ -157,9 +155,7 @@ class OfferArrow extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(22, GlyphsScript.ARROW.size()) * PX
+		custom_minimum_size = Vector2(44, 30)
 
 	func _draw() -> void:
-		var on := {"o": Color("1c1a16"), "f": Color("f3ecd9")}
-		var off := {"o": Color(0.11, 0.1, 0.09, 0.55), "f": Color(0.23, 0.22, 0.2, 0.8)}
-		GlyphsScript.draw_progress(self, GlyphsScript.ARROW, Vector2.ZERO, PX, on, off, frac, false)
+		GlyphsScript.draw_way(self, size, frac)

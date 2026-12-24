@@ -45,8 +45,8 @@ const BlockBar := preload("res://ui/block_bar.gd")
 const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
 const DIFFICULTY_HINTS := {
 	"peaceful": "No monsters. Health comes back on its own.",
-	"easy": "Fewer, weaker monsters. Hunger never takes your last hearts.",
-	"normal": "The night is dangerous. Starving can bring you to half a heart.",
+	"easy": "Fewer, weaker monsters. Hunger weakens you but never kills.",
+	"normal": "The night is dangerous. Starving can leave you barely alive.",
 	"hard": "Monsters hit hard and starving can kill you.",
 }
 
@@ -298,7 +298,11 @@ func _fit_create(area: Vector2) -> void:
 	var k := minf(1.0, minf((free.y - (12.0 if bar > 0.0 else 24.0)) / maxf(need.y, 1.0), (free.x - 24.0) / maxf(need.x, 1.0)))
 	create_panel.scale = Vector2(k, k)
 	create_panel.size = need
-	create_panel.position = ((free - need * k) * 0.5).floor()
+	create_panel.position = Vector2(_beside(free.x, need.x * k), (free.y - need.y * k) * 0.5).floor()
+
+## a menu's panel stands where the title's words do, so the valley stays in view beside it; in the middle of a narrow window
+static func _beside(free: float, wide: float) -> float:
+	return 56.0 if free - wide > 300.0 else maxf(0.0, (free - wide) * 0.5)
 
 ## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
@@ -619,14 +623,16 @@ func _under(tall: float) -> float:
 	var bar := root.size.y - pad_bar.position.y + 6.0
 	return bar if (root.size.y - tall) * 0.5 < bar else 0.0
 
-## the world list in the middle of the window, above the controller's prompts where the window is too short for both
+## the world list at the left like the title, above the controller's prompts where the window is too short for both
 func _fit_worlds() -> void:
 	if worlds_panel == null: return
 	var area := root.size
 	var tall := minf(560.0, area.y - 32.0)
 	var bar := _under(tall)
 	worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(tall, area.y - bar - 16.0))
-	(worlds_panel.get_parent() as Control).offset_bottom = -bar
+	var holder := worlds_panel.get_parent() as Control
+	holder.offset_bottom = -bar
+	holder.offset_right = -(area.x - worlds_panel.custom_minimum_size.x - 2.0 * _beside(area.x, worlds_panel.custom_minimum_size.x))
 
 func _place_pad_bar() -> void:
 	if pad_bar == null or pad_bar.get_child_count() == 0:
@@ -1001,8 +1007,6 @@ func _build_create() -> Control:
 	keep_inventory.name = "KeepInventory"
 	keep_inventory.text = "Keep your things when you die"
 	keep_inventory.focus_mode = Control.FOCUS_ALL
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		keep_inventory.add_theme_color_override(c, UITheme.INK)
 	keep_inventory.toggled.connect(func(_on: bool) -> void: W.click())
 	v.add_child(keep_inventory)
 	v.add_child(W.spacer(4))
