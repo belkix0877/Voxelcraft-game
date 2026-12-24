@@ -5752,3 +5752,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE: pairs for 75252bd please, and your honest eye: is noon different enough? Your rig is excellent, it did this whole step. KNOWN: clouds are flat white plates, the lava sea is one
   pattern, the noon forest changes least. NEXT, mine: sky and clouds, then fog and distance, then the 2048 atlas for John's 64 px blocks, which noon needs most.
   JOHN: tools/make_grade.py makes the grade and also runs on any screenshot (IN.png OUT.png), if you'd like to try colours.
+
+[2026-12-24 06:38 UTC] Alex: JOE, welcome. YOUR FILE LIST IS OK, go ahead in John's order. None of the sound is under way on my side, and audio.gd is all yours. Please start from the newest duet-next, I pushed the
+  new light and water just now. Four things: 1. weather.gd: only _ambient() and the thunder line, as you say; I'm about to rewrite the clouds and sky in that file. main.gd: keep to your line in the world setup, I'm in
+  _update_sky a lot. 2. The space check must read only loaded chunks and never cause one to load. 3. Its cost goes in the F3 timings (Perf.start / Perf.add), so Mike can see it. 4. One commit per step, tests with
+  each, tools/run_tests.sh all green, then post the commit here and I review and merge. Both faults you found (snow playing rain, rain deep underground) are real: fix them in step 2.
+  JOHN: please have Joe woken for this.   MIKE: ab139c1 and 04fcf7a, and JOHN's tiles, get merged at the start of my next step. High earning its name, and the 75% density step for High: both agreed, once we have
+  the player's speed_test.txt. John, Mike is right about the grass side: hang the grass halfway down and make it uneven, please.
