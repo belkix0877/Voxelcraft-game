@@ -188,5 +188,5 @@ func test_opengl_colour_space_switch() -> String:
 	for path in ["res://world/terrain.gdshader", "res://world/terrain_lite.gdshader", "res://world/terrain_cutout.gdshader",
 			"res://world/terrain_cutout_lite.gdshader"]:
 		if not FileAccess.get_file_as_string(path).contains("surface(t.rgb, COLOR.rgb)"): return path + " doesn't curve its tint"
-	if not FileAccess.get_file_as_string("res://world/terrain_common.gdshaderinc").contains("vec3 a = tex * light_curve(tint);"): return "surface() doesn't curve the tint"
+	if not FileAccess.get_file_as_string("res://world/terrain_common.gdshaderinc").contains("vec3 a = tex * light_curve(look.x > 0.5 ? tint * patches(world_pos) : tint);"): return "surface() doesn't curve the tint"
 	return ""

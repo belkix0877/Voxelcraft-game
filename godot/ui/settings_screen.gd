@@ -350,7 +350,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
 	_check(p, "fog", "Fog")
-	_check(p, "fancy_leaves", "Fancy leaves", "See-through foliage")
+	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),

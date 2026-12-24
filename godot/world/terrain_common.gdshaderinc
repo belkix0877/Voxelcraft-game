@@ -105,6 +105,27 @@ vec4 atlas_texture(vec2 uv) {
 	return c;
 }
 
+// the same for the cut-out layer, where leaves (wave 0.5) take their holes from the smaller copies too as they get far:
+// a crown closes up into one soft shape instead of a flicker of single pixels
+vec4 cutout_texture(vec2 uv, float wave) {
+	vec4 c = atlas_texture(uv);
+	if (texture_filter != 0 && wave > 0.4 && wave < 0.6) {
+		vec2 gx = dFdx(uv) * ATLAS_PX;
+		vec2 gy = dFdy(uv) * ATLAS_PX;
+		float lod = 0.5 * log2(max(max(dot(gx, gx), dot(gy, gy)), 1.0));
+		if (lod > 1.2) c.a = mix(c.a, textureLod(atlas_smooth, uv, min(lod - 0.5, 3.0)).a * 1.25, smoothstep(1.2, 2.5, lod));
+	}
+	return c;
+}
+
+// the sun behind leaves shines through them, yellow-green, brightest when you look towards it (natural light only).
+// view: towards the eye; both in the same space
+float shine_through(vec3 light, vec3 view, float wave) {
+	if (look.x < 0.5 || wave < 0.4) return 0.0;
+	float k = clamp(-dot(light, view), 0.0, 1.0);
+	return k * k * k * 0.55;
+}
+
 varying vec2 lightv;
 varying vec3 world_pos;
 varying vec4 air_here;         // the air between here and the eye (air.gdshaderinc)

@@ -36,7 +36,7 @@ func test_shader_lookups() -> String:
 	# the water's body is in water_common.gdshaderinc (9b), shared by water and water_ssr
 	for f in ["terrain_cutout.gdshader", "terrain_cutout_lite.gdshader", "water_common.gdshaderinc"]:
 		var src := FileAccess.get_file_as_string("res://world/%s" % f)
-		if not src.contains("atlas_texture(UV)"): return "%s doesn't go through atlas_texture" % f
+		if not src.contains("atlas_texture(UV)") and not src.contains("cutout_texture(UV, COLOR.a)"): return "%s doesn't go through atlas_texture" % f
 	return ""
 
 func test_each_filter_sets_the_materials() -> String:

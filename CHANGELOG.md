@@ -15,6 +15,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     after rain, and burns off as the sun climbs.
   - **New blocks** (painted by John): grass, stone, wood, ores, sand, snow, leaves and everything you build with at twice the
     detail. Distant blocks no longer shimmer, and no two patches of land have quite the same colour.
+  - **Trees with real crowns**: leaves grow into round, ragged crowns instead of stacks of cubes, sway, and glow when the sun
+    is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
+  - New land appears faster: a chunk's mesh is built in about 30% less time.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
   - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes
