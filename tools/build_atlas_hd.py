@@ -25,6 +25,7 @@ COLS, CELL, GUT, ART = 16, 64, 16, 32       # atlas.png
 # cell they go in, which they fill whole. Keep in step with Blocks.TUFTS
 TUFTS = {9: 117, 35: 118, 40: 119, 96: 120}
 IVY = {121: 'full', 122: 'tip'}                   # what climbs old walls (world/overgrowth.gd), painted here from nothing
+BURNT = {123: 'top', 124: 'side'}                 # burnt ground (world/scars.gd), painted over the dirt
 SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
 
 
@@ -122,6 +123,51 @@ def ivy(kind, seed):
     return pad
 
 
+def burnt(kind, dirt, seed):
+    """charred ground: the soil itself nearly black, drifts of grey ash in it, burnt stubble, and on the sides a black crust
+    that runs down into the dirt"""
+    n = ART * 2
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+
+    def cloud(waves, seed2):                             # a soft noise that meets itself on every side
+        r = np.random.default_rng(seed2)
+        f = np.zeros((n, n))
+        for w in waves:
+            for _ in range(5):
+                a, b = r.integers(-w, w + 1, 2)
+                f += np.sin(2 * np.pi * (a * xx + b * yy) / n + r.random() * 6.283) / w ** 0.7
+        return (f - f.min()) / (f.max() - f.min())
+
+    t = dirt[..., :3].astype(float)
+    lum = t.mean(-1, keepdims=True)
+    rel = lum / lum.mean()
+    char = np.array([43, 37, 34], float) * (0.35 + 0.65 * rel) * (0.80 + 0.45 * cloud([2, 3, 5], seed)[..., None])
+    ash = np.clip((cloud([4, 5, 7], seed + 1) + 0.55 * cloud([9, 13], seed + 2) - 0.92) * 2.6, 0, 1)
+    ash *= 0.65 + 0.35 * rng.random((n, n))
+    grey = np.array([138, 133, 128], float) * (0.72 + 0.28 * rel)
+    out = char + (grey - char) * (ash * 0.50)[..., None]
+    if kind == 'top':
+        for _ in range(64):                              # stubble: short black strokes, each with a pale burnt tip
+            x, y, a, ln = rng.random() * n, rng.random() * n, rng.random() * 6.283, rng.integers(3, 7)
+            for k in range(ln):
+                px, py = int(x + np.cos(a) * k) % n, int(y + np.sin(a) * k) % n
+                out[py, px] = (20, 17, 16) if k < ln - 1 else (104, 92, 80)
+        for _ in range(16):                              # flakes of ash
+            x, y = rng.integers(0, n, 2)
+            out[y, x] = out[y, (x + 1) % n] = (176, 172, 168)
+    else:
+        edge = 11 + 6 * np.sin(2 * np.pi * xx / n * 2 + 1.0) * 0.5 + 5 * np.sin(2 * np.pi * xx / n * 5 + 2.2) * 0.5
+        edge = np.floor((edge + rng.random(n)[None, :] * 4) / 2) * 2
+        soot = np.clip(1.0 - (yy - edge) / 16.0, 0, 1) * 0.45
+        out = np.where((yy < edge)[..., None], out * 0.92, t * (1.0 - soot[..., None]))
+    out = np.dstack([np.clip(out, 0, 255), np.full((n, n), 255.0)]).astype(np.uint8)
+    g = GUT * 2
+    if kind == 'top':
+        return np.pad(out, ((g, g), (g, g), (0, 0)), 'wrap')
+    return np.pad(np.pad(out, ((0, 0), (g, g), (0, 0)), 'wrap'), ((g, g), (0, 0), (0, 0)), 'edge')
+
+
 def leafy(cell):
     """a see-through pixel gets the average colour of the others, so the smaller copies don't darken at the holes"""
     solid = cell[..., 3] > 127
@@ -163,6 +209,13 @@ def main():
         assert not old[(cell // COLS) * CELL:(cell // COLS + 1) * CELL, (cell % COLS) * CELL:(cell % COLS + 1) * CELL, 3].any(), 'cell %d is taken' % cell
         y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
         out[y:y + CELL * 2, x:x + CELL * 2] = leafy(ivy(kind, cell))
+    for cell, kind in BURNT.items():
+        assert not old[(cell // COLS) * CELL:(cell // COLS + 1) * CELL, (cell % COLS) * CELL:(cell % COLS + 1) * CELL, 3].any(), 'cell %d is taken' % cell
+        g, d = GUT * 2, names.index('dirt')
+        y, x = (d // COLS) * CELL * 2 + g, (d % COLS) * CELL * 2 + g
+        dirt = out[y:y + ART * 2, x:x + ART * 2]
+        y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
+        out[y:y + CELL * 2, x:x + CELL * 2] = burnt(kind, dirt, 88)
     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))

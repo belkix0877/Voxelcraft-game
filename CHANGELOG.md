@@ -77,6 +77,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Blizzards and dust storms**: where it snows, a great storm closes the view to a few steps and drives the flakes past
     you sideways; in the desert it brings dust for a few minutes, not rain.
   - **Watch the storm from indoors**: rain, snow and dust show through your doors and windows, and never fall in a room.
+  - **Burnt land comes back**: lightning and fire leave the grass black and grey with ash. After a day or two the first
+    flowers stand in it, a few days later it's green again, and where you fell the trunk of a burnt tree a sapling comes
+    up. Bone meal does it at once, and a hoe tills it.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

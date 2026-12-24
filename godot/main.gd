@@ -38,6 +38,7 @@ var traps: Traps = null              # pressure plates, dart walls and crumbling
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var trails: Trails = null             # paths worn into the grass
+var scars: Scars = null               # burnt ground and what grows back on it
 var overgrowth: Overgrowth = null     # ivy on what you built long ago
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var contact: ContactShade = null      # corners and the foot of things a little darker (Settings "ssao")
@@ -170,6 +171,7 @@ func _start_world(info: Dictionary) -> void:
 	weather.setup(world, player, info.get("weather", {}))
 	trails = Trails.new(world, info.get("trails", []))
 	overgrowth = Overgrowth.new(world, info.get("built", []))
+	scars = Scars.new(world, info.get("scars", {}))
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -335,7 +337,7 @@ func _close_world() -> void:
 	if overgrowth != null: overgrowth.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
@@ -391,6 +393,8 @@ func _save_world_info() -> void:
 		info.weather = weather.to_dict()
 	if trails != null:
 		info.trails = trails.to_list()
+	if scars != null:
+		info.scars = scars.to_dict()
 	if overgrowth != null:
 		info.built = overgrowth.to_list()
 	if barrows != null:
@@ -551,9 +555,12 @@ func _process(dt: float) -> void:
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.fire.today = float(day) + time_of_day
+		weather.fire.scars = scars
 		weather.update(dt, Game.simulating())
 		if trails != null and weather.overworld and Game.simulating():
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
+		if scars != null and weather.overworld and Game.simulating():
+			scars.update(dt, float(day) + time_of_day)
 		if overgrowth != null: overgrowth.here = weather.overworld
 		if overgrowth != null and weather.overworld and Game.simulating():
 			overgrowth.update(dt, float(day) + time_of_day)

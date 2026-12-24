@@ -111,12 +111,16 @@ const S_DOOR := 2
 const S_PORTAL := 3
 const S_TORCH := 4
 const S_IVY := 5
+const BURNT_GROUND := 88      # where fire or lightning went over the grass (world/scars.gd)
 const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
 const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
 static var FACING_DIR := [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0)]
 
 ## thin plate against one side of the cell, by facing index (ported from the web version's PLATE)
+static func is_flower(id: int) -> bool:
+	return id == RED_FLOWER or id == YELLOW_FLOWER or id == BLUE_FLOWER
+
 static func _plate(t: float, f: int) -> PackedFloat32Array:
 	match f & 3:
 		0: return PackedFloat32Array([0, 0, 0, 1, 1, t])

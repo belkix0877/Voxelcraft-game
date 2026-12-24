@@ -58,6 +58,7 @@ func strike(at: Vector3i) -> float:
 	var p := Vector3(at) + Vector3(0.5, 1.0, 0.5)
 	_show(p)
 	fire.touch(at)
+	if fire.scars != null: fire.scars.struck(at)
 	var chest := player.position + Vector3(0, 0.9, 0)
 	if chest.distance_to(p) < HURTS and not Cover.covered(world, player.position):
 		Events.emit_event("player_damage", {"amount": 7.0, "cause": "Lightning found you.", "from": p, "fire": 3.0})

@@ -653,7 +653,7 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 	# a hoe tills grass and dirt into farmland (clearing tall grass on top)
 	if info.get("tool", {}).get("type", "") == "hoe":
 		var above := world.get_block(t.x, t.y + 1, t.z)
-		if (tid == Blocks.GRASS or tid == Blocks.DIRT) and Vector3i(target.normal).y == 1 and (above == Blocks.AIR or Blocks.passable[above] == 1):
+		if (tid == Blocks.GRASS or tid == Blocks.DIRT or tid == Blocks.BURNT_GROUND) and Vector3i(target.normal).y == 1 and (above == Blocks.AIR or Blocks.passable[above] == 1):
 			if above != Blocks.AIR:
 				remove_block_at(t + Vector3i(0, 1, 0), false)
 			world.set_block(t.x, t.y, t.z, Blocks.FARMLAND)
@@ -670,6 +670,9 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		var used := false
 		if tid == Blocks.WHEAT or Chunk.grows(tid):
 			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true)
+		elif tid == Blocks.BURNT_GROUND:
+			world.set_block(t.x, t.y, t.z, Blocks.GRASS)
+			used = true
 		elif tid == Blocks.GRASS:
 			for i in 10:
 				var x := t.x + randi_range(-2, 2)

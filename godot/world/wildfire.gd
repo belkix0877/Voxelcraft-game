@@ -21,6 +21,7 @@ static var DIRS := [Vector3i(0, 1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Ve
 var world: VoxelWorld
 var player: Player
 var burnt := {}                         # Vector3i -> [leaf, its meta, the day it may be back]: crowns grow again
+var scars: Scars = null                 # the ground that burns with it
 var today := 0.0                        # the day and its hours as one number
 var fires := {}                         # Vector3i -> {t: seconds alight (below 0: not yet), life, crown, id}
 var _tick := 0.0
@@ -88,8 +89,10 @@ func touch(p: Vector3i) -> bool:
 	for q: Vector3i in leaves:
 		light(q, float(leaves[q]) * 0.9 + randf() * 1.2, true)
 	if how == "wood": light(p)
+	if scars != null and not leaves.is_empty() and burns(world.get_block(_trunk.x, _trunk.y, _trunk.z)) == "wood": scars.tree(_trunk)
 	return not fires.is_empty()
 
+var _trunk := Vector3i.ZERO
 ## the leaves of the tree this block belongs to -> how many leaves away from it they are
 func _crown(p: Vector3i) -> Dictionary:
 	var trunk := p
@@ -100,6 +103,7 @@ func _crown(p: Vector3i) -> Dictionary:
 				if burns(world.get_block(p.x + dx, p.y + dy, p.z + dz)) == "wood" and absi(dx) + absi(dz) - dy < best:
 					best = absi(dx) + absi(dz) - dy
 					trunk = p + Vector3i(dx, dy, dz)
+	_trunk = trunk
 	var out := {}
 	var edge: Array[Vector3i] = [p]
 	var seen := {p: 0}
@@ -197,6 +201,7 @@ func _burn() -> void:
 				if burns(int(f.id)) == "leaf" and burnt.size() < BURNT:
 					burnt[p] = [int(f.id), world.get_meta_at(p.x, p.y, p.z), today + randf_range(BACK.x, BACK.y)]
 				world.set_block(p.x, p.y, p.z, Blocks.AIR)
+				if scars != null: scars.embers(p, 0.14 if Game.rain > 0.2 else 0.4)
 
 func _draw() -> void:
 	var eye := player.eye_position() if player != null else Vector3.ZERO
