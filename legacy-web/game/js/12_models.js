@@ -2,7 +2,7 @@ VC.module('models', function () {
 // ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
 // Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
 // "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
-const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 1536;   // the skin is 1024 wide and 1536 tall (it was square, and full)
+const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 2048;   // the skin is 1024 wide and 2048 tall (it was square, and full)
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
@@ -1448,6 +1448,48 @@ const PIG = (() => {
     tail: (f, at, px, py) => k3(mix3(PINK, WARM, 0.4), 0.85 + hash3(px, py, f, 670) * 0.15),
   };
 })();
+// the Mossling, your companion: a badger's striped face with big amber eyes, tall ears, a garden growing on its back
+const MOSS = (() => {
+  const { vn3, lit, fur, mapAt } = FARM;
+  const FUR = [146, 110, 80], DARK = [98, 72, 54], CREAM = [230, 208, 170], AMBER = [240, 172, 48], LEAF = [122, 176, 66];
+  const coat = (f, at, px, py, lo = 0.12, hi = 0.6) => {
+    const d = clamp((at[1] - 0.2) * -9 + (vn3(at[0], at[1], at[2], 0.08, 701) - 0.5) * 1.4, 0, 1);    // a pale belly, ragged where it meets the fur
+    return k3(mix3(mix3(FUR, DARK, clamp(vn3(at[0], at[1], at[2], 0.14, 702) * 1.3 - 0.45, 0, 0.8)), CREAM, d * 0.85), lit(f, at[1], lo, hi) * fur(f, px, py, at, 703));
+  };
+  // moss: small cushions, bright on top and dark between, with a few dewy tips
+  const moss = (f, at, px, py) => {
+    const a = vn3(at[0], at[1], at[2], 0.055, 710), b = vn3(at[0], at[1], at[2], 0.17, 711), h = hash3(px, py, f, 712);
+    let c = mix3([54, 86, 38], [126, 172, 70], clamp(a * 0.95 + b * 0.35 - 0.12, 0, 1));
+    if (h > 0.96) c = [182, 212, 112]; else if (h < 0.04) c = [40, 66, 32];
+    return k3(c, lit(f, at[1], 0.35, 0.6));
+  };
+  const FACE = ['dfffssssfffd', 'fdaadssdaadf', 'fageassageaf', 'faeeassaeeaf', 'ffaafssfaaff', 'llfffssfffll', 'llfffssfffll', 'lllfssssflll', 'lllfssssflll', 'llllssssllll'];
+  return {
+    body: (f, at, px, py) => coat(f, at, px, py), neck: (f, at, px, py) => coat(f, at, px, py), thigh: (f, at, px, py) => k3(coat(f, [at[0], at[1] + 0.12, at[2]], px, py), 0.95),
+    moss, fringe: (f, at, px, py, W, H) => (f !== 2 && f !== 3 && py >= H - 1 - Math.floor(hash3(px >> 1, 1, f, 715) * 3)) || (f === 3) ? HOLE : k3(moss(f, at, px, py), 1 - 0.18 * py / H),
+    skull: (f, at, px, py, W, H, n) => {
+      const c = coat(f, [at[0], at[1] + 0.1, at[2]], px, py, 0.3, 0.7);
+      if (f === 4) { const ch = mapAt(FACE, px, py, W, H);
+        if (ch === 'g') return [255, 250, 236]; if (ch === 'a') return k3(AMBER, py > H * 0.45 ? 0.86 : 1.02); if (ch === 'e' || ch === 'E') return [26, 18, 16];
+        if (ch === 's') return k3(CREAM, 0.94 + hash3(px, py, f, 720) * 0.08); if (ch === 'd') return k3(DARK, 0.82); if (ch === 'l') return k3(mix3(FUR, CREAM, 0.6), 0.95); }
+      if (f === 2 && Math.abs(n[0] - 0.5) < 0.17) return k3(CREAM, 0.95);
+      // the badger's dark band runs from the eye back to the ear
+      if (f < 2 && n[1] > 0.42 && n[1] < 0.78) return k3(DARK, 0.86 + hash3(px, py, f, 721) * 0.14);
+      return c;
+    },
+    cheek: (f, at, px, py, W, H) => (f === 3 || (f !== 2 && py === H - 1 && hash3(px, 1, f, 724) > 0.5)) ? HOLE : k3(mix3(FUR, CREAM, 0.45), 0.84 + hash3(px, py >> 1, f, 725) * 0.18),
+    snout: (f, at, px, py, W, H) => f < 2 && py === H - 1 ? k3(DARK, 0.7) : k3(CREAM, (f === 3 ? 0.72 : f === 2 ? 1.04 : 0.94) * (0.96 + hash3(px, py, f, 728) * 0.06)),
+    nose: (f, at, px, py) => f === 2 || (f === 4 && py === 0 && px === 0) ? [104, 84, 82] : [44, 32, 32],
+    jaw: (f, at, px, py, W, H, n) => f === 2 ? (n[2] > 0.55 ? [226, 120, 124] : [150, 78, 80]) : k3(CREAM, f === 3 ? 0.7 : 0.86),
+    ear: (f, at, px, py, W, H, n) => f === 4 && n[1] < 0.84 && n[0] > 0.2 && n[0] < 0.8 ? k3([222, 146, 130], 0.82 + n[1] * 0.2) : k3(DARK, 0.92 + hash3(px, py, f, 730) * 0.16), tip: (f, at, px, py) => k3(CREAM, 0.9 + hash3(px, py, f, 731) * 0.1),
+    shin: (f, at, px, py) => k3(DARK, (0.8 + at[1] * 1.6) * fur(f, px, py, at, 733)),
+    hoof: (f, at, px, py, W, H, n) => (f === 4 || (f === 2 && n[2] > 0.7)) && px % 2 === 1 ? [226, 210, 180] : k3(DARK, f === 3 ? 0.5 : 0.7),   // digging claws
+    tail: (f, at, px, py) => coat(f, [at[0], 0.4, at[2]], px, py), brush: (f, at, px, py, W, H, n) => n[2] < 0.42 + (hash3(px, 3, f, 735) - 0.5) * 0.3 ? k3(mix3(CREAM, FUR, 0.15), 0.86 + hash3(px, py, f, 736) * 0.16) : k3(mix3(FUR, DARK, 0.4), 0.88 + hash3(px >> 1, py, f, 737) * 0.2),
+    stem: (f, at, px, py) => k3([88, 134, 54], 0.9 + hash3(px, py, f, 740) * 0.2),
+    leaf: (f, at, px, py, W, H, n) => k3(LEAF, (f === 3 ? 0.72 : 1) * (Math.abs(n[2] - 0.5) < 0.17 ? 1.22 : 0.94)),
+    bloom: (col, heart) => (f, at, px, py, W, H, n) => f === 2 && Math.abs(n[0] - 0.5) < 0.3 && Math.abs(n[2] - 0.5) < 0.3 ? heart : k3(col, f === 3 ? 0.7 : 0.92 + hash3(px, py, f, 742) * 0.12),
+  };
+})();
 // a jointed leg: the upper part turns at the hip or shoulder, the lower part at the knee, with a hoof
 const farmLeg = (name, x, z, hip, knee, up, low, foot, A) => [
   { pivot: [x, hip, z], tag: 'leg' + name, boxes: [[up[0], knee - hip - 0.02, up[1], up[2], up[3], up[4], A.thigh]] },
@@ -1488,6 +1530,23 @@ const FARM_MODELS = {
     ...farmLeg('FL', 0.18, 0.28, 0.58, 0.32, [-0.08, -0.09, 0.08, 0.06, 0.09], 0.058, [0.068, 0.07], SHEEP), ...farmLeg('FR', -0.18, 0.28, 0.58, 0.32, [-0.08, -0.09, 0.08, 0.06, 0.09], 0.058, [0.068, 0.07], SHEEP),
     ...farmLeg('BL', 0.18, -0.36, 0.58, 0.32, [-0.085, -0.1, 0.085, 0.1, 0.12], 0.058, [0.068, 0.07], SHEEP), ...farmLeg('BR', -0.18, -0.36, 0.58, 0.32, [-0.085, -0.1, 0.085, 0.1, 0.12], 0.058, [0.068, 0.07], SHEEP),
     ...[['FL', 0.18, 0.28], ['FR', -0.18, 0.28], ['BL', 0.18, -0.36], ['BR', -0.18, -0.36]].map(([n, x, z]) => ({ pivot: [x, 0.58, z], tag: 'leg' + n, wool: true, boxes: [[-0.115, -0.2, -0.125, 0.115, 0.08, z < 0 ? 0.15 : 0.12, SHEEP.cuff]] })),
+  ],
+  mossling_v2: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.22, 0.16, -0.31, 0.22, 0.44, 0.22, MOSS.body], [-0.245, 0.19, -0.29, 0.245, 0.4, -0.05, MOSS.body], [-0.18, 0.13, -0.22, 0.18, 0.16, 0.16, MOSS.body],
+      [-0.25, 0.41, -0.33, 0.25, 0.5, 0.22, MOSS.moss], [-0.19, 0.5, -0.27, 0.19, 0.555, 0.14, MOSS.moss], [-0.11, 0.555, -0.2, 0.13, 0.59, 0.02, MOSS.moss], [-0.262, 0.31, -0.3, 0.262, 0.47, 0.16, MOSS.fringe]] },
+    { pivot: [0, 0.34, 0.16], tag: 'neck', boxes: [[-0.165, -0.14, -0.04, 0.165, 0.11, 0.13, MOSS.neck]] },
+    { pivot: [0, 0.4, 0.25], tag: 'head', parent: 'neck', boxes: [[-0.19, -0.15, 0, 0.19, 0.16, 0.24, MOSS.skull], [-0.225, -0.13, 0.05, 0.225, 0.015, 0.17, MOSS.cheek], [-0.085, -0.12, 0.24, 0.085, -0.01, 0.34, MOSS.snout],
+      [-0.04, -0.045, 0.34, 0.04, 0.01, 0.365, MOSS.nose], [-0.1, 0.16, 0.01, 0.1, 0.195, 0.15, MOSS.moss]] },
+    { pivot: [0.13, 0.54, 0.31], tag: 'earL', parent: 'head', boxes: [[-0.05, -0.01, -0.03, 0.09, 0.17, 0.015, MOSS.ear], [-0.025, 0.17, -0.03, 0.065, 0.21, 0.015, MOSS.tip]] },
+    { pivot: [-0.13, 0.54, 0.31], tag: 'earR', parent: 'head', boxes: [[-0.09, -0.01, -0.03, 0.05, 0.17, 0.015, MOSS.ear], [-0.065, 0.17, -0.03, 0.025, 0.21, 0.015, MOSS.tip]] },
+    { pivot: [0, 0.28, 0.34], tag: 'jaw', parent: 'head', boxes: [[-0.07, -0.03, 0, 0.07, 0, 0.23, MOSS.jaw]] },
+    { pivot: [0, 0.36, -0.31], tag: 'tail', boxes: [[-0.04, -0.035, -0.12, 0.04, 0.045, 0.02, MOSS.tail]] },
+    { pivot: [0, 0.365, -0.42], tag: 'tailtip', parent: 'tail', boxes: [[-0.07, -0.06, -0.17, 0.07, 0.075, 0.01, MOSS.brush], [-0.04, -0.03, -0.22, 0.04, 0.05, -0.17, MOSS.brush]] },
+    { pivot: [0.02, 0.59, 0.33], tag: 'sprout', parent: 'head', boxes: [[-0.014, 0, -0.014, 0.014, 0.1, 0.014, MOSS.stem], [0.01, 0.09, -0.035, 0.12, 0.112, 0.035, MOSS.leaf], [-0.1, 0.075, -0.03, -0.01, 0.097, 0.03, MOSS.leaf]] },
+    { pivot: [0.12, 0.54, -0.18], tag: 'bloomA', boxes: [[-0.012, 0, -0.012, 0.012, 0.09, 0.012, MOSS.stem], [-0.045, 0.085, -0.045, 0.045, 0.115, 0.045, MOSS.bloom([240, 158, 186], [250, 214, 92])]] },
+    { pivot: [-0.13, 0.54, 0.02], tag: 'bloomB', boxes: [[-0.012, 0, -0.012, 0.012, 0.06, 0.012, MOSS.stem], [-0.04, 0.055, -0.04, 0.04, 0.085, 0.04, MOSS.bloom([246, 238, 220], [240, 190, 70])]] },
+    ...farmLeg('FL', 0.14, 0.13, 0.22, 0.12, [-0.07, -0.075, 0.07, 0.05, 0.075], 0.055, [0.066, 0.05], MOSS), ...farmLeg('FR', -0.14, 0.13, 0.22, 0.12, [-0.07, -0.075, 0.07, 0.05, 0.075], 0.055, [0.066, 0.05], MOSS),
+    ...farmLeg('BL', 0.15, -0.2, 0.22, 0.12, [-0.08, -0.09, 0.08, 0.06, 0.1], 0.055, [0.066, 0.05], MOSS), ...farmLeg('BR', -0.15, -0.2, 0.22, 0.12, [-0.08, -0.09, 0.08, 0.06, 0.1], 0.055, [0.066, 0.05], MOSS),
   ],
   pig_v2: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.3, 0.33, -0.48, 0.3, 0.86, 0.42, PIG.body], [-0.345, 0.41, -0.38, 0.345, 0.77, 0.3, PIG.body], [-0.21, 0.86, -0.38, 0.21, 0.91, 0.24, PIG.body],

@@ -74,6 +74,19 @@ var _find_tod := -1.0
 var _growl_t := 0.0
 var _growl_at := Vector3.ZERO
 var _warned := {}             # trap block positions it already growled at
+# its body language, read by FarmMoves (0 or 1; the model eases between them)
+var pose_sit := 0.0
+var pose_growl := 0.0
+var pose_dig := 0.0
+var pose_happy := 0.0
+var pose_curious := 0.0       # head on one side: you hold something it likes
+var pose_shy := 0.0
+var pose_toss := 0.0          # 1 .. 0 as it flicks a drop over to you
+var _still := 0.0             # how long it has stood where it is
+var _dig_t := 0.0             # digging up its daily find
+var _dirt_t := 0.0
+const SIT_AFTER := 4.0        # it sits down beside you when you've both stood this long
+const DIG_TIME := 1.6
 
 func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super.setup(t, d, w, m)
@@ -259,7 +272,23 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		_think_owned(dt, c, to, dist)
 	else:
 		_think_wild(dt, c, to, dist)
+	_moods(dt, c, dist)
 	_update_tag(c, dist)
+
+## what its body says
+func _moods(dt: float, c: Ctx, dist: float) -> void:
+	pose_toss = maxf(0.0, pose_toss - dt / 0.5)
+	_still = 0.0 if walking or foe != null or not on_ground else _still + dt
+	var p := c.player
+	var food := _held_id(c)
+	var tempted := looking and dist < LURE_RANGE and food > 0 and Items.food_of(food) > 0 and not (item_key(food) in REFUSED)
+	pose_growl = 1.0 if _growl_t > 0.0 or foe != null else 0.0
+	pose_dig = 1.0 if _dig_t > 0.0 and foe == null else 0.0
+	var busy := pose_growl + pose_dig > 0.0
+	pose_curious = 1.0 if tempted and not busy else 0.0
+	pose_sit = 1.0 if owned and not busy and _still > (SIT_AFTER if following else 0.5) else 0.0
+	pose_happy = 1.0 if not busy and (_hop > 0.0 or (owned and looking and dist < 4.5)) else 0.0
+	pose_shy = 1.0 if not owned and not tempted and (panic > 0.0 or (p != null and dist < SHY_RANGE and not p.sneaking)) else 0.0
 
 func _think_wild(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_startled_t -= dt
@@ -322,6 +351,9 @@ func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		walking = false
 		target_yaw = atan2(_growl_at.x - body.pos.x, _growl_at.z - body.pos.z)
 		set_state(State.IDLE)
+		return
+	if _dig_t > 0.0:
+		_dig_up(dt)
 		return
 	_scan_t -= dt
 	if _scan_t <= 0.0:
@@ -441,6 +473,7 @@ func _do_fetch(dt: float, c: Ctx) -> bool:
 		set_state(State.WANDER)
 		return true
 	toss_to(_fetch, c.feet)
+	pose_toss = 1.0
 	_chirp(1.1, 0.45)
 	_fetch = null
 	return false
@@ -493,6 +526,22 @@ func _daily_find(c: Ctx, dist: float) -> void:
 	if under != Blocks.GRASS and under != Blocks.DIRT:
 		return
 	_find_ready = false
+	_dig_t = DIG_TIME
+	_dirt_t = 0.0
+
+## its paws go, dirt flies, and up comes the find
+func _dig_up(dt: float) -> void:
+	walking = false
+	set_state(State.IDLE)
+	_dig_t -= dt
+	_dirt_t -= dt
+	if _dirt_t <= 0.0 and manager != null:
+		_dirt_t = 0.32
+		manager.sfx("dig", body.pos, 0.45, {"mat": "grass", "pitch": 1.3})
+		if manager.fx != null:
+			manager.fx.poof(body.pos + Vector3(sin(yaw), 0.15, cos(yaw)) * Vector3(0.45, 1.0, 0.45), Vector3(0.12, 0.08, 0.12), Color(0.42, 0.3, 0.2), 0.7, 4)
+	if _dig_t > 0.0:
+		return
 	var f := pick_find(randf())
 	var id := int(Data.item_ids.get(String(f[0]), -1))
 	if id <= 0:

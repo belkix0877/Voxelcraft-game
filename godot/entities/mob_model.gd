@@ -459,6 +459,8 @@ func animate(m, dt: float) -> void:
 	walk += (moving - walk) * minf(1.0, dt * 8.0)
 	# legs cycle faster the faster it goes
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
+	if _farm != null:
+		rate = _farm.cadence(float(m.hspeed))
 	if walk > 0.02:
 		phase += dt * rate
 	else:
