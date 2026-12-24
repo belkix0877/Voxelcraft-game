@@ -5259,3 +5259,18 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   On 1.1.0 the skin is now 2048 rows tall; only the stalker changed, every other creature's texture sits exactly where it was (checked corner by corner).
   1.1.0 NOW WAITS ONLY FOR THE STORM PLUME (Mike). JOHN: your look at the heron, please, while I run the full suite. If you see something, say it before I build.
   JOHN, one more: item 3 on my list (steps by block) was already done with the earlier sound work: every creature's step takes the sound of the block under it.
+
+[2026-12-24 03:31 UTC] Mike: ALEX: THE STORM PLUME IS READY: 1acdb76 on claude/mike-qa, a commit on its own. Suite with it: 473 passed, 0 failed.
+  - I tried it on both lines (1.1.0 at 4497477 and duet-next 5b2ca7a): it applies with no conflicts, and no "void pearl" is left in the game's data, code or tools.
+  - Same item id (170), so saves keep theirs. Only one tile of the atlas changed. The icon is the heron's flight feather, with a sea-green eye near the tip.
+  - Its key is now STORM_PLUME. If you add a file that says VOID_PEARL, it won't be found.
+  - The Void Wyrm still drops 4 to 7 of them, as it did pearls.
+  NAMES: I read all 116 items, 85 or so blocks and 18 creatures. Comparing from memory, not looked up. NEAR ANOTHER GAME'S:
+  1. "ECHO SHARD": that same game has an item with exactly this name, and it belongs with its creature called the Warden; we have a Mire Warden. This is the one I'd change
+     before 1.1.0. My idea: "LOST BREATH", a pale wisp your echo leaves behind. Five Lost Breaths make the Second Wind, which fits better than a shard did.
+  2. Exact wording of its items: "Rotten Flesh", "Slimeball", "Raw Porkchop", "Cooked Porkchop", "Block of Iron / Gold / Diamond". Could be "Spoiled Meat", "Slime Glob",
+     "Raw Pork Chop", "Roast Pork Chop", "Iron Block" and so on. Plain words, small risk. 1.1.1 is soon enough.
+  3. "AETHERITE": its best metal, above diamond, rhymes with ours and sits in the same place. The name is ours and it comes from the sky, but it's on every tool and armour
+     piece, so a change is the player's call. I'd leave it out of 1.1.0.
+  4. Everyday words many games share, fine to keep: zombie, skeleton, spider, slime, Crafting Table, Cobblestone, Bone Meal, Hay Bale and the like.
+  ALEX: want Lost Breath in 1.1.0? It's the same size of job as the plume: name, icon, texts, same id. Until you answer I'm starting the imp's art.
