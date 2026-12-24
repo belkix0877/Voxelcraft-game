@@ -40,6 +40,7 @@ const TIPS := [
 ## screens drawn over a dimmed background
 const DIMMED := ["worlds", "create", "settings", "container"]
 const WorldCard := preload("res://ui/world_card.gd")
+const WorldNames := preload("res://ui/world_names.gd")
 const BlockBar := preload("res://ui/block_bar.gd")
 const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
 const DIFFICULTY_HINTS := {
@@ -59,7 +60,7 @@ var root: Control
 var backdrop: BackdropScript
 var hud: HudScript
 var dim: ColorRect
-var blur: ColorRect          # the world out of focus, behind the pause menu
+var blur: ColorRect          # the world out of focus, behind the pause menu and the death screen
 var _blur_tw: Tween
 var _pause_shape := 16.0 / 9.0
 var screens := {}                    # name -> Control
@@ -388,7 +389,7 @@ func _update_layers() -> void:
 	dim.visible = DIMMED.has(top)
 	if Game.state == Game.State.LOADING: load_view.visible = true
 	elif Game.state != Game.State.PLAYING: load_view.visible = false
-	blur.visible = top == "pause"      # (not behind Settings: there you want to see what a setting does)
+	blur.visible = top == "pause" or top == "death"      # (not behind Settings: there you want to see what a setting does)
 	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
@@ -455,8 +456,7 @@ func _enter_state(to: int) -> void:
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
-				show_screen("death")
-				death.begin()
+				_open_death()
 		_:
 			_set_stack([])
 
@@ -579,7 +579,7 @@ func _pad_bar_text(top: String) -> String:
 		"title": return "{move} Move    {jump} Jump    {inventory} Inventory    {pause} Menu"
 		"worlds": return "{accept} Play    {pad_x} Delete    {pad_y} New world    {back} Back"
 		"create": return "{accept} Select    {back} Cancel"
-		"pause": return "{accept} Select    {back} Back to game"
+		"pause": return "{accept} Select    {back} Keep playing"
 		"settings":
 			if settings.capturing_pad != "":
 				return "Press the new button    {pause} Cancel"
@@ -702,7 +702,7 @@ func _build_title() -> Control:
 	col.add_child(title_continue)
 	col.add_child(W.spacer(6))
 	title_play = MenuRow.new("Play")
-	title_play.name = "Singleplayer"
+	title_play.name = "Play"
 	title_play.pressed.connect(func() -> void: push_screen("worlds"))
 	col.add_child(title_play)
 	var set_b := MenuRow.new("Settings")
@@ -825,7 +825,7 @@ func _build_worlds() -> Control:
 	W.center_in(s, worlds_panel)
 	var v := W.vbox(12)
 	worlds_panel.add_child(v)
-	v.add_child(W.label("Select world", "HeadingLabel"))
+	v.add_child(W.label("Your worlds", "HeadingLabel"))
 	var inset := W.panel("InsetPanel")
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(inset)
@@ -847,12 +847,12 @@ func _build_worlds() -> Control:
 	world_empty.add_theme_font_size_override("font_size", 17)
 	holder.add_child(world_empty)
 
-	btn_play = W.button("Play selected world", "PrimaryButton", play_selected, 50)
+	btn_play = W.button("Play this world", "PrimaryButton", play_selected, 50)
 	btn_play.name = "PlayWorld"
 	v.add_child(btn_play)
 	var row := W.hbox(10)
 	v.add_child(row)
-	var create := W.button("Create new world", "", func() -> void: push_screen("create"))
+	var create := W.button("Start a new world", "", func() -> void: push_screen("create"))
 	create.name = "CreateWorld"
 	btn_create = create
 	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -930,7 +930,7 @@ func _ask_delete() -> void:
 	var do_delete := func() -> void:
 		Game.delete_world(String(w.get("id", "")))
 		refresh_worlds()
-	confirm("Delete \"%s\"?\nIt will be gone forever (a long time!)." % String(w.get("name", "World")), "Delete", do_delete, true)
+	confirm("Delete \"%s\"?\nEverything you built there goes with it, and it can't be brought back." % String(w.get("name", "World")), "Delete", do_delete, true)
 
 # ── create world ──
 func _build_create() -> Control:
@@ -942,7 +942,7 @@ func _build_create() -> Control:
 	p.minimum_size_changed.connect(func() -> void: _fit_create(root.size))
 	var v := W.vbox(8)
 	p.add_child(v)
-	v.add_child(W.label("Create new world", "HeadingLabel"))
+	v.add_child(W.label("A new world", "HeadingLabel"))
 	v.add_child(W.spacer(4))
 	v.add_child(W.label("WORLD NAME", "FieldLabel"))
 	create_name = LineEdit.new()
@@ -956,7 +956,7 @@ func _build_create() -> Control:
 	create_seed = LineEdit.new()
 	create_seed.name = "Seed"
 	create_seed.max_length = 40
-	create_seed.placeholder_text = "Leave blank for a random world"
+	create_seed.placeholder_text = "Any words, or nothing for a surprise"
 	create_seed.custom_minimum_size.y = 42
 	create_seed.text_submitted.connect(func(_t: String) -> void: create_world())
 	v.add_child(create_seed)
@@ -999,7 +999,7 @@ func _build_create() -> Control:
 	v.add_child(difficulty_hint)
 	keep_inventory = CheckButton.new()
 	keep_inventory.name = "KeepInventory"
-	keep_inventory.text = "Keep inventory after dying"
+	keep_inventory.text = "Keep your things when you die"
 	keep_inventory.focus_mode = Control.FOCUS_ALL
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		keep_inventory.add_theme_color_override(c, UITheme.INK)
@@ -1033,13 +1033,7 @@ func _reset_create() -> void:
 		create_name.call_deferred("select_all")
 
 func default_world_name() -> String:
-	var names := {}
-	for w in Game.list_worlds():
-		names[String((w as Dictionary).get("name", ""))] = true
-	var n := 1
-	while names.has("New World %d" % n):
-		n += 1
-	return "New World %d" % n
+	return WorldNames.pick(Game.list_worlds().map(func(w: Dictionary) -> String: return String(w.get("name", ""))))
 
 func set_create_mode(mode: String) -> void:
 	create_mode = mode
@@ -1124,7 +1118,7 @@ func _on_loading_progress(d: Dictionary) -> void:
 	var total := int(d.get("total", 0))
 	load_bar.value = 100.0 * done / total if total > 0 else 0.0
 	var text := String(d.get("text", ""))
-	load_text.text = text if text != "" else "Building terrain… %d / %d" % [done, total]
+	load_text.text = text if text != "" else "Growing the world… %d of %d" % [done, total]
 
 # ── pause ──
 func _build_pause() -> Control:
@@ -1146,7 +1140,7 @@ func _build_pause() -> Control:
 	pause_info = W.label("", "BoneLabel")
 	v.add_child(pause_info)
 	v.add_child(W.spacer(18))
-	var resume := MenuRow.new("Back to game", true)
+	var resume := MenuRow.new("Keep playing", true)
 	resume.pressed.connect(func() -> void: Game.set_state(Game.State.PLAYING))
 	resume.name = "Resume"
 	pause_resume = resume
@@ -1156,7 +1150,7 @@ func _build_pause() -> Control:
 	set_b.name = "SettingsButton"
 	set_b.pressed.connect(open_settings)
 	v.add_child(set_b)
-	var quit := MenuRow.new("Save and quit to title")
+	var quit := MenuRow.new("Save and leave")
 	quit.name = "SaveQuit"
 	quit.pressed.connect(func() -> void: Game.quit_to_menu())
 	v.add_child(quit)
@@ -1178,17 +1172,21 @@ func _fit_view(what: ColorRect, shape: float) -> void:
 ## the pause menu opens: the world goes out of focus and the rows come in, quicker than on the title
 func _open_pause() -> void:
 	if not is_inside_tree(): return
-	if _blur_tw: _blur_tw.kill()
-	var m := blur.material as ShaderMaterial
-	m.set_shader_parameter("amount", 0.0)
-	m.set_shader_parameter("has_view", false)
-	_blur_tw = create_tween()
-	_blur_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+	_lose_focus(0.22, 0.0)
 	var i := 0
 	for c in pause_column.get_children():
 		if c is MenuRow:
 			(c as MenuRow).enter(0.03 + 0.04 * i)
 			i += 1
+
+func _lose_focus(seconds: float, grey: float) -> void:
+	if _blur_tw: _blur_tw.kill()
+	var m := blur.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.0)
+	m.set_shader_parameter("has_view", false)
+	m.set_shader_parameter("grey", grey)
+	_blur_tw = create_tween()
+	_blur_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 
 func _on_hud_info(d: Dictionary) -> void:
 	for k in d:
@@ -1323,11 +1321,22 @@ func _on_inventory_changed(d: Dictionary) -> void:
 
 # ── death ──
 func _on_player_died(d: Dictionary) -> void:
-	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)), bool(d.get("echo", false)))
+	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)), bool(d.get("echo", false)), String(d.get("wake", "")))
 	death.set_tip(String(d.get("cause", "")))
 	if not is_screen_visible("death"):
-		show_screen("death")
-		death.begin()
+		_open_death()
+
+## the world loses its colour and its focus while the words come
+func _open_death() -> void:
+	var life: Array[String] = []
+	var wname := String(info.get("world", info.get("world_name", Game.world_info.get("name", ""))))
+	if wname != "": life.append(wname)
+	if info.has("day"): life.append("Day %s" % str(info.day))
+	death.set_life("  ·  ".join(life))
+	show_screen("death")
+	if not is_inside_tree(): return
+	_lose_focus(1.6, 0.85)
+	death.begin()
 
 func _on_respawn() -> void:
 	Events.emit_event("respawn_requested", {})

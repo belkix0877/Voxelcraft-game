@@ -92,7 +92,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	else:
 		seed_value = seed_text.hash()
 	var now := int(Time.get_unix_time_from_system())
-	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
+	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "A new world",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
 		"created": now, "last_played": now, "version": 1, "gen": 3}   # gen 2: Barrows, gen 3: Drowned Hollows too (worlds without "gen" are 1)

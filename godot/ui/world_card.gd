@@ -49,7 +49,7 @@ func _init(w: Dictionary, difficulty: String) -> void:
 	txt.add_child(a)
 	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
 	var kind: Array[String] = [String(w.get("mode", "survival")).capitalize(), difficulty]
-	if bool(rules.get("keep_inventory", false)): kind.append("Keep inventory")
+	if bool(rules.get("keep_inventory", false)): kind.append("You keep your things")
 	var b := _line("  ·  ".join(kind), "RowSub")
 	b.name = "Sub"
 	txt.add_child(b)

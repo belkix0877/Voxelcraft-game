@@ -73,7 +73,7 @@ blocks filling in. Then the world fades in from black (0.5 s).
   play time, last played. The selected card lifts a little.
 - Pause menu: over the world, softly blurred and dimmed, the same left column (Resume first and biggest).
 - Settings: the same rows; graphics settings show a live preview of the scene behind them.
-- Death screen: the same type and colours.
+- Death screen: the same type and colours, over the world out of focus and without its colour (done).
 
 ## 6. Cost (the player: Medium and Low keep the same frame rate or better)
 

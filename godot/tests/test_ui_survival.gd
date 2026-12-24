@@ -557,10 +557,11 @@ func test_death_screen() -> String:
 	_clear_heard()
 	_goto(Game.State.PLAYING)
 	Game.set_state(Game.State.DEAD)
-	Events.emit_event("player_died", {"cause": "fell from a high place", "at": Vector3i(12, 70, -5), "kept": false})
+	Events.emit_event("player_died", {"cause": "That was too far to fall.", "at": Vector3i(12, 70, -5), "kept": false, "wake": "At your bedroll, 9 blocks from here"})
 	if not ui.is_screen_visible("death"): return "death screen not shown"
 	var d = ui.death
-	if d.cause_label.text != "Fell from a high place": return "cause '%s'" % d.cause_label.text
+	if d.respawn_button.sub != "At your bedroll, 9 blocks from here": return "doesn't say where you wake up"
+	if d.cause_label.text != "That was too far to fall": return "cause '%s'" % d.cause_label.text
 	if not String(d.where_label.text).contains("12, 70, -5"): return "where '%s'" % d.where_label.text
 	if d.buttons_enabled(): return "buttons armed at once"
 	ui.handle_escape()
@@ -574,11 +575,11 @@ func test_death_screen() -> String:
 	# kept items, then the title button: respawn first, then quit
 	Game.set_state(Game.State.DEAD)
 	Events.emit_event("player_died", {"cause": "drowned", "at": Vector3i.ZERO, "kept": true})
-	if d.where_label.text != "You kept your items": return "kept text"
+	if d.where_label.text != "You still have all your things.": return "kept text"
 	# your death echo took your things: the screen says so instead of "dropped at"
-	d.set_info("was slain by a zombie", Vector3i(3, 64, 9), false, true)
+	d.set_info("A zombie got you.", Vector3i(3, 64, 9), false, true)
 	if not String(d.where_label.text).begins_with("Your echo rose at 3, 64, 9"): return "echo text '%s'" % d.where_label.text
-	if String(d.where_label.text).contains("dropped"): return "echo death says dropped"
+	if String(d.where_label.text).contains("lie at"): return "echo death says your things lie there"
 	_clear_heard()
 	d.set_buttons_enabled(true)
 	d.title_button.emit_signal("pressed")
@@ -605,7 +606,7 @@ func test_create_world_rules_and_list() -> String:
 	var found := false
 	for row in ui.world_list.get_children():
 		var sub: Label = row.find_child("Sub", true, false)
-		if sub and sub.text.contains("Hard") and sub.text.contains("Keep inventory"):
+		if sub and sub.text.contains("Hard") and sub.text.contains("You keep your things"):
 			found = true
 	if not found: return "difficulty not in the world list"
 	ui.show_screen("title")

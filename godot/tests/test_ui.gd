@@ -106,7 +106,7 @@ func test_create_world_flow() -> String:
 	ui.push_screen("create")
 	var e := _only_visible("create")
 	if e != "": return e
-	if not String(ui.create_name.text).begins_with("New World "): return "default name '%s'" % ui.create_name.text
+	if String(ui.create_name.text).length() < 5: return "default name '%s'" % ui.create_name.text
 	ui.create_name.text = "UI Created"
 	ui.create_seed.text = "hello"
 	ui.mode_buttons.creative.emit_signal("pressed")

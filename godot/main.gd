@@ -105,7 +105,7 @@ func _start_world(info: Dictionary) -> void:
 	_dyn_scale = 1.0
 	_dyn_t = 0.0
 	Game.set_state(Game.State.LOADING)
-	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
+	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Shaping the land…"})
 	_build_sky()
 	save = WorldSave.new(Game.world_dir())
 	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
@@ -222,7 +222,7 @@ func _start_world(info: Dictionary) -> void:
 	while true:
 		world.update(player.position, 30.0)
 		var m := world.meshed_around(player.position, LOAD_RADIUS)
-		Events.emit_event("loading_progress", {"done": m.x, "total": m.y, "text": "Building the world… %d of %d" % [m.x, m.y]})
+		Events.emit_event("loading_progress", {"done": m.x, "total": m.y, "text": "Growing the world… %d of %d" % [m.x, m.y]})
 		if m.x >= m.y or Time.get_ticks_msec() - t0 > 60000:
 			break
 		await get_tree().process_frame
@@ -410,10 +410,10 @@ func _on_sleep(d: Dictionary) -> void:
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
 	if Game.daylight > 0.5:
-		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
-		Events.emit_event("toast", {"text": "Spawn point set. You can't sleep with monsters nearby.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
 	_sleeping = true
 	var my_world := world
@@ -461,6 +461,8 @@ func _on_state_changed(d: Dictionary) -> void:
 	if int(d.to) == Game.State.PAUSED:
 		save_game()
 		_take_world_picture()
+	elif int(d.to) == Game.State.DEAD:
+		_take_world_picture(false)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -953,9 +955,10 @@ func _screenshot() -> void:
 	var text := ("Screenshot saved: screenshots/" + name) if _shots_in_burst == 1 else ("%d screenshots saved in screenshots/" % _shots_in_burst)
 	Events.emit_event("toast", {"text": text, "key": "screenshot"})
 
-## the picture on the world's card: one frame without the interface or your hands, as the pause menu opens. The frame is
+## the picture on the world's card, and the one out of focus behind the pause menu (or behind the end of a life, which isn't
+## what you want on the card): one frame without the interface or your hands. The frame is
 ## read back here; the rest happens on a worker thread
-func _take_world_picture() -> void:
+func _take_world_picture(for_card := true) -> void:
 	if world == null or valley != null or player == null or view == null or ui == null or DisplayServer.get_name() == "headless": return
 	if _picture_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_picture_task): return
@@ -976,7 +979,7 @@ func _take_world_picture() -> void:
 	if img == null or img.is_empty(): return
 	_picture_task = WorkerThreadPool.add_task(func() -> void:
 		ui.set_pause_view.call_deferred(WorldPicture.soft(img))
-		WorldPicture.store(img, to), false, "world picture")
+		if for_card: WorldPicture.store(img, to), false, "world picture")
 
 ## the biome under the player (-1 while its chunk isn't loaded)
 func biome_here() -> int:

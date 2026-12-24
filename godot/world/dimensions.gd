@@ -55,6 +55,7 @@ func begin(m: Node, info: Dictionary) -> void:
 	Events.on("block_changed", _on_block_changed)
 	Events.on("mob_killed", _on_mob_killed)
 	main.survival.home_hook = _respawn_home
+	main.survival.away_hook = func() -> bool: return dim != Dims.OVER
 	main.interaction.dims = self
 
 func _exit_tree() -> void:
@@ -63,6 +64,7 @@ func _exit_tree() -> void:
 	Events.emit_event("boss_bar", {"visible": false})   # quit mid-fight: the HUD outlives the world
 	if main != null and main.survival != null and is_instance_valid(main.survival):
 		main.survival.home_hook = Callable()
+		main.survival.away_hook = Callable()
 
 ## points the world (and the spawner) at a dimension's generator and folder
 func _use_dim(d: String, reset: bool) -> void:
@@ -127,7 +129,7 @@ func _physics_process(dt: float) -> void:
 		if p.creative:
 			p.spawn_at(Vector3(p.position.x, Blocks.CH + 4, p.position.z))
 		else:
-			main.survival.damage(1000.0, "You fell out of the world.", {"raw": true})
+			main.survival.damage(1000.0, "You fell, and there was no ground.", {"raw": true})
 
 func _process(dt: float) -> void:
 	if main == null or main.mobs == null or main.player == null or traveling:

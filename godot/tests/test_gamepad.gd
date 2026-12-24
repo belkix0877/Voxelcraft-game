@@ -278,7 +278,7 @@ func test_menu_focus_navigation() -> String:
 	await _tap(JOY_BUTTON_START)
 	if Game.state != Game.State.PAUSED: return "Start didn't pause"
 	await _frames(2)
-	if _focus() != ui.pause_resume: return "pause doesn't start on Back to game"
+	if _focus() != ui.pause_resume: return "pause doesn't start on Keep playing"
 	await _tap(JOY_BUTTON_B)
 	if Game.state != Game.State.PLAYING: return "B on the pause menu didn't resume"
 	_goto(Game.State.MENU)

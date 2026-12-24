@@ -14,7 +14,7 @@ func test_long_texts_fit() -> String:
 	d.visible = true
 	var bad := ""
 	for boss in DeathScreen.TIPS:
-		d.set_info("was dragged under by the " + boss, Vector3i(-12345, 64, -12345), false, true)
+		d.set_info("The Mire Warden's wave broke over you: the " + boss, Vector3i(-12345, 64, -12345), false, true, "Where you first arrived, 12345 blocks from here")
 		d.set_tip("the " + boss)
 		await tree.process_frame
 		await tree.process_frame

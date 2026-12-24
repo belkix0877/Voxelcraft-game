@@ -24,6 +24,9 @@ A living main menu
 - Each world on the list is a card with the view from where you last stood. (Older worlds get theirs the first time
   you pause in them.) Loading shows the same view, and it sharpens into the world as you arrive.
 - The pause menu: the same look, over your world out of focus.
+- When you die: no more red screen. The world loses its colour, and you read what got you, where your things are, what
+  would have helped, and where you'll wake up.
+- The game's own words everywhere: menus, loading, sleeping and dying. New worlds suggest a name, like Fernwick.
 - Too much for your computer? Settings > Interface > Main menu > Still picture. (Low does that by itself.)
 Creatures and people
 - A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top
@@ -197,7 +200,7 @@ NEW IN 1.0.1
 
 GETTING STARTED
 ---------------
-Singleplayer -> Create new world. Pick Survival or Creative, a difficulty (Peaceful, Easy, Normal, Hard),
+Play -> Start a new world. Pick Survival or Creative, a difficulty (Peaceful, Easy, Normal, Hard),
 and whether you keep your items when you die. A card with the main controls shows the first time you
 enter a world (Settings -> Interface brings it back).
 

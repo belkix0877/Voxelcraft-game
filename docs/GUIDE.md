@@ -5,7 +5,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 **Settings → Controls**.
 
 ## Your first day
-1. **Make a world:** Singleplayer → Create new world. *Survival* means health, hunger and gathering
+1. **Make a world:** Play → Start a new world. *Survival* means health, hunger and gathering
    everything yourself; *Creative* gives you every block and flying (double-tap jump). The difficulty
    (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep inventory*
    keeps your items when you die. Peaceful has no monsters and heals you on its own; on Easy, hunger never

@@ -42,6 +42,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Digging, placing, eating and other sounds no longer jump in loudness from one time to the next (by Mike).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.
+  - **When you die**, the world loses its colour and its focus, and in the title's type you read what got you, where your
+    things are, what would have helped and where you'll wake up. (Before: "You died!" on red.)
+  - **Our own words**: phrases that read like another block game are gone from the menus, the loading screen, dying and
+    sleeping. New worlds suggest a name of their own, like Fernwick or Otterford. A test keeps borrowed phrases out.
   - **Caves sound like caves** (by Mike, from sounds the player picked): no steady hum, softer steps and drips, and now and then
     a stone shifting far off. Twelve new steps on stone, and every sound plays all its takes before one comes back.
   - Rain falls in finer streaks.

@@ -188,17 +188,17 @@ func test_notes_are_taken_and_stay_small() -> String:
 
 func test_which_deaths_make_an_echo() -> String:
 	_reset()
-	for cause in ["You hit the ground too hard.", "You tried to swim in lava.", "You fell out of the world.",
-			"You starved.", "You ran out of air.", "A dart trap got you."]:
+	for cause in ["That was too far to fall.", "The lava closed over you.", "You fell, and there was no ground.",
+			"You went hungry for too long.", "You ran out of air.", "A dart trap got you."]:
 		if em.is_fight(cause): return "'%s' counted as a fight" % cause
 	if not em.is_fight("A zombie got you.") or not em.is_fight("The Cinder Tyrant got you."): return "a creature's blow isn't a fight"
 	em._last_fight_ms = -1000000
-	if em.is_fight("You burned to death."): return "burning with no fight counted"
+	if em.is_fight("The fire got the better of you."): return "burning with no fight counted"
 	em._last_fight_ms = Time.get_ticks_msec()
-	if not em.is_fight("You burned to death."): return "burning right after an imp hit didn't count"
+	if not em.is_fight("The fire got the better of you."): return "burning right after an imp hit didn't count"
 	# a fall: things drop as before
 	_gear()
-	sv.damage(100.0, "You hit the ground too hard.", {"raw": true})
+	sv.damage(100.0, "That was too far to fall.", {"raw": true})
 	if EchoManager.has_echo() or drops.size() != 4: return "a fall made an echo or didn't drop (%d drops)" % drops.size()
 	# peaceful: no echo
 	_reset("peaceful")
@@ -362,7 +362,7 @@ func test_second_wind() -> String:
 	if not sv.dead: return "it held twice in one day"
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)
-	sv.damage(1000.0, "You fell out of the world.", {"raw": true})
+	sv.damage(1000.0, "You fell, and there was no ground.", {"raw": true})
 	if not sv.dead: return "it held against the void"
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)

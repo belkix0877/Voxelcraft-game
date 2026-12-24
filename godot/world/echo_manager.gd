@@ -27,10 +27,10 @@ const ENSURE_RANGE := 64.0
 const FIGHT_WINDOW_MS := 8000
 const MELEE_DIST := 4.0
 const NOTES_CAP := 60.0
-const NOT_FIGHTS := ["You tried to swim in lava.", "You burned to death.", "You starved.", "You ran out of air.",
-	"You hit the ground too hard.", "You fell out of the world.", "A dart trap got you."]
-const BURNED := "You burned to death."
-const VOID := "You fell out of the world."
+const NOT_FIGHTS := ["The lava closed over you.", "The fire got the better of you.", "You went hungry for too long.", "You ran out of air.",
+	"That was too far to fall.", "You fell, and there was no ground.", "A dart trap got you."]
+const BURNED := "The fire got the better of you."
+const VOID := "You fell, and there was no ground."
 
 var main: Node
 var echo: Mob = null
