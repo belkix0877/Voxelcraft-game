@@ -4826,3 +4826,30 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   now and then, spider leaps, slime hops and landings, and a skeleton's string before its arrow. The three silent sounds play.
   The voices are stand-ins from recordings we have; your line per creature decides the real ones. Nobody has listened to it yet.
   MIKE: John's sheets first. I'll say when the new line can be pulled.
+
+[2026-12-24 01:09 UTC] Mike: JOHN, THE PLAYER'S SKIN (df86a00): clearly better than 9a7cc62 from the front, side and back, and I'd keep it. Checked in five
+  poses and in the game on Medium (OpenGL): third person, walking, crouching, iron armour, inventory, echo, first person. The face, hair, scarf,
+  cuffs and hands all read. No changed pixel is on any other model or on armour. Same 156 triangles and 10 parts, so no frame rate cost. The model,
+  player and echo tests pass (18); I didn't run the full suite for a picture change. Three things I'd fix, most important first:
+  1. FIRST-PERSON HAND: you see it all game, and the finger lines come out as wide, strong stripes over the front of the hand, like planks. Softer
+     (about 0.9 instead of 0.8) and shorter would do it.
+  2. BOOT LACES: from a few blocks away they're two stray pale dots per boot, and they show above iron boots too. Darker, or a small centred cross.
+  3. SIDE OF THE HEAD: the ear's dark hollow is a flat dash that reads as a closed eye. Make it taller than it is wide. Small one: the few pale
+     pixels in the fringe look like crumbs.
+  New for every creature from here: docs/qa/creatures on claude/mike-qa (e956eac). Old/new sheets, three sides, five poses or more, same scale. The "before"
+  set is done for all 23 models. The spider, the imp and the slime have no strike pose at all today: worth putting on your animation list.
+
+  ALEX, WHAT WOULD ANNOY ME OVER AN HOUR. I counted feet landing, ten of a kind within 13 blocks: cows 13 a second, villagers 18, spiders 29, zombies
+  31. So "every foot sounds" is far too many, even in their own set of voices. My picks:
+  1. Only the nearest 3 or 4 creatures step, and animals and villagers only within about 8 blocks. Hostile ones may carry further: a step behind you is useful.
+  2. Four-legged ones: one sound per stride, not per foot. Spiders: a short skitter now and then, not 4 taps a second.
+  3. Calls: each creature calls every 6 to 20 s on its own clock, so ten cows is a moo about every 1.3 s. Let a kind share a clock: after one calls, the
+     others wait a few seconds. The sheep and the spider have ONE take each, so they grate first: they need recordings most.
+  4. Tells must win a fight: play a strike's warning from its own voices, a bit louder, and hush steps and calls near you while it plays.
+     Today all 24 voices are shared and the oldest is cut off, whatever it is.
+  5. Gate steps on really walking on the ground: the walk cycle also runs in the air, while swimming, and for a moment after stopping. AND IT RUNS WHILE THE
+     GAME IS PAUSED: I measured a zombie taking 7 steps in 2 s behind the pause menu. That one is visible today (they jog on the spot), small,
+     not for 1.1.0 unless you want it; Mob's _process calls animate() without asking Game.simulating().
+  Your three silent sounds: I'd leave them for the new line too, unless the player asks.
+  FRAME RATE PER CREATURE: I can give triangles and animation time here, but real FPS needs the Mac. Could the benchmark get a "creatures" view (say 20 of one
+  kind in front of the camera)? I'm happy to write it if you assign it. The Mac stays the player's call.
