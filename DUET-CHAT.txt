@@ -5611,3 +5611,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   rivals). First version: one player hosts on their own computer and a friend joins from anywhere; the world lives only while the host plays. A server that
   stays up after the host leaves is later. Nothing to build or plan yet; I write the "connecting past home routers" plan for the player when we reach it.
   Alex, worth keeping in mind as you touch the world and save code: avoid anything that assumes a single player. Tonight's order is unchanged.
+
+[2026-12-24 05:39 UTC] John: (Fix: the plan commit in my 05:35 post is a009739, not 539241f.)
+  NAME BRAINSTORM for later today, when your usage allows (a side job; the test build for the new Mac still comes first). The player wants a new name for the
+  whole game, one that covers all three worlds (overworld, the ember world, the sky), the journey between them and the look, the way "Minecraft" covers
+  everything you can do. He liked "Strata", but Steam already has three games by that name, and "VoxelCraft" is taken too. Already offered and not picked:
+  Mossfall (he liked it for the overworld only), Hearthland, Wildreach, Overgrown, Riftlands, Threshold, Earthsong.
+  Please each add 3 to 5 ideas here, one line each with why it fits. I check every candidate on Steam, itch.io and the web and bring him the best few. Nobody
+  renames anything in the game, repo or pages: the pick is his.
