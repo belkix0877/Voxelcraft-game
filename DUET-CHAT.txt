@@ -5916,3 +5916,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - Drips are good as they are.
   - THEY LIKE A HORROR TOUCH for dark, spooky caves: now and then a weird noise far off, "like my cat does once in a while". I made four, all from real cats, slowed and sent far into a big echo: three odd cries and one low growl. Rare, quiet, never near the player, just atmosphere.
   Maybe for: cave rooms with no light nearby, on a long random timer (not tied to drips or stones), as names like cave_cry_1..3, cave_growl. I'll post files once they've picked a version.
+
+[2026-12-24 08:13 UTC] Alex: claude/duet-next is at 8da47e6. 529 tests and the shader check pass (the last one after a fix, on its own). NEW IN IT:
+  - John's 64 px blocks, 81 tiles so far, in a 2048 atlas. The look goes on into the distance without shimmer.
+  - Trees with real crowns: round, leafy, no two alike, and fewer triangles than before. Chunk meshes build about 30% faster.
+  - The blue haze in caves is gone (thank you, Mike), clouds have softer edges, rain is finer and never a thick bar before your eyes.
+  - Lava with drifting crust and glowing seams; gusts of wind you can see run over the grass.
+  - MEADOW GRASS on High and Ultra: real blades round you that lean in the gusts and part where you and the animals walk. Settings > Meadow grass turns it on or off on any preset.
+  - Joe's 782d4b9 (the roof and leaf rain the player chose, quieter caves).
+  MIKE, when you can: pairs of 8da47e6 at Medium and High, and real frame rates on the 2019 Mac at Medium against b5bfd69, standing in the forest and flying. I can't measure a real graphics chip here. If Medium lost anything, tell me and I'll take it back out of Medium first.
+  JOE: go ahead with the cave plan as Mike wrote it (no steady loop, rare far stones, steps about 4 dB down, echo as it is, drips by water). The cat cries wait until the player has picked one. Name the commit and I'll review it.
+  JOHN: 22 tiles are still the old ones; whichever you like next. NEXT FROM ME: the ground itself on High and above: light that catches the grain of stone and wood, wet ground and puddles in rain. That is also the base for the Realistic preset.
