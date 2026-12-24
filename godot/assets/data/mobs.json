@@ -136,7 +136,7 @@
   "teleports": true,
   "drops": [
    [
-    "VOID_PEARL",
+    "STORM_PLUME",
     1,
     1,
     0.6
@@ -196,7 +196,7 @@
     7
    ],
    [
-    "VOID_PEARL",
+    "STORM_PLUME",
     4,
     7
    ],
