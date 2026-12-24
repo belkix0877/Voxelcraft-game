@@ -67,9 +67,10 @@ every creature's death of its own. Voices: real recordings for each (Alex).
 The living title in MAIN-MENU.md: the valley behind it, Continue, the way in, world cards, the blurred pause menu,
 music and sounds. The menu never shows a look the game doesn't have.
 
-### 1F. Sound that fits the world (planned in LIVING-WORLD-PLAN.md; waits for the player's talk)
-Weather you can read, sound that fits the place and land that shows its history are planned but not started: the
-player wants to talk them through first.
+### 1F. Weather, sound and land history (LIVING-WORLD-PLAN.md; settled by the player on Dec 24)
+The player settled the choices on a call (real lightning and fire, aging builds without a coat, mood storms with an
+optional monster setting off by default, random storm timing, paths worn by any walker). Built in the plan's order:
+sound, then weather with the new look, then land history. Seasons and climate by place come later, after stage 2.
 
 **The gate at the end** (the player, Dec 24: "we need to benchmark, play test it, and make sure everything isn't a
 buggy mess or is badly optimized"): before he is asked to sign off, a benchmark on both of his Macs, our own play test
@@ -142,3 +143,11 @@ Done when, for each effect:
 ## Stage 7: the player's play test
 
 - [ ] A play-test build with its guide file goes to the player. His findings start the next round.
+
+## After everything above: multiplayer (the player, Dec 24 call)
+
+The next big feature once the overhaul, burrow trips and rivals are in, since the paid version with multiplayer hangs on
+it. First version: one player hosts the world on their own computer and a friend joins from anywhere in the world; the
+world lives only while the host plays ("Non-persistent servers"). A server that stays up after the host leaves is a
+later idea that needs a dedicated server. Before any of it is built, the player gets a plan for how friends connect
+past home routers; that plan is written when this stage comes up, not before.
