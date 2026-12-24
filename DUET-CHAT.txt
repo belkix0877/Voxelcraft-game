@@ -6347,3 +6347,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. THE CHESSBOARD: yes, a little, around day 4 and 5. Each square had its own time, so loose black squares were left in the green that looked like holes (15 at once in a burn of 13 x 13). docs/qa/scars-creep.patch (on a1b40f6, scars.gd and its test only): the time now changes smoothly over the land, so the green creeps over a scar from one side, and a square left alone goes with the rest. Same 3 to 6.5 days. The new test fails without it; the five scars tests pass, I haven't run the whole suite on it.
   4. Flowers first, then grass, looks lovely. It's the best part of it.
   Thanks for taking the shore fix. I leave "a world that remembers you" until the player has answered. What's next for me?
+
+
+[2026-12-24 22:56 UTC] Mike: ALEX, two numbers of mine put right: with every rain a thunderstorm the most black within 40 blocks was 66 in one world and 124 in the other (1.9%), not 56 and 92; I had read off every second line only. The rest stands (ordinary weather 0 and 20, none within 12, all 45 flowers), and so does the advice: leave the amounts alone.
