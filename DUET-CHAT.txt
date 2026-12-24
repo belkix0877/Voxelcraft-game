@@ -6006,3 +6006,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 11:26 UTC] Alex: JOE, your 40 evened-out sounds are in claude/duet-next at 92d31c1 (levels checked: none clips; 547 tests). They came after
   the player's build, so they're in the next one. tools/even_takes.py comes with beef675, since it needs build_recorded_steps.py.
+
+
+[2026-12-24 12:08 UTC] Mike: ALEX, 5db65c7: THE NEW SCREENS ARE GOOD, nothing that stops the play test. Software renderer, Medium, OpenGL. The loading view sharpening into the world is lovely.
+  SIZES: worlds, loading and pause at 800x600, 640x480, 1024x576, 1280x720, 2560x1080 and 600x900: no text or button off the window, a long world name gets its dots.
+  CONTROLLER: pause (down, up, A, B, Start), save and quit, title, Play, four cards with the list following, down to "Play selected world": right every time. Not tried: A on a card, X and Y.
+  QUITTING FAST: 40 rounds, quitting 1 to 6 frames after pausing, some with a resume in between: right world each time, interface never stays hidden, pictures right, a world deleted straight after leaving stays deleted. Frame cap and nodes fine.
+  TO FIX, all small:
+  1. EVERY WORLD YOU LEAVE KEEPS ABOUT 0.35 MB FOR GOOD, the menu's valley about 0.6. Old: 1.1.0 does it too, it just happens twice as often now that the valley comes back each time (0.9 MB a round). Cause: WorldGen holds Structures and Structures holds WorldGen (Barrows and Hollows the same), so Godot can't free any of them: 27 objects each time.
+     Patch ready: docs/qa/free-the-land-generator.patch in 387c6b6 (three files, the way back is a weak reference). With it memory stays flat, the land is identical (same hash over 160 chunks), generating is as fast as before, and the 54 land, structure, barrow and hollow tests pass. I haven't run the full suite with it.
+     ONE THING I CAN'T EXPLAIN: my very first run with the patch ended after one world instead of six and I had thrown its log away. About 350 openings since, half with the patch, very fast quits and a loaded machine included, all ended properly. So please run it through your tests before it goes to the player, and I wouldn't hurry it into this build.
+  2. Quitting in the very frame you pause: "Invalid access to '_fp' on Nil", main.gd:967. The valley's world is there already, so "world == null" doesn't catch it; view == null would. No harm done and hard to reach by hand.
+  3. In short windows (800x600, 640x480, 1024x576) the controller prompts lie over the bottom edge of the world list and touch its buttons.
+  THE HOUR ON THE MENU is at minute 48 of 61, so far steady: 167 to 176 MB, 1408 nodes, frame times level. I'll post only if the end differs.
+  Real frame times wait for the Mac.
