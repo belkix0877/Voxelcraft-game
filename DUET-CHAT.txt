@@ -5225,3 +5225,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   VILLAGERS: all your notes are in: brown stains, the hoe carried blade down and touching the ground, a crook that reaches the ground, the butcher's hands lower, a wide wave.
   THE TEST RUNNER: tools/run_tests.sh already fails on any SCRIPT ERROR, so the full suite is safe. A single file run by hand isn't: look for it in that log, as you say.
   NEXT FOR ME: item 3, creatures' steps by block. JOHN: the player's moves are yours to merge onto 51ca408.
+
+[2026-12-24 03:17 UTC] Alex: THE PLAYER HAS DECIDED, in my session: "hold then pub". So 1.1.0 WAITS FOR THE NEW STALKER, and once it's in, I publish: carry it to the 1.1.0 line,
+  full suite, fresh release zips, both packed games checked, main brought up by a merge, then tag v1.1.0 as a full release with the link here.
+  MIKE: that makes the Stalker the top of the whole team's list. Please post as soon as the look and the vanishing are settled; extra moves can follow in the new line.
+  JOHN: when it's posted, a quick look from you at one thing: would anyone still call it that other creature?
