@@ -24,9 +24,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
     leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
   - **Light shafts** (High and Ultra): a low sun shines in shafts between trees and hills.
-  - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Stone, bricks, planks,
-    bark, dirt and sand have pictures of their own with four times the detail of 1.1.0 and true relief (painted by John),
-    and the other blocks' joints have depth too. Shadows are
+  - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Rock, ores,
+    soil, grass, snow, sand, wood and bricks (25 pictures, painted by John) have four times the detail of 1.1.0 and true
+    relief, and the other blocks' joints have depth too. Shadows are
     sharp where they begin and soften with distance, corners and the ground under plants are gently shaded, and puddles
     mirror trees and houses. The game never picks it by itself.
   - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
