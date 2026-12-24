@@ -193,6 +193,8 @@ func hand_turn() -> Quaternion:
 static func source_model(name: String) -> String:
 	if name == "player" and use_player_v2 and has_model("player_v2"):
 		return "player_v2"
+	if name != "player" and has_model(name + "_v2"):
+		return name + "_v2"          # (the web version keeps the first one)
 	return name
 
 func _init(name: String, hw := 0.3) -> void:
@@ -411,6 +413,36 @@ func _param(key: StringName, v: float, eps := 0.004) -> void:
 static func _wrap(a: float) -> float:
 	return wrapf(a, -PI, PI)
 
+## a villager's arm: x = how far the upper arm swings forward, y = how far the elbow bends, z = how far it opens to
+## the side. The farmer and shepherd carry a staff-long tool upright; the others let theirs hang. Working, the right
+## arm follows its trade's stroke (Villager.lift: 1 raised, 0 at the blow) and the left holds the piece or helps; talking,
+## the left hand goes along with the words.
+func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
+	var prof := model_name.trim_prefix("villager_").trim_suffix("_v2")
+	var staff := prof == "farmer" or prof == "shepherd"
+	var work: float = _f(m, "work")
+	var lift: float = _f(m, "lift")
+	var idle := sin(t * 1.7) * 0.03
+	var a: Vector3
+	var b: Vector3
+	if right:
+		a = Vector3(0.28 + sw * 0.12, 1.29 - sw * 0.12, 0.3 if prof == "farmer" else 0.12) if staff else Vector3(sw + idle, 0.3 + wk * 0.2, 0.06)
+		match prof:
+			"smith": b = Vector3(0.55 + lift * 1.0, 0.1 + lift * 1.5, -0.1)
+			"builder": b = Vector3(0.6 + lift * 0.8, 0.12 + lift * 1.35, -0.16)
+			"butcher": b = Vector3(0.5 + lift * 0.55, 1.25 - lift * 0.5, -0.3 + lift * 0.2)
+			"farmer": b = Vector3(0.25 + lift * 0.75, 0.5 + lift * 0.35, -0.1)
+			_: b = Vector3(0.28, 1.29, 0.12)          # the shepherd leans on the crook
+	else:
+		a = Vector3(-sw + idle, 0.14 + wk * 0.22, 0.06)
+		match prof:
+			"farmer": b = Vector3(0.6 + lift * 0.6, 0.55 + lift * 0.2, -0.55)      # the second hand on the hoe
+			"shepherd": b = Vector3(2.7, 0.25 + lift * 0.35, 0.15 + lift * 0.35)     # waving the flock in
+			_: b = Vector3(0.45, 1.05, -0.25)
+		var talk: float = _f(m, "talking")
+		a = a.lerp(Vector3(0.45 + sin(t * 2.3) * 0.16, 1.15 + sin(t * 3.1 + 0.8) * 0.28, 0.1 + sin(t * 1.9) * 0.12), talk)
+	return a.lerp(b, work)
+
 ## eases the render-side state toward what the mob is doing and poses the skeleton.
 ## m is a Mob (untyped to keep this file free of a cycle): reads yaw, hspeed, speed, dead, hurt, burn,
 ## sheared, size, vel_y, on_ground, chasing, look_at, looking, attack_anim, draw, sky, blk, kind.
@@ -559,6 +591,9 @@ func animate(m, dt: float) -> void:
 				else:
 					# four-legged animals nod with their stride
 					var nod := sin(phase * 2.0) * 0.06 * walk if (kind == "pig" or kind == "cow" or kind == "sheep") else 0.0
+					if kind == "villager":
+						# a nod to you; eyes on the work unless it's watching you
+						nod = sin(_f(m, "nod") * TAU) * 0.24 + (0.0 if bool(m.looking) else _f(m, "work") * 0.32)
 					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + nod + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
 			"armL", "armR":
 				var right := tag == "armR"
@@ -618,6 +653,9 @@ func animate(m, dt: float) -> void:
 						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
 						var up := Quaternion(Vector3.UP, 0.12 if right else -0.45) * Quaternion(Vector3.RIGHT, -PI * 0.5 - ap)
 						q = q.slerp(up, clampf(aim, 0.0, 1.0))
+				elif kind == "villager":
+					var vp := _villager_arm(m, right, sw, walk)
+					q = Quaternion(Vector3.RIGHT, -vp.x) * Quaternion(Vector3.BACK, side * vp.z)
 				elif kind == "imp":
 					# both claws thrust forward and out for the swipe
 					q = Quaternion(Vector3.RIGHT, -sw * side * 0.3 + sin(t * 1.7) * 0.03 - strike * 1.5) * Quaternion(Vector3.BACK, side * (0.05 + strike * 0.25))
@@ -640,6 +678,11 @@ func animate(m, dt: float) -> void:
 				# the player's elbows (v2): a little bent standing, more as the arms swing, well bent to hold something
 				# forward; the arm straightens into a blow and lies straight along a raised gun or drawn bow
 				var right_e := tag == "foreR"
+				if kind == "villager":
+					q = Quaternion(Vector3.RIGHT, -_villager_arm(m, right_e, sw, walk).y)
+					skel.set_bone_pose_rotation(i, q)
+					skel.set_bone_pose_position(i, pose_origin(i, off))
+					continue
 				var bend := 0.12 + walk * 0.22 + sin(t * 1.7 + 1.0) * 0.02
 				if right_e and m.get("holding") == true:
 					bend = 0.42 + walk * 0.08
@@ -648,6 +691,15 @@ func animate(m, dt: float) -> void:
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				q = Quaternion(Vector3.RIGHT, -bend)
+			"prop":
+				# a villager's tool: the farmer turns the hoe down to the soil
+				if kind == "villager" and model_name.begins_with("villager_farmer"):
+					q = Quaternion(Vector3.RIGHT, _f(m, "work") * 1.95)
+			"piece":
+				# what the left hand holds, only while it works
+				skel.set_bone_pose_scale(i, Vector3.ONE if _f(m, "work") > 0.35 else Vector3(0.001, 0.001, 0.001))
+				if not model_name.begins_with("villager_butcher"):
+					q = Quaternion(Vector3.RIGHT, 1.5) * Quaternion(Vector3.UP, -1.0)   # laid level across the front, under the blow
 			"shinL", "shinR":
 				# the player's knees (v2): each bends as its leg swings forward (lifting the foot), stays nearly
 				# straight while it carries you, and both tuck up in the air

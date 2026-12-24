@@ -136,13 +136,10 @@ func do_trade(i: int, all := false) -> int:
 	if n > 0:
 		Events.emit_event("villager_trade", {"count": n})
 		Events.emit_event("sfx", {"name": "pop"})
-		var at = null
 		if villager != null and is_instance_valid(villager):
-			at = villager.body.pos + Vector3(0, 1.5, 0)
-		var d := {"name": "villager", "vol": 0.6}
-		if at != null:
-			d.pos = at
-		Events.emit_event("sfx", d)
+			villager.thank()          # a nod and a word
+		else:
+			Events.emit_event("sfx", {"name": "villager", "vol": 0.6})
 		inv.changed()
 	else:
 		Events.emit_event("sfx", {"name": "click", "vol": 0.4, "pitch": 0.7})
