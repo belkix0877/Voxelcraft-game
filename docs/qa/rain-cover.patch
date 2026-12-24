@@ -1,0 +1,60 @@
+diff --git a/godot/tests/test_rain_cover.gd b/godot/tests/test_rain_cover.gd
+index 1697b1d..0c021d4 100644
+--- a/godot/tests/test_rain_cover.gd
++++ b/godot/tests/test_rain_cover.gd
+@@ -45,6 +45,16 @@ func test_it_never_rains_in_a_room() -> String:
+ 	if leafy.top(O.x, O.z) != O.y: return "leaves keep the rain out"
+ 	return ""
+ 
++## high on a mountain or flying, where the look upwards would leave the world at the top
++func test_it_works_up_high() -> String:
++	_hut(Blocks.PLANKS)
++	for y in [104, 126, 140]:
++		var c := RainCover.new()
++		c.update(world, Vector3(O.x + 0.5, y, O.z + 0.5), RainCover.N)
++		if c.at.w < 1.0: return "no picture of the roofs from %d up" % y
++		if y == 104 and c.top(O.x, O.z) != O.y + 5: return "from %d up the roof stands at %.0f" % [y, c.top(O.x, O.z) - O.y]
++	return ""
++
+ func test_deep_down_there_is_no_weather() -> String:
+ 	var c := RainCover.new()
+ 	c.update(world, Vector3(8.5, 20.0, 8.5), RainCover.N)
+diff --git a/godot/world/rain_cover.gd b/godot/world/rain_cover.gd
+index 1313d64..4d2753c 100644
+--- a/godot/world/rain_cover.gd
++++ b/godot/world/rain_cover.gd
+@@ -3,10 +3,10 @@ extends RefCounted
+ ## What shelters the land about you: how high the topmost roof, ground or water stands in every column near the player, as a
+ ## little picture the drops' shader looks into (world/rain.gdshader). So rain, snow and dust fall outside and are seen from
+ ## indoors, through any door or window, and never fall in a room. Leaves don't count: they drip.
+-## It is redrawn a row at a time, a whole one in under a second.
++## It is redrawn a row at a time (two at 30 frames a second), a whole one in under a second.
+ 
+ const N := 44                            # columns each way
+-const ROWS := 1                          # a frame
++const ROWS := 1                          # a frame, at 60 a second
+ const UP := 24                           # how far above your eyes a roof is looked for
+ const DOWN := 18
+ const NEAR := 12                         # blocks: open ground this close is what you'd see through a window
+@@ -42,7 +42,7 @@ func _show() -> void:
+ func _scan(world: VoxelWorld, row: int) -> void:
+ 	var z := _corner.y + row
+ 	var cz := floori(z / 16.0)
+-	var from := clampi(floori(_eye.y) + UP, 1, 254)
++	var from := clampi(floori(_eye.y) + UP, 1, Blocks.CH - 1)
+ 	var to := maxi(floori(_eye.y) - DOWN, 0)
+ 	var solid := Blocks.solid
+ 	var wave := Blocks.wave
+diff --git a/godot/world/weather.gd b/godot/world/weather.gd
+index eb7bc8a..c4d7e8a 100644
+--- a/godot/world/weather.gd
++++ b/godot/world/weather.gd
+@@ -307,7 +307,7 @@ func update(dt: float, simulating: bool) -> void:
+ 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
+ 	# what falls is seen wherever open land is near, from under a roof too: the drops know what's sheltered
+ 	if overworld and (rain > 0.02 or storm.target > 0.0 or dust > 0.0 or white > 0.0):
+-		cover.update(world, eye)
++		cover.update(world, eye, clampi(roundi(dt * 60.0), 1, 4))
+ 		for p: CPUParticles3D in [_rain_fx, _snow_fx, _drift_fx]:
+ 			var m := p.mesh.surface_get_material(0) as ShaderMaterial
+ 			m.set_shader_parameter("cover", cover.texture)
