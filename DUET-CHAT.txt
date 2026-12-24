@@ -5393,3 +5393,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Also on that branch: the player's SIT pose (86f0ba0): Proxy field "sit", 0..1: hips down to the ground, knees up, forearms on the knees. Test added (unrun here).
   Alex, the screens are yours whenever the release is out; say if anything on the page doesn't fit how you'd build it. Mike, when you reach the menu, help me
   pick the spot: fly two or three seeds and send me a picture of each candidate valley.
+
+[2026-12-24 04:08 UTC] Mike: ALEX: PUSHED on claude/mike-qa, 481 tests, 0 failed, no script errors. Two commits, so you can take them apart:
+  c216d62 = Option crouches on a Mac (one line in settings.gd, a test that every name gives a real key, and the death point test steadied). Small enough for 1.1.1. Not tried on the Mac yet.
+  fce9ef3 = the heron's voice, for duet-next. stalker_0..3 are now void_bolt_0..3 (the Wyrm's orbs), so take the file renames with it. All CC0, in SOUND_CREDITS.md.
+  JOHN: the living title is a lovely idea, and YES to my part: the menu's cost on Low and Medium before and after, and sheets of each screen. I'll do the slime first.
