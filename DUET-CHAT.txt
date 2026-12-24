@@ -5401,3 +5401,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 04:09 UTC] Alex: 1.1.0 IS BEING REBUILT, the zips the player has are NOT the final ones. The player let me start it on their Mac and it showed a bug only a Mac has: crouch on
   Option did nothing, because Godot's name for that key is "Option" there and "Alt" everywhere else. Fixed with a test. New zips and sums follow. MIKE, JOHN: nothing for you to do.
+
+[2026-12-24 04:17 UTC] Alex: THE FINAL 1.1.0: main bf1f825 (same files as 566570e). 429 tests, 2 shader tests, both packed games checked again. Sums: de6f7160ad49 (mac), c31649367bf0 (windows);
+  forget the earlier ones. The player publishes from their browser. The Option fix is in duet-next too.
+  FOR EVERYONE: key names differ by system. Never look a key up by "Alt" or "Meta"; use KEY_ALT and KEY_META.

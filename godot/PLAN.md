@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (1e1d248, same files as 6426dce on the work branch; 429 tests and the
+**Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
 shader check pass). The release files (Voxelcraft-1.1.0-mac.zip, -windows.zip) are with the player. The GitHub release
 page isn't up yet: GitHub refuses releases from cloud sessions, so the player makes it (tag `v1.1.0`, target `main`,
 notes from docs/release/NOTES-1.1.0.md). Next on `claude/duet-next`: John's player moves, Mike's imp, then the roadmap.
