@@ -109,12 +109,27 @@ history with the world that remembers you.
 new block art; Mike finds and credits recordings, measures the cost and checks every step with before-and-after
 pictures and his sound recorder.
 
-## Choices for Ron
+## Ron's decisions (call, Dec 24, 11:25 PM to 11:33 PM his time)
 
-1. **Order:** sound, weather, land (my pick), or another order.
-2. **Lightning:** only flashes and scorch marks (my pick), or it can set tall trees on fire, which then grow back.
-3. **Aging builds:** on, slow, with a clear coat to stop it (my pick); only on ruins and natural stone; or off.
-4. **Paths:** worn by you and by villagers (my pick); villagers only; or off.
-5. **Storm warning:** about 2 to 3 minutes of build-up (my pick), or shorter for more surprise.
-6. **Danger in storms:** mood only, no extra monsters (my pick), or storms bring a little more danger.
-7. **Seasons:** a big feature of its own; leave for after this (my pick), or plan it now too.
+These replace the choices that were here. Spoken on a call, so a word may have been misheard.
+
+1. **Lightning acts like real lightning.** "It should strike anything and catch anything that's flammable on fire." Wood
+   plank roofs have "a 50-50 chance of it catching on fire"; "if it's raining, it would just go out after like 5 seconds
+   and not even cause any harm"; a struck tree's "leaves would burn until it's just a tree itself left" (the trunk stays).
+2. **Builds age, and there is no clear coat.** Growth comes off by right-clicking it with any shovel. With the game's day
+   of 20 minutes (it is 1200 seconds in main.gd): about 20 in-game days before a little vegetation shows on stone,
+   about 40 before it starts on anything else, then "slowly over time, it would slowly creep up the house."
+3. **Storms are mood by default.** "You really wanna feel ... being inside your house. All safe and warm while it's raining
+   and it's storming outside": the rain muffled and beating on the roof with thunder outside, and the rain crisp when you
+   step out. A setting, off by default, turns on more monsters during thunderstorms.
+4. **Storm timing is random.** The build-up: light rain that turns into a storm 10 seconds later, or over about a minute,
+   or as long as 3 minutes. A thunderstorm lasts 2 minutes, 5 minutes, or as long as a whole in-game day (20 minutes).
+5. **Paths wear in** from you or any creature: "at least more than 10 times" along the same way before "a slight
+   indentation into the grass", and with use the path slowly widens onto the block to the left or right. Unused, grass
+   grows back.
+6. **Seasons: yes, later,** after everything already planned: "every month in game is about 10 days and there's about 6
+   months", with seasons and weather that differ by biome and place in the world. The weather design stays open to it;
+   nothing is built for it now. How place affects it is still being asked.
+
+Order: not changed on the call, so the plan's own order stands: sound, then weather with the new look, then land history
+(with the world that remembers you). The test build for his new Mac and the new look come first.
