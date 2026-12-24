@@ -200,7 +200,13 @@ func update(dt: float, simulating: bool) -> void:
 func visible_rain() -> float:
 	return rain if overworld else 0.0
 
+var _scape: Soundscape
+
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
+	if _scape == null:
+		_scape = Soundscape.new()
+		_scape.setup(world, player)
+		add_child(_scape)
 	var outdoor := clampf((sky - 6.0) / 9.0, 0.0, 1.0)
 	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
 	var lava := 0
@@ -217,4 +223,5 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 					water += 1     # flowing water babbles; still lakes are quiet
 	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
-		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y}
+		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
+		"space": _scape.space()}

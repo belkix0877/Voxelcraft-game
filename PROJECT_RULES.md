@@ -65,7 +65,7 @@
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
 | `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
 | `biome_entered` | main (once a second, Overworld) | UI (the name near the top) | `{name, biome}` |
-| `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?}` |
+| `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?}` / `{outdoor, depth, rain, wild, lava, water, underwater, daylight, height, space: {open, size, hard}}` |
 | `vfx_burst` | interaction, weapons | `entities/chips.gd` | position, tile, count |
 | `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |
 | `input_device_changed` / `pad_connection` | pad | UI | `{pad, family}` / `{device, connected, name}` |
@@ -75,7 +75,7 @@
 |---|---|
 | `autoload/` | `events` (bus), `game` (state machine, world list), `settings` (settings, presets, key and pad bindings, graphics API), `data` (game data), `audio`, `pad` (controller); also `perf.gd`, the static `Perf` frame-time breakdown for F3 (a class, not an autoload) |
 | `main.gd` | Builds and tears down a world: creates every system, sky, sun, fog, saves, settings, dynamic resolution |
-| `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves, dimensions and portals, weather, navigation (waypoints, map tiles, map colours), shaders |
+| `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves, dimensions and portals, weather, the space around you (`soundscape.gd`: what the echo is made from), navigation (waypoints, map tiles, map colours), shaders |
 | `player/` | The player body and camera, survival (health, hunger, breath, armor), interaction (dig, place, use), weapons (bow, guns), the first/third-person view |
 | `items/` | Items and tools, inventory, crafting and smelting, guns |
 | `entities/` | Mobs and their models, AI states, spawning, bosses, villagers, dropped items, arrows and projectiles, particles |
