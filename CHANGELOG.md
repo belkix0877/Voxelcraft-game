@@ -24,6 +24,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
     leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
   - **Light shafts** (High and Ultra): a low sun shines in shafts between trees and hills.
+  - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Stones and joints have real depth, shadows are
+    sharp where they begin and soften with distance, corners and the ground under plants are gently shaded, and puddles
+    mirror trees and houses. The game never picks it by itself.
   - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.

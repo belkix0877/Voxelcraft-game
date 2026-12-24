@@ -295,8 +295,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 			Settings.apply_preset(name_v)
 		refresh()
 	preset_opt = _option(p, "preset", "Quality preset",
-		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["custom", "Custom"]],
-		on_preset, "Sets view distance, shadows and effects together")
+		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["realistic", "Realistic"], ["custom", "Custom"]],
+		on_preset, "Sets view distance, shadows and effects together. Realistic is for strong graphics cards only")
 	api_opt = OptionButton.new()
 	api_opt.name = "graphics_api"
 	api_opt.custom_minimum_size = Vector2(CONTROL_W, 42)
@@ -338,22 +338,17 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_section(p, "Lighting & effects")
 	_option(p, "lighting", "Light and colour", [["natural", "Natural"], ["classic", "Classic"]], Callable(),
 		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is how 1.1.0 looked")
-	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
+	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"], ["real", "Realistic"]])
 	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
 		"Softer shadow edges cost a little on weaker graphics")
-	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
-	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
-		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
-		ao.disabled = true
-	else:
-		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
+	_check(p, "ssao", "Contact shading", "Corners and the ground under plants and trees get a soft shade. For stronger graphics")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
 	_check(p, "light_shafts", "Light shafts", "The sun shines in shafts between trees and hills. For stronger graphics")
 	_check(p, "fog", "Fog")
 	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
-	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"]], Callable(),
-		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Needs shadows")
+	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"], ["real", "Realistic"]], Callable(),
+		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Realistic: stones and joints have real depth. Needs shadows")
 	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
 		"Blades of grass on the ground round you that bend in the wind and under your feet. For stronger graphics")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),

@@ -8,6 +8,47 @@ float grain(vec2 cell, vec2 local, float lod) {
 	return sqrt(dot(textureLod(atlas_smooth, (cell + 0.25 + fract(local) * 0.5) / 16.0, lod).rgb, vec3(0.30, 0.55, 0.15)));
 }
 
+#ifdef DEEP
+// Realistic only: the texture has real depth. The line of sight goes on into the block until it meets the grain, so
+// stones stand out, joints lie deep, and they shift against each other as you walk past. Returns the shifted UV.
+// deep: how far down the cracks go, in blocks
+vec2 sunk(vec2 enc, vec3 n, vec3 at, vec3 eye, float deep) {
+	vec2 cell = floor(enc / 256.0);
+	vec2 local = enc - cell * 256.0 - 64.0;
+	vec3 px = dFdx(at);
+	vec3 py = dFdy(at);
+	vec2 lx = dFdx(local);
+	vec2 ly = dFdy(local);
+	if (deep <= 0.001) return enc;
+	vec3 a = cross(py, n);
+	vec3 b = cross(n, px);
+	float way = sign(dot(px, a));
+	vec3 along = normalize((a * lx.x + b * ly.x) * way + vec3(1e-7));
+	vec3 down = normalize((a * lx.y + b * ly.y) * way + vec3(1e-7));
+	float lod = clamp(log2(max(length(lx), length(ly)) * 64.0), 0.0, 4.0);
+	float mean = grain(cell, vec2(0.5), 5.0);
+	vec2 slide = vec2(dot(eye, along), dot(eye, down)) / max(dot(eye, n), 0.25) * deep;
+	const int LAYERS = 14;
+	float was = 0.0;
+	vec2 p = local;
+	for (int i = 1; i <= LAYERS; i++) {
+		float k = float(i) / float(LAYERS);
+		vec2 q = local - slide * k;
+		// how deep the surface lies here: 0 the highest grain .. 1 the bottom of a crack
+		float d = clamp(0.40 - (grain(cell, q, lod) - mean) * 2.4, 0.0, 1.0);
+		if (d <= k) {
+			// between the last two looks
+			float over = k - d;
+			p = mix(q, p, over / max(over + was, 1e-4));
+			break;
+		}
+		was = d - k;
+		p = q;
+	}
+	return cell * 256.0 + 64.0 + p;
+}
+#endif
+
 // the surface's own direction with the grain in it. n: the face's, in the world · hollow: below 1 in the cracks
 vec3 rough_normal(vec2 enc, vec3 n, vec3 at, float strength, out float hollow) {
 	hollow = 1.0;

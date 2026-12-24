@@ -9,7 +9,7 @@ extends RefCounted
 
 const PROCESSORS := ["vertex", "fragment", "light", "start", "process", "sky", "fog"]
 ## shaders the game only uses on Forward+ (Vulkan, DirectX 12, Metal); on OpenGL their result is only printed
-const FORWARD_PLUS_ONLY := ["res://world/water_ssr.gdshader"]
+const FORWARD_PLUS_ONLY := ["res://world/water_ssr.gdshader", "res://world/puddle_mirror.gdshader"]
 
 var tree: SceneTree
 

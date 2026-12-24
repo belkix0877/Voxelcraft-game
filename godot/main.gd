@@ -38,6 +38,7 @@ var traps: Traps = null              # pressure plates, dart walls and crumbling
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
+var contact: ContactShade = null      # corners and the foot of things a little darker (Settings "ssao")
 var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
 var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
@@ -108,7 +109,7 @@ func _start_world(info: Dictionary) -> void:
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	world.set_lite(Settings.get_value("shadows") == "off")
-	world.rich = Settings.get_value("surfaces") == "rich"
+	world.surfaces = String(Settings.get_value("surfaces"))
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
 	world.texture_filter = String(Settings.get_value("texture_filter"))
@@ -122,6 +123,9 @@ func _start_world(info: Dictionary) -> void:
 	add_child(far)
 	far.setup(world)
 	far.set_mode(String(Settings.get_value("far_terrain")))
+	contact = ContactShade.new()
+	contact.visible = bool(Settings.get_value("ssao"))
+	add_child(contact)
 	shafts = LightShafts.new()
 	shafts.on = bool(Settings.get_value("light_shafts"))
 	add_child(shafts)
@@ -275,11 +279,11 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
-	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -557,6 +561,7 @@ func _update_sky(dt := 0.0) -> void:
 	# the ground gets wet within half a minute of rain and dries over two
 	var pouring := rain > 0.35 and not weather.snowing()
 	_wet = float(pouring) if _wet < 0.0 else move_toward(_wet, float(pouring), dt / (25.0 if pouring else 120.0))
+	world.set_wet(_wet if natural and over else 0.0)
 	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, rain if natural and over else 0.0,
 		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
@@ -713,12 +718,14 @@ static func shadow_blur(softness: String) -> float:
 
 static func shadow_filter_quality(softness: String, compat: bool) -> int:
 	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", RenderingServer.SHADOW_QUALITY_SOFT_LOW))
+	if softness == "real" and not compat:
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 	if softness == "soft" and not compat:
 		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	return base
 
 static func shadow_distance(shadows: String) -> float:
-	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
+	return {"low": 48.0, "high": 96.0, "ultra": 160.0, "real": 160.0}.get(shadows, 64.0)
 
 ## 8e: the frame cap in effect: the player's cap (0 = none), or with the battery saver 30 (or the player's
 ## lower cap) and 15 while the window isn't focused. Only frames are capped: the 60 Hz world tick, audio and
@@ -773,19 +780,21 @@ func _apply_setting(key: String) -> void:
 				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
 				RenderingServer.global_shader_parameter_set("sun_additive", Settings.opengl_srgb and v != "off")
 				sun.directional_shadow_max_distance = shadow_distance(String(v))
+				# Realistic: a shadow is sharp where it begins and softens with distance, as the sun is a disc (Forward+)
+				sun.light_angular_distance = 0.6 if v == "real" else 0.0
+				RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality("real" if v == "real" else String(Settings.get_value("shadow_softness")), Settings.opengl_srgb))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192}.get(v, 2048), true)
+				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192, "real": 8192}.get(v, 2048), true)
 			if world:
 				world.set_lite(v == "off")
 				world.set_lite_beyond(lite_ring(String(v)))
 			if mobs:
 				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
-			# Off in every preset: our shaders light themselves (ambient_light_disabled) and smooth lighting already
-			# bakes corner AO into the blocks, so Godot's SSAO changed nothing you could see, even with light_affect
-			# (Mike's on/off captures, Dec 22). It stays a setting, but presets don't spend the pass on it.
-			if env: env.environment.ssao_enabled = bool(v)
+			# (Godot's own SSAO changed nothing you could see: our shaders light themselves, ambient_light_disabled.
+			# Since 1.2.0 the setting is our own pass, world/contact_shade.gd.)
+			if contact: contact.visible = bool(v)
 		"glow":
 			if env:
 				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was
@@ -808,7 +817,7 @@ func _apply_setting(key: String) -> void:
 			if sharpen: sharpen.set_look(String(v))
 		"shadow_softness":
 			if sun: sun.shadow_blur = shadow_blur(String(v))
-			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality(String(v), Settings.opengl_srgb))
+			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality("real" if Settings.get_value("shadows") == "real" else String(v), Settings.opengl_srgb))
 		"render_scale", "hidpi_3d", "dynamic_resolution":
 			if key == "dynamic_resolution" and not v:
 				_dyn_scale = 1.0
@@ -824,7 +833,7 @@ func _apply_setting(key: String) -> void:
 		"light_shafts":
 			if shafts: shafts.on = bool(v)
 		"surfaces":
-			if world: world.set_rich(v == "rich")
+			if world: world.set_surfaces(String(v))
 		"meadow":
 			if meadow != null:
 				meadow.set_mode(String(Settings.get_value("meadow")))

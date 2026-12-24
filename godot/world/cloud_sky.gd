@@ -10,7 +10,7 @@ const THICK := 62.0
 const WIND := Vector2(2.6, 0.7)                  # blocks a second
 
 ## look-ups along each ray for a preset's shadow setting: the same machines that draw better shadows draw rounder clouds
-const STEPS := {"off": 3, "low": 4, "high": 9, "ultra": 14}
+const STEPS := {"off": 3, "low": 4, "high": 9, "ultra": 14, "real": 18}
 
 static func steps() -> int:
 	return int(STEPS.get(String(Settings.get_value("shadows")), 4))

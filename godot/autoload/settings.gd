@@ -9,7 +9,7 @@ const DEFAULTS := {
 	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
-	"surfaces": "flat",  # flat | rich: grain, wet shine and puddles on the ground near you (world/rich.gdshaderinc)
+	"surfaces": "flat",  # flat | rich | real: grain, wet shine and puddles on the ground near you (world.set_surfaces)
 	"light_shafts": false,  # shafts of sun between the trees (world/shafts.gd)
 	"meadow": "off",  # off | near | far: blades of grass round you (world/meadow.gd)
 	"settings_version": 3,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
@@ -46,6 +46,8 @@ const PRESETS := {
 	"medium": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
 	"high": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "near", "far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
 	"ultra": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "far", "far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	# above Ultra, for strong graphics only: never picked by itself, only by the player
+	"realistic": {"light_shafts": true, "surfaces": "real", "water_quality": "mirror", "meadow": "far", "far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "real", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
 }
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [

@@ -10,7 +10,7 @@ func setup(t: SceneTree) -> void:
 func test_only_strong_presets_have_it() -> String:
 	for p in Settings.PRESETS:
 		var strong: bool = not p in ["low", "medium"]
-		if (Settings.PRESETS[p].surfaces == "rich") != strong: return "%s has %s ground" % [p, Settings.PRESETS[p].surfaces]
+		if (Settings.PRESETS[p].surfaces != "flat") != strong: return "%s has %s ground" % [p, Settings.PRESETS[p].surfaces]
 		if bool(Settings.PRESETS[p].light_shafts) != strong: return "%s: light shafts %s" % [p, Settings.PRESETS[p].light_shafts]
 	if Settings.DEFAULTS.surfaces != "flat" or Settings.DEFAULTS.light_shafts: return "on by default"
 	return ""
@@ -19,7 +19,7 @@ func test_the_ground_swaps_its_shader() -> String:
 	const PLAIN := "res://world/terrain.gdshader"
 	const LITE := "res://world/terrain_lite.gdshader"
 	var w := VoxelWorld.new(1)
-	w.rich = true
+	w.surfaces = "rich"
 	tree.root.add_child(w)
 	var m := w._materials[0] as ShaderMaterial
 	var err := ""
@@ -30,7 +30,15 @@ func test_the_ground_swaps_its_shader() -> String:
 		if m.shader.resource_path != LITE: err = "shadows off: the ground uses %s" % m.shader.resource_path
 		w.set_lite(false)
 		if m.shader.resource_path != VoxelWorld.RICH_SHADER: err = "shadows on again: %s" % m.shader.resource_path
-		w.set_rich(false)
+		w.set_surfaces("real")
+		if m.shader.resource_path != VoxelWorld.REAL_SHADER: err = "Realistic: %s" % m.shader.resource_path
+		w.set_wet(1.0)
+		if m.next_pass == null: err = "no mirror in Realistic's puddles"
+		w.set_wet(0.0)
+		if m.next_pass != null: err = "dry, and the ground is still drawn twice"
+		w.set_wet(1.0)
+		w.set_surfaces("flat")
+		if m.next_pass != null: err = "plain ground is drawn twice"
 		if m.shader.resource_path != PLAIN: err = "switched off: %s" % m.shader.resource_path
 	w.free()
 	return err

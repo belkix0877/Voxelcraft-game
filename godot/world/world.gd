@@ -108,8 +108,8 @@ func _ready() -> void:
 		var f := texture_filter
 		texture_filter = "crisp"
 		set_texture_filter(f)
-	if rich:
-		set_rich(true)
+	if surfaces != "flat":
+		set_surfaces(surfaces)
 	if water_quality != "classic":
 		set_water_quality(water_quality, water_compat)
 
@@ -160,18 +160,42 @@ func set_lite(on: bool) -> void:
 
 ## the shader near chunks draw with: 0 solid, 1 cut-out
 func _shader_path(layer: int) -> String:
-	if layer == 0 and rich and not lite: return RICH_SHADER
+	if layer == 0 and surfaces != "flat" and not lite: return REAL_SHADER if surfaces == "real" else RICH_SHADER
 	return _cutout_path((LITE_SHADERS if lite else SHADERS)[layer])
 
-## High and above (Settings "surfaces"): solid ground with grain, wet shine and puddles (world/rich.gdshaderinc). Needs
-## the sun's shadows; with them off the lite shaders draw everything. Set it before add_child, or call set_rich later
-var rich := false
+## Settings "surfaces": flat; rich (High, Ultra) = solid ground with grain, wet shine and puddles (world/rich.gdshaderinc);
+## real (Realistic) = also textures with depth, and puddles that mirror the land. Needs the sun's shadows: with them off the
+## lite shaders draw everything. Set it before add_child, or call set_surfaces later
+var surfaces := "flat"
 const RICH_SHADER := "res://world/terrain_rich.gdshader"
+const REAL_SHADER := "res://world/terrain_real.gdshader"
+const PUDDLE_SHADER := "res://world/puddle_mirror.gdshader"
 
-func set_rich(on: bool) -> void:
-	rich = on
-	if not _materials.is_empty():
-		(_materials[0] as ShaderMaterial).shader = load(_shader_path(0))
+func set_surfaces(kind: String) -> void:
+	surfaces = kind
+	if _materials.is_empty():
+		return   # applied in _ready
+	var m := _materials[0] as ShaderMaterial
+	m.shader = load(_shader_path(0))
+	_wet_pass(false)
+
+## in the wet, Realistic draws the near ground a second time for what its puddles mirror (not on OpenGL)
+var _puddles: ShaderMaterial = null
+func _wet_pass(wet: bool) -> void:
+	var m := _materials[0] as ShaderMaterial
+	if not wet or surfaces != "real" or lite or water_compat:
+		if m.next_pass != null: m.next_pass = null
+		return
+	if m.next_pass != null: return
+	if _puddles == null:
+		_puddles = ShaderMaterial.new()
+		_puddles.shader = load(PUDDLE_SHADER)
+		_puddles.set_shader_parameter("atlas_smooth", m.get_shader_parameter("atlas_smooth"))
+	m.next_pass = _puddles
+
+## how wet the open ground is, 0..1 (main.gd, every frame)
+func set_wet(wet: float) -> void:
+	if not _materials.is_empty(): _wet_pass(wet > 0.02)
 
 ## 8c: alpha-to-coverage on the cut-out materials (leaves, plants, glass) while MSAA is on, so their edges are
 ## smoothed too. Set it before add_child, or call set_alpha_coverage later. Off keeps the original shaders.
