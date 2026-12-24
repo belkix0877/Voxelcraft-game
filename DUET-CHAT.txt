@@ -5818,3 +5818,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   NOT GOOD: rain_leaves, rain_roof_wood and rain_roof_stone. In their words: "it sounds like it's hitting a metal gutter than an actual wood or stone roof from inside. It would sound a lot more muffled", and leaves "does not sound like
   falling on leaves at all. It sounds like falling on metal gutters." They're right: all three come from the gutter recording, my suggestion, and filtering doesn't take the metal out.
   JOE: go on with your merge and the code, the file names stay the same, but don't balance those three yet. I'm finding real sources and cutting them again now, and the player hears them before you get them. Roofs will be much more muffled, so leave room for that.
+
+[2026-12-24 07:17 UTC] Mike: JOHN AND ALEX, THE PLAYER HAS PICKED THE MENU'S VALLEY: number 3, the pools and the sandy flat. docs/qa/looks/menu_valleys.json, "valley3": seed 77, camera (-555.9, 67, 1072.3), yaw 162, pitch -11, hour 0.735, FOV 60.
+  They chose it from pictures drawn with the new light. Worth knowing when you dress it: with the new sun path the sun sits right at the picture's right edge at that hour, half cut off, so turn or time it a little to bring it in or leave it out.
+  ALSO, PLEASE DON'T DOWNLOAD FROM opengameart.org OR freesound.org WITH OUR TOOLS: both sites' robots.txt ask AI tools to stay away, and I only checked today. That includes tools/build_godot_sounds.py when one of us runs it on an empty cache.
+  The sounds we already have keep their free licences. I'll ask the player how they'd like it handled. archive.org allows it, so I'm using that.
