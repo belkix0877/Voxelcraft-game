@@ -19,6 +19,7 @@ var _saved_info := {}
 
 func setup(t: SceneTree) -> void:
 	tree = t
+	Dims.register_mobs()
 	_saved_info = Game.world_info
 	Game.world_info = {"rules": {"difficulty": "normal", "keep_inventory": false}, "mode": "survival"}
 	world = VoxelWorld.new(4242)
@@ -179,6 +180,24 @@ func test_slimes_slap() -> String:
 	for m in mm.mobs: m.walking = true
 	var n := mm.mobs.filter(func(m): return mm.is_stepper(m, 2)).size()
 	return "" if n == 2 else "%d slimes heard at once" % n
+
+func test_the_tyrant_warns_before_his_fire() -> String:
+	_reset(0.0)
+	var t := mm.spawn("tyrant", _at(0, 8) + Vector3(0, 3, 0))
+	if t == null: return "no Tyrant"
+	var at := []          # [seconds, is it the warning]
+	for i in 480:
+		var n := heard.size()
+		_run(DT)
+		for d in heard.slice(n):
+			if d.name == "fireball": at.append([i * DT, d.has("tell")])
+	if at.size() < 4: return "%d fire sounds in 8 s" % at.size()
+	for i in range(1, at.size()):
+		if at[i][1]: continue
+		if not at[i - 1][1]: return "a fireball without a rumble before it"
+		var gap: float = at[i][0] - at[i - 1][0]
+		if gap < 0.3 or gap > 0.8: return "the rumble comes %.2f s before the fireball" % gap
+	return ""
 
 func test_loud_fights_dont_crackle() -> String:
 	for i in AudioServer.get_bus_effect_count(0):

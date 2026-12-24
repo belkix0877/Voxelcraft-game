@@ -1,63 +1,22 @@
-VOXELCRAFT 1.1.0 PLAY TEST: WHAT TO TRY
-=======================================
+VOXELCRAFT 1.2.0, AN EARLY LOOK: WHAT TO LISTEN TO
+==================================================
 
-About an hour, in any order; section 1 is the new boss. Play normally first if you like. The game takes a screenshot every 10 seconds, so
-a line per section on what worked and what felt off is plenty.
+This is NOT the 1.1.0 test build. To judge 1.1.0, play "playtest5". Put this one in a folder of its own.
+Both use the same worlds, so copy a world first if you care about it, or make a new one here.
+About 15 minutes, with the sound on.
 
-Your 1.0.10 worlds work in this build. Copy a world first if you care about it: this is still a test build.
-Handy keys: F3 position and frame times, M map, J journal, F5 view, F1 hide the interface.
+1. ANIMALS AND A VILLAGE (5 minutes)
+   Walk among cows, sheep and pigs, then through a village.
+   Say: are the footsteps too loud, too quiet, or annoying? Do they call too often?
+
+2. A NIGHT OUTSIDE (5 minutes, Survival)
+   Let a zombie, a skeleton, a spider and a slime come to you. Turn your back on one.
+   Say: could you tell something was behind you? Did you hear the bow before the arrow?
+   The voices are stand-ins. Which one sounds the most wrong?
+
+3. YOU AND THE ZOMBIE (5 minutes)
+   Press F5 and look at yourself walking, crouching and in armour. Look at a zombie up close.
+   Say: what looks best, and what looks off?
+
+Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its own panel and the game freezes.
-
-1. THE MIRE WARDEN (new), about 15 minutes, Survival
-   Shortcut: create a NEW world, Survival, Normal, named   boss test   with seed   2
-   You start with full iron, a sword, a bow, food and three stacks of cobblestone, and a pin on the map marks the place,
-   about 70 blocks from where you start. (In a normal new world you find it later: the Thornback's fall points the way.)
-   - Dead trees round a dark pool. The stair down is in the ring of broken stones beside it.
-   - At the bottom, drop into the water, swim the tunnel and climb the ladder. Go to the middle of the hall.
-   - It floods the hall three times. Build up with your cobblestone: standing dry, its light can't hurt you.
-   - When it reaches for your platform, step aside, then hit it while it hangs there.
-   - Beat it, then climb back up and look at the marsh and its pool. Craft the Warden's Lantern (4 iron, 2 glass, the Core).
-   Say: fair, too easy, too hard? Did you always know why you got hurt? Could you see enough under water?
-
-2. THE BARROW KNIGHT AGAIN, about 10 minutes, Survival
-   Last time this fight was broken if you had opened another world before: a fresh Knight kept replacing the hurt one.
-   - Open any world, go back to the title, then open your Barrow world. That's what used to break it.
-   - Eat, and wear full iron if you can. Seed 4242's Barrow is at x -95, z 66.
-   - "The doors seal behind you" should show once, and his health should only go down.
-   Say: fair now, too easy, or too hard? In which gear?
-
-3. YOUR DEATH ECHO, about 5 minutes, Survival
-   - Let a monster kill you while you carry something you like. A ghost of you waits where you fell.
-   - Go back and beat it: everything returns, plus an Echo Shard.
-   Say: is it a good fight, or just annoying? Is it easy enough to find?
-
-4. THE THORNBACK, about 10 minutes, Survival
-   Shortcut: your "boss test" world also starts with a Bramble Horn that works at once. (Normally: 4 bones, a string and a
-   leather, after the Barrow Knight. The journal tells you so now.)
-   - Use the horn in open country, away from the pool.
-   - It lowers its head before it gores, and paws the ground before it charges: step aside.
-   - It climbs steps and swims now, and if you hide in deep water or up on a pole it goes off to rest. Try it once.
-   - Beat it, and make Thornhide armour from its tusks. Then let a few monsters hit you.
-   Say: which move felt unfair? Are Thornhide's thorns too strong?
-
-5. SMALLER THINGS, about 5 minutes
-   - Inventory (E): the 3D you. Put armour on, drag to turn it.
-   - Map (M): add a pin and click its picture and its colour dot. Is each picture clear at a glance?
-   - F5: walk around with a gun in third person.
-   - Mine a log and some stone by hand: do the cracks look like cracks? Dig straight down: any black line?
-   - Hit a monster fast: a quick red flash each time, not solid red.
-   - Creative, gunsmith bench, recipe book: everything is listed, and a click gives it to you.
-   - Settings, Graphics: switch Anti-aliasing to MSAA 4x. The first time, a card says "Applying graphics..." while your graphics
-     card gets ready. On Windows this used to freeze for 5 seconds without a word. About how long does it take?
-
-6. FRAME RATE, on the Mac, 2 minutes
-   Mike measures the numbers, with your OK, so you only need your eyes: Quality Medium, Dynamic resolution off. Play a minute,
-   then set the frame rate cap to 30 with V-Sync on and play another. Which one feels smoother?
-
-KNOWN ISSUES (no need to report)
-- Medium is still under 30 FPS in some views on the 2019 Mac. That's what section 6 is for.
-- Under thick trees it's dark and the leaves look noisy.
-
-WHAT TO SEND
-The contact sheets (sheet_01.jpg, ...) and shots.log from the session folder in playtest_shots, plus your lines for each
-section. PLAYTEST-SCREENSHOTS.txt says where the folder is.

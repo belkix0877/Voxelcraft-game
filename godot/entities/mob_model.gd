@@ -253,61 +253,70 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var idx := PackedInt32Array()
+	var pieces: Array = []
+	var worn: Array[int] = []
 	for slot in mini(ids.size(), 4):
 		var id := int(ids[slot])
 		if id <= 0:
 			continue
+		worn.append(slot)
 		var mat := mini(int(Items.info(id).get("armor", {}).get("mat", 0)), (chars.armor as Array).size() - 1)
-		for piece in chars.armor[mat][slot]:
-			var tag := String(piece.tag)
-			if not bone_of.has(tag):
+		pieces.append_array(chars.armor[mat][slot])
+	# what sticks out of the body's plain outline (a pouch, a tuft of hair, boot cuffs) is drawn with the armour, so
+	# armour worn over it takes its place: characters.json "player_extras", [{tag, geo, under: [armour slots]}]
+	for e in chars.get("player_extras", []):
+		if not (e.under as Array).any(func(sl) -> bool: return worn.has(int(sl))):
+			pieces.append(e)
+	for piece in pieces:
+		var tag := String(piece.tag)
+		if not bone_of.has(tag):
+			continue
+		var bi: int = bone_of[tag]
+		var pivot: Vector3 = mm.parts[bi].pivot
+		var lower: int = lower_of.get(bi, -1)
+		var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
+		var g: Dictionary = piece.geo
+		var pos: Array = g.pos
+		var uv: Array = g.uv
+		var nv := pos.size() / 3
+		# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
+		var pts: Array[Vector3] = []
+		var tex: Array[Vector2] = []
+		var centre := Vector3.ZERO
+		var lo := INF
+		var hi := -INF
+		for i in nv:
+			var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
+			pts.append(p)
+			tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+			centre += p
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+		centre /= float(nv)
+		var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
+		for f in nv / 4:
+			var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
+			var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
+			var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
+			var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
+			if not spans:
+				var b4: Array[int] = []
+				for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
 				continue
-			var bi: int = bone_of[tag]
-			var pivot: Vector3 = mm.parts[bi].pivot
-			var lower: int = lower_of.get(bi, -1)
-			var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
-			var g: Dictionary = piece.geo
-			var pos: Array = g.pos
-			var uv: Array = g.uv
-			var nv := pos.size() / 3
-			# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
-			var pts: Array[Vector3] = []
-			var tex: Array[Vector2] = []
-			var centre := Vector3.ZERO
-			var lo := INF
-			var hi := -INF
-			for i in nv:
-				var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
-				pts.append(p)
-				tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				centre += p
-				lo = minf(lo, p.y)
-				hi = maxf(hi, p.y)
-			centre /= float(nv)
-			var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
-			for f in nv / 4:
-				var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
-				var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
-				var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
-				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
-				if not spans:
-					var b4: Array[int] = []
-					for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
-					continue
-				# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
-				# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
-				if n.y > 0.5:
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
-					continue
-				if n.y < -0.5:
-					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
-					continue
-				# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
-				var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
-				var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
-				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
-				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
+			# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
+			# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
+			if n.y > 0.5:
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
+				continue
+			if n.y < -0.5:
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
+				continue
+			# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
+			var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
+			var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
+			_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
+			_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
 	if verts.is_empty():
 		return null
 	var arr := []

@@ -423,3 +423,37 @@ static func _lift_of(mm: MobModel, tag: String) -> float:
 	var q := mm.skel.get_bone_pose_rotation(i)
 	var side: float = mm.parts[i].get("side", 1.0)
 	return (q * Vector3(side, 0, 0)).y
+
+## a box outside the body's outline (characters.json "player_extras") shows until armour covers its place
+func test_extras_give_way_to_armour() -> String:
+	var mm := MobModel.new("player", 0.3)
+	var chars := MobModel.characters()
+	var had: Variant = chars.get("player_extras")
+	var helmet := int(Data.item_ids.get("IRON_HELMET", 0))
+	var boots := int(Data.item_ids.get("IRON_BOOTS", 0))
+	for id in Data.items:       # any helmet and boots will do
+		var a: Dictionary = Data.items[id].get("armor", {})
+		if a.is_empty(): continue
+		if int(a.get("slot", -1)) == 0: helmet = int(id)
+		if int(a.get("slot", -1)) == 3: boots = int(id)
+	var count := func(ids: Array) -> int:
+		var m := MobModel.armor_mesh(mm, ids)
+		return 0 if m == null else (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	chars.erase("player_extras")
+	var plain_helmet: int = count.call([helmet, 0, 0, 0])
+	var plain_boots: int = count.call([0, 0, 0, boots])
+	var none: int = count.call([0, 0, 0, 0])
+	var tuft: Dictionary = (chars.armor[0][0][0] as Dictionary).duplicate()
+	tuft["under"] = [0]
+	chars["player_extras"] = [tuft]
+	var n := (tuft.geo.pos as Array).size() / 3
+	var err := ""
+	if helmet <= 0 or boots <= 0: err = "no helmet or boots to try"
+	elif none != 0: err = "bare skin has %d armour corners" % none
+	elif count.call([0, 0, 0, 0]) != n: err = "the tuft isn't there on a bare head"
+	elif count.call([helmet, 0, 0, 0]) != plain_helmet: err = "the tuft shows through the helmet"
+	elif count.call([0, 0, 0, boots]) != plain_boots + n: err = "boots took the tuft away"
+	if had == null: chars.erase("player_extras")
+	else: chars["player_extras"] = had
+	mm.free()
+	return err

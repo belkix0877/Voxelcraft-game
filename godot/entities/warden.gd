@@ -319,6 +319,7 @@ func _choose(c: Ctx, dist: float, wet: bool, above: float) -> bool:
 		manager.tell("splash", body.pos, 0.8, {"pitch": 0.8})
 	elif not watery and level and dist < SWIPE_START:
 		_mode("swipe_up")
+		manager.tell("slime", body.pos + Vector3(0, 2.5, 0), 1.0, {"pitch": 0.5})   # a wet heave as the arm goes back
 	else:
 		return false
 	return true

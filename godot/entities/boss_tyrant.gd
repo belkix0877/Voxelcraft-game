@@ -8,6 +8,7 @@ extends Mob
 ##     that crushes and throws you if you're within SLAM_REACH; run as it rises and you get clear
 ## Bosses always act (MobManager), ignore knockback, and drop their spoils at your feet.
 
+const FIRE_WARN := 0.6       # seconds of rumble before each fireball (less once it's enraged)
 const SLAM_REACH := 4.0      # sprinting from the moment it rises gets you about 4.6 blocks away (the death tip says run)
 const MAX_IMPS := 6          # summons stop while this many imps are alive
 var enraged := false
@@ -91,6 +92,8 @@ func tick(dt: float, c: Ctx) -> void:
 	look_at = c.eye
 	if not c.can_target:
 		return
+	if fire_cd > FIRE_WARN and fire_cd - dt * rage <= FIRE_WARN:
+		manager.tell("fireball", body.pos + Vector3(0, 2.3, 0), 0.7, {"pitch": 0.45})   # a low rumble, then the fireball
 	fire_cd -= dt * rage
 	if fire_cd <= 0.0:
 		fire_cd = 2.4
@@ -120,6 +123,8 @@ func tick(dt: float, c: Ctx) -> void:
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0
+		strike_sound()
+		manager.sfx("boom", body.pos + Vector3(0, 1.5, 0), 0.4, {"pitch": 1.3})
 		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6 * c.dmul, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0, "mob": self})
 
 ## the slam lands: a ring of fire and a shockwave

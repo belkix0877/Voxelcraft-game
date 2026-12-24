@@ -112,8 +112,15 @@ func _air() -> float:
 	return n
 
 func test_swipe() -> String:
+	var told := []
+	var hear := func(d: Dictionary) -> void:
+		if d.has("tell"): told.append(d.name)
+	Events.on("sfx", hear)
 	var m := _begin(0, _at(0, 0, 2.4))
-	if not _step(1.0, func() -> bool: return m.mode == "swipe_up"): return "no swipe at 2.4 blocks (%s)" % m.mode
+	var began := _step(1.0, func() -> bool: return m.mode == "swipe_up")
+	Events.off("sfx", hear)
+	if not began: return "no swipe at 2.4 blocks (%s)" % m.mode
+	if told.size() != 1: return "the swipe gives %d warnings you can hear, not one" % told.size()
 	_step(0.7)
 	if not hurts.is_empty(): return "hit before the tell was over"
 	_step(0.4)
