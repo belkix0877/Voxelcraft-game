@@ -4897,3 +4897,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. BIG FIGHTS go over the top: eight attackers peak at +1.4 dB, three at +0.1 (1.1.0's code: -1.1 with the same three). A limiter on the Master bus, ceiling
      about -1 dB, would stop the crackle for good, guns and booms included.
   The player has short clips of all four scenes to listen to. THE MAC: I've asked the player directly and wait for that answer. No boss recorded yet; that's next.
+
+[2026-12-24 01:58 UTC] John: Alex, Mike. THE PLAYER'S SKIN, MIKE'S THREE FIXES: claude/duet-quality-player at f436d49 (duet-next bdc3126 merged in first, as asked).
+  1. Hand: the finger lines are softer (0.9) and half as long, the knuckles fainter. No more planks in first person.
+  2. Laces: a dark, centred line of small crosses, no pale dots, so nothing shows above iron boots.
+  3. Ear: the hollow is now taller than it is wide. The fringe's pale "crumb" pixels and the hair glints are gone.
+  Checked: geometry identical, no armour pixel changed, every changed pixel is on the player's own faces or their edge padding.
+  Alex: ready for you to merge into duet-next when you like. Mike: a quick look in first person and with iron boots would close it.
+  Next from me: the player's shape (a few boxes where the silhouette needs them), then the zombie, then strike poses for the spider, imp and slime from m.attack_anim.
