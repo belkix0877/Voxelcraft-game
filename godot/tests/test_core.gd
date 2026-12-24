@@ -153,11 +153,11 @@ func test_every_sound_name_has_recordings() -> String:
 		for rec in audio.map.materials[kind].values():
 			if not audio.takes.has(rec): return "%s sound '%s' has no recording" % [kind, rec]
 	var mm := MobManager.new()
-	for t in ["zombie", "skeleton", "spider", "imp"]:
+	for t in ["zombie", "skeleton", "spider", "imp", "stalker"]:
 		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
 	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
 	if mm.voice("sheep", "death") != "sheep_hurt": return "a sheep's death should fall back to its cry"
-	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2]]:      # not one take over and over
+	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2], ["stalker", 4], ["stalker_clatter", 3]]:      # not one take over and over
 		if audio.takes.get(pair[0], []).size() < int(pair[1]): return "%s has %d takes" % [pair[0], audio.takes.get(pair[0], []).size()]
 	if mm.voice("cow", "hurt") != "cow" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
 	for t in Data.tables.mobs:
@@ -262,10 +262,18 @@ func test_camera_shake() -> String:
 
 ## crouch has a second key: Ctrl, but Option on a Mac (Ctrl + click is a right click there)
 func test_second_crouch_key() -> String:
-	if Settings.second_crouch_key(false) != "Ctrl" or Settings.second_crouch_key(true) != "Alt": return "keys %s and %s" % [Settings.second_crouch_key(false), Settings.second_crouch_key(true)]
+	if Settings.second_crouch_key(false) != "Ctrl" or Settings.second_crouch_key(true) != "Option": return "keys %s and %s" % [Settings.second_crouch_key(false), Settings.second_crouch_key(true)]
+	# both names must find the key: Godot calls it Option on a Mac only, and Alt everywhere else
+	for name in ["Option", "Alt"]:
+		var ev := Settings.event_for(name) as InputEventKey
+		if ev == null or ev.physical_keycode != KEY_ALT: return "no key behind %s" % name
 	var e := InputEventKey.new()
 	e.physical_keycode = KEY_CTRL if OS.get_name() != "macOS" else KEY_ALT
 	if not InputMap.action_has_event("sneak", e): return "the second key doesn't crouch"
+	# each name must give a real key on every system (a Mac calls Alt "Option", and "Alt" gave nothing there)
+	for k: String in ["Alt", "Option", "Ctrl"]:
+		var ev := Settings.event_for(k) as InputEventKey
+		if ev == null or ev.physical_keycode != (KEY_CTRL if k == "Ctrl" else KEY_ALT): return "%s isn't a key" % k
 	var keys: Dictionary = Settings.values.get("keys", {})
 	Settings.values["keys"] = {"sprint": "Ctrl"}
 	var got := Settings.second_crouch_key(false)

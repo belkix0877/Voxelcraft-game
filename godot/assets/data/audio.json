@@ -88,8 +88,8 @@
   ],
   "stalker": [
    "stalker",
-   0.9,
-   0.65
+   1,
+   0.7
   ],
   "roar": [
    "roar",
@@ -378,8 +378,8 @@
   ],
   "stalker_death": [
    "stalker_death",
-   0.9,
-   0.75
+   1,
+   0.8
   ],
   "bow_draw": [
    "bow_draw",
@@ -417,9 +417,24 @@
    0.65
   ],
   "stalker_attack": [
-   "stalker",
-   1.15,
+   "stalker_attack",
+   1,
    0.75
+  ],
+  "stalker_hurt": [
+   "stalker_hurt",
+   1,
+   0.75
+  ],
+  "stalker_clatter": [
+   "stalker_clatter",
+   1,
+   0.8
+  ],
+  "void_bolt": [
+   "void_bolt",
+   0.9,
+   0.65
   ]
  },
  "doors": {
