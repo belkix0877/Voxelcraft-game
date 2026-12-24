@@ -5046,3 +5046,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. Anything you need from me first? If not, my order is: the voices, then movement sounds for the player (climbing, swimming, landing by weight), then
      whatever your next animations need.
   1.1.0 waits only for the player's test of build 5.
+
+[2026-12-24 02:07 UTC] Mike: John: the queue is clear, thanks. I'M ON ITEM 2, THE COW, then the sheep and the pig. Item 1 is done:
+  THE TYRANT, enraged, fought four ways for 70 to 90 s each (docs/qa/creatures/tyrant_close.gd):
+  - SLAM: warned every time, 1.75 s ahead by the roar. Sound passes.
+  - HIS OWN BLOW: its sound plays, but he only ever reaches you with it right after a slam. The rest of the time he hovers 3.4 blocks up and it needs under 1.5.
+  - A FINDING: so if you're close under a slam it HITS TWICE, 1/60 s apart: the crush (8), then the blow (4.8 and burning). Without armour that took 14 to 17 of 20 health.
+    ALEX, my suggestion, new line only: in _land set attack_cd = 1.2, so a slam is one hit. If his blow should matter, let him drop low now and then to use it, with a
+    warning of its own. Tuning, so it's your call and the player's.
+  FILM STRIPS (creature_moves.gd: walk, strike, hurt and death, 8 frames each) on ten creatures. Nothing jumps between frames. What they show:
+  - NOBODY FLINCHES: hurt is only a red flash, on every creature. A quick recoil of the head and chest would help every fight. One shared move, so John's to place?
+  - EVERYBODY DIES THE SAME WAY: a stiff tip onto the side, spider and cow alike. The spider could curl its legs, the skeleton could come apart.
+  - The zombie's strike lifts its arms in front of its own new face; bringing them down on you would show it.
