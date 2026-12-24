@@ -340,6 +340,7 @@ func push_screen(id: String) -> void:
 
 ## back one screen; from the pause menu this resumes the game
 func back() -> void:
+	if _leaving != null: return
 	if current_screen() == "settings":
 		settings.cancel_capture()
 	if stack.size() > 1:
@@ -459,6 +460,9 @@ func _enter_state(to: int) -> void:
 
 # ── input: Escape and key capture ──
 func _input(event: InputEvent) -> void:
+	if _leaving != null:            # on the way into a world: nothing on the menu can be pressed any more
+		get_viewport().set_input_as_handled()
+		return
 	if settings and settings.is_capturing() and is_screen_visible("settings"):
 		if settings.capture_event(event):
 			get_viewport().set_input_as_handled()
@@ -1031,7 +1035,7 @@ func set_create_difficulty(key: String) -> void:
 	_fit_create.call_deferred(root.size)
 
 func create_world() -> void:
-	if not is_screen_visible("create"):
+	if not is_screen_visible("create") or Game.opening:
 		return
 	var world_name := create_name.text.strip_edges()
 	if world_name == "":

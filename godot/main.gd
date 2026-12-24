@@ -100,6 +100,7 @@ func _fit_window_to_dpi() -> void:
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
 	_close_world()
+	Game.world_info = info        # the land and the folder it is saved in are always the same world's
 	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
 	_dyn_scale = 1.0
 	_dyn_t = 0.0

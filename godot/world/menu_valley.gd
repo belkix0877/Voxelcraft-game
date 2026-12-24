@@ -9,6 +9,7 @@ const DISTANCE := 6                    # chunks drawn at most; the far land carr
 ## [seconds, hour at the start]: a long golden evening, dusk, a short night, dawn, and the day flies past
 const HOURS := [[95.0, 0.718], [30.0, 0.742], [30.0, 0.775], [16.0, 0.830], [34.0, 1.205], [22.0, 1.300], [0.0, 1.718]]
 const LIFE_RANGE := 70.0
+const WIDEST := 1.85                   # the widest window shape (width over height) that shows more to the sides
 
 var spot := {}
 var camera := Camera3D.new()
@@ -63,13 +64,21 @@ static func wanted() -> bool:
 	var how := String(Settings.get_value("menu_scene"))
 	return how == "living" or (how == "auto" and Settings.get_value("shadows") != "off")
 
+## a very wide window shows less above and below instead of more to the sides, where nobody chose what stands
+static func fov_for(fov: float, shape: float) -> float:
+	return fov if shape <= WIDEST else rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * WIDEST / shape))
+
+func _fit_camera() -> void:
+	var size := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
+	camera.fov = fov_for(float(spot.get("fov", 60)), size.x / maxf(size.y, 1.0))
+
 func _init(data := {}) -> void:
 	name = "MenuValley"
 	spot = data if not data.is_empty() else spot_data()
 	add_child(camera)
 	camera.far = 1000.0
 	camera.near = 0.05
-	camera.fov = float(spot.get("fov", 60))
+	_fit_camera()
 	hour = HOURS[0][1]
 
 func setup(w: VoxelWorld) -> void:
@@ -84,7 +93,7 @@ func eye() -> Vector3:
 ## the land round the camera is there (the menu then fades from its picture to the valley)
 func ready_to_show() -> bool:
 	if world == null: return false
-	var m := world.meshed_around(eye(), mini(world.render_distance, 4))
+	var m := world.meshed_around(eye(), mini(world.render_distance, 4), true)
 	return m.y > 0 and m.x >= m.y and _waiting.is_empty() and _fire != null
 
 func update(dt: float) -> void:
@@ -93,6 +102,7 @@ func update(dt: float) -> void:
 	var h := hour_at(clock)
 	days = 1 + int(h)
 	hour = fposmod(h, 1.0)
+	_fit_camera()
 	_place_camera()
 	_set_down()
 	MobModel.share_light(world)

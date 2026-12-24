@@ -60,6 +60,37 @@ func _column(gen: WorldGen, x: int, z: int) -> int:
 	_top = c.heights[(x & 15) + (z & 15) * 16]
 	return c.blocks[(x & 15) + (z & 15) * 16 + _top * Blocks.AREA]
 
+func test_a_very_wide_window_sees_no_further_to_the_sides() -> String:
+	var side := func(shape: float) -> float: return tan(deg_to_rad(MenuValley.fov_for(60.0, shape)) * 0.5) * shape
+	if MenuValley.fov_for(60.0, 16.0 / 9.0) != 60.0: return "16:9 changed"
+	return "" if absf(side.call(2.37) - side.call(MenuValley.WIDEST)) < 0.001 and absf(side.call(3.56) - side.call(MenuValley.WIDEST)) < 0.001 else "it does"
+
+## the world draws a circle of chunks, not a square: waiting for the corners would keep the picture up for ever
+func test_the_valley_shows_at_every_render_distance() -> String:
+	var err := ""
+	for rd in [4, 5, 6]:
+		var w := VoxelWorld.new(77, 3)
+		w.render_distance = rd
+		var v := MenuValley.new()
+		v.world = w
+		v._waiting = []
+		v._fire = Campfire.new()
+		var at := Vector2i(floori(v.eye().x / 16.0), floori(v.eye().z / 16.0))
+		if v.ready_to_show(): err = "it shows before its land is there"
+		for z in range(-rd, rd + 1):
+			for x in range(-rd, rd + 1):
+				if x * x + z * z > rd * rd + 1: continue
+				var c := Chunk.new(at.x + x, at.y + z)
+				c.shown_seq = 1
+				w.chunks[at + Vector2i(x, z)] = c
+		if not v.ready_to_show(): err = "never at a render distance of %d" % rd
+		w.chunks.clear()
+		v._fire.free()
+		v.free()
+		w.free()
+		if err != "": return err
+	return ""
+
 func test_the_picture_when_the_valley_is_too_much() -> String:
 	var was = Settings.get_value("menu_scene")
 	Settings.set_value("menu_scene", "living")

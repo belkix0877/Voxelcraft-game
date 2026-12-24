@@ -122,6 +122,39 @@ func test_create_world_flow() -> String:
 	_esc()
 	return "" if ui.current_screen() == "title" else "back chain ended on %s" % ui.current_screen()
 
+## the valley's camera takes a second to glide out: a second click then must not make or open another world (its land
+## would be saved into the wrong folder)
+func test_a_second_click_on_the_way_in_opens_nothing_else() -> String:
+	_goto(Game.State.LOADING)       # (nothing on its way from an earlier test)
+	_goto(Game.State.MENU)
+	var asked := []
+	var fn := func(d: Dictionary) -> void: asked.append(String(d.info.name))
+	Events.on("play_world", fn)
+	ui.push_screen("create")
+	ui.create_name.text = "First of two"
+	ui.create_go.pressed.emit()
+	var first := String(Game.world_info.get("id", ""))
+	ui.create_name.text = "Second of two"
+	ui.create_go.pressed.emit()
+	var second := Game.create_world("Third", "5", "survival")
+	Game.play_world(second)
+	Events.off("play_world", fn)
+	var now := String(Game.world_info.get("id", ""))
+	var made: Array = Game.list_worlds().filter(func(w: Dictionary) -> bool: return w.name in ["First of two", "Second of two"])
+	for w in made: Game.delete_world(String(w.id))
+	Game.delete_world(String(second.id))
+	_goto(Game.State.LOADING)
+	_goto(Game.State.MENU)
+	Game.play_world({"id": "again", "name": "again"})      # back in the menu, worlds open as before
+	var again := String(Game.world_info.id) == "again"
+	Game.delete_world("again")
+	_goto(Game.State.LOADING)
+	_goto(Game.State.MENU)
+	if asked != ["First of two"]: return "asked to open %s" % [asked]
+	if made.size() != 1: return "%d worlds made" % made.size()
+	if now != first: return "the first world's land would be saved as another's"
+	return "" if again else "no world can be opened after coming back"
+
 func test_loading_screen() -> String:
 	Game.world_info = {"name": "Loady"}
 	_goto(Game.State.LOADING)
