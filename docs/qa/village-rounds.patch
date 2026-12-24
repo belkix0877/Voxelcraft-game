@@ -1,0 +1,358 @@
+diff --git a/godot/entities/rounds.gd b/godot/entities/rounds.gd
+new file mode 100644
+index 0000000..ac0ebb3
+--- /dev/null
++++ b/godot/entities/rounds.gd
+@@ -0,0 +1,200 @@
++class_name Rounds
++extends RefCounted
++## A villager's daily rounds: from their own door to where they're expected (a farmer to the field, the others to the
++## nearest neighbour) and home again, always along the same line, so that after some days a village has the paths its
++## people wore (world/trails.gd wears them in). Made and worn ground is easier going than grass, so the lines of several
++## villagers run together where they can. Only by day, and not when the sky closes.
++
++const PAUSE := Vector2(80, 140)          # seconds between one round and the next
++const DAYLIGHT := 0.35
++const LOOKS := 40                        # places looked at in one go while finding the way
++const FAR := 1600                        # and in all: beyond that there's no way
++
++enum { REST, FIND, TO_DOOR, OUT, THERE, BACK }
++
++var leg := REST
++var wait := 0.0
++var line: Array = []                     # from the door to the place: feet positions (Vector3i)
++var _walk: Array = []
++var _at := 0
++var _left := 0.0                         # seconds to give up in
++var _way: Way
++
++func _init() -> void:
++	wait = randf_range(10.0, PAUSE.y)
++
++func leave() -> void:
++	if leg == REST: return
++	leg = REST
++	_way = null
++	wait = randf_range(PAUSE.x, PAUSE.y)
++
++## one step of it; false while there's no round on, or they're busy with the work they came for
++func step(v, w, dt: float) -> bool:
++	if leg == REST:
++		wait -= dt
++		if wait > 0.0 or v.work_t > 0.0: return false
++		if line.is_empty():
++			var ends := _ends(v, w)
++			if ends.is_empty():
++				wait = PAUSE.y
++				return false
++			_way = Way.new(ends[0], ends[1], int(ends[2]))
++			leg = FIND
++		else:
++			_go_to_door(v)
++	if _way != null:
++		v.walking = false
++		if not _way.look(w, LOOKS): return true
++		var found := _way.found
++		_way = null
++		if found.is_empty():                 # no way there (or something was built across it)
++			line = []
++			leave()
++			return false
++		if leg == FIND:
++			line = found
++			_go_to_door(v)
++		else:
++			_start(found)
++		return true
++	if leg == THERE:
++		if v.work_t > 0.0: return false
++		var home := line.duplicate()
++		home.reverse()
++		leg = BACK
++		_start(home)
++	return _follow(v, w, dt)
++
++func _go_to_door(v) -> void:
++	leg = TO_DOOR
++	_way = Way.new(Vector3i((v.body.pos + Vector3(0, 0.1, 0)).floor()), line[0], 0)
++
++func _start(way: Array) -> void:
++	_walk = way
++	_at = 0
++	_left = way.size() * 1.5 + 8.0
++
++func _follow(v, w, dt: float) -> bool:
++	_left -= dt
++	if _left <= 0.0:                         # something's in the way: next time they look for a new line
++		line = []
++		leave()
++		return false
++	var to := Vector2.ZERO
++	while _at < _walk.size():
++		var p: Vector3i = _walk[_at]
++		to = Vector2(p.x + 0.5 - v.body.pos.x, p.z + 0.5 - v.body.pos.z)
++		if to.length() > 0.35: break
++		_at += 1
++	if _at < _walk.size():
++		v.walking = true
++		v.ai_t = maxf(v.ai_t, 0.3)
++		v.target_yaw = atan2(to.x, to.y)
++		v.set_state(Mob.State.WANDER)
++		return true
++	match leg:
++		TO_DOOR:
++			leg = OUT
++			_start(line)
++		OUT:
++			leg = THERE
++			v._start_work(w)
++		_:
++			leave()
++	return false
++
++## where the round begins and ends, [door, place, how near is near enough], or [] while that isn't known
++func _ends(v, w) -> Array:
++	if w.gen == null or w.gen.structures == null: return []
++	var doors := []
++	var mine = null
++	for vil: Dictionary in w.gen.structures.villages_near(v.home.x - 1.0, v.home.y - 1.0, v.home.x + 1.0, v.home.y + 1.0, true):
++		if String(vil.id) != v.village: continue
++		for r: Dictionary in w.gen.structures.residents(vil):
++			var p := Vector3i(floori(r.x), 0, floori(r.z))
++			if not w.is_ready_at(p.x, p.z): continue
++			p.y = Spawner.ground_y(w, p.x, p.z) + 1
++			if int(r.vi) == v.vi: mine = p
++			else: doors.append(p)
++	if mine == null: return []
++	if v.prof == "farmer":
++		var field = v._find_spot(w, Vector3(mine) + Vector3(0.5, 0, 0.5))
++		if field != null: return [mine, Vector3i(field.floor()), 1]
++	doors.sort_custom(func(a, b): return Vector3(a - mine).length_squared() < Vector3(b - mine).length_squared())
++	return [mine, doors[0], 0] if not doors.is_empty() else []
++
++
++## The easiest way from one place to another on foot, looked for a little at a time.
++class Way:
++	const SIDES := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
++	const ON_GRASS := 6                  # a step costs 10; so much more on grass, and to climb or come down a block
++	const CLIMB := 8
++
++	var found: Array = []                # feet positions, both ends in it; empty when there's no way
++	var _to: Vector3i
++	var _near: int
++	var _open := {}                      # cost and guess -> places
++	var _f := 0
++	var _cost := {}
++	var _from := {}
++	var _looked := 0
++
++	func _init(from: Vector3i, to: Vector3i, near: int) -> void:
++		_to = to
++		_near = near
++		_cost[from] = 0
++		_f = _guess(from)
++		_open[_f] = [from]
++
++	func _guess(p: Vector3i) -> int:
++		var dx := absi(p.x - _to.x)
++		var dz := absi(p.z - _to.z)
++		return maxi(0, 10 * maxi(dx, dz) + 4 * mini(dx, dz) - 14 * _near)
++
++	static func stands(w, p: Vector3i) -> bool:
++		var under: int = w.get_block(p.x, p.y - 1, p.z)
++		var here: int = w.get_block(p.x, p.y, p.z)
++		return under != Data.block_ids.FARMLAND and (Blocks.opaque[under] == 1 or under == Trails.PATH_BLOCK) \
++			and Blocks.solid[here] == 0 and Blocks.model[here] != Blocks.M_LIQUID and Blocks.solid[w.get_block(p.x, p.y + 1, p.z)] == 0
++
++	## looks at up to n more places; true when it's over, found or not
++	func look(w, n: int) -> bool:
++		while n > 0:
++			while not _open.has(_f):
++				if _open.is_empty(): return true
++				_f += 1
++			var p: Vector3i = _open[_f].pop_back()
++			if _open[_f].is_empty(): _open.erase(_f)
++			var g: int = _cost[p]
++			if g + _guess(p) < _f: continue                  # reached more cheaply since
++			if maxi(absi(p.x - _to.x), absi(p.z - _to.z)) <= _near and absi(p.y - _to.y) <= _near:
++				found = [p]
++				while _from.has(p):
++					p = _from[p]
++					found.push_front(p)
++				return true
++			n -= 1
++			_looked += 1
++			if _looked > FAR: return true
++			var flat := []
++			for d: Vector3i in SIDES:
++				var q := p + d
++				var level := stands(w, q)
++				flat.append(level)
++				if level: _reach(w, p, q, g + 10)
++				elif stands(w, q + Vector3i.UP) and Blocks.solid[w.get_block(p.x, p.y + 2, p.z)] == 0: _reach(w, p, q + Vector3i.UP, g + 10 + CLIMB)
++				elif stands(w, q + Vector3i.DOWN) and Blocks.solid[w.get_block(q.x, q.y + 1, q.z)] == 0 and Blocks.solid[w.get_block(q.x, q.y, q.z)] == 0: _reach(w, p, q + Vector3i.DOWN, g + 10 + CLIMB)
++			for i in 4:                                      # across a corner only where both its sides are open
++				var q: Vector3i = p + SIDES[i] + SIDES[(i + 1) % 4]
++				if flat[i] and flat[(i + 1) % 4] and stands(w, q): _reach(w, p, q, g + 14)
++		return false
++
++	func _reach(w, p: Vector3i, q: Vector3i, g: int) -> void:
++		if Trails._grass(w.get_block(q.x, q.y - 1, q.z)): g += ON_GRASS
++		if _cost.has(q) and int(_cost[q]) <= g: return
++		_cost[q] = g
++		_from[q] = p
++		var f := g + _guess(q)
++		if not _open.has(f): _open[f] = []
++		_open[f].append(q)
+diff --git a/godot/entities/villager.gd b/godot/entities/villager.gd
+index 7c5a61b..799ca2e 100644
+--- a/godot/entities/villager.gd
++++ b/godot/entities/villager.gd
+@@ -51,6 +51,7 @@ var spot_t := 0.0                 # give up walking there after this
+ var nod := 0.0                    # 1 → 0 through a nod
+ var talking := 0.0                # eased: the free hand talks along
+ var greet_cd := 0.0
++var rounds := Rounds.new()        # to the field or a neighbour and home again, always the same way
+ var stood := 0.0                  # how long they've stood with you: up to PATIENCE, forgotten as you move apart
+ 
+ func model_name() -> String:
+@@ -87,14 +88,14 @@ func _start_work(world: VoxelWorld) -> void:
+ 	spot_t = 6.0 if spot == null else 4.0 + body.pos.distance_to(spot) * 1.8
+ 
+ ## the nearest field for a farmer, the nearest wall for a builder; the others work where they stand
+-func _find_spot(world: VoxelWorld):
++func _find_spot(world: VoxelWorld, from := body.pos):
+ 	if world == null or not (prof == "farmer" or prof == "builder"):
+ 		return null
+ 	var best = null
+ 	var best_d := INF
+-	var x0 := floori(body.pos.x)
+-	var y0 := floori(body.pos.y + 0.1)
+-	var z0 := floori(body.pos.z)
++	var x0 := floori(from.x)
++	var y0 := floori(from.y + 0.1)
++	var z0 := floori(from.z)
+ 	# (every other column will do for a field, which is wider than that)
+ 	var reach := FIELD_RANGE if prof == "farmer" else SPOT_RANGE
+ 	var step := 2 if prof == "farmer" else 1
+@@ -189,6 +190,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
+ 	talking = move_toward(talking, 1.0 if trading and panic <= 0.0 else 0.0, dt * 3.0)
+ 	if panic > 0.0:
+ 		work_t = 0.0
++		rounds.leave()
+ 		set_state(State.FLEE)
+ 		looking = false
+ 		if ai_t <= 0.0:
+@@ -221,6 +223,12 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
+ 			target_yaw = atan2(-to.x, -to.z) + (randf() - 0.5) * 1.4
+ 	else:
+ 		stood = maxf(0.0, minf(stood, PATIENCE) - dt * 0.4)
++	if not _minds(dist) and village != "" and c.world != null:
++		if Game.gloom >= 0.45 or c.daylight < Rounds.DAYLIGHT:
++			rounds.leave()
++		elif rounds.step(self, c.world, dt):
++			_watch(c, to, dist)
++			return
+ 	if not _minds(dist) and _work(dt, dist):
+ 		_watch(c, to, dist)
+ 		return
+diff --git a/godot/tests/test_rounds.gd b/godot/tests/test_rounds.gd
+new file mode 100644
+index 0000000..7b0eb6d
+--- /dev/null
++++ b/godot/tests/test_rounds.gd
+@@ -0,0 +1,94 @@
++extends RefCounted
++## The villagers' daily rounds: the way they find goes round walls, water and the crops, keeps to the paths there are,
++## is the same every time, and they walk it from door to place and home again.
++
++class Land:                              # flat grass at height 0, feet at 1; put() lays other blocks
++	var other := {}
++	func put(x: int, y: int, z: int, id: int) -> void: other[Vector3i(x, y, z)] = id
++	func get_block(x: int, y: int, z: int) -> int:
++		return other.get(Vector3i(x, y, z), Blocks.GRASS if y == 0 else (Blocks.STONE if y < 0 else Blocks.AIR))
++
++class Folk:                              # walks straight where it's told
++	class Body:
++		var pos := Vector3(0.5, 1, 0.5)
++	var body := Body.new()
++	var work_t := 0.0
++	var ai_t := 0.0
++	var walking := false
++	var target_yaw := 0.0
++	var worked := []
++	func set_state(_s) -> void: pass
++	func _start_work(_w) -> void:
++		work_t = 5.0
++		worked.append(Vector3i(body.pos.floor()))
++
++func _way(w, from: Vector3i, to: Vector3i, near := 0) -> Array:
++	var way := Rounds.Way.new(from, to, near)
++	for i in 200:
++		if way.look(w, 40): return way.found
++	return ["never done"]
++
++## each step is one block on, up or down one at the most, and stands on something
++func _walkable(w, way: Array) -> bool:
++	for i in way.size():
++		if not Rounds.Way.stands(w, way[i]): return false
++		if i > 0 and (absi(way[i].x - way[i - 1].x) > 1 or absi(way[i].z - way[i - 1].z) > 1 or absi(way[i].y - way[i - 1].y) > 1): return false
++	return true
++
++func test_the_way_goes_round_things() -> String:
++	var w := Land.new()
++	for z in range(-6, 5):               # a wall two high with its open end at z 5, water before it, crops behind it
++		for y in [1, 2]: w.put(5, y, z, Blocks.STONE)
++		w.put(3, 0, z - 4, Blocks.WATER)
++		w.put(8, 0, z - 2, Blocks.FARMLAND)
++	var a := Vector3i(0, 1, 0)
++	var b := Vector3i(12, 1, 0)
++	var way := _way(w, a, b)
++	if way.is_empty() or way[0] != a or way[-1] != b: return "found no way round: %s" % [way]
++	if not _walkable(w, way): return "that can't be walked: %s" % [way]
++	if way != _way(w, a, b): return "another way the second time"
++	w.put(20, 1, 1, Blocks.STONE)        # a step up of one is climbed, one of two isn't
++	way = _way(w, Vector3i(20, 1, 0), Vector3i(20, 2, 1))
++	if way.size() != 2: return "doesn't climb one block"
++	w.put(20, 2, 1, Blocks.STONE)
++	if not _way(w, Vector3i(20, 1, 0), Vector3i(20, 3, 1)).is_empty(): return "climbs a wall"
++	return ""
++
++func test_the_way_keeps_to_paths() -> String:
++	var w := Land.new()
++	for x in range(0, 13): w.put(x, 0, 2, Trails.PATH_BLOCK)
++	var way := _way(w, Vector3i(0, 1, 0), Vector3i(12, 1, 0))
++	var on := way.filter(func(p): return p.z == 2).size()
++	if on < 8: return "only %d of %d steps on the path beside it" % [on, way.size()]
++	way = _way(w, Vector3i(0, 1, -9), Vector3i(12, 1, -9))
++	if way.any(func(p): return p.z > -7): return "goes far out of its way for a path"
++	return ""
++
++func test_there_and_home_again() -> String:
++	var w := Land.new()
++	for z in range(-3, 4): w.put(6, 1, z, Blocks.STONE)
++	for z in range(-3, 4): w.put(6, 2, z, Blocks.STONE)
++	var v := Folk.new()
++	var r := Rounds.new()
++	r.line = _way(w, Vector3i(2, 1, 0), Vector3i(11, 1, 1))
++	r.wait = 1.0
++	var trod := {}
++	var rounds := 0
++	var was := Vector3i.ZERO
++	for i in 60 * 420:
++		if v.work_t > 0.0: v.work_t -= 1.0 / 60.0
++		v.walking = false
++		var leg := r.leg
++		var on := r.step(v, w, 1.0 / 60.0)
++		if leg == Rounds.BACK and r.leg == Rounds.REST: rounds += 1
++		if on and v.walking: v.body.pos += Vector3(sin(v.target_yaw), 0, cos(v.target_yaw)) * 1.3 / 60.0
++		var p := Vector3i(v.body.pos.floor())
++		if p != was: trod[p] = trod.get(p, 0) + 1
++		was = p
++	if rounds < 2 or rounds > 5: return "%d rounds in seven minutes" % rounds
++	if v.worked.is_empty() or v.worked[0] != Vector3i(11, 1, 1): return "didn't get there: %s" % [v.worked]
++	for p in r.line:
++		if trod.get(p, 0) < rounds: return "walked over %s %d times in %d rounds" % [p, trod.get(p, 0), rounds]
++	for p in trod:                       # (across a corner a foot comes down beside the line, but no further off)
++		if trod[p] > 1 and not r.line.any(func(q): return absi(p.x - q.x) <= 1 and absi(p.z - q.z) <= 1): return "strays to %s" % p
++	return ""
