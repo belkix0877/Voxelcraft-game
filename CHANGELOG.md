@@ -57,7 +57,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     five or a whole day. The wind slants the rain and bends the grass and leaves. Then the sky opens where the clouds
     came from, the animals shake themselves dry, and with a low sun a rainbow stands opposite it.
   - **Lightning that strikes**: in a storm it comes down on the tallest thing about, and you count the seconds to the thunder.
-    A struck tree's crown burns away and leaves the bare trunk, with smoke you can see from afar. A wooden roof catches
+    A struck tree's crown burns away and leaves the bare trunk, with smoke you can see from afar; over the next
+    days it puts out leaves again. A wooden roof catches
     fire half the time, but the rain puts it out within five seconds and nothing is harmed. Don't stand beside the tallest
     tree. Settings > Interface > More monsters in thunderstorms brings them out in a storm (off unless you want it).
   - **Paths wear in**: walk the same way more than ten times and the grass gives out, the ground sinks a little and a path

@@ -47,6 +47,7 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	fire = Wildfire.new()
 	add_child(fire)
 	fire.setup(w, p)
+	fire.from_list(saved.get("burnt", []))
 	lightning = Lightning.new()
 	add_child(lightning)
 	lightning.setup(w, p, fire)
@@ -66,7 +67,7 @@ func _lightning() -> void:
 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
-	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1)})
+	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": fire.to_list()})
 
 func apply_settings() -> void:
 	if _clouds:

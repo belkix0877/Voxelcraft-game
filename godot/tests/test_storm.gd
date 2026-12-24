@@ -60,6 +60,16 @@ func test_an_old_world_wakes_in_its_own_weather() -> String:
 	if b.stage != s.stage or b.thunder != s.thunder or absf(b.gloom - s.gloom) > 0.02 or absf(b.through() - s.through()) > 0.02: return "a gathering storm isn't saved"
 	return ""
 
+func test_it_goes_on_while_you_sleep() -> String:
+	var s := Storm.new({"timer": 90.0})
+	s.enter(Storm.FULL)
+	s.timer = 299.0
+	s.skip(612.0)                       # from dusk to morning
+	if s.stage == Storm.FULL: return "the storm waited for you to wake up"
+	s = Storm.new({"timer": 1000.0})
+	s.skip(600.0)
+	return "" if absf(s.timer - 400.0) < 2.0 else "600 s asleep are %.0f to the weather" % (1000.0 - s.timer)
+
 func test_the_signs() -> String:
 	var s := Storm.new({"timer": 100.0})
 	if s.front() != 0.0 or s.rainbow(0.3) > 0.0: return "signs on a fair day"

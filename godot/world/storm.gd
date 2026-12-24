@@ -57,6 +57,12 @@ func step(dt: float) -> void:
 	gloom = move_toward(gloom, closed, dt / 25.0)
 	wind = move_toward(wind, blow(), dt * 0.08)
 
+## time that went by unseen (you slept): the weather went on through it
+func skip(seconds: float) -> void:
+	while seconds > 0.0:
+		step(minf(seconds, 1.0))
+		seconds -= 1.0
+
 func enter(s: int) -> void:
 	stage = s
 	match s:

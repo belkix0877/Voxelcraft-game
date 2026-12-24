@@ -11,12 +11,17 @@ const MOST := 220                       # blocks alight at once
 const SHOWN := 96                       # flames drawn, the nearest first
 const CROWN := 180                      # leaves in one tree
 const CROWN_REACH := 6                  # blocks from the trunk
+const BACK := Vector2(3.0, 9.0)         # days until a leaf may be back; from the trunk outwards, as each needs one beside it
+const GONE := 30.0                      # and after so many days without a trunk to grow from it is forgotten
+const BURNT := 4000
 const TICK := 0.5                       # blocks go in bunches: each change redraws its chunk
 
 static var DIRS := [Vector3i(0, 1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, -1, 0)]
 
 var world: VoxelWorld
 var player: Player
+var burnt := {}                         # Vector3i -> [leaf, its meta, the day it may be back]: crowns grow again
+var today := 0.0                        # the day and its hours as one number
 var fires := {}                         # Vector3i -> {t: seconds alight (below 0: not yet), life, crown, id}
 var _tick := 0.0
 var _flames: MultiMeshInstance3D
@@ -110,11 +115,52 @@ func _crown(p: Vector3i) -> Dictionary:
 				edge.append(n)
 	return out
 
+## for the save: the leaves still to come back
+func to_list() -> Array:
+	var out := []
+	for p: Vector3i in burnt:
+		var b: Array = burnt[p]
+		out.append_array([p.x, p.y, p.z, b[0], b[1], snappedf(b[2], 0.01)])
+	return out
+
+func from_list(saved) -> void:
+	if saved is Array:
+		for i in range(0, saved.size() - 5, 6):
+			burnt[Vector3i(int(saved[i]), int(saved[i + 1]), int(saved[i + 2]))] = [int(saved[i + 3]), int(saved[i + 4]), float(saved[i + 5])]
+
+var _looks := 0.0
+var _keys: Array = []
+var _seen := 0
+
+## bare trunks put out leaves again after some days. n: how many places to look at now
+func sprout(n: int) -> void:
+	for i in n:
+		if _seen >= _keys.size():
+			_keys = burnt.keys()
+			_seen = 0
+			if _keys.is_empty(): return
+		var p: Vector3i = _keys[_seen]
+		_seen += 1
+		var b = burnt.get(p)
+		if b == null or today < float(b[2]) or not world.is_ready_at(p.x, p.z): continue
+		if world.get_block(p.x, p.y, p.z) != Blocks.AIR or today > float(b[2]) + GONE:
+			burnt.erase(p)
+			continue
+		for d: Vector3i in DIRS:
+			if burns(world.get_block(p.x + d.x, p.y + d.y, p.z + d.z)) in ["leaf", "wood"]:
+				world.set_block(p.x, p.y, p.z, int(b[0]), int(b[1]))
+				burnt.erase(p)
+				break
+
 ## rain reaches it: it is falling, and nothing solid stands above
 func rained_on(p: Vector3i) -> bool:
 	return Game.rain > 0.2 and not Cover.over(world, p.x, p.y, p.z)
 
 func update(dt: float) -> void:
+	_looks -= dt
+	if _looks <= 0.0 and not burnt.is_empty():
+		_looks = 0.5
+		sprout(20)
 	if fires.is_empty():
 		if visible and _smoke.emitting:
 			_smoke.emitting = false
@@ -148,6 +194,8 @@ func _burn() -> void:
 		if f.t >= f.life:
 			fires.erase(p)
 			if not wood:
+				if burns(int(f.id)) == "leaf" and burnt.size() < BURNT:
+					burnt[p] = [int(f.id), world.get_meta_at(p.x, p.y, p.z), today + randf_range(BACK.x, BACK.y)]
 				world.set_block(p.x, p.y, p.z, Blocks.AIR)
 
 func _draw() -> void:

@@ -64,6 +64,41 @@ func test_a_struck_tree_burns_to_its_trunk() -> String:
 	if _count([Blocks.LOG]) != 12: return "a trunk burnt"
 	return "" if fire.fires.is_empty() else "it burns for ever"
 
+func test_a_burnt_crown_grows_again() -> String:
+	_flat()
+	_tree_at(0, 0)
+	var had := _count([Blocks.LEAVES])
+	fire.today = 10.0
+	Game.rain = 1.0
+	fire.touch(Lightning.top(world, O.x, O.z))
+	_burn(45.0)
+	Game.rain = 0.0
+	if _count([Blocks.LEAVES]) > 0: return "it didn't burn down"
+	fire.sprout(400)
+	fire.today = 12.0
+	fire.sprout(400)
+	if _count([Blocks.LEAVES]) > 0: return "leaves after two days"
+	var kept := fire.to_list()                 # saved and opened again
+	fire.burnt.clear()
+	fire.from_list(JSON.parse_string(JSON.stringify(kept)))
+	fire.today = 15.0
+	for i in 6: fire.sprout(400)
+	var some := _count([Blocks.LEAVES])
+	fire.today = 20.0
+	for i in 12: fire.sprout(400)
+	if some == 0 or some == had: return "after five days it has %d of %d leaves" % [some, had]
+	if _count([Blocks.LEAVES]) != had: return "it came back with %d of %d leaves" % [_count([Blocks.LEAVES]), had]
+	if not fire.burnt.is_empty(): return "it still waits for leaves that are there"
+	# no trunk, no tree
+	Game.rain = 1.0
+	fire.touch(Lightning.top(world, O.x, O.z))
+	_burn(45.0)
+	Game.rain = 0.0
+	for y in 6: world.set_block(O.x, O.y + y, O.z, Blocks.AIR)
+	fire.today = 70.0
+	for i in 3: fire.sprout(400)
+	return "" if _count([Blocks.LEAVES]) == 0 and fire.burnt.is_empty() else "leaves grow from nothing"
+
 func test_rain_saves_a_roof() -> String:
 	_flat()
 	for z in range(-2, 3):

@@ -431,6 +431,7 @@ func _on_sleep(d: Dictionary) -> void:
 	await get_tree().create_timer(2.6).timeout
 	if world != my_world:
 		return
+	if weather != null: weather.storm.skip(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
 	if time_of_day > 0.26:
 		day += 1
 	time_of_day = 0.26
@@ -549,6 +550,7 @@ func _process(dt: float) -> void:
 		meadow.update(player.eye_position(), player, mobs.mobs if mobs != null else [])
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
+		weather.fire.today = float(day) + time_of_day
 		weather.update(dt, Game.simulating())
 		if trails != null and weather.overworld and Game.simulating():
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
