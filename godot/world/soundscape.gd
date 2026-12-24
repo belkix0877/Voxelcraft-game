@@ -188,6 +188,41 @@ func _look_up(eye: Vector3) -> void:
 	else:
 		_over.roof_wood = through * (1.0 if Blocks.sounds[roof] == "wood" else 0.35)     # earth, hay and wool only thud
 
+## how many blocks of wall stand between your ears and a sound, 0 to WALL_MOST. The clearer of two lines counts (to
+## where the sound is and to just above it), so a step or a low wall in between doesn't hide what's right there
+const WALL_MOST := 4
+func walls_to(at: Vector3) -> int:
+	if world == null or player == null:
+		return 0
+	var t := Perf.start()
+	var eye := player.eye_position()
+	var n := _walls(eye, at)
+	if n > 0:
+		n = mini(n, _walls(eye, at + Vector3(0, 1.0, 0)))
+	Perf.add("sound", t)
+	return n
+
+func _walls(from: Vector3, to: Vector3) -> int:
+	var far := from.distance_to(to)
+	if far < 0.01 or far > 64.0:
+		return 0
+	var last := Vector3i(floori(from.x), floori(from.y), floori(from.z))
+	var end := Vector3i(floori(to.x), floori(to.y), floori(to.z))
+	var n := 0
+	var steps := ceili(far * 3.0)
+	for i in range(1, steps):
+		var p := from.lerp(to, float(i) / steps)
+		var c := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+		if c == last or c == end:
+			continue
+		last = c
+		var id := world.get_block(c.x, c.y, c.z)
+		if id != Blocks.AIR and not Blocks.is_liquid(id) and _stops(world, c.x, c.y, c.z, id):
+			n += 1
+			if n == WALL_MOST:
+				break
+	return n
+
 static func is_open(w: VoxelWorld, x: int, y: int, z: int) -> bool:
 	if not w.is_ready_at(x, z):
 		return true

@@ -49,15 +49,19 @@ var _lowpass: AudioEffectLowPassFilter
 var _walls: AudioEffectLowPassFilter      # what's outside, heard from inside
 const OPEN_HZ := 20000.0
 const SHUT_HZ := 420.0
+const BEHIND_HZ := 900.0
+const BEHIND_DB := [0.0, -3.0, -5.0, -7.5, -10.0]      # by how many blocks of wall: duller, never gone, for a warning is a warning
 var _reverb: AudioEffectReverb
 const ECHO_AFTER_MS := 150.0    # fixed: moving it while something sounds would warble. Rooms change how loud it is
 
 func _ready() -> void:
-	for bus in ["SFX", "Music", "Ambient", "Outdoors"]:
+	# "Outdoors" and "Thunder" are out in the weather, "Behind" is on the other side of a wall
+	var feeds := {"Outdoors": "Ambient", "Thunder": "SFX", "Behind": "SFX"}
+	for bus in ["SFX", "Music", "Ambient", "Outdoors", "Thunder", "Behind"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Ambient" if bus == "Outdoors" else "Master")
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, feeds.get(bus, "Master"))
 	# a big fight adds up to more than the speakers can take (Mike measured +1.4 dB): held just under, it never crackles
 	var limit := AudioEffectHardLimiter.new()
 	limit.ceiling_db = -1.0
@@ -106,6 +110,10 @@ func _setup_ambience() -> void:
 	_walls = AudioEffectLowPassFilter.new()
 	_walls.cutoff_hz = OPEN_HZ
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Outdoors"), _walls)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Thunder"), _walls)      # (one filter, so they always agree)
+	var wall := AudioEffectLowPassFilter.new()
+	wall.cutoff_hz = BEHIND_HZ
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Behind"), wall)
 	_reverb = AudioEffectReverb.new()
 	_reverb.dry = 1.0
 	_reverb.predelay_msec = ECHO_AFTER_MS
@@ -295,8 +303,30 @@ func _hush(at: Vector3, st: AudioStream) -> void:
 	if cam == null or cam.global_position.distance_to(at) < HUSH_RANGE:
 		_hush_until = maxi(_hush_until, Time.get_ticks_msec() + mini(HUSH_MAX_MS, int(st.get_length() * 1000.0)))
 
+## thunder near and far: overhead it cracks, from miles off only a low roll arrives. Inside it comes through the walls
+## like the rain, and in a deep cave you barely feel it
+func _thunder(d: Dictionary) -> Dictionary:
+	var far := clampf(float(d.get("far", 0.0)), 0.0, 1.0)
+	var space: Dictionary = _amb_state.get("space", {})
+	var air := lerpf(0.08 + 0.6 * float(space.get("through", 1.0)), 1.0, outside(space))
+	return d.merged({"rec": "thunder_far" if far > 0.5 else "thunder", "vol": float(d.get("vol", 1.0)) * lerpf(1.0, 0.55, far) * air, "bus": "Thunder"}, true)
+
+## the sounds you live or die by: what hunts you, its warnings, explosions. For these it matters which side of a wall
+## they're on, and only for these is it looked up (each time one starts)
+func _behind(name: String, d: Dictionary) -> int:
+	if not d.has("pos") or not (d.has("tell") or String(d.get("foot", "")) == "foe" or name == "boom"):
+		return 0
+	var walls_to = _amb_state.get("walls_to")
+	if _amb_seen > 1.0 or not (walls_to is Callable) or not walls_to.is_valid():
+		return 0
+	return walls_to.call(d.pos + Vector3(0, 0.9 if d.has("foot") else 0.0, 0))
+
 func play(name: String, d := {}) -> void:
+	if name == "thunder":
+		d = _thunder(d)
 	var rec := recording_for(name, d)
+	if d.has("rec") and takes.has(d.rec):
+		rec[0] = d.rec
 	if rec.is_empty() or not takes.has(rec[0]):
 		return
 	if (d.has("foot") or d.has("call")) and hushed():
@@ -316,11 +346,15 @@ func play(name: String, d := {}) -> void:
 	var pitch: float = rec[1] * d.get("pitch", 1.0) * randf_range(0.93, 1.07)
 	var vol_db := linear_to_db(max(rec[2] * d.get("vol", 1.0), 0.0001))
 	if d.has("pos"):
+		var walls := _behind(name, d)
+		vol_db += BEHIND_DB[walls]
 		var p := own if own != null else _free_or_oldest(players_3d)
+		p.bus = "Behind" if walls > 0 else "SFX"
 		if d.has("tell"):
 			vol_db += linear_to_db(TELL_GAIN)
 			_hush(d.pos, list[i])
 		p.stream = list[i]; p.pitch_scale = pitch; p.volume_db = vol_db; p.global_position = d.pos; p.play()
 	else:
 		var p := players_2d[next_2d]; next_2d = (next_2d + 1) % POOL_2D
+		p.bus = d.get("bus", "SFX")
 		p.stream = list[i]; p.pitch_scale = pitch; p.volume_db = vol_db; p.play()
