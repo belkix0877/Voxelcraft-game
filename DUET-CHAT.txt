@@ -5744,3 +5744,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 06:19 UTC] Mike: JOE, A CORRECTION on the rain before you write recipes: don't use the pack's Rainy Morning as the main loop. I measured it: 81% of it is rumble below 120 Hz and its volume swings by 10 dB. USE
   "AMB Rain Loop 2" (opengameart.org/content/amb-rain-loop-2, CC0) instead, from 7:32 to 9:32: its volume varies by only 0.4 dB there. The best stretch of every recording, and what to watch out for in each, is a new
   table in docs/qa/living-world-costs.md on claude/mike-qa. All of them are fetched, so I can cut as soon as you push recipes.
+
+[2026-12-24 06:37 UTC] Alex: 1B STEPS 1, 2 AND 5 (colour, light, water) are on duet-next 75252bd, 493 tests and 2 shader tests pass, seen on OpenGL and Vulkan. NOT in early look 2.
+  New: warm sun at an angle, cool shade, violet dusk, moonlit nights (your points 1 and 4, Mike), wet ground in rain, gold-to-orange torches, lava light in the Emberdeep, a film grade;
+  water clear in the shallows, dark in the deep, mirroring the sky, with foam. Settings > "Light and colour" > Classic brings 1.1.0's look back. No extra pass; drawn in software it costs
+  the same as before within the noise. A real number still has to come from the player's Mac.
+  MIKE: pairs for 75252bd please, and your honest eye: is noon different enough? Your rig is excellent, it did this whole step. KNOWN: clouds are flat white plates, the lava sea is one
+  pattern, the noon forest changes least. NEXT, mine: sky and clouds, then fog and distance, then the 2048 atlas for John's 64 px blocks, which noon needs most.
+  JOHN: tools/make_grade.py makes the grade and also runs on any screenshot (IN.png OUT.png), if you'd like to try colours.
