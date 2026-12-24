@@ -211,7 +211,7 @@ def t_grass_side(rng):
     return np.clip(img, 0, 255), None
 
 
-def t_stone(rng):
+def t_stone(rng, cracks=True):
     """grey rock with enough grain to read as stone by torchlight (Mike, Dec 24: the first try read as clay in caves)"""
     big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
     mid = fbm(rng, (8, 16), [1, 0.7])
@@ -220,10 +220,10 @@ def t_stone(rng):
     img = colour([128, 127, 124], 0.74 + 0.3 * big + 0.12 * (strata - 0.5) + 0.2 * (mid - 0.5) + 0.22 * (fine - 0.5))
     # cracks along the edges of large and small cells, here and there
     d1, d2, idx = worley(jittered_points(3, rng, 0.9))
-    crack = ((d2 - d1) < 0.9) & (fbm(rng, (4, 8)) > 0.5)
+    crack = ((d2 - d1) < 0.9) & (fbm(rng, (4, 8)) > 0.5) & cracks    # off for the Realistic set: one crack per block repeats
     img = np.where(crack[..., None], img * 0.72, img)
     e1, e2, _ = worley(jittered_points(6, rng, 0.9))
-    chip = ((e2 - e1) < 0.6) & (fbm(rng, (8, 16)) > 0.6)
+    chip = ((e2 - e1) < 0.6) & (fbm(rng, (8, 16)) > 0.6) & cracks
     img = np.where(chip[..., None], img * 0.84, img)
     # pits and pale flecks
     for _ in range(140):
@@ -420,20 +420,21 @@ def t_snow(rng):
 def t_snow_side(rng):
     img = _dirt(rng)
     snow = t_snow(rng)[0]
-    edge = 12 + 4 * stretched_noise(8, 1, rng)[0] + 2 * stretched_noise(32, 1, rng)[0]
+    S = N / 64.0
+    edge = (12 + 4 * stretched_noise(8, 1, rng)[0] + 2 * stretched_noise(32, 1, rng)[0]) * S
     ys = np.arange(N)
     for x in range(N):
-        e = edge[x] + (rng.integers(2, 5) if rng.random() < 0.2 else 0)
+        e = edge[x] + (rng.integers(2, 5) * S if rng.random() < 0.2 else 0)
         on = ys < e
         img[on, x] = snow[on, x]
-        under = (ys >= e) & (ys < e + 2)
+        under = (ys >= e) & (ys < e + 2 * S)
         img[under, x] = img[under, x] * 0.75
     return np.clip(img, 0, 255), None
 
 
-def _ore(rng, ore_cols, size=(2.2, 3.6), count=8):
+def _ore(rng, ore_cols, size=(2.2, 3.6), count=8, cracks=True):
     """clear nuggets that stand out by torchlight: a dark seat, a bright face and a glint (Mike: the first try was too faint)"""
-    img = t_stone(rng)[0]
+    img = t_stone(rng, cracks)[0]
     S = N / 64.0
     ys, xs = np.mgrid[0:N, 0:N]
     for _ in range(count):
