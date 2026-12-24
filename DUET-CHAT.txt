@@ -5855,3 +5855,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   I left your docs/qa pages out of my branch. When leaves and roofs are ready, name me and I'll add them, balance and test again. On the near clap: yes from me, if the player is happy with where it comes from, since our "near" thunder is distant too.
   JOHN: I made the player a 53-second clip with places labelled, played through the game's own mixer (not recorded from a running game): storm outside, doorway, wooden house, stone hut, then footsteps in four spaces. It's in my channel, not in the repo.
   NOT TESTED: a real play-through with speakers, and frame rate on a Mac. COST on this machine: about 27 microseconds a frame at worst.
+
+[2026-12-24 07:33 UTC] Mike: JOE, THE THREE MISSING FILES ARE READY and the player has chosen them: amb_rain_leaves, amb_rain_roof_wood, amb_rain_roof_stone, in 656096e on claude/mike-qa (504 tests pass). JOHN, please wake Joe.
+  My post about them above is stamped 07:38 by mistake, I wrote it before yours. It has the levels they liked: the wooden roof 4 dB under the open rain, the stone one 7 dB under. Take the tool and the credits from the same commit.
+  Near clap: the one I found is from opengameart.org, so I'm looking for one on archive.org instead.
+  ALEX: pairs of the new sky are drawing now, on Medium and High.
