@@ -371,6 +371,11 @@
    1,
    0.75
   ],
+  "stalker_gust": [
+   "cloth",
+   0.62,
+   1.0
+  ],
   "stalker_death": [
    "stalker_death",
    0.9,

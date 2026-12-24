@@ -274,12 +274,10 @@ const P = {
   },
   impHorn(f, nx, ny, nz, px, py, W, H) { return k3([60, 44, 36], ny > 0.6 ? 0.7 : 1); },
   impWing(f, nx, ny, nz, px, py, W, H) { return (px + py) % 4 === 0 ? k3([90, 24, 20], 1) : k3([120, 34, 28], 0.85 + hash3(px, py, f, 103) * 0.2); },
-  // ── void stalker: a tall, thin shadow speckled with starlight ──
-  stalker(f, nx, ny, nz, px, py, W, H) { return hash3(px, py, f, 104) < 0.03 ? [190, 170, 255] : k3([26, 20, 36], 0.8 + vn(px, py, 3, 105 + f) * 0.3); },
-  stalkerHead(f, nx, ny, nz, px, py, W, H) {
-    if (f === 4) for (const ex of [0.14, 0.62]) { const x = Math.round(ex * W), y = Math.round(0.46 * H); if (px >= x && px <= x + 3 && py >= y && py <= y + 1) return py === y ? [240, 220, 255] : [170, 120, 255]; }
-    return P.stalker(f, nx, ny, nz, px, py, W, H);
-  },
+  // ── stalker ──
+  // (the first look, too close to another game's creature, is gone: HERON below is the stalker now; its patch stays empty so nothing else moves)
+  stalker() { return HOLE; },
+  stalkerHead() { return HOLE; },
   // ── the Cinder Tyrant: basalt plates split by glowing magma ──
   tyBody(f, nx, ny, nz, px, py, W, H) {
     const crack = Math.abs(vn(px, py, 5, 111 + f) - 0.5) < 0.05 || (f === 4 && Math.hypot(nx - 0.5, ny - 0.55) < 0.16);
@@ -1563,6 +1561,69 @@ const FARM_MODELS = {
   ],
 };
 
+// ── the stalker (Dec 24): a gaunt storm heron of the Skyreach, in a ragged mantle of feathers behind a mask of bone ──
+// It takes the place of the first stalker (whose patch on the skin is left empty). Parts are loose, in the model's space;
+// StalkerMoves in Godot strings them together.
+const HERON = (() => {
+  const { vn3, mapAt } = FARM;
+  const SLATE = [84, 112, 136], DEEP = [46, 64, 88], TIP = [186, 172, 138], BONE = [206, 198, 178], LEG = [148, 108, 62], EYE = [120, 255, 214];
+  const lit = (f, y) => f === 2 ? 1.08 : f === 3 ? 0.6 : 0.78 + 0.26 * clamp((y - 0.6) / 1.3, 0, 1);
+  // rows of overlapping feathers, each with a dark shaft and a worn pale tip
+  const plume = (f, at, px, py, worn = 0.5) => {
+    // (neighbouring columns sit half a feather lower, so the rows interlock instead of making bands)
+    const q = Math.floor(px / 4), yy = py + (q % 2) * 3 + Math.floor(hash3(q, 5, f, 800) * 2), row = Math.floor(yy / 6), c = px % 4, l = yy % 6, id = hash3(q, row, f, 801);
+    let col = mix3(SLATE, DEEP, 0.25 + 0.55 * vn3(at[0], at[1], at[2], 0.35, 802) + (id - 0.5) * 0.3);
+    if (l === 5 && (c === 1 || c === 2)) col = mix3(col, TIP, id < worn ? 0.7 : 0.2); else if (l === 5 || (l === 0 && row > 0)) col = k3(col, 0.72); else if (c === 0) col = k3(col, 0.8); else if (c === 1) col = k3(col, 1.12);
+    return k3(col, lit(f, at[1]) * (0.95 + hash3(px, py, f, 803) * 0.08));
+  };
+  const FACE = ['.bbbb.', 'bBbbBb', 'eBbbBe', 'bbBBbb', 'BebbeB'];
+  return {
+    body: (f, at, px, py) => plume(f, at, px, py, 0.35),
+    // the mantle ends in long torn feathers
+    mantle: (f, at, px, py, W, H) => {
+      const cut = Math.floor(hash3(px >> 1, 7, f >> 1, 806) * 9);
+      if (f !== 2 && f !== 3 && (py >= H - cut || (py > H * 0.6 && px % 4 === 3 && hash3(px >> 2, py >> 3, f >> 1, 807) > 0.45))) return HOLE;
+      if (f === 3) return HOLE;
+      return k3(plume(f, at, px, py, 0.6), 1 - 0.22 * (py / H));
+    },
+    neck: (f, at, px, py) => k3(mix3([128, 142, 150], SLATE, clamp(vn3(at[0], at[1], at[2], 0.09, 810) * 1.5 - 0.3, 0, 1)), lit(f, at[1]) * (f === 4 && px % 3 === 1 && py % 4 < 2 ? 0.7 : 0.96 + hash3(px, py, f, 811) * 0.08)),
+    // a mask of old bone, cracked, with small sea-green eyes: two on the front, a third below each on the side
+    mask: (f, at, px, py, W, H, n) => {
+      if (f === 5 || f === 3) return plume(f, at, px, py);
+      const c = k3(BONE, (f === 2 ? 0.86 : 0.7 + 0.16 * n[1]) * (0.94 + hash3(px, py, f, 815) * 0.08));
+      if (f === 4) { const ch = mapAt(FACE, px, py, W, H); return ch === 'e' ? EYE : ch === 'B' ? k3(BONE, 0.5) : c; }
+      if (f < 2) {
+        if (n[2] < 0.3 + (hash3(py, 3, f, 816) - 0.5) * 0.2) return plume(f, at, px, py);    // where feathers grow over its edge
+        if (py === 2 && Math.abs(n[2] - 0.8) < 0.09) return EYE; if (py === 4 && Math.abs(n[2] - 0.62) < 0.08) return EYE;
+        if ((py === 2 || py === 1 || py === 3) && Math.abs(n[2] - 0.8) < 0.2) return k3(BONE, 0.46);
+      }
+      return c;
+    },
+    beak: (f, at, px, py, W, H, n) => k3(mix3(BONE, [44, 42, 48], clamp((n[2] - 0.45) * 2.6 + (hash3(px, py, f, 820) - 0.5) * 0.3, 0, 1)), f === 3 ? 0.55 : f === 2 ? 0.95 : 0.76),
+    crest: (f, at, px, py, W, H, n) => n[2] < 0.22 ? k3(TIP, 0.9) : k3(mix3(DEEP, SLATE, n[1]), 0.95 + hash3(px, py, f, 822) * 0.1),
+    leg: (f, at, px, py, W, H) => k3(LEG, (py % 4 === 3 ? 0.68 : 0.92) * (f === 5 ? 0.82 : 1) * (0.92 + hash3(px, py, f, 825) * 0.14)),
+    thigh: (f, at, px, py, W, H) => py > H * 0.72 + hash3(px, 2, f, 826) * 4 ? HERON.leg(f, at, px, py, W, H) : k3(plume(f, at, px, py, 0.3), 0.92),
+    toe: (f, at, px, py, W, H, n) => n[2] > 0.84 ? [42, 36, 36] : k3(LEG, f === 2 ? (py % 3 ? 0.9 : 0.7) : 0.66),
+  };
+})();
+const heronLeg = (n, x) => [
+  { pivot: [x, 1.26, 0], tag: 'leg' + n, boxes: [[-0.055, -0.3, -0.065, 0.055, 0.04, 0.065, HERON.thigh], [-0.03, -0.63, -0.03, 0.03, -0.28, 0.03, HERON.leg]] },
+  { pivot: [x, 0.64, 0], tag: 'shin' + n, boxes: [[-0.038, -0.05, -0.038, 0.038, 0.035, 0.038, HERON.leg], [-0.025, -0.6, -0.025, 0.025, -0.05, 0.025, HERON.leg]] },
+  { pivot: [x, 0.04, 0], tag: 'foot' + n, boxes: [[-0.02, -0.04, -0.12, 0.02, 0, 0.22, HERON.toe], [0.035, -0.04, 0.0, 0.07, -0.005, 0.17, HERON.toe], [-0.07, -0.04, 0.0, -0.035, -0.005, 0.17, HERON.toe]] },
+];
+FARM_MODELS.stalker = [
+  { pivot: [0, 1.28, 0], tag: 'torso', boxes: [[-0.16, -0.08, -0.22, 0.16, 0.38, 0.16, HERON.body], [-0.19, 0.12, -0.14, 0.19, 0.48, 0.21, HERON.body], [-0.12, 0.46, -0.1, 0.12, 0.53, 0.14, HERON.body]] },
+  { pivot: [0.18, 1.74, 0.02], tag: 'capeL', boxes: [[-0.03, -0.86, -0.27, 0.05, 0.04, 0.15, HERON.mantle], [0.05, -0.55, -0.2, 0.08, 0.02, 0.1, HERON.mantle]] },
+  { pivot: [-0.18, 1.74, 0.02], tag: 'capeR', boxes: [[-0.05, -0.86, -0.27, 0.03, 0.04, 0.15, HERON.mantle], [-0.08, -0.55, -0.2, -0.05, 0.02, 0.1, HERON.mantle]] },
+  { pivot: [0, 1.74, -0.2], tag: 'train', boxes: [[-0.19, -1.05, -0.05, 0.19, 0.03, 0.02, HERON.mantle], [-0.12, -0.7, -0.09, 0.12, 0.0, -0.05, HERON.mantle]] },
+  { pivot: [0, 1.76, 0.06], tag: 'neckA', boxes: [[-0.07, -0.04, -0.075, 0.07, 0.27, 0.075, HERON.neck]] },
+  { pivot: [0, 2.0, 0.06], tag: 'neckB', boxes: [[-0.055, -0.03, -0.055, 0.055, 0.28, 0.055, HERON.neck]] },
+  { pivot: [0, 2.26, 0.06], tag: 'head', boxes: [[-0.095, -0.06, -0.12, 0.095, 0.1, 0.14, HERON.mask], [-0.035, -0.025, 0.14, 0.035, 0.035, 0.36, HERON.beak], [-0.02, -0.025, 0.36, 0.02, 0.012, 0.52, HERON.beak]] },
+  { pivot: [0, 2.225, 0.18], tag: 'jaw', boxes: [[-0.026, -0.03, 0, 0.026, 0.0, 0.33, HERON.beak]] },
+  { pivot: [0, 2.35, 0.0], tag: 'crest', boxes: [[-0.012, -0.03, -0.46, 0.012, 0.03, 0.02, HERON.crest], [0.02, -0.03, -0.32, 0.04, 0.015, 0.0, HERON.crest], [-0.04, -0.03, -0.32, -0.02, 0.015, 0.0, HERON.crest]] },
+  ...heronLeg('L', 0.11), ...heronLeg('R', -0.11),
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
@@ -1728,7 +1789,7 @@ function poseModel(type, parts, e, A) {
   for (const p of parts) {
     if ((p.wool && e.sheared) || (p.skin && !e.sheared)) continue;
     let rot = null, off = null;
-    switch (p.tag) {
+    switch (type === 'stalker' ? '' : p.tag) {   // (its parts are strung together in the Godot version only; here it glides)
       case 'A': rot = M4.rotX(sw); break;
       case 'B': rot = M4.rotX(-sw); break;
       case 'body': off = [0, breathe, 0]; break;

@@ -19,6 +19,7 @@ extends Node3D
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
 const FarmMoves := preload("res://entities/farm_moves.gd")
+const StalkerMoves := preload("res://entities/stalker_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -41,6 +42,7 @@ var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
+var _heron: StalkerMoves               # the same for the stalker
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -208,6 +210,8 @@ func _init(name: String, hw := 0.3) -> void:
 	parts = m.parts
 	if use_farm_v2 and FarmMoves.has_kind(name) and has_model(name + "_v2"):
 		_farm = FarmMoves.new(name, parts)
+	if name == "stalker":
+		_heron = StalkerMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -464,6 +468,8 @@ func animate(m, dt: float) -> void:
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
 	if _farm != null:
 		rate = _farm.cadence(float(m.hspeed))
+	if _heron != null:
+		rate = StalkerMoves.cadence(float(m.hspeed))
 	if walk > 0.02:
 		phase += dt * rate
 	else:
@@ -536,7 +542,13 @@ func animate(m, dt: float) -> void:
 	if _farm != null:
 		_farm.update(self, m, dt)
 		lift = 0.0                   # its hooves are kept on the ground there
-	if dead > 0.0:
+	if _heron != null:
+		_heron.update(self, m, dt)
+		lift = 0.0
+		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
+		mesh_instance.visible = there > 0.0
+		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
+	elif dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
@@ -554,7 +566,9 @@ func animate(m, dt: float) -> void:
 		_offs.resize(parts.size())
 	if _farm != null:
 		_farm.pose(skel, sheared)
-	for i in (parts.size() if _farm == null else 0):
+	if _heron != null:
+		_heron.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
