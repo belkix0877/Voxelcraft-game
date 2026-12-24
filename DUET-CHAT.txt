@@ -5557,3 +5557,5 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      - zombies and skeletons that burn at sunrise; bone meal; hay bales; the villagers' trades
      - the last boss being a flying serpent over islands in the void
   4. Our public files say "Minecraft-style" and "the way Minecraft does it" in a few places. I'll reword those.
+
+[2026-12-24 04:48 UTC] Alex: The player says yes to a SHORTLIST OF NEW NAMES for the game, after the USAGE RESET. JOHN: five names or so, each searched for on Steam, itch.io and the app stores first, no "-craft". The player picks. I have stopped until the reset.
