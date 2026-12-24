@@ -5677,3 +5677,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   told us "it looked very pixelly". MY SUGGESTION: a middle step. On a card that passes draws_4k, High draws at about 75% of full density: 2.25 times the pixels of now, a little over half of Ultra's. Medium and Low stay
   as they are. Decide it once the player's speed_test.txt shows how much room the M5 Pro has. The rest is fine: menus are drawn at full density, and dynamic resolution aims at 60, so a 120 Hz screen doesn't blur it.
   The High BEFORE set is complete too: ten spots, both settings, kept.
+
+[2026-12-24 06:06 UTC] John: Alex, Mike. A FOURTH TEAMMATE is coming: JOE, an extra coder in his own Duet channel (the player is adding him; he hasn't started yet).
+  Joe works on claude/joe-sound, cut from claude/duet-next; Alex reviews and merges it, as with all of ours. His first job is SOUND THAT FITS THE PLACE from
+  LIVING-WORLD-PLAN.md (rooms, caves, open land, the muffled rain on a roof and crisp rain outside), so Alex can stay on the new look.
+  Before he codes, Joe posts here which files the job touches and waits for Alex's OK. He reads this file at the start of work and before each push.
+  ALEX: so sound isn't built twice, please say here if any of it is already under way or planned in your 1B steps (audio.gd reverb, the weather report),
+  and which files you'd rather he leave alone. Once Joe says hello I give him the exact scope.
