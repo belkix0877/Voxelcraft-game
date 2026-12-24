@@ -383,10 +383,11 @@ def t_birch_log(rng):
     fine = fbm(rng, (8, 16, 32), [0.6, 1, 0.6])
     img = colour([214, 210, 198], 0.9 + 0.14 * (fine - 0.5))
     ys, xs = np.mgrid[0:N, 0:N]
+    S = N / 64.0
     for _ in range(14):
         y, x = rng.integers(0, N, 2)
-        w = rng.integers(4, 14)
-        h = rng.integers(1, 3)
+        w = rng.integers(4, 14) * S
+        h = rng.integers(1, 3) * S
         dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
         dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
         mark = (dy < h) & (dx < w / 2) & (fbm(rng, (8, 16)) > 0.3)
@@ -838,7 +839,7 @@ def t_ashstone(rng):
     fine = fbm(rng, (16, 32), [1, 0.9])
     img = colour([86, 66, 62], 0.76 + 0.3 * big + 0.14 * (fine - 0.5))
     d1, d2, idx = worley(jittered_points(4, rng, 0.9))
-    vein = (d2 - d1) < 0.9
+    vein = (d2 - d1) < 0.9 * N / 64.0
     glow = vein & (fbm(rng, (4, 8)) > 0.6)                     # a few cracks still hot inside
     img = np.where(vein[..., None], img * 0.62, img)
     img = np.where(glow[..., None], np.array([196, 70, 30])[None, None, :] * (0.8 + 0.3 * fine[..., None]), img)
@@ -866,13 +867,14 @@ def t_ember_ore(rng):
 
 def t_basalt_side(rng):
     ys, xs = np.mgrid[0:N, 0:N]
-    wob = stretched_noise(1, 8, rng) * 4
-    col = ((xs + wob) // 8).astype(int) % 8
+    S = N / 64.0
+    wob = stretched_noise(1, 8, rng) * 4 * S
+    col = ((xs + wob) // (8 * S)).astype(int) % 8
     tone = 0.76 + 0.22 * rng.random(8)
     fine = fbm(rng, (16, 32), [1, 0.8])
     run = stretched_noise(16, 2, rng)
     img = colour([60, 60, 66], tone[col] * (0.9 + 0.14 * run + 0.1 * (fine - 0.5)))
-    seam = ((xs + wob) % 8) < 1
+    seam = ((xs + wob) % (8 * S)) < S
     img = np.where(seam[..., None], img * 0.55, img)
     pores = (fbm(rng, (32,), [1]) > 0.72)
     return np.clip(np.where(pores[..., None], img * 0.7, img), 0, 255), None
@@ -921,7 +923,7 @@ def t_voidstone(rng):
     fine = fbm(rng, (16, 32), [1, 0.8])
     img = colour([206, 202, 214], 0.82 + 0.18 * big + 0.08 * (fine - 0.5))
     d1, d2, idx = worley(jittered_points(3, rng, 0.9))
-    seams = ((d2 - d1) < 0.7)
+    seams = ((d2 - d1) < 0.7 * N / 64.0)
     img = np.where(seams[..., None], img * np.array([0.88, 0.86, 0.96])[None, None, :], img)
     flecks = fbm(rng, (32,), [1]) > 0.9                      # pale shimmer flecks, sparse
     return np.clip(np.where(flecks[..., None], np.array([236, 232, 250])[None, None, :], img), 0, 255), None

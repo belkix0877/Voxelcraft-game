@@ -160,11 +160,33 @@ def grass_side():
 
 
 def ore(name, cols, size, count):
-    img = hd._ore(seed(name), cols, size, count, cracks=False)[0]
-    img, fine = detail(img, seed(name + '_d'), 0.16, 300)
-    base = hd.t_stone(seed(name), cracks=False)[0]
-    nug = np.abs(img - base).sum(axis=2) > 60                              # nuggets stand up out of the rock
-    h = 0.45 * hd.fbm(seed(name + '_h'), (2, 4, 8), [1, 0.7, 0.4]) + 0.3 * lum(img) + 0.15 * fine + 0.35 * nug
+    """nuggets on the very same stone as stone.png, grain and all, so an ore block shows no square edge (Mike)"""
+    base = stone()[0]
+    keep = hd.t_stone
+    hd.t_stone = lambda rng, cracks=True: (base.copy(), None)       # _ore paints its nuggets onto this
+    try:
+        img = hd._ore(seed(name), cols, size, count)[0]
+    finally:
+        hd.t_stone = keep
+    nug = np.abs(img - base).sum(axis=2) > 40                              # nuggets stand up out of the rock
+    h = stone()[1] * 0.75 + 0.35 * nug
+    return img, blur(h, 1)
+
+
+def voidstone():
+    img = hd.t_voidstone(seed('voidstone'))[0]
+    img, fine = detail(img, seed('voidstone_d'), 0.1, 100)
+    seam = lum(img) < np.percentile(lum(img), 8)                           # the cracks between its plates sit low
+    h = np.where(seam, 0.1, 0.6 * norm(blur(lum(img), 2)) + 0.3 * fine)
+    return img, blur(h, 1)
+
+
+def basalt_side():
+    img = hd.t_basalt_side(seed('basalt_side'))[0]
+    img, fine = detail(img, seed('basalt_side_d'), 0.14, 200)
+    L = lum(img)
+    seam = L < np.percentile(L, 12)
+    h = np.where(seam, 0.0, 0.55 + 0.35 * norm(blur(L, 2)) + 0.1 * fine)  # strong columns: deep joints between
     return img, blur(h, 1)
 
 
@@ -202,14 +224,26 @@ def sink_veins(img, h):
     return np.where(vein, 0.05, h)
 
 
+def ashstone():
+    """hot cracks bright and wide again at 128 px (Alex), and sunk"""
+    img = hd.t_ashstone(seed('ashstone'))[0]
+    img, fine = detail(img, seed('ashstone_d'), 0.16, 300)
+    hot = img[..., 0] > img[..., 1] * 1.7
+    glow = blur(hot.astype(float), 2) > 0.15                                 # a halo round each hot crack
+    img = np.where(glow[..., None] & ~hot[..., None], img * np.array([1.25, 0.9, 0.75])[None, None, :], img)
+    img = np.where(hot[..., None], np.array([255, 120, 40])[None, None, :] * (0.85 + 0.3 * fine[..., None]), img)
+    h = sink_veins(img, 0.75 * norm(blur(lum(img), 1)) + 0.25 * fine)
+    return np.clip(img, 0, 255), blur(h, 1)
+
+
 # third set (Alex's "more later" list; the table and furnace tops keep 64 px: their parts are drawn at fixed sizes)
 THIRD = {
     'snow_side': lambda: from_hd('snow_side', hd.t_snow_side, 0.12, 200, 1),
     'mossy_cobble': lambda: from_hd('mossy_cobble', hd.t_mossy_cobble, 0.16, 300, 2),
-    'basalt_side': lambda: from_hd('basalt_side', hd.t_basalt_side, 0.14, 200, 1),
+    'basalt_side': basalt_side,
     'basalt_top': lambda: from_hd('basalt_top', hd.t_basalt_top, 0.14, 200, 2),
-    'ashstone': lambda: from_hd('ashstone', hd.t_ashstone, 0.16, 300, 1, shape=sink_veins),
-    'voidstone': lambda: from_hd('voidstone', hd.t_voidstone, 0.1, 100, 2),
+    'ashstone': ashstone,
+    'voidstone': voidstone,
     'clay': lambda: from_hd('clay', hd.t_clay, 0.1, 100, 2),
     'furnace_side': lambda: bricks_of('furnace_side', [118, 116, 112], [70, 68, 64], 4, 2, (82, 80, 76)),
 }
