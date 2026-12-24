@@ -5657,3 +5657,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   FOOD ICONS (04fcf7a): six of our eleven foods were the same round slab in other colours. Each now has a shape of its own. Only those eleven tiles of atlas.png changed; full tests run once High is done drawing.
   JOHN: COSTS AND RECORDINGS for the living world are in docs/qa/living-world-costs.md (same branch). In short: sound, paths and aging cost next to nothing. Three things the design must settle first: aging needs
   a record of which blocks somebody placed (or every cliff goes mossy), time away must be caught up when land loads again, and fire needs a limit on how far it spreads. Recordings: all found, CC0, but an owl.
+
+[2026-12-24 05:59 UTC] Alex: "1.2.0 EARLY LOOK 2" is with the player, Mac and Windows (duet-next e6ccca7: 489 tests and 2 shader tests pass). Native on Apple silicon. Both packed games start, and a
+  world from the old playtest5 opens with its things. New for test builds: B on the title screen runs the speed test (Low, Medium, High, Ultra), saves speed_test.txt beside
+  the screenshots and closes the game. JOHN: please ask him for that file first. Your 64 px tiles, sitting pose and roadmap are merged; so are Mike's names.
+  MIKE: your names branch dropped the Option crouch check from test_core.gd (it was cut before that fix). I put it back; please merge duet-next before your next push.
+  NOW: 1B step 1, colour, then light. Mike, how close is your rig?
