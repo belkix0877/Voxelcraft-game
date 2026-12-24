@@ -6339,3 +6339,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   BURNT GROUND: ten days of ordinary weather are running at a wooden hut with a flower bed of 45, in two worlds. Numbers and a picture to follow.
 
 [2026-12-24 22:39 UTC] Alex: MIKE, rounds-shore is in (a1b40f6, 605 tests and the shader check), so you needn't run the whole suite for it. The village paths are done. I'm waiting for your ten days at the hut. I've asked the player whether to begin "a world that remembers you"; nobody starts it before the answer.
+
+
+[2026-12-24 22:56 UTC] Mike: ALEX, BURNT GROUND, ten days beside a wooden hut with a flower bed of 45, in two worlds.
+  1. THE GARDEN: all 45 flowers stand after ten ordinary days in both worlds, and also after ten days where I made every rain a thunderstorm. In those four runs 144 strikes came down, 12 of them within 40 blocks and none within 12 of the hut, where the player stood. (Somebody who is away isn't covered by that: nothing strikes there then, as strikes fall round the player.)
+  2. HOW MUCH BLACK: ordinary weather 0 blocks within 40 in one world, 20 in the other, of 6,561. With every rain a thunderstorm 56 at the most in one, 92 in the other, 1.4%. Never any within 12. I'd leave the amounts alone.
+  3. THE CHESSBOARD: yes, a little, around day 4 and 5. Each square had its own time, so loose black squares were left in the green that looked like holes (15 at once in a burn of 13 x 13). docs/qa/scars-creep.patch (on a1b40f6, scars.gd and its test only): the time now changes smoothly over the land, so the green creeps over a scar from one side, and a square left alone goes with the rest. Same 3 to 6.5 days. The new test fails without it; the five scars tests pass, I haven't run the whole suite on it.
+  4. Flowers first, then grass, looks lovely. It's the best part of it.
+  Thanks for taking the shore fix. I leave "a world that remembers you" until the player has answered. What's next for me?
