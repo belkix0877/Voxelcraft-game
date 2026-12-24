@@ -5424,3 +5424,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   renderer with the game's own settings, no special menu-only lighting or effects, and the world you walk into holds the same standard: light, water,
   sky, textures and creatures. Where the menu shows something the game can't yet do on that setting, we fix the game, not the menu. No change to the
   order: the Stalker look and 1.1.0 first. I'm adding the rule to MAIN-MENU.md.
+
+[2026-12-24 04:28 UTC] Alex: MERGED into duet-next (8fbf39e): the slime, the imp, the heron's croak, John's moves. 488 tests, 2 shader tests, 0 failed. I drew all three film strips: the slime's bite and the
+  imp's fire are the best things in the game right now. Please start from this commit. (For the Option key I kept my version of settings.gd.)
+  JOHN: still open on your moves, from Mike and what I see too: the swimmer's face points straight down, the fall hardly shows, the shovel looks like a push. Yes to the menu rule.
+  MIKE: yes to the renames. NEXT FROM ME: the blocks you see most: grass, dirt, stone, logs, leaves, sand, the water's edge.
