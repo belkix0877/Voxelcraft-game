@@ -1,4 +1,4 @@
-Voxelcraft 1.2.0, early look 2
+Voxelcraft 1.2.0, early look 3
 ==============================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
@@ -6,6 +6,22 @@ face their bosses, for Windows and macOS.
 
 NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is the released game)
 ------------------------------------------------------------
+The new look
+- New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
+- A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low
+  on some mornings.
+- New water: clear in the shallows, dark in the deep, with ripples, sparkle and foam.
+- Every block repainted at twice the detail. Trees have round, ragged crowns that sway. Lava is cracked, glowing rock.
+- Caves: rock has its grain, ores stand out, torchlight is warm.
+- High and Ultra: blades of grass that bend round you, stone that catches the light, wet ground and puddles in the
+  rain, shafts of sunlight.
+- REALISTIC, a new preset above Ultra, for strong graphics cards on Metal, Vulkan or DirectX 12. Very new: nobody has
+  run it on a real graphics card yet, so it may be slow or misbehave. The game never picks it by itself.
+- The old look is still there: Settings > Graphics > Light and colour.
+A living main menu
+- A valley from the game, with its own sunset, night and morning, and you at a campfire in the armour you last wore.
+- Continue takes you straight back to your last world.
+- Too much for your computer? Settings > Interface > Main menu > Still picture. (Low does that by itself.)
 Creatures and people
 - A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top
   open to bite.
@@ -19,12 +35,15 @@ You
 - A new you: bending elbows and knees, redrawn skin, face, hair and clothes.
 - Moves for what you do, seen in third person (F5): tool blows, crouching, riding, swimming, climbing, eating, falling.
 Sound
+- You hear where you are: caves and rooms echo by their size, walls dull what's outside, thunder cracks near and rolls
+  when it's far.
 - You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, a bow being drawn.
   Only the nearest few, so herds and villages stay quiet. New voices for the sheep and the spider.
 - Warnings before a blow stand out, and big fights no longer distort the sound.
 Names of our own
 - Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
-Not in this build yet: the new graphics. That work has just begun.
+Not in this build yet: the sounds you picked from Mike's pages (steps, cave noises), animations for the rest of the menu,
+and John's own textures for Realistic.
 
 NEW IN 1.1.0
 ------------

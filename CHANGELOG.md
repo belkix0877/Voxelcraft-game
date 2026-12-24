@@ -29,7 +29,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     mirror trees and houses. The game never picks it by itself.
   - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
     falls, animals graze, and you sit by a campfire with a mossling, in the armour you last wore. A big Continue button takes you
-    straight back to your last world. (Settings > Main menu can make it a still picture; Low does that by itself.)
+    straight back to your last world. (Settings > Interface > Main menu can make it a still picture; Low does that by itself.)
   - **Caves look like stone again**: the sky used to be faintly mirrored in every wall, even deep underground, as a blue veil.
     Rock has its grain back, ores stand out, and torchlight is warm.
   - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.

@@ -127,6 +127,11 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
 - The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
   graphics, Medium for good built-in or entry-level gaming graphics, High for gaming graphics cards, and
   Ultra only for top cards. You can change it any time.
+- **Realistic**, above Ultra, gives stones real depth, softer shadows and puddles that mirror the land. It is for
+  strong graphics cards on Vulkan, DirectX 12 or "Metal (via Vulkan)", and is never picked by itself.
+- **Light and colour** (Settings → Graphics) switches between the new natural light and the classic one.
+- **Main menu** (Settings → Interface) picks the living valley or a still picture behind the title. Auto shows the
+  picture on Low.
 - The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
   terrain to a cheaper way of lighting that looks almost the same.
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
