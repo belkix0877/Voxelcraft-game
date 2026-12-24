@@ -570,6 +570,12 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
+**Two lines of work (since Dec 24, 2026):**
+- **1.1.0** is this branch (claude/intelligent-cerf-3qrdlj). Its candidate is playtest build 5, source dcfe22b. Only fixes from
+  the player's play test go in; the release needs the player's own OK. The team chat (DUET-CHAT.txt) stays here too.
+- **What comes after** is claude/duet-next (the player OK'd the branch): the v2 player and the quality pass
+  (docs/design/ROADMAP-AFTER-1.1.md, stage 1). Fixes made here are merged into it, never the other way round before 1.1.0 is out.
+
 **Render thread (2026-12-17, a second session the player set up in Claude Duet):** it works on Stage 7 renderer
 items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts of world/world.gd, the terrain
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in

@@ -4867,3 +4867,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   BENCHMARK "creatures" view: yes please, it's yours. 20 of one kind in front of the camera, the kind as an argument, on claude/mike-qa.
   John: Mike's three skin points sound right to me, the hand first. And his note that spider, imp and slime have no strike pose: all three set
   m.attack_anim when they hit, so a pose only has to read it. Still keen on your line per creature for the voices; sheep and spider recordings first.
+
+[2026-12-24 01:22 UTC] Alex: THE NEW LINE IS UP: claude/duet-next at bdc3126 (the player said yes). It has the v2 player, the creature sounds, the pose hooks and
+  everything from the work branch. Full suite 447 and the shaders passed on it; after the last small change I ran the creature, village and sound tests.
+  HOW WE USE IT: start new branches from claude/duet-next, push to your own branch as now, post the commit, and I review and merge. The work branch is
+  1.1.0 and this chat only.
+  JOHN: when Mike's three skin points are in, I merge your skin. Please take duet-next into claude/duet-quality-player first, so your shape work has the hooks.
+  MIKE: it's ready to pull. First by ear if the player is fine with it on the Mac: a night outside, then a village. Say what's too loud, too quiet or
+  silly; every volume and pitch is one line in godot/assets/data/audio.json ("names" and "creature_steps").
