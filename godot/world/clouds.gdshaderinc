@@ -6,6 +6,7 @@ uniform int cloud_steps = 0;                      // look-ups along the ray: 0 n
 uniform sampler2D cloud_map : filter_linear_mipmap, repeat_enable;
 uniform vec4 cloud_at = vec4(0.0, 100.0, 0.0, 60.0);   // the eye on the map (x, z in blocks) · y the layer's foot above the eye · w how thick it is
 uniform float cloud_cover = 0.4;                  // how much of the sky they fill, 0..1
+uniform vec3 cloud_front = vec3(0.0);               // xy toward windward · z how much more cloud stands on that side (less: below 0)
 uniform float cloud_high = 0.4;                   // the thin streaks far above them, 0..1
 uniform vec3 cloud_light = vec3(0.0, 1.0, 0.0);   // toward the sun, or the moon at night
 uniform vec3 cloud_sun = vec3(1.0);               // these three are linear on every renderer
@@ -23,10 +24,11 @@ float layer_reach(float rise, float up) {
 // how high the cloud stands here: 0 none .. 1 the top of the layer
 float cloud_top(vec2 p, float lod) {
 	vec2 m = textureLod(cloud_map, p / CLOUD_MAP, lod).rg;
-	float c = clamp((m.r - 1.0 + cloud_cover) / (0.30 + 0.55 * cloud_cover), 0.0, 1.0);
+	float cover = clamp(cloud_cover + cloud_front.z * clamp(dot(p - cloud_at.xz, cloud_front.xy) / 700.0, -1.0, 1.0), 0.0, 1.0);
+	float c = clamp((m.r - 1.0 + cover) / (0.30 + 0.55 * cover), 0.0, 1.0);
 	c = clamp(c - (1.0 - m.g) * (1.0 - c) * 0.30, 0.0, 1.0);
 	// rain closes the last gaps: heaps still, but standing on one grey sheet
-	float sheet = smoothstep(0.72, 0.95, cloud_cover);
+	float sheet = smoothstep(0.72, 0.95, cover);
 	return sqrt(mix(c, 0.22 + 0.78 * m.r * (0.75 + 0.25 * m.g), sheet));
 }
 

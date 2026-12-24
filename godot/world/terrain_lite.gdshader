@@ -15,7 +15,7 @@ void fragment() {
 		vec4 t = solid_texture(UV);
 		vec3 tint = COLOR.rgb;   // tint × ambient occlusion
 		if (look.x > 0.5 && n.y > 0.5 && (is_cell(UV, LAWN_CELL) || is_cell(UV, MOSS_CELL))) {
-			tint *= lawn(world_pos, n, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME);
+			tint *= lawn(world_pos, n, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		}
 		vec3 albedo = surface(t.rgb, tint);
 		ALBEDO = albedo * light_curve(sun_term + glow_light(n));

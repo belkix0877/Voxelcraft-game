@@ -59,6 +59,7 @@ var _stride := 0.0            # how far the legs swing, in radians
 var _run := 0.0               # 0 walking .. 1 trotting
 var _swim := 0.0
 var _wet := 0.0               # how long it has been in water
+var _soaked := 0.0            # seconds until it shakes off the rain, once that has stopped
 var _shake := 0.0             # 1 .. 0 while it shakes itself
 var _was_sheared := false
 var _flinch := 0.0            # the recoil from a blow: up in a few frames, then away
@@ -209,6 +210,13 @@ func update(mm, m, dt: float) -> void:
 			_start_shake(m, true)
 		if bool(m.on_ground):
 			_wet = 0.0
+	# rained on: once it stops, each shakes itself dry when it gets round to it
+	if Game.rain > 0.4 and float(m.sky) > 0.95:
+		_soaked = 1.0 + randf() * 6.0
+	elif _soaked > 0.0 and Game.rain < 0.15:
+		_soaked -= dt
+		if _soaked <= 0.0 and died <= 0.0:
+			_start_shake(m, true)
 	if _started and bool(m.sheared) and not _was_sheared:
 		_start_shake(m, false)
 	_was_sheared = bool(m.sheared)

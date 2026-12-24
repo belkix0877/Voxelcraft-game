@@ -96,6 +96,10 @@ air_sun_dir={
 "type": "vec4",
 "value": Vector4(0, 1, 0, 0)
 }
+breeze={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
 cloud_shadows={
 "type": "sampler2D",
 "value": "res://assets/look/clouds.png"

@@ -321,6 +321,8 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 				walking = randf() < 0.55
 				if walking:
 					target_yaw = randf() * TAU
+				if not hostile:
+					seek_cover(c.world, 12.0)
 				# animals take an interest in a player standing close by
 				looking = not hostile and dist < 7.0 and not walking and randf() < 0.7
 				set_state(State.WANDER if walking else State.IDLE)
@@ -328,6 +330,21 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 				look_at = c.eye
 				if dist > 9.0:
 					looking = false
+
+## as the sky closes they make for a tree or a roof, and stay there until it opens again
+func seek_cover(w: VoxelWorld, reach: float) -> void:
+	if Game.gloom < 0.45:
+		return
+	if Cover.covered(w, body.pos):
+		walking = false
+		ai_t = 3.0 + randf() * 5.0
+		return
+	var at := Cover.find(w, body.pos, reach)
+	if at != body.pos:
+		var way := at - body.pos
+		walking = true
+		target_yaw = atan2(way.x, way.z)
+		ai_t = clampf(Vector2(way.x, way.z).length() / maxf(speed, 0.4) + 0.4, 1.0, 9.0)      # (and a moment to turn)
 
 func _chase(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	target_yaw = atan2(to.x, to.z)

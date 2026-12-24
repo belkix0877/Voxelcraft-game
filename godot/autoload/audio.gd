@@ -212,7 +212,7 @@ func _process(dt: float) -> void:
 		_walls[i].gain = lerpf(_walls[i].gain, tone[i][1], ease_in)
 	_water.cutoff_hz = lerpf(_water.cutoff_hz, 500.0 if wet else 20000.0, minf(1.0, dt * 12.0))
 	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
-	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
+	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12 + float(st.get("gale", 0.0)) * 0.09) * (1.0 + rain * 0.5)
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
 	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
 	for n in _amb:
@@ -240,7 +240,8 @@ func _process(dt: float) -> void:
 	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if wet else 20000.0, minf(1.0, dt * 12.0))
 	_ease_echo(echo_for(space), minf(1.0, dt * 4.0))
 	# one-shots: drips in caves, birds by day, crickets at night
-	var quiet: bool = outdoor > 0.7 and rain < 0.2 and not bool(st.get("underwater", false)) and bool(st.get("wild", true))
+	# (the birds and crickets fall silent as the sky closes: that, too, says rain)
+	var quiet: bool = outdoor > 0.7 and rain < 0.2 and float(st.get("gloom", 0.0)) < 0.5 and not bool(st.get("underwater", false)) and bool(st.get("wild", true))
 	var daylight := float(st.get("daylight", 1.0))
 	if depth > 0.5 and bool(st.get("damp", false)) and randf() < dt * 0.25:      # a dry cave doesn't drip
 		play("drip", {"vol": 0.5 + randf() * 0.5})

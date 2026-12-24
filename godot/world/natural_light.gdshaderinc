@@ -7,6 +7,8 @@ global uniform vec4 under;
 // the clouds' shadows on the land (world/cloud_sky.gd): x, y from a place in the world to the spot on the cloud map that
 // stands between it and the sun · z how much of the sky is cloud · w how dark the shadows are, 0 = none
 global uniform vec4 cloud_land;
+// the wind (world/breeze.gd): xy how far its gusts have come · z how strong, 1 an ordinary day · w what leaves and blades sway to
+global uniform vec4 breeze;
 global uniform sampler2D cloud_shadows : filter_linear_mipmap, repeat_enable;
 
 // how much of the sun the clouds let through to this place. Worked out at the corners of faces, never per pixel: the

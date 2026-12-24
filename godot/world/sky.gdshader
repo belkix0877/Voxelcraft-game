@@ -67,6 +67,14 @@ vec3 lin(vec3 c) {
 uniform bool natural = false;
 #include "res://world/air.gdshaderinc"
 #include "res://world/clouds.gdshaderinc"
+uniform float rainbow = 0.0;                     // 0 none .. 1, opposite the sun as the rain moves off (world/storm.gd)
+
+// the colours of a rainbow, from its inside (0) to its outside (1)
+vec3 bow(float at) {
+	vec3 c = clamp(vec3(1.5) - abs(vec3(at) * 4.0 - vec3(3.1, 2.0, 0.9)), 0.0, 1.0);
+	c.r += 0.35 * smoothstep(0.22, 0.0, at);                                    // the violet edge
+	return c * smoothstep(0.0, 0.18, at) * smoothstep(1.0, 0.82, at);
+}
 
 void sky() {
 	vec3 d = EYEDIR;
@@ -133,6 +141,15 @@ void sky() {
 		}
 		if (natural && cloud_steps > 0 && d.y > 0.0) {
 			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))));
+		}
+		if (rainbow > 0.0 && d.y > -0.05) {
+			// 42 degrees round the point opposite the sun; a second, fainter and turned about, at 51
+			float a = degrees(acos(clamp(dot(d, -sun_dir), -1.0, 1.0)));
+			vec3 c = bow((a - 40.2) / 2.6) + 0.28 * bow((54.0 - a) / 3.6);
+			c += 0.05 * smoothstep(41.0, 30.0, a) * step(a, 41.0);                 // the sky inside it is a little lighter
+			float band = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * rainbow * smoothstep(-0.03, 0.10, d.y);
+			col *= 1.0 - 0.28 * band;                                               // (so it shows before a white cloud too)
+			col += c * rainbow * 0.34 * smoothstep(-0.03, 0.10, d.y) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(col, vec3(0.33))));
 		}
 	}
 	COLOR = opengl_srgb ? pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) : col;

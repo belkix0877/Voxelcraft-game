@@ -26,11 +26,13 @@ static func high(clock: float, world_seed: int, rain: float) -> float:
 	var s := float(posmod(world_seed, 1000))
 	return clampf(0.45 + 0.55 * sin(clock / 330.0 + s * 0.7), 0.0, 1.0) * (1.0 - rain)
 
+static var blown := 0.0                          # seconds of drift the storms have added so far (saved with the weather)
+
 static func drift(clock: float, world_seed: int) -> Vector2:
-	return Vector2(float(posmod(world_seed, 977)), float(posmod(world_seed, 653))) - WIND * clock
+	return Vector2(float(posmod(world_seed, 977)), float(posmod(world_seed, 653))) - WIND * (clock + blown)
 
 ## sets the clouds on the sky's material. nl: NaturalLight.at() for now
-static func tell(mat: VoxelSky, eye: Vector3, clock: float, world_seed: int, rain: float, h: float, tilt_dir: Vector3, nl: Dictionary) -> void:
+static func tell(mat: VoxelSky, eye: Vector3, clock: float, world_seed: int, rain: float, h: float, tilt_dir: Vector3, nl: Dictionary, front := 0.0) -> void:
 	var on := bool(Settings.get_value("clouds"))
 	mat.set_shader_parameter("cloud_steps", steps() if on else 0)
 	if not on:
@@ -40,6 +42,7 @@ static func tell(mat: VoxelSky, eye: Vector3, clock: float, world_seed: int, rai
 	var d := drift(clock, world_seed)
 	mat.set_shader_parameter("cloud_at", Vector4(eye.x + d.x, maxf(FOOT - eye.y, 12.0), eye.z + d.y, THICK))
 	mat.set_shader_parameter("cloud_cover", cover(clock, world_seed, rain))
+	mat.set_shader_parameter("cloud_front", Vector3(-Breeze.WAY.x, -Breeze.WAY.y, 0.42 * front))
 	mat.set_shader_parameter("cloud_high", high(clock, world_seed, rain))
 	# they stand high enough to catch the sun a little before the land does, and a little after
 	var up := smoothstep(-0.13, 0.10, h)

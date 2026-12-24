@@ -22,6 +22,8 @@ var world_info := {}
 var opening := false          # a world has been picked and is on its way (the menu's camera glides out first)
 ## shared world clock, kept up to date by main.gd while a world is open
 var time_of_day := 0.3        # 0..1 (0 = midnight, 0.5 = noon)
+var gloom := 0.0              # 0 a fair sky .. 1 closed over: it rains, or will soon (world/weather.gd; 0 outside the Overworld)
+var rain := 0.0               # 0..1 falling now
 var daylight := 1.0           # 0 at night .. 1 at day (sun height, smoothed through dusk)
 
 const DIFFICULTIES := ["peaceful", "easy", "normal", "hard"]

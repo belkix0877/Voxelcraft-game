@@ -90,6 +90,7 @@ func _init(data := {}) -> void:
 
 func setup(w: VoxelWorld) -> void:
 	world = w
+	CloudSky.blown = 0.0
 	_waiting = (spot.get("graze", []) as Array).duplicate()
 	_place_camera()
 	camera.make_current()
@@ -151,6 +152,7 @@ func _let_it_rain() -> void:
 		_rain_fx.preprocess = 0.0
 		add_child(_rain_fx)
 	_rain_fx.emitting = rain > 0.10
+	Weather.fall(_rain_fx, rain, Weather.slant(0.35, false))
 	_rain_fx.position = camera.position + Vector3(-sin(camera.rotation.y), 0, -cos(camera.rotation.y)) * 8.0 + Vector3(0, 8, 0)
 
 ## 0..1 along the way after so many seconds: there, a rest, back, a rest, easing in and out

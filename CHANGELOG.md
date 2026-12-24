@@ -51,6 +51,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     pockets, and the menu's panels stand at the left so you see the valley, or your world, beside them.
   - **Health and hunger are two bars** with their own signs instead of rows of icons. A blow leaves a pale trail that
     shows how much it took; when you're close to death the heart beats. Armor and breath are thin lines above.
+  - **Weather you can read**: a storm shows itself before it breaks. Clouds close in from one side, the light cools, the wind
+    gets up, the birds fall silent and thunder grumbles far off. Animals and villagers make for a tree or a roof. Light rain
+    comes first, then the shower or the storm: a storm builds up in ten seconds, a minute or three, and lasts two minutes,
+    five or a whole day. The wind slants the rain and bends the grass and leaves. Then the sky opens where the clouds
+    came from, the animals shake themselves dry, and with a low sun a rainbow stands opposite it.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

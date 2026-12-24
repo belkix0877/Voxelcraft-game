@@ -166,9 +166,10 @@ void vertex() {
 	// VERTEX can't use Godot's shared depth/shadow material on OpenGL, so the solid terrain leaves this out and
 	// its depth pre-pass and shadow-map draws use the engine's plain depth shader.
 	if (COLOR.a > 0.01 && wave_strength > 0.0) {
-		float s = sin(TIME * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(TIME * 2.3 + world_pos.z * 1.1) * 0.5;
-		VERTEX.x += s * 0.045 * COLOR.a * wave_strength;
-		VERTEX.z += cos(TIME * 1.3 + world_pos.x * 0.6) * 0.035 * COLOR.a * wave_strength;
+		float s = sin(breeze.w * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(breeze.w * 2.3 + world_pos.z * 1.1) * 0.5;
+		float hard = COLOR.a * wave_strength * breeze.z;
+		VERTEX.x += s * 0.045 * hard;
+		VERTEX.z += cos(breeze.w * 1.3 + world_pos.x * 0.6) * 0.035 * hard;
 	}
 #endif
 #ifdef WATER_SWELL
@@ -221,17 +222,18 @@ vec3 surface(vec3 tex, vec3 tint) {
 }
 
 // the wind crossing the land in gusts, 0 .. 1 here and now. tuft: see lawn()
-float gust_at(vec2 at, vec2 tuft, float time) {
-	float g = textureLod(cloud_shadows, at / 190.0 - vec2(0.021, 0.013) * time + tuft * 0.012, 0.0).r;
-	return smoothstep(0.55, 0.95, g) * (0.55 + 0.9 * tuft.y);
+float gust_at(vec2 at, vec2 tuft) {
+	float g = textureLod(cloud_shadows, at / 190.0 - breeze.xy + tuft * 0.012, 0.0).r;
+	float low = 0.55 - 0.25 * (breeze.z - 1.0);          // in a storm the lulls between them all but go
+	return smoothstep(low, low + 0.4, g) * (0.55 + 0.9 * tuft.y);
 }
 
 // A meadow, not a carpet: tufts a little darker or drier than their neighbours, and the wind running over them in gusts
 // that bend the blades and let their pale side show. Looked along rather than down on, grass is lighter too: you see the
 // tips and not the ground between. A linear multiplier (natural light only)
-vec3 lawn(vec3 at, vec3 n, vec3 view_world, float time) {
+vec3 lawn(vec3 at, vec3 n, vec3 view_world) {
 	vec2 tuft = textureLod(cloud_shadows, at.xz / 47.0, 0.0).rg - 0.5;
-	float gust = gust_at(at.xz, tuft, time);
+	float gust = gust_at(at.xz, tuft);
 	float along = 1.0 - clamp(dot(n, view_world), 0.0, 1.0);
 	float pale = gust * 0.34 * wave_strength + along * along * along * 0.22;
 	return (1.0 + 0.34 * tuft.y) * (1.0 + tuft.x * vec3(0.30, 0.06, -0.10)) * (1.0 + pale * vec3(1.10, 1.0, 0.75));

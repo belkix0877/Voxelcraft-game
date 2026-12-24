@@ -227,6 +227,9 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 				work_t = 0.0
 				walking = true
 				target_yaw = atan2(hx, hz) + (randf() - 0.5) * 0.6
+		if Game.gloom >= 0.45:
+			work_t = 0.0
+			seek_cover(c.world, 16.0)
 		set_state(State.WANDER if walking else State.IDLE)
 	# a player right beside them: they stop and turn to face you
 	if c.player != null and dist < NOTICE and absf(to.y) < 3.0:

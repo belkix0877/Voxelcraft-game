@@ -21,14 +21,15 @@ void vertex() {
 	tip = UV.y;
 	float own = fract(UV.x * 7.31 + INSTANCE_CUSTOM.z * 13.7);
 	vec2 tuft = textureLod(cloud_shadows, root.xz / 47.0, 0.0).rg - 0.5;
-	float gust = gust_at(root.xz, tuft, TIME) * wave_strength;
+	float gust = gust_at(root.xz, tuft) * wave_strength;
 	float far = distance(root, CAMERA_POSITION_WORLD);
 	// some go early and some late, so there's no line where the meadow ends
 	float tall = 1.0 - smoothstep(reach * (0.45 + 0.35 * own), reach * (0.65 + 0.35 * own), far);
 	tall *= (0.62 + 0.55 * own) * (1.0 + 0.9 * tuft.y);
 	// the wind leans them over, most at the tip, and they tremble in it
-	vec2 lean = vec2(0.85, 0.53) * (gust * 0.55 + 0.05);
-	lean += vec2(sin(TIME * 2.6 + own * 40.0 + root.x), cos(TIME * 2.1 + own * 31.0 + root.z)) * (0.03 + 0.09 * gust) * wave_strength;
+	float hard = breeze.z;
+	vec2 lean = vec2(0.85, 0.53) * (gust * (0.30 + 0.25 * hard) + 0.05 * hard);
+	lean += vec2(sin(breeze.w * 2.6 + own * 40.0 + root.x), cos(breeze.w * 2.1 + own * 31.0 + root.z)) * (0.03 + 0.09 * gust) * (0.5 + 0.5 * hard) * wave_strength;
 	float down = 1.0;
 	for (int i = 0; i < feet_n; i++) {
 		vec2 off = root.xz - feet[i].xz;
@@ -52,7 +53,7 @@ void vertex() {
 	vec3 ground = textureLod(atlas, (cell + 0.5) / 16.0, 5.0).rgb;      // the tile's mean colour
 	vec3 look_at = normalize(CAMERA_POSITION_WORLD - root);
 	vec3 t = COLOR.rgb;
-	if (look.x > 0.5) t *= lawn(root, vec3(0.0, 1.0, 0.0), look_at, TIME);
+	if (look.x > 0.5) t *= lawn(root, vec3(0.0, 1.0, 0.0), look_at);
 	// dark between the blades, light at the tips, and some straws gone dry
 	t *= mix(0.42, 1.28, smoothstep(0.0, 0.9, tip)) * (0.84 + 0.30 * own);
 	// no two straws the same green, and whole patches lean cool or warm

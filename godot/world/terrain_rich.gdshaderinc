@@ -28,7 +28,7 @@ void fragment() {
 		if (real.x >= 0.0) t = vec4(textureGrad(real_blocks, vec3(enc - floor(enc / 256.0) * 256.0 - 64.0, real.x), dFdx(even), dFdy(even)).rgb, 1.0);
 #endif
 		vec3 tint = COLOR.rgb;   // tint × ambient occlusion
-		if (look.x > 0.5 && grass) tint *= lawn(world_pos, n, eye, TIME);
+		if (look.x > 0.5 && grass) tint *= lawn(world_pos, n, eye);
 		float hollow;
 		float close = 1.0 - smoothstep(18.0, 40.0, far);
 		vec3 rough = rough_normal(enc, UV, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);

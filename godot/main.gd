@@ -303,6 +303,7 @@ func _run_valley(dt: float) -> void:
 	world.update(eye, 5.0)
 	if far != null: far.update(eye, true)
 	if meadow != null: meadow.update(eye, null, [])
+	Breeze.tell(dt, Breeze.FAIR + 0.35 * valley.rain)
 	_update_sky(dt)
 	if not valley.shown and valley.ready_to_show():
 		valley.shown = true
@@ -540,6 +541,7 @@ func _process(dt: float) -> void:
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
+		Breeze.tell(dt, weather.storm.wind if weather.overworld else Breeze.FAIR)
 	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:
 		_update_biome(dt)
@@ -566,7 +568,9 @@ func _update_sky(dt := 0.0) -> void:
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	var rain := weather.visible_rain() if weather != null else (valley.rain if valley != null else 0.0)
+	# what falls, and how grey the sky is: the clouds close before the rain and break up after it
+	var falls := weather.visible_rain() if weather != null else (valley.rain if valley != null else 0.0)
+	var rain := weather.overcast() if weather != null else falls
 	var bolt := weather.flash if weather != null else 0.0
 	# the moon lights the night more when it's full (as in the web version)
 	# (a night belongs to the evening it began, so the phase never changes at midnight)
@@ -581,6 +585,7 @@ func _update_sky(dt := 0.0) -> void:
 	# golden low down, pale yellow-white when high (like the sunlight itself)
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
 	mat.moon_alpha = 1.0 - rain * 0.8
+	mat.rainbow = weather.storm.rainbow(h) if weather != null and weather.overworld and natural and not weather.snowing() else 0.0
 	mat.moon_phase = phase
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
@@ -604,7 +609,7 @@ func _update_sky(dt := 0.0) -> void:
 	mat.natural = natural and over
 	if natural:
 		if over:
-			CloudSky.tell(mat, player.eye_position() if player != null else (valley.eye() if valley != null else Vector3(0, 60, 0)), clock, world.world_seed, rain, h, mat.sun_dir, nl)
+			CloudSky.tell(mat, player.eye_position() if player != null else (valley.eye() if valley != null else Vector3(0, 60, 0)), clock, world.world_seed, rain, h, mat.sun_dir, nl, weather.storm.front() if weather != null else 0.0)
 		CloudSky.shade_land(over, clock, world.world_seed, rain, h, mat.sun_dir)
 	elif CloudSky._land.w != 0.0:
 		CloudSky.shade_land(false, 0.0, 0, 0.0, 0.0, Vector3.UP)
@@ -620,10 +625,10 @@ func _update_sky(dt := 0.0) -> void:
 		amb = nl.shade
 	world.set_ambient(amb)
 	# the ground gets wet within half a minute of rain and dries over two
-	var pouring := rain > 0.35 and not (weather != null and weather.snowing())
+	var pouring := falls > 0.3 and not (weather != null and weather.snowing())
 	_wet = float(pouring) if _wet < 0.0 else move_toward(_wet, float(pouring), dt / (25.0 if pouring else 120.0))
 	world.set_wet(_wet if natural and over else 0.0)
-	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, rain if natural and over else 0.0,
+	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, falls if natural and over else 0.0,
 		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
 	var fog_far := float(world.render_distance * Blocks.CS)
@@ -647,8 +652,8 @@ func _update_sky(dt := 0.0) -> void:
 		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
 		var reach := far_reach if far_reach > 0.0 else fog_far
 		# (with the natural light the blue haze fills the distance, so the fog that hides the edge can start late)
-		e.fog_depth_begin = lerpf(reach * 0.55 if natural and over else fog_far * 0.5, fog_far * 0.15, rain)
-		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
+		e.fog_depth_begin = lerpf(reach * 0.55 if natural and over else fog_far * 0.5, fog_far * 0.15, falls)
+		e.fog_depth_end = reach * lerpf(0.95, 0.6, falls)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
 	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)

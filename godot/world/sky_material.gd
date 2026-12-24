@@ -29,6 +29,10 @@ var star_alpha := 0.0:
 	set(v): star_alpha = v; set_shader_parameter("star_alpha", v)
 var star_spin := 0.0:
 	set(v): star_spin = v; set_shader_parameter("star_spin", v)
+## 0 none .. 1, opposite the sun (world/storm.gd)
+var rainbow := 0.0:
+	set(v):
+		if v != rainbow: rainbow = v; set_shader_parameter("rainbow", v)
 ## the natural light's sky, with clouds in it (world/cloud_sky.gd sets those)
 var natural := false:
 	set(v): natural = v; set_shader_parameter("natural", v)
