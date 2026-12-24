@@ -1271,6 +1271,23 @@ def _gunsmith(rng, face):
         img[32:38, 50:54] = [120, 84, 48]
     return np.clip(img * _bevel(3, 0.1)[..., None], 0, 255), None
 
+
+def t_glowcap(rng):
+    """three glowing mushrooms of the Emberdeep, stalks pale, caps hot at the rim and pale in the middle"""
+    img, alpha = _sprite()
+    ys, xs = np.mgrid[0:N, 0:N]
+    for (cx, cy, cr) in ((20, 36, 10), (42, 28, 8), (31, 46, 6.5)):
+        stalk = (np.abs(xs - cx) < 2.2) & (ys > cy) & (ys < N)
+        img[stalk] = np.array([206, 176, 146]) * (0.85 + 0.2 * (xs[stalk] < cx))[:, None]
+        alpha[stalk] = 255
+        d = np.hypot((xs - cx) * 0.8, (ys - cy) * 1.3)
+        cap = (ys <= cy + 1) & (d < cr)
+        img[cap] = mix([255, 226, 130], [236, 116, 38], np.clip(d / cr, 0, 1))[cap]
+        spots = cap & (fbm(rng, (16, 32), [1, 0.6]) > 0.7)
+        img[spots] = [255, 244, 200]
+        alpha[cap] = 255
+    return np.clip(img, 0, 255), alpha
+
 PAINTERS = {
     'grass_top': t_grass_top, 'grass_side': t_grass_side, 'dirt': t_dirt, 'stone': t_stone, 'cobble': t_cobble,
     'sand': t_sand, 'gravel': t_gravel, 'oak_log': t_oak_log, 'oak_log_top': t_oak_log_top,
@@ -1309,7 +1326,7 @@ PAINTERS = {
     'iron_block': lambda r: _metal_block(r, [216, 216, 216]), 'gold_block': lambda r: _metal_block(r, [243, 207, 58]),
     'diamond_block': lambda r: _metal_block(r, [95, 224, 220]),
     'farmland': t_farmland, 'cactus_side': t_cactus_side, 'cactus_top': t_cactus_top,
-    'tall_grass': t_tall_grass, 'red_flower': lambda r: _flower(r, (212, 50, 44), (58, 26, 16)),
+    'glowcap': t_glowcap, 'tall_grass': t_tall_grass, 'red_flower': lambda r: _flower(r, (212, 50, 44), (58, 26, 16)),
     'yellow_flower': lambda r: _flower(r, (242, 210, 60), (200, 138, 26)), 'blue_flower': lambda r: _flower(r, (74, 122, 224), (244, 240, 208)),
     'dead_bush': t_dead_bush, 'oak_sapling': lambda r: _sapling(r, (77, 143, 58), (106, 74, 42)),
     'birch_sapling': lambda r: _sapling(r, (124, 173, 76), (216, 212, 200)), 'pine_sapling': t_pine_sapling,
@@ -1320,7 +1337,7 @@ PAINTERS = {
 # tiles that show one way up (a turf edge on top): the game must not flip these up-down
 UPRIGHT = {'grass_side', 'snow_side', 'table_side', 'table_front', 'furnace_front', 'furnace_lit', 'chest_side',
            'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top', 'skymoss_side',
-           'tall_grass', 'red_flower', 'yellow_flower', 'blue_flower', 'dead_bush', 'oak_sapling', 'birch_sapling',
+           'glowcap', 'tall_grass', 'red_flower', 'yellow_flower', 'blue_flower', 'dead_bush', 'oak_sapling', 'birch_sapling',
            'pine_sapling', 'torch', 'lantern', 'bed_side', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'gunsmith_side', 'gunsmith_front'}
 
 
