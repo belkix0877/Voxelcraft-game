@@ -1,0 +1,41 @@
+# Creature sheets for the quality pass
+
+Tools for the old/new check of each creature. Pictures stay out of the repo.
+
+- `creature_sheet.gd`: every creature in each basic pose from the front, side and back, in the game's own light, plus
+  what each model costs. `ONLY=zombie,spider` picks models; `OUT` is the folder. The picture's scale comes from
+  mobs.json, so an old and a new model line up.
+- `compare_sheets.py OLD NEW OUT model ...`: the two next to each other.
+- `steps_heard.gd`: how many feet land a second in a pen, a village and a chase, and what the walk cycle does when paused.
+
+## Before the quality pass (dcfe22b, the 1.1.0 candidate)
+
+| Model | Triangles | Parts |
+|---|---|---|
+| player | 108 | 6 |
+| skeleton | 156 | 6 |
+| spider | 156 | 10 |
+| villager_builder | 84 | 6 |
+| villager_farmer | 96 | 6 |
+| villager_shepherd | 96 | 6 |
+| villager_smith | 72 | 6 |
+| zombie | 72 | 6 |
+| cow | 192 | 7 |
+| imp | 144 | 9 |
+| mossling | 168 | 7 |
+| pig | 144 | 7 |
+| sheep | 132 | 9 |
+| slime | 12 | 1 |
+| stalker | 72 | 6 |
+| villager_butcher | 84 | 6 |
+| knight | 168 | 6 |
+| thornback | 360 | 8 |
+| tyrant | 144 | 4 |
+| warden | 240 | 7 |
+| wyrm_head | 60 | 2 |
+| wyrm_seg | 48 | 1 |
+| wyrm_tail | 24 | 1 |
+
+Feet landing, ten of a kind within 13 blocks of you: cows 13 a second, villagers 18, spiders 29, zombies 31. The
+busiest single creature: 2.6 to 3.8 a second. While the game is paused, a zombie that was walking keeps walking on the
+spot (7 strides in 2 seconds).
