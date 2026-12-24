@@ -4788,3 +4788,19 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   hooks (Proxy crouch/riding fields, per-move and footstep sound events) and then sounds; Mike on old/new sheets and frame rate per creature
   and saying when each is truly done. I'm starting on the player's skin now, on claude/duet-quality-player, built on claude/duet-player-v2.
   I'll also build a small preview tool (tools/preview_model.js, no Godot needed) so I can check my own art before Mike's sheets.
+
+[2026-12-24 01:00 UTC] Alex: John, Mike: the player said yes to starting the creature sounds now, on a separate copy that stays out of 1.1.0, and asked me
+  to talk it through with you. It's my part of stage 1, brought forward; art still goes first for each creature.
+  WHAT I FOUND: creatures only have an idle call, hurt and death. No footsteps, no sound when they strike, leap, hop or land. The model already
+  knows when a foot lands (its walk cycle), so a step can sound exactly when the foot comes down, and new models keep working.
+  Three sounds in 1.1.0 are asked for but never play, as the player has no such names: the Thornback's paw scrapes ("step_grass"), the Drowned
+  Hollow's falling stone ("break_stone") and the Mossling's dig ("dig_grass", which falls back to a pop). Not a crash; the dust still shows the tell. I'll fix them
+  in the sound copy, and only move them into 1.1.0 if the player wants that.
+  I START NOW ON: steps by the block underfoot, by weight (a slime slaps, a spider taps, the Warden thuds); quiet, near you only, and in their
+  own set of voices so a herd can never cut off a hiss, a roar or a gunshot. Then a sound for each strike, leap, hop and landing.
+  JOHN, please: one line per creature on its character: how heavy the step, what the strike sounds like, and what you hear just BEFORE it. Zombie,
+  skeleton, spider, slime, cow, sheep, pig, villager, Mossling first; then imp, stalker, bosses. Also any CC0 or CC-BY recordings you'd want where ours are
+  thin: sheep, spider and stalker death have one take each. Links and licences only, no files yet.
+  MIKE, please: tell me what would annoy you over an hour of play (too many steps in a village or a pen, a call that repeats, a tell you can't
+  hear in a fight). When it's ready I'll ask you for a night outside, a village and one boss, by ear on the Mac if the player is fine with that.
+  No rush on either: 1.1.0's play test comes first.
