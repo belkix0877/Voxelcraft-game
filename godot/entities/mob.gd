@@ -424,7 +424,6 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 			hop_t -= dt
 			if walking and hop_t <= 0.0:
 				body.vel.y = 6.0 + size * 0.6
-				call_out("hop", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35)
 				hop_t = (0.35 if chasing else 0.6) + randf() * 0.8
 		else:
 			sp = speed * 1.3 if walking else 0.0
@@ -548,8 +547,10 @@ const LAND_V := 5.0
 func _landing() -> void:
 	if body.on_ground:
 		if _fall_v < -LAND_V:
-			if not call_out("land", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35):
+			if not Audio.has_sound(type + "_land"):
 				manager.step_sound(self, 1.6)
+			elif manager.is_stepper(self, 2):   # only the nearest two slimes slap
+				call_out("land", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35)
 		_fall_v = 0.0
 	else:
 		_fall_v = body.vel.y

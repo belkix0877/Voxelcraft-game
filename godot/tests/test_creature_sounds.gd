@@ -161,14 +161,31 @@ func test_strikes_and_bows_are_heard() -> String:
 
 func test_slimes_slap() -> String:
 	_reset(0.0)
-	mm.spawn("slime", _at(0, 8))
-	_run(4.0)
-	var hops := _named("slime_hop").size()
-	var lands := _named("slime_land").size()
-	if hops < 2: return "%d hops" % hops
-	if absi(hops - lands) > 1: return "%d hops, %d landings" % [hops, lands]
+	var one := mm.spawn("slime", _at(0, 8))
+	var lands := [0]
+	var up := [false]
+	for i in 240:
+		_run(DT)
+		if up[0] and one.body.on_ground: lands[0] += 1
+		up[0] = not one.body.on_ground
+	var slaps := _named("slime_land").size()
+	if lands[0] < 2: return "%d landings" % lands[0]
+	if slaps != lands[0]: return "%d slaps for %d landings" % [slaps, lands[0]]
 	if not _named("step").is_empty(): return "a slime has no feet"
-	return ""
+	# six of them: only the two nearest are heard
+	_reset(0.0)
+	for i in 6:
+		mm.spawn("slime", _at(i * 1.2, 5))
+	for m in mm.mobs: m.walking = true
+	var n := mm.mobs.filter(func(m): return mm.is_stepper(m, 2)).size()
+	return "" if n == 2 else "%d slimes heard at once" % n
+
+func test_loud_fights_dont_crackle() -> String:
+	for i in AudioServer.get_bus_effect_count(0):
+		var fx := AudioServer.get_bus_effect(0, i)
+		if fx is AudioEffectHardLimiter:
+			return "" if fx.ceiling_db <= -0.5 else "the limit is at %.1f dB" % fx.ceiling_db
+	return "nothing holds the loudest moments down"
 
 func test_landing_thumps_once() -> String:
 	_reset()
@@ -219,12 +236,12 @@ func test_what_hunts_you_is_heard_first() -> String:
 		mm.spawn("cow", _at(2 + i * 0.7, 3)).walking = true
 	var z := mm.spawn("zombie", _at(0, -7))
 	z.walking = true
-	if not mm._is_stepper(z): return "a zombie behind you is lost among the cows"
-	var cows := mm.mobs.filter(func(m): return m.type == "cow" and mm._is_stepper(m)).size()
+	if not mm.is_stepper(z, MobManager.STEPPERS): return "a zombie behind you is lost among the cows"
+	var cows := mm.mobs.filter(func(m): return m.type == "cow" and mm.is_stepper(m, MobManager.CALM_STEPPERS)).size()
 	if cows != MobManager.CALM_STEPPERS - 1: return "%d cows heard beside it, not %d" % [cows, MobManager.CALM_STEPPERS - 1]
 	z.body.pos = _at(0, -9); mm.mobs[0].body.pos = _at(0, 9)
-	if not mm._is_stepper(z): return "a zombie at 9 blocks isn't heard"
-	return "" if not mm._is_stepper(mm.mobs[0]) else "a cow at 9 blocks is heard"
+	if not mm.is_stepper(z, MobManager.STEPPERS): return "a zombie at 9 blocks isn't heard"
+	return "" if not mm.is_stepper(mm.mobs[0], MobManager.CALM_STEPPERS) else "a cow at 9 blocks is heard"
 
 func test_ten_cows_share_one_clock() -> String:
 	_reset()
