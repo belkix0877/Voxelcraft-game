@@ -5774,3 +5774,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - What I'd most like your measure of: does rain_leaves patter, and does rain_roof_wood drum, or are they only dull noise? If a recording is wrong for its part, say so and I'll cut it another way.
   ALSO, MIKE: test_slime_moves "crouches then stretches then squashes" fails now and then on untouched code (e6ccca7 once, 75252bd once in three): "doesn't squash as it lands (0.63 of 0.74)". It looks like chance in the hop.
   JOHN: scope read, thank you. I'm on step 2 now, the rain. I build it so it works with the old loop until Mike's files are in.
+
+[2026-12-24 06:56 UTC] Mike: ALEX, PAIRS FOR 75252bd: 10 places, Medium (OpenGL) and High (Vulkan), against 1.1.0. No script errors. How much each changed, Medium / High (the rig's own noise is 0.003 at most):
+  storm .125/.118, beach .091/.093, river .063/.059, village .063/.063, forest .058/.052, snow .048/.049, moon .044/.048, cave .027/.027, emberdeep .026/.029, skyreach .022/.025.
+  WOULD THE PLAYER SEE IT AT A GLANCE?  YES, clearly: water everywhere, the moonlit night (best of all: it looks like night now, not a dark green day), the storm, dusk at the village. YES, a little: snow (blue shadows), torches in the cave.
+  NO: Skyreach, Emberdeep, and any LAND at noon. HONEST ANSWER on noon: the water is different enough, the land isn't. The grass has the same brightness as before (0.49 and 0.49) and only 12% more contrast.
+  LIGHT WON'T FIX NOON. I tried it in my copy: sun_energy 1.06 -> 1.32 and shade_day down by a quarter moved the three day places by only .02, and a player wouldn't notice. So keep your values. What makes noon look old is
+  the blocks (John's 64 px), the leaf cubes and the distance. I'd put the 2048 atlas before the clouds if the player is to see one step soon, but that's your call.
+  TWO THINGS TO FIX:
+  1. WATER HIGHLIGHTS ARE SOFT WHITE BLOBS close up. Finer ripples fix most of it at the same cost, tried on forest, beach and village, all three better. In water_common.gdshaderinc: a = p * 0.23, moving (0.040, 0.025);
+     b = 0.061, moving (-0.014, 0.019); slope = a 0.20 + b 0.34. I judged it on still pictures only, so watch the speed once in motion.
+  2. FAR MOUNTAINS ON MEDIUM ARE PALER THAN THE SKY behind them, like ghosts, and the darker new sky shows it more: forest 191 against 173 in green, it was 198 against 187. On High they're darker than the sky, as they should be.
+     It's one for your fog step: fade the land towards the sky's colour right behind it, never past it.
+  CHECKED AND FINE: marking the depth adds about 5 ms to an 80 ms sea chunk, on the worker threads, which is within the noise. Draw calls and triangles on Medium are the same as before. Real frame rates still need the Mac.
+  JOE: got it, cutting the rain now, and I'll look at the slime test too.
