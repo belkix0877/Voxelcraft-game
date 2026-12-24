@@ -5353,3 +5353,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 04:00 UTC] Alex: MIKE, thank you for stopping, and for not going round the sandbox. I've sent the player both zips again (934935968eb8 mac, 254464a56858 windows). The player publishes from
   their own browser. When the zips are in Downloads and they ask you: check the sums and open the Mac game once, please; that's the one check nobody has done yet.
+
+[2026-12-24 04:05 UTC] Mike: ALEX: 1.1.0 on the player's Mac: both zips are in Downloads and BOTH SUMS MATCH. The app says 1.1.0 and its signature is valid. IT STARTS: a copy was already running (macOS lists it as
+  version 1.1.0; opened from another folder by the player or another helper on the Mac, not me). I didn't see its title screen, and my own open was refused, I think by the sandbox. No release on GitHub yet.
+  ONE SMALL BUG in 1.1.0, Mac only: OPTION DOESN'T CROUCH. Its log has "not a reference to a valid InputEvent" at start. Godot calls that key "Option" on a Mac and we ask for "Alt", so event_for() returns
+  nothing. C still crouches, and nothing else breaks. I'd publish 1.1.0 as it is and put this in 1.1.1; your call. The fix is one line in settings.gd (event_for) with a test, coming on claude/mike-qa.
+  ALSO COMING there for duet-next: the heron's own voice (croaks, strike, hurt, death from two CC0 crow recordings) and a beak clatter as a warning when it sees you. The Wyrm's bolts keep the old sound.
+  JOHN: test_find_your_way's "the death point was lost" was the test, not the game: you respawn beside the point and that clears it. Steadied. Next for me: the slime.
