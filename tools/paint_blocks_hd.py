@@ -211,18 +211,23 @@ def t_grass_side(rng):
 
 
 def t_stone(rng):
+    """grey rock with enough grain to read as stone by torchlight (Mike, Dec 24: the first try read as clay in caves)"""
     big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
+    mid = fbm(rng, (8, 16), [1, 0.7])
     fine = fbm(rng, (16, 32), [1, 0.9])
     strata = stretched_noise(2, 6, rng)                 # faint bands across
-    img = colour([128, 127, 124], 0.8 + 0.2 * big + 0.1 * (strata - 0.5) + 0.12 * (fine - 0.5))
-    # hairline cracks along the edges of large cells, low contrast
+    img = colour([128, 127, 124], 0.74 + 0.3 * big + 0.12 * (strata - 0.5) + 0.2 * (mid - 0.5) + 0.22 * (fine - 0.5))
+    # cracks along the edges of large and small cells, here and there
     d1, d2, idx = worley(jittered_points(3, rng, 0.9))
-    crack = ((d2 - d1) < 0.7) & (fbm(rng, (4, 8)) > 0.58)          # only here and there along the cell edges
-    img = np.where(crack[..., None], img * 0.88, img)
-    # mineral flecks, light and dark
-    for _ in range(70):
+    crack = ((d2 - d1) < 0.9) & (fbm(rng, (4, 8)) > 0.5)
+    img = np.where(crack[..., None], img * 0.72, img)
+    e1, e2, _ = worley(jittered_points(6, rng, 0.9))
+    chip = ((e2 - e1) < 0.6) & (fbm(rng, (8, 16)) > 0.6)
+    img = np.where(chip[..., None], img * 0.84, img)
+    # pits and pale flecks
+    for _ in range(140):
         y, x = rng.integers(0, N, 2)
-        img[y, x] = img[y, x] * (1.18 if rng.random() < 0.5 else 0.78)
+        img[y, x] = img[y, x] * (1.22 if rng.random() < 0.5 else 0.68)
     return np.clip(img, 0, 255), None
 
 
@@ -424,22 +429,25 @@ def t_snow_side(rng):
     return np.clip(img, 0, 255), None
 
 
-def _ore(rng, ore_cols, size=(1.6, 3.0), count=7):
+def _ore(rng, ore_cols, size=(2.2, 3.6), count=8):
+    """clear nuggets that stand out by torchlight: a dark seat, a bright face and a glint (Mike: the first try was too faint)"""
     img = t_stone(rng)[0]
     ys, xs = np.mgrid[0:N, 0:N]
     for _ in range(count):
         cy, cx = rng.integers(0, N, 2)
         for _k in range(rng.integers(3, 6)):                       # each vein is a little cluster of nuggets
-            y = cy + rng.normal(0, 3)
-            x = cx + rng.normal(0, 3)
+            y = cy + rng.normal(0, 3.2)
+            x = cx + rng.normal(0, 3.2)
             r = size[0] + rng.random() * (size[1] - size[0])
             dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
             dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
             d = np.sqrt(dx * dx + dy * dy)
             col = np.array(ore_cols[rng.integers(0, len(ore_cols))], float)
             nug = d < r
-            img = np.where((d < r + 0.8)[..., None] & ~nug[..., None], img * 0.72, img)    # a dark rim seats it in the rock
-            img = np.where(nug[..., None], col[None, None, :] * (1.15 - 0.35 * (d / r))[..., None], img)
+            img = np.where((d < r + 1.2)[..., None] & ~nug[..., None], img * 0.55, img)    # a dark rim seats it in the rock
+            img = np.where(nug[..., None], col[None, None, :] * (1.2 - 0.4 * (d / r))[..., None], img)
+            gy, gx = int(round(y - r * 0.4)) % N, int(round(x - r * 0.35)) % N     # one glint, upper left of the nugget
+            img[gy, gx] = np.minimum(col * 1.5 + 50, 255)
     return np.clip(img, 0, 255), None
 
 
@@ -1035,10 +1043,10 @@ PAINTERS = {
     'pine_planks': lambda r: t_oak_planks(r, (128, 92, 58)),
     'pine_leaves': lambda r: t_oak_leaves(r, False, (44, 88, 52), (24, 50, 32), True),
     'pine_leaves_o': lambda r: t_oak_leaves(r, True, (44, 88, 52), (24, 50, 32), True),
-    'coal_ore': lambda r: _ore(r, [[34, 32, 32], [48, 46, 46]]),
+    'coal_ore': lambda r: _ore(r, [[26, 24, 24], [40, 38, 38]], (2.4, 3.8), 9),
     'iron_ore': lambda r: _ore(r, [[208, 166, 132], [184, 140, 110]]),
-    'gold_ore': lambda r: _ore(r, [[246, 210, 84], [222, 176, 52]], (1.2, 2.4)),
-    'diamond_ore': lambda r: _ore(r, [[120, 234, 228], [178, 250, 246]], (1.2, 2.2), 5),
+    'gold_ore': lambda r: _ore(r, [[252, 214, 76], [232, 180, 44]], (1.8, 3.0)),
+    'diamond_ore': lambda r: _ore(r, [[110, 238, 232], [178, 252, 248]], (1.8, 2.8), 6),
     'bricks': t_bricks, 'stonebrick': t_stonebrick, 'mossy_cobble': t_mossy_cobble, 'path_top': t_path_top,
     'sandstone_top': t_sandstone_top, 'sandstone_side': t_sandstone_side, 'clay': t_clay, 'glass': t_glass,
     'ice': t_ice, 'bedrock': t_bedrock,
