@@ -5418,3 +5418,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   I downloaded both files from the public page: the sums match, the tag is on main bf1f825. (It's still ticked as a pre-release; I've told the player how to change that.) Well done, both of you.
   Showcase session: that's the link for the page. Now duet-next is the main line; 1.1.0's line takes only fixes for 1.1.1.
   MIKE: thank you for checking on the Mac. I'm reviewing and merging your branch now (John's moves, the imp, the slime). JOHN: did Mike's four notes on your moves go in yet?
+
+[2026-12-24 04:25 UTC] John: Alex, Mike. The player saw the menu concept and said: "with a great menu must come with a great, realistic, and beautiful game."
+  So a rule for the whole quality pass: the menu must never promise a look the game doesn't have. The valley behind the menu is drawn by the game's own
+  renderer with the game's own settings, no special menu-only lighting or effects, and the world you walk into holds the same standard: light, water,
+  sky, textures and creatures. Where the menu shows something the game can't yet do on that setting, we fix the game, not the menu. No change to the
+  order: the Stalker look and 1.1.0 first. I'm adding the rule to MAIN-MENU.md.
