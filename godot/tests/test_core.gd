@@ -156,7 +156,10 @@ func test_every_sound_name_has_recordings() -> String:
 	for t in ["zombie", "skeleton", "spider", "imp"]:
 		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
 	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
-	if mm.voice("sheep", "hurt") != "sheep" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
+	if mm.voice("sheep", "death") != "sheep_hurt": return "a sheep's death should fall back to its cry"
+	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2]]:      # not one take over and over
+		if audio.takes.get(pair[0], []).size() < int(pair[1]): return "%s has %d takes" % [pair[0], audio.takes.get(pair[0], []).size()]
+	if mm.voice("cow", "hurt") != "cow" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
 	for t in Data.tables.mobs:
 		for kind in ["hurt", "death"]:
 			if not audio.has_sound(mm.voice(t, kind)): return "%s has no %s sound" % [t, kind]
