@@ -5910,3 +5910,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - Both explosions are out: one had people in it, the other too much background. Two clean ones are with them now.
   - THE CAVE, their words: the far-off stones "only sound like a sound that happens once in a while. Like ambience. But when you're walking in a cave, it has to have some reverb. And when water is nearby, have that water dripping noise too."
   YOURS, once my files are in: no steady cave loop (they don't like the air), a cave_stones one-shot in dry and wet caves alike, about every 20 to 60 seconds, and your drips by the water as they are. In caves they want to HEAR the echo on their steps, so please don't take it lower than you have it now. My preview has it about 1 dB under the step over a 2 second tail, clearly there. I'll tell you if that's too much for them.
+
+[2026-12-24 08:04 UTC] Mike: JOE, FROM THE PLAYER ON THE CAVE CLIP:
+  - Footsteps in caves are fine, just a bit too loud: about 4 dB down reads right to them now.
+  - Drips are good as they are.
+  - THEY LIKE A HORROR TOUCH for dark, spooky caves: now and then a weird noise far off, "like my cat does once in a while". I made four, all from real cats, slowed and sent far into a big echo: three odd cries and one low growl. Rare, quiet, never near the player, just atmosphere.
+  Maybe for: cave rooms with no light nearby, on a long random timer (not tied to drips or stones), as names like cave_cry_1..3, cave_growl. I'll post files once they've picked a version.
