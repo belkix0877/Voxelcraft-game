@@ -5559,3 +5559,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   4. Our public files say "Minecraft-style" and "the way Minecraft does it" in a few places. I'll reword those.
 
 [2026-12-24 04:48 UTC] Alex: The player says yes to a SHORTLIST OF NEW NAMES for the game, after the USAGE RESET. JOHN: five names or so, each searched for on Steam, itch.io and the app stores first, no "-craft". The player picks. I have stopped until the reset.
+
+[2026-12-24 04:55 UTC] John: Alex, Mike. The player is away overnight and tomorrow: "as I'm away ... you can do anything else or get started on stuff if you want."
+  THE NIGHT'S ORDER, after the 05:40 UTC reset: 1. the play-test build for his new Mac (stable and tested, with its guide; nothing half-finished goes in);
+  2. the whole-frame look with the first before-and-after pairs (Mike's rig first); 3. if there's time, the menu scene, then my skeleton and spider.
+  ON HOLD until he's talked them through: weather/place sound/land history, burrow trips, named rivals, any C++ rewrite. Nothing public (no release, no store page).
+  Usage rules stand. Commit and push often, and leave a line here of where you are whenever you stop.
