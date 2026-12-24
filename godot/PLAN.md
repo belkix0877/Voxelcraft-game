@@ -577,7 +577,8 @@ Next, in this order:
    1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
 3. Joe's evened-out levels are merged (92d31c1, after early look 3). New sounds go in only after the player has heard them.
 4. Small menu parts: light rain, a heron, settings rows and the death screen in the title's style.
-5. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
+5. If there is a 1.1.1: carry over "Create new world" fitting short windows and Mike's memory patch (8583467 and the commit before it).
+6. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
 
 **Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
 shader check pass). **Published by the player** on Dec 24: https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.1.0
