@@ -72,25 +72,28 @@ func test_grass_comes_back() -> String:
 	_walk(b, 14, 60.0, Trails.LIGHT_FEET)
 	return "" if _at(0, 0) == Blocks.GRASS else "animals wear the ground like boots"
 
-func test_a_pen_keeps_its_grass() -> String:
-	_lawn()
-	var t := Trails.new(world)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var sheep: Array[Vector2i] = [Vector2i(-3, 0), Vector2i(2, 2), Vector2i(0, -3), Vector2i(3, 3)]
-	for step in 6000:
-		var i := step % sheep.size()
-		var d: Vector2i = Blocks.FACING_DIR[rng.randi() % 4]
-		var q := sheep[i] + d
-		if absi(q.x) > 4 or absi(q.y) > 4: continue
-		sheep[i] = q
-		t.tread(O + Vector3i(q.x, 0, q.y), d, 1.0 + step * 0.0003, Trails.LIGHT_FEET)
-	var bare := 0
-	for z in range(-4, 5):
-		for x in range(-4, 5):
-			if _at(x, z) == Trails.PATH_BLOCK: bare += 1
-	if bare == 0: return "a herd leaves no tracks"
-	return "" if bare < 41 else "%d of a pen's 81 blocks are bare" % bare
+func test_the_ground_tells_when_a_pen_is_too_small() -> String:
+	var bare := []
+	for r in [4, 1]:                       # 9 x 9, and 3 x 3
+		_lawn()
+		var t := Trails.new(world)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var sheep: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 1), Vector2i(0, -1), Vector2i(1, 0)]
+		for step in 6000:
+			var i := step % sheep.size()
+			var d: Vector2i = Blocks.FACING_DIR[rng.randi() % 4]
+			var q := sheep[i] + d
+			if absi(q.x) > r or absi(q.y) > r: continue
+			sheep[i] = q
+			t.tread(O + Vector3i(q.x, 0, q.y), d, 1.0 + step * 0.0003, Trails.LIGHT_FEET)
+		var n := 0
+		for z in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				if _at(x, z) == Trails.PATH_BLOCK: n += 1
+		bare.append(n)
+	if bare[0] > 4: return "%d blocks of a roomy pasture are bare" % bare[0]
+	return "" if bare[1] >= 7 else "four sheep on nine blocks wear %d of them" % bare[1]
 
 func test_what_you_dig_is_yours() -> String:
 	_lawn()

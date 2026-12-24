@@ -114,7 +114,7 @@ func veil(day: float) -> Color:
 	var k := maxf(white, dust) * _open
 	if k < 0.004: return Color(0, 0, 0, 0)
 	var c := Color(0.045, 0.055, 0.085).lerp(Color(0.72, 0.765, 0.83), day)
-	c = c.lerp(Color(0.055, 0.038, 0.026).lerp(Color(0.67, 0.45, 0.24), day), dust / maxf(white + dust, 0.001))
+	c = c.lerp(Color(0.055, 0.038, 0.026).lerp(Color(0.69, 0.53, 0.35), day), dust / maxf(white + dust, 0.001))
 	return Color(c, k)
 
 ## how far you see in it, from how far you'd see without: a: the veil's strength

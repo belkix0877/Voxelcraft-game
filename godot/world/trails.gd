@@ -3,14 +3,14 @@ extends RefCounted
 ## Paths that wear in. Where someone walks the same way more than ten times, the grass gives out and the ground sinks a
 ## little (the path block). Keep walking there and it widens, a block to the left or the right. Leave it alone for some
 ## days and grass takes it back. Only what feet have worn heals: paths you lay yourself, and the villages' own, stay.
-## Villagers wear the ground as you do. Animals and monsters wander, so they count for less, and they only ever wear trails
-## one block wide with grass between them: a pen of sheep has its tracks, but it never goes bare.
+## Villagers wear the ground as you do. Animals and monsters wander all day, so they count for far less: a roomy
+## pasture stays green, and a pen too small for its herd is trodden to bare earth (Mike's ten-day test).
 
 const WORN := 10.0                       # more passes than this, the player's own number
 const WIDEN := 20.0                      # and this many more for each block beside it
 const FADE := 5.0                        # passes forgotten in a day
 const REST := Vector2(3.0, 6.0)          # days unused until the grass is back: sooner here, later there
-const LIGHT_FEET := 0.3
+const LIGHT_FEET := 0.05
 const MOST := 2500                       # places remembered
 
 enum { TROD, PATH, EDGE }                # not yet a path; a path; a path's widened side, which doesn't widen further
@@ -57,22 +57,11 @@ func tread(p: Vector3i, way: Vector2i, today: float, weight := 1.0) -> void:
 		return
 	s[0] = maxf(0.0, float(s[0]) - FADE * maxf(0.0, today - float(s[1]))) + weight
 	s[1] = today
-	if weight < 1.0 and float(s[0]) > WORN and (int(s[2]) != TROD or _beside(p) > 1):
-		s[0] = WORN
-		return
 	if int(s[2]) == TROD and float(s[0]) > WORN:
 		_wear(p, s, PATH)
 	elif int(s[2]) == PATH and float(s[0]) > WORN + WIDEN:
 		s[0] = WORN
 		_widen(p, way, today)
-
-## how many of the eight blocks round this one are worn
-func _beside(p: Vector3i) -> int:
-	var n := 0
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			if (dx != 0 or dz != 0) and world.get_block(p.x + dx, p.y, p.z + dz) == PATH_BLOCK: n += 1
-	return n
 
 func _wear(p: Vector3i, s: Array, state: int) -> void:
 	if world.get_block(p.x, p.y + 1, p.z) == Blocks.TALL_GRASS:

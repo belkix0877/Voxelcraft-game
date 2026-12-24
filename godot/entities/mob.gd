@@ -479,7 +479,7 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 	if dead <= 0.0 and walking:
 		if body.hit_wall and body.on_ground and not hops:
 			if chasing or _jumpable():
-				body.vel.y = JUMP_V
+				body.vel.y = JUMP_V + GRAVITY * dt * 0.5      # (as high whatever the step of time)
 			else:
 				target_yaw = yaw + PI * (0.5 + randf() * 0.5)
 				hold = 0.3
@@ -497,7 +497,7 @@ func _jumpable() -> bool:
 	var ahead := body.half_w + 0.5
 	var fx := floori(body.pos.x + sin(my) * ahead)
 	var fz := floori(body.pos.z + cos(my) * ahead)
-	var fy := floori(body.pos.y + 0.01)
+	var fy := floori(body.pos.y + 0.1)      # (a path lies a little lower)
 	for k in range(1, ceili(body.height) + 1):
 		if body.world.is_solid(fx, fy + k, fz):
 			return false

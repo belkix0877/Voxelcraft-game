@@ -388,6 +388,36 @@ func test_villagers_get_on_with_their_day() -> String:
 		if v.walking or not v.trading: return "it won't stop to trade"
 	return "" if off == 6 else "%d of 6 still stood beside you after 40 seconds" % (6 - off)
 
+## a path lies a little lower than the grass: they walk off it without a jump, and still climb a step from it, near or far
+func test_creatures_step_off_a_path() -> String:
+	var said := ""
+	for x in range(-8, 9): world.set_block(c.x + x, c.y, c.z, Trails.PATH_BLOCK)
+	for kind in ["sheep", "villager"]:
+		for every in [1, 2, 3]:              # (a creature far off moves in bigger steps of time)
+			for step in [0, 1]:
+				_reset()
+				player.position = _at(0, 60)
+				world.set_block(c.x, c.y + 1, c.z + 1, Blocks.STONE if step == 1 else Blocks.AIR)
+				var m := mm.spawn(kind, _at(0, 0))
+				m.body.pos.y = c.y + 1 - 0.0625
+				m.yaw = 0.0
+				var top := 0.0
+				var on := false
+				for i in 90 / every:
+					m.target_yaw = 0.0
+					m.walking = true
+					m._physics(DT * every, mm.ctx, 1.3)
+					top = maxf(top, m.body.pos.y - c.y - 1)
+					if m.body.pos.z > c.z + 1.2 and m.body.pos.z < c.z + 1.9 and m.body.on_ground: on = on or absf(m.body.pos.y - c.y - 1 - step) < 0.01
+				if step == 0 and top > 0.05: said = "a %s jumps %.2f to get off a path" % [kind, top]
+				if not on and said == "": said = "a %s can't get from a path %s (time steps of %d)" % [kind, "up a step" if step == 1 else "onto the grass", every]
+				if said != "": break
+			if said != "": break
+		if said != "": break
+	world.set_block(c.x, c.y + 1, c.z + 1, Blocks.AIR)
+	for x in range(-8, 9): world.set_block(c.x + x, c.y, c.z, Blocks.STONE)
+	return said
+
 ## a farmer walks to the field, a builder to the wall
 func test_villagers_find_their_work() -> String:
 	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:
