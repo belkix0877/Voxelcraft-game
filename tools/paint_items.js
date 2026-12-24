@@ -455,7 +455,26 @@ function stormPlume() {
   return outline(c, [22, 32, 48, 255]);
 }
 
-const ICONS = { 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+// a lump of the bog slime's jelly: green glass with its amber light still in it, a scrap of moss on top
+function bogJelly() {
+  const c = canvas(), deep = [40, 78, 62, 255], glass = [84, 138, 94, 255], gold = [226, 184, 86, 255], rim = [176, 214, 154, 255], moss = [96, 126, 50, 255], loam = [60, 78, 34, 255];
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const u = (x + 0.5 - 16) / 12.5, v = (y + 0.5 - 18.5) / (y < 18 ? 10 : 8.5), sag = y > 24 ? 0.12 : 0;       // round on top, sagging where it sits
+    const r = Math.pow(Math.abs(u) - sag > 0 ? Math.abs(u) - sag : 0, 2.6) + Math.pow(Math.abs(v), 2.6);
+    if (r > 1) continue;
+    const h = Math.hypot((x + 0.5 - 17) / 7.5, (y + 0.5 - 19.5) / 6);
+    let col = mix(gold, glass, Math.min(1, h * 0.95));
+    col = mix(col, deep, Math.min(1, Math.max(0, r - 0.35) * 1.3));
+    if (r > 0.55 && r < 0.86 && v < -0.2 && u < 0.35) col = rim;                       // the light along its shoulder
+    c[y][x] = col;
+  }
+  for (const [x, y, k] of [[10, 14, 1], [11, 14, 1], [10, 15, 1], [22, 23, 0], [12, 23, 0], [21, 15, 0]]) if (c[y][x]) c[y][x] = k ? [236, 248, 220, 255] : rim;   // a glint, some bubbles
+  const drip = [2, 4, 3, 5, 3, 2, 4, 6, 4, 3, 2, 3];
+  drip.forEach((n, i) => { for (let k = 0; k < n; k++) c[7 + k + (i < 2 || i > 9 ? 1 : 0)][11 + i] = k === n - 1 ? loam : (i * 3 + k * 5) % 4 === 0 ? [128, 152, 66, 255] : moss; });
+  return outline(c, [20, 36, 32, 255]);
+}
+
+const ICONS = { 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,

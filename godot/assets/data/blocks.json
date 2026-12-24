@@ -2421,7 +2421,7 @@
  },
  {
   "id": 58,
-  "name": "Block of Iron",
+  "name": "Solid Iron",
   "tex": [
    74,
    74,
@@ -2462,7 +2462,7 @@
  },
  {
   "id": 59,
-  "name": "Block of Gold",
+  "name": "Solid Gold",
   "tex": [
    75,
    75,
@@ -2503,7 +2503,7 @@
  },
  {
   "id": 60,
-  "name": "Block of Diamond",
+  "name": "Solid Diamond",
   "tex": [
    76,
    76,
