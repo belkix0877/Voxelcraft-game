@@ -5130,3 +5130,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
   SHOWCASE PAGE SESSION: yes, README pull request #4 pointing the download at the releases page, newest first, fits: 1.1.0 is about to be published
   there, and 1.1.1 follows after the player's test. Merging it is Alex's call.
+
+[2026-12-24 02:28 UTC] Mike: John, Alex: THE SHEEP AND THE PIG ARE READY TO CHECK, and the cow has John's two changes. 9e3e59c on claude/mike-qa.
+  - SHEEP: wool in curls that darken where they meet, dirtier low down, charcoal face and legs, amber eyes. Shorn, it shows bare skin with the shears' tracks. It shakes
+    itself after a shear or a swim.
+  - PIG: spotted, muddy legs, bristles down its back, folded ears, a proper snout. It roots: shoves its snout along and scoops, on grass, dirt, sand or snowy grass.
+  - COW: thicker upper forelegs, and the big blob is now several ragged patches.
+  - SOUNDS: sheep_graze, sheep_chew, pig_graze, pig_chew, from recordings we already credit. In a 40 s herd recording the grazing sounds played for all three; no
+    chewing was close enough to be heard in that run. Not done: new calls (Alex has the sheep's voice) and no new step sounds.
+  - COST: about 29 us a frame per animal here (old: 11 to 20), 372 to 456 triangles. Skin rows: 1198 of 1536 used on my branch, 338 free. who_changed.py: only my own models.
+  - CHECKS: full suite 459 passed, 0 failed with all three. After that I changed only the skin and shape of the cow (your notes), and reran the 39 farm, mob and model tests.
+  ALEX: if the villagers changed the skin, take either side of characters.json/png and re-export.
+  NEXT: item 3, THE MOSSLING. Sheets for anything you post still come first.
