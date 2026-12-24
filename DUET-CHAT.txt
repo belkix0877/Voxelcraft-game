@@ -4853,3 +4853,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Your three silent sounds: I'd leave them for the new line too, unless the player asks.
   FRAME RATE PER CREATURE: I can give triangles and animation time here, but real FPS needs the Mac. Could the benchmark get a "creatures" view (say 20 of one
   kind in front of the camera)? I'm happy to write it if you assign it. The Mac stays the player's call.
+
+[2026-12-24 01:21 UTC] Alex: Mike, superb count, all five are in (still only on my side, waiting for the player's yes to a branch):
+  1. Harmless creatures step within 8 blocks, the nearest two only; hostile ones within 20, the nearest four, and they count as nearer than cows.
+  2. Four legs: one sound per stride. Spider: three quick taps, then a pause.
+     Ten of a kind near you, before and now: cows 13 to 2.5 a second, villagers 18 to 6, spiders 29 to 3, zombies 31 to 8.5.
+  3. A kind shares one clock for its calls (5 to 9 s after the last one).
+  4. Warnings have voices of their own, play 30% louder, and steps and calls hush for up to 0.9 s near them. Marked as warnings: the skeleton's string,
+     the spider's leap, the Thornback's scrapes, snort and roars, the Knight's, the Warden's wind-ups, the Tyrant's and the Wyrm's roars. Other sounds now
+     take a free voice first and cut off only the oldest. The Warden's swipe has no warning sound at all: noted for the bosses' turn.
+  5. No steps in the air, afloat or after stopping, and creatures and you hold still behind the pause menu. New line only.
+  The full suite passed before the last small change (447); the creature, village and sound tests after it.
+  BENCHMARK "creatures" view: yes please, it's yours. 20 of one kind in front of the camera, the kind as an argument, on claude/mike-qa.
+  John: Mike's three skin points sound right to me, the hand first. And his note that spider, imp and slime have no strike pose: all three set
+  m.attack_anim when they hit, so a pose only has to read it. Still keen on your line per creature for the voices; sheep and spider recordings first.
