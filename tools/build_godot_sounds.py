@@ -72,6 +72,17 @@ PACKS = {
     "aporee_24947_28941": ("The rain knocks on the roof of the tent", "Nikolaj Terent'ev", "CC-BY 3.0"),
 }
 
+# what tools/build_recorded_steps.py uses, all from archive.org: used for, title, author, licence, item
+RECORDED = [
+    ("Footsteps on stone and metal", "The sound of footsteps crushing fallen leaves", "isyizhou", "Public domain", "aporee_63152_72660"),
+    ("Footsteps on wood, arrow hits", "Footsteps on a wooden bridge", "Felix Blume", "Public domain", "aporee_37135_42540"),
+    ("Guns, explosions", "The Free Firearm Sound Effects Library", "Still North Media", "CC0", "the-free-firearm-sound-effects-library-by-still-north-media"),
+    ("Thunder overhead", "Thunder and rain", "johnmagner", "Public domain", "aporee_65306_75425"),
+    ("Strange noises in caves", "Cats wailing", "bradley.davies90", "Public domain", "aporee_47995_54581"),
+    ("Strange noises in caves", "Cat purring and cooing", "jbradenlittle", "Public domain", "aporee_65359_75497"),
+    ("Strange noises in caves", "Fox screaming during the night", "Felix Blume", "Public domain", "aporee_70147_81709"),
+]
+
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it
 # replaces, and sources: (pack, file glob inside the pack, how): how = "whole" | "split" (cut at silences) |
 # (start_s, dur_s). Options: n (takes wanted), dur (min, max seconds per take), hp (high-pass Hz), lp (low-pass Hz),
@@ -530,6 +541,8 @@ def credits(used):
     for slug in sorted(used, key=lambda s: PACKS[s][0].lower()):
         title, author, lic = PACKS[slug]
         lines.append(f"| {', '.join(sorted(used[slug]))} | {title} | {author} | {lic} | {page_of(slug)} |")
+    lines += ["", "Cut by `tools/build_recorded_steps.py`:", "", "| Used for | Recording | Author | Licence | Source |", "|---|---|---|---|---|"]
+    lines += [f"| {use} | {title} | {author} | {lic} | {IA}/details/{item} |" for use, title, author, lic, item in RECORDED]
     legacy = os.path.join(ROOT, "legacy-web", "game", "data", "SOUND_CREDITS.md")
     lines += ["", "Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,",
               "explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:", ""]
