@@ -358,10 +358,15 @@ func test_the_echo_hears_about_it() -> String:
 	for i in 60:
 		Audio._amb_seen = 0.0
 		Audio._process(1.0 / 60.0)
-	if r == "" and Audio._reverb.wet < 0.35: r = "a second in a cavern and the echo is at %.2f" % Audio._reverb.wet
+	if r == "" and Audio._reverb.wet < 0.2: r = "a second in a cavern and the echo is at %.2f" % Audio._reverb.wet
 	Audio._amb_seen = 10.0
 	Audio._process(1.0 / 60.0)
 	if r == "" and Audio._reverb.wet > 0.03: r = "the menu rings: %.2f" % Audio._reverb.wet
+	# drips only where there's water near
+	if r == "" and w._ambient(eye, 0.0).damp: r = "a dry cavern drips"
+	_fill(Vector3i(-3, -1, -3), Vector3i(3, -1, 3), Blocks.WATER)
+	if r == "" and not w._ambient(eye, 0.0).damp: r = "a cavern with a pool stays dry"
 	w.free()
 	player.free()
+	_clear()
 	return r

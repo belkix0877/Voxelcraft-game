@@ -5,7 +5,7 @@ extends Node
 ##
 ## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind, cave,
 ## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
-## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves; muffled
+## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves with water near; muffled
 ## sound underwater; an echo that fits the room you're in ("space", from world/soundscape.gd); a quiet piano piece
 ## every few minutes. The recordings are cut and levelled
 ## by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music and the few synthesized
@@ -144,10 +144,10 @@ static func echo_for(space: Dictionary) -> Dictionary:
 	var hard := float(space.get("hard", 0.0))
 	var shut := smoothstep(0.15, 0.75, 1.0 - float(space.get("open", 1.0)))
 	return {
-		"wet": 0.02 + shut * lerpf(0.04, 0.42, hard * hard),
+		"wet": 0.02 + shut * lerpf(0.04, 0.3, hard * hard) * lerpf(1.0, 0.75, size),   # (a long tail adds up by itself)
 		"room_size": lerpf(0.0, 0.8, size) * lerpf(0.5, 1.0, hard),
 		"damping": lerpf(0.95, 0.3, hard),               # soft walls swallow the bright part first: warm, not ringing
-		"hipass": lerpf(0.0, 0.12, hard * (1.0 - size)), # a tunnel's slap has no boom in it
+		"hipass": lerpf(0.0, 0.12, hard),                # stone doesn't boom: without this the low end of a step piles up
 		"spread": lerpf(0.3, 1.0, size),
 		"predelay_feedback": 0.4 * shut * size * hard}   # a great cavern answers a moment later, too
 
@@ -206,7 +206,7 @@ func _process(dt: float) -> void:
 	_water.cutoff_hz = lerpf(_water.cutoff_hz, 500.0 if wet else 20000.0, minf(1.0, dt * 12.0))
 	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
 	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
-	_amb_target["cave"] = depth * 0.25
+	_amb_target["cave"] = depth * 0.12       # a presence, not a sound you notice (the player: "make sure it's not that loud")
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
 	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
 	for n in _amb:
@@ -236,7 +236,7 @@ func _process(dt: float) -> void:
 	# one-shots: drips in caves, birds by day, crickets at night
 	var quiet: bool = outdoor > 0.7 and rain < 0.2 and not bool(st.get("underwater", false)) and bool(st.get("wild", true))
 	var daylight := float(st.get("daylight", 1.0))
-	if depth > 0.5 and randf() < dt * 0.25:
+	if depth > 0.5 and bool(st.get("damp", false)) and randf() < dt * 0.25:      # a dry cave doesn't drip
 		play("drip", {"vol": 0.5 + randf() * 0.5})
 	if quiet and daylight > 0.6 and randf() < dt * 0.22:
 		play("bird", {"vol": 0.6 + randf() * 0.6})
