@@ -13,6 +13,7 @@ uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 void fragment() {
 	leaf = COLOR.a;
 	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+	SPECULAR = sky_sheen();
 	vec4 t = cutout_texture(UV, COLOR.a);
 	ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALPHA = texture(atlas_cover, UV).a;

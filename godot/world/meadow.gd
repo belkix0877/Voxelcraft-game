@@ -5,7 +5,7 @@ extends Node3D
 ## out of the way of whoever walks through. Built a chunk at a time as you go, and again where a block changes.
 
 const REACH := {"near": 26.0, "far": 44.0}
-const BLADES := {"near": 34, "far": 30}
+const BLADES := {"near": 26, "far": 24}
 const FEET := 8                       # the shader's list of who is walking there
 
 var world: VoxelWorld
@@ -46,7 +46,7 @@ static func _blades(count: int) -> ArrayMesh:
 		# the plastic number's sequence: no clumps, no rows
 		var at := Vector2(fposmod(0.5 + 0.7548777 * i, 1.0), fposmod(0.5 + 0.5698403 * i, 1.0)) * 0.94 + Vector2(0.03, 0.03)
 		var turn := rng.randf() * TAU
-		var side := Vector3(cos(turn), 0, sin(turn)) * rng.randf_range(0.013, 0.025)
+		var side := Vector3(cos(turn), 0, sin(turn)) * rng.randf_range(0.015, 0.030)
 		var tip := Vector3(-sin(turn), 0, cos(turn)) * rng.randf_range(0.03, 0.17)
 		var tall := rng.randf_range(0.18, 0.44)
 		var root := Vector3(at.x, 0, at.y)

@@ -61,7 +61,7 @@ vec3 glow_light(vec3 nw) {
 	float sky_exp = pow(clamp(sky_light, 0.0, 1.0), 1.6);
 	float b = clamp(block_light, 0.0, 1.0);
 	vec3 amb = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;   // Vulkan linearises colours set from code
-	if (look.x > 0.5) return open_light(amb, nw) * sky_exp + flame_light(b, 1.0) + floor_light(min_light + brightness * 0.05);
+	if (look.x > 0.5) return open_light(amb, nw) * sky_exp + flame_light(b, 1.0) + floor_light(min_light + brightness * 0.05, sky_exp);
 	return amb * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
 }
 
@@ -81,6 +81,7 @@ void fragment() {
 	vec4 t = texture(skin, UV);
 	if (t.a < 0.5) discard;
 	FOG = air_here;
+	SPECULAR = 0.5 * pow(clamp(sky_light, 0.0, 1.0), 1.6);      // the terrain's sky_sheen()
 	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	ALBEDO = alb;

@@ -44,9 +44,9 @@ vec3 under_light(vec3 n, float height) {
 	return under.rgb * exp(-max(height - under.w, 0.0) / 8.0) * (0.55 - 0.45 * n.y);
 }
 
-// the darkest a cave gets: a cool grey
-vec3 floor_light(float base) {
-	return vec3(0.86, 0.96, 1.18) * base;
+// the darkest a place gets: a cool grey, and a little more of it away from the sky, or a cave is black and nothing else
+vec3 floor_light(float base, float sky) {
+	return vec3(0.86, 0.96, 1.18) * base * (1.0 + 1.1 * (1.0 - clamp(sky, 0.0, 1.0)));
 }
 
 // how the eye sees a surface: by moonlight colours fade to a cool grey-blue (not beside a flame), and rain darkens

@@ -187,6 +187,13 @@ float sky_exposure() {
 	return pow(clamp(lightv.x, 0.0, 1.0), 1.6);
 }
 
+// The engine mirrors the sky a little in everything that's lit (SPECULAR, 0.5 unless a shader says otherwise), and knows
+// nothing of roofs: deep in a cave it laid a blue veil over the rock, so stone lost its grain and ore was hard to see.
+// Only what sees the sky mirrors it.
+float sky_sheen() {
+	return 0.5 * sky_exposure();
+}
+
 // light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
 // (a multiplier for the albedo, before light_curve)
 vec3 glow_light(vec3 normal_world) {
@@ -199,7 +206,7 @@ vec3 glow_light(vec3 normal_world) {
 	if (look.x > 0.5) {
 		return open_light(code_colour(sky_ambient), normal_world) * sky_exposure()
 			+ under_light(normal_world, world_pos.y) * max(sky_exposure(), smoothstep(0.0, 0.45, lightv.y))
-			+ flame_light(b, flick) + floor_light(min_light + brightness * 0.05);
+			+ flame_light(b, flick) + floor_light(min_light + brightness * 0.05, sky_exposure());
 	}
 	// the sky lights tops more than sides, sides more than undersides
 	float facing = 0.72 + 0.28 * normal_world.y;

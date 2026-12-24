@@ -30,6 +30,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
     falls, animals graze, and you sit by a campfire with a mossling, in the armour you last wore. A big Continue button takes you
     straight back to your last world. (Settings > Main menu can make it a still picture; Low does that by itself.)
+  - **Caves look like stone again**: the sky used to be faintly mirrored in every wall, even deep underground, as a blue veil.
+    Rock has its grain back, ores stand out, and torchlight is warm.
   - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.
   - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts

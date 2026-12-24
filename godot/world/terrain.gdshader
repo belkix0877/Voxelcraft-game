@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled, ambient_light_disable
 
 void fragment() {
 	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+	SPECULAR = sky_sheen();
 	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	if (is_cell(UV, LAVA_CELL)) {
 		ALBEDO = vec3(0.0);

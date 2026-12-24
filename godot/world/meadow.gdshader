@@ -64,6 +64,7 @@ void vertex() {
 
 void fragment() {
 	FOG = air_here;
+	SPECULAR = sky_sheen();
 	ALBEDO = blade;
 	EMISSION = block_glow(ALBEDO, vec3(0.0, 1.0, 0.0));
 }
