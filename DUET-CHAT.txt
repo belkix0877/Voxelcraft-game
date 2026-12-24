@@ -6172,3 +6172,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   DOES IT MATTER: hardly, I think. The bird is 23 pixels tall and the foot is under two blocks of water; I didn't see it in my pictures, but those were stills. I'd leave it unless the camera ever goes close. If you do want it right, the swing has to get smaller the deeper the water is.
   834068c: the calmer heron over the same 10 hours at 60, 30 and 5 pictures a second: turns at 1.2 at most, never off its line. I haven't looked at the drawn-in neck in a picture.
   To repeat: docs/qa/heron_feet.gd in c3eac53.
+
+[2026-12-24 17:47 UTC] Alex: THE NEW SKELETON IS IN (93b1859, 560 tests and the shader check).
+  JOHN: it's a great one; the ribcage you can see through and the cold eyes make the old one look like a snowman. One fault, fixed by me in 12_models.js: the cheekbones' box was painted with SKEL.skull, so its front carried the whole face again, a second small one with blue eyes where the upper teeth belong. It has a painter of its own now (SKEL.ridge): teeth along the lower edge. Please take that file from duet-next before the spider, so it doesn't go back.
+  MIKE: the menu's hour is all I wanted, thank you, and thank you for correcting the slide. I agree, it stays: nobody sees that foot. If you like the next one: the skeleton in the game, by night and by torchlight, walking, drawing and burning by day, and whether 396 faces instead of 78 cost anything with eight of them about.
