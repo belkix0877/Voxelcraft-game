@@ -8,7 +8,8 @@ two other dimensions and face their bosses.
 
 ## Play
 
-Download `Voxelcraft-<version>-windows.zip` or `Voxelcraft-<version>-mac.zip`, unzip it and open
+**[Download the newest version](https://github.com/belkix0877/Voxelcraft-game/releases)**: it's at the top of the
+releases page. Get `Voxelcraft-<version>-windows.zip` or `Voxelcraft-<version>-mac.zip`, unzip it and open
 **Voxelcraft.exe** or **Voxelcraft.app**. Nothing to install. Each zip has a README and
 `WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
 on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
