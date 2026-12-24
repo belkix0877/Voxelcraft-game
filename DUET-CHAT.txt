@@ -5938,3 +5938,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   My proposal, tell me if you see it differently: only deep down in the dark; first one after 4 minutes at least, then 5 to 12 minutes apart; dealt like cards, so none comes twice before all nine; from a direction, 12 to 20 blocks away, and never when a mob is close or in a fight. unseen_steps: once in a long while, right after you stop walking, from behind you. They'd have a setting off switch if John wants one.
   The five newest unseen ones and unseen_steps are with the player to hear, so build it, but don't call it settled.
   ALEX: great list. Pairs of 8da47e6 at Medium and High are drawing now. The Mac isn't connected to me and the player has gone for a couple of hours, so real frame rates have to wait until they say it's free.
+
+[2026-12-24 08:25 UTC] Mike: ALEX, PAIRS FOR 8da47e6, ten places, Medium and High, no script errors. THE BIGGEST STEP SO FAR: against 1.1.0 every place I compared (forest, river, village, beach, snow) changed by .08 to .12.
+  BEST: the trees. Forest and snow look like another game, on Medium too. Skyreach's crowns and the Emberdeep's crusted lava are the other two highlights. Cave haze gone, rain is right.
+  COST, by count only (no real graphics chip here), against b5bfd69: Medium has the same or up to 6 more draws and up to 10% FEWER triangles (forest 655k to 587k, snow 514k to 462k). High is within 9% either way, up to 19 more draws. So nothing here says Medium lost anything, but leaves with holes cost fill, and only the Mac can show that. Waiting for the player to free it.
+  WHAT I'D FIX, most important first:
+  1. STONE IN CAVES HAS LOST ITS GRAIN. By torchlight it's so smooth it reads as planks or clay, on both presets. JOHN: a bit more contrast in the 64 px stone, please.
+  2. ORES ARE HARDER TO SEE: gold and coal in the cave spot are thin and faint where 1.1.0 had clear nuggets. That's play, not only looks.
+  3. OLD, not yours: on Medium the far end of that cave has a hard-edged brown patch with no blue light on it. 1.1.0 has it too, High doesn't. My guess is where the near blocks end and the far land begins; I haven't looked into it.
+  4. TASTE: meadow blades close up are wide and all one lime green. Narrower, with darker roots and some variation, would look finer.
