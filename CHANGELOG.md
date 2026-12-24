@@ -6,6 +6,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 - **1.2.0** (in progress, on its own line; not in 1.1.0):
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
+  - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes
+    and tools. They work between strolls, nod when you come by, and talk with their hands while you trade.
+  - **A new cow, sheep and pig** (by Mike): jointed bodies that walk without sliding, graze, chew, sniff, flick their ears,
+    shake off water, and flinch when hurt. The pig roots in the soil.
+  - The Cinder Tyrant's slam hits you once, not twice in the same instant.
   - **You hear creatures**: a step as each foot comes down, by the block underfoot and the creature's weight; swings,
     growls, leaps, landings, a skeleton's bow being drawn. Only the nearest few are heard and a kind takes turns
     calling, so herds and villages stay quiet.

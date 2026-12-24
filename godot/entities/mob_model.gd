@@ -31,6 +31,8 @@ static var shared_version := 0
 ## the player's body is built from "player_v2" (jointed arms and legs) when characters.json has it; false brings
 ## back the one-piece limbs of v1 (kept in characters.json to compare against)
 static var use_player_v2 := true
+## the farm animals likewise: "cow" is built from "cow_v2" and moved by FarmMoves
+static var use_farm_v2 := true
 
 var model_name := ""
 var parts: Array = []
@@ -195,7 +197,7 @@ func hand_turn() -> Quaternion:
 static func source_model(name: String) -> String:
 	if name == "player" and use_player_v2 and has_model("player_v2"):
 		return "player_v2"
-	if name != "player" and has_model(name + "_v2"):
+	if name != "player" and has_model(name + "_v2") and (use_farm_v2 or not FarmMoves.has_kind(name)):
 		return name + "_v2"          # (the web version keeps the first one)
 	return name
 
@@ -204,7 +206,7 @@ func _init(name: String, hw := 0.3) -> void:
 	half_w = hw
 	var m := _model(source_model(name))
 	parts = m.parts
-	if FarmMoves.has_kind(name) and has_model(name + "_v2"):
+	if use_farm_v2 and FarmMoves.has_kind(name) and has_model(name + "_v2"):
 		_farm = FarmMoves.new(name, parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)

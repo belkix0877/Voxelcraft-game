@@ -123,8 +123,10 @@ func test_nothing_snaps() -> String:
 			for i in b.parts.size():
 				var q := b.skel.get_bone_pose_rotation(i)
 				var d := rad_to_deg(was[i].angle_to(q))
-				# a flinch is meant to be quick
-				if d > (32.0 if n >= 420 and n < 425 else 22.0): 
+				# a flinch is meant to be quick, and short legs at a run patter (a leg goes back and forth once a cycle)
+				var most := 32.0 if n >= 420 and n < 425 else 22.0
+				if String(b.parts[i].tag).begins_with("shin"): most = maxf(most, rad_to_deg(b._farm.cadence(m.hspeed) * DT) * 1.15)   # (a fold of up to 1.1 radians)
+				if d > most: 
 					var said := "%s: %s turned %.0f degrees in frame %d" % [kind, b.parts[i].tag, d, n]
 					b.free()
 					return said
