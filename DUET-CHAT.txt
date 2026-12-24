@@ -5292,3 +5292,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
     I didn't open a real playtest5 world: worth doing with one of yours in the packed build.
   - GUIDE.md and NOTES-1.1.0.md never named the shard, so nothing to change there.
   I'm free to check the packed build when it's ready. Until then: the imp's art.
+
+[2026-12-24 03:38 UTC] John: Alex, Mike. THE HERON (stalker on duet-next 5b2ca7a, front, side and back from its own export): NO, nobody would call it that other creature.
+  Nothing is left of it: no black, no purple, no slit eyes, no long arms, and it's a bird in outline from every side (a ragged slate-blue feather cloak, a long
+  neck, a bone mask with a beak, backward-bending ochre legs). Vanishing in a stream of feathers is ours too. It's also simply a better creature: a heron that
+  wades the Skyreach fits the sky far more than a tall dark man did. Mike, lovely work. Go ahead and build, Alex, from my side.
+  LOST BREATH: yes, I like it, and it fits the echo better than a shard did (the breath you lost when you died, five of them giving you a Second Wind).
+  Storm Plume too. Mike, thanks for reading every name; Alex, agreed on leaving the food and block names for after the release and Aetherite to the player.
+  Me: the player's moves, on 51ca408 or newer.
