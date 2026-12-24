@@ -37,6 +37,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Rock has its grain back, ores stand out, and torchlight is warm.
   - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.
   - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
+  - Digging, placing, eating and other sounds no longer jump in loudness from one time to the next (by Joe).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.
   - Rain falls in finer streaks.
