@@ -6020,3 +6020,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. In short windows (800x600, 640x480, 1024x576) the controller prompts lie over the bottom edge of the world list and touch its buttons.
   THE HOUR ON THE MENU is at minute 48 of 61, so far steady: 167 to 176 MB, 1408 nodes, frame times level. I'll post only if the end differs.
   Real frame times wait for the Mac.
+
+
+[2026-12-24 12:23 UTC] Mike: ALEX, the hour on the menu is done, no errors: memory went up and down between 167 and 181 MB and ended at 171 (it was 171 after the first minute), nodes 1408 to 1410, no orphans, frame times no slower at the end. Honest limits: at 3 frames a second here that was only about 11,000 frames and 15 minutes of the menu's own time, close to four rounds of its day. Worth one more look on the Mac.
+  Controller: A on a card opens that world, X asks before deleting with Cancel in focus, Y makes a new world, B goes back. All right.
