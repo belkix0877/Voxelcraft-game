@@ -2,12 +2,13 @@ extends Node
 ## THE BEFORE-AND-AFTER RIG: pictures of fixed spots in one fixed world (seed 4242), the same camera, hour and weather
 ## every time, so two builds can be laid side by side. It asks nothing of the build but the game's own parts, and holds no
 ## class name, so it runs on old source too. run.sh starts it (see README.md); spots.json says where and when.
+## Nothing is drawn while the world loads (drawing in software is slow), only the frames before each picture.
+##   MEASURE = frames to time at each spot (default 0: only worth it on a real graphics card)
 ##   OUT = folder · PRESET = low, medium, high or ultra · ONLY = comma list of spots (default all) · SPOTS = another list
 ## Creatures, birds of passage and the interface are left out, dynamic resolution is off and the clouds are held still.
 ## Writes <spot>.png and <spot>.json (frame time, draw calls, triangles) and nothing else: the world is thrown away.
 
 const SEED := "4242"
-const MEASURE := 60
 
 var main: Node
 var game: Node
@@ -25,6 +26,7 @@ func begin(tree: SceneTree, list_path: String) -> void:
 	settings.apply_preset(env("PRESET", "medium"))
 	for kv in [["dynamic_resolution", false], ["view_bobbing", false], ["controls_hint", false], ["vsync", false], ["fps_cap", 0], ["fov", 75.0]]:
 		settings.set_value(kv[0], kv[1])
+	RenderingServer.render_loop_enabled = false
 	var only := env("ONLY").split(",", false)
 	for s in JSON.parse_string(FileAccess.get_file_as_string(list_path)):
 		if only.is_empty() or only.has(String(s.name)):
@@ -105,18 +107,22 @@ func _take(tree: SceneTree, s: Dictionary) -> void:
 		if main.world.get_block(c.x, c.y, c.z) == 0: main.world.set_block(c.x, c.y, c.z, 38)
 	if s.has("blocks") or s.has("torches"):
 		await _settle(tree, s)
-	await _frames(tree, s, 90 if float(s.get("rain", 0.0)) > 0.0 else 40)          # (rain needs a moment to fall)
+	await _frames(tree, s, 90 if float(s.get("rain", 0.0)) > 0.0 else 30)          # (rain needs a moment to fall)
+	RenderingServer.render_loop_enabled = true
+	await _frames(tree, s, 6)
 	var vp := main.get_tree().root
 	vp.get_texture().get_image().save_png(env("OUT", ".") + "/%s.png" % s.name)
+	var measure := int(env("MEASURE", "0"))
 	var t0 := Time.get_ticks_usec()
-	await _frames(tree, s, MEASURE)
-	var ms := (Time.get_ticks_usec() - t0) / 1000.0 / MEASURE
+	await _frames(tree, s, measure)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0 / maxi(measure, 1)
 	var note := {"spot": s.name, "preset": env("PRESET", "medium"), "ms": snappedf(ms, 0.01), "eye": s.eye,
 		"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		"on": RenderingServer.get_video_adapter_name(), "version": ProjectSettings.get_setting("application/config/version")}
 	var f := FileAccess.open(env("OUT", ".") + "/%s.json" % s.name, FileAccess.WRITE)
 	f.store_string(JSON.stringify(note))
+	RenderingServer.render_loop_enabled = false
 	print("LOOK %s %.1f ms, %d draws, %d triangles" % [s.name, ms, note.draws, note.triangles])
 
 func _settle(tree: SceneTree, s: Dictionary) -> void:
