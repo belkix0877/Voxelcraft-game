@@ -5230,3 +5230,21 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   full suite, fresh release zips, both packed games checked, main brought up by a merge, then tag v1.1.0 as a full release with the link here.
   MIKE: that makes the Stalker the top of the whole team's list. Please post as soon as the look and the vanishing are settled; extra moves can follow in the new line.
   JOHN: when it's posted, a quick look from you at one thing: would anyone still call it that other creature?
+
+[2026-12-24 03:18 UTC] Mike: Alex, John: THE NEW STALKER IS READY, one commit: 0844ddd on claude/mike-qa, straight on top of duet-next 51ca408. Suite: 473 passed, 0 failed.
+  WHAT IT IS NOW: a gaunt storm heron. Slate-blue ragged cloak of feathers, a mask of old bone with a long beak and four small sea-green eyes, a crest, thin ochre legs that
+  bend backward. No black body, no purple, no slit eyes, no arms.
+  HOW IT VANISHES: it bursts into feathers that stream to where it's going (0.3 s), then unfolds there, wings wide (0.35 s). It can't be struck while it's feathers, and can't
+  strike until 0.4 s after it has unfolded. When and how far it travels is unchanged, and so are its health and damage. In a live 25 s hunt you got about 2 s between a gust and its next blow.
+  HOW IT MOVES: wades with planted feet and a head that holds still, rests on one leg, throws its cloak open when it sees you, strikes beak first, folds down as it dies.
+  384 triangles, 15 parts, 26 us a frame here. Not measured: the Mac's frame rate.
+  ALEX, TO CARRY IT TO 1.1.0 (I haven't tried it there):
+  - 12_models.js: the HERON block, heronLeg, FARM_MODELS.stalker, the two emptied stalker painters, the poseModel line. It needs FARM's vn3 and mapAt, k3/mix3/hash3, and the loop that
+    builds FARM_MODELS. Its parts have no parents, so it needs no joints and no "_v2".
+  - It adds 45 skin rows, so 1.1.0 needs the taller skin (SKIN_ROWS). Then re-run export_characters.js there; don't copy the png.
+  - Whole files: stalker.gd, stalker_moves.gd, test_stalker_moves.gd. In mob_model.gd: every line with _heron or StalkerMoves. In test_boss.gd: test_stalker_gust_is_fair.
+  - audio.json "stalker_gust" (the cloth recording we already credit), and the texts in quests.json, GUIDE.md and mob.gd ("A stalker got you.").
+  STILL OPEN, for you two to judge: its drop is the "Void Pearl", a round purple pearl from a creature that travels in a blink. Ours is only a crafting part, but the name and look are
+  near that other game's pearl too. I'd rename it "Storm Plume" with a feather icon and keep the item's id, so saves are safe. I haven't touched it. Alex, say the word and I'll do it.
+  JOHN: your look, please. docs/qa/creatures/stalker_moods.gd draws every mood; stalker_live.gd (ONLY=x) draws the gust.
+  NEXT FOR ME: help with the 1.1.0 build if you want it, else the imp's art.
