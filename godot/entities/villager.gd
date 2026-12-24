@@ -11,6 +11,7 @@ extends Mob
 const HOME_RANGE := 14.0          # beyond this from the well, they walk back
 const NOTICE := 3.0               # a player this close makes them stop and face you
 const LOOK_RANGE := 8.0           # they watch a player this close
+const PATIENCE := 12.0            # but only this long: then they get on with their day, however long you stand there
 const AFTER_TRADE := 4.0          # seconds they keep facing you after the trade screen closes
 
 var prof := "farmer"
@@ -50,6 +51,7 @@ var spot_t := 0.0                 # give up walking there after this
 var nod := 0.0                    # 1 → 0 through a nod
 var talking := 0.0                # eased: the free hand talks along
 var greet_cd := 0.0
+var stood := 0.0                  # how long they've stood with you: up to PATIENCE, forgotten as you move apart
 
 func model_name() -> String:
 	return "villager_" + prof
@@ -182,7 +184,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	trade_t -= dt
 	greet_cd -= dt
 	nod = maxf(0.0, nod - dt / 0.9)
-	var busy := panic <= 0.0 and not trading and trade_t <= 0.0 and work_t > 0.0 and not walking and dist >= NOTICE
+	var busy := panic <= 0.0 and not trading and trade_t <= 0.0 and work_t > 0.0 and not walking and not _minds(dist)
 	work = move_toward(work, 1.0 if busy else 0.0, dt * 3.0)
 	talking = move_toward(talking, 1.0 if trading and panic <= 0.0 else 0.0, dt * 3.0)
 	if panic > 0.0:
@@ -199,6 +201,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		ai_t = 0.0
 	if trading or trade_t > 0.0:
 		# stand still and face whoever is trading with them
+		stood = 0.0
 		walking = false
 		target_yaw = atan2(to.x, to.z)
 		looking = true
@@ -209,7 +212,16 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	if dist < GREET and absf(to.y) < 3.0 and c.player != null and greet_cd <= 0.0:
 		greet_cd = GREET_AGAIN
 		nod = 1.0
-	if dist >= NOTICE and _work(dt, dist):
+	if c.player != null and dist < NOTICE:
+		stood += dt
+		if stood >= PATIENCE and stood - dt < PATIENCE:      # off they go
+			work_t = 0.0
+			walking = true
+			ai_t = 4.0 + randf() * 2.0
+			target_yaw = atan2(-to.x, -to.z) + (randf() - 0.5) * 1.4
+	else:
+		stood = maxf(0.0, minf(stood, PATIENCE) - dt * 0.4)
+	if not _minds(dist) and _work(dt, dist):
 		_watch(c, to, dist)
 		return
 	if ai_t <= 0.0:
@@ -232,12 +244,16 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			seek_cover(c.world, 16.0)
 		set_state(State.WANDER if walking else State.IDLE)
 	# a player right beside them: they stop and turn to face you
-	if c.player != null and dist < NOTICE and absf(to.y) < 3.0:
+	if c.player != null and _minds(dist) and absf(to.y) < 3.0:
 		if walking:
 			walking = false
 			set_state(State.IDLE)
 		target_yaw = atan2(to.x, to.z)
 	_watch(c, to, dist)
+
+## you're right beside them, and they still have time for you
+func _minds(dist: float) -> bool:
+	return dist < NOTICE and stood < PATIENCE
 
 ## they watch a player standing nearby
 func _watch(c: Mob.Ctx, to: Vector3, dist: float) -> void:

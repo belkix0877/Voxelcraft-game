@@ -8,6 +8,9 @@ const SM := MobModel.SpiderMoves
 class Walker:
 	class Block:
 		var hit_wall := false
+		var world = null
+		var pos := Vector3(0, 0, 0.5)
+		var half_w := 0.65
 	var body := Block.new()
 	var type := "spider"
 	var dead := 0.0
@@ -116,3 +119,24 @@ func test_nothing_comes_apart() -> String:
 		b.free()
 		if said != "": return said
 	return ""
+
+class Ledge:                              # a wall so many blocks high, one block ahead
+	var high := 1
+	func is_solid(_x: int, y: int, z: int) -> bool: return z >= 1 and y < high
+
+func test_it_leans_into_a_step_and_stands_up_to_a_wall() -> String:
+	var said := ""
+	for high in [1, 4]:
+		var r := _make(); var b: MobModel = r[0]; var m: Walker = r[1]
+		var on := Ledge.new()
+		on.high = high
+		m.body.world = on
+		m.body.hit_wall = true
+		m.on_ground = false
+		m.vel_y = 3.2
+		for n in 60: b.animate(m, DT)
+		if high == 1 and (b._spider.climb < 0.2 or b._spider.climb > 0.6): said = "one step turns it %.2f of the way to a wall" % b._spider.climb
+		if high == 4 and b._spider.climb < 0.99: said = "it doesn't put its belly to a wall"
+		if said == "": said = _gap(b)
+		b.free()
+	return said

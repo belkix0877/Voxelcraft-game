@@ -369,6 +369,25 @@ func test_villagers_work_and_sound() -> String:
 		if absf(wrapf(v.yaw, -PI, PI)) > 0.3: return "%s doesn't turn to you" % prof
 	return ""
 
+## they stop for you, but they don't stand there for days when you do
+func test_villagers_get_on_with_their_day() -> String:
+	var off := 0
+	for n in 6:
+		_reset()
+		player.position = _at(0, 0)
+		var v := _villager("smith", _at(0, 2))
+		_run(6.0)
+		if v.body.pos.distance_to(_at(0, 2)) > 0.3: return "it walked off after a moment"
+		if absf(wrapf(v.yaw - PI, -PI, PI)) > 0.3: return "it doesn't face you"
+		var far := 0.0
+		for i in 34:
+			_run(1.0)
+			far = maxf(far, v.body.pos.distance_to(player.position))
+		off += int(far > 4.0)
+		v.talk(player.position)                # and it's all yours again if you talk to it
+		if v.walking or not v.trading: return "it won't stop to trade"
+	return "" if off == 6 else "%d of 6 still stood beside you after 40 seconds" % (6 - off)
+
 ## a farmer walks to the field, a builder to the wall
 func test_villagers_find_their_work() -> String:
 	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:

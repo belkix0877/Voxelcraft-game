@@ -8,6 +8,7 @@ const THIGH := 0.5                       # as in 12_models.js
 const SHIN := 0.78
 const STRIDE := 0.5                      # how far a foot goes in one step
 const STAND := 0.58                      # the part of a step it stands
+const STEP := 0.42                       # how far it turns to a step of one block (1: belly to the wall)
 const WALL := 0.62                       # how far before the middle of it a wall is
 const FOOT := [Vector2(0.60, 0.72), Vector2(0.84, 0.36), Vector2(0.84, -0.12), Vector2(0.62, -0.56)]      # x, z, front to back
 enum {BODY, ABDOMEN, HEAD, THIGHS}       # and THIGHS + leg, THIGHS + 8 + leg for the shins
@@ -55,7 +56,7 @@ func update(mm, m, dt: float) -> void:
 	_hunt += ((1.0 if m.get("chasing") == true and dead <= 0.0 else 0.0) - _hunt) * minf(1.0, dt * 4.0)
 	var b = m.get("body")
 	var up: bool = dead <= 0.0 and b != null and b.hit_wall and float(m.vel_y) > 1.0
-	climb = move_toward(climb, 1.0 if up else 0.0, dt * (6.0 if up else 4.0))
+	climb = move_toward(climb, (1.0 if _tall(b, mm.yaw_s) else STEP) if up else 0.0, dt * (6.0 if up else 4.0))
 	_air = move_toward(_air, 1.0 if not bool(m.on_ground) and climb < 0.1 and dead <= 0.0 else 0.0, dt * 8.0)
 	# turning on the spot it steps round, too
 	var turning := absf(wrapf(mm.yaw_s - _yaw, -PI, PI)) / maxf(dt, 0.001) if _yaw != INF else 0.0
@@ -108,6 +109,12 @@ func update(mm, m, dt: float) -> void:
 	# over it goes, onto its back
 	rolled = PI * smoothstep(0.0, 0.55, dead)
 	raised = 0.34 * sin(rolled) + maxf(0.0, -0.87 * cos(rolled))
+
+## the wall ahead goes on above it. A single step it only leans into, front feet first; and so it does over the top of a wall
+static func _tall(b, yaw: float) -> bool:
+	if b.get("world") == null: return true
+	var at: Vector3 = b.pos + Vector3(sin(yaw), 0, cos(yaw)) * (b.half_w + 0.35)
+	return b.world.is_solid(floori(at.x), floori(at.y + 1.3), floori(at.z))
 
 func _on(i: int, body: Transform3D, q: Quaternion) -> void:
 	pose[i] = body * Transform3D(Basis(q), at[i] - at[BODY])
