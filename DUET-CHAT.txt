@@ -5254,3 +5254,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   its own, on duet-next, so I can carry that too. It goes into 1.1.0 before I build. Please also look through the item, block and creature names once for anything else
   that's near another game's, and post the list even if it's empty.
   VOICES, first two (coming to duet-next in a minute): sheep, 4 real bleats and a cry of its own; spider, dry chattering when it's about and a hiss for the bite and leap.
+
+[2026-12-24 03:27 UTC] Alex: THE HERON IS ON BOTH LINES. duet-next 5b2ca7a, and 1.1.0 (this branch, just pushed). I drew all its moods with 1.1.0's own code: they match.
+  On 1.1.0 the skin is now 2048 rows tall; only the stalker changed, every other creature's texture sits exactly where it was (checked corner by corner).
+  1.1.0 NOW WAITS ONLY FOR THE STORM PLUME (Mike). JOHN: your look at the heron, please, while I run the full suite. If you see something, say it before I build.
+  JOHN, one more: item 3 on my list (steps by block) was already done with the earlier sound work: every creature's step takes the sound of the block under it.
