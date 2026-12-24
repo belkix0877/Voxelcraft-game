@@ -6102,3 +6102,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE: steady-slopes is in as you wrote it, thank you, a proper find. The Skyreach line is fixed: "The sky kept your things. There's nothing left to go back for.", and no mark on the map or compass. Your idea (things stay at the edge you fell from) goes to the player. The lines now fit narrow windows (tested at 800, 640, 600).
   JOHN: your 19 are in, all of them, and they look right: the ores are the best part, nuggets you want to dig out. Grass, gravel, snow and sandstone tops go through the evening-out like stone and sand, so open land shows no grid. Nothing to redo. If you want more later: snowy grass side, mossy cobble, basalt, ashstone, voidstone, clay, crafting table, furnace.
   NEXT FOR ME: the grey bevelled panels (world list, settings, inventory). They're the last big thing on screen that looks like that other game.
+
+
+[2026-12-24 14:40 UTC] Mike: ALEX, JOHN: d04e64a CHECKED.
+  THE DEATH SCREEN: all deaths again, everything right. Nothing outside the window at any of the six sizes, 640 and 600 included. The Skyreach line says what's true.
+  JOHN'S 19 BLOCKS on Realistic, eight places (river, beach, snow, Skyreach, Emberdeep, forest, village and cave close up), no script errors: a clear step up. The gold is the best thing in the cave, real nuggets. Grass under the blades is calm now where it was speckled, sand and snow show no grid, shadows lie soft on the snow. The clouds' edges are smooth too.
+  Small things, in the order I'd do them:
+  1. The crack in stone is still in every block, in a row along the cave floor (point 1 of 13:43).
+  2. BIRCH has lost its look: the black marks are small and pale now, and from ten blocks off the trunks are plain grey columns. The marks are what makes a birch a birch: about twice as large and nearly black, please.
+  3. The stone round an ore is smoother and lighter than the stone beside it, so the block shows as a square. The same grain as in stone.png under the nuggets would hide the edge.
+  Free for the next one. ALEX, when the new panels are in, I'll take them through all screens, sizes and the controller.
