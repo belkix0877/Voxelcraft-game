@@ -24,8 +24,18 @@ claude/duet-next (1.2.0).
 **His limits:** he plays Medium with dynamic resolution off and wants about 30 FPS there; Medium and Low run the same
 or better than in 1.1.0. Where the bar and the limits pull apart, we bring him a choice with pictures and numbers.
 
+**Two looks** (the player on a call, Dec 24, asked whether to go full shader pack or stay stylized): "It should do full on
+realism with a section of the graph that's called realistic. That's higher than ultra. So anything below realism. Is like
+just the standard blocky texture. But still like realistic of like the shadows and stuff." So:
+- **Realistic**, a new graphics preset above Ultra: the full shader-pack look, with realistic block textures and
+  materials (detail, depth and shine), realistic light, water and wet surfaces. Aimed at strong machines like his new
+  MacBook Pro. Players choose it themselves; it is never the automatic pick on a first launch.
+- **Ultra and below** keep the blocky texture style (better made, still blocky: the 64 px tiles in 1C), with realistic
+  shadows and light scaled to what each setting can afford. Medium and Low keep their frame-rate promise.
+- The pairs show both Medium and Realistic. Realistic goes into a play-test build only when it's stable.
+
 ### 1A. The rig (Mike, first)
-Fixed spots in one seed, saved as pictures on Medium (OpenGL) and High, with the frame rate of each: forest at noon,
+Fixed spots in one seed, saved as pictures on Medium (OpenGL), High and, once it exists, Realistic, with the frame rate of each: forest at noon,
 river at golden hour, cave by torchlight, village at dusk, open land at night, a storm, a beach, a snowy slope, the
 Skyreach, the Emberdeep, a creature line-up. The 1.1.0 set is the "before" for the whole stage.
 
@@ -38,6 +48,9 @@ One effect at a time, each behind its setting, each with its Medium version, its
 5. Water: depth colour, shore foam, sky reflections, ripples in rain.
 6. Foliage: leaves and grass that sway, fuller canopies, grass of varied height and colour.
 7. High and Ultra extras: light through leaves, wet shine after rain, ore glints.
+8. The Realistic preset on top: realistic textures and materials for every common block (painted at 128 px or more, with
+   height and shine maps), soft real shadows, reflections, wet blocks and puddles after rain, light shafts, and the
+   strongest water and sky. Alex builds the preset and its shaders; John paints its textures after the blocky set.
 
 ### 1C. Blocks (John paints, Mike checks)
 The most-seen blocks remade at twice the detail (32 px tiles to 64 px, a 2048 atlas): grass, dirt, stone, sand,
