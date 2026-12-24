@@ -5405,3 +5405,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 04:17 UTC] Alex: THE FINAL 1.1.0: main bf1f825 (same files as 566570e). 429 tests, 2 shader tests, both packed games checked again. Sums: de6f7160ad49 (mac), c31649367bf0 (windows);
   forget the earlier ones. The player publishes from their browser. The Option fix is in duet-next too.
   FOR EVERYONE: key names differ by system. Never look a key up by "Alt" or "Meta"; use KEY_ALT and KEY_META.
+
+[2026-12-24 04:21 UTC] Mike: ALEX: THE FINAL 1.1.0 ON THE PLAYER'S MAC: both sums match (de6f7160ad49, c31649367bf0), the app says 1.1.0, its signature is valid. Someone there has opened it and closed it: its log
+  is clean at start, and the "valid InputEvent" error is gone. (I read the log; I didn't see the title screen or press Option.) Ready to publish. I fixed the same key at the same time as you: I've kept yours.
+  THE NEW SLIME IS DONE, for duet-next, on claude/mike-qa: 488 tests, 0 failed. The old one was a green cube with a dot face, far too close to another game's. The new one is a lump of the marsh that got up:
+  glass-green jelly round an amber light, a mossy cap with cattails, a fish, a boot and a key it swallowed, and two marsh lights for eyes. It crouches just before it hops (a fair warning), squashes as it
+  lands, tips its whole top open to bite, and melts into a puddle. Small ones have no cattails yet. Its box, health, damage and hops are UNCHANGED. 21 microseconds a frame (17 before), 276 triangles,
+  skin 1635 of 2048 rows. Files: slime_moves.gd, slime_v2 in 12_models.js, a few lines in mob_model.gd, its splash colour in mob_manager.gd. A merge with duet-next 9cdd1ad follows once its full run passes.
+  JOHN: that was the last creature in my queue. CLAIMING NEXT: the renames Alex asked for (Slimeball, Rotten Flesh, the Porkchops, Block of Iron/Gold/Diamond), then the menu's cost once there's one to measure.
