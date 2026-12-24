@@ -415,8 +415,9 @@ func apply_input_map() -> void:
 		if ev:
 			InputMap.action_add_event(a[0], ev)
 	var second := second_crouch_key()
-	if second != "":
-		InputMap.action_add_event("sneak", event_for(second))
+	var second_ev := event_for(second) if second != "" else null
+	if second_ev:
+		InputMap.action_add_event("sneak", second_ev)
 	for a in PAD_ACTIONS:
 		var ev := event_for(pad_key_for(a[0]))
 		if ev:
@@ -436,7 +437,7 @@ func apply_input_map() -> void:
 ## crouch also answers to the key by the player's little finger (nobody guessed C, the 1.0.10 play test): Ctrl, but Option on
 ## a Mac, where Ctrl + click is a right click and mining crouched would place blocks. "" when something else uses it
 func second_crouch_key(mac := OS.get_name() == "macOS") -> String:
-	var key := "Alt" if mac else "Ctrl"
+	var key := "Option" if mac else "Ctrl"
 	for a in ACTIONS:
 		if key_for(a[0]) == key:
 			return ""
@@ -478,8 +479,8 @@ static func event_for(key: String) -> InputEvent:
 		var m := InputEventMouseButton.new()
 		m.button_index = int(key.substr(6))
 		return m
-	# Godot calls this key "Option" on a Mac and knows no "Alt" there: ask for it by its code, not its name
-	var code := KEY_ALT if key == "Alt" or key == "Option" else OS.find_keycode_from_string(key)
+	# Godot knows this key as "Option" on a Mac and "Alt" elsewhere, and finds it only by the name it uses there
+	var code: Key = KEY_ALT if key in ["Alt", "Option"] else OS.find_keycode_from_string(key)
 	if code == KEY_NONE:
 		return null
 	var k := InputEventKey.new()
