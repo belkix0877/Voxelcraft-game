@@ -62,9 +62,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     fire half the time, but the rain puts it out within five seconds and nothing is harmed. Don't stand beside the tallest
     tree. Settings > Interface > More monsters in thunderstorms brings them out in a storm (off unless you want it).
   - **Paths wear in**: walk the same way more than ten times and the grass gives out, the ground sinks a little and a path
-    is there. Keep using it and it slowly widens to three blocks. Villagers go about their day by the same way, to the field or a neighbour and home, and wear paths from door to door. A pen too small for
-    its herd is trodden bare, a roomy one stays green. Leave one
-    alone for a few days and grass takes it back; paths you lay yourself stay.
+    is there. Keep using it and it slowly widens to three blocks. Villagers go to the field or to a neighbour and home
+    again by the same way each day, and wear paths from door to door. A pen too small for its herd is trodden bare, a
+    roomy one stays green. Leave a path alone for a few days and grass takes it back; paths you lay yourself stay.
   - **What you build grows old**: after about 20 days in the game a little ivy shows at the foot of walls of cobblestone and
     brick, after about 40 on wood, and from there it slowly climbs the house in tongues and patches. It keeps out of
     rooms, windows and doorways, and goes by the calendar, so a house you come home to after a long journey shows it.
