@@ -93,7 +93,7 @@ func _follow(v, w, dt: float) -> bool:
 	while _at < _walk.size():
 		var p: Vector3i = _walk[_at]
 		to = Vector2(p.x + 0.5 - v.body.pos.x, p.z + 0.5 - v.body.pos.z)
-		if to.length() > 0.35: break
+		if to.length() > 0.35 and not (_at == _walk.size() - 1 and v.hold > 0.0 and to.length() < 1.2): break      # (or as near as they dare, beside water)
 		_at += 1
 	if _at < _walk.size():
 		v.walking = true
@@ -138,6 +138,7 @@ class Way:
 	const SIDES := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
 	const ON_GRASS := 6                  # a step costs 10; so much more on grass, and to climb or come down a block
 	const CLIMB := 8
+	const SHORE := 12                    # beside water: they shy away from it, and are slow to get past
 
 	var found: Array = []                # feet positions, both ends in it; empty when there's no way
 	var _to: Vector3i
@@ -200,6 +201,10 @@ class Way:
 
 	func _reach(w, p: Vector3i, q: Vector3i, g: int) -> void:
 		if Trails._grass(w.get_block(q.x, q.y - 1, q.z)): g += ON_GRASS
+		for d: Vector3i in SIDES:
+			if Blocks.model[w.get_block(q.x + d.x, q.y - 1, q.z + d.z)] == Blocks.M_LIQUID:
+				g += SHORE
+				break
 		if _cost.has(q) and int(_cost[q]) <= g: return
 		_cost[q] = g
 		_from[q] = p

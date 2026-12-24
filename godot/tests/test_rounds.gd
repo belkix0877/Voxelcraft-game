@@ -16,6 +16,7 @@ class Folk:                              # walks straight where it's told
 	var ai_t := 0.0
 	var walking := false
 	var target_yaw := 0.0
+	var hold := 0.0
 	var worked := []
 	func set_state(_s) -> void: pass
 	func _start_work(_w) -> void:
@@ -63,6 +64,25 @@ func test_the_way_to_a_field() -> String:
 	if way.is_empty(): return "no way to the field"
 	if way[-1].x != 7: return "ends at %s, not beside it" % way[-1]
 	return "" if _walkable(w, way) else "walks over the crops"
+
+## a place beside water: they won't step up to the edge, and as near as they dare is there
+func test_a_place_by_the_water() -> String:
+	var w := Land.new()
+	for x in range(1, 12): w.put(x, 0, 2, Blocks.WATER)
+	var way := _way(w, Vector3i(0, 1, 1), Vector3i(12, 1, 1))
+	var wet := way.filter(func(p): return p.z == 1 and p.x > 1 and p.x < 11).size()
+	if wet > 0: return "%d steps along the edge of the water" % wet
+	var v := Folk.new()
+	var r := Rounds.new()
+	r.line = [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i(2, 1, 0), Vector3i(3, 1, 0)]
+	r.wait = 0.0
+	for i in 60 * 40:
+		v.walking = false
+		r.step(v, w, 1.0 / 60.0)
+		v.hold = 0.35 if v.body.pos.x > 2.6 and r.leg == Rounds.OUT else 0.0      # (the shore: here they stop)
+		if v.walking and v.hold <= 0.0: v.body.pos += Vector3(sin(v.target_yaw), 0, cos(v.target_yaw)) * 1.3 / 60.0
+		if not v.worked.is_empty(): return ""
+	return "never got to the place"
 
 func test_the_way_keeps_to_paths() -> String:
 	var w := Land.new()
