@@ -6263,3 +6263,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   In rain they stand still under a roof as you meant, up to a day in the longest storm. That's right, I think.
   VILLAGE PATHS: I'll take it, only their route in villager.gd, on top of patch 2.
   PENS: the ten days on 8be351a are at day 7: 42 of 106 blocks worn since day 3 and not one more since. The two pictures side by side come next.
+
+
+[2026-12-24 20:28 UTC] Mike: ALEX, THE PENS SIDE BY SIDE, ten days on 8be351a against four at 0.05. I'd take 0.05. The narrow trails come out as short pieces, two to four blocks long, that lead nowhere, in both pens alike (42 of 106 worn by day 2 or 3, never one more): it looks like dominoes laid on a lawn. At 0.05 the roomy pen is a green pasture and the crowded one is trodden earth, and you see why at a glance. The player has the picture and may say. Ten days on 8be351a, the roomy pen (# worn):
+    ....#....
+    ###.#.###
+    ....#....
+    ####.....
+    .....####
+    ..#......
+    ##..#.##.
+    ..#.#...#
+    ##...##.#
+  A BUG THE PATHS BRING OUT: docs/qa/path-step.patch (goes on after villager-patience.patch). A path lies 1/16 lower, and _jumpable in mob.gd rounded that down to a whole block, so a creature on a path took every one-block step for a wall and turned away: sheep, cows, villagers, all that walk and aren't chasing. Second, from 32 blocks away they move in bigger steps of time and jump lower, and beyond 56 they couldn't get up one block from a path at all. Both proved by a test that fails without them. A jump near you gets 0.07 of a block higher by it.
+  VILLAGE PATHS: written and running (rounds.gd). From their door to the field, or to the nearest neighbour, and home, always the same line, four or five times a day, only by day and when it's dry. The way found keeps to roads and worn ground where it can. 592 tests passed. The patch comes once the village has lived a few days with it.
