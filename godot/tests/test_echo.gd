@@ -339,13 +339,13 @@ func test_beating_it_gives_everything_back() -> String:
 	if e.alive(): return "it can't be beaten"
 	if EchoManager.has_echo(): return "the record wasn't cleared"
 	var ids := drops.map(func(d): return int(d.id))
-	for want in [SWORD, DIRT, BOW, IRON_CHEST, int(Data.item_ids.ECHO_SHARD)]:
+	for want in [SWORD, DIRT, BOW, IRON_CHEST, int(Data.item_ids.LOST_BREATH)]:
 		if not ids.has(want): return "missing %d in %s" % [want, ids]
 	var dirt: Array = drops.filter(func(d): return int(d.id) == DIRT)
 	if int(dirt[0].count) != 40: return "the dirt came back as %d" % int(dirt[0].count)
 	var sword: Array = drops.filter(func(d): return int(d.id) == SWORD)
 	if int(sword[0].get("dur", 0)) != 200: return "the sword lost its wear"
-	if not toasts.any(func(t): return t.contains("Echo Shard")): return "no toast"
+	if not toasts.any(func(t): return t.contains("Lost Breath")): return "no toast"
 	# and a new echo can rise after
 	sv.health = 20.0
 	inv.slots[0] = Items.mk_stack(DIRT, 2)
@@ -373,16 +373,18 @@ func test_second_wind() -> String:
 	return ""
 
 func test_items_and_recipe() -> String:
-	var shard := int(Data.item_ids.get("ECHO_SHARD", -1))
+	var breath := int(Data.item_ids.get("LOST_BREATH", -1))
 	var charm := int(Data.item_ids.get("SECOND_WIND", -1))
-	if Items.info(shard).get("name") != "Echo Shard" or Items.info(charm).get("name") != "Second Wind": return "item names"
-	if Data.icon_tile(shard) != 245 or Data.icon_tile(charm) != 246: return "icon tiles"
+	if Items.info(breath).get("name") != "Lost Breath" or Items.info(charm).get("name") != "Second Wind": return "item names"
+	# worlds save an item by its number: these two were renamed in 1.1.0 and must stay what they were in older saves
+	if breath != 202 or Items.info(170).get("name") != "Storm Plume": return "a renamed item lost its number"
+	if Data.icon_tile(breath) != 245 or Data.icon_tile(charm) != 246: return "icon tiles"
 	var found := false
 	for r in Data.recipes:
-		if int(r.out[0]) == charm and int(r.key.E) == shard:
+		if int(r.out[0]) == charm and int(r.key.E) == breath:
 			found = true
 	if not found: return "no Second Wind recipe"
-	if EchoManager.bonus(0).back()[0] != shard or EchoManager.bonus(4).size() < 3: return "bonus"
+	if EchoManager.bonus(0).back()[0] != breath or EchoManager.bonus(4).size() < 3: return "bonus"
 	var conv: Dictionary = EchoManager.ints({"a": 3.0, "b": [1.0, 2.5]})
 	if not (conv.a is int) or not (conv.b[1] is float): return "ints() didn't convert right"
 	return ""

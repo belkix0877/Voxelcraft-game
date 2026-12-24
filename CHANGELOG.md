@@ -28,9 +28,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 - **1.1.0** (in progress; not in the 1.0.10 test build):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
-    an Echo Shard. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
+    a Lost Breath. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
     Knight killed you it waits outside his arena, and near a living boss it holds back until you strike it.
-  - **Second Wind** (five Echo Shards): once a day, a killing blow leaves you at one heart.
+  - **Second Wind** (five Lost Breaths): once a day, a killing blow leaves you at one heart.
   - **The boss chain begins** (by John): the Rift Key now takes the Cinder Tyrant's heart, and when the Tyrant falls the
     lava around it crusts over. Keys you already made still work.
   - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country

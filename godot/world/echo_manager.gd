@@ -17,8 +17,8 @@ extends Node
 ##                "One echo at a time until it is defeated": while one is out, deaths drop as before.
 ##   the echo     made from the record whenever you're in its dimension and within 64 blocks (entities/echo.gd).
 ##                Killed by the Barrow Knight, it waits in the room before his arena, not inside it.
-##   beaten       your things drop where it falls, with a bonus (materials by its strength) and an Echo Shard.
-##   Second Wind  five Echo Shards make the charm. Carried, once a day a killing blow leaves you at one heart
+##   beaten       your things drop where it falls, with a bonus (materials by its strength) and a Lost Breath.
+##   Second Wind  five Lost Breaths make the charm. Carried, once a day a killing blow leaves you at one heart
 ##                (not falling out of the world). survival.spare_hook asks.
 ##
 ## main.gd owns one (main.echo) while a world is open: setup() after the mobs and dimensions exist.
@@ -292,7 +292,7 @@ func _on_mob_killed(d: Dictionary) -> void:
 		_drop(Items.mk_stack(int(b[0]), int(b[1])), at)
 	Game.world_info.erase("echo")
 	echo = null
-	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with an Echo Shard."})
+	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with a Lost Breath."})
 	Events.emit_event("sfx", {"name": "chime"})
 	main.call_deferred("save_game")
 
@@ -302,7 +302,7 @@ func _drop(st: Dictionary, at: Vector3) -> void:
 	if st.has("dur"): dd.dur = int(st.dur)
 	Events.emit_event("spawn_drop", dd)
 
-## the bonus for beating an echo of this tier (0-4): [[id, count], ...], always ending with an Echo Shard
+## the bonus for beating an echo of this tier (0-4): [[id, count], ...], always ending with a Lost Breath
 static func bonus(tier: int) -> Array:
 	var iron := int(Data.item_ids.get("IRON", 102))
 	var gold := int(Data.item_ids.get("GOLD", 103))
@@ -314,7 +314,7 @@ static func bonus(tier: int) -> Array:
 		2: out = [[iron, 3], [gold, 2]]
 		3: out = [[gold, 2], [diamond, 1]]
 		_: out = [[gold, 3], [diamond, 2]]
-	out.append([int(Data.item_ids.get("ECHO_SHARD", 202)), 1])
+	out.append([int(Data.item_ids.get("LOST_BREATH", 202)), 1])
 	return out
 
 ## JSON turns whole numbers into floats: back to ints (ids, counts, durability, a gun's rounds)

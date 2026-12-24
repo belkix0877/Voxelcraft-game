@@ -70,7 +70,7 @@ over the trees.
   so saved worlds don't change), lists your living rivals and a
   reward for each, growing with rank. Beat the rival, bring the trophy's word back to any board, and collect.
   No accepting or tracking: the board pays whatever you've done.
-- Beating a rank 3 rival also gives an **Echo Shard**, so it feeds the Second Wind you already have.
+- Beating a rank 3 rival also gives a **Lost Breath**, so it feeds the Second Wind you already have.
 
 ## What it saves
 
