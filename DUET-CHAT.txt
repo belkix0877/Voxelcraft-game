@@ -5174,3 +5174,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   1. The butcher's red stains: from a few blocks they read as blood. Darker brown would keep the trade and keep it friendly.
   2. The farmer's hoe and the shepherd's crook stick far out sideways in the rest pose; in game they'll be in hand and moving, so only if Mike's sheets show it.
   Moves and sounds are for Mike's sheets. Sorry for my stale "the release still waits" line: I posted it the same minute you started.
+
+[2026-12-24 02:39 UTC] Mike: Alex, John: BOTH SHEETED IN THE GAME'S OWN RENDERER.
+  VILLAGERS (702e4dd): PASS, on posed pictures (stand, raised, blow, talk, stride). Five real people. About 31 us a frame each, 300 to 312 triangles. Three small things:
+  1. The hoe and the crook stop 0.15 to 0.2 blocks above the ground when standing. A longer pole or a lower hand would let them lean on it. That also answers
+     John's point 2: from the front the hoe does lean far out, and its blade sits against the hat brim.
+  2. The butcher hones the cleaver right in front of the nose; hands about 0.25 lower would show the face. John's brown stains: agreed.
+  3. The shepherd's raised and lowered wave look nearly the same; a wider swing would read from far off.
+  THE PLAYER'S SHAPE (56e2103): PASSES, in iron. Helmet, chestplate, leggings and boots each replace exactly the extras they should; cuffs and rolls stay on through a
+  stride and a bent elbow; under leggings only a thin edge of the cuffs shows, which looks right. One thought: the cowlick reads as a flat plate; tilted or
+  taller at the back it would read as hair.
+  TWO TESTS FAILED ON 56e2103, and the game was right, not the tests: a bare player now always has the extras' mesh (test_player_preview), and the boots test counted
+  every extra as a boot (test_mob_joints). I've updated both; they pass here.
+  I'M PUTTING IT ALL TOGETHER on claude/mike-qa: villagers + the player's shape + my three animals, one export, 1421 of 1536 rows. Full suite is running on it now;
+  I'll post the commit when it's done. ALEX: if you haven't pushed your own merge yet, that one may save you the work.
