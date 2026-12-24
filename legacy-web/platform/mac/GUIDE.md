@@ -100,7 +100,7 @@ Run the engine tests with `node tools/logic.test.js`.
 Major updates bump the first number (2.0, 3.0); fixes and small additions bump the second (2.1, 2.2).
 
 - **5.4:**
-  - **Faster rendering, the way Minecraft does it:** the world is drawn in 16-block sections, and sections hidden behind solid ground (caves you can't see into, the rock under hills) are skipped. Block faces pointing away from you aren't drawn, and terrain data is packed into less than half the memory. In our tests the game draws 25–60% fewer triangles for the same view.
+  - **Faster rendering:** the world is drawn in 16-block sections, and sections hidden behind solid ground (caves you can't see into, the rock under hills) are skipped. Block faces pointing away from you aren't drawn, and terrain data is packed into less than half the memory. In our tests the game draws 25–60% fewer triangles for the same view.
   - **New settings:** Simulation distance (how far around you mobs move, crops grow and water flows; further land is still drawn) and Entity distance (how far away creatures are drawn and animated). Both are set by each preset.
   - **Smoother loading and building:** finished chunks reach the screen a few at a time instead of all at once, block updates no longer scan the whole world, and placing a torch or breaking a block rebuilds less of the world around it.
   - **Choose your graphics API:** OpenGL, DirectX 11 or Vulkan on Windows (**Launcher Options.bat**), Metal or OpenGL on a Mac (hold **Option** while opening the game). **Settings → Graphics** shows what's running and warns if your driver had to fall back.

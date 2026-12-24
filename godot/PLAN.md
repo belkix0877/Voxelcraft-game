@@ -11,7 +11,7 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 - **Well crafted.** Polished feel first: responsive controls, satisfying feedback (sound, particles, camera),
   readable UI, no rough edges. Every stage ends playable and play-tested.
 - **Runs well on modest hardware.** Native Godot renderer (Vulkan / Direct3D 12 / Metal through Forward+,
-  OpenGL through Compatibility), chunked voxel meshes built on worker threads, Minecraft-style culling.
+  OpenGL through Compatibility), chunked voxel meshes built on worker threads, culling by visibility between chunk sections.
 - **Original.** A block-building survival game in the genre, with its own art, creatures, dimensions and
   bosses — never a copy of another game's assets or look.
 
