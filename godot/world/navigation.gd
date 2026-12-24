@@ -171,6 +171,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ── the death point ──
 func _on_died(d: Dictionary) -> void:
+	if bool(d.get("lost", false)): return      # nothing is left to go back for
 	var at: Vector3i = d.get("at", Vector3i.ZERO)
 	at.y = clampi(at.y, 0, Blocks.CH - 1)
 	waypoints.set_death(at, dim())

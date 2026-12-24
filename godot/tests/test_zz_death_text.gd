@@ -20,5 +20,13 @@ func test_long_texts_fit() -> String:
 		await tree.process_frame
 		var s: Vector2 = d.content.get_combined_minimum_size()
 		if s.x > 1000.0 or s.y > 680.0: bad = "%s: the death screen needs %s" % [boss, s]
+	# a narrow window: nothing runs out on the right
+	d.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for wide in [800, 640, 600]:
+		d.size = Vector2(wide, 480)
+		await tree.process_frame
+		await tree.process_frame
+		var ends: float = d.content.position.x + d.content.size.x
+		if ends > wide: bad = "%d wide: the text ends at %.0f" % [wide, ends]
 	d.queue_free()
 	return bad

@@ -36,6 +36,7 @@ func _ready() -> void:
 	content.offset_right = 56 + TEXT_W
 	content.offset_bottom = -36
 	add_child(content)
+	resized.connect(_fit)
 	life_label = _line("Life", "BoneHint", 16)
 	cause_label = _line("Cause", "TitleLabel", 40)
 	content.add_child(W.spacer(2))
@@ -54,6 +55,15 @@ func _ready() -> void:
 	title_button.name = "SaveLeave"
 	title_button.pressed.connect(func() -> void: title_pressed.emit())
 	content.add_child(title_button)
+	_fit()
+
+## narrower lines in a narrow window
+func _fit() -> void:
+	var w := clampf(size.x - 80.0, 240.0, TEXT_W)
+	content.offset_right = 56 + w
+	for l: Label in [life_label, cause_label, where_label, tip_label]:
+		l.custom_minimum_size.x = w
+	respawn_button.custom_minimum_size.x = minf(420.0, w)
 
 func _line(what: String, look: String, font_size: int) -> Label:
 	var l := W.label("", look)
@@ -65,8 +75,8 @@ func _line(what: String, look: String, font_size: int) -> Label:
 	return l
 
 ## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
-## rose there and carries your things (EchoManager), so nothing was dropped; wake: where getting up takes you
-func set_info(cause: String, at, kept: bool, echo := false, wake := "") -> void:
+## rose there and carries your things (EchoManager), so nothing was dropped; lost: they fell into the sky with you; wake: where getting up takes you
+func set_info(cause: String, at, kept: bool, echo := false, wake := "", lost := false) -> void:
 	var c := cause.strip_edges().trim_suffix(".")
 	if c == "":
 		c = "That was too much"
@@ -76,6 +86,8 @@ func set_info(cause: String, at, kept: bool, echo := false, wake := "") -> void:
 		where_label.text = "You still have all your things."
 	elif echo:
 		where_label.text = "Your echo rose %s, carrying your things. Beat it to get them back." % ("at " + p if p != "" else "where you fell")
+	elif lost:
+		where_label.text = "The sky kept your things. There's nothing left to go back for."
 	else:
 		where_label.text = "Your things lie %s. Your map marks the spot." % ("at " + p if p != "" else "where you fell")
 	respawn_button.sub = wake

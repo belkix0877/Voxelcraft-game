@@ -67,14 +67,17 @@ vec2 sunk(vec2 enc, vec3 n, vec3 at, vec3 eye, float deep, vec2 real) {
 #endif
 
 // the surface's own direction with the grain in it. n: the face's, in the world · hollow: below 1 in the cracks
-vec3 rough_normal(vec2 enc, vec3 n, vec3 at, float strength, vec2 real, out float hollow) {
+// even: the place before the relief moved it. Its slopes are the ones to use: the moved place jumps where the relief does,
+// and there a slope across two pixels points anywhere (black dashes along the boards)
+vec3 rough_normal(vec2 enc, vec2 even, vec3 n, vec3 at, float strength, vec2 real, out float hollow) {
 	hollow = 1.0;
 	vec2 cell = floor(enc / 256.0);
 	vec2 local = enc - cell * 256.0 - 64.0;
 	vec3 px = dFdx(at);
 	vec3 py = dFdy(at);
-	vec2 lx = dFdx(local);
-	vec2 ly = dFdy(local);
+	even -= floor(even / 256.0) * 256.0;
+	vec2 lx = dFdx(even);
+	vec2 ly = dFdy(even);
 	if (strength <= 0.01) return n;
 	// which way the tile's own two axes run in the world
 	vec3 a = cross(py, n);

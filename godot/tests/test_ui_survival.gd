@@ -580,6 +580,9 @@ func test_death_screen() -> String:
 	d.set_info("A zombie got you.", Vector3i(3, 64, 9), false, true)
 	if not String(d.where_label.text).begins_with("Your echo rose at 3, 64, 9"): return "echo text '%s'" % d.where_label.text
 	if String(d.where_label.text).contains("lie at"): return "echo death says your things lie there"
+	# fell out of the Skyreach: nothing is left, and it doesn't send you after it
+	d.set_info("You fell, and there was no ground.", Vector3i(599, -13, 600), false, false, "", true)
+	if String(d.where_label.text).contains("599") or String(d.where_label.text).contains("map"): return "sends you after things that are gone"
 	_clear_heard()
 	d.set_buttons_enabled(true)
 	d.title_button.emit_signal("pressed")

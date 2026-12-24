@@ -7,7 +7,7 @@ Writes <out_dir>/<name>.png for each tile (names as in godot/assets/data/tiles.j
 <out_dir>/_preview.png (every tile, large) and <out_dir>/_hillside.png (each tile repeated 8 x 8 with the
 game's planned mirroring, every other column flipped left-right and every other row flipped up-down), so any grid
 or seam shows before the game sees the tiles. Default out_dir: godot/assets/textures/blocks_hd (it holds a .gdignore,
-so Godot leaves the folder alone; tools/build_atlas_hd.py makes the game's atlas from it).
+so Godot leaves the folder alone until the 2048 atlas is built from it).
 
 Rules for every tile (Alex's shader mirrors tiles by row and column, so edges always meet):
   - each tile repeats cleanly at all four edges: everything is painted from noise and shapes that wrap round;
@@ -184,45 +184,51 @@ def t_grass_side(rng):
     green and brown stripes (Mike's finding from the menu valleys): long clumps, short bites, a few lone blades"""
     img = _dirt(rng)
     top = t_grass_top(rng)[0]
-    edge = 29 + 9 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 6 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2
+    S = N / 64.0                                          # sizes are for 64 px; the Realistic set paints at 128
+    edge = (29 + 9 * (stretched_noise(4, 1, rng)[0] - 0.5) * 2 + 6 * (stretched_noise(16, 1, rng)[0] - 0.5) * 2) * S
     # a few long clumps hanging well down, wrapping left-right
     for _ in range(4):
         cx = rng.integers(0, N)
-        w = rng.integers(4, 10)
-        drop = rng.integers(8, 16)
+        w = int(rng.integers(4, 10) * S)
+        drop = rng.integers(8, 16) * S
         for dx in range(-w, w + 1):
             k = 1 - (dx / (w + 0.5)) ** 2
             edge[(cx + dx) % N] += drop * k
-    edge = np.clip(edge, 14, 50)
+    edge = np.clip(edge, 14 * S, 50 * S)
     ys = np.arange(N)
     for x in range(N):
-        e = edge[x] + (rng.integers(1, 4) if rng.random() < 0.4 else 0)
+        e = edge[x] + (rng.integers(1, 4) * S if rng.random() < 0.4 else 0)
         grass = ys < e
         shade = np.clip(1.0 - (ys / max(e, 1)) * 0.22, 0.76, 1.0)          # the turf darkens toward its tips
         img[grass, x] = top[grass, x] * shade[grass, None]
         if rng.random() < 0.18:                                           # a lone blade below the turf
-            L = rng.integers(2, 6)
+            L = int(rng.integers(2, 6) * S)
             sel = (ys >= e) & (ys < e + L)
             img[sel, x] = top[sel, x] * 0.74
             e = e + L
-        under = (ys >= e) & (ys < e + 3)                                  # damp soil just under the turf
+        under = (ys >= e) & (ys < e + 3 * S)                              # damp soil just under the turf
         img[under, x] = img[under, x] * 0.76
     return np.clip(img, 0, 255), None
 
 
 def t_stone(rng):
+    """grey rock with enough grain to read as stone by torchlight (Mike, Dec 24: the first try read as clay in caves)"""
     big = fbm(rng, (2, 4, 8), [1, 0.7, 0.4])
+    mid = fbm(rng, (8, 16), [1, 0.7])
     fine = fbm(rng, (16, 32), [1, 0.9])
     strata = stretched_noise(2, 6, rng)                 # faint bands across
-    img = colour([128, 127, 124], 0.8 + 0.2 * big + 0.1 * (strata - 0.5) + 0.12 * (fine - 0.5))
-    # hairline cracks along the edges of large cells, low contrast
+    img = colour([128, 127, 124], 0.74 + 0.3 * big + 0.12 * (strata - 0.5) + 0.2 * (mid - 0.5) + 0.22 * (fine - 0.5))
+    # cracks along the edges of large and small cells, here and there
     d1, d2, idx = worley(jittered_points(3, rng, 0.9))
-    crack = ((d2 - d1) < 0.7) & (fbm(rng, (4, 8)) > 0.58)          # only here and there along the cell edges
-    img = np.where(crack[..., None], img * 0.88, img)
-    # mineral flecks, light and dark
-    for _ in range(70):
+    crack = ((d2 - d1) < 0.9) & (fbm(rng, (4, 8)) > 0.5)
+    img = np.where(crack[..., None], img * 0.72, img)
+    e1, e2, _ = worley(jittered_points(6, rng, 0.9))
+    chip = ((e2 - e1) < 0.6) & (fbm(rng, (8, 16)) > 0.6)
+    img = np.where(chip[..., None], img * 0.84, img)
+    # pits and pale flecks
+    for _ in range(140):
         y, x = rng.integers(0, N, 2)
-        img[y, x] = img[y, x] * (1.18 if rng.random() < 0.5 else 0.78)
+        img[y, x] = img[y, x] * (1.22 if rng.random() < 0.5 else 0.68)
     return np.clip(img, 0, 255), None
 
 
@@ -284,16 +290,17 @@ def t_oak_log_top(rng, wood=(184, 146, 96), bark_fn=None):
     ys, xs = np.mgrid[0:N, 0:N]
     cy = cx = N / 2 - 0.5
     wob = fbm(rng, (4, 8), [1, 0.5])
-    r = np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) + wob * 3.0
+    S = N / 64.0
+    r = (np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) + wob * 3.0 * S) / S
     rings = 0.5 + 0.5 * np.sin(r * 1.15)
     img = colour(list(wood), 0.86 + 0.14 * rings - 0.1 * (r / N))
     img = np.where((rings > 0.86)[..., None], img * 0.82, img)
     # the bark round the edge, and a few cracks out from the heart
-    bark = np.maximum(np.abs(ys - cy), np.abs(xs - cx)) > N / 2 - 4.5
+    bark = np.maximum(np.abs(ys - cy), np.abs(xs - cx)) > N / 2 - 4.5 * S
     img = np.where(bark[..., None], (bark_fn or t_oak_log)(rng)[0], img)
     ang = np.arctan2(ys - cy, xs - cx)
     a0 = rng.random() * 2 * math.pi                          # one dry split from the heart outward
-    crack = (np.abs(np.angle(np.exp(1j * (ang - a0)))) < 0.05) & (r < N * 0.38) & (r > 2)
+    crack = (np.abs(np.angle(np.exp(1j * (ang - a0)))) < 0.05) & (r < 64 * 0.38) & (r > 2)
     img = np.where(crack[..., None], img * 0.72, img)
     return np.clip(img, 0, 255), None
 
@@ -424,22 +431,26 @@ def t_snow_side(rng):
     return np.clip(img, 0, 255), None
 
 
-def _ore(rng, ore_cols, size=(1.6, 3.0), count=7):
+def _ore(rng, ore_cols, size=(2.2, 3.6), count=8):
+    """clear nuggets that stand out by torchlight: a dark seat, a bright face and a glint (Mike: the first try was too faint)"""
     img = t_stone(rng)[0]
+    S = N / 64.0
     ys, xs = np.mgrid[0:N, 0:N]
     for _ in range(count):
         cy, cx = rng.integers(0, N, 2)
         for _k in range(rng.integers(3, 6)):                       # each vein is a little cluster of nuggets
-            y = cy + rng.normal(0, 3)
-            x = cx + rng.normal(0, 3)
-            r = size[0] + rng.random() * (size[1] - size[0])
+            y = cy + rng.normal(0, 3.2) * S
+            x = cx + rng.normal(0, 3.2) * S
+            r = (size[0] + rng.random() * (size[1] - size[0])) * S
             dy = np.minimum(np.abs(ys - y), N - np.abs(ys - y))
             dx = np.minimum(np.abs(xs - x), N - np.abs(xs - x))
             d = np.sqrt(dx * dx + dy * dy)
             col = np.array(ore_cols[rng.integers(0, len(ore_cols))], float)
             nug = d < r
-            img = np.where((d < r + 0.8)[..., None] & ~nug[..., None], img * 0.72, img)    # a dark rim seats it in the rock
-            img = np.where(nug[..., None], col[None, None, :] * (1.15 - 0.35 * (d / r))[..., None], img)
+            img = np.where((d < r + 1.2 * S)[..., None] & ~nug[..., None], img * 0.55, img)    # a dark rim seats it in the rock
+            img = np.where(nug[..., None], col[None, None, :] * (1.2 - 0.4 * (d / r))[..., None], img)
+            gy, gx = int(round(y - r * 0.4)) % N, int(round(x - r * 0.35)) % N     # one glint, upper left of the nugget
+            img[gy, gx] = np.minimum(col * 1.5 + 50, 255)
     return np.clip(img, 0, 255), None
 
 
@@ -1022,6 +1033,264 @@ def t_cactus_top(rng):
     img = np.where((r < 4)[..., None], np.array([232, 220, 150])[None, None, :], img)   # the woolly crown
     return np.clip(img, 0, 255), None
 
+
+# ── batch 5: plants, torch, lantern, bed, wheat, gunsmith (cut-outs keep the old 16-px layout, four times finer,
+#    so the torch and lantern models' UVs still land on the right pixels) ──
+def _sprite():
+    return np.zeros((N, N, 3)), np.zeros((N, N), np.uint8)
+
+
+def _blade_px(img, alpha, base, lean, h, w, col, rng):
+    for y in range(N - 1, N - 1 - h, -1):
+        t = (N - 1 - y) / h
+        cx = base + lean * t * t
+        half = w * (1 - t * 0.85)
+        for x in range(int(cx - half - 1), int(cx + half + 2)):
+            if 0 <= x < N and abs(x - cx) < half:
+                k = 0.62 + 0.5 * t + (0.06 if x < cx else -0.04)
+                img[y, x] = np.asarray(col) * k
+                alpha[y, x] = 255
+
+
+def t_tall_grass(rng):
+    img, alpha = _sprite()
+    for i in range(16):
+        base = 3 + i * 3.7 + rng.random() * 2
+        col = np.array([96, 158, 70]) * (0.85 + 0.3 * rng.random())
+        _blade_px(img, alpha, base, (rng.random() - 0.5) * 16, int(rng.integers(30, 60)), 1.8 + rng.random() * 1.2, col, rng)
+    return np.clip(img, 0, 255), alpha
+
+
+def _flower(rng, petal, centre):
+    img, alpha = _sprite()
+    ys, xs = np.mgrid[0:N, 0:N]
+    stem = (np.abs(xs - 31.5) < 1.6) & (ys > 28)
+    img[stem] = [62, 124, 44]
+    img[stem & (xs < 31.5)] = [74, 146, 52]
+    alpha[stem] = 255
+    for (cx, cy, rx) in ((22, 46, 7), (41, 52, 6)):
+        leaf = ((xs - cx) / rx) ** 2 + ((ys - cy) / 2.6) ** 2 < 1
+        img[leaf] = np.array([78, 150, 52]) * (0.8 + 0.25 * (xs[leaf] < cx))[:, None]
+        alpha[leaf] = 255
+    dx, dy = xs - 31.5, ys - 21
+    d = np.hypot(dx, dy)
+    a = np.arctan2(dy, dx)
+    pr = 12.5 + np.cos(a * 5) * 3.2
+    pet = d < pr
+    k = 0.72 + (1 - d / pr) * 0.35 - 0.12 * (np.cos(a * 5) > 0.93)
+    img[pet] = np.asarray(petal, float) * k[pet][:, None]
+    alpha[pet] = 255
+    c = d < 4.8
+    img[c] = np.asarray(centre, float) * (0.9 + 0.2 * (dy[c] < 0))[:, None]
+    for _ in range(8):                                            # pollen flecks in the centre
+        y, x = 21 + rng.integers(-3, 4), 31 + rng.integers(-3, 4)
+        img[y, x] = np.minimum(np.asarray(centre, float) * 1.4 + 30, 255)
+    return np.clip(img, 0, 255), alpha
+
+
+def _twig(img, alpha, x0, y0, x1, y1, w0, col):
+    L = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+    for i in range(L):
+        t = i / max(L - 1, 1)
+        x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+        w = w0 * (1 - t * 0.6)
+        for yy in range(int(y - w), int(y + w) + 1):
+            for xx in range(int(x - w), int(x + w) + 1):
+                if 0 <= xx < N and 0 <= yy < N and (xx - x) ** 2 + (yy - y) ** 2 <= w * w:
+                    img[yy, xx] = np.asarray(col) * (0.8 + 0.3 * (1 - yy / N))
+                    alpha[yy, xx] = 255
+
+
+def t_dead_bush(rng):
+    img, alpha = _sprite()
+    col = [124, 86, 46]
+    for seg in ((31, 63, 31, 38, 2.2), (31, 44, 14, 16, 1.6), (31, 40, 51, 12, 1.6), (20, 28, 10, 24, 1.1),
+                (42, 26, 54, 28, 1.1), (31, 36, 35, 12, 1.4), (24, 22, 27, 10, 0.9)):
+        _twig(img, alpha, *seg, col)
+    return np.clip(img, 0, 255), alpha
+
+
+def _sapling(rng, leaf, trunk):
+    img, alpha = _sprite()
+    _twig(img, alpha, 31.5, 63, 31.5, 34, 2.0, trunk)
+    ys, xs = np.mgrid[0:N, 0:N]
+    v = np.hypot(xs - 31.5, (ys - 22) * 1.15)
+    n = fbm(rng, (8, 16), [1, 0.7])
+    crown = (v < 19) & (n > 0.32 - (19 - v) * 0.02)
+    img[crown] = (np.asarray(leaf, float) * (0.66 + 0.5 * n[crown] - v[crown] * 0.008)[:, None])
+    alpha[crown] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def t_pine_sapling(rng):
+    img, alpha = _sprite()
+    _twig(img, alpha, 31.5, 63, 31.5, 46, 2.0, [74, 52, 32])
+    ys, xs = np.mgrid[0:N, 0:N]
+    tier = (ys - 6) % 14
+    wdt = ((ys - 6) / 40.0) * 18 * (0.55 + tier / 28.0)
+    n = fbm(rng, (16, 32), [1, 0.7])
+    tree = (ys >= 6) & (ys < 48) & (np.abs(xs - 31.5) < wdt)
+    img[tree] = np.array([60, 110, 74]) * (0.7 + 0.25 * (tier[tree] < 4) + 0.2 * n[tree])[:, None]
+    alpha[tree] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def t_torch(rng):
+    img, alpha = _sprite()
+    ys, xs = np.mgrid[0:N, 0:N]
+    stick = (xs >= 28) & (xs < 36) & (ys >= 36)
+    grain = stretched_noise(32, 4, rng)
+    img[stick] = np.array([122, 85, 48]) * (0.78 + 0.3 * grain[stick] - 0.12 * (xs[stick] >= 33))[:, None]
+    alpha[stick] = 255
+    wrap = (xs >= 28) & (xs < 36) & (ys >= 32) & (ys < 38)                # cloth wrap under the flame
+    img[wrap] = np.array([70, 50, 36]) * (0.9 + 0.2 * ((ys[wrap] + xs[wrap]) % 3 == 0))[:, None]
+    alpha[wrap] = 255
+    head = (xs >= 28) & (xs < 36) & (ys >= 22) & (ys < 32)                # the flame on the torch's head
+    t = (ys - 22) / 10.0
+    flame = mix([255, 246, 176], [255, 150, 40], np.clip(t, 0, 1))
+    img[head] = flame[head]
+    img[head & (np.abs(xs - 31.5) < 1.6) & (ys < 28)] = [255, 252, 220]
+    alpha[head] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def t_lantern(rng):
+    img, alpha = _sprite()
+    ys, xs = np.mgrid[0:N, 0:N]
+    iron = np.array([52, 52, 58], float)
+    hook = (xs >= 28) & (xs < 36) & (ys >= 20) & (ys < 28) & ~((xs >= 30) & (xs < 34) & (ys >= 22) & (ys < 26))
+    img[hook] = iron
+    alpha[hook] = 255
+    body = (xs >= 20) & (xs < 44) & (ys >= 28) & (ys < 64)
+    frame = body & ((xs < 23) | (xs >= 41) | (ys < 32) | (ys >= 60) | (np.abs(xs - 31.5) < 1.2) & False)
+    glow = body & ~frame
+    r = np.hypot(xs - 31.5, ys - 46)
+    img[glow] = mix([255, 244, 186], [255, 196, 80], np.clip(r / 14.0, 0, 1))[glow]
+    img[frame] = iron * (0.9 + 0.25 * (ys[frame] < 32))[:, None]
+    bars = glow & ((xs == 27) | (xs == 36))
+    img[bars] = iron * 1.1
+    alpha[body] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+BED_RED = (183, 58, 50)
+
+
+def t_bed_top(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    quilt = (((xs + ys) % 16) == 0) | (((xs - ys) % 16) == 0)
+    img = colour(BED_RED, 0.94 + 0.1 * (fine - 0.5))
+    img = np.where(quilt[..., None], img * 0.76, img)
+    pillow = (ys < 20) & (xs >= 4) & (xs < N - 4)
+    puff = 0.9 + 0.1 * np.cos((ys - 10) / 10.0 * np.pi / 2) * np.cos((xs - 31.5) / 28.0 * np.pi / 2)
+    img = np.where(pillow[..., None], np.array([236, 230, 218])[None, None, :] * (puff + 0.06 * (fine - 0.5))[..., None], img)
+    img = np.where(((ys >= 20) & (ys < 22))[..., None], img * 0.7, img)        # the blanket's turned-down edge
+    img[:, :2] = img[:, :2] * 0.8
+    img[:, N - 2:] = img[:, N - 2:] * 0.8
+    return np.clip(img, 0, 255), None
+
+
+def t_bed_side(rng):
+    ys, xs = np.mgrid[0:N, 0:N]
+    img = np.zeros((N, N, 3))
+    alpha = np.zeros((N, N), np.uint8)
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    blanket = (ys >= 28) & (ys < 48)
+    img = np.where(blanket[..., None], colour(BED_RED, 0.92 + 0.1 * (fine - 0.5) - 0.12 * ((xs % 16) == 0)), img)
+    img[28] = np.array(BED_RED) * 1.1
+    img[47] = np.array(BED_RED) * 0.7
+    frame = ys >= 48
+    img = np.where(frame[..., None], colour((150, 108, 62), 0.82 + 0.2 * stretched_noise(2, 32, rng)), img)
+    img[48] = img[48] * 1.12
+    alpha[blanket | frame] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def _wheat(rng, stage):
+    img, alpha = _sprite()
+    col = [[76, 170, 48], [106, 166, 48], [168, 164, 54], [216, 180, 80]][stage]
+    hgt = [20, 36, 48, 56][stage]
+    ys, xs = np.mgrid[0:N, 0:N]
+    for x0 in range(2, N, 8):
+        lean = (rng.random() - 0.5) * 3
+        h = hgt - int(rng.integers(0, 6))
+        for y in range(N - 1, N - 1 - h, -1):
+            t = (N - 1 - y) / max(h, 1)
+            x = int(round(x0 + 2 + lean * t))
+            for xx in (x, x + 1):
+                if 0 <= xx < N:
+                    img[y, xx] = np.asarray(col) * (0.78 + 0.3 * t + (0.06 if xx == x else -0.04))
+                    alpha[y, xx] = 255
+            if 0.2 < t < 0.6 and (y - x0) % 9 == 0:                  # a leaf off the stalk
+                for k in range(1, 5):
+                    xx = x + 1 + k if (x0 // 8) % 2 else x - k
+                    yy = y + k // 2
+                    if 0 <= xx < N and 0 <= yy < N:
+                        img[yy, xx] = np.asarray(col) * 0.85
+                        alpha[yy, xx] = 255
+            if stage == 3 and t > 0.7:                                # ripe ears: plump grains either side
+                for xx in (x - 1, x + 2):
+                    if 0 <= xx < N and (y % 3) != 0:
+                        img[y, xx] = np.array([234, 200, 96]) * (0.85 + 0.2 * t)
+                        alpha[y, xx] = 255
+    return np.clip(img, 0, 255), alpha
+
+
+def _gunsmith(rng, face):
+    ys, xs = np.mgrid[0:N, 0:N]
+    fine = fbm(rng, (16, 32), [1, 0.6])
+    steel = np.array([116, 120, 128], float)
+    if face == 'top':
+        img = t_oak_planks(rng, (150, 108, 62))[0]
+        img = np.where(_frame(4)[..., None], img * 0.62, img)
+        mat = (xs >= 10) & (xs < 54) & (ys >= 12) & (ys < 50)
+        img = np.where(mat[..., None], np.array([54, 70, 60])[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)   # a green work mat
+        # a pistol laid out in pieces: barrel, grip, spring
+        img[24:28, 16:40] = steel
+        img[24, 16:40] = steel * 1.25
+        img[28:38, 34:40] = [110, 76, 44]
+        img[40:42, 18:30] = steel * 0.9
+        for x in range(18, 30, 2):
+            img[39, x] = steel * 1.2
+        return np.clip(img, 0, 255), None
+    img, _ = _boards_v(rng, (138, 98, 56), cols=4)
+    top = ys < 10
+    img = np.where(top[..., None], steel[None, None, :] * (0.85 + 0.25 * fine[..., None]), img)
+    img[9] = img[9] * 0.6
+    if face == 'side':                                            # a rack of tools
+        img[22:26, 14:50] = [62, 64, 70]
+        for x0, h in ((18, 22), (28, 16), (40, 20)):
+            img[26:26 + h, x0:x0 + 3] = [84, 56, 30]
+            img[26:26 + h, x0] = [110, 76, 44]
+            img[26 + h:26 + h + 5, x0 - 3:x0 + 6] = steel
+            img[26 + h, x0 - 3:x0 + 6] = steel * 1.25
+    else:                                                         # a vice on the front
+        img[18:30, 20:44] = steel * 1.05
+        img[18, 20:44] = steel * 1.3
+        img[30:42, 26:38] = steel * 0.7
+        img[34:36, 12:52] = [70, 72, 78]
+        img[32:38, 10:14] = [120, 84, 48]
+        img[32:38, 50:54] = [120, 84, 48]
+    return np.clip(img * _bevel(3, 0.1)[..., None], 0, 255), None
+
+
+def t_glowcap(rng):
+    """three glowing mushrooms of the Emberdeep, stalks pale, caps hot at the rim and pale in the middle"""
+    img, alpha = _sprite()
+    ys, xs = np.mgrid[0:N, 0:N]
+    for (cx, cy, cr) in ((20, 36, 10), (42, 28, 8), (31, 46, 6.5)):
+        stalk = (np.abs(xs - cx) < 2.2) & (ys > cy) & (ys < N)
+        img[stalk] = np.array([206, 176, 146]) * (0.85 + 0.2 * (xs[stalk] < cx))[:, None]
+        alpha[stalk] = 255
+        d = np.hypot((xs - cx) * 0.8, (ys - cy) * 1.3)
+        cap = (ys <= cy + 1) & (d < cr)
+        img[cap] = mix([255, 226, 130], [236, 116, 38], np.clip(d / cr, 0, 1))[cap]
+        spots = cap & (fbm(rng, (16, 32), [1, 0.6]) > 0.7)
+        img[spots] = [255, 244, 200]
+        alpha[cap] = 255
+    return np.clip(img, 0, 255), alpha
+
 PAINTERS = {
     'grass_top': t_grass_top, 'grass_side': t_grass_side, 'dirt': t_dirt, 'stone': t_stone, 'cobble': t_cobble,
     'sand': t_sand, 'gravel': t_gravel, 'oak_log': t_oak_log, 'oak_log_top': t_oak_log_top,
@@ -1035,10 +1304,10 @@ PAINTERS = {
     'pine_planks': lambda r: t_oak_planks(r, (128, 92, 58)),
     'pine_leaves': lambda r: t_oak_leaves(r, False, (44, 88, 52), (24, 50, 32), True),
     'pine_leaves_o': lambda r: t_oak_leaves(r, True, (44, 88, 52), (24, 50, 32), True),
-    'coal_ore': lambda r: _ore(r, [[34, 32, 32], [48, 46, 46]]),
+    'coal_ore': lambda r: _ore(r, [[26, 24, 24], [40, 38, 38]], (2.4, 3.8), 9),
     'iron_ore': lambda r: _ore(r, [[208, 166, 132], [184, 140, 110]]),
-    'gold_ore': lambda r: _ore(r, [[246, 210, 84], [222, 176, 52]], (1.2, 2.4)),
-    'diamond_ore': lambda r: _ore(r, [[120, 234, 228], [178, 250, 246]], (1.2, 2.2), 5),
+    'gold_ore': lambda r: _ore(r, [[252, 214, 76], [232, 180, 44]], (1.8, 3.0)),
+    'diamond_ore': lambda r: _ore(r, [[110, 238, 232], [178, 252, 248]], (1.8, 2.8), 6),
     'bricks': t_bricks, 'stonebrick': t_stonebrick, 'mossy_cobble': t_mossy_cobble, 'path_top': t_path_top,
     'sandstone_top': t_sandstone_top, 'sandstone_side': t_sandstone_side, 'clay': t_clay, 'glass': t_glass,
     'ice': t_ice, 'bedrock': t_bedrock,
@@ -1060,10 +1329,19 @@ PAINTERS = {
     'iron_block': lambda r: _metal_block(r, [216, 216, 216]), 'gold_block': lambda r: _metal_block(r, [243, 207, 58]),
     'diamond_block': lambda r: _metal_block(r, [95, 224, 220]),
     'farmland': t_farmland, 'cactus_side': t_cactus_side, 'cactus_top': t_cactus_top,
+    'glowcap': t_glowcap, 'tall_grass': t_tall_grass, 'red_flower': lambda r: _flower(r, (212, 50, 44), (58, 26, 16)),
+    'yellow_flower': lambda r: _flower(r, (242, 210, 60), (200, 138, 26)), 'blue_flower': lambda r: _flower(r, (74, 122, 224), (244, 240, 208)),
+    'dead_bush': t_dead_bush, 'oak_sapling': lambda r: _sapling(r, (77, 143, 58), (106, 74, 42)),
+    'birch_sapling': lambda r: _sapling(r, (124, 173, 76), (216, 212, 200)), 'pine_sapling': t_pine_sapling,
+    'torch': t_torch, 'lantern': t_lantern, 'bed_top': t_bed_top, 'bed_side': t_bed_side,
+    'wheat0': lambda r: _wheat(r, 0), 'wheat1': lambda r: _wheat(r, 1), 'wheat2': lambda r: _wheat(r, 2), 'wheat3': lambda r: _wheat(r, 3),
+    'gunsmith_top': lambda r: _gunsmith(r, 'top'), 'gunsmith_side': lambda r: _gunsmith(r, 'side'), 'gunsmith_front': lambda r: _gunsmith(r, 'front'),
 }
 # tiles that show one way up (a turf edge on top): the game must not flip these up-down
 UPRIGHT = {'grass_side', 'snow_side', 'table_side', 'table_front', 'furnace_front', 'furnace_lit', 'chest_side',
-           'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top', 'skymoss_side'}
+           'chest_front', 'bookshelf', 'hay_side', 'ladder', 'door_bottom', 'door_top', 'skymoss_side',
+           'glowcap', 'tall_grass', 'red_flower', 'yellow_flower', 'blue_flower', 'dead_bush', 'oak_sapling', 'birch_sapling',
+           'pine_sapling', 'torch', 'lantern', 'bed_side', 'wheat0', 'wheat1', 'wheat2', 'wheat3', 'gunsmith_side', 'gunsmith_front'}
 
 
 def paint(name):

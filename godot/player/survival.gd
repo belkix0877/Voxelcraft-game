@@ -212,7 +212,8 @@ func die(cause: String) -> void:
 	_fire_t = 0.0
 	Events.emit_event("sfx", {"name": "death"})
 	Game.set_state(Game.State.DEAD)
-	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "wake": wake_text()})
+	# (lost: you fell past the bottom of the Skyreach, where nothing lands: Drops lets it go)
+	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "lost": not keep and not echoed and at.y < 1, "wake": wake_text()})
 
 ## where getting up again takes you, for the death screen
 func wake_text() -> String:

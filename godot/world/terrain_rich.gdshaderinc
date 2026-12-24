@@ -31,7 +31,7 @@ void fragment() {
 		if (look.x > 0.5 && grass) tint *= lawn(world_pos, n, eye, TIME);
 		float hollow;
 		float close = 1.0 - smoothstep(18.0, 40.0, far);
-		vec3 rough = rough_normal(enc, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
+		vec3 rough = rough_normal(enc, UV, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
 		tint *= hollow;
 		// wet ground: open to the sky, tops more than walls; snow only gets darker
 		float snowy = smoothstep(0.55, 0.80, dot(t.rgb, vec3(0.333)));
