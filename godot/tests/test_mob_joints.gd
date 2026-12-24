@@ -359,3 +359,67 @@ func test_player_v2_armour_follows_the_joints() -> String:
 			if err == "" and (on_thigh == 0 or on_shin == 0): err = "the leggings aren't on both thigh (%d) and shin (%d)" % [on_thigh, on_shin]
 	mm.free()
 	return err
+
+## strike poses: the spider, the imp and the slime had none; now each moves when it strikes (attack_anim), the
+## spider's front legs rear up, and every pose settles back once the blow is over
+func test_strike_poses() -> String:
+	var err := ""
+	for kind in ["spider", "imp", "slime"]:
+		var mm := MobModel.new(kind)
+		var b := _Body.new()
+		b.type = kind
+		b.size = 2
+		b.speed = 3.0
+		mm.look_t = 100.0   # no glances about, so the head settles and holds still
+		mm.t_look = 0.0
+		mm.t_look_p = 0.0
+		_run(mm, b, 2.0)
+		var rest := _snap(mm, b)
+		b.attack_anim = 0.5
+		var mid := _snap(mm, b)
+		if _pose_gap(rest, mid) < 0.15: err = "the %s barely moves when it strikes (%.3f)" % [kind, _pose_gap(rest, mid)]
+		elif kind == "spider" and _lift_of(mm, "L0") <= 0.0: err = "the spider's front legs don't rear up for the bite"
+		if err == "":
+			b.attack_anim = 0.0
+			_run(mm, b, 0.5)
+			if _pose_gap(rest, _snap(mm, b)) > 0.05: err = "the %s doesn't settle back after its strike" % kind
+		mm.free()
+		if err != "": break
+	return err
+
+## one frame at a fixed moment with no glance under way, so the wing beat, breathing and looks about are the same
+## every time and only the strike differs
+static func _snap(mm: MobModel, b: _Body) -> PackedFloat32Array:
+	mm.t = 10.0
+	mm.look_t = 100.0
+	mm.t_look = 0.0
+	mm.t_look_p = 0.0
+	mm.animate(b, 1.0 / 60.0)
+	return _pose_of(mm)
+
+## the whole pose as numbers: the body's transform, then each bone's rotation and position
+static func _pose_of(mm: MobModel) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var nums: Array[float] = []
+	for v: Vector3 in [mm.transform.basis.x, mm.transform.basis.y, mm.transform.basis.z]:
+		nums.append_array([v.x, v.y, v.z])
+	for i in mm.parts.size():
+		var q := mm.skel.get_bone_pose_rotation(i)
+		var o := mm.skel.get_bone_pose_position(i)
+		nums.append_array([q.x, q.y, q.z, q.w, o.x, o.y, o.z])
+	for n in nums:
+		out.append(n)
+	return out
+
+static func _pose_gap(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var most := 0.0
+	for i in mini(a.size(), b.size()):
+		most = maxf(most, absf(a[i] - b[i]))
+	return most
+
+## how far a leg's tip sits above its root, in the model's space
+static func _lift_of(mm: MobModel, tag: String) -> float:
+	var i := mm.part_index(tag)
+	var q := mm.skel.get_bone_pose_rotation(i)
+	var side: float = mm.parts[i].get("side", 1.0)
+	return (q * Vector3(side, 0, 0)).y

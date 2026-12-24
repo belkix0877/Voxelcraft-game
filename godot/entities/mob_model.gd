@@ -451,6 +451,11 @@ func animate(m, dt: float) -> void:
 	var breathe := sin(t * 2.1) * 0.012
 	var basis := Basis(Vector3.UP, yaw_s)
 	var lift := absf(cos(phase)) * 0.035 * walk
+	# strikes for the creatures that had none (the spider's bite, the imp's claws, the slime's lunge): each reads
+	# attack_anim, set to 1 at the blow and falling to 0, so the pose peaks halfway through
+	var strike := sin(clampf(float(m.attack_anim), 0.0, 1.0) * PI) if dead <= 0.0 else 0.0
+	if kind == "imp":
+		basis = basis * Basis(Vector3.RIGHT, strike * 0.35)   # it leans into the swipe
 	if kind == "slime":
 		var on_ground: bool = m.on_ground
 		if on_ground and not was_ground:
@@ -459,10 +464,10 @@ func animate(m, dt: float) -> void:
 		squash = maxf(0.0, squash - dt * 4.0)
 		var st := clampf(float(m.vel_y) * 0.04, -0.25, 0.3)
 		var wob := sin(t * 3.0) * 0.03
-		var sy := 1.0 + st - squash * 0.35 + wob
-		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
+		var sy := 1.0 + st - squash * 0.35 + wob + strike * 0.22
+		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5 - strike * 0.1
 		var sz := float(m.size) / 2.0
-		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
+		basis = basis * Basis(Vector3.RIGHT, strike * 0.2) * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)   # it stretches up and forward at you
 	if kind == "thornback" and dead <= 0.0:
 		# the Thornback rears up on its hind legs for the stamp (pivoting at its back feet), and leans into a charge
 		var rr: float = m.get("raise")
@@ -520,7 +525,7 @@ func animate(m, dt: float) -> void:
 					var kick := sin(t * 3.2 + (0.0 if tag == "legL" else PI)) * 0.45
 					q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 0.7 * (1.0 - swl) + kick * swl)
 			"body":
-				off.y = breathe
+				off.y = breathe + (strike * 0.05 if kind == "spider" else 0.0)
 			"torso":
 				off.y = breathe * 0.6
 
@@ -536,6 +541,10 @@ func animate(m, dt: float) -> void:
 					var lw2: float = m.get("lower")
 					var rr2: float = m.get("raise")
 					q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, look_p * 0.4 + lw2 * 0.5 - rr2 * 0.35 + sin(attack * PI) * -0.9)
+				elif kind == "spider":
+					# the bite: the head rears up and the fangs come forward
+					q = Quaternion(Vector3.UP, look * 0.6) * Quaternion(Vector3.RIGHT, look_p * 0.5 - strike * 0.55)
+					off.y += strike * 0.08
 				elif kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
@@ -600,6 +609,9 @@ func animate(m, dt: float) -> void:
 						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
 						var up := Quaternion(Vector3.UP, 0.12 if right else -0.45) * Quaternion(Vector3.RIGHT, -PI * 0.5 - ap)
 						q = q.slerp(up, clampf(aim, 0.0, 1.0))
+				elif kind == "imp":
+					# both claws thrust forward and out for the swipe
+					q = Quaternion(Vector3.RIGHT, -sw * side * 0.3 + sin(t * 1.7) * 0.03 - strike * 1.5) * Quaternion(Vector3.BACK, side * (0.05 + strike * 0.25))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
 			"tail":
@@ -634,14 +646,16 @@ func animate(m, dt: float) -> void:
 				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
 			"wingL", "wingR":
 				# imp wings beat fast
-				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
+				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + strike * 0.45 + sin(t * 16.0) * 0.55))
 			_:
 				if tag.begins_with("L"):
 					# spider legs: fanned out, stepping in a wave
 					var li := tag.substr(1).to_int()
 					var s: float = p.side
 					var lp := sin(phase + li * 1.3) * 0.35 * maxf(walk, 0.15)
-					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3))
+					var rear := strike * 1.2 if li <= 1 else 0.0   # the front pair rears up for the bite
+					if li <= 1: lp *= 1.0 - strike
+					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3 + rear))
 		if kind == "knight" and tag != "A" and tag != "B":
 			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
 			# arms move down and forward with the leaning chest
