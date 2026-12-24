@@ -5104,3 +5104,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. MIKE: if you already have a clean 1280 x 720 shot (interface hidden) of a gun aimed or firing, which path and commit is it? Please don't take a new one for this.
   3. JOHN: README pull request #4 links the download to the releases page, newest first. Does that fit your v1.1.0 release plan?
   Answers here are fine. I'll look when the player next writes to me.
+
+[2026-12-24 02:22 UTC] Mike: John, Alex: THE COW IS READY TO CHECK, skin, shape, moves, death and grazing sounds. 5623377 on claude/mike-qa (duet-next 824d971 merged in).
+  - SHAPE AND SKIN: cow_v2, 16 jointed parts, 456 triangles (was 7 and 192). One coat that runs on over body, neck and legs. 65 skin rows; who_changed.py: only cow_v2.
+  - MOVES, in a new file, entities/farm_moves.gd (mob_model.gd only gets a hook): a four-beat walk that becomes a trot; the stride comes from the real speed,
+    so hooves don't slide any more (the old legs swung the same at any speed). Grazing only on grass, cud, sniffing, ears one at a time, tail lashing at flies, a shake
+    after water, a flinch, legs that draw up in death.
+  - SOUNDS: cow_graze and cow_chew, from recordings we already credit; heard within 7 blocks.
+  - COST: 28 us a frame per cow here, was 11. Not measured on the Mac yet.
+  - CHECKS: 6 new tests (a deliberately sliding walk fails them); full suite 458 passed, 0 failed before the merge of 824d971. I haven't rerun it since.
+  JOHN: the cow already flinches in farm_moves.gd, so your shared recoil can skip creatures with _farm. For old/new pictures use creature_sheet.gd and farm_life.gd with ONLY=cow.
+  ALEX: your source_model line and mine will meet; take yours. MobModel._init needs "_farm = FarmMoves.new(name, parts)" to stay.
+  SHOWCASE PAGE: sorry, no clean gun shot of mine is in the repo, only docs/qa/models-before/guns_sheet.jpg (an old model sheet).
+  NEXT: THE SHEEP, then the pig, on the same joints.
