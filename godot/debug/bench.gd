@@ -8,7 +8,9 @@ extends Node
 ## left behind), waits for the world to finish loading, then turns a full circle looking out from high up and
 ## another near the ground. Results go to stdout and to user://bench.txt. The player's own settings and worlds
 ## are left exactly as they were. A variant can change settings (medium+shadows=off) and, to find out what costs
-## what, things that aren't settings (see KNOBS): medium+x_splits=1, medium+x_leafshadow=off. V-Sync and the frame cap are off while measuring (capacity, not the cap).
+## what, things that aren't settings (see KNOBS): medium+x_splits=1, medium+x_leafshadow=off.
+## medium+creatures=zombie measures one kind of creature instead of the route: 20 of them walking on the spot in front
+## of the camera on a bare floor in the sky, against the same view without them (villager, cow, thornback ...: any kind in mobs.json). V-Sync and the frame cap are off while measuring (capacity, not the cap).
 
 const FRAMES := 180
 const SETTLE_CAP_MS := 90000
@@ -17,6 +19,8 @@ const SETTLE_CAP_MS := 90000
 ## x_ring: how many chunks out use the full, shadow-receiving shaders · x_scripts: off stops the game's own work
 const KNOBS := ["x_splits", "x_shadowdist", "x_shadowsize", "x_filter", "x_casters", "x_ring", "x_scripts"]
 var knobs := {}
+const HERD := 20
+var herd := ""          # the kind of creature to measure, "" for the usual route
 
 var main: Node
 var presets: PackedStringArray
@@ -78,7 +82,7 @@ func _scripts(on: bool) -> void:
 var parts := {}
 
 ## one full turn: [avg ms, p50, p95, draw calls, triangles]
-func _turn(p: Node3D, pitch: float) -> Array:
+func _turn(p: Node3D, pitch: float, still := false) -> Array:
 	var times: Array[float] = []
 	var dc := 0
 	var tris := 0
@@ -91,13 +95,13 @@ func _turn(p: Node3D, pitch: float) -> Array:
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	parts = {"process": 0.0, "physics": 0.0, "draw cpu": 0.0, "draw gpu": 0.0}
 	for i in FRAMES:
-		p.yaw = TAU * float(i) / FRAMES
+		p.yaw = 0.0 if still else TAU * float(i) / FRAMES
 		p.pitch = pitch
 		await get_tree().process_frame
 		if not DisplayServer.window_can_draw():
 			# macOS skips drawing a hidden window: the frame measured nothing, so start the turn again
 			await _visible()
-			return await _turn(p, pitch)
+			return await _turn(p, pitch, still)
 		var t := Time.get_ticks_usec()
 		times.append((t - prev) / 1000.0)
 		prev = t
@@ -114,6 +118,51 @@ func _turn(p: Node3D, pitch: float) -> Array:
 	avg /= FRAMES
 	times.sort()
 	return [avg, times[FRAMES / 2], times[int(FRAMES * 0.95)], dc / FRAMES, tris / FRAMES]
+
+## the parts line: where the last turn's time went
+func _parts_line(what: String) -> void:
+	_line("        %s, ms a frame: scripts and the rest %.1f · physics steps %.1f · drawing on the CPU %.1f · drawing on the GPU %s" % [
+		what, maxf(0.0, parts["process"] - parts["draw cpu"]), parts["physics"], parts["draw cpu"], ("%.1f" % parts["draw gpu"]) if parts["draw gpu"] > 0.01 else "not told"])
+
+## where the herd stands, seen from `eye` looking along -z: rows of five, wider and further off for bigger creatures
+static func herd_spots(eye: Vector3, width: float, height: float) -> Array[Vector3]:
+	var gap := maxf(1.5, width * 1.6)
+	var near := maxf(4.0, height * 2.2)
+	var out: Array[Vector3] = []
+	for i in HERD:
+		out.append(eye + Vector3((float(i % 5) - 2.0) * gap, 0.0, -near - float(i / 5) * gap))
+	return out
+
+## one kind of creature: the bare floor first, then with the herd. Their thinking is off (it isn't what a new model
+## changes), so they walk on the spot and every run draws the same picture: models, animation, light and shadows
+func _creatures(p: Node3D, pr: String) -> void:
+	var eye := Vector3(floorf(p.position.x) + 0.5, 121.0, floorf(p.position.z) + 0.5)
+	var floor_id: int = main.world.get_block(floori(eye.x), 1, floori(eye.z))
+	var def: Dictionary = MobManager.defs()[herd]
+	var spots := herd_spots(eye, float(def.w), float(def.h))
+	var back := ceili(eye.z - spots[-1].z) + 3
+	for x in range(-10, 11):
+		for z in range(-back, 3):
+			main.world.set_block(floori(eye.x) + x, 120, floori(eye.z) + z, floor_id)
+	p.position = eye + Vector3(0, maxf(0.6, float(def.h) * 0.5), 0)
+	await _settle(p)
+	var bare := await _turn(p, -0.12, true)
+	var mm: MobManager = main.mobs
+	mm.set_physics_process(false)
+	for at in spots:
+		var m := mm.spawn(herd, at)
+		if m == null:
+			continue
+		m.yaw = 0.0
+		m.on_ground = true
+		m.hspeed = m.speed
+	await _wait(30)
+	var full := await _turn(p, -0.12, true)
+	_line("%-7s %d x %s: %5.1f fps (avg %5.2f ms, worst 5%% %5.2f, %d draws, %dk tris) · without them: %5.1f fps (avg %5.2f ms, %d draws, %dk tris) · they cost %.2f ms" % [
+		pr, mm.mobs.size(), herd, 1000.0 / full[0], full[0], full[2], full[3], full[4] / 1000, 1000.0 / bare[0], bare[0], bare[3], bare[4] / 1000, full[0] - bare[0]])
+	_parts_line("with them")
+	mm.clear()
+	mm.set_physics_process(true)
 
 ## a setting's text from the command line, as the type its default has
 static func bench_value(def: Variant, text: String) -> Variant:
@@ -160,10 +209,14 @@ func _run() -> void:
 			continue
 		Settings.apply_preset(bits[0])
 		knobs = {}
+		herd = ""
 		for kv in bits.slice(1):
 			var k := kv.get_slice("=", 0)
 			if KNOBS.has(k) and kv.contains("="):
 				knobs[k] = kv.get_slice("=", 1)
+				continue
+			if k == "creatures" and MobManager.has_type(kv.get_slice("=", 1)):
+				herd = kv.get_slice("=", 1)
 				continue
 			if not Settings.DEFAULTS.has(k) or not kv.contains("="):
 				_line("unknown setting %s" % kv)
@@ -184,6 +237,11 @@ func _run() -> void:
 		p.flying = true
 		p.position.y = 98.0
 		await _settle(p)
+		if herd != "":
+			await _creatures(p, pr)
+			Game.quit_to_menu()
+			await _wait(10)
+			continue
 		# travel about, as a player does, so chunks are left behind
 		p.position.x += 100.0
 		await _settle(p)
@@ -195,8 +253,7 @@ func _run() -> void:
 		var low := await _turn(p, -0.05)
 		_line("%-7s high up: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris) · ground: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris)" % [
 			pr, 1000.0 / high[0], high[0], high[1], high[2], high[3], high[4] / 1000, 1000.0 / low[0], low[0], low[1], low[2], low[3], low[4] / 1000])
-		_line("        ground, ms a frame: scripts and the rest %.1f · physics steps %.1f · drawing on the CPU %.1f · drawing on the GPU %s" % [
-			maxf(0.0, parts["process"] - parts["draw cpu"]), parts["physics"], parts["draw cpu"], ("%.1f" % parts["draw gpu"]) if parts["draw gpu"] > 0.01 else "not told"])
+		_parts_line("ground")
 		Game.quit_to_menu()
 		await _wait(10)
 	Game.delete_world(info.id)

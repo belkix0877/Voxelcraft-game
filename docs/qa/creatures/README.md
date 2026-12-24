@@ -39,3 +39,6 @@ Tools for the old/new check of each creature. Pictures stay out of the repo.
 Feet landing, ten of a kind within 13 blocks of you: cows 13 a second, villagers 18, spiders 29, zombies 31. The
 busiest single creature: 2.6 to 3.8 a second. While the game is paused, a zombie that was walking keeps walking on the
 spot (7 steps in 2 seconds).
+
+- `hear_it.gd`: records the game's sound to a .wav without a screen (night, fight, village or herd) and counts every sound.
+- Frame rate per creature: `--bench=medium+creatures=zombie` (any kind in mobs.json), in godot/debug/bench.gd.
