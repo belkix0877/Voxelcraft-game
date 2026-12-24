@@ -516,6 +516,10 @@ func is_stepper(mob: Mob, most: int, own_kind := false) -> bool:
 				return false
 	return true
 
+## within `reach` blocks of the player
+func is_near(m: Mob, reach: float) -> bool:
+	return player != null and m.body.pos.distance_squared_to(player.position) < reach * reach
+
 ## idle calls: a kind shares a clock, so ten cows don't moo ten times as often as one
 const CALL_GAP := 5.0
 var _call_clock := 0.0
