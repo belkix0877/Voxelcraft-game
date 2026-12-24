@@ -865,6 +865,111 @@ Object.assign(P, {
   },
 });
 
+// ── the shambler (zombie), quality pass (Dec 24): a drawn face with sunken eyes, a rotted tunic with a stitched patch ──
+// Same boxes as before, so nothing on the skin moves; only the zombie's own patches are painted anew.
+const ZQ = (() => {
+  const sk = [118, 146, 92];
+  const pal = {
+    g: sk, G: k3(sk, 0.8), b: k3(sk, 1.08), n: k3(sk, 1.05), N: [52, 62, 44], k: [46, 56, 40], K: [24, 28, 20],
+    y: [176, 164, 66], Y: [246, 230, 118], h: [48, 42, 34], H: [30, 26, 22], t: [196, 186, 140], T: [32, 22, 20],
+    r: [74, 54, 50], x: [104, 100, 92],
+  };
+  // 16 x 16: a patchy hairline, a scar with stitches, deep sockets with a dim glow (one lower than the other), a broken nose,
+  // a slack mouth with gaps in the teeth and a hollow under the cheekbones
+  const face = [
+    'hhHhhhhHhhhhhHhh',
+    'hHgghhHhhggghhHh',
+    'gggggghgggggggrg',
+    'ggbbbbgggbbbbgrg',
+    'gGkkkkGgGkkkkGrg',
+    'gkKyYkkgkkkkKkgg',
+    'gGkkkkGgkKYykkgg',
+    'gggGggnngGkkGxgg',
+    'GgggggnNggggxxgG',
+    'GgggggNNgggggxgG',
+    'GGgggggggggggggG',
+    'GgTtTtTtTTtTgggG',
+    'GgGTTTTTTTTTGggG',
+    'GGgggGGGGgggggGG',
+    'GGGgggggggggGGGG',
+    'GGGGGGGGGGGGGGGG',
+  ];
+  const at = (rows, px, py, W, H) => rows[Math.min(rows.length - 1, Math.floor(py * rows.length / H))][Math.min(rows[0].length - 1, Math.floor(px * rows[0].length / W))];
+  const skin = (f, px, py, ny) => {
+    let c = k3(sk, 0.86 + vn(px, py, 3, 141 + f) * 0.2);
+    if (vn(px, py, 4, 151 + f) > 0.72) c = mix3(c, pal.x, 0.45);                         // grey-violet rot
+    if (hash3(px, py, f, 152) < 0.04) c = k3(c, 0.84);                                   // pocks
+    return pLit(c, f, ny);
+  };
+  const cloth = (f, px, py, ny, seed) => {
+    let c = k3([92, 76, 50], 0.84 + vn(px, py, 2, seed + f) * 0.2);
+    if (((px + (hash3(py >> 2, f, 3, seed) * 3 | 0)) % 5) === 0) c = k3(c, 0.86);         // folds in the weave
+    return pLit(c, f, ny);
+  };
+  return { pal, face, at, skin, cloth };
+})();
+Object.assign(P, {
+  zSkin(f, px, py) { return ZQ.skin(f, px, py, 0.6); },
+  zHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) { const ch = ZQ.at(ZQ.face, px, py, W, H); return ch === 'g' ? ZQ.skin(f, px, py, ny) : (ch === 'h' || ch === 'H') ? k3(ZQ.pal[ch], 0.9 + hash3(px, py, f, 161) * 0.2) : ZQ.pal[ch]; }
+    const hairy = f === 2 ? vn(px, py, 3, 162) < 0.68 : (ny > 0.8 - vn(px, 1, 2, 163 + f) * 0.18 && (f !== 5 || vn(px, py, 2, 164) < 0.7));
+    if (hairy) return k3(ZQ.pal.h, (f === 2 ? 1 : 0.82) + hash3(px, py, f, 165) * 0.25);
+    if (f === 0 || f === 1) {
+      const ex = Math.abs(nz - 0.45), ey = ny - 0.46;
+      if (ex < 0.1 && Math.abs(ey) < 0.12) return ex < 0.04 && Math.abs(ey) < 0.07 ? ZQ.pal.K : k3(ZQ.pal.g, 0.78);   // a shrivelled ear
+      if (f === 0 && nz > 0.6 && Math.abs(ny - 0.62 + (nz - 0.6) * 0.5) < 0.035) return ZQ.pal.r;                         // a gash to the temple
+    }
+    if (f === 5 && Math.abs(nx - 0.55) < 0.03 && ny > 0.3 && ny < 0.75) return py % 2 ? ZQ.pal.r : k3(ZQ.pal.g, 0.7);    // a stitched seam
+    if (f === 3) return k3(ZQ.pal.g, 0.62);
+    return ZQ.skin(f, px, py, ny);
+  },
+  zBody(f, nx, ny, nz, px, py, W, H) {
+    const front = f === 4;
+    if (Math.abs(ny - 0.22) < 0.045) {                                                    // rope belt, knotted at the front
+      if (front && Math.abs(nx - 0.62) < 0.07) return k3([150, 128, 86], 0.9 + hash3(px, py, f, 171) * 0.12);
+      return k3([132, 112, 74], 0.84 + ((px + py) % 3) * 0.06);
+    }
+    if (front && ny > 0.86 && Math.abs(nx - 0.5) < (ny - 0.86) * 2.2) return ZQ.skin(f, px, py, ny);   // a torn neckline
+    if (front && nx > 0.16 && nx < 0.46 && ny > 0.4 && ny < 0.68) {                       // a faded, stitched-on patch
+      const edge = nx < 0.19 || nx > 0.43 || ny < 0.43 || ny > 0.65;
+      return edge ? (py % 2 ? [176, 160, 118] : [70, 74, 84]) : pLit(k3([96, 96, 100], 0.85 + vn(px, py, 2, 172) * 0.15), f, ny);
+    }
+    const tear = vn(px, py, 3, 173 + f);
+    if (tear > 0.81) return ZQ.skin(f, px, py, ny);                                        // holes worn through
+    if (tear > 0.77) return [48, 38, 26];                                                  // their frayed rim
+    if (ny < 0.12 && hash3(px, 1, f, 174) < 0.35) return ZQ.skin(f, px, py, ny);          // a ragged hem
+    if (f === 2 && Math.abs(nx - 0.5) < 0.22) return ZQ.skin(f, px, py, ny);               // the neck shows at the top
+    return ZQ.cloth(f, px, py, ny, 175);
+  },
+  zArm(f, nx, ny, nz, px, py, W, H) {
+    // arms point forward along +z; the sleeve covers the shoulder end, torn at its edge; the hand is the +z end
+    if (f === 4) {                                                                          // fingers, dark gaps, pale nails at the bottom
+      const fx = Math.floor(nx * 4), gap = (nx * 4) % 1 > 0.78;
+      if (gap && ny < 0.75) return k3(ZQ.pal.g, 0.6);
+      if (ny < 0.2 && (nx * 4) % 1 > 0.25 && (nx * 4) % 1 < 0.6) return [150, 150, 112];   // a nail on each finger
+      return ZQ.skin(f, px + fx, py, 0.5 + ny * 0.3);
+    }
+    const edge = 0.36 + hash3(px, py >> 1, f, 181) * 0.16;
+    if (nz < edge) return nz > edge - 0.04 ? [52, 42, 28] : ZQ.cloth(f, px, py, ny, 182);
+    if ((f === 0 || f === 1) && Math.abs(ny - 0.5 - Math.sin(nz * 9) * 0.12) < 0.05 && nz > 0.55) return k3(ZQ.pal.g, 0.74);   // a dark vein
+    if (f === 3) return k3(ZQ.pal.g, 0.7);
+    return ZQ.skin(f, px, py, ny);
+  },
+  zLeg(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return [34, 28, 24];
+    if (ny < 0.1) {                                                                          // worn shoes, a toe through the front of one
+      if (f === 4 && ny < 0.07 && Math.abs(nx - 0.35) < 0.12 && hash3(f, 1, 2, px > 0 ? 191 : 192) < 2) return ZQ.skin(f, px, py, ny);
+      return k3([46, 38, 32], 0.84 + hash3(px, py, f, 193) * 0.2 + (ny > 0.07 ? 0.1 : 0));
+    }
+    if (ny < 0.2 + hash3(px, 1, f, 194) * 0.12) return ZQ.skin(f, px, py, ny);            // ragged hems over bare shins
+    if (f === 4 && Math.abs(nx - 0.55) < 0.16 && Math.abs(ny - 0.52) < 0.05 + hash3(px, py, f, 195) * 0.03) return ZQ.skin(f, px, py, ny);   // a torn knee
+    let c = k3([60, 58, 72], 0.82 + vn(px, py, 3, 196 + f) * 0.18);
+    if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.06) c = k3(c, 0.8);               // the outer seam
+    if (ny > 0.92) c = k3(c, 0.82);                                                         // in the shadow of the tunic
+    return pLit(c, f, ny);
+  },
+});
+
 // ── the player, v2 (Godot only; painted after everything above, so no older patch moves) ──
 // The same body with jointed limbs: each arm is an upper arm and a forearm that hangs off it at the elbow, each leg
 // a thigh and a shin that hangs off it at the knee. Straight, the outline is v1's exactly: the lower piece reaches a
