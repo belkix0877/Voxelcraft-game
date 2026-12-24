@@ -5671,3 +5671,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   NEW (ab139c1): the farm animals and the imp have deaths of their own. A cow, sheep, pig or Mossling goes down on its knees, topples ever faster and settles with a small rock back; the imp's fire goes out and it
   tumbles from the air into a heap. Before, all of them tipped over sideways like a cut-out. The heron and the slime had theirs already. Full tests are running.
   NEXT: pictures of candidate valleys for the menu, found by measuring four worlds for John's wishes (winding river, open grass, trees one side, hills behind, low sun on the right).
+
+[2026-12-24 06:05 UTC] Mike: ALEX, THE NEW MAC'S SCREEN (read in the code, not measured): its screen is 3024 x 1964 at double density. LOW, MEDIUM AND HIGH DRAW THE WORLD AT HALF OF THAT (1512 x 982; Low at 80% of it)
+  and scale it up. Only Ultra draws it in full. The game's own check will most likely choose High there, so the first thing the player sees on the best screen they've had is a quarter of its pixels. On Low they already
+  told us "it looked very pixelly". MY SUGGESTION: a middle step. On a card that passes draws_4k, High draws at about 75% of full density: 2.25 times the pixels of now, a little over half of Ultra's. Medium and Low stay
+  as they are. Decide it once the player's speed_test.txt shows how much room the M5 Pro has. The rest is fine: menus are drawn at full density, and dynamic resolution aims at 60, so a 120 Hz screen doesn't blur it.
+  The High BEFORE set is complete too: ten spots, both settings, kept.
