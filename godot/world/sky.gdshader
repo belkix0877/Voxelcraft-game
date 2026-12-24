@@ -62,11 +62,19 @@ vec3 lin(vec3 c) {
 	return opengl_srgb ? pow(max(c, vec3(0.0)), vec3(2.2)) : c;
 }
 
+// the natural light's sky (Settings "lighting"): the blue deepens slowly from the horizon to the top, the air round the sun
+// is bright, and clouds stand in it. main.gd then keeps the engine's fog off the sky, which had greyed it.
+uniform bool natural = false;
+#include "res://world/air.gdshaderinc"
+#include "res://world/clouds.gdshaderinc"
+
 void sky() {
 	vec3 d = EYEDIR;
 	float v = acos(clamp(d.y, -1.0, 1.0));
 	vec3 col;
-	if (d.y >= 0.0) {
+	if (natural) {
+		col = sky_air(d);
+	} else if (d.y >= 0.0) {
 		float c = 1.0 - v / (PI * 0.5);
 		col = mix(lin(sky_horizon_color), lin(sky_top_color), clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
 	} else {
@@ -86,11 +94,12 @@ void sky() {
 			col += vec3(0.95, 0.96, 1.0) * stars(r, TIME) * star_alpha * above;
 		}
 		if (sun_alpha > 0.0) {
+			// (sky_air has these bands too, for the natural sky)
 			// dawn and dusk: a warm band along the horizon, strongest toward the sun, and a faint pink band on
 			// the far side, fading out as the sun climbs past ~h 0.3 or sinks below ~-0.2 (same curve as
 			// Weather.dusk_glow, which tints the clouds and the fog to match). Noon and night are unchanged.
 			float low = smoothstep(-0.2, -0.02, sun_dir.y) * (1.0 - smoothstep(0.06, 0.32, sun_dir.y));
-			if (low > 0.0) {
+			if (low > 0.0 && !natural) {
 				vec2 sh = normalize(sun_dir.xz + vec2(1e-5, 0.0));
 				vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
 				float az = dot(dh, sh);
@@ -121,6 +130,9 @@ void sky() {
 			float glow = pow(max(1.0 - r / 4.0, 0.0), 2.2) * 0.12;
 			col = mix(col, moon, disc * mix(0.3, 1.0, lit) * moon_alpha * above);
 			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * (0.45 + 0.55 * abs(moon_phase));
+		}
+		if (natural && cloud_steps > 0 && d.y > 0.0) {
+			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))));
 		}
 	}
 	COLOR = opengl_srgb ? pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) : col;

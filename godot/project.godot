@@ -68,3 +68,35 @@ under={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+cloud_land={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_reach={
+"type": "vec4",
+"value": Vector4(1000, 2000, 0, 760)
+}
+air_mist={
+"type": "vec4",
+"value": Vector4(0, 47, 6.5, 0)
+}
+air_horizon={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_top={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_sun_dir={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+cloud_shadows={
+"type": "sampler2D",
+"value": "res://assets/look/clouds.png"
+}

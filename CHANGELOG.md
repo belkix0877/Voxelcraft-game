@@ -9,6 +9,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     orange. Lava lights the Emberdeep from below. A film finish on top. The old look is one setting away (Light and colour).
   - **New water**: clear in the shallows, dark in the deep, with ripples that mirror the sky, a sparkle under the sun and
     foam along the shore.
+  - **A real sky**: clouds with body that drift with the wind, pile up on some days and thin out on others, glow at sunset
+    and close to grey in a storm. Their shadows cross the land. (Classic light keeps the flat ones.)
+  - **Air you can see**: far hills turn blue and sink into the sky behind them, mist lies in the valleys on some mornings and
+    after rain, and burns off as the sun climbs.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
   - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes

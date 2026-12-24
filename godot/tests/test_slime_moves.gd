@@ -31,8 +31,11 @@ class Lump:
 	var walking := false
 	var hop_t := 1.0
 
+## (settled: every slime starts at a random point of its breath, and the tests shouldn't depend on which)
 func _make() -> Array:
-	return [MobModel.new("slime", 0.45), Lump.new()]
+	var b := MobModel.new("slime", 0.45)
+	if b._slime != null: b._slime.settle()
+	return [b, Lump.new()]
 
 func _top(b: MobModel) -> float:
 	return (b._slime.pose[SM.MOSS] as Transform3D).origin.y
@@ -70,7 +73,10 @@ func test_it_has_every_part() -> String:
 func test_it_crouches_then_stretches_then_squashes() -> String:
 	var r := _make(); var b: MobModel = r[0]; var m: Lump = r[1]
 	for i in 60: b.animate(m, DT)
-	var rest := _top(b)
+	var rest := 0.0          # how tall it stands: the mean of a whole breath (2.73 s), not one moment of it
+	for i in 164:
+		b.animate(m, DT)
+		rest += _top(b) / 164.0
 	# [lowest before the hop, highest in the air, lowest after landing]
 	var seen := [9.0, 0.0, 9.0]
 	var flown := [false]
