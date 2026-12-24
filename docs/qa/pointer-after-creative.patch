@@ -1,23 +1,28 @@
 diff --git a/godot/tests/test_ui_survival.gd b/godot/tests/test_ui_survival.gd
-index e83ba79..90631fd 100644
+index e83ba79..8da0049 100644
 --- a/godot/tests/test_ui_survival.gd
 +++ b/godot/tests/test_ui_survival.gd
-@@ -810,3 +810,15 @@ func test_satchel_screen() -> String:
- 	m.inv.slots[4] = Items.mk_stack(Blocks.STONE, 5)
- 	if m.shift_click(_r("inv", 4)): return "moved into a full satchel"
+@@ -769,6 +769,20 @@ func test_title_hint_follows_rebinding() -> String:
+ 	if ui.title_keys.text != before: return "reset keys left '%s'" % ui.title_keys.text
  	return ""
-+
+ 
 +## a box opened after the creative inventory: the controller's pointer still finds every slot (the old tabs used to stop it)
 +func test_pointer_finds_slots_after_the_creative_inventory() -> String:
-+	_open("inventory", null, {}, true)
-+	ui.close_container()
-+	_open("table")
-+	var n := 0
-+	var found = ui.container.cursor_targets()
-+	if found is Array: n = found.size()
-+	var slots: int = ui.container.slot_views.size()
-+	ui.close_container()
-+	return "" if n >= slots and slots > 40 else "the pointer finds %d places, there are %d slots" % [n, slots]
++	var places: Array[int] = []
++	for creative_first in [false, true]:
++		if creative_first:
++			_open("inventory", null, {}, true)
++			ui.close_container()
++		_open("table")
++		await _frames(2)          # (the old window goes at the end of the frame)
++		var found = ui.container.cursor_targets()
++		places.append(found.size() if found is Array else -1)
++		ui.close_container()
++	return "" if places[0] > 40 and places[1] == places[0] else "the pointer finds %d places on a table, after the creative inventory %d" % places
++
+ func test_zz_cleanup() -> String:
+ 	for id in made_worlds:
+ 		Game.delete_world(id)
 diff --git a/godot/ui/container_screen.gd b/godot/ui/container_screen.gd
 index a405946..8a48e6e 100644
 --- a/godot/ui/container_screen.gd
