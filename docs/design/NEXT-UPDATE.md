@@ -121,7 +121,7 @@ Rules, from the player:
 - **Fair, not punishing.** Its health is your full health plus a little per armour point; its damage comes from
   your best weapon, capped below the bosses. It waits near where you died and only fights once you come within
   16 blocks. If you run, it walks back and heals. It is a ghost: lava and water don't hurt it. It never despawns.
-- **Bonus:** materials scaled to its strength, and an **Echo Shard**. Shards are a trophy with one use: five of
+- **Bonus:** materials scaled to its strength, and a **Lost Breath**. They are a trophy with one use: five of
   them craft a **Second Wind** charm (once per day, a killing blow leaves you at one heart).
 - **Not on peaceful, keep-inventory or creative:** those keep today's behaviour.
 - **Readable:** when you respawn a message says "Your echo waits where you fell"; the map's death marker is
