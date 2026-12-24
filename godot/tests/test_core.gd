@@ -153,11 +153,11 @@ func test_every_sound_name_has_recordings() -> String:
 		for rec in audio.map.materials[kind].values():
 			if not audio.takes.has(rec): return "%s sound '%s' has no recording" % [kind, rec]
 	var mm := MobManager.new()
-	for t in ["zombie", "skeleton", "spider", "imp"]:
+	for t in ["zombie", "skeleton", "spider", "imp", "stalker"]:
 		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
 	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
 	if mm.voice("sheep", "death") != "sheep_hurt": return "a sheep's death should fall back to its cry"
-	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2]]:      # not one take over and over
+	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2], ["stalker", 4], ["stalker_clatter", 3]]:      # not one take over and over
 		if audio.takes.get(pair[0], []).size() < int(pair[1]): return "%s has %d takes" % [pair[0], audio.takes.get(pair[0], []).size()]
 	if mm.voice("cow", "hurt") != "cow" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
 	for t in Data.tables.mobs:
