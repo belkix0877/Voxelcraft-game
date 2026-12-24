@@ -16,6 +16,7 @@ static var T := {
 	"shade_day": Color(0.29, 0.385, 0.53), "shade_dusk": Color(0.35, 0.30, 0.42), "shade_night": Color(0.062, 0.088, 0.165),
 	"top_day": Color(0.17, 0.42, 0.84), "top_dusk": Color(0.20, 0.23, 0.48), "top_night": Color(0.010, 0.020, 0.060),
 	"hor_day": Color(0.64, 0.80, 0.95), "hor_dusk": Color(0.98, 0.58, 0.36), "hor_night": Color(0.040, 0.066, 0.140),
+	"sun_red": Color(1.0, 0.27, 0.11), "top_red": Color(0.36, 0.10, 0.24), "hor_red": Color(0.95, 0.24, 0.14), "shade_red": Color(0.40, 0.23, 0.31),
 	"storm_sky": Color(0.25, 0.285, 0.33), "storm_shade": Color(0.33, 0.37, 0.43),
 }
 
@@ -30,8 +31,8 @@ static func tilt() -> float:
 	return TILT if on() else CLASSIC_TILT
 
 ## everything main.gd needs for a moment of the day. h: the sun's height, -1..1 · rain 0..1 · moon 0.45 (new) .. 1 (full)
-## · bolt: a lightning flash 0..1
-static func at(h: float, rain: float, moon: float, bolt: float) -> Dictionary:
+## · bolt: a lightning flash 0..1 · red: a red dusk, the sign of a storm (Storm.red_dusk) 0..1
+static func at(h: float, rain: float, moon: float, bolt: float, red := 0.0) -> Dictionary:
 	var day := smoothstep(-0.10, 0.22, h)
 	var dusk := clampf(1.0 - absf(h - 0.02) / 0.30, 0.0, 1.0)
 	dusk = dusk * dusk * (3.0 - 2.0 * dusk)
@@ -47,6 +48,11 @@ static func at(h: float, rain: float, moon: float, bolt: float) -> Dictionary:
 	shade = shade.lerp((T.storm_shade as Color) * dim, rain * 0.8) + Color(0.5, 0.52, 0.6) * bolt * 0.8
 	var top: Color = (T.top_night as Color).lerp(T.top_day, day).lerp(T.top_dusk, dusk * 0.75)
 	var hor: Color = (T.hor_night as Color).lerp(T.hor_day, day).lerp(T.hor_dusk, dusk * 0.62)
+	if red > 0.0:
+		sun = sun.lerp(T.sun_red, red * 0.75 if h >= 0.0 else 0.0)
+		top = top.lerp(T.top_red, red * 0.62)
+		hor = hor.lerp(T.hor_red, red * 0.80)
+		shade = shade.lerp(T.shade_red, red * 0.35)
 	var storm: Color = (T.storm_sky as Color) * dim
 	top = top.lerp(storm * 0.8, rain * 0.88).lerp(Color(0.85, 0.88, 1.0), bolt * 0.6)
 	hor = hor.lerp(storm * 1.05, rain * 0.85).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)

@@ -20,6 +20,7 @@ const SHOWER_RAIN := 0.7
 
 var stage := CLEAR
 var thunder := false                          # this one is (or will be) a thunderstorm
+var brews := false                            # on a fair day: the next one will be. The sky at dusk tells (red_dusk)
 var timer := 400.0                            # seconds left of this stage
 var length := 400.0                           # and how long it is in all
 var rain := 0.0                               # 0..1 now
@@ -33,6 +34,7 @@ func _init(saved := {}) -> void:
 	thunder = bool(saved.get("thunder", false))
 	rain = float(saved.get("rain", 0.0))
 	target = float(saved.get("target", 0.0))
+	brews = bool(saved.get("brews", randf() < STORMS))
 	timer = float(saved.get("timer", 300.0 + randf() * 500.0))
 	length = maxf(float(saved.get("length", timer)), timer)
 	gloom = float(saved.get("gloom", minf(1.0, rain * 2.0)))
@@ -42,7 +44,7 @@ func _init(saved := {}) -> void:
 	wind = blow()
 
 func to_dict() -> Dictionary:
-	return {"stage": stage, "thunder": thunder, "timer": snappedf(timer, 0.1), "length": snappedf(length, 0.1),
+	return {"stage": stage, "thunder": thunder, "brews": brews, "timer": snappedf(timer, 0.1), "length": snappedf(length, 0.1),
 		"rain": snappedf(rain, 0.01), "target": target, "gloom": snappedf(gloom, 0.01)}
 
 func step(dt: float) -> void:
@@ -70,10 +72,11 @@ func enter(s: int) -> void:
 			timer = randf_range(DRY.x, DRY.y)
 			target = 0.0
 			thunder = false
+			brews = randf() < STORMS
 		GATHER:
 			timer = randf_range(GATHERS.x, GATHERS.y)
 			target = 0.0
-			thunder = randf() < STORMS
+			thunder = brews
 		LIGHT:
 			var r: Vector2 = STORM_LIGHT[randi() % STORM_LIGHT.size()] if thunder else SHOWER_LIGHT
 			timer = randf_range(r.x, r.y)
@@ -109,6 +112,18 @@ func front() -> float:
 	if stage == GATHER: return sin(PI * clampf(gloom, 0.0, 1.0))
 	if stage == BREAK or stage == CLEAR: return -sin(PI * clampf(gloom, 0.0, 1.0))
 	return 0.0
+
+## the signs, and they never lie. A red sky as the sun goes down: a thunderstorm comes before tomorrow's dusk (no fair spell is
+## as long as a day). h: the sun's height
+func red_dusk(h: float, evening: bool) -> float:
+	if stage != CLEAR or not brews or not evening: return 0.0
+	return smoothstep(-0.24, -0.06, h) * (1.0 - smoothstep(0.10, 0.30, h)) * (1.0 - gloom)
+
+## a ring round the moon where it's cold: snow before the night is much older. h: the sun's height
+const RING := 420.0                           # seconds ahead
+func moon_ring(h: float, cold: bool) -> float:
+	if stage != CLEAR or not cold: return 0.0
+	return smoothstep(-0.05, -0.25, h) * (1.0 - smoothstep(RING - 60.0, RING, timer)) * (1.0 - gloom)
 
 ## a rainbow stands while the clouds break in front of a low sun and the last rain still falls. h: the sun's height
 func rainbow(h: float) -> float:

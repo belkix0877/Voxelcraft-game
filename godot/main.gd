@@ -602,6 +602,10 @@ func _update_sky(dt := 0.0) -> void:
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
 	mat.moon_alpha = 1.0 - rain * 0.8
 	mat.rainbow = weather.storm.rainbow(h) if weather != null and weather.overworld and natural and not weather.snowing() else 0.0
+	var fair := weather != null and weather.overworld and natural
+	var red := weather.storm.red_dusk(h, time_of_day > 0.5) if fair else 0.0
+	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
+	if fair: weather.told(red, mat.moon_ring, dt)
 	mat.moon_phase = phase
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
@@ -613,7 +617,7 @@ func _update_sky(dt := 0.0) -> void:
 	hor = hor.lerp(grey, rain * 0.7).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
 	var nl := {}
 	if natural:
-		nl = NaturalLight.at(h, rain, moon_k, bolt)
+		nl = NaturalLight.at(h, rain, moon_k, bolt, red)
 		sun.light_color = nl.sun
 		sun.light_energy = nl.energy
 		top = nl.top

@@ -30,6 +30,9 @@ var star_alpha := 0.0:
 var star_spin := 0.0:
 	set(v): star_spin = v; set_shader_parameter("star_spin", v)
 ## 0 none .. 1, opposite the sun (world/storm.gd)
+var moon_ring := 0.0:
+	set(v):
+		if v != moon_ring: moon_ring = v; set_shader_parameter("moon_ring", v)
 var rainbow := 0.0:
 	set(v):
 		if v != rainbow: rainbow = v; set_shader_parameter("rainbow", v)

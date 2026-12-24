@@ -60,6 +60,26 @@ func test_an_old_world_wakes_in_its_own_weather() -> String:
 	if b.stage != s.stage or b.thunder != s.thunder or absf(b.gloom - s.gloom) > 0.02 or absf(b.through() - s.through()) > 0.02: return "a gathering storm isn't saved"
 	return ""
 
+func test_the_sky_never_lies() -> String:
+	seed(5)
+	var red := 0
+	for n in 60:
+		var s := Storm.new({"timer": randf_range(60.0, 1100.0), "brews": n % 2 == 0})
+		if s.red_dusk(0.02, false) > 0.0: return "a red dawn"
+		if s.red_dusk(0.6, true) > 0.0: return "a red afternoon"
+		var said := s.red_dusk(0.02, true) > 0.6
+		if said: red += 1
+		var ring := s.moon_ring(-0.6, true) > 0.0
+		if s.moon_ring(-0.6, false) > 0.0: return "a ring round the moon where it never snows"
+		var came := 0.0
+		while s.stage != Storm.FULL and came < 2400.0:
+			s.step(1.0)
+			came += 1.0
+		if said != s.thunder: return "a %s dusk, and then %s" % ["red" if said else "plain", "thunder" if s.thunder else "a shower"]
+		if said and came > 1500.0: return "the storm came %.0f s after the red dusk" % came
+		if ring and came > 800.0: return "the snow came %.0f s after the ring" % came
+	return "" if red == 30 else "%d red dusks in 60, 30 storms" % red
+
 func test_it_goes_on_while_you_sleep() -> String:
 	var s := Storm.new({"timer": 90.0})
 	s.enter(Storm.FULL)

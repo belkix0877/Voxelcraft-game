@@ -71,6 +71,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
     bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
     wall, rears its front legs before it bites, and dies on its back with its legs curled in.
+  - **Signs in the sky**, and they never lie: a deep red dusk means a thunderstorm before the next one, a ring round the
+    moon means snow before the night is out. Once you've seen one, your journal notes it.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

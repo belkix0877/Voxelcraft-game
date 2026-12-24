@@ -219,8 +219,25 @@ func refresh() -> void:
 		quest_list.add_child(_quest_card(q))
 	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
 		quest_list.add_child(_rumours_card())
+	if chapter == 0 and not journal.signs.is_empty():
+		quest_list.add_child(_signs_card())
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
+
+## the signs in the sky you have learned to read, under the first chapter
+func _signs_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Signs"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	col.add_child(W.label("Signs in the sky", "RowTitle"))
+	for k in JournalScript.SIGNS:
+		if not journal.signs.has(k): continue
+		var line := W.label(String(JournalScript.SIGNS[k]), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
 
 ## what villagers have told you about Barrows, under the "Below" chapter: their words and where it points from
 func _rumours_card() -> Control:

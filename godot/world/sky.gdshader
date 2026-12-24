@@ -67,6 +67,7 @@ vec3 lin(vec3 c) {
 uniform bool natural = false;
 #include "res://world/air.gdshaderinc"
 #include "res://world/clouds.gdshaderinc"
+uniform float moon_ring = 0.0;                   // 0 none .. 1: snow on its way (world/storm.gd)
 uniform float rainbow = 0.0;                     // 0 none .. 1, opposite the sun as the rain moves off (world/storm.gd)
 
 // the colours of a rainbow, from its inside (0) to its outside (1)
@@ -125,6 +126,13 @@ void sky() {
 		}
 		vec3 m = -sun_dir;
 		float facing = dot(d, m);
+		if (moon_ring > 0.0 && facing > 0.90) {
+			// light bent in high ice: a pale ring well clear of the moon, its inner edge sharp and a little red, the sky inside it darker
+			float o = (acos(min(facing, 1.0)) - 0.30) / 0.035;
+			float ring = smoothstep(-0.7, 0.1, o) * exp(-max(o, 0.0) * 1.3);
+			col *= 1.0 - 0.07 * moon_ring * moon_alpha * (1.0 - smoothstep(-1.2, 0.0, o));
+			col += mix(vec3(0.62, 0.55, 0.52), vec3(0.50, 0.62, 0.85), smoothstep(0.0, 0.5, o)) * ring * 0.075 * moon_ring * moon_alpha * above;
+		}
 		if (moon_alpha > 0.0 && facing > 0.99) {
 			// the disc in its own 2D frame: x across the sky's path, y up the path
 			vec3 right = normalize(cross(m, vec3(0.0, 0.0, 1.0)));

@@ -88,6 +88,18 @@ const RAIN_AMOUNT := 700
 const SNOW_AMOUNT := 240
 
 ## whether what falls here is snow
+## a sign stands in the sky: after a few seconds of it over your head, under the open sky, it's noted in your journal
+var _signs := {"red_dusk": 0.0, "moon_ring": 0.0}
+func told(red: float, ring: float, dt: float) -> void:
+	if maxf(red, ring) < 0.6 or player == null or not Game.is_playing(): return
+	var at := player.eye_position()
+	if MobLight.sky(world, floori(at.x), floori(at.y), floori(at.z)) < 13: return
+	for s in ["red_dusk", "moon_ring"]:
+		if (red if s == "red_dusk" else ring) < 0.6: continue
+		var before: float = _signs[s]
+		_signs[s] = before + dt
+		if before < 6.0 and before + dt >= 6.0: Events.emit_event("sky_sign", {"sign": s})
+
 func snowing() -> bool:
 	return _cold
 

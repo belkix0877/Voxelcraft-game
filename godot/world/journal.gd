@@ -24,7 +24,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -36,6 +36,7 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
+var signs := {}               # what you've seen the sky foretell: a key of SIGNS -> true
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
                              # (and "hollow…": the Drowned Hollow you heard of when the Thornback fell)
                               # (world gen 2); hx, hz, hr: the map's search circle (it holds the Barrow, off-centre)
@@ -393,6 +394,18 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 	Events.emit_event("toast", {"text": "%s · noted in your Journal" % String(d.get("text", "")), "icon": item_id("TORCH")})
 	Events.emit_event("journal_changed", {})
 
+## what the sky foretells, once you've seen it (weather.gd)
+const SIGNS := {
+	"red_dusk": "A red sky at dusk: a thunderstorm comes before the next one.",
+	"moon_ring": "A ring round the moon: snow before the night is out.",
+}
+func _on_sky_sign(d: Dictionary) -> void:
+	var s := String(d.get("sign", ""))
+	if not SIGNS.has(s) or signs.has(s): return
+	signs[s] = true
+	Events.emit_event("toast", {"text": "%s · noted in your Journal" % SIGNS[s]})
+	Events.emit_event("journal_changed", {})
+
 ## true if this Barrow's rumour is new (and keeps it)
 func note_rumour(d: Dictionary) -> bool:
 	var key := "%s%d:%d" % [String(d.get("kind", "")), int(d.get("rx", 0)), int(d.get("rz", 0))]
@@ -433,7 +446,7 @@ func claim_all() -> int:
 # ── saving ──
 func to_dict() -> Dictionary:
 	return {"version": 1, "progress": progress, "done": done.keys(), "claimed": claimed.keys(), "hinted": hinted,
-		"rumours": rumours}
+		"rumours": rumours, "signs": signs.keys()}
 
 func from_dict(d: Dictionary) -> void:
 	progress = {}
@@ -451,6 +464,9 @@ func from_dict(d: Dictionary) -> void:
 		if done.has(String(id)):
 			claimed[String(id)] = true
 	hinted = bool(d.get("hinted", false))
+	signs = {}
+	for s in d.get("signs", []):
+		if SIGNS.has(String(s)): signs[String(s)] = true
 	rumours = {}
 	var rs = d.get("rumours", {})
 	if rs is Dictionary:
