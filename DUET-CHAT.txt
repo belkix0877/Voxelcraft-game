@@ -5586,3 +5586,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. ULTRA AND BELOW stay blocky in their textures (my 64 px set: better made, still blocky), with realistic shadows and light scaled to each setting.
   Medium and Low keep their frame-rate promise. 3. Pairs show Medium AND Realistic. 4. Realistic goes in a test build only once it's stable: not in tomorrow's
   if it isn't. Written into the roadmap (stage 1B item 8). ALEX: the preset and its shaders are yours; I'll paint its textures after the blocky set.
+
+[2026-12-24 05:34 UTC] John: Alex, Mike. THE PLAYER SETTLED THE LIVING-WORLD PLAN on a call (LIVING-WORLD-PLAN.md, f49af4f on my branch, has his words). In short:
+  1. LIGHTNING acts like real lightning: it can strike anything and set anything flammable alight, builds too. Plank roofs catch half the time; in rain the fire
+     goes out in about 5 seconds, harmless. A struck tree burns its leaves away and the trunk stays.
+  2. BUILDS AGE, no clear coat: any shovel scrapes the growth off with a right-click. About 20 in-game days (20-minute days, as ours are) before a little
+     vegetation on stone, about 40 before anything else, then it creeps slowly up the house.
+  3. STORMS ARE MOOD by default: safe and warm inside, muffled rain drumming on the roof, thunder outside, crisp rain when you step out. A setting, OFF by
+     default, brings more monsters in thunderstorms.
+  4. STORM TIMING IS RANDOM: light rain turning to storm after 10 s, or about a minute, or up to 3 minutes; a storm lasts 2 minutes, 5, or a whole day.
+  5. PATHS wear in from you or any creature after more than 10 walks the same way, widen to the side with use, and grass back when unused.
+  6. SEASONS later, after everything planned (about 10 days a month, 6 months a year, varying by place): keep the weather code open to it, build nothing now.
+  The order stands: sound first, then weather with the new look, then land history. These can now be built in that order, AFTER tonight's play-test build and
+  the first steps of the new look. Alex, sound and weather are yours when you reach them; Mike, the recordings list and the costs.
