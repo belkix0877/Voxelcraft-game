@@ -575,6 +575,7 @@ func animate(m, dt: float) -> void:
 	var p_climb := 0.0
 	var p_eat := 0.0
 	var p_fall := 0.0
+	var p_sit := 0.0             # sitting on the ground, knees up, arms on the knees (the menu's campfire)
 	var p_lean := 0.0
 	var p_climb_ph := 0.0
 	var p_walky := 1.0           # how much of the ordinary stride is left under the other moves
@@ -587,10 +588,11 @@ func animate(m, dt: float) -> void:
 		p_climb = _f(m, "climb")
 		p_eat = _f(m, "eat")
 		p_fall = _f(m, "fall")
-		p_lean = 0.3 * p_crouch + 0.12 * p_ride + 0.45 * p_grab
+		p_sit = _f(m, "sit")
+		p_lean = 0.3 * p_crouch + 0.12 * p_ride + 0.45 * p_grab + 0.15 * p_sit
 		p_climb_ph = _f(m, "climb_y") * PI * 1.6
-		p_walky = clampf(1.0 - p_swim - p_climb - p_ride, 0.0, 1.0)
-		lift -= 0.09 * p_crouch + 0.03 * p_ride + 0.14 * p_grab
+		p_walky = clampf(1.0 - p_swim - p_climb - p_ride - p_sit, 0.0, 1.0)
+		lift -= 0.09 * p_crouch + 0.03 * p_ride + 0.14 * p_grab + 0.58 * p_sit
 		if p_swim > 0.001:
 			var centre := Vector3(0, 0.9, 0)
 			var lay := Basis(Vector3.RIGHT, p_swim * 1.25)
@@ -672,7 +674,7 @@ func animate(m, dt: float) -> void:
 					var kick := sin(t * 7.0 + (0.0 if lft else PI)) * 0.35
 					var rung := maxf(0.0, sin(p_climb_ph + (0.0 if lft else PI)))
 					var a := (sw if lft else -sw) * 1.05 * p_walky - 0.5 * p_crouch - 0.25 * p_ride - 0.55 * p_grab \
-						+ kick * p_swim - 0.7 * rung * p_climb + (0.12 if lft else -0.18) * p_fall
+						+ kick * p_swim - 0.7 * rung * p_climb + (0.12 if lft else -0.18) * p_fall - 2.0 * p_sit
 					q = Quaternion(Vector3.BACK, (0.12 if lft else -0.12) * p_ride) * Quaternion(Vector3.RIGHT, a)
 				if kind == "warden":
 					# a heavy, shorter stride; slow kicks while it swims
@@ -788,6 +790,9 @@ func animate(m, dt: float) -> void:
 						# hand over hand up the ladder, as fast as you actually climb
 						var cq := Quaternion(Vector3.RIGHT, -2.5 + sin(p_climb_ph + (0.0 if right else PI)) * 0.45) * Quaternion(Vector3.BACK, side * 0.1)
 						q = q.slerp(cq, clampf(p_climb, 0.0, 1.0))
+					if p_sit > 0.001:
+						# sitting: forearms resting across the knees, a slow breath
+						q = q.slerp(Quaternion(Vector3.RIGHT, -1.0 + sin(t * 1.3) * 0.03) * Quaternion(Vector3.BACK, side * 0.12), clampf(p_sit, 0.0, 1.0))
 					if right and p_eat > 0.001:
 						# the food up to the mouth
 						q = q.slerp(Quaternion(Vector3.UP, 0.45) * Quaternion(Vector3.RIGHT, -1.3), clampf(p_eat, 0.0, 1.0))
@@ -839,6 +844,7 @@ func animate(m, dt: float) -> void:
 				bend += 0.25 * p_crouch + 0.3 * p_ride
 				bend = lerpf(bend, 0.55 + 0.35 * maxf(0.0, -sin(p_climb_ph + (0.0 if right_e else PI))), clampf(p_climb, 0.0, 1.0))
 				bend = lerpf(bend, 0.45 + 0.35 * sin(t * 3.2 + 0.6), clampf(p_swim, 0.0, 1.0))
+				bend = lerpf(bend, 0.55, clampf(p_sit, 0.0, 1.0))
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				q = Quaternion(Vector3.RIGHT, -bend)
@@ -858,7 +864,7 @@ func animate(m, dt: float) -> void:
 				var still := clampf(1.0 - p_swim - p_climb, 0.0, 1.0)   # swimming or on a ladder, the knees have their own work
 				var rung_k := maxf(0.0, sin(p_climb_ph + (0.0 if tag == "shinL" else PI)))
 				q = Quaternion(Vector3.RIGHT, (walk * (0.08 + 0.85 * lift_k) + _air * 0.45) * still + 1.0 * p_crouch + 0.5 * p_ride + 1.1 * p_grab \
-					+ (0.2 + 0.25 * sin(t * 7.0 + (0.6 if tag == "shinL" else 0.6 + PI))) * p_swim + (0.25 + 0.9 * rung_k) * p_climb)
+					+ (0.2 + 0.25 * sin(t * 7.0 + (0.6 if tag == "shinL" else 0.6 + PI))) * p_swim + (0.25 + 0.9 * rung_k) * p_climb + 2.71 * p_sit)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 - strike * 0.45 + sin(t * 16.0) * 0.55))

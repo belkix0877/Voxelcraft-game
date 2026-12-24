@@ -479,6 +479,7 @@ class _Moves extends _Body:
 	var climb_y := 0.0
 	var eat := 0.0
 	var fall := 0.0
+	var sit := 0.0
 
 ## the player's moves: each one shows in the body, and standing still with all of them off looks as before
 func test_player_moves() -> String:
@@ -516,6 +517,13 @@ func test_player_moves() -> String:
 		_run(mm, b, 0.2)
 		if _bend(mm, "foreR") < 1.2: err = "eating, the right elbow bends only %.2f" % _bend(mm, "foreR")
 		b.eat = 0.0
+	# sitting: the hips come down near the ground, the knees fold up
+	if err == "":
+		b.sit = 1.0
+		_run(mm, b, 0.2)
+		if mm.transform.origin.y > stand_y - 0.45: err = "sitting, the body isn't down on the ground"
+		elif mm.skel.get_bone_pose_rotation(mm.part_index("shinL")).get_angle() < 2.0: err = "sitting, the knees don't fold"
+		b.sit = 0.0
 	# a pickaxe comes up over the shoulder before it drives down; a sword doesn't go overhead
 	if err == "":
 		b.tool = "pickaxe"

@@ -25,6 +25,28 @@ var herd := ""          # the kind of creature to measure, "" for the usual rout
 var main: Node
 var presets: PackedStringArray
 var lines: PackedStringArray = []
+var note: Label = null       # the speed test a player starts (B on the title screen of a playtest build) says how far it is
+const SPEED_TEST := ["low", "medium", "high", "ultra"]
+const SPEED_FILE := PlaytestCapture.ROOT + "/speed_test.txt"
+
+## playtest builds: the whole run with one key. It tells the player what it's doing, leaves the results beside the
+## screenshots, shows them the folder, and closes the game
+static func speed_test(m: Node, which := PackedStringArray(SPEED_TEST)) -> Bench:
+	var b := Bench.new(m, which)
+	var layer := CanvasLayer.new()
+	layer.layer = 121
+	b.note = Label.new()
+	b.note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 28)
+	b.note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	b.note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.note.add_theme_font_size_override("font_size", 20)
+	b.note.add_theme_constant_override("outline_size", 6)
+	b.note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	b.note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.note.text = "Speed test: starting…"
+	layer.add_child(b.note)
+	b.add_child(layer)
+	return b
 
 static func requested() -> PackedStringArray:
 	for a in OS.get_cmdline_user_args():
@@ -203,6 +225,8 @@ func _run() -> void:
 	var info: Dictionary = Game.create_world("Benchmark", "4242", "creative", {})
 	for pr in presets:
 		# "medium+shadows=off+glow=false": a preset with some settings changed (stage 6b: what costs what)
+		if note != null:
+			note.text = "Speed test: %s (%d of %d). Please leave the mouse and keyboard alone." % [pr.capitalize(), presets.find(pr) + 1, presets.size()]
 		var bits := pr.split("+")
 		if not Settings.PRESETS.has(bits[0]):
 			_line("unknown preset %s" % pr)
@@ -266,4 +290,9 @@ func _run() -> void:
 	if f != null:
 		f.store_string("\n".join(lines) + "\n")
 	_line("bench written to %s" % ProjectSettings.globalize_path("user://bench.txt"))
+	if note != null:
+		DirAccess.make_dir_recursive_absolute(PlaytestCapture.ROOT)
+		DirAccess.copy_absolute("user://bench.txt", SPEED_FILE)
+		if DisplayServer.get_name() != "headless":
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(SPEED_FILE), false)
 	get_tree().quit()

@@ -31,6 +31,7 @@ var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's 
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
+var _bench: Bench = null                # the speed test, once it has been started
 var capture: PlaytestCapture = null    # playtest builds only
 var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
@@ -789,6 +790,10 @@ func _apply_setting(key: String) -> void:
 
 # ── input that isn't movement or building ──
 func _unhandled_input(event: InputEvent) -> void:
+	if world == null and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
+		_bench = Bench.speed_test(self)      # playtest builds only: B (or F9) on the title screen measures every preset
+		add_child(_bench)
+		return
 	if world == null or not Game.is_playing():
 		return
 	if event.is_action_pressed("debug"):

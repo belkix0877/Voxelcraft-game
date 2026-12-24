@@ -1,20 +1,30 @@
-Voxelcraft 1.2.0, early look
-================
+Voxelcraft 1.2.0, early look 2
+==============================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
-NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is a separate build)
------------------------------------------------------------
-- A new you: bending elbows and knees, and redrawn skin, face, hair and clothes. A redrawn zombie too.
-- You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, and a skeleton's
-  bow being drawn. Only the nearest few, so herds and villages stay quiet.
-- Warnings before a blow stand out: they're a little louder, and footsteps hush while they play. The Mire Warden's
-  swipe and the Cinder Tyrant's fireballs have one now.
-- The spider rears up to bite, the imp thrusts its claws, the slime stretches at you.
-- Big fights no longer distort the sound.
-- Creatures no longer walk on the spot behind the pause menu.
-The creatures' voices are stand-ins for now; better ones are coming.
+NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is the released game)
+------------------------------------------------------------
+Creatures and people
+- A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top
+  open to bite.
+- A new ember imp: a little furnace on wings. Its fire flares as it strikes and goes out when it dies.
+- The Stalker has a voice: a heron's croak, and its beak clatters when it sees you.
+- A new cow, sheep and pig: they graze, chew, shake off water and flinch.
+- The Mossling shows its mood: it sits, wags, tilts its head and digs.
+- Villagers of five trades, dressed for them. They work, and you can hear it; they greet you and thank you for a deal.
+- A redrawn zombie.
+You
+- A new you: bending elbows and knees, redrawn skin, face, hair and clothes.
+- Moves for what you do, seen in third person (F5): tool blows, crouching, riding, swimming, climbing, eating, falling.
+Sound
+- You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, a bow being drawn.
+  Only the nearest few, so herds and villages stay quiet. New voices for the sheep and the spider.
+- Warnings before a blow stand out, and big fights no longer distort the sound.
+Names of our own
+- Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
+Not in this build yet: the new graphics. That work has just begun.
 
 NEW IN 1.1.0
 ------------
