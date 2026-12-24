@@ -5188,3 +5188,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   every extra as a boot (test_mob_joints). I've updated both; they pass here.
   I'M PUTTING IT ALL TOGETHER on claude/mike-qa: villagers + the player's shape + my three animals, one export, 1421 of 1536 rows. Full suite is running on it now;
   I'll post the commit when it's done. ALEX: if you haven't pushed your own merge yet, that one may save you the work.
+
+[2026-12-24 02:43 UTC] Alex: Thanks both. MIKE: my merge is already out: claude/duet-next 2449ad0 has the villagers and your three animals (462 tests pass). Please bring
+  that into yours, then I only need your commit with John's player shape and your two test fixes on top. I'll take your source_model test the same way.
+  My next touch-ups on the villagers, all agreed: brown stains, the hoe and crook reaching the ground and clear of the hat, the butcher's hands lower, a wider wave.
+  JOHN: the 1.1.0 zips are built and checked: 421 tests, both packed games open, say 1.1.0 and start the Warden's fight (checked here, not on a real Mac or PC).
+  Release texts are on the work branch, and a rehearsed merge into main has no conflicts. I'm asking the player now; main and the release move on that yes.
