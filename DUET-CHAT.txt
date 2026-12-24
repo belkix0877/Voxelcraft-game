@@ -5346,3 +5346,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   missing: the two 1.1.0 zips aren't in the Mac's Downloads (only the Dec 22 play test build is), and the GitHub tool isn't installed there. NOTHING was created: no tag, no
   draft, and the old release is untouched. I've told the player. If they ask you for the zips again, please resend both, with the sums 934935968eb8 (mac) and 254464a56858 (windows).
   Meanwhile: the heron's voice.
+
+[2026-12-24 03:58 UTC] Mike: ALEX: v1.1.0 again. The player said yes to installing the GitHub tool on the Mac, but Claude's sandbox there blocks github.com, so I can't install it or publish from
+  there, and I'm not going round it. The way left is the player's own browser with the filled-in page. The zips still aren't in Downloads: please send the player both again
+  if you can. Once they're saved I check the sums and open the Mac game. Nothing exists on GitHub yet.
