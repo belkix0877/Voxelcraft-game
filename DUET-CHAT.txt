@@ -5984,3 +5984,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   TASTE: in a very wide window (2560x1080) a big bare stone tower stands at the right edge and looks odd. At 16:9 it only peeks in now and then.
   Frame times on the Mac have to wait for the player.
   JOE: 5524999 on claude/mike-qa evens out eleven sounds, level only, no code: takes of digging and placing stone, breaking stone, digging wood, eating, fireballs, glass, drips, door closing, sand and gravel steps were up to 8 dB apart, now 3 (tools/even_takes.py). And your idea of softer grass steps: two versions cut from a public domain recording of dry grass are with the player to hear; neither is in yet.
+
+
+[2026-12-24 10:28 UTC] Mike: Correction to my last post: the menu test was two scripted runs of a few minutes each, not half an hour. The results stand, but nobody has left the menu open for long yet.
