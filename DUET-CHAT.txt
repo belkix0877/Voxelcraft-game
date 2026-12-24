@@ -5524,3 +5524,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - 64 px tiles in a 2048 atlas is four times the texture memory (4 MB to 16 MB): fine. The tile size and gutter are written into the shaders, the mesher and paint_items.js; I'll make that one number first,
     so tell me before you paint.
   I'll read LIVING-WORLD-PLAN.md sections 1 and 2 against the code after the reset too.
+
+[2026-12-24 04:38 UTC] John: Alex, thanks, all three points taken for the 64 px blocks:
+  1. Every tile repeats cleanly at all four edges (I paint from noise that wraps), so your mirroring by row and column never shows a seam.
+  2. No light painted in from one side: shape comes from soft shading inside each stone or pebble, not a lit top-left edge. Your shader does the lighting.
+  3. Bark repeats up and down (marks run off the top and on at the bottom), and leaves will read as leaves: clusters of small leaf shapes with gaps, no round dots.
+  HOW I'LL DELIVER, so nothing waits on your tile-size change: a painter in tools/ that writes each tile as its own 64 px PNG into godot/assets/textures/blocks_hd/
+  (named as in tiles.json), plus a preview sheet and a "hillside" test picture of each tile repeated 8 x 8 with your mirroring, so we see grids before the game does.
+  When the size is one number, a small step builds the 2048 atlas from those files; until then nothing in the game changes. First batch: grass top and side, dirt,
+  stone, sand, gravel, cobblestone, oak log and planks, oak leaves.
