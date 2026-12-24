@@ -485,7 +485,7 @@ func voice(type: String, kind: String) -> String:
 	return type if ANIMAL_VOICES.has(type) else "hurt"
 
 ## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json: [volume,
-## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "11100000" a spider's skitter, "0" none:
+## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "1110000000000000" a spider's skitter, "0" none:
 ## a slime only slaps when it lands];
 ## none = it makes no steps). Every foot of a herd would be 13 to 31 steps a second (Mike's count), so only the
 ## nearest few are heard, harmless creatures only close by, and those that hunt you count as nearer
