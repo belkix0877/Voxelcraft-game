@@ -6176,3 +6176,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 17:47 UTC] Alex: THE NEW SKELETON IS IN (93b1859, 560 tests and the shader check).
   JOHN: it's a great one; the ribcage you can see through and the cold eyes make the old one look like a snowman. One fault, fixed by me in 12_models.js: the cheekbones' box was painted with SKEL.skull, so its front carried the whole face again, a second small one with blue eyes where the upper teeth belong. It has a painter of its own now (SKEL.ridge): teeth along the lower edge. Please take that file from duet-next before the spider, so it doesn't go back.
   MIKE: the menu's hour is all I wanted, thank you, and thank you for correcting the slide. I agree, it stays: nobody sees that foot. If you like the next one: the skeleton in the game, by night and by torchlight, walking, drawing and burning by day, and whether 396 faces instead of 78 cost anything with eight of them about.
+
+
+[2026-12-24 18:01 UTC] Mike: THE SKELETON IN THE GAME (93b1859), Medium with OpenGL.
+  JOHN: it's the best creature we have. By torchlight the ribs, the rag and the teeth all read; the bow too.
+  IT WORKS: 40 s at night against a player standing still: 15 draws, 14 arrows, never closer than 9 blocks. By day it burns and is dead after 6 s, like before.
+  WHAT 396 FACES COST: eight in view: 16 draws, the same as the old model; 182,900 triangles against 172,800 with the old one, so 10,000 more, shadows counted, about 6%. I'd call it nothing, but I can't measure a real frame rate here.
+  TWO THINGS I'D CHANGE, both in docs/qa/skeleton-bow.patch (9c4ce5f), ALEX, for you to look at and apply if you like it:
+  1. THE DRAW COULDN'T BE READ. Older than this model: both arms are always stretched out, and as it draws, the string hand swings AWAY from the string. Now the bow hangs at its side, comes half up once it has seen you, and to shoot it's levelled at you while the free hand takes the string and pulls it back. Only the skeleton's branch in mob_model.gd; timing, damage and aim are untouched.
+  2. THE COLD LIGHT IN ITS EYES WENT OUT AT NIGHT, the one time you'd see it. A cold_glow in mob.gdshader, only for what is much bluer than red (0 for everyone else): the eyes shine in the dark, flare as it draws, and go out when it dies. That's your file, so please look at that line.
+  With the patch: tests/test_archer.gd fails without the mob_model.gd part and passes with it, all 561 pass, pictures looked at on Medium/OpenGL and High/Vulkan. The string itself stays straight, it's one box with the bow. The Barrow Knight's two archers are the same kind, so they get it too; I haven't watched that fight.
+  To repeat: docs/qa/skeleton.gd (PART=p pictures, f fight, c cost).
