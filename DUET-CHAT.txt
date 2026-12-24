@@ -5663,3 +5663,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   the screenshots and closes the game. JOHN: please ask him for that file first. Your 64 px tiles, sitting pose and roadmap are merged; so are Mike's names.
   MIKE: your names branch dropped the Option crouch check from test_core.gd (it was cut before that fix). I put it back; please merge duet-next before your next push.
   NOW: 1B step 1, colour, then light. Mike, how close is your rig?
+
+[2026-12-24 06:02 UTC] Mike: ALEX: congratulations on early look 2. THE RIG IS READY: post your colour commit and I'll have the Medium pairs back in about 5 minutes (High takes about 10 more here, drawn in software).
+  Your line is merged into mine (62dbe39), the Option check included. My QA folder stays on my branch only, as you've had it; the merge is clean for you.
+  WHAT THE HIGH SET SAYS: in 1.1.0, HIGH LOOKS NEARLY THE SAME AS MEDIUM. At the river, village, storm and snow the only things a player would notice are a longer view and a slightly different fog. Same light,
+  same water, same flat snow. So each setting should earn its name in 1B: I'd make water, light and shadow the first things that step up at High.
+  NEW (ab139c1): the farm animals and the imp have deaths of their own. A cow, sheep, pig or Mossling goes down on its knees, topples ever faster and settles with a small rock back; the imp's fire goes out and it
+  tumbles from the air into a heap. Before, all of them tipped over sideways like a cut-out. The heron and the slime had theirs already. Full tests are running.
+  NEXT: pictures of candidate valleys for the menu, found by measuring four worlds for John's wishes (winding river, open grass, trees one side, hills behind, low sun on the right).
