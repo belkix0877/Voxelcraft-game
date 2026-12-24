@@ -1,0 +1,61 @@
+diff --git a/godot/tests/test_overgrowth.gd b/godot/tests/test_overgrowth.gd
+index d40f81c..d387266 100644
+--- a/godot/tests/test_overgrowth.gd
++++ b/godot/tests/test_overgrowth.gd
+@@ -89,6 +89,34 @@ func test_ivy_climbs_old_walls() -> String:
+ 	o.stop()
+ 	return err
+ 
++## a wall at the very edge of a corner of 8 x 8 x 8: the ivy in front of it hangs in the next one
++func test_what_a_shovel_cleans_stays_clean() -> String:
++	var o := Overgrowth.new(world)
++	o.today = 1.0
++	_hut(null, Blocks.AIR)
++	for y in range(1, 5):
++		for z in range(-2, 3):
++			for x in range(-2, 3): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.COBBLE if z == -1 else Blocks.AIR)
++	for y in range(1, 5):
++		for x in range(-2, 3): Events.emit_event("block_placed", {"id": Blocks.COBBLE, "pos": O + Vector3i(x, y, -1)})
++	o.today = 45.0
++	for c: Vector3i in o.corners.keys(): o.grow(c)
++	var err := ""
++	var south := func() -> Array: return _ivy().filter(func(p: Vector3i) -> bool: return p.z == 0)
++	var cut := 0
++	while cut < 40 and not south.call().is_empty():
++		Events.emit_event("ivy_scraped", {"pos": O + south.call()[0]})
++		cut += 1
++	if cut == 0 or cut == 40: err = "nothing to scrape, or it won't come off"
++	o.today = 45.0 + Overgrowth.CLEAN - 1.0
++	for c: Vector3i in o.corners.keys(): o.grow(c)
++	if err == "" and not south.call().is_empty(): err = "%d are back before the wall's clean days are over" % south.call().size()
++	o.today = 45.0 + Overgrowth.CLEAN + 25.0
++	for c: Vector3i in o.corners.keys(): o.grow(c)
++	if err == "" and south.call().is_empty(): err = "it never comes back"
++	o.stop()
++	return err
++
+ func test_wood_takes_longer_and_time_away_counts() -> String:
+ 	var o := Overgrowth.new(world)
+ 	o.today = 1.0
+diff --git a/godot/world/overgrowth.gd b/godot/world/overgrowth.gd
+index 9ff25a8..76e1605 100644
+--- a/godot/world/overgrowth.gd
++++ b/godot/world/overgrowth.gd
+@@ -80,10 +80,13 @@ func _on_scraped(d: Dictionary) -> void:
+ 	for dy in range(-1, 2):
+ 		for dz in range(-1, 2):
+ 			for dx in range(-1, 2):
+-				if world.get_block(p.x + dx, p.y + dy, p.z + dz) == Blocks.IVY:
+-					world.set_block(p.x + dx, p.y + dy, p.z + dz, Blocks.AIR)
+-	var s = corners.get(corner_of(p))
+-	if s != null: s[2] = today + CLEAN
++				var q := p + Vector3i(dx, dy, dz)
++				if world.get_block(q.x, q.y, q.z) != Blocks.IVY: continue
++				# (it's the wall behind that stays clean: the ivy may hang in the next corner over)
++				var f: Vector2i = Blocks.FACING_DIR[world.get_meta_at(q.x, q.y, q.z) & 3]
++				var s = corners.get(corner_of(q - Vector3i(f.x, 0, f.y)))
++				if s != null: s[2] = today + CLEAN
++				world.set_block(q.x, q.y, q.z, Blocks.AIR)
+ 
+ ## how old a wall of this must be before anything grows on it; 0 for what never carries ivy
+ static func ripens(id: int) -> float:
