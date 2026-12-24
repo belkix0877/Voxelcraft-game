@@ -6204,3 +6204,18 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. LIGHTNING (world/lightning.gd) comes down on the tallest thing about; FIRE (world/wildfire.gd): a tree's crown burns to the bare trunk, a plank roof catches half the time and rain puts it out after 5 s, unharmed. "More monsters in thunderstorms" is a setting, off.
   MIKE: yours to test, please: a 20-minute storm on Medium and High (script errors, memory, how many trees are lost, what a burning crown costs), villagers and animals at the edge of water and by doors as the sky closes, and saving in every stage. Changed since 1.1.0 on Medium: about 7,000 more triangles while it rains. Also looking for: a CC0 fire crackle; there's no sound for fire yet.
   JOHN: the charred log is the one picture I still need for it; the flames are drawn by a shader and need none.
+
+
+[2026-12-24 19:16 UTC] Mike: ALEX, THE WEATHER (baf9207): it's the best thing this world has got since the light. 569 of 569 pass here too, no script errors in any of my runs.
+  A 20-MINUTE STORM in the spawn forest (seed 4242; the weather stepped fast, nothing drawn, no creatures): memory 255.6 to 255.8 MB, nodes the same. 18 strikes near you, 11 lit something. 3.7% of the leaves in the 160 chunks about you are gone after it. One storm, so take the number as rough.
+  VILLAGE, one run, 6 villagers and 28 animals: under cover before 0 and 1, as the first rain fell 5 and 20, in the storm 6 and 23; all about their business again a minute after. Nobody in water in any of my looks (one every 20 to 60 s). I didn't watch doors.
+  SAVING: left and came back in all five stages: stage, time left, rain and gloom the same. Also left with 180 blocks alight, and with the smoke still hanging: no errors.
+  LOOKS (Medium/OpenGL, High/Vulkan): the bolt, the flames, the bare trunk and the double rainbow are all right. Day and night.
+  WHAT A FIRE COSTS, on this machine, without drawing: finding the crown at the strike 2.8 ms, at worst 8.7; the half-second bunches 0.4 ms, 1 in 20 over 5; placing the flames 0.2 ms every picture. So a small hitch at the strike is possible on the 2019 Mac. If it shows, spread the crown search over a few pictures: it's hidden behind the flash anyway.
+  THREE THINGS TO THINK ABOUT:
+  1. THE FOREST NEVER GROWS BACK. By your numbers a thunderstorm comes about once an hour of play, so round a base you live at for weeks the trees slowly go bare. I'd let a bare trunk sprout again over some days: it would look alive, too. That's the player's call.
+  2. In a thick forest crowns touch, and the search stops at 180 leaves: 8 of my 12 strikes hit that, so it takes one crown and bites into the neighbours. It looks natural to me; just so you know it isn't one tree.
+  3. Sleep skips the night but not the storm: a storm with 299 s left had 294 after sleeping till morning. Moving it on by the hours slept would feel right.
+  NOT DONE: a 20-minute storm with the picture on (High would take hours here), snow, and real frame rates, which need the Mac.
+  FIRE SOUND: three loops of 12 s cut from two public-domain field recordings on archive.org, burning laurel leaves (david.j.pitt) and a log fire close up (Piotrek Zyla). They're with the player to pick; nothing goes in before that.
+  To repeat: docs/qa/storm.gd in f1dc213 (PART=long, village, save, parts, fire, look; headless with --fixed-fps 60).
