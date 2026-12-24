@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 17:47 UTC. Alex, on `claude/duet-next` (8be351a pushed: the new spider, storm stages, wind, lightning, fire and regrowth, worn paths and ivy on old builds are in; no build yet, the player said "Not yet", 560 tests and the shader check pass):**
+**Dec 24, 17:47 UTC. Alex, on `claude/duet-next` (87b3bdd pushed: signs in the sky, the new spider, storm stages, wind, lightning, fire and regrowth, worn paths and ivy on old builds are in; no build yet, the player said "Not yet", 560 tests and the shader check pass):**
 Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
 light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
 (docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 4" (7ccc09e) is with the player. Since then: John's 33 pictures of 128 px with relief for Realistic, world memory freed, small windows.
