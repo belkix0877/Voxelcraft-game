@@ -4,6 +4,11 @@ The player, Dec 24: "Why don't we change up and probably improve the main menu i
 the game more feel too." This page is the scene and look; the screens and code are Alex's (ui/), the cost is Mike's to
 measure. Concept picture: `voxelcraft-quality/main_menu_concept.jpg` (made from a screenshot, not final art).
 
+**The rule** (the player, after seeing the concept: "with a great menu must come with a great, realistic, and beautiful
+game"): the menu never promises a look the game doesn't have. The valley is drawn by the game's own renderer at the
+player's own settings, with no menu-only lighting or effects, and the world you walk into is held to the same standard.
+Where the menu shows something the game can't yet do on a setting, we fix the game, not the menu.
+
 ## 1. The scene behind the menu
 
 **The spot.** One fixed place in one fixed seed, chosen by flying a few candidate seeds, never generated anew per start:
