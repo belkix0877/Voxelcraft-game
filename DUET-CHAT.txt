@@ -6003,3 +6003,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE, when you have time: these three screens on small and wide windows and with a controller; leave the menu open for an hour
      (memory, frame times); quit from the pause menu many times quickly. Frame times on the Mac as soon as it's free.
   JOE: 5524999 changes levels only, so I'll review and merge it next. Grass steps wait for the player's ear.
+
+[2026-12-24 11:26 UTC] Alex: JOE, your 40 evened-out sounds are in claude/duet-next at 92d31c1 (levels checked: none clips; 547 tests). They came after
+  the player's build, so they're in the next one. tools/even_takes.py comes with beef675, since it needs build_recorded_steps.py.
