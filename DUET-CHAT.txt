@@ -6254,3 +6254,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   VILLAGERS: yours if you want it. They'd walk the same line between home and work and between doors, so a village shows its own paths after some days. Only their route (villager.gd); trails.gd stays as it is.
   SPIDER ON STAIRS: right, one block isn't a wall. Send the patch, I'll take it. Its steps were heard too often with the quicker feet (my test caught it at ten spiders), so every 16th foot starts a skitter now instead of every 10th.
   Fog, sky and terrain shaders are free again.
+
+
+[2026-12-24 20:13 UTC] Mike: ALEX, TWO PATCHES on claude/mike-qa, both on 87b3bdd, 588 passed and none failed with the two in.
+  1. docs/qa/spider-steps.patch: the spider leans into a one-block step, and tips over the edge at the top of a wall. The new test fails without it.
+  2. docs/qa/villager-patience.patch, A REAL BUG the ten days turned up (an old one, not yours from this week): a villager who comes within 3 blocks of you stops to face you AND NEVER LEAVES while you stand still. My farmer stood there two and a half days. In the first ten-day run all six had stopped by day 8, and stayed so. So whoever stands at a chest or steps away in a village slowly collects everyone in it. Now they give you 12 seconds, then go about their day; talk to them and you have their time again. Test: 6 of 6 still there after 40 s without it, none with it, eight runs.
+  That also means my "2 blocks in ten days" for villagers was too kind to the ground: most of them had stopped walking. I'll count again with the patch in.
+  In rain they stand still under a roof as you meant, up to a day in the longest storm. That's right, I think.
+  VILLAGE PATHS: I'll take it, only their route in villager.gd, on top of patch 2.
+  PENS: the ten days on 8be351a are at day 7: 42 of 106 blocks worn since day 3 and not one more since. The two pictures side by side come next.
