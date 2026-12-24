@@ -10,6 +10,16 @@
 //   249-252 Thornhide helmet, chestplate, leggings, boots: the leather pieces' shapes (tiles 193-196) and shading,
 //                    repainted as grooved bark with moss and red-brown thorns along the top
 //   253 Bramble Hedge (block, drawn as a cross like tall grass): arching thorny canes, leaves and a few dark berries
+//   109 Drowned Core     a fist-sized heart of sea-green light caged in black iron, with strands of weed
+//   110 Warden Scale     a barnacled stone-green plate with an iridescent sheen
+//   111 Warden's Lantern the lantern off the Warden's brow on its hooked bone, glowing sea-green (held in the hand)
+//   112-115 Mireplate helmet, chestplate, leggings, boots: the iron pieces' shapes (197-200), repainted as silt-green
+//           plates with barnacles and a pale green trim
+//   116 Drowned Seal (block): the Hollow's unbreakable wall, mossy wet stone with faint green-lit carved waves; calm and
+//           seamless, since it covers whole walls (16 px art doubled, like the other blocks)
+//   128-137 the block crack overlay, ten stages: thin dark lines that branch out from near the middle toward the
+//           edges, a little further each stage (16 px art doubled, like the rest of the block tiles). Replaces the old
+//           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -208,8 +218,205 @@ function brambleHedge() {
   return c;
 }
 
+// ── the crack overlay: one fixed network of thin lines, revealed outward stage by stage ──
+// Each branch starts near the middle and walks outward at its own angle with a little wander; twigs fork off the
+// branches part way. Stage k shows every branch up to (k+1)/10 of its length, and twigs once their fork point shows,
+// so the crack spreads across the face instead of piling up in one spot.
+function crackNet() {
+  let seed = 4242;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const walk = (x, y, ang, len) => {
+    const pts = []; let lastKey = '';
+    for (let i = 0; i < len * 2; i++) {
+      ang += (rnd() - 0.5) * 0.35;
+      x += Math.cos(ang) * 0.5; y += Math.sin(ang) * 0.5;
+      const px = Math.round(x), py = Math.round(y);
+      if (px < 1 || py < 1 || px > 14 || py > 14) break;   // stay off the tile's edge, so nothing smears into the gutter
+      const k = px + ',' + py;
+      if (k !== lastKey) { pts.push([px, py]); lastKey = k; }
+    }
+    return { pts, ang };
+  };
+  const branches = [], twigs = [];
+  const n = 5, base = rnd() * Math.PI * 2;
+  for (let b = 0; b < n; b++) {
+    const ang = base + (b / n) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
+    const br = walk(7.5 + (rnd() - 0.5) * 1.5, 7.5 + (rnd() - 0.5) * 1.5, ang, 10 + rnd() * 3);
+    branches.push(br.pts);
+    // one or two twigs fork off this branch, partway out
+    for (let t = 0; t < 1 + (rnd() < 0.5 ? 1 : 0); t++) {
+      const at = Math.floor(br.pts.length * (0.35 + rnd() * 0.35));
+      if (!br.pts[at]) continue;
+      const side = rnd() < 0.5 ? -1 : 1;
+      const tw = walk(br.pts[at][0], br.pts[at][1], ang + side * (0.7 + rnd() * 0.5), 3 + rnd() * 3);
+      twigs.push({ from: at / Math.max(1, br.pts.length), pts: tw.pts });
+    }
+  }
+  return { branches, twigs };
+}
+const CRACK_NET = crackNet();
+function crackStage(k) {
+  const f = (k + 1) / 10, on = new Set();
+  // a pixel that would fill a 2x2 square is left out, so lines that cross or run side by side stay thin lines
+  // instead of thickening into a solid patch (seen on the right branch in the late stages)
+  const has = (x, y) => on.has(x + y * 16);
+  const add = ([x, y]) => {
+    for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+      const ax = x + dx, ay = y + dy, sq = [[ax, ay], [ax + 1, ay], [ax, ay + 1], [ax + 1, ay + 1]];
+      if (sq.every(([qx, qy]) => (qx === x && qy === y) || has(qx, qy))) return;
+    }
+    on.add(x + y * 16);
+  };
+  for (const pts of CRACK_NET.branches) pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).forEach(add);
+  for (const tw of CRACK_NET.twigs) {
+    if (f <= tw.from) continue;
+    const g = Math.min(1, (f - tw.from) / (1 - tw.from + 1e-6) * 1.4);
+    tw.pts.slice(0, Math.ceil(tw.pts.length * g)).forEach(add);
+  }
+  return () => {
+    const c = canvas(), col = [22, 20, 18, 200];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (on.has((x >> 1) + (y >> 1) * 16)) c[y][x] = col;
+    return c;
+  };
+}
+
+// ── the Mire Warden's rewards ──
+// a tiny seeded random, so every run paints the same pixels
+function rng(seed) { return () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }; }
+
+function drownedCore() {
+  const c = canvas(), iron = [44, 46, 44, 255], ironL = [92, 96, 90, 255], weed = [72, 104, 46, 255], weedD = [46, 70, 30, 255];
+  const glowC = [236, 255, 228], glowE = [70, 190, 130];
+  // the heart: a round glow, white at the centre fading to sea-green
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 17);
+    if (d > 9.5) continue;
+    c[y][x] = [...mix(glowC, glowE, Math.min(1, Math.pow(d / 9.5, 0.8))), 255];
+  }
+  // the iron cage: a ring round it and four straps meeting at the top and bottom
+  for (let a = 0; a < Math.PI * 2; a += 0.02) {
+    const x = Math.round(16 + Math.cos(a) * 9.6 - 0.5), y = Math.round(17 + Math.sin(a) * 9.6 - 0.5);
+    if (c[y]) c[y][x] = Math.sin(a) < -0.3 ? ironL : iron;
+  }
+  for (const k of [-0.55, 0.55]) {
+    for (let y = 8; y <= 26; y++) {
+      const t = (y - 17) / 9.5, x = Math.round(16 + k * 9.5 * Math.sqrt(Math.max(0, 1 - t * t)) - 0.5);
+      c[y][x] = y < 13 ? ironL : iron;
+    }
+  }
+  for (let x = 7; x <= 24; x++) c[17][x] = c[17][x] && (x < 9 || x > 22) ? iron : c[17][x];
+  // a hook on top
+  for (const [x, y] of [[15, 6], [16, 6], [15, 5], [16, 4], [17, 4], [18, 5]]) c[y][x] = iron;
+  // weed hanging off it
+  const r = rng(210);
+  for (const sx of [10, 19, 22]) {
+    let x = sx, y = 22 + Math.floor(r() * 3);
+    for (let i = 0; i < 7 && y < 31; i++) { c[y][x] = i % 2 ? weedD : weed; y++; if (r() < 0.4) x += r() < 0.5 ? -1 : 1; }
+  }
+  return outline(c, [18, 24, 20, 255]);
+}
+
+function wardenScale() {
+  const c = canvas(), stone = [96, 116, 98], stoneD = [58, 74, 62], barn = [214, 206, 178], barnD = [40, 42, 40];
+  const r = rng(211);
+  // a rounded shield-like plate, tip down
+  for (let y = 3; y < 30; y++) for (let x = 4; x < 28; x++) {
+    const dx = (x + 0.5 - 16) / 12, dy = (y + 0.5 - 13) / 10;
+    const inside = dy < 0 ? dx * dx + dy * dy <= 1 : Math.abs(dx) <= 1 - Math.pow(dy * 10 / 16.5, 1.4);
+    if (!inside) continue;
+    let col = mix(stone, stoneD, Math.min(1, Math.max(0, (y - 3) / 26 + (x - 16) / 40)));
+    // iridescent bands sweeping across
+    const band = Math.sin((x + y * 0.6) * 0.55);
+    if (band > 0.75) col = mix(col, [150, 210, 196], 0.45);
+    else if (band < -0.85) col = mix(col, [150, 130, 200], 0.25);
+    // growth ridges
+    if ((y - 4) % 6 === 0) col = mix(col, stoneD, 0.5);
+    c[y][x] = [...col.map(Math.round), 255];
+  }
+  // barnacles
+  for (const [bx, by] of [[10, 9], [20, 12], [14, 19], [21, 20], [9, 15]]) {
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (c[by + dy] && c[by + dy][bx + dx]) c[by + dy][bx + dx] = [...barn, 255];
+    if (c[by] && c[by][bx]) c[by][bx] = [...barnD, 255];
+  }
+  return outline(c, [26, 34, 28, 255]);
+}
+
+function wardensLantern() {
+  const c = canvas(), bone = [214, 200, 166, 255], boneD = [150, 134, 104, 255], iron = [44, 46, 44, 255], chain = [80, 76, 66, 255];
+  // the hooked bone: up from the grip at lower left, curling over to the right
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, a = Math.PI * (1.0 - 1.1 * t);
+    const x = Math.round(13 + Math.cos(a) * 8 - (1 - t) * 6), y = Math.round(14 - Math.sin(a) * 9 + (1 - t) * 14);
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) if (c[y + dy] && x + dx < 32 && x + dx >= 0) c[y + dy][x + dx] = dy ? boneD : bone;
+  }
+  // the chain from the hook's tip
+  for (let y = 9; y < 15; y++) c[y][22] = chain;
+  // the lantern: an iron cage round a sea-green glow
+  for (let y = 15; y < 27; y++) for (let x = 17; x < 28; x++) {
+    const edge = x === 17 || x === 27 || y === 15 || y === 26 || x === 22;
+    if (edge) { c[y][x] = iron; continue; }
+    const d = Math.hypot(x + 0.5 - 22.5, y + 0.5 - 20.5);
+    c[y][x] = [...mix([240, 255, 230], [80, 200, 140], Math.min(1, d / 6)), 255];
+  }
+  for (const x of [18, 26]) c[14][x] = iron;
+  for (let x = 19; x < 26; x++) c[14][x] = iron;
+  const o = outline(c, [20, 24, 22, 255]);
+  // a soft halo of light round the lantern
+  for (const [x, y] of [[29, 18], [29, 22], [15, 20], [22, 28], [28, 27], [16, 27]]) if (!o[y][x]) o[y][x] = [180, 255, 200, 140];
+  return o;
+}
+
+function mireplateFrom(src) {
+  return () => {
+    const c = canvas(), cx = (src % 16) * 64 + 16, cy = Math.floor(src / 16) * 64 + 16;
+    const plate = [62, 86, 66], trim = [176, 214, 166], barn = [206, 198, 170];
+    let sum = 0, n = 0;
+    const lum = (i) => 0.3 * img.px[i] + 0.59 * img.px[i + 1] + 0.11 * img.px[i + 2];
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const i = at(cx + x, cy + y); if (img.px[i + 3] > 0) { sum += lum(i); n++; } }
+    const avg = sum / Math.max(1, n);
+    const solid = (x, y) => x >= 0 && y >= 0 && x < 32 && y < 32 && img.px[at(cx + x, cy + y) + 3] > 0;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const i = at(cx + x, cy + y);
+      if (img.px[i + 3] === 0) continue;
+      const k = Math.min(1.4, lum(i) / avg);
+      // the pale trim just inside the outline; barnacles here and there on the plates
+      const border = !solid(x - 2, y) || !solid(x + 2, y) || !solid(x, y - 2) || !solid(x, y + 2);
+      let base = plate;
+      if (border && k > 0.55) { c[y][x] = [...trim, img.px[i + 3]]; continue; }   // the pale trim, the same everywhere
+      const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+      if (!border && k > 0.75 && h % 29 === 0) base = barn;
+      if (!border && (y % 5 === 0) && k > 0.6) base = mix(base, [44, 62, 50], 0.4);   // plate seams
+      c[y][x] = [...base.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))), img.px[i + 3]];
+    }
+    return c;
+  };
+}
+
+// the Hollow's wall: wet, mossy dark stone, seamless; a faint carved wave runs across every tile at the same height so
+// whole walls read as one band, with a dim green light in the grooves
+function drownedSeal() {
+  const c = canvas();
+  const n = (x, y, s) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453; return v - Math.floor(v); };
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let col = mix([54, 62, 58], [70, 80, 74], n(x, y, 1));
+    const moss = n(x >> 1, y >> 1, 2) > 0.78 || (y > 12 && n(x, y, 3) > 0.62);
+    if (moss) col = mix([60, 92, 52], [78, 112, 60], n(x, y, 4));
+    if (n(x, y, 5) > 0.93) col = mix(col, [150, 170, 160], 0.5);                     // wet glints
+    // the carved wave (it wraps across the tile edge, so walls stay seamless)
+    const wy = 7 + Math.round(Math.sin((x / 16) * Math.PI * 2) * 2);
+    if (y === wy) col = mix([58, 112, 84], [74, 140, 102], n(x, y, 6));             // the groove, a dim green glow
+    else if (y === wy + 1) col = mix(col, [24, 30, 26], 0.35);                         // its shadow
+    const px = [...col.map(Math.round), 255];
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) c[y * 2 + dy][x * 2 + dx] = px;
+  }
+  return c;
+}
+
 const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
+for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
+Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,
+  112: mireplateFrom(197), 113: mireplateFrom(198), 114: mireplateFrom(199), 115: mireplateFrom(200), 116: drownedSeal });
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;

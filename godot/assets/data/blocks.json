@@ -3573,5 +3573,46 @@
   "falls": false,
   "axis": false,
   "drop": 85
+ },
+ {
+  "id": 86,
+  "name": "Drowned Seal",
+  "tex": [
+   116,
+   116,
+   116,
+   116
+  ],
+  "model": "cube",
+  "hard": -1,
+  "tool": null,
+  "tier": 0,
+  "drop": 0,
+  "solid": true,
+  "opaque": true,
+  "layer": 0,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 4,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "stone",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
  }
 ]

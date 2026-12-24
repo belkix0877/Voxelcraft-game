@@ -402,7 +402,7 @@ func _build_kbm(p: VBoxContainer) -> void:
 	_check(p, "invert_y", "Invert mouse Y")
 	_section(p, "Movement")
 	_check(p, "toggle_sprint", "Toggle sprint", "Press once to sprint instead of holding")
-	_check(p, "toggle_sneak", "Toggle sneak", "Press once to sneak instead of holding")
+	_check(p, "toggle_sneak", "Toggle crouch", "Press once to crouch instead of holding")
 	_section(p, "Keys")
 	for a in Settings.ACTIONS:
 		var action := String(a[0])

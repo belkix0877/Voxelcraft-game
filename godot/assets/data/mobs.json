@@ -302,5 +302,42 @@
     10
    ]
   ]
+ },
+ "warden": {
+  "w": 1.8,
+  "h": 4.0,
+  "hp": 420,
+  "speed": 2.0,
+  "hostile": true,
+  "dmg": 6,
+  "boss": true,
+  "name": "The Mire Warden",
+  "drops": [
+   [
+    "DROWNED_CORE",
+    1,
+    1
+   ],
+   [
+    "WARDEN_SCALE",
+    8,
+    8
+   ],
+   [
+    "DIAMOND",
+    2,
+    4
+   ]
+  ]
+ },
+ "lure": {
+  "w": 0.5,
+  "h": 0.5,
+  "hp": 1,
+  "speed": 2.1,
+  "hostile": true,
+  "dmg": 2,
+  "name": "Lantern Lure",
+  "drops": []
  }
 }

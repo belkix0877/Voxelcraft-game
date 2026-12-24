@@ -10,6 +10,11 @@ extends Node3D
 ## (light level, hurt flash, fire, fade).
 ##
 ## Model space: feet centre at the origin, facing +z (so rotation.y = yaw walks along (sin yaw, cos yaw)).
+##
+## Joints: a part may name another part as its "parent" (by tag, and the parent must come earlier in the list).
+## Its bone then hangs off the parent's bone, so a forearm follows the upper arm when the shoulder turns and only
+## needs its own bend at the elbow. Rest and pose are kept relative to the parent; models without parents are
+## built and posed exactly as before.
 
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
@@ -22,6 +27,9 @@ static var _shader: Shader
 static var shared_ambient := Color(0.33, 0.37, 0.45)
 static var shared_brightness := 0.5
 static var shared_version := 0
+## the player's body is built from "player_v2" (jointed arms and legs) when characters.json has it; false brings
+## back the one-piece limbs of v1 (kept in characters.json to compare against)
+static var use_player_v2 := true
 
 var model_name := ""
 var parts: Array = []
@@ -34,6 +42,7 @@ var half_w := 0.3                     # for lifting the body as it tips over
 var yaw_s := 0.0
 var walk := 0.0
 var phase := 0.0
+var _foot := 0             # how many feet have come down so far (they land where the legs are furthest apart)
 var t := 0.0
 var look := 0.0
 var look_p := 0.0
@@ -54,6 +63,11 @@ static func characters() -> Dictionary:
 	if _chars.is_empty():
 		_chars = Data.load_json("characters.json")
 	return _chars
+
+## a float the creature may or may not have (0 when it doesn't)
+static func _f(m, key: String) -> float:
+	var v = m.get(key)
+	return float(v) if v != null else 0.0
 
 static func has_model(name: String) -> bool:
 	return characters().get("geo", {}).has(name)
@@ -108,7 +122,9 @@ static func _model(name: String) -> Dictionary:
 				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
 		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
 		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
-			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0))})
+			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)),
+			"parent_tag": String(p.get("parent", "")), "parent": -1})
+	_resolve_parents(parts, name)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -123,10 +139,66 @@ static func _model(name: String) -> Dictionary:
 	_cache[name] = m
 	return m
 
+## fills in each part's "parent" index from its "parent_tag": a parent must be an earlier part, or it's ignored
+## (with a warning) and the part stays loose
+static func _resolve_parents(parts: Array, name := "") -> void:
+	for i in parts.size():
+		var pt: String = parts[i].get("parent_tag", "")
+		if pt == "":
+			continue
+		var found := -1
+		for j in i:
+			if String(parts[j].tag) == pt:
+				found = j
+				break
+		if found < 0:
+			push_warning("model %s: part %s names parent %s, which isn't an earlier part; left loose" % [name, parts[i].tag, pt])
+		parts[i].parent = found
+
+## where a part's bone sits relative to its parent's bone (or the model, for a loose part)
+func rest_origin(i: int) -> Vector3:
+	var pi: int = parts[i].get("parent", -1)
+	return parts[i].pivot - (parts[pi].pivot if pi >= 0 else Vector3.ZERO)
+
+## the bone that holds things: the forearm when the model has one, else the arm
+func hand_bone() -> int:
+	var f := part_index("foreR")
+	return f if f >= 0 else part_index("armR")
+
+## how far the hand bone's pivot is from the shoulder: a held item placed by numbers measured from the shoulder
+## (as item_in_hand and TP_GUN_BASE are) takes this off when it hangs from the forearm; zero for a one-piece arm
+func hand_offset() -> Vector3:
+	var h := hand_bone()
+	var a := part_index("armR")
+	if h < 0 or a < 0 or h == a:
+		return Vector3.ZERO
+	return parts[h].pivot - parts[a].pivot
+
+## a node that rides on the hand: items put on it are placed by numbers measured from the shoulder, along a straight
+## arm (item_in_hand, TP_GUN_BASE), and it takes the elbow's distance off itself, so they fit either kind of arm
+func add_hand() -> Node3D:
+	var at := BoneAttachment3D.new()
+	skel.add_child(at)
+	at.bone_idx = maxi(hand_bone(), 0)
+	var hand := Node3D.new()
+	hand.position = -hand_offset()
+	at.add_child(hand)
+	return hand
+
+## how the hand is turned, in the model's space
+func hand_turn() -> Quaternion:
+	return skel.get_bone_global_pose(maxi(hand_bone(), 0)).basis.get_rotation_quaternion()
+
+## the characters.json model a body of this name is built from
+static func source_model(name: String) -> String:
+	if name == "player" and use_player_v2 and has_model("player_v2"):
+		return "player_v2"
+	return name
+
 func _init(name: String, hw := 0.3) -> void:
 	model_name = name
 	half_w = hw
-	var m := _model(name)
+	var m := _model(source_model(name))
 	parts = m.parts
 	if _tex == null:
 		_tex = load(SKIN_PATH)
@@ -135,7 +207,11 @@ func _init(name: String, hw := 0.3) -> void:
 	add_child(skel)
 	for i in parts.size():
 		skel.add_bone("p%d" % i)
-		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, parts[i].pivot))
+	for i in parts.size():
+		var pi: int = parts[i].get("parent", -1)
+		if pi >= 0:
+			skel.set_bone_parent(i, pi)
+		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, rest_origin(i)))
 	skel.reset_bone_poses()
 	mat = ShaderMaterial.new()
 	mat.shader = _shader
@@ -163,6 +239,14 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var bone_of := {}
 	for i in mm.parts.size():
 		bone_of[String(mm.parts[i].tag)] = i
+	# jointed limbs (the v2 player): armour made for a one-piece limb goes with the part it covers: boots on the
+	# shin, a piece that ends just past the joint (the chestplate's sleeve) whole on the upper part, and one across
+	# the joint (leggings over the knee) cut in two there
+	var lower_of := {}
+	for i in mm.parts.size():
+		var pi: int = mm.parts[i].get("parent", -1)
+		if pi >= 0:
+			lower_of[pi] = i
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -173,37 +257,57 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 		var id := int(ids[slot])
 		if id <= 0:
 			continue
-		var mat := int(Items.info(id).get("armor", {}).get("mat", 0))
+		var mat := mini(int(Items.info(id).get("armor", {}).get("mat", 0)), (chars.armor as Array).size() - 1)
 		for piece in chars.armor[mat][slot]:
 			var tag := String(piece.tag)
 			if not bone_of.has(tag):
 				continue
 			var bi: int = bone_of[tag]
 			var pivot: Vector3 = mm.parts[bi].pivot
+			var lower: int = lower_of.get(bi, -1)
+			var joint_y: float = (mm.parts[lower].pivot.y - pivot.y) if lower >= 0 else -INF
 			var g: Dictionary = piece.geo
 			var pos: Array = g.pos
 			var uv: Array = g.uv
 			var nv := pos.size() / 3
-			var base := verts.size()
-			for i in nv:
-				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
-				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
-				bones.append_array([bi, 0, 0, 0])
-				weights.append_array([1.0, 0.0, 0.0, 0.0])
-				normals.append(Vector3.UP)
+			# the piece as quads in its limb's space, each with its outward normal (from the whole box's centre)
+			var pts: Array[Vector3] = []
+			var tex: Array[Vector2] = []
 			var centre := Vector3.ZERO
-			for i in nv: centre += verts[base + i]
+			var lo := INF
+			var hi := -INF
+			for i in nv:
+				var p := Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2]))
+				pts.append(p)
+				tex.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+				centre += p
+				lo = minf(lo, p.y)
+				hi = maxf(hi, p.y)
 			centre /= float(nv)
+			var spans := lower >= 0 and lo < joint_y - ARMOR_JOINT_SLACK and hi > joint_y + ARMOR_JOINT_SLACK
 			for f in nv / 4:
-				var v := base + f * 4
-				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
+				var q4: Array[Vector3] = [pts[f * 4], pts[f * 4 + 1], pts[f * 4 + 2], pts[f * 4 + 3]]
+				var t4: Array[Vector2] = [tex[f * 4], tex[f * 4 + 1], tex[f * 4 + 2], tex[f * 4 + 3]]
+				var d := (q4[0] + q4[1] + q4[2] + q4[3]) * 0.25 - centre
 				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
-				for k in 4: normals[v + k] = n
-				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
-				if cr.dot(n) > 0.0:
-					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
-				else:
-					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+				if not spans:
+					var b4: Array[int] = []
+					for k in 4: b4.append(armor_bone(bi, lower, joint_y, q4[k].y))
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, b4)
+					continue
+				# a piece across the joint (leggings over a knee) is cut in two there, like the limb: the top half on the
+				# upper part, the bottom half on the lower part, reaching ARMOR_TUCK up inside the top and a hair thinner
+				if n.y > 0.5:
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, q4, t4, n, [bi, bi, bi, bi])
+					continue
+				if n.y < -0.5:
+					_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(q4, centre), t4, n, [lower, lower, lower, lower])
+					continue
+				# the top half's front and sides run a little past the joint, over the corner a bent knee pushes out
+				var up := _armor_cut(q4, t4, joint_y - (0.0 if n.z < -0.5 else ARMOR_LIP), INF)
+				var dn := _armor_cut(q4, t4, -INF, joint_y + ARMOR_TUCK)
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, up[0], up[1], n, [bi, bi, bi, bi])
+				_armor_quad(verts, normals, uvs, bones, weights, idx, pivot, _armor_inset(dn[0], centre), dn[1], n, [lower, lower, lower, lower])
 	if verts.is_empty():
 		return null
 	var arr := []
@@ -217,6 +321,78 @@ static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
+
+var _air := 0.0                         # the player: eased 0 on the ground .. 1 in the air
+var _offs: Array[Vector3] = []          # each part's shift this frame, so a child doesn't take its parent's twice
+
+## a part's bone position for a shift `off` (in the model's space): a child sits at its rest place under its
+## parent, plus only the part of its shift that its parent doesn't already carry
+func pose_origin(i: int, off: Vector3) -> Vector3:
+	var pi: int = parts[i].get("parent", -1)
+	if pi < 0:
+		return parts[i].pivot + off
+	var poff: Vector3 = _offs[pi] if pi < _offs.size() else Vector3.ZERO
+	return rest_origin(i) + off - poff
+
+## the bone an armour corner `y` (from its limb's pivot) rides on: the lower part of a jointed limb when the corner is
+## clearly past the joint, else the limb's own bone
+const ARMOR_JOINT_SLACK := 0.05
+const ARMOR_TUCK := 0.03                # the bottom half of cut armour reaches this far up inside the top half
+const ARMOR_INSET := 0.004              # and is this much thinner, so the two never fight over a pixel
+const ARMOR_LIP := 0.03                 # the top half's front and sides reach this far past the joint
+
+## one armour quad, in its limb's space, into the mesh arrays: placed at the limb's pivot, wound to face `n`
+static func _armor_quad(verts: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array, bones: PackedInt32Array,
+		weights: PackedFloat32Array, idx: PackedInt32Array, pivot: Vector3, q4: Array, t4: Array, n: Vector3, b4: Array) -> void:
+	var v := verts.size()
+	for k in 4:
+		verts.append(pivot + q4[k])
+		uvs.append(t4[k])
+		bones.append_array([int(b4[k]), 0, 0, 0])
+		weights.append_array([1.0, 0.0, 0.0, 0.0])
+		normals.append(n)
+	var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+	if cr.dot(n) > 0.0:
+		idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+	else:
+		idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+
+## a side quad kept between heights y0 and y1: corners outside move to the edge, their texture slid with them
+static func _armor_cut(q4: Array, t4: Array, y0: float, y1: float) -> Array:
+	var out_q: Array[Vector3] = []
+	var out_t: Array[Vector2] = []
+	for k in 4:
+		var p: Vector3 = q4[k]
+		var y := clampf(p.y, y0, y1)
+		if y == p.y:
+			out_q.append(p)
+			out_t.append(t4[k])
+			continue
+		# its partner straight above or below it on the same quad
+		var m := k
+		for j in 4:
+			var c: Vector3 = q4[j]
+			if j != k and absf(c.x - p.x) < 1e-5 and absf(c.z - p.z) < 1e-5:
+				m = j
+				break
+		var o: Vector3 = q4[m]
+		var t := 0.0 if m == k or absf(o.y - p.y) < 1e-6 else (y - p.y) / (o.y - p.y)
+		out_q.append(Vector3(p.x, y, p.z))
+		out_t.append((t4[k] as Vector2).lerp(t4[m], t))
+	return [out_q, out_t]
+
+## the quad pulled in toward the piece's centre line by ARMOR_INSET
+static func _armor_inset(q4: Array, centre: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Vector3 in q4:
+		out.append(Vector3(p.x - signf(p.x - centre.x) * ARMOR_INSET, p.y, p.z - signf(p.z - centre.z) * ARMOR_INSET))
+	return out
+static func armor_bone(bi: int, lower: int, joint_y: float, y: float) -> int:
+	return lower if lower >= 0 and y < joint_y - ARMOR_JOINT_SLACK else bi
+
+const FLASH := 0.22
+var _flash := 0.0
+var _hurt_was := 0.0
 
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
@@ -242,6 +418,10 @@ func animate(m, dt: float) -> void:
 		phase += dt * rate
 	else:
 		phase = lerpf(phase, roundf(phase / PI) * PI, minf(1.0, dt * 6.0))   # settle the legs together
+	var foot := floori(phase / PI - 0.5)
+	if foot > _foot and walk > 0.35 and m.has_method("footfall"):
+		m.footfall()             # a sound exactly when the foot comes down
+	_foot = foot
 	# glances: random looks about, grazing heads for sheep and cows
 	look_t -= dt
 	if look_t <= 0.0:
@@ -289,6 +469,12 @@ func animate(m, dt: float) -> void:
 		var lw: float = m.get("lower")
 		basis = basis * Basis(Vector3.RIGHT, -rr * 0.42 + lw * 0.06)
 		lift += sin(rr * 0.42) * 1.0
+	if kind == "warden" and dead <= 0.0:
+		# the Mire Warden leans forward as it swims (its head stays up: it floats 2.7 blocks deep), and rocks a little
+		# as it wades; hanging over your platform it leans further in
+		var swm: float = _f(m, "swim")
+		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
+		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -296,10 +482,17 @@ func animate(m, dt: float) -> void:
 		lift += half_w * sin(tip * PI * 0.5)
 	transform = Transform3D(basis, Vector3(0, lift, 0))
 
+	if kind == "player":
+		# off the ground for more than a moment: the knees tuck (eased, so a step down doesn't twitch them)
+		var og = m.get("on_ground")
+		_air += ((0.0 if (og == null or bool(og)) else 1.0) - _air) * minf(1.0, dt * 6.0)
 	var sheared: bool = m.sheared
 	var attack: float = m.attack_anim
 	var draw: float = m.draw
+	if _offs.size() != parts.size():
+		_offs.resize(parts.size())
 	for i in parts.size():
+		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
 		var tag: String = p.tag
@@ -321,13 +514,24 @@ func animate(m, dt: float) -> void:
 			"legL", "legR":
 				# two-legged models (villagers, the player's body) stride like the web version's poseModel
 				q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 1.05)
+				if kind == "warden":
+					# a heavy, shorter stride; slow kicks while it swims
+					var swl: float = _f(m, "swim")
+					var kick := sin(t * 3.2 + (0.0 if tag == "legL" else PI)) * 0.45
+					q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 0.7 * (1.0 - swl) + kick * swl)
 			"body":
 				off.y = breathe
 			"torso":
 				off.y = breathe * 0.6
 
 			"head":
-				if kind == "thornback":
+				if kind == "warden":
+					# it follows you slowly; it bows its head as the lantern gathers light for the pulse, and looks up
+					# before a lunge (raise)
+					var cst := clampf(_f(m, "cast"), 0.0, 1.0)
+					var rse := clampf(_f(m, "raise"), 0.0, 1.0)
+					q = Quaternion(Vector3.UP, look * 0.55) * Quaternion(Vector3.RIGHT, look_p * 0.35 + cst * 0.3 - rse * 0.25 + sin(t * 0.9) * 0.03)
+				elif kind == "thornback":
 					# head down for a gore or a charge, up as it rears; it follows you only a little
 					var lw2: float = m.get("lower")
 					var rr2: float = m.get("raise")
@@ -341,7 +545,22 @@ func animate(m, dt: float) -> void:
 			"armL", "armR":
 				var right := tag == "armR"
 				var side := -1.0 if right else 1.0
-				if kind == "tyrant":
+				if kind == "warden":
+					# long arms that drag: the right one is drawn back or raised for the swipe, the sweep and the lunge
+					# (raise), then swings through (attack_anim); hanging over your platform (stun) both reach forward.
+					# Swimming, they pull in long slow strokes.
+					var rse2 := clampf(_f(m, "raise"), 0.0, 1.0)
+					var stn2 := clampf(_f(m, "stun"), 0.0, 1.0)
+					var swa: float = _f(m, "swim")
+					# no stroke while it hangs over your platform: both arms reach forward together
+					var stroke := sin(t * 2.4 + (0.0 if right else PI)) * 0.9 * swa * (1.0 - stn2)
+					var hang := sin(t * 1.2 + (0.0 if right else 1.4)) * 0.05
+					q = Quaternion(Vector3.RIGHT, -sw * side * 0.5 * (1.0 - swa) + hang - stroke - stn2 * 1.25) * Quaternion(Vector3.BACK, side * (0.12 + swa * 0.25))
+					if right:
+						# from a raised arm the blow comes down; from a lowered one (breaking your wall) it thrusts forward
+						var through := sin(attack * PI) * (1.6 * rse2 - 1.1 * (1.0 - rse2))
+						q = Quaternion(Vector3.RIGHT, -rse2 * 2.3 + through) * q
+				elif kind == "tyrant":
 					# arms sway; raised overhead while casting (fireballs, calling imps)
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
 					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
@@ -390,6 +609,29 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.BACK, swish) * Quaternion(Vector3.RIGHT, -0.12 - walk * 0.15)
 				else:
 					q = Quaternion(Vector3.UP, swish * 1.4) * Quaternion(Vector3.RIGHT, -0.1 + sin(t * 1.3) * 0.08)
+			"lantern":
+				# the Mire Warden's lantern swings on its chain, turns a little with its head, and lifts forward while
+				# it gathers light for the pulse (cast) so you can see it coming
+				var cst2 := clampf(_f(m, "cast"), 0.0, 1.0)
+				q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, sin(t * 1.7) * 0.22 * (1.0 - cst2) - cst2 * 0.7) \
+					* Quaternion(Vector3.BACK, sin(t * 1.3 + 0.6) * 0.15)
+			"foreL", "foreR":
+				# the player's elbows (v2): a little bent standing, more as the arms swing, well bent to hold something
+				# forward; the arm straightens into a blow and lies straight along a raised gun or drawn bow
+				var right_e := tag == "foreR"
+				var bend := 0.12 + walk * 0.22 + sin(t * 1.7 + 1.0) * 0.02
+				if right_e and m.get("holding") == true:
+					bend = 0.42 + walk * 0.08
+				if right_e:
+					bend *= 1.0 - sin(attack * PI) * 0.85
+				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
+				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
+				q = Quaternion(Vector3.RIGHT, -bend)
+			"shinL", "shinR":
+				# the player's knees (v2): each bends as its leg swings forward (lifting the foot), stays nearly
+				# straight while it carries you, and both tuck up in the air
+				var lift_k := maxf(0.0, -cos(phase)) if tag == "shinL" else maxf(0.0, cos(phase))
+				q = Quaternion(Vector3.RIGHT, walk * (0.08 + 0.85 * lift_k) + _air * 0.45)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
@@ -413,7 +655,8 @@ func animate(m, dt: float) -> void:
 				off.z += sin(tilt) * 0.86
 				if tag == "head":
 					q = q * Quaternion(Vector3.RIGHT, sl * 0.55)
-		skel.set_bone_pose_position(i, pivot + off)
+		_offs[i] = off
+		skel.set_bone_pose_position(i, pose_origin(i, off))
 		skel.set_bone_pose_rotation(i, q)
 
 	# material: light level, hurt flash, fire, death fade
@@ -421,8 +664,19 @@ func animate(m, dt: float) -> void:
 	blk_s += (float(m.blk) - blk_s) * minf(1.0, dt * 4.0)
 	_param(&"sky_light", sky_s)
 	_param(&"block_light", blk_s)
+	if kind == "warden":
+		# its own lantern lights it, and flares with the pulse; both go out as it dies
+		var alive := maxf(0.0, 1.0 - dead)
+		_param(&"block_light", maxf(blk_s, (0.5 + 0.2 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive))
+		_param(&"green_glow", (0.9 + 1.4 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive)
 	var hurt: float = m.hurt
-	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else clampf(hurt / 0.12, 0.0, 1.0), 0.02)
+	# a blow flashes red and fades within FLASH seconds; the next one only once that has mostly faded, so quick hits
+	# (a repeater, fire) flicker instead of painting the creature solid red
+	_flash = maxf(0.0, _flash - dt / FLASH)
+	if hurt > _hurt_was + 0.001 and _flash < 0.25:
+		_flash = 0.55 if m.get("max_hp") != null and float(m.max_hp) >= 150.0 else 1.0
+	_hurt_was = hurt
+	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else _flash * _flash, 0.02)
 	_param(&"burn", float(m.burn), 0.02)
 	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
 	if _shared_seen != shared_version:

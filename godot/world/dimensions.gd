@@ -280,6 +280,9 @@ func use_item(ix: Interaction, s: Dictionary) -> bool:
 	if id == int(Data.item_ids.get("BRAMBLE_HORN", 204)) and main.get("progression") != null:
 		main.progression.use_horn(ix)
 		return true
+	if id == WaterGear.lantern_id() and main.get("water_gear") != null:
+		main.water_gear.use_lantern()
+		return true
 	return false
 
 ## the Ember Effigy calls up the Cinder Tyrant, but only in the Emberdeep
@@ -308,14 +311,17 @@ func use_effigy(ix: Interaction) -> Mob:
 				spots.append(Vector2i(floori(p.position.x) + ox, floori(p.position.z) + oz))
 	spots.sort_custom(func(u: Vector2i, v: Vector2i) -> bool:
 		return ahead.distance_squared_to(Vector2(u) + Vector2(0.5, 0.5)) < ahead.distance_squared_to(Vector2(v) + Vector2(0.5, 0.5)))
+	# only a spot you can see from where you stand: he must never wake behind a wall of rock (refused, the effigy is kept)
 	for c in spots:
 		var y := tyrant_room(main.world, c.x, floori(p.position.y), c.y)
-		if y >= 0:
-			at = Vector3(c.x + 0.5, y, c.y + 0.5)
+		if y < 0:
+			continue
+		at = Vector3(c.x + 0.5, y, c.y + 0.5)
+		if clear_line(main.world, p.eye_position(), at + Vector3(0, 1.7, 0)):
 			found = true
 			break
 	if not found:
-		Events.emit_event("toast", {"text": "There's no room for the Cinder Tyrant here", "kind": "warn"})
+		Events.emit_event("toast", {"text": "There's no open room for the Cinder Tyrant here. Try a wider spot.", "kind": "warn"})
 		return null
 	_burst(at + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.1), 40, 3.0)
 	var boss := spawn_boss("tyrant", at)
@@ -323,6 +329,15 @@ func use_effigy(ix: Interaction) -> Mob:
 		ix.inv.slots[ix.selected] = null
 		ix.inv.changed()
 	return boss
+
+## nothing solid on the straight line between two points
+static func clear_line(w: VoxelWorld, a: Vector3, b: Vector3) -> bool:
+	var n := ceili(a.distance_to(b) / 0.1)
+	for i in n + 1:
+		var q := a.lerp(b, float(i) / maxi(n, 1))
+		if Blocks.solid[w.get_block(floori(q.x), floori(q.y), floori(q.z))] == 1:
+			return false
+	return true
 
 ## the floor y of a free 3×3 space, 4 blocks high, over solid ground, within a few blocks of y0; -1 if none
 static func tyrant_room(w: VoxelWorld, x: int, y0: int, z: int) -> int:

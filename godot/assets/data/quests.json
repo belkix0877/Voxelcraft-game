@@ -908,7 +908,7 @@
   {
    "id": "below",
    "title": "Below",
-   "text": "Old Barrows lie under rings of stone. What sleeps at the bottom?",
+   "text": "Old Barrows lie under rings of stone, and something worse under the marsh. What sleeps at the bottom?",
    "icon": "LANTERN",
    "quests": [
     {
@@ -933,7 +933,8 @@
        "item": "BREAD",
        "count": 3
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_crypts",
@@ -955,7 +956,8 @@
        "item": "IRON",
        "count": 4
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_knight",
@@ -976,7 +978,8 @@
        "item": "GOLD",
        "count": 6
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_vault",
@@ -998,9 +1001,122 @@
        "item": "DIAMOND",
        "count": 2
       }
+     ],
+     "gen": 2
+    },
+    {
+     "id": "bl_horn",
+     "title": "A Horn of Bramble",
+     "text": "Something bigger roams the open country. Four bones, a string and a leather make a horn it can't ignore.",
+     "icon": "BRAMBLE_HORN",
+     "requires": [
+      "bl_knight"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BRAMBLE_HORN",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "STEAK",
+       "count": 6
+      }
      ]
+    },
+    {
+     "id": "bl_thornback",
+     "title": "The Thornback",
+     "text": "Blow the horn on open ground. When it paws the earth, stand before something solid, then step aside.",
+     "icon": "BOAR_TUSK",
+     "requires": [
+      "bl_horn"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "thornback"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "bl_hollow",
+     "title": "The Drowned Hollow",
+     "text": "Your map circles a marsh of dead trees round a dark pool, with a broken ring of stones beside it. Go down, and swim the way in.",
+     "icon": "LANTERN",
+     "requires": [
+      "bl_thornback"
+     ],
+     "tasks": [
+      {
+       "kind": "barrow",
+       "where": "hollow",
+       "label": "The Drowned Hollow"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COBBLE",
+       "count": 32
+      }
+     ],
+     "gen": 3
+    },
+    {
+     "id": "bl_warden",
+     "title": "The Mire Warden",
+     "text": "It lets the water in as it weakens. Build to stay dry: its light only burns what's wet.",
+     "icon": "WARDEN_SCALE",
+     "requires": [
+      "bl_hollow"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "warden"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 3
+      }
+     ],
+     "gen": 3
+    },
+    {
+     "id": "bl_lantern",
+     "title": "Its Light, Yours",
+     "text": "Set the Drowned Core in iron and glass. Now the pulse is yours.",
+     "icon": "WARDEN_LANTERN",
+     "requires": [
+      "bl_warden"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "WARDEN_LANTERN",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 8
+      }
+     ],
+     "gen": 3
     }
-   ]
+   ],
+   "old_text": "Something big roams the open country. It might answer a horn."
   },
   {
    "id": "odds_ends",

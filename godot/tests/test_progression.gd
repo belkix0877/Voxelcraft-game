@@ -6,6 +6,10 @@ const R := 34
 
 class FakeMain extends Node:
 	var world: VoxelWorld
+	var hollows = null
+
+class FakeHollows:
+	var down := {}
 
 var tree: SceneTree
 var world: VoxelWorld
@@ -120,6 +124,58 @@ func test_once_per_world_with_toasts() -> String:
 	Events.emit_event("mob_killed", {"type": "zombie", "pos": Vector3.ZERO, "by_player": true})
 	if Progression.progress().has("zombie"): return "a zombie counted as a boss"
 	return ""
+
+## the rumour leads to the nearest Hollow you haven't cleared; with none to find, on to the Emberdeep
+func test_thornback_points_on() -> String:
+	var gen0 := world.gen.gen_version
+	world.gen.gen_version = 3
+	var hl: Hollows = world.gen.structures.hollows
+	var first := hl.nearest(c.x, c.z, Progression.HINT_RANGE)
+	var heard := []
+	var fn := func(d: Dictionary) -> void: heard.append(d)
+	Events.on("barrow_rumour", fn)
+	fake.hollows = FakeHollows.new()
+	var bad := ""
+	pr.hollow_hint(world, Vector3(c))
+	if heard.size() != 1 or int(heard[0].rx) != int(first.rx) or int(heard[0].rz) != int(first.rz): bad = "the first rumour: %s" % [heard]
+	fake.hollows.down[HollowManager.key_of(first)] = true
+	heard.clear()
+	if bad == "" and pr.hollow_hint(world, Vector3(c)) and int(heard[0].rx) == int(first.rx) and int(heard[0].rz) == int(first.rz): bad = "sent back to a Hollow already beaten"
+	# an older world has none: the next step is named instead
+	world.gen.gen_version = 2
+	Game.world_info.erase("progress")
+	toasts.clear()
+	heard.clear()
+	Events.emit_event("mob_killed", {"type": "thornback", "pos": Vector3(c), "by_player": true})
+	if bad == "" and (not heard.is_empty() or not toasts.any(func(t): return t.contains("Emberdeep"))): bad = "an old world gives no next step: %s" % [toasts]
+	pr.clear()
+	Events.off("barrow_rumour", fn)
+	fake.hollows = null
+	world.gen.gen_version = gen0
+	return bad
+
+## the Wyrm's fall names what's still about; the last of them to fall, whichever it is, ends the story
+func test_the_last_word() -> String:
+	var v0 := world.gen_version
+	var bad := ""
+	for gen in [1, 3]:
+		world.gen_version = gen
+		Game.world_info.erase("progress")
+		Game.world_info["bosses"] = {"knight": true, "thornback": true} if gen == 3 else {"thornback": true}
+		toasts.clear()
+		Events.emit_event("mob_killed", {"type": "wyrm", "pos": Vector3(c), "by_player": true})
+		var next := "Mire Warden" if gen == 3 else "Cinder Tyrant"
+		if not toasts.any(func(t): return t.contains(next)): bad = "gen %d: the Wyrm fell and %s" % [gen, toasts]
+		if toasts.any(func(t): return t.contains("yours now")): bad = "gen %d: ended too early" % gen
+		Game.world_info.bosses["warden"] = gen == 3
+		toasts.clear()
+		Events.emit_event("mob_killed", {"type": "tyrant", "pos": Vector3(c), "by_player": true})
+		if not toasts.any(func(t): return t.contains("yours now")): bad = "gen %d: no last word: %s" % [gen, toasts]
+		pr.clear()
+	world.gen_version = v0
+	Game.world_info.erase("bosses")
+	Game.world_info.erase("progress")
+	return bad
 
 func test_zz_cleanup() -> String:
 	world.shutdown()

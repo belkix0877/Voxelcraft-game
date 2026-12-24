@@ -103,13 +103,13 @@ func tick(dt: float, c: Ctx) -> void:
 			elif not summoned and hp < max_hp * 0.5:
 				summoned = true
 				_mode("summon")
-				manager.sfx("roar", body.pos, 0.8)
+				manager.tell("roar", body.pos, 0.8)
 			elif dist < CLEAVE_RANGE - 0.4 and cleave_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 2.5:
 				_mode("cleave_up")
-				manager.sfx("metal", body.pos + Vector3(0, 2.2, 0), 0.6)
+				manager.tell("metal", body.pos + Vector3(0, 2.2, 0), 0.6)
 			elif dist > RUSH_MIN and dist < 16.0 and rush_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
 				_mode("guard")
-				manager.sfx("metal", body.pos + Vector3(0, 1.2, 0), 0.7)
+				manager.tell("metal", body.pos + Vector3(0, 1.2, 0), 0.7)
 			elif dist > 1.6:
 				move = _walk_dir(c, to, dt) * speed
 				walking = true
@@ -129,7 +129,7 @@ func tick(dt: float, c: Ctx) -> void:
 			if mode_t >= GUARD_T:
 				rush_dir = Vector2(sin(yaw), cos(yaw))
 				_mode("rush")
-				manager.sfx("roar", body.pos, 0.5)
+				manager.tell("roar", body.pos, 0.5)
 		"rush":
 			move = rush_dir * RUSH_SPEED
 			walking = true

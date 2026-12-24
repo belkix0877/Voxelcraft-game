@@ -223,6 +223,23 @@ func set_water_quality(quality: String, compat := false) -> void:
 	m.set_shader_parameter("reflect_mode", mode)
 	set_sky_colors(_sky_top, _sky_horizon)
 
+const MURK_FADE := 12.0     # blocks over which a Hollow's murky water turns clear again (water_common.gdshaderinc)
+
+## water inside this circle (centre x, centre z, radius; radius 0 = none) is a Drowned Hollow's: brown-green and thick
+func set_murk(zone: Vector3) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
+
+## light running through a Hollow's water from the Warden's lantern: x, z, how far it has got, strength (0 = none)
+func set_water_glow(g: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("pulse", g)
+
+## a wave crossing a Hollow's water: direction x and z, how far along it the crest is, its height (0 = none)
+func set_swell(w: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("swell", w)
+
 ## the sky's top and horizon colours this frame (main._update_sky, after a dimension's own sky), for the
 ## reflective water; kept while the water is classic, so switching later starts with the right sky
 func set_sky_colors(top: Color, horizon: Color) -> void:
@@ -384,6 +401,36 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 				_mark_urgent(n)
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id})
 	return true
+
+## sets many cells to one plain block at once: each chunk around them is redrawn once, and nothing is announced (no
+## "block_changed", so no simulation wakes up). For big set pieces like Tide. Returns how many cells were set.
+func fill(cells: Array[Vector3i], id: int) -> int:
+	var touched := {}
+	var n := 0
+	for p in cells:
+		if p.y < 0 or p.y >= CH:
+			continue
+		var key := Vector2i(p.x >> 4, p.z >> 4)
+		var c: Chunk = touched.get(key)
+		if c == null:
+			c = chunks.get(key)
+			if c == null or c.stage != Chunk.Stage.READY:
+				continue
+			touched[key] = c
+		c.set_block(p.x & 15, p.y, p.z & 15, id)
+		c.meta[(p.x & 15) + (p.z & 15) * CS + p.y * Blocks.AREA] = 0
+		n += 1
+	for key: Vector2i in touched:
+		var c: Chunk = touched[key]
+		c.modified = true
+		c.save_dirty = true
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var b: Chunk = chunks.get(key + Vector2i(dx, dz))
+				if b != null and b.stage == Chunk.Stage.READY and not (b.dirty and b.urgent):
+					b.dirty = true
+					_mark_urgent(b)
+	return n
 
 ## voxel ray (Amanatides & Woo): first targetable block within max_dist, or {} if none
 ## liquids are skipped unless want_liquid (buckets); portals are never hit

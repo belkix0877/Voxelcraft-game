@@ -493,7 +493,8 @@ func toast(d: Dictionary) -> Control:
 	if text == "":
 		return null
 	# a toast with a key replaces the one before it with that key (screenshots: one line with a count, not a stack)
-	var key := String(d.get("key", ""))
+	# (and the same words again replace themselves: holding use on the mill filled the corner with one tip)
+	var key := String(d.get("key", text))
 	if key != "":
 		for c in toasts.get_children():
 			if String(c.get_meta("key", "")) == key:
@@ -636,7 +637,7 @@ class _SaveIcon extends Control:
 ## the main controls, left of centre, as the keys (or pad buttons) actually bound to them
 const CONTROLS_ROWS := [
 	"{move} Move  {look} Look",
-	"{jump} Jump  {sneak} Sneak  {sprint} Sprint",
+	"{jump} Jump  {sneak} Crouch  {sprint} Sprint",
 	"{attack} Break / attack  {use} Place / use",
 	"{inventory} Inventory and crafting",
 	"{map} Map  {journal} Journal  {pause} Menu",

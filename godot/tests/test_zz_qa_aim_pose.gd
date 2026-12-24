@@ -19,7 +19,7 @@ func _id(k: String) -> int:
 func _arm_dir(view: PlayerView) -> Vector3:
 	var body: MobModel = view._body
 	for i in body.parts.size():
-		if String(body.parts[i].tag) == "armR":
+		if i == body.hand_bone():
 			var b: Basis = body.skel.global_transform.basis * body.skel.get_bone_global_pose(i).basis
 			return (b * Vector3.DOWN).normalized()
 	return Vector3.ZERO

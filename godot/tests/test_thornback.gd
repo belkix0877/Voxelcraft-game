@@ -226,7 +226,11 @@ func test_horn() -> String:
 	player.position = _at(0, 0)
 	player.yaw = 0.0
 	player.pitch = 0.0
-	if pr.use_horn(ix) != null: return "it came before the Knight fell"
+	var gen := world.gen_version
+	world.gen_version = 2
+	var early := pr.use_horn(ix)
+	world.gen_version = gen
+	if early != null: return "it came before the Knight fell"
 	if ix.inv.slots[0] == null: return "a failed call used the horn up"
 	fake.dims.beaten = {"knight": true}
 	fake.dims.dim = "ember"
@@ -239,6 +243,13 @@ func test_horn() -> String:
 	if ix.inv.slots[0] != null: return "the horn wasn't used up"
 	ix.inv.slots[0] = Items.mk_stack(204, 1)
 	if pr.use_horn(ix) != null: return "a second one came while the first is alive"
+	# a world from before the Barrows has no Knight: the horn alone calls it
+	_reset()
+	fake.dims.beaten = {}
+	world.gen_version = 1
+	var old := pr.use_horn(ix)
+	world.gen_version = gen
+	if old == null: return "in a world without Barrows nothing can ever call it"
 	return ""
 
 func test_meadow_blooms_when_it_falls() -> String:
@@ -295,6 +306,65 @@ func test_rams_a_pillar_you_stand_on() -> String:
 		if world.get_block(px, y, pz) != Blocks.AIR:
 			left += 1
 	if left == 3: return "the pillar is still whole"
+	return ""
+
+## one block up is no refuge: on real ground everything is a step (it used to hop 0.87 of a block, and stand there)
+func test_climbs_a_step() -> String:
+	_reset()
+	for z in range(c.z - R, c.z + R + 1):
+		for x in range(c.x + 2, c.x + R + 1):
+			world.set_block(x, c.y + 1, z, Blocks.STONE)
+	var tb = _boss(_at(-4, 0))
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 99.0
+	player.position = _at(9, 0) + Vector3(0, 1, 0)
+	if not _run(6.0, func(): return tb.body.pos.x > c.x + 4.0 and tb.body.pos.y > c.y + 1.9): return "it never got up one block (at %s)" % (tb.body.pos - Vector3(c))
+	return ""
+
+## knocked or charged into a deep pool, it swims up and climbs out after you (it used to lie on the bottom)
+func test_swims_out_of_a_pool() -> String:
+	_reset()
+	for z in range(c.z - 3, c.z + 4):
+		for x in range(c.x - 1, c.x + 6):
+			for y in range(c.y - 3, c.y + 1): world.set_block(x, y, z, Blocks.WATER)
+			world.set_block(x, c.y - 4, z, Blocks.STONE)
+	var tb = _boss(_at(2, 0) + Vector3(0, -4, 0))
+	tb.stamp_cd = 99.0
+	tb.charge_cd = 99.0
+	player.position = _at(-6, 0)
+	if not _run(8.0, func(): return tb.body.pos.x < c.x - 1.0 and tb.body.pos.y > c.y + 0.9): return "still in the pool after 8 s (at %s)" % (tb.body.pos - Vector3(c))
+	return ""
+
+## out of its reach, on a tall hard pole or floating in deep water, it goes off and gets its breath; face it and it's back
+func test_hiding_doesnt_pay() -> String:
+	for where in ["pole", "pool"]:
+		_reset()
+		if where == "pole":
+			for y in range(c.y + 1, c.y + 8): world.set_block(c.x + 4, y, c.z, int(Data.block_ids.IRON_BLOCK))
+			player.position = _at(4, 0) + Vector3(0, 7, 0)
+		else:
+			for z in range(c.z - 4, c.z + 5):
+				for x in range(c.x + 2, c.x + R + 1):
+					world.set_block(x, c.y, z, Blocks.WATER)
+					world.set_block(x, c.y - 1, z, Blocks.WATER)
+					world.set_block(x, c.y - 2, z, Blocks.STONE)
+			player.position = _at(8, 0) + Vector3(0, -1.4, 0)
+		var tb = _boss(_at(-4, 0))
+		tb.stamp_cd = 99.0
+		tb.hp = 200.0
+		if not _run(14.0, func(): return tb.mode == "rest"): return "%s: it never gave up (mode %s, away %.1f)" % [where, tb.mode, tb.away]
+		if not hurts.is_empty(): return "%s: it hurt you out of its reach: %s" % [where, hurts[0].cause]
+		if toasts.filter(func(t): return t.contains("breath")).size() != 1: return "%s: toasts %s" % [where, toasts]
+		var hp0: float = tb.hp
+		_run(5.0)
+		if tb.hp < hp0 + 15.0: return "%s: it healed %.1f in 5 s" % [where, tb.hp - hp0]
+		if world.get_block(floori(tb.body.pos.x), floori(tb.body.pos.y), floori(tb.body.pos.z)) == Blocks.WATER: return "it rests in the water"
+		if tb.body.pos.y < c.y + 0.9: return "%s: it left the platform" % where
+		player.position = _at(-1, 6)
+		if not _run(2.0, func(): return tb.mode != "rest"): return "%s: it went on resting with you in front of it" % where
+		hp0 = tb.hp
+		_run(1.0)
+		if tb.hp > hp0: return "%s: it heals while it fights" % where
 	return ""
 
 func test_thornhide_data() -> String:

@@ -1,9 +1,17 @@
 // The water's body, shared by water.gdshader and water_ssr.gdshader (which defines WATER_SSR first).
 // Translucent, rippling surface normal; 9b adds reflections, off by default (reflect_mode 0 = the original water).
+#define WATER_SWELL
+// a Drowned Hollow's water (world.set_murk): centre x, centre z, radius, fading out over 12 blocks; radius 0 = none
+uniform vec3 murk = vec3(0.0);
+// the Mire Warden's wave: direction x and z, where along it the crest is, its height
+uniform vec4 swell = vec4(0.0);
+// light running out through a Hollow's water from its lantern: x, z, how far it has got, strength
+uniform vec4 pulse = vec4(0.0);
 #include "res://world/terrain_common.gdshaderinc"
 
 uniform vec3 deep_color : source_color = vec3(0.12, 0.30, 0.62);
 uniform float opacity = 0.78;
+const vec3 MURK_COLOR = vec3(0.120, 0.150, 0.050);
 // 9b water quality (world.set_water_quality): 0 classic, the original look; 1 reflective, the sky's colours
 // (by time of day, rain and dimension) with a Fresnel falloff; 2 mirror, also what's on screen (hills, trees,
 // mobs), traced through the depth buffer: only in water_ssr.gdshader, which only Forward+ uses
@@ -91,12 +99,26 @@ void fragment() {
 	if (abs(NORMAL.y) > 0.5 || (reflect_mode > 0 && top)) NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	// deep_color is used as a linear value on Vulkan (an unset default isn't converted): sRGB on OpenGL
 	ALBEDO = mix(t.rgb, light_curve(deep_color), 0.35);
+	float mk = murk.z > 0.0 ? 1.0 - smoothstep(murk.z, murk.z + 12.0, distance(p, murk.xy)) : 0.0;
+	// slow swells show in it, since it mirrors little
+	ALBEDO = mix(ALBEDO, light_curve(MURK_COLOR) * (0.7 + 0.6 * dot(t.rgb, vec3(0.333)) + 4.0 * (g.x + g.y)), mk * 0.92);
+	float body = mix(opacity, 0.93, mk);
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	ALPHA = clamp(opacity + fres * 0.2, 0.0, 1.0);
+	ALPHA = clamp(body + fres * 0.2, 0.0, 1.0);
 	ROUGHNESS = 0.08;
 	METALLIC = 0.0;
-	SPECULAR = 0.6;
+	// the engine mirrors the sky in it, so only where the water sees the sky: in caves and flooded halls it shone bright blue
+	SPECULAR = 0.6 * clamp(sky_exposure(), 0.0, 1.0) * (1.0 - 0.7 * mk);
 	EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * 0.8);
+	if (mk > 0.0) {
+		// foam along the wave's crest
+		float wd = dot(p, swell.xy) - swell.z;
+		float foam = swell.w * exp(-wd * wd * 1.6) * (0.6 + 6.0 * abs(g.x));
+		// the pulse: brightest at its running edge, a glow behind it
+		float pd = distance(p, pulse.xy);
+		float lit = pulse.w * (1.0 - smoothstep(pulse.z - 1.5, pulse.z, pd)) * (0.45 + 0.55 * exp(-pow((pulse.z - pd) * 0.35, 2.0)) + 1.2 * (g.x + g.y));
+		EMISSION += (vec3(0.42, 0.46, 0.34) * foam + vec3(0.42, 0.74, 0.30) * max(lit, 0.0)) * mk;
+	}
 	if (reflect_mode > 0 && top) {
 		vec3 r = reflect(-VIEW, NORMAL);
 		// the sky only where the water sees it (not in caves or under a roof)
@@ -109,16 +131,17 @@ void fragment() {
 #endif
 		// Schlick's Fresnel for water: about 2% straight down, nearly a mirror at a grazing angle
 		float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+		f *= 1.0 - 0.6 * mk;
 		ALBEDO *= 1.0 - f;
 		EMISSION = EMISSION * (1.0 - f) + light_curve(refl) * f;
-		ALPHA = clamp(opacity + f * (1.0 - opacity), 0.0, 1.0);
+		ALPHA = clamp(body + f * (1.0 - body), 0.0, 1.0);
 	}
 }
 
 // the sun and moon light (and glint on) water only where it sees the sky, like the terrain around it: without
 // this, water in caves and under trees shone in full sun whenever shadows were off
 void light() {
-	float gate = smoothstep(0.55, 0.95, lightv.x);
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
 	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
 	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light(vec3(0.0, 1.0, 0.0)) * 0.8 : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);
 	vec3 h = normalize(LIGHT + VIEW);

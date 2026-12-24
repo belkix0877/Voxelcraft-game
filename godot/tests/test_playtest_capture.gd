@@ -12,6 +12,14 @@ func test_off_in_normal_builds() -> String:
 		return "main.gd no longer gates the capture on the playtest feature"
 	return ""
 
+## "boss test" worlds: every name in the kit is a real item (main.gd hands it out in playtest builds only)
+func test_boss_kit() -> String:
+	for n in ["Iron Helmet", "Iron Chestplate", "Iron Leggings", "Iron Boots", "Iron Sword", "Iron Pickaxe"]:
+		if PlaytestCapture._named(n) <= 0: return "no item called %s" % n
+	if not FileAccess.get_file_as_string("res://main.gd").contains("elif PlaytestCapture.enabled():\n\t\t\tPlaytestCapture.boss_kit(self)"):
+		return "main.gd hands out the kit outside playtest builds"
+	return ""
+
 func test_names_and_sizes() -> String:
 	var f := PlaytestCapture.session_folder("My: World/1", 0)
 	if not f.begins_with("user://playtest_shots/1970-01-01_"): return "folder %s" % f
@@ -22,3 +30,26 @@ func test_names_and_sizes() -> String:
 	if PlaytestCapture.saved_size(1280, 720) != Vector2i(1280, 720): return "1280x720 was resized"
 	if PlaytestCapture.saved_size(3200, 1800) != Vector2i(1600, 900): return "3200x1800 -> %s" % PlaytestCapture.saved_size(3200, 1800)
 	return ""
+
+## 50 pictures make two contact sheets (48 on the first), each small enough to send
+func test_contact_sheets() -> String:
+	var cap := PlaytestCapture.new()
+	cap.folder = "user://test_sheets"
+	DirAccess.make_dir_recursive_absolute(cap.folder)
+	for i in 50:
+		var img := Image.create(1280, 720, false, Image.FORMAT_RGB8)
+		img.fill(Color.from_hsv(i / 50.0, 0.6, 0.7))
+		cap._add_tile(img, i + 1, "19:0%d" % (i % 10))
+	cap._save_sheet()
+	cap.free()
+	var err := ""
+	var one := Image.load_from_file("user://test_sheets/sheet_01.jpg")
+	var two := Image.load_from_file("user://test_sheets/sheet_02.jpg")
+	if one == null or two == null: err = "sheets missing"
+	elif one.get_size() != Vector2i(1920, 810): err = "sheet is %s" % one.get_size()
+	elif two.get_pixel(120, 80).get_luminance() < 0.2: err = "picture 49 isn't on the second sheet"
+	elif two.get_pixel(600, 80).get_luminance() > 0.1: err = "a tile where there's no picture"
+	elif FileAccess.get_file_as_bytes("user://test_sheets/sheet_01.jpg").size() > 1500000: err = "too big to send"
+	for f in ["sheet_01.jpg", "sheet_02.jpg"]: DirAccess.remove_absolute("user://test_sheets/" + f)
+	DirAccess.remove_absolute("user://test_sheets")
+	return err

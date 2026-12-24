@@ -13,14 +13,26 @@ extends Node
 const SOUND_DIR := "res://assets/sounds/"
 const POOL_2D := 12
 const POOL_3D := 24
+## creatures' footsteps have their own voices, so a herd can't cut off a hiss, a roar or a gunshot. When they're
+## all busy a new step is simply not heard; harmless creatures may use only some, so what hunts you stays audible
+const POOL_STEPS := 10
+const CALM_STEPS := 4
+## the warnings before a blow ("tell") have theirs too, play a little louder, and hush steps and idle calls
+const POOL_TELLS := 6
+const TELL_GAIN := 1.3
+const HUSH_RANGE := 24.0
+const HUSH_MAX_MS := 900
 
 var takes := {}          # recording name -> [AudioStream]
 var last_take := {}
 var map := {}
 var players_2d: Array[AudioStreamPlayer] = []
 var players_3d: Array[AudioStreamPlayer3D] = []
+var step_players: Array[AudioStreamPlayer3D] = []
+var tell_players: Array[AudioStreamPlayer3D] = []
+var _hush_until := 0            # ms: a warning is playing near you
 var next_2d := 0
-var next_3d := 0
+var _started := {}              # 3D player -> when it last started (ms), to give up the oldest when all are busy
 # ambience
 const LOOPS := ["wind", "cave", "rain", "lava", "stream"]
 var _amb := {}                  # name -> AudioStreamPlayer
@@ -46,6 +58,11 @@ func _ready() -> void:
 		var p := AudioStreamPlayer3D.new(); p.bus = "SFX"; p.unit_size = 6.0; p.max_distance = 40.0
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(p); players_3d.append(p)
+	for i in POOL_STEPS + POOL_TELLS:
+		var foot := i < POOL_STEPS
+		var p := AudioStreamPlayer3D.new(); p.bus = "SFX"; p.unit_size = 4.0 if foot else 7.0; p.max_distance = 24.0 if foot else 48.0
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		add_child(p); (step_players if foot else tell_players).append(p)
 	Events.on("sfx", func(d): play(d.get("name", ""), d))
 	Events.on("audio_ambient", func(d): _amb_state = d; _amb_seen = 0.0)
 	_setup_ambience()
@@ -186,10 +203,47 @@ func has_sound(name: String) -> bool:
 	var rec := recording_for(name, {})
 	return not rec.is_empty() and takes.has(rec[0])
 
+## a free voice for a creature's footstep ("foe" or "calm"), or null: then it isn't heard
+func step_voice(who: String) -> AudioStreamPlayer3D:
+	var from := 0 if who == "foe" else POOL_STEPS - CALM_STEPS
+	for i in range(from, POOL_STEPS):
+		if not step_players[i].playing:
+			return step_players[i]
+	return null
+
+## a voice that's done, or else the one that has played longest
+func _free_or_oldest(pool: Array[AudioStreamPlayer3D]) -> AudioStreamPlayer3D:
+	var best := pool[0]
+	for p in pool:
+		if not p.playing:
+			best = p
+			break
+		if int(_started.get(p, 0)) < int(_started.get(best, 0)):
+			best = p
+	_started[best] = Time.get_ticks_msec()
+	return best
+
+func hushed() -> bool:
+	return Time.get_ticks_msec() < _hush_until
+
+func _hush(at: Vector3, st: AudioStream) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(at) < HUSH_RANGE:
+		_hush_until = maxi(_hush_until, Time.get_ticks_msec() + mini(HUSH_MAX_MS, int(st.get_length() * 1000.0)))
+
 func play(name: String, d := {}) -> void:
 	var rec := recording_for(name, d)
 	if rec.is_empty() or not takes.has(rec[0]):
 		return
+	if (d.has("foot") or d.has("call")) and hushed():
+		return
+	var own: AudioStreamPlayer3D = null
+	if d.has("foot"):
+		own = step_voice(String(d.foot))
+		if own == null:
+			return
+	elif d.has("tell"):
+		own = _free_or_oldest(tell_players)
 	var list: Array = takes[rec[0]]
 	var i := randi() % list.size()
 	if list.size() > 1 and i == last_take.get(rec[0], -1):
@@ -198,7 +252,10 @@ func play(name: String, d := {}) -> void:
 	var pitch: float = rec[1] * d.get("pitch", 1.0) * randf_range(0.93, 1.07)
 	var vol_db := linear_to_db(max(rec[2] * d.get("vol", 1.0), 0.0001))
 	if d.has("pos"):
-		var p := players_3d[next_3d]; next_3d = (next_3d + 1) % POOL_3D
+		var p := own if own != null else _free_or_oldest(players_3d)
+		if d.has("tell"):
+			vol_db += linear_to_db(TELL_GAIN)
+			_hush(d.pos, list[i])
 		p.stream = list[i]; p.pitch_scale = pitch; p.volume_db = vol_db; p.global_position = d.pos; p.play()
 	else:
 		var p := players_2d[next_2d]; next_2d = (next_2d + 1) % POOL_2D

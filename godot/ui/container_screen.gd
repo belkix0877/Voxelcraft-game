@@ -77,6 +77,7 @@ var book_entries: Array = []           # {id, count, recipes: Array}
 var book_views: Array = []
 var book_search: LineEdit
 var book_check: CheckBox
+var free_recipes := false      # creative at a table or bench: the book lists everything and hands it over
 var book_status: Label
 var book_scroll: ScrollContainer
 
@@ -120,6 +121,7 @@ func _exit_tree() -> void:
 # ── opening and closing ──
 ## builds the window for a container and shows its contents
 func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
+	free_recipes = creative and kind != "inventory"
 	logic.open(kind, inv, creative and kind == "inventory", data)
 	is_open = true
 	_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.ZERO
@@ -624,6 +626,7 @@ func _build_book() -> void:
 		W.click()
 		craftable_only = on
 		refresh_book())
+	book_check.visible = not free_recipes
 	v.add_child(book_check)
 	var inset := W.panel("InsetPanel")
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -685,6 +688,8 @@ func _entry_recipe(e: Dictionary) -> Dictionary:
 	return e.recipes[0]
 
 func entry_craftable(e: Dictionary) -> bool:
+	if free_recipes:
+		return true
 	for r in e.recipes:
 		if Crafting.can_craft(r, logic.inv, logic.w):
 			return true
@@ -708,6 +713,13 @@ func refresh_book() -> void:
 
 ## fill the grid from the book (all = as many sets as the inventory has)
 func use_book_entry(e: Dictionary, all := false) -> String:
+	if free_recipes:
+		var id := int(e.id)
+		logic.cursor = Items.mk_stack(id, Items.max_stack(id) if all else mini(int(e.count), Items.max_stack(id)))
+		book_status.text = "%s: free in creative." % Data.name_of(id)
+		book_status.remove_theme_color_override("font_color")
+		logic.inv.changed()
+		return ""
 	var r := _entry_recipe(e)
 	var err := logic.fill_recipe(r, all)
 	if err == "":

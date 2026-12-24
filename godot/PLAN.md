@@ -575,7 +575,34 @@ items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts 
 shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
 that session): run the full suite first; see 7d below.
 
-**Newest (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
+**Newest (2026-12-22, evening):** the player's 1.0.10 notes are in and round one is fixed (CHANGELOG 1.1.0, "Fixed from
+the 1.0.10 play test"); the big one was BarrowManager/Traps/PlaytestCapture never being freed with their world
+(tests/test_zz_world_leftovers.gd: anything _start_world adds must be in _close_world's list). **1.1.0 PLAYTEST** build
+from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, neither app was started on a real machine).
+The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
+the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
+Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The fifth **1.1.0 PLAYTEST** build
+(Voxelcraft-1.1.0-playtest5-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
+boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
+gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). It also has two
+boss fixes (the Effigy only wakes the Tyrant in plain sight; the Wyrm's spoils never fall into the void) and the Tyrant's 4-block slam. Waiting on the player's play test and Mike's
+speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
+After 1.1.0: follow docs/design/ROADMAP-AFTER-1.1.md stage by stage (the player's order, Dec 23, no deadline): the quality pass (art, moves,
+sound) first, then Mossling burrow trips and named rivals, faster loading, polish, plan check, benchmark, his play test. The v2 player model (bending elbows and knees) has the player's yes: it is
+complete on claude/duet-player-v2 (9a7cc62, John's and Alex's halves; 423 tests passed) and waits for Mike's old/new sheets.
+The player's word (Dec 23): it stays OUT of 1.1.0 and is merged only after that release.
+Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
+1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
+CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
+5 s freeze was macOS's Fn panel. Tests: tools/run_tests.sh <godot> (3 parts, under 3 minutes).
+
+**GitHub releases (the player's rules, through John, 2026-12-22):** attach the real Windows and Mac release zips (never the playtest ones);
+tag vX.Y.Z; title "Voxelcraft X.Y.Z"; a full release, not Pre-release; a few lines on what's new. No screenshots or playtest
+guide. 1.0.9 and 1.0.10 are skipped: the next one is the build the player signs off. Publishing or editing a release still
+needs their own OK in Alex's session.
+
+**Earlier (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
 the player for Windows and Mac. The Windows .exe was not started here (Wine is broken in the container; its packed
 data was). Waiting on their play test; GitHub releases only with their own OK. On this branch since, for **1.1.0**
 (CHANGELOG has the list; full suite 361 passed): the death echo and Second Wind, the first boss-chain step, third

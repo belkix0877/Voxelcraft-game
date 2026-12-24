@@ -1,110 +1,63 @@
-VOXELCRAFT 1.0.10 PLAY TEST: WHAT TO TRY
-========================================
+VOXELCRAFT 1.1.0 PLAY TEST: WHAT TO TRY
+=======================================
 
-About 45 minutes (do it in any order, or over a few sessions). Play normally first if you like; this list is the extra things we can't
-check ourselves. The game takes a screenshot every 10 seconds, so you don't need to take notes on
-where you were: just a line per section on what worked and what felt off.
+About an hour, in any order; section 1 is the new boss. Play normally first if you like. The game takes a screenshot every 10 seconds, so
+a line per section on what worked and what felt off is plenty.
 
-BEFORE YOU START
-- Make a NEW world (the dungeons only appear in new worlds). Survival, seed 4242.
-- Handy keys: F3 shows your position and frame times, M opens the map, J the journal, F5 changes
-  the view, F1 hides the interface, F2 takes your own screenshot.
-- In Creative, F toggles flying and the inventory (E) has every item.
+Your 1.0.10 worlds work in this build. Copy a world first if you care about it: this is still a test build.
+Handy keys: F3 position and frame times, M map, J journal, F5 view, F1 hide the interface.
+Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its own panel and the game freezes.
 
-1. BARROWS (dungeons), about 10 minutes, Survival
-   How to get there: in seed 4242 the nearest one is about 115 blocks south-west of where you start,
-   at x -95, z 66 (watch the position on F3). Look for a ring of mossy stones with a lantern on a
-   pillar and a spiral stair going down.
-   Try:
-   - Could you spot the entrance from a distance?
-   - Go down both floors. Open the chests. Step into a guard room: the guards wake when you walk in.
-   - Leave a guard room halfway through a fight, walk off, come back: the guards should still be
-     there, and still hurt.
-   - Find the shrine (a circle of lanterns): it heals you once per visit.
-   - The third floor is the Barrow Knight's arena: see 2.
-   Good looks like: each room feels different, the second floor looks darker and pays better, and
-   you never get stuck or lost on the way out.
+1. THE MIRE WARDEN (new), about 15 minutes, Survival
+   Shortcut: create a NEW world, Survival, Normal, named   boss test   with seed   2
+   You start with full iron, a sword, a bow, food and three stacks of cobblestone, and a pin on the map marks the place,
+   about 70 blocks from where you start. (In a normal new world you find it later: the Thornback's fall points the way.)
+   - Dead trees round a dark pool. The stair down is in the ring of broken stones beside it.
+   - At the bottom, drop into the water, swim the tunnel and climb the ladder. Go to the middle of the hall.
+   - It floods the hall three times. Build up with your cobblestone: standing dry, its light can't hurt you.
+   - When it reaches for your platform, step aside, then hit it while it hangs there.
+   - Beat it, then climb back up and look at the marsh and its pool. Craft the Warden's Lantern (4 iron, 2 glass, the Core).
+   Say: fair, too easy, too hard? Did you always know why you got hurt? Could you see enough under water?
 
-2. THE BARROW KNIGHT (the Barrow's third floor), Survival, about 10 minutes
-   The second floor's stair room leads down to an arena with four pillars. Bring iron gear or better, food and a bow if you have one.
-   - Step in: the door seals and the Knight wakes. Watch for its raised, glowing blade (step back) and for it
-     crouching behind its shield (stand in front of a pillar and step aside as it charges: a charge into a
-     pillar stuns it). Hiding behind a pillar shouldn't work: it walks round instead of charging.
-   - At half health two archers climb out. Walk out and back in: the fight should start over.
-   - Beat it: the glowing wall at the far end crumbles and the vault opens. The journal (J) has a "Below" chapter.
-   Good looks like: each move is readable the first time you see it, the stun feels earned, and the vault is
-   worth the fight. Too easy, too hard or unfair? Say which move.
+2. THE BARROW KNIGHT AGAIN, about 10 minutes, Survival
+   Last time this fight was broken if you had opened another world before: a fresh Knight kept replacing the hurt one.
+   - Open any world, go back to the title, then open your Barrow world. That's what used to break it.
+   - Eat, and wear full iron if you can. Seed 4242's Barrow is at x -95, z 66.
+   - "The doors seal behind you" should show once, and his health should only go down.
+   Say: fair now, too easy, or too hard? In which gear?
 
-3. TRAPS (inside the Barrows)
-   - Trap halls have pressure plates. Step on one and step off fast: a dart wall facing it fires 3 darts.
-   - Cracked floor tiles give way a moment after you stand on them, over a pit with a slime and a ladder.
-     Try walking slowly, then sprinting across.
-   - Break a pressure plate and place it at home: it should work in your own builds too.
-   Good looks like: you can spot a trap if you look, the first one hurts but doesn't kill you, and you
-   can always climb out.
+3. YOUR DEATH ECHO, about 5 minutes, Survival
+   - Let a monster kill you while you carry something you like. A ghost of you waits where you fell.
+   - Go back and beat it: everything returns, plus an Echo Shard.
+   Say: is it a good fight, or just annoying? Is it easy enough to find?
 
-4. VILLAGER RUMOURS
-   - Find a village and right-click a villager. The trade screen tells you which way an old barrow lies
-     and roughly how far ("past the birch woods to the north-east, a fair walk"). It's often a farther
-     barrow than the first one near your start.
-   - Open the map (M): a faint circle with a "?" marks where to search. Follow the hint.
-   Good looks like: the hint is right, and it makes you want to go and look.
+4. THE THORNBACK, about 10 minutes, Survival
+   Shortcut: your "boss test" world also starts with a Bramble Horn that works at once. (Normally: 4 bones, a string and a
+   leather, after the Barrow Knight. The journal tells you so now.)
+   - Use the horn in open country, away from the pool.
+   - It lowers its head before it gores, and paws the ground before it charges: step aside.
+   - It climbs steps and swims now, and if you hide in deep water or up on a pole it goes off to rest. Try it once.
+   - Beat it, and make Thornhide armour from its tusks. Then let a few monsters hit you.
+   Say: which move felt unfair? Are Thornhide's thorns too strong?
 
-5. THE MOSSLING (a companion you can befriend), Survival
-   Where: a small, shy, moss-backed creature that turns up now and then at dawn and dusk in forests,
-   birch woods and plains. It's rare, so give it a few dawns.
-   Try:
-   - Run at it: it backs away. Hit it: it burrows away and is gone.
-   - Crouch (C) while holding food: it comes over to sniff. Right-click to feed it. "Trust" shows over its
-     head; its favourite food counts double (a little pink puff when you hold it). At 100 it's yours and
-     you can name it.
-   - Empty hand + right-click: follow or stay. Walk at it in a 1-wide tunnel: it should get out of the way.
-   - Crouch + empty hand + right-click on yours: its card, to rename it and see how your bond stands.
-   - Let it fight with you: it bites monsters that hit you or that you hit. Your own hits never hurt it.
-     If it loses, it rests and comes back by your bed the next morning.
-   - Walk through a portal with it close by: it should come along.
-   Good looks like: befriending takes a few tries but not forever, it never blocks you, it doesn't get
-   stuck behind you, and you'd miss it if it was gone.
+5. SMALLER THINGS, about 5 minutes
+   - Inventory (E): the 3D you. Put armour on, drag to turn it.
+   - Map (M): add a pin and click its picture and its colour dot. Is each picture clear at a glance?
+   - F5: walk around with a gun in third person.
+   - Mine a log and some stone by hand: do the cracks look like cracks? Dig straight down: any black line?
+   - Hit a monster fast: a quick red flash each time, not solid red.
+   - Creative, gunsmith bench, recipe book: everything is listed, and a click gives it to you.
+   - Settings, Graphics: switch Anti-aliasing to MSAA 4x. The first time, a card says "Applying graphics..." while your graphics
+     card gets ready. On Windows this used to freeze for 5 seconds without a word. About how long does it take?
 
-6. GUNS, Creative is quickest
-   Take the sidearm (with a scope on it), the Scattergun and the Repeater. Aim (right mouse), fire,
-   reload (R), then try each one in third person (F5).
-   Good looks like: no second "ghost" gun, casings and smoke come out of the gun you see, the sidearm's
-   scope is a small red-dot sight you look through (you still see the gun), the muzzle flash is a
-   bright star and not a yellow square, and a reload shows as a small bar above the ammo count.
-
-7. SMOOTHNESS (your main note from last time), DirectX at max settings
-   - Fly fast in one direction in Creative for a minute, then walk around a busy area.
-   - Walk and strafe while looking at a fence or the edge of a tree. On a 120 Hz or faster screen the world
-     used to tick along at 60 steps a second, and the gun seemed to shake against it. It should glide now.
-   - Watch for the hitch you used to get every so often while exploring (the autosave): it should be gone.
-   - If the frame rate drops hard, press F3 and look at the "Peaks" line (the worst frame and what caused
-     it), or just keep playing: every screenshot logs it.
-
-8. SUNRISE AND SUNSET
-   - Sleep in a bed to jump to morning, and stay out for one sunset.
-   - Look toward the sun and away from it. The sky near the horizon should glow warm toward the sun,
-     the clouds should catch the light, and the far land should fade into the glow, not a grey line.
-   - If you switch to OpenGL (Settings, Graphics), dusk shouldn't turn the land red, and shadows should
-     look as dark as on DirectX.
-
-9. THREE GRAPHICS CHECKS, High or Ultra, under a minute each (skip them if you're out of time)
-   For any "yes": the time of day, and a picture (F2, or the REC picture from that moment).
-   A. Shadow edges far off: on a sunny mid-morning, walk slowly toward a row of trees on open ground. Watch
-      the tree shadows 20 to 40 blocks ahead. Do they suddenly sharpen or jump at some distance?
-   B. Shadow crawl: stand still near a block wall in sunlight, then step sideways very slowly (hold Sneak).
-      Do the shadow edges on the ground shimmer or crawl like ants?
-   C. Mirror water (Windows, not OpenGL): Settings > Graphics > Water: Mirror. Stand at a pond with a tree on
-      the far side, look across at a low angle, then turn slowly so the pond slides to the screen edge. Do you
-      see the tree reflected? Any smears at the edge, or reflections of things that aren't there?
+6. FRAME RATE, on the Mac, 2 minutes
+   Mike measures the numbers, with your OK, so you only need your eyes: Quality Medium, Dynamic resolution off. Play a minute,
+   then set the frame rate cap to 30 with V-Sync on and play another. Which one feels smoother?
 
 KNOWN ISSUES (no need to report)
-- The Mossling's later bond levels take time: the pouch and fetching after about 30 minutes together, daily
-  finds and trap growls after about 100 minutes, so you may not see bond 3 in one session.
-- With shadows off, a gunshot doesn't light up the ground around you.
-- On OpenGL with High shadows, faces that the sun only grazes can miss their shadow.
-- Nights on the Low preset look a little brighter than on Medium.
+- Medium is still under 30 FPS in some views on the 2019 Mac. That's what section 6 is for.
+- Under thick trees it's dark and the leaves look noisy.
 
 WHAT TO SEND
-Zip the session folder from playtest_shots (see PLAYTEST-SCREENSHOTS.txt for where it is), or pick the
-pictures that show something odd, plus a line or two for each numbered section above.
+The contact sheets (sheet_01.jpg, ...) and shots.log from the session folder in playtest_shots, plus your lines for each
+section. PLAYTEST-SCREENSHOTS.txt says where the folder is.

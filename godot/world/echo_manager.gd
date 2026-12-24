@@ -147,6 +147,9 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
 	var barrows = main.get("barrows")
 	if barrows != null:
 		p = barrows.echo_spot(p)   # not inside the Barrow Knight's sealed arena
+	var hollows = main.get("hollows")
+	if hollows != null:
+		p = hollows.echo_spot(p)   # nor in the Mire Warden's flooded hall
 	var at := stand_spot(main.world, p)
 	var style := style_for(notes())
 	var rec := stats_for(slots, armor, style)

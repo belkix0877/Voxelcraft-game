@@ -63,6 +63,15 @@ func step(dt: float, gravity := 28.0, terminal := 40.0) -> void:
 func _move_axis(axis: int, d: float) -> void:
 	if d == 0.0:
 		return
+	# where it stood before: a block it's already inside (you built one into it) doesn't stop it rising or going
+	# sideways, or the far side of that block would throw it under the floor or through a wall. Falling still puts it on top
+	var ox0 := pos.x - half_w
+	var ox1 := pos.x + half_w
+	var oy0 := pos.y
+	var oy1 := pos.y + height
+	var oz0 := pos.z - half_w
+	var oz1 := pos.z + half_w
+	var free_inside := axis != 1 or d > 0.0
 	pos[axis] += d
 	# resolve against every solid block box the moved body overlaps (no allocations: this runs for
 	# every mob, drop and arrow on every tick)
@@ -103,6 +112,8 @@ func _move_axis(axis: int, d: float) -> void:
 					var db := Blocks.box_of(id, c.meta[col + y * Blocks.AREA])
 					bx0 = x + db[0]; by0 = y + db[1]; bz0 = z + db[2]; bx1 = x + db[3]; by1 = y + db[4]; bz1 = z + db[5]
 				if ax1 <= bx0 or ax0 >= bx1 or ay1 <= by0 or ay0 >= by1 or az1 <= bz0 or az0 >= bz1:
+					continue
+				if free_inside and ready and y >= 0 and ox1 > bx0 + EPS and ox0 < bx1 - EPS and oy1 > by0 + EPS and oy0 < by1 - EPS and oz1 > bz0 + EPS and oz0 < bz1 - EPS:
 					continue
 				hit = true
 				match axis:

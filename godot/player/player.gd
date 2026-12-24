@@ -32,6 +32,7 @@ var on_ground := false
 var hit_wall := false           # walked into something this tick (climbing ladders)
 var on_ladder := false
 var in_water := false
+var swim_boost := 1.0              # Mireplate (main.gd sets it when your armour changes)
 var head_in_water := false
 var flying := false
 var sneaking := false
@@ -194,7 +195,7 @@ func _perf__physics_process(dt: float) -> void:
 	if flying:
 		speed = pf("flySprintSpeed", 18.0) if want_sprint else pf("flySpeed", 10.5)
 	elif in_water:
-		speed = pf("lavaSpeed", 1.4) if world.get_block(floori(position.x), floori(position.y + 0.4), floori(position.z)) == Blocks.LAVA else pf("swimSpeed", 2.4)
+		speed = pf("lavaSpeed", 1.4) if world.get_block(floori(position.x), floori(position.y + 0.4), floori(position.z)) == Blocks.LAVA else pf("swimSpeed", 2.4) * swim_boost
 	elif sneaking:
 		speed = pf("sneakSpeed", 1.3)
 	elif sprinting:

@@ -84,16 +84,9 @@ func _dress() -> void:
 		_armor_mesh.material_override = model.mat
 		model.skel.add_child(_armor_mesh)
 		_armor_mesh.skeleton = NodePath("..")
-		_armor_mesh.skin = MobModel._model("player").skin
+		_armor_mesh.skin = model.mesh_instance.skin
 	_armor_mesh.mesh = MobModel.armor_mesh(model, armor_ids)
 	if _held == null:
-		var arm := 0
-		for i in model.parts.size():
-			if String(model.parts[i].tag) == "armR":
-				arm = i
-		var at := BoneAttachment3D.new()
-		model.skel.add_child(at)
-		at.bone_idx = arm
 		_held = MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
 		m.albedo_texture = load("res://assets/textures/atlas.png")
@@ -103,12 +96,9 @@ func _dress() -> void:
 		m.emission_enabled = true
 		m.emission = Color(0.25, 0.55, 0.65)
 		_held.material_override = m
-		at.add_child(_held)
+		model.add_hand().add_child(_held)
 	_held.mesh = ItemMesh.for_item(weapon) if weapon > 0 else null
-	if weapon > 0 and ItemMesh.is_flat(weapon):
-		_held.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -PI * 0.25) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -0.6, 0.12))
-	else:
-		_held.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
+	_held.transform = PlayerView.item_in_hand(weapon)
 	if _glow == null:
 		_glow = OmniLight3D.new()
 		_glow.light_color = Color(0.55, 0.9, 1.0)

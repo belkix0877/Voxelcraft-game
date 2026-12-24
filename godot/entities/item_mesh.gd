@@ -16,7 +16,7 @@ static func for_item(id: int) -> Mesh:
 	if not is_flat(id):
 		m = DropManager.block_mesh(id, 1.0)
 	else:
-		m = extruded(Data.icon_tile(id))
+		m = extruded(Data.icon_tile(id), _key(id))
 	_cache[id] = m
 	return m
 
@@ -29,6 +29,15 @@ static func is_flat(id: int) -> bool:
 		return true
 	return not (Blocks.model[id] == Blocks.M_CUBE or BOX_MODELS.has(String(Data.blocks[id].get("model", ""))))
 
+## items whose brightest pixels (a flame, a lantern's glass) shine in the dark, in the hand and on the ground
+const GLOWING := ["TORCH", "WARDEN_LANTERN", "DROWNED_CORE"]
+
+static func _key(id: int) -> String:
+	for k in GLOWING:
+		if int(Data.item_ids.get(k, Data.block_ids.get(k, -1))) == id:
+			return k
+	return ""
+
 static func _atlas() -> Image:
 	if _atlas_img == null:
 		var tex: Texture2D = load("res://assets/textures/atlas.png")
@@ -38,7 +47,7 @@ static func _atlas() -> Image:
 	return _atlas_img
 
 ## an atlas tile as a pixel-deep slab
-static func extruded(tile: int) -> Mesh:
+static func extruded(tile: int, glows := "") -> Mesh:
 	var img := _atlas()
 	var px0 := (tile % 16) * 64 + 16
 	var py0 := (tile / 16) * 64 + 16
@@ -60,25 +69,27 @@ static func extruded(tile: int) -> Mesh:
 				continue
 			# texture: the middle of this pixel (so neighbours never bleed in)
 			var uv := Vector2((px0 + x + 0.5) / a, (py0 + y + 0.5) / a)
+			var px := img.get_pixel(px0 + x, py0 + y)
+			var a_ := 0.0 if glows != "" and maxf(px.r, px.g) > 0.72 and px.s > 0.12 and (glows == "TORCH" or px.g > px.r) else 1.0
 			var x0 := x * s - 0.5
 			var x1 := x0 + s
 			var y1 := 1.0 - y * s
 			var y0 := y1 - s
-			_quad(st, [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)], uv, 1.0)   # front (+z)
-			_quad(st, [Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)], uv, 0.8)   # back
+			_quad(st, [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)], uv, 1.0, a_)   # front (+z)
+			_quad(st, [Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0)], uv, 0.8, a_)   # back
 			if x == 0 or solid[y * n + x - 1] == 0:
-				_quad(st, [Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0)], uv, 0.7)
+				_quad(st, [Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0)], uv, 0.7, a_)
 			if x == n - 1 or solid[y * n + x + 1] == 0:
-				_quad(st, [Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1)], uv, 0.7)
+				_quad(st, [Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1)], uv, 0.7, a_)
 			if y == 0 or solid[(y - 1) * n + x] == 0:
-				_quad(st, [Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0)], uv, 0.95)
+				_quad(st, [Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0)], uv, 0.95, a_)
 			if y == n - 1 or solid[(y + 1) * n + x] == 0:
-				_quad(st, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)], uv, 0.55)
+				_quad(st, [Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1)], uv, 0.55, a_)
 	return st.commit()
 
 ## a quad given counter-clockwise when seen from outside; drawn with Godot's clockwise front faces
-static func _quad(st: SurfaceTool, p: Array, uv: Vector2, shade: float) -> void:
-	var c := Color(shade, shade, shade)
+static func _quad(st: SurfaceTool, p: Array, uv: Vector2, shade: float, alpha := 1.0) -> void:
+	var c := Color(shade, shade, shade, alpha)
 	for k in [0, 2, 1, 0, 3, 2]:
 		st.set_color(c)
 		st.set_uv(uv)

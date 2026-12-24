@@ -63,6 +63,9 @@ var burn_t := 0.0
 var sheared := false
 var regrow := 0.0
 var sound_t := 0.0
+var voice_t := 0.0              # seconds until it may call out again as it strikes (no growl every second)
+var _feet := 0                  # feet that have come down (which of them sound: "creature_steps" in audio.json)
+var _fall_v := 0.0              # how fast it was falling, for the thump when it lands
 var size := 2                   # slimes: 2 big, 1 small
 var hop_t := 0.0
 var age := 0.0
@@ -190,6 +193,7 @@ func tick(dt: float, c: Ctx) -> void:
 		body.vel.z *= 0.9
 		_physics(dt, c, 0.0)
 		return
+	voice_t -= dt
 	ai_t -= dt; attack_cd -= dt; panic -= dt; angry -= dt; hold -= dt; memory -= dt
 	if sheared:
 		regrow -= dt
@@ -210,6 +214,7 @@ func tick(dt: float, c: Ctx) -> void:
 		sp = _avoid_hazards(c, sp)
 	if tick_prof: t0 = _lap("avoid hazards", t0)
 	_physics(dt, c, sp)
+	_landing()
 	if tick_prof: t0 = _lap("physics", t0)
 	_hazards(dt, c)
 	if tick_prof: t0 = _lap("hazards", t0)
@@ -332,10 +337,12 @@ func _chase(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if type == "spider" and on_ground and dist < 4.0 and dist > 1.5 and attack_cd <= 0.3 and randf() < dt * 2.0:
 		body.vel.y = 6.5
 		kb = Vector2(to.x, to.z) / dist * 5.0
+		manager.tell("spider_leap", body.pos)
 	var reach := 1.6 if type == "spider" else 1.4
 	if dist < reach + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.7 and attack_cd <= 0.0:
 		attack_cd = 1.0
 		attack_anim = 1.0
+		strike_sound()
 		manager.melee(self)
 
 func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
@@ -367,6 +374,7 @@ func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		draw = maxf(0.0, draw - dt * 3.0)
 		if dist < 17.0 and attack_cd <= 0.0 and sees:
 			draw_t = 0.55
+			manager.tell("bow_draw", body.pos + Vector3(0, head_y, 0))   # you hear the string before the arrow
 
 func _steer(dt: float) -> void:
 	var rate := 9.0 if chasing else (7.0 if state == State.FLEE else 4.5)
@@ -416,6 +424,7 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 			hop_t -= dt
 			if walking and hop_t <= 0.0:
 				body.vel.y = 6.0 + size * 0.6
+				call_out("hop", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35)
 				hop_t = (0.35 if chasing else 0.6) + randf() * 0.8
 		else:
 			sp = speed * 1.3 if walking else 0.0
@@ -524,8 +533,41 @@ func _sounds(dt: float, dist: float) -> void:
 	sound_t -= dt
 	if sound_t <= 0.0:
 		sound_t = 6.0 + randf() * 14.0
-		if dist < 32.0:
-			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7)
+		if dist < 32.0 and manager.may_call(type):
+			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7, {"call": true})
+
+# ── the sounds of moving and fighting ──
+## a foot comes down (MobModel calls this from its walk cycle, so the sound matches the picture)
+func footfall() -> void:
+	if dead <= 0.0 and manager != null and body.on_ground and hspeed > 0.3:
+		_feet += 1
+		manager.step_sound(self, 1.0, _feet)
+
+## coming down from a hop, a leap or a ledge
+const LAND_V := 5.0
+func _landing() -> void:
+	if body.on_ground:
+		if _fall_v < -LAND_V:
+			if not call_out("land", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35):
+				manager.step_sound(self, 1.6)
+		_fall_v = 0.0
+	else:
+		_fall_v = body.vel.y
+
+## plays "<type>_<move>" if there is such a sound (assets/data/audio.json); true if it did
+func call_out(move: String, vol := 1.0, pitch := 1.0) -> bool:
+	var n := type + "_" + move
+	if manager == null or not Audio.has_sound(n):
+		return false
+	manager.sfx(n, body.pos + Vector3(0, head_y * 0.6, 0), vol, {"pitch": pitch})
+	return true
+
+## a blow: always the swing, and now and then its voice
+const VOICE_EVERY := 2.5
+func strike_sound() -> void:
+	manager.sfx("throw", body.pos + Vector3(0, head_y, 0), 0.8, {"pitch": clampf(1.6 / maxf(body.height, 0.8), 0.6, 1.4)})
+	if voice_t <= 0.0 and call_out("attack"):
+		voice_t = VOICE_EVERY + randf() * 2.0
 
 # ── rendering ──
 func _process(dt: float) -> void:
@@ -540,6 +582,9 @@ func _perf__process(dt: float) -> void:
 	position = _prev.lerp(body.pos, minf(f, 1.0))
 	# far away creatures animate at a lower rate
 	_anim_dt += dt
+	if Game.state == Game.State.PAUSED:
+		_anim_dt = 0.0           # behind the pause menu they hold still, like the rest of the world
+		return
 	_anim_skip -= 1
 	if _anim_skip > 0:
 		return

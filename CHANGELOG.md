@@ -14,8 +14,30 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
     once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
     aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
-    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls.
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls. Hide where it can't reach
+    you, in deep water or on a tall hard pole, and it goes off to get its breath back.
   - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
+  - **The Drowned Hollow and the Mire Warden** (new worlds; designed and modelled by John, tested by Mike): dead trees
+    round a dark pool mark a stair down to a flooded way in, and a great pillared hall. The Warden floods it as it
+    weakens, three times, so you build to stay dry. Its lantern is your warning: it brightens before the pulse that
+    burns everything wet, and goes dark before it lets its drifting lights out. It lunges at your platform (step aside
+    and hit it while it hangs there), drags you under, sends a wave across the hall and knocks down towers. When the
+    Thornback falls, your journal and map point to the nearest one. Beat it and the marsh above turns to meadow, and
+    its brown water runs clear.
+  - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
+    monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
+    four you see far under water.
+  - Fixed (found and patched by Mike): the Ember Effigy could wake the Cinder Tyrant behind a wall of rock; now he only
+    wakes where you can see him, and otherwise you keep the effigy. The Void Wyrm's spoils fell into the void with you
+    if it died while you were falling; now they land where you last stood.
+  - The Cinder Tyrant's slam reaches 4 blocks, not 5: run as soon as he rises and you get clear, as the death tip says.
+  - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
+    "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
+    portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.
+  - The journal leads you down the whole chain (found by Mike): it names the Bramble Horn and the Thornback after the Knight, older
+    worlds list only the quests they can finish, a rumour never sends you back to a Hollow you've beaten, and the last boss
+    to fall gets a last word.
+  - Lamps, fireballs and the Warden's lantern now light up caves and halls, not only places under the sky.
   - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
   - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
     shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.
@@ -27,6 +49,24 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     the map's list to change it. The compass and minimap show the same pictures.
   - Fixed (by Mike): the scarf flickered in red stripes through the back of chestplates; now it hangs over them. The
     built-in benchmark (`--bench`) no longer waits its full 90 seconds at every stop.
+  - Fixed from the 1.0.10 play test:
+    - **The Barrow Knight, once you'd opened a second world:** leaving a world left its Barrows, traps and playtest
+      camera running, so the next world had two of each. Each woke a Knight and threw out the other's: a fresh one at
+      full health about twice a second. Now there's one, and "The doors seal behind you" shows once.
+    - Crouch also answers to Ctrl (Option on a Mac), and is called Crouch. A warning before the Knight's floor, and a
+      tip on the death screen after losing to a boss.
+    - A blow makes a creature flash red and fade instead of staying solid red.
+    - The outline round the block you look at is thin bars now: on a Mac one of its lines could run across the screen.
+    - Thin branching cracks instead of a black blob when you mine (by John).
+    - The gunsmith bench in creative lists every recipe and hands them over free.
+    - A repeated message replaces itself instead of stacking up.
+    - Less stutter the first time something is seen from further away: the loading screen prepares both versions of
+      each shader, with and without a light nearby.
+    - Dynamic resolution never drops below 720 rows, so a Retina screen no longer turns into pixels (by John).
+    - Water in caves no longer shines bright blue: it mirrored the sky even deep underground.
+    - Macs on OpenGL no longer offer MSAA, which never worked there. F3 shows drawing time on its own ("draw+wait").
+    - Playtest builds: contact sheets for sending, no pictures of the game menu, the right folder for each world, and
+      freezes and window switches noted in shots.log.
 - **1.0.10** (play-test build of 2026-12-22):
   - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
     spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,

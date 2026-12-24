@@ -12,8 +12,11 @@ extends Node
 ##                CRUST_RADIUS turns to basalt, ring by ring outward over a few seconds, with a hiss. You can walk
 ##                out over what was lava.
 ##   the Thornback (act 2) is called with a Bramble Horn (use_horn): in the Overworld, once the Barrow Knight has
-##                fallen, on open ground near you. When it falls the meadow around it bursts into bloom: flowers and
+##                fallen (worlds from before the Barrows have no Knight: there the horn is enough), on open ground near you. When it falls the meadow around it bursts into bloom: flowers and
 ##                tall grass spring up on the open grass within BLOOM_RADIUS, nearest first.
+##   and then     your journal and map point to the nearest Drowned Hollow (hollow_hint), in worlds that have them.
+##   the Mire Warden (act 3): when it falls the marsh over its hall turns back into meadow, from the pool outward: grass
+##                over the mud, flowers, and leaves on the dead trees (start_meadow).
 ##   once         world.json "progress" {type: true} marks a change already made (a boss beaten again changes
 ##                nothing more; Dimensions keeps its own "bosses" record for the boss bar and spawns).
 ##
@@ -29,10 +32,11 @@ const BLOOM_SHARE := 0.55       # of the open grass around it, how much gets a f
 
 const CHAIN := {
 	"knight": {"act": 1, "changes": "", "unlocks": "A Bramble Horn would call something bigger out of the wild now."},
-	"thornback": {"act": 2, "changes": "The meadow around you bursts into bloom.", "unlocks": ""},
+	"thornback": {"act": 2, "changes": "The meadow around you bursts into bloom.", "unlocks": ""},   # and hollow_hint()
+	"warden": {"act": 3, "changes": "Far above, the marsh is turning green.", "unlocks": "Its core still glows. Iron and glass would hold it."},
 	"tyrant": {"act": 4, "changes": "The lava sea around you crusts over.",
 		"unlocks": "Its heart is the core of a Rift Key: the way to the sky is open."},
-	"wyrm": {"act": 5, "changes": "", "unlocks": ""},
+	"wyrm": {"act": 5, "changes": "For the first time in an age, the wind between the islands is still.", "unlocks": ""},
 }
 
 var main: Node
@@ -73,9 +77,30 @@ func _on_mob_killed(d: Dictionary) -> void:
 		start_crust(main.world, pos)
 	elif type == "thornback":
 		start_bloom(main.world, pos)
-	for line in [String(step.changes), String(step.unlocks)]:
+		if not hollow_hint(main.world, pos) and not beaten("tyrant"):
+			Events.emit_event("toast", {"text": "The next one sleeps in the Emberdeep. An Ember Effigy would wake it there."})
+	elif type == "warden":
+		start_meadow(main.world, pos)
+	for line in [String(step.changes), String(step.unlocks), _what_is_left(type)]:
 		if line != "":
 			Events.emit_event("toast", {"text": line})
+
+## a boss beaten in this world (Dimensions' record also knows the ones from before the chain)
+func beaten(type: String) -> bool:
+	return done(type) or bool((Game.world_info.get("bosses", {}) as Dictionary).get(type, false))
+
+## the end of the chain: a last word when the last of them falls, whichever it is; and when the Wyrm falls, which looks
+## like the end, the name of the first one still about
+func _what_is_left(type: String) -> String:
+	var gen: int = main.world.gen_version if main != null and main.world != null else 1
+	for t in CHAIN:
+		if gen < int(FIRST_GEN.get(t, 1)) or beaten(t):
+			continue
+		return "But something old still stirs: %s." % String(MobManager.defs().get(t, {}).get("name", t)) if type == "wyrm" else ""
+	Events.emit_event("sfx", {"name": "chime", "pitch": 0.7})
+	return "Every old power has fallen. This world is yours now."
+
+const FIRST_GEN := {"knight": 2, "warden": 3}   # world generations without a boss's home don't count it
 
 ## the Tyrant's fall: lava open to the air around `at` turns to basalt, nearest first
 func start_crust(w: VoxelWorld, at: Vector3) -> int:
@@ -130,6 +155,75 @@ func start_bloom(w: VoxelWorld, at: Vector3) -> int:
 	_crust.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
 	return _crust.size()
 
+## the Warden's fall: the marsh over its hall turns green again, from the pool outward
+func start_meadow(w: VoxelWorld, at: Vector3) -> int:
+	_crust.clear()
+	_t = 0.0
+	if w.gen == null or w.gen.gen_version < 3 or w.gen.structures == null:
+		return 0
+	var h: Dictionary = w.gen.structures.hollows.nearest(at.x, at.z, Hollows.R + 8.0)
+	if h.is_empty():
+		return 0
+	var grass := int(Data.block_ids.get("GRASS", 1))
+	var plants := [int(Data.block_ids.get("RED_FLOWER", 31)), int(Data.block_ids.get("YELLOW_FLOWER", 32)),
+		int(Data.block_ids.get("BLUE_FLOWER", 33)), Blocks.TALL_GRASS, Blocks.TALL_GRASS, Blocks.TALL_GRASS]
+	var pool: Vector2i = h.pool
+	var m := Hollows.MARSH
+	for dz in range(-m, m + 1):
+		for dx in range(-m, m + 1):
+			var r := Vector2(dx, dz).length()
+			if r > m or r < 3.5:
+				continue
+			var x := pool.x + dx
+			var z := pool.y + dz
+			var y := w.gen.surface_height(x, z)
+			var ground := w.get_block(x, y - 1, z)
+			var when := r / m * BLOOM_TIME + randf() * 0.5
+			if ground in [Hollows.CLAY, Hollows.GRAVEL, Hollows.MOSSY_COBBLE, Hollows.DIRT] and w.get_block(x, y, z) in [Blocks.AIR, Hollows.DEAD_BUSH]:
+				_crust.append([x, y - 1, z, when, ground, grass])
+			elif ground != grass:
+				continue
+			if randf() < BLOOM_SHARE:
+				_crust.append([x, y, z, when + 0.3, w.get_block(x, y, z) if w.get_block(x, y, z) == Hollows.DEAD_BUSH else Blocks.AIR, plants[randi() % plants.size()]])
+	# the dead trees come into leaf
+	var leaves := int(Data.block_ids.get("PINE_LEAVES", 28))
+	for tp: Vector2i in h.trees:
+		var y := w.gen.surface_height(tp.x, tp.y)
+		var top := y
+		while top < y + 12 and w.get_block(tp.x, top, tp.y) == Hollows.PINE_LOG:
+			top += 1
+		if top - y < 5:             # the short ones stay stumps
+			continue
+		for dy in range(-2, 2):
+			var reach := 2 if dy < 0 else 1
+			for dz in range(-reach, reach + 1):
+				for dx in range(-reach, reach + 1):
+					if absi(dx) == reach and absi(dz) == reach and reach == 2:
+						continue
+					_crust.append([tp.x + dx, top + dy, tp.y + dz, BLOOM_TIME + 0.4 * (dy + 2) + randf() * 0.6, Blocks.AIR, leaves])
+	_crust.sort_custom(func(a: Array, b: Array) -> bool: return float(a[3]) < float(b[3]))
+	return _crust.size()
+
+const HINT_RANGE := 2400.0
+
+## the Thornback's fall wakes something: your journal gets a rumour of the nearest Drowned Hollow, and your map a
+## search circle (as for the Barrows villagers tell you of). Not of one whose Warden you've already beaten
+func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
+	if w.gen == null or w.gen.gen_version < 3 or w.gen.structures == null:
+		return false
+	var hl: Hollows = w.gen.structures.hollows
+	var hm = main.get("hollows") if main != null else null
+	var h := hl.nearest(at.x, at.z, HINT_RANGE, hm.down if hm != null else {})
+	if h.is_empty():
+		return false
+	var pool: Vector2i = h.pool
+	var way := Barrows.direction_word(pool.x - at.x, pool.y - at.z)
+	var a := float(posmod(int(h.rx) * 7 + int(h.rz) * 13, 16)) / 16.0 * TAU
+	Events.emit_event("barrow_rumour", {"kind": "hollow", "rx": int(h.rx), "rz": int(h.rz), "x": pool.x, "z": pool.y,
+		"text": "Far to the %s, a green light has woken under a marsh of dead trees." % way,
+		"hx": pool.x + roundi(sin(a) * 20.0), "hz": pool.y + roundi(cos(a) * 20.0), "hr": Barrows.HINT_RADIUS})
+	return true
+
 func _physics_process(dt: float) -> void:
 	if _crust.is_empty() or main == null or main.world == null:
 		return
@@ -164,7 +258,8 @@ func use_horn(ix) -> Mob:   # an Interaction (or anything with inv and selected)
 	if dims == null or dims.dim != Dims.OVER:
 		Events.emit_event("toast", {"text": "The horn's call dies away: the Thornback lives in the Overworld", "kind": "warn"})
 		return null
-	if not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
+	# a world from before the Barrows (gen 1) has no Knight to beat: there the horn is enough
+	if main.world.gen_version >= 2 and not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
 		Events.emit_event("toast", {"text": "Nothing answers yet. Beat the Barrow Knight first", "kind": "warn"})
 		return null
 	for m in main.mobs.mobs:

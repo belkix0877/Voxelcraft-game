@@ -74,7 +74,7 @@ func _physics_process(dt: float) -> void:
 			_fire_dmg_t = 1.0
 			damage(1, "You burned to death.", {"raw": true})
 	if creative():
-		air = MAX_AIR
+		air = max_air()
 		send_vitals()
 		return
 	# hunger and regeneration
@@ -97,6 +97,7 @@ func _physics_process(dt: float) -> void:
 			if health > floor_hp:
 				damage(1, "You starved.", {"raw": true})
 	# breath
+	air = minf(air, max_air())      # a piece of Mireplate taken off
 	if player.head_in_water and player.world.get_block(floori(player.position.x), floori(player.eye_position().y), floori(player.position.z)) == Blocks.WATER:
 		air -= dt
 		if air <= 0.0:
@@ -106,7 +107,7 @@ func _physics_process(dt: float) -> void:
 				_drown_t = 0.0
 				damage(2, "You ran out of air.", {"raw": true})
 	else:
-		air = min(MAX_AIR, air + dt * 4.0)
+		air = minf(max_air(), air + dt * 4.0)
 		_drown_t = 0.0
 	send_vitals()
 
@@ -122,6 +123,9 @@ func _on_damage_event(d: Dictionary) -> void:
 	# imps, the Tyrant and fireballs set you alight (seconds)
 	if d.has("fire") and not creative() and not dead:
 		_fire_t = maxf(_fire_t, float(d.fire))
+	# the Mire Warden's light and grip take your breath (seconds of it)
+	if d.has("air") and not creative() and not dead:
+		air = maxf(0.0, air - float(d.air))
 	damage(float(d.get("amount", 0.0)), String(d.get("cause", "You died.")), opts)
 	_thorns(d.get("mob"))
 
@@ -218,7 +222,7 @@ func respawn() -> void:
 	dead = false
 	health = MAX_HEALTH
 	hunger = MAX_HUNGER
-	air = MAX_AIR
+	air = max_air()
 	exhaustion = 0.0
 	_fire_t = 0.0
 	if home_hook.is_valid() and home_hook.call():
@@ -247,12 +251,16 @@ func bed_ok() -> bool:
 	return w.get_block(x, y - 1, z) == Blocks.BED and Blocks.solid[w.get_block(x, y, z)] == 0 and Blocks.solid[w.get_block(x, y + 1, z)] == 0
 
 func send_vitals(force := false) -> void:
-	var d := {"health": health, "hunger": hunger, "air": air, "max_air": MAX_AIR, "armor": inv.armor_points() if inv else 0,
+	var d := {"health": health, "hunger": hunger, "air": air, "max_air": max_air(), "armor": inv.armor_points() if inv else 0,
 		"creative": creative(), "fire": _fire_t > 0.0}
 	var key := "%d|%d|%d|%d|%s|%s" % [int(health * 2), int(hunger), int(ceil(air * 2)), d.armor, d.creative, d.fire]
 	if force or key != _sent:
 		_sent = key
 		Events.emit_event("hud_vitals", d)
+
+## seconds of breath: Mireplate holds more
+func max_air() -> float:
+	return MAX_AIR + WaterGear.breath(inv)
 
 func to_dict() -> Dictionary:
 	return {"health": health, "hunger": hunger, "exhaustion": exhaustion, "air": air,
@@ -263,7 +271,7 @@ func load_dict(d: Dictionary) -> void:
 	health = clampf(float(d.get("health", MAX_HEALTH)), 0.5, MAX_HEALTH)
 	hunger = clampf(float(d.get("hunger", MAX_HUNGER)), 0.0, MAX_HUNGER)
 	exhaustion = float(d.get("exhaustion", 0.0))
-	air = clampf(float(d.get("air", MAX_AIR)), 0.0, MAX_AIR)
+	air = clampf(float(d.get("air", MAX_AIR)), 0.0, MAX_AIR + 4.0 * WaterGear.BREATH_PIECE)
 	spawn_point = WorldSave.to_v3(d.get("spawn"), spawn_point)
 	bed_spawn = bool(d.get("bed_spawn", false))
 	world_spawn = WorldSave.to_v3(d.get("world_spawn"), Vector3.ZERO if bed_spawn else spawn_point)

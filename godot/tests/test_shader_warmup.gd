@@ -84,7 +84,7 @@ func test_draws_for_a_few_frames_then_frees_itself() -> String:
 	root.add_child(w)
 	w.place(cam)
 	var err := ""
-	if w.get_child_count() != w.spatial.size() + w.multimesh.size(): err = "%d boxes for %d materials" % [w.get_child_count(), w.count()]
+	if w.get_child_count() != w.spatial.size() + w.multimesh.size() + 1: err = "%d boxes for %d materials" % [w.get_child_count(), w.count()]
 	elif w.global_position.distance_to(cam.global_position) > 0.5: err = "the boxes aren't in front of the camera"
 	elif (w.get_child(0) as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON: err = "the boxes don't cast shadows (the shadow pass wouldn't compile)"
 	if err == "":
@@ -100,4 +100,24 @@ func test_draws_for_a_few_frames_then_frees_itself() -> String:
 			if c is ShaderWarmup: err = "run() left its node behind"
 		if Time.get_ticks_msec() - t0 > 5000: err = "run() took over 5 s"
 	root.queue_free()
+	return err
+
+## both versions of each shader get drawn: first with the scene's lights hidden, then with a lamp; the lights come back
+func test_with_and_without_a_light() -> String:
+	var root := Node3D.new()
+	tree.root.add_child(root)
+	var l := OmniLight3D.new()
+	root.add_child(l)
+	var w := ShaderWarmup.new()
+	w.gather(root)
+	root.add_child(w)
+	w.place(null)
+	var err := ""
+	if l.visible or w._lamp.visible: err = "a light is on in the first half"
+	for i in ShaderWarmup.FRAMES / 2 + 1: await tree.process_frame
+	if err == "" and is_instance_valid(w) and not (l.visible and w._lamp.visible): err = "no light in the second half"
+	for i in ShaderWarmup.FRAMES: await tree.process_frame
+	if err == "" and not l.visible: err = "the scene's light never came back"
+	root.queue_free()
+	await tree.process_frame
 	return err

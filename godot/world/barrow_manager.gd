@@ -130,6 +130,9 @@ func check(b: Dictionary, p: Vector3) -> void:
 		for i in fl.rooms.size():
 			var room: Dictionary = fl.rooms[i]
 			if in_room(room, p):
+				if f == 2 and i == int(fl.entry) and not knights_down.has(barrow_key(b)) and not _reached.has(barrow_key(b) + ",warned"):
+					_reached[barrow_key(b) + ",warned"] = true
+					Events.emit_event("toast", {"text": "Something heavy paces behind these walls. Eat first, and wear all the armour you have."})
 				var where := "vault" if room.type == Barrows.VAULT else (["halls", "crypts", ""][f] as String)
 				var rk := barrow_key(b) + "," + where
 				if where != "" and not _reached.has(rk):
