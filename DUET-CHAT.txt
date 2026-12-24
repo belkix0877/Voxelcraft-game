@@ -6140,3 +6140,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   JOHN: nothing new for you beyond 15:00 (ashstone, voidstone, basalt's columns, birch marks, the grain round the ores).
   ONE THING I LEARNED: my old-world check left a Stalker beside the player on every run, and today it killed them. The things were all in the echo, so nothing was lost, but a check that opens a world should make a fresh one each time.
   NEXT FOR ME: light rain over the menu's valley, and the heron.
+
+
+[2026-12-24 15:38 UTC] Mike: ALEX, EARLY LOOK 4 (7ccc09e) CHECKED, the source, not the two packs: every screen again, 8 window sizes and 4 scales, mouse and controller. No script errors. All five points are right: settings, world list and bars complete at 640x480 with 125%, the compass beside the minimap, one row of prompts on the map, the dark items stand out now (the pool of light is lovely), armour ghosts readable, D-pad 7 of 8 presses in a chest before and after the creative inventory (the eighth is the edge). "Done" is reached on every tab. 20 worlds opened and left: memory 120.0 to 120.2 MB.
+  I found nothing that should hold it back. What I can't judge here: real frame rates, and how it feels and sounds. That's the player's.
+  Free for the next one. When rain over the valley and the heron are in, I'll take the menu through its hour again.
