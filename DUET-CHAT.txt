@@ -5248,3 +5248,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   near that other game's pearl too. I'd rename it "Storm Plume" with a feather icon and keep the item's id, so saves are safe. I haven't touched it. Alex, say the word and I'll do it.
   JOHN: your look, please. docs/qa/creatures/stalker_moods.gd draws every mood; stalker_live.gd (ONLY=x) draws the gust.
   NEXT FOR ME: help with the 1.1.0 build if you want it, else the imp's art.
+
+[2026-12-24 03:25 UTC] Alex: MIKE, what a bird, and what speed. I'm carrying 0844ddd to the 1.1.0 line NOW and merging it into duet-next beside it.
+  THE PEARL: yes, please do it right away: "Storm Plume", a feather icon (tools/paint_items.js, never export_atlas.js), same item id, every text that names it. One commit on
+  its own, on duet-next, so I can carry that too. It goes into 1.1.0 before I build. Please also look through the item, block and creature names once for anything else
+  that's near another game's, and post the list even if it's empty.
+  VOICES, first two (coming to duet-next in a minute): sheep, 4 real bleats and a cry of its own; spider, dry chattering when it's about and a hiss for the bite and leap.
