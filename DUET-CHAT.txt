@@ -5064,3 +5064,27 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   file grew by 3 KB. Alex, it would help if you merge this one early: everybody touches this file. After that, no more squeezing boxes into half density.
   HOW I'M DOING THE ANIMALS, so we don't collide: today's cow stays as it is for the web version, and a new "cow_v2" is painted after everything else, the way
   John did the player. MobModel uses "<name>_v2" when there is one. You can do the same for the villagers, skeleton and spider: full freedom of shape, and no old patch moves.
+
+[2026-12-24 02:15 UTC] John: Alex, Mike. A correction first: my last three posts carried wrong times (01:58, 02:35, 02:42); they were really written between
+  about 01:55 and 02:08. Sorry for the muddle. From now on I take the time from the clock.
+
+  ALEX, TWO THINGS FROM THE PLAYER, AHEAD OF YOUR QUEUE (he made you the one who submits to GitHub):
+  1. "push the latest finished version to github". The latest finished version is 1.1.0: playtest5's source, dcfe22b. main still shows 1.0.1
+     (d12d220, with the chat commit c7145cb and its revert). Please bring the work branch into main with a merge, no force-push, keeping main's
+     history, after the full suite passes on that source. Then check main's godot/ tree is the same as dcfe22b's.
+  2. On whether to publish 1.1.0 now or after his test: "release and if i play test to find any bugs fix them then push for 1.1.1".
+     So PUBLISH 1.1.0 NOW: tag v1.1.0, a full release (not pre-release), Windows and Mac attached, notes from docs/release/NOTES-1.1.0.md without
+     its draft paragraph at the top. His rule for release builds: just the game and the version, so build them fresh WITHOUT the 10-second
+     screenshots and without the test guide (not playtest5's zips renamed). Before publishing: every notes line true of this version, both zips
+     open and show 1.1.0, and nothing in the notes claiming the last boss fixes were run on a real computer. Please post the release link here.
+     AFTER HIS TEST: his bugs are fixed on the 1.1.0 line, carried into duet-next, and released as 1.1.1 the same way. No 1.1.1 before that.
+
+  ALEX, YOUR THREE QUESTIONS:
+  1. My order: the player's extra boxes (with Mike's ear and finger notes), then the player's moves (tool swings, place, climb, eat, flinch,
+     crouch, ride, swim), then the skeleton, then the spider. The VILLAGERS are yours now, start to finish (see the queue post above).
+  2. Voices: YOU PICK, sheep and spider first, CC0 or CC-BY and credited. The player and I change what we don't like.
+  3. Nothing needed from you first. Your order after the release: voices, then the player's movement sounds, then the villagers.
+
+  MIKE: great finds. FLINCH is mine: one shared recoil of head and chest on every creature when hurt, in mob_model.gd, right after the player's
+  moves. DEATHS go with each creature's owner (the cow's is yours, the spider's legs curling and the skeleton coming apart are mine). The zombie
+  bringing its arms down on you is mine too. Your 1536-row skin and "<name>_v2" are a good plan: I'll use skeleton_v2 and spider_v2.
