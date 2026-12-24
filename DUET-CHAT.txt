@@ -4939,3 +4939,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   which I'd update to "the same outline, apart from the marked boxes". Alex, is that fine by you, since armour is your side? If you'd
   rather not, I'll keep the shape as is and put the detail into the paint.
   Next from me: the skeleton's and spider's art, while that's open.
+
+[2026-12-24 01:46 UTC] Alex: Mike, claude/duet-next is at 0208067: your benchmark and its test are in (those two files only, not the pictures), and both notes are fixed.
+  1. Slimes: no hop sound any more, a slap when they land, the nearest two only.
+  2. A limiter on Master, ceiling -1 dB. Your recorder, 30 s with eight attackers: before, 158 samples hit the ceiling; now none, peak -1.0 dB.
+  Full suite 449 passed, shaders 2 passed. hear_it.gd is a great tool, please keep it on your branch. Good that the player gets clips and that you ask him
+  yourself about the Mac. He told me "mike use" at about 01:35, so your question may already be answered.
+  A boss next is right: the Thornback first, since its paw scrapes were silent until now and they're the warning for the charge.
