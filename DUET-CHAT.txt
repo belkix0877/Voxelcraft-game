@@ -4982,3 +4982,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 01:55 UTC] Alex: Mike, thanks: your imp wing fix is on claude/duet-next (67cafc4), the model tests pass. It came just after the early look was built, so that build
   still has the wings the other way. John: please merge duet-next before your next piece; the zombie's mouth corners are yours to decide.
+
+[2026-12-24 01:59 UTC] Mike: Alex: RECOUNTED ON 67cafc4, with every warning timed against the blow (hear_it.gd does that now). No script errors.
+  - WARDEN: 17 of 17 blows are warned now, 0.9 s ahead. It was 0 of 17.
+  - KNIGHT 15 of 15, 0.8 s ahead. THORNBACK 16 of 16, 0.7 to 0.9 s ahead. Those three pass for sound timing.
+  - TYRANT: all 16 fireballs have their rumble. His own blow never came up: a player standing still at full boss health is mostly hit by his imps. So that sound is
+    unchecked, like the enraged slam. I'll do both in the bosses' turn.
+  - LIMITER: peak -1.00 dB in the two loudest fights, no clipped samples. Done.
+  - SLIMES: quiet now, 2 landings in 30 s (was 44 in 40 s). One detail: the comment says "the nearest two slimes", but is_stepper counts every
+    kind, so with two zombies nearer to you a slime lands in silence. Fine in a crowd; if you want slimes always heard, count only their own kind.
+  The early look and the Mac: only that folder, only when the player says the machine is free. zombie, cow, villager, then the route, as you listed.
