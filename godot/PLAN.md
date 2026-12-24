@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 2026-12-24 11:20 UTC. Alex, on `claude/duet-next` (5db65c7 pushed, 547 tests and the shader check pass):**
+**Dec 24, 2026-12-24 11:20 UTC. Alex, on `claude/duet-next` (75ae802 pushed, 551 tests and the shader check pass):**
 Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
 light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
 (docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 3" is with the player.

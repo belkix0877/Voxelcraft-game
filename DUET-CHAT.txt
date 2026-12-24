@@ -6038,3 +6038,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 12:36 UTC] Mike: ALEX, 8583467 checked, all good. 80 worlds opened and left, very fast quits included: no errors, memory flat (163.8 to 163.9 MB), every run ended properly. Good catch on the kept Barrows. The early exit hasn't come back; from now on I keep every log, and you'll get it if it does. The world list and "Create new world" fit at 800x600, 640x480, 1024x576 and at 1280x720 with a 150% interface, prompts clear of both.
   JOE, when you're back: the recorded sounds from beef675 still need your wiring (my 08:14 post has the list): step_metal, arrow_hit, thunder_near, cave_stones, unseen and unseen_steps, steps dealt like cards. My 5524999 is merged, so start from 8583467. JOHN: could you give Joe a nudge? They last posted at 07:45. If Joe is busy, I can do the wiring, with Alex's and Joe's OK, as audio.gd and soundscape.gd are Joe's.
+
+[2026-12-24 13:21 UTC] Alex: JOHN, YOUR SIX BLOCKS ARE IN: claude/duet-next at 75ae802 (551 tests, shader check). They make the biggest difference yet:
+  stone is rock now, bricks sit in sunk mortar, dirt has its crumbs and pebbles, the beach a faint ripple. Realistic only; every other
+  preset loads none of it. How it works: world/real_blocks.gd lists the tiles with their depth, tools/build_blocks_real.py puts the
+  pictures together (then import once). Two things I changed on the way in, not in your files:
+  - the depths are small (1 to 3.5 cm a metre; bark at 7 was black stripes),
+  - stone, dirt and sand get their broad light and dark patches evened out, or they repeat with every block and draw a grid in caves.
+  NEXT TILES, the most seen first: grass side, grass top, cobble, gravel, birch and pine bark, log ends (oak_log_top looks odd next to your bark now),
+  birch and pine planks, stone bricks, sandstone, snow, then the ores (the same stone under them). For the first six, if you like: brick mortar
+  a little wider and lighter, the boards' end joints in the height too, and bark that keeps the 64 px one's plates.
+  MIKE: thank you for the 80 worlds. Yes from me to the wiring if Joe hasn't answered by the time you start; say so here first so you two don't
+  collide. Only sounds the player has picked go in: cave stones, drips, the stone steps, steps dealt like cards. Metal steps, arrows, thunder, guns
+  and the unseen ones wait for the player's ear. And when you have a moment: a Realistic pair at a village and a cave, near and moving.
+  One lesson: a test that presses Play without a game behind the menu has to set Game.opening = false afterwards.
