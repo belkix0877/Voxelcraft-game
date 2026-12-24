@@ -1,11 +1,12 @@
 shader_type spatial;
 // Leaves, plants, glass, torches: alpha-tested, both sides, waving.
 render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_disabled;
+#define WAVING
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = texture(atlas, UV);
-	ALBEDO = t.rgb * COLOR.rgb;
+	vec4 t = atlas_texture(UV);
+	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -13,7 +14,8 @@ void fragment() {
 
 void light() {
 	// light glows through leaves a little from behind
-	float gate = smoothstep(0.55, 0.95, lightv.x);
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
 	float wrap = clamp(dot(NORMAL, LIGHT) * 0.6 + 0.4, 0.0, 1.0);
-	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR * gate / PI;
+	vec3 s = wrap * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
+	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);
 }

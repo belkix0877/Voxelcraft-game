@@ -27,6 +27,7 @@ var spread := 0.0
 var flash := 0.0
 var pump := 0.0
 var _last_id := 0
+var _last_stack = null        # the gun stack in hand: a reload belongs to that gun, not to its kind (QA 1.0.6)
 var _trigger := false
 var _flash_light: OmniLight3D
 # bow
@@ -87,6 +88,8 @@ func _physics_process(dt: float) -> void:
 	_announce()
 
 # ── guns ──
+var _no_ammo_ms := -100000
+
 func start_reload() -> void:
 	var s = held()
 	if not Guns.is_gun(s) or reload > 0.0:
@@ -95,8 +98,11 @@ func start_reload() -> void:
 	if Guns.mag_of(s) >= Guns.mag_cap(s):
 		return
 	if not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
-		Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
-		_sfx("dryfire")
+		# once per trigger pull, not every dry click while it's held (QA: 7 toasts in 2 s)
+		var now := Time.get_ticks_msec()
+		if now - _no_ammo_ms > 1500:
+			Events.emit_event("toast", {"text": "No %s" % Data.name_of(Guns.ammo_id(s)).to_lower(), "kind": "warn"})
+		_no_ammo_ms = now
 		return
 	inspect = 0.0
 	reload_dur = float(spec.reload)
@@ -117,19 +123,22 @@ func _update_gun(dt: float) -> void:
 		reload = 0.0
 		inspect = 0.0
 		_last_id = 0
+		_last_stack = null
 		_trigger = false
 		player.zoom = 1.0
 		return
 	var spec := Guns.spec(int(s.id))
-	if _last_id != int(s.id):
+	if _last_id != int(s.id) or not is_same(s, _last_stack):
 		_last_id = int(s.id)
+		_last_stack = s
 		reload = 0.0
 		inspect = 0.0
 		cd = 0.35
 		spread = float(spec.spread)
 	var aiming := Input.is_action_pressed("use") and Game.is_playing() and reload <= 0.0 and not player.sprinting
 	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * 12.0)
-	player.zoom = lerpf(1.0, 0.45 if Guns.has_att(s, "scope") else 0.78, ads)
+	# the sights zoom only in first person; seen from behind or in front you just see the character aim
+	player.zoom = lerpf(1.0, scope_zoom(s), ads) if player.view_mode == 0 else 1.0
 	spread = maxf(float(spec.spread), spread - dt * maxf(float(spec.spread), 0.02) * 5.0)
 	if inspect > 0.0:
 		inspect -= dt
@@ -152,6 +161,17 @@ func _update_gun(dt: float) -> void:
 	if Game.is_playing() and pull and cd <= 0.0:
 		fire(s, spec)
 	_trigger = false
+
+## how far the sights zoom: iron sights a little, the rifle scope a lot; a scope on the sidearm is a small reflex sight
+## (low zoom, see-through, no dark ring)
+static func scope_zoom(s) -> float:
+	if not Guns.has_att(s, "scope"):
+		return 0.78
+	return 0.62 if scope_style(s) == "reflex" else 0.45
+
+## "scope" (the long guns: a magnified view in a dark ring) or "reflex" (the sidearm: a dot in a thin ring)
+static func scope_style(s) -> String:
+	return "reflex" if String(Guns.spec(int(s.id)).get("kind", "")) == "sidearm" else "scope"
 
 func _finish_reload(s: Dictionary, spec: Dictionary) -> void:
 	var ammo := Guns.ammo_id(s)
@@ -212,6 +232,10 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 	if mobs == null or mobs.fx == null:
 		return
+	# in first person the casing and smoke come out of the gun you see (player_view.gd); these world-space ones
+	# are for the views from behind and in front
+	if player.view_mode == 0:
+		return
 	var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	var l := world.approx_light(eye)
 	var shade: float = clampf(maxf(l.x / 15.0 * (0.15 + 0.85 * Game.daylight), l.y / 15.0), 0.15, 1.0)
@@ -222,7 +246,7 @@ func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 
 func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
 	var rng := 90.0
-	var hit := world.raycast(eye, d, rng)
+	var hit := world.raycast(eye, d, rng, false, true)   # bullets pass grass and flowers
 	var bd: float = float(hit.dist) if not hit.is_empty() else rng
 	var mh: Dictionary = mobs.raycast(eye, d, bd) if mobs != null else {}
 	if not mh.is_empty():
@@ -265,8 +289,9 @@ func _update_bow(dt: float) -> void:
 				_bow_cd = 0.6
 				return
 			_drawing = true
+			Events.emit_event("sfx", {"name": "bow_draw"})
 		draw = minf(1.0, draw + dt / BOW_DRAW_TIME)
-		player.zoom = lerpf(1.0, 0.9, draw)
+		player.zoom = lerpf(1.0, 0.9, draw) if player.view_mode == 0 else 1.0
 	elif _drawing:
 		_drawing = false
 		player.zoom = 1.0
@@ -296,7 +321,9 @@ func _announce() -> void:
 			"reloading": (1.0 - reload / reload_dur) if reload > 0.0 else -1.0, "name": Data.name_of(Guns.ammo_id(s))}
 	elif holding_bow():
 		d = {"visible": true, "bow": true, "reserve": inv.count(int(Data.item_ids.ARROW)) if not player.creative else -1, "draw": draw}
-	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope")) else 0.0
+	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
+	if d.scope > 0.0:
+		d.scope_style = scope_style(s)
 	var key := str(d)
 	if key != _sent:
 		_sent = key

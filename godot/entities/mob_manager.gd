@@ -9,6 +9,8 @@ extends Node3D
 ##   hit(mob, damage, from, crit) -> bool      damage (final, after weapon/crit maths), knockback away
 ##                                             from `from`, flash, sound; true if it died
 ##   use_item(mob, stack) -> bool              shears on a sheep; true if something happened (wear the tool)
+##   companion_use(mob, stack, player_pos)     a Mossling: feed / befriend / follow-stay / its pouch
+##                                             ({"handled", "eat", "open"?, "data"?})
 ##   interact(mob, player_pos) -> Dictionary   right-click: {} or a screen to open, {"kind": "trade", "data"}
 ##   hostiles_near(pos, radius) -> int         e.g. "you can't sleep, monsters are nearby"
 ##   save_data() -> Array / load_data(Array)   JSON-safe
@@ -27,12 +29,16 @@ static var TYPE_SCRIPTS := {}
 
 var world: VoxelWorld
 var player: Player
+## a Barrow guard left behind (despawn distance or old age): BarrowManager keeps it and brings it back
+signal guard_left(m: Mob)
+
 var mobs: Array[Mob] = []
 var arrows: Array[Arrow] = []
 var spawner: Spawner
 var fx: MobFx
 var ctx := Mob.Ctx.new()
 var spawning := true            # tests switch the spawner off
+var shadow_range := 48.0        # creatures farther than this from the camera cast no shadow (main.gd sets it; < 0: none)
 var _amb_t := 0.0
 
 static var _defs := {}
@@ -51,6 +57,10 @@ static func drop_table(type: String) -> Array:
 	for e: Array in defs().get(type, {}).get("drops", []):
 		var key := String(e[0])
 		var id := int(Data.item_ids.get(key, Data.block_ids.get(key, -1)))
+		if key.contains(":"):
+			id = StructureLoot.item_ref(key)   # "armor:2:1" (a diamond chestplate) and "tool:..." keys, as loot tables use
+			if id == 0:
+				id = -1
 		if id < 0:
 			push_warning("MobManager: unknown drop %s for %s" % [key, type])
 			continue
@@ -62,6 +72,17 @@ func _init() -> void:
 	name = "Mobs"
 	if not TYPE_SCRIPTS.has("villager"):
 		TYPE_SCRIPTS["villager"] = load("res://entities/villager.gd")
+	if not TYPE_SCRIPTS.has("knight"):
+		TYPE_SCRIPTS["knight"] = load("res://entities/knight.gd")
+	if not TYPE_SCRIPTS.has("mossling"):
+		TYPE_SCRIPTS["mossling"] = load("res://entities/mossling.gd")
+	if not TYPE_SCRIPTS.has("echo"):
+		TYPE_SCRIPTS["echo"] = load("res://entities/echo.gd")
+	if not TYPE_SCRIPTS.has("thornback"):
+		TYPE_SCRIPTS["thornback"] = load("res://entities/thornback.gd")
+	if not TYPE_SCRIPTS.has("warden"):
+		TYPE_SCRIPTS["warden"] = load("res://entities/warden.gd")
+		TYPE_SCRIPTS["lure"] = load("res://entities/lure.gd")
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -102,6 +123,9 @@ func tick(dt: float) -> void:
 	for i in n:
 		var m := mobs[i]
 		if m.dead >= 1.0:
+			continue
+		if m.get("downed") == true:
+			m.tick_downed()   # a downed Mossling waits for the morning wherever you are
 			continue
 		if not world.is_ready_at(floori(m.body.pos.x), floori(m.body.pos.z)):
 			continue
@@ -167,6 +191,10 @@ func spawn(type: String, pos: Vector3) -> Mob:
 	mobs.append(m)
 	return m
 
+## is there such a creature?
+static func has_type(type: String) -> bool:
+	return defs().has(type)
+
 func remove(m: Mob) -> void:
 	var i := mobs.find(m)
 	if i >= 0:
@@ -177,8 +205,8 @@ func remove(m: Mob) -> void:
 func count(hostile: bool) -> int:
 	var n := 0
 	for m in mobs:
-		# villagers live in their village: they don't use up the animals' spawn cap
-		if m.hostile == hostile and m.alive() and m.type != "villager":
+		# villagers live in their village and a befriended Mossling is yours: neither uses up the animals' cap
+		if m.hostile == hostile and m.alive() and m.type != "villager" and m.get("owned") != true:
 			n += 1
 	return n
 
@@ -235,6 +263,18 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
 		return false
+	if mob.has_method("player_hits_count") and not mob.player_hits_count():
+		return false   # a befriended Mossling: your own blows, shots and arrows never hurt it
+	if mob.has_method("burrow_away"):
+		mob.burrow_away()   # a wild Mossling you hit digs in and is gone
+		return false
+	if mob.hostile and not _companion_blow:
+		last_struck = mob
+		last_struck_ms = Time.get_ticks_msec()
+		# how you fight (EchoManager keeps simple notes for your death echo): how far you were when it landed
+		if player != null:
+			Events.emit_event("player_struck_mob", {"mob": mob, "dist": Vector2(mob.body.pos.x - player.position.x, mob.body.pos.z - player.position.z).length()})
+	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
 	mob.angry = 30.0
@@ -249,7 +289,8 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 		mob.flee_yaw = atan2(away.x, away.y)
 		mob.target_yaw = mob.flee_yaw
 		mob.walking = true
-	sfx(mob.type if ANIMAL_VOICES.has(mob.type) else "hurt", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
+	if mob.hp > 0.0:
+		sfx(voice(mob.type, "hurt"), mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
 	if crit:
 		fx.sparks(mob.body.pos + Vector3(0, mob.body.height * 0.7, 0))
 	if mob.hp <= 0.0:
@@ -264,6 +305,7 @@ func kill(mob: Mob, drops: bool) -> void:
 	mob.dead = 0.001
 	mob.hp = 0.0
 	var b := mob.body
+	sfx(voice(mob.type, "death"), b.pos + Vector3(0, mob.head_y, 0), 0.85)
 	if drops:
 		for e: Array in drop_table(mob.type):
 			var cond: String = e[4]
@@ -297,6 +339,56 @@ func interact(mob: Mob, player_pos: Vector3) -> Dictionary:
 		return {}
 	return mob.talk(player_pos)
 
+## right-click on a Mossling (food in hand: feed or befriend; empty hand: follow or stay):
+## {"handled": bool, "eat": bool}; eat = take one of the held food (gameplay does that)
+func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
+	if mob == null or not is_instance_valid(mob) or not mob.alive() or not mob.has_method("use_by_player"):
+		return {"handled": false, "eat": false}
+	return mob.use_by_player(stack, player_pos)
+
+## what the player holds (main.gd sets held_source to the Interaction), for creatures that react to it
+var held_source: Object = null
+## where the player sleeps (main.gd sets home_source to Survival: its spawn_point, a bedroll's or the world's)
+var home_source: Object = null
+## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
+var drop_source: Object = null
+## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
+var last_attacker: Mob = null
+var last_attacker_ms := -100000
+var last_struck: Mob = null
+var last_struck_ms := -100000
+var _companion_blow := false
+
+func home_point() -> Vector3:
+	if home_source != null and is_instance_valid(home_source) and home_source.get("spawn_point") != null:
+		return home_source.spawn_point
+	return player.position if player != null else Vector3.ZERO
+
+## a befriended Mossling bites a monster: a normal blow, but it doesn't count as yours for its next pick
+func companion_bite(m: Mob, target: Mob, damage: float) -> bool:
+	_companion_blow = true
+	var died := hit(target, damage, m.body.pos, false)
+	_companion_blow = false
+	return died
+
+## Thornhide armour pricks a creature that struck you. Not a blow of yours: no knockback, it can't stagger a boss,
+## shields don't stop it, and the death echo's notes and the Mossling's next pick ignore it
+func thorns_blow(target: Mob, damage: float) -> bool:
+	if target == null or not target.alive():
+		return false
+	target.hp -= damage
+	target.hurt = 0.2
+	fx.add(target.body.pos + Vector3(0, target.body.height * 0.6, 0), Vector3(0, 1.5, 0), Color(0.55, 0.25, 0.2), 0.3, 0.08, 4.0)
+	if target.hp <= 0.0:
+		kill(target, true)
+		return true
+	return false
+
+func held_id() -> int:
+	if held_source == null or not is_instance_valid(held_source) or not held_source.has_method("held_id"):
+		return 0
+	return int(held_source.held_id())
+
 ## shears on an unsheared sheep: 1–3 white wool, regrows in 2–4 minutes
 func use_item(mob: Mob, stack) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive() or stack == null:
@@ -314,7 +406,13 @@ func use_item(mob: Mob, stack) -> bool:
 func melee(mob: Mob) -> void:
 	if not ctx.can_target:
 		return
-	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos})
+	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos, "mob": mob})
+	last_attacker = mob
+	last_attacker_ms = Time.get_ticks_msec()
+	# a wild Mossling that sees you get hurt trusts you a little less
+	for m in mobs:
+		if m.has_method("startle") and m.alive() and m.body.pos.distance_squared_to(ctx.feet) < 100.0:
+			m.startle()
 
 ## an archer looses an arrow at the player's chest
 func shoot_at_player(mob: Mob) -> void:
@@ -349,7 +447,7 @@ func arrow_hits_player(a: Arrow) -> bool:
 	if Game.state == Game.State.DEAD:
 		return false
 	if not player.creative:
-		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "An arrow got you.", "from": a.pos - a.vel.normalized()})
+		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "A dart trap got you." if a.owner_kind == "trap" else "An arrow got you.", "from": a.pos - a.vel.normalized()})
 	return true
 
 ## a player's arrow reaching a mob
@@ -362,6 +460,15 @@ func arrow_hits_mob(a: Arrow) -> bool:
 				hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
 				return true
 	return false
+
+## the sound a creature makes when hurt or killed: its own "<type>_hurt" / "<type>_death" recording when
+## there is one, else animals use their call and everything else the shared hit sound
+func voice(type: String, kind: String) -> String:
+	if Audio.has_sound(type + "_" + kind):
+		return type + "_" + kind
+	if kind == "death" and Audio.has_sound(type + "_hurt"):
+		return type + "_hurt"
+	return type if ANIMAL_VOICES.has(type) else "hurt"
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	var d := {"name": sound, "pos": pos, "vol": vol}
@@ -383,6 +490,28 @@ func load_data(data: Array) -> void:
 		var m := _spawn_saved(String(d.type), Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0))))
 		if m != null:
 			m.restore(d)
+
+## a portal trip: creatures that go with you (a following Mossling within 8 blocks) are taken out before the
+## old dimension saves (dimensions.gd), as save dicts
+func take_travelers(feet: Vector3) -> Array:
+	var out := []
+	for m in mobs.duplicate():
+		if m.alive() and m.has_method("travels_with") and m.travels_with(feet):
+			out.append(m.save())
+			remove(m)
+	return out
+
+## ...and put back beside you once the new dimension has loaded
+func bring_travelers(list: Array, feet: Vector3) -> void:
+	for d in list:
+		if not d is Dictionary or not d.has("type"):
+			continue
+		var m := _spawn_saved(String(d.type), feet)
+		if m != null:
+			m.restore(d)
+			m.place(feet)
+			if m.has_method("arrived"):
+				m.arrived()
 
 ## like spawn(), but trusts the saved spot (its chunk may not be loaded yet)
 func _spawn_saved(type: String, pos: Vector3) -> Mob:

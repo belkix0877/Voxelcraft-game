@@ -28,9 +28,33 @@ func test_flat_surface_faces() -> String:
 	var out := ChunkMesher.new(nine).build()
 	if out[0] == null: return "no solid mesh"
 	var verts: PackedVector3Array = out[0][Mesh.ARRAY_VERTEX]
-	# top layer: 256 grass tops; plus the cave's inner faces: floor + ceiling 64 each, walls 4*8*4 = 128
+	var uvs: PackedVector2Array = out[0][Mesh.ARRAY_TEX_UV]
+	# top layer: 256 grass tops; plus the cave's inner faces: floor + ceiling 64 each, walls 4*8*4 = 128.
+	# Greedy meshing merges like faces, so count block faces by area: every quad is a whole number of them.
 	var quads := verts.size() / 4
-	if quads != 256 + 64 + 64 + 128: return "expected 512 quads, got %d" % quads
+	var area := 0.0
+	for q in quads:
+		var v0 := verts[q * 4]
+		var e1 := verts[q * 4 + 1] - v0
+		var e3 := verts[q * 4 + 3] - v0
+		area += e1.cross(e3).length()
+		# the texture repeats once per block: the UV runs as far as the quad's edges, in blocks
+		var du1 := (uvs[q * 4 + 1] - uvs[q * 4]).abs()
+		var du3 := (uvs[q * 4 + 3] - uvs[q * 4]).abs()
+		if not is_equal_approx(du1.x + du1.y, e1.length()) or not is_equal_approx(du3.x + du3.y, e3.length()):
+			return "quad %d: texture doesn't repeat once per block (%s / %s for edges %s / %s)" % [q, du1, du3, e1, e3]
+		# the tile is the same at every corner
+		for k in 4:
+			if floorf(uvs[q * 4 + k].x / 256.0) != floorf(uvs[q * 4].x / 256.0) or floorf(uvs[q * 4 + k].y / 256.0) != floorf(uvs[q * 4].y / 256.0):
+				return "quad %d: the tile changes between corners" % q
+	if roundi(area) != 256 + 64 + 64 + 128: return "expected 512 block faces, got %.1f" % area
+	# the open grass top is all alike (same light, AO, tint): one quad
+	if quads > 200: return "greedy meshing merged too little: %d quads" % quads
+	var tops := 0
+	for q in quads:
+		if verts[q * 4].y == 45.0 and verts[q * 4 + 1].y == 45.0 and verts[q * 4 + 2].y == 45.0:
+			tops += 1
+	if tops != 1: return "the flat grass top took %d quads, not 1" % tops
 	return ""
 
 func test_sky_and_cave_light() -> String:
@@ -80,3 +104,35 @@ func test_mesh_speed() -> String:
 	var ms := float(Time.get_ticks_usec() - t0) / 5000.0
 	print("  mesh + light: %.1f ms per flat chunk" % ms)
 	return "" if ms < 400.0 else "too slow: %.1f ms" % ms
+
+## water next to ice: ice owns the face between them (one quad, not two blended quads in the same plane),
+## and water under ice fills up to it (no second surface 1/9 below the ice). Both used to show as thin
+## bright lines where water meets ice.
+func test_water_meets_ice_without_double_faces() -> String:
+	var nine := _flat()
+	var mid: Chunk = nine[4]
+	# a pool two deep at x 4..11, z 4..11 (y 43-44), frozen over on its west half (x 4..7 at y 44)
+	for z in range(4, 12):
+		for x in range(4, 12):
+			mid.set_block(x, 43, z, Blocks.WATER)
+			mid.set_block(x, 44, z, Blocks.ICE if x < 8 else Blocks.WATER)
+	mid.finish_generation()
+	var out := ChunkMesher.new(nine).build()
+	if out[2] == null: return "no translucent mesh"
+	var verts: PackedVector3Array = out[2][Mesh.ARRAY_VERTEX]
+	var on_border := 0       # quads in the plane x = 8 between the ice and the open water (y 44..45)
+	var under_ice := 0       # water surfaces under the ice (y between 43.5 and 44)
+	for q in verts.size() / 4:
+		var xs := []
+		var ys := []
+		for k in 4:
+			var v := verts[q * 4 + k]
+			xs.append(v.x)
+			ys.append(v.y)
+		if xs.all(func(x): return is_equal_approx(x, 8.0)) and ys.all(func(y): return y >= 44.0 - 0.001):
+			on_border += 1
+		if ys.all(func(y): return y > 43.5 and y < 43.999) and xs.all(func(x): return x <= 8.0):
+			under_ice += 1
+	if on_border != 8: return "expected 8 faces (ice only) between the ice and the water, got %d" % on_border
+	if under_ice != 0: return "%d water surfaces under the ice" % under_ice
+	return ""

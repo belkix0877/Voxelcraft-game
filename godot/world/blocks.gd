@@ -55,6 +55,11 @@ const LADDER := 62
 const DOOR := 63
 const FURNACE_LIT := 23
 const BLOOM_LEAVES := 76
+const PRESSURE_PLATE := 81
+const DART_WALL := 82
+const CRACKED_BRICK := 83
+const BARROW_SEAL := 84
+const DROWNED_SEAL := 86          # the same, for the Drowned Hollows
 
 ## model codes
 const M_CUBE := 0
@@ -67,6 +72,8 @@ static var count := 0
 static var solid := PackedByteArray()
 static var opaque := PackedByteArray()
 static var emit := PackedByteArray()
+## ids with emit > 0, in id order (built by init; Chunk.finish_generation finds them natively)
+static var emit_ids := PackedByteArray()
 static var atten := PackedByteArray()
 static var layer := PackedByteArray()      # 0 opaque, 1 cutout (leaves, plants), 2 translucent (water)
 static var model := PackedByteArray()
@@ -121,6 +128,14 @@ static func box_of(id: int, m: int) -> PackedFloat32Array:
 	var o := id * 6
 	return box.slice(o, o + 6)
 const WHEAT_TILE := 65        # wheat0..wheat3 in the atlas
+
+## a solid block whose collision box is a whole cube: torches, doors and the like can stand on its top or
+## hang on its side (not on a slab, chest, bedroll or lantern, which would leave them floating)
+static func full_cube(id: int) -> bool:
+	if id <= 0 or id >= solid.size() or solid[id] == 0 or shape[id] == S_DOOR:
+		return false
+	var i := id * 6
+	return box[i] <= 0.0 and box[i + 1] <= 0.0 and box[i + 2] <= 0.0 and box[i + 3] >= 1.0 and box[i + 4] >= 1.0 and box[i + 5] >= 1.0
 
 static func is_liquid(id: int) -> bool:
 	return id == WATER or id == LAVA
@@ -190,6 +205,10 @@ static func init(list: Array) -> void:
 		hardness[i] = float(b.hard) if b.hard != null else -1.0
 		names[i] = b.name
 		sounds[i] = b.sound
+	emit_ids = PackedByteArray()
+	for i in count:
+		if emit[i] > 0:
+			emit_ids.append(i)
 	# air is never solid or opaque
 	solid[AIR] = 0; opaque[AIR] = 0
 

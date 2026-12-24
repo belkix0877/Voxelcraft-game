@@ -7,9 +7,13 @@ const HALF_W := 0.3
 const HEIGHT := 1.8
 const EYE := 1.62
 const EYE_SNEAK := 1.47
+const STEP_UP := 0.6             # highest ledge walked up without jumping (a slab), like creatures
 
 var world: VoxelWorld
 var camera: Camera3D
+var _prev_pos := Vector3.ZERO   # where the current physics tick started (view_pos)
+var _cross := Vector2(INF, INF)   # where the crosshair was last put (crosshair_at)
+const VIEW_SNAP := 3.0          # blocks in one tick: more is a teleport, drawn at once
 var vel := Vector3.ZERO
 var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top of walking)
 var sim = null                  # WorldSim: liquid currents
@@ -20,12 +24,15 @@ var board := {}
 var skate_score := 0
 const TRICK_POINTS := {"Kickflip": 100, "360 Shuvit": 120, "Grab": 60}
 const VIEW_DISTANCE := 4.0
+const SHOULDER := 0.6            # behind you, the camera sits this far to the right, so you don't stand on your own aim
+const AIM_FAR := 64.0            # how far ahead the behind-view crosshair looks for what you'd hit
 var yaw := 0.0
 var pitch := 0.0
 var on_ground := false
 var hit_wall := false           # walked into something this tick (climbing ladders)
 var on_ladder := false
 var in_water := false
+var swim_boost := 1.0              # Mireplate (main.gd sets it when your armour changes)
 var head_in_water := false
 var flying := false
 var sneaking := false
@@ -81,8 +88,38 @@ func look_dir() -> Vector3:
 	var cp := cos(pitch)
 	return Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp)
 
+## where to draw you this frame. Movement happens 60 times a second (physics ticks), but a 120/144/165 Hz screen
+## draws more frames than that: drawn at `position`, the world would hold still on most frames and then jump (judder,
+## and the held gun seems to shake against the world). So the camera and the body are drawn between where the last
+## tick started and where it ended, by how far the clock is into the next one. Collision, aim and everything else stay
+## on `position`; the view runs up to one tick (17 ms) behind it. A jump of more than VIEW_SNAP blocks in one tick is a
+## teleport (respawn, portal, unstuck, a test moving you) and is drawn at once, not slid across.
+func view_pos(frac := -1.0) -> Vector3:
+	if (position - _prev_pos).length_squared() > VIEW_SNAP * VIEW_SNAP:
+		return position
+	if frac < 0.0:
+		frac = Engine.get_physics_interpolation_fraction()
+	return _prev_pos.lerp(position, clampf(frac, 0.0, 1.0))
+
+## where the crosshair belongs on screen, as a share of it (0.5, 0.5 is the middle). You aim from your eyes: in first
+## person that's the middle, but the camera behind you stands to one side, so there it's drawn over what your aim
+## line meets. In the front view you're looking at yourself and there's nothing to aim at: (-1, -1), no crosshair.
+func crosshair_at() -> Vector2:
+	if view_mode == 0 or world == null:
+		return Vector2(0.5, 0.5)
+	if view_mode == 2:
+		return Vector2(-1, -1)
+	var eye := global_position + (view_pos() - position) + Vector3(0, _eye_smooth, 0)
+	var dir := look_dir()
+	var hit := world.raycast(eye, dir, AIM_FAR)
+	var at := eye + dir * (AIM_FAR if hit.is_empty() else float(hit.dist))
+	if camera.is_position_behind(at):
+		return Vector2(0.5, 0.5)
+	return camera.unproject_position(at) / camera.get_viewport().get_visible_rect().size
+
 func spawn_at(p: Vector3) -> void:
 	position = p
+	_prev_pos = p
 	vel = Vector3.ZERO
 	kb = Vector3.ZERO
 	fall_start = p.y
@@ -125,6 +162,7 @@ func toggle_fly() -> void:
 	Events.emit_event("toast", {"text": "Flying" if flying else "Walking"})
 
 func _physics_process(dt: float) -> void:
+	_prev_pos = position   # this tick starts here: the view is drawn between here and where it ends (view_pos)
 	var __t := Perf.start()
 	_perf__physics_process(dt)
 	Perf.add("player", __t)
@@ -157,7 +195,7 @@ func _perf__physics_process(dt: float) -> void:
 	if flying:
 		speed = pf("flySprintSpeed", 18.0) if want_sprint else pf("flySpeed", 10.5)
 	elif in_water:
-		speed = pf("lavaSpeed", 1.4) if world.get_block(floori(position.x), floori(position.y + 0.4), floori(position.z)) == Blocks.LAVA else pf("swimSpeed", 2.4)
+		speed = pf("lavaSpeed", 1.4) if world.get_block(floori(position.x), floori(position.y + 0.4), floori(position.z)) == Blocks.LAVA else pf("swimSpeed", 2.4) * swim_boost
 	elif sneaking:
 		speed = pf("sneakSpeed", 1.3)
 	elif sprinting:
@@ -197,6 +235,10 @@ func _perf__physics_process(dt: float) -> void:
 		vel.y -= g * 0.22 * dt
 		if jump: vel.y = min(vel.y + 26.0 * dt, 3.4)
 		vel.y = max(vel.y, -3.0)
+		# swimming into a wall at the surface while holding jump hops you out: floating only lifts the feet
+		# about 0.6 below the water's top, so a bank level with the water could never be climbed onto
+		if jump and hit_wall and not _liquid_at(position + Vector3(0, 1.0, 0)):
+			vel.y = maxf(vel.y, pf("waterExitVelocity", 6.0))
 	else:
 		vel.y = max(vel.y - g * dt, -pf("terminalVelocity", 40.0))
 		# coyote time: a moment after walking off a ledge still counts as standing
@@ -217,8 +259,33 @@ func _perf__physics_process(dt: float) -> void:
 	hit_wall = false
 	kb *= exp(-8.0 * dt)
 	_move(Vector3(0, vel.y * dt, 0))
-	_move(Vector3((vel.x + kb.x) * dt, 0, 0))
-	_move(Vector3(0, 0, (vel.z + kb.z) * dt))
+	var before := position
+	var want := Vector2(vel.x + kb.x, vel.z + kb.z) * dt
+	var want_vel := Vector2(vel.x, vel.z)
+	_move(Vector3(want.x, 0, 0))
+	_move(Vector3(0, 0, want.y))
+	# step up low ledges while walking (a slab, or a path or farmland's lip onto the next block), as
+	# creatures do: try the move again from STEP_UP higher and keep it if that gets further
+	if hit_wall and was_ground and not flying and not in_water and board.is_empty():
+		var blocked := position
+		var up := before + Vector3(0, STEP_UP, 0)
+		if _box_hits(up).is_empty():
+			position = up
+			hit_wall = false
+			_move(Vector3(want.x, 0, 0))
+			_move(Vector3(0, 0, want.y))
+			var gain := Vector2(position.x - before.x, position.z - before.z).length()
+			var had := Vector2(blocked.x - before.x, blocked.z - before.z).length()
+			if gain > had + 0.001:
+				vel.x = want_vel.x
+				vel.z = want_vel.y
+				_move(Vector3(0, -STEP_UP - 0.01, 0))   # settle onto the step
+				on_ground = true
+				vel.y = maxf(vel.y, 0.0)
+				_eye_smooth -= position.y - before.y   # the view eases up the step
+			else:
+				position = blocked
+				hit_wall = true
 	# sneaking keeps you from walking off edges: undo the horizontal move on any axis that would drop you
 	if sneaking and was_ground and not on_ground and vel.y <= 0.0:
 		var nx := position.x
@@ -272,16 +339,22 @@ func _process(dt: float) -> void:
 	var bob_y := 0.0
 	if Settings.get_value("view_bobbing") and on_ground:
 		bob_y = sin(bob * 2.0) * 0.035
-	camera.position = Vector3(0, _eye_smooth + bob_y, 0)
+	var drawn := view_pos() - position   # between physics ticks (see view_pos)
+	camera.position = Vector3(0, _eye_smooth + bob_y, 0) + drawn
 	camera.rotation = Vector3(pitch, yaw, 0)
 	if view_mode != 0:
 		# third person: the camera backs away from the eye (or stands in front, looking back), stopping short of blocks
-		var eye := global_position + Vector3(0, _eye_smooth, 0)
+		var eye := global_position + drawn + Vector3(0, _eye_smooth, 0)
 		var dir := look_dir()
 		var away := -dir if view_mode == 1 else dir
-		var hit := world.raycast(eye, away, VIEW_DISTANCE + 0.3)
-		var dist := VIEW_DISTANCE if hit.is_empty() else maxf(0.3, float(hit.dist) - 0.3)
-		camera.global_position = eye + away * dist
+		var to_cam := away * VIEW_DISTANCE
+		if view_mode == 1:
+			to_cam += Vector3(cos(yaw), 0.0, -sin(yaw)) * SHOULDER   # over the right shoulder
+		var full := to_cam.length()
+		to_cam /= full
+		var hit := world.raycast(eye, to_cam, full + 0.3)
+		var dist := full if hit.is_empty() else maxf(0.3, float(hit.dist) - 0.3)
+		camera.global_position = eye + to_cam * dist
 		if view_mode == 2:
 			camera.rotation = Vector3(-pitch, yaw + PI, 0)
 	# hits, gunfire, explosions, roars and thunder shake the view a little (not with view bobbing off)
@@ -291,6 +364,10 @@ func _process(dt: float) -> void:
 		camera.global_position += camera.global_basis * Vector3(sk.z, sk.w, 0.0)
 	var target_fov: float = float(Settings.get_value("fov")) * (1.12 if (sprinting or (not board.is_empty() and float(board.speed) > 7.0)) else 1.0) * zoom
 	camera.fov = lerp(camera.fov, target_fov, 1.0 - exp(-10.0 * dt))
+	var cross := crosshair_at()
+	if cross != _cross:
+		_cross = cross
+		Events.emit_event("crosshair", {"at": cross})
 
 # ── collision ──
 func _box_hits(p: Vector3) -> Array:

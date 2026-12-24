@@ -35,6 +35,7 @@ func _on_burst(d: Dictionary) -> void:
 func burst(at: Vector3, tile: int, n: int) -> void:
 	if world == null:
 		return
+	n = Settings.scaled_count(n, Settings.particle_density())   # 8e
 	var l := world.approx_light(at)
 	var level: float = max(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0)
 	var mat := _materials[clampi(roundi(level * 15.0), 0, 15)]

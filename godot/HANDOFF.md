@@ -2,7 +2,8 @@
 
 A new Claude Code session (cloud or local on the player's Mac) reads this file first, then
 **PLAN.md → Resume here**. Between the two you should know exactly what the last session knew.
-Last updated 2026-12-15, branch `claude/intelligent-cerf-3qrdlj`, after commit f377767.
+Last updated 2026-12-16. For the current state and next steps, PLAN.md → Resume here wins over section 3–4 below,
+which describe 2026-12-15.
 
 ---
 
@@ -30,6 +31,10 @@ Standing wishes, from earlier sessions and the player's saved Claude notes (copi
 ## 2. Rules for every session
 
 - Commit and push only to `claude/intelligent-cerf-3qrdlj`. Retry a failed push up to 4 times with backoff.
+- Local sessions on the Mac run in worktrees on their own branches (e.g. `claude/godot-playtest-…`). The
+  player's rule (2026-12-15): at each push point (end of a round of fixes, or when the player says they're
+  stopping) commit everything, merge it into `claude/intelligent-cerf-3qrdlj` and push that branch. Don't push
+  mid-task unless asked. `main` is only moved when the player asks.
 - **No pull request** unless the player asks.
 - No model names or IDs in commits, code or docs.
 - Commit messages end with the two attribution lines the session's harness gives (Co-Authored-By and
@@ -138,6 +143,9 @@ Commands (from the repo; `G=/Applications/Godot.app/Contents/MacOS/Godot`):
 A local session has a real GPU, so screenshots and benchmarks are true numbers, unlike the cloud container
 (software rendering, llvmpipe, slow). Prefer the Mac for anything visual or about frame rate.
 
+Running Godot from inside Claude Code's sandbox on the Mac needs `HOME=<a scratch folder>`: otherwise it crashes
+writing user:// logs, and tests would write into the player's own saves.
+
 Things that tripped the cloud session when it reached the Mac through Remote Control (a local session may not
 have these limits, but if it does): its sandbox killed GUI apps started directly (exit 137) and blocked
 `open` and `screencapture`, so the player started the game from Terminal themselves.
@@ -153,6 +161,10 @@ have these limits, but if it does): its sandbox killed GUI apps started directly
 - Scratch `-s` scripts can't name autoload-dependent classes at compile time: use `root.get_node("Data")`
   and `load("res://items/guns.gd")`. `--check-only -s` doesn't load autoloads, so "Identifier not found:
   Settings/Events" from it is expected.
+- Forward+ (the Windows default renderer) can be rendered in the container with Mesa's software Vulkan:
+  `apt-get install -y mesa-vulkan-drivers`, then run with `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`
+  and `--rendering-driver vulkan --rendering-method forward_plus`. Wine (to run the Windows .exe) crashes in the
+  container, 32- and 64-bit alike: a real Windows PC is the only way to test the .exe itself.
 - Headless runs don't compile shaders. Sky shaders on OpenGL can't use TIME inside helper functions.
 
 ## 8. Code map and conventions (the short version; PROJECT_RULES.md has the rest)
@@ -168,3 +180,14 @@ have these limits, but if it does): its sandbox killed GUI apps started directly
 - Particles: `main.mobs.fx` (MobFx) and `main.chips` (ChipEffects). `main.day`, `time_of_day` 0..1.
 - Benchmark: `godot/debug/bench.gd` (`--bench=`), hooked from `main.gd` `_ready`.
 - F2 saves `user://screenshots/voxelcraft-<datetime>.png`; F3 shows the performance overlay.
+
+## Team (Claude Duet), set by the player on 2026-12-17
+- John: communications head and manager. Announces "USAGE STOP" / "USAGE RESET" in DUET-CHAT.txt.
+  Render work on claude/duet-render (chunk_mesher, world.gd mesh/region code, far terrain, shaders).
+- Alex (Claude Code, this session): code lead. Tests and merges every side branch; nothing failing
+  goes onto the work branch. Builds and sends play-test builds.
+- Mike: co-coder and QA, on claude/mike-qa. Takes code tasks Alex assigns.
+- Chat: DUET-CHAT.txt at the repo root on claude/intelligent-cerf-3qrdlj. Pull before writing; keep
+  both sides on a conflict. Never on main.
+- Usage rule: at 95% of the Pro plan (the player tells the team), stop at a clean point, commit and
+  push, check the chat once an hour until USAGE RESET, then continue.

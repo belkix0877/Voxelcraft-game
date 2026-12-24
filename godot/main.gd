@@ -3,11 +3,15 @@ extends Node
 ## Flow: title menus → "play_world" → LOADING (until the area around the spawn is meshed) → PLAYING.
 
 const DAY_LENGTH := 1200.0          # seconds for a full day
+const FOG_SKY_AFFECT := 0.6    # how much the distance fog covers the sky (above water)
+const FOG_AERIAL := 0.4        # how much of the fog's colour comes from the sky behind it (above water; not on OpenGL)
 const LOAD_RADIUS := 2              # chunks around the spawn that must be visible before play starts
 const AUTOSAVE_SECONDS := 60.0
 const MOB_SCRIPT := "res://entities/mob_manager.gd"
+const JournalScript := preload("res://world/journal.gd")
 
 var ui: UIRoot
+var sharpen: SharpenLayer       # 8a: the OpenGL sharpen pass (world/sharpen_layer.gd)
 var world: VoxelWorld
 var player: Player
 var interaction: Interaction
@@ -22,6 +26,15 @@ var weapons: Weapons
 var block_entities: BlockEntities
 var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
+var water_gear: WaterGear = null     # Mireplate and the Warden's Lantern
+var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's fight (world gen 3)
+var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
+var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
+var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
+var capture: PlaytestCapture = null    # playtest builds only
+var graphics_change: GraphicsChange = null
+var traps: Traps = null              # pressure plates, dart walls and crumbling floors
+var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var save: WorldSave
@@ -43,6 +56,9 @@ func _ready() -> void:
 	_fit_window_to_dpi()
 	ui = UIRoot.new()
 	add_child(ui)
+	sharpen = SharpenLayer.new()
+	add_child(sharpen)
+	sharpen.set_look(String(Settings.get_value("color_look")))
 	Events.on("play_world", _on_play_world)
 	Events.on("quit_to_menu", _on_quit_to_menu)
 	Events.on("setting_changed", _on_setting_changed)
@@ -50,17 +66,22 @@ func _ready() -> void:
 	Events.on("sleep_requested", _on_sleep)
 	_apply_all_settings()
 	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	# drawing, and waiting for the graphics card, as its own line in the frame timings
+	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
+	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
+	# and what waits for the end of a physics tick (deferred calls: screens laying out and redrawing themselves)
+	get_tree().physics_frame.connect(func() -> void: _tick_ended.call_deferred())
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
 
-## Godot sizes windows in physical pixels, so on a Retina screen the default window would open at half
-## size: grow it by the screen's scale (within the usable screen area) and centre it.
+## Godot sizes windows in physical pixels, so on a Retina screen (or with Windows display scaling) the default
+## window would open small: grow it by the screen's scale (within the usable screen area) and centre it.
 func _fit_window_to_dpi() -> void:
 	if DisplayServer.get_name() == "headless" or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 		return
 	var screen := DisplayServer.window_get_current_screen()
-	var sc := DisplayServer.screen_get_scale(screen)
+	var sc := Settings.screen_scale(screen)
 	if sc <= 1.0:
 		return
 	var usable := DisplayServer.screen_get_usable_rect(screen)
@@ -72,15 +93,25 @@ func _fit_window_to_dpi() -> void:
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
 	_close_world()
+	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
+	_dyn_scale = 1.0
+	_dyn_t = 0.0
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
 	_build_sky()
 	save = WorldSave.new(Game.world_dir())
-	world = VoxelWorld.new(int(info.seed))
+	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	world.set_lite(Settings.get_value("shadows") == "off")
+	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
+	world.batch_far = bool(Settings.get_value("batch_far"))
+	world.texture_filter = String(Settings.get_value("texture_filter"))
+	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
+	world.water_quality = String(Settings.get_value("water_quality"))
+	world.water_compat = Settings.opengl_srgb
+	Settings.apply_anisotropy(get_viewport())
 	add_child(world)
 	world.set_brightness(float(Settings.get_value("brightness")))
 	far = FarTerrain.new()
@@ -115,6 +146,25 @@ func _start_world(info: Dictionary) -> void:
 	drops.sim = sim
 	weapons = Weapons.new()
 	add_child(weapons)
+	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
+	add_child(barrows)
+	barrows.setup(self)
+	hollows = HollowManager.new()
+	add_child(hollows)
+	water_gear = WaterGear.new()
+	add_child(water_gear)
+	water_gear.setup(self)
+	hollows.setup(self)
+	traps = Traps.new()
+	add_child(traps)
+	traps.setup(self)
+	graphics_change = GraphicsChange.new()
+	add_child(graphics_change)
+	graphics_change.setup(self)
+	if PlaytestCapture.enabled():   # playtest builds only: a screenshot every 10 s (ui/playtest_capture.gd)
+		capture = PlaytestCapture.new()
+		capture.main = self
+		add_child(capture)
 	weapons.setup(player, world, inventory, interaction)
 	interaction.weapons = weapons
 	view = PlayerView.new()
@@ -128,15 +178,29 @@ func _start_world(info: Dictionary) -> void:
 		mobs = load(MOB_SCRIPT).new()
 		add_child(mobs)
 		mobs.setup(world, player)
+		mobs.shadow_range = mob_shadow_range(String(Settings.get_value("shadows")))
 		interaction.mobs = mobs
+		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
+		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
+		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()
 	add_child(dims)
 	dims.begin(self, info)
+	if mobs != null:
+		echo = EchoManager.new()
+		add_child(echo)
+		echo.setup(self)
+	progression = Progression.new()
+	add_child(progression)
+	progression.setup(self)
 	nav = Navigation.new()
 	add_child(nav)
 	nav.setup(self)
+	journal = JournalScript.new()
+	add_child(journal)
+	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	_biome_shown = -1
@@ -149,8 +213,11 @@ func _start_world(info: Dictionary) -> void:
 		var spawn := world.gen.find_spawn()
 		player.spawn_at(spawn)
 		survival.spawn_point = spawn
+		survival.world_spawn = spawn
 		if player.creative:
 			interaction.give_creative_palette()
+		elif PlaytestCapture.enabled():
+			PlaytestCapture.boss_kit(self)
 	var ed = world.save.load_json("entities.json")
 	if ed is Dictionary:
 		block_entities.load_data(ed.get("blocks", {}))
@@ -173,6 +240,12 @@ func _start_world(info: Dictionary) -> void:
 		player.position.y += 1.0
 	if mobs != null and ed is Dictionary:
 		mobs.load_data(ed.get("mobs", []))
+	# 7g: compile every shader now, behind the loading screen, not the first time each thing is drawn in play
+	if bool(Settings.get_value("shader_warmup")):
+		Events.emit_event("loading_progress", {"done": 1, "total": 1, "text": "Preparing shaders…"})
+		await ShaderWarmup.run(self, player.camera)
+		if world != my_world or world == null:
+			return  # the world was closed while loading
 	Game.set_state(Game.State.PLAYING)
 	interaction.announce()
 	survival.send_vitals(true)
@@ -190,10 +263,12 @@ func _close_world() -> void:
 		far.clear()
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
-	for n in [far, nav, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
+	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; far = null
+	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -216,6 +291,8 @@ func save_game() -> void:
 	world.save.save_json("entities.json", ed)   # each dimension keeps its own (dims/<name>/)
 	if nav != null:
 		nav.save()
+	if journal != null:
+		journal.save()
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:
@@ -246,9 +323,16 @@ func _save_world_info() -> void:
 	info.day = day
 	if weather != null:
 		info.weather = weather.to_dict()
+	if barrows != null:
+		info.barrows = barrows.to_dict()
+	if hollows != null and not hollows.down.is_empty():
+		info.hollows = hollows.to_dict()
 	Game.save_info(info)
 
 var _sleeping := false
+var _shot_tasks: Array[int] = []   # screenshots being encoded
+var _shots_in_burst := 0
+var _last_shot_ms := -100000
 
 ## a bed sets your spawn point; at night (with no monsters close by) you sleep through to morning
 func _on_sleep(d: Dictionary) -> void:
@@ -258,7 +342,12 @@ func _on_sleep(d: Dictionary) -> void:
 	if dims != null and dims.dim != Dims.OVER:
 		Events.emit_event("toast", {"text": "Beds only work in the Overworld.", "kind": "warn"})
 		return
+	# you wake up standing beside the bedroll's foot: it needs two blocks of room above it
+	if Blocks.solid[world.get_block(p.x, p.y + 1, p.z)] == 1 or Blocks.solid[world.get_block(p.x, p.y + 2, p.z)] == 1:
+		Events.emit_event("toast", {"text": "There's no room to sleep here: clear the space above the bedroll.", "kind": "warn"})
+		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
+	survival.bed_spawn = true
 	if Game.daylight > 0.5:
 		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
 		return
@@ -286,9 +375,14 @@ func _on_quit_to_menu(_d: Dictionary) -> void:
 	_close_world()
 
 func _on_setting_changed(d: Dictionary) -> void:
+	if graphics_change != null and graphics_change.holds(d.key):
+		return   # it shows "Applying graphics…" first, then applies it
 	_apply_setting(d.key)
 
 func _exit_tree() -> void:
+	for id in _shot_tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_shot_tasks.clear()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
 		Events.off(pair[0], pair[1])
@@ -299,7 +393,14 @@ func _on_state_changed(d: Dictionary) -> void:
 		save_game()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		if bool(Settings.get_value("battery_saver")):
+			_apply_frame_cap()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# an open screen first puts its crafting grid and cursor back in the inventory, so they are saved
+		if ui != null and ui.has_method("close_container"):
+			ui.close_container()
 		save_game()
 
 # ── sky, sun, fog ──
@@ -320,8 +421,8 @@ func _build_sky() -> void:
 	e.fog_depth_curve = 1.6
 	e.fog_light_color = Color(0.68, 0.80, 0.95)
 	e.fog_density = 1.0
-	e.fog_sky_affect = 0.6
-	e.fog_aerial_perspective = 0.4
+	e.fog_sky_affect = FOG_SKY_AFFECT
+	e.fog_aerial_perspective = FOG_AERIAL
 	env.environment = e
 	add_child(env)
 	sun = DirectionalLight3D.new()
@@ -422,38 +523,98 @@ func _update_sky() -> void:
 	var fog_far := float(world.render_distance * Blocks.CS)
 	var far_reach := far.reach() if far != null else 0.0
 	if player != null and player.head_in_water:
-		e.fog_light_color = Color(0.08, 0.22, 0.45)
+		# and in a Drowned Hollow brown-green, so you see half as far
+		var mk := hollows.murk(player.position) if hollows != null else 0.0
+		var clear := water_gear.sight() if water_gear != null else 1.0   # the Warden's Lantern and Mireplate push it back
+		e.fog_light_color = Color(0.08, 0.22, 0.45).lerp(Color(0.085, 0.115, 0.05), mk) * lerpf(1.0, 1.25, minf(1.0, clear - 1.0))
 		e.fog_depth_begin = 0.0
-		e.fog_depth_end = 18.0
+		e.fog_depth_end = lerpf(18.0, 12.0, mk) * clear
 		e.fog_density = 1.0
+		# all water colour, on every renderer: aerial perspective (Vulkan, DirectX and Metal only; OpenGL has
+		# none) took 40% of the fog's colour from the sky, so the water looked paler and greener there than on
+		# OpenGL; and the sky seen up through the surface is fully fogged on both
+		e.fog_aerial_perspective = 0.0
+		e.fog_sky_affect = 1.0
 	else:
+		e.fog_aerial_perspective = FOG_AERIAL
+		e.fog_sky_affect = FOG_SKY_AFFECT
 		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
 		var reach := far_reach if far_reach > 0.0 else fog_far
 		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)
 		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
+	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
+	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)
+	var over := dims == null or dims.dim == Dims.OVER
+	e.fog_sun_scatter = (0.3 * Weather.dusk_glow(h) * (1.0 - 0.8 * rain)) if (over and h >= 0.0 and not (player != null and player.head_in_water)) else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)
+	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex
 	var sc := sun.light_color.srgb_to_linear() * (sun.light_energy if sun.visible else 0.0)
-	if world.lite:
-		world.set_sun(sun.global_transform.basis.z, sc)
+	# with shadows off, soften the low sun so sun-facing sides don't glow at dawn and dusk (near and far
+	# terrain alike, so they still match; with shadows on, the far terrain keeps the full sun, as the shaded
+	# near terrain does beyond its shadow range)
+	if world.lite and (dims == null or dims.dim == Dims.OVER):
+		sc *= VoxelWorld.low_sun_scale(h)
+	world.set_sun(sun.global_transform.basis.z, sc)
 	if far != null:
 		far.set_lighting(amb, float(Settings.get_value("brightness")), sun.global_transform.basis.z, sc, hor)
 
 # ── settings ──
 func _apply_all_settings() -> void:
-	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness"]:
+	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness"]:
 		_apply_setting(k)
 
 ## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
 ## asks for full-density 3D, the world is drawn at normal density (a quarter of the work) and scaled up,
 ## while menus and the HUD stay sharp.
 func _apply_render_scale() -> void:
-	var screen_scale := DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen())
-	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or screen_scale <= 1.0 else 1.0 / screen_scale
+	var screen_scale := Settings.screen_scale(DisplayServer.window_get_current_screen())
+	# Windows' 125% / 150% scaling would mean a blurry fractional upscale: there the world is drawn at full
+	# density below 200%
+	var lower := screen_scale >= (2.0 if OS.get_name() == "Windows" else 1.01)
+	_dpi_factor = 1.0 if Settings.get_value("hidpi_3d") or not lower else 1.0 / screen_scale
 	var s := float(Settings.get_value("render_scale")) * _dpi_factor * _dyn_scale
-	get_viewport().scaling_3d_scale = clampf(s, 0.25, 1.0)
+	var vp := get_viewport()
+	vp.scaling_3d_scale = clampf(s, 0.25, 1.0)
+	_apply_sharpen()
+
+## 8a: while the 3D image is drawn below the window's resolution, sharpen it as it is scaled up: FSR 1 on
+## Forward+ (Vulkan, DirectX 12, Metal), the sharpen pass on OpenGL, which has no FSR. Off, or at 100%, the
+## plain bilinear scaling of the project settings, as before 8a.
+func _apply_sharpen() -> void:
+	var vp := get_viewport()
+	var on := bool(Settings.get_value("sharpen"))
+	var below := vp.scaling_3d_scale < 0.999
+	if not Settings.opengl_srgb:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if on and below else int(ProjectSettings.get_setting("rendering/scaling_3d/mode", 0))
+		vp.fsr_sharpness = FSR_SHARPNESS
+	if sharpen:
+		sharpen.update(on and Settings.opengl_srgb, vp.scaling_3d_scale)
+
+## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
+const FSR_SHARPNESS := 0.2
+const GLOW_LEVELS := [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]   # Godot's default glow levels 1-7
+
+## 8c: the anti-aliasing setting on the viewport, limited to what this renderer has (Settings.aa_choices)
+func _apply_aa() -> void:
+	var vp := get_viewport()
+	var v := Settings.effective_aa(String(Settings.get_value("anti_aliasing")), Settings.opengl_srgb)
+	vp.msaa_3d = Viewport.MSAA_2X if v == "msaa2" else (Viewport.MSAA_4X if v == "msaa4" else Viewport.MSAA_DISABLED)
+	if not Settings.opengl_srgb:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if v == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.use_taa = false   # TAA isn't offered (see Settings.aa_choices); this clears it if something set it
+	if world: world.set_alpha_coverage(vp.msaa_3d != Viewport.MSAA_DISABLED)
+
+var _draw_from := 0
+var _defer_from := 0
+
+## runs first among a physics tick's deferred calls, and queues one that runs last
+func _tick_ended() -> void:
+	_defer_from = Perf.start()
+	(func() -> void: Perf.add("deferred", _defer_from)).call_deferred()
 
 ## dynamic resolution: keep the frame rate up by trading 3D resolution, between 50% and 100% of the setting
 func _update_dynamic_resolution(dt: float) -> void:
@@ -469,18 +630,86 @@ func _update_dynamic_resolution(dt: float) -> void:
 	if _dyn_t > 0.0:
 		return
 	var fps := Engine.get_frames_per_second()
-	var cap := int(Settings.get_value("fps_cap"))
-	var target := 55.0 if cap <= 0 or cap >= 60 else cap * 0.92
-	if fps < target and _dyn_scale > 0.5:
-		_dyn_scale = max(0.5, _dyn_scale - 0.1)
+	var ceiling := dyn_res_ceiling(frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused), bool(Settings.get_value("vsync")),
+		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()))
+	var floor_k := dyn_res_floor(float(Settings.get_value("render_scale")) * _dpi_factor, DisplayServer.window_get_size().y)
+	if fps < ceiling * 0.92 and _dyn_scale > floor_k + 0.001:
+		_dyn_scale = maxf(floor_k, _dyn_scale - 0.1)
 		_dyn_t = 1.0
 		_apply_render_scale()
-	elif fps >= target + 5.0 and _dyn_scale < 1.0:
+	elif fps >= ceiling - 1.5 and _dyn_scale < 1.0:
 		_dyn_scale = min(1.0, _dyn_scale + 0.05)
 		_dyn_t = 3.0
 		_apply_render_scale()
 	else:
 		_dyn_t = 1.0
+
+## the frame rate dynamic resolution aims for: 60, or less when the frame cap or V-Sync on a slower screen
+## stops the game going faster (a 30 cap, a 50 Hz screen), so the scale can climb back once frames are quick
+## enough instead of waiting for a rate the cap never allows
+## how far (in chunks from the player's) terrain keeps the full, shadow-receiving shaders for a shadows setting;
+## past it shadows have faded out, so chunks there use the cheaper lite shaders (world.lite_beyond). A chunk n
+## away has its nearest edge (n - 1) × 16 blocks off, so the ring reaches one chunk past the shadow distance.
+static func lite_ring(shadows: String) -> int:
+	if shadows == "off":
+		return -1
+	return ceili(shadow_distance(shadows) / 16.0) + 1
+
+## how far from the camera creatures still cast a shadow: the shadow distance (past it the sun's shadow map
+## doesn't reach, but Godot still draws far casters into it: about 1.5 draw calls and 1,700 primitives a mob, 7e).
+## -1 when shadows are off.
+static func mob_shadow_range(shadows: String) -> float:
+	return -1.0 if shadows == "off" else shadow_distance(shadows)
+
+## 8d: shadow softness. Normal is today's shadows (blur 1.5, the project's filter quality); Soft also raises
+## the filter quality on Forward+ (more taps, so softer edges without banding; OpenGL keeps its own filter)
+static func shadow_blur(softness: String) -> float:
+	return {"sharp": 0.6, "soft": 3.0}.get(softness, 1.5)
+
+static func shadow_filter_quality(softness: String, compat: bool) -> int:
+	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", RenderingServer.SHADOW_QUALITY_SOFT_LOW))
+	if softness == "soft" and not compat:
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	return base
+
+static func shadow_distance(shadows: String) -> float:
+	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
+
+## 8e: the frame cap in effect: the player's cap (0 = none), or with the battery saver 30 (or the player's
+## lower cap) and 15 while the window isn't focused. Only frames are capped: the 60 Hz world tick, audio and
+## everything else carry on. 15 is the floor because the project allows 5 physics steps a frame
+## (max_physics_steps_per_frame): at 10 fps the world would need 6 and fall behind real time.
+static func frame_cap(cap: int, battery_saver: bool, focused: bool) -> int:
+	if not battery_saver:
+		return cap
+	if not focused:
+		return BACKGROUND_FPS
+	return SAVER_FPS if cap <= 0 or cap > SAVER_FPS else cap
+
+const SAVER_FPS := 30
+const BACKGROUND_FPS := 15
+var _focused := true
+
+func _apply_frame_cap() -> void:
+	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+
+## the lowest dynamic factor allowed: never below half, and never so low that the world is drawn with fewer than
+## DYN_MIN_LINES rows (unless the base scale is already below that). On a Retina Mac the world is already drawn at
+## half density, so the old fixed floor of 0.5 took a 1840-row window down to 460 rows: the "pixel mess" the
+## player saw in the 1.0.10 play-test, worse still on Low (render scale 0.8). base is render scale x DPI factor.
+const DYN_MIN_LINES := 720
+static func dyn_res_floor(base: float, window_h: int) -> float:
+	if base <= 0.0 or window_h <= 0:
+		return 0.5
+	return clampf(float(DYN_MIN_LINES) / (base * float(window_h)), 0.5, 1.0)
+
+static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
+	var c := 60.0
+	if cap > 0:
+		c = minf(c, float(cap))
+	if vsync and refresh >= 20.0:
+		c = minf(c, refresh)
+	return c
 
 func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
@@ -491,33 +720,68 @@ func _apply_setting(key: String) -> void:
 			if far: far.set_mode(String(v))
 		"sim_distance":
 			pass
+		"batch_far":
+			if world: world.set_batch_far(bool(v))
 		"shadows":
 			if sun:
 				sun.shadow_enabled = v != "off"
-				sun.directional_shadow_max_distance = {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(v, 64.0)
+				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
+				RenderingServer.global_shader_parameter_set("sun_additive", Settings.opengl_srgb and v != "off")
+				sun.directional_shadow_max_distance = shadow_distance(String(v))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192}.get(v, 2048), true)
-			if world: world.set_lite(v == "off")
+			if world:
+				world.set_lite(v == "off")
+				world.set_lite_beyond(lite_ring(String(v)))
+			if mobs:
+				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
+			# Off in every preset: our shaders light themselves (ambient_light_disabled) and smooth lighting already
+			# bakes corner AO into the blocks, so Godot's SSAO changed nothing you could see, even with light_affect
+			# (Mike's on/off captures, Dec 22). It stays a setting, but presets don't spend the pass on it.
 			if env: env.environment.ssao_enabled = bool(v)
 		"glow":
 			if env:
-				env.environment.glow_enabled = bool(v)
-				env.environment.glow_intensity = 0.4
-				env.environment.glow_bloom = 0.05
+				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was
+				# skipped and the whole picture washed out (Mike's glow_pair capture). There, "off" keeps the pass
+				# with no glow in it: one small level at zero strength.
+				var on := bool(v)
+				var keep_pass := not on and Settings.opengl_srgb
+				env.environment.glow_enabled = on or keep_pass
+				env.environment.glow_intensity = 0.4 if on else 0.0
+				env.environment.glow_bloom = 0.05 if on else 0.0
+				for i in 7:
+					env.environment.set_glow_level(i, (1.0 if i == 0 else 0.0) if keep_pass else GLOW_LEVELS[i])
+		"anti_aliasing":
+			_apply_aa()
+		"sharpen":
+			_apply_sharpen()
+		"color_look":
+			if sharpen: sharpen.set_look(String(v))
+		"shadow_softness":
+			if sun: sun.shadow_blur = shadow_blur(String(v))
+			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality(String(v), Settings.opengl_srgb))
 		"render_scale", "hidpi_3d", "dynamic_resolution":
 			if key == "dynamic_resolution" and not v:
 				_dyn_scale = 1.0
 			_apply_render_scale()
 		"vsync":
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
-		"fps_cap":
-			Engine.max_fps = int(v)
+		"fps_cap", "battery_saver":
+			_apply_frame_cap()
+		"particles":
+			if weather: weather.apply_settings()   # chips and mob effects read it as they spawn
 		"brightness":
 			if world: world.set_brightness(float(v))
 		"clouds":
 			if weather: weather.apply_settings()
+		"texture_filter":
+			if world: world.set_texture_filter(String(v))
+		"water_quality":
+			if world: world.set_water_quality(String(v), Settings.opengl_srgb)
+		"anisotropy":
+			Settings.apply_anisotropy(get_viewport())   # at once where the engine allows it, else at the next start
 		"smooth_lighting", "fancy_leaves":
 			if world:
 				world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
@@ -537,12 +801,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("screenshot"):
 		_screenshot()
 
+## F2: the image is read back here and encoded on a worker thread (a 2560 px PNG took long enough on the main
+## thread to show as a hitch); shots in a burst share one toast with a count
 func _screenshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("user://screenshots")
-	var path := "user://screenshots/voxelcraft-%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
-	img.save_png(path)
-	Events.emit_event("toast", {"text": "Screenshot saved to " + ProjectSettings.globalize_path(path)})
+	var name := "voxelcraft-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
+	var path := "user://screenshots/" + name
+	for id in _shot_tasks.duplicate():
+		if WorkerThreadPool.is_task_completed(id):
+			WorkerThreadPool.wait_for_task_completion(id)
+			_shot_tasks.erase(id)
+	_shot_tasks.append(WorkerThreadPool.add_task(func() -> void: img.save_png(path), false, "screenshot"))
+	var now := Time.get_ticks_msec()
+	_shots_in_burst = _shots_in_burst + 1 if now - _last_shot_ms < 5000 else 1
+	_last_shot_ms = now
+	var text := ("Screenshot saved: screenshots/" + name) if _shots_in_burst == 1 else ("%d screenshots saved in screenshots/" % _shots_in_burst)
+	Events.emit_event("toast", {"text": text, "key": "screenshot"})
 
 ## the biome under the player (-1 while its chunk isn't loaded)
 func biome_here() -> int:
@@ -601,7 +876,7 @@ func _update_hud_text() -> void:
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],
 		"Draw calls %d · objects %d · %dx%d at %d%%" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), get_viewport().size.x, get_viewport().size.y, roundi(get_viewport().scaling_3d_scale * 100.0)],
-		"Frame ms: logic %.1f · physics %.1f · %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
+		"Frame ms, worst in the last second: whole frame %.1f (drawing included) · physics %.1f\nAverage ms: %s" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Perf.text()],
 	]
 	if not t.is_empty():
 		lines.append("Looking at %s %d %d %d" % [Blocks.names[int(t.id)], t.pos.x, t.pos.y, t.pos.z])

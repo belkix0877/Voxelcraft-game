@@ -22,6 +22,8 @@ const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const MapScript := preload("res://ui/map_screen.gd")
+const JournalScreen := preload("res://ui/journal_screen.gd")
+const PetNameScreen := preload("res://ui/pet_name_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 ## screens drawn over a dimmed background
@@ -80,9 +82,12 @@ var difficulty_buttons := {}
 var difficulty_hint: Label
 var keep_inventory: CheckButton
 var create_go: Button
+var create_panel: Control          # scaled down to fit short windows at large GUI scales
 # container screens and death
 var container: ContainerScript
 var map_screen: MapScript
+var journal_screen: JournalScreen      # the Field Journal (J; "open_journal" from world/journal.gd)
+var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befriended" / "pet_rename" {mob})
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
@@ -142,6 +147,13 @@ func _ready() -> void:
 	map_screen = MapScript.new()
 	map_screen.close_requested.connect(close_map)
 	_add_screen("map", map_screen)
+	journal_screen = JournalScreen.new()
+	journal_screen.close_requested.connect(close_journal)
+	_add_screen("journal", journal_screen)
+	pet_name_screen = PetNameScreen.new()
+	pet_name_screen.close_requested.connect(close_pet_name)
+	pet_name_screen.pouch_requested.connect(_open_pouch)
+	_add_screen("pet_name", pet_name_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -158,6 +170,7 @@ func _ready() -> void:
 	_listen("hud_hotbar", func(d: Dictionary) -> void: hud.on_hotbar(d))
 	_listen("hud_debug", func(d: Dictionary) -> void: hud.on_debug(d))
 	_listen("hud_info", _on_hud_info)
+	_listen("crosshair", func(d: Dictionary) -> void: hud.place_crosshair(d.get("at", Vector2(0.5, 0.5))))
 	_listen("hud_hidden", func(d: Dictionary) -> void:
 		hud_hidden = bool(d.get("hidden", false))
 		_update_layers())
@@ -173,6 +186,9 @@ func _ready() -> void:
 	_listen("player_hurt", func(d: Dictionary) -> void: hud.on_hurt(d))
 	_listen("open_container", open_container)
 	_listen("open_map", open_map)
+	_listen("open_journal", open_journal)
+	_listen("mossling_befriended", open_pet_name)
+	_listen("pet_rename", func(d: Dictionary) -> void: open_pet_name(d, true))
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
 		hud.set_nav(nav)
@@ -219,13 +235,24 @@ func _layout() -> void:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
 	container.fit(area)
+	_fit_create(area)
 	_place_pad_bar()
 
-## a Retina / high-DPI screen has 2× the pixels: menus grow with it so they keep their size
+## the Create-world panel has no scrolling: when the window is too short (GUI 125–150% on a small screen)
+## it shrinks, from its middle, until everything down to the buttons fits
+func _fit_create(area: Vector2) -> void:
+	if create_panel == null:
+		return
+	var need := create_panel.get_combined_minimum_size()
+	var k := minf(1.0, minf((area.y - 24.0) / maxf(need.y, 1.0), (area.x - 24.0) / maxf(need.x, 1.0)))
+	create_panel.pivot_offset = need * 0.5
+	create_panel.scale = Vector2(k, k)
+
+## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
 	if DisplayServer.get_name() == "headless":
 		return 1.0
-	return maxf(1.0, DisplayServer.screen_get_scale(DisplayServer.window_get_current_screen()))
+	return maxf(1.0, Settings.screen_scale(DisplayServer.window_get_current_screen()))
 
 func set_gui_scale(s: float) -> void:
 	gui_scale = clampf(s, 0.5, 2.0)
@@ -301,7 +328,7 @@ func _update_layers() -> void:
 	backdrop.visible = show_backdrop and menu_state
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
-	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map"
+	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
@@ -348,6 +375,10 @@ func _enter_state(to: int) -> void:
 		_finish_close()
 	if to != Game.State.INVENTORY and map_screen.is_open:
 		map_screen.close()
+	if to != Game.State.INVENTORY and journal_screen.is_open:
+		journal_screen.close()
+	if to != Game.State.INVENTORY and pet_name_screen.is_open:
+		pet_name_screen.close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -357,7 +388,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else []))
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else []))))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -375,6 +406,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and (k.keycode == KEY_ESCAPE or k.physical_keycode == KEY_ESCAPE):
+			# Escape while typing in a text field (a map waypoint's name) leaves the field, not the screen
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus is LineEdit and Game.state != Game.State.MENU:
+				focus.release_focus()
+				get_viewport().set_input_as_handled()
+				return
 			if handle_escape():
 				get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton:
@@ -402,6 +439,10 @@ func handle_pad_button(b: int) -> bool:
 		"settings":
 			if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
 				settings.cycle_tab(-1 if b == JOY_BUTTON_LEFT_SHOULDER else 1)
+				return true
+		"journal":
+			if b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_RIGHT_SHOULDER:
+				journal_screen.cycle_chapter(-1 if b == JOY_BUTTON_LEFT_SHOULDER else 1)
 				return true
 		"worlds":
 			if b == JOY_BUTTON_X and selected_world >= 0:
@@ -436,6 +477,8 @@ func default_focus(id: String) -> Control:
 		"pause": return pause_resume
 		"settings": return SettingsScript.first_focusable(settings.pages[settings.tabs.current_tab])
 		"death": return death.respawn_button if death.buttons_enabled() else null
+		"journal": return journal_screen.default_focus()
+		"pet_name": return pet_name_screen.default_focus()
 	return null
 
 ## gives the focus to the screen's default control, unless something on it already has it
@@ -476,6 +519,7 @@ func _pad_bar_text(top: String) -> String:
 				return "Press the new button    {pause} Cancel"
 			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
 		"death": return "{accept} Select"
+		"journal": return "{accept} Select    {tab_prev}{tab_next} Chapters    {back} Close"
 		"map": return "{accept} Drag    {pad_x} Waypoint    {pad_y} Find me    {tab_prev}{tab_next} Zoom    {back} Close"
 	return ""
 
@@ -521,6 +565,10 @@ func handle_escape() -> bool:
 				close_container()
 			elif map_screen.is_open:
 				close_map()
+			elif journal_screen.is_open:
+				close_journal()
+			elif pet_name_screen.is_open:
+				close_pet_name()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -751,6 +799,7 @@ func _build_create() -> Control:
 	var s := W.screen("Create")
 	var p := W.panel()
 	p.custom_minimum_size.x = 500
+	create_panel = p
 	W.center_in(s, p)
 	var v := W.vbox(8)
 	p.add_child(v)
@@ -859,12 +908,14 @@ func set_create_mode(mode: String) -> void:
 		(mode_buttons[k] as Button).set_pressed_no_signal(k == mode)
 	mode_hint.text = "Gather, craft and survive. Watch your health and hunger — the night is dangerous." \
 		if mode == "survival" else "Unlimited blocks, flying and no danger. Build anything you can imagine."
+	_fit_create.call_deferred(root.size)
 
 func set_create_difficulty(key: String) -> void:
 	create_difficulty = key if DIFFICULTY_NAMES.has(key) else "normal"
 	for k in difficulty_buttons:
 		(difficulty_buttons[k] as Button).set_pressed_no_signal(k == create_difficulty)
 	difficulty_hint.text = String(DIFFICULTY_HINTS[create_difficulty])
+	_fit_create.call_deferred(root.size)
 
 func create_world() -> void:
 	if not is_screen_visible("create"):
@@ -967,6 +1018,8 @@ func open_container(d: Dictionary) -> void:
 	if container.is_open:
 		_finish_close()
 	var data = d.get("data", {})
+	container.held_slot = clampi(hud.selected, 0, 8)
+	container.today = int(info.get("day", 0))
 	container.open(String(d.get("kind", "inventory")), inv, bool(d.get("creative", false)), data if data is Dictionary else {})
 	_set_stack(["container"])
 	if Game.state != Game.State.INVENTORY:
@@ -994,6 +1047,57 @@ func close_map() -> void:
 	if Game.state == Game.State.INVENTORY:
 		Game.set_state(Game.State.PLAYING)
 
+## the Field Journal ("open_journal" from the world's journal: J while playing)
+func open_journal(d: Dictionary) -> void:
+	var j = d.get("journal")
+	if j == null or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open:
+		return
+	journal_screen.open(j)
+	_set_stack(["journal"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_journal() -> void:
+	if not journal_screen.is_open:
+		return
+	journal_screen.close()
+	if current_screen() == "journal":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
+
+## "Name your Mossling" (befriending one, or sneak + empty hand on yours): only from plain play
+func open_pet_name(d: Dictionary, card := false) -> void:
+	var m = d.get("mob")
+	if m == null or not is_instance_valid(m) or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open or journal_screen.is_open:
+		return
+	pet_name_screen.open(m, card, d.get("inv"), bool(d.get("creative", false)))
+	_set_stack(["pet_name"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+## the card's Pouch button: the Mossling's 9 slots in the chest window, with your inventory
+func _open_pouch() -> void:
+	var m = pet_name_screen.mob
+	var inv = pet_name_screen.inv
+	var cr := pet_name_screen.creative
+	close_pet_name()
+	if m == null or not is_instance_valid(m) or not (inv is Inventory) or not m.has_method("pouch_window"):
+		return
+	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+	open_container({"kind": "chest", "inv": inv, "creative": cr, "data": m.pouch_window()})
+
+func close_pet_name() -> void:
+	if not pet_name_screen.is_open:
+		return
+	pet_name_screen.close()
+	if current_screen() == "pet_name":
+		_set_stack([])
+	if Game.state == Game.State.INVENTORY:
+		Game.set_state(Game.State.PLAYING)
+
 ## E, Escape or ×: put items back, go back to playing, announce it
 func close_container() -> void:
 	if not container.is_open:
@@ -1016,7 +1120,8 @@ func _on_inventory_changed(d: Dictionary) -> void:
 
 # ── death ──
 func _on_player_died(d: Dictionary) -> void:
-	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)))
+	death.set_info(String(d.get("cause", "")), d.get("at"), bool(d.get("kept", false)), bool(d.get("echo", false)))
+	death.set_tip(String(d.get("cause", "")))
 	if not is_screen_visible("death"):
 		show_screen("death")
 		death.begin()

@@ -1,0 +1,242 @@
+class_name PlaytestCapture
+extends Node
+## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
+## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
+## Voxelcraft folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
+## the player stood, the frame rate and the graphics preset, and contact sheets (sheet_01.jpg, ...) small enough to
+## send in one go. Nothing is taken in the game menu. A small "REC" mark in the corner shows it's on.
+## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).
+
+const INTERVAL := 10.0
+const KEEP := 1500          # oldest pictures in the session folder go beyond this (about 4 hours of play)
+const MAX_WIDTH := 1600     # larger windows are scaled down so a picture stays around 150-300 KB
+const TILE_W := 240         # contact sheets (sheet_01.jpg, ...): SHEET_COLS x SHEET_ROWS small pictures each, a few
+const SHEET_COLS := 8       # hundred KB, so a whole session fits in one message; number and time in each corner
+const SHEET_ROWS := 6
+const SHEET_EVERY := 6      # rewritten every this many pictures, and when the world closes
+const FREEZE_MS := 400.0     # a frame this long gets its own line in the log, at once
+const ROOT := "user://playtest_shots"
+
+var main: Node
+var folder := ""
+var _t := 3.0               # first picture a few seconds after the world appears
+var _n := 0
+var _busy := false
+var _task := -1
+var _label: Label
+var _sheet: Image = null       # the contact sheet being filled (only the worker touches it while _busy)
+var _sheet_no := 0
+var _sheet_n := 0              # pictures on it
+var _sheet_saved := 0
+var _prev_us := 0              # the slowest frame since the last picture, and what took it (Perf.last)
+var _worst_ms := 0.0
+var _worst_why := ""
+
+## on in playtest exports, or when the game is started with "-- --playtest" (any build, e.g. from a terminal)
+static func enabled() -> bool:
+	return OS.has_feature("playtest") or "--playtest" in OS.get_cmdline_user_args()
+
+## a new Survival world named "boss test" (playtest builds only) starts you ready for the Mire Warden: full iron, an
+## iron sword, a bow, blocks, food, and a pin on the map at the nearest Drowned Hollow; and a Bramble Horn the Thornback
+## answers (the Barrow Knight counts as beaten)
+static func boss_kit(m: Node) -> bool:
+	if String(Game.world_info.get("name", "")).strip_edges().to_lower() != "boss test" or m.player.creative:
+		return false
+	var inv: Inventory = m.inventory
+	for i in 4:
+		inv.armor[i] = Items.mk_stack(_named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	var ids := Data.item_ids
+	for s in [[_named("Iron Sword"), 1], [int(ids.BOW), 1], [Blocks.COBBLE, 64], [Blocks.COBBLE, 64], [int(ids.STEAK), 24], [_named("Iron Pickaxe"), 1],
+			[int(Data.block_ids.TORCH), 32], [int(ids.ARROW), 64], [Blocks.COBBLE, 64], [int(ids.BRAMBLE_HORN), 1]]:
+		inv.add(int(s[0]), int(s[1]))
+	inv.changed()
+	Progression.progress()["knight"] = true
+	if m.world.gen.gen_version >= 3 and m.nav != null:
+		var p: Vector3 = m.player.position
+		var h: Dictionary = m.world.gen.structures.hollows.nearest(p.x, p.z, 2400.0)
+		if not h.is_empty():
+			var pool: Vector2i = h.pool
+			m.nav.waypoints.add(Vector3i(pool.x, int(h.pool_top), pool.y), Dims.OVER, "Drowned Hollow", null, "danger")
+	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
+	return true
+
+static func _named(item: String) -> int:
+	for k in Data.items:
+		if String(Data.items[k].get("name", "")) == item:
+			return int(k)
+	return 0
+
+## the session folder for a world: playtest_shots/2026-12-19_1430_My World (characters a file name can't hold
+## are replaced)
+static func session_folder(world_name: String, unix_time: int) -> String:
+	var d := Time.get_datetime_dict_from_unix_time(unix_time)
+	var safe := world_name.strip_edges()
+	for ch in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]:
+		safe = safe.replace(ch, "_")
+	if safe == "":
+		safe = "world"
+	return "%s/%04d-%02d-%02d_%02d%02d_%s" % [ROOT, d.year, d.month, d.day, d.hour, d.minute, safe.left(40)]
+
+## a picture's file name: shot_0001.jpg, shot_0002.jpg, ...
+static func shot_name(n: int) -> String:
+	return "shot_%04d.jpg" % n
+
+## the size a picture is saved at: the window's, scaled down to at most MAX_WIDTH wide
+static func saved_size(w: int, h: int) -> Vector2i:
+	if w <= MAX_WIDTH:
+		return Vector2i(w, h)
+	return Vector2i(MAX_WIDTH, maxi(1, roundi(float(h) * MAX_WIDTH / w)))
+
+func _ready() -> void:
+	var info: Dictionary = Game.world_info
+	folder = session_folder(String(info.get("name", "world")), int(Time.get_unix_time_from_system()))
+	DirAccess.make_dir_recursive_absolute(folder)
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	_label = Label.new()
+	_label.text = "● REC playtest"
+	_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3, 0.85))
+	_label.add_theme_font_size_override("font_size", 13)
+	_label.offset_left = 8      # top-left: the compass and minimap use the top centre and right
+	_label.offset_top = 4
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_label)
+	Events.emit_event("toast", {"text": "Playtest build: a screenshot every 10 s goes to " + ProjectSettings.globalize_path(folder)})
+
+func _process(dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _prev_us > 0:
+		var ms := float(now - _prev_us) / 1000.0
+		if ms > FREEZE_MS:
+			_log("%s  FREEZE %.0f ms (%s) window %s" % [Time.get_datetime_string_from_system(), ms, _top_systems(),
+				"in front" if DisplayServer.window_is_focused() else "behind"])
+		if ms > _worst_ms:
+			_worst_ms = ms
+			_worst_why = _top_systems()
+	_prev_us = now
+	_t -= dt
+	if _t > 0.0 or _busy:
+		return
+	_t = INTERVAL
+	if Game.state == Game.State.PAUSED or Game.state == Game.State.MENU or Game.state == Game.State.LOADING:
+		return      # the game menu: 23 of the first 32 pictures the player sent were of it
+	if not DisplayServer.window_is_focused() or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
+		return
+	_capture()
+
+func _capture() -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var s := saved_size(img.get_width(), img.get_height())
+	_n += 1
+	var path := "%s/%s" % [folder, shot_name(_n)]
+	var n := _n
+	var clock := Time.get_time_string_from_system().left(5)
+	var line := "%s  %s  %s\n" % [shot_name(_n), Time.get_datetime_string_from_system(), _status()]
+	_busy = true
+	# shrinking and JPEG encoding take a few tens of milliseconds: off the main thread, so the game doesn't hitch
+	_task = WorkerThreadPool.add_task(func() -> void:
+		if s.x != img.get_width():
+			img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
+		img.save_jpg(path, 0.85)
+		_add_tile(img, n, clock)
+		_done.call_deferred(line))
+
+func _done(line: String) -> void:
+	_busy = false
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)   # already finished: just releases the task
+		_task = -1
+	_log(line.strip_edges())
+	if _n > KEEP:
+		DirAccess.remove_absolute("%s/%s" % [folder, shot_name(_n - KEEP)])
+
+## the window going behind and coming back, for freezes that are macOS holding a covered window
+func _notification(what: int) -> void:
+	if folder == "":
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_log("%s  window %s" % [Time.get_datetime_string_from_system(), "in front" if what == NOTIFICATION_APPLICATION_FOCUS_IN else "behind"])
+
+func _log(line: String) -> void:
+	var f := FileAccess.open(folder + "/shots.log", FileAccess.READ_WRITE if FileAccess.file_exists(folder + "/shots.log") else FileAccess.WRITE)
+	if f:
+		f.seek_end()
+		f.store_string(line + "\n")
+		f.close()
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_save_sheet()
+
+## puts a picture on the contact sheet (on the worker, after the full-size one is saved)
+func _add_tile(img: Image, n: int, clock: String) -> void:
+	var th := maxi(1, roundi(float(TILE_W) * img.get_height() / img.get_width()))
+	if _sheet == null or _sheet_n >= SHEET_COLS * SHEET_ROWS or _sheet.get_height() != th * SHEET_ROWS:
+		_save_sheet()
+		_sheet = Image.create(TILE_W * SHEET_COLS, th * SHEET_ROWS, false, Image.FORMAT_RGB8)
+		_sheet_no += 1
+		_sheet_n = 0
+		_sheet_saved = 0
+	var t: Image = img.duplicate()
+	t.resize(TILE_W, th, Image.INTERPOLATE_BILINEAR)
+	t.convert(Image.FORMAT_RGB8)
+	var at := Vector2i(_sheet_n % SHEET_COLS * TILE_W, _sheet_n / SHEET_COLS * th)
+	_sheet.blit_rect(t, Rect2i(0, 0, TILE_W, th), at)
+	stamp(_sheet, at, "%d %s" % [n, clock])
+	_sheet_n += 1
+	if _sheet_n - _sheet_saved >= SHEET_EVERY:
+		_save_sheet()
+
+func _save_sheet() -> void:
+	if _sheet != null and _sheet_n > _sheet_saved:
+		_sheet.save_jpg("%s/sheet_%02d.jpg" % [folder, _sheet_no], 0.8)
+		_sheet_saved = _sheet_n
+
+## small numbers drawn straight into an image (a worker thread can't use the game's fonts): 0-9, ':' and ' '
+const GLYPHS := {
+	"0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7], "4": [5, 5, 7, 1, 1],
+	"5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7], "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7],
+	":": [0, 2, 0, 2, 0], " ": [0, 0, 0, 0, 0]}
+static func stamp(img: Image, at: Vector2i, text: String) -> void:
+	const PX := 2
+	img.fill_rect(Rect2i(at, Vector2i(text.length() * 4 * PX + 2 * PX, 7 * PX)), Color.BLACK)
+	for i in text.length():
+		var g: Array = GLYPHS.get(text[i], GLYPHS[" "])
+		for y in 5:
+			for x in 3:
+				if int(g[y]) & (4 >> x):
+					img.fill_rect(Rect2i(at + Vector2i(1 + i * 4 + x, 1 + y) * PX, Vector2i(PX, PX)), Color.WHITE)
+
+## where the player is and how the game runs, for the log
+func _status() -> String:
+	var parts: Array[String] = []
+	var p = main.get("player") if main else null
+	if p is Node3D:
+		var pos: Vector3 = p.global_position
+		parts.append("pos %d %d %d" % [roundi(pos.x), roundi(pos.y), roundi(pos.z)])
+	var dims = main.get("dims") if main else null
+	if dims != null:
+		parts.append("dim %s" % String(dims.get("dim")))
+	parts.append("fps %d" % Engine.get_frames_per_second())
+	var w = main.get("world") if main else null
+	parts.append("physics %.0f ms" % (Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0))
+	parts.append("worst frame %.0f ms (%s)%s" % [_worst_ms, _worst_why, (" jobs %d" % w.pending_jobs()) if w != null else ""])
+	_worst_ms = 0.0
+	parts.append("peaks %s" % _over(Perf.peak, 3.0))
+	parts.append("preset %s" % String(Settings.get_value("preset")))
+	parts.append("%dx%d" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y])
+	return "  ".join(parts)
+
+## the systems that took most of the last frame, for the log ("world apply 12, far 3"; "-" when none took 1 ms)
+static func _top_systems() -> String:
+	return _over(Perf.last, 1.0)
+
+static func _over(b: Dictionary, least: float) -> String:
+	var ks := b.keys().filter(func(k): return float(b[k]) >= least)
+	ks.sort_custom(func(a, c): return float(b[a]) > float(b[c]))
+	return ", ".join(ks.slice(0, 4).map(func(k): return "%s %.0f" % [k, float(b[k])])) if not ks.is_empty() else "-"

@@ -90,7 +90,7 @@ func _burst(mm: MobManager, chest: Vector3) -> void:
 			0.5 + randf() * 0.3, 0.12 + randf() * 0.08, 6.0)
 	var d := pos.distance_to(chest)
 	if d < 2.6 and mm.ctx.can_target:
-		var e := {"amount": dmg * (1.0 - d / 3.2), "cause": "A fireball got you." if kind == "fire" else "A void orb got you.", "from": pos}
+		var e := {"amount": dmg * (1.0 - d / 3.2) * mm.ctx.dmul, "cause": "A fireball got you." if kind == "fire" else "A void orb got you.", "from": pos}
 		if kind == "fire":
 			e.fire = 2.0
 		Events.emit_event("player_damage", e)

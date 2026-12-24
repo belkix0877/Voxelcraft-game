@@ -35,6 +35,10 @@ var _crack_mat: StandardMaterial3D
 var _atlas: Texture2D
 var _drop_hold := -1.0             # controller: seconds the drop button has been held (-1: not held)
 var _aim_on_mob := false           # last "crosshair_on_mob" sent (aim assist)
+const EAT_TIME := 1.2               # seconds of holding use to eat one item
+var eating := -1.0                 # seconds into eating the held food (-1: not eating); the view animates it
+var _eat_slot := -1
+var _open_chest = null             # Vector3i of the chest whose screen is open (its lid closes with a sound)
 const DROP_STACK_HOLD := 0.5
 const ASSIST_RANGE := 48.0         # aim assist looks this far for creatures with a gun or bow in hand
 
@@ -48,6 +52,8 @@ func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entit
 	_build_outline()
 	_build_crack()
 	Events.on("inventory_changed", _on_inventory_changed)
+	Events.on("container_closed", _on_container_closed)
+	_mill_table()
 	announce()
 
 ## a brand-new creative world starts with a useful hotbar
@@ -60,6 +66,12 @@ func give_creative_palette() -> void:
 
 func _exit_tree() -> void:
 	Events.off("inventory_changed", _on_inventory_changed)
+	Events.off("container_closed", _on_container_closed)
+
+func _on_container_closed(d: Dictionary) -> void:
+	if String(d.get("kind", "")) == "chest" and _open_chest != null:
+		Events.emit_event("sfx", {"name": "chest_close", "pos": Vector3(_open_chest) + Vector3(0.5, 0.5, 0.5)})
+	_open_chest = null
 
 func _on_inventory_changed(_d: Dictionary) -> void:
 	announce()
@@ -89,15 +101,31 @@ func creative() -> bool:
 	return player.creative
 
 # ── visuals: target outline and crack overlay ──
+const OUTLINE_HALF := 0.006     # half the thickness of the outline round the block you look at
+
+static func _add_bar(st: SurfaceTool, at: Vector3, half: Vector3) -> void:
+	for f in 6:
+		for k in [0, 2, 1, 0, 3, 2]:     # Godot draws the clockwise side
+			var c: Array = ChunkMesher.corner(f, k)
+			st.add_vertex(at + (Vector3(c[0], c[1], c[2]) * 2.0 - Vector3.ONE) * half)
+
 func _build_outline() -> void:
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	var e := 0.002
-	var c := [Vector3(-e, -e, -e), Vector3(1 + e, -e, -e), Vector3(1 + e, -e, 1 + e), Vector3(-e, -e, 1 + e),
-		Vector3(-e, 1 + e, -e), Vector3(1 + e, 1 + e, -e), Vector3(1 + e, 1 + e, 1 + e), Vector3(-e, 1 + e, 1 + e)]
-	for pair in [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]:
-		im.surface_add_vertex(c[pair[0]]); im.surface_add_vertex(c[pair[1]])
-	im.surface_end()
+	# twelve thin bars, not lines: an OpenGL driver drew a line that ran behind the camera right across the screen
+	# (standing on the block you dig, the player's 1.0.10 notes)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := OUTLINE_HALF
+	for axis in 3:
+		for a in 2:
+			for b in 2:
+				var at := Vector3.ZERO
+				var half := Vector3(h, h, h)
+				at[axis] = 0.5
+				at[(axis + 1) % 3] = a
+				at[(axis + 2) % 3] = b
+				half[axis] = 0.5 + (h if axis == 0 else -h)     # the x bars have the corners: no overlap, no dark dots
+				_add_bar(st, at, half)
+	var im := st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(0, 0, 0, 0.7)
@@ -235,7 +263,9 @@ func _perf__physics_process(dt: float) -> void:
 	target = world.raycast(eye, dir, REACH)
 	mob_target = null
 	if mobs != null:
-		var block_dist: float = eye.distance_to(Vector3(target.pos as Vector3i) + Vector3(0.5, 0.5, 0.5)) if not target.is_empty() else REACH
+		# a creature behind grass or a flower is hit, not the plant
+		var solid := world.raycast(eye, dir, REACH, false, true)
+		var block_dist: float = eye.distance_to(Vector3(solid.pos as Vector3i) + Vector3(0.5, 0.5, 0.5)) if not solid.is_empty() else REACH
 		var m: Dictionary = mobs.raycast(eye, dir, min(REACH, block_dist))
 		if not m.is_empty():
 			mob_target = m.mob
@@ -274,7 +304,9 @@ func _perf__physics_process(dt: float) -> void:
 			_reset_break()
 	else:
 		_reset_break()
-	if Input.is_action_pressed("use") and _use_cooldown <= 0.0 and not bow_hands:
+	if eating >= 0.0:
+		_eat_step(dt)
+	elif Input.is_action_pressed("use") and _use_cooldown <= 0.0 and (not bow_hands or _usable_target()):
 		_use_cooldown = 0.25
 		_use()
 
@@ -388,6 +420,43 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 		if not (sup is String and sup == "attach" and world.get_meta_at(p.x, p.y + 1, p.z) != 0):
 			remove_block_at(p + Vector3i(0, 1, 0), false)
 
+## ore the mill grinds: ore block -> dust item (2 dust smelt into 2 ingots, twice what the ore gives)
+static var MILL := {}
+const MILL_DUST := 2
+
+static func _mill_table() -> void:
+	if MILL.is_empty():
+		MILL[int(Data.block_ids.IRON_ORE)] = int(Data.item_ids.IRON_DUST)
+		MILL[int(Data.block_ids.GOLD_ORE)] = int(Data.item_ids.GOLD_DUST)
+
+## one turn of the mill's crank: the held ore becomes dust
+func _grind(p: Vector3i) -> void:
+	var s = held()
+	if s == null or not MILL.has(int(s.id)):
+		return
+	_use_cooldown = 0.55
+	var ore := int(s.id)
+	var dust: int = MILL[ore]
+	if not creative():
+		s.count = int(s.count) - 1
+		if int(s.count) <= 0:
+			inv.slots[selected] = null
+	var at := Vector3(p) + Vector3(0.5, 1.1, 0.5)
+	Events.emit_event("sfx", {"name": "dig", "mat": "stone", "pos": at, "vol": 0.8, "pitch": randf_range(0.7, 0.85)})
+	Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.face_tile(ore, 2, 0), "n": 6})
+	give(dust, MILL_DUST)
+
+## opens a satchel in hand: its slots live in the stack itself, so they travel and save with it
+func open_satchel(s: Dictionary) -> void:
+	var n := int(Items.info(int(s.id)).get("bag", 0))
+	if not (s.get("bag") is Array):
+		s.bag = []
+	var bag: Array = s.bag
+	while bag.size() < n:
+		bag.append(null)
+	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+	open_container("chest", {"slots": bag, "satchel": true, "title": String(Items.info(int(s.id)).get("name", "Satchel"))})
+
 ## gives items to the player: straight into the inventory (auto-collect), or as a drop at `at`
 func give(id: int, n: int, dur := -1, at = null) -> void:
 	if id <= 0 or n <= 0:
@@ -442,6 +511,25 @@ func _use() -> void:
 	var info := Items.info(int(s.id)) if s != null else {}
 	# talk to a villager to trade; shears on a sheep
 	if mob_target != null:
+		# your Mossling, sneaking with an empty hand: its card (name, bond, and its pouch from bond 2)
+		if s == null and player.sneaking and mob_target.has_method("use_by_player") and mob_target.get("owned") == true:
+			Input.action_release("use")
+			Events.emit_event("pet_rename", {"mob": mob_target, "inv": inv, "creative": creative()})
+			return
+		# a Mossling: food feeds or befriends it, an empty hand tells it to follow or stay
+		var cu: Dictionary = mobs.companion_use(mob_target, s, player.position) if mobs.has_method("companion_use") else {}
+		if bool(cu.get("handled", false)):
+			Input.action_release("use")
+			if cu.has("open"):
+				Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
+				open_container(String(cu.open), cu.get("data"))
+				return
+			if bool(cu.get("eat", false)) and s != null and not creative():
+				s.count = int(s.count) - 1
+				if int(s.count) <= 0:
+					inv.slots[selected] = null
+				inv.changed()
+			return
 		var talk: Dictionary = mobs.interact(mob_target, player.position) if mobs.has_method("interact") else {}
 		if not talk.is_empty():
 			Input.action_release("use")
@@ -454,20 +542,51 @@ func _use() -> void:
 	if not target.is_empty():
 		var kind = Data.blocks[int(target.id)].get("interact")
 		if kind != null and not (player.sneaking and s != null):
+			if kind == "mill" and s != null and MILL.has(int(s.id)):
+				_grind(target.pos)        # hold the button to keep cranking
+				return
 			Input.action_release("use")
 			_interact(String(kind), target.pos)
 			return
+	if s != null and int(info.get("bag", 0)) > 0:
+		Input.action_release("use")
+		open_satchel(s)
+		return
 	if s != null and _use_item(s, info):
 		return
 	if s != null and info.has("food") and not creative():
+		# eating takes a moment of holding the button (crunching as you go); letting go stops it
+		if survival.hunger < Survival.MAX_HUNGER and Items.food_of(int(s.id)) > 0:
+			eating = 0.0
+			_eat_slot = selected
+		return
+	if s != null and not target.is_empty():
+		_place(s, info)
+
+## with a bow or gun in hand right-click still talks to villagers and opens chests, doors and the like
+func _usable_target() -> bool:
+	if mob_target != null and mob_target.has_method("talk"):
+		return true
+	return not target.is_empty() and Data.blocks[int(target.id)].get("interact") != null
+
+func _eat_step(dt: float) -> void:
+	var s = held()
+	if not Input.is_action_pressed("use") or selected != _eat_slot or s == null or Items.food_of(int(s.id)) <= 0 or Game.state != Game.State.PLAYING:
+		eating = -1.0
+		return
+	var before := eating
+	eating += dt
+	# a crunch every 0.3 s; the last bite is survival.eat's own sound
+	if floori(before / 0.3) != floori(eating / 0.3) and eating < EAT_TIME - 0.15:
+		Events.emit_event("sfx", {"name": "eat", "vol": 0.6})
+	if eating >= EAT_TIME:
+		eating = -1.0
+		_use_cooldown = 0.25
 		if survival.eat(s):
 			s.count = int(s.count) - 1
 			if int(s.count) <= 0:
 				inv.slots[selected] = null
 			inv.changed()
-		return
-	if s != null and not target.is_empty():
-		_place(s, info)
 
 ## items that do something to the world: buckets, hoes, bone meal. Returns true if the click was used.
 func _use_item(s: Dictionary, info: Dictionary) -> bool:
@@ -541,7 +660,7 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 	if id == int(Data.item_ids.get("BONE_MEAL", 0)) and sim != null:
 		var used := false
 		if tid == Blocks.WHEAT or Chunk.grows(tid):
-			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true) or tid != Blocks.WHEAT
+			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true)
 		elif tid == Blocks.GRASS:
 			for i in 10:
 				var x := t.x + randi_range(-2, 2)
@@ -565,12 +684,16 @@ func _interact(kind: String, p: Vector3i) -> void:
 		"table":
 			open_container("table")
 		"furnace":
+			Events.emit_event("sfx", {"name": "furnace", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 			open_container("furnace", block_entities.furnace_at(p))
 		"chest":
 			Events.emit_event("sfx", {"name": "chest_open", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+			_open_chest = p
 			open_container("chest", block_entities.chest_at(p))
 		"gunsmith":
 			open_container("gunsmith")
+		"mill":
+			Events.emit_event("toast", {"text": "Hold iron or gold ore and use the mill to grind it into dust"})
 		"door":
 			toggle_door(p)
 		"bed":
@@ -621,9 +744,9 @@ func _place(s: Dictionary, info: Dictionary) -> void:
 	var meta := 0
 	if sup is String and sup == "attach":
 		# torches stand on top of a block or hang on the side of one (meta 1-4: 1 + direction to the wall)
-		if normal.y == 1 and Blocks.solid[below] == 1:
+		if normal.y == 1 and Blocks.full_cube(below):
 			meta = 0
-		elif normal.y == 0 and Blocks.solid[int(target.id)] == 1:
+		elif normal.y == 0 and Blocks.full_cube(int(target.id)):
 			meta = 1 + Blocks.FACING_DIR.find(Vector2i(-normal.x, -normal.z))
 		else:
 			return
@@ -648,6 +771,7 @@ func _put(s: Dictionary, p: Vector3i, id: int, meta: int) -> bool:
 		return false
 	Events.emit_event("player_swing", {})
 	Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+	Events.emit_event("block_placed", {"id": id, "pos": p})
 	if not creative():
 		s.count = int(s.count) - 1
 		if int(s.count) <= 0:
@@ -681,7 +805,7 @@ func _place_special(s: Dictionary, id: int, tp: Vector3i, normal: Vector3i) -> v
 		_put(s, p, id, f)
 		return
 	var up := p + Vector3i(0, 1, 0)
-	if not _free(up) or Blocks.solid[world.get_block(p.x, p.y - 1, p.z)] == 0:
+	if not _free(up) or not Blocks.full_cube(world.get_block(p.x, p.y - 1, p.z)):
 		return
 	if _overlaps_player(p) or _overlaps_player(up):
 		return

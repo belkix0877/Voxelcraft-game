@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+"""Builds Voxelcraft's real-recording sound effects and ambience for the Godot game from CC0 / CC-BY packs on
+OpenGameArt, replacing the synthesized ones (tools/synth_sounds.py) one by one.
+
+    python3 tools/build_godot_sounds.py <cache_dir>        # downloads what's missing into cache_dir, then builds
+
+For each recipe below: download the pack (cache_dir/<slug>/), unpack it, cut takes from the named files
+(split at silences where asked), trim, fade, match the loudness of the sound it replaces (so the mix and the
+volumes in godot/assets/data/audio.json stay right), limit peaks, and write godot/assets/sounds/<name>_<n>.mp3
+(one-shots) or amb_<name>.ogg (seamless loops, crossfaded). Then docs/SOUND_CREDITS.md is rewritten.
+Needs Python 3 with NumPy and SciPy, ffmpeg, curl, unzip and 7z (p7zip).
+"""
+import glob, html, os, re, subprocess, sys, urllib.parse
+import numpy as np
+from scipy.signal import butter, lfilter
+
+SR = 44100
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+OUT = os.path.join(ROOT, "godot", "assets", "sounds")
+OGA = "https://opengameart.org"
+
+# slug -> (title, author, license) as listed on OpenGameArt (checked when the sounds were chosen)
+PACKS = {
+    "pig-sfx-pack": ("Pig SFX Pack", "Vinrax", "CC-BY 3.0"),
+    "sci-fi-aliens-and-cows-pack": ("Sci-Fi Aliens and Cows Pack", "qubodup", "CC0"),
+    "yak-imitation": ("Yak Imitation", "AntumDeluge", "CC0"),
+    "insect-or-alien-scream-short": ("Insect or alien scream (short)", "qubodup", "CC0"),
+    "spider-chattering": ("Spider Chattering", "spookymodem", "CC-BY 3.0"),
+    "bones-rattle": ("Bones rattle", "congusbongus", "CC0"),
+    "bones-2": ("Bones 2", "AntumDeluge", "CC0"),
+    "tiny-vicious-creature": ("Tiny vicious creature", "Darsycho", "CC0"),
+    "80-cc0-rpg-sfx": ("80 CC0 RPG SFX", "rubberduck", "CC0"),
+    "80-cc0-creture-sfx-2": ("80 CC0 creture SFX #2", "rubberduck", "CC0"),
+    "monster-or-beast-sounds": ("Monster or beast sounds", "pauliuw", "CC0"),
+    "big-scary-troll-sounds": ("Big scary troll sounds", "Darsycho", "CC0"),
+    "zombie-skeleton-monster-voice-effects": ("Zombie / Skeleton / Monster Voice Effects", "ArcadeParty", "CC0"),
+    "7-eating-crunches": ("7 Eating Crunches", "StarNinjas", "CC0"),
+    "medieval-sound-effects-weapon-textures": ("Medieval sound effects - Weapon Textures", "MedicineStorm", "CC0"),
+    "thunder-lightning-ambience-field-recording": ("Thunder & lightning ambience (field recording)", "Gregor Quendel", "CC-BY 4.0"),
+    "ambient-bird-sounds": ("Ambient Bird Sounds", "isaiah658", "CC0"),
+    "bird-chirping-sounds": ("Bird chirping sounds", "syncopika", "CC0"),
+    "crickets-ambient-noise-loopable": ("Crickets Ambient Noise - loopable", "Wolfgang_", "CC0"),
+    "wind1": ("wind1", "Luke.RUSTLTD", "CC0"),
+    "rain-loopable": ("Rain (loopable)", "Ylmir", "CC0"),
+    "dripping-water-loop": ("Dripping water loop", "qubodup", "CC0"),
+    "swamp-environment-audio": ("Swamp Environment Audio", "LokiF", "CC0"),
+    "fire-crackling": ("Fire Crackling", "AntumDeluge", "CC0"),
+    "stream-sounds": ("Stream Sounds", "kurt", "CC-BY 3.0"),
+    "steam-release-sounds": ("Steam release sounds", "bart", "CC0"),
+    "fireball-1": ("Fireball", "diligentcircle (from Julien Matthey)", "CC0"),
+    "3-pop-sounds": ("3 Pop Sounds", "wubitog", "CC0"),
+    "bell-dingschimes": ("Bell dings/chimes", "PWL", "CC0"),
+    "5-hit-sounds-dying": ("5 Hit Sounds + Dying", "TinyWorlds", "CC0"),
+    "huh": ("huh?", "TinyWorlds", "CC0"),
+    "greeting-sounds-by-emopreben": ("Greeting sounds", "EmoPreben", "CC0"),
+    "40-cc0-water-splash-slime-sfx": ("40 CC0 water / splash / slime SFX", "rubberduck", "CC0"),
+}
+
+# Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it
+# replaces, and sources: (pack, file glob inside the pack, how): how = "whole" | "split" (cut at silences) |
+# (start_s, dur_s). Options: n (takes wanted), dur (min, max seconds per take), hp (high-pass Hz),
+# rate (playback-rate variants, for more takes from few recordings), loop_len (seconds, loops).
+RECIPES = [
+    # ── creatures ──
+    {"out": "pig", "ref": -13.3, "src": [("pig-sfx-pack", "pig_idle*.mp3", "split")], "dur": (0.15, 1.0), "n": 5, "hp": 90},
+    {"out": "pig_hurt", "ref": -13.3, "src": [("pig-sfx-pack", "pig_hit*.mp3", "whole")], "n": 2, "hp": 90, "rate": [1.0, 1.08]},
+    {"out": "cow", "ref": -13.1, "src": [("sci-fi-aliens-and-cows-pack", "*/moo-notification.wav", "whole"),
+                                         ("sci-fi-aliens-and-cows-pack", "*/moo-death.wav", "whole"),
+                                         ("yak-imitation", "yak.flac", "whole")], "n": 6, "hp": 60, "rate": [1.0, 0.92]},
+    {"out": "spider", "ref": -16.9, "src": [("spider-chattering", "*.wav", "split"),
+                                            ("insect-or-alien-scream-short", "*.flac", "whole")], "dur": (0.2, 1.2), "n": 5, "hp": 400},
+    {"out": "spider_hurt", "ref": -16.9, "src": [("insect-or-alien-scream-short", "*.flac", "whole")], "n": 2, "rate": [1.15, 1.3], "hp": 400},
+    {"out": "spider_death", "ref": -16.9, "src": [("insect-or-alien-scream-short", "*.flac", "whole")], "n": 1, "rate": [0.8], "hp": 200},
+    {"out": "skeleton", "ref": -17.5, "src": [("bones-rattle", "*.ogg", "rattle"), ("bones-2", "bones-2.wav", "whole")], "n": 5, "hp": 200},
+    {"out": "skeleton_hurt", "ref": -17.5, "src": [("bones-rattle", "*.ogg", "whole")], "n": 4, "hp": 200},
+    {"out": "skeleton_death", "ref": -17.5, "src": [("bones-2", "bones-2.wav", "whole")], "n": 2, "rate": [1.0, 0.85], "hp": 150},
+    {"out": "zombie_hurt", "ref": -21.5, "src": [("zombie-skeleton-monster-voice-effects", "*/zombieYell*.wav", "whole")], "dur": (0.15, 1.4), "n": 5, "hp": 80},
+    {"out": "zombie_death", "ref": -21.5, "src": [("zombie-skeleton-monster-voice-effects", "*/zombieDeath*.wav", "whole")], "dur": (0.2, 2.2), "n": 4, "hp": 80},
+    {"out": "imp", "ref": -10.4, "src": [("tiny-vicious-creature", "*.ogg", "split")], "dur": (0.18, 1.0), "n": 6, "hp": 150},
+    {"out": "imp_hurt", "ref": -12.0, "src": [("80-cc0-rpg-sfx", "creature_hurt_0*.ogg", "whole")], "n": 3, "rate": [1.25], "hp": 150},
+    {"out": "imp_death", "ref": -12.0, "src": [("80-cc0-rpg-sfx", "creature_die_0*.ogg", "whole")], "n": 2, "rate": [1.2], "hp": 150},
+    {"out": "stalker", "ref": -15.0, "src": [("80-cc0-creture-sfx-2", "weird_0*.ogg", "whole")], "dur": (0.2, 2.0), "n": 6, "hp": 60},
+    {"out": "stalker_death", "ref": -15.0, "src": [("monster-or-beast-sounds", "*/Dieing Beast.wav", "whole")], "n": 1, "dur": (0.2, 3.0), "hp": 60},
+    {"out": "roar", "ref": -16.0, "src": [("big-scary-troll-sounds", "troll-roars*.ogg", "split"),
+                                          ("monster-or-beast-sounds", "*/Beast Growl*.wav", "whole"),
+                                          ("monster-or-beast-sounds", "*/Demon Growl.wav", "whole")], "dur": (0.5, 3.0), "n": 7, "hp": 40},
+    {"out": "villager", "ref": -12.1, "src": [("huh", "huh.wav", "whole"),
+                                              ("greeting-sounds-by-emopreben", "*/Greeting0[5-7].wav", "whole"),
+                                              ("greeting-sounds-by-emopreben", "*/Greeting08.wav", "split")], "dur": (0.25, 1.3), "n": 8, "hp": 90},
+    # ── the player and items ──
+    {"out": "eat", "ref": -17.4, "src": [("7-eating-crunches", "*.ogg", "split")], "dur": (0.12, 0.9), "n": 7, "hp": 120},
+    {"out": "death", "ref": -12.6, "src": [("zombie-skeleton-monster-voice-effects", "*/humanDeath*.wav", "whole"),
+                                           ("5-hit-sounds-dying", "*/ogg/die1.ogg", "whole")], "dur": (0.2, 2.0), "n": 3, "hp": 80},
+    {"out": "bow", "ref": -13.4, "src": [("medieval-sound-effects-weapon-textures", "*English Longbow Shoot.wav", (0.0, 0.8)),
+                                         ("medieval-sound-effects-weapon-textures", "*Scythian Recurve Shoot.wav", (0.15, 0.8))], "dur": (0.1, 1.2), "n": 4, "rate": [1.0, 1.06], "hp": 100},
+    {"out": "bow_draw", "ref": -16.0, "src": [("medieval-sound-effects-weapon-textures", "*English Longbow Draw.wav", (0.0, 9.0)),
+                                              ("medieval-sound-effects-weapon-textures", "*Scythian Recurve Draw.wav", (0.0, 9.0))], "dur": (0.2, 2.0), "chop": 0.9, "n": 3, "hp": 100},
+    {"out": "pop", "ref": -11.0, "src": [("3-pop-sounds", "*/pop[123].ogg", "whole")], "n": 6, "rate": [1.0, 1.15], "hp": 150},
+    {"out": "chime", "ref": -12.9, "src": [("bell-dingschimes", "*.wav", "whole")], "dur": (0.2, 2.5), "n": 4},
+    {"out": "fizz", "ref": -16.5, "src": [("steam-release-sounds", "*/steam*.wav", "whole")], "dur": (0.15, 1.4), "n": 5, "hp": 300},
+    {"out": "fireball", "ref": -14.5, "src": [("fireball-1", "*.wav", "whole"),
+                                              ("80-cc0-rpg-sfx", "spell_fire_0*.ogg", "whole")], "dur": (0.15, 1.6), "n": 6, "hp": 60},
+    {"out": "shell", "ref": -14.5, "src": [("80-cc0-rpg-sfx", "item_coins_0*.ogg", "split")], "dur": (0.04, 0.6), "n": 4, "rate": [1.3], "hp": 800},
+    {"out": "ollie", "ref": -16.7, "src": [("80-cc0-rpg-sfx", "wood_0*.ogg", "split")], "dur": (0.05, 0.5), "n": 4, "rate": [1.1], "hp": 120},
+    # ── nature ──
+    {"out": "thunder", "ref": -20.0, "src": [("thunder-lightning-ambience-field-recording", "*.mp3", "peaks")], "n": 5, "hp": 25},
+    {"out": "bird", "ref": -12.0, "src": [("ambient-bird-sounds", "*.ogg", "split"), ("bird-chirping-sounds", "*.wav", "split")], "dur": (0.3, 2.6), "n": 8, "hp": 900},
+    {"out": "cricket", "ref": -13.6, "src": [("crickets-ambient-noise-loopable", "*.mp3", (0.0, 11.4))], "chop": 1.6, "n": 5, "hp": 1500},
+    {"out": "drip", "ref": -11.6, "src": [("dripping-water-loop", "*.flac", "split")], "dur": (0.04, 0.6), "n": 6, "hp": 200},
+    # ── ambience loops (amb_<name>.ogg) ──
+    {"out": "rain", "kind": "loop", "ref": -14.3, "src": [("rain-loopable", "*/2.ogg", (0.0, 26.0))], "loop_len": 24.0},
+    {"out": "wind", "kind": "loop", "ref": -15.8, "src": [("wind1", "wind1.wav", (5.0, 34.0))], "loop_len": 30.0, "hp": 30},
+    {"out": "cave", "kind": "loop", "ref": -15.2, "src": [("dripping-water-loop", "*.flac", (0.0, 20.0))], "loop_len": 18.0},
+    {"out": "lava", "kind": "loop", "ref": -15.3, "src": [("swamp-environment-audio", "*/bubbling_2.ogg", (2.0, 10.6)),
+                                                          ("swamp-environment-audio", "*/bubbling_1.ogg", (0.3, 6.1)),
+                                                          ("fire-crackling", "fire-1.wav", (0.0, 2.8))], "loop_len": 16.0, "layer": True, "hp": 40},
+    {"out": "stream", "kind": "loop", "ref": -15.3, "src": [("stream-sounds", "*/stream1.ogg", (0.0, 31.8))], "loop_len": 28.0},
+]
+# the synthesized takes each recipe replaces (deleted once its new takes are written)
+REPLACES = {"pig": "syn_pig", "cow": "syn_cow", "spider": "syn_spider", "skeleton": "syn_skeleton", "imp": "syn_imp",
+            "villager": "syn_villager", "eat": "syn_eat", "death": "syn_death", "bow": "syn_bow", "pop": "syn_pop",
+            "chime": "syn_chime", "fizz": "syn_fizz", "fireball": "syn_fireball", "shell": "syn_shell", "ollie": "syn_ollie",
+            "thunder": "syn_thunder", "bird": "syn_bird", "cricket": "syn_cricket", "drip": "syn_drip"}
+
+
+def sh(*a):
+    return subprocess.run(list(a), capture_output=True)
+
+
+def fetch(cache, slug):
+    d = os.path.join(cache, slug)
+    if os.path.isdir(d) and len(os.listdir(d)) > 1:
+        return d
+    os.makedirs(d, exist_ok=True)
+    page = sh("curl", "-sL", "--max-time", "60", f"{OGA}/content/{slug}").stdout.decode("utf-8", "replace")
+    files = sorted(set(re.findall(r'href="(https://opengameart.org/sites/default/files/[^"]+\.(?:ogg|wav|mp3|zip|flac|7z|rar))"', page, re.I)))
+    for f in files:
+        dst = os.path.join(d, urllib.parse.unquote(f.rsplit("/", 1)[1]))
+        if not os.path.exists(dst):
+            sh("curl", "-sL", "--max-time", "600", "-o", dst, f)
+    return d
+
+
+def unpack(d):
+    x = os.path.join(d, "x")
+    if not os.path.isdir(x):
+        for a in glob.glob(os.path.join(d, "*")):
+            if a.lower().endswith((".zip", ".7z", ".rar")):
+                sh("7z", "x", "-y", "-o" + x, a)
+
+
+def load(path, rate=1.0):
+    # rate < 1 plays slower and lower (a different voice from the same recording)
+    af = f"asetrate={int(SR * rate)},aresample={SR}" if rate != 1.0 else "anull"
+    raw = sh("ffmpeg", "-v", "quiet", "-i", path, "-af", af, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-").stdout
+    return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+
+
+def highpass(x, hz):
+    if not hz:
+        return x
+    # 2nd-order Butterworth high-pass: takes rumble and handling noise out
+    b, a = butter(2, hz / (SR / 2), "highpass")
+    return lfilter(b, a, x)
+
+
+def envelope(x, hop=256):
+    n = len(x) // hop
+    return np.sqrt(np.mean(x[: n * hop].reshape(n, hop) ** 2, axis=1) + 1e-12), hop
+
+
+def split(x, thr_db=-34, min_gap=0.1):
+    e, hop = envelope(x)
+    if len(e) == 0:
+        return []
+    on = 20 * np.log10(e / e.max()) > thr_db
+    segs, start, gap = [], None, 0
+    for i, v in enumerate(on):
+        if v:
+            start = i if start is None else start
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap * hop / SR > min_gap:
+                segs.append((start * hop, (i - gap + 1) * hop))
+                start, gap = None, 0
+    if start is not None:
+        segs.append((start * hop, len(e) * hop))
+    return [x[max(0, a - int(0.01 * SR)): min(len(x), b + int(0.04 * SR))] for a, b in segs]
+
+
+def trim(x, thr_db=-42):
+    e, hop = envelope(x)
+    if len(e) == 0:
+        return x
+    on = np.where(20 * np.log10(e / e.max()) > thr_db)[0]
+    if len(on) == 0:
+        return x
+    a = max(0, on[0] * hop - int(0.008 * SR))
+    b = min(len(x), (on[-1] + 1) * hop + int(0.03 * SR))
+    return x[a:b]
+
+
+def fade(x, fin=0.004, fout=None):
+    x = x.copy()
+    n_in = min(len(x) // 4, int(fin * SR))
+    n_out = min(len(x) // 3, int((fout if fout is not None else min(0.12, len(x) / SR * 0.2)) * SR))
+    if n_in:
+        x[:n_in] *= np.linspace(0, 1, n_in)
+    if n_out:
+        x[-n_out:] *= np.linspace(1, 0, n_out) ** 1.5
+    return x
+
+
+def level(x, ref_db, peak_db=-1.5):
+    e, _ = envelope(x)
+    act = e[e > e.max() * 0.1]
+    rms = np.sqrt(np.mean(act ** 2)) if len(act) else 1e-9
+    g = 10 ** (ref_db / 20) / rms
+    pk = np.abs(x).max() * g
+    lim = 10 ** (peak_db / 20)
+    if pk > lim:
+        g *= lim / pk
+    return x * g
+
+
+def peaks(x, n, win=5.0, pre=0.35):
+    # the n loudest events at least `win` apart (thunder claps in a long field recording)
+    e, hop = envelope(x, 2048)
+    order = np.argsort(e)[::-1]
+    picks = []
+    for i in order:
+        t = i * hop
+        if all(abs(t - p) > win * SR for p in picks):
+            picks.append(t)
+        if len(picks) == n:
+            break
+    return [x[max(0, int(t - pre * SR)): int(t + (win - pre) * SR)] for t in sorted(picks)]
+
+
+def rattle(clicks, rng):
+    # a skeleton's rattle: 3–5 bone clicks in quick, uneven succession
+    k = rng.integers(3, 6)
+    out = np.zeros(int(0.6 * SR))
+    t = 0
+    for _ in range(k):
+        c = clicks[rng.integers(len(clicks))] * rng.uniform(0.6, 1.0)
+        if t + len(c) > len(out):
+            break
+        out[t:t + len(c)] += c
+        t += int(rng.uniform(0.045, 0.11) * SR)
+    return out[: t + int(0.15 * SR)]
+
+
+def encode(x, path):
+    pcm = np.clip(x, -1, 1).astype(np.float32).tobytes()
+    if path.endswith(".ogg"):
+        args = ["-c:a", "libvorbis", "-q:a", "5"]
+    else:
+        args = ["-c:a", "libmp3lame", "-q:a", "3"]
+    p = subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", *args, path], input=pcm)
+    assert p.returncode == 0, path
+
+
+def files_of(cache, pack, pattern):
+    d = fetch(cache, pack)
+    unpack(d)
+    hits = sorted(set(glob.glob(os.path.join(d, pattern)) + glob.glob(os.path.join(d, "x", pattern)) +
+                      glob.glob(os.path.join(d, "x", "*", pattern)) + glob.glob(os.path.join(d, "**", pattern), recursive=True)))
+    hits = [h for h in hits if "__MACOSX" not in h and not h.endswith("preview.wav")]
+    assert hits, f"{pack}: nothing matches {pattern}"
+    return hits
+
+
+def candidates(cache, r, rng):
+    lo, hi = r.get("dur", (0.05, 1e9 if r.get("kind") == "loop" else 4.0))
+    out = []
+    for rate in r.get("rate", [1.0]):
+        for pack, pattern, how in r["src"]:
+            for f in files_of(cache, pack, pattern):
+                x = highpass(load(f, rate), r.get("hp", 0))
+                if how == "whole":
+                    parts = [trim(x)]
+                elif how == "split":
+                    parts = [trim(p) for p in split(x)]
+                elif how == "peaks":
+                    parts = peaks(x, r["n"])
+                elif how == "rattle":
+                    clicks = [trim(load(c)) for c in files_of(cache, pack, pattern)]
+                    parts = [rattle(clicks, rng) for _ in range(r["n"])]
+                    out += [(pack, p) for p in parts]
+                    break
+                else:
+                    a, dur = how
+                    seg = x[int(a * SR): int((a + dur) * SR)]
+                    if "chop" in r:
+                        step = int(r["chop"] * SR)
+                        parts = [seg[i:i + step] for i in range(0, len(seg) - step + 1, step)]
+                    else:
+                        parts = [seg]
+                    parts = [trim(q) for q in parts]
+                for p in parts:
+                    if how in ("peaks", "rattle") or lo <= len(p) / SR <= hi:
+                        out.append((pack, p))
+    return out
+
+
+def pick(cands, n):
+    # spread the picks over the candidates, louder ones first within each stretch
+    if len(cands) <= n:
+        return cands
+    idx = np.linspace(0, len(cands), n + 1).astype(int)
+    out = []
+    for a, b in zip(idx[:-1], idx[1:]):
+        group = cands[a:b]
+        out.append(max(group, key=lambda c: np.sqrt(np.mean(c[1] ** 2))))
+    return out
+
+
+def make_loop(parts, length, layer):
+    n = int(length * SR)
+    xf = int(min(2.0, length / 6) * SR)
+    if layer:
+        out = np.zeros(n + xf)
+        for _, p in parts:
+            reps = np.tile(p, int(np.ceil((n + xf) / len(p))))[: n + xf]
+            out += reps / max(1e-9, np.sqrt(np.mean(p ** 2)))
+    else:
+        out = np.concatenate([p for _, p in parts])[: n + xf]
+        if len(out) < n + xf:
+            out = np.tile(out, 2)[: n + xf]
+    # seamless: the tail fades into the head (equal power)
+    t = np.linspace(0, np.pi / 2, xf)
+    head = out[:xf] * np.sin(t) + out[n:n + xf] * np.cos(t)
+    return np.concatenate([head, out[xf:n]])
+
+
+def main():
+    cache = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, ".sound_cache")
+    os.makedirs(cache, exist_ok=True)
+    rng = np.random.default_rng(7)
+    used = {}
+    for r in RECIPES:
+        cands = candidates(cache, r, rng)
+        for pack, _ in cands:
+            used.setdefault(pack, set()).add(r["out"])
+        if r.get("kind") == "loop":
+            x = make_loop(cands, r["loop_len"], r.get("layer", False))
+            x = level(x, r["ref"], -1.0)
+            path = os.path.join(OUT, f"amb_{r['out']}.ogg")
+            encode(x, path)
+            print(f"{r['out']:14s} loop {len(x) / SR:5.1f}s")
+            continue
+        takes = pick(cands, r["n"])
+        assert takes, r["out"]
+        for old in glob.glob(os.path.join(OUT, f"{r['out']}_*.mp3")):
+            os.remove(old)
+        for i, (_, x) in enumerate(takes):
+            encode(level(fade(x), r["ref"]), os.path.join(OUT, f"{r['out']}_{i}.mp3"))
+        print(f"{r['out']:14s} {len(takes)} takes  {', '.join(f'{len(x) / SR:.2f}s' for _, x in takes)}")
+        old = REPLACES.get(r["out"])
+        if old:
+            for f in glob.glob(os.path.join(OUT, f"{old}_*.mp3")) + glob.glob(os.path.join(OUT, f"{old}_*.mp3.import")):
+                os.remove(f)
+    credits(used)
+
+
+def credits(used):
+    lines = ["# Sound credits", "",
+             "Every sound effect and ambience loop in Voxelcraft is a real recording released under **CC0** (public",
+             "domain) or **CC-BY** (free to use with credit). CC-BY recordings are credited below as their licences",
+             "ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, levelled and looped by",
+             "`tools/build_godot_sounds.py` (and, for the packs in the second table, by the web version's",
+             "`legacy-web/tools/build_sounds.py`). The music is generated by the game (`tools/synth_sounds.py`).", "",
+             "| Used for | Pack | Author | Licence | Source |", "|---|---|---|---|---|"]
+    for slug in sorted(used, key=lambda s: PACKS[s][0].lower()):
+        title, author, lic = PACKS[slug]
+        lines.append(f"| {', '.join(sorted(used[slug]))} | {title} | {author} | {lic} | {OGA}/content/{slug} |")
+    legacy = os.path.join(ROOT, "legacy-web", "game", "data", "SOUND_CREDITS.md")
+    lines += ["", "Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,",
+              "explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:", ""]
+    if os.path.exists(legacy):
+        rows = [l for l in open(legacy).read().splitlines() if l.startswith("| ") and "Used for" not in l]
+        lines += ["| Used for | Pack | Author | Source |", "|---|---|---|---|"] + rows
+    path = os.path.join(ROOT, "docs", "SOUND_CREDITS.md")
+    open(path, "w").write("\n".join(lines) + "\n")
+    print("wrote", path)
+
+
+if __name__ == "__main__":
+    main()

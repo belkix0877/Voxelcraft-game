@@ -3,6 +3,217 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.1.0** (December 2026, the first full release):
+  - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
+    best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
+    a Lost Breath. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
+    Knight killed you it waits outside his arena, and near a living boss it holds back until you strike it.
+  - **A new Stalker** (by Mike): a gaunt storm heron in a ragged cloak of feathers, behind a mask of bone. It wades, rests on
+    one leg, throws its cloak open when it sees you and strikes with its beak. It travels as a gust of feathers you can
+    follow, and can't strike until it has unfolded.
+  - **Second Wind** (five Lost Breaths): once a day, a killing blow leaves you at one heart.
+  - **The boss chain begins** (by John): the Rift Key now takes the Cinder Tyrant's heart, and when the Tyrant falls the
+    lava around it crusts over. Keys you already made still work.
+  - **The Thornback** (by John, tuned by Mike): a huge bramble-backed boar, called with a Bramble Horn in open country
+    once the Barrow Knight has fallen. It lowers its head before it gores, paws the ground before it charges (step
+    aside and it skids, winded), stamps up a ring of thorns, and rams down pillars you hide on. At half health it
+    sheds its bark: faster, but your blows stagger it. The meadow blooms when it falls. Hide where it can't reach
+    you, in deep water or on a tall hard pole, and it goes off to get its breath back.
+  - **Thornhide armour** from its tusks: each piece pricks whatever strikes you up close, bosses included.
+  - **The Drowned Hollow and the Mire Warden** (new worlds; designed and modelled by John, tested by Mike): dead trees
+    round a dark pool mark a stair down to a flooded way in, and a great pillared hall. The Warden floods it as it
+    weakens, three times, so you build to stay dry. Its lantern is your warning: it brightens before the pulse that
+    burns everything wet, and goes dark before it lets its drifting lights out. It lunges at your platform (step aside
+    and hit it while it hangs there), drags you under, sends a wave across the hall and knocks down towers. When the
+    Thornback falls, your journal and map point to the nearest one. Beat it and the marsh above turns to meadow, and
+    its brown water runs clear.
+  - **The Warden's Lantern**, from its Drowned Core: lights dark water, and sends out the same pulse against every
+    monster in the water. **Mireplate**, from its scales: more breath and faster swimming with each piece, and with all
+    four you see far under water.
+  - Fixed (found and patched by Mike): the Ember Effigy could wake the Cinder Tyrant behind a wall of rock; now he only
+    wakes where you can see him, and otherwise you keep the effigy. The Void Wyrm's spoils fell into the void with you
+    if it died while you were falling; now they land where you last stood.
+  - The Cinder Tyrant's slam reaches 4 blocks, not 5: run as soon as he rises and you get clear, as the death tip says.
+  - Changing anti-aliasing, shadow edges, water or ambient occlusion no longer looks like a crash: the first time, an
+    "Applying graphics…" card shows while your graphics card gets ready (it could take over 5 seconds). Creatures and
+    portals you meet afterwards don't hitch either, and going back to a setting you've used is quick.
+  - The journal leads you down the whole chain (found by Mike): it names the Bramble Horn and the Thornback after the Knight, older
+    worlds list only the quests they can finish, a rumour never sends you back to a Hollow you've beaten, and the last boss
+    to fall gets a last word.
+  - Lamps, fireballs and the Warden's lantern now light up caves and halls, not only places under the sky.
+  - **Bramble Hedge**: a thorny bush that slows and pricks hostile creatures and lets you and your animals through.
+  - Third person (F5): guns are carried across the body instead of hanging at your side, the camera stands over your
+    shoulder, and the crosshair shows what you'd really hit. The front view has no crosshair.
+  - The inventory shows a **live 3D you**: it wears your armour, holds what's in your hand and looks at the pointer. Drag
+    to turn it, double-click to face it forward. Beside it: your armour, what a blow with the held item does, and
+    whether your Second Wind is ready.
+  - **Map pins**: a waypoint can be a gem, house, pickaxe, chest, danger sign, star, portal or leaf, in any of the eight
+    colours. A new one picks its picture from where you stand (by a portal, bed or chest, or underground); click it in
+    the map's list to change it. The compass and minimap show the same pictures.
+  - Fixed (by Mike): the scarf flickered in red stripes through the back of chestplates; now it hangs over them. The
+    built-in benchmark (`--bench`) no longer waits its full 90 seconds at every stop.
+  - Fixed from the 1.0.10 play test:
+    - **The Barrow Knight, once you'd opened a second world:** leaving a world left its Barrows, traps and playtest
+      camera running, so the next world had two of each. Each woke a Knight and threw out the other's: a fresh one at
+      full health about twice a second. Now there's one, and "The doors seal behind you" shows once.
+    - Crouch also answers to Ctrl (Option on a Mac), and is called Crouch. A warning before the Knight's floor, and a
+      tip on the death screen after losing to a boss.
+    - A blow makes a creature flash red and fade instead of staying solid red.
+    - The outline round the block you look at is thin bars now: on a Mac one of its lines could run across the screen.
+    - Thin branching cracks instead of a black blob when you mine (by John).
+    - The gunsmith bench in creative lists every recipe and hands them over free.
+    - A repeated message replaces itself instead of stacking up.
+    - Less stutter the first time something is seen from further away: the loading screen prepares both versions of
+      each shader, with and without a light nearby.
+    - Dynamic resolution never drops below 720 rows, so a Retina screen no longer turns into pixels (by John).
+    - Water in caves no longer shines bright blue: it mirrored the sky even deep underground.
+    - Macs on OpenGL no longer offer MSAA, which never worked there. F3 shows drawing time on its own ("draw+wait").
+    - Playtest builds: contact sheets for sending, no pictures of the game menu, the right folder for each world, and
+      freezes and window switches noted in shots.log.
+- **1.0.10** (play-test build of 2026-12-22):
+  - **Barrows** (new worlds only): old burial halls under a ring of stones with a lantern-topped pillar. A
+    spiral stair leads down to two floors of rooms and corridors: storerooms, libraries, crypts, flooded rooms,
+    a shrine that heals you once, and guard rooms whose guards wake when you step in. Deeper floors hold better
+    loot. **Trap halls** have pressure plates (step off quickly: a dart wall facing the plate fires 3 darts) and
+    cracked floors that give way a moment after you stand on them, over a pit with a slime and a ladder.
+    Pressure plates, dart walls and cracked stone bricks also work in your own builds. Guards you run away from
+    aren't lost: they wait, still hurt, until you come back (by Mike).
+  - **The Barrow Knight** waits on a third floor, in an arena with four pillars. Three moves with clear tells: a
+    raised, glowing blade (step back), a shield rush from 7+ blocks (dodge so it hits a pillar: it's stunned and takes extra damage; it
+    stops short of the walls and walks round a pillar you hide behind),
+    and archers called at half health. The door seals for the fight; leave and it resets. Beat it and the vault's
+    **Barrow Seal** crumbles: the best loot in the Barrow. The Journal has a new chapter, **Below**.
+  - **The Mossling** (by John): a shy, knee-high burrower with a mossy back that comes out at dawn and dusk.
+    Feed it to win its trust (it has a favourite food that counts double); once it trusts you it follows you,
+    heals when you feed it, burrows up beside you if it falls behind, and never despawns. Empty hand: follow or
+    stay. A box asks you to name it when it trusts you.
+    It fights beside you: it bites monsters that hit you or that you hit (never animals, villagers or bosses: it
+    barks a warning at those instead), and they can bite back. It can't die: knocked out, it digs in and is back
+    beside your bed the next morning.
+    Your bond grows with time together and fights won. At bond 2 it fetches items you drop near it and carries a
+    9-slot pouch; at bond 3 it digs up a small find once a day and growls at pressure plates and cracked floors in
+    a Barrow. Crouch and use an empty hand on it for its card: rename it, see the bond, open the pouch. It follows
+    you through portals.
+  - **Villager rumours** (by John): a villager tells you which way the nearest Barrow lies and roughly how far,
+    shown above their trades; the Journal remembers what you were told, and the map (M) shows a soft search
+    circle where the Barrow should be. Hover it to read the villager's words again.
+  - **Sunrise and sunset** (by John): a warm glow along the horizon toward the sun and a faint pink band
+    opposite, clouds lit warm on the sun side, and the far land fading into the glow instead of a grey line.
+  - The Quality preset no longer stays on Custom after you change a setting and change it back.
+  - With shadows off, block sides facing a low sun no longer glow orange at dawn and dusk.
+  - OpenGL (older Macs and graphics) with shadows on: sunlight is no longer counted twice, so shadows
+    darken properly, dusk no longer glows red, and noon matches Vulkan/DirectX/Metal.
+  - Smoother movement on 120, 144 and 165 Hz screens (found by Mike): the view used to move only 60 times a
+    second while you walked, so the world and the held gun seemed to shake. It now glides on every frame.
+  - Turning Glow off on OpenGL (and the Low preset there) no longer washes out the whole picture; High and Ultra
+    no longer spend time on an ambient occlusion pass that changed nothing you could see (by John).
+  - Smoother frame timing (from the 1.0.9 play test): the autosave no longer hitches while you explore
+    (the map is written in the background: 65 ms down to 5 here), crossing into new chunks no longer
+    re-sorts the whole load list, and F2 screenshots save in the background, with one toast and a count
+    for a burst instead of a stack of long paths.
+  - Guns (from the 1.0.9 play test, by Mike): no more ghost gun beside the view or inside the scope; casings and
+    smoke come out of the gun you see instead of floating ahead; reloads bring the gun in toward the middle; the
+    Scattergun aims along a bead at the muzzle; a scope on the sidearm is a small open red-dot sight you look through, with the gun still in view; the muzzle
+    flash is a bright star instead of a yellow square; a reload
+    shows as a small bar above the ammo count.
+  - The F3 screen now shows the worst frame of the last second and which systems caused it ("Peaks"),
+    and the playtest build logs the slowest frame and its systems with every picture.
+- **1.0.9** (graphics choices; the team build, part 3). Everything new is off or unchanged by default:
+  - **Texture filtering** (Settings, Graphics): Crisp (today's look, the default), Balanced or Smooth,
+    plus anisotropic filtering, so distant blocks can stop shimmering.
+  - **Anti-aliasing** (Off, MSAA 2x or 4x, and FXAA on Vulkan/DirectX), with smooth leaf edges under
+    MSAA, and **Sharpen** for render scales below 100%. Both are off by default.
+  - **Colour looks** (Classic, Vivid, Warm, Cool, Cinematic) and **shadow edges** (Sharp, Normal, Soft).
+    Classic and Normal keep today's picture.
+  - **Particles** (All, Decreased, Minimal): less rain, snow, chips, smoke and sparks for weaker
+    graphics; a broken block still throws a chip. **Battery saver** caps frames at 30 (15 in the
+    background) while the world, sound and music carry on. Both are off by default.
+  - **Water** (Classic, Reflective, Mirror): Reflective mirrors the sky by time of day and weather,
+    strongest at low angles; Mirror (Vulkan/DirectX/Metal) also reflects hills, trees and creatures.
+    Classic, the default, is today's water.
+- **1.0.8** (faster loading; the team build, part 2):
+  - **New land appears much sooner:** building each chunk's mesh is 30 to 35% faster, and it now
+    uses your processor's cores properly (about 2.5 times as fast on 4 cores, up from 1.5). 100 chunks
+    are ready in about half the time.
+  - **World generation:** finishing each new chunk is 14 times faster. Worlds are generated exactly as
+    before, so your saved worlds join up without seams.
+  - **Far creatures cast no shadow** past your shadow distance, so a crowd far away costs about half as
+    much to draw.
+  - **Fixes in the tests only:** a spider climbing a wall no longer fails the spawn test; the
+    batching test compares each layer.
+- **1.0.7** (the team build: John, Mike and Alex):
+  - **Far land draws much faster:** distant chunks are merged into a few big pieces, so the graphics card
+    gets about a fifth of the draw calls (167 down to 36 on Low at render distance 8).
+  - **No stutter the first time you see something:** every shader is prepared behind the loading screen.
+  - **Solid ground is cheaper to draw:** only leaves and plants run the waving code.
+  - **Ice over water** has no bright seams, and the water under ice fills right up to it.
+  - **Underwater** fog looks the same on every computer and covers the sky seen from below.
+  - **Third-person aiming:** your character raises a gun to aim and draws the bow with both arms. Zoom
+    and the scope overlay only show in first person. The first-person bow draw is stronger.
+  - **Fixes:**
+    - an open satchel could be moved while open, which copied its contents;
+    - a reload could carry over to the next gun you switched to;
+    - fitting an extended magazine gave free rounds;
+    - the Field Journal now counts items you carry in satchels, and a quest a later version renames
+      no longer shows a reward that can't be claimed.
+- **1.0.6** (the refresh):
+  - **Field Journal** (J, or the Share button on a controller): a quest book with 42 quests in six
+    chapters, from the first log to both bosses. Tasks count as you play, and you claim the rewards in the
+    book. Progress is saved with each world.
+  - **Satchels:** a leather satchel (18 slots) and an iron-bound one (27 slots). Hold one and right-click to
+    open it. What's inside stays in the satchel, even in a chest.
+  - **Ore mill:** crank iron or gold ore into two dust each, and smelt the dust into ingots. That's twice
+    the metal.
+  - **New gun models:** rounded barrels and sights, rails, vents, muzzle brakes, a shell saddle and shiny
+    metal. The scope, suppressor, extended magazine and foregrip have real shapes. The scattergun's foregrip
+    slides with the pump.
+  - **More detailed creatures:** tails that swish, ears, spider fangs, and skeletons now hold the bow they
+    shoot. Grazing animals nod as they walk.
+  - **Real recorded sounds** for every creature (hurt and death), bows, chests, furnaces and eating.
+  - **Eating takes a moment** of holding right-click, with crunching.
+  - **Fixes from a full test pass:**
+    - you step up onto blocks smoothly;
+    - armor protects as its tier says;
+    - a missing bedroll sends you to the world spawn;
+    - furnaces keep smelting while you're away;
+    - bone meal isn't wasted where a tree can't grow;
+    - bullets and arrows pass through grass and flowers;
+    - right-click with a gun or bow still opens doors and chests and talks to villagers;
+    - the Skyreach's void and the Emberdeep's floor behave properly;
+    - "out of ammo" no longer floods the screen;
+    - the new-world panel fits small windows;
+    - long messages wrap.
+- **1.0.5** (Windows and Mac alike):
+  - **The Mac now looks like Windows:** dusk, night, caves, shaded sides and the sky were three to five
+    times darker on the Mac (and on PCs using OpenGL). OpenGL handled light differently from DirectX and
+    Vulkan; every part of the game is now lit the same way on both, checked side by side by day, at dusk, at
+    night, by torchlight and in both other dimensions.
+  - **Far land on the Mac** is no longer drawn near-black.
+  - **Windows PCs whose graphics can't run DirectX 12 or Vulkan** can now play: use "Start with OpenGL" in
+    the game's folder once, and the game remembers it.
+  - **Windows display scaling** (125%, 150%, 200%) now sizes the window and menus properly.
+  - **Fewer triangles to draw:** flat stretches of the same block are drawn as one face (up to four times
+    fewer for flat ground), and the game no longer checks every loaded chunk each frame.
+- **1.0.4** (graphics tiers, first part):
+  - **First launch picks a preset for your graphics card:** older or weak built-in graphics start on Low,
+    good built-in or weak gaming graphics on Medium, gaming graphics on High, and only top cards on Ultra.
+  - **Medium with shadows is lighter:** land past the shadowed area is drawn the cheaper way.
+  - **Dynamic resolution** now sharpens back up when the game runs fast again, also with a frame cap or on a
+    screen that isn't 60 Hz, and every world starts at full sharpness.
+  - **Water in caves** no longer glows as if in full sun when shadows are off.
+- **1.0.3** (from the 1.0.2 play test):
+  - **Quieter weather and wood:** rain is about half as loud, storms add less wind, thunder is softer,
+    and breaking wood no longer stands out over every other block.
+  - **Climbing out of water:** swim into a bank while holding jump and you hop out, even when the bank's top
+    is level with the water (you used to bob just below the edge).
+  - **Recipe book:** a recipe stays laid out after you take the result, as long as you have the
+    ingredients. Click it again to add another set, or shift-click the result to craft everything at once
+    (all your logs into planks in one go).
+- **1.0.2:**
+  - **Fixed a crash** a few minutes into a new world (often while a menu was open). New land is built on
+    several processor cores at once, and they could trip over each other reading the table of how many
+    trees, bushes and flowers each biome has. Village furniture could also face the wrong way for the same
+    reason, and changing Smooth lighting or Fancy leaves while the world loaded could do the same.
 - **1.0.1:**
   - **Faster after moving around:** chunks past your render distance stay loaded (so turning back is
     instant) but are no longer drawn. Before, flying or walking a while could leave up to three times the

@@ -41,10 +41,20 @@ func to_dict() -> Dictionary:
 func apply_settings() -> void:
 	if _clouds:
 		_clouds.visible = bool(Settings.get_value("clouds"))
+	# 8e: fewer rain streaks and snowflakes on Decreased and Minimal (rain is the overdraw on weak graphics)
+	var k := Settings.particle_density()
+	for pair in [[_rain_fx, RAIN_AMOUNT], [_snow_fx, SNOW_AMOUNT]]:
+		var p := pair[0] as CPUParticles3D
+		var n := Settings.scaled_count(pair[1], k)
+		if p and p.amount != n:
+			p.amount = n
+
+const RAIN_AMOUNT := 520
+const SNOW_AMOUNT := 240
 
 func _particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 240 if snow else 520
+	p.amount = SNOW_AMOUNT if snow else RAIN_AMOUNT
 	p.lifetime = 5.0 if snow else 0.9
 	p.preprocess = p.lifetime
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -70,6 +80,11 @@ func _particles(snow: bool) -> CPUParticles3D:
 	add_child(p)
 	return p
 
+## how much dawn/dusk colour the sky, clouds and fog get for a sun at height h (the sine of its angle): 0 at noon
+## and at night, most with the sun just at the horizon. sky.gdshader uses the same curve.
+static func dusk_glow(h: float) -> float:
+	return smoothstep(-0.2, -0.02, h) * (1.0 - smoothstep(0.06, 0.32, h))
+
 ## clouds: one big plane high above the player, blocky by sampling a noise texture in 12-block cells
 func _build_clouds() -> void:
 	var noise := FastNoiseLite.new()
@@ -84,12 +99,15 @@ func _build_clouds() -> void:
 	_cloud_mat = ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque;
+render_mode unshaded, cull_disabled, depth_draw_opaque, fog_disabled;
 uniform sampler2D noise_tex : filter_nearest, repeat_enable;
 uniform vec2 offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float cover = 0.55;
 uniform float opacity = 0.9;
+uniform vec2 sun_xz = vec2(1.0, 0.0);       // the sun's direction on the ground plane
+uniform float warm = 0.0;                    // dawn/dusk glow on the sun side (dusk_glow)
+uniform vec3 warm_col : source_color = vec3(1.0, 0.58, 0.4);   // set from code so Vulkan/DirectX convert it too
 varying vec2 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
@@ -97,7 +115,9 @@ void fragment() {
 	float n = texture(noise_tex, cell / 256.0).r;
 	if (n < cover) discard;
 	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz);
-	ALBEDO = tint;
+	vec2 to = normalize(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz + vec2(1e-4, 0.0));
+	float toward = 0.5 + 0.5 * dot(to, normalize(sun_xz + vec2(1e-5, 0.0)));
+	ALBEDO = mix(tint, warm_col, warm * (0.3 + 0.7 * toward * toward));
 	ALPHA = clamp(1.0 - (dist - 180.0) / 120.0, 0.0, opacity);
 }
 """
@@ -110,7 +130,6 @@ void fragment() {
 	_clouds.material_override = _cloud_mat
 	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_cloud_mat.render_priority = -1
-	_cloud_mat.set("transparency", 1)
 	add_child(_clouds)
 
 func update(dt: float, simulating: bool) -> void:
@@ -119,7 +138,8 @@ func update(dt: float, simulating: bool) -> void:
 	if simulating:
 		timer -= dt
 		if timer <= 0.0:
-			target = 0.0 if target > 0.0 else 1.0
+			# about a third of the showers are thunderstorms (heavy rain); the rest stay below the lightning line
+			target = 0.0 if target > 0.0 else (1.0 if randf() < 0.35 else 0.7)
 			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
 		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
@@ -132,7 +152,7 @@ func update(dt: float, simulating: bool) -> void:
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.9})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky
@@ -159,6 +179,11 @@ func update(dt: float, simulating: bool) -> void:
 		_cloud_mat.set_shader_parameter("tint", lit)
 		_cloud_mat.set_shader_parameter("opacity", lerpf(lerpf(0.55, 0.9, rain), 0.9, day))
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
+		# lit warm from the sun side at dawn and dusk, like the sky behind them
+		var ang := (Game.time_of_day - 0.25) * TAU
+		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), 0.25))
+		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
+		_cloud_mat.set_shader_parameter("warm_col", Color(1.0, 0.58, 0.4))
 	# the soundscape
 	_amb_t -= dt
 	if _amb_t <= 0.0:

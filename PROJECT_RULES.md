@@ -57,7 +57,9 @@
 | `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation | `{amount}`, `{cause, at, kept}` |
 | `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view | small payloads |
 | `crosshair_on_mob` | interaction | pad (aim assist) | `{on}` |
-| `mob_killed` | mob manager | dimensions (bosses) | `{type, pos, by_player}` |
+| `mob_killed` | mob manager | dimensions (bosses), journal | `{type, pos, by_player}` |
+| `item_crafted` / `block_placed` / `villager_trade` | `ui/slot_logic.gd` / interaction / trade panel | `world/journal.gd` | `{id, count}` / `{id, pos}` / `{count}` |
+| `open_journal` / `journal_changed` | journal (J) | UI (the Field Journal screen) | `{journal}` / `{}` |
 | `boss_bar` | dimensions | boss bar | `{visible, name, frac}` |
 | `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) | `{type}` / `{dim}` |
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
@@ -81,6 +83,7 @@
 | `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, controller glyphs and the virtual cursor |
 | `assets/` | Game data (JSON), the texture atlas, sounds |
 | `tests/` | Headless tests, the soak bot (`soak_bot.gd`, `tools/soak.sh`) |
+| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt` |
 
 Mob AI states: `idle` ⇄ `wander` → `chase` (melee) or `kite` (archers keep their distance) when they sense
 you; struck animals `flee`; any → `dead`. Bosses run their own phase machines (`entities/boss_*.gd`).

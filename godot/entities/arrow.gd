@@ -93,10 +93,9 @@ func tick(dt: float, mm: MobManager) -> bool:
 			life = minf(life, STUCK_LIFE)
 			mm.sfx("dig", pos, 0.4, {"mat": "wood"})
 			return true
-		if owner_kind == "mob":
-			if mm.arrow_hits_player(self):
-				return false
-		elif mm.arrow_hits_mob(self):
+		if owner_kind != "player" and mm.arrow_hits_player(self):
+			return false
+		if owner_kind != "mob" and mm.arrow_hits_mob(self):
 			return false
 	_orient(vel)
 	return true

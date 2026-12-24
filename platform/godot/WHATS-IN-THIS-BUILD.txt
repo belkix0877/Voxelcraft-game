@@ -1,8 +1,117 @@
-Voxelcraft 1.0.1
+Voxelcraft 1.1.0
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.1.0
+------------
+- Your death echo: when a fight kills you, a ghost of you rises where you fell, with your gear, and fights like
+  you do. Beat it to get everything back, plus a Lost Breath. Five of them make a Second Wind, which saves you
+  from one killing blow a day.
+- The Mire Warden (new worlds): find a marsh of dead trees, swim down to a drowned hall and fight a giant that
+  lets the water in. Build to stay dry. Win its lantern, and Mireplate armour for life under water.
+- The Thornback: a huge bramble-backed boar, called with a Bramble Horn. Its tusks make Thornhide armour, which
+  pricks whatever hits you, and Bramble Hedges.
+- The inventory shows a live 3D you, wearing your armour. Drag to turn it.
+- Map pins with eight pictures and eight colours.
+- Better third person (F5): guns carried across the body, and a crosshair that shows what you'd really hit.
+- The Field Journal leads you from boss to boss, and the last one to fall gets a last word.
+- Changing graphics settings shows a card while your graphics card gets ready, instead of freezing.
+- Crouch is on Ctrl too (Option on a Mac), beside C.
+- The Cinder Tyrant only wakes where you can see him, and you can outrun his slam if you go as he rises.
+- The Stalker is a new creature: a storm heron in a cloak of feathers that travels as a gust you can follow with
+  your eyes, and can't strike until it has unfolded.
+- The Void Wyrm's spoils can't be lost in the void.
+- Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
+  line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
+
+NEW IN 1.0.10 (the Barrows and the Mossling)
+--------------------------------------------
+Make a NEW world to find Barrows. Your old worlds still load and play as before.
+- Barrows: old burial halls under a ring of mossy stones and a lantern on a pillar. Two floors of rooms,
+  chests, guard rooms and a healing shrine; trap halls with dart walls and floors that crumble.
+- The Barrow Knight: a boss on the third floor, with an arena, clear tells and a sealed vault behind him.
+- The Mossling: a small, shy creature you can befriend with food at dawn or dusk. It follows you, fights
+  beside you, grows closer over time (fetching, a pouch, daily finds) and can't die for good.
+- Villagers tell you which way the nearest Barrow lies, and the map marks where to search.
+- Sunrises and sunsets glow toward the sun, on the sky, the clouds and the far land.
+- Smoother: walking glides on 120 Hz and faster screens, the autosave no longer hitches, and F2
+  screenshots save in the background.
+- Guns: no more ghost gun, a red-dot scope you can see past, a better muzzle flash, a reload bar.
+- Fixed: Glow off washed out the picture on OpenGL; dusk glowed red and shadows were pale on OpenGL;
+  the Quality preset stuck on Custom.
+
+NEW IN 1.0.9 (graphics choices)
+-------------------------------
+All of these are in Settings > Graphics, and all are off or unchanged by default, so the game looks
+the same as 1.0.8 until you pick something.
+- Texture filtering: Crisp (today's look), Balanced or Smooth, plus anisotropic filtering, so distant
+  blocks stop shimmering.
+- Anti-aliasing (MSAA 2x or 4x; FXAA on Vulkan/DirectX), with smooth leaf edges under MSAA, and
+  Sharpen for render scales below 100%.
+- Colour looks (Classic, Vivid, Warm, Cool, Cinematic) and shadow edges (Sharp, Normal, Soft).
+- Water: Reflective mirrors the sky, by time of day and weather; Mirror (Vulkan/DirectX/Metal) also
+  reflects hills and trees.
+- Particles (All, Decreased, Minimal) for weaker graphics, mostly in rain; Battery saver caps the game
+  at 30 FPS (15 in the background) while the world, sound and music carry on.
+
+NEW IN 1.0.8 (faster loading)
+-----------------------------
+- New land appears much sooner: chunk meshes build 30-35% faster and use all your processor's cores
+  (about half the time for 100 chunks on 4 cores).
+- Finishing each newly generated chunk is 14 times faster. Worlds generate exactly as before.
+- Creatures far away cast no shadow past your shadow distance, so far crowds cost less to draw.
+
+NEW IN 1.0.7 (the team build)
+-----------------------------
+- Far land draws much faster: distant chunks are merged into a few big pieces (about a fifth of the
+  draw calls).
+- No stutter the first time you see water, lava or a portal: shaders are prepared while loading.
+- Ice over water has no bright seams; underwater fog looks the same on every computer.
+- Third person: your character raises the gun to aim and draws the bow with both arms. Zoom and the
+  scope only show in first person.
+- Fixes: copying a satchel's contents, a reload carrying over to another gun, free rounds from an
+  extended magazine; the journal counts items in satchels.
+
+NEW IN 1.0.6 (the refresh)
+--------------------------
+- Field Journal (J): 42 quests in six chapters, from your first log to both bosses. Claim rewards in
+  the book.
+- Satchels: a leather one (18 slots) and an iron-bound one (27 slots). Hold one and right-click to open.
+- Ore mill: crank iron or gold ore into two dust each, then smelt the dust. That's twice the metal.
+- Detailed new gun models and attachments; creatures with tails, ears and fangs; skeletons hold their bow.
+- Real recorded sounds for creatures, bows, chests, furnaces and eating; eating takes a moment.
+- Many fixes from a full test pass: smoother step-ups, armor tiers, the bedroll respawn, furnaces while
+  away, shots through grass, opening doors and chests with a gun in hand, and more.
+
+NEW IN 1.0.5
+------------
+- The Mac now looks like Windows: dusk, night, caves and the sky are no longer much darker on the Mac
+  (OpenGL handled light differently from DirectX and Vulkan). The far land isn't near-black there any more.
+- Windows: PCs that can't run DirectX 12 or Vulkan can play with "Start with OpenGL" (in the game's
+  folder); display scaling (125%, 150%, 200%) now sizes the window and menus properly.
+- Faster drawing: flat stretches of the same block are drawn as one face.
+
+NEW IN 1.0.4
+------------
+- First launch picks a graphics preset to suit your graphics card (Low, Medium, High or Ultra).
+- Medium with shadows is lighter: land past the shadowed area is drawn the cheaper way.
+- Dynamic resolution sharpens back up when the game runs fast again; each world starts at full sharpness.
+- Water in caves no longer glows as if in full sun when shadows are off.
+
+NEW IN 1.0.3
+------------
+- Rain, storm wind, thunder and breaking wood are quieter.
+- Swim into a bank holding jump to climb out, even when its top is level with the water.
+- Recipe book: the recipe stays laid out while you have the ingredients; click it again for another set,
+  or shift-click the result to craft them all (every log into planks at once).
+
+NEW IN 1.0.2
+------------
+- Fixed a crash a few minutes into a new world (often while a menu was open): the parts of the game that
+  build new land at the same time could trip over each other. Village furniture no longer sometimes faces
+  the wrong way.
 
 NEW IN 1.0.1
 ------------
@@ -76,7 +185,8 @@ THE OTHER DIMENSIONS
   right-click it with the striker.
   Stand in the portal for a moment to travel. Imps fly and set you on fire; skeletons roam there too.
 - The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of ember
-  bricks (smelt ashstone from the Emberdeep). Stalkers blink around you.
+  bricks (smelt ashstone from the Emberdeep). Stalkers, gaunt storm
+  herons, ride the wind around you as a gust of feathers.
 - Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
   circles the Skyreach's home island). Both drop rare loot, including aetherite ingots.
 - Aetherite, the best material for tools and armor, is also a rare ore deep in the Emberdeep and in the
@@ -88,14 +198,3 @@ KNOWN LIMITS
 - Arrows, fireballs and orbs still in flight, and water that was still flowing, aren't saved: they stop
   where they were when the world is closed.
 - Far terrain is drawn in the Overworld only.
-
-PLEASE CHECK IN YOUR PLAY TEST
-------------------------------
-- The frame rate from high up after flying around, at the settings you tried for 1.0.0 (Low, your
-  Custom 7 chunks, High): it should be noticeably steadier. F3 shows it.
-- The horizon from a hilltop: no dotted patches or grey blocks where the near world meets the far land.
-- On a Mac: Settings -> Graphics -> Graphics API -> "Metal (via Vulkan)" is tried first and only kept if
-  it works. Is it faster than OpenGL on your Mac?
-- A controller, if you have one: the button prompts, aiming and menus.
-- Anything that looks wrong, feels slow, or doesn't do what you expected. Screenshots (F2) help: they're
-  saved in the screenshots folder next to your worlds.

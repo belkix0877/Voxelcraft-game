@@ -60,6 +60,8 @@ func _spill(p: Vector3i, stacks: Array) -> void:
 		if s.has("dur"): d.dur = int(s.dur)
 		Events.emit_event("spawn_drop", d)
 
+const AWAY_MAX := 1200.0
+
 ## furnaces tick 10 times a second; the block swaps between lit and unlit as the fire starts and stops
 func _physics_process(dt: float) -> void:
 	if world == null or not Game.simulating():
@@ -70,13 +72,21 @@ func _physics_process(dt: float) -> void:
 	var step := _tick_t
 	_tick_t = 0.0
 	for p: Vector3i in furnaces.keys():
+		var f: Dictionary = furnaces[p]
 		if not world.is_ready_at(p.x, p.z):
-			continue   # its chunk is unloaded: it waits
+			# its chunk is unloaded: the time away is made up when you come back (up to 20 minutes)
+			f["away"] = minf(float(f.get("away", 0.0)) + step, AWAY_MAX)
+			continue
 		var id := world.get_block(p.x, p.y, p.z)
 		if not is_furnace(id):
 			furnaces.erase(p)   # the block was replaced while its chunk was away
 			continue
-		var f: Dictionary = furnaces[p]
+		var away := float(f.get("away", 0.0))
+		if away > 0.0:
+			f.erase("away")
+			while away > 0.0:
+				Crafting.tick_furnace(f, minf(0.5, away))
+				away -= 0.5
 		# an idle, empty furnace has nothing to do. Its entry stays: an open furnace screen holds this
 		# same dictionary, and items put in it must reach the furnace that ticks.
 		if f.input == null and f.fuel == null and f.burn <= 0.0 and id == Blocks.FURNACE:

@@ -2,11 +2,13 @@ VC.module('models', function () {
 // ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
 // Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
 // "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
-const SKIN_PX = 32, SKIN_SIZE = 1024;
+const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 2048;   // the skin is 1024 wide and 2048 tall (it was square, and full)
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
-const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff']];
+const ARMOR_TINT = [['#a8703f', '#6e4524', '#c99260'], ['#d4d4d8', '#86868e', '#f6f6f8'], ['#6fe0d8', '#1f948e', '#c8fffb'], ['#86d8f4', '#5a3cc4', '#e4fbff'],
+  ['#6e5034', '#3a2a1a', '#b8584a'],    // 4: Thornhide (Godot only; painted after the Thornback, see LATE_ARMOR)
+  ['#4f7258', '#2c3e33', '#c4e4bc']];   // 5: Mireplate (Godot only; painted after the Warden, see LATER_ARMOR)
 const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const C = {}; for (const [k, v] of Object.entries(PLAYER_LOOK)) C[k] = rgbOf(v);
 const k3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
@@ -50,6 +52,50 @@ const P = {
   pigLeg(f, nx, ny, nz, px, py, W, H) {
     if (ny < 0.16 || f === 3) return k3([96, 66, 60], 0.9 + hash3(px, py, 3, 14) * 0.15);
     return P.pigBody(f, nx, ny, nz, px, py, W, H);
+  },
+  // ── mossling (the companion): a stout, knee-high burrower with a mossy back ──
+  mossFur(f, px, py, seed) {
+    const n = vn(px, py, 3, seed + f), streak = vn(px * 0.5, py * 2.2, 3, seed + 40 + f);
+    let k = 0.86 + n * 0.16 + (streak - 0.5) * 0.1; if (f === 3) k *= 0.78;
+    return k3([126, 101, 78], k);
+  },
+  mossBody(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3 || (f < 2 && ny < 0.3)) return k3([176, 154, 122], 0.9 + vn(px, py, 3, 50 + f) * 0.12); // pale belly
+    return P.mossFur(f, px, py, 51);
+  },
+  mossBack(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return P.mossFur(f, px, py, 52);
+    const clump = vn(px, py, 2.6, 53 + f), big = vn(px, py, 6, 54 + f), h = hash3(px, py, f, 55);
+    let c = mix3([58, 92, 38], [118, 158, 66], clump * 0.7 + big * 0.3);
+    if (h < 0.05) c = [146, 182, 84];                 // light tips
+    else if (h > 0.97) c = [44, 70, 32];              // deep shade
+    if (f !== 2 && ny < 0.28) c = mix3(c, [92, 78, 60], 0.55); // where the moss meets the fur
+    return c;
+  },
+  mossHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const pupil = [24, 18, 14];
+      const e = eyeAt(px, py, W, H, 0.12, 0.34, pupil, true) || eyeAt(px, py, W, H, 0.66, 0.34, pupil, false);
+      if (e) return e[0] === 236 ? [232, 168, 46] : e;   // amber eyes with a dark pupil
+      if (py === Math.round(0.34 * H) - 1 && (Math.abs(px - (0.12 * W + 1)) < 2 || Math.abs(px - (0.66 * W + 1)) < 2)) return [92, 72, 54];
+    }
+    return P.mossFur(f, px, py, 56);
+  },
+  mossSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py <= H * 0.4 && Math.abs(px + 0.5 - W / 2) < W * 0.22) return [40, 30, 28]; // nose
+    return k3([196, 174, 140], 0.92 + hash3(px, py, f, 57) * 0.08);
+  },
+  mossEar(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && nx > 0.2 && nx < 0.8 && ny > 0.15 && ny < 0.85) return k3([200, 140, 128], 0.94 + hash3(px, py, f, 58) * 0.08);
+    return P.mossFur(f, px, py, 59);
+  },
+  mossLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.3 || f === 3) return k3([62, 48, 38], 0.9 + hash3(px, py, 3, 60) * 0.15);
+    return P.mossFur(f, px, py, 61);
+  },
+  mossFlower(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2) return (px + py) % 2 === 0 ? [240, 214, 96] : [236, 150, 176];   // yellow heart, pink petals
+    return ny > 0.5 ? [236, 150, 176] : [84, 132, 56];
   },
   // ── cow ──
   cowCoat(f, px, py, seed) {
@@ -144,6 +190,12 @@ const P = {
     const along = Math.max(nx, 1 - nx);
     return k3([38, 31, 27], (Math.floor(along * 6) % 2 ? 0.8 : 1) * (0.9 + hash3(px, py, f, 56) * 0.2));
   },
+  cowEar(f, nx, ny, nz, px, py, W, H) { return f === 4 ? k3([206, 150, 140], 0.95) : k3([78, 54, 37], 0.88 + vn(px, py, 3, 28 + f) * 0.2); },
+  tuft(f, nx, ny, nz, px, py, W, H) { return k3([40, 30, 24], 0.85 + hash3(px, py, f, 29) * 0.25); },
+  sheepEar(f, nx, ny, nz, px, py, W, H) { return f === 4 ? k3([190, 140, 132], 0.95) : k3([196, 178, 152], 0.9 + vn(px, py, 3, 35 + f) * 0.12); },
+  spFang(f, nx, ny, nz, px, py, W, H) { return ny < 0.35 ? k3([196, 176, 150], 0.9 + hash3(px, py, f, 57) * 0.1) : k3([64, 40, 34], 0.9 + hash3(px, py, f, 58) * 0.15); },
+  bowWood(f, nx, ny, nz, px, py, W, H) { return k3([118, 80, 46], (Math.floor(ny * 12) % 3 === 0 ? 0.82 : 1) * (0.9 + hash3(px, py, f, 93) * 0.12)); },
+  bowString(f, nx, ny, nz, px, py, W, H) { return [214, 208, 190]; },
   // ── skeleton: bleached bones, a ribcage, a cracked skull ──
   bone(f, nx, ny, nz, px, py, W, H) { return k3([226, 220, 200], 0.86 + vn(px, py, 3, 91 + f) * 0.16 - (hash3(px, py, f, 92) < 0.04 ? 0.15 : 0)); },
   skull(f, nx, ny, nz, px, py, W, H) {
@@ -163,6 +215,42 @@ const P = {
     }
     return ny > 0.35 && py % 3 !== 2 ? P.bone(f, nx, ny, nz, px, py, W, H) : ny < 0.2 ? P.bone(f, nx, ny, nz, px, py, W, H) : HOLE;
   },
+  // ── the Barrow Knight: blackened plate over old bones, a visor glowing violet, a crimson crest, a carved shield ──
+  knPlate(f, nx, ny, nz, px, py, W, H) {
+    if (py === 0 && f !== 2 && f !== 3) return k3([150, 112, 60], 0.85 + hash3(px, py, f, 601) * 0.2);   // worn bronze trim along the top
+    if (px === 0 || px === W - 1 || py === H - 1) return k3([36, 36, 42], 0.9 + hash3(px, py, f, 604) * 0.15);   // dark seams
+    if ((px === 2 || px === W - 3) && (py === 2 || py === H - 3)) return [176, 170, 160];     // rivets
+    let k = 0.78 + vn(px, py, 4, 602 + f) * 0.22 - (hash3(px, py, f, 603) < 0.05 ? 0.12 : 0);
+    if (py === 1 || px === 1) k *= 1.15;
+    return k3([64, 64, 72], k);
+  },
+  knMail(f, nx, ny, nz, px, py, W, H) { return (px + py) % 2 ? k3([92, 92, 98], 0.85 + hash3(px, py, f, 611) * 0.2) : [34, 34, 40]; },
+  knGreave(f, nx, ny, nz, px, py, W, H) { return ny < 0.12 ? k3([40, 38, 42], 0.9 + hash3(px, py, f, 612) * 0.1) : P.knPlate(f, nx, ny, nz, px, py, W, H); },
+  knArm(f, nx, ny, nz, px, py, W, H) { return ny < 0.18 ? k3([46, 40, 36], 0.9 + hash3(px, py, f, 613) * 0.12) : P.knMail(f, nx, ny, nz, px, py, W, H); },
+  knHelm(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const slit = py >= Math.round(H * 0.38) && py <= Math.round(H * 0.38) + 1 && px > W * 0.12 && px < W * 0.88;
+      if (slit) return (px > W * 0.2 && px < W * 0.38) || (px > W * 0.62 && px < W * 0.8) ? [205, 170, 255] : [14, 12, 18];
+      if (py > H * 0.55 && Math.abs(px + 0.5 - W / 2) < 0.8) return [150, 112, 60];        // the nasal ridge
+      if (py > H * 0.62 && py < H * 0.92 && px % 3 === 1 && px > W * 0.2 && px < W * 0.8) return [24, 22, 26];   // breaths
+    }
+    return P.knPlate(f, nx, ny, nz, px, py, W, H);
+  },
+  knCrest(f, nx, ny, nz, px, py, W, H) { return k3([140, 28, 34], 0.75 + vn(px, py, 2, 621 + f) * 0.35); },
+  knShield(f, nx, ny, nz, px, py, W, H) {
+    if (f !== 1) return P.knPlate(f, nx, ny, nz, px, py, W, H);        // the face the world sees is -x
+    const cx = px + 0.5 - W / 2, cy = py + 0.5 - H / 2, e = Math.min(px, py, W - 1 - px, H - 1 - py);
+    if (e < 1) return [150, 112, 60];
+    const r = Math.min(W, H) * 0.36, ring = Math.abs(Math.hypot(cx, cy * W / H) - r);
+    if (ring < 0.8 || (Math.abs(cx) < 0.9 && Math.abs(cy) < H * 0.32)) return [196, 160, 255];
+    return k3([58, 46, 72], 0.8 + vn(px, py, 3, 622) * 0.25);
+  },
+  knBlade(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1) return [226, 228, 236];                                   // the edges catch the light
+    if (Math.abs(px + 0.5 - W / 2) < 1 && py % 5 === 2) return [176, 150, 236];            // faint runes down the fuller
+    return k3([150, 154, 166], 0.85 + vn(px, py, 3, 631 + f) * 0.18);
+  },
+  knHilt(f, nx, ny, nz, px, py, W, H) { return k3([150, 112, 60], 0.8 + hash3(px, py, f, 632) * 0.25); },
   // ── bog slime: a jelly cube with a darker core and a face ──
   slime(f, nx, ny, nz, px, py, W, H) {
     if (f === 4) {
@@ -186,12 +274,10 @@ const P = {
   },
   impHorn(f, nx, ny, nz, px, py, W, H) { return k3([60, 44, 36], ny > 0.6 ? 0.7 : 1); },
   impWing(f, nx, ny, nz, px, py, W, H) { return (px + py) % 4 === 0 ? k3([90, 24, 20], 1) : k3([120, 34, 28], 0.85 + hash3(px, py, f, 103) * 0.2); },
-  // ── void stalker: a tall, thin shadow speckled with starlight ──
-  stalker(f, nx, ny, nz, px, py, W, H) { return hash3(px, py, f, 104) < 0.03 ? [190, 170, 255] : k3([26, 20, 36], 0.8 + vn(px, py, 3, 105 + f) * 0.3); },
-  stalkerHead(f, nx, ny, nz, px, py, W, H) {
-    if (f === 4) for (const ex of [0.14, 0.62]) { const x = Math.round(ex * W), y = Math.round(0.46 * H); if (px >= x && px <= x + 3 && py >= y && py <= y + 1) return py === y ? [240, 220, 255] : [170, 120, 255]; }
-    return P.stalker(f, nx, ny, nz, px, py, W, H);
-  },
+  // ── stalker ──
+  // (the first look, too close to another game's creature, is gone: HERON below is the stalker now; its patch stays empty so nothing else moves)
+  stalker() { return HOLE; },
+  stalkerHead() { return HOLE; },
   // ── the Cinder Tyrant: basalt plates split by glowing magma ──
   tyBody(f, nx, ny, nz, px, py, W, H) {
     const crack = Math.abs(vn(px, py, 5, 111 + f) - 0.5) < 0.05 || (f === 4 && Math.hypot(nx - 0.5, ny - 0.55) < 0.16);
@@ -299,6 +385,21 @@ function armorPainter(mat, piece) {
     }
     const edge = px === 0 || py === 0 || px === W - 1 || py === H - 1;
     let c = base, k = 0.92 + vn(px, py, 4, 71 + f) * 0.12;
+    if (mat === 4) {
+      // Thornhide: grooved bark with moss in the hollows and red-brown thorns studded along the edges
+      if (edge) return k3(dark, 0.9 + hash3(px, py, f, 751) * 0.15);
+      if ((py === 1 || px === 1 || px === W - 2) && (px * 3 + py * 5) % 7 === 0) return k3(light, 0.95 + hash3(px, py, f, 752) * 0.1);
+      if (vn(px, py, 4, 753 + f) > 0.64) return k3([86, 118, 58], 0.85 + hash3(px, py, f, 754) * 0.2);
+      return k3(base, (px % 3 === 0 ? 0.74 : 0.92) + hash3(px, py, f, 755) * 0.12);
+    }
+    if (mat === 5) {
+      // Mireplate: overlapping silt-green plates with barnacles, a pale green trim round each piece
+      if (edge) return k3(light, 0.9 + hash3(px, py, f, 861) * 0.1);
+      const b = hash3(Math.floor(px / 2), Math.floor(py / 2), f, 862);
+      if (b < 0.06) return k3([210, 202, 174], 0.9 + hash3(px, py, f, 863) * 0.1);   // barnacles
+      if (py % 4 === 0) return k3(dark, 0.95);                                       // the plates' lower edges
+      return k3(base, (py % 4 === 1 ? 1.12 : 0.92) + vn(px, py, 4, 864 + f) * 0.1);
+    }
     if (mat === 0) { if ((px === 2 || py === 2 || px === W - 3 || py === H - 3) && (px + py) % 2 === 0) c = light; else if (edge) c = dark; }
     else {
       if (edge) c = dark;
@@ -314,7 +415,8 @@ function armorPainter(mat, piece) {
 const leg4 = (x, z, h, w, paint) => ({ tag: (x < 0) === (z > 0) ? 'A' : 'B', pivot: [x, h, z], boxes: [[-w, -h, -w, w, 0, w, paint]] });
 const MODELS = {
   pig: [
-    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.31, 0.375, -0.5, 0.31, 0.875, 0.5, 'pigBody'], [-0.035, 0.72, -0.56, 0.035, 0.8, -0.5, 'pigSnout']] },
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.31, 0.375, -0.5, 0.31, 0.875, 0.5, 'pigBody']] },
+    { pivot: [0, 0.76, -0.5], tag: 'tail', boxes: [[-0.035, -0.035, -0.08, 0.035, 0.035, 0, 'pigSnout'], [-0.035, 0.0, -0.13, 0.035, 0.11, -0.06, 'pigSnout'], [-0.035, 0.07, -0.08, 0.035, 0.13, -0.02, 'pigSnout']] },
     { pivot: [0, 0.72, 0.42], tag: 'head', boxes: [[-0.25, -0.22, 0, 0.25, 0.26, 0.44, 'pigHead'], [-0.13, -0.12, 0.44, 0.13, 0.06, 0.52, 'pigSnout'],
       [-0.25, 0.2, 0.16, -0.13, 0.32, 0.24, 'pigSnout'], [0.13, 0.2, 0.16, 0.25, 0.32, 0.24, 'pigSnout']] },
     leg4(-0.19, 0.31, 0.375, 0.11, 'pigLeg'), leg4(0.19, -0.31, 0.375, 0.11, 'pigLeg'), leg4(0.19, 0.31, 0.375, 0.11, 'pigLeg'), leg4(-0.19, -0.31, 0.375, 0.11, 'pigLeg'),
@@ -322,15 +424,26 @@ const MODELS = {
   cow: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.36, 0.7, -0.6, 0.36, 1.2, 0.55, 'cowBody'], [-0.12, 0.62, -0.25, 0.12, 0.7, -0.05, 'cowUdder']] },
     { pivot: [0, 1.1, 0.5], tag: 'head', boxes: [[-0.24, -0.22, 0, 0.24, 0.24, 0.36, 'cowHead'], [-0.18, -0.24, 0.36, 0.18, -0.02, 0.44, 'cowMuzzle'],
-      [-0.34, 0.14, 0.12, -0.24, 0.22, 0.2, 'cowHorn'], [0.24, 0.14, 0.12, 0.34, 0.22, 0.2, 'cowHorn'], [-0.36, 0.14, 0.12, -0.34, 0.3, 0.2, 'cowHorn'], [0.34, 0.14, 0.12, 0.36, 0.3, 0.2, 'cowHorn']] },
+      [-0.34, 0.14, 0.12, -0.24, 0.22, 0.2, 'cowHorn'], [0.24, 0.14, 0.12, 0.34, 0.22, 0.2, 'cowHorn'], [-0.36, 0.14, 0.12, -0.34, 0.3, 0.2, 'cowHorn'], [0.34, 0.14, 0.12, 0.36, 0.3, 0.2, 'cowHorn'],
+      [-0.38, -0.02, 0.1, -0.24, 0.08, 0.2, 'cowEar'], [0.24, -0.02, 0.1, 0.38, 0.08, 0.2, 'cowEar']] },
+    { pivot: [0, 1.16, -0.6], tag: 'tail', boxes: [[-0.035, -0.5, -0.06, 0.035, 0, 0.01, 'cowBody'], [-0.06, -0.68, -0.085, 0.06, -0.5, 0.035, 'tuft']] },
     leg4(-0.22, 0.4, 0.7, 0.13, 'cowLeg'), leg4(0.22, -0.45, 0.7, 0.13, 'cowLeg'), leg4(0.22, 0.4, 0.7, 0.13, 'cowLeg'), leg4(-0.22, -0.45, 0.7, 0.13, 'cowLeg'),
   ],
   sheep: [
     { pivot: [0, 0, 0], tag: 'body', wool: true, boxes: [[-0.4, 0.55, -0.55, 0.4, 1.15, 0.55, 'wool']] },
     { pivot: [0, 0, 0], tag: 'body', skin: true, boxes: [[-0.3, 0.62, -0.48, 0.3, 1.02, 0.48, 'sheepSkin']] },
-    { pivot: [0, 1.0, 0.5], tag: 'head', boxes: [[-0.19, -0.2, 0, 0.19, 0.2, 0.34, 'sheepHead']] },
+    { pivot: [0, 1.0, 0.5], tag: 'head', boxes: [[-0.19, -0.2, 0, 0.19, 0.2, 0.34, 'sheepHead'], [-0.31, -0.02, 0.12, -0.19, 0.05, 0.22, 'sheepEar'], [0.19, -0.02, 0.12, 0.31, 0.05, 0.22, 'sheepEar']] },
+    { pivot: [0, 1.02, -0.55], tag: 'tail', wool: true, boxes: [[-0.08, -0.24, -0.1, 0.08, 0.02, 0.02, 'wool']] },
     { pivot: [0, 1.0, 0.5], tag: 'head', wool: true, boxes: [[-0.21, 0.06, 0.02, 0.21, 0.24, 0.24, 'wool']] },
     leg4(-0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(0.2, -0.38, 0.6, 0.11, 'sheepLeg'), leg4(0.2, 0.35, 0.6, 0.11, 'sheepLeg'), leg4(-0.2, -0.38, 0.6, 0.11, 'sheepLeg'),
+  ],
+  mossling: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.27, 0.2, -0.36, 0.27, 0.5, 0.32, 'mossBody'], [-0.3, 0.46, -0.38, 0.3, 0.62, 0.3, 'mossBack'],
+      [0.07, 0.62, -0.17, 0.14, 0.68, -0.1, 'mossFlower'], [-0.17, 0.62, 0.05, -0.1, 0.67, 0.12, 'mossFlower']] },
+    { pivot: [0, 0.42, 0.3], tag: 'head', boxes: [[-0.19, -0.13, 0, 0.19, 0.19, 0.28, 'mossHead'], [-0.09, -0.11, 0.28, 0.09, 0.03, 0.38, 'mossSnout'],
+      [-0.27, 0.1, 0.06, -0.15, 0.3, 0.12, 'mossEar'], [0.15, 0.1, 0.06, 0.27, 0.3, 0.12, 'mossEar'], [-0.12, 0.19, 0.03, 0.12, 0.24, 0.2, 'mossBack']] },
+    { pivot: [0, 0.4, -0.36], tag: 'tail', boxes: [[-0.06, -0.05, -0.14, 0.06, 0.07, 0, 'mossBody']] },
+    leg4(-0.17, 0.22, 0.2, 0.075, 'mossLeg'), leg4(0.17, -0.25, 0.2, 0.075, 'mossLeg'), leg4(0.17, 0.22, 0.2, 0.075, 'mossLeg'), leg4(-0.17, -0.25, 0.2, 0.075, 'mossLeg'),
   ],
   zombie: [
     { pivot: [-0.125, 0.75, 0], tag: 'A', boxes: [[-0.125, -0.75, -0.125, 0.125, 0, 0.125, 'zLeg']] },
@@ -342,7 +455,7 @@ const MODELS = {
   ],
   spider: [
     { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.38, 0.3, -0.75, 0.38, 0.85, 0.05, 'spBody'], [-0.24, 0.35, 0.05, 0.24, 0.7, 0.3, 'spBody']] },
-    { pivot: [0, 0.55, 0.3], tag: 'head', boxes: [[-0.25, -0.2, 0, 0.25, 0.22, 0.38, 'spHead']] },
+    { pivot: [0, 0.55, 0.3], tag: 'head', boxes: [[-0.25, -0.2, 0, 0.25, 0.22, 0.38, 'spHead'], [-0.13, -0.3, 0.32, -0.05, -0.1, 0.42, 'spFang'], [0.05, -0.3, 0.32, 0.13, -0.1, 0.42, 'spFang']] },
     ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((side) => ({ pivot: [side * 0.2, 0.55, 0.15 - i * 0.18], tag: 'L' + (i * 2 + (side > 0 ? 1 : 0)), side,
       boxes: [[side > 0 ? 0 : -0.95, -0.05, -0.05, side > 0 ? 0.95 : 0, 0.05, 0.05, 'spLeg']] }))),
   ],
@@ -351,13 +464,28 @@ const MODELS = {
     { pivot: [0.1, 0.78, 0], tag: 'B', boxes: [[-0.06, -0.78, -0.06, 0.06, 0, 0.06, 'bone']] },
     { pivot: [0, 0.78, 0], tag: 'torso', boxes: [[-0.22, 0.12, -0.12, 0.22, 0.72, 0.12, 'ribs'], [-0.18, 0, -0.08, 0.18, 0.12, 0.08, 'bone']] },
     { pivot: [0, 1.5, 0], tag: 'head', boxes: [[-0.22, 0, -0.22, 0.22, 0.44, 0.22, 'skull']] },
-    { pivot: [-0.3, 1.44, 0], tag: 'armL', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+    { pivot: [-0.3, 1.44, 0], tag: 'armL', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone'],
+      [-0.03, -0.09, 0.62, 0.03, 0.09, 0.69, 'bowWood'], [-0.025, 0.09, 0.6, 0.025, 0.38, 0.65, 'bowWood'], [-0.025, -0.38, 0.6, 0.025, -0.09, 0.65, 'bowWood'],
+      [-0.025, 0.36, 0.52, 0.025, 0.42, 0.6, 'bowWood'], [-0.025, -0.42, 0.52, 0.025, -0.36, 0.6, 'bowWood'], [-0.008, -0.37, 0.53, 0.008, 0.37, 0.545, 'bowString']] },
     { pivot: [0.3, 1.44, 0], tag: 'armR', boxes: [[-0.06, -0.06, -0.06, 0.06, 0.06, 0.7, 'bone']] },
+  ],
+  // the Barrow Knight, 2.4 tall: shield on the left arm (its face to the -x side, swung forward to guard), the long
+  // blade in the right hand pointing forward (raised overhead for the cleave)
+  knight: [
+    { pivot: [-0.14, 0.95, 0], tag: 'A', boxes: [[-0.1, -0.95, -0.11, 0.1, 0, 0.11, 'knGreave']] },
+    { pivot: [0.14, 0.95, 0], tag: 'B', boxes: [[-0.1, -0.95, -0.11, 0.1, 0, 0.11, 'knGreave']] },
+    { pivot: [0, 0.95, 0], tag: 'torso', boxes: [[-0.31, 0.12, -0.18, 0.31, 0.86, 0.18, 'knPlate'], [-0.28, -0.08, -0.16, 0.28, 0.14, 0.16, 'knMail']] },
+    { pivot: [0, 1.81, 0], tag: 'head', boxes: [[-0.23, 0, -0.23, 0.23, 0.46, 0.23, 'knHelm'], [-0.035, 0.46, -0.22, 0.035, 0.62, 0.2, 'knCrest']] },
+    { pivot: [-0.42, 1.7, 0], tag: 'armL', boxes: [[-0.09, -0.8, -0.09, 0.09, 0.04, 0.09, 'knArm'], [-0.15, -0.14, -0.15, 0.15, 0.12, 0.15, 'knPlate'],
+      [-0.2, -0.95, -0.3, -0.12, -0.05, 0.3, 'knShield']] },
+    { pivot: [0.42, 1.7, 0], tag: 'armR', boxes: [[-0.09, -0.8, -0.09, 0.09, 0.04, 0.09, 'knArm'], [-0.15, -0.14, -0.15, 0.15, 0.12, 0.15, 'knPlate'],
+      [-0.035, -0.82, -0.12, 0.035, -0.7, 0.06, 'knHilt'], [-0.14, -0.84, 0.06, 0.14, -0.68, 0.11, 'knHilt'], [-0.04, -0.83, 0.11, 0.04, -0.69, 1.45, 'knBlade']] },
   ],
   imp: [
     { pivot: [-0.08, 0.3, 0], tag: 'A', boxes: [[-0.05, -0.3, -0.05, 0.05, 0, 0.05, 'impHorn']] },
     { pivot: [0.08, 0.3, 0], tag: 'B', boxes: [[-0.05, -0.3, -0.05, 0.05, 0, 0.05, 'impHorn']] },
     { pivot: [0, 0.3, 0], tag: 'body', boxes: [[-0.17, 0, -0.11, 0.17, 0.36, 0.11, 'impBody']] },
+    { pivot: [0, 0.38, -0.11], tag: 'tail', boxes: [[-0.025, -0.025, -0.3, 0.025, 0.025, 0, 'impBody'], [-0.06, -0.04, -0.38, 0.06, 0.04, -0.3, 'impHorn']] },
     { pivot: [0, 0.66, 0], tag: 'head', boxes: [[-0.16, 0, -0.16, 0.16, 0.3, 0.16, 'impHead'], [-0.15, 0.28, -0.02, -0.09, 0.42, 0.04, 'impHorn'], [0.09, 0.28, -0.02, 0.15, 0.42, 0.04, 'impHorn']] },
     { pivot: [-0.22, 0.6, 0], tag: 'armL', boxes: [[-0.05, -0.28, -0.05, 0.05, 0.03, 0.05, 'impBody']] },
     { pivot: [0.22, 0.6, 0], tag: 'armR', boxes: [[-0.05, -0.28, -0.05, 0.05, 0.03, 0.05, 'impBody']] },
@@ -401,7 +529,7 @@ const MODELS = {
   player: [
     { pivot: [0.11, 0.7, 0], tag: 'legL', boxes: [[-0.105, -0.7, -0.105, 0.105, 0, 0.105, 'pLeg']] },
     { pivot: [-0.11, 0.7, 0], tag: 'legR', boxes: [[-0.105, -0.7, -0.105, 0.105, 0, 0.105, 'pLeg']] },
-    { pivot: [0, 0.7, 0], tag: 'torso', boxes: [[-0.22, 0, -0.11, 0.22, 0.66, 0.11, 'pBody'], [-0.235, 0.53, -0.125, 0.235, 0.67, 0.125, 'pScarf'], [0.05, 0.3, -0.14, 0.15, 0.6, -0.125, 'pScarf']] },
+    { pivot: [0, 0.7, 0], tag: 'torso', boxes: [[-0.22, 0, -0.11, 0.22, 0.66, 0.11, 'pBody'], [-0.235, 0.53, -0.125, 0.235, 0.67, 0.125, 'pScarf'], [0.05, 0.3, -0.155, 0.15, 0.7, -0.125, 'pScarf']] },
     { pivot: [0, 1.36, 0], tag: 'head', boxes: [[-0.22, 0, -0.22, 0.22, 0.44, 0.22, 'pHead'], [-0.235, 0.12, -0.235, 0.235, 0.46, 0.235, 'pHair']] },
     { pivot: [0.32, 1.3, 0], tag: 'armL', boxes: [[-0.1, -0.62, -0.1, 0.1, 0.04, 0.1, 'pArm']] },
     { pivot: [-0.32, 1.3, 0], tag: 'armR', boxes: [[-0.1, -0.62, -0.1, 0.1, 0.04, 0.1, 'pArm']] },
@@ -477,20 +605,221 @@ const ARMOR_PARTS = [
   [['legL', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']], ['legR', [-0.125, -0.72, -0.125, 0.125, -0.42, 0.125, 'boots']]],
 ];
 
+// ── the Thornback (Godot only; painted after the armour so every older patch keeps its place on the skin) ──
+// A huge boar armoured in bark plates and bramble: bristly dark hide, mossy bark on the back (shed at half health:
+// the plates are a "wool" part, hidden when the boss sets sheared), ivory tusks, small amber eyes.
+Object.assign(P, {
+  tbHide(f, nx, ny, nz, px, py, W, H) {
+    const n = vn(px, py, 4, 701 + f), streak = vn(px * 0.4, py * 2.5, 3, 702 + f);
+    let k = 0.78 + n * 0.18 + (streak - 0.5) * 0.16; if (f === 3) k *= 0.7; if (hash3(px, py, f, 703) < 0.04) k *= 0.8;
+    return k3([92, 66, 46], k);
+  },
+  tbBark(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1 || py === 0 || py === H - 1) return k3([46, 34, 24], 0.9 + hash3(px, py, f, 711) * 0.15);   // plate edges
+    const groove = (px + Math.floor(vn(px, py, 3, 712 + f) * 3)) % 4 === 0;
+    const moss = vn(px, py, 5, 713 + f) > (f === 2 ? 0.55 : 0.68);
+    if (moss) return k3([78, 112, 52], 0.85 + hash3(px, py, f, 714) * 0.2);
+    return k3([104, 78, 50], (groove ? 0.62 : 0.86) + hash3(px, py, f, 715) * 0.14);
+  },
+  tbThorn(f, nx, ny, nz, px, py, W, H) { return mix3([92, 38, 30], [196, 120, 86], ny); },
+  tbHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.14, 0.34, [255, 170, 40], true) || eyeAt(px, py, W, H, 0.72, 0.34, [255, 170, 40], false);
+      if (e) return e[0] === 236 ? [40, 24, 18] : e;   // dark eyes with an amber iris
+      if (py === Math.round(0.34 * H) - 1 && (px >= 0.12 * W && px <= 0.14 * W + 3 || px >= 0.7 * W && px <= 0.72 * W + 3)) return [48, 32, 24];   // a heavy brow
+    }
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+  tbSnout(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py >= H * 0.35 && py <= H * 0.7 && (Math.abs(px - W * 0.3) < 1.5 || Math.abs(px - W * 0.7) < 1.5)) return [44, 26, 24];
+    return k3([128, 96, 86], 0.9 + hash3(px, py, f, 721) * 0.12);
+  },
+  tbTusk(f, nx, ny, nz, px, py, W, H) { return k3(mix3([206, 186, 146], [246, 238, 216], ny), 0.94 + hash3(px, py, f, 731) * 0.08); },
+  tbLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.16 || f === 3) return k3([40, 30, 24], 0.88 + hash3(px, py, f, 741) * 0.14);   // hooves
+    return P.tbHide(f, nx, ny, nz, px, py, W, H);
+  },
+});
+const tbThorns = (y, list) => list.map(([x, z, h]) => [x - 0.045, y, z - 0.045, x + 0.045, y + h, z + 0.045, 'tbThorn']);
+const LATE_ARMOR = [4];   // Thornhide
+const LATE_MODELS = {
+  // 3 long, about 2.2 to the top of the plates, facing +z
+  thornback: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.72, 0.85, -1.35, 0.72, 1.85, 1.05, 'tbHide'], [-0.6, 0.7, -1.05, 0.6, 0.85, 0.85, 'tbHide'],
+      [-0.6, 1.85, 0.05, 0.6, 2.0, 0.95, 'tbHide']] },
+    { pivot: [0, 0, 0], tag: 'body', wool: true, boxes: [[-0.8, 1.62, -1.28, 0.8, 1.98, -0.38, 'tbBark'], [-0.82, 1.78, -0.4, 0.82, 2.18, 0.62, 'tbBark'],
+      [-0.84, 1.02, -0.95, -0.72, 1.66, 0.55, 'tbBark'], [0.72, 1.02, -0.95, 0.84, 1.66, 0.55, 'tbBark'],
+      ...tbThorns(1.98, [[-0.5, -1.05, 0.2], [0.45, -0.95, 0.24], [0, -0.7, 0.18], [-0.3, -0.5, 0.22]]),
+      ...tbThorns(2.18, [[-0.55, -0.15, 0.26], [0.5, 0.0, 0.3], [-0.1, 0.25, 0.24], [0.25, 0.45, 0.2], [-0.45, 0.5, 0.18]])] },
+    { pivot: [0, 1.45, 1.05], tag: 'head', boxes: [[-0.48, -0.45, 0, 0.48, 0.45, 0.75, 'tbHead'], [-0.3, -0.45, 0.75, 0.3, -0.05, 1.05, 'tbSnout'],
+      [-0.38, -0.4, 0.68, -0.27, -0.12, 0.95, 'tbTusk'], [-0.38, -0.12, 0.86, -0.27, 0.2, 0.97, 'tbTusk'],
+      [0.27, -0.4, 0.68, 0.38, -0.12, 0.95, 'tbTusk'], [0.27, -0.12, 0.86, 0.38, 0.2, 0.97, 'tbTusk'],
+      [-0.56, 0.28, 0.12, -0.4, 0.56, 0.28, 'tbHide'], [0.4, 0.28, 0.12, 0.56, 0.56, 0.28, 'tbHide']] },
+    { pivot: [0, 1.6, -1.35], tag: 'tail', boxes: [[-0.05, -0.45, -0.09, 0.05, 0, 0.01, 'tbHide'], [-0.08, -0.6, -0.12, 0.08, -0.42, 0.04, 'tbBark']] },
+    leg4(-0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(0.45, -0.95, 0.85, 0.17, 'tbLeg'), leg4(0.45, 0.7, 0.85, 0.17, 'tbLeg'), leg4(-0.45, -0.95, 0.85, 0.17, 'tbLeg'),
+  ],
+};
+
+// ── the Mire Warden (Godot only; painted after the Thornhide armour, see LATER_MODELS, so nothing older moves) ──
+// A hunched, drowned giant about 3.6 tall (the "warden" creature): a coat of dark reeds over silt-green skin, barnacled stone on its shoulders,
+// long arms that drag its knuckles, a jutting skull with pale green eyes, and a lantern of trapped light hung from its
+// jaw on a chain (its own part, "lantern", so the fight can swing it and dip it for the Lantern Pulse).
+Object.assign(P, {
+  mwSkin(f, nx, ny, nz, px, py, W, H) {
+    const n = vn(px, py, 4, 801 + f), weed = vn(px * 0.5, py * 1.8, 3, 802 + f);
+    let c = mix3([58, 78, 62], [40, 56, 46], n);
+    if (weed > 0.72) c = mix3(c, [86, 112, 54], 0.6);                     // strands of weed stuck to it
+    return k3(c, (f === 3 ? 0.72 : 0.92) + hash3(px, py, f, 803) * 0.1);
+  },
+  mwCoat(f, nx, ny, nz, px, py, W, H) {
+    const reed = (px + Math.floor(vn(px, py, 6, 811 + f) * 3)) % 3 === 0;   // long hanging reeds
+    const wet = vn(px, py, 5, 812 + f) * 0.2;
+    if (ny < 0.12 && hash3(px, 0, f, 813) < 0.45) return HOLE;           // ragged hem
+    return k3(reed ? [62, 70, 38] : [44, 52, 30], 0.78 + wet + hash3(px, py, f, 814) * 0.1);
+  },
+  mwStone(f, nx, ny, nz, px, py, W, H) {
+    const b = hash3(Math.floor(px / 3), Math.floor(py / 3), f, 821);
+    if (b < 0.12) return k3([214, 206, 178], 0.85 + hash3(px, py, f, 822) * 0.15);   // barnacles
+    if (b < 0.2) return k3([30, 34, 36], 0.9);                                        // their dark mouths
+    const moss = vn(px, py, 4, 823 + f) > (f === 2 ? 0.5 : 0.7);
+    if (moss) return k3([70, 104, 56], 0.85 + hash3(px, py, f, 824) * 0.2);
+    return k3([96, 102, 98], 0.75 + vn(px, py, 3, 825 + f) * 0.25);
+  },
+  mwHead(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4) {
+      const e = eyeAt(px, py, W, H, 0.18, 0.4, [170, 255, 190], true) || eyeAt(px, py, W, H, 0.7, 0.4, [170, 255, 190], false);
+      if (e) return e[0] === 236 ? [200, 255, 214] : e;                    // pale, glowing eyes
+      if (py === Math.round(0.4 * H) - 1 && (px < 0.42 * W || px > 0.58 * W)) return [24, 32, 26];   // a heavy brow
+      if (py > 0.7 * H && Math.abs(px - W / 2) < 1) return [30, 40, 32];  // the nose slits
+    }
+    return P.mwSkin(f, nx, ny, nz, px, py, W, H);
+  },
+  mwJaw(f, nx, ny, nz, px, py, W, H) {
+    if (f === 4 && py < 0.4 * H && px % 3 !== 1) return [196, 188, 150];   // a row of blunt teeth
+    return k3(P.mwSkin(f, nx, ny, nz, px, py, W, H), 0.85);
+  },
+  mwArm(f, nx, ny, nz, px, py, W, H) { return P.mwSkin(f, nx, ny, nz, px, py, W, H); },
+  mwHand(f, nx, ny, nz, px, py, W, H) {
+    if (ny > 0.8) return P.mwStone(f, nx, ny, nz, px, py, W, H);            // barnacled wrist
+    return k3(P.mwSkin(f, nx, ny, nz, px, py, W, H), 0.9);
+  },
+  mwClaw(f, nx, ny, nz, px, py, W, H) { return k3(mix3([34, 30, 26], [120, 110, 92], ny), 0.9 + hash3(px, py, f, 831) * 0.1); },
+  mwLeg(f, nx, ny, nz, px, py, W, H) {
+    if (ny < 0.35) return k3([58, 46, 34], 0.75 + vn(px, py, 3, 841 + f) * 0.2);   // caked in silt
+    return P.mwSkin(f, nx, ny, nz, px, py, W, H);
+  },
+  mwChain(f, nx, ny, nz, px, py, W, H) { return py % 2 === 0 ? [70, 66, 58] : [44, 42, 38]; },
+  mwLantern(f, nx, ny, nz, px, py, W, H) {
+    if (px === 0 || px === W - 1 || py === 0 || py === H - 1 || f === 2 || f === 3) return k3([48, 46, 40], 0.9 + hash3(px, py, f, 851) * 0.1);   // the iron cage
+    const d = Math.hypot((px + 0.5) / W - 0.5, (py + 0.5) / H - 0.5);
+    return mix3([236, 255, 220], [120, 220, 150], Math.min(1, d * 2.2));  // the trapped light: white at the heart, sea-green out
+  },
+});
+const LATER_ARMOR = [5];   // Mireplate: painted after LATER_MODELS, last of all
+const LATER_MODELS = {
+  // facing +z; knuckles near the ground, about 3.6 to the top of the hump
+  warden: [
+    { pivot: [0.44, 1.2, -0.1], tag: 'legL', boxes: [[-0.3, -1.2, -0.3, 0.3, 0, 0.3, 'mwLeg'], [-0.36, -1.2, -0.24, 0.36, -0.95, 0.46, 'mwLeg']] },
+    { pivot: [-0.44, 1.2, -0.1], tag: 'legR', boxes: [[-0.3, -1.2, -0.3, 0.3, 0, 0.3, 'mwLeg'], [-0.36, -1.2, -0.24, 0.36, -0.95, 0.46, 'mwLeg']] },
+    { pivot: [0, 1.1, 0], tag: 'torso', boxes: [[-0.82, 0.1, -0.58, 0.82, 1.5, 0.58, 'mwCoat'], [-0.9, -0.1, -0.64, 0.9, 0.42, 0.64, 'mwCoat'],
+      [-0.96, 1.2, -0.7, 0.96, 2.3, 0.7, 'mwStone'], [-0.6, 2.3, -0.5, 0.6, 2.5, 0.3, 'mwStone']] },
+    // the lantern hangs from a hooked spine over its brow, in front of its face: head and lantern stay above the water
+    // when it floats (2.7 of its 4 blocks under)
+    { pivot: [0, 3.0, 0.62], tag: 'head', boxes: [[-0.46, -0.38, 0, 0.46, 0.34, 0.8, 'mwHead'], [-0.42, -0.62, 0.06, 0.42, -0.38, 0.84, 'mwJaw'],
+      [-0.05, 0.34, 0.5, 0.05, 0.62, 0.6, 'mwClaw'], [-0.05, 0.54, 0.6, 0.05, 0.62, 0.92, 'mwClaw']] },
+    { pivot: [0, 3.6, 1.5], tag: 'lantern', boxes: [[-0.03, -0.24, -0.03, 0.03, 0, 0.03, 'mwChain'], [-0.17, -0.58, -0.17, 0.17, -0.22, 0.17, 'mwLantern']] },
+    { pivot: [1.08, 3.0, 0.2], tag: 'armL', boxes: [[-0.26, -1.5, -0.26, 0.26, 0.1, 0.26, 'mwArm'], [-0.32, -2.5, -0.3, 0.32, -1.44, 0.34, 'mwHand'],
+      [-0.28, -2.78, 0, 0.28, -2.5, 0.32, 'mwClaw']] },
+    { pivot: [-1.08, 3.0, 0.2], tag: 'armR', boxes: [[-0.26, -1.5, -0.26, 0.26, 0.1, 0.26, 'mwArm'], [-0.32, -2.5, -0.3, 0.32, -1.44, 0.34, 'mwHand'],
+      [-0.28, -2.78, 0, 0.28, -2.5, 0.32, 'mwClaw']] },
+  ],
+};
+
+// ── the stalker (Dec 24): a gaunt storm heron of the Skyreach, in a ragged mantle of feathers behind a mask of bone ──
+// It takes the place of the first stalker (whose patch on the skin is left empty). Parts are loose, in the model's space;
+// StalkerMoves in Godot strings them together.
+const HERON = (() => {
+  const vn3 = (x, y, z, sc, seed) => {
+    const g = [x / sc, y / sc, z / sc], i = g.map(Math.floor), t = g.map((v, k) => { const d = v - i[k]; return d * d * (3 - 2 * d); });
+    const h = (a, b, c) => hash3(i[0] + a, i[1] + b, i[2] + c, seed);
+    const l = (b, c) => lerp(h(0, b, c), h(1, b, c), t[0]);
+    return lerp(lerp(l(0, 0), l(1, 0), t[1]), lerp(l(0, 1), l(1, 1), t[1]), t[2]);
+  };
+  const mapAt = (rows, px, py, W, H) => { const w = rows[0].length, h = rows.length; return rows[Math.min(h - 1, Math.floor(py * h / H))][Math.min(w - 1, Math.floor(px * w / W))]; };
+  const SLATE = [84, 112, 136], DEEP = [46, 64, 88], TIP = [186, 172, 138], BONE = [206, 198, 178], LEG = [148, 108, 62], EYE = [120, 255, 214];
+  const lit = (f, y) => f === 2 ? 1.08 : f === 3 ? 0.6 : 0.78 + 0.26 * clamp((y - 0.6) / 1.3, 0, 1);
+  // rows of overlapping feathers, each with a dark shaft and a worn pale tip
+  const plume = (f, at, px, py, worn = 0.5) => {
+    // (neighbouring columns sit half a feather lower, so the rows interlock instead of making bands)
+    const q = Math.floor(px / 4), yy = py + (q % 2) * 3 + Math.floor(hash3(q, 5, f, 800) * 2), row = Math.floor(yy / 6), c = px % 4, l = yy % 6, id = hash3(q, row, f, 801);
+    let col = mix3(SLATE, DEEP, 0.25 + 0.55 * vn3(at[0], at[1], at[2], 0.35, 802) + (id - 0.5) * 0.3);
+    if (l === 5 && (c === 1 || c === 2)) col = mix3(col, TIP, id < worn ? 0.7 : 0.2); else if (l === 5 || (l === 0 && row > 0)) col = k3(col, 0.72); else if (c === 0) col = k3(col, 0.8); else if (c === 1) col = k3(col, 1.12);
+    return k3(col, lit(f, at[1]) * (0.95 + hash3(px, py, f, 803) * 0.08));
+  };
+  const FACE = ['.bbbb.', 'bBbbBb', 'eBbbBe', 'bbBBbb', 'BebbeB'];
+  return {
+    body: (f, at, px, py) => plume(f, at, px, py, 0.35),
+    // the mantle ends in long torn feathers
+    mantle: (f, at, px, py, W, H) => {
+      const cut = Math.floor(hash3(px >> 1, 7, f >> 1, 806) * 9);
+      if (f !== 2 && f !== 3 && (py >= H - cut || (py > H * 0.6 && px % 4 === 3 && hash3(px >> 2, py >> 3, f >> 1, 807) > 0.45))) return HOLE;
+      if (f === 3) return HOLE;
+      return k3(plume(f, at, px, py, 0.6), 1 - 0.22 * (py / H));
+    },
+    neck: (f, at, px, py) => k3(mix3([128, 142, 150], SLATE, clamp(vn3(at[0], at[1], at[2], 0.09, 810) * 1.5 - 0.3, 0, 1)), lit(f, at[1]) * (f === 4 && px % 3 === 1 && py % 4 < 2 ? 0.7 : 0.96 + hash3(px, py, f, 811) * 0.08)),
+    // a mask of old bone, cracked, with small sea-green eyes: two on the front, a third below each on the side
+    mask: (f, at, px, py, W, H, n) => {
+      if (f === 5 || f === 3) return plume(f, at, px, py);
+      const c = k3(BONE, (f === 2 ? 0.86 : 0.7 + 0.16 * n[1]) * (0.94 + hash3(px, py, f, 815) * 0.08));
+      if (f === 4) { const ch = mapAt(FACE, px, py, W, H); return ch === 'e' ? EYE : ch === 'B' ? k3(BONE, 0.5) : c; }
+      if (f < 2) {
+        if (n[2] < 0.3 + (hash3(py, 3, f, 816) - 0.5) * 0.2) return plume(f, at, px, py);    // where feathers grow over its edge
+        if (py === 2 && Math.abs(n[2] - 0.8) < 0.09) return EYE; if (py === 4 && Math.abs(n[2] - 0.62) < 0.08) return EYE;
+        if ((py === 2 || py === 1 || py === 3) && Math.abs(n[2] - 0.8) < 0.2) return k3(BONE, 0.46);
+      }
+      return c;
+    },
+    beak: (f, at, px, py, W, H, n) => k3(mix3(BONE, [44, 42, 48], clamp((n[2] - 0.45) * 2.6 + (hash3(px, py, f, 820) - 0.5) * 0.3, 0, 1)), f === 3 ? 0.55 : f === 2 ? 0.95 : 0.76),
+    crest: (f, at, px, py, W, H, n) => n[2] < 0.22 ? k3(TIP, 0.9) : k3(mix3(DEEP, SLATE, n[1]), 0.95 + hash3(px, py, f, 822) * 0.1),
+    leg: (f, at, px, py, W, H) => k3(LEG, (py % 4 === 3 ? 0.68 : 0.92) * (f === 5 ? 0.82 : 1) * (0.92 + hash3(px, py, f, 825) * 0.14)),
+    thigh: (f, at, px, py, W, H) => py > H * 0.72 + hash3(px, 2, f, 826) * 4 ? HERON.leg(f, at, px, py, W, H) : k3(plume(f, at, px, py, 0.3), 0.92),
+    toe: (f, at, px, py, W, H, n) => n[2] > 0.84 ? [42, 36, 36] : k3(LEG, f === 2 ? (py % 3 ? 0.9 : 0.7) : 0.66),
+  };
+})();
+const heronLeg = (n, x) => [
+  { pivot: [x, 1.26, 0], tag: 'leg' + n, boxes: [[-0.055, -0.3, -0.065, 0.055, 0.04, 0.065, HERON.thigh], [-0.03, -0.63, -0.03, 0.03, -0.28, 0.03, HERON.leg]] },
+  { pivot: [x, 0.64, 0], tag: 'shin' + n, boxes: [[-0.038, -0.05, -0.038, 0.038, 0.035, 0.038, HERON.leg], [-0.025, -0.6, -0.025, 0.025, -0.05, 0.025, HERON.leg]] },
+  { pivot: [x, 0.04, 0], tag: 'foot' + n, boxes: [[-0.02, -0.04, -0.12, 0.02, 0, 0.22, HERON.toe], [0.035, -0.04, 0.0, 0.07, -0.005, 0.17, HERON.toe], [-0.07, -0.04, 0.0, -0.035, -0.005, 0.17, HERON.toe]] },
+];
+const HERON_PARTS = [
+  { pivot: [0, 1.28, 0], tag: 'torso', boxes: [[-0.16, -0.08, -0.22, 0.16, 0.38, 0.16, HERON.body], [-0.19, 0.12, -0.14, 0.19, 0.48, 0.21, HERON.body], [-0.12, 0.46, -0.1, 0.12, 0.53, 0.14, HERON.body]] },
+  { pivot: [0.18, 1.74, 0.02], tag: 'capeL', boxes: [[-0.03, -0.86, -0.27, 0.05, 0.04, 0.15, HERON.mantle], [0.05, -0.55, -0.2, 0.08, 0.02, 0.1, HERON.mantle]] },
+  { pivot: [-0.18, 1.74, 0.02], tag: 'capeR', boxes: [[-0.05, -0.86, -0.27, 0.03, 0.04, 0.15, HERON.mantle], [-0.08, -0.55, -0.2, -0.05, 0.02, 0.1, HERON.mantle]] },
+  { pivot: [0, 1.74, -0.2], tag: 'train', boxes: [[-0.19, -1.05, -0.05, 0.19, 0.03, 0.02, HERON.mantle], [-0.12, -0.7, -0.09, 0.12, 0.0, -0.05, HERON.mantle]] },
+  { pivot: [0, 1.76, 0.06], tag: 'neckA', boxes: [[-0.07, -0.04, -0.075, 0.07, 0.27, 0.075, HERON.neck]] },
+  { pivot: [0, 2.0, 0.06], tag: 'neckB', boxes: [[-0.055, -0.03, -0.055, 0.055, 0.28, 0.055, HERON.neck]] },
+  { pivot: [0, 2.26, 0.06], tag: 'head', boxes: [[-0.095, -0.06, -0.12, 0.095, 0.1, 0.14, HERON.mask], [-0.035, -0.025, 0.14, 0.035, 0.035, 0.36, HERON.beak], [-0.02, -0.025, 0.36, 0.02, 0.012, 0.52, HERON.beak]] },
+  { pivot: [0, 2.225, 0.18], tag: 'jaw', boxes: [[-0.026, -0.03, 0, 0.026, 0.0, 0.33, HERON.beak]] },
+  { pivot: [0, 2.35, 0.0], tag: 'crest', boxes: [[-0.012, -0.03, -0.46, 0.012, 0.03, 0.02, HERON.crest], [0.02, -0.03, -0.32, 0.04, 0.015, 0.0, HERON.crest], [-0.04, -0.03, -0.32, -0.02, 0.015, 0.0, HERON.crest]] },
+  ...heronLeg('L', 0.11), ...heronLeg('R', -0.11),
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
+let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
 function buildSkins() {
   if (SKINS) return SKINS;
-  const cv = document.createElement('canvas'); cv.width = cv.height = SKIN_SIZE;
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_SIZE), D = img.data;
+  const cv = document.createElement('canvas'); cv.width = SKIN_SIZE; cv.height = SKIN_ROWS;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_ROWS), D = img.data;
   let sx = 0, sy = 0, rowH = 0;
   const GUT = 2;
   // returns per-face uv rects [u0, vBottom, u1, vTop]
-  const paintBox = (box, painter) => {
+  // density: texels per block (SKIN_PX; LATER_MODELS' big creatures use half, so they fit in what's left)
+  const paintBox = (box, painter, density = SKIN_PX) => {
     const [x0, y0, z0, x1, y1, z1] = box, ext = [x1 - x0, y1 - y0, z1 - z0], rects = [];
     for (let f = 0; f < 6; f++) {
       const ua = f < 2 ? 2 : 0, va = f === 2 || f === 3 ? 2 : 1;
-      const W = Math.max(2, Math.round(ext[ua] * SKIN_PX)), H = Math.max(2, Math.round(ext[va] * SKIN_PX));
+      const W = Math.max(2, Math.round(ext[ua] * density)), H = Math.max(2, Math.round(ext[va] * density));
       if (sx + W + GUT * 2 > SKIN_SIZE) { sx = 0; sy += rowH; rowH = 0; }
       const ox = sx + GUT, oy = sy + GUT, F = FACES[f], c0 = F.c[0], c1 = F.c[1], c3 = F.c[3];
       for (let py = -GUT; py < H + GUT; py++) for (let px = -GUT; px < W + GUT; px++) {
@@ -500,7 +829,7 @@ function buildSkins() {
         const o = ((oy + py) * SKIN_SIZE + ox + px) * 4;
         D[o] = clamp(c[0], 0, 255); D[o + 1] = clamp(c[1], 0, 255); D[o + 2] = clamp(c[2], 0, 255); D[o + 3] = c.length > 3 ? c[3] : 255;
       }
-      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_SIZE, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_SIZE]);
+      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_ROWS, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_ROWS]);
       sx += W + GUT * 2; rowH = Math.max(rowH, H + GUT * 2);
     }
     return rects;
@@ -516,6 +845,40 @@ function buildSkins() {
   const armor = [0, 1, 2, 3].map((mat) => ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
     const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
   })));
+  for (const [type, parts] of Object.entries(LATE_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]]));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
+  // LATE_ARMOR: armour materials added after the first four, painted last so nothing above moves
+  for (const mat of LATE_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
+  // LATER_MODELS: creatures added after the late armour, painted last of all, at half density (chunkier texels
+  // on a body twice the size reads about the same, and the skin has little room left)
+  for (const [type, parts] of Object.entries(LATER_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) boxGeoSkin(g, b, paintBox(b, P[b[6]], SKIN_PX / 2));
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side };
+    });
+  }
+  // LATER_ARMOR: armour added after the Warden, painted at full density after everything else
+  for (const mat of LATER_ARMOR) armor.push(ARMOR_PARTS.map((pieces) => pieces.map(([tag, b]) => {
+    const g = geoNew(); boxGeoSkin(g, b, paintBox(b, armorPainter(mat, b[6]))); return { tag, geo: g };
+  })));
+  // the stalker, painted last; each painter is told where on the creature the texel is
+  geo.stalker = HERON_PARTS.map((p) => {
+    const g = geoNew();
+    for (const b of p.boxes) {
+      const at = (nx, ny, nz) => [p.pivot[0] + lerp(b[0], b[3], nx), p.pivot[1] + lerp(b[1], b[4], ny), p.pivot[2] + lerp(b[2], b[5], nz)];
+      boxGeoSkin(g, b, paintBox(b, (f, nx, ny, nz, px, py, W, H) => b[6](f, at(nx, ny, nz), px, py, W, H, [nx, ny, nz])));
+    }
+    return { geo: g, pivot: p.pivot, tag: p.tag };
+  });
+  SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
 }
@@ -587,7 +950,7 @@ function poseModel(type, parts, e, A) {
   for (const p of parts) {
     if ((p.wool && e.sheared) || (p.skin && !e.sheared)) continue;
     let rot = null, off = null;
-    switch (p.tag) {
+    switch (type === 'stalker' ? '' : p.tag) {   // (its parts are strung together in the Godot version only; here it glides)
       case 'A': rot = M4.rotX(sw); break;
       case 'B': rot = M4.rotX(-sw); break;
       case 'body': off = [0, breathe, 0]; break;
@@ -631,5 +994,5 @@ function poseModel(type, parts, e, A) {
   return out;
 }
 
-Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE });
+Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, SKIN_ROWS, skinUsed: () => SKIN_USED });
 });

@@ -1,0 +1,24 @@
+VOXELCRAFT PLAYTEST BUILD: AUTOMATIC SCREENSHOTS
+================================================
+
+This is the 1.1.0 test build: WHATS-IN-THIS-BUILD.txt lists what's new, PLAYTEST-GUIDE.txt what to try.
+
+It has one extra: while a world is open, it saves a screenshot every
+10 seconds (with the HUD and any open screen, but not the game menu), so the team can see what you saw. A small red
+"REC playtest" mark in the top-left corner shows it's on. Pictures are skipped while the game window
+isn't focused or is minimised.
+
+Where the pictures go (one folder per world and session, e.g. "2026-12-19_1430_My World"):
+  Windows: %APPDATA%\Voxelcraft\playtest_shots\
+           (paste that into the File Explorer address bar)
+  macOS:   ~/Library/Application Support/Voxelcraft/playtest_shots/
+           (Finder: Go > Go to Folder..., then paste it)
+The game also shows the exact folder in a message when the world opens.
+
+Each folder has shot_0001.jpg, shot_0002.jpg, ... and shots.log, which lists every picture with the
+time, where you stood, the frame rate and the graphics preset. About 1-2 MB per minute of play; the
+oldest pictures go after about 4 hours in one session.
+
+To share: send the contact sheets (sheet_01.jpg, ...: 48 small pictures each, a few hundred KB, with the
+number and time on every one) and shots.log. If a picture shows something odd, add the full-size one with
+that number, and a line on what you noticed. Your normal saves and settings aren't touched.

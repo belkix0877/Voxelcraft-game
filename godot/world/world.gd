@@ -17,7 +17,11 @@ var save: WorldSave = null         # set before streaming starts to load/save ed
 var world_seed := 0
 var chunks := {}                   # Vector2i -> Chunk
 var kept := {}                     # Vector2i -> Chunk: player-edited chunks that went out of range (restored on return)
+var shown_version := 0             # bumped whenever a chunk mesh appears, is hidden or shown, or goes away (far terrain's mask)
+var _urgent := {}                  # Vector2i -> Chunk: edited chunks waiting to remesh (so update() needn't scan every chunk)
 var _unload_t := 0
+var _unload_busy := {}             # Vector2i -> true: should unload, but a worker had it
+var _bands := {}                   # radii -> offsets near those circles (band_offsets)
 var render_distance := 8
 var max_jobs := 4
 var upload_budget_ms := 4.0
@@ -28,17 +32,48 @@ var _tasks := {}                   # WorkerThreadPool task id -> true, so shutdo
 var _closing := false
 var _done: Array = []              # finished jobs from worker threads: [kind, chunk, data, seq]
 var _mutex := Mutex.new()
-var _want: Array = []              # load order: [dist2, Vector2i] sorted
+# load order around the player: [dist2, Vector2i offset] nearest first, built and sorted once per render distance
+# (want_offsets) and read relative to _want_centre. Rebuilding and sorting ~2,600 entries on every chunk crossing
+# cost tens of ms at high render distances, which showed up as a stutter whenever the player moved or flew.
+var _want_offsets: Array = []
+var _want_offsets_r := -1
+var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
+## with shadows on, chunks farther than this many chunks (where shadows have faded out) draw with the lite
+## shaders too: on OpenGL a shadowed sun draws every lit object a second time, so the full shaders are kept for
+## the shadowed ring only (-1: every chunk uses the full shaders)
+var lite_beyond := -1
+const FAR_LITE := 4                # _materials index of the far (lite) terrain material; FAR_LITE + 1 cut-outs
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
 
-func _init(seed_value: int) -> void:
+## Far-chunk batching (7d). Every chunk is its own MeshInstance3D with up to 4 surfaces, and each surface is a
+## draw call in every pass (the depth pre-pass too), which costs most on integrated GPUs and OpenGL drivers.
+## Chunks far enough out to draw with the lite shaders anyway are merged into REGION × REGION meshes on a worker
+## thread, so the outer rings cost a few draw calls per region instead of a few per chunk. Near chunks stay
+## separate so edits show at once. The ring where batching starts is one chunk past where the lite shaders
+## start, so a region built a moment ago never draws a chunk that should already have the full shaders.
+var batch_far := false
+const REGION := 4                  # chunks per region side (64 × 64 blocks)
+const BATCH_NEAR_LITE := 2         # shadows off (every chunk lite): batch chunks more than this many out (+1)
+const REGION_SETTLE_MS := 250      # a region is rebuilt once nothing in it changed for this long
+var _arrays := {}                  # Vector2i -> the mesher's arrays, kept for chunks in or near the batched ring
+var _region_of := {}               # Vector2i chunk -> Vector2i region: chunks drawn by a built region (own node hidden)
+var _regions := {}                 # Vector2i region -> MeshInstance3D
+var _region_dirty := {}            # Vector2i region -> msec of its last change, waiting to be rebuilt
+var _region_jobs := {}             # Vector2i region -> true while a worker builds it
+
+## the world's generation (WorldGen.gen_version): 1 for worlds made before 1.0.10, 2 for newer ones
+var gen_version := 1
+
+func _init(seed_value: int, p_gen_version := 1) -> void:
 	world_seed = seed_value
+	gen_version = p_gen_version
 	gen = WorldGen.new(seed_value)
+	gen.gen_version = gen_version
 	max_jobs = max(2, OS.get_processor_count() - 1)
 	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
 
@@ -51,9 +86,73 @@ func _ready() -> void:
 		_materials.append(m)
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
+	for path in LITE_SHADERS:
+		var m := ShaderMaterial.new()
+		m.shader = load(path)
+		m.set_shader_parameter("atlas", atlas)
+		_materials.append(m)
 	if lite:
 		lite = false
 		set_lite(true)
+	if alpha_coverage:
+		alpha_coverage = false
+		set_alpha_coverage(true)
+	if texture_filter != "crisp":
+		var f := texture_filter
+		texture_filter = "crisp"
+		set_texture_filter(f)
+	if water_quality != "classic":
+		set_water_quality(water_quality, water_compat)
+
+## Texture filtering (8b): "crisp" (the original look), "balanced" or "smooth"; see terrain_common.gdshaderinc.
+## Set it before add_child, or call set_texture_filter later. Crisp leaves the materials exactly as they were.
+var texture_filter := "crisp"
+const FILTER_MODES := {"crisp": 0, "balanced": 1, "smooth": 2}
+## _materials that sample the block atlas through terrain_common (not the portal's)
+const ATLAS_MATERIALS := [0, 1, 2, FAR_LITE, FAR_LITE + 1]
+static var _mip_atlas: ImageTexture
+
+## the block atlas with mip levels, made once on first use (the imported atlas has none, which is what keeps
+## Crisp crisp). Mip levels average in sRGB, which is close enough for these small steps.
+static func mip_atlas() -> ImageTexture:
+	if _mip_atlas == null:
+		_mip_atlas = ImageTexture.create_from_image(mip_atlas_image())
+	return _mip_atlas
+
+static func mip_atlas_image() -> Image:
+	var img := (load("res://assets/textures/atlas.png") as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return img
+
+func set_texture_filter(mode: String) -> void:
+	if not FILTER_MODES.has(mode):
+		mode = "crisp"
+	if mode == texture_filter and not _materials.is_empty():
+		return
+	texture_filter = mode
+	if _materials.is_empty():
+		return   # applied in _ready
+	var on := mode != "crisp"
+	for i in ATLAS_MATERIALS:
+		var m := _materials[i] as ShaderMaterial
+		m.set_shader_parameter("texture_filter", FILTER_MODES[mode])
+		if on and m.get_shader_parameter("atlas_mip") == null:
+			m.set_shader_parameter("atlas_mip", mip_atlas())
+			m.set_shader_parameter("atlas_smooth", mip_atlas())
+
+## With shadows off nothing stands between a low sun and the block faces turned to it, so at dawn and dusk
+## those faces lit up far brighter than with shadows on, where hills and trees cover most of them. This
+## scales the sun down as it nears the horizon (half strength at the horizon, full from h = 0.3 up) as a
+## stand-in for that cover. h is the sun's height (sin of its angle); the moon (h < 0) is left as it is.
+const LOW_SUN_FLOOR := 0.5
+
+static func low_sun_scale(h: float) -> float:
+	if h < 0.0:
+		return 1.0
+	return lerpf(LOW_SUN_FLOOR, 1.0, smoothstep(0.0, 0.3, h))
 
 ## the lite shaders skip the engine's light pass (the sun is lit per vertex, which is exact on flat block
 ## faces); they can't receive shadows, so they're used only while shadows are off
@@ -64,13 +163,100 @@ func set_lite(on: bool) -> void:
 	if _materials.is_empty():
 		return   # applied in _ready
 	for i in 2:
-		(_materials[i] as ShaderMaterial).shader = load((LITE_SHADERS if on else SHADERS)[i])
+		(_materials[i] as ShaderMaterial).shader = load(_cutout_path((LITE_SHADERS if on else SHADERS)[i]))
+	_refresh_far_lite()
 
-## the sun for the lite shaders: the direction towards it and its colour × energy (linear)
-func set_sun(dir: Vector3, color: Color) -> void:
-	if not lite or _materials.is_empty():
+## 8c: alpha-to-coverage on the cut-out materials (leaves, plants, glass) while MSAA is on, so their edges are
+## smoothed too. Set it before add_child, or call set_alpha_coverage later. Off keeps the original shaders.
+var alpha_coverage := false
+const A2C_SHADERS := {
+	"res://world/terrain_cutout.gdshader": "res://world/terrain_cutout_a2c.gdshader",
+	"res://world/terrain_cutout_lite.gdshader": "res://world/terrain_cutout_lite_a2c.gdshader",
+}
+
+func _cutout_path(path: String) -> String:
+	return A2C_SHADERS.get(path, path) if alpha_coverage else path
+
+func set_alpha_coverage(on: bool) -> void:
+	if on == alpha_coverage and not _materials.is_empty():
 		return
-	for i in 2:
+	alpha_coverage = on
+	if _materials.is_empty():
+		return   # applied in _ready
+	for i in [1, FAR_LITE + 1]:
+		var m := _materials[i] as ShaderMaterial
+		var base: String = LITE_SHADERS[1] if (i == FAR_LITE + 1 or lite) else SHADERS[1]
+		m.shader = load(_cutout_path(base))
+		if on and m.get_shader_parameter("atlas_cover") == null:
+			m.set_shader_parameter("atlas_cover", m.get_shader_parameter("atlas"))
+
+## 9b: water quality. "classic" is the original water (the material is left exactly as it was); "reflective"
+## mirrors the sky's colours (by time of day, rain and dimension) with a Fresnel falloff; "mirror" also reflects
+## what's on screen (hills, trees, mobs), traced through the depth buffer, on Forward+ only: on OpenGL
+## (compat) it acts as reflective. Set water_quality and water_compat before add_child, or call
+## set_water_quality later.
+var water_quality := "classic"
+var water_compat := false
+const WATER_MODES := {"classic": 0, "reflective": 1, "mirror": 2}
+const WATER_SHADER := "res://world/water.gdshader"
+const WATER_SSR_SHADER := "res://world/water_ssr.gdshader"
+var _sky_top := Color(0.32, 0.55, 0.92)
+var _sky_horizon := Color(0.68, 0.80, 0.95)
+
+## the water shader's reflect_mode for a quality on a renderer (0 classic, 1 sky, 2 sky + screen)
+static func water_mode(quality: String, compat: bool) -> int:
+	var m: int = WATER_MODES.get(quality, 0)
+	return mini(m, 1) if compat else m
+
+func set_water_quality(quality: String, compat := false) -> void:
+	if not WATER_MODES.has(quality):
+		quality = "classic"
+	water_quality = quality
+	water_compat = compat
+	if _materials.is_empty():
+		return   # applied in _ready
+	var m := _materials[2] as ShaderMaterial
+	var mode := water_mode(quality, compat)
+	var path := WATER_SSR_SHADER if mode == 2 else WATER_SHADER
+	if m.shader.resource_path != path:
+		m.shader = load(path)
+	m.set_shader_parameter("reflect_mode", mode)
+	set_sky_colors(_sky_top, _sky_horizon)
+
+const MURK_FADE := 12.0     # blocks over which a Hollow's murky water turns clear again (water_common.gdshaderinc)
+
+## water inside this circle (centre x, centre z, radius; radius 0 = none) is a Drowned Hollow's: brown-green and thick
+func set_murk(zone: Vector3) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
+
+## light running through a Hollow's water from the Warden's lantern: x, z, how far it has got, strength (0 = none)
+func set_water_glow(g: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("pulse", g)
+
+## a wave crossing a Hollow's water: direction x and z, how far along it the crest is, its height (0 = none)
+func set_swell(w: Vector4) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("swell", w)
+
+## the sky's top and horizon colours this frame (main._update_sky, after a dimension's own sky), for the
+## reflective water; kept while the water is classic, so switching later starts with the right sky
+func set_sky_colors(top: Color, horizon: Color) -> void:
+	_sky_top = top
+	_sky_horizon = horizon
+	if water_quality == "classic" or _materials.is_empty():
+		return
+	var m := _materials[2] as ShaderMaterial
+	m.set_shader_parameter("sky_top", top)
+	m.set_shader_parameter("sky_horizon", horizon)
+
+## the sun for the lite shaders (the far-chunk ones always, the near ones while shadows are off): the direction
+## towards it and its colour × energy (linear)
+func set_sun(dir: Vector3, color: Color) -> void:
+	if _materials.is_empty():
+		return
+	for i in ([0, 1, FAR_LITE, FAR_LITE + 1] if lite else [FAR_LITE, FAR_LITE + 1]):
 		var m := _materials[i] as ShaderMaterial
 		m.set_shader_parameter("sun_dir", dir)
 		m.set_shader_parameter("sun_color", Vector3(color.r, color.g, color.b))
@@ -105,11 +291,12 @@ func set_waving(on: bool) -> void:
 		(m as ShaderMaterial).set_shader_parameter("wave_strength", 1.0 if on else 0.0)
 
 # ── access ──
+var void_below := false     # the Skyreach: nothing under y 0, you fall out of the world
 func get_chunk(cx: int, cz: int) -> Chunk:
 	return chunks.get(Vector2i(cx, cz))
 
 func get_block(x: int, y: int, z: int) -> int:
-	if y < 0: return Blocks.BEDROCK
+	if y < 0: return Blocks.AIR if void_below else Blocks.BEDROCK
 	if y >= CH: return Blocks.AIR
 	var c: Chunk = chunks.get(Vector2i(x >> 4, z >> 4))
 	if c == null or c.stage != Chunk.Stage.READY:
@@ -137,7 +324,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 	var i := lx + lz * CS + y * Blocks.AREA
 	if c.meta[i] == m: return
 	c.meta[i] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	# liquid surfaces and crops at a border are drawn using this block's meta too
 	if lx == 0 or lx == 15 or lz == 0 or lz == 15:
 		for dz in range(-1, 2):
@@ -147,7 +334,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 				var n: Chunk = chunks.get(Vector2i((x >> 4) + dx, (z >> 4) + dz))
 				if n != null and n.stage == Chunk.Stage.READY:
 					n.dirty = true
-					n.urgent = true
+					_mark_urgent(n)
 	var id := c.blocks[i]
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": id, "id": id})
 
@@ -200,7 +387,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 		return true
 	c.set_block(lx, y, lz, id)
 	c.meta[mi] = m
-	c.modified = true; c.save_dirty = true; c.dirty = true; c.urgent = true
+	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
 	var light_change := Blocks.opaque[old] != Blocks.opaque[id] or Blocks.emit[old] != Blocks.emit[id] or Blocks.atten[old] != Blocks.atten[id]
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -211,13 +398,43 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 			var n: Chunk = chunks.get(Vector2i(cx + dx, cz + dz))
 			if n != null and n.stage == Chunk.Stage.READY:
 				n.dirty = true
-				n.urgent = true
+				_mark_urgent(n)
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id})
 	return true
 
+## sets many cells to one plain block at once: each chunk around them is redrawn once, and nothing is announced (no
+## "block_changed", so no simulation wakes up). For big set pieces like Tide. Returns how many cells were set.
+func fill(cells: Array[Vector3i], id: int) -> int:
+	var touched := {}
+	var n := 0
+	for p in cells:
+		if p.y < 0 or p.y >= CH:
+			continue
+		var key := Vector2i(p.x >> 4, p.z >> 4)
+		var c: Chunk = touched.get(key)
+		if c == null:
+			c = chunks.get(key)
+			if c == null or c.stage != Chunk.Stage.READY:
+				continue
+			touched[key] = c
+		c.set_block(p.x & 15, p.y, p.z & 15, id)
+		c.meta[(p.x & 15) + (p.z & 15) * CS + p.y * Blocks.AREA] = 0
+		n += 1
+	for key: Vector2i in touched:
+		var c: Chunk = touched[key]
+		c.modified = true
+		c.save_dirty = true
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var b: Chunk = chunks.get(key + Vector2i(dx, dz))
+				if b != null and b.stage == Chunk.Stage.READY and not (b.dirty and b.urgent):
+					b.dirty = true
+					_mark_urgent(b)
+	return n
+
 ## voxel ray (Amanatides & Woo): first targetable block within max_dist, or {} if none
 ## liquids are skipped unless want_liquid (buckets); portals are never hit
-func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false) -> Dictionary:
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := false, through_plants := false) -> Dictionary:
 	var pos := Vector3i(floori(origin.x), floori(origin.y), floori(origin.z))
 	var step := Vector3i(1 if dir.x > 0 else -1, 1 if dir.y > 0 else -1, 1 if dir.z > 0 else -1)
 	var inv := Vector3(1e30 if dir.x == 0 else abs(1.0 / dir.x), 1e30 if dir.y == 0 else abs(1.0 / dir.y), 1e30 if dir.z == 0 else abs(1.0 / dir.z))
@@ -232,7 +449,8 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, want_liquid := fals
 		if id != Blocks.AIR:
 			var liquid := Blocks.model[id] == Blocks.M_LIQUID
 			var portal := Blocks.layer[id] == 2 and not liquid and Blocks.model[id] != Blocks.M_CUBE
-			if (want_liquid if liquid else not portal) and (liquid or _hits_box(id, pos, origin, dir)):
+			var plant := through_plants and Blocks.model[id] == Blocks.M_CROSS
+			if (want_liquid if liquid else not portal) and not plant and (liquid or _hits_box(id, pos, origin, dir)):
 				return {"pos": pos, "normal": normal, "id": id, "dist": t, "meta": get_meta_at(pos.x, pos.y, pos.z)}
 		if t_max.x < t_max.y and t_max.x < t_max.z:
 			pos.x += step.x; t = t_max.x; t_max.x += inv.x; normal = Vector3i(-step.x, 0, 0)
@@ -261,34 +479,46 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	var pcx := floori(focus.x / CS)
 	var pcz := floori(focus.z / CS)
 	var key := Vector3i(pcx, pcz, render_distance)
+	# one chunk over (walking, flying): only chunks near the edge circles can change, so the passes below visit a
+	# band of offsets round the new centre instead of every loaded chunk (2,600 at render distance 24: 15-25 ms
+	# a crossing in the play test's stutter). A jump (teleport, portal, new render distance) does full passes.
+	var step := key.z == _want_key.z and absi(key.x - _want_key.x) <= 1 and absi(key.y - _want_key.y) <= 1
 	_unload_t += 1
-	if key != _want_key or _unload_t > 60:
-		_unload_t = 0
-		_unload_far(pcx, pcz)
 	if key != _want_key:
+		_unload_far(pcx, pcz, step)
+	elif _unload_t > 60:
+		_unload_t = 0
+		_unload_retry(pcx, pcz)
+	if key != _want_key:
+		var tc := Perf.start()
 		_want_key = key
-		_cull_range(pcx, pcz)
-		_want = []
-		var r := render_distance + 1
-		for dz in range(-r, r + 1):
-			for dx in range(-r, r + 1):
-				_want.append([dx * dx + dz * dz, Vector2i(pcx + dx, pcz + dz)])
-		_want.sort_custom(func(a, b): return a[0] < b[0])
+		_cull_range(pcx, pcz, step)
+		_refresh_far_lite(step)
+		want_offsets(render_distance + 1)
+		_want_centre = Vector2i(pcx, pcz)
+		Perf.add("world cross", tc)
+	var ta := Perf.start()
 	_apply_done(upload_budget_ms if budget_ms < 0 else budget_ms)
+	Perf.add("world apply", ta)
+	if not _region_dirty.is_empty():
+		_start_region_jobs()
 	if _tasks.size() > 64:
 		for id in _tasks.keys():
 			if WorkerThreadPool.is_task_completed(id):
 				WorkerThreadPool.wait_for_task_completion(id)
 				_tasks.erase(id)
 	# edits first
-	for c in chunks.values():
-		var ch: Chunk = c
-		if ch.urgent and ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
+	for p in _urgent.keys():
+		var ch: Chunk = _urgent[p]
+		if chunks.get(p) != ch or not ch.urgent:
+			_urgent.erase(p)   # unloaded, or already remeshed
+		elif ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
 			_start_mesh(ch)
+			_urgent.erase(p)
 	# then nearest missing or stale chunks
-	for w in _want:
+	for w in _want_offsets:
 		if _jobs >= max_jobs: break
-		var p: Vector2i = w[1]
+		var p: Vector2i = _want_centre + (w[1] as Vector2i)
 		var c: Chunk = chunks.get(p)
 		if c == null and kept.has(p):
 			c = kept[p]
@@ -302,6 +532,17 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 		elif c.stage == Chunk.Stage.READY and c.dirty and not c.meshing and w[0] <= render_distance * render_distance + 1 and _neighbours_ready(p.x, p.y):
 			_start_mesh(c)
 
+## the load order's offsets for a square of radius r (Chebyshev), nearest first; sorted only when r changes
+func want_offsets(r: int) -> Array:
+	if r != _want_offsets_r:
+		_want_offsets_r = r
+		_want_offsets = []
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				_want_offsets.append([dx * dx + dz * dz, Vector2i(dx, dz)])
+		_want_offsets.sort_custom(func(a, b): return a[0] < b[0])
+	return _want_offsets
+
 func _neighbours_ready(cx: int, cz: int) -> bool:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
@@ -310,25 +551,52 @@ func _neighbours_ready(cx: int, cz: int) -> bool:
 				return false
 	return true
 
-func _unload_far(pcx: int, pcz: int) -> void:
+func _unload_far(pcx: int, pcz: int, band := false) -> void:
 	var r := render_distance + 3
-	for p in chunks.keys():
-		if abs(p.x - pcx) > r or abs(p.y - pcz) > r:
-			var c: Chunk = chunks[p]
-			if c.stage == Chunk.Stage.GENERATING or c.meshing:
-				continue   # a worker still has it; try again later
-			if c.node:
-				c.node.queue_free()
-				c.node = null
-			chunks.erase(p)
-			if save != null:
-				# edited chunks go to disk and are read back when they come into range again
-				if c.save_dirty:
-					save.save_chunk(c)
-			elif c.modified:
-				# keep the player's changes; the chunk is remeshed when it comes back into range
-				c.dirty = true; c.urgent = false; c.shown_seq = 0
-				kept[p] = c
+	if not band:
+		_unload_busy.clear()
+		for p in chunks.keys():
+			if abs(p.x - pcx) > r or abs(p.y - pcz) > r:
+				_unload_chunk(p)
+		return
+	# after a one-chunk move only the squares just outside the keep square can hold chunks to drop
+	for d in range(r + 1, r + 3):
+		for i in range(-d, d + 1):
+			for o: Vector2i in [Vector2i(i, -d), Vector2i(i, d), Vector2i(-d, i), Vector2i(d, i)]:
+				var p := Vector2i(pcx, pcz) + o
+				if chunks.has(p):
+					_unload_chunk(p)
+
+## chunks that were busy with a worker when they should have unloaded: tried again about once a second
+func _unload_retry(pcx: int, pcz: int) -> void:
+	var r := render_distance + 3
+	for p: Vector2i in _unload_busy.keys():
+		_unload_busy.erase(p)
+		if chunks.has(p) and (abs(p.x - pcx) > r or abs(p.y - pcz) > r):
+			_unload_chunk(p)
+
+func _unload_chunk(p: Vector2i) -> void:
+	var c: Chunk = chunks[p]
+	if c.stage == Chunk.Stage.GENERATING or c.meshing:
+		_unload_busy[p] = true   # a worker still has it; try again later
+		return
+	if c.node:
+		c.node.queue_free()
+		c.node = null
+		shown_version += 1
+	chunks.erase(p)
+	_arrays.erase(p)
+	if _region_of.has(p):
+		_mark_region(_region_of[p])
+		_region_of.erase(p)
+	if save != null:
+		# edited chunks go to disk and are read back when they come into range again
+		if c.save_dirty:
+			save.save_chunk(c)
+	elif c.modified:
+		# keep the player's changes; the chunk is remeshed when it comes back into range
+		c.dirty = true; c.urgent = false; c.shown_seq = 0
+		kept[p] = c
 
 func _start_gen(c: Chunk) -> void:
 	c.stage = Chunk.Stage.GENERATING
@@ -378,6 +646,11 @@ func _apply_done(budget_ms: float) -> void:
 		if job == null:
 			break
 		_jobs -= 1
+		if job[0] == "region":
+			_finish_region(job[1], job[2])
+			if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
+				break
+			continue
 		var c: Chunk = job[1]
 		if job[0] == "gen":
 			c.stage = Chunk.Stage.READY
@@ -397,12 +670,57 @@ func _mark_neighbours_dirty(c: Chunk) -> void:
 			var n: Chunk = chunks.get(Vector2i(c.cx + dx, c.cz + dz))
 			if n != null: n.dirty = true
 
+## true when chunk (cx, cz) is past the shadowed ring and draws with the far (lite) materials
+func far_lite(cx: int, cz: int) -> bool:
+	if lite_beyond < 0 or lite:
+		return false
+	var dx := cx - _want_key.x
+	var dz := cz - _want_key.y
+	return dx * dx + dz * dz > lite_beyond * lite_beyond
+
+## sets how far the full shaders reach (see lite_beyond) and re-materials the chunks already shown
+func set_lite_beyond(chunks_out: int) -> void:
+	if chunks_out == lite_beyond:
+		return
+	lite_beyond = chunks_out
+	_refresh_far_lite()
+
+func _material_for(layer: int, far: bool) -> Material:
+	return _materials[FAR_LITE + layer] if far and layer < 2 else _materials[layer]
+
+## swaps the terrain materials of chunks that crossed the edge of the shadowed ring
+func _refresh_far_lite(band := false) -> void:
+	if _materials.size() <= FAR_LITE + 1:
+		return
+	var near_edge := band and lite_beyond >= 0 and not lite
+	if band and not near_edge:
+		_restate_batches(true)   # nothing is far-lite (or everything is): only the batching can change
+		return
+	for p in (_chunks_at(band_offsets([lite_beyond])) if near_edge else chunks.keys()):
+		var c: Chunk = chunks[p]
+		if c.node == null:
+			continue
+		var far := far_lite(p.x, p.y)
+		var mi := c.node as MeshInstance3D
+		if mi.get_meta("far_lite", false) == far or mi.mesh == null:
+			continue
+		mi.set_meta("far_lite", far)
+		for si in mi.mesh.get_surface_count():
+			var i := _materials.find(mi.mesh.surface_get_material(si))
+			if i == 0 or i == 1 or i == FAR_LITE or i == FAR_LITE + 1:
+				mi.mesh.surface_set_material(si, _material_for(i % FAR_LITE, far))
+	_restate_batches(band)
+
 func _show_mesh(c: Chunk, arrays: Array) -> void:
-	var mesh := ArrayMesh.new()
-	for li in arrays.size():
-		if arrays[li] != null:
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
-			mesh.surface_set_material(mesh.get_surface_count() - 1, _materials[li])
+	var p := Vector2i(c.cx, c.cz)
+	if batch_far:
+		var ring := _batch_ring()
+		if _region_of.has(p) or _keeps_arrays(p, ring):
+			_arrays[p] = arrays
+		else:
+			_arrays.erase(p)
+		if _region_of.has(p) or _batchable(p, ring):
+			_mark_region(_region_key(p))
 	if c.node == null:
 		var mi := MeshInstance3D.new()
 		mi.position = Vector3(c.cx * CS, 0, c.cz * CS)
@@ -410,36 +728,324 @@ func _show_mesh(c: Chunk, arrays: Array) -> void:
 		add_child(mi)
 		c.node = mi
 		mi.visible = in_view(c.cx, c.cz)
+		shown_version += 1
+	if _region_of.has(p):
+		# its region draws it (from the arrays above once rebuilt); a mesh of its own would only be hidden
+		(c.node as MeshInstance3D).mesh = null
+		return
+	_set_node_mesh(c, arrays)
+
+func _set_node_mesh(c: Chunk, arrays: Array) -> void:
+	var mesh := ArrayMesh.new()
+	var far := far_lite(c.cx, c.cz)
+	for li in arrays.size():
+		if arrays[li] != null:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[li])
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, far))
 	(c.node as MeshInstance3D).mesh = mesh
+	c.node.set_meta("far_lite", far)
+
+## true when chunk c's terrain is on screen: its own mesh, or the region mesh that holds it (far terrain's mask)
+func chunk_drawn(c: Chunk) -> bool:
+	if c.node == null:
+		return false
+	return c.node.visible or _region_of.has(Vector2i(c.cx, c.cz))
 
 ## a chunk is drawn only inside the render distance (the circle that gets meshed). Chunks stay loaded a little
 ## beyond it so turning back is instant, but drawing them too cost up to 3× the draw calls after moving about
 ## (and they showed through the far terrain).
+## the chunk offsets within 2 chunks of any of these radii (circles round the player): after a one-chunk move
+## no chunk farther from every circle can have crossed one (a move changes a distance by at most 1.42)
+func band_offsets(radii: Array) -> Array:
+	var key := str(radii)
+	if _bands.has(key):
+		return _bands[key]
+	var out: Array[Vector2i] = []
+	var rmax := 0
+	for r in radii:
+		rmax = maxi(rmax, int(r))
+	rmax += 2
+	for dz in range(-rmax, rmax + 1):
+		for dx in range(-rmax, rmax + 1):
+			var d := sqrt(float(dx * dx + dz * dz))
+			for r in radii:
+				if absf(d - float(r)) <= 2.0:
+					out.append(Vector2i(dx, dz))
+					break
+	_bands[key] = out
+	return out
+
+## the chunks round the player at these offsets (only those loaded)
+func _chunks_at(offsets: Array) -> Array:
+	var out := []
+	var o0 := Vector2i(_want_key.x, _want_key.y)
+	for o: Vector2i in offsets:
+		var p := o0 + o
+		if chunks.has(p):
+			out.append(p)
+	return out
+
 func in_view(cx: int, cz: int) -> bool:
 	var dx := cx - _want_key.x
 	var dz := cz - _want_key.y
 	return dx * dx + dz * dz <= render_distance * render_distance + 1
 
-func _cull_range(pcx: int, pcz: int) -> void:
+func _cull_range(pcx: int, pcz: int, band := false) -> void:
 	var r2 := render_distance * render_distance + 1
-	for p in chunks:
+	for p in (_chunks_at(band_offsets([render_distance])) if band else chunks.keys()):
 		var c: Chunk = chunks[p]
 		if c.node != null:
-			c.node.visible = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2
+			var v: bool = (p.x - pcx) * (p.x - pcx) + (p.y - pcz) * (p.y - pcz) <= r2 and not _region_of.has(p)
+			if c.node.visible != v:
+				c.node.visible = v
+				shown_version += 1
 
-## chunks with a visible mesh within r chunks of p (for loading progress)
-func meshed_around(p: Vector3, r: int) -> Vector2i:
+## chunks with a visible mesh within r chunks of p (for loading progress). In a square, unless `in_view`: then only
+## those inside the view circle, the only ones ever meshed (a square nearly as wide as the view never fills)
+func meshed_around(p: Vector3, r: int, in_view := false) -> Vector2i:
 	var pcx := floori(p.x / CS)
 	var pcz := floori(p.z / CS)
 	var done := 0
 	var total := 0
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
+			if in_view and dx * dx + dz * dz > render_distance * render_distance + 1:
+				continue
 			total += 1
 			var c: Chunk = chunks.get(Vector2i(pcx + dx, pcz + dz))
 			if c != null and c.shown_seq > 0:
 				done += 1
 	return Vector2i(done, total)
+
+# ── far-chunk batching (see batch_far) ──
+
+## turns batching on or off; off puts every chunk back on its own mesh at once
+func set_batch_far(on: bool) -> void:
+	if on == batch_far:
+		return
+	batch_far = on
+	if on:
+		_restate_batches()
+	else:
+		_clear_regions()
+
+## how many chunks out the lite shaders start for batching purposes (-1: no batching)
+func _batch_ring() -> int:
+	if not batch_far:
+		return -1
+	return BATCH_NEAR_LITE if lite else lite_beyond
+
+func _d2(p: Vector2i) -> int:
+	var dx := p.x - _want_key.x
+	var dz := p.y - _want_key.y
+	return dx * dx + dz * dz
+
+## the chunk is in the lite ring: keep its arrays, so it can join a region without being meshed again
+func _keeps_arrays(p: Vector2i, ring: int) -> bool:
+	return ring >= 0 and _d2(p) > ring * ring and in_view(p.x, p.y)
+
+## the chunk belongs in its region mesh (one chunk past the start of the lite ring)
+func _batchable(p: Vector2i, ring: int) -> bool:
+	return ring >= 0 and _d2(p) > (ring + 1) * (ring + 1) and in_view(p.x, p.y)
+
+func _region_key(p: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(p.x) / REGION), floori(float(p.y) / REGION))
+
+func _mark_region(rk: Vector2i) -> void:
+	_region_dirty[rk] = Time.get_ticks_msec()
+
+## after the player moved a chunk or a setting changed: which chunks should be batched now, and which regions
+## have to be rebuilt for it
+func _restate_batches(band := false) -> void:
+	if not batch_far:
+		if not _regions.is_empty() or not _region_of.is_empty():
+			_clear_regions()
+		return
+	var ring := _batch_ring()
+	if band and ring < 0:
+		return   # nothing is batched, and a one-chunk move can't change that
+	# a chunk's state turns on its distance against ring (keeps arrays), ring + 1 (batched) and the render distance
+	var todo: Array = _chunks_at(band_offsets([ring, ring + 1, render_distance])) if band and ring >= 0 else chunks.keys()
+	for p in todo:
+		var c: Chunk = chunks[p]
+		if c.node == null:
+			continue
+		var keep := _keeps_arrays(p, ring)
+		var want := _batchable(p, ring)
+		var inr := _region_of.has(p)
+		if want and not _arrays.has(p) and not inr:
+			if not c.meshing:
+				c.dirty = true      # it came from the near rings: mesh it again to get its arrays
+		elif want != inr:
+			_mark_region(_region_of[p] if inr else _region_key(p))
+		if not keep and not inr:
+			_arrays.erase(p)
+
+## starts a worker for each region that changed and has settled (at most max_jobs jobs in flight overall)
+func _start_region_jobs() -> void:
+	var now := Time.get_ticks_msec()
+	for rk in _region_dirty.keys():
+		if _jobs >= max_jobs:
+			break
+		if _region_jobs.has(rk) or now - int(_region_dirty[rk]) < REGION_SETTLE_MS or _region_meshing(rk):
+			continue
+		_region_dirty.erase(rk)
+		_start_region(rk)
+
+## a chunk of the region is being meshed: wait for it, so the region isn't built twice in a row
+func _region_meshing(rk: Vector2i) -> bool:
+	for dz in REGION:
+		for dx in REGION:
+			var c: Chunk = chunks.get(Vector2i(rk.x * REGION + dx, rk.y * REGION + dz))
+			if c != null and c.meshing:
+				return true
+	return false
+
+func _start_region(rk: Vector2i) -> void:
+	var ring := _batch_ring()
+	var members: Array = []
+	var parts: Array = []
+	for dz in REGION:
+		for dx in REGION:
+			var p := Vector2i(rk.x * REGION + dx, rk.y * REGION + dz)
+			var c: Chunk = chunks.get(p)
+			if c == null or c.node == null or not _arrays.has(p) or not _batchable(p, ring):
+				continue
+			members.append(p)
+			parts.append([Vector3(dx * CS, 0, dz * CS), _arrays[p]])
+	if members.is_empty():
+		_finish_region(rk, [members, [null, null, null, null]])
+		return
+	_region_jobs[rk] = true
+	_jobs += 1
+	var id := WorkerThreadPool.add_task(_region_task.bind(rk, members, parts), false, "batch region")
+	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
+
+## worker: joins the members' arrays layer by layer, moving each chunk to its place in the region. The arrays
+## are only read here; the main thread replaces a chunk's arrays when it is meshed again, never edits them.
+func _region_task(rk: Vector2i, members: Array, parts: Array) -> void:
+	var out := []
+	for li in 4:
+		var verts := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		var cols := PackedColorArray()
+		var idx := PackedInt32Array()
+		for part in parts:
+			var layers: Array = part[1]
+			var a = layers[li] if li < layers.size() else null
+			if a == null or a[Mesh.ARRAY_VERTEX] == null or a[Mesh.ARRAY_INDEX] == null:
+				continue
+			var off: Vector3 = part[0]
+			var base := verts.size()
+			var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n := pv.size()
+			verts.resize(base + n)
+			for i in n:
+				verts[base + i] = pv[i] + off
+			if a[Mesh.ARRAY_NORMAL] != null: norms.append_array(a[Mesh.ARRAY_NORMAL])
+			if a[Mesh.ARRAY_TEX_UV] != null: uvs.append_array(a[Mesh.ARRAY_TEX_UV])
+			if a[Mesh.ARRAY_TEX_UV2] != null: uv2.append_array(a[Mesh.ARRAY_TEX_UV2])
+			if a[Mesh.ARRAY_COLOR] != null: cols.append_array(a[Mesh.ARRAY_COLOR])
+			var src: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var ib := idx.size()
+			var m := src.size()
+			idx.resize(ib + m)
+			for i in m:
+				idx[ib + i] = src[i] + base
+		if idx.is_empty():
+			out.append(null)
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_INDEX] = idx
+		# an attribute goes in only if every part had it (the mesher always gives all of them)
+		var nv := verts.size()
+		if norms.size() == nv: arr[Mesh.ARRAY_NORMAL] = norms
+		if uvs.size() == nv: arr[Mesh.ARRAY_TEX_UV] = uvs
+		if uv2.size() == nv: arr[Mesh.ARRAY_TEX_UV2] = uv2
+		if cols.size() == nv: arr[Mesh.ARRAY_COLOR] = cols
+		out.append(arr)
+	_mutex.lock()
+	_done.append(["region", rk, [members, out], 0])
+	_mutex.unlock()
+
+## main thread: shows the built region and hands each chunk over in the same frame, so nothing is drawn twice
+## or not at all. Chunks no longer in it get their own mesh back from the kept arrays.
+func _finish_region(rk: Vector2i, data: Array) -> void:
+	_region_jobs.erase(rk)
+	if _closing or not batch_far:
+		return
+	var members: Array = data[0]
+	var out: Array = data[1]
+	var mi: MeshInstance3D = _regions.get(rk)
+	var mesh: ArrayMesh = null
+	for li in out.size():
+		if out[li] == null:
+			continue
+		if mesh == null:
+			mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out[li])
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _material_for(li, true))
+	var now_in := {}
+	if mesh != null:
+		if mi == null:
+			mi = MeshInstance3D.new()
+			mi.position = Vector3(rk.x * REGION * CS, 0, rk.y * REGION * CS)
+			# past the shadowed ring: a region's large box would pull all of it into the shadow map
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_regions[rk] = mi
+		mi.mesh = mesh
+		for p in members:
+			var c: Chunk = chunks.get(p)
+			if c != null and c.node != null:
+				now_in[p] = true
+	elif mi != null:
+		mi.queue_free()
+		_regions.erase(rk)
+	for p in _region_of.keys():
+		if _region_of[p] == rk and not now_in.has(p):
+			_region_of.erase(p)
+			_release_chunk(p)
+	for p in now_in:
+		_region_of[p] = rk
+		var c: Chunk = chunks[p]
+		c.node.visible = false
+		(c.node as MeshInstance3D).mesh = null    # the region draws it; its arrays stay for the next rebuild
+	shown_version += 1
+
+## a chunk left its region: back on its own mesh, rebuilt from the kept arrays (or meshed again without them)
+func _release_chunk(p: Vector2i) -> void:
+	var c: Chunk = chunks.get(p)
+	if c == null or c.node == null:
+		_arrays.erase(p)
+		return
+	if _arrays.has(p):
+		_set_node_mesh(c, _arrays[p])
+	else:
+		c.dirty = true
+	c.node.visible = in_view(p.x, p.y)
+	if not _keeps_arrays(p, _batch_ring()):
+		_arrays.erase(p)
+
+## every chunk back on its own mesh, every region gone (batching off, a dimension change)
+func _clear_regions() -> void:
+	for p in _region_of.keys():
+		_region_of.erase(p)
+		_release_chunk(p)
+	for rk in _regions:
+		(_regions[rk] as Node).queue_free()
+	_regions.clear()
+	_region_dirty.clear()
+	_arrays.clear()
+	shown_version += 1
+
+func _mark_urgent(c: Chunk) -> void:
+	c.urgent = true
+	_urgent[Vector2i(c.cx, c.cz)] = c
 
 ## writes every chunk changed since its last save; returns how many were written
 func save_chunks() -> int:
@@ -464,8 +1070,10 @@ func reset(new_gen: WorldGen, new_save: WorldSave) -> void:
 		if c.node:
 			c.node.queue_free()
 	chunks.clear()
+	_urgent.clear()
+	_clear_regions()
+	shown_version += 1
 	kept.clear()
-	_want.clear()
 	_want_key = Vector3i(1 << 30, 0, 0)
 	gen = new_gen
 	save = new_save
@@ -485,6 +1093,7 @@ func shutdown() -> void:
 	_tasks.clear()
 	_mutex.lock(); _done.clear(); _mutex.unlock()
 	_jobs = 0
+	_region_jobs.clear()
 
 func _exit_tree() -> void:
 	shutdown()

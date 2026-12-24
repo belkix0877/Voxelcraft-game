@@ -82,7 +82,8 @@ func save_info(info: Dictionary) -> void:
 
 func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int
-	if seed_text.strip_edges() == "":
+	seed_text = seed_text.strip_edges()   # " 42" and "42" are the same world
+	if seed_text == "":
 		seed_value = randi()
 	elif seed_text.is_valid_int():
 		seed_value = seed_text.to_int()
@@ -92,7 +93,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
-		"created": now, "last_played": now, "version": 1}
+		"created": now, "last_played": now, "version": 1, "gen": 3}   # gen 2: Barrows, gen 3: Drowned Hollows too (worlds without "gen" are 1)
 	save_info(info)
 	return info
 

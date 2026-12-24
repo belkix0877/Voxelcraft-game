@@ -136,7 +136,7 @@
   "teleports": true,
   "drops": [
    [
-    "VOID_PEARL",
+    "STORM_PLUME",
     1,
     1,
     0.6
@@ -196,7 +196,7 @@
     7
    ],
    [
-    "VOID_PEARL",
+    "STORM_PLUME",
     4,
     7
    ],
@@ -230,5 +230,114 @@
     2
    ]
   ]
+ },
+ "knight": {
+  "w": 0.8,
+  "h": 2.4,
+  "hp": 120,
+  "speed": 2.4,
+  "hostile": true,
+  "dmg": 7,
+  "boss": true,
+  "name": "The Barrow Knight",
+  "drops": [
+   [
+    "DIAMOND",
+    2,
+    3
+   ],
+   [
+    "armor:2:1",
+    1,
+    1
+   ]
+  ]
+ },
+ "mossling": {
+  "w": 0.62,
+  "h": 0.7,
+  "hp": 30,
+  "speed": 1.5,
+  "hostile": false,
+  "dmg": 0,
+  "drops": []
+ },
+ "echo": {
+  "w": 0.6,
+  "h": 1.8,
+  "hp": 20,
+  "speed": 2.5,
+  "hostile": true,
+  "dmg": 4,
+  "name": "Your Echo"
+ },
+ "thornback": {
+  "w": 1.6,
+  "h": 2.1,
+  "hp": 260,
+  "speed": 2.2,
+  "hostile": true,
+  "dmg": 6,
+  "boss": true,
+  "name": "The Thornback",
+  "drops": [
+   [
+    "BOAR_TUSK",
+    2,
+    2
+   ],
+   [
+    "LEATHER",
+    5,
+    9
+   ],
+   [
+    "PORK",
+    6,
+    10
+   ],
+   [
+    "BRAMBLE_HEDGE",
+    6,
+    10
+   ]
+  ]
+ },
+ "warden": {
+  "w": 1.8,
+  "h": 4.0,
+  "hp": 420,
+  "speed": 2.0,
+  "hostile": true,
+  "dmg": 6,
+  "boss": true,
+  "name": "The Mire Warden",
+  "drops": [
+   [
+    "DROWNED_CORE",
+    1,
+    1
+   ],
+   [
+    "WARDEN_SCALE",
+    8,
+    8
+   ],
+   [
+    "DIAMOND",
+    2,
+    4
+   ]
+  ]
+ },
+ "lure": {
+  "w": 0.5,
+  "h": 0.5,
+  "hp": 1,
+  "speed": 2.1,
+  "hostile": true,
+  "dmg": 2,
+  "name": "Lantern Lure",
+  "drops": []
  }
 }

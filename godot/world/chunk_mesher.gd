@@ -6,6 +6,9 @@ extends RefCounted
 ## blocks are never generated. Each vertex carries:
 ##   COLOR.rgb  biome tint × ambient occlusion       COLOR.a  wave (0 still, 0.5 leaves, 1 plant tip)
 ##   UV2.x      sky light 0..1                       UV2.y    block light 0..1
+## Solid blocks (layer 0) use encoded UVs: tile column/row × 256 + 64 + a block coordinate that keeps running
+## across merged faces; the solid shaders repeat the tile from it (terrain_common.gdshaderinc, solid_texture).
+## Faces whose four corners share light, AO and tint are merged into larger quads (greedy meshing).
 
 const CS := Blocks.CS
 const CH := Blocks.CH
@@ -55,6 +58,16 @@ var smooth := true
 var use_ao := true
 var fancy := true
 var layers: Array = []
+# greedy meshing: one grid of face keys (0 = none) per face direction, back to back (_gsize cells each), and the
+# cells that hold a key in the order they were found (raster order within each direction's slices)
+var _grid := PackedInt64Array()
+var _cells := PackedInt32Array()
+var _gh := 0                   # grid rows for the side faces (top + 1)
+var _gsize := 0
+# per-face scratch for _cube_fast (each job has its own mesher, so worker threads never share these)
+var _faov := PackedInt32Array([3, 3, 3, 3])
+var _fsky := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _fblk := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 # per-corner scratch
 var _ao := [3, 3, 3, 3]
 var _sky := [15.0, 15.0, 15.0, 15.0]
@@ -102,7 +115,7 @@ var ps := PackedByteArray()    # sky light
 var pl := PackedByteArray()    # block light
 var ph := 0                    # padded height (levels)
 # per face and corner: padded index offsets of the two side cells and the diagonal cell (for AO and light)
-var _off := []
+var _offs := PackedInt32Array()   # corner neighbour offsets, flat: face f, corner k, neighbour j at (f * 4 + k) * 3 + j
 
 func _pad_index(x: int, y: int, z: int) -> int:
 	return (x + 1) + (z + 1) * PW + (y + 1) * PA
@@ -122,9 +135,12 @@ func _build_padded(top: int) -> void:
 	var heights := L.heights
 	var wa := VoxelLight.WA
 	var w := VoxelLight.W
+	var opaque := Blocks.opaque    # shared tables: read once here, not per cell
+	var empty := PackedByteArray()
 	for pz in PW:
 		for px in PW:
 			var c: Chunk = chunks[pc[pz] * 3 + pc[px]]
+			var cbl: PackedByteArray = c.blocks if c != null else empty   # once per column, not per cell
 			var col := plc[px] + plc[pz] * CS
 			var rx := px - 1 + M
 			var rz := pz - 1 + M
@@ -141,9 +157,9 @@ func _build_padded(top: int) -> void:
 				elif c == null:
 					id = Blocks.STONE
 				else:
-					id = c.blocks[col + y * AREA]
+					id = cbl[col + y * AREA]
 				pb[i] = id
-				po[i] = Blocks.opaque[id]
+				po[i] = opaque[id]
 				if y >= CH or (y >= 0 and y > h):
 					ps[i] = 15
 					pl[i] = light[lcol + y * wa] & 15 if y < CH else 0
@@ -155,10 +171,9 @@ func _build_padded(top: int) -> void:
 					pl[i] = lv & 15
 
 func _build_offsets() -> void:
-	_off = []
+	_offs = PackedInt32Array()
 	for f in 6:
 		var n: Vector3 = N[f]
-		var per := []
 		for k in 4:
 			var c: Array = corner(f, k)
 			var s1 := Vector3i.ZERO
@@ -171,28 +186,75 @@ func _build_offsets() -> void:
 				s1.x = 1 if c[0] else -1; s2.y = 1 if c[1] else -1
 			var d1 := s1.x + s1.z * PW + s1.y * PA
 			var d2 := s2.x + s2.z * PW + s2.y * PA
-			per.append(PackedInt32Array([d1, d2, d1 + d2]))
-		_off.append(per)
+			_offs.append(d1); _offs.append(d2); _offs.append(d1 + d2)
+
+# This build's references to shared tables (Blocks.*, this class's statics, the centre chunk's arrays),
+# taken once in build(). Reading a static or another object's array copies it (a reference count bump
+# that every worker thread fights over); reading the mesher's own member doesn't.
+var _t_tex := PackedInt32Array()
+var _t_tint := PackedByteArray()
+var _t_layer := PackedByteArray()
+var _t_wave := PackedByteArray()
+var _t_orient := PackedByteArray()
+var _n := PackedVector3Array()
+var _fcf := PackedInt32Array()
+var _ao_l := PackedFloat32Array()
+var _cmeta := PackedByteArray()
+var _ctints := PackedByteArray()
+
+## profiling for tests/measure_mesher.gd (off in the game): microseconds per phase, added up
+var prof := false
+var prof_us := {}
+
+func _lap(phase: String, t: int) -> int:
+	var now := Time.get_ticks_usec()
+	prof_us[phase] = int(prof_us.get(phase, 0)) + now - t
+	return now
 
 func build() -> Array:
+	var t := Time.get_ticks_usec() if prof else 0
+	_t_tex = Blocks.tex
+	_t_tint = Blocks.tint
+	_t_layer = Blocks.layer
+	_t_wave = Blocks.wave
+	_t_orient = Blocks.orient
+	_n = N
+	_fcf = FCF
+	_ao_l = AO_LEVELS
+	_cmeta = center.meta
+	_ctints = center.tints
 	L = VoxelLight.new()
 	L.compute(chunks)
+	if prof: t = _lap("light", t)
 	layers = [Layer.new(), Layer.new(), Layer.new(), Layer.new()]   # opaque, cutout, water, portals
 	var top: int = min(center.top, CH - 1)
 	_build_padded(top)
 	_build_offsets()
+	if prof: t = _lap("padding", t)
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
+	_gh = top + 1
+	_gsize = CS * CS * _gh
+	_grid = PackedInt64Array()
+	_grid.resize(_gsize * 6)
+	_cells = PackedInt32Array()
+	var cblocks := center.blocks
+	var model := Blocks.model
 	for y in range(0, top + 1):
 		for z in CS:
 			for x in CS:
-				var id := center.blocks[x + z * CS + y * AREA]
+				var id := cblocks[x + z * CS + y * AREA]
 				if id == Blocks.AIR:
 					continue
-				match Blocks.model[id]:
+				match model[id]:
 					Blocks.M_CUBE: _cube_fast(id, x, y, z, fdi)
 					Blocks.M_CROSS: _cross(id, x, y, z)
 					Blocks.M_LIQUID: _liquid(id, x, y, z)
 					Blocks.M_BOX: _box(id, x, y, z)
+	if prof: t = _lap("faces", t)
+	_greedy()
+	if prof: t = _lap("greedy", t)
+	_grid = PackedInt64Array()
+	_cells = PackedInt32Array()
 	var out := []
 	for ly in layers:
 		var l: Layer = ly
@@ -208,6 +270,7 @@ func build() -> Array:
 		arr[Mesh.ARRAY_COLOR] = l.cols
 		arr[Mesh.ARRAY_INDEX] = l.idx
 		out.append(arr)
+	if prof: t = _lap("output arrays", t)
 	return out
 
 func _tint(id: int, face: int, x: int, z: int) -> Color:
@@ -263,10 +326,11 @@ func _corners(f: int, ax: int, ay: int, az: int, do_ao: bool) -> void:
 
 func _quad(l: Layer, p: Array, uv: Array, n: Vector3, tint: Color, wave: PackedFloat32Array, flip: bool) -> void:
 	var base := l.verts.size()
+	var solid: bool = l == layers[0]
 	for k in 4:
 		l.verts.append(p[k])
 		l.norms.append(n)
-		l.uvs.append(uv[k])
+		l.uvs.append(encode_uv(uv[k]) if solid else uv[k])
 		l.uv2.append(Vector2(_sky[k] / 15.0, _blk[k] / 15.0))
 		var a: float = AO_LEVELS[_ao[k]]
 		l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wave[k]))
@@ -309,12 +373,12 @@ func _cube(id: int, x: int, y: int, z: int) -> void:
 
 ## the hot path: a full cube, everything read from the padded arrays by index
 func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
-	var l: Layer = layers[Blocks.layer[id]]
-	var wv := 0.5 if Blocks.wave[id] == 2 else 0.0
+	var l: Layer = layers[_t_layer[id]]
+	var wv := 0.5 if _t_wave[id] == 2 else 0.0
 	var pi := (x + 1) + (z + 1) * PW + (y + 1) * PA
-	var lay := Blocks.layer[id]
-	var orient := Blocks.orient[id]
-	var mt := center.meta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
+	var lay := _t_layer[id]
+	var orient := _t_orient[id]
+	var mt := _cmeta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
 	for f in 6:
 		var ai := pi + fdi[f]
 		var nb := pb[ai]
@@ -324,20 +388,20 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			continue
 		var s0 := ps[ai]
 		var b0 := pl[ai]
-		var per: Array = _off[f]
-		var aov := PackedInt32Array([3, 3, 3, 3])
-		var sky := PackedFloat32Array([s0, s0, s0, s0])
-		var blk := PackedFloat32Array([b0, b0, b0, b0])
+		# per-face scratch kept on the mesher and written in place: allocating three packed arrays for every
+		# visible face added up (packed arrays copy on write, so no local alias)
 		for k in 4:
-			var o: PackedInt32Array = per[k]
-			var i1 := ai + o[0]
-			var i2 := ai + o[1]
-			var i3 := ai + o[2]
+			_faov[k] = 3; _fsky[k] = s0; _fblk[k] = b0
+		for k in 4:
+			var oi := (f * 4 + k) * 3
+			var i1 := ai + _offs[oi]
+			var i2 := ai + _offs[oi + 1]
+			var i3 := ai + _offs[oi + 2]
 			var o1 := po[i1]
 			var o2 := po[i2]
 			var o3 := po[i3]
 			if use_ao:
-				aov[k] = 0 if (o1 == 1 and o2 == 1) else 3 - (o1 + o2 + o3)
+				_faov[k] = 0 if (o1 == 1 and o2 == 1) else 3 - (o1 + o2 + o3)
 			if smooth:
 				var ss := float(s0)
 				var bs := float(b0)
@@ -348,24 +412,36 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 					ss += ps[i2]; bs += pl[i2]; cnt += 1.0
 				if o3 == 0 and not (o1 == 1 and o2 == 1):
 					ss += ps[i3]; bs += pl[i3]; cnt += 1.0
-				sky[k] = ss / cnt
-				blk[k] = bs / cnt
-		var tile := (Blocks.tex[id * 4] if f == 2 else (Blocks.tex[id * 4 + 2] if f == 3 else Blocks.tex[id * 4 + 1])) if orient == 0 else Blocks.face_tile(id, f, mt)
+				_fsky[k] = ss / cnt
+				_fblk[k] = bs / cnt
+		var tile := (_t_tex[id * 4] if f == 2 else (_t_tex[id * 4 + 2] if f == 3 else _t_tex[id * 4 + 1])) if orient == 0 else Blocks.face_tile(id, f, mt)
 		var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
 		var v0 := (float(tile / 16) * CELL + GUT) / ATLAS
 		var us := TILE / ATLAS
 		var tint := Color.WHITE
-		var t := Blocks.tint[id]
+		var t := _t_tint[id]
 		if t == 2 or (t == 1 and f == 2):
 			var ti := (x + z * CS) * 3
-			tint = Color8(center.tints[ti], center.tints[ti + 1], center.tints[ti + 2])
-		var n: Vector3 = N[f]
+			tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
+				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
+				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:
+			# a uniform face: left for the greedy pass to merge with its like neighbours
+			var key: int = (1 << 50) | tile | (_faov[0] << 8) | (roundi(_fsky[0] * 12.0) << 10) | (roundi(_fblk[0] * 12.0) << 18) \
+				| (tint.r8 << 26) | (tint.g8 << 34) | (tint.b8 << 42)
+			var gi := (y * AREA + z * CS + x) if f == 2 or f == 3 else ((x * CS * _gh + y * CS + z) if f < 2 else (z * CS * _gh + y * CS + x))
+			_grid[f * _gsize + gi] = key
+			_cells.append(f * _gsize + gi)
+			continue
+		var n: Vector3 = _n[f]
 		var base := l.verts.size()
+		var tc := float(tile % 16) * 256.0 + 64.0
+		var tr := float(tile / 16) * 256.0 + 64.0
 		for k in 4:
-			var c: Array = corner(f, k)
-			var cx: int = c[0]
-			var cy: int = c[1]
-			var cz: int = c[2]
+			var fi := (f * 4 + k) * 3
+			var cx := _fcf[fi]
+			var cy := _fcf[fi + 1]
+			var cz := _fcf[fi + 2]
 			l.verts.append(Vector3(x + cx, y + cy, z + cz))
 			l.norms.append(n)
 			var u := 0.0
@@ -376,14 +452,101 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 				2, 3: u = cx; v = cz
 				4: u = cx; v = 1.0 - cy
 				5: u = 1.0 - cx; v = 1.0 - cy
-			l.uvs.append(Vector2(u0 + u * us, v0 + v * us))
-			l.uv2.append(Vector2(sky[k] / 15.0, blk[k] / 15.0))
-			var a: float = AO_LEVELS[aov[k]]
+			l.uvs.append(Vector2(tc + u, tr + v) if lay == 0 else Vector2(u0 + u * us, v0 + v * us))
+			l.uv2.append(Vector2(_fsky[k] / 15.0, _fblk[k] / 15.0))
+			var a: float = _ao_l[_faov[k]]
 			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
-		if aov[0] + aov[2] < aov[1] + aov[3]:
-			l.idx.append_array([base + 1, base + 3, base + 2, base + 1, base, base + 3])
+		# six appends, not append_array([...]): that literal allocated an Array and a packed copy per face
+		if _faov[0] + _faov[2] < _faov[1] + _faov[3]:
+			l.idx.append(base + 1); l.idx.append(base + 3); l.idx.append(base + 2)
+			l.idx.append(base + 1); l.idx.append(base); l.idx.append(base + 3)
 		else:
-			l.idx.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
+			l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+			l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
+
+## an atlas UV (inside one tile) as a solid-layer UV: tile column/row × 256 + 64 + the position in the tile 0..1
+static func encode_uv(a: Vector2) -> Vector2:
+	var px := a * ATLAS
+	var col := floorf(px.x / CELL)
+	var row := floorf(px.y / CELL)
+	return Vector2(col * 256.0 + 64.0 + (px.x - col * CELL - GUT) / TILE, row * 256.0 + 64.0 + (px.y - row * CELL - GUT) / TILE)
+
+## merges the uniform faces recorded by _cube_fast into rectangles (each grows along a, then along b) and
+## emits one quad per rectangle. Cells within a direction f (offset f * _gsize): ±Y faces y*256 + z*16 + x
+## (a = x, b = z, 16 rows); ±X faces x*16*H + y*16 + z (a = z, b = y); ±Z faces z*16*H + y*16 + x (a = x,
+## b = y), H = top + 1.
+func _greedy() -> void:
+	var l: Layer = layers[0]
+	for ci in _cells:
+		var key := _grid[ci]
+		if key == 0:
+			continue   # already part of a rectangle
+		var f := ci / _gsize
+		var gi := ci - f * _gsize
+		var rows := CS if f == 2 or f == 3 else _gh
+		var plane := CS * rows
+		var r := gi % plane
+		var a := r % CS
+		var b := r / CS
+		var w := 1
+		while a + w < CS and _grid[ci + w] == key:
+			w += 1
+		var h := 1
+		while b + h < rows:
+			var row := ci + h * CS
+			var ok := true
+			for i in w:
+				if _grid[row + i] != key:
+					ok = false
+					break
+			if not ok:
+				break
+			h += 1
+		for jj in h:
+			for i in w:
+				_grid[ci + jj * CS + i] = 0
+		# the rectangle's first block and its size along x, y, z
+		var s := gi / plane
+		var x0 := 0
+		var y0 := 0
+		var z0 := 0
+		var wx := 1
+		var wy := 1
+		var wz := 1
+		if f == 2 or f == 3:
+			x0 = a; z0 = b; y0 = s; wx = w; wz = h
+		elif f < 2:
+			z0 = a; y0 = b; x0 = s; wz = w; wy = h
+		else:
+			x0 = a; y0 = b; z0 = s; wx = w; wy = h
+		var n: Vector3 = _n[f]
+		var tile := key & 255
+		var ao: float = _ao_l[(key >> 8) & 3]
+		var lv := Vector2(float((key >> 10) & 255) / 180.0, float((key >> 18) & 255) / 180.0)   # (×12) / 15
+		var col := Color(float((key >> 26) & 255) / 255.0 * ao, float((key >> 34) & 255) / 255.0 * ao, float((key >> 42) & 255) / 255.0 * ao, 0.0)
+		var tc := float(tile % 16) * 256.0 + 64.0
+		var tr := float(tile / 16) * 256.0 + 64.0
+		var base := l.verts.size()
+		for k in 4:
+			var fi := (f * 4 + k) * 3
+			var cx := _fcf[fi]
+			var cy := _fcf[fi + 1]
+			var cz := _fcf[fi + 2]
+			l.verts.append(Vector3(x0 + cx * wx, y0 + cy * wy, z0 + cz * wz))
+			l.norms.append(n)
+			var u := 0.0
+			var v := 0.0
+			match f:
+				0: u = wz * (1 - cz); v = wy * (1 - cy)
+				1: u = wz * cz; v = wy * (1 - cy)
+				2, 3: u = wx * cx; v = wz * cz
+				4: u = wx * cx; v = wy * (1 - cy)
+				5: u = wx * (1 - cx); v = wy * (1 - cy)
+			l.uvs.append(Vector2(tc + u, tr + v))
+			l.uv2.append(lv)
+			l.cols.append(col)
+		l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+		l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
 
 ## texture coordinates for corner c of face f: side textures stand upright, tops follow x/z
 func _face_uv(f: int, c: Array, r: Rect2) -> Vector2:
@@ -421,12 +584,16 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 		_quad(l, p, uv, n, tint, wave, false)
 
 ## a liquid cell: its surface sits at the level its meta gives, and each top corner is the highest level of
-## the (up to) four liquid cells meeting there, so neighbouring cells join into one smooth sloped surface
+## the (up to) four liquid cells meeting there, so neighbouring cells join into one smooth sloped surface.
+## A translucent solid cube next to the liquid (ice) owns the face between them: the liquid draws none there,
+## and ice above the liquid is a lid (the liquid fills its cell up to it). Both drawing the face put two
+## blended quads in the same plane, and under an ice sheet a second surface 1/9 below the ice; both showed as
+## thin bright lines along the edges where water meets ice.
 func _liquid(id: int, x: int, y: int, z: int) -> void:
 	var l: Layer = layers[2 if Blocks.layer[id] == 2 else 0]
 	var r := _tile_uv(Blocks.tex[id * 4])
 	var flow := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-	var covered := at(x, y + 1, z) == id
+	var covered := _caps(id, at(x, y + 1, z))
 	# corner heights for corners (x0z0, x1z0, x1z1, x0z1)
 	var ch := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 	if not covered:
@@ -439,7 +606,7 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 				for dx in range(ox - 1, ox + 1):
 					if at(x + dx, y, z + dz) != id:
 						continue
-					if at(x + dx, y + 1, z + dz) == id:
+					if _caps(id, at(x + dx, y + 1, z + dz)):
 						full = true
 					best = maxf(best, Blocks.fluid_height(id, meta_at(x + dx, y, z + dz)))
 			ch[k] = 1.0 if full else maxf(best, 0.05)
@@ -448,7 +615,7 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 		var ny: int = y + FDY[f]
 		var nz: int = z + FDZ[f]
 		var nb := at(nx, ny, nz)
-		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1):
+		if nb == id or Blocks.opaque[nb] == 1 or (f == 3 and Blocks.solid[nb] == 1) or _ice_like(nb):
 			continue
 		_corners(f, nx, ny, nz, false)
 		var p := []
@@ -462,6 +629,14 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 			p.append(Vector3(x + c[0], y + top, z + c[2]))
 			uv.append(_face_uv(f, c, r))
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
+
+## a translucent solid cube (ice): it draws the face it shares with a liquid
+static func _ice_like(nb: int) -> bool:
+	return Blocks.layer[nb] == 2 and Blocks.model[nb] == Blocks.M_CUBE and Blocks.solid[nb] == 1
+
+## the cell above a liquid cell fills it to the top: more of the same liquid, or ice over it
+static func _caps(id: int, above: int) -> bool:
+	return above == id or _ice_like(above)
 
 func _box(id: int, x: int, y: int, z: int) -> void:
 	var portal := Blocks.shape[id] == Blocks.S_PORTAL

@@ -102,6 +102,9 @@ static func fit_attachment(grid: Array) -> Dictionary:
 		return {}
 	var out: Dictionary = (gun as Dictionary).duplicate(true)
 	out.count = 1
+	# a gun with no "mag" yet counts as full at its current size: write that down first, or a bigger
+	# magazine would fill itself for free (QA 1.0.6)
+	out.mag = Guns.mag_of(gun)
 	var list: Array = have.duplicate()
 	list.append(k)
 	out.att = list
@@ -159,13 +162,14 @@ static func can_craft(r: Dictionary, inv: Inventory, w: int) -> bool:
 			return false
 	return true
 
-## recipes that can be made in a w×w grid (recipe book), in data order
-static func recipes_for(w: int, station := "") -> Array:
+## recipes that can be made in a w×w grid (recipe book), in data order; with_table also lists the ones
+## that need a crafting table (the inventory's book shows them, marked as needing one)
+static func recipes_for(w: int, station := "", with_table := false) -> Array:
 	var out := []
 	for r in Data.recipes:
 		if bool(r.get("bench", false)) != (station == "bench"):
 			continue
-		if bool(r.get("table", false)) and w < 3:
+		if bool(r.get("table", false)) and w < 3 and not with_table:
 			continue
 		out.append(r)
 	return out

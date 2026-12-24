@@ -65,6 +65,34 @@ func test_probe_args_drop_scripts_and_renderer_flags() -> String:
 	if a != want: return "got %s" % [a]
 	return ""
 
+## Windows display scaling comes from the screen's DPI (Godot 4.3's screen_get_scale is always 1 there)
+func test_windows_scale_from_dpi() -> String:
+	for pair in [[96, 1.0], [120, 1.25], [144, 1.5], [168, 1.75], [192, 2.0], [288, 3.0], [72, 1.0], [110, 1.25]]:
+		var got := Settings.windows_scale(pair[0])
+		if not is_equal_approx(got, pair[1]): return "%d dpi gave %.2f, not %.2f" % [pair[0], got, pair[1]]
+	return ""
+
+## Windows "Start with OpenGL.bat" asks for OpenGL in a way forced_opengl recognises (the game then keeps it)
+func test_opengl_launcher_is_recognised() -> String:
+	if not Settings.forced_opengl(PackedStringArray(["--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"])):
+		return "the launcher's arguments aren't seen as OpenGL"
+	if Settings.forced_opengl(PackedStringArray(["--rendering-driver", "vulkan", "--", "--bench=low"])):
+		return "a Vulkan launch was taken for OpenGL"
+	if Settings.forced_opengl(PackedStringArray(["--rendering-driver"])):
+		return "a dangling flag was taken for OpenGL"
+	var bat := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../platform/godot/Start with OpenGL.bat"))
+	if bat == "": return "platform/godot/Start with OpenGL.bat is missing"
+	var line := ""
+	for l in bat.split("\n"):
+		if l.begins_with("start "):
+			line = l.strip_edges()
+	var args := PackedStringArray()
+	for w in line.split(" ", false):
+		args.append(w)
+	if not Settings.forced_opengl(args): return "the .bat's start line doesn't ask for OpenGL: %s" % line
+	if not bat.contains("\r\n"): return "the .bat needs Windows line endings"
+	return ""
+
 ## a renderer that doesn't come up in the test launch is not stored (headless has no RenderingDevice)
 func test_failed_api_probe_keeps_the_choice() -> String:
 	var before := String(Settings.get_value("graphics_api"))
@@ -106,6 +134,36 @@ func test_audio_loaded() -> String:
 			return "sound '%s' has no recording" % name
 	if not audio.takes.has("music"): return "no music"
 	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
+	# 1.0.2 play test: breaking wood was too loud next to the other materials
+	var wood: Array = audio.recording_for("break", {"mat": "wood"})
+	var stone: Array = audio.recording_for("break", {"mat": "stone"})
+	if wood.is_empty() or float(wood[2]) > 0.6 or float(wood[2]) >= float(stone[2]): return "breaking wood is still as loud as stone"
+	return ""
+
+## every named game sound has recordings; creatures with their own hurt/death voices use them, the rest
+## fall back to a shared sound that exists
+func test_every_sound_name_has_recordings() -> String:
+	var audio = Engine.get_main_loop().root.get_node_or_null("Audio")
+	if audio == null: return "no Audio autoload"
+	for name in audio.map.get("names", {}):
+		if not audio.has_sound(name): return "sound '%s' has no recording" % name
+	for d in audio.map.get("doors", {}).values():
+		if not audio.takes.has(d): return "door sound '%s' has no recording" % d
+	for kind in audio.map.get("materials", {}):
+		for rec in audio.map.materials[kind].values():
+			if not audio.takes.has(rec): return "%s sound '%s' has no recording" % [kind, rec]
+	var mm := MobManager.new()
+	for t in ["zombie", "skeleton", "spider", "imp"]:
+		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
+	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
+	if mm.voice("sheep", "hurt") != "sheep" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
+	for t in Data.tables.mobs:
+		for kind in ["hurt", "death"]:
+			if not audio.has_sound(mm.voice(t, kind)): return "%s has no %s sound" % [t, kind]
+	mm.free()
+	# no synthesized stand-ins left for sounds that have recordings
+	for rec in audio.takes:
+		if String(rec).begins_with("syn_") and not String(rec) in ["syn_slide"]: return "synthesized '%s' is still shipped" % rec
 	return ""
 
 ## a damaged chunk file (huge sizes in its header, or cut short) is ignored, not trusted
@@ -198,3 +256,15 @@ func test_camera_shake() -> String:
 	if err == "" and cs.trauma != 0.0: err = "still listening after stop()"
 	Settings.set_value("view_bobbing", bob)
 	return err
+
+## crouch has a second key: Ctrl, but Option on a Mac (Ctrl + click is a right click there)
+func test_second_crouch_key() -> String:
+	if Settings.second_crouch_key(false) != "Ctrl" or Settings.second_crouch_key(true) != "Alt": return "keys %s and %s" % [Settings.second_crouch_key(false), Settings.second_crouch_key(true)]
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_CTRL if OS.get_name() != "macOS" else KEY_ALT
+	if not InputMap.action_has_event("sneak", e): return "the second key doesn't crouch"
+	var keys: Dictionary = Settings.values.get("keys", {})
+	Settings.values["keys"] = {"sprint": "Ctrl"}
+	var got := Settings.second_crouch_key(false)
+	Settings.values["keys"] = keys
+	return "" if got == "" else "Ctrl still crouches after you gave it to sprint"

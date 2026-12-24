@@ -15,6 +15,7 @@ var content: VBoxContainer
 var title: Label
 var cause_label: Label
 var where_label: Label
+var tip_label: Label
 var respawn_button: Button
 var title_button: Button
 var _tween: Tween
@@ -57,7 +58,15 @@ func _ready() -> void:
 	where_label = W.label("", "BoneHint", HORIZONTAL_ALIGNMENT_CENTER)
 	where_label.name = "Where"
 	where_label.add_theme_font_size_override("font_size", 16)
+	_wrap(where_label)
 	content.add_child(where_label)
+	tip_label = W.label("", "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	tip_label.name = "Tip"
+	tip_label.add_theme_font_size_override("font_size", 16)
+	tip_label.add_theme_color_override("font_color", Color("f2cf6b"))
+	tip_label.visible = false
+	_wrap(tip_label)
+	content.add_child(tip_label)
 	content.add_child(W.spacer(22))
 	var buttons := W.vbox(10)
 	buttons.custom_minimum_size.x = 340
@@ -70,8 +79,15 @@ func _ready() -> void:
 	title_button.name = "TitleScreen"
 	buttons.add_child(title_button)
 
-## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null
-func set_info(cause: String, at, kept: bool) -> void:
+## long lines break to stay inside a small window
+const TEXT_W := 700.0
+static func _wrap(l: Label) -> void:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = TEXT_W
+
+## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
+## rose there and carries your things (EchoManager), so nothing was dropped
+func set_info(cause: String, at, kept: bool, echo := false) -> void:
 	var c := cause.strip_edges()
 	if c == "":
 		c = "You ran out of health"
@@ -80,9 +96,27 @@ func set_info(cause: String, at, kept: bool) -> void:
 	cause_label.text = c[0].to_upper() + c.substr(1)
 	if kept:
 		where_label.text = "You kept your items"
+	elif echo:
+		var pe := _pos_text(at)
+		where_label.text = ("Your echo rose at %s, carrying your things. Beat it to get them back" % pe) if pe != "" \
+			else "Your echo rose where you fell, carrying your things. Beat it to get them back"
 	else:
 		var p := _pos_text(at)
 		where_label.text = "Your items were dropped at %s" % p if p != "" else "Your items were dropped where you died"
+
+## what would have helped, after losing to a boss (its name is in the cause)
+const TIPS := {
+	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
+	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
+	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
+}
+func set_tip(cause: String) -> void:
+	tip_label.text = ""
+	for boss in TIPS:
+		if cause.containsn(boss):
+			tip_label.text = TIPS[boss]
+	tip_label.visible = tip_label.text != ""
 
 static func _pos_text(at) -> String:
 	if at is Vector3i or at is Vector3:

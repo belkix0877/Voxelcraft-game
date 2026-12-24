@@ -23,7 +23,7 @@ const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers y
 const MEMORY := 5.0             # seconds it keeps chasing after losing sight
 const JUMP_V := 8.2
 const CAUSES := {"zombie": "A zombie got you.", "spider": "A spider got you.", "slime": "A slime got you.",
-	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A void stalker got you."}
+	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A stalker got you."}
 
 ## the world as one mob sees it this tick (one shared instance, refilled by MobManager every tick)
 class Ctx:
@@ -66,6 +66,7 @@ var sound_t := 0.0
 var size := 2                   # slimes: 2 big, 1 small
 var hop_t := 0.0
 var age := 0.0
+var barrow := ""              # a Barrow guard: its room's key (BarrowManager parks it instead of despawning it)
 var kb := Vector2.ZERO          # knockback velocity (decays)
 var flee_yaw := 0.0
 var hold := 0.0                 # stop and turn (at a cliff edge, a high wall)
@@ -167,6 +168,10 @@ func hit_boxes() -> Array:
 func drop_at() -> Vector3:
 	return body.pos
 
+## how much of a blow from `from` it takes (1 = all; the Barrow Knight's shield takes some)
+func damage_taken(_from: Vector3) -> float:
+	return 1.0
+
 # ── the fixed tick ──
 func tick(dt: float, c: Ctx) -> void:
 	_prev = body.pos
@@ -192,15 +197,34 @@ func tick(dt: float, c: Ctx) -> void:
 			sheared = false
 	var to := c.feet - body.pos
 	var dist := Vector2(to.x, to.z).length()
+	var t0 := Time.get_ticks_usec() if tick_prof else 0
+	if tick_prof: tick_prof_n += 1
 	_sense(dt, c, to, dist)
+	if tick_prof: t0 = _lap("sense", t0)
 	think(dt, c, to, dist)
+	if tick_prof: t0 = _lap("think", t0)
 	_steer(dt)
 	var sp := _speed()
+	if tick_prof: t0 = _lap("steer", t0)
 	if sp > 0.0 and on_ground and not chasing:
 		sp = _avoid_hazards(c, sp)
+	if tick_prof: t0 = _lap("avoid hazards", t0)
 	_physics(dt, c, sp)
+	if tick_prof: t0 = _lap("physics", t0)
 	_hazards(dt, c)
+	if tick_prof: t0 = _lap("hazards", t0)
 	_sounds(dt, dist)
+	if tick_prof: t0 = _lap("sounds", t0)
+
+## 7e profiling (tests/measure_mobs.gd): off in the game; when on, tick() adds each phase's time in µs
+static var tick_prof := false
+static var tick_prof_us := {}
+static var tick_prof_n := 0
+
+static func _lap(phase: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	tick_prof_us[phase] = int(tick_prof_us.get(phase, 0)) + now - since
+	return now
 
 ## light and line of sight, on timers (they cost a few lookups each)
 func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
@@ -353,6 +377,8 @@ func _speed() -> float:
 	if not walking or hold > 0.0:
 		return 0.0
 	var sp := speed * (1.9 if panic > 0.0 else 1.0) * (0.6 if body.in_liquid else 1.0)
+	if hostile and in_hedge():
+		sp *= HEDGE_SLOW
 	if state == State.KITE and move_off != 0.0:
 		sp *= 0.65 if move_off == PI else 0.45
 	# turn mostly in place: don't march sideways while facing the wrong way
@@ -451,9 +477,30 @@ func _jumpable() -> bool:
 			return false
 	return true
 
-## sunlight burns the undead; lava hurts everyone
+## a Bramble Hedge (the Thornback's drop): hostile creatures in it slow to HEDGE_SLOW and take HEDGE_DPS
+const HEDGE_SLOW := 0.15       # with HEDGE_DPS from Mike's runs: one row buys 1-2.5 s, three rows stop a zombie
+const HEDGE_DPS := 2.5
+static var _hedge_id := -1
+
+func in_hedge() -> bool:
+	if _hedge_id < 0:
+		_hedge_id = int(Data.block_ids.get("BRAMBLE_HEDGE", 0))
+	if _hedge_id == 0 or body == null or body.world == null:
+		return false
+	var x := floori(body.pos.x)
+	var z := floori(body.pos.z)
+	return body.world.get_block(x, floori(body.pos.y + 0.1), z) == _hedge_id \
+		or body.world.get_block(x, floori(body.pos.y + minf(0.9, body.height * 0.6)), z) == _hedge_id
+
+## sunlight burns the undead; lava hurts everyone; brambles prick hostile creatures
 func _hazards(dt: float, c: Ctx) -> void:
 	burn = 0.0
+	if hostile and dead <= 0.0 and in_hedge():
+		hp -= dt * HEDGE_DPS
+		hurt = maxf(hurt, 0.08)
+		if hp <= 0.0:
+			manager.kill(self, false)
+			return
 	if (type == "zombie" or bool(def.get("burns", false))) and c.daylight > 0.75 and sky_raw >= 14 and not body.in_liquid:
 		burn = 1.0
 		burn_t += dt
@@ -499,6 +546,11 @@ func _perf__process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var d2 := cam.global_position.distance_squared_to(position) if cam != null else 0.0
 	_anim_skip = 1 if d2 < 32.0 * 32.0 else (2 if d2 < 64.0 * 64.0 else 4)
+	# past the shadow distance the shadow map doesn't reach, but a caster would still be drawn into it (7e)
+	var sr: float = manager.shadow_range if manager != null else 48.0
+	var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sr > 0.0 and d2 < sr * sr else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if model.mesh_instance.cast_shadow != cast:
+		model.mesh_instance.cast_shadow = cast
 	model.animate(self, _anim_dt)
 	_anim_dt = 0.0
 
@@ -512,6 +564,8 @@ func save() -> Dictionary:
 		d.size = size
 	if angry > 0.0:
 		d.angry = angry
+	if barrow != "":
+		d.barrow = barrow
 	return d
 
 func restore(d: Dictionary) -> void:
@@ -524,3 +578,4 @@ func restore(d: Dictionary) -> void:
 	sheared = bool(d.get("sheared", false))
 	regrow = float(d.get("regrow", 0.0))
 	angry = float(d.get("angry", 0.0))
+	barrow = String(d.get("barrow", ""))

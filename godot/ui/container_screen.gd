@@ -20,6 +20,7 @@ const ThemeBuilder := preload("res://ui/theme.gd")
 const TradePanel := preload("res://ui/trade_panel.gd")
 const VirtualCursor := preload("res://ui/virtual_cursor.gd")
 const Prompts := preload("res://ui/prompts.gd")
+const PlayerPreview := preload("res://ui/player_preview.gd")
 
 const GAP := 2
 const COLS := 9
@@ -48,7 +49,10 @@ var tip: PanelContainer
 var tip_box: VBoxContainer
 var close_button: Button
 var book_button: Button
-var stats := {}                        # "health"/"hunger"/"armor" -> Label
+var stats := {}                        # "health"/"hunger"/"armor"/"damage"/"wind" -> Label
+var you: Control = null                # the live 3D you (survival inventory only)
+var held_slot := 0                     # the hotbar slot in your hand (UIRoot sets it when it opens this)
+var today := 0                         # the world's day, for "Second Wind ready"
 var flame: Gauge
 var arrow: Gauge
 var craft_arrow: Gauge
@@ -58,8 +62,8 @@ var _mouse := Vector2.ZERO             # last mouse position, in viewport pixels
 var _opened_frame := -1
 var vcursor: VirtualCursor             # the controller's pointer
 var pad_hints: Control                 # the controller's button hints under the window
-const BOOK_HINT := "Click a recipe to lay it out.\nShift-click for as many as you can."
-const BOOK_HINT_PAD := "{take} on a recipe lays it out.\n{quick_move} for as many as you can."
+const BOOK_HINT := "Click a recipe to lay it out, again for more.\nShift-click for as many as you can."
+const BOOK_HINT_PAD := "{take} on a recipe lays it out, again for more.\n{quick_move} for as many as you can."
 var _pad_was_active := false
 
 # creative palette
@@ -73,6 +77,7 @@ var book_entries: Array = []           # {id, count, recipes: Array}
 var book_views: Array = []
 var book_search: LineEdit
 var book_check: CheckBox
+var free_recipes := false      # creative at a table or bench: the book lists everything and hands it over
 var book_status: Label
 var book_scroll: ScrollContainer
 
@@ -116,6 +121,7 @@ func _exit_tree() -> void:
 # ── opening and closing ──
 ## builds the window for a container and shows its contents
 func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
+	free_recipes = creative and kind != "inventory"
 	logic.open(kind, inv, creative and kind == "inventory", data)
 	is_open = true
 	_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.ZERO
@@ -220,6 +226,7 @@ func _build_window() -> void:
 	slot_views.clear()
 	palette_views.clear()
 	stats.clear()
+	you = null
 	flame = null
 	arrow = null
 	craft_arrow = null
@@ -265,7 +272,7 @@ func _build_window() -> void:
 		"furnace":
 			v.add_child(_build_furnace())
 		"chest":
-			v.add_child(_slot_grid("chest", 0, 27))
+			v.add_child(_slot_grid("chest", 0, (logic.data.slots as Array).size()))
 		"trade":
 			trades = TradePanel.new(logic.inv, logic.data)
 			slot_views.append_array(trades.views)
@@ -282,9 +289,10 @@ func _build_window() -> void:
 		v.add_child(inv_row)
 	else:
 		v.add_child(W.spacer(6))
-	v.add_child(_slot_grid("inv", 9, 27))
-	v.add_child(W.spacer(4))
-	v.add_child(_slot_grid("inv", 0, 9))
+	# centred: the row above them (armor, the 3D you, stats, crafting) can be wider than nine slots
+	for part in [_slot_grid("inv", 9, 27), W.spacer(4), _slot_grid("inv", 0, 9)]:
+		(part as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(part)
 
 ## Sort: tidies the inventory above the hotbar (Inventory.sort)
 func _sort_button() -> Button:
@@ -303,7 +311,7 @@ func _sort_button() -> Button:
 			logic.inv.changed())
 	return b
 
-## survival inventory: armor column, a stats card, and the 2×2 crafting grid
+## survival inventory: armor column, the live 3D you, a stats card, and the 2×2 crafting grid
 func _build_inventory_top() -> Control:
 	var row := W.hbox(10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -314,6 +322,14 @@ func _build_inventory_top() -> Control:
 		sv.ghost_id = _armor_ghost(i)
 		armor.add_child(sv)
 	row.add_child(armor)
+	var frame := W.panel("InsetPanel")
+	frame.name = "YouFrame"
+	frame.clip_contents = true
+	you = PlayerPreview.new()
+	you.custom_minimum_size = Vector2(104, 0)
+	you.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(you)
+	row.add_child(frame)
 	row.add_child(_build_stats())
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -372,7 +388,37 @@ func _build_stats() -> Control:
 		h.add_child(l)
 		v.add_child(h)
 		stats[row[0]] = l
+	# what a blow with the thing in your hand does, with its icon
+	var h := W.hbox(8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := ItemIcon.new()
+	ic.name = "Icon"
+	ic.custom_minimum_size = Vector2(18, 18)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var l := W.label("", "ValueLabel")
+	l.name = "Damage"
+	h.add_child(l)
+	v.add_child(h)
+	stats.damage = l
+	var wl := W.label("Second Wind\nready", "FieldLabel")
+	wl.name = "Wind"
+	wl.add_theme_color_override("font_color", Color("8fd8e8"))
+	v.add_child(wl)
+	stats.wind = wl
 	return card
+
+## the damage one blow or shot with `s` does, as the stats card shows it: "6 dmg", "8 × 3 dmg" for a shotgun's pellets
+static func damage_text(s) -> String:
+	if s == null:
+		return "1 dmg"
+	var g := Guns.spec(int(s.id))
+	if not g.is_empty():
+		var n := int(g.get("pellets", 1))
+		return ("%d × " % n if n > 1 else "") + "%s dmg" % _num(float(g.get("dmg", 0.0)))
+	if int(s.id) == int(Data.item_ids.get("BOW", -1)):
+		return "6 dmg"
+	return "%s dmg" % _num(float(Items.info(int(s.id)).get("dmg", 1.0)))
 
 func _update_stats() -> void:
 	if stats.is_empty():
@@ -383,7 +429,14 @@ func _update_stats() -> void:
 	if has_vitals:
 		(stats.health as Label).text = _half_units(float(vitals.get("health", 20))) + " / 10"
 		(stats.hunger as Label).text = _half_units(float(vitals.get("hunger", 20))) + " / 10"
-	(stats.armor as Label).text = "%d / 20" % logic.inv.armor_points()
+	(stats.armor as Label).text = "%d / 24" % logic.inv.armor_points()
+	var held = logic.inv.slots[held_slot]
+	(stats.damage as Label).text = damage_text(held)
+	((stats.damage as Label).get_parent().get_node("Icon") as Control).set("item_id", 0 if held == null else int(held.id))
+	(stats.wind as Label).visible = logic.inv.count(int(Data.item_ids.get("SECOND_WIND", -1))) > 0 \
+		and int(Game.world_info.get("second_wind_day", -1)) != today
+	if you != null:
+		you.dress(logic.inv.armor, held)
 
 ## 0–20 points shown as hearts: 17 → "8.5"
 static func _half_units(points: float) -> String:
@@ -573,6 +626,7 @@ func _build_book() -> void:
 		W.click()
 		craftable_only = on
 		refresh_book())
+	book_check.visible = not free_recipes
 	v.add_child(book_check)
 	var inset := W.panel("InsetPanel")
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -592,7 +646,7 @@ func _build_book() -> void:
 	book_scroll.add_child(g)
 	# one entry per result item; several recipes for the same item share it
 	var by_id := {}
-	for r in Crafting.recipes_for(logic.w, logic.station()):
+	for r in Crafting.recipes_for(logic.w, logic.station(), true):
 		var id := int(r.out[0])
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
@@ -624,12 +678,18 @@ func set_book_open(on: bool) -> void:
 
 ## which recipe of a book entry to use: the first one the inventory can make (or the first one)
 func _entry_recipe(e: Dictionary) -> Dictionary:
+	# the recipe already laid out wins: its ingredients are in the grid, not the inventory, so checking the
+	# inventory alone could switch to another recipe for the same item and empty the grid
+	if not logic.book_recipe.is_empty() and (e.recipes as Array).has(logic.book_recipe):
+		return logic.book_recipe
 	for r in e.recipes:
 		if Crafting.can_craft(r, logic.inv, logic.w):
 			return r
 	return e.recipes[0]
 
 func entry_craftable(e: Dictionary) -> bool:
+	if free_recipes:
+		return true
 	for r in e.recipes:
 		if Crafting.can_craft(r, logic.inv, logic.w):
 			return true
@@ -643,15 +703,27 @@ func refresh_book() -> void:
 		var e: Dictionary = sv.payload
 		var can := entry_craftable(e)
 		sv.dim = not can
+		# the count is the recipe shown's (a lantern from iron and a torch makes 1; from crystals, 4)
+		var n := int(_entry_recipe(e).out[1])
+		if n != int(e.count):
+			e.count = n
+			sv.set_stack({"id": int(e.id), "count": n})
 		var show := (q == "" or Data.name_of(int(e.id)).to_lower().contains(q)) and (can or not craftable_only)
 		sv.visible = show
 
 ## fill the grid from the book (all = as many sets as the inventory has)
 func use_book_entry(e: Dictionary, all := false) -> String:
+	if free_recipes:
+		var id := int(e.id)
+		logic.cursor = Items.mk_stack(id, Items.max_stack(id) if all else mini(int(e.count), Items.max_stack(id)))
+		book_status.text = "%s: free in creative." % Data.name_of(id)
+		book_status.remove_theme_color_override("font_color")
+		logic.inv.changed()
+		return ""
 	var r := _entry_recipe(e)
 	var err := logic.fill_recipe(r, all)
 	if err == "":
-		book_status.text = "%s laid out." % Data.name_of(int(e.id))
+		book_status.text = "%s laid out.\nIt stays while you have the ingredients." % Data.name_of(int(e.id))
 		book_status.remove_theme_color_override("font_color")
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:
@@ -838,9 +910,10 @@ func _book_tip(e: Dictionary) -> Array:
 	var name_text := Data.name_of(int(e.id)) + (" × %d" % int(e.count) if int(e.count) > 1 else "")
 	out.append([name_text, ThemeBuilder.BONE])
 	var r := _entry_recipe(e)
+	var needs_table := bool(r.get("table", false)) and logic.w < 3
 	var need := {}
 	var order: Array = []
-	for c in Crafting.recipe_layout(r, logic.w):
+	for c in Crafting.recipe_layout(r, 3 if needs_table else logic.w):
 		if c == null: continue
 		var key := JSON.stringify(c)
 		if not need.has(key):
@@ -850,7 +923,9 @@ func _book_tip(e: Dictionary) -> Array:
 	for c in order:
 		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
-	if entry_craftable(e):
+	if needs_table:
+		out.append(["Needs a crafting table", Color("e8b27a")])
+	elif entry_craftable(e):
 		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])
 	else:
 		out.append(["Missing ingredients", Color("e8a08e")])
@@ -966,6 +1041,13 @@ func _over_window() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not is_open or not is_visible_in_tree():
+		return
+	# the inventory bound to a mouse button closes with it too (QA: only keys did)
+	if event is InputEventMouseButton and event.pressed and event.is_action_pressed("inventory") \
+			and (event as InputEventMouseButton).button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		get_viewport().set_input_as_handled()
+		if Engine.get_process_frames() != _opened_frame:
+			close_requested.emit()
 		return
 	if event is InputEventJoypadButton:
 		if _pad_button(event as InputEventJoypadButton):

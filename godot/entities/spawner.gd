@@ -4,7 +4,9 @@ extends RefCounted
 ## (ported from legacy-web/game/js/17_spawn.js). MobManager calls update() every tick; the work runs once per
 ## `interval` seconds:
 ##   despawn  — hostiles on peaceful or beyond despawn.hostile, animals beyond despawn.passive, anything
-##              fallen out of the world, and old hostiles that wandered off (age)
+##              fallen out of the world, and old hostiles that wandered off (age); never a befriended Mossling
+##   groups may add: capOwn (the cap counts only the group's own kinds), chance (per interval), biomes
+##              (biome names), twilight (dawn and dusk only)
 ##   spawn    — for each group of this dimension under its cap, a few tries at random spots in a ring
 ##              around the player: "grass" (animals by day: grass under open sky, in herds), "dark"
 ##              (monsters where the light is low, on the surface or in caves), "surface" (other dims)
@@ -64,11 +66,29 @@ func update(dt: float, mm: MobManager) -> void:
 		var hostile := bool(g.get("hostile", false))
 		if hostile and peaceful:
 			continue
-		if mm.count(hostile) >= int(g.get("cap", 10)) or mm.mobs.size() >= MobManager.MAX_MOBS:
+		var have := _count_own(g, mm) if bool(g.get("capOwn", false)) else mm.count(hostile)
+		if have >= int(g.get("cap", 10)) or mm.mobs.size() >= MobManager.MAX_MOBS:
+			continue
+		if g.has("chance") and randf() >= float(g.chance):
 			continue
 		for i in int(g.get("tries", 4)):
 			if try_group(g, mm):
 				break
+
+## a group with its own cap ("capOwn"): counts only its own kinds (a befriended Mossling doesn't count)
+static func _count_own(g: Dictionary, mm: MobManager) -> int:
+	var kinds := {}
+	for t in g.get("types", []):
+		kinds[String(t[0])] = true
+	var n := 0
+	for m in mm.mobs:
+		if kinds.has(m.type) and m.alive() and m.get("owned") != true:
+			n += 1
+	return n
+
+## dawn or dusk (for "twilight" groups): the sun low over the horizon
+static func is_twilight(t: float) -> bool:
+	return (t > 0.2 and t < 0.32) or (t > 0.68 and t < 0.8)
 
 ## removes creatures that are too far, not allowed on this difficulty, or lost in the void
 func despawn(mm: MobManager) -> void:
@@ -81,13 +101,17 @@ func despawn(mm: MobManager) -> void:
 		var at: Vector3 = mob.call("anchor") if mob.has_method("anchor") else mob.body.pos
 		var d := Vector2(at.x - p.x, at.z - p.z).length()
 		var go := false
-		if bool(mob.def.get("boss", false)):
+		if mob.has_method("persistent") and mob.persistent():
+			go = false   # a befriended Mossling stays wherever it is
+		elif bool(mob.def.get("boss", false)):
 			go = d > float(D.get("boss", 220))
 		elif mob.hostile:
 			go = peaceful or d > float(D.get("hostile", 72)) \
 				or (mob.age > OLD_AGE and d > OLD_DIST and mob.alive() and randf() < 1.0 / 30.0)
 		else:
 			go = d > float(D.get("passive", 110))
+		if go and mob.barrow != "" and not peaceful and mob.alive():
+			mm.guard_left.emit(mob)   # parked by BarrowManager, back when you return to its room
 		if go or mob.body.pos.y < 0.5:   # fell into the void (bodies come to rest on the y = 0 floor)
 			mm.remove(mob)
 
@@ -108,6 +132,10 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 	var where := String(g.get("where", "surface"))
 	if where == "grass":
 		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
+			return false
+		if bool(g.get("twilight", false)) and not is_twilight(Game.time_of_day):
+			return false
+		if g.has("biomes") and w.gen != null and not Array(g.biomes).has(WorldGen.BIOME_NAMES[w.gen.biome_at(x, z)]):
 			return false
 		var type := _pick(g.types)
 		var herd: Array = g.get("herd", [1, 1])

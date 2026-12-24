@@ -1,0 +1,18 @@
+shader_type spatial;
+// terrain_cutout_lite.gdshader with alpha-to-coverage, used only while MSAA is on; see terrain_cutout_a2c.gdshader.
+render_mode cull_disabled, unshaded, alpha_to_coverage_and_one;
+#define LITE
+#define LITE_WRAP
+#define WAVING
+#include "res://world/terrain_common.gdshaderinc"
+uniform sampler2D atlas_cover : filter_linear, repeat_disable;
+
+void fragment() {
+	vec4 t = atlas_texture(UV);
+	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	ALPHA = texture(atlas_cover, UV).a;
+	ALPHA_SCISSOR_THRESHOLD = 0.25;
+	ALPHA_ANTIALIASING_EDGE = 0.25;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas_cover, 0));
+}

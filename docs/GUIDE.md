@@ -1,6 +1,6 @@
 # Voxelcraft player's guide
 
-For version 1.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.0.5. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -15,14 +15,23 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
-   **Recipe book** button shows every recipe; "only what I can craft" narrows it to what you have.
+   **Recipe book** button shows every recipe (the ones that need a crafting table are marked); "only what I can craft" narrows it to what you have.
+   Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
+   adds another set, and shift-clicking the result crafts all you can at once.
    **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
    items: blocks, then tools and weapons, armor, food and the rest.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
    point). Bedrolls work only in the Overworld, and not with monsters nearby.
 5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
-   and the villagers' food keep it full.
+   and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
+
+## The Field Journal
+Press **J** (the Share button on a controller) to open the Field Journal: chapters of quests that walk you
+from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
+you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
+in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
+tracked in survival.
 
 ## Tools and mining
 - Tools come in five tiers: wood, stone, iron, diamond and aetherite. A better tier mines faster and lasts
@@ -36,6 +45,13 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
   the four slots beside your character in the inventory. It absorbs damage and wears out.
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
   needs a diamond pickaxe; smelt the raw aetherite into ingots. The bosses drop ingots too.
+- **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
+  iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
+  dust smelts into an ingot, so you get twice the metal.
+- **Satchels** carry extra items. A satchel (leather and string, 18 slots) or an iron-bound satchel (iron,
+  leather and string, 27 slots) opens with right-click while you hold it. Its contents stay inside it, even
+  when you store it in a chest. A satchel can't hold another satchel. If you lose the satchel, you lose
+  what's inside.
 
 ## Finding your way
 - The **compass** along the top shows your heading and your waypoints.
@@ -50,6 +66,32 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 Villages have houses, farms and paths, and villagers who trade. Right-click a villager to see their offers.
 **Amber** is the currency: sell them crops and goods for amber, then spend it. Ruins, towers, temples and
 dungeons elsewhere hide chests with loot.
+
+## Barrows
+Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
+stones with a tall pale pillar (a lantern burns on top at night) and a broken one beside it; a spiral stair in the
+ring leads down. The first floor always has a storeroom with two chests; the second, darker floor has better loot
+and tougher guards. Guards wake when you step into their room, once. A shrine room heals you once, and again after
+you've been far away.
+
+Trap halls are fair if you look: a slightly raised **pressure plate** on the floor, and a **dart wall** with three
+holes in a side wall facing it. Step on the plate and keep walking: the darts come 0.4 s after the click. Mine the
+plate to disarm it. **Cracked stone bricks** give way a moment after you stand on them; sprint or jump across, or
+you drop into a pit (a ladder leads out, and something lives down there). All three blocks can be mined and used
+in your own builds.
+
+The second floor's stair room goes down to the **vault floor**: a dark antechamber, a corridor, and an arena with
+four pillars where the **Barrow Knight** waits. Step in and the door seals behind you. Read its moves:
+- it **raises its blade** for a moment, glowing: step back out of reach before it comes down;
+- it **crouches behind its shield**, then charges in a straight line: get a pillar between you and it. A charge
+  into stone stuns it for 2 seconds, and a stunned Knight takes extra damage. Its shield takes most of a blow from
+  the front while it guards or charges. Pillars can be mined, so don't mine them all;
+- at **half health** it strikes the floor and two skeleton archers climb out.
+
+Walk away (or fall) and the fight resets with the door open. Beat it and the glowing **Barrow Seal** on the far wall
+crumbles: the vault behind it holds the best loot of the Barrow (diamonds, gold, ember ore, diamond armour), and the
+Knight drops diamonds and a diamond chestplate. Barrow Seal can't be broken any other way. The Journal's **Below**
+chapter follows you down, and lists what villagers have told you about Barrows.
 
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
@@ -67,7 +109,7 @@ dungeons elsewhere hide chests with loot.
    water touches still lava (a lava source); flowing lava turns into cobblestone instead.
 3. Right-click the frame with the striker, then stand in the portal for a moment.
 
-**The Skyreach** is floating islands above the void, with stalkers that blink around you.
+**The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
 2. Craft a **Rift Key** at a crafting table: a diamond with an ember shard on each side.
 3. Use the key on the frame.
@@ -82,13 +124,15 @@ dungeons elsewhere hide chests with loot.
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
 
 ## Settings and performance
-- The first launch picks a **quality preset** for your computer. Low suits older and integrated graphics,
-  Medium most laptops, High and Ultra strong graphics cards.
+- The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
+  graphics, Medium for good built-in or entry-level gaming graphics, High for gaming graphics cards, and
+  Ultra only for top cards. You can change it any time.
 - The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
   terrain to a cheaper way of lighting that looks almost the same.
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
   the horizon, at little cost.
-- **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops.
+- **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops, and raises it again
+  once the game is running smoothly.
 - **Ambient occlusion** needs Vulkan, DirectX 12 or "Metal (via Vulkan)"; with OpenGL it is greyed out.
 - **View bobbing** also turns the camera shake (when you're hurt, fire a gun or something explodes) on or
   off.

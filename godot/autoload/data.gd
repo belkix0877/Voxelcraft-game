@@ -27,7 +27,7 @@ func _ready() -> void:
 	for k in raw_smelt:
 		smelting[int(k)] = raw_smelt[k]
 	tiles = load_json("tiles.json")
-	for t in ["mobs", "guns", "loot", "trades", "spawns", "audio", "player", "worldgen"]:
+	for t in ["mobs", "guns", "loot", "trades", "spawns", "audio", "player", "worldgen", "quests"]:
 		tables[t] = load_json(t + ".json")
 	Blocks.init(blocks)
 

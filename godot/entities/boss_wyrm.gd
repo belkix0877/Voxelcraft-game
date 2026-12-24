@@ -28,6 +28,7 @@ var segs := PackedVector3Array()      # body segment centres, head to tail
 var seg_models: Array[MobModel] = []
 var _jaw := -1
 var _t := 0.0
+var _stood := Vector3.INF             # where you last had ground under you
 
 func model_name() -> String:
 	return "wyrm_head"
@@ -59,8 +60,17 @@ func place(p: Vector3) -> void:
 		trail.append(Vector3(cos(a) * RADIUS, head.y, sin(a) * RADIUS) if Vector2(p.x, p.z).length() > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
 	_follow()
 
+## at your feet; if you're over the void as it dies, where you last stood (it is only ever fought once a world)
 func drop_at() -> Vector3:
-	return manager.player.position if manager != null and manager.player != null else body.pos
+	if manager == null or manager.player == null:
+		return body.pos
+	var p := manager.player.position
+	if _stood == Vector3.INF:
+		return p
+	for dy in 8:
+		if Blocks.solid[manager.world.get_block(floori(p.x), floori(p.y) - dy, floori(p.z))] == 1:
+			return p
+	return _stood
 
 ## the head and every body segment can be struck
 func hit_boxes() -> Array:
@@ -80,6 +90,8 @@ func tick(dt: float, c: Ctx) -> void:
 		dead += dt
 		body.pos.y -= dt * 2.0
 		return
+	if c.player != null and c.player.on_ground:
+		_stood = c.feet
 	attack_cd -= dt
 	light_t -= dt
 	if light_t <= 0.0:
@@ -139,7 +151,7 @@ func tick(dt: float, c: Ctx) -> void:
 	_follow()
 	if c.can_target and attack_cd <= 0.0 and Vector3(target.x, target.y - 0.6, target.z).distance_to(head) < 2.4:
 		attack_cd = 1.3
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)), "cause": "The Void Wyrm got you.", "from": body.pos})
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)) * c.dmul, "cause": "The Void Wyrm got you.", "from": body.pos, "mob": self})
 		var hv := Vector2(v.x, v.z)
 		hv = hv.normalized() if hv.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(hv.x, 0, hv.y) * 12.0, 7.0)

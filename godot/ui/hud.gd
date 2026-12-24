@@ -3,7 +3,7 @@ extends Control
 ## name, survival vitals (hearts, hunger, armor, air), the red hurt flash, debug panel (F3), FPS and
 ## coordinates readouts, and toasts. Fed only by the event bus (through UIRoot):
 ##   "hud_hotbar" {slots: [stack or null] × 9, selected}   "hud_vitals" {health, hunger, air, max_air, armor, creative}
-##   "player_hurt" {amount, cause}   "hud_debug" {visible, text}   "hud_info" {coords, ...}   "toast" {text, kind?}
+##   "player_hurt" {amount, cause}   "hud_debug" {visible, text}   "hud_info" {coords, ...}   "toast" {text, kind?, key?}
 
 const ItemIcon := preload("res://ui/item_icon.gd")
 const W := preload("res://ui/widgets.gd")
@@ -127,12 +127,15 @@ func _build() -> void:
 	# top-left debug panel
 	debug_panel = W.panel("DebugPanel")
 	debug_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	debug_panel.position = Vector2(8, 8)
+	debug_panel.position = Vector2(8, 64)     # under the compass's row, so they never overlap
 	debug_panel.visible = false
 	add_child(debug_panel)
 	debug_label = W.label("", "HudSmall")
 	debug_label.add_theme_constant_override("outline_size", 0)
 	debug_label.add_theme_constant_override("line_spacing", 3)
+	# long lines wrap instead of running off the screen (QA: "Frame ms" was cut off at 1024 and 1280 wide)
+	debug_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	debug_label.custom_minimum_size.x = 400
 	debug_panel.add_child(debug_label)
 
 	# top-right readouts
@@ -251,10 +254,18 @@ func _hide_item_name() -> void:
 		_name_tween.kill()
 	item_name.modulate.a = 0.0
 
+## the crosshair's place, as a share of the screen (Player.crosshair_at); (-1, -1) hides it
+var _no_aim := false
+func place_crosshair(at: Vector2) -> void:
+	_no_aim = at.x < 0.0
+	crosshair.visible = not _overlaid and not _no_aim
+	if not _no_aim:
+		crosshair.position = (size * at - Vector2(12, 12)).round()
+
 ## under a container screen (which has its own hotbar) only toasts and readouts stay
 func set_overlaid(on: bool) -> void:
 	bottom_box.visible = not on
-	crosshair.visible = not on
+	crosshair.visible = not on and not _no_aim
 	_overlaid = on
 	if is_instance_valid(controls_card):
 		controls_card.visible = not on
@@ -324,38 +335,85 @@ static func _vignette_texture() -> GradientTexture2D:
 	return t
 
 var _ammo: Label
+var _ammo_box: VBoxContainer
+var _reload_row: HBoxContainer
+var _reload_bar: ProgressBar
 
 ## gun magazine / reserve, or arrows for the bow, at the bottom right
 func ammo(d: Dictionary) -> void:
 	if _ammo == null:
+		# the count always stays on the same line; a reload shows as a small bar above it (the reload text used to
+		# take the count's place and push it down a line, and in the play test it overlapped it)
+		_ammo_box = W.vbox(4)
+		_ammo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ammo_box.alignment = BoxContainer.ALIGNMENT_END
+		_ammo_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		_ammo_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_ammo_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_ammo_box.offset_right = -28
+		_ammo_box.offset_bottom = -24
+		add_child(_ammo_box)
+		_reload_row = W.hbox(8)
+		_reload_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reload_row.alignment = BoxContainer.ALIGNMENT_END
+		var rl := W.label("Reloading", "HudLabel")
+		rl.add_theme_font_size_override("font_size", 15)
+		_reload_row.add_child(rl)
+		_reload_bar = ProgressBar.new()
+		_reload_bar.show_percentage = false
+		_reload_bar.custom_minimum_size = Vector2(96, 8)
+		_reload_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_reload_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reload_bar.max_value = 1.0
+		_reload_row.add_child(_reload_bar)
+		_ammo_box.add_child(_reload_row)
 		_ammo = W.label("", "HudLabel")
 		_ammo.add_theme_font_size_override("font_size", 22)
 		_ammo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ammo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_ammo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		_ammo.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_ammo.offset_right = -28
-		_ammo.offset_bottom = -24
-		add_child(_ammo)
-	scope(float(d.get("scope", 0.0)))
-	_ammo.visible = bool(d.get("visible", false))
+		_ammo_box.add_child(_ammo)
+	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
+	_ammo_box.visible = bool(d.get("visible", false))
+	_ammo.visible = _ammo_box.visible
 	if not _ammo.visible:
 		return
 	var reserve := int(d.get("reserve", -1))
 	var res_txt := "∞" if reserve < 0 else str(reserve)
 	if d.get("bow", false):
 		_ammo.text = "Arrows  %s" % res_txt
-	elif float(d.get("reloading", -1.0)) >= 0.0:
-		_ammo.text = "Reloading %d%%\n%d / %d   ·   %s %s" % [roundi(float(d.reloading) * 100.0), int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
 	else:
 		_ammo.text = "%d / %d\n%s %s" % [int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
+	var reloading := float(d.get("reloading", -1.0))
+	_reload_row.visible = reloading >= 0.0 and not d.get("bow", false)
+	if _reload_row.visible:
+		_reload_bar.value = reloading
 	_ammo.add_theme_color_override("font_color", Color("ff8a65") if int(d.get("mag", 1)) == 0 and not d.get("bow", false) else Color.WHITE)
 
 var _scope: Control
+var _reflex: Control
 
-## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring
-func scope(amount: float) -> void:
+## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring. On the sidearm
+## the scope is a small reflex sight instead: a red dot in a thin ring, nothing else covered (style "reflex")
+func scope(amount: float, style := "scope") -> void:
+	if _reflex == null:
+		_reflex = Control.new()
+		_reflex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_reflex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_reflex.draw.connect(func() -> void:
+			var sz := _reflex.size
+			var c := sz * 0.5
+			var u := minf(sz.x, sz.y) / 720.0   # sizes follow the screen, as the dark scope ring does
+			# the reticle (the sight's frame is the gun model's): a thin red ring with a bright dot
+			_reflex.draw_arc(c, 16.0 * u, 0.0, TAU, 48, Color(1.0, 0.2, 0.15, 0.75), 1.6 * u)
+			_reflex.draw_circle(c, 2.2 * u, Color(1.0, 0.25, 0.18, 0.95)))
+		_reflex.resized.connect(_reflex.queue_redraw)
+		add_child(_reflex)
+	_reflex.visible = style == "reflex" and amount > 0.85
+	_reflex.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+	# the red dot takes the crosshair's place
+	crosshair.modulate.a = 1.0 - _reflex.modulate.a if _reflex.visible else 1.0
+	if style == "reflex":
+		amount = 0.0
 	if _scope == null:
 		_scope = Control.new()
 		_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -434,12 +492,22 @@ func toast(d: Dictionary) -> Control:
 	var text := String(d.get("text", ""))
 	if text == "":
 		return null
+	# a toast with a key replaces the one before it with that key (screenshots: one line with a count, not a stack)
+	# (and the same words again replace themselves: holding use on the mill filled the corner with one tip)
+	var key := String(d.get("key", text))
+	if key != "":
+		for c in toasts.get_children():
+			if String(c.get_meta("key", "")) == key:
+				toasts.remove_child(c)
+				c.queue_free()
 	while toasts.get_child_count() >= MAX_TOASTS:
 		var oldest := toasts.get_child(0)
 		toasts.remove_child(oldest)
 		oldest.queue_free()
 	var p := W.panel("ToastPanel")
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if key != "":
+		p.set_meta("key", key)
 	if String(d.get("kind", "")) == "warn":
 		var sb: StyleBoxFlat = (p.get_theme_stylebox("panel", "ToastPanel") as StyleBoxFlat).duplicate()
 		sb.border_color = Color("d4573a")
@@ -456,6 +524,10 @@ func toast(d: Dictionary) -> Control:
 	var l := W.label(text, "HudLabel")
 	l.add_theme_font_size_override("font_size", 15)
 	l.add_theme_constant_override("outline_size", 0)
+	# long toasts (a screenshot's full path) wrap instead of running off the screen
+	if text.length() > 60 and not text.contains("{"):
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 520
 	if text.contains("{"):
 		# "{jump} to ollie": the key or controller button bound to each action, as a glyph
 		var prompt := Prompts.row(text, "HudLabel", 15, 22.0)
@@ -565,10 +637,10 @@ class _SaveIcon extends Control:
 ## the main controls, left of centre, as the keys (or pad buttons) actually bound to them
 const CONTROLS_ROWS := [
 	"{move} Move  {look} Look",
-	"{jump} Jump  {sneak} Sneak  {sprint} Sprint",
+	"{jump} Jump  {sneak} Crouch  {sprint} Sprint",
 	"{attack} Break / attack  {use} Place / use",
 	"{inventory} Inventory and crafting",
-	"{map} Map  {pause} Menu",
+	"{map} Map  {journal} Journal  {pause} Menu",
 ]
 const CONTROLS_SECONDS := 22.0
 var controls_card: PanelContainer

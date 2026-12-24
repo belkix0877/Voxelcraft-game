@@ -5,9 +5,10 @@ extends Mob
 ##   - hurls fireballs (every 2.4 s), calls imps to its side (two, three when enraged, every 11 s)
 ##   - burns and strikes you if you get close
 ##   - below half health it is enraged: faster, and it rises high above you and slams down — a shockwave
-##     that crushes and throws you if you're within 5 blocks
+##     that crushes and throws you if you're within SLAM_REACH; run as it rises and you get clear
 ## Bosses always act (MobManager), ignore knockback, and drop their spoils at your feet.
 
+const SLAM_REACH := 4.0      # sprinting from the moment it rises gets you about 4.6 blocks away (the death tip says run)
 const MAX_IMPS := 6          # summons stop while this many imps are alive
 var enraged := false
 var cast := 0.0                       # 0..1 arms raised (casting), read by MobModel
@@ -119,7 +120,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0})
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6 * c.dmul, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0, "mob": self})
 
 ## the slam lands: a ring of fire and a shockwave
 func _land(c: Ctx) -> void:
@@ -127,11 +128,11 @@ func _land(c: Ctx) -> void:
 	manager.sfx("boom", body.pos, 1.0)
 	for i in 24:
 		var a := float(i) / 24.0 * TAU
-		manager.fx.add(body.pos + Vector3(cos(a) * 2.0, 0.3, sin(a) * 2.0), Vector3(cos(a) * 8.0, 1.0, sin(a) * 8.0),
+		manager.fx.add(body.pos + Vector3(cos(a) * 2.0, 0.3, sin(a) * 2.0), Vector3(cos(a) * 4.4, 1.0, sin(a) * 4.4),   # the ring dies out just past SLAM_REACH
 			Color(1.0, 0.5, 0.15), 0.6, 0.2, 2.0)
 	var away := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
-	if c.can_target and away.length() < 5.0 and absf(c.feet.y - body.pos.y) < 3.0:
-		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)), "cause": "The Cinder Tyrant crushed you.", "from": body.pos})
+	if c.can_target and away.length() < SLAM_REACH and absf(c.feet.y - body.pos.y) < 3.0:
+		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * c.dmul, "cause": "The Cinder Tyrant crushed you.", "from": body.pos})
 		var dir := away.normalized() if away.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(dir.x, 0, dir.y) * 12.0, 9.0)
 

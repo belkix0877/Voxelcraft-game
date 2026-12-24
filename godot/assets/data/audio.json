@@ -8,7 +8,8 @@
    "grass": "step_grass",
    "gravel": "step_gravel",
    "sand": "step_sand",
-   "snow": "step_snow"
+   "snow": "step_snow",
+   "cloth": "cloth"
   },
   "dig": {
    "stone": "dig_stone",
@@ -18,7 +19,8 @@
    "grass": "step_grass",
    "gravel": "step_gravel",
    "sand": "step_sand",
-   "snow": "step_snow"
+   "snow": "step_snow",
+   "cloth": "cloth"
   },
   "break": {
    "stone": "break_stone",
@@ -28,7 +30,8 @@
    "grass": "step_grass",
    "gravel": "step_gravel",
    "sand": "step_sand",
-   "snow": "step_snow"
+   "snow": "step_snow",
+   "cloth": "cloth"
   },
   "place": {
    "stone": "place_stone",
@@ -38,7 +41,8 @@
    "grass": "step_grass",
    "gravel": "step_gravel",
    "sand": "step_sand",
-   "snow": "step_snow"
+   "snow": "step_snow",
+   "cloth": "cloth"
   }
  },
  "volume": {
@@ -46,6 +50,10 @@
   "dig": 0.8,
   "break": 1,
   "place": 0.85
+ },
+ "recording_volume": {
+  "break_wood": 0.55,
+  "cloth": 0.7
  },
  "names": {
   "splash": [
@@ -79,13 +87,13 @@
    0.75
   ],
   "stalker": [
-   "zombie",
-   0.62,
-   0.6
+   "stalker",
+   0.9,
+   0.65
   ],
   "roar": [
-   "zombie",
-   0.5,
+   "roar",
+   1,
    1
   ],
   "slime": [
@@ -154,22 +162,22 @@
    0.8
   ],
   "pop": [
-   "syn_pop",
+   "pop",
    1,
    0.55
   ],
   "eat": [
-   "syn_eat",
+   "eat",
    1,
    0.8
   ],
   "death": [
-   "syn_death",
+   "death",
    1,
    0.8
   ],
   "fizz": [
-   "syn_fizz",
+   "fizz",
    1,
    0.6
   ],
@@ -179,17 +187,17 @@
    0.5
   ],
   "pig": [
-   "syn_pig",
+   "pig",
    1,
    0.7
   ],
   "cow": [
-   "syn_cow",
+   "cow",
    1,
    0.7
   ],
   "bow": [
-   "syn_bow",
+   "bow",
    1,
    0.8
   ],
@@ -219,79 +227,124 @@
    0.6
   ],
   "shell": [
-   "syn_shell",
+   "shell",
    1,
    0.6
   ],
   "ollie": [
-   "syn_ollie",
+   "ollie",
    1,
    0.7
-  ],
-  "land": [
-   "syn_land",
-   1,
-   0.7
-  ],
-  "roll": [
-   "syn_roll",
-   1,
-   0.45
-  ],
-  "swim": [
-   "syn_swim",
-   1,
-   0.5
   ],
   "chime": [
-   "syn_chime",
+   "chime",
    1,
    0.6
   ],
   "drip": [
-   "syn_drip",
+   "drip",
    1,
    0.35
   ],
   "thunder": [
-   "syn_thunder",
+   "thunder",
    1,
    1.0
   ],
   "bird": [
-   "syn_bird",
+   "bird",
    1,
    0.3
   ],
   "cricket": [
-   "syn_cricket",
+   "cricket",
    1,
    0.18
   ],
   "villager": [
-   "syn_villager",
+   "villager",
    1,
    0.7
   ],
   "spider": [
-   "syn_spider",
+   "spider",
    1,
    0.6
   ],
   "skeleton": [
-   "syn_skeleton",
+   "skeleton",
    1,
    0.6
   ],
   "imp": [
-   "syn_imp",
+   "imp",
    1,
    0.6
   ],
   "fireball": [
-   "syn_fireball",
+   "fireball",
    1,
    0.7
+  ],
+  "pig_hurt": [
+   "pig_hurt",
+   1,
+   0.75
+  ],
+  "spider_hurt": [
+   "spider_hurt",
+   1,
+   0.75
+  ],
+  "spider_death": [
+   "spider_death",
+   1,
+   0.75
+  ],
+  "skeleton_hurt": [
+   "skeleton_hurt",
+   1,
+   0.75
+  ],
+  "skeleton_death": [
+   "skeleton_death",
+   1,
+   0.75
+  ],
+  "zombie_hurt": [
+   "zombie_hurt",
+   1,
+   0.75
+  ],
+  "zombie_death": [
+   "zombie_death",
+   1,
+   0.75
+  ],
+  "imp_hurt": [
+   "imp_hurt",
+   1,
+   0.75
+  ],
+  "imp_death": [
+   "imp_death",
+   1,
+   0.75
+  ],
+  "stalker_gust": [
+   "cloth",
+   0.62,
+   1.0
+  ],
+  "stalker_death": [
+   "stalker_death",
+   0.9,
+   0.75
+  ],
+  "bow_draw": [
+   "bow_draw",
+   1,
+   0.45
   ]
  },
  "doors": {

@@ -157,6 +157,14 @@ func armor_points() -> int:
 			n += int(Items.info(int(s.id)).get("armor", {}).get("points", 0))
 	return n
 
+## how many armour pieces of one material you wear (Thornhide, mat 4, hurts creatures that strike you)
+func armor_pieces(mat: int) -> int:
+	var n := 0
+	for s in armor:
+		if s != null and int(Items.info(int(s.id)).get("armor", {}).get("mat", -1)) == mat:
+			n += 1
+	return n
+
 func is_empty() -> bool:
 	for s in slots:
 		if s != null: return false
@@ -199,4 +207,11 @@ static func _clean(s):
 		for a in s.att:
 			att.append(String(a))         # fitted gun attachments: scope, mag, muzzle, grip
 		out.att = att
+	var bag_n := int(Items.info(id).get("bag", 0))
+	if bag_n > 0 and s.get("bag") is Array:
+		var bag: Array = []
+		for i in bag_n:
+			var inner = _clean(s.bag[i]) if i < (s.bag as Array).size() else null
+			bag.append(null if inner != null and Items.info(int(inner.id)).has("bag") else inner)   # no packs in packs
+		out.bag = bag
 	return out

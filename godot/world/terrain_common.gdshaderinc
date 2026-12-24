@@ -2,6 +2,14 @@
 //   COLOR.rgb  biome tint × ambient occlusion     COLOR.a  wave amount (0 still, 0.5 leaves, 1 plant tips)
 //   UV2.x      sky light 0..1                     UV2.y    block light 0..1
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
+// Texture filtering (8b, Settings "texture_filter", set by world.set_texture_filter): 0 Crisp (the original look:
+// the atlas has no mip levels, so every block shows its texels at any distance), 1 Balanced (texels stay sharp
+// up close, distant blocks use mip levels so they stop shimmering), 2 Smooth (as Balanced, and texel edges are
+// blended over one screen pixel). Balanced and Smooth read a copy of the atlas with mip levels
+// (world.gd mip_atlas); their samplers are anisotropic, at the level Settings "anisotropy" sets.
+uniform int texture_filter = 0;
+uniform sampler2D atlas_mip : source_color, filter_nearest_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_smooth : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 block_light_color : source_color = vec3(1.0, 0.70, 0.42);
 uniform float block_light_strength = 1.35;
 uniform float min_light = 0.035;
@@ -15,6 +23,84 @@ uniform vec3 sky_ambient : source_color = vec3(0.45, 0.5, 0.6);
 // (world.set_hand_light, every frame). It lights like block light, fading by one level a block.
 uniform float hand_light = 0.0;
 uniform vec3 hand_pos = vec3(0.0);
+// true on OpenGL (Settings sets it). Vulkan, DirectX and Metal light in linear space: the texture is linearised,
+// multiplied by the tint and the light, and the result turned back into sRGB. OpenGL multiplies the sRGB
+// texture by them directly (and leaves colours set from code in sRGB), so anything dim (dusk, night, caves,
+// shaded sides, ambient occlusion) came out 3–5× darker on the Mac than on Windows. On OpenGL every multiplier
+// goes through the sRGB curve instead, which gives the same picture: srgb(t × linear(c)) = curve(t) × c.
+// (Measured: both renderers then show the same brightness at noon, dusk and night.)
+global uniform bool opengl_srgb;
+
+vec3 light_curve(vec3 l) {
+	if (!opengl_srgb) return l;
+	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+// a colour set from code (Vulkan linearises those itself; OpenGL doesn't)
+vec3 code_colour(vec3 c) {
+	if (!opengl_srgb) return c;
+	return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+// the sun's or moon's LIGHT_COLOR (colour × energy × PI): OpenGL leaves the colour in sRGB, so its hue is
+// linearised here, keeping the intensity (the brightest channel) as it is
+vec3 sun_light_colour(vec3 lc) {
+	if (!opengl_srgb) return lc;
+	float m = max(max(lc.r, lc.g), max(lc.b, 1e-4));
+	return m * pow(lc / m, vec3(2.2));
+}
+
+// a gradient (atlas units per pixel) shortened to at most 16 atlas texels: the footprint then stays inside the
+// tile's 16-texel gutter (its edge texels repeated), so no neighbouring tile bleeds in, and the deepest mip
+// level used is 4 (a 32-texel tile as 2 × 2)
+vec2 clamp_grad(vec2 d) {
+	float len = length(d) * 1024.0;
+	return len > 16.0 ? d * (16.0 / len) : d;
+}
+
+// Balanced and Smooth (texture_filter 1 and 2): uv in the atlas, gx and gy its change per screen pixel
+vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
+	// texels per screen pixel along u and v (before the clamp), for Smooth
+	vec2 px = clamp((abs(gx) + abs(gy)) * 1024.0, vec2(1e-4), vec2(1.0));
+	gx = clamp_grad(gx);
+	gy = clamp_grad(gy);
+	if (texture_filter == 1) {
+		return textureGrad(atlas_mip, uv, gx, gy);
+	}
+	// Smooth: snap to the texel centre except within one screen pixel of a texel edge, where the linear filter
+	// blends the two texels. Close up this looks like Crisp without the stair-stepped edges; once a texel is a
+	// pixel or smaller (px = 1) it is a plain linear filter over the mip levels.
+	vec2 t = uv * 1024.0;
+	vec2 seam = floor(t + 0.5);
+	t = seam + clamp((t - seam) / px, -0.5, 0.5);
+	return textureGrad(atlas_smooth, t / 1024.0, gx, gy);
+}
+
+// Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
+// that keeps running across a merged face. The tile repeats once per block; the gradient comes from the
+// unwrapped coordinate so mip levels don't jump at block edges.
+vec4 solid_texture(vec2 enc) {
+	vec2 cell = floor(enc / 256.0);
+	vec2 local = enc - cell * 256.0 - 64.0;
+	vec2 uv = (cell * 64.0 + 16.0 + fract(local) * 32.0) / 1024.0;
+	vec2 g = local * (32.0 / 1024.0);
+	if (texture_filter == 0) {
+		return textureGrad(atlas, uv, dFdx(g), dFdy(g));   // Crisp: exactly the original lookup
+	}
+	return filtered_texture(uv, dFdx(g), dFdy(g));
+}
+
+// the cut-out layer (leaves, plants, glass, torches) and other plain atlas lookups. Crisp is the original
+// texture(atlas, uv). Balanced and Smooth filter the colour but keep the alpha of the sharp level-0 texel, so
+// leaves and plants keep their shape far away instead of thinning out as mip levels average their holes.
+vec4 atlas_texture(vec2 uv) {
+	if (texture_filter == 0) {
+		return texture(atlas, uv);
+	}
+	vec4 c = filtered_texture(uv, dFdx(uv), dFdy(uv));
+	c.a = textureLod(atlas, uv, 0.0).a;
+	return c;
+}
 
 varying vec2 lightv;
 varying vec3 world_pos;
@@ -38,11 +124,23 @@ void vertex() {
 	sun_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color * sun_gate;
 	#endif
 #endif
+#ifdef WAVING
+	// only the cut-out shaders wave (leaves and plants are layer 1; solid blocks never do). A shader that writes
+	// VERTEX can't use Godot's shared depth/shadow material on OpenGL, so the solid terrain leaves this out and
+	// its depth pre-pass and shadow-map draws use the engine's plain depth shader.
 	if (COLOR.a > 0.01 && wave_strength > 0.0) {
 		float s = sin(TIME * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(TIME * 2.3 + world_pos.z * 1.1) * 0.5;
 		VERTEX.x += s * 0.045 * COLOR.a * wave_strength;
 		VERTEX.z += cos(TIME * 1.3 + world_pos.x * 0.6) * 0.035 * COLOR.a * wave_strength;
 	}
+#endif
+#ifdef WATER_SWELL
+	// the Mire Warden's wave (world.set_swell): only upward faces near the crest, only in a Hollow
+	if (swell.w > 0.0 && murk.z > 0.0 && distance(world_pos.xz, murk.xy) < murk.z) {
+		float wd = dot(world_pos.xz, swell.xy) - swell.z;
+		VERTEX.y += swell.w * exp(-wd * wd * 0.9);
+	}
+#endif
 }
 
 // how much of the sky this point sees, as a light multiplier (1 outdoors, 0 deep underground)
@@ -51,7 +149,8 @@ float sky_exposure() {
 }
 
 // light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
-vec3 block_glow(vec3 albedo, vec3 normal_world) {
+// (a multiplier for the albedo, before light_curve)
+vec3 glow_light(vec3 normal_world) {
 	float b = clamp(lightv.y, 0.0, 1.0);
 	if (hand_light > 0.0) {
 		b = max(b, clamp((hand_light * 15.0 - distance(world_pos, hand_pos)) / 15.0, 0.0, 1.0));
@@ -60,13 +159,61 @@ vec3 block_glow(vec3 albedo, vec3 normal_world) {
 	float flick = 0.95 + 0.05 * sin(TIME * 9.0 + dot(floor(world_pos), vec3(1.7, 2.3, 1.1)));
 	// the sky lights tops more than sides, sides more than undersides
 	float facing = 0.72 + 0.28 * normal_world.y;
-	vec3 amb = sky_ambient * sky_exposure() * facing;
-	return albedo * (amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05));
+	vec3 amb = code_colour(sky_ambient) * sky_exposure() * facing;
+	return amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05);
 }
 
-void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, inout vec3 diffuse) {
-	// the sun and moon reach only places that see the sky (shadows refine this near the player)
-	float gate = smoothstep(0.55, 0.95, lightv.x);
+vec3 block_glow(vec3 albedo, vec3 normal_world) {
+	return albedo * light_curve(glow_light(normal_world));
+}
+
+// true on OpenGL while the sun casts shadows (main.gd sets it with the shadows setting). Compatibility then draws
+// the sun in a pass of its own that turns its light into sRGB by itself and adds it on top of the finished
+// picture, so the difference below would go through the curve a second time: half-shadowed sides came out
+// nearly fully lit and shadows hardly darkened anything (Mike's sunset glow). In that pass the difference is
+// converted first (sun_pass_light), so the two passes add up to what the base pass gave. Only the sun (the one
+// directional light) is drawn that way: the muzzle flash and lightning bolt cast no shadows and stay in the
+// base pass, so callers pass LIGHT_IS_DIRECTIONAL as `directional`.
+global uniform bool sun_additive;
+
+// Godot 4.3's own OpenGL colour conversions (drivers/gles3/shaders/tonemap_inc.glsl), so the sun pass can
+// work out exactly what the engine will do with its light
+vec3 gl_linear_to_srgb(vec3 c) {
+	return max(vec3(1.055) * pow(max(c, vec3(0.0)), vec3(0.416666667)) - vec3(0.055), vec3(0.0));
+}
+vec3 gl_srgb_to_linear(vec3 c) {
+	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+}
+// the exact inverse of gl_linear_to_srgb (0 stays 0)
+vec3 gl_srgb_undo(vec3 v) {
+	return pow((max(v, vec3(0.0)) + vec3(0.055)) / 1.055, vec3(2.4)) * step(vec3(1e-7), v);
+}
+// What DIFFUSE_LIGHT must be in Compatibility's separate sun pass so the picture matches the base pass, where
+// the sun adds `d` and the engine writes srgb(albedo * d + emission). The sun pass writes srgb(albedo * D) on
+// top of srgb(emission) (the base pass, sun left out), so D = undo(srgb(albedo * d + e) - srgb(e)) / albedo.
+// `albedo` is ALBEDO as light() sees it (already linearised); e is the base pass's linear emission for this
+// glow (the terrain's block_glow). A plain pow(d, 2.2) was right at noon but several times too dark in moonlight
+// and at dusk, where sRGB's toe lives (Mike's night numbers).
+vec3 sun_pass_light(vec3 d, vec3 glow, vec3 albedo) {
+	vec3 e = gl_srgb_to_linear(gl_linear_to_srgb(albedo) * light_curve(glow));
+	vec3 add = gl_linear_to_srgb(albedo * d + e) - gl_linear_to_srgb(e);
+	return gl_srgb_undo(add) / max(albedo, vec3(1e-4));
+}
+
+// what a sun/moon contribution `s` (already divided by PI) adds to DIFFUSE_LIGHT. On OpenGL the curve has to
+// take the glow and the sun together (curve(a + b) is not curve(a) + curve(b)), so the glow is worked out
+// again here and only the difference is added.
+vec3 sun_add(vec3 s, vec3 glow, bool directional, vec3 albedo) {
+	if (!opengl_srgb) return s;
+	vec3 d = light_curve(glow + s) - light_curve(glow);
+	return (sun_additive && directional) ? sun_pass_light(d, glow, albedo) : d;
+}
+
+void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, bool directional, vec3 albedo, inout vec3 diffuse) {
+	// the sun and moon reach only places that see the sky (shadows refine this near the player); a lamp, a
+	// fireball or the Warden's lantern lights a cave as well
+	float gate = directional ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
 	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
-	diffuse += clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * light_color * gate / PI;
+	vec3 s = clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * sun_light_colour(light_color) * gate / PI;
+	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0), directional, albedo);
 }

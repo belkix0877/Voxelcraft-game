@@ -351,7 +351,62 @@ function paintHD(ctx) {
   // the gunsmith bench: a steel-topped workbench with a vice and tools on the side
   H('gunsmith_top', (x, y, r) => { if (x < 2 || y < 2 || x > 29 || y > 29) return shadeC(OAK, 0.6); if (x > 4 && x < 27 && y > 6 && y < 25) return shadeC([120, 124, 132], 0.85 + pv(x, y, 16, 431) * 0.2 + ((x + y) % 9 === 0 ? 0.1 : 0)); return shadeC(OAK, 0.85 + r() * 0.1); });
   H('gunsmith_side', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 6 && x < 25 && y > 10 && y < 14) return shadeC([60, 62, 68], 0.9); if (x > 8 && x < 12 && y >= 14 && y < 24) return shadeC([150, 110, 60], 0.9); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
+  H('mill_top', (x, y, r) => { const d = Math.hypot(x - 15.5, y - 15.5); if (d < 3) return shadeC(OAK, 0.6 + r() * 0.1); if (d < 13) return shadeC([150, 148, 140], (Math.floor(Math.atan2(y - 15.5, x - 15.5) * 4) % 2 ? 0.82 : 0.95) + pv(x, y, 8, 441) * 0.15 - (d > 12 ? 0.25 : 0)); return COB(x, y, r); });
+  H('mill_side', (x, y, r) => { if (y > 3 && y < 10) return shadeC([150, 148, 140], (y === 4 || y === 9 ? 0.7 : 0.92) + pv(x, y, 8, 442) * 0.12); if (x > 26 && y > 12 && y < 18) return shadeC(OAK, 0.8 + r() * 0.1); return COB(x, y, r); });
   H('gunsmith_front', (x, y, r) => { if (y < 5) return shadeC([110, 114, 122], 0.9 + r() * 0.1); if (x > 10 && x < 22 && y > 8 && y < 20) return y > 13 ? shadeC([40, 42, 46], 1) : shadeC([90, 94, 100], 1.1); if (x > 14 && x < 18 && y >= 20 && y < 28) return shadeC([70, 72, 78], 1); return shadeC(OAK, (x % 8 === 0 ? 0.7 : 0.88) + r() * 0.08); });
+  // Barrow traps: a worn pressure plate, a dart wall (stone brick with three bored holes) and cracked stone brick
+  const SBRICK = (x, y, r) => {
+    const row = y >> 4, off = row ? 16 : 0, bx = (x + off) % 32, by = y % 16;
+    if (by === 15 || bx === 31) return shadeC([70, 70, 68], 0.9 + r() * 0.15);
+    let k = 0.82 + fbm(x, y, 221 + row, 3, 8) * 0.28;
+    if (by === 0 || bx === 0) k *= 1.12; if (by === 14 || bx === 30) k *= 0.85;
+    return shadeC([128, 128, 125], k);
+  };
+  const segD = (x, y, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t); };
+  const lineD = (x, y, pts) => { let d = 1e9; for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i])); return d; };
+  H('pressure_plate', (x, y, r) => {
+    const e = Math.min(x, y, 31 - x, 31 - y);
+    if (e < 1) return shadeC([92, 90, 84], 0.9 + r() * 0.1);
+    let k = 0.86 + fbm(x, y, 451, 3, 4) * 0.22;
+    if (e < 3) k *= (x < 3 || y < 3) ? 1.16 : 0.78;          // bevel: lit top-left edge, shaded bottom-right
+    else if (e === 5) k *= 0.82;                                // the groove of the pressing face
+    if (e > 5 && pv(x * 0.3 + y, y * 0.3 - x, 8, 452) > 0.78) k *= 0.88; // scuffs from boots
+    return shadeC([150, 144, 128], k);
+  });
+  H('dart_wall', (x, y, r) => {
+    for (const hx of [8, 16, 24]) {
+      const d = Math.hypot(x + 0.5 - hx, y + 0.5 - 7);
+      if (d < 2.3) return shadeC([18, 16, 14], 1 + r() * 0.2);
+      if (d < 3.4) return shadeC([96, 94, 90], y < 7 ? 0.7 : 1.15);   // bored rim, lit from above
+      if (Math.abs(x + 0.5 - hx) < 1.2 && y > 9 && y < 14) return shadeC(SBRICK(x, y, r), 0.72); // soot streak
+    }
+    return SBRICK(x, y, r);
+  });
+  const CRACKS = [[[2, 1], [8, 8], [7, 14], [13, 19], [12, 26], [17, 31]], [[8, 8], [16, 10], [22, 5], [27, 6]], [[13, 19], [21, 22], [29, 21]], [[21, 22], [24, 28]]];
+  H('stonebrick_cracked', (x, y, r) => {
+    let d = 1e9;
+    for (const c of CRACKS) d = Math.min(d, lineD(x + 0.5, y + 0.5, c));
+    if (d < 0.75) return shadeC([34, 32, 30], 1 + r() * 0.2);
+    const c = SBRICK(x, y, r);
+    if (d < 1.6) return shadeC(c, 0.8);
+    if (r() < 0.02) return shadeC(c, 0.75);
+    return c;
+  });
+  // the Barrow seal: a dark basalt slab carved with a glowing ring and a blade; it holds until the Barrow Knight falls
+  H('barrow_seal', (x, y, r) => {
+    const e = Math.min(x, y, 31 - x, 31 - y), cx = x + 0.5 - 16, cy = y + 0.5 - 16, d = Math.hypot(cx, cy);
+    let k = 0.78 + fbm(x, y, 461, 3, 4) * 0.3;
+    if (e < 2) k *= (x < 2 || y < 2) ? 1.2 : 0.7;
+    // a sword point-up: a tapering blade with a tip, a crossguard, a short grip and a round pommel
+    const half = cy < -9 ? 1.6 * (cy + 13) / 4 : 1.6;
+    const blade = (Math.abs(cx) < half && cy > -13 && cy < 3) || (Math.abs(cy - 3.5) < 0.9 && Math.abs(cx) < 5)
+      || (Math.abs(cx) < 0.8 && cy >= 3 && cy < 7.5) || Math.hypot(cx, cy - 8.5) < 1.5;
+    const ring = Math.abs(d - 11.5);
+    if (ring < 0.9 || blade) return mixC([150, 110, 240], [225, 205, 255], (blade ? 0.7 : 0.45) + r() * 0.15);
+    if (ring < 1.8 || (Math.abs(cx) < half + 1 && cy > -14 && cy < 3) || (Math.abs(cy - 3.5) < 1.8 && Math.abs(cx) < 6)) return shadeC([30, 26, 40], 1 + r() * 0.1);   // the carved groove
+    for (const [px, py] of [[5, 5], [26, 5], [5, 26], [26, 26]]) if (Math.hypot(x - px, y - py) < 1.6) return shadeC([120, 118, 130], 1.1);
+    return shadeC([50, 47, 58], k);
+  });
   H('iron_block', metal('#d8d8d8', 291)); H('gold_block', metal('#f3cf3a', 292)); H('diamond_block', metal('#5fe0dc', 293));
   paintCrafted(H, planks, STONE_HD);
 }
@@ -712,7 +767,7 @@ const ITEM_ART = {
   [I.EMBER_SHARD]: { rows: shapeArt((x, y) => { const k = Math.abs(x - 7.5) + Math.abs(y - 8) * 0.6; return k < 4.2 && Math.abs(x - y * 0.4 - 4.3) < 3 ? (k < 1.6 ? 'l' : 'm') : ''; }), pal: { m: '#e8641e', l: '#ffd27a' } },
   [I.EMBER_STRIKER]: { rows: shapeArt((x, y) => { if (y >= 3 && y <= 6 && x >= 3 && x <= 8) return 'm'; if (y >= 9 && y <= 12 && x >= 8 && x <= 12) return 'c'; if ((x === 9 && y === 7) || (x === 10 && y === 6)) return 'f'; return ''; }), pal: { m: '#c8c8cc', c: '#2a2a2a', f: '#ffb040' } },
   [I.RIFT_KEY]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 5, y - 5); if (d < 3.6 && d > 1.6) return 'm'; if (x - y === 0 && x >= 7 && x <= 13) return 'm'; if ((x === 11 && y === 13) || (x === 13 && y === 11) || (x === 12 && y === 13)) return 'm'; if (d <= 1.6) return 'g'; return ''; }), pal: { m: '#e8641e', g: '#8ff7ef' } },
-  [I.VOID_PEARL]: { rows: shapeArt((x, y) => { const d = Math.hypot(x - 7.5, y - 8); return d < 4.8 ? (d < 1.6 && x < 8 ? 'l' : d < 3 ? 'm' : 'd') : ''; }), pal: { d: '#3a2a5a', m: '#6a4aa0', l: '#d8c8ff' } },
+  [I.STORM_PLUME]: { rows: shapeArt((x, y) => { const a = (x - y + 13) / 2, d = x + y - 15 + (a - 6) * (a - 6) * 0.06; return a < 0 || a > 13 ? '' : Math.abs(d) < 0.8 ? 'q' : a > 3 && Math.abs(d) < Math.min(4.4, (a - 2) * 1.3, (13.6 - a) * 1.6) ? (a > 11 ? 't' : d < 0 ? 'l' : 'd') : ''; }), pal: { q: '#d8ccaa', t: '#c2b48e', l: '#6f93b0', d: '#3f5a78' } },
   [I.CRYSTAL_SHARD]: { rows: shapeArt((x, y) => (Math.abs(x - 7.5) * 2 + Math.abs(y - 8) * 0.7 < 5 + (y < 8 ? 0 : 1) ? (x < 8 ? 'l' : 'm') : '')), pal: { m: '#9a78ff', l: '#e2d8ff' } },
   [I.SKYFRUIT]: { rows: shapeArt((x, y) => { if (x === 8 && y >= 2 && y <= 4) return 'h'; const d = Math.hypot(x - 7.5, (y - 9) * 1.05); return d < 4.8 ? (d < 2 && x < 7 ? 'l' : 'm') : ''; }), pal: { m: '#8c4ad6', l: '#e0b8ff', h: '#6a4a24' } },
   [I.ROASTED_GLOWCAP]: { rows: shapeArt((x, y) => { if (y >= 4 && y <= 8 && Math.abs(x - 7.5) < 5 - (y - 4) * 0.2) return y < 6 ? 'l' : 'm'; if (y > 8 && y <= 13 && Math.abs(x - 7.5) < 1.5) return 's'; return ''; }), pal: { m: '#b0602a', l: '#e8a050', s: '#c8a888' } },
@@ -731,6 +786,10 @@ const ITEM_ART = {
   [I.EXT_MAG]: { rows: shapeArt((x, y) => (x >= 6 && x <= 9 && y >= 2 && y <= 14 && !(y > 10 && x === 6) ? (x === 6 ? 'l' : y % 4 === 0 ? 'd' : 'm') : '')), pal: { m: '#3b3f45', l: '#5c626a', d: '#2a2d31' } },
   [I.SUPPRESSOR]: { rows: shapeArt((x, y) => (y >= 6 && y <= 9 && x >= 2 && x <= 13 ? (y === 6 ? 'l' : x % 3 === 0 ? 'd' : 'm') : '')), pal: { m: '#2e3135', l: '#4a4e54', d: '#1f2124' } },
   [I.FOREGRIP]: { rows: shapeArt((x, y) => { if (y >= 3 && y <= 5 && x >= 4 && x <= 11) return 'd'; if (x >= 6 && x <= 9 && y >= 6 && y <= 13) return x === 6 ? 'l' : 'm'; return ''; }), pal: { m: '#2e3135', l: '#4a4e54', d: '#1f2124' } },
+  [I.SATCHEL]: { rows: shapeArt((x, y) => { if (y >= 2 && y <= 4 && (x === 5 || x === 10)) return 's'; if (y === 2 && x > 5 && x < 10) return 's'; if (y >= 5 && y <= 13 && x >= 3 && x <= 12) { if (y <= 8 && x >= 4 && x <= 11) return y === 8 ? 'd' : 'f'; if (y === 9 && (x === 7 || x === 8)) return 'b'; return x === 3 || x === 12 || y === 13 ? 'd' : 'm'; } return ''; }), pal: { m: '#9a6236', d: '#6e4222', f: '#b47844', s: '#e8e0cc', b: '#d8b04a' } },
+  [I.IRON_SATCHEL]: { rows: shapeArt((x, y) => { if (y >= 2 && y <= 4 && (x === 5 || x === 10)) return 'i'; if (y === 2 && x > 5 && x < 10) return 'i'; if (y >= 5 && y <= 13 && x >= 3 && x <= 12) { if ((x === 4 || x === 11) && y >= 6 && y <= 12) return 'i'; if (y <= 8 && x >= 4 && x <= 11) return y === 8 ? 'd' : 'f'; if (y === 9 && (x === 7 || x === 8)) return 'l'; return x === 3 || x === 12 || y === 13 ? 'd' : 'm'; } return ''; }), pal: { m: '#7a5030', d: '#4e321c', f: '#94603a', i: '#c8c8cc', l: '#f0f0f2' } },
+  [I.IRON_DUST]: { rows: shapeArt((x, y) => { const d = Math.hypot((x - 7.5) * 0.8, y - 10); if (d < 4.6 && y <= 13) return hash3(x, y, 9, 61) < 0.3 ? 'l' : d > 3.6 ? 'd' : 'm'; return ''; }), pal: { m: '#b8a89a', d: '#8a7c70', l: '#e4dcd4' } },
+  [I.GOLD_DUST]: { rows: shapeArt((x, y) => { const d = Math.hypot((x - 7.5) * 0.8, y - 10); if (d < 4.6 && y <= 13) return hash3(x, y, 9, 62) < 0.3 ? 'l' : d > 3.6 ? 'd' : 'm'; return ''; }), pal: { m: '#e8c04a', d: '#b8902a', l: '#fff0a0' } },
   [I.BLUE_DYE]: { rows: shapeArt((x, y) => (y >= 9 && Math.abs(x - 7.5) < (y - 7) * 1.2 && y <= 13 ? 'm' : '')), pal: { m: '#3a62c8' } },
 };
 function drawItemTile(ctx, tile, id) {

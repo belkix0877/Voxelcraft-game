@@ -1,0 +1,24 @@
+extends RefCounted
+## The death screen's longest texts (your echo's line, every boss tip) fit a 1280 x 720 window.
+
+const DeathScreen := preload("res://ui/death_screen.gd")
+var tree: SceneTree
+
+func setup(t: SceneTree) -> void:
+	tree = t
+
+func test_long_texts_fit() -> String:
+	var d := DeathScreen.new()
+	d.theme = UITheme.build()
+	tree.root.add_child(d)
+	d.visible = true
+	var bad := ""
+	for boss in DeathScreen.TIPS:
+		d.set_info("was dragged under by the " + boss, Vector3i(-12345, 64, -12345), false, true)
+		d.set_tip("the " + boss)
+		await tree.process_frame
+		await tree.process_frame
+		var s: Vector2 = d.content.get_combined_minimum_size()
+		if s.x > 1000.0 or s.y > 680.0: bad = "%s: the death screen needs %s" % [boss, s]
+	d.queue_free()
+	return bad

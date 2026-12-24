@@ -64,6 +64,47 @@ func test_survival_and_saves() -> String:
 	inv.slots[0] = Items.mk_stack(_id("BREAD"), 2)
 	main.interaction.select(0)
 	if not sv.eat(inv.slots[0]) or sv.hunger != 15.0: return "bread gave %s hunger" % sv.hunger
+	# QA: eating takes a moment of holding right-click (it used to be instant: a stack in a second)
+	sv.hunger = 10.0
+	Input.action_press("use")
+	await _frames(20)
+	if sv.hunger != 10.0: return "ate instantly"
+	if main.interaction.eating < 0.0: return "not eating while holding use with bread"
+	await _frames(70)
+	Input.action_release("use")
+	if sv.hunger != 15.0 or inv.count(_id("BREAD")) != 1: return "holding use didn't eat one bread: hunger %s, %d left" % [sv.hunger, inv.count(_id("BREAD"))]
+	Input.action_press("use")
+	await _frames(30)
+	Input.action_release("use")
+	await _frames(60)
+	if sv.hunger != 15.0: return "letting go early still ate"
+
+	# QA: walking steps up a slab (and from it onto a block), but not a whole block
+	var y0: int = gy + 30
+	for x in range(gx - 1, gx + 7):
+		for y in range(y0, y0 + 5):
+			main.world.set_block(x, y, gz, Blocks.STONE if y == y0 else Blocks.AIR)
+	main.world.set_block(gx + 2, y0 + 1, gz, int(Data.block_ids.COBBLE_SLAB))
+	main.world.set_block(gx + 3, y0 + 1, gz, Blocks.STONE)
+	main.world.set_block(gx + 4, y0 + 1, gz, Blocks.STONE)
+	main.world.set_block(gx + 4, y0 + 2, gz, Blocks.STONE)
+	p.spawn_at(Vector3(gx + 0.5, y0 + 1, gz + 0.5))
+	p.pitch = 0.0
+	for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
+		p.yaw = yaw
+		if p.look_dir().x > 0.9: break
+	await _frames(10)
+	Input.action_press("move_forward")
+	await _frames(150)
+	Input.action_release("move_forward")
+	await _frames(10)
+	if absf(p.position.y - (y0 + 2)) > 0.05 or p.position.x < gx + 3.2 or p.position.x > gx + 3.8:
+		return "step-up: ended at %s, want on the block at x %d, y %d" % [p.position, gx + 3, y0 + 2]
+	for x in range(gx - 1, gx + 7):
+		for y in range(y0, y0 + 5):
+			main.world.set_block(x, y, gz, Blocks.AIR)
+	p.spawn_at(Vector3(gx + 0.5, gy + 1, gz + 0.5))
+	await _frames(10)
 
 	# a furnace placed in the world smelts by itself
 	var fp := Vector3i(gx + 1, gy + 1, gz)
@@ -75,6 +116,11 @@ func test_survival_and_saves() -> String:
 	if main.world.get_block(fp.x, fp.y, fp.z) != Blocks.FURNACE_LIT: return "burning furnace didn't light up"
 	await _frames(240)     # 4 s cooks one
 	if f.output == null or int(f.output.id) != Blocks.GLASS: return "furnace output %s" % [f.output]
+	# QA: time spent with its chunk unloaded is made up when it's back (two more cooks' worth here)
+	var cooked := int(f.output.count)
+	f["away"] = 8.4
+	await _frames(12)
+	if f.output == null or int(f.output.count) < cooked + 2: return "furnace didn't catch up: %s" % [f]
 
 	# a furnace opened while empty: what goes in a moment later still smelts (the screen's dictionary
 	# must stay the one that ticks)
@@ -95,14 +141,32 @@ func test_survival_and_saves() -> String:
 	await _frames(90)
 	if inv.count(Blocks.COBBLE) != 5: return "dropped cobble not picked up (%d)" % inv.count(Blocks.COBBLE)
 
-	# death drops the inventory; respawn restores the vitals
+	# the ore mill: each crank turns one held ore into two dust, which smelts into an ingot each
+	var mill_p := Vector3i(gx + 2, gy, gz)
+	main.world.set_block(mill_p.x, mill_p.y, mill_p.z, int(Data.block_ids.ORE_MILL))
+	inv.slots[0] = Items.mk_stack(Blocks.IRON_ORE, 3)
+	main.interaction.select(0)
+	main.interaction._grind(mill_p)
+	if inv.count(_id("IRON_DUST")) != 2 or inv.count(Blocks.IRON_ORE) != 2: return "mill: %d dust, %d ore left" % [inv.count(_id("IRON_DUST")), inv.count(Blocks.IRON_ORE)]
+	if Crafting.smelt_result(_id("IRON_DUST")) != _id("IRON"): return "iron dust doesn't smelt into iron"
+	inv.clear()
+	inv.slots[0] = Items.mk_stack(Blocks.COBBLE, 1)
+	main.interaction._grind(mill_p)
+	if inv.count(Blocks.COBBLE) != 1 or inv.count(_id("IRON_DUST")) != 0: return "the mill ground cobblestone"
+
+	# death drops the inventory; respawn restores the vitals. QA: a bedroll spawn whose bedroll is gone
+	# falls back to the world spawn
+	sv.bed_spawn = true
+	sv.spawn_point = Vector3(gx + 0.5, gy + 1, gz + 0.5)
+	if sv.world_spawn == Vector3.ZERO: return "no world spawn kept"
 	inv.add(Blocks.PLANKS, 10)
-	sv.damage(100.0, "test death", {"raw": true})
+	sv.damage(100.0, "You hit the ground too hard.", {"raw": true})   # a fall: a fight death leaves a death echo instead
 	if Game.state != Game.State.DEAD: return "not dead"
 	if not inv.is_empty(): return "items kept on death"
 	if main.drops.count() < 2: return "death didn't drop items (%d drops)" % main.drops.count()
 	Events.emit_event("respawn_requested", {})
 	if Game.state != Game.State.PLAYING or sv.health != 20.0: return "respawn failed"
+	if sv.bed_spawn or sv.spawn_point != sv.world_spawn: return "respawned at a missing bedroll %s" % sv.spawn_point
 	await _frames(30)
 
 	# save, quit, reload: everything comes back

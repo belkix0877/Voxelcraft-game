@@ -13,6 +13,7 @@ extends Node3D
 
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
+const StalkerMoves := preload("res://entities/stalker_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -29,6 +30,7 @@ var skel: Skeleton3D
 var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
+var _heron: StalkerMoves               # moves the stalker; null for everything else
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -54,6 +56,11 @@ static func characters() -> Dictionary:
 	if _chars.is_empty():
 		_chars = Data.load_json("characters.json")
 	return _chars
+
+## a float the creature may or may not have (0 when it doesn't)
+static func _f(m, key: String) -> float:
+	var v = m.get(key)
+	return float(v) if v != null else 0.0
 
 static func has_model(name: String) -> bool:
 	return characters().get("geo", {}).has(name)
@@ -128,6 +135,8 @@ func _init(name: String, hw := 0.3) -> void:
 	half_w = hw
 	var m := _model(name)
 	parts = m.parts
+	if name == "stalker":
+		_heron = StalkerMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -150,6 +159,78 @@ func _init(name: String, hw := 0.3) -> void:
 	t = randf() * 10.0
 	graze_t = 4.0 + randf() * 6.0
 
+## the index of the part (and bone) with this tag, or -1
+func part_index(tag: String) -> int:
+	for i in parts.size():
+		if String(parts[i].tag) == tag:
+			return i
+	return -1
+
+## a mesh of the armour pieces in `ids` (one per slot, 0 = none) fitted to `mm`'s skeleton, from characters.json
+static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:
+	var chars := characters()
+	var bone_of := {}
+	for i in mm.parts.size():
+		bone_of[String(mm.parts[i].tag)] = i
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for slot in mini(ids.size(), 4):
+		var id := int(ids[slot])
+		if id <= 0:
+			continue
+		var mat := mini(int(Items.info(id).get("armor", {}).get("mat", 0)), (chars.armor as Array).size() - 1)
+		for piece in chars.armor[mat][slot]:
+			var tag := String(piece.tag)
+			if not bone_of.has(tag):
+				continue
+			var bi: int = bone_of[tag]
+			var pivot: Vector3 = mm.parts[bi].pivot
+			var g: Dictionary = piece.geo
+			var pos: Array = g.pos
+			var uv: Array = g.uv
+			var nv := pos.size() / 3
+			var base := verts.size()
+			for i in nv:
+				verts.append(pivot + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
+				uvs.append(Vector2(float(uv[i * 2]), 1.0 - float(uv[i * 2 + 1])))
+				bones.append_array([bi, 0, 0, 0])
+				weights.append_array([1.0, 0.0, 0.0, 0.0])
+				normals.append(Vector3.UP)
+			var centre := Vector3.ZERO
+			for i in nv: centre += verts[base + i]
+			centre /= float(nv)
+			for f in nv / 4:
+				var v := base + f * 4
+				var d := (verts[v] + verts[v + 1] + verts[v + 2] + verts[v + 3]) * 0.25 - centre
+				var n := Vector3(signf(d.x), 0, 0) if absf(d.x) >= absf(d.y) and absf(d.x) >= absf(d.z) else (Vector3(0, signf(d.y), 0) if absf(d.y) >= absf(d.z) else Vector3(0, 0, signf(d.z)))
+				for k in 4: normals[v + k] = n
+				var cr := (verts[v + 1] - verts[v]).cross(verts[v + 2] - verts[v])
+				if cr.dot(n) > 0.0:
+					idx.append_array([v, v + 2, v + 1, v, v + 3, v + 2])
+				else:
+					idx.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+	if verts.is_empty():
+		return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+const FLASH := 0.22
+var _flash := 0.0
+var _hurt_was := 0.0
+
 func _param(key: StringName, v: float, eps := 0.004) -> void:
 	if absf(float(_last.get(key, -99.0)) - v) > eps:
 		_last[key] = v
@@ -170,6 +251,8 @@ func animate(m, dt: float) -> void:
 	walk += (moving - walk) * minf(1.0, dt * 8.0)
 	# legs cycle faster the faster it goes
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
+	if _heron != null:
+		rate = StalkerMoves.cadence(float(m.hspeed))
 	if walk > 0.02:
 		phase += dt * rate
 	else:
@@ -215,7 +298,25 @@ func animate(m, dt: float) -> void:
 		var sxz := 1.0 - st * 0.5 + squash * 0.25 - wob * 0.5
 		var sz := float(m.size) / 2.0
 		basis = basis * Basis.from_scale(Vector3(sxz, sy, sxz) * sz)
-	if dead > 0.0:
+	if kind == "thornback" and dead <= 0.0:
+		# the Thornback rears up on its hind legs for the stamp (pivoting at its back feet), and leans into a charge
+		var rr: float = m.get("raise")
+		var lw: float = m.get("lower")
+		basis = basis * Basis(Vector3.RIGHT, -rr * 0.42 + lw * 0.06)
+		lift += sin(rr * 0.42) * 1.0
+	if kind == "warden" and dead <= 0.0:
+		# the Mire Warden leans forward as it swims (its head stays up: it floats 2.7 blocks deep), and rocks a little
+		# as it wades; hanging over your platform it leans further in
+		var swm: float = _f(m, "swim")
+		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
+		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
+	if _heron != null:
+		_heron.update(self, m, dt)
+		lift = 0.0
+		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
+		mesh_instance.visible = there > 0.0
+		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
+	elif dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
@@ -225,7 +326,9 @@ func animate(m, dt: float) -> void:
 	var sheared: bool = m.sheared
 	var attack: float = m.attack_anim
 	var draw: float = m.draw
-	for i in parts.size():
+	if _heron != null:
+		_heron.apply(skel)
+	for i in (parts.size() if _heron == null else 0):
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
 		var tag: String = p.tag
@@ -238,28 +341,79 @@ func animate(m, dt: float) -> void:
 		match tag:
 			"A":
 				q = Quaternion(Vector3.RIGHT, sw)
+				if kind == "thornback" and pivot.z > 0.0:
+					# the front leg scrapes at the ground: the charge's tell
+					var pw: float = m.get("paw")
+					q = q * Quaternion(Vector3.RIGHT, -absf(sin(t * 9.0)) * 0.8 * pw)
 			"B":
 				q = Quaternion(Vector3.RIGHT, -sw)
 			"legL", "legR":
 				# two-legged models (villagers, the player's body) stride like the web version's poseModel
 				q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 1.05)
+				if kind == "warden":
+					# a heavy, shorter stride; slow kicks while it swims
+					var swl: float = _f(m, "swim")
+					var kick := sin(t * 3.2 + (0.0 if tag == "legL" else PI)) * 0.45
+					q = Quaternion(Vector3.RIGHT, (sw if tag == "legL" else -sw) * 0.7 * (1.0 - swl) + kick * swl)
 			"body":
 				off.y = breathe
 			"torso":
 				off.y = breathe * 0.6
+
 			"head":
-				if kind == "zombie" and not bool(m.looking):
+				if kind == "warden":
+					# it follows you slowly; it bows its head as the lantern gathers light for the pulse, and looks up
+					# before a lunge (raise)
+					var cst := clampf(_f(m, "cast"), 0.0, 1.0)
+					var rse := clampf(_f(m, "raise"), 0.0, 1.0)
+					q = Quaternion(Vector3.UP, look * 0.55) * Quaternion(Vector3.RIGHT, look_p * 0.35 + cst * 0.3 - rse * 0.25 + sin(t * 0.9) * 0.03)
+				elif kind == "thornback":
+					# head down for a gore or a charge, up as it rears; it follows you only a little
+					var lw2: float = m.get("lower")
+					var rr2: float = m.get("raise")
+					q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, look_p * 0.4 + lw2 * 0.5 - rr2 * 0.35 + sin(attack * PI) * -0.9)
+				elif kind == "zombie" and not bool(m.looking):
 					q = Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, -0.1)
 				else:
-					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
+					# four-legged animals nod with their stride
+					var nod := sin(phase * 2.0) * 0.06 * walk if (kind == "pig" or kind == "cow" or kind == "sheep") else 0.0
+					q = Quaternion(Vector3.UP, look) * Quaternion(Vector3.RIGHT, look_p + nod + graze * 0.9 + sin(t * 9.0) * 0.04 * graze)
 			"armL", "armR":
 				var right := tag == "armR"
 				var side := -1.0 if right else 1.0
-				if kind == "tyrant":
+				if kind == "warden":
+					# long arms that drag: the right one is drawn back or raised for the swipe, the sweep and the lunge
+					# (raise), then swings through (attack_anim); hanging over your platform (stun) both reach forward.
+					# Swimming, they pull in long slow strokes.
+					var rse2 := clampf(_f(m, "raise"), 0.0, 1.0)
+					var stn2 := clampf(_f(m, "stun"), 0.0, 1.0)
+					var swa: float = _f(m, "swim")
+					# no stroke while it hangs over your platform: both arms reach forward together
+					var stroke := sin(t * 2.4 + (0.0 if right else PI)) * 0.9 * swa * (1.0 - stn2)
+					var hang := sin(t * 1.2 + (0.0 if right else 1.4)) * 0.05
+					q = Quaternion(Vector3.RIGHT, -sw * side * 0.5 * (1.0 - swa) + hang - stroke - stn2 * 1.25) * Quaternion(Vector3.BACK, side * (0.12 + swa * 0.25))
+					if right:
+						# from a raised arm the blow comes down; from a lowered one (breaking your wall) it thrusts forward
+						var through := sin(attack * PI) * (1.6 * rse2 - 1.1 * (1.0 - rse2))
+						q = Quaternion(Vector3.RIGHT, -rse2 * 2.3 + through) * q
+				elif kind == "tyrant":
 					# arms sway; raised overhead while casting (fireballs, calling imps)
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
 					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
 						* Quaternion(Vector3.BACK, side * (0.18 + cast * 0.3))
+				elif kind == "knight":
+					# the shield arm swings round to hold the shield in front while it guards or charges; the blade arm
+					# lifts the blade high for the cleave (the tell), then brings it down; stunned, both arms hang
+					var raise: float = m.get("raise")
+					var guard: float = m.get("guard")
+					var slump: float = m.get("slump")
+					if right:
+						var swing := sin(attack * PI) * 0.9
+						q = Quaternion(Vector3.RIGHT, -0.35 - sw * 0.25 - raise * 2.7 + swing + slump * 0.5 + sin(t * 1.3) * 0.03) \
+							* Quaternion(Vector3.BACK, -0.06 - raise * 0.25)
+					else:
+						q = Quaternion(Vector3.UP, guard * PI * 0.5) * Quaternion(Vector3.RIGHT, sw * 0.3 - guard * 0.55 + slump * 0.4) \
+							* Quaternion(Vector3.BACK, 0.08 + guard * 0.1)
 				elif kind == "skeleton":
 					# bow arms (web pose); while drawing they follow the head's aim and the string arm pulls in
 					var aim := look_p * draw
@@ -275,8 +429,28 @@ func animate(m, dt: float) -> void:
 					var hold := -0.3 if (right and bool(m.holding)) else 0.0
 					var hit_swing := -sin(attack * PI) * 1.3 if right else 0.0
 					q = Quaternion(Vector3.RIGHT, -sw * side * (0.4 if (right and bool(m.holding)) else 1.0) + hold + hit_swing + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+					var aim: float = m.get("aim") if m.get("aim") != null else 0.0
+					if aim > 0.01:
+						# aiming: both arms up to the eye line, following the look up and down, the left hand
+						# reaching across to support the gun or hold the bow
+						var ap: float = m.get("aim_pitch") if m.get("aim_pitch") != null else 0.0
+						var up := Quaternion(Vector3.UP, 0.12 if right else -0.45) * Quaternion(Vector3.RIGHT, -PI * 0.5 - ap)
+						q = q.slerp(up, clampf(aim, 0.0, 1.0))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+			"tail":
+				# tails swish, faster and wider while walking; hanging tails (cow, sheep) swing sideways
+				var swish := sin(t * (2.2 + walk * 3.0) + 0.7) * (0.22 + walk * 0.25)
+				if kind == "cow" or kind == "sheep":
+					q = Quaternion(Vector3.BACK, swish) * Quaternion(Vector3.RIGHT, -0.12 - walk * 0.15)
+				else:
+					q = Quaternion(Vector3.UP, swish * 1.4) * Quaternion(Vector3.RIGHT, -0.1 + sin(t * 1.3) * 0.08)
+			"lantern":
+				# the Mire Warden's lantern swings on its chain, turns a little with its head, and lifts forward while
+				# it gathers light for the pulse (cast) so you can see it coming
+				var cst2 := clampf(_f(m, "cast"), 0.0, 1.0)
+				q = Quaternion(Vector3.UP, look * 0.45) * Quaternion(Vector3.RIGHT, sin(t * 1.7) * 0.22 * (1.0 - cst2) - cst2 * 0.7) \
+					* Quaternion(Vector3.BACK, sin(t * 1.3 + 0.6) * 0.15)
 			"wingL", "wingR":
 				# imp wings beat fast
 				q = Quaternion(Vector3.UP, (-1.0 if tag == "wingL" else 1.0) * (0.5 + sin(t * 16.0) * 0.55))
@@ -287,6 +461,19 @@ func animate(m, dt: float) -> void:
 					var s: float = p.side
 					var lp := sin(phase + li * 1.3) * 0.35 * maxf(walk, 0.15)
 					q = Quaternion(Vector3.UP, ((li >> 1) - 1.5) * -0.35 * s + lp * s) * Quaternion(Vector3.BACK, s * (-0.45 + absf(lp) * 0.3))
+		if kind == "knight" and tag != "A" and tag != "B":
+			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
+			# arms move down and forward with the leaning chest
+			var g: float = m.get("guard")
+			var sl: float = m.get("slump")
+			var tilt := g * 0.18 + sl * 0.35
+			off.y -= g * 0.12 + sl * 0.22
+			if tag == "torso":
+				q = Quaternion(Vector3.RIGHT, tilt)
+			else:
+				off.z += sin(tilt) * 0.86
+				if tag == "head":
+					q = q * Quaternion(Vector3.RIGHT, sl * 0.55)
 		skel.set_bone_pose_position(i, pivot + off)
 		skel.set_bone_pose_rotation(i, q)
 
@@ -295,8 +482,19 @@ func animate(m, dt: float) -> void:
 	blk_s += (float(m.blk) - blk_s) * minf(1.0, dt * 4.0)
 	_param(&"sky_light", sky_s)
 	_param(&"block_light", blk_s)
+	if kind == "warden":
+		# its own lantern lights it, and flares with the pulse; both go out as it dies
+		var alive := maxf(0.0, 1.0 - dead)
+		_param(&"block_light", maxf(blk_s, (0.5 + 0.2 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive))
+		_param(&"green_glow", (0.9 + 1.4 * clampf(_f(m, "cast"), 0.0, 1.0)) * alive)
 	var hurt: float = m.hurt
-	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else clampf(hurt / 0.12, 0.0, 1.0), 0.02)
+	# a blow flashes red and fades within FLASH seconds; the next one only once that has mostly faded, so quick hits
+	# (a repeater, fire) flicker instead of painting the creature solid red
+	_flash = maxf(0.0, _flash - dt / FLASH)
+	if hurt > _hurt_was + 0.001 and _flash < 0.25:
+		_flash = 0.55 if m.get("max_hp") != null and float(m.max_hp) >= 150.0 else 1.0
+	_hurt_was = hurt
+	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else _flash * _flash, 0.02)
 	_param(&"burn", float(m.burn), 0.02)
 	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
 	if _shared_seen != shared_version:

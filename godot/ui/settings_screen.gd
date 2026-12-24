@@ -322,21 +322,37 @@ func _build_graphics(p: VBoxContainer) -> void:
 		func(v: Variant) -> float: return float(v) * 100.0, func(x: float) -> float: return snappedf(x / 100.0, 0.01), false)
 	_option(p, "fps_cap", "Max frame rate", [[0, "Unlimited"], [30, "30 FPS"], [60, "60 FPS"], [120, "120 FPS"], [144, "144 FPS"], [240, "240 FPS"]])
 	_check(p, "vsync", "V-Sync", "Matches the monitor's refresh rate; no tearing")
+	_check(p, "battery_saver", "Battery saver", "Caps the frame rate at 30, and 15 when the game is in the background. The world, sound and music carry on as normal")
 	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
 	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
+	_option(p, "texture_filter", "Texture filtering", [["crisp", "Crisp"], ["balanced", "Balanced"], ["smooth", "Smooth"]], Callable(),
+		"Crisp keeps every block sharp. Balanced and Smooth soften distant blocks so they don't shimmer")
+	_option(p, "anisotropy", "Anisotropic filtering", [["off", "Off"], ["4x", "4×"], ["8x", "8×"], ["16x", "16×"]], Callable(),
+		"Keeps ground at a low angle sharp with Balanced or Smooth. Takes effect the next time you start the game")
+	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
+		"Smooths jagged edges. MSAA costs the most on weaker graphics; FXAA is cheaper but softer")
+	_check(p, "sharpen", "Sharpen", "Sharpens the picture when the render scale is below 100%")
+	_option(p, "color_look", "Colour look", [["classic", "Classic"], ["vivid", "Vivid"], ["warm", "Warm"], ["cool", "Cool"], ["cinematic", "Cinematic"]], Callable(),
+		"Classic is the game's own colours. The others grade the picture (the menus and HUD stay as they are)")
 
 	_section(p, "Lighting & effects")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
+	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
+		"Softer shadow edges cost a little on weaker graphics")
 	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
 	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
 		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
 		ao.disabled = true
 	else:
-		_check(p, "ssao", "Ambient occlusion", "Soft contact shadows in corners (SSAO)")
+		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
 	_check(p, "fog", "Fog")
 	_check(p, "fancy_leaves", "Fancy leaves", "See-through foliage")
+	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
+		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
+	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),
+		"Classic is the original water. Reflective mirrors the sky; Mirror also reflects hills, trees and creatures (costs the most)")
 	_check(p, "clouds", "Clouds")
 	_check(p, "view_bobbing", "View bobbing")
 	_slider(p, "brightness", "Brightness", 0, 100, 1,
@@ -386,7 +402,7 @@ func _build_kbm(p: VBoxContainer) -> void:
 	_check(p, "invert_y", "Invert mouse Y")
 	_section(p, "Movement")
 	_check(p, "toggle_sprint", "Toggle sprint", "Press once to sprint instead of holding")
-	_check(p, "toggle_sneak", "Toggle sneak", "Press once to sneak instead of holding")
+	_check(p, "toggle_sneak", "Toggle crouch", "Press once to crouch instead of holding")
 	_section(p, "Keys")
 	for a in Settings.ACTIONS:
 		var action := String(a[0])
@@ -510,6 +526,10 @@ func _refresh_pad_keys() -> void:
 		b.theme_type_variation = ""
 		b.text = PadGlyphs.binding_name(binding, fam) if binding != "" else "—"
 		b.icon = PadGlyphs.texture_for(binding, fam, 2) if binding != "" else null
+		# the button pictures are already coloured: don't tint them with the dark text colour (QA: they
+		# looked black until hovered)
+		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+			b.add_theme_color_override(c, Color.WHITE)
 
 func start_pad_capture(action: String) -> void:
 	cancel_capture()

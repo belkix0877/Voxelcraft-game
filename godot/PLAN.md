@@ -266,9 +266,14 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       locations); every doc link and path resolves; every setting is read by the game; no TODOs or stray
       prints; versions agree (project, Windows file/product, Mac bundle); a 5-minute soak (seed 11) passed with
       no errors and steady node counts; both zips checked (exe + README + WHATS-IN; app + Info.plist 1.0.0).
-      Left: the player's play test of 1.0.0.
+      Again for 1.0.5 (2026-12-16): 177 tests; a 5-minute soak (seed 11) with 0 failures and steady node
+      counts across reloads; no TODOs or stray prints; every doc link resolves; versions agree (1.0.5 in
+      project, Windows file/product, Mac bundle, title screen); README screenshots retaken on the current
+      game; both zips checked (exe + Start with OpenGL.bat + README + WHATS-IN; app + Info.plist 1.0.5);
+      the Windows renderer (Vulkan) and the Mac's (OpenGL) rendered side by side and matched.
+      Left: the player's play test of 1.0.5 (Mac; a Windows PC too if available).
 
-- [ ] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
+- [x] **5f Gaps found by the final audit** (2026-12-15: every plan, build note and the web changelog checked
       against the code). Stage 3 promised everything the web version had; these were missed:
   - [x] Overworld night sky: twinkling stars (fade at dawn, hidden by rain) and a moon with phases over
         8 days (the web's 4.0; today only the Skyreach has stars, and the night "moon" is a plain disc).
@@ -310,7 +315,7 @@ Already there from stage 2: toggle sprint/sneak (Settings > Controls), shift-cli
       distance setting (creatures despawn at fixed distances and cost < 3 ms, see 5a); browser-only items.
       Milestones (an old web task) were never built in either version: they stay in the parking lot.
 
-### Stage 6 — Graphics tiers  ← planned (after the 1.0.1 play test)
+### Stage 6 — Graphics tiers  ← in progress (2026-12-15: 6a measured, 6b started, 6c done; not yet in a release)
 The player set these preset targets on 2026-12-15. Each preset has a **30 fps floor** and a **60 fps goal** on
 named hardware:
 
@@ -341,22 +346,60 @@ stays above 30** (cheaper shadows on Medium). Measure 1.0.1 against this; it is 
 - [ ] **6a Measure each preset against its targets**: frame time per preset with a fixed fly-over route
       (the 5a bench script plus the 1.0.0 play-test views from high up), on llvmpipe and on the player's Mac;
       log ms per preset in Performance notes. Check the 2× step between neighbouring presets.
-- [ ] **6b Rebalance the presets** so each lands one step above the last: what each turns on (render and far
+- [ ] **6b Rebalance the presets** — started 2026-12-15, see the 6b notes under Performance notes. Done so far:
+      far chunks (past the shadowed ring) draw with the lite shaders while shadows are on (not yet measured).
+      Next: benchmark Medium with it (`-- --bench=low,medium,medium+shadows=off`); if Medium is still under 30 on
+      the reference Mac, render distance 8 → 7 on Medium is the measured next step (−10 ms). so each lands one step above the last: what each turns on (render and far
       distance, shadows, fancy leaves, glow, clouds, render scale) chosen by measured cost, not guesswork.
-- [ ] **6c Auto-pick by GPU class**: Low / Medium / High from the adapter name and vendor (integrated vs
+- [x] **6c Auto-pick by GPU class** (2026-12-15: `Settings.gpu_class_preset` / `auto_preset_for_device`, 133 name
+      cases in test_performance; Iris Plus 655 → Low, Iris Xe / Radeon iGPU / Apple M base → Medium, dedicated →
+      High, RTX 4080+/RX 7900 XT+/9070 XT → Ultra; unknown names follow the Vulkan device type): Low / Medium / High from the adapter name and vendor (integrated vs
       dedicated, old vs current); Ultra only for clearly high-end GPUs. Tests for the name rules.
 - [ ] **6d Ultra at 120 fps**: nothing on Ultra that can't scale with the GPU (no CPU-bound per-frame work that
       grows with the settings); the frame cap and V-Sync left to the player.
+      2026-12-16 (after 1.0.4): two per-frame scans over every loaded chunk removed (Ultra keeps ~1,500 loaded):
+      edited chunks now wait on their own urgent list, and far terrain's mask is rebuilt only when a chunk mesh
+      appears, hides or goes away (`VoxelWorld.shown_version`). Still to check on a fast machine: simulation
+      distance 8 (random ticks, mobs) and the remaining once-a-second chunk loops.
 
 ### Stage 7 — Optimization  ← planned
 Measure before and after each one (frame time on the reference machine and the llvmpipe bench).
 - [ ] **7a** Texture arrays and compressed textures.
-- [ ] **7b** Greedy meshing.
-- [ ] **7c** Cave / occlusion culling.
-- [ ] **7d** Draw-call batching.
+- [ ] **7b** Greedy meshing. 2026-12-16: written; verified in the cloud: full suite passes (177), the flat test
+      chunk drops from 512 to 136 quads, renders on OpenGL and Vulkan show no cracks along merged edges and no
+      texture seams. llvmpipe bench (1280×720): Low 72.9→66.3 ms high up (154k→134k tris), 63.4→61.3 ms on the
+      ground; Medium 215.7→208.7 ms high up (942k→866k tris); Medium on the ground was noisy (apt was
+      running). Modest gain, as expected on a CPU renderer. Left: the Mac bench in the next build. Revert
+      `world/chunk_mesher.gd`, the `solid_texture` call in terrain*.gdshader and terrain_common.gdshaderinc if
+      the Mac shows a problem.
+- [ ] **7c** Cave / occlusion culling. 2026-12-17: built by John (claude/duet-render 017ac82), reviewed by Mike:
+  suite 217 passed, mesher +2%, no extra draw calls, +0.1 MB video memory, but only -6% primitives underground
+  and no draw-call saving anywhere. SHELVED by Alex (not merged): about 430 lines of tricky code for that gain.
+  Revisit only if a Mac profile shows the game is vertex-bound underground. If so, use John's "dark-faces" split:
+  cull only faces with sky light 0, wherever they are (not by height), which could reach the 61-78% of quads.
+- [x] **7d** Draw-call batching. SHIPPED in 1.0.7 (on by default; tested, Mike's live-world test passes). 2026-12-17, written by the render thread, NOT RUN YET (it had no Godot): chunks
+      one past the lite ring are merged into 4 × 4-chunk region meshes on a worker (world.gd "far-chunk
+      batching"); their own nodes hide and free their meshes while the region draws them and get them back from
+      kept arrays when they leave. Regions use the far-lite materials and cast no shadow; with shadows off
+      batching starts past 3 chunks. Far terrain's mask asks world.chunk_drawn(). Hidden setting `batch_far`,
+      default **false** until benched: run tests/test_batching.gd and the full suite, then
+      `--bench=medium,medium+batch_far=true,low,low+batch_far=true`; turn the default on only if it wins.
+      Same day, same thread, also not run: solid terrain's shader no longer writes VERTEX (waving behind
+      `#ifdef WAVING`, defined only in the cut-out shaders), so on OpenGL its depth pre-pass and shadow draws use
+      Godot's shared depth material; and `_cube_fast` no longer allocates three packed arrays per face. Worth one
+      more bench line: `rendering/driver/depth_prepass/enable=false` (Godot keeps the pre-pass on for Intel).
 - [ ] **7e** Mob and particle LOD.
 - [ ] **7f** Shadow caching.
-- [ ] **7g** Shader pre-caching (no hitch the first time something is drawn).
+- [x] **7g** Shader pre-caching (no hitch the first time something is drawn). SHIPPED in 1.0.7; the hitch itself still needs a check on a real GPU (the Mac).
+      Draft on branch claude/duet-render (John), NOT RUN YET: world/shader_warmup.gd. At the end of loading,
+      after mobs load, it draws each material in the scene (one per shader for ShaderMaterials; meshes,
+      multimeshes and CPU particles, canvas items) plus mob/drop/portal/water shaders and the arrow and bolt
+      materials, on 2 cm boxes 0.35 m in front of the camera with shadows on, for 3 frames, then frees
+      itself. Hidden setting "shader_warmup" (default true). Test: tests/test_shader_warmup.gd.
+      To check: the first mob, drop, arrow and portal of a session no longer hitch (frame time graph);
+      loading takes at most a fraction of a second longer; no boxes visible after the loading screen.
+      Not covered: shadow variants when shadows are turned on mid-game; a GPU particle's process shader
+      (the game uses CPU particles today).
 - [ ] **7h** Faster parallel world generation.
 
 ### Stage 8 — Graphics settings  ← planned
@@ -412,16 +455,16 @@ Updated at the end of each stage. A "round" is one working session (a few hours 
 | 2 Survival | done | — |
 | 3 Web-version parity | done (3a–3g) | — |
 | 4 QoL, features, bug testing | done (4a–4d, 4f; 4e set aside) | — |
-| 5 Performance, polish, ship | 5a–5d, 5f done; 5e waits for the 1.0.1 play test | the 1.0.1 build, then the play test |
-| 6 Graphics tiers | planned (6a–6d), preset targets set by the player | about two rounds after the play test |
+| 5 Performance, polish, ship | 5a–5d, 5f done; 1.0.5 built; 5e waits only for the player's play test of 1.0.5 | the play test |
+| 6 Graphics tiers | in progress: 6c done, 6a/6b measured and started | about one more round |
 | 7 Optimization | planned (7a–7h) | about three rounds |
 | 8 Graphics settings | planned (8a–8e) | about two rounds |
 | 9 High/Ultra visual tier | planned (9a–9f) | about three rounds |
 | 10 Detailed models | planned (10a–10d) | about three rounds |
 | 11 Audio | planned (11a–11e) | about two rounds |
 
-Overall: about 95% done (2026-12-15): the final audit found six web-version features the port missed (5f).
-Left: 5f, a rebuild (1.0.1), then the player's play test.
+Overall (stages 1–5, the Definition of done): about 99% (2026-12-16). Left: the player's play test of 1.0.5
+(the final audit is otherwise done; see 5e). Stages 6–11 are the improvement plan after that.
 
 ## Performance notes
 - 0.2.1 (from the player's report: 30 fps on Low, OpenGL, 13" 2019 MacBook Pro): measured that the game's own
@@ -447,6 +490,17 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
   (needs ~4–8 ms: cheaper shadows on Medium, as the player suggested). High is a tier above this Mac.
   Each step is about 2× the last, as the Stage 6 table wants. This is the 6a baseline.
 
+- 6b cost of each Medium setting on the reference machine (2026-12-15, 1.0.3 release build, same route, ms per
+  frame high up / ground): Medium 37.9 / 34.9 · shadows off 27.5 / 24.0 · render distance 7 28.0 / 27.7 · glow off
+  35.0 / 31.4 · far terrain off 35.3 / 32.9 · fancy leaves off 35.6 / 32.9 · clouds off 35.1 / 33.2. Shadows and
+  render distance are the two big costs (~10 ms each); the rest ~2.5 ms each. The bench takes variants:
+  `--bench=medium+shadows=off+glow=false`. Theory behind the far-lite change: on OpenGL a shadowed sun draws every
+  lit object again, but Low's shadows reach only 48 m. A second run (shadows as one split, 32 m, 1024, hard) gave
+  only ~3 ms, so the shadow map itself is not the main cost. Results are only good with the Mac otherwise idle.
+- Also fixed in 6b: dynamic resolution could never raise the scale again under a frame cap or on a non-60 Hz
+  screen, and a lowered scale carried over into the next world; water in caves shone in full sun with shadows
+  off; the bench no longer writes the player's settings file while it runs, and saves results as it goes.
+
 ## Ideas parking lot (to discuss)
 - Copper/bronze tier between stone and iron; tools that show wear
 - Signs and item frames; maps that fill in as you explore
@@ -455,6 +509,23 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
 - Achievements / milestones screen
 
 ## Decisions log
+- 2026-12-16 — Windows checked from the cloud (the player asked that everything works as well on Windows).
+  Windows starts on Forward+ (Vulkan, then DirectX 12), a path the Mac never uses: rendered it on software Vulkan
+  (lavapipe) with the High preset: no shader or script errors, shadows/glow/AO/sky/dusk look right. Fixed: Godot
+  4.3 has no OpenGL fallback, so PCs with neither Vulkan nor DX12 couldn't start the game at all → the zip has
+  "Start with OpenGL.bat", and the game then remembers OpenGL; Godot 4.3 reports display scaling as 1 on
+  Windows → read the DPI (window, menus; 3D stays full density below 200%). DX12 needs no extra DLLs in 4.3.
+  Rendering the same views on OpenGL found the far terrain near-black and dusk/night 3–5× darker than on
+  Vulkan (the Mac too). Cause, measured: Vulkan/DirectX/Metal linearise textures and colours set from code,
+  light in linear space and convert back; OpenGL (Compatibility) multiplies the sRGB values directly, then
+  tone-maps as if they were sRGB. Fix (the player asked that Windows and the Mac look the same): a global
+  shader uniform `opengl_srgb` (project.godot [shader_globals], set by Settings) makes every lit shader put
+  its light, tint and AO through the sRGB curve on OpenGL and linearise colours set from code first
+  (terrain ×4, water, mobs, drops/hand, far terrain, sky). Godot 4.3 has no CURRENT_RENDERER macro, hence the
+  uniform. Checked with 11 views on both renderers (day, dusk, night, torches, a mob, far land, both other
+  dimensions): within a few percent of each other.
+  Not possible here: running the real .exe (Wine crashes in the container), so a play test on a real Windows
+  PC is still needed before Stage 5 is closed.
 - 2026-12-15 — Light shafts are not ported. Godot's volumetric fog only runs on Forward+ (Vulkan/D3D12/
   Metal-via-Vulkan); the Mac and low-end PCs run Compatibility (OpenGL), and a screen-space ray-march pass
   costs a full-screen effect on exactly the machines that are already short of frame time (the player's
@@ -474,39 +545,196 @@ Left: 5f, a rebuild (1.0.1), then the player's play test.
 - 2026-12-11 — Chunks 16 × 128 × 16, sea level 46; terrain uses FastNoiseLite (worlds from the web version
   are not compatible; an importer may come later).
 
-## Resume here
-**2026-12-15, local session on the Mac (stopped for the usage limit):** Godot 4.3 is now in /Applications;
-export templates are not installed yet; the play test hasn't been done. 1.0.1 crashed soon after creating a
-world (worker threads raced on the read-only const Array WorldGen.FLORA): fixed in "Fix the 1.0.1 crash",
-170 tests pass, the 5-minute soak of the fix was not confirmed. Next: soak, then a 1.0.2 build (needs the
-templates) for the play test. Running Godot from Claude Code's sandbox on the Mac needs
-`HOME=<scratch dir>` (else it crashes writing user:// logs, and tests would write into the player's saves).
+## Stage 12 — Refresh (2026-12-17, the player: "add or improve anything ... like a revamp or a refresh",
+## inspired by big modpacks, without copying them)
+Ideas taken from modded play in general (a quest book that guides progression, portable storage, ore
+processing that rewards building machines, small quality-of-life gear), all with original names, art and
+rules. One helper agent works beside the main session (the player asked for a partner; there is no tool
+called "Claude Duet", so a helper agent in its own git worktree stands in for it).
+- [x] **12a Field Journal** (helper): a quest book on J. Chapters from first wood to both bosses; tasks
+      (gather, craft, kill, visit a dimension, place, trick), rewards claimed in the book; saved per world;
+      data in assets/data/quests.json; toasts on completion. Tests.
+- [x] **12b Gun models** (main): more parts, cylinders and rounded shapes, material shading (metal, polymer,
+      wood), moving magazine and slide; same colours on OpenGL and Vulkan.
+- [x] **12c Mob models** (main): more detail per creature (snouts, ears, tails, claws), skeletons hold a
+      bow, better idle and walk motion.
+- [x] **12d Satchels**: a craftable pack (27 slots, a bigger iron one) opened from the hand; contents saved
+      in the item.
+- [x] **12e Ore mill**: a hand-cranked mill (later fuelled) that grinds raw ore into 2 dust, smelted into
+      ingots: twice the metal for building one machine.
+- [x] **12f** Smaller QoL done instead of new gear: the journal's "N quests complete" toast when an old world
+      finishes several at once, J on the controls card, the scattergun's extended tube and a foregrip that
+      rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
+## Resume here
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
-Branch claude/intelligent-cerf-3qrdlj (2026-12-15). 5a–5d and 5f are done; 1.0.1 is built and on the player's
-Mac (dist/ is gitignored: a new session rebuilds with tools/godot_export.sh; 168 tests pass). 1.0.1 fixed
-the 1.0.0 play-test findings: chunks past the render distance are no longer drawn, far terrain is cut by an
-exact per-chunk mask (no dots), the SSAO switch is greyed out on OpenGL. The player's Mac starts the game
-(the 0.3.1 launch fix is confirmed) and ran the built-in benchmark (Performance notes: Low ~58 fps, Medium
-26–29, High 14–15).
+**Two lines of work (since Dec 24, 2026):**
+- **1.1.0** is this branch (claude/intelligent-cerf-3qrdlj). Its candidate is playtest build 5, source dcfe22b. Only fixes from
+  the player's play test go in; the release needs the player's own OK. The team chat (DUET-CHAT.txt) stays here too.
+- **What comes after** is claude/duet-next (the player OK'd the branch): the v2 player and the quality pass
+  (docs/design/ROADMAP-AFTER-1.1.md, stage 1). Fixes made here are merged into it, never the other way round before 1.1.0 is out.
 
-Now: the player's 10-minute play test of 1.0.1 (F3 on, F2 screenshots, which land in
-~/Library/Application Support/Voxelcraft/screenshots/ on the Mac; the log is in its logs/ folder). The
-player may run this part in a local Claude Code session on their Mac and then come back to the cloud one.
-After the play test:
-1. Fix whatever it finds; a 5-minute soak (tools/soak.sh) still has to run for 1.0.1; then tick 5e,
-   remove the "PLEASE CHECK IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt, and
-   announce 100% only when the Definition of done is met.
-2. Then Stage 6 (graphics tiers) → 7 → 8 → 9 → 10 → 11, in the player's order. First items for 6b on the
-   reference machine: Medium needs 4–8 ms (cheaper shadows on Medium, the player's suggestion); Low needs
-   ~0.6 ms to hold 60.
+**Render thread (2026-12-17, a second session the player set up in Claude Duet):** it works on Stage 7 renderer
+items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts of world/world.gd, the terrain
+shaders and far_terrain.gd's mask, and pushes to this branch. Its first two commits were not run (no Godot in
+that session): run the full suite first; see 7d below.
+
+**Newest (2026-12-22, evening):** the player's 1.0.10 notes are in and round one is fixed (CHANGELOG 1.1.0, "Fixed from
+the 1.0.10 play test"); the big one was BarrowManager/Traps/PlaytestCapture never being freed with their world
+(tests/test_zz_world_leftovers.gd: anything _start_world adds must be in _close_world's list). **1.1.0 PLAYTEST** build
+from 4b06d32 sent for Windows and Mac (379 tests; the packed data booted here, neither app was started on a real machine).
+The player said go on the **Mire Warden**, and it's all in: the Tide (world/tide.gd), the Drowned Hollow (world/hollows.gd, gen 3),
+the fight's frame (world/hollow_manager.gd), every move and John's body (entities/warden.gd, lure.gd), and the rewards: Warden's
+Lantern and Mireplate (player/water_gear.gd), the marsh turning to meadow and the map hint after the Thornback
+(world/progression.gd), three journal steps. Tested live in tests/test_zz_hollow_live.gd. **New worlds are "gen": 3.** The fifth **1.1.0 PLAYTEST** build
+(Voxelcraft-1.1.0-playtest5-*.zip, Dec 23) has all of it: the Warden, the "Applying graphics…" card, clear pools after a win, the journal's
+boss chain, and a Thornback that climbs steps, swims and rests when you hide. A new Survival world named "boss test" with seed 2 starts with
+gear, a working Bramble Horn and a map pin 70 blocks from the Hollow (playtest builds only). It also has two
+boss fixes (the Effigy only wakes the Tyrant in plain sight; the Wyrm's spoils never fall into the void) and the Tyrant's 4-block slam. Waiting on the player's play test and Mike's
+speed test on the player's Mac; then cheaper shadows for the Mac; then the 1.1.0 release with the player's OK (docs/release/NOTES-1.1.0.md).
+After 1.1.0: follow docs/design/ROADMAP-AFTER-1.1.md stage by stage (the player's order, Dec 23, no deadline): the quality pass (art, moves,
+sound) first, then Mossling burrow trips and named rivals, faster loading, polish, plan check, benchmark, his play test. The v2 player model (bending elbows and knees) has the player's yes: it is
+complete on claude/duet-player-v2 (9a7cc62, John's and Alex's halves; 423 tests passed) and waits for Mike's old/new sheets.
+The player's word (Dec 23): it stays OUT of 1.1.0 and is merged only after that release.
+Open: 30 fps with Medium's look on the 2019 Mac. He does NOT want Low's look or dynamic resolution. Mike measured
+1.1.0 there: 25-26 fps; Vivid costs nothing, shadows cost 9 ms of 40 (31 fps without). `--bench` now takes the shadows apart and splits
+CPU from physics (debug/bench.gd KNOBS): wait for that run before changing anything. Also open: physics ticks of 20-25 ms there that nothing we time explains (F3 has a "deferred" line now). The
+5 s freeze was macOS's Fn panel. Tests: tools/run_tests.sh <godot> (3 parts, under 3 minutes).
+
+**GitHub releases (the player's rules, through John, 2026-12-22):** attach the real Windows and Mac release zips (never the playtest ones);
+tag vX.Y.Z; title "Voxelcraft X.Y.Z"; a full release, not Pre-release; a few lines on what's new. No screenshots or playtest
+guide. 1.0.9 and 1.0.10 are skipped: the next one is the build the player signs off. Publishing or editing a release still
+needs their own OK in Alex's session.
+
+**Earlier (2026-12-22):** the weekly limit reset; **1.0.10** play-test build made from 655e18f (326 tests) and sent to
+the player for Windows and Mac. The Windows .exe was not started here (Wine is broken in the container; its packed
+data was). Waiting on their play test; GitHub releases only with their own OK. On this branch since, for **1.1.0**
+(CHANGELOG has the list; full suite 361 passed): the death echo and Second Wind, the first boss-chain step, third
+person, the inventory's live 3D you (ui/player_preview.gd; MobModel.armor_mesh and PlayerView.item_in_hand /
+gun_in_hand / gun_carried are shared with the body and the echo), the Thornback with Thornhide and the Bramble Hedge,
+and map pins (Waypoints.SHAPES, NavIcons.pin, Navigation.guess_shape). Next: Mike's final Thornback run, John's Mire
+Warden, the player's 1.0.10 notes (two machines: a 2019 MacBook Pro and a GTX 960M PC). Bigger plans (C++
+module, v2 models, extra High/Ultra effects, the team's idea lists) wait for one combined plan the player agrees to.
+
+**Direction (2026-12-19, from the player):** fun over performance from 1.0.10 on (perf only where clearly
+broken). Feature queue, one at a time, each done well: (a) dungeons worth exploring (multi-room, loot by depth,
+spot-able traps, a mini-boss, a surface sign plus villager rumours to find them; John writes the design note,
+Alex builds, Mike's fun pass checks the 6 points in DUET-CHAT); (b) a tameable companion; then candidates: Hearth
+comfort (a better base gives a "well rested" morning), discoveries (maps that fill in, named landmarks with
+journal entries), meteor shower event, light seasons, weather with gameplay. 1.0.9 GitHub release not created
+(blocked on Alex's side; the player got the Windows zip directly).
+
+**Latest (2026-12-19, later, cloud session):** Barrows M1 is in (world gen 2: new worlds only; floors 1-2, room
+types, guards once per room, shrine; tests/test_barrows.gd with GOLDEN2). The player's 1.0.9 play test (via John,
+from screenshots): stutter while moving, 120-200 fps dropping to ~20. Fixed so far for 1.0.10: autosave map PNGs
+and F2 screenshots on workers (autosave 65 -> 5 ms); John's load-order sort once per render distance; one-chunk
+crossings visit only band offsets near the edge circles (world.band_offsets, test_zz_crossing_band); far terrain
+plans per 2x2 chunk cell, mask pass spread over frames. Headless rd 24 fly-in (tests/measure_flyin.gd): worst
+frame 35 -> 14 ms, crossing 8.6 -> 2.0 ms. GPU-side costs (D3D12 uploads, pipeline compiles) still unmeasured:
+the playtest log now records the slowest frame and its systems. Since then: Barrows M2 traps, Mike's parked guards,
+reflex sight and muzzle flash, John's dusk sky (with Mike's Forward+ colour fix) and M4 rumours, and **Barrows M3**:
+floor 3 (antechamber, 17x17 arena, vault in Barrow Seal, block 84, loot 8), the Barrow Knight (entities/knight.gd:
+cleave, shield rush into stone = 2 s stun, archers at half health; shield takes 25% from the front, stunned 160%),
+BarrowManager runs the fight (door seals, resets past 30 blocks or on death, win crumbles the seal, saved as
+"knights"), the Journal's "Below" chapter (kind "barrow": halls, crypts, vault) and rumours listed there.
+Tests: test_barrows (floor 3 rules, vault blocks, GOLDEN2), test_zz_knight_live, test_journal.test_below_chapter.
+Then: John's **Mossling C1** merged (entities/mossling.gd, test_mossling; tools/export_characters.js gives the
+same characters.json as export_atlas.js); the map draws a **search circle** per rumour (Navigation.rumour_rings,
+map_screen ring_at / _rumour_ring, hover shows the words); **naming box** ui/pet_name_screen.gd on befriend
+("mossling_befriended" {mob}) and on sneak + empty hand ("pet_rename"). Full suite 312 passed after the merge.
+Later the same evening: Mossling C2 (fights, downed-not-dead), C3 (bond levels, fetch, pouch, daily finds, trap
+growls), portals and Mike's tweaks merged; crouch + empty hand opens the Mossling card (name, bond, Pouch button);
+Knight fixes from Mike's fun pass (rush 7-16 blocks with a clear line only, brakes at walls, only pillars stun,
+steers round a pillar; re-run by Mike: fixed and fair); Mossling catch-up speed. Full suite 323 passed before the
+Knight fixes; knight_live and mossling (22) pass after.
+**Stopped 2026-12-19 23:00 UTC on USAGE STOP (weekly limit 94%, resets Monday Dec 21, 9 PM CT = Tue 03:00 UTC).**
+Resume after John posts USAGE RESET: run the full suite, then the 1.0.10 PLAYTEST build (Windows, with
+PLAYTEST-GUIDE.txt) once the player says yes; the 1.0.9 GitHub release only with the player's own OK in this
+session; Mike's live Mossling runs (fights, downed/morning, fetching, the card).
+
+**Newest (2026-12-19, cloud session):** built **1.0.9** (dist/Voxelcraft-1.0.9-*.zip; export: full suite 249 passed, shaders on xvfb OpenGL 2 passed): 8b texture filtering,
+8a/8c anti-aliasing and sharpen, 8d colour looks, shadow edges and water quality (9b start: Classic / Reflective /
+Mirror; Mirror = screen-space, Forward+ only), 8e particles and battery saver; all off or unchanged by default.
+Full suite 248 (after fixing test_texture_filter for water_common.gdshaderinc). Mike's water and 8e QA passed (OpenGL
+and lavapipe; test_zz_qa_particles_world). Waiting on the player's play test. Open notes: Mirror on OpenGL needs depth * 2 - 1 in view_depth
+(water_ssr compiles there but isn't enabled); Mirror reads close to Reflective at standing height (the lever is
+the strength in hit areas); OpenGL at sunset, west-facing grass/dirt sides glow strong red-orange (lite path,
+per-vertex sun, no shadows) - not a 1.0.9 blocker. Presets don't touch any 1.0.9 setting. For 1.0.10: preset follows values (test_preset_match), low-sun softening with
+shadows off (d387293), OpenGL shadowed-sun pass fix (db096e5). Still open: on OpenGL, High shadows don't cover
+west faces at a grazing sun (Forward+ does); try directional_shadow_max_distance up and shadow_normal_bias 0. Known, older: with shadows off the lite shaders skip OmniLights, so the muzzle
+flash and bolt light no terrain on Low; Low nights are brighter than Medium on both renderers. Fixed for 1.0.10 by
+c27dbef (exact gles3 conversions in sun_pass_light): OpenGL Medium within ~3 of Forward+ at noon, dusk and night.
+
+**Newest (2026-12-17, night, cloud session):** built **1.0.8** (dist/Voxelcraft-1.0.8-*.zip, full suite 221
+passed): 7h (finish_generation 14x faster; GOLDEN hash 2023427491 in test_finish_gen guards byte-identical
+generation) and 7i (mesher 30-35% faster, 2.3-2.5x on 4 cores; MESH GOLDEN 918964478 in test_mesh_golden),
+plus Mike's 7e mob shadow range. Next: John on 8b texture filtering (claude/duet-render or a new branch;
+default stays Crisp = today's look; Alex adds the settings rows and takes before/after screenshots), Mike on
+the mob AI profile (done: no AI change needed). Since then, merged for 1.0.9: 8b texture filtering and
+8a/8c sharpening and anti-aliasing (all off by default; rows in the Graphics tab). Known harmless:
+"Global uniform 'opengl_srgb' does not exist" during headless --import of sky.gdshader (importer order;
+the game and tests are fine). Still owed by the player: play tests of 1.0.5 to 1.0.8.
+
+**Latest (2026-12-17, evening, cloud session; the team of three, see HANDOFF "Team"):** built **1.0.7**
+(dist/Voxelcraft-1.0.7-windows.zip and -mac.zip; full suite 211 passed). It has John's far-chunk batching (on),
+shader warm-up, cheaper solid-terrain shader, water/ice seam fix and underwater fog; the third-person aim pose;
+the satchel dupe, reload carry-over and free-rounds fixes; Mike's journal fix and his live-world QA tests.
+7c was built and reviewed, then shelved (see 7c). Next: John on 7h (faster world generation), Mike on 7e (mob and particle LOD). The held-slab
+report was checked: no bug (tests/test_qa_slab_item.gd).
+Still owed by the player: play tests of 1.0.5 to 1.0.7.
+
+**Earlier (2026-12-17, cloud session):** Stage 12, the refresh, is done and built as **1.0.6**
+(dist/Voxelcraft-1.0.6-windows.zip and -mac.zip, full suite 195 passed). It includes the Field Journal (a
+helper agent's work, merged), satchels, the ore mill, new gun and mob models, and the fixes from the QA pass.
+New art comes from legacy-web/game/js (10_textures.js, 12_models.js) through tools/export_atlas.js. Re-exporting
+is byte-identical for unchanged tiles; `node tools/export_atlas.js characters` re-exports only the mob skins.
+Godot data JSON (blocks, items, recipes, smelting) is edited by hand. Do NOT run tools/export_for_godot.js:
+it would overwrite later Godot-side edits.
+Waiting on: the player's play test of 1.0.6 (also still owed for 1.0.5). The minor QA items listed above
+are still open.
+
+**Earlier (2026-12-16, later, cloud session; the player said "stop here for now and continue later"):** the player
+asked for a test of every feature, block and action, better gun and mob models, and more realistic sounds.
+Done and committed: real recordings for every synthesized effect (tools/build_godot_sounds.py; packs cached in
+the cloud scratchpad only, so re-running it needs them downloaded again), mob hurt/death voices, bow draw
+sound, and the fixes from three QA agents (see the two commits after 1.0.5). Last commit's work was tested with
+a subset (core, items, weapons, dims: 39 pass); RUN THE FULL SUITE FIRST when resuming.
+Still to do, in order:
+1. Wire `world.void_below = true` for the Skyreach (world/dimensions.gd _use_dim) so the void kills (QA: an
+   invisible floor at y 0); the flag exists in world.gd but nothing sets it yet.
+2. Remaining QA findings: Create-world panel overflows at GUI 125/150% (ui/ui_root.gd _build_create: wrap in a
+   ScrollContainer); controller pictures dark in Settings → Controls (ui/theme.gd icon_normal_color INK →
+   white for icon buttons); F3 debug panel overlaps the compass; toasts don't wrap; seed " 42" ≠ "42"; every
+   rain is a thunderstorm; Escape in the map's rename field closes the map; skateboard drawn in the hand while
+   riding; no-ammo toast spam; boss damage ignores difficulty; underwater looks different on OpenGL vs Vulkan;
+   cobblestone held/dropped model looks holey (check the item material); third-person aim pose for guns/bow;
+   skeletons hold no bow; first-person bow draw barely moves; mobs look dull by day (mob.gdshader glow_light).
+3. Gun models (entities/gun_model.gd + assets/data/gun_models.json: more parts, materials, and the
+   OpenGL/Vulkan colour fix in flat_material) and mob models (legacy-web/game/js/12_models.js + re-export
+   characters only with tools/export_atlas.js).
+4. Build 1.0.6 with CHANGELOG / WHATS-IN, send it; the player's play test is still needed for 100%.
+QA reports (scripts, logs, screenshots) are in the cloud scratchpad's qa/ folder, gone after this session.
+
+State (2026-12-16, cloud session, after the player asked for Windows and the Mac to look the same and for the
+game to be finished): branch claude/intelligent-cerf-3qrdlj; 177 tests pass; 1.0.5 built (dist/, sent to the
+player). `main` on GitHub was fast-forwarded to this branch once, at the player's request (591a5ab); it is not
+kept in step automatically.
+- 1.0.4 was built but never benchmarked or play-tested (the Mac detached); 1.0.5 replaces it.
+- 1.0.5 = 1.0.4 + OpenGL lighting made identical to Vulkan/DirectX (Decisions log 2026-12-16), the Windows
+  OpenGL launcher and DPI fix, greedy meshing (7b, cloud-verified), 6d.
+- Stage 5 is not closed only because of the play test: after it, fix what it finds, remove the "PLEASE CHECK
+  IN YOUR PLAY TEST" section from platform/godot/WHATS-IN-THIS-BUILD.txt, tick 5e, rebuild, and announce 100%.
+
+Next:
+1. The player's play test of 1.0.5 (Mac; Windows too if they have a PC), with the benchmark first, from
+   Terminal: `<app>/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7` (Mac idle).
+2. 6b: if Medium is still under 30 fps high up, render distance 8 → 7 on Medium (measured −10 ms); keep Low at
+   60. Then 6a's 2×-per-step check and 6d, close Stage 6, then 7 → 8 → 9 → 10 → 11.
+3. From the 1.0.2 play test, for later stages: "too pixelly" → anti-aliasing and FSR upscaling in 8a/8c;
+   "improve the design overall" → Stages 9–10 (ask the player what bothers them most first).
 Still unasked: "Metal (via Vulkan)" vs OpenGL frame rate on the Mac; DirectX 12 on Windows; a controller.
-Running the game on the player's Mac from a cloud session: Claude Code's sandbox there kills GUI apps and
-blocks `open` and `screencapture`, so the player starts it from Terminal:
-`/Users/belix0877/Downloads/Voxelcraft-1.0.1-mac/Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,high`
-(output is buffered until exit; results also in user://bench.txt).
 
 Tools (a new session must download them again; see the tools/godot_export.sh header):
 - Godot 4.3 binary + export templates in the session scratchpad. Tests, from godot/:

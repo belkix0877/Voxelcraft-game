@@ -15,6 +15,10 @@ extends Node
 const CHECK_SECONDS := 0.25
 
 var main: Node
+const NOT_ROOF := [Blocks.LOG, Blocks.LEAVES, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, Blocks.PINE_LOG, Blocks.PINE_LEAVES,
+	Blocks.BLOOM_LEAVES, Blocks.ICE]
+const NEAR := 4                    # blocks around you that decide a new pin's shape
+
 var waypoints: Waypoints
 var map: WorldMap
 var _check_t := 0.0
@@ -77,6 +81,18 @@ func spawn_marker() -> Dictionary:
 	var bed: bool = main.world != null and main.world.get_block(floori(sp.x), floori(sp.y) - 1, floori(sp.z)) == Blocks.BED
 	return {"pos": sp, "bed": bed}
 
+## the Barrow rumours villagers told you, as search circles on the map (Overworld only):
+## [{centre: Vector2 (x, z), r: float (blocks), text}]. The Barrow is somewhere inside, not at the middle.
+func rumour_rings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if dim() != Dims.OVER or main == null or main.journal == null:
+		return out
+	for k in main.journal.rumours:
+		var r: Dictionary = main.journal.rumours[k]
+		out.append({"centre": Vector2(int(r.get("hx", 0)), int(r.get("hz", 0))), "r": float(r.get("hr", 50)),
+			"text": String(r.get("text", ""))})
+	return out
+
 ## everything to draw in this dimension: [{kind: "waypoint"/"death"/"spawn", name, color, pos: Vector3, id}]
 ## (pos is the middle of the block, at its feet). Hidden waypoints are left out unless `all`.
 func markers(all := false) -> Array[Dictionary]:
@@ -92,7 +108,7 @@ func markers(all := false) -> Array[Dictionary]:
 		out.append({"kind": "death", "name": "Death point", "color": Waypoints.DEATH_COLOR, "pos": Vector3(dp.x + 0.5, dp.y, dp.z + 0.5), "id": -1})
 	for w in (waypoints.in_dim(d) if all else waypoints.shown_in(d)):
 		var wp: Vector3i = w.pos
-		out.append({"kind": "waypoint", "name": String(w.name), "color": w.color, "pos": Vector3(wp.x + 0.5, wp.y, wp.z + 0.5),
+		out.append({"kind": "waypoint", "name": String(w.name), "color": w.color, "shape": String(w.shape), "pos": Vector3(wp.x + 0.5, wp.y, wp.z + 0.5),
 			"id": int(w.id), "shown": bool(w.shown)})
 	return out
 
@@ -100,9 +116,36 @@ func markers(all := false) -> Array[Dictionary]:
 ## a waypoint at your feet (the "waypoint" key, or "Add here" on the map screen)
 func add_here(wp_name := "") -> Dictionary:
 	var p := player_pos()
-	var w := waypoints.add(Vector3i(floori(p.x), floori(p.y), floori(p.z)), dim(), wp_name)
+	var at := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	var w := waypoints.add(at, dim(), wp_name, null, guess_shape(main.world if main != null else null, at, dim()))
 	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
 	return w
+
+## the shape a pin dropped here starts with: a portal, bed or chest close by, or a pickaxe when you're underground
+static func guess_shape(world: VoxelWorld, at: Vector3i, d: String) -> String:
+	if world == null or not world.is_ready_at(at.x, at.z):
+		return "gem"
+	var near := {}
+	for dy in range(-1, 4):
+		for dz in range(-NEAR, NEAR + 1):
+			for dx in range(-NEAR, NEAR + 1):
+				var id := world.get_block(at.x + dx, at.y + dy, at.z + dz)
+				if id != Blocks.AIR:
+					near[id] = true
+	if near.has(Dims.EMBER_PORTAL) or near.has(Dims.SKY_PORTAL):
+		return "portal"
+	if near.has(Blocks.BED):
+		return "house"
+	if near.has(Blocks.CHEST):
+		return "chest"
+	if d == Dims.OVER:
+		# rock or earth overhead, not just a tree, the sea or its ice
+		var c := world.get_chunk(at.x >> 4, at.z >> 4)
+		for y in range(at.y + 6, c.surface_y(at.x & 15, at.z & 15) + 1):
+			var id := c.get_block(at.x & 15, y, at.z & 15)
+			if Blocks.solid[id] == 1 and not NOT_ROOF.has(id):
+				return "pick"
+	return "gem"
 
 func add_at(x: int, z: int, wp_name := "") -> Dictionary:
 	var y := floori(player_pos().y)
@@ -160,6 +203,11 @@ func _on_teleport(d: Dictionary) -> void:
 	if not creative() or not d.has("pos"):
 		return
 	var p: Vector3 = d.pos
+	# a spot whose chunk isn't loaded yet: go by the generated ground there, or you could land inside it
+	var x := floori(p.x)
+	var z := floori(p.z)
+	if main.world != null and not main.world.is_ready_at(x, z) and main.world.gen != null and main.world.gen.has_method("surface_height"):
+		p.y = maxf(p.y, float(main.world.gen.surface_height(x, z)) + 1.0)
 	main.player.flying = true
 	main.player.spawn_at(Vector3(p.x, maxf(p.y, 1.0) + 0.5, p.z))
 

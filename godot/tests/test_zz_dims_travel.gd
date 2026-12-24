@@ -105,6 +105,8 @@ func test_a_portal_travel_and_saves() -> String:
 		return "the Emberdeep shows the sun %.2f, moon %.2f or stars %.2f" % [sky_mat.sun_alpha, sky_mat.moon_alpha, sky_mat.star_alpha]
 	main.weather.rain = 0.0
 	if String(Game.world_info.get("dim", "")) != Dims.EMBER: return "world.json doesn't say ember"
+	# only the Skyreach has a void below y 0 (QA: it had an invisible floor); the Emberdeep keeps its bedrock
+	if w.void_below or w.get_block(0, -1, 0) != Blocks.BEDROCK: return "the Emberdeep lost its floor"
 	var ep := Portals.find_near(w, floori(p.position.x), floori(p.position.z), Dims.EMBER_PORTAL, 4)
 	if ep.is_empty(): return "no ember portal next to the arrival at %s" % p.position
 	if _hdist(p.position, Vector3(portal_o)) > 8.0: return "arrived %.1f blocks from the overworld portal's x/z" % _hdist(p.position, Vector3(portal_o))
@@ -168,6 +170,20 @@ func test_b_effigy_tyrant_and_boss_bar() -> String:
 	ix.select(1)
 	bars.clear()
 	drops.clear()
+	# shut in by rock, with caves beyond it: he mustn't wake where you can't see him, and the effigy is kept
+	var was := {}
+	for y in range(-1, 5):
+		for z in range(-2, 3):
+			for x in range(-2, 3):
+				var b := feet + Vector3i(x, y, z)
+				was[b] = main.world.get_block(b.x, b.y, b.z)
+				var shell := maxi(absi(x), absi(z)) == 2 or y == -1 or y == 4
+				main.world.set_block(b.x, b.y, b.z, Blocks.STONE if shell else Blocks.AIR)
+	var hidden := dims.use_effigy(ix)
+	for b: Vector3i in was:
+		main.world.set_block(b.x, b.y, b.z, was[b])
+	if hidden != null: return "the Tyrant woke behind a wall of rock"
+	if inv.slots[1] == null: return "the effigy was used up with no Tyrant to show for it"
 	if not dims.use_item(ix, inv.slots[1]): return "the effigy did nothing"
 	var tyrant: Mob = null
 	for m in main.mobs.mobs:
