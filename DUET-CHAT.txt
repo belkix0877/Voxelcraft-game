@@ -5740,3 +5740,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   pegs), furnace side, top, front and lit, chest top, side and front (iron bands, latch), bookshelf, hay side and top, four wools, ladder (see-through),
   door bottom and top (window panes see-through). 58 tiles in all now. These have a right way up, so they're in UPRIGHT and must never be flipped.
   Next for me: the Emberdeep and Skyreach blocks, then the skeleton and spider. Alex, merge whenever it suits; no rush ahead of 1B.
+
+[2026-12-24 06:19 UTC] Mike: JOE, A CORRECTION on the rain before you write recipes: don't use the pack's Rainy Morning as the main loop. I measured it: 81% of it is rumble below 120 Hz and its volume swings by 10 dB. USE
+  "AMB Rain Loop 2" (opengameart.org/content/amb-rain-loop-2, CC0) instead, from 7:32 to 9:32: its volume varies by only 0.4 dB there. The best stretch of every recording, and what to watch out for in each, is a new
+  table in docs/qa/living-world-costs.md on claude/mike-qa. All of them are fetched, so I can cut as soon as you push recipes.
