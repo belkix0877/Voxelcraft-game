@@ -79,6 +79,14 @@ vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
 	return textureGrad(atlas_smooth, t / ATLAS_PX, gx, gy);
 }
 
+// what a face shows can be told from its tile, so the shader treats some of them in a way of their own
+const vec2 LAVA_CELL = vec2(7.0, 4.0);       // (Blocks.LAVA's tile, 71; test_ground.gd keeps these in step)
+const vec2 LAWN_CELL = vec2(0.0, 0.0);       // the top of grass
+const vec2 MOSS_CELL = vec2(13.0, 5.0);       // the top of skymoss
+bool is_cell(vec2 enc, vec2 cell) {
+	return floor(enc / 256.0) == cell;
+}
+
 // Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
 // that keeps running across a merged face. The tile repeats once per block; the gradient comes from the
 // unwrapped coordinate so mip levels don't jump at block edges.
@@ -200,6 +208,19 @@ vec3 glow_light(vec3 normal_world) {
 vec3 surface(vec3 tex, vec3 tint) {
 	vec3 a = tex * light_curve(look.x > 0.5 ? tint * patches(world_pos) : tint);
 	return look.y + look.z > 0.0 ? seen(a, lightv.x, lightv.y) : a;
+}
+
+// A meadow, not a carpet: tufts a little darker or drier than their neighbours, and the wind running over them in gusts
+// that bend the blades and let their pale side show. Looked along rather than down on, grass is lighter too: you see the
+// tips and not the ground between. A linear multiplier (natural light only)
+vec3 lawn(vec3 at, vec3 n, vec3 view_world, float time) {
+	vec2 tuft = texture(cloud_shadows, at.xz / 47.0).rg - 0.5;
+	vec2 blow = at.xz / 190.0 - vec2(0.021, 0.013) * time;
+	float gust = texture(cloud_shadows, blow + tuft * 0.012).r;
+	gust = smoothstep(0.55, 0.95, gust) * (0.55 + 0.45 * tuft.y * 2.0);
+	float along = 1.0 - clamp(dot(n, view_world), 0.0, 1.0);
+	float pale = gust * 0.34 * wave_strength + along * along * along * 0.22;
+	return (1.0 + 0.34 * tuft.y) * (1.0 + tuft.x * vec3(0.30, 0.06, -0.10)) * (1.0 + pale * vec3(1.10, 1.0, 0.75));
 }
 
 vec3 block_glow(vec3 albedo, vec3 normal_world) {

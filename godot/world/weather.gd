@@ -55,7 +55,7 @@ func apply_settings() -> void:
 static func flat_clouds() -> bool:
 	return bool(Settings.get_value("clouds")) and not NaturalLight.on()
 
-const RAIN_AMOUNT := 520
+const RAIN_AMOUNT := 700
 const SNOW_AMOUNT := 240
 
 func _particles(snow: bool) -> CPUParticles3D:
@@ -72,11 +72,11 @@ func _particles(snow: bool) -> CPUParticles3D:
 	p.gravity = Vector3(0, -0.5, 0) if snow else Vector3.ZERO
 	p.particle_flag_align_y = not snow
 	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.025, 0.55)
+	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.013, 0.75)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.7, 0.78, 0.95, 0.45)
+	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.74, 0.81, 0.95, 0.30)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
 	if not snow:      # a drop right in front of your eyes would be a thick bar

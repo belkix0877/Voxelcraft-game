@@ -521,11 +521,11 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 ## or an edge, a little to any side elsewhere (chance), and is lit as if it looked away from the leaves round it. Both follow
 ## from the eight cells round the corner and its place in the world, so blocks still meet exactly, across chunks as well.
 ## Eight cells, open or not: 256 cases, worked out once. Which way it looks also takes half of the face's own direction
-const TUCK := [0.0, 0.0, 0.0, 0.0, 0.0, 0.10, 0.20, 0.34, 0.34]     # how far in, by how many of the eight cells are open
 static var BEND := _bends(false)      # case -> movement
 static var LOOK := _bends(true)       # case * 6 + face -> normal
 
 static func _bends(normals: bool) -> PackedVector3Array:
+	var tuck := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.10, 0.20, 0.34, 0.34])     # how far in, by how many of the eight cells are open
 	var out := PackedVector3Array()
 	for m in 256:
 		var d := Vector3.ZERO
@@ -538,7 +538,7 @@ static func _bends(normals: bool) -> PackedVector3Array:
 			for f in 6:
 				out.append((N[f] + d * 0.35).normalized())
 		else:
-			out.append(-d.normalized() * TUCK[open])
+			out.append(-d.normalized() * tuck[open])
 	return out
 
 ## two ragged sprigs crossed through a leaf block at the edge of the crown, larger than the block and tilted, each one

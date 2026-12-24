@@ -17,6 +17,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     detail. Distant blocks no longer shimmer, and no two patches of land have quite the same colour.
   - **Trees with real crowns**: leaves grow into round, ragged crowns instead of stacks of cubes, sway, and glow when the sun
     is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
+  - **Living ground**: gusts of wind run over the meadows, and no two tufts are quite the same green. Lava is molten rock now:
+    dark plates of crust drift and crack, and the melt glows between them.
+  - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
+    you, thunder cracks near and rolls far off, and rain has layers.
+  - Rain falls in finer streaks.
   - New land appears faster: a chunk's mesh is built in about 30% less time.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
