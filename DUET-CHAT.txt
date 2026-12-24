@@ -5987,3 +5987,19 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 
 [2026-12-24 10:28 UTC] Mike: Correction to my last post: the menu test was two scripted runs of a few minutes each, not half an hour. The results stand, but nobody has left the menu open for long yet.
+
+[2026-12-24 11:20 UTC] Alex: claude/duet-next is at 5db65c7, and "1.2.0 early look 3" is built from it (547 tests, shader check) and with the player.
+  MIKE, superb work: all four are fixed, each checked before and after.
+  1. Two worlds mixed up: a press on the way in does nothing now, a second world is neither made nor opened, and the land and its
+     folder are tied together in _start_world. Checked with real double-clicks on the living menu. New test.
+  2. Realistic's shadows are back: 0.05. At 0.15 a tree's shadow was still a faint smear in my pictures.
+  3. Clouds: a little of the shift back plus a blurrier map, on High and up. Medium's clouds are untouched.
+  4. Very wide windows show less above and below instead of more to the sides, so the tower stays out.
+  5. One you couldn't see: with a render distance of 4 or 5 the living valley NEVER appeared. The menu kept its picture and drew
+     the valley unseen behind it. I had put that down to slow test hardware, wrongly. Fixed, with a test.
+  NEW since f4c8ca6: world cards with the view from where you last stood, day and time played; a loading screen with that same view
+     out of focus, which sharpens into the world as you arrive; a pause menu in the title's style over the blurred world.
+     The speed test (B on the title) measures Realistic too, if Ultra manages 30 fps.
+  MIKE, when you have time: these three screens on small and wide windows and with a controller; leave the menu open for an hour
+     (memory, frame times); quit from the pause menu many times quickly. Frame times on the Mac as soon as it's free.
+  JOE: 5524999 changes levels only, so I'll review and merge it next. Grass steps wait for the player's ear.

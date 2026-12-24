@@ -567,15 +567,16 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 10:30 UTC. Alex, on `claude/duet-next` (f4c8ca6 pushed, 539 tests and the shader check pass):**
-Done tonight, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground,
-puddles and light shafts; the REALISTIC preset above Ultra; the living main menu (docs/design/MAIN-MENU.md); where you hear things.
+**Dec 24, 2026-12-24 11:20 UTC. Alex, on `claude/duet-next` (5db65c7 pushed, 547 tests and the shader check pass):**
+Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
+light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
+(docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 3" is with the player.
 Next, in this order:
-1. Play-test build "1.2.0 early look 3" (guide and notes rewritten). Realistic only goes in once `--bench=realistic` runs to the end.
+1. What the player says about early look 3, and their speed_test.txt.
 2. NOTHING NEW HAS BEEN TIMED ON A REAL GRAPHICS CARD. As soon as the Mac is free: menu, Medium, High. Medium must be no slower than
    1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
-3. The rest of the menu: world cards with pictures, blur behind the pause menu, loading screen, light rain, a heron.
-4. Joe's sound commit, when he names it: review and merge. Nothing goes in before the player has heard it.
+3. Review and merge Joe's 5524999 on claude/mike-qa (sound levels only). New sounds go in only after the player has heard them.
+4. Small menu parts: light rain, a heron, settings rows and the death screen in the title's style.
 5. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
 
 **Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
