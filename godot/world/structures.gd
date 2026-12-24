@@ -91,7 +91,8 @@ const STYLES := {
 	"sand": {"wall": SANDSTONE, "post": SANDSTONE, "floor": SANDSTONE, "roof": SANDSTONE, "slab": SANDSTONE_SLAB, "base": SANDSTONE, "glass": GLASS, "flat": true},
 }
 
-var _gen: WeakRef                    # (held weakly: the two refer to each other, and Godot would never free either)
+var _gen: WeakRef                    # (held weakly: the two refer to each other, and Godot would never free either.
+                                      # So keep the WorldGen, not only its structures: they don't work without it)
 var gen: WorldGen:
 	get: return _gen.get_ref()
 var _s := 0
