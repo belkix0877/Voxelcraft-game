@@ -27,12 +27,16 @@ func _initialize() -> void:
 	game = root.get_node("Game"); st = root.get_node("Settings"); ev = root.get_node("Events"); st.hold_saves = true
 	st.apply_preset("medium"); st.set_value("render_distance", 4); st.set_value("far_terrain", "off"); st.set_value("controls_hint", false)
 	main = load("res://main.tscn").instantiate(); root.add_child(main); await process_frame; RenderingServer.render_loop_enabled = false
-	await start()
+	await start(OS.get_environment("SEED") if OS.get_environment("SEED") != "" else "4242")
 	match OS.get_environment("PART"):
-		"village": await settle(Vector3(142.5, 52, -102.5)); await days(Vector3i(p.position), 24, "villager")
+		"village": await village()
 		"pen": await pen()
 		"ivy": await ivy()
 	print("DONE"); quit()
+func village() -> void:
+	var at := OS.get_environment("AT").split(","); var x := int(at[0]) + 20; var z := int(at[1]); var up := Vector3(x + 0.5, 105, z + 0.5)
+	p.spawn_at(up); await upto(func() -> bool: p.position = up; p.vel = Vector3.ZERO; return main.world.meshed_around(up, 3).x >= 49, 40)
+	p.spawn_at(Vector3(x + 0.5, top(x, z) + 1.05, z + 0.5)); await settle(p.position); await days(Vector3i(x, floori(p.position.y), z), 40, "villager")
 func survey(c: Vector3i, r: int) -> Dictionary:
 	var n := {"grass": 0, "path": 0}; var where := {}
 	for z in range(c.z - r, c.z + r + 1):
@@ -43,7 +47,7 @@ func survey(c: Vector3i, r: int) -> Dictionary:
 	n.where = where; return n
 var seenr := {}
 func days(c: Vector3i, r: int, kind: String) -> void:
-	Engine.physics_ticks_per_second = 60
+	Engine.physics_ticks_per_second = 30
 	var first := survey(c, r); var walked := {}; var was := {}; var t0 := Time.get_ticks_msec(); var d0: int = main.day; main.time_of_day = 0.26
 	print(kind, " ", main.mobs.mobs.filter(func(m): return m.type == kind).size(), " | day 0: grass ", first.grass, " path ", first.path)
 	var seen: int = main.day; var frames := 0; var begin := today()
@@ -85,7 +89,7 @@ func days(c: Vector3i, r: int, kind: String) -> void:
 func plan(c: Vector3i, r: int, old: Dictionary) -> String:
 	var s := ""
 	for z in range(c.z - r, c.z + r + 1):
-		for x in range(c.x - r - 24, c.x + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
 			var id: int = main.world.get_block(x, top(x, z), z)
 			s += ("=" if old.has(Vector2i(x, z)) or absi(x - c.x) > r else "#") if id == PATH else ("." if id == G else ("," if id == 48 else " "))
 		s += "\n"

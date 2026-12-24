@@ -15,10 +15,10 @@ index eec2a00..8050f4c 100644
  	var d := wrapf(target_yaw - yaw, -PI, PI)
 diff --git a/godot/entities/rounds.gd b/godot/entities/rounds.gd
 new file mode 100644
-index 0000000..3543045
+index 0000000..8452474
 --- /dev/null
 +++ b/godot/entities/rounds.gd
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,208 @@
 +class_name Rounds
 +extends RefCounted
 +## A villager's daily rounds: from their own door to where they're expected (a farmer to the field, the others to the
@@ -28,6 +28,7 @@ index 0000000..3543045
 +
 +const PAUSE := Vector2(30, 70)           # seconds between one round and the next
 +const DAYLIGHT := 0.35
++const NO_WAY := 200.0                    # and before looking again when there was none
 +const LOOKS := 40                        # places looked at in one go while finding the way
 +const FAR := 1600                        # and in all: beyond that there's no way
 +
@@ -40,6 +41,7 @@ index 0000000..3543045
 +var _at := 0
 +var _left := 0.0                         # seconds to give up in
 +var _way: Way
++var _no_field := false                   # a farmer who can't get to one calls on a neighbour
 +
 +func _init() -> void:
 +	wait = randf_range(10.0, PAUSE.y)
@@ -70,6 +72,12 @@ index 0000000..3543045
 +		var found := _way.found
 +		_way = null
 +		if found.is_empty():                 # no way there (or something was built across it)
++			if leg == FIND:
++				_no_field = not _no_field
++				line = []
++				leave()
++				wait = NO_WAY
++				return false
 +			line = []
 +			leave()
 +			return false
@@ -139,9 +147,9 @@ index 0000000..3543045
 +			if int(r.vi) == v.vi: mine = p
 +			else: doors.append(p)
 +	if mine == null: return []
-+	if v.prof == "farmer":
++	if v.prof == "farmer" and not _no_field:
 +		var field = v._find_spot(w, Vector3(mine) + Vector3(0.5, 0, 0.5))
-+		if field != null: return [mine, Vector3i(field.floor()), 1]
++		if field != null: return [mine, Vector3i(field.floor()), 2]      # (its spot can lie in the second row)
 +	doors.sort_custom(func(a, b): return Vector3(a - mine).length_squared() < Vector3(b - mine).length_squared())
 +	return [mine, doors[0], 0] if not doors.is_empty() else []
 +
@@ -308,10 +316,10 @@ index c4d78e6..c6c617c 100644
  	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:
 diff --git a/godot/tests/test_rounds.gd b/godot/tests/test_rounds.gd
 new file mode 100644
-index 0000000..5cadddb
+index 0000000..4f4a6fc
 --- /dev/null
 +++ b/godot/tests/test_rounds.gd
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,104 @@
 +extends RefCounted
 +## The villagers' daily rounds: the way they find goes round walls, water and the crops, keeps to the paths there are,
 +## is the same every time, and they walk it from door to place and home again.
@@ -367,6 +375,16 @@ index 0000000..5cadddb
 +	w.put(20, 2, 1, Blocks.STONE)
 +	if not _way(w, Vector3i(20, 1, 0), Vector3i(20, 3, 1)).is_empty(): return "climbs a wall"
 +	return ""
++
++## a farmer's spot in the second row of a field is reached from beside the field
++func test_the_way_to_a_field() -> String:
++	var w := Land.new()
++	for z in range(-3, 4):
++		for x in range(8, 15): w.put(x, 0, z, Blocks.FARMLAND)
++	var way := _way(w, Vector3i(0, 1, 0), Vector3i(9, 1, 0), 2)
++	if way.is_empty(): return "no way to the field"
++	if way[-1].x != 7: return "ends at %s, not beside it" % way[-1]
++	return "" if _walkable(w, way) else "walks over the crops"
 +
 +func test_the_way_keeps_to_paths() -> String:
 +	var w := Land.new()
