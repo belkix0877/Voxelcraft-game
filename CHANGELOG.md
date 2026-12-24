@@ -19,6 +19,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
   - **Living ground**: gusts of wind run over the meadows, and no two tufts are quite the same green. Lava is molten rock now:
     dark plates of crust drift and crack, and the melt glows between them.
+  - **Meadow grass** (High and Ultra, or Settings > Meadow grass): blades of grass on the ground round you that lean in the
+    gusts and part where you and the animals walk.
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.
   - Rain falls in finer streaks.

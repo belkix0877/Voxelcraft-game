@@ -351,6 +351,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "glow", "Glow")
 	_check(p, "fog", "Fog")
 	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
+	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
+		"Blades of grass on the ground round you that bend in the wind and under your feet. For stronger graphics")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),

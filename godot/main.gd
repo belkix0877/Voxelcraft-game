@@ -38,6 +38,7 @@ var traps: Traps = null              # pressure plates, dart walls and crumbling
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
+var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
@@ -119,6 +120,10 @@ func _start_world(info: Dictionary) -> void:
 	add_child(far)
 	far.setup(world)
 	far.set_mode(String(Settings.get_value("far_terrain")))
+	meadow = Meadow.new()
+	add_child(meadow)
+	meadow.setup(world)
+	meadow.set_mode(String(Settings.get_value("meadow")))
 	player = Player.new()
 	player.world = world
 	player.creative = info.get("mode", "survival") == "creative"
@@ -269,7 +274,7 @@ func _close_world() -> void:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
-	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -460,6 +465,8 @@ func _process(dt: float) -> void:
 		t = Perf.start()
 		far.update(player.position, dims == null or dims.dim == Dims.OVER)
 		Perf.add("far", t)
+	if meadow != null and player != null:
+		meadow.update(player.eye_position(), player, mobs.mobs if mobs != null else [])
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
@@ -802,6 +809,9 @@ func _apply_setting(key: String) -> void:
 			if weather: weather.apply_settings()   # chips and mob effects read it as they spawn
 		"brightness":
 			if world: world.set_brightness(float(v))
+		"meadow":
+			if meadow != null:
+				meadow.set_mode(String(Settings.get_value("meadow")))
 		"clouds":
 			if weather: weather.apply_settings()
 		"texture_filter":

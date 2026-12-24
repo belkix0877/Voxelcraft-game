@@ -46,6 +46,7 @@ var lite := false                  # shadows off: solid and cut-out terrain use 
 ## shaders too: on OpenGL a shadowed sun draws every lit object a second time, so the full shaders are kept for
 ## the shadowed ring only (-1: every chunk uses the full shaders)
 var lite_beyond := -1
+const MEADOW := 6                  # _materials index of the blades of grass (world/meadow.gd)
 const FAR_LITE := 4                # _materials index of the far (lite) terrain material; FAR_LITE + 1 cut-outs
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
@@ -92,6 +93,10 @@ func _ready() -> void:
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
+	var blades := ShaderMaterial.new()
+	blades.shader = load("res://world/meadow.gdshader")
+	blades.set_shader_parameter("atlas", atlas)
+	_materials.append(blades)
 	if lite:
 		lite = false
 		set_lite(true)

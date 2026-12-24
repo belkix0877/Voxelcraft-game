@@ -146,6 +146,7 @@ uniform vec3 sun_color = vec3(0.0);
 varying vec3 sun_term;
 #endif
 
+#ifndef OWN_VERTEX
 void vertex() {
 	lightv = UV2;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -179,6 +180,8 @@ void vertex() {
 #endif
 }
 
+#endif
+
 // how much of the sky this point sees, as a light multiplier (1 outdoors, 0 deep underground)
 float sky_exposure() {
 	return pow(clamp(lightv.x, 0.0, 1.0), 1.6);
@@ -210,14 +213,18 @@ vec3 surface(vec3 tex, vec3 tint) {
 	return look.y + look.z > 0.0 ? seen(a, lightv.x, lightv.y) : a;
 }
 
+// the wind crossing the land in gusts, 0 .. 1 here and now. tuft: see lawn()
+float gust_at(vec2 at, vec2 tuft, float time) {
+	float g = textureLod(cloud_shadows, at / 190.0 - vec2(0.021, 0.013) * time + tuft * 0.012, 0.0).r;
+	return smoothstep(0.55, 0.95, g) * (0.55 + 0.9 * tuft.y);
+}
+
 // A meadow, not a carpet: tufts a little darker or drier than their neighbours, and the wind running over them in gusts
 // that bend the blades and let their pale side show. Looked along rather than down on, grass is lighter too: you see the
 // tips and not the ground between. A linear multiplier (natural light only)
 vec3 lawn(vec3 at, vec3 n, vec3 view_world, float time) {
-	vec2 tuft = texture(cloud_shadows, at.xz / 47.0).rg - 0.5;
-	vec2 blow = at.xz / 190.0 - vec2(0.021, 0.013) * time;
-	float gust = texture(cloud_shadows, blow + tuft * 0.012).r;
-	gust = smoothstep(0.55, 0.95, gust) * (0.55 + 0.45 * tuft.y * 2.0);
+	vec2 tuft = textureLod(cloud_shadows, at.xz / 47.0, 0.0).rg - 0.5;
+	float gust = gust_at(at.xz, tuft, time);
 	float along = 1.0 - clamp(dot(n, view_world), 0.0, 1.0);
 	float pale = gust * 0.34 * wave_strength + along * along * along * 0.22;
 	return (1.0 + 0.34 * tuft.y) * (1.0 + tuft.x * vec3(0.30, 0.06, -0.10)) * (1.0 + pale * vec3(1.10, 1.0, 0.75));

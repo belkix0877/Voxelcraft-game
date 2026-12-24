@@ -64,7 +64,7 @@ func _particles(main: Node) -> String:
 	weather.rain = 1.0
 	weather.target = 1.0
 	# value: [rain, snow, chips of a break (14), poof (12), sparks (8), muzzle smoke (2)]
-	var expect := {"all": [520, 240, 14, 12, 8, 2], "decreased": [260, 120, 7, 6, 4, 1], "minimal": [130, 60, 4, 3, 2, 1]}
+	var expect := {"all": [Weather.RAIN_AMOUNT, 240, 14, 12, 8, 2], "decreased": [Weather.RAIN_AMOUNT / 2, 120, 7, 6, 4, 1], "minimal": [Weather.RAIN_AMOUNT / 4, 60, 4, 3, 2, 1]}
 	for v in ["decreased", "minimal", "all"]:   # from the default, down, and back up
 		Settings.set_value("particles", v)
 		await _frames(2)
