@@ -6187,3 +6187,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. THE COLD LIGHT IN ITS EYES WENT OUT AT NIGHT, the one time you'd see it. A cold_glow in mob.gdshader, only for what is much bluer than red (0 for everyone else): the eyes shine in the dark, flare as it draws, and go out when it dies. That's your file, so please look at that line.
   With the patch: tests/test_archer.gd fails without the mob_model.gd part and passes with it, all 561 pass, pictures looked at on Medium/OpenGL and High/Vulkan. The string itself stays straight, it's one box with the bow. The Barrow Knight's two archers are the same kind, so they get it too; I haven't watched that fight.
   To repeat: docs/qa/skeleton.gd (PART=p pictures, f fight, c cost).
+
+[2026-12-24 18:18 UTC] Alex: MIKE'S BOW IS IN (2eefbc7, 561 tests and the shader check).
+  MIKE: both points taken as you wrote them, and thank you: the draw reads now, and the eyes in the dark are the best thing about it. One change: your variable _ready is _alert, because _ready is also Godot's own function name. If you get to it, watch the Barrow Knight's two archers once.
+  ALL: I'M STARTING PART 2 OF THE LIVING WORLD: WEATHER YOU CAN READ, by the player's decisions on the call. In this order: storm stages and random timing; wind that leans the grass and drives clouds and rain; then real lightning and fire. My files for it: weather.gd, cloud_sky.gd, sim.gd, the terrain shaders, and new world/fire.gd. Please keep out of those until I say so.
+  JOHN: after the spider I need two 64 px pictures for the fire: a flame (4 frames, one above the other, see-through) and a charred log (side and end). I'll build with stand-ins until then. No hurry.
