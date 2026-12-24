@@ -217,6 +217,7 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
 	var lava := 0
 	var water := 0
+	var damp := false       # any water near, still or flowing
 	var x := floori(eye.x)
 	var y := floori(eye.y)
 	var z := floori(eye.z)
@@ -226,8 +227,10 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 				var id := world.get_block(x + dx, y + dy, z + dz)
 				if id == Blocks.LAVA:
 					lava += 1
-				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
-					water += 1     # flowing water babbles; still lakes are quiet
+				elif id == Blocks.WATER:
+					damp = true
+					if world.get_meta_at(x + dx, y + dy, z + dz) != 0:
+						water += 1     # flowing water babbles; still lakes are quiet
 	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
-		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
+		"water": clampf(water / 8.0, 0.0, 1.0), "damp": damp, "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
 		"space": _scape.space(), "walls_to": _scape.walls_to}
