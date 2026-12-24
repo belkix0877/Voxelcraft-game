@@ -54,28 +54,12 @@ the same as 1.0.8 until you pick something.
 - Particles (All, Decreased, Minimal) for weaker graphics, mostly in rain; Battery saver caps the game
   at 30 FPS (15 in the background) while the world, sound and music carry on.
 
-WHAT TO CHECK IN THIS PLAY TEST
-- Before changing anything: does the game look exactly like 1.0.8?
-- Try Texture filtering Balanced and Smooth: do far blocks shimmer less, and do near blocks stay sharp
-  enough for you?
-- Anti-aliasing MSAA 4x: are block and leaf edges smoother, and what does it do to your FPS?
-- Try each Colour look: is any of them too strong?
-- Water Reflective (and Mirror on Windows), at a lake around sunset: does it look good from different
-  heights?
-- Particles Minimal in rain: is it still clearly raining? Battery saver: switch to another window
-  and back; does the game carry on smoothly?
-
 NEW IN 1.0.8 (faster loading)
 -----------------------------
 - New land appears much sooner: chunk meshes build 30-35% faster and use all your processor's cores
   (about half the time for 100 chunks on 4 cores).
 - Finishing each newly generated chunk is 14 times faster. Worlds generate exactly as before.
 - Creatures far away cast no shadow past your shadow distance, so far crowds cost less to draw.
-
-WHAT TO CHECK IN THIS PLAY TEST
-- Create a new world and fly fast in one direction: does the land fill in faster than in 1.0.7?
-- Open an old world: does it look the same, with no seams where old and new land meet?
-- At dusk, look at creatures near and far: do near ones still cast shadows?
 
 NEW IN 1.0.7 (the team build)
 -----------------------------
@@ -88,11 +72,6 @@ NEW IN 1.0.7 (the team build)
 - Fixes: copying a satchel's contents, a reload carrying over to another gun, free rounds from an
   extended magazine; the journal counts items in satchels.
 
-WHAT TO CHECK IN THIS PLAY TEST
-- Fly or walk far with a long view: is the far land smooth, and is the FPS better than 1.0.6?
-- Freeze a pond (or find ice over water): any bright lines at the edges? Swim under it.
-- Press the camera key (F5) and aim a gun and a bow: does the character look right?
-
 NEW IN 1.0.6 (the refresh)
 --------------------------
 - Field Journal (J): 42 quests in six chapters, from your first log to both bosses. Claim rewards in
@@ -103,14 +82,6 @@ NEW IN 1.0.6 (the refresh)
 - Real recorded sounds for creatures, bows, chests, furnaces and eating; eating takes a moment.
 - Many fixes from a full test pass: smoother step-ups, armor tiers, the bedroll respawn, furnaces while
   away, shots through grass, opening doors and chests with a gun in hand, and more.
-
-WHAT TO CHECK IN THIS PLAY TEST
-- Press J: does the journal read well and do quests tick off as you play?
-- Craft a satchel (7 leather and 1 string on a crafting table), fill it, save, quit and reload: is
-  everything still inside?
-- Build an ore mill (2 sticks and 1 iron over 3 cobblestone over 3 planks). Hold iron ore and right-click
-  it. Does the dust smelt into ingots?
-- Look at the guns (aim, reload, attachments) and the creatures up close. Anything look off?
 
 NEW IN 1.0.5
 ------------
@@ -224,23 +195,3 @@ KNOWN LIMITS
 - Arrows, fireballs and orbs still in flight, and water that was still flowing, aren't saved: they stop
   where they were when the world is closed.
 - Far terrain is drawn in the Overworld only.
-
-PLEASE CHECK IN YOUR PLAY TEST
-------------------------------
-- Dusk, night, a cave with torches: on the Mac they should now be about as bright as on a Windows PC
-  (noticeably brighter than 1.0.4). Too bright, or just right?
-- Grass, leaves and the far hills by day: same colours as before, or do they look washed out?
-- On Windows: does it start (DirectX 12 by default)? On a PC that can't, does "Start with OpenGL" work?
-- First, the benchmark (about 5 minutes, Mac otherwise idle), from Terminal:
-  .../Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7
-- Which preset did a fresh install pick? (Settings -> Graphics; it should be Low on a 2019 Intel Mac.)
-- Rain and breaking wood: are they quiet enough now (or too quiet)?
-- Swim to a bank whose top is level with the water and climb out holding forward and jump.
-- Recipe book: lay out logs -> planks, take a result, shift-click the result.
-- The horizon from a hilltop: no dotted patches or grey blocks where the near world meets the far land.
-- The frame rate from high up after flying around, on Low and Medium (F3 shows it).
-- On a Mac: Settings -> Graphics -> Graphics API -> "Metal (via Vulkan)" is tried first and only kept if
-  it works. Is it faster than OpenGL on your Mac?
-- A controller, if you have one: the button prompts, aiming and menus.
-- Anything that looks wrong, feels slow, or doesn't do what you expected. Screenshots (F2) help: they're
-  saved in the screenshots folder next to your worlds.

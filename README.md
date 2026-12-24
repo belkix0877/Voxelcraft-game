@@ -35,8 +35,11 @@ other dimensions and their bosses, settings for slower computers, and what to do
 - **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
-- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; two bosses, the Cinder Tyrant
-  and the Void Wyrm.
+- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers, and the Mossling, a shy burrower you
+  can befriend.
+- **Five bosses**, each leading to the next: the Barrow Knight, the Thornback, the Mire Warden, the Cinder Tyrant and
+  the Void Wyrm. When a fight kills you, your own echo rises with your gear: beat it to get everything back.
+- **Places to find:** Barrows with traps, guards and a vault, and the Drowned Hollow under its marsh.
 - **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
 - **Weapons and toys:** the bow, guns with attachments, a skateboard with tricks.
 - **Finding your way:** compass, minimap, a full map of everywhere you've been, waypoints and your last death point.

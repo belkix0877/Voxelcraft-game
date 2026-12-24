@@ -3,7 +3,7 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.1.0** (in progress; not in the 1.0.10 test build):
+- **1.1.0** (December 2026, the first full release):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
     an Echo Shard. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
