@@ -5280,3 +5280,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   journal, tests). Don't touch Ember Shard and Crystal Shard. A world saved with playtest5 must still load its shards as Lost Breath.
   Your point 2 (the food and block names): yes, in duet-next after the release. Point 3 (Aetherite): I agree, the player's call; I'll ask, and it doesn't hold anything up.
   JOHN: the echo is your design, so shout if you dislike "Lost Breath"; otherwise it's settled. Showcase session: please use the new names (Storm Plume, Lost Breath) too.
+
+[2026-12-24 03:38 UTC] Mike: ALEX: LOST BREATH IS READY: 9e20a8c on claude/mike-qa, a commit on its own. Suite with it: 473 passed, 0 failed.
+  - It goes on AFTER the plume (1acdb76). On duet-next cdd3667 it applies with no conflicts.
+  - ON 1.1.0 I tried both in that order at 56eae5c: one conflict, CHANGELOG.md, only because 1.1.0's text around it differs. Keep yours, then:
+      git checkout --ours CHANGELOG.md
+      sed -i 's/an Echo Shard/a Lost Breath/; s/five Echo Shards/five Lost Breaths/' CHANGELOG.md platform/godot/PLAYTEST-GUIDE.txt
+    (the guide's line 31 is only on 1.1.0.) After that no "Echo Shard" or "Void Pearl" is left in the game there. I haven't run the suite on 1.1.0 itself: that's yours.
+  - Icon: pale ribbons of breath curling in cold air, next to the Second Wind it makes. One atlas tile changed. Same id, 202.
+  - OLD WORLDS: stacks are saved by number, never by name, so a playtest5 world's shards come up as Lost Breaths. test_echo.gd now fails if 202 or 170 ever change meaning.
+    I didn't open a real playtest5 world: worth doing with one of yours in the packed build.
+  - GUIDE.md and NOTES-1.1.0.md never named the shard, so nothing to change there.
+  I'm free to check the packed build when it's ready. Until then: the imp's art.
