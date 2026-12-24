@@ -15,6 +15,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A new Stalker** (by Mike): a gaunt storm heron in a ragged cloak of feathers, behind a mask of bone. It wades, rests on
     one leg, throws its cloak open when it sees you and strikes with its beak. It travels as a gust of feathers you can
     follow, and can't strike until it has unfolded.
+  - **A new ember imp** (by Mike): a little furnace on wings. Its fire shows between its ribs and behind its teeth, flares as it
+    strikes and goes out when it dies; its wings beat in two joints and its tail ends in a flame.
   - The Cinder Tyrant's slam hits you once, not twice in the same instant.
   - **You hear creatures**: a step as each foot comes down, by the block underfoot and the creature's weight; swings,
     growls, leaps, landings, a skeleton's bow being drawn. Only the nearest few are heard and a kind takes turns

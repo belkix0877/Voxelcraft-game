@@ -20,6 +20,7 @@ const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
 const FarmMoves := preload("res://entities/farm_moves.gd")
 const StalkerMoves := preload("res://entities/stalker_moves.gd")
+const ImpMoves := preload("res://entities/imp_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -43,6 +44,7 @@ var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 var _heron: StalkerMoves               # the same for the stalker
+var _imp: ImpMoves                     # and for the ember imp
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -212,6 +214,8 @@ func _init(name: String, hw := 0.3) -> void:
 		_farm = FarmMoves.new(name, parts)
 	if name == "stalker":
 		_heron = StalkerMoves.new(parts)
+	if name == "imp" and source_model(name) == "imp_v2":
+		_imp = ImpMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -513,7 +517,7 @@ func animate(m, dt: float) -> void:
 	# strikes for the creatures that had none (the spider's bite, the imp's claws, the slime's lunge): each reads
 	# attack_anim, set to 1 at the blow and falling to 0, so the pose peaks halfway through
 	var strike := sin(clampf(float(m.attack_anim), 0.0, 1.0) * PI) if dead <= 0.0 else 0.0
-	if kind == "imp":
+	if kind == "imp" and _imp == null:
 		basis = basis * Basis(Vector3.RIGHT, strike * 0.35)   # it leans into the swipe
 	if kind == "slime":
 		var on_ground: bool = m.on_ground
@@ -542,6 +546,10 @@ func animate(m, dt: float) -> void:
 	if _farm != null:
 		_farm.update(self, m, dt)
 		lift = 0.0                   # its hooves are kept on the ground there
+	if _imp != null:
+		_imp.update(self, m, dt)
+		lift = 0.0
+		_param(&"self_glow", _imp.fire, 0.02)
 	if _heron != null:
 		_heron.update(self, m, dt)
 		lift = 0.0
@@ -568,7 +576,9 @@ func animate(m, dt: float) -> void:
 		_farm.pose(skel, sheared)
 	if _heron != null:
 		_heron.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null else 0):
+	if _imp != null:
+		_imp.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot

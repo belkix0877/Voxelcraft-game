@@ -57,7 +57,7 @@ func update(mm, m, dt: float) -> void:
 	sink = sink * sink * (3.0 - 2.0 * sink)
 	var alive := 1.0 - sink
 	var gust: float = m.gust if "gust" in m else 0.0
-	var hunting: bool = m.chasing and dead <= 0.0
+	var hunting: bool = m.get("chasing") == true and dead <= 0.0
 	if hunting and not _was_hunting:
 		_flare_t = 1.0
 	_was_hunting = hunting

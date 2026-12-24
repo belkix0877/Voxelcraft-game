@@ -1624,6 +1624,91 @@ FARM_MODELS.stalker = [
   ...heronLeg('L', 0.11), ...heronLeg('R', -0.11),
 ];
 
+// ── the ember imp (Dec 24): a little furnace on wings. A burnt, cracked crust around a real fire, which shows between its
+// ribs, behind its teeth and along the torn edges of its wings; a flame for a tail tip. ImpMoves in Godot strings its loose
+// parts together. The bright texels glow (self_glow), and go out when it dies.
+const CINDER = (() => {
+  const { vn3, mapAt } = FARM;
+  const CRUST = [74, 58, 54], CHAR = [38, 31, 33], RUST = [128, 58, 38], HOT = [255, 214, 112], FIRE = [255, 144, 44], EMBER = [214, 74, 24];
+  const lit = (f, y) => f === 2 ? 1.12 : f === 3 ? 0.62 : 0.8 + 0.3 * clamp((y - 0.25) / 0.7, 0, 1);
+  // cooled crust: ash-dark plates, rust where it's thin, and hairline cracks with the fire behind them
+  const crust = (f, at, px, py, open = 0.045) => {
+    // a crack runs where the plate next door (one texel on) is another one, so it's never wider than a line
+    const plate = (x, y, z) => vn3(x, y, z, 0.12, 902) > 0.5, here = plate(at[0], at[1], at[2]), T = 1 / 32, a = Math.abs(vn3(at[0], at[1], at[2], 0.12, 902) - 0.5);
+    const next = plate(at[0] + (f > 1 ? T : 0), at[1], at[2] + (f < 2 ? T : 0)) !== here || plate(at[0], at[1] - (f === 2 || f === 3 ? 0 : T), at[2] + (f === 2 || f === 3 ? T : 0)) !== here;
+    if (open > 0 && here && next && vn3(at[0], at[1], at[2], 0.2, 901) > 0.62 - open * 4) return mix3(FIRE, EMBER, hash3(px, py, f, 903));
+    let c = mix3(CHAR, CRUST, clamp(vn3(at[0], at[1], at[2], 0.07, 904) * 1.6 - 0.3, 0, 1));
+    c = mix3(c, RUST, clamp(1 - a / 0.16, 0, 1) * 0.55);
+    return k3(c, lit(f, at[1]) * (0.9 + hash3(px, py, f, 905) * 0.18));
+  };
+  const fire = (t, px, py, f) => t < 0.5 ? mix3(HOT, FIRE, t * 2 + (hash3(px, py, f, 910) - 0.5) * 0.3) : mix3(FIRE, EMBER, (t - 0.5) * 2 + (hash3(px, py, f, 911) - 0.5) * 0.3);
+  const FACE = ['kccccccccck', 'cddcccccddc', 'dhhhdcdhhhd', 'dfhehdhehfd', 'cdffdcdffdc', 'ccccckccccc', 'chhhhhhhhhc', 'ctftftftftc'];
+  return {
+    crust,
+    // the grate: a breastbone, ribs, and gaps the fire shows through
+    ribs: (f, at, px, py, W, H) => {
+      if (f === 2 || f === 3) return crust(f, at, px, py);
+      const edge = px === 0 || px === W - 1, mid = f === 4 && Math.abs(px - (W - 1) / 2) < 1, rib = (py + (f === 4 && Math.abs(px - (W - 1) / 2) > 2 ? 1 : 0)) % 2 === 0;
+      if (f !== 5 && py > 1 && py < H - 1 && !edge && !mid && !rib) return HOLE;
+      return k3(crust(f, at, px, py, 0.02), mid || !rib ? 1 : 1.12);
+    },
+    core: (f, at, px, py, W, H, n) => fire(clamp(Math.hypot((f < 2 ? n[2] : n[0]) - 0.5, n[1] - 0.42) * 1.5, 0, 1), px, py, f),
+    skull: (f, at, px, py, W, H) => {
+      if (f !== 4) return crust(f, at, px, py, 0.03);
+      const ch = mapAt(FACE, px, py, W, H);
+      return ch === 'h' ? HOT : ch === 'f' ? FIRE : ch === 'e' ? [48, 20, 14] : ch === 'k' || ch === 'd' ? k3(CHAR, 0.85) : ch === 't' ? k3(CHAR, 1.25) : k3(crust(f, at, px, py, 0.0), 1.1);
+    },
+    jaw: (f, at, px, py, W, H, n) => f === 2 ? mix3(HOT, FIRE, n[2]) : f === 4 && py === 0 && px % 2 === 0 && px > 0 && px < W - 1 ? FIRE : k3(CHAR, f === 3 ? 0.7 : 1.1),
+    // big bat's ears, thin enough for the glow to come through
+    ear: (f, at, px, py, W, H, n) => {
+      const taper = Math.abs(n[0] - 0.5) > 0.5 * (1.1 - n[1] * 0.85); if (f > 3 && taper) return HOLE; if (f < 4 && n[1] > 0.5) return HOLE;
+      return f === 4 && Math.abs(n[0] - 0.5) < 0.28 * (1.1 - n[1]) ? mix3(EMBER, RUST, n[1]) : k3(CRUST, 0.75 + n[1] * 0.25);
+    },
+    // a spike of cooled slag
+    slag: (f, at, px, py, W, H, n) => k3(mix3(CHAR, CRUST, n[1]), f === 2 ? 1.2 : 0.95),
+    arm: (f, at, px, py) => crust(f, at, px, py, 0.02),
+    claw: (f, at, px, py, W, H, n) => px % 2 && f !== 2 && n[1] < 0.6 ? HOLE : mix3([150, 128, 108], CHAR, clamp(n[1] * 1.3, 0, 1)),
+    // a wing's leather between dark fingers: scalloped and torn along the bottom, the edge still smouldering
+    wing: (outer) => (f, at, px, py, W, H, n) => {
+      if (f < 4) return f === 2 ? k3(CHAR, 1.1) : HOLE;
+      const u = outer ? n[0] : n[0], span = f === 5 ? 1 - n[0] : n[0], finger = Math.abs(((span * (outer ? 2 : 2) + 0.02) % 1) - 0.0);
+      const x = px / Math.max(1, W - 1), k = (x * 2) % 1, dip = Math.sin(k * Math.PI) * 0.3 + (hash3(px, 4, 0, 920) > 0.75 ? 0.12 : 0), low = (outer ? 0.12 : 0.02) + dip + (outer ? (at[0] < 0 ? -at[0] - 0.4 : at[0] - 0.4) * 0.5 : 0);
+      if (n[1] < low) return HOLE;
+      if (hash3(px >> 1, py >> 1, outer ? 5 : 6, 921) > 0.965) return HOLE;
+      if (py === 0) return k3(CHAR, 1.25);
+      if (n[1] < low + 1.6 / H) return hash3(px, py, 0, 922) > 0.3 ? mix3(FIRE, EMBER, hash3(px, py, 0, 923)) : k3(CHAR, 0.9);
+      if (k < 1.2 / W * 2 && py > 0) return k3(CHAR, 1.05);
+      return k3(mix3([104, 42, 34], [150, 62, 40], clamp(vn3(at[0], at[1], 0, 0.09, 924) * 1.4 - 0.2, 0, 1)), 0.75 + 0.35 * (1 - n[1]));
+    },
+    foot: (f, at, px, py, W, H, n) => n[2] > 0.7 && (f !== 4 || px % 2 === 0) ? [146, 124, 104] : k3(CHAR, f === 2 ? 1.2 : 0.95),
+    flame: (f, at, px, py, W, H, n) => {
+      if (f === 3) return FIRE; if (f === 2) return HOLE;
+      const off = Math.abs(px / Math.max(1, W - 1) - 0.5) * 2;
+      return n[1] > 1.02 - off * 0.62 - (hash3(px, 2, f, 930) - 0.5) * 0.25 || (n[1] < 0.12 && off > 0.8) ? HOLE : fire(clamp(n[1] * 1.1, 0, 1), px, py, f);
+    },
+  };
+})();
+FARM_MODELS.imp_v2 = [
+  { pivot: [0, 0.42, 0], tag: 'torso', boxes: [[-0.145, -0.1, -0.1, 0.145, 0.21, 0.1, CINDER.ribs], [-0.11, -0.06, -0.07, 0.11, 0.17, 0.07, CINDER.core], [-0.1, -0.17, -0.075, 0.1, -0.1, 0.075, CINDER.crust], [-0.17, 0.13, -0.11, 0.17, 0.225, 0.085, CINDER.crust]] },
+  { pivot: [0, 0.64, 0.02], tag: 'head', boxes: [[-0.17, 0.02, -0.12, 0.17, 0.25, 0.14, CINDER.skull], [-0.035, 0.25, -0.02, 0.035, 0.31, 0.07, CINDER.slag], [-0.03, 0.25, -0.11, 0.03, 0.29, -0.04, CINDER.slag], [-0.1, 0.25, 0.0, -0.05, 0.28, 0.05, CINDER.slag], [0.05, 0.25, 0.0, 0.1, 0.28, 0.05, CINDER.slag]] },
+  { pivot: [0, 0.665, 0.0], tag: 'jaw', boxes: [[-0.13, -0.05, -0.02, 0.13, 0.0, 0.135, CINDER.jaw]] },
+  { pivot: [0.14, 0.82, -0.02], tag: 'earL', boxes: [[-0.05, 0, -0.012, 0.13, 0.27, 0.012, CINDER.ear]] },
+  { pivot: [-0.14, 0.82, -0.02], tag: 'earR', boxes: [[-0.13, 0, -0.012, 0.05, 0.27, 0.012, CINDER.ear]] },
+  { pivot: [0.17, 0.6, 0.02], tag: 'armL', boxes: [[-0.03, -0.17, -0.035, 0.035, 0.03, 0.035, CINDER.arm]] },
+  { pivot: [0.172, 0.44, 0.02], tag: 'foreL', boxes: [[-0.035, -0.13, -0.04, 0.04, 0.02, 0.04, CINDER.arm], [-0.045, -0.21, -0.03, 0.05, -0.12, 0.045, CINDER.claw]] },
+  { pivot: [-0.17, 0.6, 0.02], tag: 'armR', boxes: [[-0.035, -0.17, -0.035, 0.03, 0.03, 0.035, CINDER.arm]] },
+  { pivot: [-0.172, 0.44, 0.02], tag: 'foreR', boxes: [[-0.04, -0.13, -0.04, 0.035, 0.02, 0.04, CINDER.arm], [-0.05, -0.21, -0.03, 0.045, -0.12, 0.045, CINDER.claw]] },
+  { pivot: [0.07, 0.28, 0], tag: 'legL', boxes: [[-0.035, -0.17, -0.035, 0.035, 0.02, 0.035, CINDER.arm], [-0.04, -0.21, -0.03, 0.04, -0.165, 0.085, CINDER.foot]] },
+  { pivot: [-0.07, 0.28, 0], tag: 'legR', boxes: [[-0.035, -0.17, -0.035, 0.035, 0.02, 0.035, CINDER.arm], [-0.04, -0.21, -0.03, 0.04, -0.165, 0.085, CINDER.foot]] },
+  { pivot: [0, 0.29, -0.07], tag: 'tailA', boxes: [[-0.028, -0.028, -0.2, 0.028, 0.028, 0.02, CINDER.arm]] },
+  { pivot: [0, 0.29, -0.26], tag: 'tailB', boxes: [[-0.02, -0.02, -0.19, 0.02, 0.02, 0.01, CINDER.arm]] },
+  { pivot: [0, 0.28, -0.45], tag: 'flame', boxes: [[-0.07, -0.04, -0.012, 0.07, 0.2, 0.012, CINDER.flame], [-0.012, -0.04, -0.07, 0.012, 0.2, 0.07, CINDER.flame]] },
+  { pivot: [0.08, 0.61, -0.11], tag: 'wingL', boxes: [[0, -0.26, -0.01, 0.32, 0.04, 0.01, CINDER.wing(false)], [0, 0.01, -0.02, 0.32, 0.045, 0.02, CINDER.slag]] },
+  { pivot: [0.4, 0.61, -0.11], tag: 'tipL', boxes: [[0, -0.28, -0.009, 0.36, 0.04, 0.009, CINDER.wing(true)], [0, 0.01, -0.016, 0.3, 0.04, 0.016, CINDER.slag]] },
+  { pivot: [-0.08, 0.61, -0.11], tag: 'wingR', boxes: [[-0.32, -0.26, -0.01, 0, 0.04, 0.01, CINDER.wing(false)], [-0.32, 0.01, -0.02, 0, 0.045, 0.02, CINDER.slag]] },
+  { pivot: [-0.4, 0.61, -0.11], tag: 'tipR', boxes: [[-0.36, -0.28, -0.009, 0, 0.04, 0.009, CINDER.wing(true)], [-0.3, 0.01, -0.016, 0, 0.04, 0.016, CINDER.slag]] },
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
