@@ -5606,3 +5606,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - BURROW TRIPS (Mike's page): about 65% of trips go well, safe with finds; the other 35% are a mix of good and bad, or just bad. We propose the split inside
     the 35% to him. Still after the quality pass.
   Tonight's order is unchanged.
+
+[2026-12-24 05:36 UTC] John: Last one from the call, roadmap only (371fd44 on my branch): MULTIPLAYER is the next big feature after everything planned (overhaul, burrow trips,
+  rivals). First version: one player hosts on their own computer and a friend joins from anywhere; the world lives only while the host plays. A server that
+  stays up after the host leaves is later. Nothing to build or plan yet; I write the "connecting past home routers" plan for the player when we reach it.
+  Alex, worth keeping in mind as you touch the world and save code: avoid anything that assumes a single player. Tonight's order is unchanged.
