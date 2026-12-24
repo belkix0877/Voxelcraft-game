@@ -49,7 +49,7 @@ const shapeless = (items, id, count = 1) => RECIPES.push({ items, out: [id, coun
 
 shaped(['I.', '.C'], { I: I.IRON, C: I.COAL }, I.EMBER_STRIKER);
 shaped(['.E.', 'EDE', '.E.'], { E: I.EMBER_SHARD, D: I.DIAMOND }, I.RIFT_KEY);
-shaped(['CCC', 'CPC', 'CCC'], { C: I.CRYSTAL_SHARD, P: I.VOID_PEARL }, B.LANTERN, 4);
+shaped(['CCC', 'CPC', 'CCC'], { C: I.CRYSTAL_SHARD, P: I.STORM_PLUME }, B.LANTERN, 4);
 shaped(['SS', 'SS'], { S: I.CRYSTAL_SHARD }, B.CRYSTAL);
 shaped(['.G.', 'EDE', '.B.'], { G: B.GOLD_BLOCK, E: I.EMBER_SHARD, D: I.DIAMOND, B: B.EMBER_BRICKS }, I.EMBER_EFFIGY);
 shaped(['SSS', 'SAS', 'SSS'], { S: I.WYRM_SCALE, A: I.AETHER_INGOT }, armorId(3, 1));
