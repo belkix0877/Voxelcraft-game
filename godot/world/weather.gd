@@ -134,6 +134,8 @@ func _rage(dt: float, sky: float, outside: bool) -> void:
 		var way := Vector3(Breeze.WAY.x, -0.16 if white > dust else -0.05, Breeze.WAY.y).normalized()
 		fall(_drift_fx, k, way)
 		var m := _drift_fx.mesh.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("dark_tint", Color(0.47, 0.52, 0.61) if white > dust else Color(0.76, 0.72, 0.68))
+		m.set_shader_parameter("dark", 0.36)      # (white flakes on a white sky would be a blank card)
 		m.set_shader_parameter("tint", Color(0.96, 0.98, 1.0) if white > dust else Color(0.78, 0.58, 0.38))
 		_drift_fx.global_position = player.eye_position() - way * 9.0 + player.vel * 0.4
 
@@ -307,7 +309,7 @@ func update(dt: float, simulating: bool) -> void:
 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
 	# what falls is seen wherever open land is near, from under a roof too: the drops know what's sheltered
 	if overworld and (rain > 0.02 or storm.target > 0.0 or dust > 0.0 or white > 0.0):
-		cover.update(world, eye)
+		cover.update(world, eye, clampi(roundi(dt * 60.0), 1, 4))
 		for p: CPUParticles3D in [_rain_fx, _snow_fx, _drift_fx]:
 			var m := p.mesh.surface_get_material(0) as ShaderMaterial
 			m.set_shader_parameter("cover", cover.texture)

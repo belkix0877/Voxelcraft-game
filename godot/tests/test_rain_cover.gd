@@ -45,6 +45,16 @@ func test_it_never_rains_in_a_room() -> String:
 	if leafy.top(O.x, O.z) != O.y: return "leaves keep the rain out"
 	return ""
 
+## high on a mountain or flying, where the look upwards would leave the world at the top
+func test_it_works_up_high() -> String:
+	_hut(Blocks.PLANKS)
+	for y in [104, 126, 140]:
+		var c := RainCover.new()
+		c.update(world, Vector3(O.x + 0.5, y, O.z + 0.5), RainCover.N)
+		if c.at.w < 1.0: return "no picture of the roofs from %d up" % y
+		if y == 104 and c.top(O.x, O.z) != O.y + 5: return "from %d up the roof stands at %.0f" % [y, c.top(O.x, O.z) - O.y]
+	return ""
+
 func test_deep_down_there_is_no_weather() -> String:
 	var c := RainCover.new()
 	c.update(world, Vector3(8.5, 20.0, 8.5), RainCover.N)

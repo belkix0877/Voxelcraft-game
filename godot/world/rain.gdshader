@@ -12,9 +12,13 @@ uniform vec3 tint : source_color = vec3(0.74, 0.81, 0.95);
 uniform float light = 1.0;                   // how bright the day is
 uniform sampler2D cover : filter_nearest, hint_default_black;     // the roofs about you (world/rain_cover.gd)
 uniform vec4 cover_at = vec4(0.0);           // its corner (x, z), its size, 1 = there is one
+uniform float dark = 0.0;                     // this share of them is seen against the light, as a real flake is
+uniform vec3 dark_tint : source_color = vec3(0.47, 0.52, 0.61);   // times the tint
 varying float fade;
+varying float shade;
 
 void vertex() {
+	shade = step(fract(UV2.x * 37.0), dark);
 	vec3 mid = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + VERTEX;
 	vec3 to_eye = CAMERA_POSITION_WORLD - mid;
 	float far = length(to_eye);
@@ -36,6 +40,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tint * light;
-	ALPHA = clamp(fade, 0.0, 1.0) * (flake > 0.5 ? 0.9 * smoothstep(1.0, 0.45, length(UV)) : 0.36 * (1.0 - UV.y * UV.y));
+	ALBEDO = tint * light * mix(vec3(1.0), dark_tint, shade);
+	ALPHA = clamp(fade, 0.0, 1.0) * (flake > 0.5 ? 0.9 * smoothstep(1.0, 0.45, length(UV)) : mix(0.36, 0.75, shade) * (1.0 - UV.y * UV.y));
 }

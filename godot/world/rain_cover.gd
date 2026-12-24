@@ -3,10 +3,10 @@ extends RefCounted
 ## What shelters the land about you: how high the topmost roof, ground or water stands in every column near the player, as a
 ## little picture the drops' shader looks into (world/rain.gdshader). So rain, snow and dust fall outside and are seen from
 ## indoors, through any door or window, and never fall in a room. Leaves don't count: they drip.
-## It is redrawn a row at a time, a whole one in under a second.
+## It is redrawn a row at a time (two at 30 frames a second), a whole one in under a second.
 
 const N := 44                            # columns each way
-const ROWS := 1                          # a frame
+const ROWS := 1                          # a frame, at 60 a second
 const UP := 24                           # how far above your eyes a roof is looked for
 const DOWN := 18
 const NEAR := 12                         # blocks: open ground this close is what you'd see through a window
@@ -42,7 +42,7 @@ func _show() -> void:
 func _scan(world: VoxelWorld, row: int) -> void:
 	var z := _corner.y + row
 	var cz := floori(z / 16.0)
-	var from := clampi(floori(_eye.y) + UP, 1, 254)
+	var from := clampi(floori(_eye.y) + UP, 1, Blocks.CH - 1)
 	var to := maxi(floori(_eye.y) - DOWN, 0)
 	var solid := Blocks.solid
 	var wave := Blocks.wave
