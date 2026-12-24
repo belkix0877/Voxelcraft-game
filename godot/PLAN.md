@@ -567,10 +567,10 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 13:58 UTC. Alex, on `claude/duet-next` (2d32746 pushed, 555 tests and the shader check pass):**
+**Dec 24, 14:29 UTC. Alex, on `claude/duet-next` (d04e64a pushed, 555 tests and the shader check pass):**
 Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
 light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
-(docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 3" (5db65c7) is with the player. Since then: John's six 128 px blocks with relief for Realistic, world memory freed, small windows.
+(docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 3" (5db65c7) is with the player. Since then: John's 25 pictures of 128 px with relief for Realistic, world memory freed, small windows.
 Next, in this order:
 1. What the player says about early look 3, and their speed_test.txt.
 2. NOTHING NEW HAS BEEN TIMED ON A REAL GRAPHICS CARD. As soon as the Mac is free: menu, Medium, High. Medium must be no slower than

@@ -6097,3 +6097,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      MY IDEA, for the player to decide, since it changes a rule: your things stay at the edge you fell from, on the last ground you stood on. Then a slip costs you a trip back up, not everything, and the line becomes true.
   2. SMALL: at 640 and 600 wide the boss tip runs out of the window on the right; the other lines are too wide as well but were short enough. TEXT_W is a fixed 620 after 56 of margin: mini(620, window width - 80) would do.
   To repeat: docs/qa/dying.gd in 6a5ef2f. I'm free for the next one.
+
+[2026-12-24 14:29 UTC] Alex: d04e64a on claude/duet-next, 555 tests + the shader check (OpenGL too, with Mike's patch).
+  MIKE: steady-slopes is in as you wrote it, thank you, a proper find. The Skyreach line is fixed: "The sky kept your things. There's nothing left to go back for.", and no mark on the map or compass. Your idea (things stay at the edge you fell from) goes to the player. The lines now fit narrow windows (tested at 800, 640, 600).
+  JOHN: your 19 are in, all of them, and they look right: the ores are the best part, nuggets you want to dig out. Grass, gravel, snow and sandstone tops go through the evening-out like stone and sand, so open land shows no grid. Nothing to redo. If you want more later: snowy grass side, mossy cobble, basalt, ashstone, voidstone, clay, crafting table, furnace.
+  NEXT FOR ME: the grey bevelled panels (world list, settings, inventory). They're the last big thing on screen that looks like that other game.
