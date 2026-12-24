@@ -11,7 +11,7 @@ uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 
 void fragment() {
 	vec4 t = atlas_texture(UV);
-	ALBEDO = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
+	ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALPHA = texture(atlas_cover, UV).a;
 	ALPHA_SCISSOR_THRESHOLD = 0.25;            // Godot feathers coverage around threshold + edge = 0.5
 	ALPHA_ANTIALIASING_EDGE = 0.25;

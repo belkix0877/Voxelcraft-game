@@ -480,7 +480,9 @@ func _update_sky() -> void:
 	Game.daylight = day_k
 	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
-	var dir := Vector3(cos(ang), sin(ang), 0.25).normalized()
+	var natural := NaturalLight.on()
+	var tilt := NaturalLight.tilt()
+	var dir := Vector3(cos(ang), sin(ang), tilt).normalized()
 	if h < 0.0: dir = -dir
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
@@ -495,7 +497,7 @@ func _update_sky() -> void:
 	var e := env.environment
 	var mat := e.sky.sky_material as VoxelSky
 	# the sun, the moon (opposite it) and the stars, which turn with the night and hide behind rain
-	mat.sun_dir = Vector3(cos(ang), sin(ang), 0.25).normalized()
+	mat.sun_dir = Vector3(cos(ang), sin(ang), tilt).normalized()
 	mat.sun_alpha = 1.0 - rain * 0.8
 	# golden low down, pale yellow-white when high (like the sunlight itself)
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
@@ -509,6 +511,13 @@ func _update_sky() -> void:
 	var grey := Color(0.36, 0.39, 0.44) * lerpf(0.15, 1.0, day_k)
 	top = top.lerp(grey * 0.85, rain * 0.75).lerp(Color(0.85, 0.88, 1.0), bolt * 0.6)
 	hor = hor.lerp(grey, rain * 0.7).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
+	var nl := {}
+	if natural:
+		nl = NaturalLight.at(h, rain, moon_k, bolt)
+		sun.light_color = nl.sun
+		sun.light_energy = nl.energy
+		top = nl.top
+		hor = nl.horizon
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
 	# below the horizon the sky matches the horizon, so the far edge of the world fades into it
@@ -519,7 +528,12 @@ func _update_sky() -> void:
 	# terrain's own ambient light (it ignores the engine's): bright blue-white by day, dim blue at night
 	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
 	amb = amb * (1.0 - 0.3 * rain) + Color(0.5, 0.52, 0.6) * bolt * 0.8
+	if natural:
+		amb = nl.shade
 	world.set_ambient(amb)
+	var over := dims == null or dims.dim == Dims.OVER
+	NaturalLight.tell(float(nl.night) if natural and over else 0.0, rain if natural and over else 0.0,
+		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
 	var fog_far := float(world.render_distance * Blocks.CS)
 	var far_reach := far.reach() if far != null else 0.0
@@ -546,7 +560,6 @@ func _update_sky() -> void:
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
 	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)
-	var over := dims == null or dims.dim == Dims.OVER
 	e.fog_sun_scatter = (0.3 * Weather.dusk_glow(h) * (1.0 - 0.8 * rain)) if (over and h >= 0.0 and not (player != null and player.head_in_water)) else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
@@ -565,7 +578,7 @@ func _update_sky() -> void:
 
 # ── settings ──
 func _apply_all_settings() -> void:
-	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness"]:
+	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness", "lighting"]:
 		_apply_setting(k)
 
 ## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
@@ -758,6 +771,8 @@ func _apply_setting(key: String) -> void:
 			_apply_aa()
 		"sharpen":
 			_apply_sharpen()
+		"lighting":
+			if env: NaturalLight.finish(env.environment)
 		"color_look":
 			if sharpen: sharpen.set_look(String(v))
 		"shadow_softness":

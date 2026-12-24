@@ -30,7 +30,8 @@ vec3 light_curve(vec3 l) {
 	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
 }
 
-// light that isn't the sun or moon, as a multiplier for the albedo (before light_curve)
+#include "res://world/natural_light.gdshaderinc"
+
 // Godot 4.3's own OpenGL colour conversions (drivers/gles3/shaders/tonemap_inc.glsl), so the sun pass can
 // work out exactly what the engine will do with its light
 vec3 gl_linear_to_srgb(vec3 c) {
@@ -54,11 +55,13 @@ vec3 sun_pass_light(vec3 d, vec3 glow, vec3 albedo) {
 	vec3 add = gl_linear_to_srgb(albedo * d + e) - gl_linear_to_srgb(e);
 	return gl_srgb_undo(add) / max(albedo, vec3(1e-4));
 }
+// light that isn't the sun or moon, as a multiplier for the albedo (before light_curve)
 vec3 glow_light(vec3 nw) {
 	float facing = 0.62 + 0.38 * nw.y;
 	float sky_exp = pow(clamp(sky_light, 0.0, 1.0), 1.6);
 	float b = clamp(block_light, 0.0, 1.0);
 	vec3 amb = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;   // Vulkan linearises colours set from code
+	if (look.x > 0.5) return open_light(amb, nw) * sky_exp + flame_light(b, 1.0) + floor_light(min_light + brightness * 0.05);
 	return amb * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
 }
 
@@ -71,7 +74,7 @@ void fragment() {
 	vec4 t = texture(skin, UV);
 	if (t.a < 0.5) discard;
 	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
-	vec3 alb = mix(t.rgb, vec3(1.0, 0.22, 0.16), hurt * 0.55);
+	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	ALBEDO = alb;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;

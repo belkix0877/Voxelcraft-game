@@ -175,13 +175,13 @@ func update(dt: float, simulating: bool) -> void:
 		_cloud_mat.set_shader_parameter("offset", Vector2(t * 1.2, 0.0))
 		# at night they're a dark, moonlit blue a little lighter than the sky, and thin enough for the stars
 		var day := Game.daylight
-		var lit := Color(0.045, 0.05, 0.075).lerp(Color(1.0, 1.0, 1.02), day) * lerpf(1.0, 0.62, rain)
+		var lit := Color(0.045, 0.05, 0.075).lerp(Color(1.0, 1.0, 1.02), day) * lerpf(1.0, 0.40 if NaturalLight.on() else 0.62, rain)
 		_cloud_mat.set_shader_parameter("tint", lit)
 		_cloud_mat.set_shader_parameter("opacity", lerpf(lerpf(0.55, 0.9, rain), 0.9, day))
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
 		# lit warm from the sun side at dawn and dusk, like the sky behind them
 		var ang := (Game.time_of_day - 0.25) * TAU
-		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), 0.25))
+		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), NaturalLight.tilt()))
 		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
 		_cloud_mat.set_shader_parameter("warm_col", Color(1.0, 0.58, 0.4))
 	# the soundscape
@@ -194,7 +194,13 @@ func update(dt: float, simulating: bool) -> void:
 func visible_rain() -> float:
 	return rain if overworld else 0.0
 
+var _scape: Soundscape
+
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
+	if _scape == null:
+		_scape = Soundscape.new()
+		_scape.setup(world, player)
+		add_child(_scape)
 	var outdoor := clampf((sky - 6.0) / 9.0, 0.0, 1.0)
 	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
 	var lava := 0
@@ -211,4 +217,5 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 					water += 1     # flowing water babbles; still lakes are quiet
 	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
-		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y}
+		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
+		"space": _scape.space()}

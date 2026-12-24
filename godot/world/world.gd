@@ -84,6 +84,7 @@ func _ready() -> void:
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
+	_materials[2].set_shader_parameter("ripples", load(NaturalLight.RIPPLES))
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
 	for path in LITE_SHADERS:
@@ -245,7 +246,7 @@ func set_swell(w: Vector4) -> void:
 func set_sky_colors(top: Color, horizon: Color) -> void:
 	_sky_top = top
 	_sky_horizon = horizon
-	if water_quality == "classic" or _materials.is_empty():
+	if (water_quality == "classic" and not NaturalLight.on()) or _materials.is_empty():
 		return
 	var m := _materials[2] as ShaderMaterial
 	m.set_shader_parameter("sky_top", top)

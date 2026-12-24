@@ -18,6 +18,11 @@ uniform vec3 horizon : source_color = vec3(0.68, 0.80, 0.95);   // the sky at th
 // does (world/terrain_common.gdshaderinc); without it the far land drew near-black on the Mac.
 global uniform bool opengl_srgb;
 
+vec3 light_curve(vec3 l) {
+	return opengl_srgb ? pow(max(l, vec3(0.0)), vec3(1.0 / 2.2)) : l;
+}
+#include "res://world/natural_light.gdshaderinc"
+
 varying vec3 world_pos;
 varying vec3 light_term;
 varying vec3 world_normal;
@@ -26,8 +31,10 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = NORMAL;
 	// tiles are never rotated: NORMAL is a world direction
+	vec3 sky = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;
 	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color
-		+ (opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient) * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05);
+		+ (look.x > 0.5 ? open_light(sky, NORMAL) + floor_light(0.035 + brightness * 0.05)
+			: sky * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05));
 }
 
 void fragment() {
@@ -41,11 +48,16 @@ void fragment() {
 	if (opengl_srgb) {
 		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
 	}
-	vec3 col = base * (opengl_srgb ? pow(max(light_term, vec3(0.0)), vec3(1.0 / 2.2)) : light_term);
+	vec3 col = seen(base, 1.0, 0.0) * light_curve(light_term);
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
 	if (COLOR.a < 0.5) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		if (look.x > 0.5) {
+			// the natural water's deep colour (water_common.gdshaderinc)
+			col = light_curve(seen_linear(vec3(0.009, 0.054, 0.093), 1.0, 0.0) * light_term);
+			fres = 0.02 + 0.98 * fres * (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) - 0.2;
+		}
 		col = mix(col, horizon, clamp(0.2 + fres, 0.0, 0.9));
 	}
 	ALBEDO = col;

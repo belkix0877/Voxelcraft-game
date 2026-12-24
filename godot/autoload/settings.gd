@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"anisotropy": "off",  # off | 4x | 8x | 16x (8b; for Balanced and Smooth; see set_anisotropy_override)
 	"sharpen": false,  # 8a: sharpen the 3D image while it's drawn below the window's resolution (FSR 1 / sharpen pass)
 	"anti_aliasing": "off",  # 8c: off | msaa2 | msaa4 | fxaa (only what the renderer has: aa_choices)
+	"lighting": "natural",  # natural | classic (1.1.0's light and colours): world/natural_light.gd
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
 	"particles": "all",  # 8e: all | decreased | minimal (rain and snow, block chips, poofs, sparks, smoke)

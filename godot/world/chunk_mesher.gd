@@ -72,6 +72,11 @@ var _fblk := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _ao := [3, 3, 3, 3]
 var _sky := [15.0, 15.0, 15.0, 15.0]
 var _blk := [0.0, 0.0, 0.0, 0.0]
+# how deep each column of liquid is below the layer being meshed (18 x 18: the chunk and a cell round it; -1 = not counted
+# yet), for _depth_at. The layers are walked bottom to top, so one layer's worth is enough
+var _depths := PackedInt32Array()
+var _depths_y := -1
+const DEEP := 10               # deeper than this looks the same
 
 func _init(nine: Array, opts := {}) -> void:
 	chunks = nine
@@ -628,7 +633,40 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 				top = ch[ck]
 			p.append(Vector3(x + c[0], y + top, z + c[2]))
 			uv.append(_face_uv(f, c, r))
+		var at_v := l.cols.size()
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
+		if l == layers[2]:
+			_water_depths(l, at_v, id, x, y, z, f)
+
+## the water's own vertex colours: red how deep it is there (1 = DEEP blocks or more), green how much of the shore the
+## corner touches (0 in open water), so the shader can clear the shallows, darken the deep and foam at the edge.
+## Blue 0 says water: ice shares the layer and keeps its white
+func _water_depths(l: Layer, from: int, id: int, x: int, y: int, z: int, f: int) -> void:
+	for k in 4:
+		var i := (f * 4 + k) * 3
+		var ox := FCF[i]
+		var oz := FCF[i + 2]
+		var deep := 0
+		var dry := 0
+		for dz in 2:
+			for dx in 2:
+				var d := _depth_at(id, x + ox - dx, y, z + oz - dz)
+				deep += d
+				if d == 0: dry += 1
+		l.cols[from + k] = Color(float(deep) / (4.0 * DEEP), dry / 4.0, 0.0, 0.0)
+
+func _depth_at(id: int, x: int, y: int, z: int) -> int:
+	if _depths_y != y:
+		_depths_y = y
+		_depths.resize(18 * 18)
+		_depths.fill(-1)
+	var c := (x + 1) + (z + 1) * 18
+	if _depths[c] < 0:
+		var d := 0
+		while d < DEEP and at(x, y - d, z) == id:
+			d += 1
+		_depths[c] = d
+	return _depths[c]
 
 ## a translucent solid cube (ice): it draws the face it shares with a liquid
 static func _ice_like(nb: int) -> bool:

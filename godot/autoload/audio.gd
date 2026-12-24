@@ -5,8 +5,9 @@ extends Node
 ##
 ## Ambience and music (ported from the web version's updateAmbient / updateMusic): looping wind, cave,
 ## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
-## underwater, daylight, height} from main.gd; birds by day, crickets by night, drips in caves; muffled
-## sound underwater and a cave echo; a quiet piano piece every few minutes. The recordings are cut and levelled
+## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves; muffled
+## sound underwater; an echo that fits the room you're in ("space", from world/soundscape.gd); a quiet piano piece
+## every few minutes. The recordings are cut and levelled
 ## by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music and the few synthesized
 ## sounds left (syn_*) are made by tools/synth_sounds.py.
 
@@ -43,6 +44,7 @@ var _music: AudioStreamPlayer
 var _next_music := 30.0
 var _lowpass: AudioEffectLowPassFilter
 var _reverb: AudioEffectReverb
+const ECHO_AFTER_MS := 150.0    # fixed: moving it while something sounds would warble. Rooms change how loud it is
 
 func _ready() -> void:
 	for bus in ["SFX", "Music", "Ambient"]:
@@ -96,11 +98,28 @@ func _setup_ambience() -> void:
 	_lowpass.cutoff_hz = 20000.0
 	AudioServer.add_bus_effect(sfx, _lowpass)
 	_reverb = AudioEffectReverb.new()
-	_reverb.room_size = 0.6
-	_reverb.damping = 0.4
-	_reverb.wet = 0.04
 	_reverb.dry = 1.0
+	_reverb.predelay_msec = ECHO_AFTER_MS
+	_ease_echo(echo_for({}), 1.0)
 	AudioServer.add_bus_effect(sfx, _reverb)
+
+## the echo of a space (Soundscape.space): a tight slap in a stone tunnel, a long tail in a cavern, close and warm
+## between wooden walls, next to nothing under the open sky (or with no space known: the menu)
+static func echo_for(space: Dictionary) -> Dictionary:
+	var size := float(space.get("size", 0.0))
+	var hard := float(space.get("hard", 0.0))
+	var shut := smoothstep(0.15, 0.75, 1.0 - float(space.get("open", 1.0)))
+	return {
+		"wet": 0.02 + shut * lerpf(0.04, 0.42, hard * hard),
+		"room_size": lerpf(0.0, 0.8, size) * lerpf(0.5, 1.0, hard),
+		"damping": lerpf(0.95, 0.3, hard),               # soft walls swallow the bright part first: warm, not ringing
+		"hipass": lerpf(0.0, 0.12, hard * (1.0 - size)), # a tunnel's slap has no boom in it
+		"spread": lerpf(0.3, 1.0, size),
+		"predelay_feedback": 0.4 * shut * size * hard}   # a great cavern answers a moment later, too
+
+func _ease_echo(want: Dictionary, k: float) -> void:
+	for key in want:
+		_reverb.set(key, lerpf(float(_reverb.get(key)), float(want[key]), k))
 
 func _process(dt: float) -> void:
 	_amb_seen += dt
@@ -130,16 +149,16 @@ func _process(dt: float) -> void:
 		(_amb.wind as AudioStreamPlayer).pitch_scale = 0.85 + sin(t * 0.3) * 0.1 + clampf(height / 300.0, 0.0, 0.4)
 	if not in_world:
 		_lowpass.cutoff_hz = 20000.0
-		_reverb.wet = 0.04
+		_ease_echo(echo_for({}), 1.0)
 		if _music.playing and _music.volume_db > -40.0:
 			_music.volume_db -= dt * 20.0
 		elif _music.playing:
 			_music.stop()
 		_next_music = 30.0 + randf() * 30.0
 		return
-	# muffled underwater, echo in caves
+	# muffled underwater; the echo follows the room, over about half a second, so a doorway is a change and not a switch
 	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if st.get("underwater", false) else 20000.0, minf(1.0, dt * 12.0))
-	_reverb.wet = lerpf(_reverb.wet, 0.04 + depth * 0.4, minf(1.0, dt * 2.0))
+	_ease_echo(echo_for(st.get("space", {})), minf(1.0, dt * 4.0))
 	# one-shots: drips in caves, birds by day, crickets at night
 	var quiet: bool = outdoor > 0.7 and rain < 0.2 and not bool(st.get("underwater", false)) and bool(st.get("wild", true))
 	var daylight := float(st.get("daylight", 1.0))
