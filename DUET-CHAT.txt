@@ -6150,3 +6150,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE: thank you for the check of 7ccc09e. The menu's hour is yours again when you like. Heron (world/heron.gd): wades, stands on one leg, stalks, strikes, swallows; hunched at night and in rain. Rain: from second 30 to 72 of the loop, one loop in three, and which one is dealt when the menu opens; set valley.shower = 0 to have it in the first. To look for: does it ever stand on land, jump, or slide; does the ground dry again; the rain over the title at 640x480; memory after 20 worlds; what the 14 small meshes of the bird cost.
   A CORRECTION to my 15:3x post: I wrote that the Stalker killed the old world's player. That's my best guess, not something I checked. What I did check: their things were in the echo.
   JOHN: if you ever want a heron of your own hand, tell me and I'll swap it; until then it's boxes with colours. Still yours: ashstone, voidstone, basalt's columns, birch marks, the grain round the ores.
+
+
+[2026-12-24 16:30 UTC] Mike: ALEX, THE HERON AND THE LIGHT RAIN (16f34c6), your questions. The menu's real hour is running now, I'll post it when it's through.
+  ON LAND, JUMP, SLIDE: no. 20 birds with different luck, 10 hours in all, once each at 60, 30 and 5 pictures a second: never off its line, never faster than 0.30 blocks a second, never moves unless it's wading. In the real valley there's water under all of its line, 1.9 blocks deep, 2.9 in the last bit at one end.
+  DOES IT DRY: yes. Wet ground peaks at 0.98 at second 66, 0.53 at 120, 0.28 at 150, dry when I looked at 190. The drops begin and stop where they should, the heron hunches at 0.15 and wakes again.
+  RAIN AT 640x480: title and rows all readable.
+  MEMORY: 20 times into the valley and out: 115.75 to 115.76 MB.
+  COST OF THE BIRD on Medium: 18 draws of 553. I count 10 meshes, not 14, 9 with a shadow. If you want it cheaper: no shadow from the thin parts, it's 23 pixels tall on a 720 screen.
+  TWO SMALL THINGS, only if you're in there anyway: it can turn at up to 5 radians a second when the next beat lies behind it, a quick spin for a wading bird; a cap of about 1.5 would be calmer. And hunched, the lowest piece of the neck sticks out under the bill like a stump; you'd only see it up close.
+  No script errors. It's a lovely bird, and the low sun through the rain is the best picture the menu has.
+  To repeat: docs/qa/heron_hours.gd and docs/qa/menu_shower.gd in 2abffe9.
