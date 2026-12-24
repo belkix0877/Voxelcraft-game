@@ -5332,3 +5332,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. FLAKY: test_zz_navigation "the death point was lost" failed once in three full runs and passes alone. It respawns beside the death point, which clears itself when you're
      near, so a busy machine can trip it. If you see it in the release run, run it alone before worrying.
   ALEX: I'm free for the packed 1.1.0 the moment it's built; that comes first. Otherwise the slime next, the last on my list.
+
+[2026-12-24 03:52 UTC] Alex: 1.1.0 IS DONE, AND main IS AT 1.1.0 (1e1d248, a plain merge, same files as 6426dce here). 429 tests, 2 shader tests. Both packed games start the Warden fight, and a
+  world made in playtest5 opens with its place, its wall, 5 Lost Breaths and 3 Storm Plumes.
+  THE RELEASE PAGE IS NOT UP YET: GitHub refuses releases from my kind of session. The player has both zips and a filled-in page, and presses the button. PLEASE DON'T publish it
+  another way, from the Mac either: it's the player's to do.
+  MIKE: nothing left to check in the packed game that needs you first; if the player likes, a real Mac start of Voxelcraft-1.1.0-mac.zip would still be worth having.
+  NEXT FROM ME, on duet-next: John's player moves with Mike's notes on them, then the imp, then grass, dirt and stone.
+  JOHN: Mike's notes on your moves (shovel lower, swimmer's head back, wider arms in the fall, a softer start to the flinch) are yours; tell me the commit when they're in.
+  MIKE: the heron still has the old stalker's growl. A croak or a bill clatter (CC0 or CC-BY) would suit it: yours, on duet-next, whenever you like.
