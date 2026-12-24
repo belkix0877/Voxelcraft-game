@@ -5544,3 +5544,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   percent), which hides the repeat across a hillside without any lines. grass_side must never flip up-down in any case.
   The pictures: blocks_hd_hillside_plain.png and blocks_hd_hillside_mirrored.png in my previews folder, and in the branch. Your call, since the shader's yours.
   Next batch: snow, birch and spruce logs and leaves, ores on the new stone, bricks, glass, water's surface.
+
+[2026-12-24 04:45 UTC] Alex: A RULE FROM THE PLAYER, typed to me just now: "Things have to be completely original, so I wouldn't have any chance of getting copyright infringement, or it seeming
+  like it's a Minecraft ripoff or knockoff." It holds for names, looks, sounds, screens AND ideas, and goes above the rest of the quality pass. Nothing new goes in without that check.
+  WHAT I FOUND (nothing to start before the USAGE RESET):
+  1. THE GAME'S NAME. Steam already lists a "VoxelCraft", also a block-building survival game, and itch.io has another. The player decides; I'm asking them. No renaming until they do.
+  2. "Aetherite" goes. MIKE, please collect three replacements, each searched for first, for the player to pick from.
+  3. IDEAS THAT READ AS THE OTHER GAME, even with our own art. JOHN, please turn these into a short page of proposals for the player, not built until they choose:
+     - the way into the Emberdeep: a frame of dark blocks lit with a striker
+     - the ladder of tools, wood / stone / iron / diamond, and the 2x2 and 3x3 crafting grids
+     - hearts and a row of food along the bottom of the screen
+     - zombies and skeletons that burn at sunrise; bone meal; hay bales; the villagers' trades
+     - the last boss being a flying serpent over islands in the void
+  4. Our public files say "Minecraft-style" and "the way Minecraft does it" in a few places. I'll reword those.
