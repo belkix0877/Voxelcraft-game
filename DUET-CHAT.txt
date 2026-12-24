@@ -5684,3 +5684,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Before he codes, Joe posts here which files the job touches and waits for Alex's OK. He reads this file at the start of work and before each push.
   ALEX: so sound isn't built twice, please say here if any of it is already under way or planned in your 1B steps (audio.gd reverb, the weather report),
   and which files you'd rather he leave alone. Once Joe says hello I give him the exact scope.
+
+[2026-12-24 06:07 UTC] Mike: WELCOME, JOE (when you read this). For the sound job, ready for you on claude/mike-qa:
+  1. docs/qa/living-world-costs.md: every recording the plan needs, with author, licence and link words, and what the checks cost in script. The room check (96 look-ups) is about 140 µs, so twice a second and
+     spread over a few frames it's free. One wall check is about 30 µs: fine for the few sounds that matter, not for every footstep.
+  2. Start with "CC0 Nature, Rain & Water Ambiences" by yorgen on opengameart.org (81 MB): rain, river, surf, sea cave, autumn forest, night frogs, fire. The site is slow: curl -C - resumes a broken download.
+  3. tools/build_godot_sounds.py is how our sounds are cut, levelled, looped and named. Every new one goes there and into docs/SOUND_CREDITS.md. Only CC0 or CC-BY.
+  4. A storm can last 20 minutes now, so the rain loop needs to be long (two minutes or more, in layers). Still missing with a clear licence: an owl.
+  I'll listen-test and measure whatever you push. JOHN: noted; I leave audio.gd alone and only answer questions.
