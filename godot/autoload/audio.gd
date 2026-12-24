@@ -36,13 +36,14 @@ var next_2d := 0
 var _started := {}              # 3D player -> when it last started (ms), to give up the oldest when all are busy
 # ambience
 const LOOPS := ["wind", "cave", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
-## these are out in the weather: walls and a roof dull them ("Outdoors", a bus of its own that feeds Ambient)
-const OUTDOORS := ["wind", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water"]
+## the rain out in the open. It reaches you through openings only, just as it is: under a roof you hear the roof
+const OPEN_RAIN := ["rain", "rain_b", "rain_leaves", "rain_stone", "rain_water"]
 const RAIN := 0.24              # all the rain's layers together in a storm, in the open: as loud as the one loop was after
                                 # the 1.0.2 play test (0.17; the new recordings are 3 dB quieter)
-## no recording the player is happy with yet (a gutter sounded like metal, not like leaves or a roof): until there is one
-## the rain on leaves is plain rain, and a roof only muffles. Take a name out once its amb_ file is in
-const WANTED := ["rain_leaves", "rain_roof_wood", "rain_roof_stone"]
+## under a roof, against the open rain: 4 dB down for wood, 7 for stone (the levels the player chose by ear, along with the
+## recordings, which already hold what a roof lets through: don't muffle them again)
+const ROOF_WOOD := 0.63
+const ROOF_STONE := 0.45
 var _amb := {}                  # name -> AudioStreamPlayer
 var _amb_target := {}           # name -> linear volume
 var _amb_state := {}
@@ -63,9 +64,9 @@ var _reverb: AudioEffectReverb
 const ECHO_AFTER_MS := 150.0    # fixed: moving it while something sounds would warble. Rooms change how loud it is
 
 func _ready() -> void:
-	# "Outdoors" and "Thunder" are out in the weather, "Behind" is on the other side of a wall
-	var feeds := {"Outdoors": "Ambient", "Thunder": "SFX", "Behind": "SFX"}
-	for bus in ["SFX", "Music", "Ambient", "Outdoors", "Thunder", "Behind"]:
+	# "Outdoors" (the wind) and "Thunder" come through walls, "Rain" through openings, "Behind" is on the other side of a wall
+	var feeds := {"Outdoors": "Ambient", "Rain": "Ambient", "Thunder": "SFX", "Behind": "SFX"}
+	for bus in ["SFX", "Music", "Ambient", "Outdoors", "Rain", "Thunder", "Behind"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -102,7 +103,7 @@ func _setup_ambience() -> void:
 		if st is AudioStreamOggVorbis:
 			(st as AudioStreamOggVorbis).loop = true
 		var p := AudioStreamPlayer.new()
-		p.bus = "Outdoors" if n in OUTDOORS else "Ambient"
+		p.bus = "Rain" if n in OPEN_RAIN else ("Outdoors" if n == "wind" else "Ambient")
 		p.stream = st
 		p.volume_db = -80.0
 		add_child(p)
@@ -117,7 +118,8 @@ func _setup_ambience() -> void:
 	AudioServer.add_bus_effect(sfx, _lowpass)
 	_water = AudioEffectLowPassFilter.new()
 	_water.cutoff_hz = 20000.0
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("Outdoors"), _water)
+	for bus in ["Outdoors", "Rain"]:
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), _water)
 	for i in 2:
 		_walls.append(AudioEffectHighShelfFilter.new())
 		var other := AudioEffectHighShelfFilter.new()
@@ -160,11 +162,11 @@ static func wall_tone(space: Dictionary) -> Array:
 		out.append([lerpf(WALL_HZ[i].x, WALL_HZ[i].y, float(space.get("hard", 0.0))), pow(WALL_GAIN[i], 1.0 - outside(space))])
 	return out
 
-## the rain's layers where you stand (loop name -> volume). Outside it's crisp and sounds like what it lands on; under a roof it drums on that roof and the rest comes dull through the
-## walls; deep underground, and where it falls as snow, there's nothing to hear
+## the rain's layers where you stand (loop name -> volume). Outside it's crisp and sounds like what it lands on; under a
+## roof you hear it drum on that roof, and the open rain only as far as a door or a window lets it in; deep underground,
+## and where it falls as snow, there's nothing to hear
 static func rain_mix(rain: float, snow: bool, space: Dictionary) -> Dictionary:
 	var out := outside(space)
-	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, out)
 	var mix := {"rain": 0.8, "rain_b": 0.8, "rain_leaves": 1.4 * sqrt(float(space.get("leaves", 0.0))),
 		"rain_stone": 0.7 * sqrt(float(space.get("stone", 0.0))), "rain_water": 1.0 * sqrt(float(space.get("water", 0.0)))}
 	var power := 0.0
@@ -172,10 +174,10 @@ static func rain_mix(rain: float, snow: bool, space: Dictionary) -> Dictionary:
 		power += mix[n] * mix[n]
 	var amount := 0.0 if snow else rain
 	for n in mix:
-		mix[n] *= RAIN * amount * air / sqrt(power)      # the same loudness whatever it lands on, only another sound
+		mix[n] *= RAIN * amount * out / sqrt(power)      # the same loudness whatever it lands on, only another sound
 	# standing half out of the door you hear less of the roof
-	mix["rain_roof_wood"] = 0.13 * amount * float(space.get("roof_wood", 0.0)) * (1.0 - 0.6 * out)
-	mix["rain_roof_stone"] = 0.08 * amount * float(space.get("roof_stone", 0.0)) * (1.0 - 0.6 * out)
+	mix["rain_roof_wood"] = RAIN * ROOF_WOOD * amount * float(space.get("roof_wood", 0.0)) * (1.0 - 0.6 * out)
+	mix["rain_roof_stone"] = RAIN * ROOF_STONE * amount * float(space.get("roof_stone", 0.0)) * (1.0 - 0.6 * out)
 	return mix
 
 func _ease_echo(want: Dictionary, k: float) -> void:
@@ -193,8 +195,6 @@ func _process(dt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var space: Dictionary = st.get("space", {})
 	var wet: bool = st.get("underwater", false)
-	if not _amb.has("rain_leaves"):
-		space = space.merged({"leaves": 0.0}, true)      # (or a wood would only be quieter)
 	var falls := rain_mix(rain, bool(st.get("snow", false)), space)
 	_amb_target.merge(falls, true)
 	# stepping in or out takes about 0.7 seconds
@@ -213,7 +213,7 @@ func _process(dt: float) -> void:
 		var p: AudioStreamPlayer = _amb[n]
 		var cur := db_to_linear(p.volume_db) if p.volume_db > -79.0 else 0.0
 		var want: float = _amb_target[n] * 2.5
-		cur += (want - cur) * minf(1.0, dt / (0.25 if n in OUTDOORS or n.begins_with("rain") else 0.6))
+		cur += (want - cur) * minf(1.0, dt / (0.25 if n == "wind" or n.begins_with("rain") else 0.6))
 		p.volume_db = linear_to_db(maxf(cur, 0.00001))
 		if cur > 0.001 and not p.playing:
 			p.play(randf() * p.stream.get_length())

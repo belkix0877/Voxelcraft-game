@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 """Builds Voxelcraft's real-recording sound effects and ambience for the Godot game from CC0 / CC-BY packs on
-OpenGameArt, replacing the synthesized ones (tools/synth_sounds.py) one by one.
+OpenGameArt and field recordings on archive.org, replacing the synthesized ones (tools/synth_sounds.py) one by one.
 
-    python3 tools/build_godot_sounds.py <cache_dir>        # downloads what's missing into cache_dir, then builds
+    python3 tools/build_godot_sounds.py <cache_dir>        # builds everything from the recordings in cache_dir
     python3 tools/build_godot_sounds.py <cache_dir> sheep spider    # only these; the others and their credits stay
 
-For each recipe below: download the pack (cache_dir/<slug>/), unpack it, cut takes from the named files
+For each recipe below: find the pack (cache_dir/<slug>/), unpack it, cut takes from the named files
 (split at silences where asked), trim, fade, match the loudness of the sound it replaces (so the mix and the
 volumes in godot/assets/data/audio.json stay right), limit peaks, and write godot/assets/sounds/<name>_<n>.mp3
 (one-shots) or amb_<name>.ogg (seamless loops, crossfaded). Then docs/SOUND_CREDITS.md is rewritten.
 Needs Python 3 with NumPy and SciPy, ffmpeg, curl, unzip and 7z (p7zip).
+
+Only recordings on archive.org are fetched by this tool. opengameart.org asks automated tools to stay away (robots.txt),
+so a person downloads those in a browser, into cache_dir/<slug>/; the tool says which page when one is missing.
 """
-import glob, html, os, re, subprocess, sys, urllib.parse
+import glob, html, json, os, re, subprocess, sys, urllib.parse
 import numpy as np
-from scipy.signal import butter, lfilter
+from scipy.signal import butter, lfilter, sosfilt
 
 SR = 44100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "godot", "assets", "sounds")
 OGA = "https://opengameart.org"
+IA = "https://archive.org"          # slugs that start with "aporee_": field recordings from the radio aporee sound map
 
-# slug -> (title, author, license) as listed on OpenGameArt (checked when the sounds were chosen)
+# slug -> (title, author, license) as listed on the recording's page (checked when the sounds were chosen)
 PACKS = {
     "pig-sfx-pack": ("Pig SFX Pack", "Vinrax", "CC-BY 3.0"),
     "sci-fi-aliens-and-cows-pack": ("Sci-Fi Aliens and Cows Pack", "qubodup", "CC0"),
@@ -49,7 +53,6 @@ PACKS = {
     "wind1": ("wind1", "Luke.RUSTLTD", "CC0"),
     "rain-loopable": ("Rain (loopable)", "Ylmir", "CC0"),
     "amb-rain-loop-2": ("AMB Rain Loop 2", "Kresiek The Furry", "CC0"),
-    "rain-gutter-loop": ("Rain in the Gutter Loop", "Ogrebane", "CC0"),
     "rain-on-window-loop": ("Rain on Window Loop", "alxl", "CC0"),
     "dripping-water-loop": ("Dripping water loop", "qubodup", "CC0"),
     "swamp-environment-audio": ("Swamp Environment Audio", "LokiF", "CC0"),
@@ -63,13 +66,18 @@ PACKS = {
     "huh": ("huh?", "TinyWorlds", "CC0"),
     "greeting-sounds-by-emopreben": ("Greeting sounds", "EmoPreben", "CC0"),
     "40-cc0-water-splash-slime-sfx": ("40 CC0 water / splash / slime SFX", "rubberduck", "CC0"),
+    "aporee_46484_52792": ("Autumn rain falls onto knotweed leaves", "Peter Cusack", "Public domain"),
+    "aporee_68550_79418": ("Rain under the roof (a house in the woods)", "collettivocromocinque", "Public domain"),
+    "aporee_56335_64422": ("Rain at night inside a van at White Horse Hill Campsite", "Jimmy Solórzano", "CC-BY 3.0"),
+    "aporee_24947_28941": ("The rain knocks on the roof of the tent", "Nikolaj Terent'ev", "CC-BY 3.0"),
 }
 
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it
 # replaces, and sources: (pack, file glob inside the pack, how): how = "whole" | "split" (cut at silences) |
 # (start_s, dur_s). Options: n (takes wanted), dur (min, max seconds per take), hp (high-pass Hz), lp (low-pass Hz),
 # rate (playback-rate variants, for more takes from few recordings), loop_len (seconds, loops), press (rounds off the
-# highest peaks), win and pre (seconds kept of a "peaks" event, and how much of that comes before its loudest moment).
+# highest peaks), win and pre (seconds kept of a "peaks" event, and how much of that comes before its loudest moment),
+# make (loops: a function that mixes the loop from its sources, for what a cut alone can't do).
 RECIPES = [
     # ── creatures ──
     {"out": "pig", "ref": -13.3, "src": [("pig-sfx-pack", "pig_idle*.mp3", "split")], "dur": (0.15, 1.0), "n": 5, "hp": 90},
@@ -135,16 +143,19 @@ RECIPES = [
     # ── ambience loops (amb_<name>.ogg) ──
     # the rain falls in layers, and world/soundscape.gd says how much of each: the open air (two stretches of one very
     # steady recording; 71 and 43 seconds only line up again after 50 minutes, so a long storm never repeats), what it
-    # hits outside (leaves, bare stone, water) and the roof over you (a wooden one drums low, a stone one hisses).
+    # hits outside (leaves, bare stone, water) and the roof over you. The player chose the leaves and the roofs by ear:
+    # nothing recorded near metal (a gutter, a tin barn: it rings at fixed notes), and no steep cut (it sounds like water)
     # Their levels are set by ear-weighted loudness, all near -18.5 LUFS, so the mix alone decides how loud each is
     {"out": "rain", "kind": "loop", "ref": -20.1, "src": [("amb-rain-loop-2", "*.flac", (452.0, 73.0))], "loop_len": 71.0, "hp": 60, "press": 1.2},
     {"out": "rain_b", "kind": "loop", "ref": -20.1, "src": [("amb-rain-loop-2", "*.flac", (526.0, 45.0))], "loop_len": 43.0, "hp": 60, "press": 1.2},
-    {"out": "rain_leaves", "kind": "loop", "ref": -19.9, "src": [("rain-gutter-loop", "*.mp3", (0.0, 60.0))], "loop_len": 37.0, "hp": 1200, "lp": 7000, "press": 2},
+    {"out": "rain_leaves", "kind": "loop", "ref": -19.7, "src": [("aporee_46484_52792", "*.mp3", (190.0, 41.0))], "loop_len": 37.0, "make": lambda x: under_leaves(x)},
     {"out": "rain_stone", "kind": "loop", "ref": -21.5, "src": [("amb-rain-loop-2", "*.flac", (480.0, 33.0))], "loop_len": 31.0, "hp": 2200, "press": 1.5},
     {"out": "rain_water", "kind": "loop", "ref": -21.3, "src": [("rain-loopable", "*/2.ogg", (0.0, 26.0)), ("rain-on-window-loop", "*.wav", (0.0, 10.0))],
         "loop_len": 29.0, "layer": True, "seamless": True, "hp": 1800},
-    {"out": "rain_roof_wood", "kind": "loop", "ref": -18.2, "src": [("rain-gutter-loop", "*.mp3", (0.0, 61.0))], "loop_len": 53.0, "hp": 60, "lp": 1400, "press": 2},
-    {"out": "rain_roof_stone", "kind": "loop", "ref": -19.5, "src": [("rain-gutter-loop", "*.mp3", (0.0, 61.0))], "loop_len": 47.0, "hp": 500, "lp": 6500, "press": 2},
+    {"out": "rain_roof_wood", "kind": "loop", "ref": -18.6, "src": [("aporee_56335_64422", "*.mp3", (8.0, 57.0)), ("aporee_68550_79418", "*.mp3", (3.0, 57.0)),
+        ("aporee_24947_28941", "*.mp3", (60.0, 36.0))], "loop_len": 53.0, "make": lambda van, house, tent: wooden_roof(van, house, tent)},
+    {"out": "rain_roof_stone", "kind": "loop", "ref": -19.2, "src": [("aporee_56335_64422", "*.mp3", (70.0, 51.0)), ("aporee_68550_79418", "*.mp3", (3.0, 51.0))],
+        "loop_len": 47.0, "make": lambda van, house: stone_roof(van, house)},
     {"out": "wind", "kind": "loop", "ref": -15.8, "src": [("wind1", "wind1.wav", (5.0, 34.0))], "loop_len": 30.0, "hp": 30},
     {"out": "cave", "kind": "loop", "ref": -15.2, "src": [("dripping-water-loop", "*.flac", (0.0, 20.0))], "loop_len": 18.0},
     {"out": "lava", "kind": "loop", "ref": -15.3, "src": [("swamp-environment-audio", "*/bubbling_2.ogg", (2.0, 10.6)),
@@ -163,17 +174,20 @@ def sh(*a):
     return subprocess.run(list(a), capture_output=True)
 
 
+def page_of(slug):
+    return f"{IA}/details/{slug}" if slug.startswith("aporee_") else f"{OGA}/content/{slug}"
+
+
 def fetch(cache, slug):
     d = os.path.join(cache, slug)
-    if os.path.isdir(d) and len(os.listdir(d)) > 1:
+    if os.path.isdir(d) and os.listdir(d):
         return d
-    os.makedirs(d, exist_ok=True)
-    page = sh("curl", "-sL", "--max-time", "60", f"{OGA}/content/{slug}").stdout.decode("utf-8", "replace")
-    files = sorted(set(re.findall(r'href="(https://opengameart.org/sites/default/files/[^"]+\.(?:ogg|wav|mp3|zip|flac|7z|rar))"', page, re.I)))
-    for f in files:
-        dst = os.path.join(d, urllib.parse.unquote(f.rsplit("/", 1)[1]))
-        if not os.path.exists(dst):
-            sh("curl", "-sL", "--max-time", "600", "-o", dst, f)
+    if not slug.startswith("aporee_"):
+        sys.exit(f"Missing recording: please download it in a browser from {page_of(slug)} into {d}/")
+    os.makedirs(d)
+    files = [f["name"] for f in json.loads(sh("curl", "-sL", "--max-time", "60", f"{IA}/metadata/{slug}").stdout)["files"]]
+    f = [n for n in files if n.lower().endswith(".mp3")][0]
+    sh("curl", "-sL", "--max-time", "600", "-o", os.path.join(d, f), f"{IA}/download/{slug}/{urllib.parse.quote(f)}")
     return d
 
 
@@ -389,6 +403,59 @@ def pick(cands, n):
     return out
 
 
+# ── rain on leaves and on the roof over you ──
+def even(x):
+    return x / np.sqrt(np.mean(x ** 2))
+
+
+def cut_low(x, hz, order=2):
+    return sosfilt(butter(order, hz, "highpass", fs=SR, output="sos"), x)
+
+
+def soften(x, k=5.0):
+    # rounds off only what stands k times over the level: single loud drops
+    return np.tanh(even(x) / k) * k
+
+
+def through(x, mid, slope):
+    # what a roof lets in: from mid Hz up, `slope` dB less with every octave. It never cuts off: that sounds like water
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    gain = np.maximum(-slope * 0.5 * np.log2(1 + (f / mid) ** 2), -34)
+    return np.fft.irfft(np.fft.rfft(x) * 10 ** (gain / 20), len(x))
+
+
+def in_room(x, secs, wet, bright):
+    # the room answers: a few early bounces, then a short tail
+    n = int(secs * SR)
+    tail = np.random.default_rng(5).standard_normal(n) * np.exp(-6.9 * np.arange(n) / n)
+    tail = sosfilt(butter(1, bright, "lowpass", fs=SR, output="sos"), tail)
+    tail /= np.sqrt(np.sum(tail ** 2))
+    for ms, g in ((7, 0.5), (12, -0.4), (19, 0.33), (27, 0.25)):
+        tail[int(ms * SR / 1000)] += g
+    w = np.fft.irfft(np.fft.rfft(x, len(x) + n) * np.fft.rfft(tail, len(x) + n))[:len(x)]
+    return x + wet * w * np.sqrt(np.mean(x ** 2) / np.mean(w ** 2))
+
+
+def under_leaves(x):
+    y = sosfilt(butter(2, 9000, "lowpass", fs=SR, output="sos"), cut_low(x, 260, 4))
+    return soften(y)[SR:]                  # (the first second is the filters settling)
+
+
+def wooden_roof(van, house, tent):
+    # a deep drum, and heavy taps: rain knocking on a tent, played slower
+    tent = np.interp(np.arange(0, len(tent), 0.62), np.arange(len(tent)), tent)
+    n = min(len(van), len(house), len(tent))
+    drum = even(cut_low(van[:n], 90)) + 0.5 * even(cut_low(house[:n], 70))
+    drum = soften(in_room(through(drum, 1000, 5), 0.2, 0.15, 3000))
+    return soften(even(drum) + 0.95 * even(through(cut_low(tent[:n], 140), 1100, 4)))[SR:]
+
+
+def stone_roof(van, house):
+    # thick stone: a hush, no taps, and a harder room round you
+    hush = even(cut_low(house, 70)) + 0.3 * even(cut_low(van, 90))
+    return soften(in_room(through(hush, 650, 6.5), 0.7, 0.3, 2500))[SR:]
+
+
 def make_loop(parts, length, layer, seamless=False):
     if seamless:                  # each layer becomes a loop of its own first, so a short one doesn't click as it comes round
         parts = [(k, make_loop([(k, p)], len(p) / SR / 1.2 - 0.01, False)) for k, p in parts]
@@ -430,6 +497,8 @@ def main():
         for pack, _ in cands:
             used.setdefault(pack, set()).add(r["out"])
         if r.get("kind") == "loop":
+            if "make" in r:
+                cands = [("mix", r["make"](*[p for _, p in cands]))]
             x = make_loop(cands, r["loop_len"], r.get("layer", False), r.get("seamless", False))
             x = level(press(x, r.get("press", 0)), r["ref"], -1.0)
             path = os.path.join(OUT, f"amb_{r['out']}.ogg")
@@ -452,15 +521,15 @@ def main():
 
 def credits(used):
     lines = ["# Sound credits", "",
-             "Every sound effect and ambience loop in Voxelcraft is a real recording released under **CC0** (public",
-             "domain) or **CC-BY** (free to use with credit). CC-BY recordings are credited below as their licences",
+             "Every sound effect and ambience loop in Voxelcraft is a real recording released under **CC0**, into the public",
+             "domain, or under **CC-BY** (free to use with credit). CC-BY recordings are credited below as their licences",
              "ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, levelled and looped by",
              "`tools/build_godot_sounds.py` (and, for the packs in the second table, by the web version's",
              "`legacy-web/tools/build_sounds.py`). The music is generated by the game (`tools/synth_sounds.py`).", "",
              "| Used for | Pack | Author | Licence | Source |", "|---|---|---|---|---|"]
     for slug in sorted(used, key=lambda s: PACKS[s][0].lower()):
         title, author, lic = PACKS[slug]
-        lines.append(f"| {', '.join(sorted(used[slug]))} | {title} | {author} | {lic} | {OGA}/content/{slug} |")
+        lines.append(f"| {', '.join(sorted(used[slug]))} | {title} | {author} | {lic} | {page_of(slug)} |")
     legacy = os.path.join(ROOT, "legacy-web", "game", "data", "SOUND_CREDITS.md")
     lines += ["", "Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,",
               "explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:", ""]
