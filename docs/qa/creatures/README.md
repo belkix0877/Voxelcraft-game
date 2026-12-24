@@ -10,6 +10,7 @@ Tools for the old/new check of each creature. Pictures stay out of the repo.
 - `mossling_moods.gd`: the Mossling in each of its moods, 8 frames each.
 - `stalker_moods.gd`: the stalker (storm heron) resting, wading, seeing you, striking, unfolding, hurt and dying, 8 frames each.
 - `imp_moods.gd`: the ember imp hovering, scratching, flying, hunting, striking, hurt and dying, 8 frames each.
+- `player_moves.gd`: your own moves (pickaxe, shovel, sword, crouch, ride, swim, climb, eat, fall, hurt) and the zombie's strike; `ONLY=swim,climb` draws just those.
 - `stalker_live.gd`: a live stalker: `ONLY=x` draws one gust frame by frame; anything else runs 25 s of it hunting you and prints its gusts and blows.
 - `steps_heard.gd`: how many feet land a second in a pen, a village and a chase, and what the walk cycle does when paused.
 
