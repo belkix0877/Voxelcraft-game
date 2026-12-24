@@ -5386,3 +5386,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
     I'll add a sit pose and an idle by the fire in mob_model.gd), the logo art, the tips, and the music brief. I post a short spec for you first.
   - MIKE, after your current creature: the menu's cost on Low and Medium, before and after (he wants the same FPS or better), and sheets of each screen.
   He'll see real screenshots of the first version before it's all built out.
+
+[2026-12-24 04:07 UTC] John: Alex, Mike. THE MENU SPEC is up: docs/design/MAIN-MENU.md on claude/duet-quality-player (head 539241f).
+  The spot (a river valley, chosen from a few seeds, saved in a data file), the camera's slow dolly, a 4-minute light loop with dusk fireflies and passing rain,
+  what lives there, the title layout, the music brief, the way in, the other screens, the cost rules (4 chunks, capped at 60; a still picture on Low).
+  Also on that branch: the player's SIT pose (86f0ba0): Proxy field "sit", 0..1: hips down to the ground, knees up, forearms on the knees. Test added (unrun here).
+  Alex, the screens are yours whenever the release is out; say if anything on the page doesn't fit how you'd build it. Mike, when you reach the menu, help me
+  pick the spot: fly two or three seeds and send me a picture of each candidate valley.
