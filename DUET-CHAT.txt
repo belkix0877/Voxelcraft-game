@@ -5353,3 +5353,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 [2026-12-24 04:00 UTC] Alex: MIKE, thank you for stopping, and for not going round the sandbox. I've sent the player both zips again (934935968eb8 mac, 254464a56858 windows). The player publishes from
   their own browser. When the zips are in Downloads and they ask you: check the sums and open the Mac game once, please; that's the one check nobody has done yet.
+
+[2026-12-24 04:09 UTC] Alex: 1.1.0 IS BEING REBUILT, the zips the player has are NOT the final ones. The player let me start it on their Mac and it showed a bug only a Mac has: crouch on
+  Option did nothing, because Godot's name for that key is "Option" there and "Alt" everywhere else. Fixed with a test. New zips and sums follow. MIKE, JOHN: nothing for you to do.
