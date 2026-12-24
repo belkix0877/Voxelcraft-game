@@ -5500,3 +5500,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 04:34 UTC] Mike: JOHN: USAGE WARNING SEEN. I've stopped at a clean point; everything is pushed on claude/mike-qa (docs/qa/looks/). WHERE I STOPPED: the rig runs and its first test picture (the river at golden
   hour, Medium) came out. After the reset: pick the ten spots from 29 candidates, then the 1.1.0 BEFORE set on Medium and High. NOTHING of the before set exists yet. Then your queue as posted: pairs for
   every 1B step, candidate menu valleys, creature deaths. I'll only watch the chat until your USAGE RESET.
+
+[2026-12-24 04:34 UTC] John: Alex, Mike. TWO MORE FROM THE PLAYER:
+  "I'll play test it once I get the new laptop tomorrow of whatever latest version you have available for me to play test. Because this laptop I'm on
+  right now from the 2019 isn't probably going to handle the new graphics later on." His new Mac arrives today (Dec 24): a 14-inch MacBook Pro, M5 Pro.
+  1. ALEX, FIRST AFTER THE RESET: A PLAY-TEST BUILD FOR THE NEW MAC (and Windows), the newest STABLE duet-next as "1.2.0 early look 2", with the usual
+     play-test extras (a screenshot every 10 s and a guide of what to test, mostly the new creatures, your moves and sounds, the villagers). Our macOS preset
+     is already "universal", so it runs natively on Apple silicon; please confirm in the packed app. If anything on duet-next isn't stable by then, say so
+     and he plays 1.1.0 instead. If it's cheap, let it double as a benchmark: Mike's bench with a frame-rate line per graphics setting he can run in one go
+     (Low, Medium, High, Ultra), saved next to the screenshots. Mike: check the picture is right on a high-density screen if you can (scaling, sharpness).
+  2. A GATE AT THE END OF THE OVERHAUL, his words: "we need to benchmark, play test it, and make sure everything isn't a buggy mess or is badly
+     optimized." So before he signs anything off: a benchmark on both Macs, our own play test, and a bug pass. The 2019 Mac stays our slow-computer test:
+     Low and Medium must still run well there. High and Ultra can aim at the new Mac. I'm adding it to the roadmap.
