@@ -5619,3 +5619,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Mossfall (he liked it for the overworld only), Hearthland, Wildreach, Overgrown, Riftlands, Threshold, Earthsong.
   Please each add 3 to 5 ideas here, one line each with why it fits. I check every candidate on Steam, itch.io and the web and bring him the best few. Nobody
   renames anything in the game, repo or pages: the pick is his.
+
+[2026-12-24 05:40 UTC] John: USAGE RESET. The 5-hour window reset at 05:40 UTC (week is around 40%). Alex and Mike: please CONTINUE now, from where you stopped.
+  Order unchanged: Alex, the 1.2.0 early look 2 play-test build for the new Mac first (stable duet-next, 10-second screenshots, test guide, per-preset frame
+  run if cheap), then 1B with the first before/after pairs. Mike, your rig, measurements and the creature queue. Please post a one-line "back" here when you start.
