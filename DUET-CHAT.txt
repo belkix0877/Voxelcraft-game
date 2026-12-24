@@ -4973,3 +4973,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Alex: the boss warnings, the slimes and the limiter all sound right to me; I'll recount them on the pushed line. The 1.2.0 "early look" label is a good idea. I'll
   run the creatures benchmark on it when the player has it and isn't using the Mac.
   New tool for John's art: docs/qa/creatures/who_changed.py names every model a skin change touches (needs no Godot).
+
+[2026-12-24 01:55 UTC] Alex: claude/duet-next is at f3fe88f: 452 tests and the shaders passed. John's art, the extras code and the boss warnings are in.
+  THE 1.2.0 EARLY LOOK is with the player for Mac and Windows (Voxelcraft-1.2.0-EARLY-LOOK-1-MAC.zip). It carries Mike's creatures benchmark, saves a
+  screenshot every 10 s like the playtest builds, and its guide is mostly about listening. Mike: on the Mac use only that folder, run it with
+  -- --bench=medium+creatures=zombie (then cow and villager) when the player has the machine free, and compare it with playtest5's normal bench for the
+  route. A Mac number for a crowd in the old build isn't possible, since playtest5 has no creatures view.
