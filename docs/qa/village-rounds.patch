@@ -1,6 +1,21 @@
+diff --git a/godot/entities/mob.gd b/godot/entities/mob.gd
+index eec2a00..8050f4c 100644
+--- a/godot/entities/mob.gd
++++ b/godot/entities/mob.gd
+@@ -394,6 +394,10 @@ func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+ 			draw_t = 0.55
+ 			manager.tell("bow_draw", body.pos + Vector3(0, head_y, 0))   # you hear the string before the arrow
+ 
++## how much a step of theirs wears the ground, beside one of yours (world/trails.gd)
++func wears() -> float:
++	return Trails.LIGHT_FEET
++
+ func _steer(dt: float) -> void:
+ 	var rate := 9.0 if chasing else (7.0 if state == State.FLEE else 4.5)
+ 	var d := wrapf(target_yaw - yaw, -PI, PI)
 diff --git a/godot/entities/rounds.gd b/godot/entities/rounds.gd
 new file mode 100644
-index 0000000..ac0ebb3
+index 0000000..3543045
 --- /dev/null
 +++ b/godot/entities/rounds.gd
 @@ -0,0 +1,200 @@
@@ -11,7 +26,7 @@ index 0000000..ac0ebb3
 +## people wore (world/trails.gd wears them in). Made and worn ground is easier going than grass, so the lines of several
 +## villagers run together where they can. Only by day, and not when the sky closes.
 +
-+const PAUSE := Vector2(80, 140)          # seconds between one round and the next
++const PAUSE := Vector2(30, 70)           # seconds between one round and the next
 +const DAYLIGHT := 0.35
 +const LOOKS := 40                        # places looked at in one go while finding the way
 +const FAR := 1600                        # and in all: beyond that there's no way
@@ -205,7 +220,7 @@ index 0000000..ac0ebb3
 +		if not _open.has(f): _open[f] = []
 +		_open[f].append(q)
 diff --git a/godot/entities/villager.gd b/godot/entities/villager.gd
-index 7c5a61b..799ca2e 100644
+index 7c5a61b..068d9a0 100644
 --- a/godot/entities/villager.gd
 +++ b/godot/entities/villager.gd
 @@ -51,6 +51,7 @@ var spot_t := 0.0                 # give up walking there after this
@@ -256,9 +271,44 @@ index 7c5a61b..799ca2e 100644
  	if not _minds(dist) and _work(dt, dist):
  		_watch(c, to, dist)
  		return
+@@ -251,6 +259,10 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
+ 		target_yaw = atan2(to.x, to.z)
+ 	_watch(c, to, dist)
+ 
++## on the line they always take they wear a path; strolling about, no more than a sheep does
++func wears() -> float:
++	return 1.0 if rounds.leg == Rounds.OUT or rounds.leg == Rounds.BACK else super.wears()
++
+ ## you're right beside them, and they still have time for you
+ func _minds(dist: float) -> bool:
+ 	return dist < NOTICE and stood < PATIENCE
+diff --git a/godot/tests/test_creature_sounds.gd b/godot/tests/test_creature_sounds.gd
+index c4d78e6..c6c617c 100644
+--- a/godot/tests/test_creature_sounds.gd
++++ b/godot/tests/test_creature_sounds.gd
+@@ -418,6 +418,19 @@ func test_creatures_step_off_a_path() -> String:
+ 	for x in range(-8, 9): world.set_block(c.x + x, c.y, c.z, Blocks.STONE)
+ 	return said
+ 
++## only the line a villager always takes wears a path, not every step about the village
++func test_villagers_wear_their_line_only() -> String:
++	_reset()
++	var v := _villager("smith", _at(0, 0))
++	for leg in [Rounds.REST, Rounds.FIND, Rounds.TO_DOOR, Rounds.THERE]:
++		v.rounds.leg = leg
++		if v.wears() > 0.1: return "wears the ground on leg %d" % leg
++	for leg in [Rounds.OUT, Rounds.BACK]:
++		v.rounds.leg = leg
++		if v.wears() < 1.0: return "doesn't wear its line on leg %d" % leg
++	if mm.spawn("sheep", _at(2, 2)).wears() > 0.1: return "a sheep wears a path"
++	return ""
++
+ ## a farmer walks to the field, a builder to the wall
+ func test_villagers_find_their_work() -> String:
+ 	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:
 diff --git a/godot/tests/test_rounds.gd b/godot/tests/test_rounds.gd
 new file mode 100644
-index 0000000..7b0eb6d
+index 0000000..5cadddb
 --- /dev/null
 +++ b/godot/tests/test_rounds.gd
 @@ -0,0 +1,94 @@
@@ -349,10 +399,33 @@ index 0000000..7b0eb6d
 +		var p := Vector3i(v.body.pos.floor())
 +		if p != was: trod[p] = trod.get(p, 0) + 1
 +		was = p
-+	if rounds < 2 or rounds > 5: return "%d rounds in seven minutes" % rounds
++	if rounds < 4 or rounds > 9: return "%d rounds in seven minutes" % rounds
 +	if v.worked.is_empty() or v.worked[0] != Vector3i(11, 1, 1): return "didn't get there: %s" % [v.worked]
 +	for p in r.line:
 +		if trod.get(p, 0) < rounds: return "walked over %s %d times in %d rounds" % [p, trod.get(p, 0), rounds]
 +	for p in trod:                       # (across a corner a foot comes down beside the line, but no further off)
 +		if trod[p] > 1 and not r.line.any(func(q): return absi(p.x - q.x) <= 1 and absi(p.z - q.z) <= 1): return "strays to %s" % p
 +	return ""
+diff --git a/godot/world/trails.gd b/godot/world/trails.gd
+index df5a9cb..e81b033 100644
+--- a/godot/world/trails.gd
++++ b/godot/world/trails.gd
+@@ -3,7 +3,8 @@ extends RefCounted
+ ## Paths that wear in. Where someone walks the same way more than ten times, the grass gives out and the ground sinks a
+ ## little (the path block). Keep walking there and it widens, a block to the left or the right. Leave it alone for some
+ ## days and grass takes it back. Only what feet have worn heals: paths you lay yourself, and the villages' own, stay.
+-## Villagers wear the ground as you do. Animals and monsters wander all day, so they count for far less: a roomy
++## Villagers wear the ground as you do on their daily rounds (entities/rounds.gd). Strolling villagers, animals and
++## monsters wander all day, so they count for far less, or a village would turn to mud: a roomy
+ ## pasture stays green, and a pen too small for its herd is trodden to bare earth (Mike's ten-day test).
+ 
+ const WORN := 10.0                       # more passes than this, the player's own number
+@@ -100,7 +101,7 @@ func update(dt: float, player: Player, walkers: Array, today: float) -> void:
+ 		if p != m.trod:
+ 			var d: Vector3i = p - m.trod
+ 			if absi(d.x) <= 1 and absi(d.z) <= 1:                         # (a step, not a creature just set down here)
+-				tread(p, Vector2i(d.x, 0) if d.x != 0 else Vector2i(0, d.z), today, 1.0 if m.type == "villager" else LIGHT_FEET)
++				tread(p, Vector2i(d.x, 0) if d.x != 0 else Vector2i(0, d.z), today, m.wears())
+ 			m.trod = p
+ 	heal(today, 12)
+ 
