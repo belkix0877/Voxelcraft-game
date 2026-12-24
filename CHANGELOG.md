@@ -15,6 +15,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A new Stalker** (by Mike): a gaunt storm heron in a ragged cloak of feathers, behind a mask of bone. It wades, rests on
     one leg, throws its cloak open when it sees you and strikes with its beak. It travels as a gust of feathers you can
     follow, and can't strike until it has unfolded.
+  - **A new bog slime** (by Mike): a lump of the marsh that got up, glass-green jelly round a light, with a mossy cap and the
+    things it swallowed inside. It crouches before it hops, tips its whole top open to bite, and melts into a puddle.
+  - **Your character moves for what you do** (by John), in third person: overhead blows with a pickaxe, crouching, riding,
+    swimming, climbing hand over hand, eating, falling. Creatures flinch when hit.
+  - The Stalker has a voice of its own: a heron's croak, and its beak clatters when it sees you.
   - **A new ember imp** (by Mike): a little furnace on wings. Its fire shows between its ribs and behind its teeth, flares as it
     strikes and goes out when it dies; its wings beat in two joints and its tail ends in a flame.
   - The Cinder Tyrant's slam hits you once, not twice in the same instant.

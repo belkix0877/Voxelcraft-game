@@ -53,3 +53,14 @@ func test_contact_sheets() -> String:
 	for f in ["sheet_01.jpg", "sheet_02.jpg"]: DirAccess.remove_absolute("user://test_sheets/" + f)
 	DirAccess.remove_absolute("user://test_sheets")
 	return err
+
+## B on the title screen (playtest builds only) measures the four presets and leaves the result beside the screenshots
+func test_speed_test_key() -> String:
+	if not FileAccess.get_file_as_string("res://main.gd").contains("PlaytestCapture.enabled() and event is InputEventKey"): return "the speed test must be for playtest builds only"
+	for pr: String in Bench.SPEED_TEST:
+		if not Settings.PRESETS.has(pr): return "no preset called %s" % pr
+	var b := Bench.speed_test(null)
+	var said := b.note != null and b.note.text.contains("Speed test")
+	b.free()
+	if not Bench.SPEED_FILE.begins_with(PlaytestCapture.ROOT): return "the result isn't beside the screenshots"
+	return "" if said else "it doesn't say what it's doing"

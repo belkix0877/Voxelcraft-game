@@ -270,6 +270,10 @@ func test_second_crouch_key() -> String:
 	var e := InputEventKey.new()
 	e.physical_keycode = KEY_CTRL if OS.get_name() != "macOS" else KEY_ALT
 	if not InputMap.action_has_event("sneak", e): return "the second key doesn't crouch"
+	# each name must give a real key on every system (a Mac calls Alt "Option", and "Alt" gave nothing there)
+	for k: String in ["Alt", "Option", "Ctrl"]:
+		var ev := Settings.event_for(k) as InputEventKey
+		if ev == null or ev.physical_keycode != (KEY_CTRL if k == "Ctrl" else KEY_ALT): return "%s isn't a key" % k
 	var keys: Dictionary = Settings.values.get("keys", {})
 	Settings.values["keys"] = {"sprint": "Ctrl"}
 	var got := Settings.second_crouch_key(false)

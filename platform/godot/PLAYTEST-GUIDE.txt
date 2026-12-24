@@ -1,22 +1,33 @@
-VOXELCRAFT 1.2.0, AN EARLY LOOK: WHAT TO LISTEN TO
-==================================================
+VOXELCRAFT 1.2.0, EARLY LOOK 2: WHAT TO TRY
+===========================================
 
-This is NOT the 1.1.0 test build. To judge 1.1.0, play "playtest5". Put this one in a folder of its own.
-Both use the same worlds, so copy a world first if you care about it, or make a new one here.
-About 15 minutes, with the sound on.
+Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
+first if you care about it, or make a new one here. About 30 minutes, with the sound on.
+The new graphics aren't in it yet: this is the "before" we'll compare them with.
 
-1. ANIMALS AND A VILLAGE (5 minutes)
-   Walk among cows, sheep and pigs, then through a village.
-   Say: are the footsteps too loud, too quiet, or annoying? Do they call too often?
+1. SPEED TEST FIRST (5 to 10 minutes, on its own)
+   On the title screen press B, then leave the mouse and keyboard alone. It measures Low,
+   Medium, High and Ultra, shows you a file called speed_test.txt and closes the game. Plug the laptop in first.
+   Please send that file.
 
-2. A NIGHT OUTSIDE (5 minutes, Survival)
-   Let a zombie, a skeleton, a spider and a slime come to you. Turn your back on one.
-   Say: could you tell something was behind you? Did you hear the bow before the arrow?
-   The voices are stand-ins. Which one sounds the most wrong?
+2. HOW IT LOOKS ON YOUR SCREEN (3 minutes)
+   Say: is the picture sharp? Is the text the right size? Which graphics setting did it pick by itself?
 
-3. YOU AND THE ZOMBIE (5 minutes)
-   Press F5 and look at yourself walking, crouching and in armour. Look at a zombie up close.
-   Say: what looks best, and what looks off?
+3. A VILLAGE AND ITS ANIMALS (5 minutes)
+   Watch the villagers work. Talk to one and make a trade. Walk among cows, sheep and pigs.
+   Say: do they feel alive? Is any sound too loud, or annoying after a while?
+
+4. A NIGHT OUTSIDE (5 minutes, Survival)
+   Let a slime, a zombie, a skeleton and a spider come to you. Turn your back on one.
+   Say: could you tell something was behind you? Did you see the slime crouch before it hopped?
+
+5. THE TWO OTHER WORLDS (5 minutes, Creative is fine)
+   In the Emberdeep, look closely at an imp and let it strike you. In the Skyreach, find a Stalker, the tall heron.
+   Say: do they look like ours and nobody else's? Does the Stalker's voice suit it?
+
+6. YOU (5 minutes)
+   Press F5. Mine, chop, swim, climb a ladder, crouch, eat, ride the skateboard.
+   Say: which move looks best, and which looks wrong? (We know the swimmer's face and the shovel need work.)
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
-Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its own panel and the game freezes.
+Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.
