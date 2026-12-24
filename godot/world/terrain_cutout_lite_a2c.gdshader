@@ -8,6 +8,7 @@ render_mode cull_disabled, unshaded, alpha_to_coverage_and_one;
 uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 
 void fragment() {
+	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
 	vec4 t = atlas_texture(UV);
 	vec3 albedo = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));

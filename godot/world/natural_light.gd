@@ -49,7 +49,7 @@ static func at(h: float, rain: float, moon: float, bolt: float) -> Dictionary:
 	var hor: Color = (T.hor_night as Color).lerp(T.hor_day, day).lerp(T.hor_dusk, dusk * 0.62)
 	var storm: Color = (T.storm_sky as Color) * dim
 	top = top.lerp(storm * 0.8, rain * 0.88).lerp(Color(0.85, 0.88, 1.0), bolt * 0.6)
-	hor = hor.lerp(storm * 1.25, rain * 0.85).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
+	hor = hor.lerp(storm * 1.05, rain * 0.85).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
 	return {"sun": sun, "energy": energy, "shade": shade, "top": top, "horizon": hor, "night": 1.0 - smoothstep(-0.16, 0.06, h)}
 
 static var _sent := [Vector4(-1, 0, 0, 0), Vector4(-1, 0, 0, 0)]

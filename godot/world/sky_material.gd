@@ -29,6 +29,9 @@ var star_alpha := 0.0:
 	set(v): star_alpha = v; set_shader_parameter("star_alpha", v)
 var star_spin := 0.0:
 	set(v): star_spin = v; set_shader_parameter("star_spin", v)
+## the natural light's sky, with clouds in it (world/cloud_sky.gd sets those)
+var natural := false:
+	set(v): natural = v; set_shader_parameter("natural", v)
 ## a fixed starfield texture (the Skyreach), or null
 var sky_cover: Texture2D = null:
 	set(v):

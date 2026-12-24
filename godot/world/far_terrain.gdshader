@@ -32,12 +32,13 @@ void vertex() {
 	world_normal = NORMAL;
 	// tiles are never rotated: NORMAL is a world direction
 	vec3 sky = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;
-	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color
+	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * past_clouds(world_pos.xz) * sun_color
 		+ (look.x > 0.5 ? open_light(sky, NORMAL) + floor_light(0.035 + brightness * 0.05)
 			: sky * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05));
 }
 
 void fragment() {
+	FOG = air(world_pos, CAMERA_POSITION_WORLD, 1.0);
 	// the chunk column this face belongs to (a wall on a chunk border belongs to the cell behind it)
 	vec2 cell = floor((world_pos.xz - world_normal.xz * 0.05) / 16.0) - mask_origin;
 	if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < mask_size && cell.y < mask_size

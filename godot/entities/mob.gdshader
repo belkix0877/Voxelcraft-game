@@ -70,9 +70,17 @@ float dither(vec2 p) {
 	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
+varying vec4 air_here;
+varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
+void vertex() {
+	clear_sun = past_clouds(MODEL_MATRIX[3].xz);
+	air_here = air((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD, sky_light);
+}
+
 void fragment() {
 	vec4 t = texture(skin, UV);
 	if (t.a < 0.5) discard;
+	FOG = air_here;
 	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	ALBEDO = alb;
@@ -83,7 +91,7 @@ void fragment() {
 }
 
 void light() {
-	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, sky_light) : 1.0;
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, sky_light) * clear_sun : 1.0;
 	// LIGHT_COLOR arrives multiplied by PI (same as the terrain shader)
 	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * gate / PI;
 	if (opengl_srgb) {

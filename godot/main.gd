@@ -520,6 +520,15 @@ func _update_sky() -> void:
 		hor = nl.horizon
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
+	var over := dims == null or dims.dim == Dims.OVER
+	var clock := (float(day) + time_of_day) * DAY_LENGTH
+	mat.natural = natural and over
+	if natural:
+		if over:
+			CloudSky.tell(mat, player.eye_position() if player != null else Vector3(0, 60, 0), clock, world.world_seed, rain, h, mat.sun_dir, nl)
+		CloudSky.shade_land(over, clock, world.world_seed, rain, h, mat.sun_dir)
+	elif CloudSky._land.w != 0.0:
+		CloudSky.shade_land(false, 0.0, 0, 0.0, 0.0, Vector3.UP)
 	# below the horizon the sky matches the horizon, so the far edge of the world fades into it
 	mat.ground_horizon_color = hor
 	mat.ground_bottom_color = hor
@@ -531,7 +540,6 @@ func _update_sky() -> void:
 	if natural:
 		amb = nl.shade
 	world.set_ambient(amb)
-	var over := dims == null or dims.dim == Dims.OVER
 	NaturalLight.tell(float(nl.night) if natural and over else 0.0, rain if natural and over else 0.0,
 		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
@@ -552,10 +560,11 @@ func _update_sky() -> void:
 		e.fog_sky_affect = 1.0
 	else:
 		e.fog_aerial_perspective = FOG_AERIAL
-		e.fog_sky_affect = FOG_SKY_AFFECT
+		e.fog_sky_affect = 0.0 if natural and over else FOG_SKY_AFFECT   # (the natural sky has its own haze)
 		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
 		var reach := far_reach if far_reach > 0.0 else fog_far
-		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)
+		# (with the natural light the blue haze fills the distance, so the fog that hides the edge can start late)
+		e.fog_depth_begin = lerpf(reach * 0.55 if natural and over else fog_far * 0.5, fog_far * 0.15, rain)
 		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
@@ -563,6 +572,9 @@ func _update_sky() -> void:
 	e.fog_sun_scatter = (0.3 * Weather.dusk_glow(h) * (1.0 - 0.8 * rain)) if (over and h >= 0.0 and not (player != null and player.head_in_water)) else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	var above := over and not (player != null and player.head_in_water)
+	Air.tell(e, natural and above, mat.sky_top_color, mat.sun_dir, mat.sun_color if natural else sun.light_color, mat.sun_alpha,
+		Air.mist(h, time_of_day < 0.5, day, weather.damp if weather != null else 0.0))
 	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)
 	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex

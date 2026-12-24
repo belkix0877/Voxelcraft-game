@@ -4,6 +4,20 @@
 // `under`: light from below (the Emberdeep's lava sea): its linear colour, and in w the height it shines from.
 global uniform vec4 look;
 global uniform vec4 under;
+// the clouds' shadows on the land (world/cloud_sky.gd): x, y from a place in the world to the spot on the cloud map that
+// stands between it and the sun · z how much of the sky is cloud · w how dark the shadows are, 0 = none
+global uniform vec4 cloud_land;
+global uniform sampler2D cloud_shadows : filter_linear_mipmap, repeat_enable;
+
+// how much of the sun the clouds let through to this place. Worked out at the corners of faces, never per pixel: the
+// shadows are wide and soft. (1500: CLOUD_MAP in clouds.gdshaderinc)
+float past_clouds(vec2 at) {
+	if (cloud_land.w <= 0.0) return 1.0;
+	float m = textureLod(cloud_shadows, (at + cloud_land.xy) / 1500.0, 2.5).r;
+	return 1.0 - cloud_land.w * smoothstep(0.0, 0.16, m - 1.0 + cloud_land.z);
+}
+
+#include "res://world/air.gdshaderinc"
 
 // flame light: near white-gold beside the flame, deep orange where it runs out. b is the block light, 0..1
 vec3 flame_light(float b, float flicker) {
