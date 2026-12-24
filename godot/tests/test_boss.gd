@@ -178,6 +178,21 @@ func test_tyrant_fight() -> String:
 	return ""
 
 ## the death tip says "run": the shockwave reaches 4 blocks, so a sprint from the moment it rises gets you clear
+## under a slam you're hit once: his own blow doesn't land in the same instant
+func test_tyrant_slam_hits_once() -> String:
+	_reset()
+	var t = mm._spawn_saved("tyrant", _at(0, 0))
+	if t == null: return "couldn't spawn the Tyrant"
+	_run(0.05)
+	t.body.pos = _at(0, 0)
+	player.position = _at(1.0, 0)
+	mm.ctx.feet = player.position
+	t.attack_cd = 0.0
+	damage.clear()
+	t._land(mm.ctx)
+	_run(0.5)
+	return "" if damage.size() == 1 else "%d hits from one slam: %s" % [damage.size(), damage]
+
 func test_tyrant_slam_reach() -> String:
 	for far in [3.6, 4.4]:
 		_reset()

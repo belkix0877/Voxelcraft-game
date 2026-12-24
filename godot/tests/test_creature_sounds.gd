@@ -332,6 +332,93 @@ func test_every_sound_the_code_asks_for_exists() -> String:
 		if not MobManager.defs().has(t): return "steps for an unknown creature: %s" % t
 	return ""
 
+# ── villagers at work ──
+func _villager(prof: String, at: Vector3) -> Villager:
+	var v: Villager = mm.spawn("villager", at)
+	v.set_villager(prof, Vector2(c.x, c.z), "t:1", 0, [])
+	return v
+
+## every trade has its own model with jointed arms and a tool, and its stroke is heard once each time it lands
+func test_villagers_work_and_sound() -> String:
+	for prof in Villager.TRADE:
+		_reset()
+		player.position = _at(0, 6)
+		var v := _villager(prof, _at(0, 0))
+		if MobModel.source_model(v.model_name()) != "villager_%s_v2" % prof: return "%s has no new model" % prof
+		for tag in ["foreL", "foreR", "prop"]:
+			if v.model.part_index(tag) < 0: return "%s has no %s" % [prof, tag]
+		v._start_work(world)
+		if v.spot != null: return "%s found a place to work on bare stone" % prof
+		v.work_t = 60.0
+		_run(1.0)
+		if v.work < 0.99 or v.walking: return "%s isn't working (%.2f)" % [prof, v.work]
+		heard.clear()
+		_run(float(Villager.TRADE[prof].stroke) * 4.0)
+		var want: int = 0 if Villager.TRADE[prof].sound.is_empty() else 4
+		var sound: String = "" if want == 0 else String(Villager.TRADE[prof].sound[0])
+		var n := heard.filter(func(d): return d.name == sound).size()
+		if n != want: return "%s: %d blows heard in 4 strokes" % [prof, n]
+		# out of earshot it's silent; beside you it stops, and turns to you
+		player.position = _at(0, 6) + Vector3(0, 0, 20)
+		heard.clear()
+		_run(4.0)
+		if want > 0 and not _named(sound).is_empty(): return "%s heard from 26 blocks away" % prof
+		player.position = _at(0, 2)
+		_run(1.0)
+		if v.work > 0.01: return "%s works on with you beside it" % prof
+		if absf(wrapf(v.yaw, -PI, PI)) > 0.3: return "%s doesn't turn to you" % prof
+	return ""
+
+## a farmer walks to the field, a builder to the wall
+func test_villagers_find_their_work() -> String:
+	for pair in [["farmer", "FARMLAND", 0], ["builder", "PLANKS", 1]]:
+		_reset()
+		player.position = _at(0, 9)
+		var x: int = c.x + 5
+		for k in 2:
+			world.set_block(x, c.y + k * int(pair[2]) + int(pair[2]), c.z - 3, int(Data.block_ids[pair[1]]))
+		if int(pair[2]) == 0: world.set_block(x + 1, c.y, c.z - 3, int(Data.block_ids[pair[1]]))
+		var v := _villager(pair[0], _at(0, -3))
+		v._start_work(world)
+		var found = v.spot
+		_run(5.0, func(): return v.work > 0.9)
+		var d := Vector2(v.body.pos.x - (found.x if found != null else 0.0), v.body.pos.z - (c.z - 2.5)).length()
+		for k in 2:
+			world.set_block(x, c.y + k + int(pair[2]), c.z - 3, Blocks.AIR)
+		for k in 2: world.set_block(x + k, c.y, c.z - 3, Blocks.STONE)
+		if found == null: return "the %s found nowhere to work" % pair[0]
+		if v.work <= 0.9: return "the %s never got to work" % pair[0]
+		if d > 1.7: return "the %s works %.1f blocks from the spot" % [pair[0], d]
+	return ""
+
+## a nod when you come by (once, not over and over), talking hands while you trade, a word in its own voice after a deal
+func test_villagers_greet_and_thank() -> String:
+	_reset()
+	player.position = _at(0, 9)
+	var v := _villager("smith", _at(0, -1))
+	_run(0.5)
+	if v.nod > 0.0: return "it nodded at someone 10 blocks away"
+	player.position = _at(0, 3)
+	_run(0.2)
+	if v.nod <= 0.0: return "no nod"
+	_run(1.5)
+	var again := _run(5.0, func(): return v.nod > 0.0)
+	if again: return "it nodded twice"
+	heard.clear()
+	var was := Game.state
+	Game.state = Game.State.INVENTORY
+	v.talk(player.position)
+	_run(0.6)
+	var t := v.talking
+	Game.state = was
+	if t < 0.9: return "its hands are still while you trade (%.2f)" % t
+	v.thank()
+	var said := _named("villager")
+	if said.size() != 2 or v.nod <= 0.0: return "%d words, nod %.1f" % [said.size(), v.nod]
+	for d in said:
+		if float(d.pitch) > 0.86: return "the smith's voice is pitched %.2f" % d.pitch
+	return ""
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()

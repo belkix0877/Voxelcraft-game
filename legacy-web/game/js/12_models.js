@@ -2,7 +2,7 @@ VC.module('models', function () {
 // ───────────────────────── character models: painted skins, parts, animation ─────────────────────────
 // Every model is a set of parts that rotate around a pivot. Each box face gets its own patch in a
 // "skin" texture, painted procedurally from the texel's position on the box (0..1 per axis).
-const SKIN_PX = 32, SKIN_SIZE = 1024;
+const SKIN_PX = 32, SKIN_SIZE = 1024, SKIN_ROWS = 1536;   // the skin is 1024 wide and 1536 tall (it was square, and full)
 const PLAYER_LOOK = { skin: '#d9a47c', skinDark: '#c48e66', hair: '#4e3320', shirt: '#2f7f74', shirtDark: '#25665d', belt: '#5c3c22', buckle: '#d8b04a',
   pants: '#6e5b47', pantsDark: '#584838', boots: '#33251b', scarf: '#b4432f', eyes: '#2a4a6a' };
 // armor materials: base, dark, light
@@ -995,6 +995,205 @@ const PLAYER_V2_LIMBS = [
   { pivot: [-0.32, 1.3, 0], tag: 'armR', boxes: [[-0.1, ELBOW, -0.1, 0.1, ARM_TOP, 0.1, 'pArmUpper']] },
   { pivot: [-0.32, 1.3 + ELBOW, 0], tag: 'foreR', parent: 'armR', boxes: [[-0.1 + INSET, ARM_BOT - ELBOW, -0.1 + INSET, 0.1 - INSET, TUCK, 0.1 - INSET, 'pArmFore']] },
 ];
+// ── the villagers, v2 (Godot only; painted after the v2 player, so no older patch moves) ──
+// Five people instead of five recolours: each trade has its own face, build, clothes and the tool it works with. The arms
+// bend at the elbow, and the tool ("prop") hangs off the right forearm, its handle along +z, so a bent arm holds it up.
+// Godot builds "villager_x" from geo.villager_x_v2 when it has it (MobModel.source_model). All about as tall as before.
+const VQ = (() => {
+  const T = {
+    farmer: { skin: '#b9835a', hair: '#8a6a44', eyes: '#5a7a4a', coat: '#7f8a45', coat2: '#626c34', under: '#d9ceb2', legs: '#5a4a38', boots: '#3c2c20', belt: '#6a4a2c', hat: '#d9bd68', accent: '#b0493a' },
+    smith: { skin: '#a8714e', hair: '#2b2421', eyes: '#4a5c70', coat: '#5b5f6b', coat2: '#43464f', under: '#8b4a3a', legs: '#34333a', boots: '#241e1b', belt: '#3f2c1e', hat: '#7a5434', accent: '#7a5434' },
+    builder: { skin: '#d8a67f', hair: '#a8572c', eyes: '#3f7a86', coat: '#c08a4a', coat2: '#96682f', under: '#e6dcc4', legs: '#5d6a78', boots: '#5a4028', belt: '#5a3a20', hat: '#3f7f8c', accent: '#d8b04a' },
+    shepherd: { skin: '#e2b48e', hair: '#d8c08c', eyes: '#5a6ea0', coat: '#6d7f94', coat2: '#54637a', under: '#ece4d2', legs: '#8a7a62', boots: '#5c4430', belt: '#7a5a38', hat: '#6d7f94', accent: '#ece4d2' },
+    butcher: { skin: '#cc9470', hair: '#4a3426', eyes: '#5c4630', coat: '#e6e0d2', coat2: '#9c3f38', under: '#e6e0d2', legs: '#4c4650', boots: '#2e2622', belt: '#4a3020', hat: '#f0ece2', accent: '#a8443a' },
+  };
+  for (const t of Object.values(T)) for (const k in t) t[k] = rgbOf(t[k]);
+  // 13 x 13 faces, one character a texel (s skin, S shade, c cheek, b brow, W/w eye white, I iris, P pupil, m/M mouth, h/H hair,
+  // f freckle, k soot, e a tired line under the eye). The nose is a box of its own, so the maps leave it out.
+  const faces = {
+    farmer: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhsssssssssHh', 'HsssssssssssH', 'sbbbbsssbbbbs', 'ssWIWsssWIWss', 'seWPwsssWPwes', 'sceeesssseecs', 'sccsssSssscs' + 's', 'ssssssssssssS', 'SxsmmmmmmsxxS', 'SxxxsMMsxxxxS', 'SSxxxxxxxxxSS'],
+    smith: ['sssssssssssss', 'sssssssssssss', 'sssssssssssss', 'sSSssssssSSss', 'bbbbbsssbbbbb', 'ssWIWsssWIWss', 'skWPwsssWPwss', 'kkcssssssscss', 'HkssssSsssssH', 'HhhhhhhhhhhhH', 'HhhHmmmmmHhhH', 'hhhhhMMMhhhhh', 'hhhhhhhhhhhhh'],
+    builder: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhssssssshhh', 'hhssssssssshh', 'hsbbbsssbbbsh', 'hsWIWsssWIWsh', 'hsWPwsssWPwsh', 'hfcfssssfcfsh', 'hscfssSssfcsh', 'hssssssssssSh', 'hSssmmmmmssSh', 'hSsssnnnsssSh', 'hSSSSSSSSSSSh'],
+    shepherd: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhhhssshh', 'hhhhhsssssshh', 'hsbbssssssbbs', 'hsWIWsssWIWsh', 'ssWPwsssWPwss', 'sccssssssccss', 'sccsssSssccss', 'sssssssssssss', 'ssssmmmmmssss', 'SsssssnssssSs', 'SSSSSSSSSSSSS'],
+    butcher: ['sssssssssssss', 'hssssssssssSh', 'hssssssssssSh', 'hsssssssssssh', 'sbbbbsssbbbbs', 'ssWIWsssWIWss', 'ssWPwsssWPwss', 'cccsssssssccc', 'cccsssSssscc' + 'c', 'sshhhhhhhhhss', 'shhhsmmmshhhs', 'shssnMMMnsshs', 'SSSSSSSSSSSSS'],
+  };
+  const pals = {};
+  for (const [p, t] of Object.entries(T)) pals[p] = {
+    S: k3(t.skin, 0.84), n: k3(t.skin, 0.9), c: mix3(t.skin, [214, 104, 92], p === 'butcher' ? 0.34 : 0.22), b: k3(t.hair, 0.86), W: [240, 238, 232], w: [212, 210, 204],
+    I: mix3(t.eyes, [130, 170, 200], 0.25), P: [24, 24, 32], m: mix3(k3(t.skin, 0.72), [150, 70, 64], 0.45), M: [104, 50, 46], h: t.hair, H: k3(t.hair, 0.78),
+    f: mix3(t.skin, [150, 84, 48], 0.4), k: mix3(t.skin, [40, 36, 36], 0.45), e: k3(t.skin, 0.88), x: mix3(t.skin, t.hair, 0.38),
+  };
+  const lit = (c, f, ny) => pLit(c, f, ny);
+  const cloth = (c, f, px, py, ny, seed) => k3(pLit(c, f, ny), 0.92 + vn(px, py, 3, seed + f) * 0.1 + (hash3(px, py, f, seed) - 0.5) * 0.05);
+  const wood = (px, py, f) => k3([128, 92, 56], 0.84 + ((px * 3 + py) % 4) * 0.05 + hash3(px, py, f, 905) * 0.08);
+  const iron = (px, py, f) => k3([150, 154, 162], (f === 2 ? 1.12 : f === 3 ? 0.72 : 0.92) + hash3(px, py, f, 906) * 0.1);
+  return { T, faces, pals, lit, cloth, wood, iron };
+})();
+Object.assign(P, {
+  vqWood(f, nx, ny, nz, px, py) { return VQ.wood(px, py, f); },
+  vqIron(f, nx, ny, nz, px, py, W, H) { return (px === 0 || py === 0) && f !== 3 ? k3([196, 200, 206], 1) : VQ.iron(px, py, f); },
+  vqStraw(f, nx, ny, nz, px, py) { return k3(VQ.T.farmer.hat, (((px + py) % 4 < 2) === (py % 2 === 0) ? 0.86 : 1.03) * (f === 3 ? 0.72 : 1) * (0.95 + hash3(px, py, f, 907) * 0.08)); },
+  vqBand(f, nx, ny, nz, px, py) { return k3(VQ.T.farmer.accent, 0.86 + (px % 3 === 0 ? 0 : 0.12)); },
+  vqPencil(f, nx, ny, nz, px, py, W, H) { return nz > 0.86 ? [60, 52, 46] : nz < 0.14 ? [196, 104, 92] : k3([222, 178, 70], f === 3 ? 0.8 : 1); },
+  vqHot(f, nx, ny, nz, px, py) { return nz < 0.4 ? VQ.iron(px, py, f) : mix3([236, 110, 40], [255, 206, 110], Math.min(1, (nz - 0.4) * 2)); },
+  vqLeather(f, nx, ny, nz, px, py, W, H) { return k3([112, 76, 46], (px === 0 || px === W - 1 || py === 0 || py === H - 1 ? 0.72 : 0.94) + vn(px, py, 3, 908 + f) * 0.14); },
+  vqFleece(f, nx, ny, nz, px, py) { const n = vn(px, py, 2, 909 + f); return k3([236, 229, 212], (f === 3 ? 0.74 : 0.84) + n * 0.18); },
+  vqRope(f, nx, ny, nz, px, py) { return k3([188, 164, 116], (px + py) % 3 === 0 ? 0.76 : 1); },
+  vqGreen(f, nx, ny, nz, px, py) { return k3([112, 146, 62], 0.82 + hash3(px, py, f, 910) * 0.26); },
+  vqWhite(f, nx, ny, nz, px, py) { return k3([240, 236, 226], (f === 3 ? 0.72 : px % 4 === 3 ? 0.88 : 0.98) + hash3(px, py, f, 911) * 0.03); },
+});
+function villagerV2Painters(prof) {
+  const t = VQ.T[prof], pal = VQ.pals[prof], map = VQ.faces[prof];
+  const hairy = (f, px, py, ny) => k3(t.hair, (0.84 + ((px * 5 + (py >> 1)) % 4) * 0.05 + hash3(px, py, f, 921) * 0.06) * (f === 2 ? 1.05 : 0.86 + 0.14 * ny));
+  const skin = (f, px, py, ny) => VQ.lit(k3(t.skin, 0.96 + vn(px, py, 4, 922) * 0.06), f, ny);
+  return {
+    head(f, nx, ny, nz, px, py, W, H) {
+      if (f === 4) { const ch = map[Math.min(12, Math.floor(py * 13 / H))][Math.min(12, Math.floor(px * 13 / W))]; return ch === 's' ? skin(f, px, py, ny) : ch === 'h' || ch === 'H' ? k3(hairy(f, px, py, ny), ch === 'H' ? 0.86 : 1) : pal[ch]; }
+      if (f === 0 || f === 1) {
+        const ex = Math.abs(nz - 0.5), ey = Math.abs(ny - 0.48);
+        if (ex < 0.12 && ey < 0.13) return ex < 0.05 && ey < 0.08 ? k3(t.skin, 0.74) : k3(t.skin, 0.88);      // the ear
+        if (prof === 'smith') return ny < 0.36 && nz > 0.3 ? hairy(f, px, py, ny) : skin(f, px, py, ny);      // bald: only the beard comes round
+        if (prof === 'butcher') return ny > 0.5 && ny < 0.84 && nz < 0.4 ? hairy(f, px, py, ny) : (nz > 0.36 && nz < 0.46 && ny > 0.6 && ny < 0.84 ? hairy(f, px, py, ny) : skin(f, px, py, ny));
+        return ny > 0.62 || nz < 0.3 ? hairy(f, px, py, ny) : skin(f, px, py, ny);
+      }
+      if (f === 3) return k3(t.skin, 0.68);
+      if (prof === 'smith') return f === 5 && ny < 0.42 ? hairy(f, px, py, ny) : k3(skin(f, px, py, ny), f === 2 && Math.abs(nx - 0.35) < 0.16 && nz > 0.4 && nz < 0.7 ? 1.12 : 1);   // a shine on the bald crown
+      if (prof === 'butcher' && f === 5) return ny > 0.84 || ny < 0.24 ? skin(f, px, py, ny) : hairy(f, px, py, ny);
+      return f === 5 && ny < 0.14 ? skin(f, px, py, ny) : hairy(f, px, py, ny);
+    },
+    nose(f, nx, ny, nz, px, py) { return f === 3 ? k3(t.skin, 0.72) : k3(prof === 'butcher' || prof === 'farmer' ? mix3(t.skin, [206, 98, 84], 0.2) : t.skin, f === 2 ? 1.08 : f === 4 ? 1.02 : 0.88); },
+    hair(f, nx, ny, nz, px, py) { return f === 3 ? k3(t.hair, 0.6) : hairy(f, px, py, ny); },
+    hat(f, nx, ny, nz, px, py) { return f === 3 ? k3(t.hat, 0.6) : VQ.cloth(t.hat, f, px, py, ny, 931); },
+    // the shirt, coat or jacket over the chest
+    top(f, nx, ny, nz, px, py, W, H) {
+      const edge = (f === 4 || f === 5) ? Math.min(nx, 1 - nx) : Math.min(nz, 1 - nz), ao = 0.9 + Math.min(0.1, edge * 0.5);
+      let c = VQ.cloth(t.coat, f, px, py, ny, 940);
+      if (prof === 'butcher' && f !== 2) c = px % 4 < 1 ? VQ.cloth(t.coat2, f, px, py, ny, 941) : c;                           // a striped shirt
+      if (f === 2) return Math.abs(nx - 0.5) < 0.2 ? k3(t.skin, 0.8) : k3(c, 0.98);
+      if (f === 4) {
+        const v = (ny - 0.72) / 0.28;                                                                                         // an open collar with the undershirt in it
+        if (prof !== 'butcher' && v > 0 && Math.abs(nx - 0.5) < v * 0.24) return v > 0.72 && Math.abs(nx - 0.5) < 0.1 ? k3(t.skin, 0.88) : k3(t.under, 0.9 + (py % 2) * 0.05);
+        if (prof !== 'butcher' && v > 0 && Math.abs(nx - 0.5) < v * 0.24 + 0.09) return k3(t.coat2, 1);
+        if (prof === 'smith' && Math.abs(Math.abs(nx - 0.5) - 0.24) < 0.05) return k3(t.belt, 1.15);                             // the apron's straps
+        if (prof === 'builder' && Math.abs(nx - 0.5) < 0.04) return py % 4 === 1 ? t.accent : k3(t.coat2, 0.9);
+        if (prof === 'farmer' && Math.abs(Math.abs(nx - 0.5) - 0.26) < 0.05) return k3(t.legs, 1.1);                            // braces
+      }
+      if (f === 5) {
+        if (prof === 'smith' && Math.abs(Math.abs(nx - 0.5) - Math.abs(ny - 0.5) * 0.6) < 0.05) return k3(t.belt, 1.1);          // straps crossed on the back
+        if (prof === 'farmer' && Math.abs(nx - 0.5) < 0.05 + 0.24 * Math.max(0, ny - 0.4) && Math.abs(nx - 0.5) > 0.24 * Math.max(0, ny - 0.4) - 0.05) return k3(t.legs, 1.1);
+        if (ny > 0.76 && ny < 0.8) return k3(c, 0.84);
+        if (Math.abs(nx - 0.5) < 0.03 && ny < 0.7) return k3(c, 0.86);
+      }
+      if ((f === 4 || f === 5) && ny < 0.4 && ((px + (py >> 1)) % 6 === 0)) c = k3(c, 0.9);                                    // creases above the belt
+      return k3(c, ao);
+    },
+    // the skirt of it, below the belt: open in front, a stitched hem
+    skirt(f, nx, ny, nz, px, py, W, H) {
+      if (f === 3) return k3(t.legs, 0.55);
+      let c = VQ.cloth(prof === 'butcher' ? t.under : t.coat, f, px, py, ny, 950);
+      if ((px + (hash3(px >> 1, f, 1, 951) * 2 | 0)) % 4 === 0) c = k3(c, 0.88);                                                // hanging folds
+      if (ny < 0.12) return k3(prof === 'butcher' ? c : t.coat2, 0.94);
+      if (ny > 0.13 && ny < 0.2 && px % 2 === 0) return k3(t.coat2, 0.86);
+      if (f === 4 && Math.abs(nx - 0.5) < 0.05) return k3(t.legs, 0.62);
+      if (prof === 'farmer' && f === 4 && nx > 0.62 && nx < 0.88 && ny > 0.25 && ny < 0.6) return ny > 0.54 || nx < 0.66 || nx > 0.84 || ny < 0.31 ? [92, 70, 44] : [150, 116, 72];   // a sewn-on patch
+      return k3(c, 0.86 + 0.14 * ny);
+    },
+    belt(f, nx, ny, nz, px, py) { return f === 4 && Math.abs(nx - 0.5) < 0.08 ? (Math.abs(nx - 0.5) < 0.035 ? k3(t.belt, 0.7) : k3([206, 170, 86], 1)) : k3(t.belt, (py % 3 === 1 ? 1.05 : 0.86) + hash3(px, py, f, 960) * 0.1); },
+    apron(f, nx, ny, nz, px, py, W, H) {
+      const base = prof === 'smith' ? [122, 82, 50] : prof === 'butcher' ? [232, 226, 212] : t.accent;
+      let c = k3(VQ.lit(base, f, ny), 0.9 + vn(px, py, 4, 970 + f) * 0.14);
+      if (px === 0 || px === W - 1 || py === H - 1) return k3(c, 0.76);
+      if (prof === 'smith' && f === 4) { if (vn(px, py, 2, 971) > 0.8) return [58, 42, 32]; if (hash3(px, py, 4, 972) < 0.03) return [226, 132, 52]; }     // scorch marks and a live spark or two
+      if (prof === 'butcher' && f === 4 && ny < 0.72) { const s = vn(px, py * 0.6, 3, 973); if (s > 0.68) return mix3(c, [150, 44, 40], Math.min(0.85, (s - 0.62) * 5)); }                // smears
+      return c;
+    },
+    armUp(f, nx, ny, nz, px, py) {
+      if (f === 2) return k3(prof === 'butcher' ? t.coat2 : t.coat, 1);
+      if (prof === 'butcher' && ny >= 0.12) return py % 4 === 0 ? VQ.cloth(t.coat2, f, px, py, ny, 980) : VQ.cloth(t.coat, f, px, py, ny, 980);
+      if (prof === 'smith' && ny < 0.45) return k3(skin(f, px, py, ny), 0.96);                                                    // bare arms: the sleeves are torn off
+      return ny < 0.12 ? k3(t.coat2, 0.9) : k3(VQ.cloth(t.coat, f, px, py, ny, 981), 0.94);
+    },
+    armLow(f, nx, ny, nz, px, py, W, H) {
+      const glove = prof === 'smith';
+      if (f === 3) return k3(glove ? [96, 66, 42] : t.skin, 0.72);
+      if (ny < 0.32) {                                                                                                            // the hand: a thumb line and finger gaps
+        const c = glove ? k3([112, 76, 46], 0.94) : k3(t.skin, 0.95);
+        return (f === 4 || f === 5) && ny < 0.12 && px % 2 === 1 ? k3(c, 0.84) : c;
+      }
+      if (glove) return ny < 0.58 ? k3([96, 64, 40], ny > 0.52 ? 1.2 : 0.95) : k3(skin(f, px, py, ny), 0.96);                     // a cuffed leather glove
+      if (prof === 'butcher' || prof === 'farmer') return ny > 0.86 ? k3(prof === 'butcher' ? t.under : t.coat, 0.84) : k3(skin(f, px, py, ny), 0.97);   // sleeves rolled to the elbow
+      if (prof === 'builder' && ny < 0.46) return py % 2 ? [226, 218, 198] : [204, 194, 170];                                      // a wrapped wrist
+      return ny < 0.42 ? k3(t.coat2, 0.95) : k3(VQ.cloth(t.coat, f, px, py, ny, 982), 0.92);
+    },
+    leg(f, nx, ny, nz, px, py) {
+      let c = VQ.cloth(t.legs, f, px, py, ny, 990);
+      if (prof === 'farmer' && f === 4 && ny > 0.42 && ny < 0.62) c = mix3(c, [124, 100, 66], 0.5);                               // muddy knees
+      if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.09) c = k3(c, 0.84);
+      return k3(c, 0.84 + 0.12 * (1 - ny));
+    },
+    boot(f, nx, ny, nz, px, py) {
+      if (f === 3 || ny < 0.16) return k3(t.boots, 0.6);
+      if (ny > 0.8) return k3(t.boots, 1.4);
+      if (prof === 'farmer' && ny < 0.5 && hash3(px, py, f, 991) < 0.45) return [104, 78, 50];                                      // field mud
+      return k3(t.boots, (f === 4 && py % 2 ? 1.12 : 0.96) + hash3(px, py, f, 992) * 0.12);
+    },
+  };
+}
+const VILLAGERS_V2 = {};
+for (const prof of Object.keys(VQ.T)) {
+  for (const [k, fn] of Object.entries(villagerV2Painters(prof))) P['vq_' + prof + '_' + k] = fn;
+  const n = (k) => 'vq_' + prof + '_' + k;
+  const wide = prof === 'smith' ? 0.03 : prof === 'butcher' ? 0.02 : prof === 'shepherd' ? -0.02 : 0;                               // broad smith, slight shepherd
+  const deep = prof === 'butcher' ? 0.05 : prof === 'smith' ? 0.02 : 0;                                                          // the butcher's belly
+  const w = 0.215 + wide, d = 0.13 + deep, a = 0.075 + (prof === 'smith' ? 0.015 : 0), sx = w + a + 0.005;
+  const torso = [[-w, 0.32, -0.13, w, 0.92, d, n('top')], [-w - 0.025, 0, -0.16, w + 0.025, 0.34, d + 0.03, n('skirt')], [-w - 0.012, 0.31, -0.145, w + 0.012, 0.39, d + 0.015, n('belt')]];
+  const head = [[-0.205, 0, -0.205, 0.205, 0.41, 0.205, n('head')], [-0.035, 0.11, 0.2, 0.035, 0.21, 0.255, n('nose')]];
+  const prop = [], piece = [];                                                                                                  // piece: what the left hand holds while it works
+  if (prof === 'farmer') {
+    head.push([-0.32, 0.32, -0.33, 0.32, 0.355, 0.33, 'vqStraw'], [-0.215, 0.355, -0.215, 0.215, 0.41, 0.215, 'vqBand'], [-0.21, 0.41, -0.21, 0.21, 0.5, 0.21, 'vqStraw'], [-0.13, 0.5, -0.13, 0.13, 0.54, 0.13, 'vqStraw'],
+      [0.05, 0.07, 0.2, 0.17, 0.09, 0.3, 'vqGreen']);                                                                               // a stalk between the teeth
+    torso.push([-0.24, 0.86, -0.15, 0.24, 0.95, 0.15, 'vqBand'], [-0.05, 0.74, 0.13, 0.05, 0.88, 0.16, 'vqBand']);                    // a knotted neckerchief
+    torso.push([0.2, 0.1, -0.08, 0.31, 0.3, 0.1, 'vqLeather'], [0.22, 0.3, -0.04, 0.28, 0.36, 0.05, 'vqGreen']);                        // a seed pouch, sprouting
+    prop.push([-0.025, -0.025, -0.78, 0.025, 0.025, 0.72, 'vqWood'], [-0.12, -0.03, 0.68, 0.12, 0.03, 0.74, 'vqIron'], [-0.12, -0.16, 0.7, 0.12, -0.03, 0.73, 'vqIron']);   // the hoe
+  } else if (prof === 'smith') {
+    head.push([-0.215, -0.13, 0.02, 0.215, 0.13, 0.235, n('hair')], [-0.14, -0.22, 0.06, 0.14, -0.13, 0.225, n('hair')], [-0.07, 0.085, 0.234, 0.07, 0.11, 0.24, n('nose')]);        // the beard and lip
+    head.push([-0.215, 0.29, -0.215, 0.215, 0.34, 0.215, 'vqLeather'], [-0.15, 0.27, 0.21, -0.03, 0.36, 0.25, 'vqIron'], [0.03, 0.27, 0.21, 0.15, 0.36, 0.25, 'vqIron']);        // goggles pushed up
+    torso.push([-0.16, 0.36, 0.15, 0.16, 0.74, 0.175, n('apron')], [-0.2, -0.12, 0.17, 0.2, 0.36, 0.2, n('apron')], [-0.31, 0.12, -0.06, -0.24, 0.32, 0.02, 'vqIron']);
+    prop.push([-0.025, -0.025, -0.1, 0.025, 0.025, 0.34, 'vqWood'], [-0.055, -0.13, 0.3, 0.055, 0.11, 0.42, 'vqIron']);                    // the hammer
+    piece.push([-0.02, -0.02, -0.08, 0.02, 0.02, 0.42, 'vqHot']);                                                                 // a glowing bar
+  } else if (prof === 'builder') {
+    head.push([-0.22, 0.26, -0.22, 0.22, 0.44, 0.215, n('hat')], [-0.06, 0.16, -0.27, 0.06, 0.32, -0.2, n('hat')], [-0.21, -0.08, -0.215, 0.21, 0.28, -0.13, n('hair')], [0.205, 0.17, -0.02, 0.235, 0.2, 0.18, 'vqPencil']);  // a headscarf knotted behind, hair below it, a pencil
+    torso.push([-0.3, 0.12, -0.1, -0.22, 0.33, 0.12, 'vqLeather'], [0.22, 0.14, -0.1, 0.3, 0.33, 0.1, 'vqLeather'], [0.24, 0.28, -0.04, 0.27, 0.44, 0, 'vqWood'], [0.235, 0.28, 0.03, 0.275, 0.4, 0.06, 'vqIron']);  // tool pouches
+    torso.push([-0.17, 0.4, -0.2, 0.17, 0.46, -0.13, 'vqRope'], [-0.14, 0.46, -0.19, 0.14, 0.6, -0.13, 'vqRope']);                       // a coil of rope on the back
+    prop.push([-0.022, -0.022, -0.09, 0.022, 0.022, 0.3, 'vqWood'], [-0.07, -0.12, 0.26, 0.07, 0.12, 0.4, 'vqWood']);                      // the mallet
+    piece.push([-0.02, -0.02, -0.06, 0.02, 0.02, 0.3, 'vqPencil']);                                                                // a peg to drive
+  } else if (prof === 'shepherd') {
+    head.push([-0.235, 0.0, -0.235, 0.235, 0.46, -0.06, n('hat')], [-0.235, 0.36, -0.06, 0.235, 0.46, 0.18, n('hat')], [-0.235, 0.06, -0.06, -0.2, 0.36, 0.1, n('hat')], [0.2, 0.06, -0.06, 0.235, 0.36, 0.1, n('hat')],
+      [0.1, -0.3, 0.1, 0.19, 0.08, 0.19, n('hair')], [0.105, -0.22, 0.095, 0.185, -0.18, 0.195, 'vqBand']);                               // a hood, and a tied braid over the shoulder
+    torso.push([-0.25, 0.76, -0.18, 0.25, 0.95, 0.17, 'vqFleece'], [-0.24, 0.42, -0.17, 0.24, 0.76, -0.12, n('hat')]);                   // a fleece collar over a short cloak
+    torso.push([-0.3, 0.08, -0.08, -0.2, 0.28, 0.12, 'vqFleece']);                                                                    // a bag of wool
+    prop.push([-0.022, -0.022, -0.82, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
+  } else {
+    head.push([-0.22, 0.33, -0.22, 0.22, 0.45, 0.22, 'vqWhite'], [-0.24, 0.45, -0.24, 0.24, 0.55, 0.2, 'vqWhite']);                      // a cook's cap
+    head.push([-0.13, 0.075, 0.2, 0.13, 0.115, 0.232, n('hair')], [-0.17, 0.05, 0.2, -0.12, 0.1, 0.228, n('hair')], [0.12, 0.05, 0.2, 0.17, 0.1, 0.228, n('hair')]);           // a moustache with drooping ends
+    torso.push([-0.15, 0.38, 0.18, 0.15, 0.8, 0.2, n('apron')], [-0.21, -0.1, 0.21, 0.21, 0.38, 0.235, n('apron')], [0.24, 0.08, -0.05, 0.27, 0.32, 0.01, 'vqIron']);
+    prop.push([-0.022, -0.022, -0.09, 0.022, 0.022, 0.12, 'vqWood'], [-0.012, -0.12, 0.12, 0.012, 0.06, 0.38, 'vqIron']);                  // the cleaver
+    piece.push([-0.022, -0.022, -0.08, 0.022, 0.022, 0.08, 'vqWood'], [-0.01, -0.01, 0.08, 0.01, 0.01, 0.4, 'vqIron']);              // the steel it's honed on
+  }
+  const elbow = -0.29, bot = -0.62, tuck = 0.03, i = 0.004;
+  VILLAGERS_V2['villager_' + prof + '_v2'] = [
+    { pivot: [0.1, 0.45, 0], tag: 'legL', boxes: [[-0.085, -0.28, -0.085, 0.085, 0, 0.085, n('leg')], [-0.095, -0.45, -0.095, 0.095, -0.24, 0.13, n('boot')]] },
+    { pivot: [-0.1, 0.45, 0], tag: 'legR', boxes: [[-0.085, -0.28, -0.085, 0.085, 0, 0.085, n('leg')], [-0.095, -0.45, -0.095, 0.095, -0.24, 0.13, n('boot')]] },
+    { pivot: [0, 0.4, 0], tag: 'torso', boxes: torso },
+    { pivot: [0, 1.32, 0], tag: 'head', boxes: head },
+    { pivot: [sx, 1.24, 0], tag: 'armL', boxes: [[-a, elbow, -a, a, 0.05, a, n('armUp')]] },
+    { pivot: [sx, 1.24 + elbow, 0], tag: 'foreL', parent: 'armL', boxes: [[-a + i, bot - elbow, -a + i, a - i, tuck, a - i, n('armLow')]] },
+    { pivot: [-sx, 1.24, 0], tag: 'armR', boxes: [[-a, elbow, -a, a, 0.05, a, n('armUp')]] },
+    { pivot: [-sx, 1.24 + elbow, 0], tag: 'foreR', parent: 'armR', boxes: [[-a + i, bot - elbow, -a + i, a - i, tuck, a - i, n('armLow')]] },
+    { pivot: [-sx, 1.24 + bot + 0.06, 0], tag: 'prop', parent: 'foreR', boxes: prop },
+    ...(piece.length ? [{ pivot: [sx, 1.24 + bot + 0.06, 0], tag: 'piece', parent: 'foreL', boxes: piece }] : []),
+  ];
+}
 const LATER_MODELS = {
   // facing +z; knuckles near the ground, about 3.6 to the top of the hump
   warden: [
@@ -1019,8 +1218,8 @@ let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
 function buildSkins() {
   if (SKINS) return SKINS;
-  const cv = document.createElement('canvas'); cv.width = cv.height = SKIN_SIZE;
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_SIZE), D = img.data;
+  const cv = document.createElement('canvas'); cv.width = SKIN_SIZE; cv.height = SKIN_ROWS;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(SKIN_SIZE, SKIN_ROWS), D = img.data;
   let sx = 0, sy = 0, rowH = 0;
   const GUT = 2;
   // returns per-face uv rects [u0, vBottom, u1, vTop]
@@ -1039,7 +1238,7 @@ function buildSkins() {
         const o = ((oy + py) * SKIN_SIZE + ox + px) * 4;
         D[o] = clamp(c[0], 0, 255); D[o + 1] = clamp(c[1], 0, 255); D[o + 2] = clamp(c[2], 0, 255); D[o + 3] = c.length > 3 ? c[3] : 255;
       }
-      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_SIZE, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_SIZE]);
+      rects.push([ox / SKIN_SIZE, 1 - (oy + H) / SKIN_ROWS, (ox + W) / SKIN_SIZE, 1 - oy / SKIN_ROWS]);
       sx += W + GUT * 2; rowH = Math.max(rowH, H + GUT * 2);
     }
     return rects;
@@ -1086,6 +1285,14 @@ function buildSkins() {
   const v2 = Object.fromEntries(PLAYER_V2_LIMBS.map((p) => [p.tag, limb(p)]));
   const v1 = Object.fromEntries(geo.player.map((p) => [p.tag, p]));
   geo.player_v2 = [v2.legL, v2.shinL, v2.legR, v2.shinR, v1.torso, v1.head, v2.armL, v2.foreL, v2.armR, v2.foreR];
+  // the v2 villagers, after everything else
+  // (boxes of one size with one painter share a patch: left and right limbs, the wood and iron of the tools)
+  const shared = new Map();
+  const patch = (b) => { const k = b[6] + [b[3] - b[0], b[4] - b[1], b[5] - b[2]].map((v) => v.toFixed(3)); if (!shared.has(k)) shared.set(k, paintBox(b, P[b[6]])); return shared.get(k); };
+  for (const [type, parts] of Object.entries(VILLAGERS_V2)) geo[type] = parts.map((p) => {
+    const g = geoNew(); for (const b of p.boxes) boxGeoSkin(g, b, patch(b));
+    return { geo: g, pivot: p.pivot, tag: p.tag, parent: p.parent };
+  });
   SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });
@@ -1202,5 +1409,5 @@ function poseModel(type, parts, e, A) {
   return out;
 }
 
-Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, skinUsed: () => SKIN_USED });
+Object.assign(globalThis, { PLAYER_LOOK, ARMOR_TINT, MODELS, buildSkins, buildModels, animate, poseModel, SKIN_SIZE, SKIN_ROWS, skinUsed: () => SKIN_USED });
 });
