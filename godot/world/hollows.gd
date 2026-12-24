@@ -108,7 +108,8 @@ func hollows_near(x0: int, z0: int, x1: int, z1: int) -> Array:
 
 
 ## the nearest Hollow's centre within max_dist blocks, or {} (for the Mire Chart and the map maker, later)
-func nearest(x: float, z: float, max_dist := 1200.0) -> Dictionary:
+## (skip: "rx,rz" -> true, the ones to leave out)
+func nearest(x: float, z: float, max_dist := 1200.0, skip := {}) -> Dictionary:
 	var best := {}
 	var bd := max_dist
 	var rx0 := floori((x - max_dist) / REGION)
@@ -116,7 +117,7 @@ func nearest(x: float, z: float, max_dist := 1200.0) -> Dictionary:
 	for rz in range(rz0, floori((z + max_dist) / REGION) + 1):
 		for rx in range(rx0, floori((x + max_dist) / REGION) + 1):
 			var h := hollow_at(rx, rz)
-			if h.is_empty():
+			if h.is_empty() or skip.has("%d,%d" % [rx, rz]):
 				continue
 			var d := Vector2(float(h.x) - x, float(h.z) - z).length()
 			if d < bd:

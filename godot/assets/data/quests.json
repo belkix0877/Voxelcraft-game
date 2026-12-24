@@ -933,7 +933,8 @@
        "item": "BREAD",
        "count": 3
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_crypts",
@@ -955,7 +956,8 @@
        "item": "IRON",
        "count": 4
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_knight",
@@ -976,7 +978,8 @@
        "item": "GOLD",
        "count": 6
       }
-     ]
+     ],
+     "gen": 2
     },
     {
      "id": "bl_vault",
@@ -998,15 +1001,59 @@
        "item": "DIAMOND",
        "count": 2
       }
+     ],
+     "gen": 2
+    },
+    {
+     "id": "bl_horn",
+     "title": "A Horn of Bramble",
+     "text": "Something bigger roams the open country. Four bones, a string and a leather make a horn it can't ignore.",
+     "icon": "BRAMBLE_HORN",
+     "requires": [
+      "bl_knight"
+     ],
+     "tasks": [
+      {
+       "kind": "craft",
+       "item": "BRAMBLE_HORN",
+       "count": 1
+      }
+     ],
+     "rewards": [
+      {
+       "item": "STEAK",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "bl_thornback",
+     "title": "The Thornback",
+     "text": "Blow the horn on open ground. When it paws the earth, stand before something solid, then step aside.",
+     "icon": "BOAR_TUSK",
+     "requires": [
+      "bl_horn"
+     ],
+     "tasks": [
+      {
+       "kind": "boss",
+       "type": "thornback"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
      ]
     },
     {
      "id": "bl_hollow",
      "title": "The Drowned Hollow",
-     "text": "Dead trees round a dark pool, and a broken ring of stones beside it. Go down, and swim the way in.",
+     "text": "Your map circles a marsh of dead trees round a dark pool, with a broken ring of stones beside it. Go down, and swim the way in.",
      "icon": "LANTERN",
      "requires": [
-      "bl_knight"
+      "bl_thornback"
      ],
      "tasks": [
       {
@@ -1020,7 +1067,8 @@
        "item": "COBBLE",
        "count": 32
       }
-     ]
+     ],
+     "gen": 3
     },
     {
      "id": "bl_warden",
@@ -1041,7 +1089,8 @@
        "item": "DIAMOND",
        "count": 3
       }
-     ]
+     ],
+     "gen": 3
     },
     {
      "id": "bl_lantern",
@@ -1063,9 +1112,11 @@
        "item": "GOLD",
        "count": 8
       }
-     ]
+     ],
+     "gen": 3
     }
-   ]
+   ],
+   "old_text": "Something big roams the open country. It might answer a horn."
   },
   {
    "id": "odds_ends",

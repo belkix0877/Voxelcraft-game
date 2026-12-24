@@ -316,7 +316,14 @@ func _rewards(pl: Node3D, mid: Vector3) -> String:
 	for i in 4: inv.armor[i] = null
 	if after[0] > before[0] - 7.9 or after[1] != before[1]: return "the pulse: in water %s, on land %s" % [[before[0], after[0]], [before[1], after[1]]]
 	# the way there: the Thornback's fall gives you a rumour and a circle on the map that holds the pool
+	# (and, once this one is beaten, never leads back here)
+	main.progression.hollow_hint(main.world, Vector3(pool.x + 60, 70, pool.y))
+	for q: Dictionary in main.nav.rumour_rings():
+		if Vector2(q.centre).distance_to(Vector2(pool)) <= float(q.r): return "the hint leads back to the Hollow just beaten"
+	main.journal.rumours.clear()
+	hm.down.clear()
 	if not main.progression.hollow_hint(main.world, Vector3(pool.x + 60, 70, pool.y)): return "no hint"
+	hm.down[HollowManager.key_of(h)] = true
 	var ring := {}
 	for q: Dictionary in main.nav.rumour_rings():
 		if String(q.text).contains("green light"): ring = q

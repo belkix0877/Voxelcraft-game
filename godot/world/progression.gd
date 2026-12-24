@@ -36,7 +36,7 @@ const CHAIN := {
 	"warden": {"act": 3, "changes": "Far above, the marsh is turning green.", "unlocks": "Its core still glows. Iron and glass would hold it."},
 	"tyrant": {"act": 4, "changes": "The lava sea around you crusts over.",
 		"unlocks": "Its heart is the core of a Rift Key: the way to the sky is open."},
-	"wyrm": {"act": 5, "changes": "", "unlocks": ""},
+	"wyrm": {"act": 5, "changes": "For the first time in an age, the wind between the islands is still.", "unlocks": ""},
 }
 
 var main: Node
@@ -77,12 +77,30 @@ func _on_mob_killed(d: Dictionary) -> void:
 		start_crust(main.world, pos)
 	elif type == "thornback":
 		start_bloom(main.world, pos)
-		hollow_hint(main.world, pos)
+		if not hollow_hint(main.world, pos) and not beaten("tyrant"):
+			Events.emit_event("toast", {"text": "The next one sleeps in the Emberdeep. An Ember Effigy would wake it there."})
 	elif type == "warden":
 		start_meadow(main.world, pos)
-	for line in [String(step.changes), String(step.unlocks)]:
+	for line in [String(step.changes), String(step.unlocks), _what_is_left(type)]:
 		if line != "":
 			Events.emit_event("toast", {"text": line})
+
+## a boss beaten in this world (Dimensions' record also knows the ones from before the chain)
+func beaten(type: String) -> bool:
+	return done(type) or bool((Game.world_info.get("bosses", {}) as Dictionary).get(type, false))
+
+## the end of the chain: a last word when the last of them falls, whichever it is; and when the Wyrm falls, which looks
+## like the end, the name of the first one still about
+func _what_is_left(type: String) -> String:
+	var gen: int = main.world.gen_version if main != null and main.world != null else 1
+	for t in CHAIN:
+		if gen < int(FIRST_GEN.get(t, 1)) or beaten(t):
+			continue
+		return "But something old still stirs: %s." % String(MobManager.defs().get(t, {}).get("name", t)) if type == "wyrm" else ""
+	Events.emit_event("sfx", {"name": "chime", "pitch": 0.7})
+	return "Every old power has fallen. This world is yours now."
+
+const FIRST_GEN := {"knight": 2, "warden": 3}   # world generations without a boss's home don't count it
 
 ## the Tyrant's fall: lava open to the air around `at` turns to basalt, nearest first
 func start_crust(w: VoxelWorld, at: Vector3) -> int:
@@ -189,12 +207,13 @@ func start_meadow(w: VoxelWorld, at: Vector3) -> int:
 const HINT_RANGE := 2400.0
 
 ## the Thornback's fall wakes something: your journal gets a rumour of the nearest Drowned Hollow, and your map a
-## search circle (as for the Barrows villagers tell you of)
+## search circle (as for the Barrows villagers tell you of). Not of one whose Warden you've already beaten
 func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
 	if w.gen == null or w.gen.gen_version < 3 or w.gen.structures == null:
 		return false
 	var hl: Hollows = w.gen.structures.hollows
-	var h := hl.nearest(at.x, at.z, HINT_RANGE)
+	var hm = main.get("hollows") if main != null else null
+	var h := hl.nearest(at.x, at.z, HINT_RANGE, hm.down if hm != null else {})
 	if h.is_empty():
 		return false
 	var pool: Vector2i = h.pool

@@ -170,6 +170,20 @@ func test_b_effigy_tyrant_and_boss_bar() -> String:
 	ix.select(1)
 	bars.clear()
 	drops.clear()
+	# shut in by rock, with caves beyond it: he mustn't wake where you can't see him, and the effigy is kept
+	var was := {}
+	for y in range(-1, 5):
+		for z in range(-2, 3):
+			for x in range(-2, 3):
+				var b := feet + Vector3i(x, y, z)
+				was[b] = main.world.get_block(b.x, b.y, b.z)
+				var shell := maxi(absi(x), absi(z)) == 2 or y == -1 or y == 4
+				main.world.set_block(b.x, b.y, b.z, Blocks.STONE if shell else Blocks.AIR)
+	var hidden := dims.use_effigy(ix)
+	for b: Vector3i in was:
+		main.world.set_block(b.x, b.y, b.z, was[b])
+	if hidden != null: return "the Tyrant woke behind a wall of rock"
+	if inv.slots[1] == null: return "the effigy was used up with no Tyrant to show for it"
 	if not dims.use_item(ix, inv.slots[1]): return "the effigy did nothing"
 	var tyrant: Mob = null
 	for m in main.mobs.mobs:

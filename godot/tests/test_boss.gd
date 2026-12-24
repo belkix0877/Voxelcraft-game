@@ -177,6 +177,23 @@ func test_tyrant_fight() -> String:
 	if mm.mobs.has(t) and t.body.pos.y > c.y + 50: return "the dead Tyrant floats"
 	return ""
 
+## the death tip says "run": the shockwave reaches 4 blocks, so a sprint from the moment it rises gets you clear
+func test_tyrant_slam_reach() -> String:
+	for far in [3.6, 4.4]:
+		_reset()
+		var t = mm._spawn_saved("tyrant", _at(0, 0))
+		if t == null: return "couldn't spawn the Tyrant"
+		_run(0.05)
+		damage.clear()
+		t.body.pos = _at(0, 0)
+		player.position = _at(far, 0)
+		mm.ctx.feet = player.position
+		t._land(mm.ctx)
+		var crushed := damage.any(func(d): return "crushed" in String(d.get("cause", "")))
+		if crushed != (far < 4.0): return "%.1f blocks from the slam: crushed %s" % [far, crushed]
+	player.position = _at(0, 0)
+	return ""
+
 func test_tyrant_imps_are_capped_and_room_is_found() -> String:
 	_reset()
 	var t = mm.spawn("tyrant", _at(6, 0, 1))
@@ -233,6 +250,30 @@ func test_wyrm_body_follows_and_can_be_struck() -> String:
 	var goal_y := (52.0 - 4.0) * Dims.VS
 	_run(8.0)
 	if w.body.pos.y < goal_y - 15.0 and w.boss_state == "circle": return "the wyrm circles too low (%.1f)" % w.body.pos.y
+	return ""
+
+## it is only ever fought once a world, so its spoils must not follow you into the void
+func test_wyrm_spoils_never_fall_into_the_void() -> String:
+	for falling in [false, true]:
+		_reset()
+		var w = mm._spawn_saved("wyrm", Vector3(c.x + 20, c.y + 6, c.z))
+		if w == null: return "couldn't spawn the wyrm"
+		player.on_ground = true
+		_run(0.2)
+		var stood := player.position
+		if falling:
+			player.on_ground = false
+			player.position = _at(R + 8, 0, -20.0)
+			for y in range(c.y - 34, c.y - 10):   # nothing under you
+				world.set_block(floori(player.position.x), y, floori(player.position.z), Blocks.AIR)
+			mm.tick(DT)
+		drops.clear()
+		mm.hit(w, 10000.0, player.position, false)
+		if drops.is_empty(): return "the Wyrm dropped nothing"
+		for d in drops:
+			if _hd(d.pos, stood) > 1.5 or absf(d.pos.y - stood.y) > 2.5:
+				return "falling %s: spoils at %s, you last stood at %s" % [falling, d.pos, stood]
+	player.position = _at(0, 0)
 	return ""
 
 func test_spawn_groups_per_dimension() -> String:
