@@ -178,8 +178,13 @@ func test_slimes_slap() -> String:
 	for i in 6:
 		mm.spawn("slime", _at(i * 1.2, 5))
 	for m in mm.mobs: m.walking = true
-	var n := mm.mobs.filter(func(m): return mm.is_stepper(m, 2)).size()
-	return "" if n == 2 else "%d slimes heard at once" % n
+	var n := mm.mobs.filter(func(m): return mm.is_stepper(m, 2, true)).size()
+	if n != 2: return "%d slimes heard at once" % n
+	# nearer zombies don't silence them
+	for i in 3:
+		mm.spawn("zombie", _at(i * 1.2, 2)).walking = true
+	n = mm.mobs.filter(func(m): return m.type == "slime" and mm.is_stepper(m, 2, true)).size()
+	return "" if n == 2 else "%d slimes heard beside zombies" % n
 
 func test_the_tyrant_warns_before_his_fire() -> String:
 	_reset(0.0)

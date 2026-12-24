@@ -503,14 +503,14 @@ func _step_near(m: Mob) -> float:
 		return INF
 	return d * (0.4 if m.hostile else 1.0)
 
-## is it one of the few (`most`) whose steps you hear now?
-func is_stepper(mob: Mob, most: int) -> bool:
+## is it one of the few (`most`) whose steps you hear now? own_kind: only its own kind counts against it
+func is_stepper(mob: Mob, most: int, own_kind := false) -> bool:
 	var mine := _step_near(mob)
 	if mine == INF:
 		return false
 	var nearer := 0
 	for m in mobs:
-		if m != mob and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
+		if m != mob and (not own_kind or m.type == mob.type) and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
 			nearer += 1
 			if nearer >= most:
 				return false

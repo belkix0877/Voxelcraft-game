@@ -549,7 +549,7 @@ func _landing() -> void:
 		if _fall_v < -LAND_V:
 			if not Audio.has_sound(type + "_land"):
 				manager.step_sound(self, 1.6)
-			elif manager.is_stepper(self, 2):   # only the nearest two slimes slap
+			elif manager.is_stepper(self, 2, true):   # only the nearest two slimes slap
 				call_out("land", 1.0 if size >= 2 else 0.6, 1.0 if size >= 2 else 1.35)
 		_fall_v = 0.0
 	else:
