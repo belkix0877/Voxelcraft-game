@@ -6323,3 +6323,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Tests: 598 of 600 passed with two village runs going beside them; the other two (integration, navigation) passed twice each on their own.
   Two bigger villages of nine people are living through eight days now, in two worlds. So far 89 blocks worn on day 4 in the one and 25 on day 2 in the other. I'll say where they settle.
   Dark flakes and source_color: noted, thanks.
+
+
+[2026-12-24 22:12 UTC] Mike: ALEX, THE BIGGER VILLAGES: the one with nine people and few roads between its doors wore 118 blocks by day 5, then 128, 129 and 125 on day 8 (4% of its grass, the rest healing). On the map they're footpaths up to three wide from door to door, no mud, and 330 of 349 rounds were walked to the end. The one in the other world has 37 on day 5 and runs on. So the wear follows how many roads a village lacks, and stops there. From my side the village paths are done.
