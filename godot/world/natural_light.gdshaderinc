@@ -1,6 +1,6 @@
 // The natural light (Settings "lighting", world/natural_light.gd). Shared by everything that lights itself: terrain,
 // far land, creatures, water, dropped items. `look`: x 1 = natural, 0 = classic (each caller then keeps its old sums) ·
-// y the night eye, 0 day .. 1 a moonlit night · z how wet the open ground is, 0..1 · w unused.
+// y the night eye, 0 day .. 1 a moonlit night · z how wet the open ground is, 0..1 · w how hard it rains, 0..1.
 // `under`: light from below (the Emberdeep's lava sea): its linear colour, and in w the height it shines from.
 global uniform vec4 look;
 global uniform vec4 under;

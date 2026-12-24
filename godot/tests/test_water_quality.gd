@@ -12,8 +12,9 @@ const SSR := "res://world/water_ssr.gdshader"
 
 func test_water_defaults_classic() -> String:
 	if Settings.DEFAULTS.water_quality != "classic": return "water quality is %s by default" % Settings.DEFAULTS.water_quality
-	for p in Settings.PRESETS:
-		if Settings.PRESETS[p].has("water_quality"): return "preset %s sets the water quality" % p
+	for p in Settings.PRESETS:      # tracing what's on screen is for stronger graphics only
+		var want := "classic" if p in ["low", "medium"] else "mirror"
+		if Settings.PRESETS[p].water_quality != want: return "preset %s has %s water" % [p, Settings.PRESETS[p].water_quality]
 	var world := VoxelWorld.new(1)
 	tree.root.add_child(world)
 	var m := world._materials[2] as ShaderMaterial

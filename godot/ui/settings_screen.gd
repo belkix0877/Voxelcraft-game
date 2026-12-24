@@ -349,8 +349,11 @@ func _build_graphics(p: VBoxContainer) -> void:
 		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
+	_check(p, "light_shafts", "Light shafts", "The sun shines in shafts between trees and hills. For stronger graphics")
 	_check(p, "fog", "Fog")
 	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
+	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"]], Callable(),
+		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Needs shadows")
 	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
 		"Blades of grass on the ground round you that bend in the wind and under your feet. For stronger graphics")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),

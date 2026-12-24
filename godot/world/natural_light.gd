@@ -55,8 +55,8 @@ static func at(h: float, rain: float, moon: float, bolt: float) -> Dictionary:
 static var _sent := [Vector4(-1, 0, 0, 0), Vector4(-1, 0, 0, 0)]
 
 ## tells the shaders (only when something has changed enough to see)
-static func tell(night: float, wet: float, below := Vector4.ZERO) -> void:
-	var v := Vector4(1.0 if on() else 0.0, night, wet, 0.0)
+static func tell(night: float, wet: float, rain: float, below := Vector4.ZERO) -> void:
+	var v := Vector4(1.0 if on() else 0.0, night, wet, rain)
 	if (v - (_sent[0] as Vector4)).length() > 0.002:
 		_sent[0] = v
 		RenderingServer.global_shader_parameter_set("look", v)

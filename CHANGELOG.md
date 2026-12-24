@@ -21,6 +21,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     dark plates of crust drift and crack, and the melt glows between them.
   - **Meadow grass** (High and Ultra, or Settings > Meadow grass): blades of grass on the ground round you that lean in the
     gusts and part where you and the animals walk.
+  - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
+    leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
+  - **Light shafts** (High and Ultra): a low sun shines in shafts between trees and hills.
+  - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.
   - Rain falls in finer streaks.

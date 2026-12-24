@@ -85,6 +85,7 @@ func _ready() -> void:
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
+	_materials[0].set_shader_parameter("atlas_smooth", atlas)      # the rich ground reads the grain from it, whatever the filter
 	_materials[2].set_shader_parameter("ripples", load(NaturalLight.RIPPLES))
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
@@ -107,6 +108,8 @@ func _ready() -> void:
 		var f := texture_filter
 		texture_filter = "crisp"
 		set_texture_filter(f)
+	if rich:
+		set_rich(true)
 	if water_quality != "classic":
 		set_water_quality(water_quality, water_compat)
 
@@ -152,8 +155,23 @@ func set_lite(on: bool) -> void:
 	if _materials.is_empty():
 		return   # applied in _ready
 	for i in 2:
-		(_materials[i] as ShaderMaterial).shader = load(_cutout_path((LITE_SHADERS if on else SHADERS)[i]))
+		(_materials[i] as ShaderMaterial).shader = load(_shader_path(i))
 	_refresh_far_lite()
+
+## the shader near chunks draw with: 0 solid, 1 cut-out
+func _shader_path(layer: int) -> String:
+	if layer == 0 and rich and not lite: return RICH_SHADER
+	return _cutout_path((LITE_SHADERS if lite else SHADERS)[layer])
+
+## High and above (Settings "surfaces"): solid ground with grain, wet shine and puddles (world/rich.gdshaderinc). Needs
+## the sun's shadows; with them off the lite shaders draw everything. Set it before add_child, or call set_rich later
+var rich := false
+const RICH_SHADER := "res://world/terrain_rich.gdshader"
+
+func set_rich(on: bool) -> void:
+	rich = on
+	if not _materials.is_empty():
+		(_materials[0] as ShaderMaterial).shader = load(_shader_path(0))
 
 ## 8c: alpha-to-coverage on the cut-out materials (leaves, plants, glass) while MSAA is on, so their edges are
 ## smoothed too. Set it before add_child, or call set_alpha_coverage later. Off keeps the original shaders.

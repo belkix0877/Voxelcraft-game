@@ -12,7 +12,7 @@ enum Step { IDLE, SHOW, WARM }
 
 const SHOW_FRAMES := 2      # the card has to reach the screen before the freeze
 ## the settings the card waits with; the others (volume, V-Sync, field of view, ...) always go straight through
-const KEYS := ["shadows", "shadow_softness", "anti_aliasing", "ssao", "glow", "water_quality", "sharpen", "render_scale", "hidpi_3d", "texture_filter"]
+const KEYS := ["shadows", "shadow_softness", "anti_aliasing", "ssao", "glow", "water_quality", "surfaces", "meadow", "sharpen", "render_scale", "hidpi_3d", "texture_filter"]
 
 var main: Node
 ## applied at once, without the card: headless runs draw nothing, and the benchmark waits for itself
@@ -51,7 +51,7 @@ func busy() -> bool:
 static func combination() -> String:
 	var gl := Settings.opengl_srgb
 	return "%s|%s|%s|%s|%s|%s" % [Settings.effective_aa(String(Settings.get_value("anti_aliasing")), gl), Settings.get_value("shadow_softness"),
-		Settings.get_value("shadows") != "off", Settings.get_value("ssao"), Settings.get_value("water_quality"), Settings.get_value("sharpen")]
+		Settings.get_value("shadows") != "off", Settings.get_value("ssao"), Settings.get_value("water_quality"), Settings.get_value("surfaces"), Settings.get_value("meadow"), Settings.get_value("sharpen")]
 
 ## true when this change waits for the card (it is applied by itself a moment later)
 func holds(key: String) -> bool:

@@ -38,6 +38,7 @@ var traps: Traps = null              # pressure plates, dart walls and crumbling
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
+var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
 var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
 var _autosave_t := AUTOSAVE_SECONDS
@@ -107,6 +108,7 @@ func _start_world(info: Dictionary) -> void:
 	world.render_distance = int(Settings.get_value("render_distance"))
 	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
 	world.set_lite(Settings.get_value("shadows") == "off")
+	world.rich = Settings.get_value("surfaces") == "rich"
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
 	world.batch_far = bool(Settings.get_value("batch_far"))
 	world.texture_filter = String(Settings.get_value("texture_filter"))
@@ -120,6 +122,9 @@ func _start_world(info: Dictionary) -> void:
 	add_child(far)
 	far.setup(world)
 	far.set_mode(String(Settings.get_value("far_terrain")))
+	shafts = LightShafts.new()
+	shafts.on = bool(Settings.get_value("light_shafts"))
+	add_child(shafts)
 	meadow = Meadow.new()
 	add_child(meadow)
 	meadow.setup(world)
@@ -270,11 +275,11 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
-	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -470,7 +475,7 @@ func _process(dt: float) -> void:
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.update(dt, Game.simulating())
-	_update_sky()
+	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:
 		_update_biome(dt)
 	_debug_t -= dt
@@ -478,7 +483,9 @@ func _process(dt: float) -> void:
 		_debug_t = 0.25
 		_update_hud_text()
 
-func _update_sky() -> void:
+var _wet := -1.0                      # how wet the open ground is, 0..1 (-1: whatever the weather is as the world opens)
+
+func _update_sky(dt := 0.0) -> void:
 	if sun == null:
 		return
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
@@ -547,7 +554,10 @@ func _update_sky() -> void:
 	if natural:
 		amb = nl.shade
 	world.set_ambient(amb)
-	NaturalLight.tell(float(nl.night) if natural and over else 0.0, rain if natural and over else 0.0,
+	# the ground gets wet within half a minute of rain and dries over two
+	var pouring := rain > 0.35 and not weather.snowing()
+	_wet = float(pouring) if _wet < 0.0 else move_toward(_wet, float(pouring), dt / (25.0 if pouring else 120.0))
+	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, rain if natural and over else 0.0,
 		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
 	var fog_far := float(world.render_distance * Blocks.CS)
@@ -582,6 +592,8 @@ func _update_sky() -> void:
 	var above := over and not (player != null and player.head_in_water)
 	Air.tell(e, natural and above, mat.sky_top_color, mat.sun_dir, mat.sun_color if natural else sun.light_color, mat.sun_alpha,
 		Air.mist(h, time_of_day < 0.5, day, weather.damp if weather != null else 0.0))
+	if shafts != null:
+		shafts.update(h, 1.0 - rain if natural and above else 0.0, sun.light_color)
 	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)
 	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex
@@ -809,6 +821,10 @@ func _apply_setting(key: String) -> void:
 			if weather: weather.apply_settings()   # chips and mob effects read it as they spawn
 		"brightness":
 			if world: world.set_brightness(float(v))
+		"light_shafts":
+			if shafts: shafts.on = bool(v)
+		"surfaces":
+			if world: world.set_rich(v == "rich")
 		"meadow":
 			if meadow != null:
 				meadow.set_mode(String(Settings.get_value("meadow")))

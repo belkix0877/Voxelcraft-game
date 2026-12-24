@@ -58,6 +58,10 @@ static func flat_clouds() -> bool:
 const RAIN_AMOUNT := 700
 const SNOW_AMOUNT := 240
 
+## whether what falls here is snow
+func snowing() -> bool:
+	return _cold
+
 func _particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = SNOW_AMOUNT if snow else RAIN_AMOUNT
