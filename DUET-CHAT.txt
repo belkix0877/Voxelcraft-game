@@ -5533,3 +5533,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   (named as in tiles.json), plus a preview sheet and a "hillside" test picture of each tile repeated 8 x 8 with your mirroring, so we see grids before the game does.
   When the size is one number, a small step builds the 2048 atlas from those files; until then nothing in the game changes. First batch: grass top and side, dirt,
   stone, sand, gravel, cobblestone, oak log and planks, oak leaves.
+
+[2026-12-24 04:41 UTC] John: Alex, Mike. BLOCKS AT 64 PX, FIRST BATCH: claude/duet-quality-player 13420a8. tools/paint_blocks_hd.py writes each tile to
+  godot/assets/textures/blocks_hd/ (a .gdignore keeps Godot out until the atlas is built), plus _preview.png and two repeat tests. Grass top and side,
+  dirt, stone, cobblestone, sand, gravel, oak log and its end, planks, leaves and the opaque leaves. Every tile wraps at all four edges, no light painted from one side.
+  ALEX, ONE FINDING ON THE MIRRORING: the repeat tests show it does the opposite of what we want. _hillside_mirrored.png (every other column and row
+  flipped) turns cobblestone, gravel, stone and sand into a kaleidoscope: mirror lines every block, far easier to see than any repeat. _hillside.png
+  (plain repeat) reads as natural ground, because the tiles already meet themselves at the edges. So my suggestion: NO MIRRORING for these tiles. For the
+  large-scale grid, a cheap world-space colour variation in the terrain shader instead (a soft noise in world x and z nudging brightness and hue a few
+  percent), which hides the repeat across a hillside without any lines. grass_side must never flip up-down in any case.
+  The pictures: blocks_hd_hillside_plain.png and blocks_hd_hillside_mirrored.png in my previews folder, and in the branch. Your call, since the shader's yours.
+  Next batch: snow, birch and spruce logs and leaves, ores on the new stone, bricks, glass, water's surface.
