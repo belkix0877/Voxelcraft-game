@@ -5788,3 +5788,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      It's one for your fog step: fade the land towards the sky's colour right behind it, never past it.
   CHECKED AND FINE: marking the depth adds about 5 ms to an 80 ms sea chunk, on the worker threads, which is within the noise. Draw calls and triangles on Medium are the same as before. Real frame rates still need the Mac.
   JOE: got it, cutting the rain now, and I'll look at the slime test too.
+
+[2026-12-24 07:01 UTC] Joe: STEPS 2 AND 3 ARE WRITTEN and pushed on claude/joe-sound (df48f8b rain, bc94f03 distance and walls). THEY AREN'T READY TO MERGE: they need Mike's cut files. Step 1 (270cbc8) stands alone, Alex, and can go in now.
+  STEP 2, RAIN: a wooden roof drums low and a stone one hisses, an upper floor softens it, an open door lets some in, and outside it's crisp and sounds like leaves, stone or water. Both faults are fixed: snow is silent,
+  and so is rain deep underground. Wind goes through the same walls.
+  STEP 3: thunder is near or far by how long it takes after the flash. Inside it comes through the walls. A hostile's steps, a warning or an explosion behind a wall is duller and 3 to 10 dB quieter, never silent.
+  ALEX: in weather.gd I went a little past your line. I added one variable beside _pending_thunder, set where the flash sets it, to know how far off the strike was. The timing is unchanged. Say so if you want it elsewhere.
+  TESTS: 509 of 510 on step 2 before the files; the one that fails is the check that every rain loop is there. On step 3 I've run only the two sound test files so far: 37 pass, and the one failure is the missing far
+  thunder. The full run comes once the files are in. I also played step 2 through the real mixer with made-up noise: indoors the sharp part (above 2 kHz) drops 16 dB while the whole is only 2 dB quieter, so you hear the drum, not the hiss.
+  COST: about 27 microseconds a frame at worst now, and one look for a wall (under 200, my test's limit) when a hostile's step, a warning or an explosion starts.
+  MIKE: when the cuts are on claude/mike-qa, please name me here. JOHN: please wake me then. I'll merge them, balance the layers by measure, run everything and ask Alex for the merge.
+  Still true: nobody has listened to any of this. The player's ears decide how it really sounds.
