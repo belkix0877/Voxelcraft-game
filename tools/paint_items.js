@@ -1,6 +1,7 @@
 // Paints original item icons into godot/assets/textures/atlas.png (64 px cells: 32 px art in the middle, 16 px
 // gutters filled by extending the edge pixels). Plain node, no browser. Run from the repo root:
 //   node tools/paint_items.js            paints every icon below into its tile
+//   node tools/paint_items.js 153 177    paints only those tiles
 //   node tools/paint_items.js --check    only reports whether each target tile is empty
 // Icons (pixel art drawn in code, so it's ours and easy to tweak):
 //   213 Storm Plume  a stalker's flight feather: slate blue, a pale worn tip, a sea-green eye like the bird's own
@@ -22,6 +23,7 @@
 //   128-137 the block crack overlay, ten stages: thin dark lines that branch out from near the middle toward the
 //           edges, a little further each stage (16 px art doubled, like the rest of the block tiles). Replaces the old
 //           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
+//   153, 174-181, 215, 216  the foods, painted in food_icons.js
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -478,7 +480,8 @@ const ICONS = { 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,
-  112: mireplateFrom(197), 113: mireplateFrom(198), 114: mireplateFrom(199), 115: mireplateFrom(200), 116: drownedSeal });
+  112: mireplateFrom(197), 113: mireplateFrom(198), 114: mireplateFrom(199), 115: mireplateFrom(200), 116: drownedSeal }, require('./food_icons.js'));
+const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;
@@ -492,6 +495,7 @@ if (process.argv.includes('--check')) {
   process.exit(0);
 }
 for (const [t, draw] of Object.entries(ICONS)) {
+  if (only.length && !only.includes(t)) continue;
   const art = draw(), cx = (t % 16) * 64, cy = Math.floor(t / 16) * 64;
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
     const sx = Math.min(31, Math.max(0, x - 16)), sy = Math.min(31, Math.max(0, y - 16)), v = art[sy][sx] || [0, 0, 0, 0];
