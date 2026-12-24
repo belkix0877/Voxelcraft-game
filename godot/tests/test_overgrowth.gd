@@ -89,6 +89,34 @@ func test_ivy_climbs_old_walls() -> String:
 	o.stop()
 	return err
 
+## a wall at the very edge of a corner of 8 x 8 x 8: the ivy in front of it hangs in the next one
+func test_what_a_shovel_cleans_stays_clean() -> String:
+	var o := Overgrowth.new(world)
+	o.today = 1.0
+	_hut(null, Blocks.AIR)
+	for y in range(1, 5):
+		for z in range(-2, 3):
+			for x in range(-2, 3): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.COBBLE if z == -1 else Blocks.AIR)
+	for y in range(1, 5):
+		for x in range(-2, 3): Events.emit_event("block_placed", {"id": Blocks.COBBLE, "pos": O + Vector3i(x, y, -1)})
+	o.today = 45.0
+	for c: Vector3i in o.corners.keys(): o.grow(c)
+	var err := ""
+	var south := func() -> Array: return _ivy().filter(func(p: Vector3i) -> bool: return p.z == 0)
+	var cut := 0
+	while cut < 40 and not south.call().is_empty():
+		Events.emit_event("ivy_scraped", {"pos": O + south.call()[0]})
+		cut += 1
+	if cut == 0 or cut == 40: err = "nothing to scrape, or it won't come off"
+	o.today = 45.0 + Overgrowth.CLEAN - 1.0
+	for c: Vector3i in o.corners.keys(): o.grow(c)
+	if err == "" and not south.call().is_empty(): err = "%d are back before the wall's clean days are over" % south.call().size()
+	o.today = 45.0 + Overgrowth.CLEAN + 25.0
+	for c: Vector3i in o.corners.keys(): o.grow(c)
+	if err == "" and south.call().is_empty(): err = "it never comes back"
+	o.stop()
+	return err
+
 func test_wood_takes_longer_and_time_away_counts() -> String:
 	var o := Overgrowth.new(world)
 	o.today = 1.0

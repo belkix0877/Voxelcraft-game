@@ -80,10 +80,13 @@ func _on_scraped(d: Dictionary) -> void:
 	for dy in range(-1, 2):
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
-				if world.get_block(p.x + dx, p.y + dy, p.z + dz) == Blocks.IVY:
-					world.set_block(p.x + dx, p.y + dy, p.z + dz, Blocks.AIR)
-	var s = corners.get(corner_of(p))
-	if s != null: s[2] = today + CLEAN
+				var q := p + Vector3i(dx, dy, dz)
+				if world.get_block(q.x, q.y, q.z) != Blocks.IVY: continue
+				# (it's the wall behind that stays clean: the ivy may hang in the next corner over)
+				var f: Vector2i = Blocks.FACING_DIR[world.get_meta_at(q.x, q.y, q.z) & 3]
+				var s = corners.get(corner_of(q - Vector3i(f.x, 0, f.y)))
+				if s != null: s[2] = today + CLEAN
+				world.set_block(q.x, q.y, q.z, Blocks.AIR)
 
 ## how old a wall of this must be before anything grows on it; 0 for what never carries ivy
 static func ripens(id: int) -> float:
