@@ -33,7 +33,6 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | roar | Monster or beast sounds | pauliuw | CC0 | https://opengameart.org/content/monster-or-beast-sounds |
 | pig, pig_hurt | Pig SFX Pack | Vinrax | CC-BY 3.0 | https://opengameart.org/content/pig-sfx-pack |
 | rain_water | Rain (loopable) | Ylmir | CC0 | https://opengameart.org/content/rain-loopable |
-| rain_leaves, rain_roof_stone, rain_roof_wood | Rain in the Gutter Loop | Ogrebane | CC0 | https://opengameart.org/content/rain-gutter-loop |
 | rain_water | Rain on Window Loop | alxl | CC0 | https://opengameart.org/content/rain-on-window-loop |
 | cow | Sci-Fi Aliens and Cows Pack | qubodup | CC0 | https://opengameart.org/content/sci-fi-aliens-and-cows-pack |
 | sheep | Sheep Baa | AntumDeluge | CC0 | https://opengameart.org/content/sheep-baa |

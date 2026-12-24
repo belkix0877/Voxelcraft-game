@@ -38,7 +38,11 @@ var _started := {}              # 3D player -> when it last started (ms), to giv
 const LOOPS := ["wind", "cave", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
 ## these are out in the weather: walls and a roof dull them ("Outdoors", a bus of its own that feeds Ambient)
 const OUTDOORS := ["wind", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water"]
-const RAIN := 0.17              # all the rain's layers together in a storm, in the open (halved after the 1.0.2 play test)
+const RAIN := 0.24              # all the rain's layers together in a storm, in the open: as loud as the one loop was after
+                                # the 1.0.2 play test (0.17; the new recordings are 3 dB quieter)
+## no recording the player is happy with yet (a gutter sounded like metal, not like leaves or a roof): until there is one
+## the rain on leaves is plain rain, and a roof only muffles. Take a name out once its amb_ file is in
+const WANTED := ["rain_leaves", "rain_roof_wood", "rain_roof_stone"]
 var _amb := {}                  # name -> AudioStreamPlayer
 var _amb_target := {}           # name -> linear volume
 var _amb_state := {}
@@ -48,16 +52,21 @@ var _next_music := 30.0
 var _lowpass: AudioEffectLowPassFilter
 var _walls: AudioEffectLowPassFilter      # what's outside, heard from inside
 const OPEN_HZ := 20000.0
-const SHUT_HZ := 420.0
+const SHUT_WOOD_HZ := 1000.0             # shut in, by how hard the walls are. Lower than this and small speakers play nothing
+const SHUT_STONE_HZ := 600.0
+const SHUT_IN := 0.65                    # how loud it still is in there: about 12 dB down in all, and none of the hiss
+var _roof: AudioEffectLowPassFilter       # the drumming comes through the roof too, from its other side
+const ROOF_WOOD_HZ := 700.0
+const ROOF_STONE_HZ := 380.0             # stone is heavier: less of it, and only the lowest part
 const BEHIND_HZ := 900.0
 const BEHIND_DB := [0.0, -3.0, -5.0, -7.5, -10.0]      # by how many blocks of wall: duller, never gone, for a warning is a warning
 var _reverb: AudioEffectReverb
 const ECHO_AFTER_MS := 150.0    # fixed: moving it while something sounds would warble. Rooms change how loud it is
 
 func _ready() -> void:
-	# "Outdoors" and "Thunder" are out in the weather, "Behind" is on the other side of a wall
-	var feeds := {"Outdoors": "Ambient", "Thunder": "SFX", "Behind": "SFX"}
-	for bus in ["SFX", "Music", "Ambient", "Outdoors", "Thunder", "Behind"]:
+	# "Outdoors" and "Thunder" are out in the weather, "Roof" is over your head, "Behind" is on the other side of a wall
+	var feeds := {"Outdoors": "Ambient", "Roof": "Ambient", "Thunder": "SFX", "Behind": "SFX"}
+	for bus in ["SFX", "Music", "Ambient", "Outdoors", "Roof", "Thunder", "Behind"]:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -94,7 +103,7 @@ func _setup_ambience() -> void:
 		if st is AudioStreamOggVorbis:
 			(st as AudioStreamOggVorbis).loop = true
 		var p := AudioStreamPlayer.new()
-		p.bus = "Outdoors" if n in OUTDOORS else "Ambient"
+		p.bus = "Outdoors" if n in OUTDOORS else ("Roof" if n.begins_with("rain_roof") else "Ambient")
 		p.stream = st
 		p.volume_db = -80.0
 		add_child(p)
@@ -111,7 +120,13 @@ func _setup_ambience() -> void:
 	_walls.cutoff_hz = OPEN_HZ
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Outdoors"), _walls)
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Thunder"), _walls)      # (one filter, so they always agree)
+	_walls.db = AudioEffectFilter.FILTER_12DB       # a wall takes the hiss right out, it doesn't only turn it down
+	_roof = AudioEffectLowPassFilter.new()
+	_roof.db = AudioEffectFilter.FILTER_12DB
+	_roof.cutoff_hz = ROOF_WOOD_HZ
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Roof"), _roof)
 	var wall := AudioEffectLowPassFilter.new()
+	wall.db = AudioEffectFilter.FILTER_12DB
 	wall.cutoff_hz = BEHIND_HZ
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Behind"), wall)
 	_reverb = AudioEffectReverb.new()
@@ -143,7 +158,7 @@ static func outside(space: Dictionary) -> float:
 ## walls; deep underground, and where it falls as snow, there's nothing to hear
 static func rain_mix(rain: float, snow: bool, space: Dictionary) -> Dictionary:
 	var out := outside(space)
-	var air := lerpf(0.3 * float(space.get("through", 1.0)), 1.0, out)
+	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, out)
 	var mix := {"rain": 0.8, "rain_b": 0.8, "rain_leaves": 1.4 * sqrt(float(space.get("leaves", 0.0))),
 		"rain_stone": 0.7 * sqrt(float(space.get("stone", 0.0))), "rain_water": 1.0 * sqrt(float(space.get("water", 0.0)))}
 	var power := 0.0
@@ -154,8 +169,9 @@ static func rain_mix(rain: float, snow: bool, space: Dictionary) -> Dictionary:
 		mix[n] *= RAIN * amount * air / sqrt(power)      # the same loudness whatever it lands on, only another sound
 	# standing half out of the door you hear less of the roof
 	mix["rain_roof_wood"] = 0.13 * amount * float(space.get("roof_wood", 0.0)) * (1.0 - 0.6 * out)
-	mix["rain_roof_stone"] = 0.09 * amount * float(space.get("roof_stone", 0.0)) * (1.0 - 0.6 * out)
-	mix["hz"] = SHUT_HZ * pow(OPEN_HZ / SHUT_HZ, out)
+	mix["rain_roof_stone"] = 0.08 * amount * float(space.get("roof_stone", 0.0)) * (1.0 - 0.6 * out)
+	var shut := lerpf(SHUT_WOOD_HZ, SHUT_STONE_HZ, float(space.get("hard", 0.0)))
+	mix["hz"] = shut * pow(OPEN_HZ / shut, out)
 	return mix
 
 func _ease_echo(want: Dictionary, k: float) -> void:
@@ -173,13 +189,16 @@ func _process(dt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var space: Dictionary = st.get("space", {})
 	var wet: bool = st.get("underwater", false)
+	if not _amb.has("rain_leaves"):
+		space = space.merged({"leaves": 0.0}, true)      # (or a wood would only be quieter)
 	var falls := rain_mix(rain, bool(st.get("snow", false)), space)
+	_roof.cutoff_hz = ROOF_STONE_HZ if falls.rain_roof_stone > falls.rain_roof_wood else ROOF_WOOD_HZ
 	var hz: float = minf(falls.hz, 500.0) if wet else falls.hz
 	falls.erase("hz")
 	_amb_target.merge(falls, true)
 	# (the filter's own steps are heard as pitch, so it slides by ratio)
 	_walls.cutoff_hz *= pow(hz / _walls.cutoff_hz, minf(1.0, dt * 4.0))
-	var air := lerpf(0.3 * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
+	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
 	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12) * (1.0 + rain * 0.5)
 	_amb_target["cave"] = depth * 0.25
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25

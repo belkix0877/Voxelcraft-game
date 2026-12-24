@@ -183,10 +183,10 @@ func test_rain_drums_on_the_roof_and_is_crisp_outside() -> String:
 	var hut := _rain_in(_feel())
 	if absf(_bed(plain) - Audio.RAIN) > 0.001: return "the open air is at %.3f, not %.3f" % [_bed(plain), Audio.RAIN]
 	if plain.hz < 15000.0 or plain.rain_roof_wood + plain.rain_roof_stone > 0.0: return "outside isn't crisp: %s" % plain
-	if house.hz > 700.0: return "rain through the walls isn't dull: %.0f Hz" % house.hz
-	if _bed(house) > _bed(plain) * 0.4: return "it's as wet inside as out"
+	if house.hz > 1000.0 or hut.hz > house.hz * 0.8: return "rain through the walls isn't dull: %.0f Hz" % house.hz
+	if _bed(house) > _bed(plain) * 0.7: return "it's as wet inside as out"
 	if house.rain_roof_wood < 0.1 or house.rain_roof_stone > 0.0: return "a wooden roof doesn't drum: %s" % house
-	if hut.rain_roof_stone < 0.05 or hut.rain_roof_wood > 0.0: return "a stone roof sounds like wood: %s" % hut
+	if hut.rain_roof_stone < 0.04 or hut.rain_roof_wood > 0.0: return "a stone roof sounds like wood: %s" % hut
 	return ""
 
 func test_an_attic_softens_it_and_a_cave_is_silent() -> String:
@@ -205,7 +205,7 @@ func test_an_open_door_lets_the_rain_in() -> String:
 	var shut := _rain_in(_house())
 	_fill(Vector3i(4, 0, 0), Vector3i(4, 1, 0), Blocks.AIR)
 	var some := _rain_in(_feel())
-	if _bed(some) < _bed(shut) * 1.2 or some.hz < shut.hz * 1.5: return "a doorway changes nothing"
+	if _bed(some) < _bed(shut) * 1.05 or some.hz < shut.hz * 1.5: return "a doorway changes nothing"
 	if some.hz > 8000.0: return "one doorway and the wall is gone: %.0f Hz" % some.hz
 	return ""
 
