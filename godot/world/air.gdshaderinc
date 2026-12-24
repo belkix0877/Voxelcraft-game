@@ -30,7 +30,8 @@ vec3 sky_air(vec3 d) {
 }
 
 // what the air does to a place `at`, seen from `eye`: rgb its colour, a how much of it there is (for the FOG output).
-// open: how much sky the place sees, 0..1 (no mist in caves)
+// open: how much sky the place sees, 0..1: no mist and no blue in caves, where there is no daylight to scatter. (Further
+// than a cave goes on, a dark spot is a cave seen from outside, through air that is lit)
 vec4 air(vec3 at, vec3 eye, float open) {
 	vec3 to = at - eye;
 	float dist = length(to);
@@ -41,9 +42,10 @@ vec4 air(vec3 at, vec3 eye, float open) {
 		if (air_top.w > 0.0) c += air_sun.rgb * pow(max(dot(d, air_sun_dir.xyz), 0.0), 8.0) * air_top.w;
 		return vec4(c, edge);
 	}
-	vec3 behind = sky_air(d);
+	float lit = max(open, smoothstep(90.0, 150.0, dist));
+	vec3 behind = mix(vec3(0.004, 0.005, 0.007), sky_air(d), lit);
 	// the blue of far hills: a little of the sky's own depth, more with every hill behind another
-	float blue = (1.0 - exp(-dist / air_reach.w)) * air_reach.z;
+	float blue = (1.0 - exp(-dist / air_reach.w)) * air_reach.z * lit;
 	vec3 haze = mix(behind, air_top.rgb, 0.35);
 	// mist lies in low ground and thins going up: what the line of sight passes through
 	float mist = 0.0;

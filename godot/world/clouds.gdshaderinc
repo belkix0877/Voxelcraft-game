@@ -62,7 +62,7 @@ vec3 clouds(vec3 behind, vec3 haze, vec3 d, float grain) {
 		float t = cloud_top(cloud_at.xz + way * mix(r0, r1, at), step_lod);
 		// inside a cloud: below its top, and above its foot, which rounds up at the edges
 		float f = min(t - at, at - 0.20 * (1.0 - t) * (1.0 - t));
-		float stop = smoothstep(-0.45, 1.1, f * n) * smoothstep(0.0, 0.4, t);
+		float stop = smoothstep(-0.45, 1.1, f * n) * smoothstep(0.05, 0.62, t);
 		k += through * stop * at;
 		top += through * stop * t;
 		through *= 1.0 - stop;

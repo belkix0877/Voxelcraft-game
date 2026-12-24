@@ -79,6 +79,10 @@ func _particles(snow: bool) -> CPUParticles3D:
 	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.7, 0.78, 0.95, 0.45)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	if not snow:      # a drop right in front of your eyes would be a thick bar
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 0.8
+		m.distance_fade_max_distance = 4.0
 	q.material = m
 	p.mesh = q
 	p.local_coords = false
