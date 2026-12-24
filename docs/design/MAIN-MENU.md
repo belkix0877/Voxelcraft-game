@@ -1,0 +1,80 @@
+# The main menu: "a living title" (1.2.0)
+
+The player, Dec 24: "Why don't we change up and probably improve the main menu in some things like that to really give
+the game more feel too." This page is the scene and look; the screens and code are Alex's (ui/), the cost is Mike's to
+measure. Concept picture: `voxelcraft-quality/main_menu_concept.jpg` (made from a screenshot, not final art).
+
+## 1. The scene behind the menu
+
+**The spot.** One fixed place in one fixed seed, chosen by flying a few candidate seeds, never generated anew per start:
+- a river or stream winding through a valley, seen from a little above, hills behind it, a coast or lake far off;
+- trees close on one side (they frame the view and give the light something to fall through);
+- open grass in the middle third, where the life is;
+- nothing the player built, no village (it would look empty without its people working).
+Save the seed and camera spot in one data file, so we can change the view later without code.
+
+**The camera.** A slow dolly along the river, about 0.4 blocks a second, 45 to 60 seconds one way, then it eases to a stop,
+holds 4 seconds and drifts back. A slight sway, never a turn faster than you'd notice. Field of view a little narrower
+than play (60), so it looks like a shot, not a person standing there.
+
+**The light.** Golden hour by default: sun low on the right, warm, long shadows (on High and Ultra). Over a long sitting
+it moves on: golden hour, dusk with fireflies over the grass, a short night with the moon, dawn, golden hour again,
+about 4 minutes for the loop. Now and then (1 loop in 3) a light rain passes for 30 seconds, then clears.
+
+**The life** (all creatures with their new 1.2.0 models and moves, none of them hostile):
+- the player's own character, sitting by a small campfire on the near bank, with the new `sit` pose
+  (Proxy field `sit`, 0..1, in mob_model.gd). Every 20 to 40 s an idle: looks round, warms hands, pokes the fire.
+  Wearing what the player last wore in their most recent world, if that's easy; otherwise no armour.
+- a Mossling lying beside the fire, now and then lifting its head;
+- a heron wading in the shallows downstream, standing on one leg, now and then striking at the water;
+- three or four sheep grazing on the far bank; a cow or two further off;
+- birds or leaves drifting across now and then (cheap particles).
+- sounds: the river, the fire crackling, wind in the trees, a bleat now and then, all under the music.
+
+## 2. The title
+
+- Left third: the logo, the tagline, then the buttons, over a soft dark gradient so they read on any part of the scene.
+  The right two thirds are the world.
+- **Continue** first and biggest (ochre): opens the most recent world straight away; under it its name, day and mode.
+  If there's no world yet, it reads **New world** and opens the create screen.
+- Then **Play** (the world list), **Settings**, **Quit game**, as plain text rows. Hover: the label slides 4 px right and an
+  ochre bar appears at its left edge; a soft tick on hover, a crisp click on press. Controller focus looks the same.
+- A tip card under the buttons, one tip per visit, from our own game only (examples: "Your Mossling can dig for finds
+  overnight." "Cut leggings bend at the knee: armour moves with you now." "Each boss changes the world when it falls.").
+- The logo: chunkier blocks from the real grass, dirt and stone textures, with a little depth (the blocks' sides showing
+  below and to the right), built in once over the first second (blocks dropping into place, left to right).
+- Version bottom left, key hints bottom right, as today.
+
+## 3. Music
+
+A menu theme of our own (original, or CC0/CC-BY and credited): calm and warm, a slow guitar or plucked strings over a
+soft pad, about 2 minutes, looping cleanly. It ducks when you open settings, and fades out over the way in.
+
+## 4. The way in
+
+Pressing Continue or a world: the menu slides out to the left (0.3 s), the camera glides down toward the river while the
+picture fades to the loading screen (1 s). The loading screen: the world's name, a tip, and the progress as a row of
+blocks filling in. Then the world fades in from black (0.5 s).
+
+## 5. The same look on the other screens
+
+- World list: a card per world with a picture of where you last stood (saved at quit, small), its name, mode, day and
+  play time, last played. The selected card lifts a little.
+- Pause menu: over the world, softly blurred and dimmed, the same left column (Resume first and biggest).
+- Settings: the same rows; graphics settings show a live preview of the scene behind them.
+- Death screen: the same type and colours.
+
+## 6. Cost (the player: Medium and Low keep the same frame rate or better)
+
+- The scene is drawn by the game's own renderer with a small render distance (about 4 chunks) and capped at 60 FPS in
+  the menu (30 when the window isn't in front).
+- On **Low**, and whenever the scene can't load: a still picture of the same view (rendered once, shipped with the game),
+  with the 2D clouds drifting over it and the light tinted by the time of day. No world is drawn at all.
+- Mike measures the menu on Low and Medium against today's 2D menu and against playing.
+
+## 7. Who does what
+
+- Alex: the menu scene (loading the spot, the camera, the light loop, rain), its fallback, the title layout, Continue,
+  hover and sounds, the way in, world cards with pictures, the pause blur, hooking up the music.
+- John: this page; the `sit` pose and the fireside idles; the logo art; the tips; picking the spot with Mike's help.
+- Mike: the frame rate before and after on Low and Medium, and sheets of each screen.
