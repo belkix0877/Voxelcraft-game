@@ -125,6 +125,18 @@ func moon_ring(h: float, cold: bool) -> float:
 	if stage != CLEAR or not cold: return 0.0
 	return smoothstep(-0.05, -0.25, h) * (1.0 - smoothstep(RING - 60.0, RING, timer)) * (1.0 - gloom)
 
+## where it is cold a thunderstorm is a blizzard, and in the desert a dust storm: how thick the air is with it, 0..1. Dust
+## blows itself out after a few minutes, however long the storm stands over the land
+const DUST := 160.0
+func rage(desert: bool) -> float:
+	if not thunder: return 0.0
+	match stage:
+		LIGHT: return 0.35 * smoothstep(0.0, 0.5, through())
+		FULL:
+			if not desert: return 1.0
+			return lerpf(1.0, 0.12, smoothstep(DUST, DUST + 60.0, length - timer))
+	return 0.0
+
 ## a rainbow stands while the clouds break in front of a low sun and the last rain still falls. h: the sun's height
 func rainbow(h: float) -> float:
 	if stage != BREAK: return 0.0

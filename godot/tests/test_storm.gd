@@ -80,6 +80,21 @@ func test_the_sky_never_lies() -> String:
 		if ring and came > 800.0: return "the snow came %.0f s after the ring" % came
 	return "" if red == 30 else "%d red dusks in 60, 30 storms" % red
 
+func test_blizzards_and_dust() -> String:
+	var s := Storm.new({"timer": 10.0, "brews": true})
+	if s.rage(false) > 0.0: return "a blizzard on a fair day"
+	s.enter(Storm.GATHER)
+	s.enter(Storm.FULL)
+	s.timer = 1200.0; s.length = 1200.0
+	if s.rage(false) < 1.0 or s.rage(true) < 1.0: return "no storm in the storm"
+	for i in 600: s.step(1.0)
+	if s.rage(true) > 0.2: return "the dust still blows after ten minutes"
+	if s.rage(false) < 1.0: return "the blizzard gave up"
+	s.thunder = false
+	if s.rage(false) > 0.0: return "a shower is a blizzard"
+	if Weather.sight(400.0, 0.0) != 400.0 or absf(Weather.sight(400.0, 1.0) - 30.0) > 0.5: return "you see %.0f blocks in the thick of it" % Weather.sight(400.0, 1.0)
+	return ""
+
 func test_it_goes_on_while_you_sleep() -> String:
 	var s := Storm.new({"timer": 90.0})
 	s.enter(Storm.FULL)

@@ -622,6 +622,15 @@ func _update_sky(dt := 0.0) -> void:
 		sun.light_energy = nl.energy
 		top = nl.top
 		hor = nl.horizon
+	var veil := weather.veil(day_k) if weather != null else Color(0, 0, 0, 0)
+	if veil.a > 0.0:
+		top = top.lerp(veil * 1.02, veil.a * 0.96)
+		hor = hor.lerp(veil, veil.a)
+		if natural:
+			nl.top = top
+			nl.horizon = hor
+			nl.shade = (nl.shade as Color).lerp(veil * 0.62, veil.a * 0.55)
+	mat.veil = veil
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
 	var over := dims == null or dims.dim == Dims.OVER
@@ -674,6 +683,9 @@ func _update_sky(dt := 0.0) -> void:
 		# (with the natural light the blue haze fills the distance, so the fog that hides the edge can start late)
 		e.fog_depth_begin = lerpf(reach * 0.55 if natural and over else fog_far * 0.5, fog_far * 0.15, falls)
 		e.fog_depth_end = reach * lerpf(0.95, 0.6, falls)
+		if veil.a > 0.0:
+			e.fog_depth_begin = Weather.sight(e.fog_depth_begin, veil.a) * lerpf(1.0, 0.06, veil.a)
+			e.fog_depth_end = Weather.sight(e.fog_depth_end, veil.a)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
 	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)

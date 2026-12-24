@@ -396,7 +396,7 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 
 ## what the sky foretells, once you've seen it (weather.gd)
 const SIGNS := {
-	"red_dusk": "A red sky at dusk: a thunderstorm comes before the next one.",
+	"red_dusk": "A red sky at dusk: a great storm comes before the next one.",
 	"moon_ring": "A ring round the moon: snow before the night is out.",
 }
 func _on_sky_sign(d: Dictionary) -> void:

@@ -67,6 +67,7 @@ vec3 lin(vec3 c) {
 uniform bool natural = false;
 #include "res://world/air.gdshaderinc"
 #include "res://world/clouds.gdshaderinc"
+uniform vec4 veil = vec4(0.0);                   // snow or dust in the air: sRGB, and how thick
 uniform float moon_ring = 0.0;                   // 0 none .. 1: snow on its way (world/storm.gd)
 uniform float rainbow = 0.0;                     // 0 none .. 1, opposite the sun as the rain moves off (world/storm.gd)
 
@@ -160,5 +161,6 @@ void sky() {
 			col += c * rainbow * 0.34 * smoothstep(-0.03, 0.10, d.y) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(col, vec3(0.33))));
 		}
 	}
+	if (veil.a > 0.0) col = mix(col, lin(veil.rgb) * (1.0 + 0.10 * clamp(d.y, 0.0, 1.0)), veil.a * (1.0 - 0.10 * clamp(d.y, 0.0, 1.0)));
 	COLOR = opengl_srgb ? pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) : col;
 }

@@ -30,6 +30,10 @@ var star_alpha := 0.0:
 var star_spin := 0.0:
 	set(v): star_spin = v; set_shader_parameter("star_spin", v)
 ## 0 none .. 1, opposite the sun (world/storm.gd)
+## a blizzard or a dust storm before the whole sky: its colour, and how thick it is (a)
+var veil := Color(0, 0, 0, 0):
+	set(v):
+		if v != veil: veil = v; set_shader_parameter("veil", v)
 var moon_ring := 0.0:
 	set(v):
 		if v != moon_ring: moon_ring = v; set_shader_parameter("moon_ring", v)

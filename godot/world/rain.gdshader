@@ -5,6 +5,9 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 uniform vec3 way = vec3(0.0, -1.0, 0.0);     // which way it falls (the wind slants it)
 uniform float amount = 1.0;                  // 0 none .. 1 every drop
+uniform float half_long = 0.42;              // half a streak's length, in blocks
+uniform float thick = 0.013;
+uniform float flake = 0.0;                    // 1: round flakes, as wide as they are long, not streaks
 uniform vec3 tint : source_color = vec3(0.74, 0.81, 0.95);
 uniform float light = 1.0;                   // how bright the day is
 varying float fade;
@@ -16,14 +19,15 @@ void vertex() {
 	vec3 side = normalize(cross(way, to_eye) + vec3(1e-5, 0.0, 0.0));
 	// a streak thinner than a pixel would flicker: it stays a pixel wide and grows fainter instead
 	float pixel = 2.0 * far / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-	float wide = max(0.013, pixel);
+	float wide = max(thick, pixel);
 	float on = step(UV2.x, amount - 0.001);
-	fade = on * smoothstep(0.8, 4.0, far) * 0.013 / wide * (1.0 - smoothstep(12.0, 17.0, far));      // (a drop before your eyes would be a bar)
-	vec3 p = mid + (side * UV.x * wide * 0.5 + way * UV.y * 0.42) * on;
+	fade = on * smoothstep(0.8, 4.0, far) * thick / wide * (1.0 - smoothstep(12.0, 17.0, far));      // (a drop before your eyes would be a bar)
+	vec3 along = flake > 0.5 ? normalize(cross(to_eye, side)) * wide * 0.5 : way * half_long;
+	vec3 p = mid + (side * UV.x * wide * 0.5 + along * UV.y) * on;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;
 }
 
 void fragment() {
 	ALBEDO = tint * light;
-	ALPHA = clamp(fade, 0.0, 1.0) * 0.36 * (1.0 - UV.y * UV.y);
+	ALPHA = clamp(fade, 0.0, 1.0) * (flake > 0.5 ? 0.9 * smoothstep(1.0, 0.45, length(UV)) : 0.36 * (1.0 - UV.y * UV.y));
 }
