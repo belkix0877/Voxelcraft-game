@@ -8,7 +8,7 @@ extends Node
 ## Creatures, birds of passage and the interface are left out, dynamic resolution is off and the clouds are held still.
 ## Writes <spot>.png and <spot>.json (frame time, draw calls, triangles) and nothing else: the world is thrown away.
 
-const SEED := "4242"
+const SEED := "4242"          # (SEED=... looks at another world, for choosing places)
 
 var main: Node
 var game: Node
@@ -24,7 +24,7 @@ func begin(tree: SceneTree, list_path: String) -> void:
 	settings = tree.root.get_node("Settings")
 	settings.hold_saves = true
 	settings.apply_preset(env("PRESET", "medium"))
-	for kv in [["dynamic_resolution", false], ["view_bobbing", false], ["controls_hint", false], ["vsync", false], ["fps_cap", 0], ["fov", 75.0]]:
+	for kv in [["dynamic_resolution", false], ["view_bobbing", false], ["controls_hint", false], ["vsync", false], ["fps_cap", 0], ["fov", float(env("FOV", "75"))]]:
 		settings.set_value(kv[0], kv[1])
 	RenderingServer.render_loop_enabled = false
 	var only := env("ONLY").split(",", false)
@@ -34,7 +34,7 @@ func begin(tree: SceneTree, list_path: String) -> void:
 	main = load("res://main.tscn").instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
-	var info: Dictionary = game.create_world("Looks", SEED, "creative", {})
+	var info: Dictionary = game.create_world("Looks", env("SEED", SEED), "creative", {})
 	game.play_world(info)
 	while game.state != game.State.PLAYING:
 		await tree.process_frame

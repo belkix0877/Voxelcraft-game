@@ -42,6 +42,7 @@ var parts: Array = []
 var skel: Skeleton3D
 var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
+var _side := 1.0 if randf() < 0.5 else -1.0      # which way it falls
 var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 var _heron: StalkerMoves               # the same for the stalker
@@ -618,6 +619,14 @@ func animate(m, dt: float) -> void:
 		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
 		mesh_instance.visible = there > 0.0
 		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
+	elif dead > 0.0 and _farm != null:           # its knees give, then it topples to one side and settles
+		var over := FarmMoves.toppled(dead) * PI * 0.5
+		basis = basis * Basis(Vector3.BACK, over * _side)
+		lift += half_w * sin(over)
+	elif dead > 0.0 and _imp != null:            # it tumbles out of the air and lands in a heap, face down
+		_imp.tumble(dead, bool(m.on_ground), dt)
+		basis = basis * Basis(Vector3.UP, _imp.spin * _side) * Basis(Vector3.RIGHT, _imp.pitched)
+		lift += _imp.raised
 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)

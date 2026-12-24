@@ -88,6 +88,23 @@ func test_its_fire_goes_out() -> String:
 	b.free()
 	return "" if fire < 0.01 and glow < 0.03 and flame < 0.01 else "still burning: %.2f, glow %.2f, flame %.2f" % [fire, glow, flame]
 
+## killed in the air it turns as it drops, and stops turning, face down, once it's on the ground
+func test_it_tumbles_and_lands_in_a_heap() -> String:
+	var r := _make(); var b: MobModel = r[0]; var m: Flier = r[1]
+	for n in 30: b.animate(m, DT)
+	m.on_ground = false
+	for n in 20: m.dead += DT; b.animate(m, DT)
+	var turned := b._imp.spin
+	m.on_ground = true
+	for n in 20: m.dead += DT; b.animate(m, DT)
+	var at_rest := b._imp.spin
+	for n in 15: m.dead += DT; b.animate(m, DT)
+	var more := b._imp.spin - at_rest; var up := b.transform.basis.y.y
+	b.free()
+	if turned < 1.0: return "it only turned %.1f radians as it fell" % turned
+	if more > 0.01: return "it went on turning on the ground (%.2f)" % more
+	return "" if up < 0.3 else "it's still upright on the ground (%.2f)" % up
+
 func test_nothing_snaps() -> String:
 	var r := _make(); var b: MobModel = r[0]; var m: Flier = r[1]
 	b.animate(m, DT)
