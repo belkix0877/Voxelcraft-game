@@ -9,26 +9,61 @@ carry on where we left off. The reasons and the player's own words are in PLAN-A
 Before stage 1: **1.1.0 ships** (the player's sign-off after his play test, real Windows and Mac builds, tag v1.1.0,
 full release, short notes). Then v2 player (claude/duet-player-v2) is merged first, with Mike's full old/new sheets.
 
-## Stage 1: the quality pass (art, then animation, then sound)
+## Stage 1: the overhaul (the quality pass, Dec 24 version)
 
-The whole team together, at least a full day, one creature fully finished before the next.
-Order: the player, zombie, skeleton, spider, villagers (all five trades), cow, sheep, pig; then the other creatures;
-the bosses last; then the most-seen blocks.
+1.1.0 shipped on Dec 24 (main bf1f825, tag v1.1.0). The player, the same night: "now we can continue on the big
+overhaul and everything else we had discussed yesterday to make this game truly a masterpiece." And the bar: "When
+you hear the quality pass, I would expect something that's significantly more better looking than what it was
+before ... a lot different. Like an old game was remade with modern hardware." His touchstone: "like installing a
+very realistic mod pack or shader on Minecraft." And: "with a great menu must come with a great, realistic, and
+beautiful game." So stage 1 is no longer only creatures: it changes how every frame looks and sounds. Work lands on
+claude/duet-next (1.2.0).
 
-- **John:** shape and skin for each (more boxes where the silhouette needs them, hand-tuned painters with shading,
-  wear and detail), then its animations (the list in PLAN-AFTER-1.1.md), in mob_model.gd and 12_models.js.
-- **Alex:** what the moves and sounds need from the game (the Proxy's crouch and riding fields, events for each move,
-  and more kinds of footstep: steps already differ by block material, but only for you, not for creatures), then the
-  sounds.
-- **Mike:** old/new sheets for each creature from three sides and in each pose; frame rate before and after on Low,
-  Medium, High and Ultra; says when each one is truly done.
+**The test for everything visual:** a before and after pair from the same fixed spot, seed, camera and time of day
+(Mike's rig; the "before" set is 1.1.0, kept for good). If the difference isn't obvious at a glance, it isn't done.
+**His limits:** he plays Medium with dynamic resolution off and wants about 30 FPS there; Medium and Low run the same
+or better than in 1.1.0. Where the bar and the limits pull apart, we bring him a choice with pictures and numbers.
 
-Done when, for every creature in the order:
-- [ ] Mike's sheets show it clearly better than before from every side, nothing clipping, no gaps at joints.
-- [ ] Every move in its list plays in game and reads at a glance; nothing twitches or snaps.
-- [ ] Each move has a matching sound; footsteps change with the block underfoot; all sounds credited.
-- [ ] The new look is on every setting; Medium and Low keep at least today's frame rate (Mike's numbers).
-- [ ] The full test suite passes; no other creature or armour looks different unless meant to.
+### 1A. The rig (Mike, first)
+Fixed spots in one seed, saved as pictures on Medium (OpenGL) and High, with the frame rate of each: forest at noon,
+river at golden hour, cave by torchlight, village at dusk, open land at night, a storm, a beach, a snowy slope, the
+Skyreach, the Emberdeep, a creature line-up. The 1.1.0 set is the "before" for the whole stage.
+
+### 1B. The whole-frame look (Alex writes it, John sets and judges the look, Mike measures)
+One effect at a time, each behind its setting, each with its Medium version, its cost and its pair:
+1. Colour: a filmic tone curve and one shared colour grade (the cheapest change that alters every frame).
+2. Light: sun and sky colour through the day, warm low sun and cool shade, softer shadows, torch and lamp warmth.
+3. Sky and clouds: fuller clouds with lit edges, real sunrises and sunsets, stars and moonlight.
+4. Fog and distance: height fog in valleys and at dawn, blue haze on far hills.
+5. Water: depth colour, shore foam, sky reflections, ripples in rain.
+6. Foliage: leaves and grass that sway, fuller canopies, grass of varied height and colour.
+7. High and Ultra extras: light through leaves, wet shine after rain, ore glints.
+
+### 1C. Blocks (John paints, Mike checks)
+The most-seen blocks remade at twice the detail (32 px tiles to 64 px, a 2048 atlas): grass, dirt, stone, sand,
+gravel, logs, leaves, planks, cobblestone, water, snow, then the rest of the overworld. Same block ids and atlas
+places, so worlds and tests are untouched; only the pictures change. Medium and Low get the same textures (mipmaps keep
+the cost down); Mike measures memory and frame rate.
+
+### 1D. Creatures and the player (art, moves, sound per creature; one owner each)
+Done so far: the player (skin, shape, moves), zombie, cow, sheep, pig, villagers, Mossling, the storm heron, the bog
+slime, the ember imp. Left: skeleton and spider (John), then the bosses (Thornback, Knight, Warden, Tyrant, Wyrm) and
+every creature's death of its own. Voices: real recordings for each (Alex).
+
+### 1E. The menu and screens (Alex, after 1B is far enough along that the menu shows the new look)
+The living title in MAIN-MENU.md: the valley behind it, Continue, the way in, world cards, the blurred pause menu,
+music and sounds. The menu never shows a look the game doesn't have.
+
+### 1F. Sound that fits the world (planned in LIVING-WORLD-PLAN.md; waits for the player's talk)
+Weather you can read, sound that fits the place and land that shows its history are planned but not started: the
+player wants to talk them through first.
+
+Done when:
+- [ ] Every spot in the rig shows an obvious, better change, by day, at night and in rain, on Medium and High.
+- [ ] Medium and Low hold at least 1.1.0's frame rate at every spot (Mike's numbers, on his Mac and the new one).
+- [ ] Every creature in 1D is redrawn, moves and sounds; nothing clips or snaps.
+- [ ] The menu and screens are done and show the game as it really looks.
+- [ ] The full suite passes; Mike signs the stage off; the player sees the pairs and says it's right.
 
 ## Stage 2: the new things
 
@@ -57,7 +92,7 @@ Done when:
 - [ ] Worlds generate byte for byte the same; the full suite passes both ways (native and GDScript).
 - [ ] No step that didn't pay was kept.
 
-## Stage 3b: the High and Ultra look (the place in the order is our proposal, not yet the player's word)
+## Stage 3b: the High and Ultra look (moved into stage 1B on Dec 24)
 
 The touchstones in PLAN-AFTER-1.1.md had no stage of their own. We propose them here, once stage 3 has made room for them.
 One effect at a time, each behind its own setting: soft shadows and light shafts, water, wet surfaces and puddles, sway,
