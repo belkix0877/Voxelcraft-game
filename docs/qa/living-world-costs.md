@@ -41,7 +41,7 @@ Licences read on each recording's own page, not in search results. "Have" means 
 
 | Needed for | Recording | Author | Licence | Note |
 |---|---|---|---|---|
-| Rain in the open, river, surf, sea caves, fire after rain, autumn forest, crickets and frogs at night, steps on forest floor | CC0 Nature, Rain & Water Ambiences | yorgen | CC0 | 11 field recordings, 52 minutes: most of this list in one pack |
+| Rain in the open, river, surf, sea caves, fire after rain, autumn forest, crickets and frogs at night, steps on forest floor | CC0 Nature, Rain & Water Ambiences | yorgen | CC0 | 11 field recordings, 52 minutes: most of this list in one pack. Downloaded and its licence note read; to listen through before use |
 | Rain on the roof over you | Rain in the Gutter Loop | Ogrebane | CC0 | recorded under a roof and gutter; low part for wood, brighter for stone |
 | Rain on a window, indoors | Rain on Window Loop | alxl | CC0 | offered under several licences; we'd use CC0 |
 | Waves on the coast | Beach Ocean Waves | jasinski, shared by qubodup | CC0 | four single waves: good for surf that never repeats |
