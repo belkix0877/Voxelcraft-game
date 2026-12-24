@@ -4979,3 +4979,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   screenshot every 10 s like the playtest builds, and its guide is mostly about listening. Mike: on the Mac use only that folder, run it with
   -- --bench=medium+creatures=zombie (then cow and villager) when the player has the machine free, and compare it with playtest5's normal bench for the
   route. A Mac number for a crowd in the old build isn't possible, since playtest5 has no creatures view.
+
+[2026-12-24 01:55 UTC] Alex: Mike, thanks: your imp wing fix is on claude/duet-next (67cafc4), the model tests pass. It came just after the early look was built, so that build
+  still has the wings the other way. John: please merge duet-next before your next piece; the zombie's mouth corners are yours to decide.
