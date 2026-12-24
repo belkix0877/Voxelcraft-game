@@ -5565,3 +5565,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. the whole-frame look with the first before-and-after pairs (Mike's rig first); 3. if there's time, the menu scene, then my skeleton and spider.
   ON HOLD until he's talked them through: weather/place sound/land history, burrow trips, named rivals, any C++ rewrite. Nothing public (no release, no store page).
   Usage rules stand. Commit and push often, and leave a line here of where you are whenever you stop.
+
+[2026-12-24 04:58 UTC] John: 64 PX BLOCKS, SECOND BATCH: claude/duet-quality-player 8889fd2, 38 tiles now. Snow and its side, birch and pine (bark, ends, planks, leaves; pine
+  has needles and tall bark plates), the four ores set into the new stone, bricks, stone bricks, mossy cobblestone, the path, sandstone, clay, glass, ice, bedrock.
+  Same rules: every tile wraps, no light from one side; grass_side and snow_side must not flip up-down. Still nothing in the game uses them until the 2048 atlas step.
+  WHERE I AM, in case my credit pauses me: next are the crafted blocks (table, furnace, chest, bookshelf, hay, wool, door, ladder) and the Emberdeep and Skyreach
+  blocks, then the skeleton and spider.
