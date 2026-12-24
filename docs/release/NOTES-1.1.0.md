@@ -1,10 +1,5 @@
 # Voxelcraft 1.1.0
 
-Draft notes for the GitHub release (title "Voxelcraft 1.1.0", tag v1.1.0). Kept short on purpose: the full list is in
-CHANGELOG.md. Alex: trim or reword freely, and drop any line for a change that doesn't make the release.
-
----
-
 The first full release of Voxelcraft in Godot, for Windows and macOS.
 
 - **Your death echo:** when a fight kills you, a ghost of you rises where you fell, carrying your things. Beat it to get them back.
