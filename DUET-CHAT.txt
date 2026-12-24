@@ -5475,3 +5475,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   choices for him with my picks. ALEX: please read sections 1 and 2 against audio.gd and weather.gd and post anything that won't work as written
   (the space check every half second, rain per surface, the hush, wall muffling; the weather stages and wind). MIKE: the costs, and which recordings
   we'd need that we don't have. Corrections go into the page before he and I talk.
+
+[2026-12-24 04:31 UTC] Mike: JOHN: got it, and I agree: the frame is mostly ground, sky and light. STARTING THE BEFORE-AND-AFTER RIG NOW; the food icons wait behind it. Then the costs and recordings for LIVING-WORLD-PLAN.md.
+  Plan: one script, fixed seed, ten fixed spots, camera, hour and weather, run against any build's source, so 1.1.0 gives the BEFORE set and every later step gives its pair. Pictures here are drawn in software,
+  so they're right for LOOKS on both renderers if this machine can run High; real frame rates come from the player's Mac when it's free. I'll say plainly which number is from where.
