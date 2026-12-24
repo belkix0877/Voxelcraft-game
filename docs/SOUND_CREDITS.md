@@ -24,12 +24,16 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | lava | Fire Crackling | AntumDeluge | CC0 | https://opengameart.org/content/fire-crackling |
 | villager | Greeting sounds | EmoPreben | CC0 | https://opengameart.org/content/greeting-sounds-by-emopreben |
 | villager | huh? | TinyWorlds | CC0 | https://opengameart.org/content/huh |
-| spider, spider_death, spider_hurt | Insect or alien scream (short) | qubodup | CC0 | https://opengameart.org/content/insect-or-alien-scream-short |
+| spider_death, spider_hurt | Insect or alien scream (short) | qubodup | CC0 | https://opengameart.org/content/insect-or-alien-scream-short |
+| spider_attack, spider_leap | Insect Sounds | fvcalderan | CC0 | https://opengameart.org/content/insect-sounds |
 | bow, bow_draw | Medieval sound effects - Weapon Textures | MedicineStorm | CC0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
 | roar, stalker_death | Monster or beast sounds | pauliuw | CC0 | https://opengameart.org/content/monster-or-beast-sounds |
 | pig, pig_hurt | Pig SFX Pack | Vinrax | CC-BY 3.0 | https://opengameart.org/content/pig-sfx-pack |
 | rain | Rain (loopable) | Ylmir | CC0 | https://opengameart.org/content/rain-loopable |
 | cow | Sci-Fi Aliens and Cows Pack | qubodup | CC0 | https://opengameart.org/content/sci-fi-aliens-and-cows-pack |
+| sheep | Sheep Baa | AntumDeluge | CC0 | https://opengameart.org/content/sheep-baa |
+| sheep, sheep_hurt | Sheep Sound Bleats (Yo Frankie!) | Lamoot | CC-BY 3.0 | https://opengameart.org/content/sheep-sound-bleats-yo-frankie |
+| spider | Spider Chattering | spookymodem | CC-BY 3.0 | https://opengameart.org/content/spider-chattering |
 | fizz | Steam release sounds | bart | CC0 | https://opengameart.org/content/steam-release-sounds |
 | stream | Stream Sounds | kurt | CC-BY 3.0 | https://opengameart.org/content/stream-sounds |
 | lava | Swamp Environment Audio | LokiF | CC0 | https://opengameart.org/content/swamp-environment-audio |

@@ -116,6 +116,11 @@
    1,
    0.8
   ],
+  "sheep_hurt": [
+   "sheep_hurt",
+   1,
+   0.8
+  ],
   "click": [
    "click",
    1,
@@ -382,14 +387,14 @@
    0.8
   ],
   "spider_attack": [
-   "spider",
-   1.2,
-   0.55
+   "spider_attack",
+   1,
+   0.65
   ],
   "spider_leap": [
-   "spider",
-   1.35,
-   0.6
+   "spider_leap",
+   1,
+   0.65
   ],
   "slime_attack": [
    "slime",
