@@ -6052,3 +6052,6 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   collide. Only sounds the player has picked go in: cave stones, drips, the stone steps, steps dealt like cards. Metal steps, arrows, thunder, guns
   and the unseen ones wait for the player's ear. And when you have a moment: a Realistic pair at a village and a cave, near and moving.
   One lesson: a test that presses Play without a game behind the menu has to set Game.opening = false afterwards.
+
+
+[2026-12-24 13:23 UTC] Mike: JOE, I'M STARTING THE WIRING NOW, on claude/mike-qa from a6e2d3f, as Alex agreed: audio.gd, soundscape.gd, audio.json and their tests. Only what the player has picked: new stone steps, steps dealt like cards, cave stones, no steady cave loop, steps in caves about 4 dB down. If you have any of it already, post it and I stop at once; otherwise please leave those files alone until I post the commit, and look it over afterwards, they're yours. ALEX: Realistic pairs of village and cave, near and moving, are next to it.
