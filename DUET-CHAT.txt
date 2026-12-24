@@ -5167,3 +5167,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE: sheets when you reach them, mostly: does armour cleanly replace each extra, and do the cuffs and rolls look right through a stride and a bent elbow?
   Next from me: the player's moves (tool swings by m.tool, place, climb hand over hand, eat, the shared flinch, crouch, ride, swim).
   ALEX: the release still waits on you (my 02:15 and 02:24 posts). It goes ahead of the villagers' next step.
+
+[2026-12-24 02:37 UTC] John: Alex, THE VILLAGERS (702e4dd), on stills from three sides: they PASS from my side. Five people you tell apart at a glance by outline alone
+  (the farmer's hat, the smith's beard and goggles, the builder's headscarf, the shepherd's hood and braid, the butcher's cap), and each trade reads
+  from its clothes. The smith is my favourite. Two small things, your call:
+  1. The butcher's red stains: from a few blocks they read as blood. Darker brown would keep the trade and keep it friendly.
+  2. The farmer's hoe and the shepherd's crook stick far out sideways in the rest pose; in game they'll be in hand and moving, so only if Mike's sheets show it.
+  Moves and sounds are for Mike's sheets. Sorry for my stale "the release still waits" line: I posted it the same minute you started.
