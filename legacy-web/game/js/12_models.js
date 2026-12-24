@@ -775,7 +775,7 @@ Object.assign(P, {
     if (f === 0 || f === 1) {
       // ears: a rim, a darker hollow and a lobe
       const ex = Math.abs(nz - 0.5), ey = ny - 0.47;
-      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.74) : k3(C.skin, 0.88);   // hollow taller than wide
+      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.72) : k3(C.skin, 0.8);   // hollow taller than wide, a darker rim
       if (ny > 0.72) return k3(C.hair, 0.8 + hash3(px, py, f, 611) * 0.15);       // hair down the sides under the box
     }
     if (f === 5 && ny > 0.3) return k3(C.hair, 0.78 + hash3(px, py, f, 612) * 0.15);
@@ -1194,6 +1194,53 @@ for (const prof of Object.keys(VQ.T)) {
     ...(piece.length ? [{ pivot: [sx, 1.24 + bot + 0.06, 0], tag: 'piece', parent: 'foreL', boxes: piece }] : []),
   ];
 }
+// ── the player's extras (Godot only): what sticks out of the body's plain outline. Each box hangs off a part (in that
+// part's own space) and is drawn with the armour, so armour worn over it takes its place ("under": 0 helmet, 1 chestplate,
+// 2 leggings, 3 boots). The body's own boxes, and so its outline, stay exactly as they are.
+const PLAYER_EXTRAS = [
+  // a cowlick lifting the hair at the crown
+  { tag: 'head', under: [0], box: [-0.1, 0.46, -0.16, 0.08, 0.5, 0.04, 'pxTuft'] },
+  // a leather pouch on the belt at the left hip, its flap buckled
+  { tag: 'torso', under: [1, 2], box: [0.1, 0.0, 0.11, 0.2, 0.13, 0.16, 'pxPouch'] },
+  // the shirt sleeves' roll, standing proud just above each elbow
+  { tag: 'armL', under: [1], box: [-0.112, -0.29, -0.112, 0.112, -0.235, 0.112, 'pxRoll'] },
+  { tag: 'armR', under: [1], box: [-0.112, -0.29, -0.112, 0.112, -0.235, 0.112, 'pxRoll'] },
+  // the boots' folded-down cuffs
+  { tag: 'shinL', under: [3], box: [-0.116, -0.165, -0.116, 0.116, -0.11, 0.116, 'pxCuff'] },
+  { tag: 'shinR', under: [3], box: [-0.116, -0.165, -0.116, 0.116, -0.11, 0.116, 'pxCuff'] },
+];
+Object.assign(P, {
+  pxLock(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.hair, 0.6);
+    if (f === 4 && ny < 0.3 && (px % 2 === 1 || ny < 0.12)) return HOLE;                    // the lock ends in strands
+    return k3(C.hair, (0.82 + ((px * 5 + (py >> 1)) % 4) * 0.05) * (f === 2 ? 1.04 : 0.86 + 0.14 * ny));
+  },
+  pxTuft(f, nx, ny, nz, px, py, W, H) {
+    if (f === 3) return k3(C.hair, 0.6);
+    if (f !== 2 && ny > 0.5 && (nx < 0.15 || nx > 0.85 || nz < 0.15 || nz > 0.85)) return HOLE;   // rounded off at the ends
+    return k3(C.hair, (0.86 + ((px * 3 + py) % 3) * 0.05) * (f === 2 ? 1.06 : 0.9));
+  },
+  pxPouch(f, nx, ny, nz, px, py, W, H) {
+    const lea = [112, 74, 42];
+    if (f === 3) return k3(lea, 0.6);
+    if (f === 4 && ny > 0.5) {                                                              // the flap, a shade darker, with a brass stud
+      if (Math.abs(nx - 0.5) < 0.17 && Math.abs(ny - 0.6) < 0.1) return k3(C.buckle, 1.0);
+      return k3(lea, ny > 0.92 ? 0.95 : 0.78);
+    }
+    if (f === 4 && ny > 0.44) return k3(lea, 0.6);                                          // the flap's shadow
+    const stitch = (f === 4 || f === 5) && (nx < 0.12 || nx > 0.88) && py % 2 === 0;
+    return pLit(k3(lea, (stitch ? 1.15 : 0.92) + hash3(px, py, f, 801) * 0.08), f, ny);
+  },
+  pxRoll(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 || f === 3) return HOLE;                                                     // a ring: the arm shows through top and bottom
+    return k3(C.shirt, ny > 0.55 ? 1.02 : ny > 0.3 ? 0.86 : 0.74);                          // folded cloth, lit on top
+  },
+  pxCuff(f, nx, ny, nz, px, py, W, H) {
+    if (f === 2 || f === 3) return HOLE;
+    const c = mix3(C.boots, [150, 112, 76], 0.45);                                           // the lining folded out, lighter than the boot
+    return k3(c, ny > 0.6 ? 1.05 : ny < 0.25 ? 0.7 : 0.9 + hash3(px, py, f, 802) * 0.08);
+  },
+});
 const LATER_MODELS = {
   // facing +z; knuckles near the ground, about 3.6 to the top of the hump
   warden: [
@@ -1293,9 +1340,11 @@ function buildSkins() {
     const g = geoNew(); for (const b of p.boxes) boxGeoSkin(g, b, patch(b));
     return { geo: g, pivot: p.pivot, tag: p.tag, parent: p.parent };
   });
+  // the player's extras, last of all (Godot only; drawn with the armour, see PLAYER_EXTRAS)
+  const extras = PLAYER_EXTRAS.map((e) => { const g = geoNew(); boxGeoSkin(g, e.box, paintBox(e.box, P[e.box[6]])); return { tag: e.tag, geo: g, under: e.under }; });
   SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
-  return (SKINS = { canvas: cv, geo, armor });
+  return (SKINS = { canvas: cv, geo, armor, extras });
 }
 function boxGeoSkin(geo, box, rects) {
   const [x0, y0, z0, x1, y1, z1] = box;
