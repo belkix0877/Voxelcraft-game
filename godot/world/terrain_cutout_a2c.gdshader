@@ -7,10 +7,14 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_disabled, alpha_to_coverage_and_one;
 #define WAVING
 #include "res://world/terrain_common.gdshaderinc"
+varying float leaf;       // the wave amount: 0.5 on leaves
 uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 
 void fragment() {
-	vec4 t = atlas_texture(UV);
+	leaf = COLOR.a;
+	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+	SPECULAR = sky_sheen();
+	vec4 t = cutout_texture(UV, COLOR.a);
 	ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
 	ALPHA = texture(atlas_cover, UV).a;
 	ALPHA_SCISSOR_THRESHOLD = 0.25;            // Godot feathers coverage around threshold + edge = 0.5
@@ -21,8 +25,9 @@ void fragment() {
 
 void light() {
 	// light glows through leaves a little from behind
-	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) * clear_sun : 1.0;
 	float wrap = clamp(dot(NORMAL, LIGHT) * 0.6 + 0.4, 0.0, 1.0);
+	wrap += shine_through(LIGHT, VIEW, leaf);
 	vec3 s = wrap * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
 	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);
 }

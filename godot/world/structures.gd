@@ -91,7 +91,10 @@ const STYLES := {
 	"sand": {"wall": SANDSTONE, "post": SANDSTONE, "floor": SANDSTONE, "roof": SANDSTONE, "slab": SANDSTONE_SLAB, "base": SANDSTONE, "glass": GLASS, "flat": true},
 }
 
-var gen: WorldGen
+var _gen: WeakRef                    # (held weakly: the two refer to each other, and Godot would never free either.
+                                      # So keep the WorldGen, not only its structures: they don't work without it)
+var gen: WorldGen:
+	get: return _gen.get_ref()
 var _s := 0
 var _mutex := Mutex.new()
 var _villages := {}                   # Vector2i region -> village Dictionary ({} = none)
@@ -105,7 +108,7 @@ var hollows: Hollows
 
 
 func _init(g: WorldGen) -> void:
-	gen = g
+	_gen = weakref(g)
 	barrows = Barrows.new(self)
 	hollows = Hollows.new(self)
 	var sd := g.world_seed

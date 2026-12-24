@@ -95,6 +95,7 @@ class Proxy:
 	var climb := 0.0       # on a ladder
 	var climb_y := 0.0     # ...how far up it you've climbed (blocks), for hand over hand
 	var eat := 0.0         # food at the mouth
+	var sit := 0.0         # on the ground by a fire
 	var fall := 0.0        # in the air (not swimming, flying or on a ladder)
 
 ## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie
@@ -151,7 +152,7 @@ func _held() -> int:
 
 # ── building ──
 static func item_material() -> ShaderMaterial:
-	return _material(load("res://assets/textures/atlas.png"))
+	return _material(load(Blocks.ATLAS))
 
 static func _material(tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -167,7 +168,7 @@ func _build_first_person() -> void:
 	_fp_hand = Node3D.new()
 	_fp_rig.add_child(_fp_hand)
 	_arm_mat = _material(load(MobModel.SKIN_PATH))
-	_item_mat = _material(load("res://assets/textures/atlas.png"))
+	_item_mat = _material(load(Blocks.ATLAS))
 	_fp_arm = MeshInstance3D.new()
 	_fp_arm.mesh = arm_mesh(MobModel.characters().geo[MobModel.source_model("player")])
 	_fp_arm.material_override = _arm_mat

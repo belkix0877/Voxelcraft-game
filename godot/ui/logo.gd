@@ -21,6 +21,7 @@ const T_DIRT := 2
 const T_STONE := 3
 const T_IRON := 14
 const T_COAL := 13
+const LIGHT := Color(1.55, 1.45, 1.25)     # the blocks' own colours are too dark to read over a dusky hill
 
 var px := 14:
 	set(v):
@@ -28,6 +29,18 @@ var px := 14:
 		if v != px:
 			px = v
 			_resize()
+
+var built := 1.0:                  # 0..1: its blocks drop into place, left to right
+	set(v):
+		built = v
+		queue_redraw()
+var _tw: Tween
+
+func build_in(seconds := 1.0) -> void:
+	if _tw: _tw.kill()
+	built = 0.0
+	_tw = create_tween()
+	_tw.tween_property(self, "built", 1.0, seconds)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,6 +71,12 @@ func _draw() -> void:
 					if not _lit(g, x, y):
 						continue
 					var r := Rect2(o + Vector2((li * 6 + x) * px, y * px), Vector2(px, px))
+					if built < 1.0:
+						# each falls for a fifth of the time; the lowest of a letter come first
+						var start := (float(li * 6 + x) / 60.0 * 0.62 + float(6 - y) / 6.0 * 0.18)
+						var k := clampf((built - start) / 0.2, 0.0, 1.0)
+						if k <= 0.0: continue
+						r.position.y -= (1.0 - k * k) * px * 5.0
 					if pass_i == 0:
 						draw_rect(Rect2(r.position + sh, r.size), Color(0.08, 0.06, 0.04, 0.8))
 						continue
@@ -69,7 +88,7 @@ func _draw() -> void:
 						var hv := _hash(li, x, y)
 						tile = T_IRON if hv < 0.14 else (T_COAL if hv < 0.24 else T_STONE)
 					if atlas:
-						draw_texture_rect_region(atlas, r, ItemIcon.tile_region(tile))
+						draw_texture_rect_region(atlas, r, ItemIcon.tile_region(tile), LIGHT)
 					else:
 						draw_rect(r, Color("6f9a3e") if exposed else Color("8a867c"))
 					# block edges: dark bottom/right, light top/left
@@ -77,4 +96,4 @@ func _draw() -> void:
 					draw_rect(Rect2(r.position.x, r.end.y - e, r.size.x, e), Color(0, 0, 0, 0.28))
 					draw_rect(Rect2(r.end.x - e, r.position.y, e, r.size.y), Color(0, 0, 0, 0.22))
 					if exposed:
-						draw_rect(Rect2(r.position.x, r.position.y, r.size.x, e), Color(1, 1, 1, 0.18))
+						draw_rect(Rect2(r.position.x, r.position.y, r.size.x, e), Color(1, 1, 0.85, 0.35))

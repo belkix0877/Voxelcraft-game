@@ -72,15 +72,10 @@ PACKS = {
     "aporee_24947_28941": ("The rain knocks on the roof of the tent", "Nikolaj Terent'ev", "CC-BY 3.0"),
 }
 
-# what tools/build_recorded_steps.py uses, all from archive.org: used for, title, author, licence, item
+# what the game uses from tools/build_recorded_steps.py, all from archive.org: used for, title, author, licence, item
+# (its other sounds are listed there, and move here once the player has picked them)
 RECORDED = [
-    ("Footsteps on stone and metal", "The sound of footsteps crushing fallen leaves", "isyizhou", "Public domain", "aporee_63152_72660"),
-    ("Footsteps on wood, arrow hits", "Footsteps on a wooden bridge", "Felix Blume", "Public domain", "aporee_37135_42540"),
-    ("Guns, explosions", "The Free Firearm Sound Effects Library", "Still North Media", "CC0", "the-free-firearm-sound-effects-library-by-still-north-media"),
-    ("Thunder overhead", "Thunder and rain", "johnmagner", "Public domain", "aporee_65306_75425"),
-    ("Strange noises in caves", "Cats wailing", "bradley.davies90", "Public domain", "aporee_47995_54581"),
-    ("Strange noises in caves", "Cat purring and cooing", "jbradenlittle", "Public domain", "aporee_65359_75497"),
-    ("Strange noises in caves", "Fox screaming during the night", "Felix Blume", "Public domain", "aporee_70147_81709"),
+    ("Footsteps on stone", "The sound of footsteps crushing fallen leaves", "isyizhou", "Public domain", "aporee_63152_72660"),
 ]
 
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it

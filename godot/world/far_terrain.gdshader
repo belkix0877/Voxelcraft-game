@@ -32,12 +32,13 @@ void vertex() {
 	world_normal = NORMAL;
 	// tiles are never rotated: NORMAL is a world direction
 	vec3 sky = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;
-	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * sun_color
-		+ (look.x > 0.5 ? open_light(sky, NORMAL) + floor_light(0.035 + brightness * 0.05)
+	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * past_clouds(world_pos.xz) * sun_color
+		+ (look.x > 0.5 ? open_light(sky, NORMAL) + floor_light(0.035 + brightness * 0.05, 1.0)
 			: sky * (0.72 + 0.28 * NORMAL.y) + vec3(0.035 + brightness * 0.05));
 }
 
 void fragment() {
+	FOG = sun_in_haze(air(world_pos, CAMERA_POSITION_WORLD, 1.0), world_pos, CAMERA_POSITION_WORLD);
 	// the chunk column this face belongs to (a wall on a chunk border belongs to the cell behind it)
 	vec2 cell = floor((world_pos.xz - world_normal.xz * 0.05) / 16.0) - mask_origin;
 	if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < mask_size && cell.y < mask_size
@@ -48,7 +49,7 @@ void fragment() {
 	if (opengl_srgb) {
 		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
 	}
-	vec3 col = seen(base, 1.0, 0.0) * light_curve(light_term);
+	vec3 col = seen(base, 1.0, 0.0) * light_curve(look.x > 0.5 ? light_term * patches(world_pos) : light_term);
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
 	if (COLOR.a < 0.5) {

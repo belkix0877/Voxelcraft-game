@@ -25,8 +25,10 @@ var herd := ""          # the kind of creature to measure, "" for the usual rout
 var main: Node
 var presets: PackedStringArray
 var lines: PackedStringArray = []
+var _slowest := 0.0            # the lower of the last preset's two frame rates
 var note: Label = null       # the speed test a player starts (B on the title screen of a playtest build) says how far it is
-const SPEED_TEST := ["low", "medium", "high", "ultra"]
+const SPEED_TEST := ["low", "medium", "high", "ultra", "realistic"]
+const STRONG_FPS := 30.0        # a computer that runs Ultra slower than this skips Realistic in the player's speed test
 const SPEED_FILE := PlaytestCapture.ROOT + "/speed_test.txt"
 
 ## playtest builds: the whole run with one key. It tells the player what it's doing, leaves the results beside the
@@ -227,6 +229,9 @@ func _run() -> void:
 		# "medium+shadows=off+glow=false": a preset with some settings changed (stage 6b: what costs what)
 		if note != null:
 			note.text = "Speed test: %s (%d of %d). Please leave the mouse and keyboard alone." % [pr.capitalize(), presets.find(pr) + 1, presets.size()]
+		if note != null and pr == "realistic" and (Settings.opengl_srgb or _slowest < STRONG_FPS):
+			_line("realistic left out: %s" % ("it needs Metal, Vulkan or DirectX 12" if Settings.opengl_srgb else "Ultra is slow enough here"))
+			continue
 		var bits := pr.split("+")
 		if not Settings.PRESETS.has(bits[0]):
 			_line("unknown preset %s" % pr)
@@ -278,6 +283,7 @@ func _run() -> void:
 		_line("%-7s high up: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris) · ground: %5.1f fps (avg %5.1f ms, p50 %5.1f, worst 5%% %5.1f, %d draws, %dk tris)" % [
 			pr, 1000.0 / high[0], high[0], high[1], high[2], high[3], high[4] / 1000, 1000.0 / low[0], low[0], low[1], low[2], low[3], low[4] / 1000])
 		_parts_line("ground")
+		_slowest = minf(1000.0 / high[0], 1000.0 / low[0])
 		Game.quit_to_menu()
 		await _wait(10)
 	Game.delete_world(info.id)

@@ -52,7 +52,7 @@
   "place": 0.85
  },
  "recording_volume": {
-  "break_wood": 0.55,
+  "break_wood": 0.4,
   "cloth": 0.7
  },
  "names": {
@@ -284,7 +284,12 @@
   "drip": [
    "drip",
    1,
-   0.35
+   0.14
+  ],
+  "cave_stones": [
+   "cave_stones",
+   1,
+   0.8
   ],
   "thunder": [
    "thunder",

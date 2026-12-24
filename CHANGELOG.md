@@ -9,6 +9,41 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     orange. Lava lights the Emberdeep from below. A film finish on top. The old look is one setting away (Light and colour).
   - **New water**: clear in the shallows, dark in the deep, with ripples that mirror the sky, a sparkle under the sun and
     foam along the shore.
+  - **A real sky**: clouds with body that drift with the wind, pile up on some days and thin out on others, glow at sunset
+    and close to grey in a storm. Their shadows cross the land. (Classic light keeps the flat ones.)
+  - **Air you can see**: far hills turn blue and sink into the sky behind them, mist lies in the valleys on some mornings and
+    after rain, and burns off as the sun climbs.
+  - **New blocks** (painted by John): grass, stone, wood, ores, sand, snow, leaves and everything you build with at twice the
+    detail. Distant blocks no longer shimmer, and no two patches of land have quite the same colour.
+  - **Trees with real crowns**: leaves grow into round, ragged crowns instead of stacks of cubes, sway, and glow when the sun
+    is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
+  - **Living ground**: gusts of wind run over the meadows, and no two tufts are quite the same green. Lava is molten rock now:
+    dark plates of crust drift and crack, and the melt glows between them.
+  - **Meadow grass** (High and Ultra, or Settings > Meadow grass): fine blades of grass on the ground round you that lean in the
+    gusts and part where you and the animals walk.
+  - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
+    leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
+  - **Light shafts** (High and Ultra): a low sun shines in shafts between trees and hills.
+  - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Stone, bricks, planks,
+    bark, dirt and sand have pictures of their own with four times the detail of 1.1.0 and true relief (painted by John),
+    and the other blocks' joints have depth too. Shadows are
+    sharp where they begin and soften with distance, corners and the ground under plants are gently shaded, and puddles
+    mirror trees and houses. The game never picks it by itself.
+  - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
+    falls, animals graze, and you sit by a campfire with a mossling, in the armour you last wore. A big Continue button takes you
+    straight back to your last world. The list of worlds shows each one as a card with the view from where you last
+    stood, its day and how long you've played it. Loading shows that same view out of focus, and it sharpens into the
+    world as you arrive. The pause menu has the same look, over the world out of focus.
+    (Settings > Interface > Main menu can make the valley a still picture; Low does that by itself.)
+  - **Caves look like stone again**: the sky used to be faintly mirrored in every wall, even deep underground, as a blue veil.
+    Rock has its grain back, ores stand out, and torchlight is warm.
+  - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.
+  - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
+  - Digging, placing, eating and other sounds no longer jump in loudness from one time to the next (by Mike).
+  - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
+    you, thunder cracks near and rolls far off, and rain has layers.
+  - Rain falls in finer streaks.
+  - New land appears faster: a chunk's mesh is built in about 30% less time.
   - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
     redrawn zombie, and strike poses for the spider, the imp and the slime.
   - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes
@@ -36,6 +71,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Mire Warden's swipe and the Cinder Tyrant's fireballs, whose own blow is heard now too.
   - Fixed: the Thornback's paw scrapes, the Drowned Hollow's falling stone and a wild Mossling's dig were silent; big
     fights distorted the sound; creatures and you walked on the spot behind the pause menu.
+  - Fixed: in a small window, or at a big interface size, "Create new world" ran off the bottom of the window, its button
+    out of reach; the controller's prompts lay over the world list.
+  - Fixed: every world you left kept a little memory until you quit (found and fixed by Mike).
 
 - **1.1.0** (in progress; not in the 1.0.10 test build):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your

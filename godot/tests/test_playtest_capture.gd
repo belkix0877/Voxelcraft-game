@@ -54,7 +54,7 @@ func test_contact_sheets() -> String:
 	DirAccess.remove_absolute("user://test_sheets")
 	return err
 
-## B on the title screen (playtest builds only) measures the four presets and leaves the result beside the screenshots
+## B on the title screen (playtest builds only) measures every preset and leaves the result beside the screenshots
 func test_speed_test_key() -> String:
 	if not FileAccess.get_file_as_string("res://main.gd").contains("PlaytestCapture.enabled() and event is InputEventKey"): return "the speed test must be for playtest builds only"
 	for pr: String in Bench.SPEED_TEST:

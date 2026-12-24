@@ -19,6 +19,7 @@ const WORLDS_DIR := "user://worlds"
 var state: int = State.MENU
 ## the world being played: {id, name, seed, mode, rules: {difficulty, keep_inventory}, created, last_played}
 var world_info := {}
+var opening := false          # a world has been picked and is on its way (the menu's camera glides out first)
 ## shared world clock, kept up to date by main.gd while a world is open
 var time_of_day := 0.3        # 0..1 (0 = midnight, 0.5 = noon)
 var daylight := 1.0           # 0 at night .. 1 at day (sun height, smoothed through dusk)
@@ -45,6 +46,7 @@ func set_state(to: int) -> bool:
 		return false
 	var from := state
 	state = to
+	opening = false
 	Events.emit_event("state_changed", {"from": from, "to": to})
 	return true
 
@@ -113,6 +115,8 @@ func _remove_recursive(path: String) -> void:
 
 ## asks the main scene to start playing a world (main.gd listens for "play_world")
 func play_world(info: Dictionary) -> void:
+	if opening: return        # one is on its way already: a second would have the first one's land saved in its folder
+	opening = true
 	info.last_played = int(Time.get_unix_time_from_system())
 	save_info(info)
 	world_info = info

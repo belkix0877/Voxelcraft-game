@@ -1,32 +1,40 @@
-VOXELCRAFT 1.2.0, EARLY LOOK 2: WHAT TO TRY
+VOXELCRAFT 1.2.0, EARLY LOOK 3: WHAT TO TRY
 ===========================================
 
 Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
-first if you care about it, or make a new one here. About 30 minutes, with the sound on.
-The new graphics aren't in it yet: this is the "before" we'll compare them with.
+first if you care about it, or make a new one here. About 40 minutes, with the sound on.
+This is the first build with the new graphics.
 
-1. SPEED TEST FIRST (5 to 10 minutes, on its own)
-   On the title screen press B, then leave the mouse and keyboard alone. It measures Low,
-   Medium, High and Ultra, shows you a file called speed_test.txt and closes the game. Plug the laptop in first.
-   Please send that file.
+1. THE MENU (2 minutes)
+   Just watch it for a minute or two: the sun sets, night comes, morning follows.
+   Say: does it make you want to play? Is it smooth? Anything ugly or odd in the picture?
 
-2. HOW IT LOOKS ON YOUR SCREEN (3 minutes)
-   Say: is the picture sharp? Is the text the right size? Which graphics setting did it pick by itself?
+2. SPEED TEST (5 to 10 minutes, on its own)
+   Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. It measures Low, Medium,
+   High, Ultra and, if Ultra runs well, Realistic. Then it shows you a file called speed_test.txt and closes the game.
+   Please send that file. It tells us more than anything else here.
 
-3. A VILLAGE AND ITS ANIMALS (5 minutes)
-   Watch the villagers work. Talk to one and make a trade. Walk among cows, sheep and pigs.
-   Say: do they feel alive? Is any sound too loud, or annoying after a while?
+3. THE LOOK, OUTSIDE (10 minutes, a new world)
+   Use the setting the game picked. Look at a sunrise or a sunset, a forest, a lake, a storm, a night with a moon.
+   Then try High, and Realistic if the speed test liked your computer.
+   Say: which picture is the most beautiful? Which is wrong: too dark, too bright, too blue, too busy?
+   If Realistic is slow or flickers, say so and go back to High.
 
-4. A NIGHT OUTSIDE (5 minutes, Survival)
+4. A CAVE (5 minutes)
+   Go down with torches.
+   Say: can you find ore easily? Is the dark too dark, or not dark enough? Does the echo sound right?
+
+5. CONTINUE (2 minutes)
+   Pause somewhere beautiful, then quit to the menu. Look for yourself at the fire, then open Play: your world's card
+   should show that view. Go back in.
+   Say: does going into your world feel good, or does it take too long? Is the new pause menu easy to read?
+
+6. A NIGHT OUTSIDE (5 minutes, Survival)
    Let a slime, a zombie, a skeleton and a spider come to you. Turn your back on one.
    Say: could you tell something was behind you? Did you see the slime crouch before it hopped?
 
-5. THE TWO OTHER WORLDS (5 minutes, Creative is fine)
-   In the Emberdeep, look closely at an imp and let it strike you. In the Skyreach, find a Stalker, the tall heron.
-   Say: do they look like ours and nobody else's? Does the Stalker's voice suit it?
-
-6. YOU (5 minutes)
-   Press F5. Mine, chop, swim, climb a ladder, crouch, eat, ride the skateboard.
+7. YOU, AND THE PEOPLE (5 minutes)
+   Press F5 and mine, swim, climb, eat, ride the skateboard. Then trade in a village.
    Say: which move looks best, and which looks wrong? (We know the swimmer's face and the shovel need work.)
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.

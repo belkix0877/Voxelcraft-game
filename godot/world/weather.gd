@@ -3,7 +3,7 @@ extends Node3D
 ## Weather and the sky's moving parts, ported from the web version (17_game.js updateWeather):
 ##   • rain comes and goes (dry spells of 7–18 minutes, showers of 2.5–6.5), fading in and out over ~8 s;
 ##     snow instead of rain in cold biomes; thunder and lightning flashes in heavy rain;
-##   • a blocky cloud layer drifting overhead (Settings: clouds);
+##   • with the classic light, a flat cloud layer drifting overhead (Settings: clouds);
 ##   • the ambience state for the sound system ("audio_ambient": outdoors, cave depth, rain, lava, water…).
 ## Rain is drawn only while you're under the open sky (it doesn't fall through roofs).
 
@@ -11,10 +11,12 @@ var world: VoxelWorld
 var player: Player
 var rain := 0.0                 # 0..1 now
 var target := 0.0
+var damp := 0.0                 # 1 while it rains, then drying out over a few minutes: mist rises (world/air.gd)
 var timer := 400.0
 var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
 var _thunder_t := 30.0
 var _pending_thunder := -1.0
+var _strike_far := 0.0          # 0 overhead … 1 miles off: the longer after the flash, the further away
 var _rain_fx: CPUParticles3D
 var _snow_fx: CPUParticles3D
 var _clouds: MeshInstance3D
@@ -40,7 +42,7 @@ func to_dict() -> Dictionary:
 
 func apply_settings() -> void:
 	if _clouds:
-		_clouds.visible = bool(Settings.get_value("clouds"))
+		_clouds.visible = flat_clouds()
 	# 8e: fewer rain streaks and snowflakes on Decreased and Minimal (rain is the overdraw on weak graphics)
 	var k := Settings.particle_density()
 	for pair in [[_rain_fx, RAIN_AMOUNT], [_snow_fx, SNOW_AMOUNT]]:
@@ -49,8 +51,16 @@ func apply_settings() -> void:
 		if p and p.amount != n:
 			p.amount = n
 
-const RAIN_AMOUNT := 520
+## the classic light keeps 1.1.0's flat cloud layer; the natural sky has clouds of its own (world/cloud_sky.gd)
+static func flat_clouds() -> bool:
+	return bool(Settings.get_value("clouds")) and not NaturalLight.on()
+
+const RAIN_AMOUNT := 700
 const SNOW_AMOUNT := 240
+
+## whether what falls here is snow
+func snowing() -> bool:
+	return _cold
 
 func _particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -66,13 +76,17 @@ func _particles(snow: bool) -> CPUParticles3D:
 	p.gravity = Vector3(0, -0.5, 0) if snow else Vector3.ZERO
 	p.particle_flag_align_y = not snow
 	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.025, 0.55)
+	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.013, 0.75)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.7, 0.78, 0.95, 0.45)
+	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.74, 0.81, 0.95, 0.30)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	if not snow:      # a drop right in front of your eyes would be a thick bar
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 0.8
+		m.distance_fade_max_distance = 4.0
 	q.material = m
 	p.mesh = q
 	p.local_coords = false
@@ -142,6 +156,7 @@ func update(dt: float, simulating: bool) -> void:
 			target = 0.0 if target > 0.0 else (1.0 if randf() < 0.35 else 0.7)
 			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
 		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
+		damp = maxf(damp - dt / 240.0, minf(rain, 1.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
 		if rain > 0.85 and Game.is_playing() and overworld:
 			_thunder_t -= dt
@@ -149,10 +164,11 @@ func update(dt: float, simulating: bool) -> void:
 				_thunder_t = 25.0 + randf() * 50.0
 				flash = 1.0
 				_pending_thunder = 0.4 + randf() * 1.6
+				_strike_far = (_pending_thunder - 0.4) / 1.6
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6, "far": _strike_far})
 	flash = maxf(0.0, flash - dt * 3.0)
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky
@@ -168,20 +184,20 @@ func update(dt: float, simulating: bool) -> void:
 	_rain_fx.global_position = eye + Vector3(0, 9, 0) + player.vel * 0.4
 	_snow_fx.global_position = eye + Vector3(0, 8, 0)
 	# clouds drift east; greyer and fuller in rain, dim at night
-	_clouds.visible = overworld and bool(Settings.get_value("clouds"))
+	_clouds.visible = overworld and flat_clouds()
 	if _clouds.visible:
 		_clouds.global_position = Vector3(snappedf(eye.x, 12.0), 120.0, snappedf(eye.z, 12.0))
 		var t := Time.get_ticks_msec() / 1000.0
 		_cloud_mat.set_shader_parameter("offset", Vector2(t * 1.2, 0.0))
 		# at night they're a dark, moonlit blue a little lighter than the sky, and thin enough for the stars
 		var day := Game.daylight
-		var lit := Color(0.045, 0.05, 0.075).lerp(Color(1.0, 1.0, 1.02), day) * lerpf(1.0, 0.40 if NaturalLight.on() else 0.62, rain)
+		var lit := Color(0.045, 0.05, 0.075).lerp(Color(1.0, 1.0, 1.02), day) * lerpf(1.0, 0.62, rain)
 		_cloud_mat.set_shader_parameter("tint", lit)
 		_cloud_mat.set_shader_parameter("opacity", lerpf(lerpf(0.55, 0.9, rain), 0.9, day))
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
 		# lit warm from the sun side at dawn and dusk, like the sky behind them
 		var ang := (Game.time_of_day - 0.25) * TAU
-		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), NaturalLight.tilt()))
+		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), NaturalLight.CLASSIC_TILT))
 		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
 		_cloud_mat.set_shader_parameter("warm_col", Color(1.0, 0.58, 0.4))
 	# the soundscape
@@ -205,6 +221,7 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
 	var lava := 0
 	var water := 0
+	var damp := false       # any water near, still or flowing
 	var x := floori(eye.x)
 	var y := floori(eye.y)
 	var z := floori(eye.z)
@@ -214,8 +231,10 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 				var id := world.get_block(x + dx, y + dy, z + dz)
 				if id == Blocks.LAVA:
 					lava += 1
-				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
-					water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
-		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
-		"space": _scape.space()}
+				elif id == Blocks.WATER:
+					damp = true
+					if world.get_meta_at(x + dx, y + dy, z + dz) != 0:
+						water += 1     # flowing water babbles; still lakes are quiet
+	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
+		"water": clampf(water / 8.0, 0.0, 1.0), "damp": damp, "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
+		"space": _scape.space(), "walls_to": _scape.walls_to}

@@ -3,7 +3,11 @@
 each weapon, arrow hits, explosions, a clap of thunder overhead, stones shifting far off in a cave, and the rare noises
 that make a dark cave feel as if you're not alone.
 
-    python3 tools/build_recorded_steps.py <cache_dir> [out_dir]     # out_dir: godot/assets/sounds unless given
+    python3 tools/build_recorded_steps.py <cache_dir> [out_dir] [all]     # out_dir: godot/assets/sounds unless given
+
+Only what the player has picked is written (PICKED); with "all", the ones still waiting for the player's ear too: steps on
+wood and metal, guns, arrow hits, explosions, thunder overhead and the noises that aren't you. When one is picked, add it
+here, and its recording to RECORDED in build_godot_sounds.py.
 
 Everything comes from archive.org (fetched when missing) and from break_stone, door_close, dig_wood and step_gravel in
 godot/assets/sounds. What the player taught us: plain recordings beat layered ones; one take is one clean hit.
@@ -15,6 +19,7 @@ from scipy.signal import butter, iirpeak, lfilter, sosfilt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_godot_sounds import IA, OUT, SR, encode, fetch
 
+PICKED = ("step_stone", "cave_stones")
 HOP = 220                       # 5 ms: how finely loudness is looked at
 GUNS = "the-free-firearm-sound-effects-library-by-still-north-media"
 
@@ -127,6 +132,7 @@ def main():
     st = [high_cut(one(s), 1500) for s in S["step_stone"]]
     S["unseen_steps"] = [level(fade(far(row(2.4, *[(st[(i * 4 + k) % 12], .56 * k * (1 + .06 * k), -2 * k) for k in range(n)]), .5, near), 700), -27) for i, n in enumerate((2, 3, 2))]
     for name, takes in S.items():
+        if name not in PICKED and "all" not in sys.argv[3:]: continue
         for f in glob.glob(os.path.join(out, name + "_[0-9]*.mp3")): os.remove(f)
         for i, y in enumerate(takes): encode(y, os.path.join(out, f"{name}_{i}.mp3"))
         print(f"{name:13s} {len(takes):2d} takes, loudest 50 ms", " ".join(f"{20 * np.log10(loud(y, SR // 20).max()):.0f}" for y in takes), "| seconds", " ".join(f"{len(y) / SR:.1f}" for y in takes))

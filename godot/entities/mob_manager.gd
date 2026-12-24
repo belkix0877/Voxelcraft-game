@@ -165,15 +165,7 @@ func _perf__process(dt: float) -> void:
 	_amb_t -= dt
 	if _amb_t <= 0.0 and world != null:
 		_amb_t = 0.2
-		var tl := world.terrain_lighting()
-		var amb_v = tl.get("sky_ambient")
-		var br_v = tl.get("brightness")
-		var amb: Color = amb_v if amb_v is Color else MobModel.shared_ambient
-		var br: float = float(br_v) if br_v != null else MobModel.shared_brightness
-		if not amb.is_equal_approx(MobModel.shared_ambient) or not is_equal_approx(br, MobModel.shared_brightness):
-			MobModel.shared_ambient = amb
-			MobModel.shared_brightness = br
-			MobModel.shared_version += 1
+		MobModel.share_light(world)
 
 # ── creatures ──
 func spawn(type: String, pos: Vector3) -> Mob:

@@ -48,7 +48,7 @@ func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entit
 	inv = inventory
 	survival = surv
 	block_entities = entities
-	_atlas = load("res://assets/textures/atlas.png")
+	_atlas = load(Blocks.ATLAS)
 	_build_outline()
 	_build_crack()
 	Events.on("inventory_changed", _on_inventory_changed)

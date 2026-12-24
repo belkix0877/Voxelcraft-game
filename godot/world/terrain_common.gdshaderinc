@@ -2,11 +2,13 @@
 //   COLOR.rgb  biome tint × ambient occlusion     COLOR.a  wave amount (0 still, 0.5 leaves, 1 plant tips)
 //   UV2.x      sky light 0..1                     UV2.y    block light 0..1
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
+const float ATLAS_PX = 2048.0;      // 16 cells of 128: a 64 px tile and a gutter of 32 round it (Blocks.ATLAS)
+const float GUTTER_PX = 32.0;
 // Texture filtering (8b, Settings "texture_filter", set by world.set_texture_filter): 0 Crisp (the original look:
-// the atlas has no mip levels, so every block shows its texels at any distance), 1 Balanced (texels stay sharp
+// every block shows its sharpest texels at any distance, and shimmers), 1 Balanced (texels stay sharp
 // up close, distant blocks use mip levels so they stop shimmering), 2 Smooth (as Balanced, and texel edges are
-// blended over one screen pixel). Balanced and Smooth read a copy of the atlas with mip levels
-// (world.gd mip_atlas); their samplers are anisotropic, at the level Settings "anisotropy" sets.
+// blended over one screen pixel). All three read the same texture; the samplers of the last two are anisotropic, at
+// the level Settings "anisotropy" sets.
 uniform int texture_filter = 0;
 uniform sampler2D atlas_mip : source_color, filter_nearest_mipmap_anisotropic, repeat_disable;
 uniform sampler2D atlas_smooth : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -52,18 +54,17 @@ vec3 sun_light_colour(vec3 lc) {
 	return m * pow(lc / m, vec3(2.2));
 }
 
-// a gradient (atlas units per pixel) shortened to at most 16 atlas texels: the footprint then stays inside the
-// tile's 16-texel gutter (its edge texels repeated), so no neighbouring tile bleeds in, and the deepest mip
-// level used is 4 (a 32-texel tile as 2 × 2)
+// a gradient (atlas units per pixel) shortened to at most the gutter: the footprint then stays inside it, so no
+// neighbouring tile bleeds in, and the deepest mip level used is 5 (a 64-texel tile as 2 × 2)
 vec2 clamp_grad(vec2 d) {
-	float len = length(d) * 1024.0;
-	return len > 16.0 ? d * (16.0 / len) : d;
+	float len = length(d) * ATLAS_PX;
+	return len > GUTTER_PX ? d * (GUTTER_PX / len) : d;
 }
 
 // Balanced and Smooth (texture_filter 1 and 2): uv in the atlas, gx and gy its change per screen pixel
 vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
 	// texels per screen pixel along u and v (before the clamp), for Smooth
-	vec2 px = clamp((abs(gx) + abs(gy)) * 1024.0, vec2(1e-4), vec2(1.0));
+	vec2 px = clamp((abs(gx) + abs(gy)) * ATLAS_PX, vec2(1e-4), vec2(1.0));
 	gx = clamp_grad(gx);
 	gy = clamp_grad(gy);
 	if (texture_filter == 1) {
@@ -72,10 +73,18 @@ vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
 	// Smooth: snap to the texel centre except within one screen pixel of a texel edge, where the linear filter
 	// blends the two texels. Close up this looks like Crisp without the stair-stepped edges; once a texel is a
 	// pixel or smaller (px = 1) it is a plain linear filter over the mip levels.
-	vec2 t = uv * 1024.0;
+	vec2 t = uv * ATLAS_PX;
 	vec2 seam = floor(t + 0.5);
 	t = seam + clamp((t - seam) / px, -0.5, 0.5);
-	return textureGrad(atlas_smooth, t / 1024.0, gx, gy);
+	return textureGrad(atlas_smooth, t / ATLAS_PX, gx, gy);
+}
+
+// what a face shows can be told from its tile, so the shader treats some of them in a way of their own
+const vec2 LAVA_CELL = vec2(7.0, 4.0);       // (Blocks.LAVA's tile, 71; test_ground.gd keeps these in step)
+const vec2 LAWN_CELL = vec2(0.0, 0.0);       // the top of grass
+const vec2 MOSS_CELL = vec2(13.0, 5.0);       // the top of skymoss
+bool is_cell(vec2 enc, vec2 cell) {
+	return floor(enc / 256.0) == cell;
 }
 
 // Solid terrain (layer 0) UVs are encoded by chunk_mesher.gd: tile column/row × 256 + 64 + a block coordinate
@@ -84,10 +93,10 @@ vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
 vec4 solid_texture(vec2 enc) {
 	vec2 cell = floor(enc / 256.0);
 	vec2 local = enc - cell * 256.0 - 64.0;
-	vec2 uv = (cell * 64.0 + 16.0 + fract(local) * 32.0) / 1024.0;
-	vec2 g = local * (32.0 / 1024.0);
+	vec2 uv = (cell + 0.25 + fract(local) * 0.5) / 16.0;
+	vec2 g = local * 0.03125;       // half of a sixteenth: one tile
 	if (texture_filter == 0) {
-		return textureGrad(atlas, uv, dFdx(g), dFdy(g));   // Crisp: exactly the original lookup
+		return textureLod(atlas, uv, 0.0);
 	}
 	return filtered_texture(uv, dFdx(g), dFdy(g));
 }
@@ -97,15 +106,38 @@ vec4 solid_texture(vec2 enc) {
 // leaves and plants keep their shape far away instead of thinning out as mip levels average their holes.
 vec4 atlas_texture(vec2 uv) {
 	if (texture_filter == 0) {
-		return texture(atlas, uv);
+		return textureLod(atlas, uv, 0.0);
 	}
 	vec4 c = filtered_texture(uv, dFdx(uv), dFdy(uv));
 	c.a = textureLod(atlas, uv, 0.0).a;
 	return c;
 }
 
+// the same for the cut-out layer, where leaves (wave 0.5) take their holes from the smaller copies too as they get far:
+// a crown closes up into one soft shape instead of a flicker of single pixels
+vec4 cutout_texture(vec2 uv, float wave) {
+	vec4 c = atlas_texture(uv);
+	if (texture_filter != 0 && wave > 0.4 && wave < 0.6) {
+		vec2 gx = dFdx(uv) * ATLAS_PX;
+		vec2 gy = dFdy(uv) * ATLAS_PX;
+		float lod = 0.5 * log2(max(max(dot(gx, gx), dot(gy, gy)), 1.0));
+		if (lod > 1.2) c.a = mix(c.a, textureLod(atlas_smooth, uv, min(lod - 0.5, 3.0)).a * 1.25, smoothstep(1.2, 2.5, lod));
+	}
+	return c;
+}
+
+// the sun behind leaves shines through them, yellow-green, brightest when you look towards it (natural light only).
+// view: towards the eye; both in the same space
+float shine_through(vec3 light, vec3 view, float wave) {
+	if (look.x < 0.5 || wave < 0.4) return 0.0;
+	float k = clamp(-dot(light, view), 0.0, 1.0);
+	return k * k * k * 0.55;
+}
+
 varying vec2 lightv;
 varying vec3 world_pos;
+varying vec4 air_here;         // the air between here and the eye (air.gdshaderinc)
+varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
 #ifdef LITE
 // the lite shaders (shadows off) are unshaded: the sun is worked out per vertex from these, set every frame
 // by main.gd. Block faces are flat, so this matches the per-pixel light exactly.
@@ -114,12 +146,15 @@ uniform vec3 sun_color = vec3(0.0);
 varying vec3 sun_term;
 #endif
 
+#ifndef OWN_VERTEX
 void vertex() {
 	lightv = UV2;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	clear_sun = past_clouds(world_pos.xz);
+	air_here = air(world_pos, CAMERA_POSITION_WORLD, smoothstep(0.2, 0.8, UV2.x));
 #ifdef LITE
 	// chunk meshes are never rotated, so NORMAL is already a world direction
-	float sun_gate = smoothstep(0.55, 0.95, UV2.x);
+	float sun_gate = smoothstep(0.55, 0.95, UV2.x) * clear_sun;
 	#ifdef LITE_WRAP
 	sun_term = clamp(dot(NORMAL, sun_dir) * 0.6 + 0.4, 0.0, 1.0) * sun_color * sun_gate;
 	#else
@@ -145,9 +180,18 @@ void vertex() {
 #endif
 }
 
+#endif
+
 // how much of the sky this point sees, as a light multiplier (1 outdoors, 0 deep underground)
 float sky_exposure() {
 	return pow(clamp(lightv.x, 0.0, 1.0), 1.6);
+}
+
+// The engine mirrors the sky a little in everything that's lit (SPECULAR, 0.5 unless a shader says otherwise), and knows
+// nothing of roofs: deep in a cave it laid a blue veil over the rock, so stone lost its grain and ore was hard to see.
+// Only what sees the sky mirrors it.
+float sky_sheen() {
+	return 0.5 * sky_exposure();
 }
 
 // light that doesn't come from the sun or moon: sky ambient (outdoors), block light (torches), a floor
@@ -162,7 +206,7 @@ vec3 glow_light(vec3 normal_world) {
 	if (look.x > 0.5) {
 		return open_light(code_colour(sky_ambient), normal_world) * sky_exposure()
 			+ under_light(normal_world, world_pos.y) * max(sky_exposure(), smoothstep(0.0, 0.45, lightv.y))
-			+ flame_light(b, flick) + floor_light(min_light + brightness * 0.05);
+			+ flame_light(b, flick) + floor_light(min_light + brightness * 0.05, sky_exposure());
 	}
 	// the sky lights tops more than sides, sides more than undersides
 	float facing = 0.72 + 0.28 * normal_world.y;
@@ -172,8 +216,25 @@ vec3 glow_light(vec3 normal_world) {
 
 // a surface's own colour: texture × tint and ambient occlusion, as the eye sees it by night and in rain
 vec3 surface(vec3 tex, vec3 tint) {
-	vec3 a = tex * light_curve(tint);
+	vec3 a = tex * light_curve(look.x > 0.5 ? tint * patches(world_pos) : tint);
 	return look.y + look.z > 0.0 ? seen(a, lightv.x, lightv.y) : a;
+}
+
+// the wind crossing the land in gusts, 0 .. 1 here and now. tuft: see lawn()
+float gust_at(vec2 at, vec2 tuft, float time) {
+	float g = textureLod(cloud_shadows, at / 190.0 - vec2(0.021, 0.013) * time + tuft * 0.012, 0.0).r;
+	return smoothstep(0.55, 0.95, g) * (0.55 + 0.9 * tuft.y);
+}
+
+// A meadow, not a carpet: tufts a little darker or drier than their neighbours, and the wind running over them in gusts
+// that bend the blades and let their pale side show. Looked along rather than down on, grass is lighter too: you see the
+// tips and not the ground between. A linear multiplier (natural light only)
+vec3 lawn(vec3 at, vec3 n, vec3 view_world, float time) {
+	vec2 tuft = textureLod(cloud_shadows, at.xz / 47.0, 0.0).rg - 0.5;
+	float gust = gust_at(at.xz, tuft, time);
+	float along = 1.0 - clamp(dot(n, view_world), 0.0, 1.0);
+	float pale = gust * 0.34 * wave_strength + along * along * along * 0.22;
+	return (1.0 + 0.34 * tuft.y) * (1.0 + tuft.x * vec3(0.30, 0.06, -0.10)) * (1.0 + pale * vec3(1.10, 1.0, 0.75));
 }
 
 vec3 block_glow(vec3 albedo, vec3 normal_world) {
@@ -225,7 +286,7 @@ vec3 sun_add(vec3 s, vec3 glow, bool directional, vec3 albedo) {
 void terrain_light(vec3 normal, vec3 light_dir, vec3 light_color, float attenuation, vec3 normal_world, bool directional, vec3 albedo, inout vec3 diffuse) {
 	// the sun and moon reach only places that see the sky (shadows refine this near the player); a lamp, a
 	// fireball or the Warden's lantern lights a cave as well
-	float gate = directional ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
+	float gate = directional ? smoothstep(0.55, 0.95, lightv.x) * clear_sun : 1.0;
 	// LIGHT_COLOR arrives multiplied by PI (Godot's own Lambert divides it back out)
 	vec3 s = clamp(dot(normal, light_dir), 0.0, 1.0) * attenuation * sun_light_colour(light_color) * gate / PI;
 	diffuse += sun_add(s, opengl_srgb ? glow_light(normal_world) : vec3(0.0), directional, albedo);

@@ -29,73 +29,20 @@ vec3 water_body(float blocks) {
 }
 
 #ifdef WATER_SSR
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
-const int SSR_STEPS = 32;     // march steps, each 15% longer than the last (about 60 m of reach)
-const int SSR_REFINE = 5;     // halvings once the ray has passed behind something
+#include "res://world/screen_trace.gdshaderinc"
 #endif
 
 // the sky's colour in a direction (linear), with the same gradient as sky.gdshader above the horizon; a
 // reflection off water never looks below it
 vec3 sky_reflection(vec3 dir_world) {
+	if (air_mist.w > 0.5) return sky_air(vec3(dir_world.x, max(dir_world.y, 0.0), dir_world.z));
 	float up = clamp(dir_world.y, 0.0, 1.0);
 	float c = 1.0 - acos(up) / (PI * 0.5);
 	return mix(code_colour(sky_horizon), code_colour(sky_top), clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
 }
 
-#ifdef WATER_SSR
-// the view-space depth (negative z) of what's drawn at a screen point. Forward+ only: its depth is already
-// the NDC z (OpenGL would need depth * 2 - 1), and the inverse projection undoes the reverse-Z mapping.
-float view_depth(vec2 uv, mat4 inv_proj) {
-	float d = textureLod(depth_tex, uv, 0.0).r;
-	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
-	return v.z / v.w;
-}
-
-vec2 to_screen(vec3 p, mat4 proj) {
-	vec4 c = proj * vec4(p, 1.0);
-	return c.xy / c.w * 0.5 + 0.5;
-}
-
-// marches the reflected ray from the water through the depth buffer. Returns the colour it hits and how far to
-// trust it (a): faded towards the screen's edges and the end of its reach, 0 when it leaves the screen or
-// reaches the sky, so the sky colour shows there instead.
-vec4 trace_screen(vec3 origin, vec3 dir, mat4 proj, mat4 inv_proj) {
-	float step_len = 0.25;
-	vec3 p = origin;
-	vec3 last = origin;
-	for (int i = 0; i < SSR_STEPS; i++) {
-		last = p;
-		p += dir * step_len;
-		step_len *= 1.15;
-		if (p.z > -0.05) break;   // came back past the camera's near plane
-		vec2 uv = to_screen(p, proj);
-		if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
-		float behind = view_depth(uv, inv_proj) - p.z;   // > 0 once the ray is past the surface drawn there
-		if (behind > 0.0 && behind < step_len * 2.0 + 0.3) {
-			// halve the last step until the hit is exact
-			vec3 a = last;
-			vec3 b = p;
-			for (int j = 0; j < SSR_REFINE; j++) {
-				vec3 m = (a + b) * 0.5;
-				if (view_depth(to_screen(m, proj), inv_proj) - m.z > 0.0) {
-					b = m;
-				} else {
-					a = m;
-				}
-			}
-			vec2 hit = to_screen(b, proj);
-			vec2 edge = smoothstep(vec2(0.0), vec2(0.08), hit) * (1.0 - smoothstep(vec2(0.92), vec2(1.0), hit));
-			float reach = 1.0 - float(i) / float(SSR_STEPS);
-			return vec4(textureLod(screen_tex, hit, 0.0).rgb, edge.x * edge.y * reach);
-		}
-		if (behind >= step_len * 2.0 + 0.3) break;   // passed behind a thin edge: nothing to reflect there
-	}
-	return vec4(0.0);
-}
-#endif
-
 void fragment() {
+	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
 	vec2 p = world_pos.xz;
 	float mk = murk.z > 0.0 ? 1.0 - smoothstep(murk.z, murk.z + 12.0, distance(p, murk.xy)) : 0.0;
 	// the face as the mesh has it, before any ripples (NORMAL is a view direction; Godot turns it round for a face seen from behind)
@@ -151,11 +98,11 @@ void fragment() {
 	// from above, and the sides of falls: the natural water, giving way to a Hollow's murk
 	if (natural) {
 		float blocks = COLOR.r * 10.0;
-		vec3 a = texture(ripples, p * 0.085 + vec2(0.021, 0.013) * TIME).rgb;
-		vec3 b = texture(ripples, vec2(p.y, -p.x) * 0.031 + vec2(-0.008, 0.012) * TIME).rgb;
+		vec3 a = texture(ripples, p * 0.23 + vec2(0.040, 0.025) * TIME).rgb;
+		vec3 b = texture(ripples, vec2(p.y, -p.x) * 0.061 + vec2(-0.014, 0.019) * TIME).rgb;
 		vec3 n = up_n;
 		if (top) {
-			vec2 slope = (a.rg - 0.5) * 0.34 + (b.rg - 0.5) * 0.42;
+			vec2 slope = (a.rg - 0.5) * 0.20 + (b.rg - 0.5) * 0.34;
 			slope *= mix(0.45, 1.0, smoothstep(0.0, 4.0, blocks));      // calmer by the shore
 			n = normalize(vec3(slope.x, 1.0, slope.y));
 			NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -195,7 +142,7 @@ void fragment() {
 // the sun and moon light (and glint on) water only where it sees the sky, like the terrain around it: without
 // this, water in caves and under trees shone in full sun whenever shadows were off
 void light() {
-	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) : 1.0;
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(0.55, 0.95, lightv.x) * clear_sun : 1.0;
 	vec3 s = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * sun_light_colour(LIGHT_COLOR) * gate / PI;
 	DIFFUSE_LIGHT += sun_add(s, opengl_srgb ? glow_light(vec3(0.0, 1.0, 0.0)) * 0.8 : vec3(0.0), LIGHT_IS_DIRECTIONAL, ALBEDO);
 	vec3 h = normalize(LIGHT + VIEW);

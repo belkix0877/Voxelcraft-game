@@ -17,6 +17,7 @@ const HudScript := preload("res://ui/hud.gd")
 const SettingsScript := preload("res://ui/settings_screen.gd")
 const BackdropScript := preload("res://ui/backdrop.gd")
 const LogoScript := preload("res://ui/logo.gd")
+const MenuRow := preload("res://ui/menu_row.gd")
 const ItemIcon := preload("res://ui/item_icon.gd")
 const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
@@ -26,8 +27,20 @@ const JournalScreen := preload("res://ui/journal_screen.gd")
 const PetNameScreen := preload("res://ui/pet_name_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
+const DIM := 0.6
+const TIPS := [
+	"Every Mossling has a favourite food. Find it, and it trusts you sooner.",
+	"A bonded Mossling digs for finds overnight.",
+	"The nights around a full moon are the brightest.",
+	"A bedroll needs two blocks of open air above it.",
+	"In a Barrow, look where you step: some floors give way.",
+	"Each boss changes the world when it falls.",
+	"Your bedroll is where you wake after a fall.",
+]
 ## screens drawn over a dimmed background
-const DIMMED := ["worlds", "create", "settings", "pause", "container"]
+const DIMMED := ["worlds", "create", "settings", "container"]
+const WorldCard := preload("res://ui/world_card.gd")
+const BlockBar := preload("res://ui/block_bar.gd")
 const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
 const DIFFICULTY_HINTS := {
 	"peaceful": "No monsters. Health comes back on its own.",
@@ -46,6 +59,9 @@ var root: Control
 var backdrop: BackdropScript
 var hud: HudScript
 var dim: ColorRect
+var blur: ColorRect          # the world out of focus, behind the pause menu
+var _blur_tw: Tween
+var _pause_shape := 16.0 / 9.0
 var screens := {}                    # name -> Control
 var stack: Array[String] = []        # open screens, top = visible
 var settings: SettingsScript
@@ -54,7 +70,18 @@ var gui_scale := 1.0
 
 # title
 var logo: LogoScript
-var title_play: Button
+var title_column: VBoxContainer
+var title_tag: Label
+var title_tip: Label
+var title_continue: MenuRow
+var title_play: MenuRow
+var valley_on := false               # the living valley is behind the menu (else its picture)
+var _last_world := {}
+var _tip := -1
+var _tip_tw: Tween
+var _leave_tw: Tween
+var _leaving: Control = null
+var _opened_once := false
 var title_keys: Label                # the keyboard hint at the bottom right
 # controller prompts
 var pad_bar: Control                 # bottom right: the buttons that work on this screen
@@ -91,11 +118,17 @@ var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befrien
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
 # loading
-var load_bar: ProgressBar
+var load_bar: BlockBar
+var load_tip: Label
+var load_view: ColorRect     # where you last stood in the world that is loading
+var _load_shape := 16.0 / 9.0
+var _load_tw: Tween
 var load_text: Label
 var load_title: Label
 # pause
 var pause_info: Label
+var pause_name: Label
+var pause_column: VBoxContainer
 var pause_resume: Button
 var info := {}                       # last "hud_info"
 # modal
@@ -123,13 +156,15 @@ func _ready() -> void:
 	backdrop = BackdropScript.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
+	load_view = _soft_view()
 	hud = HudScript.new()
 	root.add_child(hud)
 	dim = ColorRect.new()
-	dim.color = Color(0.055, 0.05, 0.043, 0.6)
+	dim.color = Color(0.055, 0.05, 0.043, DIM)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
+	blur = _soft_view()
 
 	_add_screen("title", _build_title())
 	_add_screen("worlds", _build_worlds())
@@ -216,6 +251,18 @@ func _listen(ev: String, fn: Callable) -> void:
 	_listeners[ev] = fn
 	Events.on(ev, fn)
 
+## a picture over the whole window, out of focus and shaded for the words on its left
+func _soft_view() -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.visible = false
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ui/soft_view.gdshader")
+	r.material = m
+	root.add_child(r)
+	return r
+
 func _add_screen(id: String, s: Control) -> void:
 	s.visible = false
 	screens[id] = s
@@ -230,23 +277,27 @@ func _layout() -> void:
 	root.size = vp / k
 	var area := root.size
 	if logo:
-		logo.px = clampi(int(minf(area.x - 80.0, 900.0) / 59.0), 5, 15)
-	if worlds_panel:
-		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
+		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / 59.0), 5, 15)
+	_fit_view(blur, _pause_shape)
+	_fit_view(load_view, _load_shape)
 	settings.fit(area)
 	container.fit(area)
-	_fit_create(area)
 	_place_pad_bar()
+	_fit_worlds()
+	_fit_create(area)
 
-## the Create-world panel has no scrolling: when the window is too short (GUI 125–150% on a small screen)
-## it shrinks, from its middle, until everything down to the buttons fits
+## the Create-world panel has no scrolling: when the window is too short (a small one, or GUI 125–150%) it shrinks until
+## everything down to the buttons fits. (Placed by hand: a CenterContainer sets its child's scale back to 1)
 func _fit_create(area: Vector2) -> void:
 	if create_panel == null:
 		return
 	var need := create_panel.get_combined_minimum_size()
-	var k := minf(1.0, minf((area.y - 24.0) / maxf(need.y, 1.0), (area.x - 24.0) / maxf(need.x, 1.0)))
-	create_panel.pivot_offset = need * 0.5
+	var bar := _under(minf(need.y, area.y - 24.0))
+	var free := Vector2(area.x, area.y - bar)
+	var k := minf(1.0, minf((free.y - (12.0 if bar > 0.0 else 24.0)) / maxf(need.y, 1.0), (free.x - 24.0) / maxf(need.x, 1.0)))
 	create_panel.scale = Vector2(k, k)
+	create_panel.size = need
+	create_panel.position = ((free - need * k) * 0.5).floor()
 
 ## a Retina / high-DPI screen (or Windows display scaling) has more pixels: menus grow with it so they keep their size
 static func dpi_scale() -> float:
@@ -291,6 +342,7 @@ func push_screen(id: String) -> void:
 
 ## back one screen; from the pause menu this resumes the game
 func back() -> void:
+	if _leaving != null: return
 	if current_screen() == "settings":
 		settings.cancel_capture()
 	if stack.size() > 1:
@@ -311,10 +363,15 @@ func _set_stack(ids: Array) -> void:
 
 func _on_screen_opened(id: String) -> void:
 	match id:
+		"title":
+			_open_title(not _opened_once)
+			_opened_once = true
 		"worlds": refresh_worlds()
 		"create": _reset_create()
 		"settings": settings.refresh()
-		"pause": _refresh_pause()
+		"pause":
+			_refresh_pause()
+			_open_pause()
 	if Pad.active and id != "create":
 		_focus_default.call_deferred()
 
@@ -326,8 +383,12 @@ func _update_layers() -> void:
 		(screens[id] as Control).visible = id == top
 	var menu_state := Game.state == Game.State.MENU or Game.state == Game.State.LOADING
 	backdrop.visible = show_backdrop and menu_state
+	backdrop.column = 1.0 if top == "title" else 0.0
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
+	if Game.state == Game.State.LOADING: load_view.visible = true
+	elif Game.state != Game.State.PLAYING: load_view.visible = false
+	blur.visible = top == "pause"      # (not behind Settings: there you want to see what a setting does)
 	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
@@ -348,6 +409,7 @@ func _grab_focus_safe(c: Control) -> void:
 # ── game state ──
 func _on_state_changed(d: Dictionary) -> void:
 	_enter_state(int(d.get("to", Game.state)))
+	if int(d.get("from", -1)) == Game.State.LOADING and int(d.get("to", -1)) == Game.State.PLAYING: _dissolve_loading()
 	# the first time a world opens: the main controls, once (Settings, Interface turns it back on)
 	if int(d.get("from", -1)) == Game.State.LOADING and int(d.get("to", -1)) == Game.State.PLAYING \
 			and bool(Settings.get_value("controls_hint")):
@@ -365,6 +427,7 @@ func _apply_mouse_mode(to: int = Game.state) -> void:
 	Input.mouse_mode = mouse_mode_wanted
 
 func _enter_state(to: int) -> void:
+	_back_from_leaving()
 	_apply_mouse_mode(to)
 	if to == Game.State.PLAYING:
 		Pad.disconnected_in_play = false
@@ -399,6 +462,9 @@ func _enter_state(to: int) -> void:
 
 # ── input: Escape and key capture ──
 func _input(event: InputEvent) -> void:
+	if _leaving != null:            # on the way into a world: nothing on the menu can be pressed any more
+		get_viewport().set_input_as_handled()
+		return
 	if settings and settings.is_capturing() and is_screen_visible("settings"):
 		if settings.capture_event(event):
 			get_viewport().set_input_as_handled()
@@ -468,7 +534,7 @@ func _on_device_changed(_d: Dictionary) -> void:
 ## the control a screen starts on with a controller
 func default_focus(id: String) -> Control:
 	match id:
-		"title": return title_play
+		"title": return title_continue
 		"worlds":
 			if selected_world >= 0 and selected_world < world_list.get_child_count():
 				return world_list.get_child(selected_world) as Control
@@ -536,12 +602,31 @@ func _update_pad_bar(force := false) -> void:
 		c.queue_free()
 	pad_bar.visible = text != ""
 	if text == "":
+		_fit_worlds()
+		_fit_create(root.size)
 		return
 	var row := Prompts.row(text, "BoneLabel", 16, 26.0, true)
 	row.name = "Row"
 	row.add_theme_constant_override("separation", 6)
 	pad_bar.add_child(row)
 	_place_pad_bar()
+	_fit_worlds()
+	_fit_create(root.size)
+
+## how much of the window's bottom the controller's prompts take from a panel this tall: nothing if it stands clear of them
+func _under(tall: float) -> float:
+	if pad_bar == null or not pad_bar.visible or pad_bar.get_child_count() == 0: return 0.0
+	var bar := root.size.y - pad_bar.position.y + 6.0
+	return bar if (root.size.y - tall) * 0.5 < bar else 0.0
+
+## the world list in the middle of the window, above the controller's prompts where the window is too short for both
+func _fit_worlds() -> void:
+	if worlds_panel == null: return
+	var area := root.size
+	var tall := minf(560.0, area.y - 32.0)
+	var bar := _under(tall)
+	worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(tall, area.y - bar - 16.0))
+	(worlds_panel.get_parent() as Control).offset_bottom = -bar
 
 func _place_pad_bar() -> void:
 	if pad_bar == null or pad_bar.get_child_count() == 0:
@@ -595,32 +680,46 @@ func _notification(what: int) -> void:
 # ── title ──
 func _build_title() -> Control:
 	var s := W.screen("Title")
-	var col := W.vbox(6)
+	# the left third is the menu's, the rest belongs to the valley
+	var col := W.vbox(4)
+	col.name = "Column"
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	W.center_in(s, col)
+	col.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	col.offset_left = 56
+	col.offset_right = 620
+	col.offset_bottom = -36
+	s.add_child(col)
+	title_column = col
 	logo = LogoScript.new()
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(logo)
-	var tag := W.label(TAGLINE, "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(tag)
-	col.add_child(W.spacer(16))
-	var p := W.panel()
-	p.custom_minimum_size.x = 400
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	var play := W.button("Singleplayer", "PrimaryButton", func() -> void: push_screen("worlds"), 54)
-	play.name = "Singleplayer"
-	title_play = play
-	play.add_theme_font_size_override("font_size", 21)
-	v.add_child(play)
-	var set_b := W.button("Settings", "", open_settings)
+	title_tag = W.label(TAGLINE, "BoneLabel")
+	col.add_child(title_tag)
+	col.add_child(W.spacer(18))
+	title_continue = MenuRow.new("Continue", true)
+	title_continue.name = "Continue"
+	title_continue.pressed.connect(_on_continue)
+	col.add_child(title_continue)
+	col.add_child(W.spacer(6))
+	title_play = MenuRow.new("Play")
+	title_play.name = "Singleplayer"
+	title_play.pressed.connect(func() -> void: push_screen("worlds"))
+	col.add_child(title_play)
+	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
-	v.add_child(set_b)
-	var quit := W.button("Quit game", "", func() -> void: get_tree().quit())
+	set_b.pressed.connect(open_settings)
+	col.add_child(set_b)
+	var quit := MenuRow.new("Quit game")
 	quit.name = "Quit"
-	v.add_child(quit)
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	col.add_child(quit)
+	col.add_child(W.spacer(12))
+	title_tip = W.label("", "BoneHint")
+	title_tip.name = "Tip"
+	title_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_tip.custom_minimum_size = Vector2(340, 40)
+	title_tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(title_tip)
 
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
 	var foot := W.label("Voxelcraft %s" % version, "BoneHint")
@@ -643,6 +742,78 @@ func _build_title() -> Control:
 ## the keyboard hint on the title screen, from the keys actually bound
 static func title_keys_text() -> String:
 	return Prompts.plain("{move} move  ·  {jump} jump  ·  {inventory} inventory  ·  {pause} menu", false)
+
+## Continue opens the world you were last in; with no world yet, the row makes your first one
+func refresh_title() -> void:
+	var list := Game.list_worlds()
+	_last_world = list[0] if not list.is_empty() else {}
+	title_continue.words = "Continue" if not _last_world.is_empty() else "New world"
+	title_continue.sub = ""
+	if not _last_world.is_empty():
+		title_continue.sub = "%s  ·  Day %d  ·  %s" % [_last_world.get("name", "World"), int(_last_world.get("day", 1)), String(_last_world.get("mode", "survival")).capitalize()]
+
+func _on_continue() -> void:
+	if _last_world.is_empty():
+		push_screen("create")
+	else:
+		Game.play_world(_last_world)
+
+## the title opens: the logo builds itself, the rows come in one after another
+func _open_title(grand: bool) -> void:
+	refresh_title()
+	title_column.position.x = 56
+	title_column.modulate.a = 1.0
+	if not is_inside_tree(): return
+	if grand: logo.build_in(1.1)
+	var i := 0
+	for c in title_column.get_children():
+		if c is MenuRow:
+			(c as MenuRow).enter((0.45 if grand else 0.0) + 0.07 * i)
+			i += 1
+	_turn_tip()
+
+func _turn_tip() -> void:
+	_tip = (_tip + 1) % TIPS.size() if _tip >= 0 else randi() % TIPS.size()
+	if _tip_tw: _tip_tw.kill()
+	_tip_tw = create_tween()
+	_tip_tw.tween_property(title_tip, "modulate:a", 0.0, 0.3 if title_tip.text != "" else 0.0)
+	_tip_tw.tween_callback(func() -> void: title_tip.text = TIPS[_tip])
+	_tip_tw.tween_property(title_tip, "modulate:a", 1.0, 0.5)
+	_tip_tw.tween_interval(11.0)
+	_tip_tw.tween_callback(_turn_tip)
+
+## the living valley stands behind the menu: the picture of it fades away
+func show_valley() -> void:
+	valley_on = true
+	backdrop.show_living(true)
+
+func hide_valley() -> void:
+	valley_on = false
+	backdrop.show_living(false, 0.0)
+
+## the way in: the open screen slides out to the left, and the view goes dark just before the loading screen
+func leave_valley(seconds: float) -> void:
+	var s: Control = screens.get(current_screen())
+	if s == null: return
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leave_tw = create_tween().set_parallel()
+	_leave_tw.tween_property(s, "position:x", -s.size.x * 0.5, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_leave_tw.tween_property(s, "modulate:a", 0.0, 0.4)
+	_leave_tw.tween_property(dim, "color:a", 0.0, 0.4)
+	_leave_tw.tween_property(backdrop, "column", 0.0, 0.5)
+	_leave_tw.tween_property(backdrop, "modulate", Color(1, 1, 1, 1), 0.0)
+	_leaving = s
+
+func _back_from_leaving() -> void:
+	if _leave_tw: _leave_tw.kill()
+	_leave_tw = null
+	if _leaving == null: return
+	_leaving.position.x = 0
+	_leaving.modulate.a = 1.0
+	_leaving.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.color.a = DIM
+	backdrop.column = 1.0
+	_leaving = null
 
 func open_settings() -> void:
 	push_screen("settings")
@@ -709,14 +880,10 @@ func refresh_worlds() -> void:
 	select_world(0 if not worlds.is_empty() else -1)
 
 func _world_row(i: int, w: Dictionary) -> Button:
-	var b := Button.new()
+	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
+	var b: Button = WorldCard.new(w, DIFFICULTY_NAMES.get(String(rules.get("difficulty", "normal")), "Normal"))
 	b.name = "World%d" % i
-	b.theme_type_variation = "RowButton"
-	b.toggle_mode = true
 	b.button_group = world_group
-	b.custom_minimum_size.y = 68
-	b.focus_mode = Control.FOCUS_ALL
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
 		W.click()
 		# controller: the focused row is already selected, and A plays it
@@ -733,36 +900,6 @@ func _world_row(i: int, w: Dictionary) -> Button:
 		if m and m.double_click and m.button_index == MOUSE_BUTTON_LEFT:
 			select_world(i)
 			play_selected())
-	var h := W.hbox(14)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.offset_left = 12
-	h.offset_right = -12
-	b.add_child(h)
-	var mode := String(w.get("mode", "survival"))
-	var icon: Control = ItemIcon.new()
-	icon.custom_minimum_size = Vector2(44, 44)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.item_id = 1 if mode != "creative" else 60
-	h.add_child(icon)
-	var txt := W.vbox(2)
-	txt.alignment = BoxContainer.ALIGNMENT_CENTER
-	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(txt)
-	var title := W.label(String(w.get("name", "World")), "RowTitle")
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.clip_text = true
-	txt.add_child(title)
-	var played := W.time_ago(int(w.get("last_played", 0)))
-	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
-	var parts: Array[String] = [mode.capitalize(), DIFFICULTY_NAMES.get(String(rules.get("difficulty", "normal")), "Normal")]
-	if bool(rules.get("keep_inventory", false)):
-		parts.append("Keep inventory")
-	parts.append("Last played %s" % played)
-	var sub := W.label("  ·  ".join(parts), "RowSub")
-	sub.name = "Sub"
-	txt.add_child(sub)
 	return b
 
 ## (follow_focus scrolls before a freshly built list has its layout; this runs once it has)
@@ -776,6 +913,7 @@ func select_world(i: int) -> void:
 	var rows := world_list.get_children()
 	for r in rows.size():
 		(rows[r] as Button).set_pressed_no_signal(r == selected_world)
+		rows[r].warm()
 	btn_play.disabled = selected_world < 0
 	btn_delete.disabled = selected_world < 0
 
@@ -800,7 +938,8 @@ func _build_create() -> Control:
 	var p := W.panel()
 	p.custom_minimum_size.x = 500
 	create_panel = p
-	W.center_in(s, p)
+	s.add_child(p)
+	p.minimum_size_changed.connect(func() -> void: _fit_create(root.size))
 	var v := W.vbox(8)
 	p.add_child(v)
 	v.add_child(W.label("Create new world", "HeadingLabel"))
@@ -918,7 +1057,7 @@ func set_create_difficulty(key: String) -> void:
 	_fit_create.call_deferred(root.size)
 
 func create_world() -> void:
-	if not is_screen_visible("create"):
+	if not is_screen_visible("create") or Game.opening:
 		return
 	var world_name := create_name.text.strip_edges()
 	if world_name == "":
@@ -929,29 +1068,56 @@ func create_world() -> void:
 # ── loading ──
 func _build_loading() -> Control:
 	var s := W.screen("Loading")
-	var p := W.panel()
-	p.custom_minimum_size.x = 440
-	W.center_in(s, p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	load_title = W.label("Generating world", "HeadingLabel")
+	var v := W.vbox(8)
+	v.name = "Column"
+	v.alignment = BoxContainer.ALIGNMENT_END
+	v.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 56
+	v.offset_right = 620
+	v.offset_bottom = -56
+	s.add_child(v)
+	load_title = W.label("", "TitleLabel")
+	load_title.add_theme_font_size_override("font_size", 40)
+	load_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	load_title.clip_text = true
 	v.add_child(load_title)
-	load_bar = ProgressBar.new()
+	load_bar = BlockBar.new()
 	load_bar.name = "Progress"
-	load_bar.show_percentage = false
-	load_bar.custom_minimum_size.y = 22
-	load_bar.min_value = 0
-	load_bar.max_value = 100
 	v.add_child(load_bar)
-	load_text = W.label("Preparing…", "HintLabel")
+	load_text = W.label("Preparing…", "BoneLabel")
 	v.add_child(load_text)
+	v.add_child(W.spacer(10))
+	load_tip = W.label("", "BoneHint")
+	load_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	load_tip.custom_minimum_size = Vector2(476, 40)
+	load_tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(load_tip)
 	return s
 
 func _reset_loading() -> void:
-	load_bar.value = 0
+	load_bar.restart()
 	load_text.text = "Preparing…"
+	load_tip.text = TIPS[randi() % TIPS.size()]
 	var wname := String(Game.world_info.get("name", ""))
-	load_title.text = "Loading %s" % wname if wname != "" else "Generating world"
+	load_title.text = wname if wname != "" else "New world"
+	# behind it, out of focus: where you last stood in this world (or the menu's valley, for a new one)
+	var tex := WorldPicture.read(String(Game.world_info.get("id", "")))
+	if tex == null and ResourceLoader.exists(BackdropScript.PICTURE): tex = load(BackdropScript.PICTURE)
+	var m := load_view.material as ShaderMaterial
+	m.set_shader_parameter("has_view", tex != null)
+	m.set_shader_parameter("amount", 1.0)
+	if tex != null:
+		m.set_shader_parameter("view", ImageTexture.create_from_image(WorldPicture.soft(tex.get_image())))
+		_load_shape = float(tex.get_width()) / tex.get_height()
+	_fit_view(load_view, _load_shape)
+
+## you arrive: the picture sharpens into the world itself
+func _dissolve_loading() -> void:
+	if _load_tw: _load_tw.kill()
+	var m := load_view.material as ShaderMaterial
+	_load_tw = create_tween()
+	_load_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 1.0, 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+	_load_tw.tween_callback(func() -> void: load_view.visible = false)
 
 func _on_loading_progress(d: Dictionary) -> void:
 	var done := int(d.get("done", 0))
@@ -963,28 +1129,66 @@ func _on_loading_progress(d: Dictionary) -> void:
 # ── pause ──
 func _build_pause() -> Control:
 	var s := W.screen("Pause")
-	var p := W.panel()
-	p.custom_minimum_size.x = 420
-	W.center_in(s, p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	var head := W.vbox(2)
-	v.add_child(head)
-	head.add_child(W.label("Game menu", "HeadingLabel"))
-	pause_info = W.label("", "HintLabel")
-	head.add_child(pause_info)
-	v.add_child(W.spacer(2))
-	var resume := W.button("Back to game", "PrimaryButton", func() -> void: Game.set_state(Game.State.PLAYING), 52)
+	var v := W.vbox(4)
+	v.name = "Column"
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 56
+	v.offset_right = 620
+	v.offset_bottom = -36
+	s.add_child(v)
+	pause_column = v
+	pause_name = W.label("", "TitleLabel")
+	pause_name.add_theme_font_size_override("font_size", 40)
+	pause_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pause_name.clip_text = true
+	v.add_child(pause_name)
+	pause_info = W.label("", "BoneLabel")
+	v.add_child(pause_info)
+	v.add_child(W.spacer(18))
+	var resume := MenuRow.new("Back to game", true)
+	resume.pressed.connect(func() -> void: Game.set_state(Game.State.PLAYING))
 	resume.name = "Resume"
 	pause_resume = resume
 	v.add_child(resume)
-	var set_b := W.button("Settings", "", open_settings)
+	v.add_child(W.spacer(6))
+	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
+	set_b.pressed.connect(open_settings)
 	v.add_child(set_b)
-	var quit := W.button("Save and quit to title", "", func() -> void: Game.quit_to_menu())
+	var quit := MenuRow.new("Save and quit to title")
 	quit.name = "SaveQuit"
+	quit.pressed.connect(func() -> void: Game.quit_to_menu())
 	v.add_child(quit)
 	return s
+
+## the last frame, made tiny (main.gd _take_world_picture): it comes a moment after the menu opens
+func set_pause_view(img: Image) -> void:
+	var m := blur.material as ShaderMaterial
+	m.set_shader_parameter("view", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("has_view", true)
+	_pause_shape = float(img.get_width()) / img.get_height()
+	_fit_view(blur, _pause_shape)
+
+## a picture of another shape than the window fills it, and loses its edges
+func _fit_view(what: ColorRect, shape: float) -> void:
+	var now := root.size.x / maxf(root.size.y, 1.0)
+	(what.material as ShaderMaterial).set_shader_parameter("fit", Vector2(1.0, shape / now) if now > shape else Vector2(now / shape, 1.0))
+
+## the pause menu opens: the world goes out of focus and the rows come in, quicker than on the title
+func _open_pause() -> void:
+	if not is_inside_tree(): return
+	if _blur_tw: _blur_tw.kill()
+	var m := blur.material as ShaderMaterial
+	m.set_shader_parameter("amount", 0.0)
+	m.set_shader_parameter("has_view", false)
+	_blur_tw = create_tween()
+	_blur_tw.tween_method(func(x: float) -> void: m.set_shader_parameter("amount", x), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+	var i := 0
+	for c in pause_column.get_children():
+		if c is MenuRow:
+			(c as MenuRow).enter(0.03 + 0.04 * i)
+			i += 1
 
 func _on_hud_info(d: Dictionary) -> void:
 	for k in d:
@@ -996,8 +1200,7 @@ func _on_hud_info(d: Dictionary) -> void:
 func _refresh_pause() -> void:
 	var wname := String(info.get("world", info.get("world_name", Game.world_info.get("name", ""))))
 	var parts: Array[String] = []
-	if wname != "":
-		parts.append(wname)
+	pause_name.text = wname if wname != "" else "Game menu"
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
 	if Pad.disconnected_in_play:

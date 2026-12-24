@@ -28,7 +28,7 @@ func _run() -> String:
 	Settings.set_value("render_scale", 0.8000001)
 	if Settings.values.preset != "low": return "render scale 0.8000001 isn't treated as low's 0.8"
 	# setting a non-preset key changes nothing
-	Settings.set_value("water_quality", "reflective")
+	Settings.set_value("color_look", "warm")
 	if Settings.values.preset != "low": return "a setting outside the presets changed the preset"
 	# every value of another preset, one by one: ends on that preset
 	for k in Settings.PRESETS.medium:

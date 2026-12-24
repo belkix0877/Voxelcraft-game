@@ -78,6 +78,15 @@ var _depths := PackedInt32Array()
 var _depths_y := -1
 const DEEP := 10               # deeper than this looks the same
 
+static var TUFT := _tufts()     # leaf tile -> tuft tile, 0 = none
+
+static func _tufts() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(256)
+	for t in Blocks.TUFTS:
+		out[t] = Blocks.TUFTS[t]
+	return out
+
 func _init(nine: Array, opts := {}) -> void:
 	chunks = nine
 	center = nine[4]
@@ -200,6 +209,9 @@ var _t_tex := PackedInt32Array()
 var _t_tint := PackedByteArray()
 var _t_layer := PackedByteArray()
 var _t_wave := PackedByteArray()
+var _t_airy := PackedByteArray()
+var _bend := PackedVector3Array()
+var _look := PackedVector3Array()
 var _t_orient := PackedByteArray()
 var _n := PackedVector3Array()
 var _fcf := PackedInt32Array()
@@ -222,6 +234,9 @@ func build() -> Array:
 	_t_tint = Blocks.tint
 	_t_layer = Blocks.layer
 	_t_wave = Blocks.wave
+	_t_airy = Blocks.airy
+	_bend = BEND
+	_look = LOOK
 	_t_orient = Blocks.orient
 	_n = N
 	_fcf = FCF
@@ -244,11 +259,18 @@ func build() -> Array:
 	_cells = PackedInt32Array()
 	var cblocks := center.blocks
 	var model := Blocks.model
+	var full := po
 	for y in range(0, top + 1):
 		for z in CS:
+			var row := z * CS + y * AREA
+			var prow := 1 + (z + 1) * PW + (y + 1) * PA
 			for x in CS:
-				var id := cblocks[x + z * CS + y * AREA]
+				var id := cblocks[x + row]
 				if id == Blocks.AIR:
+					continue
+				var i := x + prow
+				# buried on all six sides, as most of the ground is: nothing to draw
+				if full[i + 1] + full[i - 1] + full[i + PA] + full[i - PA] + full[i + PW] + full[i - PW] == 6 and model[id] == Blocks.M_CUBE:
 					continue
 				match model[id]:
 					Blocks.M_CUBE: _cube_fast(id, x, y, z, fdi)
@@ -384,12 +406,21 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 	var lay := _t_layer[id]
 	var orient := _t_orient[id]
 	var mt := _cmeta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
+	# fancy leaves: no faces between leaves (what shows through the holes is the tufts), corners lit as if rounded
+	var bushy := fancy and wv > 0.0 and lay == 1
+	var x0w := center.cx * CS + x
+	var z0w := center.cz * CS + z
+	var out_dir := Vector3.ZERO
+	var out_sky := -1
+	var out_blk := 0
 	for f in 6:
 		var ai := pi + fdi[f]
 		var nb := pb[ai]
 		if po[ai] == 1:
 			continue
 		if nb == id and (id == Blocks.GLASS or lay == 2 or (not fancy and lay == 1)):
+			continue
+		if bushy and _t_wave[nb] == 2 and _t_layer[nb] == 1:
 			continue
 		var s0 := ps[ai]
 		var b0 := pl[ai]
@@ -447,8 +478,17 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var cx := _fcf[fi]
 			var cy := _fcf[fi + 1]
 			var cz := _fcf[fi + 2]
-			l.verts.append(Vector3(x + cx, y + cy, z + cz))
-			l.norms.append(n)
+			if bushy:
+				var o := pi + (cx - 1) + (cz - 1) * PW + (cy - 1) * PA      # the lowest of the eight cells round the corner
+				var m := _t_airy[pb[o]] | (_t_airy[pb[o + 1]] << 1) | (_t_airy[pb[o + PW]] << 2) | (_t_airy[pb[o + PW + 1]] << 3) \
+					| (_t_airy[pb[o + PA]] << 4) | (_t_airy[pb[o + PA + 1]] << 5) | (_t_airy[pb[o + PA + PW]] << 6) | (_t_airy[pb[o + PA + PW + 1]] << 7)
+				var h := ((x0w + cx) * 73856093) ^ ((y + cy) * 19349663) ^ ((z0w + cz) * 83492791)
+				h = (h ^ (h >> 13)) * 1274126177
+				l.norms.append(_look[m * 6 + f])
+				l.verts.append(_bend[m] + Vector3(x + cx + ((h >> 8) & 255) * 0.0009 - 0.115, y + cy + ((h >> 16) & 255) * 0.0009 - 0.115, z + cz + ((h >> 24) & 255) * 0.0009 - 0.115))
+			else:
+				l.verts.append(Vector3(x + cx, y + cy, z + cz))
+				l.norms.append(n)
 			var u := 0.0
 			var v := 0.0
 			match f:
@@ -468,6 +508,74 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		else:
 			l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
 			l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
+		if bushy:
+			out_dir += n
+			if s0 > out_sky:
+				out_sky = s0
+			if b0 > out_blk:
+				out_blk = b0
+	if out_sky >= 0:
+		_tuft(l, id, x, y, z, out_dir, out_sky / 15.0, out_blk / 15.0)
+
+## Leaf blocks at the edge of a crown are drawn as one round, lumpy thing: each corner moves in where the crown has a corner
+## or an edge, a little to any side elsewhere (chance), and is lit as if it looked away from the leaves round it. Both follow
+## from the eight cells round the corner and its place in the world, so blocks still meet exactly, across chunks as well.
+## Eight cells, open or not: 256 cases, worked out once. Which way it looks also takes half of the face's own direction
+static var BEND := _bends(false)      # case -> movement
+static var LOOK := _bends(true)       # case * 6 + face -> normal
+
+static func _bends(normals: bool) -> PackedVector3Array:
+	var tuck := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.10, 0.20, 0.34, 0.34])     # how far in, by how many of the eight cells are open
+	var out := PackedVector3Array()
+	for m in 256:
+		var d := Vector3.ZERO
+		var open := 0
+		for j in 8:
+			if m & (1 << j):
+				open += 1
+				d += Vector3((j & 1) * 2 - 1, (j >> 2) * 2 - 1, ((j >> 1) & 1) * 2 - 1)
+		if normals:
+			for f in 6:
+				out.append((N[f] + d * 0.35).normalized())
+		else:
+			out.append(-d.normalized() * tuck[open])
+	return out
+
+## two ragged sprigs crossed through a leaf block at the edge of the crown, larger than the block and tilted, each one
+## differently: they break up the cube's outline and fill what shows through its holes
+func _tuft(l: Layer, id: int, x: int, y: int, z: int, out_dir: Vector3, sky: float, blk: float) -> void:
+	var tile := TUFT[_t_tex[id * 4]]
+	if tile == 0:
+		return
+	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
+	var tint := Color.WHITE
+	if _t_tint[id] == 2:
+		var ti := (x + z * CS) * 3
+		tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+	tint.a = 0.5
+	var u0 := float(tile % 16) / 16.0
+	var v0 := float(tile / 16) / 16.0
+	var away := out_dir.normalized() if out_dir != Vector3.ZERO else Vector3.UP
+	var c := Vector3(x + 0.5, y + 0.5, z + 0.5) + away * 0.22
+	var turn := float(h & 255) / 255.0 * TAU
+	var light := Vector2(sky, blk)
+	for d in 2:
+		var a := turn + d * (PI * 0.5) + float((h >> (8 + d * 4)) & 15) * 0.03
+		var side := Vector3(cos(a), 0.0, sin(a))
+		var up := Vector3(-side.z * 0.55, 0.835, side.x * 0.55)      # leaning back by a third of a right angle
+		var r := 0.92 + float((h >> (16 + d * 4)) & 15) * 0.016
+		var e := side * r
+		var g := up * r
+		var base := l.verts.size()
+		l.verts.append(c - e - g); l.verts.append(c + e - g); l.verts.append(c + e + g); l.verts.append(c - e + g)
+		l.uvs.append(Vector2(u0, v0 + 0.0625)); l.uvs.append(Vector2(u0 + 0.0625, v0 + 0.0625)); l.uvs.append(Vector2(u0 + 0.0625, v0)); l.uvs.append(Vector2(u0, v0))
+		for k in 4:
+			var out := (away + (e if k == 1 or k == 2 else -e) * 0.5 + (g if k > 1 else -g) * 0.5).normalized()
+			l.norms.append(out)
+			l.uv2.append(light)
+			l.cols.append(tint)
+		l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+		l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
 
 ## an atlas UV (inside one tile) as a solid-layer UV: tile column/row × 256 + 64 + the position in the tile 0..1
 static func encode_uv(a: Vector2) -> Vector2:

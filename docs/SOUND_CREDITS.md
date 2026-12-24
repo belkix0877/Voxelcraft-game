@@ -55,13 +55,7 @@ Cut by `tools/build_recorded_steps.py`:
 
 | Used for | Recording | Author | Licence | Source |
 |---|---|---|---|---|
-| Footsteps on stone and metal | The sound of footsteps crushing fallen leaves | isyizhou | Public domain | https://archive.org/details/aporee_63152_72660 |
-| Footsteps on wood, arrow hits | Footsteps on a wooden bridge | Felix Blume | Public domain | https://archive.org/details/aporee_37135_42540 |
-| Guns, explosions | The Free Firearm Sound Effects Library | Still North Media | CC0 | https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media |
-| Thunder overhead | Thunder and rain | johnmagner | Public domain | https://archive.org/details/aporee_65306_75425 |
-| Strange noises in caves | Cats wailing | bradley.davies90 | Public domain | https://archive.org/details/aporee_47995_54581 |
-| Strange noises in caves | Cat purring and cooing | jbradenlittle | Public domain | https://archive.org/details/aporee_65359_75497 |
-| Strange noises in caves | Fox screaming during the night | Felix Blume | Public domain | https://archive.org/details/aporee_70147_81709 |
+| Footsteps on stone | The sound of footsteps crushing fallen leaves | isyizhou | Public domain | https://archive.org/details/aporee_63152_72660 |
 
 Recorded for the web version and still used (footsteps, digging, breaking, placing, doors, hits,
 explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads); all CC0:

@@ -295,8 +295,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 			Settings.apply_preset(name_v)
 		refresh()
 	preset_opt = _option(p, "preset", "Quality preset",
-		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["custom", "Custom"]],
-		on_preset, "Sets view distance, shadows and effects together")
+		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["realistic", "Realistic"], ["custom", "Custom"]],
+		on_preset, "Sets view distance, shadows and effects together. Realistic is for strong graphics cards only")
 	api_opt = OptionButton.new()
 	api_opt.name = "graphics_api"
 	api_opt.custom_minimum_size = Vector2(CONTROL_W, 42)
@@ -326,7 +326,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
 	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
 	_option(p, "texture_filter", "Texture filtering", [["crisp", "Crisp"], ["balanced", "Balanced"], ["smooth", "Smooth"]], Callable(),
-		"Crisp keeps every block sharp. Balanced and Smooth soften distant blocks so they don't shimmer")
+		"Smooth and Balanced calm distant blocks and stay sharp up close. Crisp keeps every pixel sharp, and shimmers")
 	_option(p, "anisotropy", "Anisotropic filtering", [["off", "Off"], ["4x", "4×"], ["8x", "8×"], ["16x", "16×"]], Callable(),
 		"Keeps ground at a low angle sharp with Balanced or Smooth. Takes effect the next time you start the game")
 	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
@@ -338,19 +338,19 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_section(p, "Lighting & effects")
 	_option(p, "lighting", "Light and colour", [["natural", "Natural"], ["classic", "Classic"]], Callable(),
 		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is how 1.1.0 looked")
-	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
+	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"], ["real", "Realistic"]])
 	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
 		"Softer shadow edges cost a little on weaker graphics")
-	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
-	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
-		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
-		ao.disabled = true
-	else:
-		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
+	_check(p, "ssao", "Contact shading", "Corners and the ground under plants and trees get a soft shade. For stronger graphics")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
+	_check(p, "light_shafts", "Light shafts", "The sun shines in shafts between trees and hills. For stronger graphics")
 	_check(p, "fog", "Fog")
-	_check(p, "fancy_leaves", "Fancy leaves", "See-through foliage")
+	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
+	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"], ["real", "Realistic"]], Callable(),
+		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Realistic: stones and joints have real depth. Needs shadows")
+	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
+		"Blades of grass on the ground round you that bend in the wind and under your feet. For stronger graphics")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),
@@ -580,6 +580,8 @@ func _build_audio(p: VBoxContainer) -> void:
 
 func _build_interface(p: VBoxContainer) -> void:
 	_section(p, "Interface")
+	_option(p, "menu_scene", "Main menu", [["auto", "Auto"], ["living", "Living valley"], ["picture", "Still picture"]], Callable(),
+		"What is behind the title. Auto shows the picture on the Low preset")
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")

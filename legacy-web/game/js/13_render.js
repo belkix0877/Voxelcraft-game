@@ -269,7 +269,7 @@ class Renderer {
     this.shadowRadius = sm && cfg ? cfg[1] * Math.min(1, sm.size / cfg[0]) : 0;
     this.shadowEvery = cfg ? cfg[2] : 0; this.shadowGap = cfg ? cfg[3] : 1; this.shadowLvp = null;
   }
-  // ── what to draw (Minecraft-style) ──
+  // ── what to draw ──
   // 1. frustum: test each 16-block section of each chunk column
   // 2. cave culling: walk outward from the camera's section, crossing from one section to the next
   //    only through faces joined by open space (sectionVis from the mesher) and never doubling back;
