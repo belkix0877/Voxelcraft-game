@@ -71,6 +71,26 @@ func test_flowers_then_grass() -> String:
 	if world.get_block(O.x, O.y, O.z) != Blocks.STONE: return "it took back what was built"
 	return "" if _count(Blocks.GRASS) == 288 else "%d blocks of grass" % _count(Blocks.GRASS)
 
+## the grass creeps over it: no loose black squares are left standing in the green
+func test_a_scar_draws_together() -> String:
+	_lawn()
+	var s := Scars.new(world)
+	s.today = 5.0
+	for z in range(-6, 7):
+		for x in range(-6, 7): s.burn(O + Vector3i(x, 0, z))
+	var most := 0
+	var half := 0
+	for i in 70:
+		s.today = 5.0 + i * 0.1
+		s.heal(400)
+		var loose := 0
+		for p: Vector3i in s.spots: loose += int(s._alone(p))
+		most = maxi(most, loose)
+		if s.spots.size() > 40 and s.spots.size() < 130: half += 1
+	if half < 8: return "it goes all at once"
+	if not s.spots.is_empty(): return "%d still black after a week" % s.spots.size()
+	return "" if most <= 5 else "%d loose black squares at once" % most
+
 func test_a_burnt_tree_leaves_its_mark_and_a_sapling() -> String:
 	_lawn()
 	for y in 6: world.set_block(O.x, O.y + 1 + y, O.z, Blocks.BIRCH_LOG)

@@ -17,11 +17,13 @@ var today := 0.0                         # the day and its hours as one number
 var spots := {}                          # Vector3i of burnt ground -> [the day it burnt, what it was, 1 = it has had its flowers]
 var trees := {}                          # Vector3i where a burnt tree's trunk stands on the ground -> [the day, the sapling]
 var _keys: Array = []
+var _late := FastNoiseLite.new()          # where the grass comes late, and where soon
 var _seen := 0
 var _t := 0.0
 
 func _init(w: VoxelWorld, saved = null) -> void:
 	world = w
+	_late.frequency = 0.11
 	if saved is Dictionary:
 		var s = saved.get("ground", [])
 		if s is Array:
@@ -123,13 +125,20 @@ func _ground(p: Vector3i) -> void:
 			var kinds := [Blocks.RED_FLOWER, Blocks.YELLOW_FLOWER, Blocks.BLUE_FLOWER]
 			var kind: int = kinds[posmod(hash(Vector2i(floori(p.x / 9.0), floori(p.z / 9.0))), 3)] if luck < 0.26 else kinds[posmod(hash(p), 3)]
 			world.set_block(p.x, p.y + 1, p.z, kind)
-	if age >= lerpf(GREEN.x, GREEN.y, own):
+	# the grass comes in from one side and creeps over the scar; a square left on its own goes with the rest
+	var late := clampf(0.5 + _late.get_noise_2d(p.x, p.z) * 0.9 + (own - 0.5) * 0.16, 0.0, 1.0)
+	if age >= lerpf(GREEN.x, GREEN.y, late) or (age >= GREEN.x and _alone(p)):
 		if Blocks.opaque[on] == 0:
 			world.set_block(p.x, p.y, p.z, int(s[1]))
 			if on == Blocks.AIR and luck > 0.55 and int(s[1]) == Blocks.GRASS: world.set_block(p.x, p.y + 1, p.z, Blocks.TALL_GRASS)
 			spots.erase(p)
 		elif age > FORGET:                              # built over: it stays as it is
 			spots.erase(p)
+
+func _alone(p: Vector3i) -> bool:
+	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		if spots.has(p + d) or spots.has(p + d + Vector3i.UP) or spots.has(p + d + Vector3i.DOWN): return false
+	return true
 
 func _tree(p: Vector3i) -> void:
 	var age := today - float(trees[p][0])
