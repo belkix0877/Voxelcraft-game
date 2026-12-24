@@ -1104,7 +1104,7 @@ function villagerV2Painters(prof) {
       let c = k3(VQ.lit(base, f, ny), 0.9 + vn(px, py, 4, 970 + f) * 0.14);
       if (px === 0 || px === W - 1 || py === H - 1) return k3(c, 0.76);
       if (prof === 'smith' && f === 4) { if (vn(px, py, 2, 971) > 0.8) return [58, 42, 32]; if (hash3(px, py, 4, 972) < 0.03) return [226, 132, 52]; }     // scorch marks and a live spark or two
-      if (prof === 'butcher' && f === 4 && ny < 0.72) { const s = vn(px, py * 0.6, 3, 973); if (s > 0.68) return mix3(c, [150, 44, 40], Math.min(0.85, (s - 0.62) * 5)); }                // smears
+      if (prof === 'butcher' && f === 4 && ny < 0.72) { const s = vn(px, py * 0.6, 3, 973); if (s > 0.68) return mix3(c, [116, 80, 52], Math.min(0.7, (s - 0.62) * 5)); }                // smears
       return c;
     },
     armUp(f, nx, ny, nz, px, py) {
@@ -1154,7 +1154,7 @@ for (const prof of Object.keys(VQ.T)) {
       [0.05, 0.07, 0.2, 0.17, 0.09, 0.3, 'vqGreen']);                                                                               // a stalk between the teeth
     torso.push([-0.24, 0.86, -0.15, 0.24, 0.95, 0.15, 'vqBand'], [-0.05, 0.74, 0.13, 0.05, 0.88, 0.16, 'vqBand']);                    // a knotted neckerchief
     torso.push([0.2, 0.1, -0.08, 0.31, 0.3, 0.1, 'vqLeather'], [0.22, 0.3, -0.04, 0.28, 0.36, 0.05, 'vqGreen']);                        // a seed pouch, sprouting
-    prop.push([-0.025, -0.025, -0.78, 0.025, 0.025, 0.72, 'vqWood'], [-0.12, -0.03, 0.68, 0.12, 0.03, 0.74, 'vqIron'], [-0.12, -0.16, 0.7, 0.12, -0.03, 0.73, 'vqIron']);   // the hoe
+    prop.push([-0.025, -0.025, -0.72, 0.025, 0.025, 0.72, 'vqWood'], [-0.12, -0.03, 0.68, 0.12, 0.03, 0.74, 'vqIron'], [-0.12, -0.16, 0.7, 0.12, -0.03, 0.73, 'vqIron']);   // the hoe
   } else if (prof === 'smith') {
     head.push([-0.215, -0.13, 0.02, 0.215, 0.13, 0.235, n('hair')], [-0.14, -0.22, 0.06, 0.14, -0.13, 0.225, n('hair')], [-0.07, 0.085, 0.234, 0.07, 0.11, 0.24, n('nose')]);        // the beard and lip
     head.push([-0.215, 0.29, -0.215, 0.215, 0.34, 0.215, 'vqLeather'], [-0.15, 0.27, 0.21, -0.03, 0.36, 0.25, 'vqIron'], [0.03, 0.27, 0.21, 0.15, 0.36, 0.25, 'vqIron']);        // goggles pushed up
@@ -1172,7 +1172,7 @@ for (const prof of Object.keys(VQ.T)) {
       [0.1, -0.3, 0.1, 0.19, 0.08, 0.19, n('hair')], [0.105, -0.22, 0.095, 0.185, -0.18, 0.195, 'vqBand']);                               // a hood, and a tied braid over the shoulder
     torso.push([-0.25, 0.76, -0.18, 0.25, 0.95, 0.17, 'vqFleece'], [-0.24, 0.42, -0.17, 0.24, 0.76, -0.12, n('hat')]);                   // a fleece collar over a short cloak
     torso.push([-0.3, 0.08, -0.08, -0.2, 0.28, 0.12, 'vqFleece']);                                                                    // a bag of wool
-    prop.push([-0.022, -0.022, -0.82, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
+    prop.push([-0.022, -0.022, -0.95, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
   } else {
     head.push([-0.22, 0.33, -0.22, 0.22, 0.45, 0.22, 'vqWhite'], [-0.24, 0.45, -0.24, 0.24, 0.55, 0.2, 'vqWhite']);                      // a cook's cap
     head.push([-0.13, 0.075, 0.2, 0.13, 0.115, 0.232, n('hair')], [-0.17, 0.05, 0.2, -0.12, 0.1, 0.228, n('hair')], [0.12, 0.05, 0.2, 0.17, 0.1, 0.228, n('hair')]);           // a moustache with drooping ends
