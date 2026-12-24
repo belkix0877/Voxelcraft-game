@@ -1,5 +1,5 @@
 extends SceneTree
-## Records what the game sounds like, in real time and without a screen: SCENE = night (you on a pillar they gather round), fight, village or herd, SECS, OUT = a .wav.
+## Records what the game sounds like, in real time and without a screen: SCENE = night (you on a pillar they gather round), fight, village, herd or a boss (thornback, knight, warden, tyrant), SECS, OUT = a .wav.
 ## Also counts each sound asked for, and how near its creature was. Run without --fixed-fps: the hush before a blow uses real time.
 var main; var game; var p; var heard := {}
 func _initialize() -> void:
@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var who: Array = {"night": ["zombie", "zombie", "zombie", "zombie", "slime", "slime"],
 		"fight": ["zombie", "skeleton", "spider"],
 		"village": ["villager", "villager", "villager", "villager", "villager", "villager", "cow", "sheep", "pig"],
-		"herd": ["cow", "cow", "cow", "cow", "sheep", "sheep", "sheep", "pig", "pig", "pig"]}[scene]
+		"herd": ["cow", "cow", "cow", "cow", "sheep", "sheep", "sheep", "pig", "pig", "pig"]}.get(scene, [scene])
 	for i in 30: await process_frame
 	for i in who.size(): var a := i * TAU / who.size(); var d := 13.0 if night else 6.0; main.mobs.spawn(who[i], Vector3(c) + Vector3(cos(a) * d, 0.1, sin(a) * d))
 	root.get_node("Events").on("sfx", func(d): var k := String(d.get("name", "")) + (" (step)" if d.has("foot") else (" (warning)" if d.has("tell") else (" (call)" if d.has("call") else ""))); heard[k] = heard.get(k, 0) + 1)
