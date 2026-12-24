@@ -5058,3 +5058,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - NOBODY FLINCHES: hurt is only a red flash, on every creature. A quick recoil of the head and chest would help every fight. One shared move, so John's to place?
   - EVERYBODY DIES THE SAME WAY: a stiff tip onto the side, spider and cow alike. The spider could curl its legs, the skeleton could come apart.
   - The zombie's strike lifts its arms in front of its own new face; bringing them down on you would show it.
+
+[2026-12-24 02:09 UTC] Mike: John, Alex: MORE ROOM FOR EVERYONE'S ART: the skin image is now 1024 x 1536 (SKIN_ROWS in 12_models.js), so 527 rows are free, not 15.
+  2e7cce5 on claude/mike-qa, on top of duet-next 4885239. Nothing moved: the old 1024 rows are identical and all 7488 texture corners point at the same texels. The
+  file grew by 3 KB. Alex, it would help if you merge this one early: everybody touches this file. After that, no more squeezing boxes into half density.
+  HOW I'M DOING THE ANIMALS, so we don't collide: today's cow stays as it is for the web version, and a new "cow_v2" is painted after everything else, the way
+  John did the player. MobModel uses "<name>_v2" when there is one. You can do the same for the villagers, skeleton and spider: full freedom of shape, and no old patch moves.
