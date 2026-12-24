@@ -752,9 +752,9 @@ const PQ = (() => {
     ]),
     // 15 x 11, the front of the hair box: a full crown, then a fringe swept to the character's right, open over the face
     hairFront: map([
-      'hhhhhhhhhhhlhhh',
-      'hhhhhhhhlhhhhhh',
-      'hhhHhhlhhhhHhhh',
+      'hhhhhhhhhhhhhhh',
+      'hhhhhhhhhhhhhhh',
+      'hhhHhhhhhhhHhhh',
       'HhhhhhhhhhhhhhH',
       'HhhhHhhhh.hhh.H',
       'Hhh..hH...h...H',
@@ -775,7 +775,7 @@ Object.assign(P, {
     if (f === 0 || f === 1) {
       // ears: a rim, a darker hollow and a lobe
       const ex = Math.abs(nz - 0.5), ey = ny - 0.47;
-      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.05 && Math.abs(ey) < 0.06 ? k3(C.skin, 0.72) : k3(C.skin, 0.88);
+      if (ex < 0.11 && Math.abs(ey) < 0.12) return ex < 0.035 && Math.abs(ey) < 0.085 ? k3(C.skin, 0.74) : k3(C.skin, 0.88);   // hollow taller than wide
       if (ny > 0.72) return k3(C.hair, 0.8 + hash3(px, py, f, 611) * 0.15);       // hair down the sides under the box
     }
     if (f === 5 && ny > 0.3) return k3(C.hair, 0.78 + hash3(px, py, f, 612) * 0.15);
@@ -785,7 +785,7 @@ Object.assign(P, {
     // strands: each column its own shade, darker at the roots, a few light glints
     const col = (f === 0 || f === 1) ? py * 7 + px * 3 : px;
     const strand = 0.84 + ((col * 5 + (py >> 1)) % 4) * 0.05 + hash3(px, py, f, 62) * 0.06;
-    const glint = hash3(px, Math.floor(py / 2), f, 63) < 0.03 ? 1.15 : 1;
+    const glint = 1;
     const c = k3(C.hair, strand * glint * (f === 2 ? 1.04 : 0.86 + 0.14 * ny));
     if (f === 3) return HOLE;
     if (f === 2) return c;
@@ -841,8 +841,8 @@ Object.assign(P, {
     if (ny > 0.2 && ny < 0.27) return k3(C.belt, (py % 2 ? 0.9 : 1.05));                    // wrist strap
     if (ny < 0.2) {
       if (f === 3) return k3(C.skin, 0.75);
-      if ((f === 4 || f === 5) && ny < 0.12 && px % 2 === 1) return k3(C.skin, 0.8);          // between the fingers
-      if ((f === 4) && ny > 0.15) return k3(C.skin, 0.88);                                    // knuckles
+      if ((f === 4 || f === 5) && ny < 0.07 && px % 2 === 1) return k3(C.skin, 0.9);          // between the fingers (soft, short)
+      if ((f === 4) && ny > 0.15) return k3(C.skin, 0.92);                                    // knuckles
       return k3(C.skin, 0.93);
     }
     return skin;
@@ -853,7 +853,7 @@ Object.assign(P, {
     if (ny < 0.3) {
       if (ny < 0.05) return k3(C.boots, 0.6);                                                 // sole
       if (ny > 0.25) return k3(C.boots, 1.45 + hash3(px, py, f, 681) * 0.1);                  // the turned-down cuff
-      if (f === 4 && Math.abs(nx - 0.5) < 0.16 && ny > 0.1 && ny < 0.24) return ((px + py) % 3 === 0) ? [170, 146, 108] : k3(C.boots, 0.8); // laces up the front
+      if (f === 4 && Math.abs(nx - 0.5) < 0.09 && ny > 0.1 && ny < 0.24 && py % 2 === 0) return [112, 92, 68];     // laces: a dark centred line of crosses
       if (f === 4 && ny < 0.1) return k3(C.boots, 0.75);                                       // toe cap
       return k3(C.boots, 0.92 + hash3(px, py, f, 68) * 0.14 - (ny < 0.15 ? 0.06 : 0));
     }
