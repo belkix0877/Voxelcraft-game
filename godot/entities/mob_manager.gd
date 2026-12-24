@@ -96,6 +96,27 @@ func setup(w: VoxelWorld, p: Player) -> void:
 		add_child(fx)
 	fx.world = w
 
+func _enter_tree() -> void:
+	Events.on("lightning_struck", _on_lightning)
+
+func _exit_tree() -> void:
+	Events.off("lightning_struck", _on_lightning)
+
+## whoever stands beside a strike is burnt, and nobody's to thank for what's left (a befriended Mossling is spared)
+func _on_lightning(d: Dictionary) -> void:
+	for m: Mob in mobs.duplicate():
+		var off := m.body.pos + Vector3(0, m.body.height * 0.5, 0) - (d.pos as Vector3)
+		if not m.alive() or m.get("owned") == true or bool(m.def.get("boss", false)) or off.length() > float(d.radius) + 0.5:
+			continue
+		m.hp -= 10.0
+		m.hurt = 0.35
+		m.burn = 1.0
+		m.panic = 5.0
+		m.ai_t = 0.0
+		m.flee_yaw = atan2(off.x, off.z)
+		if m.hp <= 0.0:
+			kill(m, false)
+
 # ── the tick ──
 func _physics_process(dt: float) -> void:
 	var __t := Perf.start()

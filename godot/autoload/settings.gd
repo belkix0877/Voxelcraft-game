@@ -24,6 +24,7 @@ const DEFAULTS := {
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
 	"particles": "all",  # 8e: all | decreased | minimal (rain and snow, block chips, poofs, sparks, smoke)
+	"storm_monsters": false,  # monsters come out in thunderstorms as they do at night
 	"battery_saver": false,  # 8e: frames capped at 30, and 15 while the window isn't focused
 	"water_quality": "classic",  # 9b: classic | reflective | mirror (only what the renderer has: water_choices)
 	# controls

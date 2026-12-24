@@ -1,0 +1,125 @@
+extends RefCounted
+## Lightning and what it sets alight (world/lightning.gd, world/wildfire.gd), by the player's own rules: a struck tree burns
+## down to its trunk even in the rain; a plank roof catches half the time, and rain puts it out after five seconds, unharmed.
+
+var tree: SceneTree
+var world: VoxelWorld
+var fire: Wildfire
+const O := Vector3i(8, 90, 8)
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	world = VoxelWorld.new(99)
+	world.render_distance = 2
+	tree.root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000 and world.meshed_around(Vector3(8, 70, 8), 1).x < 9:
+		world.update(Vector3(8, 70, 8), 50.0)
+		await tree.process_frame
+
+func _flat() -> void:
+	for z in range(-10, 11):
+		for x in range(-10, 11):
+			world.set_block(O.x + x, O.y - 1, O.z + z, Blocks.STONE)
+			for y in range(0, 14): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.AIR)
+	if fire != null: fire.free()
+	fire = Wildfire.new()
+	tree.root.add_child(fire)
+	fire.setup(world, null)
+
+func _burn(secs: float) -> void:
+	for i in int(secs * 10): fire.update(0.1)
+
+func _count(ids: Array) -> int:
+	var n := 0
+	for z in range(-10, 11):
+		for x in range(-10, 11):
+			for y in range(0, 14):
+				if world.get_block(O.x + x, O.y + y, O.z + z) in ids: n += 1
+	return n
+
+func _tree_at(x: int, z: int) -> void:
+	for y in 6: world.set_block(O.x + x, O.y + y, O.z + z, Blocks.LOG)
+	for dy in range(3, 8):
+		var r := 2 if dy < 6 else 1
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if dy >= 6 or dx != 0 or dz != 0: world.set_block(O.x + x + dx, O.y + dy, O.z + z + dz, Blocks.LEAVES)
+
+func test_a_struck_tree_burns_to_its_trunk() -> String:
+	_flat()
+	_tree_at(0, 0)
+	_tree_at(8, 8)
+	var other := _count([Blocks.LEAVES]) / 2
+	Game.rain = 1.0
+	var at := Lightning.top(world, O.x, O.z)
+	if at != O + Vector3i(0, 7, 0): Game.rain = 0.0; return "it would strike %s, not the top of the tree" % [at - O]
+	fire.touch(at)
+	_burn(4.0)
+	var half := _count([Blocks.LEAVES])
+	_burn(40.0)
+	Game.rain = 0.0
+	if half <= other: return "the whole crown is gone in four seconds"
+	if _count([Blocks.LEAVES]) != other: return "%d leaves are left, %d belong to the tree beside it" % [_count([Blocks.LEAVES]), other]
+	if _count([Blocks.LOG]) != 12: return "a trunk burnt"
+	return "" if fire.fires.is_empty() else "it burns for ever"
+
+func test_rain_saves_a_roof() -> String:
+	_flat()
+	for z in range(-2, 3):
+		for x in range(-2, 3): world.set_block(O.x + x, O.y + 4, O.z + z, Blocks.PLANKS)
+	Game.rain = 1.0
+	var caught := 0
+	for i in 200:
+		if fire.touch(O + Vector3i(0, 4, 0)): caught += 1
+		fire.fires.clear()
+	fire.light(O + Vector3i(0, 4, 0))
+	_burn(4.0)
+	var still := not fire.fires.is_empty()
+	_burn(2.0)
+	var out := fire.fires.is_empty()
+	Game.rain = 0.0
+	if caught < 70 or caught > 130: return "a roof caught %d times in 200" % caught
+	if not still or not out: return "in the rain it goes out %s" % ("too soon" if not still else "too late")
+	if _count([Blocks.PLANKS]) != 25: return "rain didn't save the roof"
+	# where no rain falls on it, it burns through
+	fire.light(O + Vector3i(0, 4, 0))
+	_burn(25.0)
+	if world.get_block(O.x, O.y + 4, O.z) != Blocks.AIR: return "a dry plank doesn't burn"
+	if world.get_block(O.x, O.y - 1, O.z) != Blocks.STONE: return "stone burnt"
+	fire.fires.clear()
+	return ""
+
+func test_what_it_strikes() -> String:
+	_flat()
+	var p := Player.new()
+	p.world = world
+	p.position = Vector3(O) + Vector3(0.5, 0, 0.5)
+	var l := Lightning.new()
+	tree.root.add_child(l)
+	l.setup(world, p, fire)
+	var hurt := [0.0]
+	var struck := func(d: Dictionary) -> void: hurt[0] = float(d.amount)
+	Events.on("player_damage", struck)
+	var err := ""
+	var off := l.strike(O + Vector3i(6, -1, 0))
+	if absf(off - 6.0) > 0.6 or hurt[0] > 0.0: err = "six blocks away is %.1f and hurts %.0f" % [off, hurt[0]]
+	l.strike(O + Vector3i(1, -1, 0))
+	if err == "" and hurt[0] < 5.0: err = "it struck beside you and you never felt it"
+	hurt[0] = 0.0
+	world.set_block(O.x, O.y + 4, O.z, Blocks.STONE)
+	l.strike(O + Vector3i(0, 4, 0))
+	if err == "" and hurt[0] > 0.0: err = "it reached you through your roof"
+	if err == "" and (l._bolt.mesh == null or not l._bolt.visible): err = "no bolt to see"
+	for i in 10: l.update(0.1)
+	if err == "" and l._bolt.visible: err = "the bolt stays"
+	Events.off("player_damage", struck)
+	l.free()
+	p.free()
+	return err
+
+func test_zz_cleanup() -> String:
+	fire.queue_free()
+	world.queue_free()
+	await tree.process_frame
+	return ""

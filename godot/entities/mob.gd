@@ -526,7 +526,7 @@ func _hazards(dt: float, c: Ctx) -> void:
 		if hp <= 0.0:
 			manager.kill(self, false)
 			return
-	if (type == "zombie" or bool(def.get("burns", false))) and c.daylight > 0.75 and sky_raw >= 14 and not body.in_liquid:
+	if (type == "zombie" or bool(def.get("burns", false))) and c.daylight > 0.75 and sky_raw >= 14 and not (Game.rain > 0.85 and bool(Settings.get_value("storm_monsters"))) and not body.in_liquid:
 		burn = 1.0
 		burn_t += dt
 		if burn_t > 0.6:

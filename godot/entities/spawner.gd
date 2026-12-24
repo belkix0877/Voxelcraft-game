@@ -67,7 +67,10 @@ func update(dt: float, mm: MobManager) -> void:
 		if hostile and peaceful:
 			continue
 		var have := _count_own(g, mm) if bool(g.get("capOwn", false)) else mm.count(hostile)
-		if have >= int(g.get("cap", 10)) or mm.mobs.size() >= MobManager.MAX_MOBS:
+		var cap := int(g.get("cap", 10))
+		if hostile and wild_night():
+			cap = cap * 3 / 2
+		if have >= cap or mm.mobs.size() >= MobManager.MAX_MOBS:
 			continue
 		if g.has("chance") and randf() >= float(g.chance):
 			continue
@@ -85,6 +88,10 @@ static func _count_own(g: Dictionary, mm: MobManager) -> int:
 		if kinds.has(m.type) and m.alive() and m.get("owned") != true:
 			n += 1
 	return n
+
+## a thunderstorm overhead with "more monsters in thunderstorms" on: they come out as if it were night (off by default)
+static func wild_night() -> bool:
+	return Game.rain > 0.85 and bool(Settings.get_value("storm_monsters"))
 
 ## dawn or dusk (for "twilight" groups): the sun low over the horizon
 static func is_twilight(t: float) -> bool:
@@ -155,7 +162,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 			y = clampi(floori(p.y + (randf() - 0.5) * 32.0), 2, surf)
 		if not standable(w, x, y, z):
 			return false
-		if MobLight.effective(w, x, y, z, Game.daylight) > int(g.get("maxLight", 7)):
+		if MobLight.effective(w, x, y, z, 0.0 if wild_night() else Game.daylight) > int(g.get("maxLight", 7)):
 			return false
 		var type := _pick(g.types)
 		var m := mm.spawn(type, Vector3(x + 0.5, y, z + 0.5))

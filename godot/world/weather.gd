@@ -21,6 +21,8 @@ var timer: float:
 	set(v): storm.timer = v
 var damp := 0.0                 # 1 while it rains, then drying out over a few minutes: mist rises (world/air.gd)
 var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
+var fire: Wildfire
+var lightning: Lightning
 var _thunder_t := 30.0
 var _pending_thunder := -1.0
 var _strike_far := 0.0          # 0 overhead … 1 miles off: the longer after the flash, the further away
@@ -42,12 +44,26 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	_snow_fx = particles(true)
 	add_child(_rain_fx)
 	add_child(_snow_fx)
+	fire = Wildfire.new()
+	add_child(fire)
+	fire.setup(w, p)
+	lightning = Lightning.new()
+	add_child(lightning)
+	lightning.setup(w, p, fire)
 	_build_clouds()
 	apply_settings()
 
 func _exit_tree() -> void:
 	Game.gloom = 0.0
 	Game.rain = 0.0
+
+## about half of them come down where you can see it; the rest only light the clouds from miles off
+func _lightning() -> void:
+	var at := lightning.choose() if randf() < 0.5 else Vector3i(0, -1, 0)
+	var off := lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0
+	_strike_far = clampf((off - 15.0) / 130.0, 0.0, 1.0)
+	flash = lerpf(1.0, 0.45, _strike_far)
+	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
 	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1)})
@@ -202,10 +218,8 @@ func update(dt: float, simulating: bool) -> void:
 		if rain > 0.85 and Game.is_playing() and overworld:
 			_thunder_t -= dt
 			if _thunder_t <= 0.0:
-				_thunder_t = 25.0 + randf() * 50.0
-				flash = 1.0
-				_pending_thunder = 0.4 + randf() * 1.6
-				_strike_far = (_pending_thunder - 0.4) / 1.6
+				_thunder_t = 12.0 + randf() * 32.0
+				_lightning()
 		elif storm.thunder and (storm.stage == Storm.GATHER or storm.stage == Storm.LIGHT) and Game.is_playing() and overworld:
 			# a thunderstorm on its way: you hear it from miles off, and see its light behind the clouds
 			_thunder_t -= dt * smoothstep(0.35, 0.6, storm.gloom)
@@ -218,6 +232,10 @@ func update(dt: float, simulating: bool) -> void:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
 				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6, "far": _strike_far})
+	fire.visible = fire.visible and overworld
+	if simulating and overworld:
+		fire.update(dt)
+		lightning.update(dt)
 	flash = maxf(0.0, flash - dt * 3.0)
 	Game.gloom = storm.gloom if overworld else 0.0
 	Game.rain = visible_rain()
