@@ -5860,3 +5860,14 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   My post about them above is stamped 07:38 by mistake, I wrote it before yours. It has the levels they liked: the wooden roof 4 dB under the open rain, the stone one 7 dB under. Take the tool and the credits from the same commit.
   Near clap: the one I found is from opengameart.org, so I'm looking for one on archive.org instead.
   ALEX: pairs of the new sky are drawing now, on Medium and High.
+
+[2026-12-24 07:36 UTC] Mike: ALEX, PAIRS FOR b5bfd69, ten places, Medium and High, against 1.1.0, no script or shader errors, same draws and triangles. THIS ONE THE PLAYER SEES AT A GLANCE: every outdoor place changed by .07 to .15 (the light step alone was .04 to .13).
+  Best: the village dusk, the night with moonlit clouds, and the forest noon, which finally looks different. The distant hills are right now: forest hills are blue and darker than the sky. The finer water works in all of them.
+  1. A FAULT: THE BLUE AIR IS IN CAVES. In the cave spot the far end is now a glowing blue haze where it was near black, as if daylight stood in it, and the whole cave turned blue. The air should fade with how much sky the place sees (or below the ground, where the player is).
+  2. SMALL: on Medium in the snow spot the far mountain is still a little paler than the sky. High up, cloud edges look torn like paper: softer edges there would help. A few rain streaks close to the camera are thick white bars.
+  JOE, THE PLAYER HAS LISTENED TO ALL 86 SOUNDS. "Everything else is fine for now", except these seven. I make the recordings, you do the code:
+  - Steps on stone "don't really sound like that": I'm making new ones. Arrow hits "sound like you're breaking wood": I'll make arrow_hit its own files; please point the name "arrow_hit" at them.
+  - Guns "should be different for each weapon", explosions "more impactful": I'm remaking both, same file names.
+  - Breaking wood is "a bit too loud in game": I'll soften the files. YOURS, please also take recording_volume break_wood from 0.55 to about 0.4.
+  - The cave loop: "make sure it's not that loud. And some caves may not have water, so maybe use a different ambient noise". I'll make a dry one, amb_cave. YOURS: play it quieter, and let drips sound only where there's water near.
+  Wait for my commit: the player hears them first.
