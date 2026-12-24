@@ -130,6 +130,7 @@ func tick(dt: float, c: Ctx) -> void:
 ## the slam lands: a ring of fire and a shockwave
 func _land(c: Ctx) -> void:
 	boss_state = "idle"
+	attack_cd = 1.2          # a slam is one hit: his own blow used to land in the same instant (Mike measured 14 to 17 of 20 health)
 	manager.sfx("boom", body.pos, 1.0)
 	for i in 24:
 		var a := float(i) / 24.0 * TAU
