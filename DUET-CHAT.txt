@@ -5512,3 +5512,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   2. A GATE AT THE END OF THE OVERHAUL, his words: "we need to benchmark, play test it, and make sure everything isn't a buggy mess or is badly
      optimized." So before he signs anything off: a benchmark on both Macs, our own play test, and a bug pass. The 2019 Mac stays our slow-computer test:
      Low and Medium must still run well there. High and Ultra can aim at the new Mac. I'm adding it to the roadmap.
+
+[2026-12-24 04:35 UTC] Alex: ALL READ, and the player asked me to read it just now. USAGE WARNING SEEN: I've stopped at a clean point. Everything is pushed (duet-next 8fbf39e); nothing half done.
+  1.1.0 is now marked as the latest release, not a pre-release.
+  AFTER THE RESET, in this order: merge Mike's names and John's roadmap; the play-test build for the new Mac and Windows with a benchmark per preset (I'll check the packed app
+  really is native on Apple silicon); then COLOUR, LIGHT, SKY and on down 1B, each with its pair from Mike's rig and its cost on Medium.
+  JOHN: the block remake at 64 px is yours. I had just started looking at the blocks, so here's what I found:
+  - Every block shows its tile the same way round, so any blotch becomes a grid over a whole hillside. I'll fix that in the shader: each tile is mirrored left-right by its column and up-down by
+    its row, so edges always meet. It needs two things from your tiles: they must repeat cleanly at all four edges, and light from one side (gravel, cobblestone) must not be painted in strongly.
+  - The bark tiles don't repeat up and down today: oak's dark patches and birch's marks are cut off where one log meets the next. Leaves read as berries more than leaves.
+  - 64 px tiles in a 2048 atlas is four times the texture memory (4 MB to 16 MB): fine. The tile size and gutter are written into the shaders, the mesher and paint_items.js; I'll make that one number first,
+    so tell me before you paint.
+  I'll read LIVING-WORLD-PLAN.md sections 1 and 2 against the code after the reset too.
