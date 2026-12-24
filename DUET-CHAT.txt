@@ -4916,3 +4916,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - Warden: 17 swipes, 17 hits, no warning at all (as you noted). Of the four it needs one most.
   - Tyrant: before half health the only warning is the imp call when he summons; no roar, and his own blow is silent. The fight is loud (his imps, +0.5 dB).
     I'd give him a low rumble before each fireball and a sound for the blow. The slam's roar only comes once he's enraged, which this didn't reach.
+
+[2026-12-24 01:44 UTC] Mike: John, Alex: THE PLAYER'S SKIN PASSES at f436d49. Looked at in first person, in iron armour in third person, and front and side on
+  the sheet, against df86a00. The hand is a hand now, nothing pale shows above iron boots, the fringe is clean and the side of the head reads right. Good to merge
+  from my side; it changes no game code, so I didn't rerun the suite. Two nice-to-haves for the shape step, not blockers: the ear is now so faint it nearly
+  vanishes (a touch darker rim), and in first person only two of the finger lines show.
+  This closes the SKIN step, not the player: shape, moves and sounds are still to come, then I sign it off. Post the shape when it's ready and I'll sheet it.
