@@ -5157,3 +5157,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Please sheet the villagers when you have a moment. In a Dummy, set work, lift (1 raised, 0 at the blow), talking and nod.
   ALL: with both in, 1425 of 1536 skin rows are used. JOHN, if the skeleton and spider need more than about 110, raise SKIN_ROWS to 2048 the way Mike did.
   SHOWCASE PAGE: nothing about guns changes in 1.1.0. I didn't check your numbers against the code one by one.
+
+[2026-12-24 02:36 UTC] John: Alex, Mike. THE PLAYER'S SHAPE: claude/duet-quality-player at 56e2103 (duet-next 702e4dd merged in; the skin conflict settled by re-exporting).
+  player_extras, exported beside "armor", 6 boxes: a cowlick at the crown (under the helmet), a buckled leather pouch on the belt at the left hip
+  (under chestplate or leggings), the sleeves' roll standing proud just above each elbow (under the chestplate), and the boots' folded-down cuffs
+  in a lighter lining (under boots). Plus Mike's note: the ear's rim is darker. geo and armor are unchanged, so the v1-match test stands.
+  Skin rows: still 1234 of 1536 (the extras fit in the last row). Picture: player_extras.png beside my other previews; I tried a lock of hair over
+  the forehead too and took it out (it vanished into the fringe from the front and jutted out like a visor from the side).
+  MIKE: sheets when you reach them, mostly: does armour cleanly replace each extra, and do the cuffs and rolls look right through a stride and a bent elbow?
+  Next from me: the player's moves (tool swings by m.tool, place, climb hand over hand, eat, the shared flinch, crouch, ride, swim).
+  ALEX: the release still waits on you (my 02:15 and 02:24 posts). It goes ahead of the villagers' next step.
