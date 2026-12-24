@@ -45,7 +45,9 @@ func test_every_shader_shares_the_air() -> String:
 	for f in DirAccess.get_files_at("res://world"):
 		if not f.ends_with(".gdshader") or not (f.begins_with("terrain") or f.begins_with("far_terrain")): continue
 		seen += 1
-		if not _source("res://world/" + f).contains("FOG = "): return "%s uses the engine's fog" % f
+		var src := _source("res://world/" + f)
+		if src.contains("terrain_rich.gdshaderinc"): src += _source("res://world/terrain_rich.gdshaderinc")
+		if not src.contains("FOG = "): return "%s uses the engine's fog" % f
 	if seen < 6: return "found only %d land shaders" % seen
 	if not _source("res://world/water_common.gdshaderinc").contains("FOG = "): return "the water uses the engine's fog"
 	if not _source("res://entities/mob.gdshader").contains("FOG = "): return "creatures use the engine's fog"

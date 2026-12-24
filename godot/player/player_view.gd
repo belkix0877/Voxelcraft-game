@@ -95,6 +95,7 @@ class Proxy:
 	var climb := 0.0       # on a ladder
 	var climb_y := 0.0     # ...how far up it you've climbed (blocks), for hand over hand
 	var eat := 0.0         # food at the mouth
+	var sit := 0.0         # on the ground by a fire
 	var fall := 0.0        # in the air (not swimming, flying or on a ladder)
 
 ## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie

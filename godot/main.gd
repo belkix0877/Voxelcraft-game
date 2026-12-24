@@ -42,6 +42,7 @@ var contact: ContactShade = null      # corners and the foot of things a little 
 var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
 var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
+var valley: MenuValley = null       # the main menu's own little world, while it shows (then there is no player)
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
 var _dyn_scale := 1.0
@@ -78,6 +79,8 @@ func _ready() -> void:
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
+	else:
+		get_tree().create_timer(0.2).timeout.connect(_start_valley)
 
 ## Godot sizes windows in physical pixels, so on a Retina screen (or with Windows display scaling) the default
 ## window would open small: grow it by the screen's scale (within the usable screen area) and centre it.
@@ -106,33 +109,7 @@ func _start_world(info: Dictionary) -> void:
 	save = WorldSave.new(Game.world_dir())
 	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
-	world.render_distance = int(Settings.get_value("render_distance"))
-	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
-	world.set_lite(Settings.get_value("shadows") == "off")
-	world.surfaces = String(Settings.get_value("surfaces"))
-	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
-	world.batch_far = bool(Settings.get_value("batch_far"))
-	world.texture_filter = String(Settings.get_value("texture_filter"))
-	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
-	world.water_quality = String(Settings.get_value("water_quality"))
-	world.water_compat = Settings.opengl_srgb
-	Settings.apply_anisotropy(get_viewport())
-	add_child(world)
-	world.set_brightness(float(Settings.get_value("brightness")))
-	far = FarTerrain.new()
-	add_child(far)
-	far.setup(world)
-	far.set_mode(String(Settings.get_value("far_terrain")))
-	contact = ContactShade.new()
-	contact.visible = bool(Settings.get_value("ssao"))
-	add_child(contact)
-	shafts = LightShafts.new()
-	shafts.on = bool(Settings.get_value("light_shafts"))
-	add_child(shafts)
-	meadow = Meadow.new()
-	add_child(meadow)
-	meadow.setup(world)
-	meadow.set_mode(String(Settings.get_value("meadow")))
+	_build_land()
 	player = Player.new()
 	player.world = world
 	player.creative = info.get("mode", "survival") == "creative"
@@ -267,6 +244,72 @@ func _start_world(info: Dictionary) -> void:
 	Events.emit_event("hud_info", {"world": info.get("name", ""), "day": day})
 	Events.emit_event("toast", {"text": "Creative mode" if player.creative else "Survival"})
 
+## the land itself, at the player's settings: the same for a world you play and for the valley behind the main menu
+func _build_land() -> void:
+	world.render_distance = int(Settings.get_value("render_distance"))
+	if valley != null: world.render_distance = mini(world.render_distance, MenuValley.DISTANCE)
+	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
+	world.set_lite(Settings.get_value("shadows") == "off")
+	world.surfaces = String(Settings.get_value("surfaces"))
+	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
+	world.batch_far = bool(Settings.get_value("batch_far"))
+	world.texture_filter = String(Settings.get_value("texture_filter"))
+	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
+	world.water_quality = String(Settings.get_value("water_quality"))
+	world.water_compat = Settings.opengl_srgb
+	Settings.apply_anisotropy(get_viewport())
+	add_child(world)
+	world.set_brightness(float(Settings.get_value("brightness")))
+	far = FarTerrain.new()
+	add_child(far)
+	far.setup(world)
+	far.set_mode(String(Settings.get_value("far_terrain")))
+	contact = ContactShade.new()
+	contact.visible = bool(Settings.get_value("ssao"))
+	add_child(contact)
+	shafts = LightShafts.new()
+	shafts.on = bool(Settings.get_value("light_shafts"))
+	add_child(shafts)
+	meadow = Meadow.new()
+	add_child(meadow)
+	meadow.setup(world)
+	meadow.set_mode(String(Settings.get_value("meadow")))
+
+## the living valley behind the main menu (world/menu_valley.gd): a world with nobody in it and nothing saved
+func _start_valley() -> void:
+	if world != null or Game.state != Game.State.MENU or _bench != null or not MenuValley.wanted():
+		return
+	valley = MenuValley.new()
+	_build_sky()
+	world = VoxelWorld.new(int(valley.spot.seed), int(valley.spot.gen))
+	_build_land()
+	add_child(valley)
+	valley.setup(world)
+	_wet = 0.0
+	_apply_frame_cap()
+
+## a setting changed that decides whether the menu shows the valley or its picture
+func _check_valley() -> void:
+	if Game.state != Game.State.MENU: return
+	if valley != null and valley.leaving < 0.0 and not MenuValley.wanted(): _close_world()
+	elif valley == null: _start_valley()
+
+func _run_valley(dt: float) -> void:
+	valley.update(dt)
+	time_of_day = valley.hour
+	day = valley.days
+	var eye := valley.eye()
+	world.update(eye, 5.0)
+	if far != null: far.update(eye, true)
+	if meadow != null: meadow.update(eye, null, [])
+	_update_sky(dt)
+	if not valley.shown and valley.ready_to_show():
+		valley.shown = true
+		ui.show_valley()
+	if valley.leaving >= 1.0:
+		var info := valley.going_to
+		_start_world(info)
+
 func _close_world() -> void:
 	if world == null:
 		return
@@ -279,10 +322,11 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	if valley != null: ui.hide_valley()
+	for n in [valley, graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
+	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
@@ -384,10 +428,17 @@ func _on_sleep(d: Dictionary) -> void:
 	_sleeping = false
 
 func _on_play_world(d: Dictionary) -> void:
+	if valley != null and valley.shown:
+		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
+			valley.leaving = 0.0
+			valley.going_to = d.info
+			ui.leave_valley(1.1)
+		return
 	_start_world(d.info)
 
 func _on_quit_to_menu(_d: Dictionary) -> void:
 	_close_world()
+	_start_valley()
 
 func _on_setting_changed(d: Dictionary) -> void:
 	if graphics_change != null and graphics_change.holds(d.key):
@@ -410,7 +461,7 @@ func _on_state_changed(d: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
-		if bool(Settings.get_value("battery_saver")):
+		if bool(Settings.get_value("battery_saver")) or valley != null:
 			_apply_frame_cap()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# an open screen first puts its crafting grid and cursor back in the inventory, so they are saved
@@ -451,6 +502,9 @@ func _process(dt: float) -> void:
 	Perf.flush()
 	_update_dynamic_resolution(dt)
 	if world == null:
+		return
+	if valley != null:
+		_run_valley(dt)
 		return
 	if Game.simulating():
 		time_of_day += dt / DAY_LENGTH
@@ -543,7 +597,7 @@ func _update_sky(dt := 0.0) -> void:
 	mat.natural = natural and over
 	if natural:
 		if over:
-			CloudSky.tell(mat, player.eye_position() if player != null else Vector3(0, 60, 0), clock, world.world_seed, rain, h, mat.sun_dir, nl)
+			CloudSky.tell(mat, player.eye_position() if player != null else (valley.eye() if valley != null else Vector3(0, 60, 0)), clock, world.world_seed, rain, h, mat.sun_dir, nl)
 		CloudSky.shade_land(over, clock, world.world_seed, rain, h, mat.sun_dir)
 	elif CloudSky._land.w != 0.0:
 		CloudSky.shade_land(false, 0.0, 0, 0.0, 0.0, Vector3.UP)
@@ -743,7 +797,11 @@ const BACKGROUND_FPS := 15
 var _focused := true
 
 func _apply_frame_cap() -> void:
-	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+	var cap := frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+	if valley != null:      # nobody needs more behind a menu
+		var most := 60 if _focused else 30
+		cap = most if cap <= 0 else mini(cap, most)
+	Engine.max_fps = cap
 
 ## the lowest dynamic factor allowed: never below half, and never so low that the world is drawn with fewer than
 ## DYN_MIN_LINES rows (unless the base scale is already below that). On a Retina Mac the world is already drawn at
@@ -767,7 +825,7 @@ func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
 	match key:
 		"render_distance":
-			if world: world.render_distance = int(v)
+			if world: world.render_distance = mini(int(v), MenuValley.DISTANCE) if valley != null else int(v)
 		"far_terrain":
 			if far: far.set_mode(String(v))
 		"sim_distance":
@@ -775,6 +833,7 @@ func _apply_setting(key: String) -> void:
 		"batch_far":
 			if world: world.set_batch_far(bool(v))
 		"shadows":
+			_check_valley.call_deferred()
 			if sun:
 				sun.shadow_enabled = v != "off"
 				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
@@ -841,6 +900,8 @@ func _apply_setting(key: String) -> void:
 			if weather: weather.apply_settings()
 		"texture_filter":
 			if world: world.set_texture_filter(String(v))
+		"menu_scene":
+			_check_valley()
 		"water_quality":
 			if world: world.set_water_quality(String(v), Settings.opengl_srgb)
 		"anisotropy":
@@ -852,7 +913,7 @@ func _apply_setting(key: String) -> void:
 
 # ── input that isn't movement or building ──
 func _unhandled_input(event: InputEvent) -> void:
-	if world == null and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
+	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
 		_bench = Bench.speed_test(self)      # playtest builds only: B (or F9) on the title screen measures every preset
 		add_child(_bench)
 		return

@@ -35,6 +35,7 @@ const DEFAULTS := {
 	"master": 80, "sfx": 80, "music": 50, "ambient": 60,
 	# interface
 	"show_fps": false, "show_coords": false, "gui_scale": 1.0, "controls_hint": true,
+	"menu_scene": "auto",  # auto | living | picture: the valley behind the main menu (auto: the picture with shadows off)
 	# finding your way (compass strip, minimap: see ui/compass.gd, ui/minimap.gd)
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay

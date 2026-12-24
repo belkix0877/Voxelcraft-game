@@ -54,7 +54,10 @@ void vertex() {
 	vec3 t = COLOR.rgb;
 	if (look.x > 0.5) t *= lawn(root, vec3(0.0, 1.0, 0.0), look_at, TIME);
 	// dark between the blades, light at the tips, and some straws gone dry
-	t *= mix(0.62, 1.30, tip) * (0.88 + 0.24 * own);
+	t *= mix(0.42, 1.28, smoothstep(0.0, 0.9, tip)) * (0.84 + 0.30 * own);
+	// no two straws the same green, and whole patches lean cool or warm
+	float warm = fract(own * 5.7) * 0.6 + smoothstep(-0.2, 0.2, tuft.x) * 0.4;
+	t *= mix(vec3(0.84, 0.97, 1.02), vec3(1.16, 1.03, 0.80), warm);
 	t *= mix(vec3(1.0), vec3(1.45, 1.12, 0.70), smoothstep(0.86, 1.0, own) * tip);
 	blade = surface(ground, t);
 }

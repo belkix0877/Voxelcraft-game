@@ -63,5 +63,16 @@ vec4 air(vec3 at, vec3 eye, float open) {
 	return vec4((c1 * a1 * (1.0 - edge) + behind * edge) / max(a2, 1e-4), a2);
 }
 
+// a hill that has gone into the haze altogether must not cut the sun behind it: the disc shines through there too
+const float SUN_DISC = 0.045;             // radians, SUN_R in sky.gdshader
+vec4 sun_in_haze(vec4 fog, vec3 at, vec3 eye) {
+	if (air_mist.w < 0.5 || fog.a < 0.9 || air_sun.r < 0.001) return fog;
+	vec3 d = normalize(at - eye);
+	float a = acos(clamp(dot(d, air_sun_dir.xyz), -1.0, 1.0));
+	float disc = smoothstep(SUN_DISC, SUN_DISC * 0.86, a) + pow(max(1.0 - a / (SUN_DISC * 4.0), 0.0), 2.2) * 0.35;
+	disc = clamp(disc, 0.0, 1.0) * air_sun_dir.w * smoothstep(0.92, 0.995, fog.a) * smoothstep(-0.06, 0.02, d.y);
+	return vec4(mix(fog.rgb, air_sun.rgb / air_sun.r * 1.25, disc), fog.a);
+}
+
 // per pixel when what's seen ends within a face or two (under water), else what the corners gave
 bool air_is_close() { return air_reach.y < 48.0; }

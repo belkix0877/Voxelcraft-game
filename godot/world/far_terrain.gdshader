@@ -38,7 +38,7 @@ void vertex() {
 }
 
 void fragment() {
-	FOG = air(world_pos, CAMERA_POSITION_WORLD, 1.0);
+	FOG = sun_in_haze(air(world_pos, CAMERA_POSITION_WORLD, 1.0), world_pos, CAMERA_POSITION_WORLD);
 	// the chunk column this face belongs to (a wall on a chunk border belongs to the cell behind it)
 	vec2 cell = floor((world_pos.xz - world_normal.xz * 0.05) / 16.0) - mask_origin;
 	if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < mask_size && cell.y < mask_size

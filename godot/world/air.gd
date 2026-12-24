@@ -34,4 +34,4 @@ static func tell(e: Environment, natural: bool, top: Color, sun_dir: Vector3, su
 	_put("air_top", _lin(top, 0.0 if natural else e.fog_sun_scatter))
 	var up := smoothstep(-0.12, 0.05, sun_dir.y) * sun_alpha if natural else 1.0
 	_put("air_sun", _lin(sun, 0.0) * up)
-	_put("air_sun_dir", Vector4(sun_dir.x, sun_dir.y, sun_dir.z, 0.0))
+	_put("air_sun_dir", Vector4(sun_dir.x, sun_dir.y, sun_dir.z, sun_alpha))

@@ -19,7 +19,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
   - **Living ground**: gusts of wind run over the meadows, and no two tufts are quite the same green. Lava is molten rock now:
     dark plates of crust drift and crack, and the melt glows between them.
-  - **Meadow grass** (High and Ultra, or Settings > Meadow grass): blades of grass on the ground round you that lean in the
+  - **Meadow grass** (High and Ultra, or Settings > Meadow grass): fine blades of grass on the ground round you that lean in the
     gusts and part where you and the animals walk.
   - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
     leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
@@ -27,6 +27,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Stones and joints have real depth, shadows are
     sharp where they begin and soften with distance, corners and the ground under plants are gently shaded, and puddles
     mirror trees and houses. The game never picks it by itself.
+  - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
+    falls, animals graze, and you sit by a campfire with a mossling, in the armour you last wore. A big Continue button takes you
+    straight back to your last world. (Settings > Main menu can make it a still picture; Low does that by itself.)
+  - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.
   - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
   - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
     you, thunder cracks near and rolls far off, and rain has layers.

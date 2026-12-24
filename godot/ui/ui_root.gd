@@ -17,6 +17,7 @@ const HudScript := preload("res://ui/hud.gd")
 const SettingsScript := preload("res://ui/settings_screen.gd")
 const BackdropScript := preload("res://ui/backdrop.gd")
 const LogoScript := preload("res://ui/logo.gd")
+const MenuRow := preload("res://ui/menu_row.gd")
 const ItemIcon := preload("res://ui/item_icon.gd")
 const ContainerScript := preload("res://ui/container_screen.gd")
 const DeathScript := preload("res://ui/death_screen.gd")
@@ -26,6 +27,16 @@ const JournalScreen := preload("res://ui/journal_screen.gd")
 const PetNameScreen := preload("res://ui/pet_name_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
+const DIM := 0.6
+const TIPS := [
+	"Every Mossling has a favourite food. Find it, and it trusts you sooner.",
+	"A bonded Mossling digs for finds overnight.",
+	"The nights around a full moon are the brightest.",
+	"A bedroll needs two blocks of open air above it.",
+	"In a Barrow, look where you step: some floors give way.",
+	"Each boss changes the world when it falls.",
+	"Your bedroll is where you wake after a fall.",
+]
 ## screens drawn over a dimmed background
 const DIMMED := ["worlds", "create", "settings", "pause", "container"]
 const DIFFICULTY_NAMES := {"peaceful": "Peaceful", "easy": "Easy", "normal": "Normal", "hard": "Hard"}
@@ -54,7 +65,18 @@ var gui_scale := 1.0
 
 # title
 var logo: LogoScript
-var title_play: Button
+var title_column: VBoxContainer
+var title_tag: Label
+var title_tip: Label
+var title_continue: MenuRow
+var title_play: MenuRow
+var valley_on := false               # the living valley is behind the menu (else its picture)
+var _last_world := {}
+var _tip := -1
+var _tip_tw: Tween
+var _leave_tw: Tween
+var _leaving: Control = null
+var _opened_once := false
 var title_keys: Label                # the keyboard hint at the bottom right
 # controller prompts
 var pad_bar: Control                 # bottom right: the buttons that work on this screen
@@ -126,7 +148,7 @@ func _ready() -> void:
 	hud = HudScript.new()
 	root.add_child(hud)
 	dim = ColorRect.new()
-	dim.color = Color(0.055, 0.05, 0.043, 0.6)
+	dim.color = Color(0.055, 0.05, 0.043, DIM)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
@@ -230,7 +252,7 @@ func _layout() -> void:
 	root.size = vp / k
 	var area := root.size
 	if logo:
-		logo.px = clampi(int(minf(area.x - 80.0, 900.0) / 59.0), 5, 15)
+		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / 59.0), 5, 15)
 	if worlds_panel:
 		worlds_panel.custom_minimum_size = Vector2(minf(640.0, area.x - 32.0), minf(560.0, area.y - 32.0))
 	settings.fit(area)
@@ -311,6 +333,9 @@ func _set_stack(ids: Array) -> void:
 
 func _on_screen_opened(id: String) -> void:
 	match id:
+		"title":
+			_open_title(not _opened_once)
+			_opened_once = true
 		"worlds": refresh_worlds()
 		"create": _reset_create()
 		"settings": settings.refresh()
@@ -326,6 +351,7 @@ func _update_layers() -> void:
 		(screens[id] as Control).visible = id == top
 	var menu_state := Game.state == Game.State.MENU or Game.state == Game.State.LOADING
 	backdrop.visible = show_backdrop and menu_state
+	backdrop.column = 1.0 if top == "title" else 0.0
 	backdrop.set_process(backdrop.visible)
 	dim.visible = DIMMED.has(top)
 	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
@@ -365,6 +391,7 @@ func _apply_mouse_mode(to: int = Game.state) -> void:
 	Input.mouse_mode = mouse_mode_wanted
 
 func _enter_state(to: int) -> void:
+	_back_from_leaving()
 	_apply_mouse_mode(to)
 	if to == Game.State.PLAYING:
 		Pad.disconnected_in_play = false
@@ -468,7 +495,7 @@ func _on_device_changed(_d: Dictionary) -> void:
 ## the control a screen starts on with a controller
 func default_focus(id: String) -> Control:
 	match id:
-		"title": return title_play
+		"title": return title_continue
 		"worlds":
 			if selected_world >= 0 and selected_world < world_list.get_child_count():
 				return world_list.get_child(selected_world) as Control
@@ -595,32 +622,46 @@ func _notification(what: int) -> void:
 # ── title ──
 func _build_title() -> Control:
 	var s := W.screen("Title")
-	var col := W.vbox(6)
+	# the left third is the menu's, the rest belongs to the valley
+	var col := W.vbox(4)
+	col.name = "Column"
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	W.center_in(s, col)
+	col.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	col.offset_left = 56
+	col.offset_right = 620
+	col.offset_bottom = -36
+	s.add_child(col)
+	title_column = col
 	logo = LogoScript.new()
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(logo)
-	var tag := W.label(TAGLINE, "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(tag)
-	col.add_child(W.spacer(16))
-	var p := W.panel()
-	p.custom_minimum_size.x = 400
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(p)
-	var v := W.vbox(10)
-	p.add_child(v)
-	var play := W.button("Singleplayer", "PrimaryButton", func() -> void: push_screen("worlds"), 54)
-	play.name = "Singleplayer"
-	title_play = play
-	play.add_theme_font_size_override("font_size", 21)
-	v.add_child(play)
-	var set_b := W.button("Settings", "", open_settings)
+	title_tag = W.label(TAGLINE, "BoneLabel")
+	col.add_child(title_tag)
+	col.add_child(W.spacer(18))
+	title_continue = MenuRow.new("Continue", true)
+	title_continue.name = "Continue"
+	title_continue.pressed.connect(_on_continue)
+	col.add_child(title_continue)
+	col.add_child(W.spacer(6))
+	title_play = MenuRow.new("Play")
+	title_play.name = "Singleplayer"
+	title_play.pressed.connect(func() -> void: push_screen("worlds"))
+	col.add_child(title_play)
+	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
-	v.add_child(set_b)
-	var quit := W.button("Quit game", "", func() -> void: get_tree().quit())
+	set_b.pressed.connect(open_settings)
+	col.add_child(set_b)
+	var quit := MenuRow.new("Quit game")
 	quit.name = "Quit"
-	v.add_child(quit)
+	quit.pressed.connect(func() -> void: get_tree().quit())
+	col.add_child(quit)
+	col.add_child(W.spacer(12))
+	title_tip = W.label("", "BoneHint")
+	title_tip.name = "Tip"
+	title_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_tip.custom_minimum_size = Vector2(340, 40)
+	title_tip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(title_tip)
 
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
 	var foot := W.label("Voxelcraft %s" % version, "BoneHint")
@@ -643,6 +684,78 @@ func _build_title() -> Control:
 ## the keyboard hint on the title screen, from the keys actually bound
 static func title_keys_text() -> String:
 	return Prompts.plain("{move} move  ·  {jump} jump  ·  {inventory} inventory  ·  {pause} menu", false)
+
+## Continue opens the world you were last in; with no world yet, the row makes your first one
+func refresh_title() -> void:
+	var list := Game.list_worlds()
+	_last_world = list[0] if not list.is_empty() else {}
+	title_continue.words = "Continue" if not _last_world.is_empty() else "New world"
+	title_continue.sub = ""
+	if not _last_world.is_empty():
+		title_continue.sub = "%s  ·  Day %d  ·  %s" % [_last_world.get("name", "World"), int(_last_world.get("day", 1)), String(_last_world.get("mode", "survival")).capitalize()]
+
+func _on_continue() -> void:
+	if _last_world.is_empty():
+		push_screen("create")
+	else:
+		Game.play_world(_last_world)
+
+## the title opens: the logo builds itself, the rows come in one after another
+func _open_title(grand: bool) -> void:
+	refresh_title()
+	title_column.position.x = 56
+	title_column.modulate.a = 1.0
+	if not is_inside_tree(): return
+	if grand: logo.build_in(1.1)
+	var i := 0
+	for c in title_column.get_children():
+		if c is MenuRow:
+			(c as MenuRow).enter((0.45 if grand else 0.0) + 0.07 * i)
+			i += 1
+	_turn_tip()
+
+func _turn_tip() -> void:
+	_tip = (_tip + 1) % TIPS.size() if _tip >= 0 else randi() % TIPS.size()
+	if _tip_tw: _tip_tw.kill()
+	_tip_tw = create_tween()
+	_tip_tw.tween_property(title_tip, "modulate:a", 0.0, 0.3 if title_tip.text != "" else 0.0)
+	_tip_tw.tween_callback(func() -> void: title_tip.text = TIPS[_tip])
+	_tip_tw.tween_property(title_tip, "modulate:a", 1.0, 0.5)
+	_tip_tw.tween_interval(11.0)
+	_tip_tw.tween_callback(_turn_tip)
+
+## the living valley stands behind the menu: the picture of it fades away
+func show_valley() -> void:
+	valley_on = true
+	backdrop.show_living(true)
+
+func hide_valley() -> void:
+	valley_on = false
+	backdrop.show_living(false, 0.0)
+
+## the way in: the open screen slides out to the left, and the view goes dark just before the loading screen
+func leave_valley(seconds: float) -> void:
+	var s: Control = screens.get(current_screen())
+	if s == null: return
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_leave_tw = create_tween().set_parallel()
+	_leave_tw.tween_property(s, "position:x", -s.size.x * 0.5, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_leave_tw.tween_property(s, "modulate:a", 0.0, 0.4)
+	_leave_tw.tween_property(dim, "color:a", 0.0, 0.4)
+	_leave_tw.tween_property(backdrop, "column", 0.0, 0.5)
+	_leave_tw.tween_property(backdrop, "modulate", Color(1, 1, 1, 1), 0.0)
+	_leaving = s
+
+func _back_from_leaving() -> void:
+	if _leave_tw: _leave_tw.kill()
+	_leave_tw = null
+	if _leaving == null: return
+	_leaving.position.x = 0
+	_leaving.modulate.a = 1.0
+	_leaving.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.color.a = DIM
+	backdrop.column = 1.0
+	_leaving = null
 
 func open_settings() -> void:
 	push_screen("settings")

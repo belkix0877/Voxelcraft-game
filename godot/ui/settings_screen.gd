@@ -580,6 +580,8 @@ func _build_audio(p: VBoxContainer) -> void:
 
 func _build_interface(p: VBoxContainer) -> void:
 	_section(p, "Interface")
+	_option(p, "menu_scene", "Main menu", [["auto", "Auto"], ["living", "Living valley"], ["picture", "Still picture"]], Callable(),
+		"What is behind the title. Auto shows the picture on the Low preset")
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")

@@ -70,6 +70,18 @@ var blk_s := 0.0
 var _shared_seen := -1
 var _last := {}                       # last values pushed to the material
 
+## creatures are lit like the terrain: copies its sky ambient and brightness when they change
+static func share_light(world: VoxelWorld) -> void:
+	var tl := world.terrain_lighting()
+	var amb_v = tl.get("sky_ambient")
+	var br_v = tl.get("brightness")
+	var amb: Color = amb_v if amb_v is Color else shared_ambient
+	var br: float = float(br_v) if br_v != null else shared_brightness
+	if not amb.is_equal_approx(shared_ambient) or not is_equal_approx(br, shared_brightness):
+		shared_ambient = amb
+		shared_brightness = br
+		shared_version += 1
+
 static func characters() -> Dictionary:
 	if _chars.is_empty():
 		_chars = Data.load_json("characters.json")
