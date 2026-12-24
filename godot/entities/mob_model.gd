@@ -18,6 +18,8 @@ extends Node3D
 
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
+const FarmMoves := preload("res://entities/farm_moves.gd")
+const StalkerMoves := preload("res://entities/stalker_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -30,6 +32,8 @@ static var shared_version := 0
 ## the player's body is built from "player_v2" (jointed arms and legs) when characters.json has it; false brings
 ## back the one-piece limbs of v1 (kept in characters.json to compare against)
 static var use_player_v2 := true
+## the farm animals likewise: "cow" is built from "cow_v2" and moved by FarmMoves
+static var use_farm_v2 := true
 
 var model_name := ""
 var parts: Array = []
@@ -37,6 +41,8 @@ var skel: Skeleton3D
 var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
+var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
+var _heron: StalkerMoves               # the same for the stalker
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -193,7 +199,7 @@ func hand_turn() -> Quaternion:
 static func source_model(name: String) -> String:
 	if name == "player" and use_player_v2 and has_model("player_v2"):
 		return "player_v2"
-	if name != "player" and has_model(name + "_v2"):
+	if name != "player" and has_model(name + "_v2") and (use_farm_v2 or not FarmMoves.has_kind(name)):
 		return name + "_v2"          # (the web version keeps the first one)
 	return name
 
@@ -202,6 +208,10 @@ func _init(name: String, hw := 0.3) -> void:
 	half_w = hw
 	var m := _model(source_model(name))
 	parts = m.parts
+	if use_farm_v2 and FarmMoves.has_kind(name) and has_model(name + "_v2"):
+		_farm = FarmMoves.new(name, parts)
+	if name == "stalker":
+		_heron = StalkerMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -426,18 +436,19 @@ func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
 	var a: Vector3
 	var b: Vector3
 	if right:
-		a = Vector3(0.28 + sw * 0.12, 1.29 - sw * 0.12, 0.3 if prof == "farmer" else 0.12) if staff else Vector3(sw + idle, 0.3 + wk * 0.2, 0.06)
+		a = (Vector3(0.1 + sw * 0.12, 1.1 - sw * 0.12, 0.16) if prof == "farmer" else Vector3(0.28 + sw * 0.12, 1.29 - sw * 0.12, 0.0)) if staff else Vector3(sw + idle, 0.3 + wk * 0.2, 0.06)
 		match prof:
 			"smith": b = Vector3(0.55 + lift * 1.0, 0.1 + lift * 1.5, -0.1)
 			"builder": b = Vector3(0.6 + lift * 0.8, 0.12 + lift * 1.35, -0.16)
-			"butcher": b = Vector3(0.5 + lift * 0.55, 1.25 - lift * 0.5, -0.3 + lift * 0.2)
+			"butcher": b = Vector3(0.12 + lift * 0.5, 1.3 - lift * 0.5, -0.3 + lift * 0.2)
 			"farmer": b = Vector3(0.25 + lift * 0.75, 0.5 + lift * 0.35, -0.1)
 			_: b = Vector3(0.28, 1.29, 0.12)          # the shepherd leans on the crook
 	else:
 		a = Vector3(-sw + idle, 0.14 + wk * 0.22, 0.06)
 		match prof:
 			"farmer": b = Vector3(0.6 + lift * 0.6, 0.55 + lift * 0.2, -0.55)      # the second hand on the hoe
-			"shepherd": b = Vector3(2.7, 0.25 + lift * 0.35, 0.15 + lift * 0.35)     # waving the flock in
+			"butcher": b = Vector3(0.12, 1.1, -0.25)
+			"shepherd": b = Vector3(2.75, 0.55 - lift * 0.45, -0.15 + lift * 0.95)     # waving the flock in
 			_: b = Vector3(0.45, 1.05, -0.25)
 		var talk: float = _f(m, "talking")
 		a = a.lerp(Vector3(0.45 + sin(t * 2.3) * 0.16, 1.15 + sin(t * 3.1 + 0.8) * 0.28, 0.1 + sin(t * 1.9) * 0.12), talk)
@@ -455,6 +466,10 @@ func animate(m, dt: float) -> void:
 	walk += (moving - walk) * minf(1.0, dt * 8.0)
 	# legs cycle faster the faster it goes
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
+	if _farm != null:
+		rate = _farm.cadence(float(m.hspeed))
+	if _heron != null:
+		rate = StalkerMoves.cadence(float(m.hspeed))
 	if walk > 0.02:
 		phase += dt * rate
 	else:
@@ -470,11 +485,14 @@ func animate(m, dt: float) -> void:
 		t_look = (randf() - 0.5) * 1.3
 		t_look_p = (randf() - 0.5) * 0.5
 	var walking_now := float(m.hspeed) > 0.3
-	if kind == "sheep" or kind == "cow":
+	if kind == "sheep" or kind == "cow" or _farm != null:
 		graze_t -= dt
 		if graze_t <= 0.0:
 			graze_t = 6.0 + randf() * 10.0
-			graze_until = t + 2.0 + randf() * 2.0
+			if _farm == null:
+				graze_until = t + 2.0 + randf() * 2.0
+			elif not m.has_method("can_graze") or m.can_graze():      # only where there's grass to eat
+				graze_until = t + 5.0 + randf() * 5.0
 	var grazing := graze_until > t and not walking_now and not bool(m.looking)
 	graze += ((1.0 if grazing else 0.0) - graze) * minf(1.0, dt * 4.0)
 	var want_look := t_look
@@ -521,7 +539,16 @@ func animate(m, dt: float) -> void:
 		var swm: float = _f(m, "swim")
 		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
 		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
-	if dead > 0.0:
+	if _farm != null:
+		_farm.update(self, m, dt)
+		lift = 0.0                   # its hooves are kept on the ground there
+	if _heron != null:
+		_heron.update(self, m, dt)
+		lift = 0.0
+		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
+		mesh_instance.visible = there > 0.0
+		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
+	elif dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
@@ -537,7 +564,11 @@ func animate(m, dt: float) -> void:
 	var draw: float = m.draw
 	if _offs.size() != parts.size():
 		_offs.resize(parts.size())
-	for i in parts.size():
+	if _farm != null:
+		_farm.pose(skel, sheared)
+	if _heron != null:
+		_heron.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
@@ -692,9 +723,9 @@ func animate(m, dt: float) -> void:
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
 				q = Quaternion(Vector3.RIGHT, -bend)
 			"prop":
-				# a villager's tool: the farmer turns the hoe down to the soil
+				# a villager's tool: the farmer walks with the hoe blade down, like a stick, and swings it out to work
 				if kind == "villager" and model_name.begins_with("villager_farmer"):
-					q = Quaternion(Vector3.RIGHT, _f(m, "work") * 1.95)
+					q = Quaternion(Vector3.RIGHT, lerpf(2.77, 1.95, _f(m, "work")))
 			"piece":
 				# what the left hand holds, only while it works
 				skel.set_bone_pose_scale(i, Vector3.ONE if _f(m, "work") > 0.35 else Vector3(0.001, 0.001, 0.001))

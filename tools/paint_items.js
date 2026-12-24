@@ -3,6 +3,8 @@
 //   node tools/paint_items.js            paints every icon below into its tile
 //   node tools/paint_items.js --check    only reports whether each target tile is empty
 // Icons (pixel art drawn in code, so it's ours and easy to tweak):
+//   213 Storm Plume  a stalker's flight feather: slate blue, a pale worn tip, a sea-green eye like the bird's own
+//                    (it took the place of the item's first picture, so --check says IN USE)
 //   245 Echo Shard   a pale, glowing sliver of crystal with a faint inner light
 //   246 Second Wind  a teardrop charm on a cord with a white spiral of breath inside
 //   247 Bramble Horn a curled bone horn bound with a thorny bramble cord
@@ -412,7 +414,34 @@ function drownedSeal() {
   return c;
 }
 
-const ICONS = { 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+// a flight feather, quill at the bottom left, curling over at the tip; barbs run back from the shaft, with two splits
+function stormPlume() {
+  const c = canvas(), light = [112, 146, 174, 255], dark = [52, 76, 104, 255], tip = [206, 192, 156, 255], quill = [226, 214, 182, 255], eye = [120, 255, 214, 255], ring = [30, 46, 66, 255];
+  // the shaft: a curve from (4,29) to (26,3)
+  const P = (t) => { const u = 1 - t; return [u * u * 4 + 2 * u * t * 10 + t * t * 26, u * u * 29 + 2 * u * t * 9 + t * t * 3.5]; };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    let best = 99, bt = 0, side = 1;
+    for (let k = 0; k <= 60; k++) {
+      const t = k / 60, [px, py] = P(t), d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < best) { const [qx, qy] = P(Math.min(1, t + 0.02)), [ox, oy] = P(Math.max(0, t - 0.02)); best = d; bt = t; side = (qx - ox) * (y + 0.5 - py) - (qy - oy) * (x + 0.5 - px) > 0 ? 1 : -1; }
+    }
+    if (best < 0.75 && bt < 0.9) { c[y][x] = bt < 0.25 ? mix(quill, [150, 132, 96, 255], 0.25) : quill; continue; }
+    const wide = side > 0 ? 6.6 : 4.6, v = (bt - 0.24) / 0.76;       // broader on the trailing side
+    if (v < 0) continue;
+    const half = wide * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.86)), 0.6);
+    const barb = bt + best * 0.022;                                     // barbs sweep forward as they leave the shaft
+    if (best > half || (side > 0 && Math.abs(barb - 0.5) < 0.022 && best > 2.2) || (side < 0 && Math.abs(barb - 0.68) < 0.022 && best > 1.8)) continue;
+    let col = mix(side > 0 ? dark : light, side > 0 ? light : [150, 180, 200, 255], 0.12 + 0.3 * (best / half));
+    if (Math.floor(barb * 30) % 3 === 0) col = mix(col, ring, 0.3);
+    if (v > 0.84) col = mix(col, tip, Math.min(1, (v - 0.84) * 9));
+    c[y][x] = col;
+  }
+  const [ex, ey] = P(0.74), X = Math.round(ex), Y = Math.round(ey);
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x, y); if (d < 3.2 && c[Y + y][X + x]) c[Y + y][X + x] = d < 1.5 ? eye : ring; }
+  return outline(c, [22, 32, 48, 255]);
+}
+
+const ICONS = { 213: stormPlume, 245: echoShard, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,

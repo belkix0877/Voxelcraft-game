@@ -101,8 +101,23 @@
    1,
    0.7
   ],
+  "sheep_graze": [
+   "step_grass",
+   1.6,
+   0.8
+  ],
+  "sheep_chew": [
+   "eat",
+   0.95,
+   0.22
+  ],
   "sheep": [
    "sheep",
+   1,
+   0.8
+  ],
+  "sheep_hurt": [
+   "sheep_hurt",
    1,
    0.8
   ],
@@ -186,10 +201,35 @@
    1.3,
    0.5
   ],
+  "pig_graze": [
+   "step_gravel",
+   0.8,
+   0.7
+  ],
+  "pig_chew": [
+   "eat",
+   0.6,
+   0.3
+  ],
+  "mossling_graze": [
+   "step_grass",
+   1.9,
+   0.4
+  ],
   "pig": [
    "pig",
    1,
    0.7
+  ],
+  "cow_graze": [
+   "step_grass",
+   1.45,
+   0.9
+  ],
+  "cow_chew": [
+   "eat",
+   0.72,
+   0.3
   ],
   "cow": [
    "cow",
@@ -331,6 +371,11 @@
    1,
    0.75
   ],
+  "stalker_gust": [
+   "cloth",
+   0.62,
+   1.0
+  ],
   "stalker_death": [
    "stalker_death",
    0.9,
@@ -347,14 +392,14 @@
    0.8
   ],
   "spider_attack": [
-   "spider",
-   1.2,
-   0.55
+   "spider_attack",
+   1,
+   0.65
   ],
   "spider_leap": [
-   "spider",
-   1.35,
-   0.6
+   "spider_leap",
+   1,
+   0.65
   ],
   "slime_attack": [
    "slime",

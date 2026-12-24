@@ -472,6 +472,43 @@ func test_finds() -> String:
 	if String(Mossling.pick_find(0.0)[0]) != "SEEDS" or String(Mossling.pick_find(0.999)[0]) != "AMBER": return "find picks are off"
 	return ""
 
+## told to stay it sits down; following, it's up and walking after you
+func test_sits_when_it_stays() -> String:
+	_reset()
+	var m := _befriended(-1, 1)
+	m.following = false
+	m.stay_at = m.body.pos
+	for i in 90: mm.tick(DT)
+	if m.pose_sit < 1.0: return "told to stay, it doesn't sit"
+	if m.pose_happy < 1.0: return "you're beside it and it isn't glad"
+	m.following = true
+	player.position += Vector3(6, 0, 0)
+	for i in 60: mm.tick(DT)
+	var up: bool = m.pose_sit == 0.0
+	player.position -= Vector3(6, 0, 0)
+	if not up: return "it follows you sitting down"
+	return ""
+
+## the daily find: it digs first (DIG_TIME), and only then does the find come up
+func test_digs_before_a_find() -> String:
+	_reset()
+	var m := _befriended(-1, 1)
+	m.bond_xp = Mossling.BOND_3
+	world.set_block(floori(m.body.pos.x), floori(m.body.pos.y) - 1, floori(m.body.pos.z), Blocks.GRASS)
+	for i in 30: mm.tick(DT)
+	m._find_ready = true
+	toasts.clear()
+	var found := func() -> bool: return toasts.any(func(x): return String(x).find("dug up") >= 0)
+	var dug := false
+	for i in int(Mossling.DIG_TIME / DT * 0.6):
+		mm.tick(DT)
+		dug = dug or m.pose_dig > 0.0
+	if not dug: return "it doesn't dig for its find"
+	if found.call(): return "the find came up before it had dug"
+	for i in int(Mossling.DIG_TIME / DT): mm.tick(DT)
+	if not found.call(): return "it dug, and nothing came up"
+	return ""
+
 func test_growls_at_a_trap() -> String:
 	_reset()
 	var plate := int(Data.block_ids.PRESSURE_PLATE)

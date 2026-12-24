@@ -3,6 +3,7 @@
 OpenGameArt, replacing the synthesized ones (tools/synth_sounds.py) one by one.
 
     python3 tools/build_godot_sounds.py <cache_dir>        # downloads what's missing into cache_dir, then builds
+    python3 tools/build_godot_sounds.py <cache_dir> sheep spider    # only these; the others and their credits stay
 
 For each recipe below: download the pack (cache_dir/<slug>/), unpack it, cut takes from the named files
 (split at silences where asked), trim, fade, match the loudness of the sound it replaces (so the mix and the
@@ -25,6 +26,9 @@ PACKS = {
     "sci-fi-aliens-and-cows-pack": ("Sci-Fi Aliens and Cows Pack", "qubodup", "CC0"),
     "yak-imitation": ("Yak Imitation", "AntumDeluge", "CC0"),
     "insect-or-alien-scream-short": ("Insect or alien scream (short)", "qubodup", "CC0"),
+    "sheep-baa": ("Sheep Baa", "AntumDeluge", "CC0"),
+    "sheep-sound-bleats-yo-frankie": ("Sheep Sound Bleats (Yo Frankie!)", "Lamoot", "CC-BY 3.0"),
+    "insect-sounds": ("Insect Sounds", "fvcalderan", "CC0"),
     "spider-chattering": ("Spider Chattering", "spookymodem", "CC-BY 3.0"),
     "bones-rattle": ("Bones rattle", "congusbongus", "CC0"),
     "bones-2": ("Bones 2", "AntumDeluge", "CC0"),
@@ -67,8 +71,14 @@ RECIPES = [
     {"out": "cow", "ref": -13.1, "src": [("sci-fi-aliens-and-cows-pack", "*/moo-notification.wav", "whole"),
                                          ("sci-fi-aliens-and-cows-pack", "*/moo-death.wav", "whole"),
                                          ("yak-imitation", "yak.flac", "whole")], "n": 6, "hp": 60, "rate": [1.0, 0.92]},
-    {"out": "spider", "ref": -16.9, "src": [("spider-chattering", "*.wav", "split"),
-                                            ("insect-or-alien-scream-short", "*.flac", "whole")], "dur": (0.2, 1.2), "n": 5, "hp": 400},
+    # a flock, not one sheep: four animals, and a cry of its own when hurt
+    {"out": "sheep", "ref": -20.5, "src": [("sheep-baa", "*.flac", "whole")] + [("sheep-sound-bleats-yo-frankie", f, "whole")
+                                              for f in ("sheep1.flac", "sheep2.flac", "sheepBleet.flac")], "n": 4, "hp": 150},
+    {"out": "sheep_hurt", "ref": -20.5, "src": [("sheep-sound-bleats-yo-frankie", "sheepHit.flac", "whole")], "n": 2, "rate": [1.0, 1.1], "hp": 150},
+    # the spider: dry chattering when it's about, a hiss as it bites or leaps
+    {"out": "spider", "ref": -16.9, "src": [("spider-chattering", "*.wav", (a, d)) for a, d in ((0.45, 0.7), (1.3, 0.55), (2.0, 0.8), (2.95, 0.6), (3.6, 0.7))], "n": 5, "hp": 400, "press": 14},
+    {"out": "spider_attack", "ref": -16.9, "src": [("insect-sounds", f, "whole") for f in ("insect1.ogg", "insect5.ogg")], "n": 2, "hp": 300},
+    {"out": "spider_leap", "ref": -16.9, "src": [("insect-sounds", f, "whole") for f in ("insect0.ogg", "insect2.ogg")], "n": 2, "hp": 300},
     {"out": "spider_hurt", "ref": -16.9, "src": [("insect-or-alien-scream-short", "*.flac", "whole")], "n": 2, "rate": [1.15, 1.3], "hp": 400},
     {"out": "spider_death", "ref": -16.9, "src": [("insect-or-alien-scream-short", "*.flac", "whole")], "n": 1, "rate": [0.8], "hp": 200},
     {"out": "skeleton", "ref": -17.5, "src": [("bones-rattle", "*.ogg", "rattle"), ("bones-2", "bones-2.wav", "whole")], "n": 5, "hp": 200},
@@ -212,6 +222,11 @@ def fade(x, fin=0.004, fout=None):
     return x
 
 
+def press(x, k):
+    # sharp clicks leave a recording quiet however high its peaks: round them off, so the rest comes up
+    return np.tanh(x / np.abs(x).max() * k) if k else x
+
+
 def level(x, ref_db, peak_db=-1.5):
     e, _ = envelope(x)
     act = e[e > e.max() * 0.1]
@@ -340,7 +355,18 @@ def main():
     os.makedirs(cache, exist_ok=True)
     rng = np.random.default_rng(7)
     used = {}
+    only = set(sys.argv[2:])
+    if only:                      # what the other sounds are credited to stays as the page has it
+        slugs = {v[0]: k for k, v in PACKS.items()}
+        for row in open(os.path.join(ROOT, "docs", "SOUND_CREDITS.md")).read().splitlines():
+            c = [x.strip() for x in row.strip("| ").split("|")]
+            if len(c) == 5 and c[1] in slugs:
+                keep = {n for n in c[0].split(", ") if n not in only}
+                if keep:
+                    used[slugs[c[1]]] = keep
     for r in RECIPES:
+        if only and r["out"] not in only:
+            continue
         cands = candidates(cache, r, rng)
         for pack, _ in cands:
             used.setdefault(pack, set()).add(r["out"])
@@ -353,14 +379,14 @@ def main():
             continue
         takes = pick(cands, r["n"])
         assert takes, r["out"]
-        for old in glob.glob(os.path.join(OUT, f"{r['out']}_*.mp3")):
+        for old in glob.glob(os.path.join(OUT, f"{r['out']}_[0-9]*.mp3")):      # (not spider_hurt_0 for "spider")
             os.remove(old)
         for i, (_, x) in enumerate(takes):
-            encode(level(fade(x), r["ref"]), os.path.join(OUT, f"{r['out']}_{i}.mp3"))
+            encode(level(press(fade(x), r.get("press", 0)), r["ref"]), os.path.join(OUT, f"{r['out']}_{i}.mp3"))
         print(f"{r['out']:14s} {len(takes)} takes  {', '.join(f'{len(x) / SR:.2f}s' for _, x in takes)}")
         old = REPLACES.get(r["out"])
         if old:
-            for f in glob.glob(os.path.join(OUT, f"{old}_*.mp3")) + glob.glob(os.path.join(OUT, f"{old}_*.mp3.import")):
+            for f in glob.glob(os.path.join(OUT, f"{old}_[0-9]*.mp3")) + glob.glob(os.path.join(OUT, f"{old}_[0-9]*.mp3.import")):
                 os.remove(f)
     credits(used)
 

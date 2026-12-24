@@ -818,8 +818,8 @@
     {
      "id": "sk_stalkers",
      "title": "Blink and You Miss It",
-     "text": "Stalkers jump around you. Stand your ground.",
-     "icon": "VOID_PEARL",
+     "text": "Stalkers ride the wind around you. Watch where the feathers go.",
+     "icon": "STORM_PLUME",
      "requires": [
       "sk_visit"
      ],

@@ -23,7 +23,7 @@ const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers y
 const MEMORY := 5.0             # seconds it keeps chasing after losing sight
 const JUMP_V := 8.2
 const CAUSES := {"zombie": "A zombie got you.", "spider": "A spider got you.", "slime": "A slime got you.",
-	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A void stalker got you."}
+	"skeleton": "A skeleton got you.", "imp": "An ember imp got you.", "stalker": "A stalker got you."}
 
 ## the world as one mob sees it this tick (one shared instance, refilled by MobManager every tick)
 class Ctx:
@@ -541,6 +541,28 @@ func footfall() -> void:
 	if dead <= 0.0 and manager != null and body.on_ground and hspeed > 0.3:
 		_feet += 1
 		manager.step_sound(self, 1.0, _feet)
+
+## something to eat under its hooves (the model asks before it puts its head down): grass, and for a pig any soil to root in
+const ROOT_IN := [Blocks.GRASS, Blocks.DIRT, Blocks.SNOW_GRASS, Blocks.SAND]
+func can_graze() -> bool:
+	if manager == null or manager.world == null or not body.on_ground or body.in_liquid:
+		return false
+	var under: int = manager.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z))
+	return under == Blocks.GRASS or (type == "pig" and under in ROOT_IN)
+
+## it tears off a mouthful of grass (the model calls this as its head jerks), and shakes the water off
+func graze_bite() -> void:
+	if dead <= 0.0 and manager != null and manager.is_near(self, GRAZE_RANGE):
+		call_out("graze", 0.9 + randf() * 0.2, 0.94 + randf() * 0.12)
+
+func chew() -> void:
+	if dead <= 0.0 and manager != null and manager.is_near(self, GRAZE_RANGE * 0.7):
+		call_out("chew", 0.8 + randf() * 0.4, 0.9 + randf() * 0.2)
+
+func shake_water() -> void:
+	if manager != null and manager.is_near(self, GRAZE_RANGE * 2.0):
+		manager.sfx("splash", body.pos + Vector3(0, head_y * 0.6, 0), 0.3, {"pitch": 1.5})
+const GRAZE_RANGE := 7.0
 
 ## coming down from a hop, a leap or a ledge
 const LAND_V := 5.0
