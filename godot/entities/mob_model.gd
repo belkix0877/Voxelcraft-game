@@ -18,6 +18,7 @@ extends Node3D
 
 const SKIN_PATH := "res://assets/textures/characters.png"
 const SHADER_PATH := "res://entities/mob.gdshader"
+const FarmMoves := preload("res://entities/farm_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -30,6 +31,8 @@ static var shared_version := 0
 ## the player's body is built from "player_v2" (jointed arms and legs) when characters.json has it; false brings
 ## back the one-piece limbs of v1 (kept in characters.json to compare against)
 static var use_player_v2 := true
+## the farm animals likewise: "cow" is built from "cow_v2" and moved by FarmMoves
+static var use_farm_v2 := true
 
 var model_name := ""
 var parts: Array = []
@@ -37,6 +40,7 @@ var skel: Skeleton3D
 var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
 var half_w := 0.3                     # for lifting the body as it tips over
+var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -193,6 +197,8 @@ func hand_turn() -> Quaternion:
 static func source_model(name: String) -> String:
 	if name == "player" and use_player_v2 and has_model("player_v2"):
 		return "player_v2"
+	if use_farm_v2 and FarmMoves.has_kind(name) and has_model(name + "_v2"):
+		return name + "_v2"
 	return name
 
 func _init(name: String, hw := 0.3) -> void:
@@ -200,6 +206,8 @@ func _init(name: String, hw := 0.3) -> void:
 	half_w = hw
 	var m := _model(source_model(name))
 	parts = m.parts
+	if use_farm_v2 and FarmMoves.has_kind(name) and has_model(name + "_v2"):
+		_farm = FarmMoves.new(name, parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -442,7 +450,10 @@ func animate(m, dt: float) -> void:
 		graze_t -= dt
 		if graze_t <= 0.0:
 			graze_t = 6.0 + randf() * 10.0
-			graze_until = t + 2.0 + randf() * 2.0
+			if _farm == null:
+				graze_until = t + 2.0 + randf() * 2.0
+			elif not m.has_method("can_graze") or m.can_graze():      # only where there's grass to eat
+				graze_until = t + 5.0 + randf() * 5.0
 	var grazing := graze_until > t and not walking_now and not bool(m.looking)
 	graze += ((1.0 if grazing else 0.0) - graze) * minf(1.0, dt * 4.0)
 	var want_look := t_look
@@ -489,6 +500,9 @@ func animate(m, dt: float) -> void:
 		var swm: float = _f(m, "swim")
 		var stn := clampf(_f(m, "stun"), 0.0, 1.0)
 		basis = basis * Basis(Vector3.RIGHT, swm * 0.12 + stn * 0.18 + sin(t * 1.1) * 0.03 * (1.0 - swm))
+	if _farm != null:
+		_farm.update(self, m, dt)
+		lift = 0.0                   # its hooves are kept on the ground there
 	if dead > 0.0:
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -505,7 +519,9 @@ func animate(m, dt: float) -> void:
 	var draw: float = m.draw
 	if _offs.size() != parts.size():
 		_offs.resize(parts.size())
-	for i in parts.size():
+	if _farm != null:
+		_farm.pose(skel, sheared)
+	for i in (parts.size() if _farm == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot

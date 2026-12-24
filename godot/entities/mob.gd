@@ -542,6 +542,25 @@ func footfall() -> void:
 		_feet += 1
 		manager.step_sound(self, 1.0, _feet)
 
+## grass under its hooves (the model asks before it puts its head down to graze)
+func can_graze() -> bool:
+	return manager != null and manager.world != null and body.on_ground and not body.in_liquid \
+		and manager.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z)) == Blocks.GRASS
+
+## it tears off a mouthful of grass (the model calls this as its head jerks), and shakes the water off
+func graze_bite() -> void:
+	if dead <= 0.0 and manager != null and manager.is_near(self, GRAZE_RANGE):
+		call_out("graze", 0.9 + randf() * 0.2, 0.94 + randf() * 0.12)
+
+func chew() -> void:
+	if dead <= 0.0 and manager != null and manager.is_near(self, GRAZE_RANGE * 0.7):
+		call_out("chew", 0.8 + randf() * 0.4, 0.9 + randf() * 0.2)
+
+func shake_water() -> void:
+	if manager != null and manager.is_near(self, GRAZE_RANGE * 2.0):
+		manager.sfx("splash", body.pos + Vector3(0, head_y * 0.6, 0), 0.3, {"pitch": 1.5})
+const GRAZE_RANGE := 7.0
+
 ## coming down from a hop, a leap or a ledge
 const LAND_V := 5.0
 func _landing() -> void:

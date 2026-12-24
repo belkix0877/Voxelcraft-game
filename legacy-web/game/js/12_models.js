@@ -1014,6 +1014,128 @@ const LATER_MODELS = {
   ],
 };
 
+// ── the farm animals, quality pass (Dec 24): "<name>_v2" models (Godot only; the web keeps the ones above) ──
+// Painted after everything else, so no older patch moves. Their painters know where on the ANIMAL a texel is (x, y, z in
+// blocks, feet at 0), not only where on its box, so a coat's patches and shading run on across body, neck and legs.
+//   paint(f, at, px, py, W, H, n): f the face, at [x, y, z], px/py/W/H the texel on its face, n [nx, ny, nz] in the box
+const FARM = (() => {
+  // smooth 3D value noise, 0..1
+  const vn3 = (x, y, z, sc, seed) => {
+    const g = [x / sc, y / sc, z / sc], i = g.map(Math.floor), t = g.map((v, k) => { const d = v - i[k]; return d * d * (3 - 2 * d); });
+    const h = (a, b, c) => hash3(i[0] + a, i[1] + b, i[2] + c, seed);
+    const l = (b, c) => lerp(h(0, b, c), h(1, b, c), t[0]);
+    return lerp(lerp(l(0, 0), l(1, 0), t[1]), lerp(l(0, 1), l(1, 1), t[1]), t[2]);
+  };
+  // how far a point is from a blob's edge: under 1 is inside; the noise makes the edge ragged
+  const blob = (at, c, rad, wob) => Math.hypot((at[0] - c[0]) / rad[0], (at[1] - c[1]) / rad[1], (at[2] - c[2]) / rad[2]) + wob;
+  // baked light: the sky above, the ground's shade below
+  const lit = (f, y, lo, hi) => f === 2 ? 1.08 : f === 3 ? 0.66 : 0.82 + 0.24 * clamp((y - lo) / (hi - lo), 0, 1);
+  // short fur: little strokes that lie downward, and soft clumps
+  const fur = (f, px, py, at, seed) => 1 + (hash3(px, (py + (px % 2) * 2) >> 2, f, seed) - 0.5) * 0.13 + (hash3(px, py, f, seed + 1) - 0.5) * 0.05 + (vn3(at[0], at[1], at[2], 0.16, seed + 2) - 0.5) * 0.16;
+  const mapAt = (rows, px, py, W, H) => { const w = rows[0].length, h = rows.length; return rows[Math.min(h - 1, Math.floor(py * h / H))][Math.min(w - 1, Math.floor(px * w / W))]; };
+  return { vn3, blob, lit, fur, mapAt };
+})();
+const COW = (() => {
+  const { vn3, blob, lit, fur, mapAt } = FARM;
+  const RUST = [134, 78, 44], DARK = [84, 47, 29], CREAM = [234, 222, 198], PINK = [224, 164, 152], HOOF = [66, 54, 47], MUD = [92, 72, 50];
+  const PATCHES = [[[0.38, 1.02, -0.06], [0.3, 0.2, 0.2]], [[-0.38, 0.94, -0.3], [0.3, 0.24, 0.17]], [[-0.36, 1.12, 0.3], [0.24, 0.13, 0.13]],
+    [[0.06, 1.24, -0.46], [0.2, 0.14, 0.14]], [[0.36, 0.86, 0.36], [0.2, 0.12, 0.09]]];
+  const coat = (f, at, px, py, lo = 0.6, hi = 1.25, belly = true) => {
+    const wob = (vn3(at[0], at[1], at[2], 0.13, 401) - 0.5) * 0.7, k = lit(f, at[1], lo, hi) * fur(f, px, py, at, 410);
+    let d = 9; for (const [c, rad] of PATCHES) d = Math.min(d, blob(at, c, rad, wob));
+    // a pale belly and brisket
+    if (belly) d = Math.min(d, 1 + (at[1] - (Math.abs(at[2]) < 0.44 ? 0.75 : 0.66)) * 4 + wob * 1.1);
+    if (d < 1) return k3(mix3(CREAM, [206, 184, 152], d > 0.86 ? 0.5 : 0), k);
+    return k3(mix3(RUST, DARK, d < 1.16 ? 0.45 : clamp(0.16 + (vn3(at[0], at[1], at[2], 0.3, 420) - 0.5) * 0.9, 0, 0.6)), k);
+  };
+  const FACE = [
+    'rrrrrrrrrrrrr',
+    'rlrrrrrrrrrlr',
+    'rrrrrrwrrrrrr',
+    'kkkrrrwrrrkkk',
+    'egerrwwwrrege',
+    'eeedrwwwrdeee',
+    'lrrrwwwwwrrrl',
+    'rrrwwwwwwwrrr',
+  ];
+  const NOSE = ['cccppppccc', 'pnnppppnnp', 'pnNppppNnp', 'ppppPPpppp', 'PPPPPPPPPP', 'mmmmmmmmmm'];
+  return {
+    body: (f, at, px, py) => coat(f, at, px, py),
+    // the neck: darker, with a lighter ridge of longer hair on top and folds underneath
+    neck: (f, at, px, py) => { const c = coat(f, at, px, py, 0.7, 1.3); return k3(c, f === 2 ? 0.94 : (Math.floor(at[2] * 20) % 3 === 0 && at[1] < 1.0 ? 0.88 : 1)); },
+    dewlap: (f, at, px, py) => k3(mix3(CREAM, RUST, clamp((at[1] - 0.72) * 5, 0, 1)), lit(f, at[1], 0.5, 1.1) * fur(f, px, py, at, 430)),
+    // the haunch or shoulder at the top of the leg, darker toward the knee
+    thigh: (f, at, px, py) => k3(coat(f, at, px, py, 0.3, 1.0, false), 0.86 + 0.16 * clamp((at[1] - 0.3) / 0.4, 0, 1)),
+    // the shin: a dark knee, a ragged pale sock, a little mud
+    shin: (f, at, px, py) => {
+      const edge = 0.25 + (hash3(px, 3, f, 441) - 0.5) * 0.1, k = lit(f, at[1], 0.0, 0.7) * fur(f, px, py, at, 440) * (f === 5 ? 0.94 : 1);
+      const c = at[1] < edge ? CREAM : mix3(RUST, DARK, at[1] > 0.3 ? 0.55 : 0.3);
+      return k3(vn3(at[0], at[1], at[2], 0.07, 442) > 0.6 + at[1] * 1.6 ? mix3(c, MUD, 0.7) : c, k);
+    },
+    hoof: (f, at, px, py, W, H, n) => f === 4 && Math.abs(px + 0.5 - W / 2) < 0.6 ? [34, 27, 24] : k3(HOOF, (0.8 + n[1] * 0.4) * (0.94 + hash3(px, py, f, 445) * 0.12)),
+    skull: (f, at, px, py, W, H, n) => {
+      const k = lit(f, at[1], 0.85, 1.4) * fur(f, px, py, at, 450);
+      if (f === 4 && py < 8) {
+        const ch = mapAt(FACE, px, Math.min(7, py), W, 8);
+        if (ch === 'e') return [22, 15, 14]; if (ch === 'g') return [232, 232, 238]; if (ch === 'k') return k3(DARK, 0.62);
+        if (ch === 'w') return k3(CREAM, k); if (ch === 'l') return k3(mix3(RUST, [190, 130, 82], 0.5), k); if (ch === 'd') return k3(DARK, k);
+      }
+      if (f === 0 || f === 1) {
+        // the eyes sit on the corners, so they show from the side as well; a lid above, a soft fold below
+        if (n[2] > 0.8 && py === 3) return k3(DARK, 0.62);
+        if (n[2] > 0.8 && (py === 4 || py === 5)) return [22, 15, 14];
+        if (n[2] > 0.66 && py >= 3 && py <= 6) return k3(DARK, k);
+        if (Math.hypot((n[2] - 0.3) * 1.1, n[1] - 0.3) < 0.3) return k3(mix3(RUST, [176, 116, 72], 0.4), k);   // the cheek
+      }
+      return k3(mix3(RUST, DARK, f === 5 ? 0.4 : 0.18), k);
+    },
+    nose: (f, at, px, py, W, H, n) => {
+      const k = lit(f, at[1], 0.9, 1.14) * (0.96 + hash3(px, py, f, 455) * 0.08);
+      if (f === 4) { const ch = mapAt(NOSE, px, py, W, H);
+        if (ch === 'n') return [70, 42, 42]; if (ch === 'N') return [112, 72, 68]; if (ch === 'm') return [120, 82, 76];
+        if (ch === 'P') return k3(mix3(PINK, [186, 128, 120], 0.6), k); if (ch === 'c') return k3(CREAM, k); return k3(PINK, k); }
+      if (f === 3) return [120, 82, 76];
+      if (f < 2 && py === H - 1) return [120, 82, 76];                                  // the line of the mouth
+      return k3(mix3(CREAM, PINK, clamp(n[2] * 1.4 - 0.1 + (hash3(px, py, f, 456) - 0.5) * 0.3, 0, 1)), k);
+    },
+    jaw: (f, at, px, py, W, H, n) => f === 2 ? (n[2] > 0.72 && py < 2 ? [226, 216, 196] : [150, 92, 88]) : k3(mix3(CREAM, PINK, n[2] > 0.7 ? 0.7 : 0.15), (f === 3 ? 0.7 : 0.88) * fur(f, px, py, at, 460)),
+    // a shaggy fringe: strands of their own shade, ragged at the ends
+    fringe: (f, at, px, py, W, H) => {
+      if ((f === 4 || f === 5) && py >= H - 1 - (hash3(px, 1, 9, 466) > 0.45 ? 1 : 0) && hash3(px, 2, 9, 466) > 0.4) return HOLE;
+      return k3(mix3([158, 98, 56], mix3(RUST, DARK, 0.35), hash3(px, 5, f, 465)), (0.86 + hash3(px, py >> 1, f, 467) * 0.22) * (f === 2 ? 1.08 : 1));
+    },
+    horn: (f, at, px, py) => { const t = clamp((at[1] - 1.26) / 0.26, 0, 1); return k3(mix3([226, 214, 186], [84, 70, 60], t * t), (0.92 + hash3(px, py, f, 470) * 0.1) * ((Math.floor(at[1] * 32) % 3) ? 1 : 0.93)); },
+    ear: (f, at, px, py, W, H, n) => f === 4 && n[1] > 0.12 && n[1] < 0.88 && Math.abs(n[0] - 0.5) < 0.36 ? k3(PINK, 0.86 + n[1] * 0.12) : k3(f === 3 ? CREAM : mix3(RUST, DARK, 0.35), fur(f, px, py, at, 475)),
+    udder: (f, at, px, py) => k3(PINK, (f === 3 ? 0.8 : 0.9) + hash3(px, py, f, 480) * 0.08),
+    tail: (f, at, px, py) => k3(mix3(RUST, DARK, 0.3), (0.8 + 0.25 * clamp((at[1] - 0.7) / 0.5, 0, 1)) * fur(f, px, py, at, 485)),
+    tuft: (f, at, px, py, W, H) => (f !== 2 && py === H - 1 && hash3(px, 1, f, 488) > 0.55) ? HOLE : k3([58, 38, 27], 0.8 + hash3(px, py >> 1, f, 487) * 0.4),
+  };
+})();
+// a jointed leg: the upper part turns at the hip or shoulder, the lower part at the knee, with a hoof
+const farmLeg = (name, x, z, hip, knee, up, low, foot, A) => [
+  { pivot: [x, hip, z], tag: 'leg' + name, boxes: [[up[0], knee - hip - 0.02, up[1], up[2], up[3], up[4], A.thigh]] },
+  { pivot: [x, knee, z], tag: 'shin' + name, parent: 'leg' + name, boxes: [[-low, foot[1] - knee, -low, low, 0.03, low, A.shin], [-foot[0], -knee, -foot[0], foot[0], foot[1] - knee, foot[0] + 0.02, A.hoof]] },
+];
+const FARM_MODELS = {
+  cow_v2: [
+    { pivot: [0, 0, 0], tag: 'body', boxes: [[-0.36, 0.68, -0.6, 0.36, 1.2, 0.48, COW.body], [-0.21, 1.2, 0.08, 0.21, 1.27, 0.46, COW.body], [-0.25, 1.2, -0.58, 0.25, 1.235, -0.28, COW.body],
+      [-0.28, 0.62, -0.26, 0.28, 0.68, 0.36, COW.body], [-0.14, 0.54, -0.42, 0.14, 0.68, -0.18, COW.udder],
+      [0.05, 0.47, -0.27, 0.09, 0.54, -0.23, COW.udder], [-0.09, 0.47, -0.27, -0.05, 0.54, -0.23, COW.udder], [0.05, 0.47, -0.37, 0.09, 0.54, -0.33, COW.udder], [-0.09, 0.47, -0.37, -0.05, 0.54, -0.33, COW.udder]] },
+    { pivot: [0, 1.04, 0.4], tag: 'neck', boxes: [[-0.2, -0.22, -0.06, 0.2, 0.18, 0.36, COW.neck], [-0.045, -0.4, 0.06, 0.045, -0.22, 0.26, COW.dewlap]] },
+    { pivot: [0, 1.17, 0.68], tag: 'head', parent: 'neck', boxes: [[-0.2, -0.2, 0, 0.2, 0.2, 0.3, COW.skull], [-0.155, -0.2, 0.3, 0.155, -0.01, 0.44, COW.nose],
+      [-0.15, 0.17, 0.06, 0.15, 0.25, 0.33, COW.fringe], [-0.1, 0.07, 0.3, 0.1, 0.25, 0.345, COW.fringe],
+      [0.18, 0.1, 0.05, 0.33, 0.18, 0.13, COW.horn], [0.28, 0.18, 0.055, 0.345, 0.3, 0.125, COW.horn], [0.26, 0.3, 0.065, 0.31, 0.37, 0.115, COW.horn],
+      [-0.33, 0.1, 0.05, -0.18, 0.18, 0.13, COW.horn], [-0.345, 0.18, 0.055, -0.28, 0.3, 0.125, COW.horn], [-0.31, 0.3, 0.065, -0.26, 0.37, 0.115, COW.horn]] },
+    { pivot: [0.19, 1.21, 0.81], tag: 'earL', parent: 'head', boxes: [[0, -0.05, -0.03, 0.18, 0.05, 0.02, COW.ear]] },
+    { pivot: [-0.19, 1.21, 0.81], tag: 'earR', parent: 'head', boxes: [[-0.18, -0.05, -0.03, 0, 0.05, 0.02, COW.ear]] },
+    { pivot: [0, 0.97, 0.74], tag: 'jaw', parent: 'head', boxes: [[-0.135, -0.06, 0, 0.135, 0, 0.36, COW.jaw]] },
+    { pivot: [0, 1.17, -0.59], tag: 'tail', boxes: [[-0.03, -0.44, -0.05, 0.03, 0.01, 0.01, COW.tail]] },
+    { pivot: [0, 0.74, -0.61], tag: 'tailtip', parent: 'tail', boxes: [[-0.055, -0.24, -0.055, 0.055, 0.02, 0.055, COW.tuft]] },
+    ...farmLeg('FL', 0.23, 0.33, 0.72, 0.38, [-0.115, -0.12, 0.115, 0.08, 0.12], 0.085, [0.1, 0.09], COW), ...farmLeg('FR', -0.23, 0.33, 0.72, 0.38, [-0.115, -0.12, 0.115, 0.08, 0.12], 0.085, [0.1, 0.09], COW),
+    ...farmLeg('BL', 0.24, -0.43, 0.74, 0.38, [-0.13, -0.16, 0.13, 0.24, 0.16], 0.085, [0.1, 0.09], COW), ...farmLeg('BR', -0.24, -0.43, 0.74, 0.38, [-0.13, -0.16, 0.13, 0.24, 0.16], 0.085, [0.1, 0.09], COW),
+  ],
+};
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
@@ -1086,6 +1208,17 @@ function buildSkins() {
   const v2 = Object.fromEntries(PLAYER_V2_LIMBS.map((p) => [p.tag, limb(p)]));
   const v1 = Object.fromEntries(geo.player.map((p) => [p.tag, p]));
   geo.player_v2 = [v2.legL, v2.shinL, v2.legR, v2.shinR, v1.torso, v1.head, v2.armL, v2.foreL, v2.armR, v2.foreR];
+  // the farm animals' own models, painted last; each painter is told where on the animal the texel is
+  for (const [type, parts] of Object.entries(FARM_MODELS)) {
+    geo[type] = parts.map((p) => {
+      const g = geoNew();
+      for (const b of p.boxes) {
+        const at = (nx, ny, nz) => [p.pivot[0] + lerp(b[0], b[3], nx), p.pivot[1] + lerp(b[1], b[4], ny), p.pivot[2] + lerp(b[2], b[5], nz)];
+        boxGeoSkin(g, b, paintBox(b, (f, nx, ny, nz, px, py, W, H) => b[6](f, at(nx, ny, nz), px, py, W, H, [nx, ny, nz])));
+      }
+      return { geo: g, pivot: p.pivot, tag: p.tag, wool: p.wool, skin: p.skin, side: p.side, parent: p.parent };
+    });
+  }
   SKIN_USED = sy + rowH;
   ctx.putImageData(img, 0, 0);
   return (SKINS = { canvas: cv, geo, armor });

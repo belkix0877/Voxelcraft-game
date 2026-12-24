@@ -6,6 +6,7 @@ Tools for the old/new check of each creature. Pictures stay out of the repo.
   what each model costs. `ONLY=zombie,spider` picks models; `OUT` is the folder. The picture's scale comes from
   mobs.json, so an old and a new model line up.
 - `compare_sheets.py OLD NEW OUT model ...`: the two next to each other.
+- `farm_life.gd`: a farm animal's small moves (grazing, cud, ears, tail, sniff, shake, run, swim), 8 frames each.
 - `steps_heard.gd`: how many feet land a second in a pen, a village and a chase, and what the walk cycle does when paused.
 
 ## Before the quality pass (dcfe22b, the 1.1.0 candidate)
