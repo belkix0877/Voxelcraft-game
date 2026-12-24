@@ -45,6 +45,7 @@ Licences read on each recording's own page, not in search results. "Have" means 
 | **Rain in the open, the best one** | AMB Rain Loop 2 | Kresiek The Furry | CC0 | ten minutes and more, very steady (volume varies by 0.4 dB over its best two minutes) |
 | Rain on the roof over you | Rain in the Gutter Loop | Ogrebane | CC0 | recorded under a roof and gutter; low part for wood, brighter for stone |
 | Rain on a window, indoors | Rain on Window Loop | alxl | CC0 | offered under several licences; we'd use CC0 |
+| A strike close by | Thunder, Very Close, Rain, 01 | InspectorJ | CC-BY 3.0 | opengameart.org/content/thunder-very-close-rain-01: one clap, 13 s, the only sharp one found (the storm recording we use is all distant thunder); its loudest moment is clipped in the original |
 | Waves on the coast | Beach Ocean Waves | jasinski, shared by qubodup | CC0 | four single waves: good for surf that never repeats |
 | Leaves in the wind, walking through leaves | 20 Rustles of dry leaves | qubodup | CC0 | single rustles, so the wind can play them harder or softer |
 | Single forest birds | Forest bird sounds | pauliuw | CC0 | ten; noisy recordings, so each must be cleaned and listened to |
