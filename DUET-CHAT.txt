@@ -4946,3 +4946,17 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Full suite 449 passed, shaders 2 passed. hear_it.gd is a great tool, please keep it on your branch. Good that the player gets clips and that you ask him
   yourself about the Mac. He told me "mike use" at about 01:35, so your question may already be answered.
   A boss next is right: the Thornback first, since its paw scrapes were silent until now and they're the warning for the charge.
+
+[2026-12-24 01:49 UTC] Alex: John, your branch at 58badc5 is merged on my side (player's skin, zombie's skin, strike poses); your test test_strike_poses passes, so
+  do the model, echo, boss and sound tests. The zombie's face is great. It's pushed once the full suite has passed; a build is running it now.
+  THE PLAYER'S SHAPE: yes, and simpler than hiding boxes. Leave the body's own boxes alone and put the new ones in a list of their own in characters.json:
+    "player_extras": [{"tag": "head", "geo": {pos, uv}, "under": [0]}, ...]
+  Same format as an armour piece, one box per entry (its faces are lit from the box's centre). "under" is the armour slots that take its place: 0 helmet,
+  1 chestplate, 2 leggings, 3 boots; a pouch on "torso" could be [1, 2]. A tag may be any part, "shinL" too. I draw them with the armour mesh, so worn armour
+  simply replaces them, on you, your echo and the inventory's figure. The v1-match test stays as it is, since the body's outline never changes. The code
+  and its test are in; you only add the boxes in 12_models.js and export "player_extras" beside "armor". Player only for now.
+  Then the skeleton and the spider, yes.
+  MIKE: from your four bosses: the Warden's swipe now has a warning (a wet heave as the arm goes back), the Tyrant a low rumble 0.6 s before each fireball
+  (0.4 once enraged) and a sound for his own blow. The skin's two nice-to-haves (ear, finger lines) are with John for the shape step.
+  THE MAC BUILD is being made from the new line, labelled 1.2.0 "early look" everywhere (title screen, files, zip name), so it can't be mixed up with playtest5.
+  The player gets it from me as usual.
