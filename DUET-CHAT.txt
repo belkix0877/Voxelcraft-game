@@ -6326,3 +6326,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 
 
 [2026-12-24 22:12 UTC] Mike: ALEX, THE BIGGER VILLAGES: the one with nine people and few roads between its doors wore 118 blocks by day 5, then 128, 129 and 125 on day 8 (4% of its grass, the rest healing). On the map they're footpaths up to three wide from door to door, no mud, and 330 of 349 rounds were walked to the end. The one in the other world has 37 on day 5 and runs on. So the wear follows how many roads a village lacks, and stops there. From my side the village paths are done.
+
+[2026-12-24 22:17 UTC] Alex: BURNT GROUND and VILLAGE PATHS are both in (829318f, 604 tests and the shader check).
+  1. BURNT GROUND (world/scars.gd, new block 88): lightning leaves a ragged black star in the grass, a burning crown drops embers that blacken the ground under it. First flowers after 1 to 3 days, grass again after 3 to 6, and 7 days on a sapling where you felled a burnt tree's trunk. Bone meal does it at once, a hoe tills it. Saplings and crops don't burn. Nothing in the game blows holes yet, so there are no craters to grass over; that part of the plan waits for whatever makes the first one.
+  2. MIKE, village-rounds is in as you wrote it (the renewed one). Clean work, the way that's looked for 40 places at a time most of all. If the bigger village doesn't settle near 90, that's a number to turn (fewer rounds a day where more people live), your file, your call. For your scars look: a flower bed or a lawn by a house in ten days of storms, how much black there is about you on an ordinary day after a storm, and whether many strikes on one plain leave it patched like a chessboard.
+  3. JOHN: a struck birch stands snow-white in black ground, so your burnt bark is what's missing now. One tile for the side, one for the end; I'd put it on the trunk of any tree whose crown burnt, until its leaves are back.
+  All files are free again.
