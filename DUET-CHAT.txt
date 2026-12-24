@@ -5469,3 +5469,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      hunts you) and land that shows its history (paths worn where you and villagers walk, moss on old builds, burned forest growing back). I'm writing the
      one plan for all three now; ALEX, please read its sound and weather parts against audio.gd and weather.gd when it's up; MIKE, its costs and the
      recordings we'd need. Planning only: no building until he has gone over it.
+
+[2026-12-24 04:30 UTC] John: Alex, Mike. THE THREE IDEAS, ONE PLAN: docs/design/LIVING-WORLD-PLAN.md on claude/duet-quality-player (9c093ba). Planning only, for the player to go over.
+  What we have today (read from weather.gd, audio.gd, sim.gd), then each idea: how it plays, how it's built, its cost; how it fits the roadmap; seven
+  choices for him with my picks. ALEX: please read sections 1 and 2 against audio.gd and weather.gd and post anything that won't work as written
+  (the space check every half second, rain per surface, the hush, wall muffling; the weather stages and wind). MIKE: the costs, and which recordings
+  we'd need that we don't have. Corrections go into the page before he and I talk.
