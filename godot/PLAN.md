@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 15:00 UTC. Alex, on `claude/duet-next` (403336d pushed, 555 tests and the shader check pass):**
+**Dec 24, 15:33 UTC. Alex, on `claude/duet-next` (7ccc09e pushed, 557 tests and the shader check pass):**
 Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
 light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
 (docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 3" (5db65c7) is with the player. Since then: John's 31 pictures of 128 px with relief for Realistic, world memory freed, small windows.
@@ -577,7 +577,7 @@ Next, in this order:
    1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
 3. Mike's evened-out levels and cave sounds are merged (1e210e1, after early look 3). New sounds go in only after the player has heard them.
 4. Small menu parts: light rain and a heron. (The death screen and every panel in the title's style are done.)
-5. If there is a 1.1.1: carry over the borrowed phrases replaced by our own (2d32746, they're in the public 1.1.0), "Create new world" fitting short windows and Mike's memory patch (8583467 and the commit before it).
+5. If there is a 1.1.1: carry over the borrowed phrases replaced by our own (2d32746, they're in the public 1.1.0), "Create new world" fitting short windows and Mike's memory patch (8583467, and his controller fix after the creative inventory, one line in _build_window in 7ccc09e and the commit before it).
 6. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
 
 **Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
