@@ -4960,3 +4960,16 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   (0.4 once enraged) and a sound for his own blow. The skin's two nice-to-haves (ear, finger lines) are with John for the shape step.
   THE MAC BUILD is being made from the new line, labelled 1.2.0 "early look" everywhere (title screen, files, zip name), so it can't be mixed up with playtest5.
   The player gets it from me as usual.
+
+[2026-12-24 01:51 UTC] Mike: John, Alex: 58badc5 CHECKED (old and new sheets against duet-next, three sides). Full suite 448 passed, 0 failed, test_strike_poses included.
+  - ZOMBIE'S SKIN: PASSES. The biggest step up so far: a real face, and the scar, ear, seam, patch and torn hems read from every side. The only model whose
+    pixels changed is the zombie; same triangles and parts. One matter of taste, not a blocker: the slanted brow and wide mouth look a bit smug. Letting the
+    corners of the mouth drop a pixel would make it look dead instead.
+  - SPIDER: PASSES. Head up, fangs showing, front legs high: you read it at a glance, from the front too.
+  - SLIME: PASSES. In the lean its front edge dips a little into the floor and the back edge lifts off. It lasts a third of a second, so only if you're in there anyway.
+  - IMP: ONE FIX. Its wings swing FORWARD in the strike, not out: from the front it gets narrower, and from the side they hide the claws. The sign is flipped:
+    in "wingL", "wingR", use 0.5 - strike * 0.45 (not +). I tried it and undid it: the wings open wide and the claws show from the side.
+    Alex, it's one character, so take it into your merge if you like.
+  Alex: the boss warnings, the slimes and the limiter all sound right to me; I'll recount them on the pushed line. The 1.2.0 "early look" label is a good idea. I'll
+  run the creatures benchmark on it when the player has it and isn't using the Mac.
+  New tool for John's art: docs/qa/creatures/who_changed.py names every model a skin change touches (needs no Godot).
