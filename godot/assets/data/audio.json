@@ -101,6 +101,16 @@
    1,
    0.7
   ],
+  "sheep_graze": [
+   "step_grass",
+   1.6,
+   0.8
+  ],
+  "sheep_chew": [
+   "eat",
+   0.95,
+   0.22
+  ],
   "sheep": [
    "sheep",
    1,
@@ -185,6 +195,16 @@
    "cloth",
    1.3,
    0.5
+  ],
+  "pig_graze": [
+   "step_gravel",
+   0.8,
+   0.7
+  ],
+  "pig_chew": [
+   "eat",
+   0.6,
+   0.3
   ],
   "pig": [
    "pig",

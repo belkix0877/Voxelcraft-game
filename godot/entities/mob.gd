@@ -542,10 +542,13 @@ func footfall() -> void:
 		_feet += 1
 		manager.step_sound(self, 1.0, _feet)
 
-## grass under its hooves (the model asks before it puts its head down to graze)
+## something to eat under its hooves (the model asks before it puts its head down): grass, and for a pig any soil to root in
+const ROOT_IN := [Blocks.GRASS, Blocks.DIRT, Blocks.SNOW_GRASS, Blocks.SAND]
 func can_graze() -> bool:
-	return manager != null and manager.world != null and body.on_ground and not body.in_liquid \
-		and manager.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z)) == Blocks.GRASS
+	if manager == null or manager.world == null or not body.on_ground or body.in_liquid:
+		return false
+	var under: int = manager.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z))
+	return under == Blocks.GRASS or (type == "pig" and under in ROOT_IN)
 
 ## it tears off a mouthful of grass (the model calls this as its head jerks), and shakes the water off
 func graze_bite() -> void:

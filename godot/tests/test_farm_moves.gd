@@ -88,7 +88,7 @@ func test_grazing_reaches_the_grass_and_bites() -> String:
 		for n in 240:
 			b.animate(m, DT)
 			var j := _pose(b, "jaw")
-			low = minf(low, (j * Vector3(0, 0, 0.36)).y)
+			low = minf(low, (j * Vector3(0, 0, MobModel.FarmMoves.KINDS[kind].muzzle)).y)
 		var bites := m.bites
 		b.free()
 		if low > 0.22 or low < -0.12: return "%s: the muzzle gets to %.2f above the ground" % [kind, low]

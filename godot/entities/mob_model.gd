@@ -446,7 +446,7 @@ func animate(m, dt: float) -> void:
 		t_look = (randf() - 0.5) * 1.3
 		t_look_p = (randf() - 0.5) * 0.5
 	var walking_now := float(m.hspeed) > 0.3
-	if kind == "sheep" or kind == "cow":
+	if kind == "sheep" or kind == "cow" or _farm != null:
 		graze_t -= dt
 		if graze_t <= 0.0:
 			graze_t = 6.0 + randf() * 10.0

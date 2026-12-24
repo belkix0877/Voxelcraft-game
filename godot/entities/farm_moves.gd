@@ -8,10 +8,14 @@ extends RefCounted
 ## fold of the legs in death. Everything eases, and nothing here changes what the animal does.
 
 ## each animal's numbers, in blocks and radians: hip and knee heights and the z of the front and hind legs (as in
-## 12_models.js), how far down and forward the neck goes to graze, how it chews
+## 12_models.js), how far down and forward the neck goes to graze, how it chews, how long its jaw is; "root": it roots
 const KINDS := {
 	"cow": {"hip": 0.72, "knee": 0.38, "front": 0.33, "hind": -0.43, "mid": 0.92,
-		"neck": 1.22, "head": -0.24, "down": 0.1, "reach": 0.02, "stretch": 0.1, "spread": 0.42, "chew": 6.2, "ear": 0.22, "swish": 0.2},
+		"neck": 1.22, "head": -0.24, "down": 0.1, "reach": 0.02, "stretch": 0.1, "spread": 0.42, "chew": 6.2, "ear": 0.22, "swish": 0.2, "muzzle": 0.36},
+	"sheep": {"hip": 0.58, "knee": 0.32, "front": 0.28, "hind": -0.36, "mid": 0.8,
+		"neck": 1.3, "head": -0.25, "down": 0.12, "reach": 0.04, "stretch": 0.08, "spread": 0.36, "chew": 9.0, "ear": 0.3, "swish": 0.1, "muzzle": 0.3},
+	"pig": {"hip": 0.42, "knee": 0.22, "front": 0.27, "hind": -0.34, "mid": 0.6,
+		"neck": 0.62, "head": 0.18, "down": 0.05, "reach": 0.02, "stretch": 0.02, "spread": 0.2, "chew": 7.5, "ear": 0.12, "swish": 0.35, "muzzle": 0.29, "root": 1.0},
 }
 
 ## the parts it moves; `turn` and `shift` (in the model's space) are kept in this order
@@ -230,6 +234,9 @@ func update(mm, m, dt: float) -> void:
 	var quiet := 1.0 - g
 	_chew_t += dt * float(K.chew) * (1.25 if g > 0.5 else 1.0)
 	var tear := pow(maxf(0.0, sin(_chew_t * 0.5)), 6.0) * g                 # every other chew it tears a mouthful off
+	# a pig roots instead: it shoves its snout along the ground and scoops up, turning the soil
+	var root := float(K.get("root", 0.0)) * g
+	var shove := (0.5 + 0.5 * sin(_chew_t * 0.5)) * root
 	var bite := floori(_chew_t / (TAU * 2.0) + 0.75)
 	if bite > _bite and g > 0.85 and m.has_method("graze_bite"):
 		m.graze_bite()
@@ -240,15 +247,15 @@ func update(mm, m, dt: float) -> void:
 	_chews = chews
 	var nod := sin(ph * 2.0 + 0.6) * 0.16 * _stride
 	var snf := sin(_sniff * PI) * quiet
-	var np := look_p * 0.35 * quiet + nod + g * float(K.neck) + snf * 0.3 - tear * 0.1 - _flinch * 0.45 - _swim * 0.35 + dead * 0.25
-	var hp := look_p * 0.65 * quiet - nod * 0.7 + g * float(K.head) + snf * (0.12 + sin(t * 21.0) * 0.05) + tear * 0.12 - _flinch * 0.25 + _swim * 0.1
+	var np := look_p * 0.35 * quiet + nod + g * float(K.neck) + snf * 0.3 - tear * 0.1 - _flinch * 0.45 - _swim * 0.35 + dead * 0.25 - shove * 0.08
+	var hp := look_p * 0.65 * quiet - nod * 0.7 + g * float(K.head) + snf * (0.12 + sin(t * 21.0) * 0.05) + tear * 0.12 - _flinch * 0.25 + _swim * 0.1 - shove * 0.24
 	var qn := qb * _y(look * 0.4 * quiet) * _x(np)
 	turn[NECK] = qn
 	var ns := up + qb * (_neck_at - c) - _neck_at + Vector3(0, -float(K.down) * g, float(K.reach) * g)
 	shift[NECK] = ns
 	turn[HEAD] = _y(look * 0.6 * quiet + sin(t * 0.9) * 0.25 * g) * _x(hp) * _z(sh * -0.3 + sin(t * 0.63) * 0.03)
 	# a shift that isn't the neck's own: the head slides out along the neck as it stretches to the grass or sniffs
-	var hs := ns + Vector3(0, 0, float(K.stretch) * g + snf * 0.05)
+	var hs := ns + Vector3(0, 0, float(K.stretch) * g + snf * 0.05 + shove * 0.07)
 	shift[HEAD] = hs
 	# the jaw drops and slides round in a circle: chewing isn't up and down
 	var chew := maxf(_cud, g * 0.9)
