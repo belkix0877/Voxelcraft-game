@@ -3614,5 +3614,46 @@
   "climb": false,
   "falls": false,
   "axis": false
+ },
+ {
+  "id": 87,
+  "name": "Ivy",
+  "tex": [
+   121,
+   121,
+   121,
+   121
+  ],
+  "model": "ivy",
+  "hard": 0.1,
+  "tool": "shovel",
+  "tier": 0,
+  "drop": 0,
+  "solid": false,
+  "opaque": false,
+  "layer": 1,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   0.125
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": "all",
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "grass",
+  "support": "wall",
+  "replace": true,
+  "facing": false,
+  "hidden": true,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
  }
 ]

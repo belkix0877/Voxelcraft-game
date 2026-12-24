@@ -784,7 +784,39 @@ static func _ice_like(nb: int) -> bool:
 static func _caps(id: int, above: int) -> bool:
 	return above == id or _ice_like(above)
 
+static var IVY_STIR := PackedFloat32Array([0.12, 0.12, 0.12, 0.12])
+
+## ivy on a wall: one sheet of leaves close to it and a second, shifted, a little in front, so it has some depth
+func _ivy(id: int, x: int, y: int, z: int) -> void:
+	var m := center.meta[x + z * CS + y * AREA] & 3
+	var f := Blocks.FACING_FACE[m]
+	var up := at(x, y + 1, z) == id
+	_corners(f, x, y, z, false)
+	for sheet in 2:
+		if sheet == 1 and not up: continue                  # (where it is still climbing it lies flat)
+		var r := _tile_uv(Blocks.IVY_TILE + (0 if up else 1))
+		var out := 0.03 if sheet == 0 else 0.13
+		var p := []
+		var uv := []
+		for k in 4:
+			var c: Array = corner(f, k)
+			var at_x: float = c[0]
+			var at_z: float = c[2]
+			match f:
+				0: at_x = out
+				1: at_x = 1.0 - out
+				4: at_z = out
+				5: at_z = 1.0 - out
+			p.append(Vector3(x + at_x, y + c[1], z + at_z))
+			var u := _face_uv(f, c, r)
+			if sheet == 1: u.x = 2.0 * r.position.x + r.size.x - u.x      # the second one is the first in a mirror
+			uv.append(u)
+		_quad(layers[Blocks.layer[id]], p, uv, N[f], _tint(id, f, x, z), IVY_STIR if sheet == 1 else STILL, false)
+
 func _box(id: int, x: int, y: int, z: int) -> void:
+	if Blocks.shape[id] == Blocks.S_IVY:
+		_ivy(id, x, y, z)
+		return
 	var portal := Blocks.shape[id] == Blocks.S_PORTAL
 	var l: Layer = layers[3 if portal else Blocks.layer[id]]
 	var m := center.meta[x + z * CS + y * AREA]

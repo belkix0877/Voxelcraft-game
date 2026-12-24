@@ -24,6 +24,7 @@ COLS, CELL, GUT, ART = 16, 64, 16, 32       # atlas.png
 # ragged sprigs that stick out of the crowns of trees (chunk_mesher.gd _tuft), cut from the leaves' own tile: tile -> the free
 # cell they go in, which they fill whole. Keep in step with Blocks.TUFTS
 TUFTS = {9: 117, 35: 118, 40: 119, 96: 120}
+IVY = {121: 'full', 122: 'tip'}                   # what climbs old walls (world/overgrowth.gd), painted here from nothing
 SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
 
 
@@ -55,6 +56,70 @@ def tuft(leaf, seed):
     rr = np.hypot(yy - c, xx - c) / c
     t[..., :3] *= (0.74 + 0.34 * np.clip(rr, 0, 1))[..., None]
     return np.clip(t, 0, 255).astype(np.uint8)
+
+
+def ivy(kind, seed):
+    """five-pointed leaves on climbing stems. full: a wall of it, meeting itself on every side; tip: where it is still
+    climbing, a few runners that thin out upwards. The biome's own green is laid over it, as over the oaks' leaves"""
+    n = ART * 2
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n, 4), float)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float)
+    lanes = [(9, 0.9), (24, 1.9), (39, 3.1), (54, 4.4)]
+    tops = [10, 26, 4, 34]
+
+    def lane_x(k, y):
+        x, ph = lanes[k]
+        return x + 3.2 * np.sin(2 * np.pi * y / n + ph) + 1.6 * np.sin(4 * np.pi * y / n + ph * 2)
+
+    for k in range(4):                                   # the stems
+        top = 0 if kind == 'full' else tops[k]
+        for y in range(top, n):
+            x = int(round(lane_x(k, y))) % n
+            out[y, x] = (92, 84, 52, 255)
+            out[y, (x + 1) % n] = (70, 62, 38, 255)
+    leaves = []
+    for i in range(108 if kind == 'full' else 130):
+        k = int(rng.integers(4))
+        y = rng.random() * n
+        spread = 7.5 if kind == 'full' else 5.0
+        if kind == 'tip':
+            t = (y - tops[k]) / (n - tops[k])
+            if t < 0 or rng.random() > 0.25 + 0.75 * t:
+                continue
+            spread *= 0.45 + 0.75 * t
+        leaves.append((rng.random(), lane_x(k, y) + rng.normal() * spread * 0.62, y, rng.normal() * 0.7, rng.uniform(3.4, 5.6)))
+    for depth, cx, cy, turn, size in sorted(leaves):     # the lower ones first, and darker
+        for ox in (-n, 0, n):
+            for oy in ((-n, 0, n) if kind == 'full' else (0,)):
+                dx, dy = xx - cx - ox, yy - cy - oy
+                r = np.hypot(dx, dy)
+                if r.min() > size * 1.3:
+                    continue
+                a = np.arctan2(dx, dy) - turn            # 0 = its tip, hanging down
+                lobe = 0.62 + 0.38 * np.abs(np.cos(a * 2.5)) ** 0.8
+                lobe *= np.where(np.abs(a) < 0.6, 1.12, 1.0)
+                inside = r < size * lobe
+                shadow = np.hypot(dx - 0.6, dy - 1.4) < size * lobe * 1.02
+                keep = shadow & ~inside & (out[..., 3] > 0)
+                out[keep, :3] *= 0.80
+                lum = 0.62 + 0.40 * depth
+                lum = lum * (1.0 + 0.16 * (-dx - dy) / size)        # the light comes from the upper left
+                vein = np.abs(np.sin(a * 2.5)) < 0.20
+                lum = np.where(vein & (r > size * 0.15), lum * 1.18, lum)
+                lum = np.where(r > size * lobe - 0.9, lum * 0.82, lum)
+                warm = rng.random() * 0.12
+                for c, v in enumerate((78 + 60 * warm, 124, 52)):
+                    out[..., c] = np.where(inside, v * lum, out[..., c])
+                out[..., 3] = np.where(inside, 255, out[..., 3])
+    t = np.clip(out, 0, 255).astype(np.uint8)
+    g = GUT * 2
+    pad = np.pad(t, ((0, 0), (g, g), (0, 0)), 'wrap')
+    if kind == 'full':
+        return np.pad(pad, ((g, g), (0, 0), (0, 0)), 'wrap')
+    pad = np.pad(pad, ((g, g), (0, 0), (0, 0)), 'edge')
+    pad[:g] = 0
+    return pad
 
 
 def leafy(cell):
@@ -94,6 +159,10 @@ def main():
         g = GUT * 2
         out[at(leaf)] = leafy(out[at(leaf)])
         out[at(cell)] = leafy(tuft(out[at(leaf)][g:-g, g:-g], leaf))
+    for cell, kind in IVY.items():
+        assert not old[(cell // COLS) * CELL:(cell // COLS + 1) * CELL, (cell % COLS) * CELL:(cell % COLS + 1) * CELL, 3].any(), 'cell %d is taken' % cell
+        y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
+        out[y:y + CELL * 2, x:x + CELL * 2] = leafy(ivy(kind, cell))
     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))

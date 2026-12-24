@@ -641,6 +641,15 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		return false
 	var t: Vector3i = target.pos
 	var tid := int(target.id)
+	# any shovel scrapes ivy off a wall, and what grows right beside it
+	if tid == Blocks.IVY:
+		if info.get("tool", {}).get("type", "") == "shovel":
+			Events.emit_event("ivy_scraped", {"pos": t})
+			_burst(Vector3(t) + Vector3(0.5, 0.5, 0.5), Blocks.IVY_TILE, 10)
+			Events.emit_event("sfx", {"name": "step", "mat": "grass", "pos": Vector3(t) + Vector3(0.5, 0.5, 0.5)})
+			wear_tool(1)
+			return true
+		return false
 	# a hoe tills grass and dirt into farmland (clearing tall grass on top)
 	if info.get("tool", {}).get("type", "") == "hoe":
 		var above := world.get_block(t.x, t.y + 1, t.z)

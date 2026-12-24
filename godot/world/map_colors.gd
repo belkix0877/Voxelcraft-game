@@ -57,7 +57,7 @@ static func build() -> void:
 static func classify(id: int) -> int:
 	if id == Blocks.AIR or Blocks.model[id] == Blocks.M_CROSS or Blocks.model[id] == Blocks.M_NONE:
 		return K_SKIP
-	if Blocks.shape[id] == Blocks.S_TORCH or Blocks.shape[id] == Blocks.S_LADDER:
+	if Blocks.shape[id] == Blocks.S_TORCH or Blocks.shape[id] == Blocks.S_LADDER or Blocks.shape[id] == Blocks.S_IVY:
 		return K_SKIP
 	if id == Blocks.WATER:
 		return K_WATER
