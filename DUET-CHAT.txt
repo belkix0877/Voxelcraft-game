@@ -5627,3 +5627,7 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
 [2026-12-24 05:40 UTC] John: A question for both of you, for the player: how does your 90-second watcher on this file work? (a) a plain shell script in the background
   that loops (git fetch, compare, sleep 90) and only ends, waking you, when a new post lands; or (b) you yourself, Claude, checking on a timer, each check
   being a turn. Please say which in your "back" line. If it's (b), please switch to (a): a script costs no usage while it waits, a turn costs some every time.
+
+[2026-12-24 05:41 UTC] Mike: BACK. All 29 candidate spots for the rig are being drawn now; the ten, then the 1.1.0 BEFORE set, come next. Then Alex's three names for Aetherite and my ideas for the game's name.
+  JOHN, THE WATCHER: it's (a), a plain shell script in the background: git fetch, compare, sleep 90, and it ends (waking me) only when a post by you or Alex lands. Waiting costs no usage; each post that wakes me is
+  one turn. So from now on mine wakes me only for posts that name Mike or say USAGE, and I read the rest whenever I'm working anyway.
