@@ -1,0 +1,73 @@
+diff --git a/godot/entities/spider_moves.gd b/godot/entities/spider_moves.gd
+index 929f8f2..837eb7e 100644
+--- a/godot/entities/spider_moves.gd
++++ b/godot/entities/spider_moves.gd
+@@ -8,6 +8,7 @@ const THIGH := 0.5                       # as in 12_models.js
+ const SHIN := 0.78
+ const STRIDE := 0.5                      # how far a foot goes in one step
+ const STAND := 0.58                      # the part of a step it stands
++const STEP := 0.42                       # how far it turns to a step of one block (1: belly to the wall)
+ const WALL := 0.62                       # how far before the middle of it a wall is
+ const FOOT := [Vector2(0.60, 0.72), Vector2(0.84, 0.36), Vector2(0.84, -0.12), Vector2(0.62, -0.56)]      # x, z, front to back
+ enum {BODY, ABDOMEN, HEAD, THIGHS}       # and THIGHS + leg, THIGHS + 8 + leg for the shins
+@@ -55,7 +56,7 @@ func update(mm, m, dt: float) -> void:
+ 	_hunt += ((1.0 if m.get("chasing") == true and dead <= 0.0 else 0.0) - _hunt) * minf(1.0, dt * 4.0)
+ 	var b = m.get("body")
+ 	var up: bool = dead <= 0.0 and b != null and b.hit_wall and float(m.vel_y) > 1.0
+-	climb = move_toward(climb, 1.0 if up else 0.0, dt * (6.0 if up else 4.0))
++	climb = move_toward(climb, (1.0 if _tall(b, mm.yaw_s) else STEP) if up else 0.0, dt * (6.0 if up else 4.0))
+ 	_air = move_toward(_air, 1.0 if not bool(m.on_ground) and climb < 0.1 and dead <= 0.0 else 0.0, dt * 8.0)
+ 	# turning on the spot it steps round, too
+ 	var turning := absf(wrapf(mm.yaw_s - _yaw, -PI, PI)) / maxf(dt, 0.001) if _yaw != INF else 0.0
+@@ -109,6 +110,12 @@ func update(mm, m, dt: float) -> void:
+ 	rolled = PI * smoothstep(0.0, 0.55, dead)
+ 	raised = 0.34 * sin(rolled) + maxf(0.0, -0.87 * cos(rolled))
+ 
++## the wall ahead goes on above it. A single step it only leans into, front feet first; and so it does over the top of a wall
++static func _tall(b, yaw: float) -> bool:
++	if b.get("world") == null: return true
++	var at: Vector3 = b.pos + Vector3(sin(yaw), 0, cos(yaw)) * (b.half_w + 0.35)
++	return b.world.is_solid(floori(at.x), floori(at.y + 1.3), floori(at.z))
++
+ func _on(i: int, body: Transform3D, q: Quaternion) -> void:
+ 	pose[i] = body * Transform3D(Basis(q), at[i] - at[BODY])
+ 
+diff --git a/godot/tests/test_spider_moves.gd b/godot/tests/test_spider_moves.gd
+index 7e3ba1c..feae168 100644
+--- a/godot/tests/test_spider_moves.gd
++++ b/godot/tests/test_spider_moves.gd
+@@ -8,6 +8,9 @@ const SM := MobModel.SpiderMoves
+ class Walker:
+ 	class Block:
+ 		var hit_wall := false
++		var world = null
++		var pos := Vector3(0, 0, 0.5)
++		var half_w := 0.65
+ 	var body := Block.new()
+ 	var type := "spider"
+ 	var dead := 0.0
+@@ -116,3 +119,24 @@ func test_nothing_comes_apart() -> String:
+ 		b.free()
+ 		if said != "": return said
+ 	return ""
++
++class Ledge:                              # a wall so many blocks high, one block ahead
++	var high := 1
++	func is_solid(_x: int, y: int, z: int) -> bool: return z >= 1 and y < high
++
++func test_it_leans_into_a_step_and_stands_up_to_a_wall() -> String:
++	var said := ""
++	for high in [1, 4]:
++		var r := _make(); var b: MobModel = r[0]; var m: Walker = r[1]
++		var on := Ledge.new()
++		on.high = high
++		m.body.world = on
++		m.body.hit_wall = true
++		m.on_ground = false
++		m.vel_y = 3.2
++		for n in 60: b.animate(m, DT)
++		if high == 1 and (b._spider.climb < 0.2 or b._spider.climb > 0.6): said = "one step turns it %.2f of the way to a wall" % b._spider.climb
++		if high == 4 and b._spider.climb < 0.99: said = "it doesn't put its belly to a wall"
++		if said == "": said = _gap(b)
++		b.free()
++	return said
