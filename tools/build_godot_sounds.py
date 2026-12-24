@@ -49,7 +49,7 @@ PACKS = {
     "wind1": ("wind1", "Luke.RUSTLTD", "CC0"),
     "rain-loopable": ("Rain (loopable)", "Ylmir", "CC0"),
     "amb-rain-loop-2": ("AMB Rain Loop 2", "Kresiek The Furry", "CC0"),
-    "rain-in-the-gutter-loop": ("Rain in the Gutter Loop", "Ogrebane", "CC0"),
+    "rain-gutter-loop": ("Rain in the Gutter Loop", "Ogrebane", "CC0"),
     "rain-on-window-loop": ("Rain on Window Loop", "alxl", "CC0"),
     "dripping-water-loop": ("Dripping water loop", "qubodup", "CC0"),
     "swamp-environment-audio": ("Swamp Environment Audio", "LokiF", "CC0"),
@@ -68,7 +68,8 @@ PACKS = {
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it
 # replaces, and sources: (pack, file glob inside the pack, how): how = "whole" | "split" (cut at silences) |
 # (start_s, dur_s). Options: n (takes wanted), dur (min, max seconds per take), hp (high-pass Hz), lp (low-pass Hz),
-# rate (playback-rate variants, for more takes from few recordings), loop_len (seconds, loops).
+# rate (playback-rate variants, for more takes from few recordings), loop_len (seconds, loops), press (rounds off the
+# highest peaks), win and pre (seconds kept of a "peaks" event, and how much of that comes before its loudest moment).
 RECIPES = [
     # ── creatures ──
     {"out": "pig", "ref": -13.3, "src": [("pig-sfx-pack", "pig_idle*.mp3", "split")], "dur": (0.15, 1.0), "n": 5, "hp": 90},
@@ -125,24 +126,25 @@ RECIPES = [
     {"out": "ollie", "ref": -16.7, "src": [("80-cc0-rpg-sfx", "wood_0*.ogg", "split")], "dur": (0.05, 0.5), "n": 4, "rate": [1.1], "hp": 120},
     # ── nature ──
     {"out": "thunder", "ref": -20.0, "src": [("thunder-lightning-ambience-field-recording", "*.mp3", "peaks")], "n": 5, "hp": 25},
-    # the same storm from miles off: only the low roll of it gets this far
-    {"out": "thunder_far", "ref": -20.0, "src": [("thunder-lightning-ambience-field-recording", "*.mp3", "peaks")], "n": 4, "hp": 25, "lp": 260, "rate": [0.8]},
+    # the same storm from miles off: only the low roll of it gets this far. (The recording is all distant thunder, so the
+    # near and the far sound much alike in tone: these are longer, and swell before they roll)
+    {"out": "thunder_far", "ref": -20.0, "src": [("thunder-lightning-ambience-field-recording", "*.mp3", "peaks")], "n": 4, "hp": 25, "lp": 260, "rate": [0.8], "win": 9.0, "pre": 1.4},
     {"out": "bird", "ref": -12.0, "src": [("ambient-bird-sounds", "*.ogg", "split"), ("bird-chirping-sounds", "*.wav", "split")], "dur": (0.3, 2.6), "n": 8, "hp": 900},
     {"out": "cricket", "ref": -13.6, "src": [("crickets-ambient-noise-loopable", "*.mp3", (0.0, 11.4))], "chop": 1.6, "n": 5, "hp": 1500},
     {"out": "drip", "ref": -11.6, "src": [("dripping-water-loop", "*.flac", "split")], "dur": (0.04, 0.6), "n": 6, "hp": 200},
     # ── ambience loops (amb_<name>.ogg) ──
     # the rain falls in layers, and world/soundscape.gd says how much of each: the open air (two stretches of one very
     # steady recording; 71 and 43 seconds only line up again after 50 minutes, so a long storm never repeats), what it
-    # hits outside (leaves, bare stone, water) and the roof over you (a wooden one drums low, a stone one hisses)
-    {"out": "rain", "kind": "loop", "ref": -14.3, "src": [("amb-rain-loop-2", "*", (452.0, 73.0))], "loop_len": 71.0, "hp": 60},
-    {"out": "rain_b", "kind": "loop", "ref": -14.3, "src": [("amb-rain-loop-2", "*", (526.0, 45.0))], "loop_len": 43.0, "hp": 60},
-    {"out": "rain_leaves", "kind": "loop", "ref": -14.3, "src": [("rain-on-window-loop", "*", (0.0, 10.0)), ("rain-in-the-gutter-loop", "*", (0.0, 60.0))],
-        "loop_len": 37.0, "layer": True, "seamless": True, "hp": 900, "lp": 6000},
-    {"out": "rain_stone", "kind": "loop", "ref": -14.3, "src": [("amb-rain-loop-2", "*", (480.0, 33.0))], "loop_len": 31.0, "hp": 2200},
-    {"out": "rain_water", "kind": "loop", "ref": -14.3, "src": [("rain-loopable", "*/2.ogg", (0.0, 26.0)), ("rain-on-window-loop", "*", (0.0, 10.0))],
+    # hits outside (leaves, bare stone, water) and the roof over you (a wooden one drums low, a stone one hisses).
+    # Their levels are set by ear-weighted loudness, all near -18.5 LUFS, so the mix alone decides how loud each is
+    {"out": "rain", "kind": "loop", "ref": -20.1, "src": [("amb-rain-loop-2", "*.flac", (452.0, 73.0))], "loop_len": 71.0, "hp": 60, "press": 1.2},
+    {"out": "rain_b", "kind": "loop", "ref": -20.1, "src": [("amb-rain-loop-2", "*.flac", (526.0, 45.0))], "loop_len": 43.0, "hp": 60, "press": 1.2},
+    {"out": "rain_leaves", "kind": "loop", "ref": -19.9, "src": [("rain-gutter-loop", "*.mp3", (0.0, 60.0))], "loop_len": 37.0, "hp": 1200, "lp": 7000, "press": 2},
+    {"out": "rain_stone", "kind": "loop", "ref": -21.5, "src": [("amb-rain-loop-2", "*.flac", (480.0, 33.0))], "loop_len": 31.0, "hp": 2200, "press": 1.5},
+    {"out": "rain_water", "kind": "loop", "ref": -21.3, "src": [("rain-loopable", "*/2.ogg", (0.0, 26.0)), ("rain-on-window-loop", "*.wav", (0.0, 10.0))],
         "loop_len": 29.0, "layer": True, "seamless": True, "hp": 1800},
-    {"out": "rain_roof_wood", "kind": "loop", "ref": -14.3, "src": [("rain-in-the-gutter-loop", "*", (0.0, 61.0))], "loop_len": 53.0, "hp": 60, "lp": 1400},
-    {"out": "rain_roof_stone", "kind": "loop", "ref": -14.3, "src": [("rain-in-the-gutter-loop", "*", (0.0, 61.0))], "loop_len": 47.0, "hp": 500, "lp": 6500},
+    {"out": "rain_roof_wood", "kind": "loop", "ref": -18.2, "src": [("rain-gutter-loop", "*.mp3", (0.0, 61.0))], "loop_len": 53.0, "hp": 60, "lp": 1400, "press": 2},
+    {"out": "rain_roof_stone", "kind": "loop", "ref": -19.5, "src": [("rain-gutter-loop", "*.mp3", (0.0, 61.0))], "loop_len": 47.0, "hp": 500, "lp": 6500, "press": 2},
     {"out": "wind", "kind": "loop", "ref": -15.8, "src": [("wind1", "wind1.wav", (5.0, 34.0))], "loop_len": 30.0, "hp": 30},
     {"out": "cave", "kind": "loop", "ref": -15.2, "src": [("dripping-water-loop", "*.flac", (0.0, 20.0))], "loop_len": 18.0},
     {"out": "lava", "kind": "loop", "ref": -15.3, "src": [("swamp-environment-audio", "*/bubbling_2.ogg", (2.0, 10.6)),
@@ -344,7 +346,7 @@ def candidates(cache, r, rng):
                 elif how == "split":
                     parts = [trim(p) for p in split(x)]
                 elif how == "peaks":
-                    parts = peaks(x, r["n"])
+                    parts = peaks(x, r["n"], r.get("win", 5.0), r.get("pre", 0.35))
                 elif how == "rattle":
                     clicks = [trim(load(c)) for c in files_of(cache, pack, pattern)]
                     parts = [rattle(clicks, rng) for _ in range(r["n"])]
@@ -429,7 +431,7 @@ def main():
             used.setdefault(pack, set()).add(r["out"])
         if r.get("kind") == "loop":
             x = make_loop(cands, r["loop_len"], r.get("layer", False), r.get("seamless", False))
-            x = level(x, r["ref"], -1.0)
+            x = level(press(x, r.get("press", 0)), r["ref"], -1.0)
             path = os.path.join(OUT, f"amb_{r['out']}.ogg")
             encode(x, path)
             print(f"{r['out']:14s} loop {len(x) / SR:5.1f}s")

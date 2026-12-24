@@ -11,7 +11,9 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | pop | 3 Pop Sounds | wubitog | CC0 | https://opengameart.org/content/3-pop-sounds |
 | death | 5 Hit Sounds + Dying | TinyWorlds | CC0 | https://opengameart.org/content/5-hit-sounds-dying |
 | eat | 7 Eating Crunches | StarNinjas | CC0 | https://opengameart.org/content/7-eating-crunches |
+| void_bolt | 80 CC0 creture SFX #2 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
 | fireball, imp_death, imp_hurt, ollie, shell | 80 CC0 RPG SFX | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+| rain, rain_b, rain_stone | AMB Rain Loop 2 | Kresiek The Furry | CC0 | https://opengameart.org/content/amb-rain-loop-2 |
 | bird | Ambient Bird Sounds | isaiah658 | CC0 | https://opengameart.org/content/ambient-bird-sounds |
 | chime | Bell dings/chimes | PWL | CC0 | https://opengameart.org/content/bell-dingschimes |
 | roar | Big scary troll sounds | Darsycho | CC0 | https://opengameart.org/content/big-scary-troll-sounds |
@@ -19,7 +21,6 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | skeleton, skeleton_death | Bones 2 | AntumDeluge | CC0 | https://opengameart.org/content/bones-2 |
 | skeleton, skeleton_hurt, stalker_clatter | Bones rattle | congusbongus | CC0 | https://opengameart.org/content/bones-rattle |
 | cricket | Crickets Ambient Noise - loopable | Wolfgang_ | CC0 | https://opengameart.org/content/crickets-ambient-noise-loopable |
-| void_bolt | 80 CC0 creture SFX #2 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
 | stalker, stalker_attack, stalker_death, stalker_hurt | Crow | fvcalderan | CC0 | https://opengameart.org/content/crow |
 | stalker, stalker_attack | Crow caw | zeroisnotnull | CC0 | https://opengameart.org/content/crow-caw |
 | cave, drip | Dripping water loop | qubodup | CC0 | https://opengameart.org/content/dripping-water-loop |
@@ -31,7 +32,9 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | bow, bow_draw | Medieval sound effects - Weapon Textures | MedicineStorm | CC0 | https://opengameart.org/content/medieval-sound-effects-weapon-textures |
 | roar | Monster or beast sounds | pauliuw | CC0 | https://opengameart.org/content/monster-or-beast-sounds |
 | pig, pig_hurt | Pig SFX Pack | Vinrax | CC-BY 3.0 | https://opengameart.org/content/pig-sfx-pack |
-| rain | Rain (loopable) | Ylmir | CC0 | https://opengameart.org/content/rain-loopable |
+| rain_water | Rain (loopable) | Ylmir | CC0 | https://opengameart.org/content/rain-loopable |
+| rain_leaves, rain_roof_stone, rain_roof_wood | Rain in the Gutter Loop | Ogrebane | CC0 | https://opengameart.org/content/rain-gutter-loop |
+| rain_water | Rain on Window Loop | alxl | CC0 | https://opengameart.org/content/rain-on-window-loop |
 | cow | Sci-Fi Aliens and Cows Pack | qubodup | CC0 | https://opengameart.org/content/sci-fi-aliens-and-cows-pack |
 | sheep | Sheep Baa | AntumDeluge | CC0 | https://opengameart.org/content/sheep-baa |
 | sheep, sheep_hurt | Sheep Sound Bleats (Yo Frankie!) | Lamoot | CC-BY 3.0 | https://opengameart.org/content/sheep-sound-bleats-yo-frankie |
@@ -39,7 +42,7 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | fizz | Steam release sounds | bart | CC0 | https://opengameart.org/content/steam-release-sounds |
 | stream | Stream Sounds | kurt | CC-BY 3.0 | https://opengameart.org/content/stream-sounds |
 | lava | Swamp Environment Audio | LokiF | CC0 | https://opengameart.org/content/swamp-environment-audio |
-| thunder | Thunder & lightning ambience (field recording) | Gregor Quendel | CC-BY 4.0 | https://opengameart.org/content/thunder-lightning-ambience-field-recording |
+| thunder, thunder_far | Thunder & lightning ambience (field recording) | Gregor Quendel | CC-BY 4.0 | https://opengameart.org/content/thunder-lightning-ambience-field-recording |
 | imp | Tiny vicious creature | Darsycho | CC0 | https://opengameart.org/content/tiny-vicious-creature |
 | wind | wind1 | Luke.RUSTLTD | CC0 | https://opengameart.org/content/wind1 |
 | cow | Yak Imitation | AntumDeluge | CC0 | https://opengameart.org/content/yak-imitation |
