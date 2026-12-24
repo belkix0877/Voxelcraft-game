@@ -58,6 +58,12 @@ music and sounds. The menu never shows a look the game doesn't have.
 Weather you can read, sound that fits the place and land that shows its history are planned but not started: the
 player wants to talk them through first.
 
+**The gate at the end** (the player, Dec 24: "we need to benchmark, play test it, and make sure everything isn't a
+buggy mess or is badly optimized"): before he is asked to sign off, a benchmark on both of his Macs, our own play test
+and a bug pass. The 2019 Mac is the slow-computer test (Low and Medium must still run well there); High and Ultra aim
+at his new 14-inch MacBook Pro (M5 Pro). Play-test builds for him along the way are the newest stable duet-next, with
+the 10-second screenshots, a test guide and, where cheap, a frame-rate run per setting.
+
 Done when:
 - [ ] Every spot in the rig shows an obvious, better change, by day, at night and in rain, on Medium and High.
 - [ ] Medium and Low hold at least 1.1.0's frame rate at every spot (Mike's numbers, on his Mac and the new one).
