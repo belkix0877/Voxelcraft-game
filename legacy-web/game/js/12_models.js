@@ -1709,6 +1709,91 @@ FARM_MODELS.imp_v2 = [
   { pivot: [-0.4, 0.61, -0.11], tag: 'tipR', boxes: [[-0.36, -0.28, -0.009, 0, 0.04, 0.009, CINDER.wing(true)], [-0.3, 0.01, -0.016, 0, 0.04, 0.016, CINDER.slag]] },
 ];
 
+// ── the bog slime (Dec 24): a lump of the marsh that got up. Bottle-green jelly round an amber light, dark with silt at the
+// bottom, with what it has swallowed showing in it, a cap of living moss with cattails, and two marsh lights adrift inside
+// for eyes. Its whole top tips back to bite, and its light shows. SlimeMoves in Godot strings its loose parts together.
+// The bright texels glow (self_glow).
+const BOG = (() => {
+  const { vn3 } = FARM;
+  const SILT = [38, 44, 34], DEEP = [44, 82, 66], GLASS = [74, 124, 86], GOLD = [184, 158, 72], HEART = [236, 190, 84], BONE = [204, 208, 168];
+  const MOSS = [84, 112, 44], FERN = [118, 142, 58], LOAM = [58, 74, 34];
+  // what it swallowed: a fish, a boot and a key
+  const FISH = ['.........b.', '..b.b.b.bb.', '.bobbbbbbb.', '..b.b.b.bb.', '.........b.'];
+  const BOOT = ['.ddd...', '.ddd...', '.dhd...', '.ddddd.', '.ddddhd', '.bbbbbb'];
+  const KEY = ['.bb......', 'b..b.....', 'b..bbbbbb', '.bb...b.b'];
+  // jelly: the light in its middle fades out to green glass, darker toward the edges and the silt. Smooth: no grain,
+  // only a few bubbles, a pale rim where the light catches the top, and a glint
+  const jelly = (f, at, px, py, W, H) => {
+    if (f === 3) return k3(DEEP, 0.6);
+    const side = f < 2 ? at[2] : at[0], d = Math.hypot(side * 0.9, (at[1] - 0.34) * 1.1) + (vn3(at[0], at[1], at[2], 0.16, 951) - 0.5) * 0.12;
+    let c = f === 2 ? mix3(GLASS, DEEP, clamp(Math.hypot(at[0], at[2]) * 1.6 - 0.2, 0, 1)) : d < 0.24 ? mix3(GOLD, GLASS, clamp(d / 0.24, 0, 1)) : mix3(GLASS, DEEP, clamp((d - 0.24) / 0.22, 0, 1));
+    c = mix3(c, SILT, clamp(0.8 - at[1] / 0.13 + (vn3(at[0], at[1], at[2], 0.07, 952) - 0.5) * 0.8, 0, 0.8));
+    if (hash3(px, py, f, 953) > 0.985) c = mix3(c, [168, 204, 150], 0.7);
+    return k3(c, (f === 2 ? 1.18 : 1) * (0.985 + hash3(px, py, f, 954) * 0.03));
+  };
+  const swallowed = (rows, x0, y0, px, py, c) => {
+    const x = px - x0, y = py - y0;
+    if (x < 0 || y < 0 || x >= rows[0].length || y >= rows.length) return c;
+    const ch = rows[y][x];
+    return ch === 'b' ? mix3(BONE, c, 0.42) : ch === 'o' ? k3(c, 0.4) : ch === 'd' ? mix3([46, 38, 30], c, 0.3) : ch === 'h' ? mix3([112, 88, 56], c, 0.35) : c;
+  };
+  const rim = (c, on) => on ? mix3(c, [164, 204, 146], 0.45) : c;
+  return {
+    foot: (f, at, px, py, W, H) => jelly(f, at, px, py, W, H),
+    // `gulp`: the belly's broad box, which has the gullet on top and the swallowed things on its sides
+    belly: (gulp) => (f, at, px, py, W, H, n) => {
+      if (f === 2) {                                            // seen when the top tips back: a dark throat and the light down in it
+        const r = Math.hypot(at[0], at[2]) / 0.4;
+        return r > 0.95 ? k3(GLASS, 1.15) : r < 0.42 ? mix3([255, 226, 130], HEART, clamp(r / 0.42, 0, 1)) : mix3(HEART, [22, 34, 30], clamp((r - 0.42) / 0.24 + (hash3(px, py, f, 955) - 0.5) * 0.25, 0, 1));
+      }
+      let c = jelly(f, at, px, py, W, H);
+      if (f === 0 && !gulp) c = swallowed(FISH, Math.round(W / 2) - 6, 2, px, py, c);
+      if (f === 1 && !gulp) c = swallowed(BOOT, Math.round(W / 2) - 3, 2, px, py, c);
+      if (f === 5 && gulp) c = swallowed(KEY, Math.round(W / 2) - 4, 3, px, py, c);
+      return c;
+    },
+    crown: (f, at, px, py, W, H, n) => {
+      if (f === 3) return mix3([120, 116, 60], [22, 34, 30], clamp(Math.hypot(n[0] - 0.5, n[2] - 0.5) * 2.4, 0, 1));
+      if (f === 2) return jelly(f, at, px, py, W, H);
+      return py === H - 1 ? k3(DEEP, 0.62) : rim(jelly(f, at, px, py, W, H), py === 0 && hash3(px >> 1, f, 0, 958) > 0.3);
+    },
+    // the lip: it sags over the belly in drips of different lengths
+    lip: (f, at, px, py, W, H, n) => f === 2 || f === 3 ? HOLE : n[1] < 1 - [0.35, 0.9, 0.55, 0.2, 0.75, 1, 0.4, 0.15][(px + f * 3) % 8 >> 0] * (0.5 + 0.5 * hash3(px >> 1, f, 0, 956)) ? HOLE : k3(jelly(f, at, px, py, W, H), 1.12),
+    string: (f, at, px, py) => f === 2 || f === 3 ? GLASS : mix3([150, 176, 104], GLASS, hash3(px, py >> 2, f, 957) * 0.8),
+    // living moss, hanging over the edge in uneven drips
+    moss: (f, at, px, py, W, H, n) => {
+      const c = mix3(mix3(MOSS, LOAM, clamp(vn3(at[0], at[1], at[2], 0.09, 960) * 1.5 - 0.35, 0, 1)), FERN, hash3(px, py, f, 961) > 0.72 ? 0.75 : 0);
+      if (f === 2) return hash3(px, py, f, 962) > 0.975 ? [186, 74, 84] : k3(c, 1.08);          // here and there a cranberry
+      if (f === 3) return k3(LOAM, 0.7);
+      if (n[1] < 0.72 - hash3(px >> 1, f, 0, 963) * 0.75) return HOLE;
+      return k3(c, 0.72 + n[1] * 0.3);
+    },
+    reed: (f, at, px, py, W, H, n) => k3(mix3([92, 104, 48], [150, 146, 78], n[1]), f < 2 ? 0.85 : 1),
+    tail: (f, at, px, py, W, H, n) => k3([104, 62, 34], (f === 2 ? 1.2 : f < 2 ? 0.82 : 0.98) * (0.92 + hash3(px, py, f, 966) * 0.16)),
+    leaf: (f, at, px, py, W, H, n) => f < 4 ? HOLE : Math.abs(n[0] - 0.5) > 0.62 - n[1] * 0.6 ? HOLE : k3(mix3([74, 98, 42], [138, 144, 66], n[1]), 0.95),
+    // a marsh light: round, brightest in the middle, with a dark speck that looks at you
+    light: (big) => (f, at, px, py, W, H, n) => {
+      if (f !== 4) return HOLE;
+      const cx = px === 0 || px === W - 1, cy = py === 0 || py === H - 1;
+      if (cx && cy) return big ? HOLE : [176, 200, 104];
+      const pupil = big ? Math.abs(px - (W - 1) / 2) < 1 && Math.abs(py - (H - 1) / 2) < 1 : px === (W >> 1) && py === (H >> 1);
+      return pupil ? [32, 46, 34] : cx || cy ? [206, 226, 122] : [244, 252, 184];
+    },
+  };
+})();
+const bogTier = (a, b, y0, y1, z, p, q = p) => [[-a, y0, z - b, a, y1, z + b, p], [-b, y0, z - a, b, y1 - 0.004, z + a, q]];          // two boxes crossed: a block with its corners taken off
+FARM_MODELS.slime_v2 = [
+  { pivot: [0, 0, 0], tag: 'foot', boxes: bogTier(0.44, 0.35, 0, 0.13, 0, BOG.foot) },
+  { pivot: [0, 0.12, 0], tag: 'belly', boxes: bogTier(0.47, 0.37, 0, 0.32, 0, BOG.belly(false), BOG.belly(true)) },
+  { pivot: [0, 0.44, -0.3], tag: 'crown', boxes: [...bogTier(0.43, 0.34, 0, 0.22, 0.3, BOG.crown), [-0.31, 0.22, -0.01, 0.31, 0.32, 0.61, BOG.crown], [-0.345, -0.13, -0.045, 0.345, 0.03, 0.74, BOG.lip], [-0.44, -0.11, -0.03, 0.44, 0.03, 0.63, BOG.lip]] },
+  { pivot: [0, 0.44, 0.33], tag: 'strings', boxes: [[-0.25, 0, -0.02, -0.19, 1, 0.02, BOG.string], [-0.06, 0, -0.05, -0.03, 1, -0.02, BOG.string], [0.1, 0, -0.03, 0.15, 1, 0.01, BOG.string], [0.24, 0, -0.012, 0.27, 1, 0.012, BOG.string]] },
+  { pivot: [0.15, 0.575, 0.435], tag: 'eyeL', boxes: [[-0.0625, -0.0625, -0.03, 0.0625, 0.0625, 0.012, BOG.light(true)]] },
+  { pivot: [-0.155, 0.56, 0.435], tag: 'eyeR', boxes: [[-0.047, -0.047, -0.03, 0.047, 0.047, 0.012, BOG.light(false)]] },
+  { pivot: [0, 0.76, -0.02], tag: 'moss', boxes: [[-0.33, -0.13, -0.31, 0.33, 0.03, 0.35, BOG.moss], [-0.2, 0.03, -0.22, 0.16, 0.08, 0.14, BOG.moss]] },
+  { pivot: [-0.1, 0.82, -0.12], tag: 'reedA', boxes: [[-0.014, 0, -0.014, 0.014, 0.42, 0.014, BOG.reed], [-0.035, 0.22, -0.035, 0.035, 0.38, 0.035, BOG.tail], [-0.02, 0, 0.02, 0.1, 0.3, 0.022, BOG.leaf]] },
+  { pivot: [0.05, 0.82, -0.17], tag: 'reedB', boxes: [[-0.012, 0, -0.012, 0.012, 0.29, 0.012, BOG.reed], [-0.03, 0.13, -0.03, 0.03, 0.26, 0.03, BOG.tail], [-0.11, 0, -0.022, 0.01, 0.24, -0.02, BOG.leaf]] },
+];
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)

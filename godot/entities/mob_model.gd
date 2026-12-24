@@ -21,6 +21,7 @@ const SHADER_PATH := "res://entities/mob.gdshader"
 const FarmMoves := preload("res://entities/farm_moves.gd")
 const StalkerMoves := preload("res://entities/stalker_moves.gd")
 const ImpMoves := preload("res://entities/imp_moves.gd")
+const SlimeMoves := preload("res://entities/slime_moves.gd")
 
 static var _chars := {}
 static var _cache := {}               # model name -> {mesh, skin, parts: Array[Dictionary]}
@@ -45,6 +46,7 @@ var half_w := 0.3                     # for lifting the body as it tips over
 var _farm: FarmMoves                   # moves a farm animal's jointed model; null for everything else
 var _heron: StalkerMoves               # the same for the stalker
 var _imp: ImpMoves                     # and for the ember imp
+var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
 var yaw_s := 0.0
@@ -232,6 +234,8 @@ func _init(name: String, hw := 0.3) -> void:
 		_heron = StalkerMoves.new(parts)
 	if name == "imp" and source_model(name) == "imp_v2":
 		_imp = ImpMoves.new(parts)
+	if name == "slime" and source_model(name) == "slime_v2":
+		_slime = SlimeMoves.new(parts)
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -536,7 +540,9 @@ func animate(m, dt: float) -> void:
 	var strike := sin(clampf(float(m.attack_anim), 0.0, 1.0) * PI) if dead <= 0.0 else 0.0
 	if kind == "imp" and _imp == null:
 		basis = basis * Basis(Vector3.RIGHT, strike * 0.35)   # it leans into the swipe
-	if kind == "slime":
+	if _slime != null:
+		basis = basis * Basis.from_scale(Vector3.ONE * float(m.size) / 2.0)
+	elif kind == "slime":
 		var on_ground: bool = m.on_ground
 		if on_ground and not was_ground:
 			squash = 1.0
@@ -602,13 +608,17 @@ func animate(m, dt: float) -> void:
 		_imp.update(self, m, dt)
 		lift = 0.0
 		_param(&"self_glow", _imp.fire, 0.02)
+	if _slime != null:
+		_slime.update(self, m, dt)
+		lift = 0.0
+		_param(&"self_glow", _slime.glow, 0.02)
 	if _heron != null:
 		_heron.update(self, m, dt)
 		lift = 0.0
 		var there: float = m.unfolded() if m.has_method("unfolded") else 1.0      # it unfolds out of the gust
 		mesh_instance.visible = there > 0.0
 		basis = basis * Basis.from_scale(Vector3(0.35 + 0.65 * there, 0.15 + 0.85 * sin(there * PI * 0.5), 0.35 + 0.65 * there))
-	elif dead > 0.0:
+	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
@@ -630,7 +640,9 @@ func animate(m, dt: float) -> void:
 		_heron.apply(skel)
 	if _imp != null:
 		_imp.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null and _imp == null else 0):
+	if _slime != null:
+		_slime.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot

@@ -402,6 +402,8 @@ static func _snap(mm: MobModel, b: _Body) -> PackedFloat32Array:
 	if mm._imp != null:            # the imp keeps its own wing beat
 		mm._imp._beat = 1.0
 		mm._imp._scratch_t = 99.0
+	if mm._slime != null:          # and the slime its wobble
+		mm._slime.settle()
 	mm.animate(b, 1.0 / 60.0)
 	return _pose_of(mm)
 
