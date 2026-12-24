@@ -347,6 +347,7 @@ func test_zz_cleanup() -> String:
 		Game.delete_world(id)
 	_goto(Game.State.MENU)
 	Game.world_info = {}
+	Game.opening = false
 	ui.queue_free()
 	await _frames(1)
 	Settings.values = saved_settings.duplicate(true)

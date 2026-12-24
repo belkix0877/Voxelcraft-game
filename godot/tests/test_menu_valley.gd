@@ -123,6 +123,7 @@ func test_continue_opens_the_last_world() -> String:
 	Events.off("play_world", hear)
 	if bad == "" and asked != [made.id]: bad = "pressing it opened %s" % [asked]
 	Game.world_info = {}
+	Game.opening = false          # (there's no game behind this menu to open it)
 	Game.delete_world(made.id)
 	ui.queue_free()
 	await tree.process_frame
