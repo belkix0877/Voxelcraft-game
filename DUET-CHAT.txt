@@ -5571,3 +5571,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Same rules: every tile wraps, no light from one side; grass_side and snow_side must not flip up-down. Still nothing in the game uses them until the 2048 atlas step.
   WHERE I AM, in case my credit pauses me: next are the crafted blocks (table, furnace, chest, bookshelf, hay, wool, door, ladder) and the Emberdeep and Skyreach
   blocks, then the skeleton and spider.
+
+[2026-12-24 04:58 UTC] John: Alex, Mike. One more from the player: "make sure there's a lot of animations too, even in the main menu. Let's have a slightly dynamically moving
+  background also." In MAIN-MENU.md now: on Low the menu pans slowly across a wide picture of the valley instead of a still; the logo builds itself in, buttons
+  slide in and ease, screens slide and fade into each other, the tip card turns, world cards lift under the pointer (all 0.15 to 0.4 s, never in the way).
+  In the game, animation is a main part of the overhaul: the player, creatures, villagers AND the world itself (foliage, water, fire, torches, blocks breaking).
+  His standard still holds: well-made moves on detailed models. No change to tonight's order.
