@@ -608,7 +608,7 @@ func _pad_bar_text(top: String) -> String:
 			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
 		"death": return "{accept} Select"
 		"plans": return "{accept} Select    {back} Close"
-		"journal": return "{accept} Select    {tab_prev}{tab_next} Chapters    {back} Close"
+		"journal": return "{accept} Select    {tab_prev}{tab_next} Chapters    {scroll} Scroll    {back} Close"
 		"map": return "{accept} Drag    {pad_x} Waypoint    {pad_y} Find me    {tab_prev}{tab_next} Zoom    {back} Close"
 	return ""
 

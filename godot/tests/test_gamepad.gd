@@ -506,6 +506,161 @@ func test_rumble_and_unplug() -> String:
 	_goto(Game.State.MENU)
 	return ""
 
+## down through every settings tab passes every row once, then Done, and up from Done is the last row again; also the first time
+## the settings open, when no tab was ever changed
+func test_settings_down_misses_nothing() -> String:
+	_goto(Game.State.MENU)
+	await _use_pad()
+	var fresh = load("res://ui/ui_root.gd").new()
+	tree.root.add_child(fresh)
+	await _frames(2)
+	fresh.show_screen("title")
+	fresh.open_settings()
+	await _frames(3)
+	var bad := ""
+	for tab in fresh.settings.pages.size():
+		if tab > 0: await _tap(JOY_BUTTON_RIGHT_SHOULDER)
+		bad = await _walk_down(fresh.settings, tab)
+		if bad != "": break
+	fresh.queue_free()
+	await _frames(1)
+	return bad
+
+func _walk_down(s, tab: int) -> String:
+	var rows := []          # a setting's row, or a button that stands by itself (the resets)
+	for c: Control in s.pages[tab].find_children("*", "Control", true, false):
+		if c.focus_mode != Control.FOCUS_ALL or not c.is_visible_in_tree() or (c is BaseButton and c.disabled): continue
+		var row: Node = c
+		while row != s.pages[tab] and not (row is PanelContainer and row.theme_type_variation == &"SettingRow"): row = row.get_parent()
+		if row == s.pages[tab]: row = c.get_parent()
+		if not rows.has(row): rows.append(row)
+	if rows.size() < 3: return "tab %d has %d rows" % [tab, rows.size()]
+	s.first_focusable(rows[0]).grab_focus()
+	await _frames(1)
+	for i in rows.size():
+		if _focus() == null or not rows[i].is_ancestor_of(_focus()): return "tab %d: row %d of %d (%s) was passed by for %s" % [tab, i + 1, rows.size(), s.first_focusable(rows[i]).name, _focus()]
+		await _tap(JOY_BUTTON_DPAD_DOWN)
+	if _focus() != s.done: return "tab %d: after its last row comes %s" % [tab, _focus()]
+	await _tap(JOY_BUTTON_DPAD_UP)
+	return "" if rows[-1].is_ancestor_of(_focus()) else "tab %d: up from Done is %s" % [tab, _focus()]
+
+## the right stick turns the pages of the Field Journal
+func test_journal_scrolls() -> String:
+	_goto(Game.State.PLAYING)
+	await _use_pad()
+	var j = load("res://world/journal.gd").new()
+	tree.root.add_child(j)
+	Events.emit_event("open_journal", {"journal": j})
+	await _frames(4)
+	var sc: ScrollContainer = ui.journal_screen.quest_scroll
+	var bad := "" if ui.current_screen() == "journal" else "it didn't open"
+	axis(JOY_AXIS_RIGHT_Y, 1.0)
+	for i in 60:
+		await _frames(1)
+		if sc.scroll_vertical > 60: break
+	axis(JOY_AXIS_RIGHT_Y, 0.0)
+	await _frames(2)
+	var far := sc.scroll_vertical
+	if bad == "" and far <= 60: bad = "the right stick moved it %d px" % far
+	axis(JOY_AXIS_RIGHT_Y, -1.0)
+	for i in 60:
+		await _frames(1)
+		if sc.scroll_vertical == 0: break
+	axis(JOY_AXIS_RIGHT_Y, 0.0)
+	await _frames(2)
+	if bad == "" and sc.scroll_vertical >= far: bad = "and up again it stays at %d" % sc.scroll_vertical
+	if bad == "" and not ui._pad_bar_text("journal").contains("{scroll}"): bad = "the prompts don't say so"
+	ui.close_journal()
+	j.queue_free()
+	_goto(Game.State.MENU)
+	return bad
+
+## Keep it and Rename go away when they're pressed: something else on the screen has to be selected then
+func test_blueprint_keep_leaves_something_selected() -> String:
+	_goto(Game.State.PLAYING)
+	await _use_pad()
+	var w := Works.new(null)
+	var p := Blueprint.new()
+	p.size = Vector3i(1, 1, 1)
+	p.ids = PackedByteArray([Blocks.PLANKS])
+	p.metas = PackedByteArray([0])
+	p.name = "Pad test"
+	var s = ui.plans_screen
+	var kept: String = s.dir
+	s.dir = "user://pad_test_plans"
+	Events.emit_event("open_plans", {"works": w, "new": p})
+	await _frames(3)
+	var bad := "" if _focus() == s.keep_name else "it starts on %s" % _focus()
+	for what: String in ["Keep it", "Rename"]:
+		if bad != "": break
+		if what == "Rename":
+			s.field.text = "Another name"
+			s._buttons()
+			s.keep_name.grab_focus()
+			await _frames(1)
+		await _tap(JOY_BUTTON_A)
+		await _frames(2)
+		if s.fresh or s.keep_name.visible: bad = "%s didn't work" % what
+		elif _focus() == null or not s.is_ancestor_of(_focus()): bad = "after %s nothing is selected" % what
+	ui.close_plans()
+	for b: Blueprint in Blueprint.library(s.dir): b.forget()
+	s.dir = kept
+	_goto(Game.State.MENU)
+	return bad
+
+class Nav extends Navigation:
+	func dim() -> String: return Dims.OVER
+	func player_pos() -> Vector3: return Vector3(2, 60, 2)
+	func rumour_rings() -> Array[Dictionary]: return []
+	func creative() -> bool: return true
+
+## by the clock: without a window the frames and their time run apart
+func _rest(ms: int) -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < ms: await tree.process_frame
+
+## creative: two quick presses of A on the map go there, two slow ones or two in different places don't
+func test_map_two_presses_go_there() -> String:
+	_goto(Game.State.MENU)
+	await _use_pad()
+	var nav := Nav.new()
+	nav.waypoints = Waypoints.new()
+	var map = load("res://ui/map_screen.gd").new()
+	tree.root.add_child(map)
+	map.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	map.size = Vector2(1000, 600)
+	map.open(nav)
+	await _frames(3)
+	var went := []
+	# (without a window the engine hands no clicks to controls: the pointer's own are passed on here)
+	var pass_on := func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.device == Pad.VIRTUAL_DEVICE and DisplayServer.get_name() == "headless": map._on_canvas_input(e)
+	tree.root.window_input.connect(pass_on)
+	var on_go := func(d: Dictionary) -> void: went.append(d)
+	Events.on("teleport_requested", on_go)
+	var bad := ""
+	map.vcursor.place(Vector2(10, 10))          # (without a window there are only 64 x 64 pixels)
+	await _tap(JOY_BUTTON_A)
+	if bad == "" and not went.is_empty(): bad = "one press went there"
+	map.vcursor.place(Vector2(50, 50))
+	await _tap(JOY_BUTTON_A)
+	if bad == "" and not went.is_empty(): bad = "two presses in different places went there"
+	await _rest(600)
+	await _tap(JOY_BUTTON_A)
+	if bad == "" and not went.is_empty(): bad = "two slow presses went there"
+	await _rest(600)
+	await _tap(JOY_BUTTON_A)
+	await _tap(JOY_BUTTON_A)
+	if bad == "" and went.size() != 1: bad = "two quick presses went %d times" % went.size()
+	if bad == "" and map.hint.text.contains("double-click"): bad = "it still says: %s" % map.hint.text
+	Events.off("teleport_requested", on_go)
+	tree.root.window_input.disconnect(pass_on)
+	map.close()
+	map.queue_free()
+	nav.free()
+	await _frames(1)
+	return bad
+
 func test_zz_cleanup() -> String:
 	Events.off("input_device_changed", _on_change)
 	await _key(KEY_SHIFT)

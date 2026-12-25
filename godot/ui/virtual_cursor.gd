@@ -16,6 +16,7 @@ const MAGNET := 0.75                # settle onto a slot this close (× slot siz
 const SCROLL_SPEED := 1100.0
 const DPAD_DELAY := 0.32
 const DPAD_REPEAT := 0.1
+const DOUBLE_MS := 400
 ## pointer, 9 × 13: o outline, b fill, s shade
 const ARROW := [
 	"o........",
@@ -37,6 +38,8 @@ const DIRS := [["_dpad_u", Vector2.UP], ["_dpad_d", Vector2.DOWN], ["_dpad_l", V
 var screen: Object
 var pos := Vector2(640, 360)        # viewport pixels
 var _sent := Vector2(-1, -1)
+var doubles := false                # two quick presses in one place are a double click (the map; slots don't want them)
+var _pressed := {}                  # mouse button -> [when, where] it was last pressed
 var _down := {}                     # mouse button -> true while held through the pad
 var _dpad := {}                     # action -> seconds to the next repeat
 var _scroll_rest := 0.0
@@ -183,6 +186,11 @@ func button(index: int, pressed: bool, shift := false) -> void:
 	e.button_index = index as MouseButton
 	e.pressed = pressed
 	e.shift_pressed = shift
+	if doubles and pressed:
+		var was: Array = _pressed.get(index, [-DOUBLE_MS, pos])
+		var now := Time.get_ticks_msec()
+		e.double_click = now - int(was[0]) < DOUBLE_MS and pos.distance_to(was[1]) < 8.0
+		_pressed[index] = [-DOUBLE_MS if e.double_click else now, pos]
 	e.button_mask = _mask()
 	Input.parse_input_event(e)
 
