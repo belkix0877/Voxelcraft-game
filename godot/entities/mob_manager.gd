@@ -365,7 +365,7 @@ func kill(mob: Mob, drops: bool) -> void:
 	mob.hp = 0.0
 	var b := mob.body
 	sfx(voice(mob.type, "death"), b.pos + Vector3(0, mob.head_y, 0), 0.85)
-	if drops:
+	if drops and mob.young <= 0.0:
 		for e: Array in drop_table(mob.type):
 			var cond: String = e[4]
 			if cond == "small" and mob.size > 1:
@@ -459,14 +459,14 @@ func held_id() -> int:
 		return 0
 	return int(held_source.held_id())
 
-## shears on an unsheared sheep: 1–3 white wool, regrows in 2–4 minutes
+## shears on an unsheared sheep: 1–3 white wool and up to 2 more of its winter coat, regrows in 2–4 minutes
 func use_item(mob: Mob, stack) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive() or stack == null:
 		return false
-	if mob.type == "sheep" and not mob.sheared and String(Items.tool_of(stack).get("type", "")) == "shears":
+	if mob.type == "sheep" and not mob.sheared and mob.young <= 0.0 and String(Items.tool_of(stack).get("type", "")) == "shears":
 		mob.sheared = true
 		mob.regrow = 120.0 + randf() * 120.0
-		Events.emit_event("spawn_drop", {"id": int(Data.block_ids.get("WOOL", 44)), "count": 1 + randi() % 3,
+		Events.emit_event("spawn_drop", {"id": int(Data.block_ids.get("WOOL", 44)), "count": 1 + randi() % 3 + roundi(YearLife.fleece(mob.body.pos) * 2.0),
 			"pos": mob.body.pos + Vector3(0, 1.0, 0)})
 		sfx("sheep", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
 		return true

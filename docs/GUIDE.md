@@ -33,6 +33,11 @@ waits for spring (nothing dies, and bone meal doesn't help). Under a roof with l
 the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
 your chests then. Near the equator there is no winter.
 
+In spring there are lambs, calves and piglets; they are grown in two days, and until then they leave nothing behind. Sheep wear
+a thick coat in the cold: shear them then for up to five wool. The herds stay all winter. When it snows hard, villagers go
+home and shut the door; open it if you want to trade. Mosslings doze in the frost, and a wild one only
+wakes when you walk right up to it: crouch, and hold out food.
+
 ## The Field Journal
 Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
 Switch pad; on any pad the pause menu has it too): chapters of quests that walk you

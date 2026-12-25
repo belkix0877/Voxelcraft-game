@@ -450,7 +450,7 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 const SIGNS := {
 	"red_dusk": "A red sky at dusk: a great storm comes before the next one.",
 	"moon_ring": "A ring round the moon: snow before the night is out.",
-	"first_snow": "Snow on the ground: crops in the open wait for spring. Under a roof with light they grow on.",
+	"first_snow": "Snow on the ground: crops in the open wait until it's warmer. Under a roof with light they grow on.",
 }
 func _on_sky_sign(d: Dictionary) -> void:
 	var s := String(d.get("sign", ""))
