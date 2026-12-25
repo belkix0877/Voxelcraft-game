@@ -26,6 +26,13 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 5. **Eat:** you heal only while your hunger bar is nearly full (nine parts of ten), and when it's empty you start to starve. Animals, apples, bread
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
+## The year
+A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, in the
+pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
+waits for spring (nothing dies, and bone meal doesn't help). Under a roof with light it grows on, at a good half of
+the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
+your chests then. Near the equator there is no winter.
+
 ## The Field Journal
 Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
 Switch pad; on any pad the pause menu has it too): chapters of quests that walk you

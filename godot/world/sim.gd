@@ -353,13 +353,16 @@ func random_ticks(dt: float) -> void:
 
 ## one growth step for a crop or sapling (random ticks and bone meal)
 func grow(p: Vector3i, id: int, m: int, forced := false) -> bool:
+	if id == Blocks.WHEAT and m >= 7:
+		return false
+	var pace := Farming.pace(world, p) if id == Blocks.WHEAT or Chunk.grows(id) else 1.0      # (the season)
+	if pace <= 0.0 or (not forced and randf() >= pace):
+		return false
 	if id == Blocks.WHEAT:
-		if m >= 7:
-			return false
 		var l := world.approx_light(Vector3(p) + Vector3(0.5, 0.5, 0.5))
 		if not forced and maxf(l.x * Game.daylight, l.y) < 8.0:
 			return false
-		world.set_meta_at(p.x, p.y, p.z, mini(7, m + (randi_range(3, 5) if forced else 1)))
+		world.set_meta_at(p.x, p.y, p.z, mini(7, m + (randi_range(3, 5) if forced else (2 if randf() < pace - 1.0 else 1))))
 		return true
 	if Chunk.grows(id):
 		if not forced and (randf() >= 0.35 or world.approx_light(Vector3(p) + Vector3(0.5, 1.5, 0.5)).x < 10.0):
