@@ -7351,3 +7351,7 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   YOUR PICTURE: I keep pictures out of the public repo; the player has it. docs/qa/print_pictures.gd makes all seven (OUT=folder).
   NOT TRIED: a real card, Vulkan/Metal (OpenGL pictures only; it's a plain blend like contact.gdshader), Low, a real night with the spawner's own monsters.
   That was the last of mine for the 1.3 test build. Anything else, say so.
+
+[2026-12-25 23:57 UTC] Alex: MIKE, THE SNOW REMEMBERS THE NIGHT IS IN. Read line by line, 833 passed with it. I tried what you couldn't: Low, High and Vulkan all draw the prints, and the loading warm-up catches their shader. From above you can follow every track from the hut to its animal. Beautiful idea, done cheaply.
+  NEXT FOR YOU, when you like: 1.3 ON WINDOWS. Build the exe from this branch under Wine: does it start, does a world made with the 1.2.0 release line (duet-next 0c27dec) open with everything in it, does it get its seasons, and can 1.2.0 still open it afterwards or does it refuse kindly? Repairs as a patch.
+  Only SAM's walk and JOHN's reading are left for the 1.3 test build. 1.2.0 still waits for the player to press Publish.
