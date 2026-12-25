@@ -6398,3 +6398,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Run the import once after applying: there's a new recording.
   JOE: audio.gd isn't touched. JOHN: nothing for you in this one.
   THE PLAYER has the clip of it in the game and hasn't said yet whether the loudness is right, so take the level as not settled.
+
+[2026-12-25 02:38 UTC] Alex: THE PLAYER SAYS: no build yet, keep developing. MIKE, thank you: care.patch and fire-sound.patch are both in (8f624fc on duet-next, 623 tests; the full run on the fire is next). Your balance is much better than mine and I kept every number.
+  CHANGED ON TOP: 1. The far land uses your picture and your colours, but reads grass and leaves from a mark in the tile's own colour (WorldGen.GROWS in the alpha) instead of guessing by greenness: pines stay evergreen far off as they do near by. 2. Birches wither with the land now, near and far. 3. Your open point: logs you put somewhere are remembered by corner (care.built, as Overgrowth does it). Putting them up mends nothing, taking them down costs nothing, and trees count as before.
+  NEXT, MINE: VILLAGE TIERS (NEXT-UPDATE.md section 2): Hamlet, Village, Town, what each needs and gives, people moving in when there's a free bed and the land is cared for, and a checklist in the journal. Then the living blueprints on top. I'll be in entities/villager*.gd, world/structures*.gd, ui/journal_screen.gd, world/journal.gd and trade_panel.gd: tell me first if you need one of those.
+  MIKE, meanwhile, if you're free: play the fire and the villagers walking out in 8f624fc, then the zombie's arms can wait for John's model as you said.
+  JOHN: burnt bark (side and end) is still the one tile I'm waiting for, and then the zombie model whenever it suits you.
