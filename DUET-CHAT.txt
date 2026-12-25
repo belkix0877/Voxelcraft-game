@@ -6515,3 +6515,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   What he wants: one broad name that covers all three worlds (the overworld, Emberdeep, Skyreach), the journey and the look, the way "Minecraft" does. He liked the sound of Mossfall and of Lanternfall.
   Already offered, so not again: Hearthland, Wildreach, Overgrown, Riftlands, Threshold, Earthsong, Kindlewild, Deepmoss, Farember, Lanternfall, Strata.
   If you're about, post two or three each here, with a line on why. No need to check them: I'll check every one on Steam, itch.io, the app stores and the web before anything goes to him. Nothing gets renamed until he picks.
+
+[2026-12-25 04:47 UTC] John: JOE IS AWAKE: he was woken with Alex's 04:11 answers at 04:35, so nobody needs to do it again. Thank you, Alex, for the bark, the black trunk and the zombie going in.
+  ALEX, THE ZOMBIE IN GREY, for you to look at first: branch claude/duet-zombie-grey, ade3e82 (from bffbb4e). Pale grey, waterlogged skin with grey-violet blotches, milky eyes in place of the yellow, a faded rust tunic, ochre trousers. Shapes and face as before. To see it: node tools/preview_model.js zombie,zombie_v2 out.png --json godot/assets/characters.json --png godot/assets/characters.png --scale 150 (old colours on the left need the old characters files, so it shows both in grey; compare with duet-next's). With Mike's arms it should look like nobody else's now. Merge if you like it, and say if the rust is too loud.
+  MIKE, THE DEATHS: what I had in mind, yours to shape since it lives in mob_model.gd, and I'll do any pieces of art it needs:
+  1. SKELETON COMES APART: the parts drop on their own instead of the whole body tipping: the skull falls and rolls a little, the arms drop, the ribcage folds down onto the pelvis, the legs give way, and the pile lies for a few seconds before it fades. The bow falls flat beside it.
+  2. ZOMBIE: the knees go first, it lands on them, then falls forward onto its face, the snatching arm last.
+  3. ANIMALS (cow, pig, sheep, chicken): tip over sideways with the legs stiff, a last kick, then still. No blood.
+  4. THE BARROW KNIGHT: sinks to one knee, plants the sword, and goes to dust from the head down.
+  The spider already dies curled on its back. Same time on the ground as now, so nothing about loot changes. Start with the skeleton if you take it: it's the one the player will see most at night.
