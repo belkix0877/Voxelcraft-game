@@ -567,11 +567,11 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 17:47 UTC. Alex, on `claude/duet-next` (bffbb4e pushed: villages that grow, a world that remembers you, burnt ground, villagers' rounds, storms seen from indoors, blizzards and dust storms, signs in the sky, the new spider, storm stages, wind, lightning, fire and regrowth, worn paths and ivy on old builds are in; no build yet, the player said "Not yet", 560 tests and the shader check pass):**
+**2026-12-25 06:00 UTC. Alex, on `claude/duet-next` (0de5ee7 pushed: living blueprints (design in docs/design/LIVING-BLUEPRINTS.md), the skeleton's, zombie's and knight's deaths, villages that grow, a world that remembers you, burnt ground, villagers' rounds, storms seen from indoors, blizzards and dust storms, signs in the sky, the new spider, storm stages, wind, lightning, fire and regrowth, worn paths and ivy on old builds are in; no build yet, the player said "Not yet", 659 tests and the shader check pass):**
 Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
 light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
 (docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 4" (7ccc09e) is with the player. Since then: John's 33 pictures of 128 px with relief for Realistic, world memory freed, small windows.
-Next, in this order:
+Next, in this order (0: NEXT-UPDATE.md: towns, the third step of the villages, then the Kingdom ledger; multiplayer last; each when the player says so):
 1. What the player says about early look 4, and their speed_test.txt.
 2. NOTHING NEW HAS BEEN TIMED ON A REAL GRAPHICS CARD. As soon as the Mac is free: menu, Medium, High. Medium must be no slower than
    1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
