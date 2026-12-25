@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25 09:30 UTC: BURROW TRIPS ARE IN (duet-next b230965, 742 passed). All of 1.2.0's features are merged. NOW: THE BIG TEST ROUND, repairs only; who does what is in DUET-CHAT.txt. The player: "If it's the test build with 1.2.0 being fully finished, then yes": so the test build (PLAYTEST=1) comes when the round is done, and only then. Its notes (platform/godot) are written for a finished 1.2.0 already. Alex's part: scratch soak12.sh/.gd (everything at once), 1.1.x worlds in 1.2.0, settings switched while playing, the packed apps.**
+
 **2026-12-25 09:16 UTC: MEDIUM'S SPEED IS SETTLED. The player: "It doesn't have to be perfect. It's fine the way it is." (d9d7128: about 0.3 ms GPU over 1.1.0 on the M5 Pro.) This replaces "must be no slower" below. Next: the player's word on a test build of Highloam, then the big test round.**
 
 **2026-12-25 09:15 UTC: proved on the Mac, GPU ms on the ground: Medium 1.1.0 1.8 -> 2.1 (was 2.7), High 2.9 -> 3.3 (was 4.7), Ultra 7.0 (was 9.7), Realistic 9.3 (was 11.3). Frames a second on the ground: Medium 349 -> 329, High 280 -> 263, Ultra 140, Realistic 107. (1.1.0's own Medium was 467 an hour before, so frame rates there swing by a quarter; the GPU's own times are steadier.) Medium still 0.3 ms over: next the sky's reflection map. No more benchmarks on the player's Mac until they offer.**
