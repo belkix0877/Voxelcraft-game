@@ -11,7 +11,8 @@ const DEEP := 0.012                 # each block of depth, up to 6, needs this m
 const SEA := 0.15                   # and the sea so much
 const WARMS := 4                    # blocks from a light
 const STEP := 0.01                  # a chunk is looked at again once the cold has moved this far
-const EVERY := 0.2
+const EVERY := 0.1
+const BUDGET := 700                 # µs
 
 var world: VoxelWorld
 var seasons: Seasons
@@ -32,15 +33,17 @@ func update(dt: float, who: Player = null) -> void:
 	_t -= dt
 	if _t > 0.0: return
 	_t = EVERY
-	var best: Chunk = null
-	var near := INF
-	var me := world._want_key
+	# the nearest first, as many as fit in BUDGET; one that changes is drawn anew, so only one of those at a time
+	var me := Vector2i(world._want_key.x, world._want_key.y)
+	var stale: Array = []
 	for p: Vector2i in world.chunks:
 		var c: Chunk = world.chunks[p]
-		if c.stage != Chunk.Stage.READY or c.meshing or absf(c.frost - world.frost_line) < STEP: continue
-		var d := (p - Vector2i(me.x, me.y)).length_squared()
-		if d < near: near = d; best = c
-	if best != null: freshen(best)
+		if c.stage == Chunk.Stage.READY and not c.meshing and absf(c.frost - world.frost_line) >= STEP: stale.append([(p - me).length_squared(), c])
+	if stale.is_empty(): return
+	stale.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var t := Time.get_ticks_usec()
+	for e: Array in stale:
+		if freshen(e[1]) > 0 or Time.get_ticks_usec() - t > BUDGET: return
 
 static func swims(w: VoxelWorld, p: Player) -> Vector3i:
 	return Vector3i(p.position.floor()) if p.in_water or p.head_in_water else Vector3i(0, -99, 0)
