@@ -343,7 +343,7 @@ func show_sites(works: Works, dt: float) -> void:
 	var seen := {}
 	var waiting: Villager = null
 	var want := 0
-	for s in works.sites:
+	for s: Works.Site in works.sites if works.here else [] as Array[Works.Site]:      # (they stand in the Overworld)
 		var d := Vector2(s.at.x + s.plan.size.x * 0.5 - player.position.x, s.at.z + s.plan.size.z * 0.5 - player.position.z).length() if player != null else 0.0
 		if d > 140.0: continue
 		seen[s.id] = true

@@ -206,7 +206,8 @@ func start_meadow(w: VoxelWorld, at: Vector3) -> int:
 
 const HINT_RANGE := 2400.0
 
-## the Thornback's fall wakes something: your journal gets a rumour of the nearest Drowned Hollow, and your map a
+## the Thornback's fall wakes something, and a town's map maker could chart it for you. In a world whose Knight had fallen
+## before villages could grow, your journal gets a rumour of the nearest Drowned Hollow, and your map a
 ## search circle (as for the Barrows villagers tell you of). Not of one whose Warden you've already beaten
 func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
 	if w.gen == null or w.gen.gen_version < 3 or w.gen.structures == null:
@@ -217,6 +218,12 @@ func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
 	if h.is_empty():
 		return false
 	var pool: Vector2i = h.pool
+	# where villages grow into towns it's their map makers who know the place (world/charts.gd)
+	var towns = main.get("towns") if main != null else null
+	if towns != null and not towns.old:
+		Events.emit_event("barrow_rumour", {"kind": "marsh", "rx": 0, "rz": 0, "hr": 0,
+			"text": "A green light has woken under a marsh of dead trees, far from here. A town's map maker would know where."})
+		return true
 	var way := Barrows.direction_word(pool.x - at.x, pool.y - at.z)
 	var a := float(posmod(int(h.rx) * 7 + int(h.rz) * 13, 16)) / 16.0 * TAU
 	Events.emit_event("barrow_rumour", {"kind": "hollow", "rx": int(h.rx), "rz": int(h.rz), "x": pool.x, "z": pool.y,

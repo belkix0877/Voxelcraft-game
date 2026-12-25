@@ -995,7 +995,7 @@ const PLAYER_V2_LIMBS = [
   { pivot: [-0.32, 1.3 + ELBOW, 0], tag: 'foreR', parent: 'armR', boxes: [[-0.1 + INSET, ARM_BOT - ELBOW, -0.1 + INSET, 0.1 - INSET, TUCK, 0.1 - INSET, 'pArmFore']] },
 ];
 // ── the villagers, v2 (Godot only; painted after the v2 player, so no older patch moves) ──
-// Five people instead of five recolours: each trade has its own face, build, clothes and the tool it works with. The arms
+// Six people instead of six recolours: each trade has its own face, build, clothes and the tool it works with. The arms
 // bend at the elbow, and the tool ("prop") hangs off the right forearm, its handle along +z, so a bent arm holds it up.
 // Godot builds "villager_x" from geo.villager_x_v2 when it has it (MobModel.source_model). All about as tall as before.
 const VQ = (() => {
@@ -1005,6 +1005,8 @@ const VQ = (() => {
     builder: { skin: '#d8a67f', hair: '#a8572c', eyes: '#3f7a86', coat: '#c08a4a', coat2: '#96682f', under: '#e6dcc4', legs: '#5d6a78', boots: '#5a4028', belt: '#5a3a20', hat: '#3f7f8c', accent: '#d8b04a' },
     shepherd: { skin: '#e2b48e', hair: '#d8c08c', eyes: '#5a6ea0', coat: '#6d7f94', coat2: '#54637a', under: '#ece4d2', legs: '#8a7a62', boots: '#5c4430', belt: '#7a5a38', hat: '#6d7f94', accent: '#ece4d2' },
     butcher: { skin: '#cc9470', hair: '#4a3426', eyes: '#5c4630', coat: '#e6e0d2', coat2: '#9c3f38', under: '#e6e0d2', legs: '#4c4650', boots: '#2e2622', belt: '#4a3020', hat: '#f0ece2', accent: '#a8443a' },
+    // John's colours: an ink-blue coat, a green cap, a strap to the map case on the back
+    mapmaker: { skin: '#c99a76', hair: '#5a3a24', eyes: '#4f6f58', coat: '#3f5480', coat2: '#28365a', under: '#e2d8c0', legs: '#5a5148', boots: '#3a2c22', belt: '#70482a', hat: '#4a6e48', accent: '#c4a04e' },
   };
   for (const t of Object.values(T)) for (const k in t) t[k] = rgbOf(t[k]);
   // 13 x 13 faces, one character a texel (s skin, S shade, c cheek, b brow, W/w eye white, I iris, P pupil, m/M mouth, h/H hair,
@@ -1015,12 +1017,13 @@ const VQ = (() => {
     builder: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhssssssshhh', 'hhssssssssshh', 'hsbbbsssbbbsh', 'hsWIWsssWIWsh', 'hsWPwsssWPwsh', 'hfcfssssfcfsh', 'hscfssSssfcsh', 'hssssssssssSh', 'hSssmmmmmssSh', 'hSsssnnnsssSh', 'hSSSSSSSSSSSh'],
     shepherd: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhhhssshh', 'hhhhhsssssshh', 'hsbbssssssbbs', 'hsWIWsssWIWsh', 'ssWPwsssWPwss', 'sccssssssccss', 'sccsssSssccss', 'sssssssssssss', 'ssssmmmmmssss', 'SsssssnssssSs', 'SSSSSSSSSSSSS'],
     butcher: ['sssssssssssss', 'hssssssssssSh', 'hssssssssssSh', 'hsssssssssssh', 'sbbbbsssbbbbs', 'ssWIWsssWIWss', 'ssWPwsssWPwss', 'cccsssssssccc', 'cccsssSssscc' + 'c', 'sshhhhhhhhhss', 'shhhsmmmshhhs', 'shssnMMMnsshs', 'SSSSSSSSSSSSS'],
+    mapmaker: ['hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhssssssshh', 'hhssssssssssh', 'hsbbssssbbbsh', 'sGGGGGsGGGGGs', 'sGWIGGGGGWIGs', 'sGWPGsssGWPGs', 'scGGGsSssGGGc', 'sssssssssssss', 'sssshhshhssss', 'sSssmmmmmssSs', 'SSSSshhhsSSSS'],
   };
   const pals = {};
   for (const [p, t] of Object.entries(T)) pals[p] = {
     S: k3(t.skin, 0.84), n: k3(t.skin, 0.9), c: mix3(t.skin, [214, 104, 92], p === 'butcher' ? 0.34 : 0.22), b: k3(t.hair, 0.86), W: [240, 238, 232], w: [212, 210, 204],
     I: mix3(t.eyes, [130, 170, 200], 0.25), P: [24, 24, 32], m: mix3(k3(t.skin, 0.72), [150, 70, 64], 0.45), M: [104, 50, 46], h: t.hair, H: k3(t.hair, 0.78),
-    f: mix3(t.skin, [150, 84, 48], 0.4), k: mix3(t.skin, [40, 36, 36], 0.45), e: k3(t.skin, 0.88), x: mix3(t.skin, t.hair, 0.38),
+    f: mix3(t.skin, [150, 84, 48], 0.4), k: mix3(t.skin, [40, 36, 36], 0.45), e: k3(t.skin, 0.88), G: [186, 150, 74], x: mix3(t.skin, t.hair, 0.38),
   };
   const lit = (c, f, ny) => pLit(c, f, ny);
   const cloth = (c, f, px, py, ny, seed) => k3(pLit(c, f, ny), 0.92 + vn(px, py, 3, seed + f) * 0.1 + (hash3(px, py, f, seed) - 0.5) * 0.05);
@@ -1039,6 +1042,22 @@ Object.assign(P, {
   vqFleece(f, nx, ny, nz, px, py) { const n = vn(px, py, 2, 909 + f); return k3([236, 229, 212], (f === 3 ? 0.74 : 0.84) + n * 0.18); },
   vqRope(f, nx, ny, nz, px, py) { return k3([188, 164, 116], (px + py) % 3 === 0 ? 0.76 : 1); },
   vqGreen(f, nx, ny, nz, px, py) { return k3([112, 146, 62], 0.82 + hash3(px, py, f, 910) * 0.26); },
+  // the map on the board: paper, a coast, a river, a road in dashes and a red cross at its end
+  vqMap(f, nx, ny, nz, px, py, W, H) {
+    if (f !== 4) return f === 5 ? k3([124, 88, 54], 0.86 + hash3(px, py, f, 912) * 0.1) : k3([112, 78, 46], 0.8);
+    if (px === 0 || py === 0 || px === W - 1 || py === H - 1) return k3([124, 88, 54], 0.95);
+    const coast = 0.3 + 0.1 * Math.sin(ny * 9) + 0.04 * Math.sin(ny * 23);
+    if (Math.abs(nx - 0.78) < 0.09 && Math.abs(Math.abs(nx - 0.78) - Math.abs(ny - 0.76)) < 0.035) return [178, 58, 46];
+    if (Math.abs(nx - coast) < 0.04) return [66, 60, 74];
+    if (nx < coast) return k3([150, 172, 176], py % 3 === 0 ? 0.92 : 1);
+    if (Math.abs(ny - (0.2 + (nx - 0.4) * 1.35)) < 0.04 && px % 2 === 0) return [104, 78, 56];
+    return k3([228, 212, 172], 0.95 + vn(px, py, 3, 913) * 0.07);
+  },
+  vqFeather(f, nx, ny, nz, px, py, W, H) { return nz < 0.12 ? [40, 44, 66] : k3([240, 238, 230], (py % 3 === 0 || px % 3 === 0 ? 0.86 : 1) * (f === 3 ? 0.8 : 1)); },
+  vqCase(f, nx, ny, nz, px, py) {
+    if (ny < 0.08 || ny > 0.92 || f === 2 || f === 3) return k3([196, 160, 78], 0.88 + hash3(px, py, f, 914) * 0.2);
+    return k3([112, 72, 40], (Math.abs(ny - 0.3) < 0.03 || Math.abs(ny - 0.7) < 0.03 ? 0.66 : 0.88) + vn(px, py, 3, 915 + f) * 0.16);
+  },
   vqWhite(f, nx, ny, nz, px, py) { return k3([240, 236, 226], (f === 3 ? 0.72 : px % 4 === 3 ? 0.88 : 0.98) + hash3(px, py, f, 911) * 0.03); },
 });
 function villagerV2Painters(prof) {
@@ -1069,6 +1088,12 @@ function villagerV2Painters(prof) {
       let c = VQ.cloth(t.coat, f, px, py, ny, 940);
       if (prof === 'butcher' && f !== 2) c = px % 4 < 1 ? VQ.cloth(t.coat2, f, px, py, ny, 941) : c;                           // a striped shirt
       if (f === 2) return Math.abs(nx - 0.5) < 0.2 ? k3(t.skin, 0.8) : k3(c, 0.98);
+      if (prof === 'mapmaker' && (f === 4 || f === 5)) {                                                                          // the strap of the map case, and a blot of ink
+        const s = Math.abs(ny - (f === 4 ? 0.98 - nx * 0.8 : 0.18 + nx * 0.8));
+        if (s < 0.05) return k3(t.belt, 1.05);
+        if (s < 0.075) return k3(t.coat2, 0.7);
+        if (f === 4 && nx > 0.66 && nx < 0.82 && ny > 0.6 && ny < 0.72) return hash3(px, py, 4, 942) < 0.6 ? [30, 34, 58] : k3(c, 0.8);
+      }
       if (f === 4) {
         const v = (ny - 0.72) / 0.28;                                                                                         // an open collar with the undershirt in it
         if (prof !== 'butcher' && v > 0 && Math.abs(nx - 0.5) < v * 0.24) return v > 0.72 && Math.abs(nx - 0.5) < 0.1 ? k3(t.skin, 0.88) : k3(t.under, 0.9 + (py % 2) * 0.05);
@@ -1117,6 +1142,7 @@ function villagerV2Painters(prof) {
       if (f === 3) return k3(glove ? [96, 66, 42] : t.skin, 0.72);
       if (ny < 0.32) {                                                                                                            // the hand: a thumb line and finger gaps
         const c = glove ? k3([112, 76, 46], 0.94) : k3(t.skin, 0.95);
+        if (prof === 'mapmaker' && ny < 0.1 && hash3(px, py, f, 983) < 0.7) return [58, 60, 86];                                  // ink on the fingertips
         return (f === 4 || f === 5) && ny < 0.12 && px % 2 === 1 ? k3(c, 0.84) : c;
       }
       if (glove) return ny < 0.58 ? k3([96, 64, 40], ny > 0.52 ? 1.2 : 0.95) : k3(skin(f, px, py, ny), 0.96);                     // a cuffed leather glove
@@ -1172,6 +1198,12 @@ for (const prof of Object.keys(VQ.T)) {
     torso.push([-0.25, 0.76, -0.18, 0.25, 0.95, 0.17, 'vqFleece'], [-0.24, 0.42, -0.17, 0.24, 0.76, -0.12, n('hat')]);                   // a fleece collar over a short cloak
     torso.push([-0.3, 0.08, -0.08, -0.2, 0.28, 0.12, 'vqFleece']);                                                                    // a bag of wool
     prop.push([-0.022, -0.022, -0.95, 0.022, 0.022, 0.86, 'vqWood'], [-0.022, 0.022, 0.82, 0.022, 0.2, 0.86, 'vqWood'], [-0.022, 0.16, 0.66, 0.022, 0.2, 0.82, 'vqWood']);          // the crook
+  } else if (prof === 'mapmaker') {
+    head.push([-0.235, 0.34, -0.25, 0.235, 0.44, 0.215, n('hat')], [-0.19, 0.44, -0.23, 0.215, 0.5, 0.15, n('hat')], [-0.04, 0.5, -0.09, 0.0, 0.525, -0.05, 'vqBand'],
+      [-0.215, 0.02, -0.215, 0.215, 0.34, -0.12, n('hair')], [-0.235, 0.17, -0.06, -0.205, 0.2, 0.17, 'vqPencil']);                    // a soft cap worn to one side, a pencil behind the ear
+    torso.push([-0.08, 0.2, -0.27, 0.08, 1.0, -0.13, 'vqCase'], [0.2, 0.08, -0.08, 0.3, 0.28, 0.1, 'vqLeather'], [0.225, 0.28, -0.03, 0.275, 0.33, 0.03, 'vqIron']);   // the map case, an ink bottle in a pouch
+    prop.push([-0.012, -0.012, -0.13, 0.012, 0.012, 0.06, 'vqFeather'], [-0.008, -0.035, 0.02, 0.008, 0.035, 0.24, 'vqFeather']);       // the pen
+    piece.push([-0.2, -0.36, 0.05, 0.2, 0.12, 0.075, 'vqMap']);                                                                        // the board it's drawn on
   } else {
     head.push([-0.22, 0.33, -0.22, 0.22, 0.45, 0.22, 'vqWhite'], [-0.24, 0.45, -0.24, 0.24, 0.55, 0.2, 'vqWhite']);                      // a cook's cap
     head.push([-0.13, 0.075, 0.2, 0.13, 0.115, 0.232, n('hair')], [-0.17, 0.05, 0.2, -0.12, 0.1, 0.228, n('hair')], [0.12, 0.05, 0.2, 0.17, 0.1, 0.228, n('hair')]);           // a moustache with drooping ends

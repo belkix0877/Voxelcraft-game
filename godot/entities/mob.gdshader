@@ -17,6 +17,9 @@ uniform float block_light = 0.0;    // 0..1
 uniform float hurt = 0.0;           // red flash 0..1
 uniform float burn = 0.0;           // on fire 0..1
 uniform float fade = 1.0;           // 1 solid .. 0 gone (dithered, stays in the opaque pass)
+uniform float crumble = 9.0;        // what stands higher than this has gone to dust (entities/knight_fall.gd)
+uniform vec3 dust_color : source_color = vec3(0.58, 0.55, 0.50);
+uniform vec2 outlasts = vec2(99.0); // but for what stands here (x, z): that counts as 2.5 lower, so it goes last
 uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
 uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
 uniform float cold_glow = 0.0;      // only what is bluer than it is red does (the light deep in a skeleton's eyes)
@@ -73,8 +76,10 @@ float dither(vec2 p) {
 
 varying vec4 air_here;
 varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
+varying vec3 stands;           // where on the creature, for crumble
 void vertex() {
 	clear_sun = past_clouds(MODEL_MATRIX[3].xz);
+	stands = VERTEX;
 	air_here = air((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD, sky_light);
 }
 
@@ -84,7 +89,17 @@ void fragment() {
 	FOG = air_here;
 	SPECULAR = 0.5 * pow(clamp(sky_light, 0.0, 1.0), 1.6);      // the terrain's sky_sheen()
 	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
+	float ash = 0.0;
+	if (crumble < 8.0) {
+		// texel by texel, the ones about to go pale first
+		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
+		float left = crumble + fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453) * 0.3 - stands.y;
+		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.22) left += 2.5;
+		if (left < 0.0) discard;
+		ash = 1.0 - smoothstep(0.0, 0.25, left);
+	}
 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
+	alb = mix(alb, dust_color, ash * 0.8);
 	ALBEDO = alb;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;

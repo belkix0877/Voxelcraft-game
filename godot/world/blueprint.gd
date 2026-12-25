@@ -3,7 +3,8 @@ extends RefCounted
 ## Something you built, kept so that it can be built again (docs/design/LIVING-BLUEPRINTS.md): its blocks in a box, how deep it
 ## stood in the ground, what it takes, in which order it goes up. Kept as files of yours, one to a blueprint, for every world.
 
-const MOST := 16                         # blocks each way
+const MOST := 16                         # blocks each way, and once there's a town
+const MOST_TOWN := 32
 const DIR := "user://blueprints"
 const KEEP := 255                        # a cell that isn't part of it: whatever is there stays
 const NAME_LEN := 28
@@ -32,17 +33,31 @@ const TREE := [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG, Blocks.BURNT_LOG]
 static func _lay(w: VoxelWorld, x: int, z: int) -> int:
 	return int(w.gen.surface_height(x, z)) if w.gen != null and w.gen.has_method("surface_height") else Blocks.SEA
 
-## a log that belongs to a tree: wood upwards, and leaves nobody placed at the end of it (or it burnt)
+## a log that belongs to a tree (or it burnt): there are leaves nobody placed right on top of the trunk. Leaves beside it don't
+## count: that's a post of yours at the edge of a wood. A log that lies is a branch or a root when it hangs on such a trunk
 static func in_tree(w: VoxelWorld, p: Vector3i, id: int) -> bool:
 	if id == Blocks.BURNT_LOG: return true
 	if not id in TREE: return false
-	for up in range(0, 14):
+	if w.get_meta_at(p.x, p.y, p.z) == 0: return _crowned(w, p)
+	var hangs: Array[Vector3i] = [p]
+	var i := 0
+	while i < hangs.size() and hangs.size() < 14:
+		for z in range(-1, 2):
+			for y in range(-1, 2):
+				for x in range(-1, 2):
+					var q := hangs[i] + Vector3i(x, y, z)
+					if not w.get_block(q.x, q.y, q.z) in TREE or hangs.has(q): continue
+					if w.get_meta_at(q.x, q.y, q.z) == 0:
+						if _crowned(w, q): return true
+					else: hangs.append(q)
+		i += 1
+	return false
+
+static func _crowned(w: VoxelWorld, p: Vector3i) -> bool:
+	for up in range(1, 18):
 		var here := w.get_block(p.x, p.y + up, p.z)
 		if Items.is_leaves(here): return w.get_meta_at(p.x, p.y + up, p.z) & Blocks.LEAF_PLAYER == 0
 		if not here in TREE: return false
-		for d: Vector3i in [Vector3i.RIGHT, Vector3i.LEFT, Vector3i.FORWARD, Vector3i.BACK]:
-			var q := p + d + Vector3i(0, up, 0)
-			if Items.is_leaves(w.get_block(q.x, q.y, q.z)) and w.get_meta_at(q.x, q.y, q.z) & Blocks.LEAF_PLAYER == 0: return true
 	return false
 
 ## may a builder clear this away? Earth, plants and trees, never what somebody built
@@ -82,18 +97,18 @@ static func last(id: int) -> bool:
 # ── from the world ──
 ## what stands between two corners: the box reaches up by itself to the top of it and down to its floor, and is drawn in where
 ## there's nothing. null when there's nothing in it. "" or what's wrong goes into why[0]
-static func capture(w: VoxelWorld, a: Vector3i, b: Vector3i, why: Array = [""]) -> Blueprint:
+static func capture(w: VoxelWorld, a: Vector3i, b: Vector3i, why: Array = [""], most := MOST) -> Blueprint:
 	var lo := Vector3i(mini(a.x, b.x), mini(a.y, b.y), mini(a.z, b.z))
 	var hi := Vector3i(maxi(a.x, b.x), maxi(a.y, b.y), maxi(a.z, b.z))
 	why[0] = "big"
-	if hi.x - lo.x >= MOST or hi.z - lo.z >= MOST or hi.y - lo.y >= MOST: return null
+	if hi.x - lo.x >= most or hi.z - lo.z >= most or hi.y - lo.y >= most: return null
 	var around := _ground(w, lo, hi)
 	var ground: int = around[0]
 	var rocky: bool = around[1]
 	# (somebody pointed at the foot of the walls: the floor between them belongs to it)
-	if lo.y == ground + 1 and hi.y - lo.y < MOST - 1 and _built(w, lo, hi, ground, ground, rocky): lo.y = ground
-	while hi.y - lo.y < MOST - 1 and hi.y < Blocks.CH - 2 and _built(w, lo, hi, hi.y + 1, ground, rocky): hi.y += 1
-	why[0] = "tall" if hi.y - lo.y == MOST - 1 and _built(w, lo, hi, hi.y + 1, ground, rocky) else ""
+	if lo.y == ground + 1 and hi.y - lo.y < most - 1 and _built(w, lo, hi, ground, ground, rocky): lo.y = ground
+	while hi.y - lo.y < most - 1 and hi.y < Blocks.CH - 2 and _built(w, lo, hi, hi.y + 1, ground, rocky): hi.y += 1
+	why[0] = "tall" if hi.y - lo.y == most - 1 and _built(w, lo, hi, hi.y + 1, ground, rocky) else ""
 	if why[0] != "": return null
 	var out := Blueprint.new()
 	out.size = hi - lo + Vector3i.ONE
@@ -242,7 +257,7 @@ static func from_dict(d) -> Blueprint:
 	if not d is Dictionary or String(d.get("voxelcraft", "")) != "blueprint" or not d.get("size") is Array or d.size.size() != 3: return null
 	var p := Blueprint.new()
 	for k in 3:
-		if not (d.size[k] is float or d.size[k] is int) or int(d.size[k]) < 1 or int(d.size[k]) > 32: return null
+		if not (d.size[k] is float or d.size[k] is int) or int(d.size[k]) < 1 or int(d.size[k]) > MOST_TOWN: return null
 		p.size[k] = int(d.size[k])
 	var n := p.size.x * p.size.y * p.size.z
 	if not d.get("ids") is String or not d.get("metas") is String or not (d.get("sink", 0) is float or d.get("sink", 0) is int): return null

@@ -21,7 +21,7 @@ func setup(t: SceneTree) -> void:
 	Game.daylight = 1.0
 	Game.gloom = 0.0
 	world = VoxelWorld.new(4242)
-	world.render_distance = 4
+	world.render_distance = 5             # (with 4 the corners never come, and it waits all 90 s for them)
 	tree.root.add_child(world)
 	var v: Dictionary = world.gen.structures.nearest_village(0, 0)
 	id = String(v.id)
@@ -374,6 +374,54 @@ func test_the_book_of_blueprints() -> String:
 	works.stop()
 	b.free()
 	return res
+
+## what Mike broke him with: water that runs in, a block where the door's upper half goes, a pig that stays put
+func test_what_gets_in_his_way() -> String:
+	_lawn()
+	var w := _works()
+	w.creative = true
+	w.update(0.02, 5.4)
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var s := w.set_out(plan, o)
+	for i in plan.ids.size():          # (all of it under water, floor and walls)
+		var q := o + plan.cell(i)
+		if world.get_block(q.x, q.y, q.z) == Blocks.AIR: world.set_block(q.x, q.y, q.z, Blocks.WATER)
+	for i in 300:
+		w.update(0.02, 5.4)
+		if w.sites.is_empty(): break
+	if not w.sites.is_empty(): return "under water it's never finished"
+	for i in plan.ids.size():
+		var q := o + plan.cell(i)
+		if plan.ids[i] != Blocks.AIR and plan.ids[i] != Blueprint.KEEP and not Works.same(plan.ids[i], world.get_block(q.x, q.y, q.z)): return "water keeps out the %s at %s" % [Data.name_of(plan.ids[i]), plan.cell(i)]
+	_lawn()
+	var door := -1
+	for i in plan.ids.size():
+		if plan.ids[i] == Blocks.DOOR and plan.metas[i] & Blocks.DOOR_TOP == 0: door = i
+	var over := o + plan.cell(door) + Vector3i.UP
+	s = w.set_out(plan, o)
+	world.set_block(over.x, over.y, over.z, Blocks.DIAMOND_ORE)
+	for i in 300:
+		w.update(0.02, 5.4)
+		if w.sites.is_empty(): break
+	if world.get_block(over.x, over.y, over.z) != Blocks.DIAMOND_ORE: return "the door went over your block"
+	if not w.sites.is_empty(): return "it waits for the door for ever"
+	world.set_block(over.x, over.y, over.z, Blocks.AIR)
+	_lawn()
+	w.creative = false
+	s = w.set_out(plan, o)
+	s.step = Works.LAY
+	s.layer = 1
+	s.todo.assign([plan.at(0, 1, 0)])
+	var c := o + plan.cell(plan.at(0, 1, 0))
+	var pig := mobs.spawn("pig", Vector3(c) + Vector3(0.5, 0.0, 0.5))
+	w.creative = true
+	if w.choose(s, 0.0) >= 0 or s.shy != "pig": return "a pig in the wall: '%s'" % s.shy
+	w.creative = false
+	mobs.remove(pig)
+	w.choose(s, 0.0)
+	if s.shy != "": return "the pig has gone: '%s'" % s.shy
+	w.take_up(s)
+	return ""
 
 func test_zz_cleanup() -> String:
 	Events.off("plan", _plan)

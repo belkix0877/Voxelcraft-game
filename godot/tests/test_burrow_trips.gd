@@ -120,10 +120,11 @@ func test_many_trips_as_played() -> String:
 		var empty := false
 		var since := 0
 		for k in 30:
-			var land: String = ["green", "sand", "cold"][k % 3]
+			var land: String = ["green", "sand", "cold"][(k + who) % 3]
 			var t := b.plan(Burrows.YOU, "none", land)
 			var got: bool = not t.items.is_empty()
 			if k == 0 and (t.hurt or not got or not t.scrap): return "a first trip went wrong: %s" % t
+			if k == 0 and t.items.size() < Burrows.FIRST_KINDS: return "a first bag with %d kinds of things in it" % t.items.size()
 			if empty and not got: return "two empty trips running"
 			if t.scrap and not got: return "a scrap without a bag"
 			empty = not got

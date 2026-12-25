@@ -13,6 +13,7 @@ extends Mob
 ## Its shield takes most of a blow from the front while it guards or charges; stunned, it takes more.
 ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
 
+const KnightFall = preload("res://entities/knight_fall.gd")
 const CLEAVE_RANGE := 3.4
 const CLEAVE_ARC := 1.25          # radians either side of its facing
 const CLEAVE_UP := 0.8            # the tell: the blade held high
@@ -37,6 +38,7 @@ var raise := 0.0
 var guard := 0.0
 var slump := 0.0
 var _stuck_t := 0.0
+var _grains := 0.0
 var _side_t := 0.0
 var _side := Vector2.ZERO
 
@@ -62,6 +64,21 @@ func damage_taken(from: Vector3) -> float:
 			return 0.25
 	return 1.0
 
+## what crumbles off it drifts down: from the edge as that goes down through it, at the end from the blade
+func _dust(dt: float) -> void:
+	var edge := KnightFall.crumbled(dead)
+	if edge > 8.0 or manager == null or edge == KnightFall.crumbled(dead - 0.01): return
+	_grains += dt * 70.0 * Settings.particle_density()
+	var ahead := Vector3(sin(yaw), 0, cos(yaw))
+	var shade := clampf(maxf(blk, sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
+	while _grains >= 1.0:
+		_grains -= 1.0
+		var last := edge <= KnightFall.EDGE
+		var at := ahead * ((KnightFall.BLADE_AT.y if last else 0.0) + (randf() - 0.5) * 0.4) + ahead.cross(Vector3.UP) * (randf() - 0.5) * (0.2 if last else 0.9)
+		at.y = clampf(edge + (KnightFall.LONGER if last else 0.0) + randf() * 0.3, 0.03, 2.2)
+		var g := (0.5 + randf() * 0.2) * shade
+		manager.fx.add(body.pos + at, Vector3((randf() - 0.5) * 0.5, randf() * 0.25, (randf() - 0.5) * 0.5), Color(g, g * 0.95, g * 0.87), 0.7 + randf() * 0.6, 0.04 + randf() * 0.05, 2.6, true)
+
 func _mode(m: String) -> void:
 	mode = m
 	mode_t = 0.0
@@ -81,6 +98,8 @@ func tick(dt: float, c: Ctx) -> void:
 	if dead > 0.0:
 		set_state(State.DEAD)
 		dead += dt
+		model.mat.set_shader_parameter("self_glow", 0.35 * KnightFall.light(dead))
+		_dust(dt)
 		return
 	light_t -= dt
 	if light_t <= 0.0:

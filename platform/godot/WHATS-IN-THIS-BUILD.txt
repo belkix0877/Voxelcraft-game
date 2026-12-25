@@ -18,6 +18,9 @@ New since early look 4: the land lives
 - Villages grow. Build a home in one (a closed room with a door, a light and a bed), trade there once, and somebody
   moves in at dawn (N helps). What a hamlet needs to become a village is in the journal under Good Neighbours. The
   Thornback only answers the horn once one of your villages has grown up.
+- Towns. Twelve people, a wall round the middle that nothing can walk or jump over (doors are gates; houses, hedges and
+  cliffs count), and a map maker, who comes for a home with a window high above its door. The map maker then charts places on
+  your map for amber: barrows, villages, ruins, and the Drowned Hollow. Blueprints may be up to 32 blocks each way there.
 - Living blueprints. Make a Surveyor's Quill (blue dye, leather, and a storm plume or a stick with string), draw up
   something you built from corner to corner, and set it out in a village that has grown up, with a chest of what it takes
   beside it. The builder clears the ground and builds it, up a scaffold that grows with the house. A home stands free for

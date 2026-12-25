@@ -240,7 +240,19 @@ func test_one_ring_at_a_time() -> String:
 	for i in 12:
 		if b.plan(Burrows.YOU, "none", "green").scrap: return "a second scrap while the first lies unread"
 	b.read_scrap(bag)
-	if bag.scrap or b.circles.size() != 1 or not toasts.any(func(t): return t.contains("ring to the")): return "the scrap didn't make a ring: %s" % [toasts]
+	var told := func() -> bool: return toasts.any(func(t): return t.contains("ring to the"))
+	if bag.scrap or b.circles.size() != 1: return "the scrap didn't make a ring"
+	# you're told once the bag's window is closed, and only once
+	var was := Game.state
+	Game.state = Game.State.INVENTORY
+	b.update(0.1, b.today, false)
+	var behind: bool = told.call()
+	Game.state = Game.State.PLAYING
+	b.update(0.1, b.today, false)
+	b.update(0.1, b.today, false)
+	Game.state = was
+	if behind: return "you're told behind the bag's window"
+	if toasts.filter(func(t): return t.contains("ring to the")).size() != 1: return "you're told of the ring: %s" % [toasts]
 	b.read_scrap(bag)
 	if b.circles.size() != 1: return "one scrap made two rings"
 	for i in 12:
@@ -254,6 +266,17 @@ func test_one_ring_at_a_time() -> String:
 	var soon := false
 	for i in 4: soon = soon or b.plan(Burrows.YOU, "favourite", "green").scrap
 	return "" if soon else "after the ring is done it takes more than four trips to the next scrap"
+
+## the three finds are things of their own, with a picture and a line to them
+func test_each_room_has_its_find() -> String:
+	for w in [["store", "DIGGERS_WHISTLE"], ["grotto", "GLOWCAP_JAR"], ["nook", "PEBBLE_FISH"]]:
+		var id := int(Data.item_ids.get(w[1], -1))
+		if id < 0 or not Data.item_tiles.has(id) or String(Data.items[id].get("desc", "")) == "": return "no %s" % w[1]
+		var slots := []
+		slots.resize(27)
+		BurrowRooms.fill_chest(w[0], slots, 4)
+		if slots.filter(func(x): return x != null and int(x.id) == id).size() != 1: return "the %s has no %s in its chest" % w
+	return ""
 
 func test_each_kind_before_any_comes_twice() -> String:
 	var b := Burrows.new(77)

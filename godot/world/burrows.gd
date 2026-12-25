@@ -13,6 +13,7 @@ const ODDS := {"none": [65, 17, 13, 5], "food": [70, 15, 11, 4], "favourite": [7
 const SCRAP := 0.25                      # one bag in four has a scrap of a map in it...
 const SCRAP_LATEST := 6                  # ...and the sixth without one always does
 const THINGS := Vector2i(3, 5)           # so many things in a bag
+const FIRST_KINDS := 3                   # the first bag, the one that's promised to be good, holds this many different ones at least
 const HURT := 0.25                       # hurt: it comes home with this much of its health
 const FIT := 0.9                         # fit to go (or no longer limping) from this much of it
 const DAWN := 0.25                       # the hour it comes home, as part of a day...
@@ -42,6 +43,7 @@ var chests: BlockEntities = null         # where a room's chest keeps its things
 var had := {}                            # whose -> [the kinds of room they've found]
 var _job := {}                           # a place being looked at on a worker thread
 var _look_t := 0.0
+var _unsaid := ""                        # what the scrap in an open bag shows
 var _lying: Array[FindsBag] = []         # the bags as they lie in the world, in the order of `bags`
 
 func _init(seed_value := 0, saved = null) -> void:
@@ -110,7 +112,7 @@ static func land_of(biome: int) -> String:
 	return "green"
 
 ## three to five things from that land, the same kinds put together: [{id, count}]
-static func fill_bag(land: String, rng: RandomNumberGenerator) -> Array:
+static func fill_bag(land: String, rng: RandomNumberGenerator, kinds := 1) -> Array:
 	var from: Dictionary = FINDS.get(land, FINDS.green)
 	var got := {}
 	var n := rng.randi_range(THINGS.x, THINGS.y)
@@ -127,6 +129,12 @@ static func fill_bag(land: String, rng: RandomNumberGenerator) -> Array:
 			w -= float(f[3])
 			if w <= 0.0: break
 		got[pick[0]] = int(got.get(pick[0], 0)) + rng.randi_range(int(pick[1]), int(pick[2]))
+	# what's still missing: the common things first, then the likeliest of the rare ones
+	var rest: Array = from.rare.duplicate()
+	rest.sort_custom(func(a, b): return a[1] > b[1])
+	for f in from.common + rest:
+		if got.size() >= kinds: break
+		if not got.has(f[0]): got[f[0]] = int(f[1]) if f.size() == 4 else 1
 	var out := []
 	for key in got:
 		var id := int(Data.item_ids.get(String(key), -1))
@@ -142,7 +150,7 @@ func plan(whose: String, lunch: String, land: String) -> Dictionary:
 	rng.seed = hash([world_seed, whose, l.trips])
 	var throw := rng.randf() * 100.0
 	var scrap := rng.randf() < SCRAP
-	var items := fill_bag(land, rng)
+	var items := fill_bag(land, rng, FIRST_KINDS if l.trips == 1 else 1)
 	var how := outcome(throw, lunch)
 	if l.trips == 1:
 		how = {"hurt": false, "finds": true}
@@ -210,6 +218,9 @@ static func _put(slots: Array, s: Dictionary) -> void:
 ## every frame (main.gd): the day and the hour, and whether you're in the Overworld, where the bags lie
 func update(dt: float, day: float, here: bool) -> void:
 	today = day
+	if _unsaid != "" and Game.state == Game.State.PLAYING:
+		_say(_unsaid)
+		_unsaid = ""
 	if here and Game.simulating():
 		_look_t -= dt
 		if _look_t <= 0.0:
@@ -264,11 +275,11 @@ func read_scrap(bag: Dictionary) -> void:
 	var c := new_circle(bag.whose, bag.name, mobs.world.gen, mobs.home_point())
 	if c.is_empty():                # nothing but sea all round: the next bag has another
 		log_of(bag.whose).bags = SCRAP_LATEST - 1
-		_say("A scrap of a map, but the ink has run. Maybe the next one")
+		_later("A scrap of a map, but the ink has run. Maybe the next one")
 		return
 	var from := mobs.home_point()
 	var d := Vector2(c.hx - from.x, c.hz - from.z)
-	_say("A scrap of a map: a ring to the %s of your bed, %s. It's on your map now" % [Barrows.direction_word(d.x, d.y), Barrows.distance_word(d.length())])
+	_later("A scrap of a map: a ring to the %s of your bed, %s. It's on your map now" % [Barrows.direction_word(d.x, d.y), Barrows.distance_word(d.length())])
 	Events.emit_event("sfx", {"name": "cloth", "vol": 0.5, "pitch": 1.4})
 
 func new_circle(whose: String, pet: String, gen: WorldGen, from: Vector3) -> Dictionary:
@@ -378,6 +389,10 @@ func _elsewhere(c: Dictionary) -> void:
 	c.merge({"x": at.x, "z": at.z, "hx": at.hx, "hz": at.hz, "n": 0, "seed": rng.randi() & 0xFFFFFF}, true)
 	circles.append(c)
 	_say("%s turns the scrap of map the other way up. The ring is somewhere else" % (c.name if c.name != "" else "Your Mossling"))
+
+## said once the bag's window is closed: behind it nobody can read it
+func _later(text: String) -> void:
+	_unsaid = text
 
 func _say(text: String) -> void:
 	Events.emit_event("toast", {"text": text})

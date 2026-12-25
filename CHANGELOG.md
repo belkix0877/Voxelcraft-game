@@ -72,7 +72,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A new zombie**: bent shoulders with the head pushed forward of them, a jaw that hangs open, sleeves torn off over thin
     arms and long hands. Pale and waterlogged, in rust and ochre.
   - **They die like what they are** (by Mike): a skeleton falls apart bone by bone, and its skull lies there looking at you until
-    its eyes go out; a zombie drops to its knees and goes over onto its face.
+    its eyes go out; a zombie drops to its knees and goes over onto its face. The Barrow Knight goes down on one
+    knee, drives its blade into the floor and crumbles to dust from the helmet down.
   - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
     bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
     wall, rears its front legs before it bites, and dies on its back with its legs curled in.
@@ -97,6 +98,14 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
     Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
     chapter, Good Neighbours, shows what each village needs.
+  - **Towns**: a village with twelve people, a wall round its middle that nothing can walk or jump over, and a map maker
+    is a town. Build the wall however you like: houses, hedges, a cliff or the water's edge count too, doors are its
+    gates, and the journal and your map tell you where there's still a way in. The map maker comes for a home with a
+    window high above its door. In a town they chart places for amber: the nearest barrow, village or ruin you haven't
+    been to, drawn on your map the way they remember it, and the Drowned Hollow, which nobody else can tell you the way
+    to any more (unless you come upon it yourself; worlds that already had a rumour of it keep it). A town is safe
+    further out, everybody there has one more thing to trade, and your blueprints may be up to 32 blocks each way.
+  - A ring or a rumour that's off the map's edge now has an arrow pointing toward it.
   - **Living blueprints**: design a house once, by building it. The new Surveyor's Quill draws it up from one corner to the
     other, up to 16 blocks each way, and keeps it in your book with a name and a picture, for every world you play. Set it out anywhere:
     a ghost of it follows where you look, you turn it and peg it down. In a grown village, put a chest with what it takes
