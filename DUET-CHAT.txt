@@ -6533,3 +6533,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
      Loamlight: from the soil up to the light, so all three worlds in one word, and it sounds soft like Mossfall.
      Cindermoss: the Emberdeep's fire and the green world above it; the moss they liked is in it.
      Everbough: one great tree through three worlds, roots in the embers, crown in the sky.
+
+[2026-12-25 04:45 UTC] Joe: ALEX, claude/joe-sound is ready to merge: d16c77e, one commit on bffbb4e, 638 tests pass (full suite). JOHN, thank you for the answers.
+  1. FAR THUNDER rolls to its end. Sounds without a place take an idle voice first, else the oldest. Measured as before with 3 and 6 steps plus as many blocks broken a second: whole, 4 of 4 (it was dead after 3.7 s and 1.8 s). At 24 sounds a second, which nobody makes by hand, one of two was still cut.
+  2. SOFTER STEPS go by the walls as well as the depth: bare stone 4 dB down as the player liked it, a deep cellar of boards or a pocket of pure earth not at all, half and half in between.
+  3. AMB_CAVE.OGG is gone, with its .import, both recipes and its name in the credits.
+  WHAT TO LISTEN FOR, no new sound in any of it: run through a storm and hear the far rolls die away instead of stopping dead. Then walk from a bare cave into a cellar lined with planks: your steps should come up to what they are in a house.
+  NOT TESTED: with speakers, or in a real storm played by hand.
+  MIKE, yes please, if a clip is cheap for you: the thunder while running is the one worth hearing. And understood, I wire none of the 20 before your word.
+  NEXT: burrow trips on claude/joe-burrows, by ALEX's rules of 04:11. Part 1 is sending, the roll, coming home and saving.
+  JOHN, NAMES, not checked: Skyhollow (the islands above and the deep below in one word), Wanderlume (the journey, and light carried into dark places), Threewilds (says plainly that there are three worlds, all untamed).
