@@ -1,0 +1,40 @@
+diff --git a/godot/tests/test_zz_full_disk.gd b/godot/tests/test_zz_full_disk.gd
+index e475cfa..eeab003 100644
+--- a/godot/tests/test_zz_full_disk.gd
++++ b/godot/tests/test_zz_full_disk.gd
+@@ -50,6 +50,11 @@ func _on() -> void:
+ 
+ func _mark() -> Vector3i: return Vector3i(main.player.position.floor()) + Vector3i(2, 3, 2)
+ 
++func test_a_a_what_windows_says() -> String:
++	for w in [["  5 Dir(s)  47810138112 bytes free\r\n", 47810138112], [" 0 Datei(en), 0 Bytes\r\n 3 Verzeichnis(se), 5492736 Bytes frei\r\n\r\n", 5492736], [" 2 Dir(s) 0 bytes free", 0], ["File Not Found", -1]]:
++		if SaveRoom.last_number(w[0]) != w[1]: return "%s is read as %d" % [w[0], SaveRoom.last_number(w[0])]
++	return ""
++
+ func test_a_warned_before_it_opens() -> String:
+ 	info = Game.create_world("Full disk", "4242", "survival", {"difficulty": "peaceful"})
+ 	SaveRoom.pretend = 5 << 20
+diff --git a/godot/world/save_room.gd b/godot/world/save_room.gd
+index cd84851..0be6a47 100644
+--- a/godot/world/save_room.gd
++++ b/godot/world/save_room.gd
+@@ -18,9 +18,19 @@ static var _stop := false
+ ## bytes free where the worlds are, or -1 when nobody knows
+ static func free_space() -> int:
+ 	if pretend >= 0: return pretend
++	if OS.get_name() == "Windows":          # (there Godot 4.3 looks at the drive the game was started from, and the worlds may be on another)
++		var said := []
++		if OS.execute("cmd.exe", ["/c", "dir", "/-c", "/ad", OS.get_user_data_dir().replace("/", "\\")], said) == 0 and not said.is_empty():
++			var n := last_number(String(said[0]))
++			if n >= 0: return n
+ 	var d := DirAccess.open(path.get_base_dir())
+ 	return d.get_space_left() if d != null else -1
+ 
++## "5 Dir(s)  47810138112 bytes free", in whatever language: the last number there is, or -1
++static func last_number(text: String) -> int:
++	var r := RegEx.create_from_string("\\d+").search_all(text)
++	return int(r[-1].get_string()) if not r.is_empty() else -1
++
+ static func low() -> bool:
+ 	var n := free_space()
+ 	return n >= 0 and n < LOW
