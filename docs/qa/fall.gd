@@ -47,6 +47,8 @@ func _initialize() -> void:
 	var parts := OS.get_environment("PART")
 	if "p" in parts: await pictures()
 	print("DONE"); quit()
+var WIDE := float(OS.get_environment("WIDE")) if OS.get_environment("WIDE") != "" else 1.0
+var WHEN := Array(OS.get_environment("WHEN").split(",")).map(func(x): return float(x))
 func pictures() -> void:
 	mobs.set_physics_process(false); mobs.set_process(false); main.ui.visible = false; p.position = spot + Vector3(-12, 1, 0); p.set_physics_process(false); await hour(float(OS.get_environment("HOUR")))
 	for x in range(-6, 7):
@@ -59,7 +61,7 @@ func pictures() -> void:
 		seed(3 + round); var m = await one(spot, 0.0); m.set_process(false); m.set_physics_process(false); m.model._side = 1.0; m.refresh_light(main.world, game.daylight, true); m.chasing = true; m.looking = true; m.look_at = spot + Vector3(0, 1.6, 2.5)
 		pose(m, 1.2); m.chasing = false; m.looking = false; m.kb = Vector2(0, -7) if struck else Vector2.ZERO; m.dead = 0.001
 		var at := 0.0
-		for k in [0.12, 0.25, 0.36, 0.5, 0.7, 0.85, 0.95, 1.05, 1.3, 2.2]:
+		for k in WHEN:
 			while at < k: at += 1.0 / 60; m.dead = at; m.model.animate(m, 1.0 / 60)
-			look(mid + (Vector3(1.7, 0.75, 2.6) if round == 0 else Vector3(3.1, 0.35, 0.3)), mid - Vector3(0, 0.2, 0)); await shot("%d_%.2f" % [round, k])
+			look(mid + (Vector3(1.9, 0.9, 2.9) * WIDE if round == 0 else Vector3(3.3, 0.5, 0.3) * WIDE), mid - Vector3(0, 0.2, 0)); await shot("%d_%.2f" % [round, k])
 		await clear()

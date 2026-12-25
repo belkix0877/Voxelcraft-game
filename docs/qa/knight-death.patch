@@ -1,0 +1,274 @@
+diff --git a/godot/entities/knight.gd b/godot/entities/knight.gd
+index 65af9df..76227b1 100644
+--- a/godot/entities/knight.gd
++++ b/godot/entities/knight.gd
+@@ -13,6 +13,7 @@ extends Mob
+ ## Its shield takes most of a blow from the front while it guards or charges; stunned, it takes more.
+ ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
+ 
++const KnightFall = preload("res://entities/knight_fall.gd")
+ const CLEAVE_RANGE := 3.4
+ const CLEAVE_ARC := 1.25          # radians either side of its facing
+ const CLEAVE_UP := 0.8            # the tell: the blade held high
+@@ -37,6 +38,7 @@ var raise := 0.0
+ var guard := 0.0
+ var slump := 0.0
+ var _stuck_t := 0.0
++var _grains := 0.0
+ var _side_t := 0.0
+ var _side := Vector2.ZERO
+ 
+@@ -62,6 +64,21 @@ func damage_taken(from: Vector3) -> float:
+ 			return 0.25
+ 	return 1.0
+ 
++## what crumbles off it drifts down: from the edge as that goes down through it, at the end from the blade
++func _dust(dt: float) -> void:
++	var edge := KnightFall.crumbled(dead)
++	if edge > 8.0 or manager == null or edge == KnightFall.crumbled(dead - 0.01): return
++	_grains += dt * 70.0 * Settings.particle_density()
++	var ahead := Vector3(sin(yaw), 0, cos(yaw))
++	var shade := clampf(maxf(blk, sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
++	while _grains >= 1.0:
++		_grains -= 1.0
++		var last := edge <= KnightFall.EDGE
++		var at := ahead * ((KnightFall.BLADE_AT.y if last else 0.0) + (randf() - 0.5) * 0.4) + ahead.cross(Vector3.UP) * (randf() - 0.5) * (0.2 if last else 0.9)
++		at.y = clampf(edge + (KnightFall.LONGER if last else 0.0) + randf() * 0.3, 0.03, 2.2)
++		var g := (0.5 + randf() * 0.2) * shade
++		manager.fx.add(body.pos + at, Vector3((randf() - 0.5) * 0.5, randf() * 0.25, (randf() - 0.5) * 0.5), Color(g, g * 0.95, g * 0.87), 0.7 + randf() * 0.6, 0.04 + randf() * 0.05, 2.6, true)
++
+ func _mode(m: String) -> void:
+ 	mode = m
+ 	mode_t = 0.0
+@@ -81,6 +98,8 @@ func tick(dt: float, c: Ctx) -> void:
+ 	if dead > 0.0:
+ 		set_state(State.DEAD)
+ 		dead += dt
++		model.mat.set_shader_parameter("self_glow", 0.35 * KnightFall.light(dead))
++		_dust(dt)
+ 		return
+ 	light_t -= dt
+ 	if light_t <= 0.0:
+diff --git a/godot/entities/knight_fall.gd b/godot/entities/knight_fall.gd
+new file mode 100644
+index 0000000..c7320cb
+--- /dev/null
++++ b/godot/entities/knight_fall.gd
+@@ -0,0 +1,65 @@
++extends RefCounted
++## How the Barrow Knight ends: it goes down on one knee and drives its blade into the floor before it; the light goes out
++## of it, its head sinks, and it crumbles to dust from the helmet down. The blade is left standing alone a moment, then
++## that goes too. mob_model.gd asks for the pose and the crumbling (mob.gdshader, crumble), knight.gd for the dust.
++
++const KNEEL := 0.55                   # seconds until it's down and the blade is in the floor
++const DUST := 1.5                     # when it begins to crumble
++const GONE := 3.3                     # when only the blade is left
++const BLADE := 4.1                    # when that begins to go
++const LAST := 4.8
++const TOP := 2.3                      # over its helmet
++const EDGE := -0.4                    # all but what it holds out is dust
++const LOW := 0.5                      # how high its hips are, kneeling
++const BLADE_AT := Vector2(0.06, 0.79) # x, z: where the blade stands (mob.gdshader, outlasts)
++const LONGER := 2.5                   # and how much lower that counts, to go last
++
++var _tags: Array[String] = []
++var _at: Array[Vector3] = []
++var _was: Array[Transform3D] = []
++var _hips := Vector3(0, 0.95, 0)
++
++## what is higher than this is dust already, `t` seconds after its death
++static func crumbled(t: float) -> float:
++	if t < DUST: return 9.0
++	if t < GONE: return lerpf(TOP, EDGE, (t - DUST) / (GONE - DUST))
++	if t < BLADE: return EDGE
++	return lerpf(EDGE, -3.1, clampf((t - BLADE) / (LAST - BLADE), 0.0, 1.0))
++
++## the glow of its plate (1 as it lived)
++static func light(t: float) -> float:
++	return 1.0 - smoothstep(0.2, DUST, t)
++
++func _init(parts: Array, skel: Skeleton3D) -> void:
++	for i in parts.size():
++		_tags.append(String(parts[i].tag))
++		_at.append(parts[i].pivot)
++		_was.append(skel.get_bone_pose(i))
++		if _tags[-1] == "torso": _hips = parts[i].pivot
++
++func apply(skel: Skeleton3D, t: float) -> void:
++	var k := clampf(t / KNEEL, 0.0, 1.0)
++	k = k * k * (3.0 - 2.0 * k)
++	var jolt := sin(clampf((t - KNEEL) / 0.22, 0.0, 1.0) * PI) * 0.03
++	var bows := smoothstep(KNEEL, DUST, t)
++	var hip := Vector3(0, LOW - jolt, 0)
++	var lean := Quaternion(Vector3.RIGHT, 0.16 + 0.1 * bows)
++	for i in _tags.size():
++		var at := hip + lean * (_at[i] - _hips)
++		var q := lean
++		match _tags[i]:
++			"A":                                    # the knee it's on: that leg lies back, toes on the floor
++				at = hip + Vector3(_at[i].x, 0, 0)
++				q = Quaternion(Vector3.RIGHT, 1.14)
++			"B":                                    # the other foot stands before it (the rest of that leg is under the floor)
++				at = Vector3(_at[i].x + 0.03, LOW + 0.03, 0.24)
++				q = Quaternion.IDENTITY
++			"head":
++				q = lean * Quaternion(Vector3.RIGHT, 0.12 + 0.42 * bows)
++			"armR":                                 # out in front, the blade straight down
++				q = Quaternion(Vector3.UP, -0.5) * Quaternion(Vector3.RIGHT, -PI * 0.5) * Quaternion(Vector3.UP, PI)
++			"armL":                                 # the shield sinks to the floor beside it
++				q = Quaternion(Vector3.BACK, 0.1) * Quaternion(Vector3.RIGHT, 0.1 - 0.1 * bows)
++		var w := _was[i]
++		skel.set_bone_pose_rotation(i, w.basis.get_rotation_quaternion().slerp(q, k))
++		skel.set_bone_pose_position(i, w.origin.lerp(at, k))
+diff --git a/godot/entities/mob.gd b/godot/entities/mob.gd
+index 64597cd..44f4642 100644
+--- a/godot/entities/mob.gd
++++ b/godot/entities/mob.gd
+@@ -18,7 +18,7 @@ extends Node3D
+ enum State { IDLE, WANDER, FLEE, CHASE, KITE, DEAD }
+ const STATE_NAMES := ["idle", "wander", "flee", "chase", "kite", "dead"]
+ const GRAVITY := 28.0
+-const LIES := {"skeleton": 4.5, "zombie": 3.0}      # bodies that lie a while (what they drop is there at once)
++const LIES := {"skeleton": 4.5, "zombie": 3.0, "knight": 5.0}      # bodies that lie a while (what they drop is there at once)
+ const SENSE_RANGE := 16.0       # sees you within this (line of sight)
+ const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers you
+ const MEMORY := 5.0             # seconds it keeps chasing after losing sight
+diff --git a/godot/entities/mob.gdshader b/godot/entities/mob.gdshader
+index 1837b27..b0df03a 100644
+--- a/godot/entities/mob.gdshader
++++ b/godot/entities/mob.gdshader
+@@ -17,6 +17,9 @@ uniform float block_light = 0.0;    // 0..1
+ uniform float hurt = 0.0;           // red flash 0..1
+ uniform float burn = 0.0;           // on fire 0..1
+ uniform float fade = 1.0;           // 1 solid .. 0 gone (dithered, stays in the opaque pass)
++uniform float crumble = 9.0;        // what stands higher than this has gone to dust (entities/knight_fall.gd)
++uniform vec3 dust_color : source_color = vec3(0.58, 0.55, 0.50);
++uniform vec2 outlasts = vec2(99.0); // but for what stands here (x, z): that counts as 2.5 lower, so it goes last
+ uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
+ uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
+ uniform float cold_glow = 0.0;      // only what is bluer than it is red does (the light deep in a skeleton's eyes)
+@@ -73,8 +76,10 @@ float dither(vec2 p) {
+ 
+ varying vec4 air_here;
+ varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
++varying vec3 stands;           // where on the creature, for crumble
+ void vertex() {
+ 	clear_sun = past_clouds(MODEL_MATRIX[3].xz);
++	stands = VERTEX;
+ 	air_here = air((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD, sky_light);
+ }
+ 
+@@ -84,7 +89,17 @@ void fragment() {
+ 	FOG = air_here;
+ 	SPECULAR = 0.5 * pow(clamp(sky_light, 0.0, 1.0), 1.6);      // the terrain's sky_sheen()
+ 	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
++	float ash = 0.0;
++	if (crumble < 8.0) {
++		// texel by texel, the ones about to go pale first
++		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
++		float left = crumble + fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453) * 0.3 - stands.y;
++		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.22) left += 2.5;
++		if (left < 0.0) discard;
++		ash = 1.0 - smoothstep(0.0, 0.25, left);
++	}
+ 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
++	alb = mix(alb, dust_color, ash * 0.8);
+ 	ALBEDO = alb;
+ 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+ 	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;
+diff --git a/godot/entities/mob_model.gd b/godot/entities/mob_model.gd
+index e1264d5..ed67c4e 100644
+--- a/godot/entities/mob_model.gd
++++ b/godot/entities/mob_model.gd
+@@ -24,6 +24,7 @@ const ImpMoves := preload("res://entities/imp_moves.gd")
+ const SlimeMoves := preload("res://entities/slime_moves.gd")
+ const BonesFall = preload("res://entities/bones_fall.gd")
+ const ZombieFall = preload("res://entities/zombie_fall.gd")
++const KnightFall = preload("res://entities/knight_fall.gd")
+ const SpiderMoves := preload("res://entities/spider_moves.gd")
+ 
+ static var _chars := {}
+@@ -53,6 +54,7 @@ var _imp: ImpMoves                     # and for the ember imp
+ var _spider: SpiderMoves               # and for the spider
+ var _bones: BonesFall                  # a skeleton that's coming apart
+ var _zfall: ZombieFall                 # a zombie going down
++var _kfall: KnightFall                 # the Barrow Knight's end
+ var _slime: SlimeMoves                 # and for the bog slime
+ 
+ # animation state (render side only)
+@@ -695,6 +697,11 @@ func animate(m, dt: float) -> void:
+ 	elif dead > 0.0 and kind == "zombie":        # onto its knees, then onto its face
+ 		if _zfall == null: _zfall = ZombieFall.new(parts, skel, "armR" if _side > 0.0 else "armL")
+ 		_zfall.step(dt, bool(m.on_ground))
++	elif dead > 0.0 and kind == "knight":        # on one knee, then dust
++		if _kfall == null:
++			_kfall = KnightFall.new(parts, skel)
++			mat.set_shader_parameter(&"outlasts", KnightFall.BLADE_AT)
++		_param(&"crumble", KnightFall.crumbled(dead))
+ 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
+ 		var tip := minf(1.0, dead * 3.0)
+ 		tip = tip * tip * (3.0 - 2.0 * tip)
+@@ -732,7 +739,9 @@ func animate(m, dt: float) -> void:
+ 		_bones.apply(skel)
+ 	if _zfall != null:
+ 		_zfall.apply(skel)
+-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null else 0):
++	if _kfall != null:
++		_kfall.apply(skel, dead)
++	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null else 0):
+ 		_offs[i] = Vector3.ZERO
+ 		var p: Dictionary = parts[i]
+ 		var pivot: Vector3 = p.pivot
+diff --git a/godot/tests/test_knight_fall.gd b/godot/tests/test_knight_fall.gd
+new file mode 100644
+index 0000000..43420af
+--- /dev/null
++++ b/godot/tests/test_knight_fall.gd
+@@ -0,0 +1,47 @@
++extends RefCounted
++## the Barrow Knight's end: down on one knee with its blade in the floor, then dust from the helmet down, the blade last
++
++const KnightFall = preload("res://entities/knight_fall.gd")
++
++func test_it_kneels_on_its_blade() -> String:
++	var m := MobModel.new("knight")
++	var f := KnightFall.new(m.parts, m.skel)
++	for i in 90: f.apply(m.skel, i / 60.0)
++	var low := {}
++	for i in m.parts.size():
++		low[m.parts[i].tag] = INF
++		for k in 8: low[m.parts[i].tag] = minf(low[m.parts[i].tag], (m.skel.get_bone_pose(i) * (m.parts[i].box as AABB).get_endpoint(k)).y)
++	var arm := m.skel.get_bone_pose(m.part_index("armR"))
++	var tip := arm * Vector3(0, -0.76, 1.45)
++	var hand := arm * Vector3(0, -0.76, 0.0)
++	var hips := m.skel.get_bone_pose(m.part_index("torso")).origin.y
++	m.free()
++	if hips > 0.6: return "it doesn't go down: hips at %.2f" % hips
++	if low.A < -0.06 or low.torso < 0.2: return "its knee is %.2f, its plate %.2f high" % [low.A, low.torso]
++	if tip.y > 0.0 or tip.y < -0.5: return "the blade's tip is %.2f high" % tip.y
++	if hand.y - tip.y < 1.4: return "the blade leans"
++	if Vector2(tip.x, tip.z).distance_to(KnightFall.BLADE_AT) > 0.08: return "the blade stands at %s" % tip
++	return ""
++
++## as mob.gdshader reckons it
++func _left(at: Vector3, t: float, grain: float) -> bool:
++	var there := Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT) < 0.22 and at.y < 1.33
++	return KnightFall.crumbled(t) >= 8.0 or KnightFall.crumbled(t) + grain * 0.3 >= at.y - (KnightFall.LONGER if there else 0.0)
++
++func test_dust_from_the_top_and_the_blade_last() -> String:
++	var helmet := Vector3(0, 1.9, 0.2)
++	var crest := Vector3(0, 1.45, 0.6)
++	var belt := Vector3(0, 0.6, 0.1)
++	var foot := Vector3(0.1, 0.0, 0.3)
++	var hilt := Vector3(0.1, 1.3, 0.8)
++	var tip := Vector3(0.1, 0.0, 0.8)
++	for p in [helmet, crest, belt, foot, hilt, tip]:
++		if not _left(p, KnightFall.DUST - 0.01, 0.0): return "it crumbles before it kneels"
++		if _left(p, KnightFall.LAST, 1.0): return "something is left of it: %s" % p
++	if _left(helmet, 2.2, 1.0) or not _left(belt, 2.2, 0.0): return "it doesn't go from the top"
++	if _left(crest, 2.8, 1.0): return "its crest hangs in the air"
++	if _left(foot, KnightFall.GONE, 1.0): return "its foot is still there"
++	if not _left(hilt, KnightFall.BLADE, 0.0): return "the blade doesn't outlast it"
++	if Mob.LIES.get("knight", 1.0) < KnightFall.LAST: return "it's taken away too early"
++	var sh := FileAccess.get_file_as_string("res://entities/mob.gdshader")
++	return "" if sh.contains("left += %.1f;" % KnightFall.LONGER) else "the shader reckons it differently"

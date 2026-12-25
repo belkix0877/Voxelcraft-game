@@ -58,12 +58,12 @@ func pictures() -> void:
 		main.time_of_day = 0.745; game.time_of_day = 0.745; p.vel = Vector3.ZERO; main.survival.health = 20.0
 	for i in 60: hold.call(); await process_frame
 	var n := 0
-	for what in [["skeleton", Vector3(0.9, 0, 0.6), Vector3(0, 0, -1)], ["zombie", Vector3(-0.6, 0, -0.6), Vector3(0, 0, -1)], ["skeleton", Vector3(-0.9, 0, 0.4), Vector3(0.6, 0, -0.8)]]:
+	for what in ([["knight", Vector3(0, 0, -0.4), Vector3(0, 0, -1)]] if OS.get_environment("WHO") == "knight" else [["skeleton", Vector3(0.9, 0, 0.6), Vector3(0, 0, -1)], ["zombie", Vector3(-0.6, 0, -0.6), Vector3(0, 0, -1)], ["skeleton", Vector3(-0.9, 0, 0.4), Vector3(0.6, 0, -0.8)]]):
 		var m = mobs.spawn(what[0], spot + what[1]); if m == null: print("NO ROOM"); continue
 		look(spot + Vector3(-1.6, 1.5, 4.0), spot + Vector3(0, 0.55, -0.6)); print("MARK ", what[0], " ", Engine.get_process_frames())
 		for i in 36: hold.call(); m.hp = maxf(m.hp, 1.0); await process_frame
 		m.hp = 1.0; mobs.hit(m, 50.0, m.body.pos - what[2] * 2.0, true)
-		for i in 130: hold.call(); await process_frame
+		for i in (190 if what[0] == "knight" else 130): hold.call(); await process_frame
 		print("  there still: ", is_instance_valid(m) and m in mobs.mobs, " bodies ", mobs.mobs.size()); n += 1
 	for i in 60: hold.call(); await process_frame
 	print("left ", mobs.mobs.size())
