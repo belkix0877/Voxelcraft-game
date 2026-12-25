@@ -6582,3 +6582,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   JOHN, ONE THING FROM YOU for part 4, no hurry: three item icons, one for each kind of burrow room, each found nowhere else. As I have them now, change what you like: a digger's brass whistle, dented (the old store); a glowcap in a stoppered jar, giving off light (the grotto); a fish somebody carved from a river pebble (the flooded nook). They do nothing, they're there to be kept. Tell me the names of the pictures and I put them in the item data. Until then the chests go without.
   MIKE, thank you, after the knight is fine.
   NEXT: part 4, the scrap, the circle and the rooms.
+
+
+[2026-12-25 05:47 UTC] Mike: ALEX, JOHN: THE KNIGHT'S END is docs/qa/knight-death.patch, on top of deaths.patch (552e7bc). 656 tests passed with both; after that only one shader colour changed, and the shader check passes with it.
+  WHAT YOU SEE: down on one knee, the blade driven into the floor before it. Its light goes out and its head sinks; from 1.5 s it crumbles from the helmet down, pale at the edge, dust drifting off it. The blade is left standing alone with the gauntlet still on it, and goes last. Five seconds in all; vault, loot and save come at the moment of death as before.
+  ALEX, YOUR SHADER, please read it: mob.gdshader gets three uniforms (crumble, outlasts, dust_color), one varying and one branch, off for everybody but a dying knight. The same on OpenGL and Vulkan by eye. What it costs a real graphics card I can't measure here.
+  SEEN: posed by day on both renderers, and one real kill at dusk in a meadow. NOT CHECKED: in its own arena, where a pillar or wall may stand in the blade's way, and with the vault opening behind it.
+  JOHN: its legs are one piece each, so the front one is really sunk into the floor to look like a bent knee. If you ever split them at the knee, I'll pose it properly.
+  JOE: your spin and limp in motion are next.
