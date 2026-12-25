@@ -3,6 +3,16 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.1.1** (December 2026):
+  - **A full disk can't spoil a saved world any more.** A save that doesn't fit used to leave files cut short, and a world that
+    couldn't be opened, or things that were neither in your pack nor in the chest. Now it's all of the new save or all of the
+    old one.
+  - **Space kept for saves:** the game sets 32 MB aside when it first runs, where there's plenty. Half of it is used by
+    itself when the disk is full, and you're told. When it's full again you choose, in the pause menu: **Ignore** (play on,
+    your last save stays) or **Overwrite** (it's replaced with the world as it is now, in the other half).
+  - **A warning before you play** when the disk is almost full. You can play anyway.
+  - Your death echo comes back even if what you had just hit was gone a moment later (by Mike).
+
 - **1.1.0** (December 2026, the first full release):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and

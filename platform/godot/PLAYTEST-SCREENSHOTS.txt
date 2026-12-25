@@ -1,7 +1,7 @@
 VOXELCRAFT PLAYTEST BUILD: AUTOMATIC SCREENSHOTS
 ================================================
 
-This is the 1.1.0 test build: WHATS-IN-THIS-BUILD.txt lists what's new, PLAYTEST-GUIDE.txt what to try.
+This is the 1.1.1 test build: WHATS-IN-THIS-BUILD.txt lists what's new, PLAYTEST-GUIDE.txt what to try.
 
 It has one extra: while a world is open, it saves a screenshot every
 10 seconds (with the HUD and any open screen, but not the game menu), so the team can see what you saw. A small red

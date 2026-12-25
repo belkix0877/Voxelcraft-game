@@ -1,8 +1,16 @@
-Voxelcraft 1.1.0
+Voxelcraft 1.1.1
 ================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.1.1
+------------
+- A full disk can't spoil a saved world any more. It's all of the new save or all of the old one.
+- The game keeps 32 MB of your disk free for saves. When the disk is full it uses that, tells you, and asks:
+  Ignore (play on, your last save stays) or Overwrite (save anyway).
+- It warns you before you play when the disk is almost full. You can play anyway.
+- Your death echo comes back even if what you had just hit was gone a moment later.
 
 NEW IN 1.1.0
 ------------

@@ -1169,9 +1169,10 @@ func _build_modal() -> void:
 	row.add_child(modal_cancel)
 
 ## shows a confirm dialog over the current screen
-func confirm(text: String, ok_label: String, on_ok: Callable, danger: bool = false, on_cancel: Callable = Callable()) -> void:
+func confirm(text: String, ok_label: String, on_ok: Callable, danger: bool = false, on_cancel: Callable = Callable(), cancel_label := "Cancel") -> void:
 	modal_text.text = text
 	modal_ok.text = ok_label
+	modal_cancel.text = cancel_label
 	modal_ok.theme_type_variation = "DangerButton" if danger else "PrimaryButton"
 	_modal_ok_cb = on_ok
 	_modal_cancel_cb = on_cancel

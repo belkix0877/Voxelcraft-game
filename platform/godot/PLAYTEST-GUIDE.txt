@@ -1,4 +1,4 @@
-VOXELCRAFT 1.1.0 PLAY TEST: WHAT TO TRY
+VOXELCRAFT 1.1.1 PLAY TEST: WHAT TO TRY
 =======================================
 
 About an hour, in any order; section 1 is the new boss. Play normally first if you like. The game takes a screenshot every 10 seconds, so
