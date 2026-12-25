@@ -105,9 +105,11 @@ func _enter_tree() -> void:
 		if is_open:
 			refresh()
 	Events.on("journal_changed", _fn_changed)
+	Events.on("input_device_changed", _fn_changed)          # (the rewards' names)
 
 func _exit_tree() -> void:
 	Events.off("journal_changed", _fn_changed)
+	Events.off("input_device_changed", _fn_changed)
 
 func open(j) -> void:
 	journal = j
@@ -374,6 +376,11 @@ func _quest_card(q: Dictionary) -> Control:
 	side.add_child(icons)
 	for r in q.get("rewards", []):
 		icons.add_child(_reward_icon(r))
+		if Pad.active:          # (the mouse has the name under the pointer)
+			var l := W.label("%d %s" % [int(r.get("count", 1)), Data.name_of(JournalScript.item_id(String(r.get("item", ""))))], "RowSub")
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 112
+			icons.add_child(l)
 	match st:
 		"done":
 			var b := W.button("Claim", "PrimaryButton", func() -> void: journal.claim(id), 34.0)

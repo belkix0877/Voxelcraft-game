@@ -48,6 +48,7 @@ var cursor_view: CursorView
 var tip: PanelContainer
 var tip_box: VBoxContainer
 var close_button: Button
+var sort_button: Button
 var book_button: Button
 var stats := {}                        # "health"/"hunger"/"armor"/"damage"/"wind" -> Label
 var you: Control = null                # the live 3D you (survival inventory only)
@@ -299,6 +300,7 @@ func _build_window() -> void:
 func _sort_button() -> Button:
 	var b := Button.new()
 	b.name = "Sort"
+	sort_button = b
 	b.text = "Sort"
 	b.tooltip_text = "Stack and sort your inventory (the hotbar stays as it is)"
 	b.focus_mode = Control.FOCUS_NONE
@@ -1179,7 +1181,7 @@ func cursor_targets() -> Array:
 		if sv.clip != null and not _vp_rect(sv.clip).has_point(r.get_center()):
 			continue
 		out.append(r)
-	for c in [close_button, book_button, search, book_search, book_check]:
+	for c in [close_button, sort_button, book_button, search, book_search, book_check]:
 		if c != null and is_instance_valid(c) and (c as Control).is_visible_in_tree():
 			out.append(_vp_rect(c))
 	for key in tab_buttons:

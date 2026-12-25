@@ -608,6 +608,98 @@ func test_blueprint_keep_leaves_something_selected() -> String:
 	_goto(Game.State.MENU)
 	return bad
 
+## with a pointer their names show under it; a controller has none on these two screens, so they're written out
+func test_names_without_a_pointer() -> String:
+	_goto(Game.State.PLAYING)
+	await _use_pad()
+	var w := Works.new(null)
+	var p := Blueprint.new()
+	p.size = Vector3i(3, 1, 1)
+	p.ids = PackedByteArray([Blocks.PLANKS, Blocks.PLANKS, Blocks.COBBLE])
+	p.metas = PackedByteArray([0, 0, 0])
+	var planks := "2 " + Data.name_of(Blocks.PLANKS)
+	var s = ui.plans_screen
+	Events.emit_event("open_plans", {"works": w, "new": p})
+	await _frames(2)
+	var bad := ""
+	if not _says(s.right, planks) or not _says(s.right, "1 " + Data.name_of(Blocks.COBBLE)): bad = "a blueprint doesn't say what it takes"
+	await _key(KEY_SHIFT)
+	if bad == "" and _says(s.right, planks): bad = "with the mouse the names stay written out"
+	await _use_pad()
+	if bad == "" and not _says(s.right, planks): bad = "picking the controller up again doesn't bring the names"
+	ui.close_plans()
+	var j = load("res://world/journal.gd").new()
+	tree.root.add_child(j)
+	Events.emit_event("open_journal", {"journal": j})
+	await _frames(2)
+	var q: Dictionary = j.chapters()[0].quests[0]
+	var r: Dictionary = q.rewards[0]
+	var reward := "%d %s" % [int(r.get("count", 1)), Data.name_of(j.item_id(String(r.item)))]
+	if bad == "" and not _says(ui.journal_screen.quest_list, reward): bad = "the journal doesn't say %s" % reward
+	await _key(KEY_SHIFT)
+	if bad == "" and _says(ui.journal_screen.quest_list, reward): bad = "with the mouse the rewards stay written out"
+	ui.close_journal()
+	j.queue_free()
+	_goto(Game.State.MENU)
+	return bad
+
+## as many kinds as it shows, with the longest names there are, in the smallest window
+func test_a_blueprints_names_fit() -> String:
+	await _use_pad()
+	var ids: Array = []
+	for id in range(1, 160):
+		if id >= Blocks.opaque.size() or Data.name_of(id) == "": continue
+		var one := Blueprint.new()
+		one.ids = PackedByteArray([id])
+		one.metas = PackedByteArray([0])
+		if not one.needs().is_empty() and Data.name_of(int(one.needs()[0][0])) != "": ids.append(id)
+	ids.sort_custom(func(a: int, b: int) -> bool: return Data.name_of(a).length() > Data.name_of(b).length())
+	ids = ids.slice(0, 20)
+	var p := Blueprint.new()
+	p.size = Vector3i(ids.size(), 1, 1)
+	p.ids = PackedByteArray(ids)
+	p.metas.resize(ids.size())
+	var b: Control = load("res://ui/blueprint_screen.gd").new()
+	b.theme = load("res://ui/theme.gd").build()
+	tree.root.add_child(b)
+	b.open(Works.new(null), p)
+	var bad := "" if p.needs().size() > 12 else "only %d kinds to try" % p.needs().size()
+	for i in 9:
+		if i == 6: await _key(KEY_SHIFT)          # and with the mouse, which has the pictures instead
+		var area: Vector2 = [Vector2(712, 420), Vector2(960, 540), Vector2(1280, 720)][i % 3]
+		if i == 3:          # and beside the list, where they have less room
+			b.fresh = false
+			b._fill()
+		b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		b.size = area
+		b.fit(area)
+		await _frames(4)
+		var need: Vector2 = b._panel.get_combined_minimum_size()
+		if bad == "" and (b.names.visible != (i < 6) or not (b.names.visible or b.needs.visible) or need.x > area.x or need.y > area.y): bad = "%s of %s, names %s" % [need, area, b.names.size]
+	b.queue_free()
+	await _frames(1)
+	return bad
+
+func _says(where: Control, what: String) -> bool:
+	return where.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.is_visible_in_tree() and l.text.contains(what))
+
+func test_sort_is_a_stop() -> String:
+	_goto(Game.State.PLAYING)
+	await _use_pad()
+	var inv := Inventory.new()
+	for kind: String in ["inventory", "crafting", "chest"]:
+		Events.emit_event("open_container", {"kind": kind, "inv": inv, "creative": false, "data": {"slots": []} if kind == "chest" else null})
+		await _frames(2)
+		var c = ui.container
+		var b: Control = c.find_child("Sort", true, false)
+		var stops: Array = c.cursor_targets()
+		var there := b != null and stops.has(c._vp_rect(b))
+		ui.close_container()
+		await _frames(2)
+		if not there: return "%s: Sort isn't one of the %d stops" % [kind, stops.size()]
+	_goto(Game.State.MENU)
+	return ""
+
 class Nav extends Navigation:
 	func dim() -> String: return Dims.OVER
 	func player_pos() -> Vector3: return Vector3(2, 60, 2)
