@@ -1,6 +1,6 @@
 extends RefCounted
-## On a full disk a save is all new or all old (world/save.gd), never some of each. And the space kept for saves
-## (world/save_room.gd).
+## A save is one thing (world/save.gd): all of its files are the new ones or, when it doesn't fit or is stopped halfway, all of
+## them the old ones. And the space kept for saves (world/save_room.gd).
 
 const DIR := "user://test_saves/w1"
 const FILES := ["world.json", "player.json", "entities.json", "journal.json"]
@@ -51,7 +51,7 @@ func _found() -> Array:
 
 func _left_over(at := DIR) -> Array:
 	var d := DirAccess.open(at)
-	var out := Array(d.get_files()).filter(func(f: String) -> bool: return f.ends_with(".tmp"))
+	var out := Array(d.get_files()).filter(func(f: String) -> bool: return f.ends_with(".tmp") or f == WorldSave.LIST)
 	for s in d.get_directories(): out += _left_over(at + "/" + s)
 	return out
 
@@ -79,26 +79,46 @@ func test_all_of_it_or_nothing() -> String:
 	if whole < 10000 or _found() != [2]: return "it never fits, or isn't there: %d %s" % [whole, _found()]
 	return ""
 
-## stopped halfway, before all is written: the old one, and the next save clears up
-func test_stopped_while_it_is_written() -> String:
+## the game is stopped (the power, a crash) in the middle of a save
+func test_stopped_halfway() -> String:
+	# before all is written: the old one
 	_clear()
 	WorldSave.begin(DIR)
 	_write(1)
 	WorldSave.commit()
 	WorldSave.begin(DIR)
 	_write(2)
-	WorldSave._batch = null                 # (the power goes)
-	if _left_over().size() < 7: return "nothing was under way"
+	WorldSave._batch = null
+	if _left_over().size() < 8: return "nothing was under way"
 	WorldSave.open(DIR)
 	if _found() != [1]: return "stopped before it was whole: %s" % [_found()]
-	WorldSave.begin(DIR)
-	_write(3)
-	if not WorldSave.commit() or _found() != [3]: return "the next save: %s" % [_found()]
-	return "" if _left_over().is_empty() else "it leaves %s" % [_left_over()]
+	if not _left_over().is_empty(): return "it leaves %s" % [_left_over()]
+	WorldSave.close()
+	# after the list is there, with so many of them in their places: the new one
+	for done in 9:
+		_clear()
+		WorldSave.begin(DIR)
+		_write(1)
+		WorldSave.commit()
+		WorldSave.begin(DIR)
+		_write(2)
+		var files: Array = WorldSave._batch.keys()
+		WorldSave._batch = null
+		WorldSave._write(DIR + "/" + WorldSave.LIST, JSON.stringify(files.map(func(p: String) -> String: return p.trim_prefix(DIR + "/"))).to_utf8_buffer())
+		WorldSave._place(DIR + "/" + WorldSave.LIST)
+		for i in mini(done, files.size()): WorldSave._place(files[i])
+		WorldSave.open(DIR)
+		if _found() != [2] or not _left_over().is_empty(): return "stopped with %d files in place: %s, left %s" % [done, _found(), _left_over()]
+		WorldSave.close()
+	# a list that is itself cut short (it never took its place) counts for nothing
+	WorldSave._write(DIR + "/world.json", "{\"n\": 3}".to_utf8_buffer())
+	WorldSave.open(DIR)
+	if _found() != [2]: return "half a save counts"
+	WorldSave.close()
+	return ""
 
-## you ignore a full disk and walk on: a chunk that goes out of range stays in memory, is read from there, and is in the next
-## save that fits. On the disk nothing changes till then, however small it is
-func test_what_does_not_fit_waits() -> String:
+## chunks that go out of range while you play wait for the next save, and are read from there
+func test_what_is_written_between_saves_waits() -> String:
 	_clear()
 	WorldSave.begin(DIR)
 	_write(1)
@@ -106,37 +126,29 @@ func test_what_does_not_fit_waits() -> String:
 	WorldSave.open(DIR)
 	var sv := WorldSave.new(DIR)
 	var far := _chunk(1, 5)
-	SaveRoom.pretend = 20
-	if not sv.save_chunk(far): return "a chunk out of range isn't taken"
-	SaveRoom.pretend = -1                   # (there's room for a chunk again, but the last save is still an old one)
-	sv.save_chunk(_chunk(0, 5))
-	if _on_disk(0) != 1 or _on_disk(1) != 1: return "chunks newer than your inventory: %d %d" % [_on_disk(0), _on_disk(1)]
-	for x in 2:
-		var back := Chunk.new(x, 0)
-		if not sv.has_chunk(x, 0) or not sv.load_chunk(back) or back.get_block(1, 10, 1) != 5: return "coming back it's another one"
+	if not sv.save_chunk(far) or far.save_dirty: return "a chunk out of range isn't taken"
+	var back := Chunk.new(1, 0)
+	if not sv.has_chunk(1, 0) or not sv.load_chunk(back) or back.get_block(1, 10, 1) != 5: return "coming back it's another one"
+	# you ignore a full disk: the save on it stays as it was, what you did is still there
 	SaveRoom.pretend = 20
 	WorldSave.begin(DIR)
 	_write(2)
 	if WorldSave.commit(): return "it fits in 20 bytes"
 	SaveRoom.pretend = -1
-	var again := Chunk.new(1, 0)
-	sv.load_chunk(again)
-	if again.get_block(1, 10, 1) != 5: return "what waited is gone after a save that didn't fit"
-	# with room it goes with the next one, and then chunks are written as they always were
-	WorldSave.begin(DIR)
-	if not WorldSave.commit() or _on_disk(0) != 5 or _on_disk(1) != 5: return "what waited isn't in the save"
-	sv.save_chunk(_chunk(1, 7))
-	if _on_disk(1) != 7 or not WorldSave._waiting.is_empty(): return "it still waits"
+	back = Chunk.new(1, 0)
+	sv.load_chunk(back)
+	if back.get_block(1, 10, 1) != 5: return "what waited is gone after a save that didn't fit"
 	WorldSave.close()
-	return ""
-
-func _on_disk(x: int) -> int:
-	var was := WorldSave._waiting
-	WorldSave._waiting = {}
-	var c := Chunk.new(x, 0)
-	WorldSave.new(DIR).load_chunk(c)
-	WorldSave._waiting = was
-	return c.get_block(1, 10, 1)
+	if _found() != [1]: return "the old save has changed: %s" % [_found()]
+	# and with room it goes with the next one
+	WorldSave.open(DIR)
+	sv.save_chunk(_chunk(1, 6))
+	WorldSave.begin(DIR)
+	if not WorldSave.commit(): return "it doesn't fit"
+	WorldSave.close()
+	back = Chunk.new(1, 0)
+	sv.load_chunk(back)
+	return "" if back.get_block(1, 10, 1) == 6 else "what waited isn't in the save"
 
 func test_space_is_kept_and_given_up() -> String:
 	_clear()

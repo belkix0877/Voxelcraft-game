@@ -51,26 +51,30 @@ func update(mm: MobManager) -> void:
 		people(mm, v)
 		peopled[vid] = true
 
-## spawns one villager per house of a village; returns them
+## spawns one villager per house of a village (but not those who have left it: world/care.gd); returns them
 func people(mm: MobManager, v: Dictionary) -> Array:
 	var out := []
-	var w := mm.world
-	for res: Dictionary in w.gen.structures.residents(v):
-		var x := floori(res.x)
-		var z := floori(res.z)
-		var y := Spawner.ground_y(w, x, z)
-		if y < 1:
-			continue
-		var m: Mob = null
-		for k in 3:
-			m = mm.spawn("villager", Vector3(res.x, y + 1 + k, res.z))
-			if m != null:
-				break
-		if m == null:
-			continue
-		var prof: String = res.prof
-		var vi: int = res.vi
-		(m as Villager).set_villager(prof, Vector2(float(v.x) + 0.5, float(v.z) + 0.5), String(v.id), vi,
-			StructureLoot.villager_trades(prof, String(v.id), vi))
-		out.append(m)
+	for res: Dictionary in mm.world.gen.structures.residents(v):
+		if mm.care != null and mm.care.left(String(v.id), int(res.vi)): continue
+		var m := one(mm, v, res)
+		if m != null: out.append(m)
 	return out
+
+## one of them, in front of their house
+static func one(mm: MobManager, v: Dictionary, res: Dictionary) -> Mob:
+	var w := mm.world
+	var x := floori(res.x)
+	var z := floori(res.z)
+	if not w.is_ready_at(x, z): return null
+	var y := Spawner.ground_y(w, x, z)
+	if y < 1: return null
+	var m: Mob = null
+	for k in 3:
+		m = mm.spawn("villager", Vector3(res.x, y + 1 + k, res.z))
+		if m != null: break
+	if m == null: return null
+	var prof: String = res.prof
+	var vi: int = res.vi
+	(m as Villager).set_villager(prof, Vector2(float(v.x) + 0.5, float(v.z) + 0.5), String(v.id), vi,
+		StructureLoot.villager_trades(prof, String(v.id), vi, mm.towns.more(String(v.id)) if mm.towns != null else 0))
+	return m

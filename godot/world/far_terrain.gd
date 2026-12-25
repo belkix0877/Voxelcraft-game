@@ -69,6 +69,11 @@ func reach() -> float:
 		return 0.0
 	return float(world.render_distance * Blocks.CS + int(EXTRA[mode]))
 
+## how the land is treated, for its colour (Care.map)
+func set_care(map: Texture2D) -> void:
+	_material.set_shader_parameter("care_map", map)
+	_material.set_shader_parameter("care_on", 1.0 if map != null else 0.0)
+
 ## the sky ambient, brightness and the sun (direction towards it, colour × energy in linear) — every frame
 func set_lighting(ambient: Color, brightness: float, sun_dir: Vector3, sun_color: Color, horizon := Color(0.68, 0.80, 0.95)) -> void:
 	if _material != null:
@@ -203,7 +208,7 @@ static func build_arrays(gen: WorldGen, t: Vector2i, step: int) -> Array:
 			var c: Color = lin[k]
 			_quad(verts, norms, cols, idx, Vector3(ax, y, az), Vector3(ax, y, bz), Vector3(bx, y, bz), Vector3(bx, y, az), Vector3.UP, c)
 			var side := c * 0.86
-			side.a = 1.0
+			side.a = c.a if c.a > 0.5 else 1.0
 			# walls down to each lower neighbour (each shared edge is drawn once, by the higher cell)
 			var yw := float(hs[k - 1] + 1) - SINK
 			if yw < y:
@@ -217,6 +222,7 @@ static func build_arrays(gen: WorldGen, t: Vector2i, step: int) -> Array:
 			var ys := float(hs[k + n] + 1) - SINK
 			if ys < y:
 				_quad(verts, norms, cols, idx, Vector3(ax, y, bz), Vector3(ax, ys, bz), Vector3(bx, ys, bz), Vector3(bx, y, bz), Vector3.BACK, side)
+	if step == NEAR_STEP: _skirts(verts, norms, cols, idx, hs, lin, n, step)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -224,6 +230,38 @@ static func build_arrays(gen: WorldGen, t: Vector2i, step: int) -> Array:
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_INDEX] = idx
 	return arrays
+
+## Where the real land ends, on the border of some chunk, the far land beyond it can stand blocks higher than the real
+## ground (caves, banks and buildings aren't in its samples). Its own walls only reach down to the far cell this side of
+## the border, so there was a slit with the bright sky in it. So along every chunk border the far land goes SKIRT blocks
+## further down, on both sides; it's only ever seen in such a slit. Cells of one height share a quad.
+const SKIRT := 7.0
+static func _skirts(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, idx: PackedInt32Array,
+		hs: PackedInt32Array, lin: PackedColorArray, n: int, step: int) -> void:
+	var per := Blocks.CS / step
+	var cells := n - 2
+	for side in 4:
+		var along_x := side >= 2                  # 0 west, 1 east, 2 north, 3 south
+		var far_edge := side % 2 == 1
+		var normal: Vector3 = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][side]
+		for row in range(per - 1 if far_edge else 0, cells, per):
+			var at := float((row + (1 if far_edge else 0)) * step)
+			var i := 0
+			while i < cells:
+				var k := (i + 1) + (row + 1) * n if along_x else (row + 1) + (i + 1) * n
+				var h := hs[k]
+				var j := i + 1
+				while j < cells and hs[(j + 1) + (row + 1) * n if along_x else (row + 1) + (j + 1) * n] == h: j += 1
+				var y := float(h + 1) - SINK
+				var c: Color = lin[k] * 0.86
+				c.a = lin[k].a if lin[k].a > 0.5 else 1.0
+				var a := float(i * step)
+				var b := float(j * step)
+				if along_x:
+					_quad(verts, norms, cols, idx, Vector3(a, y, at), Vector3(a, y - SKIRT, at), Vector3(b, y - SKIRT, at), Vector3(b, y, at), normal, c)
+				else:
+					_quad(verts, norms, cols, idx, Vector3(at, y, a), Vector3(at, y - SKIRT, a), Vector3(at, y - SKIRT, b), Vector3(at, y, b), normal, c)
+				i = j
 
 ## a quad a → b → c → d, wound to face `normal` (clockwise seen from the front: Godot's front faces)
 static func _quad(v: PackedVector3Array, nm: PackedVector3Array, cl: PackedColorArray, ix: PackedInt32Array,

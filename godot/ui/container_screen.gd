@@ -14,7 +14,7 @@ signal close_requested
 const Logic := preload("res://ui/slot_logic.gd")
 const SlotView := preload("res://ui/slot_view.gd")
 const ItemIcon := preload("res://ui/item_icon.gd")
-const Glyphs := preload("res://ui/glyphs.gd")
+const Vitals := preload("res://ui/vitals.gd")
 const W := preload("res://ui/widgets.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
 const TradePanel := preload("res://ui/trade_panel.gd")
@@ -22,7 +22,7 @@ const VirtualCursor := preload("res://ui/virtual_cursor.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const PlayerPreview := preload("res://ui/player_preview.gd")
 
-const GAP := 2
+const GAP := 4
 const COLS := 9
 const PALETTE_ROWS := 5
 const BOOK_COLS := 5
@@ -48,6 +48,7 @@ var cursor_view: CursorView
 var tip: PanelContainer
 var tip_box: VBoxContainer
 var close_button: Button
+var sort_button: Button
 var book_button: Button
 var stats := {}                        # "health"/"hunger"/"armor"/"damage"/"wind" -> Label
 var you: Control = null                # the live 3D you (survival inventory only)
@@ -225,6 +226,7 @@ func _build_window() -> void:
 	_clear(window)
 	slot_views.clear()
 	palette_views.clear()
+	tab_buttons.clear()          # (they went with the window; kept, they stopped the controller's pointer in the next box)
 	stats.clear()
 	you = null
 	flame = null
@@ -249,7 +251,7 @@ func _build_window() -> void:
 		head.add_child(title)
 	close_button = Button.new()
 	close_button.name = "Close"
-	close_button.icon = Glyphs.cross_tex(ThemeBuilder.INK)
+	close_button.icon = ThemeBuilder.cross_icon(ThemeBuilder.BONE)
 	close_button.tooltip_text = Prompts.plain("Close ({inventory})", false)
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.custom_minimum_size = Vector2(40, 36)
@@ -298,6 +300,7 @@ func _build_window() -> void:
 func _sort_button() -> Button:
 	var b := Button.new()
 	b.name = "Sort"
+	sort_button = b
 	b.text = "Sort"
 	b.tooltip_text = "Stack and sort your inventory (the hotbar stays as it is)"
 	b.focus_mode = Control.FOCUS_NONE
@@ -375,12 +378,7 @@ func _build_stats() -> Control:
 	for row in [["health", "heart"], ["hunger", "food"], ["armor", "armor"]]:
 		var h := W.hbox(8)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ic := TextureRect.new()
-		ic.texture = Glyphs.tex(String(row[1]), "full")
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ic.custom_minimum_size = Vector2(18, 18)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var ic := Vitals.Sign.new(String(row[1]))
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var l := W.label("", "ValueLabel")
@@ -620,8 +618,6 @@ func _build_book() -> void:
 	book_check.text = "Only what I can craft"
 	book_check.focus_mode = Control.FOCUS_NONE
 	book_check.button_pressed = craftable_only
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		book_check.add_theme_color_override(c, ThemeBuilder.INK)
 	book_check.toggled.connect(func(on: bool) -> void:
 		W.click()
 		craftable_only = on
@@ -728,7 +724,7 @@ func use_book_entry(e: Dictionary, all := false) -> String:
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:
 		book_status.text = ("Needs a crafting table." if err == "table" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
-		book_status.add_theme_color_override("font_color", Color("7d2a1a"))
+		book_status.add_theme_color_override("font_color", Color("ffab94"))
 	logic.inv.changed()
 	return err
 
@@ -739,8 +735,7 @@ func _build_tooltip() -> void:
 	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tip.z_index = 30
 	tip.visible = false
-	var sb: StyleBoxFlat = ThemeBuilder.flat_box(Color(0.11, 0.07, 0.16, 0.95), Color("4a2f78"), 2, 10, 6)
-	tip.add_theme_stylebox_override("panel", sb)
+	tip.add_theme_stylebox_override("panel", ThemeBuilder.note_box())
 	tip_box = W.vbox(1)
 	tip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tip.add_child(tip_box)
@@ -795,7 +790,7 @@ static func tooltip_lines(s) -> Array:
 	var fuel := Items.fuel_of(id)
 	if fuel > 0.0:
 		var n := fuel / Crafting.COOK_TIME
-		out.append(["Fuel · smelts %s %s" % [_num(n), "item" if n <= 1.0 else "items"], Color("e2a63b")])
+		out.append(["Fuel · smelts %s %s" % [_num(n), "item" if n == 1.0 else "items"], Color("e2a63b")])
 	var smelt := Crafting.smelt_result(id)
 	if smelt > 0:
 		out.append(["Smelts into %s" % Data.name_of(smelt), dim])
@@ -953,7 +948,7 @@ func refresh() -> void:
 	for v in slot_views:
 		var sv: SlotView = v
 		var k := String(sv.ref.get("k", ""))
-		if k == "pal" or k == "book" or k == "trash" or k == "tcost" or k == "tget":
+		if k == "pal" or k == "book" or k == "trash" or k == "tcost" or k == "tget" or k == "tchart":
 			continue
 		sv.set_stack(logic.get_slot(sv.ref))
 	cursor_view.set_stack(logic.cursor)
@@ -1186,7 +1181,7 @@ func cursor_targets() -> Array:
 		if sv.clip != null and not _vp_rect(sv.clip).has_point(r.get_center()):
 			continue
 		out.append(r)
-	for c in [close_button, book_button, search, book_search, book_check]:
+	for c in [close_button, sort_button, book_button, search, book_search, book_check]:
 		if c != null and is_instance_valid(c) and (c as Control).is_visible_in_tree():
 			out.append(_vp_rect(c))
 	for key in tab_buttons:
@@ -1230,6 +1225,9 @@ func press(v: SlotView, button: int, shift := false, double := false) -> void:
 	if k == "book":
 		if button == MOUSE_BUTTON_LEFT:
 			use_book_entry(v.payload, shift)
+		return
+	if k == "tchart":
+		if button == MOUSE_BUTTON_LEFT and trades != null: trades.do_chart(int(r.get("i", 0)))
 		return
 	if k == "tcost" or k == "tget":
 		if button == MOUSE_BUTTON_LEFT and trades != null:
@@ -1306,16 +1304,14 @@ class Gauge extends Control:
 
 	func _init(p_shape := "arrow") -> void:
 		shape = p_shape
-		px = 3.0 if shape == "flame" else 2.0
+		px = 3.0
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rows: Array = GlyphsScript.FLAME if shape == "flame" else GlyphsScript.ARROW
-		custom_minimum_size = Vector2(22 if shape == "arrow" else 13, rows.size()) * px
+		custom_minimum_size = Vector2(13, 13) * px if shape == "flame" else Vector2(44, 30)
 
 	func _draw() -> void:
-		var off := {"o": Color(0.11, 0.1, 0.09, 0.55), "f": Color(0.23, 0.22, 0.2, 0.8), "h": Color(0.23, 0.22, 0.2, 0.8)}
+		var off := {"o": Color(0.95, 0.92, 0.85, 0.1), "f": Color(0.95, 0.92, 0.85, 0.16), "h": Color(0.95, 0.92, 0.85, 0.16)}
 		if shape == "flame":
 			var on := {"o": Color("5a1e0c"), "f": Color("f08a24"), "h": Color("ffe27a")}
 			GlyphsScript.draw_progress(self, GlyphsScript.FLAME, Vector2.ZERO, px, on, off, frac, true)
 		else:
-			var on := {"o": Color("1c1a16"), "f": Color("f3ecd9")}
-			GlyphsScript.draw_progress(self, GlyphsScript.ARROW, Vector2.ZERO, px, on, off, frac, false)
+			GlyphsScript.draw_way(self, size, frac)

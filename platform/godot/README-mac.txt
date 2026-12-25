@@ -1,15 +1,16 @@
-Voxelcraft for macOS
+Highloam for macOS
 ====================
 
-Drag Voxelcraft.app wherever you like (Applications is fine) and open it.
+Drag Highloam.app wherever you like (Applications is fine) and open it.
 
 The first time, macOS may say it can't check the app or that it's from an unidentified developer. You only need to
 do this once:
 - macOS 15 or later: try to open it, close the message, then go to System Settings -> Privacy & Security, scroll down
-  and click "Open Anyway" beside Voxelcraft.
-- Older macOS: right-click (or Control-click) Voxelcraft.app, choose Open, then Open again.
+  and click "Open Anyway" beside Highloam.
+- Older macOS: right-click (or Control-click) Highloam.app, choose Open, then Open again.
 
 Your worlds and settings are saved in ~/Library/Application Support/Voxelcraft.
+(The folder keeps the game's first name, so your worlds from Voxelcraft are simply there.)
 
 Graphics: the game uses OpenGL on a Mac. Settings -> Graphics -> Graphics API can switch to
 "Metal (via Vulkan)", which can be faster on some Macs: the game tries it in a quick test launch first

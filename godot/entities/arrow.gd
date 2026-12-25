@@ -91,7 +91,7 @@ func tick(dt: float, mm: MobManager) -> bool:
 			stuck = true
 			_quiver = 0.3
 			life = minf(life, STUCK_LIFE)
-			mm.sfx("dig", pos, 0.4, {"mat": "wood"})
+			mm.sfx("arrow_hit", pos, 0.75)
 			return true
 		if owner_kind != "player" and mm.arrow_hits_player(self):
 			return false

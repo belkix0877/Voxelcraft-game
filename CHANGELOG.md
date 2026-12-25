@@ -1,7 +1,199 @@
-# Voxelcraft changelog
+# Highloam changelog
 
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
+
+- **1.2.0** (in progress, on its own line; not in 1.1.0):
+  - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
+  - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the
+    moon instead of green in the dark, storms that darken the land and wet the ground, and torches that go from gold to deep
+    orange. Lava lights the Emberdeep from below. A film finish on top. The old look is one setting away (Light and colour).
+  - **New water**: clear in the shallows, dark in the deep, with ripples that mirror the sky, a sparkle under the sun and
+    foam along the shore.
+  - **A real sky**: clouds with body that drift with the wind, pile up on some days and thin out on others, glow at sunset
+    and close to grey in a storm. Their shadows cross the land. (Classic light keeps the flat ones.)
+  - **Air you can see**: far hills turn blue and sink into the sky behind them, mist lies in the valleys on some mornings and
+    after rain, and burns off as the sun climbs.
+  - **New blocks** (painted by John): grass, stone, wood, ores, sand, snow, leaves and everything you build with at twice the
+    detail. Distant blocks no longer shimmer, and no two patches of land have quite the same colour.
+  - **Trees with real crowns**: leaves grow into round, ragged crowns instead of stacks of cubes, sway, and glow when the sun
+    is behind them. They take fewer triangles than the cubes did. (Low keeps the cubes.)
+  - **Living ground**: gusts of wind run over the meadows, and no two tufts are quite the same green. Lava is molten rock now:
+    dark plates of crust drift and crack, and the melt glows between them.
+  - **Meadow grass** (High and Ultra, or Settings > Meadow grass): fine blades of grass on the ground round you that lean in the
+    gusts and part where you and the animals walk.
+  - **Ground with depth** (High and Ultra, or Settings > Ground): light catches the grain of stone, bark and planks. Rain
+    leaves it wet and shining, with puddles that mirror the sky and ripple under the drops, and it dries slowly after.
+  - **Light shafts** (High and Ultra): a low sun shines in shafts between trees and hills.
+  - **A new quality preset above Ultra: Realistic**, for strong graphics cards. Rock, ores,
+    soil, grass, snow, sand, wood and bricks (33 pictures, painted by John) have four times the detail of 1.1.0 and true
+    relief, and the other blocks' joints have depth too. Shadows are
+    sharp where they begin and soften with distance, corners and the ground under plants are gently shaded, and puddles
+    mirror trees and houses. The game never picks it by itself.
+  - **A living main menu**: a valley from the game itself, with the camera drifting slowly over it. The sun sets, night
+    falls, animals graze, and you sit by a campfire with a mossling, in the armour you last wore. A big Continue button takes you
+    straight back to your last world. The list of worlds shows each one as a card with the view from where you last
+    stood, its day and how long you've played it. Loading shows that same view out of focus, and it sharpens into the
+    world as you arrive. The pause menu has the same look, over the world out of focus.
+    (Settings > Interface > Main menu can make the valley a still picture; Low does that by itself.)
+  - **Caves look like stone again**: the sky used to be faintly mirrored in every wall, even deep underground, as a blue veil.
+    Rock has its grain back, ores stand out, and torchlight is warm.
+  - The low sun shines through hills lost in haze, and bright gaps between near and far land are closed.
+  - High and Ultra water mirrors the hills and trees round it (Vulkan, DirectX and Metal).
+  - Digging, placing, eating and other sounds no longer jump in loudness from one time to the next (by Mike).
+  - **You hear where you are** (by Joe and Mike): rooms and caves echo by their size, walls dull what's outside and what hunts
+    you, thunder cracks near and rolls far off, and rain has layers.
+  - **When you die**, the world loses its colour and its focus, and in the title's type you read what got you, where your
+    things are, what would have helped and where you'll wake up. (Before: "You died!" on red.)
+  - **Our own words**: phrases that read like another block game are gone from the menus, the loading screen, dying and
+    sleeping. New worlds suggest a name of their own, like Fernwick or Otterford. A test keeps borrowed phrases out.
+  - **Every panel redrawn** in the title's style: dark glass and warm lettering instead of grey bevelled stone, for the
+    inventory, crafting, furnace, chest, trading, journal, map, world list, new world and settings. Slots are rounded
+    pockets, and the menu's panels stand at the left so you see the valley, or your world, beside them.
+  - **Health and hunger are two bars** with their own signs instead of rows of icons. A blow leaves a pale trail that
+    shows how much it took; when you're close to death the heart beats. Armor and breath are thin lines above.
+  - **Weather you can read**: a storm shows itself before it breaks. Clouds close in from one side, the light cools, the wind
+    gets up, the birds fall silent and thunder grumbles far off. Animals and villagers make for a tree or a roof. Light rain
+    comes first, then the shower or the storm: a storm builds up in ten seconds, a minute or three, and lasts two minutes,
+    five or a whole day. The wind slants the rain and bends the grass and leaves. Then the sky opens where the clouds
+    came from, the animals shake themselves dry, and with a low sun a rainbow stands opposite it.
+  - **Lightning that strikes**: in a storm it comes down on the tallest thing about, and you count the seconds to the thunder.
+    A struck tree's crown burns away and leaves the bare trunk, black with embers in its bark, and smoke you can see
+    from afar; over the next days it puts out leaves again, and fresh bark with them. A wooden roof catches
+    fire half the time, but the rain puts it out within five seconds and nothing is harmed. Don't stand beside the tallest
+    tree. Settings > Interface > More monsters in thunderstorms brings them out in a storm (off unless you want it).
+  - **Paths wear in**: walk the same way more than ten times and the grass gives out, the ground sinks a little and a path
+    is there. Keep using it and it slowly widens to three blocks. Villagers go to the field or to a neighbour and home
+    again by the same way each day, and wear paths from door to door. A pen too small for its herd is trodden bare, a
+    roomy one stays green. Leave a path alone for a few days and grass takes it back; paths you lay yourself stay.
+  - **What you build grows old**: after about 20 days in the game a little ivy shows at the foot of walls of cobblestone and
+    brick, after about 40 on wood, and from there it slowly climbs the house in tongues and patches. It keeps out of
+    rooms, windows and doorways, and goes by the calendar, so a house you come home to after a long journey shows it.
+    Right-click it with any shovel to take it off.
+  - **A new zombie**: bent shoulders with the head pushed forward of them, a jaw that hangs open, sleeves torn off over thin
+    arms and long hands. Pale and waterlogged, in rust and ochre.
+  - **They die like what they are** (by Mike): a skeleton falls apart bone by bone, and its skull lies there looking at you until
+    its eyes go out; a zombie drops to its knees and goes over onto its face. The Barrow Knight goes down on one
+    knee, drives its blade into the floor and crumbles to dust from the helmet down.
+    Zombies and skeletons also fall by their own weight, the way they were struck.
+  - **The Barrow Knight has knees** (by John and Mike): he braces behind his shield, sinks when stunned, and his feet stay
+    on the ground.
+  - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
+    bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
+    wall, rears its front legs before it bites, and dies on its back with its legs curled in.
+  - **Signs in the sky**, and they never lie: a deep red dusk means a thunderstorm before the next one, a ring round the
+    moon means snow before the night is out. Once you've seen one, your journal notes it.
+  - **Blizzards and dust storms**: where it snows, a great storm closes the view to a few steps and drives the flakes past
+    you sideways; in the desert it brings dust for a few minutes, not rain.
+  - **Watch the storm from indoors**: rain, snow and dust show through your doors and windows, and never fall in a room.
+  - **Burnt land comes back**: lightning and fire leave the grass black and grey with ash. After a day or two the first
+    flowers stand in it, a few days later it's green again, and where you fell the trunk of a burnt tree a sapling comes
+    up. Bone meal does it at once, and a hoe tills it.
+  - **A world that remembers you**: how you treat the land shows. Plant trees, crops and flowers, light the way, trade
+    with villagers and fight off monsters, and the land around thrives: deeper green, spreading flowers, more animals,
+    fewer monsters, faster healing, and now and then a present from a villager. Fell more than you plant, or harm its
+    people, and it wears out: straw instead of grass, more monsters, and in the end villagers pack up and leave. Mend it
+    and they come home. It changes a little each dawn; your Journal says how the land is, and the map shows it. In
+    creative nothing counts.
+  - **You hear a tree burn**: leaves and branches crackling, from where the fire is, louder the more of it burns.
+  - **Villages that grow**: every village has a name, on your map once you've been there. Build a home in one (a closed
+    room with a door, a light and a bedroll) and somebody moves in at dawn: a furnace in the room draws a smith, a crafting
+    table a builder, wool a shepherd, hay a farmer. With enough people, the Barrow Knight beaten and the land doing well,
+    a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
+    Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
+    chapter, Good Neighbours, shows what each village needs.
+  - **New recordings**, each picked by ear: wood and metal under your feet, arrows, the repeater and the scattergun,
+    explosions, and thunder that tears the sky open right overhead. A burning tree fades with every step you take away.
+  - **Your Mossling goes digging** (by Joe; Mike's design): once it knows you well (bond 2), its card has a Send digging button.
+    It spins itself into the ground and is gone until the next morning, so a day passes without its teeth and its pouch.
+    Then it comes up by your bed: proud beside a bag of finds, or ashamed with nothing but a stick, now and then with a
+    limp until you've fed it up. A lunch makes a bad trip less likely, its favourite food most of all, and the first trip
+    always goes well. Sometimes it carries a scrap of a map with a red ring on it. Take it there: it catches the scent, runs
+    ahead, points, and digs right above a room nobody has opened for a long time. Three kinds of rooms, each with one thing
+    you find nowhere else.
+  - Every quest in the journal can be done now and says what it takes: the Void Wyrm always leaves enough scales for
+    Scale Mail, a log cabin counts as a shelter, and on Peaceful the journal says which quests need a fight. With a full
+    pack you're told that a reward fell at your feet.
+  - Killed in the air over the void, you no longer leave an echo out of reach for good: what you carried is lost.
+  - The Barrow Knight no longer wakes again and again while you look at the death screen in his hall.
+  - The pause menu opens the Field Journal too, for controllers that have no button left for it.
+  - The Void Wyrm's dive can be dodged: it holds its line for the last stretch, so run to one side.
+  - Armor softens burning, as it does lava. The Cinder Tyrant is still hard, but iron or diamond counts for something now.
+  - An echo beaten beside lava or the void gives your things to you instead of throwing them in.
+  - What a creature leaves no longer ends up inside a wall and out of sight on top of it, and what a boss leaves comes
+    straight to you.
+  - The Tyrant Heart no longer burns in a furnace: the Rift Key needs it. What bosses and echoes leave says what it's for.
+  - Messages stay as long as it takes to read them, up to nine seconds. They all went after two and a half, however long. In a small
+    window they no longer go up behind the minimap.
+  - Small windows at a big interface size: the title, the pause menu and the death screen fit down to their last row, and a long
+    world name or the line that says where you'll wake up isn't cut off.
+  - *Shadow edges* (Settings, Graphics) work on OpenGL as well.
+  - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)
+  - **Forests run faster**: tree shadows had come to cost more than twice what they did in 1.1.0; now they cost less, and
+    patches of sun fall through the crowns onto the forest floor.
+  - **Towns**: a village with twelve people, a wall round its middle that nothing can walk or jump over, and a map maker
+    is a town. Build the wall however you like: houses, hedges, a cliff or the water's edge count too, doors are its
+    gates, and the journal and your map tell you where there's still a way in. The map maker comes for a home with a
+    window high above its door. In a town they chart places for amber: the nearest barrow, village or ruin you haven't
+    been to, drawn on your map the way they remember it, and the Drowned Hollow, which nobody else can tell you the way
+    to any more (unless you come upon it yourself; worlds that already had a rumour of it keep it). A town is safe
+    further out, everybody there has one more thing to trade, and your blueprints may be up to 32 blocks each way.
+  - A ring or a rumour that's off the map's edge now has an arrow pointing toward it.
+  - **Living blueprints**: design a house once, by building it. The new Surveyor's Quill draws it up from one corner to the
+    other, up to 16 blocks each way, and keeps it in your book with a name and a picture, for every world you play. Set it out anywhere:
+    a ghost of it follows where you look, you turn it and peg it down. In a grown village, put a chest with what it takes
+    beside it and the builder comes in the morning, clears the ground, fills in under it where the land falls away, and
+    lays it block by block up a scaffold that grows with it. If something runs out, a bubble over their head shows what.
+    Lend a hand and it counts. A finished home stands free for somebody to move in. Out in the wild the ghost shows your
+    own hands what goes where, and in Creative it goes up by itself. Two new quests in Good Neighbours.
+  - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
+    its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
+    side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.
+  - The main menu's valley has a heron: it wades, stands on one leg, stalks, strikes and swallows, and sits hunched up at
+    night and in the rain. One evening in three a light rain passes over, with the low sun still shining through it.
+  - Small windows: the whole interface shrinks until settings, the world list and the hotbar fit, and the compass makes
+    room for the minimap.
+  - Controller: after opening the creative inventory, the D-pad works again in chests, tables, furnaces and trades (found
+    and fixed by Mike).
+  - **Caves sound like caves** (by Mike, from sounds the player picked): no steady hum, softer steps and drips, and now and then
+    a stone shifting far off. Twelve new steps on stone, and every sound plays all its takes before one comes back.
+  - Rain falls in finer streaks.
+  - New land appears faster: a chunk's mesh is built in about 30% less time.
+  - **The new you** (by John, checked by Mike): bending elbows and knees, and redrawn skin, face, hair and clothes. A
+    redrawn zombie, and strike poses for the spider, the imp and the slime.
+  - **Villagers are people now**: a farmer, a smith, a builder, a shepherd and a butcher, each with their own face, clothes
+    and tools. They work between strolls, nod when you come by, and talk with their hands while you trade.
+  - **A new cow, sheep and pig** (by Mike): jointed bodies that walk without sliding, graze, chew, sniff, flick their ears,
+    shake off water, and flinch when hurt. The pig roots in the soil.
+  - **The Mossling shows how it feels** (by Mike): it sits, wags, tilts its head at food, crouches at danger and digs up its daily
+    find, with a new striped face and a small garden on its back.
+  - **A new Stalker** (by Mike): a gaunt storm heron in a ragged cloak of feathers, behind a mask of bone. It wades, rests on
+    one leg, throws its cloak open when it sees you and strikes with its beak. It travels as a gust of feathers you can
+    follow, and can't strike until it has unfolded.
+  - **A new bog slime** (by Mike): a lump of the marsh that got up, glass-green jelly round a light, with a mossy cap and the
+    things it swallowed inside. It crouches before it hops, tips its whole top open to bite, and melts into a puddle.
+  - **Your character moves for what you do** (by John), in third person: overhead blows with a pickaxe, crouching, riding,
+    swimming, climbing hand over hand, eating, falling. Creatures flinch when hit.
+  - The Stalker has a voice of its own: a heron's croak, and its beak clatters when it sees you.
+  - **A new ember imp** (by Mike): a little furnace on wings. Its fire shows between its ribs and behind its teeth, flares as it
+    strikes and goes out when it dies; its wings beat in two joints and its tail ends in a flame.
+  - The Cinder Tyrant's slam hits you once, not twice in the same instant.
+  - **You hear creatures**: a step as each foot comes down, by the block underfoot and the creature's weight; swings,
+    growls, leaps, landings, a skeleton's bow being drawn. Only the nearest few are heard and a kind takes turns
+    calling, so herds and villages stay quiet.
+  - **New voices** for the sheep (four animals instead of one, and a cry when hurt) and the spider (chattering, hisses).
+  - **Warnings before a blow** have voices of their own, a little louder, and hush footsteps and calls. New ones for the
+    Mire Warden's swipe and the Cinder Tyrant's fireballs, whose own blow is heard now too.
+  - Fixed: the Thornback's paw scrapes, the Drowned Hollow's falling stone and a wild Mossling's dig were silent; big
+    fights distorted the sound; creatures and you walked on the spot behind the pause menu.
+  - Fixed: in a small window, or at a big interface size, "Create new world" ran off the bottom of the window, its button
+    out of reach; the controller's prompts lay over the world list.
+  - Fixed: every world you left kept a little memory until you quit (found and fixed by Mike).
+  - **A fairer first night**: you no longer get up beside the monsters that just killed you, an echo near your bed waits for your
+    first blow, and after a night death without
+    a bedroll the death screen says how to be done with the night.
+  - An ore that's too hard for your pickaxe says which one it takes while you're still at it, not by leaving nothing.
+  - Fixed: dying again with empty pockets took the mark on the map away from the echo that has all your things.
 
 - **1.1.1** (December 2026):
   - **A full disk can't spoil a saved world any more.** A save that doesn't fit used to leave files cut short, and a world that
@@ -13,14 +205,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A warning before you play** when the disk is almost full. You can play anyway.
   - Your death echo comes back even if what you had just hit was gone a moment later (by Mike).
 
-- **1.1.0** (December 2026, the first full release):
+- **1.1.0** (December 2026):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
     a Lost Breath. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow
     Knight killed you it waits outside his arena, and near a living boss it holds back until you strike it.
-  - **A new Stalker** (by Mike): a gaunt storm heron in a ragged cloak of feathers, behind a mask of bone. It wades, rests on
-    one leg, throws its cloak open when it sees you and strikes with its beak. It travels as a gust of feathers you can
-    follow, and can't strike until it has unfolded.
   - **Second Wind** (five Lost Breaths): once a day, a killing blow leaves you at one heart.
   - **The boss chain begins** (by John): the Rift Key now takes the Cinder Tyrant's heart, and when the Tyrant falls the
     lava around it crusts over. Keys you already made still work.

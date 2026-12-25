@@ -15,6 +15,9 @@ static func marker(ci: CanvasItem, m: Dictionary, at: Vector2, s := 1.0, alpha :
 		"swatch":
 			ci.draw_circle(at, 7.0 * s, Color(INK, alpha))
 			ci.draw_circle(at, 5.4 * s, Color(m.get("color", Color.WHITE), alpha))
+		"ring":                    # a dashed circle, like the ones on the map
+			for i in 6: ci.draw_arc(at, 10.0 * s, i * TAU / 6.0, (i + 0.62) * TAU / 6.0, 6, Color(m.get("color", Color.WHITE), alpha), 2.4 * s, true)
+			ci.draw_circle(at, 2.4 * s, Color(m.get("color", Color.WHITE), alpha))
 		_: pin(ci, String(m.get("shape", "gem")), at, m.get("color", Color.WHITE), s, alpha)
 
 static func _pts(at: Vector2, s: float, raw: Array) -> PackedVector2Array:

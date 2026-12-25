@@ -106,7 +106,7 @@ func test_create_world_flow() -> String:
 	ui.push_screen("create")
 	var e := _only_visible("create")
 	if e != "": return e
-	if not String(ui.create_name.text).begins_with("New World "): return "default name '%s'" % ui.create_name.text
+	if String(ui.create_name.text).length() < 5: return "default name '%s'" % ui.create_name.text
 	ui.create_name.text = "UI Created"
 	ui.create_seed.text = "hello"
 	ui.mode_buttons.creative.emit_signal("pressed")
@@ -121,6 +121,39 @@ func test_create_world_flow() -> String:
 	_esc()
 	_esc()
 	return "" if ui.current_screen() == "title" else "back chain ended on %s" % ui.current_screen()
+
+## the valley's camera takes a second to glide out: a second click then must not make or open another world (its land
+## would be saved into the wrong folder)
+func test_a_second_click_on_the_way_in_opens_nothing_else() -> String:
+	_goto(Game.State.LOADING)       # (nothing on its way from an earlier test)
+	_goto(Game.State.MENU)
+	var asked := []
+	var fn := func(d: Dictionary) -> void: asked.append(String(d.info.name))
+	Events.on("play_world", fn)
+	ui.push_screen("create")
+	ui.create_name.text = "First of two"
+	ui.create_go.pressed.emit()
+	var first := String(Game.world_info.get("id", ""))
+	ui.create_name.text = "Second of two"
+	ui.create_go.pressed.emit()
+	var second := Game.create_world("Third", "5", "survival")
+	Game.play_world(second)
+	Events.off("play_world", fn)
+	var now := String(Game.world_info.get("id", ""))
+	var made: Array = Game.list_worlds().filter(func(w: Dictionary) -> bool: return w.name in ["First of two", "Second of two"])
+	for w in made: Game.delete_world(String(w.id))
+	Game.delete_world(String(second.id))
+	_goto(Game.State.LOADING)
+	_goto(Game.State.MENU)
+	Game.play_world({"id": "again", "name": "again"})      # back in the menu, worlds open as before
+	var again := String(Game.world_info.id) == "again"
+	Game.delete_world("again")
+	_goto(Game.State.LOADING)
+	_goto(Game.State.MENU)
+	if asked != ["First of two"]: return "asked to open %s" % [asked]
+	if made.size() != 1: return "%d worlds made" % made.size()
+	if now != first: return "the first world's land would be saved as another's"
+	return "" if again else "no world can be opened after coming back"
 
 func test_loading_screen() -> String:
 	Game.world_info = {"name": "Loady"}
@@ -179,7 +212,7 @@ func test_escape_and_pause() -> String:
 	if Game.state != Game.State.PAUSED: return "escape did not pause"
 	var e := _only_visible("pause")
 	if e != "": return e
-	if not String(ui.pause_info.text).contains("Testland") or not String(ui.pause_info.text).contains("Day 4"):
+	if ui.pause_name.text != "Testland" or not String(ui.pause_info.text).contains("Day 4"):
 		return "pause info '%s'" % ui.pause_info.text
 	ui.open_settings()
 	e = _only_visible("settings")
@@ -276,6 +309,30 @@ func test_key_capture() -> String:
 	ui.back()
 	return ""
 
+## with a controller, a short window keeps the world list and the new world's panel clear of the prompts at the bottom
+func test_short_windows_keep_the_prompts_free() -> String:
+	var was := Pad.active
+	var err := ""
+	for size: Vector2 in [Vector2(640, 480), Vector2(800, 600), Vector2(853, 480), Vector2(1280, 720)]:
+		for id: String in ["worlds", "create"]:
+			_goto(Game.State.MENU)
+			ui.push_screen(id)
+			for on: bool in [true, false]:
+				Pad.active = on
+				ui.root.size = size          # (a headless window is 64 by 64)
+				ui._update_pad_bar(true)
+				await _frames(3)
+				var p: Control = ui.worlds_panel if id == "worlds" else ui.create_panel
+				var r := p.get_global_rect()
+				var bar: float = ui.pad_bar.position.y if on else size.y
+				if r.position.y < 0.0 or r.end.y > bar: err = "%s at %s goes from %d to %d of %d" % [id, size, r.position.y, r.end.y, bar]
+				if not on and absf(r.get_center().y - size.y * 0.5) > 2.0: err = "%s at %s isn't back in the middle" % [id, size]
+	Pad.active = was
+	ui._layout()
+	ui._update_pad_bar(true)
+	_goto(Game.State.MENU)
+	return err
+
 func test_gui_scale() -> String:
 	Settings.set_value("gui_scale", 1.5)
 	if absf(ui.scale.x - 1.5) > 0.001: return "scale %s" % ui.scale
@@ -285,11 +342,90 @@ func test_gui_scale() -> String:
 	if absf(ui.scale.x - 1.0) > 0.001: return "scale not restored"
 	return ""
 
+## however small the window or big the interface, settings and the hotbar have the room they need
+func test_the_interface_shrinks_to_fit_small_windows() -> String:
+	for window: Vector2 in [Vector2(640, 480), Vector2(800, 600), Vector2(1024, 576), Vector2(1280, 720), Vector2(600, 900)]:
+		for want: float in [0.75, 1.0, 1.25, 1.5]:
+			var k: float = ui.fitting_scale(want, window)
+			if k > want: return "grew"
+			var room := window / k
+			if room.x < ui.ROOM.x - 0.1 or room.y < ui.ROOM.y - 0.1: return "%s at %s leaves %s" % [window, want, room]
+	ui.push_screen("settings")
+	await _frames(2)
+	var err := ""
+	for i in 4:
+		ui.settings.select_tab(i)
+		var last: Control = ui.settings.last_focusable(ui.settings.pages[i])
+		if last == null or last.find_valid_focus_neighbor(SIDE_BOTTOM) != ui.settings.done: err = "tab %d doesn't lead to Done" % i
+	ui.settings.panel.custom_minimum_size = Vector2.ZERO
+	var need: Vector2 = ui.settings.panel.get_combined_minimum_size()
+	if need.x + 32.0 > ui.ROOM.x: err = "settings need %s" % need
+	ui._layout()
+	ui.back()
+	return err
+
+## the smallest window at the largest interface: 746 x 420 points is what's left of 960 x 540
+func test_nothing_runs_off_a_small_window() -> String:
+	var whole: Vector2 = ui.root.size
+	ui.root.size = Vector2(746, 420)
+	ui.death.set_info("The Mire Warden dragged you off your ledge.", Vector3i(-1234, 62, -4321), false, true, "Where you first arrived, back in the Overworld, 1234 blocks away")
+	ui.death.set_tip("The Mire Warden dragged you off your ledge.")
+	ui.death.set_life("The Long Meadow by Otterford  ·  Day 123")
+	ui.title_continue.visible = true
+	ui.title_continue.sub = "The Long Meadow by Otterford  ·  Day 123  ·  Survival"
+	ui.pause_name.text = "The Long Meadow by the Sea near Otterford"
+	ui._fit_pause_name()
+	var bad := ""
+	for id: String in ["title", "pause", "death"]:
+		ui.show_screen(id)
+		await _frames(4)
+		var col: Control = {"title": ui.title_column, "pause": ui.pause_column, "death": ui.death.content}[id]
+		for c: Control in col.get_children():
+			if not c.is_visible_in_tree(): continue
+			var top := col.position.y + c.position.y * col.scale.y
+			var end := top + c.size.y * col.scale.y
+			if bad == "" and (top < 0.0 or end > 420.0 - 30.0): bad = "%s: %s from %d to %d" % [id, c.name, top, end]
+			if bad == "" and c is Button and String(c.sub) != "":
+				var wide: float = c.get_theme_font("font", "Label").get_string_size(c.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				if wide > c.size.x - 36.0: bad = "%s: \"%s\" is cut off" % [id, c.sub]
+	var l: Label = ui.pause_name
+	if bad == "" and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > 564.0: bad = "the world's name is cut off"
+	ui.root.size = whole
+	ui._layout()
+	_goto(Game.State.MENU)
+	ui.show_screen("title")
+	return bad
+
+## a message stays as long as it takes to read, and a stack of them never goes up behind the minimap
+func test_messages_can_be_read() -> String:
+	if ui.hud.reading_time("Inventory full") > 3.0: return "two words stay for %.1f s" % ui.hud.reading_time("Inventory full")
+	var long := "The builder of Goldenstead will see to what you've pegged out there: put a chest beside it with what it takes."
+	if ui.hud.reading_time(long) < 5.0: return "%d letters are gone after %.1f s" % [long.length(), ui.hud.reading_time(long)]
+	_goto(Game.State.PLAYING)
+	var whole: Vector2 = ui.root.size
+	ui.root.size = Vector2(746, 420)
+	ui.hud.minimap.set_process(false)      # (without a world it would hide again)
+	ui.hud.minimap.visible = true
+	await _frames(2)
+	for i in 5: ui.hud.toast({"text": "%d. %s" % [i, long]})
+	await _frames(5)
+	var top: float = ui.hud.toasts.position.y
+	var n: int = ui.hud.toasts.get_child_count()
+	var last: String = ui.hud.toasts.get_child(n - 1).get_meta("label").text if n > 0 else ""
+	for c in ui.hud.toasts.get_children(): c.free()
+	ui.hud.minimap.set_process(true)
+	ui.root.size = whole
+	ui._layout()
+	_goto(Game.State.MENU)
+	if not last.begins_with("4."): return "the newest is gone"
+	return "" if n > 0 and top >= ui.hud.minimap.bottom() else "%d messages, up to %d behind the map that ends at %d" % [n, top, ui.hud.minimap.bottom()]
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)
 	_goto(Game.State.MENU)
 	Game.world_info = {}
+	Game.opening = false
 	ui.queue_free()
 	await _frames(1)
 	Settings.values = saved_settings.duplicate(true)

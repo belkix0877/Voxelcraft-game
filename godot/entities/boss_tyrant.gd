@@ -8,6 +8,7 @@ extends Mob
 ##     that crushes and throws you if you're within SLAM_REACH; run as it rises and you get clear
 ## Bosses always act (MobManager), ignore knockback, and drop their spoils at your feet.
 
+const FIRE_WARN := 0.6       # seconds of rumble before each fireball (less once it's enraged)
 const SLAM_REACH := 4.0      # sprinting from the moment it rises gets you about 4.6 blocks away (the death tip says run)
 const MAX_IMPS := 6          # summons stop while this many imps are alive
 var enraged := false
@@ -47,7 +48,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if not enraged and hp < max_hp * 0.5:
 		enraged = true
 		Events.emit_event("toast", {"text": "%s is enraged!" % String(def.get("name", "The Cinder Tyrant"))})
-		manager.sfx("roar", body.pos, 1.0)
+		manager.tell("roar", body.pos, 1.0)
 	var rage := 1.6 if enraged else 1.0
 	var tx := c.feet.x
 	var tz := c.feet.z
@@ -91,6 +92,8 @@ func tick(dt: float, c: Ctx) -> void:
 	look_at = c.eye
 	if not c.can_target:
 		return
+	if fire_cd > FIRE_WARN and fire_cd - dt * rage <= FIRE_WARN:
+		manager.tell("fireball", body.pos + Vector3(0, 2.3, 0), 0.7, {"pitch": 0.45})   # a low rumble, then the fireball
 	fire_cd -= dt * rage
 	if fire_cd <= 0.0:
 		fire_cd = 2.4
@@ -100,7 +103,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if sum_cd <= 0.0:
 		sum_cd = 11.0
 		cast = 1.0
-		manager.sfx("imp", body.pos + Vector3(0, 2, 0), 1.0)
+		manager.tell("imp", body.pos + Vector3(0, 2, 0), 1.0)
 		var live := 0
 		for m in manager.mobs:
 			if m.type == "imp" and m.alive():
@@ -116,15 +119,18 @@ func tick(dt: float, c: Ctx) -> void:
 			slam_cd = 7.0 + randf() * 3.0
 			boss_state = "slam_up"
 			st = 1.4
-			manager.sfx("roar", body.pos, 0.7)
+			manager.tell("roar", body.pos, 0.7)
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0
+		strike_sound()
+		manager.sfx("boom", body.pos + Vector3(0, 1.5, 0), 0.4, {"pitch": 1.3})
 		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * 0.6 * c.dmul, "cause": "The Cinder Tyrant got you.", "from": body.pos, "fire": 3.0, "mob": self})
 
 ## the slam lands: a ring of fire and a shockwave
 func _land(c: Ctx) -> void:
 	boss_state = "idle"
+	attack_cd = 1.2          # a slam is one hit: his own blow used to land in the same instant (Mike measured 14 to 17 of 20 health)
 	manager.sfx("boom", body.pos, 1.0)
 	for i in 24:
 		var a := float(i) / 24.0 * TAU

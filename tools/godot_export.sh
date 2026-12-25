@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the Voxelcraft downloads from the Godot project:
-#   dist/Voxelcraft-<version>-windows.zip   (Voxelcraft.exe + README)
-#   dist/Voxelcraft-<version>-mac.zip       (Voxelcraft.app, ad-hoc signed + README)
+# Builds the Highloam downloads from the Godot project:
+#   dist/Highloam-<version>-windows.zip   (Highloam.exe + README)
+#   dist/Highloam-<version>-mac.zip       (Highloam.app, ad-hoc signed + README)
 # usage: tools/godot_export.sh [path/to/godot]   (needs the 4.3 export templates installed)
-# PLAYTEST=1 builds Voxelcraft-<version>-playtest-*.zip instead: the same game with the "playtest" feature, which
+# PLAYTEST=1 builds Highloam-<version>-playtest-*.zip instead: the same game with the "playtest" feature, which
 # saves a screenshot every 10 s while a world is open (godot/ui/playtest_capture.gd), and adds PLAYTEST-SCREENSHOTS.txt
 # and PLAYTEST-GUIDE.txt (what to try in this build: rewrite it for each test build). Release builds (no PLAYTEST)
 # never have the capture or those files; the script stops if either would slip in.
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 GODOT="${1:-${GODOT:-godot}}"
 VERSION="$(sed -n 's/^config\/version="\([^"]*\)"/\1/p' godot/project.godot)"
 [ -n "$VERSION" ] || { echo "no version in godot/project.godot" >&2; exit 1; }
-echo "Voxelcraft $VERSION"
+echo "Highloam $VERSION"
 # the app's own version (macOS Info.plist, Windows file properties) follows project.godot
 # (-i.bak works with both GNU sed and the BSD sed on macOS)
 sed -i.bak -E "s/^(application\/(short_version|version))=\"[^\"]*\"/\1=\"$VERSION\"/; s/^(application\/(file_version|product_version))=\"[^\"]*\"/\1=\"$VERSION.0\"/" godot/export_presets.cfg && rm -f godot/export_presets.cfg.bak
@@ -56,20 +56,20 @@ elif grep -q '^custom_features=".*playtest' godot/export_presets.cfg; then
 	echo "export_presets.cfg still has the playtest feature: restore it (git checkout godot/export_presets.cfg)" >&2
 	exit 1
 fi
-"$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Voxelcraft.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
-"$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Voxelcraft.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
+"$GODOT" --headless --path godot --export-release "Windows" ../dist/godot/windows/Highloam.exe 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
+"$GODOT" --headless --path godot --export-release "macOS" ../dist/godot/macos/Highloam.zip 2>&1 | grep -iE "error|warn" | grep -v "^$" || true
 cp platform/godot/README-windows.txt dist/godot/windows/README.txt
 cp platform/godot/WHATS-IN-THIS-BUILD.txt dist/godot/windows/
 cp "platform/godot/Start with OpenGL.bat" dist/godot/windows/
 if [ -n "$SUFFIX" ]; then
 	cp platform/godot/PLAYTEST-SCREENSHOTS.txt platform/godot/PLAYTEST-GUIDE.txt dist/godot/windows/
 fi
-W="dist/Voxelcraft-$VERSION$SUFFIX-windows.zip"; M="dist/Voxelcraft-$VERSION$SUFFIX-mac.zip"
+W="dist/Highloam-$VERSION$SUFFIX-windows.zip"; M="dist/Highloam-$VERSION$SUFFIX-mac.zip"
 rm -f "$W" "$M"
 (cd dist/godot/windows && zip -qr "../../../$W" .)
-# the macOS export is a zip holding Voxelcraft.app; add the README next to it
+# the macOS export is a zip holding Highloam.app; add the README next to it
 rm -rf dist/godot/macos/out && mkdir -p dist/godot/macos/out
-(cd dist/godot/macos/out && unzip -q ../Voxelcraft.zip && cp ../../../../platform/godot/README-mac.txt README.txt && cp ../../../../platform/godot/WHATS-IN-THIS-BUILD.txt . && { [ -z "$SUFFIX" ] || cp ../../../../platform/godot/PLAYTEST-SCREENSHOTS.txt ../../../../platform/godot/PLAYTEST-GUIDE.txt .; } && zip -qry "../../../../$M" .)
+(cd dist/godot/macos/out && unzip -q ../Highloam.zip && cp ../../../../platform/godot/README-mac.txt README.txt && cp ../../../../platform/godot/WHATS-IN-THIS-BUILD.txt . && { [ -z "$SUFFIX" ] || cp ../../../../platform/godot/PLAYTEST-SCREENSHOTS.txt ../../../../platform/godot/PLAYTEST-GUIDE.txt .; } && zip -qry "../../../../$M" .)
 # release zips: no playtest files may slip in
 if [ -z "$SUFFIX" ]; then
 	names="$(unzip -Z1 "$W"; unzip -Z1 "$M")"

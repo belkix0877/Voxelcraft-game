@@ -126,11 +126,11 @@ static func trade_list(prof: String) -> Array:
 
 
 ## the handful of deals a villager offers, chosen by where they live (the same for the same resident)
-static func villager_trades(prof: String, village_id: String, vi: int) -> Array:
+static func villager_trades(prof: String, village_id: String, vi: int, more := 0) -> Array:
 	var pool := trade_list(prof).duplicate()
 	var R := Structures._rng(("%s:%d:%s" % [village_id, vi, prof]).hash())
 	var out := []
-	var n := mini(pool.size(), 4 + R.randi_range(0, 1))
+	var n := mini(pool.size(), 4 + R.randi_range(0, 1) + more)      # (more: in a village that has grown, world/towns.gd)
 	# always at least one way to earn amber
 	var amber := int(Data.item_ids.get("AMBER", 148))
 	for i in pool.size():

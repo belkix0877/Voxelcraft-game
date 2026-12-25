@@ -1,17 +1,13 @@
 extends Control
-## One slot in a container screen: a sunken stone square with the item icon, its count, a durability
-## bar and a hover highlight. Styles: "slot" (normal), "result" (bigger, ochre rim), "palette"
+## One slot in a container screen: a rounded pocket in the dark glass with the item icon, its count, a durability
+## bar and an ochre rim under the pointer. Styles: "slot" (normal), "result" (bigger, ochre rim), "palette"
 ## (creative), "recipe" (recipe book; `dim` greys it out) and "trash". It only draws; the container screen
 ## does the hit-testing and calls set_stack().
 
 const ItemIcon := preload("res://ui/item_icon.gd")
-const SIZE := 52.0
+const SIZE := 50.0
 const RESULT_SIZE := 64.0
 
-const FILL := Color("3a3833")
-const EDGE_DARK := Color("22201c")
-const EDGE_LIGHT := Color("6b675d")
-const INK := Color("1c1a16")
 const OCHRE := Color("e2a63b")
 const EMBER := Color("d4573a")
 
@@ -79,7 +75,7 @@ func set_stack(s) -> void:
 func _update_look() -> void:
 	var ghost := stack == null and ghost_id > 0
 	if ghost:
-		icon.modulate = Color(0.1, 0.1, 0.1, 0.32)
+		icon.modulate = Color(1.9, 1.8, 1.6, 0.2)
 	elif dim:
 		icon.modulate = Color(0.55, 0.55, 0.55, 0.45)
 	else:
@@ -96,30 +92,53 @@ static func durability_fraction(s) -> float:
 		return -1.0
 	return clampf(float(s.dur) / float(mx), 0.0, 1.0)
 
+static var _boxes := {}
+
+## a slot's pocket; the HUD's hotbar draws the same ones
+static func pocket(kind: String) -> StyleBoxFlat:
+	if _boxes.is_empty():
+		var bone := UITheme.BONE
+		_boxes = {
+			"rest": UITheme.plate(Color(bone, 0.15), Color(bone, 0.12), Vector4i.ONE),
+			"dim": UITheme.plate(Color(bone, 0.05), Color(bone, 0.05), Vector4i.ONE),
+			"hover": UITheme.plate(Color(OCHRE, 0.2), Color(OCHRE, 0.95), Vector4i(2, 2, 2, 2)),
+			"result": UITheme.plate(Color(OCHRE, 0.1), Color(OCHRE, 0.7), Vector4i(2, 2, 2, 2), 0, 0, 7),
+			"hud": UITheme.plate(Color(0.15, 0.135, 0.115, 0.58), Color(bone, 0.16), Vector4i.ONE),
+			"held": UITheme.plate(Color(0.16, 0.125, 0.07, 0.84), OCHRE, Vector4i(2, 2, 2, 5), 0, 0, 7),
+		}
+	return _boxes[kind]
+
+static var _light: GradientTexture2D
+
+## a soft pool of light behind a thing, so coal, basalt and gunmetal stand out from the dark glass
+static func light() -> GradientTexture2D:
+	if _light == null:
+		_light = GradientTexture2D.new()
+		_light.width = 96
+		_light.height = 96
+		_light.fill = GradientTexture2D.FILL_RADIAL
+		_light.fill_from = Vector2(0.5, 0.5)
+		_light.fill_to = Vector2(0.5, 1.0)
+		_light.gradient = Gradient.new()
+		_light.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		_light.gradient.colors = PackedColorArray([Color(UITheme.BONE, 0.36), Color(UITheme.BONE, 0.24), Color(UITheme.BONE, 0.0)])
+	return _light
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	var fill := FILL
-	if style == "recipe" and dim:
-		fill = Color("302e2a")
-	if hovered:
-		fill = fill.lightened(0.12)
-	if style == "result":
-		draw_rect(r, INK)
-		draw_rect(r.grow(-2), OCHRE.darkened(0.25))
-		r = r.grow(-4)
-	draw_rect(r, fill)
-	# sunken bevel: dark top-left, light bottom-right
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), EDGE_DARK)
-	draw_rect(Rect2(r.position, Vector2(2, r.size.y)), EDGE_DARK)
-	draw_rect(Rect2(Vector2(r.position.x, r.end.y - 2), Vector2(r.size.x, 2)), EDGE_LIGHT)
-	draw_rect(Rect2(Vector2(r.end.x - 2, r.position.y), Vector2(2, r.size.y)), EDGE_LIGHT)
+	var kind := "rest"
+	if style == "result": kind = "result"
+	elif style == "recipe" and dim: kind = "dim"
+	draw_style_box(pocket(kind), r)
+	if hovered and style != "trash": draw_style_box(pocket("hover"), r)
+	if stack != null and not dim: draw_texture_rect(light(), r, false)
 	if style == "trash":
 		_draw_bin(r)
 
 ## a small bin for the creative trash slot
 func _draw_bin(r: Rect2) -> void:
 	var c := r.get_center()
-	var col := EMBER if hovered else Color("8a867c")
+	var col := EMBER if hovered else UITheme.BONE_DIM
 	var px := 2.0
 	var body := Rect2(c + Vector2(-7, -5) * px, Vector2(14, 16) * px)
 	draw_rect(Rect2(c + Vector2(-9, -9) * px, Vector2(18, 3) * px), col)          # lid
@@ -131,7 +150,7 @@ func _draw_bin(r: Rect2) -> void:
 	for k in [-3, 0, 3]:
 		draw_rect(Rect2(c + Vector2(k - 0.5, -2) * px, Vector2(1, 10) * px), col)
 
-## drawn above the icon: durability bar and the hover sheen
+## drawn above the icon: durability bar and the controller's frame
 class Overlay extends Control:
 	const Glyphs := preload("res://ui/glyphs.gd")
 	var slot: Control
@@ -146,11 +165,9 @@ class Overlay extends Control:
 			r = r.grow(-4)
 		var inner := r.grow(-6)
 		Glyphs.draw_durability(self, inner, dur)
-		if slot != null and slot.hovered and slot.style != "trash":
-			draw_rect(r.grow(-2), Color(1, 1, 1, 0.14))
-			if UITheme.pad_mode:
-				# on a controller the slot under the pointer gets a bright frame too (it's what A acts on)
-				draw_rect(r.grow(-1), UITheme.OCHRE, false, 2.0)
+		if slot != null and slot.hovered and slot.style != "trash" and UITheme.pad_mode:
+			# on a controller the slot under the pointer gets a bright frame too (it's what A acts on)
+			draw_rect(r.grow(-1), Color("ffd27a"), false, 3.0)
 
 ## a durability bar over an icon (HUD hotbar, cursor stack)
 class DurBar extends Control:

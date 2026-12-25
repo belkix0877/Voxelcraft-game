@@ -427,7 +427,7 @@ func mount_board() -> bool:
 	if Pad.active:
 		Events.emit_event("toast", {"text": "Push with {move_forward} · {jump} ollie · in the air: {attack} kickflip, {use} spin, {sneak} grab"})
 	else:
-		Events.emit_event("toast", {"text": "Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, sneak to grab"})
+		Events.emit_event("toast", {"text": "Push with W · jump to ollie · in the air: click to kickflip, right-click to spin, crouch to grab"})
 	return true
 
 func dismount_board() -> void:

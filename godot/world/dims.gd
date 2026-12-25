@@ -51,6 +51,10 @@ static var LOOK := {
 		"fog_near": 0.55, "fog_far": 0.95, "stars": true},
 }
 
+## the lava sea lights the Emberdeep from below (natural light): its colour, linear, and the height it shines from
+const UNDER_LIGHT := Vector4(4.4, 1.20, 0.17, 35.0)
+const NATURAL_EMBER_SHADE := Color(0.42, 0.26, 0.25)
+
 static func is_portal(id: int) -> bool:
 	return id == EMBER_PORTAL or id == SKY_PORTAL
 

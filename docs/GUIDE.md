@@ -1,16 +1,16 @@
-# Voxelcraft player's guide
+# Highloam player's guide
 
-For version 1.0.5. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.2.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
 ## Your first day
-1. **Make a world:** Singleplayer → Create new world. *Survival* means health, hunger and gathering
+1. **Make a world:** Play → Start a new world. *Survival* means health, hunger and gathering
    everything yourself; *Creative* gives you every block and flying (double-tap jump). The difficulty
-   (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep inventory*
-   keeps your items when you die. Peaceful has no monsters and heals you on its own; on Easy, hunger never
-   takes your last hearts; on Normal, starving can bring you to half a heart; on Hard, it can kill you.
-2. **Punch a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
+   (Peaceful, Easy, Normal, Hard) sets how many monsters come out and how hard they hit. *Keep your things when
+   you die* does what it says. Peaceful has no monsters and heals you on its own; on Easy, hunger
+   weakens you but never kills; on Normal, starving can leave you barely alive; on Hard, it can kill you.
+2. **Take down a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
    *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
@@ -23,11 +23,12 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
    point). Bedrolls work only in the Overworld, and not with monsters nearby.
-5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
+5. **Eat:** you heal only while your hunger bar is nearly full (nine parts of ten), and when it's empty you start to starve. Animals, apples, bread
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
 ## The Field Journal
-Press **J** (the Share button on a controller) to open the Field Journal: chapters of quests that walk you
+Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
+Switch pad; on any pad the pause menu has it too): chapters of quests that walk you
 from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
 you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
 in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
@@ -42,9 +43,10 @@ tracked in survival.
 - Smelt ores in a furnace with fuel: coal, logs, planks, sticks, wooden tools, or a lava bucket (it burns
   longest). Logs smelt into coal. A furnace keeps smelting while you're away.
 - **Armor** comes in leather, iron, diamond and aetherite: helmet, chestplate, leggings and boots, worn in
-  the four slots beside your character in the inventory. It absorbs damage and wears out.
+  the four slots beside your character in the inventory. It absorbs damage and wears out. Two more kinds come from bosses:
+  Thornhide (the Thornback's tusks and leather) and Mireplate (the Mire Warden's scales and iron).
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
-  needs a diamond pickaxe; smelt the raw aetherite into ingots. The bosses drop ingots too.
+  needs a diamond pickaxe; smelt the raw aetherite into ingots. The Cinder Tyrant and the Void Wyrm drop ingots too.
 - **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
   iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
   dust smelts into an ingot, so you get twice the metal.
@@ -66,6 +68,57 @@ tracked in survival.
 Villages have houses, farms and paths, and villagers who trade. Right-click a villager to see their offers.
 **Amber** is the currency: sell them crops and goods for amber, then spend it. Ruins, towers, temples and
 dungeons elsewhere hide chests with loot.
+
+**Living blueprints** (1.2.0). With a Surveyor's Quill (blue dye and leather with a storm plume, or with a stick and string) in
+your hand, right-click one corner of something you built, then the opposite corner: it's drawn up and kept. Crouch and
+right-click for your book. Set one out, turn it with R and right-click to peg it down. In a grown village the builder builds it from
+a chest within three blocks of it; anywhere else you do, and the ghost shows you what goes where while you hold the quill.
+
+**Towns** (1.2.0). A village becomes a town when twelve people live there (at least four of them moved in since you came),
+a map maker lives there, and a wall goes round its middle that nothing can walk or jump over. The wall must be two blocks
+high as seen from outside, with no way over it on trees, steps or hills; houses, hedges and cliffs count as wall and doors
+are gates. The journal says where there's still a way in. A map maker moves into a home that has a window at least six blocks
+above its door. In a town they chart places for amber, the Drowned Hollow among them, and you can draw up builds of up to 32
+blocks.
+
+## Weather and the living land
+**Weather** shows itself before it comes: clouds close in from one side, the wind gets up, birds fall silent and animals
+make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
+over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+
+**The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
+with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it
+out. It changes a little each dawn. The journal says how it is, and the map shows it. In Creative nothing counts.
+
+**Paths** wear in where you and the villagers walk often, and grass over when nobody does. **Ivy** climbs old walls: a shovel takes
+it off.
+
+**Villages grow.** Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody moves in
+at dawn. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer. With enough
+people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
+lists what each one still needs.
+
+## When you die
+If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
+carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a crafting table: carry it,
+and once a day a killing blow leaves you at one heart. After a fall, lava or drowning your things simply lie where you died; the map marks the place.
+The mark stays with your things if you die again with nothing on you, and no monster stands near where you get up.
+An echo that rose near there leaves you be until you strike it.
+Only what falls into the void under the Skyreach is gone for good.
+
+## Your Mossling
+Mosslings are shy, knee-high burrowers with a mossy back that come out at dawn and dusk. Offer one food, slowly, until it trusts
+you. It follows you, bites what attacks you and rests at home when it's beaten. Right-click it with an empty hand to make it
+stay or follow; crouch and right-click for its card, with its name, its bond and, from bond 2 (about half an hour together),
+its pouch.
+
+**Digging trips** (1.2.0). From bond 2 the card has **Send digging**. It must be day, and it must be fit and stand on grass, dirt,
+sand or snow in the Overworld. It's gone until the next morning and comes up when you're near your bed. Most trips bring a bag of
+finds: what's in it depends on the land it left from. Some bring nothing, and from some it comes home hurt and limps until
+you've fed it. The Lunch button gives it food for the way, which makes a bad trip less likely, and its favourite food more so.
+Now and then there's a scrap of a map: a red ring on your map with a buried room somewhere in it. Go there with your Mossling
+following you. It smells the room from 30 blocks, leads the way and scratches at the ground right above it. Dig down
+10 to 18 blocks.
 
 ## Barrows
 Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
@@ -93,6 +146,16 @@ crumbles: the vault behind it holds the best loot of the Barrow (diamonds, gold,
 Knight drops diamonds and a diamond chestplate. Barrow Seal can't be broken any other way. The Journal's **Below**
 chapter follows you down, and lists what villagers have told you about Barrows.
 
+## The boss chain
+Each boss opens the way to the next, and the journal always names the next step.
+1. **The Barrow Knight**, under a Barrow. After him, villages can grow.
+2. **The Thornback**, a huge bramble-backed boar. It comes to a **Bramble Horn** blown in open country, once one of your villages has
+   grown up. Step aside when it paws the ground and charges. It can't reach you in deep water.
+3. **The Mire Warden**, in a **Drowned Hollow**: look for dead trees round a dark pool. It floods its hall three times, so build to stay
+   dry. When its lantern brightens, be out of the water. The Hollow is only in worlds made with 1.1.0 or later.
+4. **The Cinder Tyrant**, in the Emberdeep. His heart goes into the Rift Key.
+5. **The Void Wyrm**, in the Skyreach.
+
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
 - **Guns:** made at the **gunsmith bench**: the Sidearm, the Scattergun and the Repeater (it needs
@@ -100,7 +163,7 @@ chapter follows you down, and lists what villagers have told you about Barrows.
   inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
-  right-click for a 360 shuvit, sneak to grab.
+  right-click for a 360 shuvit, crouch to grab.
 
 ## The other dimensions
 **The Emberdeep** is a scorched land of lava seas, ember ore and imps, which fly and set you on fire.
@@ -111,14 +174,14 @@ chapter follows you down, and lists what villagers have told you about Barrows.
 
 **The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
-2. Craft a **Rift Key** at a crafting table: a diamond with an ember shard on each side.
+2. Craft a **Rift Key** at a crafting table: the Cinder Tyrant's heart with an ember shard on each side.
 3. Use the key on the frame.
 
 **Bosses:**
 - The **Cinder Tyrant**: craft the **Ember Effigy** (a gold block above, ember shards beside a diamond,
   ember bricks below) and use it in the Emberdeep.
 - The **Void Wyrm** circles the Skyreach's home island.
-- Both have a health bar and drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
+- Both drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
   aetherite chestplate with a single ingot: eight scales around it at a crafting table.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
@@ -127,13 +190,17 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
 - The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
   graphics, Medium for good built-in or entry-level gaming graphics, High for gaming graphics cards, and
   Ultra only for top cards. You can change it any time.
-- The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
+- **Realistic**, above Ultra, gives stones real depth, softer shadows and puddles that mirror the land. It is for
+  strong graphics cards on Vulkan, DirectX 12 or "Metal (via Vulkan)", and is never picked by itself.
+- **Light and colour** (Settings → Graphics) switches between the new natural light and the classic one.
+- **Main menu** (Settings → Interface) picks the living valley or a still picture behind the title. Auto shows the
+  picture on Low.
+- The biggest costs are **shadows**, **meadow grass**, the detailed **ground** and mirror **water**. Turning shadows off also switches the
   terrain to a cheaper way of lighting that looks almost the same.
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
   the horizon, at little cost.
 - **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops, and raises it again
   once the game is running smoothly.
-- **Ambient occlusion** needs Vulkan, DirectX 12 or "Metal (via Vulkan)"; with OpenGL it is greyed out.
 - **View bobbing** also turns the camera shake (when you're hurt, fire a gun or something explodes) on or
   off.
 - **F3** shows the frame rate and where each frame's time goes.
@@ -141,7 +208,7 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
   or "Metal (via Vulkan)". Vulkan, DirectX 12 and Metal are tried in a short test launch first and only
   kept if they work.
 - Also in Settings: field of view, brightness, frame-rate cap, simulation distance (how far away the world
-  keeps moving), GUI scale, the FPS and coordinate readouts, toggle sprint and sneak, and invert Y.
+  keeps moving), GUI scale, the FPS and coordinate readouts, toggle sprint and crouch, and invert Y.
 
 ## Controllers
 Xbox, PlayStation and Switch Pro controllers work over USB or Bluetooth. The button prompts match the pad,

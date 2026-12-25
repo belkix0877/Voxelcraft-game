@@ -356,7 +356,7 @@ func test_slime_hops_and_splits() -> String:
 	if small < 2 or small > 3: return "split into %d" % small
 	for m in mm.mobs:
 		if m != s and (m.size != 1 or m.body.height > 0.5): return "child slime not small"
-	if not drops.is_empty(): return "a big slime dropped slimeballs"
+	if not drops.is_empty(): return "a big slime dropped bog jelly"
 	var kid: Mob = mm.mobs[mm.mobs.size() - 1]
 	mm.hit(kid, 100.0, player.position, false)
 	return ""
@@ -403,6 +403,50 @@ func test_tick_cost() -> String:
 	var per := float(Time.get_ticks_usec() - t0) / 120.0 / 1000.0
 	print("    %d mobs: %.3f ms per tick" % [mm.mobs.size(), per])
 	if per > 4.0: return "too slow: %.2f ms per tick for %d mobs" % [per, mm.mobs.size()]
+	return ""
+
+## a skeleton's bones lie a few seconds; what it drops is there at once, and other bodies go as soon as ever
+func test_the_bones_lie_a_while() -> String:
+	mm.clear()
+	var m := mm.spawn("skeleton", _at(0, -5))
+	var z := mm.spawn("pig", _at(3, -5))
+	if m == null or z == null: return "they don't spawn"
+	for i in 30: mm.tick(DT)
+	mm.kill(m, true)
+	mm.kill(z, true)
+	for i in int(2.0 / DT): mm.tick(DT)
+	if z in mm.mobs: return "the pig is still there"
+	if not m in mm.mobs: return "the bones are gone after 2 s"
+	if m.alive(): return "it's alive"
+	for i in int(3.0 / DT): mm.tick(DT)
+	return "" if not m in mm.mobs else "the bones never go"
+
+## with a wall beside it, what it leaves could start in the stone, and came out on top of the wall
+func test_loot_stays_out_of_walls() -> String:
+	_reset()
+	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.STONE)
+	var bad := ""
+	for i in 60:
+		var m := mm.spawn("cow", _at(0.05, 0))
+		mm.kill(m, true)
+	for d in drops:
+		var p: Vector3 = d.pos
+		if world.is_solid(floori(p.x + 0.12), floori(p.y), floori(p.z)): bad = "loot at %s, in the wall" % p
+	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.AIR)
+	if drops.size() < 60: return "only %d things from 60 cows" % drops.size()
+	return bad
+
+## what a boss leaves comes straight to you: at your feet it had time to roll off a ledge, or into the Emberdeep's lava
+func test_boss_loot_comes_to_you() -> String:
+	_reset()
+	for t in ["thornback", "warden", "knight"]:      # (the Tyrant gets his own brain only in the Emberdeep: docs/qa/tyrant_heart.gd)
+		drops.clear()
+		var m := mm.spawn(t, _at(6, 0))
+		if m == null: return "no %s" % t
+		mm.kill(m, true)
+		if drops.is_empty(): return "the %s left nothing" % t
+		for d in drops:
+			if (d.pos as Vector3).distance_to(player.position + Vector3(0, 0.5, 0)) > 0.01 or float(d.get("delay", 0.4)) > 0.0: return "%s: loot at %s after %s s" % [t, d.pos, d.get("delay", 0.4)]
 	return ""
 
 func test_zz_cleanup() -> String:

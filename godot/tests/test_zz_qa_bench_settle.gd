@@ -31,3 +31,18 @@ func test_view_circle_fills() -> String:
 	world.queue_free()
 	await tree.process_frame
 	return err
+
+## the "creatures" view: every one of the herd stands apart, in front of you, whatever its size
+func test_herd_stands_in_front() -> String:
+	for kind in ["mossling", "zombie", "cow", "thornback", "warden"]:
+		var d: Dictionary = MobManager.defs()[kind]
+		var spots := Bench.herd_spots(Vector3(0.5, 121, 0.5), float(d.w), float(d.h))
+		if spots.size() != Bench.HERD:
+			return "%d places for %d of %s" % [spots.size(), Bench.HERD, kind]
+		for i in spots.size():
+			if spots[i].z > -3.0:
+				return "%s number %d stands on top of the camera" % [kind, i]
+			for j in i:
+				if spots[i].distance_to(spots[j]) < float(d.w) * 1.2:
+					return "%s %d and %d stand inside each other" % [kind, i, j]
+	return ""

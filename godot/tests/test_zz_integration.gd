@@ -8,9 +8,13 @@ var main: Node
 func setup(t: SceneTree) -> void:
 	tree = t
 
+## n steps of the game, and at least one whole drawn frame: on a busy machine up to five steps fit into one frame, and what
+## the game does once a frame (keys, the light in your hand) wouldn't have happened yet
 func _frames(n: int) -> void:
 	for i in n:
 		await tree.physics_frame
+	for i in 2:
+		await tree.process_frame
 
 func test_play_a_world() -> String:
 	main = load("res://main.tscn").instantiate()
@@ -107,6 +111,15 @@ func test_play_a_world() -> String:
 			await _frames(2)
 		if main.hud_hidden != want_hidden: return "F1 didn't toggle the interface (%s)" % want_hidden
 		if main.view._fp.visible == want_hidden: return "first-person arm visible=%s with the interface hidden=%s" % [main.view._fp.visible, want_hidden]
+	# the journal from the pause menu: some controllers have no button left for it
+	Game.set_state(Game.State.PAUSED)
+	await _frames(2)
+	(main.ui.pause_column.find_child("JournalButton", false, false) as Button).pressed.emit()
+	await _frames(2)
+	if not main.ui.journal_screen.is_open: return "the pause menu doesn't open the journal"
+	main.ui.close_journal()
+	await _frames(2)
+	if Game.state != Game.State.PLAYING: return "closing the journal leaves you in state %d" % Game.state
 	# 5f: walking into a new biome names it, after two checks in it (not after one)
 	var named := []
 	var on_biome := func(d: Dictionary) -> void: named.append(String(d.name))
@@ -167,12 +180,16 @@ func test_play_a_world() -> String:
 	var out := false
 	for i in 240:
 		await _frames(1)
-		if p.on_ground and p.position.x > bx + 1.0 and p.position.y >= by + 2.0 - 0.01:
+		if p.position.x > bx + 1.0 and p.position.y >= by + 2.0 - 0.01:
 			out = true
 			break
+	# (let go as soon as they're over it: with jump held they touch the bank for one tick only, and hop on over its far side)
 	Input.action_release("move_forward")
 	Input.action_release("jump")
-	if not out: return "couldn't climb out of the water onto the bank: at %s" % p.position
+	for i in 60:
+		if p.on_ground: break
+		await _frames(1)
+	if not out or not p.on_ground or p.position.x < bx + 0.7 or absf(p.position.y - by - 2.0) > 0.01: return "couldn't climb out of the water onto the bank: at %s" % p.position
 	# save and quit
 	Game.quit_to_menu()
 	await _frames(10)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders Voxelcraft's synthesized sounds to MP3 files for the Godot version.
+"""Renders Highloam's synthesized sounds to MP3 files for the Godot version.
 
 The browser version made these sounds live with WebAudio (legacy-web/game/js/11_audio.js): filtered-noise bursts,
 pitch-swept tones, voice-like formants, ambient noise loops and a sparse generative piano. This script
@@ -218,7 +218,7 @@ def loop_noise(kind, freq, q, seconds=8.0):
     return y
 
 
-LOOPS = {"amb_wind": ("lowpass", 420, 0.8), "amb_cave": ("lowpass", 110, 1.2), "amb_rain": ("bandpass", 2600, 0.4),
+LOOPS = {"amb_wind": ("lowpass", 420, 0.8), "amb_rain": ("bandpass", 2600, 0.4),
          "amb_lava": ("lowpass", 300, 1.0), "amb_stream": ("bandpass", 1300, 0.5)}
 
 

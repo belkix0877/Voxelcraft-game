@@ -79,6 +79,14 @@ func test_rift_key_needs_the_tyrant_heart() -> String:
 	if hearts.is_empty(): return "the Tyrant doesn't always drop its heart"
 	return ""
 
+## what a boss or an echo leaves says what it's for, and none of it is for the furnace
+func test_boss_finds_say_what_they_are_for() -> String:
+	for k in ["TYRANT_HEART", "WYRM_SCALE", "BOAR_TUSK", "WARDEN_SCALE", "DROWNED_CORE", "LOST_BREATH", "SECOND_WIND", "BRAMBLE_HORN", "EMBER_EFFIGY", "SURVEYORS_QUILL"]:
+		var id := int(Data.item_ids.get(k, -1))
+		if String(Items.info(id).get("desc", "")) == "": return "%s says nothing" % k
+		if Items.fuel_of(id) > 0.0: return "%s burns in a furnace" % k
+	return ""
+
 func test_sky_quest_waits_for_the_tyrant() -> String:
 	var q: Dictionary = Data.tables.quests
 	for ch in q.chapters:

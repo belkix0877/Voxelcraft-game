@@ -61,6 +61,15 @@ const CRACKED_BRICK := 83
 const BARROW_SEAL := 84
 const DROWNED_SEAL := 86          # the same, for the Drowned Hollows
 
+## the texture atlas: 16 x 16 cells, each a tile with a gutter of half its size around it (tools/build_atlas_hd.py). It has
+## mip levels. Texture coordinates are fractions of it, so only what reads it pixel by pixel needs the sizes
+const ATLAS := "res://assets/textures/atlas_hd.png"
+const ATLAS_CELL := 128
+const ATLAS_GUTTER := 32
+const ATLAS_TILE := 64
+## a leaf tile -> its tuft, a ragged sprig that fills a cell of its own, gutters and all (build_atlas_hd.py TUFTS)
+const TUFTS := {9: 117, 35: 118, 40: 119, 96: 120}
+
 ## model codes
 const M_CUBE := 0
 const M_CROSS := 1
@@ -79,6 +88,7 @@ static var layer := PackedByteArray()      # 0 opaque, 1 cutout (leaves, plants)
 static var model := PackedByteArray()
 static var tint := PackedByteArray()       # 0 none, 1 top only, 2 all faces
 static var wave := PackedByteArray()
+static var airy := PackedByteArray()       # 1 for what a tree's crown borders on: neither a leaf nor opaque
 static var replaceable := PackedByteArray()
 static var tex := PackedInt32Array()       # 4 per block: top, side, bottom, front
 static var box := PackedFloat32Array()     # 6 per block: x0 y0 z0 x1 y1 z1
@@ -100,10 +110,18 @@ const S_LADDER := 1
 const S_DOOR := 2
 const S_PORTAL := 3
 const S_TORCH := 4
+const S_IVY := 5
+const BURNT_GROUND := 88      # where fire or lightning went over the grass (world/scars.gd)
+const BURNT_LOG := 89         # a trunk whose crown burnt off (world/wildfire.gd). meta: the log it was, and is again
+const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
+const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
 static var FACING_DIR := [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0)]
 
 ## thin plate against one side of the cell, by facing index (ported from the web version's PLATE)
+static func is_flower(id: int) -> bool:
+	return id == RED_FLOWER or id == YELLOW_FLOWER or id == BLUE_FLOWER
+
 static func _plate(t: float, f: int) -> PackedFloat32Array:
 	match f & 3:
 		0: return PackedFloat32Array([0, 0, 0, 1, 1, t])
@@ -115,7 +133,7 @@ static func _plate(t: float, f: int) -> PackedFloat32Array:
 ## torches depends on its metadata
 static func box_of(id: int, m: int) -> PackedFloat32Array:
 	match shape[id]:
-		S_LADDER: return _plate(2.0 / 16.0, m)
+		S_LADDER, S_IVY: return _plate(2.0 / 16.0, m)
 		S_DOOR: return _plate(3.0 / 16.0, ((m + 1) & 3) if (m & DOOR_OPEN) else (m & 3))
 		S_PORTAL:
 			return PackedFloat32Array([6.0 / 16, 0, 0, 10.0 / 16, 1, 1]) if (m & 1) else PackedFloat32Array([0, 0, 6.0 / 16, 1, 1, 10.0 / 16])
@@ -174,7 +192,7 @@ static func face_tile(id: int, f: int, m: int) -> int:
 static func init(list: Array) -> void:
 	defs = list
 	count = list.size()
-	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, replaceable, orient, crop, passable, falls, shape, climb]:
+	for arr in [solid, opaque, emit, atten, layer, model, tint, wave, airy, replaceable, orient, crop, passable, falls, shape, climb]:
 		arr.resize(count)
 	tex.resize(count * 4); box.resize(count * 6); hardness.resize(count)
 	names.resize(count); sounds.resize(count)
@@ -189,10 +207,11 @@ static func init(list: Array) -> void:
 		model[i] = M_CUBE if m == "cube" else M_CROSS if m in ["cross", "crop"] else M_LIQUID if m == "liquid" else M_NONE if i == AIR else M_BOX
 		tint[i] = 1 if b.tint == "top" else 2 if b.tint == "all" else 0
 		wave[i] = int(b.wave)
+		airy[i] = 0 if b.opaque or wave[i] == 2 else 1
 		replaceable[i] = 1 if b.replace or i == AIR else 0
 		orient[i] = 1 if b.get("facing", false) else (2 if b.get("axis", false) else 0)
 		crop[i] = 1 if m == "crop" else 0
-		shape[i] = {"ladder": S_LADDER, "door": S_DOOR, "portal": S_PORTAL, "torch": S_TORCH}.get(m, 0)
+		shape[i] = {"ladder": S_LADDER, "door": S_DOOR, "portal": S_PORTAL, "torch": S_TORCH, "ivy": S_IVY}.get(m, 0)
 		climb[i] = 1 if b.get("climb", false) else 0
 		falls[i] = 1 if b.get("falls", false) else 0
 		var washable := m == "cross" or m == "crop" or m == "torch"
@@ -210,7 +229,7 @@ static func init(list: Array) -> void:
 		if emit[i] > 0:
 			emit_ids.append(i)
 	# air is never solid or opaque
-	solid[AIR] = 0; opaque[AIR] = 0
+	solid[AIR] = 0; opaque[AIR] = 0; airy[AIR] = 1
 
 static func index(x: int, y: int, z: int) -> int:
 	return x + z * CS + y * AREA

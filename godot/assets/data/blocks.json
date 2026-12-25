@@ -1267,7 +1267,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": true,
   "facing": false,
@@ -1314,7 +1315,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -1360,7 +1362,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -1406,7 +1409,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -1495,7 +1499,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -1541,7 +1546,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -1587,7 +1593,8 @@
    1,
    2,
    15,
-   48
+   48,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -2421,7 +2428,7 @@
  },
  {
   "id": 58,
-  "name": "Block of Iron",
+  "name": "Solid Iron",
   "tex": [
    74,
    74,
@@ -2462,7 +2469,7 @@
  },
  {
   "id": 59,
-  "name": "Block of Gold",
+  "name": "Solid Gold",
   "tex": [
    75,
    75,
@@ -2503,7 +2510,7 @@
  },
  {
   "id": 60,
-  "name": "Block of Diamond",
+  "name": "Solid Diamond",
   "tex": [
    76,
    76,
@@ -2908,7 +2915,8 @@
    2,
    1,
    73,
-   74
+   74,
+   88
   ],
   "replace": false,
   "facing": false,
@@ -3610,6 +3618,129 @@
   "replace": false,
   "facing": false,
   "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
+ },
+ {
+  "id": 87,
+  "name": "Ivy",
+  "tex": [
+   121,
+   121,
+   121,
+   121
+  ],
+  "model": "ivy",
+  "hard": 0.1,
+  "tool": "shovel",
+  "tier": 0,
+  "drop": 0,
+  "solid": false,
+  "opaque": false,
+  "layer": 1,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   0.125
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": "all",
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "grass",
+  "support": "wall",
+  "replace": true,
+  "facing": false,
+  "hidden": true,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
+ },
+ {
+  "id": 88,
+  "name": "Burnt Ground",
+  "tex": [
+   123,
+   124,
+   2,
+   124
+  ],
+  "model": "cube",
+  "hard": 0.5,
+  "tool": "shovel",
+  "tier": 0,
+  "drop": 2,
+  "solid": true,
+  "opaque": true,
+  "layer": 0,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "gravel",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
+ },
+ {
+  "id": 89,
+  "name": "Burnt Log",
+  "tex": [
+   126,
+   125,
+   126,
+   125
+  ],
+  "model": "cube",
+  "hard": 1.6,
+  "tool": "axe",
+  "tier": 0,
+  "drop": "rule:burnt_log",
+  "solid": true,
+  "opaque": true,
+  "layer": 0,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "wood",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": true,
   "slabOf": 0,
   "climb": false,
   "falls": false,

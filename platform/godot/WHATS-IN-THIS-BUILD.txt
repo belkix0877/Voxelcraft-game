@@ -1,16 +1,97 @@
-Voxelcraft 1.1.1
-================
+Highloam 1.2.0, test build
+==========================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
-NEW IN 1.1.1
-------------
-- A full disk can't spoil a saved world any more. It's all of the new save or all of the old one.
-- The game keeps 32 MB of your disk free for saves. When the disk is full it uses that, tells you, and asks:
-  Ignore (play on, your last save stays) or Overwrite (save anyway).
-- It warns you before you play when the disk is almost full. You can play anyway.
-- Your death echo comes back even if what you had just hit was gone a moment later.
+NEW IN 1.2.0 (not published yet: 1.1.1 is the released game)
+------------------------------------------------------------
+The land lives (new since early look 4)
+- Weather you can read: clouds close in from one side, the wind gets up, birds fall silent, animals and villagers make
+  for a tree or a roof. Light rain first, then a shower or a thunderstorm. Afterwards, with a low sun, a rainbow.
+- Lightning comes down on the tallest thing about. A tree's crown burns away and its trunk turns black; over
+  some days the leaves and the bark come back. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+- Burnt ground: black at first, then flowers, then grass. Fell a burnt tree and a young one comes up in its place.
+- The land remembers how you treat it. Plant, light the way and trade, and it turns greener, with more flowers and
+  animals. Fell more than you plant, or harm villagers, and grass turns to straw and villagers leave. It changes a
+  little each dawn (N helps); your journal (J) and the map (M) say how it is.
+- Villages grow. Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody
+  moves in at dawn (N helps). What a hamlet needs to become a village is in the journal under Good Neighbours. The
+  Thornback only answers the horn once one of your villages has grown up.
+- Towns. Twelve people, a wall round the middle that nothing can walk or jump over (doors are gates; houses, hedges and
+  cliffs count), and a map maker, who comes for a home with a window high above its door. The map maker then charts places on
+  your map for amber: barrows, villages, ruins, and the Drowned Hollow. Blueprints may be up to 32 blocks each way there.
+- Living blueprints. Make a Surveyor's Quill (blue dye, leather, and a storm plume or a stick with string), draw up
+  something you built from corner to corner, and set it out in a village that has grown up, with a chest of what it takes
+  beside it. The builder clears the ground and builds it, up a scaffold that grows with the house. A home stands free for
+  somebody. Anywhere else the ghost shows your own hands what goes where; in Creative it goes up by itself.
+- Creatures fall the way you struck them. Skeletons may come apart bone by bone, zombies go to their knees. The Barrow
+  Knight has knees, stands braced behind his shield, and has three ways to end.
+- The sounds you picked: wood and metal underfoot, arrows, the repeater and the scattergun, explosions, thunder right
+  overhead, a burning tree. And deep in the dark, once in a long while, something can be heard.
+- The map: a clear arrow with the distance to a search ring that's off its edge.
+- Saves are safer: if the game is stopped in the middle of one, you have the whole old save or the whole new one.
+- Paths wear in where you walk the same way more than ten times, and grass over when left alone. Villagers wear paths
+  from door to door. A crowded pen is trodden bare, a roomy one stays green.
+- Ivy climbs what you built: after about 20 days on cobblestone and brick, 40 on wood. Any shovel takes it off.
+- Signs in the sky that never lie: a deep red dusk, a ring round the moon. Your journal notes them once you've seen one.
+- Blizzards where it snows and dust storms in the desert.
+- Rain, snow and dust are seen through your doors and windows, and never fall in a room.
+- A new spider on legs that plant their feet, and a new skeleton whose shot you can see coming.
+- The main menu's valley has a heron, and some evenings a light rain.
+- Your Mossling goes digging. From bond 2 its card has a Send digging button: it's gone until the next morning and comes up by
+  your bed with a bag of finds, or without, and now and then hurt. A lunch helps. A scrap of a map puts a red ring on
+  yours, and there your Mossling leads you to a buried room with something in it you find nowhere else.
+- Test builds only: K brings a thunderstorm, N lets a day go by, L shows the land cared for and worn out, G makes a village
+  grow up, O brings a Mossling that can go digging.
+The new look
+- New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
+- A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low
+  on some mornings.
+- New water: clear in the shallows, dark in the deep, with ripples, sparkle and foam.
+- Every block repainted at twice the detail. Trees have round, ragged crowns that sway. Lava is cracked, glowing rock.
+- Caves: rock has its grain, ores stand out, torchlight is warm.
+- High and Ultra: blades of grass that bend round you, stone that catches the light, wet ground and puddles in the
+  rain, shafts of sunlight.
+- REALISTIC, a new preset above Ultra, for strong graphics cards on Metal, Vulkan or DirectX 12. It ran at about
+  100 frames a second on an M5 Pro. The game never picks it by itself.
+- The old look is still there: Settings > Graphics > Light and colour.
+A living main menu
+- A valley from the game, with its own sunset, night and morning, and you at a campfire in the armour you last wore.
+- Continue takes you straight back to your last world.
+- Each world on the list is a card with the view from where you last stood. (Older worlds get theirs the first time
+  you pause in them.) Loading shows the same view, and it sharpens into the world as you arrive.
+- The pause menu: the same look, over your world out of focus.
+- When you die: no more red screen. The world loses its colour, and you read what got you, where your things are, what
+  would have helped, and where you'll wake up. Nothing that killed you waits beside you when you get up.
+- The game's own words everywhere: menus, loading, sleeping and dying. New worlds suggest a name, like Fernwick.
+- Every panel in the game is redrawn to match: inventory, crafting, chests, trading, journal, map, worlds, settings.
+- Health and hunger are two bars over the hotbar, with armour and breath as thin lines above them. A hit leaves a pale
+  trail that shows how much it took.
+- Too much for your computer? Settings > Interface > Main menu > Still picture. (Low does that by itself.)
+Creatures and people
+- A new bog slime: marsh jelly round a light, with a mossy cap. It crouches before it hops and tips its whole top
+  open to bite.
+- A new ember imp: a little furnace on wings. Its fire flares as it strikes and goes out when it dies.
+- The Stalker has a voice: a heron's croak, and its beak clatters when it sees you.
+- A new cow, sheep and pig: they graze, chew, shake off water and flinch.
+- The Mossling shows its mood: it sits, wags, tilts its head and digs.
+- Villagers of five trades, dressed for them. They work, and you can hear it; they greet you and thank you for a deal.
+- A new zombie: bent shoulders, a hanging jaw, torn sleeves over long hands.
+You
+- A new you: bending elbows and knees, redrawn skin, face, hair and clothes.
+- Moves for what you do, seen in third person (F5): tool blows, crouching, riding, swimming, climbing, eating, falling.
+Sound
+- You hear where you are: caves and rooms echo by their size, walls dull what's outside, thunder cracks near and rolls
+  when it's far.
+- You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, a bow being drawn.
+  Only the nearest few, so herds and villages stay quiet. New voices for the sheep and the spider.
+- Caves: the steady hum is gone. Your steps and the drips are softer, and now and then a stone shifts far off.
+- The stone steps you picked, twelve of them. Every sound plays all its versions before one comes back.
+- Warnings before a blow stand out, and big fights no longer distort the sound.
+Names of our own
+- Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
+Not in this build: music and river sounds for the main menu. You'd hear them first.
 
 NEW IN 1.1.0
 ------------
@@ -28,8 +109,6 @@ NEW IN 1.1.0
 - Changing graphics settings shows a card while your graphics card gets ready, instead of freezing.
 - Crouch is on Ctrl too (Option on a Mac), beside C.
 - The Cinder Tyrant only wakes where you can see him, and you can outrun his slam if you go as he rises.
-- The Stalker is a new creature: a storm heron in a cloak of feathers that travels as a gust you can follow with
-  your eyes, and can't strike until it has unfolded.
 - The Void Wyrm's spoils can't be lost in the void.
 - Fixed: the Barrow Knight kept being replaced by fresh ones if you had opened another world first; the black
   line across the screen while digging; mining cracks that looked like a black blob; and more (see the changelog).
@@ -132,24 +211,26 @@ NEW IN 1.0.1
 
 GETTING STARTED
 ---------------
-Singleplayer -> Create new world. Pick Survival or Creative, a difficulty (Peaceful, Easy, Normal, Hard),
+Play -> Start a new world. Pick Survival or Creative, a difficulty (Peaceful, Easy, Normal, Hard),
 and whether you keep your items when you die. A card with the main controls shows the first time you
 enter a world (Settings -> Interface brings it back).
 
-The first launch picks a graphics preset for your computer (Low on Intel and software graphics, Medium
-otherwise). Settings -> Graphics changes it; F3 shows the frame rate and where the time goes.
+The first launch picks a graphics preset for your graphics card (Low, Medium, High or Ultra). Settings -> Graphics changes it; F3 shows the frame rate and where the time goes.
 
 CONTROLS (all rebindable in Settings -> Controls)
 --------------------------------------------------
                         Keyboard and mouse          Controller
 Move / look             W A S D / mouse             left stick / right stick
-Jump, sneak, sprint     Space, C, Shift             A, B, left stick click
+Jump, crouch, sprint    Space, C, Shift             A, B, left stick click
+                        (Ctrl crouches too, Option on a Mac)
 Break / attack          left click                  right trigger
 Place / use             right click                 left trigger
 Inventory               E                           Y
 Hotbar                  1-9, mouse wheel            bumpers
 Drop, pick block        Q, middle click             D-pad down, D-pad left
 Map, add a waypoint     M, B                        Back / View, right stick click
+Field Journal           J                           Share (Xbox), microphone (PS5), Capture (Switch),
+                                                    or the pause menu
 Reload / inspect gun    R, V                        X, D-pad right
 Change view             F5                          D-pad up
 Hide interface, screenshot, debug     F1, F2, F3
@@ -159,7 +240,8 @@ Menu                    Esc                         Start / Menu
 WHAT'S IN IT
 ------------
 - Survival: health, hunger, breath underwater, fall damage, fire and lava, armor that absorbs damage
-  and wears out. Your items drop where you die, unless the world keeps them.
+  and wears out. When a fight kills you, your death echo holds your things until you beat it; otherwise they drop
+  where you die. (A world can also let you keep them.)
 - Inventory and crafting: 2x2 in the inventory, 3x3 at a crafting table, a recipe book with search and
   "only what I can craft". Shift-click, right-click to split, drag to spread, number keys to swap with
   the hotbar, double-click to collect. Q drops one item, Ctrl+Q the whole stack.
@@ -177,7 +259,7 @@ WHAT'S IN IT
 - Weapons and toys: the bow (hold right-click to draw), guns from the gunsmith bench (right-click to aim,
   R to reload, V to inspect; fit a scope, extended magazine, suppressor or foregrip at the bench), and
   the skateboard (right-click to hop on, W to push, jump to ollie; in the air: click = kickflip,
-  right-click = 360 shuvit, sneak = grab).
+  right-click = 360 shuvit, crouch = grab).
 - Finding your way: a compass along the top, a minimap (Settings -> Interface for size, zoom and
   rotation), the full map of everywhere you've been (M), waypoints (B, or right-click the map), and a
   marker where you last died.
@@ -192,11 +274,10 @@ THE OTHER DIMENSIONS
   opening from 2x3 up to 16x16; basalt forms where water touches still lava, a lava source) and
   right-click it with the striker.
   Stand in the portal for a moment to travel. Imps fly and set you on fire; skeletons roam there too.
-- The Skyreach: a Rift Key (ember shards around a diamond, at a crafting table) lights a frame of ember
-  bricks (smelt ashstone from the Emberdeep). Stalkers, gaunt storm
-  herons, ride the wind around you as a gust of feathers.
-- Bosses: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
-  circles the Skyreach's home island). Both drop rare loot, including aetherite ingots.
+- The Skyreach: a Rift Key (the Cinder Tyrant's heart with an ember shard on each side, at a crafting table) lights
+  a frame of ember bricks (smelt ashstone from the Emberdeep). Stalkers ride the wind around you as a gust of feathers.
+- Bosses in the Overworld: the Barrow Knight, the Thornback and the Mire Warden. Beyond it: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
+  circles the Skyreach's home island). These two drop rare loot, including aetherite ingots.
 - Aetherite, the best material for tools and armor, is also a rare ore deep in the Emberdeep and in the
   Skyreach's islands (mine it with a diamond pickaxe, smelt the raw aetherite).
 - Dying in another dimension sends you home to your spawn point.
@@ -206,3 +287,8 @@ KNOWN LIMITS
 - Arrows, fireballs and orbs still in flight, and water that was still flowing, aren't saved: they stop
   where they were when the world is closed.
 - Far terrain is drawn in the Overworld only.
+
+IF SOMETHING LOOKS WRONG
+------------------------
+Anything that looks wrong, feels slow, or doesn't do what you expected: tell us. Screenshots (F2) help: they're saved in
+the screenshots folder next to your worlds. An F3 one shows the frame rate and where the time goes.

@@ -4,9 +4,20 @@ shader_type spatial;
 render_mode cull_back, unshaded;
 #define LITE
 #include "res://world/terrain_common.gdshaderinc"
+#include "res://world/lava.gdshaderinc"
 
 void fragment() {
-	vec4 t = solid_texture(UV);
-	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
-	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+	vec3 n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	if (is_cell(UV, LAVA_CELL)) {
+		ALBEDO = light_curve(molten(world_pos, n, CAMERA_POSITION_WORLD, TIME));
+	} else {
+		vec4 t = solid_texture(UV);
+		vec3 tint = COLOR.rgb;   // tint × ambient occlusion
+		if (look.x > 0.5 && n.y > 0.5 && (is_cell(UV, LAWN_CELL) || is_cell(UV, MOSS_CELL))) {
+			tint *= lawn(world_pos, n, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		}
+		vec3 albedo = surface(t.rgb, tint);
+		ALBEDO = albedo * light_curve(sun_term + glow_light(n));
+	}
 }

@@ -236,5 +236,43 @@
    "AMBER",
    1
   ]
+ ],
+ "mapmaker": [
+  [
+   "LEATHER",
+   6,
+   "AMBER",
+   1
+  ],
+  [
+   "AMBER",
+   2,
+   "SURVEYORS_QUILL",
+   1
+  ],
+  [
+   "AMBER",
+   1,
+   "GLASS",
+   10
+  ],
+  [
+   "AMBER",
+   1,
+   "LADDER",
+   12
+  ],
+  [
+   "AMBER",
+   1,
+   "BLUE_DYE",
+   4
+  ],
+  [
+   "BLUE_DYE",
+   10,
+   "AMBER",
+   1
+  ]
  ]
 }
