@@ -503,6 +503,72 @@
        "count": 16
       }
      ]
+    },
+    {
+     "id": "gn_view",
+     "title": "A Room with a View",
+     "text": "Map makers live high up. In a village, build a home with a window six blocks or more above its door: a tower with a bed at the top will do. One of them will hear of it.",
+     "icon": "GLASS",
+     "requires": [
+      "gn_village"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "mapmaker",
+       "label": "A map maker moved in"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "LADDER",
+       "count": 16
+      }
+     ]
+    },
+    {
+     "id": "gn_town",
+     "title": "A Name on the Map",
+     "text": "Twelve people, a map maker, and a wall round the middle that nothing can walk or jump over. Stone, logs, a Bramble Hedge or a cliff will do, and a door is a gate. Your list above says where it still has gaps.",
+     "icon": "COBBLE",
+     "requires": [
+      "gn_view"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "town",
+       "label": "A town"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "gn_chart",
+     "title": "Beyond the Edge",
+     "text": "Ask a town's map maker for a place you've never been. For amber they draw it on your map as it lies. They know where the green light woke.",
+     "icon": "SURVEYORS_QUILL",
+     "requires": [
+      "gn_town"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "chart",
+       "label": "A place charted for you"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "AMBER",
+       "count": 3
+      }
+     ]
     }
    ]
   },
@@ -1173,7 +1239,7 @@
     {
      "id": "bl_hollow",
      "title": "The Drowned Hollow",
-     "text": "Your map circles a marsh of dead trees round a dark pool, with a broken ring of stones beside it. Go down, and swim the way in.",
+     "text": "Under a marsh of dead trees lies a dark pool, with a broken ring of stones beside it. A town's map maker can chart it for you, or you come upon it yourself. Go down, and swim the way in.",
      "icon": "LANTERN",
      "requires": [
       "bl_thornback"

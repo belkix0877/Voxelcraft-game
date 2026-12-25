@@ -507,6 +507,7 @@ func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
 			"builder": b = Vector3(0.6 + lift * 0.8, 0.12 + lift * 1.35, -0.16)
 			"butcher": b = Vector3(0.12 + lift * 0.5, 1.3 - lift * 0.5, -0.3 + lift * 0.2)
 			"farmer": b = Vector3(0.25 + lift * 0.75, 0.5 + lift * 0.35, -0.1)
+			"mapmaker": b = Vector3(0.72 + lift * 0.12, 1.12 + lift * 0.18, -0.42 + lift * 0.34)      # a line drawn across
 			_: b = Vector3(0.28, 1.29, 0.12)          # the shepherd leans on the crook
 	else:
 		a = Vector3(-sw + idle, 0.14 + wk * 0.22, 0.06)
@@ -514,6 +515,7 @@ func _villager_arm(m, right: bool, sw: float, wk: float) -> Vector3:
 			"farmer": b = Vector3(0.6 + lift * 0.6, 0.55 + lift * 0.2, -0.55)      # the second hand on the hoe
 			"butcher": b = Vector3(0.12, 1.1, -0.25)
 			"shepherd": b = Vector3(2.75, 0.55 - lift * 0.45, -0.15 + lift * 0.95)     # waving the flock in
+			"mapmaker": b = Vector3(0.62, 1.2, -0.42)          # the board it's drawn on
 			_: b = Vector3(0.45, 1.05, -0.25)
 		var talk: float = _f(m, "talking")
 		a = a.lerp(Vector3(0.45 + sin(t * 2.3) * 0.16, 1.15 + sin(t * 3.1 + 0.8) * 0.28, 0.1 + sin(t * 1.9) * 0.12), talk)

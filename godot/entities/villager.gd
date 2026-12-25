@@ -4,7 +4,7 @@ extends Mob
 ## talking in 17_game.js updateUse): they potter about their village and head back when they stray more
 ## than 14 blocks from the well, stop and look at a player standing close, and stand facing you while you
 ## trade (and a few seconds after). Struck, they bolt like animals. Each has a profession (farmer, smith,
-## builder, shepherd, butcher) with its own model and a fixed handful of deals chosen by where they live.
+## builder, shepherd, butcher, and a town's map maker) with its own model and a fixed handful of deals chosen by where they live.
 ##
 ## The trade rules (can_trade / trade) are static so the trade screen and the tests share them.
 
@@ -24,7 +24,8 @@ var trade_t := 0.0                # keep facing the player this long
 
 # ── at work ──
 # Between strolls they work for a while: the farmer hoes at the nearest field, the builder drives pegs into a wall, the
-# smith beats a glowing bar, the butcher hones the cleaver, the shepherd leans on the crook and waves the flock in.
+# smith beats a glowing bar, the butcher hones the cleaver, the shepherd leans on the crook and waves the flock in,
+# the map maker draws a line and looks up from it.
 ## seconds a stroke takes, and what it sounds like as it lands: [event, volume, pitch, block sound]
 const TRADE := {
 	"farmer": {"stroke": 1.7, "sound": ["dig", 0.45, 0.9, "gravel"]},
@@ -32,9 +33,10 @@ const TRADE := {
 	"builder": {"stroke": 0.85, "sound": ["dig", 0.45, 1.15, "wood"]},
 	"shepherd": {"stroke": 1.4, "sound": []},
 	"butcher": {"stroke": 0.95, "sound": ["metal", 0.14, 2.1, ""]},
+	"mapmaker": {"stroke": 1.25, "sound": []},
 }
 ## how each one's voice sits (one recording for now)
-const VOICE := {"farmer": 0.96, "smith": 0.8, "builder": 1.14, "shepherd": 1.26, "butcher": 0.87}
+const VOICE := {"farmer": 0.96, "smith": 0.8, "builder": 1.14, "shepherd": 1.26, "butcher": 0.87, "mapmaker": 1.06}
 const BLOW := 0.7                 # the point in the stroke where it lands
 const SPOT_RANGE := 7             # how far they look for a place to work
 const FIELD_RANGE := 18           # a farmer goes further: the fields lie at the edge of the village
@@ -318,9 +320,13 @@ func talk(player_pos: Vector3) -> Dictionary:
 	if plan != "": land = plan
 	if land == "" and manager != null and manager.towns != null: land = manager.towns.word(self)
 	if land != "": data.land = land
+	if prof == "mapmaker" and manager != null and manager.towns != null and manager.towns.rank(village) >= 3:
+		data.charts = manager.towns.charts.offers(village)
+		data.chart = manager.towns.charts.buy
+		if not data.charts.is_empty(): data.trades = trades.slice(0, 2)
 	var r := rumour()
 	if not r.is_empty():
-		data.rumour = String(r.text)
+		if not data.has("charts"): data.rumour = String(r.text)
 		Events.emit_event("barrow_rumour", r)
 	return {"kind": "trade", "data": data}
 

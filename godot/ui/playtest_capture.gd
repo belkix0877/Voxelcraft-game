@@ -87,12 +87,78 @@ static func village_grows(m) -> String:
 	for v: String in m.towns.known:
 		if Vector2(m.towns.known[v].x - m.player.position.x, m.towns.known[v].z - m.player.position.z).length() < Towns.REACH: id = v
 	if id == "": return "Play test: walk into a village first"
-	if m.towns.rank(id) < 2: m.towns._rise(id, 2)
+	var town: bool = m.towns.rank(id) >= 2
+	if town: return town_grows(m, id)
+	m.towns._rise(id, 2)
 	var inv: Inventory = m.interaction.inv
 	if inv.count(Surveyor.quill()) == 0: inv.add(Surveyor.quill(), 1)
 	for e: Array in [[Blocks.PLANKS, 128], [Blocks.LOG, 32], [Blocks.COBBLE, 64], [Blocks.GLASS, 16], [Blocks.TORCH, 16], [int(Data.item_ids.DOOR), 1], [Blocks.BED, 1], [Blocks.CHEST, 2]]: inv.add(e[0], e[1])
 	inv.changed()
-	return "Play test: %s has grown up, and you have a Surveyor's Quill and something to build with" % m.towns.known[id].name
+	return "Play test: %s has grown up, and you have a Surveyor's Quill and something to build with. G again: a town" % m.towns.known[id].name
+
+## pressed again there: it's a town, with a tower and the map maker who lives in it, and you have the amber they ask for
+static func town_grows(m, id: String) -> String:
+	if not m.towns.has_map_maker(id):
+		var at := _plot(m.world, m.towns.known[id])
+		if at.y < 1: return "Play test: there's no room for a tower here"
+		var bed := raise_tower(m.world, at)
+		m.towns.beds[id][bed] = ""
+		m.towns.known[id].people.append({"prof": "mapmaker", "x": at.x + 2.5, "y": at.y, "z": at.z - 0.5, "vi": int(m.towns.known[id].next), "bed": bed})
+		m.care._back.append([id, int(m.towns.known[id].next)])
+		m.towns.known[id].next = int(m.towns.known[id].next) + 1
+		m.towns._tell_structures()
+	if m.towns.rank(id) < 3: m.towns._rise(id, 3)
+	var inv: Inventory = m.interaction.inv
+	inv.add(int(Data.item_ids.AMBER), 40)
+	inv.changed()
+	return "Play test: %s is a town. The map maker lives in the new tower: look for the blue coat" % m.towns.known[id].name
+
+## the most level place for a tower, not too near the well: the corner of it, or y 0
+static func _plot(w: VoxelWorld, k: Dictionary) -> Vector3i:
+	var best := Vector3i.ZERO
+	var least := 5
+	for far in range(12, 40, 3):
+		for a in 24:
+			var x := int(k.x) + roundi(cos(TAU * a / 24.0) * far) - 2
+			var z := int(k.z) + roundi(sin(TAU * a / 24.0) * far) - 2
+			var lo := 999
+			var hi := 0
+			for dz in range(-3, 6):
+				for dx in range(-1, 6):
+					if hi - lo >= least and hi > 0: break
+					var y := Spawner.ground_y(w, x + dx, z + dz)
+					var free := y > Blocks.SEA and w.get_block(x + dx, y, z + dz) in Blueprint.SOIL
+					lo = mini(lo, y if free else -99)
+					hi = maxi(hi, y)
+			if hi - lo < least:
+				least = hi - lo
+				best = Vector3i(x, hi + 1, z)
+	for dz in range(-2, 5):                    # (earth under it and in front of the door where the ground falls away)
+		for dx in 5:
+			if best.y < 1: break
+			for y in range(Spawner.ground_y(w, best.x + dx, best.z + dz) + 1, best.y): w.set_block(best.x + dx, y, best.z + dz, Blocks.DIRT)
+	return best
+
+## a tower of planks, five by five, with a ladder up to a room with windows all round. Gives back where the bed is
+static func raise_tower(w: VoxelWorld, at: Vector3i) -> Vector3i:
+	for y in range(-1, 12):
+		for z in 5:
+			for x in 5:
+				var wall := x == 0 or z == 0 or x == 4 or z == 4
+				var post := (x == 0 or x == 4) and (z == 0 or z == 4)
+				var id := Blocks.AIR
+				if y == -1 or y == 11 or y == 6 or wall: id = Blocks.COBBLE if y < 1 and wall else (Blocks.LOG if post else Blocks.PLANKS)
+				if y in [8, 9] and wall and not post: id = Blocks.GLASS
+				w.set_block(at.x + x, at.y + y, at.z + z, id)
+	for y in 7: w.set_block(at.x + 3, at.y + y, at.z + 3, Structures.LADDER, 2)
+	w.set_block(at.x + 2, at.y, at.z, Structures.DOOR, 2)
+	w.set_block(at.x + 2, at.y + 1, at.z, Structures.DOOR, 2 | Structures.DOOR_TOP)
+	w.set_block(at.x + 1, at.y, at.z + 1, Blocks.TORCH)
+	w.set_block(at.x + 3, at.y + 7, at.z + 1, Blocks.TORCH)
+	w.set_block(at.x + 1, at.y + 7, at.z + 1, Structures.BOOKSHELF)
+	var bed := Vector3i(at.x + 1, at.y + 7, at.z + 3)
+	w.set_block(bed.x, bed.y, bed.z, Blocks.BED)
+	return bed
 
 static func storm_comes(m) -> String:
 	if not _outdoors(m): return "Play test: there's no weather here"

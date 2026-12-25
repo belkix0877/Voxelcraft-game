@@ -411,7 +411,7 @@ const WORDS := {
 	-1: ["The land is tired. A few young trees would do it good.", "The grass has gone thin. Haven't you seen it?"],
 	-2: ["Nothing grows here any more. Some of us talk of leaving.", "First the trees, then the grass. What's next?"],
 }
-const GIFTS := {"farmer": [109, 3], "smith": [102, 2], "builder": [20, 6], "shepherd": [44, 4], "butcher": [135, 2]}      # bread, iron, glass, wool, meat
+const GIFTS := {"farmer": [109, 3], "smith": [102, 2], "builder": [20, 6], "shepherd": [44, 4], "butcher": [135, 2], "mapmaker": [146, 3]}      # bread, iron, glass, wool, meat, blue dye
 
 ## what a villager has to say about it when you talk to them, and what they give you: once in a while, where the land thrives
 func word(v: Villager) -> String:

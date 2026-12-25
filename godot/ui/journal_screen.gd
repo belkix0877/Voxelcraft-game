@@ -266,16 +266,17 @@ func _towns_card() -> Control:
 	for id: String in ids.slice(0, 4):
 		var k: Dictionary = t.known[id]
 		col.add_child(W.label(String(k.name), "RowTitle"))
-		var kind := ["You've only passed through", "A hamlet", "A village"][int(k.rank)] as String
+		var kind := ["You've only passed through", "A hamlet", "A village", "A town"][int(k.rank)] as String
 		var free: int = t.free_homes(id).size()
 		var line := "%s · %d people" % [kind, t.people(id)]
 		if free > 0: line += " · %s free" % ("a home" if free == 1 else "%d homes" % free)
 		col.add_child(W.label(line, "RowSub"))
 		for n: Array in t.needs(id):
 			var l := W.label(("✓ " if n[1] else "–  ") + String(n[0]), "RowSub")
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if n[1] else Color(0.86, 0.66, 0.38))
 			col.add_child(l)
-	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bed, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer.", "RowSub")
+	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bed, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer, and in a village a window high above the door a map maker.", "RowSub")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(tip)
 	return card

@@ -28,7 +28,7 @@ const VILLAGE_RADIUS := 44            # trees keep out of this circle round the 
 const VILLAGE_REACH := 60             # no part of a village is farther than this from its centre
 const STRUCT_REACH := 24
 const PROFESSIONS := ["farmer", "smith", "builder", "shepherd", "butcher"]
-const PROF_NAMES := {"farmer": "Farmer", "smith": "Smith", "builder": "Builder", "shepherd": "Shepherd", "butcher": "Butcher"}
+const PROF_NAMES := {"farmer": "Farmer", "smith": "Smith", "builder": "Builder", "shepherd": "Shepherd", "butcher": "Butcher", "mapmaker": "Map maker"}
 ## loot tables (loot.json keys): 1 house, 2 smith, 3 ruin, 4 temple, 5 dungeon
 const LOOT_HOUSE := 1
 const LOOT_SMITH := 2

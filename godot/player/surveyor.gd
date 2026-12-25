@@ -98,7 +98,7 @@ func step(held: bool, _dt: float) -> void:
 		var to: Vector3i = t.pos if not t.is_empty() else corner
 		var lo := Vector3i(mini(corner.x, to.x), mini(corner.y, to.y), mini(corner.z, to.z))
 		var size: Vector3i = (to - corner).abs() + Vector3i.ONE
-		ghost.frame(lo, size, maxi(size.x, maxi(size.y, size.z)) <= Blueprint.MOST)
+		ghost.frame(lo, size, maxi(size.x, maxi(size.y, size.z)) <= works.most())
 
 func _hint(t: String) -> void:
 	if t == _said: return
@@ -130,11 +130,12 @@ func use(sneaking: bool) -> void:
 		corner = t.pos
 		return
 	var why := [""]
-	var p := Blueprint.capture(world, corner, t.pos, why)
+	var p := Blueprint.capture(world, corner, t.pos, why, works.most())
 	corner = null
 	ghost.frame(Vector3i.ZERO, Vector3i.ZERO)
 	if p == null:
-		_tell({"big": "That's too big for a blueprint: %d blocks each way at most." % Blueprint.MOST, "tall": "That's too tall for a blueprint: %d blocks at most." % Blueprint.MOST}.get(why[0], "There's nothing built there."), true)
+		var more := "" if works.most() > Blueprint.MOST else ", until one of your villages is a town"
+		_tell({"big": "That's too big for a blueprint: %d blocks each way at most%s." % [works.most(), more], "tall": "That's too tall for a blueprint: %d blocks at most%s." % [works.most(), more]}.get(why[0], "There's nothing built there."), true)
 		return
 	p.name = p.guess()
 	Events.emit_event("open_plans", {"works": works, "new": p})

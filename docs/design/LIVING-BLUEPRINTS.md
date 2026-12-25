@@ -19,7 +19,7 @@ builds it again, block by block, and somebody moves in. Good designs are how vil
 5. **Done**: the scaffold comes down, and if it's a home it stands free for somebody (world/towns.gd).
 
 ## Rules
-- 16 x 16 x 16 at first; 32 when a village is a Town (next step).
+- 16 x 16 x 16 at first; 32 when a village is a Town (built, see TOWNS.md).
 - A blueprint holds blocks you can have: grass, paths and fields become dirt; plants, ivy, water, chests' contents and
   things that can't be broken stay out. Doors are closed, a burning furnace is cold.
 - Below the ground outside, natural earth isn't part of it (nobody has to bring a hill), and it's pegged out as deep as it

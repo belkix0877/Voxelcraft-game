@@ -16,7 +16,7 @@ func setup(t: SceneTree) -> void:
 	_info = Game.world_info
 	Game.world_info = {"gen": 2}
 	world = VoxelWorld.new(4242)
-	world.render_distance = 4
+	world.render_distance = 5             # (with 4 the corners never come, and it waits all 90 s for them)
 	tree.root.add_child(world)
 	v = world.gen.structures.nearest_village(0, 0)
 	id = String(v.id)

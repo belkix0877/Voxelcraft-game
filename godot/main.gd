@@ -227,7 +227,7 @@ func _start_world(info: Dictionary) -> void:
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	journal.care = care; journal.towns = towns
-	nav.care = care; nav.towns = towns
+	nav.care = care; nav.towns = towns; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	_biome_shown = -1
@@ -694,7 +694,9 @@ func _process(dt: float) -> void:
 		if towns != null: towns.here = weather.overworld
 		if towns != null and weather.overworld and Game.simulating():
 			towns.update(dt, float(day) + time_of_day)
-		if works != null: works.here = weather.overworld
+		if works != null:
+			works.here = weather.overworld
+			if works.view != null and not works.here: works.view.show_sites(works, dt)
 		if works != null and weather.overworld and Game.simulating():
 			works.update(dt, float(day) + time_of_day)
 		if overgrowth != null: overgrowth.here = weather.overworld

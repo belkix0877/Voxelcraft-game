@@ -946,7 +946,7 @@ func refresh() -> void:
 	for v in slot_views:
 		var sv: SlotView = v
 		var k := String(sv.ref.get("k", ""))
-		if k == "pal" or k == "book" or k == "trash" or k == "tcost" or k == "tget":
+		if k == "pal" or k == "book" or k == "trash" or k == "tcost" or k == "tget" or k == "tchart":
 			continue
 		sv.set_stack(logic.get_slot(sv.ref))
 	cursor_view.set_stack(logic.cursor)
@@ -1223,6 +1223,9 @@ func press(v: SlotView, button: int, shift := false, double := false) -> void:
 	if k == "book":
 		if button == MOUSE_BUTTON_LEFT:
 			use_book_entry(v.payload, shift)
+		return
+	if k == "tchart":
+		if button == MOUSE_BUTTON_LEFT and trades != null: trades.do_chart(int(r.get("i", 0)))
 		return
 	if k == "tcost" or k == "tget":
 		if button == MOUSE_BUTTON_LEFT and trades != null:

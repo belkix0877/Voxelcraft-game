@@ -49,6 +49,10 @@ func stop() -> void:
 	view = null
 
 # ── pegging one out ──
+## how big a blueprint can be, each way
+func most() -> int:
+	return Blueprint.MOST_TOWN if creative or (towns != null and towns.has_town()) else Blueprint.MOST
+
 ## the village whose builder would build here: its id, or ""
 func village_at(p: Vector3i) -> String:
 	if towns == null: return ""
@@ -141,13 +145,20 @@ func state(s: Site, i: int) -> int:
 	var want := s.plan.ids[i]
 	if want == Blueprint.KEEP: return 0
 	var q := s.at + s.plan.cell(i)
+	if want == Blocks.DOOR and s.plan.metas[i] & Blocks.DOOR_TOP == 0 and _taken(q + Vector3i.UP): return 0          # (it takes both)
 	var id := world.get_block(q.x, q.y, q.z)
 	if id == Blocks.AIR:
 		if want == Blocks.AIR or (Blocks.falls[want] == 1 and world.get_block(q.x, q.y - 1, q.z) == Blocks.AIR): return 0      # (it would only fall)
 		return 1
 	if same(want, id): return 0
-	if Blocks.is_liquid(id) or not (s.trees.has(i) and id in Blueprint.TREE or Blueprint.clears(world, q, id)): return 0
+	if Blocks.is_liquid(id): return int(want != Blocks.AIR)                # (water that came in: a wall is laid right through it)
+	if not (s.trees.has(i) and id in Blueprint.TREE or Blueprint.clears(world, q, id)): return 0
 	return 2
+
+## does something stand there that isn't a door, and isn't his to clear away?
+func _taken(q: Vector3i) -> bool:
+	var id := world.get_block(q.x, q.y, q.z)
+	return id != Blocks.AIR and id != Blocks.DOOR and not Blocks.is_liquid(id) and not Blueprint.clears(world, q, id)
 
 ## what is still missing: item -> how many
 func missing(s: Site) -> Dictionary:
@@ -217,27 +228,36 @@ func choose(s: Site, stand: float) -> int:
 	var best := -1
 	var best_d := INF
 	s.lacks = {}
+	s.shy = ""
+	var held := ""
 	for i in s.todo:
 		if s.step != CLEAR and not creative:
 			var it := Blueprint.takes(s.plan.ids[i], s.plan.metas[i])
 			if it > 0 and int(have.get(it, 0)) < 1:
 				s.lacks[it] = int(s.lacks.get(it, 0)) + 1
 				continue
-		if _somebody_in(s, i): continue
+		if _somebody_in(s, i):
+			held = _who
+			continue
 		var d := absf(s.round_to(stand, s.beside(i))) + float(i % 7) * 0.01
 		if d < best_d:
 			best_d = d
 			best = i
+	if best < 0: s.shy = held
 	return best
 
 ## you, or an animal, stand where a wall should go
+var _who := ""
 func _somebody_in(s: Site, i: int) -> bool:
+	_who = "you"
 	if s.step == CLEAR or Blocks.solid[s.plan.ids[i]] == 0: return false
 	var box := AABB(Vector3(s.at + s.plan.cell(i)), Vector3.ONE)
 	if player != null and box.intersects(AABB(player.position - Vector3(Player.HALF_W, 0, Player.HALF_W), Vector3(Player.HALF_W * 2, Player.HEIGHT, Player.HALF_W * 2))): return true
 	if mobs == null: return false
 	for m in mobs.mobs:
-		if m.alive() and m.body.aabb().intersects(box) and not (m is Villager and m.job != null and m.job.up): return true
+		if m.alive() and m.body.aabb().intersects(box) and not (m is Villager and m.job != null and m.job.up):
+			_who = String(MobManager.defs().get(m.type, {}).get("name", m.type)).to_lower()
+			return true
 	return false
 
 ## does one cell. false when it can't be done after all
@@ -247,7 +267,7 @@ func do(s: Site, i: int, heard := true) -> bool:
 	var old := world.get_block(q.x, q.y, q.z)
 	var mid := Vector3(q) + Vector3(0.5, 0.5, 0.5)
 	if state(s, i) == 0: return true
-	if old != Blocks.AIR:
+	if old != Blocks.AIR and not Blocks.is_liquid(old):
 		for pair in Items.block_drops(old, world.get_meta_at(q.x, q.y, q.z), randf(), null): _put(s, int(pair[0]), int(pair[1]))
 		if heard:
 			Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[old], "pos": mid, "vol": 0.5})
@@ -361,6 +381,8 @@ func word(v: Villager) -> String:
 		if creative: return ""
 		if not s.lacks.is_empty() and stores(s).is_empty(): return "I can start as soon as there's a chest beside it, with something in it to build with."
 		if not s.lacks.is_empty(): return "I'm out of %s. Put some in the chest and I'll go on." % Data.name_of(int(s.lacks.keys()[0]))
+		if s.shy == "you": return "You're standing where the wall goes."
+		if s.shy != "": return "I can't go on: there's a %s standing where the wall goes. Would you see to it?" % s.shy
 		return "It's coming along. %d blocks laid so far." % s.laid if s.laid > 0 else "I'll clear the ground first, then we'll see."
 	if towns.rank(v.village) >= 2: return "Have you a blueprint for me? Set it out where you'd like it, with a chest beside it, and I'll build it."
 	return "If this were a proper village, I'd build whatever you can draw." if towns.rank(v.village) == 1 and posmod(floori(today), 2) == 0 else ""
@@ -379,6 +401,7 @@ class Site:
 	var layer := 0
 	var todo: Array[int] = []
 	var trees := {}                      # cells where a tree stood when it was pegged out
+	var shy := ""                        # who stands in the only places left to do: "you", "pig"
 	var lacks := {}                      # item -> how many of this layer
 	var manned := false
 	var look := 0.0
