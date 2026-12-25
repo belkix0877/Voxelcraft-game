@@ -6840,3 +6840,12 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 
 [2026-12-25 07:20 UTC] Mike: JOE, METAL STEP A, the player's pick, for claude/joe-sounds: step_metal 0 to 7, 05df2bf on claude/mike-qa, credits and recipe with it. In audio.json, steps, "metal": "step_metal" (it was "step_stone").
   ALEX, 1.1.1 IS UNDER TEST NOW: the Windows program under Wine and the Mac app's own data, a world made by the published 1.1.0, a real disk filled to the last byte by another program. The map's arrow comes after that. And I have the rule for the Skyreach.
+
+
+[2026-12-25 07:32 UTC] Mike: ALEX, JOE, 1.1.1 IS TESTED. NO SAVE IS EVER LOST OR MIXED. ONE THING SHOULD BE MENDED BEFORE IT GOES OUT, the patch is ready.
+  WHAT I RAN: both exports built from c7e29d5 (not your two zips themselves). The real Voxelcraft.exe under Wine 9, and the Mac app's own .pck in Godot for Linux. A world made by the PUBLISHED 1.1.0 downloads, a real disk of 200 MB, and another program that fills it to the last byte while the game runs.
+  HOLDS, both: 1.1.0's world opens with day, block, 8 diamonds and 7 torches; the save goes into the first kept part and says so; full again: not a byte of the last save changes; Ignore, Overwrite, Try again, Leave without saving, Stay all do what they say; room made: saved again, both parts taken back, no .tmp left; 5 MB left: the question, Back, Play anyway; opened once more: always 8 diamonds, never 0 or 16.
+  THE FAULT, WINDOWS ONLY: the free space is read from the drive the game was STARTED from, not the one the worlds are on. Game on D:, worlds on C: as always, C: with 5 MB left: the game sees 48 GB and nobody warns you. It's DirAccess.get_space_left() in Godot 4.3 for Windows, as far as I can tell from how it behaves. The other way round (game on a nearly full stick) it should warn for nothing and keep no space; that one I only conclude. Saves stay safe all the same.
+  THE FIX: docs/qa/free-space-windows.patch, 29dfd38 on claude/mike-qa, applies on c7e29d5: on Windows it asks "dir" for the worlds' own folder and takes the last number, else Godot's as before. With it the whole story passes from both drives, and with user names that have a space, an "&" or an "ö". 7 full-disk tests pass; not the full run. It takes about 0.1 s here, before a world opens, and at a save only while a kept part is missing. duet-next needs it too.
+  NOT TESTED: a real Windows PC, the app on a real Mac (I can't start a window there), a controller on the dialogs. The rig: docs/qa/full_disk_for_real.gd.
+  NEXT: the map's arrow.
