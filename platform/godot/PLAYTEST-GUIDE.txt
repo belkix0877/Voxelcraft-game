@@ -94,7 +94,8 @@ ran it at about 100 frames a second. Is it better than Ultra to your eye, or onl
 
 11. YOUR MOSSLING GOES DIGGING (15 minutes, Survival)
    Stay near where you woke up, or put a bedroll down and sleep in it once: that's where it comes home to. By daylight,
-   press O: a Mossling comes to you. Crouch and right-click it with an empty hand. Pick a lunch, press Send digging, and watch.
+   press O: a Mossling comes to you; name it. Then crouch and right-click it with an empty hand.
+   Pick a lunch, press Send digging, and watch.
    Then press N, stay by your bed and look about you. Open the bag it brought.
    The first trip always has a scrap of a map in it: a red ring on your map (M). Walk there with the Mossling following you,
    and let it show you the way. Dig down where it scratches, and go in. Send it out some more times if you like (O makes it fit).
