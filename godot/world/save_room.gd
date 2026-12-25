@@ -18,8 +18,18 @@ static var _stop := false
 ## bytes free where the worlds are, or -1 when nobody knows
 static func free_space() -> int:
 	if pretend >= 0: return pretend
+	if OS.get_name() == "Windows":          # (there Godot 4.3 looks at the drive the game was started from, and the worlds may be on another)
+		var said := []
+		if OS.execute("cmd.exe", ["/c", "dir", "/-c", "/ad", OS.get_user_data_dir().replace("/", "\\")], said) == 0 and not said.is_empty():
+			var n := last_number(String(said[0]))
+			if n >= 0: return n
 	var d := DirAccess.open(path.get_base_dir())
 	return d.get_space_left() if d != null else -1
+
+## "5 Dir(s)  47810138112 bytes free", in whatever language: the last number there is, or -1
+static func last_number(text: String) -> int:
+	var r := RegEx.create_from_string("\\d+").search_all(text)
+	return int(r[-1].get_string()) if not r.is_empty() else -1
 
 static func low() -> bool:
 	var n := free_space()

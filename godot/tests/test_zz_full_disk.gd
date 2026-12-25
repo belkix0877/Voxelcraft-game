@@ -50,6 +50,11 @@ func _on() -> void:
 
 func _mark() -> Vector3i: return Vector3i(main.player.position.floor()) + Vector3i(2, 3, 2)
 
+func test_a_a_what_windows_says() -> String:
+	for w in [["  5 Dir(s)  47810138112 bytes free\r\n", 47810138112], [" 0 Datei(en), 0 Bytes\r\n 3 Verzeichnis(se), 5492736 Bytes frei\r\n\r\n", 5492736], [" 2 Dir(s) 0 bytes free", 0], ["File Not Found", -1]]:
+		if SaveRoom.last_number(w[0]) != w[1]: return "%s is read as %d" % [w[0], SaveRoom.last_number(w[0])]
+	return ""
+
 func test_a_warned_before_it_opens() -> String:
 	info = Game.create_world("Full disk", "4242", "survival", {"difficulty": "peaceful"})
 	SaveRoom.pretend = 5 << 20
