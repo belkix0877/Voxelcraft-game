@@ -52,6 +52,7 @@ var nod := 0.0                    # 1 → 0 through a nod
 var talking := 0.0                # eased: the free hand talks along
 var greet_cd := 0.0
 var rounds := Rounds.new()        # to the field or a neighbour and home again, always the same way
+var job = null                    # Works.Job: a house to build from your blueprint (world/works.gd)
 var moving_out := false        # they've had enough of this land (world/care.gd): out of the village and away
 var stood := 0.0                  # how long they've stood with you: up to PATIENCE, forgotten as you move apart
 
@@ -186,7 +187,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	trade_t -= dt
 	greet_cd -= dt
 	nod = maxf(0.0, nod - dt / 0.9)
-	var busy := panic <= 0.0 and not trading and trade_t <= 0.0 and work_t > 0.0 and not walking and not _minds(dist)
+	var busy: bool = job != null and job.up and job.cell >= 0 and work_t > 0.0 or panic <= 0.0 and not trading and trade_t <= 0.0 and work_t > 0.0 and not walking and not _minds(dist)
 	work = move_toward(work, 1.0 if busy else 0.0, dt * 3.0)
 	talking = move_toward(talking, 1.0 if trading and panic <= 0.0 else 0.0, dt * 3.0)
 	if panic > 0.0:
@@ -234,6 +235,10 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			target_yaw = atan2(-to.x, -to.z) + (randf() - 0.5) * 1.4
 	else:
 		stood = maxf(0.0, minf(stood, PATIENCE) - dt * 0.4)
+	if job != null and (job.up or not _minds(dist)) and job.think(self, c.world, dt):
+		looking = false
+		if not job.up or job.waits(): _watch(c, to, dist)
+		return
 	if not _minds(dist) and village != "" and c.world != null:
 		if Game.gloom >= 0.45 or c.daylight < Rounds.DAYLIGHT:
 			rounds.leave()
@@ -270,6 +275,18 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		target_yaw = atan2(to.x, to.z)
 	_watch(c, to, dist)
 
+## on a scaffold their feet go where it is; frightened, they jump off
+func _physics(dt: float, c: Mob.Ctx, sp: float) -> void:
+	if job != null and job.up and (panic > 0.0 or dead > 0.0): job.leave(self)
+	if job == null or not job.up:
+		super._physics(dt, c, sp)
+		return
+	if trading or trade_t > 0.0:
+		body.vel = Vector3.ZERO
+		hspeed = 0.0
+		return
+	job.move(self, c.world, dt)
+
 ## on the line they always take they wear a path; strolling about, no more than a sheep does
 func wears() -> float:
 	return 1.0 if rounds.leg == Rounds.OUT or rounds.leg == Rounds.BACK else super.wears()
@@ -297,6 +314,8 @@ func talk(player_pos: Vector3) -> Dictionary:
 	say(0.9)
 	var data := {"villager": self, "prof": prof, "title": "%s · trades" % display_name(), "trades": trades}
 	var land: String = manager.care.word(self) if manager != null and manager.care != null else ""
+	var plan: String = manager.works.word(self) if manager != null and manager.works != null else ""
+	if plan != "": land = plan
 	if land == "" and manager != null and manager.towns != null: land = manager.towns.word(self)
 	if land != "": data.land = land
 	var r := rumour()

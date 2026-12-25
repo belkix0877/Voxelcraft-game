@@ -1,0 +1,253 @@
+extends RefCounted
+## What is built from blueprints (world/works.gd): sites, the chest beside them, and the builder at work.
+
+var tree: SceneTree
+var world: VoxelWorld
+var player: Player
+var mobs: MobManager
+var towns: Towns
+var chests: BlockEntities
+var id := ""
+var at := Vector3i.ZERO                  # a lawn in the air over a village, 40 by 30
+var plan: Blueprint
+var told: Array = []
+var toasts: Array = []
+var _was: Array = []
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	_was = [Game.world_info, Game.rain, Game.daylight, Game.gloom]
+	Game.world_info = {"gen": 2}
+	Game.daylight = 1.0
+	Game.gloom = 0.0
+	world = VoxelWorld.new(4242)
+	world.render_distance = 4
+	tree.root.add_child(world)
+	var v: Dictionary = world.gen.structures.nearest_village(0, 0)
+	id = String(v.id)
+	var mid := Vector3(float(v.x), 70, float(v.z))
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 90000 and world.meshed_around(mid, 3).x < 49:
+		world.update(mid, 50.0)
+		await tree.process_frame
+	player = Player.new()
+	at = Vector3i(int(v.x) - 14, 104, int(v.z) - 14)
+	player.position = Vector3(at.x + 1, 104, at.z + 1)
+	mobs = MobManager.new()
+	tree.root.add_child(mobs)
+	mobs.set_physics_process(false)
+	mobs.setup(world, player)
+	chests = BlockEntities.new()
+	tree.root.add_child(chests)
+	chests.set_physics_process(false)
+	chests.setup(world)
+	towns = Towns.new(world, null)
+	towns.player = player
+	towns.update(0.3, 5.4)
+	towns.known[id].rank = 2
+	Events.on("plan", _plan)
+	Events.on("toast", _toast)
+	_lawn()
+	_hut(at + Vector3i(4, 0, 4))
+	plan = Blueprint.capture(world, at + Vector3i(4, 0, 4), at + Vector3i(8, 0, 9))
+	plan.name = "Hut"
+
+func _plan(d: Dictionary) -> void: told.append(String(d.what))
+func _toast(d: Dictionary) -> void: toasts.append(String(d.text))
+
+func _lawn() -> void:
+	for z in 30:
+		for x in 40:
+			for y in range(-1, 14):
+				if y >= 0 and world.get_block(at.x + x, at.y + y, at.z + z) == Blocks.AIR: continue
+				world.set_block(at.x + x, at.y + y, at.z + z, Blocks.GRASS if y == -1 else Blocks.AIR)
+
+func _hut(o: Vector3i) -> void:
+	for z in 6:
+		for x in 5:
+			world.set_block(o.x + x, o.y - 1, o.z + z, Blocks.COBBLE)
+			for y in 3: world.set_block(o.x + x, o.y + y, o.z + z, Blocks.PLANKS if x == 0 or x == 4 or z == 0 or z == 5 else Blocks.AIR)
+			world.set_block(o.x + x, o.y + 3, o.z + z, Blocks.PLANKS)
+	world.set_block(o.x + 2, o.y + 1, o.z + 5, Blocks.DOOR, Blocks.DOOR_TOP)
+	world.set_block(o.x + 2, o.y, o.z + 5, Blocks.DOOR, 0)
+	world.set_block(o.x + 1, o.y + 1, o.z + 3, Blocks.TORCH, 2)
+	world.set_block(o.x + 1, o.y, o.z + 1, Blocks.BED)
+
+func _works(saved = null) -> Works:
+	var w := Works.new(world, saved)
+	w.player = player; w.towns = towns; w.mobs = mobs; w.chests = chests
+	mobs.works = w
+	return w
+
+func _chest(p: Vector3i, what: Array) -> Array:
+	world.set_block(p.x, p.y, p.z, Blocks.AIR)
+	world.set_block(p.x, p.y, p.z, Blocks.CHEST)
+	var slots: Array = chests.chest_at(p).slots
+	var bag := Works._as_bag(slots)
+	for e: Array in what: bag.add(int(e[0]), int(e[1]))
+	return slots
+
+func _builder(p: Vector3) -> Villager:
+	mobs.clear()
+	var m := mobs.spawn("villager", p) as Villager
+	m.set_villager("builder", Vector2(at.x + 14.5, at.z + 14.5), id, 3, [])
+	return m
+
+func _stands(p: Blueprint, o: Vector3i) -> String:
+	for i in p.ids.size():
+		var q := o + p.cell(i)
+		var b := world.get_block(q.x, q.y, q.z)
+		if p.ids[i] != Blueprint.KEEP and not Works.same(p.ids[i], b): return "at %s is a %s, not a %s" % [p.cell(i), Data.name_of(b), Data.name_of(p.ids[i])]
+		if p.ids[i] in [Blocks.DOOR, Blocks.TORCH] and world.get_meta_at(q.x, q.y, q.z) != p.metas[i]: return "the %s is turned the wrong way" % Data.name_of(p.ids[i])
+	return ""
+
+func test_in_creative_it_goes_up_by_itself() -> String:
+	_lawn()
+	var w := _works()
+	w.creative = true
+	w.update(0.02, 5.4)
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	if o.y != at.y - 1: return "its floor doesn't go into the ground: %s" % o
+	if w.refuses(plan, o) != "": return w.refuses(plan, o)
+	# a tree and a flower in the way are nobody's
+	for y in 5: world.set_block(o.x + 1, o.y + 1 + y, o.z + 1, Blocks.LOG)
+	world.set_block(o.x + 1, o.y + 6, o.z + 1, Blocks.LEAVES)
+	world.set_block(o.x + 2, o.y + 1, o.z + 2, Blocks.RED_FLOWER)
+	if not w.in_the_way(plan, o).is_empty(): return "a tree can't be cleared away: %s" % [w.in_the_way(plan, o)]
+	# somebody's wall is
+	world.set_block(o.x + 2, o.y + 1, o.z + 3, 22)
+	if w.refuses(plan, o) == "": return "it would tear down somebody's wall"
+	world.set_block(o.x + 2, o.y + 1, o.z + 3, Blocks.AIR)
+	told.clear()
+	var s := w.set_out(plan, o)
+	for i in 200:
+		w.update(0.02, 5.4)
+		if w.sites.is_empty(): break
+	if not w.sites.is_empty(): return "it isn't finished: step %d, %d to do" % [s.step, s.todo.size()]
+	if told != ["set", "built"]: return "told %s" % [told]
+	return _stands(plan, o)
+
+func test_a_builder_builds_it() -> String:
+	_lawn()
+	var w := _works()
+	w.has_builder(id)
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	w.update(0.02, 5.4)
+	var s := w.set_out(plan, o)
+	if s.village != id: return "it isn't the village's"
+	s.manned = true
+	s.look = 1000.0                        # (whoever lives there: this one does)
+	var slots := _chest(o + Vector3i(-2, 1, 2), plan.needs())
+	var m := _builder(Vector3(at.x + 6, at.y, at.z + 12))
+	var top := 0.0
+	var steps := 0
+	var fell := 0
+	for i in 60 * 420:
+		steps = i
+		w.update(1.0 / 60.0, 5.4 + i * 1e-6)
+		mobs.tick(1.0 / 60.0)
+		top = maxf(top, m.body.pos.y)
+		if m.body.pos.y < at.y - 2.0: fell += 1
+		if w.sites.is_empty(): break
+	if not w.sites.is_empty(): return "after seven minutes %d blocks are laid, step %d, layer %d, up %s, lacks %s, at %s" % [s.laid, s.step, s.layer, m.job != null and m.job.up, s.lacks, m.body.pos - Vector3(o)]
+	var err := _stands(plan, o)
+	if err != "": return err
+	if fell > 0: return "the builder fell through the ground"
+	if top < o.y + 1 + 1.9: return "the builder never climbed: %.1f" % (top - o.y - 1)
+	if m.job != null: return "still at work"
+	for e in slots:
+		if e != null and int(e.id) != Blocks.DIRT: return "%d %s are left over" % [e.count, Data.name_of(int(e.id))]
+	print("    the hut took %.0f s" % (steps / 60.0))
+	mobs.clear()
+	return ""
+
+func test_waits_for_what_is_missing() -> String:
+	_lawn()
+	var w := _works()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	w.update(0.02, 5.4)
+	var s := w.set_out(plan, o)
+	s.manned = true
+	s.look = 1000.0
+	var slots := _chest(o + Vector3i(-2, 1, 2), [[Blocks.COBBLE, 30], [Blocks.PLANKS, 5]])
+	var m := _builder(Vector3(o.x - 3, at.y, o.z))
+	for i in 60 * 70:
+		w.update(1.0 / 60.0, 5.4)
+		mobs.tick(1.0 / 60.0)
+	if s.laid != 35: return "%d of 35 blocks are laid" % s.laid
+	if not s.lacks.has(Blocks.PLANKS) or not m.job.waits(): return "it lacks %s" % [s.lacks]
+	if w.word(m) == "" or not w.word(m).contains(Data.name_of(Blocks.PLANKS)): return "says '%s'" % w.word(m)
+	if w.missing(s).get(Blocks.PLANKS, 0) != Dictionary(_count(plan)).get(Blocks.PLANKS) - 5: return "missing %s" % [w.missing(s)]
+	# you lay one yourself: it counts
+	for i in s.todo:
+		var q := s.at + s.plan.cell(i)
+		world.set_block(q.x, q.y, q.z, Blocks.PLANKS)
+	Works._as_bag(slots).add(Blocks.PLANKS, 20)
+	for i in 60 * 10:
+		w.update(1.0 / 60.0, 5.4)
+		mobs.tick(1.0 / 60.0)
+	if s.layer < 2 or s.laid < 38: return "what you laid yourself doesn't count: layer %d, %d laid" % [s.layer, s.laid]
+	# at night: down, and home
+	for i in 60 * 25:
+		w.update(1.0 / 60.0, 5.8)
+		mobs.tick(1.0 / 60.0)
+	if m.job.up: return "still up there at night"
+	# saved and opened again, the next noon: the hours of daylight between are made up
+	var kept = JSON.parse_string(JSON.stringify(w.to_dict()))
+	var before := s.laid
+	mobs.clear()
+	Works._as_bag(slots).add(Blocks.PLANKS, 40)
+	w = _works(kept)
+	s = w.sites[0]
+	s.manned = true
+	s.look = 1000.0
+	if s.plan.ids != plan.ids or s.at != o or s.laid != before: return "it comes back from the save changed"
+	for i in 30: w.update(0.02, 6.5)
+	if s.laid < before + 39: return "of 40 planks %d are laid while you were away" % (s.laid - before)
+	w.take_up(s)
+	return "" if w.sites.is_empty() else "it can't be taken up"
+
+func _count(p: Blueprint) -> Dictionary:
+	var out := {}
+	for e: Array in p.needs(): out[e[0]] = e[1]
+	return out
+
+func test_the_way_round_it() -> String:
+	var s := Works.Site.new()
+	s.plan = plan
+	s.at = Vector3i(100, 60, 200)
+	var last := s.spot(0.0)
+	for i in range(1, 200):
+		var p := s.spot(s.around() * i / 200.0)
+		if p.distance_to(last) > s.around() / 200.0 + 0.01: return "it jumps from %s to %s" % [last, p]
+		last = p
+	if last.distance_to(s.spot(0.0)) > 0.3: return "it doesn't close"
+	for i in plan.ids.size():
+		var c := plan.cell(i)
+		var p := s.spot(s.beside(i)) - Vector2(100, 200)
+		if absf(p.x - c.x - 0.5) > 0.01 and absf(p.y - c.z - 0.5) > 0.01: return "beside %s is %s" % [c, p]
+	if Works.daylight_between(5.5, 6.5) != 0.44 * Works.DAY and absf(Works.daylight_between(5.5, 6.5) - 0.44 * Works.DAY) > 0.01: return "a day has %.0f s of daylight" % Works.daylight_between(5.5, 6.5)
+	return "" if Works.daylight_between(5.8, 6.2) == 0.0 else "they work at night"
+
+func test_a_real_village_has_a_builder() -> String:
+	var w := _works()
+	var n := 0
+	var all := 0
+	for v: Dictionary in world.gen.structures.villages_near(-1500, -1500, 1500, 1500):
+		all += 1
+		n += int(world.gen.structures.residents(v).any(func(r: Dictionary) -> bool: return r.prof == "builder"))
+	print("    %d of %d villages have a builder; this one: %s" % [n, all, w.has_builder(id)])
+	return "" if n * 2 > all else "only %d of %d villages have a builder" % [n, all]
+
+func test_zz_cleanup() -> String:
+	Events.off("plan", _plan)
+	Events.off("toast", _toast)
+	towns.stop()
+	mobs.clear()
+	mobs.queue_free()
+	chests.queue_free()
+	player.free()
+	world.queue_free()
+	Game.world_info = _was[0]; Game.rain = _was[1]; Game.daylight = _was[2]; Game.gloom = _was[3]
+	await tree.process_frame
+	return ""
