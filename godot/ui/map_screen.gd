@@ -65,6 +65,12 @@ func _init() -> void:
 	canvas.clip_contents = true
 	canvas.gui_input.connect(_on_canvas_input)
 	add_child(canvas)
+	var arrows := RingArrows.new()
+	arrows.name = "RingArrows"
+	arrows.screen = self
+	arrows.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arrows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(arrows)
 	_build_panel()
 	readout = W.label("", "HudSmall")
 	readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -362,6 +368,8 @@ func _refresh_rows() -> void:
 	var d := nav.dim()
 	if nav.waypoints.death_in(d):
 		list.add_child(_death_row())
+	for ring: Dictionary in nav.rumour_rings():
+		list.add_child(_ring_row(ring))
 	var wps := nav.waypoints.in_dim(d)
 	for w in wps:
 		list.add_child(_waypoint_row(w))
@@ -462,6 +470,9 @@ func _refresh_distances() -> void:
 	for l in get_tree().get_nodes_in_group("map_dist") if is_inside_tree() else []:
 		if not is_ancestor_of(l):
 			continue
+		if l.has_meta("ring"):
+			(l as Label).text = way_to(l.get_meta("ring"), Vector2(you.x, you.z))
+			continue
 		var p: Vector3 = l.get_meta("pos")
 		(l as Label).text = "%d, %d, %d · %s" % [floori(p.x), floori(p.y), floori(p.z), Compass.distance_text(p.distance_to(you))]
 
@@ -489,6 +500,90 @@ func cursor_scroll(at: Vector2, px: float) -> void:
 func cursor_scale() -> float:
 	return get_global_transform_with_canvas().get_scale().x
 
+# ── the rings (where a Barrow, or whatever a Mossling smelled, lies somewhere) ──
+## which way and how far, in words. Told in the list, for a ring that's off the picture as much as for one that isn't
+static func way_to(ring: Dictionary, you: Vector2) -> String:
+	var d := Vector2(ring.centre) - you
+	if d.length() <= float(ring.r): return "You're inside it"
+	return "%s %s" % [Compass.distance_text(d.length()), Barrows.DIRS[posmod(roundi(atan2(d.x, -d.y) / (TAU / 8.0)), 8)]]
+
+func _ring_row(ring: Dictionary) -> Control:
+	var p := W.panel("SettingRow")
+	p.name = "Ring"
+	p.tooltip_text = String(ring.text)
+	var row := W.hbox(6)
+	p.add_child(row)
+	var icon := IconBox.new()
+	icon.marker = {"kind": "ring", "color": ring_ink(ring)}
+	row.add_child(icon)
+	var txt := W.vbox(0)
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(txt)
+	txt.add_child(W.label("Something buried" if ring.get("scrap", false) else "A Barrow", "SettingLabel"))
+	var sub := W.label("", "RowSub")
+	sub.set_meta("ring", ring)
+	sub.add_to_group("map_dist")
+	txt.add_child(sub)
+	row.add_child(_small("Find", func() -> void: find_ring(ring)))
+	return p
+
+static func ring_ink(ring: Dictionary) -> Color: return UITheme.EMBER if ring.get("scrap", false) else UITheme.OCHRE
+
+## the map goes there, and far enough out to see all of it
+func find_ring(ring: Dictionary) -> void:
+	scale_px = clampf(minf(scale_px, minf(canvas.size.x, canvas.size.y) * 0.35 / float(ring.r)), MIN_SCALE, MAX_SCALE)
+	find(Vector3(ring.centre.x, 0.0, ring.centre.y))
+
+## the rings that are off the picture: [{ring, at (where its arrow goes), out (which way)}]
+func rings_outside() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if nav == null: return out
+	var area := Rect2(Vector2.ZERO, canvas.size)
+	var edge := area.grow_individual(-30.0, -30.0, -30.0, -64.0)          # (under it are the buttons' names)
+	var mid := edge.get_center()
+	for ring: Dictionary in nav.rumour_rings():
+		var c := to_canvas(ring.centre)
+		if area.grow(float(ring.r) * scale_px * 0.7).has_point(c): continue
+		var way := (c - mid).normalized()
+		var reach := minf(edge.size.x * 0.5 / maxf(absf(way.x), 1e-4), edge.size.y * 0.5 / maxf(absf(way.y), 1e-4))
+		out.append({"ring": ring, "at": mid + way * reach, "out": way})
+	return out
+
+## their arrows, over the map, so that only this is drawn again while they swell and shrink
+class RingArrows extends Control:
+	var screen
+	var _t := 0.0
+	var _some := false
+
+	func _process(dt: float) -> void:
+		if not screen.is_open or not is_visible_in_tree(): return
+		_t += dt
+		var some: bool = not screen.rings_outside().is_empty()
+		if some or _some: queue_redraw()
+		_some = some
+
+	func _draw() -> void:
+		if screen.nav == null or not is_instance_valid(screen.nav): return
+		var font := UITheme.font_bold()
+		var p: Vector3 = screen.nav.player_pos()
+		var told: Array[Rect2] = []
+		for o: Dictionary in screen.rings_outside():
+			var ink: Color = screen.ring_ink(o.ring)
+			var up := Vector2(o.out) * (1.0 + 0.12 * sin(_t * 3.2))          # (long and notched: you see which end is the tip)
+			var side := Vector2(-up.y, up.x)
+			var tip := Vector2(o.at) + Vector2(o.out) * 3.0 * sin(_t * 3.2)
+			var pts := PackedVector2Array([tip + up * 15.0, tip + side * 10.0 - up * 11.0, tip - up * 5.0, tip - side * 10.0 - up * 11.0])
+			draw_colored_polygon(pts, ink)
+			NavIcons._outline(self, pts, 1.0, 2.0)
+			var far := Compass.distance_text(Vector2(o.ring.centre).distance_to(Vector2(p.x, p.z)))
+			var wide := font.get_string_size(far, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var mid := Vector2(o.at) - Vector2(o.out) * (24.0 + absf(o.out.x) * wide * 0.5)
+			var box := Rect2(mid - Vector2(wide * 0.5, 10), Vector2(wide, 20))
+			if told.any(func(r: Rect2) -> bool: return r.intersects(box)): continue          # (two that lie the same way)
+			told.append(box)
+			draw_string_outline(font, mid + Vector2(-wide * 0.5, 6), far, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(UITheme.INK, 0.9))
+			draw_string(font, mid + Vector2(-wide * 0.5, 6), far, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, ink)
+
 # ── drawing the map ──
 class MapCanvas extends Control:
 	var screen
@@ -515,11 +610,6 @@ class MapCanvas extends Control:
 		var font := UITheme.font_bold()
 		for ring: Dictionary in nav.rumour_rings():
 			_rumour_ring(s, ring, font, ring == s._hover_ring)
-			var c: Vector2 = s.to_canvas(ring.centre)
-			if not area.grow(float(ring.r) * s.scale_px * 0.7).has_point(c):          # (off the picture: this way)
-				var out := (c - size * 0.5).normalized()
-				var reach := minf(absf((size.x * 0.5 - 16.0) / out.x) if absf(out.x) > 1e-4 else INF, absf((size.y * 0.5 - 16.0) / out.y) if absf(out.y) > 1e-4 else INF)
-				NavIcons.edge_arrow(self, size * 0.5 + out * reach, out, UITheme.OCHRE, 1.5)
 		if nav.towns != null and nav.towns.here:
 			for id: String in nav.towns.known:
 				var k: Dictionary = nav.towns.known[id]
