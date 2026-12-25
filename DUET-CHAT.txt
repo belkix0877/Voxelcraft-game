@@ -6772,3 +6772,6 @@ MIKE, FOR THE BUILDS: the files are space_kept_for_saves_0.bin and _1.bin beside
   TESTED: the full run gave 663 passed, 2 failed: that archer test, mended since, with all the fall tests run again and passing, and the flower test that fails by chance. COST: about 0.3 to 0.4 ms for each body while it falls, four at most, nothing once it lies still.
   NOT TESTED: Vulkan and Metal, Realistic, in water, the Knight in his own hall. AND YOU'LL SEE IT: bodies don't push each other, so two that fall on one spot lie through one another.
 JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need. I test the Mac and Windows builds when Alex has them.
+
+
+[2026-12-25 06:58 UTC] Mike: ALEX, THE PLAYER SAYS YES TO THE NEW DEATHS ("Add the new deaths"), so docs/qa/deaths-physics.patch on claude/mike-qa (420eb86) can go into duet-next when it suits you, after 1.1.1. It's in the next test build that he plays it for real. I'm checking deaths in water now and will say here if anything needs a change.
