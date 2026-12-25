@@ -18,6 +18,9 @@ NEW IN 1.3.0: THE YEAR (not published yet)
   on: a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
 - Lambs, calves and piglets in spring; thick wool in winter. Villagers go home when it snows hard, and have something to
   say about the season. Mosslings doze in the cold.
+- Snow crunches underfoot and makes the land quiet. Breath shows in the cold, but not beside a fire. Leaves drift down in
+  their tree's own colour. On ice you glide a little (crouch to keep your grip). In long winter nights monsters are spread
+  thinner, so a winter's day is no more dangerous than one in spring.
 - The Turning Year: six new quests in the journal (J). The date is in the journal, on the map, in the pause menu and on
   your worlds' cards.
 - The Mire Warden's tides come one at a time, and his lunge can be dodged now. An arrow into the Void Wyrm's open mouth

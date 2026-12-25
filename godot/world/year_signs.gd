@@ -155,7 +155,7 @@ func _crown(x: int, z: int) -> Array:
 func colour(at: Vector3, birch: bool, l: Vector2) -> Color:
 	var m := Color(0.5, 0.5, 0.5)
 	if _noise != null:
-		var p := Vector2(at.x + at.y * 0.3, at.z + at.y * 0.3) / 27.0
+		var p := Vector2(at.x + at.y * 0.3, at.z + at.y * 0.3) / 230.0
 		var n := _noise.get_width()
 		m = _noise.get_pixel(int(fposmod(p.x, 1.0) * n) % n, int(fposmod(p.y, 1.0) * n) % n)
 	var own := clampf((m.r - 0.5) * 2.4 + 0.5, 0.0, 1.0)
@@ -325,7 +325,7 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	add_child(_fall)
 	var t := load("res://assets/look/clouds.png") as Texture2D       # (what the shaders ask: read once, while the world loads)
 	_noise = t.get_image() if t != null else null
-	if _noise != null: _noise.resize(256, 256, Image.INTERPOLATE_TRILINEAR)
+	if _noise != null: _noise.resize(maxi(8, _noise.get_width() / 8), maxi(8, _noise.get_height() / 8), Image.INTERPOLATE_TRILINEAR)
 
 func clear() -> void:
 	_puffs.clear()
