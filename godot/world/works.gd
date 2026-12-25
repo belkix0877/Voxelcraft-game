@@ -25,6 +25,7 @@ var care: Care
 var overgrowth: Overgrowth
 var mobs: MobManager
 var chests: BlockEntities
+var fire: Wildfire = null                # what burnt down and would grow again
 var creative := false
 var here := true
 var today := 0.0
@@ -73,6 +74,18 @@ func has_builder(id: String) -> bool:
 static func corner_for(p: Blueprint, ground: Vector3i) -> Vector3i:
 	return Vector3i(ground.x - p.size.x / 2, ground.y + 1 - p.sink, ground.z - p.size.z / 2)
 
+static func _middle(p: Blueprint, at: Vector3i) -> Vector3i:
+	return at + p.size / 2
+
+## pegged out where there was no village yet, and there is one now: its builder takes it on, one at a time
+func _taken_on(s: Site) -> void:
+	var v := village_at(_middle(s.plan, s.at))
+	if v == "" or sites.any(func(o: Site) -> bool: return o.village == v): return
+	s.village = v
+	s.last = today
+	if not creative and has_builder(v):
+		Events.emit_event("toast", {"text": "The builder of %s will see to what you've pegged out there: put a chest beside it with what it takes." % towns.known[v].name, "icon": Blocks.PLANKS})
+
 ## the cells of it where something stands that nobody may clear away
 func in_the_way(p: Blueprint, at: Vector3i, y0 := 0, y1 := 999) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
@@ -91,7 +104,7 @@ func refuses(p: Blueprint, at: Vector3i, looked := false) -> String:
 	if at.y < 1 or at.y + p.size.y >= Blocks.CH: return "There's no room for it here."
 	if not _ready_at(p, at): return "That's too far off."
 	if sites.size() >= MOST: return "Four are set out already. Finish one, or take it up."
-	var v := village_at(at)
+	var v := village_at(_middle(p, at))
 	for s in sites:
 		if v != "" and s.village == v: return "The builder of %s has work already." % towns.known[v].name
 		if AABB(Vector3(s.at), Vector3(s.plan.size)).grow(1.0).intersects(AABB(Vector3(at), Vector3(p.size))): return "Another one is set out here."
@@ -109,7 +122,7 @@ func set_out(p: Blueprint, at: Vector3i) -> Site:
 	_next_id += 1
 	s.plan = Blueprint.from_dict(p.to_dict())          # (its own: what you do to the blueprint later is another matter)
 	s.at = at
-	s.village = village_at(at)
+	s.village = village_at(_middle(p, at))
 	s.last = today
 	s.layer = s.plan.size.y - 1
 	for i in s.plan.ids.size():                        # (a trunk without its crown is still a tree)
@@ -255,6 +268,7 @@ func _somebody_in(s: Site, i: int) -> bool:
 	if player != null and box.intersects(AABB(player.position - Vector3(Player.HALF_W, 0, Player.HALF_W), Vector3(Player.HALF_W * 2, Player.HEIGHT, Player.HALF_W * 2))): return true
 	if mobs == null: return false
 	for m in mobs.mobs:
+		if m.get("downed") == true: continue      # (a Mossling out digging: only its body waits where it left)
 		if m.alive() and m.body.aabb().intersects(box) and not (m is Villager and m.job != null and m.job.up):
 			_who = String(MobManager.defs().get(m.type, {}).get("name", m.type)).to_lower()
 			return true
@@ -282,6 +296,7 @@ func do(s: Site, i: int, heard := true) -> bool:
 	if heard: Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": mid})
 	if overgrowth != null: overgrowth._on_placed({"id": id, "pos": q})
 	if care != null and care._is_log(id): care._on_placed({"id": id, "pos": q})
+	if fire != null: fire.placed({"id": id, "pos": q})
 	s.laid += 1
 	return true
 
@@ -309,6 +324,7 @@ func update(dt: float, day: float) -> void:
 		if not _ready_at(s.plan, s.at):
 			_let_go(s)
 			continue
+		if s.look <= 0.0 and s.village == "": _taken_on(s)
 		var built_for := s.village != "" and has_builder(s.village) if s.look <= 0.0 else s.manned
 		s.look = 2.0 if s.look <= 0.0 else s.look - dt
 		s.manned = built_for

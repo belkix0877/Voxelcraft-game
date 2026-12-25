@@ -63,6 +63,8 @@ func settle(dt: float) -> void:
 		light()
 		if rests and not body.blocked_at(body.pos - Vector3(0, 0.06, 0)):
 			rests = false              # dug out from under it
+		elif rests and body.blocked_at(body.pos + Vector3(0, 0.06, 0)):
+			rests = false              # walled in: it comes to lie on top
 	if rests:
 		_squash = maxf(0.0, _squash - dt * 3.5)
 	else:
