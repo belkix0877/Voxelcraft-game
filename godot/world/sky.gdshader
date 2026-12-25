@@ -1,19 +1,20 @@
 // The sky (every dimension): a gradient from the horizon to the top, and, in the Overworld, the sun with
-// a soft glow, a moon with phases (8 days new to full and back) and twinkling stars that turn with the
-// night (as the web version drew them). Set through VoxelSky (world/sky_material.gd).
+// a soft glow, a moon the sun lights from wherever it stands, and twinkling stars that turn with the
+// night. Set through VoxelSky (world/sky_material.gd).
 shader_type sky;
 
 uniform vec3 sky_top_color : source_color = vec3(0.32, 0.55, 0.92);
 uniform vec3 sky_horizon_color : source_color = vec3(0.68, 0.80, 0.95);
 uniform vec3 ground_horizon_color : source_color = vec3(0.68, 0.80, 0.95);
 uniform vec3 ground_bottom_color : source_color = vec3(0.68, 0.80, 0.95);
-uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);      // toward the sun; the moon is opposite
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);      // toward the sun
+uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform float sun_alpha = 1.0;                   // 0 hides the sun (rain, other dimensions)
 uniform vec3 sun_color : source_color = vec3(1.0, 0.96, 0.78);
 uniform float moon_alpha = 1.0;
-uniform float moon_phase = 1.0;                  // 1 full, 0 half, -1 new (the lit part moves across)
 uniform float star_alpha = 0.0;                  // the night's stars (0 by day and in rain)
 uniform float star_spin = 0.0;                   // the sun's angle: stars wheel round with the night
+uniform vec3 star_axis = vec3(0.0, 0.0, 1.0);    // round this
 uniform sampler2D cover_tex : source_color, filter_linear;
 uniform float cover_alpha = 0.0;                 // the Skyreach's fixed starfield
 
@@ -100,7 +101,7 @@ void sky() {
 		float above = smoothstep(-0.06, 0.02, d.y);
 		if (star_alpha > 0.0) {
 			float s = sin(-star_spin), k = cos(-star_spin);
-			vec3 r = vec3(k * d.x - s * d.y, s * d.x + k * d.y, d.z);
+			vec3 r = d * k + cross(star_axis, d) * s + star_axis * dot(star_axis, d) * (1.0 - k);
 			col += vec3(0.95, 0.96, 1.0) * stars(r, TIME) * star_alpha * above;
 		}
 		if (sun_alpha > 0.0) {
@@ -125,7 +126,7 @@ void sky() {
 			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;
 			col = mix(col, lin(sun_color) * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
 		}
-		vec3 m = -sun_dir;
+		vec3 m = moon_dir;
 		float facing = dot(d, m);
 		if (moon_ring > 0.0 && facing > 0.90) {
 			// light bent in high ice: a pale ring well clear of the moon, its inner edge sharp and a little red, the sky inside it darker
@@ -136,17 +137,22 @@ void sky() {
 		}
 		if (moon_alpha > 0.0 && facing > 0.99) {
 			// the disc in its own 2D frame: x across the sky's path, y up the path
-			vec3 right = normalize(cross(m, vec3(0.0, 0.0, 1.0)));
+			vec3 right = normalize(cross(m, vec3(0.0, 0.02, 1.0)));
 			vec3 up = cross(right, m);
 			vec2 uv = vec2(dot(d, right), dot(d, up)) / MOON_R;
 			float r = length(uv);
 			float disc = smoothstep(1.0, 0.9, r);
-			float lit = smoothstep(0.9, 1.1, length(uv - vec2(2.0 * moon_phase, 0.0)));
+			// a ball, lit by the sun from where the sun is
+			vec3 ball = right * uv.x + up * uv.y - m * sqrt(max(1.0 - r * r, 0.0));
+			float lit = smoothstep(-0.06, 0.12, dot(ball, sun_dir));
+			float full = 0.5 - 0.5 * dot(m, sun_dir);
+			float day = smoothstep(-0.12, 0.15, sun_dir.y);
 			float grain = 0.92 + 0.08 * sin(uv.x * 11.5) * sin(uv.y * 9.5);
 			vec3 moon = vec3(1.25, 1.3, 1.4) * mix(0.1, 1.0, lit) * grain;
 			float glow = pow(max(1.0 - r / 4.0, 0.0), 2.2) * 0.12;
-			col = mix(col, moon, disc * mix(0.3, 1.0, lit) * moon_alpha * above);
-			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * (0.45 + 0.55 * abs(moon_phase));
+			// by day only its lit side shows, pale before the blue
+			col = mix(col, mix(moon, max(col * 1.25, vec3(0.80, 0.86, 0.94)), day), disc * mix(mix(0.3, 0.0, day), mix(1.0, 0.62, day), lit) * moon_alpha * above);
+			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * full * (1.0 - day);
 		}
 		if (natural && cloud_steps > 0 && d.y > 0.0) {
 			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))));

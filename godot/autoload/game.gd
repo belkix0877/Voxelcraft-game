@@ -22,6 +22,7 @@ var world_info := {}
 var opening := false          # a world has been picked and is on its way (the menu's camera glides out first)
 ## shared world clock, kept up to date by main.gd while a world is open
 var time_of_day := 0.3        # 0..1 (0 = midnight, 0.5 = noon)
+var sun_time := 0.3           # the same by the sun: 0.25 whenever it rises, 0.75 when it sets (world/seasons.gd)
 var gloom := 0.0              # 0 a fair sky .. 1 closed over: it rains, or will soon (world/weather.gd; 0 outside the Overworld)
 var rain := 0.0               # 0..1 falling now
 var daylight := 1.0           # 0 at night .. 1 at day (sun height, smoothed through dusk)
@@ -98,7 +99,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "A new world",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
-		"created": now, "last_played": now, "version": 1, "gen": 3}   # gen 2: Barrows, gen 3: Drowned Hollows too (worlds without "gen" are 1)
+		"created": now, "last_played": now, "version": 1, "gen": 4}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
 	save_info(info)
 	return info
 

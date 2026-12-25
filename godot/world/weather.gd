@@ -8,6 +8,7 @@ extends Node3D
 ## Rain doesn't fall through roofs, and from under one you see it fall outside (world/rain_cover.gd).
 
 var world: VoxelWorld
+var seasons: Seasons             # whether it is cold enough for snow (null: only the cold lands)
 var player: Player
 var storm := Storm.new()        # what the weather is doing, and will do
 var rain: float:                # 0..1 now
@@ -71,6 +72,14 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 func _exit_tree() -> void:
 	Game.gloom = 0.0
 	Game.rain = 0.0
+
+## a night goes by unseen: the weather goes on through it, and the snow with it
+func sleep(seconds: float) -> void:
+	while seconds > 0.0:
+		var dt := minf(seconds, 1.0)
+		storm.step(dt)
+		if seasons != null: seasons.step(dt, rain)
+		seconds -= dt
 
 ## about half of them come down where you can see it; the rest only light the clouds from miles off
 func _lightning() -> void:
@@ -273,6 +282,7 @@ func update(dt: float, simulating: bool) -> void:
 		return
 	if simulating:
 		storm.step(dt)
+		if seasons != null: seasons.step(dt, rain)
 		CloudSky.blown += dt * maxf(0.0, storm.wind - 0.5) * 5.0      # a gale drives the clouds
 		damp = maxf(damp - dt / 240.0, minf(rain, 1.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
@@ -309,7 +319,9 @@ func update(dt: float, simulating: bool) -> void:
 	if _cold_t <= 0.0:
 		_cold_t = 1.0
 		var b := world.gen.biome_at(floori(eye.x), floori(eye.z))
-		_cold = b == WorldGen.BIOME_SNOWY or b == WorldGen.BIOME_TAIGA or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0)
+		# (snowy land and the peaks have snow all year)
+		_cold = b == WorldGen.BIOME_SNOWY or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0) \
+			or (seasons.freezing(eye.x, eye.y, eye.z) if seasons != null else b == WorldGen.BIOME_TAIGA)
 		_desert = b == WorldGen.BIOME_DESERT
 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
 	# what falls is seen wherever open land is near, from under a roof too: the drops know what's sheltered

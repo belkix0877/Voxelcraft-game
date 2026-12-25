@@ -39,6 +39,7 @@ vec3 light_curve(vec3 l) {
 }
 
 #include "res://world/natural_light.gdshaderinc"
+#include "res://world/seasons.gdshaderinc"
 
 // a colour set from code (Vulkan linearises those itself; OpenGL doesn't)
 vec3 code_colour(vec3 c) {
@@ -83,6 +84,9 @@ vec4 filtered_texture(vec2 uv, vec2 gx, vec2 gy) {
 const vec2 LAVA_CELL = vec2(7.0, 4.0);       // (Blocks.LAVA's tile, 71; test_ground.gd keeps these in step)
 const vec2 LAWN_CELL = vec2(0.0, 0.0);       // the top of grass
 const vec2 MOSS_CELL = vec2(13.0, 5.0);       // the top of skymoss
+const vec2 LAWN_SIDE = vec2(1.0, 0.0);
+const vec2 SNOW_CELL = vec2(1.0, 1.0);        // snowy grass, its top and its side
+const vec2 SNOW_SIDE = vec2(2.0, 1.0);
 bool is_cell(vec2 enc, vec2 cell) {
 	return floor(enc / 256.0) == cell;
 }
@@ -141,6 +145,7 @@ bool for_shadow(mat4 lens) { return lens[3][3] > 0.5; }
 
 varying vec2 lightv;
 varying vec3 world_pos;
+varying vec2 clim;             // the season here (climate() in seasons.gdshaderinc)
 varying vec4 air_here;         // the air between here and the eye (air.gdshaderinc)
 varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
 #ifdef LITE
@@ -157,6 +162,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	clear_sun = 1.0;
 	air_here = vec4(0.0);
+	clim = climate(world_pos);
 	bool shadow = for_shadow(PROJECTION_MATRIX);
 	if (!shadow) {
 		clear_sun = past_clouds(world_pos.xz);
@@ -179,11 +185,15 @@ void vertex() {
 	// as much as all the rest of the tree, and in the soft shadow of a crown nobody misses them. Their tile fills its whole
 	// cell, so their corners lie on the atlas's sixteenths, where no other corner does
 	if (shadow && fract(UV.x * 16.0 + 0.01) < 0.02) VERTEX = vec3(0.0);
-	else if (COLOR.a > 0.01 && wave_strength > 0.0) {
+	else {
+	// under snow the grass and the flowers lie down, all but their tips
+	if (COLOR.a > 0.9 && clim.x > 0.0) VERTEX.y -= 0.62 * smoothstep(0.0, 0.12, clim.x) * smoothstep(0.80, 0.95, UV2.x);
+	if (COLOR.a > 0.01 && wave_strength > 0.0) {
 		float s = sin(breeze.w * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(breeze.w * 2.3 + world_pos.z * 1.1) * 0.5;
 		float hard = COLOR.a * wave_strength * breeze.z;
 		VERTEX.x += s * 0.045 * hard;
 		VERTEX.z += cos(breeze.w * 1.3 + world_pos.x * 0.6) * 0.035 * hard;
+	}
 	}
 #endif
 #ifdef WATER_SWELL
@@ -233,6 +243,109 @@ vec3 glow_light(vec3 normal_world) {
 vec3 dried(vec3 tex) {
 	float green = clamp((tex.g - tex.r) * 9.0, 0.0, 1.0);
 	return mix(tex, dot(tex, vec3(0.30, 0.59, 0.11)) * light_curve(vec3(1.44, 1.15, 0.52)), green);
+}
+
+// ── the seasons (seasons.gdshaderinc) ──
+// how much snow lies on what faces up here, 0 .. 1: it comes and goes in patches, and lies thin under trees and eaves
+float snow_lies(vec3 at, float sky) {
+	if (clim.x < -0.10) return 0.0;
+	float ragged = textureLod(cloud_shadows, at.xz / 23.0, 0.0).r + 0.5 * textureLod(cloud_shadows, at.xz / 5.0, 0.0).g - 0.75;
+	return smoothstep(0.0, 0.10, clim.x + ragged * 0.22) * smoothstep(0.80, 0.96, sky);
+}
+
+// the green of a plant through the year: fresh in spring, fading in autumn, straw in winter. What is a plant shows by its
+// tint, which has a colour, and its picture, which is green
+vec3 plant_year(vec3 tex, inout vec3 tint) {
+	vec4 l = leaves_now(clim.y);
+	if (l.z + l.w < 0.01) return tex;
+	float plant = smoothstep(0.05, 0.14, (tint.g - tint.b) / max(tint.g, 0.01)) * clamp((tex.g - tex.r) * 9.0, 0.0, 1.0);
+	tint *= mix(vec3(1.0), vec3(1.06, 1.10, 0.80), l.z * plant);
+	return mix(tex, dot(tex, LUMA) * light_curve(vec3(1.95, 1.22, 0.80)), plant * l.w * 0.80);
+}
+
+// solid blocks: t their picture, tint, n which way the face looks, enc where in the atlas. Returns the picture as the
+// season has it, and in a how much snow lies on it
+vec4 solid_year(vec3 tex, inout vec3 tint, vec3 n, vec2 enc) {
+	if (season.w < 0.5) return vec4(tex, 0.0);
+	bool turf = is_cell(enc, LAWN_CELL) || is_cell(enc, LAWN_SIDE);
+	if (turf) tex = plant_year(tex, tint);
+	bool side = is_cell(enc, LAWN_SIDE);
+	if (n.y < 0.5 && !side) return vec4(tex, 0.0);
+	float snow = snow_lies(world_pos - n * 0.02, lightv.x);
+	if (snow <= 0.0) return vec4(tex, 0.0);
+	// the picture of snowy ground, laid over whatever is there
+	vec3 white = solid_texture(enc - floor(enc / 256.0) * 256.0 + (side ? SNOW_SIDE : SNOW_CELL) * 256.0).rgb;
+	tint = mix(tint, vec3(max(tint.r, max(tint.g, tint.b))) * vec3(0.93, 0.98, 1.05), snow);
+	return vec4(mix(tex, white, snow), snow);
+}
+
+const vec2 OAK = vec2(9.0, 0.0);             // leaves, and the sprigs round a crown
+const vec2 OAK_TUFT = vec2(5.0, 7.0);
+const vec2 BIRCH = vec2(3.0, 2.0);
+const vec2 BIRCH_TUFT = vec2(6.0, 7.0);
+
+float on_line(vec2 p, vec2 a, vec2 b) {
+	vec2 d = b - a;
+	return distance(p, a + d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
+}
+
+// what a pixel of a crown is: 0 a leaf as ever · 1 nothing, the leaf fell · 2 a twig, which shows where leaves are gone.
+// Whole sprigs go, not single dots, and no two blocks lose the same
+int bough(vec2 uv, vec3 n) {
+	if (clim.y > -0.4 || season.w < 0.5) return 0;
+	vec2 cell = floor(uv * 16.0);
+	bool tuft = cell == OAK_TUFT || cell == BIRCH_TUFT;
+	if (cell != OAK && cell != BIRCH && !tuft) return 0;
+	vec3 at = floor(world_pos - n * 0.5);
+	vec3 bit = at + vec3(floor(uv * ATLAS_PX / 9.0), 0.0) * 1.7;
+	if (fract(sin(dot(bit, vec3(12.9898, 78.233, 37.719))) * 43758.5453) >= leaves_now(clim.y).y * 1.02) return 0;
+	// drawn in the picture's own dots, turned about from block to block
+	vec2 p = fract(uv * 16.0);
+	if (!tuft) p = p * 2.0 - 0.5;
+	p = (floor(p * 32.0) + 0.5) / 32.0;
+	float turn = fract(sin(dot(at, vec3(3.17, 7.31, 5.23))) * 917.31);
+	if (turn > 0.5) p.x = 1.0 - p.x;
+	if (fract(turn * 2.0) > 0.6) p = p.yx;
+	float d = on_line(p, vec2(0.0, 0.10), vec2(1.0, 0.86));
+	d = min(d, on_line(p, vec2(0.30, 0.33), vec2(0.42, 1.0)) + 0.004);
+	d = min(d, on_line(p, vec2(0.62, 0.57), vec2(1.0, 0.36)) + 0.008);
+	d = min(d, on_line(p, vec2(0.36, 0.66), vec2(0.08, 0.86)) + 0.010);
+	return d < 0.026 ? 2 : 1;
+}
+
+// leaves and plants: as solid_year(), and the crowns of oaks and birches turn. wave: 0.5 on leaves
+vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec2 uv, float wave, int what) {
+	if (season.w < 0.5 || wave < 0.4) return tex;
+	vec2 cell = floor(uv * 16.0);
+	bool oak = cell == OAK || cell == OAK_TUFT;
+	bool birch = cell == BIRCH || cell == BIRCH_TUFT;
+	if (what == 2) {
+		tint = vec3(max(tint.r, max(tint.g, tint.b)));
+		tex = light_curve(birch ? vec3(0.30, 0.25, 0.22) : vec3(0.150, 0.098, 0.062));
+	} else if (oak || birch) {
+		vec4 l = leaves_now(clim.y);
+		if (l.x > 0.0) {
+			// every tree has a time and a colour of its own: birches go gold, oaks anything from gold to deep red
+			vec2 m = textureLod(cloud_shadows, (world_pos.xz + world_pos.y * 0.3) / 27.0, 1.0).rg;
+			float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
+			float turned = smoothstep(own * 0.45, own * 0.45 + 0.5, l.x);
+			float hue = clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0) * (birch ? 0.30 : 1.0);
+			vec3 gold = mix(vec3(3.30, 2.05, 0.20), vec3(3.30, 1.05, 0.10), smoothstep(0.0, 0.55, hue));
+			gold = mix(gold, vec3(2.55, 0.32, 0.10), smoothstep(0.5, 1.0, hue));
+			gold = mix(gold, vec3(1.50, 0.80, 0.36), l.y * 0.7);                           // brown at the end
+			tex = mix(tex, dot(tex, LUMA) * light_curve(gold), turned);
+			tint = mix(tint, vec3(max(tint.r, max(tint.g, tint.b))), turned);
+		}
+		tint *= mix(vec3(1.0), vec3(1.10, 1.14, 0.72), l.z);
+	} else tex = plant_year(tex, tint);
+	float snow = snow_lies(world_pos, lightv.x);
+	if (snow > 0.0) {
+		// it lies on top of a crown and is caught among the leaves
+		snow *= wave < 0.6 ? clamp(0.30 + 0.75 * n.y, 0.12, 0.95) : 0.45;
+		tint = mix(tint, vec3(max(tint.r, max(tint.g, tint.b))), snow);
+		tex = mix(tex, light_curve(vec3(0.74, 0.80, 0.88)), snow);
+	}
+	return tex;
 }
 
 // a surface's own colour: texture × tint and ambient occlusion, as the eye sees it by night and in rain

@@ -13,7 +13,7 @@ var ground_horizon_color := Color(0.68, 0.80, 0.95):
 	set(v): ground_horizon_color = v; set_shader_parameter("ground_horizon_color", v)
 var ground_bottom_color := Color(0.68, 0.80, 0.95):
 	set(v): ground_bottom_color = v; set_shader_parameter("ground_bottom_color", v)
-## toward the sun (the moon is the other way)
+## toward the sun, and the moon, which goes its own way (world/seasons.gd)
 var sun_dir := Vector3.UP:
 	set(v): sun_dir = v; set_shader_parameter("sun_dir", v)
 var sun_alpha := 1.0:
@@ -22,9 +22,12 @@ var sun_color := Color(1.0, 0.96, 0.78):
 	set(v): sun_color = v; set_shader_parameter("sun_color", v)
 var moon_alpha := 1.0:
 	set(v): moon_alpha = v; set_shader_parameter("moon_alpha", v)
-## 1 full, 0 half, -1 new
-var moon_phase := 1.0:
-	set(v): moon_phase = v; set_shader_parameter("moon_phase", v)
+var moon_dir := Vector3.DOWN:
+	set(v): moon_dir = v; set_shader_parameter("moon_dir", v)
+## what the stars turn round
+var star_axis := Vector3(0, 0, 1):
+	set(v):
+		if v != star_axis: star_axis = v; set_shader_parameter("star_axis", v)
 var star_alpha := 0.0:
 	set(v): star_alpha = v; set_shader_parameter("star_alpha", v)
 var star_spin := 0.0:
@@ -55,10 +58,6 @@ var cover_alpha := 0.9:
 func _init() -> void:
 	shader = SHADER
 	for p in ["sky_top_color", "sky_horizon_color", "ground_horizon_color", "ground_bottom_color",
-			"sun_dir", "sun_alpha", "sun_color", "moon_alpha", "moon_phase", "star_alpha", "star_spin"]:
+			"sun_dir", "sun_alpha", "sun_color", "moon_alpha", "moon_dir", "star_alpha", "star_spin", "star_axis"]:
 		set_shader_parameter(p, get(p))
 	set_shader_parameter("cover_alpha", 0.0)
-
-## the moon's phase on a given day (1-based): full on day 1, new on day 5, full again on day 9
-static func phase_for_day(day: int) -> float:
-	return 1.0 - 2.0 * (float(posmod(day - 1, 8)) / 8.0)

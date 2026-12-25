@@ -146,7 +146,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 	if where == "grass":
 		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
 			return false
-		if bool(g.get("twilight", false)) and not is_twilight(Game.time_of_day):
+		if bool(g.get("twilight", false)) and not is_twilight(Game.sun_time):
 			return false
 		if g.has("biomes") and w.gen != null and not Array(g.biomes).has(WorldGen.BIOME_NAMES[w.gen.biome_at(x, z)]):
 			return false
