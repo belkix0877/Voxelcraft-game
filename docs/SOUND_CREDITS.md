@@ -26,7 +26,7 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | cricket | Crickets Ambient Noise - loopable | Wolfgang_ | CC0 | https://opengameart.org/content/crickets-ambient-noise-loopable |
 | stalker, stalker_attack, stalker_death, stalker_hurt | Crow | fvcalderan | CC0 | https://opengameart.org/content/crow |
 | stalker, stalker_attack | Crow caw | zeroisnotnull | CC0 | https://opengameart.org/content/crow-caw |
-| cave, drip | Dripping water loop | qubodup | CC0 | https://opengameart.org/content/dripping-water-loop |
+| drip | Dripping water loop | qubodup | CC0 | https://opengameart.org/content/dripping-water-loop |
 | lava | Fire Crackling | AntumDeluge | CC0 | https://opengameart.org/content/fire-crackling |
 | villager | Greeting sounds | EmoPreben | CC0 | https://opengameart.org/content/greeting-sounds-by-emopreben |
 | villager | huh? | TinyWorlds | CC0 | https://opengameart.org/content/huh |

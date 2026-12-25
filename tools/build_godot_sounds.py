@@ -168,7 +168,6 @@ RECIPES = [
     {"out": "fire", "kind": "loop", "ref": -21.0, "src": [("aporee_52843_60375", "*.mp3", (8.0, 15.0)), ("aporee_60408_69386", "*.mp3", (8.0, 15.0))],
         "loop_len": 12.0, "make": lambda leaves, logs: tree_fire(leaves, logs)},
     {"out": "wind", "kind": "loop", "ref": -15.8, "src": [("wind1", "wind1.wav", (5.0, 34.0))], "loop_len": 30.0, "hp": 30},
-    {"out": "cave", "kind": "loop", "ref": -15.2, "src": [("dripping-water-loop", "*.flac", (0.0, 20.0))], "loop_len": 18.0},
     {"out": "lava", "kind": "loop", "ref": -15.3, "src": [("swamp-environment-audio", "*/bubbling_2.ogg", (2.0, 10.6)),
                                                           ("swamp-environment-audio", "*/bubbling_1.ogg", (0.3, 6.1)),
                                                           ("fire-crackling", "fire-1.wav", (0.0, 2.8))], "loop_len": 16.0, "layer": True, "hp": 40},
