@@ -74,6 +74,10 @@ func test_walking_with_bands_matches_full_passes() -> String:
 			main.player.global_position = pos
 			await _frames(12)
 		await _frames(30)
+		# regions are built once they've been still for REGION_SETTLE_MS of real time, however fast the frames go by
+		t0 = Time.get_ticks_msec()
+		while (w.pending_jobs() > 0 or not w._region_dirty.is_empty() or not w._region_jobs.is_empty()) and Time.get_ticks_msec() - t0 < 20000:
+			await _frames(5)
 		var before := _state(w)
 		var pc := Vector2i(w._want_key.x, w._want_key.y)
 		w._unload_far(pc.x, pc.y, false)

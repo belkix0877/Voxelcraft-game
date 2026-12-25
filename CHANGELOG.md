@@ -17,6 +17,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **You hear and feel the year**: snow crunches underfoot and swallows the sounds of the land, your breath and the animals'
     shows in the cold, leaves drift down in their tree's own colour, and boughs let go of their snow. On ice you glide a
     little. The longer the night, the thinner monsters are spread through it.
+  - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
+    thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
@@ -42,7 +44,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
-- **1.2.0** (in progress, on its own line; not in 1.1.0):
+- **1.2.0** (December 2026):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the
     moon instead of green in the dark, storms that darken the land and wet the ground, and torches that go from gold to deep
