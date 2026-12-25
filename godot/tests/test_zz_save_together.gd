@@ -86,6 +86,7 @@ func _blocks_differ(a: Dictionary) -> Array:
 			var now: PackedByteArray = c.blocks if k == 0 else c.meta
 			if now == a[p][k]: continue
 			for i in now.size():
+				if k == 1 and c.blocks[i] == Blocks.WHEAT and now[i] > a[p][k][i]: continue      # (the village's wheat ripens meanwhile)
 				if now[i] != a[p][k][i]:
 					out.append("%s at %s was %d and is %d" % [["block", "its turn"][k], Vector3i(p.x * 16 + (i & 15), i >> 8, p.y * 16 + ((i >> 4) & 15)), a[p][k][i], now[i]])
 	return out

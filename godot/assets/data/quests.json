@@ -147,10 +147,16 @@
         "PINE_PLANKS",
         "COBBLE",
         "STONEBRICK",
-        "BRICKS"
+        "BRICKS",
+        "LOG",
+        "BIRCH_LOG",
+        "PINE_LOG",
+        "STONE",
+        "MOSSY_COBBLE",
+        "SANDSTONE"
        ],
        "count": 40,
-       "label": "Building blocks"
+       "label": "Planks, logs or stone"
       },
       {
        "kind": "craft",
@@ -305,7 +311,7 @@
      "text": "Pigs, cows and sheep roam the grasslands.",
      "icon": "BEEF",
      "requires": [
-      "fl_fight"
+      "fl_stone"
      ],
      "tasks": [
       {
@@ -360,7 +366,7 @@
      "text": "String and sticks for a bow, and a bundle of arrows to go with it.",
      "icon": "BOW",
      "requires": [
-      "fl_fight"
+      "fl_stone"
      ],
      "tasks": [
       {
@@ -414,7 +420,7 @@
     {
      "id": "gn_moved",
      "title": "A New Face",
-     "text": "Look after the land, stay about, and at dawn somebody moves in. What stands in the room draws its people: a furnace a smith, wool a shepherd.",
+     "text": "Trade with its people, look after the land, stay about, and at dawn somebody moves in. What stands in the room draws its people: a furnace a smith, wool a shepherd.",
      "icon": "BREAD",
      "requires": [
       "gn_home"
@@ -480,7 +486,7 @@
     {
      "id": "gn_built",
      "title": "Many Hands",
-     "text": "Set a blueprint out in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A crafting table in a free home draws one.",
+     "text": "Set a blueprint out on free ground in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A crafting table in a free home draws one.",
      "icon": "PLANKS",
      "requires": [
       "gn_drawn",
@@ -529,7 +535,7 @@
     {
      "id": "gn_town",
      "title": "A Name on the Map",
-     "text": "Twelve people, a map maker, and a wall round the middle that nothing can walk or jump over. Stone, logs, a Bramble Hedge or a cliff will do, and a door is a gate. Your list above says where it still has gaps.",
+     "text": "Four more people than lived there at first, twelve at the least, a map maker, and a wall round the middle that nothing can walk or jump over. Stone, logs, a Bramble Hedge or a cliff will do, and a door is a gate. Your list above says where it still has gaps.",
      "icon": "COBBLE",
      "requires": [
       "gn_view"
@@ -1040,6 +1046,11 @@
        "kind": "collect",
        "item": "AETHER_INGOT",
        "count": 4
+      },
+      {
+       "kind": "collect",
+       "item": "RAW_AETHER",
+       "count": 1
       }
      ],
      "rewards": [
