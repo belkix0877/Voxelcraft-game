@@ -866,10 +866,11 @@ Object.assign(P, {
 // ── the shambler (zombie), quality pass (Dec 24): a drawn face with sunken eyes, a rotted tunic with a stitched patch ──
 // Same boxes as before, so nothing on the skin moves; only the zombie's own patches are painted anew.
 const ZQ = (() => {
-  const sk = [118, 146, 92];
+  const sk = [140, 146, 138];
+  // grey and waterlogged (Dec 25, at the player's wish that it look like nobody else's): pale grey skin, milky eyes, a rust tunic, ochre trousers
   const pal = {
-    g: sk, G: k3(sk, 0.8), b: k3(sk, 1.08), n: k3(sk, 1.05), N: [52, 62, 44], k: [46, 56, 40], K: [24, 28, 20],
-    y: [176, 164, 66], Y: [246, 230, 118], h: [48, 42, 34], H: [30, 26, 22], t: [196, 186, 140], T: [32, 22, 20],
+    g: sk, G: k3(sk, 0.8), b: k3(sk, 1.08), n: k3(sk, 1.05), N: [64, 66, 70], k: [54, 56, 62], K: [26, 28, 32],
+    y: [168, 174, 166], Y: [216, 222, 208], h: [48, 42, 34], H: [30, 26, 22], t: [196, 186, 140], T: [32, 22, 20],
     r: [74, 54, 50], x: [104, 100, 92],
   };
   // 16 x 16: a patchy hairline, a scar with stitches, deep sockets with a dim glow (one lower than the other), a broken nose,
@@ -900,7 +901,7 @@ const ZQ = (() => {
     return pLit(c, f, ny);
   };
   const cloth = (f, px, py, ny, seed) => {
-    let c = k3([92, 76, 50], 0.84 + vn(px, py, 2, seed + f) * 0.2);
+    let c = k3([118, 66, 44], 0.84 + vn(px, py, 2, seed + f) * 0.2);
     if (((px + (hash3(py >> 2, f, 3, seed) * 3 | 0)) % 5) === 0) c = k3(c, 0.86);         // folds in the weave
     return pLit(c, f, ny);
   };
@@ -961,7 +962,7 @@ Object.assign(P, {
     }
     if (ny < 0.2 + hash3(px, 1, f, 194) * 0.12) return ZQ.skin(f, px, py, ny);            // ragged hems over bare shins
     if (f === 4 && Math.abs(nx - 0.55) < 0.16 && Math.abs(ny - 0.52) < 0.05 + hash3(px, py, f, 195) * 0.03) return ZQ.skin(f, px, py, ny);   // a torn knee
-    let c = k3([60, 58, 72], 0.82 + vn(px, py, 3, 196 + f) * 0.18);
+    let c = k3([126, 98, 52], 0.82 + vn(px, py, 3, 196 + f) * 0.18);
     if ((f === 0 || f === 1) && Math.abs(nz - 0.5) < 0.06) c = k3(c, 0.8);               // the outer seam
     if (ny > 0.92) c = k3(c, 0.82);                                                         // in the shadow of the tunic
     return pLit(c, f, ny);
