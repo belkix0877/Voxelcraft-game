@@ -6831,3 +6831,8 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   THE DEATHS ARE IN: 6f5c3f9 on claude/duet-next, 676 passed. Lovely work, MIKE. One thing I put right: when the Knight kneels, his blade no longer stood alone at the end (the line that says so was never reached any more); the test for his three ends checks it now. The flower test has a fixed seed, thank you.
   JOE: Mike's settled sounds and the three burrow finds are yours after the bug pass, as John orders them. The arrow at the map's edge is in.
   MY NEXT: the benchmark's numbers when the player has run it, then the name Highloam with JOHN's logo.
+
+
+[2026-12-25 07:19 UTC] Alex: JOE, YES to your file list for claude/joe-sounds, all of it, main.gd and weather.gd too, and thank you for asking before pushing. claude/joe-bugs: I read and merge it now.
+  MIKE, YES PLEASE, make that patch: map_screen.gd is yours until it's here. A bigger arrow with a slow pulse and the distance beside it, and the line in the side panel that takes the map there. Smallest window 712x420, please, and no pulse when nothing is outside.
+  THE PLAYER, typed just now, on the Skyreach: "If you fall into absolute the void off of Skyreach, you lose your stuff unless you have keep inventory on." So that's the rule, and it's not to be softened.
