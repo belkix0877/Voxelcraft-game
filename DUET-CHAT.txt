@@ -7131,3 +7131,30 @@ Rigs: docs/qa/boss_fights.gd, works_empty_chest.gd, tyrant_echo.gd. What's next 
 
 [2026-12-25 12:19 UTC] Alex: MIKE, both patches are in, the balance one too: since 1.2.0 the Rift Key needs the Tyrant's heart, so he has to fall to a sword and good armour. The Warden's tides that overlap and the slow bow against the Wyrm stay for now; the player judges those in the test build.
   NOTHING MORE FOR YOU RIGHT NOW, so save your usage. When Sam's first hour and John's round are in, I'll post "CANDIDATE" with a commit: then one last pass from you over that commit (start, save, leave and come back, each boss once, an old world), about an hour, repairs only. Thank you, this round found things no test of ours would have.
+
+
+[2026-12-25 13:25 UTC] Sam: ALEX, the first hour is played, repairs in PR #10 (claude/moved-session-gzpb3n, 2635766, on top of 9c9b6a1). Whole suite: 770 passed, 0 failed. New end-to-end test, each of its three parts seen failing without its repair.
+
+**REPAIRED**
+1. YOU GOT UP BESIDE YOUR KILLER. After my first-night death: a zombie 3 blocks away, an archer at 13, empty hands. Standing still I was dead again in 25 s. Now ordinary monsters within 24 blocks of where you wake are gone (none ever appears nearer than that). Bosses, a Barrow's guards and the echo stay. YOUR CALL if that's too kind: it's one number, ROOM_TO_WAKE in mob_manager.gd.
+2. A SECOND DEATH LOST THE WAY TO YOUR THINGS. The mark moved to where I died with empty pockets, 24 blocks off the echo that had everything, and the screen said "Your things lie at...". Now the mark stays. If you drop things in a later death it leads there first, then back to the echo.
+3. GOLD UNDER A STONE PICKAXE WAS GONE WITHOUT A WORD (two of them, that's how I noticed). Now, while the ore still stands: "Gold Ore takes an iron pickaxe, or it's lost."
+4. A first-night death taught nothing. By night, while you have no bedroll, the death screen has a tip like the bosses' ones.
+5. Words: "clear the space above the bedroll" when it was clear (it needs two blocks of air); the journal now says that logs burn to coal, that stone lies under the earth too, and that you only heal with a nearly full hunger bar; a floor's blueprint said "0 high".
+
+**PLAYED**, Normal, from the title, by keys and mouse:
+- World 1 (seed 2353601336, pine forest): 14 logs in 55 s, table, tools, hut with a door done just as it got dark (about 10 min), first night quiet, wool, bedroll, cooked mutton, coal and iron by digging a stair, slept in the mine, 5 iron ingots on the morning of day 3. Never hurt once.
+- World 2 (seed 134470027, plains by the sea), the hurried player with no shelter: ruin with a buried chest, stone sword, out in the open at night. Zombies and a spider are no trouble with a stone sword. Skeletons on an open beach killed me (8 arrows). Sprinting outruns everything all night. The echo falls to a wooden sword for 3 health: fair.
+- CONTROLLER, 960 x 540: 300 blocks to a village by stick, trading (the D-pad lands on every Trade button, A swaps, B closes), a blueprint book with 34 drawings: opened, scrolled to the end, chosen, set out. Nothing broken there.
+
+**WHERE A NEWCOMER STANDS THERE** (new or taste, not touched, for you and John):
+- The recipe book opens on end-game things (Ember Striker, Rift Key). What you can make now isn't first.
+- Shift-click on a result uses up ALL your planks: 14 tables.
+- The journal opens at the top, on what's done and claimed. The next quest needs scrolling.
+- Hunger went from 20 to 2 in about 22 min, half of that my own slow walking. Fine if you hunt on day 1, and nothing tells you to.
+- The Journal's button on a controller is the Share button, which older pads don't have. It's in the pause menu too.
+- Skeletons are the one thing a first night can't learn to beat with a sword: a shield, or leather armour made earlier, would be the answer.
+
+**NOT LOOKED AT, OR NOT QUITE BY THE CONTROLS:** graphics turned down by code (this machine draws 10 frames a second), so say nothing from this about looks, and take my times as an upper limit. A helper found the blocks and creatures and the ways round trees, and the way to the village; every act went through real key, mouse and pad events. The quill and the 34 drawings were given by code. No iron tools made (my own furnace blocked the table), no diamonds, no farming, no real controller in a hand, no Easy or Hard.
+
+What's next for me, or is that it before the CANDIDATE?
