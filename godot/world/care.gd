@@ -31,6 +31,7 @@ var player: Player
 var mobs: MobManager
 var inv: Inventory
 var trails: Trails
+var towns: Towns                         # who moved into a village and who lost their home (world/towns.gd)
 var overgrowth: Overgrowth
 var here := true                         # you are in the Overworld
 var today := 0.0                         # the day and its hours as one number
@@ -333,6 +334,7 @@ func grow_at(p: Vector3i, well: bool) -> bool:
 
 # ── the villages ──
 func left(village: String, vi: int) -> bool:
+	if vi >= Towns.NEW and towns != null and not towns.lives(village, vi): return true      # (their home is gone)
 	return gone.has(village) and (gone[village] as Array).find(vi, 1) > 0
 
 func _villages(r: Vector2i, m: float, n: int) -> void:
@@ -371,7 +373,7 @@ func _unseen(at: Vector3, near := 20.0) -> bool:
 ## who has had enough walks out of the village, and is gone once you don't see them; who came home stands at their door when
 ## you aren't looking
 func _come_and_go() -> void:
-	if mobs == null or player == null or (gone.is_empty() and _back.is_empty()): return
+	if mobs == null or player == null or (gone.is_empty() and _back.is_empty() and towns == null): return
 	for m in mobs.mobs.duplicate():
 		if not m is Villager: continue
 		m.moving_out = left(m.village, m.vi)      # (or they've thought better of it)

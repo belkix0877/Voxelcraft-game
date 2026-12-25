@@ -141,7 +141,7 @@ func do_trade(i: int, all := false) -> int:
 			Events.emit_event("drop_stack", {"stack": res[1]})
 			break          # the inventory is full: stop throwing things on the floor
 	if n > 0:
-		Events.emit_event("villager_trade", {"count": n})
+		Events.emit_event("villager_trade", {"count": n, "village": villager.village if is_instance_valid(villager) and villager is Villager else ""})
 		Events.emit_event("sfx", {"name": "pop"})
 		if villager != null and is_instance_valid(villager):
 			villager.thank()          # a nod and a word

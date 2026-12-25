@@ -27,6 +27,7 @@ var _toast_death := false
 func _init() -> void:
 	name = "Navigation"
 
+var towns: Towns = null        # the villages you know, for the map
 var care: Care = null           # how the land is, for the map (world/care.gd)
 
 func setup(m: Node) -> void:

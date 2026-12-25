@@ -137,6 +137,8 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 	var z := floori(p.z + sin(a) * r)
 	if not w.is_ready_at(x, z):
 		return false
+	if bool(g.get("hostile", false)) and mm.towns != null and mm.towns.here and mm.towns.safe(x, z):
+		return false
 	var surf := ground_y(w, x, z)
 	if surf < 1:
 		return false

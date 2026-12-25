@@ -87,6 +87,12 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     and they come home. It changes a little each dawn; your Journal says how the land is, and the map shows it. In
     creative nothing counts.
   - **You hear a tree burn**: leaves and branches crackling, from where the fire is, louder the more of it burns.
+  - **Villages that grow**: every village has a name, on your map once you've been there. Build a home in one (a closed
+    room with a door, a light and a bed) and somebody moves in at dawn: a furnace in the room draws a smith, a crafting
+    table a builder, wool a shepherd, hay a farmer. With enough people, the Barrow Knight beaten and the land doing well,
+    a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
+    Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
+    chapter, Good Neighbours, shows what each village needs.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

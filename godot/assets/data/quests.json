@@ -384,6 +384,80 @@
    ]
   },
   {
+   "id": "neighbours",
+   "title": "Good Neighbours",
+   "text": "A village grows if you help it.",
+   "icon": "BEDROLL",
+   "quests": [
+    {
+     "id": "gn_home",
+     "title": "Somewhere to Live",
+     "text": "Build a small house in a village: a closed room with a door, a light and a bed. Somebody will hear of it.",
+     "icon": "BEDROLL",
+     "requires": [
+      "oe_trade"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "home",
+       "label": "A home standing free"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GLASS",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "gn_moved",
+     "title": "A New Face",
+     "text": "Look after the land, stay about, and at dawn somebody moves in. What stands in the room draws its people: a furnace a smith, wool a shepherd.",
+     "icon": "BREAD",
+     "requires": [
+      "gn_home"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "moved",
+       "label": "Somebody moved in"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BREAD",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "gn_village",
+     "title": "From Hamlet to Village",
+     "text": "More homes, a land that's doing well, and no Knight under the hill. A village trades more, sleeps safely, and something out in the wild takes notice.",
+     "icon": "AMBER",
+     "requires": [
+      "gn_moved"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "village",
+       "label": "A village"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "iron_fire",
    "title": "Iron and Fire",
    "text": "The furnace, metal tools and a suit of armor.",
@@ -1007,7 +1081,7 @@
     {
      "id": "bl_horn",
      "title": "A Horn of Bramble",
-     "text": "Something bigger roams the open country. Four bones, a string and a leather make a horn it can't ignore.",
+     "text": "Something bigger roams the open country, and heeds a land where people live. Help a village grow; then four bones, a string and a leather make a horn it can't ignore.",
      "icon": "BRAMBLE_HORN",
      "requires": [
       "bl_knight"

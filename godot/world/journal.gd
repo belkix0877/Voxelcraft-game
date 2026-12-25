@@ -24,7 +24,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -36,6 +36,7 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
+var towns: Towns = null       # the villages you know (world/towns.gd)
 var care: Care = null         # how the land is (world/care.gd)
 var signs := {}               # what you've seen the sky foretell: a key of SIGNS -> true
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
@@ -153,7 +154,7 @@ static func ids_of(v) -> Array:
 
 static func task_target(t: Dictionary) -> int:
 	match String(t.get("kind", "")):
-		"visit", "boss", "barrow": return 1
+		"visit", "boss", "barrow", "town": return 1
 		"trick": return maxi(1, int(t.get("points", 1)))
 	return maxi(1, int(t.get("count", 1)))
 
@@ -387,6 +388,11 @@ func _on_villager_trade(d: Dictionary) -> void:
 func _on_barrow_reached(d: Dictionary) -> void:
 	var where := String(d.get("where", ""))
 	_bump("barrow", func(t): return String(t.get("where", "")) == where, 1)
+
+## a village you know: a home stands ready, somebody moved in, it has grown ("what")
+func _on_town(d: Dictionary) -> void:
+	_bump("town", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
+	Events.emit_event("journal_changed", {})
 
 ## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
 func _on_barrow_rumour(d: Dictionary) -> void:

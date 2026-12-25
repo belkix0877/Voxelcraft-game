@@ -377,6 +377,9 @@ func nearest_village(x: float, z: float, max_dist := 3000.0) -> Dictionary:
 	return best
 
 
+## who moved into a village since, from world/towns.gd: village id -> [resident]. (Main thread only, like residents())
+var newcomers := {}
+
 ## residents of a village: one per house, with a profession from their building
 ## [{prof, x, z, y, vi}] (x, z: where they start, two steps in front of their door)
 func residents(v: Dictionary) -> Array:
@@ -390,6 +393,7 @@ func residents(v: Dictionary) -> Array:
 		var wd: Vector2i = PIECES[type]
 		var at := rot(p, wd.x >> 1, -2)
 		out.append({"prof": prof, "x": at.x + 0.5, "z": at.y + 0.5, "y": int(p.y) + 1, "vi": int(p.i)})
+	out.append_array(newcomers.get(String(v.id), []))
 	return out
 
 

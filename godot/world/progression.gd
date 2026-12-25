@@ -31,7 +31,7 @@ const BLOOM_TIME := 6.0
 const BLOOM_SHARE := 0.55       # of the open grass around it, how much gets a flower or tall grass
 
 const CHAIN := {
-	"knight": {"act": 1, "changes": "", "unlocks": "A Bramble Horn would call something bigger out of the wild now."},
+	"knight": {"act": 1, "changes": "", "unlocks": "People dare to settle again: a village could grow now. Then a Bramble Horn would call something bigger out of the wild."},
 	"thornback": {"act": 2, "changes": "The meadow around you bursts into bloom.", "unlocks": ""},   # and hollow_hint()
 	"warden": {"act": 3, "changes": "Far above, the marsh is turning green.", "unlocks": "Its core still glows. Iron and glass would hold it."},
 	"tyrant": {"act": 4, "changes": "The lava sea around you crusts over.",
@@ -261,6 +261,11 @@ func use_horn(ix) -> Mob:   # an Interaction (or anything with inv and selected)
 	# a world from before the Barrows (gen 1) has no Knight to beat: there the horn is enough
 	if main.world.gen_version >= 2 and not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
 		Events.emit_event("toast", {"text": "Nothing answers yet. Beat the Barrow Knight first", "kind": "warn"})
+		return null
+	# and one village at least has to have grown up (not in worlds whose Knight had fallen before they could)
+	var towns = main.get("towns")
+	if main.world.gen_version >= 2 and towns != null and not towns.old and not done("thornback") and not towns.grown():
+		Events.emit_event("toast", {"text": "Something listens, far off, and turns away. Help a village grow first: your Journal says how", "kind": "warn"})
 		return null
 	for m in main.mobs.mobs:
 		if m.type == "thornback" and m.alive():

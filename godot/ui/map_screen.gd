@@ -515,6 +515,16 @@ class MapCanvas extends Control:
 		var font := UITheme.font_bold()
 		for ring: Dictionary in nav.rumour_rings():
 			_rumour_ring(s, ring, font, ring == s._hover_ring)
+		if nav.towns != null and nav.towns.here:
+			for id: String in nav.towns.known:
+				var k: Dictionary = nav.towns.known[id]
+				var at: Vector2 = s.to_canvas(Vector2(k.x, k.z))
+				if not area.grow(60).has_point(at): continue
+				NavIcons.pin(self, "house", at, UITheme.OCHRE if int(k.rank) >= 2 else UITheme.BONE_DIM, 0.9)
+				if s.scale_px < 0.4: continue
+				var wide := font.get_string_size(k.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+				draw_string_outline(font, at + Vector2(-wide * 0.5, -13), k.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(UITheme.INK, 0.85))
+				draw_string(font, at + Vector2(-wide * 0.5, -13), k.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.OCHRE if int(k.rank) >= 2 else UITheme.BONE)
 		# markers, then you
 		var you := nav.player_pos()
 		var sc := clampf(0.8 + s.scale_px * 0.12, 0.85, 1.35)

@@ -5,7 +5,7 @@ extends RefCounted
 const JournalScript := preload("res://world/journal.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const UITheme := preload("res://ui/theme.gd")
-const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow"]
+const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow", "town"]
 const DIR := "user://test_journal_world"
 
 var tree: SceneTree

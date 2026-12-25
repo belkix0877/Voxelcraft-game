@@ -222,6 +222,9 @@ func refresh() -> void:
 	for q in c.get("quests", []):
 		quest_list.add_child(_quest_card(q))
 	if told and not first: quest_list.add_child(_land_card())
+	if String(c.get("id", "")) == "neighbours" and journal.towns != null and not journal.towns.known.is_empty():
+		quest_list.add_child(_towns_card())
+		quest_list.move_child(quest_list.get_child(-1), 0)
 	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
 		quest_list.add_child(_rumours_card())
 	if chapter == 0 and not journal.signs.is_empty():
@@ -244,6 +247,35 @@ func _land_card() -> Control:
 		line.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if float(l[1]) > 0.0 else Color(0.86, 0.66, 0.38))
 		col.add_child(line)
 	var tip := W.label("The land remembers. Plant trees, crops and flowers, light the way and trade with villagers, and it thrives. Fell more than you plant, or harm its people, and it wears out. It changes a little each dawn.", "RowSub")
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(tip)
+	return card
+
+## the villages you know, what they've become and what they need to grow (world/towns.gd), the nearest first
+func _towns_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Towns"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	var t: Towns = journal.towns
+	var ids := t.known.keys()
+	var at: Vector3 = t.player.position if t.player != null else Vector3.ZERO
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return Vector2(t.known[a].x - at.x, t.known[a].z - at.z).length_squared() < Vector2(t.known[b].x - at.x, t.known[b].z - at.z).length_squared())
+	for id: String in ids.slice(0, 4):
+		var k: Dictionary = t.known[id]
+		col.add_child(W.label(String(k.name), "RowTitle"))
+		var kind := ["You've only passed through", "A hamlet", "A village"][int(k.rank)] as String
+		var free: int = t.free_homes(id).size()
+		var line := "%s · %d people" % [kind, t.people(id)]
+		if free > 0: line += " · %s free" % ("a home" if free == 1 else "%d homes" % free)
+		col.add_child(W.label(line, "RowSub"))
+		for n: Array in t.needs(id):
+			var l := W.label(("✓ " if n[1] else "–  ") + String(n[0]), "RowSub")
+			l.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if n[1] else Color(0.86, 0.66, 0.38))
+			col.add_child(l)
+	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bed, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer.", "RowSub")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(tip)
 	return card
