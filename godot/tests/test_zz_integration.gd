@@ -8,9 +8,13 @@ var main: Node
 func setup(t: SceneTree) -> void:
 	tree = t
 
+## n steps of the game, and at least one whole drawn frame: on a busy machine up to five steps fit into one frame, and what
+## the game does once a frame (keys, the light in your hand) wouldn't have happened yet
 func _frames(n: int) -> void:
 	for i in n:
 		await tree.physics_frame
+	for i in 2:
+		await tree.process_frame
 
 func test_play_a_world() -> String:
 	main = load("res://main.tscn").instantiate()
