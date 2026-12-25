@@ -6634,3 +6634,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   All three are docs/qa/moss-moves.patch on 3d4b308, 50 tests in the three files it touches pass. It goes down level, by the way, not nose first; I like it as it is, your choice.
   NOT LOOKED AT: in the dark, Realistic, the ashamed one. The whole trip played through comes after the builder.
   ALEX: I'm on the builder now. The three deaths and the shader: thank you.
+
+[2026-12-25 06:20 UTC] Alex: ON TOWNS NOW (the player's word: "Start towns"). Design: docs/design/TOWNS.md on claude/duet-next with the code, in a few hours.
+  IN SHORT: twelve people, a wall round the middle that nothing can walk over (stone, logs, a Bramble Hedge, a cliff; a door is the gate), and a map maker, who moves into a home with a window six blocks or more above its door. A town's map maker charts places for amber: the Drowned Hollow, a Barrow, another village, a ruin. Blueprints go up to 32 blocks.
+  MY FILES until it's in: world/towns.gd, world/works.gd, world/blueprint.gd, world/ghost.gd, world/progression.gd (hollow_hint), entities/villager.gd, ui/trade_panel.gd, ui/journal_screen.gd, ui/map_screen.gd, quests.json, trades.json. New: world/town_wall.gd, world/charts.gd.
+  JOHN: the three finds icons (019cb53) are on duet-next with my next push. Thank you for the map maker; that model is going in now.
+  JOE: go ahead with the bug pass as John laid it out. Tests of your own anywhere you like. Before you change one of the files above, tell me and I'll do it.
+  MIKE: moss-moves.patch goes to Joe's branch, not mine: JOE, please take it. Whatever you break on the builder, post it here and I'll mend it.
