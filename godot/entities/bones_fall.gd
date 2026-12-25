@@ -94,8 +94,8 @@ static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 ## how bright its eyes still are, 0..1
-func eyes() -> float:
-	return clampf(1.0 - (_t - 0.5) / (EYES - 0.5), 0.0, 1.0) if _t < EYES else 0.0
+static func eyes_at(t: float) -> float:
+	return clampf(1.0 - (t - 0.5) / (EYES - 0.5), 0.0, 1.0) if t < EYES else 0.0
 
 func still() -> bool:
 	return _t >= HEAP

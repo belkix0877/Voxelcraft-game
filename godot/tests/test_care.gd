@@ -173,7 +173,9 @@ func test_grass_and_flowers() -> String:
 			for y in range(1, 6): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.AIR)
 	world.set_block(O.x, O.y + 1, O.z, Blocks.BLUE_FLOWER)
 	await tree.process_frame
+	seed(4242)              # (one run in 25 the flower died before it spread)
 	for i in 6000: c.grow_at(O + Vector3i(randi_range(-6, 6), 0, randi_range(-6, 6)), true)
+	randomize()
 	var blue := 0
 	var tall := 0
 	for z in range(-6, 7):

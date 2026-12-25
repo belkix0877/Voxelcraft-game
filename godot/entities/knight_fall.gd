@@ -1,5 +1,6 @@
 extends RefCounted
-## How the Barrow Knight ends: it goes down on one knee and drives its blade into the floor before it; the light goes out
+## How the Barrow Knight ends, one of three ways, and never the same one twice running.
+## KNEELS: it goes down on one knee and drives its blade into the floor before it; the light goes out
 ## of it, its head sinks, and it crumbles to dust from the helmet down. The blade is left standing alone a moment, then
 ## that goes too. mob_model.gd asks for the pose and the crumbling (mob.gdshader, crumble), knight.gd for the dust.
 
@@ -14,6 +15,14 @@ const LOW := 0.5                      # how high its hips are, kneeling
 const BLADE_AT := Vector2(0.06, 0.79) # x, z: where the blade stands (mob.gdshader, outlasts)
 const LONGER := 2.5                   # and how much lower that counts, to go last
 
+## FELLED: it stands swaying, stiff as a post, goes over backward its whole length and lies there; then it crumbles, helmet first.
+## EMPTY: the light goes out and there's nobody in there: the helmet drops, the shield, the blade, the plate, and the legs stand
+## on their own a moment before they go too. Both fall by their own weight (tumble.gd).
+enum { KNEELS, FELLED, EMPTY }
+static var _last := -1
+
+var how := KNEELS
+var late := 0.0                       # how much later than kneeling it begins to crumble
 var _tags: Array[String] = []
 var _at: Array[Vector3] = []
 var _was: Array[Transform3D] = []
@@ -31,6 +40,9 @@ static func light(t: float) -> float:
 	return 1.0 - smoothstep(0.2, DUST, t)
 
 func _init(parts: Array, skel: Skeleton3D) -> void:
+	how = randi() % 3 if _last < 0 else (_last + 1 + randi() % 2) % 3
+	_last = how
+	late = [0.0, 1.0, 1.3][how]
 	for i in parts.size():
 		_tags.append(String(parts[i].tag))
 		_at.append(parts[i].pivot)
@@ -63,3 +75,26 @@ func apply(skel: Skeleton3D, t: float) -> void:
 		var w := _was[i]
 		skel.set_bone_pose_rotation(i, w.basis.get_rotation_quaternion().slerp(q, k))
 		skel.set_bone_pose_position(i, w.origin.lerp(at, k))
+
+## sets it going: m is the Knight
+func begin(fall, m) -> void:
+	var ahead := Vector3(sin(m.yaw), 0, cos(m.yaw))
+	if how == FELLED:
+		fall.stiff = 2.6
+		for p in fall.parts: p.v = -ahead * 0.62 * (p.x.y - m.body.pos.y)      # from its heels
+	else:
+		var side := ahead.cross(Vector3.UP)
+		for p in fall.parts:
+			p.wait = {"head": 0.35, "armL": 0.62, "armR": 0.8, "torso": 1.05, "A": 1.5, "B": 1.66}.get(p.tag, 1.0)
+			match p.tag:
+				"head": p.v = ahead * 1.3 + side * randf_range(-0.5, 0.5); p.w = side * -3.0
+				"armL": p.v = side * -0.7
+				"armR": p.v = side * 0.7 + ahead * 0.3
+				"torso": p.v = -ahead * 0.5; p.w = side * 1.2
+				_:                       # over like a felled post, about its foot
+					var way := (ahead * randf_range(-1.0, 1.0) + side * (0.7 if p.tag == "A" else -0.7)).normalized()
+					p.v = way * 1.7
+					p.w = Vector3.UP.cross(way) * 3.6
+	fall.bounce = 0.12
+	fall.landed = func(at: Vector3, hard: float) -> void:
+		if m.manager != null: m.manager.sfx("metal", at, clampf(hard * 0.14, 0.2, 0.8), {"pitch": randf_range(0.55, 0.8)})

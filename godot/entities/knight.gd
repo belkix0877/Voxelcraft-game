@@ -66,18 +66,34 @@ func damage_taken(from: Vector3) -> float:
 
 ## what crumbles off it drifts down: from the edge as that goes down through it, at the end from the blade
 func _dust(dt: float) -> void:
-	var edge := KnightFall.crumbled(dead)
-	if edge > 8.0 or manager == null or edge == KnightFall.crumbled(dead - 0.01): return
+	var end: KnightFall = model._kfall
+	var late := end.late if end != null else 0.0
+	var edge := KnightFall.crumbled(dead - late)
+	if edge > 8.0 or manager == null or edge == KnightFall.crumbled(dead - late - 0.01): return
 	_grains += dt * 70.0 * Settings.particle_density()
 	var ahead := Vector3(sin(yaw), 0, cos(yaw))
 	var shade := clampf(maxf(blk, sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
 	while _grains >= 1.0:
 		_grains -= 1.0
 		var last := edge <= KnightFall.EDGE
+		if late > 0.0:
+			if not last: _dust_off(edge)
+			continue
 		var at := ahead * ((KnightFall.BLADE_AT.y if last else 0.0) + (randf() - 0.5) * 0.4) + ahead.cross(Vector3.UP) * (randf() - 0.5) * (0.2 if last else 0.9)
 		at.y = clampf(edge + (KnightFall.LONGER if last else 0.0) + randf() * 0.3, 0.03, 2.2)
 		var g := (0.5 + randf() * 0.2) * shade
 		manager.fx.add(body.pos + at, Vector3((randf() - 0.5) * 0.5, randf() * 0.25, (randf() - 0.5) * 0.5), Color(g, g * 0.95, g * 0.87), 0.7 + randf() * 0.6, 0.04 + randf() * 0.05, 2.6, true)
+
+## a grain off whichever part is going just now, where that part lies
+func _dust_off(edge: float) -> void:
+	var p: Dictionary = model.parts.pick_random()
+	var b: AABB = p.box
+	var y: float = edge - p.pivot.y
+	if y < b.position.y - 0.2 or y > b.end.y + 0.1: return
+	var i := model.parts.find(p)
+	var at := model.skel.global_transform * model.skel.get_bone_pose(i) * Vector3(b.position.x + randf() * b.size.x, clampf(y, b.position.y, b.end.y), b.position.z + randf() * b.size.z)
+	var g := (0.5 + randf() * 0.2) * clampf(maxf(blk, sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
+	manager.fx.add(at, Vector3((randf() - 0.5) * 0.5, randf() * 0.4, (randf() - 0.5) * 0.5), Color(g, g * 0.95, g * 0.87), 0.7 + randf() * 0.6, 0.04 + randf() * 0.05, 2.6, true)
 
 func _mode(m: String) -> void:
 	mode = m

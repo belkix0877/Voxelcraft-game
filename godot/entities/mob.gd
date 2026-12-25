@@ -73,6 +73,7 @@ var hop_t := 0.0
 var age := 0.0
 var barrow := ""              # a Barrow guard: its room's key (BarrowManager parks it instead of despawning it)
 var kb := Vector2.ZERO          # knockback velocity (decays)
+var struck := {}                # the last blow: {at, way, hard, moving, ms}, for the way it falls (tumble.gd)
 var flee_yaw := 0.0
 var hold := 0.0                 # stop and turn (at a cliff edge, a high wall)
 var strafe := 1.0

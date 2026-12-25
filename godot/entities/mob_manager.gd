@@ -298,6 +298,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	mob.angry = 30.0
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
+	_note_blow(mob, damage, from, away)
 	mob.kb = away * 7.0
 	mob.body.vel.y = 5.5
 	if not mob.hostile:
@@ -315,6 +316,25 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 		kill(mob, true)
 		return true
 	return false
+
+## where a blow landed and which way it went: yours where you look, an arrow's where it is, any other in the middle of it
+func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
+	if not mob.type in MobModel.TUMBLES: return
+	var at := mob.body.pos + Vector3(0, mob.body.height * 0.55, 0)
+	var way := (Vector3(away.x, 0.25, away.y)).normalized()
+	if _arrow != null:
+		at = _arrow.pos
+		way = _arrow.vel.normalized()
+	elif player != null and from == player.position:
+		var o := player.eye_position()
+		var d := player.look_dir()
+		var b := mob.body.aabb()
+		var t := _ray_box(o, d, b.position, b.end)
+		if t >= 0.0:
+			at = o + d * (t + mob.body.half_w * 0.6)
+			way = (d + Vector3(0, 0.12, 0)).normalized()
+	mob.struck = {"at": at, "way": way, "hard": clampf(2.4 + damage * 0.2, 2.6, 6.5), "moving": mob.body.vel, "ms": Time.get_ticks_msec()}
+var _arrow: Arrow = null
 
 ## a mob dies: drops (when killed by the player), a puff, big slimes split, then it tips over and fades
 func kill(mob: Mob, drops: bool) -> void:
@@ -475,7 +495,9 @@ func arrow_hits_mob(a: Arrow) -> bool:
 			continue
 		for bx in m.hit_boxes():
 			if (bx as AABB).grow(0.15).has_point(a.pos):
+				_arrow = a
 				hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
+				_arrow = null
 				return true
 	return false
 

@@ -25,6 +25,8 @@ const SlimeMoves := preload("res://entities/slime_moves.gd")
 const BonesFall = preload("res://entities/bones_fall.gd")
 const ZombieFall = preload("res://entities/zombie_fall.gd")
 const KnightFall = preload("res://entities/knight_fall.gd")
+const Tumble = preload("res://entities/tumble.gd")
+const TUMBLES := ["zombie", "skeleton", "knight"]
 const SpiderMoves := preload("res://entities/spider_moves.gd")
 
 static var _chars := {}
@@ -55,6 +57,8 @@ var _spider: SpiderMoves               # and for the spider
 var _bones: BonesFall                  # a skeleton that's coming apart
 var _zfall: ZombieFall                 # a zombie going down
 var _kfall: KnightFall                 # the Barrow Knight's end
+var _tumble: Tumble                    # what falls the way it was struck
+var _out := false                      # (how it falls is settled)
 var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
@@ -180,7 +184,7 @@ static func _model(name: String) -> Dictionary:
 				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
 		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
 		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
-			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)), "box": _box(pos),
+			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)), "box": _box(pos), "ends": _ends(pos),
 			"parent_tag": String(p.get("parent", "")), "parent": -1})
 	_resolve_parents(parts, name)
 	var arr := []
@@ -198,6 +202,24 @@ static func _model(name: String) -> Dictionary:
 	return m
 
 ## the box round a part, seen from its pivot
+## the corners it can lie on, seen from the middle of its box: the furthest points of it in fourteen directions
+static func _ends(pos: Array) -> Array[Vector3]:
+	var mid := _box(pos).get_center()
+	var out: Array[Vector3] = []
+	for k in 27:
+		var d := Vector3(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1)
+		if absi(k % 3 - 1) + absi(k / 3 % 3 - 1) + absi(k / 9 - 1) in [0, 2]: continue
+		var best := Vector3.ZERO
+		var far := -INF
+		for i in range(0, pos.size(), 3):
+			var p := Vector3(float(pos[i]), float(pos[i + 1]), float(pos[i + 2])) - mid
+			var f := p.dot(d) + p.length() * 0.01
+			if f > far:
+				far = f
+				best = p
+		if not out.has(best): out.append(best)
+	return out
+
 static func _box(pos: Array) -> AABB:
 	var b := AABB(Vector3(float(pos[0]), float(pos[1]), float(pos[2])), Vector3.ZERO)
 	for i in range(3, pos.size(), 3): b = b.expand(Vector3(float(pos[i]), float(pos[i + 1]), float(pos[i + 2])))
@@ -534,6 +556,29 @@ func _archer_arm(right: bool, pitch: float, draw: float, sw: float) -> Quaternio
 	var low := Quaternion(Vector3.UP, -0.12) * Quaternion(Vector3.RIGHT, 1.2 - _alert * 0.55 + sway - sw * 0.25)
 	return low.slerp(Quaternion(Vector3.RIGHT, pitch) * Quaternion(Vector3.UP, sway * 0.3), up)
 
+## does it fall by its own weight, the way it was struck? Settled once, as it dies. Not when nothing struck it (the sun, a fire,
+## a long way down), nor when so many fall already that it would cost too much: then it goes down as zombie_fall.gd,
+## bones_fall.gd and knight_fall.gd have it
+func _tumbles(m, kind: String) -> bool:
+	if _out: return _tumble != null
+	_out = true
+	if not kind in TUMBLES or not is_inside_tree() or m.get("manager") == null or m.manager.get("world") == null: return false
+	var world: VoxelWorld = m.manager.world
+	if kind == "knight":
+		_kfall = KnightFall.new(parts, skel)
+		if _kfall.how == KnightFall.KNEELS: return false
+		_tumble = Tumble.new(world, parts, skel, _kfall.how == KnightFall.FELLED)
+		_kfall.begin(_tumble, m)
+		return true
+	var s: Dictionary = m.get("struck") if m.get("struck") != null else {}
+	if s.is_empty() or Time.get_ticks_msec() - int(s.ms) > 700 or not Tumble.room(): return false
+	_tumble = Tumble.new(world, parts, skel, kind == "zombie")
+	_tumble.stiff = randf_range(0.12, 0.6)
+	_tumble.bounce = 0.0 if kind == "zombie" else 0.3
+	_tumble.strike(s.at, s.way, s.hard, Vector3(s.moving.x, 0.0, s.moving.z) * 0.8)
+	return true
+
+
 ## eases the render-side state toward what the mob is doing and poses the skeleton.
 ## m is a Mob (untyped to keep this file free of a cycle): reads yaw, hspeed, speed, dead, hurt, burn,
 ## sheared, size, vel_y, on_ground, chasing, look_at, looking, attack_anim, draw, sky, blk, kind.
@@ -691,6 +736,9 @@ func animate(m, dt: float) -> void:
 	elif dead > 0.0 and _spider != null:         # onto its back, its legs curled in
 		basis = basis * Basis(Vector3.BACK, _spider.rolled * _side)
 		lift += _spider.raised
+	elif dead > 0.0 and _tumbles(m, kind):           # the way it was struck
+		_tumble.step(dt)
+		if kind == "knight": _param(&"crumble", KnightFall.crumbled(dead - _kfall.late))
 	elif dead > 0.0 and kind == "skeleton":      # every bone falls on its own
 		if _bones == null:
 			var kb: Vector2 = m.kb if m.get("kb") != null else Vector2.ZERO
@@ -700,9 +748,8 @@ func animate(m, dt: float) -> void:
 		if _zfall == null: _zfall = ZombieFall.new(parts, skel, "armR" if _side > 0.0 else "armL")
 		_zfall.step(dt, bool(m.on_ground))
 	elif dead > 0.0 and kind == "knight":        # on one knee, then dust
-		if _kfall == null:
-			_kfall = KnightFall.new(parts, skel)
-			mat.set_shader_parameter(&"outlasts", KnightFall.BLADE_AT)
+		if _kfall == null: _kfall = KnightFall.new(parts, skel)
+		mat.set_shader_parameter(&"outlasts", KnightFall.BLADE_AT)      # (the blade stands alone a moment)
 		_param(&"crumble", KnightFall.crumbled(dead))
 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
@@ -720,7 +767,7 @@ func animate(m, dt: float) -> void:
 	var draw: float = m.draw
 	if kind == "skeleton":
 		_alert = move_toward(_alert, float(bool(m.chasing) and dead <= 0.0), dt * 2.5)
-		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.8 * _bones.eyes(), 0.02)      # its eyes; they flare as it draws
+		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.8 * BonesFall.eyes_at(dead), 0.02)      # its eyes; they flare as it draws
 	if kind == "zombie":
 		var near := 0.0
 		if bool(m.chasing) and bool(m.looking) and dead <= 0.0: near = 1.0 - smoothstep(4.0, 7.0, Vector3(m.look_at).distance_to(m.body.pos))
@@ -741,9 +788,10 @@ func animate(m, dt: float) -> void:
 		_bones.apply(skel)
 	if _zfall != null:
 		_zfall.apply(skel)
-	if _kfall != null:
+	if _tumble != null: _tumble.apply(skel)
+	elif _kfall != null:
 		_kfall.apply(skel, dead)
-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null else 0):
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null and _tumble == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
