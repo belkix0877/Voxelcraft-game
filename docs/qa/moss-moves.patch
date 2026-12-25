@@ -1,0 +1,40 @@
+diff --git a/godot/entities/farm_moves.gd b/godot/entities/farm_moves.gd
+index 89d7a86..cd127ce 100644
+--- a/godot/entities/farm_moves.gd
++++ b/godot/entities/farm_moves.gd
+@@ -284,9 +284,10 @@ func update(mm, m, dt: float) -> void:
+ 				a = lerpf(a, -0.85, low_k) * (1.0 - _sit) + sin(t * 21.0 + (0.0 if left else PI)) * 0.75 * _dig - 0.25 * _dig
+ 				b = lerpf(b, 1.25, low_k) * (1.0 - _sit) + 0.3 * _dig
+ 				if left:                               # the sore paw hangs, and touches down for a moment as the other swings
+-					var sore := _limp * (1.0 - 0.45 * lifted) * (1.0 - _dig)
+-					a = lerpf(a, -0.5 + a * 0.3, sore)
+-					b = lerpf(b, 1.15, sore)
++					var other := maxf(0.0, cos(lp)) * bend
++					var sore := _limp * (1.0 - 0.6 * other) * (1.0 - _dig)
++					a = lerpf(a, -0.95 + a * 0.25, sore)
++					b = lerpf(b, 1.75, sore)
+ 				else:                                  # scuffing: a slow draw back through the dirt and a quick step forward
+ 					var drag := fposmod(t * 1.15, 1.0)
+ 					a += _shame * (lerpf(-0.55, 0.5, drag / 0.72) if drag < 0.72 else lerpf(0.5, -0.55, (drag - 0.72) / 0.28))
+diff --git a/godot/entities/mossling.gd b/godot/entities/mossling.gd
+index fdec6d0..ffe3334 100644
+--- a/godot/entities/mossling.gd
++++ b/godot/entities/mossling.gd
+@@ -870,7 +870,7 @@ func _do_act(dt: float, c: Ctx, dist: float) -> bool:
+ 			var k := clampf(_act_t / LEAVE_TIME, 0.0, 1.0)
+ 			yaw = wrapf(yaw + dt * lerpf(2.0, 13.0, k), -PI, PI)
+ 			target_yaw = yaw
+-			pose_sink = smoothstep(0.3, 1.0, k)
++			pose_sink = smoothstep(0.5, 1.0, k)      # (it's in sight until it spins its fastest)
+ 			if _act_t > _act_n * 0.17:
+ 				_act_n += 1
+ 				if _act_n % 2 == 1: manager.sfx("dig", body.pos, 0.55, {"mat": "grass", "pitch": 1.25})
+@@ -1077,6 +1077,8 @@ func _update_tag(c: Ctx, dist: float) -> void:
+ 	var text := ""
+ 	if not owned and dist < LURE_RANGE and Items.food_of(_held_id(c)) > 0:
+ 		text = ("Trust %d%% · startled" if _startled_t > 0.0 else "Trust %d%%") % trust
++	elif pose_sink > 0.5:
++		pass                                       # (no name over empty ground)
+ 	elif owned and not following and dist < 64.0:
+ 		text = "%s · staying" % pet_name
+ 	elif owned and dist < 8.0 and c.player != null and c.player.sneaking:
