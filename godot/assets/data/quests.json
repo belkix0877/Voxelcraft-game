@@ -173,6 +173,7 @@
     },
     {
      "id": "fl_fight",
+     "foes": true,
      "title": "Hold the Line",
      "text": "Make a stone sword and see off a few creatures of the night.",
      "icon": "STONE_SWORD",
@@ -1012,6 +1013,7 @@
     },
     {
      "id": "sk_stalkers",
+     "foes": true,
      "title": "Blink and You Miss It",
      "text": "Stalkers ride the wind around you. Watch where the feathers go.",
      "icon": "STORM_PLUME",
@@ -1062,6 +1064,7 @@
     },
     {
      "id": "sk_wyrm",
+     "foes": true,
      "title": "The Void Wyrm",
      "text": "Something huge circles the home island. Bring it down.",
      "icon": "WYRM_SCALE",
@@ -1161,6 +1164,7 @@
     },
     {
      "id": "bl_knight",
+     "foes": true,
      "title": "The Barrow Knight",
      "text": "At the bottom, behind a sealed door, a knight still keeps watch. Read its moves: back off from the raised blade, let its charge hit stone.",
      "icon": "DIAMOND",
@@ -1272,6 +1276,7 @@
     },
     {
      "id": "bl_warden",
+     "foes": true,
      "title": "The Mire Warden",
      "text": "It lets the water in as it weakens. Build to stay dry: its light only burns what's wet.",
      "icon": "WARDEN_SCALE",
