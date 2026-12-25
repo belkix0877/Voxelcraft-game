@@ -47,7 +47,7 @@ func _ready() -> void:
 	content.add_child(W.spacer(16))
 	respawn_button = MenuRow.new("Get back up", true)
 	respawn_button.name = "GetUp"
-	respawn_button.custom_minimum_size.x = 420      # (room for where you wake up)
+	respawn_button.least = 420.0      # (room for where you wake up)
 	respawn_button.pressed.connect(func() -> void: respawn_pressed.emit())
 	content.add_child(respawn_button)
 	content.add_child(W.spacer(6))
@@ -63,7 +63,7 @@ func _fit() -> void:
 	content.offset_right = 56 + w
 	for l: Label in [life_label, cause_label, where_label, tip_label]:
 		l.custom_minimum_size.x = w
-	respawn_button.custom_minimum_size.x = minf(420.0, w)
+	respawn_button.most = w
 
 func _line(what: String, look: String, font_size: int) -> Label:
 	var l := W.label("", look)

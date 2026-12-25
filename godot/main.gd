@@ -539,7 +539,7 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	var p: Vector3i = d.pos
 	if dims != null and dims.dim != Dims.OVER:
-		Events.emit_event("toast", {"text": "Beds only work in the Overworld.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "Bedrolls only work in the Overworld.", "kind": "warn"})
 		return
 	# you wake up standing beside the bedroll's foot: it needs two blocks of room above it
 	if Blocks.solid[world.get_block(p.x, p.y + 1, p.z)] == 1 or Blocks.solid[world.get_block(p.x, p.y + 2, p.z)] == 1:

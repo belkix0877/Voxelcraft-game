@@ -265,7 +265,7 @@
     {
      "id": "fh_wheat",
      "title": "Golden Harvest",
-     "text": "Plant your seeds near water and bring in the wheat.",
+     "text": "Plant your seeds in farmland where there's light, and bring in the wheat once it's golden.",
      "icon": "WHEAT",
      "requires": [
       "fh_hoe"
@@ -399,7 +399,7 @@
     {
      "id": "gn_home",
      "title": "Somewhere to Live",
-     "text": "Build a small house in a village: a closed room with a door, a light and a bed. Somebody will hear of it.",
+     "text": "Build a small house in a village: a closed room with a door, a light and a bedroll. Somebody will hear of it.",
      "icon": "BEDROLL",
      "requires": [
       "oe_trade"
@@ -514,7 +514,7 @@
     {
      "id": "gn_view",
      "title": "A Room with a View",
-     "text": "Map makers live high up. In a village, build a home with a window six blocks or more above its door: a tower with a bed at the top will do. One of them will hear of it.",
+     "text": "Map makers live high up. In a village, build a home with a window six blocks or more above its door: a tower with a bedroll at the top will do. One of them will hear of it.",
      "icon": "GLASS",
      "requires": [
       "gn_village"
@@ -1117,7 +1117,7 @@
     {
      "id": "bl_find",
      "title": "Under the Stones",
-     "text": "Find a Barrow: a ring of old stones, a lantern on a broken pillar, a stair going down. Villagers may know where.",
+     "text": "Find a Barrow: a ring of old stones, a lantern on a tall pillar, a stair going down. Villagers may know where.",
      "icon": "LANTERN",
      "requires": [],
      "tasks": [

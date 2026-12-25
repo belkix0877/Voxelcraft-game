@@ -790,7 +790,7 @@ static func tooltip_lines(s) -> Array:
 	var fuel := Items.fuel_of(id)
 	if fuel > 0.0:
 		var n := fuel / Crafting.COOK_TIME
-		out.append(["Fuel · smelts %s %s" % [_num(n), "item" if n <= 1.0 else "items"], Color("e2a63b")])
+		out.append(["Fuel · smelts %s %s" % [_num(n), "item" if n == 1.0 else "items"], Color("e2a63b")])
 	var smelt := Crafting.smelt_result(id)
 	if smelt > 0:
 		out.append(["Smelts into %s" % Data.name_of(smelt), dim])

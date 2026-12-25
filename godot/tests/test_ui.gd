@@ -364,6 +364,62 @@ func test_the_interface_shrinks_to_fit_small_windows() -> String:
 	ui.back()
 	return err
 
+## the smallest window at the largest interface: 746 x 420 points is what's left of 960 x 540
+func test_nothing_runs_off_a_small_window() -> String:
+	var whole: Vector2 = ui.root.size
+	ui.root.size = Vector2(746, 420)
+	ui.death.set_info("The Mire Warden dragged you off your ledge.", Vector3i(-1234, 62, -4321), false, true, "Where you first arrived, back in the Overworld, 1234 blocks away")
+	ui.death.set_tip("The Mire Warden dragged you off your ledge.")
+	ui.death.set_life("The Long Meadow by Otterford  ·  Day 123")
+	ui.title_continue.visible = true
+	ui.title_continue.sub = "The Long Meadow by Otterford  ·  Day 123  ·  Survival"
+	ui.pause_name.text = "The Long Meadow by the Sea near Otterford"
+	ui._fit_pause_name()
+	var bad := ""
+	for id: String in ["title", "pause", "death"]:
+		ui.show_screen(id)
+		await _frames(4)
+		var col: Control = {"title": ui.title_column, "pause": ui.pause_column, "death": ui.death.content}[id]
+		for c: Control in col.get_children():
+			if not c.is_visible_in_tree(): continue
+			var top := col.position.y + c.position.y * col.scale.y
+			var end := top + c.size.y * col.scale.y
+			if bad == "" and (top < 0.0 or end > 420.0 - 30.0): bad = "%s: %s from %d to %d" % [id, c.name, top, end]
+			if bad == "" and c is Button and String(c.sub) != "":
+				var wide: float = c.get_theme_font("font", "Label").get_string_size(c.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+				if wide > c.size.x - 36.0: bad = "%s: \"%s\" is cut off" % [id, c.sub]
+	var l: Label = ui.pause_name
+	if bad == "" and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > 564.0: bad = "the world's name is cut off"
+	ui.root.size = whole
+	ui._layout()
+	_goto(Game.State.MENU)
+	ui.show_screen("title")
+	return bad
+
+## a message stays as long as it takes to read, and a stack of them never goes up behind the minimap
+func test_messages_can_be_read() -> String:
+	if ui.hud.reading_time("Inventory full") > 3.0: return "two words stay for %.1f s" % ui.hud.reading_time("Inventory full")
+	var long := "The builder of Goldenstead will see to what you've pegged out there: put a chest beside it with what it takes."
+	if ui.hud.reading_time(long) < 5.0: return "%d letters are gone after %.1f s" % [long.length(), ui.hud.reading_time(long)]
+	_goto(Game.State.PLAYING)
+	var whole: Vector2 = ui.root.size
+	ui.root.size = Vector2(746, 420)
+	ui.hud.minimap.set_process(false)      # (without a world it would hide again)
+	ui.hud.minimap.visible = true
+	await _frames(2)
+	for i in 5: ui.hud.toast({"text": "%d. %s" % [i, long]})
+	await _frames(5)
+	var top: float = ui.hud.toasts.position.y
+	var n: int = ui.hud.toasts.get_child_count()
+	var last: String = ui.hud.toasts.get_child(n - 1).get_meta("label").text if n > 0 else ""
+	for c in ui.hud.toasts.get_children(): c.free()
+	ui.hud.minimap.set_process(true)
+	ui.root.size = whole
+	ui._layout()
+	_goto(Game.State.MENU)
+	if not last.begins_with("4."): return "the newest is gone"
+	return "" if n > 0 and top >= ui.hud.minimap.bottom() else "%d messages, up to %d behind the map that ends at %d" % [n, top, ui.hud.minimap.bottom()]
+
 func test_zz_cleanup() -> String:
 	for id in made_worlds:
 		Game.delete_world(id)

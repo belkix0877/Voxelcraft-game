@@ -199,6 +199,8 @@ func _ready() -> void:
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
 	_add_screen("death", death)
+	for col: Control in [title_column, pause_column, death.content]: col.minimum_size_changed.connect(_fit_columns)
+	root.resized.connect(_fit_columns)
 	_build_modal()
 	pad_bar = Control.new()
 	pad_bar.name = "PadBar"
@@ -294,6 +296,18 @@ func _layout() -> void:
 	_place_pad_bar()
 	_fit_worlds()
 	_fit_create(area)
+	_fit_columns()
+
+## the title, the pause menu and the death screen are columns of words without scrolling: too tall for the window (a small one
+## at a big interface size), they shrink until the last row is on it
+func _fit_columns() -> void:
+	for col: Control in [title_column, pause_column, death.content if death != null else null]:
+		if col == null: continue
+		var free := root.size.y + BELOW
+		var k := clampf((free - 8.0) / maxf(col.get_combined_minimum_size().y, 1.0), 0.4, 1.0)
+		col.scale = Vector2(k, k)
+		col.offset_bottom = free / k - root.size.y
+const BELOW := -36.0      # what's under them: the version, the controller's prompts
 
 ## the widest panel (settings) and the hotbar need this much room, in points
 const ROOM := Vector2(712, 420)
@@ -1227,10 +1241,16 @@ func _on_hud_info(d: Dictionary) -> void:
 	if is_screen_visible("pause"):
 		_refresh_pause()
 
+## a long name in smaller letters, not with its end cut off
+func _fit_pause_name() -> void:
+	var wide := pause_name.get_theme_font("font").get_string_size(pause_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	pause_name.add_theme_font_size_override("font_size", clampi(floori(40.0 * 558.0 / maxf(wide, 1.0)), 16, 40))
+
 func _refresh_pause() -> void:
 	var wname := String(info.get("world", info.get("world_name", Game.world_info.get("name", ""))))
 	var parts: Array[String] = []
 	pause_name.text = wname if wname != "" else "Game menu"
+	_fit_pause_name()
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
 	if Pad.disconnected_in_play:

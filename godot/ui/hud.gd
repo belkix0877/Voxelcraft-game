@@ -160,6 +160,7 @@ func _build() -> void:
 	toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	toasts.offset_right = -14
 	toasts.offset_bottom = -110
+	toasts.resized.connect(_trim_toasts)
 	add_child(toasts)
 	# boss name and health, top centre (listens for "boss_bar" itself), under the compass
 	var boss := BossBar.new()
@@ -494,6 +495,20 @@ func _fade(p: Control) -> void:
 	tw.tween_callback(p.queue_free)
 	p.set_meta("tween", tw)
 
+## a small window has no room for five long ones: the oldest goes before the stack is up behind the minimap
+func _trim_toasts() -> void:
+	var room := size.y + toasts.offset_bottom - (minimap.bottom() + 6.0 if minimap != null and minimap.visible else 8.0)
+	var all := toasts.get_children()
+	for i in range(all.size() - 1, -1, -1):
+		room -= (all[i] as Control).get_combined_minimum_size().y + 6.0
+		if room < -6.0 and i < all.size() - 1:
+			toasts.remove_child.call_deferred(all[i])
+			all[i].queue_free()
+
+## seconds a message stays: as long as it takes to read
+static func reading_time(text: String) -> float:
+	return clampf(text.length() * 0.055, 2.4, 9.0)
+
 func toast(d: Dictionary) -> Control:
 	var text := String(d.get("text", ""))
 	if text == "":
@@ -552,7 +567,7 @@ func toast(d: Dictionary) -> Control:
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(2.4)
+	tw.tween_interval(reading_time(text))
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
 	p.set_meta("tween", tw)
@@ -725,7 +740,7 @@ func _fill_controls_card() -> void:
 			if c is Label:
 				(c as Label).add_theme_constant_override("outline_size", 0)
 		box.add_child(r)
-	var foot := W.label("Shown once. Settings, Interface brings it back.", "HudLabel")
+	var foot := W.label("Shown once. Settings > Interface brings it back.", "HudLabel")
 	foot.add_theme_font_size_override("font_size", 12)
 	foot.add_theme_constant_override("outline_size", 0)
 	foot.modulate.a = 0.75

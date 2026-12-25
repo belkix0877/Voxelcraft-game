@@ -22,11 +22,12 @@ other dimensions and their bosses, settings for slower computers, and what to do
 | | Keyboard and mouse | Controller |
 |---|---|---|
 | Move, look | W A S D, mouse | left stick, right stick |
-| Jump / swim up, sneak, sprint | Space, C, Shift | A, B, left stick click |
+| Jump / swim up, crouch, sprint | Space, C (or Ctrl; Option on a Mac), Shift | A, B, left stick click |
 | Break / attack, place / use | left click, right click | right trigger, left trigger |
 | Inventory, drop, pick block | E, Q, middle click | Y, D-pad down, D-pad left |
 | Hotbar | 1–9, mouse wheel | bumpers |
 | Map, add a waypoint | M, B | Back / View, right stick click |
+| Field Journal | J | Share (Xbox), microphone (PS5), Capture (Switch), or the pause menu |
 | Reload / inspect a gun | R, V | X, D-pad right |
 | Change view, hide interface, screenshot, debug | F5, F1, F2, F3 | D-pad up (view) |
 | Fly (creative) | F (or double-tap jump) | double-tap A |
@@ -37,13 +38,13 @@ other dimensions and their bosses, settings for slower computers, and what to do
 - **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
-- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; two bosses, the Cinder Tyrant
-  and the Void Wyrm.
+- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; five bosses, from the Barrow
+  Knight to the Void Wyrm.
 - **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
 - **Weapons and toys:** the bow, guns with attachments, a skateboard with tricks.
 - **Finding your way:** compass, minimap, a full map of everywhere you've been, waypoints and your last death point.
 - **Controllers:** Xbox, PlayStation and Switch pads, with matching button prompts.
-- **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, four presets (the first launch
+- **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, five presets (the first launch
   picks one for your computer) and dynamic resolution.
 
 ## Screenshots

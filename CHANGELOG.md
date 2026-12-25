@@ -97,7 +97,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     creative nothing counts.
   - **You hear a tree burn**: leaves and branches crackling, from where the fire is, louder the more of it burns.
   - **Villages that grow**: every village has a name, on your map once you've been there. Build a home in one (a closed
-    room with a door, a light and a bed) and somebody moves in at dawn: a furnace in the room draws a smith, a crafting
+    room with a door, a light and a bedroll) and somebody moves in at dawn: a furnace in the room draws a smith, a crafting
     table a builder, wool a shepherd, hay a farmer. With enough people, the Barrow Knight beaten and the land doing well,
     a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
     Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
@@ -117,6 +117,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Killed in the air over the void, you no longer leave an echo out of reach for good: what you carried is lost.
   - The Barrow Knight no longer wakes again and again while you look at the death screen in his hall.
   - The pause menu opens the Field Journal too, for controllers that have no button left for it.
+  - Messages stay as long as it takes to read them, up to nine seconds. They all went after two and a half, however long. In a small
+    window they no longer go up behind the minimap.
+  - Small windows at a big interface size: the title, the pause menu and the death screen fit down to their last row, and a long
+    world name or the line that says where you'll wake up isn't cut off.
   - *Shadow edges* (Settings, Graphics) work on OpenGL as well.
   - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)
   - **Forests run faster**: tree shadows had come to cost more than twice what they did in 1.1.0; now they cost less, and
@@ -190,7 +194,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A warning before you play** when the disk is almost full. You can play anyway.
   - Your death echo comes back even if what you had just hit was gone a moment later (by Mike).
 
-- **1.1.0** (in progress; not in the 1.0.10 test build):
+- **1.1.0** (December 2026):
   - **Your death echo** (by John): when a fight kills you, a ghost of you rises where you fell, in your armour, with your
     best weapon and everything you carried, and it fights the way you do. Beat it to get it all back, with a bonus and
     a Lost Breath. Falls, lava, drowning and traps drop your things as before. One echo at a time. If the Barrow

@@ -23,11 +23,12 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
    point). Bedrolls work only in the Overworld, and not with monsters nearby.
-5. **Eat:** when your hunger bar runs low you stop healing and then start to starve. Animals, apples, bread
+5. **Eat:** you heal only while your hunger bar is nearly full (nine parts of ten), and when it's empty you start to starve. Animals, apples, bread
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
 ## The Field Journal
-Press **J** (the Share button on a controller) to open the Field Journal: chapters of quests that walk you
+Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
+Switch pad; on any pad the pause menu has it too): chapters of quests that walk you
 from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
 you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
 in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
@@ -42,9 +43,10 @@ tracked in survival.
 - Smelt ores in a furnace with fuel: coal, logs, planks, sticks, wooden tools, or a lava bucket (it burns
   longest). Logs smelt into coal. A furnace keeps smelting while you're away.
 - **Armor** comes in leather, iron, diamond and aetherite: helmet, chestplate, leggings and boots, worn in
-  the four slots beside your character in the inventory. It absorbs damage and wears out.
+  the four slots beside your character in the inventory. It absorbs damage and wears out. Two more kinds come from bosses:
+  Thornhide (the Thornback's tusks and leather) and Mireplate (the Mire Warden's scales and iron).
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
-  needs a diamond pickaxe; smelt the raw aetherite into ingots. The bosses drop ingots too.
+  needs a diamond pickaxe; smelt the raw aetherite into ingots. The Cinder Tyrant and the Void Wyrm drop ingots too.
 - **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
   iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
   dust smelts into an ingot, so you get twice the metal.
@@ -159,7 +161,7 @@ Each boss opens the way to the next, and the journal always names the next step.
   inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
-  right-click for a 360 shuvit, sneak to grab.
+  right-click for a 360 shuvit, crouch to grab.
 
 ## The other dimensions
 **The Emberdeep** is a scorched land of lava seas, ember ore and imps, which fly and set you on fire.
@@ -177,7 +179,7 @@ Each boss opens the way to the next, and the journal always names the next step.
 - The **Cinder Tyrant**: craft the **Ember Effigy** (a gold block above, ember shards beside a diamond,
   ember bricks below) and use it in the Emberdeep.
 - The **Void Wyrm** circles the Skyreach's home island.
-- Both have a health bar and drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
+- Both drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
   aetherite chestplate with a single ingot: eight scales around it at a crafting table.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
@@ -204,7 +206,7 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
   or "Metal (via Vulkan)". Vulkan, DirectX 12 and Metal are tried in a short test launch first and only
   kept if they work.
 - Also in Settings: field of view, brightness, frame-rate cap, simulation distance (how far away the world
-  keeps moving), GUI scale, the FPS and coordinate readouts, toggle sprint and sneak, and invert Y.
+  keeps moving), GUI scale, the FPS and coordinate readouts, toggle sprint and crouch, and invert Y.
 
 ## Controllers
 Xbox, PlayStation and Switch Pro controllers work over USB or Bluetooth. The button prompts match the pad,
