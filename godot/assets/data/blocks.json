@@ -3704,5 +3704,46 @@
   "climb": false,
   "falls": false,
   "axis": false
+ },
+ {
+  "id": 89,
+  "name": "Burnt Log",
+  "tex": [
+   126,
+   125,
+   126,
+   125
+  ],
+  "model": "cube",
+  "hard": 1.6,
+  "tool": "axe",
+  "tier": 0,
+  "drop": "rule:burnt_log",
+  "solid": true,
+  "opaque": true,
+  "layer": 0,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 0,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "wood",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": true,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
  }
 ]

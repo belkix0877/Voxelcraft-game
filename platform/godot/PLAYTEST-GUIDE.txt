@@ -11,6 +11,8 @@ Much of that takes days in the game. So this test build has two keys of its own,
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
    N   a day goes by, as if you had slept through it.
 
+Graphics: on the new Mac try High or Ultra (Settings > Video), and look at Realistic for a minute in part 1.
+
 1. A STORM (10 minutes, a new Survival world)
    Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
    Outside first: look at the sky while it gathers, the wind in the grass, what the animals do.
@@ -23,7 +25,8 @@ Much of that takes days in the game. So this test build has two keys of its own,
 
 3. AFTER THE STORM (5 minutes)
    Go to a burnt tree or a black patch. Fell the burnt trunk. Then press N, once every few seconds, and look each time:
-   flowers after a day or three, grass within a week, a young tree where you felled the old one after seven days.
+   flowers after a day or three, grass within a week, a young tree where you felled the old one after seven days. A trunk
+   you leave standing is black until its leaves are back.
    Say: would you notice this if nobody told you? Is it beautiful?
 
 4. PATHS (3 minutes)
@@ -32,27 +35,29 @@ Much of that takes days in the game. So this test build has two keys of its own,
    Say: is it too quick, or too slow? Would you want paths like that round your house?
 
 5. AN OLD HOUSE (2 minutes)
-   Press N until about 30 days have gone by since you built the hut. Look at its cobblestone walls, near the ground.
+   Press N about 15 times more, so that some 30 days have gone by since you built the hut. Look at its cobblestone walls, near the ground.
    Right-click the ivy with a shovel.
    Say: do you like it on your house, or would you want to turn it off?
 
 6. A NIGHT OUTSIDE (5 minutes)
-   Let the new spider and the new skeleton come to you.
+   N keeps the hour of the day, so wait for dusk; if it's still early, do part 7 first.
+   Let the new spider, the new skeleton and the new zombie come to you.
    Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
 
 7. A VILLAGE THAT GROWS (15 minutes, Survival: in Creative the land doesn't count)
    Walk into a village: its name comes up. Watch for a while: the people go to the field or to a neighbour, and home again.
    Trade once with any of them. Then build a small house on open ground near the well, the way you'd like to live
-   yourself: closed all round, with a door, a light and a bedroll. Put a furnace in it, or wool. The game tells you what
-   is missing, or that a home stands free.
+   yourself: closed all round, with a door, a light and a bedroll (three wool over three planks at a
+   crafting table; shear sheep for the wool). Put a furnace in it, or wool. The game tells you what
+   is missing, or that a home stands free: look at the bottom right of the screen.
    Stay about and press N once or twice. Then go and see who lives there.
    Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
    Do you want to build them a second one?
 
 8. THE LAND REMEMBERS (10 minutes)
-   Near your hut, plant eight saplings (they drop from leaves) and press N. Do that three times, then press N three more.
+   Near your hut, plant eight saplings (they drop when leaves are broken or wither) and press N. Do that three times, then press N three more.
    Look at the grass and the leaves, and at the first page of the journal (J).
-   (Wearing land out takes a woodcutter: a house and a few trees a day won't do it.)
+   (Felling a few trees a day won't wear the land out, so don't worry about that.)
    Say: did you see it change? Would it make you plant again?
 
 9. SPEED TEST (5 to 10 minutes, on its own)

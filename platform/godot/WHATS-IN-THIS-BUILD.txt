@@ -9,8 +9,8 @@ NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is the released game)
 New since early look 4: the land lives
 - Weather you can read: clouds close in from one side, the wind gets up, birds fall silent, animals and villagers make
   for a tree or a roof. Light rain first, then a shower or a thunderstorm. Afterwards, with a low sun, a rainbow.
-- Lightning comes down on the tallest thing about. A tree's crown burns away and grows back over some days; a wooden
-  roof may catch fire, but the rain puts it out and nothing is lost.
+- Lightning comes down on the tallest thing about. A tree's crown burns away and its trunk turns black; over
+  some days the leaves and the bark come back. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
 - Burnt ground: black at first, then flowers, then grass. Fell a burnt tree and a young one comes up in its place.
 - The land remembers how you treat it. Plant, light the way and trade, and it turns greener, with more flowers and
   animals. Fell more than you plant, or harm villagers, and grass turns to straw and villagers leave. It changes a
@@ -60,7 +60,7 @@ Creatures and people
 - A new cow, sheep and pig: they graze, chew, shake off water and flinch.
 - The Mossling shows its mood: it sits, wags, tilts its head and digs.
 - Villagers of five trades, dressed for them. They work, and you can hear it; they greet you and thank you for a deal.
-- A redrawn zombie.
+- A new zombie: bent shoulders, a hanging jaw, torn sleeves over long hands.
 You
 - A new you: bending elbows and knees, redrawn skin, face, hair and clothes.
 - Moves for what you do, seen in third person (F5): tool blows, crouching, riding, swimming, climbing, eating, falling.

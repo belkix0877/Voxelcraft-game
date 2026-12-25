@@ -56,7 +56,7 @@ func _on_block_changed(d: Dictionary) -> void:
 		check_leaves_near(p)
 
 static func _is_log(id: int) -> bool:
-	return id == Blocks.LOG or id == Blocks.BIRCH_LOG or id == Blocks.PINE_LOG or id == 70   # 70 charwood
+	return id == Blocks.LOG or id == Blocks.BIRCH_LOG or id == Blocks.PINE_LOG or id == Blocks.BURNT_LOG or id == 70   # 70 charwood
 
 static func _is_leaves(id: int) -> bool:
 	return Items.is_leaves(id)

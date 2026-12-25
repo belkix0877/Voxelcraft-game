@@ -111,9 +111,10 @@ func test_a_burnt_tree_leaves_its_mark_and_a_sapling() -> String:
 	f.free()
 	var n := _count(Blocks.BURNT_GROUND)
 	if n < 3 or n > 24: return "%d blocks are burnt under the tree" % n
-	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BIRCH_LOG: return "the trunk is gone"
+	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BURNT_LOG: return "the trunk is gone"
+	if Items.block_drops(Blocks.BURNT_LOG, world.get_meta_at(O.x, O.y + 1, O.z), 0.5, null) != [[Blocks.BIRCH_LOG, 1]]: return "a burnt birch isn't birch"
 	_pass(s, 9.0)
-	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BIRCH_LOG: return "a sapling took the trunk's place"
+	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BURNT_LOG: return "a sapling took the trunk's place"
 	for y in 6: world.set_block(O.x, O.y + 1 + y, O.z, Blocks.AIR)
 	_pass(s, 9.5)
 	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BIRCH_SAPLING: return "no young tree where the felled one stood"

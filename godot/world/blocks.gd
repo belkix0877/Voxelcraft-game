@@ -112,6 +112,7 @@ const S_PORTAL := 3
 const S_TORCH := 4
 const S_IVY := 5
 const BURNT_GROUND := 88      # where fire or lightning went over the grass (world/scars.gd)
+const BURNT_LOG := 89         # a trunk whose crown burnt off (world/wildfire.gd). meta: the log it was, and is again
 const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
 const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)

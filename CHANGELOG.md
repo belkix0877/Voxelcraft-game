@@ -57,8 +57,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     five or a whole day. The wind slants the rain and bends the grass and leaves. Then the sky opens where the clouds
     came from, the animals shake themselves dry, and with a low sun a rainbow stands opposite it.
   - **Lightning that strikes**: in a storm it comes down on the tallest thing about, and you count the seconds to the thunder.
-    A struck tree's crown burns away and leaves the bare trunk, with smoke you can see from afar; over the next
-    days it puts out leaves again. A wooden roof catches
+    A struck tree's crown burns away and leaves the bare trunk, black with embers in its bark, and smoke you can see
+    from afar; over the next days it puts out leaves again, and fresh bark with them. A wooden roof catches
     fire half the time, but the rain puts it out within five seconds and nothing is harmed. Don't stand beside the tallest
     tree. Settings > Interface > More monsters in thunderstorms brings them out in a storm (off unless you want it).
   - **Paths wear in**: walk the same way more than ten times and the grass gives out, the ground sinks a little and a path
@@ -69,6 +69,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     brick, after about 40 on wood, and from there it slowly climbs the house in tongues and patches. It keeps out of
     rooms, windows and doorways, and goes by the calendar, so a house you come home to after a long journey shows it.
     Right-click it with any shovel to take it off.
+  - **A new zombie**: bent shoulders with the head pushed forward of them, a jaw that hangs open, sleeves torn off over thin
+    arms and long hands.
   - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
     bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
     wall, rears its front legs before it bites, and dies on its back with its legs curled in.

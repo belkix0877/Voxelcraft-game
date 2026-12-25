@@ -61,7 +61,8 @@ func test_a_struck_tree_burns_to_its_trunk() -> String:
 	Game.rain = 0.0
 	if half <= other: return "the whole crown is gone in four seconds"
 	if _count([Blocks.LEAVES]) != other: return "%d leaves are left, %d belong to the tree beside it" % [_count([Blocks.LEAVES]), other]
-	if _count([Blocks.LOG]) != 12: return "a trunk burnt"
+	if _count([Blocks.LOG, Blocks.BURNT_LOG]) != 12: return "a trunk burnt"
+	if _count([Blocks.BURNT_LOG]) != 6: return "%d blocks of the trunk are black" % _count([Blocks.BURNT_LOG])
 	return "" if fire.fires.is_empty() else "it burns for ever"
 
 func test_a_burnt_crown_grows_again() -> String:
@@ -84,11 +85,14 @@ func test_a_burnt_crown_grows_again() -> String:
 	fire.today = 16.0
 	for i in 6: fire.sprout(400)
 	var some := _count([Blocks.LEAVES])
+	var black := _count([Blocks.BURNT_LOG])
 	fire.today = 20.0
 	for i in 12: fire.sprout(400)
+	if black == 0: return "the trunk is as new with %d of %d leaves" % [some, had]
 	if some == 0 or some == had: return "after six days it has %d of %d leaves" % [some, had]
 	if _count([Blocks.LEAVES]) != had: return "it came back with %d of %d leaves" % [_count([Blocks.LEAVES]), had]
 	if not fire.burnt.is_empty(): return "it still waits for leaves that are there"
+	if _count([Blocks.BURNT_LOG]) != 0 or _count([Blocks.LOG]) != 6: return "%d blocks of its trunk stay black" % _count([Blocks.BURNT_LOG])
 	# no trunk, no tree
 	Game.rain = 1.0
 	fire.touch(Lightning.top(world, O.x, O.z))

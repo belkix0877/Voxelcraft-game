@@ -99,7 +99,7 @@ func _counts() -> bool:
 	return here and not (player != null and player.creative)
 
 static func _is_log(id: int) -> bool:
-	return Wildfire.burns(id) == "wood"
+	return Wildfire.burns(id) == "wood" and id != Blocks.BURNT_LOG      # (what lightning killed was not your doing)
 
 func _on_placed(d: Dictionary) -> void:
 	if not _counts(): return

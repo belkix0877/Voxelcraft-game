@@ -80,6 +80,7 @@ func tree(trunk: Vector3i) -> void:
 	var p := trunk
 	var log := world.get_block(p.x, p.y, p.z)
 	while world.get_block(p.x, p.y - 1, p.z) == log: p.y -= 1
+	if log == Blocks.BURNT_LOG: log = world.get_meta_at(p.x, p.y, p.z)
 	var sapling := Blocks.OAK_SAPLING
 	if log == Blocks.BIRCH_LOG: sapling = Blocks.BIRCH_SAPLING
 	elif log == Blocks.PINE_LOG: sapling = Blocks.PINE_SAPLING

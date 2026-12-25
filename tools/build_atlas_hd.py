@@ -26,6 +26,7 @@ COLS, CELL, GUT, ART = 16, 64, 16, 32       # atlas.png
 TUFTS = {9: 117, 35: 118, 40: 119, 96: 120}
 IVY = {121: 'full', 122: 'tip'}                   # what climbs old walls (world/overgrowth.gd), painted here from nothing
 BURNT = {123: 'top', 124: 'side'}                 # burnt ground (world/scars.gd), painted over the dirt
+BARK = {125: 'burnt_bark', 126: 'burnt_bark_top'}  # a burnt trunk (world/wildfire.gd), painted by paint_fire.py
 SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
 
 
@@ -216,6 +217,12 @@ def main():
         dirt = out[y:y + ART * 2, x:x + ART * 2]
         y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
         out[y:y + CELL * 2, x:x + CELL * 2] = burnt(kind, dirt, 88)
+    for cell, name in BARK.items():
+        assert not old[(cell // COLS) * CELL:(cell // COLS + 1) * CELL, (cell % COLS) * CELL:(cell % COLS + 1) * CELL, 3].any(), 'cell %d is taken' % cell
+        g = GUT * 2
+        t = np.asarray(Image.open(os.path.join(TEX, 'blocks_hd', '%s.png' % name)).convert('RGBA'))
+        y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
+        out[y:y + CELL * 2, x:x + CELL * 2] = np.pad(t, ((g, g), (g, g), (0, 0)), 'wrap')
     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))

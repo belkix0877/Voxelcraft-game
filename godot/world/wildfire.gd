@@ -36,7 +36,7 @@ var _loud := 0.0                         # 0..1
 ## how a block takes fire: "" not at all, "leaf", "wood" (burns, but a trunk is left standing), "plank" everything else
 static func burns(id: int) -> String:
 	if Items.is_leaves(id): return "leaf"
-	if id in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG]: return "wood"
+	if id in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG, Blocks.BURNT_LOG]: return "wood"
 	if id in [Blocks.PLANKS, 26, 29, 44, 45, 46, 47, 55, Blocks.LADDER, 65, 34]: return "plank"      # planks, wool, slabs, ladders, shelves, dead bushes
 	return ""
 
@@ -99,9 +99,18 @@ func touch(p: Vector3i) -> bool:
 	for q: Vector3i in leaves:
 		light(q, float(leaves[q]) * 0.9 + randf() * 1.2, true)
 	if how == "wood": light(p)
+	# the trunk goes black from the crown down, once it has been burning for a while
+	if not leaves.is_empty():
+		for q: Vector3i in _wood: _chars[q] = randf_range(3.0, 6.0)
+		var q := _trunk
+		while burns(world.get_block(q.x, q.y, q.z)) == "wood":
+			_chars[q] = maxf(_chars.get(q, 0.0), randf_range(4.0, 6.0) + (_trunk.y - q.y) * 0.7)
+			q.y -= 1
 	if scars != null and not leaves.is_empty() and burns(world.get_block(_trunk.x, _trunk.y, _trunk.z)) == "wood": scars.tree(_trunk)
 	return not fires.is_empty()
 
+var _wood: Array[Vector3i] = []          # and the wood in it
+var _chars := {}                         # Vector3i -> seconds until it is burnt black
 var _trunk := Vector3i.ZERO
 ## the leaves of the tree this block belongs to -> how many leaves away from it they are
 func _crown(p: Vector3i) -> Dictionary:
@@ -114,6 +123,7 @@ func _crown(p: Vector3i) -> Dictionary:
 					best = absi(dx) + absi(dz) - dy
 					trunk = p + Vector3i(dx, dy, dz)
 	_trunk = trunk
+	_wood.clear()
 	var out := {}
 	var edge: Array[Vector3i] = [p]
 	var seen := {p: 0}
@@ -121,7 +131,8 @@ func _crown(p: Vector3i) -> Dictionary:
 		var q: Vector3i = edge.pop_front()
 		var how := burns(world.get_block(q.x, q.y, q.z))
 		if how == "leaf": out[q] = seen[q]
-		elif how != "wood": continue
+		elif how == "wood": _wood.append(q)
+		else: continue
 		for d: Vector3i in DIRS:
 			var n := q + d
 			if not seen.has(n) and absi(n.x - trunk.x) <= CROWN_REACH and absi(n.z - trunk.z) <= CROWN_REACH:
@@ -164,7 +175,27 @@ func sprout(n: int) -> void:
 			if burns(world.get_block(p.x + d.x, p.y + d.y, p.z + d.z)) in ["leaf", "wood"]:
 				world.set_block(p.x, p.y, p.z, int(b[0]), int(b[1]))
 				burnt.erase(p)
+				_unchar(p)
 				break
+
+## a leaf is back: as the crown fills up its trunk gets fresh bark, from the top down, and all of it with the last leaf
+func _unchar(p: Vector3i) -> void:
+	var black: Array[Vector3i] = []
+	for dy in range(3, -16, -1):
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				var q := p + Vector3i(dx, dy, dz)
+				if world.get_block(q.x, q.y, q.z) == Blocks.BURNT_LOG: black.append(q)
+	if black.is_empty(): return
+	var left := 0
+	for o: Vector3i in burnt: left += int(absi(o.x - black[0].x) <= CROWN_REACH and absi(o.z - black[0].z) <= CROWN_REACH)
+	if left == 0:
+		for q in black: _fresh(q)
+	elif left <= black.size() * 2: _fresh(black[0])
+
+func _fresh(q: Vector3i) -> void:
+	var was := world.get_meta_at(q.x, q.y, q.z)
+	world.set_block(q.x, q.y, q.z, was if was in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG] else Blocks.LOG)
 
 ## rain reaches it: it is falling, and nothing solid stands above
 func rained_on(p: Vector3i) -> bool:
@@ -223,6 +254,14 @@ func update(dt: float) -> void:
 	_scorch(dt)
 
 func _burn() -> void:
+	for p: Vector3i in _chars.keys():
+		_chars[p] -= TICK
+		if _chars[p] > 0.0: continue
+		_chars.erase(p)
+		var id := world.get_block(p.x, p.y, p.z)
+		if burns(id) == "wood" and id != Blocks.BURNT_LOG:
+			world.set_block(p.x, p.y, p.z, Blocks.BURNT_LOG, id)
+			if fires.has(p): fires[p].id = Blocks.BURNT_LOG
 	for p: Vector3i in fires.keys():
 		var f: Dictionary = fires[p]
 		if f.t < 0.0: continue

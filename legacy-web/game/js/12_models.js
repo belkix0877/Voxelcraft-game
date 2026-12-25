@@ -2021,6 +2021,115 @@ FARM_MODELS.spider_v2 = [
   ...[0, 1, 2, 3].flatMap((i) => [-1, 1].flatMap((side) => spidLeg(i, side))),
 ];
 
+// ── the shambler, shaped (Dec 25, John): the same face and clothes as the quality pass, now on a body with weight to it.
+// Hunched shoulders and a head pushed forward, a jaw hanging a little open, sleeves torn off at the elbow so the thin
+// forearms and long hands show, a rag hanging from the belt, trousers torn at the shin over worn shoes. Same parts as
+// before (A, B, torso, head, armL, armR), so its walk and reach still fit.
+const ZOMB = (() => {
+  const w = (fn) => (f, at, px, py, W, H, n) => fn(f, n[0], n[1], n[2], px, py, W, H);
+  const skin = (f, px, py, n) => ZQ.skin(f, px, py, n[1]);
+  return {
+    head: w(P.zHead), body: w(P.zBody), leg: w(P.zLeg),
+    // the shoulders: tunic over the hunch, darker where the back bends
+    hunch: (f, at, px, py, W, H, n) => f === 2 && Math.abs(n[0] - 0.5) < 0.18 && n[2] > 0.55 ? skin(f, px, py, n) : k3(ZQ.cloth(f, px, py, n[1], 175), f === 5 ? 0.86 : 1),
+    jaw: (f, at, px, py, W, H, n) => {
+      if (f === 2) return k3([30, 22, 20], 1);                                         // the dark inside of the mouth
+      if (f === 4 && n[1] > 0.62) return ((px >> 1) % 3 === 2) ? ZQ.pal.T : ZQ.pal.t;   // lower teeth, a few missing
+      return k3(ZQ.skin(f, px, py, n[1]), 0.88);
+    },
+    sleeve: (f, at, px, py, W, H, n) => {
+      const edge = 0.78 + hash3(px >> 1, py, f, 191) * 0.18;                          // torn off short of the elbow
+      if (n[2] > edge) return f === 4 ? k3([48, 38, 26], 1) : (n[2] > edge + 0.04 ? k3([48, 38, 26], 1) : ZQ.cloth(f, px, py, n[1], 182));
+      return ZQ.cloth(f, px, py, n[1], 182);
+    },
+    forearm: (f, at, px, py, W, H, n) => {
+      if ((f === 0 || f === 1) && Math.abs(n[1] - 0.5 - Math.sin(n[2] * 8) * 0.15) < 0.07) return k3(ZQ.pal.g, 0.72);   // a dark vein
+      return f === 3 ? k3(ZQ.pal.g, 0.68) : skin(f, px, py, n);
+    },
+    hand: (f, at, px, py, W, H, n) => f === 4 ? P.zArm(4, n[0], n[1], n[2], px, py, W, H) : k3(skin(f, px, py, n), f === 3 ? 0.72 : 0.95),
+    rag: (f, at, px, py, W, H, n) => n[1] < 0.22 && hash3(px, 1, f, 193) < 0.5 ? HOLE : k3(ZQ.cloth(f, px, py, n[1], 194), 0.82),
+    shoe: (f, at, px, py, W, H, n) => {
+      if (f === 4 && n[0] > 0.55 && n[0] < 0.8 && n[1] < 0.6) return skin(f, px, py, n);   // a toe through the front
+      return k3([40, 34, 30], (f === 2 ? 1.05 : 0.88) + hash3(px, py, f, 195) * 0.16);
+    },
+  };
+})();
+const zombLeg = (x, tag, torn) => ({ pivot: [x, 0.75, 0], tag, boxes: [
+  [-0.115, -0.66, -0.11, 0.115, 0, 0.11, ZOMB.leg],
+  [-0.125, -0.75, -0.13, 0.125, -0.64, 0.16, ZOMB.shoe],
+  ...(torn ? [[-0.12, -0.5, 0.1, 0.02, -0.34, 0.12, ZOMB.rag]] : []),   // a flap of trouser torn loose at the shin
+] });
+const zombArm = (x, tag) => ({ pivot: [x, 1.375, 0], tag, boxes: [
+  [-0.125, -0.125, -0.07, 0.125, 0.125, 0.3, ZOMB.sleeve],
+  [-0.09, -0.095, 0.3, 0.09, 0.085, 0.6, ZOMB.forearm],
+  [-0.105, -0.12, 0.6, 0.105, 0.07, 0.76, ZOMB.hand],
+  [-0.11, -0.2, 0.18, 0.11, -0.12, 0.3, ZOMB.rag],                      // the torn sleeve hangs below
+] });
+FARM_MODELS.zombie_v2 = [
+  zombLeg(-0.125, 'A', true), zombLeg(0.125, 'B', false),
+  { pivot: [0, 0.75, 0], tag: 'torso', boxes: [
+    [-0.24, 0, -0.12, 0.24, 0.6, 0.12, ZOMB.body],
+    [-0.265, 0.5, -0.16, 0.265, 0.74, 0.11, ZOMB.hunch],              // shoulders rounded forward, the back bent
+    [-0.1, -0.16, 0.115, 0.05, 0.06, 0.135, ZOMB.rag],                 // a rag hanging from the belt
+  ] },
+  { pivot: [0, 1.48, 0.04], tag: 'head', boxes: [
+    [-0.23, 0, -0.17, 0.23, 0.46, 0.29, ZOMB.head],                   // pushed forward of the shoulders
+    [-0.16, -0.08, 0.04, 0.16, 0.02, 0.27, ZOMB.jaw],                  // the jaw, hanging a little open
+  ] },
+  zombArm(-0.375, 'armL'), zombArm(0.375, 'armR'),
+];
+
+// ── the map maker (Dec 25, John, for Alex's towns): a deep ink-blue coat with a darker hem, a leather strap across the
+// chest to the map case on the back (brass caps at both ends), a soft green cap, ink on the fingertips and a pencil
+// behind one ear. Built like the other five trades, after them so every older patch keeps its place on the skin.
+VILLAGER_LOOK.mapmaker = { robe: '#34456a', trim: '#232e48', apron: null, hat: '#3d5a3c', hair: '#5a3a24', skin: '#c99a76' };
+{
+  const V = villagerPainters('mapmaker');
+  const LEATHER = [112, 72, 40], BRASS = [196, 160, 78], INK = [34, 40, 70];
+  const leather = (px, py, f, k = 1) => k3(LEATHER, k * (0.86 + vn(px, py, 3, 901 + f) * 0.18));
+  Object.assign(P, {
+    v_mapmaker_head(f, nx, ny, nz, px, py, W, H) {
+      if (f === 1 && nz > 0.35 && nz < 0.75 && Math.abs(ny - 0.6 - (nz - 0.35) * 0.3) < 0.05) return nz < 0.42 ? [60, 52, 44] : [214, 182, 70];   // a pencil behind the ear
+      return V.head(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_robe(f, nx, ny, nz, px, py, W, H) {
+      if ((f === 4 && Math.abs(ny - (0.96 - nx * 0.62)) < 0.045) || (f === 5 && Math.abs(ny - (0.34 + nx * 0.62)) < 0.045)) return leather(px, py, f);   // the strap, across front and back
+      if (f === 4 && Math.abs(ny - (0.96 - nx * 0.62)) < 0.06) return k3(LEATHER, 0.6);
+      if (f === 4 && nx > 0.6 && nx < 0.74 && ny > 0.62 && ny < 0.74) return hash3(px, py, 4, 902) < 0.5 ? INK : k3(INK, 1.3);   // an ink blot on the coat
+      return V.robe(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_arm(f, nx, ny, nz, px, py, W, H) {
+      if (ny < 0.07 && f !== 2) return k3(INK, 0.9 + hash3(px, py, f, 903) * 0.3);              // ink on the fingertips
+      return V.arm(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_leg: V.leg,
+    v_mapmaker_hat(f, nx, ny, nz, px, py, W, H) {
+      if (f === 2 && Math.abs(nx - 0.5) < 0.08 && Math.abs(nz - 0.5) < 0.08) return k3([60, 84, 56], 0.8);   // the cap's button
+      return k3(rgbOf(VILLAGER_LOOK.mapmaker.hat), (f === 3 ? 0.7 : 0.9) + vn(px, py, 3, 904 + f) * 0.14);
+    },
+    v_mapmaker_case(f, nx, ny, nz, px, py, W, H) {
+      if (ny < 0.07 || ny > 0.93 || f === 2 || f === 3) return k3(BRASS, 0.88 + hash3(px, py, f, 905) * 0.2);   // brass caps
+      if (Math.abs(ny - 0.3) < 0.03 || Math.abs(ny - 0.7) < 0.03) return leather(px, py, f, 0.7);          // stitched bands
+      return leather(px, py, f);
+    },
+  });
+  MODELS.villager_mapmaker = [
+    { pivot: [0.1, 0.45, 0], tag: 'legL', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, 'v_mapmaker_leg']] },
+    { pivot: [-0.1, 0.45, 0], tag: 'legR', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, 'v_mapmaker_leg']] },
+    { pivot: [0, 0.4, 0], tag: 'torso', boxes: [
+      [-0.24, 0, -0.15, 0.24, 0.92, 0.15, 'v_mapmaker_robe'],
+      [-0.07, 0.22, -0.25, 0.07, 0.98, -0.15, 'v_mapmaker_case'],      // the map case, slung on the back
+    ] },
+    { pivot: [0, 1.32, 0], tag: 'head', boxes: [
+      [-0.21, 0, -0.21, 0.21, 0.42, 0.21, 'v_mapmaker_head'],
+      [-0.235, 0.36, -0.25, 0.235, 0.47, 0.22, 'v_mapmaker_hat'],     // a soft cap, worn a little back
+      [-0.17, 0.47, -0.2, 0.17, 0.52, 0.14, 'v_mapmaker_hat'],
+    ] },
+    { pivot: [0.32, 1.24, 0], tag: 'armL', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, 'v_mapmaker_arm']] },
+    { pivot: [-0.32, 1.24, 0], tag: 'armR', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, 'v_mapmaker_arm']] },
+  ];
+}
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)

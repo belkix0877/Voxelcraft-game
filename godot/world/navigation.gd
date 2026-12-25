@@ -16,7 +16,7 @@ const CHECK_SECONDS := 0.25
 
 var main: Node
 const NOT_ROOF := [Blocks.LOG, Blocks.LEAVES, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, Blocks.PINE_LOG, Blocks.PINE_LEAVES,
-	Blocks.BLOOM_LEAVES, Blocks.ICE]
+	Blocks.BLOOM_LEAVES, Blocks.ICE, Blocks.BURNT_LOG]
 const NEAR := 4                    # blocks around you that decide a new pin's shape
 
 var waypoints: Waypoints
