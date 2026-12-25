@@ -41,6 +41,7 @@ var nav: Navigation = null          # waypoints, the death point and the explore
 var trails: Trails = null             # paths worn into the grass
 var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
+var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
 var care: Care = null                 # how you have treated the land
 var scars: Scars = null               # burnt ground and what grows back on it
 var burrows: Burrows = null           # your Mossling's burrow trips
@@ -176,8 +177,10 @@ func _start_world(info: Dictionary) -> void:
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	seasons = Seasons.new(world, info)
 	weather = Weather.new()
 	add_child(weather)
+	weather.seasons = seasons
 	weather.setup(world, player, info.get("weather", {}))
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
@@ -378,6 +381,8 @@ func _close_world() -> void:
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
 	if care != null: care.stop()
+	if seasons != null: seasons.stop()
+	seasons = null
 	if towns != null: towns.stop()
 	if burrows != null: burrows.stop()
 	burrows = null
@@ -509,6 +514,8 @@ func _save_world_info() -> void:
 		info.weather = weather.to_dict()
 	if trails != null:
 		info.trails = WorldSave.pack(trails.to_list())
+	if seasons != null:
+		info.seasons = seasons.to_dict()
 	if care != null:
 		info.care = care.to_dict()
 	if towns != null:
@@ -548,7 +555,7 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
-	if Game.daylight > 0.5:
+	if Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85:      # (in a polar summer it never gets dark)
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
@@ -561,13 +568,14 @@ func _on_sleep(d: Dictionary) -> void:
 	await get_tree().create_timer(2.6).timeout
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
-	if weather != null: weather.storm.skip(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
+	if weather != null: weather.sleep(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
 	if time_of_day > 0.26:
 		day += 1
-	time_of_day = 0.26
+	seasons.move(day + 0.26, player.position, true)
+	time_of_day = clampf(seasons.sunrise() + 0.01, 0.2, 0.36)       # with the sun, late in winter
 	Game.time_of_day = time_of_day
 	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
-	Events.emit_event("toast", {"text": "Good morning! Day %d" % day})
+	Events.emit_event("toast", {"text": "Good morning! Day %d. %s." % [day, seasons.date()]})
 	_sleeping = false
 
 func _on_play_world(d: Dictionary) -> void:
@@ -694,6 +702,10 @@ func _process(dt: float) -> void:
 		Perf.add("far", t)
 	if meadow != null and player != null:
 		meadow.update(player.eye_position(), player, mobs.mobs if mobs != null else [])
+	if seasons != null and player != null:
+		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
+		seasons.tell(player.eye_position())
+		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.fire.today = float(day) + time_of_day
@@ -744,15 +756,20 @@ func _update_sky(dt := 0.0) -> void:
 	if sun == null:
 		return
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
+	var natural := NaturalLight.on()
+	# over a world you play they go as over a real one (world/seasons.gd); the menu's valley has an evening of its own
+	var to_sun := Vector3(cos(ang), sin(ang), NaturalLight.tilt()).normalized()
+	var to_moon := -to_sun
 	var h := sin(ang)
+	if seasons != null:
+		to_sun = seasons.sun_dir(time_of_day)
+		to_moon = seasons.moon_dir(time_of_day)
+		h = to_sun.y
 	var day_k := smoothstep(-0.08, 0.25, h)
 	Game.daylight = day_k
 	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
-	var natural := NaturalLight.on()
-	var tilt := NaturalLight.tilt()
-	var dir := Vector3(cos(ang), sin(ang), tilt).normalized()
-	if h < 0.0: dir = -dir
+	var dir := to_sun if h >= 0.0 else to_moon
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
@@ -761,14 +778,14 @@ func _update_sky(dt := 0.0) -> void:
 	var rain := weather.overcast() if weather != null else falls
 	var bolt := weather.flash if weather != null else 0.0
 	# the moon lights the night more when it's full (as in the web version)
-	# (a night belongs to the evening it began, so the phase never changes at midnight)
-	var phase := VoxelSky.phase_for_day(day if time_of_day >= 0.5 else day - 1)
-	var moon_k := 0.45 + 0.55 * absf(phase)
+	var moon_k := 1.0
+	if seasons != null: moon_k = (0.25 + 0.75 * seasons.moon_lit()) * smoothstep(0.0, 0.2, to_moon.y)
 	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * moon_k * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
 	var e := env.environment
 	var mat := e.sky.sky_material as VoxelSky
 	# the sun, the moon (opposite it) and the stars, which turn with the night and hide behind rain
-	mat.sun_dir = Vector3(cos(ang), sin(ang), tilt).normalized()
+	mat.sun_dir = to_sun
+	mat.moon_dir = to_moon
 	mat.sun_alpha = 1.0 - rain * 0.8
 	# golden low down, pale yellow-white when high (like the sunlight itself)
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
@@ -778,9 +795,9 @@ func _update_sky(dt := 0.0) -> void:
 	var red := weather.storm.red_dusk(h, time_of_day > 0.5) if fair else 0.0
 	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
 	if fair: weather.told(red, mat.moon_ring, dt)
-	mat.moon_phase = phase
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
+	mat.star_axis = -seasons.star_pole() if seasons != null else Vector3(0, 0, 1)
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
 	# overcast in rain: the sky greys over; lightning lights it up for a moment

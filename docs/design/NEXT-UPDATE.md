@@ -94,7 +94,7 @@ Villages grow in four tiers. Growth comes from things you do for the village, so
 |---|---|---|
 | Hamlet | Any village you've traded with | Trades (built), rumours (built) |
 | Village | 6 villagers with beds, a bell, the Knight beaten | A builder takes blueprints; Thornback rumour |
-| Town | 12 villagers, a wall or fence round the centre, a map maker's house | Map maker: charts the Drowned Hollow and other places on your map (built: TOWNS.md) |
+| Town | 12 villagers, a wall or fence round the centre, a map maker's house | Map maker: charts the Drowned Hollow and other places on your map |
 | Kingdom (optional) | Three Towns joined by roads, a banner | A ledger screen to assign jobs and trade between towns; cosmetic rewards; never needed for the bosses |
 
 Villagers move in when there is a free bed in a house and the village feels cared for (see section 4). The

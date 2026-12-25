@@ -22,6 +22,7 @@ vec3 light_curve(vec3 l) {
 	return opengl_srgb ? pow(max(l, vec3(0.0)), vec3(1.0 / 2.2)) : l;
 }
 #include "res://world/natural_light.gdshaderinc"
+#include "res://world/seasons.gdshaderinc"
 
 // how you have treated the land (world/care.gd): one dot a region of 64 blocks, 0.5 as it always was
 uniform sampler2D care_map : filter_linear, repeat_enable;
@@ -37,6 +38,29 @@ vec3 cared(vec3 c, float alpha, vec2 at) {
 	return mix(thin, straw, smoothstep(0.45, 1.0, -m));
 }
 
+// the seasons as the near land has them (terrain_common.gdshaderinc), in broad strokes. up: whether the face looks up
+varying vec2 clim;
+vec3 in_season(vec3 c, float alpha, vec3 at, float up) {
+	if (season.w < 0.5) return c;
+	vec4 l = leaves_now(clim.y);
+	float lum = dot(c, LUMA);
+	if (alpha > 0.5 && alpha < 0.70) {         // a wood
+		vec2 m = textureLod(cloud_shadows, at.xz / 27.0, 1.0).rg;
+		float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
+		vec3 gold = mix(vec3(2.7, 1.55, 0.2), vec3(2.2, 0.40, 0.12), clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0));
+		c = mix(c, lum * gold, smoothstep(own * 0.45, own * 0.45 + 0.5, l.x));
+		c = mix(c, vec3(0.115, 0.088, 0.062), l.y * 0.8);       // bare boughs
+		c *= mix(vec3(1.0), vec3(1.10, 1.14, 0.72), l.z);
+	} else if (alpha > 0.5 && alpha < 0.8) {
+		c = mix(c * mix(vec3(1.0), vec3(1.06, 1.10, 0.80), l.z), lum * vec3(1.7, 1.22, 0.55), l.w * 0.75);
+	}
+	if (clim.x < -0.10) return c;
+	float ragged = textureLod(cloud_shadows, at.xz / 23.0, 1.0).r - 0.5;
+	float snow = smoothstep(0.0, 0.10, clim.x + ragged * 0.22);
+	if (alpha < 0.5) return mix(c, vec3(0.42, 0.56, 0.68), snow);
+	return mix(c, vec3(0.80, 0.85, 0.92), snow * (alpha < 0.70 ? 0.55 : 1.0) * mix(0.35, 1.0, up));
+}
+
 varying vec3 world_pos;
 varying vec3 light_term;
 varying vec3 world_normal;
@@ -44,6 +68,7 @@ varying vec3 world_normal;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = NORMAL;
+	clim = climate(world_pos);
 	// tiles are never rotated: NORMAL is a world direction
 	vec3 sky = opengl_srgb ? pow(sky_ambient, vec3(2.2)) : sky_ambient;
 	light_term = clamp(dot(NORMAL, sun_dir), 0.0, 1.0) * past_clouds(world_pos.xz) * sun_color
@@ -60,13 +85,14 @@ void fragment() {
 		discard;
 	}
 	vec3 base = cared(COLOR.rgb, COLOR.a, world_pos.xz - world_normal.xz * 0.05);   // linear (far_terrain.gd converts the colours)
+	base = in_season(base, COLOR.a, world_pos, max(world_normal.y, 0.0));
 	if (opengl_srgb) {
 		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
 	}
 	vec3 col = seen(base, 1.0, 0.0) * light_curve(look.x > 0.5 ? light_term * patches(world_pos) : light_term);
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
-	if (COLOR.a < 0.5) {
+	if (COLOR.a < 0.5 && clim.x < 0.06) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		if (look.x > 0.5) {
 			// the natural water's deep colour (water_common.gdshaderinc)

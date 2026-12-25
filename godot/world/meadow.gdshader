@@ -22,10 +22,12 @@ void vertex() {
 	float own = fract(UV.x * 7.31 + INSTANCE_CUSTOM.z * 13.7);
 	vec2 tuft = textureLod(cloud_shadows, root.xz / 47.0, 0.0).rg - 0.5;
 	float gust = gust_at(root.xz, tuft) * wave_strength;
+	clim = climate(root);
 	float far = distance(root, CAMERA_POSITION_WORLD);
 	// some go early and some late, so there's no line where the meadow ends
 	float tall = 1.0 - smoothstep(reach * (0.45 + 0.35 * own), reach * (0.65 + 0.35 * own), far);
 	tall *= (0.62 + 0.55 * own) * (1.0 + 0.9 * tuft.y);
+	tall *= 1.0 - 0.96 * snow_lies(root, INSTANCE_CUSTOM.x);      // (snow lies over them)
 	// the wind leans them over, most at the tip, and they tremble in it
 	float hard = breeze.z;
 	vec2 lean = vec2(0.85, 0.53) * (gust * (0.30 + 0.25 * hard) + 0.05 * hard);
@@ -60,6 +62,7 @@ void vertex() {
 	float warm = fract(own * 5.7) * 0.6 + smoothstep(-0.2, 0.2, tuft.x) * 0.4;
 	t *= mix(vec3(0.84, 0.97, 1.02), vec3(1.16, 1.03, 0.80), warm);
 	t *= mix(vec3(1.0), vec3(1.45, 1.12, 0.70), smoothstep(0.86, 1.0, own) * tip);
+	ground = plant_year(ground, t);
 	blade = surface(ground, t);
 }
 

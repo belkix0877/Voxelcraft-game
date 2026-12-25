@@ -205,12 +205,8 @@ func test_write_text_atomic() -> String:
 	if tmp_left: return ".tmp left behind"
 	return ""
 
-## 5f: the night sky: the moon's 8-day cycle, and the sky material passing its values to the shader
-func test_sky_moon_phases_and_material() -> String:
-	var want := {1: 1.0, 3: 0.5, 5: 0.0, 7: -0.5, 9: 1.0, 0: -0.75}
-	for d in want:
-		if absf(VoxelSky.phase_for_day(int(d)) - float(want[d])) > 0.001:
-			return "day %d phase %.2f, want %.2f" % [d, VoxelSky.phase_for_day(int(d)), want[d]]
+## 5f: the sky material passes its values to the shader (the moon's month: test_seasons.gd)
+func test_sky_material() -> String:
 	var m := VoxelSky.new()
 	if m.shader == null: return "no shader"
 	m.star_alpha = 0.7

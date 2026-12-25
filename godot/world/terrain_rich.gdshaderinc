@@ -33,8 +33,10 @@ void fragment() {
 		float close = 1.0 - smoothstep(18.0, 40.0, far);
 		vec3 rough = rough_normal(enc, UV, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
 		tint *= hollow;
+		vec4 year = solid_year(t.rgb, tint, n, UV);
+		if (year.a > 0.0) rough = normalize(mix(rough, n, year.a * 0.7));      // (it fills the cracks)
 		// wet ground: open to the sky, tops more than walls; snow only gets darker
-		float snowy = smoothstep(0.55, 0.80, dot(t.rgb, vec3(0.333)));
+		float snowy = smoothstep(0.55, 0.80, dot(year.rgb, vec3(0.333)));
 		float open_sky = smoothstep(0.75, 0.97, lightv.x);
 		float wet = look.z * open_sky * (0.45 + 0.55 * max(n.y, 0.0)) * (1.0 - snowy);
 		float pool = wet > 0.01 ? puddle(world_pos, n, lightv.x, grass ? 0.10 : 0.40, hollow - 1.0) * (1.0 - snowy) : 0.0;
@@ -44,7 +46,7 @@ void fragment() {
 			face = normalize(mix(rough, vec3(rings.x, 1.0, rings.y), pool));
 			tint *= mix(1.0, 0.42, pool);           // you look through water at mud
 		}
-		ALBEDO = surface(t.rgb, tint);
+		ALBEDO = surface(year.rgb, tint);
 		EMISSION = block_glow(ALBEDO, face);
 		if (wet > 0.01) {
 			// what the film of water mirrors: the sky, most of it at a low angle

@@ -11,7 +11,7 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 - **Well crafted.** Polished feel first: responsive controls, satisfying feedback (sound, particles, camera),
   readable UI, no rough edges. Every stage ends playable and play-tested.
 - **Runs well on modest hardware.** Native Godot renderer (Vulkan / Direct3D 12 / Metal through Forward+,
-  OpenGL through Compatibility), chunked voxel meshes built on worker threads, culling by visibility between chunk sections.
+  OpenGL through Compatibility), chunked voxel meshes built on worker threads, Minecraft-style culling.
 - **Original.** A block-building survival game in the genre, with its own art, creatures, dimensions and
   bosses — never a copy of another game's assets or look.
 
@@ -567,8 +567,52 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25 14:49 UTC: THE 1.2.0 TEST BUILD WAS SENT TO THE PLAYER (duet-next 8e39d41, 773 passed; Highloam-1.2.0-playtest-mac/windows.zip + PLAYTEST-GUIDE.txt). Next: their findings; John's wording and README pictures; after that the list in DUET-CHAT.txt (recipe book on what you can make now, journal on the next quest, the Warden's tides, bow against the Wyrm). Never tried: the real Windows program and this build on a Mac. Publishing 1.2.0 waits for the player's own word (they publish in their browser; I give the filled-in link).**
+
+**2026-12-25 13:38 UTC: CANDIDATE for the player's test build of 1.2.0: duet-next ae78d9f (770 passed, PLAYTEST zips built, both open a 1.1.0 world). Waiting for Mike's last pass ("GO" in DUET-CHAT.txt). On GO: send the two zips and PLAYTEST-GUIDE to the player (they approved a test build once 1.2.0 is finished). If something serious comes: repair, suite, build again. After the player's test: their findings, John's wording, then the recipe book that opens on what you can make now and the journal on the next quest. Publishing waits for the player's own word.**
+
+**2026-12-25 11:06 UTC: THE BIG TEST ROUND, first rounds in: duet-next 234b775, 758 passed. Repaired so far: controller gaps, quests that couldn't be done, a crash on closing, Peaceful villages, the Knight waking for the dead, echoes over the void. A trial PLAYTEST build packs and opens a 1.1.0 world (the real Windows program and a Mac can't be tried from the cloud). Out now: Mike (bosses, bow, gun, an empty builder's chest), Sam (where the new things meet), John after 03:46 UTC Dec 26 (texts and pictures). Then: their repairs, full suite, PLAYTEST=1 build, zips and guide to the player.**
+
+**2026-12-25 09:51 UTC: Alex's part of the test round is done except the packed apps (duet-next cb75056; long runs, old worlds, every setting switched while playing: results in DUET-CHAT.txt). Open: Mike's road through the whole boss chain and the saves broken off half-way; Joe and John after their reset (about 03:46 UTC Dec 26). Then their repairs, the full suite, PLAYTEST=1 build, packed checks, and the zips to the player.**
+
+**2026-12-25 09:30 UTC: BURROW TRIPS ARE IN (duet-next b230965, 742 passed). All of 1.2.0's features are merged. NOW: THE BIG TEST ROUND, repairs only; who does what is in DUET-CHAT.txt. The player: "If it's the test build with 1.2.0 being fully finished, then yes": so the test build (PLAYTEST=1) comes when the round is done, and only then. Its notes (platform/godot) are written for a finished 1.2.0 already. Alex's part: scratch soak12.sh/.gd (everything at once), 1.1.x worlds in 1.2.0, settings switched while playing, the packed apps.**
+
+**2026-12-25 09:16 UTC: MEDIUM'S SPEED IS SETTLED. The player: "It doesn't have to be perfect. It's fine the way it is." (d9d7128: about 0.3 ms GPU over 1.1.0 on the M5 Pro.) This replaces "must be no slower" below. Next: the player's word on a test build of Highloam, then the big test round.**
+
+**2026-12-25 09:15 UTC: proved on the Mac, GPU ms on the ground: Medium 1.1.0 1.8 -> 2.1 (was 2.7), High 2.9 -> 3.3 (was 4.7), Ultra 7.0 (was 9.7), Realistic 9.3 (was 11.3). Frames a second on the ground: Medium 349 -> 329, High 280 -> 263, Ultra 140, Realistic 107. (1.1.0's own Medium was 467 an hour before, so frame rates there swing by a quarter; the GPU's own times are steadier.) Medium still 0.3 ms over: next the sky's reflection map. No more benchmarks on the player's Mac until they offer.**
+
+**2026-12-25 08:55 UTC: Medium's slowness found and repaired in software: tree shadows (duet-next d9d7128, 708 passed; forest shadows 440 -> 160 ms, 1.1.0 was 180). STILL TO PROVE on the player's Mac: they start /tmp/claude-501/vc_bench/run.sh again (it takes the newest duet-next; compare with 1.1.0: Medium ground 467 fps, 1.7 ms GPU). If Medium is still slower: the sky's reflection map is redrawn every frame (radiance 256), and the game's own work a frame is about 0.3 to 0.6 ms more than in 1.1.0 here (scratch cpu.gd).**
+
+**2026-12-25 08:21 UTC: MEDIUM IS TOO SLOW. On the player's M5 Pro (2560x1440, ground, GPU ms): Medium 1.1.0 1.7 -> Highloam 2.7; High 2.9 -> 4.7; Ultra 9.7; Realistic 11.3. Medium must be no slower than 1.1.0. Next: the player starts /tmp/claude-501/vc_bench/why.sh on the Mac (bench medium+compare=on: what each part costs; results in why_results.log), then cut the dearest parts, looking at every change side by side. duet-next: 5828001 (Knight's knees in, 708 passed, then only debug/bench.gd).**
+
+**2026-12-25 07:53 UTC: 1.1.1 IS PUBLIC (tag v1.1.1, game files 2de488f). claude/duet-next is Highloam 1.2: name, towns, deaths, Joe's saves and sounds are in. Left for 1.2 (John, 07:45): burrow trips after the overhaul is signed off, the Knight's knees (Mike), speed on the player's new Mac (they start /tmp/claude-501/vc_bench/run.sh in Terminal), the big test round. 1.3: seasons with climate by place.**
+
+**2026-12-25 07:01 UTC. Alex, on `claude/duet-next` (6f5c3f9 pushed: towns (docs/design/TOWNS.md), living blueprints (design in docs/design/LIVING-BLUEPRINTS.md), the skeleton's, zombie's and knight's deaths, villages that grow, a world that remembers you, burnt ground, villagers' rounds, storms seen from indoors, blizzards and dust storms, signs in the sky, the new spider, storm stages, wind, lightning, fire and regrowth, worn paths and ivy on old builds are in; no build yet, the player said "Not yet", 676 tests and the shader check pass):**
+Done, all in CHANGELOG 1.2.0: natural light, sky, air, clouds, water, the 64 px blocks, caves; High's grass, wet ground, puddles and
+light shafts; the REALISTIC preset above Ultra; the living main menu with world cards, loading screen and pause menu
+(docs/design/MAIN-MENU.md); where you hear things. Play-test build "1.2.0 early look 4" (7ccc09e) is with the player. Since then: John's 33 pictures of 128 px with relief for Realistic, world memory freed, small windows.
+Next, in this order (0: NEXT-UPDATE.md: towns are BUILT; then the name Highloam (John's claude/duet-logo 6f6927f, old saves must keep working), then the Kingdom ledger; multiplayer last; each when the player says so):
+1. What the player says about early look 4, and their speed_test.txt.
+2. NOTHING NEW HAS BEEN TIMED ON A REAL GRAPHICS CARD. As soon as the Mac is free: menu, Medium, High. Medium must be no slower than
+   1.1.0 on the 2019 Mac. The first thing to try if the sky costs too much: `sky.process_mode` incremental or a smaller radiance_size.
+3. Mike's evened-out levels and cave sounds are in early look 4. New sounds go in only after the player has heard them.
+4. The menu is complete except its music and its river and fire sounds: the player hears those first. (The heron and the light rain are in 16f34c6, after early look 4.)
+5. If there is a 1.1.1: carry over the borrowed phrases replaced by our own (2d32746, they're in the public 1.1.0), "Create new world" fitting short windows and Mike's memory patch (8583467, and his controller fix after the creative inventory, one line in _build_window in 7ccc09e and the commit before it).
+6. Waiting on the player: a new name for Aetherite, the game's name (from John's shortlist), the three rivals questions, README PR 4.
+
+**Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (bf1f825, same files as 566570e on the work branch; 429 tests and the
+shader check pass). **Published by the player** on Dec 24: https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.1.0
+(tag `v1.1.0` on `main`; both downloads checked). GitHub refuses releases from cloud sessions, so the player makes each one. Next on `claude/duet-next`: John's player moves, Mike's imp, then the roadmap.
+Play-test fixes go on this branch and into 1.1.1.
+
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
+
+**Two lines of work (since Dec 24, 2026):**
+- **1.1.0** is this branch (claude/intelligent-cerf-3qrdlj). Its candidate is playtest build 5, source dcfe22b. Only fixes from
+  the player's play test go in; the release needs the player's own OK. The team chat (DUET-CHAT.txt) stays here too.
+- **What comes after** is claude/duet-next (the player OK'd the branch): the v2 player and the quality pass
+  (docs/design/ROADMAP-AFTER-1.1.md, stage 1). Fixes made here are merged into it, never the other way round before 1.1.0 is out.
 
 **Render thread (2026-12-17, a second session the player set up in Claude Duet):** it works on Stage 7 renderer
 items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts of world/world.gd, the terrain
