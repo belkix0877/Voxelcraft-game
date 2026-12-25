@@ -2079,6 +2079,57 @@ FARM_MODELS.zombie_v2 = [
   zombArm(-0.375, 'armL'), zombArm(0.375, 'armR'),
 ];
 
+// ── the map maker (Dec 25, John, for Alex's towns): a deep ink-blue coat with a darker hem, a leather strap across the
+// chest to the map case on the back (brass caps at both ends), a soft green cap, ink on the fingertips and a pencil
+// behind one ear. Built like the other five trades, after them so every older patch keeps its place on the skin.
+VILLAGER_LOOK.mapmaker = { robe: '#34456a', trim: '#232e48', apron: null, hat: '#3d5a3c', hair: '#5a3a24', skin: '#c99a76' };
+{
+  const V = villagerPainters('mapmaker');
+  const LEATHER = [112, 72, 40], BRASS = [196, 160, 78], INK = [34, 40, 70];
+  const leather = (px, py, f, k = 1) => k3(LEATHER, k * (0.86 + vn(px, py, 3, 901 + f) * 0.18));
+  Object.assign(P, {
+    v_mapmaker_head(f, nx, ny, nz, px, py, W, H) {
+      if (f === 1 && nz > 0.35 && nz < 0.75 && Math.abs(ny - 0.6 - (nz - 0.35) * 0.3) < 0.05) return nz < 0.42 ? [60, 52, 44] : [214, 182, 70];   // a pencil behind the ear
+      return V.head(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_robe(f, nx, ny, nz, px, py, W, H) {
+      if ((f === 4 && Math.abs(ny - (0.96 - nx * 0.62)) < 0.045) || (f === 5 && Math.abs(ny - (0.34 + nx * 0.62)) < 0.045)) return leather(px, py, f);   // the strap, across front and back
+      if (f === 4 && Math.abs(ny - (0.96 - nx * 0.62)) < 0.06) return k3(LEATHER, 0.6);
+      if (f === 4 && nx > 0.6 && nx < 0.74 && ny > 0.62 && ny < 0.74) return hash3(px, py, 4, 902) < 0.5 ? INK : k3(INK, 1.3);   // an ink blot on the coat
+      return V.robe(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_arm(f, nx, ny, nz, px, py, W, H) {
+      if (ny < 0.07 && f !== 2) return k3(INK, 0.9 + hash3(px, py, f, 903) * 0.3);              // ink on the fingertips
+      return V.arm(f, nx, ny, nz, px, py, W, H);
+    },
+    v_mapmaker_leg: V.leg,
+    v_mapmaker_hat(f, nx, ny, nz, px, py, W, H) {
+      if (f === 2 && Math.abs(nx - 0.5) < 0.08 && Math.abs(nz - 0.5) < 0.08) return k3([60, 84, 56], 0.8);   // the cap's button
+      return k3(rgbOf(VILLAGER_LOOK.mapmaker.hat), (f === 3 ? 0.7 : 0.9) + vn(px, py, 3, 904 + f) * 0.14);
+    },
+    v_mapmaker_case(f, nx, ny, nz, px, py, W, H) {
+      if (ny < 0.07 || ny > 0.93 || f === 2 || f === 3) return k3(BRASS, 0.88 + hash3(px, py, f, 905) * 0.2);   // brass caps
+      if (Math.abs(ny - 0.3) < 0.03 || Math.abs(ny - 0.7) < 0.03) return leather(px, py, f, 0.7);          // stitched bands
+      return leather(px, py, f);
+    },
+  });
+  MODELS.villager_mapmaker = [
+    { pivot: [0.1, 0.45, 0], tag: 'legL', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, 'v_mapmaker_leg']] },
+    { pivot: [-0.1, 0.45, 0], tag: 'legR', boxes: [[-0.09, -0.45, -0.09, 0.09, 0, 0.09, 'v_mapmaker_leg']] },
+    { pivot: [0, 0.4, 0], tag: 'torso', boxes: [
+      [-0.24, 0, -0.15, 0.24, 0.92, 0.15, 'v_mapmaker_robe'],
+      [-0.07, 0.22, -0.25, 0.07, 0.98, -0.15, 'v_mapmaker_case'],      // the map case, slung on the back
+    ] },
+    { pivot: [0, 1.32, 0], tag: 'head', boxes: [
+      [-0.21, 0, -0.21, 0.21, 0.42, 0.21, 'v_mapmaker_head'],
+      [-0.235, 0.36, -0.25, 0.235, 0.47, 0.22, 'v_mapmaker_hat'],     // a soft cap, worn a little back
+      [-0.17, 0.47, -0.2, 0.17, 0.52, 0.14, 'v_mapmaker_hat'],
+    ] },
+    { pivot: [0.32, 1.24, 0], tag: 'armL', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, 'v_mapmaker_arm']] },
+    { pivot: [-0.32, 1.24, 0], tag: 'armR', boxes: [[-0.08, -0.62, -0.08, 0.08, 0.04, 0.08, 'v_mapmaker_arm']] },
+  ];
+}
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
