@@ -162,7 +162,8 @@ sensitivity, response curve, deadzone, aim assist and vibration, and rebind ever
 - **Windows:** `%APPDATA%\Voxelcraft`
 - **macOS:** `~/Library/Application Support/Voxelcraft` (in Finder: Go → Go to Folder…, then paste the path)
 
-Worlds are in `worlds/`, screenshots (F2) in `screenshots/`, and your settings in `settings.cfg`. To back up
+Worlds are in `worlds/`, screenshots (F2) in `screenshots/`, and your settings in `settings.cfg`. The two
+`space_kept_for_saves` files (16 MB each) hold room on your disk for saves; the game makes and removes them itself. To back up
 a world, copy its folder.
 
 ## If something goes wrong

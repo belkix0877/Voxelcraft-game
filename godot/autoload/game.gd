@@ -74,6 +74,7 @@ func list_worlds() -> Array:
 	return out
 
 func _read_info(id: String) -> Dictionary:
+	WorldSave.settle("%s/%s" % [WORLDS_DIR, id])      # (a save that was whole when the game stopped takes its place first)
 	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, id], FileAccess.READ)
 	if f == null:
 		return {}
