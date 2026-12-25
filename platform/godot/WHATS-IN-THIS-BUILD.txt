@@ -21,6 +21,8 @@ NEW IN 1.3.0: THE YEAR (not published yet)
 - Snow crunches underfoot and makes the land quiet. Breath shows in the cold, but not beside a fire. Leaves drift down in
   their tree's own colour. On ice you glide a little (crouch to keep your grip). In long winter nights monsters are spread
   thinner, so a winter's day is no more dangerous than one in spring.
+- The snow remembers the night. Everybody leaves their own footprints until it snows again. In the morning you can read
+  what went round your house while you slept, and follow a herd that drifted off.
 - The Turning Year: six new quests in the journal (J). The date is in the journal, on the map, in the pause menu and on
   your worlds' cards.
 - The Mire Warden's tides come one at a time, and his lunge can be dodged now. An arrow into the Void Wyrm's open mouth
