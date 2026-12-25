@@ -1,8 +1,30 @@
-Highloam 1.2.0, test build
+Highloam 1.3.0, test build
 ==========================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.3.0: THE YEAR (not published yet)
+-----------------------------------------
+- Four seasons. Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. Oaks and birches turn gold and
+  red, tree by tree, and drop their leaves. Snow settles on the ground, on roofs and in the pines. Lakes freeze from the
+  shore inward until you can walk over them, and thaw again. (A light keeps water open, and so does a swimmer.)
+- A climate that depends on where you are. In worlds made with 1.3 it's cold towards the poles and hot towards the
+  equator, 3.5 km south of where you begin. Beyond it the seasons are the other way round. The map has a strip that
+  shows how warm it is where, and lines for the equator and the polar circles; the compass says how far.
+- A real sun and moon. Long summer days and short winter ones; near a pole the sun may not set at all, or not rise. The
+  moon goes round once a month, is lit by the sun, and can be seen by day.
+- Fields follow the year. Nothing grows in the open while it freezes, and nothing dies. Under a roof with light it grows
+  on: a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
+- Lambs, calves and piglets in spring; thick wool in winter. Villagers go home when it snows hard, and have something to
+  say about the season. Mosslings doze in the cold.
+- The Turning Year: six new quests in the journal (J). The date is in the journal, on the map, in the pause menu and on
+  your worlds' cards.
+- The Mire Warden's tides come one at a time, and his lunge can be dodged now. An arrow into the Void Wyrm's open mouth
+  as it dives brings it down.
+- The recipe book opens on what you can make now, and the journal on your next quest. A newcomer is told about food when
+  it matters.
+- Worlds you already have get the seasons too. Their land stays as it is, so there's no equator and no pole in them.
 
 NEW IN 1.2.0 (not published yet: 1.1.1 is the released game)
 ------------------------------------------------------------
