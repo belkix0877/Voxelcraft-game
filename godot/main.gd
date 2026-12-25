@@ -804,7 +804,8 @@ func _update_sky(dt := 0.0) -> void:
 	mat.moon_alpha = 1.0 - rain * 0.8
 	mat.rainbow = weather.storm.rainbow(h) if weather != null and weather.overworld and natural and not weather.snowing() else 0.0
 	var fair := weather != null and weather.overworld and natural
-	var red := weather.storm.red_dusk(h, time_of_day > 0.5) if fair else 0.0
+	# (an evening's sign: near a pole the winter sun hangs that low from noon on)
+	var red := weather.storm.red_dusk(h, time_of_day > 0.5) * smoothstep(0.57, 0.64, time_of_day) if fair else 0.0
 	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
 	if fair: weather.told(red, mat.moon_ring, dt)
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
