@@ -30,6 +30,8 @@ var _light := OmniLight3D.new()
 var _smoke: CPUParticles3D
 var _clock := 0.0
 var _hurt := 0.0
+var _roar := AudioStreamPlayer3D.new()    # you hear it burn, and from which side
+var _loud := 0.0                         # 0..1
 
 ## how a block takes fire: "" not at all, "leaf", "wood" (burns, but a trunk is left standing), "plank" everything else
 static func burns(id: int) -> String:
@@ -65,6 +67,14 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	add_child(_light)
 	_smoke = _make_smoke()
 	add_child(_smoke)
+	var st: AudioStreamOggVorbis = preload("res://assets/sounds/amb_fire.ogg")
+	st.loop = true
+	_roar.stream = st
+	_roar.bus = "SFX"
+	_roar.unit_size = 14.0                # (over a storm: clear beside the tree, faint from forty blocks)
+	_roar.max_distance = 72.0
+	_roar.panning_strength = 0.8
+	add_child(_roar)
 	visible = false
 
 ## sets a block alight. after: seconds until it catches. False when it can't burn or already does
@@ -160,12 +170,42 @@ func sprout(n: int) -> void:
 func rained_on(p: Vector3i) -> bool:
 	return Game.rain > 0.2 and not Cover.over(world, p.x, p.y, p.z)
 
+## how loud so many burning blocks are: one is a crackle, a whole crown a roar
+static func roar(n: int) -> float:
+	return clampf(sqrt(n / 40.0), 0.0, 1.0)
+
+## near: [distance², block] of all that burns. It's heard from the middle of the fire nearest you, not from between two
+func _sound(near: Array, dt: float) -> void:
+	var at := Vector3.ZERO
+	var n := 0
+	if not near.is_empty():
+		var first: Array = near[0]
+		for e: Array in near:
+			if e[0] < first[0]: first = e
+		for e: Array in near:
+			if Vector3(e[1]).distance_squared_to(Vector3(first[1])) < 100.0:
+				at += Vector3(e[1]) + Vector3.ONE * 0.5
+				n += 1
+		at /= n
+	var want := roar(n)
+	_loud = move_toward(_loud, want, dt * (1.6 if want > _loud else 0.6))
+	if _loud <= 0.002:
+		if _roar.playing: _roar.stop()
+		return
+	_roar.volume_db = linear_to_db(_loud)
+	if not _roar.playing:
+		_roar.position = at
+		if _roar.is_inside_tree(): _roar.play(randf() * _roar.stream.get_length())
+	elif n > 0:
+		_roar.position = _roar.position.lerp(at, minf(1.0, dt * 3.0)) if _roar.position.distance_to(at) < 12.0 else at
+
 func update(dt: float) -> void:
 	_looks -= dt
 	if _looks <= 0.0 and not burnt.is_empty():
 		_looks = 0.5
 		sprout(20)
 	if fires.is_empty():
+		_sound([], dt)
 		if visible and _smoke.emitting:
 			_smoke.emitting = false
 			_light.visible = false
@@ -179,7 +219,7 @@ func update(dt: float) -> void:
 	if _tick <= 0.0:
 		_tick = TICK
 		_burn()
-	_draw()
+	_sound(_draw(), dt)
 	_scorch(dt)
 
 func _burn() -> void:
@@ -203,7 +243,8 @@ func _burn() -> void:
 				world.set_block(p.x, p.y, p.z, Blocks.AIR)
 				if scars != null: scars.embers(p, 0.14 if Game.rain > 0.2 else 0.4)
 
-func _draw() -> void:
+## (gives back all that burns, for the sound)
+func _draw() -> Array:
 	var eye := player.eye_position() if player != null else Vector3.ZERO
 	var near := []
 	for p: Vector3i in fires:
@@ -238,6 +279,7 @@ func _draw() -> void:
 		_light.position = _light.position.lerp(mid, 0.1) if _light.position.distance_to(mid) < 12.0 else mid
 		_light.light_energy = minf(1.2 + n * 0.12, 4.0) * lerpf(1.0, 0.4, Game.daylight) * (1.0 + 0.12 * sin(_clock * 9.1) + 0.08 * sin(_clock * 14.7))
 		_smoke.position = mid + Vector3(0, 1.0, 0)
+	return near
 
 ## standing in it hurts
 func _scorch(dt: float) -> void:

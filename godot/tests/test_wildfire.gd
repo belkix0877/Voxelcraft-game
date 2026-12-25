@@ -99,6 +99,23 @@ func test_a_burnt_crown_grows_again() -> String:
 	for i in 3: fire.sprout(400)
 	return "" if _count([Blocks.LEAVES]) == 0 and fire.burnt.is_empty() else "leaves grow from nothing"
 
+## a burning tree is heard from where it stands, dies down with the last leaf, and one far off doesn't pull it away
+func test_you_hear_it_burn() -> String:
+	_flat()
+	_tree_at(0, 0)
+	if fire._roar.playing: return "it's heard before anything burns"
+	fire.touch(O + Vector3i(0, 7, 0))
+	_burn(4.0)
+	var here := Vector3(O) + Vector3(0.5, 5, 0.5)
+	if not fire._roar.playing or fire._loud < 0.5: return "a tree in flames: playing %s, %.2f loud" % [fire._roar.playing, fire._loud]
+	if fire._roar.position.distance_to(here) > 3.0: return "it sounds from %s, the tree is at %s" % [fire._roar.position, here]
+	if not (fire._roar.stream as AudioStreamOggVorbis).loop: return "it stops after twelve seconds"
+	var one := Wildfire.roar(1)
+	if one <= 0.0 or one > 0.3: return "one leaf is %.2f loud" % one
+	_burn(60.0)
+	if fire._roar.playing: return "it burns on in your ears: %d blocks alight, %.2f" % [fire.fires.size(), fire._loud]
+	return ""
+
 func test_rain_saves_a_roof() -> String:
 	_flat()
 	for z in range(-2, 3):

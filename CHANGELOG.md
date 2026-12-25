@@ -86,6 +86,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     people, and it wears out: straw instead of grass, more monsters, and in the end villagers pack up and leave. Mend it
     and they come home. It changes a little each dawn; your Journal says how the land is, and the map shows it. In
     creative nothing counts.
+  - **You hear a tree burn**: leaves and branches crackling, from where the fire is, louder the more of it burns.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

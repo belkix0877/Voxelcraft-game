@@ -67,6 +67,8 @@ PACKS = {
     "greeting-sounds-by-emopreben": ("Greeting sounds", "EmoPreben", "CC0"),
     "40-cc0-water-splash-slime-sfx": ("40 CC0 water / splash / slime SFX", "rubberduck", "CC0"),
     "aporee_46484_52792": ("Autumn rain falls onto knotweed leaves", "Peter Cusack", "Public domain"),
+    "aporee_52843_60375": ("Burning Laurel Leaves, Bredenbury", "david.j.pitt", "Public domain"),
+    "aporee_60408_69386": ("Colonel's House (fireplace), close-up", "Piotrek Zyla", "Public domain"),
     "aporee_68550_79418": ("Rain under the roof (a house in the woods)", "collettivocromocinque", "Public domain"),
     "aporee_56335_64422": ("Rain at night inside a van at White Horse Hill Campsite", "Jimmy Solórzano", "CC-BY 3.0"),
     "aporee_24947_28941": ("The rain knocks on the roof of the tent", "Nikolaj Terent'ev", "CC-BY 3.0"),
@@ -162,6 +164,9 @@ RECIPES = [
         ("aporee_24947_28941", "*.mp3", (60.0, 36.0))], "loop_len": 53.0, "make": lambda van, house, tent: wooden_roof(van, house, tent)},
     {"out": "rain_roof_stone", "kind": "loop", "ref": -19.2, "src": [("aporee_56335_64422", "*.mp3", (70.0, 51.0)), ("aporee_68550_79418", "*.mp3", (3.0, 51.0))],
         "loop_len": 47.0, "make": lambda van, house: stone_roof(van, house)},
+    # a tree alight: a bonfire of green leaves and branches, and logs in a grate close by (the player's pick of three)
+    {"out": "fire", "kind": "loop", "ref": -21.0, "src": [("aporee_52843_60375", "*.mp3", (8.0, 15.0)), ("aporee_60408_69386", "*.mp3", (8.0, 15.0))],
+        "loop_len": 12.0, "make": lambda leaves, logs: tree_fire(leaves, logs)},
     {"out": "wind", "kind": "loop", "ref": -15.8, "src": [("wind1", "wind1.wav", (5.0, 34.0))], "loop_len": 30.0, "hp": 30},
     {"out": "cave", "kind": "loop", "ref": -15.2, "src": [("dripping-water-loop", "*.flac", (0.0, 20.0))], "loop_len": 18.0},
     {"out": "lava", "kind": "loop", "ref": -15.3, "src": [("swamp-environment-audio", "*/bubbling_2.ogg", (2.0, 10.6)),
@@ -445,6 +450,13 @@ def in_room(x, secs, wet, bright):
 def under_leaves(x):
     y = sosfilt(butter(2, 9000, "lowpass", fs=SR, output="sos"), cut_low(x, 260, 4))
     return soften(y)[SR:]                  # (the first second is the filters settling)
+
+
+def tree_fire(leaves, logs):
+    n = min(len(leaves), len(logs))
+    even_db = lambda x: x / np.sqrt(np.mean(x ** 2)) * 10 ** (-21 / 20)
+    x = 0.8 * even_db(highpass(leaves[:n], 90)) + 0.75 * even_db(highpass(logs[:n], 70))
+    return np.tanh(even_db(x) / 0.9) * 0.9
 
 
 def wooden_roof(van, house, tent):

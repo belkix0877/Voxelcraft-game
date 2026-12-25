@@ -21,6 +21,8 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | bird | Bird chirping sounds | syncopika | CC0 | https://opengameart.org/content/bird-chirping-sounds |
 | skeleton, skeleton_death | Bones 2 | AntumDeluge | CC0 | https://opengameart.org/content/bones-2 |
 | skeleton, skeleton_hurt, stalker_clatter | Bones rattle | congusbongus | CC0 | https://opengameart.org/content/bones-rattle |
+| fire | Burning Laurel Leaves, Bredenbury | david.j.pitt | Public domain | https://archive.org/details/aporee_52843_60375 |
+| fire | Colonel's House (fireplace), close-up | Piotrek Zyla | Public domain | https://archive.org/details/aporee_60408_69386 |
 | cricket | Crickets Ambient Noise - loopable | Wolfgang_ | CC0 | https://opengameart.org/content/crickets-ambient-noise-loopable |
 | stalker, stalker_attack, stalker_death, stalker_hurt | Crow | fvcalderan | CC0 | https://opengameart.org/content/crow |
 | stalker, stalker_attack | Crow caw | zeroisnotnull | CC0 | https://opengameart.org/content/crow-caw |
