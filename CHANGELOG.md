@@ -75,6 +75,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **They die like what they are** (by Mike): a skeleton falls apart bone by bone, and its skull lies there looking at you until
     its eyes go out; a zombie drops to its knees and goes over onto its face. The Barrow Knight goes down on one
     knee, drives its blade into the floor and crumbles to dust from the helmet down.
+    Zombies and skeletons also fall by their own weight, the way they were struck.
+  - **The Barrow Knight has knees** (by John and Mike): he braces behind his shield, sinks when stunned, and his feet stay
+    on the ground.
   - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
     bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
     wall, rears its front legs before it bites, and dies on its back with its legs curled in.

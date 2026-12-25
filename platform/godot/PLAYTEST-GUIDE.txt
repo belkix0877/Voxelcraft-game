@@ -1,11 +1,12 @@
 HIGHLOAM 1.2.0, EARLY LOOK 5: WHAT TO TRY
 ===========================================
 
-Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
-first if you care about it, or make a new one here. (Don't take a world back to 1.1.0: burnt ground would be holes.)
+Unfinished: 1.1.1 is the released game (Voxelcraft; Highloam is its new name). Put this one in a folder of its own. Both use the same worlds, so copy a world
+first if you care about it, or make a new one here. (Don't take a world back to 1.1.1: burnt ground would be holes.)
 A good hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
 New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
-land that remembers how you treat it, villages that grow because you help them, and builders who build what you design.
+land that remembers how you treat it, villages that grow because you help them, builders who build what you design,
+towns, the sounds you picked, and creatures that fall the way you struck them.
 
 Much of that takes days in the game. So this test build has four keys of its own, for while you're playing:
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
@@ -14,7 +15,8 @@ Much of that takes days in the game. So this test build has four keys of its own
    G   the village you stand in has grown up, and you get a Surveyor's Quill and something to build with.
        G again: a map maker's house and some amber, for a town.
 
-Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Realistic for a minute in part 1.
+Graphics: on the new Mac play on Ultra (Settings > Graphics), and look at Realistic for a while in part 1: your benchmark
+ran it at about 100 frames a second. Is it better than Ultra to your eye, or only different?
 
 1. A STORM (10 minutes, a new Survival world)
    Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
@@ -46,7 +48,9 @@ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Re
 6. A NIGHT OUTSIDE (5 minutes)
    N keeps the hour of the day, so wait for dusk; if it's still early, do part 7 first.
    Let the new spider, the new skeleton and the new zombie come to you.
+   Kill a few in different ways: from the front, from behind, off a ledge, with an arrow.
    Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
+   Do zombies and skeletons fall the way you struck them? Does any of them twitch, sink into the ground or hang in the air?
 
 7. A VILLAGE THAT GROWS (15 minutes, Survival: in Creative the land doesn't count)
    Walk into a village: its name comes up. Watch for a while: the people go to the field or to a neighbour, and home again.
@@ -83,15 +87,19 @@ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Re
    Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
    make you plant a tree for every one you fell?
 
-11. SPEED TEST (5 to 10 minutes, on its own)
-   Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
-   file called speed_test.txt and closes the game. Please send that file.
+11. LISTEN (10 minutes, with headphones if you have them)
+   Walk on wood and on metal (a floor of iron blocks), shoot a bow, let a storm come right overhead, then walk away from a
+   burning tree. You picked these sounds one by one; now they're in the game.
+   Then go deep into a dark cave, alone, and stay there for some minutes. Stand still now and then.
+   Say: is anything too loud, too soft, or tiring after a while? Metal steps are a little louder than stone: too much?
+   What did you hear in the deep? Did it make you turn round?
 
 12. IF YOU HAVEN'T PLAYED EARLY LOOK 4
    The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
    game, and like our own? Can you read your health at a glance in a fight?
 
-If you come across them: snow or a desert (press K there: a blizzard, or a dust storm), a deep red dusk, a ring round the
+If you come across them: the Barrow Knight (he has knees now: watch how he walks, braces behind his shield and goes down);
+a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust storm), a deep red dusk, a ring round the
 moon. The last two tell you something. What do you think it is?
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.

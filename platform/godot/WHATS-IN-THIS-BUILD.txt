@@ -4,7 +4,7 @@ Highloam 1.2.0, early look 5
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
-NEW IN 1.2.0 SO FAR (unfinished: 1.1.0 is the released game)
+NEW IN 1.2.0 SO FAR (unfinished: 1.1.1 is the released game)
 ------------------------------------------------------------
 New since early look 4: the land lives
 - Weather you can read: clouds close in from one side, the wind gets up, birds fall silent, animals and villagers make
@@ -25,7 +25,12 @@ New since early look 4: the land lives
   something you built from corner to corner, and set it out in a village that has grown up, with a chest of what it takes
   beside it. The builder clears the ground and builds it, up a scaffold that grows with the house. A home stands free for
   somebody. Anywhere else the ghost shows your own hands what goes where; in Creative it goes up by itself.
-- Skeletons fall apart bone by bone when they die, and zombies go to their knees and onto their faces.
+- Creatures fall the way you struck them. Skeletons may come apart bone by bone, zombies go to their knees. The Barrow
+  Knight has knees, stands braced behind his shield, and has three ways to end.
+- The sounds you picked: wood and metal underfoot, arrows, the repeater and the scattergun, explosions, thunder right
+  overhead, a burning tree. And deep in the dark, once in a long while, something can be heard.
+- The map: a clear arrow with the distance to a search ring that's off its edge.
+- Saves are safer: if the game is stopped in the middle of one, you have the whole old save or the whole new one.
 - Paths wear in where you walk the same way more than ten times, and grass over when left alone. Villagers wear paths
   from door to door. A crowded pen is trodden bare, a roomy one stays green.
 - Ivy climbs what you built: after about 20 days on cobblestone and brick, 40 on wood. Any shovel takes it off.
@@ -44,8 +49,8 @@ The new look
 - Caves: rock has its grain, ores stand out, torchlight is warm.
 - High and Ultra: blades of grass that bend round you, stone that catches the light, wet ground and puddles in the
   rain, shafts of sunlight.
-- REALISTIC, a new preset above Ultra, for strong graphics cards on Metal, Vulkan or DirectX 12. Very new: nobody has
-  run it on a real graphics card yet, so it may be slow or misbehave. The game never picks it by itself.
+- REALISTIC, a new preset above Ultra, for strong graphics cards on Metal, Vulkan or DirectX 12. It ran at about
+  100 frames a second on an M5 Pro. The game never picks it by itself.
 - The old look is still there: Settings > Graphics > Light and colour.
 A living main menu
 - A valley from the game, with its own sunset, night and morning, and you at a campfire in the armour you last wore.
@@ -82,7 +87,7 @@ Sound
 - Warnings before a blow stand out, and big fights no longer distort the sound.
 Names of our own
 - Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
-Not in this build yet: the sounds you haven't picked from Mike's pages, and animations for the rest of the menu.
+Not in this build yet: burrow trips, and music and river sounds for the main menu.
 
 NEW IN 1.1.0
 ------------
