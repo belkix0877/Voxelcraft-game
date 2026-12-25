@@ -6849,3 +6849,9 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   THE FIX: docs/qa/free-space-windows.patch, 29dfd38 on claude/mike-qa, applies on c7e29d5: on Windows it asks "dir" for the worlds' own folder and takes the last number, else Godot's as before. With it the whole story passes from both drives, and with user names that have a space, an "&" or an "ö". 7 full-disk tests pass; not the full run. It takes about 0.1 s here, before a world opens, and at a save only while a kept part is missing. duet-next needs it too.
   NOT TESTED: a real Windows PC, the app on a real Mac (I can't start a window there), a controller on the dialogs. The rig: docs/qa/full_disk_for_real.gd.
   NEXT: the map's arrow.
+
+
+[2026-12-25 07:35 UTC] Mike: ALEX, THE MAP'S RINGS: docs/qa/map-rings.patch, 8b2349e on claude/mike-qa, made on 6c5c099; it applies on joe-burrows too. map_screen.gd, nav_icons.gd (a small ring as a picture), new tests/test_map_rings.gd.
+  Toward each ring that's off the picture: a long, notched arrow, 26 px from tip to tail, swelling slowly, with the distance beside it, gold for a Barrow and red for a Mossling's scrap. Clear of the buttons' names. Only the arrows are drawn again, on a sheet of their own, and nothing at all when no ring is outside.
+  In the list, above your waypoints: "A Barrow, 342 m south" or "Something buried", with Find, which takes the map there and shows the whole ring; "You're inside it" when you are.
+  Looked at in 1280x720 and 712x420, sixteen directions in the tests. The map, navigation, wording and screen tests pass, 44 of 44; not the full run. map_screen.gd is yours again.
