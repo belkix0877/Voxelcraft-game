@@ -24,6 +24,7 @@ const ImpMoves := preload("res://entities/imp_moves.gd")
 const SlimeMoves := preload("res://entities/slime_moves.gd")
 const BonesFall = preload("res://entities/bones_fall.gd")
 const ZombieFall = preload("res://entities/zombie_fall.gd")
+const KnightFall = preload("res://entities/knight_fall.gd")
 const SpiderMoves := preload("res://entities/spider_moves.gd")
 
 static var _chars := {}
@@ -53,6 +54,7 @@ var _imp: ImpMoves                     # and for the ember imp
 var _spider: SpiderMoves               # and for the spider
 var _bones: BonesFall                  # a skeleton that's coming apart
 var _zfall: ZombieFall                 # a zombie going down
+var _kfall: KnightFall                 # the Barrow Knight's end
 var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
@@ -695,6 +697,11 @@ func animate(m, dt: float) -> void:
 	elif dead > 0.0 and kind == "zombie":        # onto its knees, then onto its face
 		if _zfall == null: _zfall = ZombieFall.new(parts, skel, "armR" if _side > 0.0 else "armL")
 		_zfall.step(dt, bool(m.on_ground))
+	elif dead > 0.0 and kind == "knight":        # on one knee, then dust
+		if _kfall == null:
+			_kfall = KnightFall.new(parts, skel)
+			mat.set_shader_parameter(&"outlasts", KnightFall.BLADE_AT)
+		_param(&"crumble", KnightFall.crumbled(dead))
 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -732,7 +739,9 @@ func animate(m, dt: float) -> void:
 		_bones.apply(skel)
 	if _zfall != null:
 		_zfall.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null else 0):
+	if _kfall != null:
+		_kfall.apply(skel, dead)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot

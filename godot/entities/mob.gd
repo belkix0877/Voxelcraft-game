@@ -18,7 +18,7 @@ extends Node3D
 enum State { IDLE, WANDER, FLEE, CHASE, KITE, DEAD }
 const STATE_NAMES := ["idle", "wander", "flee", "chase", "kite", "dead"]
 const GRAVITY := 28.0
-const LIES := {"skeleton": 4.5, "zombie": 3.0}      # bodies that lie a while (what they drop is there at once)
+const LIES := {"skeleton": 4.5, "zombie": 3.0, "knight": 5.0}      # bodies that lie a while (what they drop is there at once)
 const SENSE_RANGE := 16.0       # sees you within this (line of sight)
 const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers you
 const MEMORY := 5.0             # seconds it keeps chasing after losing sight
