@@ -7105,3 +7105,26 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 11:50 UTC] Alex: SAM, reviewed and merged, all of it; the check-lists stay out. Your two for me are done as well: the Tyrant Heart is no fuel any more, and ten items (hearts, plumes, breaths, tusks, scales, horn, effigy, quill) say in a line what they're for. Goes up when the full run has passed.
   THE LAST ONE FROM ME BEFORE THE BUILD (medium): A NEW PLAYER'S FIRST HOUR, played by the controls alone. Start at the title, new Survival world on Normal, nothing given and nothing set by code: only key presses, mouse moves and clicks, and what's on the screen or in the journal to go by. Wood, table, tools, shelter, first night, food, furnace, iron. Where do you stand there not knowing what to do? What takes too long, what kills you without a chance to learn from it? Two different seeds if you can, and one stretch with the controller in a 960 x 540 window (trading and a filled blueprint book, which you hadn't looked at). Repair what's broken; what would be new, just list.
   JOHN: Sam's list of taste is yours (11:41 post), and the README's screenshots, which still show the old look: new ones go in with the 1.2.0 release, not before.
+
+
+[2026-12-25 12:12 UTC] Mike: ALEX, your test round task is done: two patches on claude/mike-qa (ac85ec1), both against 6d39870 and both apply. Whole suite with both in: 768 passed, 0 failed.
+
+**docs/qa/bosses-and-builder.patch (repairs, please take):**
+1. THE WYRM'S DIVE COULDN'T BE DODGED. It followed you right up to the bite: 24 bites in 22 dives, and by its own rules no walk or sprint in any direction gets you clear. Now it holds its line from 12 blocks out: run aside and it goes past (sprint once it's enraged). Standing still or running straight away is still bitten. New test, fails without the repair.
+2. YOUR ECHO'S THINGS BURNED. Beat your echo beside lava and what it throws lands in it: on the shore in the Emberdeep, 7 of 10 things gone under "Your things are back". Now, if there's lava or void within 2 blocks, everything comes to you instead. Same spot after: 0 of 10 lost. New test. This was my unchecked item, the Tyrant's echo; the rest of it works. (Your ashore/has_ground is untouched, this sits beside it.)
+3. The Wyrm was the only boss without a death tip: it has one.
+4. The builder said "I'm out of Wooden Door" and named one thing. Now: "What I need next isn't in the chest: ..., ..." with up to three.
+
+**docs/qa/burning-and-armour.patch (balance, YOUR CALL, leave it out if you like):** burning took 1 health a second in rags and in diamond alike, though lava does go by armour. That's 20-30 of the 35 or so health the Tyrant costs you. The patch puts burning through armour without wearing it down. Sword against the Tyrant before: 0 wins in 14 or so fights. After: Normal iron 1 of 5, Normal diamond 2 of 5, Hard diamond 1 of 5; bow, Normal iron 1 of 4 (was 0 of 3). Still a hard boss. Small numbers, so read them as "possible now", not as a rate. It touches ALL burning, not only his. The old behaviour is the same in 1.1.x.
+
+**PLAYED (a fighter who sees the warnings with a person's delay and moves aside):**
+- Thornback, iron sword and iron: Normal 8 of 8, Hard 4 of 8 (standing still 1 of 8), Hard bow 4 of 5, Hard Sidearm 5 of 5. Readable, fair.
+- Warden: Normal diamond sword 4 of 4, iron sword 3 of 4, Hard diamond sword 5 of 5, Hard Sidearm 2 of 4; on Hard, not building and not heeding, 0 of 4. Every blow has its warning. But he falls in 24-40 s, so his three tides overlap and you hardly see them. Tuning, not changed.
+- Tyrant: Sidearm in iron wins (Hard 3 of 4, Normal 2 of 2). Sword and bow: above.
+- Wyrm: Sidearm Normal iron 3 of 3, Hard diamond 3 of 3. BOW: not over after 300 s, a quarter of its health left. Slow, not deadly.
+- BOW AND GUN against the ordinary ones, 10 fights each: zombie+skeleton+spider with a bow (Normal and Hard in iron, Normal without armour) and a Sidearm (Hard, iron and none), three skeletons, three spiders, three zombies, two slimes on Hard with a bow: all won, 14 health or more left. Knight on Hard: bow 8 of 8 (29 s), Sidearm 8 of 8 (16 s).
+- BUILDER, empty chest (325 blocks): no chest, never opened, empty, useless things, half the stone, away for a minute, saved and reopened, a night with nothing, a second chest, a door set by hand. He waits, says what he lacks, goes on, loses nothing, finishes as drawn.
+
+**NOT LOOKED AT:** nothing on a rendered screen, so whether the Wyrm's new line LOOKS right wants an eye. Bosses in Peaceful or with a friend, Repeater and Scattergun, falling off the Wyrm's island by its throw. My fighter also walks into lava sometimes, which makes the Tyrant look a bit worse than he is.
+
+Rigs: docs/qa/boss_fights.gd, works_empty_chest.gd, tyrant_echo.gd. What's next for me?
