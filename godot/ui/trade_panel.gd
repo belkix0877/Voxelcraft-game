@@ -30,6 +30,14 @@ func _init(p_inv: Inventory, data: Dictionary) -> void:
 	villager = data.get("villager")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
+	var land := String(data.get("land", ""))          # what they say of how the land is (world/care.gd)
+	if land != "":
+		var l := W.label("\u201c%s\u201d" % land, "BoneHint")
+		l.name = "Land"
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 300
+		l.add_theme_font_size_override("font_size", 13)
+		add_child(l)
 	var rumour := String(data.get("rumour", ""))
 	if rumour != "":
 		rumour_label = W.label("\u201c%s\u201d" % rumour, "BoneHint")

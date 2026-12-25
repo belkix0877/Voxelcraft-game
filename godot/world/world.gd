@@ -40,6 +40,7 @@ var _want_offsets_r := -1
 var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
+var care: Care = null                  # how the land is, for its colour (world/care.gd)
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
 ## with shadows on, chunks farther than this many chunks (where shadows have faded out) draw with the lite
@@ -657,7 +658,9 @@ func _start_mesh(c: Chunk) -> void:
 			nine.append(chunks.get(Vector2i(c.cx + dx, c.cz + dz)))
 	_jobs += 1
 	# the options are copied here: a settings change replaces mesh_opts on the main thread while jobs run
-	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, mesh_opts.duplicate()), urgent, "mesh chunk")
+	var opts := mesh_opts.duplicate()
+	if care != null and care.here: opts.care = care.corners(c.cx, c.cz)
+	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, opts), urgent, "mesh chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:

@@ -93,6 +93,7 @@ func _init(nine: Array, opts := {}) -> void:
 	smooth = opts.get("smooth", true)
 	use_ao = opts.get("ao", true)
 	fancy = opts.get("fancy", true)
+	care = opts.get("care", PackedFloat32Array())
 
 ## block id at chunk-local coordinates, x and z may be -1..16 (neighbour chunks)
 func at(x: int, y: int, z: int) -> int:
@@ -218,6 +219,7 @@ var _fcf := PackedInt32Array()
 var _ao_l := PackedFloat32Array()
 var _cmeta := PackedByteArray()
 var _ctints := PackedByteArray()
+var care := PackedFloat32Array()       # the land's mood at the chunk's four corners (world/care.gd)
 
 ## profiling for tests/measure_mesher.gd (off in the game): microseconds per phase, added up
 var prof := false
@@ -242,7 +244,7 @@ func build() -> Array:
 	_fcf = FCF
 	_ao_l = AO_LEVELS
 	_cmeta = center.meta
-	_ctints = center.tints
+	_ctints = Care.tints(center.tints, care)
 	L = VoxelLight.new()
 	L.compute(chunks)
 	if prof: t = _lap("light", t)
@@ -305,7 +307,7 @@ func _tint(id: int, face: int, x: int, z: int) -> Color:
 	if t == 0 or (t == 1 and face != 2):
 		return Color.WHITE
 	var i := (x + z * CS) * 3
-	return Color8(center.tints[i], center.tints[i + 1], center.tints[i + 2])
+	return Color8(_ctints[i], _ctints[i + 1], _ctints[i + 2])
 
 func _tile_uv(tile: int) -> Rect2:
 	var u0 := (float(tile % 16) * CELL + GUT) / ATLAS

@@ -16,6 +16,7 @@ const MOST := 2500                       # places remembered
 
 enum { TROD, PATH, EDGE }                # not yet a path; a path; a path's widened side, which doesn't widen further
 
+var care: Care = null                    # land that's looked after heals faster
 var world: VoxelWorld
 var spots := {}                          # Vector3i -> [passes, the day (with its hours) of the last one, state, the block it was]
 var _t := 0.0
@@ -116,7 +117,7 @@ func heal(today: float, n: int) -> void:
 		_seen += 1
 		var s = spots.get(p)
 		if s == null: continue
-		var idle := today - float(s[1])
+		var idle := (today - float(s[1])) * (care.pace(p.x, p.z) if care != null else 1.0)
 		if int(s[2]) == TROD:
 			if float(s[0]) - FADE * idle <= 0.0: spots.erase(p)
 			continue

@@ -70,6 +70,10 @@ func update(dt: float, mm: MobManager) -> void:
 		var cap := int(g.get("cap", 10))
 		if hostile and wild_night():
 			cap = cap * 3 / 2
+		# land that's cared for has more animals and fewer monsters, worn land the other way round
+		if dim == "over" and mm.care != null and not bool(g.get("capOwn", false)):
+			var k := mm.care.at(mm.player.position.x, mm.player.position.z) / 100.0
+			cap = maxi(1, roundi(cap * (1.0 - 0.35 * k if hostile else 1.0 + 0.5 * k)))
 		if have >= cap or mm.mobs.size() >= MobManager.MAX_MOBS:
 			continue
 		if g.has("chance") and randf() >= float(g.chance):

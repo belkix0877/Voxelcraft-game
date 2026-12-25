@@ -285,6 +285,8 @@ func talk(player_pos: Vector3) -> Dictionary:
 	work_t = 0.0
 	say(0.9)
 	var data := {"villager": self, "prof": prof, "title": "%s · trades" % display_name(), "trades": trades}
+	var land: String = manager.care.word(self) if manager != null and manager.care != null else ""
+	if land != "": data.land = land
 	var r := rumour()
 	if not r.is_empty():
 		data.rumour = String(r.text)

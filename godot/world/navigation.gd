@@ -27,6 +27,8 @@ var _toast_death := false
 func _init() -> void:
 	name = "Navigation"
 
+var care: Care = null           # how the land is, for the map (world/care.gd)
+
 func setup(m: Node) -> void:
 	main = m
 	waypoints = Waypoints.load_from(Game.world_dir())

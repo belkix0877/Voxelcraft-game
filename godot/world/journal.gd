@@ -36,6 +36,7 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
+var care: Care = null         # how the land is (world/care.gd)
 var signs := {}               # what you've seen the sky foretell: a key of SIGNS -> true
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
                              # (and "hollow…": the Drowned Hollow you heard of when the Thornback fell)

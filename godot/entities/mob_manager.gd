@@ -84,6 +84,8 @@ func _init() -> void:
 		TYPE_SCRIPTS["warden"] = load("res://entities/warden.gd")
 		TYPE_SCRIPTS["lure"] = load("res://entities/lure.gd")
 
+var care: Care = null           # how the land is where they live (world/care.gd)
+
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
 	player = p

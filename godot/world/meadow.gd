@@ -97,10 +97,13 @@ func update(eye: Vector3, player: Node3D, mobs: Array) -> void:
 	m.set_shader_parameter("feet", _feet)
 	m.set_shader_parameter("feet_n", n)
 
+func repaint(k: Vector2i) -> void:
+	if _beds.has(k): _stale[k] = true
+
 func _plant(k: Vector2i) -> void:
 	_stale.erase(k)
 	var c: Chunk = world.chunks[k]
-	var data := bed(c)
+	var data := bed(c, world.care.corners(k.x, k.y) if world.care != null and world.care.here else PackedFloat32Array())
 	var node: MultiMeshInstance3D
 	if _beds.has(k): node = _beds[k][0]
 	else:
@@ -123,8 +126,9 @@ func _plant(k: Vector2i) -> void:
 	node.multimesh = mm
 
 ## a chunk's blocks with grass on them, as a MultiMesh's buffer: 12 numbers of transform, 4 of tint, 4 of light and chance
-static func bed(c: Chunk) -> PackedFloat32Array:
+static func bed(c: Chunk, care := PackedFloat32Array()) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
+	var tints := Care.tints(c.tints, care)
 	var moss: int = Data.block_ids.SKYMOSS
 	var lamps := c.emitters if c.emitters.size() < 60 else PackedInt32Array()
 	for z in 16:
@@ -151,7 +155,7 @@ static func bed(c: Chunk) -> PackedFloat32Array:
 			var sn: float = [0.0, 1.0, 0.0, -1.0][h & 3]
 			var t := Color.WHITE
 			if id == Blocks.GRASS:
-				t = Color8(c.tints[col * 3], c.tints[col * 3 + 1], c.tints[col * 3 + 2])
+				t = Color8(tints[col * 3], tints[col * 3 + 1], tints[col * 3 + 2])
 			out.append_array([cs, 0.0, sn, x + 0.5 - 0.5 * (cs + sn), 0.0, 1.0, 0.0, y + 1.0, -sn, 0.0, cs, z + 0.5 - 0.5 * (cs - sn),
 				t.r, t.g, t.b, 1.0, sky / 15.0, lamp / 15.0, ((h >> 4) & 255) / 255.0, 1.0 if id == moss else 0.0])
 	return out

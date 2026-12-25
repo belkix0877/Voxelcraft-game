@@ -1,0 +1,159 @@
+extends RefCounted
+## A world that remembers how you treat it (world/care.gd).
+
+var tree: SceneTree
+var world: VoxelWorld
+const O := Vector3i(8, 90, 8)
+
+func setup(t: SceneTree) -> void:
+	tree = t
+	world = VoxelWorld.new(99)
+	world.render_distance = 2
+	tree.root.add_child(world)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000 and world.meshed_around(Vector3(8, 70, 8), 1).x < 9:
+		world.update(Vector3(8, 70, 8), 50.0)
+		await tree.process_frame
+
+func _placed(id: int, n := 1) -> void:
+	for i in n: Events.emit_event("block_placed", {"id": id, "pos": O + Vector3i(i % 8, 0, 0)})
+
+func _broken(id: int, n := 1) -> void:
+	for i in n: Events.emit_event("block_broken", {"id": id, "pos": O + Vector3i(i % 8, 0, 0)})
+
+func test_what_you_do_counts() -> String:
+	var c := Care.new(world)
+	var r := Vector2i(0, 0)
+	_broken(Blocks.LOG, 20)
+	var felled: float = c.land[r][0]
+	_placed(Blocks.OAK_SAPLING, 4)
+	var said := ""
+	if not is_equal_approx(felled, -7.0): said = "twenty logs cost %.2f" % felled
+	elif float(c.land[r][0]) <= 0.0: said = "replanting four trees doesn't make up for it"
+	_placed(Blocks.OAK_SAPLING, 100)
+	if said == "" and not is_equal_approx(c.land[r][0], -7.0 + Care.A_DAY): said = "a day of planting adds %.1f" % (float(c.land[r][0]) + 7.0)
+	Events.emit_event("mob_killed", {"type": "villager", "pos": Vector3(O), "by_player": false})
+	if said == "" and float(c.land[r][0]) < 0.0: said = "you're blamed for what a zombie did"
+	Events.emit_event("mob_killed", {"type": "villager", "pos": Vector3(O), "by_player": true})
+	if said == "" and float(c.land[r][0]) > -30.0: said = "killing a villager is forgiven"
+	c.here = false
+	var was: float = c.land[r][0]
+	_broken(Blocks.LOG, 9)
+	if said == "" and float(c.land[r][0]) != was: said = "what you do in the Emberdeep counts here"
+	c.stop()
+	c.here = true
+	_broken(Blocks.LOG, 9)
+	if said == "" and float(c.land[r][0]) != was: said = "it still listens after the world was closed"
+	return said
+
+func test_it_shows_little_by_little() -> String:
+	var c := Care.new(world)
+	c.stop()
+	c.update(0.1, 3.3)
+	c.add(8, 8, 90.0, false)
+	c.add(100, 8, -90.0, false)
+	if c.at(32, 32) != 0.0: return "it shows at once"
+	c.update(0.1, 4.2)
+	if c.mood(Vector2i(0, 0)) != 0.0: return "it changes before dawn"
+	c.update(0.1, 4.3)
+	if c.mood(Vector2i(0, 0)) != Care.A_DAWN: return "one dawn moves it by %.1f" % c.mood(Vector2i(0, 0))
+	c = Care.new(world, JSON.parse_string(JSON.stringify(c.to_dict())))        # saved, and opened after a week
+	c.stop()
+	c.update(0.1, 11.3)
+	if c.mood(Vector2i(0, 0)) != Care.A_DAWN * 8: return "after eight dawns it's at %.1f" % c.mood(Vector2i(0, 0))
+	if Care.stage(c.mood(Vector2i(0, 0))) != 1 or Care.stage(c.mood(Vector2i(1, 0))) != -1: return "it has no words for it"
+	if c.report().size() != 2: return "the journal has %d lines" % c.report().size()
+	# smooth between the two, and the same seen from either chunk
+	var a := c.corners(3, 1)
+	var b := c.corners(4, 1)
+	if a[1] != b[0] or a[3] != b[2]: return "a seam between two chunks"
+	if not (c.at(32, 32) > c.at(50, 32) and c.at(50, 32) > c.at(70, 32) and c.at(70, 32) > c.at(96, 32)): return "it isn't smooth"
+	if not c.corners(40, 40).is_empty(): return "far away it changes too"
+	return ""
+
+func test_harm_is_forgotten_in_time() -> String:
+	var c := Care.new(world)
+	c.stop()
+	c.add(8, 8, -8.0)
+	for i in 30: c.dawn(i)
+	return "" if c.land.is_empty() and c.shown.is_empty() else "after a month: %s" % c.land
+
+func test_colours() -> String:
+	var green := Color(0.57, 0.74, 0.35)
+	var well := Care.coloured(green, 100.0)
+	var bad := Care.coloured(green, -100.0)
+	if not (well.g > well.r + 0.2 and well.r < green.r): return "thriving land isn't greener: %s" % well
+	if bad.r < bad.g or bad.b > bad.g: return "worn land isn't straw: %s" % bad
+	if Care.coloured(green, 0.0) != green: return "untouched land changes colour"
+	# what the mesher makes of it
+	var nine := []
+	for z in range(-1, 2):
+		for x in range(-1, 2): nine.append(world.get_chunk(x, z))
+	var plain: Array = ChunkMesher.new(nine, {}).build()
+	var worn: Array = ChunkMesher.new(nine, {"care": PackedFloat32Array([-100, -100, -100, -100])}).build()
+	var p: PackedColorArray = plain[0][Mesh.ARRAY_COLOR]
+	var w: PackedColorArray = worn[0][Mesh.ARRAY_COLOR]
+	var greens := 0
+	for col in p: greens += int(col.g > col.r * 1.1)
+	var left := 0
+	for col in w: left += int(col.g > col.r * 1.1)
+	if greens < 50: return "no grass in the chunk to look at"
+	return "" if left == 0 else "%d of %d corners stay green" % [left, greens]
+
+func test_grass_and_flowers() -> String:
+	var c := Care.new(world)
+	c.stop()
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			world.set_block(O.x + x, O.y, O.z + z, Blocks.GRASS)
+			for y in range(1, 6): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.AIR)
+	world.set_block(O.x, O.y + 1, O.z, Blocks.BLUE_FLOWER)
+	await tree.process_frame
+	for i in 6000: c.grow_at(O + Vector3i(randi_range(-6, 6), 0, randi_range(-6, 6)), true)
+	var blue := 0
+	var tall := 0
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			var id := world.get_block(O.x + x, O.y + 1, O.z + z)
+			blue += int(id == Blocks.BLUE_FLOWER)
+			tall += int(id == Blocks.TALL_GRASS)
+	if blue < 3: return "the flower didn't spread (%d)" % blue
+	if blue + tall > 60: return "it's overgrown: %d flowers and %d tall grass on 169 blocks" % [blue, tall]
+	for i in 6000: c.grow_at(O + Vector3i(randi_range(-6, 6), 0, randi_range(-6, 6)), false)
+	var still := 0
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			var id := world.get_block(O.x + x, O.y + 1, O.z + z)
+			still += int(id == Blocks.BLUE_FLOWER)
+			if id == Blocks.TALL_GRASS: return "tall grass stands on worn land"
+	return "" if still == blue else "it took your flowers"
+
+func test_villagers_leave_and_come_home() -> String:
+	var c := Care.new(world)
+	c.stop()
+	var vs: Array = world.gen.structures.villages_near(-1500, -1500, 1500, 1500)
+	if vs.is_empty(): return "no village to look at"
+	var v: Dictionary = vs[0]
+	var id := String(v.id)
+	var all: int = world.gen.structures.residents(v).size()
+	c.add(float(v.x), float(v.z), -100.0)
+	for i in 8: c.dawn(i)
+	if not c.gone.is_empty(): return "they leave too soon"
+	for i in range(8, 60):
+		c.add(float(v.x), float(v.z), -100.0)
+		c.dawn(i)
+	var went: int = c.gone[id].size() - 1 if c.gone.has(id) else 0
+	if went != maxi(0, all - Care.STAY): return "%d of %d left" % [went, all]
+	c = Care.new(world, JSON.parse_string(JSON.stringify(c.to_dict())))
+	c.stop()
+	var n := 0
+	for vi in all: n += int(c.left(id, vi))
+	if n != went: return "after loading %d are gone, not %d" % [n, went]
+	c.add(float(v.x), float(v.z), 200.0, false)
+	for i in range(60, 120): c.dawn(i)
+	return "" if c.gone.is_empty() else "they don't come home: %s" % c.gone
+
+func test_zz_cleanup() -> String:
+	world.queue_free()
+	await tree.process_frame
+	return ""

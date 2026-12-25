@@ -13,6 +13,7 @@ const MOST := 3000
 const DEEP := 14                         # how far below a burning block the ground is looked for
 
 var world: VoxelWorld
+var care: Care = null                    # land that's looked after heals faster
 var today := 0.0                         # the day and its hours as one number
 var spots := {}                          # Vector3i of burnt ground -> [the day it burnt, what it was, 1 = it has had its flowers]
 var trees := {}                          # Vector3i where a burnt tree's trunk stands on the ground -> [the day, the sapling]
@@ -114,7 +115,7 @@ func _ground(p: Vector3i) -> void:
 		spots.erase(p)
 		return
 	var s: Array = spots[p]
-	var age := today - float(s[0])
+	var age := (today - float(s[0])) * (care.pace(p.x, p.z) if care != null else 1.0)
 	var own := fposmod(hash(p) * 0.000731, 1.0)
 	var luck := fposmod(hash(p) * 0.00317, 1.0)
 	var on := world.get_block(p.x, p.y + 1, p.z)

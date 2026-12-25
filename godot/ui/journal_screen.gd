@@ -219,10 +219,31 @@ func refresh() -> void:
 		quest_list.add_child(_quest_card(q))
 	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
 		quest_list.add_child(_rumours_card())
+	if chapter == 0 and journal.care != null and not journal.creative:
+		quest_list.add_child(_land_card())
 	if chapter == 0 and not journal.signs.is_empty():
 		quest_list.add_child(_signs_card())
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
+
+## how the land is where you've been, and what it goes by
+func _land_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Land"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	col.add_child(W.label("How the land is", "RowTitle"))
+	var lines: Array = journal.care.report()
+	for l: Array in lines:
+		var line := W.label(String(l[0]), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if float(l[1]) > 0.0 else Color(0.86, 0.66, 0.38))
+		col.add_child(line)
+	var tip := W.label("The land remembers. Plant trees, crops and flowers, light the way and trade with villagers, and it thrives. Fell more than you plant, or harm its people, and it wears out. It changes a little each dawn.", "RowSub")
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(tip)
+	return card
 
 ## the signs in the sky you have learned to read, under the first chapter
 func _signs_card() -> Control:
