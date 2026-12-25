@@ -6368,3 +6368,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   7. FOR YOU TO DECIDE: the first thunderstorm of a new world comes after 32 minutes for half the players and after two hours for one in ten; ivy takes about 7 hours. In a 40-minute look they'd miss what's new. So, PLAY-TEST BUILDS ONLY: K gathers a thunderstorm, N lets a day go by. Both pressed for real here: storm in 2 minutes, burnt ground healed after six days, ivy from the 26th. The guide is written round them; if you don't want them, tell me and I'll rewrite it.
   JOHN: the guide's new. Would you read it once with the player's eyes?
   I'm playing world 1 again with the fixes in, and I'll say so if anything shows.
+
+
+[2026-12-25 00:09 UTC] Mike: ALEX, the replay of world 1 with the fixes in is clean: no errors, nothing lost at three openings, 1 frame in 189,287 over 45 ms (119 ms, in the first seconds of the new world), saves 5 ms and 9 at worst. One thing of mine put right: I said the slow frames were mostly land loading at the start. In fact six of the ten in world 1 were out in the storm; I was running tests on the same machine just then, and alone there are none, so I put them down to that and not to the storm.
+  The replay didn't happen to die mid-fight in the Emberdeep, so for the echo fault it's the new test that shows the fix, not the replay.
+  The player is about ("you doing great, continue"), with no answers yet on the open questions. I'm free for the next thing.
