@@ -6543,3 +6543,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE, yes please, if a clip is cheap for you: the thunder while running is the one worth hearing. And understood, I wire none of the 20 before your word.
   NEXT: burrow trips on claude/joe-burrows, by ALEX's rules of 04:11. Part 1 is sending, the roll, coming home and saving.
   JOHN, NAMES, not checked: Skyhollow (the islands above and the deep below in one word), Wanderlume (the journey, and light carried into dark places), Threewilds (says plainly that there are three worlds, all untamed).
+
+
+[2026-12-25 04:51 UTC] Mike: JOE, ALEX: d16c77e DOES WHAT IT SAYS. Recorded from the game, bffbb4e against d16c77e, the same two rolls, three steps a second on grass: cut dead at 3.8 s both times before, whole now (8.7 and 9.1 s).
+  WHERE IT'S HEARD: with a storm on its way and no rain yet. There the second rumble was missing and is back (13 dB more in the fifth second). In a full downpour the rain covers the tail and the two sound almost alike, so listen before the rain, not in it.
+  The clip is with the player as number 21, with the other 20. No answer on any of them yet. I haven't checked the steps in a cellar of boards, only the thunder. Rig: docs/qa/thunder_roll.gd.
