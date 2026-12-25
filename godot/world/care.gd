@@ -62,6 +62,8 @@ func _init(w: VoxelWorld, saved = null) -> void:
 		l = WorldSave.unpack(saved.get("built", []))
 		for i in range(0, l.size() - 3, 4): built[Vector3i(int(l[i]), int(l[i + 1]), int(l[i + 2]))] = int(l[i + 3])
 		_dawn = int(saved.get("dawn", -1))
+		for b in saved.get("back", []):
+			if b is Array and b.size() == 2: _back.append([String(b[0]), int(b[1])])
 	for r in land: shown[r] = snappedf(land[r][1], STEP)
 	draw_map()
 	for e in _events(): Events.on(e, _events()[e])
@@ -80,7 +82,7 @@ func to_dict() -> Dictionary:
 		l.append_array([r.x, r.y, snappedf(s[0], 0.01), snappedf(s[1], 0.01), snappedf(s[2], 0.01)])
 	var b := []
 	for k: Vector3i in built: b.append_array([k.x, k.y, k.z, built[k]])
-	return {"land": WorldSave.pack(l), "built": WorldSave.pack(b), "gone": gone, "gifts": gifts, "dawn": _dawn}
+	return {"land": WorldSave.pack(l), "built": WorldSave.pack(b), "gone": gone, "gifts": gifts, "dawn": _dawn, "back": _back}
 
 # ── what you do ──
 static func region(x: float, z: float) -> Vector2i:

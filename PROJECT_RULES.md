@@ -36,6 +36,8 @@
 7. **Saves are atomic:** every save file (chunks, world data, `world.json`, `settings.cfg`) is written to a
    temporary name and renamed (`WorldSave.write_text_atomic` in `world/save.gd`), and loading checks sizes
    before trusting a file, so a crash or a damaged file can't corrupt or hang a world.
+   A world's files are one save: `WorldSave.begin()`, write, `commit()`; they take their places together or not at
+   all (a full disk, a crash). A new file of a world is written through `WorldSave`, inside `main._write_all()`.
 8. **Tests for everything:** each system has headless tests in `godot/tests/` (`test_*.gd`, run by
    `tests/run_tests.gd`). `test_zz_*` files drive the real game end to end and run last.
 

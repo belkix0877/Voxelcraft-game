@@ -204,14 +204,7 @@ static func _v3i(a: Variant) -> Variant:
 
 func save(world_dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(world_dir)
-	var tmp := "%s/%s.tmp" % [world_dir, FILE]
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_error("Waypoints: can't write " + tmp)
-		return
-	f.store_string(JSON.stringify(to_dict(), "\t"))
-	f.close()
-	DirAccess.rename_absolute(tmp, "%s/%s" % [world_dir, FILE])
+	WorldSave.write_text_atomic("%s/%s" % [world_dir, FILE], JSON.stringify(to_dict(), "\t"))
 
 ## a world's waypoints (none if it has no file yet)
 static func load_from(world_dir: String) -> Waypoints:
