@@ -70,9 +70,10 @@ static func corner_for(p: Blueprint, ground: Vector3i) -> Vector3i:
 	return Vector3i(ground.x - p.size.x / 2, ground.y + 1 - p.sink, ground.z - p.size.z / 2)
 
 ## the cells of it where something stands that nobody may clear away
-func in_the_way(p: Blueprint, at: Vector3i) -> Array[Vector3i]:
+func in_the_way(p: Blueprint, at: Vector3i, y0 := 0, y1 := 999) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
-	for i in p.ids.size():
+	var a := p.size.x * p.size.z
+	for i in range(y0 * a, mini(y1 * a, p.ids.size())):
 		if p.ids[i] == Blueprint.KEEP: continue
 		var q := at + p.cell(i)
 		var id := world.get_block(q.x, q.y, q.z)
@@ -80,8 +81,8 @@ func in_the_way(p: Blueprint, at: Vector3i) -> Array[Vector3i]:
 		if q.y < 1 or Blocks.is_liquid(id) or not Blueprint.clears(world, q, id): out.append(q)
 	return out
 
-## "" when it can be pegged out here, else why not
-func refuses(p: Blueprint, at: Vector3i) -> String:
+## "" when it can be pegged out here, else why not. looked: nothing is in the way, that has been looked at
+func refuses(p: Blueprint, at: Vector3i, looked := false) -> String:
 	if not here: return "Blueprints can only be set out in the Overworld."
 	if at.y < 1 or at.y + p.size.y >= Blocks.CH: return "There's no room for it here."
 	if not _ready_at(p, at): return "That's too far off."
@@ -90,7 +91,7 @@ func refuses(p: Blueprint, at: Vector3i) -> String:
 	for s in sites:
 		if v != "" and s.village == v: return "The builder of %s has work already." % towns.known[v].name
 		if AABB(Vector3(s.at), Vector3(s.plan.size)).grow(1.0).intersects(AABB(Vector3(at), Vector3(p.size))): return "Another one is set out here."
-	return "" if in_the_way(p, at).is_empty() else "Something is in the way."
+	return "" if looked or in_the_way(p, at).is_empty() else "Something is in the way."
 
 func _ready_at(p: Blueprint, at: Vector3i) -> bool:
 	for cx in range((at.x - 2) >> 4, ((at.x + p.size.x + 1) >> 4) + 1):
@@ -262,7 +263,6 @@ func do(s: Site, i: int, heard := true) -> bool:
 	if overgrowth != null: overgrowth._on_placed({"id": id, "pos": q})
 	if care != null and care._is_log(id): care._on_placed({"id": id, "pos": q})
 	s.laid += 1
-	if view != null: view.changed(s)
 	return true
 
 ## earth under a floor that would hang in the air, where the ground falls away (what he dug out, nobody has to bring it)

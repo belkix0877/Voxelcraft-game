@@ -13,9 +13,8 @@ static var _atlas: Texture2D
 var world: VoxelWorld
 var player: Player
 var with_quill := false                  # you hold the quill: the ghosts show
-var _sites := {}                         # site id -> {"stakes", "scaffold", "ghost": MeshInstance3D, "high", "left", "wood", "stale", "t"}
-var _aim: MeshInstance3D
-var _aim_key := []
+var _sites := {}                         # site id -> {"stakes", "scaffold", "ghost": Drawn, "high", "wood"}
+var _aim: Drawn
 var _bad: MeshInstance3D
 var _bad_key := []
 var _frame: MeshInstance3D
@@ -37,16 +36,6 @@ static func ink(strength := 1.0) -> ShaderMaterial:
 	m.set_shader_parameter("strength", strength)
 	m.render_priority = 1
 	return m
-
-## the pass before the ink: what's in front hides what's behind
-static func _depth_first(n: MeshInstance3D) -> MeshInstance3D:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://world/ghost_depth.gdshader")
-	m.set_shader_parameter("atlas", atlas())
-	var ink_after := n.material_override
-	n.material_override = m
-	m.next_pass = ink_after
-	return n
 
 static func wood(light := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -131,33 +120,120 @@ class Sketch:
 static func _all(tile: int) -> PackedInt32Array:
 	return PackedInt32Array([tile, tile, tile, tile, tile, tile])
 
-## a blueprint's blocks; only: 1 for each cell to draw (empty: all of them)
-static func mesh_of(p: Blueprint, only := PackedByteArray()) -> ArrayMesh:
+static var _cube := PackedVector3Array()                # 6 faces, 6 corners each
+static var _cube_uv := PackedVector2Array()
+static var _cube_uv2 := PackedVector2Array()
+
+static func _cut_cube() -> void:
+	var s := Sketch.new()
+	s.box(Vector3.ZERO, Vector3.ONE, _all(0))
+	var r := DropManager._tile_rect(0)
+	_cube = s.v
+	_cube_uv2 = s.uv2
+	for u in s.uv: _cube_uv.append((u - r.position) / r.size)
+
+## a blueprint's blocks from layer y0 up to y1; only: 1 for each cell to draw (empty: all of them)
+static func mesh_of(p: Blueprint, only := PackedByteArray(), y0 := 0, y1 := 999) -> ArrayMesh:
+	if _cube.is_empty(): _cut_cube()
 	var s := Sketch.new()
 	var a := p.size.x * p.size.z
-	var step := [1, -1, a, -a, p.size.x, -p.size.x]
-	for i in p.ids.size():
-		var id := p.ids[i]
-		if id == Blocks.AIR or id == Blueprint.KEEP or (not only.is_empty() and only[i] == 0): continue
+	var step := PackedInt32Array([1, -1, a, -a, p.size.x, -p.size.x])
+	var size := p.size
+	var ids := p.ids
+	var part := not only.is_empty()
+	var looks := {}                                        # id, meta -> [where its six tiles are, their shades]
+	var tile_size := DropManager._tile_rect(0).size
+	for i in range(y0 * a, mini(y1 * a, ids.size())):
+		var id := ids[i]
+		if id == Blocks.AIR or id == Blueprint.KEEP or (part and only[i] == 0): continue
 		var c := p.cell(i)
 		var m := p.metas[i]
-		var b := Blocks.box_of(id, m)
-		var whole := Blocks.model[id] == Blocks.M_CUBE
-		var faces := 63
-		if whole:
-			var edge := [c.x == p.size.x - 1, c.x == 0, c.y == p.size.y - 1, c.y == 0, c.z == p.size.z - 1, c.z == 0]
+		if Blocks.model[id] != Blocks.M_CUBE:
+			var b := Blocks.box_of(id, m)
+			var tiles := PackedInt32Array()
+			for f in 6: tiles.append(_door_tile(m) if id == Blocks.DOOR else Blocks.face_tile(id, f, m))
+			s.box(Vector3(c) + Vector3(b[0], b[1], b[2]), Vector3(c) + Vector3(b[3], b[4], b[5]), tiles, Color.WHITE, 63, Blocks.tint[id])
+			continue
+		var key := id | (m << 8)
+		if not looks.has(key):
+			var at := PackedVector2Array()
+			var shades := PackedColorArray()
 			for f in 6:
-				if edge[f]: continue
-				var j: int = i + step[f]
-				var o := p.ids[j]
-				if o != Blueprint.KEEP and o != Blocks.AIR and (only.is_empty() or only[j] == 1) and Blocks.opaque[o] == 1 and Blocks.model[o] == Blocks.M_CUBE: faces &= ~(1 << f)
-			if faces == 0: continue
-		var tiles := PackedInt32Array()
-		for f in 6: tiles.append(_door_tile(m) if id == Blocks.DOOR else Blocks.face_tile(id, f, m))
-		var lo := Vector3(b[0], b[1], b[2])
-		var hi := Vector3(b[3], b[4], b[5])
-		s.box(Vector3(c) + lo, Vector3(c) + hi, tiles, Color.WHITE, faces, Blocks.tint[id])
+				at.append(DropManager._tile_rect(Blocks.face_tile(id, f, m)).position)
+				var tone := Color(Sketch.SHADE[f], Sketch.SHADE[f], Sketch.SHADE[f])
+				if Blocks.tint[id] == 2 or (Blocks.tint[id] == 1 and f == 2): tone *= Sketch.GRASS
+				shades.append(tone)
+			looks[key] = [at, shades]
+		var tile_at: PackedVector2Array = looks[key][0]
+		var shade: PackedColorArray = looks[key][1]
+		var corner := Vector3(c)
+		for f in 6:
+			var edge := c.x == size.x - 1 if f == 0 else (c.x == 0 if f == 1 else (c.y == size.y - 1 if f == 2 else (c.y == 0 if f == 3 else (c.z == size.z - 1 if f == 4 else c.z == 0))))
+			if not edge:
+				var j := i + step[f]
+				var o := ids[j]
+				if o != Blueprint.KEEP and o != Blocks.AIR and (not part or only[j] == 1) and Blocks.opaque[o] == 1 and Blocks.model[o] == Blocks.M_CUBE: continue
+			var tone := shade[f]
+			var from := tile_at[f]
+			for k in range(f * 6, f * 6 + 6):
+				s.v.append(corner + _cube[k])
+				s.uv.append(from + _cube_uv[k] * tile_size)
+				s.uv2.append(_cube_uv2[k])
+				s.col.append(tone)
 	return s.done()
+
+## the ghost of one blueprint, a mesh for each of its layers: a big one is drawn over a few frames, and only what changed anew
+class Drawn extends Node3D:
+	var plan: Blueprint = null
+	var layers: Array[MeshInstance3D] = []
+	var mat: ShaderMaterial = _first(Ghost.ink())
+	var _seen: Array = []                       # layer -> which of its cells are drawn (null: not yet)
+	var _only := PackedByteArray()
+	var _y := 0
+
+	## the pass before the ink: what's in front hides what's behind
+	static func _first(after: ShaderMaterial) -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://world/ghost_depth.gdshader")
+		m.set_shader_parameter("atlas", Ghost.atlas())
+		m.next_pass = after
+		return m
+
+	func draw(p: Blueprint) -> void:
+		if p == plan: return
+		plan = p
+		_y = 0
+		_seen.clear()
+		_only.resize(p.ids.size())
+		_only.fill(1)
+		for n in layers: n.queue_free()
+		layers.clear()
+		for y in p.size.y:
+			var n := MeshInstance3D.new()
+			n.material_override = mat
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(n)
+			layers.append(n)
+			_seen.append(null)
+
+	## looks at the next layers and draws those that changed. there: which cells are still to come (none given: all of them)
+	func go_on(there := Callable(), looks := 3) -> void:
+		var a := plan.size.x * plan.size.z
+		for n in looks:
+			var now := PackedByteArray()
+			if there.is_valid():
+				now.resize(a)
+				for i in a: now[i] = int(there.call(_y * a + i))
+			else: now = _only.slice(_y * a, (_y + 1) * a)
+			if _seen[_y] == null or _seen[_y] != now:
+				for i in a: _only[_y * a + i] = now[i]
+				for y in [_y - 1, _y + 1]:                 # (the sides they turn to each other)
+					if y >= 0 and y < plan.size.y and _seen[y] != null and _seen[_y] != null: _seen[y] = PackedByteArray()
+				_seen[_y] = now
+				layers[_y].mesh = Ghost.mesh_of(plan, _only, _y, _y + 1)
+				_y = (_y + 1) % plan.size.y
+				return
+			_y = (_y + 1) % plan.size.y
 
 static func _door_tile(m: int) -> int:
 	return 81 if m & Blocks.DOOR_TOP else 80      # (as chunk_mesher.gd)
@@ -271,7 +347,7 @@ func show_sites(works: Works, dt: float) -> void:
 		var d := Vector2(s.at.x + s.plan.size.x * 0.5 - player.position.x, s.at.z + s.plan.size.z * 0.5 - player.position.z).length() if player != null else 0.0
 		if d > 140.0: continue
 		seen[s.id] = true
-		if not _sites.has(s.id): _sites[s.id] = {"stakes": null, "scaffold": null, "ghost": null, "high": -1, "wood": wood(), "stale": true, "t": 0.0}
+		if not _sites.has(s.id): _sites[s.id] = {"stakes": null, "scaffold": null, "ghost": null, "high": -1, "wood": wood()}
 		var n: Dictionary = _sites[s.id]
 		if n.stakes == null and works._ready_at(s.plan, s.at):
 			var g := []
@@ -287,18 +363,14 @@ func show_sites(works: Works, dt: float) -> void:
 		if _wood_t <= 0.0:
 			var l := world.approx_light(Vector3(s.at) + Vector3(-0.5, s.plan.sink + 2.0 * s.high + 0.6, -0.5))
 			n.wood.set_shader_parameter("light_level", 0.8 * maxf(0.06, maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0)))
-		n.t -= dt
 		var ghost_on := with_quill and d < FAR
-		if ghost_on and n.stale and n.t <= 0.0:
-			n.stale = false
-			n.t = 0.5
-			var only := PackedByteArray()
-			only.resize(s.plan.ids.size())
-			for i in only.size(): only[i] = int(s.plan.ids[i] != Blocks.AIR and works.state(s, i) != 0)
-			if n.ghost == null: n.ghost = _depth_first(_node(null, ink()))
-			n.ghost.mesh = mesh_of(s.plan, only)
-			n.ghost.position = Vector3(s.at)
-		elif n.t <= -2.0: n.stale = true             # (you may be building it yourself)
+		if ghost_on:
+			if n.ghost == null:
+				n.ghost = Drawn.new()
+				add_child(n.ghost)
+				n.ghost.position = Vector3(s.at)
+			n.ghost.draw(s.plan)
+			n.ghost.go_on(func(i: int) -> bool: return s.plan.ids[i] != Blocks.AIR and works.state(s, i) != 0, 1)
 		if n.ghost != null: n.ghost.visible = ghost_on
 		var m = s.man.get_ref() if s.man != null else null
 		if m != null and is_instance_valid(m) and m.job != null and m.job.up and m.job.waits() and d < 40.0 and Works.working_hours(works.today):
@@ -310,9 +382,6 @@ func show_sites(works: Works, dt: float) -> void:
 	_say(waiting, want)
 	_fly(dt)
 
-func changed(s: Works.Site) -> void:
-	if _sites.has(s.id): _sites[s.id].stale = true
-
 func gone(s: Works.Site, done: bool) -> void:
 	if _sites.has(s.id): _drop(s.id, done)
 
@@ -321,7 +390,7 @@ func _drop(id: int, slowly: bool) -> void:
 	_sites.erase(id)
 	for k in ["stakes", "scaffold", "ghost"]:
 		if n[k] == null: continue
-		var node: MeshInstance3D = n[k]
+		var node: Node3D = n[k]
 		if slowly and k == "scaffold" and is_inside_tree():
 			var tw := create_tween()                  # taken down from the top
 			tw.tween_property(node, "scale:y", 0.02, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -335,12 +404,12 @@ func aim(p: Blueprint, at: Vector3i, bad: Array[Vector3i], ok: bool) -> void:
 		if _aim != null: _aim.visible = false
 		if _bad != null: _bad.visible = false
 		return
-	if _aim == null: _aim = _depth_first(_node(null, ink()))
-	var mat: ShaderMaterial = _aim.material_override.next_pass
-	var key := [p.get_instance_id()]
-	if key != _aim_key:
-		_aim_key = key
-		_aim.mesh = mesh_of(p)
+	if _aim == null:
+		_aim = Drawn.new()
+		add_child(_aim)
+	_aim.draw(p)
+	_aim.go_on()
+	var mat: ShaderMaterial = _aim.mat.next_pass
 	_aim.visible = true
 	_aim.position = Vector3(at)
 	mat.set_shader_parameter("ink", Color(0.72, 0.90, 1.0) if ok else Color(1.0, 0.52, 0.40))

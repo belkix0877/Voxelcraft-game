@@ -30,6 +30,7 @@ var empty: Label
 var right: VBoxContainer
 var _sure := false
 var _panel: PanelContainer
+var _unseen: Array = []                   # pictures still to be drawn, one a frame
 var _kinds := 16                         # of blocks shown, two rows; one in a low window
 
 func _init() -> void:
@@ -152,7 +153,13 @@ func default_focus() -> Control:
 	return go if go.is_visible_in_tree() and not go.disabled else find_child("Close", true, false)
 
 # ── the list ──
+func _process(_dt: float) -> void:
+	if _unseen.is_empty(): return
+	var e: Array = _unseen.pop_front()
+	if is_instance_valid(e[0]): e[0].show_plan(e[1])
+
 func _fill() -> void:
+	_unseen.clear()
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -196,7 +203,7 @@ func _card(p: Blueprint, sub: String, cb: Callable, on: bool) -> Button:
 	b.add_child(h)
 	var pic := Picture.new(Vector2(84, 64))
 	h.add_child(pic)
-	pic.show_plan(p)
+	_unseen.append([pic, p])
 	var v := W.vbox(2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE

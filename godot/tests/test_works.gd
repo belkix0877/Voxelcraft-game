@@ -291,24 +291,26 @@ func test_the_quill_draws_and_sets_out() -> String:
 	# set out, turned, somewhere free; and not on top of the hut
 	Events.emit_event("plan_set_out", {"plan": plan})
 	_look_from(Vector3(at) + Vector3(20.5, 0, 6.5), Vector3(at) + Vector3(9.5, 0, 6.5))
-	sv.step(true, 0.1)
-	if res == "" and (sv._why == "" or sv._bad.is_empty()): res = "it can be set out on top of a house"
+	for i in 9: sv.step(true, 0.1)
+	if res == "" and sv._bad.is_empty(): res = "it can be set out on top of a house"
 	sv.use(false)
 	if res == "" and not works.sites.is_empty(): res = "and is"
 	sv.turn()
 	_look_from(Vector3(at) + Vector3(24.5, 0, 24.5), Vector3(at) + Vector3(24.5, 0, 14.5))
-	sv.step(true, 0.6)
-	if res == "" and sv._why != "": res = "there's no room on the lawn: " + sv._why
+	for i in 9: sv.step(true, 0.1)
+	if res == "" and (sv._why != "" or not sv._bad.is_empty()): res = "there's no room on the lawn: " + sv._why
 	sv.use(false)
 	if res == "" and (works.sites.size() != 1 or works.sites[0].plan.size.x != plan.size.z or sv.plan != null): res = "it isn't pegged out, turned a quarter"
 	if res == "":
 		sv.ghost.with_quill = true
 		player.position = Vector3(works.sites[0].at) + Vector3(-3, 0, -3)
 		works.sites[0].high = 1
-		sv.ghost.show_sites(works, 0.1)
+		for i in 9: sv.ghost.show_sites(works, 0.1)
 		var n: Dictionary = sv.ghost._sites.get(works.sites[0].id, {})
 		for part in ["stakes", "scaffold", "ghost"]:
-			if n.get(part) == null or n[part].mesh.get_surface_count() == 0: res = "no " + part
+			var node = n.get(part)
+			if node != null and part == "ghost": node = node.layers[1]
+			if node == null or node.mesh == null or node.mesh.get_surface_count() == 0: res = "no " + part
 	sv.step(false, 0.1)
 	Events.off("open_plans", fn)
 	works.stop()

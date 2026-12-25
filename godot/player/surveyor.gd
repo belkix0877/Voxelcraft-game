@@ -22,7 +22,8 @@ var _shown: Blueprint = null             # and as it's turned
 var _where = null                        # Vector3i its corner would go to
 var _why := ""
 var _bad: Array[Vector3i] = []
-var _look := 0.0
+var _fresh: Array[Vector3i] = []
+var _y := 0
 var _said := ""
 
 func setup(p: Player, w: VoxelWorld, wo: Works) -> void:
@@ -46,7 +47,6 @@ func _on_set_out(d: Dictionary) -> void:
 	plan = d.plan
 	turns = 0
 	_shown = plan
-	_look = 0.0
 
 func put_away() -> void:
 	corner = null
@@ -62,7 +62,7 @@ func _aim(far := REACH) -> Dictionary:
 	return world.raycast(player.eye_position(), player.look_dir(), far, false, true)
 
 ## each tick; held: the quill is in your hand
-func step(held: bool, dt: float) -> void:
+func step(held: bool, _dt: float) -> void:
 	ghost.with_quill = held
 	if not held:
 		if corner != null or plan != null: put_away()
@@ -70,7 +70,6 @@ func step(held: bool, dt: float) -> void:
 		return
 	_hint(ASK["set" if plan != null else ("corner" if corner != null else "")])
 	if plan != null:
-		_look -= dt
 		var t := _aim()
 		if t.is_empty():
 			_where = null
@@ -80,12 +79,20 @@ func step(held: bool, dt: float) -> void:
 		# (pointing at a wall or the side of a hill: on the ground in front of it)
 		if Vector3i(t.normal).y == 0: g += Vector3i(t.normal) + Vector3i.DOWN
 		var at := Works.corner_for(_shown, g)
-		if at != _where or _look <= 0.0:
-			_look = 0.5
+		if at != _where:                                  # (a big one is looked over in a few frames)
 			_where = at
-			_bad = works.in_the_way(_shown, at) if works._ready_at(_shown, at) else [] as Array[Vector3i]
-			_why = works.refuses(_shown, at)
-		ghost.aim(_shown, at, _bad, _why == "")
+			_bad = []
+			_fresh = []
+			_y = 0
+		if _y == 0: _why = works.refuses(_shown, at, true)
+		if works._ready_at(_shown, at): _fresh.append_array(works.in_the_way(_shown, at, _y, _y + 3))
+		_y += 3
+		if _y >= _shown.size.y:
+			_y = 0
+			_bad = _fresh
+			_fresh = []
+		elif _bad.is_empty() and not _fresh.is_empty(): _bad = _fresh.duplicate()
+		ghost.aim(_shown, at, _bad, _why == "" and _bad.is_empty())
 	elif corner != null:
 		var t := _aim()
 		var to: Vector3i = t.pos if not t.is_empty() else corner
@@ -102,8 +109,9 @@ func _hint(t: String) -> void:
 func use(sneaking: bool) -> void:
 	if plan != null:
 		if _where == null: return
-		if _why != "":
-			_tell(_why, true)
+		var why := works.refuses(_shown, _where)
+		if why != "":
+			_tell(why, true)
 			return
 		var s := works.set_out(_shown, _where)
 		Events.emit_event("sfx", {"name": "place", "mat": "wood", "pos": Vector3(s.at)})
@@ -153,5 +161,4 @@ func turn() -> void:
 	turns = (turns + 1) % 4
 	_shown = plan.turned(turns)
 	_where = null
-	_look = 0.0
 	Events.emit_event("sfx", {"name": "click", "vol": 0.6, "pitch": 1.2})
