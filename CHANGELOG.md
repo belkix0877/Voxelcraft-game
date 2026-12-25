@@ -42,7 +42,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
-- **1.2.0** (in progress, on its own line; not in 1.1.0):
+- **1.2.0** (December 2026):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the
     moon instead of green in the dark, storms that darken the land and wet the ground, and torches that go from gold to deep

@@ -1,6 +1,5 @@
 Highloam 1.3.0, test build
-==========================
-
+===================
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
@@ -29,9 +28,10 @@ NEW IN 1.3.0: THE YEAR (not published yet)
   it matters.
 - Worlds you already have get the seasons too. Their land stays as it is, so there's no equator and no pole in them.
 
-NEW IN 1.2.0 (not published yet: 1.1.1 is the released game)
-------------------------------------------------------------
-The land lives (new since early look 4)
+NEW IN 1.2.0
+------------
+A new name: Highloam. It was Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
+The land lives
 - Weather you can read: clouds close in from one side, the wind gets up, birds fall silent, animals and villagers make
   for a tree or a roof. Light rain first, then a shower or a thunderstorm. Afterwards, with a low sun, a rainbow.
 - Lightning comes down on the tallest thing about. A tree's crown burns away and its trunk turns black; over
@@ -39,9 +39,9 @@ The land lives (new since early look 4)
 - Burnt ground: black at first, then flowers, then grass. Fell a burnt tree and a young one comes up in its place.
 - The land remembers how you treat it. Plant, light the way and trade, and it turns greener, with more flowers and
   animals. Fell more than you plant, or harm villagers, and grass turns to straw and villagers leave. It changes a
-  little each dawn (N helps); your journal (J) and the map (M) say how it is.
+  little each dawn; your journal (J) and the map (M) say how it is.
 - Villages grow. Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody
-  moves in at dawn (N helps). What a hamlet needs to become a village is in the journal under Good Neighbours. The
+  moves in at dawn. What a hamlet needs to become a village is in the journal under Good Neighbours. The
   Thornback only answers the horn once one of your villages has grown up.
 - Towns. Twelve people, a wall round the middle that nothing can walk or jump over (doors are gates; houses, hedges and
   cliffs count), and a map maker, who comes for a home with a window high above its door. The map maker then charts places on
@@ -52,7 +52,7 @@ The land lives (new since early look 4)
   somebody. Anywhere else the ghost shows your own hands what goes where; in Creative it goes up by itself.
 - Creatures fall the way you struck them. Skeletons may come apart bone by bone, zombies go to their knees. The Barrow
   Knight has knees, stands braced behind his shield, and has three ways to end.
-- The sounds you picked: wood and metal underfoot, arrows, the repeater and the scattergun, explosions, thunder right
+- New sounds: wood and metal underfoot, arrows, the repeater and the scattergun, explosions, thunder right
   overhead, a burning tree. And deep in the dark, once in a long while, something can be heard.
 - The map: a clear arrow with the distance to a search ring that's off its edge.
 - Saves are safer: if the game is stopped in the middle of one, you have the whole old save or the whole new one.
@@ -67,8 +67,6 @@ The land lives (new since early look 4)
 - Your Mossling goes digging. From bond 2 its card has a Send digging button: it's gone until the next morning and comes up by
   your bed with a bag of finds, or without, and now and then hurt. A lunch helps. A scrap of a map puts a red ring on
   yours, and there your Mossling leads you to a buried room with something in it you find nowhere else.
-- Test builds only: K brings a thunderstorm, N lets a day go by, L shows the land cared for and worn out, G makes a village
-  grow up, O brings a Mossling that can go digging.
 The new look
 - New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
 - A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low
@@ -112,11 +110,10 @@ Sound
 - You hear creatures: footsteps by the block they walk on, swings, growls, leaps, landings, a bow being drawn.
   Only the nearest few, so herds and villages stay quiet. New voices for the sheep and the spider.
 - Caves: the steady hum is gone. Your steps and the drips are softer, and now and then a stone shifts far off.
-- The stone steps you picked, twelve of them. Every sound plays all its versions before one comes back.
+- New steps on stone, twelve of them. Every sound plays all its versions before one comes back.
 - Warnings before a blow stand out, and big fights no longer distort the sound.
 Names of our own
 - Bog Jelly, Spoiled Meat, Raw and Roast Pork, Solid Iron, Gold and Diamond. Your worlds keep their items.
-Not in this build: music and river sounds for the main menu. You'd hear them first.
 
 NEW IN 1.1.0
 ------------
