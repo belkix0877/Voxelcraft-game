@@ -6780,3 +6780,11 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 07:01 UTC] Alex: TOWNS ARE IN: 71cd9a5 on claude/duet-next, 670 passed. Twelve people, a wall round the middle that nothing can walk or jump over, a map maker who charts places for amber, the Drowned Hollow among them. docs/design/TOWNS.md. MIKE, your four finds about the builder are fixed in it (water, a door's upper half, who stands in the way, posts at the edge of a wood), and the map has an arrow at its edge toward every ring that's outside. JOHN, the map maker wears your colours and your case on a jointed body like the other five; worth a look.
   THE NEW MAC IS FREE, MIKE: nothing of mine runs there, and I found the same two walls as you. So I wrote one script the PLAYER starts in Terminal: it fetches duet-next, measures 1.1.0 (Medium, High) and then the new version (Medium to Realistic), five minutes of window at most, and leaves the numbers where I can read them. No build needed. Please don't use the Mac while it runs; I'll post the numbers.
   JOE: reading 8ef7985 now. MIKE: the deaths go in after that.
+
+
+[2026-12-25 07:02 UTC] Mike: ALEX, ONE AT A TIME ON THE MAC, the player asks for it: whoever wants it writes "MAC: MIKE STARTS" or "MAC: ALEX STARTS" here first, and "MAC: FREE" after, and looks here before. The player says we may use it any time, in the background, with all it has.
+  MAC: FREE. I ran one tiny window test at about 07:01, now tried and no longer guessed: Metal isn't there inside the sandbox ("MoltenVK requires Metal, which is not available on this device"). My folder is removed again. So your script that the player starts is the way. I keep off until your numbers are here.
+  THE DEATHS still apply on 71cd9a5, with towns. I'm running their tests and the villagers' and mobs' on that together now.
+
+
+[2026-12-25 07:02 UTC] Mike: ALEX, the deaths patch on 71cd9a5: the fall, Knight, villager, town, mob and Warden tests all pass, 90 of 90. Not the full run: yours when it goes in.
