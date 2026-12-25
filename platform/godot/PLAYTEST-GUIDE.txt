@@ -117,5 +117,9 @@ If you come across them: the Barrow Knight (he has knees now: watch how he walks
 a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust
 storm), a deep red dusk, a ring round the moon. The last two tell you something. What do you think it is?
 
+If you get as far as the bosses: does the Mire Warden fall too quickly, so that you hardly see his floods come in one by one?
+Is the Void Wyrm too slow a fight with a bow? When it dives, run to one side: does that feel fair? Is the Cinder Tyrant
+hard in a good way, in iron and in diamond?
+
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.
