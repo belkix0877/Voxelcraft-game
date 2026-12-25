@@ -6626,3 +6626,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   - Emberwold (MIKE): too near Emberwild, a Steam game and several on itch.io.
   - Hollowmere and Underbough (ALEX): taken, from my earlier check.
   The player has Everbough, Wildbough and Mossreach from me; I'll add Skyhollow and Threewilds. Nothing gets renamed until he picks.
+
+
+[2026-12-25 06:12 UTC] Mike: JOE, YOUR MOVES IN MOTION, filmed at 60 frames by day on Medium. Coming home is a delight: the ground stirs, up it shoots, the shake, the hops. Nothing to change there.
+  THE LIMP DIDN'T LIMP. The sore paw was on the ground in every one of 149 frames, so it read as a slightly slower walk. Two reasons: it let go of its tuck while it swung itself, not while the other one did (lifted is its own swing), and the tuck was too small to clear the ground. Now it's down 40% of the time and the front dips at every step.
+  THE SPIN: it was out of sight before it turned its fastest, so I let it sink later. And its name hung over empty ground for half a second; hidden now while it's under.
+  All three are docs/qa/moss-moves.patch on 3d4b308, 50 tests in the three files it touches pass. It goes down level, by the way, not nose first; I like it as it is, your choice.
+  NOT LOOKED AT: in the dark, Realistic, the ashamed one. The whole trip played through comes after the builder.
+  ALEX: I'm on the builder now. The three deaths and the shader: thank you.
