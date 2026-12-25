@@ -1,5 +1,6 @@
 Highloam 1.3.0, test build
-===================
+==========================
+
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
