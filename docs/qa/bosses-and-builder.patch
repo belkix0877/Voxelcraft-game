@@ -1,0 +1,199 @@
+diff --git a/godot/entities/boss_wyrm.gd b/godot/entities/boss_wyrm.gd
+index b82d2b8..a0767a2 100644
+--- a/godot/entities/boss_wyrm.gd
++++ b/godot/entities/boss_wyrm.gd
+@@ -3,7 +3,9 @@ extends Mob
+ ## Skyreach. A head and thirteen body segments (the last one a finned tail) that follow the head's path.
+ ##   - circles the home island (34 blocks out, high above it), weaving up and down
+ ##   - spits void orbs that curve toward you (every 3.6 s) while you're within 70 blocks of the island
+-##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you
++##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you. From SET_AT blocks away it holds the
++##     line it has: run aside as it comes and it goes past (once it's enraged, sprint). Standing still or running straight
++##     away from it, you're bitten.
+ ##   - below half health it is enraged: faster circles, spits and dives
+ ## Its body segments can be struck as well as its head. It flies through anything; it dies over the void,
+ ## so its spoils land at your feet.
+@@ -13,6 +15,7 @@ const GAP := 1.3
+ const SEG_SIZE := 1.3
+ const TAIL_SIZE := 0.8
+ const RADIUS := 34.0
++const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (Mike's fighter: bitten by 24 dives of 24)
+ 
+ var enraged := false
+ var boss_state := "circle"            # circle, dive, climb
+@@ -23,6 +26,7 @@ var pitch := 0.0
+ var spit := 0.0
+ var spit_cd := 4.0
+ var dive_cd := 8.0
++var aim := Vector3.INF                # where this dive comes down, once it's near enough to be set
+ var trail := PackedVector3Array()     # head centres, newest first
+ var segs := PackedVector3Array()      # body segment centres, head to tail
+ var seg_models: Array[MobModel] = []
+@@ -107,10 +111,12 @@ func tick(dt: float, c: Ctx) -> void:
+ 	var goal: Vector3
+ 	var sp := 12.0
+ 	if boss_state == "dive":
+-		goal = target
++		if aim == Vector3.INF and target.distance_to(head) < SET_AT:
++			aim = target
++		goal = target if aim == Vector3.INF else aim
+ 		sp = 19.0 * (1.15 if enraged else 1.0)
+ 		st -= dt
+-		if st <= 0.0 or target.distance_to(head) < 2.0:
++		if st <= 0.0 or goal.distance_to(head) < 2.0:
+ 			boss_state = "climb"
+ 			st = 2.5
+ 	else:
+@@ -130,6 +136,7 @@ func tick(dt: float, c: Ctx) -> void:
+ 			if dive_cd <= 0.0:
+ 				dive_cd = 9.0 + randf() * 4.0
+ 				boss_state = "dive"
++				aim = Vector3.INF
+ 				st = 3.5
+ 				manager.tell("roar", body.pos, 0.8)
+ 	spit = maxf(0.0, spit - dt)
+diff --git a/godot/tests/test_boss.gd b/godot/tests/test_boss.gd
+index 239d55d..80904d0 100644
+--- a/godot/tests/test_boss.gd
++++ b/godot/tests/test_boss.gd
+@@ -295,6 +295,29 @@ func test_wyrm_body_follows_and_can_be_struck() -> String:
+ 	if w.body.pos.y < goal_y - 15.0 and w.boss_state == "circle": return "the wyrm circles too low (%.1f)" % w.body.pos.y
+ 	return ""
+ 
++## its dive can be got out of: bitten if you stand or run straight away from it, missed if you run aside (once it's enraged: sprint)
++func test_wyrm_dive_can_be_dodged() -> String:
++	for how: Array in [["stand", 0.0, false, true], ["away", 4.3, false, true], ["aside", 4.3, false, false], ["aside", 5.6, true, false]]:
++		for from: Vector3 in [Vector3(28, 18, 0), Vector3(-20, 24, 20)]:
++			_reset()
++			var w = mm._spawn_saved("wyrm", player.position + from)
++			if w == null: return "couldn't spawn the wyrm"
++			w.enraged = how[2]
++			w.boss_state = "dive"
++			w.st = 3.5
++			w.spit_cd = 99.0
++			w.dive_cd = 99.0
++			var go := Vector3.ZERO
++			for i in 60 * 5:
++				if go == Vector3.ZERO and w.body.pos.distance_to(player.position) < 14.0:
++					var d := Vector3(w.v.x, 0, w.v.z).normalized()
++					go = d if how[0] == "away" else Vector3(-d.z, 0, d.x)
++				player.position += go * float(how[1]) * DT
++				mm.tick(DT)
++			if damage.is_empty() == how[3]: return "%s at %.1f, enraged %s, from %s: %s" % [how[0], how[1], how[2], from, "not bitten" if how[3] else "bitten"]
++	player.position = _at(0, 0)
++	return ""
++
+ ## it is only ever fought once a world, so its spoils must not follow you into the void
+ func test_wyrm_spoils_never_fall_into_the_void() -> String:
+ 	for falling in [false, true]:
+diff --git a/godot/tests/test_echo.gd b/godot/tests/test_echo.gd
+index 7431f21..c8c026b 100644
+--- a/godot/tests/test_echo.gd
++++ b/godot/tests/test_echo.gd
+@@ -412,6 +412,30 @@ func test_beating_it_gives_everything_back() -> String:
+ 	if not EchoManager.has_echo(): return "no new echo after the first was beaten"
+ 	return ""
+ 
++## beaten beside lava, everything it threw that way burnt (seen in the Emberdeep: the leggings and the gold)
++func test_beaten_beside_lava_nothing_burns() -> String:
++	_reset()
++	_gear()
++	_killed_by_zombie()
++	var e := _echo()
++	sv.dead = false
++	Game.state = Game.State.PLAYING
++	drops.clear()
++	if not EchoManager.firm(world, _at(0, 0)): return "the bare platform counts as unsafe"
++	world.set_block(c.x + 2, c.y, c.z, Blocks.LAVA)
++	if EchoManager.firm(world, _at(0, 0)): return "lava two blocks off counts as safe"
++	e.body.pos = _at(0, 0)
++	player.position = _at(-6, 0)
++	for i in 100:
++		if not e.alive(): break
++		mm.hit(e, 6.0, player.position, false)
++		e.body.pos = _at(0, 0)
++	world.set_block(c.x + 2, c.y, c.z, Blocks.STONE)
++	if drops.size() < 5: return "only %d things came back" % drops.size()
++	for d in drops:
++		if (d.pos as Vector3).distance_to(player.position) > 1.0 or d.vel != Vector3.ZERO: return "thrown at %s, going %s" % [d.pos, d.vel]
++	return ""
++
+ func test_second_wind() -> String:
+ 	_reset()
+ 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)
+diff --git a/godot/ui/death_screen.gd b/godot/ui/death_screen.gd
+index b0eedd2..c470af1 100644
+--- a/godot/ui/death_screen.gd
++++ b/godot/ui/death_screen.gd
+@@ -102,6 +102,7 @@ const TIPS := {
+ 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
+ 	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+ 	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
++	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it, and keep to the middle of the island.",
+ }
+ func set_tip(cause: String) -> void:
+ 	tip_label.text = ""
+diff --git a/godot/world/echo_manager.gd b/godot/world/echo_manager.gd
+index 6bc8eb7..c695a09 100644
+--- a/godot/world/echo_manager.gd
++++ b/godot/world/echo_manager.gd
+@@ -209,6 +209,16 @@ static func has_ground(w: VoxelWorld, p: Vector3) -> bool:
+ 		if w.is_solid(floori(p.x), y, floori(p.z)): return true
+ 	return false
+ 
++## would things thrown about here all come to rest on something, and not in lava or the void?
++static func firm(w: VoxelWorld, p: Vector3) -> bool:
++	if w == null: return true
++	for dx in range(-2, 3):
++		for dz in range(-2, 3):
++			var y := clampi(floori(p.y + 0.6), 0, Blocks.CH - 1)
++			while y >= 0 and w.get_block(floori(p.x) + dx, y, floori(p.z) + dz) != Blocks.LAVA and not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): y -= 1
++			if y < 0 or not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): return false
++	return true
++
+ ## this place, or the nearest with ground under it (Vector3.INF: there's none about, or it isn't loaded yet)
+ static func ashore(w: VoxelWorld, p: Vector3) -> Vector3:
+ 	if has_ground(w, p): return p
+@@ -314,22 +324,25 @@ func _on_mob_killed(d: Dictionary) -> void:
+ 	if rec.is_empty():
+ 		return
+ 	var at: Vector3 = d.get("pos", Vector3(float(rec.x), float(rec.y), float(rec.z)))
++	var thrown := firm(main.world, at)
++	if not thrown and main.player != null:
++		at = main.player.position       # over lava or the void half of it was gone before you got there: it comes to you
+ 	for s in rec.get("slots", []) + rec.get("armor_stacks", []):
+ 		if s == null or not s is Dictionary:
+ 			continue
+ 		var st: Dictionary = ints(s)
+-		_drop(st, at)
++		_drop(st, at, thrown)
+ 	for b in bonus(int(rec.get("tier", 0))):
+-		_drop(Items.mk_stack(int(b[0]), int(b[1])), at)
++		_drop(Items.mk_stack(int(b[0]), int(b[1])), at, thrown)
+ 	Game.world_info.erase("echo")
+ 	echo = null
+ 	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with a Lost Breath."})
+ 	Events.emit_event("sfx", {"name": "chime"})
+ 	main.call_deferred("save_game")
+ 
+-func _drop(st: Dictionary, at: Vector3) -> void:
++func _drop(st: Dictionary, at: Vector3, thrown := true) -> void:
+ 	var dd := {"id": int(st.id), "count": int(st.get("count", 1)), "pos": at + Vector3(0, 0.6, 0),
+-		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)), "stack": st}
++		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)) if thrown else Vector3.ZERO, "stack": st}
+ 	if st.has("dur"): dd.dur = int(st.dur)
+ 	Events.emit_event("spawn_drop", dd)
+ 
+diff --git a/godot/world/works.gd b/godot/world/works.gd
+index a62d076..0d79eec 100644
+--- a/godot/world/works.gd
++++ b/godot/world/works.gd
+@@ -396,7 +396,7 @@ func word(v: Villager) -> String:
+ 		if s.village != v.village: continue
+ 		if creative: return ""
+ 		if not s.lacks.is_empty() and stores(s).is_empty(): return "I can start as soon as there's a chest beside it, with something in it to build with."
+-		if not s.lacks.is_empty(): return "I'm out of %s. Put some in the chest and I'll go on." % Data.name_of(int(s.lacks.keys()[0]))
++		if not s.lacks.is_empty(): return "What I need next isn't in the chest: %s. Put some in and I'll go on." % ", ".join(s.lacks.keys().slice(0, 3).map(func(i: int) -> String: return Data.name_of(i)))
+ 		if s.shy == "you": return "You're standing where the wall goes."
+ 		if s.shy != "": return "I can't go on: there's a %s standing where the wall goes. Would you see to it?" % s.shy
+ 		return "It's coming along. %d blocks laid so far." % s.laid if s.laid > 0 else "I'll clear the ground first, then we'll see."

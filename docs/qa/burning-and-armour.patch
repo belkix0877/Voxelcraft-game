@@ -1,0 +1,41 @@
+diff --git a/godot/player/survival.gd b/godot/player/survival.gd
+index 6102355..d483ee7 100644
+--- a/godot/player/survival.gd
++++ b/godot/player/survival.gd
+@@ -73,7 +73,7 @@ func _physics_process(dt: float) -> void:
+ 		_fire_dmg_t -= dt
+ 		if _fire_dmg_t <= 0.0 and not in_lava:
+ 			_fire_dmg_t = 1.0
+-			damage(1, "The fire got the better of you.", {"raw": true})
++			damage(1, "The fire got the better of you.", {"wear": false})   # through your armour, as lava is; it used to cost the same in rags and in diamond
+ 	if creative():
+ 		air = max_air()
+ 		send_vitals()
+@@ -153,7 +153,7 @@ func damage(amount: float, cause: String, opts := {}) -> void:
+ 	if not opts.get("raw", false):
+ 		var pts := inv.armor_points()
+ 		amount *= armor_factor(pts)
+-		if pts > 0:
++		if pts > 0 and opts.get("wear", true):
+ 			for i in 4:
+ 				var s = inv.armor[i]
+ 				if s == null or not s.has("dur"): continue
+diff --git a/godot/tests/test_zz_survival.gd b/godot/tests/test_zz_survival.gd
+index 1fd1cbe..98abf88 100644
+--- a/godot/tests/test_zz_survival.gd
++++ b/godot/tests/test_zz_survival.gd
+@@ -43,6 +43,14 @@ func test_survival_and_saves() -> String:
+ 	if not is_equal_approx(sv.health, 20.0 - 10.0 * (1.0 - 6 * 0.04)): return "armored damage left %.2f health" % sv.health
+ 	if int(inv.armor[1].dur) != 239: return "armor didn't wear"
+ 	sv.health = 20.0
++	# on fire: through the armor like everything hot, but it doesn't wear it out second by second
++	sv._fire_dmg_t = 0.0
++	sv._fire_t = 0.5
++	await _frames(4)
++	if not is_equal_approx(sv.health, 20.0 - (1.0 - 6 * 0.04)): return "a second on fire in a chestplate left %.2f health" % sv.health
++	if int(inv.armor[1].dur) != 239: return "burning wore the armor"
++	sv._fire_t = 0.0
++	sv.health = 20.0
+ 
+ 	# fall damage: floor(fall - 3) from 10 blocks up onto open ground
+ 	var gx := floori(p.position.x) + 2
