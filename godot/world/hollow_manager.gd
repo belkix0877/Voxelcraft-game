@@ -15,6 +15,7 @@ const WAKE_R := 10                  # this near the hall's middle, on your feet,
 const STAGES: Array[float] = [0.75, 0.5, 0.25]
 const TELL := 1.5
 const RISE := 6.0
+const STAND := 5.0                  # a tide stands at least this long before the next is called
 const DRAIN := 8.0
 const RESET_DRAIN := 1.5
 const CLEARS_IN := 14.0             # seconds for the murk to go once the Warden is beaten
@@ -27,6 +28,7 @@ var boss_type := "warden"           # tests put another creature here
 var stage := 0                      # tides called so far in this fight
 var _fight := {}                    # {key, h, boss}
 var _tell := -1.0                   # seconds until the called tide starts to rise
+var _stood := 0.0                   # seconds since the last one was up
 var _near := {}                     # the Hollow you're near
 var _murk_r := 0.0                  # how far its murky water reaches from the middle of the hall; 0 once its Warden is beaten
 var _tidied := {}                   # key -> true: looked over since you came near
@@ -166,6 +168,9 @@ func _empty(h: Dictionary, crack: Vector3i, seconds: float) -> void:
 func _on_risen() -> void:
 	if not fighting():
 		return
+	_stood = 0.0
+	if stage == 1:
+		Events.emit_event("toast", {"text": "The water weakens your blows. Stand high, let it lunge and miss, then strike!"})
 	var p: Vector3 = main.player.global_position
 	main.mobs.sfx("break", p + Vector3(0, 4, 0), 1.0, {"mat": "stone"})
 	for i in 2:
@@ -244,12 +249,13 @@ func _run(dt: float, p: Vector3) -> void:
 	if Vector2(bp.x - int(h.x) - 0.5, bp.z - int(h.z) - 0.5).length() > Hollows.R + 1.5 or bp.y < int(h.y0) - 1.5 or bp.y > int(h.y0) + Hollows.CHAMBER_H:
 		boss.place(Vector3(int(h.x) + 0.5, int(h.y0) + 0.1, int(h.z) + 0.5))
 		boss.body.vel = Vector3.ZERO
+	_stood += dt
 	# the tides: one at a time, each with its warning, however fast its health goes
 	if _tell >= 0.0:
 		_tell -= dt
 		if _tell < 0.0:
 			tide.rise(Hollows.STAGE, RISE)
-	elif stage < STAGES.size() and not tide.busy() and float(boss.hp) <= float(boss.max_hp) * STAGES[stage]:
+	elif stage < STAGES.size() and not tide.busy() and (stage == 0 or _stood >= STAND) and float(boss.hp) <= float(boss.max_hp) * STAGES[stage]:
 		stage += 1
 		_tell = TELL
 		if boss.has_method("slam"):

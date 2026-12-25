@@ -1066,7 +1066,7 @@
      "id": "sk_wyrm",
      "foes": true,
      "title": "The Void Wyrm",
-     "text": "Something huge circles the home island. Bring it down.",
+     "text": "Something huge circles the home island. It roars before it dives, and its mouth is open all the way down: keep an arrow for it.",
      "icon": "WYRM_SCALE",
      "requires": [
       "sk_visit"

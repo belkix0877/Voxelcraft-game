@@ -1,6 +1,6 @@
 extends RefCounted
 ## The Mire Warden's moves (entities/warden.gd), each against the answer the design promises: step back from the swipe;
-## stand dry in the Lantern Pulse; sidestep the lunge and hit back twice as hard; three blows free you from the grab;
+## stand dry in the Lantern Pulse; sidestep the lunge and hit back three times as hard; three blows free you from the grab;
 ## jump or dive under the sweep's wave; high ground crumbles under the smash. And: it floats with its head out, breaks
 ## through walls you build, goes round pillars, and never starts two big moves at once. A stone floor in the air
 ## with a Tide on it (no walls: with a Tide holding it the water stays put).
@@ -165,13 +165,13 @@ func test_lunge() -> String:
 	if not _step(1.2, func() -> bool: return m.mode == "hang"): return "it never came down"
 	if absf(_dealt() - 7.0) > 0.01: return "the lunge dealt %.1f" % _dealt()
 	if world.get_block(c.x, c.y + 3, c.z + 4) != Blocks.AIR: return "the deck is still whole"
-	# you step aside once its aim is set: safe, and it hangs there within reach, open to double damage
+	# you step aside once its aim is set: safe, and it hangs there within reach, wide open
 	m = _begin(3, _at(0, 4, 4))
 	_deck(0, 4, 4, 2)
 	_step(2.0, func() -> bool: return m.mode == "lunge_up")
 	_step(0.6)
 	player.position = _at(2.2, 4, 4)
-	if not _step(0.6, func() -> bool: return m.mode == "hang"): return "it didn't come down the second time"
+	if not _step(0.8, func() -> bool: return m.mode == "hang"): return "it didn't come down the second time"
 	if not hurts.is_empty(): return "it hit you 2 blocks beside the blow"
 	_step(1.0)
 	var box: AABB = m.body.aabb()
@@ -180,9 +180,33 @@ func test_lunge() -> String:
 	if near.distance_to(eye) > 3.5: return "it hangs %.1f away, out of a sword's reach" % near.distance_to(eye)
 	var hp: float = m.hp
 	mm.hit(m, 10.0, player.position, false)
-	if absf(hp - m.hp - 20.0) > 0.01: return "hanging, a blow of 10 did %.1f" % (hp - m.hp)
+	if absf(hp - m.hp - 30.0) > 0.01: return "hanging, a blow of 10 did %.1f" % (hp - m.hp)
 	_step(2.3)
 	return "" if m.mode != "hang" else "it hangs for longer than 3 s"
+
+## seeing where it aims leaves a person time to walk out from under it (it was a quarter of a second)
+func test_lunge_can_be_walked_out_of() -> String:
+	var m := _begin(3, _at(0, 4, 4))
+	_deck(0, 4, 4, 4)
+	if not _step(2.0, func() -> bool: return m.mode == "lunge_up"): return "no lunge (%s)" % m.mode
+	_step(m.LUNGE_AIM + 0.25)
+	for i in 90:
+		if m.mode == "hang": break
+		player.position.x += 4.3 * DT
+		_step(DT)
+	if m.mode != "hang": return "it never came down (%s)" % m.mode
+	return "" if hurts.is_empty() else "a quarter of a second to see it, then walking aside: it hit you all the same"
+
+## its water takes the weight out of a blow; on a dry floor it feels all of it
+func test_water_softens_blows() -> String:
+	for level: int in [0, 3]:
+		var m := _begin(level, _at(0, level + 1, 6))
+		_step(0.2)
+		var hp: float = m.hp
+		mm.hit(m, 10.0, player.position, false)
+		var want: float = 10.0 * (m.SOFT if level > 0 else 1.0)
+		if absf(hp - m.hp - want) > 0.01: return "with %d layers of water a blow of 10 did %.1f, not %.1f" % [level, hp - m.hp, want]
+	return ""
 
 func test_grab() -> String:
 	var m := _begin(6, _at(0, 3.5, 2.2))
