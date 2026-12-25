@@ -1,4 +1,4 @@
-# Voxelcraft player's guide
+# Highloam player's guide
 
 For version 1.0.5. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in

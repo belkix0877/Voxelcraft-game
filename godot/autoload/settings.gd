@@ -105,7 +105,7 @@ func _ready() -> void:
 		_answer_probe(probe)
 	# Windows: "Start with OpenGL.bat" starts the game with OpenGL, for graphics that can't run Vulkan or
 	# DirectX 12 (Godot 4.3 doesn't fall back to OpenGL by itself, so the plain exe wouldn't start). Remember
-	# the choice, so from then on Voxelcraft.exe starts the same way.
+	# the choice, so from then on Highloam.exe starts the same way.
 	elif OS.get_name() == "Windows" and String(values.graphics_api) == "auto" and forced_opengl(OS.get_cmdline_args()):
 		set_graphics_api("opengl")
 

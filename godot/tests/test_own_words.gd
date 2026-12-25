@@ -38,3 +38,9 @@ func test_new_worlds_get_names_of_their_own() -> String:
 		if made.length() < 5 or made.length() > 24: return "'%s'" % made
 		taken.append(made)
 	return ""
+
+## the game has a new name, but everybody's worlds and settings are in the folder with the old one
+func test_the_new_name_finds_the_old_worlds() -> String:
+	if ProjectSettings.get_setting("application/config/name") != "Highloam": return "the name"
+	if not bool(ProjectSettings.get_setting("application/config/use_custom_user_dir")) or ProjectSettings.get_setting("application/config/custom_user_dir_name") != "Voxelcraft": return "worlds from 1.1 would be left behind"
+	return ""

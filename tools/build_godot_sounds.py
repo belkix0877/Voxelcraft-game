@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds Voxelcraft's real-recording sound effects and ambience for the Godot game from CC0 / CC-BY packs on
+"""Builds Highloam's real-recording sound effects and ambience for the Godot game from CC0 / CC-BY packs on
 OpenGameArt and field recordings on archive.org, replacing the synthesized ones (tools/synth_sounds.py) one by one.
 
     python3 tools/build_godot_sounds.py <cache_dir>        # builds everything from the recordings in cache_dir
@@ -538,7 +538,7 @@ def main():
 
 def credits(used):
     lines = ["# Sound credits", "",
-             "Every sound effect and ambience loop in Voxelcraft is a real recording released under **CC0**, into the public",
+             "Every sound effect and ambience loop in Highloam is a real recording released under **CC0**, into the public",
              "domain, or under **CC-BY** (free to use with credit). CC-BY recordings are credited below as their licences",
              "ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, levelled and looped by",
              "`tools/build_godot_sounds.py` (and, for the packs in the second table, by the web version's",

@@ -1,4 +1,4 @@
-Voxelcraft 1.2.0, early look 5
+Highloam 1.2.0, early look 5
 ==============================
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
@@ -312,7 +312,7 @@ PLEASE CHECK IN YOUR PLAY TEST
 - Grass, leaves and the far hills by day: same colours as before, or do they look washed out?
 - On Windows: does it start (DirectX 12 by default)? On a PC that can't, does "Start with OpenGL" work?
 - First, the benchmark (about 5 minutes, Mac otherwise idle), from Terminal:
-  .../Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium,medium+render_distance=7
+  .../Highloam.app/Contents/MacOS/Highloam -- --bench=low,medium,medium+render_distance=7
 - Which preset did a fresh install pick? (Settings -> Graphics; it should be Low on a 2019 Intel Mac.)
 - Rain and breaking wood: are they quiet enough now (or too quiet)?
 - Swim to a bank whose top is level with the water and climb out holding forward and jump.

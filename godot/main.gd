@@ -78,7 +78,7 @@ func _ready() -> void:
 	Events.on("sleep_requested", _on_sleep)
 	SaveRoom.keep()
 	_apply_all_settings()
-	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	# Highloam -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
 	# drawing, and waiting for the graphics card, as its own line in the frame timings
 	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
 	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
@@ -1124,7 +1124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _screenshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("user://screenshots")
-	var name := "voxelcraft-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
+	var name := "highloam-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
 	var path := "user://screenshots/" + name
 	for id in _shot_tasks.duplicate():
 		if WorkerThreadPool.is_task_completed(id):
@@ -1215,7 +1215,7 @@ func _update_hud_text() -> void:
 	var biome := biome_name(biome_here())
 	var t := interaction.target
 	var lines := [
-		"Voxelcraft %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],
+		"Highloam %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],
 		"XYZ %.2f %.2f %.2f · facing %s" % [p.x, p.y, p.z, facing],
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],

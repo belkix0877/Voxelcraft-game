@@ -285,7 +285,7 @@ func _layout() -> void:
 	root.size = vp / k
 	var area := root.size
 	if logo:
-		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / 59.0), 5, 15)
+		logo.px = clampi(int(minf(area.x - 80.0, 560.0) / (LogoScript.WORD.length() * 6 - 1)), 5, 15)
 	_fit_view(blur, _pause_shape)
 	_fit_view(load_view, _load_shape)
 	settings.fit(area)
@@ -749,7 +749,7 @@ func _build_title() -> Control:
 	col.add_child(title_tip)
 
 	var version := String(ProjectSettings.get_setting("application/config/version", ""))
-	var foot := W.label("Voxelcraft %s" % version, "BoneHint")
+	var foot := W.label("Highloam %s" % version, "BoneHint")
 	foot.name = "Version"
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN

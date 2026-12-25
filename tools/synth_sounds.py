@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders Voxelcraft's synthesized sounds to MP3 files for the Godot version.
+"""Renders Highloam's synthesized sounds to MP3 files for the Godot version.
 
 The browser version made these sounds live with WebAudio (legacy-web/game/js/11_audio.js): filtered-noise bursts,
 pitch-swept tones, voice-like formants, ambient noise loops and a sparse generative piano. This script

@@ -1,4 +1,6 @@
-# Voxelcraft
+# Highloam
+
+*(Called Voxelcraft up to version 1.1. Worlds and settings carry over.)*
 
 A block-building survival game for Windows and macOS, made with Godot 4. Explore a generated world of
 continents, mountains and rivers, dig and build, craft tools and armor, trade in villages, open portals to
@@ -8,8 +10,8 @@ two other dimensions and face their bosses.
 
 ## Play
 
-Download `Voxelcraft-<version>-windows.zip` or `Voxelcraft-<version>-mac.zip`, unzip it and open
-**Voxelcraft.exe** or **Voxelcraft.app**. Nothing to install. Each zip has a README and
+Download `Highloam-<version>-windows.zip` or `Highloam-<version>-mac.zip`, unzip it and open
+**Highloam.exe** or **Highloam.app**. Nothing to install. Each zip has a README and
 `WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
 on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
 
@@ -98,5 +100,5 @@ Run it on an exported build for real numbers (the same arguments after `--`), wi
 GODOT=/path/to/godot tools/godot_export.sh
 ```
 
-This runs the tests (and stops if any fail), then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`.
+This runs the tests (and stops if any fail), then writes `dist/Highloam-<version>-windows.zip` and `dist/Highloam-<version>-mac.zip`.
 It needs the Godot 4.3 export templates. The version comes from `godot/project.godot`.

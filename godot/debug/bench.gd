@@ -2,8 +2,8 @@ class_name Bench
 extends Node
 ## Built-in benchmark (stage 6a): measures frame time per graphics preset on a fixed route, so the presets
 ## can be checked against their targets on real hardware. Run the game with
-##     Voxelcraft -- --bench=low,medium,high
-## (on a Mac: Voxelcraft.app/Contents/MacOS/Voxelcraft -- --bench=low,medium). For each preset it opens a
+##     Highloam -- --bench=low,medium,high
+## (on a Mac: Highloam.app/Contents/MacOS/Highloam -- --bench=low,medium). For each preset it opens a
 ## throwaway Creative world (seed 4242), flies up to y 98, travels about like a player would (so chunks are
 ## left behind), waits for the world to finish loading, then turns a full circle looking out from high up and
 ## another near the ground. Results go to stdout and to user://bench.txt. The player's own settings and worlds
@@ -222,7 +222,7 @@ func _line(s: String) -> void:
 func _run() -> void:
 	var saved: Dictionary = Settings.values.duplicate(true)
 	Settings.hold_saves = true
-	_line("Voxelcraft %s bench · %s · %s · %s · window %s" % [ProjectSettings.get_setting("application/config/version"),
+	_line("Highloam %s bench · %s · %s · %s · window %s" % [ProjectSettings.get_setting("application/config/version"),
 		OS.get_name(), RenderingServer.get_video_adapter_name(), Settings.current_api_name(), get_viewport().get_visible_rect().size])
 	var info: Dictionary = Game.create_world("Benchmark", "4242", "creative", {})
 	for pr in presets:

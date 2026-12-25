@@ -1,4 +1,4 @@
-VOXELCRAFT PLAYTEST BUILD: AUTOMATIC SCREENSHOTS
+HIGHLOAM PLAYTEST BUILD: AUTOMATIC SCREENSHOTS
 ================================================
 
 This is the 1.2.0 early look 2: WHATS-IN-THIS-BUILD.txt lists what's new, PLAYTEST-GUIDE.txt what to try.

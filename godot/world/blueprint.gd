@@ -249,12 +249,12 @@ func guess() -> String:
 
 # ── keeping it ──
 func to_dict() -> Dictionary:
-	return {"voxelcraft": "blueprint", "v": 1, "name": name, "size": [size.x, size.y, size.z], "sink": sink,
+	return {"highloam": "blueprint", "v": 1, "name": name, "size": [size.x, size.y, size.z], "sink": sink,
 		"ids": Marshalls.raw_to_base64(ids.compress(FileAccess.COMPRESSION_DEFLATE)), "metas": Marshalls.raw_to_base64(metas.compress(FileAccess.COMPRESSION_DEFLATE))}
 
 ## from a save or a file, which may be somebody else's: null unless all of it makes sense
 static func from_dict(d) -> Blueprint:
-	if not d is Dictionary or String(d.get("voxelcraft", "")) != "blueprint" or not d.get("size") is Array or d.size.size() != 3: return null
+	if not d is Dictionary or String(d.get("highloam", d.get("voxelcraft", ""))) != "blueprint" or not d.get("size") is Array or d.size.size() != 3: return null
 	var p := Blueprint.new()
 	for k in 3:
 		if not (d.size[k] is float or d.size[k] is int) or int(d.size[k]) < 1 or int(d.size[k]) > MOST_TOWN: return null

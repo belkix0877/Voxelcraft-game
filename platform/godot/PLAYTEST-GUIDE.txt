@@ -1,4 +1,4 @@
-VOXELCRAFT 1.2.0, EARLY LOOK 5: WHAT TO TRY
+HIGHLOAM 1.2.0, EARLY LOOK 5: WHAT TO TRY
 ===========================================
 
 Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world

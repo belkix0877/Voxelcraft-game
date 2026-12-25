@@ -2,7 +2,7 @@ class_name PlaytestCapture
 extends Node
 ## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
 ## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
-## Voxelcraft folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
+## game's folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
 ## the player stood, the frame rate and the graphics preset, and contact sheets (sheet_01.jpg, ...) small enough to
 ## send in one go. Nothing is taken in the game menu. A small "REC" mark in the corner shows it's on.
 ## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).

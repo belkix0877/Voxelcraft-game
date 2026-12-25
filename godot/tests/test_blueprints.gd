@@ -127,7 +127,7 @@ func test_kept_and_read_again() -> String:
 	if q.ids != p.ids or q.metas != p.metas or q.sink != 1 or q.name != "My hut / 1": return "it comes back changed"
 	# one that was made up, or broken on the way, does no harm
 	var d := p.to_dict()
-	for bad: Array in [["size", [5, 6]], ["size", [5, 6, 600]], ["size", [5, 6, 7]], ["ids", "nonsense!"], ["metas", 4], ["voxelcraft", "x"], ["size", ["a", 1, 1]], ["sink", []]]:
+	for bad: Array in [["size", [5, 6]], ["size", [5, 6, 600]], ["size", [5, 6, 7]], ["ids", "nonsense!"], ["metas", 4], ["highloam", "x"], ["size", ["a", 1, 1]], ["sink", []]]:
 		var e := d.duplicate(true)
 		e[bad[0]] = bad[1]
 		if Blueprint.from_dict(e) != null: return "it reads a blueprint with %s" % [bad]
