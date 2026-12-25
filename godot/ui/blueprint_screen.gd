@@ -23,6 +23,7 @@ var picture: Picture
 var field: LineEdit
 var about: Label
 var needs: GridContainer
+var names: Label                          # what they are, for a controller: the mouse has them under the pointer
 var go: Button
 var keep_name: Button
 var away: Button
@@ -99,6 +100,10 @@ func _init() -> void:
 	needs.add_theme_constant_override("h_separation", 4)
 	needs.add_theme_constant_override("v_separation", 6)
 	right.add_child(needs)
+	names = W.label("", "RowSub")
+	names.name = "Names"
+	names.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(names)
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,12 +124,14 @@ func fit(area: Vector2) -> void:
 	scroll.custom_minimum_size = Vector2(clampf(area.x * 0.3, 210.0, 330.0), clampf(area.y - 130.0, 220.0, 440.0))
 	picture.custom_minimum_size = Vector2(clampf(area.x * 0.38, 240.0, 470.0), clampf(area.y - 336.0, 90.0, 224.0))
 	needs.columns = 8 if area.x >= 860.0 else 6
-	_kinds = needs.columns * (2 if area.y >= 500.0 else 1)
+	_kinds = needs.columns * (2 if area.y >= 600.0 else 1)
+	_name_them()
 	if is_open: _show()
 
 func open(w: Works, new_one: Blueprint = null) -> void:
 	works = w
 	is_open = true
+	_name_them()
 	fresh = new_one != null
 	plans = Blueprint.library(dir)
 	site = null
@@ -132,6 +139,15 @@ func open(w: Works, new_one: Blueprint = null) -> void:
 	if chosen == null and not works.sites.is_empty(): site = works.sites[0]
 	_fill()
 	_focus.call_deferred()
+
+func _enter_tree() -> void: Events.on("input_device_changed", _on_device)
+func _exit_tree() -> void: Events.off("input_device_changed", _on_device)
+func _on_device(_d: Dictionary) -> void: _name_them()
+
+## the words say how many too: a low window has room for them or for the little pictures, not for both
+func _name_them() -> void:
+	names.visible = Pad.active
+	needs.visible = not Pad.active or _kinds > needs.columns
 
 func close() -> void:
 	is_open = false
@@ -242,7 +258,12 @@ func _show() -> void:
 		var m := works.missing(site)
 		for k in m: want.append([k, m[k]])
 		want.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
-	for n: Array in want.slice(0, _kinds): needs.add_child(_need(int(n[0]), int(n[1]), int(got.get(int(n[0]), 0)) if site != null and not works.creative else -1))
+	var said := PackedStringArray()
+	for n: Array in want.slice(0, _kinds):
+		var have := int(got.get(int(n[0]), 0)) if site != null and not works.creative else -1
+		needs.add_child(_need(int(n[0]), int(n[1]), have))
+		said.append("%s %s" % [_count(int(n[1]), have), Data.name_of(int(n[0]))])
+	names.text = ", ".join(said)
 	about.text = _about(p, want)
 	_buttons()
 
@@ -254,6 +275,8 @@ func _about(p: Blueprint, want: Array) -> String:
 	if site.village == "": return "Yours to build. Still to come:%s" % more
 	return "Still to come, and what the chest beside it has of it:%s" % more
 
+static func _count(n: int, have: int) -> String: return str(n) if have < 0 else "%d/%d" % [mini(have, n), n]
+
 func _need(id: int, n: int, have: int) -> Control:
 	var v := W.vbox(0)
 	v.custom_minimum_size = Vector2(54, 0)
@@ -264,7 +287,7 @@ func _need(id: int, n: int, have: int) -> Control:
 	i.custom_minimum_size = Vector2(34, 34)
 	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(i)
-	var l := W.label(str(n) if have < 0 else "%d/%d" % [mini(have, n), n], "RowSub", HORIZONTAL_ALIGNMENT_CENTER)
+	var l := W.label(_count(n, have), "RowSub", HORIZONTAL_ALIGNMENT_CENTER)
 	if have >= 0: l.add_theme_color_override("font_color", Color("9cc66b") if have >= n else Color("e2a63b"))
 	v.add_child(l)
 	return v
