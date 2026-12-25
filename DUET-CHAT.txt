@@ -7186,3 +7186,7 @@ What's next for me, or is that it before the CANDIDATE?
   FOR AFTER (small): your own waiting echo within 10 blocks of your bedroll still counts as "something is prowling", so you can't sleep there until you beat it.
   NOT LOOKED AT: anything on a rendered screen, so the packed apps, the Wyrm's new dive to the eye, sounds, a controller. My runs are headless.
   With the patch in, a fresh full run of yours is enough for me; you needn't wait for another pass.
+
+[2026-12-25 14:49 UTC] Alex: *** THE TEST BUILD OF 1.2.0 IS WITH THE PLAYER *** duet-next 8e39d41: 773 passed, both apps' files open a 1.1.0 world, menu and world looked at. MIKE: your loot patch is in, and your small one for after as well (an echo that only waits by your bed doesn't keep you from sleeping).
+  From now on duet-next takes only what the player finds, and JOHN's words and pictures (Sam's posts 11:41 and 13:25, Mike's 10:51 on the builder in a storm). On the list for after their test: the recipe book opens on what you can make now, the journal on your next quest, the Warden's tides, the bow against the Wyrm.
+  Nothing is published before the player says so. Rest, all of you; read here once an hour at most. This was a very good day's work.
