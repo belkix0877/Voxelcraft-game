@@ -1,0 +1,38 @@
+diff --git a/godot/entities/mob_manager.gd b/godot/entities/mob_manager.gd
+index accf7e1..22b690b 100644
+--- a/godot/entities/mob_manager.gd
++++ b/godot/entities/mob_manager.gd
+@@ -375,7 +375,8 @@ func kill(mob: Mob, drops: bool) -> void:
+ 			if cond == "unsheared" and mob.sheared:
+ 				n = 0
+ 			if n > 0:
+-				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "pos": _loot_at(mob.drop_at())})
++				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "delay": 0.0 if mob.def.get("boss", false) else 0.4,
++					"pos": mob.drop_at() + Vector3(0, 0.5, 0) if mob.def.get("boss", false) else _loot_at(mob.drop_at())})      # (a boss's comes straight to you: his heart rolled into the lava)
+ 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
+ 	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
+ 	# big slimes split into little ones
+diff --git a/godot/tests/test_mobs.gd b/godot/tests/test_mobs.gd
+index 9019844..a889380 100644
+--- a/godot/tests/test_mobs.gd
++++ b/godot/tests/test_mobs.gd
+@@ -436,6 +436,19 @@ func test_loot_stays_out_of_walls() -> String:
+ 	if drops.size() < 60: return "only %d things from 60 cows" % drops.size()
+ 	return bad
+ 
++## what a boss leaves comes straight to you: at your feet it had time to roll off a ledge, or into the Emberdeep's lava
++func test_boss_loot_comes_to_you() -> String:
++	_reset()
++	for t in ["thornback", "warden", "knight"]:      # (the Tyrant gets his own brain only in the Emberdeep: docs/qa/tyrant_heart.gd)
++		drops.clear()
++		var m := mm.spawn(t, _at(6, 0))
++		if m == null: return "no %s" % t
++		mm.kill(m, true)
++		if drops.is_empty(): return "the %s left nothing" % t
++		for d in drops:
++			if (d.pos as Vector3).distance_to(player.position + Vector3(0, 0.5, 0)) > 0.01 or float(d.get("delay", 0.4)) > 0.0: return "%s: loot at %s after %s s" % [t, d.pos, d.get("delay", 0.4)]
++	return ""
++
+ func test_zz_cleanup() -> String:
+ 	mm.clear()
+ 	mm.queue_free()
