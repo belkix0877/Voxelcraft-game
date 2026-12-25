@@ -1,0 +1,168 @@
+diff --git a/godot/player/survival.gd b/godot/player/survival.gd
+index 094d209..6102355 100644
+--- a/godot/player/survival.gd
++++ b/godot/player/survival.gd
+@@ -213,7 +213,7 @@ func die(cause: String) -> void:
+ 	Events.emit_event("sfx", {"name": "death"})
+ 	Game.set_state(Game.State.DEAD)
+ 	# (lost: you fell past the bottom of the Skyreach, where nothing lands: Drops lets it go)
+-	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "lost": not keep and not echoed and at.y < 1, "wake": wake_text()})
++	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "lost": not keep and not echoed and not EchoManager.has_ground(player.world, player.position), "wake": wake_text()})
+ 
+ ## where getting up again takes you, for the death screen
+ func wake_text() -> String:
+diff --git a/godot/tests/test_echo.gd b/godot/tests/test_echo.gd
+index b92b1ad..7431f21 100644
+--- a/godot/tests/test_echo.gd
++++ b/godot/tests/test_echo.gd
+@@ -236,6 +236,48 @@ func test_a_fight_death_makes_an_echo() -> String:
+ 	if drops.size() != 1: return "a second death made another echo (%d drops)" % drops.size()
+ 	return ""
+ 
++## over the void (the Skyreach): a blow that kills you in the air leaves no echo that falls for ever and keeps the next one
++## from rising. What you carried falls. One that was left out there earlier comes ashore
++func test_no_echo_over_the_void() -> String:
++	_reset()
++	var hole := Vector3i(c.x + R + 7, c.y, c.z)
++	for x in range(hole.x - 4, hole.x + 5):
++		for z in range(hole.z - 4, hole.z + 5):
++			for y in c.y + 8: world.set_block(x, y, z, Blocks.AIR)
++	var over := Vector3(hole) + Vector3(0.5, 3, 0.5)
++	if EchoManager.has_ground(world, over): return "there's ground under the hole"
++	_gear()
++	player.position = over
++	player.world = world
++	var told := {}
++	var cb := func(d: Dictionary) -> void: told.merge(d, true)
++	Events.on("player_died", cb)
++	_killed_by_zombie()
++	Events.off("player_died", cb)
++	player.world = null
++	if EchoManager.has_echo() or _echo() != null: return "an echo rose over the void"
++	if drops.size() != 4: return "%d of 4 things fell" % drops.size()
++	if not told.get("lost", false): return "nobody says that your things are lost"
++	_reset()
++	_gear()
++	_killed_by_zombie()
++	var rec := EchoManager.record()
++	mm.remove(_echo())
++	em.echo = null
++	rec.x = over.x
++	rec.y = over.y
++	rec.z = over.z
++	em._ensure()
++	var e := _echo()
++	if e == null: return "the echo out there never came ashore"
++	if not EchoManager.has_ground(world, e.body.pos) or Vector2(e.body.pos.x - over.x, e.body.pos.z - over.z).length() > 12.0: return "it came ashore at %s" % e.body.pos
++	# struck over the edge, it rises again where it was
++	var home := Vector3(rec.x, rec.y, rec.z)
++	e.place(Vector3(over.x, 0.0, over.z))
++	em._ensure()
++	if _echo() == null or _echo().body.pos.distance_to(home) > 0.1: return "over the edge, it stayed there"
++	return ""
++
+ func test_marksman_holds_your_bow() -> String:
+ 	_reset()
+ 	_gear()
+diff --git a/godot/tests/test_zz_knight_live.gd b/godot/tests/test_zz_knight_live.gd
+index 8fc719d..5bf9244 100644
+--- a/godot/tests/test_zz_knight_live.gd
++++ b/godot/tests/test_zz_knight_live.gd
+@@ -139,6 +139,22 @@ func _fight() -> String:
+ 	p.spawn_at(c + Vector3(0, 20, 0))
+ 	if not await _until(func() -> bool: return _knight() == null, 5.0): return "the Knight stayed after the player left"
+ 	if not _gate_is(fl, "door", Blocks.AIR): return "the door stayed shut after the player left"
++	# (dead in there: he doesn't wake again and again while you look at the death screen)
++	p.flying = false
++	p.spawn_at(c + Vector3(dir.x, 0, dir.y) * 5.0)
++	if not await _until(func() -> bool: return _knight() != null, 10.0): return "the Knight didn't wake for the one who dies"
++	sv.dead = true
++	if not await _until(func() -> bool: return _knight() == null, 3.0): return "the Knight stayed with the dead"
++	var woke := [0]
++	var tb := func(d: Dictionary) -> void: if String(d.get("text", "")).contains("Knight wakes"): woke[0] += 1
++	Events.on("toast", tb)
++	await _until(func() -> bool: return false, 1.5)
++	Events.off("toast", tb)
++	if woke[0] > 0: return "the Knight woke %d times for the dead" % woke[0]
++	if not _gate_is(fl, "door", Blocks.AIR): return "the door shut on the dead"
++	sv.dead = false
++	p.flying = true
++	p.spawn_at(c + Vector3(0, 20, 0))
+ 	# 7. come back and win: the vault's seal crumbles, and it stays beaten
+ 	p.flying = false
+ 	p.spawn_at(c + Vector3(dir.x, 0, dir.y) * 5.0)
+diff --git a/godot/world/barrow_manager.gd b/godot/world/barrow_manager.gd
+index 054b9fc..7c40764 100644
+--- a/godot/world/barrow_manager.gd
++++ b/godot/world/barrow_manager.gd
+@@ -206,7 +206,7 @@ func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void
+ 	# a door left shut (the world was saved mid-fight) opens again, and a Knight saved mid-fight leaves
+ 	_set_gate(fl, "door", Blocks.AIR, false)
+ 	var inside: bool = p.x >= room.x0 + 1 and p.x <= room.x1 and p.z >= room.z0 + 1 and p.z <= room.z1
+-	if not inside or main.mobs == null:
++	if not inside or main.mobs == null or (main.survival != null and main.survival.dead):      # (nobody left for him to wake for)
+ 		return
+ 	if Game.difficulty() == "peaceful":
+ 		if not _peace_told:
+diff --git a/godot/world/echo_manager.gd b/godot/world/echo_manager.gd
+index 028a277..6bc8eb7 100644
+--- a/godot/world/echo_manager.gd
++++ b/godot/world/echo_manager.gd
+@@ -151,6 +151,8 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
+ 	if hollows != null:
+ 		p = hollows.echo_spot(p)   # nor in the Mire Warden's flooded hall
+ 	var at := stand_spot(main.world, p)
++	if not has_ground(main.world, at):
++		return false   # struck down over the void: what you carried falls into it, and so would an echo
+ 	var style := style_for(notes())
+ 	var rec := stats_for(slots, armor, style)
+ 	rec.style = style
+@@ -200,6 +202,25 @@ static func stand_spot(w: VoxelWorld, p: Vector3) -> Vector3:
+ 						return Vector3(x + 0.5, y, z + 0.5)
+ 	return p
+ 
++## is there any ground under this place, however far down? (the Skyreach has none under much of it)
++static func has_ground(w: VoxelWorld, p: Vector3) -> bool:
++	if w == null: return true
++	for y in range(clampi(floori(p.y), 0, Blocks.CH - 1), -1, -1):
++		if w.is_solid(floori(p.x), y, floori(p.z)): return true
++	return false
++
++## this place, or the nearest with ground under it (Vector3.INF: there's none about, or it isn't loaded yet)
++static func ashore(w: VoxelWorld, p: Vector3) -> Vector3:
++	if has_ground(w, p): return p
++	for r in range(2, int(ENSURE_RANGE) + 1, 2):
++		for i in 16:
++			var a := TAU * i / 16.0
++			var x := floori(p.x + cos(a) * r)
++			var z := floori(p.z + sin(a) * r)
++			for y in range(Blocks.CH - 3, 0, -1):
++				if w.is_solid(x, y, z): return Vector3(x + 0.5, y + 1, z + 0.5)
++	return Vector3.INF
++
+ # ── keeping the echo in the world ──
+ func _physics_process(dt: float) -> void:
+ 	for i in range(_checks.size() - 1, -1, -1):
+@@ -231,12 +252,22 @@ func _ensure() -> void:
+ 			main.mobs.remove(echo)
+ 			echo = null
+ 		return
++	if echo != null and echo.body.pos.y < 1.0:
++		main.mobs.remove(echo)      # it went over the edge: it rises again where it was
++		echo = null
+ 	if echo != null:
+ 		return
+ 	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
+ 	var p: Vector3 = main.player.position
+ 	if Vector2(at.x - p.x, at.z - p.z).length() > ENSURE_RANGE or not main.world.is_ready_at(floori(at.x), floori(at.z)):
+ 		return
++	var dry := ashore(main.world, at)      # (echoes from before 1.2 could be left over the void, out of reach for good)
++	if dry == Vector3.INF:
++		_ensure_t = 10.0
++		return
++	rec.x = dry.x
++	rec.y = dry.y
++	rec.z = dry.z
+ 	_spawn()
+ 
+ func _spawn() -> void:
