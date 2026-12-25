@@ -1,0 +1,564 @@
+diff --git a/godot/entities/bones_fall.gd b/godot/entities/bones_fall.gd
+new file mode 100644
+index 0000000..ef8880e
+--- /dev/null
++++ b/godot/entities/bones_fall.gd
+@@ -0,0 +1,146 @@
++extends RefCounted
++## How the skeleton dies: nothing holds it up any more. The skull goes first, the arms after it, then the legs give way under
++## the ribs, and every bone comes down on its own: it falls, bounces a little, rocks and lies flat. The skull drops at your
++## side of the heap, tips over onto its ear, and goes on looking at you until its eyes are out. The bow lies by the arm that
++## held it. mob_model.gd asks apply() for the pose; places are the model's (its feet at y 0, facing +z).
++
++const G := 20.0                       # blocks a second, a second
++const BOUNCE := 0.26                  # of the speed it lands with
++const HEAP := 1.7                     # seconds until everything lies still
++const EYES := 1.9                     # and until its eyes are out
++
++class Bone:
++	var i := 0                        # which part
++	var half := Vector3.ONE           # half its box, and the box's middle seen from the part's pivot
++	var mid := Vector3.ZERO
++	var from := Vector3.ZERO          # (all places are of the box's middle)
++	var turned := Quaternion.IDENTITY
++	var to := Vector2.ZERO            # x, z
++	var rest := Quaternion.IDENTITY
++	var on := 0.0                     # what it comes to lie on
++	var wait := 0.0
++	var falls := 0.3                  # seconds in the air
++	var rock := Vector3.RIGHT
++	var rolls := 0.0                  # the skull: which way it tips over, -1 or 1
++	var at := Vector3.ZERO            # where it is now, and how it's turned
++	var q := Quaternion.IDENTITY
++
++var bones: Array[Bone] = []
++var _t := 0.0
++
++## half the height of a box turned like this
++static func tall(half: Vector3, q: Quaternion) -> float:
++	var b := Basis(q)
++	return absf(b.x.y) * half.x + absf(b.y.y) * half.y + absf(b.z.y) * half.z
++
++## a turn that lays the part's own axes along these
++static func lain(x: Vector3, y: Vector3) -> Quaternion:
++	return Basis(x, y, x.cross(y)).get_rotation_quaternion()
++
++## parts, skel: the model's; blow: the way it was struck, seen by the model
++func _init(parts: Array, skel: Skeleton3D, blow: Vector2) -> void:
++	var back := Vector3(blow.x, 0, blow.y).normalized() if blow.length() > 0.3 else Vector3.FORWARD
++	back = back.rotated(Vector3.UP, randf_range(-0.35, 0.35))
++	var over := back.cross(Vector3.UP)                      # to one side
++	var hand := 1.0 if randf() < 0.5 else -1.0
++	for i in parts.size():
++		var tag := String(parts[i].tag)
++		var box: AABB = parts[i].box
++		var pose := skel.get_bone_pose(i)
++		var b := Bone.new()
++		b.i = i
++		b.half = box.size * 0.5
++		b.mid = box.get_center()
++		b.turned = pose.basis.get_rotation_quaternion()
++		b.from = pose.origin + b.turned * b.mid
++		var side := signf(parts[i].pivot.x)
++		match tag:
++			"head":
++				# it drops on the near side and tips over sideways, so it's still facing the way it did
++				b.wait = 0.0
++				b.rolls = hand
++				var face := clampf(atan2(-back.x, -back.z), -1.2, 1.2)
++				b.rest = Quaternion(Vector3.UP, face + randf_range(-0.2, 0.2))
++				var way := b.rest * Vector3.RIGHT * hand
++				b.to = _flat(-back * 0.34 - way * 0.1)
++				b.rock = b.rest * Vector3.BACK
++			"armL", "armR":
++				b.wait = 0.07 if side == hand else 0.13
++				var out := (Vector3.RIGHT * side).rotated(Vector3.UP, randf_range(-0.5, 0.5))
++				var along := Vector3.BACK.rotated(Vector3.UP, side * randf_range(0.2, 1.1))
++				# the long way flat on the ground, and the bow with it
++				var up := Vector3.UP * side
++				b.rest = lain(up, along.cross(up))
++				b.to = _flat(out * randf_range(0.42, 0.55) + along * 0.12)
++				b.rock = along
++			"torso":
++				b.wait = 0.2
++				b.rest = lain(over * (-1.0 if back.z > 0.0 else 1.0), back)      # on its back, or on its face
++				b.to = _flat(back * 0.34)
++				b.on = 0.05                                 # (its own legs are under it)
++				b.rock = over
++			_:
++				b.wait = 0.15 if side == hand else 0.19
++				var knee := (-back).rotated(Vector3.UP, side * randf_range(0.5, 1.2) * signf(over.x + 0.001))
++				b.rest = lain(Vector3.UP * side, knee)
++				b.to = _flat(Vector3(side * 0.16, 0, 0) - knee * 0.12)
++				b.rock = knee
++		b.at = b.from
++		b.q = b.turned
++		b.falls = sqrt(2.0 * maxf(0.02, b.from.y - tall(b.half, b.rest) - b.on) / G)
++		bones.append(b)
++
++static func _flat(v: Vector3) -> Vector2:
++	return Vector2(v.x, v.z)
++
++## how bright its eyes still are, 0..1
++func eyes() -> float:
++	return clampf(1.0 - (_t - 0.5) / (EYES - 0.5), 0.0, 1.0) if _t < EYES else 0.0
++
++func still() -> bool:
++	return _t >= HEAP
++
++## on_ground: struck into the air it holds together until it lands
++func step(dt: float, on_ground: bool) -> void:
++	if _t >= EYES: return
++	_t += dt * (1.0 if on_ground or _t > 0.12 else 0.2)
++	for b in bones: _fall(b, _t - b.wait)
++
++func _fall(b: Bone, u: float) -> void:
++	if u <= 0.0: return
++	var flown := minf(1.0, u / b.falls)
++	var after := maxf(0.0, u - b.falls)                     # since it landed
++	# along the ground: most of the way in the air, the rest sliding
++	var gone := flown * 0.72 + 0.28 * (1.0 - exp(-after * 7.0)) * (1.0 if after > 0.0 else 0.0)
++	b.q = b.turned.slerp(b.rest, smoothstep(0.0, 1.0, minf(1.0, u / (b.falls * 1.15))))
++	var where := Vector2(b.from.x, b.from.z).lerp(b.to, gone)
++	if after > 0.0:
++		b.q = Quaternion(b.rock, 0.16 * exp(-after * 7.0) * sin(after * 24.0)) * b.q
++	if b.rolls != 0.0 and after > 0.12:
++		# up on its edge, over it, and down on its ear
++		var r := clampf((after - 0.12) / 0.5, 0.0, 1.0)
++		r = r * r * (3.0 - 2.0 * r)
++		r += 0.07 * sin(clampf((after - 0.62) / 0.3, 0.0, 1.0) * PI) * -1.0
++		b.q = Quaternion(b.rock, -b.rolls * r * PI * 0.5) * b.q
++		var way := b.rest * Vector3.RIGHT * b.rolls
++		where += _flat(way) * r * (b.half.x + b.half.y)
++	var ground := tall(b.half, b.q) + b.on * flown
++	var y := b.from.y - 0.5 * G * u * u
++	if after > 0.0:
++		# two bounces, each lower
++		var v := BOUNCE * G * b.falls
++		var w := after
++		y = 0.0
++		for k in 2:
++			var up := 2.0 * v / G
++			if w < up:
++				y = ground + v * w - 0.5 * G * w * w
++				break
++			w -= up
++			v *= BOUNCE
++	b.at = Vector3(where.x, maxf(y, ground), where.y)
++
++func apply(skel: Skeleton3D) -> void:
++	for b in bones:
++		skel.set_bone_pose_rotation(b.i, b.q)
++		skel.set_bone_pose_position(b.i, b.at - b.q * b.mid)
+diff --git a/godot/entities/mob.gd b/godot/entities/mob.gd
+index 8050f4c..64597cd 100644
+--- a/godot/entities/mob.gd
++++ b/godot/entities/mob.gd
+@@ -18,6 +18,7 @@ extends Node3D
+ enum State { IDLE, WANDER, FLEE, CHASE, KITE, DEAD }
+ const STATE_NAMES := ["idle", "wander", "flee", "chase", "kite", "dead"]
+ const GRAVITY := 28.0
++const LIES := {"skeleton": 4.5, "zombie": 3.0}      # bodies that lie a while (what they drop is there at once)
+ const SENSE_RANGE := 16.0       # sees you within this (line of sight)
+ const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers you
+ const MEMORY := 5.0             # seconds it keeps chasing after losing sight
+@@ -58,6 +59,7 @@ var panic := 0.0
+ var angry := 0.0
+ var hurt := 0.0
+ var dead := 0.0                 # seconds since death (0 = alive)
++var lies := 1.0                 # and how many until its body is gone
+ var burn := 0.0
+ var burn_t := 0.0
+ var sheared := false
+@@ -114,6 +116,7 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
+ 	hostile = bool(d.get("hostile", false))
+ 	hp = float(d.get("hp", 10)); max_hp = hp
+ 	speed = float(d.get("speed", 1.0))
++	lies = float(LIES.get(t, 1.0))
+ 	body = VoxelBody.new(w, float(d.get("w", 0.6)) * 0.5, float(d.get("h", 1.8)))
+ 	body.step_height = 0.55
+ 	head_y = body.height * 0.82
+diff --git a/godot/entities/mob_manager.gd b/godot/entities/mob_manager.gd
+index 30f9421..29b5084 100644
+--- a/godot/entities/mob_manager.gd
++++ b/godot/entities/mob_manager.gd
+@@ -148,7 +148,7 @@ func tick(dt: float) -> void:
+ 	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
+ 	for i in n:
+ 		var m := mobs[i]
+-		if m.dead >= 1.0:
++		if m.dead >= m.lies:
+ 			continue
+ 		if m.get("downed") == true:
+ 			m.tick_downed()   # a downed Mossling waits for the morning wherever you are
+@@ -168,7 +168,7 @@ func tick(dt: float) -> void:
+ 			m._since = 0
+ 			m._acc = 0.0
+ 	for i in range(mobs.size() - 1, -1, -1):
+-		if mobs[i].dead >= 1.0:
++		if mobs[i].dead >= mobs[i].lies:
+ 			var m := mobs[i]
+ 			mobs.remove_at(i)
+ 			m.queue_free()
+diff --git a/godot/entities/mob_model.gd b/godot/entities/mob_model.gd
+index 4139c15..e1264d5 100644
+--- a/godot/entities/mob_model.gd
++++ b/godot/entities/mob_model.gd
+@@ -22,6 +22,8 @@ const FarmMoves := preload("res://entities/farm_moves.gd")
+ const StalkerMoves := preload("res://entities/stalker_moves.gd")
+ const ImpMoves := preload("res://entities/imp_moves.gd")
+ const SlimeMoves := preload("res://entities/slime_moves.gd")
++const BonesFall = preload("res://entities/bones_fall.gd")
++const ZombieFall = preload("res://entities/zombie_fall.gd")
+ const SpiderMoves := preload("res://entities/spider_moves.gd")
+ 
+ static var _chars := {}
+@@ -49,6 +51,8 @@ var _farm: FarmMoves                   # moves a farm animal's jointed model; nu
+ var _heron: StalkerMoves               # the same for the stalker
+ var _imp: ImpMoves                     # and for the ember imp
+ var _spider: SpiderMoves               # and for the spider
++var _bones: BonesFall                  # a skeleton that's coming apart
++var _zfall: ZombieFall                 # a zombie going down
+ var _slime: SlimeMoves                 # and for the bog slime
+ 
+ # animation state (render side only)
+@@ -174,7 +178,7 @@ static func _model(name: String) -> Dictionary:
+ 				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
+ 		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
+ 		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
+-			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)),
++			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)), "box": _box(pos),
+ 			"parent_tag": String(p.get("parent", "")), "parent": -1})
+ 	_resolve_parents(parts, name)
+ 	var arr := []
+@@ -191,6 +195,12 @@ static func _model(name: String) -> Dictionary:
+ 	_cache[name] = m
+ 	return m
+ 
++## the box round a part, seen from its pivot
++static func _box(pos: Array) -> AABB:
++	var b := AABB(Vector3(float(pos[0]), float(pos[1]), float(pos[2])), Vector3.ZERO)
++	for i in range(3, pos.size(), 3): b = b.expand(Vector3(float(pos[i]), float(pos[i + 1]), float(pos[i + 2])))
++	return b
++
+ ## fills in each part's "parent" index from its "parent_tag": a parent must be an earlier part, or it's ignored
+ ## (with a warning) and the part stays loose
+ static func _resolve_parents(parts: Array, name := "") -> void:
+@@ -677,6 +687,14 @@ func animate(m, dt: float) -> void:
+ 	elif dead > 0.0 and _spider != null:         # onto its back, its legs curled in
+ 		basis = basis * Basis(Vector3.BACK, _spider.rolled * _side)
+ 		lift += _spider.raised
++	elif dead > 0.0 and kind == "skeleton":      # every bone falls on its own
++		if _bones == null:
++			var kb: Vector2 = m.kb if m.get("kb") != null else Vector2.ZERO
++			_bones = BonesFall.new(parts, skel, Vector2(kb.x, kb.y).rotated(yaw_s))
++		_bones.step(dt, bool(m.on_ground))
++	elif dead > 0.0 and kind == "zombie":        # onto its knees, then onto its face
++		if _zfall == null: _zfall = ZombieFall.new(parts, skel, "armR" if _side > 0.0 else "armL")
++		_zfall.step(dt, bool(m.on_ground))
+ 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
+ 		var tip := minf(1.0, dead * 3.0)
+ 		tip = tip * tip * (3.0 - 2.0 * tip)
+@@ -693,7 +711,7 @@ func animate(m, dt: float) -> void:
+ 	var draw: float = m.draw
+ 	if kind == "skeleton":
+ 		_alert = move_toward(_alert, float(bool(m.chasing) and dead <= 0.0), dt * 2.5)
+-		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.0, 0.02)      # its eyes; they flare as it draws
++		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.8 * _bones.eyes(), 0.02)      # its eyes; they flare as it draws
+ 	if kind == "zombie":
+ 		var near := 0.0
+ 		if bool(m.chasing) and bool(m.looking) and dead <= 0.0: near = 1.0 - smoothstep(4.0, 7.0, Vector3(m.look_at).distance_to(m.body.pos))
+@@ -710,7 +728,11 @@ func animate(m, dt: float) -> void:
+ 		_slime.apply(skel)
+ 	if _spider != null:
+ 		_spider.apply(skel)
+-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null else 0):
++	if _bones != null:
++		_bones.apply(skel)
++	if _zfall != null:
++		_zfall.apply(skel)
++	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null else 0):
+ 		_offs[i] = Vector3.ZERO
+ 		var p: Dictionary = parts[i]
+ 		var pivot: Vector3 = p.pivot
+@@ -996,7 +1018,8 @@ func animate(m, dt: float) -> void:
+ 	_hurt_was = hurt
+ 	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else _flash * _flash, 0.02)
+ 	_param(&"burn", float(m.burn), 0.02)
+-	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
++	var lies: float = m.lies if m.get("lies") != null else 1.0
++	_param(&"fade", 1.0 - clampf((dead - lies + 0.55) / 0.45, 0.0, 1.0), 0.02)
+ 	if _shared_seen != shared_version:
+ 		_shared_seen = shared_version
+ 		mat.set_shader_parameter(&"sky_ambient", shared_ambient)
+diff --git a/godot/entities/zombie_fall.gd b/godot/entities/zombie_fall.gd
+new file mode 100644
+index 0000000..5ea47ce
+--- /dev/null
++++ b/godot/entities/zombie_fall.gd
+@@ -0,0 +1,76 @@
++extends RefCounted
++## How the zombie dies: whatever drove it lets go. Its knees give and it drops onto them, it sways there a moment with its
++## head on its chest, then it falls forward its whole length onto its face; the arm that was out for you comes down last.
++## Every part is worked out from the hips, in the model's space (its feet at y 0, facing +z). mob_model.gd asks for the pose.
++
++const KNEEL := 0.34                   # seconds until it's on its knees
++const FALL := 0.62                    # when it begins to go over
++const DOWN := 0.98                    # and is on its face
++const SLAP := 1.22                    # and its arm lies too
++const THICK := 0.16                   # from its toes, or its chest, to the middle of it
++
++var hips := Vector3.ZERO              # the point everything hangs from, standing
++var _tags: Array[String] = []
++var _at: Array[Vector3] = []
++var _was: Array[Quaternion] = []
++var _lead := "armL"
++var _t := 0.0
++
++func _init(parts: Array, skel: Skeleton3D, lead: String) -> void:
++	_lead = lead
++	for i in parts.size():
++		_tags.append(String(parts[i].tag))
++		_at.append(parts[i].pivot)
++		_was.append(skel.get_bone_pose_rotation(i))
++		if _tags[-1] == "torso": hips = parts[i].pivot
++
++## how far over it leans, 0 upright .. 1 on its face: slowly at first, faster and faster, and a little back up as it lands
++static func over(t: float) -> float:
++	var f := (t - FALL) / (DOWN - FALL)
++	if f <= 0.0: return 0.0
++	if f < 1.0: return f * f * (0.3 + 0.7 * f)
++	return 1.0 - 0.05 * sin(clampf((t - DOWN) / 0.16, 0.0, 1.0) * PI)
++
++func step(dt: float, on_ground: bool) -> void:
++	_t += dt * (1.0 if on_ground or _t > 0.1 else 0.2)
++
++func apply(skel: Skeleton3D) -> void:
++	var knees := clampf(_t / KNEEL, 0.0, 1.0)
++	knees *= knees                                                    # it drops, it doesn't sit down
++	var jolt := sin(clampf((_t - KNEEL) / 0.2, 0.0, 1.0) * PI) * 0.05
++	var sway := sin(clampf((_t - KNEEL) / (FALL - KNEEL), 0.0, 1.0) * PI) * 0.12
++	var o := over(_t)
++	# the legs fold away behind it, toes on the ground, and the hips come down as far as that lets them
++	var fold := lerpf(knees * 1.43, PI * 0.5, o)
++	var h := hips.y * cos(fold) + THICK * sin(fold) + jolt * (1.0 - o)
++	var hip := Vector3(0, h, lerpf(0.0, 0.10, knees))
++	var lean := Quaternion(Vector3.RIGHT, lerpf(0.10 * knees - sway, PI * 0.5, o))
++	var loose := smoothstep(0.0, 0.25, _t)
++	for i in _tags.size():
++		var q := Quaternion.IDENTITY
++		var off := _at[i] - hips
++		match _tags[i]:
++			"A", "B":
++				q = _was[i].slerp(Quaternion(Vector3.UP, 0.12 * signf(off.x)) * Quaternion(Vector3.RIGHT, fold), loose)
++				skel.set_bone_pose_position(i, hip + Vector3(off.x, 0, 0))
++				skel.set_bone_pose_rotation(i, q)
++				continue
++			"head":
++				# on its chest while it kneels; lying, it's turned to one side
++				q = Quaternion(Vector3.RIGHT, 0.55 * knees * (1.0 - o)) * Quaternion(Vector3.UP, 1.25 * o * (1.0 if _lead == "armL" else -1.0))
++				off.z -= 0.14 * o                        # (its cheek is on the ground, not in it)
++			"armL", "armR":
++				var side := signf(off.x)
++				off.z -= 0.05 * o
++				if _tags[i] == _lead:
++					# flung up as it goes over, then it drops: out past its head, flat on the ground
++					var drop := clampf((_t - DOWN) / (SLAP - DOWN), 0.0, 1.0)
++					var up := lerpf(0.25, -2.3, smoothstep(FALL, DOWN - 0.06, _t))    # from straight ahead, up past its head
++					q = Quaternion(Vector3.UP, -0.12 * side) * Quaternion(Vector3.RIGHT, lerpf(up, -1.57, drop * drop))
++				else:
++					q = Quaternion(Vector3.BACK, 0.18 * side) * Quaternion(Vector3.RIGHT, lerpf(1.5, 1.62, o))
++			_: pass
++		var at := hip + lean * off
++		q = _was[i].slerp(q, loose) if _t < 0.3 else q
++		skel.set_bone_pose_rotation(i, lean * q)
++		skel.set_bone_pose_position(i, at)
+diff --git a/godot/tests/test_archer.gd b/godot/tests/test_archer.gd
+index 078b760..7eef7f6 100644
+--- a/godot/tests/test_archer.gd
++++ b/godot/tests/test_archer.gd
+@@ -49,6 +49,8 @@ func test_the_bow_hangs_then_is_levelled_and_drawn() -> String:
+ 	a.dead = 0.5
+ 	a.draw = 0.0
+ 	_hold(m, a, 0.1)
+-	if err == "" and (_glow(m) > 0.0): err = "its eyes still shine when it's dead"
++	if err == "" and (_glow(m) > 0.9): err = "its eyes still flare when it's dead"
++	_hold(m, a, 2.0)                        # (they go out as the skull lies there: test_bones_fall.gd)
++	if err == "" and (_glow(m) > 0.03): err = "its eyes still shine when it's long dead"
+ 	a.free()
+ 	return err
+diff --git a/godot/tests/test_bones_fall.gd b/godot/tests/test_bones_fall.gd
+new file mode 100644
+index 0000000..536cb01
+--- /dev/null
++++ b/godot/tests/test_bones_fall.gd
+@@ -0,0 +1,78 @@
++extends RefCounted
++## the skeleton comes apart when it dies: every bone on its own, down to the ground and no further, and the heap lies a while
++
++const BonesFall = preload("res://entities/bones_fall.gd")
++
++class Archer extends Node3D:          # what MobModel reads of a creature
++	var type := "skeleton"; var yaw := 0.0; var hspeed := 0.0; var speed := 2.3; var dead := 0.0; var hurt := 0.0; var burn := 0.0
++	var sheared := false; var size := 2; var vel_y := 0.0; var on_ground := true; var chasing := false; var looking := false
++	var look_at := Vector3.ZERO; var head_y := 1.5; var attack_anim := 0.0; var draw := 0.0; var sky := 1.0; var blk := 0.0
++	var kb := Vector2.ZERO; var lies := 4.5
++
++## the lowest and highest corner of a part's box, in the model's space
++func _span(m: MobModel, i: int) -> Vector2:
++	var pose := m.skel.get_bone_pose(i)
++	var o := Vector2(INF, -INF)
++	for k in 8:
++		var y: float = (pose * (m.parts[i].box as AABB).get_endpoint(k)).y
++		o = Vector2(minf(o.x, y), maxf(o.y, y))
++	return o
++
++func test_the_bones_land_flat_and_never_sink() -> String:
++	var tree := Engine.get_main_loop() as SceneTree
++	for n in 24:
++		seed(n)
++		var a := Archer.new()
++		a.yaw = n * 0.7
++		a.kb = Vector2.from_angle(n * 1.1) * 7.0
++		tree.root.add_child(a)
++		var m := MobModel.new("skeleton")
++		a.add_child(m)
++		for i in 30: m.animate(a, 1.0 / 60)
++		var err := ""
++		var was: Array[Transform3D] = []
++		for i in m.parts.size(): was.append(m.skel.get_bone_pose(i))
++		for f in 150:
++			a.dead += 1.0 / 60
++			m.animate(a, 1.0 / 60)
++			for i in m.parts.size():
++				var p := m.skel.get_bone_pose(i)
++				if not p.is_finite(): err = "a bone is nowhere"
++				elif f > 0 and p.origin.distance_to(was[i].origin) > 0.35: err = "%s jumps %.2f in a frame" % [m.parts[i].tag, p.origin.distance_to(was[i].origin)]
++				elif f > 6 and _span(m, i).x < -0.03: err = "%s is %.2f under the ground, frame %d" % [m.parts[i].tag, -_span(m, i).x, f]
++				was[i] = p
++			if err != "": break
++		for i in m.parts.size():
++			var s := _span(m, i)
++			if err == "" and s.x > 0.08: err = "%s hangs %.2f over the ground" % [m.parts[i].tag, s.x]
++			if err == "" and s.y > (0.5 if m.parts[i].tag == "head" else 0.36): err = "%s doesn't lie down: it's %.2f high" % [m.parts[i].tag, s.y]
++			var c: Vector3 = was[i] * (m.parts[i].box as AABB).get_center()
++			if err == "" and Vector2(c.x, c.z).length() > 1.1: err = "%s goes %.2f away" % [m.parts[i].tag, Vector2(c.x, c.z).length()]
++		a.free()
++		if err != "": return "struck %d: %s" % [n, err]
++	return ""
++
++## it falls to the side away from the blow, wherever it's facing, and the skull to the near one
++func test_it_falls_away_from_the_blow() -> String:
++	var tree := Engine.get_main_loop() as SceneTree
++	for n in 8:
++		var a := Archer.new()
++		a.yaw = n * 0.8
++		var way := Vector2(sin(a.yaw), cos(a.yaw)) * -7.0          # struck in front
++		a.kb = way
++		tree.root.add_child(a)
++		var m := MobModel.new("skeleton")
++		a.add_child(m)
++		for i in 60: m.animate(a, 1.0 / 60)
++		for f in 150:
++			a.dead += 1.0 / 60
++			m.animate(a, 1.0 / 60)
++		var on := []
++		for tag in ["torso", "head"]:
++			var i := m.part_index(tag)
++			var c: Vector3 = m.transform * m.skel.get_bone_pose(i) * (m.parts[i].box as AABB).get_center()
++			on.append(Vector2(c.x, c.z).dot(way.normalized()))
++		a.free()
++		if on[0] < 0.15: return "facing %.1f, the ribs fall %.2f away from the blow" % [n * 0.8, on[0]]
++		if on[1] > 0.0: return "facing %.1f, the skull goes with them" % (n * 0.8)
++	return ""
+diff --git a/godot/tests/test_mobs.gd b/godot/tests/test_mobs.gd
+index d92fda0..576fd02 100644
+--- a/godot/tests/test_mobs.gd
++++ b/godot/tests/test_mobs.gd
+@@ -405,6 +405,22 @@ func test_tick_cost() -> String:
+ 	if per > 4.0: return "too slow: %.2f ms per tick for %d mobs" % [per, mm.mobs.size()]
+ 	return ""
+ 
++## a skeleton's bones lie a few seconds; what it drops is there at once, and other bodies go as soon as ever
++func test_the_bones_lie_a_while() -> String:
++	mm.clear()
++	var m := mm.spawn("skeleton", _at(0, -5))
++	var z := mm.spawn("pig", _at(3, -5))
++	if m == null or z == null: return "they don't spawn"
++	for i in 30: mm.tick(DT)
++	mm.kill(m, true)
++	mm.kill(z, true)
++	for i in int(2.0 / DT): mm.tick(DT)
++	if z in mm.mobs: return "the pig is still there"
++	if not m in mm.mobs: return "the bones are gone after 2 s"
++	if m.alive(): return "it's alive"
++	for i in int(3.0 / DT): mm.tick(DT)
++	return "" if not m in mm.mobs else "the bones never go"
++
+ func test_zz_cleanup() -> String:
+ 	mm.clear()
+ 	mm.queue_free()
+diff --git a/godot/tests/test_zombie_fall.gd b/godot/tests/test_zombie_fall.gd
+new file mode 100644
+index 0000000..713d68d
+--- /dev/null
++++ b/godot/tests/test_zombie_fall.gd
+@@ -0,0 +1,58 @@
++extends RefCounted
++## the zombie's death: knees first, then its whole length onto its face, the arm it reached with last
++
++class Walker extends Node3D:          # what MobModel reads of a creature
++	var type := "zombie"; var yaw := 0.0; var hspeed := 0.0; var speed := 2.3; var dead := 0.0; var hurt := 0.0; var burn := 0.0
++	var sheared := false; var size := 2; var vel_y := 0.0; var on_ground := true; var chasing := false; var looking := false
++	var look_at := Vector3.ZERO; var head_y := 1.6; var attack_anim := 0.0; var draw := 0.0; var sky := 1.0; var blk := 0.0
++	var lies := 3.0; var body := {"pos": Vector3.ZERO}
++
++func _span(m: MobModel, tag: String) -> Vector2:
++	var i := m.part_index(tag)
++	var o := Vector2(INF, -INF)
++	for k in 8:
++		var y: float = (m.skel.get_bone_pose(i) * (m.parts[i].box as AABB).get_endpoint(k)).y
++		o = Vector2(minf(o.x, y), maxf(o.y, y))
++	return o
++
++func test_knees_then_face_then_arm() -> String:
++	var tree := Engine.get_main_loop() as SceneTree
++	for side in [-1.0, 1.0]:
++		for hunts in [false, true]:
++			var a := Walker.new()
++			tree.root.add_child(a)
++			var m := MobModel.new("zombie")
++			a.add_child(m)
++			m._side = side
++			a.chasing = hunts
++			a.looking = hunts
++			a.look_at = Vector3(0, 1.6, 2)
++			for i in 90: m.animate(a, 1.0 / 60)
++			a.looking = false
++			var lead := "armR" if side > 0.0 else "armL"
++			var err := ""
++			var knees := -1.0
++			var face := -1.0
++			var arm := -1.0
++			var was := []
++			for tag in ["A", "B", "torso", "head", "armL", "armR"]: was.append(m.skel.get_bone_pose_position(m.part_index(tag)))
++			for f in 170:
++				a.dead += 1.0 / 60
++				m.animate(a, 1.0 / 60)
++				var k := 0
++				for tag in ["A", "B", "torso", "head", "armL", "armR"]:
++					var at := m.skel.get_bone_pose_position(m.part_index(tag))
++					if err == "" and at.distance_to(was[k]) > 0.3: err = "%s jumps %.2f in frame %d" % [tag, at.distance_to(was[k]), f]
++					was[k] = at
++					var low := _span(m, tag).x
++					if err == "" and low < (-0.06 if a.dead > 0.02 else -1.0): err = "%s is %.2f under the ground at %.2f s" % [tag, -low, a.dead]
++					k += 1
++				if knees < 0.0 and m.skel.get_bone_pose_position(m.part_index("torso")).y < 0.42: knees = a.dead
++				if face < 0.0 and _span(m, "torso").y < 0.45: face = a.dead
++				if _span(m, lead).y > 0.45: arm = a.dead          # (the last moment it's up)
++			for tag in ["torso", "head", lead]:
++				if err == "" and _span(m, tag).y > 0.62: err = "%s doesn't lie: %.2f high" % [tag, _span(m, tag).y]
++			a.free()
++			if err != "": return err
++			if knees < 0.0 or face < knees + 0.3 or arm < face: return "knees %.2f, face %.2f, arm %.2f s" % [knees, face, arm]
++	return ""
