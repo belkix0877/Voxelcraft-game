@@ -73,6 +73,7 @@ func _use_dim(d: String, reset: bool) -> void:
 	var g: WorldGen = w.gen if (d == Dims.OVER and not reset and not (w.gen is EmberGen or w.gen is SkyGen)) else Dims.make_gen(d, w.world_seed)
 	if d == Dims.OVER:
 		g.gen_version = w.gen_version   # Barrows only in worlds made with them (gen 2)
+	w.frost_line = main.seasons.frost.line() if d == Dims.OVER and main.seasons != null else -99.0
 	if reset:
 		w.reset(g, sv)
 	else:

@@ -45,9 +45,10 @@ vec3 in_season(vec3 c, float alpha, vec3 at, float up) {
 	vec4 l = leaves_now(clim.y);
 	float lum = dot(c, LUMA);
 	if (alpha > 0.5 && alpha < 0.70) {         // a wood
-		vec2 m = textureLod(cloud_shadows, at.xz / 27.0, 1.0).rg;
+		vec2 m = textureLod(cloud_shadows, (at.xz + at.y * 0.3) / 230.0, 3.0).rg;
 		float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
-		vec3 gold = mix(vec3(2.7, 1.55, 0.2), vec3(2.2, 0.40, 0.12), clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0));
+		float hue = clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+		vec3 gold = mix(mix(vec3(3.30, 2.05, 0.20), vec3(3.30, 1.05, 0.10), smoothstep(0.0, 0.55, hue)), vec3(2.55, 0.32, 0.10), smoothstep(0.5, 1.0, hue));
 		c = mix(c, lum * gold, smoothstep(own * 0.45, own * 0.45 + 0.5, l.x));
 		c = mix(c, vec3(0.115, 0.088, 0.062), l.y * 0.8);       // bare boughs
 		c *= mix(vec3(1.0), vec3(1.10, 1.14, 0.72), l.z);
@@ -57,7 +58,7 @@ vec3 in_season(vec3 c, float alpha, vec3 at, float up) {
 	if (clim.x < -0.10) return c;
 	float ragged = textureLod(cloud_shadows, at.xz / 23.0, 1.0).r - 0.5;
 	float snow = smoothstep(0.0, 0.10, clim.x + ragged * 0.22);
-	if (alpha < 0.5) return mix(c, vec3(0.42, 0.56, 0.68), snow);
+	if (alpha < 0.5) return mix(c, vec3(0.42, 0.56, 0.68), smoothstep(0.17, 0.23, clim.x + ragged * 0.08));     // (water takes longer: world/frost.gd)
 	return mix(c, vec3(0.80, 0.85, 0.92), snow * (alpha < 0.70 ? 0.55 : 1.0) * mix(0.35, 1.0, up));
 }
 
@@ -92,7 +93,7 @@ void fragment() {
 	vec3 col = seen(base, 1.0, 0.0) * light_curve(look.x > 0.5 ? light_term * patches(world_pos) : light_term);
 	// open water (alpha 0): the sky's reflection at grazing angles, like the real water's, so the far sea
 	// doesn't show as a dark band between the loaded water and the horizon
-	if (COLOR.a < 0.5 && clim.x < 0.06) {
+	if (COLOR.a < 0.5 && clim.x < 0.20) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		if (look.x > 0.5) {
 			// the natural water's deep colour (water_common.gdshaderinc)

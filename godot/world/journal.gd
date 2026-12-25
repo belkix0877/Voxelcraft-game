@@ -245,6 +245,13 @@ func next_quest() -> String:
 			if int(open[id]) == int(home.get(d, -1)): return id
 	return ids[0]
 
+## a reward with something to eat in it that waits to be claimed
+func food_waiting() -> bool:
+	for q in all_quests():
+		if status(String(q.id)) == "done" and (q.get("rewards", []) as Array).any(func(r) -> bool: return Items.food_of(item_id(String(r.item))) > 0):
+			return true
+	return false
+
 func unclaimed() -> int:
 	var n := 0
 	for id in done:
@@ -443,6 +450,7 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 const SIGNS := {
 	"red_dusk": "A red sky at dusk: a great storm comes before the next one.",
 	"moon_ring": "A ring round the moon: snow before the night is out.",
+	"first_snow": "Snow on the ground: crops in the open wait for spring. Under a roof with light they grow on.",
 }
 func _on_sky_sign(d: Dictionary) -> void:
 	var s := String(d.get("sign", ""))

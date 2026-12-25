@@ -18,6 +18,7 @@ var meshing := false
 var mesh_seq := 0
 var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)
+var frost := 99.0            # how cold it was when its water was last looked at (world/frost.gd)
 var save_dirty := false      # changed since it was last written to disk
 var node: Node3D = null      # the MeshInstance3D holder in the scene
 ## derived data, kept up to date by finish_generation() and set_block()

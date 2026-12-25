@@ -77,6 +77,15 @@ void fragment() {
 			float lit = pulse.w * (1.0 - smoothstep(pulse.z - 1.5, pulse.z, pd)) * (0.45 + 0.55 * exp(-pow((pulse.z - pd) * 0.35, 2.0)) + 1.2 * (g.x + g.y));
 			EMISSION += (vec3(0.42, 0.46, 0.34) * foam + vec3(0.42, 0.74, 0.30) * max(lit, 0.0)) * mk;
 		}
+		if (COLOR.b > 0.5 && top) {
+			// ice: snow lies on it where the wind has let it lie
+			float drift = textureLod(cloud_shadows, p / 460.0, 1.0).g + 0.22 * (textureLod(cloud_shadows, p / 90.0, 0.0).r - 0.5);
+			float snow = snow_lies(world_pos, lightv.x) * smoothstep(0.40, 0.68, drift);
+			ALBEDO = mix(ALBEDO, light_curve(vec3(0.74, 0.80, 0.88)), snow);
+			EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * mix(0.8, 1.0, snow));
+			ALPHA = mix(max(ALPHA, 0.86), 1.0, snow);
+			ROUGHNESS = mix(0.10, 0.9, snow);
+		}
 		if (reflect_mode > 0 && top) {
 			vec3 r = reflect(-VIEW, NORMAL);
 			// the sky only where the water sees it (not in caves or under a roof)

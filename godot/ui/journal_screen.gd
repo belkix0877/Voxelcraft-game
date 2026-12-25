@@ -229,6 +229,7 @@ func refresh() -> void:
 			b.set_pressed_no_signal(i == chapter)
 			(b.find_child("Count", true, false) as Label).text = "%d/%d" % [cnt.x, cnt.y]
 	summary.text = "%d of %d quests done" % [finished, total]
+	if Seasons.current != null and Seasons.current.over: summary.text = "%s  ·  %s" % [Seasons.current.date(), summary.text]
 	var waiting: int = journal.unclaimed()
 	claim_all_btn.visible = waiting > 1
 	claim_all_btn.text = "Claim all (%d)" % waiting
@@ -318,7 +319,7 @@ func _signs_card() -> Control:
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var col := W.vbox(4)
 	card.add_child(col)
-	col.add_child(W.label("Signs in the sky", "RowTitle"))
+	col.add_child(W.label("Signs to know", "RowTitle"))
 	for k in JournalScript.SIGNS:
 		if not journal.signs.has(k): continue
 		var line := W.label(String(JournalScript.SIGNS[k]), "RowSub")

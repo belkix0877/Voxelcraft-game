@@ -200,6 +200,23 @@ func test_survival_and_saves() -> String:
 	if inv.count(Blocks.TORCH) != 7: return "inventory not saved"
 	if inv.slots[5] == null or int(inv.slots[5].dur) != 100: return "tool durability not saved"
 	if sv.hunger != 13.0: return "hunger not saved (%s)" % sv.hunger
+	# food: the game itself tells a hungry player, but not on Peaceful, where you don't go hungry
+	if not sv.food_hook.is_valid(): return "the journal isn't asked for food"
+	var told: Array = []
+	var hear := func(d: Dictionary) -> void: told.append(String(d.text))
+	Events.on("toast", hear)
+	var rules: Dictionary = Game.world_info.rules
+	var was_diff = rules.difficulty
+	rules.difficulty = "peaceful"
+	sv.hunger = 4.0
+	await _frames(3)
+	var quiet := told.is_empty()
+	rules.difficulty = was_diff
+	await _frames(3)
+	Events.off("toast", hear)
+	sv.hunger = 13.0
+	if not quiet: return "on Peaceful: %s" % [told]
+	if not told.any(func(t: String) -> bool: return t.begins_with("You're about to starve")): return "nothing said before starving: %s" % [told]
 	if p.position.distance_to(where) > 1.5: return "position not saved: %s vs %s" % [p.position, where]
 	var f2: Dictionary = main.block_entities.furnace_at(fp)
 	if f2.output == null or int(f2.output.count) < furnace_out: return "furnace not saved"

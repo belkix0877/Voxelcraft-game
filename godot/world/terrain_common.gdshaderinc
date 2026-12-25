@@ -326,7 +326,10 @@ vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec2 uv, float wave, int wha
 		vec4 l = leaves_now(clim.y);
 		if (l.x > 0.0) {
 			// every tree has a time and a colour of its own: birches go gold, oaks anything from gold to deep red
-			vec2 m = textureLod(cloud_shadows, (world_pos.xz + world_pos.y * 0.3) / 27.0, 1.0).rg;
+			// (a block or two in every crown is a little ahead of the rest)
+			vec2 m = textureLod(cloud_shadows, (world_pos.xz + world_pos.y * 0.3) / 230.0, 3.0).rg;
+			vec3 block = floor(world_pos - n * 0.5);
+			m += (fract(sin(vec2(dot(block, vec3(12.9898, 78.233, 37.719)), dot(block, vec3(39.346, 11.135, 83.155)))) * 43758.5453) - 0.5) * 0.09;
 			float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
 			float turned = smoothstep(own * 0.45, own * 0.45 + 0.5, l.x);
 			float hue = clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0) * (birch ? 0.30 : 1.0);

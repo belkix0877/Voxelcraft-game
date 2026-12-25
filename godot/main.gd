@@ -41,6 +41,7 @@ var nav: Navigation = null          # waypoints, the death point and the explore
 var trails: Trails = null             # paths worn into the grass
 var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
+var almanac: Almanac = null           # says when a season turns
 var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
 var care: Care = null                 # how you have treated the land
 var scars: Scars = null               # burnt ground and what grows back on it
@@ -181,6 +182,9 @@ func _start_world(info: Dictionary) -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.seasons = seasons
+	almanac = Almanac.new()
+	almanac.setup(seasons, player)
+	add_child(almanac)
 	weather.setup(world, player, info.get("weather", {}))
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
@@ -234,6 +238,7 @@ func _start_world(info: Dictionary) -> void:
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	journal.care = care; journal.towns = towns
+	survival.food_hook = journal.food_waiting
 	nav.care = care; nav.towns = towns; nav.burrows = burrows; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
@@ -257,6 +262,9 @@ func _start_world(info: Dictionary) -> void:
 		block_entities.load_data(ed.get("blocks", {}))
 		drops.load_data(ed.get("drops", []))
 	_autosave_t = AUTOSAVE_SECONDS
+	# (the climate goes by where you are: the lakes around you are frozen, or not, before you see them)
+	seasons.move(float(day) + time_of_day, player.position, dims.dim == Dims.OVER)
+	world.frost_line = seasons.frost.line() if seasons.over else -99.0
 	# stream with a big budget until the spawn area is ready
 	var my_world := world
 	var t0 := Time.get_ticks_msec()
@@ -382,6 +390,8 @@ func _close_world() -> void:
 	if care != null: care.stop()
 	if seasons != null: seasons.stop()
 	seasons = null
+	if almanac != null: almanac.queue_free()
+	almanac = null
 	if towns != null: towns.stop()
 	if burrows != null: burrows.stop()
 	burrows = null
@@ -515,6 +525,7 @@ func _save_world_info() -> void:
 		info.trails = WorldSave.pack(trails.to_list())
 	if seasons != null:
 		info.seasons = seasons.to_dict()
+		if dims == null or dims.dim == Dims.OVER: info.date = seasons.date()      # (for the world's card)
 	if care != null:
 		info.care = care.to_dict()
 	if towns != null:
@@ -704,6 +715,7 @@ func _process(dt: float) -> void:
 	if seasons != null and player != null:
 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
 		seasons.tell(player.eye_position())
+		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt)
 		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER

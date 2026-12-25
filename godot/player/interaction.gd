@@ -421,7 +421,7 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 	if not world.set_block(p.x, p.y, p.z, Blocks.AIR):
 		return
 	if not creative() and (not by_player or Items.can_harvest(id, h)):
-		for pair in Items.block_drops(id, meta, randf(), h):
+		for pair in Farming.harvest(id, meta, Items.block_drops(id, meta, randf(), h)):
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
 	Events.emit_event("block_broken", {"pos": p, "id": id})
@@ -699,6 +699,7 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		var used := false
 		if tid == Blocks.WHEAT or Chunk.grows(tid):
 			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true)
+			if not used and Farming.pace(world, t) <= 0.0: Farming.tell_cold()
 		elif tid == Blocks.BURNT_GROUND:
 			world.set_block(t.x, t.y, t.z, Blocks.GRASS)
 			used = true
@@ -813,6 +814,7 @@ func _put(s: Dictionary, p: Vector3i, id: int, meta: int) -> bool:
 	Events.emit_event("player_swing", {})
 	Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
 	Events.emit_event("block_placed", {"id": id, "pos": p})
+	if (id == Blocks.WHEAT or Chunk.grows(id)) and Farming.pace(world, p) <= 0.0: Farming.tell_cold()
 	if not creative():
 		s.count = int(s.count) - 1
 		if int(s.count) <= 0:

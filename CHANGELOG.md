@@ -3,12 +3,27 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **Next version** (in progress; not in 1.2.0):
+- **1.3.0** (in progress; not in 1.2.0):
+  - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
+    birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs, and lakes
+    freeze from the shore inward until you can walk across. Then it all thaws. (A light keeps water open; so does a roof.)
+  - **A climate that depends on where you are.** In new worlds it gets colder toward the poles, with ice and snow, and hotter
+    toward the equator, where winter hardly comes. South of it the seasons are the other way round. High up it is colder than
+    in the valley. The land of worlds you already have stays as it is, and has seasons too.
+  - **A real sun and moon.** The sun stands high in summer and low in winter, so days are longer or shorter, and near a pole it
+    may not set at all. The moon goes round once a month, is lit by the sun and can be seen by day. The stars turn round the pole
+    of the sky.
+  - **Sleep until sunrise**, whenever that is that day.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
     itself as your pack changes, but never moves a recipe away from under your pointer. A recipe you can't make yet says
     exactly what's missing.
   - **The Field Journal opens on your next quest**, marked "Next": a reward that waits for you first, then the way on from
     the quest you finished last.
+  - **Hunger explains itself**: when you're too hungry to heal, half empty or about to starve, a short note says what you can do
+    now: eat what you carry, claim the food that waits in your journal, or hunt.
+  - **Fields follow the year**: crops and saplings grow fastest in a warm summer and wait, unharmed, while it freezes. Under a
+    roof with light they grow on, so a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
+  - **The date**: in the journal, in the pause menu and on your worlds' cards. You're told when a season turns.
 - **1.2.0** (in progress, on its own line; not in 1.1.0):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the

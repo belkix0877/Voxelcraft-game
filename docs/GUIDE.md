@@ -26,6 +26,13 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 5. **Eat:** you heal only while your hunger bar is nearly full (nine parts of ten), and when it's empty you start to starve. Animals, apples, bread
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
+## The year
+A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, in the
+pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
+waits for spring (nothing dies, and bone meal doesn't help). Under a roof with light it grows on, at a good half of
+the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
+your chests then. Near the equator there is no winter.
+
 ## The Field Journal
 Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
 Switch pad; on any pad the pause menu has it too): chapters of quests that walk you
@@ -85,6 +92,11 @@ blocks.
 **Weather** shows itself before it comes: clouds close in from one side, the wind gets up, birds fall silent and animals
 make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
 over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+
+**The year** has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost, and it starts in spring. Leaves
+turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold
+while the middle is still open. A light close to the water keeps it from freezing. **Where you are matters:** in worlds made with
+1.3 it gets colder the further north you go and warmer to the south, until you cross the equator and the seasons turn round.
 
 **The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
 with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it
