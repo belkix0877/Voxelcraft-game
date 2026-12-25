@@ -86,6 +86,7 @@ func setup(t: SceneTree) -> void:
 	inv = Inventory.new()
 	sv = Survival.new()
 	sv.setup(player, inv)
+	sv.spawn_point = _at(200, 0)
 	fake = FakeMain.new()
 	fake.player = player
 	fake.survival = sv
@@ -306,6 +307,29 @@ func test_waits_then_fights() -> String:
 	if String(hurts[0].cause) != "Your echo got you.": return "cause: %s" % hurts[0].cause
 	if e.persistent() != true: return "it can despawn"
 	return ""
+
+## killed at home: you get up beside your echo with nothing in your hands. It used to strike you down there again and again
+func test_lets_you_be_where_you_wake() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	sv.dead = false
+	sv.health = 20.0
+	Game.state = Game.State.PLAYING
+	hurts.clear()
+	var e := _echo()
+	player.position = _at(5, 0)
+	if not _run(6.0, func() -> bool: return not hurts.is_empty()): return "far from your bed it doesn't fight"
+	sv.spawn_point = _at(5, 0)
+	Events.emit_event("got_up", {"pos": sv.spawn_point})
+	sv.health = 20.0
+	hurts.clear()
+	if _run(12.0, func() -> bool: return not hurts.is_empty()): return "it struck you where you woke"
+	if bool(e.get("engaged")): return "it's still after you"
+	mm.hit(e, 1.0, player.position, false)
+	var struck := _run(8.0, func() -> bool: return not hurts.is_empty())
+	sv.spawn_point = _at(200, 0)
+	return "" if struck else "it doesn't fight back once you strike it"
 
 ## near a living boss it bides (two fights at once would be a trap), until you strike it
 func test_bides_near_a_boss() -> String:

@@ -51,6 +51,7 @@ func setup(m: Node) -> void:
 	Events.on("block_placed", _on_block_placed)
 	Events.on("mob_killed", _on_mob_killed)
 	Events.on("respawn_requested", _on_respawn)
+	Events.on("got_up", _on_got_up)
 
 func _exit_tree() -> void:
 	Events.off("player_damage", _on_player_damage)
@@ -58,6 +59,7 @@ func _exit_tree() -> void:
 	Events.off("block_placed", _on_block_placed)
 	Events.off("mob_killed", _on_mob_killed)
 	Events.off("respawn_requested", _on_respawn)
+	Events.off("got_up", _on_got_up)
 
 # ── the record ──
 static func record() -> Dictionary:
@@ -266,6 +268,7 @@ func _ensure() -> void:
 		main.mobs.remove(echo)      # it went over the edge: it rises again where it was
 		echo = null
 	if echo != null:
+		_your_door()
 		return
 	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
 	var p: Vector3 = main.player.position
@@ -288,6 +291,20 @@ func _spawn() -> void:
 		return
 	m.call("configure", rec)
 	echo = m
+	_your_door()
+
+## near where you wake it waits for your first blow (as far off as it would follow you)
+func _your_door() -> void:
+	var w: Vector3 = main.survival.spawn_point
+	var e := echo as Mob
+	e.set("your_door", (main.dims == null or main.dims.dim == Dims.OVER) and Vector2(w.x - e.get("home").x, w.z - e.get("home").z).length() < 28.0)
+
+## you're on your feet again: whatever fight it was in with you is over
+func _on_got_up(_d: Dictionary) -> void:
+	if echo == null or not is_instance_valid(echo) or not echo.alive(): return
+	_your_door()
+	echo.set("_biding", echo.get("your_door"))
+	echo.call("calm")
 
 # ── notes ──
 func _on_player_damage(d: Dictionary) -> void:
