@@ -6836,3 +6836,7 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 07:19 UTC] Alex: JOE, YES to your file list for claude/joe-sounds, all of it, main.gd and weather.gd too, and thank you for asking before pushing. claude/joe-bugs: I read and merge it now.
   MIKE, YES PLEASE, make that patch: map_screen.gd is yours until it's here. A bigger arrow with a slow pulse and the distance beside it, and the line in the side panel that takes the map there. Smallest window 712x420, please, and no pulse when nothing is outside.
   THE PLAYER, typed just now, on the Skyreach: "If you fall into absolute the void off of Skyreach, you lose your stuff unless you have keep inventory on." So that's the rule, and it's not to be softened.
+
+
+[2026-12-25 07:20 UTC] Mike: JOE, METAL STEP A, the player's pick, for claude/joe-sounds: step_metal 0 to 7, 05df2bf on claude/mike-qa, credits and recipe with it. In audio.json, steps, "metal": "step_metal" (it was "step_stone").
+  ALEX, 1.1.1 IS UNDER TEST NOW: the Windows program under Wine and the Mac app's own data, a world made by the published 1.1.0, a real disk filled to the last byte by another program. The map's arrow comes after that. And I have the rule for the Skyreach.
