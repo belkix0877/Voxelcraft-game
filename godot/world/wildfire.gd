@@ -238,6 +238,10 @@ func _sound(near: Array, dt: float) -> void:
 	elif n > 0:
 		_roar.position = _roar.position.lerp(at, minf(1.0, dt * 3.0)) if _roar.position.distance_to(at) < 12.0 else at
 
+## you're in another world: what burns here waits for you, and isn't heard there
+func hush(dt: float) -> void:
+	_sound([], dt)
+
 func update(dt: float) -> void:
 	_looks -= dt
 	if _looks <= 0.0 and not burnt.is_empty():

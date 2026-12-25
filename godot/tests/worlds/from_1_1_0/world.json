@@ -1,0 +1,123 @@
+{
+	"barrows": {
+		"knights": [
+			"-1,0"
+		],
+		"parked": {
+
+		},
+		"spawned": []
+	},
+	"bosses": {
+		"knight": true
+	},
+	"created": 1798179655,
+	"day": 23,
+	"dim": "over",
+	"dim_pos": {
+		"over": [
+			132.5,
+			49.022,
+			-95.5
+		]
+	},
+	"echo": {
+		"armor": [
+			0,
+			0,
+			0,
+			0
+		],
+		"armor_stacks": [
+			null,
+			null,
+			null,
+			null
+		],
+		"day": 23,
+		"dim": "over",
+		"dmg": 3.9,
+		"hp": 20,
+		"slots": [
+			{
+				"count": 1,
+				"dur": 251,
+				"id": 121
+			},
+			{
+				"count": 64,
+				"id": 4
+			},
+			null,
+			null,
+			null,
+			{
+				"count": 1,
+				"dur": 200,
+				"id": 165
+			},
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null
+		],
+		"style": "brawler",
+		"tier": 1,
+		"weapon": 121,
+		"x": 129.5,
+		"y": 49,
+		"z": -92.5
+	},
+	"echo_notes": {
+		"build": 0,
+		"hitrun": 0,
+		"melee": 0,
+		"ranged": 0
+	},
+	"gen": 3,
+	"id": "w17981796556192",
+	"last_played": 1798179655,
+	"mode": "survival",
+	"name": "From 1.1.0",
+	"progress": {
+		"knight": true
+	},
+	"rules": {
+		"difficulty": "normal",
+		"keep_inventory": false
+	},
+	"seed": 4242,
+	"time": 0.355917087499987,
+	"version": 1,
+	"weather": {
+		"rain": 0.8,
+		"target": 1,
+		"timer": 497.4
+	}
+}

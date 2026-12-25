@@ -298,6 +298,8 @@ func update(dt: float, simulating: bool) -> void:
 	if simulating and overworld:
 		fire.update(dt)
 		lightning.update(dt)
+	elif not overworld:
+		fire.hush(dt)
 	flash = maxf(0.0, flash - dt * 3.0)
 	Game.gloom = storm.gloom if overworld else 0.0
 	Game.rain = visible_rain()

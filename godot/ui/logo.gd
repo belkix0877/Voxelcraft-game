@@ -1,10 +1,14 @@
 extends Control
-## The block-built "VOXELCRAFT" logo: every pixel of a 5×7 glyph is a little block — grass where the
+## The block-built "HIGHLOAM" logo (the game's name since Dec 25; it was VOXELCRAFT): every pixel of a 5×7 glyph is a little block — grass where the
 ## sky can see it, dirt beneath, stone (with the odd iron ore) at the bottom — over a hard drop shadow.
 
 const ItemIcon := preload("res://ui/item_icon.gd")
-const WORD := "VOXELCRAFT"
+const WORD := "HIGHLOAM"
 const GLYPHS := {
+	"H": ["X...X", "X...X", "X...X", "XXXXX", "X...X", "X...X", "X...X"],
+	"I": ["XXXXX", "..X..", "..X..", "..X..", "..X..", "..X..", "XXXXX"],
+	"G": [".XXXX", "X....", "X....", "X..XX", "X...X", "X...X", ".XXX."],
+	"M": ["X...X", "XX.XX", "X.X.X", "X.X.X", "X...X", "X...X", "X...X"],
 	"V": ["X...X", "X...X", "X...X", "X...X", ".X.X.", ".X.X.", "..X.."],
 	"O": [".XXX.", "X...X", "X...X", "X...X", "X...X", "X...X", ".XXX."],
 	"X": ["X...X", "X...X", ".X.X.", "..X..", ".X.X.", "X...X", "X...X"],
@@ -73,7 +77,7 @@ func _draw() -> void:
 					var r := Rect2(o + Vector2((li * 6 + x) * px, y * px), Vector2(px, px))
 					if built < 1.0:
 						# each falls for a fifth of the time; the lowest of a letter come first
-						var start := (float(li * 6 + x) / 60.0 * 0.62 + float(6 - y) / 6.0 * 0.18)
+						var start := (float(li * 6 + x) / float(WORD.length() * 6) * 0.62 + float(6 - y) / 6.0 * 0.18)
 						var k := clampf((built - start) / 0.2, 0.0, 1.0)
 						if k <= 0.0: continue
 						r.position.y -= (1.0 - k * k) * px * 5.0

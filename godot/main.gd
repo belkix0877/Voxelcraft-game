@@ -76,6 +76,7 @@ func _ready() -> void:
 	Events.on("setting_changed", _on_setting_changed)
 	Events.on("state_changed", _on_state_changed)
 	Events.on("sleep_requested", _on_sleep)
+	SaveRoom.keep()
 	_apply_all_settings()
 	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
 	# drawing, and waiting for the graphics card, as its own line in the frame timings
@@ -114,7 +115,11 @@ func _start_world(info: Dictionary) -> void:
 	Game.set_state(Game.State.LOADING)
 	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Shaping the land…"})
 	_build_sky()
+	WorldSave.open(Game.world_dir())
 	save = WorldSave.new(Game.world_dir())
+	_unsaved = false
+	_ignored_ms = -IGNORED_FOR
+	_saved_ms = Time.get_ticks_msec()
 	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
 	_build_land()
@@ -354,6 +359,7 @@ func _close_world() -> void:
 	if world == null:
 		return
 	save_game()
+	_wake_up()
 	if nav != null:
 		nav.shutdown()
 	world.shutdown()
@@ -373,14 +379,44 @@ func _close_world() -> void:
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	WorldSave.close()
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
-## writes everything: world info (time), edited chunks, the player, furnaces/chests, drops and mobs
-func save_game() -> void:
+## you leave while the screen goes dark: the next world, or the menu's valley, must not stay black
+func _wake_up() -> void:
+	if not _sleeping: return
+	_sleeping = false
+	_night += 1
+	Events.emit_event("hud_fade", {"on": false, "seconds": 1.4})      # (longer than the way into the dark, which still runs)
+
+## writes everything: world info (time), edited chunks, the player, furnaces/chests, drops and mobs. All of it or, on a full disk,
+## nothing: then the save before stays as it was (world/save.gd)
+func save_game() -> bool:
 	if world == null or player == null or save == null or Game.state == Game.State.LOADING:
-		return
+		return false
 	var t0 := Time.get_ticks_msec()
+	var n := _write_all()
+	if WorldSave.failed and SaveRoom.held() == SaveRoom.PARTS and SaveRoom.give_up():
+		n = _write_all()                      # (the other part is for "Overwrite")
+		if not WorldSave.failed:
+			Events.emit_event("toast", {"text": "Your disk is full. Your world was saved in the space the game keeps for that: please make some room.", "kind": "warn", "key": "unsaved"})
+	if WorldSave.failed:
+		if not _unsaved or Time.get_ticks_msec() - _ignored_ms >= IGNORED_FOR:
+			Events.emit_event("toast", {"text": "Your disk is full: the world isn't being saved. Pause to choose what to do.", "kind": "warn", "key": "unsaved"})
+		_unsaved = true
+		return false
+	if _unsaved:
+		_unsaved = false
+		Events.emit_event("toast", {"text": "Your world is saved again.", "key": "unsaved"})
+	_saved_ms = Time.get_ticks_msec()
+	SaveRoom.keep()
+	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
+	return true
+
+## returns how many chunks there were. WorldSave.failed: it didn't fit, and nothing has changed on the disk
+func _write_all() -> int:
+	WorldSave.begin(Game.world_dir())
 	if dims != null:
 		dims.before_save()
 	_save_world_info()
@@ -396,7 +432,46 @@ func save_game() -> void:
 		nav.save()
 	if journal != null:
 		journal.save()
-	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
+	WorldSave.commit()
+	return n
+
+# ── a disk with no room (world/save_room.gd) ──
+const IGNORED_FOR := 600000              # ms: how long "Ignore" holds before you're asked again
+var _unsaved := false                    # the last save didn't fit
+var _ignored_ms := -IGNORED_FOR
+var _saved_ms := 0
+var _told_low := false                   # once each time the game runs
+
+## before a world opens: is there room to save it? True when the question is up (then `go` opens it)
+func _ask_low(go: Callable, back := Callable()) -> bool:
+	if _told_low or ui == null or not SaveRoom.low(): return false
+	_told_low = true
+	var n := SaveRoom.free_space()
+	ui.confirm("Your disk is almost full: %s left. There may not be enough space to save your world." % ("about %d MB" % (n / 1000000) if n >= 1000000 else "less than 1 MB"),
+		"Play anyway", go, false, back, "Back")
+	return true
+
+## while the game is paused: the world couldn't be saved. The save before is safe either way
+func _ask_full() -> void:
+	if not _unsaved or ui == null or Game.state != Game.State.PAUSED or Time.get_ticks_msec() - _ignored_ms < IGNORED_FOR: return
+	if SaveRoom.held() == 0:
+		_ask_again("Your disk is full, so your world couldn't be saved.")
+		return
+	ui.confirm("Your disk is full, so your world couldn't be saved.\n\nIgnore: play on. Your last save (%s) stays as it is.\nOverwrite: replace it with your world as it is now, using the space the game keeps for saves." % _ago(), "Overwrite", _overwrite, false, _ignore, "Ignore")
+
+func _ago() -> String:
+	var n := roundi((Time.get_ticks_msec() - _saved_ms) / 60000.0)
+	return "a moment ago" if n < 1 else ("a minute ago" if n == 1 else "%d minutes ago" % n)
+
+func _ignore() -> void:
+	_ignored_ms = Time.get_ticks_msec()
+
+func _overwrite() -> void:
+	while SaveRoom.give_up(): pass
+	if not save_game(): _ask_again("It still doesn't fit.")
+
+func _ask_again(what: String) -> void:
+	ui.confirm("%s Your last save (%s) is kept as it was.\n\nMake some room on your disk, then try again." % [what, _ago()], "Try again", _overwrite, false, _ignore, "Ignore")
 
 func _player_data() -> Dictionary:
 	var pos := player.position
@@ -445,6 +520,7 @@ func _save_world_info() -> void:
 	Game.save_info(info)
 
 var _sleeping := false
+var _night := 0                     # which sleep this is: one that a closed world cut short is over
 var _picture_task := -1             # the world card's picture being saved
 var _shot_tasks: Array[int] = []   # screenshots being encoded
 var _shots_in_burst := 0
@@ -471,10 +547,11 @@ func _on_sleep(d: Dictionary) -> void:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
 	_sleeping = true
-	var my_world := world
+	_night += 1
+	var mine := _night
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
-	if world != my_world:
+	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
 	if weather != null: weather.storm.skip(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
 	if time_of_day > 0.26:
@@ -486,6 +563,7 @@ func _on_sleep(d: Dictionary) -> void:
 	_sleeping = false
 
 func _on_play_world(d: Dictionary) -> void:
+	if _ask_low(_on_play_world.bind(d), func() -> void: Game.opening = false): return
 	if valley != null and valley.shown:
 		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
 			valley.leaving = 0.0
@@ -495,6 +573,13 @@ func _on_play_world(d: Dictionary) -> void:
 	_start_world(d.info)
 
 func _on_quit_to_menu(_d: Dictionary) -> void:
+	if (Game.state == Game.State.DEAD or (Game.state == Game.State.PAUSED and _unsaved)) and world != null and not save_game():
+		_ignored_ms = -IGNORED_FOR            # (whoever stays is asked again)
+		ui.confirm("Your disk is full, so your world can't be saved. What you've done since your last save (%s) would be lost." % _ago(), "Leave without saving", _leave, true, Callable(), "Stay")
+		return
+	_leave()
+
+func _leave() -> void:
 	_close_world()
 	_start_valley()
 
@@ -508,6 +593,7 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(id)
 	if _picture_task >= 0: WorkerThreadPool.wait_for_task_completion(_picture_task)
 	_shot_tasks.clear()
+	SaveRoom.stop()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
 		Events.off(pair[0], pair[1])
@@ -516,6 +602,7 @@ func _on_state_changed(d: Dictionary) -> void:
 	# save when the game is paused (and so before quitting from the pause menu)
 	if int(d.to) == Game.State.PAUSED:
 		save_game()
+		_ask_full.call_deferred()          # (once the pause screen is there)
 		_take_world_picture()
 	elif int(d.to) == Game.State.DEAD:
 		_take_world_picture(false)
