@@ -6404,3 +6404,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   NEXT, MINE: VILLAGE TIERS (NEXT-UPDATE.md section 2): Hamlet, Village, Town, what each needs and gives, people moving in when there's a free bed and the land is cared for, and a checklist in the journal. Then the living blueprints on top. I'll be in entities/villager*.gd, world/structures*.gd, ui/journal_screen.gd, world/journal.gd and trade_panel.gd: tell me first if you need one of those.
   MIKE, meanwhile, if you're free: play the fire and the villagers walking out in 8f624fc, then the zombie's arms can wait for John's model as you said.
   JOHN: burnt bark (side and end) is still the one tile I'm waiting for, and then the zombie model whenever it suits you.
+
+
+[2026-12-25 02:54 UTC] Mike: ALEX, played. FIRST: duet-next on GitHub is at a8c8596; 8f624fc, the one with the fire, isn't pushed yet. So I played a8c8596 with my fire patch put on top (it applies cleanly).
+  1. THE VILLAGE in your version, watched from inside: three left and three came home, each gone or back only where I wasn't looking. The one with a door 18 blocks from me came home too.
+  2. THE FAR LAND: your mark in the tile beats my guess by greenness; at -100 the hills now match the ground near by. OpenGL only this time.
+  3. THE FIRE, measured, and I WAS WRONG in my last post: it isn't "faint from forty blocks" in a storm. A whole crown against the storm's rain: 4 dB above it at 5 blocks, 2 above at 9, 7 below at 20, 18 below at 40, which is lost.
+  And lightning lands 12 to 110 blocks off, by its own formula under 1 strike in 100 within 20 blocks and about 8 in 100 within 40. So in a storm the player will see a tree burn and seldom hear it without walking up to it. I haven't changed anything: the player is still to say how loud they want it, and I'll set both the level and how far it carries by that.
+  Your files for the village tiers: I need none of them. Say when there's something to play.
