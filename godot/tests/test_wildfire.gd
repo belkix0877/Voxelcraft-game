@@ -116,6 +116,13 @@ func test_you_hear_it_burn() -> String:
 	if not (fire._roar.stream as AudioStreamOggVorbis).loop: return "it stops after twelve seconds"
 	var one := Wildfire.roar(1)
 	if one <= 0.0 or one > 0.3: return "one leaf is %.2f loud" % one
+	# through a portal: it's left behind, and there again when you come back
+	var alight := fire.fires.size()
+	for i in 180: fire.hush(1.0 / 60.0)
+	if fire._roar.playing: return "you hear it in another world, %.2f loud" % fire._loud
+	if fire.fires.size() != alight: return "%d of %d blocks still burn after a journey" % [fire.fires.size(), alight]
+	_burn(3.0)
+	if not fire._roar.playing: return "it's silent when you come back"
 	_burn(60.0)
 	if fire._roar.playing: return "it burns on in your ears: %d blocks alight, %.2f" % [fire.fires.size(), fire._loud]
 	return ""

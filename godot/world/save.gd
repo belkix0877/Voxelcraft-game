@@ -28,9 +28,7 @@ func save_chunk(c: Chunk) -> bool:
 	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var tmp := chunk_path(c.cx, c.cz) + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_error("WorldSave: can't write " + tmp)
-		return false
+	if f == null: return _failed(tmp)
 	f.store_32(MAGIC)
 	f.store_32(FORMAT)
 	f.store_32(raw.size())
@@ -38,7 +36,7 @@ func save_chunk(c: Chunk) -> bool:
 	f.store_buffer(packed)
 	f.close()
 	# write then rename, so a crash mid-write never leaves a half chunk behind
-	DirAccess.rename_absolute(tmp, chunk_path(c.cx, c.cz))
+	if not _into_place(tmp, chunk_path(c.cx, c.cz), 16 + packed.size()): return false
 	c.save_dirty = false
 	return true
 
@@ -95,12 +93,27 @@ static func unpack(saved) -> Array:
 static func write_text_atomic(path: String, text: String) -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_error("WorldSave: can't write " + tmp)
-		return false
+	if f == null: return _failed(tmp)
 	f.store_string(text)
 	f.close()
-	return DirAccess.rename_absolute(tmp, path) == OK
+	return _into_place(tmp, path, text.to_utf8_buffer().size())
+
+static var failed := false     # something couldn't be written; main.gd tells the player, and sets it back
+
+## the new file takes the old one's place, but only if all of it was written: on a full disk it's cut short, and would
+## leave a world that can't be opened again. Then the old one stays
+static func _into_place(tmp: String, path: String, size: int) -> bool:
+	var f := FileAccess.open(tmp, FileAccess.READ)
+	var whole := f != null and f.get_length() == size
+	f = null
+	if whole and DirAccess.rename_absolute(tmp, path) == OK: return true
+	return _failed(tmp)
+
+static func _failed(tmp: String) -> bool:
+	push_warning("WorldSave: can't write " + tmp)
+	DirAccess.remove_absolute(tmp)
+	failed = true
+	return false
 
 func load_json(file: String) -> Variant:
 	var f := FileAccess.open("%s/%s" % [dir, file], FileAccess.READ)

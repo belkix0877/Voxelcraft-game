@@ -353,6 +353,7 @@ func _close_world() -> void:
 	if world == null:
 		return
 	save_game()
+	_wake_up()
 	if nav != null:
 		nav.shutdown()
 	world.shutdown()
@@ -375,11 +376,19 @@ func _close_world() -> void:
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
+## you leave while the screen goes dark: the next world, or the menu's valley, must not stay black
+func _wake_up() -> void:
+	if not _sleeping: return
+	_sleeping = false
+	_night += 1
+	Events.emit_event("hud_fade", {"on": false, "seconds": 1.4})      # (longer than the way into the dark, which still runs)
+
 ## writes everything: world info (time), edited chunks, the player, furnaces/chests, drops and mobs
 func save_game() -> void:
 	if world == null or player == null or save == null or Game.state == Game.State.LOADING:
 		return
 	var t0 := Time.get_ticks_msec()
+	WorldSave.failed = false
 	if dims != null:
 		dims.before_save()
 	_save_world_info()
@@ -395,6 +404,9 @@ func save_game() -> void:
 		nav.save()
 	if journal != null:
 		journal.save()
+	if WorldSave.failed:
+		Events.emit_event("toast", {"text": "Your world can't be saved: the disk may be full. Make some room before you leave.", "kind": "warn", "key": "unsaved"})
+		return
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:
@@ -444,6 +456,7 @@ func _save_world_info() -> void:
 	Game.save_info(info)
 
 var _sleeping := false
+var _night := 0                     # which sleep this is: one that a closed world cut short is over
 var _picture_task := -1             # the world card's picture being saved
 var _shot_tasks: Array[int] = []   # screenshots being encoded
 var _shots_in_burst := 0
@@ -470,10 +483,11 @@ func _on_sleep(d: Dictionary) -> void:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
 	_sleeping = true
-	var my_world := world
+	_night += 1
+	var mine := _night
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
-	if world != my_world:
+	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
 	if weather != null: weather.storm.skip(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
 	if time_of_day > 0.26:

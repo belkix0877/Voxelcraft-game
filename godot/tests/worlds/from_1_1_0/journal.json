@@ -1,0 +1,177 @@
+{
+	"claimed": [],
+	"done": [],
+	"hinted": true,
+	"progress": {
+		"bl_crypts": [
+			0
+		],
+		"bl_find": [
+			0
+		],
+		"bl_hollow": [
+			0
+		],
+		"bl_horn": [
+			0
+		],
+		"bl_knight": [
+			1
+		],
+		"bl_lantern": [
+			0
+		],
+		"bl_thornback": [
+			0
+		],
+		"bl_vault": [
+			0
+		],
+		"bl_warden": [
+			0
+		],
+		"dp_basalt": [
+			0
+		],
+		"dp_diamond": [
+			0
+		],
+		"dp_dpick": [
+			0
+		],
+		"dp_effigy": [
+			0
+		],
+		"dp_ember": [
+			0
+		],
+		"dp_shards": [
+			0
+		],
+		"dp_striker": [
+			0
+		],
+		"dp_tyrant": [
+			0
+		],
+		"fh_bow": [
+			0,
+			0
+		],
+		"fh_bread": [
+			0
+		],
+		"fh_cook": [
+			0
+		],
+		"fh_hoe": [
+			0
+		],
+		"fh_hunt": [
+			0
+		],
+		"fh_wheat": [
+			0
+		],
+		"fl_bed": [
+			0
+		],
+		"fl_fight": [
+			0,
+			0
+		],
+		"fl_logs": [
+			0
+		],
+		"fl_pick": [
+			0
+		],
+		"fl_shelter": [
+			0,
+			0
+		],
+		"fl_stone": [
+			24,
+			0
+		],
+		"fl_table": [
+			0
+		],
+		"fl_torch": [
+			0,
+			0
+		],
+		"ia_armor": [
+			0,
+			0,
+			0,
+			0
+		],
+		"ia_bucket": [
+			0,
+			0
+		],
+		"ia_furnace": [
+			0,
+			0
+		],
+		"ia_iron": [
+			0
+		],
+		"ia_mill": [
+			0,
+			0
+		],
+		"ia_tools": [
+			0,
+			0
+		],
+		"oe_bench": [
+			0
+		],
+		"oe_satchel": [
+			0
+		],
+		"oe_sidearm": [
+			0,
+			0
+		],
+		"oe_skate": [
+			0
+		],
+		"oe_trade": [
+			0
+		],
+		"oe_tricks": [
+			0
+		],
+		"oe_waypoint": [
+			0
+		],
+		"sk_aether": [
+			0
+		],
+		"sk_bricks": [
+			0
+		],
+		"sk_key": [
+			0
+		],
+		"sk_scales": [
+			0
+		],
+		"sk_stalkers": [
+			0
+		],
+		"sk_visit": [
+			0
+		],
+		"sk_wyrm": [
+			0
+		]
+	},
+	"rumours": {
+
+	},
+	"version": 1
+}
