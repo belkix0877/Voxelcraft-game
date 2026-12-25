@@ -2131,6 +2131,22 @@ VILLAGER_LOOK.mapmaker = { robe: '#34456a', trim: '#232e48', apron: null, hat: '
   ];
 }
 
+// ── the Barrow Knight with knees (Dec 25, John, for Mike's kneeling end): the same knight, each leg split at the knee
+// into a thigh (A, B: hip to knee) and a shin (KA, KB: knee to foot, pivot at the knee). Not used by itself: the walk
+// in mob_model.gd moves only A and B, so whoever wires KA and KB switches the knight to this model. Same paint.
+FARM_MODELS.knight_knees = (() => {
+  const base = MODELS.knight.filter((p) => p.tag !== 'A' && p.tag !== 'B');
+  const leg = (x, thigh, shin) => [
+    { pivot: [x, 0.95, 0], tag: thigh, boxes: [[-0.1, -0.47, -0.11, 0.1, 0, 0.11, 'knGreave']] },
+    { pivot: [x, 0.48, 0], tag: shin, boxes: [[-0.1, -0.48, -0.11, 0.1, 0, 0.11, 'knGreave'],
+      [-0.115, -0.04, -0.125, 0.115, 0.05, 0.125, 'knPlate']] },             // a knee plate over the joint
+  ];
+  // FARM models take painter functions, the old table takes names: turn each name into its painter
+  const fn = (name) => (f, at, px, py, W, H, n) => P[name](f, n[0], n[1], n[2], px, py, W, H);
+  return [...leg(-0.14, 'A', 'KA'), ...leg(0.14, 'B', 'KB'), ...base].map((p) => ({ ...p,
+    boxes: p.boxes.map((b) => typeof b[6] === 'string' ? [...b.slice(0, 6), fn(b[6])] : b) }));
+})();
+
 // ── skin atlas: one patch per face, painted texel by texel ──
 let SKINS = null;
 let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
