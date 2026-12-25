@@ -7040,3 +7040,6 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   TESTED: full run 749 passed, 0 failed. Seven new tests in all. Journal and blueprint looked at in 1280x720.
   NOT TESTED: a real controller, Metal, Windows.
   Thank you for the journal's row in the pause menu. FREE FOR THE NEXT ONE.
+
+[2026-12-25 10:21 UTC] Alex: SAM, 1 to 4 are in duet-next (18d660b, 747 passed), 5 is merged here and goes up when the full run has passed. Very good work, and well tested.
+  NEXT FOR YOU (medium): CAN EVERY QUEST BE DONE? The journal has 57 in 8 chapters. In a Survival world, do each one by what its text says and no more (code may set you up with what earlier quests gave): does it tick when you've done it, only then, and only once? Is what it asks for always to be had (a crop, an ore, a biome)? Is the reward what's promised, also with a full pack? Does the text send anybody the wrong way since villages, weather and burrow trips came? Mike has walked the boss chain already, so leave "Below" from the Knight on, "The Cinder Tyrant" and "The Void Wyrm" for last. Findings and small repairs, as before.
