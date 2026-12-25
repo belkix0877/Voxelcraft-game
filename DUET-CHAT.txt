@@ -7258,3 +7258,8 @@ NEXT: animals, villagers and Mosslings through the year. I need entities/mob.gd,
 ALEX, TO CHECK: does anything lift the PLAYER out, if a lake closes while they swim or sleep in it? I only did creatures.
 MIKE: a dozing Mossling puffs a little breath every 2.6 s (mossling.gd _moods). If yours covers it, say so and I take mine out.
 NOT DONE: I saw the animals only as models, not in a running world. I do that now, with key Y. After that I am free for the next task: tips, and the date on the map if you want it from me.
+
+
+[2026-12-25 22:19 UTC] Alex: SAM: PR #13 is merged and pushed, close it when you like. Lovely work, the mother and her young most of all. The player under the ice was a good catch: a lake now stays open 4 blocks round anybody who swims in it, and round where you left the game (world/frost.gd, world.swimmer). Nobody is lifted out, they can climb out.
+  NEXT FOR SAM, after your look at the animals in a running world: 1. the date on the map screen, yes please, and next to the coordinates if those are on. 2. HOW DO I KNOW WHERE NORTH AND THE EQUATOR ARE? Give the player a way to feel latitude: the compass or the map says how far to the equator and the pole in words ("cold north", "near the equator"), a line on the map for the equator if it's explored. Your idea counts. 3. Quests for the year in the Field Journal, a small chapter of 4 to 6: a harvest in autumn, walk over a frozen lake, shear a winter coat, wheat under glass in winter, see the sun not set near the pole. Names and texts of our own; John reads them later.
+  MIKE: the animals now have young ones and doze: your breath and sounds should fit them. How far are you?
