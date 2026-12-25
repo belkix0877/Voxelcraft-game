@@ -1,0 +1,130 @@
+diff --git a/godot/tests/test_playtest_capture.gd b/godot/tests/test_playtest_capture.gd
+index d711cf5..b4d09f1 100644
+--- a/godot/tests/test_playtest_capture.gd
++++ b/godot/tests/test_playtest_capture.gd
+@@ -88,3 +88,23 @@ func test_the_storm_and_the_day_keys() -> String:
+ 	m.dims = {"dim": Dims.EMBER}
+ 	PlaytestCapture.day_goes_by(m)
+ 	return "" if m.day == 4 else "a day went by in the Emberdeep"
++
++class FakeLand extends FakeGame:
++	var care: Care
++	var player := Node3D.new()
++
++## L shows the land cared for, then worn out, then as it is; what you've done to it, and what's saved, stay as they were
++func test_the_land_key() -> String:
++	var world := VoxelWorld.new(99)
++	var m := FakeLand.new()
++	m.care = Care.new(world, {"land": [0, 0, 30.0, 30.0, 0]})
++	m.care.stop()
++	var saved := JSON.stringify(m.care.to_dict())
++	var seen := []
++	for i in 4:
++		PlaytestCapture.land_turns(m)
++		seen.append([m.care.at(32, 32), m.care.at(130, 32)])
++		if JSON.stringify(m.care.to_dict()) != saved: return "press %d changes what is saved" % (i + 1)
++	m.player.free()
++	world.free()
++	return "" if seen == [[100.0, 100.0], [-100.0, -100.0], [30.0, 0.0], [100.0, 100.0]] else "it shows %s" % [seen]
+diff --git a/godot/ui/playtest_capture.gd b/godot/ui/playtest_capture.gd
+index 99a3059..08ef575 100644
+--- a/godot/ui/playtest_capture.gd
++++ b/godot/ui/playtest_capture.gd
+@@ -60,14 +60,20 @@ static func boss_kit(m: Node) -> bool:
+ 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
+ 	return true
+ 
+-## Two keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
+-## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs. A key you bound yourself stays yours.
++## Three keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
++## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
++## had cared for it, then as if you had stripped it, then as it is. A key you bound yourself stays yours.
+ func _unhandled_key_input(event: InputEvent) -> void:
+ 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
+-	if not event.physical_keycode in [KEY_K, KEY_N]: return
++	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L]: return
+ 	for a in InputMap.get_actions():
+ 		if not a.begins_with("ui_") and event.is_action(a): return
+-	Events.emit_event("toast", {"text": storm_comes(main) if event.physical_keycode == KEY_K else day_goes_by(main)})
++	var said := ""
++	match event.physical_keycode:
++		KEY_K: said = storm_comes(main)
++		KEY_N: said = day_goes_by(main)
++		KEY_L: said = land_turns(main)
++	Events.emit_event("toast", {"text": said})
+ 
+ static func _outdoors(m) -> bool:
+ 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
+@@ -88,6 +94,24 @@ static func day_goes_by(m) -> String:
+ 	m.weather.storm.skip(1200.0)
+ 	return "Play test: a day went by. It's day %d" % m.day
+ 
++## only how it looks: what you've really done to it (Care.land) isn't touched, and that is what's saved
++static func land_turns(m) -> String:
++	if not _outdoors(m) or m.care == null: return "Play test: the land only changes in the Overworld"
++	var care: Care = m.care
++	var turn := (int(care.get_meta("turn", 0)) + 1) % 3
++	care.set_meta("turn", turn)
++	var all := care.shown.duplicate()
++	care.shown.clear()
++	for r: Vector2i in care.land: care.shown[r] = snappedf(care.land[r][1], Care.STEP)
++	if turn > 0:
++		var here := Care.region(m.player.position.x, m.player.position.z)
++		for z in range(-3, 4):
++			for x in range(-3, 4): care.shown[here + Vector2i(x, z)] = 100.0 if turn == 1 else -100.0
++	all.merge(care.shown)
++	for r: Vector2i in all: care._repaint(r)
++	care.draw_map()
++	return ["Play test: the land as you've really treated it", "Play test: the land as if you'd looked after it for weeks", "Play test: the land as if you'd stripped it bare"][turn]
++
+ static func _named(item: String) -> int:
+ 	for k in Data.items:
+ 		if String(Data.items[k].get("name", "")) == item:
+diff --git a/platform/godot/PLAYTEST-GUIDE.txt b/platform/godot/PLAYTEST-GUIDE.txt
+index 20e4e6b..23accc9 100644
+--- a/platform/godot/PLAYTEST-GUIDE.txt
++++ b/platform/godot/PLAYTEST-GUIDE.txt
+@@ -7,9 +7,10 @@ About an hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
+ New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
+ land that remembers how you treat it, and villages that grow because you help them.
+ 
+-Much of that takes days in the game. So this test build has two keys of its own, for while you're playing:
++Much of that takes days in the game. So this test build has three keys of its own, for while you're playing:
+    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
+    N   a day goes by, as if you had slept through it.
++   L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
+ 
+ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Realistic for a minute in part 1.
+ 
+@@ -55,12 +56,12 @@ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Re
+    Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
+    Do you want to build them a second one?
+ 
+-8. THE LAND REMEMBERS (10 minutes)
+-   Near your hut, plant eight saplings (they drop when leaves are broken or wither) and press N. Do
+-   that three times, then press N three more.
+-   Look at the grass and the leaves, and at the first page of the journal (J).
+-   (Felling a few trees a day won't wear the land out, so don't worry about that.)
+-   Say: did you see it change? Would it make you plant again?
++8. THE LAND REMEMBERS (5 minutes)
++   What you plant, light and trade does the land good; felling and hunting wear it out. Both take days, so here is a look
++   ahead: stand on a meadow with some trees and press L. Give it a few seconds. Press it again, and look; and a third time.
++   Then open the journal (J): its first page says how you've really treated the land so far.
++   Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
++   make you plant a tree for every one you fell?
+ 
+ 9. SPEED TEST (5 to 10 minutes, on its own)
+    Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
+diff --git a/platform/godot/WHATS-IN-THIS-BUILD.txt b/platform/godot/WHATS-IN-THIS-BUILD.txt
+index 0569159..5b0eaf2 100644
+--- a/platform/godot/WHATS-IN-THIS-BUILD.txt
++++ b/platform/godot/WHATS-IN-THIS-BUILD.txt
+@@ -26,7 +26,7 @@ New since early look 4: the land lives
+ - Rain, snow and dust are seen through your doors and windows, and never fall in a room.
+ - A new spider on legs that plant their feet, and a new skeleton whose shot you can see coming.
+ - The main menu's valley has a heron, and some evenings a light rain.
+-- Test builds only: K brings a thunderstorm, N lets a day go by.
++- Test builds only: K brings a thunderstorm, N lets a day go by, L shows the land cared for and worn out.
+ The new look
+ - New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
+ - A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low
