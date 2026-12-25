@@ -195,7 +195,6 @@ func test_a_long_narrow_cave() -> String:
 ## you stop, and your steps go on: two or three, at your pace, each softer, behind you. Walk on, and they're gone
 func test_your_steps_go_on() -> String:
 	_new()
-	for p in Audio.players_3d: p.stop()
 	var heard := []
 	var run := func(walk_on: bool) -> void:
 		heard.clear()
@@ -217,9 +216,8 @@ func test_your_steps_go_on() -> String:
 	if heard.size() < 2 or heard.size() > 3: return "%d steps after you've stopped: %s" % [heard.size(), heard]
 	if absf(heard[0] - 0.45) > 0.05: return "the first comes %.2f seconds after your last, your pace is 0.45" % heard[0]
 	if absf(heard[1] - heard[0] - 0.45) > 0.12: return "they don't keep your pace: %s" % [heard]
-	var on := Audio.players_3d.filter(func(p): return p.playing or p.stream in Audio.takes.step_stone)
-	if on.is_empty(): return "nothing is played"
-	var v: AudioStreamPlayer3D = on[0]
+	var v := un.feet
+	if not v.stream in Audio.takes.step_stone: return "nothing is played"
 	if absf(v.position.distance_to(player.position) - Unseen.BEHIND) > 0.1 or v.position.x > player.position.x: return "they come from %s, you walked east to %s" % [v.position, player.position]
 	if v.bus != &"SFX": return "they don't get the cave's echo"
 	run.call(true)
@@ -250,6 +248,5 @@ func test_zz_cleanup() -> String:
 	un.free()
 	player.free()
 	world.queue_free()
-	for p in Audio.players_3d: p.stop()
 	await tree.process_frame
 	return ""

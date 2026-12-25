@@ -18,9 +18,10 @@ const LONG := 16.0              # blocks you could see down a narrow one
 const STEPS := 9                # the last of KINDS: it has no recording, it's your own steps
 ## [recordings that take turns, where: "" anywhere, "large", "long" (large ones too)]
 const KINDS := [[[0], "large"], [[1], "long"], [[2], "long"], [[3], ""], [[4], ""], [[5], ""], [[6, 9], ""], [[7], "large"], [[8], ""], [[], ""]]
-const LOUD := 0.9
+const PLACED := 0.85            # as loud as it was recorded, both together: from its own place...
+const ROUND := 0.4              # ...and a part of it from all round, or it would be in one ear only as soon as you turn aside
 const BEHIND := 4.0             # blocks: how far back your steps go on
-const NEARER := 0.71            # a sound with a place is 3 dB louder that near than your own steps, which have none
+const AS_YOURS := 2.0           # so that a step from back there is as loud as your own, which have no place (measured)
 
 var world: VoxelWorld
 var player: Player
@@ -28,13 +29,15 @@ var mobs: MobManager
 var heard := PackedInt32Array()       # per kind, how often in this world
 var wait := 0.0                       # seconds of dark and quiet until the next
 var voice: AudioStreamPlayer3D
+var room: AudioStreamPlayer           # the same recording with no place
+var feet: AudioStreamPlayer3D         # the steps that aren't yours: they go through the cave's echo as yours do
 var _last := -1
 var _quiet := 0.0                     # seconds since the last sign of a fight
 var _listen := 0.0
 var _armed := 0.0                     # > 0: it will be your steps, the next time you stop
 var _never_stopped := false           # it was to be them, and you didn't
 var _walk := {"n": 0, "at": 0.0, "pace": 0.5, "mat": "stone", "vol": 0.55, "way": Vector3.ZERO}
-var _echo := []                       # when the steps that aren't yours fall, and how loud
+var _echo := []                       # when the steps that aren't yours fall, where, and how loud
 var _t := 0.0
 
 func setup(w: VoxelWorld, p: Player, saved = null) -> void:
@@ -48,14 +51,23 @@ func setup(w: VoxelWorld, p: Player, saved = null) -> void:
 		if had is Array:
 			for i in mini(had.size(), KINDS.size()): heard[i] = clampi(int(had[i]), 0, 9999)
 		wait = clampf(float(saved.get("wait", wait)), 0.0, 1200.0)
-	voice = AudioStreamPlayer3D.new()
-	voice.bus = "Ambient"
-	voice.max_distance = 0.0
-	voice.attenuation_filter_cutoff_hz = 20500.0      # its distance is in the recording: nothing more is taken from it
-	add_child(voice)
+	voice = _voice("Ambient")
+	room = AudioStreamPlayer.new()
+	room.bus = "Ambient"
+	add_child(room)
+	feet = _voice("SFX")
+	feet.unit_size = BEHIND
 	Events.on("sfx", _hear)
 	Events.on("player_damage", _fight)
 	Events.on("player_struck_mob", _fight)
+
+func _voice(bus: String) -> AudioStreamPlayer3D:
+	var v := AudioStreamPlayer3D.new()
+	v.bus = bus
+	v.max_distance = 0.0
+	v.attenuation_filter_cutoff_hz = 20500.0          # nothing is taken from the recording (the engine dulls what's soft)
+	add_child(v)
+	return v
 
 func _exit_tree() -> void:
 	Events.off("sfx", _hear)
@@ -100,7 +112,10 @@ func update(dt: float, st: Dictionary) -> void:
 	_go_on()
 	if voice.playing and _quiet < CALM:
 		voice.volume_db -= dt * 50.0
-		if voice.volume_db < -45.0: voice.stop()
+		room.volume_db -= dt * 50.0
+		if voice.volume_db < -45.0:
+			voice.stop()
+			room.stop()
 	_listen -= dt
 	if _listen > 0.0:
 		return
@@ -179,9 +194,13 @@ func _play(kind: int, cave: Dictionary) -> void:
 	voice.stream = list[take]
 	voice.position = player.eye_position() + best * far
 	voice.unit_size = far
-	voice.volume_db = linear_to_db(LOUD)
+	voice.volume_db = linear_to_db(PLACED)
 	voice.pitch_scale = randf_range(0.95, 1.04)
 	voice.play()
+	room.stream = voice.stream
+	room.volume_db = linear_to_db(ROUND)
+	room.pitch_scale = voice.pitch_scale
+	room.play()
 	_had(kind)
 
 func _had(kind: int) -> void:
@@ -197,7 +216,7 @@ func _go_on() -> void:
 		if _armed > 0.0 and still and int(_walk.n) >= 6 and _t - float(_walk.at) >= float(_walk.pace) and _t - float(_walk.at) < 1.2:
 			var at: Vector3 = player.position - (_walk.way as Vector3) * BEHIND
 			for i in 2 + randi() % 2:
-				_echo.append({"t": _t + i * float(_walk.pace) * (1.0 + 0.08 * i), "at": at, "vol": float(_walk.vol) * Audio.CAVE_STEPS * NEARER * db_to_linear(-3.0 * (i + 1))})
+				_echo.append({"t": _t + i * float(_walk.pace) * (1.0 + 0.08 * i), "at": at, "vol": float(_walk.vol) * Audio.CAVE_STEPS * db_to_linear(-3.0 * (i + 1))})
 			_armed = 0.0
 			_had(STEPS)
 		return
@@ -206,4 +225,10 @@ func _go_on() -> void:
 		return
 	if _t >= float(_echo[0].t):
 		var s: Dictionary = _echo.pop_front()
-		Audio.play("step", {"mat": _walk.mat, "vol": s.vol, "pos": s.at})
+		var rec: Array = Audio.recording_for("step", {"mat": _walk.mat})
+		if rec.is_empty() or not Audio.takes.has(rec[0]): return
+		feet.stream = Audio.takes[rec[0]][Audio.deal(rec[0])]
+		feet.position = s.at
+		feet.pitch_scale = rec[1] * randf_range(0.93, 1.07)
+		feet.volume_db = linear_to_db(maxf(rec[2] * float(s.vol) * AS_YOURS, 0.0001))
+		feet.play()
