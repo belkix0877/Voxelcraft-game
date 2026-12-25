@@ -117,6 +117,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Killed in the air over the void, you no longer leave an echo out of reach for good: what you carried is lost.
   - The Barrow Knight no longer wakes again and again while you look at the death screen in his hall.
   - The pause menu opens the Field Journal too, for controllers that have no button left for it.
+  - The Tyrant Heart no longer burns in a furnace: the Rift Key needs it. What bosses and echoes leave says what it's for.
   - Messages stay as long as it takes to read them, up to nine seconds. They all went after two and a half, however long. In a small
     window they no longer go up behind the minimap.
   - Small windows at a big interface size: the title, the pause menu and the death screen fit down to their last row, and a long
