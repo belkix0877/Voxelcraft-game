@@ -248,6 +248,7 @@ func hostiles_near(pos: Vector3, radius: float) -> int:
 	var n := 0
 	var r2 := radius * radius
 	for m in mobs:
+		if m.get("your_door") == true and not m.get("engaged"): continue      # (your echo, waiting by your bed for your first blow)
 		if m.hostile and m.alive() and (m.body.pos + Vector3(0, m.body.height * 0.5, 0)).distance_squared_to(pos) <= r2:
 			n += 1
 	return n
@@ -375,7 +376,8 @@ func kill(mob: Mob, drops: bool) -> void:
 			if cond == "unsheared" and mob.sheared:
 				n = 0
 			if n > 0:
-				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "pos": _loot_at(mob.drop_at())})
+				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "delay": 0.0 if mob.def.get("boss", false) else 0.4,
+					"pos": mob.drop_at() + Vector3(0, 0.5, 0) if mob.def.get("boss", false) else _loot_at(mob.drop_at())})      # (a boss's comes straight to you: his heart rolled into the lava)
 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
 	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
 	# big slimes split into little ones

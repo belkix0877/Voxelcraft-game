@@ -436,6 +436,19 @@ func test_loot_stays_out_of_walls() -> String:
 	if drops.size() < 60: return "only %d things from 60 cows" % drops.size()
 	return bad
 
+## what a boss leaves comes straight to you: at your feet it had time to roll off a ledge, or into the Emberdeep's lava
+func test_boss_loot_comes_to_you() -> String:
+	_reset()
+	for t in ["thornback", "warden", "knight"]:      # (the Tyrant gets his own brain only in the Emberdeep: docs/qa/tyrant_heart.gd)
+		drops.clear()
+		var m := mm.spawn(t, _at(6, 0))
+		if m == null: return "no %s" % t
+		mm.kill(m, true)
+		if drops.is_empty(): return "the %s left nothing" % t
+		for d in drops:
+			if (d.pos as Vector3).distance_to(player.position + Vector3(0, 0.5, 0)) > 0.01 or float(d.get("delay", 0.4)) > 0.0: return "%s: loot at %s after %s s" % [t, d.pos, d.get("delay", 0.4)]
+	return ""
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()

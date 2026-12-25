@@ -326,9 +326,12 @@ func test_lets_you_be_where_you_wake() -> String:
 	hurts.clear()
 	if _run(12.0, func() -> bool: return not hurts.is_empty()): return "it struck you where you woke"
 	if bool(e.get("engaged")): return "it's still after you"
+	if mm.hostiles_near(player.position, 10.0) != 0: return "it keeps you from sleeping, though it only waits"
 	mm.hit(e, 1.0, player.position, false)
 	var struck := _run(8.0, func() -> bool: return not hurts.is_empty())
+	var near := mm.hostiles_near(e.body.pos, 10.0)
 	sv.spawn_point = _at(200, 0)
+	if near == 0: return "in the middle of a fight with it you could sleep"
 	return "" if struck else "it doesn't fight back once you strike it"
 
 ## near a living boss it bides (two fights at once would be a trap), until you strike it
