@@ -412,6 +412,30 @@ func test_beating_it_gives_everything_back() -> String:
 	if not EchoManager.has_echo(): return "no new echo after the first was beaten"
 	return ""
 
+## beaten beside lava, everything it threw that way burnt (seen in the Emberdeep: the leggings and the gold)
+func test_beaten_beside_lava_nothing_burns() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	var e := _echo()
+	sv.dead = false
+	Game.state = Game.State.PLAYING
+	drops.clear()
+	if not EchoManager.firm(world, _at(0, 0)): return "the bare platform counts as unsafe"
+	world.set_block(c.x + 2, c.y, c.z, Blocks.LAVA)
+	if EchoManager.firm(world, _at(0, 0)): return "lava two blocks off counts as safe"
+	e.body.pos = _at(0, 0)
+	player.position = _at(-6, 0)
+	for i in 100:
+		if not e.alive(): break
+		mm.hit(e, 6.0, player.position, false)
+		e.body.pos = _at(0, 0)
+	world.set_block(c.x + 2, c.y, c.z, Blocks.STONE)
+	if drops.size() < 5: return "only %d things came back" % drops.size()
+	for d in drops:
+		if (d.pos as Vector3).distance_to(player.position) > 1.0 or d.vel != Vector3.ZERO: return "thrown at %s, going %s" % [d.pos, d.vel]
+	return ""
+
 func test_second_wind() -> String:
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)

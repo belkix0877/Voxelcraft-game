@@ -209,6 +209,16 @@ static func has_ground(w: VoxelWorld, p: Vector3) -> bool:
 		if w.is_solid(floori(p.x), y, floori(p.z)): return true
 	return false
 
+## would things thrown about here all come to rest on something, and not in lava or the void?
+static func firm(w: VoxelWorld, p: Vector3) -> bool:
+	if w == null: return true
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			var y := clampi(floori(p.y + 0.6), 0, Blocks.CH - 1)
+			while y >= 0 and w.get_block(floori(p.x) + dx, y, floori(p.z) + dz) != Blocks.LAVA and not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): y -= 1
+			if y < 0 or not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): return false
+	return true
+
 ## this place, or the nearest with ground under it (Vector3.INF: there's none about, or it isn't loaded yet)
 static func ashore(w: VoxelWorld, p: Vector3) -> Vector3:
 	if has_ground(w, p): return p
@@ -314,22 +324,25 @@ func _on_mob_killed(d: Dictionary) -> void:
 	if rec.is_empty():
 		return
 	var at: Vector3 = d.get("pos", Vector3(float(rec.x), float(rec.y), float(rec.z)))
+	var thrown := firm(main.world, at)
+	if not thrown and main.player != null:
+		at = main.player.position       # over lava or the void half of it was gone before you got there: it comes to you
 	for s in rec.get("slots", []) + rec.get("armor_stacks", []):
 		if s == null or not s is Dictionary:
 			continue
 		var st: Dictionary = ints(s)
-		_drop(st, at)
+		_drop(st, at, thrown)
 	for b in bonus(int(rec.get("tier", 0))):
-		_drop(Items.mk_stack(int(b[0]), int(b[1])), at)
+		_drop(Items.mk_stack(int(b[0]), int(b[1])), at, thrown)
 	Game.world_info.erase("echo")
 	echo = null
 	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with a Lost Breath."})
 	Events.emit_event("sfx", {"name": "chime"})
 	main.call_deferred("save_game")
 
-func _drop(st: Dictionary, at: Vector3) -> void:
+func _drop(st: Dictionary, at: Vector3, thrown := true) -> void:
 	var dd := {"id": int(st.id), "count": int(st.get("count", 1)), "pos": at + Vector3(0, 0.6, 0),
-		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)), "stack": st}
+		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)) if thrown else Vector3.ZERO, "stack": st}
 	if st.has("dur"): dd.dur = int(st.dur)
 	Events.emit_event("spawn_drop", dd)
 

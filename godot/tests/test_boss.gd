@@ -295,6 +295,29 @@ func test_wyrm_body_follows_and_can_be_struck() -> String:
 	if w.body.pos.y < goal_y - 15.0 and w.boss_state == "circle": return "the wyrm circles too low (%.1f)" % w.body.pos.y
 	return ""
 
+## its dive can be got out of: bitten if you stand or run straight away from it, missed if you run aside (once it's enraged: sprint)
+func test_wyrm_dive_can_be_dodged() -> String:
+	for how: Array in [["stand", 0.0, false, true], ["away", 4.3, false, true], ["aside", 4.3, false, false], ["aside", 5.6, true, false]]:
+		for from: Vector3 in [Vector3(28, 18, 0), Vector3(-20, 24, 20)]:
+			_reset()
+			var w = mm._spawn_saved("wyrm", player.position + from)
+			if w == null: return "couldn't spawn the wyrm"
+			w.enraged = how[2]
+			w.boss_state = "dive"
+			w.st = 3.5
+			w.spit_cd = 99.0
+			w.dive_cd = 99.0
+			var go := Vector3.ZERO
+			for i in 60 * 5:
+				if go == Vector3.ZERO and w.body.pos.distance_to(player.position) < 14.0:
+					var d := Vector3(w.v.x, 0, w.v.z).normalized()
+					go = d if how[0] == "away" else Vector3(-d.z, 0, d.x)
+				player.position += go * float(how[1]) * DT
+				mm.tick(DT)
+			if damage.is_empty() == how[3]: return "%s at %.1f, enraged %s, from %s: %s" % [how[0], how[1], how[2], from, "not bitten" if how[3] else "bitten"]
+	player.position = _at(0, 0)
+	return ""
+
 ## it is only ever fought once a world, so its spoils must not follow you into the void
 func test_wyrm_spoils_never_fall_into_the_void() -> String:
 	for falling in [false, true]:

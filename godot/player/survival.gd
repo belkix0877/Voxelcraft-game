@@ -73,7 +73,7 @@ func _physics_process(dt: float) -> void:
 		_fire_dmg_t -= dt
 		if _fire_dmg_t <= 0.0 and not in_lava:
 			_fire_dmg_t = 1.0
-			damage(1, "The fire got the better of you.", {"raw": true})
+			damage(1, "The fire got the better of you.", {"wear": false})   # through your armour, as lava is; it used to cost the same in rags and in diamond
 	if creative():
 		air = max_air()
 		send_vitals()
@@ -153,7 +153,7 @@ func damage(amount: float, cause: String, opts := {}) -> void:
 	if not opts.get("raw", false):
 		var pts := inv.armor_points()
 		amount *= armor_factor(pts)
-		if pts > 0:
+		if pts > 0 and opts.get("wear", true):
 			for i in 4:
 				var s = inv.armor[i]
 				if s == null or not s.has("dur"): continue

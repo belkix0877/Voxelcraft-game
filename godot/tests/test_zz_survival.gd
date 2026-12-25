@@ -43,6 +43,14 @@ func test_survival_and_saves() -> String:
 	if not is_equal_approx(sv.health, 20.0 - 10.0 * (1.0 - 6 * 0.04)): return "armored damage left %.2f health" % sv.health
 	if int(inv.armor[1].dur) != 239: return "armor didn't wear"
 	sv.health = 20.0
+	# on fire: through the armor like everything hot, but it doesn't wear it out second by second
+	sv._fire_dmg_t = 0.0
+	sv._fire_t = 0.5
+	await _frames(4)
+	if not is_equal_approx(sv.health, 20.0 - (1.0 - 6 * 0.04)): return "a second on fire in a chestplate left %.2f health" % sv.health
+	if int(inv.armor[1].dur) != 239: return "burning wore the armor"
+	sv._fire_t = 0.0
+	sv.health = 20.0
 
 	# fall damage: floor(fall - 3) from 10 blocks up onto open ground
 	var gx := floori(p.position.x) + 2

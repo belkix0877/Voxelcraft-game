@@ -396,7 +396,7 @@ func word(v: Villager) -> String:
 		if s.village != v.village: continue
 		if creative: return ""
 		if not s.lacks.is_empty() and stores(s).is_empty(): return "I can start as soon as there's a chest beside it, with something in it to build with."
-		if not s.lacks.is_empty(): return "I'm out of %s. Put some in the chest and I'll go on." % Data.name_of(int(s.lacks.keys()[0]))
+		if not s.lacks.is_empty(): return "What I need next isn't in the chest: %s. Put some in and I'll go on." % ", ".join(s.lacks.keys().slice(0, 3).map(func(i: int) -> String: return Data.name_of(i)))
 		if s.shy == "you": return "You're standing where the wall goes."
 		if s.shy != "": return "I can't go on: there's a %s standing where the wall goes. Would you see to it?" % s.shy
 		return "It's coming along. %d blocks laid so far." % s.laid if s.laid > 0 else "I'll clear the ground first, then we'll see."

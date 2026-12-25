@@ -3,7 +3,9 @@ extends Mob
 ## Skyreach. A head and thirteen body segments (the last one a finned tail) that follow the head's path.
 ##   - circles the home island (34 blocks out, high above it), weaving up and down
 ##   - spits void orbs that curve toward you (every 3.6 s) while you're within 70 blocks of the island
-##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you
+##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you. From SET_AT blocks away it holds the
+##     line it has: run aside as it comes and it goes past (once it's enraged, sprint). Standing still or running straight
+##     away from it, you're bitten.
 ##   - below half health it is enraged: faster circles, spits and dives
 ## Its body segments can be struck as well as its head. It flies through anything; it dies over the void,
 ## so its spoils land at your feet.
@@ -13,6 +15,7 @@ const GAP := 1.3
 const SEG_SIZE := 1.3
 const TAIL_SIZE := 0.8
 const RADIUS := 34.0
+const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (24 bites in 22 dives, played)
 
 var enraged := false
 var boss_state := "circle"            # circle, dive, climb
@@ -23,6 +26,7 @@ var pitch := 0.0
 var spit := 0.0
 var spit_cd := 4.0
 var dive_cd := 8.0
+var aim := Vector3.INF                # where this dive comes down, once it's near enough to be set
 var trail := PackedVector3Array()     # head centres, newest first
 var segs := PackedVector3Array()      # body segment centres, head to tail
 var seg_models: Array[MobModel] = []
@@ -107,10 +111,12 @@ func tick(dt: float, c: Ctx) -> void:
 	var goal: Vector3
 	var sp := 12.0
 	if boss_state == "dive":
-		goal = target
+		if aim == Vector3.INF and target.distance_to(head) < SET_AT:
+			aim = target
+		goal = target if aim == Vector3.INF else aim
 		sp = 19.0 * (1.15 if enraged else 1.0)
 		st -= dt
-		if st <= 0.0 or target.distance_to(head) < 2.0:
+		if st <= 0.0 or goal.distance_to(head) < 2.0:
 			boss_state = "climb"
 			st = 2.5
 	else:
@@ -130,6 +136,7 @@ func tick(dt: float, c: Ctx) -> void:
 			if dive_cd <= 0.0:
 				dive_cd = 9.0 + randf() * 4.0
 				boss_state = "dive"
+				aim = Vector3.INF
 				st = 3.5
 				manager.tell("roar", body.pos, 0.8)
 	spit = maxf(0.0, spit - dt)

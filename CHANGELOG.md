@@ -117,6 +117,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Killed in the air over the void, you no longer leave an echo out of reach for good: what you carried is lost.
   - The Barrow Knight no longer wakes again and again while you look at the death screen in his hall.
   - The pause menu opens the Field Journal too, for controllers that have no button left for it.
+  - The Void Wyrm's dive can be dodged: it holds its line for the last stretch, so run to one side.
+  - Armor softens burning, as it does lava. The Cinder Tyrant is still hard, but iron or diamond counts for something now.
+  - An echo beaten beside lava or the void gives your things to you instead of throwing them in.
   - The Tyrant Heart no longer burns in a furnace: the Rift Key needs it. What bosses and echoes leave says what it's for.
   - Messages stay as long as it takes to read them, up to nine seconds. They all went after two and a half, however long. In a small
     window they no longer go up behind the minimap.
