@@ -324,17 +324,23 @@ func test_what_hunts_you_is_dull_behind_a_wall() -> String:
 
 func test_thunder_near_and_far() -> String:
 	Audio._amb_state = {}
-	var near := Audio._thunder({"vol": 0.6, "far": 0.0})
+	Audio._tore = false
+	var over := Audio._thunder({"vol": 0.6, "far": 0.0})
+	var again := Audio._thunder({"vol": 0.6, "far": 0.0})
+	var third := Audio._thunder({"vol": 0.6, "far": 0.0})
+	if over.rec != "thunder_near" or again.rec != "thunder" or third.rec != "thunder_near": return "overhead: %s, %s, %s" % [over.rec, again.rec, third.rec]
+	if not Audio.takes.has("thunder_near") or absf(over.vol - 0.42) > 0.001: return "thunder overhead plays at %.2f" % over.vol
+	var near := Audio._thunder({"vol": 0.6, "far": 0.3})
 	var far := Audio._thunder({"vol": 0.6, "far": 1.0})
 	Audio._amb_state = {"space": {"open": 0.0, "through": 1.0}}
-	var inside := Audio._thunder({"vol": 0.6, "far": 0.0})
+	var inside := Audio._thunder({"vol": 0.6, "far": 0.3})
 	Audio._amb_state = {"space": {"open": 0.0, "through": 0.0}}
-	var deep := Audio._thunder({"vol": 0.6, "far": 0.0})
+	var deep := Audio._thunder({"vol": 0.6, "far": 0.3})
 	Audio._amb_state = {}
 	if near.rec != "thunder" or far.rec != "thunder_far": return "near %s, far %s" % [near.rec, far.rec]
 	if not Audio.takes.has("thunder_far"): return "no far thunder"
 	if not (near.vol > far.vol and near.vol > inside.vol and inside.vol > deep.vol * 3.0): return "near %.2f, far %.2f, inside %.2f, deep %.2f" % [near.vol, far.vol, inside.vol, deep.vol]
-	if near.vol != 0.6: return "thunder overhead isn't as loud as it was"
+	if absf(near.vol - 0.6 * lerpf(1.0, 0.55, 0.3)) > 0.001: return "thunder nearby isn't as loud as it was"
 	return "" if near.bus == "Thunder" else "thunder comes through walls untouched"
 
 ## the weather tells the sound system about the space five times a second, and the reverb really moves

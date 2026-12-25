@@ -5,9 +5,9 @@ that make a dark cave feel as if you're not alone.
 
     python3 tools/build_recorded_steps.py <cache_dir> [out_dir] [all]     # out_dir: godot/assets/sounds unless given
 
-Only what the player has picked is written (PICKED); with "all", the ones still waiting for the player's ear too: steps on
-wood and metal, guns, arrow hits, explosions, thunder overhead and the noises that aren't you. When one is picked, add it
-here, and its recording to RECORDED in build_godot_sounds.py.
+Only what the player has picked is written (PICKED); with "all", the one still waiting for the player's ear too:
+another sidearm (he kept the old one for now). When one is picked, add it here, and its recording to RECORDED in
+build_godot_sounds.py.
 
 Everything comes from archive.org (fetched when missing) and from break_stone, door_close, dig_wood and step_gravel in
 godot/assets/sounds. What the player taught us: plain recordings beat layered ones; one take is one clean hit.
@@ -15,11 +15,11 @@ Needs Python 3 with NumPy and SciPy, ffmpeg, curl and unzip.
 """
 import glob, os, subprocess, sys
 import numpy as np
-from scipy.signal import butter, iirpeak, lfilter, sosfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_godot_sounds import IA, OUT, SR, encode, fetch
 
-PICKED = ("step_stone", "cave_stones")
+PICKED = ("step_stone", "cave_stones", "step_wood", "step_metal", "arrow_hit", "gun_repeater", "gun_scatter", "boom", "thunder_near", "unseen")
 HOP = 220                       # 5 ms: how finely loudness is looked at
 GUNS = "the-free-firearm-sound-effects-library-by-still-north-media"
 
@@ -72,16 +72,15 @@ def far(x, wet, r):             # lost in that place: mostly what the walls give
     y = one(w) * np.abs(x).max() * wet; y[:len(x)] += x * (1 - wet)
     return y
 
+def behind(x, db, ms=260):      # a slight reverb: the step itself, untouched, with a small room after it
+    r = room(ms / 1000, 3000, 180, 4); r[:int(.007 * SR)] = 0; L = len(x) + len(r); N = 2 ** int(np.ceil(np.log2(L)))
+    w = np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(r, N), N)[:L]; w *= np.abs(x).max() / np.abs(w).max() * 10 ** (db / 20); w[:len(x)] += x
+    return fade(w, 120)
+
 def row(secs, *parts):          # (sound, seconds, dB)
     y = np.zeros(int(secs * SR))
     for x, t, db in parts: a = int(t * SR); x = x[:len(y) - a]; y[a:a + len(x)] += x * 10 ** (db / 20)
     return y
-
-def iron(step, i):              # a light clang on a real step: an iron plate's notes, which don't belong together
-    st = np.pad(step, (0, int(.5 * SR)))[:int(.5 * SR)]; ring = np.zeros(len(st)); q = (1, .95, 1.06, .9, 1.02, .97)[i % 6]
-    for k, (hz, ms, g) in enumerate(((690, 330, 1), (1130, 260, .8), (1870, 200, .6), (2790, 140, .4))):
-        w = hz * q * (1 + .012 * ((i * 7 + k * 3) % 5 - 2)); b, a = iirpeak(w, w * np.pi * ms / 1000 / 6.9 * 1.7, fs=SR); ring += g * one(lfilter(b, a, st))
-    return level(fade(one(st) + .35 * one(ring), 200), -20.5)
 
 def gun(x, times, secs, low, db, rate):
     return [pitch(level(press(fade(at(low_cut(x, low), t, secs), secs * 600), 1.6), db), rate) for t in times]
@@ -102,8 +101,10 @@ def main():
     S = {}
     lane = tape("63152_72660"); bridge = tape("37135_42540"); cats = tape("47995_54581")
     S["step_stone"] = pick(lane, 150, (400, 1700), (10, 120), 12, .2, -20, 5, .2)
-    S["step_wood"] = pick(bridge, 110, (300, 1100), (25, 110), 12, .22, -19.5, 12, .08)
-    S["step_metal"] = [iron(s, i) for i, s in enumerate(S["step_stone"][:10])]
+    old = [shipped(f"step_wood_{k}") for k in range(8)]                 # the steps on wood he liked, and the last bit of a wooden room behind them
+    if max(map(len, old)) < .38 * SR: S["step_wood"] = [behind(x, -9) for x in old]          # (already done otherwise)
+    tower = tape("43754_49808"); tower = sosfiltfilt(butter(2, 90, "highpass", fs=SR, output="sos"), tower)       # up a steel fire tower: a solid hit and a short low ring
+    S["step_metal"] = [level(fade(tower[int((t - .03) * SR):int((t + .35) * SR)] if t > .03 else tower[:int(.38 * SR)], 160), -20.9) for t in (.17, 1.77, 3.02, 4.30, 6.49, 7.25, 8.01, 8.68)]
     S["arrow_hit"] = pick(bridge, 200, (450, 1600), (5, 30), 6, .14, -18, 12, .08, .2)
     S["gun_sidearm"] = gun(shot("X_39P.wav"), (1.407, 6.445, 10.666), .5, 120, -18, 1.07)
     S["gun_repeater"] = gun(shot("C_28P.wav"), (.609, 3.263, 6.026, 9.159), .35, 50, -16.5, .8)
@@ -117,20 +118,21 @@ def main():
     hall = room(3.5, 2200); near = room(1.8, 2600, 150, 8); U = []
     cry = lambda t, s, r, top, wet: far(one(high_cut(pitch(low_cut(cats[int(t * SR):int((t + s) * SR)], 210), r), top)), wet, hall)
     U.append(cry(8.12, 3.2, .62, 3200, .65)); U.append(cry(6.5, 1.3, .55, 2600, .7)); U.append(cry(45.46, 1.3, .5, 2200, .68))     # two cats wailing at each other
-    U.append(far(one(high_cut(pitch(low_cut(tape("65359_75497")[int(42.5 * SR):int(46.5 * SR)], 60), .45), 900)), .5, hall))           # a cat's purr, slowed until it growls
+    g = pitch(low_cut(tape("19492_22637")[int(86.0 * SR):int(89.4 * SR)], 45), .78); k = int(.25 * SR); g[:k] *= np.linspace(0, 1, k) ** 1.5
+    g = np.tanh(one(low_cut(fade(g, 500), 80, 1)) * 3); g = low_cut(high_cut(g + 2.6 * low_cut(g, 420), 2000), 90)
+    U.append(far(one(g), .68, hall))                                                                                                  # a buffalo growling on the prairie, a long way down
     U.append(far(one(high_cut(pitch(low_cut(tape("70147_81709")[int(1.0 * SR):int(2.4 * SR)], 300), .5), 1800)), .85, hall))          # a fox's scream, from very deep down
     wood = [one(high_cut(pitch(onset(shipped(f"dig_wood_{k}")), .62), 1500)) for k in range(3)]
     U.append(far(row(3.2, (wood[0], 0, 0), (wood[1], .52, -2), (wood[0], 1.95, -5)), .6, near))                                        # knock, knock … knock
     U.append(far(one(high_cut(pitch(onset(shipped("door_close_1")), .6), 1300)), .8, hall))                                            # somebody shut a door, where there is none
     r = np.random.default_rng(4); grit = [one(low_cut(onset(shipped(f"break_stone_{k}"))[:int(.05 * SR)], 900)) for k in range(6)]; t = 0.0; roll = []
-    for i in range(13): roll.append((pitch(grit[i % 6], r.uniform(.8, 1.3)), t, -i * 1.1 + r.uniform(-2, 2))); t += .30 * .84 ** i + .02
-    U.append(far(row(2.6, *roll), .45, near))                                                                                          # a pebble kicked loose, skipping to a stop
+    for i in range(9): roll.append((pitch(grit[i % 6], r.uniform(.75, 1.15)), t, -i * 1.6 + r.uniform(-2, 2))); t += .42 * .83 ** i + .02
+    U.append(far(row(2.6, *roll), .88, room(3.6, 1700, 150, 21)))                                                                      # a pebble kicked loose, a long way off in a big cave
     drag = [one(high_cut(low_cut(pitch(shipped(f"step_gravel_{k}"), .5), 120), 1400)) for k in range(4)]
     U.append(far(row(4.4, (drag[0], 0, -3), (drag[1], 1.15, 0), (drag[2], 2.5, -4)), .6, near))                                         # something heavy dragged, a bit at a time
-    S["unseen"] = [level(fade(u, 900), -26) for u in U]
-    # steps that aren't yours: they go on for a moment after you've stopped
-    st = [high_cut(one(s), 1500) for s in S["step_stone"]]
-    S["unseen_steps"] = [level(fade(far(row(2.4, *[(st[(i * 4 + k) % 12], .56 * k * (1 + .06 * k), -2 * k) for k in range(n)]), .5, near), 700), -27) for i, n in enumerate((2, 3, 2))]
+    U.append(far(high_cut(pitch(low_cut(fade(tape("46305_52604")[int(175.0 * SR):int(177.2 * SR)], 400), 220), .72), 3600), .5, hall)[:int(5.8 * SR)])    # a hut's door, moving by itself
+    S["unseen"] = [level(fade(u, 900), {3: -29, 7: -34}.get(i, -26)) for i, u in enumerate(U)]
+    # (your own steps going on after you've stopped are step_stone itself, a little behind you: no files of their own)
     for name, takes in S.items():
         if name not in PICKED and "all" not in sys.argv[3:]: continue
         for f in glob.glob(os.path.join(out, name + "_[0-9]*.mp3")): os.remove(f)

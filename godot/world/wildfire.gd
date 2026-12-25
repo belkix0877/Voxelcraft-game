@@ -207,7 +207,7 @@ static func roar(n: int) -> float:
 ## and how much of it reaches you from so many blocks away. It carries: over a storm it's clear beside the tree and still a
 ## faint crackle at forty blocks, to go and look for (the player's wish), and it's gone at a hundred and twenty
 static func carries(far: float) -> float:
-	return db_to_linear(2.5 - 3.7 * log(maxf(far, 5.0) / 9.0) / log(2.0)) * (1.0 - smoothstep(80.0, 120.0, far))
+	return db_to_linear(1.5 - 3.6 * log(maxf(far, 6.0) / 6.0) / log(2.0)) * (1.0 - smoothstep(80.0, 120.0, far))
 
 ## near: [distance², block] of all that burns. It's heard from the middle of the fire nearest you, not from between two
 func _sound(near: Array, dt: float) -> void:
@@ -229,6 +229,8 @@ func _sound(near: Array, dt: float) -> void:
 		return
 	_roar.volume_db = linear_to_db(_loud)
 	var far := maxf(1.0, (at if n > 0 else _roar.position).distance_to(player.eye_position())) if player != null else 9.0
+	_roar.attenuation_filter_cutoff_hz = 2600.0 * pow(0.5, clampf((far - 8.0) / 26.0, 0.0, 2.0))      # and with every step away more of the crackle is lost
+	_roar.attenuation_filter_db = lerpf(-8.0, -20.0, smoothstep(6.0, 45.0, far))
 	_roar.unit_size = maxf(0.01, far * carries(far))      # (a sound is unit / distance loud, and duller the softer it is)
 	if not _roar.playing:
 		_roar.position = at

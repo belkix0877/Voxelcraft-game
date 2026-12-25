@@ -122,7 +122,8 @@ func test_you_hear_it_burn() -> String:
 
 func test_a_fire_carries() -> String:
 	var db := func(d: float) -> float: return linear_to_db(maxf(Wildfire.carries(d), 0.00001))
-	if db.call(40.0) < -7.0: return "at forty blocks it's %.1f dB" % db.call(40.0)
+	if db.call(3.0) > 2.0: return "right beside it it's %.1f dB: too loud (the player)" % db.call(3.0)
+	if db.call(40.0) < -9.0: return "at forty blocks it's %.1f dB" % db.call(40.0)
 	if db.call(40.0) > db.call(9.0) - 6.0: return "from forty blocks it's as loud as beside it"
 	return "" if db.call(121.0) < -60.0 else "it's heard from ever so far"
 
