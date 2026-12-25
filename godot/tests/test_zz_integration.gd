@@ -180,12 +180,16 @@ func test_play_a_world() -> String:
 	var out := false
 	for i in 240:
 		await _frames(1)
-		if p.on_ground and p.position.x > bx + 1.0 and p.position.y >= by + 2.0 - 0.01:
+		if p.position.x > bx + 1.0 and p.position.y >= by + 2.0 - 0.01:
 			out = true
 			break
+	# (let go as soon as they're over it: with jump held they touch the bank for one tick only, and hop on over its far side)
 	Input.action_release("move_forward")
 	Input.action_release("jump")
-	if not out: return "couldn't climb out of the water onto the bank: at %s" % p.position
+	for i in 60:
+		if p.on_ground: break
+		await _frames(1)
+	if not out or not p.on_ground or p.position.x < bx + 0.7 or absf(p.position.y - by - 2.0) > 0.01: return "couldn't climb out of the water onto the bank: at %s" % p.position
 	# save and quit
 	Game.quit_to_menu()
 	await _frames(10)
