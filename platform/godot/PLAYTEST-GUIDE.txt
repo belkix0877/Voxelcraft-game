@@ -11,7 +11,7 @@ Much of that takes days in the game. So this test build has two keys of its own,
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
    N   a day goes by, as if you had slept through it.
 
-Graphics: on the new Mac try High or Ultra (Settings > Video), and look at Realistic for a minute in part 1.
+Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Realistic for a minute in part 1.
 
 1. A STORM (10 minutes, a new Survival world)
    Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
@@ -35,7 +35,8 @@ Graphics: on the new Mac try High or Ultra (Settings > Video), and look at Reali
    Say: is it too quick, or too slow? Would you want paths like that round your house?
 
 5. AN OLD HOUSE (2 minutes)
-   Press N about 15 times more, so that some 30 days have gone by since you built the hut. Look at its cobblestone walls, near the ground.
+   Press N about 15 times more, so that some 30 days have gone by since you built the hut. Look at its
+   cobblestone walls, near the ground.
    Right-click the ivy with a shovel.
    Say: do you like it on your house, or would you want to turn it off?
 
@@ -55,7 +56,8 @@ Graphics: on the new Mac try High or Ultra (Settings > Video), and look at Reali
    Do you want to build them a second one?
 
 8. THE LAND REMEMBERS (10 minutes)
-   Near your hut, plant eight saplings (they drop when leaves are broken or wither) and press N. Do that three times, then press N three more.
+   Near your hut, plant eight saplings (they drop when leaves are broken or wither) and press N. Do
+   that three times, then press N three more.
    Look at the grass and the leaves, and at the first page of the journal (J).
    (Felling a few trees a day won't wear the land out, so don't worry about that.)
    Say: did you see it change? Would it make you plant again?
