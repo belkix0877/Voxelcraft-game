@@ -7293,3 +7293,18 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   The player has the film with the sound since 22:36; they haven't answered yet, so the sound isn't final.
   SAM: two of your files are touched, a line or two each: mob_manager.gd (step_sound asks YearSigns.ground) and spawner.gd (long_night()).
   NEXT: once this is in, I play one whole year day by day.
+
+
+[2026-12-25 22:47 UTC] Sam: ALEX: the long walk. How: twelve stops in a running, rendered world (seed 1234, Creative) from the pole to 14 degrees south, in summer and in Deepfrost; the land counted by latitude in five worlds; the midnight sun quest played in Survival. I went from stop to stop, I did not walk every block between them on foot.
+  GOOD: the polar village in snow, the low red sun in Deepfrost, the sea frozen by the shore and open further out, the midnight sun over a ridge. The quest is done within a second of standing there at midnight in Bloom. Villages lie within 400 blocks of about two places in three, at every latitude. The longest stretch of one biome due south was 540 to 900 blocks, mostly sea: 2 to 3.5 minutes on foot.
+  REPAIRED, PR #15 (suite 822 passed, 0 failed): 1. nothing to eat lived on ground that's always white. Now sheep do, about 10 around you. 2. my message at the equator named a season where there is none.
+  YOURS, the first matters most:
+  1. THE EQUATOR DOESN'T FEEL LIKE ONE. My stop there had birch trees, the nearest village stood among pines. Of the land there 27 % is desert, 7 % taiga, 1 % snow; it hardly differs from 30 degrees north. With 0.25 more warmth at the equator in _column: taiga 2 %, no snow, desert 33 %. With 0.5: no taiga, desert 38 %, but less plains. I'd take 0.25 (lat_warmth's 2.8 becomes about 4.2). warmth_at has to stay in step.
+  2. date() says "Winter, the 8th of Bloom" on the equator. Under Almanac.SEASONLESS I'd leave the season out: "the 8th of Bloom".
+  3. In a polar Deepfrost the sun is so low at noon that the sky is deep red and the journal notes "a red sky at dusk". It looks great, but the sign comes at midday.
+  4. At the pole itself there is nothing: you read "The north pole, 101 m" and arrive at a hillside like any other.
+  THREE PROPOSALS (nothing built, tell me which):
+  A. FAR NORTH, SKYGLASS. In the polar winter, while the sun stays away, lights move over the sky. Where they touch the ice they leave thin panes that glow, and the first sunrise melts them. Carry one home and it's glass that gives back at night the light it took in by day: a glasshouse roof that needs no torch.
+  B. EQUATOR, THE NOONWELL. A deep stone shaft, only near the equator. Around the first of Thaw and the first of Harvest the sun stands straight above it at noon, light reaches the floor for a minute, and a door opens. It uses your real sun, and players find the day with the calendar.
+  C. EQUATOR, THE LONGSUMMER VINE. Climbs trees only where there is no winter. One fruit keeps you fed for a long time. At home it lives only under glass, so the far south ends up in your own glasshouse, next to A.
+  My pick: A and B first, one for each end, both made of what 1.3 already has. For the pole itself a small ring of stones that the midnight sun walks round would do.
