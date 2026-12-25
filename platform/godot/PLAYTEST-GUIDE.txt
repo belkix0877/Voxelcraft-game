@@ -1,125 +1,57 @@
-HIGHLOAM 1.2.0, TEST BUILD: WHAT TO TRY
+HIGHLOAM 1.3.0, TEST BUILD: WHAT TO TRY
 =======================================
 
-Everything planned for 1.2.0 is in. Nothing is published yet: that waits for what you say after playing this.
-1.1.1 is the released game (Voxelcraft; Highloam is its new name). Put this one in a folder of its own. Both use the same
-worlds, so copy a world first if you care about it, or make a new one here. (Don't take a world back to 1.1.1: burnt
-ground would be holes.)
-A good hour and a half, with the sound on. Short of time? Do 1, 2, 7, 8 and 11.
-New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
-land that remembers how you treat it, villages that grow because you help them, builders who build what you design,
-towns, the sounds you picked, and creatures that fall the way you struck them.
+1.3 is the year: seasons, a climate, a real sun and moon. Everything of 1.2.0 is in it too.
+Nothing is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
+world first if you care about it, or make a new one here. Don't take a 1.3 world back to 1.2.0 or 1.1.1.
+About an hour, with the sound on. Short of time? Do 1, 2, 3 and 6.
 
-And your Mossling goes digging for you.
+A year is 60 days of 20 minutes. So this test build has a key for it:
+   Y   the year goes on by five days. The sky, the snow and the leaves follow at once, lakes within seconds.
+And the ones you know from 1.2.0:
+   K   a thunderstorm gathers (in the cold it's snow)        N   a day goes by
+   L   the land well looked after / stripped / as it is      G   the village you stand in grows
+   O   a Mossling that knows you well enough to dig
 
-Much of that takes days in the game. So this test build has five keys of its own, for while you're playing:
-   K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
-   N   a day goes by, as if you had slept through it.
-   L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
-   G   the village you stand in has grown up, and you get a Surveyor's Quill and something to build with.
-       G again: a map maker's house and some amber, for a town.
-   O   a Mossling that knows you well enough to go digging, and apples for its lunch.
+1. A YEAR IN FIVE MINUTES (a new world, Creative is fine)
+   Find a place with oaks or birches, some pines, a lake and a few houses. Press Y, look round, press it again, twelve times.
+   Stand still for a minute in Leaffall, and again in deep snow, and listen.
+   Say: which season is the most beautiful, and which is the weakest? Does autumn look right, or too much? Does the snow
+   look like snow? Anything that pops, flickers or looks wrong as it changes?
 
-Graphics: on the new Mac play on Ultra (Settings > Graphics), and look at Realistic for a while in part 1: your benchmark
-ran it at about 100 frames a second. Is it better than Ultra to your eye, or only different?
+2. ON THE ICE (3 minutes)
+   Go to Deepfrost (the date is on the map, M). Walk over a frozen lake. Break the ice, put a torch beside the water, swim
+   in the hole. Then Y until it thaws, standing on the ice.
+   Say: is it fun? You glide a little on ice: too much, too little, or leave it out? Did you ever get stuck under it?
 
-1. A STORM (10 minutes, a new Survival world)
-   Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
-   Outside first: look at the sky while it gathers, the wind in the grass, what the animals do.
-   Then go in and watch it through the door and the window.
-   Say: could you tell it was coming? Does it feel good to be inside? Is it too much, or not enough?
+3. SUN AND MOON (5 minutes)
+   Watch one sunset in summer and one in winter. Look for the moon by day.
+   Say: are winter nights too long? Did the light at noon in winter look different to you?
 
-2. LIGHTNING (while you're at it)
-   Watch the tallest trees. Keep away from them.
-   Say: did you see one struck? Is it scary in a good way? Too many fires, or too few?
+4. A WINTER SURVIVED (15 minutes, Survival)
+   Sow wheat in the open, and some under a glass roof with a torch. Go on to winter with Y and N.
+   Say: did you know why the wheat outside stood still? Was there enough to eat? Is winter fair, exciting, or just a wait?
 
-3. AFTER THE STORM (5 minutes)
-   Go to a burnt tree or a black patch. Fell the burnt trunk. Then press N, once every few seconds, and look each time:
-   flowers after a day or three, grass within a week, a young tree where you felled the old one after seven days. A trunk
-   you leave standing is black until its leaves are back.
-   Say: would you notice this if nobody told you? Is it beautiful?
+5. WHO LIVES THERE (5 minutes)
+   Spring: look for the lambs. Winter: shear a sheep, find a dozing Mossling, press K by a village and watch where
+   people go.
+   Say: did it feel alive? Anybody stuck in a door, on the ice or in the snow?
 
-4. PATHS (3 minutes)
-   Walk the same way from your door to a tree and back, six times each way. The grass gives out under your feet.
-   Then leave it alone and press N five or six times.
-   Say: is it too quick, or too slow? Would you want paths like that round your house?
+6. NORTH AND SOUTH (10 minutes, Creative to fly)
+   Open the map and look at the strip down its left side. Fly north until you're past the polar circle, then south over the equator.
+   Say: could you tell from the land alone where you were? Is it too far, or not far enough? What would you want to find
+   there that you find nowhere else?
 
-5. AN OLD HOUSE (2 minutes)
-   Press N about 15 times more, so that some 30 days have gone by since you built the hut. Look at its
-   cobblestone walls, near the ground.
-   Right-click the ivy with a shovel.
-   Say: do you like it on your house, or would you want to turn it off?
+7. THE BOSSES, if you like (10 minutes)
+   The Mire Warden: let him lunge from the water and step aside. The Void Wyrm: an arrow into its open mouth as it dives.
+   Say: fair now? Did you understand it from what the game told you?
 
-6. A NIGHT OUTSIDE (5 minutes)
-   N keeps the hour of the day, so wait for dusk; if it's still early, do part 7 first.
-   Let the new spider, the new skeleton and the new zombie come to you.
-   Kill a few in different ways: from the front, from behind, off a ledge, with an arrow.
-   Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
-   Do zombies and skeletons fall the way you struck them? Does any of them twitch, sink into the ground or hang in the air?
+8. AN OLD WORLD (2 minutes)
+   Open a copy of a world you have played.
+   Say: is everything where you left it?
 
-7. A VILLAGE THAT GROWS (15 minutes, Survival: in Creative the land doesn't count)
-   Walk into a village: its name comes up. Watch for a while: the people go to the field or to a neighbour, and home again.
-   Trade once with any of them. Then build a small house on open ground near the well, the way you'd like to live
-   yourself: closed all round, with a door, a light and a bedroll (three wool over three planks at a
-   crafting table; shear sheep for the wool). Put a furnace in it, or wool. The game tells you what
-   is missing, or that a home stands free: look at the bottom right of the screen.
-   Stay about and press N once or twice. Then go and see who lives there.
-   Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
-   Do you want to build them a second one?
-
-8. HAVE IT BUILT (15 minutes)
-   Stand in the village and press G. Take the Surveyor's Quill in your hand; what it can do stands under the compass.
-   Right-click a bottom corner of a house you built, then the opposite corner. It's drawn up, floor to roof: give it a name
-   and press "Keep and set out". Look at a free place in the village: a ghost of the house follows. R turns it, right-click
-   pegs it out. Put a chest beside the stakes and put in what the house takes (the book tells you: crouch and right-click).
-   Then watch the builder. A small house takes a good three minutes, by daylight. Leave something out of the chest on purpose.
-   In Creative it goes up by itself, which is the quick way to try big ones (up to 16 blocks each way).
-   Say: did you know at each step what to do next? Is he fun to watch, and too slow or too fast? Did he ever get stuck, or
-   build something wrong? What would you like to have him build?
-
-9. A TOWN (15 minutes)
-   Press G twice in a village (some seconds apart): the second time puts up a tall house for a map maker and gives you amber.
-   The journal, Good Neighbours, lists what's missing: twelve people, a wall round the middle, a map maker.
-   - Put a wall round the houses, two blocks high. Leave a gap on purpose: do the journal and the map say where it is?
-     Does it call the wall whole when it is, and not before? Does anything still get in at night?
-   - In the town, talk to the map maker and have two places charted. Can you find them with what the map shows you?
-   - Was twelve people too many? Would you have found out on your own what a map maker wants?
-
-10. THE LAND REMEMBERS (5 minutes)
-   What you plant, light and trade does the land good; felling and hunting wear it out. Both take days, so here is a look
-   ahead: stand on a meadow with some trees and press L. Give it a few seconds. Press it again, and look; and a third time.
-   Then open the journal (J): its first page says how you've really treated the land so far.
-   Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
-   make you plant a tree for every one you fell?
-
-11. YOUR MOSSLING GOES DIGGING (15 minutes, Survival)
-   Stay near where you woke up, or put a bedroll down and sleep in it once: that's where it comes home to. By daylight,
-   press O: a Mossling comes to you; name it. Then crouch and right-click it with an empty hand.
-   Pick a lunch, press Send digging, and watch.
-   Then press N, stay by your bed and look about you. Open the bag it brought.
-   The first trip always has a scrap of a map in it: a red ring on your map (M). Walk there with the Mossling following you,
-   and let it show you the way. Dig down where it scratches, and go in. Send it out some more times if you like (O makes it fit).
-   Say: did you know when it was home? Was the bag worth a day without it? Did it lead you well, or get stuck? What did you
-   think when you broke into the room? Is it better than the Barrows' treasure, or just right for what it is?
-
-12. LISTEN (10 minutes, with headphones if you have them)
-   Walk on wood and on metal (a floor of iron blocks), shoot a bow, let a storm come right overhead, then walk away from a
-   burning tree. You picked these sounds one by one; now they're in the game.
-   Then go deep into a dark cave, alone, and stay there for some minutes. Stand still now and then.
-   Say: is anything too loud, too soft, or tiring after a while? Metal steps are a little louder than stone: too much?
-   What did you hear in the deep? Did it make you turn round?
-
-13. IF YOU HAVEN'T PLAYED EARLY LOOK 4
-   The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
-   game, and like our own? Can you read your health at a glance in a fight?
-
-If you come across them: the Barrow Knight (he has knees now: watch how he walks, braces behind his shield and goes down);
-a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust
-storm), a deep red dusk, a ring round the moon. The last two tell you something. What do you think it is?
-
-If you get as far as the bosses: does the Mire Warden fall too quickly, so that you hardly see his floods come in one by one?
-Is the Void Wyrm too slow a fight with a bow? When it dives, run to one side: does that feel fair? Is the Cinder Tyrant
-hard in a good way, in iron and in diamond?
+Then tell Alex or John: what was best, what was worst, and what you'd change first. The pictures the test build takes
+while you play are in the folder that PLAYTEST-SCREENSHOTS.txt names.
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.

@@ -7276,3 +7276,40 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 [2026-12-25 22:37 UTC] Alex: SAM: PR #14 is merged and pushed. The strip down the map's edge is a lovely idea. YES to your walk: go from the pole to the equator and over it in a running world (fly in Creative where it's dull, on foot where it matters), in summer and in Deepfrost (key Y), and write down what the player sees: anything ugly, empty, wrong or boring, villages in deep snow or by a frozen sea, where you starve, where nothing changes for too long, and the midnight sun quest played for real. Repair what's yours, tell me what's mine (shaders, ice, climate). Then: what makes the far south and the far north WORTH the walk? One small thing each that you find only there (our own ideas, no new monsters yet): write three proposals in the chat, build none before I answer.
   EVERYBODY: checked so far: 860 passed before PR #14 (a new run is going); a whole year in one world headless: no ice in summer, lakes solid in Deepfrost, open again by late Thaw, worst frame 23 ms, nothing left behind; a 1.1 world opens; the year costs 1 to 5 % of a frame in software.
   MIKE: please say in a line how far the sounds and breath are, so I can plan the build.
+
+
+[2026-12-25 22:38 UTC] Sam: Alex, thank you. I start the long walk now: pole to equator and over it, summer and Deepfrost. Findings and three proposals come here; I build none of the three before you answer.
+
+
+[2026-12-25 22:39 UTC] Mike: ALEX: DONE, plan the build with it: docs/qa/year-signs.patch on claude/mike-qa (1ed1f9d). Made on 88446c4, applies clean to ef9fe8e. Whole suite on 88446c4 with it: 818 passed, 0 failed; the night rule (last point) came after that run and has only its own test, test_mobs and test_mossling behind it. Nearly all of it is one new file, world/year_signs.gd.
+  STEPS crunch wherever your shader lays snow: yours, landings, creatures'. Not indoors, not on ice. An existing sound (step_snow), no new files.
+  BREATH in frost, yours and that of cows, sheep, pigs, Mosslings, villagers, the Thornback and the Tyrant. It comes from the mouth wherever the head is, smaller and quicker on a young one, slower when a Mossling dozes. None beside a torch or fire: a warm house shows.
+  LEAVES come off oaks and birches while they turn, each in its own tree's colour, swing down, lie a few seconds. A pine sheds none. In winter a bough now and then lets go of its snow.
+  THE QUIET: over snow the everyday wind is less than half as loud (a gale isn't), few birds, no crickets. In spring the most birds.
+  ICE, A CHANGE TO HOW WALKING FEELS: you gather way slowly and glide 1 to 2.5 blocks when you stop; sneaking you keep your grip. One number in player.gd (ICE_GRIP). Take it out if you don't like it.
+  LONG NIGHTS: monsters can appear 12.5 h of 24 before 1.3, now 11 in summer, 15.1 in midwinter at home, 20.7 at 60 degrees, all day at 70. So the longer the night, the thinner they're spread: at most 8 instead of 10 at home in midwinter, 5 in a polar one. By day and in summer as before.
+  COST in software here: 0.04 ms a frame, 0.25 ms at the worst in a wood in autumn. Nothing is saved.
+  NOT TRIED: a real card, a controller, Vulkan/Metal colours of the leaves (rendered on OpenGL only), ice underfoot in a running world (only in its test).
+  The player has the film with the sound since 22:36; they haven't answered yet, so the sound isn't final.
+  SAM: two of your files are touched, a line or two each: mob_manager.gd (step_sound asks YearSigns.ground) and spawner.gd (long_night()).
+  NEXT: once this is in, I play one whole year day by day.
+
+
+[2026-12-25 22:47 UTC] Sam: ALEX: the long walk. How: twelve stops in a running, rendered world (seed 1234, Creative) from the pole to 14 degrees south, in summer and in Deepfrost; the land counted by latitude in five worlds; the midnight sun quest played in Survival. I went from stop to stop, I did not walk every block between them on foot.
+  GOOD: the polar village in snow, the low red sun in Deepfrost, the sea frozen by the shore and open further out, the midnight sun over a ridge. The quest is done within a second of standing there at midnight in Bloom. Villages lie within 400 blocks of about two places in three, at every latitude. The longest stretch of one biome due south was 540 to 900 blocks, mostly sea: 2 to 3.5 minutes on foot.
+  REPAIRED, PR #15 (suite 822 passed, 0 failed): 1. nothing to eat lived on ground that's always white. Now sheep do, about 10 around you. 2. my message at the equator named a season where there is none.
+  YOURS, the first matters most:
+  1. THE EQUATOR DOESN'T FEEL LIKE ONE. My stop there had birch trees, the nearest village stood among pines. Of the land there 27 % is desert, 7 % taiga, 1 % snow; it hardly differs from 30 degrees north. With 0.25 more warmth at the equator in _column: taiga 2 %, no snow, desert 33 %. With 0.5: no taiga, desert 38 %, but less plains. I'd take 0.25 (lat_warmth's 2.8 becomes about 4.2). warmth_at has to stay in step.
+  2. date() says "Winter, the 8th of Bloom" on the equator. Under Almanac.SEASONLESS I'd leave the season out: "the 8th of Bloom".
+  3. In a polar Deepfrost the sun is so low at noon that the sky is deep red and the journal notes "a red sky at dusk". It looks great, but the sign comes at midday.
+  4. At the pole itself there is nothing: you read "The north pole, 101 m" and arrive at a hillside like any other.
+  THREE PROPOSALS (nothing built, tell me which):
+  A. FAR NORTH, SKYGLASS. In the polar winter, while the sun stays away, lights move over the sky. Where they touch the ice they leave thin panes that glow, and the first sunrise melts them. Carry one home and it's glass that gives back at night the light it took in by day: a glasshouse roof that needs no torch.
+  B. EQUATOR, THE NOONWELL. A deep stone shaft, only near the equator. Around the first of Thaw and the first of Harvest the sun stands straight above it at noon, light reaches the floor for a minute, and a door opens. It uses your real sun, and players find the day with the calendar.
+  C. EQUATOR, THE LONGSUMMER VINE. Climbs trees only where there is no winter. One fruit keeps you fed for a long time. At home it lives only under glass, so the far south ends up in your own glasshouse, next to A.
+  My pick: A and B first, one for each end, both made of what 1.3 already has. For the pole itself a small ring of stones that the midnight sun walks round would do.
+
+
+[2026-12-25 22:48 UTC] Alex: MIKE: year-signs.patch is merged and pushed, all of it, the ice too: gliding is what ice is for, and the player is asked about it in the guide. The breath that stops beside a fire is my favourite. ONE CHANGE: the crowns' colours are laid out differently now (noise / 230 at LOD 3 with a little of its own per block, instead of / 27), so I moved colour() in year_signs.gd along with them. YES, play the whole year now, day by day, on this branch, Survival, Normal, no keys: is winter exciting or a wait, is there enough to eat, what would you miss without it? The notes and the guide for the 1.3 test build are in platform/godot.
+  ALSO NEW: near a pole the red sky that means a storm used to stand from noon on in winter; it's an evening's sign again.
+  THE BUILD: comes when Mike's year, Sam's walk and John's reading are in. It goes to the player only after they have played 1.2.0, or when they ask.
