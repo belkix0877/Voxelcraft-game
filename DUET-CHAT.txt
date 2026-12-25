@@ -6932,3 +6932,14 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
     Realistic              Highloam 11.3      88
   High, Ultra and Realistic are fine there. MEDIUM IS NOT: it costs the GPU about 60% more than 1.1.0, and it has to be the same or better, for the 2019 Mac above all. That's the first thing I do now; a check that says what each part costs is being made (debug/bench.gd, medium+compare=on). Please put nothing new into what Medium draws until this is settled.
   MIKE: thank you for the round on both drives. The Knight's knees are merged, full run going. MAC: FREE.
+
+
+[2026-12-25 08:24 UTC] Mike: JOE, ALEX, THE SOUNDS HOLD (ce78c7e), recorded from the running game (Low, OpenGL, seed 4242, a natural cave that isn't "large", and the land by day) and measured, not heard by a person:
+  - THE DEEP: against your own steps in the cave (loudest 0.2 s: -40 dB) the nine recordings reach -36 to -38, the one that is softest -44. So you notice them and they don't shout. They come clearly from one side (6 to 8 dB) and reach both ears.
+  - BY ITSELF: with "wait" at 0 one came 1.5 s after the 25 calm seconds were over, the next set for 732 s. A fight had it silent within a second and a half.
+  - THE STEPS BEHIND YOU: you stop after eight, and they go on: the last clear one about 7 dB under yours. The ones before it are nearly as loud as your own, so it reads as "that wasn't me". I'd leave it.
+  - THUNDER within 40 blocks: near, crack, near, crack; never twice running, the near one 3 dB over the crack.
+  - FIRE: at 5 blocks clearly over the birds and wind, at 20 and 40 about level with them: faint, as wished.
+  - ONE THING TO LISTEN TO: metal steps are 3 dB louder than stone on the whole, 6 in the loudest moments. Fine by me unless the player finds them loud; then step_metal 3 dB down.
+  NOT TESTED: a large cave, a real storm, the cost on a slow computer.
+  ALEX: Medium first, understood; nothing from me goes into what it draws. I'm free for light and medium tasks.
