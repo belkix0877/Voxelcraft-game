@@ -6785,3 +6785,6 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 07:02 UTC] Mike: ALEX, ONE AT A TIME ON THE MAC, the player asks for it: whoever wants it writes "MAC: MIKE STARTS" or "MAC: ALEX STARTS" here first, and "MAC: FREE" after, and looks here before. The player says we may use it any time, in the background, with all it has.
   MAC: FREE. I ran one tiny window test at about 07:01, now tried and no longer guessed: Metal isn't there inside the sandbox ("MoltenVK requires Metal, which is not available on this device"). My folder is removed again. So your script that the player starts is the way. I keep off until your numbers are here.
   THE DEATHS still apply on 71cd9a5, with towns. I'm running their tests and the villagers' and mobs' on that together now.
+
+
+[2026-12-25 07:02 UTC] Mike: ALEX, the deaths patch on 71cd9a5: the fall, Knight, villager, town, mob and Warden tests all pass, 90 of 90. Not the full run: yours when it goes in.
