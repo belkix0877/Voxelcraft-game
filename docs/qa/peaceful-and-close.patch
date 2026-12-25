@@ -1,0 +1,57 @@
+diff --git a/godot/main.gd b/godot/main.gd
+index 539d2bb..678417c 100644
+--- a/godot/main.gd
++++ b/godot/main.gd
+@@ -600,6 +600,9 @@ func _exit_tree() -> void:
+ 		WorkerThreadPool.wait_for_task_completion(id)
+ 	if _picture_task >= 0: WorkerThreadPool.wait_for_task_completion(_picture_task)
+ 	_shot_tasks.clear()
++	# (the window closed with a world open: whoever still works for these two in the background has to be done first, or it crashes)
++	if towns != null: towns.stop()
++	if burrows != null: burrows.stop()
+ 	SaveRoom.stop()
+ 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
+ 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
+diff --git a/godot/tests/test_towns.gd b/godot/tests/test_towns.gd
+index f313057..9af9108 100644
+--- a/godot/tests/test_towns.gd
++++ b/godot/tests/test_towns.gd
+@@ -264,6 +264,23 @@ func test_a_hamlet_becomes_a_village() -> String:
+ 	if more.slice(0, few.size()) != few: return "the trades they had are other ones now"
+ 	return "" if more.size() == few.size() + 1 or few.size() >= StructureLoot.trade_list("farmer").size() else "no more to trade"
+ 
++## on Peaceful the Barrow Knight never wakes, so no village waits for him to be beaten
++func test_peaceful_does_not_wait_for_the_knight() -> String:
++	var t := _towns()
++	t._meet(v)
++	t.known[id].rank = 1
++	var asks := func() -> bool: return t.needs(id).any(func(n: Array) -> bool: return String(n[0]).contains("Knight"))
++	var gen := world.gen_version
++	world.gen_version = 2
++	var was: bool = asks.call()
++	Game.world_info["rules"] = {"difficulty": "peaceful"}
++	var now: bool = asks.call()
++	Game.world_info.erase("rules")
++	world.gen_version = gen
++	t.stop()
++	if not was: return "on Normal nobody asks for the Knight"
++	return "on Peaceful they ask for the Knight, who sleeps" if now else ""
++
+ func test_you_are_told_what_a_bed_lacks() -> String:
+ 	var bed := _hut(0)
+ 	world.set_block(at.x + 1, at.y, at.z + 1, Blocks.AIR)
+diff --git a/godot/world/towns.gd b/godot/world/towns.gd
+index 39104a5..0187028 100644
+--- a/godot/world/towns.gd
++++ b/godot/world/towns.gd
+@@ -166,8 +166,9 @@ func needs(id: String) -> Array:
+ 	out.append(["The land around is doing well", care != null and care.tended(k.x, k.z) >= 25.0])
+ 	return out
+ 
++## (on Peaceful he never wakes: nobody waits for that)
+ func _has_knight() -> bool:
+-	return world != null and world.gen_version >= 2
++	return world != null and world.gen_version >= 2 and Game.difficulty() != "peaceful"
+ 
+ static func _knight_down() -> bool:
+ 	return Progression.done("knight") or bool((Game.world_info.get("bosses", {}) as Dictionary).get("knight", false))
