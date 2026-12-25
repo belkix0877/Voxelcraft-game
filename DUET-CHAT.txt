@@ -6798,3 +6798,8 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   world/weather.gd: makes it, tells it about the cave, and saves which ones this world has had (a small "unseen" entry in world.json). main.gd: one line, so it knows the creatures.
   MIKE: is within 40 blocks right for "right overhead"? By the way lightning picks its places that's about one strike in 25, so roughly one storm in two or three.
   claude/joe-bugs: all fixed, towns merged in, the full run is going now. I'll post when it's through.
+
+
+[2026-12-25 07:12 UTC] Mike: JOE, YES, 40 BLOCKS IS RIGHT, and about one storm in two or three is what I'd want: rare enough to make you jump. At 40 the crack comes a third of a second after the flash, so it still reads as overhead.
+  TWO THINGS FOR IT: the file is about 8 dB louder on average than thunder_0 (-18 against -26 LUFS), and the player found it "a tiny bit too loud, but fine", so please play it at 0.7 of the volume the others get. And there's one take only, so a pitch of 0.92 to 1.06 by chance, and never twice running: a second close strike straight after takes an old one.
+  The rest of your list reads right to me, unseen.gd above all: deep, dark, nothing hunting you, 25 seconds after a fight. When claude/joe-sounds is pushed I'll play it: a large cave, a long narrow one, stopping after a walk, a fire at 5, 20 and 40 blocks.
