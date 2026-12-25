@@ -307,7 +307,7 @@ func _update_readout(at: Vector2) -> void:
 	if not _hover.is_empty():
 		readout.text += "   %s · %s away" % [String(_hover.name), Compass.distance_text(Vector3(_hover.pos).distance_to(nav.player_pos()))]
 	elif not _hover_ring.is_empty():
-		readout.text += "   A Barrow is somewhere in this circle"
+		readout.text += "   A Barrow is somewhere in this circle" if not _hover_ring.get("scrap", false) else "   " + String(_hover_ring.text)
 	if _hover.is_empty() and _hover_ring.is_empty() and nav.care != null and nav.care.here:
 		var how := Care.stage(nav.care.mood(Care.region(w.x, w.y)))
 		if how != 0: readout.text += "   The land here is %s" % Care.STAGES[how]
@@ -562,15 +562,16 @@ class MapCanvas extends Control:
 		var rad: float = float(ring.r) * s.scale_px
 		if not Rect2(Vector2.ZERO, size).grow(rad).has_point(c) or rad < 3.0:
 			return
-		draw_circle(c, rad, Color(UITheme.OCHRE, 0.16 if hot else 0.09))
+		var ink := UITheme.EMBER if ring.get("scrap", false) else UITheme.OCHRE      # (red ink on a Mossling's scrap)
+		draw_circle(c, rad, Color(ink, 0.16 if hot else 0.09))
 		var n := clampi(int(rad * 0.35), 16, 96)          # dashes round the rim
-		var rim := Color(UITheme.OCHRE, 0.9 if hot else 0.6)
+		var rim := Color(ink, 0.9 if hot else 0.6)
 		for i in n:
 			var a0 := TAU * float(i) / float(n)
 			draw_arc(c, rad, a0, a0 + TAU / float(n) * 0.55, 4, rim, 2.0 if hot else 1.5, true)
 		if rad >= 10.0:
 			draw_string_outline(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(UITheme.INK, 0.8))
-			draw_string(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UITheme.OCHRE)
+			draw_string(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
 		if hot:
 			var txt := "\u201c%s\u201d" % String(ring.text)
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

@@ -23,6 +23,8 @@ const FINDS := {
 	"sand": {"common": [["CLAY_BALL", 1, 3, 0.45], ["BONE", 1, 2, 0.35], ["IRON_DUST", 1, 1, 0.2]], "rare": [["GOLD_DUST", 0.1]]},
 	"cold": {"common": [["COAL", 1, 2, 0.6], ["IRON_DUST", 1, 1, 0.4]], "rare": [["DIAMOND", 0.02], ["GOLD_DUST", 0.1]]},
 }
+const SCENT := 30.0                      # it smells a room from this far
+const MOST_PLACES := 40                  # places tried in one ring before the ring moves
 const EARTH: Array[int] = [Blocks.GRASS, Blocks.DIRT, Blocks.SAND, Blocks.SNOW_GRASS]      # what it can dig into
 
 const YOU := "player"                    # the one player there is, until there are more
@@ -35,6 +37,11 @@ var today := 0.0                         # the day and its hours as one number (
 var logs := {}                           # whose -> {"trips", "blanks" (empty ones running), "bags" (since the last scrap)}
 var bags: Array = []                     # brought home and not emptied yet: [{"whose", "name", "slots": 9 stacks or null, "scrap", "at"}]
 var mobs: MobManager = null              # where the bags are drawn, and what finds them under the crosshair
+var circles: Array = []                  # the rings on your map: [{"whose", "name", "kind", "x", "z", "hx", "hz", "seed", "n": places tried, "at": the room's floor once it's dug}]
+var chests: BlockEntities = null         # where a room's chest keeps its things (main.gd)
+var had := {}                            # whose -> [the kinds of room they've found]
+var _job := {}                           # a place being looked at on a worker thread
+var _look_t := 0.0
 var _lying: Array[FindsBag] = []         # the bags as they lie in the world, in the order of `bags`
 
 func _init(seed_value := 0, saved = null) -> void:
@@ -58,8 +65,21 @@ func _init(seed_value := 0, saved = null) -> void:
 				bags.append({"whose": String(x.get("whose", YOU)), "name": String(x.get("name", "")), "slots": slots,
 					"scrap": bool(x.get("scrap", false)), "at": WorldSave.v3(WorldSave.to_v3(x.get("at")))})
 
+	var cs = saved.get("circles")
+	if cs is Array:
+		for x in cs:
+			if x is Dictionary and x.has("hx"):
+				var at = x.get("at")
+				circles.append({"whose": String(x.get("whose", YOU)), "name": String(x.get("name", "")), "kind": String(x.get("kind", "store")),
+					"x": int(x.get("x", 0)), "z": int(x.get("z", 0)), "hx": int(x.hx), "hz": int(x.get("hz", 0)), "seed": int(x.get("seed", 0)), "n": int(x.get("n", 0)),
+					"at": [int(at[0]), int(at[1]), int(at[2])] if at is Array and at.size() == 3 else []})
+	var h = saved.get("had")
+	if h is Dictionary:
+		for who in h:
+			if h[who] is Array: had[String(who)] = h[who].map(func(k): return String(k))
+
 func to_dict() -> Dictionary:
-	return {"logs": logs.duplicate(true), "bags": bags.duplicate(true)}
+	return {"logs": logs.duplicate(true), "bags": bags.duplicate(true), "circles": circles.duplicate(true), "had": had.duplicate(true)}
 
 func log_of(whose: String) -> Dictionary:
 	if not logs.has(whose):
@@ -129,6 +149,9 @@ func plan(whose: String, lunch: String, land: String) -> Dictionary:
 		scrap = true
 	elif l.blanks > 0:
 		how.finds = true
+	if circles.any(func(x): return x.whose == whose) or bags.any(func(x): return x.whose == whose and x.scrap):
+		scrap = false               # one ring on the map at a time
+		l.bags = mini(l.bags, SCRAP_LATEST - 2)
 	l.blanks = 0 if how.finds else l.blanks + 1
 	if how.finds:
 		l.bags += 1
@@ -187,6 +210,11 @@ static func _put(slots: Array, s: Dictionary) -> void:
 ## every frame (main.gd): the day and the hour, and whether you're in the Overworld, where the bags lie
 func update(dt: float, day: float, here: bool) -> void:
 	today = day
+	if here and Game.simulating():
+		_look_t -= dt
+		if _look_t <= 0.0:
+			_look_t = 0.2
+			_look_after_rooms()
 	if bags.is_empty() and _lying.is_empty():
 		return
 	_lay_out()
@@ -212,6 +240,7 @@ func _lay_out() -> void:
 		b.title = "%s's finds" % rec.name if rec.name != "" else "Finds"
 		mobs.add_child(b)
 		b.lie(rec, mobs.world, WorldSave.to_v3(rec.at))
+		b.opened = read_scrap
 		_lying.append(b)
 
 ## the nearest bag on a look from `o` along `d`, for MobManager.raycast: {} or {"mob", "dist"}
@@ -225,6 +254,139 @@ func looked_at(o: Vector3, d: Vector3, max_dist: float) -> Dictionary:
 			max_dist = t
 			best = {"mob": b, "dist": t}
 	return best
+
+# ── the scrap, the ring on the map and the room ──
+## the bag is opened: if there's a scrap in it, a ring comes onto your map
+func read_scrap(bag: Dictionary) -> void:
+	if not bag.scrap or mobs == null or mobs.world == null:
+		return
+	bag.scrap = false
+	var c := new_circle(bag.whose, bag.name, mobs.world.gen, mobs.home_point())
+	if c.is_empty():                # nothing but sea all round: the next bag has another
+		log_of(bag.whose).bags = SCRAP_LATEST - 1
+		_say("A scrap of a map, but the ink has run. Maybe the next one")
+		return
+	var from := mobs.home_point()
+	var d := Vector2(c.hx - from.x, c.hz - from.z)
+	_say("A scrap of a map: a ring to the %s of your bed, %s. It's on your map now" % [Barrows.direction_word(d.x, d.y), Barrows.distance_word(d.length())])
+	Events.emit_event("sfx", {"name": "cloth", "vol": 0.5, "pitch": 1.4})
+
+func new_circle(whose: String, pet: String, gen: WorldGen, from: Vector3) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, whose, "ring", log_of(whose).trips])
+	var at := BurrowRooms.choose(gen, from.x, from.z, rng)
+	if at.is_empty():
+		return {}
+	# a kind you haven't found yet, as long as there is one
+	var seen: Array = had.get(whose, [])
+	var left := BurrowRooms.KINDS.filter(func(k): return not seen.has(k))
+	if left.is_empty(): left = BurrowRooms.KINDS.duplicate()
+	var c := {"whose": whose, "name": pet, "kind": left[rng.randi() % left.size()], "x": at.x, "z": at.z, "hx": at.hx, "hz": at.hz,
+		"seed": rng.randi() & 0xFFFFFF, "n": 0, "at": []}
+	circles.append(c)
+	return c
+
+## the rings to draw on the map, as Navigation.rumour_rings gives them
+func rings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in circles:
+		out.append({"centre": Vector2(c.hx, c.hz), "r": float(BurrowRooms.RING), "scrap": true,
+			"text": "%s's scrap of a map: something lies buried in this ring" % c.name if c.name != "" else "Something lies buried in this ring"})
+	return out
+
+## the room a Mossling of theirs can smell from here: the middle of its floor, or null
+func scent(whose: String, from: Vector3) -> Variant:
+	for c in circles:
+		if c.whose == whose and not c.at.is_empty() and Vector2(c.at[0] - from.x, c.at[2] - from.z).length() < SCENT:
+			return Vector3(c.at[0] + 0.5, c.at[1], c.at[2] + 0.5)
+	return null
+
+## five times a second: a room is dug out as you come near its ring, and it's found when you stand in it
+func _look_after_rooms() -> void:
+	if not _job.is_empty():
+		if WorkerThreadPool.is_task_completed(_job.id): _look_done()
+		return
+	if circles.is_empty() or mobs == null or mobs.player == null:
+		return
+	var world := mobs.world
+	var p := mobs.player.position
+	for c in circles.duplicate():
+		if Vector2(p.x - c.hx, p.z - c.hz).length() > BurrowRooms.RING + 40.0:
+			continue
+		if not c.at.is_empty():
+			var o := Vector3i(c.at[0], c.at[1], c.at[2])
+			if not _loaded(world, o): continue
+			var chest: Vector3i = o + BurrowRooms.CHEST_AT.get(c.kind, BurrowRooms.CHEST_AT.store)
+			var inside := AABB(Vector3(o + BurrowRooms.LO), Vector3(BurrowRooms.HI - BurrowRooms.LO) + Vector3.ONE).has_point(p + Vector3(0, 0.5, 0))
+			if inside or (p + Vector3(0, 1, 0)).distance_to(Vector3(chest) + Vector3(0.5, 0.5, 0.5)) < 6.0: _found(c, chest)
+			elif world.get_block(chest.x, chest.y, chest.z) != Blocks.CHEST: c.at = []      # (the game ended before its chunk was saved)
+			continue
+		if c.n >= MOST_PLACES:
+			_elsewhere(c)
+			continue
+		var at := BurrowRooms.spot(c, c.n)
+		if not _loaded(world, Vector3i(at.x, 40, at.y)):
+			continue                # you're not near enough to that one yet
+		var o := Vector3i(at.x, 0, at.y)
+		var now := []
+		for k in BurrowRooms.chunks_of(o): now.append([k.x, k.y, world.chunks[k].blocks])
+		_job = {"c": c, "o": o, "now": now, "world": world, "gen": world.gen, "y": -1, "cells": {}, "kind": c.kind, "seed": c.seed}
+		_job.id = WorkerThreadPool.add_task(_look_at.bind(_job), false, "look at a burrow room's ground")
+		return
+
+func _look_at(job: Dictionary) -> void:
+	job.y = BurrowRooms.look(job.gen, job.o.x, job.o.z, job.now)
+	if job.y > 0: job.cells = BurrowRooms.layout(job.kind, job.seed)
+
+## the answer is in. It's looked at once more right before the room goes in: you may have been digging meanwhile
+func _look_done() -> void:
+	var job := _job
+	_job = {}
+	WorkerThreadPool.wait_for_task_completion(job.id)
+	if not circles.has(job.c) or mobs == null or mobs.world != job.world or job.world.gen != job.gen or not _loaded(job.world, job.o):
+		return                      # you've left for another world, or gone far away: it's asked again another time
+	if job.y > 0:
+		for e in job.now:
+			if job.world.chunks[Vector2i(e[0], e[1])].blocks != e[2]: return      # something changed: look again from the start
+		BurrowRooms.dig(job.world, Vector3i(job.o.x, job.y, job.o.z), job.cells)
+		job.c.at = [job.o.x, job.y, job.o.z]
+	else:
+		job.c.n += 1
+
+static func _loaded(world: VoxelWorld, o: Vector3i) -> bool:
+	for k in BurrowRooms.chunks_of(o):
+		var c: Chunk = world.chunks.get(k)
+		if c == null or c.stage != Chunk.Stage.READY: return false
+	return true
+
+func _found(c: Dictionary, chest: Vector3i) -> void:
+	circles.erase(c)
+	if not had.has(c.whose): had[c.whose] = []
+	if not had[c.whose].has(c.kind): had[c.whose].append(c.kind)
+	if chests != null and mobs.world.get_block(chest.x, chest.y, chest.z) == Blocks.CHEST:
+		BurrowRooms.fill_chest(c.kind, chests.chest_at(chest).slots, c.seed)
+	_say("You've found %s. Nobody has been here for a long time" % BurrowRooms.NAMES.get(c.kind, "a forgotten room"))
+	Events.emit_event("burrow_room_found", {"whose": c.whose, "kind": c.kind})
+
+## no ground in that ring would take a room (all caves, or all built over): the scrap was upside down
+func _elsewhere(c: Dictionary) -> void:
+	circles.erase(c)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = c.seed + 7
+	var at := BurrowRooms.choose(mobs.world.gen, mobs.home_point().x, mobs.home_point().z, rng)
+	if at.is_empty(): return
+	c.merge({"x": at.x, "z": at.z, "hx": at.hx, "hz": at.hz, "n": 0, "seed": rng.randi() & 0xFFFFFF}, true)
+	circles.append(c)
+	_say("%s turns the scrap of map the other way up. The ring is somewhere else" % (c.name if c.name != "" else "Your Mossling"))
+
+func _say(text: String) -> void:
+	Events.emit_event("toast", {"text": text})
+
+## the world closes: nothing of ours may still be running on another thread
+func stop() -> void:
+	if not _job.is_empty():
+		WorkerThreadPool.wait_for_task_completion(_job.id)
+		_job = {}
 
 ## true if it's light enough to set out
 func daylight() -> bool:

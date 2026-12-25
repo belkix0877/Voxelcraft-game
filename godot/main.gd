@@ -196,7 +196,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
 	burrows = Burrows.new(world.world_seed, info.get("burrows"))
-	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs
+	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs; burrows.chests = block_entities
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()
 	add_child(dims)
@@ -215,7 +215,7 @@ func _start_world(info: Dictionary) -> void:
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	journal.care = care; journal.towns = towns
-	nav.care = care; nav.towns = towns
+	nav.care = care; nav.towns = towns; nav.burrows = burrows
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	_biome_shown = -1
@@ -361,6 +361,7 @@ func _close_world() -> void:
 	if overgrowth != null: overgrowth.stop()
 	if care != null: care.stop()
 	if towns != null: towns.stop()
+	if burrows != null: burrows.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; burrows = null; care = null; towns = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null

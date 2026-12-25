@@ -99,6 +99,17 @@ var _act_t := 0.0             # how long already
 var _act_n := 0               # puffs and hops made so far
 var _tale := ""               # what it does once it's up: "proud" or "ashamed"
 var _scrap_shown: Node3D = null
+var _goal = null              # the buried room it smells (the middle of its floor), or null
+var _goal_t := 0.0
+var _told := Vector3.INF      # the room it has already told you about...
+var _dug := Vector3.INF       # ...and dug over
+var _hold_t := 0.0            # stands and points for this long yet
+var _walk_t := 0.0            # until it stops to point again
+var _lost_t := 0.0            # walking and getting nowhere
+var _here_t := 0.0            # over the spot: it digs, looks at you, and digs again
+var _pointing := false
+const LEAD := 5.5             # so far ahead of you it waits, pointing
+const LEAD_MOST := 10.0       # further apart than this it comes back to you first
 const LEAVE_TIME := 1.7       # spins and digs itself in
 const RISE_TIME := 0.9        # up it comes, and shakes itself
 const TALE_TIME := 3.4        # shows you how it went
@@ -315,7 +326,9 @@ func _moods(dt: float, c: Ctx, dist: float) -> void:
 	pose_shame = 1.0 if _act == "ashamed" else 0.0
 	pose_no = 1.0 if _act == "no" else 0.0
 	pose_limp = 1.0 if limp else 0.0
-	var busy := pose_growl + pose_dig > 0.0 or _act != ""
+	pose_point = 1.0 if _pointing else 0.0
+	if _here_t > 0.0 and _here_t < 2.2: pose_dig = 1.0
+	var busy := pose_growl + pose_dig > 0.0 or _act != "" or _pointing
 	pose_curious = 1.0 if tempted and not busy else 0.0
 	pose_sit = 1.0 if owned and not busy and _still > (SIT_AFTER if following else 0.5) else 0.0
 	pose_happy = 1.0 if not busy and (_hop > 0.0 or (owned and looking and dist < 4.5)) else 0.0
@@ -402,6 +415,8 @@ func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if _fetch != null and following:
 		if _do_fetch(dt, c):
 			return
+	if _lead_on(dt, c, dist):
+		return
 	if not following:
 		# stays put: turns to watch you, steps back onto its spot if pushed off
 		var off := stay_at - body.pos
@@ -756,6 +771,80 @@ func _spot_by(home: Vector3) -> Vector3:
 				if body.world.is_ready_at(floori(p.x), floori(p.z)) and not body.blocked_at(p) and body.blocked_at(p - Vector3(0, 0.6, 0)):
 					return p
 	return home
+
+# ── finding the room under a scrap of map ──
+## within 30 blocks of a buried room it leads the way: runs ahead, stops and points, waits for you, and digs at the ground
+## right above it. False when there's nothing to lead you to
+func _lead_on(dt: float, c: Ctx, dist: float) -> bool:
+	_pointing = false
+	_goal_t -= dt
+	if _goal_t <= 0.0:
+		_goal_t = 0.5
+		_goal = manager.burrows.scent(Burrows.YOU, body.pos) if following and not limp and manager.burrows != null and manager.spawner.dim == Dims.OVER else null
+	# underground, on your way down to it, it keeps to your heels
+	if _goal == null or dist > LEAD_MOST or c.feet.y < _goal.y + 7.0:
+		_here_t = 0.0
+		return false
+	var to: Vector3 = _goal - body.pos
+	var flat := Vector2(to.x, to.z).length()
+	if _told != _goal:
+		_told = _goal
+		_hold_t = 1.6
+		_chirp(1.3, 0.7)
+		_say("%s has caught a scent" % pet_name)
+	target_yaw = atan2(to.x, to.z) if flat > 0.6 else target_yaw
+	set_state(State.IDLE)
+	walking = false
+	if flat < 1.3:
+		_here_t += dt
+		if _here_t < 2.2:
+			_dirt_t -= dt
+			if _dirt_t <= 0.0:
+				_dirt_t = 0.3
+				manager.sfx("dig", body.pos, 0.45, {"mat": "grass", "pitch": 1.3})
+				_dirt(0.15, 4, 0.4)
+		else:
+			target_yaw = atan2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
+			if _dug != _goal:
+				_dug = _goal
+				_chirp(1.35, 0.7)
+				_say("%s scratches at the ground: it's right under here" % pet_name)
+			if _here_t > 5.0: _here_t = 0.0
+		return true
+	_here_t = 0.0
+	_hold_t -= dt
+	if _hold_t > 0.0 or dist > LEAD:
+		_pointing = true
+		_walk_t = 3.5
+		return true
+	walking = true
+	set_state(State.WANDER)
+	_walk_t -= dt
+	if _walk_t <= 0.0:
+		_hold_t = 1.3
+		_chirp(1.15, 0.4)
+	# a wall, a ditch or water in the way: it goes under
+	_lost_t = _lost_t + dt if hspeed < 0.4 or hold > 0.0 else maxf(0.0, _lost_t - dt * 2.0)
+	if _lost_t > 1.6:
+		_lost_t = 0.0
+		_go_under(c, Vector3(to.x, 0, to.z).limit_length(4.0))
+	return true
+
+## burrows on and comes up a few blocks further along, where there's ground to stand on
+func _go_under(c: Ctx, ahead: Vector3) -> void:
+	for k in [1.0, 0.75, 1.5, 0.5, 2.0]:
+		var x := floori(body.pos.x + ahead.x * k)
+		var z := floori(body.pos.z + ahead.z * k)
+		if not c.world.is_ready_at(x, z): continue
+		var y := Spawner.ground_y(c.world, x, z) + 1
+		var dest := Vector3(x + 0.5, y, z + 0.5)
+		if absf(y - body.pos.y) > 12.0 or body.blocked_at(dest) or _hazard_at(c.world, x, y, z): continue
+		_puff(body.pos)
+		place(dest)
+		body.vel = Vector3(0, 4.0, 0)
+		_puff(dest)
+		manager.sfx("dig", dest, 0.6, {"mat": "grass"})
+		return
 
 # what it shows you on its way out and home
 func _begin(act: String) -> void:
