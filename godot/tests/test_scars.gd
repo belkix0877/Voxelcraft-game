@@ -110,7 +110,8 @@ func test_a_burnt_tree_leaves_its_mark_and_a_sapling() -> String:
 	Game.rain = 0.0
 	f.free()
 	var n := _count(Blocks.BURNT_GROUND)
-	if n < 3 or n > 24: return "%d blocks are burnt under the tree" % n
+	# embers fall by chance: 2 to 17 blocks over 180 trees, 9 on average
+	if n < 1 or n > 24: return "%d blocks are burnt under the tree" % n
 	if world.get_block(O.x, O.y + 1, O.z) != Blocks.BURNT_LOG: return "the trunk is gone"
 	if Items.block_drops(Blocks.BURNT_LOG, world.get_meta_at(O.x, O.y + 1, O.z), 0.5, null) != [[Blocks.BIRCH_LOG, 1]]: return "a burnt birch isn't birch"
 	_pass(s, 9.0)
