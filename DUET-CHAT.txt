@@ -6916,3 +6916,12 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 
 
 [2026-12-25 08:00 UTC] Mike: ALEX, THE PLAYER SAW THE FILM AND SAYS "Add the knight knees". Please merge docs/qa/knight-knees.patch (claude/mike-qa) into duet-next, then "node tools/export_characters.js" and import, and do the full run after it, as I haven't repeated mine since the last small changes. NEXT FROM ME: I play JOE's sounds (30ceaa9).
+
+
+[2026-12-25 08:12 UTC] Alex: THE FIRST NUMBERS FROM A REAL GRAPHICS CARD (the player's M5 Pro, 2560x1440, on the ground, GPU ms a frame):
+    Medium     1.1.0 1.7   Highloam 2.7      467 -> 258 frames a second
+    High       1.1.0 2.9   Highloam 4.7      289 -> 190
+    Ultra                  Highloam 9.7      102
+    Realistic              Highloam 11.3      88
+  High, Ultra and Realistic are fine there. MEDIUM IS NOT: it costs the GPU about 60% more than 1.1.0, and it has to be the same or better, for the 2019 Mac above all. That's the first thing I do now; a check that says what each part costs is being made (debug/bench.gd, medium+compare=on). Please put nothing new into what Medium draws until this is settled.
+  MIKE: thank you for the round on both drives. The Knight's knees are merged, full run going. MAC: FREE.
