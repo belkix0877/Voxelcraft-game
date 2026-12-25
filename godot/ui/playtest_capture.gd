@@ -60,12 +60,13 @@ static func boss_kit(m: Node) -> bool:
 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
 	return true
 
-## Three keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
+## Keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
 ## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
-## had cared for it, then as if you had stripped it, then as it is. A key you bound yourself stays yours.
+## had cared for it, then as if you had stripped it, then as it is; G grows the village you stand in; O brings a Mossling that knows you well
+## enough to go digging. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
 	var said := ""
@@ -74,6 +75,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_N: said = day_goes_by(main)
 		KEY_L: said = land_turns(main)
 		KEY_G: said = village_grows(main)
+		KEY_O: said = mossling_comes(main)
 	Events.emit_event("toast", {"text": said})
 
 static func _outdoors(m) -> bool:
@@ -159,6 +161,30 @@ static func raise_tower(w: VoxelWorld, at: Vector3i) -> Vector3i:
 	var bed := Vector3i(at.x + 1, at.y + 7, at.z + 3)
 	w.set_block(bed.x, bed.y, bed.z, Blocks.BED)
 	return bed
+
+## your Mossling, or a new one beside you, is fit and has the bond it takes to go digging; and you have something for its lunch
+static func mossling_comes(m) -> String:
+	if not _outdoors(m) or m.mobs == null: return "Play test: Mosslings live in the Overworld"
+	var pet: Mossling = null
+	for x: Mob in m.mobs.mobs:
+		if x is Mossling and x.owned: pet = x
+	if pet == null:
+		var at: Vector3 = m.player.position
+		for i in 8:
+			var x := floori(at.x + cos(TAU * i / 8.0) * 2.0)
+			var z := floori(at.z + sin(TAU * i / 8.0) * 2.0)
+			pet = m.mobs.spawn("mossling", Vector3(x + 0.5, Spawner.ground_y(m.world, x, z) + 1, z + 0.5)) as Mossling
+			if pet != null: break
+		if pet == null: return "Play test: there's no room for a Mossling here"
+		pet.befriend()
+	if pet.downed or not pet.trip.is_empty(): return "Play test: %s isn't here now. N lets a day go by" % pet.pet_name
+	pet.hp = pet.max_hp
+	pet.limp = false
+	if pet.bond() < 2: pet.add_bond(Mossling.BOND_2 - pet.bond_xp)
+	var inv: Inventory = m.interaction.inv
+	inv.add(int(Data.item_ids.APPLE), 5)
+	inv.changed()
+	return "Play test: %s knows you well now. Crouch and right-click it with an empty hand" % pet.pet_name
 
 static func storm_comes(m) -> String:
 	if not _outdoors(m): return "Play test: there's no weather here"

@@ -1,19 +1,24 @@
-HIGHLOAM 1.2.0, EARLY LOOK 5: WHAT TO TRY
-===========================================
+HIGHLOAM 1.2.0, TEST BUILD: WHAT TO TRY
+=======================================
 
-Unfinished: 1.1.1 is the released game (Voxelcraft; Highloam is its new name). Put this one in a folder of its own. Both use the same worlds, so copy a world
-first if you care about it, or make a new one here. (Don't take a world back to 1.1.1: burnt ground would be holes.)
-A good hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
+Everything planned for 1.2.0 is in. Nothing is published yet: that waits for what you say after playing this.
+1.1.1 is the released game (Voxelcraft; Highloam is its new name). Put this one in a folder of its own. Both use the same
+worlds, so copy a world first if you care about it, or make a new one here. (Don't take a world back to 1.1.1: burnt
+ground would be holes.)
+A good hour and a half, with the sound on. Short of time? Do 1, 2, 7, 8 and 11.
 New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
 land that remembers how you treat it, villages that grow because you help them, builders who build what you design,
 towns, the sounds you picked, and creatures that fall the way you struck them.
 
-Much of that takes days in the game. So this test build has four keys of its own, for while you're playing:
+And your Mossling goes digging for you.
+
+Much of that takes days in the game. So this test build has five keys of its own, for while you're playing:
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
    N   a day goes by, as if you had slept through it.
    L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
    G   the village you stand in has grown up, and you get a Surveyor's Quill and something to build with.
        G again: a map maker's house and some amber, for a town.
+   O   a Mossling that knows you well enough to go digging, and apples for its lunch.
 
 Graphics: on the new Mac play on Ultra (Settings > Graphics), and look at Realistic for a while in part 1: your benchmark
 ran it at about 100 frames a second. Is it better than Ultra to your eye, or only different?
@@ -66,7 +71,7 @@ ran it at about 100 frames a second. Is it better than Ultra to your eye, or onl
    Stand in the village and press G. Take the Surveyor's Quill in your hand; what it can do stands under the compass.
    Right-click a bottom corner of a house you built, then the opposite corner. It's drawn up, floor to roof: give it a name
    and press "Keep and set out". Look at a free place in the village: a ghost of the house follows. R turns it, right-click
-   pegs it out. Put a chest beside the stakes and open it: put in what the house takes (the book tells you, crouch and right-click).
+   pegs it out. Put a chest beside the stakes and put in what the house takes (the book tells you: crouch and right-click).
    Then watch the builder. A small house takes a good three minutes, by daylight. Leave something out of the chest on purpose.
    In Creative it goes up by itself, which is the quick way to try big ones (up to 16 blocks each way).
    Say: did you know at each step what to do next? Is he fun to watch, and too slow or too fast? Did he ever get stuck, or
@@ -87,20 +92,29 @@ ran it at about 100 frames a second. Is it better than Ultra to your eye, or onl
    Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
    make you plant a tree for every one you fell?
 
-11. LISTEN (10 minutes, with headphones if you have them)
+11. YOUR MOSSLING GOES DIGGING (15 minutes, Survival)
+   Stay near where you woke up, or put a bedroll down and sleep in it once: that's where it comes home to. By daylight,
+   press O: a Mossling comes to you. Crouch and right-click it with an empty hand. Pick a lunch, press Send digging, and watch.
+   Then press N, stay by your bed and look about you. Open the bag it brought.
+   The first trip always has a scrap of a map in it: a red ring on your map (M). Walk there with the Mossling following you,
+   and let it show you the way. Dig down where it scratches, and go in. Send it out some more times if you like (O makes it fit).
+   Say: did you know when it was home? Was the bag worth a day without it? Did it lead you well, or get stuck? What did you
+   think when you broke into the room? Is it better than the Barrows' treasure, or just right for what it is?
+
+12. LISTEN (10 minutes, with headphones if you have them)
    Walk on wood and on metal (a floor of iron blocks), shoot a bow, let a storm come right overhead, then walk away from a
    burning tree. You picked these sounds one by one; now they're in the game.
    Then go deep into a dark cave, alone, and stay there for some minutes. Stand still now and then.
    Say: is anything too loud, too soft, or tiring after a while? Metal steps are a little louder than stone: too much?
    What did you hear in the deep? Did it make you turn round?
 
-12. IF YOU HAVEN'T PLAYED EARLY LOOK 4
+13. IF YOU HAVEN'T PLAYED EARLY LOOK 4
    The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
    game, and like our own? Can you read your health at a glance in a fight?
 
 If you come across them: the Barrow Knight (he has knees now: watch how he walks, braces behind his shield and goes down);
-a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust storm), a deep red dusk, a ring round the
-moon. The last two tell you something. What do you think it is?
+a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust
+storm), a deep red dusk, a ring round the moon. The last two tell you something. What do you think it is?
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.

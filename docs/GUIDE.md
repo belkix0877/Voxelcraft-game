@@ -79,6 +79,20 @@ are gates. The journal says where there's still a way in. A map maker moves into
 above its door. In a town they chart places for amber, the Drowned Hollow among them, and you can draw up builds of up to 32
 blocks.
 
+## Your Mossling
+Mosslings are shy, knee-high burrowers with a mossy back that come out at dawn and dusk. Offer one food, slowly, until it trusts
+you. It follows you, bites what attacks you and rests at home when it's beaten. Right-click it with an empty hand to make it
+stay or follow; crouch and right-click for its card, with its name, its bond and, from bond 2 (about half an hour together),
+its pouch.
+
+**Digging trips** (1.2.0). From bond 2 the card has **Send digging**. It must be day, and it must be fit and stand on grass, dirt,
+sand or snow in the Overworld. It's gone until the next morning and comes up when you're near your bed. Most trips bring a bag of
+finds: what's in it depends on the land it left from. Some bring nothing, and from some it comes home hurt and limps until
+you've fed it. The Lunch button gives it food for the way, which makes a bad trip less likely, and its favourite food more so.
+Now and then there's a scrap of a map: a red ring on your map with a buried room somewhere in it. Go there with your Mossling
+following you. It smells the room from 30 blocks, leads the way and scratches at the ground right above it. Dig down
+10 to 18 blocks.
+
 ## Barrows
 Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
 stones with a tall pale pillar (a lantern burns on top at night) and a broken one beside it; a spiral stair in the

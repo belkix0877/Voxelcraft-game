@@ -69,7 +69,7 @@ class FakeSky:
 	var storm := Storm.new()
 
 class FakeGame:
-	var world := 1
+	var world = 1
 	var dims = null
 	var day := 3
 	var weather := FakeSky.new()
@@ -88,6 +88,37 @@ func test_the_storm_and_the_day_keys() -> String:
 	m.dims = {"dim": Dims.EMBER}
 	PlaytestCapture.day_goes_by(m)
 	return "" if m.day == 4 else "a day went by in the Emberdeep"
+
+class FakePet extends FakeGame:
+	var mobs := MobManager.new()
+	var player := Node3D.new()
+	var interaction := FakeHands.new()
+
+class FakeHands:
+	var inv := Inventory.new()
+
+## O brings a Mossling of yours that can be sent digging; pressed again it's the same one, not a second
+func test_the_mossling_key() -> String:
+	var world := VoxelWorld.new(99)
+	for z in range(-1, 2):
+		for x in range(-1, 2):
+			var c := Chunk.new(x, z)
+			for i in Blocks.AREA: c.blocks[i + 40 * Blocks.AREA] = Blocks.GRASS
+			c.finish_generation()
+			c.stage = Chunk.Stage.READY
+			world.chunks[Vector2i(x, z)] = c
+	var m := FakePet.new()
+	m.world = world
+	m.mobs.world = world
+	m.player.position = Vector3(8.5, 41, 8.5)
+	var said := [PlaytestCapture.mossling_comes(m), PlaytestCapture.mossling_comes(m)]
+	var pets := m.mobs.mobs.filter(func(x): return x is Mossling and x.owned)
+	var ok: bool = pets.size() == 1 and pets[0].bond() == 2 and m.interaction.inv.count(int(Data.item_ids.APPLE)) > 0
+	m.mobs.clear()
+	m.mobs.free()
+	m.player.free()
+	world.free()
+	return "" if ok else "%d Mosslings of yours; it says %s" % [pets.size(), said]
 
 class FakeLand extends FakeGame:
 	var care: Care

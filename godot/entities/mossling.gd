@@ -174,7 +174,7 @@ func add_bond(amount: float) -> void:
 	if now > before:
 		_chirp(1.2)
 		if now == 2:
-			_say("%s's bond grew: it fetches what you drop near it, and carries a pouch (crouch + empty hand)" % pet_name)
+			_say("%s's bond grew: it fetches what you drop near it, carries a pouch and can go digging for you (crouch + empty hand)" % pet_name)
 		else:
 			_say("%s's bond grew: it digs up finds and warns you about traps" % pet_name)
 

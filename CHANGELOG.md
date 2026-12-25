@@ -104,6 +104,13 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     chapter, Good Neighbours, shows what each village needs.
   - **New recordings**, each picked by ear: wood and metal under your feet, arrows, the repeater and the scattergun,
     explosions, and thunder that tears the sky open right overhead. A burning tree fades with every step you take away.
+  - **Your Mossling goes digging** (by Joe; Mike's design): once it knows you well (bond 2), its card has a Send digging button.
+    It spins itself into the ground and is gone until the next morning, so a day passes without its teeth and its pouch.
+    Then it comes up by your bed: proud beside a bag of finds, or ashamed with nothing but a stick, now and then with a
+    limp until you've fed it up. A lunch makes a bad trip less likely, its favourite food most of all, and the first trip
+    always goes well. Sometimes it carries a scrap of a map with a red ring on it. Take it there: it catches the scent, runs
+    ahead, points, and digs right above a room nobody has opened for a long time. Three kinds of rooms, each with one thing
+    you find nowhere else.
   - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)
   - **Forests run faster**: tree shadows had come to cost more than twice what they did in 1.1.0; now they cost less, and
     patches of sun fall through the crowns onto the forest floor.
