@@ -1,17 +1,18 @@
 ; Engine configuration file.
-; Voxelcraft — native Windows / macOS build (Godot 4.3).
+; Highloam (Voxelcraft up to 1.1) — native Windows / macOS build (Godot 4.3).
 
 config_version=5
 
 [application]
 
-config/name="Voxelcraft"
+config/name="Highloam"
 config/description="A block-building survival game."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
-config/version="1.1.1"
+config/version="1.3.0"
 config/project_settings_override="user://graphics.cfg"
 config/use_custom_user_dir=true
+; (the folder keeps the first name: everybody's worlds and settings are in it)
 config/custom_user_dir_name="Voxelcraft"
 boot_splash/bg_color=Color(0.07, 0.06, 0.05, 1)
 boot_splash/show_image=false
@@ -41,7 +42,7 @@ common/max_physics_steps_per_frame=5
 
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
-textures/default_filters/anisotropic_filtering_level=0
+textures/default_filters/anisotropic_filtering_level=2
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
 renderer/rendering_method.macos="gl_compatibility"
@@ -59,4 +60,56 @@ opengl_srgb={
 sun_additive={
 "type": "bool",
 "value": false
+}
+look={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+under={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cloud_land={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_reach={
+"type": "vec4",
+"value": Vector4(1000, 2000, 0, 760)
+}
+air_mist={
+"type": "vec4",
+"value": Vector4(0, 47, 6.5, 0)
+}
+air_horizon={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_top={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+air_sun_dir={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+breeze={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+season={
+"type": "vec4",
+"value": Vector4(-99, 1, 0, 0)
+}
+climate_map={
+"type": "sampler2D",
+"value": "res://assets/look/clouds.png"
+}
+cloud_shadows={
+"type": "sampler2D",
+"value": "res://assets/look/clouds.png"
 }

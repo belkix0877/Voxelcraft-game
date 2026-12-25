@@ -84,6 +84,7 @@ static func _rule_drops(rule: String, r: float, meta: int) -> Array:
 		"birch_leaves": return _leaf_drop(Blocks.BIRCH_SAPLING, r)
 		"pine_needles": return _leaf_drop(Blocks.PINE_SAPLING, r)
 		"tall_grass": return [[_item("SEEDS"), 1]] if r < 0.14 else []
+		"burnt_log": return [[meta if meta in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG] else Blocks.LOG, 1]]
 		"dead_bush": return [[_item("STICK"), 1]] if r < 0.5 else []
 		"clay": return [[_item("CLAY_BALL"), 4]]
 		"wheat_crop":

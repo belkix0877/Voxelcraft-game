@@ -295,6 +295,7 @@ func _column(wx: float, wz: float) -> PackedFloat32Array:
 	var tx := x + _n_cwarp_x.get_noise_2d(x, z) * 110.0 + det * 40.0
 	var tz := z + _n_cwarp_z.get_noise_2d(x, z) * 110.0 - det * 40.0
 	var t := _n_temp.get_noise_2d(tx, tz) * 2.0
+	if gen_version >= 4: t += Seasons.lat_warmth(Seasons.latitude(wz, gen_version))
 	t -= maxf(0.0, h - SEA - 24.0) * 0.011
 	var m := _n_humid.get_noise_2d(tx, tz) * 2.0
 	var vr := _n_var.get_noise_2d(tx, tz) * 2.0
@@ -309,6 +310,15 @@ func _column(wx: float, wz: float) -> PackedFloat32Array:
 	out[C_VAR] = vr
 	out[C_ERO] = ero
 	return out
+
+
+## how warm a column is of itself, at sea level: _column()'s C_T without its height (test_seasons.gd keeps the two in step)
+func warmth_at(wx: float, wz: float) -> float:
+	var x := wx + _ox
+	var z := wz + _oz
+	var det := _n_detail.get_noise_2d(x, z)
+	var t := _n_temp.get_noise_2d(x + _n_cwarp_x.get_noise_2d(x, z) * 110.0 + det * 40.0, z + _n_cwarp_z.get_noise_2d(x, z) * 110.0 - det * 40.0) * 2.0
+	return t + Seasons.lat_warmth(Seasons.latitude(wz, gen_version)) if gen_version >= 4 else t
 
 
 ## _height_of(_column(wx, wz)) without the climate noises and without allocating: the same steps as
@@ -623,6 +633,8 @@ func _tint_rgb(col: PackedFloat32Array, biome: int, h: int) -> Color:
 
 # ───────────────────────── far terrain ─────────────────────────
 
+const WOODS := 0.66       # the same of a wood that turns in autumn
+const GROWS := 0.75       # the alpha of a grass or leaf colour in far_grid(): it changes with how the land is
 ## What far terrain (stage 5b, world/far_terrain.gd) shows of the land: an n × n grid of columns sampled every
 ## `step` blocks from (x0, z0), without generating chunks. heights[i] is the y of the top surface (water at sea
 ## level, forest canopy above the ground) and colors[i] its colour from above (MapColors, biome-tinted).
@@ -662,6 +674,7 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 			var c: Color = map_colors[top]
 			if map_tinted[top] == 1:
 				c *= tint
+				c.a = GROWS
 			var y := h
 			if h < SEA:
 				y = SEA
@@ -681,6 +694,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 					c = map_colors[leaf]
 					if map_tinted[leaf] == 1:
 						c *= tint
+						c.a = WOODS if leaf == LEAVES else GROWS
+					elif leaf == BIRCH_LEAVES: c.a = WOODS
 					c = c.darkened(0.12)
 					y = h + 4 + int(_hf(x, 1, z, 42) * 3.0)
 			heights[k] = y

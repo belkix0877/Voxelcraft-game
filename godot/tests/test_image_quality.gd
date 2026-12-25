@@ -182,8 +182,9 @@ func test_shadow_softness() -> String:
 	if M.shadow_blur("nonsense") != 1.5: return "an unknown softness isn't Normal"
 	for compat in [true, false]:
 		if M.shadow_filter_quality("normal", compat) != base: return "Normal changes the filter quality"
-		if M.shadow_filter_quality("sharp", compat) != base: return "Sharp changes the filter quality"
-	if M.shadow_filter_quality("soft", true) != base: return "Soft changes OpenGL's filter quality"
+	if M.shadow_filter_quality("sharp", false) != base: return "Sharp changes the filter quality on Forward+"
+	if M.shadow_filter_quality("sharp", true) != RenderingServer.SHADOW_QUALITY_HARD: return "Sharp does nothing on OpenGL, which knows no blur"
+	if M.shadow_filter_quality("soft", true) < RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM: return "Soft does nothing on OpenGL, which knows no blur"
 	if M.shadow_filter_quality("soft", false) < RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM: return "Soft doesn't raise the filter quality on Forward+"
 	if not FileAccess.get_file_as_string("res://main.gd").contains("sun.shadow_blur = 1.5"):
 		return "_build_sky no longer sets blur 1.5; update shadow_blur's Normal to match"

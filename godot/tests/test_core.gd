@@ -133,7 +133,8 @@ func test_audio_loaded() -> String:
 		elif audio.recording_for(name, {}).is_empty() or not audio.takes.has(audio.recording_for(name, {})[0]):
 			return "sound '%s' has no recording" % name
 	if not audio.takes.has("music"): return "no music"
-	if audio._amb.size() != 5: return "ambient loops: %d of 5" % audio._amb.size()
+	for n in audio.LOOPS:
+		if not audio._amb.has(n): return "no ambient loop '%s'" % n
 	# 1.0.2 play test: breaking wood was too loud next to the other materials
 	var wood: Array = audio.recording_for("break", {"mat": "wood"})
 	var stone: Array = audio.recording_for("break", {"mat": "stone"})
@@ -153,10 +154,13 @@ func test_every_sound_name_has_recordings() -> String:
 		for rec in audio.map.materials[kind].values():
 			if not audio.takes.has(rec): return "%s sound '%s' has no recording" % [kind, rec]
 	var mm := MobManager.new()
-	for t in ["zombie", "skeleton", "spider", "imp"]:
+	for t in ["zombie", "skeleton", "spider", "imp", "stalker"]:
 		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
 	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
-	if mm.voice("sheep", "hurt") != "sheep" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
+	if mm.voice("sheep", "death") != "sheep_hurt": return "a sheep's death should fall back to its cry"
+	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2], ["stalker", 4], ["stalker_clatter", 3]]:      # not one take over and over
+		if audio.takes.get(pair[0], []).size() < int(pair[1]): return "%s has %d takes" % [pair[0], audio.takes.get(pair[0], []).size()]
+	if mm.voice("cow", "hurt") != "cow" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
 	for t in Data.tables.mobs:
 		for kind in ["hurt", "death"]:
 			if not audio.has_sound(mm.voice(t, kind)): return "%s has no %s sound" % [t, kind]
@@ -201,12 +205,8 @@ func test_write_text_atomic() -> String:
 	if tmp_left: return ".tmp left behind"
 	return ""
 
-## 5f: the night sky: the moon's 8-day cycle, and the sky material passing its values to the shader
-func test_sky_moon_phases_and_material() -> String:
-	var want := {1: 1.0, 3: 0.5, 5: 0.0, 7: -0.5, 9: 1.0, 0: -0.75}
-	for d in want:
-		if absf(VoxelSky.phase_for_day(int(d)) - float(want[d])) > 0.001:
-			return "day %d phase %.2f, want %.2f" % [d, VoxelSky.phase_for_day(int(d)), want[d]]
+## 5f: the sky material passes its values to the shader (the moon's month: test_seasons.gd)
+func test_sky_material() -> String:
 	var m := VoxelSky.new()
 	if m.shader == null: return "no shader"
 	m.star_alpha = 0.7
@@ -267,6 +267,10 @@ func test_second_crouch_key() -> String:
 	var e := InputEventKey.new()
 	e.physical_keycode = KEY_CTRL if OS.get_name() != "macOS" else KEY_ALT
 	if not InputMap.action_has_event("sneak", e): return "the second key doesn't crouch"
+	# each name must give a real key on every system (a Mac calls Alt "Option", and "Alt" gave nothing there)
+	for k: String in ["Alt", "Option", "Ctrl"]:
+		var ev := Settings.event_for(k) as InputEventKey
+		if ev == null or ev.physical_keycode != (KEY_CTRL if k == "Ctrl" else KEY_ALT): return "%s isn't a key" % k
 	var keys: Dictionary = Settings.values.get("keys", {})
 	Settings.values["keys"] = {"sprint": "Ctrl"}
 	var got := Settings.second_crouch_key(false)

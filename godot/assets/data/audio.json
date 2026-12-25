@@ -2,7 +2,7 @@
  "materials": {
   "step": {
    "stone": "step_stone",
-   "metal": "step_stone",
+   "metal": "step_metal",
    "glass": "step_stone",
    "wood": "step_wood",
    "grass": "step_grass",
@@ -52,7 +52,7 @@
   "place": 0.85
  },
  "recording_volume": {
-  "break_wood": 0.55,
+  "break_wood": 0.4,
   "cloth": 0.7
  },
  "names": {
@@ -88,8 +88,8 @@
   ],
   "stalker": [
    "stalker",
-   0.9,
-   0.65
+   1,
+   0.7
   ],
   "roar": [
    "roar",
@@ -101,8 +101,23 @@
    1,
    0.7
   ],
+  "sheep_graze": [
+   "step_grass",
+   1.6,
+   0.8
+  ],
+  "sheep_chew": [
+   "eat",
+   0.95,
+   0.22
+  ],
   "sheep": [
    "sheep",
+   1,
+   0.8
+  ],
+  "sheep_hurt": [
+   "sheep_hurt",
    1,
    0.8
   ],
@@ -186,10 +201,35 @@
    1.3,
    0.5
   ],
+  "pig_graze": [
+   "step_gravel",
+   0.8,
+   0.7
+  ],
+  "pig_chew": [
+   "eat",
+   0.6,
+   0.3
+  ],
+  "mossling_graze": [
+   "step_grass",
+   1.9,
+   0.4
+  ],
   "pig": [
    "pig",
    1,
    0.7
+  ],
+  "cow_graze": [
+   "step_grass",
+   1.45,
+   0.9
+  ],
+  "cow_chew": [
+   "eat",
+   0.72,
+   0.3
   ],
   "cow": [
    "cow",
@@ -202,9 +242,9 @@
    0.8
   ],
   "arrow_hit": [
-   "dig_wood",
-   1.3,
-   0.7
+   "arrow_hit",
+   1,
+   0.8
   ],
   "furnace": [
    "place_stone",
@@ -244,7 +284,12 @@
   "drip": [
    "drip",
    1,
-   0.35
+   0.14
+  ],
+  "cave_stones": [
+   "cave_stones",
+   1,
+   0.8
   ],
   "thunder": [
    "thunder",
@@ -338,13 +383,63 @@
   ],
   "stalker_death": [
    "stalker_death",
-   0.9,
-   0.75
+   1,
+   0.8
   ],
   "bow_draw": [
    "bow_draw",
    1,
    0.45
+  ],
+  "zombie_attack": [
+   "zombie",
+   1.12,
+   0.8
+  ],
+  "spider_attack": [
+   "spider_attack",
+   1,
+   0.65
+  ],
+  "spider_leap": [
+   "spider_leap",
+   1,
+   0.65
+  ],
+  "slime_attack": [
+   "slime",
+   0.8,
+   0.8
+  ],
+  "slime_land": [
+   "slime",
+   0.85,
+   0.4
+  ],
+  "imp_attack": [
+   "imp",
+   1.15,
+   0.65
+  ],
+  "stalker_attack": [
+   "stalker_attack",
+   1,
+   0.75
+  ],
+  "stalker_hurt": [
+   "stalker_hurt",
+   1,
+   0.75
+  ],
+  "stalker_clatter": [
+   "stalker_clatter",
+   1,
+   0.8
+  ],
+  "void_bolt": [
+   "void_bolt",
+   0.9,
+   0.65
   ]
  },
  "doors": {
@@ -367,5 +462,77 @@
   "step_snow": 3,
   "step_wood": 3
  },
- "pitchJitter": 0.07
+ "pitchJitter": 0.07,
+ "creature_steps": {
+  "pig": [
+   0.35,
+   1.15,
+   "10"
+  ],
+  "cow": [
+   0.55,
+   0.85,
+   "10"
+  ],
+  "sheep": [
+   0.35,
+   1.1,
+   "10"
+  ],
+  "mossling": [
+   0.18,
+   1.5,
+   "10"
+  ],
+  "villager": [
+   0.45,
+   1.0,
+   "1"
+  ],
+  "zombie": [
+   0.6,
+   0.88,
+   "1"
+  ],
+  "skeleton": [
+   0.5,
+   1.2,
+   "1"
+  ],
+  "spider": [
+   0.28,
+   1.7,
+   "1110000000000000"
+  ],
+  "stalker": [
+   0.35,
+   0.75,
+   "1"
+  ],
+  "knight": [
+   1.0,
+   0.7,
+   "1"
+  ],
+  "thornback": [
+   1.3,
+   0.6,
+   "10"
+  ],
+  "tyrant": [
+   1.6,
+   0.5,
+   "1"
+  ],
+  "warden": [
+   1.6,
+   0.45,
+   "1"
+  ],
+  "slime": [
+   0.4,
+   0.85,
+   "0"
+  ]
+ }
 }

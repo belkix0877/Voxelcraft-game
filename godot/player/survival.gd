@@ -21,6 +21,7 @@ var last_death := {}                # {x, y, z} or {}
 var dead := false
 ## set by Dimensions: returns true when it takes care of respawning (dying in another dimension sends you home)
 var home_hook := Callable()
+var away_hook := Callable()          # set by Dimensions: true in another dimension
 ## set by EchoManager: echo_hook(cause, slots, armor) -> true when your death echo takes your belongings instead
 ## of them dropping; spare_hook(cause) -> true when a Second Wind charm turns a killing blow aside
 var echo_hook := Callable()
@@ -63,7 +64,7 @@ func _physics_process(dt: float) -> void:
 		_lava_t -= dt
 		if _lava_t <= 0.0:
 			_lava_t = 0.5
-			damage(4, "You tried to swim in lava.")
+			damage(4, "The lava closed over you.")
 			Events.emit_event("sfx", {"name": "fizz"})
 	if in_water:
 		_fire_t = 0.0
@@ -72,7 +73,7 @@ func _physics_process(dt: float) -> void:
 		_fire_dmg_t -= dt
 		if _fire_dmg_t <= 0.0 and not in_lava:
 			_fire_dmg_t = 1.0
-			damage(1, "You burned to death.", {"raw": true})
+			damage(1, "The fire got the better of you.", {"wear": false})   # through your armour, as lava is; it used to cost the same in rags and in diamond
 	if creative():
 		air = max_air()
 		send_vitals()
@@ -95,7 +96,7 @@ func _physics_process(dt: float) -> void:
 		elif hunger <= 0.0:
 			var floor_hp := 0.0 if diff == "hard" else (1.0 if diff == "normal" else 10.0)
 			if health > floor_hp:
-				damage(1, "You starved.", {"raw": true})
+				damage(1, "You went hungry for too long.", {"raw": true})
 	# breath
 	air = minf(air, max_air())      # a piece of Mireplate taken off
 	if player.head_in_water and player.world.get_block(floori(player.position.x), floori(player.eye_position().y), floori(player.position.z)) == Blocks.WATER:
@@ -114,7 +115,7 @@ func _physics_process(dt: float) -> void:
 func _on_landed(d: Dictionary) -> void:
 	var fall := float(d.get("fall", 0.0))
 	if fall > player.pf("safeFall", 3.5) and not player.in_water and not player.flying:
-		damage(floorf(fall - 3.0), "You hit the ground too hard.", {"raw": true})
+		damage(floorf(fall - 3.0), "That was too far to fall.", {"raw": true})
 
 func _on_damage_event(d: Dictionary) -> void:
 	var opts := {"raw": bool(d.get("raw", false))}
@@ -152,7 +153,7 @@ func damage(amount: float, cause: String, opts := {}) -> void:
 	if not opts.get("raw", false):
 		var pts := inv.armor_points()
 		amount *= armor_factor(pts)
-		if pts > 0:
+		if pts > 0 and opts.get("wear", true):
 			for i in 4:
 				var s = inv.armor[i]
 				if s == null or not s.has("dur"): continue
@@ -197,21 +198,38 @@ func die(cause: String) -> void:
 	if echoed:
 		inv.clear()   # your death echo carries them now
 		inv.changed()
-	elif not keep:
-		var all: Array = inv.slots + inv.armor
-		for s in all:
-			if s == null: continue
-			var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
-				"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
-			if s.has("dur"): d.dur = int(s.dur)
-			d.stack = s.duplicate(true)   # keeps a gun's magazine and attachments
-			Events.emit_event("spawn_drop", d)
-		inv.clear()
-		inv.changed()
+	var empty := not keep and not echoed and (inv.slots + inv.armor).all(func(s) -> bool: return s == null)
+	if not keep and not echoed:
+		_scatter()
 	_fire_t = 0.0
 	Events.emit_event("sfx", {"name": "death"})
 	Game.set_state(Game.State.DEAD)
-	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed})
+	# (lost: you fell past the bottom of the Skyreach, where nothing lands: Drops lets it go)
+	# (empty: there was nothing on you; first_nights: killed by night without a bedroll to your name)
+	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "empty": empty, "lost": not keep and not echoed and not EchoManager.has_ground(player.world, player.position),
+		"wake": wake_text(), "first_nights": not bed_spawn and Game.daylight < 0.5})
+
+## everything you carried falls where you do
+func _scatter() -> void:
+	for s in inv.slots + inv.armor:
+		if s == null: continue
+		var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
+			"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
+		if s.has("dur"): d.dur = int(s.dur)
+		d.stack = s.duplicate(true)   # keeps a gun's magazine and attachments
+		Events.emit_event("spawn_drop", d)
+	inv.clear()
+	inv.changed()
+
+## where getting up again takes you, for the death screen
+func wake_text() -> String:
+	var bed := bed_spawn and bed_ok()
+	var place := "At your bedroll" if bed else "Where you first arrived"
+	if away_hook.is_valid() and away_hook.call():
+		return place + ", back in the Overworld"
+	var to := spawn_point if bed or not bed_spawn or world_spawn == Vector3.ZERO else world_spawn
+	var far := roundi(Vector2(to.x - player.position.x, to.z - player.position.z).length())
+	return place + (", %d blocks away" % far if far > 1 else "")
 
 func _on_respawn(_d: Dictionary) -> void:
 	if not dead:
@@ -229,12 +247,13 @@ func respawn() -> void:
 		send_vitals(true)
 		return
 	if not bed_ok():
-		Events.emit_event("toast", {"text": "Your bedroll was missing or blocked, so you're back at the world spawn.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "Your bedroll is gone or built over, so you're back where you first arrived.", "kind": "warn"})
 		bed_spawn = false
 		if world_spawn != Vector3.ZERO:
 			spawn_point = world_spawn
 	player.spawn_at(spawn_point)
 	send_vitals(true)
+	Events.emit_event("got_up", {"pos": spawn_point})
 	Game.set_state(Game.State.PLAYING)
 
 ## false when the spawn point is a bedroll that has been broken or built over (true while its chunk isn't

@@ -1,28 +1,27 @@
 class_name UITheme
 extends RefCounted
-## The "granite & ochre" look of the old web UI, built in code: chunky bevelled panels and buttons
-## (pixel-art 9-patch textures generated at startup), ochre primary buttons, ember danger buttons,
-## dark inset slots and fields. UITheme.build() returns the Theme the UI root uses.
+## The look of every panel, button and field, built in code to go with the title screen: dark warm glass over the world,
+## bone lettering, and one colour that means "here": ochre. Nothing is bevelled. Buttons are quiet washes that light up
+## with an ochre bar at their left (the title's rows do the same), the one thing a screen is for is a plate of ochre.
+## UITheme.build() returns the Theme the UI root uses.
 ##
-## Type variations: PrimaryButton, DangerButton, SegButton (toggle; pressed = moss), RowButton (list rows),
+## Type variations: PrimaryButton, DangerButton, SegButton (toggle; pressed = ochre line under it), RowButton (list rows),
 ## InsetPanel, HudPanel, DebugPanel, ToastPanel, ModalPanel; labels TitleLabel, HeadingLabel, FieldLabel,
 ## HintLabel, BoneLabel, BoneHint, HudLabel, HudSmall, SlotCount, ValueLabel, RowTitle, RowSub.
 
-const GRANITE := Color("8a867c")
-const GRANITE_HI := Color("bdb8aa")
-const GRANITE_LO := Color("4c4942")
-const SLOT := Color("3a3833")
-const SLOT_HI := Color("6b675d")
 const INK := Color("1c1a16")
 const BONE := Color("f3ecd9")
+const BONE_DIM := Color("b9b2a0")
 const OCHRE := Color("e2a63b")
 const OCHRE_LO := Color("9c6b1c")
-const MOSS := Color("6f9a3e")
+const GLOW := Color("ffd98a")              # words under the pointer
 const EMBER := Color("d4573a")
-const BONE_DIM := Color("b9b2a0")
+const SHEET := Color(0.108, 0.097, 0.081, 0.93)      # a panel over the world
+const WELL := Color(0.0, 0.0, 0.0, 0.26)             # a sunk part of a panel: lists, fields
+const ROUND := 5
 
 const SIZE_TITLE := 52
-const SIZE_HEADING := 22
+const SIZE_HEADING := 25
 const SIZE_BODY := 16
 const SIZE_BUTTON := 18
 
@@ -61,52 +60,15 @@ static func font_mono() -> Font:
 	sf.fallbacks = [ThemeDB.fallback_font]
 	return sf
 
-# ── pixel-art 9-patch boxes ──
-## A bevelled box like the CSS ".panel"/".btn": outer ink ring, light top-left edge, dark bottom-right edge,
-## flat fill, optional hard drop shadow below. `inset` swaps the bevel (sunken slot / field).
-static func bevel_image(fill: Color, hi: Color, lo: Color, outer: Color, ow: int, bw: int, shadow: int = 0) -> Image:
-	var w := (ow + bw) * 2 + 2
-	var img := Image.create(w, w + shadow, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	draw_bevel(img, Rect2i(0, 0, w, w), fill, hi, lo, outer, ow, bw)
-	for y in range(w, w + shadow):
-		for x in range(1, w):
-			img.set_pixel(x, y, Color(0, 0, 0, 0.32))
-	return img
-
-## paints a bevelled box into `img` inside rect `r`
-static func draw_bevel(img: Image, r: Rect2i, fill: Color, hi: Color, lo: Color, outer: Color, ow: int, bw: int) -> void:
-	var m := ow + bw
-	for y in r.size.y:
-		for x in r.size.x:
-			var dl := x
-			var dt := y
-			var dr := r.size.x - 1 - x
-			var db := r.size.y - 1 - y
-			var c := fill
-			if ow > 0 and min(min(dl, dt), min(dr, db)) < ow:
-				c = outer
-				# nibble the outer corners for a chunky rounded look
-				if ow >= 2 and (dl == 0 or dr == 0) and (dt == 0 or db == 0):
-					continue
-			elif min(min(dl, dt), min(dr, db)) < m:
-				c = hi if min(dl, dt) <= min(dr, db) else lo
-			img.set_pixel(r.position.x + x, r.position.y + y, c)
-
-static func bevel_box(fill: Color, hi: Color, lo: Color, outer: Color = INK, ow: int = 2, bw: int = 3,
-		pad_h: float = 14.0, pad_v: float = 8.0, shadow: int = 0) -> StyleBoxTexture:
-	var sb := StyleBoxTexture.new()
-	sb.texture = ImageTexture.create_from_image(bevel_image(fill, hi, lo, outer, ow, bw, shadow))
-	var m := ow + bw
-	sb.texture_margin_left = m
-	sb.texture_margin_top = m
-	sb.texture_margin_right = m
-	sb.texture_margin_bottom = m + shadow
-	sb.expand_margin_bottom = shadow
-	sb.content_margin_left = pad_h
-	sb.content_margin_right = pad_h
-	sb.content_margin_top = pad_v
-	sb.content_margin_bottom = pad_v
+# ── boxes ──
+## a flat box with rounded corners; `lines` = widths of the border at the left, top, right and bottom
+static func plate(bg: Color, line := Color(0, 0, 0, 0), lines := Vector4i.ZERO, pad_h := 16.0, pad_v := 8.0, radius := ROUND) -> StyleBoxFlat:
+	var sb := flat_box(bg, line, 0, pad_h, pad_v)
+	sb.border_width_left = lines.x
+	sb.border_width_top = lines.y
+	sb.border_width_right = lines.z
+	sb.border_width_bottom = lines.w
+	sb.set_corner_radius_all(radius)
 	return sb
 
 static func flat_box(bg: Color, border: Color = Color(0, 0, 0, 0), bw: int = 0, pad_h: float = 8.0, pad_v: float = 6.0) -> StyleBoxFlat:
@@ -120,41 +82,51 @@ static func flat_box(bg: Color, border: Color = Color(0, 0, 0, 0), bw: int = 0, 
 	sb.content_margin_bottom = pad_v
 	return sb
 
-## the three-tone bevel of a button in a colour family: [normal, hover, pressed, disabled]
-static func _button_boxes(fill: Color, hi: Color, lo: Color, hover_fill: Color) -> Array:
-	var normal := bevel_box(fill, hi, lo, INK, 2, 3, 16, 8)
-	var hover := bevel_box(hover_fill, hi.lightened(0.1), lo, INK, 2, 3, 16, 8)
-	# pressed: bevel flips and the label sinks 2 px
-	var pressed := bevel_box(fill.darkened(0.08), lo, hi, INK, 2, 3, 16, 8)
-	pressed.content_margin_top = 10
-	pressed.content_margin_bottom = 6
-	var disabled := bevel_box(fill.lerp(GRANITE_LO, 0.35), fill.lerp(GRANITE_LO, 0.2), fill.lerp(GRANITE_LO, 0.6), Color(INK, 0.7), 2, 3, 16, 8)
-	return [normal, hover, pressed, disabled]
+## a panel over the world: dark glass, a hairline round it and a wide soft shadow
+static func sheet(pad_h := 26.0, pad_v := 22.0) -> StyleBoxFlat:
+	var sb := plate(SHEET, Color(BONE, 0.13), Vector4i.ONE, pad_h, pad_v, 7)
+	sb.shadow_color = Color(0, 0, 0, 0.34)
+	sb.shadow_size = 22
+	sb.shadow_offset = Vector2(0, 5)
+	return sb
+
+## the note beside a hovered thing: ink with an ochre edge at the left
+static func note_box(pad_h := 11.0, pad_v := 7.0) -> StyleBoxFlat:
+	var sb := plate(Color(0.055, 0.048, 0.04, 0.965), OCHRE, Vector4i(3, 0, 0, 0), pad_h, pad_v, 3)
+	sb.shadow_color = Color(0, 0, 0, 0.4)
+	sb.shadow_size = 8
+	return sb
 
 static func _set_button_styles(t: Theme, type: String, boxes: Array) -> void:
+	# pressed: the words sink a pixel
+	(boxes[2] as StyleBoxFlat).content_margin_top += 1
+	(boxes[2] as StyleBoxFlat).content_margin_bottom -= 1
 	t.set_stylebox("normal", type, boxes[0])
 	t.set_stylebox("hover", type, boxes[1])
 	t.set_stylebox("pressed", type, boxes[2])
 	t.set_stylebox("hover_pressed", type, boxes[2])
 	t.set_stylebox("disabled", type, boxes[3])
 
+static func _button_colours(t: Theme, type: String, rest: Color, hot: Color, down: Color, off: Color) -> void:
+	t.set_color("font_color", type, rest)
+	t.set_color("font_focus_color", type, rest)
+	t.set_color("font_hover_color", type, hot)
+	t.set_color("font_pressed_color", type, down)
+	t.set_color("font_hover_pressed_color", type, down)
+	t.set_color("font_disabled_color", type, off)
+
 static func _focus_box() -> StyleBoxFlat:
-	var f := StyleBoxFlat.new()
+	var f := plate(Color(0, 0, 0, 0), Color(OCHRE, 0.9), Vector4i(2, 2, 2, 2), 0, 0, ROUND + 2)
 	f.draw_center = false
-	f.border_color = OCHRE
-	f.set_border_width_all(3)
 	f.set_expand_margin_all(3)
 	return f
 
 ## the focus ring while a controller is in use: brighter, thicker and glowing, so the focused control
 ## reads from the sofa (the mouse never needs it, so the plain ring stays for mouse and keyboard)
 static func pad_focus_box(expand: float = 4.0) -> StyleBoxFlat:
-	var f := StyleBoxFlat.new()
+	var f := plate(Color(0, 0, 0, 0), Color("ffd27a"), Vector4i(3, 3, 3, 3), 0, 0, ROUND + 2)
 	f.draw_center = false
-	f.border_color = Color("ffd27a")
-	f.set_border_width_all(3)
 	f.set_expand_margin_all(expand)
-	f.set_corner_radius_all(3)
 	f.shadow_color = Color(OCHRE, 0.55)
 	f.shadow_size = 7
 	return f
@@ -181,74 +153,79 @@ static func set_pad_mode(on: bool) -> void:
 		t.set_stylebox("focus", "RowButton", StyleBoxEmpty.new())
 	t.set_stylebox("tab_focus", "TabBar", pad_focus_box(2.0) if on else _focus_box())
 
-# ── generated icons ──
-static func _tex(img: Image) -> ImageTexture:
-	return ImageTexture.create_from_image(img)
+# ── icons, drawn smooth ──
+## An icon painted by `at` (a point in points -> its colour) at the screen's own density, so it's as sharp as the lettering.
+static func _icon(w: int, h: int, at: Callable) -> ImageTexture:
+	var k := maxi(1, ceili(_density()))
+	var img := Image.create(w * k, h * k, false, Image.FORMAT_RGBA8)
+	for y in h * k:
+		for x in w * k:
+			img.set_pixel(x, y, at.call(Vector2(x + 0.5, y + 0.5) / k, 1.0 / k))
+	var t := ImageTexture.create_from_image(img)
+	t.set_size_override(Vector2i(w, h))
+	return t
 
-static func _blank(w: int, h: int) -> Image:
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	return img
+static func _density() -> float:
+	return 1.0 if DisplayServer.get_name() == "headless" else Settings.screen_scale(DisplayServer.window_get_current_screen())
 
-## toggle switch for CheckButton: dark track (off) or moss (on), granite knob
+## how much of a point is inside a shape `d` away from its edge (inside is negative); `px` = one screen pixel
+static func _in(d: float, px: float) -> float:
+	return clampf(0.5 - d / px, 0.0, 1.0)
+
+static func _round(p: Vector2, r: Rect2, radius: float) -> float:
+	var q := (p - r.get_center()).abs() - r.size * 0.5 + Vector2(radius, radius)
+	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - radius
+
+static func _seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+
+static func _over(under: Color, c: Color, a: float) -> Color:
+	return under.blend(Color(c, c.a * a))
+
+## the switch: a rounded track that fills with ochre, and a bone knob
 static func switch_icon(on: bool, disabled: bool) -> ImageTexture:
-	var w := 48
-	var h := 26
-	var img := _blank(w, h)
-	img.fill_rect(Rect2i(1, 0, w - 2, h), INK)
-	img.fill_rect(Rect2i(0, 1, w, h - 2), INK)
-	var track := MOSS if on else SLOT
-	img.fill_rect(Rect2i(2, 2, w - 4, h - 4), track)
-	img.fill_rect(Rect2i(2, 2, w - 4, 2), track.darkened(0.3))  # inner shadow
-	var kx := w - 2 - 20 if on else 2
-	img.fill_rect(Rect2i(kx, 2, 20, h - 4), INK)
-	draw_bevel(img, Rect2i(kx + 1, 3, 18, h - 6), GRANITE_HI if on else GRANITE, BONE if on else GRANITE_HI, GRANITE_LO, INK, 0, 2)
-	if on:
-		# a little light mark on the track
-		img.fill_rect(Rect2i(9, 10, 3, 6), BONE)
-	else:
-		img.fill_rect(Rect2i(w - 15, 10, 6, 6), SLOT_HI)
-		img.fill_rect(Rect2i(w - 14, 11, 4, 4), SLOT)
-	if disabled:
-		_fade(img, 0.45)
-	return _tex(img)
+	var fade := 0.4 if disabled else 1.0
+	return _icon(46, 26, func(p: Vector2, px: float) -> Color:
+		var d := _round(p, Rect2(1, 2, 44, 22), 11.0)
+		var c := Color(OCHRE if on else BONE, 0.0)
+		c = _over(c, Color(OCHRE, 0.95) if on else Color(BONE, 0.16), _in(d, px))
+		if not on: c = _over(c, Color(BONE, 0.35), _in(absf(d + 0.75) - 0.75, px))
+		c = _over(c, BONE if on else BONE_DIM, _in(p.distance_to(Vector2(34 if on else 12, 13)) - 8.0, px))
+		c.a *= fade
+		return c)
 
-## CheckBox square (or radio diamond-ish square)
+## CheckBox square, with a tick
 static func check_icon(on: bool, disabled: bool) -> ImageTexture:
-	var s := 24
-	var img := _blank(s, s)
-	img.fill_rect(Rect2i(1, 0, s - 2, s), INK)
-	img.fill_rect(Rect2i(0, 1, s, s - 2), INK)
-	img.fill_rect(Rect2i(2, 2, s - 4, s - 4), SLOT)
-	img.fill_rect(Rect2i(2, 2, s - 4, 3), Color("22201c"))
-	if on:
-		var mark := ["..........X.", ".........XX.", "........XX..", "X......XX...", "XX....XX....", ".XX..XX.....", "..XXXX......", "...XX......."]
-		for y in mark.size():
-			for x in mark[y].length():
-				if mark[y][x] == "X":
-					img.fill_rect(Rect2i(5 + x, 7 + y, 2, 2), OCHRE)
-	if disabled:
-		_fade(img, 0.45)
-	return _tex(img)
+	var fade := 0.4 if disabled else 1.0
+	return _icon(24, 24, func(p: Vector2, px: float) -> Color:
+		var d := _round(p, Rect2(2, 2, 20, 20), 4.0)
+		var c := Color(OCHRE if on else BONE, 0.0)
+		c = _over(c, OCHRE if on else Color(BONE, 0.08), _in(d, px))
+		if on: c = _over(c, INK, _in(minf(_seg(p, Vector2(7, 12.5), Vector2(10.6, 16)), _seg(p, Vector2(10.6, 16), Vector2(17, 8.4))) - 1.3, px))
+		else: c = _over(c, Color(BONE, 0.45), _in(absf(d + 0.75) - 0.75, px))
+		c.a *= fade
+		return c)
 
 static func arrow_icon(color: Color) -> ImageTexture:
-	var img := _blank(14, 9)
-	for r in 7:
-		img.fill_rect(Rect2i(r, r + 1, 14 - r * 2, 1), color)
-	return _tex(img)
+	return _icon(14, 9, func(p: Vector2, px: float) -> Color:
+		return Color(color, color.a * _in(minf(_seg(p, Vector2(2, 2), Vector2(7, 7)), _seg(p, Vector2(7, 7), Vector2(12, 2))) - 0.95, px)))
+
+static func cross_icon(color: Color) -> ImageTexture:
+	return _icon(14, 14, func(p: Vector2, px: float) -> Color:
+		return Color(color, color.a * _in(minf(_seg(p, Vector2(2.5, 2.5), Vector2(11.5, 11.5)), _seg(p, Vector2(11.5, 2.5), Vector2(2.5, 11.5))) - 1.1, px)))
 
 static func grabber_icon(fill: Color) -> ImageTexture:
-	var img := _blank(16, 26)
-	draw_bevel(img, Rect2i(0, 0, 16, 26), fill, fill.lightened(0.35), fill.darkened(0.45), INK, 2, 2)
-	img.fill_rect(Rect2i(7, 8, 2, 10), fill.darkened(0.4))
-	return _tex(img)
+	return _icon(12, 22, func(p: Vector2, px: float) -> Color:
+		var c := _over(Color(0, 0, 0, 0), Color(0, 0, 0, 0.4), _in(_round(p, Rect2(1, 2, 10, 20), 4.0), px))
+		return _over(c, fill, _in(_round(p, Rect2(1, 1, 10, 19), 4.0), px)))
 
-static func _fade(img: Image, a: float) -> void:
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			c.a *= a
-			img.set_pixel(x, y, c)
+static func dot_icon(color: Color) -> ImageTexture:
+	return _icon(12, 12, func(p: Vector2, px: float) -> Color: return Color(color, color.a * _in(p.distance_to(Vector2(6, 6)) - 3.2, px)))
+
+static func _blank(w: int, h: int) -> ImageTexture:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	return ImageTexture.create_from_image(img)
 
 # ── the theme ──
 static func _make() -> Theme:
@@ -259,46 +236,38 @@ static func _make() -> Theme:
 	var mono := font_mono()
 	t.default_font = body
 	t.default_font_size = SIZE_BODY
+	var bar := Vector4i(3, 0, 0, 0)          # the ochre bar at the left of what's under the pointer
+	var under := Vector4i(0, 0, 0, 2)
 
 	# buttons
-	var std := _button_boxes(Color("a7a294"), Color("d3cebf"), Color("5d5a52"), Color("b8b3a4"))
-	var pri := _button_boxes(OCHRE, Color("f6cf80"), OCHRE_LO, Color("eeb54d"))
-	var dan := _button_boxes(Color("c9705c"), Color("eba08e"), Color("7d3526"), Color("d6806c"))
 	for type in ["Button", "OptionButton", "MenuButton"]:
-		_set_button_styles(t, type, std)
+		_set_button_styles(t, type, [plate(Color(BONE, 0.09)), plate(Color(OCHRE, 0.2), OCHRE, bar), plate(Color(OCHRE, 0.32), OCHRE, bar), plate(Color(BONE, 0.04))])
 		t.set_stylebox("focus", type, _focus_box())
 		t.set_font("font", type, bold)
 		t.set_font_size("font_size", type, SIZE_BUTTON)
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			t.set_color(c, type, INK)
-		t.set_color("font_disabled_color", type, Color(INK, 0.45))
-		t.set_color("icon_normal_color", type, INK)
+		_button_colours(t, type, BONE, GLOW, GLOW, Color(BONE, 0.32))
+		t.set_color("icon_normal_color", type, Color.WHITE)
 		t.set_constant("h_separation", type, 8)
 		t.set_constant("outline_size", type, 0)
 	t.set_type_variation("PrimaryButton", "Button")
-	_set_button_styles(t, "PrimaryButton", pri)
+	_set_button_styles(t, "PrimaryButton", [plate(OCHRE, OCHRE_LO, Vector4i(0, 0, 0, 3)), plate(Color("f0bd5c"), OCHRE_LO, Vector4i(0, 0, 0, 3)),
+			plate(OCHRE.darkened(0.08), OCHRE_LO, Vector4i(0, 0, 0, 1)), plate(Color(OCHRE, 0.2))])
+	_button_colours(t, "PrimaryButton", INK, INK, INK, Color(BONE, 0.32))
 	t.set_type_variation("DangerButton", "Button")
-	_set_button_styles(t, "DangerButton", dan)
+	_set_button_styles(t, "DangerButton", [plate(Color(EMBER, 0.24)), plate(Color(EMBER, 0.62), Color("ff9a7d"), bar), plate(Color(EMBER, 0.8), Color("ff9a7d"), bar), plate(Color(EMBER, 0.08))])
+	_button_colours(t, "DangerButton", Color("ffc3b2"), Color.WHITE, Color.WHITE, Color(BONE, 0.32))
 
-	# segmented toggle (game mode): pressed = moss with bone text
+	# a choice of a few (game mode, item kinds): the chosen one is lit, with a line under it
 	t.set_type_variation("SegButton", "Button")
-	var seg_on := bevel_box(MOSS, MOSS.lightened(0.3), MOSS.darkened(0.45), INK, 2, 3, 16, 8)
-	seg_on.content_margin_top = 10
-	seg_on.content_margin_bottom = 6
-	t.set_stylebox("normal", "SegButton", std[0])
-	t.set_stylebox("hover", "SegButton", std[1])
-	t.set_stylebox("pressed", "SegButton", seg_on)
-	t.set_stylebox("hover_pressed", "SegButton", seg_on)
-	t.set_color("font_pressed_color", "SegButton", BONE)
-	t.set_color("font_hover_pressed_color", "SegButton", BONE)
+	_set_button_styles(t, "SegButton", [plate(Color(BONE, 0.07), OCHRE, Vector4i.ZERO, 16, 8, 0), plate(Color(BONE, 0.15), Color(BONE, 0.4), under, 16, 8, 0),
+			plate(Color(OCHRE, 0.26), OCHRE, Vector4i(0, 0, 0, 3), 16, 8, 0), plate(Color(BONE, 0.03), OCHRE, Vector4i.ZERO, 16, 8, 0)])
+	_button_colours(t, "SegButton", BONE_DIM, BONE, GLOW, Color(BONE, 0.32))
 
-	# list rows (world list): dark slots that light up, ochre border when selected
+	# list rows (world list)
 	t.set_type_variation("RowButton", "Button")
-	var row_n := flat_box(Color("45423b"), Color("2c2a25"), 2, 12, 8)
-	var row_h := flat_box(Color("57544c"), Color("6b675d"), 2, 12, 8)
-	var row_p := flat_box(Color("5a4a2c"), OCHRE, 3, 12, 8)
-	t.set_stylebox("normal", "RowButton", row_n)
-	t.set_stylebox("hover", "RowButton", row_h)
+	var row_p := plate(Color(OCHRE, 0.2), OCHRE, Vector4i(4, 0, 0, 0), 12, 8)
+	t.set_stylebox("normal", "RowButton", plate(Color(BONE, 0.05), OCHRE, Vector4i.ZERO, 12, 8))
+	t.set_stylebox("hover", "RowButton", plate(Color(BONE, 0.12), OCHRE, Vector4i.ZERO, 12, 8))
 	t.set_stylebox("pressed", "RowButton", row_p)
 	t.set_stylebox("hover_pressed", "RowButton", row_p)
 	t.set_stylebox("focus", "RowButton", StyleBoxEmpty.new())
@@ -309,36 +278,31 @@ static func _make() -> Theme:
 		t.set_font_size("font_size", v, SIZE_BUTTON)
 
 	# panels
-	var granite := bevel_box(GRANITE, GRANITE_HI, GRANITE_LO, INK, 3, 3, 26, 22, 8)
-	t.set_stylebox("panel", "Panel", granite)
-	t.set_stylebox("panel", "PanelContainer", granite)
+	t.set_stylebox("panel", "Panel", sheet())
+	t.set_stylebox("panel", "PanelContainer", sheet())
 	t.set_type_variation("ModalPanel", "PanelContainer")
-	t.set_stylebox("panel", "ModalPanel", bevel_box(GRANITE, GRANITE_HI, GRANITE_LO, INK, 3, 3, 26, 22, 10))
+	t.set_stylebox("panel", "ModalPanel", sheet(28, 24))
 	t.set_type_variation("InsetPanel", "PanelContainer")
-	t.set_stylebox("panel", "InsetPanel", bevel_box(SLOT, Color("22201c"), SLOT_HI, INK, 0, 3, 6, 6))
+	t.set_stylebox("panel", "InsetPanel", plate(WELL, Color(0, 0, 0, 0), Vector4i.ZERO, 8, 8))
 	t.set_type_variation("HudPanel", "PanelContainer")
-	t.set_stylebox("panel", "HudPanel", flat_box(Color(0.11, 0.1, 0.086, 0.72), INK, 2, 3, 3))
+	t.set_stylebox("panel", "HudPanel", plate(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Vector4i.ZERO, 3, 3))
 	t.set_type_variation("DebugPanel", "PanelContainer")
-	t.set_stylebox("panel", "DebugPanel", flat_box(Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), 0, 10, 7))
+	t.set_stylebox("panel", "DebugPanel", plate(Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), Vector4i.ZERO, 10, 7))
 	t.set_type_variation("ToastPanel", "PanelContainer")
-	var toast := flat_box(Color(0.11, 0.1, 0.086, 0.86), OCHRE, 0, 12, 6)
-	toast.border_width_left = 4
-	t.set_stylebox("panel", "ToastPanel", toast)
+	t.set_stylebox("panel", "ToastPanel", plate(Color(0.055, 0.048, 0.04, 0.84), OCHRE, Vector4i(4, 0, 0, 0), 12, 6, 3))
 	t.set_type_variation("SettingRow", "PanelContainer")
-	var srow := flat_box(Color(0, 0, 0, 0), Color("4c4942"), 0, 10, 5)
-	srow.border_width_bottom = 1
-	t.set_stylebox("panel", "SettingRow", srow)
+	t.set_stylebox("panel", "SettingRow", plate(Color(0, 0, 0, 0), Color(BONE, 0.08), Vector4i(0, 0, 0, 1), 10, 5, 0))
 
 	# labels
-	t.set_color("font_color", "Label", INK)
+	t.set_color("font_color", "Label", BONE)
 	t.set_font("font", "Label", body)
 	t.set_font_size("font_size", "Label", SIZE_BODY)
 	t.set_constant("line_spacing", "Label", 2)
 	_label_var(t, "TitleLabel", bold, SIZE_TITLE, BONE, 2, Vector2i(0, 4))
-	_label_var(t, "HeadingLabel", caps, SIZE_HEADING, INK)
-	_label_var(t, "FieldLabel", caps, 13, INK)
+	_label_var(t, "HeadingLabel", bold, SIZE_HEADING, BONE)
+	_label_var(t, "FieldLabel", caps, 13, BONE_DIM)
 	_label_var(t, "SectionLabel", caps, 14, OCHRE)
-	_label_var(t, "HintLabel", body, 14, Color("2d2a24"))
+	_label_var(t, "HintLabel", body, 14, BONE_DIM)
 	_label_var(t, "BoneLabel", bold, 17, BONE, 0, Vector2i(0, 2))
 	_label_var(t, "BoneHint", body, 13, Color(BONE, 0.85), 0, Vector2i(0, 1))
 	_label_var(t, "SettingLabel", body, 16, BONE)
@@ -351,39 +315,33 @@ static func _make() -> Theme:
 	_label_var(t, "HudSmall", mono, 14, BONE, 0, Vector2i(1, 1))
 	t.set_color("font_outline_color", "HudSmall", Color(0, 0, 0, 0.85))
 	t.set_constant("outline_size", "HudSmall", 4)
-	_label_var(t, "SlotCount", bold, 16, Color.WHITE, 0, Vector2i(2, 2))
-	t.set_color("font_shadow_color", "SlotCount", Color("2a2620"))
-	t.set_color("font_outline_color", "SlotCount", Color(0.1, 0.09, 0.07, 0.8))
-	t.set_constant("outline_size", "SlotCount", 3)
+	_label_var(t, "SlotCount", bold, 15, BONE, 0, Vector2i(0, 1))
+	t.set_color("font_shadow_color", "SlotCount", Color(0, 0, 0, 0.7))
+	t.set_color("font_outline_color", "SlotCount", Color(0.06, 0.05, 0.04, 0.85))
+	t.set_constant("outline_size", "SlotCount", 4)
 
-	# text fields
-	var field := bevel_box(SLOT, GRANITE_LO, SLOT_HI, INK, 0, 3, 10, 8)
-	var field_focus := bevel_box(SLOT, OCHRE_LO, OCHRE, INK, 0, 3, 10, 8)
+	# text fields: a line to write on
+	var field := plate(WELL, Color(BONE, 0.28), under, 12, 8, 3)
 	t.set_stylebox("normal", "LineEdit", field)
-	t.set_stylebox("focus", "LineEdit", field_focus)
+	t.set_stylebox("focus", "LineEdit", plate(Color(0, 0, 0, 0.36), OCHRE, under, 12, 8, 3))
 	t.set_stylebox("read_only", "LineEdit", field)
-	t.set_font("font", "LineEdit", mono)
-	t.set_font_size("font_size", "LineEdit", 16)
+	t.set_font("font", "LineEdit", body)
+	t.set_font_size("font_size", "LineEdit", 17)
 	t.set_color("font_color", "LineEdit", BONE)
-	t.set_color("font_placeholder_color", "LineEdit", Color("9b968a"))
+	t.set_color("font_placeholder_color", "LineEdit", Color(BONE, 0.42))
 	t.set_color("caret_color", "LineEdit", OCHRE)
 	t.set_color("selection_color", "LineEdit", Color(OCHRE, 0.4))
 	t.set_color("font_selected_color", "LineEdit", Color.WHITE)
 	t.set_constant("caret_width", "LineEdit", 2)
 
 	# sliders
-	var track := flat_box(INK, SLOT_HI, 2, 0, 5)
-	var filled := flat_box(OCHRE_LO, INK, 2, 0, 5)
-	filled.border_color = Color("6b4a14")
-	var filled_hi := flat_box(OCHRE, INK, 2, 0, 5)
-	filled_hi.border_color = OCHRE_LO
-	t.set_stylebox("slider", "HSlider", track)
-	t.set_stylebox("grabber_area", "HSlider", filled)
-	t.set_stylebox("grabber_area_highlight", "HSlider", filled_hi)
-	t.set_icon("grabber", "HSlider", grabber_icon(GRANITE_HI))
-	t.set_icon("grabber_highlight", "HSlider", grabber_icon(OCHRE))
-	t.set_icon("grabber_disabled", "HSlider", grabber_icon(GRANITE_LO))
-	t.set_icon("tick", "HSlider", _tex(_blank(1, 1)))
+	t.set_stylebox("slider", "HSlider", plate(Color(BONE, 0.17), Color(0, 0, 0, 0), Vector4i.ZERO, 0, 2, 2))
+	t.set_stylebox("grabber_area", "HSlider", plate(Color("c08a2c"), Color(0, 0, 0, 0), Vector4i.ZERO, 0, 2, 2))
+	t.set_stylebox("grabber_area_highlight", "HSlider", plate(OCHRE, Color(0, 0, 0, 0), Vector4i.ZERO, 0, 2, 2))
+	t.set_icon("grabber", "HSlider", grabber_icon(BONE))
+	t.set_icon("grabber_highlight", "HSlider", grabber_icon(GLOW))
+	t.set_icon("grabber_disabled", "HSlider", grabber_icon(Color("6b675d")))
+	t.set_icon("tick", "HSlider", _blank(1, 1))
 	t.set_constant("center_grabber", "HSlider", 0)
 	t.set_constant("grabber_offset", "HSlider", 0)
 
@@ -395,107 +353,86 @@ static func _make() -> Theme:
 		t.set_stylebox("focus", type, _focus_box())
 		t.set_font("font", type, body)
 		t.set_font_size("font_size", type, SIZE_BODY)
-		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			t.set_color(c, type, BONE)
+		_button_colours(t, type, BONE, GLOW, BONE, Color(BONE, 0.32))
 		t.set_constant("h_separation", type, 10)
-	t.set_icon("checked", "CheckButton", switch_icon(true, false))
-	t.set_icon("unchecked", "CheckButton", switch_icon(false, false))
-	t.set_icon("checked_disabled", "CheckButton", switch_icon(true, true))
-	t.set_icon("unchecked_disabled", "CheckButton", switch_icon(false, true))
-	t.set_icon("checked_mirrored", "CheckButton", switch_icon(true, false))
-	t.set_icon("unchecked_mirrored", "CheckButton", switch_icon(false, false))
-	t.set_icon("checked", "CheckBox", check_icon(true, false))
-	t.set_icon("unchecked", "CheckBox", check_icon(false, false))
-	t.set_icon("checked_disabled", "CheckBox", check_icon(true, true))
-	t.set_icon("unchecked_disabled", "CheckBox", check_icon(false, true))
-	t.set_icon("radio_checked", "CheckBox", check_icon(true, false))
-	t.set_icon("radio_unchecked", "CheckBox", check_icon(false, false))
+	for on in [true, false]:
+		var is_on := "checked" if on else "unchecked"
+		for mirrored in ["", "_mirrored"]:
+			t.set_icon(is_on + mirrored, "CheckButton", switch_icon(on, false))
+			t.set_icon(is_on + "_disabled" + mirrored, "CheckButton", switch_icon(on, true))
+		t.set_icon(is_on, "CheckBox", check_icon(on, false))
+		t.set_icon(is_on + "_disabled", "CheckBox", check_icon(on, true))
+		t.set_icon("radio_" + is_on, "CheckBox", check_icon(on, false))
 
 	# option buttons + their popup list
-	t.set_icon("arrow", "OptionButton", arrow_icon(INK))
-	t.set_constant("arrow_margin", "OptionButton", 12)
-	t.set_constant("modulate_arrow", "OptionButton", 0)
+	t.set_icon("arrow", "OptionButton", arrow_icon(BONE))
+	t.set_constant("arrow_margin", "OptionButton", 14)
+	t.set_constant("modulate_arrow", "OptionButton", 1)
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var sb: StyleBoxTexture = (t.get_stylebox(s, "OptionButton") as StyleBoxTexture).duplicate()
+		var sb: StyleBox = t.get_stylebox(s, "OptionButton").duplicate()
 		sb.content_margin_right = 40
 		sb.content_margin_left = 14
 		t.set_stylebox(s, "OptionButton", sb)
-	var pop := flat_box(GRANITE, INK, 3, 4, 4)
-	t.set_stylebox("panel", "PopupMenu", pop)
-	t.set_stylebox("hover", "PopupMenu", flat_box(OCHRE, OCHRE_LO, 0, 8, 4))
-	t.set_stylebox("separator", "PopupMenu", flat_box(GRANITE_LO, Color(0, 0, 0, 0), 0, 0, 1))
+	t.set_stylebox("panel", "PopupMenu", flat_box(Color("1b1814"), Color(0.34, 0.31, 0.26), 1, 5, 5))
+	t.set_stylebox("hover", "PopupMenu", plate(Color(OCHRE, 0.24), OCHRE, bar, 8, 4, 0))
+	t.set_stylebox("separator", "PopupMenu", flat_box(Color(BONE, 0.14), Color(0, 0, 0, 0), 0, 0, 1))
 	t.set_font("font", "PopupMenu", bold)
 	t.set_font_size("font_size", "PopupMenu", 16)
-	t.set_color("font_color", "PopupMenu", INK)
-	t.set_color("font_hover_color", "PopupMenu", INK)
-	t.set_color("font_disabled_color", "PopupMenu", Color(INK, 0.4))
+	t.set_color("font_color", "PopupMenu", BONE)
+	t.set_color("font_hover_color", "PopupMenu", GLOW)
+	t.set_color("font_disabled_color", "PopupMenu", Color(BONE, 0.32))
 	t.set_constant("v_separation", "PopupMenu", 10)
 	t.set_constant("item_start_padding", "PopupMenu", 10)
 	t.set_constant("item_end_padding", "PopupMenu", 10)
-	var radio_off := _tex(_blank(12, 12))
-	var radio_on_img := _blank(12, 12)
-	radio_on_img.fill_rect(Rect2i(2, 2, 8, 8), INK)
-	radio_on_img.fill_rect(Rect2i(4, 4, 4, 4), OCHRE)
-	t.set_icon("radio_checked", "PopupMenu", _tex(radio_on_img))
-	t.set_icon("radio_unchecked", "PopupMenu", radio_off)
-	t.set_icon("checked", "PopupMenu", _tex(radio_on_img))
-	t.set_icon("unchecked", "PopupMenu", radio_off)
+	var chosen := dot_icon(OCHRE)
+	var other := _blank(12, 12)
+	t.set_icon("radio_checked", "PopupMenu", chosen)
+	t.set_icon("radio_unchecked", "PopupMenu", other)
+	t.set_icon("checked", "PopupMenu", chosen)
+	t.set_icon("unchecked", "PopupMenu", other)
 
-	# tabs: raised granite for the open tab, dark stone for the others
-	var tab_sel := bevel_box(GRANITE, GRANITE_HI, GRANITE_LO, INK, 2, 3, 20, 8)
-	var tab_un := bevel_box(Color("6a665d"), Color("8a867c"), Color("3f3c36"), INK, 2, 3, 20, 7)
-	var tab_hov := bevel_box(Color("7a766c"), Color("9a968a"), Color("3f3c36"), INK, 2, 3, 20, 7)
-	t.set_stylebox("tab_selected", "TabBar", tab_sel)
+	# tabs: words, with an ochre line under the open one
+	var tab_un := plate(Color(0, 0, 0, 0), Color(BONE, 0.16), under, 18, 7, 0)
+	t.set_stylebox("tab_selected", "TabBar", plate(Color(OCHRE, 0.12), OCHRE, Vector4i(0, 0, 0, 3), 18, 7, 0))
 	t.set_stylebox("tab_unselected", "TabBar", tab_un)
-	t.set_stylebox("tab_hovered", "TabBar", tab_hov)
+	t.set_stylebox("tab_hovered", "TabBar", plate(Color(BONE, 0.08), Color(BONE, 0.4), under, 18, 7, 0))
 	t.set_stylebox("tab_disabled", "TabBar", tab_un)
 	t.set_stylebox("tab_focus", "TabBar", _focus_box())
-	t.set_font("font", "TabBar", caps)
-	t.set_font_size("font_size", "TabBar", 15)
-	t.set_color("font_selected_color", "TabBar", INK)
-	t.set_color("font_unselected_color", "TabBar", Color("e6dfcc"))
+	t.set_font("font", "TabBar", bold)
+	t.set_font_size("font_size", "TabBar", 17)
+	t.set_color("font_selected_color", "TabBar", GLOW)
+	t.set_color("font_unselected_color", "TabBar", BONE_DIM)
 	t.set_color("font_hovered_color", "TabBar", BONE)
-	t.set_color("font_disabled_color", "TabBar", Color(BONE, 0.4))
+	t.set_color("font_disabled_color", "TabBar", Color(BONE, 0.32))
 	t.set_constant("h_separation", "TabBar", 6)
 	t.set_constant("outline_size", "TabBar", 0)
 
-	# scrollbars
+	# scrollbars: a thin line
 	for type in ["VScrollBar", "HScrollBar"]:
 		var vertical: bool = type == "VScrollBar"
-		var sc := flat_box(Color(0, 0, 0, 0.28), Color(0, 0, 0, 0), 0, 0, 0)
-		if vertical:
-			sc.content_margin_left = 6
-			sc.content_margin_right = 6
-		else:
-			sc.content_margin_top = 6
-			sc.content_margin_bottom = 6
+		var sc := plate(Color(BONE, 0.05), Color(0, 0, 0, 0), Vector4i.ZERO, 4 if vertical else 0, 0 if vertical else 4, 4)
 		t.set_stylebox("scroll", type, sc)
 		t.set_stylebox("scroll_focus", type, sc)
-		t.set_stylebox("grabber", type, bevel_box(GRANITE, GRANITE_HI, GRANITE_LO, INK, 1, 2, 4, 4))
-		t.set_stylebox("grabber_highlight", type, bevel_box(GRANITE_HI, BONE, GRANITE_LO, INK, 1, 2, 4, 4))
-		t.set_stylebox("grabber_pressed", type, bevel_box(OCHRE, Color("f6cf80"), OCHRE_LO, INK, 1, 2, 4, 4))
+		t.set_stylebox("grabber", type, plate(Color(BONE, 0.3), Color(0, 0, 0, 0), Vector4i.ZERO, 4, 4, 4))
+		t.set_stylebox("grabber_highlight", type, plate(Color(BONE, 0.55), Color(0, 0, 0, 0), Vector4i.ZERO, 4, 4, 4))
+		t.set_stylebox("grabber_pressed", type, plate(OCHRE, Color(0, 0, 0, 0), Vector4i.ZERO, 4, 4, 4))
 		for ic in ["increment", "increment_highlight", "increment_pressed", "decrement", "decrement_highlight", "decrement_pressed"]:
-			t.set_icon(ic, type, _tex(_blank(1, 1)))
+			t.set_icon(ic, type, _blank(1, 1))
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
 
 	# progress bar
-	t.set_stylebox("background", "ProgressBar", bevel_box(SLOT, Color("22201c"), SLOT_HI, INK, 2, 2, 0, 0))
-	var fill := bevel_box(MOSS, MOSS.lightened(0.3), MOSS.darkened(0.4), Color(0, 0, 0, 0), 0, 2, 0, 0)
-	fill.expand_margin_left = -2
-	fill.expand_margin_right = -2
-	fill.expand_margin_top = -2
-	fill.expand_margin_bottom = -2
-	t.set_stylebox("fill", "ProgressBar", fill)
+	t.set_stylebox("background", "ProgressBar", plate(Color(BONE, 0.14), Color(0, 0, 0, 0), Vector4i.ZERO, 0, 0, 3))
+	t.set_stylebox("fill", "ProgressBar", plate(OCHRE, Color(0, 0, 0, 0), Vector4i.ZERO, 0, 0, 3))
 	t.set_font("font", "ProgressBar", bold)
 	t.set_color("font_color", "ProgressBar", BONE)
 
 	# separators, tooltips, containers
 	var line := StyleBoxLine.new()
-	line.color = GRANITE_LO
-	line.thickness = 2
+	line.color = Color(BONE, 0.14)
+	line.thickness = 1
 	t.set_stylebox("separator", "HSeparator", line)
 	t.set_constant("separation", "HSeparator", 12)
-	t.set_stylebox("panel", "TooltipPanel", flat_box(Color(0.11, 0.07, 0.16, 0.94), Color("4a2f78"), 2, 9, 5))
+	t.set_stylebox("panel", "TooltipPanel", note_box())
 	t.set_color("font_color", "TooltipLabel", BONE)
 	t.set_font("font", "TooltipLabel", bold)
 	t.set_font_size("font_size", "TooltipLabel", 14)

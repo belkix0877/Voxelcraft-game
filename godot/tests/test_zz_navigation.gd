@@ -103,6 +103,8 @@ func _play(info: Dictionary) -> String:
 	main.survival.die("Test")
 	await _frames(2)
 	if not nav.waypoints.death_in("over"): return "no death point after dying"
+	# you respawn right beside where you fell here, and being back clears it: move it away, so only saving is tested below
+	nav.waypoints.set_death(nav.waypoints.death.pos + Vector3i(40, 0, 40), "over")
 	main.survival.respawn()
 	await _frames(5)
 	# saving

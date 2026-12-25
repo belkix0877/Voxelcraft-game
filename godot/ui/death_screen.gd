@@ -1,23 +1,24 @@
 extends Control
-## "You died!" over a red-tinted world: the cause, where the items were dropped (or that they were kept),
-## and Respawn / Title screen. It fades in, and the buttons wake up after a second so a click meant for
-## the fight doesn't skip it. UIRoot shows it on "player_died" (the state is already DEAD).
+## The end of a life: the world behind loses its colour and its focus (UIRoot's soft view), and at the left, in the title's
+## type, what got you, where your things are, what would have helped, and where getting up again takes you. The rows come
+## last and wake up after a second, so a click meant for the fight presses nothing. UIRoot shows it on "player_died" (the
+## state is already DEAD).
 
 signal respawn_pressed
 signal title_pressed
 
 const W := preload("res://ui/widgets.gd")
+const MenuRow := preload("res://ui/menu_row.gd")
 const ARM_DELAY := 1.0
+const TEXT_W := 620.0           # long lines break to stay inside a small window
 
-var tint: ColorRect
-var vignette: TextureRect
 var content: VBoxContainer
-var title: Label
+var life_label: Label           # the world and its day
 var cause_label: Label
 var where_label: Label
 var tip_label: Label
-var respawn_button: Button
-var title_button: Button
+var respawn_button: MenuRow
+var title_button: MenuRow
 var _tween: Tween
 
 func _init() -> void:
@@ -27,82 +28,76 @@ func _init() -> void:
 	visible = false
 
 func _ready() -> void:
-	tint = ColorRect.new()
-	tint.color = Color(0.36, 0.03, 0.02, 0.45)
-	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tint)
-	vignette = TextureRect.new()
-	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	vignette.texture = _vignette()
-	add_child(vignette)
-
-	content = W.vbox(8)
+	content = W.vbox(6)
+	content.name = "Column"
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.custom_minimum_size.x = 420
-	W.center_in(self, content)
-	title = W.label("You died!", "TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	title.name = "DeathTitle"
-	title.add_theme_font_size_override("font_size", 64)
-	title.add_theme_color_override("font_color", Color("ffd9cf"))
-	title.add_theme_color_override("font_shadow_color", Color(0.25, 0.02, 0.0, 0.85))
-	title.add_theme_constant_override("shadow_offset_y", 5)
-	content.add_child(title)
-	cause_label = W.label("", "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	cause_label.name = "Cause"
-	cause_label.add_theme_font_size_override("font_size", 20)
-	content.add_child(cause_label)
-	where_label = W.label("", "BoneHint", HORIZONTAL_ALIGNMENT_CENTER)
-	where_label.name = "Where"
-	where_label.add_theme_font_size_override("font_size", 16)
-	_wrap(where_label)
-	content.add_child(where_label)
-	tip_label = W.label("", "BoneLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	tip_label.name = "Tip"
-	tip_label.add_theme_font_size_override("font_size", 16)
+	content.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	content.offset_left = 56
+	content.offset_right = 56 + TEXT_W
+	content.offset_bottom = -36
+	add_child(content)
+	resized.connect(_fit)
+	life_label = _line("Life", "BoneHint", 16)
+	cause_label = _line("Cause", "TitleLabel", 40)
+	content.add_child(W.spacer(2))
+	where_label = _line("Where", "BoneLabel", 18)
+	tip_label = _line("Tip", "BoneLabel", 16)
 	tip_label.add_theme_color_override("font_color", Color("f2cf6b"))
 	tip_label.visible = false
-	_wrap(tip_label)
-	content.add_child(tip_label)
-	content.add_child(W.spacer(22))
-	var buttons := W.vbox(10)
-	buttons.custom_minimum_size.x = 340
-	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	content.add_child(buttons)
-	respawn_button = W.button("Respawn", "PrimaryButton", func() -> void: respawn_pressed.emit(), 52)
-	respawn_button.name = "Respawn"
-	buttons.add_child(respawn_button)
-	title_button = W.button("Title screen", "", func() -> void: title_pressed.emit())
-	title_button.name = "TitleScreen"
-	buttons.add_child(title_button)
+	content.add_child(W.spacer(16))
+	respawn_button = MenuRow.new("Get back up", true)
+	respawn_button.name = "GetUp"
+	respawn_button.least = 420.0      # (room for where you wake up)
+	respawn_button.pressed.connect(func() -> void: respawn_pressed.emit())
+	content.add_child(respawn_button)
+	content.add_child(W.spacer(6))
+	title_button = MenuRow.new("Save and leave")
+	title_button.name = "SaveLeave"
+	title_button.pressed.connect(func() -> void: title_pressed.emit())
+	content.add_child(title_button)
+	_fit()
 
-## long lines break to stay inside a small window
-const TEXT_W := 700.0
-static func _wrap(l: Label) -> void:
+## narrower lines in a narrow window
+func _fit() -> void:
+	var w := clampf(size.x - 80.0, 240.0, TEXT_W)
+	content.offset_right = 56 + w
+	for l: Label in [life_label, cause_label, where_label, tip_label]:
+		l.custom_minimum_size.x = w
+	respawn_button.most = w
+
+func _line(what: String, look: String, font_size: int) -> Label:
+	var l := W.label("", look)
+	l.name = what
+	l.add_theme_font_size_override("font_size", font_size)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = TEXT_W
+	content.add_child(l)
+	return l
 
 ## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
-## rose there and carries your things (EchoManager), so nothing was dropped
-func set_info(cause: String, at, kept: bool, echo := false) -> void:
-	var c := cause.strip_edges()
+## rose there and carries your things (EchoManager), so nothing was dropped; lost: they fell into the sky with you; empty: you had
+## nothing on you; wake: where getting up takes you
+func set_info(cause: String, at, kept: bool, echo := false, wake := "", lost := false, empty := false) -> void:
+	var c := cause.strip_edges().trim_suffix(".")
 	if c == "":
-		c = "You ran out of health"
-	elif c.begins_with("was "):
-		c = "You were " + c.substr(4)   # "was slain by a zombie" → "You were slain by a zombie"
+		c = "That was too much"
 	cause_label.text = c[0].to_upper() + c.substr(1)
+	var p := _pos_text(at)
 	if kept:
-		where_label.text = "You kept your items"
+		where_label.text = "You still have all your things."
 	elif echo:
-		var pe := _pos_text(at)
-		where_label.text = ("Your echo rose at %s, carrying your things. Beat it to get them back" % pe) if pe != "" \
-			else "Your echo rose where you fell, carrying your things. Beat it to get them back"
+		where_label.text = "Your echo rose %s, carrying your things. Beat it to get them back." % ("at " + p if p != "" else "where you fell")
+	elif empty:
+		where_label.text = "You had nothing on you." + (" Your echo still has your things." if EchoManager.has_echo() else "")
+	elif lost:
+		where_label.text = "The sky kept your things. There's nothing left to go back for."
 	else:
-		var p := _pos_text(at)
-		where_label.text = "Your items were dropped at %s" % p if p != "" else "Your items were dropped where you died"
+		where_label.text = "Your things lie %s. Your map marks the spot." % ("at " + p if p != "" else "where you fell")
+	respawn_button.sub = wake
+
+func set_life(text: String) -> void:
+	life_label.text = text
+	life_label.visible = text != ""
 
 ## what would have helped, after losing to a boss (its name is in the cause)
 const TIPS := {
@@ -110,12 +105,18 @@ const TIPS := {
 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
 	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
 	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
+	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it, and keep to the middle of the island.",
 }
-func set_tip(cause: String) -> void:
+## and after a death by night before there's a bedroll: how to be done with the night
+const NIGHT_TIP := "The night is theirs. Walls and a door keep them out until morning, and in a bedroll (3 wool, 3 planks) you sleep right through it."
+const NIGHT_KILLERS := ["arrow", "zombie", "skeleton", "spider", "slime", "stalker"]
+func set_tip(cause: String, first_nights := false) -> void:
 	tip_label.text = ""
 	for boss in TIPS:
 		if cause.containsn(boss):
 			tip_label.text = TIPS[boss]
+	if tip_label.text == "" and first_nights and NIGHT_KILLERS.any(func(k: String) -> bool: return cause.containsn(k)):
+		tip_label.text = NIGHT_TIP
 	tip_label.visible = tip_label.text != ""
 
 static func _pos_text(at) -> String:
@@ -127,17 +128,20 @@ static func _pos_text(at) -> String:
 		return "%d, %d, %d" % [floori(float(at.x)), floori(float(at.get("y", 0))), floori(float(at.get("z", 0)))]
 	return ""
 
-## fade in with the buttons asleep for a moment
+## the words come one after another, then the rows
 func begin() -> void:
 	set_buttons_enabled(false)
 	if _tween:
 		_tween.kill()
-	modulate.a = 0.0
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	var arm := create_tween()
-	arm.tween_interval(ARM_DELAY)
-	arm.tween_callback(func() -> void: set_buttons_enabled(true))
+	_tween = create_tween().set_parallel()
+	var t := 0.25
+	for l: Label in [life_label, cause_label, where_label, tip_label]:
+		l.modulate.a = 0.0
+		_tween.tween_property(l, "modulate:a", 1.0, 0.45).set_delay(t).set_trans(Tween.TRANS_SINE)
+		t += 0.18
+	respawn_button.enter(ARM_DELAY - 0.15)
+	title_button.enter(ARM_DELAY - 0.08)
+	_tween.tween_callback(func() -> void: set_buttons_enabled(true)).set_delay(ARM_DELAY)
 
 func set_buttons_enabled(on: bool) -> void:
 	respawn_button.disabled = not on
@@ -147,16 +151,3 @@ func set_buttons_enabled(on: bool) -> void:
 
 func buttons_enabled() -> bool:
 	return not respawn_button.disabled
-
-static func _vignette() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	g.colors = PackedColorArray([Color(0.2, 0.0, 0.0, 0.0), Color(0.25, 0.01, 0.0, 0.25), Color(0.12, 0.0, 0.0, 0.8)])
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(0.5, 1.15)
-	t.width = 256
-	t.height = 256
-	return t

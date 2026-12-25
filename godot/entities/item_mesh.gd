@@ -40,7 +40,7 @@ static func _key(id: int) -> String:
 
 static func _atlas() -> Image:
 	if _atlas_img == null:
-		var tex: Texture2D = load("res://assets/textures/atlas.png")
+		var tex: Texture2D = load(Blocks.ATLAS)
 		_atlas_img = tex.get_image()
 		if _atlas_img.is_compressed():
 			_atlas_img.decompress()
@@ -49,14 +49,15 @@ static func _atlas() -> Image:
 ## an atlas tile as a pixel-deep slab
 static func extruded(tile: int, glows := "") -> Mesh:
 	var img := _atlas()
-	var px0 := (tile % 16) * 64 + 16
-	var py0 := (tile / 16) * 64 + 16
-	var n := 32
+	var n := 32                                  # items are drawn 32 pixels wide; the atlas has each one twice as large
+	var k := Blocks.ATLAS_TILE / n
+	var px0 := ((tile % 16) * Blocks.ATLAS_CELL + Blocks.ATLAS_GUTTER) / k
+	var py0 := ((tile / 16) * Blocks.ATLAS_CELL + Blocks.ATLAS_GUTTER) / k
 	var solid := PackedByteArray()
 	solid.resize(n * n)
 	for y in n:
 		for x in n:
-			solid[y * n + x] = 1 if img.get_pixel(px0 + x, py0 + y).a > 0.5 else 0
+			solid[y * n + x] = 1 if img.get_pixel((px0 + x) * k, (py0 + y) * k).a > 0.5 else 0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var s := 1.0 / n
@@ -69,7 +70,7 @@ static func extruded(tile: int, glows := "") -> Mesh:
 				continue
 			# texture: the middle of this pixel (so neighbours never bleed in)
 			var uv := Vector2((px0 + x + 0.5) / a, (py0 + y + 0.5) / a)
-			var px := img.get_pixel(px0 + x, py0 + y)
+			var px := img.get_pixel((px0 + x) * k, (py0 + y) * k)
 			var a_ := 0.0 if glows != "" and maxf(px.r, px.g) > 0.72 and px.s > 0.12 and (glows == "TORCH" or px.g > px.r) else 1.0
 			var x0 := x * s - 0.5
 			var x1 := x0 + s

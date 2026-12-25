@@ -45,7 +45,7 @@ function cropTile(meta) { return TILE[meta >= 7 ? 'wheat3' : meta >= 4 ? 'wheat2
 const SECTIONS = CH / 16, BUCKETS = 7 * SECTIONS;
 const DIR_ORDER = [0, 4, 2, 6, 5, 1, 3]; // +X, +Z, +Y, any, -Z, -X, -Y
 function newLayer() { const idxB = []; for (let i = 0; i < BUCKETS; i++) idxB.push([]); return { pos: [], uv: [], col: [], lit: [], idxB }; }
-// compact vertex format (Minecraft-style): 16-bit positions and UVs, 8-bit colour and light
+// compact vertex format: 16-bit positions and UVs, 8-bit colour and light
 // position p (blocks, -32..224) is stored as (p + 32) * 256, exact for whole and 1/256 blocks
 const POS_BIAS = 32, POS_SCALE = 256;
 function packLayer(L) {

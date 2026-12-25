@@ -14,6 +14,7 @@ extends Node
 ##   visit {dim}            "dimension_changed" {dim}: "ember" or "sky"
 ##   trick {points}         "trick_landed" {points}: points in total
 ##   trade {count}          "villager_trade" {count} (ui/trade_panel.gd)
+##   town {what}, plan {what}  a village: "home", "moved", "village"; a blueprint: "drawn", "set", "built"
 ##   waypoint {count}       how many waypoints you have ("waypoints_changed")
 ## It also keeps the Barrow rumours villagers tell you ("barrow_rumour" {text, x, z, rx, rz}, world gen 2).
 ## An "item", "block" or "mob" may be a list: any of them counts. Locked quests still count, so a quest you
@@ -23,8 +24,8 @@ extends Node
 ## change so the open book redraws, and "open_journal" {journal} when the key is pressed.
 
 const FILE := "journal.json"
-const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached"]
+const EVENTS := ["journal_asked", "inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town", "plan"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -36,6 +37,9 @@ var progress := {}            # quest id -> Array of counts, one per task
 var done := {}                # quest id -> true
 var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
+var towns: Towns = null       # the villages you know (world/towns.gd)
+var care: Care = null         # how the land is (world/care.gd)
+var signs := {}               # what you've seen the sky foretell: a key of SIGNS -> true
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
                              # (and "hollow…": the Drowned Hollow you heard of when the Thornback fell)
                               # (world gen 2); hx, hz, hr: the map's search circle (it holds the Barrow, off-centre)
@@ -60,6 +64,10 @@ func _exit_tree() -> void:
 	for ev in _fns:
 		Events.off(ev, _fns[ev])
 	_fns.clear()
+
+## the pause menu's row for it
+func _on_journal_asked(_d: Dictionary) -> void:
+	if inv != null and Game.is_playing(): Events.emit_event("open_journal", {"journal": self})
 
 func _unhandled_input(event: InputEvent) -> void:
 	if inv == null or not Game.is_playing():
@@ -151,7 +159,7 @@ static func ids_of(v) -> Array:
 
 static func task_target(t: Dictionary) -> int:
 	match String(t.get("kind", "")):
-		"visit", "boss", "barrow": return 1
+		"visit", "boss", "barrow", "town", "plan": return 1
 		"trick": return maxi(1, int(t.get("points", 1)))
 	return maxi(1, int(t.get("count", 1)))
 
@@ -209,6 +217,33 @@ func missing_requires(id: String) -> Array:
 		if not done.has(String(r)):
 			out.append(String(r))
 	return out
+
+## the quest to show first: a reward that waits for you, else what to do next. That's First Light until it's done, then
+## whatever the quest you finished last leads to, else what's open in its chapter; "" when nothing is left
+func next_quest() -> String:
+	var open := {}               # active quest -> its chapter
+	var home := {}               # quest -> its chapter
+	var cs := chapters()
+	for i in cs.size():
+		for q in cs[i].get("quests", []):
+			var id := String(q.id)
+			home[id] = i
+			var st := status(id)
+			if st == "done": return id
+			# (nobody comes to fight you on Peaceful: such a quest can't be next)
+			if st == "active" and not (bool(q.get("foes", false)) and Game.difficulty() == "peaceful"):
+				open[id] = i
+	if open.is_empty(): return ""
+	var ids := open.keys()
+	if int(open[ids[0]]) == 0: return ids[0]
+	var last := done.keys()
+	last.reverse()
+	for d in last:
+		for id in ids:
+			if (quest(id).get("requires", []) as Array).has(d): return id
+		for id in ids:
+			if int(open[id]) == int(home.get(d, -1)): return id
+	return ids[0]
 
 func unclaimed() -> int:
 	var n := 0
@@ -386,11 +421,34 @@ func _on_barrow_reached(d: Dictionary) -> void:
 	var where := String(d.get("where", ""))
 	_bump("barrow", func(t): return String(t.get("where", "")) == where, 1)
 
+## a village you know: a home stands ready, somebody moved in, it has grown ("what")
+func _on_town(d: Dictionary) -> void:
+	_bump("town", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
+	Events.emit_event("journal_changed", {})
+
+## a blueprint: drawn up, set out, or it stands ("what")
+## (set out where it stands already, or all laid by hand, it's no work of a builder's)
+func _on_plan(d: Dictionary) -> void:
+	if String(d.get("what", "")) == "built" and int(d.get("laid", 1)) <= 0: return
+	_bump("plan", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
+
 ## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
 func _on_barrow_rumour(d: Dictionary) -> void:
 	if not note_rumour(d):
 		return
 	Events.emit_event("toast", {"text": "%s · noted in your Journal" % String(d.get("text", "")), "icon": item_id("TORCH")})
+	Events.emit_event("journal_changed", {})
+
+## what the sky foretells, once you've seen it (weather.gd)
+const SIGNS := {
+	"red_dusk": "A red sky at dusk: a great storm comes before the next one.",
+	"moon_ring": "A ring round the moon: snow before the night is out.",
+}
+func _on_sky_sign(d: Dictionary) -> void:
+	var s := String(d.get("sign", ""))
+	if not SIGNS.has(s) or signs.has(s): return
+	signs[s] = true
+	Events.emit_event("toast", {"text": "%s · noted in your Journal" % SIGNS[s]})
 	Events.emit_event("journal_changed", {})
 
 ## true if this Barrow's rumour is new (and keeps it)
@@ -404,10 +462,11 @@ func note_rumour(d: Dictionary) -> bool:
 
 # ── rewards ──
 ## gives a finished quest's rewards (what doesn't fit drops at your feet); false if it can't be claimed
-func claim(id: String) -> bool:
+func claim(id: String, tell := true) -> bool:
 	if status(id) != "done" or inv == null:
 		return false
 	claimed[id] = true
+	if tell: _spilled = false
 	var at := player.position + Vector3(0, 1, 0) if player != null and is_instance_valid(player) else Vector3.ZERO
 	for r in quest(id).get("rewards", []):
 		var rid := item_id(String(r.get("item", "")))
@@ -417,23 +476,32 @@ func claim(id: String) -> bool:
 		var left := inv.add(rid, n)
 		if left > 0:
 			Events.emit_event("spawn_drop", {"id": rid, "count": left, "pos": at})
+			_spilled = true
+	if tell: _tell_spilled()
 	inv.changed()
 	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
 	Events.emit_event("journal_changed", {})
 	return true
 
+var _spilled := false          # some of what was just claimed didn't fit
+
+func _tell_spilled() -> void:
+	if _spilled: Events.emit_event("toast", {"text": "Your pack is full. What didn't fit is at your feet.", "kind": "warn"})
+
 ## claims every finished quest; returns how many
 func claim_all() -> int:
 	var n := 0
+	_spilled = false
 	for q in all_quests():
-		if status(String(q.id)) == "done" and claim(String(q.id)):
+		if status(String(q.id)) == "done" and claim(String(q.id), false):
 			n += 1
+	_tell_spilled()
 	return n
 
 # ── saving ──
 func to_dict() -> Dictionary:
 	return {"version": 1, "progress": progress, "done": done.keys(), "claimed": claimed.keys(), "hinted": hinted,
-		"rumours": rumours}
+		"rumours": rumours, "signs": signs.keys()}
 
 func from_dict(d: Dictionary) -> void:
 	progress = {}
@@ -451,6 +519,9 @@ func from_dict(d: Dictionary) -> void:
 		if done.has(String(id)):
 			claimed[String(id)] = true
 	hinted = bool(d.get("hinted", false))
+	signs = {}
+	for s in d.get("signs", []):
+		if SIGNS.has(String(s)): signs[String(s)] = true
 	rumours = {}
 	var rs = d.get("rumours", {})
 	if rs is Dictionary:

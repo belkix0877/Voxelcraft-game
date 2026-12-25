@@ -9,9 +9,12 @@ var tree: SceneTree
 func setup(t: SceneTree) -> void:
 	tree = t
 
+var _lands: Array[WorldGen] = []      # a land's structures live only as long as the land does
+
 func _barrows(seed_value: int) -> Barrows:
 	var g := WorldGen.new(seed_value)
 	g.gen_version = 2
+	_lands.append(g)
 	return g.structures.barrows
 
 func _first(bs: Barrows) -> Dictionary:

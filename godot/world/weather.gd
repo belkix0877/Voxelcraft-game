@@ -1,20 +1,32 @@
 class_name Weather
 extends Node3D
-## Weather and the sky's moving parts, ported from the web version (17_game.js updateWeather):
-##   • rain comes and goes (dry spells of 7–18 minutes, showers of 2.5–6.5), fading in and out over ~8 s;
-##     snow instead of rain in cold biomes; thunder and lightning flashes in heavy rain;
-##   • a blocky cloud layer drifting overhead (Settings: clouds);
+## Weather and the sky's moving parts:
+##   • rain and storms come in stages you can see coming (world/storm.gd): this draws what falls, slanted by the wind,
+##     snow instead of rain in cold biomes, and brings the lightning flashes and the thunder;
+##   • with the classic light, a flat cloud layer drifting overhead (Settings: clouds);
 ##   • the ambience state for the sound system ("audio_ambient": outdoors, cave depth, rain, lava, water…).
-## Rain is drawn only while you're under the open sky (it doesn't fall through roofs).
+## Rain doesn't fall through roofs, and from under one you see it fall outside (world/rain_cover.gd).
 
 var world: VoxelWorld
+var seasons: Seasons             # whether it is cold enough for snow (null: only the cold lands)
 var player: Player
-var rain := 0.0                 # 0..1 now
-var target := 0.0
-var timer := 400.0
+var storm := Storm.new()        # what the weather is doing, and will do
+var rain: float:                # 0..1 now
+	get: return storm.rain
+	set(v): storm.rain = v
+var target: float:
+	get: return storm.target
+	set(v): storm.target = v
+var timer: float:
+	get: return storm.timer
+	set(v): storm.timer = v
+var damp := 0.0                 # 1 while it rains, then drying out over a few minutes: mist rises (world/air.gd)
 var flash := 0.0                # lightning flash 0..1 (main.gd brightens the sky with it)
+var fire: Wildfire
+var lightning: Lightning
 var _thunder_t := 30.0
 var _pending_thunder := -1.0
+var _strike_far := 0.0          # 0 overhead … 1 miles off: the longer after the flash, the further away
 var _rain_fx: CPUParticles3D
 var _snow_fx: CPUParticles3D
 var _clouds: MeshInstance3D
@@ -27,32 +39,136 @@ var _cold_t := 0.0
 func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	world = w
 	player = p
-	rain = float(saved.get("rain", 0.0))
-	target = float(saved.get("target", 0.0))
-	timer = float(saved.get("timer", 300.0 + randf() * 500.0))
-	_rain_fx = _particles(false)
-	_snow_fx = _particles(true)
+	storm = Storm.new(saved)
+	CloudSky.blown = float(saved.get("blown", 0.0))
+	_rain_fx = particles(false)
+	_snow_fx = particles(true)
+	add_child(_rain_fx)
+	add_child(_snow_fx)
+	_drift_fx = particles(false)     # what a gale drives along: flakes or dust
+	_drift_fx.amount = DRIFT_AMOUNT
+	_drift_fx.lifetime = 1.1
+	_drift_fx.spread = 5.0
+	_drift_fx.initial_velocity_min = 13.0
+	_drift_fx.initial_velocity_max = 20.0
+	_drift_fx.emission_box_extents = Vector3(9, 7, 9)
+	var dm := _drift_fx.mesh.surface_get_material(0) as ShaderMaterial
+	dm.set_shader_parameter("half_long", 0.10)
+	dm.set_shader_parameter("thick", 0.034)
+	add_child(_drift_fx)
+	fire = Wildfire.new()
+	add_child(fire)
+	fire.setup(w, p)
+	fire.from_list(WorldSave.unpack(saved.get("burnt", [])))
+	lightning = Lightning.new()
+	add_child(lightning)
+	lightning.setup(w, p, fire)
 	_build_clouds()
 	apply_settings()
+	unseen = Unseen.new()
+	add_child(unseen)
+	unseen.setup(w, p, saved.get("unseen"))
+
+func _exit_tree() -> void:
+	Game.gloom = 0.0
+	Game.rain = 0.0
+
+## a night goes by unseen: the weather goes on through it, and the snow with it
+func sleep(seconds: float) -> void:
+	while seconds > 0.0:
+		var dt := minf(seconds, 1.0)
+		storm.step(dt)
+		if seasons != null: seasons.step(dt, rain)
+		seconds -= dt
+
+## about half of them come down where you can see it; the rest only light the clouds from miles off
+func _lightning() -> void:
+	var at := lightning.choose() if randf() < 0.5 else Vector3i(0, -1, 0)
+	var off := lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0
+	_strike_far = clampf((off - 15.0) / 130.0, 0.0, 1.0)
+	flash = lerpf(1.0, 0.45, _strike_far)
+	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
-	return {"rain": snappedf(rain, 0.01), "target": target, "timer": snappedf(timer, 0.1)}
+	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
 
 func apply_settings() -> void:
 	if _clouds:
-		_clouds.visible = bool(Settings.get_value("clouds"))
+		_clouds.visible = flat_clouds()
 	# 8e: fewer rain streaks and snowflakes on Decreased and Minimal (rain is the overdraw on weak graphics)
 	var k := Settings.particle_density()
-	for pair in [[_rain_fx, RAIN_AMOUNT], [_snow_fx, SNOW_AMOUNT]]:
+	for pair in [[_rain_fx, RAIN_AMOUNT], [_snow_fx, SNOW_AMOUNT], [_drift_fx, DRIFT_AMOUNT]]:
 		var p := pair[0] as CPUParticles3D
 		var n := Settings.scaled_count(pair[1], k)
 		if p and p.amount != n:
 			p.amount = n
 
-const RAIN_AMOUNT := 520
+## the classic light keeps 1.1.0's flat cloud layer; the natural sky has clouds of its own (world/cloud_sky.gd)
+static func flat_clouds() -> bool:
+	return bool(Settings.get_value("clouds")) and not NaturalLight.on()
+
+const RAIN_AMOUNT := 700
 const SNOW_AMOUNT := 240
 
-func _particles(snow: bool) -> CPUParticles3D:
+const DRIFT_AMOUNT := 520
+
+## blizzards and dust storms: how thick the air is about you (eased, so walking out of the desert walks you out of it)
+var white := 0.0
+var dust := 0.0
+var _desert := false
+var _parched := 0.0             # 1: this storm brings dust here, not rain
+var _open := 1.0                # whether open land lies near you, whatever is over your head: deep in a cave the air is clear
+var cover := RainCover.new()
+var _drift_fx: CPUParticles3D
+
+## what it does to the view: its colour, and how much of it there is (a)
+func veil(day: float) -> Color:
+	if not overworld or not Settings.get_value("fog"): return Color(0, 0, 0, 0)
+	var k := maxf(white, dust) * _open
+	if k < 0.004: return Color(0, 0, 0, 0)
+	var c := Color(0.045, 0.055, 0.085).lerp(Color(0.72, 0.765, 0.83), day)
+	c = c.lerp(Color(0.055, 0.038, 0.026).lerp(Color(0.69, 0.53, 0.35), day), dust / maxf(white + dust, 0.001))
+	return Color(c, k)
+
+## how far you see in it, from how far you'd see without: a: the veil's strength
+static func sight(clear: float, a: float) -> float:
+	return clear * pow(30.0 / maxf(clear, 30.0), a)
+
+func _rage(dt: float, sky: float, outside: bool) -> void:
+	var r := storm.rage(_desert)
+	white = move_toward(white, r if _cold else 0.0, dt * 0.2)
+	dust = move_toward(dust, r if _desert else 0.0, dt * 0.2)
+	_parched = move_toward(_parched, 1.0 if _desert and storm.thunder else 0.0, dt * 0.2)
+	_open = move_toward(_open, clampf(cover.open / 12.0, 0.0, 1.0) if cover.at.w > 0.0 else clampf((sky - 5.0) / 8.0, 0.0, 1.0), dt * 0.8)
+	var k := maxf(white, dust)
+	_drift_fx.emitting = overworld and k > 0.05 and outside and not player.head_in_water
+	if _drift_fx.emitting:
+		var way := Vector3(Breeze.WAY.x, -0.16 if white > dust else -0.05, Breeze.WAY.y).normalized()
+		fall(_drift_fx, k, way)
+		var m := _drift_fx.mesh.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("dark_tint", Color(0.47, 0.52, 0.61) if white > dust else Color(0.76, 0.72, 0.68))
+		m.set_shader_parameter("dark", 0.36)      # (white flakes on a white sky would be a blank card)
+		m.set_shader_parameter("tint", Color(0.96, 0.98, 1.0) if white > dust else Color(0.78, 0.58, 0.38))
+		_drift_fx.global_position = player.eye_position() - way * 9.0 + player.vel * 0.4
+
+## a sign stands in the sky: after a few seconds of it over your head, under the open sky, it's noted in your journal
+var _signs := {"red_dusk": 0.0, "moon_ring": 0.0}
+func told(red: float, ring: float, dt: float) -> void:
+	if maxf(red, ring) < 0.6 or player == null or not Game.is_playing(): return
+	var at := player.eye_position()
+	if MobLight.sky(world, floori(at.x), floori(at.y), floori(at.z)) < 13: return
+	for s in ["red_dusk", "moon_ring"]:
+		if (red if s == "red_dusk" else ring) < 0.6: continue
+		var before: float = _signs[s]
+		_signs[s] = before + dt
+		if before < 6.0 and before + dt >= 6.0: Events.emit_event("sky_sign", {"sign": s})
+
+## whether what falls here is snow
+func snowing() -> bool:
+	return _cold
+
+## what falls, not yet anywhere: whoever asks adds it and moves it along (the menu's valley has a light rain too)
+static func particles(snow: bool) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = SNOW_AMOUNT if snow else RAIN_AMOUNT
 	p.lifetime = 5.0 if snow else 0.9
@@ -64,21 +180,50 @@ func _particles(snow: bool) -> CPUParticles3D:
 	p.initial_velocity_min = 1.4 if snow else 16.0
 	p.initial_velocity_max = 2.4 if snow else 21.0
 	p.gravity = Vector3(0, -0.5, 0) if snow else Vector3.ZERO
-	p.particle_flag_align_y = not snow
-	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09) if snow else Vector2(0.025, 0.55)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.85) if snow else Color(0.7, 0.78, 0.95, 0.45)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	p.mesh = q
 	p.local_coords = false
 	p.emitting = false
-	add_child(p)
+	p.mesh = drops()
+	if snow:
+		var m := p.mesh.surface_get_material(0) as ShaderMaterial
+		m.set_shader_parameter("flake", 1.0)
+		m.set_shader_parameter("thick", 0.075)
+		m.set_shader_parameter("tint", Color(0.97, 0.98, 1.0))
 	return p
+
+const DROPS := 5               # in each particle
+
+## the drops one particle carries, spread over the two blocks round it (world/rain.gdshader draws them)
+static func drops() -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var verts := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var turn := PackedVector2Array()
+	for i in DROPS:
+		var at := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) if i > 0 else Vector3.ZERO
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			verts.append(at)
+			uv.append(c)
+			turn.append(Vector2(float(i) / DROPS, 0))
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = verts
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = turn
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://world/rain.gdshader")
+	m.surface_set_material(0, mat)
+	return m
+
+## how hard it rains and which way: the drops of a node from particles(false)
+static func fall(p: CPUParticles3D, rain: float, way: Vector3) -> void:
+	p.direction = way
+	var m := p.mesh.surface_get_material(0) as ShaderMaterial
+	m.set_shader_parameter("way", way)
+	m.set_shader_parameter("amount", clampf(rain, 0.0, 1.0))
+	m.set_shader_parameter("light", lerpf(0.30, 1.0, Game.daylight))
 
 ## how much dawn/dusk colour the sky, clouds and fog get for a sun at height h (the sine of its angle): 0 at noon
 ## and at night, most with the sun just at the horizon. sky.gdshader uses the same curve.
@@ -136,39 +281,69 @@ func update(dt: float, simulating: bool) -> void:
 	if player == null:
 		return
 	if simulating:
-		timer -= dt
-		if timer <= 0.0:
-			# about a third of the showers are thunderstorms (heavy rain); the rest stay below the lightning line
-			target = 0.0 if target > 0.0 else (1.0 if randf() < 0.35 else 0.7)
-			timer = (150.0 + randf() * 250.0) if target > 0.0 else (400.0 + randf() * 700.0)
-		rain += (target - rain) * (1.0 - exp(-dt / 8.0))
+		storm.step(dt)
+		if seasons != null: seasons.step(dt, rain)
+		CloudSky.blown += dt * maxf(0.0, storm.wind - 0.5) * 5.0      # a gale drives the clouds
+		damp = maxf(damp - dt / 240.0, minf(rain, 1.0))
 		# heavy rain brings lightning, and the thunder rolls in a moment later
-		if rain > 0.85 and Game.is_playing() and overworld:
+		var thunders := not _cold and not _desert          # (it snows or blows there, and the lightning stays away)
+		if thunders and rain > 0.85 and Game.is_playing() and overworld:
 			_thunder_t -= dt
 			if _thunder_t <= 0.0:
-				_thunder_t = 25.0 + randf() * 50.0
-				flash = 1.0
-				_pending_thunder = 0.4 + randf() * 1.6
+				_thunder_t = 12.0 + randf() * 32.0
+				_lightning()
+		elif thunders and storm.thunder and (storm.stage == Storm.GATHER or storm.stage == Storm.LIGHT) and Game.is_playing() and overworld:
+			# a thunderstorm on its way: you hear it from miles off, and see its light behind the clouds
+			_thunder_t -= dt * smoothstep(0.35, 0.6, storm.gloom)
+			if _thunder_t <= 0.0:
+				_thunder_t = 14.0 + randf() * 16.0
+				flash = 0.22
+				_pending_thunder = 2.5 + randf() * 2.0
+				_strike_far = 1.0
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:
-				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6})
+				Events.emit_event("sfx", {"name": "thunder", "vol": 0.6, "far": _strike_far})
+	fire.visible = fire.visible and overworld
+	if simulating and overworld:
+		fire.update(dt)
+		lightning.update(dt)
+	elif not overworld:
+		fire.hush(dt)
 	flash = maxf(0.0, flash - dt * 3.0)
+	Game.gloom = storm.gloom if overworld else 0.0
+	Game.rain = visible_rain()
 	var eye := player.eye_position()
 	# rain or snow, around and above the player, only under the open sky
 	_cold_t -= dt
 	if _cold_t <= 0.0:
 		_cold_t = 1.0
 		var b := world.gen.biome_at(floori(eye.x), floori(eye.z))
-		_cold = b == WorldGen.BIOME_SNOWY or b == WorldGen.BIOME_TAIGA or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0)
+		# (snowy land and the peaks have snow all year)
+		_cold = b == WorldGen.BIOME_SNOWY or (b == WorldGen.BIOME_MOUNTAINS and eye.y > 90.0) \
+			or (seasons.freezing(eye.x, eye.y, eye.z) if seasons != null else b == WorldGen.BIOME_TAIGA)
+		_desert = b == WorldGen.BIOME_DESERT
 	var sky := world.approx_light(eye + Vector3(0, 1.0, 0)).x
-	var showing := overworld and rain > 0.12 and sky >= 14.0 and not player.head_in_water
+	# what falls is seen wherever open land is near, from under a roof too: the drops know what's sheltered
+	if overworld and (rain > 0.02 or storm.target > 0.0 or dust > 0.0 or white > 0.0):
+		cover.update(world, eye, clampi(roundi(dt * 60.0), 1, 4))
+		for p: CPUParticles3D in [_rain_fx, _snow_fx, _drift_fx]:
+			var m := p.mesh.surface_get_material(0) as ShaderMaterial
+			m.set_shader_parameter("cover", cover.texture)
+			m.set_shader_parameter("cover_at", cover.at)
+	var outside := cover.open > 0 if cover.at.w > 0.0 else sky >= 14.0
+	_rage(dt, sky, outside)
+	var showing := overworld and visible_rain() > 0.12 and outside and not player.head_in_water
 	_rain_fx.emitting = showing and not _cold
 	_snow_fx.emitting = showing and _cold
-	_rain_fx.global_position = eye + Vector3(0, 9, 0) + player.vel * 0.4
-	_snow_fx.global_position = eye + Vector3(0, 8, 0)
+	# the wind slants it, so it starts out to windward; a light rain is thinner to look at
+	var lean := slant(storm.wind, _cold)
+	fall(_rain_fx, visible_rain(), lean)
+	fall(_snow_fx, rain, lean)
+	_rain_fx.global_position = eye + Vector3(-lean.x / lean.y * -9.0, 9, -lean.z / lean.y * -9.0) + player.vel * 0.4
+	_snow_fx.global_position = eye + Vector3(-lean.x / lean.y * -8.0, 8, -lean.z / lean.y * -8.0)
 	# clouds drift east; greyer and fuller in rain, dim at night
-	_clouds.visible = overworld and bool(Settings.get_value("clouds"))
+	_clouds.visible = overworld and flat_clouds()
 	if _clouds.visible:
 		_clouds.global_position = Vector3(snappedf(eye.x, 12.0), 120.0, snappedf(eye.z, 12.0))
 		var t := Time.get_ticks_msec() / 1000.0
@@ -181,24 +356,45 @@ func update(dt: float, simulating: bool) -> void:
 		_cloud_mat.set_shader_parameter("cover", lerpf(0.58, 0.42, rain))
 		# lit warm from the sun side at dawn and dusk, like the sky behind them
 		var ang := (Game.time_of_day - 0.25) * TAU
-		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), 0.25))
+		_cloud_mat.set_shader_parameter("sun_xz", Vector2(cos(ang), NaturalLight.CLASSIC_TILT))
 		_cloud_mat.set_shader_parameter("warm", dusk_glow(sin(ang)) * (1.0 - rain) * 0.85)
 		_cloud_mat.set_shader_parameter("warm_col", Color(1.0, 0.58, 0.4))
 	# the soundscape
 	_amb_t -= dt
 	if _amb_t <= 0.0:
 		_amb_t = 0.2
-		Events.emit_event("audio_ambient", _ambient(eye, sky))
+		_told = _ambient(eye, sky)
+		Events.emit_event("audio_ambient", _told)
+	if simulating:
+		unseen.update(dt, _told)
+
+## which way rain or snow falls in a wind 0..1
+static func slant(wind: float, snow: bool) -> Vector3:
+	var k := wind * wind * (1.6 if snow else 0.55)
+	return Vector3(Breeze.WAY.x * k, -1.0, Breeze.WAY.y * k).normalized()
+
+## how grey the sky is: it closes before the rain and opens after it (none outside the overworld)
+func overcast() -> float:
+	return storm.overcast() if overworld else 0.0
 
 ## the rain the player sees and hears (none outside the overworld)
 func visible_rain() -> float:
-	return rain if overworld else 0.0
+	return rain * (1.0 - _parched) if overworld else 0.0
+
+var _scape: Soundscape
+var _told := {}
+var unseen: Unseen
 
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
+	if _scape == null:
+		_scape = Soundscape.new()
+		_scape.setup(world, player)
+		add_child(_scape)
 	var outdoor := clampf((sky - 6.0) / 9.0, 0.0, 1.0)
 	var depth := (1.0 - outdoor) * clampf((Blocks.SEA + 6.0 - eye.y) / 24.0, 0.0, 1.0)
 	var lava := 0
 	var water := 0
+	var damp := false       # any water near, still or flowing
 	var x := floori(eye.x)
 	var y := floori(eye.y)
 	var z := floori(eye.z)
@@ -208,7 +404,10 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 				var id := world.get_block(x + dx, y + dy, z + dz)
 				if id == Blocks.LAVA:
 					lava += 1
-				elif id == Blocks.WATER and world.get_meta_at(x + dx, y + dy, z + dz) != 0:
-					water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
-		"water": clampf(water / 8.0, 0.0, 1.0), "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y}
+				elif id == Blocks.WATER:
+					damp = true
+					if world.get_meta_at(x + dx, y + dy, z + dz) != 0:
+						water += 1     # flowing water babbles; still lakes are quiet
+	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "gale": smoothstep(0.4, 1.0, storm.wind) if overworld else 0.0, "gloom": storm.gloom if overworld else 0.0, "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
+		"water": clampf(water / 8.0, 0.0, 1.0), "damp": damp, "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
+		"space": _scape.space(), "walls_to": _scape.walls_to}

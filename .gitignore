@@ -5,3 +5,4 @@ node_modules/
 godot/.godot/
 godot/override.cfg
 .claude/worktrees/
+__pycache__/

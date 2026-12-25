@@ -5,7 +5,8 @@ extends Mob
 ##
 ##   waiting   it drifts within a few blocks of where you fell and turns to watch you. It hums.
 ##   engaged   once you come within 16 blocks it fights, in the style your own fighting suggested:
-##             (near a living boss it bides until you hit it, so you never have to fight both at once)
+##             (near a living boss it bides until you hit it, so you never have to fight both at once; and so it does near
+##             the place you get up at, or it would strike you down there again and again with nothing in your hands)
 ##     brawler     closes in and swings, with a short wind-up (the arm goes back) you can step out of
 ##     marksman    keeps 8-14 blocks away, circles, draws (a visible pull) and shoots arrows
 ##     skirmisher  darts in fast, strikes, then backs off and circles before the next dart
@@ -45,6 +46,7 @@ var _glow: OmniLight3D
 var _hum := 0.0
 var _boss_t := 0.0
 var _biding := false
+var your_door := false         # it rose near where you wake (EchoManager says so)
 
 func model_name() -> String:
 	return "player"
@@ -84,31 +86,21 @@ func _dress() -> void:
 		_armor_mesh.material_override = model.mat
 		model.skel.add_child(_armor_mesh)
 		_armor_mesh.skeleton = NodePath("..")
-		_armor_mesh.skin = MobModel._model("player").skin
+		_armor_mesh.skin = model.mesh_instance.skin
 	_armor_mesh.mesh = MobModel.armor_mesh(model, armor_ids)
 	if _held == null:
-		var arm := 0
-		for i in model.parts.size():
-			if String(model.parts[i].tag) == "armR":
-				arm = i
-		var at := BoneAttachment3D.new()
-		model.skel.add_child(at)
-		at.bone_idx = arm
 		_held = MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = load("res://assets/textures/atlas.png")
+		m.albedo_texture = load(Blocks.ATLAS)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.albedo_color = Color(0.75, 0.95, 1.0, 1.0)
 		m.emission_enabled = true
 		m.emission = Color(0.25, 0.55, 0.65)
 		_held.material_override = m
-		at.add_child(_held)
+		model.add_hand().add_child(_held)
 	_held.mesh = ItemMesh.for_item(weapon) if weapon > 0 else null
-	if weapon > 0 and ItemMesh.is_flat(weapon):
-		_held.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -PI * 0.25) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -0.6, 0.12))
-	else:
-		_held.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
+	_held.transform = PlayerView.item_in_hand(weapon)
 	if _glow == null:
 		_glow = OmniLight3D.new()
 		_glow.light_color = Color(0.55, 0.9, 1.0)
@@ -142,7 +134,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_boss_t -= dt
 	if _boss_t <= 0.0:
 		_boss_t = 0.5
-		_biding = boss_near()
+		_biding = your_door or boss_near()
 	if can and dist < ENGAGE and (sees or dist < 6.0) and (not _biding or angry > 0.0):
 		engaged = true
 		_lost = 0.0
@@ -151,11 +143,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		# "you ran" is judged by where YOU are, so its own circling can't carry it past the leash and heal it mid-fight;
 		# a hard cap still stops it being dragged across the world
 		if not can or you_home > LEASH or from_home > LEASH + 12.0 or dist > LEASH + 8.0 or _lost > 12.0:
-			# you ran: it goes back to its spot and heals
-			engaged = false
-			hp = max_hp
-			guarding = false
-			_wind = -1.0
+			calm()       # you ran: it goes back to its spot and heals
 	chasing = engaged
 	move_off = 0.0
 	if not engaged:
@@ -183,6 +171,14 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		_:
 			guarding = false
 			_brawl(dt, c, to, dist)
+
+## the fight is over: back to its spot, healed
+func calm() -> void:
+	engaged = false
+	angry = 0.0
+	hp = max_hp
+	guarding = false
+	_wind = -1.0
 
 ## a living boss close by (it would be two fights at once)
 func boss_near() -> bool:

@@ -15,6 +15,7 @@ var sharpen: SharpenLayer       # 8a: the OpenGL sharpen pass (world/sharpen_lay
 var world: VoxelWorld
 var player: Player
 var interaction: Interaction
+var surveyor: Surveyor = null         # the Surveyor's Quill
 var inventory: Inventory
 var survival: Survival
 var drops: DropManager
@@ -31,13 +32,26 @@ var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's 
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
+var _bench: Bench = null                # the speed test, once it has been started
 var capture: PlaytestCapture = null    # playtest builds only
 var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
+var trails: Trails = null             # paths worn into the grass
+var works: Works = null               # what is built from your blueprints
+var towns: Towns = null               # the villages that grow with your help
+var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
+var care: Care = null                 # how you have treated the land
+var scars: Scars = null               # burnt ground and what grows back on it
+var burrows: Burrows = null           # your Mossling's burrow trips
+var overgrowth: Overgrowth = null     # ivy on what you built long ago
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
+var contact: ContactShade = null      # corners and the foot of things a little darker (Settings "ssao")
+var shafts: LightShafts = null       # sunlight between the trees (Settings "light_shafts")
+var meadow: Meadow = null           # blades of grass round the player (Settings "meadow")
 var save: WorldSave
+var valley: MenuValley = null       # the main menu's own little world, while it shows (then there is no player)
 var _autosave_t := AUTOSAVE_SECONDS
 ## 3D resolution = render scale × high-DPI factor × dynamic factor
 var _dyn_scale := 1.0
@@ -66,7 +80,7 @@ func _ready() -> void:
 	Events.on("sleep_requested", _on_sleep)
 	SaveRoom.keep()
 	_apply_all_settings()
-	# Voxelcraft -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
+	# Highloam -- --bench=low,medium : the built-in benchmark (debug/bench.gd)
 	# drawing, and waiting for the graphics card, as its own line in the frame timings
 	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Perf.start())
 	RenderingServer.frame_post_draw.connect(func() -> void: Perf.add("draw+wait", _draw_from))
@@ -75,6 +89,8 @@ func _ready() -> void:
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
+	else:
+		get_tree().create_timer(0.2).timeout.connect(_start_valley)
 
 ## Godot sizes windows in physical pixels, so on a Retina screen (or with Windows display scaling) the default
 ## window would open small: grow it by the screen's scale (within the usable screen area) and centre it.
@@ -94,11 +110,12 @@ func _fit_window_to_dpi() -> void:
 # ── world lifecycle ──
 func _start_world(info: Dictionary) -> void:
 	_close_world()
+	Game.world_info = info        # the land and the folder it is saved in are always the same world's
 	# each world starts at full resolution: a scale lowered in the last one would otherwise carry over
 	_dyn_scale = 1.0
 	_dyn_t = 0.0
 	Game.set_state(Game.State.LOADING)
-	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Generating terrain…"})
+	Events.emit_event("loading_progress", {"done": 0, "total": 1, "text": "Shaping the land…"})
 	_build_sky()
 	WorldSave.open(Game.world_dir())
 	save = WorldSave.new(Game.world_dir())
@@ -107,22 +124,7 @@ func _start_world(info: Dictionary) -> void:
 	_saved_ms = Time.get_ticks_msec()
 	world = VoxelWorld.new(int(info.seed), int(info.get("gen", 1)))
 	world.save = save
-	world.render_distance = int(Settings.get_value("render_distance"))
-	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
-	world.set_lite(Settings.get_value("shadows") == "off")
-	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
-	world.batch_far = bool(Settings.get_value("batch_far"))
-	world.texture_filter = String(Settings.get_value("texture_filter"))
-	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
-	world.water_quality = String(Settings.get_value("water_quality"))
-	world.water_compat = Settings.opengl_srgb
-	Settings.apply_anisotropy(get_viewport())
-	add_child(world)
-	world.set_brightness(float(Settings.get_value("brightness")))
-	far = FarTerrain.new()
-	add_child(far)
-	far.setup(world)
-	far.set_mode(String(Settings.get_value("far_terrain")))
+	_build_land()
 	player = Player.new()
 	player.world = world
 	player.creative = info.get("mode", "survival") == "creative"
@@ -175,9 +177,28 @@ func _start_world(info: Dictionary) -> void:
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	seasons = Seasons.new(world, info)
 	weather = Weather.new()
 	add_child(weather)
+	weather.seasons = seasons
 	weather.setup(world, player, info.get("weather", {}))
+	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
+	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
+	scars = Scars.new(world, info.get("scars", {}))
+	care = Care.new(world, info.get("care", {}))
+	care.player = player; care.inv = inventory; care.trails = trails; care.overgrowth = overgrowth
+	trails.care = care; scars.care = care; world.care = care
+	care.repaint = meadow.repaint; far.set_care(care.map)      # (the land is built before it's known how it was treated)
+	towns = Towns.new(world, info.get("towns"))
+	towns.player = player; towns.care = care; towns.survival = survival; care.towns = towns
+	towns.old = towns.old or (not info.has("towns") and Towns._knight_down())
+	works = Works.new(world, info.get("works"))
+	works.player = player; works.towns = towns; works.care = care; works.overgrowth = overgrowth; works.chests = block_entities; works.fire = weather.fire
+	works.creative = player.creative; works.today = float(info.get("day", 1)) + float(info.get("time", 0.3))
+	surveyor = Surveyor.new()
+	add_child(surveyor)
+	surveyor.setup(player, world, works)
+	interaction.surveyor = surveyor
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -186,9 +207,15 @@ func _start_world(info: Dictionary) -> void:
 		mobs.shadow_range = mob_shadow_range(String(Settings.get_value("shadows")))
 		interaction.mobs = mobs
 		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
+		care.mobs = mobs; mobs.care = care
+		towns.mobs = mobs; mobs.towns = towns
+		works.mobs = mobs; mobs.works = works
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
+		weather.unseen.mobs = mobs       # nothing is heard in the deep while something hunts you
+	burrows = Burrows.new(world.world_seed, info.get("burrows"))
+	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs; burrows.chests = block_entities
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()
 	add_child(dims)
@@ -206,6 +233,8 @@ func _start_world(info: Dictionary) -> void:
 	journal = JournalScript.new()
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
+	journal.care = care; journal.towns = towns
+	nav.care = care; nav.towns = towns; nav.burrows = burrows; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
 	_biome_shown = -1
@@ -234,14 +263,14 @@ func _start_world(info: Dictionary) -> void:
 	while true:
 		world.update(player.position, 30.0)
 		var m := world.meshed_around(player.position, LOAD_RADIUS)
-		Events.emit_event("loading_progress", {"done": m.x, "total": m.y, "text": "Building the world… %d of %d" % [m.x, m.y]})
+		Events.emit_event("loading_progress", {"done": m.x, "total": m.y, "text": "Growing the world… %d of %d" % [m.x, m.y]})
 		if m.x >= m.y or Time.get_ticks_msec() - t0 > 60000:
 			break
 		await get_tree().process_frame
 		if world != my_world or world == null:
 			return  # the world was closed while loading
 	# stand on the ground, not in it
-	while world.is_solid(floori(player.position.x), floori(player.position.y), floori(player.position.z)) or world.is_solid(floori(player.position.x), floori(player.position.y + 1), floori(player.position.z)):
+	while in_ground(world, player.position):
 		player.position.y += 1.0
 	if mobs != null and ed is Dictionary:
 		mobs.load_data(ed.get("mobs", []))
@@ -257,10 +286,86 @@ func _start_world(info: Dictionary) -> void:
 	Events.emit_event("hud_info", {"world": info.get("name", ""), "day": day})
 	Events.emit_event("toast", {"text": "Creative mode" if player.creative else "Survival"})
 
+## the land itself, at the player's settings: the same for a world you play and for the valley behind the main menu
+func _build_land() -> void:
+	world.render_distance = int(Settings.get_value("render_distance"))
+	if valley != null: world.render_distance = mini(world.render_distance, MenuValley.DISTANCE)
+	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
+	world.set_lite(Settings.get_value("shadows") == "off")
+	world.surfaces = String(Settings.get_value("surfaces"))
+	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
+	world.batch_far = bool(Settings.get_value("batch_far"))
+	world.texture_filter = String(Settings.get_value("texture_filter"))
+	world.alpha_coverage = get_viewport().msaa_3d != Viewport.MSAA_DISABLED
+	world.water_quality = String(Settings.get_value("water_quality"))
+	world.water_compat = Settings.opengl_srgb
+	Settings.apply_anisotropy(get_viewport())
+	add_child(world)
+	world.set_brightness(float(Settings.get_value("brightness")))
+	far = FarTerrain.new()
+	add_child(far)
+	far.setup(world)
+	far.set_mode(String(Settings.get_value("far_terrain")))
+	contact = ContactShade.new()
+	contact.visible = bool(Settings.get_value("ssao"))
+	add_child(contact)
+	shafts = LightShafts.new()
+	shafts.on = bool(Settings.get_value("light_shafts"))
+	add_child(shafts)
+	meadow = Meadow.new()
+	add_child(meadow)
+	meadow.setup(world)
+	meadow.set_mode(String(Settings.get_value("meadow")))
+
+## the living valley behind the main menu (world/menu_valley.gd): a world with nobody in it and nothing saved
+func _start_valley() -> void:
+	if world != null or Game.state != Game.State.MENU or _bench != null or not MenuValley.wanted():
+		return
+	valley = MenuValley.new()
+	_build_sky()
+	world = VoxelWorld.new(int(valley.spot.seed), int(valley.spot.gen))
+	_build_land()
+	add_child(valley)
+	valley.setup(world)
+	_wet = 0.0
+	_apply_frame_cap()
+
+## a setting changed that decides whether the menu shows the valley or its picture
+func _check_valley() -> void:
+	if Game.state != Game.State.MENU: return
+	if valley != null and valley.leaving < 0.0 and not MenuValley.wanted(): _close_world()
+	elif valley == null: _start_valley()
+
+func _run_valley(dt: float) -> void:
+	valley.update(dt)
+	time_of_day = valley.hour
+	day = valley.days
+	var eye := valley.eye()
+	world.update(eye, 5.0)
+	if far != null: far.update(eye, true)
+	if meadow != null: meadow.update(eye, null, [])
+	Breeze.tell(dt, Breeze.FAIR + 0.35 * valley.rain)
+	_update_sky(dt)
+	if not valley.shown and valley.ready_to_show():
+		valley.shown = true
+		ui.show_valley()
+	if valley.leaving >= 1.0:
+		var info := valley.going_to
+		_start_world(info)
+
+## are these feet, or the head above them, inside something? (On a worn path or a slab you stand lower than the block is high.)
+static func in_ground(w: VoxelWorld, at: Vector3) -> bool:
+	var x := floori(at.x)
+	var y := floori(at.y + 0.03)
+	var z := floori(at.z)
+	if w.is_solid(x, y + 1, z): return true
+	return w.is_solid(x, y, z) and at.y + 0.03 < y + Blocks.box[w.get_block(x, y, z) * 6 + 4]
+
 func _close_world() -> void:
 	if world == null:
 		return
 	save_game()
+	_wake_up()
 	if nav != null:
 		nav.shutdown()
 	world.shutdown()
@@ -269,15 +374,31 @@ func _close_world() -> void:
 	if mobs != null and is_instance_valid(mobs):
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
-	for n in [graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	if valley != null: ui.hide_valley()
+	for n in [valley, surveyor, graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
-	graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
-	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	if overgrowth != null: overgrowth.stop()
+	if care != null: care.stop()
+	if seasons != null: seasons.stop()
+	seasons = null
+	if towns != null: towns.stop()
+	if burrows != null: burrows.stop()
+	burrows = null
+	if works != null: works.stop()
+	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
+	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	WorldSave.close()
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
+
+## you leave while the screen goes dark: the next world, or the menu's valley, must not stay black
+func _wake_up() -> void:
+	if not _sleeping: return
+	_sleeping = false
+	_night += 1
+	Events.emit_event("hud_fade", {"on": false, "seconds": 1.4})      # (longer than the way into the dark, which still runs)
 
 ## writes everything: world info (time), edited chunks, the player, furnaces/chests, drops and mobs. All of it or, on a full disk,
 ## nothing: then the save before stays as it was (world/save.gd)
@@ -390,6 +511,22 @@ func _save_world_info() -> void:
 	info.day = day
 	if weather != null:
 		info.weather = weather.to_dict()
+	if trails != null:
+		info.trails = WorldSave.pack(trails.to_list())
+	if seasons != null:
+		info.seasons = seasons.to_dict()
+	if care != null:
+		info.care = care.to_dict()
+	if towns != null:
+		info.towns = towns.to_dict()
+	if works != null:
+		info.works = works.to_dict()
+	if scars != null:
+		info.scars = scars.to_dict()
+	if burrows != null:
+		info.burrows = burrows.to_dict()
+	if overgrowth != null:
+		info.built = WorldSave.pack(overgrowth.to_list())
 	if barrows != null:
 		info.barrows = barrows.to_dict()
 	if hollows != null and not hollows.down.is_empty():
@@ -397,6 +534,8 @@ func _save_world_info() -> void:
 	Game.save_info(info)
 
 var _sleeping := false
+var _night := 0                     # which sleep this is: one that a closed world cut short is over
+var _picture_task := -1             # the world card's picture being saved
 var _shot_tasks: Array[int] = []   # screenshots being encoded
 var _shots_in_burst := 0
 var _last_shot_ms := -100000
@@ -407,36 +546,45 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	var p: Vector3i = d.pos
 	if dims != null and dims.dim != Dims.OVER:
-		Events.emit_event("toast", {"text": "Beds only work in the Overworld.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "Bedrolls only work in the Overworld.", "kind": "warn"})
 		return
 	# you wake up standing beside the bedroll's foot: it needs two blocks of room above it
 	if Blocks.solid[world.get_block(p.x, p.y + 1, p.z)] == 1 or Blocks.solid[world.get_block(p.x, p.y + 2, p.z)] == 1:
-		Events.emit_event("toast", {"text": "There's no room to sleep here: clear the space above the bedroll.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "There's no room to sleep here: the bedroll needs two blocks of air above it.", "kind": "warn"})
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
-	if Game.daylight > 0.5:
-		Events.emit_event("toast", {"text": "Spawn point set. You can only sleep at night."})
+	if Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85:      # (in a polar summer it never gets dark)
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
-		Events.emit_event("toast", {"text": "Spawn point set. You can't sleep with monsters nearby.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
 	_sleeping = true
-	var my_world := world
+	_night += 1
+	var mine := _night
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
-	if world != my_world:
+	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
+	if weather != null: weather.sleep(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
 	if time_of_day > 0.26:
 		day += 1
-	time_of_day = 0.26
+	seasons.move(day + 0.26, player.position, true)
+	time_of_day = clampf(seasons.sunrise() + 0.01, 0.2, 0.36)       # with the sun, late in winter
 	Game.time_of_day = time_of_day
 	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
-	Events.emit_event("toast", {"text": "Good morning! Day %d" % day})
+	Events.emit_event("toast", {"text": "Good morning! Day %d. %s." % [day, seasons.date()]})
 	_sleeping = false
 
 func _on_play_world(d: Dictionary) -> void:
-	if _ask_low(_on_play_world.bind(d)): return
+	if _ask_low(_on_play_world.bind(d), func() -> void: Game.opening = false): return
+	if valley != null and valley.shown:
+		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
+			valley.leaving = 0.0
+			valley.going_to = d.info
+			ui.leave_valley(1.1)
+		return
 	_start_world(d.info)
 
 func _on_quit_to_menu(_d: Dictionary) -> void:
@@ -448,6 +596,7 @@ func _on_quit_to_menu(_d: Dictionary) -> void:
 
 func _leave() -> void:
 	_close_world()
+	_start_valley()
 
 func _on_setting_changed(d: Dictionary) -> void:
 	if graphics_change != null and graphics_change.holds(d.key):
@@ -457,7 +606,11 @@ func _on_setting_changed(d: Dictionary) -> void:
 func _exit_tree() -> void:
 	for id in _shot_tasks:
 		WorkerThreadPool.wait_for_task_completion(id)
+	if _picture_task >= 0: WorkerThreadPool.wait_for_task_completion(_picture_task)
 	_shot_tasks.clear()
+	# (the window closed with a world open: whoever still works for these two in the background has to be done first, or it crashes)
+	if towns != null: towns.stop()
+	if burrows != null: burrows.stop()
 	SaveRoom.stop()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
@@ -468,11 +621,14 @@ func _on_state_changed(d: Dictionary) -> void:
 	if int(d.to) == Game.State.PAUSED:
 		save_game()
 		_ask_full.call_deferred()          # (once the pause screen is there)
+		_take_world_picture()
+	elif int(d.to) == Game.State.DEAD:
+		_take_world_picture(false)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
-		if bool(Settings.get_value("battery_saver")):
+		if bool(Settings.get_value("battery_saver")) or valley != null:
 			_apply_frame_cap()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		# an open screen first puts its crafting grid and cursor back in the inventory, so they are saved
@@ -514,7 +670,11 @@ func _process(dt: float) -> void:
 	_update_dynamic_resolution(dt)
 	if world == null:
 		return
+	if valley != null:
+		_run_valley(dt)
+		return
 	if Game.simulating():
+		Game.world_info.played = float(Game.world_info.get("played", 0.0)) + dt
 		time_of_day += dt / DAY_LENGTH
 		if time_of_day >= 1.0:
 			time_of_day -= 1.0
@@ -525,6 +685,9 @@ func _process(dt: float) -> void:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
 	var t := Perf.start()
+	if burrows != null: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
+	Perf.add("burrows", t)
+	t = Perf.start()
 	if player != null:
 		world.update(player.position)
 	Perf.add("world", t)
@@ -536,10 +699,49 @@ func _process(dt: float) -> void:
 		t = Perf.start()
 		far.update(player.position, dims == null or dims.dim == Dims.OVER)
 		Perf.add("far", t)
+	if meadow != null and player != null:
+		meadow.update(player.eye_position(), player, mobs.mobs if mobs != null else [])
+	if seasons != null and player != null:
+		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
+		seasons.tell(player.eye_position())
+		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
+		weather.fire.today = float(day) + time_of_day
+		weather.fire.scars = scars
+		t = Perf.start()
 		weather.update(dt, Game.simulating())
-	_update_sky()
+		Perf.add("weather", t)
+		t = Perf.start()
+		if trails != null and weather.overworld and Game.simulating():
+			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
+		if scars != null and weather.overworld and Game.simulating():
+			scars.update(dt, float(day) + time_of_day)
+		Perf.add("land", t)
+		t = Perf.start()
+		if care != null: care.here = weather.overworld
+		if care != null and weather.overworld and Game.simulating():
+			care.update(dt, float(day) + time_of_day)
+		Perf.add("care", t)
+		t = Perf.start()
+		if towns != null: towns.here = weather.overworld
+		if towns != null and weather.overworld and Game.simulating():
+			towns.update(dt, float(day) + time_of_day)
+		Perf.add("towns", t)
+		t = Perf.start()
+		if works != null:
+			works.here = weather.overworld
+			if works.view != null and not works.here: works.view.show_sites(works, dt)
+		if works != null and weather.overworld and Game.simulating():
+			works.update(dt, float(day) + time_of_day)
+		Perf.add("works", t)
+		t = Perf.start()
+		if overgrowth != null: overgrowth.here = weather.overworld
+		if overgrowth != null and weather.overworld and Game.simulating():
+			overgrowth.update(dt, float(day) + time_of_day)
+		Perf.add("land", t)
+		Breeze.tell(dt, weather.storm.wind if weather.overworld else Breeze.FAIR)
+	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:
 		_update_biome(dt)
 	_debug_t -= dt
@@ -547,46 +749,87 @@ func _process(dt: float) -> void:
 		_debug_t = 0.25
 		_update_hud_text()
 
-func _update_sky() -> void:
+var _wet := -1.0                      # how wet the open ground is, 0..1 (-1: whatever the weather is as the world opens)
+
+func _update_sky(dt := 0.0) -> void:
 	if sun == null:
 		return
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
+	var natural := NaturalLight.on()
+	# over a world you play they go as over a real one (world/seasons.gd); the menu's valley has an evening of its own
+	var to_sun := Vector3(cos(ang), sin(ang), NaturalLight.tilt()).normalized()
+	var to_moon := -to_sun
 	var h := sin(ang)
+	if seasons != null:
+		to_sun = seasons.sun_dir(time_of_day)
+		to_moon = seasons.moon_dir(time_of_day)
+		h = to_sun.y
 	var day_k := smoothstep(-0.08, 0.25, h)
 	Game.daylight = day_k
 	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
-	var dir := Vector3(cos(ang), sin(ang), 0.25).normalized()
-	if h < 0.0: dir = -dir
+	var dir := to_sun if h >= 0.0 else to_moon
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
-	var rain := weather.visible_rain() if weather != null else 0.0
+	# what falls, and how grey the sky is: the clouds close before the rain and break up after it
+	var falls := weather.visible_rain() if weather != null else (valley.rain if valley != null else 0.0)
+	var rain := weather.overcast() if weather != null else falls
 	var bolt := weather.flash if weather != null else 0.0
 	# the moon lights the night more when it's full (as in the web version)
-	# (a night belongs to the evening it began, so the phase never changes at midnight)
-	var phase := VoxelSky.phase_for_day(day if time_of_day >= 0.5 else day - 1)
-	var moon_k := 0.45 + 0.55 * absf(phase)
+	var moon_k := 1.0
+	if seasons != null: moon_k = (0.25 + 0.75 * seasons.moon_lit()) * smoothstep(0.0, 0.2, to_moon.y)
 	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * moon_k * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
 	var e := env.environment
 	var mat := e.sky.sky_material as VoxelSky
 	# the sun, the moon (opposite it) and the stars, which turn with the night and hide behind rain
-	mat.sun_dir = Vector3(cos(ang), sin(ang), 0.25).normalized()
+	mat.sun_dir = to_sun
+	mat.moon_dir = to_moon
 	mat.sun_alpha = 1.0 - rain * 0.8
 	# golden low down, pale yellow-white when high (like the sunlight itself)
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
 	mat.moon_alpha = 1.0 - rain * 0.8
-	mat.moon_phase = phase
+	mat.rainbow = weather.storm.rainbow(h) if weather != null and weather.overworld and natural and not weather.snowing() else 0.0
+	var fair := weather != null and weather.overworld and natural
+	var red := weather.storm.red_dusk(h, time_of_day > 0.5) if fair else 0.0
+	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
+	if fair: weather.told(red, mat.moon_ring, dt)
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
+	mat.star_axis = -seasons.star_pole() if seasons != null else Vector3(0, 0, 1)
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
 	# overcast in rain: the sky greys over; lightning lights it up for a moment
 	var grey := Color(0.36, 0.39, 0.44) * lerpf(0.15, 1.0, day_k)
 	top = top.lerp(grey * 0.85, rain * 0.75).lerp(Color(0.85, 0.88, 1.0), bolt * 0.6)
 	hor = hor.lerp(grey, rain * 0.7).lerp(Color(0.9, 0.92, 1.0), bolt * 0.6)
+	var nl := {}
+	if natural:
+		nl = NaturalLight.at(h, rain, moon_k, bolt, red)
+		sun.light_color = nl.sun
+		sun.light_energy = nl.energy
+		top = nl.top
+		hor = nl.horizon
+	var veil := weather.veil(day_k) if weather != null else Color(0, 0, 0, 0)
+	if veil.a > 0.0:
+		top = top.lerp(veil * 1.02, veil.a * 0.96)
+		hor = hor.lerp(veil, veil.a)
+		if natural:
+			nl.top = top
+			nl.horizon = hor
+			nl.shade = (nl.shade as Color).lerp(veil * 0.62, veil.a * 0.55)
+	mat.veil = veil
 	mat.sky_top_color = top
 	mat.sky_horizon_color = hor
+	var over := dims == null or dims.dim == Dims.OVER
+	var clock := (float(day) + time_of_day) * DAY_LENGTH
+	mat.natural = natural and over
+	if natural:
+		if over:
+			CloudSky.tell(mat, player.eye_position() if player != null else (valley.eye() if valley != null else Vector3(0, 60, 0)), clock, world.world_seed, rain, h, mat.sun_dir, nl, weather.storm.front() if weather != null else 0.0)
+		CloudSky.shade_land(over, clock, world.world_seed, rain, h, mat.sun_dir)
+	elif CloudSky._land.w != 0.0:
+		CloudSky.shade_land(false, 0.0, 0, 0.0, 0.0, Vector3.UP)
 	# below the horizon the sky matches the horizon, so the far edge of the world fades into it
 	mat.ground_horizon_color = hor
 	mat.ground_bottom_color = hor
@@ -595,7 +838,15 @@ func _update_sky() -> void:
 	# terrain's own ambient light (it ignores the engine's): bright blue-white by day, dim blue at night
 	var amb := Color(0.03, 0.04, 0.075).lerp(Color(0.40, 0.44, 0.52), day_k).lerp(Color(0.42, 0.33, 0.3), dusk * 0.3)
 	amb = amb * (1.0 - 0.3 * rain) + Color(0.5, 0.52, 0.6) * bolt * 0.8
+	if natural:
+		amb = nl.shade
 	world.set_ambient(amb)
+	# the ground gets wet within half a minute of rain and dries over two
+	var pouring := falls > 0.3 and not (weather != null and weather.snowing())
+	_wet = float(pouring) if _wet < 0.0 else move_toward(_wet, float(pouring), dt / (25.0 if pouring else 120.0))
+	world.set_wet(_wet if natural and over else 0.0)
+	NaturalLight.tell(float(nl.night) if natural and over else 0.0, _wet if natural and over else 0.0, falls if natural and over else 0.0,
+		Dims.UNDER_LIGHT if natural and dims != null and dims.dim == Dims.EMBER else Vector4.ZERO)
 	# underwater: thick blue fog close by
 	var fog_far := float(world.render_distance * Blocks.CS)
 	var far_reach := far.reach() if far != null else 0.0
@@ -614,18 +865,26 @@ func _update_sky() -> void:
 		e.fog_sky_affect = 1.0
 	else:
 		e.fog_aerial_perspective = FOG_AERIAL
-		e.fog_sky_affect = FOG_SKY_AFFECT
+		e.fog_sky_affect = 0.0 if natural and over else FOG_SKY_AFFECT   # (the natural sky has its own haze)
 		# far terrain carries the land on past the loaded chunks: the fog ends at its edge instead
 		var reach := far_reach if far_reach > 0.0 else fog_far
-		e.fog_depth_begin = fog_far * lerpf(0.5, 0.15, rain)
-		e.fog_depth_end = reach * lerpf(0.95, 0.6, rain)
+		# (with the natural light the blue haze fills the distance, so the fog that hides the edge can start late)
+		e.fog_depth_begin = lerpf(reach * 0.55 if natural and over else fog_far * 0.5, fog_far * 0.15, falls)
+		e.fog_depth_end = reach * lerpf(0.95, 0.6, falls)
+		if veil.a > 0.0:
+			e.fog_depth_begin = Weather.sight(e.fog_depth_begin, veil.a) * lerpf(1.0, 0.06, veil.a)
+			e.fog_depth_end = Weather.sight(e.fog_depth_end, veil.a)
 		e.fog_density = 1.0 if Settings.get_value("fog") else 0.0
 	# at dawn and dusk the fog warms toward the sun, so the land's far edge matches the sky's glow there
 	# (only while the sun, not the moon, is the light; only in the overworld, and not under water)
-	var over := dims == null or dims.dim == Dims.OVER
 	e.fog_sun_scatter = (0.3 * Weather.dusk_glow(h) * (1.0 - 0.8 * rain)) if (over and h >= 0.0 and not (player != null and player.head_in_water)) else 0.0
 	if dims != null:
 		dims.apply_sky(env, sun, world, player)
+	var above := over and not (player != null and player.head_in_water)
+	Air.tell(e, natural and above, mat.sky_top_color, mat.sun_dir, mat.sun_color if natural else sun.light_color, mat.sun_alpha,
+		Air.mist(h, time_of_day < 0.5, day, weather.damp if weather != null else 0.0))
+	if shafts != null:
+		shafts.update(h, 1.0 - rain if natural and above else 0.0, sun.light_color)
 	# the reflective water mirrors the sky as it's drawn now (a dimension's own sky included)
 	world.set_sky_colors(mat.sky_top_color, mat.sky_horizon_color)
 	# the lite terrain shaders and far terrain light the sun per vertex
@@ -641,7 +900,7 @@ func _update_sky() -> void:
 
 # ── settings ──
 func _apply_all_settings() -> void:
-	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness"]:
+	for k in ["render_distance", "shadows", "ssao", "glow", "render_scale", "vsync", "fps_cap", "brightness", "anti_aliasing", "shadow_softness", "lighting"]:
 		_apply_setting(k)
 
 ## On a Retina / high-DPI screen the window has 2× (or more) the pixels in each direction; unless the player
@@ -739,18 +998,23 @@ static func mob_shadow_range(shadows: String) -> float:
 	return -1.0 if shadows == "off" else shadow_distance(shadows)
 
 ## 8d: shadow softness. Normal is today's shadows (blur 1.5, the project's filter quality); Soft also raises
-## the filter quality on Forward+ (more taps, so softer edges without banding; OpenGL keeps its own filter)
+## the filter quality (more taps, so softer edges without banding). OpenGL knows no blur: there the filter alone makes
+## the three (one tap, five, thirteen)
 static func shadow_blur(softness: String) -> float:
 	return {"sharp": 0.6, "soft": 3.0}.get(softness, 1.5)
 
 static func shadow_filter_quality(softness: String, compat: bool) -> int:
 	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", RenderingServer.SHADOW_QUALITY_SOFT_LOW))
-	if softness == "soft" and not compat:
-		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	if softness == "real" and not compat:
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	if softness == "soft" or softness == "real":
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_HIGH if compat else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	if softness == "sharp" and compat:
+		return RenderingServer.SHADOW_QUALITY_HARD
 	return base
 
 static func shadow_distance(shadows: String) -> float:
-	return {"low": 48.0, "high": 96.0, "ultra": 160.0}.get(shadows, 64.0)
+	return {"low": 48.0, "high": 96.0, "ultra": 160.0, "real": 160.0}.get(shadows, 64.0)
 
 ## 8e: the frame cap in effect: the player's cap (0 = none), or with the battery saver 30 (or the player's
 ## lower cap) and 15 while the window isn't focused. Only frames are capped: the 60 Hz world tick, audio and
@@ -768,7 +1032,11 @@ const BACKGROUND_FPS := 15
 var _focused := true
 
 func _apply_frame_cap() -> void:
-	Engine.max_fps = frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+	var cap := frame_cap(int(Settings.get_value("fps_cap")), bool(Settings.get_value("battery_saver")), _focused)
+	if valley != null:      # nobody needs more behind a menu
+		var most := 60 if _focused else 30
+		cap = most if cap <= 0 else mini(cap, most)
+	Engine.max_fps = cap
 
 ## the lowest dynamic factor allowed: never below half, and never so low that the world is drawn with fewer than
 ## DYN_MIN_LINES rows (unless the base scale is already below that). On a Retina Mac the world is already drawn at
@@ -792,7 +1060,7 @@ func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
 	match key:
 		"render_distance":
-			if world: world.render_distance = int(v)
+			if world: world.render_distance = mini(int(v), MenuValley.DISTANCE) if valley != null else int(v)
 		"far_terrain":
 			if far: far.set_mode(String(v))
 		"sim_distance":
@@ -800,24 +1068,28 @@ func _apply_setting(key: String) -> void:
 		"batch_far":
 			if world: world.set_batch_far(bool(v))
 		"shadows":
+			_check_valley.call_deferred()
 			if sun:
 				sun.shadow_enabled = v != "off"
 				# OpenGL draws a shadow-casting sun in its own pass; the terrain, water and mob shaders adjust for it
 				RenderingServer.global_shader_parameter_set("sun_additive", Settings.opengl_srgb and v != "off")
 				sun.directional_shadow_max_distance = shadow_distance(String(v))
+				# Realistic: a shadow is sharp where it begins and softens with distance, as the sun is a disc (Forward+).
+				# Keep it small: at 0.15 a tree's shadow is a faint smear, at 0.6 there is none
+				sun.light_angular_distance = 0.05 if v == "real" else 0.0
+				RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality("real" if v == "real" else String(Settings.get_value("shadow_softness")), Settings.opengl_srgb))
 				# each split draws the world again for the shadow map: two are plenty over Low's short reach
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if v == "low" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192}.get(v, 2048), true)
+				RenderingServer.directional_shadow_atlas_set_size({"low": 2048, "high": 4096, "ultra": 8192, "real": 8192}.get(v, 2048), true)
 			if world:
 				world.set_lite(v == "off")
 				world.set_lite_beyond(lite_ring(String(v)))
 			if mobs:
 				mobs.shadow_range = mob_shadow_range(String(v))
 		"ssao":
-			# Off in every preset: our shaders light themselves (ambient_light_disabled) and smooth lighting already
-			# bakes corner AO into the blocks, so Godot's SSAO changed nothing you could see, even with light_affect
-			# (Mike's on/off captures, Dec 22). It stays a setting, but presets don't spend the pass on it.
-			if env: env.environment.ssao_enabled = bool(v)
+			# (Godot's own SSAO changed nothing you could see: our shaders light themselves, ambient_light_disabled.
+			# Since 1.2.0 the setting is our own pass, world/contact_shade.gd.)
+			if contact: contact.visible = bool(v)
 		"glow":
 			if env:
 				# On OpenGL (Compatibility) the tonemap seems to ride on the glow post pass: with glow off, Filmic was
@@ -834,11 +1106,13 @@ func _apply_setting(key: String) -> void:
 			_apply_aa()
 		"sharpen":
 			_apply_sharpen()
+		"lighting":
+			if env: NaturalLight.finish(env.environment)
 		"color_look":
 			if sharpen: sharpen.set_look(String(v))
 		"shadow_softness":
 			if sun: sun.shadow_blur = shadow_blur(String(v))
-			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality(String(v), Settings.opengl_srgb))
+			RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter_quality("real" if Settings.get_value("shadows") == "real" else String(v), Settings.opengl_srgb))
 		"render_scale", "hidpi_3d", "dynamic_resolution":
 			if key == "dynamic_resolution" and not v:
 				_dyn_scale = 1.0
@@ -851,10 +1125,19 @@ func _apply_setting(key: String) -> void:
 			if weather: weather.apply_settings()   # chips and mob effects read it as they spawn
 		"brightness":
 			if world: world.set_brightness(float(v))
+		"light_shafts":
+			if shafts: shafts.on = bool(v)
+		"surfaces":
+			if world: world.set_surfaces(String(v))
+		"meadow":
+			if meadow != null:
+				meadow.set_mode(String(Settings.get_value("meadow")))
 		"clouds":
 			if weather: weather.apply_settings()
 		"texture_filter":
 			if world: world.set_texture_filter(String(v))
+		"menu_scene":
+			_check_valley()
 		"water_quality":
 			if world: world.set_water_quality(String(v), Settings.opengl_srgb)
 		"anisotropy":
@@ -866,6 +1149,10 @@ func _apply_setting(key: String) -> void:
 
 # ── input that isn't movement or building ──
 func _unhandled_input(event: InputEvent) -> void:
+	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
+		_bench = Bench.speed_test(self)      # playtest builds only: B (or F9) on the title screen measures every preset
+		add_child(_bench)
+		return
 	if world == null or not Game.is_playing():
 		return
 	if event.is_action_pressed("debug"):
@@ -883,7 +1170,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _screenshot() -> void:
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute("user://screenshots")
-	var name := "voxelcraft-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
+	var name := "highloam-%s-%03d.png" % [Time.get_datetime_string_from_system().replace(":", "-"), Time.get_ticks_msec() % 1000]
 	var path := "user://screenshots/" + name
 	for id in _shot_tasks.duplicate():
 		if WorkerThreadPool.is_task_completed(id):
@@ -895,6 +1182,32 @@ func _screenshot() -> void:
 	_last_shot_ms = now
 	var text := ("Screenshot saved: screenshots/" + name) if _shots_in_burst == 1 else ("%d screenshots saved in screenshots/" % _shots_in_burst)
 	Events.emit_event("toast", {"text": text, "key": "screenshot"})
+
+## the picture on the world's card, and the one out of focus behind the pause menu (or behind the end of a life, which isn't
+## what you want on the card): one frame without the interface or your hands. The frame is
+## read back here; the rest happens on a worker thread
+func _take_world_picture(for_card := true) -> void:
+	if world == null or valley != null or player == null or view == null or ui == null or DisplayServer.get_name() == "headless": return
+	if _picture_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_picture_task): return
+		WorkerThreadPool.wait_for_task_completion(_picture_task)
+		_picture_task = -1
+	var to := WorldPicture.path(String(Game.world_info.get("id", "none")))
+	await RenderingServer.frame_pre_draw          # (everything has had its say about what shows: this is the last word)
+	if world == null or valley != null or view == null: return    # (left the world in the very frame it was paused)
+	var away: Array[Node3D] = [view._fp, interaction._outline]
+	var was: Array[bool] = [away[0].visible, away[1].visible]
+	for n in away: n.visible = false
+	ui.root.modulate.a = 0.0
+	await RenderingServer.frame_post_draw
+	ui.root.modulate.a = 1.0
+	for i in 2:
+		if is_instance_valid(away[i]): away[i].visible = was[i]
+	var img := get_viewport().get_texture().get_image()
+	if img == null or img.is_empty(): return
+	_picture_task = WorkerThreadPool.add_task(func() -> void:
+		ui.set_pause_view.call_deferred(WorldPicture.soft(img))
+		if for_card: WorldPicture.store(img, to), false, "world picture")
 
 ## the biome under the player (-1 while its chunk isn't loaded)
 func biome_here() -> int:
@@ -948,7 +1261,7 @@ func _update_hud_text() -> void:
 	var biome := biome_name(biome_here())
 	var t := interaction.target
 	var lines := [
-		"Voxelcraft %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],
+		"Highloam %s · %d fps · %s · %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_frames_per_second(), Settings.current_api_name(), RenderingServer.get_video_adapter_name()],
 		"XYZ %.2f %.2f %.2f · facing %s" % [p.x, p.y, p.z, facing],
 		"Chunk %d %d · biome %s · %d chunks loaded · %d jobs" % [floori(p.x / 16.0), floori(p.z / 16.0), biome, world.chunks.size(), world.pending_jobs()],
 		"Day %d %s · %s" % [day, clock, "flying" if player.flying else ("in water" if player.in_water else ("on ground" if player.on_ground else "in air"))],

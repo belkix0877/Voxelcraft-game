@@ -1,6 +1,7 @@
 // Paints original item icons into godot/assets/textures/atlas.png (64 px cells: 32 px art in the middle, 16 px
 // gutters filled by extending the edge pixels). Plain node, no browser. Run from the repo root:
 //   node tools/paint_items.js            paints every icon below into its tile
+//   node tools/paint_items.js 153 177    paints only those tiles
 //   node tools/paint_items.js --check    only reports whether each target tile is empty
 // Icons (pixel art drawn in code, so it's ours and easy to tweak):
 //   213 Storm Plume  a stalker's flight feather: slate blue, a pale worn tip, a sea-green eye like the bird's own
@@ -19,9 +20,13 @@
 //           plates with barnacles and a pale green trim
 //   116 Drowned Seal (block): the Hollow's unbreakable wall, mossy wet stone with faint green-lit carved waves; calm and
 //           seamless, since it covers whole walls (16 px art doubled, like the other blocks)
+//   254 Surveyor's Quill a brass-nibbed quill lying across a corner of blue drawing paper
 //   128-137 the block crack overlay, ten stages: thin dark lines that branch out from near the middle toward the
 //           edges, a little further each stage (16 px art doubled, like the rest of the block tiles). Replaces the old
 //           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
+//   139-141 the burrow finds (kept, not used): a dented brass digger's whistle on a cord, a glowcap in a stoppered jar
+//           giving off a cool light, a fish carved from a river pebble
+//   153, 174-181, 215, 216  the foods, painted in food_icons.js
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
 
@@ -455,11 +460,138 @@ function stormPlume() {
   return outline(c, [22, 32, 48, 255]);
 }
 
-const ICONS = { 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+// a lump of the bog slime's jelly: green glass with its amber light still in it, a scrap of moss on top
+function bogJelly() {
+  const c = canvas(), deep = [40, 78, 62, 255], glass = [84, 138, 94, 255], gold = [226, 184, 86, 255], rim = [176, 214, 154, 255], moss = [96, 126, 50, 255], loam = [60, 78, 34, 255];
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const u = (x + 0.5 - 16) / 12.5, v = (y + 0.5 - 18.5) / (y < 18 ? 10 : 8.5), sag = y > 24 ? 0.12 : 0;       // round on top, sagging where it sits
+    const r = Math.pow(Math.abs(u) - sag > 0 ? Math.abs(u) - sag : 0, 2.6) + Math.pow(Math.abs(v), 2.6);
+    if (r > 1) continue;
+    const h = Math.hypot((x + 0.5 - 17) / 7.5, (y + 0.5 - 19.5) / 6);
+    let col = mix(gold, glass, Math.min(1, h * 0.95));
+    col = mix(col, deep, Math.min(1, Math.max(0, r - 0.35) * 1.3));
+    if (r > 0.55 && r < 0.86 && v < -0.2 && u < 0.35) col = rim;                       // the light along its shoulder
+    c[y][x] = col;
+  }
+  for (const [x, y, k] of [[10, 14, 1], [11, 14, 1], [10, 15, 1], [22, 23, 0], [12, 23, 0], [21, 15, 0]]) if (c[y][x]) c[y][x] = k ? [236, 248, 220, 255] : rim;   // a glint, some bubbles
+  const drip = [2, 4, 3, 5, 3, 2, 4, 6, 4, 3, 2, 3];
+  drip.forEach((n, i) => { for (let k = 0; k < n; k++) c[7 + k + (i < 2 || i > 9 ? 1 : 0)][11 + i] = k === n - 1 ? loam : (i * 3 + k * 5) % 4 === 0 ? [128, 152, 66, 255] : moss; });
+  return outline(c, [20, 36, 32, 255]);
+}
+
+// a quill with a brass nib across a sheet of blue drawing paper, a house begun on it in white line
+function surveyorsQuill() {
+  const c = canvas(), paper = [46, 86, 132, 255], light = [70, 116, 166, 255], line = [196, 222, 244, 255], back = [30, 58, 94, 255];
+  for (let y = 9; y < 30; y++) for (let x = 2; x < 24; x++) {
+    const X = x - (y - 9) * 0.12, Y = y - (x - 2) * 0.10;                 // the sheet lies a little askew
+    if (X < 2 || X > 20 || Y < 9 || Y > 27) continue;
+    c[y][x] = (Math.round(X) % 4 === 0 || Math.round(Y) % 4 === 1) ? light : paper;
+    if (Y > 25.6) c[y][x] = back;
+  }
+  for (const [x, y] of [[7, 23], [7, 22], [7, 21], [7, 20], [7, 19], [8, 24], [9, 24], [10, 24], [11, 24], [6, 18], [7, 17], [8, 16], [9, 15], [10, 16], [11, 17], [12, 18]]) if (c[y][x]) c[y][x] = line;
+  const vane = [232, 226, 208, 255], shade = [176, 172, 160, 255], tip = [94, 128, 158, 255], shaft = [250, 244, 226, 255], brass = [214, 164, 70, 255], dark = [140, 98, 36, 255];
+  const P = (t) => { const u = 1 - t; return [u * u * 12.5 + 2 * u * t * 17 + t * t * 29, u * u * 25.5 + 2 * u * t * 12 + t * t * 2.5]; };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    let best = 99, bt = 0, side = 1;
+    for (let k = 0; k <= 60; k++) {
+      const t = k / 60, [px, py] = P(t), d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < best) { const [qx, qy] = P(Math.min(1, t + 0.02)), [ox, oy] = P(Math.max(0, t - 0.02)); best = d; bt = t; side = (qx - ox) * (y + 0.5 - py) - (qy - oy) * (x + 0.5 - px) > 0 ? 1 : -1; }
+    }
+    if (bt < 0.2) { if (best < 0.45 + bt * 4) c[y][x] = side > 0 ? dark : brass; continue; }        // the nib
+    if (best < 0.7 && bt < 0.92) { c[y][x] = shaft; continue; }
+    const v = (bt - 0.34) / 0.66; if (v < 0) continue;
+    const half = (side > 0 ? 5.0 : 3.6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + v * 0.84)), 0.6);
+    if (best > half || (side > 0 && Math.abs(bt - 0.56) < 0.02 && best > 1.8)) continue;
+    let col = side > 0 ? mix(shade, vane, best / half * 0.5) : vane;
+    if (Math.floor((bt + best * 0.02) * 26) % 3 === 0) col = mix(col, shade, 0.45);
+    if (v > 0.72) col = mix(col, tip, Math.min(1, (v - 0.72) * 6));
+    c[y][x] = col;
+  }
+  return outline(c, [24, 30, 44, 255]);
+}
+
+
+// ── the three burrow finds (Dec 25, John, for Joe's rooms): kept, not used ──
+// a digger's brass whistle, old and dented, on a loop of cord (the old store)
+function diggersWhistle() {
+  const c = canvas(), hi = [244, 214, 132, 255], brass = [206, 160, 70, 255], mid = [164, 118, 46, 255], low = [108, 74, 30, 255], tarn = [104, 142, 108, 255], hole = [36, 26, 14, 255];
+  // a tube lying on a slant, wider at the far end, the mouthpiece flattened at the near end
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const u = (x - 5) * 0.88 + (y - 23) * -0.47, v = (x - 5) * 0.47 + (y - 23) * 0.88;   // along and across the slant
+    if (u < 0 || u > 22) continue;
+    const half = u < 5 ? 2.2 : 2.2 + (u - 5) * 0.12;
+    if (Math.abs(v) > half) continue;
+    const s = v / half;                                                    // -1 top edge, +1 bottom edge
+    let col = s < -0.55 ? hi : s < 0 ? brass : s < 0.55 ? mid : low;
+    if (u > 12 && u < 15.5 && s > -0.3 && s < 0.6) col = mix(col, low, 0.55);   // the dent, dark in its hollow
+    if (u > 12 && u < 15.5 && s <= -0.3 && s > -0.7) col = hi;                // and its lit rim
+    if (u > 16 && ((x * 7 + y * 3) % 11 === 0)) col = tarn;                   // green tarnish near the end
+    if (u > 5 && u < 6.2) col = s < 0 ? hi : low;                             // a ring where the mouthpiece joins
+    c[y][x] = col;
+  }
+  // the sound hole on top, a little way along
+  for (const [x, y] of [[14, 16], [15, 16], [14, 17], [15, 15]]) c[y][x] = hole;
+  // a loop at the far end with a bit of cord
+  const ring = [[24, 9], [25, 8], [26, 8], [27, 9], [27, 10], [26, 11], [25, 11]];
+  for (const [x, y] of ring) c[y][x] = mid;
+  const cord = [[27, 12], [28, 13], [28, 14], [27, 15], [26, 16], [26, 17], [27, 18], [28, 19], [27, 20]];   // curls down inside the picture
+  for (const [x, y] of cord) c[y][x] = [138, 104, 66, 255];
+  return outline(c, [40, 26, 10, 255]);
+}
+
+// a glowcap in a stoppered jar, giving off a cool light (the grotto)
+function glowcapJar() {
+  const c = canvas(), glass = [120, 168, 170, 120], edge = [176, 220, 220, 200], shine = [236, 252, 250, 230], cork = [164, 118, 70, 255], corkD = [112, 78, 44, 255];
+  const capC = [170, 250, 224, 255], capD = [72, 190, 170, 255], stem = [214, 236, 210, 255];
+  for (let y = 8; y < 29; y++) for (let x = 8; x < 24; x++) {
+    const neck = y < 11, w = neck ? 4.5 : 7.5 - (y > 26 ? (y - 26) * 0.8 : 0);
+    if (Math.abs(x + 0.5 - 16) > w) continue;
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 19);
+    let col = [...mix([196, 255, 236], [74, 140, 150], Math.min(1, d / 7.5)), 170];   // the jar full of the cap's light
+    if (Math.abs(x + 0.5 - 16) > w - 1 || y === 28) col = edge;
+    if (x === 10 && y > 12 && y < 24 && !neck) col = shine;
+    c[y][x] = col;
+  }
+  for (let y = 5; y < 9; y++) for (let x = 12; x < 20; x++) c[y][x] = y === 5 || x === 12 || x === 19 ? corkD : cork;  // the stopper
+  // the glowcap: a stem from the bottom, two caps
+  for (let y = 18; y < 27; y++) c[y][16] = stem;
+  for (let y = 21; y < 26; y++) c[y][19] = stem;
+  for (let x = 12; x < 21; x++) for (let y = 15; y < 19; y++) { const r = Math.hypot((x + 0.5 - 16.5) / 4.5, (y + 0.5 - 18.5) / 3.2); if (r < 1 && y < 19) c[y][x] = y === 18 ? capD : capC; }
+  for (let x = 17; x < 23; x++) for (let y = 19; y < 22; y++) { const r = Math.hypot((x + 0.5 - 19.5) / 3, (y + 0.5 - 21.5) / 2.2); if (r < 1) c[y][x] = y === 21 ? capD : capC; }
+  for (const [x, y] of [[14, 16], [18, 20]]) c[y][x] = [250, 255, 250, 255];   // bright spots on the caps
+  const o = outline(c, [24, 44, 48, 255]);
+  for (const [x, y] of [[5, 17], [26, 15], [5, 23], [27, 22], [7, 11], [25, 10]]) if (!o[y][x]) o[y][x] = [170, 255, 230, 120];   // its light round the jar
+  return o;
+}
+
+// a fish somebody carved from a river pebble (the flooded nook)
+function pebbleFish() {
+  const c = canvas(), base = [150, 146, 136], dark = [88, 86, 80, 255], cut = [64, 62, 58, 255];
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const bx = (x + 0.5 - 14) / 10, by = (y + 0.5 - 17) / 6.2;
+    const body = bx * bx + by * by < 1;
+    const tx = x + 0.5 - 24, tail = tx > 0 && tx < 6 && Math.abs(y + 0.5 - 17) < 1 + tx * 0.9;
+    if (!body && !tail) continue;
+    const lit = body ? 1.12 - (by + 1) * 0.22 + (bx < -0.4 ? 0.05 : 0) : 0.84 - Math.abs(y + 0.5 - 17) * 0.02;
+    const speck = ((x * 13 + y * 7) % 17 === 0) ? 0.78 : ((x * 5 + y * 11) % 23 === 0) ? 1.15 : 1;
+    c[y][x] = [...base.map((v) => Math.max(0, Math.min(255, Math.round(v * lit * speck)))), 255];
+  }
+  for (let y = 12; y < 22; y++) { const x = Math.round(10 + Math.abs(y - 17) * 0.35); if (c[y][x]) c[y][x] = cut; }   // the gill line
+  c[15][7] = cut; c[15][8] = cut; c[16][7] = dark;                                           // the eye
+  for (const [x, y] of [[13, 15], [15, 16], [17, 15], [19, 16], [14, 18], [16, 19], [18, 18], [20, 19]]) if (c[y][x]) c[y][x] = dark;   // scratched scales
+  for (let x = 3; x < 6; x++) c[18][x] = cut;                                                // the mouth
+  for (let x = 25; x < 30; x++) if (c[17][x]) c[17][x] = dark;                               // a line down the tail
+  for (const [x, y] of [[9, 12], [10, 12], [11, 11]]) c[y][x] = [214, 210, 198, 255];        // where the stone is worn smooth
+  return outline(c, [42, 40, 36, 255]);
+}
+
+const ICONS = { 254: surveyorsQuill, 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,
-  112: mireplateFrom(197), 113: mireplateFrom(198), 114: mireplateFrom(199), 115: mireplateFrom(200), 116: drownedSeal });
+  139: diggersWhistle, 140: glowcapJar, 141: pebbleFish,
+  112: mireplateFrom(197), 113: mireplateFrom(198), 114: mireplateFrom(199), 115: mireplateFrom(200), 116: drownedSeal }, require('./food_icons.js'));
+const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
 
 const img = decode(fs.readFileSync(FILE));
 const at = (x, y) => (y * img.w + x) * 4;
@@ -473,6 +605,7 @@ if (process.argv.includes('--check')) {
   process.exit(0);
 }
 for (const [t, draw] of Object.entries(ICONS)) {
+  if (only.length && !only.includes(t)) continue;
   const art = draw(), cx = (t % 16) * 64, cy = Math.floor(t / 16) * 64;
   for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
     const sx = Math.min(31, Math.max(0, x - 16)), sy = Math.min(31, Math.max(0, y - 16)), v = art[sy][sx] || [0, 0, 0, 0];

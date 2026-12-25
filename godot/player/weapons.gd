@@ -109,7 +109,7 @@ func start_reload() -> void:
 	reload = reload_dur
 	reload_stage = 0
 	if spec.get("shells", false):
-		_sfx("pump", 0.5)
+		_sfx("pump", 0.2)
 
 func _update_gun(dt: float) -> void:
 	flash = maxf(0.0, flash - dt)
@@ -185,7 +185,7 @@ func _finish_reload(s: Dictionary, spec: Dictionary) -> void:
 		if Guns.mag_of(s) < Guns.mag_cap(s) and (player.creative or inv.count(ammo) > 0):
 			reload = reload_dur
 		else:
-			_sfx("pump")
+			_sfx("pump", 0.4)
 			pump = 0.5
 	else:
 		var n := mini(need, have)

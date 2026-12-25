@@ -19,8 +19,12 @@ const WORLDS_DIR := "user://worlds"
 var state: int = State.MENU
 ## the world being played: {id, name, seed, mode, rules: {difficulty, keep_inventory}, created, last_played}
 var world_info := {}
+var opening := false          # a world has been picked and is on its way (the menu's camera glides out first)
 ## shared world clock, kept up to date by main.gd while a world is open
 var time_of_day := 0.3        # 0..1 (0 = midnight, 0.5 = noon)
+var sun_time := 0.3           # the same by the sun: 0.25 whenever it rises, 0.75 when it sets (world/seasons.gd)
+var gloom := 0.0              # 0 a fair sky .. 1 closed over: it rains, or will soon (world/weather.gd; 0 outside the Overworld)
+var rain := 0.0               # 0..1 falling now
 var daylight := 1.0           # 0 at night .. 1 at day (sun height, smoothed through dusk)
 
 const DIFFICULTIES := ["peaceful", "easy", "normal", "hard"]
@@ -45,6 +49,7 @@ func set_state(to: int) -> bool:
 		return false
 	var from := state
 	state = to
+	opening = false
 	Events.emit_event("state_changed", {"from": from, "to": to})
 	return true
 
@@ -70,6 +75,7 @@ func list_worlds() -> Array:
 	return out
 
 func _read_info(id: String) -> Dictionary:
+	WorldSave.settle("%s/%s" % [WORLDS_DIR, id])      # (a save that was whole when the game stopped takes its place first)
 	var f := FileAccess.open("%s/%s/world.json" % [WORLDS_DIR, id], FileAccess.READ)
 	if f == null:
 		return {}
@@ -90,10 +96,10 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	else:
 		seed_value = seed_text.hash()
 	var now := int(Time.get_unix_time_from_system())
-	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "New World",
+	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "A new world",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
-		"created": now, "last_played": now, "version": 1, "gen": 3}   # gen 2: Barrows, gen 3: Drowned Hollows too (worlds without "gen" are 1)
+		"created": now, "last_played": now, "version": 1, "gen": 4}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
 	save_info(info)
 	return info
 
@@ -113,6 +119,8 @@ func _remove_recursive(path: String) -> void:
 
 ## asks the main scene to start playing a world (main.gd listens for "play_world")
 func play_world(info: Dictionary) -> void:
+	if opening: return        # one is on its way already: a second would have the first one's land saved in its folder
+	opening = true
 	info.last_played = int(Time.get_unix_time_from_system())
 	save_info(info)
 	world_info = info

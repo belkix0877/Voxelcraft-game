@@ -295,19 +295,19 @@
  },
  "130": {
   "id": 130,
-  "name": "Raw Porkchop",
+  "name": "Raw Pork",
   "stack": 64,
   "food": 3
  },
  "131": {
   "id": 131,
-  "name": "Cooked Porkchop",
+  "name": "Roast Pork",
   "stack": 64,
   "food": 8
  },
  "132": {
   "id": 132,
-  "name": "Rotten Flesh",
+  "name": "Spoiled Meat",
   "stack": 64,
   "food": 3
  },
@@ -566,7 +566,7 @@
  },
  "166": {
   "id": 166,
-  "name": "Slimeball",
+  "name": "Bog Jelly",
   "stack": 64
  },
  "167": {
@@ -590,7 +590,8 @@
  "170": {
   "id": 170,
   "name": "Storm Plume",
-  "stack": 16
+  "stack": 16,
+  "desc": "Makes four lanterns with crystal shards, or a Surveyor's Quill"
  },
  "171": {
   "id": 171,
@@ -726,18 +727,20 @@
  "185": {
   "id": 185,
   "name": "Ember Effigy",
-  "stack": 1
+  "stack": 1,
+  "desc": "Use it in the Emberdeep to wake the Cinder Tyrant"
  },
  "186": {
   "id": 186,
   "name": "Tyrant Heart",
   "stack": 64,
-  "fuel": 2000
+  "desc": "Still hot. Four ember shards round it make a Rift Key"
  },
  "187": {
   "id": 187,
   "name": "Wyrm Scale",
-  "stack": 64
+  "stack": 64,
+  "desc": "Eight round an aetherite ingot make a chestplate"
  },
  "188": {
   "id": 188,
@@ -824,22 +827,26 @@
  "202": {
   "id": 202,
   "name": "Lost Breath",
-  "stack": 16
+  "stack": 16,
+  "desc": "Your echo let go of it. Five make a Second Wind"
  },
  "203": {
   "id": 203,
   "name": "Second Wind",
-  "stack": 1
+  "stack": 1,
+  "desc": "Carry it: once a day, a blow that would kill you leaves you one heart"
  },
  "204": {
   "id": 204,
   "name": "Bramble Horn",
-  "stack": 1
+  "stack": 1,
+  "desc": "Blow it on open ground in the Overworld to call the Thornback"
  },
  "205": {
   "id": 205,
   "name": "Boar Tusk",
-  "stack": 16
+  "stack": 16,
+  "desc": "The Thornback's. For Thornhide armor or a Bramble Hedge"
  },
  "206": {
   "id": 206,
@@ -894,7 +901,8 @@
  "211": {
   "id": 211,
   "name": "Warden Scale",
-  "stack": 64
+  "stack": 64,
+  "desc": "The Mire Warden's. For Mireplate armor"
  },
  "212": {
   "id": 212,
@@ -945,5 +953,29 @@
    "mat": 5
   },
   "dur": 285
+ },
+ "217": {
+  "id": 217,
+  "name": "Surveyor's Quill",
+  "stack": 1,
+  "desc": "Use it on two corners of what you built to draw a blueprint"
+ },
+ "218": {
+  "id": 218,
+  "name": "Digger's Whistle",
+  "stack": 1,
+  "desc": "Brass, and dented. Somebody called their friends home with it, long ago"
+ },
+ "219": {
+  "id": 219,
+  "name": "Glowcap in a Jar",
+  "stack": 1,
+  "desc": "It has been glowing down there, for nobody, all this time"
+ },
+ "220": {
+  "id": 220,
+  "name": "Pebble Fish",
+  "stack": 1,
+  "desc": "Carved from a river pebble, worn smooth by somebody's thumb"
  }
 }

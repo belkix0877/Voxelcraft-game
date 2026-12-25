@@ -1,5 +1,5 @@
 {
- "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault).",
+ "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault), town and plan (what).",
  "chapters": [
   {
    "id": "first_light",
@@ -78,8 +78,8 @@
     },
     {
      "id": "fl_stone",
-     "title": "The Stone Age",
-     "text": "Dig into a hillside and trade up to stone tools.",
+     "title": "Harder Than Wood",
+     "text": "Dig into a hillside, or a few blocks down through the earth, and trade up to stone tools.",
      "icon": "STONE_PICKAXE",
      "requires": [
       "fl_pick"
@@ -106,7 +106,7 @@
     {
      "id": "fl_torch",
      "title": "Keep the Dark Away",
-     "text": "Coal on a stick makes a torch. Light up the spot you call home.",
+     "text": "Coal on a stick makes a torch, and a log burnt in a furnace makes coal. Light up the spot you call home.",
      "icon": "TORCH",
      "requires": [
       "fl_pick"
@@ -147,10 +147,16 @@
         "PINE_PLANKS",
         "COBBLE",
         "STONEBRICK",
-        "BRICKS"
+        "BRICKS",
+        "LOG",
+        "BIRCH_LOG",
+        "PINE_LOG",
+        "STONE",
+        "MOSSY_COBBLE",
+        "SANDSTONE"
        ],
        "count": 40,
-       "label": "Building blocks"
+       "label": "Planks, logs or stone"
       },
       {
        "kind": "craft",
@@ -167,6 +173,7 @@
     },
     {
      "id": "fl_fight",
+     "foes": true,
      "title": "Hold the Line",
      "text": "Make a stone sword and see off a few creatures of the night.",
      "icon": "STONE_SWORD",
@@ -258,7 +265,7 @@
     {
      "id": "fh_wheat",
      "title": "Golden Harvest",
-     "text": "Plant your seeds near water and bring in the wheat.",
+     "text": "Plant your seeds in farmland where there's light, and bring in the wheat once it's golden.",
      "icon": "WHEAT",
      "requires": [
       "fh_hoe"
@@ -302,10 +309,10 @@
     {
      "id": "fh_hunt",
      "title": "Meat on the Table",
-     "text": "Pigs, cows and sheep roam the grasslands.",
+     "text": "Pigs, cows and sheep roam the grasslands. You only heal while your hunger bar is nearly full.",
      "icon": "BEEF",
      "requires": [
-      "fl_fight"
+      "fl_stone"
      ],
      "tasks": [
       {
@@ -360,7 +367,7 @@
      "text": "String and sticks for a bow, and a bundle of arrows to go with it.",
      "icon": "BOW",
      "requires": [
-      "fl_fight"
+      "fl_stone"
      ],
      "tasks": [
       {
@@ -378,6 +385,195 @@
       {
        "item": "ARROW",
        "count": 16
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "neighbours",
+   "title": "Good Neighbours",
+   "text": "A village grows if you help it.",
+   "icon": "BEDROLL",
+   "quests": [
+    {
+     "id": "gn_home",
+     "title": "Somewhere to Live",
+     "text": "Build a small house in a village: a closed room with a door, a light and a bedroll. Somebody will hear of it.",
+     "icon": "BEDROLL",
+     "requires": [
+      "oe_trade"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "home",
+       "label": "A home standing free"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GLASS",
+       "count": 8
+      }
+     ]
+    },
+    {
+     "id": "gn_moved",
+     "title": "A New Face",
+     "text": "Trade with its people, look after the land, stay about, and at dawn somebody moves in. What stands in the room draws its people: a furnace a smith, wool a shepherd.",
+     "icon": "BREAD",
+     "requires": [
+      "gn_home"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "moved",
+       "label": "Somebody moved in"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BREAD",
+       "count": 6
+      }
+     ]
+    },
+    {
+     "id": "gn_village",
+     "title": "From Hamlet to Village",
+     "text": "More homes, a land that's doing well, and no Knight under the hill. A village trades more, sleeps safely, and something out in the wild takes notice.",
+     "icon": "AMBER",
+     "requires": [
+      "gn_moved"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "village",
+       "label": "A village"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "id": "gn_drawn",
+     "title": "On Blue Paper",
+     "text": "Make a Surveyor's Quill: blue dye and leather, with a storm plume or a stick tied with string. Use it on one corner of something you built and then on the opposite corner.",
+     "icon": "SURVEYORS_QUILL",
+     "requires": [
+      "gn_home"
+     ],
+     "tasks": [
+      {
+       "kind": "plan",
+       "what": "drawn",
+       "label": "A blueprint drawn up"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "PLANKS",
+       "count": 32
+      }
+     ]
+    },
+    {
+     "id": "gn_built",
+     "title": "Many Hands",
+     "text": "Set a blueprint out on free ground in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A crafting table in a free home draws one.",
+     "icon": "PLANKS",
+     "requires": [
+      "gn_drawn",
+      "gn_village"
+     ],
+     "tasks": [
+      {
+       "kind": "plan",
+       "what": "built",
+       "label": "Built from your blueprint"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GLASS",
+       "count": 16
+      },
+      {
+       "item": "TORCH",
+       "count": 16
+      }
+     ]
+    },
+    {
+     "id": "gn_view",
+     "title": "A Room with a View",
+     "text": "Map makers live high up. In a village, build a home with a window six blocks or more above its door: a tower with a bedroll at the top will do. One of them will hear of it.",
+     "icon": "GLASS",
+     "requires": [
+      "gn_village"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "mapmaker",
+       "label": "A map maker moved in"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "LADDER",
+       "count": 16
+      }
+     ]
+    },
+    {
+     "id": "gn_town",
+     "title": "A Name on the Map",
+     "text": "Four more people than lived there at first, twelve at the least, a map maker, and a wall round the middle that nothing can walk or jump over. Stone, logs, a Bramble Hedge or a cliff will do, and a door is a gate. Your list above says where it still has gaps.",
+     "icon": "COBBLE",
+     "requires": [
+      "gn_view"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "town",
+       "label": "A town"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 4
+      }
+     ]
+    },
+    {
+     "id": "gn_chart",
+     "title": "Beyond the Edge",
+     "text": "Ask a town's map maker for a place you've never been. For amber they draw it on your map as it lies. They know where the green light woke.",
+     "icon": "SURVEYORS_QUILL",
+     "requires": [
+      "gn_town"
+     ],
+     "tasks": [
+      {
+       "kind": "town",
+       "what": "chart",
+       "label": "A place charted for you"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "AMBER",
+       "count": 3
       }
      ]
     }
@@ -467,7 +663,7 @@
     },
     {
      "id": "ia_armor",
-     "title": "Suited Up",
+     "title": "Dressed for Trouble",
      "text": "A full set of iron armor, head to toe.",
      "icon": "IRON_CHESTPLATE",
      "requires": [
@@ -817,6 +1013,7 @@
     },
     {
      "id": "sk_stalkers",
+     "foes": true,
      "title": "Blink and You Miss It",
      "text": "Stalkers ride the wind around you. Watch where the feathers go.",
      "icon": "STORM_PLUME",
@@ -851,6 +1048,11 @@
        "kind": "collect",
        "item": "AETHER_INGOT",
        "count": 4
+      },
+      {
+       "kind": "collect",
+       "item": "RAW_AETHER",
+       "count": 1
       }
      ],
      "rewards": [
@@ -862,6 +1064,7 @@
     },
     {
      "id": "sk_wyrm",
+     "foes": true,
      "title": "The Void Wyrm",
      "text": "Something huge circles the home island. Bring it down.",
      "icon": "WYRM_SCALE",
@@ -914,7 +1117,7 @@
     {
      "id": "bl_find",
      "title": "Under the Stones",
-     "text": "Find a Barrow: a ring of old stones, a lantern on a broken pillar, a stair going down. Villagers may know where.",
+     "text": "Find a Barrow: a ring of old stones, a lantern on a tall pillar, a stair going down. Villagers may know where.",
      "icon": "LANTERN",
      "requires": [],
      "tasks": [
@@ -961,6 +1164,7 @@
     },
     {
      "id": "bl_knight",
+     "foes": true,
      "title": "The Barrow Knight",
      "text": "At the bottom, behind a sealed door, a knight still keeps watch. Read its moves: back off from the raised blade, let its charge hit stone.",
      "icon": "DIAMOND",
@@ -1007,7 +1211,7 @@
     {
      "id": "bl_horn",
      "title": "A Horn of Bramble",
-     "text": "Something bigger roams the open country. Four bones, a string and a leather make a horn it can't ignore.",
+     "text": "Something bigger roams the open country, and heeds a land where people live. Help a village grow; then four bones, a string and a leather make a horn it can't ignore.",
      "icon": "BRAMBLE_HORN",
      "requires": [
       "bl_knight"
@@ -1050,7 +1254,7 @@
     {
      "id": "bl_hollow",
      "title": "The Drowned Hollow",
-     "text": "Your map circles a marsh of dead trees round a dark pool, with a broken ring of stones beside it. Go down, and swim the way in.",
+     "text": "Under a marsh of dead trees lies a dark pool, with a broken ring of stones beside it. A town's map maker can chart it for you, or you come upon it yourself. Go down, and swim the way in.",
      "icon": "LANTERN",
      "requires": [
       "bl_thornback"
@@ -1072,6 +1276,7 @@
     },
     {
      "id": "bl_warden",
+     "foes": true,
      "title": "The Mire Warden",
      "text": "It lets the water in as it weakens. Build to stay dry: its light only burns what's wet.",
      "icon": "WARDEN_SCALE",

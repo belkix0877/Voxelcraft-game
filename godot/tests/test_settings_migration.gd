@@ -42,6 +42,24 @@ func test_old_high_and_ultra_files_lose_ssao_once() -> String:
 	_end()
 	return r
 
+func test_old_files_get_smooth_textures_once() -> String:
+	_begin()
+	var r := ""
+	_write_old("medium", false)
+	Settings.values.texture_filter = "crisp"; Settings.values.anisotropy = "off"
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.PATH)
+	cfg.set_value("settings", "texture_filter", "crisp"); cfg.set_value("settings", "anisotropy", "off")
+	cfg.save(Settings.PATH)
+	Settings.load_settings()
+	if Settings.values.texture_filter != "smooth" or Settings.values.anisotropy != "4x": r = "an older file kept the shimmer"
+	Settings.values.texture_filter = "crisp"; Settings.values.anisotropy = "off"      # chosen afterwards: it sticks
+	Settings.save_settings()
+	Settings.load_settings()
+	if r == "" and Settings.values.texture_filter != "crisp": r = "Crisp chosen again was switched off"
+	_end()
+	return r
+
 func _run() -> String:
 	for preset in ["high", "ultra"]:
 		_write_old(preset, true)

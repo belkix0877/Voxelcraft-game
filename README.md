@@ -1,4 +1,6 @@
-# Voxelcraft
+# Highloam
+
+*(Called Voxelcraft up to version 1.1. Worlds and settings carry over.)*
 
 A block-building survival game for Windows and macOS, made with Godot 4. Explore a generated world of
 continents, mountains and rivers, dig and build, craft tools and armor, trade in villages, open portals to
@@ -8,8 +10,8 @@ two other dimensions and face their bosses.
 
 ## Play
 
-Download `Voxelcraft-<version>-windows.zip` or `Voxelcraft-<version>-mac.zip`, unzip it and open
-**Voxelcraft.exe** or **Voxelcraft.app**. Nothing to install. Each zip has a README and
+Download `Highloam-<version>-windows.zip` or `Highloam-<version>-mac.zip`, unzip it and open
+**Highloam.exe** or **Highloam.app**. Nothing to install. Each zip has a README and
 `WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
 on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
 
@@ -20,11 +22,12 @@ other dimensions and their bosses, settings for slower computers, and what to do
 | | Keyboard and mouse | Controller |
 |---|---|---|
 | Move, look | W A S D, mouse | left stick, right stick |
-| Jump / swim up, sneak, sprint | Space, C, Shift | A, B, left stick click |
+| Jump / swim up, crouch, sprint | Space, C (or Ctrl; Option on a Mac), Shift | A, B, left stick click |
 | Break / attack, place / use | left click, right click | right trigger, left trigger |
 | Inventory, drop, pick block | E, Q, middle click | Y, D-pad down, D-pad left |
 | Hotbar | 1–9, mouse wheel | bumpers |
 | Map, add a waypoint | M, B | Back / View, right stick click |
+| Field Journal | J | Share (Xbox), microphone (PS5), Capture (Switch), or the pause menu |
 | Reload / inspect a gun | R, V | X, D-pad right |
 | Change view, hide interface, screenshot, debug | F5, F1, F2, F3 | D-pad up (view) |
 | Fly (creative) | F (or double-tap jump) | double-tap A |
@@ -35,16 +38,13 @@ other dimensions and their bosses, settings for slower computers, and what to do
 - **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
-- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers, and the Mossling, a shy burrower you
-  can befriend.
-- **Five bosses**, each leading to the next: the Barrow Knight, the Thornback, the Mire Warden, the Cinder Tyrant and
-  the Void Wyrm. When a fight kills you, your own echo rises with your gear: beat it to get everything back.
-- **Places to find:** Barrows with traps, guards and a vault, and the Drowned Hollow under its marsh.
+- **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; five bosses, from the Barrow
+  Knight to the Void Wyrm.
 - **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
 - **Weapons and toys:** the bow, guns with attachments, a skateboard with tricks.
 - **Finding your way:** compass, minimap, a full map of everywhere you've been, waypoints and your last death point.
 - **Controllers:** Xbox, PlayStation and Switch pads, with matching button prompts.
-- **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, four presets (the first launch
+- **Graphics:** shadows, glow, fog, smooth lighting, far terrain to the horizon, five presets (the first launch
   picks one for your computer) and dynamic resolution.
 
 ## Screenshots
@@ -101,5 +101,5 @@ Run it on an exported build for real numbers (the same arguments after `--`), wi
 GODOT=/path/to/godot tools/godot_export.sh
 ```
 
-This runs the tests (and stops if any fail), then writes `dist/Voxelcraft-<version>-windows.zip` and `dist/Voxelcraft-<version>-mac.zip`.
+This runs the tests (and stops if any fail), then writes `dist/Highloam-<version>-windows.zip` and `dist/Highloam-<version>-mac.zip`.
 It needs the Godot 4.3 export templates. The version comes from `godot/project.godot`.

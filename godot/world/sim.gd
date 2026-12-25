@@ -35,7 +35,7 @@ func setup(w: VoxelWorld, p: Node3D) -> void:
 
 func _ready() -> void:
 	var shader: Shader = load("res://entities/drop_item.gdshader")
-	var atlas: Texture2D = load("res://assets/textures/atlas.png")
+	var atlas: Texture2D = load(Blocks.ATLAS)
 	for i in 16:
 		var m := ShaderMaterial.new()
 		m.shader = shader
@@ -56,7 +56,7 @@ func _on_block_changed(d: Dictionary) -> void:
 		check_leaves_near(p)
 
 static func _is_log(id: int) -> bool:
-	return id == Blocks.LOG or id == Blocks.BIRCH_LOG or id == Blocks.PINE_LOG or id == 70   # 70 charwood
+	return id == Blocks.LOG or id == Blocks.BIRCH_LOG or id == Blocks.PINE_LOG or id == Blocks.BURNT_LOG or id == 70   # 70 charwood
 
 static func _is_leaves(id: int) -> bool:
 	return Items.is_leaves(id)

@@ -18,6 +18,7 @@ var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
+var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
 var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
 var dims = null                    # Dimensions: portal keys and the Ember Effigy (duck-typed: use_item)
 var target := {}                   # block raycast result or {}
@@ -48,7 +49,7 @@ func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entit
 	inv = inventory
 	survival = surv
 	block_entities = entities
-	_atlas = load("res://assets/textures/atlas.png")
+	_atlas = load(Blocks.ATLAS)
 	_build_outline()
 	_build_crack()
 	Events.on("inventory_changed", _on_inventory_changed)
@@ -193,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("use"):
 			player.board_trick("360 Shuvit", 0.5)
 			_use_cooldown = 0.5
+	if event.is_action_pressed("reload") and surveyor != null and held_id() == Surveyor.quill():
+		surveyor.turn()
 	if event.is_action_pressed("drop"):
 		drop_held(Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META))
 		# on a controller, keep holding to throw the rest of the stack
@@ -273,6 +276,7 @@ func _perf__physics_process(dt: float) -> void:
 	if _outline.visible:
 		_outline.global_position = Vector3(target.pos as Vector3i)
 	_update_aim_assist(eye, dir)
+	if surveyor != null: surveyor.step(held_id() == Surveyor.quill(), dt)
 	if _drop_hold >= 0.0:
 		if Input.is_action_pressed("drop"):
 			_drop_hold += dt
@@ -293,6 +297,9 @@ func _perf__physics_process(dt: float) -> void:
 		_reset_break()      # in the air on the board, clicks are tricks (see _unhandled_input)
 	elif gun_hands:
 		_reset_break()
+	elif surveyor != null and held_id() == Surveyor.quill() and mob_target == null:      # (something at your throat comes first)
+		_reset_break()
+		if Input.is_action_just_pressed("attack"): surveyor.cancel()
 	elif Input.is_action_pressed("attack"):
 		if mob_target != null:
 			_reset_break()
@@ -349,7 +356,10 @@ func _break(dt: float) -> void:
 	if p != _break_pos:
 		_break_pos = p
 		_break_progress = 0.0
+		_break_held = 0.0
 	_break_progress += dt / bt
+	_break_held += dt
+	if _break_held >= SOFT_AFTER: _too_soft(id)
 	_break_sound -= dt
 	if _break_sound <= 0.0:
 		_break_sound = 0.24
@@ -368,6 +378,21 @@ func _break(dt: float) -> void:
 		_reset_break()
 		_break_cd = 0.15
 		_break_block(p, id)
+
+## hacking away at something that will leave nothing, for want of a better pickaxe: it's said while the block still stands,
+## and not again for that kind for a while
+const SOFT_AFTER := 0.4
+const SOFT_AGAIN := 120000         # ms
+const PICKAXES := ["", "a wooden pickaxe", "a stone pickaxe", "an iron pickaxe", "a diamond pickaxe"]
+var _break_held := 0.0
+var _told_soft := {}               # block id -> when it was last said
+func _too_soft(id: int) -> void:
+	if Items.can_harvest(id, held()): return
+	var now := Time.get_ticks_msec()
+	if now - int(_told_soft.get(id, -SOFT_AGAIN)) < SOFT_AGAIN: return
+	_told_soft[id] = now
+	var tier := clampi(int(Data.blocks[id].get("tier", 1)), 1, PICKAXES.size() - 1)
+	Events.emit_event("toast", {"text": "%s takes %s, or it's lost." % [Data.name_of(id), PICKAXES[tier]], "kind": "warn"})
 
 ## the player broke a block: tool wear, hunger, then the block comes out
 func _break_block(p: Vector3i, id: int) -> void:
@@ -538,6 +563,10 @@ func _use() -> void:
 		if s != null and mobs.use_item(mob_target, s):
 			wear_tool(1)
 		return
+	if surveyor != null and held_id() == Surveyor.quill():
+		Input.action_release("use")
+		surveyor.use(player.sneaking)
+		return
 	# blocks you can use (sneak to place against them instead)
 	if not target.is_empty():
 		var kind = Data.blocks[int(target.id)].get("interact")
@@ -641,10 +670,19 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		return false
 	var t: Vector3i = target.pos
 	var tid := int(target.id)
+	# any shovel scrapes ivy off a wall, and what grows right beside it
+	if tid == Blocks.IVY:
+		if info.get("tool", {}).get("type", "") == "shovel":
+			Events.emit_event("ivy_scraped", {"pos": t})
+			_burst(Vector3(t) + Vector3(0.5, 0.5, 0.5), Blocks.IVY_TILE, 10)
+			Events.emit_event("sfx", {"name": "step", "mat": "grass", "pos": Vector3(t) + Vector3(0.5, 0.5, 0.5)})
+			wear_tool(1)
+			return true
+		return false
 	# a hoe tills grass and dirt into farmland (clearing tall grass on top)
 	if info.get("tool", {}).get("type", "") == "hoe":
 		var above := world.get_block(t.x, t.y + 1, t.z)
-		if (tid == Blocks.GRASS or tid == Blocks.DIRT) and Vector3i(target.normal).y == 1 and (above == Blocks.AIR or Blocks.passable[above] == 1):
+		if (tid == Blocks.GRASS or tid == Blocks.DIRT or tid == Blocks.BURNT_GROUND) and Vector3i(target.normal).y == 1 and (above == Blocks.AIR or Blocks.passable[above] == 1):
 			if above != Blocks.AIR:
 				remove_block_at(t + Vector3i(0, 1, 0), false)
 			world.set_block(t.x, t.y, t.z, Blocks.FARMLAND)
@@ -661,6 +699,9 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		var used := false
 		if tid == Blocks.WHEAT or Chunk.grows(tid):
 			used = sim.grow(t, tid, world.get_meta_at(t.x, t.y, t.z), true)
+		elif tid == Blocks.BURNT_GROUND:
+			world.set_block(t.x, t.y, t.z, Blocks.GRASS)
+			used = true
 		elif tid == Blocks.GRASS:
 			for i in 10:
 				var x := t.x + randi_range(-2, 2)

@@ -37,6 +37,8 @@ var kbm_block: VBoxContainer   # Controls tab: mouse, movement and keys
 var pad_block: VBoxContainer   # Controls tab: the controller
 var _lit_row: PanelContainer   # the setting row the focus is in (controller)
 
+var done: Button
+
 func _init() -> void:
 	name = "Settings"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,7 +110,7 @@ func _build() -> void:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(fill)
-	var done := W.button("Done", "PrimaryButton", func() -> void: back_requested.emit())
+	done = W.button("Done", "PrimaryButton", func() -> void: back_requested.emit())
 	done.name = "Done"
 	done.custom_minimum_size.x = 200
 	foot.add_child(done)
@@ -116,7 +118,10 @@ func _build() -> void:
 ## fit the panel to the available area (called by UIRoot on resize / GUI scale change)
 func fit(area: Vector2) -> void:
 	if panel:
-		panel.custom_minimum_size = Vector2(minf(900.0, area.x - 32.0), minf(640.0, area.y - 32.0))
+		var wide := minf(860.0, area.x - 32.0)
+		panel.custom_minimum_size = Vector2(wide, minf(640.0, area.y - 32.0))
+		# at the left where there's room, so the world behind shows what a setting does
+		(panel.get_parent() as Control).offset_right = -(area.x - wide - 112.0) if area.x - wide > 300.0 else 0.0
 
 func select_tab(i: int) -> void:
 	tabs.current_tab = i
@@ -127,6 +132,32 @@ func _on_tab(i: int) -> void:
 		pages[p].visible = p == i
 	scroll.scroll_vertical = 0
 	cancel_capture()
+	_link_rows()
+
+## up and down go from row to row and from the last one to Done. The engine's own search goes by what's nearest on the
+## screen, and to it Done is nearer than a row that's still scrolled out of sight
+func _link_rows() -> void:
+	if done == null: return
+	var rows: Array[Array] = []
+	_rows_in(pages[tabs.current_tab], rows)
+	for i in rows.size():
+		var below: Control = rows[i + 1][0] if i + 1 < rows.size() else done
+		for c: Control in rows[i]:
+			c.focus_neighbor_bottom = c.get_path_to(below)
+			c.focus_neighbor_top = c.get_path_to(rows[i - 1][0]) if i > 0 else NodePath()
+	if not rows.is_empty(): done.focus_neighbor_top = done.get_path_to(rows[-1][0])
+
+## what can be selected in each row that shows, top to bottom
+func _rows_in(n: Node, out: Array[Array]) -> void:
+	for ch in n.get_children():
+		var c := ch as Control
+		if c == null or not c.visible: continue
+		if c is PanelContainer and c.theme_type_variation == &"SettingRow":
+			var some := c.find_children("*", "Control", true, false).filter(func(x: Control) -> bool:
+				return x.focus_mode == Control.FOCUS_ALL and x.visible and not (x is BaseButton and x.disabled))
+			if not some.is_empty(): out.append(some)
+		elif c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and c.disabled): out.append([c])          # (a reset button)
+		else: _rows_in(c, out)
 
 ## LB / RB: the tab before or after, with the focus on its first control
 func cycle_tab(step: int) -> void:
@@ -140,6 +171,17 @@ func focus_first() -> void:
 	if c != null:
 		c.grab_focus()
 		scroll.scroll_vertical = 0
+
+static func last_focusable(n: Node) -> Control:
+	var kids := n.get_children()
+	kids.reverse()
+	for ch in kids:
+		var c := ch as Control
+		if c == null or not c.visible: continue
+		var inner := last_focusable(c)
+		if inner != null: return inner
+		if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled): return c
+	return null
 
 static func first_focusable(n: Node) -> Control:
 	for ch in n.get_children():
@@ -161,6 +203,7 @@ func refresh() -> void:
 	_refresh_pad_keys()
 	_refresh_pad_status()
 	_order_controls()
+	_link_rows()
 
 # ── row builders ──
 func _section(page: VBoxContainer, text: String) -> void:
@@ -295,8 +338,8 @@ func _build_graphics(p: VBoxContainer) -> void:
 			Settings.apply_preset(name_v)
 		refresh()
 	preset_opt = _option(p, "preset", "Quality preset",
-		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["custom", "Custom"]],
-		on_preset, "Sets view distance, shadows and effects together")
+		[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"], ["realistic", "Realistic"], ["custom", "Custom"]],
+		on_preset, "Sets view distance, shadows and effects together. Realistic is for strong graphics cards only")
 	api_opt = OptionButton.new()
 	api_opt.name = "graphics_api"
 	api_opt.custom_minimum_size = Vector2(CONTROL_W, 42)
@@ -326,7 +369,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "dynamic_resolution", "Dynamic resolution", "Lowers the 3D resolution a little when the frame rate drops below 55, and raises it again when there's room")
 	_check(p, "hidpi_3d", "Full Retina / high-DPI 3D", "Draws the world at your screen's full pixel density (sharper, but up to 4× the work). Menus are always sharp")
 	_option(p, "texture_filter", "Texture filtering", [["crisp", "Crisp"], ["balanced", "Balanced"], ["smooth", "Smooth"]], Callable(),
-		"Crisp keeps every block sharp. Balanced and Smooth soften distant blocks so they don't shimmer")
+		"Smooth and Balanced calm distant blocks and stay sharp up close. Crisp keeps every pixel sharp, and shimmers")
 	_option(p, "anisotropy", "Anisotropic filtering", [["off", "Off"], ["4x", "4×"], ["8x", "8×"], ["16x", "16×"]], Callable(),
 		"Keeps ground at a low angle sharp with Balanced or Smooth. Takes effect the next time you start the game")
 	_option(p, "anti_aliasing", "Anti-aliasing", Settings.aa_choices(Settings.opengl_srgb), Callable(),
@@ -336,23 +379,25 @@ func _build_graphics(p: VBoxContainer) -> void:
 		"Classic is the game's own colours. The others grade the picture (the menus and HUD stay as they are)")
 
 	_section(p, "Lighting & effects")
-	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"]])
+	_option(p, "lighting", "Light and colour", [["natural", "Natural"], ["classic", "Classic"]], Callable(),
+		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is how 1.1.0 looked")
+	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"], ["real", "Realistic"]])
 	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
 		"Softer shadow edges cost a little on weaker graphics")
-	# SSAO only exists in Godot's Forward+ renderer: with OpenGL the switch would do nothing
-	if RenderingServer.get_rendering_device() == null:   # no RenderingDevice = OpenGL (Compatibility)
-		var ao := _check(p, "ssao", "Ambient occlusion", "Not available with OpenGL. Choose Vulkan, DirectX or Metal (via Vulkan) above to use it")
-		ao.disabled = true
-	else:
-		_check(p, "ssao", "Ambient occlusion", "Makes almost no difference here: Smooth lighting already shades the corners. Leave it off for more FPS (SSAO)")
+	_check(p, "ssao", "Contact shading", "Corners and the ground under plants and trees get a soft shade. For stronger graphics")
 	_check(p, "smooth_lighting", "Smooth lighting")
 	_check(p, "glow", "Glow")
+	_check(p, "light_shafts", "Light shafts", "The sun shines in shafts between trees and hills. For stronger graphics")
 	_check(p, "fog", "Fog")
-	_check(p, "fancy_leaves", "Fancy leaves", "See-through foliage")
+	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
+	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"], ["real", "Realistic"]], Callable(),
+		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Realistic: stones and joints have real depth. Needs shadows")
+	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),
+		"Blades of grass on the ground round you that bend in the wind and under your feet. For stronger graphics")
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),
-		"Classic is the original water. Reflective mirrors the sky; Mirror also reflects hills, trees and creatures (costs the most)")
+		("Mirror also reflects hills, trees and creatures, and costs the most. " if not Settings.opengl_srgb else "") + "In Natural light all water mirrors the sky; in Classic light only Reflective does%s, and Classic is the water of 1.1.0" % (" (and Mirror)" if not Settings.opengl_srgb else ""))
 	_check(p, "clouds", "Clouds")
 	_check(p, "view_bobbing", "View bobbing")
 	_slider(p, "brightness", "Brightness", 0, 100, 1,
@@ -496,6 +541,7 @@ func _order_controls() -> void:
 	if pad_block.get_index() == to:
 		return
 	page.move_child(pad_block, to)
+	_link_rows()
 	# the device just changed: start the Controls tab from its top (the section for it)
 	if tabs.current_tab == TAB_NAMES.find("Controls"):
 		scroll.scroll_vertical = 0
@@ -578,6 +624,8 @@ func _build_audio(p: VBoxContainer) -> void:
 
 func _build_interface(p: VBoxContainer) -> void:
 	_section(p, "Interface")
+	_option(p, "menu_scene", "Main menu", [["auto", "Auto"], ["living", "Living valley"], ["picture", "Still picture"]], Callable(),
+		"What is behind the title. Auto shows the picture on the Low preset")
 	_option(p, "gui_scale", "GUI scale", [[0.75, "75%"], [1.0, "100%"], [1.25, "125%"], [1.5, "150%"]])
 	_check(p, "show_fps", "Show FPS")
 	_check(p, "show_coords", "Show coordinates")
@@ -591,6 +639,7 @@ func _build_interface(p: VBoxContainer) -> void:
 	_check(p, "minimap_rotate", "Minimap turns with you", "Off: north is always up")
 	_section(p, "Gameplay")
 	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
+	_check(p, "storm_monsters", "More monsters in thunderstorms", "Off: a storm is only weather, and you're snug indoors. On: they come out as they do at night")
 
 # ── key capture ──
 static func key_text(key: String) -> String:

@@ -67,7 +67,14 @@ func update(dt: float, mm: MobManager) -> void:
 		if hostile and peaceful:
 			continue
 		var have := _count_own(g, mm) if bool(g.get("capOwn", false)) else mm.count(hostile)
-		if have >= int(g.get("cap", 10)) or mm.mobs.size() >= MobManager.MAX_MOBS:
+		var cap := int(g.get("cap", 10))
+		if hostile and wild_night():
+			cap = cap * 3 / 2
+		# land that's cared for has more animals and fewer monsters, worn land the other way round
+		if dim == "over" and mm.care != null and not bool(g.get("capOwn", false)):
+			var k := mm.care.at(mm.player.position.x, mm.player.position.z) / 100.0
+			cap = maxi(1, roundi(cap * (1.0 - 0.35 * k if hostile else 1.0 + 0.5 * k)))
+		if have >= cap or mm.mobs.size() >= MobManager.MAX_MOBS:
 			continue
 		if g.has("chance") and randf() >= float(g.chance):
 			continue
@@ -85,6 +92,10 @@ static func _count_own(g: Dictionary, mm: MobManager) -> int:
 		if kinds.has(m.type) and m.alive() and m.get("owned") != true:
 			n += 1
 	return n
+
+## a thunderstorm overhead with "more monsters in thunderstorms" on: they come out as if it were night (off by default)
+static func wild_night() -> bool:
+	return Game.rain > 0.85 and bool(Settings.get_value("storm_monsters"))
 
 ## dawn or dusk (for "twilight" groups): the sun low over the horizon
 static func is_twilight(t: float) -> bool:
@@ -126,6 +137,8 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 	var z := floori(p.z + sin(a) * r)
 	if not w.is_ready_at(x, z):
 		return false
+	if bool(g.get("hostile", false)) and mm.towns != null and mm.towns.here and mm.towns.safe(x, z):
+		return false
 	var surf := ground_y(w, x, z)
 	if surf < 1:
 		return false
@@ -133,7 +146,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 	if where == "grass":
 		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
 			return false
-		if bool(g.get("twilight", false)) and not is_twilight(Game.time_of_day):
+		if bool(g.get("twilight", false)) and not is_twilight(Game.sun_time):
 			return false
 		if g.has("biomes") and w.gen != null and not Array(g.biomes).has(WorldGen.BIOME_NAMES[w.gen.biome_at(x, z)]):
 			return false
@@ -155,7 +168,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 			y = clampi(floori(p.y + (randf() - 0.5) * 32.0), 2, surf)
 		if not standable(w, x, y, z):
 			return false
-		if MobLight.effective(w, x, y, z, Game.daylight) > int(g.get("maxLight", 7)):
+		if MobLight.effective(w, x, y, z, 0.0 if wild_night() else Game.daylight) > int(g.get("maxLight", 7)):
 			return false
 		var type := _pick(g.types)
 		var m := mm.spawn(type, Vector3(x + 0.5, y, z + 0.5))

@@ -24,6 +24,7 @@ func _chase(_dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if dist < 1.4 + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.9 and attack_cd <= 0.0:
 		attack_cd = 1.0
 		attack_anim = 1.0
+		strike_sound()
 		if c.can_target:
 			Events.emit_event("player_damage", {"amount": damage_amount() * c.dmul, "cause": death_cause(), "from": body.pos, "fire": FIRE_SECONDS, "mob": self})
 

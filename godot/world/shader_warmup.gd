@@ -97,7 +97,10 @@ func gather(n: Node) -> void:
 
 ## the shaders only later things use, and the materials arrows and bolts make on spawn
 func add_extras() -> void:
-	for path in SHADER_FILES:
+	var files := SHADER_FILES.duplicate()
+	if Settings.get_value("surfaces") == "real" and not Settings.opengl_srgb:
+		files.append(VoxelWorld.PUDDLE_SHADER)      # only drawn once it rains
+	for path in files:
 		if not ResourceLoader.exists(path):
 			continue
 		var sh: Shader = load(path)

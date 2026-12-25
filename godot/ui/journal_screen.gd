@@ -3,6 +3,7 @@ extends Control
 ## of its quests are done. Right: the chosen chapter's quests: icon, title, one line of text, a progress bar
 ## for each task ("12 / 16 Oak Log"), the rewards and a Claim button once it is complete. A quest whose
 ## earlier quests aren't done yet is dimmed and says which ones ("Finish Timber first").
+## It opens on your next quest (Journal.next_quest), which has an ochre edge and says "Next".
 ## The world keeps running behind it, as with the map. UIRoot opens it on "open_journal" (sent by the
 ## world's journal, world/journal.gd) and closes it on J, Escape or B; LB / RB change chapter.
 
@@ -14,8 +15,10 @@ const ItemIcon := preload("res://ui/item_icon.gd")
 const JournalScript := preload("res://world/journal.gd")
 
 const LEFT_W := 210.0
+const SCROLL_SPEED := 1100.0               # pixels a second at full tilt
 
 var journal = null                    # world/journal.gd
+
 var is_open := false
 var chapter := 0
 var chapter_buttons: Array[Button] = []
@@ -29,7 +32,9 @@ var quest_scroll: ScrollContainer
 var quest_list: VBoxContainer
 var _group := ButtonGroup.new()
 var _opened_frame := -1
+var _scroll_rest := 0.0
 var _fn_changed := Callable()
+var next_id := ""                     # the quest the journal points at
 
 func _init() -> void:
 	name = "JournalScreen"
@@ -102,31 +107,52 @@ func _enter_tree() -> void:
 		if is_open:
 			refresh()
 	Events.on("journal_changed", _fn_changed)
+	Events.on("input_device_changed", _fn_changed)          # (the rewards' names)
 
 func _exit_tree() -> void:
 	Events.off("journal_changed", _fn_changed)
+	Events.off("input_device_changed", _fn_changed)
 
 func open(j) -> void:
 	journal = j
 	is_open = true
 	_opened_frame = Engine.get_process_frames()
-	chapter = _first_open_chapter()
+	chapter = _chapter_of(j.next_quest() if not j.creative else "")
 	_build_chapters()
 	refresh()
+	_show_next()
+
+## a controller's right stick turns the pages: most quests have nothing on them the D-pad could stop at
+func _process(dt: float) -> void:
+	if not is_open or not Pad.active or not is_visible_in_tree(): return
+	_scroll_rest += Pad.shape(Pad.right_stick(), Pad.deadzone(), 1.5).y * SCROLL_SPEED * dt
+	var whole := int(_scroll_rest)
+	_scroll_rest -= whole
+	if whole != 0: quest_scroll.scroll_vertical += whole
 
 func close() -> void:
 	is_open = false
 	journal = null
 
-## the first chapter with something still to do or to claim
-func _first_open_chapter() -> int:
+func _chapter_of(id: String) -> int:
 	var cs := JournalScript.chapters()
 	for i in cs.size():
 		for q in cs[i].get("quests", []):
-			var st: String = journal.status(String(q.id)) if journal != null else "active"
-			if st == "done" or st == "active":
-				return i
+			if String(q.id) == id: return i
 	return 0
+
+## turns the page to the next quest, unless it shows already. The cards have their places only after they're laid out
+func _show_next() -> void:
+	quest_scroll.scroll_vertical = 0
+	if not is_inside_tree(): return
+	var was := chapter
+	quest_list.modulate.a = 0.0
+	for i in 2: await get_tree().process_frame
+	quest_list.modulate.a = 1.0
+	if not is_open or chapter != was: return
+	var card := quest_list.get_node_or_null("Quest_" + next_id) as Control
+	if card == null or card.position.y + card.size.y <= quest_scroll.size.y: return
+	quest_scroll.scroll_vertical = int(card.position.y) - 8
 
 func _build_chapters() -> void:
 	for c in chapter_list.get_children():
@@ -183,6 +209,9 @@ func cycle_chapter(d: int) -> void:
 		chapter_buttons[chapter].grab_focus()
 
 func default_focus() -> Control:
+	var card := quest_list.get_node_or_null("Quest_" + next_id) if next_id != "" else null
+	var claim := card.find_child("Claim", true, false) as Control if card != null else null
+	if claim != null: return claim
 	return chapter_buttons[chapter] if chapter < chapter_buttons.size() else null
 
 func refresh() -> void:
@@ -204,6 +233,7 @@ func refresh() -> void:
 	claim_all_btn.visible = waiting > 1
 	claim_all_btn.text = "Claim all (%d)" % waiting
 	creative_note.visible = journal.creative
+	next_id = journal.next_quest() if not journal.creative else ""
 	var had_focus := _focus_inside(quest_list)
 	for c in quest_list.get_children():
 		quest_list.remove_child(c)
@@ -215,12 +245,86 @@ func refresh() -> void:
 	var c: Dictionary = cs[chapter]
 	heading.text = String(c.get("title", ""))
 	blurb.text = String(c.get("text", ""))
+	# (where something stands out it comes first; until then it only says what counts, after the quests)
+	var told: bool = chapter == 0 and journal.care != null and not journal.creative
+	var first: bool = told and not journal.care.report().is_empty()
+	if first: quest_list.add_child(_land_card())
 	for q in c.get("quests", []):
 		quest_list.add_child(_quest_card(q))
+	if told and not first: quest_list.add_child(_land_card())
+	if String(c.get("id", "")) == "neighbours" and journal.towns != null and not journal.towns.known.is_empty():
+		quest_list.add_child(_towns_card())
+		quest_list.move_child(quest_list.get_child(-1), 0)
 	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
 		quest_list.add_child(_rumours_card())
+	if chapter == 0 and not journal.signs.is_empty():
+		quest_list.add_child(_signs_card())
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
+
+## how the land is where you've been, and what it goes by
+func _land_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Land"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	col.add_child(W.label("How the land is", "RowTitle"))
+	var lines: Array = journal.care.report()
+	for l: Array in lines:
+		var line := W.label(String(l[0]), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if float(l[1]) > 0.0 else Color(0.86, 0.66, 0.38))
+		col.add_child(line)
+	var tip := W.label("The land remembers. Plant trees, crops and flowers, light the way and trade with villagers, and it thrives. Fell more than you plant, or harm its people, and it wears out. It changes a little each dawn.", "RowSub")
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(tip)
+	return card
+
+## the villages you know, what they've become and what they need to grow (world/towns.gd), the nearest first
+func _towns_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Towns"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	var t: Towns = journal.towns
+	var ids := t.known.keys()
+	var at: Vector3 = t.player.position if t.player != null else Vector3.ZERO
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return Vector2(t.known[a].x - at.x, t.known[a].z - at.z).length_squared() < Vector2(t.known[b].x - at.x, t.known[b].z - at.z).length_squared())
+	for id: String in ids.slice(0, 4):
+		var k: Dictionary = t.known[id]
+		col.add_child(W.label(String(k.name), "RowTitle"))
+		var kind := ["You've only passed through", "A hamlet", "A village", "A town"][int(k.rank)] as String
+		var free: int = t.free_homes(id).size()
+		var line := "%s · %d people" % [kind, t.people(id)]
+		if free > 0: line += " · %s free" % ("a home" if free == 1 else "%d homes" % free)
+		col.add_child(W.label(line, "RowSub"))
+		for n: Array in t.needs(id):
+			var l := W.label(("✓ " if n[1] else "–  ") + String(n[0]), "RowSub")
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if n[1] else Color(0.86, 0.66, 0.38))
+			col.add_child(l)
+	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bedroll, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer, and in a village a window high above the door a map maker.", "RowSub")
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(tip)
+	return card
+
+## the signs in the sky you have learned to read, under the first chapter
+func _signs_card() -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Signs"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	col.add_child(W.label("Signs in the sky", "RowTitle"))
+	for k in JournalScript.SIGNS:
+		if not journal.signs.has(k): continue
+		var line := W.label(String(JournalScript.SIGNS[k]), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
 
 ## what villagers have told you about Barrows, under the "Below" chapter: their words and where it points from
 func _rumours_card() -> Control:
@@ -246,6 +350,8 @@ func _quest_card(q: Dictionary) -> Control:
 	var st: String = journal.status(id)
 	var card := W.panel("InsetPanel")
 	card.name = "Quest_" + id
+	if id == next_id:
+		card.add_theme_stylebox_override("panel", UITheme.plate(UITheme.WELL, UITheme.OCHRE, Vector4i(3, 0, 0, 0), 8, 8))
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row := W.hbox(10)
 	card.add_child(row)
@@ -261,6 +367,10 @@ func _quest_card(q: Dictionary) -> Control:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if st == "done":
 		title.add_theme_color_override("font_color", UITheme.OCHRE)
+	if id == next_id and st == "active":
+		var tag := W.label("Next", "SectionLabel")
+		tag.name = "Next"
+		mid.add_child(tag)
 	mid.add_child(title)
 	var text := W.label(String(q.get("text", "")), "RowSub")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -273,6 +383,12 @@ func _quest_card(q: Dictionary) -> Control:
 		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lk.add_theme_color_override("font_color", UITheme.EMBER.lightened(0.25))
 		mid.add_child(lk)
+	if q.get("foes", false) and st != "done" and st != "claimed" and Game.difficulty() == "peaceful":
+		var pl := W.label("Not on Peaceful: nobody comes to fight you there.", "RowSub")
+		pl.name = "Peaceful"
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.add_theme_color_override("font_color", UITheme.EMBER.lightened(0.25))
+		mid.add_child(pl)
 	var tasks: Array = q.get("tasks", [])
 	for i in tasks.size():
 		mid.add_child(_task_row(id, i, tasks[i], st))
@@ -289,6 +405,11 @@ func _quest_card(q: Dictionary) -> Control:
 	side.add_child(icons)
 	for r in q.get("rewards", []):
 		icons.add_child(_reward_icon(r))
+		if Pad.active:          # (the mouse has the name under the pointer)
+			var l := W.label("%d %s" % [int(r.get("count", 1)), Data.name_of(JournalScript.item_id(String(r.get("item", ""))))], "RowSub")
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 112
+			icons.add_child(l)
 	match st:
 		"done":
 			var b := W.button("Claim", "PrimaryButton", func() -> void: journal.claim(id), 34.0)

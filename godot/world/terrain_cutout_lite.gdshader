@@ -7,9 +7,20 @@ render_mode cull_disabled, unshaded;
 #include "res://world/terrain_common.gdshaderinc"
 
 void fragment() {
-	vec4 t = atlas_texture(UV);
-	vec3 albedo = t.rgb * light_curve(COLOR.rgb);   // tint × ambient occlusion
-	ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
-	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	int what = bough(UV, nw);
+	if (what == 1) discard;
+	if (for_shadow(PROJECTION_MATRIX)) {
+		ALPHA = what == 2 ? 1.0 : textureLod(atlas, UV, 0.0).a;
+		ALPHA_SCISSOR_THRESHOLD = 0.5;
+	} else {
+		FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+		vec4 t = cutout_texture(UV, COLOR.a);
+		vec3 tint = COLOR.rgb;
+		vec3 year = cutout_year(t.rgb, tint, nw, UV, COLOR.a, what);
+		vec3 albedo = surface(year, tint);   // tint × ambient occlusion
+		ALBEDO = albedo * light_curve(sun_term + glow_light((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+		ALPHA = what == 2 ? 1.0 : t.a;
+		ALPHA_SCISSOR_THRESHOLD = 0.5;
+	}
 }

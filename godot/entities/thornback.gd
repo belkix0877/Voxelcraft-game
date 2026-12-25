@@ -172,7 +172,7 @@ func tick(dt: float, c: Ctx) -> void:
 				perch = 0.0
 				_ram_at = Vector3i(floori(c.feet.x), floori(c.feet.y), floori(c.feet.z))
 				_mode("ram_paw")
-				manager.sfx("roar", body.pos, 0.7)
+				manager.tell("roar", body.pos, 0.7)
 			elif away >= REST_AFTER:
 				_back_t = 0.0
 				_mode("rest")
@@ -184,12 +184,12 @@ func tick(dt: float, c: Ctx) -> void:
 				_mode("back_off")
 			elif dist < GORE_START and gore_cd <= 0.0 and level:
 				_mode("gore_down")
-				manager.sfx("pig", body.pos + Vector3(0, 1.4, 0), 0.8, {"pitch": 0.5})
+				manager.tell("pig", body.pos + Vector3(0, 1.4, 0), 0.8, {"pitch": 0.5})
 			elif not hidden and dist > CHARGE_MIN and dist < 22.0 and charge_cd <= 0.0 and absf(c.feet.y - body.pos.y) < 1.5 and clear_line(c):
 				_mode("paw")
 			elif dist > GORE_START and dist < 7.0 and stamp_cd <= 0.0 and level:
 				_mode("stamp_up")
-				manager.sfx("roar", body.pos, 0.55)
+				manager.tell("roar", body.pos, 0.55)
 			elif hidden and _water_ahead(c.world, to):
 				pass                       # it waits on the bank
 			elif dist > STOP_AT:
@@ -236,19 +236,19 @@ func tick(dt: float, c: Ctx) -> void:
 			var p := _paw_t()
 			for k in [0.15, 0.55]:
 				if mode_t - dt < p * k and mode_t >= p * k:
-					manager.sfx("step_grass", body.pos + Vector3(0, 0.2, 0), 0.9)
+					manager.tell("dig", body.pos + Vector3(0, 0.2, 0), 0.9, {"mat": "grass"})
 					manager.fx.poof(body.pos + Vector3(sin(yaw) * 0.9, 0.1, cos(yaw) * 0.9), Vector3(0.4, 0.1, 0.4), Color(0.45, 0.36, 0.26), 0.6, 8)
 			if mode_t >= p:
 				charge_dir = Vector2(sin(yaw), cos(yaw))
 				_hit_player = false
 				gores = 0
 				_mode("charge")
-				manager.sfx("roar", body.pos, 0.7)
+				manager.tell("roar", body.pos, 0.7)
 		"ram_paw":
 			var rto := Vector2(_ram_at.x + 0.5 - body.pos.x, _ram_at.z + 0.5 - body.pos.z)
 			_turn(atan2(rto.x, rto.y), dt, 8.0)
 			if mode_t - dt < 0.3 and mode_t >= 0.3:
-				manager.sfx("step_grass", body.pos + Vector3(0, 0.2, 0), 0.9)
+				manager.tell("dig", body.pos + Vector3(0, 0.2, 0), 0.9, {"mat": "grass"})
 			if mode_t >= 0.7:
 				_mode("ram")
 		"ram":
@@ -274,7 +274,7 @@ func tick(dt: float, c: Ctx) -> void:
 			elif mode_t > 0.25 and (to.dot(charge_dir) < 0.0 and dist > 2.0 or mode_t >= CHARGE_MAX):
 				# you stepped aside (it's past you) or it ran out of breath: it digs in and skids
 				_mode("skid")
-				manager.sfx("step_grass", body.pos, 1.0)
+				manager.sfx("dig", body.pos, 1.0, {"mat": "grass"})
 		"skid":
 			var k := 1.0 - mode_t / SKID_T
 			move = charge_dir * CHARGE_SPEED * 0.6 * maxf(0.0, k)

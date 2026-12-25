@@ -48,6 +48,7 @@ func _whole() -> String:
 		for i in old.blocks.size():
 			if old.blocks[i] != c.blocks[i] or old.meta[i] != c.meta[i]:
 				var p := Vector3i(c.cx * 16 + (i & 15), i >> 8, c.cz * 16 + ((i >> 4) & 15))
+				# (people walk about: a path may wear, and the rain and the land do what they do. What was built stays)
 				if p.x >= HUT.x and p.x < HUT.x + 6 and p.z >= HUT.z and p.z < HUT.z + 6 and p.y >= HUT.y and p.y < HUT.y + 4:
 					return "the %s at %s is %s now" % [Data.name_of(old.blocks[i]), p, Data.name_of(c.blocks[i])]
 	# what's in the chest
@@ -71,6 +72,7 @@ func _whole() -> String:
 	if things.size() != 3: return "your echo has %d of your 3 things" % things.size()
 	# what you've done
 	if not main.barrows.knights_down.has("-1,0") or not Progression.done("knight"): return "the Knight stands again"
+	if not main.towns.old: return "the horn waits for a village to grow, in a world where it worked before"
 	return ""
 
 func _diff(a, b) -> String:
@@ -88,6 +90,7 @@ func test_a_opens() -> String:
 	for f in DirAccess.get_files_at(FROM + "/chunks"): DirAccess.copy_absolute(FROM + "/chunks/" + f, dir + "/chunks/" + f)
 	if not await _play(): return "it doesn't open"
 	if main.day != 23: return "it's day %d" % main.day
+	if main.weather.storm.stage != Storm.FULL: return "it was raining, and isn't"
 	if not await _until(func() -> bool: return main.echo.echo != null, 10.0): return "the echo doesn't come"
 	return _whole()
 

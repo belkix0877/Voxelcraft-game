@@ -40,12 +40,14 @@ var _want_offsets_r := -1
 var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
+var care: Care = null                  # how the land is, for its colour (world/care.gd)
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
 ## with shadows on, chunks farther than this many chunks (where shadows have faded out) draw with the lite
 ## shaders too: on OpenGL a shadowed sun draws every lit object a second time, so the full shaders are kept for
 ## the shadowed ring only (-1: every chunk uses the full shaders)
 var lite_beyond := -1
+const MEADOW := 6                  # _materials index of the blades of grass (world/meadow.gd)
 const FAR_LITE := 4                # _materials index of the far (lite) terrain material; FAR_LITE + 1 cut-outs
 const SHADERS := ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader"]
 const LITE_SHADERS := ["res://world/terrain_lite.gdshader", "res://world/terrain_cutout_lite.gdshader"]
@@ -78,12 +80,14 @@ func _init(seed_value: int, p_gen_version := 1) -> void:
 	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
 
 func _ready() -> void:
-	var atlas: Texture2D = load("res://assets/textures/atlas.png")
+	var atlas: Texture2D = load(Blocks.ATLAS)
 	for path in ["res://world/terrain.gdshader", "res://world/terrain_cutout.gdshader", "res://world/water.gdshader", "res://world/portal.gdshader"]:
 		var m := ShaderMaterial.new()
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
+	_materials[0].set_shader_parameter("atlas_smooth", atlas)      # the rich ground reads the grain from it, whatever the filter
+	_materials[2].set_shader_parameter("ripples", load(NaturalLight.RIPPLES))
 	_materials[2].render_priority = 1
 	_materials[3].render_priority = 2
 	for path in LITE_SHADERS:
@@ -91,6 +95,10 @@ func _ready() -> void:
 		m.shader = load(path)
 		m.set_shader_parameter("atlas", atlas)
 		_materials.append(m)
+	var blades := ShaderMaterial.new()
+	blades.shader = load("res://world/meadow.gdshader")
+	blades.set_shader_parameter("atlas", atlas)
+	_materials.append(blades)
 	if lite:
 		lite = false
 		set_lite(true)
@@ -101,6 +109,8 @@ func _ready() -> void:
 		var f := texture_filter
 		texture_filter = "crisp"
 		set_texture_filter(f)
+	if surfaces != "flat":
+		set_surfaces(surfaces)
 	if water_quality != "classic":
 		set_water_quality(water_quality, water_compat)
 
@@ -110,22 +120,6 @@ var texture_filter := "crisp"
 const FILTER_MODES := {"crisp": 0, "balanced": 1, "smooth": 2}
 ## _materials that sample the block atlas through terrain_common (not the portal's)
 const ATLAS_MATERIALS := [0, 1, 2, FAR_LITE, FAR_LITE + 1]
-static var _mip_atlas: ImageTexture
-
-## the block atlas with mip levels, made once on first use (the imported atlas has none, which is what keeps
-## Crisp crisp). Mip levels average in sRGB, which is close enough for these small steps.
-static func mip_atlas() -> ImageTexture:
-	if _mip_atlas == null:
-		_mip_atlas = ImageTexture.create_from_image(mip_atlas_image())
-	return _mip_atlas
-
-static func mip_atlas_image() -> Image:
-	var img := (load("res://assets/textures/atlas.png") as Texture2D).get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	return img
 
 func set_texture_filter(mode: String) -> void:
 	if not FILTER_MODES.has(mode):
@@ -135,13 +129,12 @@ func set_texture_filter(mode: String) -> void:
 	texture_filter = mode
 	if _materials.is_empty():
 		return   # applied in _ready
-	var on := mode != "crisp"
 	for i in ATLAS_MATERIALS:
 		var m := _materials[i] as ShaderMaterial
 		m.set_shader_parameter("texture_filter", FILTER_MODES[mode])
-		if on and m.get_shader_parameter("atlas_mip") == null:
-			m.set_shader_parameter("atlas_mip", mip_atlas())
-			m.set_shader_parameter("atlas_smooth", mip_atlas())
+		if m.get_shader_parameter("atlas_mip") == null:      # the same texture, read in other ways
+			m.set_shader_parameter("atlas_mip", m.get_shader_parameter("atlas"))
+			m.set_shader_parameter("atlas_smooth", m.get_shader_parameter("atlas"))
 
 ## With shadows off nothing stands between a low sun and the block faces turned to it, so at dawn and dusk
 ## those faces lit up far brighter than with shadows on, where hills and trees cover most of them. This
@@ -163,8 +156,48 @@ func set_lite(on: bool) -> void:
 	if _materials.is_empty():
 		return   # applied in _ready
 	for i in 2:
-		(_materials[i] as ShaderMaterial).shader = load(_cutout_path((LITE_SHADERS if on else SHADERS)[i]))
+		(_materials[i] as ShaderMaterial).shader = load(_shader_path(i))
 	_refresh_far_lite()
+
+## the shader near chunks draw with: 0 solid, 1 cut-out
+func _shader_path(layer: int) -> String:
+	if layer == 0 and surfaces != "flat" and not lite: return REAL_SHADER if surfaces == "real" else RICH_SHADER
+	return _cutout_path((LITE_SHADERS if lite else SHADERS)[layer])
+
+## Settings "surfaces": flat; rich (High, Ultra) = solid ground with grain, wet shine and puddles (world/rich.gdshaderinc);
+## real (Realistic) = also textures with depth, and puddles that mirror the land. Needs the sun's shadows: with them off the
+## lite shaders draw everything. Set it before add_child, or call set_surfaces later
+var surfaces := "flat"
+const RICH_SHADER := "res://world/terrain_rich.gdshader"
+const REAL_SHADER := "res://world/terrain_real.gdshader"
+const PUDDLE_SHADER := "res://world/puddle_mirror.gdshader"
+
+func set_surfaces(kind: String) -> void:
+	surfaces = kind
+	if _materials.is_empty():
+		return   # applied in _ready
+	var m := _materials[0] as ShaderMaterial
+	m.shader = load(_shader_path(0))
+	if kind == "real": RealBlocks.dress(m)
+	_wet_pass(false)
+
+## in the wet, Realistic draws the near ground a second time for what its puddles mirror (not on OpenGL)
+var _puddles: ShaderMaterial = null
+func _wet_pass(wet: bool) -> void:
+	var m := _materials[0] as ShaderMaterial
+	if not wet or surfaces != "real" or lite or water_compat:
+		if m.next_pass != null: m.next_pass = null
+		return
+	if m.next_pass != null: return
+	if _puddles == null:
+		_puddles = ShaderMaterial.new()
+		_puddles.shader = load(PUDDLE_SHADER)
+		_puddles.set_shader_parameter("atlas_smooth", m.get_shader_parameter("atlas_smooth"))
+	m.next_pass = _puddles
+
+## how wet the open ground is, 0..1 (main.gd, every frame)
+func set_wet(wet: float) -> void:
+	if not _materials.is_empty(): _wet_pass(wet > 0.02)
 
 ## 8c: alpha-to-coverage on the cut-out materials (leaves, plants, glass) while MSAA is on, so their edges are
 ## smoothed too. Set it before add_child, or call set_alpha_coverage later. Off keeps the original shaders.
@@ -245,7 +278,7 @@ func set_swell(w: Vector4) -> void:
 func set_sky_colors(top: Color, horizon: Color) -> void:
 	_sky_top = top
 	_sky_horizon = horizon
-	if water_quality == "classic" or _materials.is_empty():
+	if (water_quality == "classic" and not NaturalLight.on()) or _materials.is_empty():
 		return
 	var m := _materials[2] as ShaderMaterial
 	m.set_shader_parameter("sky_top", top)
@@ -625,7 +658,9 @@ func _start_mesh(c: Chunk) -> void:
 			nine.append(chunks.get(Vector2i(c.cx + dx, c.cz + dz)))
 	_jobs += 1
 	# the options are copied here: a settings change replaces mesh_opts on the main thread while jobs run
-	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, mesh_opts.duplicate()), urgent, "mesh chunk")
+	var opts := mesh_opts.duplicate()
+	if care != null and care.here: opts.care = care.corners(c.cx, c.cz)
+	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, opts), urgent, "mesh chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:

@@ -60,7 +60,7 @@ var _body: MobModel
 var _proxy := Proxy.new()
 var _armor_mesh: MeshInstance3D
 var _tp_item: MeshInstance3D
-var _tp_attach: BoneAttachment3D
+var _tp_hand: Node3D
 
 ## what MobModel.animate reads for the player's body
 class Proxy:
@@ -84,8 +84,19 @@ class Proxy:
 	var hurt := 0.0
 	var burn := 0.0
 	var holding := false
+	var tool := ""         # the kind of tool in hand ("pickaxe", "axe", "shovel"…; "" for anything else), for its own swing
 	var aim := 0.0         # 0..1: raising a gun to aim, or drawing a bow (arms come up to the eye line)
 	var aim_pitch := 0.0   # where the eyes point (radians, + up), so the arms follow it while aiming
+	# what you're doing, for the model's poses: each eases 0..1 and back, so a pose blends in and out (_ease_moves)
+	var crouch := 0.0
+	var ride := 0.0        # on the skateboard
+	var grab := 0.0        # ...holding its edge in the air
+	var swim := 0.0
+	var climb := 0.0       # on a ladder
+	var climb_y := 0.0     # ...how far up it you've climbed (blocks), for hand over hand
+	var eat := 0.0         # food at the mouth
+	var sit := 0.0         # on the ground by a fire
+	var fall := 0.0        # in the air (not swimming, flying or on a ladder)
 
 ## how a gun is carried when you're not aiming, in the body's space (it faces +z, its left is +x): long guns lie
 ## across the body at a low ready, muzzle forward, down and to the left; a pistol points ahead and down
@@ -141,7 +152,7 @@ func _held() -> int:
 
 # ── building ──
 static func item_material() -> ShaderMaterial:
-	return _material(load("res://assets/textures/atlas.png"))
+	return _material(load(Blocks.ATLAS))
 
 static func _material(tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -157,9 +168,9 @@ func _build_first_person() -> void:
 	_fp_hand = Node3D.new()
 	_fp_rig.add_child(_fp_hand)
 	_arm_mat = _material(load(MobModel.SKIN_PATH))
-	_item_mat = _material(load("res://assets/textures/atlas.png"))
+	_item_mat = _material(load(Blocks.ATLAS))
 	_fp_arm = MeshInstance3D.new()
-	_fp_arm.mesh = _arm_mesh()
+	_fp_arm.mesh = arm_mesh(MobModel.characters().geo[MobModel.source_model("player")])
 	_fp_arm.material_override = _arm_mat
 	_fp_arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_arm.scale = Vector3.ONE * ARM_SCALE
@@ -234,7 +245,7 @@ func _build_gun(id: int, att: Array) -> void:
 	if _tp_gun != null:
 		_tp_gun.queue_free()
 	_tp_gun = Node3D.new()
-	_tp_attach.add_child(_tp_gun)
+	_tp_hand.add_child(_tp_gun)
 	# web: the gun sits in the right fist, barrel forward
 	_tp_gun.transform = TP_GUN_BASE
 	var g := GunModel.meshes(id)
@@ -257,21 +268,26 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_id = id
 	_gun_att = str(att)
 
-## the player's right arm (from characters.json), with its shoulder pivot at the origin; faces shaded
-func _arm_mesh() -> Mesh:
-	var list: Array = MobModel.characters().geo.player
+## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
+## an arm with an elbow has its forearm and hand in a part of their own
+static func arm_mesh(list: Array) -> Mesh:
+	var shoulder := Vector3.ZERO
+	for p in list:
+		if String(p.get("tag", "")) == "armR":
+			shoulder = Vector3(float(p.pivot[0]), float(p.pivot[1]), float(p.pivot[2]))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p in list:
-		if String(p.get("tag", "")) != "armR":
+		if not (String(p.get("tag", "")) in ["armR", "foreR"]):
 			continue
+		var at := Vector3(float(p.pivot[0]), float(p.pivot[1]), float(p.pivot[2])) - shoulder
 		var g: Dictionary = p.geo
 		var pos: Array = g.pos
 		var uv: Array = g.uv
 		var nv := pos.size() / 3
 		var verts := []
 		for i in nv:
-			verts.append(Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
+			verts.append(at + Vector3(float(pos[i * 3]), float(pos[i * 3 + 1]), float(pos[i * 3 + 2])))
 		var centre := Vector3.ZERO
 		for v in verts: centre += v
 		centre /= float(nv)
@@ -298,14 +314,12 @@ func _build_body() -> void:
 	_armor_mesh.material_override = _body.mat
 	_body.skel.add_child(_armor_mesh)
 	_armor_mesh.skeleton = NodePath("..")
-	_armor_mesh.skin = MobModel._model("player").skin
+	_armor_mesh.skin = _body.mesh_instance.skin
 	# the held item rides on the right hand
-	_tp_attach = BoneAttachment3D.new()
-	_body.skel.add_child(_tp_attach)
-	_tp_attach.bone_idx = maxi(_body.part_index("armR"), 0)
+	_tp_hand = _body.add_hand()
 	_tp_item = MeshInstance3D.new()
 	_tp_item.material_override = _item_mat
-	_tp_attach.add_child(_tp_item)
+	_tp_hand.add_child(_tp_item)
 
 ## armor pieces from characters.json fitted over the body parts they cover, on the body's skeleton
 func _refresh_armor() -> void:
@@ -330,6 +344,7 @@ func _refresh_held(force: bool) -> void:
 		_equip = 1.0
 	_held_id = id
 	_proxy.holding = id > 0
+	_proxy.tool = String(Data.items.get(id, {}).get("tool", {}).get("type", "")) if id > 0 else ""
 	if _tp_gun != null and not Guns.is_gun(interaction.held()):
 		_tp_gun.queue_free()
 		_tp_gun = null
@@ -389,7 +404,7 @@ func _process(dt: float) -> void:
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
-	_pose_body(dt)
+	_pose_body(dt if Game.state != Game.State.PAUSED else 0.0)   # no jogging on the spot behind the pause menu
 	_update_fx(dt)
 
 func _pose_first_person() -> void:
@@ -594,7 +609,31 @@ func _pose_board() -> void:
 		basis = basis * Basis(Vector3.RIGHT, 0.3)   # grab
 	_board.global_transform = Transform3D(basis, player.view_pos() + Vector3(0, 0.02, 0))
 
+const MOVE_EASE := 10.0        # per second: a pose is nearly there in a quarter of a second
+func _ease_moves(dt: float) -> void:
+	var k := minf(1.0, dt * MOVE_EASE)
+	var riding := player.riding()
+	var wet := player.in_water and not player.on_ground and not riding
+	var climbing := player.on_ladder and not player.on_ground
+	var want := {
+		"crouch": player.sneaking and not riding and not climbing and not wet,
+		"ride": riding,
+		"grab": riding and not player.on_ground and player.board.get("cur") == null and Input.is_action_pressed("sneak"),
+		"swim": wet and not climbing,
+		"climb": climbing,
+		"eat": interaction != null and interaction.eating >= 0.0,
+		"fall": not player.on_ground and not wet and not climbing and not player.flying and not riding,
+	}
+	for f in want:
+		var now: float = _proxy.get(f)
+		var to := 1.0 if want[f] else 0.0
+		now += (to - now) * k
+		_proxy.set(f, to if absf(to - now) < 0.004 else now)
+	if climbing:
+		_proxy.climb_y += player.vel.y * dt
+
 func _pose_body(dt: float) -> void:
+	_ease_moves(dt)
 	var riding := player.riding()
 	var at := player.view_pos()   # drawn between physics ticks, with the camera (Player.view_pos)
 	_body_root.global_position = at + Vector3(0, 0.16 if riding else 0.0, 0)
@@ -624,8 +663,7 @@ func _pose_body(dt: float) -> void:
 func _pose_carried_gun() -> void:
 	if _tp_gun == null or not is_instance_valid(_tp_gun):
 		return
-	var arm := _body.skel.get_bone_global_pose(_tp_attach.bone_idx).basis.get_rotation_quaternion()
-	_tp_gun.transform = gun_carried(_gun_id, arm, clampf((_proxy.aim - CARRY_AIM) / (1.0 - CARRY_AIM), 0.0, 1.0))
+	_tp_gun.transform = gun_carried(_gun_id, _body.hand_turn(), clampf((_proxy.aim - CARRY_AIM) / (1.0 - CARRY_AIM), 0.0, 1.0))
 
 ## where a gun sits on an arm turned by `arm`: aimed 0 carried across the body, 1 along the arm
 static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:

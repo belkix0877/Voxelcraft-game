@@ -532,10 +532,13 @@ func test_vitals_and_hotbar_durability() -> String:
 	Events.emit_event("hud_vitals", {"health": 7, "hunger": 12, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": false})
 	if not vit.visible or vit.health != 7.0 or vit.hunger != 12.0: return "vitals not applied"
 	if vit.show_air() or vit.armor != 0: return "air/armor shown when not needed"
-	if vit.icon_state(7, 3) != "half" or vit.icon_state(7, 2) != "full" or vit.icon_state(7, 4) != "empty": return "half hearts"
+	if vit.trail < 7.0: return "the trail is behind health"
 	Events.emit_event("hud_vitals", {"health": 3, "hunger": 12, "air": 4.0, "max_air": 10.0, "armor": 5, "creative": false})
 	if not vit.show_air() or vit.armor != 5 or not vit.shaking(): return "air / armor / low-health shake"
 	if vit._blink <= 0.0: return "no blink after damage"
+	if vit.trail <= 3.0: return "a blow leaves no trail"
+	await _frames(90)
+	if vit.trail > vit.health + 4.0 and vit.is_visible_in_tree(): return "the trail doesn't run out"
 	Events.emit_event("player_hurt", {"amount": 4, "cause": "fall"})
 	if not ui.hud.hurt_flash.visible: return "no hurt flash"
 	Events.emit_event("hud_vitals", {"health": 20, "hunger": 20, "air": 10.0, "max_air": 10.0, "armor": 0, "creative": true})
@@ -557,10 +560,11 @@ func test_death_screen() -> String:
 	_clear_heard()
 	_goto(Game.State.PLAYING)
 	Game.set_state(Game.State.DEAD)
-	Events.emit_event("player_died", {"cause": "fell from a high place", "at": Vector3i(12, 70, -5), "kept": false})
+	Events.emit_event("player_died", {"cause": "That was too far to fall.", "at": Vector3i(12, 70, -5), "kept": false, "wake": "At your bedroll, 9 blocks from here"})
 	if not ui.is_screen_visible("death"): return "death screen not shown"
 	var d = ui.death
-	if d.cause_label.text != "Fell from a high place": return "cause '%s'" % d.cause_label.text
+	if d.respawn_button.sub != "At your bedroll, 9 blocks from here": return "doesn't say where you wake up"
+	if d.cause_label.text != "That was too far to fall": return "cause '%s'" % d.cause_label.text
 	if not String(d.where_label.text).contains("12, 70, -5"): return "where '%s'" % d.where_label.text
 	if d.buttons_enabled(): return "buttons armed at once"
 	ui.handle_escape()
@@ -574,11 +578,14 @@ func test_death_screen() -> String:
 	# kept items, then the title button: respawn first, then quit
 	Game.set_state(Game.State.DEAD)
 	Events.emit_event("player_died", {"cause": "drowned", "at": Vector3i.ZERO, "kept": true})
-	if d.where_label.text != "You kept your items": return "kept text"
+	if d.where_label.text != "You still have all your things.": return "kept text"
 	# your death echo took your things: the screen says so instead of "dropped at"
-	d.set_info("was slain by a zombie", Vector3i(3, 64, 9), false, true)
+	d.set_info("A zombie got you.", Vector3i(3, 64, 9), false, true)
 	if not String(d.where_label.text).begins_with("Your echo rose at 3, 64, 9"): return "echo text '%s'" % d.where_label.text
-	if String(d.where_label.text).contains("dropped"): return "echo death says dropped"
+	if String(d.where_label.text).contains("lie at"): return "echo death says your things lie there"
+	# fell out of the Skyreach: nothing is left, and it doesn't send you after it
+	d.set_info("You fell, and there was no ground.", Vector3i(599, -13, 600), false, false, "", true)
+	if String(d.where_label.text).contains("599") or String(d.where_label.text).contains("map"): return "sends you after things that are gone"
 	_clear_heard()
 	d.set_buttons_enabled(true)
 	d.title_button.emit_signal("pressed")
@@ -605,7 +612,7 @@ func test_create_world_rules_and_list() -> String:
 	var found := false
 	for row in ui.world_list.get_children():
 		var sub: Label = row.find_child("Sub", true, false)
-		if sub and sub.text.contains("Hard") and sub.text.contains("Keep inventory"):
+		if sub and sub.text.contains("Hard") and sub.text.contains("You keep your things"):
 			found = true
 	if not found: return "difficulty not in the world list"
 	ui.show_screen("title")
@@ -761,6 +768,20 @@ func test_title_hint_follows_rebinding() -> String:
 	if not after.contains("J jump"): return "after rebinding jump to J: '%s'" % after
 	if ui.title_keys.text != before: return "reset keys left '%s'" % ui.title_keys.text
 	return ""
+
+## a box opened after the creative inventory: the controller's pointer still finds every slot (the old tabs used to stop it)
+func test_pointer_finds_slots_after_the_creative_inventory() -> String:
+	var places: Array[int] = []
+	for creative_first in [false, true]:
+		if creative_first:
+			_open("inventory", null, {}, true)
+			ui.close_container()
+		_open("table")
+		await _frames(2)          # (the old window goes at the end of the frame)
+		var found = ui.container.cursor_targets()
+		places.append(found.size() if found is Array else -1)
+		ui.close_container()
+	return "" if places[0] > 40 and places[1] == places[0] else "the pointer finds %d places on a table, after the creative inventory %d" % places
 
 func test_zz_cleanup() -> String:
 	for id in made_worlds:

@@ -27,10 +27,10 @@ const ENSURE_RANGE := 64.0
 const FIGHT_WINDOW_MS := 8000
 const MELEE_DIST := 4.0
 const NOTES_CAP := 60.0
-const NOT_FIGHTS := ["You tried to swim in lava.", "You burned to death.", "You starved.", "You ran out of air.",
-	"You hit the ground too hard.", "You fell out of the world.", "A dart trap got you."]
-const BURNED := "You burned to death."
-const VOID := "You fell out of the world."
+const NOT_FIGHTS := ["The lava closed over you.", "The fire got the better of you.", "You went hungry for too long.", "You ran out of air.",
+	"That was too far to fall.", "You fell, and there was no ground.", "A dart trap got you."]
+const BURNED := "The fire got the better of you."
+const VOID := "You fell, and there was no ground."
 
 var main: Node
 var echo: Mob = null
@@ -51,6 +51,7 @@ func setup(m: Node) -> void:
 	Events.on("block_placed", _on_block_placed)
 	Events.on("mob_killed", _on_mob_killed)
 	Events.on("respawn_requested", _on_respawn)
+	Events.on("got_up", _on_got_up)
 
 func _exit_tree() -> void:
 	Events.off("player_damage", _on_player_damage)
@@ -58,6 +59,7 @@ func _exit_tree() -> void:
 	Events.off("block_placed", _on_block_placed)
 	Events.off("mob_killed", _on_mob_killed)
 	Events.off("respawn_requested", _on_respawn)
+	Events.off("got_up", _on_got_up)
 
 # ── the record ──
 static func record() -> Dictionary:
@@ -151,6 +153,8 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
 	if hollows != null:
 		p = hollows.echo_spot(p)   # nor in the Mire Warden's flooded hall
 	var at := stand_spot(main.world, p)
+	if not has_ground(main.world, at):
+		return false   # struck down over the void: what you carried falls into it, and so would an echo
 	var style := style_for(notes())
 	var rec := stats_for(slots, armor, style)
 	rec.style = style
@@ -200,6 +204,35 @@ static func stand_spot(w: VoxelWorld, p: Vector3) -> Vector3:
 						return Vector3(x + 0.5, y, z + 0.5)
 	return p
 
+## is there any ground under this place, however far down? (the Skyreach has none under much of it)
+static func has_ground(w: VoxelWorld, p: Vector3) -> bool:
+	if w == null: return true
+	for y in range(clampi(floori(p.y), 0, Blocks.CH - 1), -1, -1):
+		if w.is_solid(floori(p.x), y, floori(p.z)): return true
+	return false
+
+## would things thrown about here all come to rest on something, and not in lava or the void?
+static func firm(w: VoxelWorld, p: Vector3) -> bool:
+	if w == null: return true
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			var y := clampi(floori(p.y + 0.6), 0, Blocks.CH - 1)
+			while y >= 0 and w.get_block(floori(p.x) + dx, y, floori(p.z) + dz) != Blocks.LAVA and not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): y -= 1
+			if y < 0 or not w.is_solid(floori(p.x) + dx, y, floori(p.z) + dz): return false
+	return true
+
+## this place, or the nearest with ground under it (Vector3.INF: there's none about, or it isn't loaded yet)
+static func ashore(w: VoxelWorld, p: Vector3) -> Vector3:
+	if has_ground(w, p): return p
+	for r in range(2, int(ENSURE_RANGE) + 1, 2):
+		for i in 16:
+			var a := TAU * i / 16.0
+			var x := floori(p.x + cos(a) * r)
+			var z := floori(p.z + sin(a) * r)
+			for y in range(Blocks.CH - 3, 0, -1):
+				if w.is_solid(x, y, z): return Vector3(x + 0.5, y + 1, z + 0.5)
+	return Vector3.INF
+
 # ── keeping the echo in the world ──
 func _physics_process(dt: float) -> void:
 	for i in range(_checks.size() - 1, -1, -1):
@@ -231,12 +264,23 @@ func _ensure() -> void:
 			main.mobs.remove(echo)
 			echo = null
 		return
+	if echo != null and echo.body.pos.y < 1.0:
+		main.mobs.remove(echo)      # it went over the edge: it rises again where it was
+		echo = null
 	if echo != null:
+		_your_door()
 		return
 	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
 	var p: Vector3 = main.player.position
 	if Vector2(at.x - p.x, at.z - p.z).length() > ENSURE_RANGE or not main.world.is_ready_at(floori(at.x), floori(at.z)):
 		return
+	var dry := ashore(main.world, at)      # (echoes from before 1.2 could be left over the void, out of reach for good)
+	if dry == Vector3.INF:
+		_ensure_t = 10.0
+		return
+	rec.x = dry.x
+	rec.y = dry.y
+	rec.z = dry.z
 	_spawn()
 
 func _spawn() -> void:
@@ -247,6 +291,20 @@ func _spawn() -> void:
 		return
 	m.call("configure", rec)
 	echo = m
+	_your_door()
+
+## near where you wake it waits for your first blow (as far off as it would follow you)
+func _your_door() -> void:
+	var w: Vector3 = main.survival.spawn_point
+	var e := echo as Mob
+	e.set("your_door", (main.dims == null or main.dims.dim == Dims.OVER) and Vector2(w.x - e.get("home").x, w.z - e.get("home").z).length() < 28.0)
+
+## you're on your feet again: whatever fight it was in with you is over
+func _on_got_up(_d: Dictionary) -> void:
+	if echo == null or not is_instance_valid(echo) or not echo.alive(): return
+	_your_door()
+	echo.set("_biding", echo.get("your_door"))
+	echo.call("calm")
 
 # ── notes ──
 func _on_player_damage(d: Dictionary) -> void:
@@ -283,22 +341,25 @@ func _on_mob_killed(d: Dictionary) -> void:
 	if rec.is_empty():
 		return
 	var at: Vector3 = d.get("pos", Vector3(float(rec.x), float(rec.y), float(rec.z)))
+	var thrown := firm(main.world, at)
+	if not thrown and main.player != null:
+		at = main.player.position       # over lava or the void half of it was gone before you got there: it comes to you
 	for s in rec.get("slots", []) + rec.get("armor_stacks", []):
 		if s == null or not s is Dictionary:
 			continue
 		var st: Dictionary = ints(s)
-		_drop(st, at)
+		_drop(st, at, thrown)
 	for b in bonus(int(rec.get("tier", 0))):
-		_drop(Items.mk_stack(int(b[0]), int(b[1])), at)
+		_drop(Items.mk_stack(int(b[0]), int(b[1])), at, thrown)
 	Game.world_info.erase("echo")
 	echo = null
 	Events.emit_event("toast", {"text": "You beat your echo. Your things are back, with a Lost Breath."})
 	Events.emit_event("sfx", {"name": "chime"})
 	main.call_deferred("save_game")
 
-func _drop(st: Dictionary, at: Vector3) -> void:
+func _drop(st: Dictionary, at: Vector3, thrown := true) -> void:
 	var dd := {"id": int(st.id), "count": int(st.get("count", 1)), "pos": at + Vector3(0, 0.6, 0),
-		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)), "stack": st}
+		"vel": Vector3(randf_range(-2.5, 2.5), randf_range(3, 5), randf_range(-2.5, 2.5)) if thrown else Vector3.ZERO, "stack": st}
 	if st.has("dur"): dd.dur = int(st.dur)
 	Events.emit_event("spawn_drop", dd)
 
