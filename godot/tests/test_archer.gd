@@ -49,6 +49,8 @@ func test_the_bow_hangs_then_is_levelled_and_drawn() -> String:
 	a.dead = 0.5
 	a.draw = 0.0
 	_hold(m, a, 0.1)
-	if err == "" and (_glow(m) > 0.0): err = "its eyes still shine when it's dead"
+	if err == "" and (_glow(m) > 0.9): err = "its eyes still flare when it's dead"
+	_hold(m, a, 2.0)                        # (they go out as the skull lies there: test_bones_fall.gd)
+	if err == "" and (_glow(m) > 0.03): err = "its eyes still shine when it's long dead"
 	a.free()
 	return err

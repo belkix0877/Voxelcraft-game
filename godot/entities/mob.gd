@@ -18,6 +18,7 @@ extends Node3D
 enum State { IDLE, WANDER, FLEE, CHASE, KITE, DEAD }
 const STATE_NAMES := ["idle", "wander", "flee", "chase", "kite", "dead"]
 const GRAVITY := 28.0
+const LIES := {"skeleton": 4.5, "zombie": 3.0}      # bodies that lie a while (what they drop is there at once)
 const SENSE_RANGE := 16.0       # sees you within this (line of sight)
 const CHASE_RANGE := 24.0       # keeps chasing within this while it remembers you
 const MEMORY := 5.0             # seconds it keeps chasing after losing sight
@@ -58,6 +59,7 @@ var panic := 0.0
 var angry := 0.0
 var hurt := 0.0
 var dead := 0.0                 # seconds since death (0 = alive)
+var lies := 1.0                 # and how many until its body is gone
 var burn := 0.0
 var burn_t := 0.0
 var sheared := false
@@ -114,6 +116,7 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	hostile = bool(d.get("hostile", false))
 	hp = float(d.get("hp", 10)); max_hp = hp
 	speed = float(d.get("speed", 1.0))
+	lies = float(LIES.get(t, 1.0))
 	body = VoxelBody.new(w, float(d.get("w", 0.6)) * 0.5, float(d.get("h", 1.8)))
 	body.step_height = 0.55
 	head_y = body.height * 0.82

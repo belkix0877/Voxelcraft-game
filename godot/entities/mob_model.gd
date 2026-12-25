@@ -22,6 +22,8 @@ const FarmMoves := preload("res://entities/farm_moves.gd")
 const StalkerMoves := preload("res://entities/stalker_moves.gd")
 const ImpMoves := preload("res://entities/imp_moves.gd")
 const SlimeMoves := preload("res://entities/slime_moves.gd")
+const BonesFall = preload("res://entities/bones_fall.gd")
+const ZombieFall = preload("res://entities/zombie_fall.gd")
 const SpiderMoves := preload("res://entities/spider_moves.gd")
 
 static var _chars := {}
@@ -49,6 +51,8 @@ var _farm: FarmMoves                   # moves a farm animal's jointed model; nu
 var _heron: StalkerMoves               # the same for the stalker
 var _imp: ImpMoves                     # and for the ember imp
 var _spider: SpiderMoves               # and for the spider
+var _bones: BonesFall                  # a skeleton that's coming apart
+var _zfall: ZombieFall                 # a zombie going down
 var _slime: SlimeMoves                 # and for the bog slime
 
 # animation state (render side only)
@@ -174,7 +178,7 @@ static func _model(name: String) -> Dictionary:
 				indices.append_array([v, v + 1, v + 2, v, v + 2, v + 3])
 		skin.add_bind(pi, Transform3D(Basis.IDENTITY, pivot).affine_inverse())
 		parts.append({"tag": String(p.get("tag", "")), "pivot": pivot, "wool": bool(p.get("wool", false)),
-			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)),
+			"skin": bool(p.get("skin", false)), "side": float(p.get("side", 0)), "box": _box(pos),
 			"parent_tag": String(p.get("parent", "")), "parent": -1})
 	_resolve_parents(parts, name)
 	var arr := []
@@ -190,6 +194,12 @@ static func _model(name: String) -> Dictionary:
 	var m := {"mesh": mesh, "skin": skin, "parts": parts}
 	_cache[name] = m
 	return m
+
+## the box round a part, seen from its pivot
+static func _box(pos: Array) -> AABB:
+	var b := AABB(Vector3(float(pos[0]), float(pos[1]), float(pos[2])), Vector3.ZERO)
+	for i in range(3, pos.size(), 3): b = b.expand(Vector3(float(pos[i]), float(pos[i + 1]), float(pos[i + 2])))
+	return b
 
 ## fills in each part's "parent" index from its "parent_tag": a parent must be an earlier part, or it's ignored
 ## (with a warning) and the part stays loose
@@ -677,6 +687,14 @@ func animate(m, dt: float) -> void:
 	elif dead > 0.0 and _spider != null:         # onto its back, its legs curled in
 		basis = basis * Basis(Vector3.BACK, _spider.rolled * _side)
 		lift += _spider.raised
+	elif dead > 0.0 and kind == "skeleton":      # every bone falls on its own
+		if _bones == null:
+			var kb: Vector2 = m.kb if m.get("kb") != null else Vector2.ZERO
+			_bones = BonesFall.new(parts, skel, Vector2(kb.x, kb.y).rotated(yaw_s))
+		_bones.step(dt, bool(m.on_ground))
+	elif dead > 0.0 and kind == "zombie":        # onto its knees, then onto its face
+		if _zfall == null: _zfall = ZombieFall.new(parts, skel, "armR" if _side > 0.0 else "armL")
+		_zfall.step(dt, bool(m.on_ground))
 	elif dead > 0.0 and _slime == null:          # (the slime melts instead)
 		var tip := minf(1.0, dead * 3.0)
 		tip = tip * tip * (3.0 - 2.0 * tip)
@@ -693,7 +711,7 @@ func animate(m, dt: float) -> void:
 	var draw: float = m.draw
 	if kind == "skeleton":
 		_alert = move_toward(_alert, float(bool(m.chasing) and dead <= 0.0), dt * 2.5)
-		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.0, 0.02)      # its eyes; they flare as it draws
+		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.8 * _bones.eyes(), 0.02)      # its eyes; they flare as it draws
 	if kind == "zombie":
 		var near := 0.0
 		if bool(m.chasing) and bool(m.looking) and dead <= 0.0: near = 1.0 - smoothstep(4.0, 7.0, Vector3(m.look_at).distance_to(m.body.pos))
@@ -710,7 +728,11 @@ func animate(m, dt: float) -> void:
 		_slime.apply(skel)
 	if _spider != null:
 		_spider.apply(skel)
-	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null else 0):
+	if _bones != null:
+		_bones.apply(skel)
+	if _zfall != null:
+		_zfall.apply(skel)
+	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
 		var pivot: Vector3 = p.pivot
@@ -996,7 +1018,8 @@ func animate(m, dt: float) -> void:
 	_hurt_was = hurt
 	_param(&"hurt", 0.8 if dead > 0.0 and dead < 0.45 else _flash * _flash, 0.02)
 	_param(&"burn", float(m.burn), 0.02)
-	_param(&"fade", 1.0 - clampf((dead - 0.45) / 0.45, 0.0, 1.0), 0.02)
+	var lies: float = m.lies if m.get("lies") != null else 1.0
+	_param(&"fade", 1.0 - clampf((dead - lies + 0.55) / 0.45, 0.0, 1.0), 0.02)
 	if _shared_seen != shared_version:
 		_shared_seen = shared_version
 		mat.set_shader_parameter(&"sky_ambient", shared_ambient)
