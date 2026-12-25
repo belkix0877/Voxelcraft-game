@@ -1,5 +1,5 @@
 diff --git a/godot/entities/boss_wyrm.gd b/godot/entities/boss_wyrm.gd
-index b82d2b8..a0767a2 100644
+index b82d2b8..f51633c 100644
 --- a/godot/entities/boss_wyrm.gd
 +++ b/godot/entities/boss_wyrm.gd
 @@ -3,7 +3,9 @@ extends Mob
@@ -17,7 +17,7 @@ index b82d2b8..a0767a2 100644
  const SEG_SIZE := 1.3
  const TAIL_SIZE := 0.8
  const RADIUS := 34.0
-+const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (Mike's fighter: bitten by 24 dives of 24)
++const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (24 bites in 22 dives, played)
  
  var enraged := false
  var boss_state := "circle"            # circle, dive, climb
