@@ -5,7 +5,7 @@ extends RefCounted
 const JournalScript := preload("res://world/journal.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const UITheme := preload("res://ui/theme.gd")
-const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow", "town", "plan"]
+const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow", "town", "plan", "year"]
 const DIR := "user://test_journal_world"
 
 var tree: SceneTree
@@ -37,7 +37,7 @@ func test_quests_json_is_sound() -> String:
 	var cs := JournalScript.chapters()
 	if cs.size() < 5: return "only %d chapters" % cs.size()
 	var all := JournalScript.all_quests()
-	if all.size() < 30 or all.size() > 60: return "%d quests" % all.size()
+	if all.size() < 30 or all.size() > 70: return "%d quests" % all.size()
 	var ids := {}
 	for q in all:
 		if ids.has(q.id): return "duplicate id " + String(q.id)
@@ -92,6 +92,7 @@ func test_old_worlds_list_what_they_have() -> String:
 	var bad := ""
 	var want := {1: ["bl_horn", "bl_thornback"], 2: ["bl_find", "bl_crypts", "bl_knight", "bl_vault", "bl_horn", "bl_thornback"],
 		3: ["bl_find", "bl_crypts", "bl_knight", "bl_vault", "bl_horn", "bl_thornback", "bl_hollow", "bl_warden", "bl_lantern"]}
+	want[4] = want[3]
 	var n := {}
 	for gen in want:
 		Game.world_info = {"gen": gen}
@@ -103,7 +104,7 @@ func test_old_worlds_list_what_they_have() -> String:
 			for r in q.requires:
 				if JournalScript.quest(String(r)).is_empty(): bad = "gen %d: %s waits for %s, which isn't there" % [gen, q.id, r]
 	Game.world_info = {}
-	if JournalScript.all_quests().size() != n[3]: bad = "with no world open some quests are missing"
+	if JournalScript.all_quests().size() != n[4]: bad = "with no world open some quests are missing"
 	Game.world_info = keep
 	if JournalScript.chapters().size() < 5: bad = "chapters went missing"
 	return bad
@@ -370,7 +371,7 @@ func test_below_chapter() -> String:
 	if early == "done": return "the vault counted before the chapter got there"
 	return ""
 
-# ── every quest can be done, and only by doing it (a round of play, 59 quests in a Survival world) ──
+# ── every quest can be done, and only by doing it (a round of play, all of them in a Survival world) ──
 ## a boss that falls once in a world leaves enough for what only it can give
 func test_the_wyrm_leaves_enough_scales() -> String:
 	var need := 0

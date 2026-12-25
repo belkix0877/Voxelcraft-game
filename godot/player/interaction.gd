@@ -423,6 +423,7 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 	if not creative() and (not by_player or Items.can_harvest(id, h)):
 		for pair in Farming.harvest(id, meta, Items.block_drops(id, meta, randf(), h)):
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
+	if by_player: Farming.reaped(world, p, id, meta)
 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
 	Events.emit_event("block_broken", {"pos": p, "id": id})
 	# a door is two blocks: the other half goes with it (one door item is enough)

@@ -468,6 +468,7 @@ func use_item(mob: Mob, stack) -> bool:
 		mob.regrow = 120.0 + randf() * 120.0
 		Events.emit_event("spawn_drop", {"id": int(Data.block_ids.get("WOOL", 44)), "count": 1 + randi() % 3 + roundi(YearLife.fleece(mob.body.pos) * 2.0),
 			"pos": mob.body.pos + Vector3(0, 1.0, 0)})
+		if YearLife.fleece(mob.body.pos) >= 0.5: Events.emit_event("year", {"what": "coat"})
 		sfx("sheep", mob.body.pos + Vector3(0, mob.head_y, 0), 0.8)
 		return true
 	return false

@@ -32,6 +32,21 @@ static func harvest(id: int, meta: int, drops: Array) -> Array:
 	out[0][1] = int(out[0][1]) + 1
 	return out
 
+## somebody brought in what grew at p: the Journal keeps count of an autumn's wheat, and of a winter's under glass
+static func reaped(w: VoxelWorld, p: Vector3i, id: int, meta: int) -> void:
+	var s := Seasons.current
+	if id != Blocks.WHEAT or meta < 7 or s == null or s.world != w or not s.over: return
+	var turns := Seasons.swing(s.lat) >= Almanac.SEASONLESS
+	if turns and s.season() == 2: Events.emit_event("year", {"what": "harvest"})
+	if ((turns and s.season() == 3) or s.freezing(p.x, p.y, p.z)) and under_glass(w, p): Events.emit_event("year", {"what": "glasshouse"})
+
+static func under_glass(w: VoxelWorld, p: Vector3i) -> bool:
+	for y in range(p.y + 1, mini(p.y + ROOF, Blocks.CH - 1) + 1):
+		var id := w.get_block(p.x, y, p.z)
+		if id == Blocks.GLASS: return true
+		if Blocks.solid[id] == 1 and not Items.is_leaves(id): return false
+	return false
+
 ## says why nothing grows here, now and then
 static func tell_cold() -> void:
 	var now := Time.get_ticks_msec()
