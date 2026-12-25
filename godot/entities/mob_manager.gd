@@ -566,7 +566,7 @@ func step_sound(mob: Mob, vol := 1.0, foot := 0) -> void:
 		return
 	var under := world.get_block(floori(at.x), floori(at.y - 0.2), floori(at.z))
 	if under != Blocks.AIR:
-		sfx("step", at, float(spec[0]) * vol, {"mat": Blocks.sounds[under], "pitch": float(spec[1]), "foot": who})
+		sfx("step", at, float(spec[0]) * vol, {"mat": YearSigns.ground(world, at, under), "pitch": float(spec[1]), "foot": who})
 
 ## how near it counts for being heard, or INF if it's out of earshot
 func _step_near(m: Mob) -> float:

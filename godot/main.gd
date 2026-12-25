@@ -217,6 +217,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
+		weather.signs.mobs = mobs
 		weather.unseen.mobs = mobs       # nothing is heard in the deep while something hunts you
 	burrows = Burrows.new(world.world_seed, info.get("burrows"))
 	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs; burrows.chests = block_entities

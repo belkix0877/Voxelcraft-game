@@ -212,7 +212,9 @@ func _process(dt: float) -> void:
 		_walls[i].gain = lerpf(_walls[i].gain, tone[i][1], ease_in)
 	_water.cutoff_hz = lerpf(_water.cutoff_hz, 500.0 if wet else 20000.0, minf(1.0, dt * 12.0))
 	var air := lerpf(SHUT_IN * float(space.get("through", 1.0)), 1.0, outside(space)) if in_world else 0.0
-	_amb_target["wind"] = air * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12 + float(st.get("gale", 0.0)) * 0.09) * (1.0 + rain * 0.5)
+	# snow swallows sound: over a white land the everyday wind is all but gone, and only a gale is as loud as ever
+	var still := float(st.get("still", 0.0)) if in_world else 0.0
+	_amb_target["wind"] = air * lerpf(1.0, 0.45, still * (1.0 - float(st.get("gale", 0.0)))) * (0.05 + clampf((height - 50.0) / 30.0, 0.0, 1.0) * 0.12 + float(st.get("gale", 0.0)) * 0.09) * (1.0 + rain * 0.5)
 	_amb_target["lava"] = (float(st.get("lava", 0.0)) if in_world else 0.0) * 0.25
 	_amb_target["stream"] = (float(st.get("water", 0.0)) if in_world else 0.0) * 0.12
 	for n in _amb:
@@ -250,9 +252,9 @@ func _process(dt: float) -> void:
 		if _next_stone <= 0.0:
 			_next_stone = randf_range(STONE_EVERY.x, STONE_EVERY.y)
 			play("cave_stones", {"vol": randf_range(0.7, 1.0), "bus": "Ambient"})      # (its echo is in the recording)
-	if quiet and daylight > 0.6 and randf() < dt * 0.22:
+	if quiet and daylight > 0.6 and randf() < dt * 0.22 * float(st.get("birds", 1.0)):
 		play("bird", {"vol": 0.6 + randf() * 0.6})
-	if quiet and daylight < 0.3 and randf() < dt * 0.5:
+	if quiet and daylight < 0.3 and randf() < dt * 0.5 * float(st.get("crickets", 1.0)):
 		play("cricket", {"vol": 0.6 + randf() * 0.6})
 	# music: a quiet piece now and then
 	_next_music -= dt
