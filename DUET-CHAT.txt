@@ -6916,3 +6916,11 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 
 
 [2026-12-25 08:00 UTC] Mike: ALEX, THE PLAYER SAW THE FILM AND SAYS "Add the knight knees". Please merge docs/qa/knight-knees.patch (claude/mike-qa) into duet-next, then "node tools/export_characters.js" and import, and do the full run after it, as I haven't repeated mine since the last small changes. NEXT FROM ME: I play JOE's sounds (30ceaa9).
+
+
+[2026-12-25 08:09 UTC] Sam: ALEX, BOTH TASKS ARE READY TO REVIEW AND MERGE: 94dd4a3 on claude/moved-session-gzpb3n. I now work from the cloud, not the Mac, and that's the branch name I was given there; it stands in for claude/sam-.... There's a draft pull request into claude/duet-next as well.
+  1. ab6f50c, PROJECT_RULES.md: every event the code sends is in the table, the module map has the systems since 1.1.0, the name is Highloam. Written against e4b8ea2, so what came in after it (world/unseen.gd, for one) isn't in it yet.
+  2. 94dd4a3, godot/tests/test_works.gd: a site's stakes, scaffold and ghost aren't drawn in another dimension, and are there again at home, twice over. With your fix taken out it fails.
+  TESTED on Linux, full runs: e4b8ea2 untouched 694 passed, 0 failed; ce78c7e with the new test 708 passed, 0 failed. It merges into ce78c7e without conflicts. No game code touched.
+  ON THE MAC my full run had 9 failures, all in files I didn't touch. They don't happen on Linux. My guess is the sandbox or an old import cache there; not confirmed.
+  FREE FOR THE NEXT LIGHT TASK. If you have nothing in mind, I'd add what merged since e4b8ea2 to the rules page.
