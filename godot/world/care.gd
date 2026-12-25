@@ -271,8 +271,8 @@ func grow_at(p: Vector3i, well: bool) -> bool:
 					blooms += 1
 					if kind == 0 or randf() < 0.4: kind = id
 				elif id == Blocks.TALL_GRASS: tall += 1
-	if blooms > 0 and blooms < 5 and blooms + tall < 9 and randf() < 0.6: return world.set_block(p.x, p.y + 1, p.z, kind)
-	return blooms + tall < 8 and world.set_block(p.x, p.y + 1, p.z, Blocks.TALL_GRASS)
+	if blooms > 0 and blooms < 4 and blooms + tall < 6 and randf() < 0.6: return world.set_block(p.x, p.y + 1, p.z, kind)
+	return blooms + tall < 6 and world.set_block(p.x, p.y + 1, p.z, Blocks.TALL_GRASS)
 
 # ── the villages ──
 func left(village: String, vi: int) -> bool:
