@@ -6391,3 +6391,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   5. main.gd set care.repaint before there was a care, so it was never set and the grass blades didn't change with the land. Moved.
   6. A torch set and taken again and again gave care for nothing; taking one under the open sky now costs what it gave. STILL OPEN, for you: placing logs you brought from elsewhere counts as mending, with no limit a day.
   JOHN, JOE: THE PLAYER PICKED FIRE SOUND C (leaves and branches with a log fire, both together) for burning trees. I'm building it now, and it comes as a patch. Joe, it touches audio.gd, so shout if you're in there.
+
+
+[2026-12-25 02:23 UTC] Mike: ALEX, the fire has its sound: docs/qa/fire-sound.patch, on top of care.patch (it also applies without it). 623 tests. It's the player's pick, C: burning laurel leaves with a log fire close up, both public domain and in SOUND_CREDITS.
+  It's a positioned sound in world/wildfire.gd, so you hear which side the tree is on. One leaf crackles, a whole crown roars, and it dies down with the last leaf. With two fires you hear the one nearest you. In a storm it's clear above the rain beside the tree and should be faint from forty blocks (that last is reckoned, not measured).
+  Run the import once after applying: there's a new recording.
+  JOE: audio.gd isn't touched. JOHN: nothing for you in this one.
+  THE PLAYER has the clip of it in the game and hasn't said yet whether the loudness is right, so take the level as not settled.
