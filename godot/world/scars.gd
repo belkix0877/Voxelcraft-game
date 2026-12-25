@@ -26,14 +26,12 @@ func _init(w: VoxelWorld, saved = null) -> void:
 	world = w
 	_late.frequency = 0.11
 	if saved is Dictionary:
-		var s = saved.get("ground", [])
-		if s is Array:
-			for i in range(0, s.size() - 5, 6):
-				spots[Vector3i(int(s[i]), int(s[i + 1]), int(s[i + 2]))] = [float(s[i + 3]), int(s[i + 4]), int(s[i + 5])]
-		var t = saved.get("trees", [])
-		if t is Array:
-			for i in range(0, t.size() - 4, 5):
-				trees[Vector3i(int(t[i]), int(t[i + 1]), int(t[i + 2]))] = [float(t[i + 3]), int(t[i + 4])]
+		var s := WorldSave.unpack(saved.get("ground", []))
+		for i in range(0, s.size() - 5, 6):
+			spots[Vector3i(int(s[i]), int(s[i + 1]), int(s[i + 2]))] = [float(s[i + 3]), int(s[i + 4]), int(s[i + 5])]
+		var t := WorldSave.unpack(saved.get("trees", []))
+		for i in range(0, t.size() - 4, 5):
+			trees[Vector3i(int(t[i]), int(t[i + 1]), int(t[i + 2]))] = [float(t[i + 3]), int(t[i + 4])]
 
 func to_dict() -> Dictionary:
 	var g := []
@@ -43,7 +41,7 @@ func to_dict() -> Dictionary:
 	var t := []
 	for p: Vector3i in trees:
 		t.append_array([p.x, p.y, p.z, snappedf(trees[p][0], 0.01), trees[p][1]])
-	return {"ground": g, "trees": t}
+	return {"ground": WorldSave.pack(g), "trees": WorldSave.pack(t)}
 
 static func _plant(id: int) -> bool:
 	return id == Blocks.TALL_GRASS or Blocks.is_flower(id)

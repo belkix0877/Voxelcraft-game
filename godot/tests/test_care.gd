@@ -147,7 +147,7 @@ func test_villagers_leave_and_come_home() -> String:
 	c = Care.new(world, JSON.parse_string(JSON.stringify(c.to_dict())))
 	c.stop()
 	var n := 0
-	for vi in all: n += int(c.left(id, vi))
+	for res: Dictionary in world.gen.structures.residents(v): n += int(c.left(id, int(res.vi)))
 	if n != went: return "after loading %d are gone, not %d" % [n, went]
 	c.add(float(v.x), float(v.z), 200.0, false)
 	for i in range(60, 120): c.dawn(i)

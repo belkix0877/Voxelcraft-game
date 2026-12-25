@@ -74,6 +74,22 @@ func load_chunk(c: Chunk) -> bool:
 func save_json(file: String, data) -> void:
 	write_text_atomic("%s/%s" % [dir, file], JSON.stringify(data, "\t"))
 
+## a long list of numbers as one short text, for world.json: thousands of numbers, each on a line of its own, made every
+## autosave a hitch, and the list of worlds reads that file for each world
+static func pack(numbers: Array) -> String:
+	if numbers.is_empty(): return ""
+	var raw := PackedFloat32Array(numbers).to_byte_array()
+	return "%d:%s" % [raw.size(), Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_ZSTD))]
+
+## ...and back. (A list that was saved as it is comes back as it is.)
+static func unpack(saved) -> Array:
+	if saved is Array: return saved
+	if not saved is String or not ":" in saved: return []
+	var size := int(saved.get_slice(":", 0))
+	if size <= 0 or size > 4000000: return []
+	var raw := Marshalls.base64_to_raw(saved.get_slice(":", 1))
+	return [] if raw.is_empty() else Array(raw.decompress(size, FileAccess.COMPRESSION_ZSTD).to_float32_array())
+
 ## writes to "<path>.tmp" and renames it over `path`, so a crash mid-write leaves the old file whole.
 ## Used for every save file: world data, world.json (Game.save_info) and settings.cfg.
 static func write_text_atomic(path: String, text: String) -> bool:

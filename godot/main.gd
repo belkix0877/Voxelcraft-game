@@ -170,8 +170,8 @@ func _start_world(info: Dictionary) -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.setup(world, player, info.get("weather", {}))
-	trails = Trails.new(world, info.get("trails", []))
-	overgrowth = Overgrowth.new(world, info.get("built", []))
+	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
+	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
 	scars = Scars.new(world, info.get("scars", {}))
 	care = Care.new(world, info.get("care", {}))
 	care.player = player; care.inv = inventory; care.trails = trails; care.overgrowth = overgrowth
@@ -242,7 +242,7 @@ func _start_world(info: Dictionary) -> void:
 		if world != my_world or world == null:
 			return  # the world was closed while loading
 	# stand on the ground, not in it
-	while world.is_solid(floori(player.position.x), floori(player.position.y), floori(player.position.z)) or world.is_solid(floori(player.position.x), floori(player.position.y + 1), floori(player.position.z)):
+	while in_ground(world, player.position):
 		player.position.y += 1.0
 	if mobs != null and ed is Dictionary:
 		mobs.load_data(ed.get("mobs", []))
@@ -326,6 +326,14 @@ func _run_valley(dt: float) -> void:
 		var info := valley.going_to
 		_start_world(info)
 
+## are these feet, or the head above them, inside something? (On a worn path or a slab you stand lower than the block is high.)
+static func in_ground(w: VoxelWorld, at: Vector3) -> bool:
+	var x := floori(at.x)
+	var y := floori(at.y + 0.03)
+	var z := floori(at.z)
+	if w.is_solid(x, y + 1, z): return true
+	return w.is_solid(x, y, z) and at.y + 0.03 < y + Blocks.box[w.get_block(x, y, z) * 6 + 4]
+
 func _close_world() -> void:
 	if world == null:
 		return
@@ -401,13 +409,13 @@ func _save_world_info() -> void:
 	if weather != null:
 		info.weather = weather.to_dict()
 	if trails != null:
-		info.trails = trails.to_list()
+		info.trails = WorldSave.pack(trails.to_list())
 	if care != null:
 		info.care = care.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
 	if overgrowth != null:
-		info.built = overgrowth.to_list()
+		info.built = WorldSave.pack(overgrowth.to_list())
 	if barrows != null:
 		info.barrows = barrows.to_dict()
 	if hollows != null and not hollows.down.is_empty():

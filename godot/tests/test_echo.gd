@@ -323,6 +323,23 @@ func test_comes_back_from_the_record() -> String:
 	if _echo() != null: return "made while you were far away"
 	return ""
 
+## you hit something and were gone the next moment (home from the Emberdeep, or through a portal): the creature is freed
+## before the second is over in which the blow is judged. The echo has to come back all the same.
+func test_comes_back_when_what_you_hit_is_gone() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	mm.remove(_echo())
+	em.echo = null
+	var z := mm.spawn("zombie", _at(0, 0))
+	em._checks = [[z, 1.0, 0.1]]
+	mm.mobs.erase(z)
+	z.free()
+	em._ensure_t = 0.1
+	for i in 10: em._physics_process(0.1)
+	if not em._checks.is_empty(): return "it's still judging the blow"
+	return "" if _echo() != null else "your echo, and all you carried, doesn't come back"
+
 func test_beating_it_gives_everything_back() -> String:
 	_reset()
 	_gear()

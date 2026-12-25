@@ -64,3 +64,27 @@ func test_speed_test_key() -> String:
 	b.free()
 	if not Bench.SPEED_FILE.begins_with(PlaytestCapture.ROOT): return "the result isn't beside the screenshots"
 	return "" if said else "it doesn't say what it's doing"
+
+class FakeSky:
+	var storm := Storm.new()
+
+class FakeGame:
+	var world := 1
+	var dims = null
+	var day := 3
+	var weather := FakeSky.new()
+
+## K brings a thunderstorm within four minutes at most, N lets a day go by
+func test_the_storm_and_the_day_keys() -> String:
+	var m := FakeGame.new()
+	PlaytestCapture.storm_comes(m)
+	var t := 0
+	while m.weather.storm.stage != Storm.FULL and t < 600:
+		m.weather.storm.step(1.0)
+		t += 1
+	if not m.weather.storm.thunder or t > 230: return "no thunderstorm after %d seconds" % t
+	PlaytestCapture.day_goes_by(m)
+	if m.day != 4: return "it's day %d" % m.day
+	m.dims = {"dim": Dims.EMBER}
+	PlaytestCapture.day_goes_by(m)
+	return "" if m.day == 4 else "a day went by in the Emberdeep"

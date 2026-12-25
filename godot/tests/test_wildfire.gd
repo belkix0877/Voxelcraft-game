@@ -81,12 +81,12 @@ func test_a_burnt_crown_grows_again() -> String:
 	var kept := fire.to_list()                 # saved and opened again
 	fire.burnt.clear()
 	fire.from_list(JSON.parse_string(JSON.stringify(kept)))
-	fire.today = 15.0
+	fire.today = 16.0
 	for i in 6: fire.sprout(400)
 	var some := _count([Blocks.LEAVES])
 	fire.today = 20.0
 	for i in 12: fire.sprout(400)
-	if some == 0 or some == had: return "after five days it has %d of %d leaves" % [some, had]
+	if some == 0 or some == had: return "after six days it has %d of %d leaves" % [some, had]
 	if _count([Blocks.LEAVES]) != had: return "it came back with %d of %d leaves" % [_count([Blocks.LEAVES]), had]
 	if not fire.burnt.is_empty(): return "it still waits for leaves that are there"
 	# no trunk, no tree

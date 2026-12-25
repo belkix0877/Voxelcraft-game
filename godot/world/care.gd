@@ -42,10 +42,9 @@ var _look := 0.0
 func _init(w: VoxelWorld, saved = null) -> void:
 	world = w
 	if saved is Dictionary:
-		var l = saved.get("land", [])
-		if l is Array:
-			for i in range(0, l.size() - 4, 5):
-				land[Vector2i(int(l[i]), int(l[i + 1]))] = [clampf(float(l[i + 2]), -100, 100), clampf(float(l[i + 3]), -100, 100), float(l[i + 4])]
+		var l := WorldSave.unpack(saved.get("land", []))
+		for i in range(0, l.size() - 4, 5):
+			land[Vector2i(int(l[i]), int(l[i + 1]))] = [clampf(float(l[i + 2]), -100, 100), clampf(float(l[i + 3]), -100, 100), float(l[i + 4])]
 		var g = saved.get("gone", {})
 		if g is Dictionary:
 			for v in g:
@@ -69,7 +68,7 @@ func to_dict() -> Dictionary:
 	for r: Vector2i in land:
 		var s: Array = land[r]
 		l.append_array([r.x, r.y, snappedf(s[0], 0.01), snappedf(s[1], 0.01), snappedf(s[2], 0.01)])
-	return {"land": l, "gone": gone, "gifts": gifts, "dawn": _dawn}
+	return {"land": WorldSave.pack(l), "gone": gone, "gifts": gifts, "dawn": _dawn}
 
 # ── what you do ──
 static func region(x: float, z: float) -> Vector2i:

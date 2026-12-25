@@ -60,6 +60,34 @@ static func boss_kit(m: Node) -> bool:
 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
 	return true
 
+## Two keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
+## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs. A key you bound yourself stays yours.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
+	if not event.physical_keycode in [KEY_K, KEY_N]: return
+	for a in InputMap.get_actions():
+		if not a.begins_with("ui_") and event.is_action(a): return
+	Events.emit_event("toast", {"text": storm_comes(main) if event.physical_keycode == KEY_K else day_goes_by(main)})
+
+static func _outdoors(m) -> bool:
+	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
+
+static func storm_comes(m) -> String:
+	if not _outdoors(m): return "Play test: there's no weather here"
+	var s: Storm = m.weather.storm
+	if s.thunder and s.stage in [Storm.LIGHT, Storm.FULL]: return "Play test: this is the storm"
+	s.brews = true
+	s.enter(Storm.GATHER)
+	s.timer = 40.0
+	s.length = 40.0
+	return "Play test: a thunderstorm is gathering"
+
+static func day_goes_by(m) -> String:
+	if not _outdoors(m): return "Play test: days only go by in the Overworld"
+	m.day += 1
+	m.weather.storm.skip(1200.0)
+	return "Play test: a day went by. It's day %d" % m.day
+
 static func _named(item: String) -> int:
 	for k in Data.items:
 		if String(Data.items[k].get("name", "")) == item:
