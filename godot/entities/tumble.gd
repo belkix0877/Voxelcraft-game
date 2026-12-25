@@ -12,17 +12,19 @@ const GRIP := 0.7                     # how well things stick to the ground
 const MOST := 4                       # so many at a time; the rest fall as they always did (zombie_fall.gd, bones_fall.gd)
 const LONGEST := 4.0                  # seconds, then it lies as it lies
 
-const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4}
+const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4, "KA": 0.8, "KB": 0.8}
 ## how far a part swings from its rest at the body: [the way it points on the body, the way it points on itself, radians]
 const SWINGS := {
 	"head": [Vector3(0, 1, 0), Vector3(0, 1, 0), 0.75],
 	"A": [Vector3(-0.1, -1, 0.35), Vector3(0, -1, 0), 1.15], "B": [Vector3(0.1, -1, 0.35), Vector3(0, -1, 0), 1.15],
+	"KA": [Vector3(0, -1, -1), Vector3(0, -1, 0), 0.85], "KB": [Vector3(0, -1, -1), Vector3(0, -1, 0), 0.85],      # (against the thigh)
 	"armL": [Vector3(-0.5, -0.2, 0.8), Vector3(0, 0, 1), 1.75], "armR": [Vector3(0.5, -0.2, 0.8), Vector3(0, 0, 1), 1.75],
 }
 
 class Part:
 	var i := 0
 	var tag := ""
+	var on: Part = null               # what it hangs on: the body, or for a shin its thigh
 	var x := Vector3.ZERO             # its middle, how it's turned, and how fast both change
 	var q := Quaternion.IDENTITY
 	var v := Vector3.ZERO
@@ -34,9 +36,9 @@ class Part:
 	var mid := Vector3.ZERO           # its middle seen from the pivot
 	var ends: Array[Vector3] = []     # its corners, from its middle
 	var wait := 0.0                   # stands as it stood until then
-	var hold := Vector3.ZERO          # where it hangs: on the body, and on itself
+	var hold := Vector3.ZERO          # where it hangs: on that, and on itself
 	var pin := Vector3.ZERO
-	var rel := Quaternion.IDENTITY    # how it was turned against the body when it died
+	var rel := Quaternion.IDENTITY    # how it was turned against that when it died
 	var swing: Array = []
 	var touched := false
 	var landed := false
@@ -81,9 +83,10 @@ func _init(world: VoxelWorld, from: Array, skel: Skeleton3D, joined: bool) -> vo
 	if body != null:
 		for p in parts:
 			if p == body: continue
+			p.on = parts[p.i - 1] if p.tag == "KA" or p.tag == "KB" else body
 			p.pin = -p.mid
-			p.hold = body.q.inverse() * (p.x + p.q * p.pin - body.x)
-			p.rel = (body.q.inverse() * p.q).normalized()
+			p.hold = p.on.q.inverse() * (p.x + p.q * p.pin - p.on.x)
+			p.rel = (p.on.q.inverse() * p.q).normalized()
 			p.swing = SWINGS.get(p.tag, [])
 	falling += 1
 	_counted = true
@@ -162,7 +165,7 @@ func _small() -> void:
 		if t >= p.wait: _ground(p)
 	if body != null:                     # (what the ground did to one part, the next one feels)
 		for p in parts:
-			if p != body and (p.touched or body.touched): _join(p)
+			if p != body and (p.touched or p.on.touched): _join(p)
 	var moves := 0.0
 	for p in parts:
 		if t < p.wait:
@@ -212,32 +215,32 @@ func _pull(a: Part, ra: Vector3, b: Part, rb: Vector3, c: Vector3) -> void:
 	b.x -= n * s * b.im
 	b.q = _spun(b.q, -ib * s)
 
-## turns a part by `a` against the body, each by its share
+## turns a part by `a` against what it hangs on, each by its share
 func _bend(p: Part, a: Vector3) -> void:
 	var l := a.length()
 	if l < 1e-6: return
 	var n := a / l
 	var ip := n.dot(_turn(p, n))
-	var ib := n.dot(_turn(body, n))
+	var ib := n.dot(_turn(p.on, n))
 	p.q = _spun(p.q, a * ip / (ip + ib))
-	body.q = _spun(body.q, -a * ib / (ip + ib))
+	p.on.q = _spun(p.on.q, -a * ib / (ip + ib))
 
 func _join(p: Part) -> void:
 	# as stiff as it still is: back toward how it was held
 	var s := 1.0 - t / stiff
 	if s > 0.0:
-		var d := (body.q * p.rel) * p.q.inverse()
+		var d := (p.on.q * p.rel) * p.q.inverse()
 		_bend(p, Vector3(d.x, d.y, d.z) * (2.0 if d.w >= 0.0 else -2.0) * 0.3 * minf(1.0, s * 2.0))
 	if not p.swing.is_empty():
-		var rest: Vector3 = body.q * (p.swing[0] as Vector3).normalized()
+		var rest: Vector3 = p.on.q * (p.swing[0] as Vector3).normalized()
 		var now: Vector3 = p.q * (p.swing[1] as Vector3)
 		var over := rest.angle_to(now) - float(p.swing[2])
 		if over > 0.0:
 			var ax := now.cross(rest)
 			if ax.length_squared() > 1e-8: _bend(p, ax.normalized() * over * 0.5)
 	var rp := p.q * p.pin
-	var rb := body.q * p.hold
-	_pull(p, rp, body, rb, (body.x + rb) - (p.x + rp))
+	var rb := p.on.q * p.hold
+	_pull(p, rp, p.on, rb, (p.on.x + rb) - (p.x + rp))
 
 ## out of whatever solid thing its corners are in, by the nearest open side, and it holds on there
 func _ground(p: Part) -> void:

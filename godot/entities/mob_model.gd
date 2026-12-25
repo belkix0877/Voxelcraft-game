@@ -25,6 +25,7 @@ const SlimeMoves := preload("res://entities/slime_moves.gd")
 const BonesFall = preload("res://entities/bones_fall.gd")
 const ZombieFall = preload("res://entities/zombie_fall.gd")
 const KnightFall = preload("res://entities/knight_fall.gd")
+const KnightLegs = preload("res://entities/knight_legs.gd")
 const Tumble = preload("res://entities/tumble.gd")
 const TUMBLES := ["zombie", "skeleton", "knight"]
 const SpiderMoves := preload("res://entities/spider_moves.gd")
@@ -57,6 +58,7 @@ var _spider: SpiderMoves               # and for the spider
 var _bones: BonesFall                  # a skeleton that's coming apart
 var _zfall: ZombieFall                 # a zombie going down
 var _kfall: KnightFall                 # the Barrow Knight's end
+var _klegs: KnightLegs                 # and its legs, when they have knees
 var _tumble: Tumble                    # what falls the way it was struck
 var _out := false                      # (how it falls is settled)
 var _slime: SlimeMoves                 # and for the bog slime
@@ -298,6 +300,8 @@ func _init(name: String, hw := 0.3) -> void:
 		_spider = SpiderMoves.new(parts)
 	if name == "slime" and source_model(name) == "slime_v2":
 		_slime = SlimeMoves.new(parts)
+	if name == "knight" and source_model(name) == "knight_v2":
+		_klegs = KnightLegs.new()
 	if _tex == null:
 		_tex = load(SKIN_PATH)
 		_shader = load(SHADER_PATH)
@@ -705,6 +709,7 @@ func animate(m, dt: float) -> void:
 		_recoil = 1.0
 	_recoil = maxf(0.0, _recoil - dt * 4.0)
 	var rc := _recoil * _recoil
+	if _klegs != null: lift = 0.0    # its feet are kept on the ground (knight_legs.gd)
 	if _farm != null:
 		_farm.update(self, m, dt)
 		lift = 0.0                   # its hooves are kept on the ground there
@@ -791,6 +796,8 @@ func animate(m, dt: float) -> void:
 	if _tumble != null: _tumble.apply(skel)
 	elif _kfall != null:
 		_kfall.apply(skel, dead)
+	if _klegs != null and dead <= 0.0:
+		_klegs.step(phase, walk, maxf(maxf(m.guard, float(m.raise) * 0.5), sin(attack * PI) * 0.9), m.slump, m.guard)
 	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null and _tumble == null else 0):
 		_offs[i] = Vector3.ZERO
 		var p: Dictionary = parts[i]
@@ -803,6 +810,9 @@ func animate(m, dt: float) -> void:
 		var q := Quaternion.IDENTITY
 		var off := Vector3.ZERO
 		match tag:
+			"A", "B", "KA", "KB" when _klegs != null:
+				q = _klegs.turn(tag)
+				off = _klegs.shift(tag)
 			"A":
 				q = Quaternion(Vector3.RIGHT, sw)
 				if kind == "thornback" and pivot.z > 0.0:
@@ -1041,13 +1051,13 @@ func animate(m, dt: float) -> void:
 					off.y += 0.02 * rc
 				"armL", "armR":
 					q = Quaternion(Vector3.RIGHT, -0.3 * rc) * q
-		if kind == "knight" and tag != "A" and tag != "B":
+		if kind == "knight" and not tag in ["A", "B", "KA", "KB"]:
 			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
 			# arms move down and forward with the leaning chest
 			var g: float = m.get("guard")
 			var sl: float = m.get("slump")
 			var tilt := g * 0.18 + sl * 0.35
-			off.y -= g * 0.12 + sl * 0.22
+			off.y -= _klegs.sinks if _klegs != null else g * 0.12 + sl * 0.22
 			if tag == "torso":
 				q = Quaternion(Vector3.RIGHT, tilt)
 			else:

@@ -177,13 +177,15 @@ func test_three_ends_for_the_knight() -> String:
 			if m._tumble != null:
 				for p in m._tumble.parts:
 					if not p.x.is_finite(): err = "%s is nowhere" % p.tag
+					if p.on != null and (p.x + p.q * p.pin).distance_to(p.on.x + p.on.q * p.hold) > 0.05: err = "%s comes off by %.2f" % [p.tag, (p.x + p.q * p.pin).distance_to(p.on.x + p.on.q * p.hold)]
 			if f == 130 and m._kfall.how != KnightFall.KNEELS and _mid(m, "head").y > 0.6: err = "way %d: its helmet is %.2f up after two seconds" % [m._kfall.how, _mid(m, "head").y]
-			if f == 150 and m._kfall.how == KnightFall.EMPTY and maxf(_mid(m, "A").y, _mid(m, "B").y) > 0.4: err = "its legs still stand"
+			if f == 150 and m._kfall.how == KnightFall.EMPTY and ["A", "B", "KA", "KB"].any(func(tag: String) -> bool: return _mid(m, tag).y > 0.4): err = "its legs still stand"
 		var how: int = m._kfall.how
 		seen[how] = true
 		var ahead := Vector3(sin(r[0].yaw), 0, cos(r[0].yaw))
 		if err == "" and (m.mat.get_shader_parameter(&"outlasts") == KnightFall.BLADE_AT) != (how == KnightFall.KNEELS): err = "way %d: the blade doesn't stand alone at the end, or does where it shouldn't" % how
-		if err == "" and how == KnightFall.FELLED and (_mid(m, "head") - _mid(m, "A")).dot(ahead) > -0.9: err = "felled, it doesn't lie on its back: %.2f" % (_mid(m, "head") - _mid(m, "A")).dot(ahead)
+		var lies := (_mid(m, "head") - _mid(m, "A")) * Vector3(1, 0, 1)
+		if err == "" and how == KnightFall.FELLED and (lies.length() < 1.2 or lies.normalized().dot(ahead) > -0.5): err = "felled, it doesn't lie stretched out on its back: %.2f long, %.2f back" % [lies.length(), -lies.dot(ahead)]
 		if err == "" and KnightFall.crumbled(r[0].dead - m._kfall.late) > KnightFall.EDGE: err = "it's still there at the end"
 		r[0].free()
 		if how == last: return "the same end twice running"

@@ -11,7 +11,9 @@ const BLADE := 4.1                    # when that begins to go
 const LAST := 4.8
 const TOP := 2.3                      # over its helmet
 const EDGE := -0.4                    # all but what it holds out is dust
-const LOW := 0.5                      # how high its hips are, kneeling
+const LOW := 0.56                     # how high its hips are, kneeling
+const THIGH := 0.47
+const SHIN := 0.48
 const BLADE_AT := Vector2(0.06, 0.79) # x, z: where the blade stands (mob.gdshader, outlasts)
 const LONGER := 2.5                   # and how much lower that counts, to go last
 
@@ -60,21 +62,27 @@ func apply(skel: Skeleton3D, t: float) -> void:
 		var at := hip + lean * (_at[i] - _hips)
 		var q := lean
 		match _tags[i]:
-			"A":                                    # the knee it's on: that leg lies back, toes on the floor
+			"A":                                    # the knee it's on, a little behind it, and that shin along the floor
 				at = hip + Vector3(_at[i].x, 0, 0)
-				q = Quaternion(Vector3.RIGHT, 1.14)
-			"B":                                    # the other foot stands before it (the rest of that leg is under the floor)
-				at = Vector3(_at[i].x + 0.03, LOW + 0.03, 0.24)
-				q = Quaternion.IDENTITY
+				q = Quaternion(Vector3.RIGHT, 0.36)
+			"KA": q = Quaternion(Vector3.RIGHT, 1.5)
+			"B":                                    # the other foot stands flat before it, its knee up
+				at = hip + Vector3(_at[i].x, 0, 0)
+				q = Quaternion(Vector3.RIGHT, -acos((hip.y - SHIN) / THIGH))
+			"KB": q = Quaternion.IDENTITY
 			"head":
 				q = lean * Quaternion(Vector3.RIGHT, 0.12 + 0.42 * bows)
 			"armR":                                 # out in front, the blade straight down
+				at.y -= 0.06
 				q = Quaternion(Vector3.UP, -0.5) * Quaternion(Vector3.RIGHT, -PI * 0.5) * Quaternion(Vector3.UP, PI)
 			"armL":                                 # the shield sinks to the floor beside it
 				q = Quaternion(Vector3.BACK, 0.1) * Quaternion(Vector3.RIGHT, 0.1 - 0.1 * bows)
 		var w := _was[i]
 		skel.set_bone_pose_rotation(i, w.basis.get_rotation_quaternion().slerp(q, k))
-		skel.set_bone_pose_position(i, w.origin.lerp(at, k))
+		var place := w.origin.lerp(at, k)
+		if _tags[i] == "KA" or _tags[i] == "KB":        # (a shin hangs on its thigh, the part before it)
+			place = skel.get_bone_pose(i - 1) * (_at[i] - _at[i - 1])
+		skel.set_bone_pose_position(i, place)
 
 ## sets it going: m is the Knight
 func begin(fall, m) -> void:
@@ -85,15 +93,15 @@ func begin(fall, m) -> void:
 	else:
 		var side := ahead.cross(Vector3.UP)
 		for p in fall.parts:
-			p.wait = {"head": 0.35, "armL": 0.62, "armR": 0.8, "torso": 1.05, "A": 1.5, "B": 1.66}.get(p.tag, 1.0)
+			p.wait = {"head": 0.35, "armL": 0.62, "armR": 0.8, "torso": 1.05, "A": 1.5, "B": 1.66, "KA": 1.78, "KB": 2.0}.get(p.tag, 1.0)
 			match p.tag:
 				"head": p.v = ahead * 1.3 + side * randf_range(-0.5, 0.5); p.w = side * -3.0
 				"armL": p.v = side * -0.7
 				"armR": p.v = side * 0.7 + ahead * 0.3
 				"torso": p.v = -ahead * 0.5; p.w = side * 1.2
 				_:                       # over like a felled post, about its foot
-					var way := (ahead * randf_range(-1.0, 1.0) + side * (0.7 if p.tag == "A" else -0.7)).normalized()
-					p.v = way * 1.7
+					var way := (ahead * randf_range(-1.0, 1.0) + side * (0.7 if p.tag.ends_with("A") else -0.7)).normalized()
+					p.v = way * 0.9
 					p.w = Vector3.UP.cross(way) * 3.6
 	fall.bounce = 0.12
 	fall.landed = func(at: Vector3, hard: float) -> void:

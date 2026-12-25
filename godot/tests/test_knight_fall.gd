@@ -11,12 +11,21 @@ func test_it_kneels_on_its_blade() -> String:
 	for i in m.parts.size():
 		low[m.parts[i].tag] = INF
 		for k in 8: low[m.parts[i].tag] = minf(low[m.parts[i].tag], (m.skel.get_bone_pose(i) * (m.parts[i].box as AABB).get_endpoint(k)).y)
+	var near := INF
+	for tag in ["B", "KB"]:
+		var i := m.part_index(tag)
+		var box: AABB = m.parts[i].box
+		for k in 125:
+			var at := m.skel.get_bone_pose(i) * (box.position + box.size * Vector3(k % 5, k / 5 % 5, k / 25) * 0.25)
+			near = minf(near, Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT))
 	var arm := m.skel.get_bone_pose(m.part_index("armR"))
 	var tip := arm * Vector3(0, -0.76, 1.45)
 	var hand := arm * Vector3(0, -0.76, 0.0)
 	var hips := m.skel.get_bone_pose(m.part_index("torso")).origin.y
 	m.free()
+	if near < 0.18: return "a bit of its shin would outlast it with the blade: %.2f from it" % near
 	if hips > 0.6: return "it doesn't go down: hips at %.2f" % hips
+	if low.KA < -0.06 or low.KB < -0.06 or low.KB > 0.05: return "its shins are %.2f and %.2f high" % [low.KA, low.KB]
 	if low.A < -0.06 or low.torso < 0.2: return "its knee is %.2f, its plate %.2f high" % [low.A, low.torso]
 	if tip.y > 0.0 or tip.y < -0.5: return "the blade's tip is %.2f high" % tip.y
 	if hand.y - tip.y < 1.4: return "the blade leans"
@@ -25,7 +34,7 @@ func test_it_kneels_on_its_blade() -> String:
 
 ## as mob.gdshader reckons it
 func _left(at: Vector3, t: float, grain: float) -> bool:
-	var there := Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT) < 0.22 and at.y < 1.33
+	var there := Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT) < 0.18 and at.y < 1.33
 	return KnightFall.crumbled(t) >= 8.0 or KnightFall.crumbled(t) + grain * 0.3 >= at.y - (KnightFall.LONGER if there else 0.0)
 
 func test_dust_from_the_top_and_the_blade_last() -> String:

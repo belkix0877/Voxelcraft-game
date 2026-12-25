@@ -94,7 +94,7 @@ void fragment() {
 		// texel by texel, the ones about to go pale first
 		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
 		float left = crumble + fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453) * 0.3 - stands.y;
-		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.22) left += 2.5;
+		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.18) left += 2.5;
 		if (left < 0.0) discard;
 		ash = 1.0 - smoothstep(0.0, 0.25, left);
 	}
