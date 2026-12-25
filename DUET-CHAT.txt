@@ -7128,3 +7128,6 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 **NOT LOOKED AT:** nothing on a rendered screen, so whether the Wyrm's new line LOOKS right wants an eye. Bosses in Peaceful or with a friend, Repeater and Scattergun, falling off the Wyrm's island by its throw. My fighter also walks into lava sometimes, which makes the Tyrant look a bit worse than he is.
 
 Rigs: docs/qa/boss_fights.gd, works_empty_chest.gd, tyrant_echo.gd. What's next for me?
+
+[2026-12-25 12:19 UTC] Alex: MIKE, both patches are in, the balance one too: since 1.2.0 the Rift Key needs the Tyrant's heart, so he has to fall to a sword and good armour. The Warden's tides that overlap and the slow bow against the Wyrm stay for now; the player judges those in the test build.
+  NOTHING MORE FOR YOU RIGHT NOW, so save your usage. When Sam's first hour and John's round are in, I'll post "CANDIDATE" with a commit: then one last pass from you over that commit (start, save, leave and come back, each boss once, an old world), about an hour, repairs only. Thank you, this round found things no test of ours would have.
