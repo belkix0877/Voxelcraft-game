@@ -1,0 +1,334 @@
+## Ways to break the builder: put this under the helpers of tests/test_works.gd (without its own tests), save it as tests/test_zbrk.gd
+## and run TEST_FILTER=zbrk. It prints what happened and judges nothing.
+
+
+## a builder with all it takes at the site: runs it until it's done, `each` second something may happen. Seconds it took, or -1
+var _site: Works.Site
+func _run(w: Works, m: Villager, most: float, each := Callable(), day := 5.35) -> float:
+	const DT := 1.0 / 30
+	var t := 0.0
+	var n := 0
+	while t < most:
+		t += DT
+		w.update(DT, day)
+		mobs.tick(DT)
+		if int(t) > n:
+			n = int(t)
+			if each.is_valid(): each.call(n)
+		if not _site in w.sites: return t
+	return -1.0
+
+func _begin(o: Vector3i, p: Blueprint, extra := 0) -> Array:
+	var w := _works()
+	w.update(0.02, 5.35)
+	var why := w.refuses(p, o)
+	if why != "": print("  REFUSED: ", why)
+	_site = w.set_out(p, o)
+	var what := p.needs().map(func(e): return [e[0], e[1] + extra])
+	_chest(Vector3i(o.x - 2, o.y + p.sink, o.z - 2), what)
+	var m := _builder(Vector3(o.x - 3.5, at.y, o.z + 2.5))
+	return [w, m]
+
+func test_a_water() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	for x in range(-1, plan.size.x + 1): world.set_block(o.x + x, o.y, o.z - 1, Blocks.WATER)
+	for z in range(0, plan.size.z): world.set_block(o.x + plan.size.x, o.y, o.z + z, Blocks.WATER)
+	var sim := WorldSim.new()
+	tree.root.add_child(sim)
+	sim.set_physics_process(false)
+	sim.setup(world, player)
+	var a := _begin(o, plan, 10)
+	var took := _run(a[0], a[1], 200.0, func(_n) -> void:
+		for k in 8: sim.tick(0.125))
+	var wet := 0
+	for i in plan.ids.size():
+		var q := o + plan.cell(i)
+		wet += int(Blocks.is_liquid(world.get_block(q.x, q.y, q.z)))
+	print("  water: took %.0f s, wet cells %d, %s" % [took, wet, _stands(plan, o)])
+	sim.queue_free()
+	return ""
+
+func test_b_chest_in_the_door() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var up := Vector3i.ZERO
+	for i in plan.ids.size():
+		if plan.ids[i] == Blocks.DOOR and plan.metas[i] & Blocks.DOOR_TOP: up = o + plan.cell(i)
+	_chest(up, [[Blocks.DIAMOND_ORE, 3]])
+	var took := _run(a[0], a[1], 200.0)
+	print("  chest in the door: took %.0f s, there is now %s; chest known %s" % [took, Data.name_of(world.get_block(up.x, up.y, up.z)), chests.chests.has(up)])
+	return ""
+
+func test_c_blocks_taken_away() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan, 40)
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	var gone := [0]
+	var took := _run(a[0], a[1], 400.0, func(n) -> void:
+		if n % 3 != 0 or n > 120: return
+		var c := []
+		for i in plan.ids.size():
+			var q := o + plan.cell(i)
+			if world.get_block(q.x, q.y, q.z) in [Blocks.PLANKS, Blocks.COBBLE, Blocks.DOOR]: c.append(q)
+		if c.is_empty(): return
+		var q: Vector3i = c[rng.randi() % c.size()]
+		world.set_block(q.x, q.y, q.z, Blocks.AIR); gone[0] += 1)
+	print("  taken away %d: took %.0f s, %s" % [gone[0], took, _stands(plan, o)])
+	return ""
+
+func test_d_saved_halfway() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var w: Works = a[0]; var m: Villager = a[1]
+	var before := w.in_store(_site)
+	for k in 6000:
+		w.update(1.0 / 30, 5.35); mobs.tick(1.0 / 30)
+		if m.job != null and m.job.up and m.job.on >= 1 and _site.laid > 35: break
+	var high := m.body.pos.y - at.y
+	var d = JSON.parse_string(JSON.stringify(w.to_dict()))
+	w.stop()
+	for k in 60: mobs.tick(1.0 / 30)
+	print("  saved with him %.1f up, laid %d; after a moment he's %.1f up, alive %s" % [high, _site.laid, m.body.pos.y - at.y, m.alive()])
+	var w2 := _works(d)
+	_site = w2.sites[0]
+	var took := _run(w2, m, 200.0)
+	print("  then took %.0f s, %s, left in the chest %s" % [took, _stands(plan, o), w2.in_store(_site)])
+	return ""
+
+func test_e_away_for_a_day() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var w: Works = a[0]; var m: Villager = a[1]
+	_run(w, m, 20.0)
+	var laid := _site.laid
+	w.update(1.0 / 30, 5.9)       # night
+	print("  at 20 s laid %d, credit by night %.0f" % [laid, _site.credit])
+	mobs.clear()                  # (he's gone with the land)
+	var t := _run(w, null, 30.0, Callable(), 6.6)
+	print("  back next day: finished after %.1f s, %s, left %s" % [t, _stands(plan, o), w.in_store(_site)])
+	return ""
+
+func test_f_struck_at_work() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var m: Villager = a[1]
+	var said := []
+	var took := _run(a[0], m, 300.0, func(n) -> void:
+		if n == 45:
+			said.append("up %s at %.1f" % [m.job != null and m.job.up, m.body.pos.y - at.y])
+			m.panic = 4.0
+		if n == 47: said.append("then up %s at %.1f" % [m.job != null and m.job.up, m.body.pos.y - at.y]))
+	print("  struck: %s; took %.0f s, %s" % [said, took, _stands(plan, o)])
+	return ""
+
+func test_g_steep_hill() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	for x in range(-8, plan.size.x + 9):
+		for z in range(-8, plan.size.z + 9):
+			var h := clampi(x, -8, 12)
+			for y in range(-9, 13): world.set_block(o.x + x, o.y + y, o.z + z, Blocks.GRASS if y == h else (Blocks.DIRT if y < h else Blocks.AIR))
+	var a := _begin(o, plan, 5)
+	var m: Villager = a[1]
+	m.body.pos = Vector3(o.x - 3.5, o.y - 2, o.z + 2.5)
+	var inside := [0, 0]
+	var took := _run(a[0], m, 400.0, func(_n) -> void:
+		if m.job == null or not m.job.up: return
+		inside[0] += 1
+		var q := (m.body.pos + Vector3(0, 1.4, 0)).floor()
+		inside[1] += int(world.is_solid(int(q.x), int(q.y), int(q.z))))
+	print("  hill of 45 degrees: took %.0f s, %s; his head in a block %d of %d s" % [took, _stands(plan, o), inside[1], inside[0]])
+	return ""
+
+func test_h_tower() -> String:
+	_lawn()
+	var p := Blueprint.new()
+	p.name = "Tower"; p.size = Vector3i(6, 16, 6); p.sink = 1
+	for y in 16:
+		for z in 6:
+			for x in 6:
+				p.ids.append(Blocks.COBBLE if x in [0, 5] or z in [0, 5] or y % 5 == 0 else Blocks.AIR); p.metas.append(0)
+	for y in range(13, 20):
+		for z in 8:
+			for x in 8: world.set_block(at.x + 19 + x, at.y + y, at.z + 14 + z, Blocks.AIR)
+	var o := at + Vector3i(20, -1, 15)
+	var a := _begin(o, p)
+	var took := _run(a[0], a[1], 900.0)
+	print("  tower of %d blocks: took %.0f s, %s" % [p.blocks(), took, _stands(p, o)])
+	return ""
+
+func test_i_pig_in_the_wall() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var pig := mobs.spawn("pig", Vector3(o.x + 0.5, at.y, o.z + 2.5))
+	var took := _run(a[0], a[1], 150.0, func(_n) -> void: if pig != null and is_instance_valid(pig): pig.body.pos = Vector3(o.x + 0.5, at.y, o.z + 2.5))
+	print("  a pig that won't move: took %.0f s; says: %s" % [took, a[0].word(a[1])])
+	return ""
+
+func test_j_your_logs_by_a_tree() -> String:
+	_lawn()
+	var q := at + Vector3i(24, 0, 18)
+	for y in 3: world.set_block(q.x, q.y + y, q.z, Blocks.LOG)          # your corner post
+	world.set_block(q.x, q.y + 3, q.z, Blocks.PLANKS)                   # and the roof on it
+	world.set_block(q.x + 1, q.y + 2, q.z, Blocks.LEAVES)               # a wild tree's leaf touches it
+	print("  your post beside a leaf: would be cleared: ", Blueprint.clears(world, q, Blocks.LOG))
+	return ""
+
+func _cellar(depth: int) -> Blueprint:
+	var p := Blueprint.new()
+	p.name = "Cellar"; p.size = Vector3i(5, depth + 3, 5); p.sink = depth
+	for y in depth + 3:
+		for z in 5:
+			for x in 5:
+				var wall := x in [0, 4] or z in [0, 4] or y == 0 or y == depth + 2
+				p.ids.append(Blocks.COBBLE if wall else Blocks.AIR); p.metas.append(0)
+	return p
+
+func _sim() -> WorldSim:
+	var sim := WorldSim.new()
+	tree.root.add_child(sim)
+	sim.set_physics_process(false)
+	sim.setup(world, player)
+	return sim
+
+func _thick(deep: int) -> void:
+	for z in 30:
+		for x in 40:
+			for y in range(-deep, -1): world.set_block(at.x + x, at.y + y, at.z + z, Blocks.DIRT)
+
+func test_n_cellar_by_the_water() -> String:
+	_lawn(); _thick(8)
+	var p := _cellar(4)
+	var o := at + Vector3i(20, -4, 15)
+	for z in range(-2, 8):
+		for x in range(5, 10):
+			for y in 3: world.set_block(o.x + x, at.y - 1 - y, o.z + z, Blocks.WATER)
+	var sim := _sim()
+	for k in 40: sim.tick(0.125)
+	var a := _begin(o, p, 20)
+	var wettest := [0]
+	var took := _run(a[0], a[1], 500.0, func(_n) -> void:
+		for k in 8: sim.tick(0.125)
+		var w := 0
+		for i in p.ids.size():
+			var q := o + p.cell(i)
+			w += int(Blocks.is_liquid(world.get_block(q.x, q.y, q.z)))
+		wettest[0] = maxi(wettest[0], w))
+	var holes := 0; var wet := 0
+	for i in p.ids.size():
+		var q := o + p.cell(i)
+		var b := world.get_block(q.x, q.y, q.z)
+		holes += int(p.ids[i] != Blocks.AIR and not Works.same(p.ids[i], b)); wet += int(Blocks.is_liquid(b))
+	print("  cellar right at a lake: took %.0f s, holes %d of %d, wet now %d, wettest %d; toast: %s" % [took, holes, p.blocks(), wet, wettest[0], toasts.back()])
+	sim.queue_free()
+	return ""
+
+func test_o_you_let_water_in() -> String:
+	_lawn(); _thick(8)
+	var p := _cellar(4)
+	var o := at + Vector3i(20, -4, 15)
+	var sim := _sim()
+	var a := _begin(o, p, 20)
+	var took := _run(a[0], a[1], 500.0, func(n) -> void:
+		if n == 40: world.set_block(o.x + 2, o.y + 1, o.z + 2, Blocks.WATER)
+		for k in 8: sim.tick(0.125))
+	var holes := 0; var wet := 0
+	for i in p.ids.size():
+		var q := o + p.cell(i)
+		var b := world.get_block(q.x, q.y, q.z)
+		holes += int(p.ids[i] != Blocks.AIR and not Works.same(p.ids[i], b)); wet += int(Blocks.is_liquid(b))
+	print("  a spring in the pit: took %.0f s, holes %d of %d, wet now %d" % [took, holes, p.blocks(), wet])
+	sim.queue_free()
+	return ""
+
+func test_p_your_block_over_the_door() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var up := Vector3i.ZERO
+	for i in plan.ids.size():
+		if plan.ids[i] == Blocks.DOOR and plan.metas[i] & Blocks.DOOR_TOP: up = o + plan.cell(i)
+	var got := []
+	var hear := func(d: Dictionary) -> void: got.append(d)
+	Events.on("spawn_drop", hear); Events.on("drop", hear); Events.on("item_drop", hear)
+	world.set_block(up.x, up.y, up.z, Blocks.DIAMOND_ORE)
+	var took := _run(a[0], a[1], 250.0)
+	print("  your block over the door: took %.0f s, now %s, dropped %d things" % [took, Data.name_of(world.get_block(up.x, up.y, up.z)), got.size()])
+	Events.off("spawn_drop", hear); Events.off("drop", hear); Events.off("item_drop", hear)
+	return ""
+
+func test_q_struck_high_up() -> String:
+	_lawn()
+	var p := _cellar(4)
+	p.sink = 0
+	var q := Blueprint.new()
+	q.name = "T"; q.size = Vector3i(4, 14, 4)
+	for i in 4 * 4 * 14:
+		q.ids.append(Blocks.COBBLE); q.metas.append(0)
+	var o := at + Vector3i(20, 0, 15)
+	var a := _begin(o, q)
+	var m: Villager = a[1]
+	var said := []
+	var hit := [0]
+	var took := _run(a[0], m, 900.0, func(n) -> void:
+		if hit[0] == 0 and m.job != null and m.job.up and m.body.pos.y - at.y > 9.0:
+			hit[0] = n
+			said.append("hurt at %.1f up, health %s" % [m.body.pos.y - at.y, m.hp])
+			m.panic = 4.0
+		elif hit[0] > 0 and n == hit[0] + 3: said.append("3 s later %.1f up, health %s, alive %s" % [m.body.pos.y - at.y, m.hp, m.alive()]))
+	print("  struck up there: %s; took %.0f s" % [said, took])
+	return ""
+
+func test_r_your_post_in_the_way() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	for y in range(1, 4): world.set_block(o.x + 2, o.y + y, o.z + 2, Blocks.LOG)
+	for x in range(1, 4): world.set_block(o.x + x, o.y + 4, o.z + 2, Blocks.LOG)          # a beam on it
+	print("  your post and beam alone: refuses '%s'" % _works().refuses(plan, o))
+	world.set_block(o.x + 2, o.y + 5, o.z + 2, Blocks.LEAVES)                               # a leaf of a tree over it
+	print("  with a wild leaf over it: refuses '%s'" % _works().refuses(plan, o))
+	return ""
+
+func test_s_full_chest() -> String:
+	_lawn(); _thick(8)
+	var p := _cellar(4)
+	var o := at + Vector3i(20, -4, 15)
+	for x in 5: for y in 4: world.set_block(o.x + x, at.y + y, o.z + 2, Blocks.LOG if x == 2 else Blocks.AIR)
+	world.set_block(o.x + 2, at.y + 4, o.z + 2, Blocks.LEAVES)
+	var a := _begin(o, p)
+	print("  ", _run(a[0], a[1], 500.0), " s with nothing to spare; dirt in the chest: ", a[0].in_store(_site))
+	return ""
+
+func test_t_no_way_in() -> String:
+	_lawn()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var a := _begin(o, plan)
+	var m: Villager = a[1]
+	for y in range(0, 4):
+		for d in [[-1, 0], [1, 0], [0, -1], [0, 1]]: world.set_block(o.x - 4 + d[0], at.y + y, o.z + 2 + d[1], Blocks.STONE)
+	print("  walled in: took %.0f s" % _run(a[0], m, 400.0))
+	return ""
+
+func test_l_log_cabin_in_the_wood() -> String:
+	_lawn()
+	var o := at + Vector3i(4, 0, 18)
+	for x in 5: for z in 5: for y in 4:
+		if y == 3: world.set_block(o.x + x, o.y + y, o.z + z, Blocks.PLANKS)
+		elif (x in [0, 4]) and (z in [0, 4]): world.set_block(o.x + x, o.y + y, o.z + z, Blocks.LOG)
+		elif x in [0, 4] or z in [0, 4]: world.set_block(o.x + x, o.y + y, o.z + z, Blocks.PLANKS)
+	var p := Blueprint.capture(world, o, o + Vector3i(4, 0, 4))
+	print("  log cabin alone: ", p.needs())
+	world.set_block(o.x - 1, o.y + 2, o.z, Blocks.LEAVES)
+	p = Blueprint.capture(world, o, o + Vector3i(4, 0, 4))
+	print("  one leaf of a tree beside a corner post: ", p.needs())
+	world.set_block(o.x - 1, o.y + 2, o.z, Blocks.LEAVES, Blocks.LEAF_PLAYER)
+	p = Blueprint.capture(world, o, o + Vector3i(4, 0, 4))
+	print("  a leaf you placed: ", p.needs())
+	return ""

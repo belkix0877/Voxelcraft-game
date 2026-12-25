@@ -1,0 +1,23 @@
+diff --git a/godot/world/works.gd b/godot/world/works.gd
+index bedf31a..8c531a3 100644
+--- a/godot/world/works.gd
++++ b/godot/world/works.gd
+@@ -146,7 +146,8 @@ func state(s: Site, i: int) -> int:
+ 		if want == Blocks.AIR or (Blocks.falls[want] == 1 and world.get_block(q.x, q.y - 1, q.z) == Blocks.AIR): return 0      # (it would only fall)
+ 		return 1
+ 	if same(want, id): return 0
+-	if Blocks.is_liquid(id) or not (s.trees.has(i) and id in Blueprint.TREE or Blueprint.clears(world, q, id)): return 0
++	if Blocks.is_liquid(id): return int(want != Blocks.AIR)                # (water that came in: a wall is laid right through it)
++	if not (s.trees.has(i) and id in Blueprint.TREE or Blueprint.clears(world, q, id)): return 0
+ 	return 2
+ 
+ ## what is still missing: item -> how many
+@@ -247,7 +248,7 @@ func do(s: Site, i: int, heard := true) -> bool:
+ 	var old := world.get_block(q.x, q.y, q.z)
+ 	var mid := Vector3(q) + Vector3(0.5, 0.5, 0.5)
+ 	if state(s, i) == 0: return true
+-	if old != Blocks.AIR:
++	if old != Blocks.AIR and not Blocks.is_liquid(old):
+ 		for pair in Items.block_drops(old, world.get_meta_at(q.x, q.y, q.z), randf(), null): _put(s, int(pair[0]), int(pair[1]))
+ 		if heard:
+ 			Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[old], "pos": mid, "vol": 0.5})
