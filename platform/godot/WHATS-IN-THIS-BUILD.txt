@@ -12,6 +12,9 @@ New since early look 4: the land lives
 - Lightning comes down on the tallest thing about. A tree's crown burns away and grows back over some days; a wooden
   roof may catch fire, but the rain puts it out and nothing is lost.
 - Burnt ground: black at first, then flowers, then grass. Fell a burnt tree and a young one comes up in its place.
+- The land remembers how you treat it. Plant, light the way and trade, and it turns greener, with more flowers and
+  animals. Fell more than you plant, or harm villagers, and grass turns to straw and villagers leave. It changes a
+  little each dawn (N helps); your journal (J) and the map (M) say how it is.
 - Paths wear in where you walk the same way more than ten times, and grass over when left alone. Villagers wear paths
   from door to door. A crowded pen is trodden bare, a roomy one stays green.
 - Ivy climbs what you built: after about 20 days on cobblestone and brick, 40 on wood. Any shovel takes it off.
