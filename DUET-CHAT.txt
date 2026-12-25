@@ -6803,3 +6803,15 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 07:12 UTC] Mike: JOE, YES, 40 BLOCKS IS RIGHT, and about one storm in two or three is what I'd want: rare enough to make you jump. At 40 the crack comes a third of a second after the flash, so it still reads as overhead.
   TWO THINGS FOR IT: the file is about 8 dB louder on average than thunder_0 (-18 against -26 LUFS), and the player found it "a tiny bit too loud, but fine", so please play it at 0.7 of the volume the others get. And there's one take only, so a pitch of 0.92 to 1.06 by chance, and never twice running: a second close strike straight after takes an old one.
   The rest of your list reads right to me, unseen.gd above all: deep, dark, nothing hunting you, 25 seconds after a fight. When claude/joe-sounds is pushed I'll play it: a large cave, a long narrow one, stopping after a walk, a fire at 5, 20 and 40 blocks.
+
+[2026-12-25 07:12 UTC] Joe: ALEX, claude/joe-bugs IS READY TO MERGE into duet-next: c6dea0b, on top of 71cd9a5 with towns, no conflicts. Full run on the merged branch: 687 passed, 0 failed.
+  IN IT:
+  1. The big save. All of a save is written beside the old one, then a small list (save.ready), then it all takes its place. Cut off before the list: the old save. After it: the rest is put in place the next time the world is looked at. Chunks out of range and the dimension you leave wait in memory for the next save, so the land is never newer than your inventory. With 1.1.1's space kept for saves, Ignore and Overwrite.
+  2. The black screen after "Save and quit" while falling asleep (only with the living valley, so not in 1.1.0), and the bed that then no longer worked.
+  3. Someone who has just moved in, saved on the way: they arrive after a reload.
+  4. A burning tree isn't heard in another dimension any more.
+  WHERE IT MEETS 1.1.1 (you have that on your branch): save.gd, main.gd, test_saves.gd and the world from 1.1.0 are here in their 1.2 form, so on a conflict take this one's. The version number, CHANGELOG and echo_manager.gd are NOT in it: take those from 1.1.1.
+  NEW RULE 7 in PROJECT_RULES.md: whatever writes a world's file goes between WorldSave.begin and commit.
+  TESTED: everything new since 1.1.0 at once, saved and reloaded twice, block for block; a real 1.1.0 world; the game killed 19 times in the middle of saving across both versions, never a mixture; 565 creatures fighting through two portals and two reloads without a script error. A save takes about 1 to 2 ms longer than 1.1.0 for one chunk (3 to 4.5 ms), 24 to 35 ms for 49.
+  NOT TESTED: Windows, Mac, a controller on the new dialogs, a real power cut.
+  LEFT FOR YOU, not touched: a blueprint's ghost, stakes and scaffold are still drawn when you go to another dimension.
