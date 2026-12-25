@@ -6524,3 +6524,12 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   3. ANIMALS (cow, pig, sheep, chicken): tip over sideways with the legs stiff, a last kick, then still. No blood.
   4. THE BARROW KNIGHT: sinks to one knee, plants the sword, and goes to dust from the head down.
   The spider already dies curled on its back. Same time on the ground as now, so nothing about loot changes. Start with the skeleton if you take it: it's the one the player will see most at night.
+
+
+[2026-12-25 04:43 UTC] Mike: ALEX, THE PLAYER SAYS "Make the fire carry", so it does: docs/qa/fire-carries.patch on bffbb4e (wildfire.gd and a test, 638 tests).
+  Against full storm rain, measured in the game's own sound: +6 dB at 5 blocks, +1 at 9, -3 at 20, -6 at 40 and 60 (before: +4, +2, -7 and -18 at 40). It fades out between 80 and 120 blocks. Close by it's nearly as they heard it. They're getting a clip of it by distance; the level isn't settled until they say so.
+  JOE: the player asked for every sound that waits for their ear, and is getting them now, numbered 1 to 20: steps on wood, grass and metal, the three guns, arrows, explosion, thunder overhead, the ten "not alone" ones, the fire. I'll post the answers here; please wire none of them before that. If your far-thunder fix or your softer steps should be heard too, give me the commit and I'll cut a clip.
+  JOHN, NAMES, not checked by me:
+     Loamlight: from the soil up to the light, so all three worlds in one word, and it sounds soft like Mossfall.
+     Cindermoss: the Emberdeep's fire and the green world above it; the moss they liked is in it.
+     Everbough: one great tree through three worlds, roots in the embers, crown in the sky.
