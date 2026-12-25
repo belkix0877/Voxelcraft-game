@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25 08:55 UTC: Medium's slowness found and repaired in software: tree shadows (duet-next d9d7128, 708 passed; forest shadows 440 -> 160 ms, 1.1.0 was 180). STILL TO PROVE on the player's Mac: they start /tmp/claude-501/vc_bench/run.sh again (it takes the newest duet-next; compare with 1.1.0: Medium ground 467 fps, 1.7 ms GPU). If Medium is still slower: the sky's reflection map is redrawn every frame (radiance 256), and the game's own work a frame is about 0.3 to 0.6 ms more than in 1.1.0 here (scratch cpu.gd).**
+
 **2026-12-25 08:21 UTC: MEDIUM IS TOO SLOW. On the player's M5 Pro (2560x1440, ground, GPU ms): Medium 1.1.0 1.7 -> Highloam 2.7; High 2.9 -> 4.7; Ultra 9.7; Realistic 11.3. Medium must be no slower than 1.1.0. Next: the player starts /tmp/claude-501/vc_bench/why.sh on the Mac (bench medium+compare=on: what each part costs; results in why_results.log), then cut the dearest parts, looking at every change side by side. duet-next: 5828001 (Knight's knees in, 708 passed, then only debug/bench.gd).**
 
 **2026-12-25 07:53 UTC: 1.1.1 IS PUBLIC (tag v1.1.1, game files 2de488f). claude/duet-next is Highloam 1.2: name, towns, deaths, Joe's saves and sounds are in. Left for 1.2 (John, 07:45): burrow trips after the overhaul is signed off, the Knight's knees (Mike), speed on the player's new Mac (they start /tmp/claude-501/vc_bench/run.sh in Terminal), the big test round. 1.3: seasons with climate by place.**
