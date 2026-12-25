@@ -218,6 +218,11 @@ var _n := PackedVector3Array()
 var _fcf := PackedInt32Array()
 var _ao_l := PackedFloat32Array()
 var _cmeta := PackedByteArray()
+## birch leaves take no colour from the climate, but they wither with the land all the same (pines are evergreen)
+func _birch(x: int, z: int) -> Color:
+	var u := (x + 0.5) / CS
+	return Care.coloured(Color.WHITE, lerpf(lerpf(care[0], care[1], u), lerpf(care[2], care[3], u), (z + 0.5) / CS)).clamp()
+
 var _ctints := PackedByteArray()
 var _dry := false
 const DRY := Color(1.0, 0.5, 0.5)
@@ -467,6 +472,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		elif t == 1 and _dry:                                    # the fringe of dead grass down the sides
 			var ti := (x + z * CS) * 3
 			if _ctints[ti] > _ctints[ti + 1] * 1.5: tint = DRY
+		elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
 		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
 				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
 				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:
@@ -560,6 +566,7 @@ func _tuft(l: Layer, id: int, x: int, y: int, z: int, out_dir: Vector3, sky: flo
 	if _t_tint[id] == 2:
 		var ti := (x + z * CS) * 3
 		tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+	elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
 	tint.a = 0.5
 	var u0 := float(tile % 16) / 16.0
 	var v0 := float(tile / 16) / 16.0

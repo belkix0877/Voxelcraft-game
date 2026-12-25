@@ -176,6 +176,7 @@ func _start_world(info: Dictionary) -> void:
 	care = Care.new(world, info.get("care", {}))
 	care.player = player; care.inv = inventory; care.trails = trails; care.overgrowth = overgrowth
 	trails.care = care; scars.care = care; world.care = care
+	care.repaint = meadow.repaint; far.set_care(care.map)      # (the land is built before it's known how it was treated)
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -287,7 +288,6 @@ func _build_land() -> void:
 	meadow = Meadow.new()
 	add_child(meadow)
 	meadow.setup(world)
-	if care != null: care.repaint = meadow.repaint
 	meadow.set_mode(String(Settings.get_value("meadow")))
 
 ## the living valley behind the main menu (world/menu_valley.gd): a world with nobody in it and nothing saved

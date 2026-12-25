@@ -9,18 +9,22 @@ extends RefCounted
 ##   worn out    the grass goes to straw, tall grass dies back, more monsters, everything heals slowly, villagers
 ##               grumble, and when it's very bad one after another packs up. Mend it and they come back
 ##
-## Land nobody touches stays as it is, and what was harmed slowly forgets it. In creative nothing counts.
+## Land nobody touches stays as it is, and what was done to it, harm sooner than good, slowly fades. So where you live finds
+## a level of its own: felling a few trees a day thins the land, it takes a woodcutter to strip it. In creative nothing counts.
 
 const SIZE := 64
 const A_DAWN := 6.0                      # how far the mood goes in one dawn
-const FORGIVES := 1.0                    # and how much of a wrong is forgotten in one
+const FORGIVES := 1.0                    # and how much of a wrong is forgotten in one at least,
+const HEALS := 0.06                      # or this share of it
+const FADES := 0.02                      # and this share of the good
+const FIGHTS := 2.0                      # the most that monsters count for in a day: fighting alone makes no garden
 const A_DAY := 16.0                      # the most one day's good deeds count for in one region; harm has no limit
 const STEP := 5.0                        # the colour changes in steps of this, so the land is seldom drawn anew
 const CATCH_UP := 12                     # dawns at most, after a long absence
 const LEAVES_AT := -50.0                 # this bad, and villagers begin to go
 const STAY := 2                          # but these always stay
 const GIFT_DAYS := 4.0
-const WORTH := {"sapling": 2.0, "crop": 0.4, "flower": 0.5, "light": 0.3, "log": -0.35, "trade": 1.5, "monster": 0.4, "animal": -0.7, "villager": -40.0}
+const WORTH := {"sapling": 2.0, "crop": 0.3, "flower": 0.5, "light": 0.3, "log": -0.2, "trade": 1.5, "monster": 0.25, "animal": -0.5, "villager": -40.0}
 
 var world: VoxelWorld
 var player: Player
@@ -34,6 +38,8 @@ var land := {}                           # Vector2i -> [care, mood, what today's
 var shown := {}                          # Vector2i -> the mood its colour shows
 var gone := {}                           # village id -> [the dawn the last one left or came back, the ones who are gone...]
 var gifts := {}                          # village id -> the day of the last gift
+var built := {}                          # Vector3i (block / 8) -> logs you have put there: those were no trees
+var _fought := {}                        # Vector2i -> what today's monsters have added
 var _dawn := -1                          # the last dawn that was counted
 var _back: Array = []                    # [village id, which villager]: come home, not yet standing there
 var _t := 0.0
@@ -52,8 +58,11 @@ func _init(w: VoxelWorld, saved = null) -> void:
 		var f = saved.get("gifts", {})
 		if f is Dictionary:
 			for v in f: gifts[String(v)] = float(f[v])
+		l = WorldSave.unpack(saved.get("built", []))
+		for i in range(0, l.size() - 3, 4): built[Vector3i(int(l[i]), int(l[i + 1]), int(l[i + 2]))] = int(l[i + 3])
 		_dawn = int(saved.get("dawn", -1))
 	for r in land: shown[r] = snappedf(land[r][1], STEP)
+	draw_map()
 	for e in _events(): Events.on(e, _events()[e])
 
 func _events() -> Dictionary:
@@ -68,7 +77,9 @@ func to_dict() -> Dictionary:
 	for r: Vector2i in land:
 		var s: Array = land[r]
 		l.append_array([r.x, r.y, snappedf(s[0], 0.01), snappedf(s[1], 0.01), snappedf(s[2], 0.01)])
-	return {"land": WorldSave.pack(l), "gone": gone, "gifts": gifts, "dawn": _dawn}
+	var b := []
+	for k: Vector3i in built: b.append_array([k.x, k.y, k.z, built[k]])
+	return {"land": WorldSave.pack(l), "built": WorldSave.pack(b), "gone": gone, "gifts": gifts, "dawn": _dawn}
 
 # ── what you do ──
 static func region(x: float, z: float) -> Vector2i:
@@ -96,16 +107,23 @@ func _on_placed(d: Dictionary) -> void:
 	if id in [Blocks.OAK_SAPLING, Blocks.BIRCH_SAPLING, Blocks.PINE_SAPLING]: add(p.x, p.z, WORTH.sapling)
 	elif id == Blocks.WHEAT: add(p.x, p.z, WORTH.crop)
 	elif Blocks.is_flower(id): add(p.x, p.z, WORTH.flower)
-	elif _is_log(id): add(p.x, p.z, -float(WORTH.log), false)         # (what you build with and take down again costs nothing)
+	elif _is_log(id):
+		var k := Overgrowth.corner_of(p)
+		if built.has(k) or built.size() < Overgrowth.MOST: built[k] = int(built.get(k, 0)) + 1
 	elif Blocks.emit[id] > 0 and not Cover.over(world, p.x, p.y, p.z): add(p.x, p.z, WORTH.light)
 
 func _on_broken(d: Dictionary) -> void:
 	if not _counts(): return
 	var id := int(d.id)
 	var p: Vector3i = d.pos
-	if _is_log(id): add(p.x, p.z, WORTH.log)
+	if _is_log(id):
+		var k := Overgrowth.corner_of(p)                 # (taking down what you built costs nothing)
+		if not built.has(k): add(p.x, p.z, WORTH.log)
+		elif int(built[k]) > 1: built[k] -= 1
+		else: built.erase(k)
 	elif id in [Blocks.OAK_SAPLING, Blocks.BIRCH_SAPLING, Blocks.PINE_SAPLING]: add(p.x, p.z, -float(WORTH.sapling))
 	elif Blocks.is_flower(id): add(p.x, p.z, -float(WORTH.flower))
+	elif Blocks.emit[id] > 0 and not Cover.over(world, p.x, p.y, p.z): add(p.x, p.z, -float(WORTH.light))      # (or one torch, set and taken, would do)
 
 func _on_trade(d: Dictionary) -> void:
 	if _counts() and player != null: add(player.position.x, player.position.z, WORTH.trade * clampi(int(d.get("count", 1)), 1, 4))
@@ -115,7 +133,11 @@ func _on_killed(d: Dictionary) -> void:
 	var type := String(d.get("type", ""))
 	var at: Vector3 = d.pos
 	if type == "villager": add(at.x, at.z, WORTH.villager)
-	elif bool(MobManager.defs().get(type, {}).get("hostile", false)): add(at.x, at.z, WORTH.monster)
+	elif bool(MobManager.defs().get(type, {}).get("hostile", false)):
+		var r := region(at.x, at.z)
+		var n := minf(WORTH.monster, FIGHTS - float(_fought.get(r, 0.0)))
+		_fought[r] = float(_fought.get(r, 0.0)) + n
+		add(at.x, at.z, n)
 	else: add(at.x, at.z, WORTH.animal)
 
 # ── how the land is ──
@@ -195,6 +217,26 @@ static func tints(from: PackedByteArray, k: PackedFloat32Array) -> PackedByteArr
 			out[i + 2] = clampi(roundi(c.b * 255.0), 0, 255)
 	return out
 
+## the same for the far land, which isn't drawn anew: a picture with one dot a region, read by its shader and as smooth between
+## them as at() is. It goes round and round: 64 regions are ten times as far as anybody sees.
+const MAP := 64
+var map: ImageTexture
+var _map_at := Vector2i.ZERO
+
+func draw_map() -> void:
+	var img := map_image()
+	if map == null: map = ImageTexture.create_from_image(img)
+	else: map.update(img)
+
+func map_image() -> Image:
+	if player != null: _map_at = region(player.position.x, player.position.z)
+	var img := Image.create(MAP, MAP, false, Image.FORMAT_R8)
+	img.fill(Color8(128, 0, 0))
+	for r: Vector2i in shown:
+		if maxi(absi(r.x - _map_at.x), absi(r.y - _map_at.y)) < MAP / 2:
+			img.set_pixel(posmod(r.x, MAP), posmod(r.y, MAP), Color8(128 + roundi(float(shown[r]) * 1.27), 0, 0))
+	return img
+
 var repaint: Callable                    # what else to draw anew: called with a chunk's place (world/meadow.gd)
 
 func _repaint(r: Vector2i) -> void:
@@ -217,30 +259,45 @@ func update(dt: float, day: float) -> void:
 		for i in 3: _grow()
 	_look -= dt
 	if _look <= 0.0:
-		_look = 5.0
+		_look = 1.5
+		if player != null and not shown.is_empty():
+			var to := region(player.position.x, player.position.z) - _map_at
+			if maxi(absi(to.x), absi(to.y)) > 12: draw_map()
 		_come_and_go()
 
 func dawn(n: int) -> void:
+	var anew := false
+	_fought.clear()
 	for r: Vector2i in land.keys():
 		var s: Array = land[r]
 		s[2] = 0.0
-		if float(s[0]) < 0.0: s[0] = minf(float(s[0]) + FORGIVES, 0.0)
+		var was := float(s[0])
+		s[0] = minf(was + maxf(FORGIVES, -was * HEALS), 0.0) if was < 0.0 else was * (1.0 - FADES)
+		if s[0] > 0.0 and s[0] < 0.3: s[0] = 0.0
 		var before := stage(s[1])
 		s[1] = move_toward(float(s[1]), float(s[0]), A_DAWN)
 		var show := snappedf(s[1], STEP)
 		if show != float(shown.get(r, 0.0)):
 			shown[r] = show
+			anew = true
 			_repaint(r)
 		if stage(s[1]) != before: _tell(r, before, stage(s[1]))
 		_villages(r, float(s[1]), n)
 		if is_zero_approx(s[0]) and is_zero_approx(s[1]):
 			land.erase(r)
 			shown.erase(r)
+	if anew: draw_map()
+	if not _say.is_empty(): Events.emit_event("toast", _say[1])
+	_say = []
+
+var _say := []                           # [how far, what to say]: one line a dawn, of the land nearest you
 
 func _tell(r: Vector2i, before: int, now: int) -> void:
-	if player == null or Vector2((r.x + 0.5) * SIZE - player.position.x, (r.y + 0.5) * SIZE - player.position.z).length() > 160.0: return
+	if player == null: return
+	var far := Vector2((r.x + 0.5) * SIZE - player.position.x, (r.y + 0.5) * SIZE - player.position.z).length()
+	if far > 160.0 or (not _say.is_empty() and far >= float(_say[0])): return
 	var text := "%s is %s." % [where(r), STAGES[now]] if now != 0 else "%s is itself again." % where(r)
-	Events.emit_event("toast", {"text": text} if now > before else {"text": text, "kind": "warn"})
+	_say = [far, {"text": text} if now > before else {"text": text, "kind": "warn"}]
 
 ## open grass near you: on land that's cared for flowers spread and grass grows up, on worn land the tall grass dies
 func _grow() -> void:
@@ -304,11 +361,21 @@ func _news(v: Dictionary, text: String, bad: bool) -> void:
 	if player != null and Vector2(float(v.x) - player.position.x, float(v.z) - player.position.z).length() < 160.0:
 		Events.emit_event("toast", {"text": text, "kind": "warn"} if bad else {"text": text})
 
-## who left goes when you aren't beside them, and who came home stands at their door when you aren't
+## could you see somebody standing here? Not behind something, nor behind your back, nor from far off
+func _unseen(at: Vector3, near := 20.0) -> bool:
+	var eye := player.eye_position()
+	var d := at + Vector3(0, 1.4, 0) - eye
+	if d.length() < near: return false
+	return d.length() > 72.0 or d.normalized().dot(player.look_dir()) < 0.35 or not Mob._line_of_sight(world, eye, at + Vector3(0, 1.4, 0))
+
+## who has had enough walks out of the village, and is gone once you don't see them; who came home stands at their door when
+## you aren't looking
 func _come_and_go() -> void:
 	if mobs == null or player == null or (gone.is_empty() and _back.is_empty()): return
 	for m in mobs.mobs.duplicate():
-		if m is Villager and left(m.village, m.vi) and m.body.pos.distance_to(player.position) > 20.0: mobs.remove(m)
+		if not m is Villager: continue
+		m.moving_out = left(m.village, m.vi)      # (or they've thought better of it)
+		if m.moving_out and _unseen(m.body.pos): mobs.remove(m)
 	for b: Array in _back.duplicate():
 		var about := false
 		var stands := false
@@ -323,7 +390,7 @@ func _come_and_go() -> void:
 		for v: Dictionary in world.gen.structures.villages_near(float(xz[0]) - 1, float(xz[1]) - 1, float(xz[0]) + 1, float(xz[1]) + 1, true):
 			if String(v.id) != b[0]: continue
 			for res: Dictionary in world.gen.structures.residents(v):
-				if int(res.vi) == int(b[1]) and Vector2(res.x - player.position.x, res.z - player.position.z).length() > 20.0 \
+				if int(res.vi) == int(b[1]) and _unseen(Vector3(res.x, Spawner.ground_y(world, floori(res.x), floori(res.z)) + 1.0, res.z), 8.0) \
 						and VillagerSpawner.one(mobs, v, res) != null: _back.erase(b)
 
 const WORDS := {

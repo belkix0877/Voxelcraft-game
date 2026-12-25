@@ -52,6 +52,7 @@ var nod := 0.0                    # 1 → 0 through a nod
 var talking := 0.0                # eased: the free hand talks along
 var greet_cd := 0.0
 var rounds := Rounds.new()        # to the field or a neighbour and home again, always the same way
+var moving_out := false        # they've had enough of this land (world/care.gd): out of the village and away
 var stood := 0.0                  # how long they've stood with you: up to PATIENCE, forgotten as you move apart
 
 func model_name() -> String:
@@ -210,6 +211,16 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		look_at = c.eye
 		set_state(State.IDLE)
 		ai_t = maxf(ai_t, 0.5)
+		return
+	if moving_out:
+		rounds.leave()
+		work_t = 0.0
+		looking = false
+		if ai_t <= 0.0:
+			ai_t = 1.5 + randf() * 2.0
+			target_yaw = atan2(body.pos.x - home.x, body.pos.z - home.y) + (randf() - 0.5) * 1.1       # (round what's in the way)
+		walking = true
+		set_state(State.WANDER)
 		return
 	if dist < GREET and absf(to.y) < 3.0 and c.player != null and greet_cd <= 0.0:
 		greet_cd = GREET_AGAIN

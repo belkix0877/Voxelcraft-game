@@ -23,6 +23,20 @@ vec3 light_curve(vec3 l) {
 }
 #include "res://world/natural_light.gdshaderinc"
 
+// how you have treated the land (world/care.gd): one dot a region of 64 blocks, 0.5 as it always was
+uniform sampler2D care_map : filter_linear, repeat_enable;
+uniform float care_on = 0.0;
+
+// grass and leaves (WorldGen.GROWS in their alpha; pines are evergreen) go to straw on worn-out land and deepens where it thrives, as Care.coloured() and dried() have it near by
+vec3 cared(vec3 c, float alpha, vec2 at) {
+	if (alpha < 0.5 || alpha > 0.8) return c;
+	float m = (texture(care_map, at / 4096.0).r * 255.0 - 128.0) / 127.0 * care_on;
+	if (m >= 0.0) return c * vec3(1.0 - 0.28 * m, 1.0 + 0.04 * m, 1.0 - 0.3 * m);
+	vec3 thin = c * mix(vec3(1.0), vec3(1.9, 0.75, 1.2), -m);
+	vec3 straw = dot(c, vec3(0.30, 0.59, 0.11)) * vec3(1.80, 1.48, 0.62);
+	return mix(thin, straw, smoothstep(0.45, 1.0, -m));
+}
+
 varying vec3 world_pos;
 varying vec3 light_term;
 varying vec3 world_normal;
@@ -45,7 +59,7 @@ void fragment() {
 			&& texture(chunk_mask, (cell + 0.5) / mask_size).r > 0.5) {
 		discard;
 	}
-	vec3 base = COLOR.rgb;   // linear (far_terrain.gd converts the colours)
+	vec3 base = cared(COLOR.rgb, COLOR.a, world_pos.xz - world_normal.xz * 0.05);   // linear (far_terrain.gd converts the colours)
 	if (opengl_srgb) {
 		base = mix(base * 12.92, 1.055 * pow(base, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), base));
 	}

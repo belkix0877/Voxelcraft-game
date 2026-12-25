@@ -28,14 +28,14 @@ func test_what_you_do_counts() -> String:
 	var felled: float = c.land[r][0]
 	_placed(Blocks.OAK_SAPLING, 4)
 	var said := ""
-	if not is_equal_approx(felled, -7.0): said = "twenty logs cost %.2f" % felled
+	if not is_equal_approx(felled, -4.0): said = "twenty logs cost %.2f" % felled
 	elif float(c.land[r][0]) <= 0.0: said = "replanting four trees doesn't make up for it"
 	_placed(Blocks.OAK_SAPLING, 100)
-	if said == "" and not is_equal_approx(c.land[r][0], -7.0 + Care.A_DAY): said = "a day of planting adds %.1f" % (float(c.land[r][0]) + 7.0)
+	if said == "" and not is_equal_approx(c.land[r][0], -4.0 + Care.A_DAY): said = "a day of planting adds %.1f" % (float(c.land[r][0]) + 4.0)
 	Events.emit_event("mob_killed", {"type": "villager", "pos": Vector3(O), "by_player": false})
 	if said == "" and float(c.land[r][0]) < 0.0: said = "you're blamed for what a zombie did"
 	Events.emit_event("mob_killed", {"type": "villager", "pos": Vector3(O), "by_player": true})
-	if said == "" and float(c.land[r][0]) > -30.0: said = "killing a villager is forgiven"
+	if said == "" and float(c.land[r][0]) > -25.0: said = "killing a villager is forgiven"
 	c.here = false
 	var was: float = c.land[r][0]
 	_broken(Blocks.LOG, 9)
@@ -45,6 +45,70 @@ func test_what_you_do_counts() -> String:
 	_broken(Blocks.LOG, 9)
 	if said == "" and float(c.land[r][0]) != was: said = "it still listens after the world was closed"
 	return said
+
+## [logs for the house in the first three days, logs a day after, saplings, wheat, animals, monsters a day] -> where the land
+## stands after 5 and after 15 dawns. It should be hard to ruin by accident and easy to mend.
+func test_what_kinds_of_players_leave_behind() -> String:
+	var who := {
+		"an ordinary player who never replants": [[100, 8, 0, 6, 1, 4], -24.0, 40.0],
+		"a builder who fells three trees a day": [[150, 15, 0, 0, 1, 0], -49.0, -20.0],
+		"the same, a sapling for each tree": [[150, 15, 3, 0, 1, 0], -15.0, 60.0],
+		"a woodcutter, sixty logs a day": [[180, 60, 0, 0, 1, 4], -100.0, -60.0],
+		"a fighter": [[60, 5, 0, 0, 1, 25], -20.0, 24.0],
+		"a gardener": [[40, 5, 5, 12, 0, 4], 0.0, 100.0]}
+	for k: String in who:
+		var a: Array = who[k][0]
+		var c := Care.new(world)
+		for d in range(1, 16):
+			_broken(Blocks.LOG, a[0] / 3 if d <= 3 else a[1])
+			_placed(Blocks.OAK_SAPLING, a[2])
+			_placed(Blocks.WHEAT, a[3])
+			for i in a[4]: Events.emit_event("mob_killed", {"type": "cow", "pos": Vector3(O), "by_player": true})
+			for i in a[5]: Events.emit_event("mob_killed", {"type": "zombie", "pos": Vector3(O), "by_player": true})
+			c.dawn(d + 1)
+			if d == 5 and k.begins_with("a builder") and c.mood(Vector2i(0, 0)) < -30.0:
+				c.stop()
+				return "a new house strips the land: %.0f" % c.mood(Vector2i(0, 0))
+		c.stop()
+		var m := c.mood(Vector2i(0, 0))
+		if m < float(who[k][1]) or m > float(who[k][2]): return "%s leaves the land at %.0f" % [k, m]
+	return ""
+
+func test_a_log_house_is_no_forest() -> String:
+	var c := Care.new(world)
+	_placed(Blocks.LOG, 30)
+	var said := "" if c.land.is_empty() or is_zero_approx(c.land[Vector2i(0, 0)][0]) else "building with logs mends the land"
+	c.stop()
+	c = Care.new(world, JSON.parse_string(JSON.stringify(c.to_dict())))
+	_broken(Blocks.LOG, 30)
+	if said == "" and not c.land.is_empty(): said = "taking your own house down counts as felling"
+	_broken(Blocks.LOG, 5)
+	c.stop()
+	if said == "" and not is_equal_approx(c.land.get(Vector2i(0, 0), [0.0])[0], -1.0): said = "then trees no longer count"
+	return said
+
+func test_one_torch_set_and_taken_is_worth_nothing() -> String:
+	var c := Care.new(world)
+	for i in 40:
+		_placed(int(Data.block_ids.TORCH))
+		_broken(int(Data.block_ids.TORCH))
+	c.stop()
+	return "" if absf(c.land[Vector2i(0, 0)][0]) < 0.01 else "it's worth %.1f" % c.land[Vector2i(0, 0)][0]
+
+## the far land reads the mood from a picture, and main.gd has to hand it over, and the meadow's repaint, once both are there
+func test_the_far_land_is_told() -> String:
+	var c := Care.new(world, {"land": WorldSave.pack([-1, -3, -80, -80, 0, 5, 70, 90, 90, 0])})
+	c.stop()
+	# (the picture anew each time: a lambda keeps the one it was made with)
+	var dot := func(x: int, y: int) -> float: return (c.map_image().get_pixel(posmod(x, 64), posmod(y, 64)).r * 255.0 - 128.0) / 1.27
+	if absf(dot.call(-1, -3) + 80.0) > 1.0: return "it's %.1f where the land is at -80" % dot.call(-1, -3)
+	if absf(dot.call(0, 0)) > 0.01: return "land nobody touched isn't as it was"
+	if absf(dot.call(5, 70)) > 0.01: return "land 4000 blocks away shows here"
+	c.add(8, 8, 50.0, false)
+	c.dawn(1)
+	if absf(dot.call(0, 0) - 5.0) > 1.0: return "a dawn doesn't show: %.1f" % dot.call(0, 0)
+	var src := FileAccess.get_file_as_string("res://main.gd")
+	return "" if src.find("far.set_care(care.map)") > src.find("care = Care.new(") and src.find("care.repaint = meadow.repaint") > src.find("care = Care.new(") else "main.gd hands it over before there is any"
 
 func test_it_shows_little_by_little() -> String:
 	var c := Care.new(world)
@@ -152,6 +216,26 @@ func test_villagers_leave_and_come_home() -> String:
 	c.add(float(v.x), float(v.z), 200.0, false)
 	for i in range(60, 120): c.dawn(i)
 	return "" if c.gone.is_empty() else "they don't come home: %s" % c.gone
+
+## who has had enough walks away from the well
+func test_who_leaves_walks_out() -> String:
+	var c := Mob.Ctx.new()
+	c.world = world
+	var said := ""
+	for i in 20:                # (one of them might stroll that way by chance)
+		var side := Vector2.from_angle(TAU * i / 20.0)
+		var v := Villager.new()
+		tree.root.add_child(v)
+		v.setup("villager", MobManager.defs()["villager"], world, null)
+		v.set_villager("farmer", Vector2(8, 8), "a", 0, [])
+		v.body.pos = Vector3(8 + side.x * 4.0, 70, 8 + side.y * 4.0)
+		v.moving_out = true
+		v.ai_t = 0.0
+		v.think(0.05, c, Vector3(30, 0, 0), 30.0)
+		var out := Vector2(sin(v.target_yaw), cos(v.target_yaw)).dot(side)
+		if not v.walking or out < 0.5: said = "number %d: walking %s, %.2f of the way out" % [i, v.walking, out]
+		v.queue_free()
+	return said
 
 func test_zz_cleanup() -> String:
 	world.queue_free()

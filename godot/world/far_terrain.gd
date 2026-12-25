@@ -69,6 +69,11 @@ func reach() -> float:
 		return 0.0
 	return float(world.render_distance * Blocks.CS + int(EXTRA[mode]))
 
+## how the land is treated, for its colour (Care.map)
+func set_care(map: Texture2D) -> void:
+	_material.set_shader_parameter("care_map", map)
+	_material.set_shader_parameter("care_on", 1.0 if map != null else 0.0)
+
 ## the sky ambient, brightness and the sun (direction towards it, colour × energy in linear) — every frame
 func set_lighting(ambient: Color, brightness: float, sun_dir: Vector3, sun_color: Color, horizon := Color(0.68, 0.80, 0.95)) -> void:
 	if _material != null:
@@ -203,7 +208,7 @@ static func build_arrays(gen: WorldGen, t: Vector2i, step: int) -> Array:
 			var c: Color = lin[k]
 			_quad(verts, norms, cols, idx, Vector3(ax, y, az), Vector3(ax, y, bz), Vector3(bx, y, bz), Vector3(bx, y, az), Vector3.UP, c)
 			var side := c * 0.86
-			side.a = 1.0
+			side.a = c.a if c.a > 0.5 else 1.0
 			# walls down to each lower neighbour (each shared edge is drawn once, by the higher cell)
 			var yw := float(hs[k - 1] + 1) - SINK
 			if yw < y:
@@ -249,7 +254,7 @@ static func _skirts(verts: PackedVector3Array, norms: PackedVector3Array, cols: 
 				while j < cells and hs[(j + 1) + (row + 1) * n if along_x else (row + 1) + (j + 1) * n] == h: j += 1
 				var y := float(h + 1) - SINK
 				var c: Color = lin[k] * 0.86
-				c.a = 1.0
+				c.a = lin[k].a if lin[k].a > 0.5 else 1.0
 				var a := float(i * step)
 				var b := float(j * step)
 				if along_x:
