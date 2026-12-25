@@ -139,6 +139,22 @@ func _fight() -> String:
 	p.spawn_at(c + Vector3(0, 20, 0))
 	if not await _until(func() -> bool: return _knight() == null, 5.0): return "the Knight stayed after the player left"
 	if not _gate_is(fl, "door", Blocks.AIR): return "the door stayed shut after the player left"
+	# (dead in there: he doesn't wake again and again while you look at the death screen)
+	p.flying = false
+	p.spawn_at(c + Vector3(dir.x, 0, dir.y) * 5.0)
+	if not await _until(func() -> bool: return _knight() != null, 10.0): return "the Knight didn't wake for the one who dies"
+	sv.dead = true
+	if not await _until(func() -> bool: return _knight() == null, 3.0): return "the Knight stayed with the dead"
+	var woke := [0]
+	var tb := func(d: Dictionary) -> void: if String(d.get("text", "")).contains("Knight wakes"): woke[0] += 1
+	Events.on("toast", tb)
+	await _until(func() -> bool: return false, 1.5)
+	Events.off("toast", tb)
+	if woke[0] > 0: return "the Knight woke %d times for the dead" % woke[0]
+	if not _gate_is(fl, "door", Blocks.AIR): return "the door shut on the dead"
+	sv.dead = false
+	p.flying = true
+	p.spawn_at(c + Vector3(0, 20, 0))
 	# 7. come back and win: the vault's seal crumbles, and it stays beaten
 	p.flying = false
 	p.spawn_at(c + Vector3(dir.x, 0, dir.y) * 5.0)
