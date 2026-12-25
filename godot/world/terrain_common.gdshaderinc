@@ -215,9 +215,18 @@ vec3 glow_light(vec3 normal_world) {
 	return amb + block_light_color * (b * b * block_light_strength * flick) + vec3(min_light + brightness * 0.05);
 }
 
+// worn-out land (world/care.gd): the green in a picture gone to straw, its earth and stone as they are
+vec3 dried(vec3 tex) {
+	float green = clamp((tex.g - tex.r) * 9.0, 0.0, 1.0);
+	return mix(tex, dot(tex, vec3(0.30, 0.59, 0.11)) * light_curve(vec3(1.44, 1.15, 0.52)), green);
+}
+
 // a surface's own colour: texture × tint and ambient occlusion, as the eye sees it by night and in rain
 vec3 surface(vec3 tex, vec3 tint) {
 	vec3 a = tex * light_curve(look.x > 0.5 ? tint * patches(world_pos) : tint);
+	// no land is born with a tint this red: it says how dry the grass is
+	float dry = smoothstep(1.22, 1.72, tint.r / max(tint.g, 0.004));
+	if (dry > 0.0) a = mix(a, dried(tex) * light_curve(vec3(tint.r)), dry);
 	return look.y + look.z > 0.0 ? seen(a, lightv.x, lightv.y) : a;
 }
 

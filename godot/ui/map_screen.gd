@@ -308,7 +308,7 @@ func _update_readout(at: Vector2) -> void:
 		readout.text += "   %s · %s away" % [String(_hover.name), Compass.distance_text(Vector3(_hover.pos).distance_to(nav.player_pos()))]
 	elif not _hover_ring.is_empty():
 		readout.text += "   A Barrow is somewhere in this circle"
-	if _hover.is_empty() and _hover_ring.is_empty() and nav.care != null:
+	if _hover.is_empty() and _hover_ring.is_empty() and nav.care != null and nav.care.here:
 		var how := Care.stage(nav.care.mood(Care.region(w.x, w.y)))
 		if how != 0: readout.text += "   The land here is %s" % Care.STAGES[how]
 	if was != _hover_ring:
@@ -508,7 +508,7 @@ class MapCanvas extends Control:
 			var tex := nav.map.region_texture(rk)
 			if tex != null:
 				draw_texture_rect(tex, r, false)
-		if nav.care != null: _land(s, nav.care, area)
+		if nav.care != null and nav.care.here: _land(s, nav.care, nav.map, area)
 		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
 		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
 		# rumours: a soft search circle for each Barrow a villager told you about
@@ -568,28 +568,19 @@ class MapCanvas extends Control:
 			draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(UITheme.INK, 0.9))
 			draw_string(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UITheme.BONE)
 
-	## how the land is: a soft green over what thrives, a straw brown over what's worn out
-	static var _soft: GradientTexture2D
-	func _land(s, care: Care, area: Rect2) -> void:
-		if care.land.is_empty(): return
-		if _soft == null:
-			_soft = GradientTexture2D.new()
-			_soft.width = 128
-			_soft.height = 128
-			_soft.fill = GradientTexture2D.FILL_RADIAL
-			_soft.fill_from = Vector2(0.5, 0.5)
-			_soft.fill_to = Vector2(1.0, 0.5)
-			var g := Gradient.new()
-			g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
-			g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-			_soft.gradient = g
-		var size_px: Vector2 = Vector2.ONE * Care.SIZE * 1.6 * s.scale_px
+	## how the land is, where you've been: a little green over what thrives, a straw brown over what's worn out
+	func _land(s, care: Care, map: WorldMap, area: Rect2) -> void:
+		var cell: Vector2 = Vector2.ONE * 16.0 * s.scale_px
+		var cells := {}
 		for r: Vector2i in care.land:
-			var m := care.mood(r)
-			if absf(m) < 15.0: continue
-			var rect := Rect2(s.to_canvas(Vector2(r.x + 0.5, r.y + 0.5) * Care.SIZE) - size_px * 0.5, size_px)
-			if rect.intersects(area):
-				draw_texture_rect(_soft, rect, false, Color(Color(0.45, 0.86, 0.32) if m > 0.0 else Color(0.80, 0.50, 0.20), 0.12 + 0.30 * absf(m) / 100.0))
+			if absf(care.mood(r)) < 10.0: continue
+			for z in range(-2, 6):
+				for x in range(-2, 6): cells[Vector2i(r.x * 4 + x, r.y * 4 + z)] = true
+		for c: Vector2i in cells:
+			var rect := Rect2(s.to_canvas(Vector2(c) * 16.0), cell)
+			var m := care.at(c.x * 16.0 + 8.0, c.y * 16.0 + 8.0)
+			if absf(m) < 5.0 or not rect.intersects(area) or map.color_at(c.x * 16 + 8, c.y * 16 + 8).a < 0.5: continue
+			draw_rect(rect, Color(Color(0.36, 0.80, 0.24) if m > 0.0 else Color(0.82, 0.52, 0.20), 0.55 * absf(m) / 100.0))
 
 	func _grid(s, step: float) -> void:
 		var tl: Vector2 = s.to_world(Vector2.ZERO)

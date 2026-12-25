@@ -172,12 +172,13 @@ func corners(cx: int, cz: int) -> PackedFloat32Array:
 	var k := PackedFloat32Array([at(x, z), at(x + 16.0, z), at(x, z + 16.0), at(x + 16.0, z + 16.0)])
 	return k if absf(k[0]) + absf(k[1]) + absf(k[2]) + absf(k[3]) > 0.5 else PackedFloat32Array()
 
+## (the pictures of grass and leaves are green themselves: a tint this red tells the shader to dry them, dried() in
+## terrain_common.gdshaderinc)
 static func coloured(c: Color, m: float) -> Color:
 	var k := m / 100.0
 	if k >= 0.0:
-		return Color(c.r * (1.0 - 0.20 * k), c.g * (1.0 + 0.02 * k), c.b * (1.0 - 0.26 * k))
-	var l := 0.30 * c.r + 0.59 * c.g + 0.11 * c.b
-	return c.lerp(Color(minf(l * 1.20, 1.0), l * 0.97, l * 0.54), -0.85 * k)
+		return Color(c.r * (1.0 - 0.30 * k), c.g * (1.0 + 0.03 * k), c.b * (1.0 - 0.32 * k))
+	return c.lerp(Color(1.0, 0.54, 0.52), -k)
 
 ## a chunk's grass and leaf colours (3 bytes a column) as its mood has them
 static func tints(from: PackedByteArray, k: PackedFloat32Array) -> PackedByteArray:

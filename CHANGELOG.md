@@ -80,6 +80,12 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Burnt land comes back**: lightning and fire leave the grass black and grey with ash. After a day or two the first
     flowers stand in it, a few days later it's green again, and where you fell the trunk of a burnt tree a sapling comes
     up. Bone meal does it at once, and a hoe tills it.
+  - **A world that remembers you**: how you treat the land shows. Plant trees, crops and flowers, light the way, trade
+    with villagers and fight off monsters, and the land around thrives: deeper green, spreading flowers, more animals,
+    fewer monsters, faster healing, and now and then a present from a villager. Fell more than you plant, or harm its
+    people, and it wears out: straw instead of grass, more monsters, and in the end villagers pack up and leave. Mend it
+    and they come home. It changes a little each dawn; your Journal says how the land is, and the map shows it. In
+    creative nothing counts.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

@@ -219,6 +219,8 @@ var _fcf := PackedInt32Array()
 var _ao_l := PackedFloat32Array()
 var _cmeta := PackedByteArray()
 var _ctints := PackedByteArray()
+var _dry := false
+const DRY := Color(1.0, 0.5, 0.5)
 var care := PackedFloat32Array()       # the land's mood at the chunk's four corners (world/care.gd)
 
 ## profiling for tests/measure_mesher.gd (off in the game): microseconds per phase, added up
@@ -245,6 +247,7 @@ func build() -> Array:
 	_ao_l = AO_LEVELS
 	_cmeta = center.meta
 	_ctints = Care.tints(center.tints, care)
+	for k in care: _dry = _dry or k < -50.0
 	L = VoxelLight.new()
 	L.compute(chunks)
 	if prof: t = _lap("light", t)
@@ -461,6 +464,9 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		if t == 2 or (t == 1 and f == 2):
 			var ti := (x + z * CS) * 3
 			tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+		elif t == 1 and _dry:                                    # the fringe of dead grass down the sides
+			var ti := (x + z * CS) * 3
+			if _ctints[ti] > _ctints[ti + 1] * 1.5: tint = DRY
 		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
 				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
 				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:

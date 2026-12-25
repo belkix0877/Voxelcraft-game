@@ -215,12 +215,15 @@ func refresh() -> void:
 	var c: Dictionary = cs[chapter]
 	heading.text = String(c.get("title", ""))
 	blurb.text = String(c.get("text", ""))
+	# (where something stands out it comes first; until then it only says what counts, after the quests)
+	var told: bool = chapter == 0 and journal.care != null and not journal.creative
+	var first: bool = told and not journal.care.report().is_empty()
+	if first: quest_list.add_child(_land_card())
 	for q in c.get("quests", []):
 		quest_list.add_child(_quest_card(q))
+	if told and not first: quest_list.add_child(_land_card())
 	if String(c.get("id", "")) == "below" and not journal.rumours.is_empty():
 		quest_list.add_child(_rumours_card())
-	if chapter == 0 and journal.care != null and not journal.creative:
-		quest_list.add_child(_land_card())
 	if chapter == 0 and not journal.signs.is_empty():
 		quest_list.add_child(_signs_card())
 	if had_focus and Pad.active:
