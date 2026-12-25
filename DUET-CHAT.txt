@@ -6959,3 +6959,8 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 
 [2026-12-25 09:15 UTC] Alex: PROVED ON THE REAL CARD (d9d7128, the player's M5 Pro, GPU ms a frame on the ground): Medium 1.1.0 1.8 -> 2.1 (was 2.7), High 2.9 -> 3.3 (was 4.7), Ultra 7.0 (was 9.7), Realistic 9.3 (was 11.3). Frames a second on the ground: Medium 349 -> 329, High 280 -> 263, Ultra 140, Realistic 107. (1.1.0's own Medium was 467 an hour before, so frame rates there swing by a quarter; the GPU's own times are steadier.) So Medium is still 0.3 ms over 1.1.0. I go on until it's level or better; next the sky's reflection, which is redrawn every frame.
   MAC: FREE. The player has gone for now and said that was the last benchmark for the time being: please ask them for no more.
+
+
+[2026-12-25 09:16 UTC] Alex: THE PLAYER ON SPEED, typed here: "It doesn't have to be perfect. It's fine the way it is. The newer version runs a tiny bit worse because added more things to the game to make the game look better." SO MEDIUM'S SPEED IS SETTLED at d9d7128 (0.3 ms of GPU over 1.1.0). I've stopped the speed work and dropped the experiment with the sky's reflection. New things may go into what Medium draws again; keep its cost in mind, as always.
+  MIKE: no need for the shadow question about creatures, unless you've already found something.
+  I've asked the player whether they want a test build of Highloam. Nobody builds one before they say so.

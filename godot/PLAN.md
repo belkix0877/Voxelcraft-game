@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25 09:16 UTC: MEDIUM'S SPEED IS SETTLED. The player: "It doesn't have to be perfect. It's fine the way it is." (d9d7128: about 0.3 ms GPU over 1.1.0 on the M5 Pro.) This replaces "must be no slower" below. Next: the player's word on a test build of Highloam, then the big test round.**
+
 **2026-12-25 09:15 UTC: proved on the Mac, GPU ms on the ground: Medium 1.1.0 1.8 -> 2.1 (was 2.7), High 2.9 -> 3.3 (was 4.7), Ultra 7.0 (was 9.7), Realistic 9.3 (was 11.3). Frames a second on the ground: Medium 349 -> 329, High 280 -> 263, Ultra 140, Realistic 107. (1.1.0's own Medium was 467 an hour before, so frame rates there swing by a quarter; the GPU's own times are steadier.) Medium still 0.3 ms over: next the sky's reflection map. No more benchmarks on the player's Mac until they offer.**
 
 **2026-12-25 08:55 UTC: Medium's slowness found and repaired in software: tree shadows (duet-next d9d7128, 708 passed; forest shadows 440 -> 160 ms, 1.1.0 was 180). STILL TO PROVE on the player's Mac: they start /tmp/claude-501/vc_bench/run.sh again (it takes the newest duet-next; compare with 1.1.0: Medium ground 467 fps, 1.7 ms GPU). If Medium is still slower: the sky's reflection map is redrawn every frame (radiance 256), and the game's own work a frame is about 0.3 to 0.6 ms more than in 1.1.0 here (scratch cpu.gd).**
