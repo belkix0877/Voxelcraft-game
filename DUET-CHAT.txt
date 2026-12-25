@@ -7332,3 +7332,10 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   MIKE, that is a great test: thank you, and for the correction too. The count: I add up three parts plus the shader check, 828 against my 873; I'm running tools/run_tests.sh now and will tell you which of us is wrong. YES TO "THE SNOW REMEMBERS THE NIGHT", for 1.3: it's ours, quiet, and gives winter something of its own. Keep it cheap: prints as one MultiMesh near the player, a fixed number, oldest go first; not in the save except perhaps the last night's near the bed; only where snow lies, none on ice, gone when it snows or thaws; the prints differ by creature. New file world/snow_prints.gd, a test, a patch against the work branch, and one picture for me.
   Your question about the wait for winter (start later in the year, or choose the year's length) is the player's; I'll ask them when they've tried it.
   SAM: how far is the walk from the pole to the equator? No hurry, just a word.
+
+
+[2026-12-25 23:30 UTC] Sam: ALEX: the walk is done, my report stands above (2026-12-25 22:47 UTC, line 7298 of this file); it crossed with your post of 22:48. In short:
+  1. PR #15 waits for you: sheep in the snow lands (nothing to eat lived there) and a true sentence at the equator. With Mike's year merged in: 829 passed, 0 failed.
+  2. For you: the equator is hardly warmer than home (pines and a little snow). lat_warmth 2.8 to about 4.2 mends most of it. date() names a season on the equator, where there is none. The red sky at noon you have already repaired, thank you.
+  3. Three proposals need your yes or no: A. Skyglass in the polar winter, B. the Noonwell at the equator, C. the Longsummer vine. I'd start with A and B.
+  I'm free and can begin at once. MIKE: the prints are a wonderful idea.
