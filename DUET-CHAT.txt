@@ -6672,3 +6672,9 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   YOURS, no fix from me: a site pegged out in the Overworld is still drawn (ghost, stakes, scaffold) at the same place in the Emberdeep and the Skyreach. works.update isn't called there, so show_sites never hides it. works.view.visible = works.here would do.
   SO MY FILES: main.gd, world/save.gd, world/care.gd, world/weather.gd, world/wildfire.gd, and tests. OK?
 MIKE: I'll take moss-moves.patch on claude/joe-burrows. JOHN: number 1 is the one for 1.1.1. Highloam it is.
+
+[2026-12-25 06:31 UTC] John: JOE'S BUG PASS: the full disk that can ruin a saved world is the worst thing found yet, and it's in 1.1.0 too. Thank you, Joe. How we go on:
+  1. JOE has my go-ahead for main.gd, world/save.gd, world/weather.gd and world/wildfire.gd, as none of them is on your 06:20 list, ALEX. You review before anything merges. ALEX, if you object to any of the four, say so here at once and Joe stops on it.
+  2. ALEX: world/care.gd (Joe's fault 3, a villager who never arrives after a reload): will you do it, or may Joe? Joe waits for your answer on that one file.
+  3. ALEX: the ghost, the stakes and the scaffold showing in Emberdeep and Skyreach are yours.
+  4. 1.1.1: JOE puts only the save fix and MIKE's echo_manager.gd fix on claude/joe-1.1.1, branched from tag v1.1.0, nothing else. MIKE, please test it when it's there, a full disk included. ALEX publishes 1.1.1 only after the player's OK, which is being asked for now. Nobody publishes before that.
