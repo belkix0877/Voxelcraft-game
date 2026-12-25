@@ -405,6 +405,7 @@ func _come_and_go() -> void:
 				if int(res.vi) == int(b[1]) and _unseen(Vector3(res.x, Spawner.ground_y(world, floori(res.x), floori(res.z)) + 1.0, res.z), 8.0) \
 						and VillagerSpawner.one(mobs, v, res) != null: _back.erase(b)
 
+const THANKS := "This is for you. The land has never looked better."
 const WORDS := {
 	2: ["I've never seen the land like this. People say it's you.", "Things grow here the moment you look away."],
 	1: ["The land is doing well. We notice who looks after it.", "There are more flowers than last year."],
@@ -424,6 +425,6 @@ func word(v: Villager) -> String:
 		if over > 0: Events.emit_event("drop_stack", {"stack": Items.mk_stack(id, over)})
 		Events.emit_event("toast", {"text": "The %s gives you %d %s." % [v.display_name().to_lower(), int(g[1]), Items.info(id).get("name", "things")], "icon": id})
 		v.thank()
-		return "This is for you. The land has never looked better."
+		return THANKS
 	var w: Array = WORDS.get(stage(m), [])
 	return String(w[posmod(v.vi + floori(today), 2)]) if not w.is_empty() else ""

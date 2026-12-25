@@ -64,6 +64,10 @@ var burn := 0.0
 var burn_t := 0.0
 var sheared := false
 var regrow := 0.0
+var fleece := 0.0               # a sheep's winter wool, 0 .. 1 (year_life.gd)
+var young := 0.0                # seconds until it's grown, 0 a grown one
+var small := 1.0                # and how big it is meanwhile
+var bore := 0                   # the last year it had a young one
 var sound_t := 0.0
 var voice_t := 0.0              # seconds until it may call out again as it strikes (no growl every second)
 var _feet := 0                  # feet that have come down (which of them sound: "creature_steps" in audio.json)
@@ -144,6 +148,34 @@ func set_size(s: int) -> void:
 	head_y = e * 0.7
 	model.half_w = body.half_w
 
+## a young one, with so many seconds to grow yet
+func set_young(t: float) -> void:
+	young = maxf(t, 0.0)
+	max_hp = float(def.get("hp", 10)) * (0.5 if young > 0.0 else 1.0)
+	hp = minf(hp, max_hp)
+	small = YearLife.size_of(young)
+	_fit()
+
+func _fit() -> void:
+	body.half_w = float(def.get("w", 0.6)) * 0.5 * small
+	body.height = float(def.get("h", 1.8)) * small
+	head_y = body.height * 0.82
+
+func _grow(dt: float) -> void:
+	young = maxf(0.0, young - dt)
+	var now := YearLife.size_of(young)
+	if now - small < 0.03 and young > 0.0: return
+	var was := small
+	small = now
+	_fit()
+	if body.blocked_at(body.pos):          # no room beside this wall: a little later
+		small = was
+		_fit()
+		young = maxf(young, 2.0)
+	elif young <= 0.0:
+		max_hp = float(def.get("hp", 10))
+		hp += max_hp * 0.5
+
 func place(p: Vector3) -> void:
 	body.pos = p
 	_prev = p
@@ -204,6 +236,7 @@ func tick(dt: float, c: Ctx) -> void:
 		regrow -= dt
 		if regrow <= 0.0:
 			sheared = false
+	if young > 0.0: _grow(dt)
 	var to := c.feet - body.pos
 	var dist := Vector2(to.x, to.z).length()
 	var t0 := Time.get_ticks_usec() if tick_prof else 0
@@ -243,6 +276,8 @@ func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if light_t <= 0.0:
 		light_t = 1.5 if far else 0.4
 		refresh_light(c.world, c.daylight)
+		if Seasons.current != null: _out_of_ice(c.world)
+		if type == "sheep": fleece = YearLife.fleece(body.pos)
 	if not hostile or not c.can_target or dist > CHASE_RANGE + 2.0 or absf(to.y) > 10.0:
 		sees = false
 		return
@@ -250,6 +285,41 @@ func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if see_t <= 0.0:
 		see_t = 0.25
 		sees = _line_of_sight(c.world, eye_position(), c.eye)
+
+## the lake has frozen over with it in the water: up onto the ice it goes
+func _out_of_ice(w: VoxelWorld) -> void:
+	if dead > 0.0 or bool(def.get("boss", false)): return
+	var x := floori(body.pos.x)
+	var z := floori(body.pos.z)
+	var y := floori(body.pos.y)
+	for up in range(0, ceili(body.height) + 2):
+		if w.get_block(x, y + up, z) != Blocks.ICE or w.get_meta_at(x, y + up, z) != Frost.MARK: continue
+		var on := Vector3(body.pos.x, y + up + 1, body.pos.z)
+		if body.blocked_at(on): on = Vector3(x + 0.5, on.y, z + 0.5)
+		if body.blocked_at(on): return
+		body.pos = on
+		body.vel = Vector3.ZERO
+		if manager != null: manager.sfx("splash", on, 0.4, {"pitch": 1.2})
+		return
+
+func on_ice(w: VoxelWorld) -> bool:
+	return w.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z)) == Blocks.ICE
+
+## out on a frozen lake: to the nearest bank, if one is in sight
+func _ashore(w: VoxelWorld) -> void:
+	if not on_ice(w): return
+	var y := floori(body.pos.y - 0.2)
+	for far in [2, 4, 7, 11, 16]:
+		for i in 8:
+			var a := i * TAU / 8.0
+			var x := floori(body.pos.x + sin(a) * far)
+			var z := floori(body.pos.z + cos(a) * far)
+			var id := w.get_block(x, y, z)
+			if id == Blocks.ICE or Blocks.solid[id] == 0: continue
+			walking = true
+			target_yaw = a
+			ai_t = clampf(far / maxf(speed, 0.4), 1.0, 6.0)
+			return
 
 ## samples the (approximate) light where the mob is; snap = no fade (just spawned)
 func refresh_light(world: VoxelWorld, daylight: float, snap := false) -> void:
@@ -326,6 +396,8 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 				walking = randf() < 0.55
 				if walking:
 					target_yaw = randf() * TAU
+				if young > 0.0: _keep_close()
+				if not hostile: _ashore(c.world)
 				if not hostile:
 					seek_cover(c.world, 12.0)
 				# animals take an interest in a player standing close by
@@ -335,6 +407,17 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 				look_at = c.eye
 				if dist > 9.0:
 					looking = false
+
+## a young one stays by its mother, runs to catch up, and hops about for no reason at all
+func _keep_close() -> void:
+	ai_t *= 0.5
+	if on_ground and randf() < 0.3: body.vel.y = 5.0
+	var by := YearLife.mother(self)
+	if by == null: return
+	var way := by.body.pos - body.pos
+	if Vector2(way.x, way.z).length() > 2.5:
+		walking = true
+		target_yaw = atan2(way.x, way.z) + (randf() - 0.5) * 0.5
 
 ## as the sky closes they make for a tree or a roof, and stay there until it opens again
 func seek_cover(w: VoxelWorld, reach: float) -> void:
@@ -434,7 +517,9 @@ func _avoid_hazards(c: Ctx, sp: float) -> float:
 	var here := w.get_block(fx, fy, fz)
 	var wet := Blocks.model[below] == Blocks.M_LIQUID or Blocks.model[here] == Blocks.M_LIQUID
 	var unloaded := not w.is_ready_at(fx, fz)
-	if (cliff or wet or unloaded) and not body.in_liquid:
+	# the calm ones don't set out over a frozen lake
+	var ice: bool = below == Blocks.ICE and not hostile and panic <= 0.0 and get("owned") != true and not on_ice(w)
+	if (cliff or wet or unloaded or ice) and not body.in_liquid:
 		target_yaw = yaw + PI * (0.6 + randf() * 0.8)
 		flee_yaw = target_yaw
 		hold = 0.35
@@ -559,7 +644,7 @@ func _sounds(dt: float, dist: float) -> void:
 	if sound_t <= 0.0:
 		sound_t = 6.0 + randf() * 14.0
 		if dist < 32.0 and manager.may_call(type):
-			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7, {"call": true})
+			manager.sfx(type, body.pos + Vector3(0, head_y, 0), 0.7, {"call": true, "pitch": 1.0 + (1.0 - small)})
 
 # ── the sounds of moving and fighting ──
 ## a foot comes down (MobModel calls this from its walk cycle, so the sound matches the picture)
@@ -574,6 +659,9 @@ func can_graze() -> bool:
 	if manager == null or manager.world == null or not body.on_ground or body.in_liquid:
 		return false
 	var under: int = manager.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.2), floori(body.pos.z))
+	var s := Seasons.current
+	if s != null and type != "pig" and MobLight.open_sky(manager.world, floori(body.pos.x), floori(body.pos.y), floori(body.pos.z)) \
+			and s.snow_at(body.pos.x, body.pos.y, body.pos.z) > 0.5: return false      # (a pig roots under the snow)
 	return under == Blocks.GRASS or (type == "pig" and under in ROOT_IN)
 
 ## it tears off a mouthful of grass (the model calls this as its head jerks), and shakes the water off
@@ -654,6 +742,8 @@ func save() -> Dictionary:
 	if sheared:
 		d.sheared = true
 		d.regrow = regrow
+	if young > 0.0: d.young = young
+	if bore > 0: d.bore = bore
 	if type == "slime":
 		d.size = size
 	if angry > 0.0:
@@ -667,6 +757,8 @@ func restore(d: Dictionary) -> void:
 		set_size(int(d.size))
 	yaw = float(d.get("yaw", yaw)); target_yaw = yaw
 	model.yaw_s = yaw
+	bore = int(d.get("bore", 0))
+	if float(d.get("young", 0.0)) > 0.0: set_young(float(d.young))
 	hp = float(d.get("hp", hp))
 	age = float(d.get("age", 0.0))
 	sheared = bool(d.get("sheared", false))

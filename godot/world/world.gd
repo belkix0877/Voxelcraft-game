@@ -41,6 +41,7 @@ var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var frost_line := -99.0                # water on land colder than this freezes over (world/frost.gd); -99 never
+var swimmer := Vector3i(0, -99, 0)     # somebody is in the water here: it stays open round them
 var care: Care = null                  # how the land is, for its colour (world/care.gd)
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
 var lite := false                  # shadows off: solid and cut-out terrain use the unshaded lite shaders
@@ -647,6 +648,7 @@ func _gen_task(c: Chunk) -> void:
 		var lamps: Array[Vector3i] = []
 		if c.emitters.size() < 200:
 			for e in c.emitters: lamps.append(Vector3i(e & 15, e >> 8, (e >> 4) & 15))
+		lamps.append(swimmer - Vector3i(c.cx * 16, 0, c.cz * 16))
 		Frost.apply(c, gen, frost_line, lamps)
 	_mutex.lock()
 	_done.append(["gen", c, null, 0])
