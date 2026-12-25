@@ -1,6 +1,6 @@
 # Highloam player's guide
 
-For version 1.0.5. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.2.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -79,6 +79,29 @@ are gates. The journal says where there's still a way in. A map maker moves into
 above its door. In a town they chart places for amber, the Drowned Hollow among them, and you can draw up builds of up to 32
 blocks.
 
+## Weather and the living land
+**Weather** shows itself before it comes: clouds close in from one side, the wind gets up, birds fall silent and animals
+make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
+over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+
+**The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
+with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it
+out. It changes a little each dawn. The journal says how it is, and the map shows it. In Creative nothing counts.
+
+**Paths** wear in where you and the villagers walk often, and grass over when nobody does. **Ivy** climbs old walls: a shovel takes
+it off.
+
+**Villages grow.** Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody moves in
+at dawn. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer. With enough
+people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
+lists what each one still needs.
+
+## When you die
+If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
+carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a crafting table: carry it,
+and once a day a killing blow leaves you at one heart. After a fall, lava or drowning your things simply lie where you died; the map marks the place.
+Only what falls into the void under the Skyreach is gone for good.
+
 ## Your Mossling
 Mosslings are shy, knee-high burrowers with a mossy back that come out at dawn and dusk. Offer one food, slowly, until it trusts
 you. It follows you, bites what attacks you and rests at home when it's beaten. Right-click it with an empty hand to make it
@@ -119,6 +142,16 @@ crumbles: the vault behind it holds the best loot of the Barrow (diamonds, gold,
 Knight drops diamonds and a diamond chestplate. Barrow Seal can't be broken any other way. The Journal's **Below**
 chapter follows you down, and lists what villagers have told you about Barrows.
 
+## The boss chain
+Each boss opens the way to the next, and the journal always names the next step.
+1. **The Barrow Knight**, under a Barrow. After him, villages can grow.
+2. **The Thornback**, a huge bramble-backed boar. It comes to a **Bramble Horn** blown in open country, once one of your villages has
+   grown up. Step aside when it paws the ground and charges. It can't reach you in deep water.
+3. **The Mire Warden**, in a **Drowned Hollow**: look for dead trees round a dark pool. It floods its hall three times, so build to stay
+   dry. When its lantern brightens, be out of the water. The Hollow is only in worlds made with 1.1.0 or later.
+4. **The Cinder Tyrant**, in the Emberdeep. His heart goes into the Rift Key.
+5. **The Void Wyrm**, in the Skyreach.
+
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
 - **Guns:** made at the **gunsmith bench**: the Sidearm, the Scattergun and the Repeater (it needs
@@ -137,7 +170,7 @@ chapter follows you down, and lists what villagers have told you about Barrows.
 
 **The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
-2. Craft a **Rift Key** at a crafting table: a diamond with an ember shard on each side.
+2. Craft a **Rift Key** at a crafting table: the Cinder Tyrant's heart with an ember shard on each side.
 3. Use the key on the frame.
 
 **Bosses:**
@@ -158,13 +191,12 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
 - **Light and colour** (Settings → Graphics) switches between the new natural light and the classic one.
 - **Main menu** (Settings → Interface) picks the living valley or a still picture behind the title. Auto shows the
   picture on Low.
-- The biggest costs are **shadows**, **fancy leaves** and **glow**. Turning shadows off also switches the
+- The biggest costs are **shadows**, **meadow grass**, the detailed **ground** and mirror **water**. Turning shadows off also switches the
   terrain to a cheaper way of lighting that looks almost the same.
 - **Render distance** sets how far real chunks load. **Far terrain** draws simple hills beyond that, out to
   the horizon, at little cost.
 - **Dynamic resolution** lowers the 3D resolution a little when the frame rate drops, and raises it again
   once the game is running smoothly.
-- **Ambient occlusion** needs Vulkan, DirectX 12 or "Metal (via Vulkan)"; with OpenGL it is greyed out.
 - **View bobbing** also turns the camera shake (when you're hurt, fire a gun or something explodes) on or
   off.
 - **F3** shows the frame rate and where each frame's time goes.
