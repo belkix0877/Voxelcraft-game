@@ -3,6 +3,7 @@ extends Control
 ## of its quests are done. Right: the chosen chapter's quests: icon, title, one line of text, a progress bar
 ## for each task ("12 / 16 Oak Log"), the rewards and a Claim button once it is complete. A quest whose
 ## earlier quests aren't done yet is dimmed and says which ones ("Finish Timber first").
+## It opens on your next quest (Journal.next_quest), which has an ochre edge and says "Next".
 ## The world keeps running behind it, as with the map. UIRoot opens it on "open_journal" (sent by the
 ## world's journal, world/journal.gd) and closes it on J, Escape or B; LB / RB change chapter.
 
@@ -33,6 +34,7 @@ var _group := ButtonGroup.new()
 var _opened_frame := -1
 var _scroll_rest := 0.0
 var _fn_changed := Callable()
+var next_id := ""                     # the quest the journal points at
 
 func _init() -> void:
 	name = "JournalScreen"
@@ -115,9 +117,10 @@ func open(j) -> void:
 	journal = j
 	is_open = true
 	_opened_frame = Engine.get_process_frames()
-	chapter = _first_open_chapter()
+	chapter = _chapter_of(j.next_quest() if not j.creative else "")
 	_build_chapters()
 	refresh()
+	_show_next()
 
 ## a controller's right stick turns the pages: most quests have nothing on them the D-pad could stop at
 func _process(dt: float) -> void:
@@ -131,15 +134,25 @@ func close() -> void:
 	is_open = false
 	journal = null
 
-## the first chapter with something still to do or to claim
-func _first_open_chapter() -> int:
+func _chapter_of(id: String) -> int:
 	var cs := JournalScript.chapters()
 	for i in cs.size():
 		for q in cs[i].get("quests", []):
-			var st: String = journal.status(String(q.id)) if journal != null else "active"
-			if st == "done" or st == "active":
-				return i
+			if String(q.id) == id: return i
 	return 0
+
+## turns the page to the next quest, unless it shows already. The cards have their places only after they're laid out
+func _show_next() -> void:
+	quest_scroll.scroll_vertical = 0
+	if not is_inside_tree(): return
+	var was := chapter
+	quest_list.modulate.a = 0.0
+	for i in 2: await get_tree().process_frame
+	quest_list.modulate.a = 1.0
+	if not is_open or chapter != was: return
+	var card := quest_list.get_node_or_null("Quest_" + next_id) as Control
+	if card == null or card.position.y + card.size.y <= quest_scroll.size.y: return
+	quest_scroll.scroll_vertical = int(card.position.y) - 8
 
 func _build_chapters() -> void:
 	for c in chapter_list.get_children():
@@ -196,6 +209,9 @@ func cycle_chapter(d: int) -> void:
 		chapter_buttons[chapter].grab_focus()
 
 func default_focus() -> Control:
+	var card := quest_list.get_node_or_null("Quest_" + next_id) if next_id != "" else null
+	var claim := card.find_child("Claim", true, false) as Control if card != null else null
+	if claim != null: return claim
 	return chapter_buttons[chapter] if chapter < chapter_buttons.size() else null
 
 func refresh() -> void:
@@ -217,6 +233,7 @@ func refresh() -> void:
 	claim_all_btn.visible = waiting > 1
 	claim_all_btn.text = "Claim all (%d)" % waiting
 	creative_note.visible = journal.creative
+	next_id = journal.next_quest() if not journal.creative else ""
 	var had_focus := _focus_inside(quest_list)
 	for c in quest_list.get_children():
 		quest_list.remove_child(c)
@@ -333,6 +350,8 @@ func _quest_card(q: Dictionary) -> Control:
 	var st: String = journal.status(id)
 	var card := W.panel("InsetPanel")
 	card.name = "Quest_" + id
+	if id == next_id:
+		card.add_theme_stylebox_override("panel", UITheme.plate(UITheme.WELL, UITheme.OCHRE, Vector4i(3, 0, 0, 0), 8, 8))
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row := W.hbox(10)
 	card.add_child(row)
@@ -348,6 +367,10 @@ func _quest_card(q: Dictionary) -> Control:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if st == "done":
 		title.add_theme_color_override("font_color", UITheme.OCHRE)
+	if id == next_id and st == "active":
+		var tag := W.label("Next", "SectionLabel")
+		tag.name = "Next"
+		mid.add_child(tag)
 	mid.add_child(title)
 	var text := W.label(String(q.get("text", "")), "RowSub")
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
