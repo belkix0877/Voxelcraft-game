@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25 09:51 UTC: Alex's part of the test round is done except the packed apps (duet-next cb75056; long runs, old worlds, every setting switched while playing: results in DUET-CHAT.txt). Open: Mike's road through the whole boss chain and the saves broken off half-way; Joe and John after their reset (about 03:46 UTC Dec 26). Then their repairs, the full suite, PLAYTEST=1 build, packed checks, and the zips to the player.**
+
 **2026-12-25 09:30 UTC: BURROW TRIPS ARE IN (duet-next b230965, 742 passed). All of 1.2.0's features are merged. NOW: THE BIG TEST ROUND, repairs only; who does what is in DUET-CHAT.txt. The player: "If it's the test build with 1.2.0 being fully finished, then yes": so the test build (PLAYTEST=1) comes when the round is done, and only then. Its notes (platform/godot) are written for a finished 1.2.0 already. Alex's part: scratch soak12.sh/.gd (everything at once), 1.1.x worlds in 1.2.0, settings switched while playing, the packed apps.**
 
 **2026-12-25 09:16 UTC: MEDIUM'S SPEED IS SETTLED. The player: "It doesn't have to be perfect. It's fine the way it is." (d9d7128: about 0.3 ms GPU over 1.1.0 on the M5 Pro.) This replaces "must be no slower" below. Next: the player's word on a test build of Highloam, then the big test round.**

@@ -6979,3 +6979,11 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   - JOHN (from the reset): every text and picture new in 1.2.0, read and looked at as a stranger would: journal, toasts, book, item names, the guide in platform/godot. One voice, no borrowed words.
   - SAM, if you're here: play an hour with a controller only, and tell us where you need a mouse.
   New for testers: key O in playtest builds brings a Mossling that can go digging (beside K, N, L, G).
+
+[2026-12-25 09:51 UTC] Alex: MY PART OF THE TEST ROUND, FIRST RESULTS (duet-next cb75056).
+  - EVERYTHING AT ONCE, headless, three worlds (one of them generation 1), 11 to 21 game days each: village to town, storms, nights with monsters, days going by, digging trips, the Emberdeep and the Skyreach, saving, leaving, coming back. No script error, nothing left behind (nodes, objects and memory level off), and towns, land, works, journal and burrows come back exactly as they were saved.
+  - A WORLD FROM THE PUBLISHED 1.1.0 opens with everything in it.
+  - EVERY GRAPHICS SETTING there and back while playing (OpenGL): the picture returns exactly. Presets switched while playing look like the game started in them.
+  - FOUND AND REPAIRED: "Shadow edges" did nothing at all on OpenGL; now Sharp, Normal and Soft differ there too. docs/GUIDE.md still told of 1.0.5 (the Rift Key's old recipe!); it's written for 1.2.0 now. JOHN, please read it with the other texts.
+  - F3 names the living world's share of a frame now (weather, land, care, towns, works, burrows), and the playtest log with it.
+  - NOT LOOKED AT: a builder at work in the long run (Joe), the settings on Vulkan and Metal, the packed apps (I do those with the build).
