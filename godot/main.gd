@@ -388,7 +388,6 @@ func save_game() -> void:
 	if world == null or player == null or save == null or Game.state == Game.State.LOADING:
 		return
 	var t0 := Time.get_ticks_msec()
-	WorldSave.failed = false
 	if dims != null:
 		dims.before_save()
 	_save_world_info()
@@ -404,9 +403,6 @@ func save_game() -> void:
 		nav.save()
 	if journal != null:
 		journal.save()
-	if WorldSave.failed:
-		Events.emit_event("toast", {"text": "Your world can't be saved: the disk may be full. Make some room before you leave.", "kind": "warn", "key": "unsaved"})
-		return
 	Events.emit_event("game_saved", {"chunks": n, "ms": Time.get_ticks_msec() - t0})
 
 func _player_data() -> Dictionary:

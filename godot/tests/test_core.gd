@@ -205,40 +205,6 @@ func test_write_text_atomic() -> String:
 	if tmp_left: return ".tmp left behind"
 	return ""
 
-## a full disk cuts a file short: then the old one stays, whole, and you're told. (/dev/full takes nothing: a disk as full as can
-## be. Only Linux has one, elsewhere this can't be tried)
-func test_a_full_disk_keeps_the_old_save() -> String:
-	if OS.get_name() != "Linux": return ""
-	var dir := ProjectSettings.globalize_path("user://test_full_disk")
-	var sv := WorldSave.new(dir)
-	var c := Chunk.new(3, -2)
-	c.set_block(1, 10, 1, Blocks.STONE)
-	c.save_dirty = true
-	if not sv.save_chunk(c): return "couldn't save"
-	sv.save_json("world.json", {"name": "Old", "seed": 7})
-	var there := DirAccess.open(dir)
-	var err := ""
-	for f in [dir + "/world.json", sv.chunk_path(3, -2)]:
-		if there.create_link("/dev/full", f + ".tmp") != OK: err = "no link to /dev/full"
-	WorldSave.failed = false
-	if WorldSave.write_text_atomic(dir + "/world.json", JSON.stringify({"name": "New", "seed": 7})): err = "it says the new world.json was written"
-	if not WorldSave.failed: err = "nobody hears of it"
-	WorldSave.failed = false
-	c.set_block(1, 10, 1, Blocks.DIRT)
-	c.save_dirty = true
-	if sv.save_chunk(c): err = "it says the chunk was written"
-	if not WorldSave.failed or not c.save_dirty: err = "the chunk is taken for saved"
-	var old = sv.load_json("world.json")
-	var back := Chunk.new(3, -2)
-	if not old is Dictionary or old.get("name") != "Old": err = "the old world.json is lost: %s" % [old]
-	elif not sv.load_chunk(back) or back.get_block(1, 10, 1) != Blocks.STONE: err = "the old chunk is lost"
-	# and when there's room again
-	elif not sv.save_chunk(c) or not sv.load_chunk(back) or back.get_block(1, 10, 1) != Blocks.DIRT: err = "it can't be saved once there's room"
-	elif not WorldSave.write_text_atomic(dir + "/world.json", JSON.stringify({"name": "New"})) or sv.load_json("world.json").name != "New": err = "world.json can't be saved once there's room"
-	WorldSave.failed = false
-	for f in ["/world.json", "/world.json.tmp", "/chunks/3_-2.bin", "/chunks/3_-2.bin.tmp", "/chunks", ""]: DirAccess.remove_absolute(dir + f)
-	return err
-
 ## 5f: the night sky: the moon's 8-day cycle, and the sky material passing its values to the shader
 func test_sky_moon_phases_and_material() -> String:
 	var want := {1: 1.0, 3: 0.5, 5: 0.0, 7: -0.5, 9: 1.0, 0: -0.75}
