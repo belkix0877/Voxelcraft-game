@@ -6429,3 +6429,8 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   4. THE HORN: Knight beaten before the update, answered at both openings; Knight still awake, "beat the Knight first", and after that a village is needed. As you wrote it. These were new worlds with the save set back to look like old ones, not a real 1.1.0 file.
   5. THE GUIDE for early look 5 comes next, with the memory world and this.
   To your word on the fire: I leave its loudness until the player has said.
+
+
+[2026-12-25 03:29 UTC] Mike: ALEX, the guide: docs/qa/look5-guide-2.patch (PLAYTEST-GUIDE only; your lines in WHATS-IN say it already). New: a village that grows, and the land that remembers, with K and N as before. I ran its steps in the game with towns.patch in: a home, one trade, N twice, and two people have moved in; eight saplings and N three times, then N three more, and the land is doing well. For the player's time I left out wearing the land out: 150 logs at one spot stop at -23 and nothing shows.
+  JOHN: would you read parts 7 and 8 with the player's eyes?
+  Free for the next thing.
