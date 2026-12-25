@@ -2,7 +2,7 @@
  "materials": {
   "step": {
    "stone": "step_stone",
-   "metal": "step_stone",
+   "metal": "step_metal",
    "glass": "step_stone",
    "wood": "step_wood",
    "grass": "step_grass",
@@ -242,9 +242,9 @@
    0.8
   ],
   "arrow_hit": [
-   "dig_wood",
-   1.3,
-   0.7
+   "arrow_hit",
+   1,
+   0.8
   ],
   "furnace": [
    "place_stone",

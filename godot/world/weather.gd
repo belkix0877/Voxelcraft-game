@@ -64,6 +64,9 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	lightning.setup(w, p, fire)
 	_build_clouds()
 	apply_settings()
+	unseen = Unseen.new()
+	add_child(unseen)
+	unseen.setup(w, p, saved.get("unseen"))
 
 func _exit_tree() -> void:
 	Game.gloom = 0.0
@@ -78,7 +81,7 @@ func _lightning() -> void:
 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
-	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": WorldSave.pack(fire.to_list())})
+	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
 
 func apply_settings() -> void:
 	if _clouds:
@@ -348,7 +351,10 @@ func update(dt: float, simulating: bool) -> void:
 	_amb_t -= dt
 	if _amb_t <= 0.0:
 		_amb_t = 0.2
-		Events.emit_event("audio_ambient", _ambient(eye, sky))
+		_told = _ambient(eye, sky)
+		Events.emit_event("audio_ambient", _told)
+	if simulating:
+		unseen.update(dt, _told)
 
 ## which way rain or snow falls in a wind 0..1
 static func slant(wind: float, snow: bool) -> Vector3:
@@ -364,6 +370,8 @@ func visible_rain() -> float:
 	return rain * (1.0 - _parched) if overworld else 0.0
 
 var _scape: Soundscape
+var _told := {}
+var unseen: Unseen
 
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
 	if _scape == null:

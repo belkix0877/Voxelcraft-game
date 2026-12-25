@@ -361,13 +361,20 @@ func _hush(at: Vector3, st: AudioStream) -> void:
 	if cam == null or cam.global_position.distance_to(at) < HUSH_RANGE:
 		_hush_until = maxi(_hush_until, Time.get_ticks_msec() + mini(HUSH_MAX_MS, int(st.get_length() * 1000.0)))
 
-## thunder near and far: overhead it cracks, from miles off only a low roll arrives. Inside it comes through the walls
+const OVERHEAD := 0.2           # as "far" goes: within some forty blocks...
+const OVERHEAD_VOL := 0.7       # ...and that recording is so much louder than the others (the player: "a tiny bit too loud")
+var _tore := false              # the last thunder was that one: there's one take of it, so never twice running
+
+## thunder near and far: right overhead it tears the sky open, near it cracks, from miles off only a low roll arrives. Inside it comes through the walls
 ## like the rain, and in a deep cave you barely feel it
 func _thunder(d: Dictionary) -> Dictionary:
 	var far := clampf(float(d.get("far", 0.0)), 0.0, 1.0)
 	var space: Dictionary = _amb_state.get("space", {})
 	var air := lerpf(0.08 + 0.6 * float(space.get("through", 1.0)), 1.0, outside(space))
-	return d.merged({"rec": "thunder_far" if far > 0.5 else "thunder", "vol": float(d.get("vol", 1.0)) * lerpf(1.0, 0.55, far) * air, "bus": "Thunder"}, true)
+	_tore = far <= OVERHEAD and not _tore
+	var out := {"rec": "thunder_near" if _tore else ("thunder_far" if far > 0.5 else "thunder"), "bus": "Thunder",
+		"vol": float(d.get("vol", 1.0)) * lerpf(1.0, 0.55, far) * air * (OVERHEAD_VOL if _tore else 1.0)}
+	return d.merged(out, true)
 
 ## the sounds you live or die by: what hunts you, its warnings, explosions. For these it matters which side of a wall
 ## they're on, and only for these is it looked up (each time one starts)
