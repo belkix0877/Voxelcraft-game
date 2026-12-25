@@ -423,6 +423,37 @@ func test_what_gets_in_his_way() -> String:
 	w.take_up(s)
 	return ""
 
+## a site stands in the Overworld: elsewhere none of it is drawn, and it's all there again when you come back
+func test_not_drawn_in_another_dimension() -> String:
+	_lawn()
+	var w := _works()
+	w.update(0.02, 5.4)
+	var s := w.set_out(plan, Works.corner_for(plan, at + Vector3i(20, -1, 15)))
+	s.high = 1
+	var g := Ghost.new(world, player)
+	tree.root.add_child(g)
+	g.with_quill = true
+	w.view = g
+	var why := await _drawn_only_at_home(w, g, s)
+	w.take_up(s)
+	w.stop()
+	await tree.process_frame
+	return why
+
+func _drawn_only_at_home(w: Works, g: Ghost, s: Works.Site) -> String:
+	for trip in 2:
+		w.here = true
+		g.show_sites(w, 0.1)
+		var n: Dictionary = g._sites.get(s.id, {})
+		for k: String in ["stakes", "scaffold", "ghost"]:
+			if n.get(k) == null or not n[k].is_visible_in_tree(): return "at home, trip %d: no %s" % [trip, k]
+		w.here = false
+		if w.refuses(plan, s.at) == "": return "it can be pegged out in another dimension"
+		g.show_sites(w, 0.1)          # (main.gd asks for this itself: Works.update rests while you're away)
+		await tree.process_frame
+		if not g._sites.is_empty() or g.get_child_count() > 0: return "elsewhere, trip %d: still drawn, %s" % [trip, g.get_children()]
+	return ""
+
 func test_zz_cleanup() -> String:
 	Events.off("plan", _plan)
 	Events.off("toast", _toast)
