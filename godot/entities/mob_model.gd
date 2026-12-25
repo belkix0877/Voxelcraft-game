@@ -69,6 +69,7 @@ var squash := 0.0
 var was_ground := true
 var sky_s := 1.0
 var blk_s := 0.0
+var _reach := 0.0                        # a zombie's arm: 0 hanging, 1 out for you
 var _alert := 0.0                     # archers: 0 the bow hangs .. 1 it has seen you
 var _shared_seen := -1
 var _last := {}                       # last values pushed to the material
@@ -110,6 +111,15 @@ static func _chop_raise(a: float) -> float:
 	if a <= 0.0:
 		return 0.0
 	return (1.0 - a) / 0.25 if a > 0.75 else a / 0.75
+
+## how far a zombie's arm hangs, in radians from straight ahead. Never both held out in front of it (the player's rule: ours is
+## nobody else's): they hang and swing like dead weight, and one of them, always the same, comes up for you once you're near
+static func zombie_arm(lead: bool, reach: float, step: float, attack: float, t: float) -> float:
+	var hang := 1.38 + step * 0.38 + sin(t * 1.1 + (0.0 if lead else 1.7)) * 0.05
+	if not lead: return hang - 0.22 * reach + _chop(attack, 0.25, 0.3)
+	# it grabs at you: a slow reach, and a snatch every second or so
+	var snatch := pow(maxf(0.0, sin(t * 5.2)), 6.0) * 0.16
+	return lerpf(hang, 0.18 - snatch + step * 0.08, reach) + _chop(attack, 1.15, 1.0)
 
 static func has_model(name: String) -> bool:
 	return characters().get("geo", {}).has(name)
@@ -684,6 +694,10 @@ func animate(m, dt: float) -> void:
 	if kind == "skeleton":
 		_alert = move_toward(_alert, float(bool(m.chasing) and dead <= 0.0), dt * 2.5)
 		_param(&"cold_glow", (0.8 + 1.4 * draw) if dead <= 0.0 else 0.0, 0.02)      # its eyes; they flare as it draws
+	if kind == "zombie":
+		var near := 0.0
+		if bool(m.chasing) and bool(m.looking) and dead <= 0.0: near = 1.0 - smoothstep(4.0, 7.0, Vector3(m.look_at).distance_to(m.body.pos))
+		_reach = move_toward(_reach, near, dt * 1.8)
 	if _offs.size() != parts.size():
 		_offs.resize(parts.size())
 	if _farm != null:
@@ -806,10 +820,10 @@ func animate(m, dt: float) -> void:
 				elif kind == "skeleton":
 					q = _archer_arm(right, look_p, draw, sw)
 				elif kind == "zombie":
-					# arms out in front; when it strikes they come up a little and then down on you
-					var swing := _chop(attack, 0.7, 0.9)
-					q = Quaternion(Vector3.RIGHT, sin(t * 1.3 + (0.0 if right else 1.7)) * 0.08 - sw * 0.2 * side + swing) \
-						* Quaternion(Vector3.UP, side * 0.05)
+					# the arms swing a little behind the legs, each against its own
+					var lead := right == (_side > 0.0)
+					q = Quaternion(Vector3.RIGHT, zombie_arm(lead, _reach, sin(phase - 0.7) * walk * side, attack, t)) \
+						* Quaternion(Vector3.UP, side * (0.10 - (0.22 * _reach if lead else 0.0)))
 				elif kind == "player":
 					# the right arm holds what's in hand a little forward and swings down to dig or hit
 					var hold := -0.3 if (right and bool(m.holding)) else 0.0

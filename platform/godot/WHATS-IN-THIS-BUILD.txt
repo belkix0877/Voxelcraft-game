@@ -26,7 +26,7 @@ New since early look 4: the land lives
 - Rain, snow and dust are seen through your doors and windows, and never fall in a room.
 - A new spider on legs that plant their feet, and a new skeleton whose shot you can see coming.
 - The main menu's valley has a heron, and some evenings a light rain.
-- Test builds only: K brings a thunderstorm, N lets a day go by.
+- Test builds only: K brings a thunderstorm, N lets a day go by, L shows the land cared for and worn out.
 The new look
 - New light: a warm sun with long shadows, red evenings, moonlit nights, storms that darken and wet the land.
 - A real sky: clouds with body that change from day to day, and air you can see. Far hills turn blue; mist lies low

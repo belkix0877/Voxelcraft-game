@@ -88,3 +88,23 @@ func test_the_storm_and_the_day_keys() -> String:
 	m.dims = {"dim": Dims.EMBER}
 	PlaytestCapture.day_goes_by(m)
 	return "" if m.day == 4 else "a day went by in the Emberdeep"
+
+class FakeLand extends FakeGame:
+	var care: Care
+	var player := Node3D.new()
+
+## L shows the land cared for, then worn out, then as it is; what you've done to it, and what's saved, stay as they were
+func test_the_land_key() -> String:
+	var world := VoxelWorld.new(99)
+	var m := FakeLand.new()
+	m.care = Care.new(world, {"land": [0, 0, 30.0, 30.0, 0]})
+	m.care.stop()
+	var saved := JSON.stringify(m.care.to_dict())
+	var seen := []
+	for i in 4:
+		PlaytestCapture.land_turns(m)
+		seen.append([m.care.at(32, 32), m.care.at(130, 32)])
+		if JSON.stringify(m.care.to_dict()) != saved: return "press %d changes what is saved" % (i + 1)
+	m.player.free()
+	world.free()
+	return "" if seen == [[100.0, 100.0], [-100.0, -100.0], [30.0, 0.0], [100.0, 100.0]] else "it shows %s" % [seen]

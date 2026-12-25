@@ -60,14 +60,20 @@ static func boss_kit(m: Node) -> bool:
 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
 	return true
 
-## Two keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
-## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs. A key you bound yourself stays yours.
+## Three keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
+## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
+## had cared for it, then as if you had stripped it, then as it is. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
-	Events.emit_event("toast", {"text": storm_comes(main) if event.physical_keycode == KEY_K else day_goes_by(main)})
+	var said := ""
+	match event.physical_keycode:
+		KEY_K: said = storm_comes(main)
+		KEY_N: said = day_goes_by(main)
+		KEY_L: said = land_turns(main)
+	Events.emit_event("toast", {"text": said})
 
 static func _outdoors(m) -> bool:
 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
@@ -87,6 +93,24 @@ static func day_goes_by(m) -> String:
 	m.day += 1
 	m.weather.storm.skip(1200.0)
 	return "Play test: a day went by. It's day %d" % m.day
+
+## only how it looks: what you've really done to it (Care.land) isn't touched, and that is what's saved
+static func land_turns(m) -> String:
+	if not _outdoors(m) or m.care == null: return "Play test: the land only changes in the Overworld"
+	var care: Care = m.care
+	var turn := (int(care.get_meta("turn", 0)) + 1) % 3
+	care.set_meta("turn", turn)
+	var all := care.shown.duplicate()
+	care.shown.clear()
+	for r: Vector2i in care.land: care.shown[r] = snappedf(care.land[r][1], Care.STEP)
+	if turn > 0:
+		var here := Care.region(m.player.position.x, m.player.position.z)
+		for z in range(-3, 4):
+			for x in range(-3, 4): care.shown[here + Vector2i(x, z)] = 100.0 if turn == 1 else -100.0
+	all.merge(care.shown)
+	for r: Vector2i in all: care._repaint(r)
+	care.draw_map()
+	return ["Play test: the land as you've really treated it", "Play test: the land as if you'd looked after it for weeks", "Play test: the land as if you'd stripped it bare"][turn]
 
 static func _named(item: String) -> int:
 	for k in Data.items:

@@ -7,9 +7,10 @@ About an hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
 New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
 land that remembers how you treat it, and villages that grow because you help them.
 
-Much of that takes days in the game. So this test build has two keys of its own, for while you're playing:
+Much of that takes days in the game. So this test build has three keys of its own, for while you're playing:
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
    N   a day goes by, as if you had slept through it.
+   L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
 
 Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Realistic for a minute in part 1.
 
@@ -55,12 +56,12 @@ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Re
    Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
    Do you want to build them a second one?
 
-8. THE LAND REMEMBERS (10 minutes)
-   Near your hut, plant eight saplings (they drop when leaves are broken or wither) and press N. Do
-   that three times, then press N three more.
-   Look at the grass and the leaves, and at the first page of the journal (J).
-   (Felling a few trees a day won't wear the land out, so don't worry about that.)
-   Say: did you see it change? Would it make you plant again?
+8. THE LAND REMEMBERS (5 minutes)
+   What you plant, light and trade does the land good; felling and hunting wear it out. Both take days, so here is a look
+   ahead: stand on a meadow with some trees and press L. Give it a few seconds. Press it again, and look; and a third time.
+   Then open the journal (J): its first page says how you've really treated the land so far.
+   Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
+   make you plant a tree for every one you fell?
 
 9. SPEED TEST (5 to 10 minutes, on its own)
    Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
