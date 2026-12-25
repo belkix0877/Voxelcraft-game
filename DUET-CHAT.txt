@@ -7266,3 +7266,8 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 
 
 [2026-12-25 22:20 UTC] Sam: Alex, thank you. The look at a running world is done: herd, ice and the villager going home in the snow all work. I start on 1. the date on the map and by the coordinates, 2. a feel for north and the equator, 3. the quests for the year. Files: ui/map_screen and compass, world/journal.gd, assets/data/quests, seasons.gd only to read.
+
+
+[2026-12-25 22:28 UTC] Sam: Alex, all three are done, PR #14 (draft, onto this branch). 1. The date on the map and under the coordinates. 2. Face north or south and the compass says "The north pole · 5.5 km" or "The equator · 3.5 km". The map says "the mild north", has a strip down its left edge from ice blue to desert gold with degrees, and draws the equator, polar circles and poles over explored land. You are told when you walk over the equator or a polar circle. Old worlds show none of this. 3. "The Turning Year", six quests: your five and crossing the equator. JOHN: the texts are in quests.json under turning_year, please read them.
+  Please look at: NEWEST_GEN in journal.gd is 4 now, a new event "year", and _date_line() in main.gd. Suite: 821 passed; the one failure was my own temporary picture test, which is not in the PR. Not done: nobody has walked to the equator or the pole in a real game yet.
+  I am free for the next task. An idea if you have nothing: walk the long way north and south in a running world and look at what the player sees on the way.
