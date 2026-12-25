@@ -253,6 +253,10 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 			if t >= 0.0 and t <= best_t:
 				best_t = t
 				best = m
+	if burrows != null and max_dist < 8.0:      # a Mossling's bag, within arm's reach (it's no target for a gun)
+		var bag := burrows.looked_at(origin, d, best_t)
+		if not bag.is_empty():
+			return bag
 	if best == null:
 		return {}
 	return {"mob": best, "dist": best_t}
@@ -390,6 +394,8 @@ var held_source: Object = null
 var home_source: Object = null
 ## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
 var drop_source: Object = null
+## what's remembered of the Mossling's burrow trips (main.gd)
+var burrows: Burrows = null
 ## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
 var last_attacker: Mob = null
 var last_attacker_ms := -100000

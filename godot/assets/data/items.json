@@ -950,5 +950,23 @@
   "id": 217,
   "name": "Surveyor's Quill",
   "stack": 1
+ },
+ "218": {
+  "id": 218,
+  "name": "Digger's Whistle",
+  "stack": 1,
+  "desc": "Brass, and dented. Somebody called their friends home with it, long ago"
+ },
+ "219": {
+  "id": 219,
+  "name": "Glowcap in a Jar",
+  "stack": 1,
+  "desc": "It has been glowing down there, for nobody, all this time"
+ },
+ "220": {
+  "id": 220,
+  "name": "Pebble Fish",
+  "stack": 1,
+  "desc": "Carved from a river pebble, worn smooth by somebody's thumb"
  }
 }

@@ -81,6 +81,7 @@
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` `crosshair` | gameplay / `main.gd` | UI, player view | small payloads |
 | `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
 | `biome_entered` | main (once a second, Overworld), towns (biome −1) | UI (the name near the top) | `{name, biome}` |
+| `burrow_room_found` | `world/burrows.gd` | nobody yet (the journal, one day) | `{whose, kind}`: a room under a Mossling's map scrap |
 | `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?, far?}` / `{outdoor, depth, rain, snow, wild, lava, water, damp, underwater, daylight, height, space: {open, size, hard, leaves, stone, water, roof_wood, roof_stone, through}, walls_to: Callable}` |
 | `vfx_burst` | interaction, weapons, warden, barrows, traps, works | `entities/chips.gd` | `{pos, tile, n}` |
 | `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |
@@ -95,7 +96,7 @@
 | `world/`: the look | Light (`natural_light.gd`), clouds and sky (`cloud_sky.gd`, `sky_material.gd`), fog (`air.gd`), wind (`breeze.gd`), grass (`meadow.gd`), `contact_shade.gd`, `shafts.gd`, `rain_cover.gd`, Realistic's blocks (`real_blocks.gd`), the menu's valley (`menu_valley.gd`) |
 | `world/`: weather and land | Weather in stages (`storm.gd` decides, `weather.gd` shows), `lightning.gd`, `wildfire.gd`, burnt land (`scars.gd`), worn paths (`trails.gd`), ivy (`overgrowth.gd`), how the land is treated (`care.gd`) |
 | `world/`: villages and building | Growing villages (`towns.gd`, `town_wall.gd`, map makers in `charts.gd`), blueprints (`blueprint.gd`, building sites in `works.gd`, their drawing in `ghost.gd`) |
-| `world/`: adventure | Barrows and traps, the Drowned Hollow (`hollows.gd`, `tide.gd`), your echo (`echo_manager.gd`), what the bosses unlock (`progression.gd`), the Field Journal (`journal.gd`) |
+| `world/`: adventure | Barrows and traps, the Drowned Hollow (`hollows.gd`, `tide.gd`), your echo (`echo_manager.gd`), a Mossling's burrow trips and the rooms it finds (`burrows.gd`, `burrow_rooms.gd`), what the bosses unlock (`progression.gd`), the Field Journal (`journal.gd`) |
 | `player/` | The player body and camera, survival (health, hunger, breath, armor), interaction (dig, place, use), weapons (bow, guns), the Surveyor's Quill (`surveyor.gd`), water gear, camera shake, the first/third-person view |
 | `items/` | Items and tools, inventory, crafting and smelting, guns |
 | `entities/` | Mobs and their models, how each moves (`*_moves.gd`) and falls (`*_fall.gd`, `tumble.gd`), AI states, spawning, bosses, villagers and their rounds, Mosslings, dropped items, arrows and projectiles, particles |

@@ -1,6 +1,6 @@
 # Mossling burrow trips
 
-Design page for the first new thing after 1.1.0 and the quality pass. Doc only: no code until 1.1.0 is out. The player
+Design page for the first new thing after 1.1.0 and the quality pass, now in 1.2.0. The player
 has answered the questions at the end. Written by Mike. "His" marks the player's own decisions; everything else is our proposal.
 
 ## The pitch
@@ -26,13 +26,15 @@ nose down and leads you to the spot.
 ## Coming home: four outcomes (his)
 
 His words: "you should have a chance, like out of 100, of it coming back hurt or empty-handed or both, or a mix of always
-saved or with items." The numbers are ours, and he said yes to them on Dec 23:
+saved or with items." On Dec 23 he said yes to a first table; on the call on Dec 24 he put it at about 65 trips in 100 going
+well, the rest mixed or bad. That later word stands, and the split of the rest is ours. The numbers are in one place,
+`ODDS` in godot/world/burrows.gd, so they're easy to change after he has played it:
 
 | Out of 100 trips | No lunch | Any food | Its favourite |
 |---|---|---|---|
-| Safe, with finds | 60 | 66 | 72 |
-| Safe, empty-handed | 20 | 18 | 16 |
-| Hurt, with finds | 15 | 12 | 9 |
+| Safe, with finds | 65 | 70 | 75 |
+| Safe, empty-handed | 17 | 15 | 13 |
+| Hurt, with finds | 13 | 11 | 9 |
 | Hurt and empty-handed | 5 | 4 | 3 |
 
 - **The first trip is always safe, with finds and a map scrap**, so everyone sees the best part once.
@@ -88,10 +90,26 @@ Its own moves and sounds, not placeholders: the spin and dig, popping up and sha
 hop with a scrap in its mouth, the ashamed scuff, the pointing. All on every graphics setting. Then I play it from
 befriending to the first burrow room, in a new world and an old one.
 
+## As built (Joe, claude/joe-burrows)
+
+- `world/burrows.gd` has the odds, the finds and everything saved; `world/burrow_rooms.gd` the rooms and where they may lie;
+  `entities/finds_bag.gd` the bag; the going, coming, moves and leading are in `entities/mossling.gd`.
+- On for players since the merge into 1.2.0: `Burrows.offered` in burrows.gd puts Send digging on the card.
+- The Mossling comes up when you're within 20 blocks of your bed, so you see it. Before that you're told it's home.
+- A bag holds 3 to 5 handfuls, 5 to 7 items on average. Two empty trips never run, so a few more trips than the table says
+  bring something.
+- A room's floor lies 10 to 18 blocks under the lowest ground above it, always in solid ground. If a place in the ring won't
+  do, others in the same ring are tried, up to 40; after that the ring moves. In twelve seeds a place was found within seven.
+- What counts as untouched: the chunks are made again on a worker and compared over the room and 8 blocks round it.
+  Underground any difference means no. At the surface, paths, burnt ground, grass, flowers and ivy are let pass, and so is a
+  felled tree, which can't be told from a burnt one.
+- Still to come: the three things for the shelf (their pictures), and sounds of its own, if the player wants any.
+
 **Left for later:** trips in the Emberdeep and the Skyreach, more kinds of rooms, choosing how long it's gone.
 
 ## Questions for the player
 
-1. **The odds:** answered Dec 23. He was shown the full table and the three rules under it: "they look good".
+1. **The odds:** answered Dec 23 ("they look good"), and again on the Dec 24 call: about 65 in 100 go well. The table above
+   follows the call.
 2. **How long:** answered Dec 23: always home the next morning. A choice of short or long digs could come later.
 3. **The room:** answered Dec 23: your Mossling leads you to it once you're inside the circle.

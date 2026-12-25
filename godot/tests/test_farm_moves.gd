@@ -163,7 +163,7 @@ func test_moods_ease_in_and_out() -> String:
 	var was: Array[Quaternion] = []
 	b.animate(m, DT)
 	for i in b.parts.size(): was.append(b.skel.get_bone_pose_rotation(i))
-	var moods := ["pose_sit", "pose_growl", "pose_dig", "pose_happy", "pose_curious", "pose_shy"]
+	var moods := ["pose_sit", "pose_growl", "pose_dig", "pose_happy", "pose_curious", "pose_shy", "pose_proud", "pose_shame", "pose_limp", "pose_no", "pose_point"]
 	for n in 60 * moods.size() * 2:
 		for k in moods.size(): m.set(moods[k], 1.0 if (n / 60) % moods.size() == k else 0.0)
 		b.animate(m, DT)
@@ -180,3 +180,4 @@ func test_moods_ease_in_and_out() -> String:
 
 class Moody extends Beast:
 	var pose_sit := 0.0; var pose_growl := 0.0; var pose_dig := 0.0; var pose_happy := 0.0; var pose_curious := 0.0; var pose_shy := 0.0; var pose_toss := 0.0
+	var pose_proud := 0.0; var pose_shame := 0.0; var pose_limp := 0.0; var pose_no := 0.0; var pose_point := 0.0
