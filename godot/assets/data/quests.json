@@ -1,5 +1,5 @@
 {
- "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault), town and plan (what).",
+ "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault), town and plan (what), year (what, count).",
  "chapters": [
   {
    "id": "first_light",
@@ -1322,6 +1322,150 @@
     }
    ],
    "old_text": "Something big roams the open country. It might answer a horn."
+  },
+  {
+   "id": "turning_year",
+   "title": "The Turning Year",
+   "text": "Four seasons, and a world that's cold at one end and hot in the middle.",
+   "icon": "SNOW_GRASS",
+   "quests": [
+    {
+     "id": "ty_harvest",
+     "title": "Before the Frost",
+     "text": "Autumn is when the wheat stands thickest: half the ripe plants give two sheaves. Bring it in before winter does.",
+     "icon": "WHEAT",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "harvest",
+       "count": 16,
+       "label": "Ripe wheat brought in, in autumn"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GLASS",
+       "count": 12
+      }
+     ],
+     "season": 2
+    },
+    {
+     "id": "ty_glass",
+     "title": "Summer Under Glass",
+     "text": "While it freezes, nothing grows in the open. Lay a glass roof over a field, light it, and bring in wheat in the middle of winter.",
+     "icon": "GLASS",
+     "requires": [
+      "ty_harvest"
+     ],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "glasshouse",
+       "count": 8,
+       "label": "Winter wheat from under glass"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "BONE_MEAL",
+       "count": 12
+      }
+     ],
+     "season": 3
+    },
+    {
+     "id": "ty_coat",
+     "title": "A Coat Too Many",
+     "text": "Sheep grow thick wool in the cold. Take your shears to one in the snow: it has more than it needs, and it all grows back.",
+     "icon": "SHEARS",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "coat",
+       "count": 1,
+       "label": "A winter coat shorn"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "WOOL",
+       "count": 4
+      }
+     ],
+     "season": 3
+    },
+    {
+     "id": "ty_ice",
+     "title": "The Long Way Over",
+     "text": "Lakes freeze from the shore inward. Wait until the ice has closed, then walk where you had to swim.",
+     "icon": "ICE",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "ice",
+       "count": 60,
+       "label": "Blocks walked over frozen water"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "COOKED_MUTTON",
+       "count": 4
+      }
+     ],
+     "season": 3
+    },
+    {
+     "id": "ty_equator",
+     "title": "Where the Year Turns Over",
+     "text": "Go south, and it gets warmer until there's no winter at all. Cross the equator: on the far side spring is autumn. Your map says how far.",
+     "icon": "SANDSTONE",
+     "requires": [],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "equator",
+       "count": 1,
+       "label": "The equator crossed"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GOLD",
+       "count": 4
+      }
+     ],
+     "gen": 4
+    },
+    {
+     "id": "ty_sun",
+     "title": "The Night That Never Came",
+     "text": "Far in the north, past the polar circle, the sun doesn't set around the first days of summer. Be there at midnight, under the open sky.",
+     "icon": "LANTERN",
+     "requires": [
+      "ty_ice"
+     ],
+     "tasks": [
+      {
+       "kind": "year",
+       "what": "midnight_sun",
+       "count": 1,
+       "label": "The sun seen at midnight"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "DIAMOND",
+       "count": 2
+      }
+     ],
+     "gen": 4
+    }
+   ]
   },
   {
    "id": "odds_ends",

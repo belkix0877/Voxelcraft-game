@@ -1264,11 +1264,16 @@ func _update_biome(dt: float) -> void:
 		Events.emit_event("biome_entered", {"name": biome_name(b), "biome": b})
 	_biome_seen = b
 
+## the date and how far north you are, under the coordinates
+func _date_line() -> String:
+	if seasons == null or not seasons.over: return ""
+	return "\n" + seasons.date() + (" · " + Globe.degrees(seasons.lat) if Globe.known() else "")
+
 func _update_hud_text() -> void:
 	var p := player.position
 	var facing: String = ["north", "west", "south", "east"][posmod(roundi(player.yaw / (PI / 2)), 4)]
 	var clock := "%02d:%02d" % [int(fmod(time_of_day * 24.0, 24.0)), int(fmod(time_of_day * 1440.0, 60.0))]
-	Events.emit_event("hud_info", {"coords": "%d, %d, %d · facing %s\nDay %d · %s" % [floori(p.x), floori(p.y), floori(p.z), facing, day, clock], "world": Game.world_info.get("name", ""), "day": day})
+	Events.emit_event("hud_info", {"coords": "%d, %d, %d · facing %s\nDay %d · %s%s" % [floori(p.x), floori(p.y), floori(p.z), facing, day, clock, _date_line()], "world": Game.world_info.get("name", ""), "day": day})
 	if not debug_on:
 		return
 	var biome := biome_name(biome_here())
