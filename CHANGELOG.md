@@ -102,6 +102,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **New recordings**, each picked by ear: wood and metal under your feet, arrows, the repeater and the scattergun,
     explosions, and thunder that tears the sky open right overhead. A burning tree fades with every step you take away.
   - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)
+  - **Forests run faster**: tree shadows had come to cost more than twice what they did in 1.1.0; now they cost less, and
+    patches of sun fall through the crowns onto the forest floor.
   - **Towns**: a village with twelve people, a wall round its middle that nothing can walk or jump over, and a map maker
     is a town. Build the wall however you like: houses, hedges, a cliff or the water's edge count too, doors are its
     gates, and the journal and your map tell you where there's still a way in. The map maker comes for a home with a

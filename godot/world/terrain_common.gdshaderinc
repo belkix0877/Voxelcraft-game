@@ -134,6 +134,11 @@ float shine_through(vec3 light, vec3 view, float wave) {
 	return k * k * k * 0.55;
 }
 
+// The sun's shadow map is drawn with these shaders too, up to four times a frame, and only wants to know where a leaf has
+// holes: colour, light and air are skipped there (they made shadows in a forest cost more than twice what they do now).
+// Godot 4.3 doesn't tell a shader which pass it's in, but the sun looks through a lens without perspective, and you never do
+bool for_shadow(mat4 lens) { return lens[3][3] > 0.5; }
+
 varying vec2 lightv;
 varying vec3 world_pos;
 varying vec4 air_here;         // the air between here and the eye (air.gdshaderinc)
@@ -150,8 +155,13 @@ varying vec3 sun_term;
 void vertex() {
 	lightv = UV2;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	clear_sun = past_clouds(world_pos.xz);
-	air_here = air(world_pos, CAMERA_POSITION_WORLD, smoothstep(0.2, 0.8, UV2.x));
+	clear_sun = 1.0;
+	air_here = vec4(0.0);
+	bool shadow = for_shadow(PROJECTION_MATRIX);
+	if (!shadow) {
+		clear_sun = past_clouds(world_pos.xz);
+		air_here = air(world_pos, CAMERA_POSITION_WORLD, smoothstep(0.2, 0.8, UV2.x));
+	}
 #ifdef LITE
 	// chunk meshes are never rotated, so NORMAL is already a world direction
 	float sun_gate = smoothstep(0.55, 0.95, UV2.x) * clear_sun;
@@ -165,7 +175,11 @@ void vertex() {
 	// only the cut-out shaders wave (leaves and plants are layer 1; solid blocks never do). A shader that writes
 	// VERTEX can't use Godot's shared depth/shadow material on OpenGL, so the solid terrain leaves this out and
 	// its depth pre-pass and shadow-map draws use the engine's plain depth shader.
-	if (COLOR.a > 0.01 && wave_strength > 0.0) {
+	// The loose sprigs round a crown (chunk_mesher.gd _tuft) are large and lie one over the other: they cost the shadow map
+	// as much as all the rest of the tree, and in the soft shadow of a crown nobody misses them. Their tile fills its whole
+	// cell, so their corners lie on the atlas's sixteenths, where no other corner does
+	if (shadow && fract(UV.x * 16.0 + 0.01) < 0.02) VERTEX = vec3(0.0);
+	else if (COLOR.a > 0.01 && wave_strength > 0.0) {
 		float s = sin(breeze.w * 1.7 + world_pos.x * 0.7 + world_pos.z * 0.5) + sin(breeze.w * 2.3 + world_pos.z * 1.1) * 0.5;
 		float hard = COLOR.a * wave_strength * breeze.z;
 		VERTEX.x += s * 0.045 * hard;

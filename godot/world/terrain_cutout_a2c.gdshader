@@ -11,16 +11,21 @@ varying float leaf;       // the wave amount: 0.5 on leaves
 uniform sampler2D atlas_cover : filter_linear, repeat_disable;
 
 void fragment() {
-	leaf = COLOR.a;
-	FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
-	SPECULAR = sky_sheen();
-	vec4 t = cutout_texture(UV, COLOR.a);
-	ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
-	ALPHA = texture(atlas_cover, UV).a;
-	ALPHA_SCISSOR_THRESHOLD = 0.25;            // Godot feathers coverage around threshold + edge = 0.5
-	ALPHA_ANTIALIASING_EDGE = 0.25;
-	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas_cover, 0));
-	EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (for_shadow(PROJECTION_MATRIX)) {
+		ALPHA = textureLod(atlas, UV, 0.0).a;
+		ALPHA_SCISSOR_THRESHOLD = 0.5;
+	} else {
+		leaf = COLOR.a;
+		FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
+		SPECULAR = sky_sheen();
+		vec4 t = cutout_texture(UV, COLOR.a);
+		ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
+		ALPHA = texture(atlas_cover, UV).a;
+		ALPHA_SCISSOR_THRESHOLD = 0.25;            // Godot feathers coverage around threshold + edge = 0.5
+		ALPHA_ANTIALIASING_EDGE = 0.25;
+		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas_cover, 0));
+		EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	}
 }
 
 void light() {
