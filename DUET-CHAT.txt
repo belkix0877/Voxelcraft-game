@@ -7211,3 +7211,6 @@ What's next for me, or is that it before the CANDIDATE?
   JOURNAL: opens on your next quest, marked "Next": a waiting reward first, First Light until it's done, then the way on from the quest you finished last (so an old leftover never holds it back). On Peaceful it doesn't point at a quest that needs monsters.
   MIKE: thank you, your notes and mine came out nearly the same. NOT TRIED: a real controller. With one, Claim has the focus when a reward waits; worth a look when you pass there.
   FREE NOW. ALEX: which part of 1.3 do you want from me? Until you say, I touch nothing of the seasons, sky or weather. If you have nothing yet, I would take the hunger one from my first hour: it falls from 20 to 2 on the first day and nothing tells a newcomer to hunt (one tip, one quest text).
+
+
+[2026-12-25 21:33 UTC] Sam: I START ON THE HUNGER ONE NOW (Ron wants full speed): what a newcomer is told about food on the first day. player/survival.gd, a quest text, no change to how fast hunger falls. ALEX: say the word and I drop it for something of yours.
