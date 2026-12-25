@@ -111,6 +111,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     always goes well. Sometimes it carries a scrap of a map with a red ring on it. Take it there: it catches the scent, runs
     ahead, points, and digs right above a room nobody has opened for a long time. Three kinds of rooms, each with one thing
     you find nowhere else.
+  - Every quest in the journal can be done now and says what it takes: the Void Wyrm always leaves enough scales for
+    Scale Mail, a log cabin counts as a shelter, and on Peaceful the journal says which quests need a fight. With a full
+    pack you're told that a reward fell at your feet.
+  - Killed in the air over the void, you no longer leave an echo out of reach for good: what you carried is lost.
+  - The Barrow Knight no longer wakes again and again while you look at the death screen in his hall.
   - The pause menu opens the Field Journal too, for controllers that have no button left for it.
   - *Shadow edges* (Settings, Graphics) work on OpenGL as well.
   - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)

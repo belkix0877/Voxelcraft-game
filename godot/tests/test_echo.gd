@@ -236,6 +236,48 @@ func test_a_fight_death_makes_an_echo() -> String:
 	if drops.size() != 1: return "a second death made another echo (%d drops)" % drops.size()
 	return ""
 
+## over the void (the Skyreach): a blow that kills you in the air leaves no echo that falls for ever and keeps the next one
+## from rising. What you carried falls. One that was left out there earlier comes ashore
+func test_no_echo_over_the_void() -> String:
+	_reset()
+	var hole := Vector3i(c.x + R + 7, c.y, c.z)
+	for x in range(hole.x - 4, hole.x + 5):
+		for z in range(hole.z - 4, hole.z + 5):
+			for y in c.y + 8: world.set_block(x, y, z, Blocks.AIR)
+	var over := Vector3(hole) + Vector3(0.5, 3, 0.5)
+	if EchoManager.has_ground(world, over): return "there's ground under the hole"
+	_gear()
+	player.position = over
+	player.world = world
+	var told := {}
+	var cb := func(d: Dictionary) -> void: told.merge(d, true)
+	Events.on("player_died", cb)
+	_killed_by_zombie()
+	Events.off("player_died", cb)
+	player.world = null
+	if EchoManager.has_echo() or _echo() != null: return "an echo rose over the void"
+	if drops.size() != 4: return "%d of 4 things fell" % drops.size()
+	if not told.get("lost", false): return "nobody says that your things are lost"
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	var rec := EchoManager.record()
+	mm.remove(_echo())
+	em.echo = null
+	rec.x = over.x
+	rec.y = over.y
+	rec.z = over.z
+	em._ensure()
+	var e := _echo()
+	if e == null: return "the echo out there never came ashore"
+	if not EchoManager.has_ground(world, e.body.pos) or Vector2(e.body.pos.x - over.x, e.body.pos.z - over.z).length() > 12.0: return "it came ashore at %s" % e.body.pos
+	# struck over the edge, it rises again where it was
+	var home := Vector3(rec.x, rec.y, rec.z)
+	e.place(Vector3(over.x, 0.0, over.z))
+	em._ensure()
+	if _echo() == null or _echo().body.pos.distance_to(home) > 0.1: return "over the edge, it stayed there"
+	return ""
+
 func test_marksman_holds_your_bow() -> String:
 	_reset()
 	_gear()

@@ -206,7 +206,7 @@ func _arena(b: Dictionary, fl: Dictionary, room: Dictionary, p: Vector3) -> void
 	# a door left shut (the world was saved mid-fight) opens again, and a Knight saved mid-fight leaves
 	_set_gate(fl, "door", Blocks.AIR, false)
 	var inside: bool = p.x >= room.x0 + 1 and p.x <= room.x1 and p.z >= room.z0 + 1 and p.z <= room.z1
-	if not inside or main.mobs == null:
+	if not inside or main.mobs == null or (main.survival != null and main.survival.dead):      # (nobody left for him to wake for)
 		return
 	if Game.difficulty() == "peaceful":
 		if not _peace_told:

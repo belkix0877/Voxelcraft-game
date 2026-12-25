@@ -421,6 +421,29 @@ func test_a_log_cabin_is_a_shelter() -> String:
 	j.free()
 	return "" if n == 40 else "%d of 40 blocks count" % n
 
+## what can't be done on Peaceful says so, there and nowhere else
+func test_peaceful_is_told() -> String:
+	var keep := Game.world_info
+	var j := _make()
+	j.from_dict({"done": ["bl_knight"]})
+	var s: Control = JournalScreen.new()
+	s.theme = UITheme.build()
+	tree.root.add_child(s)
+	s.open(j)
+	var bad := ""
+	for diff: String in ["peaceful", "normal"]:
+		Game.world_info = {"gen": 3, "rules": {"difficulty": diff}}
+		for q: Dictionary in JournalScript.all_quests():
+			var card: Control = s._quest_card(q)
+			var says := card.find_child("Peaceful", true, false) != null
+			if says != (diff == "peaceful" and q.id in ["fl_fight", "sk_stalkers", "sk_wyrm", "bl_warden"]): bad = "%s, %s: %s" % [diff, q.id, says]
+			card.free()
+	Game.world_info = keep
+	s.close()
+	s.free()
+	j.free()
+	return bad
+
 ## no monsters come on Peaceful: only quests that are about them wait for that
 func test_peaceful_keeps_the_farm() -> String:
 	for id in ["fh_hunt", "fh_cook", "fh_bow"]:

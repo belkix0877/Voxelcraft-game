@@ -151,6 +151,8 @@ func on_death(cause: String, slots: Array, armor: Array) -> bool:
 	if hollows != null:
 		p = hollows.echo_spot(p)   # nor in the Mire Warden's flooded hall
 	var at := stand_spot(main.world, p)
+	if not has_ground(main.world, at):
+		return false   # struck down over the void: what you carried falls into it, and so would an echo
 	var style := style_for(notes())
 	var rec := stats_for(slots, armor, style)
 	rec.style = style
@@ -200,6 +202,25 @@ static func stand_spot(w: VoxelWorld, p: Vector3) -> Vector3:
 						return Vector3(x + 0.5, y, z + 0.5)
 	return p
 
+## is there any ground under this place, however far down? (the Skyreach has none under much of it)
+static func has_ground(w: VoxelWorld, p: Vector3) -> bool:
+	if w == null: return true
+	for y in range(clampi(floori(p.y), 0, Blocks.CH - 1), -1, -1):
+		if w.is_solid(floori(p.x), y, floori(p.z)): return true
+	return false
+
+## this place, or the nearest with ground under it (Vector3.INF: there's none about, or it isn't loaded yet)
+static func ashore(w: VoxelWorld, p: Vector3) -> Vector3:
+	if has_ground(w, p): return p
+	for r in range(2, int(ENSURE_RANGE) + 1, 2):
+		for i in 16:
+			var a := TAU * i / 16.0
+			var x := floori(p.x + cos(a) * r)
+			var z := floori(p.z + sin(a) * r)
+			for y in range(Blocks.CH - 3, 0, -1):
+				if w.is_solid(x, y, z): return Vector3(x + 0.5, y + 1, z + 0.5)
+	return Vector3.INF
+
 # ── keeping the echo in the world ──
 func _physics_process(dt: float) -> void:
 	for i in range(_checks.size() - 1, -1, -1):
@@ -231,12 +252,22 @@ func _ensure() -> void:
 			main.mobs.remove(echo)
 			echo = null
 		return
+	if echo != null and echo.body.pos.y < 1.0:
+		main.mobs.remove(echo)      # it went over the edge: it rises again where it was
+		echo = null
 	if echo != null:
 		return
 	var at := Vector3(float(rec.x), float(rec.y), float(rec.z))
 	var p: Vector3 = main.player.position
 	if Vector2(at.x - p.x, at.z - p.z).length() > ENSURE_RANGE or not main.world.is_ready_at(floori(at.x), floori(at.z)):
 		return
+	var dry := ashore(main.world, at)      # (echoes from before 1.2 could be left over the void, out of reach for good)
+	if dry == Vector3.INF:
+		_ensure_t = 10.0
+		return
+	rec.x = dry.x
+	rec.y = dry.y
+	rec.z = dry.z
 	_spawn()
 
 func _spawn() -> void:

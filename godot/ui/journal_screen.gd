@@ -360,6 +360,12 @@ func _quest_card(q: Dictionary) -> Control:
 		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lk.add_theme_color_override("font_color", UITheme.EMBER.lightened(0.25))
 		mid.add_child(lk)
+	if q.get("foes", false) and st != "done" and st != "claimed" and Game.difficulty() == "peaceful":
+		var pl := W.label("Not on Peaceful: nobody comes to fight you there.", "RowSub")
+		pl.name = "Peaceful"
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.add_theme_color_override("font_color", UITheme.EMBER.lightened(0.25))
+		mid.add_child(pl)
 	var tasks: Array = q.get("tasks", [])
 	for i in tasks.size():
 		mid.add_child(_task_row(id, i, tasks[i], st))
