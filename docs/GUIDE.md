@@ -86,6 +86,11 @@ blocks.
 make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
 over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
 
+**The year** has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost, and it starts in spring. Leaves
+turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold
+while the middle is still open. A light close to the water keeps it from freezing. **Where you are matters:** in worlds made with
+1.3 it gets colder the further north you go and warmer to the south, until you cross the equator and the seasons turn round.
+
 **The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
 with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it
 out. It changes a little each dawn. The journal says how it is, and the map shows it. In Creative nothing counts.
