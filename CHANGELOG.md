@@ -24,6 +24,13 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Fields follow the year**: crops and saplings grow fastest in a warm summer and wait, unharmed, while it freezes. Under a
     roof with light they grow on, so a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
   - **The date**: in the journal, in the pause menu and on your worlds' cards. You're told when a season turns.
+  - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
+    kind that live near you have one each spring.
+  - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
+    as in summer, so you never go hungry.
+  - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
+  - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
+  - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
 - **1.2.0** (in progress, on its own line; not in 1.1.0):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the

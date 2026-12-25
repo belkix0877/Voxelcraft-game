@@ -66,6 +66,7 @@ func update(dt: float, mm: MobManager) -> void:
 		var hostile := bool(g.get("hostile", false))
 		if hostile and peaceful:
 			continue
+		if String(g.get("name", "")) == "animals" and dim == "over": YearLife.births(mm, int(g.get("cap", 10)))
 		var have := _count_own(g, mm) if bool(g.get("capOwn", false)) else mm.count(hostile)
 		var cap := int(g.get("cap", 10))
 		if hostile and wild_night():
@@ -161,6 +162,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 			if hy > 0 and standable(w, hx, hy + 1, hz):
 				if mm.spawn(type, Vector3(hx + 0.5, hy + 1, hz + 0.5)) != null:
 					made += 1
+					if made == 1: YearLife.with_young(mm, type, Vector3(hx + 0.5, hy + 1, hz + 0.5))
 		return made > 0
 	if where == "dark":
 		var y := surf + 1

@@ -83,6 +83,12 @@ var pose_dig := 0.0
 var pose_happy := 0.0
 var pose_curious := 0.0       # head on one side: you hold something it likes
 var pose_shy := 0.0
+var pose_doze := 0.0          # asleep in the cold
+var _cold := false            # it freezes where it is (looked at now and then)
+var _cold_t := 0.0
+var _puff_t := 0.0
+const DOZE_AFTER := 9.0       # yours nods off when you have both stood this long in the cold
+const WAKES := 2.6            # a wild one sleeps until you are this close, unless you creep or come running
 var pose_toss := 0.0          # 1 .. 0 as it flicks a drop over to you
 var _still := 0.0             # how long it has stood where it is
 var _dig_t := 0.0             # digging up its daily find
@@ -314,6 +320,10 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 
 ## what its body says
 func _moods(dt: float, c: Ctx, dist: float) -> void:
+	_cold_t -= dt
+	if _cold_t <= 0.0:
+		_cold_t = 2.0
+		_cold = YearLife.cold(body.pos)
 	pose_toss = maxf(0.0, pose_toss - dt / 0.5)
 	_still = 0.0 if walking or foe != null or not on_ground else _still + dt
 	var p := c.player
@@ -332,7 +342,29 @@ func _moods(dt: float, c: Ctx, dist: float) -> void:
 	pose_curious = 1.0 if tempted and not busy else 0.0
 	pose_sit = 1.0 if owned and not busy and _still > (SIT_AFTER if following else 0.5) else 0.0
 	pose_happy = 1.0 if not busy and (_hop > 0.0 or (owned and looking and dist < 4.5)) else 0.0
+	pose_doze = 1.0 if _dozes(tempted, busy) else 0.0
+	if pose_doze > 0.0:
+		pose_sit = 0.0
+		pose_happy = 0.0
+		looking = false
+		_puff_t -= dt
+		if _puff_t <= 0.0 and manager != null:         # its breath, small and slow
+			_puff_t = 2.6
+			if manager.is_near(self, 16.0): manager.fx.add(body.pos + Vector3(sin(yaw) * 0.35, 0.2, cos(yaw) * 0.35), Vector3(sin(yaw) * 0.15, 0.25, cos(yaw) * 0.15), Color(0.9, 0.93, 0.97), 1.1, 0.07, -0.1)
 	pose_shy = 1.0 if not owned and not tempted and (panic > 0.0 or (p != null and dist < SHY_RANGE and not p.sneaking)) else 0.0
+
+func _dozes(tempted: bool, busy: bool) -> bool:
+	if not _cold or tempted or busy or panic > 0.0 or body.in_liquid: return false
+	return _still > DOZE_AFTER if owned else _asleep
+
+var _asleep := false
+
+## in the cold a wild one sleeps where it is: you can walk up to it, and it wakes when you are right beside it
+func _sleeps_on(c: Ctx, dist: float, lure: bool) -> bool:
+	var p := c.player
+	var near := p != null and not p.sneaking and dist < (WAKES * 1.6 if p.sprinting else WAKES)
+	_asleep = _cold and panic <= 0.0 and not lure and not near and (_asleep or dist > SHY_RANGE)
+	return _asleep
 
 func _think_wild(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_startled_t -= dt
@@ -343,6 +375,11 @@ func _think_wild(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	var p := c.player
 	var held := _held_id(c)
 	var lure := p != null and p.sneaking and Items.food_of(held) > 0 and dist < LURE_RANGE
+	if _sleeps_on(c, dist, lure):
+		walking = false
+		looking = false
+		set_state(State.IDLE)
+		return
 	# running at it: it backs off and trusts you a little less
 	if p != null and dist < SHY_RANGE and p.sprinting and Vector2(p.vel.x, p.vel.z).length() > 3.0:
 		var toward := Vector2(-to.x, -to.z).normalized().dot(Vector2(p.vel.x, p.vel.z).normalized())

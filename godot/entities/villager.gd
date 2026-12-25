@@ -53,6 +53,7 @@ var spot_t := 0.0                 # give up walking there after this
 var nod := 0.0                    # 1 → 0 through a nod
 var talking := 0.0                # eased: the free hand talks along
 var greet_cd := 0.0
+var indoors := Indoors.new()      # home, while it snows hard
 var rounds := Rounds.new()        # to the field or a neighbour and home again, always the same way
 var job = null                    # Works.Job: a house to build from your blueprint (world/works.gd)
 var moving_out := false        # they've had enough of this land (world/care.gd): out of the village and away
@@ -195,6 +196,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 	if panic > 0.0:
 		work_t = 0.0
 		rounds.leave()
+		indoors.leave(self)
 		set_state(State.FLEE)
 		looking = false
 		if ai_t <= 0.0:
@@ -241,6 +243,14 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 		looking = false
 		if not job.up or job.waits(): _watch(c, to, dist)
 		return
+	if village != "" and c.world != null and (indoors.leg != Indoors.OUT or not _minds(dist)) and indoors.step(self, c.world, dt):
+		rounds.leave()
+		work_t = 0.0
+		looking = false
+		if indoors.leg == Indoors.IN:
+			if c.player != null and dist < NOTICE: target_yaw = atan2(to.x, to.z)
+			_watch(c, to, dist)
+		return
 	if not _minds(dist) and village != "" and c.world != null:
 		if Game.gloom >= 0.45 or c.daylight < Rounds.DAYLIGHT:
 			rounds.leave()
@@ -257,6 +267,7 @@ func think(dt: float, c: Mob.Ctx, to: Vector3, dist: float) -> void:
 			target_yaw = randf() * TAU
 		elif randf() < 0.55:
 			_start_work(c.world)
+		_ashore(c.world)
 		# they potter about their village and head home if they stray
 		if village != "":
 			var hx := home.x - body.pos.x
@@ -319,6 +330,9 @@ func talk(player_pos: Vector3) -> Dictionary:
 	var plan: String = manager.works.word(self) if manager != null and manager.works != null else ""
 	if plan != "": land = plan
 	if land == "" and manager != null and manager.towns != null: land = manager.towns.word(self)
+	if plan == "" and not land == Care.THANKS:      # (now and then it's the time of year they talk about)
+		var year := YearLife.word(self)
+		if year != "": land = year
 	if land != "": data.land = land
 	if prof == "mapmaker" and manager != null and manager.towns != null and manager.towns.rank(village) >= 3:
 		data.charts = manager.towns.charts.offers(village)
