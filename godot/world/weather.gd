@@ -82,7 +82,9 @@ func sleep(seconds: float) -> void:
 		var dt := minf(seconds, 1.0)
 		storm.step(dt)
 		if seasons != null: seasons.step(dt, rain)
+		if signs != null: signs.prints.asleep(dt, rain)
 		seconds -= dt
+	if signs != null: signs.prints.morning()
 
 ## about half of them come down where you can see it; the rest only light the clouds from miles off
 func _lightning() -> void:

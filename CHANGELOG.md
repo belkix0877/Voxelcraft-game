@@ -17,6 +17,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **You hear and feel the year**: snow crunches underfoot and swallows the sounds of the land, your breath and the animals'
     shows in the cold, leaves drift down in their tree's own colour, and boughs let go of their snow. On ice you glide a
     little. The longer the night, the thinner monsters are spread through it.
+  - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
+    thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts

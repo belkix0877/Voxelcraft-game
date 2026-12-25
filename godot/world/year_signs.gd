@@ -9,7 +9,11 @@ const OPEN := 14               # sky light: what sees this much of the sky has s
 
 var world: VoxelWorld
 var player: Player
-var mobs: MobManager
+var mobs: MobManager:
+	set(v):
+		mobs = v
+		if prints != null: prints.mobs = v
+var prints: SnowPrints         # who has walked over the snow (world/snow_prints.gd)
 var wind := 0.3                # world/storm.gd's
 var rnd := RandomNumberGenerator.new()
 
@@ -323,6 +327,9 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	_fall = _many(LEAVES, LEAF_CODE)
 	add_child(_breath)
 	add_child(_fall)
+	prints = SnowPrints.new()
+	add_child(prints)
+	prints.setup(w, p)
 	var t := load("res://assets/look/clouds.png") as Texture2D       # (what the shaders ask: read once, while the world loads)
 	_noise = t.get_image() if t != null else null
 	if _noise != null: _noise.resize(maxi(8, _noise.get_width() / 8), maxi(8, _noise.get_height() / 8), Image.INTERPOLATE_TRILINEAR)
@@ -330,10 +337,12 @@ func setup(w: VoxelWorld, p: Player) -> void:
 func clear() -> void:
 	_puffs.clear()
 	_leaves.clear()
+	prints.clear()
 	_draw_all()
 
 func update(dt: float, wind_: float) -> void:
 	wind = wind_
+	prints.update(dt)
 	if Seasons.current == null or not Seasons.current.over or player == null:
 		if not _puffs.is_empty() or not _leaves.is_empty(): clear()
 		return
