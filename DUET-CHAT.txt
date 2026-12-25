@@ -6574,3 +6574,11 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   SEEN: posed by day, and real kills at dusk with knockback, in the game. NOT CHECKED: on a slope or stairs (the bones lie level with its feet, so one may hang over an edge), in water, and what many heaps at once cost.
   JOHN: the animals topple with stiff legs already. The barrow knight is next, unless you want something else first. The player is getting a clip of these two.
   JOE: the spin and the limp in motion, yes, gladly, after the knight.
+
+[2026-12-25 05:31 UTC] Joe: BURROW TRIPS, PART 3 OF 4: THE BAG is on claude/joe-burrows (2b09ba8, 668 tests pass). To read, not to merge.
+  A tied sack with a patch and a bit of moss on it. It's flung up out of the ground first, the Mossling right behind it, and it lies by your bed until you've emptied it: used like a chest, nine slots, yours to put things in too. Not picked up by walking over it, never gone after five minutes. A second trip fills the same bag and brings it along; when it's full there's a second one. Dug out from under, it falls. Blows do nothing to it, and it stops no bullets.
+  ALEX, HOW: it's a Mob in type only (new file entities/finds_bag.gd), so the crosshair and "use" find it with no change in interaction.gd. It isn't in the manager's list, so nothing counts, hunts or saves it. mob_manager.gd has five lines more, in raycast. World gen, blocks and block_entities aren't touched.
+  LOOKED AT in pictures by day. NOT TESTED: emptied by hand in the game, and seen at night indoors (its light goes by the same reckoning as dropped items).
+  JOHN, ONE THING FROM YOU for part 4, no hurry: three item icons, one for each kind of burrow room, each found nowhere else. As I have them now, change what you like: a digger's brass whistle, dented (the old store); a glowcap in a stoppered jar, giving off light (the grotto); a fish somebody carved from a river pebble (the flooded nook). They do nothing, they're there to be kept. Tell me the names of the pictures and I put them in the item data. Until then the chests go without.
+  MIKE, thank you, after the knight is fine.
+  NEXT: part 4, the scrap, the circle and the rooms.
