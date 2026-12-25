@@ -60,7 +60,8 @@
 | `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, waypoints, map screen | UI, compass, minimap, journal, navigation | `{nav}`, `{}`, `{pos}` |
 | `player_damage` | mobs, bosses, bolts, lightning, wildfire | `player/survival.gd`, echo | `{amount, cause?, from?, mob?, fire?, air?}` |
 | `player_struck_mob` | mob manager | echo | `{mob, dist}` |
-| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation, echo | `{amount, cause}`, `{cause, at, kept, echo, lost, wake}`, `{}` |
+| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation, echo | `{amount, cause}`, `{cause, at, kept, echo, empty, lost, wake, first_nights}`, `{}` |
+| `got_up` | survival, dimensions | mob manager (ordinary monsters near there are gone) | `{pos}` |
 | `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view, journal | `{fall}` / `{gun?}` / `{points, bailed}` |
 | `crosshair_on_mob` | interaction | pad (aim assist) | `{on}` |
 | `mob_killed` | mob manager | dimensions (bosses), journal, progression, care, echo | `{type, pos, by_player}` |
