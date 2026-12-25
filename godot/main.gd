@@ -190,7 +190,7 @@ func _start_world(info: Dictionary) -> void:
 	towns.player = player; towns.care = care; towns.survival = survival; care.towns = towns
 	towns.old = towns.old or (not info.has("towns") and Towns._knight_down())
 	works = Works.new(world, info.get("works"))
-	works.player = player; works.towns = towns; works.care = care; works.overgrowth = overgrowth; works.chests = block_entities
+	works.player = player; works.towns = towns; works.care = care; works.overgrowth = overgrowth; works.chests = block_entities; works.fire = weather.fire
 	works.creative = player.creative; works.today = float(info.get("day", 1)) + float(info.get("time", 0.3))
 	surveyor = Surveyor.new()
 	add_child(surveyor)

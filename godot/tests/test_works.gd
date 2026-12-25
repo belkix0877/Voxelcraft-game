@@ -454,6 +454,131 @@ func _drawn_only_at_home(w: Works, g: Ghost, s: Works.Site) -> String:
 		if not g._sites.is_empty() or g.get_child_count() > 0: return "elsewhere, trip %d: still drawn, %s" % [trip, g.get_children()]
 	return ""
 
+## ── where the new things meet (a round of play) ──
+func _stocked(o: Vector3i, wall := Blocks.PLANKS) -> void:
+	_chest(o + Vector3i(-2, 1, 4), [[wall, 200], [Blocks.COBBLE, 60], [int(Data.item_ids.DOOR), 4], [Blocks.TORCH, 4], [Blocks.BED, 4]])
+
+func _work(w: Works) -> bool:
+	for i in 1500:
+		w.update(0.05, 5.4)
+		if w.sites.is_empty(): return true
+		for s in w.sites: s.credit = maxf(s.credit, 1.0)
+	return false
+
+## a Mossling that's out digging (or down until the morning) isn't there, though its body waits where it left
+func test_a_mossling_that_is_away_is_in_nobodys_way() -> String:
+	_lawn()
+	mobs.clear()
+	var w := _works()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var c := o + plan.cell(plan.at(0, 1, 0))
+	var m := mobs.spawn("mossling", Vector3(c) + Vector3(0.5, 0.0, 0.5)) as Mossling
+	m.owned = true
+	m.downed = true
+	_stocked(o)
+	w.set_out(plan, o)
+	var done := _work(w)
+	var why: String = "" if done else w.sites[0].shy
+	mobs.clear()
+	w.stop()
+	return "" if done else "the builder waits for a %s nobody sees" % why
+
+## the bag it brought isn't walled in: it comes to lie on top
+func test_a_bag_is_not_walled_in() -> String:
+	_lawn()
+	var w := _works()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	var c := o + plan.cell(plan.at(0, 1, 2))
+	var b := Burrows.new(3)
+	var state := Game.state
+	Game.state = Game.State.PLAYING
+	b.mobs = mobs
+	b.bring({"whose": "player", "items": [{"id": 101, "count": 2}], "scrap": false}, Vector3(c) + Vector3(0.5, 0.0, 0.5), "Pip")
+	var bag := b._lying[0]
+	bag.body.vel = Vector3.ZERO
+	for i in 60: b.update(0.05, 5.4, true)
+	_stocked(o)
+	w.set_out(plan, o)
+	var done := _work(w)
+	for i in 100: b.update(0.05, 5.4, true)
+	var q := Vector3i((bag.body.pos + Vector3(0, 0.1, 0)).floor())
+	var walled := Blocks.solid[world.get_block(q.x, q.y, q.z)] == 1
+	var kept := WorldSave.to_v3(b.bags[0].at).distance_to(bag.body.pos) < 0.1
+	Game.state = state
+	w.stop()
+	b.stop()
+	bag.free()
+	if not done: return "it isn't built"
+	if walled: return "the bag is in the wall"
+	return "" if kept else "it's saved where it lay before"
+
+## pegged out in a hamlet, and then the hamlet grows up: its builder sees to it
+func test_a_hamlets_site_gets_the_builder_of_the_village() -> String:
+	_lawn()
+	var w := _works()
+	towns.known[id].rank = 1
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	_stocked(o)
+	var s := w.set_out(plan, o)
+	for i in 100: w.update(0.05, 5.4)
+	var early := s.village
+	towns.known[id].rank = 2
+	toasts.clear()
+	for i in 100: w.update(0.05, 5.4)
+	var got := s.village
+	var said := toasts.any(func(x: String) -> bool: return x.contains("builder of"))
+	w.stop()
+	if early != "": return "a hamlet's builder builds"
+	if got != id: return "the village has a builder, and nobody comes"
+	return "" if said else "nobody tells you"
+
+## a wall that goes right through a site stays, and the rest is built round it
+func test_a_wall_through_a_site() -> String:
+	_lawn()
+	var w := _works()
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	_stocked(o)
+	w.set_out(plan, o)
+	for x in range(-3, 9):
+		for y in 4: world.set_block(o.x + x, o.y + 1 + y, o.z + 2, Blocks.STONE)
+	var done := _work(w)
+	var stone := 0
+	for x in range(-3, 9):
+		for y in 4: stone += int(world.get_block(o.x + x, o.y + 1 + y, o.z + 2) == Blocks.STONE)
+	w.stop()
+	if stone != 48: return "%d of 48 blocks of the wall stand" % stone
+	return "" if done else "it's never finished"
+
+## a crown burnt down, and a house of logs stands there now: no leaves grow in its rooms
+func test_no_leaves_in_a_log_house() -> String:
+	_lawn()
+	var w := _works()
+	var logs := Blueprint.from_dict(plan.to_dict())
+	for i in logs.ids.size():
+		if logs.ids[i] == Blocks.PLANKS: logs.ids[i] = Blocks.LOG
+	var o := Works.corner_for(logs, at + Vector3i(20, -1, 15))
+	var fire := Wildfire.new()
+	fire.world = world
+	fire.today = 5.4
+	w.fire = fire
+	var room := o + Vector3i(1, logs.sink + 1, 2)
+	var yours := at + Vector3i(2, 0, 20)
+	var trunk := at + Vector3i(2, 0, 24)
+	for p: Vector3i in [room, yours, trunk]: fire.burnt[p] = [Blocks.LEAVES, 0, 6.0]
+	world.set_block(trunk.x + 1, trunk.y, trunk.z, Blocks.LOG)           # (a trunk that was there: this one does sprout)
+	_stocked(o, Blocks.LOG)
+	w.set_out(logs, o)
+	var done := _work(w)
+	world.set_block(yours.x + 1, yours.y, yours.z, Blocks.LOG)          # (and one you put there yourself)
+	fire.placed({"id": Blocks.LOG, "pos": yours + Vector3i.RIGHT})
+	fire.today = 7.0
+	for i in 6: fire.sprout(4)
+	var grew := [room, yours, trunk].map(func(p: Vector3i) -> bool: return world.get_block(p.x, p.y, p.z) == Blocks.LEAVES)
+	fire.free()
+	w.stop()
+	if not done: return "it isn't built"
+	return "" if grew == [false, false, true] else "leaves in the room, by your log, on the trunk: %s" % [grew]
+
 func test_zz_cleanup() -> String:
 	Events.off("plan", _plan)
 	Events.off("toast", _toast)

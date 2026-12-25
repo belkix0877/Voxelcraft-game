@@ -40,9 +40,13 @@ static func burns(id: int) -> String:
 	if id in [Blocks.PLANKS, 26, 29, 44, 45, 46, 47, 55, Blocks.LADDER, 65, 34]: return "plank"      # planks, wool, slabs, ladders, shelves, dead bushes
 	return ""
 
+func _exit_tree() -> void:
+	Events.off("block_placed", placed)
+
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
 	player = p
+	Events.on("block_placed", placed)
 	var card := QuadMesh.new()
 	card.size = Vector2(1.3, 1.7)
 	card.center_offset = Vector3(0, 0.75, 0)
@@ -176,6 +180,13 @@ func sprout(n: int) -> void:
 				burnt.erase(p)
 				_unchar(p)
 				break
+
+## somebody puts a log here: that's a wall, and no crown grows from it. What burnt right beside it is forgotten
+func placed(d: Dictionary) -> void:
+	if burnt.is_empty() or burns(int(d.id)) != "wood": return
+	for y in range(-1, 2):
+		for z in range(-1, 2):
+			for x in range(-1, 2): burnt.erase(Vector3i(d.pos) + Vector3i(x, y, z))
 
 ## a leaf is back: as the crown fills up its trunk gets fresh bark, from the top down, and all of it with the last leaf
 func _unchar(p: Vector3i) -> void:
