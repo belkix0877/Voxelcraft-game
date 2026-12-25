@@ -49,6 +49,22 @@ func test_a_pool_freezes_from_the_shore_and_thaws() -> String:
 	w.free()
 	return err
 
+func test_a_lake_never_closes_over_a_swimmer() -> String:
+	var w := VoxelWorld.new(4242, 4)
+	var c := _pool(w)
+	var s := Seasons.new(w, {"day": 1, "time": 0.5})
+	w.frost_line = w.gen.warmth_at(8, 8) + 0.3
+	w.swimmer = Vector3i(8, 45, 8)
+	s.frost.freshen(c)
+
+	var open := c.blocks.slice(46 * 256, 47 * 256).count(Blocks.WATER)
+	w.swimmer = Vector3i(0, -99, 0)
+	s.frost.freshen(c)
+	var left := c.blocks.slice(46 * 256, 47 * 256).count(Blocks.WATER)
+	s.world = null; s.frost.world = null; s.stop(); w.free()
+	if open < 40: return "only %d open round a swimmer" % open
+	return "" if left == 0 else "%d still open once they are out" % left
+
 func test_a_light_a_roof_and_a_current_keep_water_open() -> String:
 	var w := VoxelWorld.new(4242, 4)
 	var c := _pool(w)

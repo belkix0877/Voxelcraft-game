@@ -4,7 +4,7 @@ extends RefCounted
 ## shore: the shallows first, the middle of a lake days later, and the sea only in the far north. Real ice you can walk on
 ## and break, marked MARK so that it is known from the ice that is always there. The saved chunks have the water
 ## (WorldSave.save_chunk), so a world can be opened in any season.
-## A light close by keeps water open; so does a roof, and running water never freezes.
+## A light close by keeps water open, and so does somebody who swims in it; so does a roof, and running water never freezes.
 
 const MARK := 1                     # the meta of winter's ice
 const DEEP := 0.012                 # each block of depth, up to 6, needs this much more cold
@@ -25,8 +25,9 @@ func _init(w: VoxelWorld, s: Seasons) -> void:
 func line() -> float:
 	return Seasons.FREEZES - 0.06 - seasons.felt(maxf(seasons.today - 1.5, 0.0)) * Seasons.swing(seasons.lat) * Seasons.SWING
 
-func update(dt: float) -> void:
+func update(dt: float, who: Player = null) -> void:
 	if world == null or not seasons.over: return
+	world.swimmer = swims(world, who) if who != null else Vector3i(0, -99, 0)
 	world.frost_line = line()
 	_t -= dt
 	if _t > 0.0: return
@@ -41,6 +42,9 @@ func update(dt: float) -> void:
 		if d < near: near = d; best = c
 	if best != null: freshen(best)
 
+static func swims(w: VoxelWorld, p: Player) -> Vector3i:
+	return Vector3i(p.position.floor()) if p.in_water or p.head_in_water else Vector3i(0, -99, 0)
+
 ## a chunk that is there: freezes or thaws what has changed, and has it drawn anew
 func freshen(c: Chunk) -> int:
 	var lamps: Array[Vector3i] = []
@@ -49,6 +53,7 @@ func freshen(c: Chunk) -> int:
 			var n: Chunk = world.chunks.get(Vector2i(c.cx + dx, c.cz + dz))
 			if n == null or n.stage != Chunk.Stage.READY or n.emitters.size() > 200: continue
 			for e in n.emitters: lamps.append(Vector3i((e & 15) + dx * 16, e >> 8, ((e >> 4) & 15) + dz * 16))
+	lamps.append(world.swimmer - Vector3i(c.cx * 16, 0, c.cz * 16))
 	var hit := [false, false, false, false]
 	var n := apply(c, world.gen, world.frost_line, lamps, hit)
 	if n == 0: return 0

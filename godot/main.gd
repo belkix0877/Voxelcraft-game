@@ -265,6 +265,7 @@ func _start_world(info: Dictionary) -> void:
 	# (the climate goes by where you are: the lakes around you are frozen, or not, before you see them)
 	seasons.move(float(day) + time_of_day, player.position, dims.dim == Dims.OVER)
 	world.frost_line = seasons.frost.line() if seasons.over else -99.0
+	world.swimmer = Vector3i(player.position.floor())      # (you may have left the game in the water)
 	# stream with a big budget until the spawn area is ready
 	var my_world := world
 	var t0 := Time.get_ticks_msec()
@@ -715,7 +716,7 @@ func _process(dt: float) -> void:
 	if seasons != null and player != null:
 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
 		seasons.tell(player.eye_position())
-		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt)
+		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player)
 		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER

@@ -27,7 +27,13 @@ void vertex() {
 	// some go early and some late, so there's no line where the meadow ends
 	float tall = 1.0 - smoothstep(reach * (0.45 + 0.35 * own), reach * (0.65 + 0.35 * own), far);
 	tall *= (0.62 + 0.55 * own) * (1.0 + 0.9 * tuft.y);
-	tall *= 1.0 - 0.96 * snow_lies(root, INSTANCE_CUSTOM.x);      // (snow lies over them)
+	// snow lies over them: the last to go under are the tallest, and here and there one stands out of it
+	float snowed = snow_lies(root, INSTANCE_CUSTOM.x);
+	if (snowed > 0.0) {
+		float out_of_it = fract(own * 91.7) > 0.985 ? 0.45 : 0.0;
+		tall *= max(1.0 - snowed * 1.35, out_of_it);
+		if (tall <= 0.01) out_from_root = vec3(0.0, -0.05, 0.0);
+	}
 	// the wind leans them over, most at the tip, and they tremble in it
 	float hard = breeze.z;
 	vec2 lean = vec2(0.85, 0.53) * (gust * (0.30 + 0.25 * hard) + 0.05 * hard);
