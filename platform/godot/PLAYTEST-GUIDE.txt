@@ -3,8 +3,9 @@ VOXELCRAFT 1.2.0, EARLY LOOK 5: WHAT TO TRY
 
 Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
 first if you care about it, or make a new one here. (Don't take a world back to 1.1.0: burnt ground would be holes.)
-About 40 minutes, with the sound on.
-New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls.
+About an hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
+New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
+land that remembers how you treat it, and villages that grow because you help them.
 
 Much of that takes days in the game. So this test build has two keys of its own, for while you're playing:
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
@@ -39,16 +40,26 @@ Much of that takes days in the game. So this test build has two keys of its own,
    Let the new spider and the new skeleton come to you.
    Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
 
-7. A VILLAGE (5 minutes)
-   Stay for a while. The villagers go to the field or to a neighbour and home again, always by the same way.
-   Their paths take a day or two of the game to show, and N doesn't make them (nobody walks while a day is skipped).
-   Say: does it feel like people live there?
+7. A VILLAGE THAT GROWS (15 minutes, Survival: in Creative the land doesn't count)
+   Walk into a village: its name comes up. Watch for a while: the people go to the field or to a neighbour, and home again.
+   Trade once with any of them. Then build a small house on open ground near the well, the way you'd like to live
+   yourself: closed all round, with a door, a light and a bedroll. Put a furnace in it, or wool. The game tells you what
+   is missing, or that a home stands free.
+   Stay about and press N once or twice. Then go and see who lives there.
+   Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
+   Do you want to build them a second one?
 
-8. SPEED TEST (5 to 10 minutes, on its own)
+8. THE LAND REMEMBERS (10 minutes)
+   Near your hut, plant eight saplings (they drop from leaves) and press N. Do that three times, then press N three more.
+   Look at the grass and the leaves, and at the first page of the journal (J).
+   (Wearing land out takes a woodcutter: a house and a few trees a day won't do it.)
+   Say: did you see it change? Would it make you plant again?
+
+9. SPEED TEST (5 to 10 minutes, on its own)
    Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
    file called speed_test.txt and closes the game. Please send that file.
 
-9. IF YOU HAVEN'T PLAYED EARLY LOOK 4
+10. IF YOU HAVEN'T PLAYED EARLY LOOK 4
    The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
    game, and like our own? Can you read your health at a glance in a fight?
 

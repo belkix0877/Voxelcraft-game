@@ -85,6 +85,102 @@ func test_what_makes_a_home() -> String:
 		for z in range(-5, 0): world.set_block(o.x + x, o.y, o.z + z, Blocks.AIR)
 	return "" if way == "way" else "the door opens onto a wall: %s" % way
 
+## houses as people build them: [what, floor's height, what's put up or taken away, bed]. All of them are homes
+func test_real_houses_are_homes() -> String:
+	var o := at
+	for k in ["one step up", "a deep porch", "a bedroom", "two floors"]:
+		_clear()
+		var up := int(k == "one step up")
+		var long := 11 if k == "a bedroom" else 9
+		var high := 7 if k == "two floors" else 3
+		_box(0, 0, 0, long - 1, high + up, 8, Blocks.PLANKS)
+		_box(1, up, 1, long - 2, high + up - 1, 7, Blocks.AIR)
+		if k == "a deep porch": _box(0, 3, -4, 8, 3, -1, Blocks.PLANKS)
+		if k == "a bedroom":
+			_box(5, 0, 1, 5, 2, 7, Blocks.PLANKS)
+			_door(5, 0, 4, 1)
+		if k == "two floors":
+			_box(1, 3, 1, 7, 3, 7, Blocks.PLANKS)
+			_box(1, 0, 1, 1, 3, 1, Blocks.LADDER)
+		_door(2, up, 0, 0)
+		_box(3, up, 1, 3, up, 1, Blocks.TORCH)
+		_box(3, up, 2, 3, up, 2, 23)                    # a furnace with a fire in it
+		var bed := o + Vector3i(long - 3, 4 if k == "two floors" else up, 6)
+		world.set_block(bed.x, bed.y, bed.z, Blocks.BED)
+		var h := Towns.home(world, bed)
+		if h.lacks != "": return "%s: it lacks %s" % [k, h.lacks]
+		if h.prof != "smith": return "%s: with a fire in the furnace it draws a %s" % [k, h.prof]
+		if h.door.z >= o.z: return "%s: they'd stand inside, at %s" % [k, h.door - o]
+	_clear()
+	return ""
+
+func _box(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, id: int) -> void:
+	for y in range(y0, y1 + 1):
+		for z in range(z0, z1 + 1):
+			for x in range(x0, x1 + 1): world.set_block(at.x + x, at.y + y, at.z + z, id)
+
+func _door(x: int, y: int, z: int, way: int) -> void:
+	world.set_block(at.x + x, at.y + y, at.z + z, Structures.DOOR, way)
+	world.set_block(at.x + x, at.y + y + 1, at.z + z, Structures.DOOR, way | Structures.DOOR_TOP)
+
+func _clear() -> void: _box(-6, 0, -6, 23, 7, 11, Blocks.AIR)
+
+func test_a_hut_full_of_beds_is_one_home() -> String:
+	var bed := _hut(0)
+	for p in [Vector3i(2, 0, 3), Vector3i(3, 0, 3), Vector3i(3, 0, 2)]: world.set_block(at.x + p.x, at.y, at.z + p.z, Blocks.BED)
+	var t := _towns()
+	_look(t)
+	Events.emit_event("villager_trade", {"count": 1, "village": id})
+	var free := t.free_homes(id)
+	for i in 5: t.dawn()
+	var n: int = t.known[id].people.size()
+	# and a night in their bed doesn't put them out
+	var said := ""
+	if free.size() != 1 or n != 1: said = "%d homes, %d people for one small hut" % [free.size(), n]
+	else:
+		var theirs: Vector3i = t.known[id].people[0].bed
+		t.survival = {"bed_spawn": true, "spawn_point": Vector3(theirs) + Vector3(0.5, 1.0, 0.5)}
+		_look(t, 5.0)
+		t.dawn()
+		if t.known[id].people.size() != 1: said = "you slept in their bed and they've lost their home"
+	t.stop()
+	_clear()
+	return said if said != "" or bed != Vector3i.ZERO else "no hut"
+
+func test_away_and_homeless_is_not_waited_for() -> String:
+	var bed := _hut(0)
+	var t := _towns()
+	var c := Care.new(world)
+	t.care = c; c.towns = t
+	_look(t)
+	Events.emit_event("villager_trade", {"count": 1, "village": id})
+	t.dawn()
+	var base := int(t.known[id].base)
+	c.gone[id] = [1, Towns.NEW]
+	var away := t.people(id)
+	world.set_block(bed.x, bed.y, bed.z, Blocks.AIR)
+	Events.emit_event("block_broken", {"id": Blocks.BED, "pos": bed})
+	_look(t, 3.0)
+	t.dawn()
+	var n := t.people(id)
+	var said := ""
+	if away != base: said = "%d people with the newcomer away, not %d" % [away, base]
+	elif n != base or c.gone.has(id): said = "%d people, still away: %s" % [n, c.gone]
+	c.stop(); t.stop()
+	_clear()
+	return said
+
+## the same grove counts the same, wherever the well lies between the regions
+func test_the_land_counts_where_you_tended_it() -> String:
+	var c := Care.new(world)
+	c.stop()
+	c.shown[Vector2i(0, 0)] = 60.0
+	for p in [Vector2(32, 32), Vector2(60, 32), Vector2(62, 62)]:
+		if absf(c.tended(p.x, p.y) - 60.0) > 0.1: return "at %s it's %.1f" % [p, c.tended(p.x, p.y)]
+	c.shown[Vector2i(1, 0)] = -60.0
+	if absf(c.tended(64, 32)) > 0.1: return "what you ruined next to it doesn't count"
+	return "" if c.tended(600, 600) == 0.0 else "far away it counts too"
+
 func test_somebody_moves_in_and_out() -> String:
 	var bed := _hut(0)
 	var t := _towns()

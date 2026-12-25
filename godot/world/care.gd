@@ -157,6 +157,14 @@ static func _between(of: Dictionary, x: float, z: float) -> float:
 func at(x: float, z: float) -> float:
 	return _between(shown, x, z) if not shown.is_empty() else 0.0
 
+## the same, but only from the land you have done something to: a well between four regions would take four groves otherwise,
+## and one in the middle of its region a single one
+func tended(x: float, z: float) -> float:
+	var one := {}
+	for r: Vector2i in shown: one[r] = 1.0
+	var share := _between(one, x, z)
+	return at(x, z) / share if share > 0.05 else 0.0
+
 ## how fast the land heals here, 1 as ever (world/scars.gd, world/trails.gd)
 func pace(x: float, z: float) -> float:
 	return 1.0 + at(x, z) * 0.006

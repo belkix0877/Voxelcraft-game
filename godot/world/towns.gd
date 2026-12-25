@@ -15,7 +15,8 @@ extends RefCounted
 ## yourself is yours. What a village has become it stays.
 
 const REACH := Structures.VILLAGE_REACH
-const ROOM := 260                        # cells of air a home can have
+const ROOM := 520                        # cells of air a home can have: two floors of nine by nine
+const EACH := 24                         # and as many for every bed in it: the smallest hut is one home, however many beds you put there
 const GROWS := 2
 const LEAST := 6
 const SAFE := 36.0                       # no monster comes up this near the well of a village
@@ -41,6 +42,7 @@ var _dawn := -1
 var _t := 0.0
 var _seen := 0
 var _hurry := 0.0                        # something was just built or taken away here: look soon
+var _queue: Array = []                   # [village, bed] to look at again
 var _fresh := {}                         # beds you have just put down: you're told what they lack
 
 func _init(w: VoxelWorld, saved = null) -> void:
@@ -129,7 +131,7 @@ func needs(id: String) -> Array:
 	var n := people(id)
 	var out := [["%d people live here (%d now)" % [want, n], n >= want]]
 	if _has_knight(): out.append(["The Barrow Knight is beaten", _knight_down()])
-	out.append(["The land around is doing well", _mood(k) >= 25.0])
+	out.append(["The land around is doing well", care != null and care.tended(k.x, k.z) >= 25.0])
 	return out
 
 func _has_knight() -> bool:
@@ -142,45 +144,54 @@ func _mood(k: Dictionary) -> float:
 	return care.at(k.x, k.z) if care != null else 0.0
 
 # ── homes ──
-## What keeps a bed from being somebody's home, or "" when nothing does. A home is a closed room (solid all round, doors
-## count) with a door that leads outside, and a light. {"lacks", "door": where they stand outside, "prof": who it draws}
+## What keeps a bed from being somebody's home, or "" when nothing does. A home is a closed house (solid all round, doors
+## count; the rooms behind its inside doors belong to it) with a door that leads outside, and a light.
+## {"lacks", "door": where they stand outside, "prof": who it draws, "beds": all the beds in it, "size": its cells}
 static func home(w: VoxelWorld, bed: Vector3i) -> Dictionary:
-	var out := {"lacks": "", "door": Vector3i.ZERO, "prof": ""}
+	var out := {"lacks": "", "door": Vector3i.ZERO, "prof": "", "beds": [bed], "size": 0}
 	var open: Array[Vector3i] = [bed]
 	var been := {bed: true}
 	var doors := []
 	var light := false
 	var things := {}
 	var i := 0
-	while i < open.size():
-		var p := open[i]
-		i += 1
-		for d: Vector3i in [Vector3i.RIGHT, Vector3i.LEFT, Vector3i.UP, Vector3i.DOWN, Vector3i.FORWARD, Vector3i.BACK]:
-			var q := p + d
-			if been.has(q): continue
-			been[q] = true
-			var id := w.get_block(q.x, q.y, q.z)
-			if Blocks.emit[id] > 0: light = true
-			if Blocks.shape[id] == Blocks.S_DOOR:
-				if d.y == 0: doors.append([q, d])
-			elif Blocks.solid[id] == 0 or id == Blocks.BED:
-				if open.size() >= ROOM or q.y >= Blocks.CH - 1:
-					out.lacks = "walls"
-					return out
-				open.append(q)
-			else:
-				things[id] = true
+	var tried := 0
 	var way := false
-	for e: Array in doors:
-		var q: Vector3i = e[0]
-		if w.get_meta_at(q.x, q.y, q.z) & Structures.DOOR_TOP: q.y -= 1
-		for far in range(1, 5):
-			var at: Vector3i = q + e[1] * far
-			if not been.has(at) and Rounds.Way.stands(w, at) and Spawner.ground_y(w, at.x, at.z) == at.y - 1:
-				out.door = at
-				way = true
-				break
-		if way: break
+	while true:
+		while i < open.size():
+			var p := open[i]
+			i += 1
+			for d: Vector3i in [Vector3i.RIGHT, Vector3i.LEFT, Vector3i.UP, Vector3i.DOWN, Vector3i.FORWARD, Vector3i.BACK]:
+				var q := p + d
+				if been.has(q): continue
+				been[q] = true
+				var id := w.get_block(q.x, q.y, q.z)
+				if Blocks.emit[id] > 0: light = true
+				if Blocks.shape[id] == Blocks.S_DOOR:
+					if d.y == 0: doors.append([q, d])
+				elif Blocks.solid[id] == 0 or id == Blocks.BED:
+					if open.size() >= ROOM or q.y >= Blocks.CH - 1:
+						out.lacks = "walls" if tried == 0 else "way"
+						return out
+					open.append(q)
+					if id == Blocks.BED: out.beds.append(q)
+				else:
+					things[id] = true
+		for e: Array in doors.slice(tried):
+			var at = _outside(w, e[0], e[1])
+			if at == null: continue
+			out.door = at
+			way = true
+			break
+		if way or tried == doors.size(): break
+		# no door of this room leads outside: on through the inside ones
+		for e: Array in doors.slice(tried):
+			var q: Vector3i = e[0] + e[1]
+			if not been.has(q) and Blocks.solid[w.get_block(q.x, q.y, q.z)] == 0:
+				been[q] = true
+				open.append(q)
+		tried = doors.size()
+	out.size = open.size()
 	if doors.is_empty(): out.lacks = "door"
 	elif not way: out.lacks = "way"
 	elif not light: out.lacks = "light"
@@ -190,8 +201,30 @@ static func home(w: VoxelWorld, bed: Vector3i) -> Dictionary:
 			break
 	return out
 
-static var DRAWS := [[Blocks.FURNACE, "smith"], [Blocks.TABLE, "builder"], [65, "builder"], [44, "shepherd"], [45, "shepherd"], [46, "shepherd"], [47, "shepherd"], [50, "farmer"]]
-const LACKS := {"walls": "walls and a roof all round it", "door": "a door", "way": "a door that opens onto level ground outside", "light": "a light in the room"}
+## where you come out into the open, straight on from a door, a block up or down at a time (a step, a slope, a porch), or null
+static func _outside(w: VoxelWorld, door: Vector3i, d: Vector3i):
+	var at := door
+	if w.get_meta_at(at.x, at.y, at.z) & Structures.DOOR_TOP: at.y -= 1
+	for far in 8:
+		at += d
+		var on := false
+		for up: int in [0, -1, 1]:
+			var q := at + Vector3i(0, up, 0)
+			var under := w.get_block(q.x, q.y - 1, q.z)
+			if Blocks.solid[under] == 0 or Blocks.solid[w.get_block(q.x, q.y, q.z)] == 1 or Blocks.solid[w.get_block(q.x, q.y + 1, q.z)] == 1: continue
+			if Blocks.model[w.get_block(q.x, q.y, q.z)] == Blocks.M_LIQUID: continue
+			# (headroom for the step: over where they are to go up, over where they go to come down)
+			var head := Vector3i(at.x - d.x, at.y + 2, at.z - d.z) if up > 0 else Vector3i(q.x, q.y + 2, q.z)
+			if up != 0 and Blocks.solid[w.get_block(head.x, head.y, head.z)] == 1: continue
+			at = q
+			on = true
+			break
+		if not on: return null
+		if Rounds.Way.stands(w, at) and Spawner.ground_y(w, at.x, at.z) == at.y - 1: return at
+	return null
+
+static var DRAWS := [[Blocks.FURNACE, "smith"], [23, "smith"], [Blocks.TABLE, "builder"], [65, "builder"], [44, "shepherd"], [45, "shepherd"], [46, "shepherd"], [47, "shepherd"], [50, "farmer"]]
+const LACKS := {"walls": "walls and a roof all round it", "door": "a door", "way": "a door that opens onto level ground outside", "light": "a light in the room", "room": "more room: one bed to a small hut"}
 
 func _yours(b: Vector3i) -> bool:
 	return survival != null and survival.bed_spawn and Vector3i(survival.spawn_point.floor()) - Vector3i(0, 1, 0) == b
@@ -205,7 +238,9 @@ func _looked(id: String, b: Vector3i) -> void:
 		all.erase(b)
 		return
 	var was = all.get(b)
-	var now := "yours" if _yours(b) else String(home(world, b).lacks)
+	var h := home(world, b)
+	var now := "yours" if _yours(b) and _owner(id, b) < 0 else String(h.lacks)      # (a night in a neighbour's bed doesn't put them out)
+	if now == "" and not _room(id, b, h): now = "room"
 	all[b] = now
 	if was == null and not fresh or was == now and not fresh or _owner(id, b) >= 0: return
 	if now == "":
@@ -213,6 +248,19 @@ func _looked(id: String, b: Vector3i) -> void:
 		Events.emit_event("town", {"what": "home", "id": id})
 	elif fresh and LACKS.has(now):
 		Events.emit_event("toast", {"text": "Somebody could live here, if it had %s." % LACKS[now], "icon": Blocks.BED})
+
+## is there room for this one among the beds in the house? Those who lived there before you, you, and who has moved in come first
+func _room(id: String, b: Vector3i, h: Dictionary) -> bool:
+	if _owner(id, b) >= 0 or h.beds.size() < 2: return true
+	var left: int = maxi(1, int(h.size) / EACH)
+	var v := {}
+	for q: Dictionary in _near():
+		if String(q.id) == id: v = q
+	for q: Vector3i in h.beds:
+		if q == b: continue
+		if _yours(q) or _owner(id, q) >= 0 or (not v.is_empty() and _was_there(v, q)): left -= 1
+		elif beds[id].get(q) == "" or (beds[id].get(b) != "" and str(q) < str(b)): left -= 1
+	return left > 0
 
 ## who sleeps in this bed: their number, or -1
 func _owner(id: String, b: Vector3i) -> int:
@@ -280,6 +328,9 @@ func update(dt: float, day: float) -> void:
 		_dawn = now
 	_hurry -= dt
 	_t -= dt
+	if not _queue.is_empty():               # (one a frame: a house takes a millisecond to look through)
+		var next: Array = _queue.pop_front()
+		if beds.has(next[0]): _looked(next[0], next[1])
 	if _t > 0.0 and not (_hurry <= 0.0 and _hurry > -dt): return
 	_t = 0.25
 	var close := ""
@@ -294,13 +345,15 @@ func update(dt: float, day: float) -> void:
 		var all: Array = beds[id].keys()
 		if _hurry <= 0.0 and _hurry > -1.0:
 			for b: Vector3i in _fresh.keys():
-				if Vector2(b.x - k.x, b.z - k.z).length() < REACH: _looked(id, b)
-			for b: Vector3i in all: _looked(id, b)
+				if Vector2(b.x - k.x, b.z - k.z).length() < REACH: _queue.append([id, b])
+			for b: Vector3i in all:
+				if not _fresh.has(b): _queue.append([id, b])
 		elif not all.is_empty(): _looked(id, all[_seen % all.size()])
 		if int(k.rank) == 1 and needs(id).all(func(n: Array) -> bool: return n[1]): _rise(id, 2)
-	if _hurry <= 0.0:
+	if _hurry <= 0.0 and _hurry > -1.0:
 		_hurry = -1.0
-		_fresh.clear()
+		for b: Vector3i in _fresh.keys():
+			if not _queue.any(func(q: Array) -> bool: return q[1] == b): _fresh.erase(b)
 	_in = close
 	_seen += 1
 
@@ -330,6 +383,9 @@ func dawn() -> void:
 		for p: Dictionary in k.people.duplicate():
 			if all.get(p.bed, "gone") == "": continue
 			k.people.erase(p)
+			if care != null and care.gone.has(id) and (care.gone[id] as Array).find(p.vi, 1) > 0:      # (away already: nobody to wait for)
+				care.gone[id].remove_at((care.gone[id] as Array).find(p.vi, 1))
+				if care.gone[id].size() == 1: care.gone.erase(id)
 			_news(k, "The %s who moved to %s has lost their home, and moved on." % [_called(p.prof), k.name], true)
 		if int(k.rank) < 1 or _mood(k) < 0.0 or (care != null and care.gone.has(id)): continue
 		var homes := free_homes(id)
