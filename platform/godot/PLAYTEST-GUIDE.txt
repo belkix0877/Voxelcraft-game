@@ -3,14 +3,15 @@ VOXELCRAFT 1.2.0, EARLY LOOK 5: WHAT TO TRY
 
 Unfinished: 1.1.0 is the released game. Put this one in a folder of its own. Both use the same worlds, so copy a world
 first if you care about it, or make a new one here. (Don't take a world back to 1.1.0: burnt ground would be holes.)
-About an hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
+A good hour, with the sound on. Short of time? Do 1, 2, 7 and 8.
 New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
-land that remembers how you treat it, and villages that grow because you help them.
+land that remembers how you treat it, villages that grow because you help them, and builders who build what you design.
 
-Much of that takes days in the game. So this test build has three keys of its own, for while you're playing:
+Much of that takes days in the game. So this test build has four keys of its own, for while you're playing:
    K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
    N   a day goes by, as if you had slept through it.
    L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
+   G   the village you stand in has grown up, and you get a Surveyor's Quill and something to build with.
 
 Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Realistic for a minute in part 1.
 
@@ -56,18 +57,28 @@ Graphics: on the new Mac try High or Ultra (Settings > Graphics), and look at Re
    Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
    Do you want to build them a second one?
 
-8. THE LAND REMEMBERS (5 minutes)
+8. HAVE IT BUILT (15 minutes)
+   Stand in the village and press G. Take the Surveyor's Quill in your hand; what it can do stands under the compass.
+   Right-click a bottom corner of a house you built, then the opposite corner. It's drawn up, floor to roof: give it a name
+   and press "Keep and set out". Look at a free place in the village: a ghost of the house follows. R turns it, right-click
+   pegs it out. Put a chest beside the stakes and open it: put in what the house takes (the book tells you, crouch and right-click).
+   Then watch the builder. A small house takes a good three minutes, by daylight. Leave something out of the chest on purpose.
+   In Creative it goes up by itself, which is the quick way to try big ones (up to 16 blocks each way).
+   Say: did you know at each step what to do next? Is he fun to watch, and too slow or too fast? Did he ever get stuck, or
+   build something wrong? What would you like to have him build?
+
+9. THE LAND REMEMBERS (5 minutes)
    What you plant, light and trade does the land good; felling and hunting wear it out. Both take days, so here is a look
    ahead: stand on a meadow with some trees and press L. Give it a few seconds. Press it again, and look; and a third time.
    Then open the journal (J): its first page says how you've really treated the land so far.
    Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
    make you plant a tree for every one you fell?
 
-9. SPEED TEST (5 to 10 minutes, on its own)
+10. SPEED TEST (5 to 10 minutes, on its own)
    Plug the laptop in. On the title screen press B, then leave the mouse and keyboard alone. At the end it shows you a
    file called speed_test.txt and closes the game. Please send that file.
 
-10. IF YOU HAVEN'T PLAYED EARLY LOOK 4
+11. IF YOU HAVEN'T PLAYED EARLY LOOK 4
    The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
    game, and like our own? Can you read your health at a glance in a fight?
 

@@ -127,6 +127,27 @@ func test_in_creative_it_goes_up_by_itself() -> String:
 	if told != ["set", "built"]: return "told %s" % [told]
 	return _stands(plan, o)
 
+## where the ground falls away, earth is filled in under the floor
+func test_nothing_hangs_over_a_slope() -> String:
+	_lawn()
+	var w := _works()
+	w.creative = true
+	w.update(0.02, 5.4)
+	var o := Works.corner_for(plan, at + Vector3i(20, -1, 15))
+	for z in plan.size.z:
+		for y in 3: world.set_block(o.x, o.y - y, o.z + z, Blocks.AIR)
+		world.set_block(o.x, o.y - 3, o.z + z, Blocks.STONE)
+	w.set_out(plan, o)
+	for i in 200:
+		w.update(0.02, 5.4)
+		if w.sites.is_empty(): break
+	var res := ""
+	for y in [1, 2]:
+		if world.get_block(o.x, o.y - y, o.z + 2) != Blocks.DIRT: res = "%d under the floor is %s" % [y, Data.name_of(world.get_block(o.x, o.y - y, o.z + 2))]
+	for z in plan.size.z:
+		for y in range(1, 4): world.set_block(o.x, o.y - y, o.z + z, Blocks.AIR)
+	return res
+
 func test_a_builder_builds_it() -> String:
 	_lawn()
 	var w := _works()
@@ -138,6 +159,10 @@ func test_a_builder_builds_it() -> String:
 	s.manned = true
 	s.look = 1000.0                        # (whoever lives there: this one does)
 	var slots := _chest(o + Vector3i(-2, 1, 2), plan.needs())
+	for x in range(1, 8):                  # (and the ground falls away by a block or two on one side of it)
+		for z in range(1, 4):
+			for y in (2 if x > 4 else 1): world.set_block(o.x + x, at.y - 1 - y, o.z - z, Blocks.AIR)
+			world.set_block(o.x + x, at.y - (3 if x > 4 else 2), o.z - z, Blocks.GRASS)
 	var m := _builder(Vector3(at.x + 6, at.y, at.z + 12))
 	var top := 0.0
 	var steps := 0
@@ -238,6 +263,117 @@ func test_a_real_village_has_a_builder() -> String:
 		n += int(world.gen.structures.residents(v).any(func(r: Dictionary) -> bool: return r.prof == "builder"))
 	print("    %d of %d villages have a builder; this one: %s" % [n, all, w.has_builder(id)])
 	return "" if n * 2 > all else "only %d of %d villages have a builder" % [n, all]
+
+## the Surveyor's Quill, from the first corner to the pegs in the ground
+func test_the_quill_draws_and_sets_out() -> String:
+	_lawn()
+	_hut(at + Vector3i(4, 0, 4))
+	var works := _works()
+	var sv := Surveyor.new()
+	tree.root.add_child(sv)
+	sv.setup(player, world, works)
+	var opened: Array = []
+	var fn := func(d: Dictionary) -> void: opened.append(d)
+	Events.on("open_plans", fn)
+	# from in front of it, low at one corner, then low at the opposite one
+	var res := ""
+	_look_from(Vector3(at) + Vector3(0.5, 0, 1.5), Vector3(at) + Vector3(4.02, 0.5, 4.5))
+	sv.step(true, 0.1)
+	sv.use(false)
+	if sv.corner != at + Vector3i(4, 0, 4): res = "the first corner is %s" % [sv.corner]
+	_look_from(Vector3(at) + Vector3(12.5, 0, 12.5), Vector3(at) + Vector3(8.98, 0.5, 9.5))
+	sv.step(true, 0.1)
+	sv.use(false)
+	if res == "" and (opened.size() != 1 or not opened[0].get("new") is Blueprint): res = "two corners don't draw it up"
+	if res == "" and opened[0].new.size != plan.size: res = "it's %s, not %s" % [opened[0].new.size, plan.size]
+	sv.use(true)
+	if res == "" and (opened.size() != 2 or opened[1].has("new")): res = "crouching doesn't open the book"
+	# set out, turned, somewhere free; and not on top of the hut
+	Events.emit_event("plan_set_out", {"plan": plan})
+	_look_from(Vector3(at) + Vector3(20.5, 0, 6.5), Vector3(at) + Vector3(9.5, 0, 6.5))
+	for i in 9: sv.step(true, 0.1)
+	if res == "" and sv._bad.is_empty(): res = "it can be set out on top of a house"
+	sv.use(false)
+	if res == "" and not works.sites.is_empty(): res = "and is"
+	sv.turn()
+	_look_from(Vector3(at) + Vector3(24.5, 0, 24.5), Vector3(at) + Vector3(24.5, 0, 14.5))
+	for i in 9: sv.step(true, 0.1)
+	if res == "" and (sv._why != "" or not sv._bad.is_empty()): res = "there's no room on the lawn: " + sv._why
+	sv.use(false)
+	if res == "" and (works.sites.size() != 1 or works.sites[0].plan.size.x != plan.size.z or sv.plan != null): res = "it isn't pegged out, turned a quarter"
+	if res == "":
+		sv.ghost.with_quill = true
+		player.position = Vector3(works.sites[0].at) + Vector3(-3, 0, -3)
+		works.sites[0].high = 1
+		for i in 9: sv.ghost.show_sites(works, 0.1)
+		var n: Dictionary = sv.ghost._sites.get(works.sites[0].id, {})
+		for part in ["stakes", "scaffold", "ghost"]:
+			var node = n.get(part)
+			if node != null and part == "ghost": node = node.layers[1]
+			if node == null or node.mesh == null or node.mesh.get_surface_count() == 0: res = "no " + part
+	sv.step(false, 0.1)
+	Events.off("open_plans", fn)
+	works.stop()
+	sv.free()
+	return res
+
+func _look_from(p: Vector3, to: Vector3) -> void:
+	player.position = p
+	var d := (to - player.eye_position()).normalized()
+	player.yaw = atan2(-d.x, -d.z)
+	player.pitch = asin(d.y)
+
+## the book: a new one is named and kept, set out, a site taken up, and thrown away only at the second press
+func test_the_book_of_blueprints() -> String:
+	_lawn()
+	_hut(at + Vector3i(4, 0, 4))
+	var works := _works()
+	var dir := "user://test_plans"
+	for p: Blueprint in Blueprint.library(dir): p.forget()
+	var b: Control = load("res://ui/blueprint_screen.gd").new()
+	b.dir = dir
+	tree.root.add_child(b)
+	var out: Array = []
+	var fn := func(d: Dictionary) -> void: out.append(d.plan)
+	Events.on("plan_set_out", fn)
+	var res := ""
+	b.open(works, Blueprint.from_dict(plan.to_dict()))
+	# it fits into the smallest window, with a list and without
+	for area: Vector2 in [Vector2(712, 420), Vector2(960, 540), Vector2(1280, 720)]:
+		b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		b.size = area
+		b.fit(area)
+		for i in 3: await tree.process_frame
+		var need: Vector2 = b._panel.get_combined_minimum_size()
+		if need.x > area.x or need.y > area.y: res = "a new one takes %s of %s" % [need, area]
+	b.field.text = "Mill  "
+	if not b.save_name() or Blueprint.library(dir).size() != 1 or Blueprint.library(dir)[0].name != "Mill": res = "it isn't kept under its name"
+	b.set_out()
+	if res == "" and (out.size() != 1 or out[0].name != "Mill"): res = "it isn't set out"
+	var s := works.set_out(plan, at + Vector3i(20, -plan.sink, 14))
+	b.open(works)
+	b._pick(null, s)
+	for area: Vector2 in [Vector2(712, 420), Vector2(960, 540), Vector2(1280, 720)]:
+		b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		b.size = area
+		b.fit(area)
+		for i in 3: await tree.process_frame
+		var need: Vector2 = b._panel.get_combined_minimum_size()
+		if res == "" and (need.x > area.x or need.y > area.y): res = "the book takes %s of %s" % [need, area]
+	if res == "" and (not b.away.text == "Take it up" or b.go.visible or b.needs.get_child_count() == 0): res = "a site isn't shown as one"
+	b.throw_away()
+	if res == "" and works.sites.is_empty(): res = "one press takes it up"
+	b.throw_away()
+	if res == "" and not works.sites.is_empty(): res = "two don't"
+	b._pick(b.plans[0], null)
+	b.throw_away()
+	b.throw_away()
+	if res == "" and (not Blueprint.library(dir).is_empty() or not b.empty.visible): res = "it isn't thrown away"
+	b.close()
+	Events.off("plan_set_out", fn)
+	works.stop()
+	b.free()
+	return res
 
 func test_zz_cleanup() -> String:
 	Events.off("plan", _plan)

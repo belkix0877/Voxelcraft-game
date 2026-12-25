@@ -14,6 +14,7 @@ extends Node
 ##   visit {dim}            "dimension_changed" {dim}: "ember" or "sky"
 ##   trick {points}         "trick_landed" {points}: points in total
 ##   trade {count}          "villager_trade" {count} (ui/trade_panel.gd)
+##   town {what}, plan {what}  a village: "home", "moved", "village"; a blueprint: "drawn", "set", "built"
 ##   waypoint {count}       how many waypoints you have ("waypoints_changed")
 ## It also keeps the Barrow rumours villagers tell you ("barrow_rumour" {text, x, z, rx, rz}, world gen 2).
 ## An "item", "block" or "mob" may be a list: any of them counts. Locked quests still count, so a quest you
@@ -24,7 +25,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town", "plan"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -154,7 +155,7 @@ static func ids_of(v) -> Array:
 
 static func task_target(t: Dictionary) -> int:
 	match String(t.get("kind", "")):
-		"visit", "boss", "barrow", "town": return 1
+		"visit", "boss", "barrow", "town", "plan": return 1
 		"trick": return maxi(1, int(t.get("points", 1)))
 	return maxi(1, int(t.get("count", 1)))
 
@@ -393,6 +394,10 @@ func _on_barrow_reached(d: Dictionary) -> void:
 func _on_town(d: Dictionary) -> void:
 	_bump("town", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
 	Events.emit_event("journal_changed", {})
+
+## a blueprint: drawn up, set out, or it stands ("what")
+func _on_plan(d: Dictionary) -> void:
+	_bump("plan", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
 
 ## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
 func _on_barrow_rumour(d: Dictionary) -> void:

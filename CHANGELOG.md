@@ -70,7 +70,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     rooms, windows and doorways, and goes by the calendar, so a house you come home to after a long journey shows it.
     Right-click it with any shovel to take it off.
   - **A new zombie**: bent shoulders with the head pushed forward of them, a jaw that hangs open, sleeves torn off over thin
-    arms and long hands.
+    arms and long hands. Pale and waterlogged, in rust and ochre.
+  - **They die like what they are** (by Mike): a skeleton falls apart bone by bone, and its skull lies there looking at you until
+    its eyes go out; a zombie drops to its knees and goes over onto its face.
   - **A new spider**, twice over: John's armoured hunter with eight eyes, fangs and a pale mark down its back, on legs that
     bend at the knee. Each foot stays where it's set down while the body goes on over it. It climbs with its belly to the
     wall, rears its front legs before it bites, and dies on its back with its legs curled in.
@@ -95,6 +97,13 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
     Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
     chapter, Good Neighbours, shows what each village needs.
+  - **Living blueprints**: design a house once, by building it. The new Surveyor's Quill draws it up from one corner to the
+    other, up to 16 blocks each way, and keeps it in your book with a name and a picture, for every world you play. Set it out anywhere:
+    a ghost of it follows where you look, you turn it and peg it down. In a grown village, put a chest with what it takes
+    beside it and the builder comes in the morning, clears the ground, fills in under it where the land falls away, and
+    lays it block by block up a scaffold that grows with it. If something runs out, a bubble over their head shows what.
+    Lend a hand and it counts. A finished home stands free for somebody to move in. Out in the wild the ghost shows your
+    own hands what goes where, and in Creative it goes up by itself. Two new quests in Good Neighbours.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

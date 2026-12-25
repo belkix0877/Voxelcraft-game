@@ -405,6 +405,22 @@ func test_tick_cost() -> String:
 	if per > 4.0: return "too slow: %.2f ms per tick for %d mobs" % [per, mm.mobs.size()]
 	return ""
 
+## a skeleton's bones lie a few seconds; what it drops is there at once, and other bodies go as soon as ever
+func test_the_bones_lie_a_while() -> String:
+	mm.clear()
+	var m := mm.spawn("skeleton", _at(0, -5))
+	var z := mm.spawn("pig", _at(3, -5))
+	if m == null or z == null: return "they don't spawn"
+	for i in 30: mm.tick(DT)
+	mm.kill(m, true)
+	mm.kill(z, true)
+	for i in int(2.0 / DT): mm.tick(DT)
+	if z in mm.mobs: return "the pig is still there"
+	if not m in mm.mobs: return "the bones are gone after 2 s"
+	if m.alive(): return "it's alive"
+	for i in int(3.0 / DT): mm.tick(DT)
+	return "" if not m in mm.mobs else "the bones never go"
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()

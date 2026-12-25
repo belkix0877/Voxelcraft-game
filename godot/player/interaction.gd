@@ -18,6 +18,7 @@ var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
+var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
 var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
 var dims = null                    # Dimensions: portal keys and the Ember Effigy (duck-typed: use_item)
 var target := {}                   # block raycast result or {}
@@ -193,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("use"):
 			player.board_trick("360 Shuvit", 0.5)
 			_use_cooldown = 0.5
+	if event.is_action_pressed("reload") and surveyor != null and held_id() == Surveyor.quill():
+		surveyor.turn()
 	if event.is_action_pressed("drop"):
 		drop_held(Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META))
 		# on a controller, keep holding to throw the rest of the stack
@@ -273,6 +276,7 @@ func _perf__physics_process(dt: float) -> void:
 	if _outline.visible:
 		_outline.global_position = Vector3(target.pos as Vector3i)
 	_update_aim_assist(eye, dir)
+	if surveyor != null: surveyor.step(held_id() == Surveyor.quill(), dt)
 	if _drop_hold >= 0.0:
 		if Input.is_action_pressed("drop"):
 			_drop_hold += dt
@@ -293,6 +297,9 @@ func _perf__physics_process(dt: float) -> void:
 		_reset_break()      # in the air on the board, clicks are tricks (see _unhandled_input)
 	elif gun_hands:
 		_reset_break()
+	elif surveyor != null and held_id() == Surveyor.quill() and mob_target == null:      # (something at your throat comes first)
+		_reset_break()
+		if Input.is_action_just_pressed("attack"): surveyor.cancel()
 	elif Input.is_action_pressed("attack"):
 		if mob_target != null:
 			_reset_break()
@@ -537,6 +544,10 @@ func _use() -> void:
 			return
 		if s != null and mobs.use_item(mob_target, s):
 			wear_tool(1)
+		return
+	if surveyor != null and held_id() == Surveyor.quill():
+		Input.action_release("use")
+		surveyor.use(player.sneaking)
 		return
 	# blocks you can use (sneak to place against them instead)
 	if not target.is_empty():

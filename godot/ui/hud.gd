@@ -652,6 +652,24 @@ var _controls_listening := false
 var _overlaid := false
 
 ## shows the card for a while, then fades it out. It follows a switch to or from a controller.
+## what the Surveyor's Quill does now, in a line under the compass ("" takes it away)
+var _quill: PanelContainer
+
+func quill_hint(text: String) -> void:
+	if is_instance_valid(_quill):
+		_quill.queue_free()
+		_quill = null
+	if text == "": return
+	_quill = W.panel("ToastPanel")
+	_quill.name = "QuillHint"
+	_quill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quill.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_quill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_quill.offset_top = 56
+	_quill.visible = not _overlaid
+	_quill.add_child(Prompts.row(text))
+	add_child(_quill)
+
 func show_controls(seconds := CONTROLS_SECONDS) -> void:
 	if not is_instance_valid(controls_card):
 		controls_card = W.panel("ToastPanel")

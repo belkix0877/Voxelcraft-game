@@ -148,7 +148,7 @@ func tick(dt: float) -> void:
 	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
 	for i in n:
 		var m := mobs[i]
-		if m.dead >= 1.0:
+		if m.dead >= m.lies:
 			continue
 		if m.get("downed") == true:
 			m.tick_downed()   # a downed Mossling waits for the morning wherever you are
@@ -168,7 +168,7 @@ func tick(dt: float) -> void:
 			m._since = 0
 			m._acc = 0.0
 	for i in range(mobs.size() - 1, -1, -1):
-		if mobs[i].dead >= 1.0:
+		if mobs[i].dead >= mobs[i].lies:
 			var m := mobs[i]
 			mobs.remove_at(i)
 			m.queue_free()

@@ -13,6 +13,7 @@ const LONGEST := 480.0                   # seconds of work the biggest build may
 const DAY := 1200.0
 const HOURS := Vector2(0.28, 0.72)       # of the day he works
 const PACE := 0.75                       # of a stroke's work gets done while you're away (he walks, he looks at it)
+const DEEPEST := 5                       # blocks of earth he fills in under a floor
 const FAST := 6                          # blocks a frame when he makes up for the time you were away, or in Creative
 
 enum { CLEAR, LAY, LAST, DONE }
@@ -69,9 +70,10 @@ static func corner_for(p: Blueprint, ground: Vector3i) -> Vector3i:
 	return Vector3i(ground.x - p.size.x / 2, ground.y + 1 - p.sink, ground.z - p.size.z / 2)
 
 ## the cells of it where something stands that nobody may clear away
-func in_the_way(p: Blueprint, at: Vector3i) -> Array[Vector3i]:
+func in_the_way(p: Blueprint, at: Vector3i, y0 := 0, y1 := 999) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
-	for i in p.ids.size():
+	var a := p.size.x * p.size.z
+	for i in range(y0 * a, mini(y1 * a, p.ids.size())):
 		if p.ids[i] == Blueprint.KEEP: continue
 		var q := at + p.cell(i)
 		var id := world.get_block(q.x, q.y, q.z)
@@ -79,8 +81,8 @@ func in_the_way(p: Blueprint, at: Vector3i) -> Array[Vector3i]:
 		if q.y < 1 or Blocks.is_liquid(id) or not Blueprint.clears(world, q, id): out.append(q)
 	return out
 
-## "" when it can be pegged out here, else why not
-func refuses(p: Blueprint, at: Vector3i) -> String:
+## "" when it can be pegged out here, else why not. looked: nothing is in the way, that has been looked at
+func refuses(p: Blueprint, at: Vector3i, looked := false) -> String:
 	if not here: return "Blueprints can only be set out in the Overworld."
 	if at.y < 1 or at.y + p.size.y >= Blocks.CH: return "There's no room for it here."
 	if not _ready_at(p, at): return "That's too far off."
@@ -89,7 +91,7 @@ func refuses(p: Blueprint, at: Vector3i) -> String:
 	for s in sites:
 		if v != "" and s.village == v: return "The builder of %s has work already." % towns.known[v].name
 		if AABB(Vector3(s.at), Vector3(s.plan.size)).grow(1.0).intersects(AABB(Vector3(at), Vector3(p.size))): return "Another one is set out here."
-	return "" if in_the_way(p, at).is_empty() else "Something is in the way."
+	return "" if looked or in_the_way(p, at).is_empty() else "Something is in the way."
 
 func _ready_at(p: Blueprint, at: Vector3i) -> bool:
 	for cx in range((at.x - 2) >> 4, ((at.x + p.size.x + 1) >> 4) + 1):
@@ -256,12 +258,22 @@ func do(s: Site, i: int, heard := true) -> bool:
 	if not _take(s, Blueprint.takes(id, meta)): return false
 	if id == Blocks.DOOR: world.set_block(q.x, q.y + 1, q.z, id, s.plan.metas[i + s.plan.size.x * s.plan.size.z])
 	if not world.set_block(q.x, q.y, q.z, id, meta): return false
+	if s.plan.cell(i).y <= s.plan.sink: _underpin(q)
 	if heard: Events.emit_event("sfx", {"name": "place", "mat": Blocks.sounds[id], "pos": mid})
 	if overgrowth != null: overgrowth._on_placed({"id": id, "pos": q})
 	if care != null and care._is_log(id): care._on_placed({"id": id, "pos": q})
 	s.laid += 1
-	if view != null: view.changed(s)
 	return true
+
+## earth under a floor that would hang in the air, where the ground falls away (what he dug out, nobody has to bring it)
+func _underpin(q: Vector3i) -> void:
+	var y := q.y - 1
+	while y > 1 and y > q.y - 1 - DEEPEST:
+		var b := world.get_block(q.x, y, q.z)
+		if b != Blocks.AIR and not Blocks.is_liquid(b) and Blocks.solid[b] == 1: break
+		y -= 1
+	if y <= 1 or y == q.y - 1 - DEEPEST: return               # (a cliff: it stands on what it has)
+	for k in range(y + 1, q.y): world.set_block(q.x, k, q.z, Blocks.DIRT)
 
 static func daylight_between(a: float, b: float) -> float:
 	var n := 0.0
@@ -480,12 +492,14 @@ class Job:
 	var up := false                      # on the site: their feet go where the scaffold is (Villager._physics)
 	var cell := -1
 	var h := 0.0                         # how high their feet are
+	var on := 0                          # the floor of the scaffold they're on; 0: the ground, up and down with it
 	var _way: Rounds.Way
 	var _walk: Array = []
 	var _at := 0
 	var _left := 0.0
 	var _tries := 0
 	var _struck := false
+	var _idle := false                   # he looked, and there's nothing he can do
 	var _again := 0.0                    # nothing to build with: seconds until he looks into the chest again
 
 	func _init(w: Works, s: Site) -> void:
@@ -502,7 +516,7 @@ class Job:
 
 	## waiting for something to build with
 	func waits() -> bool:
-		return cell < 0 and not site.lacks.is_empty()
+		return _idle and not site.lacks.is_empty()
 
 	## one step of the brain: false while there's nothing to do and they go about their day
 	func think(v, w, dt: float) -> bool:
@@ -557,11 +571,12 @@ class Job:
 		_tries = 0
 		_walk = []
 		up = true
+		on = 0
 		h = v.body.pos.y
 		site.stand = 0.0
 
 	func _come_down(v) -> bool:
-		if h > ground(v.body.world) + 0.3 or absf(site.round_to(site.stand, 0.0)) > 0.3: return true
+		if on > 0 or h > ground(v.body.world) + 0.3 or absf(site.round_to(site.stand, 0.0)) > 0.3: return true
 		leave(v)
 		return false
 
@@ -577,8 +592,9 @@ class Job:
 		var day := Works.working_hours(works.today)
 		_again -= dt
 		if day and cell < 0 and (_again <= 0.0 or site.lacks.is_empty()):
-			_again = 0.5
 			cell = works.choose(site, site.stand)
+			_idle = cell < 0
+			_again = 0.5 if _idle else 0.0
 			_struck = false
 		var to := 0.0
 		var k := 0
@@ -587,14 +603,16 @@ class Job:
 			k = site.floor_for(cell)
 			site.high = maxi(site.high, k)
 		var floor_now := ground(w) if k == 0 else maxf(site.floor_y(k), ground(w))
-		var climbing := absf(h - floor_now) > 0.6 and (k > 0 or h > ground(w) + 0.6)
+		var climbing := k != on
 		var aim := 0.0 if climbing else to
 		var way := site.round_to(site.stand, aim)
 		var there := absf(way) < 0.12
 		if not there:
 			site.stand = fposmod(site.stand + clampf(way, -PACE * dt, PACE * dt), site.around())
-			if h <= ground(w) + 0.6 and not climbing: h = move_toward(h, ground(w), 5.0 * dt)
-		elif climbing: h = move_toward(h, floor_now, CLIMB * dt)
+			if on == 0: h = move_toward(h, ground(w), 5.0 * dt)
+		elif climbing:
+			h = move_toward(h, floor_now, CLIMB * dt)
+			if is_equal_approx(h, floor_now): on = k
 		else: h = move_toward(h, floor_now, 5.0 * dt)
 		var p := site.spot(site.stand)
 		v.body.pos = v.body.pos.lerp(Vector3(p.x, h, p.y), minf(1.0, dt * 12.0))
@@ -627,3 +645,4 @@ class Job:
 			v.stroke = fmod(v.stroke, 1.0)
 			_struck = false
 			cell = -1
+			_again = 0.0

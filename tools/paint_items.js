@@ -20,6 +20,7 @@
 //           plates with barnacles and a pale green trim
 //   116 Drowned Seal (block): the Hollow's unbreakable wall, mossy wet stone with faint green-lit carved waves; calm and
 //           seamless, since it covers whole walls (16 px art doubled, like the other blocks)
+//   254 Surveyor's Quill a brass-nibbed quill lying across a corner of blue drawing paper
 //   128-137 the block crack overlay, ten stages: thin dark lines that branch out from near the middle toward the
 //           edges, a little further each stage (16 px art doubled, like the rest of the block tiles). Replaces the old
 //           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
@@ -476,7 +477,38 @@ function bogJelly() {
   return outline(c, [20, 36, 32, 255]);
 }
 
-const ICONS = { 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+// a quill with a brass nib across a sheet of blue drawing paper, a house begun on it in white line
+function surveyorsQuill() {
+  const c = canvas(), paper = [46, 86, 132, 255], light = [70, 116, 166, 255], line = [196, 222, 244, 255], back = [30, 58, 94, 255];
+  for (let y = 9; y < 30; y++) for (let x = 2; x < 24; x++) {
+    const X = x - (y - 9) * 0.12, Y = y - (x - 2) * 0.10;                 // the sheet lies a little askew
+    if (X < 2 || X > 20 || Y < 9 || Y > 27) continue;
+    c[y][x] = (Math.round(X) % 4 === 0 || Math.round(Y) % 4 === 1) ? light : paper;
+    if (Y > 25.6) c[y][x] = back;
+  }
+  for (const [x, y] of [[7, 23], [7, 22], [7, 21], [7, 20], [7, 19], [8, 24], [9, 24], [10, 24], [11, 24], [6, 18], [7, 17], [8, 16], [9, 15], [10, 16], [11, 17], [12, 18]]) if (c[y][x]) c[y][x] = line;
+  const vane = [232, 226, 208, 255], shade = [176, 172, 160, 255], tip = [94, 128, 158, 255], shaft = [250, 244, 226, 255], brass = [214, 164, 70, 255], dark = [140, 98, 36, 255];
+  const P = (t) => { const u = 1 - t; return [u * u * 12.5 + 2 * u * t * 17 + t * t * 29, u * u * 25.5 + 2 * u * t * 12 + t * t * 2.5]; };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    let best = 99, bt = 0, side = 1;
+    for (let k = 0; k <= 60; k++) {
+      const t = k / 60, [px, py] = P(t), d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < best) { const [qx, qy] = P(Math.min(1, t + 0.02)), [ox, oy] = P(Math.max(0, t - 0.02)); best = d; bt = t; side = (qx - ox) * (y + 0.5 - py) - (qy - oy) * (x + 0.5 - px) > 0 ? 1 : -1; }
+    }
+    if (bt < 0.2) { if (best < 0.45 + bt * 4) c[y][x] = side > 0 ? dark : brass; continue; }        // the nib
+    if (best < 0.7 && bt < 0.92) { c[y][x] = shaft; continue; }
+    const v = (bt - 0.34) / 0.66; if (v < 0) continue;
+    const half = (side > 0 ? 5.0 : 3.6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + v * 0.84)), 0.6);
+    if (best > half || (side > 0 && Math.abs(bt - 0.56) < 0.02 && best > 1.8)) continue;
+    let col = side > 0 ? mix(shade, vane, best / half * 0.5) : vane;
+    if (Math.floor((bt + best * 0.02) * 26) % 3 === 0) col = mix(col, shade, 0.45);
+    if (v > 0.72) col = mix(col, tip, Math.min(1, (v - 0.72) * 6));
+    c[y][x] = col;
+  }
+  return outline(c, [24, 30, 44, 255]);
+}
+
+const ICONS = { 254: surveyorsQuill, 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,

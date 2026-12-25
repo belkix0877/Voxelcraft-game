@@ -65,7 +65,7 @@ static func boss_kit(m: Node) -> bool:
 ## had cared for it, then as if you had stripped it, then as it is. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
 	var said := ""
@@ -73,10 +73,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_K: said = storm_comes(main)
 		KEY_N: said = day_goes_by(main)
 		KEY_L: said = land_turns(main)
+		KEY_G: said = village_grows(main)
 	Events.emit_event("toast", {"text": said})
 
 static func _outdoors(m) -> bool:
 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
+
+## the village you stand in has grown up, and you have what a first blueprint takes
+static func village_grows(m) -> String:
+	if not _outdoors(m) or m.towns == null: return "Play test: there's no village here"
+	for v: Dictionary in m.towns._near(): m.towns._meet(v)
+	var id: String = ""
+	for v: String in m.towns.known:
+		if Vector2(m.towns.known[v].x - m.player.position.x, m.towns.known[v].z - m.player.position.z).length() < Towns.REACH: id = v
+	if id == "": return "Play test: walk into a village first"
+	if m.towns.rank(id) < 2: m.towns._rise(id, 2)
+	var inv: Inventory = m.interaction.inv
+	if inv.count(Surveyor.quill()) == 0: inv.add(Surveyor.quill(), 1)
+	for e: Array in [[Blocks.PLANKS, 128], [Blocks.LOG, 32], [Blocks.COBBLE, 64], [Blocks.GLASS, 16], [Blocks.TORCH, 16], [int(Data.item_ids.DOOR), 1], [Blocks.BED, 1], [Blocks.CHEST, 2]]: inv.add(e[0], e[1])
+	inv.changed()
+	return "Play test: %s has grown up, and you have a Surveyor's Quill and something to build with" % m.towns.known[id].name
 
 static func storm_comes(m) -> String:
 	if not _outdoors(m): return "Play test: there's no weather here"

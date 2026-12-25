@@ -25,6 +25,7 @@ const Prompts := preload("res://ui/prompts.gd")
 const MapScript := preload("res://ui/map_screen.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const PetNameScreen := preload("res://ui/pet_name_screen.gd")
+const BlueprintScreen := preload("res://ui/blueprint_screen.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 const DIM := 0.6
@@ -115,6 +116,7 @@ var create_panel: Control          # scaled down to fit short windows at large G
 var container: ContainerScript
 var map_screen: MapScript
 var journal_screen: JournalScreen      # the Field Journal (J; "open_journal" from world/journal.gd)
+var plans_screen: BlueprintScreen      # your blueprints ("open_plans" {works, new?})
 var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befriended" / "pet_rename" {mob})
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
@@ -190,6 +192,9 @@ func _ready() -> void:
 	pet_name_screen.close_requested.connect(close_pet_name)
 	pet_name_screen.pouch_requested.connect(_open_pouch)
 	_add_screen("pet_name", pet_name_screen)
+	plans_screen = BlueprintScreen.new()
+	plans_screen.close_requested.connect(close_plans)
+	_add_screen("plans", plans_screen)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -224,6 +229,8 @@ func _ready() -> void:
 	_listen("open_map", open_map)
 	_listen("open_journal", open_journal)
 	_listen("mossling_befriended", open_pet_name)
+	_listen("open_plans", open_plans)
+	_listen("quill_hint", func(d: Dictionary) -> void: hud.quill_hint(String(d.get("text", ""))))
 	_listen("pet_rename", func(d: Dictionary) -> void: open_pet_name(d, true))
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
@@ -283,6 +290,7 @@ func _layout() -> void:
 	_fit_view(load_view, _load_shape)
 	settings.fit(area)
 	container.fit(area)
+	plans_screen.fit(area)
 	_place_pad_bar()
 	_fit_worlds()
 	_fit_create(area)
@@ -401,7 +409,7 @@ func _update_layers() -> void:
 	if Game.state == Game.State.LOADING: load_view.visible = true
 	elif Game.state != Game.State.PLAYING: load_view.visible = false
 	blur.visible = top == "pause" or top == "death"      # (not behind Settings: there you want to see what a setting does)
-	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal"
+	hud.visible = not hud_hidden and (Game.state == Game.State.PLAYING or Game.state == Game.State.INVENTORY) and top != "map" and top != "journal" and top != "plans"
 	hud.set_overlaid(top == "container")
 	if modal and modal.visible and top == "":
 		modal.visible = false
@@ -454,6 +462,8 @@ func _enter_state(to: int) -> void:
 		journal_screen.close()
 	if to != Game.State.INVENTORY and pet_name_screen.is_open:
 		pet_name_screen.close()
+	if to != Game.State.INVENTORY and plans_screen.is_open:
+		plans_screen.close()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -463,7 +473,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else []))))
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else (["plans"] if plans_screen.is_open else [])))))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -556,6 +566,7 @@ func default_focus(id: String) -> Control:
 		"death": return death.respawn_button if death.buttons_enabled() else null
 		"journal": return journal_screen.default_focus()
 		"pet_name": return pet_name_screen.default_focus()
+		"plans": return plans_screen.default_focus()
 	return null
 
 ## gives the focus to the screen's default control, unless something on it already has it
@@ -596,6 +607,7 @@ func _pad_bar_text(top: String) -> String:
 				return "Press the new button    {pause} Cancel"
 			return "{tab_prev}{tab_next} Tabs    {accept} Select    {back} Back"
 		"death": return "{accept} Select"
+		"plans": return "{accept} Select    {back} Close"
 		"journal": return "{accept} Select    {tab_prev}{tab_next} Chapters    {back} Close"
 		"map": return "{accept} Drag    {pad_x} Waypoint    {pad_y} Find me    {tab_prev}{tab_next} Zoom    {back} Close"
 	return ""
@@ -667,6 +679,8 @@ func handle_escape() -> bool:
 				close_journal()
 			elif pet_name_screen.is_open:
 				close_pet_name()
+			elif plans_screen.is_open:
+				close_plans()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -1300,6 +1314,21 @@ func _open_pouch() -> void:
 		return
 	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
 	open_container({"kind": "chest", "inv": inv, "creative": cr, "data": m.pouch_window()})
+
+## the Surveyor's Quill: your blueprints, or the one it has just drawn up
+func open_plans(d: Dictionary) -> void:
+	if not d.get("works") is Works or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open or journal_screen.is_open: return
+	plans_screen.open(d.works, d.get("new"))
+	_set_stack(["plans"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_plans() -> void:
+	if not plans_screen.is_open: return
+	plans_screen.close()
+	if current_screen() == "plans": _set_stack([])
+	if Game.state == Game.State.INVENTORY: Game.set_state(Game.State.PLAYING)
 
 func close_pet_name() -> void:
 	if not pet_name_screen.is_open:
