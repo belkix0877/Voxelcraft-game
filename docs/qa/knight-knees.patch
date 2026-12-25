@@ -1,0 +1,453 @@
+diff --git a/godot/entities/knight_fall.gd b/godot/entities/knight_fall.gd
+index 88235d8..2664a4a 100644
+--- a/godot/entities/knight_fall.gd
++++ b/godot/entities/knight_fall.gd
+@@ -11,7 +11,9 @@ const BLADE := 4.1                    # when that begins to go
+ const LAST := 4.8
+ const TOP := 2.3                      # over its helmet
+ const EDGE := -0.4                    # all but what it holds out is dust
+-const LOW := 0.5                      # how high its hips are, kneeling
++const LOW := 0.56                     # how high its hips are, kneeling
++const THIGH := 0.47
++const SHIN := 0.48
+ const BLADE_AT := Vector2(0.06, 0.79) # x, z: where the blade stands (mob.gdshader, outlasts)
+ const LONGER := 2.5                   # and how much lower that counts, to go last
+ 
+@@ -60,21 +62,27 @@ func apply(skel: Skeleton3D, t: float) -> void:
+ 		var at := hip + lean * (_at[i] - _hips)
+ 		var q := lean
+ 		match _tags[i]:
+-			"A":                                    # the knee it's on: that leg lies back, toes on the floor
++			"A":                                    # the knee it's on, a little behind it, and that shin along the floor
+ 				at = hip + Vector3(_at[i].x, 0, 0)
+-				q = Quaternion(Vector3.RIGHT, 1.14)
+-			"B":                                    # the other foot stands before it (the rest of that leg is under the floor)
+-				at = Vector3(_at[i].x + 0.03, LOW + 0.03, 0.24)
+-				q = Quaternion.IDENTITY
++				q = Quaternion(Vector3.RIGHT, 0.36)
++			"KA": q = Quaternion(Vector3.RIGHT, 1.5)
++			"B":                                    # the other foot stands flat before it, its knee up
++				at = hip + Vector3(_at[i].x, 0, 0)
++				q = Quaternion(Vector3.RIGHT, -acos((hip.y - SHIN) / THIGH))
++			"KB": q = Quaternion.IDENTITY
+ 			"head":
+ 				q = lean * Quaternion(Vector3.RIGHT, 0.12 + 0.42 * bows)
+ 			"armR":                                 # out in front, the blade straight down
++				at.y -= 0.06
+ 				q = Quaternion(Vector3.UP, -0.5) * Quaternion(Vector3.RIGHT, -PI * 0.5) * Quaternion(Vector3.UP, PI)
+ 			"armL":                                 # the shield sinks to the floor beside it
+ 				q = Quaternion(Vector3.BACK, 0.1) * Quaternion(Vector3.RIGHT, 0.1 - 0.1 * bows)
+ 		var w := _was[i]
+ 		skel.set_bone_pose_rotation(i, w.basis.get_rotation_quaternion().slerp(q, k))
+-		skel.set_bone_pose_position(i, w.origin.lerp(at, k))
++		var place := w.origin.lerp(at, k)
++		if _tags[i] == "KA" or _tags[i] == "KB":        # (a shin hangs on its thigh, the part before it)
++			place = skel.get_bone_pose(i - 1) * (_at[i] - _at[i - 1])
++		skel.set_bone_pose_position(i, place)
+ 
+ ## sets it going: m is the Knight
+ func begin(fall, m) -> void:
+@@ -85,15 +93,15 @@ func begin(fall, m) -> void:
+ 	else:
+ 		var side := ahead.cross(Vector3.UP)
+ 		for p in fall.parts:
+-			p.wait = {"head": 0.35, "armL": 0.62, "armR": 0.8, "torso": 1.05, "A": 1.5, "B": 1.66}.get(p.tag, 1.0)
++			p.wait = {"head": 0.35, "armL": 0.62, "armR": 0.8, "torso": 1.05, "A": 1.5, "B": 1.66, "KA": 1.78, "KB": 2.0}.get(p.tag, 1.0)
+ 			match p.tag:
+ 				"head": p.v = ahead * 1.3 + side * randf_range(-0.5, 0.5); p.w = side * -3.0
+ 				"armL": p.v = side * -0.7
+ 				"armR": p.v = side * 0.7 + ahead * 0.3
+ 				"torso": p.v = -ahead * 0.5; p.w = side * 1.2
+ 				_:                       # over like a felled post, about its foot
+-					var way := (ahead * randf_range(-1.0, 1.0) + side * (0.7 if p.tag == "A" else -0.7)).normalized()
+-					p.v = way * 1.7
++					var way := (ahead * randf_range(-1.0, 1.0) + side * (0.7 if p.tag.ends_with("A") else -0.7)).normalized()
++					p.v = way * 0.9
+ 					p.w = Vector3.UP.cross(way) * 3.6
+ 	fall.bounce = 0.12
+ 	fall.landed = func(at: Vector3, hard: float) -> void:
+diff --git a/godot/entities/knight_legs.gd b/godot/entities/knight_legs.gd
+new file mode 100644
+index 0000000..4e9cad2
+--- /dev/null
++++ b/godot/entities/knight_legs.gd
+@@ -0,0 +1,39 @@
++extends RefCounted
++## The Barrow Knight's legs, a thigh (A, B) and a shin (KA, KB) each. The knee lifts the foot as it swings forward and is all but
++## straight while it carries. Behind the shield, and as it swings its blade, it stands braced: the shield's foot before it, the
++## other back. Stunned, both knees give. Whatever they do, the body comes down with them, so its feet are on the ground.
++
++const THIGH := 0.47
++const SHIN := 0.48
++const SOLE := 0.11                    # half as long as its foot
++
++var a := 0.0                          # each part against the upright, forward is less than nothing
++var ka := 0.0
++var b := 0.0
++var kb := 0.0
++var sinks := 0.0                      # how much lower its hips are than standing straight
++
++static func reach(thigh: float, shin: float) -> float: return THIGH * cos(thigh) + SHIN * cos(shin) + SOLE * absf(sin(shin))
++
++func step(phase: float, walk: float, brace: float, slump: float, crouch: float) -> void:
++	brace *= 1.0 - walk
++	var s := sin(phase) * 0.5 * walk
++	var low := 0.3 * crouch * walk         # (it runs at you low, behind the shield)
++	var up_a := maxf(0.0, -cos(phase)) * walk
++	var up_b := maxf(0.0, cos(phase)) * walk
++	a = lerpf(lerpf(s - 0.45 * up_a - low, 0.35, brace), -0.95, slump)
++	b = lerpf(lerpf(-s - 0.45 * up_b - low, -0.75, brace), -0.85, slump)
++	ka = a + lerpf(lerpf(0.06 * walk + 0.95 * up_a + low * 2.0, 0.55, brace), 1.5, slump)
++	kb = b + lerpf(lerpf(0.06 * walk + 0.95 * up_b + low * 2.0, 0.8, brace), 1.35, slump)
++	sinks = THIGH + SHIN - maxf(reach(a, ka), reach(b, kb))
++
++func turn(tag: String) -> Quaternion:
++	return Quaternion(Vector3.RIGHT, {"A": a, "KA": ka, "B": b, "KB": kb}[tag])
++
++## how far a part is from where it is standing straight
++func shift(tag: String) -> Vector3:
++	var off := Vector3(0, -sinks, 0)
++	if tag == "KA" or tag == "KB":
++		var th := a if tag == "KA" else b
++		off += Vector3(0, THIGH * (1.0 - cos(th)), -THIGH * sin(th))
++	return off
+diff --git a/godot/entities/mob.gdshader b/godot/entities/mob.gdshader
+index b0df03a..ffa77e9 100644
+--- a/godot/entities/mob.gdshader
++++ b/godot/entities/mob.gdshader
+@@ -94,7 +94,7 @@ void fragment() {
+ 		// texel by texel, the ones about to go pale first
+ 		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
+ 		float left = crumble + fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453) * 0.3 - stands.y;
+-		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.22) left += 2.5;
++		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.18) left += 2.5;
+ 		if (left < 0.0) discard;
+ 		ash = 1.0 - smoothstep(0.0, 0.25, left);
+ 	}
+diff --git a/godot/entities/mob_model.gd b/godot/entities/mob_model.gd
+index 21808cd..925be4e 100644
+--- a/godot/entities/mob_model.gd
++++ b/godot/entities/mob_model.gd
+@@ -25,6 +25,7 @@ const SlimeMoves := preload("res://entities/slime_moves.gd")
+ const BonesFall = preload("res://entities/bones_fall.gd")
+ const ZombieFall = preload("res://entities/zombie_fall.gd")
+ const KnightFall = preload("res://entities/knight_fall.gd")
++const KnightLegs = preload("res://entities/knight_legs.gd")
+ const Tumble = preload("res://entities/tumble.gd")
+ const TUMBLES := ["zombie", "skeleton", "knight"]
+ const SpiderMoves := preload("res://entities/spider_moves.gd")
+@@ -57,6 +58,7 @@ var _spider: SpiderMoves               # and for the spider
+ var _bones: BonesFall                  # a skeleton that's coming apart
+ var _zfall: ZombieFall                 # a zombie going down
+ var _kfall: KnightFall                 # the Barrow Knight's end
++var _klegs: KnightLegs                 # and its legs, when they have knees
+ var _tumble: Tumble                    # what falls the way it was struck
+ var _out := false                      # (how it falls is settled)
+ var _slime: SlimeMoves                 # and for the bog slime
+@@ -298,6 +300,8 @@ func _init(name: String, hw := 0.3) -> void:
+ 		_spider = SpiderMoves.new(parts)
+ 	if name == "slime" and source_model(name) == "slime_v2":
+ 		_slime = SlimeMoves.new(parts)
++	if name == "knight" and source_model(name) == "knight_v2":
++		_klegs = KnightLegs.new()
+ 	if _tex == null:
+ 		_tex = load(SKIN_PATH)
+ 		_shader = load(SHADER_PATH)
+@@ -705,6 +709,7 @@ func animate(m, dt: float) -> void:
+ 		_recoil = 1.0
+ 	_recoil = maxf(0.0, _recoil - dt * 4.0)
+ 	var rc := _recoil * _recoil
++	if _klegs != null: lift = 0.0    # its feet are kept on the ground (knight_legs.gd)
+ 	if _farm != null:
+ 		_farm.update(self, m, dt)
+ 		lift = 0.0                   # its hooves are kept on the ground there
+@@ -791,6 +796,8 @@ func animate(m, dt: float) -> void:
+ 	if _tumble != null: _tumble.apply(skel)
+ 	elif _kfall != null:
+ 		_kfall.apply(skel, dead)
++	if _klegs != null and dead <= 0.0:
++		_klegs.step(phase, walk, maxf(maxf(m.guard, float(m.raise) * 0.5), sin(attack * PI) * 0.9), m.slump, m.guard)
+ 	for i in (parts.size() if _farm == null and _heron == null and _imp == null and _slime == null and _spider == null and _bones == null and _zfall == null and _kfall == null and _tumble == null else 0):
+ 		_offs[i] = Vector3.ZERO
+ 		var p: Dictionary = parts[i]
+@@ -803,6 +810,9 @@ func animate(m, dt: float) -> void:
+ 		var q := Quaternion.IDENTITY
+ 		var off := Vector3.ZERO
+ 		match tag:
++			"A", "B", "KA", "KB" when _klegs != null:
++				q = _klegs.turn(tag)
++				off = _klegs.shift(tag)
+ 			"A":
+ 				q = Quaternion(Vector3.RIGHT, sw)
+ 				if kind == "thornback" and pivot.z > 0.0:
+@@ -1041,13 +1051,13 @@ func animate(m, dt: float) -> void:
+ 					off.y += 0.02 * rc
+ 				"armL", "armR":
+ 					q = Quaternion(Vector3.RIGHT, -0.3 * rc) * q
+-		if kind == "knight" and tag != "A" and tag != "B":
++		if kind == "knight" and not tag in ["A", "B", "KA", "KB"]:
+ 			# a crouch behind the shield, a slump when stunned: the parts don't hang off each other, so the head and
+ 			# arms move down and forward with the leaning chest
+ 			var g: float = m.get("guard")
+ 			var sl: float = m.get("slump")
+ 			var tilt := g * 0.18 + sl * 0.35
+-			off.y -= g * 0.12 + sl * 0.22
++			off.y -= _klegs.sinks if _klegs != null else g * 0.12 + sl * 0.22
+ 			if tag == "torso":
+ 				q = Quaternion(Vector3.RIGHT, tilt)
+ 			else:
+diff --git a/godot/entities/tumble.gd b/godot/entities/tumble.gd
+index c73217a..8244edc 100644
+--- a/godot/entities/tumble.gd
++++ b/godot/entities/tumble.gd
+@@ -12,17 +12,19 @@ const GRIP := 0.7                     # how well things stick to the ground
+ const MOST := 4                       # so many at a time; the rest fall as they always did (zombie_fall.gd, bones_fall.gd)
+ const LONGEST := 4.0                  # seconds, then it lies as it lies
+ 
+-const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4}
++const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4, "KA": 0.8, "KB": 0.8}
+ ## how far a part swings from its rest at the body: [the way it points on the body, the way it points on itself, radians]
+ const SWINGS := {
+ 	"head": [Vector3(0, 1, 0), Vector3(0, 1, 0), 0.75],
+ 	"A": [Vector3(-0.1, -1, 0.35), Vector3(0, -1, 0), 1.15], "B": [Vector3(0.1, -1, 0.35), Vector3(0, -1, 0), 1.15],
++	"KA": [Vector3(0, -1, -1), Vector3(0, -1, 0), 0.85], "KB": [Vector3(0, -1, -1), Vector3(0, -1, 0), 0.85],      # (against the thigh)
+ 	"armL": [Vector3(-0.5, -0.2, 0.8), Vector3(0, 0, 1), 1.75], "armR": [Vector3(0.5, -0.2, 0.8), Vector3(0, 0, 1), 1.75],
+ }
+ 
+ class Part:
+ 	var i := 0
+ 	var tag := ""
++	var on: Part = null               # what it hangs on: the body, or for a shin its thigh
+ 	var x := Vector3.ZERO             # its middle, how it's turned, and how fast both change
+ 	var q := Quaternion.IDENTITY
+ 	var v := Vector3.ZERO
+@@ -34,9 +36,9 @@ class Part:
+ 	var mid := Vector3.ZERO           # its middle seen from the pivot
+ 	var ends: Array[Vector3] = []     # its corners, from its middle
+ 	var wait := 0.0                   # stands as it stood until then
+-	var hold := Vector3.ZERO          # where it hangs: on the body, and on itself
++	var hold := Vector3.ZERO          # where it hangs: on that, and on itself
+ 	var pin := Vector3.ZERO
+-	var rel := Quaternion.IDENTITY    # how it was turned against the body when it died
++	var rel := Quaternion.IDENTITY    # how it was turned against that when it died
+ 	var swing: Array = []
+ 	var touched := false
+ 	var landed := false
+@@ -81,9 +83,10 @@ func _init(world: VoxelWorld, from: Array, skel: Skeleton3D, joined: bool) -> vo
+ 	if body != null:
+ 		for p in parts:
+ 			if p == body: continue
++			p.on = parts[p.i - 1] if p.tag == "KA" or p.tag == "KB" else body
+ 			p.pin = -p.mid
+-			p.hold = body.q.inverse() * (p.x + p.q * p.pin - body.x)
+-			p.rel = (body.q.inverse() * p.q).normalized()
++			p.hold = p.on.q.inverse() * (p.x + p.q * p.pin - p.on.x)
++			p.rel = (p.on.q.inverse() * p.q).normalized()
+ 			p.swing = SWINGS.get(p.tag, [])
+ 	falling += 1
+ 	_counted = true
+@@ -162,7 +165,7 @@ func _small() -> void:
+ 		if t >= p.wait: _ground(p)
+ 	if body != null:                     # (what the ground did to one part, the next one feels)
+ 		for p in parts:
+-			if p != body and (p.touched or body.touched): _join(p)
++			if p != body and (p.touched or p.on.touched): _join(p)
+ 	var moves := 0.0
+ 	for p in parts:
+ 		if t < p.wait:
+@@ -212,32 +215,32 @@ func _pull(a: Part, ra: Vector3, b: Part, rb: Vector3, c: Vector3) -> void:
+ 	b.x -= n * s * b.im
+ 	b.q = _spun(b.q, -ib * s)
+ 
+-## turns a part by `a` against the body, each by its share
++## turns a part by `a` against what it hangs on, each by its share
+ func _bend(p: Part, a: Vector3) -> void:
+ 	var l := a.length()
+ 	if l < 1e-6: return
+ 	var n := a / l
+ 	var ip := n.dot(_turn(p, n))
+-	var ib := n.dot(_turn(body, n))
++	var ib := n.dot(_turn(p.on, n))
+ 	p.q = _spun(p.q, a * ip / (ip + ib))
+-	body.q = _spun(body.q, -a * ib / (ip + ib))
++	p.on.q = _spun(p.on.q, -a * ib / (ip + ib))
+ 
+ func _join(p: Part) -> void:
+ 	# as stiff as it still is: back toward how it was held
+ 	var s := 1.0 - t / stiff
+ 	if s > 0.0:
+-		var d := (body.q * p.rel) * p.q.inverse()
++		var d := (p.on.q * p.rel) * p.q.inverse()
+ 		_bend(p, Vector3(d.x, d.y, d.z) * (2.0 if d.w >= 0.0 else -2.0) * 0.3 * minf(1.0, s * 2.0))
+ 	if not p.swing.is_empty():
+-		var rest: Vector3 = body.q * (p.swing[0] as Vector3).normalized()
++		var rest: Vector3 = p.on.q * (p.swing[0] as Vector3).normalized()
+ 		var now: Vector3 = p.q * (p.swing[1] as Vector3)
+ 		var over := rest.angle_to(now) - float(p.swing[2])
+ 		if over > 0.0:
+ 			var ax := now.cross(rest)
+ 			if ax.length_squared() > 1e-8: _bend(p, ax.normalized() * over * 0.5)
+ 	var rp := p.q * p.pin
+-	var rb := body.q * p.hold
+-	_pull(p, rp, body, rb, (body.x + rb) - (p.x + rp))
++	var rb := p.on.q * p.hold
++	_pull(p, rp, p.on, rb, (p.on.x + rb) - (p.x + rp))
+ 
+ ## out of whatever solid thing its corners are in, by the nearest open side, and it holds on there
+ func _ground(p: Part) -> void:
+diff --git a/godot/tests/test_knight_fall.gd b/godot/tests/test_knight_fall.gd
+index 43420af..7f41537 100644
+--- a/godot/tests/test_knight_fall.gd
++++ b/godot/tests/test_knight_fall.gd
+@@ -11,12 +11,21 @@ func test_it_kneels_on_its_blade() -> String:
+ 	for i in m.parts.size():
+ 		low[m.parts[i].tag] = INF
+ 		for k in 8: low[m.parts[i].tag] = minf(low[m.parts[i].tag], (m.skel.get_bone_pose(i) * (m.parts[i].box as AABB).get_endpoint(k)).y)
++	var near := INF
++	for tag in ["B", "KB"]:
++		var i := m.part_index(tag)
++		var box: AABB = m.parts[i].box
++		for k in 125:
++			var at := m.skel.get_bone_pose(i) * (box.position + box.size * Vector3(k % 5, k / 5 % 5, k / 25) * 0.25)
++			near = minf(near, Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT))
+ 	var arm := m.skel.get_bone_pose(m.part_index("armR"))
+ 	var tip := arm * Vector3(0, -0.76, 1.45)
+ 	var hand := arm * Vector3(0, -0.76, 0.0)
+ 	var hips := m.skel.get_bone_pose(m.part_index("torso")).origin.y
+ 	m.free()
++	if near < 0.18: return "a bit of its shin would outlast it with the blade: %.2f from it" % near
+ 	if hips > 0.6: return "it doesn't go down: hips at %.2f" % hips
++	if low.KA < -0.06 or low.KB < -0.06 or low.KB > 0.05: return "its shins are %.2f and %.2f high" % [low.KA, low.KB]
+ 	if low.A < -0.06 or low.torso < 0.2: return "its knee is %.2f, its plate %.2f high" % [low.A, low.torso]
+ 	if tip.y > 0.0 or tip.y < -0.5: return "the blade's tip is %.2f high" % tip.y
+ 	if hand.y - tip.y < 1.4: return "the blade leans"
+@@ -25,7 +34,7 @@ func test_it_kneels_on_its_blade() -> String:
+ 
+ ## as mob.gdshader reckons it
+ func _left(at: Vector3, t: float, grain: float) -> bool:
+-	var there := Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT) < 0.22 and at.y < 1.33
++	var there := Vector2(at.x, at.z).distance_to(KnightFall.BLADE_AT) < 0.18 and at.y < 1.33
+ 	return KnightFall.crumbled(t) >= 8.0 or KnightFall.crumbled(t) + grain * 0.3 >= at.y - (KnightFall.LONGER if there else 0.0)
+ 
+ func test_dust_from_the_top_and_the_blade_last() -> String:
+diff --git a/godot/tests/test_knight_legs.gd b/godot/tests/test_knight_legs.gd
+new file mode 100644
+index 0000000..9421dda
+--- /dev/null
++++ b/godot/tests/test_knight_legs.gd
+@@ -0,0 +1,66 @@
++extends RefCounted
++## The Barrow Knight's knees: whatever it does, one foot is on the ground and neither is in it, the shins stay on their thighs,
++## the knees bend one way only, and nothing jerks as it goes from one thing to the next.
++
++class Stand extends Node3D:
++	var type := "knight"
++	var dead := 0.0
++	var yaw := 0.0
++	var hspeed := 0.0
++	var speed := 2.2
++	var hurt := 0.0
++	var attack_anim := 0.0
++	var looking := false
++	var look_at := Vector3.ZERO
++	var head_y := 1.7
++	var on_ground := true
++	var vel_y := 0.0
++	var size := 1
++	var sky := 1.0
++	var sheared := false
++	var raise := 0.0
++	var guard := 0.0
++	var slump := 0.0
++	var draw := 0.0
++	var blk := 0.0
++	var burn := 0.0
++	var chasing := false
++
++func _low(m: MobModel, tag: String) -> float:
++	var i := m.part_index(tag)
++	var low := INF
++	for e: Vector3 in m.parts[i].ends: low = minf(low, (m.skel.get_bone_pose(i) * ((m.parts[i].box as AABB).get_center() + e)).y)
++	return low
++
++func test_its_feet_are_on_the_ground() -> String:
++	var m := MobModel.new("knight")
++	if m.part_index("KA") < 0: return "no knees"
++	var s := Stand.new()
++	var was := {}
++	var err := ""
++	var bent := 0.0
++	# [seconds, speed, shield, blade up, stunned]
++	for act: Array in [[1.0, 0.0, 0, 0, 0], [2.0, 2.2, 0, 0, 0], [1.0, 2.2, 1, 0, 0], [1.0, 0.0, 1, 0, 0], [1.0, 8.0, 1, 0, 0], [1.5, 0.0, 0, 0, 1], [1.0, 0.0, 0, 1, 0], [0.5, 0.0, 0, 0, 0]]:
++		s.hspeed = act[1]
++		for f in int(float(act[0]) * 60):
++			s.guard = move_toward(s.guard, act[2], 0.08)
++			s.raise = move_toward(s.raise, act[3], 0.05)
++			s.slump = move_toward(s.slump, act[4], 0.066)
++			m.animate(s, 1.0 / 60)
++			var foot := m.position.y + minf(_low(m, "KA"), _low(m, "KB"))
++			if foot < -0.02 or foot > 0.03: err = "%s: its lower foot is %.3f high" % [act, foot]
++			for k: Array in [["A", "KA"], ["B", "KB"]]:
++				var th := m.skel.get_bone_pose(m.part_index(k[0]))
++				var sh := m.skel.get_bone_pose(m.part_index(k[1]))
++				if (th * Vector3(0, -0.47, 0)).distance_to(sh.origin) > 0.002: err = "%s: the shin comes off" % [act]
++				var bend := (th.basis.inverse() * sh.basis).get_euler().x
++				if bend < -0.01: err = "%s: the knee bends the wrong way, %.2f" % [act, bend]
++				bent = maxf(bent, bend)
++				if was.has(k[1]) and (m.walk < 0.5 or s.hspeed < 3.0 and s.hspeed > 0.0) and (was[k[1]] as Vector3).distance_to(sh.origin) > 0.09: err = "%s: the knee jumps %.2f in a frame" % [act, (was[k[1]] as Vector3).distance_to(sh.origin)]
++				was[k[1]] = sh.origin
++			if err != "": break
++		if err != "": break
++	m.free()
++	s.free()
++	if err != "": return err
++	return "" if bent > 0.7 else "its knees hardly bend: %.2f" % bent
+diff --git a/godot/tests/test_tumble.gd b/godot/tests/test_tumble.gd
+index 86e1bbc..d6b74f2 100644
+--- a/godot/tests/test_tumble.gd
++++ b/godot/tests/test_tumble.gd
+@@ -177,13 +177,15 @@ func test_three_ends_for_the_knight() -> String:
+ 			if m._tumble != null:
+ 				for p in m._tumble.parts:
+ 					if not p.x.is_finite(): err = "%s is nowhere" % p.tag
++					if p.on != null and (p.x + p.q * p.pin).distance_to(p.on.x + p.on.q * p.hold) > 0.05: err = "%s comes off by %.2f" % [p.tag, (p.x + p.q * p.pin).distance_to(p.on.x + p.on.q * p.hold)]
+ 			if f == 130 and m._kfall.how != KnightFall.KNEELS and _mid(m, "head").y > 0.6: err = "way %d: its helmet is %.2f up after two seconds" % [m._kfall.how, _mid(m, "head").y]
+-			if f == 150 and m._kfall.how == KnightFall.EMPTY and maxf(_mid(m, "A").y, _mid(m, "B").y) > 0.4: err = "its legs still stand"
++			if f == 150 and m._kfall.how == KnightFall.EMPTY and ["A", "B", "KA", "KB"].any(func(tag: String) -> bool: return _mid(m, tag).y > 0.4): err = "its legs still stand"
+ 		var how: int = m._kfall.how
+ 		seen[how] = true
+ 		var ahead := Vector3(sin(r[0].yaw), 0, cos(r[0].yaw))
+ 		if err == "" and (m.mat.get_shader_parameter(&"outlasts") == KnightFall.BLADE_AT) != (how == KnightFall.KNEELS): err = "way %d: the blade doesn't stand alone at the end, or does where it shouldn't" % how
+-		if err == "" and how == KnightFall.FELLED and (_mid(m, "head") - _mid(m, "A")).dot(ahead) > -0.9: err = "felled, it doesn't lie on its back: %.2f" % (_mid(m, "head") - _mid(m, "A")).dot(ahead)
++		var lies := (_mid(m, "head") - _mid(m, "A")) * Vector3(1, 0, 1)
++		if err == "" and how == KnightFall.FELLED and (lies.length() < 1.2 or lies.normalized().dot(ahead) > -0.5): err = "felled, it doesn't lie stretched out on its back: %.2f long, %.2f back" % [lies.length(), -lies.dot(ahead)]
+ 		if err == "" and KnightFall.crumbled(r[0].dead - m._kfall.late) > KnightFall.EDGE: err = "it's still there at the end"
+ 		r[0].free()
+ 		if how == last: return "the same end twice running"
+diff --git a/legacy-web/game/js/12_models.js b/legacy-web/game/js/12_models.js
+index 36c467d..e5a8bf4 100644
+--- a/legacy-web/game/js/12_models.js
++++ b/legacy-web/game/js/12_models.js
+@@ -2163,6 +2163,22 @@ VILLAGER_LOOK.mapmaker = { robe: '#34456a', trim: '#232e48', apron: null, hat: '
+   ];
+ }
+ 
++// ── the Barrow Knight with knees (Dec 25, John, for Mike's kneeling end): the same knight, each leg split at the knee
++// into a thigh (A, B: hip to knee) and a shin (KA, KB: knee to foot, pivot at the knee). Moved by
++// godot/entities/knight_legs.gd; the web version keeps the first one. Same paint.
++FARM_MODELS.knight_v2 = (() => {
++  const base = MODELS.knight.filter((p) => p.tag !== 'A' && p.tag !== 'B');
++  const leg = (x, thigh, shin) => [
++    { pivot: [x, 0.95, 0], tag: thigh, boxes: [[-0.1, -0.47, -0.11, 0.1, 0, 0.11, 'knGreave']] },
++    { pivot: [x, 0.48, 0], tag: shin, boxes: [[-0.1, -0.48, -0.11, 0.1, 0, 0.11, 'knGreave'],
++      [-0.115, -0.04, -0.125, 0.115, 0.05, 0.125, 'knPlate']] },             // a knee plate over the joint
++  ];
++  // FARM models take painter functions, the old table takes names: turn each name into its painter
++  const fn = (name) => (f, at, px, py, W, H, n) => P[name](f, n[0], n[1], n[2], px, py, W, H);
++  return [...leg(-0.14, 'A', 'KA'), ...leg(0.14, 'B', 'KB'), ...base].map((p) => ({ ...p,
++    boxes: p.boxes.map((b) => typeof b[6] === 'string' ? [...b.slice(0, 6), fn(b[6])] : b) }));
++})();
++
+ // ── skin atlas: one patch per face, painted texel by texel ──
+ let SKINS = null;
+ let SKIN_USED = 0;   // rows of the skin painted so far (the exporter refuses a skin that overflows)
