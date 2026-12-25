@@ -870,7 +870,7 @@ func _do_act(dt: float, c: Ctx, dist: float) -> bool:
 			var k := clampf(_act_t / LEAVE_TIME, 0.0, 1.0)
 			yaw = wrapf(yaw + dt * lerpf(2.0, 13.0, k), -PI, PI)
 			target_yaw = yaw
-			pose_sink = smoothstep(0.3, 1.0, k)
+			pose_sink = smoothstep(0.5, 1.0, k)      # (it's in sight until it spins its fastest)
 			if _act_t > _act_n * 0.17:
 				_act_n += 1
 				if _act_n % 2 == 1: manager.sfx("dig", body.pos, 0.55, {"mat": "grass", "pitch": 1.25})
@@ -1077,6 +1077,8 @@ func _update_tag(c: Ctx, dist: float) -> void:
 	var text := ""
 	if not owned and dist < LURE_RANGE and Items.food_of(_held_id(c)) > 0:
 		text = ("Trust %d%% · startled" if _startled_t > 0.0 else "Trust %d%%") % trust
+	elif pose_sink > 0.5:
+		pass                                       # (no name over empty ground)
 	elif owned and not following and dist < 64.0:
 		text = "%s · staying" % pet_name
 	elif owned and dist < 8.0 and c.player != null and c.player.sneaking:

@@ -284,9 +284,10 @@ func update(mm, m, dt: float) -> void:
 				a = lerpf(a, -0.85, low_k) * (1.0 - _sit) + sin(t * 21.0 + (0.0 if left else PI)) * 0.75 * _dig - 0.25 * _dig
 				b = lerpf(b, 1.25, low_k) * (1.0 - _sit) + 0.3 * _dig
 				if left:                               # the sore paw hangs, and touches down for a moment as the other swings
-					var sore := _limp * (1.0 - 0.45 * lifted) * (1.0 - _dig)
-					a = lerpf(a, -0.5 + a * 0.3, sore)
-					b = lerpf(b, 1.15, sore)
+					var other := maxf(0.0, cos(lp)) * bend
+					var sore := _limp * (1.0 - 0.6 * other) * (1.0 - _dig)
+					a = lerpf(a, -0.95 + a * 0.25, sore)
+					b = lerpf(b, 1.75, sore)
 				else:                                  # scuffing: a slow draw back through the dirt and a quick step forward
 					var drag := fposmod(t * 1.15, 1.0)
 					a += _shame * (lerpf(-0.55, 0.5, drag / 0.72) if drag < 0.72 else lerpf(0.5, -0.55, (drag - 0.72) / 0.28))
