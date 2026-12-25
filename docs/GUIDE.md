@@ -67,6 +67,11 @@ Villages have houses, farms and paths, and villagers who trade. Right-click a vi
 **Amber** is the currency: sell them crops and goods for amber, then spend it. Ruins, towers, temples and
 dungeons elsewhere hide chests with loot.
 
+**Living blueprints** (1.2.0). With a Surveyor's Quill (blue dye and leather with a storm plume, or with a stick and string) in
+your hand, right-click one corner of something you built, then the opposite corner: it's drawn up and kept. Crouch and
+right-click for your book. Set one out, turn it with R and right-click to peg it down. In a grown village the builder builds it from
+a chest within three blocks of it; anywhere else you do, and the ghost shows you what goes where while you hold the quill.
+
 ## Barrows
 Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
 stones with a tall pale pillar (a lantern burns on top at night) and a broken one beside it; a spiral stair in the

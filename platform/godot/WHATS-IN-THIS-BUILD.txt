@@ -18,6 +18,10 @@ New since early look 4: the land lives
 - Villages grow. Build a home in one (a closed room with a door, a light and a bed), trade there once, and somebody
   moves in at dawn (N helps). What a hamlet needs to become a village is in the journal under Good Neighbours. The
   Thornback only answers the horn once one of your villages has grown up.
+- Living blueprints. Make a Surveyor's Quill (blue dye, leather, and a storm plume or a stick with string), draw up
+  something you built from corner to corner, and set it out in a village that has grown up, with a chest of what it takes
+  beside it. The builder clears the ground and builds it, up a scaffold that grows with the house. A home stands free for
+  somebody. Anywhere else the ghost shows your own hands what goes where; in Creative it goes up by itself.
 - Paths wear in where you walk the same way more than ten times, and grass over when left alone. Villagers wear paths
   from door to door. A crowded pen is trodden bare, a roomy one stays green.
 - Ivy climbs what you built: after about 20 days on cobblestone and brick, 40 on wood. Any shovel takes it off.

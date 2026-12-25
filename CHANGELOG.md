@@ -95,6 +95,13 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     a hamlet becomes a village: everybody there has one more thing to trade, no monster comes up in its streets, and the
     Bramble Horn is answered. (Worlds whose Knight had already fallen don't have to wait for that.) A new journal
     chapter, Good Neighbours, shows what each village needs.
+  - **Living blueprints**: design a house once, by building it. The new Surveyor's Quill draws it up from one corner to the
+    other, up to 16 blocks each way, and keeps it in your book with a name and a picture, for every world you play. Set it out anywhere:
+    a ghost of it follows where you look, you turn it and peg it down. In a grown village, put a chest with what it takes
+    beside it and the builder comes in the morning, clears the ground, fills in under it where the land falls away, and
+    lays it block by block up a scaffold that grows with it. If something runs out, a bubble over their head shows what.
+    Lend a hand and it counts. A finished home stands free for somebody to move in. Out in the wild the ghost shows your
+    own hands what goes where, and in Creative it goes up by itself. Two new quests in Good Neighbours.
   - **A new skeleton** (by John): old, yellowed bone stained with earth, a ribcage you can see through, a cold light deep in
     its eyes, uneven teeth and the last rags of a burial cloth. You can read its shot now (by Mike): the bow hangs at its
     side, comes up once it has seen you, and is levelled and drawn before the arrow flies, while its eyes flare.

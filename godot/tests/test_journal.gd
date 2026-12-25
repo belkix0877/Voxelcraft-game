@@ -5,7 +5,7 @@ extends RefCounted
 const JournalScript := preload("res://world/journal.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const UITheme := preload("res://ui/theme.gd")
-const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow", "town"]
+const KINDS := ["collect", "craft", "kill", "visit", "place", "boss", "trick", "trade", "waypoint", "barrow", "town", "plan"]
 const DIR := "user://test_journal_world"
 
 var tree: SceneTree
@@ -37,7 +37,7 @@ func test_quests_json_is_sound() -> String:
 	var cs := JournalScript.chapters()
 	if cs.size() < 5: return "only %d chapters" % cs.size()
 	var all := JournalScript.all_quests()
-	if all.size() < 30 or all.size() > 55: return "%d quests" % all.size()
+	if all.size() < 30 or all.size() > 60: return "%d quests" % all.size()
 	var ids := {}
 	for q in all:
 		if ids.has(q.id): return "duplicate id " + String(q.id)

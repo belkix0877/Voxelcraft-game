@@ -15,6 +15,7 @@ var sharpen: SharpenLayer       # 8a: the OpenGL sharpen pass (world/sharpen_lay
 var world: VoxelWorld
 var player: Player
 var interaction: Interaction
+var surveyor: Surveyor = null         # the Surveyor's Quill
 var inventory: Inventory
 var survival: Survival
 var drops: DropManager
@@ -38,6 +39,7 @@ var traps: Traps = null              # pressure plates, dart walls and crumbling
 var journal: Node = null            # the Field Journal's quest progress (world/journal.gd, J)
 var nav: Navigation = null          # waypoints, the death point and the explored map (compass, minimap, map screen)
 var trails: Trails = null             # paths worn into the grass
+var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
 var care: Care = null                 # how you have treated the land
 var scars: Scars = null               # burnt ground and what grows back on it
@@ -181,6 +183,13 @@ func _start_world(info: Dictionary) -> void:
 	towns = Towns.new(world, info.get("towns"))
 	towns.player = player; towns.care = care; towns.survival = survival; care.towns = towns
 	towns.old = towns.old or (not info.has("towns") and Towns._knight_down())
+	works = Works.new(world, info.get("works"))
+	works.player = player; works.towns = towns; works.care = care; works.overgrowth = overgrowth; works.chests = block_entities
+	works.creative = player.creative; works.today = float(info.get("day", 1)) + float(info.get("time", 0.3))
+	surveyor = Surveyor.new()
+	add_child(surveyor)
+	surveyor.setup(player, world, works)
+	interaction.surveyor = surveyor
 	view.weapons = weapons
 	if ResourceLoader.exists(MOB_SCRIPT):
 		mobs = load(MOB_SCRIPT).new()
@@ -191,6 +200,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
 		care.mobs = mobs; mobs.care = care
 		towns.mobs = mobs; mobs.towns = towns
+		works.mobs = mobs; mobs.works = works
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
@@ -352,15 +362,16 @@ func _close_world() -> void:
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
 	if valley != null: ui.hide_valley()
-	for n in [valley, graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [valley, surveyor, graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
 	if care != null: care.stop()
 	if towns != null: towns.stop()
+	if works != null: works.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
@@ -420,6 +431,8 @@ func _save_world_info() -> void:
 		info.care = care.to_dict()
 	if towns != null:
 		info.towns = towns.to_dict()
+	if works != null:
+		info.works = works.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
 	if overgrowth != null:
@@ -594,6 +607,9 @@ func _process(dt: float) -> void:
 		if towns != null: towns.here = weather.overworld
 		if towns != null and weather.overworld and Game.simulating():
 			towns.update(dt, float(day) + time_of_day)
+		if works != null: works.here = weather.overworld
+		if works != null and weather.overworld and Game.simulating():
+			works.update(dt, float(day) + time_of_day)
 		if overgrowth != null: overgrowth.here = weather.overworld
 		if overgrowth != null and weather.overworld and Game.simulating():
 			overgrowth.update(dt, float(day) + time_of_day)

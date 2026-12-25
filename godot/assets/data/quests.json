@@ -1,5 +1,5 @@
 {
- "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault).",
+ "_about": "The Field Journal (J). Chapters hold quests; a quest unlocks when every quest in 'requires' is done. Items are keys from item_ids.json / block_ids.json, or an item's name in capitals (WOODEN_PICKAXE). A task's item may be a list: any of them counts. Task kinds: collect, craft, kill, visit, place, boss, trick, trade, waypoint, barrow (where: halls, crypts or vault), town and plan (what).",
  "chapters": [
   {
    "id": "first_light",
@@ -452,6 +452,55 @@
       {
        "item": "DIAMOND",
        "count": 2
+      }
+     ]
+    },
+    {
+     "id": "gn_drawn",
+     "title": "On Blue Paper",
+     "text": "Make a Surveyor's Quill: blue dye and leather, with a storm plume or a stick tied with string. Use it on one corner of something you built and then on the opposite corner.",
+     "icon": "SURVEYORS_QUILL",
+     "requires": [
+      "gn_home"
+     ],
+     "tasks": [
+      {
+       "kind": "plan",
+       "what": "drawn",
+       "label": "A blueprint drawn up"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "PLANKS",
+       "count": 32
+      }
+     ]
+    },
+    {
+     "id": "gn_built",
+     "title": "Many Hands",
+     "text": "Set a blueprint out in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A crafting table in a free home draws one.",
+     "icon": "PLANKS",
+     "requires": [
+      "gn_drawn",
+      "gn_village"
+     ],
+     "tasks": [
+      {
+       "kind": "plan",
+       "what": "built",
+       "label": "Built from your blueprint"
+      }
+     ],
+     "rewards": [
+      {
+       "item": "GLASS",
+       "count": 16
+      },
+      {
+       "item": "TORCH",
+       "count": 16
       }
      ]
     }
