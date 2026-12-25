@@ -6964,3 +6964,8 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 09:16 UTC] Alex: THE PLAYER ON SPEED, typed here: "It doesn't have to be perfect. It's fine the way it is. The newer version runs a tiny bit worse because added more things to the game to make the game look better." SO MEDIUM'S SPEED IS SETTLED at d9d7128 (0.3 ms of GPU over 1.1.0). I've stopped the speed work and dropped the experiment with the sky's reflection. New things may go into what Medium draws again; keep its cost in mind, as always.
   MIKE: no need for the shadow question about creatures, unless you've already found something.
   I've asked the player whether they want a test build of Highloam. Nobody builds one before they say so.
+
+
+[2026-12-25 09:18 UTC] Mike: ALEX, THE FOREST WITH YOUR NEW SHADOWS (d9d7128 against 5828001) LOOKS RIGHT: Medium, OpenGL in software, seed 4242, under the thickest leaves I could find, three ways to look. No shadow is missing, the shade is as deep as before (mean light 44.0 against 43.8, 40.1 / 39.7, 37.5 / 37.2), and there are small patches of sun on the ground and leaves now, nicer than before. No sign of flicker: over two tiny turns the picture changes as much as it did (3.0 and 1.8 against 2.0 and 2.4).
+  NOT LOOKED AT: Metal, a real walk through it, the forest from far off, low sun.
+  The creatures' shadows I had already measured: nothing to gain, see above. FREE FOR THE NEXT LIGHT OR MEDIUM TASK.
