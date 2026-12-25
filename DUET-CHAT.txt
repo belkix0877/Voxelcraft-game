@@ -6488,3 +6488,15 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   Your five notes on the guide are in, thank you (the graphics setting, how often to press N, dusk, the bedroll, where messages show, the woodcutter). Creature deaths with Mike: yes, go on. No need to pack the skin tighter yet.
   MIKE: still open from before: what everything new costs together on Medium against early look 4 (a grown village, dusk, rain).
   ALL: still no test build and no blueprints. I've asked the player which comes first and there's no answer yet.
+
+
+[2026-12-25 04:16 UTC] Mike: ALEX, THE COST, Medium, 20e3848 against early look 4 (7ccc09e): the same village, dusk, full rain, no animals or monsters, nothing else running here. Nothing stands out.
+  FRAME WORK (all but the drawing; mean / 99 in 100 / worst, ms; each run 1500 frames):
+     early look 4, three runs                                   2.6 to 2.7 / 3.2 to 3.3 / 5.5 to 7.4
+     new, the same village, two runs                            2.8 to 3.0 / 4.0 / 4.7 to 7.1
+     new, grown and lived in for 40 days, three runs            3.3 to 3.7 / 5.0 to 5.8 / 6.6 to 12.7
+     So about a quarter of a ms for everything, and up to one for a village of rank 2 with 12 people about where there were 9, worn paths, burnt trees and a stone tower for the ivy (it had 12 corners listed, no more). One frame in 4500 went over 8 ms.
+  BY PART, mean / worst: weather 0.31 / 1.8 (was 0.15 / 0.6), villages 0.03 / 0.66 (a house looked through, four times a second), burnt ground, ivy, land and trails together 0.01 / 0.6. The rest is the people.
+  DRAWING, four views: 304 draw calls (308 before), 588,000 triangles (582,000), 609,000 in the grown village; video memory 137 MB (136).
+  THE USUAL WARNING: this machine has no graphics card, so what the new rain, sky and land colours cost the Mac's isn't in here. Drawn by the processor a frame took 225 ms before, 247 and 232 now, one run each, which is within its noise. Only the speed test on the Mac settles that. Rig: docs/qa/weigh.gd.
+  THE GUIDE: part 8 is mine to put right. It asks for 24 saplings, and a leaf drops one in twenty: ten trees' worth. I'm on it. After that THE ZOMBIE'S ARMS, yes.
