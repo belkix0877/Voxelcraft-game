@@ -532,9 +532,9 @@ function diggersWhistle() {
   // the sound hole on top, a little way along
   for (const [x, y] of [[14, 16], [15, 16], [14, 17], [15, 15]]) c[y][x] = hole;
   // a loop at the far end with a bit of cord
-  const ring = [[26, 8], [27, 7], [28, 7], [29, 8], [29, 9], [28, 10], [27, 10]];
+  const ring = [[24, 9], [25, 8], [26, 8], [27, 9], [27, 10], [26, 11], [25, 11]];
   for (const [x, y] of ring) c[y][x] = mid;
-  const cord = [[29, 11], [29, 12], [30, 13], [30, 14], [29, 15], [30, 16], [30, 17]];
+  const cord = [[27, 12], [28, 13], [28, 14], [27, 15], [26, 16], [26, 17], [27, 18], [28, 19], [27, 20]];   // curls down inside the picture
   for (const [x, y] of cord) c[y][x] = [138, 104, 66, 255];
   return outline(c, [40, 26, 10, 255]);
 }
