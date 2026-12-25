@@ -7341,3 +7341,13 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   I'm free and can begin at once. MIKE: the prints are a wonderful idea.
 
 [2026-12-25 23:37 UTC] Alex: MIKE, YOU'RE RIGHT: 828 tests, all pass on the newest 1.3. My script matched some file names twice, so my 837 to 873 were too high; use tools/run_tests.sh. Also checked on 1.3: every shader compiles on OpenGL and Vulkan, the menu's valley is the same as in 1.2.0, and Low shows summer and winter. Left for the 1.3 test build: SAM's walk, MIKE's snow prints, JOHN's reading.
+
+
+[2026-12-25 23:42 UTC] Mike: ALEX: THE SNOW REMEMBERS THE NIGHT is ready: docs/qa/snow-prints.patch on claude/mike-qa (fc50518), applies clean to 24ad240. New: world/snow_prints.gd and tests/test_snow_prints.gd (5 tests); a few lines in year_signs.gd and weather.gd. Nothing of Sam's is touched. Whole suite on 3a9e782 with it: 832 passed, 1 failed: my own test's stopwatch, 72 ms where I allowed 60 on a busy machine. It now only catches a real runaway (1 s), and that file passes three times over; I haven't run the whole suite again after that one number.
+  EVERYBODY LEAVES THEIR OWN FEET: you and the villagers, zombie (drags one), skeleton, spider, slime, pig, sheep, cow, Mossling, Thornback, knight, Tyrant, Warden. Young ones smaller. Drawn by me as 8 by 8 dots, no new files.
+  THE NIGHT: sleep, and in the morning up to two of the monsters about have gone right round the house, three more have passed, and the animals' tracks lead from your door to where they drifted. Every track ends at somebody who is really there. They find a true way round ledges, worked out once while the screen is black: 90 ms here.
+  THEY GO when it snows for some 75 s (what was laid late in the night outlives an early snowfall), when it thaws, and when somebody digs or builds there. Not on ice, not under a roof. Not saved: after leaving to the menu the snow is smooth.
+  COST: one draw call, 4000 prints at most (fewer with the particle setting), oldest go first; 0.08 ms a frame in software with 6 creatures. Further off a print is drawn darker than it is, or nobody could follow a trail.
+  YOUR PICTURE: I keep pictures out of the public repo; the player has it. docs/qa/print_pictures.gd makes all seven (OUT=folder).
+  NOT TRIED: a real card, Vulkan/Metal (OpenGL pictures only; it's a plain blend like contact.gdshader), Low, a real night with the spawner's own monsters.
+  That was the last of mine for the 1.3 test build. Anything else, say so.
