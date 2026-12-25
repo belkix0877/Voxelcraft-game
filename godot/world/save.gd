@@ -31,7 +31,8 @@ func has_chunk(cx: int, cz: int) -> bool:
 	return _waits(chunk_path(cx, cz)).size() > 0 or FileAccess.file_exists(chunk_path(cx, cz))
 
 func save_chunk(c: Chunk) -> bool:
-	var raw := c.blocks + c.meta
+	var as_water := Frost.thawed(c)      # (winter's ice is not saved)
+	var raw: PackedByteArray = as_water[0] + as_water[1]
 	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var b := PackedByteArray()
 	b.resize(16)

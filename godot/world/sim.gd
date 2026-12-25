@@ -52,6 +52,10 @@ func _on_block_changed(d: Dictionary) -> void:
 	for dv in DIR6:
 		poke(p + dv)
 	var old := int(d.old)
+	# ice you break leaves the water it was
+	if old == Blocks.ICE and int(d.id) == Blocks.AIR and world.get_block(p.x, p.y - 1, p.z) == Blocks.WATER:
+		world.set_block(p.x, p.y, p.z, Blocks.WATER)
+		return
 	if old != int(d.id) and _is_log(old):
 		check_leaves_near(p)
 

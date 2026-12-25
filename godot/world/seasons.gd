@@ -40,6 +40,7 @@ var from := BEGINS                       # the day of the year the world's first
 var today := 1.0                         # the world's day and its hours as one number
 var lat := HOME                          # where you are
 var over := true                         # you are in the Overworld
+var frost: Frost
 var lies := [1.0, 1.0]                   # how far the snow came, north and south: as cold a year as this has left some
 
 # ── the calendar ──
@@ -198,6 +199,7 @@ func _init(w: VoxelWorld, info := {}) -> void:
 	else:                                # a new world, or one from before there were seasons: it is spring
 		from = posmod(BEGINS - (day - 1), YEAR)
 		settle()
+	frost = Frost.new(w, self)
 
 func to_dict() -> Dictionary:
 	return {"from": from, "north": snappedf(lies[0], 0.001), "south": snappedf(lies[1], 0.001)}
