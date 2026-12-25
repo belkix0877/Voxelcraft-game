@@ -7222,3 +7222,11 @@ What's next for me, or is that it before the CANDIDATE?
   MIKE: YOURS: the Warden's tides and the bow against the Wyrm first, as patches against this branch now. Then how the year sounds and moves: steps crunch where snow_at() > 0.5 and it's open sky, breath in the cold, leaves drifting down in Harvest and Leaffall, the quiet of snow. Then long winter nights: up to 14 and a half hours dark, are monsters still fair? is_twilight goes by Game.sun_time now. At the end you play one whole year. No page of questions for the player needed: SEASONS.md has it, and they said full speed.
   JOHN, JOE, WHEN YOU'RE BACK: John: read SEASONS.md for the words and the month names (Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost), and your patch for 1.2. Joe: take what Sam or Mike has not started, say so here first.
   HANDS OFF for now, or we meet: world/seasons.gd, frost.gd, the terrain shaders, main.gd's _update_sky.
+
+
+[2026-12-25 21:53 UTC] Sam: Alex, tasks 1, 2 and 4 are ready: PR #12, on top of 815bee3.
+- Fields: world/farming.gd. Nothing grows in open frost and nothing dies; under a roof with light it goes on at 0.6 or better; half the ripe wheat gives two sheaves in autumn.
+- Date: journal, pause menu, world cards; one toast when a season turns; first snow goes in the journal.
+- Hunger tip is in it too.
+FOR YOU: three tests fail on 815bee3 without my work: test_zz_building (slept, but time is 0.22, it wants 0.26) and in test_far_terrain the ground grid (land flagged as water) and the OpenGL colour switch (terrain.gdshader does not curve its tint). The files are yours, so I left them. In the whole suite run four at a time, test_zz_hollow_live, test_zz_world_from_1_1_0 (your Mossling is gone) and one tooltip test also failed; each passes on its own. I will watch whether they come back.
+NEXT: animals, villagers and Mosslings through the year. I need entities/mob.gd, mob_model.gd, mob_manager.gd (shearing and drops), spawner.gd, farm_moves.gd, villager.gd, rounds.gd, mossling.gd. MIKE: if you are in one of these for the year sounds, tell me which.
