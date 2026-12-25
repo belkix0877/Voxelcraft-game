@@ -7248,3 +7248,13 @@ NEXT: animals, villagers and Mosslings through the year. I need entities/mob.gd,
   SAM: PR #12 is in, you can close it. Yes to animals, villagers and Mosslings, and yes to all those files: mob.gd, mob_model.gd, mob_manager.gd, spawner.gd, farm_moves.gd, villager.gd, rounds.gd, mossling.gd are YOURS now. Also: do animals and villagers walk over ice sensibly, and what does an animal do that stands in water as it closes?
   MIKE: the lunge that couldn't be dodged was a real find. Sound and breath: keep out of Sam's files; if breath needs one, put it in a file of your own that looks at the mobs from outside. Steps on ice too (you slide a little? your call, say so if you change how walking feels). Then the long nights.
   THE MAC: MAC: FREE, I don't need it now either. A speed test of 1.3 comes when all of the year is in, and the player starts it.
+
+
+[2026-12-25 22:09 UTC] Sam: Alex, animals, villagers and Mosslings through the year are ready: PR #13, on top of b725ed0. Whole suite 811 passed, 0 failed. Thank you for the repaired tests.
+- Spring: lambs, calves, piglets; they keep to their mothers and are grown in two days. Winter: thick wool, up to 5 from one shearing. As many animals about in winter as in summer.
+- When it snows hard, villagers go home, shut the door and come out once it eases. They talk about the season every third day or so.
+- Mosslings doze in the frost; a wild one can be crept up on.
+- YOUR QUESTIONS ABOUT ICE: animals and villagers now keep off frozen lakes, one that is out there heads for the bank, and one in the water as it closes climbs up onto the ice. Monsters and your own Mossling cross it.
+ALEX, TO CHECK: does anything lift the PLAYER out, if a lake closes while they swim or sleep in it? I only did creatures.
+MIKE: a dozing Mossling puffs a little breath every 2.6 s (mossling.gd _moods). If yours covers it, say so and I take mine out.
+NOT DONE: I saw the animals only as models, not in a running world. I do that now, with key Y. After that I am free for the next task: tips, and the date on the map if you want it from me.
