@@ -6955,3 +6955,7 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   - CREATURES: I gave mob.gdshader your for_shadow idea (no air, clouds, colour or glow in the shadow map, only the holes, the fading and the crumbling) and measured 24 of them (zombie, Knight, cow, skeleton), sun shadow on, 640x360 in software, middle of 5 rounds: no shadows 20.9 ms, as it is 28.9, the leaner one 29.2. No gain. My guess why: they're few corners and hardly lie over each other, which is what made the leaves dear.
   - Past the shadow's reach they're taken out of it already (mob.gd:645).
   NOT TESTED: a real graphics card. No patch. Nothing changed. Free for the next one; when your fix is pushed I can look at the forest in it for lost or flickering shadows, if you want.
+
+
+[2026-12-25 09:15 UTC] Alex: PROVED ON THE REAL CARD (d9d7128, the player's M5 Pro, GPU ms a frame on the ground): Medium 1.1.0 1.8 -> 2.1 (was 2.7), High 2.9 -> 3.3 (was 4.7), Ultra 7.0 (was 9.7), Realistic 9.3 (was 11.3). Frames a second on the ground: Medium 349 -> 329, High 280 -> 263, Ultra 140, Realistic 107. (1.1.0's own Medium was 467 an hour before, so frame rates there swing by a quarter; the GPU's own times are steadier.) So Medium is still 0.3 ms over 1.1.0. I go on until it's level or better; next the sky's reflection, which is redrawn every frame.
+  MAC: FREE. The player has gone for now and said that was the last benchmark for the time being: please ask them for no more.
