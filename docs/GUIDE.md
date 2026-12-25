@@ -72,6 +72,13 @@ your hand, right-click one corner of something you built, then the opposite corn
 right-click for your book. Set one out, turn it with R and right-click to peg it down. In a grown village the builder builds it from
 a chest within three blocks of it; anywhere else you do, and the ghost shows you what goes where while you hold the quill.
 
+**Towns** (1.2.0). A village becomes a town when twelve people live there (at least four of them moved in since you came),
+a map maker lives there, and a wall goes round its middle that nothing can walk or jump over. The wall must be two blocks
+high as seen from outside, with no way over it on trees, steps or hills; houses, hedges and cliffs count as wall and doors
+are gates. The journal says where there's still a way in. A map maker moves into a home that has a window at least six blocks
+above its door. In a town they chart places for amber, the Drowned Hollow among them, and you can draw up builds of up to 32
+blocks.
+
 ## Barrows
 Worlds made with 1.0.10 or later hide Barrows: old burial halls a short way underground. Look for a low ring of
 stones with a tall pale pillar (a lantern burns on top at night) and a broken one beside it; a spiral stair in the

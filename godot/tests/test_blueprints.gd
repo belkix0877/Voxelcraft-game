@@ -71,6 +71,25 @@ func test_a_tree_and_the_hill_stay_out() -> String:
 	var p := Blueprint.capture(world, O + Vector3i(0, 0, 0), O + Vector3i(7, 0, 5))
 	return "" if p != null and p.size == Vector3i(5, 6, 6) else "with a tree beside it, it is %s" % [p.size if p else null]
 
+## a post of yours beside a tree's leaves is a post; a tree is a tree, its branches and roots too
+func test_a_post_at_the_edge_of_a_wood() -> String:
+	_lawn()
+	var o: Vector3i = O
+	for y in 3: world.set_block(o.x, o.y + y, o.z, Blocks.LOG)
+	world.set_block(o.x, o.y + 3, o.z, Blocks.PLANKS)
+	world.set_block(o.x + 1, o.y + 2, o.z, Blocks.LEAVES)
+	if Blueprint.in_tree(world, o, Blocks.LOG): return "a post under a roof, with a leaf beside it, is a tree"
+	var t := o + Vector3i(6, 0, 6)
+	for y in 5: world.set_block(t.x, t.y + y, t.z, Blocks.BIRCH_LOG)
+	world.set_block(t.x, t.y + 5, t.z, Blocks.BIRCH_LEAVES)
+	world.set_block(t.x + 1, t.y + 3, t.z, Blocks.BIRCH_LOG, 1)
+	world.set_block(t.x + 2, t.y + 4, t.z + 1, Blocks.BIRCH_LOG, 1)
+	for q: Vector3i in [t, t + Vector3i(0, 4, 0), t + Vector3i(1, 3, 0), t + Vector3i(2, 4, 1)]:
+		if not Blueprint.in_tree(world, q, Blocks.BIRCH_LOG): return "%s of a birch isn't one" % (q - t)
+	world.set_block(o.x + 2, o.y, o.z, Blocks.LOG, 1)
+	if Blueprint.in_tree(world, o + Vector3i(2, 0, 0), Blocks.LOG): return "a log on the ground is a tree"
+	return ""
+
 func test_turned_all_round() -> String:
 	_lawn()
 	_hut(O)

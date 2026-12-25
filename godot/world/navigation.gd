@@ -92,6 +92,7 @@ func rumour_rings() -> Array[Dictionary]:
 		return out
 	for k in main.journal.rumours:
 		var r: Dictionary = main.journal.rumours[k]
+		if int(r.get("hr", 50)) <= 0: continue          # (nobody has said where)
 		out.append({"centre": Vector2(int(r.get("hx", 0)), int(r.get("hz", 0))), "r": float(r.get("hr", 50)),
 			"text": String(r.get("text", ""))})
 	return out

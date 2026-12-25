@@ -76,5 +76,5 @@ static func one(mm: MobManager, v: Dictionary, res: Dictionary) -> Mob:
 	var prof: String = res.prof
 	var vi: int = res.vi
 	(m as Villager).set_villager(prof, Vector2(float(v.x) + 0.5, float(v.z) + 0.5), String(v.id), vi,
-		StructureLoot.villager_trades(prof, String(v.id), vi, 1 if mm.towns != null and mm.towns.rank(String(v.id)) >= 2 else 0))
+		StructureLoot.villager_trades(prof, String(v.id), vi, mm.towns.more(String(v.id)) if mm.towns != null else 0))
 	return m

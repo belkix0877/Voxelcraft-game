@@ -10,6 +10,7 @@ const SlotView := preload("res://ui/slot_view.gd")
 const W := preload("res://ui/widgets.gd")
 const Prompts := preload("res://ui/prompts.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
+const NavIcons := preload("res://ui/nav_icons.gd")
 const MAX_REPEAT := 64
 
 var inv: Inventory
@@ -19,6 +20,9 @@ var rows: Array = []              # per deal: {cost, get, arrow, have, button}
 var views: Array = []             # every SlotView, for the screen's hit-testing
 var empty_label: Label
 var hint: Label
+var charts: Array = []            # what a town's map maker would put on your map (world/charts.gd), above the other offers
+var chart_rows: Array = []        # [{have, button, title, cost, arrow}]
+var _chart := Callable()
 var rumour_label: Label           # what this villager has heard of the nearest Barrow (data.rumour), if anything
 const HINT := "Click Trade to swap · Shift-click: as many as you can afford"
 const HINT_PAD := "{take} on Trade swaps · {quick_move}: as many as you can afford"
@@ -55,9 +59,13 @@ func _init(p_inv: Inventory, data: Dictionary) -> void:
 	var list := W.vbox(4)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inset.add_child(list)
-	if offers.is_empty():
+	if offers.is_empty() and (data.get("charts", []) as Array).is_empty():
 		empty_label = W.label("Nothing to trade today.", "BoneHint")
 		list.add_child(empty_label)
+	charts = data.get("charts", [])
+	_chart = data.get("chart", Callable())
+	for i in charts.size():
+		list.add_child(_chart_row(i, charts[i]))
 	for i in offers.size():
 		list.add_child(_row(i, offers[i]))
 
@@ -108,12 +116,82 @@ func _row(i: int, offer: Array) -> Control:
 	rows.append({"cost": cost, "get": get_view, "arrow": arrow, "have": have, "button": button, "title": title})
 	return row
 
+## a place they know of: what it is, which way and how far, and what they ask for it
+func _chart_row(i: int, o: Dictionary) -> Control:
+	var row := W.hbox(10)
+	row.name = "Chart%d" % i
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cost := SlotView.new({"k": "tchart", "i": i}, "recipe")
+	cost.set_stack({"id": int(Data.item_ids.AMBER), "count": int(o.price)})
+	row.add_child(cost)
+	var arrow := OfferArrow.new()
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(arrow)
+	var pin := ChartPin.new()
+	pin.shape = Charts.SHAPE[o.kind]
+	pin.color = Charts.COLOR[o.kind]
+	pin.custom_minimum_size = cost.custom_minimum_size
+	pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pin)
+	var words := W.vbox(0)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.custom_minimum_size.x = 190
+	var title := W.label(String(o.name), "BoneLabel")
+	title.add_theme_font_size_override("font_size", 16)
+	words.add_child(title)
+	var have := W.label("", "BoneHint")
+	have.name = "Have"
+	words.add_child(have)
+	row.add_child(words)
+	var button := Button.new()
+	button.name = "Trade"
+	button.text = "Chart it"
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(84, 40)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", 16)
+	button.tooltip_text = "They draw it on your map"
+	button.pressed.connect(func() -> void: do_chart(i))
+	row.add_child(button)
+	views.append(cost)
+	chart_rows.append({"cost": cost, "arrow": arrow, "have": have, "button": button, "title": title, "had": false})
+	return row
+
+## they put place i on your map, if you can pay for it
+func do_chart(i: int) -> bool:
+	if i < 0 or i >= charts.size() or chart_rows[i].had or not _chart.is_valid() or not _chart.call(charts[i], inv): return false
+	chart_rows[i].had = true
+	if villager != null and is_instance_valid(villager): villager.thank()
+	refresh()
+	return true
+
+class ChartPin extends Control:
+	var shape := "gem"
+	var color := Color.WHITE
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(0.80, 0.70, 0.52))
+		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(0.36, 0.26, 0.16), false, 1.5)
+		for y: float in [0.3, 0.55, 0.8]:
+			draw_line(Vector2(5, size.y * y), Vector2(size.x - 5, size.y * (y - 0.12)), Color(0.45, 0.33, 0.2, 0.35), 1.0, true)
+		NavIcons.pin(self, shape, size * 0.5, color, 1.25)
+
 static func _title(offer: Array) -> String:
 	var n := int(offer[3])
 	return Data.name_of(int(offer[2])) + (" × %d" % n if n > 1 else "")
 
 ## greys out what you can't afford and says how much of each cost you have
 func refresh() -> void:
+	var amber := inv.count(int(Data.item_ids.AMBER))
+	for i in chart_rows.size():
+		var c: Dictionary = chart_rows[i]
+		var can: bool = not c.had and amber >= int(charts[i].price)
+		(c.cost as SlotView).dim = not can
+		(c.arrow as OfferArrow).frac = 1.0 if can else 0.0
+		(c.button as Button).disabled = not can
+		(c.title as Label).modulate.a = 1.0 if can or c.had else 0.55
+		(c.have as Label).text = "On your map now" if c.had else "To the %s  ·  you have %d Amber" % [charts[i].way, amber]
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var offer: Array = offers[i]
