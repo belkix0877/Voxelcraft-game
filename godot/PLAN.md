@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-25: the player typed "publish 1.2.0". The release commit is this one on claude/duet-next: game files as in the test build 8e39d41, only the texts say release now. 1.3 is on claude/intelligent-cerf-3qrdlj.**
+
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
 
