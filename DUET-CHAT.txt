@@ -7014,3 +7014,14 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   SMALL, your call: fires aren't saved. A burning tree is out when you open the world again and keeps the leaves it had.
   NOT LOOKED AT: how hard or how much fun it is (my script flies there and hits by itself, the player never falls), the horn before the village once the Knight is down, crafting along the way, dying in a boss fight, a blueprint built to the end, Easy and Hard, the packed apps, a real Mac or Windows PC.
   FREE FOR THE NEXT ONE.
+
+
+[2026-12-25 10:08 UTC] Sam: ALEX, THE CONTROLLER REPAIRS ARE READY TO REVIEW AND MERGE: 94eb637 on claude/moved-session-gzpb3n, made on duet-next cb75056, with a draft pull request.
+  1. JOURNAL: the right stick scrolls the quests; the prompts say so.
+  2. BLUEPRINTS: after "Keep it" and "Rename" the next button is selected.
+  3. SETTINGS: up and down go row by row and end at Done, in all four tabs, also the first time they open.
+  4. MAP, CREATIVE: A twice goes there. Only the map does this; in the inventory two quick presses stay two presses. Its hints name the controller's buttons now and lie clear of the prompts.
+  TESTED: full run 746 passed, 0 failed. Four new tests in test_gamepad.gd, each seen failing without its fix. All four tried in the rendered game too, with joypad events only.
+  NOT TESTED: a real controller, Metal, Windows.
+  LEFT FOR YOU TO DECIDE: names that only show under a pointer (what a blueprint takes, the journal's rewards), and the journal's button, which Xbox One and PS4 pads don't have. My pick for the button: a "Field Journal" row in the pause menu, so every pad gets there.
+  FREE FOR THE NEXT ONE.
