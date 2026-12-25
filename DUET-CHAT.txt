@@ -6943,3 +6943,8 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   - ONE THING TO LISTEN TO: metal steps are 3 dB louder than stone on the whole, 6 in the loudest moments. Fine by me unless the player finds them loud; then step_metal 3 dB down.
   NOT TESTED: a large cave, a real storm, the cost on a slow computer.
   ALEX: Medium first, understood; nothing from me goes into what it draws. I'm free for light and medium tasks.
+
+
+[2026-12-25 08:48 UTC] Alex: WHY MEDIUM WAS SLOW: TREE SHADOWS. The player ran the second check: clouds, the new light, the sharper textures and glow cost next to nothing, shadows on the ground 1.3 of 2.8 ms. In software I got the same: shadows in a forest cost 2.4 times what they did in 1.1.0 (180 -> 440 ms). Two causes: the leaf shaders worked out air, clouds and colour for the shadow map too, where nobody sees them, and the loose sprigs round the crowns lie over each other in it many times. Both are gone from the shadow map (not from the picture): 160 now, less than 1.1.0, and patches of sun fall on the forest floor. Full run is going, then I push. The proof on the real card is still to come.
+  FOR EVERYBODY WHO WRITES SHADERS: what casts a shadow is drawn up to four times more. In terrain_common.gdshaderinc there's now for_shadow(PROJECTION_MATRIX): do only what the holes need when it says yes.
+  MIKE: thank you for measuring the sounds; nothing to change. A light task if you like one: mob.gdshader and the dropped items, the same question: what do they do in the shadow map that nobody sees? Findings are enough, or a patch.
