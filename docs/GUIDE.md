@@ -27,8 +27,8 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
 ## The year
-A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, in the
-pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
+A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, on
+the map, in the pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
 waits for spring (nothing dies, and bone meal doesn't help). Under a roof with light it grows on, at a good half of
 the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
 your chests then. Near the equator there is no winter.
@@ -102,6 +102,9 @@ over the next days. A wooden roof may catch fire, but the rain puts it out and n
 turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold
 while the middle is still open. A light close to the water keeps it from freezing. **Where you are matters:** in worlds made with
 1.3 it gets colder the further north you go and warmer to the south, until you cross the equator and the seasons turn round.
+A new world begins 3,500 blocks north of the equator and 5,500 south of the pole. Turn north or south and the compass names what
+lies that way; the map shows your latitude down its left edge and marks the equator and the polar circles where you've been.
+Past a polar circle the sun doesn't set around the first days of summer.
 
 **The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
 with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it

@@ -2,7 +2,8 @@ extends Control
 ## The compass strip along the top of the HUD (stage 4b). Shows the half of the horizon you face (±90°):
 ## ticks every 15°, the eight directions (N in ochre), and every marker (waypoints, the death point, the
 ## spawn) at its bearing. A marker off the strip's ends sits at the end it is nearer, faded. The marker
-## nearest the middle (within NAME_CONE°) shows its name and distance under the strip.
+## nearest the middle (within NAME_CONE°) shows its name and distance under the strip. With none there, north and south
+## say what lies that way: the pole or the equator (world/globe.gd).
 ## Reads a Navigation (set by the HUD on "nav_ready"); hidden with no world or with the "compass" setting off.
 
 const UITheme := preload("res://ui/theme.gd")
@@ -112,14 +113,20 @@ func _draw() -> void:
 	# the middle notch
 	var mid := WIDTH * 0.5
 	draw_colored_polygon(PackedVector2Array([Vector2(mid - 5, HEIGHT + 1), Vector2(mid + 5, HEIGHT + 1), Vector2(mid, HEIGHT - 5)]), UITheme.OCHRE)
-	# the marker you face: its name and how far
-	if not best.is_empty():
-		var dist := Vector3(best.pos).distance_to(pos)
-		var txt := "%s · %s" % [String(best.name), distance_text(dist)]
+	# the marker you face, or what lies due north or south: its name and how far
+	var txt := "%s · %s" % [String(best.name), distance_text(Vector3(best.pos).distance_to(pos))] if not best.is_empty() else _globe(pos.z, head)
+	if txt != "":
 		var w := small.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		var at := Vector2(mid - w * 0.5, HEIGHT + 17)
 		draw_string_outline(small, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(UITheme.INK, 0.85))
 		draw_string(small, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.BONE)
+
+func _globe(z: float, head: float) -> String:
+	if nav.dim() != Dims.OVER or not Globe.known(): return ""
+	var north := absf(Navigation.relative(0.0, head)) < NAME_CONE
+	if not north and absf(Navigation.relative(180.0, head)) >= NAME_CONE: return ""
+	var m := Globe.ahead(z, north)
+	return "%s · %s" % [m.name, distance_text(m.far)]
 
 ## things fade out toward the strip's ends
 static func _edge_fade(x: float) -> float:

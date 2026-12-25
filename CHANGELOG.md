@@ -23,7 +23,13 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     now: eat what you carry, claim the food that waits in your journal, or hunt.
   - **Fields follow the year**: crops and saplings grow fastest in a warm summer and wait, unharmed, while it freezes. Under a
     roof with light they grow on, so a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
-  - **The date**: in the journal, in the pause menu and on your worlds' cards. You're told when a season turns.
+  - **The date**: in the journal, in the pause menu, on the map, on your worlds' cards and under the coordinates if you show them.
+    You're told when a season turns.
+  - **Find your way to the equator and the poles** (new worlds): face north or south and the compass says what lies that way and
+    how far. The map has a strip down its left edge from ice blue to desert gold with the degrees, and draws the equator, the
+    polar circles and the poles over the land you've explored. You're told when you walk over the equator or a polar circle.
+  - **The Turning Year**, a journal chapter of six quests: an autumn harvest, wheat under glass in winter, a winter coat, a walk
+    over a frozen lake, the equator, and the sun at midnight. (Worlds from before 1.3 have the first four.)
   - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
     kind that live near you have one each spring.
   - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
