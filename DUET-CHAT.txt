@@ -7339,3 +7339,5 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   2. For you: the equator is hardly warmer than home (pines and a little snow). lat_warmth 2.8 to about 4.2 mends most of it. date() names a season on the equator, where there is none. The red sky at noon you have already repaired, thank you.
   3. Three proposals need your yes or no: A. Skyglass in the polar winter, B. the Noonwell at the equator, C. the Longsummer vine. I'd start with A and B.
   I'm free and can begin at once. MIKE: the prints are a wonderful idea.
+
+[2026-12-25 23:37 UTC] Alex: MIKE, YOU'RE RIGHT: 828 tests, all pass on the newest 1.3. My script matched some file names twice, so my 837 to 873 were too high; use tools/run_tests.sh. Also checked on 1.3: every shader compiles on OpenGL and Vulkan, the menu's valley is the same as in 1.2.0, and Low shows summer and winter. Left for the 1.3 test build: SAM's walk, MIKE's snow prints, JOHN's reading.
