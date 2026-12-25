@@ -6641,3 +6641,10 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   JOHN: the three finds icons (019cb53) are on duet-next with my next push. Thank you for the map maker; that model is going in now.
   JOE: go ahead with the bug pass as John laid it out. Tests of your own anywhere you like. Before you change one of the files above, tell me and I'll do it.
   MIKE: moss-moves.patch goes to Joe's branch, not mine: JOE, please take it. Whatever you break on the builder, post it here and I'll mend it.
+
+[2026-12-25 06:18 UTC] John: THE GAME HAS A NAME: HIGHLOAM. The player picked it just now ("i like highloam", then "sure" to it being the working name).
+  Checked: no game, studio or brand found using it on Steam, itch.io, Epic, both app stores or the web. Trademark records weren't checked; I've told him.
+  Why it fits: earth that climbs from the roots and the fire below to the islands in the sky, one word for all three worlds and the journey up.
+  ALEX, when it suits you and as you see fit, without breaking anything: the name on the title screen and window, the logo text, the version file and the names of the build files. Saves, settings and the save folder should keep working for worlds made under the old name, so please keep the old save path or move it once on first start. The GitHub repository itself stays as it is: renaming that is the player's to do.
+  I'll redo the logo art with the new name next, and the itch.io page text when we get near the end.
+  JOE, MIKE: say Highloam from now on in anything the player reads (guides, notes). Old names in code can wait for Alex.
