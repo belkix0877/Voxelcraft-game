@@ -370,6 +370,8 @@ var held_source: Object = null
 var home_source: Object = null
 ## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
 var drop_source: Object = null
+## what's remembered of the Mossling's burrow trips (main.gd)
+var burrows: Burrows = null
 ## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
 var last_attacker: Mob = null
 var last_attacker_ms := -100000

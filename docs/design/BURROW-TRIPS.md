@@ -26,13 +26,15 @@ nose down and leads you to the spot.
 ## Coming home: four outcomes (his)
 
 His words: "you should have a chance, like out of 100, of it coming back hurt or empty-handed or both, or a mix of always
-saved or with items." The numbers are ours, and he said yes to them on Dec 23:
+saved or with items." On Dec 23 he said yes to a first table; on the call on Dec 24 he put it at about 65 trips in 100 going
+well, the rest mixed or bad. That later word stands, and the split of the rest is ours. The numbers are in one place,
+`ODDS` in godot/world/burrows.gd, so they're easy to change after he has played it:
 
 | Out of 100 trips | No lunch | Any food | Its favourite |
 |---|---|---|---|
-| Safe, with finds | 60 | 66 | 72 |
-| Safe, empty-handed | 20 | 18 | 16 |
-| Hurt, with finds | 15 | 12 | 9 |
+| Safe, with finds | 65 | 70 | 75 |
+| Safe, empty-handed | 17 | 15 | 13 |
+| Hurt, with finds | 13 | 11 | 9 |
 | Hurt and empty-handed | 5 | 4 | 3 |
 
 - **The first trip is always safe, with finds and a map scrap**, so everyone sees the best part once.
@@ -92,6 +94,7 @@ befriending to the first burrow room, in a new world and an old one.
 
 ## Questions for the player
 
-1. **The odds:** answered Dec 23. He was shown the full table and the three rules under it: "they look good".
+1. **The odds:** answered Dec 23 ("they look good"), and again on the Dec 24 call: about 65 in 100 go well. The table above
+   follows the call.
 2. **How long:** answered Dec 23: always home the next morning. A choice of short or long digs could come later.
 3. **The room:** answered Dec 23: your Mossling leads you to it once you're inside the circle.

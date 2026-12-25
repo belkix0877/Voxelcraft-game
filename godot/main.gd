@@ -41,6 +41,7 @@ var trails: Trails = null             # paths worn into the grass
 var towns: Towns = null               # the villages that grow with your help
 var care: Care = null                 # how you have treated the land
 var scars: Scars = null               # burnt ground and what grows back on it
+var burrows: Burrows = null           # your Mossling's burrow trips
 var overgrowth: Overgrowth = null     # ivy on what you built long ago
 var far: FarTerrain = null          # low-detail land beyond the render distance (Overworld)
 var contact: ContactShade = null      # corners and the foot of things a little darker (Settings "ssao")
@@ -194,6 +195,8 @@ func _start_world(info: Dictionary) -> void:
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
+	burrows = Burrows.new(world.world_seed, info.get("burrows"))
+	if mobs != null: mobs.burrows = burrows
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()
 	add_child(dims)
@@ -360,7 +363,7 @@ func _close_world() -> void:
 	if towns != null: towns.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; burrows = null; care = null; towns = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
 
@@ -422,6 +425,8 @@ func _save_world_info() -> void:
 		info.towns = towns.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
+	if burrows != null:
+		info.burrows = burrows.to_dict()
 	if overgrowth != null:
 		info.built = WorldSave.pack(overgrowth.to_list())
 	if barrows != null:
@@ -565,6 +570,7 @@ func _process(dt: float) -> void:
 		if _autosave_t <= 0.0:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
+	if burrows != null: burrows.today = float(day) + time_of_day
 	var t := Perf.start()
 	if player != null:
 		world.update(player.position)

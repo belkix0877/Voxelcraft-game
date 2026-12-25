@@ -61,6 +61,8 @@ var _hop := 0.0               # the happy hop when befriended
 var _tag: Label3D = null
 var downed := false           # dug in after a fight: gone until the next morning
 var _night_passed := false
+var trip := {}                # out digging since you sent it (Burrows.plan), {} when it isn't; it's "downed" meanwhile: hidden
+var limp := false             # came home hurt: no fighting or digging until it's fed up again
 var _last_tod := -1.0
 var foe: Mob = null           # what it's biting
 var _bark_cd := 0.0
@@ -213,6 +215,7 @@ func use_by_player(stack, player_pos: Vector3) -> Dictionary:
 			_sniff(item_key(id) == fav)
 			return {"handled": true, "eat": false}
 		hp = minf(max_hp, hp + heal)
+		_mended()
 		_munch(item_key(id) == fav)
 		return {"handled": true, "eat": true}
 	var g := trust_gain(id, fav)
@@ -415,7 +418,7 @@ func _think_owned(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 ## the monster to bite: one that hit you or that you hit in the last few seconds, close to it and to you;
 ## never an animal, a villager or a boss (a boss gets a warning bark instead)
 func pick_foe(c: Ctx) -> Mob:
-	if manager == null:
+	if manager == null or limp:
 		return null
 	var now := Time.get_ticks_msec()
 	var near_to := body.pos if following else stay_at
@@ -520,7 +523,7 @@ func _daily_find(c: Ctx, dist: float) -> void:
 	if _find_tod >= 0.0 and tod < _find_tod - 0.3:
 		_find_ready = true
 	_find_tod = tod
-	if not _find_ready or walking or dist > 8.0 or not on_ground:
+	if not _find_ready or limp or walking or dist > 8.0 or not on_ground:
 		return
 	var under := c.world.get_block(floori(body.pos.x), floori(body.pos.y) - 1, floori(body.pos.z))
 	if under != Blocks.GRASS and under != Blocks.DIRT:
@@ -616,6 +619,9 @@ func go_down() -> void:
 
 ## called every tick while downed, near or far: back by your bed once a night has passed and it's morning
 func tick_downed() -> void:
+	if not trip.is_empty():
+		_tick_trip()
+		return
 	var tod := Game.time_of_day
 	if _last_tod >= 0.0 and tod < _last_tod - 0.3:
 		_night_passed = true   # past midnight (or you slept)
@@ -636,6 +642,96 @@ func come_back() -> void:
 	place(spot)
 	stay_at = spot
 	Events.emit_event("toast", {"text": "%s is back by your bed" % pet_name})
+
+# ── burrow trips (world/burrows.gd) ──
+## why it can't go digging now, in words for its card, or "" if it can
+func trip_refusal() -> String:
+	if manager == null or manager.burrows == null or not owned or bond() < 2 or downed:
+		return "%s can't go digging yet" % pet_name
+	if hp < max_hp * Burrows.FIT:
+		return "%s is hurt: feed it first" % pet_name
+	if manager.spawner.dim != Dims.OVER:
+		return "%s only knows the earth of the Overworld" % pet_name
+	if not manager.burrows.daylight():
+		return "%s sets out by daylight" % pet_name
+	if manager.hostiles_near(body.pos, 12.0) > 0:
+		return "%s won't leave you with monsters about" % pet_name
+	if not on_ground or not Burrows.EARTH.has(_under()):
+		return "%s needs grass, dirt, sand or snow under its paws" % pet_name
+	return ""
+
+func _under() -> int:
+	return body.world.get_block(floori(body.pos.x), floori(body.pos.y - 0.1), floori(body.pos.z))
+
+## off it goes until tomorrow morning, with a lunch (an item id) or without. "" or why not
+func send_digging(lunch := 0) -> String:
+	var no := trip_refusal()
+	if no != "":
+		_face(manager.player.position if manager != null and manager.player != null else body.pos)
+		return no
+	var land := Burrows.land_of(body.world.gen.biome_at(floori(body.pos.x), floori(body.pos.z)))
+	trip = manager.burrows.plan(Burrows.YOU, Burrows.lunch_kind(lunch, fav), land)
+	foe = null
+	_fetch = null
+	_dig_t = 0.0
+	walking = false
+	body.vel = Vector3.ZERO
+	kb = Vector2.ZERO
+	manager.sfx("dig", body.pos, 0.9, {"mat": "grass"})
+	_puff(body.pos)
+	downed = true
+	visible = false
+	_say("%s is off digging. It'll be home tomorrow morning" % pet_name)
+	return ""
+
+## called every tick while it's away: home on the morning it's due, or, if you were somewhere else then, when you're back.
+## It comes up once the ground by your bed is loaded, so never inside a wall
+func _tick_trip() -> void:
+	if manager == null or manager.burrows == null or manager.burrows.today < float(trip.due):
+		return
+	var home := manager.home_point()
+	if not body.world.is_ready_at(floori(home.x), floori(home.z)):
+		if not trip.told:
+			trip.told = true
+			_say("%s is home from its dig, by your bed" % pet_name)
+		return
+	var spot := _spot_by(home)
+	var t := trip
+	trip = {}
+	downed = false
+	visible = true
+	if t.hurt:
+		hp = minf(hp, max_hp * Burrows.HURT)
+		limp = true
+	_find_ready = false            # (no small find of its own on top of a trip)
+	_find_tod = Game.time_of_day
+	place(spot)
+	stay_at = spot
+	manager.burrows.bring(t, spot)
+	_puff(spot)
+	manager.sfx("dig", spot, 0.7, {"mat": "grass"})
+	var bag: bool = not t.items.is_empty()
+	if t.hurt:
+		_say("%s limped home from its dig%s. Feed it up" % [pet_name, ", with a bag" if bag else " with nothing"])
+	else:
+		_say("%s is home from its dig, %s" % [pet_name, "and it brought you a bag" if bag else "with nothing but dirt on its nose"])
+
+## a place to stand beside `home`: the nearest with room and a floor, or `home` itself
+func _spot_by(home: Vector3) -> Vector3:
+	for far in [1.0, 2.0]:
+		for off in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+			for up in [0.0, 1.0, -1.0]:
+				var p: Vector3 = home + off * far + Vector3(0, up, 0)
+				if body.world.is_ready_at(floori(p.x), floori(p.z)) and not body.blocked_at(p) and body.blocked_at(p - Vector3(0, 0.6, 0)):
+					return p
+	return home
+
+## fed up again after a bad trip: no more limping
+func _mended() -> void:
+	if limp and hp >= max_hp * Burrows.FIT:
+		limp = false
+		_hop = 1.0
+		_say("%s is on its feet again" % pet_name)
 
 ## goes through a portal with you: befriended, following, not downed, within 8 blocks
 func travels_with(feet: Vector3) -> bool:
@@ -659,7 +755,7 @@ func bark() -> void:
 		manager.sfx("pig", body.pos + Vector3(0, head_y, 0), 0.9, {"pitch": 0.75})
 
 func _speed() -> float:
-	var sp := super._speed()
+	var sp := super._speed() * (0.65 if limp else 1.0)
 	if owned and following and sp > 0.0:
 		var d := Vector2(body.pos.x - manager.ctx.feet.x, body.pos.z - manager.ctx.feet.z).length()
 		# catches up quickly past FOLLOW_FAR: at your walking pace (4.3) it holds about 5.5 blocks behind instead of
@@ -805,6 +901,10 @@ func save() -> Dictionary:
 		d.pet_name = pet_name
 		d.following = following
 		d.stay_at = [stay_at.x, stay_at.y, stay_at.z]
+		if limp:
+			d.limp = true
+		if not trip.is_empty():
+			d.trip = trip.duplicate(true)
 		if downed:
 			d.downed = true
 			d.night_passed = _night_passed
@@ -829,6 +929,8 @@ func restore(d: Dictionary) -> void:
 		for st in pp:
 			pouch.append(st if st is Dictionary and int(st.get("count", 0)) > 0 else null)
 	downed = owned and bool(d.get("downed", false))
+	limp = owned and bool(d.get("limp", false))
+	trip = Burrows.tidy(d.get("trip")) if downed else {}
 	_night_passed = bool(d.get("night_passed", false))
 	_last_tod = float(d.get("last_tod", -1.0))
 	visible = not downed
