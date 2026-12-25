@@ -218,6 +218,33 @@ func missing_requires(id: String) -> Array:
 			out.append(String(r))
 	return out
 
+## the quest to show first: a reward that waits for you, else what to do next. That's First Light until it's done, then
+## whatever the quest you finished last leads to, else what's open in its chapter; "" when nothing is left
+func next_quest() -> String:
+	var open := {}               # active quest -> its chapter
+	var home := {}               # quest -> its chapter
+	var cs := chapters()
+	for i in cs.size():
+		for q in cs[i].get("quests", []):
+			var id := String(q.id)
+			home[id] = i
+			var st := status(id)
+			if st == "done": return id
+			# (nobody comes to fight you on Peaceful: such a quest can't be next)
+			if st == "active" and not (bool(q.get("foes", false)) and Game.difficulty() == "peaceful"):
+				open[id] = i
+	if open.is_empty(): return ""
+	var ids := open.keys()
+	if int(open[ids[0]]) == 0: return ids[0]
+	var last := done.keys()
+	last.reverse()
+	for d in last:
+		for id in ids:
+			if (quest(id).get("requires", []) as Array).has(d): return id
+		for id in ids:
+			if int(open[id]) == int(home.get(d, -1)): return id
+	return ids[0]
+
 func unclaimed() -> int:
 	var n := 0
 	for id in done:

@@ -81,6 +81,12 @@ var book_check: CheckBox
 var free_recipes := false      # creative at a table or bench: the book lists everything and hands it over
 var book_status: Label
 var book_scroll: ScrollContainer
+## the book's parts, in order: what you can make now, what you have half or more of, and the rest
+const BOOK_PARTS := ["You can make now", "Nearly there", "Everything else"]
+const NEARLY := 0.5
+var book_heads: Array[Label] = []
+var book_grids: Array[GridContainer] = []
+var _book_unsorted := false    # something changed while the pointer was on a recipe: sorted once it leaves
 
 func _init() -> void:
 	name = "Container"
@@ -599,6 +605,9 @@ func _build_book() -> void:
 	_clear(book)
 	book_views.clear()
 	book_entries.clear()
+	book_heads.clear()
+	book_grids.clear()
+	_book_unsorted = false
 	if logic.w <= 0:
 		book.visible = false
 		return
@@ -634,26 +643,36 @@ func _build_book() -> void:
 	book_scroll.custom_minimum_size = Vector2(BOOK_COLS * (SlotView.SIZE + GAP) - GAP + 14, 2 * (SlotView.SIZE + GAP))
 	book_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inset.add_child(book_scroll)
-	var g := GridContainer.new()
-	g.columns = BOOK_COLS
-	g.add_theme_constant_override("h_separation", GAP)
-	g.add_theme_constant_override("v_separation", GAP)
-	g.mouse_filter = Control.MOUSE_FILTER_PASS
-	book_scroll.add_child(g)
+	var parts := W.vbox(6)
+	parts.mouse_filter = Control.MOUSE_FILTER_PASS
+	book_scroll.add_child(parts)
+	for t in BOOK_PARTS:
+		var h := W.label(t, "SectionLabel")
+		h.visible = false
+		parts.add_child(h)
+		book_heads.append(h)
+		var g := GridContainer.new()
+		g.columns = BOOK_COLS
+		g.add_theme_constant_override("h_separation", GAP)
+		g.add_theme_constant_override("v_separation", GAP)
+		g.mouse_filter = Control.MOUSE_FILTER_PASS
+		parts.add_child(g)
+		book_grids.append(g)
 	# one entry per result item; several recipes for the same item share it
 	var by_id := {}
 	for r in Crafting.recipes_for(logic.w, logic.station(), true):
 		var id := int(r.out[0])
 		if not by_id.has(id):
-			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": []}
+			by_id[id] = {"id": id, "count": int(r.out[1]), "recipes": [], "needs": []}
 			book_entries.append(by_id[id])
 		(by_id[id].recipes as Array).append(r)
+		(by_id[id].needs as Array).append(_needs(r))
 	for e in book_entries:
 		var sv := SlotView.new(Logic.ref("book", int(e.id)), "recipe")
 		sv.clip = book_scroll
 		sv.payload = e
 		sv.set_stack({"id": int(e.id), "count": int(e.count)})
-		g.add_child(sv)
+		book_grids[0].add_child(sv)
 		book_views.append(sv)
 		slot_views.append(sv)
 	book_status = W.label(BOOK_HINT, "HintLabel")
@@ -678,18 +697,59 @@ func _entry_recipe(e: Dictionary) -> Dictionary:
 	# inventory alone could switch to another recipe for the same item and empty the grid
 	if not logic.book_recipe.is_empty() and (e.recipes as Array).has(logic.book_recipe):
 		return logic.book_recipe
-	for r in e.recipes:
-		if Crafting.can_craft(r, logic.inv, logic.w):
-			return r
-	return e.recipes[0]
+	# otherwise the one you can make, or are nearest to
+	var best := 0
+	var best_share := -1.0
+	for i in (e.recipes as Array).size():
+		var share := _share(e.needs[i])
+		if _fits_grid(e.recipes[i]):
+			share += 1.0 if share >= 1.0 else 0.0
+		if share > best_share:
+			best = i
+			best_share = share
+	return e.recipes[best]
 
 func entry_craftable(e: Dictionary) -> bool:
 	if free_recipes:
 		return true
-	for r in e.recipes:
-		if Crafting.can_craft(r, logic.inv, logic.w):
+	for i in (e.recipes as Array).size():
+		if _fits_grid(e.recipes[i]) and _share(e.needs[i]) >= 1.0:
 			return true
 	return false
+
+func _fits_grid(r: Dictionary) -> bool:
+	return logic.w >= 3 or not bool(r.get("table", false))
+
+## what a recipe takes: [an id or an Array of ids that all do, how many], in the order it's laid out
+static func _needs(r: Dictionary) -> Array:
+	var out: Array = []
+	for c in Crafting.recipe_layout(r, 3):
+		if c == null: continue
+		var known := false
+		for n: Array in out:
+			if typeof(n[0]) == typeof(c) and n[0] == c:
+				n[1] += 1
+				known = true
+				break
+		if not known: out.append([c, 1])
+	return out
+
+## how many you have, with what lies in the crafting grid (laying out a recipe puts that back first)
+func _held(want) -> int:
+	var n: int = logic.inv.count(want)
+	for s in logic.grid:
+		if s != null and Crafting.fits(want, int(s.id)):
+			n += int(s.count)
+	return n
+
+## how much of a recipe you have, 0 to 1
+func _share(needs: Array) -> float:
+	var have := 0
+	var all := 0
+	for n: Array in needs:
+		have += mini(_held(n[0]), int(n[1]))
+		all += int(n[1])
+	return float(have) / float(all) if all > 0 else 0.0
 
 func refresh_book() -> void:
 	if not is_open or not book.visible or book_views.is_empty():
@@ -706,6 +766,43 @@ func refresh_book() -> void:
 			sv.set_stack({"id": int(e.id), "count": n})
 		var show := (q == "" or Data.name_of(int(e.id)).to_lower().contains(q)) and (can or not craftable_only)
 		sv.visible = show
+	# nothing moves away under the pointer: the next click must land on the same recipe
+	if hover_view != null and is_instance_valid(hover_view) and hover_view.visible and String(hover_view.ref.get("k", "")) == "book":
+		_book_unsorted = true
+	else:
+		_sort_book()
+	_show_heads()
+
+## what you can make now first, then what you have most of, then the rest; in each part the book's own order
+func _sort_book() -> void:
+	_book_unsorted = false
+	var parts := [[], [], []]
+	for i in book_views.size():
+		var e: Dictionary = book_views[i].payload
+		if entry_craftable(e):
+			parts[0].append([0.0, i])
+			continue
+		var share := 0.0
+		for needs: Array in e.needs:
+			share = maxf(share, _share(needs))
+		if share >= NEARLY: parts[1].append([-share, i])
+		else: parts[2].append([0.0, i])
+	for p in parts.size():
+		(parts[p] as Array).sort()
+		for at in (parts[p] as Array).size():
+			var sv: SlotView = book_views[int(parts[p][at][1])]
+			if sv.get_parent() != book_grids[p]:
+				sv.get_parent().remove_child(sv)
+				book_grids[p].add_child(sv)
+			if sv.get_index() != at:
+				book_grids[p].move_child(sv, at)
+
+## a part with nothing to show has no heading; in creative everything is free, so there's one part and no heading
+func _show_heads() -> void:
+	for p in book_grids.size():
+		var any := book_grids[p].get_children().any(func(c: Node) -> bool: return (c as Control).visible)
+		book_grids[p].visible = any
+		book_heads[p].visible = any and not free_recipes
 
 ## fill the grid from the book (all = as many sets as the inventory has)
 func use_book_entry(e: Dictionary, all := false) -> String:
@@ -906,24 +1003,20 @@ func _book_tip(e: Dictionary) -> Array:
 	out.append([name_text, ThemeBuilder.BONE])
 	var r := _entry_recipe(e)
 	var needs_table := bool(r.get("table", false)) and logic.w < 3
-	var need := {}
-	var order: Array = []
-	for c in Crafting.recipe_layout(r, 3 if needs_table else logic.w):
-		if c == null: continue
-		var key := JSON.stringify(c)
-		if not need.has(key):
-			order.append(c)
-		need[key] = int(need.get(key, 0)) + 1
 	var parts: Array[String] = []
-	for c in order:
-		parts.append("%d × %s" % [int(need[JSON.stringify(c)]), want_name(c)])
+	var short: Array[String] = []
+	for n: Array in _needs(r):
+		parts.append("%d × %s" % [int(n[1]), want_name(n[0])])
+		var lack := int(n[1]) - _held(n[0])
+		if lack > 0: short.append("%d × %s" % [lack, want_name(n[0])])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
 	if needs_table:
 		out.append(["Needs a crafting table", Color("e8b27a")])
+		if not short.is_empty() and not free_recipes: out.append(["You're missing " + ", ".join(short), Color("e8a08e")])
 	elif entry_craftable(e):
 		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])
 	else:
-		out.append(["Missing ingredients", Color("e8a08e")])
+		out.append(["You're missing " + ", ".join(short), Color("e8a08e")])
 	return out
 
 ## "Stick", or "any planks" for a group of items
@@ -1007,6 +1100,8 @@ func _set_hover(v: SlotView) -> void:
 	hover_view = v
 	if v != null:
 		v.hovered = true
+	if _book_unsorted and (v == null or String(v.ref.get("k", "")) != "book"):
+		refresh_book()
 	_refresh_hover()
 
 func _refresh_hover() -> void:

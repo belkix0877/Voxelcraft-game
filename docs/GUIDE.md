@@ -15,7 +15,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
-   **Recipe book** button shows every recipe (the ones that need a crafting table are marked); "only what I can craft" narrows it to what you have.
+   **Recipe book** button shows every recipe (the ones that need a crafting table are marked), first what you can make now, then what you nearly can; "only what I can craft" narrows it to what you have.
    Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
    adds another set, and shift-clicking the result crafts all you can at once.
    **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
@@ -30,7 +30,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
 Switch pad; on any pad the pause menu has it too): chapters of quests that walk you
 from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
-you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
+you are. The journal opens on your next quest. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
 in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
 tracked in survival.
 
