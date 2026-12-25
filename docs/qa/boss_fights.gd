@@ -63,7 +63,7 @@ func ring() -> void:
 			else:
 				for y in 8: if main.world.get_block(o.x + x, 100 + y, o.z + z) != 0: main.world.set_block(o.x + x, 100 + y, o.z + z, 0)
 	home = Vector3(o) + Vector3(.5, .05, .5)
-var wide := 0; var balls := {}
+var tides := []; var downs := 0; var wide := 0; var balls := {}
 ## the middle of the widest floor you can walk to from here, within 45 blocks
 func widest() -> Vector3:
 	var w = main.world; var a := Vector3i(floori(p.position.x), floori(p.position.y + .1), floori(p.position.z)); var seen := {Vector2i(a.x, a.z): a.y}; var q := [a]; var i := 0
@@ -126,7 +126,7 @@ func run(t: SceneTree) -> void:
 			game.quit_to_menu(); await ticks(5); home = Vector3.ZERO; await play()
 		elif main.survival.dead: main.survival.respawn(); await ticks(30); game.set_state(game.State.PLAYING)
 		if not await begin(): print("BOSS %s: no foe" % tag); break
-		f = 0; blows = {}; log = []; fell = 0; moves = {}; shots = 0; helped = 0; was = ""; ate = 0; fast = []; balls = {}; var low := 20.0; var hp0: float = b.hp; var start: Vector3 = p.position; var half := 0.0
+		f = 0; blows = {}; log = []; fell = 0; moves = {}; shots = 0; helped = 0; was = ""; ate = 0; fast = []; balls = {}; tides = []; downs = 0; var low := 20.0; var hp0: float = b.hp; var start: Vector3 = p.position; var half := 0.0
 		while f < 60 * 300:
 			f += 1; var l := left(); low = minf(low, main.survival.health)
 			if main.survival.dead or l.is_empty() or (foe in ["thornback", "warden", "tyrant", "wyrm"] and (not is_instance_valid(b) or not b.alive())): break
@@ -138,6 +138,7 @@ func run(t: SceneTree) -> void:
 		else: won += 1; hps.append(main.survival.health)
 		var sum := []
 		for c in blows: sum.append("%d× %s %.1f (%.1f)" % [blows[c][0], c, blows[c][1], blows[c][2]])
+		print("  tides called at %s, brought down %d" % [tides, downs])
 		print("  fight %d: %s in %.0f s, health %.1f (lowest %.1f), foe %.0f of %.0f, bread %d, shots %d, blocks %d, lifted %d, bolts at you %d | %s | moves %s%s" % [i, res, s, main.survival.health, low, b.hp if is_instance_valid(b) else 0.0, hp0, 24 - main.inventory.count(id_of("Bread")), shots, used, helped, balls.size(), "; ".join(sum), moves, (" | QUICK " + "; ".join(fast.slice(0, 6))) if not fast.is_empty() else ""])
 		if res == "died": print("      the end: ", log.slice(-6).map(func(e): return "%.1f s %s -%.1f, left %.1f" % [e[0] / 60.0, e[1], e[2], e[3]]))
 	var mean := func(a: Array) -> float: return a.reduce(func(x, v): return x + v, 0.0) / maxf(1.0, a.size())
@@ -182,9 +183,11 @@ func step(l: Array, dt: float) -> void:
 	bv = bv.lerp((b.body.pos - bpos) / dt, .2); bpos = b.body.pos
 	var mode: String = b.mode if foe in ["thornback", "warden", "knight"] else (b.boss_state if foe in ["tyrant", "wyrm"] else ""); var mt: float = b.mode_t if "mode_t" in b else 0.0
 	for a in main.mobs.arrows: if "kind" in a: balls[a.get_instance_id()] = 1
-	if mode != was: was = mode; moves[mode] = int(moves.get(mode, 0)) + 1
+	if foe == "warden" and main.hollows.stage > tides.size(): tides.append(snappedf(f / 60.0, .1))
+	if mode != was: was = mode; downs += 1 if mode == "down" else 0; moves[mode] = int(moves.get(mode, 0)) + 1
 	var to := Vector2(t.body.pos.x - p.position.x, t.body.pos.z - p.position.z); var d := to.length(); var n := to.normalized() if d > .01 else Vector2.RIGHT; var g := Vector2.ZERO; var run := false; var jump := false; var danger := false
 	if OS.get_environment("TRACE") == "1" and f % 60 == 0: print("  %3d s hp %.0f hun %.0f foe %.0f %s at %.1f,%.1f up | near %s %.1f | you %s | l %d eating %.1f keys %s" % [f / 60, main.survival.health, main.survival.hunger, b.hp, mode, Vector2(b.body.pos.x - p.position.x, b.body.pos.z - p.position.z).length(), b.body.pos.y - p.position.y, t.type, bd, Vector3i(p.position), l.size(), main.interaction.eating, KEYS.filter(func(k): return Input.is_action_pressed(k))])
+	if foe == "wyrm" and mode == "dive" and weapon == "Bow": at = b.body.pos + Vector3(0, .8, 0); t = b
 	var want := 2.3 if not ranged() else 9.0
 	if not ranged(): g = n if d > want else (-n if d < 1.5 else Vector2.ZERO); run = d > 5.0
 	else: g = -n if d < want - 2.0 else (n if d > want + 8.0 and foe != "wyrm" else Vector2.ZERO)
@@ -211,7 +214,7 @@ func step(l: Array, dt: float) -> void:
 			var hd := Vector3(b.body.pos.x, b.body.pos.y + .8, b.body.pos.z)
 			if hm.length() > 5.0: g = hm; run = false
 			else: g = Vector2.ZERO
-			if read and mode == "dive" and hd.distance_to(p.eye_position()) < 11.0: g = Vector2(-bv.z, bv.x) if hm.dot(Vector2(-bv.z, bv.x)) >= 0.0 else Vector2(bv.z, -bv.x); run = true; danger = true; face(g, dt)
+			if read and mode == "dive" and hd.distance_to(p.eye_position()) < (7.5 if weapon == "Bow" and float(b.get("wary")) <= 0.0 else 11.0): g = Vector2(-bv.z, bv.x) if hm.dot(Vector2(-bv.z, bv.x)) >= 0.0 else Vector2(bv.z, -bv.x); run = true; danger = true; face(g, dt)
 			elif read and mode != "dive" and hm.length() <= 5.0: g = Vector2(sin(f / 70.0), cos(f / 70.0))
 		"knight":
 			if read and mode in ["cleave_up", "cleave"] and mt > .2: g = -n; danger = true
@@ -219,7 +222,8 @@ func step(l: Array, dt: float) -> void:
 	var hun: float = main.survival.hunger; var eat: bool = not danger and (main.interaction.eating >= 0.0 or ((hun <= 14.0 or (main.survival.health < 17.0 and hun < 18.0)) and (bd > 5.0 or foe in ["tyrant", "wyrm"] or mode in ["winded", "back_off", "reel", "slam"])))
 	if eat:
 		main.interaction.select(1); key("attack", false); key("use", true); go(g if ranged() else -n, false, jump); return
-	var close: bool = ranged() and t != b and bd < 4.5       # a sword for what comes close
+	if foe == "wyrm" and mode == "down": g = n if bd > 2.2 else Vector2.ZERO; run = bd > 5.0; danger = false
+	var close: bool = ranged() and (t != b or mode == "down") and bd < 4.5       # a sword for what comes close
 	main.interaction.select(2 if close else 0)
 	if close: key("use", false); look(at, dt); key("attack", bd < 3.6); go(g, run, jump); return
 	if weapon != "Bow": key("use", false)
@@ -268,7 +272,7 @@ func _hall(dt: float, mode: String, mt: float, n: Vector2, d: float) -> bool:
 			_hallgo = n if d > 2.6 else Vector2.ZERO
 			if not read and wet: jump = p.position.y < b.body.pos.y + 1.0
 			if read and mode == "swipe_up" and mt > REACT: _hallgo = -n; _halldanger = true
-		elif mode in ["lunge_up", "smash_up"] and mt > .6:
+		elif mode in ["lunge_up", "smash_up"] and mt > .5 + REACT:
 			var away := Vector2(p.position.x - b.aim.x, p.position.z - b.aim.z); _hallgo = pm if pm.length() > 1.0 else (away if away.length() > .1 else Vector2(-n.y, n.x)); _halldanger = true
 		elif mode == "hang": _hallgo = n if d > 2.8 and pm.length() < 2.0 else Vector2.ZERO
 		elif pm.length() > 1.6: _hallgo = pm

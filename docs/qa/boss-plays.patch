@@ -1,0 +1,443 @@
+diff --git a/godot/assets/data/quests.json b/godot/assets/data/quests.json
+index d10a65c..85242bd 100644
+--- a/godot/assets/data/quests.json
++++ b/godot/assets/data/quests.json
+@@ -1066,7 +1066,7 @@
+      "id": "sk_wyrm",
+      "foes": true,
+      "title": "The Void Wyrm",
+-     "text": "Something huge circles the home island. Bring it down.",
++     "text": "Something huge circles the home island. It roars before it dives, and its mouth is open all the way down: keep an arrow for it.",
+      "icon": "WYRM_SCALE",
+      "requires": [
+       "sk_visit"
+diff --git a/godot/entities/boss_wyrm.gd b/godot/entities/boss_wyrm.gd
+index f51633c..d01dcfe 100644
+--- a/godot/entities/boss_wyrm.gd
++++ b/godot/entities/boss_wyrm.gd
+@@ -6,6 +6,8 @@ extends Mob
+ ##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you. From SET_AT blocks away it holds the
+ ##     line it has: run aside as it comes and it goes past (once it's enraged, sprint). Standing still or running straight
+ ##     away from it, you're bitten.
++##   - an arrow into its open mouth as it dives chokes it: it breaks off, crashes down beside you and lies there for DOWN_T,
++##     harmless, in reach of a sword, and every blow counts double. Then it's wary for WARY seconds: its mouth stays shut to arrows.
+ ##   - below half health it is enraged: faster circles, spits and dives
+ ## Its body segments can be struck as well as its head. It flies through anything; it dies over the void,
+ ## so its spoils land at your feet.
+@@ -15,10 +17,15 @@ const GAP := 1.3
+ const SEG_SIZE := 1.3
+ const TAIL_SIZE := 0.8
+ const RADIUS := 34.0
++const DOWN_T := 4.0
++const WINDED := 2.0
++const WARY := 16.0
++const CHOKE := 3.0                     # what the arrow that chokes it does, against any other
++const MOUTH := 1.7                     # how near the middle of its head that arrow has to land
+ const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (24 bites in 22 dives, played)
+ 
+ var enraged := false
+-var boss_state := "circle"            # circle, dive, climb
++var boss_state := "circle"            # circle, dive, climb, fall, down
+ var st := 0.0
+ var ang := 0.0
+ var v := Vector3.ZERO
+@@ -27,6 +34,9 @@ var spit := 0.0
+ var spit_cd := 4.0
+ var dive_cd := 8.0
+ var aim := Vector3.INF                # where this dive comes down, once it's near enough to be set
++var wary := 0.0                       # seconds until an arrow can choke it again
++var land := Vector3.INF               # where it comes down once it's choked: its head's middle, on the ground
++var rest := PackedFloat32Array()      # and how low each point of its trail can sink there
+ var trail := PackedVector3Array()     # head centres, newest first
+ var segs := PackedVector3Array()      # body segment centres, head to tail
+ var seg_models: Array[MobModel] = []
+@@ -76,6 +86,63 @@ func drop_at() -> Vector3:
+ 			return p
+ 	return _stood
+ 
++## an arrow down its open throat (it's only open to you while it dives), and blows while it lies there
++func damage_taken(from: Vector3) -> float:
++	if boss_state == "down":
++		return WINDED
++	var a: Arrow = manager._arrow if manager != null else null
++	if a == null or boss_state != "dive" or wary > 0.0 or a.pos.distance_to(body.pos + Vector3(0, 0.8, 0)) > MOUTH:
++		return super(from)
++	wary = WARY
++	land = _down_spot()
++	boss_state = "climb" if land == Vector3.INF else "fall"
++	st = 2.5
++	manager.sfx("roar", body.pos, 1.0, {"pitch": 1.5})
++	manager.fx.sparks(a.pos)
++	return CHOKE
++
++## the ground it comes down on: a few steps from you, on the side it comes from (INF: there's none, you're out over the void)
++func _down_spot() -> Vector3:
++	var p := manager.player.position
++	var back := Vector2(body.pos.x - p.x, body.pos.z - p.z)
++	back = back.normalized() if back.length() > 0.1 else Vector2(0, 1)
++	for off: float in [3.0, 2.0, 0.0]:
++		var x := p.x + back.x * off
++		var z := p.z + back.y * off
++		var y := _ground(x, p.y + 4.0, z, 9)
++		if y > -INF:
++			return Vector3(x, y + 0.8, z)
++	return Vector3.INF
++
++## the top of the ground under a point, at most `deep` blocks down (-INF: nothing there)
++func _ground(x: float, y: float, z: float, deep: int) -> float:
++	var top := floori(y)
++	for k in deep:
++		if Blocks.solid[manager.world.get_block(floori(x), top - k, floori(z))] == 1:
++			return float(top - k + 1)
++	return -INF
++
++## it hits the ground: how low each part of its body can come to rest (over the island's edge it hangs down a little)
++func _crash() -> void:
++	boss_state = "down"
++	st = DOWN_T
++	v = Vector3.ZERO
++	rest.resize(trail.size())
++	for i in trail.size():
++		var g := _ground(trail[i].x, trail[i].y, trail[i].z, 40)
++		rest[i] = minf(trail[i].y, g + 0.65 if g > -INF else land.y - 3.0)
++	manager.sfx("boom", body.pos, 1.0)
++	for i in 28:
++		var a := i / 28.0 * TAU
++		manager.fx.add(body.pos + Vector3(cos(a), 0.2, sin(a)), Vector3(cos(a) * 5.0, 3.0, sin(a) * 5.0), Color(0.55, 0.52, 0.6), 0.7, 0.16, 10.0)
++
++## lying there: its head falls level, jaws open towards you, and its body sinks to the ground along the way it came
++func _settle(dt: float) -> void:
++	pitch = move_toward(pitch, 0.0, dt * 3.0)
++	for i in mini(trail.size(), rest.size()):
++		trail[i].y = move_toward(trail[i].y, maxf(rest[i], -20.0), dt * 14.0)
++	_follow()
++
+ ## the head and every body segment can be struck
+ func hit_boxes() -> Array:
+ 	var out := [body.aabb()]
+@@ -97,6 +164,7 @@ func tick(dt: float, c: Ctx) -> void:
+ 	if c.player != null and c.player.on_ground:
+ 		_stood = c.feet
+ 	attack_cd -= dt
++	wary -= dt
+ 	light_t -= dt
+ 	if light_t <= 0.0:
+ 		light_t = 0.4
+@@ -110,7 +178,22 @@ func tick(dt: float, c: Ctx) -> void:
+ 	var head := body.pos + Vector3(0, 0.8, 0)
+ 	var goal: Vector3
+ 	var sp := 12.0
+-	if boss_state == "dive":
++	if boss_state == "down":
++		hspeed = 0.0
++		body.vel = Vector3.ZERO
++		_settle(dt)
++		st -= dt
++		if st <= 0.0:
++			boss_state = "climb"
++			st = 2.5
++			v = Vector3(0, 6, 0)
++			manager.tell("roar", body.pos, 0.8)
++		return
++	if boss_state == "fall":
++		goal = land
++		sp = 24.0
++		st -= dt
++	elif boss_state == "dive":
+ 		if aim == Vector3.INF and target.distance_to(head) < SET_AT:
+ 			aim = target
+ 		goal = target if aim == Vector3.INF else aim
+@@ -142,7 +225,7 @@ func tick(dt: float, c: Ctx) -> void:
+ 	spit = maxf(0.0, spit - dt)
+ 	var to := goal - head
+ 	var l := maxf(to.length(), 0.001)
+-	v += (to / l * sp - v) * minf(1.0, dt * (3.0 if boss_state == "dive" else 1.6))
++	v += (to / l * sp - v) * minf(1.0, dt * (8.0 if boss_state == "fall" else (3.0 if boss_state == "dive" else 1.6)))
+ 	body.pos += v * dt
+ 	body.vel = v
+ 	yaw = atan2(v.x, v.z)
+@@ -156,6 +239,11 @@ func tick(dt: float, c: Ctx) -> void:
+ 		if trail.size() > 240:
+ 			trail.resize(240)
+ 	_follow()
++	if boss_state == "fall":
++		if head.distance_to(land) < 0.9 or st <= 0.0:
++			body.pos = land - Vector3(0, 0.8, 0)
++			_crash()
++		return
+ 	if c.can_target and attack_cd <= 0.0 and Vector3(target.x, target.y - 0.6, target.z).distance_to(head) < 2.4:
+ 		attack_cd = 1.3
+ 		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)) * c.dmul, "cause": "The Void Wyrm got you.", "from": body.pos, "mob": self})
+@@ -185,7 +273,7 @@ func _perf__process(dt: float) -> void:
+ 		b = b * Basis(Vector3.BACK, dead * 2.0)
+ 	model.transform = Transform3D(b, Vector3(0, 0.8, 0))
+ 	if _jaw >= 0:
+-		model.skel.set_bone_pose_rotation(_jaw, Quaternion(Vector3.RIGHT, 0.15 + (0.55 if spit > 0.0 or boss_state == "dive" else 0.0)))
++		model.skel.set_bone_pose_rotation(_jaw, Quaternion(Vector3.RIGHT, 0.15 + (0.55 if spit > 0.0 or boss_state in ["dive", "fall", "down"] else 0.0)))
+ 	# body segments, each turned toward the one in front, with a slow sway
+ 	var prev := global_position + Vector3(0, 0.8, 0)
+ 	for i in seg_models.size():
+diff --git a/godot/entities/warden.gd b/godot/entities/warden.gd
+index 639062a..760fe5f 100644
+--- a/godot/entities/warden.gd
++++ b/godot/entities/warden.gd
+@@ -7,13 +7,16 @@ extends Mob
+ ##   - Lantern Pulse (from the first tide on, every 7-9 s): light runs out from its lantern through all the water for
+ ##     1.2 s, then flashes. Touching the water costs 5 health (armour doesn't help)
+ ##     and 3 air. Standing dry costs nothing.
+-##   - lunge (you're dry, it's below you): it looks up for 0.8 s, then its arm and lantern crash down where you stood and
+-##     break the blocks there. Step aside: it hangs over the edge for 3 s, and blows land twice as hard.
++##   - lunge (you're dry, it's below you): it looks up for 1.2 s, then its arm and lantern crash down where you stood and
++##     break the blocks there. Step aside: it hangs over the edge for 3 s, and blows land three times as hard.
+ ##   - grab (in the water, within 3 blocks): the lantern swings forward, then it holds you under for up to 4 s and
+ ##     your air runs out twice as fast. Three hits and it lets go.
+ ##   - sweep (from the first tide on): it draws an arm back, and a wave crosses the whole hall. Jump it from a platform,
+ ##     dive under it, or be well above it.
+ ##   - smash (you're higher than it can reach): it hammers what you stand on, and the top of it crumbles.
++## Its water takes the weight out of what you strike it with (SOFT), so it's fought from the ledge: let it lunge and miss, and
++## for as long as it hangs there every blow counts three times. Without that a good sword took a quarter of its health in 7 s, less
++## than one tide needs to rise, and three tides ran into each other.
+ ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
+ 
+ const SWIPE_START := 3.0
+@@ -24,12 +27,14 @@ const PULSE_T := 1.2
+ const PULSE_DMG := 5.0
+ const PULSE_AIR := 3.0
+ const PULSE_EVERY: Array[float] = [9.0, 8.0, 7.0]
+-const LUNGE_T := 0.8
++const LUNGE_T := 1.2               # (0.8 left a quarter of a second after its aim was set: too short to walk or sprint out from under it)
+ const LUNGE_AIM := 0.55            # for this much of the tell its aim follows you; then it's set
+ const LUNGE_REACH := 4.5           # how far above the water (or floor) you can stand and still be reached
+ const LUNGE_R := 1.5
+ const LUNGE_DMG := 7.0
+ const HANG_T := 3.0
++const SOFT := 0.6
++const HUNG := 3.0
+ const GRAB_T := 0.6
+ const GRAB_RANGE := 3.0
+ const HOLD_T := 4.0
+@@ -100,11 +105,16 @@ func drop_at() -> Vector3:
+ func death_cause() -> String:
+ 	return "The Mire Warden dragged you under."
+ 
+-## hanging over your platform it's open; holding you, every blow counts towards getting free
++## hanging over your platform it's open; holding you, every blow counts towards getting free; else the water softens them
+ func damage_taken(_from: Vector3) -> float:
+ 	if mode == "hold":
+ 		held_hits += 1
+-	return 2.0 if mode == "hang" else 1.0
++	if mode == "hang":
++		return HUNG
++	if depth() <= 0.5 or mode == "reel":
++		return 1.0
++	manager.sfx("splash", body.pos + Vector3(0, 2, 0), 0.4, {"pitch": 1.3})
++	return SOFT
+ 
+ ## HollowManager: a tide is coming, slam the floor (its warning)
+ func slam() -> void:
+diff --git a/godot/tests/test_boss.gd b/godot/tests/test_boss.gd
+index 80904d0..5b7b2fc 100644
+--- a/godot/tests/test_boss.gd
++++ b/godot/tests/test_boss.gd
+@@ -318,6 +318,60 @@ func test_wyrm_dive_can_be_dodged() -> String:
+ 	player.position = _at(0, 0)
+ 	return ""
+ 
++## an arrow in its open mouth as it dives brings it down beside you; nowhere else, not from a gun, not again at once
++func test_wyrm_chokes_on_an_arrow() -> String:
++	for what: String in ["mouth", "tail", "gun", "circling", "wary", "void"]:
++		_reset()
++		player.on_ground = true
++		if what == "void":
++			player.position = _at(R + 8, 0, -20.0)
++			for y in range(c.y - 34, c.y + 5):
++				for x in range(-4, 5):
++					for z in range(-4, 5): world.set_block(floori(player.position.x) + x, y, floori(player.position.z) + z, Blocks.AIR)
++		var w = mm._spawn_saved("wyrm", player.position + Vector3(24, 16, 0))
++		if w == null: return "couldn't spawn the wyrm"
++		w.boss_state = "circle" if what == "circling" else "dive"
++		w.st = 3.5
++		w.spit_cd = 99.0
++		w.dive_cd = 99.0
++		if what == "wary": w.wary = 5.0
++		mm.tick(DT)
++		mm.tick(DT)
++		var head: Vector3 = w.body.pos + Vector3(0, 0.8, 0)
++		var hp: float = w.hp
++		if what == "gun": mm.hit(w, 6.0, player.position, false)
++		elif not mm.arrow_hits_mob(Arrow.new(w.segs[11] if what == "tail" else head, Vector3(20, 10, 0), "player", 6.0)): return "%s: the arrow missed" % what
++		var hurt: float = hp - w.hp
++		if what in ["tail", "gun", "circling", "wary"]:
++			if hurt > 6.01 or w.boss_state in ["fall", "down"]: return "%s: %.1f of harm, and it's in '%s'" % [what, hurt, w.boss_state]
++			continue
++		if absf(hurt - 6.0 * w.CHOKE) > 0.01: return "%s: an arrow of 6 in its mouth did %.1f" % [what, hurt]
++		if what == "void":
++			if w.boss_state != "climb": return "nothing to land on, and it's in '%s'" % w.boss_state
++			continue
++		if w.boss_state != "fall": return "it goes on in '%s'" % w.boss_state
++		damage.clear()
++		for i in 60 * 3:
++			mm.tick(DT)
++			if w.boss_state == "down": break
++		if w.boss_state != "down": return "it never came down (%s)" % w.boss_state
++		var at: Vector3 = w.body.pos
++		if at.distance_to(player.position) > 3.6 or at.distance_to(player.position) < 1.5: return "it lies %.1f blocks from you" % at.distance_to(player.position)
++		hp = w.hp
++		mm.hit(w, 10.0, player.position, false)
++		if absf(hp - w.hp - 10.0 * w.WINDED) > 0.01: return "lying there, a blow of 10 did %.1f" % (hp - w.hp)
++		_run(w.DOWN_T - 0.5)
++		if w.boss_state != "down": return "it got up too soon"
++		if w.body.pos.distance_to(at) > 0.01: return "it slid about on the ground"
++		if not damage.is_empty(): return "it bit you as it lay there: %s" % str(damage)
++		for i in w.segs.size():
++			if w.segs[i].y > c.y + 2.0 and _hd(w.segs[i], player.position) < R: return "segment %d hangs %.1f over the ground" % [i, w.segs[i].y - c.y]
++		_run(2.0)
++		if w.boss_state != "climb" and w.boss_state != "circle": return "it stays in '%s'" % w.boss_state
++		if w.body.pos.distance_to(at) < 5.0: return "it hangs about where it fell"      # (here its circle is no higher than this floor)
++	player.position = _at(0, 0)
++	return ""
++
+ ## it is only ever fought once a world, so its spoils must not follow you into the void
+ func test_wyrm_spoils_never_fall_into_the_void() -> String:
+ 	for falling in [false, true]:
+diff --git a/godot/tests/test_warden.gd b/godot/tests/test_warden.gd
+index 5b41d81..c41537d 100644
+--- a/godot/tests/test_warden.gd
++++ b/godot/tests/test_warden.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ ## The Mire Warden's moves (entities/warden.gd), each against the answer the design promises: step back from the swipe;
+-## stand dry in the Lantern Pulse; sidestep the lunge and hit back twice as hard; three blows free you from the grab;
++## stand dry in the Lantern Pulse; sidestep the lunge and hit back three times as hard; three blows free you from the grab;
+ ## jump or dive under the sweep's wave; high ground crumbles under the smash. And: it floats with its head out, breaks
+ ## through walls you build, goes round pillars, and never starts two big moves at once. A stone floor in the air
+ ## with a Tide on it (no walls: with a Tide holding it the water stays put).
+@@ -165,13 +165,13 @@ func test_lunge() -> String:
+ 	if not _step(1.2, func() -> bool: return m.mode == "hang"): return "it never came down"
+ 	if absf(_dealt() - 7.0) > 0.01: return "the lunge dealt %.1f" % _dealt()
+ 	if world.get_block(c.x, c.y + 3, c.z + 4) != Blocks.AIR: return "the deck is still whole"
+-	# you step aside once its aim is set: safe, and it hangs there within reach, open to double damage
++	# you step aside once its aim is set: safe, and it hangs there within reach, wide open
+ 	m = _begin(3, _at(0, 4, 4))
+ 	_deck(0, 4, 4, 2)
+ 	_step(2.0, func() -> bool: return m.mode == "lunge_up")
+ 	_step(0.6)
+ 	player.position = _at(2.2, 4, 4)
+-	if not _step(0.6, func() -> bool: return m.mode == "hang"): return "it didn't come down the second time"
++	if not _step(0.8, func() -> bool: return m.mode == "hang"): return "it didn't come down the second time"
+ 	if not hurts.is_empty(): return "it hit you 2 blocks beside the blow"
+ 	_step(1.0)
+ 	var box: AABB = m.body.aabb()
+@@ -180,10 +180,34 @@ func test_lunge() -> String:
+ 	if near.distance_to(eye) > 3.5: return "it hangs %.1f away, out of a sword's reach" % near.distance_to(eye)
+ 	var hp: float = m.hp
+ 	mm.hit(m, 10.0, player.position, false)
+-	if absf(hp - m.hp - 20.0) > 0.01: return "hanging, a blow of 10 did %.1f" % (hp - m.hp)
++	if absf(hp - m.hp - 30.0) > 0.01: return "hanging, a blow of 10 did %.1f" % (hp - m.hp)
+ 	_step(2.3)
+ 	return "" if m.mode != "hang" else "it hangs for longer than 3 s"
+ 
++## seeing where it aims leaves a person time to walk out from under it (it was a quarter of a second)
++func test_lunge_can_be_walked_out_of() -> String:
++	var m := _begin(3, _at(0, 4, 4))
++	_deck(0, 4, 4, 4)
++	if not _step(2.0, func() -> bool: return m.mode == "lunge_up"): return "no lunge (%s)" % m.mode
++	_step(m.LUNGE_AIM + 0.25)
++	for i in 90:
++		if m.mode == "hang": break
++		player.position.x += 4.3 * DT
++		_step(DT)
++	if m.mode != "hang": return "it never came down (%s)" % m.mode
++	return "" if hurts.is_empty() else "a quarter of a second to see it, then walking aside: it hit you all the same"
++
++## its water takes the weight out of a blow; on a dry floor it feels all of it
++func test_water_softens_blows() -> String:
++	for level: int in [0, 3]:
++		var m := _begin(level, _at(0, level + 1, 6))
++		_step(0.2)
++		var hp: float = m.hp
++		mm.hit(m, 10.0, player.position, false)
++		var want: float = 10.0 * (m.SOFT if level > 0 else 1.0)
++		if absf(hp - m.hp - want) > 0.01: return "with %d layers of water a blow of 10 did %.1f, not %.1f" % [level, hp - m.hp, want]
++	return ""
++
+ func test_grab() -> String:
+ 	var m := _begin(6, _at(0, 3.5, 2.2))
+ 	m.grab_cd = 0.0
+diff --git a/godot/tests/test_zz_hollow_live.gd b/godot/tests/test_zz_hollow_live.gd
+index 38638fb..bd9cd7c 100644
+--- a/godot/tests/test_zz_hollow_live.gd
++++ b/godot/tests/test_zz_hollow_live.gd
+@@ -219,7 +219,11 @@ func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: V
+ 	if hm.tide.busy(): return "the water rose without a warning"
+ 	if not await _until(func() -> bool: return boss.mode == "slam", 4.0): return "it didn't slam the floor (%s)" % boss.mode
+ 	if not await _until(func() -> bool: return hm.tide.level == 3, 12.0): return "the first tide stopped at %d" % hm.tide.level
+-	if not await _until(func() -> bool: return hm.stage == 2 and hm.tide.busy(), 5.0): return "the second tide never came"
++	# it stands a while before the next is called, however little health is left
++	var up := Time.get_ticks_msec()
++	if not await _until(func() -> bool: return hm.stage == 2, HollowManager.STAND + 4.0): return "the second tide never came"
++	if Time.get_ticks_msec() - up < HollowManager.STAND * 600.0: return "the second tide was called %d ms after the first" % (Time.get_ticks_msec() - up)
++	if not await _until(func() -> bool: return hm.tide.busy(), 5.0): return "the second tide didn't rise"
+ 	# out of the hall: it all goes back
+ 	pl.spawn_at(landing)
+ 	if not await _until(func() -> bool: return not hm.fighting() and not hm.tide.held, 8.0): return "the fight went on without you"
+diff --git a/godot/ui/death_screen.gd b/godot/ui/death_screen.gd
+index 81eafc5..a71832b 100644
+--- a/godot/ui/death_screen.gd
++++ b/godot/ui/death_screen.gd
+@@ -104,8 +104,8 @@ const TIPS := {
+ 	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
+ 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
+ 	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+-	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
+-	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it, and keep to the middle of the island.",
++	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Its water weakens your blows, so step aside when it lunges and hit it while it hangs there.",
++	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it. Braver: an arrow in its open mouth on the way down knocks it out of the sky.",
+ }
+ ## and after a death by night before there's a bedroll: how to be done with the night
+ const NIGHT_TIP := "The night is theirs. Walls and a door keep them out until morning, and in a bedroll (3 wool, 3 planks) you sleep right through it."
+diff --git a/godot/world/hollow_manager.gd b/godot/world/hollow_manager.gd
+index 029fb24..e62ee3b 100644
+--- a/godot/world/hollow_manager.gd
++++ b/godot/world/hollow_manager.gd
+@@ -15,6 +15,7 @@ const WAKE_R := 10                  # this near the hall's middle, on your feet,
+ const STAGES: Array[float] = [0.75, 0.5, 0.25]
+ const TELL := 1.5
+ const RISE := 6.0
++const STAND := 5.0                  # a tide stands at least this long before the next is called
+ const DRAIN := 8.0
+ const RESET_DRAIN := 1.5
+ const CLEARS_IN := 14.0             # seconds for the murk to go once the Warden is beaten
+@@ -27,6 +28,7 @@ var boss_type := "warden"           # tests put another creature here
+ var stage := 0                      # tides called so far in this fight
+ var _fight := {}                    # {key, h, boss}
+ var _tell := -1.0                   # seconds until the called tide starts to rise
++var _stood := 0.0                   # seconds since the last one was up
+ var _near := {}                     # the Hollow you're near
+ var _murk_r := 0.0                  # how far its murky water reaches from the middle of the hall; 0 once its Warden is beaten
+ var _tidied := {}                   # key -> true: looked over since you came near
+@@ -166,6 +168,9 @@ func _empty(h: Dictionary, crack: Vector3i, seconds: float) -> void:
+ func _on_risen() -> void:
+ 	if not fighting():
+ 		return
++	_stood = 0.0
++	if stage == 1:
++		Events.emit_event("toast", {"text": "The water weakens your blows. Stand high, let it lunge and miss, then strike!"})
+ 	var p: Vector3 = main.player.global_position
+ 	main.mobs.sfx("break", p + Vector3(0, 4, 0), 1.0, {"mat": "stone"})
+ 	for i in 2:
+@@ -244,12 +249,13 @@ func _run(dt: float, p: Vector3) -> void:
+ 	if Vector2(bp.x - int(h.x) - 0.5, bp.z - int(h.z) - 0.5).length() > Hollows.R + 1.5 or bp.y < int(h.y0) - 1.5 or bp.y > int(h.y0) + Hollows.CHAMBER_H:
+ 		boss.place(Vector3(int(h.x) + 0.5, int(h.y0) + 0.1, int(h.z) + 0.5))
+ 		boss.body.vel = Vector3.ZERO
++	_stood += dt
+ 	# the tides: one at a time, each with its warning, however fast its health goes
+ 	if _tell >= 0.0:
+ 		_tell -= dt
+ 		if _tell < 0.0:
+ 			tide.rise(Hollows.STAGE, RISE)
+-	elif stage < STAGES.size() and not tide.busy() and float(boss.hp) <= float(boss.max_hp) * STAGES[stage]:
++	elif stage < STAGES.size() and not tide.busy() and (stage == 0 or _stood >= STAND) and float(boss.hp) <= float(boss.max_hp) * STAGES[stage]:
+ 		stage += 1
+ 		_tell = TELL
+ 		if boss.has_method("slam"):
