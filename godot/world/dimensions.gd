@@ -221,6 +221,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 		main.mobs.load_data(ed.get("mobs", []))
 	if main.mobs != null and not travelers.is_empty():
 		main.mobs.bring_travelers(travelers, p.position)
+	if arrive is Vector3:
+		Events.emit_event("got_up", {"pos": p.position})
 	Game.set_state(Game.State.PLAYING)
 	overlay.travel_end()
 	Events.emit_event("toast", {"text": Dims.display_name(to)})

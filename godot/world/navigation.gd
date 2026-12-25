@@ -13,6 +13,7 @@ extends Node
 ## main.save_game() calls save(): waypoints.json and the changed map regions.
 
 const CHECK_SECONDS := 0.25
+const AT_ECHO := 8.0               # blocks: a mark this near your echo is the echo's
 
 var main: Node
 const NOT_ROOF := [Blocks.LOG, Blocks.LEAVES, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, Blocks.PINE_LOG, Blocks.PINE_LEAVES,
@@ -23,6 +24,7 @@ var waypoints: Waypoints
 var map: WorldMap
 var _check_t := 0.0
 var _toast_death := false
+var _toast_echo := false
 
 func _init() -> void:
 	name = "Navigation"
@@ -178,12 +180,32 @@ func _unhandled_input(event: InputEvent) -> void:
 # ── the death point ──
 func _on_died(d: Dictionary) -> void:
 	if bool(d.get("lost", false)): return      # nothing is left to go back for
+	# with empty pockets there's nothing to go back for here either: the mark stays with what you left the time before
+	if bool(d.get("empty", false)) and (waypoints.death_in(dim()) or not _echo_at().is_empty()):
+		_to_echo()
+		return
 	var at: Vector3i = d.get("at", Vector3i.ZERO)
 	at.y = clampi(at.y, 0, Blocks.CH - 1)
 	waypoints.set_death(at, dim())
 	_toast_death = true
 
+## where your death echo stands with everything you had, in this dimension: {pos: Vector3i} or {}
+func _echo_at() -> Dictionary:
+	var e := EchoManager.record()
+	if e.is_empty() or String(e.get("dim", Dims.OVER)) != dim(): return {}
+	return {"pos": Vector3i(floori(float(e.x)), clampi(floori(float(e.y)), 0, Blocks.CH - 1), floori(float(e.z)))}
+
+## a death that left nothing: the mark stays, or leads to your echo again if you had been there and it was gone
+func _to_echo() -> void:
+	var e := _echo_at()
+	if e.is_empty(): return
+	if not waypoints.death_in(dim()): waypoints.set_death(e.pos, dim())
+	_toast_echo = Vector3(waypoints.death.pos).distance_to(Vector3(e.pos)) <= AT_ECHO
+
 func _on_respawn(_d: Dictionary) -> void:
+	if _toast_echo:
+		_toast_echo = false
+		Events.emit_event("toast", {"text": "The mark on your map still leads to your echo."})
 	if _toast_death:
 		_toast_death = false
 		Events.emit_event("toast", {"text": "Your death point is on the compass and the map"})
@@ -204,6 +226,11 @@ func _process(dt: float) -> void:
 		if waypoints.check_death_reached(main.player.position, dim()):
 			Events.emit_event("toast", {"text": "You made it back. Death point cleared"})
 			Events.emit_event("sfx", {"name": "chime", "pitch": 1.1, "vol": 0.7})
+			# you died again since your echo rose, and have been back there: now the mark leads to the echo
+			var e := _echo_at()
+			if not e.is_empty() and main.player.position.distance_to(Vector3(e.pos)) > AT_ECHO:
+				waypoints.set_death(e.pos, dim())
+				Events.emit_event("toast", {"text": "The mark leads to your echo now: it still has your things."})
 
 # ── creative: teleport ──
 func _on_teleport(d: Dictionary) -> void:

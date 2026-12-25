@@ -356,7 +356,10 @@ func _break(dt: float) -> void:
 	if p != _break_pos:
 		_break_pos = p
 		_break_progress = 0.0
+		_break_held = 0.0
 	_break_progress += dt / bt
+	_break_held += dt
+	if _break_held >= SOFT_AFTER: _too_soft(id)
 	_break_sound -= dt
 	if _break_sound <= 0.0:
 		_break_sound = 0.24
@@ -375,6 +378,21 @@ func _break(dt: float) -> void:
 		_reset_break()
 		_break_cd = 0.15
 		_break_block(p, id)
+
+## hacking away at something that will leave nothing, for want of a better pickaxe: it's said while the block still stands,
+## and not again for that kind for a while
+const SOFT_AFTER := 0.4
+const SOFT_AGAIN := 120000         # ms
+const PICKAXES := ["", "a wooden pickaxe", "a stone pickaxe", "an iron pickaxe", "a diamond pickaxe"]
+var _break_held := 0.0
+var _told_soft := {}               # block id -> when it was last said
+func _too_soft(id: int) -> void:
+	if Items.can_harvest(id, held()): return
+	var now := Time.get_ticks_msec()
+	if now - int(_told_soft.get(id, -SOFT_AGAIN)) < SOFT_AGAIN: return
+	_told_soft[id] = now
+	var tier := clampi(int(Data.blocks[id].get("tier", 1)), 1, PICKAXES.size() - 1)
+	Events.emit_event("toast", {"text": "%s takes %s, or it's lost." % [Data.name_of(id), PICKAXES[tier]], "kind": "warn"})
 
 ## the player broke a block: tool wear, hunger, then the block comes out
 func _break_block(p: Vector3i, id: int) -> void:

@@ -102,9 +102,25 @@ func setup(w: VoxelWorld, p: Player) -> void:
 
 func _enter_tree() -> void:
 	Events.on("lightning_struck", _on_lightning)
+	Events.on("got_up", _on_got_up)
 
 func _exit_tree() -> void:
 	Events.off("lightning_struck", _on_lightning)
+	Events.off("got_up", _on_got_up)
+
+## you're back on your feet after a death: no monster appears within this of you, so none stands there either. The one that
+## killed you beside your bed would do it again before you have so much as a stick in your hand. Bosses, a Barrow's guards
+## and your echo stay where they are
+const ROOM_TO_WAKE := 24.0
+func _on_got_up(d: Dictionary) -> void:
+	for m: Mob in mobs.duplicate():
+		if m.hostile and m.barrow == "" and m.type != "echo" and m.type != "lure" and not bool(m.def.get("boss", false)) \
+				and m.body.pos.distance_to(d.pos) < ROOM_TO_WAKE:
+			remove(m)
+	for a in arrows.duplicate():
+		if a.owner_kind != "player" and a.pos.distance_to(d.pos) < ROOM_TO_WAKE:
+			arrows.erase(a)
+			a.queue_free()
 
 ## whoever stands beside a strike is burnt, and nobody's to thank for what's left (a befriended Mossling is spared)
 func _on_lightning(d: Dictionary) -> void:

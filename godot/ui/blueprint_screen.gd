@@ -189,7 +189,7 @@ func _fill() -> void:
 			list.add_child(W.label("Set out in this world", "BoneHint"))
 			for s in works.sites: list.add_child(_card(s.plan, _place(s), func() -> void: _pick(null, s), s == site))
 			list.add_child(W.label("Yours", "BoneHint"))
-		for p: Blueprint in plans: list.add_child(_card(p, "%d x %d, %d high" % [p.size.x, p.size.z, p.size.y - p.sink], func() -> void: _pick(p, null), p == chosen))
+		for p: Blueprint in plans: list.add_child(_card(p, "%d x %d, %s" % [p.size.x, p.size.z, _tall(p)], func() -> void: _pick(p, null), p == chosen))
 	_show()
 
 func _place(s: Works.Site) -> String:
@@ -267,9 +267,13 @@ func _show() -> void:
 	about.text = _about(p, want)
 	_buttons()
 
+## (a floor lies level with the ground: nothing of it stands above)
+static func _tall(p: Blueprint) -> String:
+	return "%d high" % (p.size.y - p.sink) if p.size.y > p.sink else "level with the ground"
+
 func _about(p: Blueprint, want: Array) -> String:
 	var more := "  and %d more kinds" % (want.size() - _kinds) if want.size() > _kinds else ""
-	if site == null: return "%d blocks, %d x %d and %d high. It takes:%s" % [p.blocks(), p.size.x, p.size.z, p.size.y - p.sink, more]
+	if site == null: return "%d blocks, %d x %d and %s. It takes:%s" % [p.blocks(), p.size.x, p.size.z, _tall(p), more]
 	if works.creative: return "It goes up by itself while you're near."
 	if want.is_empty(): return "All of it stands."
 	if site.village == "": return "Yours to build. Still to come:%s" % more

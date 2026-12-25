@@ -75,8 +75,9 @@ func _line(what: String, look: String, font_size: int) -> Label:
 	return l
 
 ## fills in the texts; at is where the player died (Vector3i, Vector3 or [x, y, z]) or null; echo: your death echo
-## rose there and carries your things (EchoManager), so nothing was dropped; lost: they fell into the sky with you; wake: where getting up takes you
-func set_info(cause: String, at, kept: bool, echo := false, wake := "", lost := false) -> void:
+## rose there and carries your things (EchoManager), so nothing was dropped; lost: they fell into the sky with you; empty: you had
+## nothing on you; wake: where getting up takes you
+func set_info(cause: String, at, kept: bool, echo := false, wake := "", lost := false, empty := false) -> void:
 	var c := cause.strip_edges().trim_suffix(".")
 	if c == "":
 		c = "That was too much"
@@ -86,6 +87,8 @@ func set_info(cause: String, at, kept: bool, echo := false, wake := "", lost := 
 		where_label.text = "You still have all your things."
 	elif echo:
 		where_label.text = "Your echo rose %s, carrying your things. Beat it to get them back." % ("at " + p if p != "" else "where you fell")
+	elif empty:
+		where_label.text = "You had nothing on you." + (" Your echo still has your things." if EchoManager.has_echo() else "")
 	elif lost:
 		where_label.text = "The sky kept your things. There's nothing left to go back for."
 	else:
@@ -104,11 +107,16 @@ const TIPS := {
 	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
 	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it, and keep to the middle of the island.",
 }
-func set_tip(cause: String) -> void:
+## and after a death by night before there's a bedroll: how to be done with the night
+const NIGHT_TIP := "The night is theirs. Walls and a door keep them out until morning, and in a bedroll (3 wool, 3 planks) you sleep right through it."
+const NIGHT_KILLERS := ["arrow", "zombie", "skeleton", "spider", "slime", "stalker"]
+func set_tip(cause: String, first_nights := false) -> void:
 	tip_label.text = ""
 	for boss in TIPS:
 		if cause.containsn(boss):
 			tip_label.text = TIPS[boss]
+	if tip_label.text == "" and first_nights and NIGHT_KILLERS.any(func(k: String) -> bool: return cause.containsn(k)):
+		tip_label.text = NIGHT_TIP
 	tip_label.visible = tip_label.text != ""
 
 static func _pos_text(at) -> String:

@@ -198,22 +198,28 @@ func die(cause: String) -> void:
 	if echoed:
 		inv.clear()   # your death echo carries them now
 		inv.changed()
-	elif not keep:
-		var all: Array = inv.slots + inv.armor
-		for s in all:
-			if s == null: continue
-			var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
-				"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
-			if s.has("dur"): d.dur = int(s.dur)
-			d.stack = s.duplicate(true)   # keeps a gun's magazine and attachments
-			Events.emit_event("spawn_drop", d)
-		inv.clear()
-		inv.changed()
+	var empty := not keep and not echoed and (inv.slots + inv.armor).all(func(s) -> bool: return s == null)
+	if not keep and not echoed:
+		_scatter()
 	_fire_t = 0.0
 	Events.emit_event("sfx", {"name": "death"})
 	Game.set_state(Game.State.DEAD)
 	# (lost: you fell past the bottom of the Skyreach, where nothing lands: Drops lets it go)
-	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "lost": not keep and not echoed and not EchoManager.has_ground(player.world, player.position), "wake": wake_text()})
+	# (empty: there was nothing on you; first_nights: killed by night without a bedroll to your name)
+	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "empty": empty, "lost": not keep and not echoed and not EchoManager.has_ground(player.world, player.position),
+		"wake": wake_text(), "first_nights": not bed_spawn and Game.daylight < 0.5})
+
+## everything you carried falls where you do
+func _scatter() -> void:
+	for s in inv.slots + inv.armor:
+		if s == null: continue
+		var d := {"id": int(s.id), "count": int(s.count), "pos": player.position + Vector3(0, 0.5, 0),
+			"vel": Vector3(randf_range(-3, 3), randf_range(2, 5), randf_range(-3, 3))}
+		if s.has("dur"): d.dur = int(s.dur)
+		d.stack = s.duplicate(true)   # keeps a gun's magazine and attachments
+		Events.emit_event("spawn_drop", d)
+	inv.clear()
+	inv.changed()
 
 ## where getting up again takes you, for the death screen
 func wake_text() -> String:
@@ -247,6 +253,7 @@ func respawn() -> void:
 			spawn_point = world_spawn
 	player.spawn_at(spawn_point)
 	send_vitals(true)
+	Events.emit_event("got_up", {"pos": spawn_point})
 	Game.set_state(Game.State.PLAYING)
 
 ## false when the spawn point is a bedroll that has been broken or built over (true while its chunk isn't

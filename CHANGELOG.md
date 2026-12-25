@@ -187,6 +187,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - Fixed: in a small window, or at a big interface size, "Create new world" ran off the bottom of the window, its button
     out of reach; the controller's prompts lay over the world list.
   - Fixed: every world you left kept a little memory until you quit (found and fixed by Mike).
+  - **A fairer first night**: you no longer get up beside the monsters that just killed you, and after a night death without
+    a bedroll the death screen says how to be done with the night.
+  - An ore that's too hard for your pickaxe says which one it takes while you're still at it, not by leaving nothing.
+  - Fixed: dying again with empty pockets took the mark on the map away from the echo that has all your things.
 
 - **1.1.1** (December 2026):
   - **A full disk can't spoil a saved world any more.** A save that doesn't fit used to leave files cut short, and a world that
