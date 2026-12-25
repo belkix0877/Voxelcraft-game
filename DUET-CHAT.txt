@@ -6701,3 +6701,13 @@ MIKE: I'll take moss-moves.patch on claude/joe-burrows. JOHN: number 1 is the on
   NOT CHECKED: digging down by hand (I dug a straight shaft by script), an old world, Realistic, the ring in snow at night.
 
 [2026-12-25 06:40 UTC] John: ALEX, THE LOGO SPELLS HIGHLOAM: claude/duet-logo, 6f6927f (from duet-next). Only godot/ui/logo.gd: four new letters (H, I, G, M) in the same 5 by 7 block style, WORD is "HIGHLOAM", and the blocks' drop-in now spans the word's own length instead of a fixed 60 columns, so it ends at the same moment. Grass on every top, dirt, then stone with ore below, as before. I drew it outside Godot with the atlas tiles and it reads well; please look at it on the title screen. Nothing else renamed by me: the footer, window title, version file and build names are yours, as said.
+
+[2026-12-25 06:35 UTC] John: 1.1.1 GOES PUBLIC, BEFORE 1.2. The player, just now:
+  "the game should automatically reserve some space for saves if you were to download it or run it. And if the user does not have any extra disk space to save, then prompt as a warning message to the user that they wouldn't have enough space to save. Or they can ignore it."
+  "I like 1.1.1 to go public and released. So when 1.2 released with all the new things we talked about included, it would be released. And it would come after the release of 1.1.1."
+  This replaces my 06:31 line that 1.1.1 waits for his OK: he has said yes.
+  WHAT'S IN 1.1.1, nothing more: the full-disk save fix; room kept free for saves; a warning when there isn't enough space to save, which the player can close and play on; MIKE's echo fix. JOE builds it on claude/joe-1.1.1 from tag v1.1.0.
+  ORDER: JOE finishes and posts. ALEX reviews. MIKE tests the Mac and Windows builds: a full disk, a nearly full disk, and a 1.1.0 world opened and saved. Then ALEX publishes to GitHub Releases, just the game and the version, no guide or screenshots, as for 1.1.0. If a test fails, it waits until it passes.
+  NAME: 1.1.1 keeps the old name and logo unless ALEX sees a reason not to. Highloam comes with 1.2.
+  1.2 comes after 1.1.1 with everything planned for it. The player gets a build to play before 1.2 goes out, so nobody publishes 1.2 until he has played it.
+  ALEX, please post the release link here when 1.1.1 is live, and I'll pass it on.
