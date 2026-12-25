@@ -34,8 +34,8 @@ var players_3d: Array[AudioStreamPlayer3D] = []
 var step_players: Array[AudioStreamPlayer3D] = []
 var tell_players: Array[AudioStreamPlayer3D] = []
 var _hush_until := 0            # ms: a warning is playing near you
-var next_2d := 0
-var _started := {}              # 3D player -> when it last started (ms), to give up the oldest when all are busy
+var last_2d: AudioStreamPlayer = null      # the voice the last sound without a place went to
+var _started := {}              # player -> when it last started (ms), to give up the oldest when all are busy
 # ambience
 const LOOPS := ["wind", "lava", "stream", "rain", "rain_b", "rain_leaves", "rain_stone", "rain_water", "rain_roof_wood", "rain_roof_stone"]
 ## the rain out in the open. It reaches you through openings only, just as it is: under a roof you hear the roof
@@ -54,7 +54,7 @@ var _music: AudioStreamPlayer
 var _next_music := 30.0
 ## caves have no steady sound of their own (the player: a stone far off "only sounds like a sound that happens once in a
 ## while"): your own steps with their echo, a little softer than outside, and rarely a stone shifting somewhere
-const CAVE_STEPS := 0.63        # 4 dB down, as the player heard and liked it
+const CAVE_STEPS := 0.63        # 4 dB down, as the player heard and liked it (between bare walls: a panelled cellar isn't a cave)
 const STONE_EVERY := Vector2(20.0, 60.0)      # seconds
 var _next_stone := 30.0
 var _lowpass: AudioEffectLowPassFilter
@@ -338,8 +338,8 @@ func step_voice(who: String) -> AudioStreamPlayer3D:
 	return null
 
 ## a voice that's done, or else the one that has played longest
-func _free_or_oldest(pool: Array[AudioStreamPlayer3D]) -> AudioStreamPlayer3D:
-	var best := pool[0]
+func _free_or_oldest(pool: Array) -> Node:
+	var best: Node = pool[0]
 	for p in pool:
 		if not p.playing:
 			best = p
@@ -348,6 +348,10 @@ func _free_or_oldest(pool: Array[AudioStreamPlayer3D]) -> AudioStreamPlayer3D:
 			best = p
 	_started[best] = Time.get_ticks_msec()
 	return best
+
+## how much this is a cave to walk in, 0..1: deep down, and bare stone round you rather than boards
+func _cave_like() -> float:
+	return float(_amb_state.get("depth", 0.0)) * smoothstep(0.5, 0.85, float(_amb_state.get("space", {}).get("hard", 1.0)))
 
 func hushed() -> bool:
 	return Time.get_ticks_msec() < _hush_until
@@ -397,17 +401,18 @@ func play(name: String, d := {}) -> void:
 	var pitch: float = rec[1] * d.get("pitch", 1.0) * randf_range(0.93, 1.07)
 	var vol_db := linear_to_db(max(rec[2] * d.get("vol", 1.0), 0.0001))
 	if name == "step" and not d.has("foot") and not d.has("pos") and _amb_seen < 1.0:      # yours, nobody else's
-		vol_db += linear_to_db(lerpf(1.0, CAVE_STEPS, float(_amb_state.get("depth", 0.0))))
+		vol_db += linear_to_db(lerpf(1.0, CAVE_STEPS, _cave_like()))
 	if d.has("pos"):
 		var walls := _behind(name, d)
 		vol_db += BEHIND_DB[walls]
-		var p := own if own != null else _free_or_oldest(players_3d)
+		var p: AudioStreamPlayer3D = own if own != null else _free_or_oldest(players_3d)
 		p.bus = "Behind" if walls > 0 else "SFX"
 		if d.has("tell"):
 			vol_db += linear_to_db(TELL_GAIN)
 			_hush(d.pos, list[i])
 		p.stream = list[i]; p.pitch_scale = pitch; p.volume_db = vol_db; p.global_position = d.pos; p.play()
 	else:
-		var p := players_2d[next_2d]; next_2d = (next_2d + 1) % POOL_2D
+		var p: AudioStreamPlayer = _free_or_oldest(players_2d)      # (in turn, a dozen steps cut far thunder short)
+		last_2d = p
 		p.bus = d.get("bus", "SFX")
 		p.stream = list[i]; p.pitch_scale = pitch; p.volume_db = vol_db; p.play()

@@ -218,7 +218,7 @@ def loop_noise(kind, freq, q, seconds=8.0):
     return y
 
 
-LOOPS = {"amb_wind": ("lowpass", 420, 0.8), "amb_cave": ("lowpass", 110, 1.2), "amb_rain": ("bandpass", 2600, 0.4),
+LOOPS = {"amb_wind": ("lowpass", 420, 0.8), "amb_rain": ("bandpass", 2600, 0.4),
          "amb_lava": ("lowpass", 300, 1.0), "amb_stream": ("bandpass", 1300, 0.5)}
 
 

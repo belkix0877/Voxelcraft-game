@@ -407,15 +407,39 @@ func test_a_cave_is_quiet_but_not_dead() -> String:
 				n += 1 if i > 0 else 0
 		heard[place[0]] = n
 	var loud := []
-	for depth in [0.0, 1.0]:
-		Audio._amb_state = {"depth": depth, "space": {}}
+	for st in [{"depth": 0.0, "space": _plain()}, cave, {"depth": 1.0, "space": _house()}]:
+		Audio._amb_state = st
 		Audio._amb_seen = 0.0
 		Audio.play("step", {"mat": "stone", "vol": 0.55})
-		loud.append(Audio.players_2d[(Audio.next_2d + Audio.POOL_2D - 1) % Audio.POOL_2D].volume_db)
+		loud.append(Audio.last_2d.volume_db)
 	Audio._amb_state = {}
 	Audio._amb_seen = 10.0
 	_clear()
 	if heard.cave < 9 or heard.cave > 31: return "%d stones in ten minutes in a cave" % heard.cave
 	for place in heard:
 		if place != "cave" and heard[place] > 0: return "%d stones shift in the %s" % [heard[place], place]
-	return "" if absf(loud[0] - loud[1] - 4.0) < 0.2 else "steps in a cave are %.1f dB down" % (loud[0] - loud[1])
+	if absf(loud[0] - loud[1] - 4.0) > 0.2: return "steps in a cave are %.1f dB down" % (loud[0] - loud[1])
+	return "" if absf(loud[0] - loud[2]) < 0.2 else "steps in a deep cellar of boards are %.1f dB down" % (loud[0] - loud[2])
+
+## far thunder rolls to its end however many steps you take meanwhile (they once took its voice after a dozen), and
+## with every voice busy it's the oldest that gives way
+func test_steps_dont_cut_thunder_short() -> String:
+	for p in Audio.players_2d: p.stop()
+	Audio._amb_state = {}
+	Audio.play("thunder", {"far": 1.0})
+	var roll: AudioStreamPlayer = Audio.last_2d
+	var stream := roll.stream
+	for i in 40:
+		Audio.play("step", {"mat": "grass"})
+		var step: AudioStreamPlayer = Audio.last_2d
+		if step == roll: return "step %d took the thunder's voice" % (i + 1)
+		step.stop()                    # over before the next one
+	if not roll.playing or roll.stream != stream: return "the thunder stopped"
+	for i in Audio.POOL_2D - 1:
+		Audio.play("step", {"mat": "grass"})
+		Audio._started[Audio.last_2d] = Time.get_ticks_msec() + 1 + i
+	if Audio.last_2d == roll: return "a voice was free and the thunder's was taken"
+	Audio.play("step", {"mat": "grass"})
+	var gave := Audio.last_2d == roll
+	for p in Audio.players_2d: p.stop()
+	return "" if gave else "with every voice busy the oldest didn't give way"
