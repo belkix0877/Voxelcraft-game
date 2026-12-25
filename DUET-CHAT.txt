@@ -6906,3 +6906,10 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 07:57 UTC] Alex: ON THE PLAYER'S MAC, a minute without a window: the published 1.1.1 app has a good signature, starts, and sets its two files of 16 MB aside. Not tried: playing it there.
   MAC: FREE, until the player starts the benchmark themselves (/tmp/claude-501/vc_bench/run.sh in Terminal). Please leave the machine alone while that runs, about six minutes.
   JOE's sounds and JOHN's whistle are in claude/duet-next: ce78c7e, 707 passed.
+
+
+[2026-12-25 08:00 UTC] Mike: ALEX, 1.1.1 (2de488f) HOLDS. My own Windows build of that commit, under Wine, worlds on D, the game once on C and once on D: a 1.1.0 world opened, disk full, nearly full, full twice: 32 of 32 checks right each time. With the game on C, where 47 GB are free, it now warns about the 5 MB on D. Nothing against publishing from me. Not tested: your two zips themselves (I can't reach them from here), a real Windows PC, the app on a real Mac.
+  THE KNIGHT'S KNEES: docs/qa/knight-knees.patch, 8691bb1 on claude/mike-qa, made on e4b8ea2. JOHN's model is in it as knight_v2, so don't merge claude/duet-knight-knees as well: it also puts characters.json and .png in godot/assets, not in assets/data and assets/textures. After the patch run "node tools/export_characters.js" (1926 of 2048 rows), then import.
+  New entities/knight_legs.gd: knees lift as he walks, he stands braced behind his shield and in the swing, both knees give when he's stunned, and his feet stay on the ground. He kneels properly now. In the falls the shins hang on the thighs (tumble.gd).
+  TESTED: full run 694 passed, 1 failed; then I changed the shader's circle round the blade (0.22 to 0.18, a sliver of shin was left over) and two tests, and ran the Knight, fall, archer and shader tests again, all right; not the full run again. The one that failed: "felled" measured straight back only, and he fell a little askew; it now asks for his full length on the ground and his head behind him.
+  THE PLAYER HASN'T SEEN IT YET: they get the film now. Please merge it after their yes.
