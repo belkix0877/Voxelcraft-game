@@ -289,7 +289,7 @@ func _towns_card() -> Control:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_color_override("font_color", Color(0.62, 0.80, 0.45) if n[1] else Color(0.86, 0.66, 0.38))
 			col.add_child(l)
-	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bed, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer, and in a village a window high above the door a map maker.", "RowSub")
+	var tip := W.label("People move in where there's a home for them: a closed room with a door, a light and a bedroll, near the village. One comes at a dawn, unless the land is wearing out. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer, and in a village a window high above the door a map maker.", "RowSub")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(tip)
 	return card

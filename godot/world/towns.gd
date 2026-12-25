@@ -260,7 +260,7 @@ static func _outside(w: VoxelWorld, door: Vector3i, d: Vector3i):
 	return null
 
 static var DRAWS := [[Blocks.FURNACE, "smith"], [23, "smith"], [Blocks.TABLE, "builder"], [65, "builder"], [44, "shepherd"], [45, "shepherd"], [46, "shepherd"], [47, "shepherd"], [50, "farmer"]]
-const LACKS := {"walls": "walls and a roof all round it", "door": "a door", "way": "a door that opens onto level ground outside", "light": "a light in the room", "room": "more room: one bed to a small hut"}
+const LACKS := {"walls": "walls and a roof all round it", "door": "a door", "way": "a door that opens onto level ground outside", "light": "a light in the room", "room": "more room: one bedroll to a small hut"}
 
 func _yours(b: Vector3i) -> bool:
 	return survival != null and survival.bed_spawn and Vector3i(survival.spawn_point.floor()) - Vector3i(0, 1, 0) == b
@@ -511,6 +511,6 @@ func word(v: Villager) -> String:
 	var left := needs(v.village).filter(func(n: Array) -> bool: return not n[1])
 	if left.is_empty(): return ""
 	var what := String(left[posmod(floori(today) + v.vi, left.size())][0])
-	if what.contains("people"): return "More would come and live here, if there were homes for them. A closed room, a door, a light and a bed."
+	if what.contains("people"): return "More would come and live here, if there were homes for them. A closed room, a door, a light and a bedroll."
 	if what.contains("Knight"): return "Who would settle here, with that Knight awake under its hill?"
 	return "People ask me what the land is like, before they come. Plant something, will you?"

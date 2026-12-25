@@ -12,7 +12,16 @@ var words := "":
 var sub := "":
 	set(v):
 		sub = v
+		_widen()
 		queue_redraw()
+var least := 340.0:        # as wide as this, and wider for a long line under the words
+	set(v):
+		least = v
+		_widen()
+var most := 564.0:
+	set(v):
+		most = v
+		_widen()
 var big := false
 var hot := 0.0:            # 0..1 under the pointer
 	set(v):
@@ -44,6 +53,17 @@ func _init(what := "", first := false) -> void:
 	button_up.connect(queue_redraw)
 	pressed.connect(func() -> void: Events.emit_event("sfx", {"name": "click"}))
 
+func _widen() -> void:
+	var need := get_theme_font("font", "Label").get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 44.0 if sub != "" else 0.0
+	custom_minimum_size.x = minf(maxf(least, need), most)
+
+## the line under the words, in a size that fits (a world's name can be 40 letters long)
+func _sub_size() -> int:
+	var f := get_theme_font("font", "Label")
+	for s in [14, 13, 12, 11]:
+		if f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= size.x - 42.0: return s
+	return 10
+
 func _warm() -> void:
 	var to := 1.0 if is_hovered() or has_focus() else 0.0
 	if not is_inside_tree():
@@ -73,7 +93,7 @@ func _draw() -> void:
 		var one := sub == ""
 		draw_string(font, r.position + Vector2(18, r.size.y * 0.5 + 9 if one else 32.0), words, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 26, INK)
 		if not one:
-			draw_string(get_theme_font("font", "Label"), r.position + Vector2(18, 54), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(INK, 0.82))
+			draw_string(get_theme_font("font", "Label"), r.position + Vector2(18, 54), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, _sub_size(), Color(INK, 0.82))
 		return
 	var bar := 26.0 * hot
 	if bar > 0.5:
