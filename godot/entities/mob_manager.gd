@@ -375,8 +375,7 @@ func kill(mob: Mob, drops: bool) -> void:
 			if cond == "unsheared" and mob.sheared:
 				n = 0
 			if n > 0:
-				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
-					"pos": mob.drop_at() + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
+				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "pos": _loot_at(mob.drop_at())})
 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
 	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
 	# big slimes split into little ones
@@ -389,6 +388,15 @@ func kill(mob: Mob, drops: bool) -> void:
 				s.kb = Vector2(randf() - 0.5, randf() - 0.5) * 3.0
 				s.angry = 30.0
 	Events.emit_event("mob_killed", {"type": mob.type, "pos": b.pos, "by_player": drops})
+
+## a little to one side, but not into a wall: from in there it came out on top of it, out of your sight (the Tyrant's heart,
+## three times of fifteen with your back to the rock)
+func _loot_at(p: Vector3) -> Vector3:
+	var at := p + Vector3(randf() - 0.5, 0.5, randf() - 0.5)
+	for x in [-0.15, 0.15]:
+		for z in [-0.15, 0.15]:
+			if world.is_solid(floori(at.x + x), floori(at.y), floori(at.z + z)): return p + Vector3(0, 0.5, 0)
+	return at
 
 ## right-click on a creature that has something to say (villagers: their trades). {} if nothing, else
 ## {"kind": container kind, "data": its data} for gameplay to send as "open_container"

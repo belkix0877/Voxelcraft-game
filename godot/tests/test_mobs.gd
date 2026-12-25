@@ -421,6 +421,21 @@ func test_the_bones_lie_a_while() -> String:
 	for i in int(3.0 / DT): mm.tick(DT)
 	return "" if not m in mm.mobs else "the bones never go"
 
+## with a wall beside it, what it leaves could start in the stone, and came out on top of the wall
+func test_loot_stays_out_of_walls() -> String:
+	_reset()
+	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.STONE)
+	var bad := ""
+	for i in 60:
+		var m := mm.spawn("cow", _at(0.05, 0))
+		mm.kill(m, true)
+	for d in drops:
+		var p: Vector3 = d.pos
+		if world.is_solid(floori(p.x + 0.12), floori(p.y), floori(p.z)): bad = "loot at %s, in the wall" % p
+	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.AIR)
+	if drops.size() < 60: return "only %d things from 60 cows" % drops.size()
+	return bad
+
 func test_zz_cleanup() -> String:
 	mm.clear()
 	mm.queue_free()
