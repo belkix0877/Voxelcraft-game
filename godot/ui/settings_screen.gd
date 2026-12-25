@@ -375,7 +375,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),
-		"Classic is the original water. Reflective mirrors the sky; Mirror also reflects hills, trees and creatures (costs the most)")
+		("Mirror also reflects hills, trees and creatures, and costs the most. " if not Settings.opengl_srgb else "") + "In Natural light all water mirrors the sky; in Classic light only Reflective does%s, and Classic is the water of 1.1.0" % (" (and Mirror)" if not Settings.opengl_srgb else ""))
 	_check(p, "clouds", "Clouds")
 	_check(p, "view_bobbing", "View bobbing")
 	_slider(p, "brightness", "Brightness", 0, 100, 1,

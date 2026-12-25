@@ -600,6 +600,9 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(id)
 	if _picture_task >= 0: WorkerThreadPool.wait_for_task_completion(_picture_task)
 	_shot_tasks.clear()
+	# (the window closed with a world open: whoever still works for these two in the background has to be done first, or it crashes)
+	if towns != null: towns.stop()
+	if burrows != null: burrows.stop()
 	SaveRoom.stop()
 	for pair in [["play_world", _on_play_world], ["quit_to_menu", _on_quit_to_menu], ["setting_changed", _on_setting_changed],
 			["state_changed", _on_state_changed], ["sleep_requested", _on_sleep]]:
