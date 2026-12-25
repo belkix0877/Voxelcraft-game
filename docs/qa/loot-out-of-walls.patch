@@ -1,0 +1,56 @@
+diff --git a/godot/entities/mob_manager.gd b/godot/entities/mob_manager.gd
+index 824d10f..accf7e1 100644
+--- a/godot/entities/mob_manager.gd
++++ b/godot/entities/mob_manager.gd
+@@ -375,8 +375,7 @@ func kill(mob: Mob, drops: bool) -> void:
+ 			if cond == "unsheared" and mob.sheared:
+ 				n = 0
+ 			if n > 0:
+-				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
+-					"pos": mob.drop_at() + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
++				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "pos": _loot_at(mob.drop_at())})
+ 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
+ 	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
+ 	# big slimes split into little ones
+@@ -390,6 +389,15 @@ func kill(mob: Mob, drops: bool) -> void:
+ 				s.angry = 30.0
+ 	Events.emit_event("mob_killed", {"type": mob.type, "pos": b.pos, "by_player": drops})
+ 
++## a little to one side, but not into a wall: from in there it came out on top of it, out of your sight (the Tyrant's heart,
++## three times of fifteen with your back to the rock)
++func _loot_at(p: Vector3) -> Vector3:
++	var at := p + Vector3(randf() - 0.5, 0.5, randf() - 0.5)
++	for x in [-0.15, 0.15]:
++		for z in [-0.15, 0.15]:
++			if world.is_solid(floori(at.x + x), floori(at.y), floori(at.z + z)): return p + Vector3(0, 0.5, 0)
++	return at
++
+ ## right-click on a creature that has something to say (villagers: their trades). {} if nothing, else
+ ## {"kind": container kind, "data": its data} for gameplay to send as "open_container"
+ func interact(mob: Mob, player_pos: Vector3) -> Dictionary:
+diff --git a/godot/tests/test_mobs.gd b/godot/tests/test_mobs.gd
+index 576fd02..9019844 100644
+--- a/godot/tests/test_mobs.gd
++++ b/godot/tests/test_mobs.gd
+@@ -421,6 +421,21 @@ func test_the_bones_lie_a_while() -> String:
+ 	for i in int(3.0 / DT): mm.tick(DT)
+ 	return "" if not m in mm.mobs else "the bones never go"
+ 
++## with a wall beside it, what it leaves could start in the stone, and came out on top of the wall
++func test_loot_stays_out_of_walls() -> String:
++	_reset()
++	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.STONE)
++	var bad := ""
++	for i in 60:
++		var m := mm.spawn("cow", _at(0.05, 0))
++		mm.kill(m, true)
++	for d in drops:
++		var p: Vector3 = d.pos
++		if world.is_solid(floori(p.x + 0.12), floori(p.y), floori(p.z)): bad = "loot at %s, in the wall" % p
++	for y in 4: world.set_block(c.x + 1, c.y + 1 + y, c.z, Blocks.AIR)
++	if drops.size() < 60: return "only %d things from 60 cows" % drops.size()
++	return bad
++
+ func test_zz_cleanup() -> String:
+ 	mm.clear()
+ 	mm.queue_free()
