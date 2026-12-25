@@ -264,6 +264,23 @@ func test_a_hamlet_becomes_a_village() -> String:
 	if more.slice(0, few.size()) != few: return "the trades they had are other ones now"
 	return "" if more.size() == few.size() + 1 or few.size() >= StructureLoot.trade_list("farmer").size() else "no more to trade"
 
+## on Peaceful the Barrow Knight never wakes, so no village waits for him to be beaten
+func test_peaceful_does_not_wait_for_the_knight() -> String:
+	var t := _towns()
+	t._meet(v)
+	t.known[id].rank = 1
+	var asks := func() -> bool: return t.needs(id).any(func(n: Array) -> bool: return String(n[0]).contains("Knight"))
+	var gen := world.gen_version
+	world.gen_version = 2
+	var was: bool = asks.call()
+	Game.world_info["rules"] = {"difficulty": "peaceful"}
+	var now: bool = asks.call()
+	Game.world_info.erase("rules")
+	world.gen_version = gen
+	t.stop()
+	if not was: return "on Normal nobody asks for the Knight"
+	return "on Peaceful they ask for the Knight, who sleeps" if now else ""
+
 func test_you_are_told_what_a_bed_lacks() -> String:
 	var bed := _hut(0)
 	world.set_block(at.x + 1, at.y, at.z + 1, Blocks.AIR)

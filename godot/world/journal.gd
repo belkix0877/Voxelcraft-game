@@ -24,7 +24,7 @@ extends Node
 ## change so the open book redraws, and "open_journal" {journal} when the key is pressed.
 
 const FILE := "journal.json"
-const EVENTS := ["inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
+const EVENTS := ["journal_asked", "inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
 	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town", "plan"]
 const MAX_FILE := 1 << 20
 
@@ -64,6 +64,10 @@ func _exit_tree() -> void:
 	for ev in _fns:
 		Events.off(ev, _fns[ev])
 	_fns.clear()
+
+## the pause menu's row for it
+func _on_journal_asked(_d: Dictionary) -> void:
+	if inv != null and Game.is_playing(): Events.emit_event("open_journal", {"journal": self})
 
 func _unhandled_input(event: InputEvent) -> void:
 	if inv == null or not Game.is_playing():

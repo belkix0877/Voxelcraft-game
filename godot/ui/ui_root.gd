@@ -1171,6 +1171,13 @@ func _build_pause() -> Control:
 	pause_resume = resume
 	v.add_child(resume)
 	v.add_child(W.spacer(6))
+	# (some controllers have no button left for it)
+	var book := MenuRow.new("Field journal")
+	book.name = "JournalButton"
+	book.pressed.connect(func() -> void:
+		Game.set_state(Game.State.PLAYING)
+		Events.emit_event("journal_asked"))
+	v.add_child(book)
 	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
 	set_b.pressed.connect(open_settings)

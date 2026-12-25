@@ -166,8 +166,9 @@ func needs(id: String) -> Array:
 	out.append(["The land around is doing well", care != null and care.tended(k.x, k.z) >= 25.0])
 	return out
 
+## (on Peaceful he never wakes: nobody waits for that)
 func _has_knight() -> bool:
-	return world != null and world.gen_version >= 2
+	return world != null and world.gen_version >= 2 and Game.difficulty() != "peaceful"
 
 static func _knight_down() -> bool:
 	return Progression.done("knight") or bool((Game.world_info.get("bosses", {}) as Dictionary).get("knight", false))

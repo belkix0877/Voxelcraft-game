@@ -111,6 +111,15 @@ func test_play_a_world() -> String:
 			await _frames(2)
 		if main.hud_hidden != want_hidden: return "F1 didn't toggle the interface (%s)" % want_hidden
 		if main.view._fp.visible == want_hidden: return "first-person arm visible=%s with the interface hidden=%s" % [main.view._fp.visible, want_hidden]
+	# the journal from the pause menu: some controllers have no button left for it
+	Game.set_state(Game.State.PAUSED)
+	await _frames(2)
+	(main.ui.pause_column.find_child("JournalButton", false, false) as Button).pressed.emit()
+	await _frames(2)
+	if not main.ui.journal_screen.is_open: return "the pause menu doesn't open the journal"
+	main.ui.close_journal()
+	await _frames(2)
+	if Game.state != Game.State.PLAYING: return "closing the journal leaves you in state %d" % Game.state
 	# 5f: walking into a new biome names it, after two checks in it (not after one)
 	var named := []
 	var on_biome := func(d: Dictionary) -> void: named.append(String(d.name))

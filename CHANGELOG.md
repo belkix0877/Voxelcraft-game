@@ -111,6 +111,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     always goes well. Sometimes it carries a scrap of a map with a red ring on it. Take it there: it catches the scent, runs
     ahead, points, and digs right above a room nobody has opened for a long time. Three kinds of rooms, each with one thing
     you find nowhere else.
+  - The pause menu opens the Field Journal too, for controllers that have no button left for it.
+  - *Shadow edges* (Settings, Graphics) work on OpenGL as well.
   - **You're not alone down there.** Deep in the dark, once in a long while, something can be heard. (by Joe and Mike)
   - **Forests run faster**: tree shadows had come to cost more than twice what they did in 1.1.0; now they cost less, and
     patches of sun fall through the crowns onto the forest floor.

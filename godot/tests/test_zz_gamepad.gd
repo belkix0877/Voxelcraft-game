@@ -258,7 +258,17 @@ func _play(_info: Dictionary) -> String:
 	if Game.state != Game.State.PAUSED: return "Start didn't pause"
 	if _focus() != ui.pause_resume: return "pause menu focus is on %s" % _focus()
 	await _tap(JOY_BUTTON_DPAD_DOWN)
-	if _focus() == null or _focus().name != "SettingsButton": return "D-pad down went to %s" % _focus()
+	# (the journal's own button, Share, isn't on every controller)
+	if _focus() == null or _focus().name != "JournalButton": return "D-pad down went to %s" % _focus()
+	await _tap(JOY_BUTTON_A)
+	await _frames(2)
+	if not ui.journal_screen.is_open: return "A on Field journal didn't open it"
+	await _tap(JOY_BUTTON_B)
+	if ui.journal_screen.is_open or Game.state != Game.State.PLAYING: return "B didn't close the journal"
+	await _tap(JOY_BUTTON_START)
+	await _tap(JOY_BUTTON_DPAD_DOWN)
+	await _tap(JOY_BUTTON_DPAD_DOWN)
+	if _focus() == null or _focus().name != "SettingsButton": return "D-pad down twice went to %s" % _focus()
 	await _tap(JOY_BUTTON_A)
 	await _frames(2)
 	if ui.current_screen() != "settings": return "A didn't open the settings"

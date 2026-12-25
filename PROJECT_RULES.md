@@ -76,6 +76,7 @@
 | `trap_sprung` | traps | barrow manager | `{pos, kind: "darts" or "floor"}` |
 | `sky_sign` / `lightning_struck` | weather / lightning | journal / mob manager | `{sign}` / `{pos, radius}` |
 | `open_journal` / `journal_changed` | journal (J) | UI (the Field Journal screen) | `{journal}` / `{}` |
+| `journal_asked` | the pause menu | journal | `{}` |
 | `boss_bar` | dimensions | boss bar | `{visible, name, frac, type}` |
 | `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) / journal | `{type}` / `{dim}` |
 | `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` `crosshair` | gameplay / `main.gd` | UI, player view | small payloads |
