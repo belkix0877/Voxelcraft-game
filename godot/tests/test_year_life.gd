@@ -189,6 +189,25 @@ func test_ice() -> String:
 			for y in range(-3, 1): world.set_block(c.x + x, c.y + y, c.z + z, Blocks.GRASS if y == 0 else Blocks.AIR)
 	return e
 
+## the snow lands aren't empty: sheep live there, and nobody else; a Mossling doesn't
+func test_sheep_on_the_snow() -> String:
+	for m in mm.mobs.duplicate(): mm.remove(m)
+	for z in range(-14, 15):
+		for x in range(-14, 15): world.set_block(c.x + x, c.y, c.z + z, Blocks.SNOW_GRASS)
+	player.position = Vector3(c.x + 0.5, c.y + 1, c.z + 0.5)
+	for g: Dictionary in mm.spawner.rules.groups:
+		if g.get("where", "") != "grass": continue
+		var near := g.duplicate()
+		near.dist = [3, 9]
+		near.erase("twilight")
+		for i in 12: mm.spawner.try_group(near, mm)
+	var kinds := {}
+	for m in mm.mobs: kinds[m.type] = true
+	for m in mm.mobs.duplicate(): mm.remove(m)
+	for z in range(-14, 15):
+		for x in range(-14, 15): world.set_block(c.x + x, c.y, c.z + z, Blocks.GRASS)
+	return "" if kinds.keys() == ["sheep"] else "on the snow there are %s" % [kinds.keys()]
+
 func test_they_talk_about_the_year() -> String:
 	var said := {}
 	for yd in range(0, 60):

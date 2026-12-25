@@ -33,7 +33,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
     kind that live near you have one each spring.
   - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
-    as in summer, so you never go hungry.
+    as in summer, so you never go hungry. The snow lands, empty until now, have flocks of their own.
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.

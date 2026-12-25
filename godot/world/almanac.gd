@@ -69,7 +69,7 @@ func _crossings(p: Vector3) -> void:
 	var half := _half if absf(seasons.lat) < EDGE else signi(roundi(signf(seasons.lat)))
 	if half != _half:
 		if _half != 0 and walked:
-			Events.emit_event("toast", {"text": "You've crossed the equator. The year runs the other way round here: it's %s." % Seasons.NAMES[seasons.season()].to_lower()})
+			Events.emit_event("toast", {"text": "You've crossed the equator. There's no winter here. Further on there is, and it comes when it's summer where you were."})
 			Events.emit_event("year", {"what": "equator"})
 		_half = half
 	var past := absf(seasons.lat) - Globe.CIRCLE

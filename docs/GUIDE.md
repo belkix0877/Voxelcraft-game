@@ -34,7 +34,7 @@ the usual pace: glass lets the daylight in, torches do as well. In autumn half y
 your chests then. Near the equator there is no winter.
 
 In spring there are lambs, calves and piglets; they are grown in two days, and until then they leave nothing behind. Sheep wear
-a thick coat in the cold: shear them then for up to five wool. The herds stay all winter. When it snows hard, villagers go
+a thick coat in the cold: shear them then for up to five wool. The herds stay all winter, and where the snow never goes there are sheep. When it snows hard, villagers go
 home and shut the door; open it if you want to trade. Mosslings doze in the frost, and a wild one only
 wakes when you walk right up to it: crouch, and hold out food.
 
