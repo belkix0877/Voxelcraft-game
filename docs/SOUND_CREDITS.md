@@ -56,6 +56,7 @@ Cut by `tools/build_recorded_steps.py`:
 | Used for | Recording | Author | Licence | Source |
 |---|---|---|---|---|
 | Footsteps on stone | The sound of footsteps crushing fallen leaves | isyizhou | Public domain | https://archive.org/details/aporee_63152_72660 |
+| Footsteps on metal | Climbing the fire tower (sound recording by Tyler Boggs) | Kay Westhues | Public domain | https://archive.org/details/aporee_43754_49808 |
 | Arrow hits | Footsteps on a wooden bridge | Felix BLUME | Public domain | https://archive.org/details/aporee_37135_42540 |
 | Repeater, scattergun, explosions | The Free Firearm Sound Effects Library | Still North Media | CC0 | https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media |
 | Thunder overhead | Thunder and rain | johnmagner | Public domain | https://archive.org/details/aporee_65306_75425 |

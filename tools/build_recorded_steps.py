@@ -5,8 +5,8 @@ that make a dark cave feel as if you're not alone.
 
     python3 tools/build_recorded_steps.py <cache_dir> [out_dir] [all]     # out_dir: godot/assets/sounds unless given
 
-Only what the player has picked is written (PICKED); with "all", the ones still waiting for the player's ear too: steps on
-metal and another sidearm (he kept the old ones for now). When one is picked, add it here, and its recording to RECORDED in
+Only what the player has picked is written (PICKED); with "all", the one still waiting for the player's ear too:
+another sidearm (he kept the old one for now). When one is picked, add it here, and its recording to RECORDED in
 build_godot_sounds.py.
 
 Everything comes from archive.org (fetched when missing) and from break_stone, door_close, dig_wood and step_gravel in
@@ -15,11 +15,11 @@ Needs Python 3 with NumPy and SciPy, ffmpeg, curl and unzip.
 """
 import glob, os, subprocess, sys
 import numpy as np
-from scipy.signal import butter, iirpeak, lfilter, sosfilt
+from scipy.signal import butter, sosfilt, sosfiltfilt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_godot_sounds import IA, OUT, SR, encode, fetch
 
-PICKED = ("step_stone", "cave_stones", "step_wood", "arrow_hit", "gun_repeater", "gun_scatter", "boom", "thunder_near", "unseen")
+PICKED = ("step_stone", "cave_stones", "step_wood", "step_metal", "arrow_hit", "gun_repeater", "gun_scatter", "boom", "thunder_near", "unseen")
 HOP = 220                       # 5 ms: how finely loudness is looked at
 GUNS = "the-free-firearm-sound-effects-library-by-still-north-media"
 
@@ -82,12 +82,6 @@ def row(secs, *parts):          # (sound, seconds, dB)
     for x, t, db in parts: a = int(t * SR); x = x[:len(y) - a]; y[a:a + len(x)] += x * 10 ** (db / 20)
     return y
 
-def iron(step, i):              # a light clang on a real step: an iron plate's notes, which don't belong together
-    st = np.pad(step, (0, int(.5 * SR)))[:int(.5 * SR)]; ring = np.zeros(len(st)); q = (1, .95, 1.06, .9, 1.02, .97)[i % 6]
-    for k, (hz, ms, g) in enumerate(((690, 330, 1), (1130, 260, .8), (1870, 200, .6), (2790, 140, .4))):
-        w = hz * q * (1 + .012 * ((i * 7 + k * 3) % 5 - 2)); b, a = iirpeak(w, w * np.pi * ms / 1000 / 6.9 * 1.7, fs=SR); ring += g * one(lfilter(b, a, st))
-    return level(fade(one(st) + .35 * one(ring), 200), -20.5)
-
 def gun(x, times, secs, low, db, rate):
     return [pitch(level(press(fade(at(low_cut(x, low), t, secs), secs * 600), 1.6), db), rate) for t in times]
 
@@ -109,7 +103,8 @@ def main():
     S["step_stone"] = pick(lane, 150, (400, 1700), (10, 120), 12, .2, -20, 5, .2)
     old = [shipped(f"step_wood_{k}") for k in range(8)]                 # the steps on wood he liked, and the last bit of a wooden room behind them
     if max(map(len, old)) < .38 * SR: S["step_wood"] = [behind(x, -9) for x in old]          # (already done otherwise)
-    S["step_metal"] = [iron(s, i) for i, s in enumerate(S["step_stone"][:10])]
+    tower = tape("43754_49808"); tower = sosfiltfilt(butter(2, 90, "highpass", fs=SR, output="sos"), tower)       # up a steel fire tower: a solid hit and a short low ring
+    S["step_metal"] = [level(fade(tower[int((t - .03) * SR):int((t + .35) * SR)] if t > .03 else tower[:int(.38 * SR)], 160), -20.9) for t in (.17, 1.77, 3.02, 4.30, 6.49, 7.25, 8.01, 8.68)]
     S["arrow_hit"] = pick(bridge, 200, (450, 1600), (5, 30), 6, .14, -18, 12, .08, .2)
     S["gun_sidearm"] = gun(shot("X_39P.wav"), (1.407, 6.445, 10.666), .5, 120, -18, 1.07)
     S["gun_repeater"] = gun(shot("C_28P.wav"), (.609, 3.263, 6.026, 9.159), .35, 50, -16.5, .8)
