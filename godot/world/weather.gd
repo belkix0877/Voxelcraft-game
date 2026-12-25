@@ -68,6 +68,9 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	unseen = Unseen.new()
 	add_child(unseen)
 	unseen.setup(w, p, saved.get("unseen"))
+	signs = YearSigns.new()
+	add_child(signs)
+	signs.setup(w, p)
 
 func _exit_tree() -> void:
 	Game.gloom = 0.0
@@ -367,6 +370,7 @@ func update(dt: float, simulating: bool) -> void:
 		Events.emit_event("audio_ambient", _told)
 	if simulating:
 		unseen.update(dt, _told)
+		signs.update(dt, storm.wind)
 
 ## which way rain or snow falls in a wind 0..1
 static func slant(wind: float, snow: bool) -> Vector3:
@@ -384,6 +388,7 @@ func visible_rain() -> float:
 var _scape: Soundscape
 var _told := {}
 var unseen: Unseen
+var signs: YearSigns               # breath, falling leaves, the sound of snow (world/year_signs.gd)
 
 func _ambient(eye: Vector3, sky: float) -> Dictionary:
 	if _scape == null:
@@ -408,6 +413,6 @@ func _ambient(eye: Vector3, sky: float) -> Dictionary:
 					damp = true
 					if world.get_meta_at(x + dx, y + dy, z + dz) != 0:
 						water += 1     # flowing water babbles; still lakes are quiet
-	return {"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "gale": smoothstep(0.4, 1.0, storm.wind) if overworld else 0.0, "gloom": storm.gloom if overworld else 0.0, "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
+	return YearSigns.voices(eye).merged({"outdoor": outdoor, "depth": depth, "rain": visible_rain(), "gale": smoothstep(0.4, 1.0, storm.wind) if overworld else 0.0, "gloom": storm.gloom if overworld else 0.0, "snow": _cold, "wild": overworld, "lava": clampf(lava / 6.0, 0.0, 1.0),
 		"water": clampf(water / 8.0, 0.0, 1.0), "damp": damp, "underwater": player.head_in_water, "daylight": Game.daylight, "height": eye.y,
-		"space": _scape.space(), "walls_to": _scape.walls_to}
+		"space": _scape.space(), "walls_to": _scape.walls_to})

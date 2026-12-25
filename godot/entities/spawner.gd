@@ -71,6 +71,8 @@ func update(dt: float, mm: MobManager) -> void:
 		var cap := int(g.get("cap", 10))
 		if hostile and wild_night():
 			cap = cap * 3 / 2
+		elif hostile and dim == "over" and Game.daylight < 0.45 and not bool(g.get("capOwn", false)):
+			cap = roundi(cap * long_night())
 		# land that's cared for has more animals and fewer monsters, worn land the other way round
 		if dim == "over" and mm.care != null and not bool(g.get("capOwn", false)):
 			var k := mm.care.at(mm.player.position.x, mm.player.position.z) / 100.0
@@ -97,6 +99,11 @@ static func _count_own(g: Dictionary, mm: MobManager) -> int:
 ## a thunderstorm overhead with "more monsters in thunderstorms" on: they come out as if it were night (off by default)
 static func wild_night() -> bool:
 	return Game.rain > 0.85 and bool(Settings.get_value("storm_monsters"))
+
+## the longer the night, the thinner monsters are spread through it: a winter's day holds no more danger than one in spring,
+## only more dark, and in a polar winter, when no sun burns them, half as many roam. 1: a night as long as the day, or shorter
+static func long_night() -> float:
+	return 1.0 if Seasons.current == null else clampf(0.25 / Seasons.current.sunrise(), 0.5, 1.0)
 
 ## dawn or dusk (for "twilight" groups): the sun low over the horizon
 static func is_twilight(t: float) -> bool:

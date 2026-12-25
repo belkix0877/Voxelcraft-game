@@ -14,6 +14,11 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     may not set at all. The moon goes round once a month, is lit by the sun and can be seen by day. The stars turn round the pole
     of the sky.
   - **Sleep until sunrise**, whenever that is that day.
+  - **You hear and feel the year**: snow crunches underfoot and swallows the sounds of the land, your breath and the animals'
+    shows in the cold, leaves drift down in their tree's own colour, and boughs let go of their snow. On ice you glide a
+    little. The longer the night, the thinner monsters are spread through it.
+  - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
+    mouth as it dives brings it down beside you.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
     itself as your pack changes, but never moves a recipe away from under your pointer. A recipe you can't make yet says
     exactly what's missing.

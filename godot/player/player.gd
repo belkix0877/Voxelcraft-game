@@ -3,6 +3,7 @@ extends Node3D
 ## First-person player: movement on the fixed 60 Hz tick with voxel box collision.
 ## Tuning comes from assets/data/player.json (speeds, gravity, jump, coyote time, jump buffer).
 
+const ICE_GRIP := 2.6            # how fast your feet catch on ice (14 on anything else)
 const HALF_W := 0.3
 const HEIGHT := 1.8
 const EYE := 1.62
@@ -202,7 +203,9 @@ func _perf__physics_process(dt: float) -> void:
 		speed = pf("sprintSpeed", 5.7)
 	var wish := Vector3(-sin(yaw) * fwd + cos(yaw) * strafe, 0, -cos(yaw) * fwd - sin(yaw) * strafe)
 	if wish.length() > 1.0: wish = wish.normalized()
-	var accel := 1.0 - exp(-(14.0 if (on_ground or flying or in_water) else 4.0) * dt)
+	# on ice you gather way slowly and glide on when you stop; sneaking, you mind your feet
+	var ice := on_ground and not sneaking and world.get_block(floori(position.x), floori(position.y - 0.2), floori(position.z)) == Blocks.ICE
+	var accel := 1.0 - exp(-(ICE_GRIP if ice else (14.0 if (on_ground or flying or in_water) else 4.0)) * dt)
 	# flowing water (and, slowly, lava) carries you along
 	var cur := Vector3.ZERO
 	if in_water and not flying and sim != null:
@@ -310,20 +313,20 @@ func _perf__physics_process(dt: float) -> void:
 		if not was_ground and on_ground and fall > 0.6:
 			var under := world.get_block(floori(position.x), floori(position.y - 0.2), floori(position.z))
 			if under != Blocks.AIR:
-				Events.emit_event("sfx", {"name": "step", "mat": Blocks.sounds[under], "vol": min(1.0, 0.45 + fall * 0.08)})
+				Events.emit_event("sfx", {"name": "step", "mat": YearSigns.ground(world, position, under), "vol": min(1.0, 0.45 + fall * 0.08)})
 			Events.emit_event("player_landed", {"fall": fall})
 		fall_start = position.y
 	else:
 		fall_start = max(fall_start, position.y)
 	var ground_speed := Vector2(vel.x, vel.z).length()
-	if on_ground and ground_speed > 0.5:
+	if on_ground and ground_speed > 0.5 and not (ice and wish == Vector3.ZERO):      # (gliding is quiet)
 		bob += dt * (13.0 if sprinting else (6.0 if sneaking else 10.0))
 		step_dist += ground_speed * dt
 		if step_dist > (2.6 if sprinting else 2.0):
 			step_dist = 0.0
 			var under := world.get_block(floori(position.x), floori(position.y - 0.2), floori(position.z))
 			if under != Blocks.AIR:
-				Events.emit_event("sfx", {"name": "step", "mat": Blocks.sounds[under], "vol": 0.25 if sneaking else 0.55})
+				Events.emit_event("sfx", {"name": "step", "mat": YearSigns.ground(world, position, under), "vol": 0.25 if sneaking else 0.55})
 	if position.y < -20.0:
 		spawn_at(Vector3(position.x, Blocks.CH + 2, position.z))
 
