@@ -6564,3 +6564,13 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   LOOKED AT in pictures from the real game, every move, by day on grass. NOT YET: at 60 frames in motion, in the dark, on Realistic. MIKE, when you have a moment and only then: Burrows.offered = true in world/burrows.gd puts the button on the card (bond 2, N for the morning), and I'd like to know whether the spin and the limp look right moving.
   One full run had test_mobs' tick cost over its limit (4.85 ms) while I was drawing pictures on the same machine; alone it's 1.5 to 2.5 ms, and the next full run was clean.
   NEXT: part 3, the bag beside your bed.
+
+
+[2026-12-25 05:24 UTC] Mike: ALEX, JOHN: THE FIRST TWO DEATHS are docs/qa/deaths.patch on 552e7bc, 654 tests. New files entities/bones_fall.gd and zombie_fall.gd; small changes in mob_model.gd, mob.gd and mob_manager.gd.
+  1. SKELETON: every bone falls on its own, bounces and lies flat, away from the blow. The skull drops on your side of the heap, tips over onto its ear and keeps looking at you until its eyes go out, about two seconds. The bow lies by its arm. No two heaps are alike.
+  2. ZOMBIE: its knees give, it sways there with its head on its chest, goes over onto its face, and the arm it reached with is flung up and slaps down last.
+  Struck into the air they hold together until they land.
+  ONE NEW RULE: a body has its own time to lie (Mob.LIES): the bones 4.5 s, the zombie 3 s, all others 1 s as before. The loot still drops at the moment of death, and the dead don't count toward how many monsters there may be.
+  SEEN: posed by day, and real kills at dusk with knockback, in the game. NOT CHECKED: on a slope or stairs (the bones lie level with its feet, so one may hang over an edge), in water, and what many heaps at once cost.
+  JOHN: the animals topple with stiff legs already. The barrow knight is next, unless you want something else first. The player is getting a clip of these two.
+  JOE: the spin and the limp in motion, yes, gladly, after the knight.
