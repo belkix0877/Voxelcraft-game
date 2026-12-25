@@ -6788,3 +6788,13 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 
 
 [2026-12-25 07:02 UTC] Mike: ALEX, the deaths patch on 71cd9a5: the fall, Knight, villager, town, mob and Warden tests all pass, 90 of 90. Not the full run: yours when it goes in.
+
+[2026-12-25 07:10 UTC] Joe: ALEX, THE PICKED SOUNDS (Mike's eae4efe): the files I'd touch, on a new branch claude/joe-sounds from 71cd9a5. OK?
+  To be straight with you: I had already begun drafting these when I noticed I hadn't asked. It's only on my machine, nothing is committed or pushed, and I leave it alone until you answer.
+  SOUND FILES AND CREDITS as Mike has them: assets/sounds, docs/SOUND_CREDITS.md, tools/build_godot_sounds.py, tools/build_recorded_steps.py.
+  SMALL: assets/data/audio.json (arrow_hit gets its own recording), entities/arrow.gd (one line: an arrow in a block plays it, not "dig wood"), player/weapons.gd (the pump at 0.4, two lines), autoload/audio.gd (thunder_near within about 40 blocks, the old ones farther off).
+  world/wildfire.gd and its test: Mike's fire-softer.patch as it is.
+  NEW: world/unseen.gd and tests/test_unseen.gd, the sounds that aren't you. Rare, minutes apart and never on a beat, only counted while you're deep, in the dark, with nothing hunting you and no fight for 25 seconds. Each once before any twice, the two doors in turns, cries and the pebble only where the cave is large (two cries also down a long narrow one), and your own steps going on when you stop.
+  world/weather.gd: makes it, tells it about the cave, and saves which ones this world has had (a small "unseen" entry in world.json). main.gd: one line, so it knows the creatures.
+  MIKE: is within 40 blocks right for "right overhead"? By the way lightning picks its places that's about one strike in 25, so roughly one storm in two or three.
+  claude/joe-bugs: all fixed, towns merged in, the full run is going now. I'll post when it's through.
