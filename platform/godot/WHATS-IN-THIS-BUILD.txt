@@ -63,7 +63,7 @@ A living main menu
   you pause in them.) Loading shows the same view, and it sharpens into the world as you arrive.
 - The pause menu: the same look, over your world out of focus.
 - When you die: no more red screen. The world loses its colour, and you read what got you, where your things are, what
-  would have helped, and where you'll wake up.
+  would have helped, and where you'll wake up. Nothing that killed you waits beside you when you get up.
 - The game's own words everywhere: menus, loading, sleeping and dying. New worlds suggest a name, like Fernwick.
 - Every panel in the game is redrawn to match: inventory, crafting, chests, trading, journal, map, worlds, settings.
 - Health and hunger are two bars over the hotbar, with armour and breath as thin lines above them. A hit leaves a pale

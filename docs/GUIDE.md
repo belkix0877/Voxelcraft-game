@@ -102,6 +102,7 @@ lists what each one still needs.
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
 carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a crafting table: carry it,
 and once a day a killing blow leaves you at one heart. After a fall, lava or drowning your things simply lie where you died; the map marks the place.
+The mark stays with your things if you die again with nothing on you, and no monster stands near where you get up.
 Only what falls into the void under the Skyreach is gone for good.
 
 ## Your Mossling

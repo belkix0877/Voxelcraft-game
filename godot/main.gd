@@ -543,7 +543,7 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	# you wake up standing beside the bedroll's foot: it needs two blocks of room above it
 	if Blocks.solid[world.get_block(p.x, p.y + 1, p.z)] == 1 or Blocks.solid[world.get_block(p.x, p.y + 2, p.z)] == 1:
-		Events.emit_event("toast", {"text": "There's no room to sleep here: clear the space above the bedroll.", "kind": "warn"})
+		Events.emit_event("toast", {"text": "There's no room to sleep here: the bedroll needs two blocks of air above it.", "kind": "warn"})
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true

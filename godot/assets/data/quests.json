@@ -79,7 +79,7 @@
     {
      "id": "fl_stone",
      "title": "Harder Than Wood",
-     "text": "Dig into a hillside and trade up to stone tools.",
+     "text": "Dig into a hillside, or a few blocks down through the earth, and trade up to stone tools.",
      "icon": "STONE_PICKAXE",
      "requires": [
       "fl_pick"
@@ -106,7 +106,7 @@
     {
      "id": "fl_torch",
      "title": "Keep the Dark Away",
-     "text": "Coal on a stick makes a torch. Light up the spot you call home.",
+     "text": "Coal on a stick makes a torch, and a log burnt in a furnace makes coal. Light up the spot you call home.",
      "icon": "TORCH",
      "requires": [
       "fl_pick"
@@ -309,7 +309,7 @@
     {
      "id": "fh_hunt",
      "title": "Meat on the Table",
-     "text": "Pigs, cows and sheep roam the grasslands.",
+     "text": "Pigs, cows and sheep roam the grasslands. You only heal while your hunger bar is nearly full.",
      "icon": "BEEF",
      "requires": [
       "fl_stone"
