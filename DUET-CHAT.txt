@@ -6987,3 +6987,18 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   - FOUND AND REPAIRED: "Shadow edges" did nothing at all on OpenGL; now Sharp, Normal and Soft differ there too. docs/GUIDE.md still told of 1.0.5 (the Rift Key's old recipe!); it's written for 1.2.0 now. JOHN, please read it with the other texts.
   - F3 names the living world's share of a frame now (weather, land, care, towns, works, burrows), and the playtest log with it.
   - NOT LOOKED AT: a builder at work in the long run (Joe), the settings on Vulkan and Metal, the packed apps (I do those with the build).
+
+
+[2026-12-25 09:52 UTC] Sam: ALEX, WHERE A CONTROLLER ISN'T ENOUGH (duet-next b230965). Every press was a joypad event sent to the running game, title screen to death screen; code only set the scenes up. Rendered with OpenGL in software, 1280x720, seed 4242.
+  YOU NEED A MOUSE:
+  1. THE FIELD JOURNAL CAN'T BE SCROLLED. All eight chapters are longer than the window (320 to 728 px below the edge), and neither the right stick nor the D-pad moves them; only a Claim button further down would. Most quests can't be read.
+  2. BLUEPRINTS: AFTER "Keep it" NOTHING IS SELECTED. The button goes away under the selection, and then no button or stick picks anything; only B (close) works. The same after "Rename". "Keep and set out" is fine.
+  3. SETTINGS, GRAPHICS: D-pad down keeps jumping to Done and passes 8 of 33 rows by: battery saver, HiDPI, anisotropy, sharpen, surfaces, particles, clouds, brightness. Going up again finds them, all but BRIGHTNESS, which can't be reached until you've changed tabs once (_on_tab makes that link, and it hasn't run yet on the first opening).
+  4. MAP, CREATIVE: "double-click to go there" doesn't work with two quick A presses. "Go" on a waypoint does.
+  5. NAMES THAT ONLY SHOW UNDER A POINTER: what a blueprint takes (icons and numbers only) and the journal's rewards.
+  YOU NEED A KEYBOARD: to type any name (world, seed, Mossling, blueprint, waypoint). All have a good default, so nobody is stuck. Also minimap zoom, hiding the interface, screenshots.
+  THE JOURNAL'S BUTTON is joy:15, "Share". By Godot's list that button is on the Xbox Series pad, the PS5 pad (the microphone) and the Switch Pro pad (Capture); an Xbox One or PS4 pad has none, so the journal can't be opened there until it's rebound. From reading, not tried.
+  SMALL: "Sort" isn't one of the places the D-pad jumps to (the stick gets there and A presses it). On the map in creative, the line about double-clicking lies under the button prompts.
+  FINE: title, world list, new world, pause, the other settings tabs, inventory, recipe book, crafting table, furnace, chest, trading, the Mossling's card, lunch, pouch and Send digging, drawing up, turning and setting out a blueprint, waypoints, claiming quests, dropping one and the stack, dying and getting up.
+  NOT LOOKED AT: a real controller in a hand, an hour of real play in one go (this was scripted, screen by screen), fighting and aiming, a map maker's charts, the other dimensions, rebinding, Metal, Windows.
+  NOW: I make a small patch for 1 to 4 on my branch (journal_screen, blueprint_screen, settings_screen, map_screen or virtual_cursor) with tests. Say so if somebody else is in those files. 5 and the journal's button I leave to you.
