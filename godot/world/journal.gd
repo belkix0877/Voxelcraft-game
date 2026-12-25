@@ -400,7 +400,9 @@ func _on_town(d: Dictionary) -> void:
 	Events.emit_event("journal_changed", {})
 
 ## a blueprint: drawn up, set out, or it stands ("what")
+## (set out where it stands already, or all laid by hand, it's no work of a builder's)
 func _on_plan(d: Dictionary) -> void:
+	if String(d.get("what", "")) == "built" and int(d.get("laid", 1)) <= 0: return
 	_bump("plan", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
 
 ## a villager told you where a Barrow is: noted once per Barrow (a toast with their words the first time)
@@ -433,10 +435,11 @@ func note_rumour(d: Dictionary) -> bool:
 
 # ── rewards ──
 ## gives a finished quest's rewards (what doesn't fit drops at your feet); false if it can't be claimed
-func claim(id: String) -> bool:
+func claim(id: String, tell := true) -> bool:
 	if status(id) != "done" or inv == null:
 		return false
 	claimed[id] = true
+	if tell: _spilled = false
 	var at := player.position + Vector3(0, 1, 0) if player != null and is_instance_valid(player) else Vector3.ZERO
 	for r in quest(id).get("rewards", []):
 		var rid := item_id(String(r.get("item", "")))
@@ -446,17 +449,26 @@ func claim(id: String) -> bool:
 		var left := inv.add(rid, n)
 		if left > 0:
 			Events.emit_event("spawn_drop", {"id": rid, "count": left, "pos": at})
+			_spilled = true
+	if tell: _tell_spilled()
 	inv.changed()
 	Events.emit_event("sfx", {"name": "pop", "pitch": 1.2})
 	Events.emit_event("journal_changed", {})
 	return true
 
+var _spilled := false          # some of what was just claimed didn't fit
+
+func _tell_spilled() -> void:
+	if _spilled: Events.emit_event("toast", {"text": "Your pack is full. What didn't fit is at your feet.", "kind": "warn"})
+
 ## claims every finished quest; returns how many
 func claim_all() -> int:
 	var n := 0
+	_spilled = false
 	for q in all_quests():
-		if status(String(q.id)) == "done" and claim(String(q.id)):
+		if status(String(q.id)) == "done" and claim(String(q.id), false):
 			n += 1
+	_tell_spilled()
 	return n
 
 # ── saving ──

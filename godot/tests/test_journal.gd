@@ -369,3 +369,82 @@ func test_below_chapter() -> String:
 	if err != "": return err
 	if early == "done": return "the vault counted before the chapter got there"
 	return ""
+
+# ── every quest can be done, and only by doing it (a round of play, 59 quests in a Survival world) ──
+## a boss that falls once in a world leaves enough for what only it can give
+func test_the_wyrm_leaves_enough_scales() -> String:
+	var need := 0
+	for r in Data.recipes:
+		if int(r.out[0]) != _id("AETHERITE_CHESTPLATE") or not r.has("key"): continue
+		var n := 0
+		for row in r.rows:
+			for ch in String(row):
+				if r.key.has(ch) and r.key[ch] is float and int(r.key[ch]) == _id("WYRM_SCALE"): n += 1
+		need = maxi(need, n)
+	if need == 0: return "no chestplate of scales"
+	for d in MobManager.drop_table("wyrm"):
+		if int(d[0]) == _id("WYRM_SCALE"): return "" if int(d[1]) >= need else "it may leave %d scales, Scale Mail takes %d" % [d[1], need]
+	return "the Wyrm drops no scales"
+
+## the Tyrant's own ingots aren't mined
+func test_aetherite_has_to_be_mined() -> String:
+	var j := _make()
+	j.from_dict({"done": ["sk_visit", "dp_dpick"]})
+	j.inv.add(_id("AETHER_INGOT"), 5)
+	j.inv.changed()
+	var early: String = j.status("sk_aether")
+	j.inv.add(_id("RAW_AETHER"), 1)
+	j.inv.changed()
+	var after: String = j.status("sk_aether")
+	j.free()
+	if early != "active": return "a boss's ingots do for mining it"
+	return "" if after == "done" else "mined and smelted, it's " + after
+
+## a blueprint set out where the thing stands already is no work of a builder's
+func test_many_hands_takes_a_builder() -> String:
+	var j := _make()
+	j.from_dict({"done": ["gn_drawn", "gn_village"]})
+	Events.emit_event("plan", {"what": "built", "id": 1, "village": "0:0", "laid": 0})
+	var early: String = j.status("gn_built")
+	Events.emit_event("plan", {"what": "built", "id": 2, "village": "0:0", "laid": 40})
+	var after: String = j.status("gn_built")
+	j.free()
+	if early != "active": return "nothing was laid, and it counts"
+	return "" if after == "done" else "the builder built it, and it's " + after
+
+## a cabin of logs is four walls too
+func test_a_log_cabin_is_a_shelter() -> String:
+	var j := _make()
+	j.from_dict({"done": ["fl_table"]})
+	for i in 40: Events.emit_event("block_placed", {"id": [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG, Blocks.STONE, _id("SANDSTONE")][i % 5], "pos": Vector3i(i, 0, 0)})
+	var n: int = j.task_progress("fl_shelter", 0)
+	j.free()
+	return "" if n == 40 else "%d of 40 blocks count" % n
+
+## no monsters come on Peaceful: only quests that are about them wait for that
+func test_peaceful_keeps_the_farm() -> String:
+	for id in ["fh_hunt", "fh_cook", "fh_bow"]:
+		var open := [id]
+		while not open.is_empty():
+			var q := JournalScript.quest(open.pop_back())
+			if q.id != id and q.tasks.any(func(t): return t.kind == "kill" and JournalScript.refs(t.mob).has("zombie")): return "%s waits for %s" % [id, q.id]
+			open.append_array(q.requires)
+	return ""
+
+## with a full pack you're told where the reward went, once however many there were
+func test_a_full_pack_is_told() -> String:
+	var j := _make()
+	for i in j.inv.slots.size(): j.inv.slots[i] = Items.mk_stack(Blocks.DIRT, 64)
+	j.from_dict({"done": ["fl_logs", "fl_table"]})
+	var said := []
+	var fell := []
+	var on_toast := func(d: Dictionary) -> void: said.append(String(d.text))
+	var on_drop := func(d: Dictionary) -> void: fell.append(int(d.count))
+	Events.on("toast", on_toast)
+	Events.on("spawn_drop", on_drop)
+	j.claim_all()
+	Events.off("toast", on_toast)
+	Events.off("spawn_drop", on_drop)
+	j.free()
+	if fell != [3, 8]: return "at your feet: %s" % [fell]
+	return "" if said.size() == 1 and said[0].contains("feet") else "said %s" % [said]
