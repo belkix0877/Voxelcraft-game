@@ -78,6 +78,7 @@ static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i
 	for y in range(c.top, maxi(low, 0), -1):
 		var row := b.slice(y * Blocks.AREA, (y + 1) * Blocks.AREA)
 		if row.find(Blocks.WATER) < 0 and row.find(Blocks.ICE) < 0: continue
+		if y + 1 < Blocks.CH and c.blocks.slice((y + 1) * Blocks.AREA, (y + 2) * Blocks.AREA).find(Blocks.AIR) < 0: continue      # (deep water)
 		for i in Blocks.AREA:
 			var id := row[i]
 			if id != Blocks.WATER and id != Blocks.ICE: continue
