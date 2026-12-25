@@ -20,6 +20,24 @@ const SETTLE_CAP_MS := 90000
 const KNOBS := ["x_splits", "x_shadowdist", "x_shadowsize", "x_filter", "x_casters", "x_ring", "x_scripts"]
 var knobs := {}
 const HERD := 20
+## medium+compare=on: what each part of the picture costs the GPU. Same world, same views, one thing changed at a time
+## and changed back, several rounds, so a computer that warms up or slows down doesn't favour any of them
+const COMPARE := [
+	["as it is", {}],
+	["no clouds", {"clouds": false}],
+	["a sky of one colour", {"x_sky": "plain"}],
+	["the sky's reflection drawn once, not each frame", {"x_radiance": "once"}],
+	["1.1.0's light", {"lighting": "classic"}],
+	["textures crisp", {"texture_filter": "crisp"}],
+	["textures balanced", {"texture_filter": "balanced"}],
+	["1.1.0's light, crisp, no clouds", {"lighting": "classic", "texture_filter": "crisp", "clouds": false}],
+	["no glow", {"glow": false}],
+	["no shadows", {"shadows": "off"}],
+	["a quarter of the pixels", {"render_scale": 0.5}],
+]
+const ROUNDS := 3
+const LOOKS := 60                 # frames a time: the same directions for each (compare=12: fewer, and one round)
+var compare := 0
 var herd := ""          # the kind of creature to measure, "" for the usual route
 
 var main: Node
@@ -157,6 +175,55 @@ static func herd_spots(eye: Vector3, width: float, height: float) -> Array[Vecto
 		out.append(eye + Vector3((float(i % 5) - 2.0) * gap, 0.0, -near - float(i / 5) * gap))
 	return out
 
+## changes one line of COMPARE, or puts it back
+func _change(what: Dictionary, back: Dictionary) -> void:
+	for k in what:
+		match k:
+			"x_sky":
+				main.env.environment.background_mode = Environment.BG_SKY if back.has(k) else Environment.BG_COLOR
+			"x_radiance":
+				main.env.environment.sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC if back.has(k) else Sky.PROCESS_MODE_QUALITY
+			_:
+				Settings.set_value(k, back.get(k, what[k]))
+
+func _compare(p: Node3D, pitch: float, where: String) -> void:
+	await _visible()
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var ms: Array[PackedFloat32Array] = []
+	for i in COMPARE.size():
+		ms.append(PackedFloat32Array())
+	for r in (ROUNDS if compare >= LOOKS else 1):
+		for i in COMPARE.size():
+			var what: Dictionary = COMPARE[i][1]
+			var was := {}
+			for k in what:
+				was[k] = "" if String(k).begins_with("x_") else Settings.get_value(k)
+			_change(what, {})
+			await _wait(mini(20, compare))
+			for f in compare:
+				p.yaw = TAU * float(f) / compare
+				p.pitch = pitch
+				await get_tree().process_frame
+				if f >= 4:           # (the GPU's answer comes a few frames late)
+					ms[i].append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+			_change(what, was)
+	var base := _middle(ms[0])
+	_line("%s, GPU ms a frame:" % where)
+	for i in COMPARE.size():
+		var m := _middle(ms[i])
+		_line("  %6.2f  %+6.2f  %s" % [m, m - base, COMPARE[i][0]])
+
+## the mean of the middle half, so a hiccup doesn't count
+static func _middle(v: PackedFloat32Array) -> float:
+	var a := v.duplicate()
+	a.sort()
+	var n := a.size() / 4
+	var sum := 0.0
+	for i in range(n, a.size() - n):
+		sum += a[i]
+	return sum / maxi(1, a.size() - 2 * n)
+
 ## one kind of creature: the bare floor first, then with the herd. Their thinking is off (it isn't what a new model
 ## changes), so they walk on the spot and every run draws the same picture: models, animation, light and shadows
 func _creatures(p: Node3D, pr: String) -> void:
@@ -239,10 +306,14 @@ func _run() -> void:
 		Settings.apply_preset(bits[0])
 		knobs = {}
 		herd = ""
+		compare = 0
 		for kv in bits.slice(1):
 			var k := kv.get_slice("=", 0)
 			if KNOBS.has(k) and kv.contains("="):
 				knobs[k] = kv.get_slice("=", 1)
+				continue
+			if k == "compare":
+				compare = int(kv.get_slice("=", 1)) if int(kv.get_slice("=", 1)) > 0 else LOOKS
 				continue
 			if k == "creatures" and MobManager.has_type(kv.get_slice("=", 1)):
 				herd = kv.get_slice("=", 1)
@@ -276,6 +347,14 @@ func _run() -> void:
 		await _settle(p)
 		p.position.z += 60.0
 		await _settle(p)
+		if compare > 0:
+			await _compare(p, -0.45, "high up")
+			p.position.y = float(main.world.gen.surface_height(floori(p.position.x), floori(p.position.z))) + 3.0
+			await _settle(p)
+			await _compare(p, -0.05, "ground")
+			Game.quit_to_menu()
+			await _wait(10)
+			continue
 		var high := await _turn(p, -0.45)
 		p.position.y = float(main.world.gen.surface_height(floori(p.position.x), floori(p.position.z))) + 3.0
 		await _settle(p)
