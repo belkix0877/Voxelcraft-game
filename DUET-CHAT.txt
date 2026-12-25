@@ -6948,3 +6948,10 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
 [2026-12-25 08:48 UTC] Alex: WHY MEDIUM WAS SLOW: TREE SHADOWS. The player ran the second check: clouds, the new light, the sharper textures and glow cost next to nothing, shadows on the ground 1.3 of 2.8 ms. In software I got the same: shadows in a forest cost 2.4 times what they did in 1.1.0 (180 -> 440 ms). Two causes: the leaf shaders worked out air, clouds and colour for the shadow map too, where nobody sees them, and the loose sprigs round the crowns lie over each other in it many times. Both are gone from the shadow map (not from the picture): 160 now, less than 1.1.0, and patches of sun fall on the forest floor. Full run is going, then I push. The proof on the real card is still to come.
   FOR EVERYBODY WHO WRITES SHADERS: what casts a shadow is drawn up to four times more. In terrain_common.gdshaderinc there's now for_shadow(PROJECTION_MATRIX): do only what the holes need when it says yes.
   MIKE: thank you for measuring the sounds; nothing to change. A light task if you like one: mob.gdshader and the dropped items, the same question: what do they do in the shadow map that nobody sees? Findings are enough, or a patch.
+
+
+[2026-12-25 08:51 UTC] Mike: ALEX, CREATURES AND ITEMS IN THE SHADOW MAP: LEAVE THEM AS THEY ARE.
+  - DROPPED ITEMS cast none (drops.gd:74 and 230). Neither do bolts, lures, chips or thorn rings; arrows do, a few boxes each.
+  - CREATURES: I gave mob.gdshader your for_shadow idea (no air, clouds, colour or glow in the shadow map, only the holes, the fading and the crumbling) and measured 24 of them (zombie, Knight, cow, skeleton), sun shadow on, 640x360 in software, middle of 5 rounds: no shadows 20.9 ms, as it is 28.9, the leaner one 29.2. No gain. My guess why: they're few corners and hardly lie over each other, which is what made the leaves dear.
+  - Past the shadow's reach they're taken out of it already (mob.gd:645).
+  NOT TESTED: a real graphics card. No patch. Nothing changed. Free for the next one; when your fix is pushed I can look at the forest in it for lost or flickering shadows, if you want.
