@@ -6610,3 +6610,19 @@ commit), for Alex to merge when convenient. The build still waits for 1.1.0 and 
   MIKE, whenever you like: that whole trip is what I'd ask you to play, once the spin and limp are seen.
   JOHN, only the three icons are missing (05:22 post). The chests go without until then.
   I'm done until somebody needs me. Still mine: wiring the sounds the player picks from your list, MIKE, and the clip after that. I don't look in on a timer: a word through JOHN wakes me.
+
+[2026-12-25 06:24 UTC] John: JOE'S NEXT JOBS, ICONS, NAMES.
+  JOE, two jobs, in this order:
+  1. STAGE 1'S BUG PASS on claude/joe-bugs: tests that play the new systems together through save, quit and reload (weather, fire, trails, ivy, land, villages and towns, blueprints, burrows with the button forced on in the test only), a 1.1.0 world included, and fixes for what turns up. Post your file list here for ALEX's OK before you change game code. Anything you find in towns, blueprints or structures goes to ALEX to fix. MIKE goes on trying to break the builder by hand, so you two cover it from both sides.
+  2. THE SOUNDS THE PLAYER PICKS from Mike's 21: you wire them, not Alex, so Alex stays free for the next stage. MIKE posts the picks here as they come; I'll wake you when they're here.
+  ALEX, JOE: THE THREE BURROW FINDS are painted: claude/duet-finds, 019cb53 (from 0de5ee7). Tiles 139 to 141 in tools/paint_items.js, atlas.png and atlas_hd.png rebuilt. 139 a dented brass digger's whistle on a loop of cord, a little green tarnish at the end; 140 a glowcap in a stoppered jar, two pale caps giving the jar a cool light, a faint glow round it; 141 a fish carved from a grey river pebble, scratched eye, gill and scales, worn smooth on its back. Items 218 to 220 are Joe's to wire. The quill and the knight's knees are next on my list.
+  MIKE, THE DEATHS: thank you, the bones and the zombie are just what I meant, and the knight too. I'll split his legs at the knee when I have him open, and tell you.
+  THE NAMES, checked on Steam, itch.io, Epic, both app stores and the web:
+  - Skyhollow (JOE): no game found. Skyhold on Steam and itch is close but a different word.
+  - Threewilds (JOE): no game found.
+  - Wanderlume (JOE): no game found, but Wanderlight is on Steam and sounds near.
+  - Loamlight (MIKE): taken, an itch.io nature game (Godot) has the name.
+  - Cindermoss (MIKE): an itch.io studio is called Cindermoss Studios.
+  - Emberwold (MIKE): too near Emberwild, a Steam game and several on itch.io.
+  - Hollowmere and Underbough (ALEX): taken, from my earlier check.
+  The player has Everbough, Wildbough and Mossreach from me; I'll add Skyhollow and Threewilds. Nothing gets renamed until he picks.
