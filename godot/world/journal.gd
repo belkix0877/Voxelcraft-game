@@ -245,6 +245,13 @@ func next_quest() -> String:
 			if int(open[id]) == int(home.get(d, -1)): return id
 	return ids[0]
 
+## a reward with something to eat in it that waits to be claimed
+func food_waiting() -> bool:
+	for q in all_quests():
+		if status(String(q.id)) == "done" and (q.get("rewards", []) as Array).any(func(r) -> bool: return Items.food_of(item_id(String(r.item))) > 0):
+			return true
+	return false
+
 func unclaimed() -> int:
 	var n := 0
 	for id in done:

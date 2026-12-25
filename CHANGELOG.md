@@ -9,6 +9,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     exactly what's missing.
   - **The Field Journal opens on your next quest**, marked "Next": a reward that waits for you first, then the way on from
     the quest you finished last.
+  - **Hunger explains itself**: when you're too hungry to heal, half empty or about to starve, a short note says what you can do
+    now: eat what you carry, claim the food that waits in your journal, or hunt.
 - **1.2.0** (in progress, on its own line; not in 1.1.0):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the
