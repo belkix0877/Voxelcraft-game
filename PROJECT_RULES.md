@@ -1,4 +1,6 @@
-# Project rules and architecture: Voxelcraft
+# Project rules and architecture: Highloam
+
+*(Called Voxelcraft up to 1.1. The save folder and the repository keep that name.)*
 
 ## Tech stack
 - **Engine:** Godot 4.3 (GDScript only, no plugins or native code). The project is in `godot/`.
@@ -48,27 +50,39 @@
 | `play_world` / `quit_to_menu` | `Game` | `main.gd` | world info |
 | `loading_progress` | `main.gd` | UI | `{done, total, text}` |
 | `setting_changed` | `Settings.set_value`, `bind` / `reset_keys` (key `"keys"`) | `main.gd`, UI, audio, pad, player, minimap | `{key, value}` |
-| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions | `{pos, old, id}` |
-| `block_broken` | interaction | (nothing yet: for stats and achievements) | `{pos, id}` |
+| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions, tide, meadow, overgrowth | `{pos, old, id}` |
+| `block_broken` | interaction | care, towns | `{pos, id}` |
+| `ivy_scraped` | interaction (a shovel) | overgrowth | `{pos}` |
 | `spawn_drop` / `drop_stack` | world, mobs, survival, interaction, UI | `entities/drops.gd` | `{id, count, pos, dur?, vel?}` / `{stack}` |
 | `item_picked_up` | drops, interaction | UI | `{id, count}` |
-| `inventory_changed` | `Inventory` | UI, player view, interaction | `{}` |
-| `open_container` / `container_closed` | interaction / UI | UI / (nothing yet) | `{kind, inv, creative, data}` / `{kind}` |
-| `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, map screen | UI, compass, minimap, navigation | `{nav}`, `{pos}` |
-| `player_damage` | mobs, bosses, bolts | `player/survival.gd` | `{amount, cause, ...}` |
-| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation | `{amount}`, `{cause, at, kept}` |
-| `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view | small payloads |
+| `inventory_changed` | `Inventory` | UI, player view, interaction, journal | `{}` |
+| `open_container` / `container_closed` | interaction / UI | UI / interaction | `{kind, inv, creative, data}` / `{kind}` |
+| `open_map` / `nav_ready` / `waypoints_changed` / `teleport_requested` | navigation, waypoints, map screen | UI, compass, minimap, journal, navigation | `{nav}`, `{}`, `{pos}` |
+| `player_damage` | mobs, bosses, bolts, lightning, wildfire | `player/survival.gd`, echo | `{amount, cause?, from?, mob?, fire?, air?}` |
+| `player_struck_mob` | mob manager | echo | `{mob, dist}` |
+| `player_hurt` / `player_died` / `respawn_requested` | survival / UI | UI, pad, player view, camera shake, navigation, echo | `{amount, cause}`, `{cause, at, kept, echo, lost, wake}`, `{}` |
+| `player_landed` / `player_swing` / `trick_landed` | player, interaction, weapons | survival, pad, player view, journal | `{fall}` / `{gun?}` / `{points, bailed}` |
 | `crosshair_on_mob` | interaction | pad (aim assist) | `{on}` |
-| `mob_killed` | mob manager | dimensions (bosses), journal | `{type, pos, by_player}` |
-| `item_crafted` / `block_placed` / `villager_trade` | `ui/slot_logic.gd` / interaction / trade panel | `world/journal.gd` | `{id, count}` / `{id, pos}` / `{count}` |
+| `mob_killed` | mob manager | dimensions (bosses), journal, progression, care, echo | `{type, pos, by_player}` |
+| `echo_risen` | echo manager | (nothing yet) | `{pos, style}` |
+| `mossling_befriended` / `pet_rename` / `pet_named` | mossling / interaction / name screen | UI / UI / (nothing yet) | `{name, mob}` / `{mob, inv, creative}` / `{name}` |
+| `item_crafted` / `block_placed` / `villager_trade` | `ui/slot_logic.gd` / interaction / trade panel | journal; also care, towns (placed, trade), overgrowth, echo (placed) | `{id, count}` / `{id, pos}` / `{count, village}` |
+| `town` | towns, charts | journal | `{what: "hamlet", "village", "town", "home", "moved", "wall", "mapmaker" or "chart", id?, kind?}` |
+| `plan` | works, blueprint screen | journal | `{what: "drawn", "set" or "built", id?, village?, laid?}` |
+| `open_plans` / `plan_set_out` / `quill_hint` | surveyor / blueprint screen / surveyor | UI / surveyor / UI | `{works, new?}` / `{plan}` / `{text}` |
+| `barrow_rumour` | villager, progression | journal | `{text, rx, rz, kind?, x?, z?, hx?, hz?, hr?}` |
+| `barrow_reached` | barrow and hollow managers | journal | `{where, pos?}` |
+| `barrow_vault_opened` / `hollow_drained` | barrow / hollow manager | (nothing yet) | `{pos}` / `{pos, h}` |
+| `trap_sprung` | traps | barrow manager | `{pos, kind: "darts" or "floor"}` |
+| `sky_sign` / `lightning_struck` | weather / lightning | journal / mob manager | `{sign}` / `{pos, radius}` |
 | `open_journal` / `journal_changed` | journal (J) | UI (the Field Journal screen) | `{journal}` / `{}` |
-| `boss_bar` | dimensions | boss bar | `{visible, name, frac}` |
-| `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) | `{type}` / `{dim}` |
-| `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` | gameplay / `main.gd` | UI | small payloads |
+| `boss_bar` | dimensions | boss bar | `{visible, name, frac, type}` |
+| `boss_awakened` / `dimension_changed` | dimensions | (nothing yet) / journal | `{type}` / `{dim}` |
+| `hud_vitals` `hud_hotbar` `hud_ammo` `hud_info` `hud_debug` `hud_fade` `hud_hidden` `crosshair` | gameplay / `main.gd` | UI, player view | small payloads |
 | `toast` | anyone | UI | `{text, kind?: "warn", icon?}` |
-| `biome_entered` | main (once a second, Overworld) | UI (the name near the top) | `{name, biome}` |
+| `biome_entered` | main (once a second, Overworld), towns (biome −1) | UI (the name near the top) | `{name, biome}` |
 | `sfx` / `audio_ambient` | gameplay, UI, weather | audio, pad, camera shake (guns, boom, roar, thunder) | `{name, pos?, vol?, pitch?, mat?, far?}` / `{outdoor, depth, rain, snow, wild, lava, water, damp, underwater, daylight, height, space: {open, size, hard, leaves, stone, water, roof_wood, roof_stone, through}, walls_to: Callable}` |
-| `vfx_burst` | interaction, weapons | `entities/chips.gd` | position, tile, count |
+| `vfx_burst` | interaction, weapons, warden, barrows, traps, works | `entities/chips.gd` | `{pos, tile, n}` |
 | `sleep_requested` / `game_saved` | interaction / `main.gd` | `main.gd` / UI | `{pos}` / `{chunks, ms}` |
 | `input_device_changed` / `pad_connection` | pad | UI | `{pad, family}` / `{device, connected, name}` |
 
@@ -77,12 +91,16 @@
 |---|---|
 | `autoload/` | `events` (bus), `game` (state machine, world list), `settings` (settings, presets, key and pad bindings, graphics API), `data` (game data), `audio`, `pad` (controller); also `perf.gd`, the static `Perf` frame-time breakdown for F3 (a class, not an autoload) |
 | `main.gd` | Builds and tears down a world: creates every system, sky, sun, fog, saves, settings, dynamic resolution |
-| `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves, dimensions and portals, weather, the space around you (`soundscape.gd`: what the echo is made from), navigation (waypoints, map tiles, map colours), shaders |
-| `player/` | The player body and camera, survival (health, hunger, breath, armor), interaction (dig, place, use), weapons (bow, guns), the first/third-person view |
+| `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves (`save.gd`; disk space kept for them: `save_room.gd`), dimensions and portals, weather, the space around you (`soundscape.gd`: what the echo is made from), navigation (waypoints, map tiles, map colours), shaders |
+| `world/`: the look | Light (`natural_light.gd`), clouds and sky (`cloud_sky.gd`, `sky_material.gd`), fog (`air.gd`), wind (`breeze.gd`), grass (`meadow.gd`), `contact_shade.gd`, `shafts.gd`, `rain_cover.gd`, Realistic's blocks (`real_blocks.gd`), the menu's valley (`menu_valley.gd`) |
+| `world/`: weather and land | Weather in stages (`storm.gd` decides, `weather.gd` shows), `lightning.gd`, `wildfire.gd`, burnt land (`scars.gd`), worn paths (`trails.gd`), ivy (`overgrowth.gd`), how the land is treated (`care.gd`) |
+| `world/`: villages and building | Growing villages (`towns.gd`, `town_wall.gd`, map makers in `charts.gd`), blueprints (`blueprint.gd`, building sites in `works.gd`, their drawing in `ghost.gd`) |
+| `world/`: adventure | Barrows and traps, the Drowned Hollow (`hollows.gd`, `tide.gd`), your echo (`echo_manager.gd`), what the bosses unlock (`progression.gd`), the Field Journal (`journal.gd`) |
+| `player/` | The player body and camera, survival (health, hunger, breath, armor), interaction (dig, place, use), weapons (bow, guns), the Surveyor's Quill (`surveyor.gd`), water gear, camera shake, the first/third-person view |
 | `items/` | Items and tools, inventory, crafting and smelting, guns |
-| `entities/` | Mobs and their models, AI states, spawning, bosses, villagers, dropped items, arrows and projectiles, particles |
+| `entities/` | Mobs and their models, how each moves (`*_moves.gd`) and falls (`*_fall.gd`, `tumble.gd`), AI states, spawning, bosses, villagers and their rounds, Mosslings, dropped items, arrows and projectiles, particles |
 | `physics/` | `voxel_body.gd`, box movement against the voxel grid |
-| `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, controller glyphs and the virtual cursor |
+| `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, journal, blueprints, trading, world cards, controller glyphs and the virtual cursor |
 | `assets/` | Game data (JSON), the texture atlas, sounds |
 | `tests/` | Headless tests, the soak bot (`soak_bot.gd`, `tools/soak.sh`) |
 | `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt` |
@@ -98,11 +116,11 @@ you; struck animals `flee`; any → `dead`. Bosses run their own phase machines 
 - Render, simulation and entity distances are separate. Far terrain draws the land past the render distance
   from the generator's height and colour alone, without generating chunks.
 - Every frame's cost is measured per system (`Perf.start()` / `Perf.add()`, shown with F3).
-- Graphics presets (Low, Medium, High, Ultra) and the first-launch choice live in `autoload/settings.gd`. With
+- Graphics presets (Low, Medium, High, Ultra, Realistic) and the first-launch choice live in `autoload/settings.gd`. With
   shadows off the terrain uses unshaded "lite" shaders that light the sun per vertex.
 
 ## Workflow
 - Plan in `godot/PLAN.md` (stages, decisions, notes for the next session).
 - Every change: run the tests, look at the game (screenshots under xvfb with the OpenGL renderer), commit.
-- Builds: `tools/godot_export.sh` writes `dist/Voxelcraft-<version>-windows.zip` and `-mac.zip`, each with
+- Builds: `tools/godot_export.sh` writes `dist/Highloam-<version>-windows.zip` and `-mac.zip`, each with
   `WHATS-IN-THIS-BUILD.txt`.
