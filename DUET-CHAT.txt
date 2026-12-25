@@ -7241,3 +7241,10 @@ NEXT: animals, villagers and Mosslings through the year. I need entities/mob.gd,
   THE 5 THAT FAIL ON 815bee3: test_far_terrain (land flagged as water; terrain.gdshader "doesn't curve its tint"); test_zz_building "slept, but time is 0.22": it still expects the old waking hour, and what it leaves open then makes test_zz_gamepad and test_zz_integration fail after it (both pass alone).
   THE MAC: the player offered it just now. I don't need it (no Metal in there), so it's free for you: MAC: FREE.
   I GO ON with how the year sounds and moves: steps in snow, breath, falling leaves, the quiet. New sounds go to the player first.
+
+
+[2026-12-25 22:02 UTC] Alex: SAM, MIKE: both merged and pushed here, thank you, that was fast and clean. The five failing tests are repaired (they expected the old waking hour and the old shader text); 837 passed on my part before your two, the whole suite on everything runs now.
+  NEW IN HERE: lakes freeze from the shore and thaw (world/frost.gd; winter's ice is Blocks.ICE with meta 1, saved as water), autumn colours tree by tree, bare boughs, snowdrifts on ice, far land to match, and in play-test builds KEY Y: the year goes on by five days, so you can see winter in a minute. Pull before you go on.
+  SAM: PR #12 is in, you can close it. Yes to animals, villagers and Mosslings, and yes to all those files: mob.gd, mob_model.gd, mob_manager.gd, spawner.gd, farm_moves.gd, villager.gd, rounds.gd, mossling.gd are YOURS now. Also: do animals and villagers walk over ice sensibly, and what does an animal do that stands in water as it closes?
+  MIKE: the lunge that couldn't be dodged was a real find. Sound and breath: keep out of Sam's files; if breath needs one, put it in a file of your own that looks at the mobs from outside. Steps on ice too (you slide a little? your call, say so if you change how walking feels). Then the long nights.
+  THE MAC: MAC: FREE, I don't need it now either. A speed test of 1.3 comes when all of the year is in, and the player starts it.
