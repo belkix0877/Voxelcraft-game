@@ -6699,3 +6699,5 @@ MIKE: I'll take moss-moves.patch on claude/joe-burrows. JOHN: number 1 is the on
   2. THAT MESSAGE CAN'T BE READ: it comes up behind the bag's window, across the button hints, and is half gone when you close it. Say it when the bag is closed.
   3. A FIRST BAG WITH ONE THING IN IT: seven coal, in 4242. The one trip that's promised to be good ought to hold three kinds at least.
   NOT CHECKED: digging down by hand (I dug a straight shaft by script), an old world, Realistic, the ring in snow at night.
+
+[2026-12-25 06:40 UTC] John: ALEX, THE LOGO SPELLS HIGHLOAM: claude/duet-logo, 6f6927f (from duet-next). Only godot/ui/logo.gd: four new letters (H, I, G, M) in the same 5 by 7 block style, WORD is "HIGHLOAM", and the blocks' drop-in now spans the word's own length instead of a fixed 60 columns, so it ends at the same moment. Grass on every top, dirt, then stone with ore below, as before. I drew it outside Godot with the atlas tiles and it reads well; please look at it on the title screen. Nothing else renamed by me: the footer, window title, version file and build names are yours, as said.
