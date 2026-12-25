@@ -76,6 +76,13 @@ PACKS = {
 # (its other sounds are listed there, and move here once the player has picked them)
 RECORDED = [
     ("Footsteps on stone", "The sound of footsteps crushing fallen leaves", "isyizhou", "Public domain", "aporee_63152_72660"),
+    ("Arrow hits", "Footsteps on a wooden bridge", "Felix BLUME", "Public domain", "aporee_37135_42540"),
+    ("Repeater, scattergun, explosions", "The Free Firearm Sound Effects Library", "Still North Media", "CC0", "the-free-firearm-sound-effects-library-by-still-north-media"),
+    ("Thunder overhead", "Thunder and rain", "johnmagner", "Public domain", "aporee_65306_75425"),
+    ("Cries far off in a cave", "Cats wailing", "bradley.davies90", "Public domain", "aporee_47995_54581"),
+    ("A growl far off in a cave", "Buffalos in the tall-grass prairie in Oklahoma", "Felix BLUME", "Public domain", "aporee_19492_22637"),
+    ("A scream from deep down", "Fox screaming during the night", "Felix BLUME", "Public domain", "aporee_70147_81709"),
+    ("A door where there is none", "Huts door", "alas23/sala", "Public domain", "aporee_46305_52604"),
 ]
 
 # Each recipe: out name, kind ("takes" one-shots or "loop"), the loudness (active RMS, dBFS) of the sound it

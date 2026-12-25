@@ -1,0 +1,36 @@
+diff --git a/godot/tests/test_wildfire.gd b/godot/tests/test_wildfire.gd
+index 36b9bb9..08a40be 100644
+--- a/godot/tests/test_wildfire.gd
++++ b/godot/tests/test_wildfire.gd
+@@ -122,7 +122,8 @@ func test_you_hear_it_burn() -> String:
+ 
+ func test_a_fire_carries() -> String:
+ 	var db := func(d: float) -> float: return linear_to_db(maxf(Wildfire.carries(d), 0.00001))
+-	if db.call(40.0) < -7.0: return "at forty blocks it's %.1f dB" % db.call(40.0)
++	if db.call(3.0) > 2.0: return "right beside it it's %.1f dB: too loud (the player)" % db.call(3.0)
++	if db.call(40.0) < -9.0: return "at forty blocks it's %.1f dB" % db.call(40.0)
+ 	if db.call(40.0) > db.call(9.0) - 6.0: return "from forty blocks it's as loud as beside it"
+ 	return "" if db.call(121.0) < -60.0 else "it's heard from ever so far"
+ 
+diff --git a/godot/world/wildfire.gd b/godot/world/wildfire.gd
+index d91b7ce..a051058 100644
+--- a/godot/world/wildfire.gd
++++ b/godot/world/wildfire.gd
+@@ -207,7 +207,7 @@ static func roar(n: int) -> float:
+ ## and how much of it reaches you from so many blocks away. It carries: over a storm it's clear beside the tree and still a
+ ## faint crackle at forty blocks, to go and look for (the player's wish), and it's gone at a hundred and twenty
+ static func carries(far: float) -> float:
+-	return db_to_linear(2.5 - 3.7 * log(maxf(far, 5.0) / 9.0) / log(2.0)) * (1.0 - smoothstep(80.0, 120.0, far))
++	return db_to_linear(1.5 - 3.6 * log(maxf(far, 6.0) / 6.0) / log(2.0)) * (1.0 - smoothstep(80.0, 120.0, far))
+ 
+ ## near: [distance², block] of all that burns. It's heard from the middle of the fire nearest you, not from between two
+ func _sound(near: Array, dt: float) -> void:
+@@ -229,6 +229,8 @@ func _sound(near: Array, dt: float) -> void:
+ 		return
+ 	_roar.volume_db = linear_to_db(_loud)
+ 	var far := maxf(1.0, (at if n > 0 else _roar.position).distance_to(player.eye_position())) if player != null else 9.0
++	_roar.attenuation_filter_cutoff_hz = 2600.0 * pow(0.5, clampf((far - 8.0) / 26.0, 0.0, 2.0))      # and with every step away more of the crackle is lost
++	_roar.attenuation_filter_db = lerpf(-8.0, -20.0, smoothstep(6.0, 45.0, far))
+ 	_roar.unit_size = maxf(0.01, far * carries(far))      # (a sound is unit / distance loud, and duller the softer it is)
+ 	if not _roar.playing:
+ 		_roar.position = at
