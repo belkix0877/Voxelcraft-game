@@ -15,6 +15,7 @@ extends Control
 signal close_requested
 
 const UITheme := preload("res://ui/theme.gd")
+const Prompts := preload("res://ui/prompts.gd")
 const W := preload("res://ui/widgets.gd")
 const NavIcons := preload("res://ui/nav_icons.gd")
 const VirtualCursor := preload("res://ui/virtual_cursor.gd")
@@ -38,6 +39,7 @@ var list: VBoxContainer
 var scroll: ScrollContainer
 var readout: Label
 var hint: Label
+var _above_bar: Control
 var vcursor: VirtualCursor
 var _dragging := false
 var _drag_from := Vector2.ZERO
@@ -82,6 +84,7 @@ func _init() -> void:
 	vcursor = VirtualCursor.new()
 	vcursor.name = "PadCursor"
 	vcursor.screen = self
+	vcursor.doubles = true
 	add_child(vcursor)
 
 func _build_panel() -> void:
@@ -121,6 +124,8 @@ func _build_panel() -> void:
 	hint = W.label("", "RowSub")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
+	_above_bar = W.spacer(26)          # (a controller's prompts lie over the bottom of the window)
+	box.add_child(_above_bar)
 
 func _ready() -> void:
 	Events.on("waypoints_changed", _on_waypoints_changed)
@@ -137,6 +142,7 @@ func _on_waypoints_changed(_d: Dictionary) -> void:
 func _on_device(_d: Dictionary) -> void:
 	if is_open:
 		_update_hint()
+		_rows_dirty = true
 		vcursor.visible = Pad.active
 		if not Pad.active:
 			vcursor.release_all()
@@ -176,8 +182,9 @@ func _update_hint() -> void:
 	if not Pad.active:          # (a controller's buttons are in the bar at the bottom of the window)
 		lines.append("Drag to move · wheel to zoom · right-click: waypoint there")
 	if nav != null and nav.creative():
-		lines.append("Creative: double-click (or Go) to go there.")
+		lines.append("Creative: %s (or Go) to go there." % (Prompts.plain("{accept} twice", true) if Pad.active else "double-click"))
 	hint.text = "\n".join(lines)
+	_above_bar.visible = Pad.active
 
 # ── every frame ──
 func _process(dt: float) -> void:
@@ -374,7 +381,7 @@ func _refresh_rows() -> void:
 	for w in wps:
 		list.add_child(_waypoint_row(w))
 	if wps.is_empty():
-		var none := W.label("No waypoints here yet. Press %s while playing, or right-click the map." % Settings.key_label(Settings.key_for("waypoint")), "RowSub")
+		var none := W.label("No waypoints here yet. Press %s while playing, or %s the map." % ([Prompts.plain("{waypoint}", true), Prompts.plain("{pad_x} on", true)] if Pad.active else [Settings.key_label(Settings.key_for("waypoint")), "right-click"]), "RowSub")
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(none)
 	_refresh_distances()

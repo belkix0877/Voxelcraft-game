@@ -294,6 +294,7 @@ func save_name() -> bool:
 	for p: Blueprint in plans:
 		if p.file == chosen.file: chosen = p
 	_fill()
+	if Pad.active: _focus.call_deferred()          # (the button just pressed is gone: the D-pad needs another to start from)
 	return true
 
 func set_out() -> void:

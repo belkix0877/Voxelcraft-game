@@ -132,11 +132,32 @@ func _on_tab(i: int) -> void:
 		pages[p].visible = p == i
 	scroll.scroll_vertical = 0
 	cancel_capture()
-	# down from a tab's last control is Done (the engine's own search misses it from the narrow ones)
-	var last := last_focusable(pages[i])
-	if last != null and done != null:
-		last.focus_neighbor_bottom = last.get_path_to(done)
-		done.focus_neighbor_top = done.get_path_to(last)
+	_link_rows()
+
+## up and down go from row to row and from the last one to Done. The engine's own search goes by what's nearest on the
+## screen, and to it Done is nearer than a row that's still scrolled out of sight
+func _link_rows() -> void:
+	if done == null: return
+	var rows: Array[Array] = []
+	_rows_in(pages[tabs.current_tab], rows)
+	for i in rows.size():
+		var below: Control = rows[i + 1][0] if i + 1 < rows.size() else done
+		for c: Control in rows[i]:
+			c.focus_neighbor_bottom = c.get_path_to(below)
+			c.focus_neighbor_top = c.get_path_to(rows[i - 1][0]) if i > 0 else NodePath()
+	if not rows.is_empty(): done.focus_neighbor_top = done.get_path_to(rows[-1][0])
+
+## what can be selected in each row that shows, top to bottom
+func _rows_in(n: Node, out: Array[Array]) -> void:
+	for ch in n.get_children():
+		var c := ch as Control
+		if c == null or not c.visible: continue
+		if c is PanelContainer and c.theme_type_variation == &"SettingRow":
+			var some := c.find_children("*", "Control", true, false).filter(func(x: Control) -> bool:
+				return x.focus_mode == Control.FOCUS_ALL and x.visible and not (x is BaseButton and x.disabled))
+			if not some.is_empty(): out.append(some)
+		elif c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and c.disabled): out.append([c])          # (a reset button)
+		else: _rows_in(c, out)
 
 ## LB / RB: the tab before or after, with the focus on its first control
 func cycle_tab(step: int) -> void:
@@ -182,6 +203,7 @@ func refresh() -> void:
 	_refresh_pad_keys()
 	_refresh_pad_status()
 	_order_controls()
+	_link_rows()
 
 # ── row builders ──
 func _section(page: VBoxContainer, text: String) -> void:
@@ -519,6 +541,7 @@ func _order_controls() -> void:
 	if pad_block.get_index() == to:
 		return
 	page.move_child(pad_block, to)
+	_link_rows()
 	# the device just changed: start the Controls tab from its top (the section for it)
 	if tabs.current_tab == TAB_NAMES.find("Controls"):
 		scroll.scroll_vertical = 0

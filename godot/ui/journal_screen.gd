@@ -14,8 +14,10 @@ const ItemIcon := preload("res://ui/item_icon.gd")
 const JournalScript := preload("res://world/journal.gd")
 
 const LEFT_W := 210.0
+const SCROLL_SPEED := 1100.0               # pixels a second at full tilt
 
 var journal = null                    # world/journal.gd
+
 var is_open := false
 var chapter := 0
 var chapter_buttons: Array[Button] = []
@@ -29,6 +31,7 @@ var quest_scroll: ScrollContainer
 var quest_list: VBoxContainer
 var _group := ButtonGroup.new()
 var _opened_frame := -1
+var _scroll_rest := 0.0
 var _fn_changed := Callable()
 
 func _init() -> void:
@@ -113,6 +116,14 @@ func open(j) -> void:
 	chapter = _first_open_chapter()
 	_build_chapters()
 	refresh()
+
+## a controller's right stick turns the pages: most quests have nothing on them the D-pad could stop at
+func _process(dt: float) -> void:
+	if not is_open or not Pad.active or not is_visible_in_tree(): return
+	_scroll_rest += Pad.shape(Pad.right_stick(), Pad.deadzone(), 1.5).y * SCROLL_SPEED * dt
+	var whole := int(_scroll_rest)
+	_scroll_rest -= whole
+	if whole != 0: quest_scroll.scroll_vertical += whole
 
 func close() -> void:
 	is_open = false
