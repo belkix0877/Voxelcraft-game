@@ -207,7 +207,7 @@ func _physics_process(dt: float) -> void:
 		ch[2] = float(ch[2]) - dt
 		if float(ch[2]) > 0.0:
 			continue
-		var m: Mob = ch[0]
+		var m = ch[0]              # (no type: it may be gone, and handing a freed creature to a Mob stops this function)
 		if is_instance_valid(m) and main.player != null:
 			var d := Vector2(m.body.pos.x - main.player.position.x, m.body.pos.z - main.player.position.z).length()
 			if d > float(ch[1]) + 2.0:
