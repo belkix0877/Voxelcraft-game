@@ -68,7 +68,10 @@ func _pip(seed_value := 7) -> Mossling:
 	mm.clear()
 	mm.spawning = false
 	mm.spawner.dim = "over"
+	for old in mm.get_children():
+		if old is FindsBag: old.free()
 	mm.burrows = Burrows.new(seed_value)
+	mm.burrows.mobs = mm
 	toasts.clear()
 	Game.daylight = 1.0
 	player.position = _at(0, 0)
@@ -304,7 +307,7 @@ func test_hurt_until_it_is_fed() -> String:
 func test_saves_from_before_there_were_trips() -> String:
 	var b := Burrows.new(5, null)
 	if not b.bags.is_empty() or b.plan(Burrows.YOU, "none", "green").items.is_empty(): return "a world without the record doesn't start clean"
-	b = Burrows.new(5, {"logs": 3, "bags": [1, {"items": "x"}]})
+	b = Burrows.new(5, {"logs": 3, "bags": [1, {"slots": "x"}]})
 	if b.log_of(Burrows.YOU).trips != 0: return "a damaged record isn't left out"
 	var m := _pip()
 	m.go_down()                    # resting after a fight, as it always was
@@ -313,6 +316,94 @@ func test_saves_from_before_there_were_trips() -> String:
 	var n := mm.spawn("mossling", _at(-3, -3)) as Mossling
 	n.restore(d)
 	return "" if n.downed and n.trip.is_empty() and not n.limp else "resting after a fight turned into a trip"
+
+# ── the bag ──
+## time for the bags too, `here`: you're in the Overworld
+func _bags(seconds: float, here := true) -> void:
+	var was := Game.state
+	if was != Game.State.INVENTORY: Game.state = Game.State.PLAYING
+	for i in int(seconds / DT): mm.burrows.update(DT, mm.burrows.today, here)
+	Game.state = was
+
+func _brought(m: Mossling) -> FindsBag:
+	m.send_digging()
+	_run(2.0)
+	_hour(4, 0.3)
+	_run(0.05)
+	return mm.burrows._lying[0] if not mm.burrows._lying.is_empty() else null
+
+func _items(b: Dictionary) -> int:
+	return (b.slots as Array).reduce(func(n, x): return n + (int(x.count) if x != null else 0), 0)
+
+func test_the_bag_lies_by_the_bed_until_it_is_empty() -> String:
+	var was := Game.state
+	var m := _pip()
+	var bag := _brought(m)
+	if bag == null: return "no bag"
+	var n := _items(bag.bag)
+	_bags(2.0)
+	if not bag.rests or bag.body.pos.distance_to(home.spawn_point) > 5.0 or absf(bag.body.pos.y - home.spawn_point.y) > 0.01: return "it came to lie at %s, the bed is at %s" % [bag.body.pos, home.spawn_point]
+	var eye := bag.body.pos + Vector3(0, 1.6, 2.0)
+	var to := bag.body.pos + Vector3(0, 0.2, 0) - eye
+	var seen := mm.raycast(eye, to, 5.0)
+	if seen.get("mob") != bag: return "a look at it doesn't find it: %s" % seen
+	if mm.raycast(eye, to, 60.0).get("mob") == bag: return "it stops bullets"
+	mm.hit(bag, 50.0, eye, false)
+	if not bag.alive() or _items(bag.bag) != n: return "a blow does something to it"
+	var use := mm.companion_use(bag, null, eye)
+	if String(use.get("open", "")) != "chest" or use.data.title != "Pip's finds" or (use.data.slots as Array).size() != 9: return "it opens as %s" % use
+	for i in 9: use.data.slots[i] = null
+	Game.state = Game.State.INVENTORY
+	_bags(0.2)
+	var kept := mm.burrows.bags.size() == 1
+	Game.state = was
+	_bags(0.2)
+	if not kept: return "it vanished with its window open"
+	return "" if mm.burrows.bags.is_empty() and mm.burrows._lying.is_empty() else "an empty bag stays"
+
+func test_the_bag_is_saved_as_it_lies() -> String:
+	var bag := _brought(_pip())
+	_bags(2.0)
+	bag.bag.slots[8] = {"id": 101, "count": 5}      # you may put things in as well
+	var n := _items(bag.bag)
+	var at := bag.body.pos
+	var again := Burrows.new(7, JSON.parse_string(JSON.stringify(mm.burrows.to_dict())))
+	again.mobs = mm
+	for i in 30: again.update(DT, 5.0, true)
+	if again.bags.size() != 1 or _items(again.bags[0]) != n: return "loaded with %s" % [again.bags]
+	var b := again._lying[0]
+	if b.body.pos.distance_to(at) > 0.05 or b.title != "Pip's finds": return "it lies elsewhere after loading"
+	for i in 5: again.update(DT, 5.0, false)
+	var gone := not b.visible and again.looked_at(b.body.pos + Vector3(0, 1, 0), Vector3.DOWN, 5.0).is_empty()
+	b.free()
+	return "" if gone else "it lies in the other worlds too"
+
+## a second trip fills the same bag up; one that's full is left alone and there are two
+func test_a_second_bag() -> String:
+	var bag := _brought(_pip())
+	var trip := {"whose": Burrows.YOU, "items": [{"id": 101, "count": 2}], "scrap": false}
+	var n := _items(bag.bag)
+	mm.burrows.bring(trip, _at(3, 3), "Pip")
+	if mm.burrows.bags.size() != 1 or _items(bag.bag) != n + 2: return "the first bag wasn't filled up: %s" % [mm.burrows.bags]
+	if not bag.bag.scrap: return "the scrap in it was lost"
+	for i in 9: bag.bag.slots[i] = {"id": 131, "count": 64}
+	mm.burrows.bring(trip, _at(3, 3), "Pip")
+	if mm.burrows.bags.size() != 2 or mm.burrows._lying.size() != 2: return "%d bags" % mm.burrows.bags.size()
+	mm.burrows.bring({"whose": "somebody else", "items": [{"id": 101, "count": 1}], "scrap": false}, _at(3, 3), "Moss")
+	return "" if mm.burrows.bags.size() == 3 else "somebody else's finds went into your bag"
+
+## the ground is dug away from under it
+func test_the_bag_falls() -> String:
+	var bag := _brought(_pip())
+	_bags(2.0)
+	var y := bag.body.pos.y
+	var holes: Array[Vector3i] = []
+	for x in range(-1, 2):
+		for z in range(-1, 2): holes.append(Vector3i(floori(bag.body.pos.x) + x, c.y, floori(bag.body.pos.z) + z))
+	world.fill(holes, Blocks.AIR)
+	_bags(0.9)
+	world.fill(holes, Blocks.DIRT)
+	return "" if bag.body.pos.y < y - 0.5 else "it hangs in the air"
 
 # ── its card ──
 func test_the_card_sends_it_with_a_lunch() -> String:

@@ -734,7 +734,7 @@ func _tick_trip() -> void:
 	_find_tod = Game.time_of_day
 	place(spot)
 	stay_at = spot
-	manager.burrows.bring(t, spot)
+	manager.burrows.bring(t, spot, pet_name)
 	if manager.player != null:
 		yaw = atan2(manager.player.position.x - spot.x, manager.player.position.z - spot.z)
 		target_yaw = yaw
@@ -858,7 +858,8 @@ func _dirt(wide: float, count: int, ahead := 0.0) -> void:
 func _show_scrap() -> void:
 	if model == null or _scrap_shown != null:
 		return
-	_scrap_shown = Burrows.scrap_in_mouth(model)
+	var l := body.world.approx_light(body.pos + Vector3(0, 0.4, 0))
+	_scrap_shown = Burrows.scrap_in_mouth(model, clampf(maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), 0.06, 1.0))
 
 ## fed up again after a bad trip: no more limping
 func _mended() -> void:

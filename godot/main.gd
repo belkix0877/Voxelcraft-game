@@ -196,7 +196,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
 	burrows = Burrows.new(world.world_seed, info.get("burrows"))
-	if mobs != null: mobs.burrows = burrows
+	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs
 	# the dimension the player is in picks the world's generator and save folder (before anything streams)
 	dims = Dimensions.new()
 	add_child(dims)
@@ -570,7 +570,7 @@ func _process(dt: float) -> void:
 		if _autosave_t <= 0.0:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
-	if burrows != null: burrows.today = float(day) + time_of_day
+	if burrows != null: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
 	var t := Perf.start()
 	if player != null:
 		world.update(player.position)

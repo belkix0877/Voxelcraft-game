@@ -33,7 +33,9 @@ static var offered := false
 var world_seed := 0
 var today := 0.0                         # the day and its hours as one number (main.gd)
 var logs := {}                           # whose -> {"trips", "blanks" (empty ones running), "bags" (since the last scrap)}
-var bags: Array = []                     # brought home and not opened yet: [{"whose", "items": [{id, count}], "scrap", "at"}]
+var bags: Array = []                     # brought home and not emptied yet: [{"whose", "name", "slots": 9 stacks or null, "scrap", "at"}]
+var mobs: MobManager = null              # where the bags are drawn, and what finds them under the crosshair
+var _lying: Array[FindsBag] = []         # the bags as they lie in the world, in the order of `bags`
 
 func _init(seed_value := 0, saved = null) -> void:
 	world_seed = seed_value
@@ -48,8 +50,13 @@ func _init(seed_value := 0, saved = null) -> void:
 	if b is Array:
 		for x in b:
 			if x is Dictionary:
-				bags.append({"whose": String(x.get("whose", YOU)), "items": _stacks(x.get("items")), "scrap": bool(x.get("scrap", false)),
-					"at": WorldSave.v3(WorldSave.to_v3(x.get("at")))})
+				var slots := _nine()
+				var had = x.get("slots")
+				if had is Array:
+					for i in mini(had.size(), FindsBag.SLOTS):
+						if had[i] is Dictionary and int(had[i].get("id", 0)) > 0 and int(had[i].get("count", 0)) > 0: slots[i] = had[i]
+				bags.append({"whose": String(x.get("whose", YOU)), "name": String(x.get("name", "")), "slots": slots,
+					"scrap": bool(x.get("scrap", false)), "at": WorldSave.v3(WorldSave.to_v3(x.get("at")))})
 
 func to_dict() -> Dictionary:
 	return {"logs": logs.duplicate(true), "bags": bags.duplicate(true)}
@@ -130,10 +137,94 @@ func plan(whose: String, lunch: String, land: String) -> Dictionary:
 	return {"whose": whose, "left": today, "due": floorf(today) + 1.0 + DAWN, "hurt": how.hurt,
 		"items": items if how.finds else [], "scrap": scrap and how.finds, "told": false}
 
-## it's home: what it carried waits by your bed
-func bring(trip: Dictionary, at: Vector3) -> void:
-	if not (trip.items as Array).is_empty():
-		bags.append({"whose": trip.whose, "items": trip.items, "scrap": trip.scrap, "at": WorldSave.v3(at)})
+static func _nine() -> Array:
+	var a := []
+	a.resize(FindsBag.SLOTS)
+	return a
+
+## it's home: what it carried waits in a bag by your bed. An older bag with room for it is brought along and filled up
+func bring(trip: Dictionary, at: Vector3, pet := "") -> void:
+	var items := _stacks(trip.items)
+	if items.is_empty():
+		return
+	var into := {}
+	for b in bags:
+		if b.whose == trip.whose and _fits(b.slots, items):
+			into = b
+			break
+	if into.is_empty():
+		into = {"whose": trip.whose, "name": pet, "slots": _nine(), "scrap": false, "at": []}
+		bags.append(into)
+	for s in items: _put(into.slots, s)
+	into.scrap = into.scrap or trip.scrap
+	into.at = WorldSave.v3(at)
+	# flung up out of the ground ahead of the one who brought it, to the side where there's room
+	_lay_out()
+	var i := bags.find(into)
+	if i < _lying.size():
+		var lies := _lying[i]
+		lies.place(at)
+		var to := Vector3(1, 0, 0)
+		if mobs != null and mobs.player != null:
+			to = (mobs.player.position - at) * Vector3(1, 0, 1)
+			to = (to.normalized() if to.length() > 0.1 else Vector3(1, 0, 0)).rotated(Vector3.UP, 0.7)
+		lies.fling(to * 1.9 + Vector3(0, 5.0, 0))
+
+static func _fits(slots: Array, items: Array) -> bool:
+	var new := 0
+	for s in items:
+		if not slots.any(func(x): return x != null and int(x.id) == int(s.id) and int(x.count) + int(s.count) <= Items.max_stack(int(s.id))): new += 1
+	return new <= slots.count(null)
+
+static func _put(slots: Array, s: Dictionary) -> void:
+	for x in slots:
+		if x != null and int(x.id) == int(s.id) and int(x.count) + int(s.count) <= Items.max_stack(int(s.id)):
+			x.count = int(x.count) + int(s.count)
+			return
+	slots[slots.find(null)] = Items.mk_stack(int(s.id), int(s.count))
+
+# ── the bags in the world ──
+## every frame (main.gd): the day and the hour, and whether you're in the Overworld, where the bags lie
+func update(dt: float, day: float, here: bool) -> void:
+	today = day
+	if bags.is_empty() and _lying.is_empty():
+		return
+	_lay_out()
+	for i in range(_lying.size() - 1, -1, -1):
+		var b := _lying[i]
+		b.visible = here
+		if not here or not Game.simulating() or not b.body.world.is_ready_at(floori(b.body.pos.x), floori(b.body.pos.z)):
+			continue
+		b.settle(minf(dt, 0.05))
+		if b.empty() and Game.state == Game.State.PLAYING:      # (not while its window is open: you may put things back)
+			if mobs != null and mobs.fx != null: mobs.fx.poof(b.body.pos, Vector3(0.2, 0.15, 0.2), Color(0.6, 0.46, 0.29), 1.0, 8)
+			bags.remove_at(i)
+			_lying.remove_at(i)
+			b.queue_free()
+
+func _lay_out() -> void:
+	if mobs == null or not is_instance_valid(mobs) or mobs.world == null:
+		return
+	while _lying.size() < bags.size():
+		var rec: Dictionary = bags[_lying.size()]
+		var b := FindsBag.new()
+		b.manager = mobs
+		b.title = "%s's finds" % rec.name if rec.name != "" else "Finds"
+		mobs.add_child(b)
+		b.lie(rec, mobs.world, WorldSave.to_v3(rec.at))
+		_lying.append(b)
+
+## the nearest bag on a look from `o` along `d`, for MobManager.raycast: {} or {"mob", "dist"}
+func looked_at(o: Vector3, d: Vector3, max_dist: float) -> Dictionary:
+	var best := {}
+	for b in _lying:
+		if not b.visible: continue
+		var box := b.body.aabb()
+		var t := MobManager._ray_box(o, d, box.position, box.end)
+		if t >= 0.0 and t <= max_dist:
+			max_dist = t
+			best = {"mob": b, "dist": t}
+	return best
 
 ## true if it's light enough to set out
 func daylight() -> bool:
@@ -148,7 +239,7 @@ static func tidy(d) -> Dictionary:
 		"items": _stacks(d.get("items")), "scrap": bool(d.get("scrap", false)), "told": bool(d.get("told", false))}
 
 ## a torn piece of map between its teeth: old paper with a few lines of ink and a ring round one spot
-static func scrap_in_mouth(model: MobModel) -> Node3D:
+static func scrap_in_mouth(model: MobModel, light := 1.0) -> Node3D:
 	var head := model.part_index("jaw")
 	if head < 0:
 		return null
@@ -157,18 +248,15 @@ static func scrap_in_mouth(model: MobModel) -> Node3D:
 		for x in 14:
 			var torn := (x == 0 and y % 3 != 1) or (x == 13 and y % 4 == 2) or (y == 9 and x % 5 == 3)
 			var old := 0.84 if x < 2 or x > 11 or y < 1 or y > 7 else 1.0       # browner round the edge
-			img.set_pixel(x, y, Color(0, 0, 0, 0) if torn else Color(0.72 * old, 0.61 * old, 0.41 * old))
+			img.set_pixel(x, y, Color(0, 0, 0, 0) if torn else Color(0.86 * old, 0.75 * old, 0.53 * old))
 	for p in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 4), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)]:
 		img.set_pixelv(p, Color(0.35, 0.26, 0.17))
 	for p in [Vector2i(9, 3), Vector2i(10, 3), Vector2i(8, 4), Vector2i(11, 4), Vector2i(8, 5), Vector2i(11, 5), Vector2i(9, 6), Vector2i(10, 6)]:
 		img.set_pixelv(p, Color(0.62, 0.16, 0.1))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
-	mat.disable_receive_shadows = true      # (its own shadow would speckle so thin a thing)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://entities/drop_item.gdshader")
+	mat.set_shader_parameter("atlas", ImageTexture.create_from_image(img))
+	mat.set_shader_parameter("light_level", light)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.3, 0.21)
 	quad.material = mat

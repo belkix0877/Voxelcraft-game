@@ -253,6 +253,10 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 			if t >= 0.0 and t <= best_t:
 				best_t = t
 				best = m
+	if burrows != null and max_dist < 8.0:      # a Mossling's bag, within arm's reach (it's no target for a gun)
+		var bag := burrows.looked_at(origin, d, best_t)
+		if not bag.is_empty():
+			return bag
 	if best == null:
 		return {}
 	return {"mob": best, "dist": best_t}
