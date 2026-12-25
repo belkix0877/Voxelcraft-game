@@ -79,8 +79,8 @@ void fragment() {
 		}
 		if (COLOR.b > 0.5 && top) {
 			// ice: snow lies on it where the wind has let it lie
-			float drift = textureLod(cloud_shadows, p / 13.0, 0.0).g + 0.4 * textureLod(cloud_shadows, p / 3.1, 0.0).r;
-			float snow = snow_lies(world_pos, lightv.x) * smoothstep(0.62, 0.86, drift);
+			float drift = textureLod(cloud_shadows, p / 460.0, 1.0).g + 0.22 * (textureLod(cloud_shadows, p / 90.0, 0.0).r - 0.5);
+			float snow = snow_lies(world_pos, lightv.x) * smoothstep(0.40, 0.68, drift);
 			ALBEDO = mix(ALBEDO, light_curve(vec3(0.74, 0.80, 0.88)), snow);
 			EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * mix(0.8, 1.0, snow));
 			ALPHA = mix(max(ALPHA, 0.86), 1.0, snow);
