@@ -71,8 +71,7 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	st.loop = true
 	_roar.stream = st
 	_roar.bus = "SFX"
-	_roar.unit_size = 14.0                # (over a storm: clear beside the tree, faint from forty blocks)
-	_roar.max_distance = 72.0
+	_roar.max_distance = 0.0              # (how it dies away with the distance: carries())
 	_roar.panning_strength = 0.8
 	add_child(_roar)
 	visible = false
@@ -205,6 +204,11 @@ func rained_on(p: Vector3i) -> bool:
 static func roar(n: int) -> float:
 	return clampf(sqrt(n / 40.0), 0.0, 1.0)
 
+## and how much of it reaches you from so many blocks away. It carries: over a storm it's clear beside the tree and still a
+## faint crackle at forty blocks, to go and look for (the player's wish), and it's gone at a hundred and twenty
+static func carries(far: float) -> float:
+	return db_to_linear(2.5 - 3.7 * log(maxf(far, 5.0) / 9.0) / log(2.0)) * (1.0 - smoothstep(80.0, 120.0, far))
+
 ## near: [distance², block] of all that burns. It's heard from the middle of the fire nearest you, not from between two
 func _sound(near: Array, dt: float) -> void:
 	var at := Vector3.ZERO
@@ -224,6 +228,8 @@ func _sound(near: Array, dt: float) -> void:
 		if _roar.playing: _roar.stop()
 		return
 	_roar.volume_db = linear_to_db(_loud)
+	var far := maxf(1.0, (at if n > 0 else _roar.position).distance_to(player.eye_position())) if player != null else 9.0
+	_roar.unit_size = maxf(0.01, far * carries(far))      # (a sound is unit / distance loud, and duller the softer it is)
 	if not _roar.playing:
 		_roar.position = at
 		if _roar.is_inside_tree(): _roar.play(randf() * _roar.stream.get_length())
