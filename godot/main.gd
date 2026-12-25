@@ -673,8 +673,10 @@ func _process(dt: float) -> void:
 		if _autosave_t <= 0.0:
 			_autosave_t = AUTOSAVE_SECONDS
 			save_game()
-	if burrows != null: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
 	var t := Perf.start()
+	if burrows != null: burrows.update(dt, float(day) + time_of_day, dims == null or dims.dim == Dims.OVER)
+	Perf.add("burrows", t)
+	t = Perf.start()
 	if player != null:
 		world.update(player.position)
 	Perf.add("world", t)
@@ -692,25 +694,37 @@ func _process(dt: float) -> void:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.fire.today = float(day) + time_of_day
 		weather.fire.scars = scars
+		t = Perf.start()
 		weather.update(dt, Game.simulating())
+		Perf.add("weather", t)
+		t = Perf.start()
 		if trails != null and weather.overworld and Game.simulating():
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
 		if scars != null and weather.overworld and Game.simulating():
 			scars.update(dt, float(day) + time_of_day)
+		Perf.add("land", t)
+		t = Perf.start()
 		if care != null: care.here = weather.overworld
 		if care != null and weather.overworld and Game.simulating():
 			care.update(dt, float(day) + time_of_day)
+		Perf.add("care", t)
+		t = Perf.start()
 		if towns != null: towns.here = weather.overworld
 		if towns != null and weather.overworld and Game.simulating():
 			towns.update(dt, float(day) + time_of_day)
+		Perf.add("towns", t)
+		t = Perf.start()
 		if works != null:
 			works.here = weather.overworld
 			if works.view != null and not works.here: works.view.show_sites(works, dt)
 		if works != null and weather.overworld and Game.simulating():
 			works.update(dt, float(day) + time_of_day)
+		Perf.add("works", t)
+		t = Perf.start()
 		if overgrowth != null: overgrowth.here = weather.overworld
 		if overgrowth != null and weather.overworld and Game.simulating():
 			overgrowth.update(dt, float(day) + time_of_day)
+		Perf.add("land", t)
 		Breeze.tell(dt, weather.storm.wind if weather.overworld else Breeze.FAIR)
 	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:
@@ -964,7 +978,8 @@ static func mob_shadow_range(shadows: String) -> float:
 	return -1.0 if shadows == "off" else shadow_distance(shadows)
 
 ## 8d: shadow softness. Normal is today's shadows (blur 1.5, the project's filter quality); Soft also raises
-## the filter quality on Forward+ (more taps, so softer edges without banding; OpenGL keeps its own filter)
+## the filter quality (more taps, so softer edges without banding). OpenGL knows no blur: there the filter alone makes
+## the three (one tap, five, thirteen)
 static func shadow_blur(softness: String) -> float:
 	return {"sharp": 0.6, "soft": 3.0}.get(softness, 1.5)
 
@@ -972,8 +987,10 @@ static func shadow_filter_quality(softness: String, compat: bool) -> int:
 	var base := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", RenderingServer.SHADOW_QUALITY_SOFT_LOW))
 	if softness == "real" and not compat:
 		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-	if softness == "soft" and not compat:
-		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	if softness == "soft" or softness == "real":
+		return maxi(base, RenderingServer.SHADOW_QUALITY_SOFT_HIGH if compat else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	if softness == "sharp" and compat:
+		return RenderingServer.SHADOW_QUALITY_HARD
 	return base
 
 static func shadow_distance(shadows: String) -> float:
