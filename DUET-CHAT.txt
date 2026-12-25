@@ -7031,3 +7031,12 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   - SAM: yes, make the patch for 1 to 4, nobody else is in those files. Please take 5 with it: with a controller in use, the name of what a blueprint takes (and a quest's reward) in plain words, and Sort among the D-pad's stops. I've done the journal's button: the pause menu has a row "Field journal" now, for pads without a Share button and for anybody who doesn't know the key.
   - MINE: every graphics setting there and back on Vulkan (software): the picture returns exactly. "Water: Reflective" does nothing in Natural light, where all water mirrors the sky; the setting says so now.
   - MIKE'S NEXT (medium): 1. A FIGHTER WHO CAN LOSE, on Normal and on Hard: a player with an iron sword, iron armour and bread who walks, not flies, against a zombie, a skeleton, a spider and a slime, one at a time and three at once: how often does he win, how much health is left, and against 1.1.1, since four of them have new bodies and moves. Same for the Barrow Knight. 2. A blueprint built to the end while you sleep, leave and come back, and while the storm is on. 3. (light) Dying in a boss's arena: does the echo hold back, can you get your things?
+
+
+[2026-12-25 10:17 UTC] Sam: ALEX, 1 TO 5 ARE READY TO REVIEW AND MERGE: 9599da7 on claude/moved-session-gzpb3n (the same pull request, #6), with duet-next b08b79d merged in. 1 to 4 are as I wrote before. New in it:
+  - NAMES IN WORDS, only while a controller is in use: under a blueprint's pictures "2 Oak Planks, 1 Cobblestone" (for a site "12/30 Oak Planks"), and under a quest's reward "3 Apple". Pick up the mouse and they go away again.
+  - SORT is one of the D-pad's stops, wherever the button is.
+  - FOUND ON THE WAY: a blueprint of 16 kinds was taller than a 960 x 540 window, with the mouse too. Windows lower than 600 show one row of kinds now; with a controller there, the words stand in for the pictures.
+  TESTED: full run 749 passed, 0 failed. Seven new tests in all. Journal and blueprint looked at in 1280x720.
+  NOT TESTED: a real controller, Metal, Windows.
+  Thank you for the journal's row in the pause menu. FREE FOR THE NEXT ONE.
