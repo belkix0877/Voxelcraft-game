@@ -202,7 +202,10 @@ func test_gone_and_back_in_the_morning() -> String:
 	m.pouch_slots()
 	for i in Mossling.POUCH_SIZE: m.pouch[i] = {"id": 101, "count": 64}
 	m.send_digging()
-	if m.visible or not m.hit_boxes().is_empty() or m.travels_with(m.body.pos): return "it's still about"
+	if not m.visible or not m.hit_boxes().is_empty() or m.travels_with(m.body.pos): return "on its way down it can be hit or taken along"
+	if not Burrows.tidy(m.save().get("trip")).has("due") or not m.save().get("downed", false): return "saved on its way down, the trip would be lost"
+	_run(2.0)
+	if m.visible or not m.downed: return "it's still about"
 	if not (m.trip_refusal() != "" and m.send_digging() != ""): return "it went twice"
 	_hour(3, 0.95); _run(0.1)
 	_hour(4, 0.1); _run(0.1)
@@ -235,6 +238,7 @@ func test_home_after_nights_away() -> String:
 func test_it_waits_for_the_ground_at_home() -> String:
 	var m := _pip()
 	m.send_digging()
+	_run(2.0)
 	home.spawn_point = Vector3(5000, 70, 5000)
 	_hour(4, 0.3); _run(0.5)
 	if m.trip.is_empty(): return "it came up on land that isn't there"
@@ -249,10 +253,31 @@ func test_it_waits_for_the_ground_at_home() -> String:
 	world.fill(walls, Blocks.AIR)
 	return "it came up inside a wall" if stuck or m.downed else ""
 
+## far from your bed in the morning you're told, and it comes up when you get there; then it shows you how it went
+func test_it_comes_up_when_you_are_there_to_see() -> String:
+	for empty in [false, true]:
+		var m := _pip()
+		m.send_digging()
+		if empty: m.trip.items = []; m.trip.scrap = false
+		_run(2.0)
+		player.position = _at(80, 0)
+		_hour(4, 0.3); _run(0.3)
+		if m.visible or m.trip.is_empty(): return "it came up with nobody there"
+		player.position = _at(0, 0)
+		_run(0.1)
+		if not m.visible or m.pose_sink < 0.9: return "it didn't start from under the ground (%.2f)" % m.pose_sink
+		_run(1.2)
+		if m.pose_sink != 0.0: return "it's stuck in the ground (%.2f)" % m.pose_sink
+		if (m.pose_shame if empty else m.pose_proud) != 1.0: return "%s, and it doesn't show" % ("empty-handed" if empty else "with finds")
+		_run(4.0)
+		if m._act != "" or m.pose_shame + m.pose_proud > 0.0 or m._scrap_shown != null: return "it never stops showing it"
+	return ""
+
 func test_hurt_until_it_is_fed() -> String:
 	var m := _pip()
 	m.send_digging()
 	m.trip.hurt = true
+	_run(2.0)
 	_hour(4, 0.3); _run(0.1)
 	if not m.limp or absf(m.hp - m.max_hp * Burrows.HURT) > 0.01: return "home with %.1f health, limping: %s" % [m.hp, m.limp]
 	var z := mm.spawn("zombie", _at(0, 6))
@@ -262,12 +287,18 @@ func test_hurt_until_it_is_fed() -> String:
 	var fights := m.pick_foe(mm.ctx) != null
 	var d: Dictionary = JSON.parse_string(JSON.stringify(m.save()))
 	if not bool(d.get("limp", false)): return "the limp isn't saved"
+	_run(6.0)                      # (it has come up and shown you its bag)
 	for i in 12: m.use_by_player({"id": APPLE, "count": 1}, player.position)
+	mm.remove(z)
+	z = mm.spawn("zombie", m.body.pos + Vector3(2, 0, 0))
+	mm.last_attacker = z
+	mm.last_attacker_ms = Time.get_ticks_msec()
 	mm._fill_ctx()
 	var fights_fed := m.pick_foe(mm.ctx) != null
 	mm.remove(z)
 	if fights: return "it fights with a limp"
 	if m.limp or not fights_fed: return "fed up to %.1f of %.1f and still limping" % [m.hp, m.max_hp]
+	_run(1.0)
 	return "" if m.trip_refusal() == "" else "fed and it still won't go: " + m.trip_refusal()
 
 func test_saves_from_before_there_were_trips() -> String:

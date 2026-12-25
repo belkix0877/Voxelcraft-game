@@ -147,6 +147,42 @@ static func tidy(d) -> Dictionary:
 	return {"whose": String(d.get("whose", YOU)), "left": float(d.get("left", 0.0)), "due": float(d.due), "hurt": bool(d.get("hurt", false)),
 		"items": _stacks(d.get("items")), "scrap": bool(d.get("scrap", false)), "told": bool(d.get("told", false))}
 
+## a torn piece of map between its teeth: old paper with a few lines of ink and a ring round one spot
+static func scrap_in_mouth(model: MobModel) -> Node3D:
+	var head := model.part_index("jaw")
+	if head < 0:
+		return null
+	var img := Image.create(14, 10, false, Image.FORMAT_RGBA8)
+	for y in 10:
+		for x in 14:
+			var torn := (x == 0 and y % 3 != 1) or (x == 13 and y % 4 == 2) or (y == 9 and x % 5 == 3)
+			var old := 0.84 if x < 2 or x > 11 or y < 1 or y > 7 else 1.0       # browner round the edge
+			img.set_pixel(x, y, Color(0, 0, 0, 0) if torn else Color(0.72 * old, 0.61 * old, 0.41 * old))
+	for p in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 4), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)]:
+		img.set_pixelv(p, Color(0.35, 0.26, 0.17))
+	for p in [Vector2i(9, 3), Vector2i(10, 3), Vector2i(8, 4), Vector2i(11, 4), Vector2i(8, 5), Vector2i(11, 5), Vector2i(9, 6), Vector2i(10, 6)]:
+		img.set_pixelv(p, Color(0.62, 0.16, 0.1))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	mat.disable_receive_shadows = true      # (its own shadow would speckle so thin a thing)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.3, 0.21)
+	quad.material = mat
+	var at := BoneAttachment3D.new()
+	model.skel.add_child(at)
+	at.bone_idx = head
+	var paper := MeshInstance3D.new()
+	paper.mesh = quad
+	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	paper.position = Vector3(0, -0.07, 0.2)
+	paper.rotation = Vector3(-0.35, 0, 0.12)
+	at.add_child(paper)
+	return at
+
 static func _stacks(a) -> Array:
 	var out := []
 	if a is Array:

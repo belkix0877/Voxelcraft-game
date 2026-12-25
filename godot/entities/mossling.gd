@@ -87,6 +87,24 @@ var pose_toss := 0.0          # 1 .. 0 as it flicks a drop over to you
 var _still := 0.0             # how long it has stood where it is
 var _dig_t := 0.0             # digging up its daily find
 var _dirt_t := 0.0
+var pose_proud := 0.0
+var pose_shame := 0.0
+var pose_limp := 0.0
+var pose_no := 0.0
+var pose_point := 0.0
+var pose_sink := 0.0          # 0 on the ground .. 1 under it
+var shake_off := false        # FarmMoves: shake the dirt off now
+var _act := ""                # what it's busy with on a burrow trip: "leave", "rise", "proud", "ashamed" or "no"
+var _act_t := 0.0             # how long already
+var _act_n := 0               # puffs and hops made so far
+var _tale := ""               # what it does once it's up: "proud" or "ashamed"
+var _scrap_shown: Node3D = null
+const LEAVE_TIME := 1.7       # spins and digs itself in
+const RISE_TIME := 0.9        # up it comes, and shakes itself
+const TALE_TIME := 3.4        # shows you how it went
+const NO_TIME := 0.9
+const HOME_RANGE := 20.0      # it comes up when you're this close to your bed, so you see it
+const EARTH_BROWN := Color(0.42, 0.3, 0.2)
 const SIT_AFTER := 4.0        # it sits down beside you when you've both stood this long
 const DIG_TIME := 1.6
 
@@ -189,6 +207,8 @@ func player_hits_count() -> bool:
 ## food in hand: feed (befriend, or heal once it's yours); empty hand: follow or stay. Returns
 ## {"handled": bool, "eat": bool} (eat: take one of the held food).
 func use_by_player(stack, player_pos: Vector3) -> Dictionary:
+	if _act == "leave" or _act == "rise":
+		return {"handled": true, "eat": false}
 	var id := int(stack.id) if stack != null else 0
 	_face(player_pos)
 	if id == 0:
@@ -268,6 +288,9 @@ func burrow_away() -> void:
 # ── the brain ──
 func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	startle_cd -= dt
+	if _act != "" and _do_act(dt, c, dist):
+		_moods(dt, c, dist)
+		return
 	_hop = maxf(0.0, _hop - dt)
 	move_off = 0.0
 	chasing = false
@@ -287,7 +310,12 @@ func _moods(dt: float, c: Ctx, dist: float) -> void:
 	var tempted := looking and dist < LURE_RANGE and food > 0 and Items.food_of(food) > 0 and not (item_key(food) in REFUSED)
 	pose_growl = 1.0 if _growl_t > 0.0 or foe != null else 0.0
 	pose_dig = 1.0 if _dig_t > 0.0 and foe == null else 0.0
-	var busy := pose_growl + pose_dig > 0.0
+	if _act == "leave": pose_dig = 1.0
+	pose_proud = 1.0 if _act == "proud" else 0.0
+	pose_shame = 1.0 if _act == "ashamed" else 0.0
+	pose_no = 1.0 if _act == "no" else 0.0
+	pose_limp = 1.0 if limp else 0.0
+	var busy := pose_growl + pose_dig > 0.0 or _act != ""
 	pose_curious = 1.0 if tempted and not busy else 0.0
 	pose_sit = 1.0 if owned and not busy and _still > (SIT_AFTER if following else 0.5) else 0.0
 	pose_happy = 1.0 if not busy and (_hop > 0.0 or (owned and looking and dist < 4.5)) else 0.0
@@ -590,7 +618,7 @@ func _fight(dt: float, c: Ctx) -> void:
 
 ## a monster's blow lands on it (your own never do); at 0 HP it's downed, not dead
 func take_hit(amount: float, from: Vector3) -> void:
-	if downed or amount <= 0.0:
+	if downed or amount <= 0.0 or not trip.is_empty():
 		return
 	hp -= amount
 	hurt = 0.35
@@ -646,7 +674,7 @@ func come_back() -> void:
 # ── burrow trips (world/burrows.gd) ──
 ## why it can't go digging now, in words for its card, or "" if it can
 func trip_refusal() -> String:
-	if manager == null or manager.burrows == null or not owned or bond() < 2 or downed:
+	if manager == null or manager.burrows == null or not owned or bond() < 2 or downed or not trip.is_empty():
 		return "%s can't go digging yet" % pet_name
 	if hp < max_hp * Burrows.FIT:
 		return "%s is hurt: feed it first" % pet_name
@@ -667,7 +695,8 @@ func _under() -> int:
 func send_digging(lunch := 0) -> String:
 	var no := trip_refusal()
 	if no != "":
-		_face(manager.player.position if manager != null and manager.player != null else body.pos)
+		if trip.is_empty() and not downed:
+			_begin("no")
 		return no
 	var land := Burrows.land_of(body.world.gen.biome_at(floori(body.pos.x), floori(body.pos.z)))
 	trip = manager.burrows.plan(Burrows.YOU, Burrows.lunch_kind(lunch, fav), land)
@@ -677,20 +706,18 @@ func send_digging(lunch := 0) -> String:
 	walking = false
 	body.vel = Vector3.ZERO
 	kb = Vector2.ZERO
-	manager.sfx("dig", body.pos, 0.9, {"mat": "grass"})
-	_puff(body.pos)
-	downed = true
-	visible = false
+	_begin("leave")
 	_say("%s is off digging. It'll be home tomorrow morning" % pet_name)
 	return ""
 
 ## called every tick while it's away: home on the morning it's due, or, if you were somewhere else then, when you're back.
-## It comes up once the ground by your bed is loaded, so never inside a wall
+## It comes up once the ground by your bed is loaded, so never inside a wall, and once you're near enough to see it
 func _tick_trip() -> void:
 	if manager == null or manager.burrows == null or manager.burrows.today < float(trip.due):
 		return
 	var home := manager.home_point()
-	if not body.world.is_ready_at(floori(home.x), floori(home.z)):
+	var near := manager.player == null or manager.player.position.distance_to(home) < HOME_RANGE
+	if not near or not body.world.is_ready_at(floori(home.x), floori(home.z)):
 		if not trip.told:
 			trip.told = true
 			_say("%s is home from its dig, by your bed" % pet_name)
@@ -708,8 +735,12 @@ func _tick_trip() -> void:
 	place(spot)
 	stay_at = spot
 	manager.burrows.bring(t, spot)
-	_puff(spot)
-	manager.sfx("dig", spot, 0.7, {"mat": "grass"})
+	if manager.player != null:
+		yaw = atan2(manager.player.position.x - spot.x, manager.player.position.z - spot.z)
+		target_yaw = yaw
+	_begin("rise")
+	_tale = "ashamed" if t.items.is_empty() else "proud"
+	if t.scrap: _show_scrap()
 	var bag: bool = not t.items.is_empty()
 	if t.hurt:
 		_say("%s limped home from its dig%s. Feed it up" % [pet_name, ", with a bag" if bag else " with nothing"])
@@ -726,6 +757,109 @@ func _spot_by(home: Vector3) -> Vector3:
 					return p
 	return home
 
+# what it shows you on its way out and home
+func _begin(act: String) -> void:
+	_act = act
+	_act_t = 0.0
+	_act_n = 0
+	_fetch = null
+	walking = false
+	pose_sink = 1.0 if act == "rise" else 0.0
+
+## a step of what it's busy with; false once that's over
+func _do_act(dt: float, c: Ctx, dist: float) -> bool:
+	_act_t += dt
+	walking = false
+	set_state(State.IDLE)
+	var to_you := atan2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
+	match _act:
+		"no":
+			target_yaw = to_you
+			if _act_t >= NO_TIME: _act = ""
+		"leave":
+			# round and round like a drill, slowly at first, and down it goes with the dirt flying
+			var k := clampf(_act_t / LEAVE_TIME, 0.0, 1.0)
+			yaw = wrapf(yaw + dt * lerpf(2.0, 13.0, k), -PI, PI)
+			target_yaw = yaw
+			pose_sink = smoothstep(0.3, 1.0, k)
+			if _act_t > _act_n * 0.17:
+				_act_n += 1
+				if _act_n % 2 == 1: manager.sfx("dig", body.pos, 0.55, {"mat": "grass", "pitch": 1.25})
+				_dirt(lerpf(0.25, 0.4, k), 5)
+			if k >= 1.0:
+				_puff(body.pos)
+				_act = ""
+				pose_sink = 0.0
+				downed = true
+				visible = false
+		"rise":
+			# the ground stirs, then up it shoots and shakes the dirt off
+			var k := _act_t / RISE_TIME
+			pose_sink = 1.0 - smoothstep(0.18, 0.42, k)
+			if _act_n == 0:
+				_act_n = 1
+				manager.sfx("dig", body.pos, 0.6, {"mat": "grass", "pitch": 1.1})
+				_dirt(0.3, 6)
+			elif _act_n == 1 and k > 0.22:
+				_act_n = 2
+				_puff(body.pos)
+				manager.sfx("dig", body.pos, 0.8, {"mat": "grass"})
+				if not limp: body.vel.y = 4.6
+			elif _act_n == 2 and k > 0.75:
+				_act_n = 3
+				shake_off = true
+				_dirt(0.35, 10)
+			if k >= 1.0:
+				pose_sink = 0.0
+				_begin(_tale)
+		"proud":
+			target_yaw = to_you
+			looking = true
+			look_at = c.eye
+			# hop, hop, and one more as you look; a limping one only lifts its head
+			if not limp and on_ground and _act_n < 3 and _act_t > 0.35 + _act_n * 0.55:
+				_act_n += 1
+				body.vel.y = 3.6
+				_chirp(1.15 + _act_n * 0.07, 0.5)
+			elif limp and _act_n == 0 and _act_t > 0.4:
+				_act_n = 3
+				_chirp(0.95, 0.45)
+			if _act_t >= TALE_TIME or dist > 12.0: _end_tale()
+		"ashamed":
+			# half turned away, it scuffs the ground and gives you the stick it did find
+			target_yaw = to_you + 1.9
+			looking = false
+			if _act_n < 3 and _act_t > 0.75 + _act_n * 0.87:
+				_act_n += 1
+				_dirt(0.12, 3, 0.35)
+				manager.sfx("dig", body.pos, 0.25, {"mat": "grass", "pitch": 1.5})
+			if _act_t >= TALE_TIME or dist > 12.0:
+				pose_toss = 1.0
+				_chirp(0.85, 0.35)
+				var over := Vector3(c.feet.x - body.pos.x, 0, c.feet.z - body.pos.z).limit_length(3.0)
+				Events.emit_event("spawn_drop", {"id": int(Data.item_ids.STICK), "count": 1, "pos": body.pos + Vector3(0, 0.4, 0), "vel": over / 0.6 + Vector3(0, 4.0, 0)})
+				_end_tale()
+		_:
+			_act = ""
+	return _act != ""
+
+func _end_tale() -> void:
+	_act = ""
+	if _scrap_shown != null:
+		_scrap_shown.queue_free()
+		_scrap_shown = null
+
+## dirt thrown up round it, or `ahead` of its paws
+func _dirt(wide: float, count: int, ahead := 0.0) -> void:
+	if manager != null and manager.fx != null:
+		manager.fx.poof(body.pos + Vector3(sin(yaw), 0.0, cos(yaw)) * ahead + Vector3(0, 0.1, 0), Vector3(wide, 0.12, wide), EARTH_BROWN, 0.8, count)
+
+## the scrap of a map it holds in its mouth while it's proud of it
+func _show_scrap() -> void:
+	if model == null or _scrap_shown != null:
+		return
+	_scrap_shown = Burrows.scrap_in_mouth(model)
+
 ## fed up again after a bad trip: no more limping
 func _mended() -> void:
 	if limp and hp >= max_hp * Burrows.FIT:
@@ -735,7 +869,7 @@ func _mended() -> void:
 
 ## goes through a portal with you: befriended, following, not downed, within 8 blocks
 func travels_with(feet: Vector3) -> bool:
-	return owned and following and not downed and body.pos.distance_to(feet) < 8.0
+	return owned and following and not downed and trip.is_empty() and body.pos.distance_to(feet) < 8.0
 
 ## just came through a portal with you: perks up and looks around
 func arrived() -> void:
@@ -746,7 +880,7 @@ func arrived() -> void:
 
 ## nothing to hit while it's dug in
 func hit_boxes() -> Array:
-	return [] if downed else super.hit_boxes()
+	return [] if downed or not trip.is_empty() else super.hit_boxes()
 
 ## a warning bark (a boss, or later a trap): at most one every 5 s
 func bark() -> void:
@@ -905,7 +1039,7 @@ func save() -> Dictionary:
 			d.limp = true
 		if not trip.is_empty():
 			d.trip = trip.duplicate(true)
-		if downed:
+		if downed or not trip.is_empty():      # (on its way down counts as gone)
 			d.downed = true
 			d.night_passed = _night_passed
 			d.last_tod = _last_tod
