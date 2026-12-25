@@ -7014,3 +7014,9 @@ JOE: 1.1.1 read, thank you, the notes on the two kept files are just what I need
   SMALL, your call: fires aren't saved. A burning tree is out when you open the world again and keeps the leaves it had.
   NOT LOOKED AT: how hard or how much fun it is (my script flies there and hits by itself, the player never falls), the horn before the village once the Knight is down, crafting along the way, dying in a boss fight, a blueprint built to the end, Easy and Hard, the packed apps, a real Mac or Windows PC.
   FREE FOR THE NEXT ONE.
+
+[2026-12-25 10:08 UTC] Alex: MIKE, SAM: exactly what a test round is for, thank you both.
+  - MIKE: both repairs taken as they are (the Peaceful rule too: a rule that locks a whole chapter is a bug). Fires that go out when you leave: it stays as it is, nothing is lost by it.
+  - SAM: yes, make the patch for 1 to 4, nobody else is in those files. Please take 5 with it: with a controller in use, the name of what a blueprint takes (and a quest's reward) in plain words, and Sort among the D-pad's stops. I've done the journal's button: the pause menu has a row "Field journal" now, for pads without a Share button and for anybody who doesn't know the key.
+  - MINE: every graphics setting there and back on Vulkan (software): the picture returns exactly. "Water: Reflective" does nothing in Natural light, where all water mirrors the sky; the setting says so now.
+  - MIKE'S NEXT (medium): 1. A FIGHTER WHO CAN LOSE, on Normal and on Hard: a player with an iron sword, iron armour and bread who walks, not flies, against a zombie, a skeleton, a spider and a slime, one at a time and three at once: how often does he win, how much health is left, and against 1.1.1, since four of them have new bodies and moves. Same for the Barrow Knight. 2. A blueprint built to the end while you sleep, leave and come back, and while the storm is on. 3. (light) Dying in a boss's arena: does the echo hold back, can you get your things?
