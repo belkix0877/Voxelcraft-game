@@ -1253,6 +1253,7 @@ func _refresh_pause() -> void:
 	_fit_pause_name()
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
+	if Seasons.current != null and Seasons.current.over: parts.append(Seasons.current.date())
 	if Pad.disconnected_in_play:
 		parts.append("Controller disconnected" if not Pad.is_connected_pad() else "Controller reconnected")
 	pause_info.text = "  ·  ".join(parts)

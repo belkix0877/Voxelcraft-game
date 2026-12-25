@@ -42,13 +42,18 @@ func _init(w: Dictionary, difficulty: String) -> void:
 	var title := _line(String(w.get("name", "World")), "RowTitle")
 	txt.add_child(title)
 	var now: Array[String] = ["Day %d" % int(w.get("day", 1))]
-	if float(w.get("played", 0.0)) >= 60.0: now.append("%s played" % length(float(w.played)))
-	now.append(W.time_ago(int(w.get("last_played", 0))))
+	var past: Array[String] = []
+	if float(w.get("played", 0.0)) >= 60.0: past.append("%s played" % length(float(w.played)))
+	past.append(W.time_ago(int(w.get("last_played", 0))))
+	var date := String(w.get("date", ""))      # (it fills the line: how long and how long ago go to the next one)
+	if date != "": now.append(date)
+	else: now.append_array(past)
 	var a := _line("  ·  ".join(now), "RowSub")
 	a.name = "Now"
 	txt.add_child(a)
 	var rules: Dictionary = w.get("rules", {}) if w.get("rules", {}) is Dictionary else {}
 	var kind: Array[String] = [String(w.get("mode", "survival")).capitalize(), difficulty]
+	if date != "": kind = past + kind
 	if bool(rules.get("keep_inventory", false)): kind.append("You keep your things")
 	var b := _line("  ·  ".join(kind), "RowSub")
 	b.name = "Sub"

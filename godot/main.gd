@@ -41,6 +41,7 @@ var nav: Navigation = null          # waypoints, the death point and the explore
 var trails: Trails = null             # paths worn into the grass
 var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
+var almanac: Almanac = null           # says when a season turns
 var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
 var care: Care = null                 # how you have treated the land
 var scars: Scars = null               # burnt ground and what grows back on it
@@ -181,6 +182,9 @@ func _start_world(info: Dictionary) -> void:
 	weather = Weather.new()
 	add_child(weather)
 	weather.seasons = seasons
+	almanac = Almanac.new()
+	almanac.setup(seasons, player)
+	add_child(almanac)
 	weather.setup(world, player, info.get("weather", {}))
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
@@ -383,6 +387,8 @@ func _close_world() -> void:
 	if care != null: care.stop()
 	if seasons != null: seasons.stop()
 	seasons = null
+	if almanac != null: almanac.queue_free()
+	almanac = null
 	if towns != null: towns.stop()
 	if burrows != null: burrows.stop()
 	burrows = null
@@ -516,6 +522,7 @@ func _save_world_info() -> void:
 		info.trails = WorldSave.pack(trails.to_list())
 	if seasons != null:
 		info.seasons = seasons.to_dict()
+		if dims == null or dims.dim == Dims.OVER: info.date = seasons.date()      # (for the world's card)
 	if care != null:
 		info.care = care.to_dict()
 	if towns != null:

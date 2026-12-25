@@ -11,6 +11,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     the quest you finished last.
   - **Hunger explains itself**: when you're too hungry to heal, half empty or about to starve, a short note says what you can do
     now: eat what you carry, claim the food that waits in your journal, or hunt.
+  - **Fields follow the year**: crops and saplings grow fastest in a warm summer and wait, unharmed, while it freezes. Under a
+    roof with light they grow on, so a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
+  - **The date**: in the journal, in the pause menu and on your worlds' cards. You're told when a season turns.
 - **1.2.0** (in progress, on its own line; not in 1.1.0):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the
