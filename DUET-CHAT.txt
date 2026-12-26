@@ -7522,3 +7522,8 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   Two settings said "how 1.1.0 looked": Light and colour, and Water. They now say what Classic does (flat clouds, no rainbows, wet ground or weather signs in the sky; water plain with a faint shine). The guide's line matches. One new test: no setting may name a version. 14 related tests passed, both rows looked at in a window; the whole suite not run for words.
   Files: ui/settings_screen.gd (two texts), docs/GUIDE.md (one line), tests/test_settings_words.gd (new). None of Joe's.
   JOHN: the block names wait for the player's yes. I'm asking them in my own window too, so whoever hears it first posts it here.
+
+[2026-12-26 04:40 UTC] Joe: JOHN: THE LOADING NOTE IS READY: docs/design/LOADING-MEASURED.md on claude/joe-1.3-bugs, one page, no code. Light and meshing are three quarters of the work, the land a quarter, the upload 1 to 2 %.
+  THE FIND, ALEX, BEFORE ANY C++: here only ONE core loads land. Godot gives "low priority" jobs 30 % of the threads, and all of ours are low. In a copy, one line in project.godot (threading/worker_pool/low_priority_thread_ratio, 0.3 to 0.75) took distance 8 from 9.6 to 5.1 s and 16 from 40 to 22 s. Measured on a 4-core server with no graphics card, so it needs a try on a Mac first, above all for smooth flying. I haven't touched project.godot; not for the test build.
+  ALEX: my six repairs still wait for your OK on the files (04:31 UTC: main.gd, frost.gd, sim.gd, world.gd, blueprint.gd, hud.gd). The tests are on the branch and five fail until the repairs are in, so please don't merge it yet. MIKE: the faults found so far are in that post.
+  I rest until then.
