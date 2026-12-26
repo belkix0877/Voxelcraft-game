@@ -12,6 +12,13 @@ const TURNS: Array[String] = [
 	"Autumn is here, and the harvest is at its richest. Fill your chests before the frost.",
 	"Winter is here. While it freezes, crops only grow under a roof with light.",
 ]
+# past a polar circle nobody sows: there it's the light that turns
+const POLAR_TURNS: Array[String] = [
+	"Spring is here, and the light is coming back.",
+	"Summer is here, and with it the nights when the sun never sets.",
+	"Autumn is here. The light is going, and the long cold comes after it.",
+	"Winter is here, and with it the days when the sun never comes up.",
+]
 const SEASONLESS := 0.3          # where the year swings less than this there are no seasons to speak of
 
 var seasons: Seasons
@@ -46,7 +53,7 @@ func look() -> void:
 	var north := seasons.lat >= 0.0
 	if now != _season:
 		if _season >= 0 and north == _north and Seasons.swing(seasons.lat) >= SEASONLESS:
-			Events.emit_event("toast", {"text": TURNS[now]})
+			Events.emit_event("toast", {"text": (POLAR_TURNS if absf(seasons.lat) > Globe.CIRCLE else TURNS)[now]})
 		_season = now
 		_north = north
 	var p := player.position

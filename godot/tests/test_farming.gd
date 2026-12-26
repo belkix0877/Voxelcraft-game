@@ -133,6 +133,28 @@ func test_a_season_is_told_once_when_it_turns() -> String:
 	if before != 0 or open != ["first_snow"]: return "first snow: %d before, then %s" % [before, open]
 	return "" if under == 0 else "it saw the snow through a roof"
 
+## past a polar circle it's the light that turns, not the harvest
+func test_the_poles_have_their_own_seasons_news() -> String:
+	var said := []
+	var hear := func(d: Dictionary) -> void: said.append(String(d.text))
+	Events.on("toast", hear)
+	var p := Player.new()
+	p.world = world
+	p.position = Vector3(O) + Vector3(3.5, 0, 3.5)
+	var a := Almanac.new()
+	a.setup(seasons, p)
+	seasons.lat = 80.0
+	for d in [0.0, SUMMER, AUTUMN, WINTER]:
+		seasons.today = 1.5 + d
+		a.look()
+	Events.off("toast", hear)
+	a.free()
+	p.free()
+	seasons.lat = NORTH
+	seasons.today = 1.5
+	seasons.settle()
+	return "" if said == [Almanac.POLAR_TURNS[1], Almanac.POLAR_TURNS[2], Almanac.POLAR_TURNS[3]] else "said %s" % [said]
+
 func test_the_card_tells_the_date() -> String:
 	var card: Button = load("res://ui/world_card.gd").new({"id": "none", "day": 21, "date": "Autumn, the 3rd of Harvest", "played": 12000.0}, "Normal")
 	var now := String((card.find_child("Now", true, false) as Label).text)
