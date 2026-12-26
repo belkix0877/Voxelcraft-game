@@ -26,7 +26,8 @@ sails to the Skyreach.
    world/dims.gd (NAMES) and its biome name in world_gen.gd; the journal's chapter and quest in quests.json; the guide
    (docs/GUIDE.md), README, changelog and build notes; and the design pages that say Skyreach. Saves keep the dimension's
    id ("sky"), so old worlds open as they are and only the name they show changes. Older changelog entries keep the old
-   name.
+   name. Name check (Dec 26, web and the big stores): no game, place or product is called Wyrmvoid; the nearest
+   are creatures, ARK's "Voidwyrm" and D&D's "Void Greatwyrm". Trademarks not checked.
 6. **Three places to sail to in the Overworld's sky: a ruined sky city, a giant nest and a storm peak.** Asked whether
    the sky above the Overworld should have those as places to sail to: "Sure." The details that came with the pitch are
    ours to shape: vaults in the ruined city, and the charged crystals forming on the storm peak (which makes the peak the
