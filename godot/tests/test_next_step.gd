@@ -55,7 +55,7 @@ func test_the_book_opens_on_what_you_can_make() -> String:
 	var rest := _part(c, 2)
 	var heads: Array = c.book_heads.map(func(h): return h.visible)
 	ui.close_container()
-	if not now.has("Crafting Table") or not now.has("Stick"): return "with 4 planks: %s" % [now]
+	if not now.has("Workbench") or not now.has("Stick"): return "with 4 planks: %s" % [now]
 	if now.has("Ember Striker") or now.has("Wooden Door"): return "can't be made now: %s" % [now]
 	if not near.has("Wooden Sword"): return "a sword wants only a stick more: %s" % [near]
 	if not rest.has("Rift Key"): return "the Rift Key isn't in the rest"
@@ -107,7 +107,7 @@ func test_a_recipe_says_what_is_missing() -> String:
 	inv.add(Blocks.PLANKS, 1)
 	var c = _open(inv)
 	await _frames(1)
-	var tip: String = str(c._book_tip(_view(c, _id("Crafting Table")).payload))
+	var tip: String = str(c._book_tip(_view(c, _id("Workbench")).payload))
 	ui.close_container()
 	return "" if tip.contains("re missing 3 × ") else tip
 

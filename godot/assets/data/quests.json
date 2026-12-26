@@ -35,7 +35,7 @@
     {
      "id": "fl_table",
      "title": "A Proper Workbench",
-     "text": "Turn logs into planks, then four planks into a crafting table.",
+     "text": "Turn logs into planks, then four planks into a workbench.",
      "icon": "TABLE",
      "requires": [
       "fl_logs"
@@ -57,7 +57,7 @@
     {
      "id": "fl_pick",
      "title": "Something to Dig With",
-     "text": "Planks and sticks at the table make your first pickaxe.",
+     "text": "Planks and sticks at the workbench make your first pickaxe.",
      "icon": "WOODEN_PICKAXE",
      "requires": [
       "fl_table"
@@ -487,7 +487,7 @@
     {
      "id": "gn_built",
      "title": "Many Hands",
-     "text": "Set a blueprint out on free ground in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A crafting table in a free home draws one.",
+     "text": "Set a blueprint out on free ground in a village, with a chest of what it takes beside it. The builder lays it block by block. No builder? A workbench in a free home draws one.",
      "icon": "PLANKS",
      "requires": [
       "gn_drawn",
@@ -969,7 +969,7 @@
     {
      "id": "sk_key",
      "title": "A Key to the Sky",
-     "text": "The Cinder Tyrant's heart with an ember shard on each side, at a crafting table.",
+     "text": "The Cinder Tyrant's heart with an ember shard on each side, at a workbench.",
      "icon": "RIFT_KEY",
      "requires": [
       "sk_bricks",

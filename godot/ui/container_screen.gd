@@ -1,5 +1,5 @@
 extends Control
-## The container screens: the player's inventory (armor, 2×2 crafting), crafting table (3×3), furnace,
+## The container screens: the player's inventory (armor, 2×2 crafting), workbench (3×3), furnace,
 ## chest, a villager's trades and the creative palette, with the recipe book beside the crafting grid, item tooltips and the
 ## stack held on the mouse. UIRoot opens it on "open_container" and closes it (E, Escape, ×).
 ## The rules live in slot_logic.gd; this script builds the window, draws it and turns mouse and keys
@@ -27,7 +27,7 @@ const COLS := 9
 const PALETTE_ROWS := 5
 const BOOK_COLS := 5
 const TABS := [["blocks", "Blocks"], ["tools", "Tools & combat"], ["food", "Food"], ["materials", "Materials"]]
-const TITLES := {"inventory": "Inventory", "table": "Crafting table", "furnace": "Furnace", "chest": "Chest", "gunsmith": "Gunsmith bench", "trade": "Trades"}
+const TITLES := {"inventory": "Inventory", "table": "Workbench", "furnace": "Furnace", "chest": "Chest", "gunsmith": "Gunsmith bench", "trade": "Trades"}
 
 ## the recipe book stays open or closed between screens, as the player left it
 static var book_open := false
@@ -820,7 +820,7 @@ func use_book_entry(e: Dictionary, all := false) -> String:
 		book_status.remove_theme_color_override("font_color")
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:
-		book_status.text = ("Needs a crafting table." if err == "table" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
+		book_status.text = ("Needs a workbench." if err == "table" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
 		book_status.add_theme_color_override("font_color", Color("ffab94"))
 	logic.inv.changed()
 	return err
@@ -1012,7 +1012,7 @@ func _book_tip(e: Dictionary) -> Array:
 		if lack > 0: short.append("%d × %s" % [lack, want_name(n[0])])
 	out.append(["Needs " + ", ".join(parts), Color("b9b2a0")])
 	if needs_table:
-		out.append(["Needs a crafting table", Color("e8b27a")])
+		out.append(["Needs a workbench", Color("e8b27a")])
 		if not short.is_empty() and not free_recipes: out.append(["You're missing " + ", ".join(short), Color("e8a08e")])
 	elif entry_craftable(e):
 		out.append([Prompts.plain("{take} to lay it out · {quick_move}: as many as you can") if Pad.active else "Click to lay it out · Shift: as many as you can", Color("9bd06a")])

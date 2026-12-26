@@ -1,7 +1,7 @@
 class_name Interaction
 extends Node3D
 ## What the player does with their hands: aiming (blocks and mobs), breaking blocks with tool speeds and
-## wear, drops, placing blocks (facing, log axis, support rules), using blocks (crafting table, furnace,
+## wear, drops, placing blocks (facing, log axis, support rules), using blocks (workbench, furnace,
 ## chest), eating, attacking, shearing, picking blocks, dropping items, and the hotbar.
 ## Rules ported from the web version (17_game.js); the inventory and screens talk through Events.
 

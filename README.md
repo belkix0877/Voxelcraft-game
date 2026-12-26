@@ -35,7 +35,7 @@ other dimensions and their bosses, settings for slower computers, and what to do
 ## What's in it
 - **Survival:** health, hunger, breath, armor, fall damage, fire and lava; difficulties from Peaceful to Hard;
   keep-inventory as a world option. **Creative** with every block and flying.
-- **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
+- **Crafting:** inventory, workbench, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
 - **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; five bosses, from the Barrow

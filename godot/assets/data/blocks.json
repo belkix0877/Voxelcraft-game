@@ -411,7 +411,7 @@
  },
  {
   "id": 10,
-  "name": "Bedrock",
+  "name": "Rootstone",
   "tex": [
    12,
    12,
@@ -742,7 +742,7 @@
  },
  {
   "id": 18,
-  "name": "Crafting Table",
+  "name": "Workbench",
   "tex": [
    22,
    23,
@@ -1422,7 +1422,7 @@
  },
  {
   "id": 34,
-  "name": "Dead Bush",
+  "name": "Dry Scrub",
   "tex": [
    47,
    47,
@@ -2223,7 +2223,7 @@
  },
  {
   "id": 53,
-  "name": "Mossy Cobblestone",
+  "name": "Mossy Cobble",
   "tex": [
    73,
    73,

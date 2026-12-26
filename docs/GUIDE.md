@@ -13,12 +13,12 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 2. **Take down a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
    *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
-   crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
+   workbench, and coal on a stick makes torches. Place it and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
-   **Recipe book** button shows every recipe (the ones that need a crafting table are marked), first what you can make now, then what you nearly can; "only what I can craft" narrows it to what you have.
+   **Recipe book** button shows every recipe (the ones that need a workbench are marked), first what you can make now, then what you nearly can; "only what I can craft" narrows it to what you have.
    Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
    adds another set, and shift-clicking the result crafts all you can at once.
-   **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
+   **Sort** (in the inventory and every chest, furnace and workbench screen) merges stacks and orders your
    items: blocks, then tools and weapons, armor, food and the rest.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
@@ -29,7 +29,7 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 ## The year
 A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, on
 the map, in the pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
-waits for spring (nothing dies, and bone meal doesn't help). Under a roof with light it grows on, at a good half of
+waits for spring (nothing dies, and bone dust doesn't help). Under a roof with light it grows on, at a good half of
 the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
 your chests then. Near the equator there is no winter.
 
@@ -59,7 +59,7 @@ tracked in survival.
   Thornhide (the Thornback's tusks and leather) and Mireplate (the Mire Warden's scales and iron).
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
   needs a diamond pickaxe; smelt the raw aetherite into ingots. The Cinder Tyrant and the Void Wyrm drop ingots too.
-- **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
+- **Ore mill** (workbench: sticks and an iron ingot over three cobblestone over three planks): hold
   iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
   dust smelts into an ingot, so you get twice the metal.
 - **Satchels** carry extra items. A satchel (leather and string, 18 slots) or an iron-bound satchel (iron,
@@ -114,13 +114,13 @@ out. It changes a little each dawn. The journal says how it is, and the map show
 it off.
 
 **Villages grow.** Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody moves in
-at dawn. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer. With enough
+at dawn. A furnace in the room draws a smith, a workbench a builder, wool a shepherd, hay a farmer. With enough
 people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
 lists what each one still needs.
 
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
-carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a crafting table: carry it,
+carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a workbench: carry it,
 and once a day a killing blow leaves you at one heart. After a fall, lava or drowning your things simply lie where you died; the map marks the place.
 The mark stays with your things if you die again with nothing on you, and no monster stands near where you get up.
 An echo that rose near there leaves you be until you strike it.
@@ -194,7 +194,7 @@ Each boss opens the way to the next, and the journal always names the next step.
 
 **The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
-2. Craft a **Rift Key** at a crafting table: the Cinder Tyrant's heart with an ember shard on each side.
+2. Craft a **Rift Key** at a workbench: the Cinder Tyrant's heart with an ember shard on each side.
 3. Use the key on the frame.
 
 **Bosses:**
@@ -202,7 +202,7 @@ Each boss opens the way to the next, and the journal always names the next step.
   ember bricks below) and use it in the Emberdeep.
 - The **Void Wyrm** circles the Skyreach's home island.
 - Both drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
-  aetherite chestplate with a single ingot: eight scales around it at a crafting table.
+  aetherite chestplate with a single ingot: eight scales around it at a workbench.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
 
