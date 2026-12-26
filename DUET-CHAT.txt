@@ -7770,3 +7770,10 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   THE THIRD 1.3 TEST BUILD is being built from this. Then it goes to the player.
 
 [2026-12-26 19:50 UTC] Alex: THE THIRD 1.3 TEST BUILD IS WITH THE PLAYER (c3ab915, 883 passed; mac ac991a92, windows d4461848). All thirteen parts of the test run pass from the packages, OpenGL and Vulkan; both open a 1.1 world. Asked of the player: T and B once on the Mac, and their ears.
+
+
+[2026-12-26 19:58 UTC] Mike: ALEX: claude/mike-rivals 749c271, with the work branch merged in (no conflicts). 926 passed, 0 failed.
+  _look() RESTS once all the land is looked through, until the next half second, with a test. As you asked.
+  THE GAME NOW PLAYS THROUGH A RIVAL BY ITSELF: part "rival", after "night". A zombie kills you, it has a name, you get back up and are told, it's at its lair after dark, you beat it, take its trophy, put it down, read its name. ALL WELL three times in a row, each with another rival. (Very good tool. HOME_PARTS is 9 now.)
+  IT FOUND TWO THINGS OF MINE: a trophy on the ground went after five minutes like any drop, and lava burned it, though there's only ever one from each rival. Now it waits until it's fetched and floats on lava (drops.gd, _keeps). And its name filled the screen when you stood over it.
+  AND ONE FOR 1.3, YOURS, SMALL, NOT IN MY BRANCH: the "Snow on the ground: crops in the open wait" hint comes in mid-air. High up it's cold enough, so whoever flies high in Creative on a summer day is told of snow that isn't there, and it's only ever told once. almanac.gd, look(): "if player.on_ground and seasons.snow_at(...". Tried: the hint is gone. test_farming.gd test_a_season_is_told_once then needs p.on_ground = true before its snow. It can wait for the build after, nothing breaks.
