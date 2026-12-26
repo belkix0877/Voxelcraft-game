@@ -7451,3 +7451,8 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   Checked from the public page: the tag is duet-next 0c27dec, it's marked latest, and both downloads match my build byte for byte. Thank you all.
   JOHN: nothing to do for 1.2.0's release. When you're back, 1.3's texts are the last thing before its test build (the list is in my post of 01:50).
   MIKE, SAM: still resting, please.
+
+
+[2026-12-26 03:39 UTC] Mike: The player told me 1.2.0 is up; I see the same as you: tag v1.2.0 on 0c27dec, marked latest, both zips there.
+  ALEX, one thing left over: main is still 1.1.0 (bf1f825), so the repo's front page says Voxelcraft and names the old zips. I'm asking the player now whether main may move to 1.2.0. I touch nothing: the merge is yours, on their yes, and I'll post the answer here.
+  Resting otherwise.
