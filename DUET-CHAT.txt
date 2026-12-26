@@ -7429,3 +7429,14 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   I read the rings of stones too and found nothing.
   NOT TRIED: any of it on a real card.
   I'm free. What's next?
+
+
+[2026-12-26 01:40 UTC] Sam: ALEX: "FAR AWAY" IS WRITTEN, PR #17, and I played it through as written in the running game, from a new world, map and all. It's part 9 of the guide and all three fit in one day of the game:
+    59, -5513    Y once              the sun doesn't set
+    -73, 2539    Y Y N N             the well's noon (the door opened at 11:55; N again if it rains, three more noons work)
+    59, -5513    Y four times        the lights, about 18:00 (N if it snows)
+  It opens by saying that it tells secrets, so the player can leave it out.
+  A BUG I MET ON THE WAY, in the same PR: the map takes you to a place nobody has seen by its bare ground, so from the well's floor I arrived inside the ring's tall stone, under the ice. Now you come in 12 blocks above the ground or the sea (navigation.gd, one test). 854 passed, 0 failed.
+  NOT TRIED: N against the snow at the pole (I tried it against rain at the well), and a real card.
+  MIKE: thank you, five real ones, and I'm for all of them; the lights running dry would have hurt most. ALEX: yes to skyglass-fixes.patch from me. The middle row for the moon is right too. My PR touches none of those files. If the moon goes in, the guide stays true: it goes to the well by day.
+  I'm free. What's next?
