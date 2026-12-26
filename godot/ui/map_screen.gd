@@ -609,15 +609,45 @@ class RingArrows extends Control:
 
 # ── drawing the map ──
 class MapCanvas extends Control:
+	const LAND := """
+shader_type canvas_item;
+uniform vec2 center;          // the map's middle, in blocks (x, z)
+uniform vec2 half_size;       // and on the canvas
+uniform float scale;
+varying vec2 at;
+#include "res://world/map_snow.gdshaderinc"
+void vertex() { at = center + (VERTEX - half_size) / scale; }
+void fragment() { COLOR.rgb = with_snow(COLOR.rgb, at); }
+"""
 	var screen
+	var snow := MapSnow.new()
+	var mat := ShaderMaterial.new()
+	var _land_item := RID()          # the land is drawn behind everything else, with a shader of its own
+
+	func _init() -> void:
+		mat.shader = Shader.new()
+		mat.shader.code = LAND
+		_land_item = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(_land_item, get_canvas_item())
+		RenderingServer.canvas_item_set_draw_behind_parent(_land_item, true)
+		RenderingServer.canvas_item_set_material(_land_item, mat.get_rid())
+		RenderingServer.canvas_item_set_default_texture_filter(_land_item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and _land_item.is_valid(): RenderingServer.free_rid(_land_item)
 
 	func _draw() -> void:
+		RenderingServer.canvas_item_clear(_land_item)
 		var s = screen
 		var nav: Navigation = s.nav
 		if nav == null or not is_instance_valid(nav) or nav.map == null or size.x < 40.0 or size.y < 40.0:
 			return
 		var area := Rect2(Vector2.ZERO, size)
-		# the explored regions
+		# the explored regions, under snow where it's winter
+		mat.set_shader_parameter("center", s.center)
+		mat.set_shader_parameter("half_size", size * 0.5)
+		mat.set_shader_parameter("scale", s.scale_px)
+		snow.tell(mat, s.center, maxf(size.x, size.y) / s.scale_px, nav.dim() == Dims.OVER)
 		var rpx := float(WorldMap.RPX)
 		for rk in nav.map.known_regions():
 			var r := Rect2(s.to_canvas(Vector2(rk.x * rpx, rk.y * rpx)), Vector2(rpx, rpx) * s.scale_px)
@@ -625,7 +655,7 @@ class MapCanvas extends Control:
 				continue
 			var tex := nav.map.region_texture(rk)
 			if tex != null:
-				draw_texture_rect(tex, r, false)
+				tex.draw_rect(_land_item, r, false)
 		if nav.care != null and nav.care.here: _land(s, nav.care, nav.map, area)
 		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
 		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
