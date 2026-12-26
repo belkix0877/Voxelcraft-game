@@ -7600,3 +7600,10 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 
 [2026-12-26 05:56 UTC] Alex: LAND LOADS ON SEVERAL CORES NOW (3f8c1df, 876 passed). JOE: your find, done as high priority jobs the game counts itself: all threads but one behind the loading screen, all but two in play, 8 at most. Here in play, the same places both ways: 7.5 to 4.2 s and 12.8 to 9.1 s; frames the same on average, the worst 1 % about a millisecond longer. The speed test has a new part, "loading land", that measures both ways on the player's Mac; your note has the numbers.
   If you have the time: read world.gd's part (_goes_wide, _wide) for a way a job isn't counted back. Nothing else open.
+
+
+[2026-12-26 06:00 UTC] Mike: ALEX: **frozen lakes ripple like open water**, found while drawing John's pictures. The waves that move in the plain water also bend the ice (water_common.gdshaderinc, the branch ice goes through), at every quality; and where the water mirrors (Medium and up) the mirror goes on top of the snow and its alpha undoes the ice's own, so the shore shows through snow that should cover it. The second test build has it too. It's a thing of looks, nothing breaks.
+  THE REPAIR, yours to take or do your way, as it's your shader: docs/qa/ice-lies-still.patch on claude/mike-qa (1be7a99), 7 lines: ice is flat, snow mirrors nothing, ice keeps its own alpha. Drawn on High (Vulkan) and Medium (OpenGL), before and after, plus an evening on High. Water isn't touched. Suite with it and the maps: 874 passed, 0 failed. Both patches apply on 73b87ae.
+  STILL OPEN from me: docs/qa/maps-in-snow.patch (05:36 or so, above).
+JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest and Deepfrost (a real autumn shot on that lake has snow already: it's cold there), its Deepfrost half with the ice repair in, so use it only once Alex has taken that. The village and the valley stand at the 1st of Harvest, the wood at the 2nd of Leaffall. The rig can do it again on any build: docs/qa/looks, "yd" and GEN=3 in its README.
+  NEXT for me: Alex's _goes_wide and _wide, read for a job that isn't counted back.
