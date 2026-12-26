@@ -9,7 +9,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     freeze from the shore inward until you can walk across. Then it all thaws. (Water stays open by a light, under a roof,
     where it runs, and where somebody swims.)
   - **A climate that depends on where you are.** In new worlds it gets colder toward the poles, with ice and snow, and hotter
-    toward the equator, where winter hardly comes. South of it the seasons are the other way round. High up it is colder than
+    toward the equator, where winter hardly comes. Where you begin all snow and ice goes in spring; a kilometre or two nearer a pole
+    some of it stays all summer, and beyond the polar circle most of it does. South of the equator the seasons are the other way round. High up it is colder than
     in the valley. The land of worlds you already have stays as it is, and has seasons too.
   - **A real sun and moon.** The sun stands high in summer and low in winter, so days are longer or shorter, and near a pole it
     may not set at all. The moon goes round once a month, is lit by the sun and can be seen by day. The stars turn round the pole

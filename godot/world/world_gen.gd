@@ -405,6 +405,16 @@ func biome_at(wx: int, wz: int) -> int:
 	return _biome_of(col, _height_of(col))
 
 
+## colder than this of itself, and the snow never melts: hardly anywhere where worlds begin (the seasons bring the snow there, and
+## take it away again), some of the land from a kilometre north on, and most of what is beyond the polar circle
+static func white_below(latitude: float) -> float:
+	return lerpf(-1.3, -0.54, smoothstep(45.0, 62.0, absf(latitude)))
+
+## ground this cold is white, and its water ice, all year long. (Before 1.3 there were no seasons: cold was cold)
+func _never_thaws(cold: float, z: int) -> bool:
+	return cold < -0.54 and (gen_version < 4 or cold < white_below(Seasons.latitude(z, gen_version)))
+
+
 ## Surface layers for a column: packed as top | fill << 8 | fill_depth << 16 | under_depth << 20
 ## (under = sandstone below the fill in sandy biomes). Depends only on world data, so trees rooted
 ## outside the chunk can ask for it too.
@@ -445,7 +455,7 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 				return SANDSTONE | (SANDSTONE << 8) | (2 << 16)
 			return SAND | (SAND << 8) | (4 << 16) | (4 << 20)
 		BIOME_SNOWY:
-			top = SNOW_GRASS
+			top = SNOW_GRASS if gen_version < 4 else GRASS
 		BIOME_MOUNTAINS:
 			if slope >= 2 or (h > SEA + 34 and patch > 0.2):
 				top = GRAVEL if patch < -0.45 else STONE
@@ -458,7 +468,7 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 		top = GRAVEL if _hf(x, 3, z, 7) < 0.14 else STONE
 		return top | (STONE << 8) | (1 << 16)
 	if top == GRASS:
-		if col[C_T] + patch * 0.1 < -0.54:
+		if _never_thaws(col[C_T] + patch * 0.1, z):
 			top = SNOW_GRASS       # a ragged snow edge instead of a hard biome border
 		elif h <= SEA and col[C_RIVER] > 0.02:
 			top = SAND             # sandy river banks at the waterline
@@ -556,7 +566,7 @@ func generate(chunk: Chunk) -> void:
 			if h < SEA:
 				for y in range(h + 1, SEA + 1):
 					b[ci + y * AREA] = WATER
-				if col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54:
+				if _never_thaws(col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1, z):
 					b[ci + SEA * AREA] = ICE
 			# cave limit: keep a roof, never open under or right beside water
 			var nmin := mini(mini(mini(hn, hsouth), mini(hw, he)), mini(mini(hs[gi - W - 1], hs[gi - W + 1]), mini(hs[gi + W - 1], hs[gi + W + 1])))
@@ -679,7 +689,7 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 			var y := h
 			if h < SEA:
 				y = SEA
-				var frozen := col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54
+				var frozen := _never_thaws(col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1, z)
 				c = map_colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
 				if not frozen:
 					c.a = 0.0   # open water: far terrain gives it the sky's reflection
