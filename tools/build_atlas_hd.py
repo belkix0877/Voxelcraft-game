@@ -27,6 +27,7 @@ TUFTS = {9: 117, 35: 118, 40: 119, 96: 120}
 IVY = {121: 'full', 122: 'tip'}                   # what climbs old walls (world/overgrowth.gd), painted here from nothing
 BURNT = {123: 'top', 124: 'side'}                 # burnt ground (world/scars.gd), painted over the dirt
 BARK = {125: 'burnt_bark', 126: 'burnt_bark_top'}  # a burnt trunk (world/wildfire.gd), painted by paint_fire.py
+SKYGLASS = 127                                    # what the polar lights leave (world/skyglass.gd), painted here from nothing
 SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
 
 
@@ -169,6 +170,30 @@ def burnt(kind, dirt, seed):
     return np.pad(np.pad(out, ((0, 0), (g, g), (0, 0)), 'wrap'), ((g, g), (0, 0), (0, 0)), 'edge')
 
 
+def skyglass(seed):
+    """a pane of the polar lights: folds of sea green and violet frozen in clear glass, holes between them, a pale rim"""
+    n = ART * 2
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:n, 0:n].astype(float) / n
+    bend = 0.10 * np.sin(2 * np.pi * xx + 0.6) + 0.05 * np.sin(4 * np.pi * xx + 2.0)
+    u = (yy + bend) * 3.0
+    band = np.abs((u % 1.0) - 0.5) * 2                   # 0 in the middle of a fold, 1 between two
+    ray = np.repeat(rng.random(n // 2), 2)[None, :] * 0.35 + 0.65
+    foot = (u % 1.0)[..., None]
+    col = np.array([34, 196, 142.0]) * foot + np.array([104, 66, 222.0]) * (1 - foot)
+    col = col * (ray * (1.12 - 0.45 * band))[..., None]
+    alpha = np.where(band + 0.30 * rng.random((n, n)) * (1 - ray) < 0.80, 255.0, 0.0)
+    rim = np.minimum(np.minimum(xx, 1 - xx - 1 / n), np.minimum(yy, 1 - yy - 1 / n)) < 2 / n
+    col[rim] = (120, 226, 200)
+    alpha[rim] = 255
+    for k in range(9):                                   # a glint, as on the plain glass
+        col[13 - k, 5 + k] = col[12 - k, 5 + k] = (214, 250, 240)
+        alpha[13 - k, 5 + k] = alpha[12 - k, 5 + k] = 255
+    out = np.dstack([np.clip(col, 0, 255), alpha]).astype(np.uint8)
+    g = GUT * 2
+    return np.pad(out, ((g, g), (g, g), (0, 0)), 'wrap')
+
+
 def leafy(cell):
     """a see-through pixel gets the average colour of the others, so the smaller copies don't darken at the holes"""
     solid = cell[..., 3] > 127
@@ -223,6 +248,9 @@ def main():
         t = np.asarray(Image.open(os.path.join(TEX, 'blocks_hd', '%s.png' % name)).convert('RGBA'))
         y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
         out[y:y + CELL * 2, x:x + CELL * 2] = np.pad(t, ((g, g), (g, g), (0, 0)), 'wrap')
+    y, x = (SKYGLASS // COLS) * CELL * 2, (SKYGLASS % COLS) * CELL * 2
+    assert not old[y // 2:y // 2 + CELL, x // 2:x // 2 + CELL, 3].any(), 'cell %d is taken' % SKYGLASS
+    out[y:y + CELL * 2, x:x + CELL * 2] = leafy(skyglass(90))
     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))

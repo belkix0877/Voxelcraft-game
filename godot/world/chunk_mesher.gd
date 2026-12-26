@@ -383,7 +383,7 @@ static var LEAF := PackedFloat32Array([0.5, 0.5, 0.5, 0.5])
 func _face_visible(id: int, nb: int) -> bool:
 	if Blocks.opaque[nb] == 1:
 		return false
-	if nb == id and (id == Blocks.GLASS or Blocks.layer[id] == 2):
+	if nb == id and (id == Blocks.GLASS or id == Blocks.SKYGLASS or Blocks.layer[id] == 2):
 		return false     # no faces between two glass or two water blocks
 	if nb == id and not fancy and Blocks.layer[id] == 1:
 		return false     # fast leaves: no inner faces
@@ -428,7 +428,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		var nb := pb[ai]
 		if po[ai] == 1:
 			continue
-		if nb == id and (id == Blocks.GLASS or lay == 2 or (not fancy and lay == 1)):
+		if nb == id and (id == Blocks.GLASS or id == Blocks.SKYGLASS or lay == 2 or (not fancy and lay == 1)):
 			continue
 		if bushy and _t_wave[nb] == 2 and _t_layer[nb] == 1:
 			continue
@@ -473,6 +473,9 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var ti := (x + z * CS) * 3
 			if _ctints[ti] > _ctints[ti + 1] * 1.5: tint = DRY
 		elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
+		if lay == 1 and id == Blocks.SKYGLASS:                       # it glows itself, however little it gives
+			for k in 4:
+				_faov[k] = 3; _fblk[k] = 12.5
 		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
 				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
 				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:

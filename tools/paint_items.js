@@ -26,6 +26,7 @@
 //           random-walk blob, which read as a strange black icon up close. --check reports these as IN USE: they are.
 //   139-141 the burrow finds (kept, not used): a dented brass digger's whistle on a cord, a glowcap in a stoppered jar
 //           giving off a cool light, a fish carved from a river pebble
+//   255 Noonglass     a thick lens in a worn brass hoop with a small handle, a little sun caught in the middle of it
 //   153, 174-181, 215, 216  the foods, painted in food_icons.js
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const FILE = path.join(__dirname, '..', 'godot', 'assets', 'textures', 'atlas.png');
@@ -585,7 +586,30 @@ function pebbleFish() {
   return outline(c, [42, 40, 36, 255]);
 }
 
-const ICONS = { 254: surveyorsQuill, 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
+// a lens in a brass hoop, with noon in the middle of it (the Noonwells)
+function noonglass() {
+  const c = canvas(), brass = [198, 148, 62, 255], lit = [244, 212, 128, 255], low = [112, 74, 28, 255];
+  const cx = 16, cy = 13.5;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy), side = (dx + dy) / (r || 1);   // side: < 0 towards the light, up left
+    if (r < 8.6) {
+      const a = Math.atan2(dy, dx), ray = Math.abs(((a / Math.PI * 4 + 8) % 1) - 0.5) < 0.16 && r < 6.6;    // eight short rays
+      let col = mix([150, 206, 214, 215], [236, 248, 240, 235], Math.max(0, 1 - r / 9));
+      if (ray) col = [255, 226, 140, 245];
+      if (r < 3.4) col = r < 2 ? [255, 252, 226, 255] : [255, 216, 104, 255];
+      if (r > 6.8 && side < -1.1) col = [250, 255, 252, 245];                  // the glint on its edge
+      c[y][x] = col;
+    } else if (r < 11.2) c[y][x] = side < -0.6 ? lit : side < 0.7 ? brass : low;
+  }
+  for (const a of [0.25, 0.75, 1.25, 1.75]) {                                  // four studs in the hoop
+    const x = Math.floor(cx + Math.cos(a * Math.PI) * 9.9), y = Math.floor(cy + Math.sin(a * Math.PI) * 9.9);
+    c[y][x] = [255, 238, 180, 255];
+  }
+  for (let y = 25; y < 31; y++) for (let x = 14; x < 18; x++) c[y][x] = y === 27 ? low : x === 14 ? lit : x === 17 ? low : brass;   // the grip
+  return outline(c, [48, 30, 10, 255]);
+}
+
+const ICONS = { 255: noonglass, 254: surveyorsQuill, 209: bogJelly, 213: stormPlume, 245: lostBreath, 246: secondWind, 247: brambleHorn, 248: boarTusk,
   249: thornhideFrom(193), 250: thornhideFrom(194), 251: thornhideFrom(195), 252: thornhideFrom(196), 253: brambleHedge };
 for (let k = 0; k < 10; k++) ICONS[128 + k] = crackStage(k);
 Object.assign(ICONS, { 109: drownedCore, 110: wardenScale, 111: wardensLantern,

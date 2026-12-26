@@ -894,6 +894,8 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 	var gx1 := floori(float(x0 + CS + M - 1) / G)
 	# villages keep their land clear of trees
 	var villages := structures.villages_near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
+	var rings: Array[Dictionary] = []             # and so do the stones at the poles
+	if gen_version >= 4: rings = structures.rings.near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
 	var tree_rng := RandomNumberGenerator.new()   # one for all trees here (each reseeds it)
 	for gz in range(gz0, gz1 + 1):
 		for gx in range(gx0, gx1 + 1):
@@ -902,6 +904,8 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 			if px < x0 - M or px >= x0 + CS + M or pz < z0 - M or pz >= z0 + CS + M:
 				continue
 			if not villages.is_empty() and Structures.in_village(villages, px, pz):
+				continue
+			if not rings.is_empty() and rings.any(func(o: Dictionary) -> bool: return maxi(absi(o.x - px), absi(o.z - pz)) < PoleRings.CLEAR):
 				continue
 			var r := _hf(gx, 11, gz, 21)
 			if r > 0.96:

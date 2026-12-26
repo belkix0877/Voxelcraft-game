@@ -977,5 +977,12 @@
   "name": "Pebble Fish",
   "stack": 1,
   "desc": "Carved from a river pebble, worn smooth by somebody's thumb"
+ },
+ "222": {
+  "id": 222,
+  "name": "Noonglass",
+  "stack": 1,
+  "dur": 100,
+  "desc": "It drinks the sun, and remembers noon"
  }
 }

@@ -37,6 +37,10 @@ var star_spin := 0.0:
 var veil := Color(0, 0, 0, 0):
 	set(v):
 		if v != veil: veil = v; set_shader_parameter("veil", v)
+## the polar winter's lights, 0 none .. 1 (world/skyglass.gd)
+var lights := 0.0:
+	set(v):
+		if v != lights: lights = v; set_shader_parameter("lights", v)
 var moon_ring := 0.0:
 	set(v):
 		if v != moon_ring: moon_ring = v; set_shader_parameter("moon_ring", v)

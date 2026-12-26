@@ -397,7 +397,7 @@ func approx_light(p: Vector3) -> Vector2:
 				var ex := bx + (i & 15)
 				var ez := bz + ((i >> 4) & 15)
 				var ey := i >> 8
-				var v := float(Blocks.emit[n.blocks[i]] - absi(ex - x) - absi(ey - y) - absi(ez - z))
+				var v := float(Blocks.light_of(n.blocks[i], n.meta[i]) - absi(ex - x) - absi(ey - y) - absi(ez - z))
 				if v > blk:
 					blk = v
 	return Vector2(sky, blk)

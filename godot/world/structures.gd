@@ -104,6 +104,10 @@ var _cross := PackedByteArray()       # 1 for plants (cross / crop models): path
 var barrows: Barrows
 ## gen 3's Drowned Hollows, the Mire Warden's flooded hall (world/hollows.gd)
 var hollows: Hollows
+## gen 4's Noonwells, near the equator (world/noonwells.gd)
+var noonwells: Noonwells
+## gen 4's rings of stones at the poles (world/pole_rings.gd)
+var rings: PoleRings
 
 
 
@@ -111,6 +115,8 @@ func _init(g: WorldGen) -> void:
 	_gen = weakref(g)
 	barrows = Barrows.new(self)
 	hollows = Hollows.new(self)
+	noonwells = Noonwells.new(self)
+	rings = PoleRings.new(self)
 	var sd := g.world_seed
 	_s = (sd ^ (sd >> 32)) & 0x7FFFFFFF
 	_cross.resize(256)
@@ -519,6 +525,10 @@ func build(cx: int, cz: int, b: PackedByteArray, meta: PackedByteArray) -> void:
 	if gen.gen_version >= 3:
 		for hw: Dictionary in hollows.hollows_near(c.x0, c.z0, c.x0 + CS, c.z0 + CS):
 			hollows.build(hw, c)
+	if gen.gen_version >= 4:
+		for nw: Dictionary in noonwells.wells_near(c.x0, c.z0, c.x0 + CS, c.z0 + CS):
+			noonwells.build(nw, c)
+		for ring in rings.near(c.x0, c.z0, c.x0 + CS, c.z0 + CS): rings.build(ring, c)
 
 
 func _build_village(v: Dictionary, c: Canvas) -> void:

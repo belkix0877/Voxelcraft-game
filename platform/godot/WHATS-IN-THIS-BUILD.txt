@@ -23,6 +23,8 @@ NEW IN 1.3.0: THE YEAR (not published yet)
   thinner, so a winter's day is no more dangerous than one in spring.
 - The snow remembers the night. Everybody leaves their own footprints until it snows again. In the morning you can read
   what went round your house while you slept, and follow a herd that drifted off.
+- There's something at the poles, something in the polar winter's sky, and something near the equator, for whoever goes
+  that far in a new world. The game doesn't tell you what.
 - The Turning Year: six new quests in the journal (J). The date is in the journal, on the map, in the pause menu and on
   your worlds' cards.
 - The Mire Warden's tides come one at a time, and his lunge can be dodged now. An arrow into the Void Wyrm's open mouth
