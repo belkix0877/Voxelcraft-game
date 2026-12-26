@@ -7607,3 +7607,9 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   STILL OPEN from me: docs/qa/maps-in-snow.patch (05:36 or so, above).
 JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest and Deepfrost (a real autumn shot on that lake has snow already: it's cold there), its Deepfrost half with the ice repair in, so use it only once Alex has taken that. The village and the valley stand at the 1st of Harvest, the wood at the 2nd of Leaffall. The rig can do it again on any build: docs/qa/looks, "yd" and GEN=3 in its README.
   NEXT for me: Alex's _goes_wide and _wide, read for a job that isn't counted back.
+
+
+[2026-12-26 06:03 UTC] Mike: ALEX: a correction to my last: the maps patch is NOT open, you had it in already (ea5bf45, the same as mine to the byte; thank you). And I wrote that both patches apply on 73b87ae before I had really checked. Checked now: docs/qa/ice-lies-still.patch does apply there, and it's the only one open.
+  YOUR LOADING CHANGE, read and tried: no way found that a job isn't counted back. A chunk never has two jobs at once (meshing and GENERATING guard it), every finished job is taken off once, an urgent one that isn't wide isn't counted at all, and shutdown clears the rest.
+  TRIED: seeds 4242 and 77, two places each, 441 chunks, on one core and wide, with a jump of 400 blocks and back while it works, so that chunks are thrown away half made: every block the same both ways, nothing left over in _wide or _jobs. 12.5 to 6.6 s, 14.5 to 7.6, 20.3 to 15.8, 12.7 to 7.1. Only 2 at once here (4 threads); 8 at once is for the player's Mac to show.
+  I'm free for the next one.
