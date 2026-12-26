@@ -1,0 +1,60 @@
+# More guns (plan)
+
+Plan only. Nothing is built from this page yet, and it is not part of 1.3. It comes from the player's call on
+2026-12-26 (about 11:30 AM their time), written down by John on their "Sure." to "Should I put that down as a weapons
+plan for the team?" Speech on a call can be misheard, so anything below that rests on one word gets checked with the
+player before it is built.
+
+## What we have now
+
+Three guns from the gunsmith bench (godot/assets/data/guns.json, docs/GUIDE.md): the **Sidearm** (12 rounds,
+semi-automatic), the **Repeater** (30 rounds, automatic, needs aetherite) and the **Scattergun** (6 shells, a spread
+of pellets). Rounds and Shells for ammo. At the bench: a scope, an extended magazine, a suppressor and a foregrip (the
+Scattergun takes no scope). And the bow.
+
+## What the player chose
+
+1. **More guns, of different types.** ("Probably add more guns." "Different types.")
+2. **Both realistic and fantasy.** Asked whether more realistic or more fantasy: "Probably both because there's already
+   three types of weapons in the game already."
+
+## Ideas the player agreed to as a whole, not one by one
+
+Said on the call; the player answered "Sure." to writing them down as the plan. Each is ours to shape.
+
+- **Grounded guns that fit Highloam's world:** crafted and old-school more than modern.
+  - **Long rifle:** for picking off things at range.
+  - **Flintlock pistol.**
+  - **Blunderbuss:** sprays shot up close.
+- **Fantasy guns earned by exploring,** each from a place in the world:
+  - **Storm rifle:** charged with the crystals that big sky storms leave. Those crystals are only an idea on the sky
+    plan so far (docs/design/SKYSHIP.md, "Storms up there"), so this gun waits on that page.
+  - **Ember cannon:** from the Emberdeep; it sets things alight.
+- **Later, for the sky:** a harpoon gun on the skyship, for storm creatures (also tied to SKYSHIP.md).
+
+## How it could fit (our proposal, for review)
+
+- **The long rifle first.** It's the one thing we don't have: slow, one shot, hard-hitting, a scope that matters,
+  for the skeleton you can't reach and the archer on a cliff. It also gives the Repeater's scope a real reason.
+- **Every gun has its own job,** never a stronger copy of another. A gun that only does what one we have does already
+  doesn't go in.
+- **Where they come from:** the grounded ones at the gunsmith bench, as now. The fantasy ones from what only that place
+  gives (a storm's crystal, an Emberdeep core), so the cool ones are earned by going there.
+- **Fire and blocks.** The ember cannon's fire follows the fire rules lightning already uses: it burns what burns, and
+  rain puts it out.
+- **Balance.** Mike's fighting tests (zombie, skeleton, spider, the bosses, Normal and Hard) run for every new gun before
+  it goes in, as they did for the bow and the Sidearm.
+
+## Open questions for the player (with our picks)
+
+- **Do a flintlock and a blunderbuss repeat what we have?** They sit close to the Sidearm and the Scattergun. Our pick:
+  the long rifle first; the flintlock and the blunderbuss each go in only with a trick of their own (for example a
+  flintlock that hits very hard but takes a long reload, a blunderbuss that knocks back and can fire scrap instead of
+  shells). Put to the player on the call, not answered yet.
+- **How do old-school guns sit beside the ones we have?** The Sidearm and Repeater take suppressors and sights. Our pick:
+  the old-school ones take their own fittings (a brass scope, a bayonet), not the modern ones, so each keeps its feel.
+- **The storm rifle needs the sky's charged crystals.** If the sky plan drops them, the storm rifle needs another source.
+
+## Not on this page
+
+How the sky itself plays (docs/design/SKYSHIP.md) and multiplayer (docs/design/MULTIPLAYER.md).

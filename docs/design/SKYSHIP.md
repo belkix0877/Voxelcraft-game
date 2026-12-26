@@ -27,7 +27,8 @@ change if it plays badly.
 - **Where it goes.** It docks at the Skyreach's floating islands.
 - **It grows.** Upgrades over time: sails, an engine, maybe a small cabin with a bed and chests.
 - **Storms up there.** The sky goes dark, lightning strikes near the mast, wind pushes the ship off course. You steer
-  for the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades.
+  for the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades. (The weapons plan's storm rifle leans on
+  these crystals: docs/design/WEAPONS.md.)
 - **Speed.** Flying over open sky needs land loaded ahead of the ship, which leans on the faster loading that is now on
   the work branch (several cores, 3f8c1df).
 
