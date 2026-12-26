@@ -6,7 +6,7 @@ A block-building survival game for Windows and macOS, made with Godot 4. Explore
 continents, mountains and rivers, dig and build, craft tools and armor, trade in villages, open portals to
 two other dimensions and face their bosses.
 
-![A view over the hills toward the sea](docs/screenshots/overworld.png)
+![Terraced hills and a lake in the evening light](docs/screenshots/valley.jpg)
 
 ## Play
 
@@ -48,13 +48,14 @@ other dimensions and their bosses, settings for slower computers, and what to do
   picks one for your computer) and dynamic resolution.
 
 ## Screenshots
+All drawn on the High preset.
+
 | | |
 |---|---|
-| ![A village by the sea](docs/screenshots/village.png) | ![The same village at dusk, with the minimap and compass](docs/screenshots/dusk.png) |
-| ![The Emberdeep: a lava sea and basalt spires](docs/screenshots/emberdeep.png) | ![The Skyreach, with the Void Wyrm's health bar](docs/screenshots/skyreach.png) |
-| ![The creative inventory](docs/screenshots/inventory.png) | ![The map, with the village and the spawn point](docs/screenshots/map.png) |
+| ![A village by the sea at sunset](docs/screenshots/village-evening.jpg) | ![An oak and birch wood turning gold and red in autumn](docs/screenshots/autumn-wood.jpg) |
+| ![A village by a lake in autumn](docs/screenshots/lake-autumn.jpg) | ![The same lake frozen over in winter, the village under snow](docs/screenshots/lake-winter.jpg) |
 
-![The title screen](docs/screenshots/title.png)
+![The Emberdeep: a sea of cracked, glowing lava and basalt spires](docs/screenshots/emberdeep.jpg)
 
 ## Repository layout
 | Path | What's in it |
