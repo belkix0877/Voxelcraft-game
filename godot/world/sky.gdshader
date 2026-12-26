@@ -62,11 +62,29 @@ vec3 lin(vec3 c) {
 	return opengl_srgb ? pow(max(c, vec3(0.0)), vec3(2.2)) : c;
 }
 
+// the natural light's sky (Settings "lighting"): the blue deepens slowly from the horizon to the top, the air round the sun
+// is bright, and clouds stand in it. main.gd then keeps the engine's fog off the sky, which had greyed it.
+uniform bool natural = false;
+#include "res://world/air.gdshaderinc"
+#include "res://world/clouds.gdshaderinc"
+uniform vec4 veil = vec4(0.0);                   // snow or dust in the air: sRGB, and how thick
+uniform float moon_ring = 0.0;                   // 0 none .. 1: snow on its way (world/storm.gd)
+uniform float rainbow = 0.0;                     // 0 none .. 1, opposite the sun as the rain moves off (world/storm.gd)
+
+// the colours of a rainbow, from its inside (0) to its outside (1)
+vec3 bow(float at) {
+	vec3 c = clamp(vec3(1.5) - abs(vec3(at) * 4.0 - vec3(3.1, 2.0, 0.9)), 0.0, 1.0);
+	c.r += 0.35 * smoothstep(0.22, 0.0, at);                                    // the violet edge
+	return c * smoothstep(0.0, 0.18, at) * smoothstep(1.0, 0.82, at);
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	float v = acos(clamp(d.y, -1.0, 1.0));
 	vec3 col;
-	if (d.y >= 0.0) {
+	if (natural) {
+		col = sky_air(d);
+	} else if (d.y >= 0.0) {
 		float c = 1.0 - v / (PI * 0.5);
 		col = mix(lin(sky_horizon_color), lin(sky_top_color), clamp(1.0 - pow(1.0 - c, 1.0 / 0.15), 0.0, 1.0));
 	} else {
@@ -86,11 +104,12 @@ void sky() {
 			col += vec3(0.95, 0.96, 1.0) * stars(r, TIME) * star_alpha * above;
 		}
 		if (sun_alpha > 0.0) {
+			// (sky_air has these bands too, for the natural sky)
 			// dawn and dusk: a warm band along the horizon, strongest toward the sun, and a faint pink band on
 			// the far side, fading out as the sun climbs past ~h 0.3 or sinks below ~-0.2 (same curve as
 			// Weather.dusk_glow, which tints the clouds and the fog to match). Noon and night are unchanged.
 			float low = smoothstep(-0.2, -0.02, sun_dir.y) * (1.0 - smoothstep(0.06, 0.32, sun_dir.y));
-			if (low > 0.0) {
+			if (low > 0.0 && !natural) {
 				vec2 sh = normalize(sun_dir.xz + vec2(1e-5, 0.0));
 				vec2 dh = normalize(d.xz + vec2(1e-5, 0.0));
 				float az = dot(dh, sh);
@@ -108,6 +127,13 @@ void sky() {
 		}
 		vec3 m = -sun_dir;
 		float facing = dot(d, m);
+		if (moon_ring > 0.0 && facing > 0.90) {
+			// light bent in high ice: a pale ring well clear of the moon, its inner edge sharp and a little red, the sky inside it darker
+			float o = (acos(min(facing, 1.0)) - 0.30) / 0.035;
+			float ring = smoothstep(-0.7, 0.1, o) * exp(-max(o, 0.0) * 1.3);
+			col *= 1.0 - 0.07 * moon_ring * moon_alpha * (1.0 - smoothstep(-1.2, 0.0, o));
+			col += mix(vec3(0.62, 0.55, 0.52), vec3(0.50, 0.62, 0.85), smoothstep(0.0, 0.5, o)) * ring * 0.075 * moon_ring * moon_alpha * above;
+		}
 		if (moon_alpha > 0.0 && facing > 0.99) {
 			// the disc in its own 2D frame: x across the sky's path, y up the path
 			vec3 right = normalize(cross(m, vec3(0.0, 0.0, 1.0)));
@@ -122,6 +148,19 @@ void sky() {
 			col = mix(col, moon, disc * mix(0.3, 1.0, lit) * moon_alpha * above);
 			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * (0.45 + 0.55 * abs(moon_phase));
 		}
+		if (natural && cloud_steps > 0 && d.y > 0.0) {
+			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))));
+		}
+		if (rainbow > 0.0 && d.y > -0.05) {
+			// 42 degrees round the point opposite the sun; a second, fainter and turned about, at 51
+			float a = degrees(acos(clamp(dot(d, -sun_dir), -1.0, 1.0)));
+			vec3 c = bow((a - 40.2) / 2.6) + 0.28 * bow((54.0 - a) / 3.6);
+			c += 0.05 * smoothstep(41.0, 30.0, a) * step(a, 41.0);                 // the sky inside it is a little lighter
+			float band = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0) * rainbow * smoothstep(-0.03, 0.10, d.y);
+			col *= 1.0 - 0.28 * band;                                               // (so it shows before a white cloud too)
+			col += c * rainbow * 0.34 * smoothstep(-0.03, 0.10, d.y) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(col, vec3(0.33))));
+		}
 	}
+	if (veil.a > 0.0) col = mix(col, lin(veil.rgb) * (1.0 + 0.10 * clamp(d.y, 0.0, 1.0)), veil.a * (1.0 - 0.10 * clamp(d.y, 0.0, 1.0)));
 	COLOR = opengl_srgb ? pow(max(col, vec3(0.0)), vec3(1.0 / 2.2)) : col;
 }

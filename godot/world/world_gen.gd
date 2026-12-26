@@ -623,6 +623,7 @@ func _tint_rgb(col: PackedFloat32Array, biome: int, h: int) -> Color:
 
 # ───────────────────────── far terrain ─────────────────────────
 
+const GROWS := 0.75       # the alpha of a grass or leaf colour in far_grid(): it changes with how the land is
 ## What far terrain (stage 5b, world/far_terrain.gd) shows of the land: an n × n grid of columns sampled every
 ## `step` blocks from (x0, z0), without generating chunks. heights[i] is the y of the top surface (water at sea
 ## level, forest canopy above the ground) and colors[i] its colour from above (MapColors, biome-tinted).
@@ -662,6 +663,7 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 			var c: Color = map_colors[top]
 			if map_tinted[top] == 1:
 				c *= tint
+				c.a = GROWS
 			var y := h
 			if h < SEA:
 				y = SEA
@@ -681,6 +683,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 					c = map_colors[leaf]
 					if map_tinted[leaf] == 1:
 						c *= tint
+						c.a = GROWS
+					elif leaf == BIRCH_LEAVES: c.a = GROWS
 					c = c.darkened(0.12)
 					y = h + 4 + int(_hf(x, 1, z, 42) * 3.0)
 			heights[k] = y

@@ -28,7 +28,7 @@ const VILLAGE_RADIUS := 44            # trees keep out of this circle round the 
 const VILLAGE_REACH := 60             # no part of a village is farther than this from its centre
 const STRUCT_REACH := 24
 const PROFESSIONS := ["farmer", "smith", "builder", "shepherd", "butcher"]
-const PROF_NAMES := {"farmer": "Farmer", "smith": "Smith", "builder": "Builder", "shepherd": "Shepherd", "butcher": "Butcher"}
+const PROF_NAMES := {"farmer": "Farmer", "smith": "Smith", "builder": "Builder", "shepherd": "Shepherd", "butcher": "Butcher", "mapmaker": "Map maker"}
 ## loot tables (loot.json keys): 1 house, 2 smith, 3 ruin, 4 temple, 5 dungeon
 const LOOT_HOUSE := 1
 const LOOT_SMITH := 2
@@ -91,7 +91,10 @@ const STYLES := {
 	"sand": {"wall": SANDSTONE, "post": SANDSTONE, "floor": SANDSTONE, "roof": SANDSTONE, "slab": SANDSTONE_SLAB, "base": SANDSTONE, "glass": GLASS, "flat": true},
 }
 
-var gen: WorldGen
+var _gen: WeakRef                    # (held weakly: the two refer to each other, and Godot would never free either.
+                                      # So keep the WorldGen, not only its structures: they don't work without it)
+var gen: WorldGen:
+	get: return _gen.get_ref()
 var _s := 0
 var _mutex := Mutex.new()
 var _villages := {}                   # Vector2i region -> village Dictionary ({} = none)
@@ -105,7 +108,7 @@ var hollows: Hollows
 
 
 func _init(g: WorldGen) -> void:
-	gen = g
+	_gen = weakref(g)
 	barrows = Barrows.new(self)
 	hollows = Hollows.new(self)
 	var sd := g.world_seed
@@ -374,6 +377,9 @@ func nearest_village(x: float, z: float, max_dist := 3000.0) -> Dictionary:
 	return best
 
 
+## who moved into a village since, from world/towns.gd: village id -> [resident]. (Main thread only, like residents())
+var newcomers := {}
+
 ## residents of a village: one per house, with a profession from their building
 ## [{prof, x, z, y, vi}] (x, z: where they start, two steps in front of their door)
 func residents(v: Dictionary) -> Array:
@@ -387,6 +393,7 @@ func residents(v: Dictionary) -> Array:
 		var wd: Vector2i = PIECES[type]
 		var at := rot(p, wd.x >> 1, -2)
 		out.append({"prof": prof, "x": at.x + 0.5, "z": at.y + 0.5, "y": int(p.y) + 1, "vi": int(p.i)})
+	out.append_array(newcomers.get(String(v.id), []))
 	return out
 
 

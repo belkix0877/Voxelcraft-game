@@ -23,7 +23,7 @@ static func shoot(mm: MobManager, k: String, from: Vector3, to: Vector3, speed: 
 	var b: Bolt = load("res://entities/bolt.gd").new(from, dir * speed, k, damage)
 	mm.add_child(b)
 	mm.arrows.append(b)
-	mm.sfx("fireball" if k == "fire" else "stalker", from, 0.8)
+	mm.sfx("fireball" if k == "fire" else "void_bolt", from, 0.8)
 	return b
 
 func _init(p: Vector3, v: Vector3, k: String, damage: float) -> void:

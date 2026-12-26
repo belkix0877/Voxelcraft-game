@@ -12,8 +12,9 @@ const SSR := "res://world/water_ssr.gdshader"
 
 func test_water_defaults_classic() -> String:
 	if Settings.DEFAULTS.water_quality != "classic": return "water quality is %s by default" % Settings.DEFAULTS.water_quality
-	for p in Settings.PRESETS:
-		if Settings.PRESETS[p].has("water_quality"): return "preset %s sets the water quality" % p
+	for p in Settings.PRESETS:      # tracing what's on screen is for stronger graphics only
+		var want := "classic" if p in ["low", "medium"] else "mirror"
+		if Settings.PRESETS[p].water_quality != want: return "preset %s has %s water" % [p, Settings.PRESETS[p].water_quality]
 	var world := VoxelWorld.new(1)
 	tree.root.add_child(world)
 	var m := world._materials[2] as ShaderMaterial
@@ -22,7 +23,11 @@ func test_water_defaults_classic() -> String:
 	elif m.get_shader_parameter("reflect_mode") != null: err = "classic water had reflect_mode set"
 	elif m.get_shader_parameter("sky_top") != null: err = "classic water had the sky colours set"
 	if err == "":
+		# (with natural light the water always mirrors the sky; only the classic light keeps the classic water as it was)
+		var light: String = Settings.get_value("lighting")
+		Settings.values.lighting = "classic"
 		world.set_sky_colors(Color(0.1, 0.2, 0.3), Color(0.4, 0.5, 0.6))
+		Settings.values.lighting = light
 		if m.get_shader_parameter("sky_top") != null: err = "the sky colours reached classic water"
 	world.queue_free()
 	await tree.process_frame

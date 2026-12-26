@@ -3,12 +3,12 @@ extends Control
 ## isometric cube (top + two shaded sides); everything else is the flat atlas tile from Data.icon_tile().
 ##   var icon := preload("res://ui/item_icon.gd").new(); icon.item_id = 1
 
-const ATLAS_PATH := "res://assets/textures/atlas.png"
+const ATLAS_PATH := Blocks.ATLAS
 const COLS := 16
-const CELL := 64
-const GUTTER := 16
-const TILE := 32
-const ATLAS_PX := 1024.0
+const CELL := Blocks.ATLAS_CELL
+const GUTTER := Blocks.ATLAS_GUTTER
+const TILE := Blocks.ATLAS_TILE
+const ATLAS_PX := float(CELL * COLS)
 const CUBE_MODELS := ["cube", "slab", "chest", "bed", "farmland"]
 
 static var atlas: Texture2D
@@ -28,7 +28,7 @@ static func get_atlas() -> Texture2D:
 		atlas = load(ATLAS_PATH) as Texture2D
 	return atlas
 
-## pixel rect of atlas tile t (the 32-px art inside its 64-px cell)
+## pixel rect of atlas tile t (the art inside its cell)
 static func tile_region(t: int) -> Rect2:
 	return Rect2((t % COLS) * CELL + GUTTER, (t / COLS) * CELL + GUTTER, TILE, TILE)
 

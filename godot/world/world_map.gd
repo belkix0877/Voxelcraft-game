@@ -293,7 +293,7 @@ func mini_window() -> Rect2:
 	return Rect2((mini_center.x - h) * 16, (mini_center.y - h) * 16, MINI_PX, MINI_PX)
 
 # ── regions (the explored map) ──
-func _blit_region(k: Vector2i, img: Image) -> void:
+func _blit_region(k: Vector2i, img: Image, under := false) -> void:
 	var rk := chunk_region(k)
 	var r: Region = regions.get(rk)
 	if r == null:
@@ -304,11 +304,24 @@ func _blit_region(k: Vector2i, img: Image) -> void:
 		else:
 			r.img = _blank_region()
 	if r.img == null:
-		r.pending.append([k, img])
+		r.pending.append([k, img, under])
 		return
-	r.img.blit_rect(img, Rect2i(0, 0, 16, 16), Vector2i(posmod(k.x, REGION) * 16, posmod(k.y, REGION) * 16))
+	_paste(r, k, img, under)
+
+## under: only where nothing has been explored yet
+static func _paste(r: Region, k: Vector2i, img: Image, under: bool) -> void:
+	var at := Vector2i(posmod(k.x, REGION) * 16, posmod(k.y, REGION) * 16)
+	if under:
+		var both := img.duplicate() as Image
+		both.blend_rect(r.img, Rect2i(at, Vector2i(16, 16)), Vector2i.ZERO)
+		img = both
+	r.img.blit_rect(img, Rect2i(0, 0, 16, 16), at)
 	r.dirty = true
 	r.tex_dirty = true
+
+## a chunk somebody has drawn for you (world/charts.gd): it shows until you've been there yourself
+func sketch(k: Vector2i, img: Image) -> void:
+	_blit_region(k, img, true)
 
 static func _blank_region() -> Image:
 	var img := Image.create(RPX, RPX, false, Image.FORMAT_RGBA8)
@@ -338,8 +351,7 @@ func _region_loaded(rk: Vector2i, img: Image) -> void:
 	r.img = img if img != null else _blank_region()
 	r.tex_dirty = true
 	for p in r.pending:
-		r.img.blit_rect(p[1], Rect2i(0, 0, 16, 16), Vector2i(posmod(p[0].x, REGION) * 16, posmod(p[0].y, REGION) * 16))
-		r.dirty = true
+		_paste(r, p[0], p[1], p[2])
 	r.pending.clear()
 
 ## (map screen) a region's texture, or null when nothing was explored there. Starts reading it from disk

@@ -2,7 +2,7 @@ class_name PlaytestCapture
 extends Node
 ## Playtest builds only (exported with the "playtest" feature: tools/godot_export.sh with PLAYTEST=1): while a world
 ## is open, saves a screenshot of the game every 10 seconds (HUD and menus included) to the player's
-## Voxelcraft folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
+## game's folder, under playtest_shots/<date>_<world>/, with a shots.log line per picture: the time, where
 ## the player stood, the frame rate and the graphics preset, and contact sheets (sheet_01.jpg, ...) small enough to
 ## send in one go. Nothing is taken in the game menu. A small "REC" mark in the corner shows it's on.
 ## Normal builds never create this node (main.gd checks OS.has_feature("playtest")).
@@ -59,6 +59,166 @@ static func boss_kit(m: Node) -> bool:
 			m.nav.waypoints.add(Vector3i(pool.x, int(h.pool_top), pool.y), Dims.OVER, "Drowned Hollow", null, "danger")
 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
 	return true
+
+## Keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
+## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
+## had cared for it, then as if you had stripped it, then as it is; G grows the village you stand in; O brings a Mossling that knows you well
+## enough to go digging. A key you bound yourself stays yours.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O]: return
+	for a in InputMap.get_actions():
+		if not a.begins_with("ui_") and event.is_action(a): return
+	var said := ""
+	match event.physical_keycode:
+		KEY_K: said = storm_comes(main)
+		KEY_N: said = day_goes_by(main)
+		KEY_L: said = land_turns(main)
+		KEY_G: said = village_grows(main)
+		KEY_O: said = mossling_comes(main)
+	Events.emit_event("toast", {"text": said})
+
+static func _outdoors(m) -> bool:
+	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
+
+## the village you stand in has grown up, and you have what a first blueprint takes
+static func village_grows(m) -> String:
+	if not _outdoors(m) or m.towns == null: return "Play test: there's no village here"
+	for v: Dictionary in m.towns._near(): m.towns._meet(v)
+	var id: String = ""
+	for v: String in m.towns.known:
+		if Vector2(m.towns.known[v].x - m.player.position.x, m.towns.known[v].z - m.player.position.z).length() < Towns.REACH: id = v
+	if id == "": return "Play test: walk into a village first"
+	var town: bool = m.towns.rank(id) >= 2
+	if town: return town_grows(m, id)
+	m.towns._rise(id, 2)
+	var inv: Inventory = m.interaction.inv
+	if inv.count(Surveyor.quill()) == 0: inv.add(Surveyor.quill(), 1)
+	for e: Array in [[Blocks.PLANKS, 128], [Blocks.LOG, 32], [Blocks.COBBLE, 64], [Blocks.GLASS, 16], [Blocks.TORCH, 16], [int(Data.item_ids.DOOR), 1], [Blocks.BED, 1], [Blocks.CHEST, 2]]: inv.add(e[0], e[1])
+	inv.changed()
+	return "Play test: %s has grown up, and you have a Surveyor's Quill and something to build with. G again: a town" % m.towns.known[id].name
+
+## pressed again there: it's a town, with a tower and the map maker who lives in it, and you have the amber they ask for
+static func town_grows(m, id: String) -> String:
+	if not m.towns.has_map_maker(id):
+		var at := _plot(m.world, m.towns.known[id])
+		if at.y < 1: return "Play test: there's no room for a tower here"
+		var bed := raise_tower(m.world, at)
+		m.towns.beds[id][bed] = ""
+		m.towns.known[id].people.append({"prof": "mapmaker", "x": at.x + 2.5, "y": at.y, "z": at.z - 0.5, "vi": int(m.towns.known[id].next), "bed": bed})
+		m.care._back.append([id, int(m.towns.known[id].next)])
+		m.towns.known[id].next = int(m.towns.known[id].next) + 1
+		m.towns._tell_structures()
+	if m.towns.rank(id) < 3: m.towns._rise(id, 3)
+	var inv: Inventory = m.interaction.inv
+	inv.add(int(Data.item_ids.AMBER), 40)
+	inv.changed()
+	return "Play test: %s is a town. The map maker lives in the new tower: look for the blue coat" % m.towns.known[id].name
+
+## the most level place for a tower, not too near the well: the corner of it, or y 0
+static func _plot(w: VoxelWorld, k: Dictionary) -> Vector3i:
+	var best := Vector3i.ZERO
+	var least := 5
+	for far in range(12, 40, 3):
+		for a in 24:
+			var x := int(k.x) + roundi(cos(TAU * a / 24.0) * far) - 2
+			var z := int(k.z) + roundi(sin(TAU * a / 24.0) * far) - 2
+			var lo := 999
+			var hi := 0
+			for dz in range(-3, 6):
+				for dx in range(-1, 6):
+					if hi - lo >= least and hi > 0: break
+					var y := Spawner.ground_y(w, x + dx, z + dz)
+					var free := y > Blocks.SEA and w.get_block(x + dx, y, z + dz) in Blueprint.SOIL
+					lo = mini(lo, y if free else -99)
+					hi = maxi(hi, y)
+			if hi - lo < least:
+				least = hi - lo
+				best = Vector3i(x, hi + 1, z)
+	for dz in range(-2, 5):                    # (earth under it and in front of the door where the ground falls away)
+		for dx in 5:
+			if best.y < 1: break
+			for y in range(Spawner.ground_y(w, best.x + dx, best.z + dz) + 1, best.y): w.set_block(best.x + dx, y, best.z + dz, Blocks.DIRT)
+	return best
+
+## a tower of planks, five by five, with a ladder up to a room with windows all round. Gives back where the bed is
+static func raise_tower(w: VoxelWorld, at: Vector3i) -> Vector3i:
+	for y in range(-1, 12):
+		for z in 5:
+			for x in 5:
+				var wall := x == 0 or z == 0 or x == 4 or z == 4
+				var post := (x == 0 or x == 4) and (z == 0 or z == 4)
+				var id := Blocks.AIR
+				if y == -1 or y == 11 or y == 6 or wall: id = Blocks.COBBLE if y < 1 and wall else (Blocks.LOG if post else Blocks.PLANKS)
+				if y in [8, 9] and wall and not post: id = Blocks.GLASS
+				w.set_block(at.x + x, at.y + y, at.z + z, id)
+	for y in 7: w.set_block(at.x + 3, at.y + y, at.z + 3, Structures.LADDER, 2)
+	w.set_block(at.x + 2, at.y, at.z, Structures.DOOR, 2)
+	w.set_block(at.x + 2, at.y + 1, at.z, Structures.DOOR, 2 | Structures.DOOR_TOP)
+	w.set_block(at.x + 1, at.y, at.z + 1, Blocks.TORCH)
+	w.set_block(at.x + 3, at.y + 7, at.z + 1, Blocks.TORCH)
+	w.set_block(at.x + 1, at.y + 7, at.z + 1, Structures.BOOKSHELF)
+	var bed := Vector3i(at.x + 1, at.y + 7, at.z + 3)
+	w.set_block(bed.x, bed.y, bed.z, Blocks.BED)
+	return bed
+
+## your Mossling, or a new one beside you, is fit and has the bond it takes to go digging; and you have something for its lunch
+static func mossling_comes(m) -> String:
+	if not _outdoors(m) or m.mobs == null: return "Play test: Mosslings live in the Overworld"
+	var pet: Mossling = null
+	for x: Mob in m.mobs.mobs:
+		if x is Mossling and x.owned: pet = x
+	if pet == null:
+		var at: Vector3 = m.player.position
+		for i in 8:
+			var x := floori(at.x + cos(TAU * i / 8.0) * 2.0)
+			var z := floori(at.z + sin(TAU * i / 8.0) * 2.0)
+			pet = m.mobs.spawn("mossling", Vector3(x + 0.5, Spawner.ground_y(m.world, x, z) + 1, z + 0.5)) as Mossling
+			if pet != null: break
+		if pet == null: return "Play test: there's no room for a Mossling here"
+		pet.befriend()
+	if pet.downed or not pet.trip.is_empty(): return "Play test: %s isn't here now. N lets a day go by" % pet.pet_name
+	pet.hp = pet.max_hp
+	pet.limp = false
+	if pet.bond() < 2: pet.add_bond(Mossling.BOND_2 - pet.bond_xp)
+	var inv: Inventory = m.interaction.inv
+	inv.add(int(Data.item_ids.APPLE), 5)
+	inv.changed()
+	return "Play test: %s knows you well now. Crouch and right-click it with an empty hand" % pet.pet_name
+
+static func storm_comes(m) -> String:
+	if not _outdoors(m): return "Play test: there's no weather here"
+	var s: Storm = m.weather.storm
+	if s.thunder and s.stage in [Storm.LIGHT, Storm.FULL]: return "Play test: this is the storm"
+	s.brews = true
+	s.enter(Storm.GATHER)
+	s.timer = 40.0
+	s.length = 40.0
+	return "Play test: a thunderstorm is gathering"
+
+static func day_goes_by(m) -> String:
+	if not _outdoors(m): return "Play test: days only go by in the Overworld"
+	m.day += 1
+	m.weather.storm.skip(1200.0)
+	return "Play test: a day went by. It's day %d" % m.day
+
+## only how it looks: what you've really done to it (Care.land) isn't touched, and that is what's saved
+static func land_turns(m) -> String:
+	if not _outdoors(m) or m.care == null: return "Play test: the land only changes in the Overworld"
+	var care: Care = m.care
+	var turn := (int(care.get_meta("turn", 0)) + 1) % 3
+	care.set_meta("turn", turn)
+	var all := care.shown.duplicate()
+	care.shown.clear()
+	for r: Vector2i in care.land: care.shown[r] = snappedf(care.land[r][1], Care.STEP)
+	if turn > 0:
+		var here := Care.region(m.player.position.x, m.player.position.z)
+		for z in range(-3, 4):
+			for x in range(-3, 4): care.shown[here + Vector2i(x, z)] = 100.0 if turn == 1 else -100.0
+	all.merge(care.shown)
+	for r: Vector2i in all: care._repaint(r)
+	care.draw_map()
+	return ["Play test: the land as you've really treated it", "Play test: the land as if you'd looked after it for weeks", "Play test: the land as if you'd stripped it bare"][turn]
 
 static func _named(item: String) -> int:
 	for k in Data.items:

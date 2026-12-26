@@ -86,6 +86,7 @@ func setup(t: SceneTree) -> void:
 	inv = Inventory.new()
 	sv = Survival.new()
 	sv.setup(player, inv)
+	sv.spawn_point = _at(200, 0)
 	fake = FakeMain.new()
 	fake.player = player
 	fake.survival = sv
@@ -188,17 +189,17 @@ func test_notes_are_taken_and_stay_small() -> String:
 
 func test_which_deaths_make_an_echo() -> String:
 	_reset()
-	for cause in ["You hit the ground too hard.", "You tried to swim in lava.", "You fell out of the world.",
-			"You starved.", "You ran out of air.", "A dart trap got you."]:
+	for cause in ["That was too far to fall.", "The lava closed over you.", "You fell, and there was no ground.",
+			"You went hungry for too long.", "You ran out of air.", "A dart trap got you."]:
 		if em.is_fight(cause): return "'%s' counted as a fight" % cause
 	if not em.is_fight("A zombie got you.") or not em.is_fight("The Cinder Tyrant got you."): return "a creature's blow isn't a fight"
 	em._last_fight_ms = -1000000
-	if em.is_fight("You burned to death."): return "burning with no fight counted"
+	if em.is_fight("The fire got the better of you."): return "burning with no fight counted"
 	em._last_fight_ms = Time.get_ticks_msec()
-	if not em.is_fight("You burned to death."): return "burning right after an imp hit didn't count"
+	if not em.is_fight("The fire got the better of you."): return "burning right after an imp hit didn't count"
 	# a fall: things drop as before
 	_gear()
-	sv.damage(100.0, "You hit the ground too hard.", {"raw": true})
+	sv.damage(100.0, "That was too far to fall.", {"raw": true})
 	if EchoManager.has_echo() or drops.size() != 4: return "a fall made an echo or didn't drop (%d drops)" % drops.size()
 	# peaceful: no echo
 	_reset("peaceful")
@@ -236,6 +237,48 @@ func test_a_fight_death_makes_an_echo() -> String:
 	if drops.size() != 1: return "a second death made another echo (%d drops)" % drops.size()
 	return ""
 
+## over the void (the Skyreach): a blow that kills you in the air leaves no echo that falls for ever and keeps the next one
+## from rising. What you carried falls. One that was left out there earlier comes ashore
+func test_no_echo_over_the_void() -> String:
+	_reset()
+	var hole := Vector3i(c.x + R + 7, c.y, c.z)
+	for x in range(hole.x - 4, hole.x + 5):
+		for z in range(hole.z - 4, hole.z + 5):
+			for y in c.y + 8: world.set_block(x, y, z, Blocks.AIR)
+	var over := Vector3(hole) + Vector3(0.5, 3, 0.5)
+	if EchoManager.has_ground(world, over): return "there's ground under the hole"
+	_gear()
+	player.position = over
+	player.world = world
+	var told := {}
+	var cb := func(d: Dictionary) -> void: told.merge(d, true)
+	Events.on("player_died", cb)
+	_killed_by_zombie()
+	Events.off("player_died", cb)
+	player.world = null
+	if EchoManager.has_echo() or _echo() != null: return "an echo rose over the void"
+	if drops.size() != 4: return "%d of 4 things fell" % drops.size()
+	if not told.get("lost", false): return "nobody says that your things are lost"
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	var rec := EchoManager.record()
+	mm.remove(_echo())
+	em.echo = null
+	rec.x = over.x
+	rec.y = over.y
+	rec.z = over.z
+	em._ensure()
+	var e := _echo()
+	if e == null: return "the echo out there never came ashore"
+	if not EchoManager.has_ground(world, e.body.pos) or Vector2(e.body.pos.x - over.x, e.body.pos.z - over.z).length() > 12.0: return "it came ashore at %s" % e.body.pos
+	# struck over the edge, it rises again where it was
+	var home := Vector3(rec.x, rec.y, rec.z)
+	e.place(Vector3(over.x, 0.0, over.z))
+	em._ensure()
+	if _echo() == null or _echo().body.pos.distance_to(home) > 0.1: return "over the edge, it stayed there"
+	return ""
+
 func test_marksman_holds_your_bow() -> String:
 	_reset()
 	_gear()
@@ -264,6 +307,32 @@ func test_waits_then_fights() -> String:
 	if String(hurts[0].cause) != "Your echo got you.": return "cause: %s" % hurts[0].cause
 	if e.persistent() != true: return "it can despawn"
 	return ""
+
+## killed at home: you get up beside your echo with nothing in your hands. It used to strike you down there again and again
+func test_lets_you_be_where_you_wake() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	sv.dead = false
+	sv.health = 20.0
+	Game.state = Game.State.PLAYING
+	hurts.clear()
+	var e := _echo()
+	player.position = _at(5, 0)
+	if not _run(6.0, func() -> bool: return not hurts.is_empty()): return "far from your bed it doesn't fight"
+	sv.spawn_point = _at(5, 0)
+	Events.emit_event("got_up", {"pos": sv.spawn_point})
+	sv.health = 20.0
+	hurts.clear()
+	if _run(12.0, func() -> bool: return not hurts.is_empty()): return "it struck you where you woke"
+	if bool(e.get("engaged")): return "it's still after you"
+	if mm.hostiles_near(player.position, 10.0) != 0: return "it keeps you from sleeping, though it only waits"
+	mm.hit(e, 1.0, player.position, false)
+	var struck := _run(8.0, func() -> bool: return not hurts.is_empty())
+	var near := mm.hostiles_near(e.body.pos, 10.0)
+	sv.spawn_point = _at(200, 0)
+	if near == 0: return "in the middle of a fight with it you could sleep"
+	return "" if struck else "it doesn't fight back once you strike it"
 
 ## near a living boss it bides (two fights at once would be a trap), until you strike it
 func test_bides_near_a_boss() -> String:
@@ -323,6 +392,23 @@ func test_comes_back_from_the_record() -> String:
 	if _echo() != null: return "made while you were far away"
 	return ""
 
+## you hit something and were gone the next moment (home from the Emberdeep, or through a portal): the creature is freed
+## before the second is over in which the blow is judged. The echo has to come back all the same.
+func test_comes_back_when_what_you_hit_is_gone() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	mm.remove(_echo())
+	em.echo = null
+	var z := mm.spawn("zombie", _at(0, 0))
+	em._checks = [[z, 1.0, 0.1]]
+	mm.mobs.erase(z)
+	z.free()
+	em._ensure_t = 0.1
+	for i in 10: em._physics_process(0.1)
+	if not em._checks.is_empty(): return "it's still judging the blow"
+	return "" if _echo() != null else "your echo, and all you carried, doesn't come back"
+
 func test_beating_it_gives_everything_back() -> String:
 	_reset()
 	_gear()
@@ -353,6 +439,30 @@ func test_beating_it_gives_everything_back() -> String:
 	if not EchoManager.has_echo(): return "no new echo after the first was beaten"
 	return ""
 
+## beaten beside lava, everything it threw that way burnt (seen in the Emberdeep: the leggings and the gold)
+func test_beaten_beside_lava_nothing_burns() -> String:
+	_reset()
+	_gear()
+	_killed_by_zombie()
+	var e := _echo()
+	sv.dead = false
+	Game.state = Game.State.PLAYING
+	drops.clear()
+	if not EchoManager.firm(world, _at(0, 0)): return "the bare platform counts as unsafe"
+	world.set_block(c.x + 2, c.y, c.z, Blocks.LAVA)
+	if EchoManager.firm(world, _at(0, 0)): return "lava two blocks off counts as safe"
+	e.body.pos = _at(0, 0)
+	player.position = _at(-6, 0)
+	for i in 100:
+		if not e.alive(): break
+		mm.hit(e, 6.0, player.position, false)
+		e.body.pos = _at(0, 0)
+	world.set_block(c.x + 2, c.y, c.z, Blocks.STONE)
+	if drops.size() < 5: return "only %d things came back" % drops.size()
+	for d in drops:
+		if (d.pos as Vector3).distance_to(player.position) > 1.0 or d.vel != Vector3.ZERO: return "thrown at %s, going %s" % [d.pos, d.vel]
+	return ""
+
 func test_second_wind() -> String:
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)
@@ -362,7 +472,7 @@ func test_second_wind() -> String:
 	if not sv.dead: return "it held twice in one day"
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)
-	sv.damage(1000.0, "You fell out of the world.", {"raw": true})
+	sv.damage(1000.0, "You fell, and there was no ground.", {"raw": true})
 	if not sv.dead: return "it held against the void"
 	_reset()
 	inv.slots[4] = Items.mk_stack(int(Data.item_ids.SECOND_WIND), 1)

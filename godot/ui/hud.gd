@@ -95,7 +95,7 @@ func _build() -> void:
 	hotbar = W.panel("HudPanel")
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(hotbar)
-	var row := W.hbox(2)
+	var row := W.hbox(5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar.add_child(row)
 	for i in SLOTS:
@@ -160,6 +160,7 @@ func _build() -> void:
 	toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	toasts.offset_right = -14
 	toasts.offset_bottom = -110
+	toasts.resized.connect(_trim_toasts)
 	add_child(toasts)
 	# boss name and health, top centre (listens for "boss_bar" itself), under the compass
 	var boss := BossBar.new()
@@ -199,6 +200,11 @@ func update_readouts() -> void:
 	var show_coords := bool(Settings.get_value("show_coords")) and coords_text != ""
 	coords_label.visible = show_coords
 	coords_label.text = coords_text
+	# a narrow window: the compass makes room for the minimap
+	var middle := size.x * 0.5
+	var left := minf(middle - CompassScript.WIDTH * 0.5, (size.x + minimap.offset_left - 8.0 if minimap.visible else size.x) - CompassScript.WIDTH)
+	compass.offset_left = maxf(left, 0.0) - middle
+	compass.offset_right = compass.offset_left + CompassScript.WIDTH
 	# the FPS and coordinates sit under the minimap when it shows
 	if _info_box != null:
 		_info_box.offset_top = (minimap.bottom() + 6.0) if minimap.visible else 8.0
@@ -224,6 +230,7 @@ func on_hotbar(d: Dictionary) -> void:
 				frac = SlotView.durability_fraction(s)
 		slot_ids[i] = id
 		slot_icons[i].item_id = id
+		slot_nodes[i].filled = id > 0
 		slot_counts[i].text = str(count) if id != 0 and count > 1 else ""
 		slot_durs[i].frac = frac
 	selected = clampi(sel, 0, SLOTS - 1)
@@ -488,6 +495,20 @@ func _fade(p: Control) -> void:
 	tw.tween_callback(p.queue_free)
 	p.set_meta("tween", tw)
 
+## a small window has no room for five long ones: the oldest goes before the stack is up behind the minimap
+func _trim_toasts() -> void:
+	var room := size.y + toasts.offset_bottom - (minimap.bottom() + 6.0 if minimap != null and minimap.visible else 8.0)
+	var all := toasts.get_children()
+	for i in range(all.size() - 1, -1, -1):
+		room -= (all[i] as Control).get_combined_minimum_size().y + 6.0
+		if room < -6.0 and i < all.size() - 1:
+			toasts.remove_child.call_deferred(all[i])
+			all[i].queue_free()
+
+## seconds a message stays: as long as it takes to read
+static func reading_time(text: String) -> float:
+	return clampf(text.length() * 0.055, 2.4, 9.0)
+
 func toast(d: Dictionary) -> Control:
 	var text := String(d.get("text", ""))
 	if text == "":
@@ -546,7 +567,7 @@ func toast(d: Dictionary) -> Control:
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(2.4)
+	tw.tween_interval(reading_time(text))
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
 	p.set_meta("tween", tw)
@@ -568,6 +589,11 @@ class Crosshair extends Control:
 		draw_rect(Rect2(c.x - 10, c.y - 1, 20, 2), white)
 
 class Slot extends Control:
+	var filled := false:
+		set(v):
+			if v != filled:
+				filled = v
+				queue_redraw()
 	var selected := false:
 		set(v):
 			if v != selected:
@@ -580,16 +606,8 @@ class Slot extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		if selected:
-			draw_rect(r.grow(2), Color("1c1a16"))
-			draw_rect(r, Color("e2a63b"))
-			draw_rect(r.grow(-3), Color(0.33, 0.27, 0.16, 0.95))
-			draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 2)), Color(1, 0.85, 0.5, 0.35))
-		else:
-			draw_rect(r, Color(0.23, 0.22, 0.2, 0.55))
-			draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), Color(0, 0, 0, 0.35))
-			draw_rect(Rect2(r.position, Vector2(2, r.size.y)), Color(0, 0, 0, 0.35))
-			draw_rect(Rect2(Vector2(r.position.x, r.end.y - 2), Vector2(r.size.x, 2)), Color(1, 1, 1, 0.08))
+		draw_style_box(SlotView.pocket("held" if selected else "hud"), r.grow_individual(2, 5, 2, 2) if selected else r)
+		if filled: draw_texture_rect(SlotView.light(), r, false)
 
 var _saved: Control
 var _saved_tween: Tween
@@ -649,6 +667,24 @@ var _controls_listening := false
 var _overlaid := false
 
 ## shows the card for a while, then fades it out. It follows a switch to or from a controller.
+## what the Surveyor's Quill does now, in a line under the compass ("" takes it away)
+var _quill: PanelContainer
+
+func quill_hint(text: String) -> void:
+	if is_instance_valid(_quill):
+		_quill.queue_free()
+		_quill = null
+	if text == "": return
+	_quill = W.panel("ToastPanel")
+	_quill.name = "QuillHint"
+	_quill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quill.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_quill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_quill.offset_top = 56
+	_quill.visible = not _overlaid
+	_quill.add_child(Prompts.row(text))
+	add_child(_quill)
+
 func show_controls(seconds := CONTROLS_SECONDS) -> void:
 	if not is_instance_valid(controls_card):
 		controls_card = W.panel("ToastPanel")
@@ -704,7 +740,7 @@ func _fill_controls_card() -> void:
 			if c is Label:
 				(c as Label).add_theme_constant_override("outline_size", 0)
 		box.add_child(r)
-	var foot := W.label("Shown once. Settings, Interface brings it back.", "HudLabel")
+	var foot := W.label("Shown once. Settings > Interface brings it back.", "HudLabel")
 	foot.add_theme_font_size_override("font_size", 12)
 	foot.add_theme_constant_override("outline_size", 0)
 	foot.modulate.a = 0.75

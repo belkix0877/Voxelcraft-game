@@ -9,7 +9,7 @@ extends RefCounted
 
 const PROCESSORS := ["vertex", "fragment", "light", "start", "process", "sky", "fog"]
 ## shaders the game only uses on Forward+ (Vulkan, DirectX 12, Metal); on OpenGL their result is only printed
-const FORWARD_PLUS_ONLY := ["res://world/water_ssr.gdshader"]
+const FORWARD_PLUS_ONLY := ["res://world/water_ssr.gdshader", "res://world/puddle_mirror.gdshader"]
 
 var tree: SceneTree
 
@@ -44,6 +44,34 @@ func _return_in_processor(source: String) -> String:
 	for m in head.search_all(code):
 		if ret.search(_body(code, m.get_end() - 1)) != null:
 			return m.get_string(1)
+	return ""
+
+## OpenGL in Godot 4.3 declares the depth and screen textures after a shader's own functions, so only fragment() itself may
+## read them there. A helper that did kept the shader from compiling, with the effect simply missing: contact shading
+## never showed on OpenGL, and the check below can't see it, because the uniforms are all known by then.
+func test_no_helper_reads_the_depth() -> String:
+	var hint := RegEx.create_from_string("uniform\\s+\\w+\\s+(\\w+)\\s*:[^;]*hint_(depth|screen|normal_roughness)_texture")
+	var looked := 0
+	for path in _files("res://", [".gdshader"]):
+		if path in FORWARD_PLUS_ONLY: continue
+		var bad := _helper_reads(FileAccess.get_file_as_string(path), hint)
+		if bad != "": return "%s reads %s in a function of its own; OpenGL can't compile that (use a #define)" % [path, bad]
+		looked += 1
+	if looked < 10: return "looked at only %d shaders" % looked
+	var sample := "uniform sampler2D deep : hint_depth_texture;\n#define D(uv) texture(deep, uv).r\nfloat f(vec2 p) { return texture(deep, p).r; }\nvoid fragment() { ALBEDO = vec3(D(UV)); }"
+	if _helper_reads(sample, hint) != "deep": return "the check missed a helper that reads the depth"
+	if _helper_reads(sample.replace("return texture(deep, p).r;", "return p.x;"), hint) != "": return "the check flagged fragment()"
+	return ""
+
+func _helper_reads(source: String, hint: RegEx) -> String:
+	var code := _strip_comments(source)
+	var start := RegEx.create_from_string("void\\s+fragment\\s*\\(").search(code)
+	if start == null: return ""
+	for m in hint.search_all(code):
+		var word := RegEx.create_from_string("\\b%s\\b" % m.get_string(1))
+		for line in code.substr(0, start.get_start()).split("\n"):
+			if line.strip_edges().begins_with("#define") or line.contains("uniform "): continue
+			if word.search(line) != null: return m.get_string(1)
 	return ""
 
 func test_shaders_compile() -> String:

@@ -2,6 +2,8 @@ extends Control
 ## "Name your Mossling": a small box over the game when you befriend one ("mossling_befriended" {mob}). Crouch
 ## and use an empty hand on yours and it opens again as its card ("pet_rename" {mob, inv, creative}): the
 ## name, how the bond stands and, from bond 2, a Pouch button (pouch_requested; UIRoot opens the chest window).
+## With a bond of 2 the card also sends it digging (entities/mossling.gd: send_digging), with a lunch from your
+## inventory if you like: the Lunch button goes through what you carry.
 ## The field starts with its current name, all selected, so typing replaces it. Enter or OK keeps what you
 ## typed (blank keeps the old name); Escape, B or × leave the name as it was. The world keeps running behind it.
 
@@ -21,6 +23,11 @@ var bond_line: Label
 var pouch: Button
 var inv = null                 # the player's inventory and mode, for the pouch window (from "pet_rename")
 var creative := false
+var dig: Control               # the burrow trip's part of the card
+var dig_note: Label
+var send: Button
+var lunch: Button
+var lunch_id := 0
 
 func _init() -> void:
 	name = "PetNameScreen"
@@ -68,6 +75,22 @@ func _init() -> void:
 	pouch.name = "Pouch"
 	pouch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(pouch)
+	dig = W.vbox(8)
+	dig.name = "Dig"
+	v.add_child(dig)
+	dig_note = W.label("", "BoneHint")
+	dig_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dig.add_child(dig_note)
+	var dr := W.hbox(10)
+	dig.add_child(dr)
+	lunch = W.button("Lunch: none", "", next_lunch)
+	lunch.name = "Lunch"
+	lunch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dr.add_child(lunch)
+	send = W.button("Send digging", "", send_off)
+	send.name = "Send"
+	send.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dr.add_child(send)
 
 ## card: false when befriending (just the name), true from sneak + empty hand (name, bond, pouch)
 func open(m, card := false, player_inv = null, is_creative := false) -> void:
@@ -85,6 +108,9 @@ func open(m, card := false, player_inv = null, is_creative := false) -> void:
 		if lvl < 2:
 			bond_line.text += " · at bond 2 it carries a pouch and fetches what you drop"
 	pouch.visible = card and lvl >= 2 and inv != null
+	dig.visible = Burrows.offered and pouch.visible and mob.has_method("send_digging")
+	lunch_id = 0
+	_show_dig()
 	_focus.call_deferred()
 
 static func _first_up(t: String) -> String:
@@ -96,6 +122,48 @@ func open_pouch() -> void:
 	if n != "" and mob != null and is_instance_valid(mob):
 		mob.set("pet_name", n)
 	pouch_requested.emit()
+
+## what you carry that it eats, each once: [item id]
+func lunches() -> Array:
+	var out := []
+	if inv != null:
+		for s in inv.slots:
+			if s != null and not out.has(int(s.id)) and Mossling.heal_of(int(s.id), "") > 0.0:
+				out.append(int(s.id))
+	return out
+
+## the Lunch button: the next food you carry, and after the last one none
+func next_lunch() -> void:
+	var foods := lunches()
+	var i := foods.find(lunch_id) + 1
+	lunch_id = foods[i] if i < foods.size() else 0
+	_show_dig()
+
+func _show_dig() -> void:
+	if not dig.visible:
+		return
+	var no := String(mob.trip_refusal())
+	send.disabled = no != ""
+	lunch.disabled = no != "" or lunches().is_empty()
+	lunch.text = "Lunch: %s" % (Data.name_of(lunch_id) if lunch_id > 0 else "none")
+	dig_note.text = no if no != "" else "A dig takes until tomorrow morning: no biting, no fetching, no pouch. A lunch makes a bad trip less likely."
+
+## the Send digging button: keeps a typed name, hands over the lunch, and it's gone
+func send_off() -> void:
+	if mob == null or not is_instance_valid(mob):
+		return
+	var n := clean(field.text)
+	if n != "":
+		mob.set("pet_name", n)
+	if lunch_id > 0 and (inv == null or inv.count(lunch_id) <= 0):
+		lunch_id = 0
+	if String(mob.send_digging(lunch_id)) != "":
+		_show_dig()
+		return
+	if lunch_id > 0 and not creative:
+		inv.take(lunch_id, 1)
+		inv.changed()
+	close_requested.emit()
 
 func _focus() -> void:
 	if is_open and is_visible_in_tree():

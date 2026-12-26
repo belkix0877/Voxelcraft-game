@@ -72,6 +72,20 @@ var _fblk := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _ao := [3, 3, 3, 3]
 var _sky := [15.0, 15.0, 15.0, 15.0]
 var _blk := [0.0, 0.0, 0.0, 0.0]
+# how deep each column of liquid is below the layer being meshed (18 x 18: the chunk and a cell round it; -1 = not counted
+# yet), for _depth_at. The layers are walked bottom to top, so one layer's worth is enough
+var _depths := PackedInt32Array()
+var _depths_y := -1
+const DEEP := 10               # deeper than this looks the same
+
+static var TUFT := _tufts()     # leaf tile -> tuft tile, 0 = none
+
+static func _tufts() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(256)
+	for t in Blocks.TUFTS:
+		out[t] = Blocks.TUFTS[t]
+	return out
 
 func _init(nine: Array, opts := {}) -> void:
 	chunks = nine
@@ -79,6 +93,7 @@ func _init(nine: Array, opts := {}) -> void:
 	smooth = opts.get("smooth", true)
 	use_ao = opts.get("ao", true)
 	fancy = opts.get("fancy", true)
+	care = opts.get("care", PackedFloat32Array())
 
 ## block id at chunk-local coordinates, x and z may be -1..16 (neighbour chunks)
 func at(x: int, y: int, z: int) -> int:
@@ -195,12 +210,23 @@ var _t_tex := PackedInt32Array()
 var _t_tint := PackedByteArray()
 var _t_layer := PackedByteArray()
 var _t_wave := PackedByteArray()
+var _t_airy := PackedByteArray()
+var _bend := PackedVector3Array()
+var _look := PackedVector3Array()
 var _t_orient := PackedByteArray()
 var _n := PackedVector3Array()
 var _fcf := PackedInt32Array()
 var _ao_l := PackedFloat32Array()
 var _cmeta := PackedByteArray()
+## birch leaves take no colour from the climate, but they wither with the land all the same (pines are evergreen)
+func _birch(x: int, z: int) -> Color:
+	var u := (x + 0.5) / CS
+	return Care.coloured(Color.WHITE, lerpf(lerpf(care[0], care[1], u), lerpf(care[2], care[3], u), (z + 0.5) / CS)).clamp()
+
 var _ctints := PackedByteArray()
+var _dry := false
+const DRY := Color(1.0, 0.5, 0.5)
+var care := PackedFloat32Array()       # the land's mood at the chunk's four corners (world/care.gd)
 
 ## profiling for tests/measure_mesher.gd (off in the game): microseconds per phase, added up
 var prof := false
@@ -217,12 +243,16 @@ func build() -> Array:
 	_t_tint = Blocks.tint
 	_t_layer = Blocks.layer
 	_t_wave = Blocks.wave
+	_t_airy = Blocks.airy
+	_bend = BEND
+	_look = LOOK
 	_t_orient = Blocks.orient
 	_n = N
 	_fcf = FCF
 	_ao_l = AO_LEVELS
 	_cmeta = center.meta
-	_ctints = center.tints
+	_ctints = Care.tints(center.tints, care)
+	for k in care: _dry = _dry or k < -50.0
 	L = VoxelLight.new()
 	L.compute(chunks)
 	if prof: t = _lap("light", t)
@@ -239,11 +269,18 @@ func build() -> Array:
 	_cells = PackedInt32Array()
 	var cblocks := center.blocks
 	var model := Blocks.model
+	var full := po
 	for y in range(0, top + 1):
 		for z in CS:
+			var row := z * CS + y * AREA
+			var prow := 1 + (z + 1) * PW + (y + 1) * PA
 			for x in CS:
-				var id := cblocks[x + z * CS + y * AREA]
+				var id := cblocks[x + row]
 				if id == Blocks.AIR:
+					continue
+				var i := x + prow
+				# buried on all six sides, as most of the ground is: nothing to draw
+				if full[i + 1] + full[i - 1] + full[i + PA] + full[i - PA] + full[i + PW] + full[i - PW] == 6 and model[id] == Blocks.M_CUBE:
 					continue
 				match model[id]:
 					Blocks.M_CUBE: _cube_fast(id, x, y, z, fdi)
@@ -278,7 +315,7 @@ func _tint(id: int, face: int, x: int, z: int) -> Color:
 	if t == 0 or (t == 1 and face != 2):
 		return Color.WHITE
 	var i := (x + z * CS) * 3
-	return Color8(center.tints[i], center.tints[i + 1], center.tints[i + 2])
+	return Color8(_ctints[i], _ctints[i + 1], _ctints[i + 2])
 
 func _tile_uv(tile: int) -> Rect2:
 	var u0 := (float(tile % 16) * CELL + GUT) / ATLAS
@@ -379,12 +416,21 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 	var lay := _t_layer[id]
 	var orient := _t_orient[id]
 	var mt := _cmeta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
+	# fancy leaves: no faces between leaves (what shows through the holes is the tufts), corners lit as if rounded
+	var bushy := fancy and wv > 0.0 and lay == 1
+	var x0w := center.cx * CS + x
+	var z0w := center.cz * CS + z
+	var out_dir := Vector3.ZERO
+	var out_sky := -1
+	var out_blk := 0
 	for f in 6:
 		var ai := pi + fdi[f]
 		var nb := pb[ai]
 		if po[ai] == 1:
 			continue
 		if nb == id and (id == Blocks.GLASS or lay == 2 or (not fancy and lay == 1)):
+			continue
+		if bushy and _t_wave[nb] == 2 and _t_layer[nb] == 1:
 			continue
 		var s0 := ps[ai]
 		var b0 := pl[ai]
@@ -423,6 +469,10 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		if t == 2 or (t == 1 and f == 2):
 			var ti := (x + z * CS) * 3
 			tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+		elif t == 1 and _dry:                                    # the fringe of dead grass down the sides
+			var ti := (x + z * CS) * 3
+			if _ctints[ti] > _ctints[ti + 1] * 1.5: tint = DRY
+		elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
 		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
 				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
 				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:
@@ -442,8 +492,17 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var cx := _fcf[fi]
 			var cy := _fcf[fi + 1]
 			var cz := _fcf[fi + 2]
-			l.verts.append(Vector3(x + cx, y + cy, z + cz))
-			l.norms.append(n)
+			if bushy:
+				var o := pi + (cx - 1) + (cz - 1) * PW + (cy - 1) * PA      # the lowest of the eight cells round the corner
+				var m := _t_airy[pb[o]] | (_t_airy[pb[o + 1]] << 1) | (_t_airy[pb[o + PW]] << 2) | (_t_airy[pb[o + PW + 1]] << 3) \
+					| (_t_airy[pb[o + PA]] << 4) | (_t_airy[pb[o + PA + 1]] << 5) | (_t_airy[pb[o + PA + PW]] << 6) | (_t_airy[pb[o + PA + PW + 1]] << 7)
+				var h := ((x0w + cx) * 73856093) ^ ((y + cy) * 19349663) ^ ((z0w + cz) * 83492791)
+				h = (h ^ (h >> 13)) * 1274126177
+				l.norms.append(_look[m * 6 + f])
+				l.verts.append(_bend[m] + Vector3(x + cx + ((h >> 8) & 255) * 0.0009 - 0.115, y + cy + ((h >> 16) & 255) * 0.0009 - 0.115, z + cz + ((h >> 24) & 255) * 0.0009 - 0.115))
+			else:
+				l.verts.append(Vector3(x + cx, y + cy, z + cz))
+				l.norms.append(n)
 			var u := 0.0
 			var v := 0.0
 			match f:
@@ -463,6 +522,75 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		else:
 			l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
 			l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
+		if bushy:
+			out_dir += n
+			if s0 > out_sky:
+				out_sky = s0
+			if b0 > out_blk:
+				out_blk = b0
+	if out_sky >= 0:
+		_tuft(l, id, x, y, z, out_dir, out_sky / 15.0, out_blk / 15.0)
+
+## Leaf blocks at the edge of a crown are drawn as one round, lumpy thing: each corner moves in where the crown has a corner
+## or an edge, a little to any side elsewhere (chance), and is lit as if it looked away from the leaves round it. Both follow
+## from the eight cells round the corner and its place in the world, so blocks still meet exactly, across chunks as well.
+## Eight cells, open or not: 256 cases, worked out once. Which way it looks also takes half of the face's own direction
+static var BEND := _bends(false)      # case -> movement
+static var LOOK := _bends(true)       # case * 6 + face -> normal
+
+static func _bends(normals: bool) -> PackedVector3Array:
+	var tuck := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.10, 0.20, 0.34, 0.34])     # how far in, by how many of the eight cells are open
+	var out := PackedVector3Array()
+	for m in 256:
+		var d := Vector3.ZERO
+		var open := 0
+		for j in 8:
+			if m & (1 << j):
+				open += 1
+				d += Vector3((j & 1) * 2 - 1, (j >> 2) * 2 - 1, ((j >> 1) & 1) * 2 - 1)
+		if normals:
+			for f in 6:
+				out.append((N[f] + d * 0.35).normalized())
+		else:
+			out.append(-d.normalized() * tuck[open])
+	return out
+
+## two ragged sprigs crossed through a leaf block at the edge of the crown, larger than the block and tilted, each one
+## differently: they break up the cube's outline and fill what shows through its holes
+func _tuft(l: Layer, id: int, x: int, y: int, z: int, out_dir: Vector3, sky: float, blk: float) -> void:
+	var tile := TUFT[_t_tex[id * 4]]
+	if tile == 0:
+		return
+	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
+	var tint := Color.WHITE
+	if _t_tint[id] == 2:
+		var ti := (x + z * CS) * 3
+		tint = Color8(_ctints[ti], _ctints[ti + 1], _ctints[ti + 2])
+	elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
+	tint.a = 0.5
+	var u0 := float(tile % 16) / 16.0
+	var v0 := float(tile / 16) / 16.0
+	var away := out_dir.normalized() if out_dir != Vector3.ZERO else Vector3.UP
+	var c := Vector3(x + 0.5, y + 0.5, z + 0.5) + away * 0.22
+	var turn := float(h & 255) / 255.0 * TAU
+	var light := Vector2(sky, blk)
+	for d in 2:
+		var a := turn + d * (PI * 0.5) + float((h >> (8 + d * 4)) & 15) * 0.03
+		var side := Vector3(cos(a), 0.0, sin(a))
+		var up := Vector3(-side.z * 0.55, 0.835, side.x * 0.55)      # leaning back by a third of a right angle
+		var r := 0.92 + float((h >> (16 + d * 4)) & 15) * 0.016
+		var e := side * r
+		var g := up * r
+		var base := l.verts.size()
+		l.verts.append(c - e - g); l.verts.append(c + e - g); l.verts.append(c + e + g); l.verts.append(c - e + g)
+		l.uvs.append(Vector2(u0, v0 + 0.0625)); l.uvs.append(Vector2(u0 + 0.0625, v0 + 0.0625)); l.uvs.append(Vector2(u0 + 0.0625, v0)); l.uvs.append(Vector2(u0, v0))
+		for k in 4:
+			var out := (away + (e if k == 1 or k == 2 else -e) * 0.5 + (g if k > 1 else -g) * 0.5).normalized()
+			l.norms.append(out)
+			l.uv2.append(light)
+			l.cols.append(tint)
+		l.idx.append(base); l.idx.append(base + 2); l.idx.append(base + 1)
+		l.idx.append(base); l.idx.append(base + 3); l.idx.append(base + 2)
 
 ## an atlas UV (inside one tile) as a solid-layer UV: tile column/row × 256 + 64 + the position in the tile 0..1
 static func encode_uv(a: Vector2) -> Vector2:
@@ -628,7 +756,40 @@ func _liquid(id: int, x: int, y: int, z: int) -> void:
 				top = ch[ck]
 			p.append(Vector3(x + c[0], y + top, z + c[2]))
 			uv.append(_face_uv(f, c, r))
+		var at_v := l.cols.size()
 		_quad(l, p, uv, N[f], Color.WHITE, flow, false)
+		if l == layers[2]:
+			_water_depths(l, at_v, id, x, y, z, f)
+
+## the water's own vertex colours: red how deep it is there (1 = DEEP blocks or more), green how much of the shore the
+## corner touches (0 in open water), so the shader can clear the shallows, darken the deep and foam at the edge.
+## Blue 0 says water: ice shares the layer and keeps its white
+func _water_depths(l: Layer, from: int, id: int, x: int, y: int, z: int, f: int) -> void:
+	for k in 4:
+		var i := (f * 4 + k) * 3
+		var ox := FCF[i]
+		var oz := FCF[i + 2]
+		var deep := 0
+		var dry := 0
+		for dz in 2:
+			for dx in 2:
+				var d := _depth_at(id, x + ox - dx, y, z + oz - dz)
+				deep += d
+				if d == 0: dry += 1
+		l.cols[from + k] = Color(float(deep) / (4.0 * DEEP), dry / 4.0, 0.0, 0.0)
+
+func _depth_at(id: int, x: int, y: int, z: int) -> int:
+	if _depths_y != y:
+		_depths_y = y
+		_depths.resize(18 * 18)
+		_depths.fill(-1)
+	var c := (x + 1) + (z + 1) * 18
+	if _depths[c] < 0:
+		var d := 0
+		while d < DEEP and at(x, y - d, z) == id:
+			d += 1
+		_depths[c] = d
+	return _depths[c]
 
 ## a translucent solid cube (ice): it draws the face it shares with a liquid
 static func _ice_like(nb: int) -> bool:
@@ -638,7 +799,39 @@ static func _ice_like(nb: int) -> bool:
 static func _caps(id: int, above: int) -> bool:
 	return above == id or _ice_like(above)
 
+static var IVY_STIR := PackedFloat32Array([0.12, 0.12, 0.12, 0.12])
+
+## ivy on a wall: one sheet of leaves close to it and a second, shifted, a little in front, so it has some depth
+func _ivy(id: int, x: int, y: int, z: int) -> void:
+	var m := center.meta[x + z * CS + y * AREA] & 3
+	var f := Blocks.FACING_FACE[m]
+	var up := at(x, y + 1, z) == id
+	_corners(f, x, y, z, false)
+	for sheet in 2:
+		if sheet == 1 and not up: continue                  # (where it is still climbing it lies flat)
+		var r := _tile_uv(Blocks.IVY_TILE + (0 if up else 1))
+		var out := 0.03 if sheet == 0 else 0.13
+		var p := []
+		var uv := []
+		for k in 4:
+			var c: Array = corner(f, k)
+			var at_x: float = c[0]
+			var at_z: float = c[2]
+			match f:
+				0: at_x = out
+				1: at_x = 1.0 - out
+				4: at_z = out
+				5: at_z = 1.0 - out
+			p.append(Vector3(x + at_x, y + c[1], z + at_z))
+			var u := _face_uv(f, c, r)
+			if sheet == 1: u.x = 2.0 * r.position.x + r.size.x - u.x      # the second one is the first in a mirror
+			uv.append(u)
+		_quad(layers[Blocks.layer[id]], p, uv, N[f], _tint(id, f, x, z), IVY_STIR if sheet == 1 else STILL, false)
+
 func _box(id: int, x: int, y: int, z: int) -> void:
+	if Blocks.shape[id] == Blocks.S_IVY:
+		_ivy(id, x, y, z)
+		return
 	var portal := Blocks.shape[id] == Blocks.S_PORTAL
 	var l: Layer = layers[3 if portal else Blocks.layer[id]]
 	var m := center.meta[x + z * CS + y * AREA]

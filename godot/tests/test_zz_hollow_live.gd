@@ -315,7 +315,13 @@ func _rewards(pl: Node3D, mid: Vector3) -> String:
 	main.mobs.remove(dry)
 	for i in 4: inv.armor[i] = null
 	if after[0] > before[0] - 7.9 or after[1] != before[1]: return "the pulse: in water %s, on land %s" % [[before[0], after[0]], [before[1], after[1]]]
-	# the way there: the Thornback's fall gives you a rumour and a circle on the map that holds the pool
+	# the way there: where villages grow into towns the Thornback's fall only says that there is one, and a map maker charts it
+	main.towns.old = false
+	var rings: int = main.nav.rumour_rings().size()
+	if not main.progression.hollow_hint(main.world, Vector3(pool.x + 60, 70, pool.y)) or main.nav.rumour_rings().size() != rings: return "the hint says where it is"
+	if not main.journal.rumours.values().any(func(r: Dictionary) -> bool: return String(r.text).contains("map maker")): return "no word of a map maker"
+	# in a world from before that it gives you a circle on the map that holds the pool
+	main.towns.old = true
 	# (and, once this one is beaten, never leads back here)
 	main.progression.hollow_hint(main.world, Vector3(pool.x + 60, 70, pool.y))
 	for q: Dictionary in main.nav.rumour_rings():

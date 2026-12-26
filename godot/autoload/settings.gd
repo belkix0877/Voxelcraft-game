@@ -9,17 +9,22 @@ const DEFAULTS := {
 	"shadows": "low", "ssao": false, "glow": true, "fog": true, "render_scale": 1.0, "smooth_lighting": true,
 	"fancy_leaves": true, "clouds": true, "view_bobbing": true, "brightness": 0.5,
 	"dynamic_resolution": true, "hidpi_3d": false,
-	"settings_version": 2,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
+	"surfaces": "flat",  # flat | rich | real: grain, wet shine and puddles on the ground near you (world.set_surfaces)
+	"light_shafts": false,  # shafts of sun between the trees (world/shafts.gd)
+	"meadow": "off",  # off | near | far: blades of grass round you (world/meadow.gd)
+	"settings_version": 3,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
-	"texture_filter": "crisp",  # crisp | balanced | smooth (8b; world.set_texture_filter)
-	"anisotropy": "off",  # off | 4x | 8x | 16x (8b; for Balanced and Smooth; see set_anisotropy_override)
+	"texture_filter": "smooth",  # crisp | balanced | smooth (8b; world.set_texture_filter)
+	"anisotropy": "4x",  # off | 4x | 8x | 16x (8b; for Balanced and Smooth; see set_anisotropy_override)
 	"sharpen": false,  # 8a: sharpen the 3D image while it's drawn below the window's resolution (FSR 1 / sharpen pass)
 	"anti_aliasing": "off",  # 8c: off | msaa2 | msaa4 | fxaa (only what the renderer has: aa_choices)
+	"lighting": "natural",  # natural | classic (1.1.0's light and colours): world/natural_light.gd
 	"color_look": "classic",  # 8d: classic | vivid | warm | cool | cinematic (SharpenLayer.LOOKS)
 	"shadow_softness": "normal",  # 8d: sharp | normal | soft (normal is today's shadows)
 	"particles": "all",  # 8e: all | decreased | minimal (rain and snow, block chips, poofs, sparks, smoke)
+	"storm_monsters": false,  # monsters come out in thunderstorms as they do at night
 	"battery_saver": false,  # 8e: frames capped at 30, and 15 while the window isn't focused
 	"water_quality": "classic",  # 9b: classic | reflective | mirror (only what the renderer has: water_choices)
 	# controls
@@ -31,6 +36,7 @@ const DEFAULTS := {
 	"master": 80, "sfx": 80, "music": 50, "ambient": 60,
 	# interface
 	"show_fps": false, "show_coords": false, "gui_scale": 1.0, "controls_hint": true,
+	"menu_scene": "auto",  # auto | living | picture: the valley behind the main menu (auto: the picture with shadows off)
 	# finding your way (compass strip, minimap: see ui/compass.gd, ui/minimap.gd)
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay
@@ -38,10 +44,12 @@ const DEFAULTS := {
 }
 ## quality presets: render distance, shadows and effects
 const PRESETS := {
-	"low": {"far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
-	"medium": {"far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
-	"high": {"far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
-	"ultra": {"far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	"low": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
+	"medium": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
+	"high": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "near", "far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
+	"ultra": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "far", "far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
+	# above Ultra, for strong graphics only: never picked by itself, only by the player
+	"realistic": {"light_shafts": true, "surfaces": "real", "water_quality": "mirror", "meadow": "far", "far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "real", "ssao": true, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
 }
 ## actions and their default keys (rebindable). Mouse buttons are "mouse:<index>".
 const ACTIONS := [
@@ -97,7 +105,7 @@ func _ready() -> void:
 		_answer_probe(probe)
 	# Windows: "Start with OpenGL.bat" starts the game with OpenGL, for graphics that can't run Vulkan or
 	# DirectX 12 (Godot 4.3 doesn't fall back to OpenGL by itself, so the plain exe wouldn't start). Remember
-	# the choice, so from then on Voxelcraft.exe starts the same way.
+	# the choice, so from then on Highloam.exe starts the same way.
 	elif OS.get_name() == "Windows" and String(values.graphics_api) == "auto" and forced_opengl(OS.get_cmdline_args()):
 		set_graphics_api("opengl")
 
@@ -169,6 +177,15 @@ func load_settings() -> bool:
 		# those presets get the pass back too. Runs once: after this, ticking it on again sticks.
 		if String(values.preset) in ["high", "ultra"] and bool(values.ssao):
 			values.ssao = false
+	if ver < 3 and values.texture_filter == "crisp" and values.anisotropy == "off":
+		# version 3 (1.2.0): blocks have twice the detail, which shimmers in the distance without these. The old defaults
+		# only: whoever had chosen something keeps it
+		values.texture_filter = DEFAULTS.texture_filter
+		values.anisotropy = DEFAULTS.anisotropy
+	if ver < 3 and String(values.preset) in ["high", "ultra"]:
+		for k in ["meadow", "surfaces", "water_quality", "light_shafts"]:      # new in 1.2.0: these presets have them
+			values[k] = PRESETS[values.preset][k]
+	if ver < int(DEFAULTS.settings_version):
 		values.settings_version = DEFAULTS.settings_version
 		save_settings()
 	return true
@@ -663,14 +680,14 @@ static func effective_aa(value: String, compat: bool) -> String:
 
 # ── anisotropic filtering (8b) ──
 ## Godot 4.3 reads the anisotropic level once, at startup, from the project settings. So the level goes in the
-## settings override beside the renderer choice and takes effect at the next start ("off" removes the key).
+## settings override beside the renderer choice and takes effect at the next start (4x is project.godot's own: no key).
 ## An engine that can change it while running (Viewport.anisotropic_filtering_level, newer than 4.3) also gets
 ## it at once, through apply_anisotropy.
 func set_anisotropy_override(level: String) -> bool:
 	var cfg := _load_override()
 	_erase_keys(cfg, "rendering", [ANISO_KEY])
 	var n: int = ANISO_LEVELS.get(level, 0)
-	if n > 0:
+	if n != ANISO_LEVELS[DEFAULTS.anisotropy]:
 		cfg.set_value("rendering", ANISO_KEY, n)
 	return _save_override(cfg)
 

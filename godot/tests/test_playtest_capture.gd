@@ -53,3 +53,89 @@ func test_contact_sheets() -> String:
 	for f in ["sheet_01.jpg", "sheet_02.jpg"]: DirAccess.remove_absolute("user://test_sheets/" + f)
 	DirAccess.remove_absolute("user://test_sheets")
 	return err
+
+## B on the title screen (playtest builds only) measures every preset and leaves the result beside the screenshots
+func test_speed_test_key() -> String:
+	if not FileAccess.get_file_as_string("res://main.gd").contains("PlaytestCapture.enabled() and event is InputEventKey"): return "the speed test must be for playtest builds only"
+	for pr: String in Bench.SPEED_TEST:
+		if not Settings.PRESETS.has(pr): return "no preset called %s" % pr
+	var b := Bench.speed_test(null)
+	var said := b.note != null and b.note.text.contains("Speed test")
+	b.free()
+	if not Bench.SPEED_FILE.begins_with(PlaytestCapture.ROOT): return "the result isn't beside the screenshots"
+	return "" if said else "it doesn't say what it's doing"
+
+class FakeSky:
+	var storm := Storm.new()
+
+class FakeGame:
+	var world = 1
+	var dims = null
+	var day := 3
+	var weather := FakeSky.new()
+
+## K brings a thunderstorm within four minutes at most, N lets a day go by
+func test_the_storm_and_the_day_keys() -> String:
+	var m := FakeGame.new()
+	PlaytestCapture.storm_comes(m)
+	var t := 0
+	while m.weather.storm.stage != Storm.FULL and t < 600:
+		m.weather.storm.step(1.0)
+		t += 1
+	if not m.weather.storm.thunder or t > 230: return "no thunderstorm after %d seconds" % t
+	PlaytestCapture.day_goes_by(m)
+	if m.day != 4: return "it's day %d" % m.day
+	m.dims = {"dim": Dims.EMBER}
+	PlaytestCapture.day_goes_by(m)
+	return "" if m.day == 4 else "a day went by in the Emberdeep"
+
+class FakePet extends FakeGame:
+	var mobs := MobManager.new()
+	var player := Node3D.new()
+	var interaction := FakeHands.new()
+
+class FakeHands:
+	var inv := Inventory.new()
+
+## O brings a Mossling of yours that can be sent digging; pressed again it's the same one, not a second
+func test_the_mossling_key() -> String:
+	var world := VoxelWorld.new(99)
+	for z in range(-1, 2):
+		for x in range(-1, 2):
+			var c := Chunk.new(x, z)
+			for i in Blocks.AREA: c.blocks[i + 40 * Blocks.AREA] = Blocks.GRASS
+			c.finish_generation()
+			c.stage = Chunk.Stage.READY
+			world.chunks[Vector2i(x, z)] = c
+	var m := FakePet.new()
+	m.world = world
+	m.mobs.world = world
+	m.player.position = Vector3(8.5, 41, 8.5)
+	var said := [PlaytestCapture.mossling_comes(m), PlaytestCapture.mossling_comes(m)]
+	var pets := m.mobs.mobs.filter(func(x): return x is Mossling and x.owned)
+	var ok: bool = pets.size() == 1 and pets[0].bond() == 2 and m.interaction.inv.count(int(Data.item_ids.APPLE)) > 0
+	m.mobs.clear()
+	m.mobs.free()
+	m.player.free()
+	world.free()
+	return "" if ok else "%d Mosslings of yours; it says %s" % [pets.size(), said]
+
+class FakeLand extends FakeGame:
+	var care: Care
+	var player := Node3D.new()
+
+## L shows the land cared for, then worn out, then as it is; what you've done to it, and what's saved, stay as they were
+func test_the_land_key() -> String:
+	var world := VoxelWorld.new(99)
+	var m := FakeLand.new()
+	m.care = Care.new(world, {"land": [0, 0, 30.0, 30.0, 0]})
+	m.care.stop()
+	var saved := JSON.stringify(m.care.to_dict())
+	var seen := []
+	for i in 4:
+		PlaytestCapture.land_turns(m)
+		seen.append([m.care.at(32, 32), m.care.at(130, 32)])
+		if JSON.stringify(m.care.to_dict()) != saved: return "press %d changes what is saved" % (i + 1)
+	m.player.free()
+	world.free()
+	return "" if seen == [[100.0, 100.0], [-100.0, -100.0], [30.0, 0.0], [100.0, 100.0]] else "it shows %s" % [seen]

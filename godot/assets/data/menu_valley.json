@@ -1,0 +1,13 @@
+{
+  "about": "The living valley behind the main menu (world/menu_valley.gd). Change the view here, no code needed: x y z in blocks, yaw and pitch in degrees.",
+  "seed": 77,
+  "gen": 3,
+  "fov": 60,
+  "from": {"at": [-549.0, 64.0, 1067.0], "yaw": 148, "pitch": -9},
+  "to": {"at": [-563.0, 62.0, 1076.5], "yaw": 153, "pitch": -10},
+  "seconds": 50,
+  "rest": 4,
+  "fire": [-577.5, 1086.5],
+  "heron": [[-582.5, 1098.7], [-571.5, 1098.7]],
+  "graze": [["sheep", -593, 1099], ["sheep", -594, 1106], ["sheep", -560, 1099], ["cow", -553, 1110], ["cow", -556, 1114], ["sheep", -558, 1118]]
+}

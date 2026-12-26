@@ -31,7 +31,7 @@ func test_far_grid_matches_the_ground() -> String:
 				same += 1
 			elif hs[k] < h + 4 or hs[k] > h + 6:
 				return "column %d,%d: far %d vs ground %d (only canopy may differ, by 4-6)" % [i, j, hs[k], h]
-			if h >= WorldGen.SEA and cs[k].a < 0.99: return "land flagged as water: %s" % cs[k]
+			if h >= WorldGen.SEA and cs[k].a < WorldGen.GROWS: return "land flagged as water: %s" % cs[k]
 			if (cs[k].r + cs[k].g + cs[k].b) < 0.05: return "colour %s" % cs[k]
 	print("    far grid: %d ground, %d water, %d canopy of %d" % [same, water, n * n - same - water, n * n])
 	if same == 0: return "no column showed bare ground"
@@ -187,5 +187,6 @@ func test_opengl_colour_space_switch() -> String:
 		if not FileAccess.get_file_as_string(path).contains("global uniform bool opengl_srgb"): return path + " ignores opengl_srgb"
 	for path in ["res://world/terrain.gdshader", "res://world/terrain_lite.gdshader", "res://world/terrain_cutout.gdshader",
 			"res://world/terrain_cutout_lite.gdshader"]:
-		if not FileAccess.get_file_as_string(path).contains("light_curve(COLOR.rgb)"): return path + " doesn't curve its tint"
+		if not FileAccess.get_file_as_string(path).contains("surface(t.rgb, "): return path + " doesn't curve its tint"
+	if not FileAccess.get_file_as_string("res://world/terrain_common.gdshaderinc").contains("vec3 a = tex * light_curve(look.x > 0.5 ? tint * patches(world_pos) : tint);"): return "surface() doesn't curve the tint"
 	return ""

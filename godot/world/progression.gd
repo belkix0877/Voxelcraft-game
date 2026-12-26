@@ -31,7 +31,7 @@ const BLOOM_TIME := 6.0
 const BLOOM_SHARE := 0.55       # of the open grass around it, how much gets a flower or tall grass
 
 const CHAIN := {
-	"knight": {"act": 1, "changes": "", "unlocks": "A Bramble Horn would call something bigger out of the wild now."},
+	"knight": {"act": 1, "changes": "", "unlocks": "People dare to settle again: a village could grow now. Then a Bramble Horn would call something bigger out of the wild."},
 	"thornback": {"act": 2, "changes": "The meadow around you bursts into bloom.", "unlocks": ""},   # and hollow_hint()
 	"warden": {"act": 3, "changes": "Far above, the marsh is turning green.", "unlocks": "Its core still glows. Iron and glass would hold it."},
 	"tyrant": {"act": 4, "changes": "The lava sea around you crusts over.",
@@ -206,7 +206,8 @@ func start_meadow(w: VoxelWorld, at: Vector3) -> int:
 
 const HINT_RANGE := 2400.0
 
-## the Thornback's fall wakes something: your journal gets a rumour of the nearest Drowned Hollow, and your map a
+## the Thornback's fall wakes something, and a town's map maker could chart it for you. In a world whose Knight had fallen
+## before villages could grow, your journal gets a rumour of the nearest Drowned Hollow, and your map a
 ## search circle (as for the Barrows villagers tell you of). Not of one whose Warden you've already beaten
 func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
 	if w.gen == null or w.gen.gen_version < 3 or w.gen.structures == null:
@@ -217,6 +218,12 @@ func hollow_hint(w: VoxelWorld, at: Vector3) -> bool:
 	if h.is_empty():
 		return false
 	var pool: Vector2i = h.pool
+	# where villages grow into towns it's their map makers who know the place (world/charts.gd)
+	var towns = main.get("towns") if main != null else null
+	if towns != null and not towns.old:
+		Events.emit_event("barrow_rumour", {"kind": "marsh", "rx": 0, "rz": 0, "hr": 0,
+			"text": "A green light has woken under a marsh of dead trees, far from here. A town's map maker would know where."})
+		return true
 	var way := Barrows.direction_word(pool.x - at.x, pool.y - at.z)
 	var a := float(posmod(int(h.rx) * 7 + int(h.rz) * 13, 16)) / 16.0 * TAU
 	Events.emit_event("barrow_rumour", {"kind": "hollow", "rx": int(h.rx), "rz": int(h.rz), "x": pool.x, "z": pool.y,
@@ -261,6 +268,11 @@ func use_horn(ix) -> Mob:   # an Interaction (or anything with inv and selected)
 	# a world from before the Barrows (gen 1) has no Knight to beat: there the horn is enough
 	if main.world.gen_version >= 2 and not (done("knight") or bool(dims.bosses_beaten().get("knight", false))):
 		Events.emit_event("toast", {"text": "Nothing answers yet. Beat the Barrow Knight first", "kind": "warn"})
+		return null
+	# and one village at least has to have grown up (not in worlds whose Knight had fallen before they could)
+	var towns = main.get("towns")
+	if main.world.gen_version >= 2 and towns != null and not towns.old and not done("thornback") and not towns.grown():
+		Events.emit_event("toast", {"text": "Something listens, far off, and turns away. Help a village grow first: your Journal says how", "kind": "warn"})
 		return null
 	for m in main.mobs.mobs:
 		if m.type == "thornback" and m.alive():

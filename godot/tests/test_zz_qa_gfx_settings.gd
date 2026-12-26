@@ -72,11 +72,13 @@ func _persist() -> String:
 	Settings.load_settings()
 	for k in want:
 		if Settings.get_value(k) != want[k]: return "%s came back as %s, saved %s" % [k, Settings.get_value(k), want[k]]
-	# the override holds anisotropy only when it isn't off
+	# the override holds anisotropy only when it isn't the game's own 4x
 	if int(_override().get_value("rendering", Settings.ANISO_KEY, -1)) != Settings.ANISO_LEVELS["8x"]: return "8x not in the override file"
 	Settings.set_value("anisotropy", "off")
-	if _override().has_section_key("rendering", Settings.ANISO_KEY): return "anisotropy off left its key in the override"
-	if _has_override(): return "anisotropy off with no renderer choice left an override file"
+	if int(_override().get_value("rendering", Settings.ANISO_KEY, -1)) != 0: return "anisotropy off isn't in the override"
+	Settings.set_value("anisotropy", "4x")
+	if _override().has_section_key("rendering", Settings.ANISO_KEY): return "anisotropy 4x left its key in the override"
+	if _has_override(): return "anisotropy 4x with no renderer choice left an override file"
 	# a renderer choice and the anisotropy level keep each other
 	Settings.set_graphics_api("vulkan")
 	Settings.set_value("anisotropy", "16x")
@@ -91,8 +93,8 @@ func _persist() -> String:
 	cfg = _override()
 	if Settings.override_has_renderer(): return "auto left renderer keys"
 	if int(cfg.get_value("rendering", Settings.ANISO_KEY, -1)) != Settings.ANISO_LEVELS["16x"]: return "going back to auto erased the anisotropy level"
-	Settings.set_value("anisotropy", "off")
-	if _has_override(): return "auto + anisotropy off still left an override file"
+	Settings.set_value("anisotropy", "4x")
+	if _has_override(): return "auto + anisotropy 4x still left an override file"
 	return ""
 
 # ── 1 and 3: in a running world ──
@@ -126,14 +128,14 @@ func test_gfx_settings_in_a_running_world() -> String:
 	await _frames(2)
 	return err
 
-## 3: the defaults change nothing: crisp atlas, no mip atlas, plain cut-out shaders, no MSAA/FXAA, no sharpen
+## 3: the defaults: smooth textures, plain cut-out shaders, no MSAA/FXAA, no sharpen
 func _defaults_untouched(main: Node) -> String:
 	var w: VoxelWorld = main.world
 	if _has_override(): return "starting a world with default settings wrote an override file"
 	for i in VoxelWorld.ATLAS_MATERIALS:
 		var m := w._materials[i] as ShaderMaterial
-		if _filter(m) != 0: return "material %d isn't crisp by default" % i
-		if m.get_shader_parameter("atlas_mip") != null: return "material %d got the mip atlas by default" % i
+		if _filter(m) != 2: return "material %d isn't smooth by default" % i
+		if m.get_shader_parameter("atlas_smooth") == null: return "material %d has no smooth atlas by default" % i
 	if w.alpha_coverage: return "alpha-to-coverage shaders on by default"
 	for i in 2:
 		var path: String = (w._materials[i] as ShaderMaterial).shader.resource_path
@@ -189,7 +191,7 @@ func _cycle(main: Node) -> String:
 				Settings.set_value("anisotropy", a)
 				await _frames(4)
 				changes += 1
-				var lvl := int(_override().get_value("rendering", Settings.ANISO_KEY, 0))
+				var lvl := int(_override().get_value("rendering", Settings.ANISO_KEY, Settings.ANISO_LEVELS["4x"]))
 				if lvl != int(Settings.ANISO_LEVELS[a]): return "%s: anisotropy %s stored as %d" % [where, a, lvl]
 				var e := _drawing(main, "%s, anisotropy %s" % [where, a])
 				if e != "": return e

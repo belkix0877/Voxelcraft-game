@@ -84,6 +84,10 @@ func _init() -> void:
 		TYPE_SCRIPTS["warden"] = load("res://entities/warden.gd")
 		TYPE_SCRIPTS["lure"] = load("res://entities/lure.gd")
 
+var towns: Towns = null         # the villages that grow (world/towns.gd)
+var works = null                # Works: what is built from blueprints (world/works.gd)
+var care: Care = null           # how the land is where they live (world/care.gd)
+
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
 	player = p
@@ -95,6 +99,43 @@ func setup(w: VoxelWorld, p: Player) -> void:
 		fx = MobFx.new()
 		add_child(fx)
 	fx.world = w
+
+func _enter_tree() -> void:
+	Events.on("lightning_struck", _on_lightning)
+	Events.on("got_up", _on_got_up)
+
+func _exit_tree() -> void:
+	Events.off("lightning_struck", _on_lightning)
+	Events.off("got_up", _on_got_up)
+
+## you're back on your feet after a death: no monster appears within this of you, so none stands there either. The one that
+## killed you beside your bed would do it again before you have so much as a stick in your hand. Bosses, a Barrow's guards
+## and your echo stay where they are
+const ROOM_TO_WAKE := 24.0
+func _on_got_up(d: Dictionary) -> void:
+	for m: Mob in mobs.duplicate():
+		if m.hostile and m.barrow == "" and m.type != "echo" and m.type != "lure" and not bool(m.def.get("boss", false)) \
+				and m.body.pos.distance_to(d.pos) < ROOM_TO_WAKE:
+			remove(m)
+	for a in arrows.duplicate():
+		if a.owner_kind != "player" and a.pos.distance_to(d.pos) < ROOM_TO_WAKE:
+			arrows.erase(a)
+			a.queue_free()
+
+## whoever stands beside a strike is burnt, and nobody's to thank for what's left (a befriended Mossling is spared)
+func _on_lightning(d: Dictionary) -> void:
+	for m: Mob in mobs.duplicate():
+		var off := m.body.pos + Vector3(0, m.body.height * 0.5, 0) - (d.pos as Vector3)
+		if not m.alive() or m.get("owned") == true or bool(m.def.get("boss", false)) or off.length() > float(d.radius) + 0.5:
+			continue
+		m.hp -= 10.0
+		m.hurt = 0.35
+		m.burn = 1.0
+		m.panic = 5.0
+		m.ai_t = 0.0
+		m.flee_yaw = atan2(off.x, off.z)
+		if m.hp <= 0.0:
+			kill(m, false)
 
 # ── the tick ──
 func _physics_process(dt: float) -> void:
@@ -118,11 +159,12 @@ func _fill_ctx() -> void:
 ## one fixed step of every creature and arrow (tests call this directly)
 func tick(dt: float) -> void:
 	_fill_ctx()
+	_call_clock += dt
 	var p := player.position
 	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
 	for i in n:
 		var m := mobs[i]
-		if m.dead >= 1.0:
+		if m.dead >= m.lies:
 			continue
 		if m.get("downed") == true:
 			m.tick_downed()   # a downed Mossling waits for the morning wherever you are
@@ -142,7 +184,7 @@ func tick(dt: float) -> void:
 			m._since = 0
 			m._acc = 0.0
 	for i in range(mobs.size() - 1, -1, -1):
-		if mobs[i].dead >= 1.0:
+		if mobs[i].dead >= mobs[i].lies:
 			var m := mobs[i]
 			mobs.remove_at(i)
 			m.queue_free()
@@ -164,15 +206,7 @@ func _perf__process(dt: float) -> void:
 	_amb_t -= dt
 	if _amb_t <= 0.0 and world != null:
 		_amb_t = 0.2
-		var tl := world.terrain_lighting()
-		var amb_v = tl.get("sky_ambient")
-		var br_v = tl.get("brightness")
-		var amb: Color = amb_v if amb_v is Color else MobModel.shared_ambient
-		var br: float = float(br_v) if br_v != null else MobModel.shared_brightness
-		if not amb.is_equal_approx(MobModel.shared_ambient) or not is_equal_approx(br, MobModel.shared_brightness):
-			MobModel.shared_ambient = amb
-			MobModel.shared_brightness = br
-			MobModel.shared_version += 1
+		MobModel.share_light(world)
 
 # ── creatures ──
 func spawn(type: String, pos: Vector3) -> Mob:
@@ -214,6 +248,7 @@ func hostiles_near(pos: Vector3, radius: float) -> int:
 	var n := 0
 	var r2 := radius * radius
 	for m in mobs:
+		if m.get("your_door") == true and not m.get("engaged"): continue      # (your echo, waiting by your bed for your first blow)
 		if m.hostile and m.alive() and (m.body.pos + Vector3(0, m.body.height * 0.5, 0)).distance_squared_to(pos) <= r2:
 			n += 1
 	return n
@@ -235,6 +270,10 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 			if t >= 0.0 and t <= best_t:
 				best_t = t
 				best = m
+	if burrows != null and max_dist < 8.0:      # a Mossling's bag, within arm's reach (it's no target for a gun)
+		var bag := burrows.looked_at(origin, d, best_t)
+		if not bag.is_empty():
+			return bag
 	if best == null:
 		return {}
 	return {"mob": best, "dist": best_t}
@@ -280,6 +319,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	mob.angry = 30.0
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
+	_note_blow(mob, damage, from, away)
 	mob.kb = away * 7.0
 	mob.body.vel.y = 5.5
 	if not mob.hostile:
@@ -297,6 +337,25 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 		kill(mob, true)
 		return true
 	return false
+
+## where a blow landed and which way it went: yours where you look, an arrow's where it is, any other in the middle of it
+func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
+	if not mob.type in MobModel.TUMBLES: return
+	var at := mob.body.pos + Vector3(0, mob.body.height * 0.55, 0)
+	var way := (Vector3(away.x, 0.25, away.y)).normalized()
+	if _arrow != null:
+		at = _arrow.pos
+		way = _arrow.vel.normalized()
+	elif player != null and from == player.position:
+		var o := player.eye_position()
+		var d := player.look_dir()
+		var b := mob.body.aabb()
+		var t := _ray_box(o, d, b.position, b.end)
+		if t >= 0.0:
+			at = o + d * (t + mob.body.half_w * 0.6)
+			way = (d + Vector3(0, 0.12, 0)).normalized()
+	mob.struck = {"at": at, "way": way, "hard": clampf(2.4 + damage * 0.2, 2.6, 6.5), "moving": mob.body.vel, "ms": Time.get_ticks_msec()}
+var _arrow: Arrow = null
 
 ## a mob dies: drops (when killed by the player), a puff, big slimes split, then it tips over and fades
 func kill(mob: Mob, drops: bool) -> void:
@@ -317,10 +376,10 @@ func kill(mob: Mob, drops: bool) -> void:
 			if cond == "unsheared" and mob.sheared:
 				n = 0
 			if n > 0:
-				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n,
-					"pos": mob.drop_at() + Vector3(randf() - 0.5, 0.5, randf() - 0.5)})
+				Events.emit_event("spawn_drop", {"id": int(e[0]), "count": n, "delay": 0.0 if mob.def.get("boss", false) else 0.4,
+					"pos": mob.drop_at() + Vector3(0, 0.5, 0) if mob.def.get("boss", false) else _loot_at(mob.drop_at())})      # (a boss's comes straight to you: his heart rolled into the lava)
 	var shade := clampf(maxf(mob.blk, mob.sky * Game.daylight) * 0.9 + 0.1, 0.15, 1.0)
-	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.45, 0.85, 0.35) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
+	fx.poof(b.pos, Vector3(b.half_w, b.height * 0.5, b.half_w), Color(0.36, 0.6, 0.42) if mob.type == "slime" else Color(0.85, 0.85, 0.85), shade)
 	# big slimes split into little ones
 	if mob.type == "slime" and mob.size > 1:
 		for i in 2 + randi() % 2:
@@ -331,6 +390,15 @@ func kill(mob: Mob, drops: bool) -> void:
 				s.kb = Vector2(randf() - 0.5, randf() - 0.5) * 3.0
 				s.angry = 30.0
 	Events.emit_event("mob_killed", {"type": mob.type, "pos": b.pos, "by_player": drops})
+
+## a little to one side, but not into a wall: from in there it came out on top of it, out of your sight (the Tyrant's heart,
+## three times of fifteen with your back to the rock)
+func _loot_at(p: Vector3) -> Vector3:
+	var at := p + Vector3(randf() - 0.5, 0.5, randf() - 0.5)
+	for x in [-0.15, 0.15]:
+		for z in [-0.15, 0.15]:
+			if world.is_solid(floori(at.x + x), floori(at.y), floori(at.z + z)): return p + Vector3(0, 0.5, 0)
+	return at
 
 ## right-click on a creature that has something to say (villagers: their trades). {} if nothing, else
 ## {"kind": container kind, "data": its data} for gameplay to send as "open_container"
@@ -352,6 +420,8 @@ var held_source: Object = null
 var home_source: Object = null
 ## the dropped items (main.gd sets it to the DropManager): a bonded Mossling fetches them
 var drop_source: Object = null
+## what's remembered of the Mossling's burrow trips (main.gd)
+var burrows: Burrows = null
 ## the last monster that hit the player, and the last one the player hit (a Mossling bites them)
 var last_attacker: Mob = null
 var last_attacker_ms := -100000
@@ -457,7 +527,9 @@ func arrow_hits_mob(a: Arrow) -> bool:
 			continue
 		for bx in m.hit_boxes():
 			if (bx as AABB).grow(0.15).has_point(a.pos):
+				_arrow = a
 				hit(m, a.dmg, a.pos - a.vel.normalized() * 2.0, false)
+				_arrow = null
 				return true
 	return false
 
@@ -469,6 +541,69 @@ func voice(type: String, kind: String) -> String:
 	if kind == "death" and Audio.has_sound(type + "_hurt"):
 		return type + "_hurt"
 	return type if ANIMAL_VOICES.has(type) else "hurt"
+
+## a creature's footstep: the block underfoot, as heavy as the creature ("creature_steps" in audio.json: [volume,
+## pitch, which feet are heard: "1" every one, "10" one per stride for four legs, "1110000000000000" a spider's skitter, "0" none:
+## a slime only slaps when it lands];
+## none = it makes no steps). Every foot of a herd would be 13 to 31 steps a second (Mike's count), so only the
+## nearest few are heard, harmless creatures only close by, and those that hunt you count as nearer
+const STEP_RANGE := 20.0
+const CALM_STEP_RANGE := 8.0
+const STEPPERS := 4
+const CALM_STEPPERS := 2
+func step_sound(mob: Mob, vol := 1.0, foot := 0) -> void:
+	var spec = Audio.map.get("creature_steps", {}).get(mob.type)
+	if spec == null or player == null:
+		return
+	var feet := String(spec[2])
+	if feet[foot % feet.length()] == "0" or not is_stepper(mob, STEPPERS if mob.hostile else CALM_STEPPERS):
+		return
+	var at := mob.body.pos
+	var who := "foe" if mob.hostile else "calm"
+	if mob.body.in_liquid:      # wading
+		sfx("splash", at, float(spec[0]) * vol * 0.35, {"pitch": float(spec[1]), "foot": who})
+		return
+	var under := world.get_block(floori(at.x), floori(at.y - 0.2), floori(at.z))
+	if under != Blocks.AIR:
+		sfx("step", at, float(spec[0]) * vol, {"mat": Blocks.sounds[under], "pitch": float(spec[1]), "foot": who})
+
+## how near it counts for being heard, or INF if it's out of earshot
+func _step_near(m: Mob) -> float:
+	var d := m.body.pos.distance_to(player.position)
+	if d > (STEP_RANGE if m.hostile else CALM_STEP_RANGE):
+		return INF
+	return d * (0.4 if m.hostile else 1.0)
+
+## is it one of the few (`most`) whose steps you hear now? own_kind: only its own kind counts against it
+func is_stepper(mob: Mob, most: int, own_kind := false) -> bool:
+	var mine := _step_near(mob)
+	if mine == INF:
+		return false
+	var nearer := 0
+	for m in mobs:
+		if m != mob and (not own_kind or m.type == mob.type) and m.walking and m.alive() and Audio.map.creature_steps.has(m.type) and _step_near(m) < mine:
+			nearer += 1
+			if nearer >= most:
+				return false
+	return true
+
+## within `reach` blocks of the player
+func is_near(m: Mob, reach: float) -> bool:
+	return player != null and m.body.pos.distance_squared_to(player.position) < reach * reach
+
+## idle calls: a kind shares a clock, so ten cows don't moo ten times as often as one
+const CALL_GAP := 5.0
+var _call_clock := 0.0
+var _next_call := {}            # type -> when one of its kind may call again
+func may_call(type: String) -> bool:
+	if _call_clock < float(_next_call.get(type, 0.0)):
+		return false
+	_next_call[type] = _call_clock + CALL_GAP + randf() * 4.0
+	return true
+
+## the warning before a blow: it has its own voices, and steps and calls hush while it plays (Audio)
+func tell(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
+	sfx(sound, pos, vol, {"tell": true}.merged(extra))
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	var d := {"name": sound, "pos": pos, "vol": vol}

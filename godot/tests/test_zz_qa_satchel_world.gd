@@ -119,7 +119,7 @@ func _run(main: Node) -> String:
 		d.delay = 999.0          # keep the earlier satchel on the floor out of the way
 	inv.slots[3] = _satchel()
 	var before: int = main.drops.count()
-	main.survival.damage(100.0, "You hit the ground too hard.", {"raw": true})   # a fall: no death echo
+	main.survival.damage(100.0, "That was too far to fall.", {"raw": true})   # a fall: no death echo
 	if Game.state != Game.State.DEAD: return "didn't die"
 	if not inv.is_empty(): return "items kept on death"
 	if main.drops.count() <= before: return "death didn't drop the satchel"

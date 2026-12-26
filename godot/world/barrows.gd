@@ -68,13 +68,15 @@ const SEA := 46
 const RING: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0),
 	Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
 
-var st          # the Structures that owns this (hashing, the generator, villages); untyped: the two refer to each other
+var _st: WeakRef  # (held weakly: the two refer to each other, and Godot would never free either)
+var st:          # the Structures that owns this (hashing, the generator, villages)
+	get: return _st.get_ref()
 var _mutex := Mutex.new()
 var _cache := {}            # Vector2i region -> Barrow Dictionary ({} = none)
 
 
 func _init(s) -> void:
-	st = s
+	_st = weakref(s)
 
 
 func _r(rx: int, rz: int, k: int) -> float:

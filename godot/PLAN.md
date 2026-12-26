@@ -11,7 +11,7 @@ This file is the plan *and* the handoff note: it is updated at the end of every 
 - **Well crafted.** Polished feel first: responsive controls, satisfying feedback (sound, particles, camera),
   readable UI, no rough edges. Every stage ends playable and play-tested.
 - **Runs well on modest hardware.** Native Godot renderer (Vulkan / Direct3D 12 / Metal through Forward+,
-  OpenGL through Compatibility), chunked voxel meshes built on worker threads, Minecraft-style culling.
+  OpenGL through Compatibility), chunked voxel meshes built on worker threads, culling by visibility between chunk sections.
 - **Original.** A block-building survival game in the genre, with its own art, creatures, dimensions and
   bosses — never a copy of another game's assets or look.
 
@@ -567,20 +567,10 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**Dec 24, 04:00 UTC, 1.1.0:** `main` is at 1.1.0 (1e1d248, same files as 6426dce on the work branch; 429 tests and the
-shader check pass). The release files (Voxelcraft-1.1.0-mac.zip, -windows.zip) are with the player. The GitHub release
-page isn't up yet: GitHub refuses releases from cloud sessions, so the player makes it (tag `v1.1.0`, target `main`,
-notes from docs/release/NOTES-1.1.0.md). Next on `claude/duet-next`: John's player moves, Mike's imp, then the roadmap.
-Play-test fixes go on this branch and into 1.1.1.
+**2026-12-25: the player typed "publish 1.2.0". The release commit is this one on claude/duet-next: game files as in the test build 8e39d41, only the texts say release now. 1.3 is on claude/intelligent-cerf-3qrdlj.**
 
 Read **godot/HANDOFF.md** first: the player's standing wishes, session rules, reasons behind recent decisions,
 the task list and how to run everything locally on the player's Mac.
-
-**Two lines of work (since Dec 24, 2026):**
-- **1.1.0** is this branch (claude/intelligent-cerf-3qrdlj). Its candidate is playtest build 5, source dcfe22b. Only fixes from
-  the player's play test go in; the release needs the player's own OK. The team chat (DUET-CHAT.txt) stays here too.
-- **What comes after** is claude/duet-next (the player OK'd the branch): the v2 player and the quality pass
-  (docs/design/ROADMAP-AFTER-1.1.md, stage 1). Fixes made here are merged into it, never the other way round before 1.1.0 is out.
 
 **Render thread (2026-12-17, a second session the player set up in Claude Duet):** it works on Stage 7 renderer
 items (7d first, then 7g, 7c) in world/chunk_mesher.gd, the mesh/material parts of world/world.gd, the terrain

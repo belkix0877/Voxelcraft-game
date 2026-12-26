@@ -167,7 +167,7 @@ func _on_risen() -> void:
 	if not fighting():
 		return
 	var p: Vector3 = main.player.global_position
-	main.mobs.sfx("break_stone", p + Vector3(0, 4, 0), 1.0)
+	main.mobs.sfx("break", p + Vector3(0, 4, 0), 1.0, {"mat": "stone"})
 	for i in 2:
 		Events.emit_event("spawn_drop", {"id": Hollows.COBBLE, "count": RUBBLE / 2, "pos": p + Vector3(randf() - 0.5, 2.5, randf() - 0.5) * Vector3(2, 1, 2)})
 

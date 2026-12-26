@@ -1,63 +1,125 @@
-VOXELCRAFT 1.1.0 PLAY TEST: WHAT TO TRY
+HIGHLOAM 1.2.0, TEST BUILD: WHAT TO TRY
 =======================================
 
-About an hour, in any order; section 1 is the new boss. Play normally first if you like. The game takes a screenshot every 10 seconds, so
-a line per section on what worked and what felt off is plenty.
+Everything planned for 1.2.0 is in. Nothing is published yet: that waits for what you say after playing this.
+1.1.1 is the released game (Voxelcraft; Highloam is its new name). Put this one in a folder of its own. Both use the same
+worlds, so copy a world first if you care about it, or make a new one here. (Don't take a world back to 1.1.1: burnt
+ground would be holes.)
+A good hour and a half, with the sound on. Short of time? Do 1, 2, 7, 8 and 11.
+New since early look 4: the land lives. Weather you can read, lightning that burns, paths that wear in, ivy on old walls,
+land that remembers how you treat it, villages that grow because you help them, builders who build what you design,
+towns, the sounds you picked, and creatures that fall the way you struck them.
 
-Your 1.0.10 worlds work in this build. Copy a world first if you care about it: this is still a test build.
-Handy keys: F3 position and frame times, M map, J journal, F5 view, F1 hide the interface.
-Crouch: C, or Ctrl (on a Mac: Option). On a Mac, don't press Fn: macOS opens its own panel and the game freezes.
+And your Mossling goes digging for you.
 
-1. THE MIRE WARDEN (new), about 15 minutes, Survival
-   Shortcut: create a NEW world, Survival, Normal, named   boss test   with seed   2
-   You start with full iron, a sword, a bow, food and three stacks of cobblestone, and a pin on the map marks the place,
-   about 70 blocks from where you start. (In a normal new world you find it later: the Thornback's fall points the way.)
-   - Dead trees round a dark pool. The stair down is in the ring of broken stones beside it.
-   - At the bottom, drop into the water, swim the tunnel and climb the ladder. Go to the middle of the hall.
-   - It floods the hall three times. Build up with your cobblestone: standing dry, its light can't hurt you.
-   - When it reaches for your platform, step aside, then hit it while it hangs there.
-   - Beat it, then climb back up and look at the marsh and its pool. Craft the Warden's Lantern (4 iron, 2 glass, the Core).
-   Say: fair, too easy, too hard? Did you always know why you got hurt? Could you see enough under water?
+Much of that takes days in the game. So this test build has five keys of its own, for while you're playing:
+   K   a thunderstorm gathers. First drops after 40 seconds, the storm itself within 4 minutes.
+   N   a day goes by, as if you had slept through it.
+   L   the land about you as if you had looked after it; again, as if you had stripped it; again, as it really is.
+   G   the village you stand in has grown up, and you get a Surveyor's Quill and something to build with.
+       G again: a map maker's house and some amber, for a town.
+   O   a Mossling that knows you well enough to go digging, and apples for its lunch.
 
-2. THE BARROW KNIGHT AGAIN, about 10 minutes, Survival
-   Last time this fight was broken if you had opened another world before: a fresh Knight kept replacing the hurt one.
-   - Open any world, go back to the title, then open your Barrow world. That's what used to break it.
-   - Eat, and wear full iron if you can. Seed 4242's Barrow is at x -95, z 66.
-   - "The doors seal behind you" should show once, and his health should only go down.
-   Say: fair now, too easy, or too hard? In which gear?
+Graphics: on the new Mac play on Ultra (Settings > Graphics), and look at Realistic for a while in part 1: your benchmark
+ran it at about 100 frames a second. Is it better than Ultra to your eye, or only different?
 
-3. YOUR DEATH ECHO, about 5 minutes, Survival
-   - Let a monster kill you while you carry something you like. A ghost of you waits where you fell.
-   - Go back and beat it: everything returns, plus a Lost Breath.
-   Say: is it a good fight, or just annoying? Is it easy enough to find?
+1. A STORM (10 minutes, a new Survival world)
+   Build a small hut of cobblestone near some trees, with a door and a window. Grass in front of it. Then press K.
+   Outside first: look at the sky while it gathers, the wind in the grass, what the animals do.
+   Then go in and watch it through the door and the window.
+   Say: could you tell it was coming? Does it feel good to be inside? Is it too much, or not enough?
 
-4. THE THORNBACK, about 10 minutes, Survival
-   Shortcut: your "boss test" world also starts with a Bramble Horn that works at once. (Normally: 4 bones, a string and a
-   leather, after the Barrow Knight. The journal tells you so now.)
-   - Use the horn in open country, away from the pool.
-   - It lowers its head before it gores, and paws the ground before it charges: step aside.
-   - It climbs steps and swims now, and if you hide in deep water or up on a pole it goes off to rest. Try it once.
-   - Beat it, and make Thornhide armour from its tusks. Then let a few monsters hit you.
-   Say: which move felt unfair? Are Thornhide's thorns too strong?
+2. LIGHTNING (while you're at it)
+   Watch the tallest trees. Keep away from them.
+   Say: did you see one struck? Is it scary in a good way? Too many fires, or too few?
 
-5. SMALLER THINGS, about 5 minutes
-   - Inventory (E): the 3D you. Put armour on, drag to turn it.
-   - Map (M): add a pin and click its picture and its colour dot. Is each picture clear at a glance?
-   - F5: walk around with a gun in third person.
-   - Mine a log and some stone by hand: do the cracks look like cracks? Dig straight down: any black line?
-   - Hit a monster fast: a quick red flash each time, not solid red.
-   - Creative, gunsmith bench, recipe book: everything is listed, and a click gives it to you.
-   - Settings, Graphics: switch Anti-aliasing to MSAA 4x. The first time, a card says "Applying graphics..." while your graphics
-     card gets ready. On Windows this used to freeze for 5 seconds without a word. About how long does it take?
+3. AFTER THE STORM (5 minutes)
+   Go to a burnt tree or a black patch. Fell the burnt trunk. Then press N, once every few seconds, and look each time:
+   flowers after a day or three, grass within a week, a young tree where you felled the old one after seven days. A trunk
+   you leave standing is black until its leaves are back.
+   Say: would you notice this if nobody told you? Is it beautiful?
 
-6. FRAME RATE, on the Mac, 2 minutes
-   Mike measures the numbers, with your OK, so you only need your eyes: Quality Medium, Dynamic resolution off. Play a minute,
-   then set the frame rate cap to 30 with V-Sync on and play another. Which one feels smoother?
+4. PATHS (3 minutes)
+   Walk the same way from your door to a tree and back, six times each way. The grass gives out under your feet.
+   Then leave it alone and press N five or six times.
+   Say: is it too quick, or too slow? Would you want paths like that round your house?
 
-KNOWN ISSUES (no need to report)
-- Medium is still under 30 FPS in some views on the 2019 Mac. That's what section 6 is for.
-- Under thick trees it's dark and the leaves look noisy.
+5. AN OLD HOUSE (2 minutes)
+   Press N about 15 times more, so that some 30 days have gone by since you built the hut. Look at its
+   cobblestone walls, near the ground.
+   Right-click the ivy with a shovel.
+   Say: do you like it on your house, or would you want to turn it off?
 
-WHAT TO SEND
-The contact sheets (sheet_01.jpg, ...) and shots.log from the session folder in playtest_shots, plus your lines for each
-section. PLAYTEST-SCREENSHOTS.txt says where the folder is.
+6. A NIGHT OUTSIDE (5 minutes)
+   N keeps the hour of the day, so wait for dusk; if it's still early, do part 7 first.
+   Let the new spider, the new skeleton and the new zombie come to you.
+   Kill a few in different ways: from the front, from behind, off a ledge, with an arrow.
+   Say: do the spider's legs look right, on the ground and up a wall? Can you see the skeleton's shot coming?
+   Do zombies and skeletons fall the way you struck them? Does any of them twitch, sink into the ground or hang in the air?
+
+7. A VILLAGE THAT GROWS (15 minutes, Survival: in Creative the land doesn't count)
+   Walk into a village: its name comes up. Watch for a while: the people go to the field or to a neighbour, and home again.
+   Trade once with any of them. Then build a small house on open ground near the well, the way you'd like to live
+   yourself: closed all round, with a door, a light and a bedroll (three wool over three planks at a
+   crafting table; shear sheep for the wool). Put a furnace in it, or wool. The game tells you what
+   is missing, or that a home stands free: look at the bottom right of the screen.
+   Stay about and press N once or twice. Then go and see who lives there.
+   Say: was it clear what the house needed? Was yours ever refused though it was a proper house? What was it like?
+   Do you want to build them a second one?
+
+8. HAVE IT BUILT (15 minutes)
+   Stand in the village and press G. Take the Surveyor's Quill in your hand; what it can do stands under the compass.
+   Right-click a bottom corner of a house you built, then the opposite corner. It's drawn up, floor to roof: give it a name
+   and press "Keep and set out". Look at a free place in the village: a ghost of the house follows. R turns it, right-click
+   pegs it out. Put a chest beside the stakes and put in what the house takes (the book tells you: crouch and right-click).
+   Then watch the builder. A small house takes a good three minutes, by daylight. Leave something out of the chest on purpose.
+   In Creative it goes up by itself, which is the quick way to try big ones (up to 16 blocks each way).
+   Say: did you know at each step what to do next? Is he fun to watch, and too slow or too fast? Did he ever get stuck, or
+   build something wrong? What would you like to have him build?
+
+9. A TOWN (15 minutes)
+   Press G twice in a village (some seconds apart): the second time puts up a tall house for a map maker and gives you amber.
+   The journal, Good Neighbours, lists what's missing: twelve people, a wall round the middle, a map maker.
+   - Put a wall round the houses, two blocks high. Leave a gap on purpose: do the journal and the map say where it is?
+     Does it call the wall whole when it is, and not before? Does anything still get in at night?
+   - In the town, talk to the map maker and have two places charted. Can you find them with what the map shows you?
+   - Was twelve people too many? Would you have found out on your own what a map maker wants?
+
+10. THE LAND REMEMBERS (5 minutes)
+   What you plant, light and trade does the land good; felling and hunting wear it out. Both take days, so here is a look
+   ahead: stand on a meadow with some trees and press L. Give it a few seconds. Press it again, and look; and a third time.
+   Then open the journal (J): its first page says how you've really treated the land so far.
+   Say: could you tell the three apart if nobody told you? Is the worn land sad enough, or too much? Would the green one
+   make you plant a tree for every one you fell?
+
+11. YOUR MOSSLING GOES DIGGING (15 minutes, Survival)
+   Stay near where you woke up, or put a bedroll down and sleep in it once: that's where it comes home to. By daylight,
+   press O: a Mossling comes to you; name it. Then crouch and right-click it with an empty hand.
+   Pick a lunch, press Send digging, and watch.
+   Then press N, stay by your bed and look about you. Open the bag it brought.
+   The first trip always has a scrap of a map in it: a red ring on your map (M). Walk there with the Mossling following you,
+   and let it show you the way. Dig down where it scratches, and go in. Send it out some more times if you like (O makes it fit).
+   Say: did you know when it was home? Was the bag worth a day without it? Did it lead you well, or get stuck? What did you
+   think when you broke into the room? Is it better than the Barrows' treasure, or just right for what it is?
+
+12. LISTEN (10 minutes, with headphones if you have them)
+   Walk on wood and on metal (a floor of iron blocks), shoot a bow, let a storm come right overhead, then walk away from a
+   burning tree. You picked these sounds one by one; now they're in the game.
+   Then go deep into a dark cave, alone, and stay there for some minutes. Stand still now and then.
+   Say: is anything too loud, too soft, or tiring after a while? Metal steps are a little louder than stone: too much?
+   What did you hear in the deep? Did it make you turn round?
+
+13. IF YOU HAVEN'T PLAYED EARLY LOOK 4
+   The new panels, the bars for health and hunger, the pause menu, and the screen when you die. Does it look like one
+   game, and like our own? Can you read your health at a glance in a fight?
+
+If you come across them: the Barrow Knight (he has knees now: watch how he walks, braces behind his shield and goes down);
+a ring on the map that's off its edge (does the arrow help?); snow or a desert (press K there: a blizzard, or a dust
+storm), a deep red dusk, a ring round the moon. The last two tell you something. What do you think it is?
+
+If you get as far as the bosses: does the Mire Warden fall too quickly, so that you hardly see his floods come in one by one?
+Is the Void Wyrm too slow a fight with a bow? When it dives, run to one side: does that feel fair? Is the Cinder Tyrant
+hard in a good way, in iron and in diamond?
+
+Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
+Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.

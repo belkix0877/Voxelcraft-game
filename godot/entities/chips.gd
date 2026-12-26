@@ -18,7 +18,7 @@ func setup(w: VoxelWorld) -> void:
 
 func _ready() -> void:
 	var shader: Shader = load("res://entities/drop_item.gdshader")
-	var atlas: Texture2D = load("res://assets/textures/atlas.png")
+	var atlas: Texture2D = load(Blocks.ATLAS)
 	for i in 16:
 		var m := ShaderMaterial.new()
 		m.shader = shader
