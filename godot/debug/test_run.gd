@@ -1,0 +1,671 @@
+class_name TestRun
+extends Node
+## Playtest builds only: the game plays itself for about ten minutes and says what it found. T on the title screen, or
+##     Highloam -- --test-run            (on a Mac: Highloam.app/Contents/MacOS/Highloam -- --test-run)
+## It opens throwaway worlds of its own and plays through the same keys as a player: walks, digs, builds, opens the screens,
+## fights a night out, goes through a year, falls through the ice, saves and opens again, then travels: the pole, a
+## Noonwell, the Emberdeep, Skyreach. Every step says OK or LOOK HERE, with its frame times, and leaves pictures. All of it is in
+## playtest_shots/test_run_<date>/. Your worlds and settings stay as they are. The mouse is left alone, so you can use the
+## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
+## --test-run=year,ice plays only those parts (PARTS); --blind draws only the pictures, for a computer without a graphics card.
+
+const PARTS := ["start", "build", "screens", "village", "night", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
+const HOME_PARTS := 8              # so many of them in the first world (Survival), the rest in the second (Creative)
+const SLOW := 100.0                # ms: a frame this long is felt
+const HOUR_CAP := 90.0             # seconds nothing may take longer than
+
+static var on := false             # one is running: the mouse isn't caught and the game doesn't pause behind other windows
+
+var main: Node
+var parts: PackedStringArray = PackedStringArray(PARTS)
+var folder := ""
+var lines: PackedStringArray = []
+var wrong := 0
+var note: Label
+var p: Player
+var _n := 0
+var _times: PackedFloat32Array = []
+var _slow: PackedStringArray = []
+var _prev := 0
+var _timing := false
+var _worlds: PackedStringArray = []      # the throwaway worlds, to be deleted
+var _said: PackedStringArray = []        # what the game told the player since the step began
+var _died := ""
+var _hurt := {}                          # what hurt you since the step began, and how much
+
+static func requested() -> bool:
+	return PlaytestCapture.enabled() and _arg() != ""
+
+static func _arg() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a == "--test-run" or a.begins_with("--test-run="): return a
+	return ""
+
+static func _blind() -> bool:
+	return "--blind" in OS.get_cmdline_user_args()
+
+func _init(m: Node) -> void:
+	main = m
+	var a := _arg()
+	if a.contains("="): parts = a.get_slice("=", 1).split(",", false)
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	on = true
+	RenderingServer.render_loop_enabled = not _blind()
+	var layer := CanvasLayer.new()
+	layer.layer = 121
+	note = Label.new()
+	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 110)
+	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_size_override("font_size", 16)
+	note.add_theme_constant_override("outline_size", 6)
+	note.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.text = "Test run: starting…"
+	layer.add_child(note)
+	add_child(layer)
+	Events.on("toast", _on_toast)
+	Events.on("player_died", _on_died)
+	Events.on("player_hurt", _on_hurt)
+	_run.call_deferred()
+
+func _exit_tree() -> void:
+	on = false
+	Events.off("toast", _on_toast)
+	Events.off("player_died", _on_died)
+	Events.off("player_hurt", _on_hurt)
+
+func _on_toast(d: Dictionary) -> void:
+	_said.append(String(d.get("text", "")))
+
+func _on_died(d: Dictionary) -> void:
+	_died = String(d.get("cause", "?"))
+
+func _on_hurt(d: Dictionary) -> void:
+	var c := String(d.get("cause", "?"))
+	_hurt[c] = snappedf(float(_hurt.get(c, 0.0)) + float(d.get("amount", 0.0)), 0.1)
+
+func _process(_dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _timing and _prev > 0:
+		var ms := (now - _prev) / 1000.0
+		_times.append(ms)
+		if ms > SLOW: _slow.append("%.0f ms (%s)" % [ms, PlaytestCapture._top_systems()])
+	_prev = now
+
+# ── the report ──
+func say(s: String) -> void:
+	print(s)
+	lines.append(s)
+	var f := FileAccess.open(folder + "/report.txt", FileAccess.WRITE)      # (as it goes, so a crash leaves what was found)
+	if f != null: f.store_string("\n".join(lines) + "\n")
+
+func check(what: String, ok: bool, more := "") -> bool:
+	if not ok: wrong += 1
+	say("  %s  %s%s" % ["OK       " if ok else "LOOK HERE", what, (": " + more) if more != "" else ""])
+	return ok
+
+func begin(what: String) -> void:
+	say("")
+	say(what.to_upper())
+	note.text = "Test run: %s. The game plays by itself; leave this window where it can be seen." % what
+	_said.clear()
+	_hurt.clear()
+	_times.clear()
+	_slow.clear()
+	_prev = 0
+	_timing = true
+
+func finish() -> void:
+	_timing = false
+	if _times.is_empty(): return
+	var t := _times.duplicate()
+	t.sort()
+	var sum := 0.0
+	for x in t: sum += x
+	say("  frames: %d, %.0f fps, middle %.1f ms, worst 1%% %.1f, worst %.0f%s" % [t.size(), 1000.0 * t.size() / maxf(sum, 0.1), t[t.size() / 2], t[int(t.size() * 0.99)], t[-1],
+		("; felt: " + ", ".join(_slow.slice(0, 6)) + (" and %d more" % (_slow.size() - 6) if _slow.size() > 6 else "")) if not _slow.is_empty() else ""])
+
+## a picture, without the line about the test run. What it takes isn't counted against the game
+func shot(what: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var was := _timing
+	_timing = false
+	await _seen()
+	note.visible = false
+	RenderingServer.render_loop_enabled = true
+	if _blind(): await frames(3)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	note.visible = true
+	RenderingServer.render_loop_enabled = not _blind()
+	if img != null and not img.is_empty():
+		_n += 1
+		var s := PlaytestCapture.saved_size(img.get_width(), img.get_height())
+		if s.x != img.get_width(): img.resize(s.x, s.y, Image.INTERPOLATE_BILINEAR)
+		var file := "%02d_%s.jpg" % [_n, what.replace(" ", "_")]
+		img.save_jpg(folder + "/" + file, 0.85)
+		say("  picture %s" % file)
+	await frames(2)
+	_prev = 0
+	_timing = was
+
+func _seen() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not DisplayServer.window_can_draw() and Time.get_ticks_msec() - t0 < 20000:
+		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_move_to_foreground()
+		await frames(20)
+
+# ── a player's hands ──
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+func wait(s: float) -> void:
+	for i in int(s * Engine.physics_ticks_per_second): await get_tree().physics_frame
+
+func until(what: Callable, cap := HOUR_CAP) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not what.call():
+		if Time.get_ticks_msec() - t0 > cap * 1000.0: return false
+		await get_tree().process_frame
+	return true
+
+func press(action: String, down: bool) -> void:
+	if action in ["move_forward", "sprint", "jump", "sneak", "attack"]:      # (what is held down; a made-up event lets go of the others)
+		if down: Input.action_press(action)
+		else: Input.action_release(action)
+		return
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func tap(action: String) -> void:
+	press(action, true)
+	await wait(0.06)
+	press(action, false)
+	await wait(0.06)
+
+func key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(3)
+
+func let_go() -> void:
+	for a in ["move_forward", "sprint", "jump", "sneak", "attack", "use"]:
+		press(a, false)
+
+func aim(at: Vector3) -> void:
+	var d := at - p.eye_position()
+	p.yaw = atan2(-d.x, -d.z)
+	p.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+
+## walks there, jumping when something is in the way, then round it. Gives back whether you arrived
+func go(to: Vector3, near := 1.0, cap := 20.0) -> bool:
+	var was := p.position
+	var i := 0
+	var stuck := 0
+	var turn := 0.0
+	press("move_forward", true)
+	while Vector2(to.x - p.position.x, to.z - p.position.z).length() > near and i < cap * 60.0 and _died == "":
+		aim(Vector3(to.x, p.eye_position().y, to.z))
+		p.yaw += turn
+		await get_tree().physics_frame
+		i += 1
+		if i % 12 == 0:
+			var held_up := Vector2(p.position.x - was.x, p.position.z - was.z).length() < 0.3
+			press("jump", held_up or p.in_water)
+			stuck = stuck + 1 if held_up else 0
+			if stuck == 0 and i % 60 == 0: turn = 0.0
+			if stuck > 0 and stuck % 4 == 0: turn = [1.2, -1.2, 2.4, -2.4][stuck / 4 % 4]
+			was = p.position
+	let_go()
+	return Vector2(to.x - p.position.x, to.z - p.position.z).length() <= near
+
+func ground(x: float, z: float) -> int:
+	return Spawner.ground_y(main.world, floori(x), floori(z))
+
+func block(q: Vector3i) -> int:
+	return main.world.get_block(q.x, q.y, q.z)
+
+func in_a_wall() -> bool:
+	return Blocks.solid[block(Vector3i(p.eye_position().floor()))] == 1
+
+## stands you there once the land has come. High: that far above the ground, flying
+func put_down(x: float, z: float, high := 0.0) -> bool:
+	var was := _timing
+	_timing = false
+	p.vel = Vector3.ZERO
+	p.flying = high > 0.0
+	p.spawn_at(Vector3(x, Blocks.CH - 4.0, z))
+	var t0 := Time.get_ticks_msec()
+	var ok := await until(func() -> bool:
+		p.position = Vector3(x, Blocks.CH - 4.0, z)
+		p.vel = Vector3.ZERO
+		var m: Vector2i = main.world.meshed_around(p.position, main.world.render_distance - 1, true)
+		return m.x >= m.y and ground(x, z) > 0)
+	say("  the land there took %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	p.spawn_at(Vector3(x, ground(x, z) + 1.05 + high, z))
+	await wait(1.0)
+	_prev = 0
+	_timing = was
+	return ok
+
+## the day of the year and the hour
+func clock(year_day: int, hour: float) -> void:
+	var s: Seasons = main.seasons
+	s.from = posmod(year_day - (int(main.day) - 1), Seasons.YEAR)
+	main.time_of_day = hour / 24.0
+	Game.time_of_day = hour / 24.0
+	s.move(float(main.day) + hour / 24.0, p.position, main.dims == null or main.dims.dim == Dims.OVER)
+	s.settle()
+
+func fair_weather() -> void:
+	var s: Storm = main.weather.storm
+	s.stage = 0; s.brews = false; s.timer = 1500.0; s.target = 0.0; s.rain = 0.0; s.gloom = 0.0
+
+func open(world_name: String, mode: String) -> bool:
+	var t0 := Time.get_ticks_msec()
+	if mode != "":
+		var info := Game.create_world(world_name, "4242", mode, {"difficulty": "normal"})
+		_worlds.append(String(info.id))
+		Game.play_world(info)
+	else:
+		for w: Dictionary in Game.list_worlds():
+			if String(w.id) == world_name:
+				Game.play_world(w)
+				break
+	var ok := await until(func() -> bool: return Game.state == Game.State.PLAYING)
+	p = main.player
+	check("the world opens", ok, "%.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	return ok
+
+# ── the run ──
+func _run() -> void:
+	var d := Time.get_datetime_dict_from_system()
+	folder = "%s/test_run_%04d-%02d-%02d_%02d%02d" % [PlaytestCapture.ROOT, d.year, d.month, d.day, d.hour, d.minute]
+	DirAccess.make_dir_recursive_absolute(folder)
+	var saved: Dictionary = Settings.values.duplicate(true)
+	Settings.hold_saves = true
+	Settings.set_value("controls_hint", false)
+	say("Highloam %s, test run · %s · %s · %s · graphics %s, view %d · window %s · %d threads" % [ProjectSettings.get_setting("application/config/version"), OS.get_name(),
+		RenderingServer.get_video_adapter_name(), Settings.current_api_name(), Settings.get_value("preset"), int(Settings.get_value("render_distance")), get_viewport().get_visible_rect().size, OS.get_processor_count()])
+	var t0 := Time.get_ticks_msec()
+	for i in 2:
+		var here := Array(parts).filter(func(x: String) -> bool: return PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
+		if here.is_empty(): continue
+		begin("a new %s world" % ["Survival", "Creative"][i])
+		if not await open("Test run %d" % (i + 1), ["survival", "creative"][i]): break
+		await wait(2.0)
+		finish()
+		for part: String in here:
+			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "year": "a year", "ice": "on the ice",
+				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}[part])
+			await call("_part_" + part)
+			let_go()
+			if _died != "":
+				check("you stay alive", part == "night", _died)
+				await until(func() -> bool: return main.ui.death.buttons_enabled(), 10.0)
+				await shot("the end of a life")
+				main.ui.death.respawn_button.pressed.emit()
+				check("you get back up", await until(func() -> bool: return Game.state == Game.State.PLAYING, 40.0))
+				await wait(1.0)
+				_died = ""
+			if Game.state != Game.State.PLAYING:
+				check("the game goes on after it", false, "it is in state %s" % Game.NAMES[Game.state])
+				Game.set_state(Game.State.PLAYING)
+			finish()
+			if not _hurt.is_empty(): say("  hurt by: %s" % str(_hurt))
+			if not _said.is_empty(): say("  the game said: " + " | ".join(_said.slice(0, 8)))
+		await leave()
+	for id in _worlds: Game.delete_world(id)
+	for k in saved: Settings.values[k] = saved[k]
+	Settings.hold_saves = false
+	Settings.save_settings()
+	say("")
+	say("%s after %d minutes. Memory %d MB, %d things left over" % ["ALL WELL" if wrong == 0 else "%d TO LOOK AT" % wrong, roundi((Time.get_ticks_msec() - t0) / 60000.0),
+		OS.get_static_memory_usage() / 1048576, int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))])
+	say("report: " + ProjectSettings.globalize_path(folder + "/report.txt"))
+	if DisplayServer.get_name() != "headless" and _arg() == "":
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(folder + "/report.txt"), false)
+	get_tree().quit(1 if wrong > 0 else 0)
+
+func leave() -> void:
+	Game.quit_to_menu()
+	await until(func() -> bool: return Game.state == Game.State.MENU, 30.0)
+	await wait(1.0)
+
+func _part_start() -> void:
+	check("you stand on the ground", p.on_ground and not in_a_wall(), "at %s" % p.position.round())
+	await shot("first look")
+	# the way with the levellest ground
+	var from := p.position
+	var best := INF
+	var dir := Vector3.FORWARD
+	for a in 32:
+		var v := Vector3(sin(TAU * a / 32.0), 0, cos(TAU * a / 32.0))
+		var bad := 0.0
+		var y := ground(from.x, from.z)
+		for s in range(1, 41):
+			var g := ground(from.x + v.x * s, from.z + v.z * s)
+			bad += absf(g - y) + (9.0 if g < Blocks.SEA else 0.0)
+			for up in [1, 2]: bad += 6.0 * Blocks.solid[block(Vector3i(floori(from.x + v.x * s), g + up, floori(from.z + v.z * s)))]
+			y = g
+		if bad < best:
+			best = bad
+			dir = v
+	await go(from + dir * 40.0, 1.5, 25.0)
+	var far := Vector2(p.position.x - from.x, p.position.z - from.z).length()
+	check("walking gets you there", far > 30.0, "%.0f blocks" % far)
+	check("you're not in a wall", not in_a_wall())
+	var y0 := p.position.y
+	press("jump", true)
+	await wait(0.25)
+	var roof: bool = Blocks.solid[block(Vector3i(p.position.floor()) + Vector3i(0, 2, 0))] == 1
+	check("you can jump", p.position.y > y0 + 0.6 or p.in_water or roof, "%.1f high%s" % [p.position.y - y0, ", under a roof" if roof else ""])
+	let_go()
+
+func _part_build() -> void:
+	var inv: Inventory = main.inventory
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Pickaxe"), 1)
+	inv.slots[1] = Items.mk_stack(Blocks.PLANKS, 64)
+	inv.changed()
+	# dig the block in front of your feet
+	main.interaction.select(0)
+	p.pitch = -1.0
+	await wait(0.3)
+	var t: Dictionary = main.interaction.target
+	if not check("the crosshair finds the ground", not t.is_empty()): return
+	var q: Vector3i = t.pos
+	press("attack", true)
+	var t0 := Time.get_ticks_msec()
+	var dug := await until(func() -> bool: return block(q) != int(t.id), 12.0)
+	press("attack", false)
+	check("digging works", dug, "%s in %.1f s" % [Data.name_of(int(t.id)), (Time.get_ticks_msec() - t0) / 1000.0])
+	# and a wall of planks with a roof, by hand: look, click
+	main.interaction.select(1)
+	await wait(0.2)
+	var had: int = inv.count(Blocks.PLANKS)
+	for i in 12:
+		p.yaw += 0.35
+		p.pitch = -0.75 if i % 2 == 0 else -0.45
+		await wait(0.1)
+		await tap("use")
+		await wait(0.25)
+	var laid: int = had - inv.count(Blocks.PLANKS)
+	check("building works", laid >= 5, "%d of 12 blocks stand" % laid)
+	p.pitch = -0.5
+	await shot("built")
+
+func _part_screens() -> void:
+	for s: Array in [["inventory", "inventory"], ["map", "map"], ["journal", "journal"]]:
+		await tap(s[0])
+		await wait(0.8)
+		var there: bool = Game.state == Game.State.INVENTORY
+		check("%s opens with its key" % s[1], there)
+		await shot(String(s[1]))
+		await key(KEY_ESCAPE)
+		await wait(0.5)
+		if not check("one Esc closes it", Game.state == Game.State.PLAYING, Game.NAMES[Game.state]) and Game.state == Game.State.PAUSED:
+			Game.set_state(Game.State.PLAYING)
+	await key(KEY_ESCAPE)
+	await wait(1.2)
+	check("Esc pauses", Game.state == Game.State.PAUSED)
+	await shot("pause")
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	check("and Esc goes on", Game.state == Game.State.PLAYING)
+
+func _part_village() -> void:
+	var v: Dictionary = main.world.gen.nearest_village(p.position.x, p.position.z)
+	if not check("there's a village", not v.is_empty()): return
+	clock(12, 10.0)
+	fair_weather()
+	await put_down(float(v.x) + 0.5, float(v.z) + 14.5)
+	p.yaw = 0.0
+	p.pitch = -0.05
+	await wait(6.0)
+	var people: int = main.mobs.mobs.filter(func(m: Mob) -> bool: return m.type == "villager").size()
+	check("people live there", people > 0, "%d" % people)
+	await shot("village")
+	await go(Vector3(float(v.x) + 0.5, 0, float(v.z) - 14.0), 3.0, 12.0)
+	check("you're not in a wall", not in_a_wall())
+
+func _part_night() -> void:
+	var inv: Inventory = main.inventory
+	for i in 4: inv.armor[i] = Items.mk_stack(PlaytestCapture._named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Sword"), 1)
+	inv.changed()
+	main.interaction.select(0)
+	clock(12, 21.5)
+	fair_weather()
+	main.survival.health = 20.0
+	for kind: String in ["zombie", "spider", "skeleton"]:
+		if _died != "": break
+		main.survival.health = 20.0
+		main.survival.hunger = 20.0
+		var m: Mob = null
+		for a in 24:
+			var at := p.position + Vector3(sin(TAU * a / 24.0), 0, cos(TAU * a / 24.0)) * 9.0
+			var y := ground(at.x, at.z)
+			if absf(y + 1 - p.position.y) > 2.5: continue
+			m = main.mobs.spawn(kind, Vector3(floorf(at.x) + 0.5, y + 1.02, floorf(at.z) + 0.5))
+			if m != null: break
+		if not check("a %s comes" % kind, m != null): continue
+		var t := await _fight(m, 40.0)
+		check("iron and a sword beat a %s" % kind, _died == "" and (not is_instance_valid(m) or not m.alive()), "%.0f s, health %.0f of 20" % [t, main.survival.health])
+		if is_instance_valid(m) and m.alive(): main.mobs.remove(m)
+	if _died == "":
+		main.mobs.spawning = false             # (you only stand and look now)
+		main.mobs.clear()
+		main.survival.health = 20.0
+		say("  " + PlaytestCapture.storm_comes(main))
+		await wait(50.0)
+		check("the storm breaks", main.weather.storm.stage in [Storm.LIGHT, Storm.FULL], "stage %d, rain %.1f" % [main.weather.storm.stage, main.weather.storm.rain])
+		await shot("storm at night")
+	fair_weather()
+	main.mobs.spawning = true
+
+## at it with the sword until one of you is down: how long it took
+func _fight(m: Mob, cap: float) -> float:
+	var t := 0.0
+	var pictured := false
+	while t < cap and _died == "" and is_instance_valid(m) and m.alive():
+		var away := m.body.pos.distance_to(p.position)
+		aim(m.body.pos + Vector3(0, float(m.def.get("h", 1.6)) * 0.6, 0))
+		press("move_forward", away > 2.4)
+		press("sprint", away > 4.0)
+		press("jump", p.hit_wall)
+		press("attack", away < 3.6)
+		if away < 4.0 and not pictured:
+			pictured = true
+			await shot("against a " + m.type)
+		await wait(0.1)
+		press("attack", false)
+		await wait(0.05)
+		t += 0.15
+	let_go()
+	return t
+
+func _part_year() -> void:
+	main.mobs.spawning = false
+	var v: Dictionary = main.world.gen.nearest_village(p.position.x, p.position.z)
+	if not v.is_empty() and Vector2(p.position.x - float(v.x), p.position.z - float(v.z)).length() > 40.0: await put_down(float(v.x) + 0.5, float(v.z) + 14.5)
+	main.survival.health = 20.0
+	p.yaw = 0.0
+	p.pitch = 0.0
+	clock(3, 11.0)
+	fair_weather()
+	var snow := []
+	for i in 12:
+		if i > 0: PlaytestCapture.year_turns(main)
+		await wait(4.0)
+		var at: float = main.seasons.snow_at(p.position.x, p.position.y, p.position.z)
+		snow.append(at)
+		if i % 2 == 1 or i == 0: await shot("year_" + String(main.seasons.date()).to_lower().replace(",", ""))
+	check("snow lies in winter and not in summer", snow.max() > 0.5 and float(snow[4]) < 0.05, str(snow.map(func(x: float) -> float: return snappedf(x, 0.1))))
+
+## a place where the water is two deep and more, for some blocks round
+func _lake() -> Vector3i:
+	var gen: WorldGen = main.world.gen
+	for r in range(16, 1200, 16):
+		for a in maxi(8, r / 12):
+			var x := floori(p.position.x + sin(TAU * a / maxi(8, r / 12)) * r)
+			var z := floori(p.position.z + cos(TAU * a / maxi(8, r / 12)) * r)
+			var ok := true
+			for s: Vector2i in [Vector2i.ZERO, Vector2i(7, 0), Vector2i(-7, 0), Vector2i(0, 7), Vector2i(0, -7), Vector2i(5, 5), Vector2i(-5, -5)]:
+				if gen.surface_height(x + s.x, z + s.y) > Blocks.SEA - 4: ok = false; break
+			if ok: return Vector3i(x, Blocks.SEA, z)
+	return Vector3i.ZERO
+
+func _part_ice() -> void:
+	var l := _lake()
+	if not check("there's a lake", l != Vector3i.ZERO): return
+	clock(52, 11.0)
+	fair_weather()
+	main.mobs.spawning = false
+	main.survival.health = 20.0
+	await put_down(l.x + 0.5, l.z + 0.5)
+	await wait(4.0)
+	if not check("it's frozen, and it holds you", block(l) == Blocks.ICE and p.on_ground and not p.in_water, "%s under %s" % [Data.name_of(block(l)), p.position.round()]): return
+	var from := p.position
+	await go(from + Vector3(5, 0, 0), 0.6, 6.0)
+	check("you can walk on it", p.position.y > Blocks.SEA + 0.5 and p.position.distance_to(from) > 3.0)
+	await shot("on the ice")
+	# a hole under your feet, and in
+	var inv: Inventory = main.inventory
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Pickaxe"), 1)
+	inv.changed()
+	main.interaction.select(0)
+	p.pitch = -1.55
+	await wait(1.0)                       # (you glide a little)
+	var hole := Vector3i(floori(p.position.x), Blocks.SEA, floori(p.position.z))
+	press("attack", true)
+	var broke := await until(func() -> bool: return block(hole) != Blocks.ICE, 10.0)
+	press("attack", false)
+	check("the ice breaks and leaves water", broke and block(hole) == Blocks.WATER, Data.name_of(block(hole)))
+	await wait(1.5)
+	check("you're in the water", p.in_water)
+	p.pitch = 0.3
+	press("jump", true)
+	await wait(8.0)
+	await shot("in the hole")
+	check("the hole stays open while you swim", block(Vector3i(floori(p.position.x), Blocks.SEA, floori(p.position.z))) == Blocks.WATER)
+	press("move_forward", true)
+	var out := await until(func() -> bool: return p.position.y > Blocks.SEA + 0.9 and p.on_ground, 12.0)
+	let_go()
+	check("you can climb out again", out)
+	# and the thaw, standing on it
+	clock(20, 11.0)
+	await wait(12.0)
+	check("summer takes the ice", block(l) == Blocks.WATER, "%s, warmth %.2f" % [Data.name_of(block(l)), main.seasons.warmth_now(l.x, l.y, l.z)])
+	check("the thaw doesn't hurt you", main.survival.health > 10.0 and not in_a_wall(), "health %.0f, %s" % [main.survival.health, "in the water" if p.in_water else "dry"])
+
+func _part_again() -> void:
+	clock(50, 10.0)
+	fair_weather()
+	await wait(3.0)
+	var q := Vector3i(p.position.floor()) + Vector3i(2, 6, 0)
+	main.world.set_block(q.x, q.y, q.z, Blocks.PLANKS)
+	var had := JSON.stringify(main.inventory.to_dict())
+	var at := p.position
+	var date: String = main.seasons.date()
+	var life: float = main.survival.health
+	_timing = false
+	await leave()
+	if not await open(_worlds[0], ""): return
+	await wait(1.5)
+	_prev = 0
+	_timing = true
+	check("you are where you were", p.position.distance_to(at) < 3.0, "%s, was %s" % [p.position.round(), at.round()])
+	check("what you built is there", block(q) == Blocks.PLANKS)
+	check("your bag is as it was", JSON.stringify(main.inventory.to_dict()) == had)
+	check("it's the same day", main.seasons.date() == date, "%s, was %s" % [main.seasons.date(), date])
+	check("and you're as well as before", absf(main.survival.health - life) < 2.0)
+	await shot("opened again")
+
+func _part_fly() -> void:
+	clock(33, 10.0)
+	fair_weather()
+	await put_down(p.position.x, p.position.z, 30.0)
+	p.yaw = -PI / 2.0
+	p.pitch = -0.2
+	var from := p.position
+	_times.clear()
+	_slow.clear()
+	_prev = 0
+	press("move_forward", true)
+	press("sprint", true)
+	await wait(20.0)
+	var m: Vector2i = main.world.meshed_around(p.position, main.world.render_distance - 1, true)
+	let_go()
+	check("you get far", p.position.distance_to(from) > 200.0, "%.0f blocks in 20 s" % p.position.distance_to(from))
+	check("the land keeps up with you", 100.0 * m.x / m.y > 40.0, "%.0f%% of the view is there" % (100.0 * m.x / m.y))
+	await shot("after the flight")
+
+func _part_pole() -> void:
+	clock(17, 23.8)
+	fair_weather()
+	var r: Dictionary = main.world.gen.structures.rings.ring_at(0, 0)
+	var x: float = float(r.get("x", 59))
+	var z: float = float(r.get("z", -5513))
+	await put_down(x + 0.5, z + 26.5, 12.0)
+	p.yaw = 0.0
+	p.pitch = -0.35
+	clock(17, 23.8)
+	await wait(4.0)
+	check("the midnight sun shines", main.seasons.sun_dir(main.time_of_day).y > 0.0, main.seasons.date())
+	await shot("midnight at the pole in summer")
+	clock(47, 18.0)
+	fair_weather()
+	p.pitch = 0.35
+	await wait(12.0)
+	check("no day in winter", main.seasons.sun_dir(0.5).y < 0.0, main.seasons.date())
+	await shot("the polar night")
+
+func _part_well() -> void:
+	var w: Dictionary = main.world.gen.structures.noonwells.nearest(p.position.x, 2539.0, 1500.0)
+	if not check("there's a well near the equator", not w.is_empty()): return
+	clock(25, 11.9)
+	fair_weather()
+	await put_down(float(w.x) + 0.5, float(w.z) + 0.5)
+	clock(25, 11.9)
+	await wait(12.0)
+	p.yaw = PI / 2.0
+	p.pitch = 0.1
+	check("you stand in it", not in_a_wall() and p.position.y < main.world.gen.surface_height(floori(p.position.x) + 24, floori(p.position.z)) - 4, str(p.position.round()))
+	await shot("noon in the well")
+
+func _part_ember() -> void: await _elsewhere(Dims.EMBER, "the Emberdeep")
+func _part_sky() -> void: await _elsewhere(Dims.SKY, "Skyreach")
+
+func _elsewhere(to: String, what: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	_timing = false
+	main.dims.travel(to)
+	var ok := await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == to and not main.dims.traveling, 70.0)
+	check("the way to %s" % what, ok, "%.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	if not ok: return
+	p.flying = false
+	await wait(1.5)
+	_prev = 0
+	_timing = true
+	check("you stand on firm ground", p.on_ground and not in_a_wall(), str(p.position.round()))
+	await wait(5.0)
+	await shot(what)
+	for i in 180:
+		p.yaw += TAU / 180.0
+		await get_tree().physics_frame
+	_timing = false
+	main.dims.travel(Dims.OVER)
+	check("and home again", await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == Dims.OVER and not main.dims.traveling, 70.0))
+	await wait(1.0)
+	check("on firm ground", not in_a_wall() and p.position.y > 1.0, str(p.position.round()))

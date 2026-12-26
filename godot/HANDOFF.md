@@ -179,6 +179,9 @@ have these limits, but if it does): its sandbox killed GUI apps started directly
   fancy leaves, clouds. High: far, rd 12, sim 6, high shadows, SSAO. Ultra: rd 16, sim 8, ultra shadows, HiDPI 3D.
 - Particles: `main.mobs.fx` (MobFx) and `main.chips` (ChipEffects). `main.day`, `time_of_day` 0..1.
 - Benchmark: `godot/debug/bench.gd` (`--bench=`), hooked from `main.gd` `_ready`.
+- The game plays itself: `godot/debug/test_run.gd`. From source: `-- --playtest --test-run` (without a graphics card add `--blind`: only
+  the pictures are drawn). Run it before every test build, split over several homes: `--test-run=start,build,screens,village,night`,
+  `--test-run=year,ice,again`, `--test-run=fly,pole,well,ember,sky`. Every line that says LOOK HERE needs an answer.
 - F2 saves `user://screenshots/voxelcraft-<datetime>.png`; F3 shows the performance overlay.
 
 ## Team (Claude Duet), set by the player on 2026-12-17

@@ -452,7 +452,7 @@ func _on_state_changed(d: Dictionary) -> void:
 
 ## the mouse is captured in play, hidden in menus while a controller is in use, shown otherwise
 func _apply_mouse_mode(to: int = Game.state) -> void:
-	if to == Game.State.PLAYING:
+	if to == Game.State.PLAYING and not TestRun.on:
 		mouse_mode_wanted = Input.MOUSE_MODE_CAPTURED
 	elif Pad.active:
 		mouse_mode_wanted = Input.MOUSE_MODE_HIDDEN
@@ -715,7 +715,7 @@ func handle_escape() -> bool:
 
 func _notification(what: int) -> void:
 	# alt-tab while playing opens the pause menu instead of leaving the game running uncaptured
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.state == Game.State.PLAYING:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.state == Game.State.PLAYING and not TestRun.on:
 		Game.set_state(Game.State.PAUSED)
 
 # ── title ──
@@ -1377,7 +1377,7 @@ func close_container() -> void:
 	if Game.state == Game.State.INVENTORY:
 		Game.set_state(Game.State.PLAYING)
 	if Game.state == Game.State.PLAYING:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_apply_mouse_mode()
 
 func _finish_close() -> void:
 	var kind := container.close()
