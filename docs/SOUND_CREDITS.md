@@ -9,6 +9,7 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | Used for | Pack | Author | Licence | Source |
 |---|---|---|---|---|
 | pop | 3 Pop Sounds | wubitog | CC0 | https://opengameart.org/content/3-pop-sounds |
+| cow, cow_hurt | 48400 Les Bondons, France - Hungry cows | Vincent Duseigne | CC-BY 3.0 | https://archive.org/details/aporee_32209_37006 |
 | death | 5 Hit Sounds + Dying | TinyWorlds | CC0 | https://opengameart.org/content/5-hit-sounds-dying |
 | eat | 7 Eating Crunches | StarNinjas | CC0 | https://opengameart.org/content/7-eating-crunches |
 | void_bolt | 80 CC0 creture SFX #2 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
@@ -39,7 +40,6 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | rain_roof_stone, rain_roof_wood | Rain at night inside a van at White Horse Hill Campsite | Jimmy Solórzano | CC-BY 3.0 | https://archive.org/details/aporee_56335_64422 |
 | rain_water | Rain on Window Loop | alxl | CC0 | https://opengameart.org/content/rain-on-window-loop |
 | rain_roof_stone, rain_roof_wood | Rain under the roof (a house in the woods) | collettivocromocinque | Public domain | https://archive.org/details/aporee_68550_79418 |
-| cow | Sci-Fi Aliens and Cows Pack | qubodup | CC0 | https://opengameart.org/content/sci-fi-aliens-and-cows-pack |
 | sheep | Sheep Baa | AntumDeluge | CC0 | https://opengameart.org/content/sheep-baa |
 | sheep, sheep_hurt | Sheep Sound Bleats (Yo Frankie!) | Lamoot | CC-BY 3.0 | https://opengameart.org/content/sheep-sound-bleats-yo-frankie |
 | spider | Spider Chattering | spookymodem | CC-BY 3.0 | https://opengameart.org/content/spider-chattering |
@@ -50,7 +50,6 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | thunder, thunder_far | Thunder & lightning ambience (field recording) | Gregor Quendel | CC-BY 4.0 | https://opengameart.org/content/thunder-lightning-ambience-field-recording |
 | imp | Tiny vicious creature | Darsycho | CC0 | https://opengameart.org/content/tiny-vicious-creature |
 | wind | wind1 | Luke.RUSTLTD | CC0 | https://opengameart.org/content/wind1 |
-| cow | Yak Imitation | AntumDeluge | CC0 | https://opengameart.org/content/yak-imitation |
 | death, zombie_death, zombie_hurt | Zombie / Skeleton / Monster Voice Effects | ArcadeParty | CC0 | https://opengameart.org/content/zombie-skeleton-monster-voice-effects |
 
 Cut by `tools/build_recorded_steps.py`:
