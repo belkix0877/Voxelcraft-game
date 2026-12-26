@@ -169,3 +169,24 @@ func test_snow_edges() -> String:
 			if not seen.has(k): return "no side like \"%s\": %s" % [k, seen]
 			if seen[k] != (want[k] if on else 0.0): return "%s is marked %.1f (rims %s)" % [k, seen[k], on]
 	return ""
+
+## a path, a field and a chest are nearly whole blocks: with something on top, no snow hangs from under it
+func test_snow_not_under_a_block_on_a_path() -> String:
+	for id in [Blocks.FARMLAND, Trails.PATH_BLOCK, Blocks.CHEST]:
+		for on_top in [Blocks.AIR, Blocks.COBBLE]:
+			var nine := _flat()
+			var mid: Chunk = nine[4]
+			mid.set_block(5, 45, 5, id)
+			mid.set_block(5, 46, 5, on_top)
+			var arr: Array = ChunkMesher.new(nine, {"rims": true}).build()[0]
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var sides := 0
+			for q in range(0, verts.size(), 4):
+				var at := (verts[q] + verts[q + 1] + verts[q + 2] + verts[q + 3]) * 0.25
+				if norms[q].y != 0.0 or at.y < 45.0 or at.y > 46.0: continue
+				sides += 1
+				if (cols[q].a > 0.5) != (on_top == Blocks.AIR): return "%s with %s on it: its side is marked %.2f" % [Blocks.names[id], Blocks.names[on_top], cols[q].a]
+			if sides != 4: return "%s: %d sides found" % [Blocks.names[id], sides]
+	return ""
