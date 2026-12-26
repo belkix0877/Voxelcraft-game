@@ -5,7 +5,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 
 - **1.3.0** (in progress; not in 1.2.0):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
-    birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs, and lakes
+    birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
     freeze from the shore inward until you can walk across. Then it all thaws. (Water stays open by a light, under a roof,
     where it runs, and where somebody swims.)
   - **A climate that depends on where you are.** In new worlds it gets colder toward the poles, with ice and snow, and hotter

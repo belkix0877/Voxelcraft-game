@@ -27,9 +27,10 @@ func _init(w: VoxelWorld, s: Seasons) -> void:
 func line() -> float:
 	return Seasons.FREEZES - 0.06 - seasons.felt(maxf(seasons.today - 1.5, 0.0)) * Seasons.swing(seasons.lat) * Seasons.SWING
 
-func update(dt: float, who: Player = null) -> void:
+## opening: the world is still being opened, and main.gd has said who swims where (nobody has moved yet to find out)
+func update(dt: float, who: Player = null, opening := false) -> void:
 	if world == null or not seasons.over: return
-	world.swimmer = swims(world, who) if who != null else Vector3i(0, -99, 0)
+	if not opening: world.swimmer = swims(world, who) if who != null else Vector3i(0, -99, 0)
 	world.frost_line = line()
 	_t -= dt
 	if _t > 0.0: return

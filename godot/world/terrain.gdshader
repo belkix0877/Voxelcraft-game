@@ -17,7 +17,7 @@ void fragment() {
 		if (look.x > 0.5 && n.y > 0.5 && (is_cell(UV, LAWN_CELL) || is_cell(UV, MOSS_CELL))) {
 			tint *= lawn(world_pos, n, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		}
-		vec4 year = solid_year(t.rgb, tint, n, UV);
+		vec4 year = solid_year(t.rgb, tint, n, UV, COLOR.a);
 		ALBEDO = surface(year.rgb, tint);
 		EMISSION = block_glow(ALBEDO, n);
 	}

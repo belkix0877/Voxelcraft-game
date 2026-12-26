@@ -749,7 +749,7 @@ func _process(dt: float) -> void:
 	if seasons != null and player != null:
 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
 		seasons.tell(player.eye_position())
-		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player)
+		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
 		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
