@@ -24,7 +24,7 @@ const WANDER := 8.0              # as far as it strolls from the lair
 const HEAL := 0.1                # of its health a second, once it's home and you've let it be
 const LET_BE := 5.0
 const TAG_FAR := 32.0
-const KB_KEEP := 4.0
+const KB_KEEP: Array[float] = [4.0, 3.2, 2.4]      # how hard a blow can shove it, by rank (7 for anything else)
 const VENOM_BITES := 4
 const TWICE := 0.35              # how often a sharpshooter looses a second arrow
 const SCAR_ON := {"zombie": "head", "skeleton": "head", "spider": "head", "slime": "crown"}
@@ -51,6 +51,8 @@ var seen_now := false            # you can see it (within TAG_FAR)
 
 var move := ""                   # "" | "tell" | "volley" | "charge" | "winded" | "leap"
 var _move_t := 0.0
+const SPRING := 15.0             # a spider's jump backwards (about four blocks)
+var _spring := 0.0
 var _move_cd := 4.0              # until it may try its move again
 var _shots := 0
 var _way := 0.0                  # which way it charges
@@ -69,6 +71,7 @@ func configure(r: Dictionary) -> void:
 	rival_id = int(r.get("id", 0))
 	traits = r.get("traits", [])
 	rank = int(r.get("rank", 1))
+	_move_cd = 1.0 if rank >= 3 else 2.0
 	if type == "slime": set_size(2)
 	small = BIGGER
 	_fit()
@@ -106,11 +109,14 @@ func has(t: String) -> bool:
 	return t in traits
 
 func base_hp() -> float:
-	return 8.0 if type == "slime" else float(def.get("hp", 20))
+	return 14.0 if type == "slime" else float(def.get("hp", 20))
 
-## 1.5 times its kind's health, half as much again for each rank; a tough one starts at 2.5
+## how many times its kind's health it has. A sword is through a common zombie in two seconds, so the higher ranks need
+## a good deal more for there to be a fight in which you see its move at all
+const HP_TIMES: Array[float] = [1.75, 3.0, 4.5]
+const HITS: Array[float] = [1.25, 1.5, 1.75]       # and how much harder it hits
 static func hp_times(of_rank: int, tough: bool) -> float:
-	return 1.5 + 0.5 * (of_rank - 1) + (1.0 if tough else 0.0)
+	return HP_TIMES[clampi(of_rank, 1, 3) - 1] * (1.43 if tough else 1.0)          # (tough: 2.5 at rank 1)
 
 func _tall() -> float:
 	return (0.9 if type == "slime" else float(def.get("h", 1.8))) * small
@@ -134,7 +140,7 @@ func save() -> Dictionary:
 	return {} if rival_id > 0 else super.save()
 
 func damage_amount() -> float:
-	return 2.0 if rival_id == 0 else super.damage_amount() * _hard
+	return 2.0 if rival_id == 0 else super.damage_amount() * _hard * float(HITS[clampi(rank, 1, 3) - 1])
 
 func death_cause() -> String:
 	return super.death_cause() if rival_id == 0 else "%s got you." % rec.get("name", "")
@@ -225,7 +231,9 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if rival_id == 0:
 		super.think(dt, c, to, dist)
 		return
-	if kb.length_squared() > KB_KEEP * KB_KEEP: kb = kb.normalized() * KB_KEEP
+	# the higher it stands the less a blow moves it, and once its move is under way it isn't shoved out of it
+	if _spring > 0.0: _spring -= dt
+	else: kb = kb.limit_length(1.0 if move != "" and move != "winded" else float(KB_KEEP[clampi(rank, 1, 3) - 1]))
 	_since_hit = 0.0 if hurt > 0.3 else _since_hit + dt
 	if leaving or (hides_by_day() and c.daylight > 0.75 and _since_hit > LET_BE):
 		_dig_in(dt)
@@ -261,6 +269,11 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if rank >= 2 and chasing and sees and on_ground and _move_cd <= 0.0 and draw_t < 0.0 and _in_reach(dist, to):
 		_begin("tell")
 		_call_out()
+		if type == "spider" and dist < 5.0:          # back out of your reach first, so there's a gap to see the web coming across
+			var away := Vector2(-to.x, -to.z).normalized()
+			kb = away * SPRING
+			body.vel.y = 5.5
+			_spring = 0.5
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 
 func _off(p: Vector3) -> float:
@@ -307,8 +320,8 @@ func _dig_in(dt: float) -> void:
 func _in_reach(dist: float, to: Vector3) -> bool:
 	match type:
 		"skeleton": return dist > 4.0 and dist < 16.0
-		"slime": return dist > 2.0 and dist < 8.0 and absf(to.y) < 2.0
-	return dist > 3.5 and dist < 11.0 and absf(to.y) < 2.0
+		"slime": return dist < 8.0 and absf(to.y) < 2.0
+	return dist < 11.0 and absf(to.y) < 2.0          # (from close by too: that's where you fight it)
 
 func _begin(what: String) -> void:
 	move = what

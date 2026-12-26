@@ -123,14 +123,14 @@ func test_leash_and_healing() -> String:
 func test_numbers() -> String:
 	var plain: Dictionary = MobManager.defs()["zombie"]
 	var m := _out("zombie", ["quick"])
-	if m.max_hp != plain.hp * 1.5 or not is_equal_approx(m.speed, plain.speed * 1.3) or m.sight != Mob.SENSE_RANGE: return "quick"
+	if m.max_hp != plain.hp * 1.75 or not is_equal_approx(m.speed, plain.speed * 1.3) or m.sight != Mob.SENSE_RANGE: return "quick"
 	m = _out("zombie", ["tough"])
-	if m.max_hp != plain.hp * 2.5 or m.speed != plain.speed: return "tough: %s" % m.max_hp
+	if m.max_hp != roundf(plain.hp * 2.5) or m.speed != plain.speed: return "tough: %s" % m.max_hp
 	m = _out("zombie", ["tough", "sunproof"], 3)
-	if m.max_hp != plain.hp * 3.5: return "rank 3: %s" % m.max_hp
+	if m.max_hp != roundf(Rival.hp_times(3, true) * plain.hp): return "rank 3: %s" % m.max_hp
 	if m.body.height > 1.96 or m.hit_boxes()[0].size.y < 2.2: return "%s tall, a target of %s" % [m.body.height, m.hit_boxes()[0].size.y]
 	m = _out("slime")
-	if m.max_hp != 12.0 or m.size != 2 or m.body.half_w < 0.5: return "slime: %s hp, size %s" % [m.max_hp, m.size]
+	if m.max_hp != roundf(14.0 * 1.75) or m.size != 2 or m.body.half_w < 0.5: return "slime: %s hp, size %s" % [m.max_hp, m.size]
 	return ""
 
 ## a keen one makes for you from 13 blocks and more past what the others can see
@@ -268,9 +268,9 @@ func test_moves_by_rank() -> String:
 func test_web_and_charge() -> String:
 	var m := _out("zombie", [], 2)
 	m._let_go(mm.ctx, Vector3(0, 0, 5), 5.0)
-	if m.damage_amount() != 3.0 * Rival.CHARGE_HARD: return "a charge hits for %s" % m.damage_amount()
+	if not is_equal_approx(m.damage_amount(), 3.0 * Rival.HITS[1] * Rival.CHARGE_HARD): return "a charge hits for %s" % m.damage_amount()
 	m._end()
-	if m.damage_amount() != 3.0 or m._speed() > m.speed: return "it stays that strong"
+	if m.damage_amount() != 3.0 * Rival.HITS[1] or m._speed() > m.speed: return "it stays that strong"
 	player.snared = 1.0
 	sv.dead = true
 	rm._on_got_up({})
@@ -331,12 +331,33 @@ func test_journal_page() -> String:
 	j.free()
 	return bad
 
+## from close by it springs back first: a web from arm's length couldn't be dodged
+func test_spider_springs_back() -> String:
+	var m := _out("spider", [], 2, 0.0, -2.0)
+	m.home = m.body.pos
+	player.position = _at(0, 0.0)
+	m.yaw = 0.0
+	m.sees = true
+	m.on_ground = true
+	m.angry = 5.0
+	m._move_cd = 0.0
+	mm._fill_ctx()
+	m.chasing = true
+	var told := false
+	for i in 200:
+		mm.tick(1.0 / 60.0)
+		told = told or m.move == "tell"
+		if told and m.move == "":
+			var far := Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).length()
+			return "" if far > 4.5 else "it spits from %.1f blocks" % far
+	return "it never spat"
+
 func test_told() -> String:
 	_reset()
 	var r := _rec("skeleton", ["sharpshooter"], 2)
 	r.kills = 3
 	var says := " ".join(RivalManager.told(r, Vector2(c.x, c.z + 140)))
-	for part in ["a bolder one", "It got you on day 1, and 2 times more since.", "to the north, some 140 blocks", "only comes out after dark", "two arrows", "blue light"]:
+	for part in ["a bolder one", "It got you on day 1, and twice more since.", "to the north, some 140 blocks", "only comes out after dark", "two arrows", "blue light"]:
 		if not says.contains(part): return "no \"%s\": %s" % [part, says]
 	r.traits = ["sunproof"]
 	r.rank = 1

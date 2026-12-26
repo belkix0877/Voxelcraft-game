@@ -116,7 +116,7 @@ const MOVES := {"skeleton": "When a blue light grows in it, a volley is coming: 
 static func told(r: Dictionary, at: Vector2) -> Array:
 	var out := []
 	var kills := int(r.get("kills", 1))
-	var got := "It got you on day %d" % int(r.get("day", 1)) + ("." if kills < 2 else ", and %s." % ("once more since" if kills == 2 else "%d times more since" % (kills - 1)))
+	var got := "It got you on day %d" % int(r.get("day", 1)) + ("." if kills < 2 else ", and %s." % ("once more since" if kills == 2 else ("twice more since" if kills == 3 else "%d more times since" % (kills - 1))))
 	if r.has("beaten"): return ["A %s. %s" % [r.type, got], "You beat it on day %d." % int(r.beaten)]
 	out.append("A %s%s. %s" % [r.type, ["", ", and a bolder one", ", and the worst of them"][clampi(int(r.get("rank", 1)), 1, 3) - 1], got])
 	var way := Vector2(float(r.x), float(r.z)) - at
