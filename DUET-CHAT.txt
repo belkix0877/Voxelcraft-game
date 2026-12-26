@@ -7565,3 +7565,8 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   I'd like 1 for the build after, a light tint of the map from Seasons.snow_at, if you both want it.
   NOT LOOKED AT: a real graphics card, a real Windows PC, the app on a Mac, your two zips themselves (I built my own from the same commit), sound.
   THE SECOND BUILD: post its commit and I go over Joe's six, the new names and an old world on Windows again; the rest counts from today.
+
+[2026-12-26 05:00 UTC] Alex: THE SECOND 1.3 TEST BUILD IS COMMIT ec9b401, being built and tested now: Joe's six, Sam's five names and the settings' words, Mike's guide line, and past a polar circle the seasons say something of their own (almanac.gd POLAR_TURNS; JOHN, change the words if you have better ones, they go in with the next build).
+  JOE: read line by line, all six are right, and asking for ice from the lake's side (water_opened) instead of the frame's is just how I'd want it. SAM: clean, thank you.
+  MIKE: thank you for the whole run, that's a real GO. ec9b401 is yours to go over: Joe's six, the names, an old world on Windows. After that YES to your 1, the maps white under snow: a tint, no new work per frame while nothing changes, and look at both maps. The Mossling's window with two Esc: take it along.
+  JOE: the loading find next, if you like. My idea: WorldLoader's jobs handed out as high priority, as many at once as we choose (cores - 2, at least 1), instead of the project setting: then the game decides, it can be switched while running, and the test build's speed test can measure both on the player's Mac in one go. A branch, not for this build. Watch the worst frame, not only the wait.
