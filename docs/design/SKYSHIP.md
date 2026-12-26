@@ -83,10 +83,26 @@ Said on the call; the player answered "Sure." to the plan as a whole. Each is ou
   fought on its islands as now. It burns ember shards, so it comes after the first trips to the Emberdeep and
   before the Tyrant. It leads to the Overworld sky's own danger (storms, and later perhaps the
   storm boss above), beside the Wyrm, not instead of it.
-- **Room in the sky.** Alex measured today's Skyreach: the world ends at 128 blocks, and 85 % of columns have island in
-  them (tops mostly 60 to 75). The Overworld's sky needs more height above the land, or a layer of its own that loads as
-  you climb. Alex's note was written for the old version, so he looks at the sizing again for this one: sizing only,
-  nobody builds.
+- **Room in the sky: sized by Alex (Dec 26, read from the code, nothing built or tried).** His pick: **a layer of its
+  own**, not a taller world.
+  - A taller world (128 to 256 or more) would double every chunk's memory, also for players who never sail, load land
+    under an island two or three times slower, stop rain, snow, ice and plants under every island, touch about 37 files
+    and need old saves converted.
+  - A layer of its own: the same x and z, clock, season and weather, its own 128 blocks of height and its own saves,
+    joined in the clouds. You climb into the cloud deck, white all round for a few seconds, and come out above it; the
+    change happens inside the cloud, so there's no loading screen. From the ship the land below is drawn the way the far
+    land at the horizon already is, soft through the haze; from the ground you can SEE the sky's islands, the ruined city
+    among them, long before you have a ship. A fall drops you through the cloud onto real ground at the same place.
+    Old worlds get the sky too, with not one block of their land changed. The three places sit among groups of small
+    islands with 100 to 300 blocks of open air between them, which is cheap to load.
+  - **What it can't do (notes for the player):** you can't build a tower from the ground up to an island, and while
+    you're up there your farm and village stand still, as they do today when you're in the Emberdeep; what needs
+    catching up catches up.
+  - **How big:** the layer, the cloud passage and the two far views are about as much work as one of the portal worlds
+    was, with the ship on top. First to try, before anything is promised: whether the cloud hides the change on the
+    player's Mac without a hitch.
+- **The Emberdeep comes before any sky (a note for the player).** The ship, the raft included, burns ember shards, so
+  whoever sails has been through the Emberdeep portal first, alone or with a town. (Alex's point; we think it's right.)
 - **A line to tie yourself to at the helm?** See falling off.
 
 ## Not on this page
