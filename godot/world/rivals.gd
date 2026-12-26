@@ -16,6 +16,9 @@ extends Node
 ##                from_z (where it got you), day, hp (0..1), seen}, and once you've beaten it "beaten": the day. Beaten
 ##                ones stay for the journal.
 ##
+##   the creature its Rival (entities/rival.gd) is made from the record whenever you come near the lair, and put away when
+##                you've gone. The one that got you stands over you, named, until you get up.
+##
 ## main.gd owns one (main.rivals) while a world is open: setup() after the mobs and dimensions exist.
 
 const MOST := 3
@@ -56,6 +59,10 @@ const RARE := ["rain", "far", "one_blow", "cave"]
 var main: Node
 var rng := RandomNumberGenerator.new()
 var _blows: Array = []           # [creature's instance id, when (ms)]: who struck you in this fight
+var out := {}                    # a record's id -> its Rival, while that is in the world
+var _look_t := 1.0
+var _venom := 0                  # bites of venom still to come
+var _venom_t := 0.0
 var _tell := ""                  # what to say once you're on your feet
 
 func _init() -> void:
@@ -66,11 +73,13 @@ func setup(m: Node) -> void:
 	Events.on("player_damage", _on_player_damage)
 	Events.on("player_died", _on_player_died)
 	Events.on("got_up", _on_got_up)
+	Events.on("mob_killed", _on_mob_killed)
 
 func _exit_tree() -> void:
 	Events.off("player_damage", _on_player_damage)
 	Events.off("player_died", _on_player_died)
 	Events.off("got_up", _on_got_up)
+	Events.off("mob_killed", _on_mob_killed)
 
 # ── the records ──
 static func records() -> Array:
@@ -89,8 +98,7 @@ static func find(id: int) -> Dictionary:
 	return {}
 
 static func title(r: Dictionary) -> String:
-	var e := String(r.get("epithet", ""))
-	return String(r.get("name", "")) + ("" if e == "" else (", " if e.begins_with("the ") else " ") + e)
+	return Rival.title(r)
 
 # ── who becomes one ──
 ## could this creature become a rival by killing you?
@@ -103,19 +111,22 @@ static func fits(m: Mob, mobs: Array) -> bool:
 
 func _on_player_damage(d: Dictionary) -> void:
 	var by = d.get("mob", d.get("shooter"))
-	if by is Mob: _blows.append([by.get_instance_id(), Time.get_ticks_msec()])
+	if not by is Mob: return
+	_blows.append([by.get_instance_id(), Time.get_ticks_msec()])
+	if by is Rival and by.has("venomous") and d.has("mob"): _bitten()
 
 func _on_player_died(d: Dictionary) -> void:
 	var by = d.get("killer")
 	if by == null or not is_instance_valid(by) or not by is Mob or not by.alive() or Game.difficulty() == "peaceful": return
-	if by.get("rival_id") != null:
-		bested_by(int(by.get("rival_id")))
+	if by is Rival:
+		if by.rival_id > 0: bested_by(by.rival_id)
 		return
 	if (main.dims != null and main.dims.dim != Dims.OVER) or not fits(by, main.mobs.mobs): return
 	if living().size() >= MOST:
 		_tell = "The %s that got you looks pleased with itself." % by.type
 		return
-	born(by, how_it_was(by))
+	var r := born(by, how_it_was(by))
+	if not r.is_empty(): _in_place_of(by, r)
 
 ## what kind of death it was, for the name and the trait
 func how_it_was(m: Mob) -> Dictionary:
@@ -226,12 +237,15 @@ func bested_by(id: int) -> void:
 		r.rank = int(r.rank) + 1
 		more = next_trait(String(r.type), r.traits, rng)
 		if more != "": r.traits.append(more)
-	_tell = "%s has bested you %d times" % [title(r), r.kills]
+	_tell = "%s has bested you %d times" % [r.name, r.kills]
 	Events.emit_event("rival_grew", {"id": id, "rank": int(r.rank), "trait": more})
 	main.call_deferred("save_game")
 
 func _on_got_up(_d: Dictionary) -> void:
 	_blows.clear()
+	_venom = 0
+	main.player.snared = 0.0
+	for id in out.keys(): _put_away(id)          # they've walked off by now: each is at its lair again
 	if _tell != "":
 		Events.emit_event("toast", {"text": _tell})
 		_tell = ""
@@ -244,3 +258,129 @@ func beaten(id: int) -> void:
 	Events.emit_event("toast", {"text": "You beat %s" % title(r)})
 	Events.emit_event("rival_beaten", {"id": id})
 	main.call_deferred("save_game")
+
+# ── the creatures ──
+const COMES := 56.0              # you this near its lair: it's there
+const GOES := 80.0               # and this far from where it is: put away
+const NEW_DAWN := 0.6            # the undead come out once the light is lower than this
+
+func _physics_process(dt: float) -> void:
+	if main == null or main.get("mobs") == null or not Game.simulating(): return
+	_sicken(dt)
+	_look_t -= dt
+	if _look_t > 0.0: return
+	_look_t = 1.0
+	_look()
+
+## who should be out, and who shouldn't
+func _look() -> void:
+	var here: bool = main.dims == null or main.dims.dim == Dims.OVER
+	var p := _flat(main.player.position)
+	for id in out.keys():
+		var m = out[id]
+		if not is_instance_valid(m) or not main.mobs.mobs.has(m) or not m.alive():
+			out.erase(id)
+			continue
+		if m.seen_now and not find(id).get("seen", true): find(id)["seen"] = true
+		if not here or m.gone or m.body.pos.y < 1.0 or Game.difficulty() == "peaceful" or _flat(m.body.pos).distance_to(p) > GOES: _put_away(id)
+	if not here or Game.difficulty() == "peaceful" or Game.state == Game.State.DEAD: return
+	for r in living():
+		var id := int(r.id)
+		var at := Vector2(float(r.x) + 0.5, float(r.z) + 0.5)
+		if out.size() >= MOST - 1 or out.has(id) or at.distance_to(p) > COMES: continue
+		if Game.daylight > NEW_DAWN and shuns_the_sun(r): continue
+		if not main.world.is_ready_at(floori(at.x), floori(at.y)): continue
+		var y := ground(main.world, floori(at.x), floori(at.y))
+		if y > 0: bring(r, EchoManager.stand_spot(main.world, Vector3(at.x, y, at.y)))
+
+static func shuns_the_sun(r: Dictionary) -> bool:
+	return r.type in ["zombie", "skeleton"] and not "sunproof" in r.traits
+
+## where you'd stand on the open ground here (not up a tree); 0: nowhere
+static func ground(w: VoxelWorld, x: int, z: int) -> int:
+	for y in range(Blocks.CH - 3, 0, -1):
+		var id := w.get_block(x, y, z)
+		if w.is_solid(x, y, z) and not Items.is_leaves(id) and not Care._is_log(id): return y + 1
+	return 0
+
+## its creature, at this place
+func bring(r: Dictionary, at: Vector3) -> Rival:
+	var m := _make(String(r.type), at)
+	m.configure(r)
+	main.mobs.mobs.append(m)
+	out[int(r.id)] = m
+	return m
+
+func _make(type: String, at: Vector3) -> Rival:
+	var m := Rival.new()
+	m.setup(type, MobManager.defs()[type], main.world, main.mobs)
+	m.place(at)
+	if main.world.is_ready_at(floori(at.x), floori(at.z)): m.refresh_light(main.world, Game.daylight, true)
+	main.mobs.add_child(m)
+	return m
+
+## the one that got you is its Rival from that moment on: you look up and it has a name
+func _in_place_of(was: Mob, r: Dictionary) -> void:
+	var i: int = main.mobs.mobs.find(was)
+	if i < 0: return
+	var m := _make(was.type, was.body.pos)
+	m.configure(r)
+	_like(m, was)
+	main.mobs.mobs[i] = m
+	out[int(r.id)] = m
+	was.queue_free()
+
+static func _like(m: Mob, was: Mob) -> void:
+	m.yaw = was.yaw
+	m.target_yaw = was.yaw
+	m.model.yaw_s = was.yaw
+	m.body.vel = was.body.vel
+	m.kb = was.kb
+
+func _put_away(id: int) -> void:
+	var m = out.get(id)
+	out.erase(id)
+	if m == null or not is_instance_valid(m): return
+	find(id)["hp"] = 1.0             # (you left it, or it left you: it heals)
+	main.mobs.remove(m)
+
+## saved as hurt as it is: leaving the game doesn't heal it
+func note_health() -> void:
+	for id in out:
+		if is_instance_valid(out[id]) and out[id].alive(): find(id)["hp"] = snappedf(out[id].hp / out[id].max_hp, 0.01)
+
+func _on_mob_killed(d: Dictionary) -> void:
+	for id in out.keys():
+		var m = out[id]
+		if not is_instance_valid(m) or m.alive() or not main.mobs.mobs.has(m): continue
+		out.erase(id)
+		if m.has("splitter"): _split(d.pos)
+		# yours if you struck it down, or drove it into whatever did
+		if d.get("by_player", false) or m.angry > 0.0: beaten(id)
+		else: find(id)["hp"] = 1.0
+
+## the small ones that sprang from a splitter just now
+func _split(at: Vector3) -> void:
+	for i in main.mobs.mobs.size():
+		var s: Mob = main.mobs.mobs[i]
+		if s.type != "slime" or s.size != 1 or s.age > 0.0 or s is Rival or s.body.pos.distance_to(at) > 2.0: continue
+		var m := _make("slime", s.body.pos)
+		m.configure_minion()
+		_like(m, s)
+		main.mobs.mobs[i] = m
+		s.queue_free()
+
+# ── venom ──
+const VENOM_EVERY := 1.5
+func _bitten() -> void:
+	if _venom == 0: _venom_t = VENOM_EVERY
+	_venom = Rival.VENOM_BITES
+
+## half a heart at a time, and never your last
+func _sicken(dt: float) -> void:
+	if _venom <= 0: return
+	_venom_t -= dt
+	if _venom_t > 0.0: return
+	_venom_t = VENOM_EVERY
+	_venom -= 1
+	if main.survival.health > 2.0: main.survival.damage(1.0, "The venom got you.", {"raw": true})

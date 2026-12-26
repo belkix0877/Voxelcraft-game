@@ -86,6 +86,7 @@ var draw_t := -1.0              # skeletons: drawing the bow (seconds left, <0 n
 
 # senses
 var sees := false
+var sight := SENSE_RANGE         # how far off it notices you (a keen rival: further)
 var memory := 0.0
 var see_t := 0.0
 var light_t := 0.0
@@ -278,7 +279,7 @@ func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		refresh_light(c.world, c.daylight)
 		if Seasons.current != null: _out_of_ice(c.world)
 		if type == "sheep": fleece = YearLife.fleece(body.pos)
-	if not hostile or not c.can_target or dist > CHASE_RANGE + 2.0 or absf(to.y) > 10.0:
+	if not hostile or not c.can_target or dist > maxf(CHASE_RANGE, sight) + 2.0 or absf(to.y) > 10.0:
 		sees = false
 		return
 	see_t -= dt
@@ -365,9 +366,9 @@ static func _line_of_sight(world: VoxelWorld, a: Vector3, b: Vector3) -> bool:
 func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	var hostile_now := hostile and (type != "spider" or dark or angry > 0.0)
 	var in_range := c.can_target and hostile_now and absf(to.y) < 8.0
-	if in_range and ((sees and dist < SENSE_RANGE) or (angry > 0.0 and dist < CHASE_RANGE)):
+	if in_range and ((sees and dist < sight) or (angry > 0.0 and dist < CHASE_RANGE)):
 		memory = MEMORY
-	var sensed := in_range and memory > 0.0 and dist < CHASE_RANGE
+	var sensed := in_range and memory > 0.0 and dist < maxf(CHASE_RANGE, sight)
 	if sensed:
 		set_state(State.KITE if bool(def.get("ranged", false)) else State.CHASE)
 	elif panic > 0.0:

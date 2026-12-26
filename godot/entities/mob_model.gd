@@ -592,7 +592,7 @@ func animate(m, dt: float) -> void:
 	var dead: float = m.dead
 	yaw_s += _wrap(float(m.yaw) - yaw_s) * minf(1.0, dt * 14.0)
 	var moving: float = clampf(float(m.hspeed) / maxf(float(m.speed) * 0.6, 0.3), 0.0, 1.0) if dead <= 0.0 else 0.0
-	var small: float = m.small if m.get("small") != null else 1.0      # a young one
+	var small: float = m.small if m.get("small") != null else 1.0      # a young one (over 1: a rival)
 	walk += (moving - walk) * minf(1.0, dt * 8.0)
 	# legs cycle faster the faster it goes
 	var rate := 8.0 + 2.0 * float(m.hspeed) if kind == "spider" else 5.0 + 2.6 * float(m.hspeed)
@@ -762,7 +762,7 @@ func animate(m, dt: float) -> void:
 		tip = tip * tip * (3.0 - 2.0 * tip)
 		basis = basis * Basis(Vector3.BACK, tip * PI * 0.5)
 		lift += half_w * sin(tip * PI * 0.5)
-	if small < 1.0:
+	if small != 1.0:
 		basis = basis * Basis.from_scale(Vector3.ONE * small)
 		lift *= small
 	transform = Transform3D(basis, Vector3(0, lift, 0) + shift)

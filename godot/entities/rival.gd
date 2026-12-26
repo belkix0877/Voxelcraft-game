@@ -1,0 +1,437 @@
+class_name Rival
+extends Mob
+## A named rival in the flesh (docs/design/NAMED-RIVALS.md; its record and its lair: world/rivals.gd). A zombie, skeleton,
+## spider or big slime that killed you once: a good deal bigger and harder to put down than its kind, with a scar across its
+## face, a name over its head while you can see it, and a trait or more.
+##
+##   at home    it wanders within a few blocks of its lair, and fights you when you come near it there
+##   leash      it won't be led off: once you're too far from the lair it turns back and heals
+##   by day     a zombie or a skeleton without a helmet isn't out at all: at first light it digs itself in
+##   its move   from rank 2 on it has one thing its kind hasn't, and always shows it first (a light grows in it, for TELL
+##              seconds, and it stands still): then you have time to get out of the way
+##                skeleton  plants its feet, then a volley, one arrow after another: keep running or get behind something
+##                zombie    roars, then charges straight on: step aside, and it's winded a while
+##                spider    rears up, then spits a web: it holds you by the feet for a moment
+##                slime     flattens itself, then leaps and lands hard: be somewhere else
+##   for good   it never despawns and is never saved with the others (save() is empty): RivalManager makes it from its record
+##
+## A splitter's little ones are Rivals too, with no record (rival_id 0): they only hit harder.
+
+const BIGGER := 1.15
+const LEASH := 24.0              # you this far from its lair: it gives you up (a keen one: further)
+const KEEN_LEASH := 34.0
+const WANDER := 8.0              # as far as it strolls from the lair
+const HEAL := 0.1                # of its health a second, once it's home and you've let it be
+const LET_BE := 5.0
+const TAG_FAR := 32.0
+const KB_KEEP := 4.0
+const VENOM_BITES := 4
+const TWICE := 0.35              # how often a sharpshooter looses a second arrow
+const SCAR_ON := {"zombie": "head", "skeleton": "head", "spider": "head", "slime": "crown"}
+const TELL := {"skeleton": 1.1, "zombie": 0.9, "spider": 0.9, "slime": 0.8}
+const TELL_LIGHT := {"skeleton": Color(0.55, 0.85, 1.0), "zombie": Color(1.0, 0.55, 0.14), "spider": Color(1.0, 0.95, 0.85), "slime": Color(0.6, 1.0, 0.45)}
+const VOLLEY_GAP := 0.22
+const CHARGE_TIME := 1.1
+const CHARGE_SPEED := 3.4        # times its own
+const CHARGE_HARD := 1.6         # and it hits this much harder
+const WINDED := 1.4
+const SLAM_REACH := 2.6
+const SLAM_HARD := 1.5
+const TAG_COLORS := [Color(0.96, 0.92, 0.84), Color(1.0, 0.78, 0.42), Color(1.0, 0.48, 0.36)]
+
+var rival_id := 0
+var rec := {}
+var traits: Array = []
+var rank := 1
+var home := Vector3.ZERO
+var going_home := false
+var leaving := false             # digging itself in: the manager takes it away when it's done
+var gone := false
+var seen_now := false            # you can see it (within TAG_FAR)
+
+var move := ""                   # "" | "tell" | "volley" | "charge" | "winded" | "leap"
+var _move_t := 0.0
+var _move_cd := 4.0              # until it may try its move again
+var _shots := 0
+var _way := 0.0                  # which way it charges
+var _pace := 0.0                 # and how fast it goes just now, if not at its own speed
+var _hard := 1.0
+var _light: OmniLight3D
+var _since_hit := 99.0
+var _leave_t := 0.0
+var _again := -1.0
+var _tag: Label3D
+var _tag_t := 0.0
+var _helmet: MeshInstance3D
+
+func configure(r: Dictionary) -> void:
+	rec = r
+	rival_id = int(r.get("id", 0))
+	traits = r.get("traits", [])
+	rank = int(r.get("rank", 1))
+	if type == "slime": set_size(2)
+	small = BIGGER
+	_fit()
+	model.half_w = body.half_w
+	max_hp = roundf(base_hp() * hp_times(rank, has("tough")))
+	hp = maxf(1.0, max_hp * float(r.get("hp", 1.0)))
+	speed = float(def.get("speed", 2.0)) * (1.3 if has("quick") else 1.0)
+	if has("keen"): sight = SENSE_RANGE * 2.0
+	home = Vector3(float(r.get("x", 0)) + 0.5, body.pos.y, float(r.get("z", 0)) + 0.5)
+	_scar()
+	if has("sunproof"): _wear_helmet()
+	_tag = Label3D.new()
+	_tag.text = title(r)
+	_tag.modulate = TAG_COLORS[clampi(rank, 1, 3) - 1]
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.font_size = 40
+	_tag.outline_size = 10
+	_tag.position = Vector3(0, float(_tall()) + 0.35, 0)
+	_tag.visible = false
+	add_child(_tag)
+
+## one of a splitter's: small, and it means it
+func configure_minion() -> void:
+	set_size(1)
+	hp = 5.0
+	max_hp = 5.0
+	angry = 30.0
+
+## its whole name (here and not in rivals.gd: two scripts that name each other crash the engine as they are let go)
+static func title(r: Dictionary) -> String:
+	var e := String(r.get("epithet", ""))
+	return String(r.get("name", "")) + ("" if e == "" else (", " if e.begins_with("the ") else " ") + e)
+
+func has(t: String) -> bool:
+	return t in traits
+
+func base_hp() -> float:
+	return 8.0 if type == "slime" else float(def.get("hp", 20))
+
+## 1.5 times its kind's health, half as much again for each rank; a tough one starts at 2.5
+static func hp_times(of_rank: int, tough: bool) -> float:
+	return 1.5 + 0.5 * (of_rank - 1) + (1.0 if tough else 0.0)
+
+func _tall() -> float:
+	return (0.9 if type == "slime" else float(def.get("h", 1.8))) * small
+
+## as wide as it looks, but never too tall for a doorway its kind fits through
+func _fit() -> void:
+	var h := 0.9 if type == "slime" else float(def.get("h", 1.8))
+	body.half_w = (0.9 if type == "slime" else float(def.get("w", 0.6))) * 0.5 * small
+	body.height = minf(h * small, maxf(h, 1.95))
+	head_y = _tall() * (0.7 if type == "slime" else 0.82)
+
+func hit_boxes() -> Array:
+	var b := body.aabb()
+	b.size.y = maxf(b.size.y, _tall())
+	return [b]
+
+func persistent() -> bool:
+	return rival_id > 0
+
+func save() -> Dictionary:
+	return {} if rival_id > 0 else super.save()
+
+func damage_amount() -> float:
+	return 2.0 if rival_id == 0 else super.damage_amount() * _hard
+
+func death_cause() -> String:
+	return super.death_cause() if rival_id == 0 else "%s got you." % rec.get("name", "")
+
+# ── how it looks ──
+func _scar() -> void:
+	var face := face_of(type)
+	if face.size == Vector2.ZERO: return
+	model.mat.set_shader_parameter("scar_face", Vector4(face.position.x, face.position.y, face.end.x, face.end.y))
+	model.mat.set_shader_parameter("scar", float(rank))
+
+static var _faces := {}
+## where its face is in characters.png, in texels: the foremost big front side of its head
+static func face_of(kind: String) -> Rect2:
+	if _faces.has(kind): return _faces[kind]
+	var best := Rect2()
+	var fore := -INF
+	for p: Dictionary in MobModel.characters().get("geo", {}).get(MobModel.source_model(kind), MobModel.characters().geo.get(kind, [])):
+		if p.get("tag") != SCAR_ON.get(kind) and not (kind == "slime" and p.get("tag") == "body"): continue
+		var pos: Array = p.geo.pos
+		var uv: Array = p.geo.uv
+		for f in pos.size() / 12:
+			var b := AABB(Vector3(pos[f * 12], pos[f * 12 + 1], pos[f * 12 + 2]), Vector3.ZERO)
+			var u := Rect2(uv[f * 8] * 1024.0, (1.0 - uv[f * 8 + 1]) * 2048.0, 0, 0)
+			for k in range(1, 4):
+				b = b.expand(Vector3(pos[f * 12 + k * 3], pos[f * 12 + k * 3 + 1], pos[f * 12 + k * 3 + 2]))
+				u = u.expand(Vector2(uv[f * 8 + k * 2] * 1024.0, (1.0 - uv[f * 8 + k * 2 + 1]) * 2048.0))
+			if b.size.z > 0.001 or b.size.x * b.size.y < 0.12 or b.position.z <= fore or b.position.z < 0.05: continue
+			fore = b.position.z
+			best = u
+	_faces[kind] = best
+	return best
+
+func _wear_helmet() -> void:
+	_helmet = MeshInstance3D.new()
+	_helmet.material_override = model.mat
+	model.skel.add_child(_helmet)
+	_helmet.skeleton = NodePath("..")
+	_helmet.skin = model.mesh_instance.skin
+	_helmet.mesh = _fitted(MobModel.armor_mesh(model, [helmet_id()]))
+
+const ROOM := 0.05
+## a helmet is made for your head (half a block each way): this one is stretched over its own
+func _fitted(worn: ArrayMesh) -> ArrayMesh:
+	var i := model.part_index("head")
+	if worn == null or i < 0: return worn
+	var b: AABB = model.parts[i].box
+	var top := b.end.y
+	var on: Vector3 = model.parts[i].pivot
+	var arr := worn.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bone: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var kept := PackedInt32Array()             # (your pouch and boot cuffs come with it, and those are yours)
+	for k in arr[Mesh.ARRAY_INDEX]:
+		if bone[k * 4] == i: kept.append(k)
+	arr[Mesh.ARRAY_INDEX] = kept
+	for k in v.size():
+		var p := v[k] - on
+		v[k] = on + Vector3(b.get_center().x + p.x * (b.size.x + ROOM) / 0.5, (p.y + 0.02) * (top + ROOM * 0.5) / 0.5, b.get_center().z + p.z * (b.size.z + ROOM) / 0.5)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return out
+
+static func helmet_id() -> int:
+	return StructureLoot.item_ref("armor:1:0")
+
+func _name_tag(dt: float) -> void:
+	if _tag == null: return
+	_tag_t -= dt
+	if _tag_t > 0.0: return
+	_tag_t = 0.25
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var from := cam.global_position if cam != null else manager.player.eye_position()
+	var d := from.distance_to(body.pos)
+	seen_now = alive() and not leaving and d < TAG_FAR and manager.world != null \
+		and _line_of_sight(manager.world, from, body.pos + Vector3(0, head_y, 0))
+	_tag.visible = seen_now
+	_tag.pixel_size = clampf(d * 0.0007, 0.006, 0.016)
+
+func _perf__process(dt: float) -> void:
+	super._perf__process(dt)
+	if leaving: position.y -= clampf(_leave_t / DIG, 0.0, 1.0) * _tall()
+	_name_tag(dt)
+
+# ── the brain ──
+func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	if rival_id == 0:
+		super.think(dt, c, to, dist)
+		return
+	if kb.length_squared() > KB_KEEP * KB_KEEP: kb = kb.normalized() * KB_KEEP
+	_since_hit = 0.0 if hurt > 0.3 else _since_hit + dt
+	if leaving or (hides_by_day() and c.daylight > 0.75 and _since_hit > LET_BE):
+		_dig_in(dt)
+		return
+	_second_arrow(dt)
+	var from_home := _off(body.pos)
+	var far := KEEN_LEASH if has("keen") else LEASH
+	if c.can_target and _off(c.feet) < far and sees and dist < sight:
+		going_home = false
+		angry = maxf(angry, 0.5)        # (a spider too, whatever the light)
+	elif _off(c.feet) >= far or from_home > far or not c.can_target:
+		going_home = from_home > WANDER * 0.5
+		angry = 0.0
+		memory = 0.0
+	if not chasing and _since_hit > LET_BE and from_home < WANDER * 1.5 and hp < max_hp:
+		hp = minf(max_hp, hp + max_hp * HEAL * dt)
+	if move != "":
+		_go_on(dt, c, to, dist)
+		return
+	if going_home:
+		set_state(State.WANDER)
+		chasing = false
+		looking = false
+		draw_t = -1.0
+		draw = maxf(0.0, draw - dt * 3.0)
+		move_off = 0.0
+		walking = true
+		target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
+		if from_home < WANDER * 0.5: going_home = false
+		return
+	super.think(dt, c, to, dist)
+	_move_cd -= dt
+	if rank >= 2 and chasing and sees and on_ground and _move_cd <= 0.0 and draw_t < 0.0 and _in_reach(dist, to):
+		_begin("tell")
+		_call_out()
+	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
+
+func _off(p: Vector3) -> float:
+	return Vector2(p.x - home.x, p.z - home.z).length()
+
+func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	var was := draw_t
+	super._kite(dt, c, to, dist)
+	if not has("sharpshooter"): return
+	if was < 0.0 and draw_t >= 0.0: draw_t *= 0.6
+	elif was >= 0.0 and draw_t < 0.0 and attack_cd > 1.0 and randf() < TWICE: _again = 0.2
+
+func _second_arrow(dt: float) -> void:
+	if _again < 0.0: return
+	_again -= dt
+	if _again < 0.0 and sees: manager.shoot_at_player(self)
+
+# ── the sun ──
+func hides_by_day() -> bool:
+	return (type == "zombie" or bool(def.get("burns", false))) and not has("sunproof")
+
+func _hazards(dt: float, c: Ctx) -> void:
+	var was := sky_raw
+	sky_raw = 0                     # it's gone before the sun can hurt it, or it has a helmet
+	super._hazards(dt, c)
+	sky_raw = was
+
+## down into the ground it goes, and earth flies
+const DIG := 1.4
+func _dig_in(dt: float) -> void:
+	if not leaving:
+		leaving = true
+		manager.step_sound(self, 1.6)
+	set_state(State.IDLE)
+	chasing = false
+	walking = false
+	looking = false
+	draw_t = -1.0
+	_leave_t += dt
+	if randf() < dt * 14.0: manager.fx.poof(body.pos, Vector3(body.half_w, 0.1, body.half_w), Color(0.42, 0.3, 0.2), clampf(sky, 0.2, 1.0))
+	gone = gone or _leave_t >= DIG
+
+# ── its move ──
+func _in_reach(dist: float, to: Vector3) -> bool:
+	match type:
+		"skeleton": return dist > 4.0 and dist < 16.0
+		"slime": return dist > 2.0 and dist < 8.0 and absf(to.y) < 2.0
+	return dist > 3.5 and dist < 11.0 and absf(to.y) < 2.0
+
+func _begin(what: String) -> void:
+	move = what
+	_move_t = 0.0
+
+func _end() -> void:
+	move = ""
+	_pace = 0.0
+	_hard = 1.0
+	_glow(0.0)
+	_move_cd = randf_range(4.5, 6.5) if rank >= 3 else randf_range(7.0, 10.0)
+	attack_cd = maxf(attack_cd, 0.6)
+
+func _call_out() -> void:
+	var at := body.pos + Vector3(0, head_y, 0)
+	match type:
+		"skeleton": manager.tell("bow_draw", at, 1.0, {"pitch": 0.7})
+		"spider": manager.tell("spider_leap", at, 1.0, {"pitch": 0.7})
+		"slime": manager.tell("slime_attack", at, 1.0, {"pitch": 0.6})
+		_: manager.tell("zombie_attack", at, 1.0, {"pitch": 0.6})
+
+func _glow(how_much: float) -> void:
+	if _light == null:
+		if how_much <= 0.0: return
+		_light = OmniLight3D.new()
+		_light.light_color = TELL_LIGHT.get(type, Color.WHITE)
+		_light.omni_range = 5.0
+		_light.shadow_enabled = false
+		_light.position = Vector3(0, _tall() * 0.6, 0)
+		add_child(_light)
+	_light.visible = how_much > 0.0
+	_light.light_energy = 1.6 * how_much
+	blk = maxf(blk, how_much * 0.85)          # (creatures take their light from the blocks, not from lamps like this)
+
+func _go_on(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
+	_move_t += dt
+	chasing = true
+	set_state(State.KITE if type == "skeleton" else State.CHASE)
+	move_off = 0.0
+	looking = true
+	look_at = c.eye
+	if not c.can_target:
+		_end()
+		return
+	match move:
+		"tell":
+			walking = false
+			target_yaw = atan2(to.x, to.z)
+			_glow(clampf(_move_t / float(TELL[type]), 0.05, 1.0))
+			match type:
+				"skeleton": draw = minf(1.0, draw + dt * 1.6)
+				"spider": attack_anim = 0.5           # reared up (the pose peaks halfway through a bite)
+				"zombie": attack_anim = 0.76           # its arm up and back
+			if _move_t >= float(TELL[type]): _let_go(c, to, dist)
+		"volley":
+			walking = false
+			target_yaw = atan2(to.x, to.z)
+			if _move_t >= VOLLEY_GAP:
+				_move_t = 0.0
+				_shots -= 1
+				manager.shoot_at_player(self)
+				if _shots <= 0:
+					draw = 0.0
+					_end()
+		"charge":
+			walking = true
+			target_yaw = _way
+			if dist < body.half_w + 0.9 and absf(to.y) < 1.7:
+				attack_anim = 1.0
+				manager.melee(self)
+				_end()
+			elif _move_t >= CHARGE_TIME or body.hit_wall: _begin("winded")
+		"winded":
+			walking = false
+			_pace = 0.0
+			_hard = 1.0
+			_glow(0.0)
+			looking = false
+			if _move_t >= WINDED: _end()
+		"leap":
+			walking = true
+			target_yaw = _way
+			if body.on_ground and _move_t > 0.2: _slam(c, to, dist)
+
+func _let_go(c: Ctx, to: Vector3, dist: float) -> void:
+	_way = atan2(to.x, to.z)
+	match type:
+		"skeleton":
+			_shots = 3 if rank < 3 else 5
+			_begin("volley")
+		"zombie":
+			_pace = speed * CHARGE_SPEED
+			_hard = CHARGE_HARD
+			_begin("charge")
+		"spider":
+			attack_anim = 0.5
+			WebShot.spit(manager, body.pos + Vector3(sin(yaw), 0.0, cos(yaw)) * body.half_w + Vector3(0, head_y, 0), c.feet + Vector3(0, 0.9, 0), self)
+			_end()
+		"slime":
+			body.vel.y = 11.0
+			_pace = dist * GRAVITY / 22.0      # to come down where you stood
+			_hard = SLAM_HARD
+			manager.sfx("slime_land", body.pos, 1.0, {"pitch": 1.2})
+			_begin("leap")
+
+func _slam(c: Ctx, to: Vector3, dist: float) -> void:
+	manager.sfx("slime_land", body.pos, 1.3, {"pitch": 0.6})
+	for i in 10:
+		var a := TAU * i / 10.0
+		manager.fx.add(body.pos + Vector3(0, 0.15, 0), Vector3(cos(a) * 4.0, 1.4, sin(a) * 4.0), Color(0.36, 0.6, 0.42), 0.5, 0.14, 8.0)
+	if dist < SLAM_REACH and absf(to.y) < 1.2: manager.melee(self)
+	_end()
+
+func _speed() -> float:
+	return _pace if _pace > 0.0 and walking else super._speed()
+
+## (a slime goes by its own hops: here it's flung)
+func _physics(dt: float, c: Ctx, sp: float) -> void:
+	if type != "slime" or move == "":
+		super._physics(dt, c, sp)
+		return
+	var was := speed
+	speed = _pace / 1.3
+	hop_t = 1.0
+	super._physics(dt, c, sp)
+	speed = was

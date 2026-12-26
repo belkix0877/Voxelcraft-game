@@ -23,6 +23,8 @@ uniform vec2 outlasts = vec2(99.0); // but for what stands here (x, z): that cou
 uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
 uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
 uniform float cold_glow = 0.0;      // only what is bluer than it is red does (the light deep in a skeleton's eyes)
+uniform float scar = 0.0;           // a named rival's (entities/rival.gd): 1 a scar, 2 a second across it, 3 they glow
+uniform vec4 scar_face = vec4(0.0); // where its face is in the skin, in texels (left, top, right, bottom)
 // true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
 // world/terrain_common.gdshaderinc)
 global uniform bool opengl_srgb;
@@ -74,6 +76,22 @@ float dither(vec2 p) {
 	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
+// how much of a scar this texel of the skin is: 1 the pale line, below 0 the dark edge beside it
+float scar_at(vec2 px) {
+	vec2 wide = scar_face.zw - scar_face.xy;
+	vec2 p = floor(px - scar_face.xy);
+	if (p.x < 0.0 || p.y < 0.0 || p.x >= wide.x || p.y >= wide.y) return 0.0;
+	float down = (p.y + 0.5) / wide.y;
+	float jag = step(0.55, fract(sin(p.y * 12.9898 + 4.1) * 43758.5453));
+	float a = p.x - floor(mix(0.82, 0.5, down) * wide.x + jag);
+	if (a == 0.0 && p.y < wide.y - 1.0) return 1.0;
+	if (scar > 1.5) {
+		float b = p.x - floor(mix(0.52, 0.94, down) * wide.x);
+		if (b == 0.0 && down > 0.2 && down < 0.8) return 1.0;
+	}
+	return a == 1.0 && p.y < wide.y - 1.0 ? -1.0 : 0.0;
+}
+
 varying vec4 air_here;
 varying float clear_sun;       // 1 in the open sun, less in a cloud's shadow
 varying vec3 stands;           // where on the creature, for crumble
@@ -98,6 +116,8 @@ void fragment() {
 		if (left < 0.0) discard;
 		ash = 1.0 - smoothstep(0.0, 0.25, left);
 	}
+	float mark = scar > 0.5 ? scar_at(UV * vec2(textureSize(skin, 0))) : 0.0;
+	t.rgb = mark > 0.5 ? (scar > 2.5 ? vec3(1.0, 0.45, 0.22) : vec3(0.90, 0.74, 0.68)) : t.rgb * (1.0 + mark * 0.55);
 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	alb = mix(alb, dust_color, ash * 0.8);
 	ALBEDO = alb;
@@ -106,6 +126,7 @@ void fragment() {
 	EMISSION += t.rgb * smoothstep(0.5, 0.85, max(t.r, max(t.g, t.b))) * self_glow;
 	EMISSION += t.rgb * smoothstep(0.55, 0.85, t.g) * smoothstep(1.02, 1.08, t.g / max(t.r, 0.01)) * green_glow;
 	EMISSION += t.rgb * smoothstep(1.6, 2.6, t.b / max(t.r, 0.01)) * smoothstep(0.3, 0.6, t.b) * cold_glow;
+	if (scar > 2.5 && mark > 0.5) EMISSION += vec3(1.0, 0.28, 0.10) * 0.5;
 }
 
 void light() {

@@ -449,6 +449,7 @@ func save_game() -> bool:
 
 ## returns how many chunks there were. WorldSave.failed: it didn't fit, and nothing has changed on the disk
 func _write_all() -> int:
+	if rivals != null: rivals.note_health()
 	WorldSave.begin(Game.world_dir())
 	if dims != null:
 		dims.before_save()
