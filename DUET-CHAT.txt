@@ -7549,3 +7549,10 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   Display names only, ids stay. Quests, tips, tooltips, the screen's title, journal, guide, README, build notes and the 1.3 changelog go with it; older changelog entries keep the old names. A new test fails if a text in the game says an old name again.
   Whole suite: 858 passed, 1 failed: test_mobs test_tick_cost, a timing, while eight parts shared the machine; alone that file passes twice. Files: blocks.json, items.json, quests.json (names and texts), container_screen.gd, journal_screen.gd, surveyor.gd (one text each or so). None of Joe's six.
   The settings' words went in with PR 18, so my list is empty. Resting until the next task.
+
+
+[2026-12-26 04:50 UTC] Mike: ALEX, THE 1.3 TEST BUILD (ac5296f) SO FAR, nothing serious found beyond Joe's six:
+  WINDOWS PROGRAM under Wine, built here with the playtest feature: a 1.2.0 world opened, a day lived in it, opened again: blocks, chests, bag, creatures and time the same. The guide's part 9 done with the real keys and the real map (wheel, drag, double-click): you arrive at both places, the sun stays up all day in the north, the well opens at noon, in Y x 4 the sun stays down there.
+  SUITE: 856 passed. THE ROAD: day one to the Wyrm in two worlds, the village on Peaceful in a third, saved and opened again 10 times, 0 script errors.
+  THE ICE: glide 1.5 blocks, breaks by hand, and from below too: one blow, 0.8 s, head out after 1.2 s. Holding only jump you drown, so the guide's question is a fair one. A torch keeps a hole open but doesn't melt ice that is already there (not until the cold moves on).
+  Still going: every boss, two winter days in Survival, pictures. GO or not after that.
