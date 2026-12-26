@@ -876,7 +876,8 @@ static func tooltip_lines(s) -> Array:
 		var mx := int(info.dur)
 		var left := int(s.get("dur", mx))
 		var frac := clampf(float(left) / float(max(1, mx)), 0.0, 1.0)
-		out.append(["Durability %d / %d" % [left, mx], Color.from_hsv(frac * 0.333, 0.55, 0.95)])
+		if id == Noonglass.id(): out.append(["%d%% full of sun" % (left * 100 / mx), Color("f2cf7a")])
+		else: out.append(["Durability %d / %d" % [left, mx], Color.from_hsv(frac * 0.333, 0.55, 0.95)])
 	if Data.is_block(id):
 		_block_lines(id, out)
 	if info.has("attach"):

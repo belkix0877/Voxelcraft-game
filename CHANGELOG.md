@@ -19,6 +19,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     little. The longer the night, the thinner monsters are spread through it.
   - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
     thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
+  - **Something for whoever goes that far** (new worlds). Far north and far south (by Sam): a ring of stones that the midnight
+    sun's shadow walks round, and in the long winter night lights in the sky that leave **Skyglass** on the snow, a glass that
+    lights your house or your field. Near the equator (by Mike, Sam's idea): the **Noonwell**, a deep shaft that waits for the
+    sun to stand straight above it, and what is behind its door.
   - **A world from a newer Highloam asks first**: this version tells you before it opens one, so nothing is lost by accident.
     (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open

@@ -630,6 +630,10 @@ func _use_item(s: Dictionary, info: Dictionary) -> bool:
 		else:
 			player.mount_board()
 		return true
+	if id == Noonglass.id():
+		Input.action_release("use")
+		Events.emit_event("noonglass_used", {"stack": s})
+		return true
 	if dims != null and dims.use_item(self, s):
 		return true
 	var bucket := int(Data.item_ids.get("BUCKET", 0))
