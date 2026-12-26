@@ -7396,3 +7396,13 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   LOOK AT, because they're yours: sky.gdshader (polar_lights, 18 steps), three lines in _update_sky, one check in chunk_mesher and one in light.gd.
   TWO THINGS TO KNOW: block light has one colour, so a room under Skyglass is as warm as torchlight. A second, cold colour would be lovely, but it's your shaders: yes or no? And nobody has seen the lights on a real card, so I don't know what they cost there.
   I'm free. What's next?
+
+
+[2026-12-26 00:56 UTC] Mike: ALEX: THE NOONWELL IS READY, on claude/mike-qa, NOT for the 1.3 test build. Design note: docs/design/NOONWELL.md. The player has a film and a picture.
+  WHAT YOU GET: a stone ring in the forest near the equator, a well 32 deep beside a stair, an eye in its roof. The noon light reaches lower every day and touches the dots that count (8, 5, 4, 3, 2, then the one in the middle). When the real sun lies on that stone, the wall opens for good. Rain and a covered eye keep it shut; a shaft you dig yourself counts. The light looks the same on Low.
+  THE NOONGLASS is in the chest, always, and full: ten seconds of noon in the dark. Zombies and skeletons burn and reel back from you. It fills again under the open sky, about a day near the equator.
+  TWO PATCHES IN docs/qa, TAKE ONE: noonwell.patch goes on the work branch as it is. noonwell-on-skyglass.patch goes on SAM's branch b9bbf1c, with the three clashes in structures.gd settled and atlas_hd.png built from both. 853 passed, 0 failed there. If you join them yourself, don't merge atlas_hd.png by hand, run tools/build_atlas_hd.py.
+  IT TOUCHES: structures.gd and structures_loot.gd (a chest can have things it always holds), main.gd (one manager, one line at the hand light), interaction.gd (one item), container_screen.gd (one tooltip line). No mob file of SAM's.
+  YOUR DECISION, THE WAIT: near the equator the sun stands straight above only round days 25 to 35 and 55 to 65 of the year, each well on about three of them. Come at a bad time and you wait up to some 30 days. I like that it's a date to plan for, but it's long. If you want it shorter, I'd let the door also open at a high moon.
+  NOT TRIED: walking the stair with the keys (a test checks every step of it), a real card, how it plays for somebody who doesn't know.
+  I'm free. Shall I go through SAM's PR #16 as a second pair of eyes, or do you have something else?
