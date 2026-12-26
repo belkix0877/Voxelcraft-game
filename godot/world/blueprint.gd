@@ -79,6 +79,7 @@ static func drawn(id: int, meta: int) -> Array:
 	if id == Blocks.BURNT_LOG: return [meta if meta in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG] else Blocks.LOG, 0]
 	if id in [Blocks.GRASS, Blocks.SNOW_GRASS, Blocks.FARMLAND, Blocks.BURNT_GROUND, Trails.PATH_BLOCK]: return [Blocks.DIRT, 0]
 	if id == Blocks.SKYGLASS and meta != 0: return [Blocks.ICE if meta == Skyglass.ICE else Blocks.DIRT, 0]      # (the lights' own, in the ground)
+	if id == Blocks.ICE and meta == Frost.MARK: return [Blocks.AIR, 0]      # (it's a lake in winter)
 	if id == Blocks.DOOR: return [id, meta & ~Blocks.DOOR_OPEN]
 	if Items.is_leaves(id): return [id, Blocks.LEAF_PLAYER] if meta & Blocks.LEAF_PLAYER else [Blocks.AIR, 0]
 	if id >= Blocks.count or soft(id) or Blocks.is_liquid(id) or Blocks.hardness[id] < 0.0 or Blocks.crop[id] == 1 \

@@ -50,7 +50,8 @@
 | `play_world` / `quit_to_menu` | `Game` | `main.gd` | world info |
 | `loading_progress` | `main.gd` | UI | `{done, total, text}` |
 | `setting_changed` | `Settings.set_value`, `bind` / `reset_keys` (key `"keys"`) | `main.gd`, UI, audio, pad, player, minimap | `{key, value}` |
-| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions, tide, meadow, overgrowth | `{pos, old, id}` |
+| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions, tide, meadow, overgrowth | `{pos, old, id, was?}` (was: the old block's meta, from `set_block`) |
+| `water_opened` | `world/frost.gd`, as ice thaws | simulation | `{cells}` |
 | `block_broken` | interaction | care, towns | `{pos, id}` |
 | `ivy_scraped` | interaction (a shovel) | overgrowth | `{pos}` |
 | `spawn_drop` / `drop_stack` | world, mobs, survival, interaction, UI | `entities/drops.gd` | `{id, count, pos, dur?, vel?}` / `{stack}` |

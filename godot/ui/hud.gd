@@ -502,8 +502,11 @@ func _trim_toasts() -> void:
 	for i in range(all.size() - 1, -1, -1):
 		room -= (all[i] as Control).get_combined_minimum_size().y + 6.0
 		if room < -6.0 and i < all.size() - 1:
-			toasts.remove_child.call_deferred(all[i])
+			_drop_toast.call_deferred(all[i])
 			all[i].queue_free()
+
+func _drop_toast(c: Node) -> void:
+	if is_instance_valid(c) and c.get_parent() == toasts: toasts.remove_child(c)      # (a newer one may have replaced it since)
 
 ## seconds a message stays: as long as it takes to read
 static func reading_time(text: String) -> float:
