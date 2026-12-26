@@ -78,3 +78,62 @@ func test_a_light_a_roof_and_a_current_keep_water_open() -> String:
 	var got := [c.blocks[at.call(5, 46, 5)], c.blocks[at.call(10, 46, 10)], c.blocks[at.call(9, 46, 6)], c.blocks[at.call(5, 46, 11)]]
 	w.free()
 	return "" if got == [Blocks.WATER, Blocks.WATER, Blocks.WATER, Blocks.ICE] else "under a roof, running, by a light, open: %s" % str(got)
+
+## a hut on the ice has it for a floor: it is there again in the same winter, and gone in the summer, wall on it or not
+func test_covered_ice_is_saved_as_ice_and_melts_like_any() -> String:
+	var w := VoxelWorld.new(4242, 4)
+	var c := _pool(w)
+	var none: Array[Vector3i] = []
+	var own := w.gen.warmth_at(8, 8)
+	Frost.apply(c, w.gen, own + 0.2, none)
+	var at := func(x: int, y: int, z: int) -> int: return x + z * 16 + y * 256
+	c.blocks[at.call(8, 47, 8)] = Blocks.PLANKS          # a wall on it
+	c.blocks[at.call(7, 50, 8)] = Blocks.PLANKS          # and a roof over it
+	c.finish_generation()
+	var err := ""
+	var there := [at.call(8, 46, 8), at.call(7, 46, 8)]
+	var saved := Frost.thawed(c)
+	for i: int in there:
+		if saved[0][i] != Blocks.ICE or saved[1][i] != Frost.MARK: err = "the ice under a hut is saved as water"
+	if saved[0].count(Blocks.ICE) != 2 and err == "": err = "%d in the save are ice: only what is covered should be" % saved[0].count(Blocks.ICE)
+	c.blocks = saved[0].duplicate()
+	c.meta = saved[1].duplicate()
+	Frost.apply(c, w.gen, own - 0.2, none)
+	if c.blocks.count(Blocks.ICE) != 0 and err == "": err = "%d blocks of winter's ice are still there in summer" % c.blocks.count(Blocks.ICE)
+	w.free()
+	return err
+
+## winter's ice was water, and leaves it, however shallow; and what thaws wakes the water beside it
+func test_broken_ice_and_a_thaw_leave_running_water() -> String:
+	var w := VoxelWorld.new(4242, 4)
+	var c := _pool(w)
+	var s := Seasons.new(w, {"day": 1, "time": 0.5})
+	var sim := WorldSim.new()
+	sim.setup(w, null)
+	var own := w.gen.warmth_at(8, 8)
+	var err := ""
+	w.frost_line = own + 0.3
+	s.frost.freshen(c)
+	if w.get_block(4, 46, 6) != Blocks.ICE: err = "the shallows didn't freeze"
+	w.set_block(4, 46, 6, Blocks.AIR)
+	if w.get_block(4, 46, 6) != Blocks.WATER and err == "": err = "ice over the shallows leaves a hole"
+	# somebody's own ice, on dry ground, is only ice
+	w.set_block(1, 47, 1, Blocks.ICE)
+	w.set_block(1, 47, 1, Blocks.AIR)
+	if w.get_block(1, 47, 1) != Blocks.AIR and err == "": err = "a block of ice somebody put down turned to water"
+	# a brook out of the pool, dug while it was frozen, runs when it thaws
+	for x in [12, 13, 14]: w.set_block(x, 46, 7, Blocks.AIR)
+	for i in 40: sim.tick(0.1)
+	if w.get_block(12, 46, 7) != Blocks.AIR and err == "": err = "ice runs"
+	w.frost_line = own - 0.3
+	s.frost.freshen(c)
+	for i in 40: sim.tick(0.1)
+	if w.get_block(14, 46, 7) != Blocks.WATER and err == "": err = "the lake thawed, and the brook stays dry"
+	Events.off("block_changed", sim._on_block_changed)
+	sim.free()
+	s.world = null; s.frost.world = null; s.stop(); w.free()
+	return err
+
+func test_a_blueprint_has_no_winter_in_it() -> String:
+	if Blueprint.drawn(Blocks.ICE, Frost.MARK) != [Blocks.AIR, 0]: return "a house on a frozen lake asks for ice, which nobody can get"
+	return "" if Blueprint.drawn(Blocks.ICE, 0) == [Blocks.ICE, 0] else "ice somebody laid is left out"
