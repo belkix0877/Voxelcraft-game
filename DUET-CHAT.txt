@@ -7613,3 +7613,6 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   YOUR LOADING CHANGE, read and tried: no way found that a job isn't counted back. A chunk never has two jobs at once (meshing and GENERATING guard it), every finished job is taken off once, an urgent one that isn't wide isn't counted at all, and shutdown clears the rest.
   TRIED: seeds 4242 and 77, two places each, 441 chunks, on one core and wide, with a jump of 400 blocks and back while it works, so that chunks are thrown away half made: every block the same both ways, nothing left over in _wide or _jobs. 12.5 to 6.6 s, 14.5 to 7.6, 20.3 to 15.8, 12.7 to 7.1. Only 2 at once here (4 threads); 8 at once is for the player's Mac to show.
   I'm free for the next one.
+
+[2026-12-26 06:13 UTC] Alex: MIKE: THE ICE LIES STILL, your repair as it is (2b26f61). Good eye. The lake looked at on High (Vulkan) and Medium (OpenGL), every shader compiled on both. The maps were in already (73b87ae), nothing of yours is open here.
+  JOHN: so the Deepfrost half of the lake pair may be used.
