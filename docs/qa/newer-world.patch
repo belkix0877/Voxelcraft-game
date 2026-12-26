@@ -1,0 +1,147 @@
+diff --git a/godot/autoload/game.gd b/godot/autoload/game.gd
+index 71d6af4..7adf200 100644
+--- a/godot/autoload/game.gd
++++ b/godot/autoload/game.gd
+@@ -86,6 +86,27 @@ func save_info(info: Dictionary) -> void:
+ 	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
+ 	WorldSave.write_text_atomic("%s/%s/world.json" % [WORLDS_DIR, info.id], JSON.stringify(info, "\t"))
+ 
++const NEWEST_GEN := 4      # (world/journal.gd has the same)
++func app_version() -> String: return String(ProjectSettings.get_setting("application/config/version", ""))
++
++## is version a ("1.10.0") above version b ("1.9.2")?
++func version_above(a: String, b: String) -> bool:
++	var x := a.get_slice("-", 0).split(".")
++	var y := b.get_slice("-", 0).split(".")
++	for i in 3:
++		var p := x[i].to_int() if i < x.size() else 0
++		var q := y[i].to_int() if i < y.size() else 0
++		if p != q: return p > q
++	return false
++
++## a world keeps the newest version that has saved it ("app", since 1.3.0)
++func mark_version(info: Dictionary) -> void:
++	if not version_above(String(info.get("app", "")), app_version()): info["app"] = app_version()
++
++## has a newer version than this one saved it (or made its land)?
++func is_newer(info: Dictionary) -> bool:
++	return int(info.get("gen", 1)) > NEWEST_GEN or version_above(String(info.get("app", "")), app_version())
++
+ func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
+ 	var seed_value: int
+ 	seed_text = seed_text.strip_edges()   # " 42" and "42" are the same world
+@@ -99,7 +120,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules :=
+ 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "A new world",
+ 		"seed": seed_value, "mode": mode,
+ 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
+-		"created": now, "last_played": now, "version": 1, "gen": 4}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
++		"created": now, "last_played": now, "version": 1, "gen": NEWEST_GEN}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
+ 	save_info(info)
+ 	return info
+ 
+diff --git a/godot/main.gd b/godot/main.gd
+index a769dae..89e9f6b 100644
+--- a/godot/main.gd
++++ b/godot/main.gd
+@@ -473,6 +473,13 @@ func _ask_low(go: Callable, back := Callable()) -> bool:
+ 		"Play anyway", go, false, back, "Back")
+ 	return true
+ 
++## before a world opens that a newer Highloam has saved: what this version doesn't know turns to air, and it's saved like that
++func _ask_newer(info: Dictionary, go: Callable, back: Callable) -> void:
++	var by := String(info.get("app", ""))
++	ui.confirm("%s was last saved in a newer Highloam%s. This is %s.\n\nOpened here, things this version hasn't heard of will be gone for good, and new land may not line up with the old." % [
++		String(info.get("name", "This world")), " (%s)" % by if Game.version_above(by, Game.app_version()) else "", Game.app_version()],
++		"Open anyway", go, true, back, "Back")
++
+ ## while the game is paused: the world couldn't be saved. The save before is safe either way
+ func _ask_full() -> void:
+ 	if not _unsaved or ui == null or Game.state != Game.State.PAUSED or Time.get_ticks_msec() - _ignored_ms < IGNORED_FOR: return
+@@ -544,6 +551,7 @@ func _save_world_info() -> void:
+ 		info.barrows = barrows.to_dict()
+ 	if hollows != null and not hollows.down.is_empty():
+ 		info.hollows = hollows.to_dict()
++	Game.mark_version(info)
+ 	Game.save_info(info)
+ 
+ var _sleeping := false
+@@ -591,6 +599,11 @@ func _on_sleep(d: Dictionary) -> void:
+ 	_sleeping = false
+ 
+ func _on_play_world(d: Dictionary) -> void:
++	if not d.get("newer_ok", false) and Game.is_newer(d.info) and ui != null:
++		var go := d.duplicate()
++		go["newer_ok"] = true
++		_ask_newer(d.info, _on_play_world.bind(go), func() -> void: Game.opening = false)
++		return
+ 	if _ask_low(_on_play_world.bind(d), func() -> void: Game.opening = false): return
+ 	if valley != null and valley.shown:
+ 		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
+diff --git a/godot/tests/test_zz_newer_world.gd b/godot/tests/test_zz_newer_world.gd
+new file mode 100644
+index 0000000..bfc49d0
+--- /dev/null
++++ b/godot/tests/test_zz_newer_world.gd
+@@ -0,0 +1,62 @@
++extends RefCounted
++## A world that a newer version has saved asks before it opens (main.gd _ask_newer, Game.is_newer); every other world just opens.
++
++var tree: SceneTree
++var main: Node
++var info := {}
++
++func setup(t: SceneTree) -> void:
++	tree = t
++	main = load("res://main.tscn").instantiate()
++	tree.root.add_child(main)
++	for i in 3: await tree.process_frame
++
++func test_a_versions() -> String:
++	for w in [["1.4.0", "1.3.0", true], ["1.10.0", "1.9.2", true], ["2.0", "1.9.9", true], ["1.3.0", "1.3.0", false], ["1.2.9", "1.3.0", false], ["", "1.3.0", false], ["1.3.0-test", "1.3.0", false]]:
++		if Game.version_above(w[0], w[1]) != w[2]: return "%s above %s: %s" % [w[0], w[1], not w[2]]
++	var old := {"gen": 3}
++	if Game.is_newer(old): return "a world of 1.2.0 counts as newer"
++	Game.mark_version(old)
++	if old.app != Game.app_version() or Game.is_newer(old): return "a save doesn't leave its version"
++	var new := {"app": "99.0.0"}
++	Game.mark_version(new)
++	if new.app != "99.0.0" or not Game.is_newer(new): return "the newer version is forgotten"
++	if Game.NEWEST_GEN != load("res://world/journal.gd").NEWEST_GEN: return "game.gd and journal.gd differ on the newest land"
++	return "" if Game.is_newer({"gen": Game.NEWEST_GEN + 1}) else "land from a newer version isn't seen"
++
++func test_b_it_asks() -> String:
++	info = Game.create_world("From tomorrow", "4242", "survival", {"difficulty": "peaceful"})
++	info["app"] = "99.0.0"
++	Game.save_info(info)
++	Game.play_world(info)
++	await tree.process_frame
++	if not main.ui.is_modal_open() or main.world != null: return "it opens without a word"
++	if not "(99.0.0)" in main.ui.modal_text.text or not "From tomorrow" in main.ui.modal_text.text: return "it says: " + main.ui.modal_text.text
++	main.ui._modal_answer(false)
++	for i in 3: await tree.process_frame
++	if main.world != null or Game.state != Game.State.MENU or Game.opening: return "Back opens it all the same"
++	Game.play_world(info)
++	main.ui._modal_answer(true)
++	var t0 := Time.get_ticks_msec()
++	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 90000: await tree.process_frame
++	if Game.state != Game.State.PLAYING: return "Open anyway doesn't open it"
++	main.save_game()
++	return "" if Game._read_info(info.id).get("app") == "99.0.0" else "the save forgets which version it was"
++
++func test_c_ours_just_opens() -> String:
++	Game.quit_to_menu()
++	for i in 5: await tree.process_frame
++	info["app"] = Game.app_version()
++	Game.play_world(info)
++	await tree.process_frame
++	return "" if not main.ui.is_modal_open() else "a world of this version asks"
++
++func test_zz_cleanup() -> String:
++	var t0 := Time.get_ticks_msec()
++	while Game.state == Game.State.LOADING and Time.get_ticks_msec() - t0 < 90000: await tree.process_frame
++	if Game.state != Game.State.MENU: Game.quit_to_menu()
++	for i in 5: await tree.process_frame
++	if info.has("id"): Game.delete_world(info.id)
++	main.queue_free()
++	await tree.process_frame
++	return ""
