@@ -61,6 +61,7 @@ var rng := RandomNumberGenerator.new()
 var _blows: Array = []           # [creature's instance id, when (ms)]: who struck you in this fight
 var out := {}                    # a record's id -> its Rival, while that is in the world
 var _look_t := 1.0
+var _fell := Vector3.ZERO        # where the last one beaten went down
 var _venom := 0                  # bites of venom still to come
 var _venom_t := 0.0
 var _tell := ""                  # what to say once you're on your feet
@@ -84,10 +85,12 @@ func _exit_tree() -> void:
 # ── the records ──
 static func records() -> Array:
 	var r = Game.world_info.get("rivals")
-	if not r is Array:
-		r = []
-		Game.world_info["rivals"] = r
-	return r
+	return r if r is Array else []
+
+## the list to write in (a world that never had one gets it now, and not for being looked at)
+static func book() -> Array:
+	if not Game.world_info.get("rivals") is Array: Game.world_info["rivals"] = []
+	return Game.world_info["rivals"]
 
 static func living() -> Array:
 	return records().filter(func(r) -> bool: return r is Dictionary and not r.has("beaten"))
@@ -99,6 +102,29 @@ static func find(id: int) -> Dictionary:
 
 static func title(r: Dictionary) -> String:
 	return Rival.title(r)
+
+const WAYS := {
+	"quick": "Faster than its kind.", "tough": "It takes a great deal of beating.", "keen": "It sees you from twice as far.",
+	"sharpshooter": "It draws fast, and now and then looses two arrows.", "sunproof": "It wears a helmet: the sun won't stop it.",
+	"venomous": "Its bite goes on hurting.", "splitter": "Its small ones hit hard."}
+const MOVES := {"skeleton": "When a blue light grows in it, a volley is coming: get behind something, or run.",
+	"zombie": "When it roars and glows, step aside: it charges straight on, and has to catch its breath after.",
+	"spider": "When it rears up, move: it spits a web that holds your feet.",
+	"slime": "When it lights up, be somewhere else: it leaps, and lands hard."}
+
+## what the journal says of one, line by line, for somebody standing at (x, z)
+static func told(r: Dictionary, at: Vector2) -> Array:
+	var out := []
+	var kills := int(r.get("kills", 1))
+	var got := "It got you on day %d" % int(r.get("day", 1)) + ("." if kills < 2 else ", and %s." % ("once more since" if kills == 2 else "%d times more since" % (kills - 1)))
+	if r.has("beaten"): return ["A %s. %s" % [r.type, got], "You beat it on day %d." % int(r.beaten)]
+	out.append("A %s%s. %s" % [r.type, ["", ", and a bolder one", ", and the worst of them"][clampi(int(r.get("rank", 1)), 1, 3) - 1], got])
+	var way := Vector2(float(r.x), float(r.z)) - at
+	out.append("Last seen to the %s, some %d blocks from here." % [Barrows.direction_word(way.x, way.y), maxi(roundi(way.length() / 10.0) * 10, 10)] if way.length() > 25.0 else "It lives right about here.")
+	if shuns_the_sun(r): out.append("It only comes out after dark.")
+	for t in r.get("traits", []): out.append(String(WAYS.get(t, "")))
+	if int(r.get("rank", 1)) >= 2: out.append(String(MOVES[r.type]))
+	return out
 
 # ── who becomes one ──
 ## could this creature become a rival by killing you?
@@ -154,7 +180,7 @@ func born(m: Mob, how: Dictionary) -> Dictionary:
 	var r := {"id": id, "type": m.type, "name": name_for(m.type, rng, records()), "epithet": epithet_for(how, first, rng, living()),
 		"traits": [first], "rank": 1, "kills": 1, "x": floori(lair.x), "z": floori(lair.y), "from_x": floori(p.x), "from_z": floori(p.z),
 		"day": int(main.day), "hp": 1.0, "seen": false}
-	records().append(r)
+	book().append(r)
 	_tell = "The %s that killed you has a name now: %s" % [m.type, title(r)]
 	Events.emit_event("rival_born", {"id": id})
 	main.call_deferred("save_game")
@@ -255,6 +281,7 @@ func beaten(id: int) -> void:
 	var r := find(id)
 	if r.is_empty() or r.has("beaten"): return
 	r["beaten"] = int(main.day)
+	if int(r.rank) >= MAX_RANK: Events.emit_event("spawn_drop", {"id": int(Data.item_ids.LOST_BREATH), "count": 1, "delay": 0.4, "pos": _fell + Vector3(0, 0.6, 0)})
 	Events.emit_event("toast", {"text": "You beat %s" % title(r)})
 	Events.emit_event("rival_beaten", {"id": id})
 	main.call_deferred("save_game")
@@ -355,6 +382,7 @@ func _on_mob_killed(d: Dictionary) -> void:
 		if not is_instance_valid(m) or m.alive() or not main.mobs.mobs.has(m): continue
 		out.erase(id)
 		if m.has("splitter"): _split(d.pos)
+		_fell = d.pos
 		# yours if you struck it down, or drove it into whatever did
 		if d.get("by_player", false) or m.angry > 0.0: beaten(id)
 		else: find(id)["hp"] = 1.0

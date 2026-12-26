@@ -8,7 +8,7 @@ var killed: Array = []
 func _rec(type: String, traits := [], rank := 1) -> Dictionary:
 	var r := {"id": 1, "type": type, "name": "Grim Rattle", "epithet": "the One-Eyed", "traits": traits, "rank": rank, "kills": 1,
 		"x": c.x, "z": c.z, "from_x": 0, "from_z": 0, "day": 1, "hp": 1.0, "seen": false}
-	RivalManager.records().append(r)
+	RivalManager.book().append(r)
 	return r
 
 func _out(type: String, traits := [], rank := 1, dx := 0.0, dz := 0.0) -> Rival:
@@ -288,6 +288,78 @@ func test_helmet_fits() -> String:
 		var b: AABB = m.model.parts[i].box
 		b.position += m.model.parts[i].pivot
 		if h.size.y > 0.8 or h.end.z < b.end.z or h.end.y < b.end.y or h.position.z > b.position.z or h.end.x < b.end.x: return "%s: helmet %s, head %s" % [type, h, b]
+	return ""
+
+const JournalScreen := preload("res://ui/journal_screen.gd")
+const JournalScript := preload("res://world/journal.gd")
+const UITheme := preload("res://ui/theme.gd")
+
+func test_journal_page() -> String:
+	_reset()
+	var chapters := JournalScript.chapters().size()
+	if JournalScreen.pages().size() != chapters: return "a page before there's anyone to put on it"
+	if Game.world_info.has("rivals"): return "looking wrote in the world's save"
+	var a := _rec("skeleton", ["sharpshooter"], 2)
+	a.x = c.x + 100
+	a.z = c.z - 100
+	a.kills = 3
+	var b := _rec("zombie", ["quick"])
+	b.id = 2
+	b.name = "Old Marrow"
+	b["beaten"] = 9
+	var j := JournalScript.new()
+	j.player = player
+	j.inv = Inventory.new()
+	var s: Control = JournalScreen.new()
+	s.theme = UITheme.build()
+	tree.root.add_child(s)
+	s.open(j)
+	s.select_chapter(chapters)
+	await tree.process_frame
+	var bad := ""
+	var one: Control = s.quest_list.get_node_or_null("Rival_1")
+	var two: Control = s.quest_list.get_node_or_null("Rival_2")
+	if s.heading.text != "Rivals" or one == null or two == null: bad = "the page: %s, %s, %s" % [s.heading.text, one, two]
+	elif one.get_index() > two.get_index(): bad = "the beaten one comes first"
+	elif one.find_child("Through", true, false) != null or two.find_child("Through", true, false) == null: bad = "a line through the wrong one"
+	elif (s.chapter_buttons[-1].find_child("Count", true, false) as Label).text != "1/2": bad = "it counts %s" % (s.chapter_buttons[-1].find_child("Count", true, false) as Label).text
+	elif s.summary.text.contains("of 0") : bad = s.summary.text
+	s.cycle_chapter(1)
+	if bad == "" and s.chapter != 0: bad = "after it comes page %d" % s.chapter
+	s.close()
+	s.free()
+	j.free()
+	return bad
+
+func test_told() -> String:
+	_reset()
+	var r := _rec("skeleton", ["sharpshooter"], 2)
+	r.kills = 3
+	var says := " ".join(RivalManager.told(r, Vector2(c.x, c.z + 140)))
+	for part in ["a bolder one", "It got you on day 1, and 2 times more since.", "to the north, some 140 blocks", "only comes out after dark", "two arrows", "blue light"]:
+		if not says.contains(part): return "no \"%s\": %s" % [part, says]
+	r.traits = ["sunproof"]
+	r.rank = 1
+	says = " ".join(RivalManager.told(r, Vector2(c.x, c.z)))
+	if says.contains("after dark") or says.contains("blue light") or not says.contains("right about here"): return says
+	r["beaten"] = 6
+	says = " ".join(RivalManager.told(r, Vector2.ZERO))
+	if not says.ends_with("You beat it on day 6.") or says.contains("Last seen"): return says
+	for type in RivalManager.TRAITS:
+		if not RivalManager.MOVES.has(type): return "nothing on how a %s fights" % type
+		for t in RivalManager.TRAITS[type]:
+			if not RivalManager.WAYS.has(t): return "nothing on %s" % t
+	return ""
+
+func test_the_worst_drops_a_breath() -> String:
+	for rank in [2, 3]:
+		var m := _out("spider", [], rank)
+		var got := []
+		var on := func(d: Dictionary) -> void: got.append(int(d.id))
+		Events.on("spawn_drop", on)
+		mm.hit(m, 999.0, player.position, false)
+		Events.off("spawn_drop", on)
+		if (int(Data.item_ids.LOST_BREATH) in got) != (rank == 3): return "rank %d drops %s" % [rank, got]
 	return ""
 
 func test_zz_cleanup() -> String:
