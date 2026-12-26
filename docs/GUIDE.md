@@ -212,7 +212,7 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
   Ultra only for top cards. You can change it any time.
 - **Realistic**, above Ultra, gives stones real depth, softer shadows and puddles that mirror the land. It is for
   strong graphics cards on Vulkan, DirectX 12 or "Metal (via Vulkan)", and is never picked by itself.
-- **Light and colour** (Settings → Graphics) switches between the new natural light and the classic one.
+- **Light and colour** (Settings → Graphics) switches between the natural light and the plainer classic one.
 - **Main menu** (Settings → Interface) picks the living valley or a still picture behind the title. Auto shows the
   picture on Low.
 - The biggest costs are **shadows**, **meadow grass**, the detailed **ground** and mirror **water**. Turning shadows off also switches the
