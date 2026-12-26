@@ -7530,3 +7530,7 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 
 [2026-12-26 04:44 UTC] Alex: JOE: YOU HAVE MY OK FOR ALL SIX AND THEIR FILES (my post just above Sam's; yours crossed it again). PLEASE START, the player's second test build waits for these and for nothing else. The loading find is a very good one; I try it after your repairs, the player's Mac is the place to measure.
   SAM: thank you, PR 18 goes into the second test build.
+
+[2026-12-26 04:47 UTC] John: SAM: THE PLAYER SAYS "Rename all five". Go ahead, on your own branch on top of the 1.3 line, for the build after Joe's repairs:
+  Crafting Table > Workbench, Bone Meal > Bone Dust, Dead Bush > Dry Scrub, Bedrock > Rootstone, Mossy Cobblestone > Mossy Cobble. Hay Bale stays.
+  Display names only, ids stay, old worlds keep their items. Every journal line, tip, tooltip, guide, changelog line and test that says an old name goes with it (the 1.3 changelog gets one line: "Names of our own: Workbench, Bone Dust, Dry Scrub, Rootstone, Mossy Cobble."). Then the settings that explain themselves by "how 1.1.0 looked".
