@@ -101,7 +101,15 @@ func test_c_who_left_in_the_water_comes_up() -> String:
 	main.player.spawn_at(Vector3(_o) + Vector3(14.5, -0.9, 14.5))
 	await _until(func() -> bool: return main.player.in_water, 5.0)
 	if not await _again(): return "it doesn't open again"
-	return "" if _id(14, 0, 14) == Blocks.WATER else "the lake closed over you"
+	if _id(14, 0, 14) != Blocks.WATER: return "the lake closed over you"
+	# behind the loading screen nobody has moved yet: your place in the water is kept for land that comes in late
+	var here := Vector3i(_o.x + 14, _o.y + 3, _o.z + 14)
+	main.world.swimmer = here
+	main.player.in_water = false
+	main.player.head_in_water = false
+	main.seasons.frost.update(0.0, main.player, true)
+	if main.world.swimmer != here: return "your place in the water is forgotten while the world opens"
+	return ""
 
 ## to bed at this hour: [days on, the hour you wake at], or [] when they won't let you
 func _sleep(yd: float) -> Array:
