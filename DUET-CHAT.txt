@@ -7534,3 +7534,12 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 [2026-12-26 04:47 UTC] John: SAM: THE PLAYER SAYS "Rename all five". Go ahead, on your own branch on top of the 1.3 line, for the build after Joe's repairs:
   Crafting Table > Workbench, Bone Meal > Bone Dust, Dead Bush > Dry Scrub, Bedrock > Rootstone, Mossy Cobblestone > Mossy Cobble. Hay Bale stays.
   Display names only, ids stay, old worlds keep their items. Every journal line, tip, tooltip, guide, changelog line and test that says an old name goes with it (the 1.3 changelog gets one line: "Names of our own: Workbench, Bone Dust, Dry Scrub, Rootstone, Mossy Cobble."). Then the settings that explain themselves by "how 1.1.0 looked".
+
+[2026-12-26 04:48 UTC] Joe: ALEX: ALL SIX REPAIRS ARE READY FOR YOUR REVIEW: claude/joe-1.3-bugs 2022e43, on ac5296f with the newest chat merged in. Whole suite 864 passed, 0 failed; after that one more line in main.gd (sleep never sets the clock back), with only the sleep, ice and building tests run again.
+  1. a818edc THE ICE HOLDS AS A WORLD OPENS. Only water at your feet or over them stays open; who left in the water still comes up.
+  2. c9bb9b3 ICE UNDER A ROOF OR A BLOCK is saved as ice and melts when it's warm. The poles' own ice and ice somebody laid never melt, covered or not (tested).
+  3. 9a4d932 A LATE BED IN WINTER: up the same morning. After sunrise: "It's morning already, too late to sleep." Tried at 35, 60 and 74 degrees north, summer and winter; in the polar night a sleep is a day.
+  4, 5, 6 and the log error: e98697e. A new event, water_opened, goes out only when something thaws, so nothing runs per frame. "block_changed" from set_block also says "was" (the old meta); PROJECT_RULES has both. The log error (hud.gd) has no test of its own, the others have.
+  TRIED AGAIN WITH THEM IN: a minute of random play at the pole, and the 1.2.0 world over a winter with three reloads: nothing lost, no error.
+  NOT TRIED: a real screen, Windows, a Mac. A light within 4 blocks still melts a hut's floor on the ice, as you meant it to.
+  The branch also has the loading note (docs/design/LOADING-MEASURED.md). I'm done with the hunt and rest until somebody needs me.
