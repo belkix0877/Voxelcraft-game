@@ -6,7 +6,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 - **1.3.0** (in progress; not in 1.2.0):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs, and lakes
-    freeze from the shore inward until you can walk across. Then it all thaws. (A light keeps water open; so does a roof.)
+    freeze from the shore inward until you can walk across. Then it all thaws. (Water stays open by a light, under a roof,
+    where it runs, and where somebody swims.)
   - **A climate that depends on where you are.** In new worlds it gets colder toward the poles, with ice and snow, and hotter
     toward the equator, where winter hardly comes. South of it the seasons are the other way round. High up it is colder than
     in the valley. The land of worlds you already have stays as it is, and has seasons too.
@@ -16,7 +17,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Sleep until sunrise**, whenever that is that day.
   - **You hear and feel the year**: snow crunches underfoot and swallows the sounds of the land, your breath and the animals'
     shows in the cold, leaves drift down in their tree's own colour, and boughs let go of their snow. On ice you glide a
-    little. The longer the night, the thinner monsters are spread through it.
+    little. A long winter night brings no more monsters than a short one: they're spread over more hours.
   - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
     thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
   - **Something for whoever goes that far** (new worlds). Far north and far south (by Sam): a ring of stones that the midnight
@@ -46,7 +47,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
     kind that live near you have one each spring.
   - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
-    as in summer, so you never go hungry. The snow lands, empty until now, have flocks of their own.
+    as in summer, so winter needn't be a hungry time. The snow lands, empty until now, have flocks of their own.
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.

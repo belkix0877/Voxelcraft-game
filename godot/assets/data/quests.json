@@ -1326,7 +1326,7 @@
   {
    "id": "turning_year",
    "title": "The Turning Year",
-   "text": "Four seasons, and a world that's cold at one end and hot in the middle.",
+   "text": "Four seasons, and a world that's cold at both poles and hot in the middle.",
    "icon": "SNOW_GRASS",
    "quests": [
     {
@@ -1422,7 +1422,7 @@
     {
      "id": "ty_equator",
      "title": "Where the Year Turns Over",
-     "text": "Go south, and it gets warmer until there's no winter at all. Cross the equator: on the far side spring is autumn. Your map says how far.",
+     "text": "Go south, and it gets warmer until there's no winter at all. Cross the equator: on the far side the seasons run the other way round. Your map says how far.",
      "icon": "SANDSTONE",
      "requires": [],
      "tasks": [
@@ -1444,7 +1444,7 @@
     {
      "id": "ty_sun",
      "title": "The Night That Never Came",
-     "text": "Far in the north, past the polar circle, the sun doesn't set around the first days of summer. Be there at midnight, under the open sky.",
+     "text": "Far in the north, past the polar circle, the sun doesn't set in the days round midsummer. Be there at midnight, under the open sky.",
      "icon": "LANTERN",
      "requires": [
       "ty_ice"

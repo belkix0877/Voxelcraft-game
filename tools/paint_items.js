@@ -482,33 +482,52 @@ function bogJelly() {
 
 // a quill with a brass nib across a sheet of blue drawing paper, a house begun on it in white line
 function surveyorsQuill() {
-  const c = canvas(), paper = [46, 86, 132, 255], light = [70, 116, 166, 255], line = [196, 222, 244, 255], back = [30, 58, 94, 255];
-  for (let y = 9; y < 30; y++) for (let x = 2; x < 24; x++) {
-    const X = x - (y - 9) * 0.12, Y = y - (x - 2) * 0.10;                 // the sheet lies a little askew
-    if (X < 2 || X > 20 || Y < 9 || Y > 27) continue;
-    c[y][x] = (Math.round(X) % 4 === 0 || Math.round(Y) % 4 === 1) ? light : paper;
-    if (Y > 25.6) c[y][x] = back;
-  }
-  for (const [x, y] of [[7, 23], [7, 22], [7, 21], [7, 20], [7, 19], [8, 24], [9, 24], [10, 24], [11, 24], [6, 18], [7, 17], [8, 16], [9, 15], [10, 16], [11, 17], [12, 18]]) if (c[y][x]) c[y][x] = line;
-  const vane = [232, 226, 208, 255], shade = [176, 172, 160, 255], tip = [94, 128, 158, 255], shaft = [250, 244, 226, 255], brass = [214, 164, 70, 255], dark = [140, 98, 36, 255];
-  const P = (t) => { const u = 1 - t; return [u * u * 12.5 + 2 * u * t * 17 + t * t * 29, u * u * 25.5 + 2 * u * t * 12 + t * t * 2.5]; };
-  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-    let best = 99, bt = 0, side = 1;
-    for (let k = 0; k <= 60; k++) {
-      const t = k / 60, [px, py] = P(t), d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
-      if (d < best) { const [qx, qy] = P(Math.min(1, t + 0.02)), [ox, oy] = P(Math.max(0, t - 0.02)); best = d; bt = t; side = (qx - ox) * (y + 0.5 - py) - (qy - oy) * (x + 0.5 - px) > 0 ? 1 : -1; }
-    }
-    if (bt < 0.2) { if (best < 0.45 + bt * 4) c[y][x] = side > 0 ? dark : brass; continue; }        // the nib
-    if (best < 0.7 && bt < 0.92) { c[y][x] = shaft; continue; }
-    const v = (bt - 0.34) / 0.66; if (v < 0) continue;
-    const half = (side > 0 ? 5.0 : 3.6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + v * 0.84)), 0.6);
-    if (best > half || (side > 0 && Math.abs(bt - 0.56) < 0.02 && best > 1.8)) continue;
-    let col = side > 0 ? mix(shade, vane, best / half * 0.5) : vane;
-    if (Math.floor((bt + best * 0.02) * 26) % 3 === 0) col = mix(col, shade, 0.45);
-    if (v > 0.72) col = mix(col, tip, Math.min(1, (v - 0.72) * 6));
+  // a blueprint sheet with its top left corner turned over, a house half drawn on it, and the quill still drawing the floor
+  const c = canvas(), paper = [50, 94, 146, 255], grid = [70, 118, 170, 255], edge = [36, 70, 114, 255], back = [28, 52, 86, 255];
+  const fold = [150, 190, 226, 255], foldLo = [104, 146, 192, 255], chalk = [214, 234, 252, 255], ink = [24, 40, 66, 255];
+  const X0 = 2, X1 = 22, Y0 = 9, Y1 = 28;
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (x - X0 + y - Y0 < 4) continue;                                            // the corner that is turned over
+    let col = ((x - X0) % 4 === 3 || (y - Y0) % 4 === 3) ? grid : paper;
+    if (x === X1 || y === Y1) col = edge;
+    if (x - X0 + y - Y0 === 7 && x - X0 < 5 && y - Y0 < 5) col = mix(col, back, 0.35); // the flap's shadow
     c[y][x] = col;
   }
-  return outline(c, [24, 30, 44, 255]);
+  for (let y = Y1 + 1; y <= Y1 + 1; y++) for (let x = X0 + 1; x <= X1 + 1; x++) c[y][x] = back;     // the sheet's thickness
+  for (let y = Y0 + 1; y <= Y1; y++) c[y][X1 + 1] = back;
+  for (let y = Y0; y < Y0 + 4; y++) for (let x = X0; x < X0 + 4; x++) {         // the turned-over flap lies on the sheet
+    const d = x - X0 + y - Y0;
+    if (d >= 4 && d <= 6) c[y][x] = d === 4 ? fold : x - X0 === 3 || y - Y0 === 3 ? foldLo : fold;
+  }
+  const L = (pts) => { for (const [x, y] of pts) c[y][x] = chalk; };
+  L([[9, 12], [8, 13], [10, 13], [7, 14], [11, 14], [6, 15], [12, 15], [5, 16], [13, 16], [4, 17], [14, 17]]);   // the roof
+  for (let y = 17; y <= 24; y++) { c[y][5] = chalk; c[y][13] = chalk; }                                   // the walls
+  for (let x = 8; x <= 10; x++) c[21][x] = chalk; for (let y = 22; y <= 24; y++) { c[y][8] = chalk; c[y][10] = chalk; }   // the door
+  for (const [x, y] of [[7, 19], [7, 20]]) c[y][x] = chalk; c[19][11] = chalk; c[20][11] = chalk;        // two windows
+  for (let x = 4; x <= 15; x++) c[25][x] = chalk;                                                        // the floor, still being drawn
+  c[25][16] = mix(chalk, paper, 0.5);
+  const vane = [236, 230, 212, 255], shade = [184, 178, 164, 255], tip = [104, 140, 172, 255], shaft = [252, 248, 234, 255];
+  const brass = [222, 172, 74, 255], dark = [134, 92, 32, 255];
+  const P = (t) => { const u = 1 - t; return [u * u * 16.5 + 2 * u * t * 21 + t * t * 29.5, u * u * 25.5 + 2 * u * t * 11 + t * t * 1.5]; };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    let best = 99, bt = 0, side = 1;
+    for (let k = 0; k <= 80; k++) {
+      const t = k / 80, [px, py] = P(t), d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < best) { const [qx, qy] = P(Math.min(1, t + 0.02)), [ox, oy] = P(Math.max(0, t - 0.02)); best = d; bt = t; side = (qx - ox) * (y + 0.5 - py) - (qy - oy) * (x + 0.5 - px) > 0 ? 1 : -1; }
+    }
+    if (bt < 0.16) { if (best < 0.5 + bt * 4) c[y][x] = bt < 0.05 ? ink : side > 0 ? dark : brass; continue; }   // the nib, wet at its point
+    if (bt < 0.3) { if (best < 0.75) c[y][x] = shaft; continue; }                                            // the bare quill
+    const v = (bt - 0.3) / 0.7;
+    const half = (side > 0 ? 4.2 : 3.2) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.88)), 0.55);
+    if (best < 0.55 && bt < 0.95) { c[y][x] = shaft; continue; }                                             // the rachis runs up the middle
+    if (best > half) continue;
+    if (side < 0 && Math.abs(v - 0.42) < 0.035 && best > 1.2) continue;                                      // a split in the vane
+    let col = side > 0 ? mix(shade, vane, 1 - best / half * 0.7) : vane;
+    if (Math.floor((bt * 30 + best * 0.6)) % 3 === 0) col = mix(col, shade, 0.4);                           // the barbs
+    if (v > 0.78) col = mix(col, tip, Math.min(1, (v - 0.78) * 5));
+    c[y][x] = col;
+  }
+  return outline(c, [22, 28, 42, 255]);
 }
 
 
