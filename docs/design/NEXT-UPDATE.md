@@ -169,12 +169,8 @@ work on lag, syncing and how players find each other.
   host only sends blocks that differ from generation. That is a tiny fraction of the bandwidth of sending chunks.
 - **Movement:** each client predicts its own movement and the host corrects it; other players and mobs are sent
   at 20 Hz and smoothed between snapshots. Only entities within a player's chunk radius are sent.
-- **Connecting from anywhere,** easiest first:
-  1. the host tries UPnP to open its port itself (Godot has this built in) and shows "share this address";
-  2. if the router refuses, the game explains port forwarding in plain steps;
-  3. later, a relay server so nobody touches a router. That needs a server we pay for, so it waits for the
-     player's OK **(decide)**.
-- **Phases:** 2-player co-op in one dimension first; then dimensions, bosses and echoes per player; then up to 8.
+- **Connecting from anywhere, and how many:** replaced on 2026-12-26 by docs/design/MULTIPLAYER.md (the player:
+  a short code to join, UPnP first with Epic's free relay as backup, at most four players including the host).
 
 ## 7. Build order
 
