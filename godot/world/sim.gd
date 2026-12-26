@@ -32,6 +32,7 @@ func setup(w: VoxelWorld, p: Node3D) -> void:
 	world = w
 	player = p
 	Events.on("block_changed", _on_block_changed)
+	Events.on("water_opened", _on_water_opened)
 
 func _ready() -> void:
 	var shader: Shader = load("res://entities/drop_item.gdshader")
@@ -45,6 +46,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Events.off("block_changed", _on_block_changed)
+	Events.off("water_opened", _on_water_opened)
 
 func _on_block_changed(d: Dictionary) -> void:
 	var p: Vector3i = d.pos
@@ -52,12 +54,22 @@ func _on_block_changed(d: Dictionary) -> void:
 	for dv in DIR6:
 		poke(p + dv)
 	var old := int(d.old)
-	# ice you break leaves the water it was
-	if old == Blocks.ICE and int(d.id) == Blocks.AIR and world.get_block(p.x, p.y - 1, p.z) == Blocks.WATER:
+	# ice you break leaves the water it was: winter's always, however shallow
+	if old == Blocks.ICE and int(d.id) == Blocks.AIR and (int(d.get("was", 0)) == Frost.MARK or world.get_block(p.x, p.y - 1, p.z) == Blocks.WATER):
 		world.set_block(p.x, p.y, p.z, Blocks.WATER)
 		return
 	if old != int(d.id) and _is_log(old):
 		check_leaves_near(p)
+
+## ice has thawed (world/frost.gd): where the water has somewhere to go, it goes
+func _on_water_opened(d: Dictionary) -> void:
+	for p: Vector3i in d.cells:
+		for dv: Vector3i in DIR6:
+			if dv.y > 0: continue
+			var id := world.get_block(p.x + dv.x, p.y + dv.y, p.z + dv.z)
+			if Blocks.passable[id] == 1 or (id == Blocks.WATER and world.get_meta_at(p.x + dv.x, p.y + dv.y, p.z + dv.z) != 0):
+				poke(p)
+				poke(p + dv)
 
 static func _is_log(id: int) -> bool:
 	return id == Blocks.LOG or id == Blocks.BIRCH_LOG or id == Blocks.PINE_LOG or id == Blocks.BURNT_LOG or id == 70   # 70 charwood

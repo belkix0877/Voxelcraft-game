@@ -420,6 +420,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 		if c.meta[mi] != m:
 			set_meta_at(x, y, z, m)
 		return true
+	var was := c.meta[mi]
 	c.set_block(lx, y, lz, id)
 	c.meta[mi] = m
 	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
@@ -434,7 +435,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 			if n != null and n.stage == Chunk.Stage.READY:
 				n.dirty = true
 				_mark_urgent(n)
-	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id})
+	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id, "was": was})
 	return true
 
 ## sets many cells to one plain block at once: each chunk around them is redrawn once, and nothing is announced (no
