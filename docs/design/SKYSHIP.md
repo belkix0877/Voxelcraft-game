@@ -58,8 +58,7 @@ change if it plays badly.
   village and be able to do all that?" and "What if you're just more on your own?" Our pick, said on the call and
   answered "Sure.": yes. You gather every part yourself and craft a smaller, scrappier ship, more like a raft with a
   balloon. A town gets you a bigger ship faster; alone takes longer but still works, and feels earned. To be confirmed
-  with the player before anyone builds it. (This changes "a town is the gate" above: a town is the faster way, not the
-  only one.)
+  with the player before anyone builds it.
 - **Can the ship fly over the Overworld too, or only in the Skyreach?** Our pick: only in the Skyreach at first; over
   the Overworld it's a big new load on land streaming.
 - **Can you build or change the hull yourself?** Our pick: not in the first version; upgrades in fixed places.
