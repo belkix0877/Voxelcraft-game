@@ -13,12 +13,12 @@ with the player before it is built.
 2. **The ship stays yours.** Asked whether it's a one-time ride or stays afterwards: "Probably something you can ride
    around out there."
 3. **The sky's danger is storms.** Asked about dangers up there or a peaceful sky: "Probably like storms and stuff."
-4. **Old worlds keep their portals.** Part of the pitch he said yes to. A world that already has a Rift Key portal,
+4. **Old worlds keep their portals.** Part of the pitch the player said yes to. A world that already has a Rift Key portal,
    or a Rift Key in a chest, keeps working as it does now.
 
-## Ideas he agreed to as a whole, not one by one
+## Ideas the player agreed to as a whole, not one by one
 
-These were said on the call and he answered "Sure." to the whole plan. Each is ours to shape, and any of them can
+These were said on the call and the player answered "Sure." to the whole plan. Each is ours to shape, and any of them can
 change if it plays badly.
 
 - **Building it together.** You bring the heart home to a grown town. Its builders start on the ship, and it takes a
