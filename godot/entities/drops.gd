@@ -61,7 +61,9 @@ func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -
 	if int(stack.get("count", 0)) <= 0 or int(stack.get("id", 0)) <= 0:
 		return
 	if drops.size() >= MAX_DROPS:
-		_remove(0)
+		var old := 0
+		while old < drops.size() - 1 and _keeps(drops[old]): old += 1
+		_remove(old)
 	var body := VoxelBody.new(world, 0.125, 0.25)
 	body.pos = pos - Vector3(0, 0.125, 0)
 	body.vel = vel
@@ -79,6 +81,10 @@ func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -
 	drops.append(d)
 	_update_copies(d)
 	_place(d)
+
+## a rival's trophy, which there is only one of: it waits until it's fetched, and lava doesn't burn it
+func _keeps(d: Dictionary) -> bool:
+	return TrophyModels.is_one(int(d.stack.id))
 
 func _remove(i: int) -> void:
 	var d: Dictionary = drops[i]
@@ -109,7 +115,7 @@ func _perf__physics_process(dt: float) -> void:
 		var d: Dictionary = drops[i]
 		d.age += dt
 		d.delay -= dt
-		if d.age > LIFETIME or d.body.pos.y < 0.5:
+		if (d.age > LIFETIME and not _keeps(d)) or d.body.pos.y < 0.5:
 			_remove(i)   # too old, or fell off a Skyreach island (the world's floor is at y = 0)
 			i -= 1
 			continue
@@ -129,7 +135,7 @@ func _perf__physics_process(dt: float) -> void:
 			else:
 				var gravity := 18.0
 				if b.in_liquid:
-					gravity = -2.0 if b.liquid_id == Blocks.WATER else 4.0   # bob up in water, sink slowly in lava
+					gravity = -2.0 if b.liquid_id == Blocks.WATER or _keeps(d) else 4.0   # bob up in water, sink slowly in lava
 					b.vel *= exp(-3.0 * dt)
 					if sim != null:
 						var f: Vector3 = sim.flow_at(b.pos + Vector3(0, 0.1, 0))
@@ -141,7 +147,7 @@ func _perf__physics_process(dt: float) -> void:
 					var f := exp(-8.0 * dt)
 					b.vel.x *= f
 					b.vel.z *= f
-				if b.liquid_id == Blocks.LAVA and d.age > 0.5:
+				if b.liquid_id == Blocks.LAVA and d.age > 0.5 and not _keeps(d):
 					Events.emit_event("sfx", {"name": "fizz", "pos": b.pos})
 					_remove(i)
 					i -= 1

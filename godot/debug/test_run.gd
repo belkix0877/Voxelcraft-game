@@ -9,8 +9,8 @@ extends Node
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
 ## --test-run=year,ice plays only those parts (PARTS); --blind draws only the pictures, for a computer without a graphics card.
 
-const PARTS := ["start", "build", "screens", "village", "night", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
-const HOME_PARTS := 8              # so many of them in the first world (Survival), the rest in the second (Creative)
+const PARTS := ["start", "build", "screens", "village", "night", "rival", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
+const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
 const SLOW := 100.0                # ms: a frame this long is felt
 const HOUR_CAP := 90.0             # seconds nothing may take longer than
 
@@ -307,7 +307,7 @@ func _run() -> void:
 		await wait(2.0)
 		finish()
 		for part: String in here:
-			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "year": "a year", "ice": "on the ice",
+			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "rival": "a rival", "year": "a year", "ice": "on the ice",
 				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}[part])
 			await call("_part_" + part)
 			let_go()
@@ -476,6 +476,77 @@ func _part_night() -> void:
 		await shot("storm at night")
 	fair_weather()
 	main.mobs.spawning = true
+
+## the one that kills you gets a name and a lair. Up again, there after dark, and its trophy on the ground at your feet
+func _part_rival() -> void:
+	var rm: RivalManager = main.rivals
+	var inv: Inventory = main.inventory
+	fair_weather()
+	main.mobs.spawning = false
+	main.mobs.clear()
+	var had := RivalManager.living().size()
+	clock(12, 22.0)
+	var at := _open_ground()
+	await put_down(at.x, at.y)
+	for i in 4: inv.armor[i] = null
+	main.survival.health = 1.0
+	main.mobs.spawn("zombie", p.position + Vector3(4, 0.5, 0))
+	if not check("a zombie gets you", await until(func() -> bool: return _died != "", 40.0), _died): return
+	await wait(1.5)
+	await shot("the one that did it")
+	var r: Dictionary = {} if RivalManager.living().is_empty() else RivalManager.living()[-1]
+	var born := check("it has a name now", RivalManager.living().size() == had + 1, "" if r.is_empty() else RivalManager.title(r))
+	await until(func() -> bool: return main.ui.death.buttons_enabled(), 10.0)
+	main.ui.death.respawn_button.pressed.emit()
+	if not check("you get back up", await until(func() -> bool: return Game.state == Game.State.PLAYING, 40.0)): return
+	_died = ""
+	await wait(1.5)
+	if not born: return
+	check("and you're told", Array(_said).any(func(t: String) -> bool: return t.contains(String(r.name))))
+	# to its lair, as you would come: armed, and after dark
+	for i in 4: inv.armor[i] = Items.mk_stack(PlaytestCapture._named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Sword"), 1)
+	inv.changed()
+	main.interaction.select(0)
+	main.survival.health = 20.0
+	main.survival.hunger = 20.0
+	await put_down(float(r.x) + 14.5, float(r.z) + 0.5)
+	clock(12, 22.0)
+	if not check("it's at its lair", await until(func() -> bool: return rm.out.has(int(r.id)), 15.0), "%d, %d" % [int(r.x), int(r.z)]): return
+	var m: Rival = rm.out[int(r.id)]
+	var t := await _fight(m, 60.0)
+	if not check("you beat it", _died == "" and r.has("beaten"), "after %.0f s, health %.0f of 20" % [t, main.survival.health]): return
+	var id := TrophyModels.block_for(r.type)
+	await wait(1.0)
+	for d in main.drops.drops:
+		if int(d.stack.id) == id: await go(d.body.pos, 0.4, 8.0); break
+	if not check("its trophy is yours", await until(func() -> bool: return inv.count(id) > 0, 6.0), _where_lies(id)): return
+	# down on the ground before you, and read it
+	var slot := 0
+	while slot < 9 and (inv.slots[slot] == null or int(inv.slots[slot].id) != id): slot += 1
+	if not check("it's in your hotbar", slot < 9): return
+	main.interaction.select(slot)
+	for i in 8:
+		p.pitch = -0.75
+		await wait(0.3)
+		await tap("use")
+		await wait(0.3)
+		if inv.count(id) == 0: break
+		p.yaw += 0.8
+	var stands: Array = rm.trophies.nodes.keys().filter(func(q: Vector3i) -> bool: return rm.trophies.rival_at(q).get("id") == r.id)
+	if not check("you can put it down, and it's the same one's", stands.size() == 1, "%d stand" % stands.size()): return
+	aim(Vector3(stands[0]) + Vector3(0.5, 0.25, 0.5))
+	await wait(0.5)
+	check("it says whose it was", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
+	await shot("the trophy")
+	main.mobs.spawning = true
+
+## where a thing on the ground is, for the report
+func _where_lies(id: int) -> String:
+	if main.inventory.count(id) > 0: return ""
+	for d in main.drops.drops:
+		if int(d.stack.id) == id: return "it lies at %s in %s, you're at %s" % [d.body.pos.snappedf(0.1), Data.name_of(block(Vector3i(d.body.pos.floor()))), p.position.snappedf(0.1)]
+	return "it's nowhere"
 
 ## the levellest dry place not far off, with nothing standing on it
 func _open_ground() -> Vector2:

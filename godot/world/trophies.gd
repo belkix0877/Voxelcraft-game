@@ -145,4 +145,5 @@ func _read() -> void:
 	tag.text = "%s\nbeaten on day %d" % [Rival.title(r), int(r.get("beaten", 1))]
 	tag.modulate = Rival.TAG_COLORS[clampi(int(r.get("rank", 1)), 1, 3) - 1]
 	tag.position = Vector3(p) + Vector3(0.5, 0.78, 0.5)
+	tag.pixel_size = 0.003 * clampf(tag.position.distance_to(main.player.eye_position()) / 2.8, 0.3, 1.0)      # (no bigger when you stand over it)
 	tag.visible = true

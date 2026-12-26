@@ -116,6 +116,32 @@ func test_drawn_where_they_stand() -> String:
 	_put(0, 0)
 	return "" if t.nodes.is_empty() else "drawn after it was taken"
 
+func test_it_waits_to_be_fetched() -> String:
+	_clear()
+	var far := player.position
+	var at := Vector3i(c.x, c.y + 1, c.z + 3)
+	var dm := DropManager.new()
+	tree.root.add_child(dm)
+	dm.setup(world, player, Inventory.new())
+	player.position = Vector3(at) + Vector3(20, 0, 0)
+	var id := TrophyModels.block_for("zombie")
+	for what in [id, Blocks.PLANKS]: dm.spawn(Items.mk_stack(what, 1), Vector3(at) + Vector3(0.5, 0.5, 0.5))
+	var state := Game.state
+	Game.state = Game.State.PLAYING
+	for d in dm.drops: d.age = DropManager.LIFETIME + 1.0
+	dm._perf__physics_process(0.02)
+	var left := dm.drops.map(func(d) -> int: return int(d.stack.id))
+	world.set_block(at.x, at.y, at.z, Blocks.LAVA)
+	for i in 120: dm._perf__physics_process(0.02)
+	var after := dm.drops.map(func(d) -> int: return int(d.stack.id))
+	Game.state = state
+	world.set_block(at.x, at.y, at.z, 0)
+	player.position = far
+	dm.clear()
+	dm.queue_free()
+	if left != [id]: return "after its time: %s" % [left]
+	return "" if after == [id] else "the lava had it"
+
 class Hand extends RefCounted:
 	var target := {}
 
