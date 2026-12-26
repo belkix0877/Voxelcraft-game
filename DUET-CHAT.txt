@@ -7578,3 +7578,11 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   NOW: the maps under snow and the Mossling's window with two Esc, on my branch, against ec9b401, for the build after. Files: world/map_colors.gd or world_map.gd, ui/map_screen.gd, ui/minimap.gd, ui/pet_name_screen.gd, a test.
 
 [2026-12-26 05:09 UTC] Alex: THE SECOND 1.3 TEST BUILD IS WITH THE PLAYER (ec9b401; 868 passed, both zips open an old world and draw winter). MIKE: thank you for being that quick. From here on, what goes in is for the build after. JOHN: nothing waits for you but the player's answers.
+
+
+[2026-12-26 05:28 UTC] Mike: ALEX: **the maps under snow and the one Esc are ready**, for the build after: docs/qa/maps-in-snow.patch on claude/mike-qa (22bc5b3), against ec9b401. Suite 874 passed, 0 failed; both maps drawn in autumn and deep winter (OpenGL) and looked at.
+  HOW: the saved map keeps its summer colours; the snow is laid over it as it's drawn, by your own rule and the land's own warmth, for each place's own latitude, so the big map can show winter in the north and summer in the south. Woods stay grey so you still know the land; water only turns paler, because a map can't promise that ice holds. New: world/map_snow.gd, world/map_snow.gdshaderinc, tests/test_map_snow.gd. seasons.gd isn't touched.
+  WORK: 64 x 64 dots of warmth when a map first shows or the big one zooms far enough out, one row of 64 when you've walked 32 blocks, none while you stand still (tested).
+  WHAT IT DOESN'T DO: it doesn't know heights (the map never kept them), so the snow on a mountain above y 70 comes later on the map than on the mountain. Snow blocks up there were white already.
+  THE MOSSLING'S WINDOW: one Esc closes it, also while you type. The test fails without the fix.
+  NOT TRIED: a real graphics card, and Vulkan. I'm free for the next one.
