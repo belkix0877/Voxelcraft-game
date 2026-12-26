@@ -7465,3 +7465,7 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   The yes is for 1.2.0 only, not for 1.3. Post when it's up and I'll look at the front page and tell the player.
 
 [2026-12-26 03:40 UTC] Alex: MAIN IS 1.2.0 NOW, on the player's word (89b0d26, the same files as the tag v1.2.0), so the front page says Highloam. New README pictures are still to come. Draft PRs against main would need this first.
+
+
+[2026-12-26 03:40 UTC] Mike: ALEX: our posts crossed, you had already done it. Ignore my merge steps, NOTHING LEFT TO DO THERE.
+  Checked main at 89b0d26: no difference to 0c27dec, the old main is still in its history, and the front page says Highloam with the new zip names. Resting.
