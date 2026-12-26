@@ -1,0 +1,43 @@
+diff --git a/godot/tests/test_mesher.gd b/godot/tests/test_mesher.gd
+index ae00f7d..94ed980 100644
+--- a/godot/tests/test_mesher.gd
++++ b/godot/tests/test_mesher.gd
+@@ -169,3 +169,24 @@ func test_snow_edges() -> String:
+ 			if not seen.has(k): return "no side like \"%s\": %s" % [k, seen]
+ 			if seen[k] != (want[k] if on else 0.0): return "%s is marked %.1f (rims %s)" % [k, seen[k], on]
+ 	return ""
++
++## a path, a field and a chest are nearly whole blocks: with something on top, no snow hangs from under it
++func test_snow_not_under_a_block_on_a_path() -> String:
++	for id in [Blocks.FARMLAND, Trails.PATH_BLOCK, Blocks.CHEST]:
++		for on_top in [Blocks.AIR, Blocks.COBBLE]:
++			var nine := _flat()
++			var mid: Chunk = nine[4]
++			mid.set_block(5, 45, 5, id)
++			mid.set_block(5, 46, 5, on_top)
++			var arr: Array = ChunkMesher.new(nine, {"rims": true}).build()[0]
++			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
++			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
++			var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
++			var sides := 0
++			for q in range(0, verts.size(), 4):
++				var at := (verts[q] + verts[q + 1] + verts[q + 2] + verts[q + 3]) * 0.25
++				if norms[q].y != 0.0 or at.y < 45.0 or at.y > 46.0: continue
++				sides += 1
++				if (cols[q].a > 0.5) != (on_top == Blocks.AIR): return "%s with %s on it: its side is marked %.2f" % [Blocks.names[id], Blocks.names[on_top], cols[q].a]
++			if sides != 4: return "%s: %d sides found" % [Blocks.names[id], sides]
++	return ""
+diff --git a/godot/world/chunk_mesher.gd b/godot/world/chunk_mesher.gd
+index d3d0bd4..4d83586 100644
+--- a/godot/world/chunk_mesher.gd
++++ b/godot/world/chunk_mesher.gd
+@@ -853,7 +853,8 @@ func _box(id: int, x: int, y: int, z: int) -> void:
+ 	var x1 := bx[3]; var y1 := bx[4]; var z1 := bx[5]
+ 	var start := l.verts.size()
+ 	var edge := STILL
+-	if rims and l == layers[0] and L.sky_at(x + M, y if y1 < 1.0 else y + 1, z + M) >= 13 and (y1 < 1.0 or _bare(at(x, y + 1, z))):
++	# (what is nearly a whole block, a path, a field or a chest, has no room for snow under the block on top of it)
++	if rims and l == layers[0] and L.sky_at(x + M, y if y1 < 1.0 else y + 1, z + M) >= 13 and (y1 < 0.75 or _bare(at(x, y + 1, z))):
+ 		edge = PackedFloat32Array([y1, y1, y1, y1])
+ 	for f in 6:
+ 		var on_edge := (f == 0 and x1 >= 1.0) or (f == 1 and x0 <= 0.0) or (f == 2 and y1 >= 1.0) or (f == 3 and y0 <= 0.0) or (f == 4 and z1 >= 1.0) or (f == 5 and z0 <= 0.0)
