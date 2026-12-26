@@ -603,9 +603,10 @@ func _on_sleep(d: Dictionary) -> void:
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
 	if weather != null: weather.sleep(maxf(morning + wakes - day - time_of_day, 0.0) * DAY_LENGTH)      # (it rained on while you slept)
+	var today := day == morning
 	day = morning
 	seasons.move(day + 0.26, player.position, true)
-	time_of_day = _wakes_at()
+	time_of_day = maxf(time_of_day, _wakes_at()) if today else _wakes_at()      # (never back in time)
 	Game.time_of_day = time_of_day
 	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
 	Events.emit_event("toast", {"text": "Good morning! Day %d. %s." % [day, seasons.date()]})
