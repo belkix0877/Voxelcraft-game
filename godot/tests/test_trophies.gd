@@ -100,6 +100,12 @@ func test_drawn_where_they_stand() -> String:
 	t._looked.clear()
 	for i in 100: t._process(0.02)
 	if not t.nodes.has(p): return "not found in loaded land"
+	# and with all of it looked through, it rests between two half seconds
+	t._t = 0.4
+	if not t._all_seen: return "it never stops looking"
+	t._looked.clear()
+	t._process(0.02)
+	if not t._looked.is_empty(): return "it looks every frame"
 	# far off it's let go, and found again
 	player.position += Vector3(300, 0, 0)
 	for i in 40: t._process(0.02)

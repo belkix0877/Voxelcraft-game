@@ -20,6 +20,7 @@ var tag := Label3D.new()
 var _looked := {}                # chunk's place -> the chunk that was looked through
 var _materials: Array[ShaderMaterial] = []
 var _t := 0.0
+var _all_seen := false            # nothing new the last time: no more looking until the next half second
 static var _meshes := {}
 
 func setup(of) -> void:
@@ -96,8 +97,9 @@ func _light(p: Vector3i) -> void:
 	var level := maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0)
 	nodes[p].material_override = _materials[clampi(roundi(level * 15.0), 0, 15)]
 
-## looks through one chunk near you that hasn't been yet (they come and go with the land, and another dimension has its own)
-func _look() -> void:
+## looks through one chunk near you that hasn't been yet (they come and go with the land, and another dimension has its own);
+## false when there was none
+func _look() -> bool:
 	var c := Vector2i(floori(main.player.position.x) >> 4, floori(main.player.position.z) >> 4)
 	for dz in range(-NEAR, NEAR + 1):
 		for dx in range(-NEAR, NEAR + 1):
@@ -111,15 +113,17 @@ func _look() -> void:
 					var p := Vector3i(at.x * 16 + (i & 15), i >> 8, at.y * 16 + ((i >> 4) & 15))
 					if not nodes.has(p): _stand(p)
 					i = ch.blocks.find(id, i + 1)
-			return
+			return true
+	return false
 
 func _process(dt: float) -> void:
 	if main == null or main.world == null or main.player == null: return
-	_look()
+	if not _all_seen: _all_seen = not _look()
 	_read()
 	_t -= dt
 	if _t > 0.0: return
 	_t = 0.5
+	_all_seen = false
 	for at in _looked.keys():
 		var ch: Chunk = main.world.chunks.get(at)
 		if ch == null or ch.get_instance_id() != _looked[at]: _looked.erase(at)
