@@ -89,3 +89,18 @@ func test_older_worlds_have_none() -> String:
 	for up in range(1, 8):
 		if c.blocks[(r.x & 15) + (r.z & 15) * 16 + (r.y + up) * 256] == Blocks.MOSSY_COBBLE: return "a ring in a 1.2 world"
 	return ""
+
+## the map takes you there from the bottom of a mine: over the sea's ice and the tall stone, not into them
+func test_the_map_lands_you_over_it() -> String:
+	var g := WorldGen.new(4242)
+	g.gen_version = 4
+	for k in range(-2, 3):
+		var r := g.structures.rings.ring_at(k, 0)
+		for o: Vector2i in [Vector2i.ZERO, Vector2i(0, 40)]:
+			var x := int(r.x) + o.x
+			var z := int(r.z) + o.y
+			var c := Chunk.new(x >> 4, z >> 4)
+			g.generate(c)
+			c.finish_generation()
+			if Navigation.arrive(g, x, z) <= c.surface_y(x & 15, z & 15) + 1: return "you'd land in the ground at %d %d" % [x, z]
+	return ""
