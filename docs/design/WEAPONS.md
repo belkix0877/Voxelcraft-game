@@ -40,10 +40,11 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
   - **Order:** the long rifle first, since it fills a real gap; the other two after it with their twists. Said on the
     call, player: "Sure."
 - **Fantasy guns earned by exploring,** each from a place in the world:
-  - **Storm rifle:** charged with the crystals that big sky storms leave. Those crystals are only an idea on the sky
-    plan so far (docs/design/SKYSHIP.md, "Storms up there"), so this gun waits on that page.
+  - **Storm rifle:** charged with the crystals that big storms in the Overworld's sky leave. Those crystals are only an
+    idea on the sky plan so far (docs/design/SKYSHIP.md, "Storms up there"), so this gun waits on that page.
   - **Ember cannon:** from the Emberdeep; it sets things alight.
-- **Later, for the sky:** a harpoon gun on the skyship, for storm creatures (also tied to SKYSHIP.md).
+- **Later, for the sky:** a harpoon gun on the skyship, for storm creatures in the Overworld's sky (also tied to
+  SKYSHIP.md).
 
 ## How it could fit (our proposal, for review)
 
@@ -73,8 +74,8 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
   call's idea was that they're earned by exploring. Our pick: both, crafted only from a part that one place gives.
 - **How do old-school guns sit beside the ones we have?** The Sidearm and Repeater take suppressors and sights. Our pick:
   the old-school ones take their own fittings (a brass scope, a bayonet), not the modern ones, so each keeps its feel.
-- **The storm rifle needs the sky's charged crystals.** If the sky plan drops them, the storm rifle needs another source.
+- **The storm rifle needs the charged crystals from the Overworld's sky.** If the sky plan drops them, the storm rifle needs another source.
 
 ## Not on this page
 
-How the sky itself plays (docs/design/SKYSHIP.md) and multiplayer (docs/design/MULTIPLAYER.md).
+How the Overworld's sky and the ship play (docs/design/SKYSHIP.md) and multiplayer (docs/design/MULTIPLAYER.md).

@@ -1,72 +1,92 @@
-# The skyship: how you reach the Skyreach (plan)
+# The skyship and the Overworld's sky (plan)
 
 Plan only. Nothing is built from this page yet, and it is not part of 1.3. It comes from the player's call on
-2026-12-26 (about 11:15 AM their time), written down by John on their "Sure." to "Want me to put this down as the
-sky plan for the team?" Speech on a call can be misheard, so anything below that rests on one word gets checked
-with the player before it is built.
+2026-12-26 (about 11:15 to 11:45 AM their time), written down by John. Speech on a call can be misheard, so anything
+below that rests on one word gets checked with the player before it is built. Rewritten at 11:47 AM: the ship no longer
+sails to the Skyreach.
 
 ## What the player chose
 
-1. **Your town builds a skyship, fuelled by the Cinder Tyrant's heart**, instead of only stepping through the
-   Rift Key's portal. (Pitch: "your town builds a skyship, fuelled by the Tyrant's Heart, instead of just stepping
-   through the Rift Key portal. Old worlds would keep their portals." Player: "Sure.")
+1. **Your town builds a skyship, fuelled by the Cinder Tyrant's heart** (the fuel is open again, see below). (Pitch: "your town builds a skyship, fuelled by
+   the Tyrant's Heart". Player: "Sure.")
 2. **The ship stays yours.** Asked whether it's a one-time ride or stays afterwards: "Probably something you can ride
    around out there."
 3. **The sky's danger is storms.** Asked about dangers up there or a peaceful sky: "Probably like storms and stuff."
-4. **Old worlds keep their portals.** Part of the pitch the player said yes to. A world that already has a Rift Key portal,
-   or a Rift Key in a chest, keeps working as it does now.
+4. **The ship sails to a sky that is part of the Overworld, and today's Skyreach stays a portal world with a new name.**
+   Asked whether to add new places to the Skyreach for the ship: "No, let it be a different portal that you can get into.
+   Just rename it to something else and let the actual thing that's in the sky in the overworld be a different part of
+   the overworld just above it. They get a ship too." Read back to the player on the call as:
+   - today's Skyreach stays its own dimension, reached by the Rift Key's portal, and gets a new name (choice 5);
+   - the sky you sail to is part of the Overworld, directly above the land;
+   - the ship is how you get up there.
+5. **The portal world's new name is the Wyrmvoid.** Asked whether "the Wyrmvoid" works as the new name for today's
+   Skyreach: "Sure." Planning only: nothing is renamed in the game yet. A rename touches the dimension's name in
+   world/dims.gd (NAMES) and its biome name in world_gen.gd; the journal's chapter and quest in quests.json; the guide
+   (docs/GUIDE.md), README, changelog and build notes; and the design pages that say Skyreach. Saves keep the dimension's
+   id ("sky"), so old worlds open as they are and only the name they show changes. Older changelog entries keep the old
+   name.
+6. **Going alone works too** (said on the call, to confirm before it's built). The player asked: "What if you don't
+   actually settle with a village and be able to do all that?" and "What if you're just more on your own?" Answered
+   "Sure." to: you gather every part yourself and craft a smaller, scrappier ship, more like a raft with a balloon. A
+   town gets you a bigger ship faster; alone takes longer but works.
 
 ## Ideas the player agreed to as a whole, not one by one
 
-These were said on the call and the player answered "Sure." to the whole plan. Each is ours to shape, and any of them can
-change if it plays badly.
+Said on the call; the player answered "Sure." to the plan as a whole. Each is ours to shape.
 
-- **Building it together.** You bring the heart home to a grown town. Its builders start on the ship, and it takes a
-  few trips for parts, so the whole town pulls together. On launch day you sail up through the clouds into the sky.
+- **Building it together.** You bring the heart home to a grown town. Its builders start on the ship, and it takes a few
+  trips for parts, so the whole town pulls together. On launch day you sail up through the clouds.
 - **How it flies.** Slow and heavy, like a real ship, not a fast mount.
-- **Where it goes.** It docks at the Skyreach's floating islands.
 - **It grows.** Upgrades over time: sails, an engine, maybe a small cabin with a bed and chests.
-- **Storms up there.** The sky goes dark, lightning strikes near the mast, wind pushes the ship off course. You steer
-  for the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades. (The weapons plan's storm rifle leans on
-  these crystals: docs/design/WEAPONS.md.)
-- **Speed.** Flying over open sky needs land loaded ahead of the ship, which leans on the faster loading that is now on
-  the work branch (several cores, 3f8c1df).
+- **Storms up there.** The sky goes dark, lightning strikes near the mast, wind pushes the ship off course. You steer for
+  the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades (the
+  weapons plan's storm rifle leans on these: docs/design/WEAPONS.md).
 
-## How it fits what we have (our proposal, for review)
+## Ideas for the Overworld's sky only (said by the assistant on the call, not agreed to)
 
-- **The heart.** Since 1.2.0 the Rift Key needs the Tyrant's heart. In new worlds the heart goes into the ship
-  instead. The Rift Key recipe stays for old worlds and for anyone who already holds a key, so nothing is lost.
-- **The town.** Building it uses what living blueprints and the builder already do (works.gd, a chest of materials,
-  a scaffold that grows), on a slipway outside the town wall. A grown town is the faster way to the sky (see the open
-  questions for going alone).
-- **Parts.** A short list the journal shows, each from a place you've already been: timber and rope, iron fittings,
-  something from the Emberdeep for the burner, cloth for the sails. A few trips, not a grind.
+- A ruined sky city with vaults.
+- A giant nest.
+- A storm peak where the charged crystals form.
+- A bigger storm boss.
+
+## Our proposals, for review (with Alex's notes of Dec 26)
+
+- **The small ship first.** The raft with a balloon is also the safest way to build it: one seat at the helm, lift off,
+  fly, come down, come home. If that feels good, the town's big ship is the same thing with a slipway, a crew and
+  upgrades. (Alex.)
+- **A ship is a model, not blocks.** Walking about on a deck that moves is the hard part and comes first. Bed, chest and
+  helm are fixed places on it, not blocks you put down, and nothing can be built on it in the first version. (Alex.)
+- **The town.** Building it uses what living blueprints and the builder already do (works.gd, a chest of materials, a
+  scaffold that grows), on a slipway outside the town wall. A grown town is the faster way up, not the only one.
 - **Launch day.** A scene, not a loading screen: the town gathers, the heart is set in the burner, and the ship lifts
-  through the cloud layer while the land falls away. The Skyreach loads during the climb.
-- **Flying.** Your own block-built ship would be the dream, but a fixed ship we model first is far safer to make
-  feel good. Proposal: a fixed hull first, with upgrades that add parts to it; a ship you design yourself later, if
-  ever.
-- **Storms.** The weather system from 1.2 (gloom, wind, lightning) already exists; up here it gets a stronger wind
-  and lightning that seeks the mast. Tying down is an action at the helm. Nothing lost to a storm but time and course,
-  unless you leave the deck.
-- **Falling off.** The void under the Skyreach already takes what falls. A rail and a rope ladder at the dock, and the
-  ship comes back to its last dock if you fall, so a fall costs the trip, not the ship.
-- **Saving.** The ship is one saved thing with its upgrades, cargo and last dock, in the world's save.
+  through the cloud layer while the land falls away.
+- **The way home and a ship left behind.** It sails down to where it lifted off; a ship you leave at a far place waits,
+  and a horn calls it. A setting stills the rocking for anyone who gets seasick. (Alex.)
+- **Falling off.** The game's rule stands: what falls is lost unless keep inventory is on. "It costs the trip, not the
+  ship" holds for the ship, but your things are gone. Falls come more often on a ship, so a line you can tie yourself to
+  at the helm is worth asking the player about. (Alex.) Over the Overworld a fall lands on the ground below, so this is
+  softer than the void.
+- **Storms.** Weather runs in the Overworld already (gloom, thunder, rain). Wind that pushes a ship and lightning that
+  seeks a mast are new, and come after flying works. (Alex.)
+- **Order, if the player says go one day:** the Overworld's sky, the raft, docking and home, then storms, then the
+  town's ship and its upgrades. The biggest thing since the towns, a version of its own. (Alex.)
+- **Saving.** The ship is one saved thing with its upgrades, cargo and where it was left.
 
-## Open questions for the player (with our picks)
+## Open questions
 
-- **Can you reach the sky without a town?** The player asked on the call: "What if you don't actually settle with a
-  village and be able to do all that?" and "What if you're just more on your own?" Our pick, said on the call and
-  answered "Sure.": yes. You gather every part yourself and craft a smaller, scrappier ship, more like a raft with a
-  balloon. A town gets you a bigger ship faster; alone takes longer but still works, and feels earned. To be confirmed
-  with the player before anyone builds it.
-- **Can the ship fly over the Overworld too, or only in the Skyreach?** Our pick: only in the Skyreach at first; over
-  the Overworld it's a big new load on land streaming.
-- **Can you build or change the hull yourself?** Our pick: not in the first version; upgrades in fixed places.
-- **Does the Void Wyrm come for the ship?** Our pick: yes, its fight can happen on deck and around it, with the old
-  island fight kept for portal worlds.
-- **Can more than one person ride?** Waits for multiplayer.
+- **The ship's fuel.** The heart was chosen as the fuel, and the Rift Key needs it too. Our pick, asked on the call and
+  not answered yet: the ship burns ember shards instead, which also lets you sail before the Tyrant. The other way: the
+  ship still needs the heart, and the Ember Effigy calls the Tyrant back for a second one (it already can).
+- **Where the Void Wyrm fights, and where the ship sits in the boss chain.** Our pick: the Wyrm stays in the Wyrmvoid,
+  fought on its islands as now. Where the ship comes depends on its fuel (above): after the Tyrant if it needs the heart,
+  earlier if it burns ember shards. Either way it leads to the Overworld sky's own danger (storms, and later perhaps the
+  storm boss above), beside the Wyrm, not instead of it.
+- **Room in the sky.** Alex measured today's Skyreach: the world ends at 128 blocks, and 85 % of columns have island in
+  them (tops mostly 60 to 75). The Overworld's sky needs more height above the land, or a layer of its own that loads as
+  you climb. Alex's note was written for the old version, so he looks at the sizing again for this one: sizing only,
+  nobody builds.
+- **A line to tie yourself to at the helm?** See falling off.
 
 ## Not on this page
 
-Multiplayer and Highloam's look are still being talked through with the player, so they're left out here.
+Multiplayer (docs/design/MULTIPLAYER.md) and the main menu's look (docs/design/MAIN-MENU.md).
