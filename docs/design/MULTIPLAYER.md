@@ -9,8 +9,9 @@ sync, movement) still stands.
 ## Still true from the Dec 24 call (ROADMAP-AFTER-1.1.md)
 
 - Multiplayer comes **after everything already planned**: the overhaul, burrow trips and rivals first.
-- **One player hosts the world on their own computer** and friends join from anywhere. **The world lives only while the
-  host plays.** A server that stays up after the host leaves is a later idea.
+- **One player hosts the world on their own computer** and friends join from anywhere. In the local option (choice 4
+  below) the world lives only while the host plays. A server that stays up after the host leaves is a later idea; the
+  player didn't change when it comes.
 
 ## What the player chose on Dec 26
 
@@ -21,6 +22,13 @@ sync, movement) still stands.
    That'd be great."
 3. **At most four players, the host included.** ("Probably a maximum of four, including the host.") This replaces
    "then up to 8".
+4. **Whoever hosts chooses local or persistent.** The player: "for if the player decides to do multiplayer of create
+   his own or host his own server, it should have an option added to the local one, to where if it logs off, the world
+   like shuts down. Or pay or run its own persistent server like Minecraft does for Realms, um, so they can have a
+   persistent server too." So:
+   - **Local:** the world runs on the host's own computer and closes when they log off.
+   - **Persistent:** the world stays up while the host is away. The player either runs that server themselves or pays
+     for one, like Realms.
 
 ## How it would work (our proposal, for review)
 
@@ -37,6 +45,13 @@ sync, movement) still stands.
 - **Phases.** Two players in one dimension first, then all four, then dimensions, bosses and echoes per player.
 - **Steam later.** When the game goes to Steam, Steam's own relay was named on the call as the other way; it would sit
   behind the same code screen.
+
+## The persistent server (ideas said on the call, not picked one by one)
+
+- Godot can run the game with no screen, so the same game can be a server.
+- A server download, so players run their own on a spare computer or a rented machine.
+- A guess of $5 to $10 a month for a small rented machine. Nobody has checked it.
+- Persistent servers could go with the later paid version with multiplayer (about $7.99, from the Dec 23 talk).
 
 ## What was found, and from where
 
@@ -57,6 +72,10 @@ Found on the web by the main channel, read from stored copies of the pages, not 
 - **Is UPnP still worth having?** Epic's own connection may already try a direct link before it relays. If so, UPnP
   could be dropped to keep the game simpler. To be measured, then put to the player.
 - **Steam's relay terms.** Not checked.
+- **Which persistent server comes first?** Our pick, put to the player on the call and not answered yet: the
+  run-it-yourself server first, paid ones after, because paid servers mean running machines and billing players.
+- **Does the four-player limit hold on a persistent server?** Open.
+- **When do persistent servers come?** The Dec 24 call made them a later idea; the player didn't say when on Dec 26.
 
 ## Not part of this
 
