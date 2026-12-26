@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-26 16:58 UTC: for the third test build, 877 passed: snow hangs over the edges of roofs, walls and cliffs (chunk_mesher.gd rims, solid_year); who left the game in the water isn't frozen in while the world opens (Frost.update, opening; the second test build has that bug); ice lies still (Mike); the README's 1.3 pictures (John; the player's yes covers the pictures, main waits for the release of 1.3). Named rivals are Mike's, for 1.4, on their own branch. Waiting for the player's findings.**
+
 **2026-12-26 06:20 UTC: on top of the player's second test build (ec9b401), for the next one, 876 passed: the maps under snow, one Esc for the Mossling's window, land loading on several cores (VoxelWorld.wide_for; the speed test, B on the title screen, measures it both ways: "loading land"). Waiting for the player's findings before a third build.**
 
 **2026-12-26 05:12 UTC: THE SECOND 1.3 TEST BUILD IS WITH THE PLAYER (ec9b401, 868 passed, Mike's GO; mac 714f3a72, windows 4f9cb2dc): Joe's six repairs of the ice, late beds and blueprints; Workbench, Bone Dust, Dry Scrub, Rootstone, Mossy Cobble (the player: "Rename all five"). For the build after: Mike's maps under snow and the Mossling's window (two Esc), Joe's loading find (docs/design/LOADING-MEASURED.md; to be measured on the player's Mac). Waiting for the player's findings.**

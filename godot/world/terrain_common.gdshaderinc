@@ -1,5 +1,6 @@
 // Shared by the terrain shaders. Vertex data from chunk_mesher.gd:
-//   COLOR.rgb  biome tint × ambient occlusion     COLOR.a  wave amount (0 still, 0.5 leaves, 1 plant tips)
+//   COLOR.rgb  biome tint × ambient occlusion     COLOR.a  wave amount (0 still, 0.5 leaves, 1 plant tips); on solid
+//              blocks the height of an edge that snow hangs over (chunk_mesher.gd, rims)
 //   UV2.x      sky light 0..1                     UV2.y    block light 0..1
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
 const float ATLAS_PX = 2048.0;      // 16 cells of 128: a 64 px tile and a gutter of 32 round it (Blocks.ATLAS)
@@ -264,17 +265,21 @@ vec3 plant_year(vec3 tex, inout vec3 tint) {
 }
 
 // solid blocks: t their picture, tint, n which way the face looks, enc where in the atlas. Returns the picture as the
-// season has it, and in a how much snow lies on it
-vec4 solid_year(vec3 tex, inout vec3 tint, vec3 n, vec2 enc) {
+// season has it, and in a how much snow lies on it. edge: how high in its block this side ends that snow hangs over, or 0
+vec4 solid_year(vec3 tex, inout vec3 tint, vec3 n, vec2 enc, float edge) {
 	if (season.w < 0.5) return vec4(tex, 0.0);
 	bool turf = is_cell(enc, LAWN_CELL) || is_cell(enc, LAWN_SIDE);
 	if (turf) tex = plant_year(tex, tint);
 	bool side = is_cell(enc, LAWN_SIDE);
-	if (n.y < 0.5 && !side) return vec4(tex, 0.0);
+	if (n.y < 0.5 && !side && edge < 0.01) return vec4(tex, 0.0);
 	float snow = snow_lies(world_pos - n * 0.02, lightv.x);
 	if (snow <= 0.0) return vec4(tex, 0.0);
 	// the picture of snowy ground, laid over whatever is there
-	vec3 white = solid_texture(enc - floor(enc / 256.0) * 256.0 + (side ? SNOW_SIDE : SNOW_CELL) * 256.0).rgb;
+	vec2 on = enc - floor(enc / 256.0) * 256.0;
+	bool hangs = n.y < 0.5 && !side;
+	if (hangs) on.y += edge - 1.0;             // (a slab's side begins half way down)
+	vec3 white = solid_texture(on + (side || hangs ? SNOW_SIDE : SNOW_CELL) * 256.0).rgb;
+	if (hangs) snow *= smoothstep(0.30, 0.50, white.b);       // only the snow of that picture, not its earth
 	tint = mix(tint, vec3(max(tint.r, max(tint.g, tint.b))) * vec3(0.93, 0.98, 1.05), snow);
 	return vec4(mix(tex, white, snow), snow);
 }

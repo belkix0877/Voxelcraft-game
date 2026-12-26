@@ -136,3 +136,36 @@ func test_water_meets_ice_without_double_faces() -> String:
 	if on_border != 8: return "expected 8 faces (ice only) between the ice and the water, got %d" % on_border
 	if under_ice != 0: return "%d water surfaces under the ice" % under_ice
 	return ""
+
+## the sides of what stands in the open are marked for the snow that hangs over their edge (COLOR.a, solid_year): a post, a
+## slab half way up, and not what stands under a roof, nor the stone below another
+func test_snow_edges() -> String:
+	var nine := _flat()
+	var mid: Chunk = nine[4]
+	mid.set_block(2, 45, 2, Blocks.COBBLE); mid.set_block(2, 46, 2, Blocks.COBBLE); mid.set_block(2, 47, 2, Blocks.TORCH)
+	mid.set_block(6, 45, 2, 55)      # (a plank slab)
+	mid.set_block(12, 45, 12, Blocks.COBBLE)
+	for x in range(9, 16):
+		for z in range(9, 16): mid.set_block(x, 48, z, Blocks.PLANKS)
+	for on in [false, true]:
+		var arr: Array = ChunkMesher.new(nine, {"rims": on}).build()[0]
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var seen := {}
+		for q in range(0, verts.size(), 4):
+			var top := -1.0
+			var at := Vector3.ZERO
+			for k in 4:
+				top = maxf(top, verts[q + k].y); at += verts[q + k] * 0.25
+			var a := snappedf(cols[q].a, 0.1)
+			if norms[q].y != 0.0 or at.y < 45.0:
+				if a != 0.0: return "a top, an underside or a cave wall is marked: %s" % at
+				continue
+			var what := "post" if at.x < 4.0 else ("slab" if at.x < 8.0 else ("roof" if at.y > 48.0 else "sheltered"))
+			seen["%s %.1f" % [what, top]] = a
+		var want := {"post 47.0": 1.0, "post 46.0": 0.0, "slab 45.5": 0.5, "roof 49.0": 1.0, "sheltered 46.0": 0.0}
+		for k in want:
+			if not seen.has(k): return "no side like \"%s\": %s" % [k, seen]
+			if seen[k] != (want[k] if on else 0.0): return "%s is marked %.1f (rims %s)" % [k, seen[k], on]
+	return ""

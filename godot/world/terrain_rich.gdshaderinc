@@ -33,7 +33,7 @@ void fragment() {
 		float close = 1.0 - smoothstep(18.0, 40.0, far);
 		vec3 rough = rough_normal(enc, UV, n, world_pos, close * (grass ? 0.5 : 1.0), real, hollow);
 		tint *= hollow;
-		vec4 year = solid_year(t.rgb, tint, n, UV);
+		vec4 year = solid_year(t.rgb, tint, n, UV, COLOR.a);
 		if (year.a > 0.0) rough = normalize(mix(rough, n, year.a * 0.7));      // (it fills the cracks)
 		// wet ground: open to the sky, tops more than walls; snow only gets darker
 		float snowy = smoothstep(0.55, 0.80, dot(year.rgb, vec3(0.333)));

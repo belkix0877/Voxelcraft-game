@@ -688,6 +688,7 @@ func _start_mesh(c: Chunk) -> void:
 	# the options are copied here: a settings change replaces mesh_opts on the main thread while jobs run
 	var opts := mesh_opts.duplicate()
 	if care != null and care.here: opts.care = care.corners(c.cx, c.cz)
+	opts.rims = not (gen is EmberGen or gen is SkyGen)      # (no snow there)
 	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, opts), _goes_wide(c) or urgent, "mesh chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
