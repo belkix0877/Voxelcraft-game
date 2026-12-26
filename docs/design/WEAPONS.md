@@ -18,8 +18,10 @@ Scattergun takes no scope). And the bow.
 2. **Both realistic and fantasy.** Asked whether more realistic or more fantasy: "Probably both because there's already
    three types of weapons in the game already."
 3. **The new guns are crafted; the more modern ones are only found.** "The weapons we are adding, they should be able to
-   be crafted. And the more modern ones should only be found." Which guns count as "the more modern ones" is still open
-   (below).
+   be crafted. And the more modern ones should only be found."
+5. **The modern ones are today's Sidearm, Scattergun and Repeater.** Asked on the call whether the find-only ones are
+   those three, with the idea to take out their recipes, hide them in ruins, vaults and boss loot, and let anyone who
+   already has one keep it, the player: "Sure."
 4. **The blunderbuss's damage depends on the block you load.** "And for different blocks you use inside the blunderbuss,
    there will be more than more the damage." Read as: the block decides the damage, and tougher blocks hit harder (told
    to the player on the call).
@@ -52,6 +54,10 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 - **Where they come from:** the new guns are crafted (the player's choice 3). The grounded ones at the gunsmith bench.
   The fantasy ones need what only one place gives (a storm's crystal, an Emberdeep core), so the cool ones are earned by
   going there.
+- **Ammo and attachments stay craftable.** Checked in recipes.json: Rounds and Shells and the four attachments are
+  recipes of their own at the gunsmith bench, apart from the three guns' recipes, so taking out the guns' recipes leaves
+  ammo craftable for guns you find. A test should hold that (tests/test_zz_weapons.gd already checks rounds from the
+  bench).
 - **The blunderbuss's loads:** dirt and sand weakest, then stone, then iron and harder; the block is used up as the
   shot. Each load's damage goes in one table so Mike can balance it.
 - **Fire and blocks.** The ember cannon's fire follows the fire rules lightning already uses: it burns what burns, and
@@ -61,9 +67,8 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## Open questions for the player (with our picks)
 
-- **Which are "the more modern ones" that are only found?** Asked on the call whether that means today's Sidearm,
-  Scattergun and Repeater, which are crafted at the gunsmith bench now; not answered yet. The proposal put to the player:
-  take out their recipes, hide them in ruins, vaults and boss loot, and anyone who already has one keeps it.
+- **When the three modern guns stop being crafted.** Our proposal, told to the player and not answered yet: make the
+  switch in the same update as the long rifle, so the gunsmith bench always has a gun to craft.
 - **Are the storm rifle and ember cannon crafted from what you find?** The player wants the added guns craftable, and the
   call's idea was that they're earned by exploring. Our pick: both, crafted only from a part that one place gives.
 - **How do old-school guns sit beside the ones we have?** The Sidearm and Repeater take suppressors and sights. Our pick:
