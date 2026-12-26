@@ -1,0 +1,40 @@
+diff --git a/godot/world/water_common.gdshaderinc b/godot/world/water_common.gdshaderinc
+index 59d846f..78e4596 100644
+--- a/godot/world/water_common.gdshaderinc
++++ b/godot/world/water_common.gdshaderinc
+@@ -54,6 +54,8 @@ void fragment() {
+ 		float tt = TIME * 0.8;
+ 		vec2 g = vec2(cos(p.x * 1.9 + tt * 1.7) * 0.5 + cos((p.x + p.y) * 3.1 + tt * 2.3) * 0.3,
+ 		              cos(p.y * 1.7 + tt * 1.4) * 0.5 + cos((p.y - p.x) * 2.7 + tt * 2.0) * 0.3) * 0.06;
++		bool ice = COLOR.b > 0.5 && top;
++		if (ice) g = vec2(0.0);          // (it lies still)
+ 		vec3 wn = normalize(vec3(g.x, 1.0, g.y));
+ 		if (abs(NORMAL.y) > 0.5 || (reflect_mode > 0 && top)) NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+ 		// deep_color is used as a linear value on Vulkan (an unset default isn't converted): sRGB on OpenGL
+@@ -77,13 +79,14 @@ void fragment() {
+ 			float lit = pulse.w * (1.0 - smoothstep(pulse.z - 1.5, pulse.z, pd)) * (0.45 + 0.55 * exp(-pow((pulse.z - pd) * 0.35, 2.0)) + 1.2 * (g.x + g.y));
+ 			EMISSION += (vec3(0.42, 0.46, 0.34) * foam + vec3(0.42, 0.74, 0.30) * max(lit, 0.0)) * mk;
+ 		}
+-		if (COLOR.b > 0.5 && top) {
++		float snow = 0.0;
++		if (ice) {
+ 			// ice: snow lies on it where the wind has let it lie
+ 			float drift = textureLod(cloud_shadows, p / 460.0, 1.0).g + 0.22 * (textureLod(cloud_shadows, p / 90.0, 0.0).r - 0.5);
+-			float snow = snow_lies(world_pos, lightv.x) * smoothstep(0.40, 0.68, drift);
++			snow = snow_lies(world_pos, lightv.x) * smoothstep(0.40, 0.68, drift);
+ 			ALBEDO = mix(ALBEDO, light_curve(vec3(0.74, 0.80, 0.88)), snow);
+ 			EMISSION = ALBEDO * light_curve(glow_light(vec3(0.0, 1.0, 0.0)) * mix(0.8, 1.0, snow));
+-			ALPHA = mix(max(ALPHA, 0.86), 1.0, snow);
++			ALPHA = body = mix(max(ALPHA, 0.86), 1.0, snow);
+ 			ROUGHNESS = mix(0.10, 0.9, snow);
+ 		}
+ 		if (reflect_mode > 0 && top) {
+@@ -98,7 +101,7 @@ void fragment() {
+ #endif
+ 			// Schlick's Fresnel for water: about 2% straight down, nearly a mirror at a grazing angle
+ 			float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+-			f *= 1.0 - 0.6 * mk;
++			f *= (1.0 - 0.6 * mk) * (1.0 - snow);          // (snow mirrors nothing)
+ 			ALBEDO *= 1.0 - f;
+ 			EMISSION = EMISSION * (1.0 - f) + light_curve(refl) * f;
+ 			ALPHA = clamp(body + f * (1.0 - body), 0.0, 1.0);
