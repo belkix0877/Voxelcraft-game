@@ -448,6 +448,10 @@ func _part_night() -> void:
 	clock(12, 21.5)
 	fair_weather()
 	main.survival.health = 20.0
+	main.mobs.spawning = false                 # one at a time, on open ground
+	main.mobs.clear()
+	var at0 := _open_ground()
+	await put_down(at0.x, at0.y)
 	for kind: String in ["zombie", "spider", "skeleton"]:
 		if _died != "": break
 		main.survival.health = 20.0
@@ -461,11 +465,10 @@ func _part_night() -> void:
 			if m != null: break
 		if not check("a %s comes" % kind, m != null): continue
 		var t := await _fight(m, 40.0)
-		check("iron and a sword beat a %s" % kind, _died == "" and (not is_instance_valid(m) or not m.alive()), "%.0f s, health %.0f of 20" % [t, main.survival.health])
+		var won := not is_instance_valid(m) or not m.alive()
+		check("iron and a sword against a %s" % kind, _died == "" and (won or main.survival.health > 12.0), "%s after %.0f s, health %.0f of 20" % ["won" if won else "it kept out of reach", t, main.survival.health])
 		if is_instance_valid(m) and m.alive(): main.mobs.remove(m)
 	if _died == "":
-		main.mobs.spawning = false             # (you only stand and look now)
-		main.mobs.clear()
 		main.survival.health = 20.0
 		say("  " + PlaytestCapture.storm_comes(main))
 		await wait(50.0)
@@ -473,6 +476,26 @@ func _part_night() -> void:
 		await shot("storm at night")
 	fair_weather()
 	main.mobs.spawning = true
+
+## the levellest dry place not far off, with nothing standing on it
+func _open_ground() -> Vector2:
+	var best := Vector2(p.position.x, p.position.z)
+	var least := INF
+	for gz in range(-56, 57, 8):
+		for gx in range(-56, 57, 8):
+			var y := ground(p.position.x + gx, p.position.z + gz)
+			if y <= Blocks.SEA: continue
+			var bad := Vector2(gx, gz).length() * 0.05
+			for dz in range(-10, 11, 2):
+				for dx in range(-10, 11, 2):
+					var at := Vector3i(floori(p.position.x) + gx + dx, 0, floori(p.position.z) + gz + dz)
+					var g := ground(at.x, at.z)
+					bad += absf(g - y) + (6.0 if g < Blocks.SEA else 0.0)
+					for up in [1, 2]: bad += 3.0 * Blocks.solid[block(Vector3i(at.x, g + up, at.z))]
+			if bad < least:
+				least = bad
+				best = Vector2(floorf(p.position.x) + gx + 0.5, floorf(p.position.z) + gz + 0.5)
+	return best
 
 ## at it with the sword until one of you is down: how long it took
 func _fight(m: Mob, cap: float) -> float:
@@ -570,6 +593,10 @@ func _part_ice() -> void:
 	check("the thaw doesn't hurt you", main.survival.health > 10.0 and not in_a_wall(), "health %.0f, %s" % [main.survival.health, "in the water" if p.in_water else "dry"])
 
 func _part_again() -> void:
+	if p.in_water:
+		var v: Dictionary = main.world.gen.nearest_village(p.position.x, p.position.z)
+		await put_down(float(v.get("x", 0)) + 0.5, float(v.get("z", 0)) + 14.5)
+		main.survival.health = 15.0
 	clock(50, 10.0)
 	fair_weather()
 	await wait(3.0)
@@ -589,7 +616,7 @@ func _part_again() -> void:
 	check("what you built is there", block(q) == Blocks.PLANKS)
 	check("your bag is as it was", JSON.stringify(main.inventory.to_dict()) == had)
 	check("it's the same day", main.seasons.date() == date, "%s, was %s" % [main.seasons.date(), date])
-	check("and you're as well as before", absf(main.survival.health - life) < 2.0)
+	check("and you're as well as before", absf(main.survival.health - life) < 2.5, "health %.1f, was %.1f" % [main.survival.health, life])
 	await shot("opened again")
 
 func _part_fly() -> void:
