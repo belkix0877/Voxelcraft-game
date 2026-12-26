@@ -62,3 +62,18 @@ three times as it is and twice with the setting, distance 16 once each.
 ## Next, if the player and Alex agree
 1. Try the setting on a Mac and a PC: seconds to load, and the worst frame in a fast flight, before and after.
 2. Only then decide about C++, beginning with light and mesh, checked against the mesh tests we have.
+
+## What was done with it (Alex, the same day)
+Not the project setting, but `VoxelWorld.wide_for`: some of the land's jobs go out as high priority, so the game itself says how
+many run at once: all threads but one behind the loading screen, all but two in play, 8 at most. The far land, the map and saving
+stay low priority. `VoxelWorld.spread = false` is how it was.
+
+Measured here (4 threads, no picture drawn, Low, the same two places both ways, a jump to land nobody has seen, in play):
+
+| | as in 1.2.0 | several jobs |
+|---|---|---|
+| place 1 | 7.5 s | 4.2 s |
+| place 2 | 12.8 s | 9.1 s |
+
+Frames while flying on at 18 blocks a second: 6.9 ms on average both ways, worst 1 % 7.8 to 8.5 before and 9.3 to 9.4 after.
+Still to be seen on a real computer: the test build's speed test (B on the title screen) measures it both ways, "loading land".

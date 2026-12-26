@@ -28,6 +28,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
+  - **Land loads faster**: on computers with four cores or more several of them build the land now, not only one or two.
   - **The maps know the season**: snow lies on both of them where it lies on the land, and one map can show
     winter in the north and summer in the south.
   - **Names of our own**: the Crafting Table is the **Workbench** now, Bone Meal is **Bone Dust**, a Dead Bush is **Dry Scrub**,

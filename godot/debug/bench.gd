@@ -36,6 +36,12 @@ const COMPARE := [
 	["a quarter of the pixels", {"render_scale": 0.5}],
 ]
 const ROUNDS := 3
+## medium+loading=on: how long land you've never seen takes to appear, and how smooth a fast flight over it is, as it was up
+## to 1.2.0 (one job of land at a time on four cores) and with VoxelWorld.spread, turn about
+const LOADS := [[0, false], [1, true], [0, true], [1, false]]      # [place, spread]: land left behind is forgotten
+const FLIGHT := 8.0               # seconds
+const FLY := 18.0                 # blocks a second, a sprint in Creative
+var loading := false
 const LOOKS := 60                 # frames a time: the same directions for each (compare=12: fewer, and one round)
 var compare := 0
 var herd := ""          # the kind of creature to measure, "" for the usual route
@@ -45,7 +51,7 @@ var presets: PackedStringArray
 var lines: PackedStringArray = []
 var _slowest := 0.0            # the lower of the last preset's two frame rates
 var note: Label = null       # the speed test a player starts (B on the title screen of a playtest build) says how far it is
-const SPEED_TEST := ["low", "medium", "high", "ultra", "realistic"]
+const SPEED_TEST := ["low", "medium", "high", "high+loading=on", "ultra", "realistic"]
 const STRONG_FPS := 30.0        # a computer that runs Ultra slower than this skips Realistic in the player's speed test
 const SPEED_FILE := PlaytestCapture.ROOT + "/speed_test.txt"
 
@@ -224,6 +230,47 @@ static func _middle(v: PackedFloat32Array) -> float:
 		sum += a[i]
 	return sum / maxi(1, a.size() - 2 * n)
 
+func _loading(p: Node3D) -> void:
+	var w: VoxelWorld = main.world
+	var got := {false: [], true: []}
+	p.pitch = -0.25
+	p.yaw = -PI / 2.0
+	for i in LOADS.size():
+		var place: int = LOADS[i][0]
+		w.spread = LOADS[i][1]
+		# a jump to new land (the same two places for everybody)
+		p.position = Vector3(4000.0 + 3000.0 * place, 98.0, 0.0)
+		var t0 := Time.get_ticks_usec()
+		await _wait(2)
+		var seconds := 0.0
+		while seconds < 90.0:
+			var m := w.meshed_around(p.position, w.render_distance - 1, true)
+			seconds = (Time.get_ticks_usec() - t0) / 1000000.0
+			if m.x >= m.y: break
+			await get_tree().process_frame
+		await _settle(p)
+		# and a flight, straight on
+		var times: Array[float] = []
+		t0 = Time.get_ticks_usec()
+		var prev := t0
+		var from := p.position.x
+		while prev - t0 < FLIGHT * 1000000.0:
+			await get_tree().process_frame
+			var t := Time.get_ticks_usec()
+			times.append((t - prev) / 1000.0)
+			prev = t
+			p.position.x = from + (t - t0) / 1000000.0 * FLY
+		var m := w.meshed_around(p.position, w.render_distance - 1, true)
+		times.sort()
+		var sum := 0.0
+		for x in times: sum += x
+		got[LOADS[i][1]].append([place + 1, seconds, sum / times.size(), times[int(times.size() * 0.99)], times[-1], 100.0 * m.x / m.y])
+	w.spread = true
+	_line("loading land at render distance %d, %d threads:" % [w.render_distance, OS.get_processor_count()])
+	for on: bool in got:
+		for g: Array in got[on]:
+			_line("  %s, place %d: all there after %5.1f s · flying: avg %5.1f ms, worst 1%% %5.1f, worst %5.1f, %3.0f%% of the view there" % (["several jobs" if on else "as in 1.2.0 "] + g))
+
 ## one kind of creature: the bare floor first, then with the herd. Their thinking is off (it isn't what a new model
 ## changes), so they walk on the spot and every run draws the same picture: models, animation, light and shadows
 func _creatures(p: Node3D, pr: String) -> void:
@@ -295,7 +342,7 @@ func _run() -> void:
 	for pr in presets:
 		# "medium+shadows=off+glow=false": a preset with some settings changed (stage 6b: what costs what)
 		if note != null:
-			note.text = "Speed test: %s (%d of %d). Please leave the mouse and keyboard alone." % [pr.capitalize(), presets.find(pr) + 1, presets.size()]
+			note.text = "Speed test: %s (%d of %d). Please leave the mouse and keyboard alone." % ["Loading land" if pr.contains("loading") else pr.capitalize(), presets.find(pr) + 1, presets.size()]
 		if note != null and pr == "realistic" and (Settings.opengl_srgb or _slowest < STRONG_FPS):
 			_line("realistic left out: %s" % ("it needs Metal, Vulkan or DirectX 12" if Settings.opengl_srgb else "Ultra is slow enough here"))
 			continue
@@ -307,6 +354,7 @@ func _run() -> void:
 		knobs = {}
 		herd = ""
 		compare = 0
+		loading = false
 		for kv in bits.slice(1):
 			var k := kv.get_slice("=", 0)
 			if KNOBS.has(k) and kv.contains("="):
@@ -314,6 +362,9 @@ func _run() -> void:
 				continue
 			if k == "compare":
 				compare = int(kv.get_slice("=", 1)) if int(kv.get_slice("=", 1)) > 0 else LOOKS
+				continue
+			if k == "loading":
+				loading = true
 				continue
 			if k == "creatures" and MobManager.has_type(kv.get_slice("=", 1)):
 				herd = kv.get_slice("=", 1)
@@ -339,6 +390,11 @@ func _run() -> void:
 		await _settle(p)
 		if herd != "":
 			await _creatures(p, pr)
+			Game.quit_to_menu()
+			await _wait(10)
+			continue
+		if loading:
+			await _loading(p)
 			Game.quit_to_menu()
 			await _wait(10)
 			continue

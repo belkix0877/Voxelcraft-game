@@ -15,6 +15,7 @@ var stage := Stage.EMPTY
 var dirty := true            # needs (re)meshing
 var urgent := false          # an edit: remesh before streaming work
 var meshing := false
+var wide := false           # its job in flight has high priority (VoxelWorld.wide_for)
 var mesh_seq := 0
 var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)

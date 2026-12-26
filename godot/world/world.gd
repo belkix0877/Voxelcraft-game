@@ -24,6 +24,12 @@ var _unload_busy := {}             # Vector2i -> true: should unload, but a work
 var _bands := {}                   # radii -> offsets near those circles (band_offsets)
 var render_distance := 8
 var max_jobs := 4
+## Godot runs at most 3 in 10 of its threads on "low priority" jobs: one of four, which left the land to a single core
+## (docs/design/LOADING-MEASURED.md). So some of the land's jobs go out as high priority, wide_for() of them at once. The
+## engine's own work (culling, physics, shaders) wants a thread at any time too, so a couple always stay free while you play.
+var spread := true                 # (the speed test measures without it as well)
+var _wide := 0                     # high priority jobs in flight
+var _wide_now := 0                 # and how many there may be
 var upload_budget_ms := 4.0
 
 var _materials: Array[Material] = []
@@ -80,6 +86,12 @@ func _init(seed_value: int, p_gen_version := 1) -> void:
 	gen.gen_version = gen_version
 	max_jobs = max(2, OS.get_processor_count() - 1)
 	VoxelLight._tables()   # build the shared lookup tables here, before any mesh worker can race to fill them
+
+## how many land jobs may take a thread beside the low priority ones, on a computer with so many threads. Behind the
+## loading screen nearly all; in play two threads stay free, and more than MOST at once only get in each other's way
+const MOST := 8
+static func wide_for(threads: int, loading: bool) -> int:
+	return maxi(0, mini(threads - (1 if loading else 2), MOST) - maxi(1, int(threads * 0.3)))
 
 func _ready() -> void:
 	var atlas: Texture2D = load(Blocks.ATLAS)
@@ -512,6 +524,7 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 	if _closing:
 		return
 	_focus = focus
+	_wide_now = wide_for(OS.get_processor_count(), budget_ms >= 20.0) if spread else 0
 	var pcx := floori(focus.x / CS)
 	var pcz := floori(focus.z / CS)
 	var key := Vector3i(pcx, pcz, render_distance)
@@ -637,8 +650,14 @@ func _unload_chunk(p: Vector2i) -> void:
 func _start_gen(c: Chunk) -> void:
 	c.stage = Chunk.Stage.GENERATING
 	_jobs += 1
-	var id := WorkerThreadPool.add_task(_gen_task.bind(c), false, "generate chunk")
+	var id := WorkerThreadPool.add_task(_gen_task.bind(c), _goes_wide(c), "generate chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
+
+## a job of this chunk's goes out now: may it have a thread of its own?
+func _goes_wide(c: Chunk) -> bool:
+	c.wide = _wide < _wide_now
+	_wide += int(c.wide)
+	return c.wide
 
 func _gen_task(c: Chunk) -> void:
 	gen.generate(c)
@@ -669,7 +688,7 @@ func _start_mesh(c: Chunk) -> void:
 	# the options are copied here: a settings change replaces mesh_opts on the main thread while jobs run
 	var opts := mesh_opts.duplicate()
 	if care != null and care.here: opts.care = care.corners(c.cx, c.cz)
-	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, opts), urgent, "mesh chunk")
+	var id := WorkerThreadPool.add_task(_mesh_task.bind(c, nine, c.mesh_seq, urgent, opts), _goes_wide(c) or urgent, "mesh chunk")
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:
@@ -696,6 +715,8 @@ func _apply_done(budget_ms: float) -> void:
 				break
 			continue
 		var c: Chunk = job[1]
+		_wide -= int(c.wide)
+		c.wide = false
 		if job[0] == "gen":
 			c.stage = Chunk.Stage.READY
 			_mark_neighbours_dirty(c)
@@ -1137,6 +1158,7 @@ func shutdown() -> void:
 	_tasks.clear()
 	_mutex.lock(); _done.clear(); _mutex.unlock()
 	_jobs = 0
+	_wide = 0
 	_region_jobs.clear()
 
 func _exit_tree() -> void:
