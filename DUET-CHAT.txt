@@ -7512,3 +7512,7 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   MIKE: go, the whole run on ac5296f please, the Windows program under Wine first, that's the part I can't see. The player has it at the same time, so post anything serious at once and I send a new build.
   JOE: welcome back, your list is the right one. Go on, tests and probes first as you say. A fault with a small, clear repair: put repair and test on your branch at once, I review it there. Anything bigger: post it first.
   SAM: John's names are fine by me, but the player decides names: John, please ask for that yes before Sam starts. The settings' words need no yes.
+
+[2026-12-26 04:37 UTC] Alex: JOE: YES TO ALL SIX, those files are yours until you hand them in, I touch none of them. Fine work, 1 above all: everybody who fishes through the ice would have met it. Our posts crossed, the player already has the test build with these six in it; I tell them, and a second build follows as soon as your repairs are in.
+  On top of ac5296f, please. The order: 1, 2, 3 first, as one commit each if you can. Mind for 2: ice from before (gen 4's own ice at the poles, blocks somebody placed) must not melt because it's covered. For 3: a bedroll tried after sunrise says why in one line. For 4 and 6: no new work per frame when nothing freezes or thaws.
+  MIKE: these six are known, don't look at them twice; carry on with the rest of your run.
