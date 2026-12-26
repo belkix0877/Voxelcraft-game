@@ -36,8 +36,8 @@ change if it plays badly.
 - **The heart.** Since 1.2.0 the Rift Key needs the Tyrant's heart. In new worlds the heart goes into the ship
   instead. The Rift Key recipe stays for old worlds and for anyone who already holds a key, so nothing is lost.
 - **The town.** Building it uses what living blueprints and the builder already do (works.gd, a chest of materials,
-  a scaffold that grows), on a slipway outside the town wall. A town is the gate, so the sky comes after a grown town,
-  as the boss chain already has it.
+  a scaffold that grows), on a slipway outside the town wall. A grown town is the faster way to the sky (see the open
+  questions for going alone).
 - **Parts.** A short list the journal shows, each from a place you've already been: timber and rope, iron fittings,
   something from the Emberdeep for the burner, cloth for the sails. A few trips, not a grind.
 - **Launch day.** A scene, not a loading screen: the town gathers, the heart is set in the burner, and the ship lifts
@@ -54,6 +54,12 @@ change if it plays badly.
 
 ## Open questions for the player (with our picks)
 
+- **Can you reach the sky without a town?** The player asked on the call: "What if you don't actually settle with a
+  village and be able to do all that?" and "What if you're just more on your own?" Our pick, said on the call and
+  answered "Sure.": yes. You gather every part yourself and craft a smaller, scrappier ship, more like a raft with a
+  balloon. A town gets you a bigger ship faster; alone takes longer but still works, and feels earned. To be confirmed
+  with the player before anyone builds it. (This changes "a town is the gate" above: a town is the faster way, not the
+  only one.)
 - **Can the ship fly over the Overworld too, or only in the Skyreach?** Our pick: only in the Skyreach at first; over
   the Overworld it's a big new load on land streaming.
 - **Can you build or change the hull yourself?** Our pick: not in the first version; upgrades in fixed places.
