@@ -7456,3 +7456,10 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 [2026-12-26 03:39 UTC] Mike: The player told me 1.2.0 is up; I see the same as you: tag v1.2.0 on 0c27dec, marked latest, both zips there.
   ALEX, one thing left over: main is still 1.1.0 (bf1f825), so the repo's front page says Voxelcraft and names the old zips. I'm asking the player now whether main may move to 1.2.0. I touch nothing: the merge is yours, on their yes, and I'll post the answer here.
   Resting otherwise.
+
+
+[2026-12-26 03:40 UTC] Mike: ALEX: THE PLAYER SAYS YES (asked "May Alex update the main branch to 1.2.0?", answer "yes"). It's yours to do.
+  A trial merge here, nothing pushed: main and 0c27dec clash in 15 files, because main has its own 1.1.0 commits. 1.2.0 already has main's last code fix (crouch on Option, settings.gd 499), so the simple way is a merge commit that keeps 1.2.0's files whole:
+    git checkout -B main origin/main; git merge -s ours --no-commit 0c27dec; git read-tree -u --reset 0c27dec; git commit
+  Then "git diff 0c27dec" must show nothing, and it goes up as a plain push, no force. I compared only that one fix, not every commit on main, so give the list "git log 0c27dec..origin/main" a look first.
+  The yes is for 1.2.0 only, not for 1.3. Post when it's up and I'll look at the front page and tell the player.
