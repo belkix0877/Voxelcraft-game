@@ -853,7 +853,8 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 	var x1 := bx[3]; var y1 := bx[4]; var z1 := bx[5]
 	var start := l.verts.size()
 	var edge := STILL
-	if rims and l == layers[0] and L.sky_at(x + M, y if y1 < 1.0 else y + 1, z + M) >= 13 and (y1 < 1.0 or _bare(at(x, y + 1, z))):
+	# (what is nearly a whole block, a path, a field or a chest, has no room for snow under the block on top of it)
+	if rims and l == layers[0] and L.sky_at(x + M, y if y1 < 1.0 else y + 1, z + M) >= 13 and (y1 < 0.75 or _bare(at(x, y + 1, z))):
 		edge = PackedFloat32Array([y1, y1, y1, y1])
 	for f in 6:
 		var on_edge := (f == 0 and x1 >= 1.0) or (f == 1 and x0 <= 0.0) or (f == 2 and y1 >= 1.0) or (f == 3 and y0 <= 0.0) or (f == 4 and z1 >= 1.0) or (f == 5 and z0 <= 0.0)
