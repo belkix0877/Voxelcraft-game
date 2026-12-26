@@ -24,8 +24,12 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 - **Grounded guns that fit Highloam's world:** crafted and old-school more than modern.
   - **Long rifle:** for picking off things at range.
-  - **Flintlock pistol.**
-  - **Blunderbuss:** sprays shot up close.
+  - **Flintlock pistol:** a one-shot that hits really hard but takes ages to reload.
+  - **Blunderbuss:** sprays shot up close, and can fire scrap, so you load it with junk blocks.
+  - These two twists keep them apart from the Sidearm and the Scattergun. Asked "Should those two twists go into the
+    weapons plan too?", the player: "Mm-hmm. Sure."
+  - **Order:** the long rifle first, since it fills a real gap; the other two after it with their twists. Said on the
+    call, player: "Sure."
 - **Fantasy guns earned by exploring,** each from a place in the world:
   - **Storm rifle:** charged with the crystals that big sky storms leave. Those crystals are only an idea on the sky
     plan so far (docs/design/SKYSHIP.md, "Storms up there"), so this gun waits on that page.
@@ -47,10 +51,6 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## Open questions for the player (with our picks)
 
-- **Do a flintlock and a blunderbuss repeat what we have?** They sit close to the Sidearm and the Scattergun. Our pick:
-  the long rifle first; the flintlock and the blunderbuss each go in only with a trick of their own (for example a
-  flintlock that hits very hard but takes a long reload, a blunderbuss that knocks back and can fire scrap instead of
-  shells). Put to the player on the call, not answered yet.
 - **How do old-school guns sit beside the ones we have?** The Sidearm and Repeater take suppressors and sights. Our pick:
   the old-school ones take their own fittings (a brass scope, a bayonet), not the modern ones, so each keeps its feel.
 - **The storm rifle needs the sky's charged crystals.** If the sky plan drops them, the storm rifle needs another source.
