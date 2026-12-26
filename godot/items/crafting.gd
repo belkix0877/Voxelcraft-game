@@ -163,7 +163,7 @@ static func can_craft(r: Dictionary, inv: Inventory, w: int) -> bool:
 	return true
 
 ## recipes that can be made in a w×w grid (recipe book), in data order; with_table also lists the ones
-## that need a crafting table (the inventory's book shows them, marked as needing one)
+## that need a workbench (the inventory's book shows them, marked as needing one)
 static func recipes_for(w: int, station := "", with_table := false) -> Array:
 	var out := []
 	for r in Data.recipes:

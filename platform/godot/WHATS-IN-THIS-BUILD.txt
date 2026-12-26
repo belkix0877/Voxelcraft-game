@@ -32,6 +32,8 @@ NEW IN 1.3.0: THE YEAR (not published yet)
   as it dives brings it down.
 - The recipe book opens on what you can make now, and the journal on your next quest. A newcomer is told about food when
   it matters.
+- Names of our own: Workbench (was Crafting Table), Bone Dust (Bone Meal), Dry Scrub (Dead Bush), Rootstone (Bedrock)
+  and Mossy Cobble (Mossy Cobblestone). Only the names: what you own and built stays as it is.
 - Keep worlds made in 1.3 for 1.3 and later. 1.2.0 opens them, but land it makes far away won't line up. From now on the
   game asks before it opens a world from a newer version.
 - Worlds you already have get the seasons too. Their land stays as it is, so there's no equator and no pole in them.
@@ -272,7 +274,7 @@ WHAT'S IN IT
 - Survival: health, hunger, breath underwater, fall damage, fire and lava, armor that absorbs damage
   and wears out. When a fight kills you, your death echo holds your things until you beat it; otherwise they drop
   where you die. (A world can also let you keep them.)
-- Inventory and crafting: 2x2 in the inventory, 3x3 at a crafting table, a recipe book with search and
+- Inventory and crafting: 2x2 in the inventory, 3x3 at a workbench, a recipe book with search and
   "only what I can craft". Shift-click, right-click to split, drag to spread, number keys to swap with
   the hotbar, double-click to collect. Q drops one item, Ctrl+Q the whole stack.
 - Furnaces (they keep smelting while you're away) and chests. Breaking one drops what was inside.
@@ -304,7 +306,7 @@ THE OTHER DIMENSIONS
   opening from 2x3 up to 16x16; basalt forms where water touches still lava, a lava source) and
   right-click it with the striker.
   Stand in the portal for a moment to travel. Imps fly and set you on fire; skeletons roam there too.
-- The Skyreach: a Rift Key (the Cinder Tyrant's heart with an ember shard on each side, at a crafting table) lights
+- The Skyreach: a Rift Key (the Cinder Tyrant's heart with an ember shard on each side, at a workbench) lights
   a frame of ember bricks (smelt ashstone from the Emberdeep). Stalkers ride the wind around you as a gust of feathers.
 - Bosses in the Overworld: the Barrow Knight, the Thornback and the Mire Warden. Beyond it: the Cinder Tyrant (craft the Ember Effigy and use it in the Emberdeep) and the Void Wyrm (it
   circles the Skyreach's home island). These two drop rare loot, including aetherite ingots.

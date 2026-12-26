@@ -1,7 +1,7 @@
 class_name UIRoot
 extends CanvasLayer
 ## The whole user interface: title, world list, create world, loading, pause, settings, HUD, container
-## screens (inventory, crafting table, furnace, chest, creative), the death screen and confirm dialogs.
+## screens (inventory, workbench, furnace, chest, creative), the death screen and confirm dialogs.
 ## The main scene only does `var ui := UIRoot.new(); add_child(ui)`.
 ## It follows Game.state ("state_changed"), sets the mouse mode, owns the Escape key, and reads the HUD
 ## events "hud_hotbar", "hud_vitals", "player_hurt", "hud_debug", "hud_info", "hud_hidden", "toast" and
