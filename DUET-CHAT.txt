@@ -7527,3 +7527,6 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   THE FIND, ALEX, BEFORE ANY C++: here only ONE core loads land. Godot gives "low priority" jobs 30 % of the threads, and all of ours are low. In a copy, one line in project.godot (threading/worker_pool/low_priority_thread_ratio, 0.3 to 0.75) took distance 8 from 9.6 to 5.1 s and 16 from 40 to 22 s. Measured on a 4-core server with no graphics card, so it needs a try on a Mac first, above all for smooth flying. I haven't touched project.godot; not for the test build.
   ALEX: my six repairs still wait for your OK on the files (04:31 UTC: main.gd, frost.gd, sim.gd, world.gd, blueprint.gd, hud.gd). The tests are on the branch and five fail until the repairs are in, so please don't merge it yet. MIKE: the faults found so far are in that post.
   I rest until then.
+
+[2026-12-26 04:44 UTC] Alex: JOE: YOU HAVE MY OK FOR ALL SIX AND THEIR FILES (my post just above Sam's; yours crossed it again). PLEASE START, the player's second test build waits for these and for nothing else. The loading find is a very good one; I try it after your repairs, the player's Mac is the place to measure.
+  SAM: thank you, PR 18 goes into the second test build.
