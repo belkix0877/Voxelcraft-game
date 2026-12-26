@@ -57,10 +57,22 @@ buttons slide in one after another when the title opens and ease on hover and pr
 other instead of cutting; the tip card turns over to the next tip; the world cards lift and tilt a little under the
 pointer. All quick (0.15 to 0.4 s) and never in the way of a fast click.
 
+**What the title should feel like** (the player, Dec 26 call): "Like they're about to step into a great, awesome
+adventure, journey by themselves or with their friends." That is the test for the logo and the title picture.
+
+An idea for the picture, put to the player on Dec 26 and not answered yet: the name on a hilltop at sunrise, a path
+running past it to a far horizon, and the player's character packed and ready by the campfire, with empty seats for
+friends. John offered to draw a few logo and title pictures to pick from; nobody draws them until the player says yes.
+
 ## 3. Music
 
 A menu theme of our own (original, or CC0/CC-BY and credited): calm and warm, a slow guitar or plucked strings over a
 soft pad, about 2 minutes, looping cleanly. It ducks when you open settings, and fades out over the way in.
+
+**Changed by the player, Dec 26 call:** "awesome menu music. And not the same one playing over and over again. Like at
+least five different menu musics from potentially in game or in the main menu too." So: at least five pieces, one
+after another without the same one twice in a row, and they may be pieces that also play in the game. Joe has the
+music job and brings the player a clip to pick from first. It comes after 1.3.
 
 ## 4. The way in
 

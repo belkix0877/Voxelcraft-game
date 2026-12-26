@@ -109,7 +109,7 @@
 | `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, journal, blueprints, trading, world cards, controller glyphs and the virtual cursor |
 | `assets/` | Game data (JSON), the texture atlas, sounds |
 | `tests/` | Headless tests, the soak bot (`soak_bot.gd`, `tools/soak.sh`) |
-| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt` |
+| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt`. `test_run.gd`: play-test builds only, the game plays itself (`-- --test-run`, `-- --test-run=year,ice`, or T on the title screen) and leaves a report and pictures in `user://playtest_shots/test_run_*/` |
 
 Mob AI states: `idle` ⇄ `wander` → `chase` (melee) or `kite` (archers keep their distance) when they sense
 you; struck animals `flee`; any → `dead`. Bosses run their own phase machines (`entities/boss_*.gd`).

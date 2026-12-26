@@ -34,7 +34,7 @@ var barrows: BarrowManager = null    # the Barrows' guards and shrines (world ge
 var rivals: RivalManager = null      # the monsters that got the better of you (docs/design/NAMED-RIVALS.md)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
-var _bench: Bench = null                # the speed test, once it has been started
+var _bench: Node = null                 # the speed test or the test run, once it has been started
 var capture: PlaytestCapture = null    # playtest builds only
 var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
@@ -93,6 +93,9 @@ func _ready() -> void:
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
+	elif TestRun.requested():
+		_bench = TestRun.new(self)           # playtest builds only: the game plays itself (debug/test_run.gd)
+		add_child(_bench)
 	else:
 		get_tree().create_timer(0.2).timeout.connect(_start_valley)
 
@@ -1207,8 +1210,9 @@ func _apply_setting(key: String) -> void:
 
 # ── input that isn't movement or building ──
 func _unhandled_input(event: InputEvent) -> void:
-	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
-		_bench = Bench.speed_test(self)      # playtest builds only: B (or F9) on the title screen measures every preset
+	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9, KEY_T]:
+		# playtest builds only, on the title screen: B (or F9) measures every preset, T has the game play itself
+		_bench = TestRun.new(self) if event.keycode == KEY_T else Bench.speed_test(self)
 		add_child(_bench)
 		return
 	if world == null or not Game.is_playing():
