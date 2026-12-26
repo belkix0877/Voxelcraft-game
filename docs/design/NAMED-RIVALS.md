@@ -107,8 +107,7 @@ Size: medium. It comes after the quality pass, in stage 2 of ROADMAP-AFTER-1.1.m
 
 ## As built (Mike, Dec 26; branch claude/mike-rivals, not in 1.3)
 
-Everything of the first version but the trophy, which waits for John's models. What differs from the page above, or
-wasn't settled there:
+Everything of the first version is there. What differs from the page above, or wasn't settled there:
 
 - **The killer turns into the named one on the spot**, so you look up at it from the death screen with its name over it.
   Once you've got up it is at its lair.
@@ -127,6 +126,12 @@ wasn't settled there:
   close by too, for that is where you fight it.
 - **A spider springs back before it spits.** From arm's length nobody could have stepped aside.
 - It leaves its lair by up to 24 blocks (keen: 34) and heals there once you've let it be for five seconds.
+- **The trophy** is one of four plain blocks (ids 91 to 94, John's models from assets/trophies.json), so a pile of them has
+  no name: a name belongs to one that STANDS. Put one down and it is the first you beat of that kind that has none standing
+  yet; take it up and put it elsewhere and it's the same one's. world.json "trophies" keeps where each stands. Look at one
+  from within five blocks and it says whose it was and the day it was beaten. From the creative list, or with every rival
+  of its kind standing already, it has no name. Drawn by world/trophies.gd, not by the terrain; its picture in the bag is
+  made from the same voxels (world/trophy_models.gd).
 
 Fought by a scripted player who aims and turns like a person (docs/qa has him), "normal", flat ground, by night:
 

@@ -28,6 +28,8 @@ IVY = {121: 'full', 122: 'tip'}                   # what climbs old walls (world
 BURNT = {123: 'top', 124: 'side'}                 # burnt ground (world/scars.gd), painted over the dirt
 BARK = {125: 'burnt_bark', 126: 'burnt_bark_top'}  # a burnt trunk (world/wildfire.gd), painted by paint_fire.py
 SKYGLASS = 127                                    # what the polar lights leave (world/skyglass.gd), painted here from nothing
+TROPHY_COLOURS = 245                              # the item whose empty rim holds the colours of the rivals' trophies
+                                                  # (paint_trophies.py): 4 px squares, 32 in a row, along its top
 SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
 
 
@@ -251,6 +253,11 @@ def main():
     y, x = (SKYGLASS // COLS) * CELL * 2, (SKYGLASS % COLS) * CELL * 2
     assert not old[y // 2:y // 2 + CELL, x // 2:x // 2 + CELL, 3].any(), 'cell %d is taken' % SKYGLASS
     out[y:y + CELL * 2, x:x + CELL * 2] = leafy(skyglass(90))
+    y, x = (TROPHY_COLOURS // COLS) * CELL * 2, (TROPHY_COLOURS % COLS) * CELL * 2
+    pal = json.load(open(os.path.join(TEX, '..', 'trophies.json')))['palette']
+    assert len(pal) <= 64 and not out[y:y + 8, x:x + CELL * 2, 3].any(), 'the rim of cell %d is taken' % TROPHY_COLOURS
+    for i, c in enumerate(pal):
+        out[y + i // 32 * 4:y + i // 32 * 4 + 4, x + i % 32 * 4:x + i % 32 * 4 + 4] = (*c[:3], 255)
     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))

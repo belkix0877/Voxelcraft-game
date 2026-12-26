@@ -258,6 +258,7 @@ static func _tile_rect(tile: int) -> Rect2:
 ## a block as a small 3D model: its collision box (a whole cube, a slab, a chest...) with each face's
 ## texture cropped to the box as in the world, the front (furnaces, tables, chests) facing +z
 static func block_mesh(id: int, size: float) -> Mesh:
+	if TrophyModels.is_one(id): return TrophyModels.mesh(id, size)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var shade := [0.8, 0.8, 1.0, 0.5, 0.65, 0.65]

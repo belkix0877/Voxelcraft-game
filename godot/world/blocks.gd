@@ -114,6 +114,7 @@ const S_IVY := 5
 const BURNT_GROUND := 88      # where fire or lightning went over the grass (world/scars.gd)
 const BURNT_LOG := 89         # a trunk whose crown burnt off (world/wildfire.gd). meta: the log it was, and is again
 const SKYGLASS := 90          # what the polar lights leave (world/skyglass.gd). meta: what the ground was, 0 put there by hand
+const TROPHY := 91            # a beaten rival's, one block for each kind, 91 to 94 (world/trophies.gd draws them). meta: its front
 const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
 const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
@@ -205,7 +206,7 @@ static func init(list: Array) -> void:
 		atten[i] = int(b.atten)
 		layer[i] = int(b.layer)
 		var m: String = b.model
-		model[i] = M_CUBE if m == "cube" else M_CROSS if m in ["cross", "crop"] else M_LIQUID if m == "liquid" else M_NONE if i == AIR else M_BOX
+		model[i] = M_CUBE if m == "cube" else M_CROSS if m in ["cross", "crop"] else M_LIQUID if m == "liquid" else M_NONE if i == AIR or m == "trophy" else M_BOX
 		tint[i] = 1 if b.tint == "top" else 2 if b.tint == "all" else 0
 		wave[i] = int(b.wave)
 		airy[i] = 0 if b.opaque or wave[i] == 2 else 1

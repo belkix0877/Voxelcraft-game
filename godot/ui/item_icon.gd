@@ -50,7 +50,9 @@ func _draw() -> void:
 		return
 	var s: float = min(size.x, size.y)
 	var o := (size - Vector2(s, s)) * 0.5
-	if is_cube_icon(item_id):
+	if TrophyModels.is_one(item_id):
+		draw_texture_rect(TrophyModels.icon(item_id), Rect2(o, Vector2(s, s)), false)
+	elif is_cube_icon(item_id):
 		_draw_cube(o, s)
 	else:
 		draw_texture_rect_region(atlas, Rect2(o, Vector2(s, s)), tile_region(Data.icon_tile(item_id)))

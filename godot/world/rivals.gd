@@ -62,6 +62,7 @@ var main: Node
 var rng := RandomNumberGenerator.new()
 var _blows: Array = []           # [creature's instance id, when (ms)]: who struck you in this fight
 var out := {}                    # a record's id -> its Rival, while that is in the world
+var trophies: Trophies
 var _look_t := 1.0
 var _fell := Vector3.ZERO        # where the last one beaten went down
 var _venom := 0                  # bites of venom still to come
@@ -79,6 +80,9 @@ func setup(m: Node) -> void:
 	Events.on("mob_killed", _on_mob_killed)
 	Events.on("hud_hidden", _on_hud_hidden)
 	Rival.no_tags = false
+	trophies = Trophies.new()
+	add_child(trophies)
+	trophies.setup(self)
 
 func _exit_tree() -> void:
 	Events.off("player_damage", _on_player_damage)
@@ -292,6 +296,7 @@ func beaten(id: int) -> void:
 	var r := find(id)
 	if r.is_empty() or r.has("beaten"): return
 	r["beaten"] = int(main.day)
+	Events.emit_event("spawn_drop", {"id": TrophyModels.block_for(r.type), "count": 1, "delay": 0.4, "pos": _fell + Vector3(0, 0.6, 0)})
 	if int(r.rank) >= MAX_RANK: Events.emit_event("spawn_drop", {"id": int(Data.item_ids.LOST_BREATH), "count": 1, "delay": 0.4, "pos": _fell + Vector3(0, 0.6, 0)})
 	Events.emit_event("toast", {"text": "You beat %s" % title(r)})
 	Events.emit_event("rival_beaten", {"id": id})

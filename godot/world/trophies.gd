@@ -1,0 +1,144 @@
+class_name Trophies
+extends Node3D
+## The trophies that stand somewhere: draws each (the terrain leaves them out), and knows whose each one is.
+##
+##   the block     plain, one for each kind (Blocks.TROPHY and the three after it), its front to whoever put it there
+##   whose it is   world.json "trophies": where it stands ("dimension:x,y,z") -> the rival's id. Putting one down takes the
+##                 first you beat of that kind that has none standing. One without a rival (creative) has no name.
+##   its name      over it, with the day, while you look at it from close by; gone with the interface
+##
+## The RivalManager owns one (and isn't named here: two scripts that name each other crash the engine as they are let go).
+
+const NEAR := 4                  # chunks round you that are looked through
+const FAR := 80.0
+const READS := 5.5               # blocks from which you can read it
+
+var rivals                       # the RivalManager
+var main
+var nodes := {}                  # where (Vector3i) -> its MeshInstance3D
+var tag := Label3D.new()
+var _looked := {}                # chunk's place -> the chunk that was looked through
+var _materials: Array[ShaderMaterial] = []
+var _t := 0.0
+static var _meshes := {}
+
+func setup(of) -> void:
+	rivals = of
+	main = of.main
+	for i in 16:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://entities/drop_item.gdshader")
+		m.set_shader_parameter("atlas", load(Blocks.ATLAS))
+		m.set_shader_parameter("light_level", maxf(i / 15.0, 0.06))
+		_materials.append(m)
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.font_size = 40
+	tag.outline_size = 10
+	tag.pixel_size = 0.003
+	tag.visible = false
+	add_child(tag)
+	Events.on("block_changed", _on_block_changed)
+
+func _exit_tree() -> void:
+	Events.off("block_changed", _on_block_changed)
+
+# ── whose it is ──
+static func names() -> Dictionary:
+	var n = Game.world_info.get("trophies")
+	return n if n is Dictionary else {}
+
+static func key(p: Vector3i) -> String:
+	return "%s:%d,%d,%d" % [Game.world_info.get("dim", Dims.OVER), p.x, p.y, p.z]
+
+func rival_at(p: Vector3i) -> Dictionary:
+	return rivals.find(int(names().get(key(p), 0)))
+
+func _on_block_changed(d: Dictionary) -> void:
+	var was := TrophyModels.is_one(int(d.old))
+	var now := TrophyModels.is_one(int(d.id))
+	if not was and not now: return
+	if was and int(d.old) != int(d.id):
+		names().erase(key(d.pos))
+		_drop(d.pos)
+	if now:
+		if int(d.old) != int(d.id): _name(d.pos, int(d.id))
+		_stand(d.pos)
+
+func _name(p: Vector3i, id: int) -> void:
+	var standing := names().values().map(func(v) -> int: return int(v))
+	for r: Dictionary in rivals.records():
+		if r.has("beaten") and r.type == TrophyModels.type_of(id) and int(r.id) not in standing:
+			if not Game.world_info.get("trophies") is Dictionary: Game.world_info["trophies"] = {}
+			Game.world_info["trophies"][key(p)] = int(r.id)
+			return
+
+# ── drawing them ──
+func _stand(p: Vector3i) -> void:
+	_drop(p)
+	var id: int = main.world.get_block(p.x, p.y, p.z)
+	if not TrophyModels.is_one(id): return
+	if not _meshes.has(id): _meshes[id] = TrophyModels.mesh(id, 0.5)
+	var n := MeshInstance3D.new()
+	n.mesh = _meshes[id]
+	n.position = Vector3(p) + Vector3(0.5, 0.0, 0.5)
+	n.rotation.y = -PI * 0.5 * (main.world.get_meta_at(p.x, p.y, p.z) & 3)
+	nodes[p] = n
+	_light(p)
+	add_child(n)
+
+func _drop(p: Vector3i) -> void:
+	if not nodes.has(p): return
+	nodes[p].queue_free()
+	nodes.erase(p)
+
+func _light(p: Vector3i) -> void:
+	var l: Vector2 = main.world.approx_light(Vector3(p) + Vector3(0.5, 0.5, 0.5))
+	var level := maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0)
+	nodes[p].material_override = _materials[clampi(roundi(level * 15.0), 0, 15)]
+
+## looks through one chunk near you that hasn't been yet (they come and go with the land, and another dimension has its own)
+func _look() -> void:
+	var c := Vector2i(floori(main.player.position.x) >> 4, floori(main.player.position.z) >> 4)
+	for dz in range(-NEAR, NEAR + 1):
+		for dx in range(-NEAR, NEAR + 1):
+			var at := c + Vector2i(dx, dz)
+			var ch: Chunk = main.world.chunks.get(at)
+			if ch == null or ch.stage != Chunk.Stage.READY or _looked.get(at) == ch.get_instance_id(): continue
+			_looked[at] = ch.get_instance_id()
+			for id in range(Blocks.TROPHY, Blocks.TROPHY + TrophyModels.KINDS.size()):
+				var i := ch.blocks.find(id)
+				while i >= 0:
+					var p := Vector3i(at.x * 16 + (i & 15), i >> 8, at.y * 16 + ((i >> 4) & 15))
+					if not nodes.has(p): _stand(p)
+					i = ch.blocks.find(id, i + 1)
+			return
+
+func _process(dt: float) -> void:
+	if main == null or main.world == null or main.player == null: return
+	_look()
+	_read()
+	_t -= dt
+	if _t > 0.0: return
+	_t = 0.5
+	for at in _looked.keys():
+		var ch: Chunk = main.world.chunks.get(at)
+		if ch == null or ch.get_instance_id() != _looked[at]: _looked.erase(at)
+	for p: Vector3i in nodes.keys():
+		if not TrophyModels.is_one(main.world.get_block(p.x, p.y, p.z)): _drop(p)
+		elif Vector3(p).distance_to(main.player.position) > FAR:
+			_drop(p)
+			_looked.erase(Vector2i(p.x >> 4, p.z >> 4))
+		else: _light(p)
+
+func _read() -> void:
+	tag.visible = false
+	var hand = main.get("interaction")
+	if nodes.is_empty() or Rival.no_tags or hand == null or hand.target.is_empty(): return
+	var p: Vector3i = hand.target.pos
+	if not nodes.has(p) or Vector3(p).distance_to(main.player.position) > READS: return
+	var r := rival_at(p)
+	if r.is_empty(): return
+	tag.text = "%s\nbeaten on day %d" % [Rival.title(r), int(r.get("beaten", 1))]
+	tag.modulate = Rival.TAG_COLORS[clampi(int(r.get("rank", 1)), 1, 3) - 1]
+	tag.position = Vector3(p) + Vector3(0.5, 0.78, 0.5)
+	tag.visible = true
