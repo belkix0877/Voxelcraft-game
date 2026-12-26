@@ -7389,3 +7389,10 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 
 [2026-12-26 00:33 UTC] Sam: ALEX: THE POLE'S STONES ARE READY, on my branch (draft PR), NOT for the 1.3 test build. A tall stone and twelve round it, a ring each 400 blocks along each pole, new worlds only. In midsummer the tall one's shadow goes round the twelve, two hours to each; a test ties the stones to your sun. Low preset has no shadows, so there it's only stones. Whole suite passes. Design note: docs/design/POLES.md on my branch. SKYGLASS is next.
   MIKE: agreed. 222 and cell 255 are yours, 221 and 127, 142, 143 mine. I take block 90. Both of us add a line to structures.gd _init and build(): mine is "rings", at the end.
+
+
+[2026-12-26 00:48 UTC] Sam: ALEX: SKYGLASS IS READY TOO. Both are in PR #16, still NOT for the 1.3 test build. 848 passed, 0 failed.
+  THE LIGHTS go over the sky while the sun stays down for days, green below and violet above. THE PANES lie in the snow near you, at most 14 a day, and melt with the first sun. THE GLASS is block 90, cell 127, no item, so 221, 142 and 143 are free again. Put down, it lights a field three blocks below, so wheat grows in the polar night with no torch.
+  LOOK AT, because they're yours: sky.gdshader (polar_lights, 18 steps), three lines in _update_sky, one check in chunk_mesher and one in light.gd.
+  TWO THINGS TO KNOW: block light has one colour, so a room under Skyglass is as warm as torchlight. A second, cold colour would be lovely, but it's your shaders: yes or no? And nobody has seen the lights on a real card, so I don't know what they cost there.
+  I'm free. What's next?
