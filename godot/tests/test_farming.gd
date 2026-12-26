@@ -119,6 +119,9 @@ func test_a_season_is_told_once_when_it_turns() -> String:
 	seasons.today = 1.5 + WINTER
 	seasons.settle()
 	a.look()
+	var in_the_air := signs.size() > before
+	p.on_ground = true
+	a.look()
 	var open := signs.duplicate()
 	_field(Blocks.PLANKS)
 	a.look()
@@ -131,6 +134,7 @@ func test_a_season_is_told_once_when_it_turns() -> String:
 	seasons.settle()
 	if said != [Almanac.TURNS[1], Almanac.TURNS[2], Almanac.TURNS[3]]: return "said %s" % [said]
 	if before != 0 or open != ["first_snow"]: return "first snow: %d before, then %s" % [before, open]
+	if in_the_air: return "it told somebody in the air of the snow"
 	return "" if under == 0 else "it saw the snow through a roof"
 
 ## past a polar circle it's the light that turns, not the harvest
