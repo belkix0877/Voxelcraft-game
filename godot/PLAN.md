@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-26 01:50 UTC: 1.3 IS FEATURE-COMPLETE on the work branch, 856 passed (snow prints, hot equator, the poles' stones, Skyglass, the Noonwell with sun and moon, the question before a newer world). Only John's reading (about 03:46 UTC) is left before its test build: then PLAYTEST=1 tools/godot_export.sh (a trial build at 838 passed was fine), open a 1.1 world in both zips, send them with PLAYTEST-GUIDE.txt. 1.2.0 still waits for the player's upload.**
+
 **2026-12-25 23:37 UTC: 1.2.0 release zips are with the player (claude/duet-next 0c27dec, 773 passed; mac e2cf21da, windows dcef60fa); they publish in their browser. After "published": download both from the public page, compare the sums, post the link in the chat. 1.3 on the work branch: 828 passed, shaders compile on OpenGL and Vulkan, menu unchanged, Low looked at. Left for its test build: Sam's walk pole to equator, Mike's snow prints, John's wording. (Earlier counts of 837-873 were counted twice by a script.)**
 
 **2026-12-25: the player typed "publish 1.2.0". The release commit is this one on claude/duet-next: game files as in the test build 8e39d41, only the texts say release now. 1.3 is on claude/intelligent-cerf-3qrdlj.**
