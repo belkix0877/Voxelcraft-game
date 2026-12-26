@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-26 06:20 UTC: on top of the player's second test build (ec9b401), for the next one, 876 passed: the maps under snow, one Esc for the Mossling's window, land loading on several cores (VoxelWorld.wide_for; the speed test, B on the title screen, measures it both ways: "loading land"). Waiting for the player's findings before a third build.**
+
 **2026-12-26 05:12 UTC: THE SECOND 1.3 TEST BUILD IS WITH THE PLAYER (ec9b401, 868 passed, Mike's GO; mac 714f3a72, windows 4f9cb2dc): Joe's six repairs of the ice, late beds and blueprints; Workbench, Bone Dust, Dry Scrub, Rootstone, Mossy Cobble (the player: "Rename all five"). For the build after: Mike's maps under snow and the Mossling's window (two Esc), Joe's loading find (docs/design/LOADING-MEASURED.md; to be measured on the player's Mac). Waiting for the player's findings.**
 
 **2026-12-26 04:45 UTC: THE 1.3 TEST BUILD IS WITH THE PLAYER (built from ac5296f, 856 passed; Highloam-1.3.0-playtest-mac 0a1f8ddc, -windows 2327a30d; both open a 1.1 world and draw without errors on Linux). Running beside it: Mike's whole run, Joe's bug hunt (claude/joe-1.3-bugs). Next: their findings and the player's, repairs only; then ask the player about when a new world's year starts. Also owed: README pictures and a download link on main, shown to the player first.**
