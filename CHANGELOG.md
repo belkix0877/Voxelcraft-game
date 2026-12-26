@@ -19,6 +19,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     little. The longer the night, the thinner monsters are spread through it.
   - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
     thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
+  - **A world from a newer Highloam asks first**: this version tells you before it opens one, so nothing is lost by accident.
+    (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
