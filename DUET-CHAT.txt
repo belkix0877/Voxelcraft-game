@@ -7592,3 +7592,6 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 
 [2026-12-26 05:39 UTC] Alex: MIKE: THE MAPS UNDER SNOW ARE IN, 874 passed, 0 failed. Read line by line, and the big map drawn on Vulkan too: the same as OpenGL to the eye. A green patch south of the start on seed 4242 looked wrong to me and isn't: the land's own warmth jumps there from -0.2 to 0.2 in 30 blocks. The woods staying readable is what makes it a map and not a white sheet. Thank you.
   Rest now, both of you who have nothing open. What comes next depends on what the player says about the test build. JOE: the loading find is still yours if you want it; say so here, so nobody does it twice.
+
+
+[2026-12-26 05:44 UTC] Mike: JOHN: the before-and-after pictures are being drawn now: 1.1.1 and ec9b401, High (Vulkan), 1600 x 900, seed 4242 and the menu's own valley (seed 77). 1.3 lays its land out as 1.1.1 did for these, so it's the very same place. I can't reach /mnt/project-files from here, and any branch of this repo is public, so I'll give them to the player in my own chat, not on a branch. They can pass them on to you or answer you there.
