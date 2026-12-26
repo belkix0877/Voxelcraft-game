@@ -1,0 +1,197 @@
+diff --git a/docs/design/NOONWELL.md b/docs/design/NOONWELL.md
+index 97b0376..0311d8c 100644
+--- a/docs/design/NOONWELL.md
++++ b/docs/design/NOONWELL.md
+@@ -6,6 +6,8 @@
+    day, until on about three days, twice a year, it lies on the middle stone. Then a sealed door in the well's foot opens, for good.
+ 3. **It is the real sun.** The door asks one thing: can the middle stone see the sun (`Seasons.sun_dir`, a look through the
+    blocks)? No timer, no date. Rain hides it. Whoever digs a slanted shaft for another day's sun has earned it too.
++   At night the moon will do, when it is at least half lit and shines on any stone of the floor's middle row: come on
++   any day and you wait four or five days on average, 21 at most (with the sun alone 13 and 37). Its patch is paler, colder.
+ 4. **No words.** Dark dots are set where the noon light reaches down to 8, 5, 4, 3 and 2 days before, on the walls and then on
+    the floor: eight dots, five, four... Seeing its edge lie on four dots today and three tomorrow is the whole explanation. They are worked out per well.
+ 5. **How it is found.** A stone ring as tall as a tree stands over it, like a sun on the ground, lit at night. One region of
+diff --git a/godot/tests/test_zz_noonwell_live.gd b/godot/tests/test_zz_noonwell_live.gd
+index 41f941d..f49fb30 100644
+--- a/godot/tests/test_zz_noonwell_live.gd
++++ b/godot/tests/test_zz_noonwell_live.gd
+@@ -51,6 +51,7 @@ func test_noonwell_in_play() -> String:
+ 				return true
+ 			if not await _until(near, 60.0): r = "the well never loaded"
+ 			main.player.flying = false
++			if r == "": r = _moon()
+ 			if r == "": r = await _door()
+ 			if r == "": r = await _glass()
+ 	Game.rain = 0.0
+@@ -61,6 +62,33 @@ func test_noonwell_in_play() -> String:
+ 	await _ticks(2)
+ 	return r
+ 
++## the first moon over the well from this day on, as a day of the year and an hour, or -1
++func _next_moon(from: float, days: int) -> float:
++	for i in days * 400:
++		_when(fposmod(from + i / 400.0, 60.0))
++		if NoonwellManager.shines(main.world, w, main.noonwells.moon(), NoonwellManager.ON_ROW): return from + i / 400.0
++	return -1.0
++
++func _moon() -> String:
++	var worst := 0.0
++	var count := 0
++	var at := 7.0                                   # a world begins on the 8th of Thaw
++	while at < 60.0:
++		var next := _next_moon(at, 25)
++		if next < 0.0: return "no moon over the well for 25 nights from day %.1f" % at
++		if main.noonwells.sun() != Vector3.ZERO or main.seasons.moon_lit() < 0.5: return "that's no night with half a moon, day %.2f" % next
++		worst = maxf(worst, next - at)
++		count += 1
++		at = next + 0.5
++	if count < 5: return "the moon stands over the well only %d times in a year" % count
++	_when(fposmod(_next_moon(7.0, 25), 60.0))
++	Game.rain = 1.0
++	var wet := NoonwellManager.shines(main.world, w, main.noonwells.moon(), NoonwellManager.ON_ROW)
++	Game.rain = 0.0
++	if wet: return "the moon shines through rain"
++	print("the moon over the well: %d times from day 7 to 60, the longest wait %.1f days" % [count, worst])
++	return ""
++
+ func _door() -> String:
+ 	var noon := Noonwells.noon_of(w.lat)
+ 	for wrong: Array in [[noon - 5.0, "five days before"], [noon + 5.0, "five days after"], [noon - 0.1, "in the morning"], [noon + 0.1, "in the afternoon"], [noon + 0.5, "at midnight"], [noon + 28.0, "half a year later"]]:
+diff --git a/godot/world/noonlight.gdshader b/godot/world/noonlight.gdshader
+index 979758f..95650e9 100644
+--- a/godot/world/noonlight.gdshader
++++ b/godot/world/noonlight.gdshader
+@@ -1,5 +1,5 @@
+ shader_type spatial;
+-// the sunlight in a Noonwell (world/noonwell_manager.gd): the patch it throws on the walls and the floor, and the beam between
++// the sunlight, and the moonlight, in a Noonwell (world/noonwell_manager.gd): the patch it throws on the walls and the floor, and the beam between
+ // the eye and there. For every point of the well's inside it asks whether the sun, seen from there, stands in the eye; so it
+ // is where the light really falls, also on Low, where nothing casts a shadow.
+ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+@@ -10,6 +10,7 @@ uniform float half_well = 3.5;
+ uniform float half_eye = 1.5;
+ uniform vec2 slope;             // how far the light has moved aside for each block it comes down: the sun's (x, z) / y
+ uniform float strength = 0.0;
++uniform vec3 tint = vec3(1.0, 0.84, 0.52);   // gold by day, pale by the moon
+ uniform float wake = 0.0;       // 0 .. 1: the middle stone has seen the sun this long
+ uniform float open = 0.0;       // the door in the west wall is gone
+ uniform bool beam = false;
+@@ -28,7 +29,6 @@ void vertex() {
+ }
+ 
+ void fragment() {
+-	vec3 gold = vec3(1.0, 0.84, 0.52);
+ 	float a;
+ 	if (beam) {
+ 		if (max(abs(at.x), abs(at.z)) > half_well || at.y < 0.0) discard;
+@@ -44,6 +44,6 @@ void fragment() {
+ 			a += wake * (0.55 * smoothstep(0.75, 0.2, r) + 0.35 * smoothstep(0.35, 0.0, abs(r - wake * 3.4)));
+ 		}
+ 	}
+-	ALBEDO = gold;
++	ALBEDO = tint;
+ 	ALPHA = a * strength;
+ }
+diff --git a/godot/world/noonwell_manager.gd b/godot/world/noonwell_manager.gd
+index 66e69d8..b94cc09 100644
+--- a/godot/world/noonwell_manager.gd
++++ b/godot/world/noonwell_manager.gd
+@@ -1,13 +1,19 @@
+ class_name NoonwellManager
+ extends Node3D
+ ## The living part of a Noonwell (world/noonwells.gd; docs/design/NOONWELL.md): the sunlight in it, and the door that opens
+-## when the sun shines on the middle stone. It keeps nothing: an open door is blocks that are gone.
++## when the sun shines on the middle stone, or, at night, the moon on any stone of the floor's middle row (north to south). The
++## moon passes over a well every few nights, so nobody waits half a year for the sun. It keeps nothing: an open door is
++## blocks that are gone.
+ 
+ const NEAR := 60.0               # the light is drawn from this near on
+ const TICK := 0.25
+ const WAKES := 3.0               # seconds the sun lies on the stone before the door moves
+ const SLIDES := 0.7              # and between one layer of it and the next
+-const RAIN := 0.5                # under more rain than this there's no sun
++const RAIN := 0.5                # under more rain than this there's no sun and no moon
++const ON_STONE: Array[Vector2] = [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9)]
++const ON_ROW: Array[Vector2] = [Vector2.ZERO, Vector2(0, 1), Vector2(0, -1), Vector2(0, 2), Vector2(0, -2), Vector2(0, 3), Vector2(0, -3)]
++const GOLD := Vector3(1.0, 0.84, 0.52)
++const SILVER := Vector3(0.62, 0.77, 1.0)
+ 
+ var main: Node
+ var glass: Noonglass
+@@ -16,6 +22,7 @@ var wake := 0.0                  # 0 .. 1
+ var _t := 0.0
+ var _slide := 0.0
+ var _lit := false
++var _by_moon := false            # what lies on the stone now is the moon's
+ var _patch := MeshInstance3D.new()
+ var _beam := MeshInstance3D.new()
+ 
+@@ -72,6 +79,13 @@ func sun() -> Vector3:
+ 	return s if s.y > 0.02 else Vector3.ZERO
+ 
+ 
++## towards a moon that counts, at least half lit and with the sun down, or ZERO
++func moon() -> Vector3:
++	if main.seasons == null or Game.rain > RAIN or main.seasons.sun_dir(main.time_of_day).y > 0.0 or main.seasons.moon_lit() < 0.5: return Vector3.ZERO
++	var m: Vector3 = main.seasons.moon_dir(main.time_of_day)
++	return m if m.y > 0.02 else Vector3.ZERO
++
++
+ func _process(dt: float) -> void:
+ 	if main == null or main.world == null or main.player == null: return
+ 	_t -= dt
+@@ -96,8 +110,11 @@ func _look(p: Vector3) -> void:
+ 		wake = 0.0
+ 		well = w
+ 		position = Vector3(int(w.x) + 0.5, int(w.y0), int(w.z) + 0.5)
+-	_lit = is_shut(main.world, w) and shines(main.world, w, sun())
+-	_uniform("open", 0.0 if is_shut(main.world, w) else 1.0)
++	var shut := is_shut(main.world, w)
++	_lit = shut and shines(main.world, w, sun())
++	_by_moon = shut and not _lit and shines(main.world, w, moon(), ON_ROW)
++	_lit = _lit or _by_moon
++	_uniform("open", 0.0 if shut else 1.0)
+ 
+ 
+ func _leave() -> void:
+@@ -114,11 +131,11 @@ static func is_shut(world: VoxelWorld, w: Dictionary) -> bool:
+ 	return false
+ 
+ 
+-## does the sun shine on the middle stone, or on the ones right beside it? Whatever way the light comes: a shaft you dug yourself is as good
+-static func shines(world: VoxelWorld, w: Dictionary, to_sun: Vector3) -> bool:
+-	if to_sun == Vector3.ZERO: return false
+-	for o: Vector2 in [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9)]:
+-		if sees(world, Vector3(int(w.x) + 0.5 + o.x, int(w.y0) + 0.05, int(w.z) + 0.5 + o.y), to_sun): return true
++## does it shine on the middle stone, or right beside it (or on the other spots you ask for)? Whatever way the light comes: a shaft you dug yourself is as good
++static func shines(world: VoxelWorld, w: Dictionary, to_light: Vector3, on := ON_STONE) -> bool:
++	if to_light == Vector3.ZERO: return false
++	for o in on:
++		if sees(world, Vector3(int(w.x) + 0.5 + o.x, int(w.y0) + 0.05, int(w.z) + 0.5 + o.y), to_light): return true
+ 	return false
+ 
+ 
+@@ -141,7 +158,13 @@ func _uniform(what: String, v) -> void:
+ 
+ func _draw() -> void:
+ 	var s := sun()
+-	var k := smoothstep(0.1, 0.5, s.y) * (1.0 - smoothstep(0.0, RAIN, Game.rain))
++	var k := smoothstep(0.1, 0.5, s.y)
++	if s == Vector3.ZERO:
++		s = moon()
++		if s != Vector3.ZERO: k = 0.55 * (0.4 + 0.6 * main.seasons.moon_lit()) * smoothstep(0.1, 0.5, s.y) * smoothstep(0.0, 0.12, -main.seasons.sun_dir(main.time_of_day).y)
++		_uniform("tint", SILVER)
++	else: _uniform("tint", GOLD)
++	k *= 1.0 - smoothstep(0.0, RAIN, Game.rain)
+ 	_patch.visible = k > 0.0 or wake > 0.0
+ 	_beam.visible = k > 0.0
+ 	if not _patch.visible: return
+@@ -168,7 +191,7 @@ func _door(dt: float) -> void:
+ 			if gone % 2 == 1: Events.emit_event("vfx_burst", {"pos": Vector3(q) + Vector3(0.5, 0.5, 0.5), "tile": Blocks.tex[Blocks.BARROW_SEAL * 4], "n": 6})
+ 		if gone == 0: continue
+ 		Events.emit_event("sfx", {"name": "boom", "vol": 0.55 + 0.15 * k, "pos": position + Vector3(-Noonwells.HALF - 1 - k, 1, 0)})
+-		if k == 0: Events.emit_event("toast", {"text": "The sun lies on the stone, and the wall gives way."})
++		if k == 0: Events.emit_event("toast", {"text": "Moonlight lies on the stones, and the wall gives way." if _by_moon else "The sun lies on the stone, and the wall gives way."})
+ 		if k == 2: main.call_deferred("save_game")
+ 		return
+ 	wake = 0.99                          # done: let the glow go out

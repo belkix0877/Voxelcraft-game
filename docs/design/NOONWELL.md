@@ -6,6 +6,8 @@
    day, until on about three days, twice a year, it lies on the middle stone. Then a sealed door in the well's foot opens, for good.
 3. **It is the real sun.** The door asks one thing: can the middle stone see the sun (`Seasons.sun_dir`, a look through the
    blocks)? No timer, no date. Rain hides it. Whoever digs a slanted shaft for another day's sun has earned it too.
+   At night the moon will do, when it is at least half lit and shines on any stone of the floor's middle row: come on
+   any day and you wait four or five days on average, 21 at most (with the sun alone 13 and 37). Its patch is paler, colder.
 4. **No words.** Dark dots are set where the noon light reaches down to 8, 5, 4, 3 and 2 days before, on the walls and then on
    the floor: eight dots, five, four... Seeing its edge lie on four dots today and three tomorrow is the whole explanation. They are worked out per well.
 5. **How it is found.** A stone ring as tall as a tree stands over it, like a sun on the ground, lit at night. One region of
