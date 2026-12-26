@@ -78,6 +78,7 @@ static func drawn(id: int, meta: int) -> Array:
 	if id == Blocks.FURNACE_LIT: return [Blocks.FURNACE, meta & 3]
 	if id == Blocks.BURNT_LOG: return [meta if meta in [Blocks.LOG, Blocks.BIRCH_LOG, Blocks.PINE_LOG] else Blocks.LOG, 0]
 	if id in [Blocks.GRASS, Blocks.SNOW_GRASS, Blocks.FARMLAND, Blocks.BURNT_GROUND, Trails.PATH_BLOCK]: return [Blocks.DIRT, 0]
+	if id == Blocks.SKYGLASS and meta != 0: return [Blocks.ICE if meta == Skyglass.ICE else Blocks.DIRT, 0]      # (the lights' own, in the ground)
 	if id == Blocks.DOOR: return [id, meta & ~Blocks.DOOR_OPEN]
 	if Items.is_leaves(id): return [id, Blocks.LEAF_PLAYER] if meta & Blocks.LEAF_PLAYER else [Blocks.AIR, 0]
 	if id >= Blocks.count or soft(id) or Blocks.is_liquid(id) or Blocks.hardness[id] < 0.0 or Blocks.crop[id] == 1 \
@@ -150,6 +151,7 @@ static func _ground(w: VoxelWorld, lo: Vector3i, hi: Vector3i) -> Array:
 
 ## is this just the land, or a tree on it?
 static func _wild(w: VoxelWorld, p: Vector3i, id: int, ground: int, rocky: bool) -> bool:
+	if id == Blocks.SKYGLASS and w.get_meta_at(p.x, p.y, p.z) != 0: return true
 	if id in SOIL: return p.y <= ground or p.y <= _lay(w, p.x, p.z)
 	if id in ROCK: return p.y <= _lay(w, p.x, p.z) - (0 if rocky else 3)      # (a floor of stone in a meadow is a floor)
 	return in_tree(w, p, id)

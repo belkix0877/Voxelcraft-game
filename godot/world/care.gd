@@ -126,6 +126,7 @@ func _on_broken(d: Dictionary) -> void:
 		else: built.erase(k)
 	elif id in [Blocks.OAK_SAPLING, Blocks.BIRCH_SAPLING, Blocks.PINE_SAPLING]: add(p.x, p.z, -float(WORTH.sapling))
 	elif Blocks.is_flower(id): add(p.x, p.z, -float(WORTH.flower))
+	elif id == Blocks.SKYGLASS and int(d.get("meta", 0)) != 0: pass          # (the lights left it there, nobody misses it)
 	elif Blocks.emit[id] > 0 and not Cover.over(world, p.x, p.y, p.z): add(p.x, p.z, -float(WORTH.light))      # (or one torch, set and taken, would do)
 
 func _on_trade(d: Dictionary) -> void:

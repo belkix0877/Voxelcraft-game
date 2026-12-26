@@ -69,7 +69,8 @@ static func block(world: VoxelWorld, x: int, y: int, z: int) -> int:
 				var dy := absi(ey - y)
 				if dy >= 15:
 					continue
-				var e := Blocks.emit[c.blocks[i]]
+				var id := c.blocks[i]
+				var e := Blocks.light_of(id, c.meta[i]) if id == Blocks.SKYGLASS else Blocks.emit[id]
 				var dist := dy + absi(x0 + (i & 15) - x) + absi(z0 + ((i >> 4) & 15) - z)
 				var l := e - dist
 				if l > best:
