@@ -39,6 +39,7 @@ And the ones you know from 1.2.0:
 
 6. NORTH AND SOUTH (10 minutes, Creative to fly)
    Open the map and look at the strip down its left side. Fly north until you're past the polar circle, then south over the equator.
+   Sprint as you fly (about 9 minutes there and back), or travel by the map as in part 9.
    Say: could you tell from the land alone where you were? Is it too far, or not far enough? What would you want to find
    there that you find nowhere else?
 
@@ -59,7 +60,7 @@ And the ones you know from 1.2.0:
    a) The far north. Go to 59, -5513. Press Y once and look down.
       The sun doesn't set here now, not even at midnight. Watch where the shadow of the tall stone falls.
       Leave before 11:00 on the clock.
-   b) The far south. Go to -73, 2539. Press Y twice and N twice. You're above a hole: hold C (or Ctrl; on a Mac: Option) and
+   b) Near the equator. Go to -73, 2539. Press Y twice and N twice. You're above a hole: hold C (or Ctrl; on a Mac: Option) and
       sink through it to the floor. Wait there for noon, 12:00 on the clock. Then look west.
       If it rains at noon, press N: the next day's noon is there at once. That works three times.
    c) The far north again. Go to 59, -5513. Press Y four times. It's night now, all day long. Look at the sky at about 18:00,

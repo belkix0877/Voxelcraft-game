@@ -8,7 +8,8 @@ NEW IN 1.3.0: THE YEAR (not published yet)
 -----------------------------------------
 - Four seasons. Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. Oaks and birches turn gold and
   red, tree by tree, and drop their leaves. Snow settles on the ground, on roofs and in the pines. Lakes freeze from the
-  shore inward until you can walk over them, and thaw again. (A light keeps water open, and so does a swimmer.)
+  shore inward until you can walk over them, and thaw again. (Water stays open by a light, under a roof, where it
+  runs, and where somebody swims.)
 - A climate that depends on where you are. In worlds made with 1.3 it's cold towards the poles and hot towards the
   equator, 3.5 km south of where you begin. Beyond it the seasons are the other way round. The map has a strip that
   shows how warm it is where, and lines for the equator and the polar circles; the compass says how far.
@@ -19,8 +20,8 @@ NEW IN 1.3.0: THE YEAR (not published yet)
 - Lambs, calves and piglets in spring; thick wool in winter. Villagers go home when it snows hard, and have something to
   say about the season. Mosslings doze in the cold.
 - Snow crunches underfoot and makes the land quiet. Breath shows in the cold, but not beside a fire. Leaves drift down in
-  their tree's own colour. On ice you glide a little (crouch to keep your grip). In long winter nights monsters are spread
-  thinner, so a winter's day is no more dangerous than one in spring.
+  their tree's own colour. On ice you glide a little (crouch to keep your grip). A long winter night brings no more monsters
+  than a short one: they're spread over more hours, so winter is no more dangerous than spring.
 - The snow remembers the night. Everybody leaves their own footprints until it snows again. In the morning you can read
   what went round your house while you slept, and follow a herd that drifted off.
 - There's something at the poles, something in the polar winter's sky, and something near the equator, for whoever goes

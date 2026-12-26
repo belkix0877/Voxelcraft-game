@@ -36,7 +36,7 @@ const TIPS := [
 	"A bedroll needs two blocks of open air above it.",
 	"In a Barrow, look where you step: some floors give way.",
 	"Each boss changes the world when it falls.",
-	"Your bedroll is where you wake after a fall.",
+	"Sleep in a bedroll once, and that's where you wake if you die.",
 ]
 ## screens drawn over a dimmed background
 const DIMMED := ["worlds", "create", "settings", "container"]
