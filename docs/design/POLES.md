@@ -11,10 +11,13 @@ Two small things for whoever walks to a pole (Sam's proposals of 25 Dec, Alex's 
   south pole the ring is the other way round.
 - Plain blocks, laid with the land. The site keeps clear of villages, ruins, barrows and hollows, and trees keep clear of it.
 
-## Skyglass (next)
-- **The lights.** While the sun stays down for days, slow bands of green and violet go over the sky. Drawn in the sky's own
-  shader; at any other time that is one comparison.
-- **The panes.** Where the lights stand over you they leave thin panes on open snow and ice, only near the player, a few at a
-  time. They glow. The first sunrise melts what nobody took.
-- **The glass.** One new block. By night it gives back the light it had by day: a roof of it lets a field grow through a
-  winter night with no torch (`world/farming.gd`, `Sim.grow`). A pane is the block itself: no second item.
+## Skyglass (`world/skyglass.gd`)
+- **The lights.** While the sun stays down for days, slow bands of green and violet go over the sky. They come and go some
+  four times a day, brightest around midnight, and clouds hide them. Drawn in `world/sky.gdshader`; at any other time and
+  place that is one comparison.
+- **The panes.** While the lights are bright over you they turn a little of the snow and the old ice to glass: three to five
+  in a line, 9 to 38 blocks from you, at most 14 a day. They glow and light hardly anything. A low far chime goes with them.
+  The first day with a sun melts what nobody took, and the ground is what it was. Never on anything built.
+- **The glass.** One new block (90, atlas cell 127) that drops itself, and no item. Put down, it gives light 11: a roof of it up to
+  three blocks over a field lets wheat grow through a winter night with no torch, and it counts as a glasshouse.
+- **Saved** as `info.skyglass`: the panes still lying about and how many the day has had. A pane's meta is what the ground was.

@@ -263,7 +263,7 @@ func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
 		var p: Vector3i = hit.pos
 		var hp := eye + d * bd - d * 0.05
 		Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[int(hit.id) * 4 + 1], "n": 5})
-		if int(hit.id) == Blocks.GLASS or int(hit.id) == Blocks.ICE:
+		if int(hit.id) == Blocks.GLASS or int(hit.id) == Blocks.SKYGLASS or int(hit.id) == Blocks.ICE:
 			interaction.remove_block_at(p, false)
 			Events.emit_event("sfx", {"name": "break", "mat": "glass", "pos": hp})
 

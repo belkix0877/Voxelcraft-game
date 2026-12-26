@@ -3745,5 +3745,46 @@
   "climb": false,
   "falls": false,
   "axis": false
+ },
+ {
+  "id": 90,
+  "name": "Skyglass",
+  "tex": [
+   127,
+   127,
+   127,
+   127
+  ],
+  "model": "cube",
+  "hard": 0.4,
+  "tool": null,
+  "tier": 0,
+  "drop": 90,
+  "solid": true,
+  "opaque": false,
+  "layer": 1,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 11,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "glass",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
  }
 ]

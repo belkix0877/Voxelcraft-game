@@ -211,7 +211,7 @@ static func home(w: VoxelWorld, bed: Vector3i) -> Dictionary:
 					if id == Blocks.BED: out.beds.append(q)
 				else:
 					things[id] = true
-					if id == Blocks.GLASS: glass = maxi(glass, q.y)
+					if id == Blocks.GLASS or id == Blocks.SKYGLASS: glass = maxi(glass, q.y)
 		for e: Array in doors.slice(tried):
 			var at = _outside(w, e[0], e[1])
 			if at == null: continue

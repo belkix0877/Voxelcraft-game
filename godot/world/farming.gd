@@ -43,7 +43,7 @@ static func reaped(w: VoxelWorld, p: Vector3i, id: int, meta: int) -> void:
 static func under_glass(w: VoxelWorld, p: Vector3i) -> bool:
 	for y in range(p.y + 1, mini(p.y + ROOF, Blocks.CH - 1) + 1):
 		var id := w.get_block(p.x, y, p.z)
-		if id == Blocks.GLASS: return true
+		if id == Blocks.GLASS or id == Blocks.SKYGLASS: return true
 		if Blocks.solid[id] == 1 and not Items.is_leaves(id): return false
 	return false
 

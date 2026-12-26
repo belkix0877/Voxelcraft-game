@@ -113,6 +113,7 @@ const S_TORCH := 4
 const S_IVY := 5
 const BURNT_GROUND := 88      # where fire or lightning went over the grass (world/scars.gd)
 const BURNT_LOG := 89         # a trunk whose crown burnt off (world/wildfire.gd). meta: the log it was, and is again
+const SKYGLASS := 90          # what the polar lights leave (world/skyglass.gd). meta: what the ground was, 0 put there by hand
 const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
 const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
@@ -230,6 +231,10 @@ static func init(list: Array) -> void:
 			emit_ids.append(i)
 	# air is never solid or opaque
 	solid[AIR] = 0; opaque[AIR] = 0; airy[AIR] = 1
+
+## how much light a block gives: its own, and a pane of Skyglass still in the ground only a little
+static func light_of(id: int, meta: int) -> int:
+	return Skyglass.FAINT if id == SKYGLASS and meta != 0 else emit[id]
 
 static func index(x: int, y: int, z: int) -> int:
 	return x + z * CS + y * AREA

@@ -72,6 +72,32 @@ uniform vec4 veil = vec4(0.0);                   // snow or dust in the air: sRG
 uniform float moon_ring = 0.0;                   // 0 none .. 1: snow on its way (world/storm.gd)
 uniform float rainbow = 0.0;                     // 0 none .. 1, opposite the sun as the rain moves off (world/storm.gd)
 
+// the polar winter's lights: curtains that hang in long slow folds, sea green at the foot and violet above
+uniform float lights = 0.0;                      // 0 none .. 1 (world/skyglass.gd): nothing of this is worked out at 0
+
+float soft_noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash13(vec3(i, 7.0)), hash13(vec3(i + vec2(1.0, 0.0), 7.0)), f.x),
+		mix(hash13(vec3(i + vec2(0.0, 1.0), 7.0)), hash13(vec3(i + vec2(1.0, 1.0), 7.0)), f.x), f.y);
+}
+
+vec3 polar_lights(vec3 d, float t, float grain) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 18; i++) {
+		float up = (float(i) + grain) / 18.0;
+		vec2 p = d.xz * (1.0 + 0.60 * up) / (d.y + 0.16);
+		float fold = soft_noise(p * 0.7 + vec2(t * 0.013, 0.0));
+		float u = p.y * 0.42 + fold * 0.95 + 0.16 * soft_noise(p * 2.3 - vec2(t * 0.021, 0.0));
+		float band = exp(-abs(fract(u) - 0.5) * 17.0);
+		float ray = 0.45 + 0.55 * soft_noise(vec2(p.x * 5.0 + fold * 6.0, t * 0.09));
+		float there = smoothstep(0.30, 0.70, soft_noise(p * 0.33 + vec2(t * 0.006, 3.7)));
+		vec3 c = mix(vec3(0.10, 0.95, 0.62), vec3(0.42, 0.16, 0.95), smoothstep(0.10, 0.95, up));
+		sum += c * band * ray * there * exp(-up * 1.7);
+	}
+	return sum * 0.107 * smoothstep(0.02, 0.24, d.y);
+}
+
 // the colours of a rainbow, from its inside (0) to its outside (1)
 vec3 bow(float at) {
 	vec3 c = clamp(vec3(1.5) - abs(vec3(at) * 4.0 - vec3(3.1, 2.0, 0.9)), 0.0, 1.0);
@@ -126,6 +152,7 @@ void sky() {
 			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;
 			col = mix(col, lin(sun_color) * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
 		}
+		if (lights > 0.0 && d.y > 0.02) col += polar_lights(d, TIME, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) * lights;
 		vec3 m = moon_dir;
 		float facing = dot(d, m);
 		if (moon_ring > 0.0 && facing > 0.90) {

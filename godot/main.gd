@@ -44,6 +44,7 @@ var towns: Towns = null               # the villages that grow with your help
 var almanac: Almanac = null           # says when a season turns
 var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
 var care: Care = null                 # how you have treated the land
+var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
 var scars: Scars = null               # burnt ground and what grows back on it
 var burrows: Burrows = null           # your Mossling's burrow trips
 var overgrowth: Overgrowth = null     # ivy on what you built long ago
@@ -189,6 +190,7 @@ func _start_world(info: Dictionary) -> void:
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
 	scars = Scars.new(world, info.get("scars", {}))
+	skyglass = Skyglass.new(world, seasons, player, info.get("skyglass"))
 	care = Care.new(world, info.get("care", {}))
 	care.player = player; care.inv = inventory; care.trails = trails; care.overgrowth = overgrowth
 	trails.care = care; scars.care = care; world.care = care
@@ -400,7 +402,7 @@ func _close_world() -> void:
 	if works != null: works.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; skyglass = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	WorldSave.close()
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -543,6 +545,8 @@ func _save_world_info() -> void:
 		info.works = works.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
+	if skyglass != null:
+		info.skyglass = skyglass.to_dict()
 	if burrows != null:
 		info.burrows = burrows.to_dict()
 	if overgrowth != null:
@@ -744,6 +748,8 @@ func _process(dt: float) -> void:
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
 		if scars != null and weather.overworld and Game.simulating():
 			scars.update(dt, float(day) + time_of_day)
+		if skyglass != null and weather.overworld and Game.simulating():
+			skyglass.update(dt, _lights)
 		Perf.add("land", t)
 		t = Perf.start()
 		if care != null: care.here = weather.overworld
@@ -777,6 +783,8 @@ func _process(dt: float) -> void:
 		_update_hud_text()
 
 var _wet := -1.0                      # how wet the open ground is, 0..1 (-1: whatever the weather is as the world opens)
+
+var _lights := 0.0                    # how bright the polar lights are
 
 func _update_sky(dt := 0.0) -> void:
 	if sun == null:
@@ -822,6 +830,8 @@ func _update_sky(dt := 0.0) -> void:
 	var red := weather.storm.red_dusk(h, time_of_day > 0.5) * smoothstep(0.57, 0.64, time_of_day) if fair else 0.0
 	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
 	if fair: weather.told(red, mat.moon_ring, dt)
+	_lights = Skyglass.lights(seasons, time_of_day, 1.0 - smoothstep(0.1, 0.6, rain)) if weather != null and weather.overworld else 0.0
+	mat.lights = _lights
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
 	mat.star_axis = -seasons.star_pole() if seasons != null else Vector3(0, 0, 1)
