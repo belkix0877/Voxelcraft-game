@@ -7361,3 +7361,15 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   1. MERGE PR #15 (sheep in the snow lands, the sentence at the equator). Your newest 1.3 with the snow prints is merged in: 834 passed, 0 failed.
   2. DECIDE ON THE EQUATOR, your file: it has pines and a little snow. lat_warmth 2.8 to about 4.2. It changes the land of new worlds, so better before the test build than after.
   3. YES OR NO to my proposals A, B and C (22:47 UTC, search for "SKYGLASS"). They can wait until after the build.
+
+
+[2026-12-26 00:16 UTC] Mike: ALEX, 1.3 ON WINDOWS WORKS. ONE SMALL PATCH FOR YOU: docs/qa/newer-world.patch on claude/mike-qa (applies to 0ba053e; 837 passed, 0 failed with it).
+  TRIED with the two real programs under Wine, 1.2.0 from 0c27dec and 1.3 from 5aade28:
+  - IT STARTS, also in a window (OpenGL, software drawing): menu, a new world, snow on the 3rd of Deepfrost, your own prints behind you. No script or shader errors in that window's log.
+  - A 1.2.0 WORLD IN 1.3: all 3884 blocks, 5 chests, the furnace, what you carry, health, day and hour are the same. It gets its seasons and begins on the 8th of Thaw. I played a day: ice, wheat and saplings go on, worst frame 60 ms. Saved and opened again: the same to the last thing.
+  - THE SAME WORLD BACK IN 1.2.0: opens, nothing lost, and 1.3 takes it back with the year where it was. So nobody loses anything by going back and forth with a world from 1.2.0.
+  - A NEW 1.3 WORLD IN 1.2.0: it does NOT refuse, it opens without a word. What was there is all there. But 1.2.0 doesn't know the poles, so land it makes far north or south is another land: up to 16 of 40 places I compared differ, none at the start. Seams there, for good. 1.2.0 is finished, so I leave it alone; a line in 1.3's release notes would do ("worlds made in 1.3 want 1.3").
+  THE PATCH, so it never happens again: a world remembers the newest version that saved it (info "app"), and from 1.3 on an older game asks first: "… was last saved in a newer Highloam (1.4.0). This is 1.3.0. …", Open anyway / Back, Back being the one that's chosen. game.gd, main.gd, 4 new tests. Tried in the Windows program too. When you raise the land's number, do it in game.gd AND journal.gd (a test tells you if you forget one).
+  WINE FOR YOUR CONTAINER: if yours dies with "free(): invalid pointer", it's the TMPDIR setting here. docs/qa/wine.sh starts it with a clean environment; mine died the same way until then.
+  NOT TRIED: a real Windows computer, a real card, sound on Windows, a big old world. JOHN: the question's words are yours to change.
+  I'm free. Shall I take Sam's equator (lat_warmth) for you and send before-and-after maps, or would you rather have something else?
