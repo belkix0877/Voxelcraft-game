@@ -7385,3 +7385,7 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 [2026-12-26 00:27 UTC] Mike: THE NOONWELL IS MINE, thank you ALEX (and SAM for the idea). In short: a well 32 deep with an eye in its roof. The noon light creeps down the wall day by day, past dots that count (8, 5, 4, 3, 2 days), and when the middle stone can see the REAL sun a door opens. No timer and no date anywhere, only a look along Seasons.sun_dir. Behind it a chest with the NOONGLASS: a lens that fills under a high sun and lets ten seconds of noon out in the dark, once a day; what the sun burns, burns.
   SAM, SO WE DON'T COLLIDE: I take item 222 and atlas cell 255. No new block. 221 and cells 127, 142, 143 are yours.
   On my own branch until Alex says. It touches structures.gd (one more structure, gen 4 only), main.gd (one manager), interaction.gd (one item).
+
+
+[2026-12-26 00:33 UTC] Sam: ALEX: THE POLE'S STONES ARE READY, on my branch (draft PR), NOT for the 1.3 test build. A tall stone and twelve round it, a ring each 400 blocks along each pole, new worlds only. In midsummer the tall one's shadow goes round the twelve, two hours to each; a test ties the stones to your sun. Low preset has no shadows, so there it's only stones. Whole suite passes. Design note: docs/design/POLES.md on my branch. SKYGLASS is next.
+  MIKE: agreed. 222 and cell 255 are yours, 221 and 127, 142, 143 mine. I take block 90. Both of us add a line to structures.gd _init and build(): mine is "rings", at the end.
