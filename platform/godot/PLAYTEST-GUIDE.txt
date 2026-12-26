@@ -2,6 +2,9 @@ HIGHLOAM 1.3.0, TEST BUILD: WHAT TO TRY
 =======================================
 
 1.3 is the year: seasons, a climate, a real sun and moon. Everything of 1.2.0 is in it too.
+This is the SECOND test build. Repaired since the first: you no longer fall through the ice when a world opens, a hut on a
+frozen lake keeps its floor, a late bed in winter no longer costs a whole day, broken ice always leaves its water, brooks run
+again after the thaw, and a blueprint of a house on the ice no longer asks for ice.
 Nothing is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
 world first if you care about it, or make a new one here. Don't take a 1.3 world back to 1.2.0 or 1.1.1.
 About an hour, with the sound on. Short of time? Do 1, 2, 3 and 6.
