@@ -28,7 +28,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
-  - **Names of our own**: the Crafting Table is the **Workbench** now, Bone Meal is **Bone Dust**, a Dead Bush is **Dry Scrub**,
+  - **The maps know the season**: snow lies on both of them where it lies on the land, winter in the north and summer in the south on one map.
+- **Names of our own**: the Crafting Table is the **Workbench** now, Bone Meal is **Bone Dust**, a Dead Bush is **Dry Scrub**,
     Bedrock is **Rootstone** and Mossy Cobblestone is **Mossy Cobble**. Only the names: what you own and built stays as it is.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
     itself as your pack changes, but never moves a recipe away from under your pointer. A recipe you can't make yet says
