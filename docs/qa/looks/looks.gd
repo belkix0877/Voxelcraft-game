@@ -5,6 +5,8 @@ extends Node
 ## Nothing is drawn while the world loads (drawing in software is slow), only the frames before each picture.
 ##   SET = name:value,... settings changed on top of the preset · FILM = pictures of a short walk (spots with "walk")
 ##   MEASURE = frames to time at each spot (default 0: only worth it on a real graphics card)
+##   GEN = 3: the land as an older build laid it out (1.2.0 and before: 3), so that a newer one shows the very same place
+##   a spot's "yd": the day of the year, 0 .. 59, in builds that have one: snow, leaves and ice as they are then
 ##   OUT = folder · PRESET = low, medium, high or ultra · ONLY = comma list of spots (default all) · SPOTS = another list
 ## Creatures, birds of passage and the interface are left out, dynamic resolution is off and the clouds are held still.
 ## Writes <spot>.png and <spot>.json (frame time, draw calls, triangles) and nothing else: the world is thrown away.
@@ -39,6 +41,7 @@ func begin(tree: SceneTree, list_path: String) -> void:
 	tree.root.add_child(main)
 	await tree.process_frame
 	var info: Dictionary = game.create_world("Looks", env("SEED", SEED), "creative", {})
+	if env("GEN") != "": info.gen = int(env("GEN"))
 	game.play_world(info)
 	while game.state != game.State.PLAYING:
 		await tree.process_frame
@@ -61,6 +64,11 @@ func _hold() -> void:
 		clouds.set_shader_parameter("offset", Vector2(float(now.get("clouds", 40.0)), 0.0))
 	for c in main.player.get_viewport().get_camera_3d().get_children():
 		if c is Node3D: c.visible = false          # the hand and what it holds
+	# your shadow, and the frame round the block you look at
+	for of in [main.player, main.get("view"), main.get("player_view"), main.get("interaction")]:
+		if of is Node:
+			for c in of.find_children("*", "GeometryInstance3D", true, false): c.visible = false
+			if of.get("_outline") is Node3D: of.get("_outline").visible = false
 
 func _pin(s: Dictionary) -> void:
 	main.time_of_day = float(s.time)
@@ -98,7 +106,15 @@ func _take(tree: SceneTree, s: Dictionary) -> void:
 		main.mobs.spawning = false
 	if String(s.get("up", "")) != "":          # (while choosing spots: so many blocks above the ground there)
 		s.eye[1] = maxf(main.world.gen.surface_height(floori(s.eye[0]), floori(s.eye[2])), 46.0) + float(s.up)
+	var year = main.get("seasons")
+	if year != null and s.has("yd"):
+		_pin(s)
+		year.from = int(s.yd)
+		main.day = 1
+		year.move(1.0 + float(s.time), main.player.position, dim == "over")
+		year.settle()
 	await _settle(tree, s)
+	if year != null and s.has("yd"): await _frames(tree, s, 400)          # (lakes freeze a few chunks at a time)
 	for b in s.get("blocks", []):
 		main.world.set_block(int(b[0]), int(b[1]), int(b[2]), int(b[3]))
 	# torches: [blocks ahead, blocks to the right], each on the floor it finds there

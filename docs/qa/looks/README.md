@@ -26,6 +26,9 @@ each spot changed.
 **Is a difference real?** The same version drawn twice gives 0.000, and 0.003 in the storm (the rain falls differently). Anything
 above that is a change.
 
+**The year.** A spot's `"yd"` is the day of the year (0 to 59), for builds that have seasons; older ones pass over it. `GEN=3`
+lays the land out as 1.2.0 and before did, so that 1.3 shows the very same place as they do.
+
 **The menu's valley.** menu_valleys.json holds three candidates, each with its seed (SEED=..., FOV=60).
 
 **Numbers.** Each picture has a .json beside it with its draw calls and triangles. Frame times there mean something only on
