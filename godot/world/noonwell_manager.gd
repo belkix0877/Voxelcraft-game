@@ -1,13 +1,19 @@
 class_name NoonwellManager
 extends Node3D
 ## The living part of a Noonwell (world/noonwells.gd; docs/design/NOONWELL.md): the sunlight in it, and the door that opens
-## when the sun shines on the middle stone. It keeps nothing: an open door is blocks that are gone.
+## when the sun shines on the middle stone, or, at night, the moon on any stone of the floor's middle row (north to south). The
+## moon passes over a well every few nights, so nobody waits half a year for the sun. It keeps nothing: an open door is
+## blocks that are gone.
 
 const NEAR := 60.0               # the light is drawn from this near on
 const TICK := 0.25
 const WAKES := 3.0               # seconds the sun lies on the stone before the door moves
 const SLIDES := 0.7              # and between one layer of it and the next
-const RAIN := 0.5                # under more rain than this there's no sun
+const RAIN := 0.5                # under more rain than this there's no sun and no moon
+const ON_STONE: Array[Vector2] = [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9)]
+const ON_ROW: Array[Vector2] = [Vector2.ZERO, Vector2(0, 1), Vector2(0, -1), Vector2(0, 2), Vector2(0, -2), Vector2(0, 3), Vector2(0, -3)]
+const GOLD := Vector3(1.0, 0.84, 0.52)
+const SILVER := Vector3(0.62, 0.77, 1.0)
 
 var main: Node
 var glass: Noonglass
@@ -16,6 +22,7 @@ var wake := 0.0                  # 0 .. 1
 var _t := 0.0
 var _slide := 0.0
 var _lit := false
+var _by_moon := false            # what lies on the stone now is the moon's
 var _patch := MeshInstance3D.new()
 var _beam := MeshInstance3D.new()
 
@@ -72,6 +79,13 @@ func sun() -> Vector3:
 	return s if s.y > 0.02 else Vector3.ZERO
 
 
+## towards a moon that counts, at least half lit and with the sun down, or ZERO
+func moon() -> Vector3:
+	if main.seasons == null or Game.rain > RAIN or main.seasons.sun_dir(main.time_of_day).y > 0.0 or main.seasons.moon_lit() < 0.5: return Vector3.ZERO
+	var m: Vector3 = main.seasons.moon_dir(main.time_of_day)
+	return m if m.y > 0.02 else Vector3.ZERO
+
+
 func _process(dt: float) -> void:
 	if main == null or main.world == null or main.player == null: return
 	_t -= dt
@@ -96,8 +110,11 @@ func _look(p: Vector3) -> void:
 		wake = 0.0
 		well = w
 		position = Vector3(int(w.x) + 0.5, int(w.y0), int(w.z) + 0.5)
-	_lit = is_shut(main.world, w) and shines(main.world, w, sun())
-	_uniform("open", 0.0 if is_shut(main.world, w) else 1.0)
+	var shut := is_shut(main.world, w)
+	_lit = shut and shines(main.world, w, sun())
+	_by_moon = shut and not _lit and shines(main.world, w, moon(), ON_ROW)
+	_lit = _lit or _by_moon
+	_uniform("open", 0.0 if shut else 1.0)
 
 
 func _leave() -> void:
@@ -114,11 +131,11 @@ static func is_shut(world: VoxelWorld, w: Dictionary) -> bool:
 	return false
 
 
-## does the sun shine on the middle stone, or on the ones right beside it? Whatever way the light comes: a shaft you dug yourself is as good
-static func shines(world: VoxelWorld, w: Dictionary, to_sun: Vector3) -> bool:
-	if to_sun == Vector3.ZERO: return false
-	for o: Vector2 in [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9)]:
-		if sees(world, Vector3(int(w.x) + 0.5 + o.x, int(w.y0) + 0.05, int(w.z) + 0.5 + o.y), to_sun): return true
+## does it shine on the middle stone, or right beside it (or on the other spots you ask for)? Whatever way the light comes: a shaft you dug yourself is as good
+static func shines(world: VoxelWorld, w: Dictionary, to_light: Vector3, on := ON_STONE) -> bool:
+	if to_light == Vector3.ZERO: return false
+	for o in on:
+		if sees(world, Vector3(int(w.x) + 0.5 + o.x, int(w.y0) + 0.05, int(w.z) + 0.5 + o.y), to_light): return true
 	return false
 
 
@@ -141,7 +158,13 @@ func _uniform(what: String, v) -> void:
 
 func _draw() -> void:
 	var s := sun()
-	var k := smoothstep(0.1, 0.5, s.y) * (1.0 - smoothstep(0.0, RAIN, Game.rain))
+	var k := smoothstep(0.1, 0.5, s.y)
+	if s == Vector3.ZERO:
+		s = moon()
+		if s != Vector3.ZERO: k = 0.55 * (0.4 + 0.6 * main.seasons.moon_lit()) * smoothstep(0.1, 0.5, s.y) * smoothstep(0.0, 0.12, -main.seasons.sun_dir(main.time_of_day).y)
+		_uniform("tint", SILVER)
+	else: _uniform("tint", GOLD)
+	k *= 1.0 - smoothstep(0.0, RAIN, Game.rain)
 	_patch.visible = k > 0.0 or wake > 0.0
 	_beam.visible = k > 0.0
 	if not _patch.visible: return
@@ -168,7 +191,7 @@ func _door(dt: float) -> void:
 			if gone % 2 == 1: Events.emit_event("vfx_burst", {"pos": Vector3(q) + Vector3(0.5, 0.5, 0.5), "tile": Blocks.tex[Blocks.BARROW_SEAL * 4], "n": 6})
 		if gone == 0: continue
 		Events.emit_event("sfx", {"name": "boom", "vol": 0.55 + 0.15 * k, "pos": position + Vector3(-Noonwells.HALF - 1 - k, 1, 0)})
-		if k == 0: Events.emit_event("toast", {"text": "The sun lies on the stone, and the wall gives way."})
+		if k == 0: Events.emit_event("toast", {"text": "Moonlight lies on the stones, and the wall gives way." if _by_moon else "The sun lies on the stone, and the wall gives way."})
 		if k == 2: main.call_deferred("save_game")
 		return
 	wake = 0.99                          # done: let the glow go out

@@ -1,5 +1,5 @@
 shader_type spatial;
-// the sunlight in a Noonwell (world/noonwell_manager.gd): the patch it throws on the walls and the floor, and the beam between
+// the sunlight, and the moonlight, in a Noonwell (world/noonwell_manager.gd): the patch it throws on the walls and the floor, and the beam between
 // the eye and there. For every point of the well's inside it asks whether the sun, seen from there, stands in the eye; so it
 // is where the light really falls, also on Low, where nothing casts a shadow.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
@@ -10,6 +10,7 @@ uniform float half_well = 3.5;
 uniform float half_eye = 1.5;
 uniform vec2 slope;             // how far the light has moved aside for each block it comes down: the sun's (x, z) / y
 uniform float strength = 0.0;
+uniform vec3 tint = vec3(1.0, 0.84, 0.52);   // gold by day, pale by the moon
 uniform float wake = 0.0;       // 0 .. 1: the middle stone has seen the sun this long
 uniform float open = 0.0;       // the door in the west wall is gone
 uniform bool beam = false;
@@ -28,7 +29,6 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 gold = vec3(1.0, 0.84, 0.52);
 	float a;
 	if (beam) {
 		if (max(abs(at.x), abs(at.z)) > half_well || at.y < 0.0) discard;
@@ -44,6 +44,6 @@ void fragment() {
 			a += wake * (0.55 * smoothstep(0.75, 0.2, r) + 0.35 * smoothstep(0.35, 0.0, abs(r - wake * 3.4)));
 		}
 	}
-	ALBEDO = gold;
+	ALBEDO = tint;
 	ALPHA = a * strength;
 }

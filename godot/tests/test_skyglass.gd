@@ -147,3 +147,37 @@ func test_e_a_field_under_it() -> String:
 	print("    wheat after 8 rounds in the dark: %s" % [got])
 	if got[0] > 0.0: return "it grows in the dark under plain glass"
 	return "" if got[1] > 3.0 else "it hardly grows: %.1f" % got[1]
+
+## somebody who takes every pane gets as many the next day, all winter; and what lies far away from last winter doesn't
+## keep this winter's from coming
+func test_g_they_never_run_dry() -> String:
+	seed(5)
+	p.position = Vector3(6, O.y + 1, 6)
+	var g := Skyglass.new(world, seasons, p)
+	for i in Skyglass.KEPT + 30: g.panes[Vector3i(90000 + i * 2, 60, 5000)] = true
+	for d in 14:
+		_snow()
+		_at(80.0, 38.0 + d)
+		for i in 900: g.update(1.0, 1.0)
+		if g._made < Skyglass.A_DAY - 2: return "%d panes on day %d" % [g._made, d + 1]
+		for q: Vector3i in g.panes.keys():
+			if world.get_block(q.x, q.y, q.z) != Blocks.SKYGLASS or not world.is_ready_at(q.x, q.z): continue
+			world.set_block(q.x, q.y, q.z, Blocks.SNOW_GRASS)
+	if g.panes.size() > Skyglass.KEPT + 2 * Skyglass.A_DAY: return "%d panes kept in the save" % g.panes.size()
+	return ""
+
+## a pane still in the ground is the land's: not a lamp for creatures, not a part of a blueprint, nothing to be sorry for
+func test_h_one_in_the_ground_is_the_lands() -> String:
+	for y in range(1, 6): world.set_block(20, O.y + y, 20, Blocks.AIR)
+	world.set_block(20, O.y, 20, Blocks.AIR)
+	world.set_block(20, O.y, 20, Blocks.SKYGLASS, Skyglass.SNOW)
+	var dim := MobLight.block(world, 20, O.y + 1, 20)
+	if dim != Skyglass.FAINT - 1: return "it keeps creatures away like a lamp of %d" % (dim + 1)
+	if Blueprint.drawn(Blocks.SKYGLASS, Skyglass.SNOW) != [Blocks.DIRT, 0] or Blueprint.drawn(Blocks.SKYGLASS, Skyglass.ICE) != [Blocks.ICE, 0]: return "a blueprint copies it as glass"
+	if Blueprint.drawn(Blocks.SKYGLASS, 0) != [Blocks.SKYGLASS, 0]: return "a blueprint leaves out the one put down"
+	if not Blueprint._wild(world, Vector3i(20, O.y, 20), Blocks.SKYGLASS, 0, false): return "it counts as built"
+	var c := Care.new(world)
+	Events.emit_event("block_broken", {"id": Blocks.SKYGLASS, "pos": Vector3i(20, O.y, 20), "meta": Skyglass.SNOW})
+	var cost: float = c.land[Care.region(20, 20)][0] if c.land.has(Care.region(20, 20)) else 0.0
+	c.stop()
+	return "" if cost == 0.0 else "taking it costs %.2f of the land's good will" % cost

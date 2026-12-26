@@ -16,7 +16,8 @@ const EVERY := Vector2(14.0, 34.0) # seconds between two places they touch
 const NEAR := 9.0
 const FAR := 38.0
 const A_DAY := 14                  # panes in one day
-const MOST := 90                   # and lying about at one time, wherever you have been
+const MOST := 90                   # and lying about at one time in the land that's loaded
+const KEPT := 1500                 # remembered in all; beyond that the oldest are forgotten and stay glass
 const MELTS := 3                   # at a time
 
 var world: VoxelWorld
@@ -71,7 +72,18 @@ func update(dt: float, bright: float) -> void:
 	if day != _day:
 		_day = day
 		_made = 0
-	if _made < A_DAY and panes.size() < MOST: touch(player.position)
+	if _made < A_DAY and _lying() < MOST: touch(player.position)
+
+## how many lie about here. What somebody took is forgotten, and what you left behind far away doesn't count, or the
+## lights would never leave you another one
+func _lying() -> int:
+	var n := 0
+	for p: Vector3i in panes.keys():
+		if not world.is_ready_at(p.x, p.z): continue
+		if world.get_block(p.x, p.y, p.z) == Blocks.SKYGLASS and world.get_meta_at(p.x, p.y, p.z) != 0: n += 1
+		else: panes.erase(p)
+	for p: Vector3i in panes.keys().slice(0, maxi(0, panes.size() - KEPT)): panes.erase(p)
+	return n
 
 ## the lights touch the ground somewhere about: a short line of panes. Returns how many
 func touch(about: Vector3) -> int:

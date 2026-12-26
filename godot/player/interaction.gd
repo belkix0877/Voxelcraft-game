@@ -425,7 +425,7 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	if by_player: Farming.reaped(world, p, id, meta)
 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
-	Events.emit_event("block_broken", {"pos": p, "id": id})
+	Events.emit_event("block_broken", {"pos": p, "id": id, "meta": meta})
 	# a door is two blocks: the other half goes with it (one door item is enough)
 	if Blocks.shape[id] == Blocks.S_DOOR:
 		var oy := p.y - 1 if (meta & Blocks.DOOR_TOP) else p.y + 1

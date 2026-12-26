@@ -51,6 +51,7 @@ func test_noonwell_in_play() -> String:
 				return true
 			if not await _until(near, 60.0): r = "the well never loaded"
 			main.player.flying = false
+			if r == "": r = _moon()
 			if r == "": r = await _door()
 			if r == "": r = await _glass()
 	Game.rain = 0.0
@@ -60,6 +61,33 @@ func test_noonwell_in_play() -> String:
 	Game.delete_world(info.id)
 	await _ticks(2)
 	return r
+
+## the first moon over the well from this day on, as a day of the year and an hour, or -1
+func _next_moon(from: float, days: int) -> float:
+	for i in days * 400:
+		_when(fposmod(from + i / 400.0, 60.0))
+		if NoonwellManager.shines(main.world, w, main.noonwells.moon(), NoonwellManager.ON_ROW): return from + i / 400.0
+	return -1.0
+
+func _moon() -> String:
+	var worst := 0.0
+	var count := 0
+	var at := 7.0                                   # a world begins on the 8th of Thaw
+	while at < 60.0:
+		var next := _next_moon(at, 25)
+		if next < 0.0: return "no moon over the well for 25 nights from day %.1f" % at
+		if main.noonwells.sun() != Vector3.ZERO or main.seasons.moon_lit() < 0.5: return "that's no night with half a moon, day %.2f" % next
+		worst = maxf(worst, next - at)
+		count += 1
+		at = next + 0.5
+	if count < 5: return "the moon stands over the well only %d times in a year" % count
+	_when(fposmod(_next_moon(7.0, 25), 60.0))
+	Game.rain = 1.0
+	var wet := NoonwellManager.shines(main.world, w, main.noonwells.moon(), NoonwellManager.ON_ROW)
+	Game.rain = 0.0
+	if wet: return "the moon shines through rain"
+	print("the moon over the well: %d times from day 7 to 60, the longest wait %.1f days" % [count, worst])
+	return ""
 
 func _door() -> String:
 	var noon := Noonwells.noon_of(w.lat)
