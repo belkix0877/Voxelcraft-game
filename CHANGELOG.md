@@ -56,6 +56,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     as in summer, so winter needn't be a hungry time. The snow lands, empty until now, have flocks of their own.
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
+  - **Cows sound like cows** (by Mike): real ones from a farm in France, with a short cry when they're hit.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
 - **1.2.0** (December 2026):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.

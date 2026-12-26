@@ -2,7 +2,10 @@ HIGHLOAM 1.3.0, TEST BUILD: WHAT TO TRY
 =======================================
 
 1.3 is the year: seasons, a climate, a real sun and moon. Everything of 1.2.0 is in it too.
-This is the THIRD test build. New since the second:
+This is the FOURTH test build. Never tried the third? Leave it out, this one has all of it. New since the third:
+- Cows are real cows now, the set you chose, with a short cry when they're hit.
+- The hint about snow and crops no longer shows while you fly over a summer land.
+New since the second:
 - Snow and ice near where you begin now go in spring. Some land and some lakes stayed white all summer. Far north it stays.
 - Snow hangs over the edges of roofs and cliffs, and shows on both maps. Ice lies still instead of rippling like water.
 - New land appears much faster, above all on a computer with many cores.
