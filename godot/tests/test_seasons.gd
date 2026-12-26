@@ -21,6 +21,8 @@ func test_the_calendar() -> String:
 		if s.date() != want[d] and err == "": err = "day %d is %s, want %s" % [d, s.date(), want[d]]
 	s.today = 9.5; s.lat = -30.0
 	if s.date() != "Winter, the 6th of Bloom" and err == "": err = "south of the equator: " + s.date()
+	s.lat = 2.0
+	if s.date() != "The 6th of Bloom" and err == "": err = "on the equator: " + s.date()
 	if s.year() != 1 and err == "": err = "year %d" % s.year()
 	_end(s)
 	return err

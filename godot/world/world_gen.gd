@@ -378,7 +378,8 @@ func _biome_of(col: PackedFloat32Array, h: int) -> int:
 	if t > 0.3 and m < 0.05:
 		return BIOME_DESERT
 	if m > 0.15:
-		return BIOME_BIRCH if col[C_VAR] > 0.25 else BIOME_FOREST
+		# (birches keep to the cooler lands)
+		return BIOME_BIRCH if col[C_VAR] > 0.25 and (gen_version < 4 or t < 0.45) else BIOME_FOREST
 	return BIOME_PLAINS
 
 
