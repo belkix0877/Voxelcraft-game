@@ -1,0 +1,288 @@
+diff --git a/godot/tests/test_map_snow.gd b/godot/tests/test_map_snow.gd
+new file mode 100644
+index 0000000..bb737a7
+--- /dev/null
++++ b/godot/tests/test_map_snow.gd
+@@ -0,0 +1,91 @@
++extends RefCounted
++## The maps lie under snow where the land does (world/map_snow.gd): the warmth they go by is the land's own, nothing is
++## worked out again while you stand still, and there is no winter outside the Overworld. And one Esc closes the naming window.
++
++class Gen extends WorldGen:
++	func warmth_at(x: float, z: float) -> float: return x * 0.001 + z * 0.00001
++
++class Land extends VoxelWorld:
++	func _init() -> void: pass
++
++var tree: SceneTree
++var was: Seasons
++var s: Seasons
++var land: VoxelWorld
++
++func setup(t: SceneTree) -> void:
++	tree = t
++	was = Seasons.current
++	land = Land.new()
++	land.gen = Gen.new(1)
++	s = Seasons.new(land)
++	Seasons.current = s
++
++func _dot(m: MapSnow, x: int, z: int) -> float: return m._img.get_pixel(posmod(x, MapSnow.DOTS), posmod(z, MapSnow.DOTS)).r
++
++func test_it_goes_by_the_lands_own_warmth() -> String:
++	for across: float in [512.0, 1800.0, 5200.0]:
++		var m := MapSnow.new()
++		var mat := ShaderMaterial.new()
++		for at: Vector2 in [Vector2(10, 20), Vector2(700, -40), Vector2(-5000, 3100)]:
++			m.tell(mat, at, across, true)
++			if m._dot * (MapSnow.DOTS - 2) < across: return "%d blocks across don't fit in %d dots of %d" % [across, MapSnow.DOTS, m._dot]
++			for q: Vector2 in [Vector2.ZERO, Vector2(-across, across) * 0.5, Vector2(across, -across) * 0.5]:
++				var d := ((at + q) / m._dot).floor()
++				var own: float = land.gen.warmth_at((d.x + 0.5) * m._dot, (d.y + 0.5) * m._dot)
++				if absf(_dot(m, int(d.x), int(d.y)) - own) > 0.001: return "across %d at %s: %s, the land has %s" % [across, at + q, _dot(m, int(d.x), int(d.y)), own]
++	return ""
++
++func test_no_work_while_nothing_changes() -> String:
++	var m := MapSnow.new()
++	var mat := ShaderMaterial.new()
++	m.tell(mat, Vector2(5, 5), 512.0, true)
++	var all := m.worked
++	for i in 50: m.tell(mat, Vector2(5 + i * 0.3, 5), 512.0, true)
++	if m.worked != all: return "%d dots worked out standing still" % (m.worked - all)
++	m.tell(mat, Vector2(37, 5), 512.0, true)
++	if m.worked - all != MapSnow.DOTS: return "a step of one dot worked out %d" % (m.worked - all)
++	return ""
++
++func test_the_year_of_both_halves() -> String:
++	var m := MapSnow.new()
++	var mat := ShaderMaterial.new()
++	s.lies = [-0.8, 0.9]
++	m.tell(mat, Vector2.ZERO, 512.0, true)
++	if not Vector3(mat.get_shader_parameter("lies")).is_equal_approx(Vector3(-0.8, 0.9, 1)): return "told %s" % mat.get_shader_parameter("lies")
++	m.tell(mat, Vector2.ZERO, 512.0, false)
++	return "" if Vector3(mat.get_shader_parameter("lies")).z == 0.0 else "snow on the map of the Emberdeep"
++
++func test_both_maps_can_draw_it() -> String:
++	var big: Control = load("res://ui/map_screen.gd").MapCanvas.new()
++	var small: Control = load("res://ui/minimap.gd").new()
++	var out := ""
++	for m: ShaderMaterial in [big.mat, small.mat]:
++		var has := m.shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u.name)
++		for u: String in ["own_map", "own_size", "lies", "poles"]:
++			if not has.has(u): out = "%s: no %s in its shader (does it compile?)" % ["the big map" if m == big.mat else "the minimap", u]
++	big.free()
++	small.free()
++	return out
++
++func test_one_esc_closes_the_naming_window() -> String:
++	var box: Control = load("res://ui/pet_name_screen.gd").new()
++	tree.root.add_child(box)
++	var shut := [0]
++	box.close_requested.connect(func() -> void: shut[0] += 1)
++	box.open(null)
++	box.field.grab_focus()
++	await tree.process_frame
++	var e := InputEventKey.new()
++	e.keycode = KEY_ESCAPE
++	e.physical_keycode = KEY_ESCAPE
++	e.pressed = true
++	tree.root.push_input(e)
++	var out := "" if shut[0] == 1 else "asked to close %d times" % shut[0]
++	box.queue_free()
++	return out
++
++func test_zz_cleanup() -> String:
++	Seasons.current = was
++	land.free()
++	return ""
+diff --git a/godot/ui/map_screen.gd b/godot/ui/map_screen.gd
+index a992d76..654a978 100644
+--- a/godot/ui/map_screen.gd
++++ b/godot/ui/map_screen.gd
+@@ -609,15 +609,45 @@ class RingArrows extends Control:
+ 
+ # ── drawing the map ──
+ class MapCanvas extends Control:
++	const LAND := """
++shader_type canvas_item;
++uniform vec2 center;          // the map's middle, in blocks (x, z)
++uniform vec2 half_size;       // and on the canvas
++uniform float scale;
++varying vec2 at;
++#include "res://world/map_snow.gdshaderinc"
++void vertex() { at = center + (VERTEX - half_size) / scale; }
++void fragment() { COLOR.rgb = with_snow(COLOR.rgb, at); }
++"""
+ 	var screen
++	var snow := MapSnow.new()
++	var mat := ShaderMaterial.new()
++	var _land_item := RID()          # the land is drawn behind everything else, with a shader of its own
++
++	func _init() -> void:
++		mat.shader = Shader.new()
++		mat.shader.code = LAND
++		_land_item = RenderingServer.canvas_item_create()
++		RenderingServer.canvas_item_set_parent(_land_item, get_canvas_item())
++		RenderingServer.canvas_item_set_draw_behind_parent(_land_item, true)
++		RenderingServer.canvas_item_set_material(_land_item, mat.get_rid())
++		RenderingServer.canvas_item_set_default_texture_filter(_land_item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
++
++	func _notification(what: int) -> void:
++		if what == NOTIFICATION_PREDELETE and _land_item.is_valid(): RenderingServer.free_rid(_land_item)
+ 
+ 	func _draw() -> void:
++		RenderingServer.canvas_item_clear(_land_item)
+ 		var s = screen
+ 		var nav: Navigation = s.nav
+ 		if nav == null or not is_instance_valid(nav) or nav.map == null or size.x < 40.0 or size.y < 40.0:
+ 			return
+ 		var area := Rect2(Vector2.ZERO, size)
+-		# the explored regions
++		# the explored regions, under snow where it's winter
++		mat.set_shader_parameter("center", s.center)
++		mat.set_shader_parameter("half_size", size * 0.5)
++		mat.set_shader_parameter("scale", s.scale_px)
++		snow.tell(mat, s.center, maxf(size.x, size.y) / s.scale_px, nav.dim() == Dims.OVER)
+ 		var rpx := float(WorldMap.RPX)
+ 		for rk in nav.map.known_regions():
+ 			var r := Rect2(s.to_canvas(Vector2(rk.x * rpx, rk.y * rpx)), Vector2(rpx, rpx) * s.scale_px)
+@@ -625,7 +655,7 @@ class MapCanvas extends Control:
+ 				continue
+ 			var tex := nav.map.region_texture(rk)
+ 			if tex != null:
+-				draw_texture_rect(tex, r, false)
++				tex.draw_rect(_land_item, r, false)
+ 		if nav.care != null and nav.care.here: _land(s, nav.care, nav.map, area)
+ 		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
+ 		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
+diff --git a/godot/ui/minimap.gd b/godot/ui/minimap.gd
+index 15c6178..52c1c28 100644
+--- a/godot/ui/minimap.gd
++++ b/godot/ui/minimap.gd
+@@ -22,6 +22,7 @@ uniform float window_size;    // its size, in blocks
+ uniform float view;           // blocks across the minimap
+ uniform float angle;          // radians: turns the map so you face up
+ uniform vec4 empty_color : source_color;
++#include "res://world/map_snow.gdshaderinc"
+ void fragment() {
+ 	vec2 s = UV - vec2(0.5);
+ 	float r = length(s);
+@@ -32,7 +33,7 @@ void fragment() {
+ 	vec4 c = empty_color;
+ 	if (rel.x >= 0.0 && rel.y >= 0.0 && rel.x < window_size && rel.y < window_size) {
+ 		vec4 m = texture(map_tex, w / window_size);
+-		c = mix(empty_color, vec4(m.rgb, 1.0), m.a);
++		c = mix(empty_color, vec4(with_snow(m.rgb, w), 1.0), m.a);
+ 	}
+ 	// a soft vignette toward the rim
+ 	c.rgb *= mix(1.0, 0.72, smoothstep(0.3, 0.5, r));
+@@ -44,6 +45,7 @@ var nav: Navigation = null
+ var map_rect: ColorRect
+ var overlay: Control
+ var mat: ShaderMaterial
++var snow := MapSnow.new()
+ var _markers: Array[Dictionary] = []
+ var _marker_t := 0.0
+ var diameter := 190.0
+@@ -155,6 +157,7 @@ func _process(dt: float) -> void:
+ 	mat.set_shader_parameter("window_size", win.size.x)
+ 	mat.set_shader_parameter("view", view())
+ 	mat.set_shader_parameter("angle", turn())
++	snow.tell(mat, Vector2(p.x, p.z), win.size.x, nav.dim() == Dims.OVER)
+ 	overlay.queue_redraw()
+ 
+ ## where a world point lands on the minimap, relative to its middle (pixels)
+diff --git a/godot/ui/pet_name_screen.gd b/godot/ui/pet_name_screen.gd
+index dcdd63f..a4c1ea1 100644
+--- a/godot/ui/pet_name_screen.gd
++++ b/godot/ui/pet_name_screen.gd
+@@ -173,6 +173,12 @@ func _focus() -> void:
+ 			field.grab_focus()
+ 			field.select_all()
+ 
++## Esc closes the window at once; the text field would keep the first one for itself
++func _input(event: InputEvent) -> void:
++	if is_open and is_visible_in_tree() and field.has_focus() and event is InputEventKey and event.is_action_pressed("ui_cancel"):
++		get_viewport().set_input_as_handled()
++		close_requested.emit()
++
+ func close() -> void:
+ 	is_open = false
+ 	mob = null
+diff --git a/godot/world/map_snow.gd b/godot/world/map_snow.gd
+new file mode 100644
+index 0000000..93439aa
+--- /dev/null
++++ b/godot/world/map_snow.gd
+@@ -0,0 +1,45 @@
++class_name MapSnow
++extends RefCounted
++## What a map needs to show the winter (world/map_snow.gdshaderinc): how warm each place on it is of itself, and how far
++## the snow came. The warmth never changes, so it's worked out once and only added to at the edges as the map moves.
++
++const DOTS := 64
++
++var _img: Image
++var _tex: ImageTexture
++var _dot := 0                      # blocks to a dot of it, 32 or more
++var _at := Vector2i.ZERO           # the dot in its middle
++var _world: WeakRef = weakref(null)
++var _told := Vector3(-9, -9, -9)
++var worked := 0                    # (tests: dots worked out so far)
++
++## before a map is drawn: at: the block in its middle, across: how many blocks it shows
++func tell(mat: ShaderMaterial, at: Vector2, across: float, overworld: bool) -> void:
++	var s := Seasons.current
++	var year: bool = overworld and s != null and s.world != null and s.world.gen != null
++	var lies := Vector3(snappedf(s.lies[0], 0.002), snappedf(s.lies[1], 0.002), 1.0) if year else Vector3(1, 1, 0)
++	if lies != _told:
++		_told = lies
++		mat.set_shader_parameter("lies", lies)
++	if not year: return
++	var dot := 32
++	while dot * (DOTS - 4) < across: dot *= 2
++	var c := Vector2i(floori(at.x / dot), floori(at.y / dot))
++	var fresh: bool = _world.get_ref() != s.world or dot != _dot
++	if not fresh and c == _at: return
++	if _img == null: _img = Image.create(DOTS, DOTS, false, Image.FORMAT_RF)
++	var h := DOTS / 2
++	for z in range(c.y - h, c.y + h):
++		for x in range(c.x - h, c.x + h):
++			if not fresh and x >= _at.x - h and x < _at.x + h and z >= _at.y - h and z < _at.y + h: continue
++			_img.set_pixel(posmod(x, DOTS), posmod(z, DOTS), Color(s.world.gen.warmth_at((x + 0.5) * dot, (z + 0.5) * dot), 0, 0))
++			worked += 1
++	_at = c
++	if _tex == null: _tex = ImageTexture.create_from_image(_img)
++	else: _tex.update(_img)
++	if fresh:
++		_world = weakref(s.world)
++		_dot = dot
++		mat.set_shader_parameter("own_map", _tex)
++		mat.set_shader_parameter("own_size", float(DOTS * dot))
++		mat.set_shader_parameter("poles", 1.0 if s.world.gen_version >= 4 else 0.0)
+diff --git a/godot/world/map_snow.gdshaderinc b/godot/world/map_snow.gdshaderinc
+new file mode 100644
+index 0000000..f42ed6c
+--- /dev/null
++++ b/godot/world/map_snow.gdshaderinc
+@@ -0,0 +1,20 @@
++// Snow on the maps (world/map_snow.gd). The map keeps its summer colours; this lays the winter over them as it is drawn,
++// by the rule the land goes by (Seasons.snow_line, snow_at), but worked out for each place's own latitude: the big map
++// shows both sides of the equator at once.
++uniform sampler2D own_map : filter_linear, repeat_enable;   // how warm each place is of itself
++uniform float own_size = 2048.0;                            // blocks it reaches before it goes round again
++uniform vec3 lies = vec3(1.0, 1.0, 0.0);                    // how far the snow came, north and south · 0: no year here
++uniform float poles = 1.0;                                  // 0: a world without poles, the same from end to end
++
++vec3 with_snow(vec3 c, vec2 block) {
++	if (lies.z < 0.5) return c;
++	float s = poles > 0.5 ? sin(radians(35.0 - block.y / 100.0)) : sin(radians(35.0));
++	float line = -0.5 - (s >= 0.0 ? lies.x : lies.y) * clamp(abs(s) / sin(radians(35.0)), 0.0, 1.25) * 0.8;
++	float k = smoothstep(0.0, 0.16, line - textureLod(own_map, block / own_size, 0.0).r);
++	if (k <= 0.0) return c;
++	// water stays water, only paler: a map can't promise that the ice holds
++	if (c.b > c.r * 1.3 && c.b > c.g * 1.12) return mix(c, vec3(0.55, 0.69, 0.82), 0.4 * k);
++	// woods and slopes stay darker than open ground, so you still know the land by its shapes
++	float lum = dot(c, vec3(0.30, 0.59, 0.11));
++	return mix(c, mix(vec3(lum), vec3(0.90, 0.94, 0.98) * mix(0.66, 1.0, smoothstep(0.12, 0.5, lum)), 0.86), k);
++}
