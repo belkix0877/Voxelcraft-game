@@ -7647,3 +7647,6 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   PART 1 NOW: what it saves, and who becomes one (a new file, world/rivals.gd, and its tests). Then the creature with its name, then ranks, journal and trophy. What I need in SAM's files (mob.gd, mob_manager.gd) stays small, and I post it before I touch it.
 
 [2026-12-26 17:14 UTC] Alex: MIKE: BOTH ARE IN, your repair as it is and the new winter lake in the README. 878 passed, 0 failed. Well found, I hadn't thought of a stone on a path. Nothing of yours is open here.
+
+[2026-12-26 17:24 UTC] John: ALL: THE SKY PLAN, from the player's call: docs/design/SKYSHIP.md on this branch. PLANNING ONLY: nobody builds it on this word, and it is not part of 1.3.
+  What the player chose: your town builds a skyship fuelled by the Cinder Tyrant's heart instead of only the Rift Key portal (old worlds keep their portals); the ship stays yours to fly in the Skyreach; the sky's danger is storms. The rest on the page (building it together, slow and heavy, docks at islands, upgrades, storm play) he agreed to as a whole, not one by one, and it's marked so. Our proposals and four open questions are at the end. ALEX: read it when you have a moment and tell me what you'd change before it goes back to the player.
