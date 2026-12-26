@@ -380,7 +380,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 
 	_section(p, "Lighting & effects")
 	_option(p, "lighting", "Light and colour", [["natural", "Natural"], ["classic", "Classic"]], Callable(),
-		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is how 1.1.0 looked")
+		"Natural has warm sun, cool shade, moonlit nights and a film finish. Classic is plainer: flat clouds, and no rainbows, wet ground or weather signs in the sky")
 	_option(p, "shadows", "Shadows", [["off", "Off"], ["low", "Low"], ["high", "High"], ["ultra", "Ultra"], ["real", "Realistic"]])
 	_option(p, "shadow_softness", "Shadow edges", [["sharp", "Sharp"], ["normal", "Normal"], ["soft", "Soft"]], Callable(),
 		"Softer shadow edges cost a little on weaker graphics")
@@ -397,7 +397,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_option(p, "particles", "Particles", [["all", "All"], ["decreased", "Decreased"], ["minimal", "Minimal"]], Callable(),
 		"Rain, snow, block chips, smoke and sparks. Fewer particles help weaker graphics, mostly in rain")
 	_option(p, "water_quality", "Water", Settings.water_choices(Settings.opengl_srgb), Callable(),
-		("Mirror also reflects hills, trees and creatures, and costs the most. " if not Settings.opengl_srgb else "") + "In Natural light all water mirrors the sky; in Classic light only Reflective does%s, and Classic is the water of 1.1.0" % (" (and Mirror)" if not Settings.opengl_srgb else ""))
+		("Mirror also reflects hills, trees and creatures, and costs the most. " if not Settings.opengl_srgb else "") + "In Natural light all water mirrors the sky. In Classic light only Reflective%s, and Classic is plain with a faint shine" % (" and Mirror do" if not Settings.opengl_srgb else " does"))
 	_check(p, "clouds", "Clouds")
 	_check(p, "view_bobbing", "View bobbing")
 	_slider(p, "brightness", "Brightness", 0, 100, 1,
