@@ -27,7 +27,11 @@ sails to the Skyreach.
    (docs/GUIDE.md), README, changelog and build notes; and the design pages that say Skyreach. Saves keep the dimension's
    id ("sky"), so old worlds open as they are and only the name they show changes. Older changelog entries keep the old
    name.
-6. **Going alone works too** (said on the call, to confirm before it's built). The player asked: "What if you don't
+6. **Three places to sail to in the Overworld's sky: a ruined sky city, a giant nest and a storm peak.** Asked whether
+   the sky above the Overworld should have those as places to sail to: "Sure." The details that came with the pitch are
+   ours to shape: vaults in the ruined city, and the charged crystals forming on the storm peak (which makes the peak the
+   storm rifle's crystal source, docs/design/WEAPONS.md).
+7. **Going alone works too** (said on the call, to confirm before it's built). The player asked: "What if you don't
    actually settle with a village and be able to do all that?" and "What if you're just more on your own?" Answered
    "Sure." to: you gather every part yourself and craft a smaller, scrappier ship, more like a raft with a balloon. A
    town gets you a bigger ship faster; alone takes longer but works.
@@ -41,14 +45,11 @@ Said on the call; the player answered "Sure." to the plan as a whole. Each is ou
 - **How it flies.** Slow and heavy, like a real ship, not a fast mount.
 - **It grows.** Upgrades over time: sails, an engine, maybe a small cabin with a bed and chests.
 - **Storms up there.** The sky goes dark, lightning strikes near the mast, wind pushes the ship off course. You steer for
-  the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades (the
-  weapons plan's storm rifle leans on these: docs/design/WEAPONS.md).
+  the calm or tie down and ride it out. A big storm can leave rare things, such as charged crystals for upgrades; the
+  crystals form on the storm peak (choice 6).
 
-## Ideas for the Overworld's sky only (said by the assistant on the call, not agreed to)
+## An idea for the Overworld's sky (said by the assistant on the call, not asked about)
 
-- A ruined sky city with vaults.
-- A giant nest.
-- A storm peak where the charged crystals form.
 - A bigger storm boss.
 
 ## Our proposals, for review (with Alex's notes of Dec 26)
