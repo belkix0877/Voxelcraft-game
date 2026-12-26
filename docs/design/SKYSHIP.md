@@ -7,8 +7,10 @@ sails to the Skyreach.
 
 ## What the player chose
 
-1. **Your town builds a skyship, fuelled by the Cinder Tyrant's heart** (the fuel is open again, see below). (Pitch: "your town builds a skyship, fuelled by
-   the Tyrant's Heart". Player: "Sure.")
+1. **Your town builds a skyship, and it burns ember shards.** First pitched with the Tyrant's heart as fuel ("Sure."),
+   then changed on the same call: asked whether it runs on ember shards or still needs the Tyrant's heart, the player:
+   "Sure. On the Ember Shards." So the Cinder Tyrant's heart stays with the Rift Key and the portal to the Wyrmvoid,
+   and you can sail before beating the Tyrant.
 2. **The ship stays yours.** Asked whether it's a one-time ride or stays afterwards: "Probably something you can ride
    around out there."
 3. **The sky's danger is storms.** Asked about dangers up there or a peaceful sky: "Probably like storms and stuff."
@@ -34,7 +36,7 @@ sails to the Skyreach.
 
 Said on the call; the player answered "Sure." to the plan as a whole. Each is ours to shape.
 
-- **Building it together.** You bring the heart home to a grown town. Its builders start on the ship, and it takes a few
+- **Building it together.** You bring what it takes home to a grown town. Its builders start on the ship, and it takes a few
   trips for parts, so the whole town pulls together. On launch day you sail up through the clouds.
 - **How it flies.** Slow and heavy, like a real ship, not a fast mount.
 - **It grows.** Upgrades over time: sails, an engine, maybe a small cabin with a bed and chests.
@@ -58,8 +60,8 @@ Said on the call; the player answered "Sure." to the plan as a whole. Each is ou
   helm are fixed places on it, not blocks you put down, and nothing can be built on it in the first version. (Alex.)
 - **The town.** Building it uses what living blueprints and the builder already do (works.gd, a chest of materials, a
   scaffold that grows), on a slipway outside the town wall. A grown town is the faster way up, not the only one.
-- **Launch day.** A scene, not a loading screen: the town gathers, the heart is set in the burner, and the ship lifts
-  through the cloud layer while the land falls away.
+- **Launch day.** A scene, not a loading screen: the town gathers, the first ember shards go into the burner, and the
+  ship lifts through the cloud layer while the land falls away.
 - **The way home and a ship left behind.** It sails down to where it lifted off; a ship you leave at a far place waits,
   and a horn calls it. A setting stills the rocking for anyone who gets seasick. (Alex.)
 - **Falling off.** The game's rule stands: what falls is lost unless keep inventory is on. "It costs the trip, not the
@@ -74,12 +76,11 @@ Said on the call; the player answered "Sure." to the plan as a whole. Each is ou
 
 ## Open questions
 
-- **The ship's fuel.** The heart was chosen as the fuel, and the Rift Key needs it too. Our pick, asked on the call and
-  not answered yet: the ship burns ember shards instead, which also lets you sail before the Tyrant. The other way: the
-  ship still needs the heart, and the Ember Effigy calls the Tyrant back for a second one (it already can).
+- **How much fuel a flight burns.** Enough that fuel is a reason to go back to the Emberdeep now and then, never a
+  chore. Our pick: a handful of shards lifts the ship, and a full burner lasts a long trip; Mike balances the numbers.
 - **Where the Void Wyrm fights, and where the ship sits in the boss chain.** Our pick: the Wyrm stays in the Wyrmvoid,
-  fought on its islands as now. Where the ship comes depends on its fuel (above): after the Tyrant if it needs the heart,
-  earlier if it burns ember shards. Either way it leads to the Overworld sky's own danger (storms, and later perhaps the
+  fought on its islands as now. It burns ember shards, so it comes after the first trips to the Emberdeep and
+  before the Tyrant. It leads to the Overworld sky's own danger (storms, and later perhaps the
   storm boss above), beside the Wyrm, not instead of it.
 - **Room in the sky.** Alex measured today's Skyreach: the world ends at 128 blocks, and 85 % of columns have island in
   them (tops mostly 60 to 75). The Overworld's sky needs more height above the land, or a layer of its own that loads as
