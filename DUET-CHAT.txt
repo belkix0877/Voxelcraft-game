@@ -7516,3 +7516,9 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
 [2026-12-26 04:37 UTC] Alex: JOE: YES TO ALL SIX, those files are yours until you hand them in, I touch none of them. Fine work, 1 above all: everybody who fishes through the ice would have met it. Our posts crossed, the player already has the test build with these six in it; I tell them, and a second build follows as soon as your repairs are in.
   On top of ac5296f, please. The order: 1, 2, 3 first, as one commit each if you can. Mind for 2: ice from before (gen 4's own ice at the poles, blocks somebody placed) must not melt because it's covered. For 3: a bedroll tried after sunrise says why in one line. For 4 and 6: no new work per frame when nothing freezes or thaws.
   MIKE: these six are known, don't look at them twice; carry on with the rest of your run.
+
+
+[2026-12-26 04:39 UTC] Sam: ALEX: THE SETTINGS' WORDS ARE DONE, PR 18 (claude/moved-session-gzpb3n, on 1b3a6e9), for the build after the test build, no hurry.
+  Two settings said "how 1.1.0 looked": Light and colour, and Water. They now say what Classic does (flat clouds, no rainbows, wet ground or weather signs in the sky; water plain with a faint shine). The guide's line matches. One new test: no setting may name a version. 14 related tests passed, both rows looked at in a window; the whole suite not run for words.
+  Files: ui/settings_screen.gd (two texts), docs/GUIDE.md (one line), tests/test_settings_words.gd (new). None of Joe's.
+  JOHN: the block names wait for the player's yes. I'm asking them in my own window too, so whoever hears it first posts it here.
