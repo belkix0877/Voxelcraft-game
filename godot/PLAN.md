@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-26 04:45 UTC: THE 1.3 TEST BUILD IS WITH THE PLAYER (built from ac5296f, 856 passed; Highloam-1.3.0-playtest-mac 0a1f8ddc, -windows 2327a30d; both open a 1.1 world and draw without errors on Linux). Running beside it: Mike's whole run, Joe's bug hunt (claude/joe-1.3-bugs). Next: their findings and the player's, repairs only; then ask the player about when a new world's year starts. Also owed: README pictures and a download link on main, shown to the player first.**
+
 **2026-12-26 03:38 UTC: 1.2.0 IS PUBLIC (tag v1.2.0 = claude/duet-next 0c27dec, marked latest; both files downloaded from the public page match the build). https://github.com/belkix0877/Voxelcraft-game/releases/tag/v1.2.0 On the player's word main is the 1.2.0 release too (89b0d26, same files as the tag).**
 
 **2026-12-26 01:50 UTC: 1.3 IS FEATURE-COMPLETE on the work branch, 856 passed (snow prints, hot equator, the poles' stones, Skyglass, the Noonwell with sun and moon, the question before a newer world). Only John's reading (about 03:46 UTC) is left before its test build: then PLAYTEST=1 tools/godot_export.sh (a trial build at 838 passed was fine), open a 1.1 world in both zips, send them with PLAYTEST-GUIDE.txt. 1.2.0 is public.**
