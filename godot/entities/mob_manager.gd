@@ -489,7 +489,7 @@ func melee(mob: Mob) -> void:
 func shoot_at_player(mob: Mob) -> void:
 	var fwd := Vector3(sin(mob.yaw), 0, cos(mob.yaw))
 	var origin := mob.body.pos + Vector3(0, mob.body.height * 0.78, 0) + fwd * 0.45
-	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", float(mob.def.get("dmg", 3)) * ctx.dmul)
+	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", float(mob.def.get("dmg", 3)) * ctx.dmul).by = mob
 
 ## aimed shot: leads upward to make up for the drop, with a little scatter
 func shoot_arrow(origin: Vector3, target: Vector3, owner: String, dmg: float) -> Arrow:
@@ -518,7 +518,9 @@ func arrow_hits_player(a: Arrow) -> bool:
 	if Game.state == Game.State.DEAD:
 		return false
 	if not player.creative:
-		Events.emit_event("player_damage", {"amount": a.dmg, "cause": "A dart trap got you." if a.owner_kind == "trap" else "An arrow got you.", "from": a.pos - a.vel.normalized()})
+		var d := {"amount": a.dmg, "cause": "A dart trap got you." if a.owner_kind == "trap" else "An arrow got you.", "from": a.pos - a.vel.normalized()}
+		if is_instance_valid(a.by) and a.by.alive(): d.shooter = a.by      # (never "mob": Thornhide pricks whoever that is, and an archer stands far off)
+		Events.emit_event("player_damage", d)
 	return true
 
 ## a player's arrow reaching a mob

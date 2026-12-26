@@ -31,6 +31,7 @@ var water_gear: WaterGear = null     # Mireplate and the Warden's Lantern
 var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's fight (world gen 3)
 var noonwells: NoonwellManager = null   # the wells near the equator that wait for the sun, and their glass (world gen 4)
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
+var rivals: RivalManager = null      # the monsters that got the better of you (docs/design/NAMED-RIVALS.md)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
 var _bench: Bench = null                # the speed test, once it has been started
@@ -235,6 +236,9 @@ func _start_world(info: Dictionary) -> void:
 		echo = EchoManager.new()
 		add_child(echo)
 		echo.setup(self)
+		rivals = RivalManager.new()
+		add_child(rivals)
+		rivals.setup(self)
 	progression = Progression.new()
 	add_child(progression)
 	progression.setup(self)
@@ -392,7 +396,7 @@ func _close_world() -> void:
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
 	if valley != null: ui.hide_valley()
-	for n in [valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, rivals, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
@@ -406,7 +410,7 @@ func _close_world() -> void:
 	burrows = null
 	if works != null: works.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; noonwells = null; water_gear = null; traps = null; capture = null
-	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
+	progression = null; echo = null; rivals = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
 	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; skyglass = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	WorldSave.close()
 	if Game.state != Game.State.MENU:

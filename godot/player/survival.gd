@@ -160,6 +160,7 @@ func _on_damage_event(d: Dictionary) -> void:
 	var opts := {"raw": bool(d.get("raw", false))}
 	if d.has("from"):
 		opts.from = d.from
+	opts.by = d.get("mob", d.get("shooter"))      # who struck, or whose arrow it was
 	# imps, the Tyrant and fireballs set you alight (seconds)
 	if d.has("fire") and not creative() and not dead:
 		_fire_t = maxf(_fire_t, float(d.fire))
@@ -185,7 +186,8 @@ func _thorns(mob) -> void:
 static func armor_factor(pts: int) -> float:
 	return 1.0 - (mini(pts, 20) * 0.04 + clampi(pts - 20, 0, 4) * 0.02)
 
-## takes damage; armor (unless raw) absorbs it (armor_factor) and wears by 1. opts: raw, from (knockback source)
+## takes damage; armor (unless raw) absorbs it (armor_factor) and wears by 1. opts: raw, from (knockback source), by (the
+## creature that dealt it)
 func damage(amount: float, cause: String, opts := {}) -> void:
 	if creative() or dead or amount <= 0.0 or Game.state == Game.State.DEAD:
 		return
@@ -214,7 +216,7 @@ func damage(amount: float, cause: String, opts := {}) -> void:
 	Events.emit_event("sfx", {"name": "hurt"})
 	send_vitals(true)
 	if health <= 0.0:
-		die(cause)
+		die(cause, opts.get("by"))
 
 func eat(stack: Dictionary) -> bool:
 	var food := Items.food_of(int(stack.id))
@@ -225,7 +227,7 @@ func eat(stack: Dictionary) -> bool:
 	send_vitals(true)
 	return true
 
-func die(cause: String) -> void:
+func die(cause: String, by = null) -> void:
 	dead = true
 	var at := Vector3i(floori(player.position.x), floori(player.position.y), floori(player.position.z))
 	last_death = {"x": at.x, "y": at.y, "z": at.z}
@@ -244,9 +246,10 @@ func die(cause: String) -> void:
 	Events.emit_event("sfx", {"name": "death"})
 	Game.set_state(Game.State.DEAD)
 	# (lost: you fell past the bottom of the Skyreach, where nothing lands: Drops lets it go)
+	# (killer: the creature that dealt the last blow, or null)
 	# (empty: there was nothing on you; first_nights: killed by night without a bedroll to your name)
 	Events.emit_event("player_died", {"cause": cause, "at": at, "kept": keep, "echo": echoed, "empty": empty, "lost": not keep and not echoed and not EchoManager.has_ground(player.world, player.position),
-		"wake": wake_text(), "first_nights": not bed_spawn and Game.daylight < 0.5})
+		"killer": by if is_instance_valid(by) else null, "wake": wake_text(), "first_nights": not bed_spawn and Game.daylight < 0.5})
 
 ## everything you carried falls where you do
 func _scatter() -> void:

@@ -15,6 +15,7 @@ static var _mesh: ArrayMesh
 
 var owner_kind := "mob"
 var dmg := 3.0
+var by = null                   # the archer (it may be gone by the time the arrow lands)
 var vel := Vector3.ZERO
 var pos := Vector3.ZERO
 var life := LIFE
