@@ -98,7 +98,15 @@ func test_covered_ice_is_saved_as_ice_and_melts_like_any() -> String:
 	if saved[0].count(Blocks.ICE) != 2 and err == "": err = "%d in the save are ice: only what is covered should be" % saved[0].count(Blocks.ICE)
 	c.blocks = saved[0].duplicate()
 	c.meta = saved[1].duplicate()
+	# (ice that is always there, or that somebody laid, stays for good, covered or not)
+	c.blocks[at.call(10, 46, 10)] = Blocks.ICE
+	c.meta[at.call(10, 46, 10)] = 0
+	c.blocks[at.call(10, 47, 10)] = Blocks.PLANKS
+	c.finish_generation()
 	Frost.apply(c, w.gen, own - 0.2, none)
+	if c.blocks[at.call(10, 46, 10)] != Blocks.ICE and err == "": err = "lasting ice melts under a block"
+	if Frost.thawed(c)[0][at.call(10, 46, 10)] != Blocks.ICE and err == "": err = "lasting ice under a block is saved as water"
+	c.blocks[at.call(10, 46, 10)] = Blocks.WATER
 	if c.blocks.count(Blocks.ICE) != 0 and err == "": err = "%d blocks of winter's ice are still there in summer" % c.blocks.count(Blocks.ICE)
 	w.free()
 	return err
@@ -121,15 +129,16 @@ func test_broken_ice_and_a_thaw_leave_running_water() -> String:
 	w.set_block(1, 47, 1, Blocks.ICE)
 	w.set_block(1, 47, 1, Blocks.AIR)
 	if w.get_block(1, 47, 1) != Blocks.AIR and err == "": err = "a block of ice somebody put down turned to water"
-	# a brook out of the pool, dug while it was frozen, runs when it thaws
-	for x in [12, 13, 14]: w.set_block(x, 46, 7, Blocks.AIR)
+	# a brook out of the shallows, dug while they were frozen, runs when they thaw
+	w.set_block(4, 46, 6, Blocks.ICE, Frost.MARK)
+	for x in [3, 2, 1]: w.set_block(x, 46, 6, Blocks.AIR)
 	for i in 40: sim.tick(0.1)
-	if w.get_block(12, 46, 7) != Blocks.AIR and err == "": err = "ice runs"
+	if w.get_block(3, 46, 6) != Blocks.AIR and err == "": err = "ice runs"
 	w.frost_line = own - 0.3
 	s.frost.freshen(c)
 	for i in 40: sim.tick(0.1)
-	if w.get_block(14, 46, 7) != Blocks.WATER and err == "": err = "the lake thawed, and the brook stays dry"
-	Events.off("block_changed", sim._on_block_changed)
+	if w.get_block(1, 46, 6) != Blocks.WATER and err == "": err = "the lake thawed, and the brook stays dry"
+	sim._exit_tree()
 	sim.free()
 	s.world = null; s.frost.world = null; s.stop(); w.free()
 	return err

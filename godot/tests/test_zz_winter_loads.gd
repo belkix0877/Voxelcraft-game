@@ -121,7 +121,7 @@ func test_d_a_late_bed_in_winter() -> String:
 	var night := await _sleep(45.9)
 	if night.is_empty() or night[0] < 0.3 or night[0] > 0.6: err = "a winter's night slept through took %s days" % [night]
 	var rise: float = main.seasons.sunrise()
-	if err == "" and not (await _sleep(main.seasons.year_day())).is_empty(): err = "you wake, and can go straight back to bed"
+	if err == "" and not (await _sleep(main.day - 1 + main.time_of_day)).is_empty(): err = "you wake, and can go straight back to bed"
 	if err == "":
 		var late := await _sleep(46.0 + rise - 0.02)
 		if late.is_empty(): err = "nobody may sleep before sunrise"
