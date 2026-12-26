@@ -587,25 +587,33 @@ func _on_sleep(d: Dictionary) -> void:
 	if Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85:      # (in a polar summer it never gets dark)
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return
+	var wakes := _wakes_at()
+	if time_of_day >= wakes and time_of_day < 0.5 and seasons.sunrise() < 0.5:      # (in a polar night there's no morning)
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's morning already, too late to sleep."})
+		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
 	_sleeping = true
 	_night += 1
 	var mine := _night
+	var morning := day + int(time_of_day >= wakes)      # (to bed before sunrise: it's this one)
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
-	if weather != null: weather.sleep(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
-	if time_of_day > 0.26:
-		day += 1
+	if weather != null: weather.sleep(maxf(morning + wakes - day - time_of_day, 0.0) * DAY_LENGTH)      # (it rained on while you slept)
+	day = morning
 	seasons.move(day + 0.26, player.position, true)
-	time_of_day = clampf(seasons.sunrise() + 0.01, 0.2, 0.36)       # with the sun, late in winter
+	time_of_day = _wakes_at()
 	Game.time_of_day = time_of_day
 	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
 	Events.emit_event("toast", {"text": "Good morning! Day %d. %s." % [day, seasons.date()]})
 	_sleeping = false
+
+## the hour a sleeper wakes: with the sun, late in winter
+func _wakes_at() -> float:
+	return clampf(seasons.sunrise() + 0.01, 0.2, 0.36)
 
 func _on_play_world(d: Dictionary) -> void:
 	if not d.get("newer_ok", false) and Game.is_newer(d.info) and ui != null:
