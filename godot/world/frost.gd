@@ -3,7 +3,8 @@ extends RefCounted
 ## Still water under the open sky freezes over in winter and thaws again (world/seasons.gd says when). It closes from the
 ## shore: the shallows first, the middle of a lake days later, and the sea only in the far north. Real ice you can walk on
 ## and break, marked MARK so that it is known from the ice that is always there. The saved chunks have the water
-## (WorldSave.save_chunk), so a world can be opened in any season.
+## (WorldSave.save_chunk), so a world can be opened in any season. Only ice with something over it is saved as it is, the floor
+## of a hut say: water under a roof wouldn't freeze again. It melts like any other, as the world opens if it's warm by then.
 ## A light close by keeps water open, and so does somebody who swims in it; so does a roof, and running water never freezes.
 
 const MARK := 1                     # the meta of winter's ice
@@ -58,8 +59,10 @@ func freshen(c: Chunk) -> int:
 			for e in n.emitters: lamps.append(Vector3i((e & 15) + dx * 16, e >> 8, ((e >> 4) & 15) + dz * 16))
 	lamps.append(world.swimmer - Vector3i(c.cx * 16, 0, c.cz * 16))
 	var hit := [false, false, false, false]
-	var n := apply(c, world.gen, world.frost_line, lamps, hit)
+	var opened: Array[Vector3i] = []
+	var n := apply(c, world.gen, world.frost_line, lamps, hit, opened)
 	if n == 0: return 0
+	if not opened.is_empty(): Events.emit_event("water_opened", {"cells": opened})      # (a brook may run out of it again)
 	c.dirty = true
 	for i in 4:
 		if not hit[i]: continue
@@ -68,8 +71,8 @@ func freshen(c: Chunk) -> int:
 	return n
 
 ## freezes and thaws a chunk's own blocks; returns how many changed. Worker threads call it too, before a chunk is first drawn.
-## hit: which edges changed (west, east, north, south)
-static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i], hit := []) -> int:
+## hit: which edges changed (west, east, north, south). opened: what has thawed goes in there, unless it's null
+static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i], hit := [], opened = null) -> int:
 	c.frost = freezes
 	if gen == null: return 0
 	var b := c.blocks
@@ -82,18 +85,20 @@ static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i
 	if coldest > freezes + 0.02 and not any_ice: return 0
 	var low := Blocks.CH
 	for h in c.heights: low = mini(low, h)
+	if any_ice: low = mini(low, (b.find(Blocks.ICE) >> 8) - 1)      # (all of it may be under roofs)
 	var n := 0
 	for y in range(c.top, maxi(low, 0), -1):
 		var row := b.slice(y * Blocks.AREA, (y + 1) * Blocks.AREA)
-		if row.find(Blocks.WATER) < 0 and row.find(Blocks.ICE) < 0: continue
-		if y + 1 < Blocks.CH and c.blocks.slice((y + 1) * Blocks.AREA, (y + 2) * Blocks.AREA).find(Blocks.AIR) < 0: continue      # (deep water)
+		var icy := row.find(Blocks.ICE) >= 0
+		if row.find(Blocks.WATER) < 0 and not icy: continue
+		if not icy and y + 1 < Blocks.CH and c.blocks.slice((y + 1) * Blocks.AREA, (y + 2) * Blocks.AREA).find(Blocks.AIR) < 0: continue      # (deep water)
 		for i in Blocks.AREA:
 			var id := row[i]
 			if id != Blocks.WATER and id != Blocks.ICE: continue
 			var at := i + y * Blocks.AREA
 			var m := c.meta[at]
 			if (id == Blocks.WATER and m != 0) or (id == Blocks.ICE and m != MARK): continue
-			if y + 1 < Blocks.CH and c.blocks[at + Blocks.AREA] != Blocks.AIR: continue
+			if id == Blocks.WATER and y + 1 < Blocks.CH and c.blocks[at + Blocks.AREA] != Blocks.AIR: continue
 			var x := i & 15
 			var z := i >> 4
 			var own := lerpf(lerpf(t[0], t[1], x / 16.0), lerpf(t[2], t[3], x / 16.0), z / 16.0) - maxf(0.0, y - Seasons.HIGH) * Seasons.LAPSE
@@ -111,6 +116,7 @@ static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i
 			if cold == (id == Blocks.ICE): continue
 			c.blocks[at] = Blocks.ICE if cold else Blocks.WATER
 			c.meta[at] = MARK if cold else 0
+			if not cold and opened != null: opened.append(Vector3i(x0 + x, y, z0 + z))
 			n += 1
 			if not hit.is_empty():
 				hit[0] = hit[0] or x == 0; hit[1] = hit[1] or x == 15; hit[2] = hit[2] or z == 0; hit[3] = hit[3] or z == 15
@@ -121,14 +127,31 @@ static func _open_sky(c: Chunk, i: int, y: int) -> bool:
 		if c.blocks[i + up * Blocks.AREA] != Blocks.AIR: return false
 	return true
 
-## a chunk's blocks and meta as they are saved: with the water in place of winter's ice
+## which columns have nothing at all over height y (a 1 each; the same as _open_sky, for a whole layer at once)
+static func _in_the_open(c: Chunk, y: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(Blocks.AREA)
+	out.fill(1)
+	for up in range(y + 1, c.top + 1):
+		var row := c.blocks.slice(up * Blocks.AREA, (up + 1) * Blocks.AREA)
+		if row.count(Blocks.AIR) == Blocks.AREA: continue
+		for i in Blocks.AREA:
+			if row[i] != Blocks.AIR: out[i] = 0
+	return out
+
+## a chunk's blocks and meta as they are saved: with the water in place of winter's ice, where that lies in the open
 static func thawed(c: Chunk) -> Array:
 	var at := c.blocks.find(Blocks.ICE)
 	if at < 0: return [c.blocks, c.meta]
 	var b := c.blocks.duplicate()
 	var m := c.meta.duplicate()
+	var y := -1
+	var open := PackedByteArray()
 	while at >= 0:
-		if m[at] == MARK:
+		if at >> 8 != y:
+			y = at >> 8
+			open = _in_the_open(c, y)
+		if m[at] == MARK and open[at & 255] == 1:
 			b[at] = Blocks.WATER
 			m[at] = 0
 		at = b.find(Blocks.ICE, at + 1)
