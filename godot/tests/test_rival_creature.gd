@@ -252,6 +252,44 @@ func test_moves() -> String:
 			if m.move not in ["", "winded"]: return "%s is still at it: %s" % [type, m.move]
 	return ""
 
+## all that comes after one warning, on hard and with no armour, hurts a lot and never kills from full health
+func test_one_warning_never_kills() -> String:
+	for type in ["zombie", "skeleton", "spider", "slime"]:
+		var m := _out(type, [], 3, 0.0, -6.0)
+		Game.world_info.rules.difficulty = "hard"
+		m.home = m.body.pos
+		player.position = _at(0, -6.0 + (9.0 if type == "skeleton" else 5.0))
+		m.sees = true
+		m.on_ground = true
+		m.angry = 5.0
+		m._move_cd = 0.0
+		mm._fill_ctx()
+		m.chasing = true
+		m._begin("tell")
+		for i in 60 * 5:
+			mm.tick(1.0 / 60.0)
+			if m.move in ["", "winded"] and mm.arrows.is_empty(): break
+		var all: float = hurts.reduce(func(s, d): return s + float(d.amount), 0.0)
+		if all <= 0.0: return "%s: it never hit" % type
+		if all > 16.5: return "%s: %.1f of 20 (%d hits)" % [type, all, hurts.size()]
+	return ""
+
+func test_names_go_with_the_interface() -> String:
+	var m := _out("zombie", [], 1, 0.0, -5.0)
+	player.position = _at(0, 0)
+	for hidden in [false, true, false]:
+		Events.emit_event("hud_hidden", {"hidden": hidden})
+		m._name_tag(0.0)
+		if not m.seen_now: return "it isn't in sight"
+		if m._tag.visible == hidden: return "hidden %s, its name shows: %s" % [hidden, m._tag.visible]
+	return ""
+
+func test_blows_are_forgotten() -> String:
+	var m := _out("zombie")
+	rm._blows = [[1, Time.get_ticks_msec() - RivalManager.FIGHT_MS - 1000], [2, Time.get_ticks_msec()]]
+	rm._on_player_damage({"mob": m, "amount": 1.0})
+	return "" if rm._blows.size() == 2 and rm._blows[0][0] == 2 else "it keeps %s" % [rm._blows]
+
 func test_moves_by_rank() -> String:
 	for rank in [1, 2, 3]:
 		var m := _out("skeleton", [], rank, 0.0, -6.0)

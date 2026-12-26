@@ -15,6 +15,8 @@ extends Node
 ##   the record   world.json "rivals", one each: {id, type, name, epithet, traits, rank, kills, x, z (its lair), from_x,
 ##                from_z (where it got you), day, hp (0..1), seen}, and once you've beaten it "beaten": the day. Beaten
 ##                ones stay for the journal.
+##                "whom" is kept free for who it killed, once there can be more than one player: without it, it was the
+##                one whose world it is.
 ##
 ##   the creature its Rival (entities/rival.gd) is made from the record whenever you come near the lair, and put away when
 ##                you've gone. The one that got you stands over you, named, until you get up.
@@ -75,12 +77,15 @@ func setup(m: Node) -> void:
 	Events.on("player_died", _on_player_died)
 	Events.on("got_up", _on_got_up)
 	Events.on("mob_killed", _on_mob_killed)
+	Events.on("hud_hidden", _on_hud_hidden)
+	Rival.no_tags = false
 
 func _exit_tree() -> void:
 	Events.off("player_damage", _on_player_damage)
 	Events.off("player_died", _on_player_died)
 	Events.off("got_up", _on_got_up)
 	Events.off("mob_killed", _on_mob_killed)
+	Events.off("hud_hidden", _on_hud_hidden)
 
 # ── the records ──
 static func records() -> Array:
@@ -135,10 +140,16 @@ static func fits(m: Mob, mobs: Array) -> bool:
 		if bool(o.def.get("boss", false)) and o.alive() and o.body.pos.distance_to(m.body.pos) < BOSS_NEAR: return false
 	return true
 
+func _on_hud_hidden(d: Dictionary) -> void:
+	Rival.no_tags = bool(d.get("hidden", false))
+	for m in out.values(): m._tag_t = 0.0
+
 func _on_player_damage(d: Dictionary) -> void:
 	var by = d.get("mob", d.get("shooter"))
 	if not by is Mob: return
-	_blows.append([by.get_instance_id(), Time.get_ticks_msec()])
+	var now := Time.get_ticks_msec()
+	_blows = _blows.filter(func(b) -> bool: return now - int(b[1]) < FIGHT_MS)
+	_blows.append([by.get_instance_id(), now])
 	if by is Rival and by.has("venomous") and d.has("mob"): _bitten()
 
 func _on_player_died(d: Dictionary) -> void:

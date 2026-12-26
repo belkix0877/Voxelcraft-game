@@ -118,7 +118,9 @@ wasn't settled there:
 - **The undead without a helmet aren't out by day**: they dig in when the sun comes and are back after dark.
 - **Venom never takes the last heart.** It hurts four times and stops.
 - **A slime has a move too** (the page named only the others): it lights up, leaps to where you stood and lands hard.
-- **Health** by rank 1.75, 3 and 4.5 times its kind's (tough: 2.5 at rank 1), **blows** 1.25, 1.5 and 1.75 times. The
+- **Health** by rank 1.75, 3 and 4.5 times its kind's (tough: 2.5 at rank 1), **blows** 1.25, 1.5 and 1.75 times (not
+  arrows: the archer lands the most as it is, and a volley's are lighter, 0.7 each). What follows one warning never kills
+  from full health, on "hard" without armour either. The
   page gave no numbers. The first ones were 1.5, 2 and 2.5, and a sword was through the worst of them in four seconds,
   before it had done anything.
 - **It gives less ground** when hit, the higher it stands, and can't be shoved out of its move. It uses the move from

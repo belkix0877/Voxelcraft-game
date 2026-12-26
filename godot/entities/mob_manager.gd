@@ -489,7 +489,7 @@ func melee(mob: Mob) -> void:
 func shoot_at_player(mob: Mob) -> void:
 	var fwd := Vector3(sin(mob.yaw), 0, cos(mob.yaw))
 	var origin := mob.body.pos + Vector3(0, mob.body.height * 0.78, 0) + fwd * 0.45
-	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", float(mob.def.get("dmg", 3)) * ctx.dmul).by = mob
+	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", mob.arrow_damage() * ctx.dmul).by = mob
 
 ## aimed shot: leads upward to make up for the drop, with a little scatter
 func shoot_arrow(origin: Vector3, target: Vector3, owner: String, dmg: float) -> Arrow:

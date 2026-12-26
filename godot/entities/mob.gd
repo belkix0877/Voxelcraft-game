@@ -198,6 +198,10 @@ func damage_amount() -> float:
 		return 1.0
 	return float(def.get("dmg", 0))
 
+## what one of an archer's arrows does
+func arrow_damage() -> float:
+	return float(def.get("dmg", 3))
+
 func death_cause() -> String:
 	return CAUSES.get(type, "A creature got you.")
 

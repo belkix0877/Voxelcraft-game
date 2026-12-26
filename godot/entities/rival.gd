@@ -31,6 +31,7 @@ const SCAR_ON := {"zombie": "head", "skeleton": "head", "spider": "head", "slime
 const TELL := {"skeleton": 1.1, "zombie": 0.9, "spider": 0.9, "slime": 0.8}
 const TELL_LIGHT := {"skeleton": Color(0.55, 0.85, 1.0), "zombie": Color(1.0, 0.55, 0.14), "spider": Color(1.0, 0.95, 0.85), "slime": Color(0.6, 1.0, 0.45)}
 const VOLLEY_GAP := 0.22
+const VOLLEY_EACH := 0.7         # of an arrow of its own
 const CHARGE_TIME := 1.1
 const CHARGE_SPEED := 3.4        # times its own
 const CHARGE_HARD := 1.6         # and it hits this much harder
@@ -142,6 +143,11 @@ func save() -> Dictionary:
 func damage_amount() -> float:
 	return 2.0 if rival_id == 0 else super.damage_amount() * _hard * float(HITS[clampi(rank, 1, 3) - 1])
 
+## (an archer's arrows don't grow with its rank: it already lands more than any of the others. Those of a volley are
+## lighter, so that all five together never kill somebody who was in full health)
+func arrow_damage() -> float:
+	return super.arrow_damage() * (VOLLEY_EACH if move == "volley" else 1.0)
+
 func death_cause() -> String:
 	return super.death_cause() if rival_id == 0 else "%s got you." % rec.get("name", "")
 
@@ -208,6 +214,9 @@ func _fitted(worn: ArrayMesh) -> ArrayMesh:
 static func helmet_id() -> int:
 	return StructureLoot.item_ref("armor:1:0")
 
+## no names while the interface is hidden (somebody's taking a picture); RivalManager says when
+static var no_tags := false
+
 func _name_tag(dt: float) -> void:
 	if _tag == null: return
 	_tag_t -= dt
@@ -218,7 +227,7 @@ func _name_tag(dt: float) -> void:
 	var d := from.distance_to(body.pos)
 	seen_now = alive() and not leaving and d < TAG_FAR and manager.world != null \
 		and _line_of_sight(manager.world, from, body.pos + Vector3(0, head_y, 0))
-	_tag.visible = seen_now
+	_tag.visible = seen_now and not no_tags
 	_tag.pixel_size = clampf(d * 0.0007, 0.006, 0.016)
 
 func _perf__process(dt: float) -> void:
