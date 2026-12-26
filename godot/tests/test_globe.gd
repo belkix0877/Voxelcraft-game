@@ -120,7 +120,7 @@ func test_crossing_the_lines() -> String:
 	a.free()
 	seasons.lat = Seasons.HOME
 	if over != {"equator": 1} or did != over: return "counted %s, then %s" % [over, did]
-	if words.size() != 1 or not String(words[0]).contains("autumn"): return "at the equator: %s" % [words]
+	if words.size() != 1 or not String(words[0]).contains("equator"): return "at the equator: %s" % [words]
 	return "" if polar.size() == 1 and String(polar[0]).contains("polar circle") else "at the circle: %s" % [polar]
 
 func test_walking_on_a_frozen_lake() -> String:

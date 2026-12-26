@@ -86,6 +86,27 @@ func save_info(info: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
 	WorldSave.write_text_atomic("%s/%s/world.json" % [WORLDS_DIR, info.id], JSON.stringify(info, "\t"))
 
+const NEWEST_GEN := 4      # (world/journal.gd has the same)
+func app_version() -> String: return String(ProjectSettings.get_setting("application/config/version", ""))
+
+## is version a ("1.10.0") above version b ("1.9.2")?
+func version_above(a: String, b: String) -> bool:
+	var x := a.get_slice("-", 0).split(".")
+	var y := b.get_slice("-", 0).split(".")
+	for i in 3:
+		var p := x[i].to_int() if i < x.size() else 0
+		var q := y[i].to_int() if i < y.size() else 0
+		if p != q: return p > q
+	return false
+
+## a world keeps the newest version that has saved it ("app", since 1.3.0)
+func mark_version(info: Dictionary) -> void:
+	if not version_above(String(info.get("app", "")), app_version()): info["app"] = app_version()
+
+## has a newer version than this one saved it (or made its land)?
+func is_newer(info: Dictionary) -> bool:
+	return int(info.get("gen", 1)) > NEWEST_GEN or version_above(String(info.get("app", "")), app_version())
+
 func create_world(world_name: String, seed_text: String, mode: String, rules := {}) -> Dictionary:
 	var seed_value: int
 	seed_text = seed_text.strip_edges()   # " 42" and "42" are the same world
@@ -99,7 +120,7 @@ func create_world(world_name: String, seed_text: String, mode: String, rules := 
 	var info := {"id": "w%d%04d" % [now, randi() % 10000], "name": world_name if world_name != "" else "A new world",
 		"seed": seed_value, "mode": mode,
 		"rules": {"difficulty": String(rules.get("difficulty", "normal")), "keep_inventory": bool(rules.get("keep_inventory", false))},
-		"created": now, "last_played": now, "version": 1, "gen": 4}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
+		"created": now, "last_played": now, "version": 1, "gen": NEWEST_GEN}   # gen 2: Barrows, gen 3: Drowned Hollows, gen 4: poles and an equator (worlds without "gen" are 1)
 	save_info(info)
 	return info
 

@@ -19,6 +19,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     little. The longer the night, the thinner monsters are spread through it.
   - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
     thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
+  - **A world from a newer Highloam asks first**: this version tells you before it opens one, so nothing is lost by accident.
+    (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
   - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
     mouth as it dives brings it down beside you.
   - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
@@ -40,7 +42,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
     kind that live near you have one each spring.
   - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
-    as in summer, so you never go hungry.
+    as in summer, so you never go hungry. The snow lands, empty until now, have flocks of their own.
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.

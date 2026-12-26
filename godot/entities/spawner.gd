@@ -8,7 +8,8 @@ extends RefCounted
 ##   groups may add: capOwn (the cap counts only the group's own kinds), chance (per interval), biomes
 ##              (biome names), twilight (dawn and dusk only)
 ##   spawn    — for each group of this dimension under its cap, a few tries at random spots in a ring
-##              around the player: "grass" (animals by day: grass under open sky, in herds), "dark"
+##              around the player: "grass" (animals by day: grass under open sky, in herds; "snow":
+##              who lives where the ground is always white), "dark"
 ##              (monsters where the light is low, on the surface or in caves), "surface" (other dims)
 ## Only in loaded chunks, on solid ground (not leaves) with two free blocks above.
 
@@ -152,13 +153,14 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 		return false
 	var where := String(g.get("where", "surface"))
 	if where == "grass":
-		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
+		var snow := w.get_block(x, surf, z) == Blocks.SNOW_GRASS
+		if (snow and not g.has("snow")) or (not snow and w.get_block(x, surf, z) != Blocks.GRASS) or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
 			return false
 		if bool(g.get("twilight", false)) and not is_twilight(Game.sun_time):
 			return false
 		if g.has("biomes") and w.gen != null and not Array(g.biomes).has(WorldGen.BIOME_NAMES[w.gen.biome_at(x, z)]):
 			return false
-		var type := _pick(g.types)
+		var type := _pick(g.snow if snow else g.types)
 		var herd: Array = g.get("herd", [1, 1])
 		var n := int(herd[0]) + randi() % (int(herd[1]) - int(herd[0]) + 1)
 		var made := 0

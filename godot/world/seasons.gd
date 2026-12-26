@@ -63,10 +63,11 @@ static func ordinal(n: int) -> String:
 	if n in [3, 23]: return "%drd" % n
 	return "%dth" % n
 
-## "Spring, the 8th of Thaw"
+## "Spring, the 8th of Thaw"; near the equator, where there are no seasons, "The 8th of Thaw"
 func date() -> String:
 	var yd := year_day()
-	return "%s, the %s of %s" % [NAMES[season_of(yd, lat)], ordinal(floori(yd) % MONTH + 1), MONTHS[month_of(yd)]]
+	var the := "he %s of %s" % [ordinal(floori(yd) % MONTH + 1), MONTHS[month_of(yd)]]
+	return "T" + the if swing(lat) < Almanac.SEASONLESS else "%s, t%s" % [NAMES[season_of(yd, lat)], the]
 
 func year() -> int:
 	return floori((today - 1.0 + from) / YEAR) + 1
@@ -80,7 +81,7 @@ static func latitude(z: float, gen: int) -> float:
 ## what the latitude adds to a place's own warmth: nothing where worlds begin, a desert's worth at the equator
 static func lat_warmth(latitude_: float) -> float:
 	var c := cos(deg_to_rad(latitude_)) - cos(deg_to_rad(HOME))
-	return c * (2.8 if c > 0.0 else 1.45)
+	return c * (4.2 if c > 0.0 else 1.45)
 
 ## the year's swing here: 1 at HOME, a little more towards the poles, 0 at the equator
 static func swing(latitude_: float) -> float:

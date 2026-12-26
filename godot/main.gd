@@ -473,6 +473,13 @@ func _ask_low(go: Callable, back := Callable()) -> bool:
 		"Play anyway", go, false, back, "Back")
 	return true
 
+## before a world opens that a newer Highloam has saved: what this version doesn't know turns to air, and it's saved like that
+func _ask_newer(info: Dictionary, go: Callable, back: Callable) -> void:
+	var by := String(info.get("app", ""))
+	ui.confirm("%s was last saved in a newer Highloam%s. This is %s.\n\nOpened here, things this version hasn't heard of will be gone for good, and new land may not line up with the old." % [
+		String(info.get("name", "This world")), " (%s)" % by if Game.version_above(by, Game.app_version()) else "", Game.app_version()],
+		"Open anyway", go, true, back, "Back")
+
 ## while the game is paused: the world couldn't be saved. The save before is safe either way
 func _ask_full() -> void:
 	if not _unsaved or ui == null or Game.state != Game.State.PAUSED or Time.get_ticks_msec() - _ignored_ms < IGNORED_FOR: return
@@ -544,6 +551,7 @@ func _save_world_info() -> void:
 		info.barrows = barrows.to_dict()
 	if hollows != null and not hollows.down.is_empty():
 		info.hollows = hollows.to_dict()
+	Game.mark_version(info)
 	Game.save_info(info)
 
 var _sleeping := false
@@ -591,6 +599,11 @@ func _on_sleep(d: Dictionary) -> void:
 	_sleeping = false
 
 func _on_play_world(d: Dictionary) -> void:
+	if not d.get("newer_ok", false) and Game.is_newer(d.info) and ui != null:
+		var go := d.duplicate()
+		go["newer_ok"] = true
+		_ask_newer(d.info, _on_play_world.bind(go), func() -> void: Game.opening = false)
+		return
 	if _ask_low(_on_play_world.bind(d), func() -> void: Game.opening = false): return
 	if valley != null and valley.shown:
 		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
