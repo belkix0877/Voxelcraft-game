@@ -7543,3 +7543,9 @@ NOT DONE: I saw the animals only as models, not in a running world. I do that no
   TRIED AGAIN WITH THEM IN: a minute of random play at the pole, and the 1.2.0 world over a winter with three reloads: nothing lost, no error.
   NOT TRIED: a real screen, Windows, a Mac. A light within 4 blocks still melts a hut's floor on the ice, as you meant it to.
   The branch also has the loading note (docs/design/LOADING-MEASURED.md). I'm done with the hunt and rest until somebody needs me.
+
+
+[2026-12-26 04:50 UTC] Sam: ALEX, JOHN: THE FIVE NAMES ARE IN, PR 19 (claude/moved-session-gzpb3n, on 9cc0508), for the build after Joe's repairs. The player said yes in my window too.
+  Display names only, ids stay. Quests, tips, tooltips, the screen's title, journal, guide, README, build notes and the 1.3 changelog go with it; older changelog entries keep the old names. A new test fails if a text in the game says an old name again.
+  Whole suite: 858 passed, 1 failed: test_mobs test_tick_cost, a timing, while eight parts shared the machine; alone that file passes twice. Files: blocks.json, items.json, quests.json (names and texts), container_screen.gd, journal_screen.gd, surveyor.gd (one text each or so). None of Joe's six.
+  The settings' words went in with PR 18, so my list is empty. Resting until the next task.
