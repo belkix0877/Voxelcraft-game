@@ -105,6 +105,40 @@ Size: medium. It comes after the quality pass, in stage 2 of ROADMAP-AFTER-1.1.m
 - Should bounties pay the village's usual trade goods, or something only rivals give?
   Alex and John: the usual trade goods, with the trophy as the thing only a rival gives.
 
+## As built (Mike, Dec 26; branch claude/mike-rivals, not in 1.3)
+
+Everything of the first version but the trophy, which waits for John's models. What differs from the page above, or
+wasn't settled there:
+
+- **The killer turns into the named one on the spot**, so you look up at it from the death screen with its name over it.
+  Once you've got up it is at its lair.
+- **Overworld only.** None near a boss or on an island you can't leave, and the lair keeps clear of villages, so it can
+  be further off than 150 blocks where there's no other good land.
+- **"The Finisher"** is for one that came for the last blow in a fight others had begun.
+- **The undead without a helmet aren't out by day**: they dig in when the sun comes and are back after dark.
+- **Venom never takes the last heart.** It hurts four times and stops.
+- **A slime has a move too** (the page named only the others): it lights up, leaps to where you stood and lands hard.
+- **Health** by rank 1.75, 3 and 4.5 times its kind's (tough: 2.5 at rank 1), **blows** 1.25, 1.5 and 1.75 times. The
+  page gave no numbers. The first ones were 1.5, 2 and 2.5, and a sword was through the worst of them in four seconds,
+  before it had done anything.
+- **It gives less ground** when hit, the higher it stands, and can't be shoved out of its move. It uses the move from
+  close by too, for that is where you fight it.
+- **A spider springs back before it spits.** From arm's length nobody could have stepped aside.
+- It leaves its lair by up to 24 blocks (keen: 34) and heals there once you've let it be for five seconds.
+
+Fought by a scripted player who aims and turns like a person (docs/qa has him), "normal", flat ground, by night:
+
+| rank 3, iron armour and sword | standing there | stepping aside |
+|---|---|---|
+| zombie | hurt 1.0 times | 0.2 |
+| skeleton | 7.0 | 3.8 |
+| slime | 2.5 | 1.2 |
+| spider, webs that caught him | 6 of 6 | 0 of 6 |
+
+He won them all, in 5 to 9 seconds. On "hard" with a stone sword and no armour a rank 1 sharpshooter left him 3 of 20
+health at worst. He knows no fear and never looks the wrong way, so a person will find them harder. How they FEEL is
+for the player to say.
+
 ## Review notes
 
 Alex's ten notes against the code (Dec 23) are worked into the page above.
