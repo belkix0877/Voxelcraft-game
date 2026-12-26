@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**2026-12-26 22:25 UTC: THE FOURTH 1.3 TEST BUILD = the third plus Mike's cow (claude/mike-cow d372acf, set A, the player's pick; CC-BY 3.0 checked on archive.org) and the snow hint (45c3bf7). The player had not tried the third. Waiting for: T and B on their Mac, and the guide's questions.**
+**2026-12-26 22:25 UTC: THE FOURTH 1.3 TEST BUILD = the third plus Mike's cow (claude/mike-cow d372acf, set A, the player's pick; CC-BY 3.0 checked on archive.org) and the snow hint (45c3bf7). The self-play run showed that repair wasn't enough: flying level, the player kept on_ground from the last touch (footsteps and the hint in mid-air); mended in player.gd. The player had not tried the third. Waiting for: T and B on their Mac, and the guide's questions.**
 
 **2026-12-26 20:00 UTC: THE THIRD 1.3 TEST BUILD (883 passed). The player asked us to play-test for them. debug/test_run.gd: the game plays itself (T on the title screen of a play-test build, --test-run; HANDOFF.md says how to run it here). It found one real fault: the generator laid snow and ice that no season melts on 14 % of the land near the start; now that depends on the latitude (WorldGen.white_below, gen 4 only). All thirteen parts pass on OpenGL and Vulkan, from source and from the packages. A cloud session can't open a window on the player's Mac: what is still open there is speed on their graphics card (B) and the sounds. Next: their report.txt and speed_test.txt, their findings, then 1.3's release when they say so.**
 

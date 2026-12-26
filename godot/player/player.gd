@@ -257,6 +257,9 @@ func _perf__physics_process(dt: float) -> void:
 			jump_buffer = 0.0
 	jump_buffer = max(0.0, jump_buffer - dt)
 
+	# level flight doesn't move up or down, so _move never notices that the ground you touched is behind you: you
+	# "stood" in mid-air, with footsteps
+	if flying and on_ground and not _supported_at(position): on_ground = false
 	var was_ground := on_ground
 	var old := position
 	hit_wall = false
