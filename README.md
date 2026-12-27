@@ -10,10 +10,10 @@ two other dimensions and face their bosses.
 
 ## Play
 
-Download `Highloam-<version>-windows.zip` or `Highloam-<version>-mac.zip`, unzip it and open
-**Highloam.exe** or **Highloam.app**. Nothing to install. Each zip has a README and
-`WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
-on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
+**[Download the latest version](https://github.com/belkix0877/Voxelcraft-game/releases/latest)**: take the
+`windows` or the `mac` zip under Assets, unzip it and open **Highloam.exe** or **Highloam.app**. Nothing to
+install. Each zip has a README and `WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are
+saved in `%APPDATA%\Voxelcraft` on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
 
 New to the game? The **[player's guide](docs/GUIDE.md)** covers your first day, crafting, villages, the
 other dimensions and their bosses, settings for slower computers, and what to do if something goes wrong.
@@ -38,6 +38,8 @@ other dimensions and their bosses, settings for slower computers, and what to do
 - **Crafting:** inventory, workbench, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
+- **A year:** four seasons with snow, ice and turning leaves, cold poles and a warm equator, and a sun and moon
+  that rise and set by the season and by where you stand.
 - **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; five bosses, from the Barrow
   Knight to the Void Wyrm.
 - **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
