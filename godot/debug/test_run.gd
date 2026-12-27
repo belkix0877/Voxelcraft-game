@@ -596,6 +596,8 @@ func _part_pad() -> void:
 	clock(12, 10.0)
 	main.mobs.spawning = false
 	main.mobs.clear()
+	# (after a fight you stand where a beast lives, and it doesn't wait until you've read your map)
+	if not rm.around(p.position.x, p.position.z, 100.0).is_empty(): await put_down(p.position.x + 160.0, p.position.z)
 	var near: Array = rm.around(p.position.x, p.position.z, 6000.0).slice(0, 9)
 	for i in near.size(): rm._note(near[i].id, ["found", "heard", "beaten"][i % 3])
 	say("  %d beasts known; journal is on button %d, map on %d, use on %d" % [near.size(), bound("journal"), bound("map"), bound("use")])
@@ -718,12 +720,16 @@ func _part_pad() -> void:
 		await wait(0.2)
 	await wait(0.4)
 	if check("LT sets it down", inv.count(id) == 0):
-		# (whose it is: the first one beaten of its kind. And you may be looking at the ground right before it)
-		if not rm.trophies.nodes.is_empty(): r = rm.trophies.whose(rm.trophies.nodes.keys()[0])
-		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2(0.0, -0.45))
-		await until(func() -> bool: return rm.trophies.tag.visible or p.pitch > -0.1, 6.0)
-		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
-		await wait(0.2)
+		# (whose it is: the first one beaten of its kind. The stick may have come to rest on the grass before it, or beside it)
+		var near_you := func(a: Vector3i, b: Vector3i) -> bool: return Vector3(a).distance_to(p.position) < Vector3(b).distance_to(p.position)
+		var stands: Array = rm.trophies.nodes.keys()
+		stands.sort_custom(near_you)
+		if not stands.is_empty():
+			r = rm.trophies.whose(stands[0])
+			var reads := func() -> bool:
+				aim(Vector3(stands[0]) + Vector3(0.5, 0.25, 0.5))
+				return rm.trophies.tag.visible
+			await until(reads, 5.0)
 		check("you can read it as you stand", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
 		await shot("pad trophy")
 		var e := InputEventJoypadMotion.new()
