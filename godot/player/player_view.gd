@@ -394,7 +394,7 @@ func _process(dt: float) -> void:
 	_light_t -= dt
 	if _light_t <= 0.0:
 		_light_t = 0.2
-		var l := world.approx_light(player.eye_position())
+		var l := world.light_for_things(player.eye_position())
 		# a torch or lava bucket in the hand lights the arm and itself (and the body in third person)
 		var hand := float(Interaction.hand_light_of(interaction.held_id())) / 15.0 if interaction != null else 0.0
 		var level: float = maxf(maxf(maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), hand), 0.06)

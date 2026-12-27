@@ -393,6 +393,20 @@ func test_light_estimate() -> String:
 	if MobLight.sky(world, c.x, c.y - 2, c.z) != 0: return "deep under the platform should be dark"
 	return ""
 
+## what lies under a branch isn't black at noon (a trophy was); deep under a roof it's as dark as ever
+func test_light_for_things() -> String:
+	var at := Vector3(c.x + 4.5, c.y + 1.2, c.z - 3.5)
+	var was := world.get_block(c.x + 4, c.y + 7, c.z - 4)
+	world.set_block(c.x + 4, c.y + 7, c.z - 4, Blocks.LOG)
+	var rough := world.approx_light(at).x
+	var seen := world.light_for_things(at).x
+	world.set_block(c.x + 4, c.y + 7, c.z - 4, was)
+	if rough > 2.0: return "nothing to show: %.0f" % rough
+	if seen != 14.0: return "under a branch: %.0f, wanted 14" % seen
+	var deep := Vector3(c.x + 0.5, c.y - 3.5, c.z + 0.5)
+	if world.light_for_things(deep) != world.approx_light(deep): return "deep under the platform it changed: %s, was %s" % [world.light_for_things(deep), world.approx_light(deep)]
+	return ""
+
 func test_tick_cost() -> String:
 	_reset(0.0)
 	for i in 40:

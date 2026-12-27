@@ -17,6 +17,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     play on too. Never the same one twice running. (Settings: Music; at 0 it is silent.)
   - **The map by controller** (by Sam): the D-pad scrolls a long list of places and gets to the last one.
   - **CREDITS.txt** in the download: who recorded the sounds, and the engine's licences (found missing by Joe).
+  - What lies under a tree, a bridge or a roof is no longer nearly black by day: light comes in from the side, for dropped things,
+    trophies and your own hand.
   - **Steadier**: lists that the game and its background jobs read at the same moment could get mixed up inside the engine, and in
     rare cases close the game. (Found by an hour of the game playing itself.)
 - **1.3.0** (December 2026):

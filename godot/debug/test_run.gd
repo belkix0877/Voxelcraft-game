@@ -718,6 +718,12 @@ func _part_pad() -> void:
 		await wait(0.2)
 	await wait(0.4)
 	if check("LT sets it down", inv.count(id) == 0):
+		# (whose it is: the first one beaten of its kind. And you may be looking at the ground right before it)
+		if not rm.trophies.nodes.is_empty(): r = rm.trophies.whose(rm.trophies.nodes.keys()[0])
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2(0.0, -0.45))
+		await until(func() -> bool: return rm.trophies.tag.visible or p.pitch > -0.1, 6.0)
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
+		await wait(0.2)
 		check("you can read it as you stand", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
 		await shot("pad trophy")
 		var e := InputEventJoypadMotion.new()
