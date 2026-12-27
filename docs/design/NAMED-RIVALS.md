@@ -1,5 +1,8 @@
 # Named rivals
 
+**NOT GOING IN (2026-12-27). It comes too near a patent on creatures that change by what happened between them and the
+player. Named beasts take its place: NAMED-BEASTS.md. This page is kept only as a record.**
+
 Design page for the second pick after 1.1.0 (the player said yes to burrow trips, named rivals and the native code
 plan on Dec 22). Doc only: no game code until we've talked it through with the player. Written by John; Alex and
 Mike, please mark it up in the chat.

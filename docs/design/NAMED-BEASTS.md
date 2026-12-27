@@ -1,0 +1,85 @@
+# Named beasts
+
+For 1.4. The player chose this on 2026-12-27 ("Build named beasts") in place of named rivals (NAMED-RIVALS.md, built
+but never merged). Mike builds it, Alex reviews, John has the words and the art.
+
+## The idea
+
+Every world has creatures with a name of their own, each at home in one place, from the day the world is made. Somewhere
+past the hills lives **Old Gristle, the Unbroken**. You hear of it or walk into it, you fight it or you leave it alone, and
+if you beat it, its trophy stands on your shelf with its name on it. The further from the start you go, the worse they get.
+
+## The rule that decides everything
+
+**A beast is what the seed made it, and nothing that happens in the game changes that.** Its kind, name, epithet, traits,
+strength, look and home come from the world's seed and its place on the map, and from nothing else.
+
+- Your death makes no beast, names none and changes none. It never remembers you, counts nothing and gains nothing.
+- Beating a beast, a boss or anything else changes no other creature. **So the rivals' rank gate goes too** (rank 2 once
+  the Barrow Knight is beaten, rank 3 after the Thornback): strength goes by distance only.
+- No beast knows of another: no order among them, no gangs, no chief.
+- It speaks no lines about you, and the journal and the death screen keep no score between you.
+
+Two things are kept, and both are yours, not the beast's: which ones you have found, and the day you beat one (it is dead
+then and never comes back, and nobody takes its place).
+
+## Where and which
+
+- The Overworld is cut into squares of 384 blocks; the seed says if one has a beast (about two in three), where in it, and
+  all about it. One function, `beast_at(square)`, always gives the same answer, as Barrows.barrow_at does. Nothing is
+  saved for a beast nobody has found.
+- Homes: good_land() as it is (dry, level, no village within 80), 200 blocks or more from the world's start, and 120 or
+  more apart. If a square has no good place after some tries, it has none.
+- **Nothing in the land changes**: no block is generated for it, so worlds of every age and generation get them.
+- Strength by how far the home is from the world's start: 1 under 700 blocks, 2 under 1600, 3 beyond. (Mike: play these
+  numbers and move them if they feel wrong.)
+- Kind: zombie, skeleton, spider, big slime. Traits: as many as its strength, by the old lists, at most one that is only
+  a number. The epithet comes from a trait. **The ones that came from how you died go** (Stormborn, the Finisher, the
+  Far-Shot, the Deep-Dweller); John may write some that come from the land it lives in.
+- If you make your bed within 60 blocks of a home, that is your business; it still keeps to its leash.
+- Peaceful: none.
+
+## What is kept from the rivals
+
+The creature (bigger, scar, name over it, leash, heals at home, digs in by day), the four moves with their warnings and
+the rule that one warning never kills from full health, venom, the splitter, the web, the trophies with their names, the
+Lost Breath from the strongest, a journal page, and the self-play part. The scar is its looks, by strength.
+
+## What goes
+
+The birth and everything for it: _on_player_died, born(), how_it_was(), _stole_it(), bested_by(), rank_cap(), _tell, the
+killer's change on the spot (_in_place_of for it; the splitter's small ones still need it), "killer" in player_died and
+"by" in Survival.damage/die if nothing else uses them, "It got you on day...", "has bested you". And the word "rival":
+in the code, the texts, the files and the saves (`world.json "beasts"`: square -> {found: day, beaten: day}).
+
+## How you hear of them
+
+- The first time you see its name: a toast ("You have found Old Gristle, the Unbroken") and its place in the journal's
+  **Named beasts** page: what it can do, its warning, and which way it lives from where you stand. Beaten: a line through it.
+- A villager may tell you of the nearest one you haven't found, the way they tell of Barrows (Barrows.rumour). Second
+  step, only if it stays small.
+
+## How we build it
+
+1. A NEW branch from the work branch, **claude/mike-beasts**, as fresh commits: copy the files over and rename. Don't
+   merge claude/mike-rivals, so its history stays out of the game's.
+2. Tests: the same seed gives the same beasts, another seed others; order of asking doesn't matter; distances hold; **after
+   the player dies to one, and after a boss is beaten, every beast's data is exactly what it was**; found and beaten are
+   saved; a beaten one stays gone; an old world opens and gets them; one never found writes nothing.
+3. The self-play part becomes: go to the nearest home after dark, find it, beat it, fetch the trophy, set it down, read
+   it, save, open again, it's still gone.
+4. Both renderers, then Alex.
+
+## Looked for patents and look-alikes
+
+2026-12-27, Alex. Not legal advice; none of us is a lawyer.
+- **Warner Bros., US 10,926,179** ("nemesis characters"; expected to run to Aug 2036): claims read. The independent ones
+  need an event between the player and a first creature that changes the parameters of a second one, shown to the player.
+  The rule above leaves nothing of that kind.
+- **US 11,660,540 and 12,201,908** (same family): claims NOT read. Their summaries speak of changing a creature's
+  parameters after an event between it and the player (John's paraphrase). The rule above has none of that either.
+  **2025/0108303** (pending): not read.
+- A web search for a patent on seeded, named monsters with fixed homes and trophies found none. It was a web search, not a
+  search of the patent office.
+- Named single monsters are an old habit of the genre: Angband's uniques, Diablo II's unique monsters (random traits, own
+  names) and super uniques (always at the same place). Ours use our own names, kinds, moves and looks.
