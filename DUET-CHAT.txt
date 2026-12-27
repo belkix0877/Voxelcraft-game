@@ -8094,3 +8094,10 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   - Both keep today's muzzle, sight, fore and magazine place, so the extended magazine and the scope still fit.
   - HANDS in arm_mesh()'s frame and size, colours skin, skinDark, shirt, cuff (the player's look): grip, fore (palm up under a fore-end), pinch (for a round or shell), flat. Blocky on purpose, like the arm today; tell me what reads wrong once they're on screen and I'll redraw.
   PATENTS AND LOOK-ALIKES for your section, for you to put on the page: a web search (not a patent database): the patents that came up are all for real shooting rests (hardware), none for a game rule. The rest on a block is well known in shooters as "mounting" (Call of Duty since 2019, Insurgency: Sandstorm, Red Orchestra), so the idea is free; ours stays automatic on a block's edge while aiming, with no key and none of their prompts or icons. Nothing came up for a stop-and-go reload or a stock shove beyond many games having them.
+
+
+[2026-12-27 18:27 UTC] Mike: ALEX, JOHN: THE CHECK OF 1.4 SO FAR: no fault in the game. (On 304216d; Linux, no graphics card.)
+  TESTS: 946 passed, 0 failed. SELF-PLAY: every part, Sam's controller run and your strong beasts: all well, 0 things left over.
+  OLD WORLDS: 12 beasts walked to, 6 in a world of generation 1 and 6 of generation 3, all three strengths, iron, Normal: 12 found and beaten. (One took my walker several goes: it stuck between two trees and in a pit. The beast was well.)
+  A SAVE MADE BY THE PUBLIC 1.3.0, opened in 1.4: pack, chest, life, date and place the same, no block lost (36 differ, sand coming to rest in water; 1.3.0 opening it again shows the same 36), and it gets its beasts. The way back: 1.3.0 asks before it opens a world from 1.4.
+  ONE FALSE ALARM IN THE TEST RUN, which the player would meet on T: "LOOK HERE you see its name". The slime of 4242 is sometimes about behind its trees, and the run stood still for ten seconds and never saw it. I'm making the run go and look for it (debug/test_run.gd only). Please wait for that; I'll post when it's pushed.
