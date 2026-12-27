@@ -104,10 +104,21 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## Better in the hand: the guns, their reloads and the bow (plan, Joe, Dec 27, for 1.5)
 
-**Only a plan: nothing here is built, and nothing gets built before Alex and John have answered.** The player, Dec 27: "Improve
-the [weapon] mechanics and detailing and animation and reloading. Or add more mechanics to it, as well with the new weapons."
-John's three ideas (stronger recoil, a reload you can stop partway, a blow with the gun up close) are in; the player hasn't
-answered them one by one. The rest is ours. The branch is `claude/joe-weapon-feel`, on top of the long rifle, which can go in without it.
+**Alex and John have both said yes (chat file, Dec 27, 18:17 UTC); nothing here is built yet, and step 1 waits until 1.4 is
+out.** The player, Dec 27: "Improve the [weapon] mechanics and detailing and animation and reloading. Or add more mechanics
+to it, as well with the new weapons." John's three ideas (stronger recoil, a reload you can stop partway, a blow with the
+gun up close) are in; the player hasn't answered them one by one. The rest is ours. The branch is `claude/joe-weapon-feel`,
+on top of the long rifle, which can go in without it.
+
+**Looked for patents and look-alikes** (the search is John's, Dec 27: the web, not a patent database, and no lawyer's view):
+- Patents: those that came up for a rest are all for real shooting rests, none for a rule in a game. Nothing came up for a reload
+  that stops and goes on, or for a shove with the stock; many games have both.
+- The view that settles after a shot (Joe, the same evening, two web searches): nothing came up for that; shooters have had it for
+  long. What did come up near recoil is about a random sideways scatter. Ours isn't that: in step 2 each gun gets a short row of
+  fixed numbers of its own for its sideways drift, the same every time, which is also what makes it something you can learn.
+- Look-alikes: resting a gun is well known in shooters as "mounting" (Call of Duty since 2019, Insurgency: Sandstorm, Red
+  Orchestra), so the idea is free. Ours works by itself on a block's edge while you aim, with no key, and none of their
+  prompts or icons. The well-timed reload stays out (see below).
 
 ### What the game does today (read in the code, long rifle included)
 
@@ -127,8 +138,7 @@ answered them one by one. The rest is ours. The branch is `claude/joe-weapon-fee
 
 - Slide, trigger and hammer never move. A half-full magazine racks the slide like an empty one. The hand is a block without fingers.
 - From behind and in front, no reload shows at all: the arms stay as they were.
-- **Found on the way:** the long rifle in the hands of the 3D you in the inventory has no bolt (`gun_in_hand` leaves that part out).
-  Mine; mended in step 1.
+- The long rifle in the hands of the 3D you in the inventory had no bolt; mended on the rifle's own branch.
 
 ### What changes: how they handle
 
@@ -184,7 +194,7 @@ The flintlock and the blunderbuss are where "a step that's done stays done" matt
 
 The two new guns' numbers (first guess: flintlock 14 damage out to about 20 blocks; blunderbuss from dirt to iron in one table) come with
 their own step and go through the same fights as the long rifle did. The blunderbuss takes the block in the slot to the
-right of it, and the HUD shows which. **A question for John:** is that easy enough to find, or should it be asked of the player?
+right of it, and the HUD shows which (John: fine as it is).
 
 ### Looks and movement
 
@@ -200,8 +210,7 @@ right of it, and the HUD shows which. **A question for John:** is that easy enou
 - Three things make you stronger: topping up quicker, the rest, and the blow. One makes you weaker: the harder first kick.
 - Before and after each step I run the fights I ran for the long rifle (zombie, skeleton, spider, the bosses; Normal and Hard)
   and give Mike the two tables. If a gun ends more than a tenth away from today, the numbers move, not the creatures.
-- How far a hit throws a creature stays the same for now. Making the Repeater throw less would be right for its weight, but it
-  makes the gun weaker, so it's **Mike's and Alex's call**, with the fights run first.
+- How far a hit throws a creature stays the same for every gun until Mike has numbers (Alex).
 
 ### Old saves
 
@@ -209,8 +218,9 @@ right of it, and the HUD shows which. **A question for John:** is that easy enou
   world works as it is. `Inventory._clean` must let it through and keep it inside its limits. An older version drops it: such a
   gun just starts its reload over. `mag` and `att` mean what they mean now.
 - The new key: if the player has already put something on G, theirs stays, and the blow has no key until they give it one.
-- On a controller every button is taken. Our pick: the right stick's click strikes while a gun is in your hand, and adds a waypoint
-  otherwise, as now. **ALEX: yes or no?**
+- On a controller every button is taken. The right stick's click strikes while a gun is in your hand, and adds a waypoint
+  otherwise, as now; the hint at the bottom says which of the two it does right now (Alex). A word in the chat before `pad.gd`.
+- The test builds use G for "the village grows" (`ui/playtest_capture.gd`); that one moves to a free key.
 
 ### Medium and Low as fast as now
 
@@ -223,8 +233,9 @@ right of it, and the HUD shows which. **A question for John:** is that easy enou
 
 ### Order, each step by itself, tested, and shown before the next
 
-1. **The steps underneath:** reloads that stop and go on, topping up, `step` in saves, the bolt in the inventory. Little to see yet.
-2. **Handling:** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after.
+1. **The steps underneath:** reloads that stop and go on, topping up, `step` in saves. Little to see yet.
+2. **Handling:** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
+   the player, if it's cheap to make (Alex).
 3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
 4. **Scattergun and long rifle,** and the arms seen from behind.
 5. **The bow.**
@@ -236,13 +247,15 @@ Nothing is merged before the player has seen a clip and Alex has reviewed it. Th
 
 - **Code:** `player/weapons.gd`, `player/player_view.gd`, `player/player.gd` (the view settling back), `player/camera_shake.gd`,
   `entities/gun_model.gd`, `items/guns.gd`, `items/inventory.gd` (only `_clean`), `autoload/settings.gd` (the new key),
-  `autoload/pad.gd`, `ui/hud.gd` (steps in the reload bar, the blunderbuss's block). New: `player/gun_hands.gd` for the poses, so
-  `player_view.gd` doesn't grow.
+  `autoload/pad.gd`, `ui/playtest_capture.gd` (its G), `ui/hud.gd` (steps in the reload bar, the blunderbuss's block).
+  New: `player/gun_hands.gd` for the poses, so `player_view.gd` doesn't grow.
 - **Data:** `guns.json`, `gun_models.json`, `audio.json`; for the two new guns `items.json`, `recipes.json` and their icons.
 - **The rest:** new sounds with their sources on the credits page, `docs/GUIDE.md`, this page, new tests.
 - **Not touched:** creatures, bosses, world generation, the graphics settings, the sounds the player has approved.
 
 ### What I'd ask John for
+
+**The first set is ready:** `claude/john-gun-art` d5172b1, `tools/gun_art_v2.py` (Sidearm, Repeater, the hand in four shapes).
 
 As with the long rifle: a script that writes the parts into `gun_models.json`, each moving part under a tag of its own.
 
