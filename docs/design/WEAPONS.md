@@ -102,6 +102,158 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 - **Art and sound:** John's model (`tools/long_rifle_model.py` writes it into gun_models.json), icons from
   `tools/paint_rifle_icons.py`, sounds from `tools/build_rifle_sounds.py`.
 
+## Better in the hand: the guns, their reloads and the bow (plan, Joe, Dec 27, for 1.5)
+
+**Only a plan: nothing here is built, and nothing gets built before Alex and John have answered.** The player, Dec 27: "Improve
+the [weapon] mechanics and detailing and animation and reloading. Or add more mechanics to it, as well with the new weapons."
+John's three ideas (stronger recoil, a reload you can stop partway, a blow with the gun up close) are in; the player hasn't
+answered them one by one. The rest is ours. The branch is `claude/joe-weapon-feel`, on top of the long rifle, which can go in without it.
+
+### What the game does today (read in the code, long rifle included)
+
+- **Every gun handles the same.** Each comes up in 0.35 s and to the eye at the same speed. What sets them apart is numbers.
+- **Recoil goes one way:** the view climbs and stays there, with a random step sideways. Nothing settles, nothing to learn.
+- **Every hit throws a creature equally far,** a Repeater round as far as a rifle's.
+- **A reload is all or nothing** on the Sidearm, the Repeater and the long rifle. The trigger does nothing while it runs, and changing
+  slots throws it away. Only the Scattergun can be cut short by a shot.
+
+| | Today's reload | What you see | What you hear |
+|---|---|---|---|
+| Sidearm | 1.35 s | the magazine slides down 22 cm and the same one comes back | out, in, slide |
+| Repeater | 2.1 s | the same | out, in, slide |
+| Scattergun | 0.5 s a shell | the pump twitches; no shell, no hand | shell, and the pump at the end |
+| Long rifle | 2.2 s | bolt up and back, the case flies, a round in the fingers, bolt home | each step has its own |
+| Bow | 0.8 s to full draw | a flat picture that tilts; no string moves, no arrow | draw, loose |
+
+- Slide, trigger and hammer never move. A half-full magazine racks the slide like an empty one. The hand is a block without fingers.
+- From behind and in front, no reload shows at all: the arms stay as they were.
+- **Found on the way:** the long rifle in the hands of the 3D you in the inventory has no bolt (`gun_in_hand` leaves that part out).
+  Mine; mended in step 1.
+
+### What changes: how they handle
+
+1. **Weight.** Each gun gets its own time to come up, speed to the eye, and drag behind your view as you turn. The Sidearm is the
+   quickest, the long rifle the slowest. No gun gets slower than it is now by more than a tenth of a second.
+2. **Recoil you can learn.** A harder first kick, then the view settles most of the way back by itself. Pulling down yourself
+   counts, so it never pulls your aim lower than where you put it. The Sidearm snaps and is back at once; the Repeater climbs and
+   drifts the same way each time; the Scattergun shoves; the long rifle rocks you back. With View bobbing off the picture doesn't
+   shake, as now, but the aim still moves.
+3. **A block makes a rest** (ours, and the one that belongs in this game). Aim with a block's edge just under the barrel, a wall
+   you built, a window sill, a fence, and the gun settles on it with a small tap: hardly any kick, no sway. So what you build
+   matters in a fight. One look at the blocks ahead, only while aiming. Not for the Sidearm.
+4. **A blow with the gun.** One new key (G, our pick): the stock, or the Sidearm's grip, shoves what's at arm's length. 2 damage
+   and today's push, once in 0.8 s, and it costs hunger like any blow. It buys a step back, and is never a better sword.
+   It breaks off a reload, which then goes on from its last step.
+5. **Letting the bow down.** R lets the string down without loosing the arrow. Today only opening a screen does that.
+
+**Not in, on purpose:** a well-timed press for a faster reload (known as another game's own), jams, guns that wear out, guns that
+overheat. They take something away from the player, or copy.
+
+### What changes: reloads, step by step
+
+**A step that's done stays done.** Sprint, strike, change slots, or press the trigger with a round still in the chamber, and the reload
+stops; next time it goes on from the last finished step. Ammo leaves your pack at the step where it goes into the gun, so
+nothing is ever lost or doubled. **With a round still in the chamber the last step falls away,** so topping up is a little quicker.
+From empty it takes exactly as long as now. An empty Sidearm's slide stays back, so you see that it's empty.
+
+Sounds in *italics* are new. The others stay as the player approved them, each on its own step.
+
+| | Steps and their sounds |
+|---|---|
+| **Sidearm** 1.35 s, topping up 1.15 | turned in, the magazine falls free (magout) · the hand comes up from the belt with a full one, brass showing (*cloth*) · pushed home (magin) · from empty: the slide runs forward (slide) |
+| **Repeater** 2.1 s, topping up 1.75 | the hand takes the magazine and rocks it out (magout) · it goes to the belt and a full one comes up (*cloth*) · hooked in and tapped home (magin, *tap*) · from empty: the handle on the side pulled and let go (slide) |
+| **Scattergun** 0.5 s a shell | rolled belly up · each shell seen in the fingers and thumbed into the tube (shell) · from empty: the pump worked at the end (pump), else not |
+| **Long rifle** 2.2 s | as built. New: the bolt stays open if you stop, and fingers close round the knob and the round · its own *round pressed in* |
+| **Flintlock pistol** about 4.2 s | half cock (*click*) · powder from a horn (*pour*) · ball in the muzzle, rammed twice (*rod, rod*) · a pinch in the pan, the lid shut (*snap*) · full cock (*click*) |
+| **Blunderbuss** about 3.6 s | powder (*pour*) · the block crumbles in your hand and goes down the bell in its own crumbs, with that block's own breaking sound · rammed (*rod*) · cocked (*click*) |
+| **Bow** 0.8 s to full draw | an arrow set on the string (*tick*) · the limbs bend and the string comes back to the cheek (bow_draw) · loosed, the string hums (bow) |
+
+The flintlock and the blunderbuss are where "a step that's done stays done" matters most: you can load between two dodges.
+
+### Each gun keeps its own job
+
+| | Its job | What it never gets |
+|---|---|---|
+| Sidearm | quickest to hand, one hand free | reach, a rest |
+| Repeater | steady fire, if you learn its climb | a heavy single hit |
+| Scattergun | close, and a shove | reach |
+| Long rifle | one far shot, best on a rest | speed |
+| Flintlock pistol | one hard blow to open or end a fight, then put away | a second shot in time |
+| Blunderbuss | a spray whose block sets the damage | reach, cheap strong loads |
+| Bow | there from the first days, and cheap to feed | a second shot in a hurry |
+
+The two new guns' numbers (first guess: flintlock 14 damage out to about 20 blocks; blunderbuss from dirt to iron in one table) come with
+their own step and go through the same fights as the long rifle did. The blunderbuss takes the block in the slot to the
+right of it, and the HUD shows which. **A question for John:** is that easy enough to find, or should it be asked of the player?
+
+### Looks and movement
+
+- Parts that move: slide, trigger, hammer, bolt or handle, shell lifter, ramrod, flint, pan lid. A hand with fingers in four set
+  shapes (round a grip, round a fore-end, pinching, flat), swapped, not bent. Magazines that show how full they are at the top.
+- Casings that fit the gun (short, long, red shell), a wisp from the barrel after a long burst, dust off the block a gun rests on.
+- From behind and in front, the arms do the same reload, coarser.
+- The bow becomes a model like the guns, with limbs that bend, a string and an arrow.
+
+### Fair on Normal and Hard
+
+- Damage, magazine sizes, time between shots and what ammo costs stay as they are on the four guns and the bow.
+- Three things make you stronger: topping up quicker, the rest, and the blow. One makes you weaker: the harder first kick.
+- Before and after each step I run the fights I ran for the long rifle (zombie, skeleton, spider, the bosses; Normal and Hard)
+  and give Mike the two tables. If a gun ends more than a tenth away from today, the numbers move, not the creatures.
+- How far a hit throws a creature stays the same for now. Making the Repeater throw less would be right for its weight, but it
+  makes the gun weaker, so it's **Mike's and Alex's call**, with the fights run first.
+
+### Old saves
+
+- One new note on a gun: `step`, how far its reload has got. A gun without it is simply not being reloaded, so every gun in every old
+  world works as it is. `Inventory._clean` must let it through and keep it inside its limits. An older version drops it: such a
+  gun just starts its reload over. `mag` and `att` mean what they mean now.
+- The new key: if the player has already put something on G, theirs stays, and the blow has no key until they give it one.
+- On a controller every button is taken. Our pick: the right stick's click strikes while a gun is in your hand, and adds a waypoint
+  otherwise, as now. **ALEX: yes or no?**
+
+### Medium and Low as fast as now
+
+- One gun is on screen at a time. Today a gun is 330 to 740 triangles and an arm 96. The limit: 5,000 for a gun with both hands, and
+  at most 8 more meshes than now, all on the one material they share. No new light, no new shader, no new picture to load.
+- Moving parts are only turned and shifted; nothing is built while you play. The rest looks at a handful of blocks, only while aiming.
+- Smoke, crumbs and dust go through the particle setting, as the smoke does today.
+- Measured before and after on Low and Medium in the same spot, gun up and mid-reload. If either is slower than today beyond the
+  noise of the measuring, it doesn't go in. I can only measure without a graphics card; **Alex's machine has the last word.**
+
+### Order, each step by itself, tested, and shown before the next
+
+1. **The steps underneath:** reloads that stop and go on, topping up, `step` in saves, the bolt in the inventory. Little to see yet.
+2. **Handling:** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after.
+3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
+4. **Scattergun and long rifle,** and the arms seen from behind.
+5. **The bow.**
+6. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
+
+Nothing is merged before the player has seen a clip and Alex has reviewed it. The long rifle goes in first, by itself.
+
+### Files I'd touch
+
+- **Code:** `player/weapons.gd`, `player/player_view.gd`, `player/player.gd` (the view settling back), `player/camera_shake.gd`,
+  `entities/gun_model.gd`, `items/guns.gd`, `items/inventory.gd` (only `_clean`), `autoload/settings.gd` (the new key),
+  `autoload/pad.gd`, `ui/hud.gd` (steps in the reload bar, the blunderbuss's block). New: `player/gun_hands.gd` for the poses, so
+  `player_view.gd` doesn't grow.
+- **Data:** `guns.json`, `gun_models.json`, `audio.json`; for the two new guns `items.json`, `recipes.json` and their icons.
+- **The rest:** new sounds with their sources on the credits page, `docs/GUIDE.md`, this page, new tests.
+- **Not touched:** creatures, bosses, world generation, the graphics settings, the sounds the player has approved.
+
+### What I'd ask John for
+
+As with the long rifle: a script that writes the parts into `gun_models.json`, each moving part under a tag of its own.
+
+1. **First, for step 3:** the hand in its four shapes with a sleeve; the Sidearm (body, slide, trigger, hammer, magazine with a round
+   on top); the Repeater (body, handle, trigger, magazine).
+2. **For step 4:** the Scattergun (body, pump, lifter, trigger) and its shell; a trigger for the long rifle.
+3. **For step 5:** the bow in two limbs with a grip, and an arrow.
+4. **For step 6:** the flintlock (body, cock, pan lid, rod) and the blunderbuss (the same, with a bell mouth), a powder horn, a ball, icons.
+
+The sounds I look for myself: recordings, CC0 where there are any, each source noted.
+
 ## Not on this page
 
 How the Overworld's sky and the ship play (docs/design/SKYSHIP.md) and multiplayer (docs/design/MULTIPLAYER.md).
