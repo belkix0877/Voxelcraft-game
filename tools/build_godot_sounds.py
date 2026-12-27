@@ -564,7 +564,9 @@ def credits(used):
         lines += ["| Used for | Pack | Author | Source |", "|---|---|---|---|"] + rows
     lines += ["",
               "The long rifle's own sounds (`gun_longrifle`, `rifle_roll`, `bolt_open`, `bolt_close`) are put together from recordings",
-              "listed on this page, all CC0: gunshots, repeater and scattergun, explosions, shotgun pump, metal and gun clicks.",
+              "listed on this page. CC0: gunshots, repeater and scattergun, explosions, shotgun pump, metal and gun clicks.",
+              "CC-BY 4.0: `rifle_roll` is made from Gregor Quendel's far thunder (Thunder & lightning ambience), cut, darkened and",
+              "evened out.",
               "`tools/build_rifle_sounds.py` makes them.",
               "", "## Music", "",
               "The eleven pieces in `godot/assets/music` (First Light, Campfire Road, Over the Horizon, Lantern Night, Dew on the",
