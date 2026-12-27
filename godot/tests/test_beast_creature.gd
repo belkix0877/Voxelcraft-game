@@ -113,6 +113,22 @@ func test_not_up_a_tree() -> String:
 	if bad == "" and edge.body.pos.y > c.y + 1.5: bad = "a spider stays on the edge of a branch"
 	mm.clear()
 	rm.out.clear()
+	# in a hollow of the treetops there's no way down: the branches give way under it, but leaves somebody put there hold
+	for planted in [true, false]:
+		for d in 25:
+			for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR if y < 2 or (y > 2 and maxi(absi(d % 5 - 2), absi(d / 5 - 2)) < 2) else Blocks.LEAVES, Blocks.LEAF_PLAYER if planted else 0)
+		var m := rm.bring(_rec("spider", [], 1), _at(0, 0) + Vector3(0, 3, 0))
+		player.position = _at(6, 0)
+		var held := 0
+		for i in 270:
+			m.angry = 5.0
+			sv.health = 20.0
+			_run(1.0 / 30.0)
+		for d in 25: held += int(world.get_block(c.x - 2 + d % 5, c.y + 3, c.z - 2 + d / 5) == Blocks.LEAVES)
+		if bad == "" and planted and held < 25: bad = "it broke %d planted leaves" % (25 - held)
+		if bad == "" and not planted and m.body.pos.y > c.y + 1.5: bad = "a spider stays in the treetops, at %s" % (m.body.pos - Vector3(c))
+		mm.clear()
+		rm.out.clear()
 	for d in 25:
 		for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR)
 	return bad

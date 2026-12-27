@@ -7,7 +7,8 @@ extends Node
 ## Noonwell, the Emberdeep, Skyreach. Every step says OK or LOOK HERE, with its frame times, and leaves pictures. All of it is in
 ## playtest_shots/test_run_<date>/. Your worlds and settings stay as they are. The mouse is left alone, so you can use the
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
-## --test-run=year,ice plays only those parts (PARTS); --blind draws only the pictures, for a computer without a graphics card.
+## --test-run=year,ice plays only those parts (PARTS); --test-run=strong (strong:zombie; strong:zombie:2, the third nearest) only when asked for: the higher named beasts, each fought
+## by somebody who just swings and by somebody who steps out of the way; --blind draws only the pictures, for a computer without a graphics card.
 
 const PARTS := ["start", "build", "screens", "village", "night", "beast", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
 const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
@@ -175,7 +176,7 @@ func until(what: Callable, cap := HOUR_CAP) -> bool:
 	return true
 
 func press(action: String, down: bool) -> void:
-	if action in ["move_forward", "sprint", "jump", "sneak", "attack"]:      # (what is held down; a made-up event lets go of the others)
+	if action in ["move_forward", "move_left", "move_back", "sprint", "jump", "sneak", "attack"]:      # (what is held down; a made-up event lets go of the others)
 		if down: Input.action_press(action)
 		else: Input.action_release(action)
 		return
@@ -200,7 +201,7 @@ func key(code: Key) -> void:
 		await frames(3)
 
 func let_go() -> void:
-	for a in ["move_forward", "sprint", "jump", "sneak", "attack", "use"]:
+	for a in ["move_forward", "move_left", "move_back", "sprint", "jump", "sneak", "attack", "use"]:
 		press(a, false)
 
 func aim(at: Vector3) -> void:
@@ -300,7 +301,7 @@ func _run() -> void:
 		RenderingServer.get_video_adapter_name(), Settings.current_api_name(), Settings.get_value("preset"), int(Settings.get_value("render_distance")), get_viewport().get_visible_rect().size, OS.get_processor_count()])
 	var t0 := Time.get_ticks_msec()
 	for i in 2:
-		var here := Array(parts).filter(func(x: String) -> bool: return PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
+		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
 		if here.is_empty(): continue
 		begin("a new %s world" % ["Survival", "Creative"][i])
 		if not await open("Test run %d" % (i + 1), ["survival", "creative"][i]): break
@@ -308,17 +309,13 @@ func _run() -> void:
 		finish()
 		for part: String in here:
 			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "beast": "a beast", "year": "a year", "ice": "on the ice",
-				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}[part])
-			await call("_part_" + part)
+				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}.get(part, "the strong beasts"))
+			if part.begins_with("strong"): await _part_strong(part.get_slice(":", 1) if part.contains(":") else "", int(part.get_slice(":", 2)) if part.count(":") > 1 else 0)
+			else: await call("_part_" + part)
 			let_go()
 			if _died != "":
 				check("you stay alive", part == "night", _died)
-				await until(func() -> bool: return main.ui.death.buttons_enabled(), 10.0)
-				await shot("the end of a life")
-				main.ui.death.respawn_button.pressed.emit()
-				check("you get back up", await until(func() -> bool: return Game.state == Game.State.PLAYING, 40.0))
-				await wait(1.0)
-				_died = ""
+				await _get_up()
 			if Game.state != Game.State.PLAYING:
 				check("the game goes on after it", false, "it is in state %s" % Game.NAMES[Game.state])
 				Game.set_state(Game.State.PLAYING)
@@ -337,6 +334,14 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless" and _arg() == "":
 		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(folder + "/report.txt"), false)
 	get_tree().quit(1 if wrong > 0 else 0)
+
+func _get_up() -> void:
+	await until(func() -> bool: return main.ui.death.buttons_enabled(), 10.0)
+	await shot("the end of a life")
+	main.ui.death.respawn_button.pressed.emit()
+	check("you get back up", await until(func() -> bool: return Game.state == Game.State.PLAYING, 40.0))
+	await wait(1.0)
+	_died = ""
 
 func leave() -> void:
 	Game.quit_to_menu()
@@ -539,6 +544,76 @@ func _part_beast() -> void:
 	rm = main.beasts
 	check("the world opened again, it's still beaten", BeastManager.is_beaten(r.id) and not rm.out.has(r.id) and String(rm.find(r.id).name) == String(r.name))
 	check("and its trophy still says whose it was", String(rm.trophies.whose(stands[0]).get("name", "")) == String(r.name))
+
+## one of each kind at strength 2 and at 3, in iron: how long it lasts, what it costs you, and whether it ever stands
+## where you can't get at it
+func _part_strong(only: String, nth: int) -> void:
+	var rm: BeastManager = main.beasts
+	var inv: Inventory = main.inventory
+	fair_weather()
+	main.mobs.spawning = false
+	for strength in [2, 3]:
+		for kind: String in BeastManager.KINDS:
+			if only != "" and kind != only: continue
+			var r := _a_beast(kind, strength, nth)
+			if not check("there's a %s of strength %d" % [kind, strength], not r.is_empty()): continue
+			say("  %s: %s, at %d, %d" % [BeastManager.title(r), ", ".join(r.traits), r.x, r.z])
+			for careful in [false, true]:
+				main.mobs.clear()
+				rm.out.clear()
+				for i in 4: inv.armor[i] = Items.mk_stack(PlaytestCapture._named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+				inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Sword"), 1)
+				inv.changed()
+				main.interaction.select(0)
+				clock(12, 22.0)
+				await put_down(float(r.x) + 14.5, float(r.z) + 0.5)
+				main.survival.health = 20.0
+				main.survival.hunger = 20.0
+				if not check("it's at its home", await until(func() -> bool: return rm.out.has(r.id), 15.0)): break
+				var m: Beast = rm.out[r.id]
+				_hurt.clear()
+				_seen_do = {"far": 0.0, "up": 0.0}
+				var t := await _duel(m, 75.0, careful)
+				var won := BeastManager.is_beaten(r.id)
+				var left := 0.0 if won or not is_instance_valid(m) else m.hp / m.max_hp
+				check("%s, %s" % ["stepping out of its way" if careful else "just swinging", "you win" if won else "it wins" if _died != "" else "nobody wins"], won or _died != "",
+					"%.0f s, health %.0f of 20, %.0f%% of its own; its moves %s; hurt by %s" % [t, main.survival.health, left * 100.0, _seen_do, _hurt])
+				if _died != "": await _get_up()
+				BeastManager.notes().erase(r.id)           # (alive again, for the next one)
+	main.mobs.spawning = true
+var _seen_do := {}
+
+func _a_beast(kind: String, strength: int, nth: int) -> Dictionary:
+	var some: Array = main.beasts.around(main.beasts.start().x, main.beasts.start().y, 3200.0).filter(func(r) -> bool: return r.type == kind and r.strength == strength)
+	return some[nth] if nth < some.size() else {}
+
+## like _fight; careful: aside when it shows its move, and away from where a slime comes down
+func _duel(m: Beast, cap: float, careful: bool) -> float:
+	var t := 0.0
+	var was := ""
+	while t < cap and _died == "" and is_instance_valid(m) and m.alive():
+		var to := m.body.pos - p.position
+		var away := Vector2(to.x, to.z).length()
+		var mv := m.move
+		if mv != was and mv != "": _seen_do[mv] = int(_seen_do.get(mv, 0)) + 1
+		was = mv
+		if away > 6.0: _seen_do.far += 0.15
+		if to.y > 2.0: _seen_do.up += 0.15
+		aim(m.body.pos + Vector3(0, float(m.def.get("h", 1.6)) * 0.6, 0))
+		var dodge := careful and mv in ["tell", "charge", "volley", "leap"]
+		var back := dodge and m.type == "slime"
+		press("move_left", dodge and not back)
+		press("move_back", back)
+		press("move_forward", not dodge and away > 2.4)
+		press("sprint", not dodge and away > 4.0)
+		press("jump", p.hit_wall or p.in_water)
+		press("attack", away < 3.6)
+		await wait(0.1)
+		press("attack", false)
+		await wait(0.05)
+		t += 0.15
+	let_go()
+	return t
 
 ## where a thing on the ground is, for the report
 func _where_lies(id: int) -> String:

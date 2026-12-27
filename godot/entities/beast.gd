@@ -140,6 +140,42 @@ func _way_down(from: float) -> float:
 			break
 	return best
 
+## in a tree without you, it comes down before anything else, by the shortest way. (Straight at you, it would push against the next
+## branch for good.) In a thick wood there may be none: then the branches give way under it after a while, but never leaves
+## somebody planted
+const HOLDS := 4.0
+var _up_t := 0.0
+func _out_of_the_tree(dt: float, c: Ctx, to: Vector3) -> void:
+	_down_t -= dt
+	if not body.on_ground or move != "": return
+	if not _on_leaves() or to.y > 1.0 or (to.y > -1.5 and Items.is_leaves(_block(c.feet - Vector3(0, 0.1, 0)))):
+		_up_t = 0.0
+		_down_t = 0.0
+		return
+	_up_t += dt
+	if _up_t > HOLDS and _give_way():
+		_up_t = HOLDS - 0.5
+		_down_t = 0.0
+	if _down_t <= 0.0:
+		_down_t = 0.3
+		_down = _way_down(atan2(to.x, to.z))
+	if _down != INF:
+		walking = true
+		target_yaw = _down
+
+func _give_way() -> bool:
+	var w: VoxelWorld = manager.world
+	var any := false
+	for x in range(floori(body.pos.x - body.half_w), floori(body.pos.x + body.half_w) + 1):
+		for z in range(floori(body.pos.z - body.half_w), floori(body.pos.z + body.half_w) + 1):
+			var y := floori(body.pos.y - 0.1)
+			if not Items.is_leaves(w.get_block(x, y, z)) or w.get_meta_at(x, y, z) & Blocks.LEAF_PLAYER: continue
+			w.set_block(x, y, z, Blocks.AIR)
+			manager.fx.poof(Vector3(x + 0.5, y + 0.4, z + 0.5), Vector3(0.45, 0.3, 0.45), Color(0.24, 0.36, 0.18), clampf(sky, 0.2, 1.0))
+			any = true
+	if any: manager.sfx("break", body.pos, 1.0, {"mat": "grass", "pitch": 0.7})
+	return any
+
 func _block(p: Vector3) -> int: return manager.world.get_block(floori(p.x), floori(p.y), floori(p.z))
 
 ## a splitter's little ones are its own
@@ -328,6 +364,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		walking = true
 		target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 		if from_home < WANDER * 0.5: going_home = false
+		_out_of_the_tree(dt, c, to)
 		return
 	super.think(dt, c, to, dist)
 	_move_cd -= dt
@@ -339,17 +376,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			kb = away * SPRING
 			body.vel.y = 5.5
 			_spring = 0.5
-	# in a tree, and you're further down, too far to strike: it takes the shortest way to the ground first. (Straight at you, it
-	# would push against the next branch for good)
-	if chasing and move == "" and c.feet.y < body.pos.y - 1.5 and _on_leaves():
-		_down_t -= dt
-		if _down_t <= 0.0:
-			_down_t = 0.3
-			_down = _way_down(atan2(to.x, to.z))
-		if _down != INF:
-			walking = true
-			target_yaw = _down
-	else: _down_t = 0.0
+	_out_of_the_tree(dt, c, to)
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 
 func _off(p: Vector3) -> float:
