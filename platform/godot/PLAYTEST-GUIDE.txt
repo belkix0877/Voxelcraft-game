@@ -2,7 +2,7 @@ HIGHLOAM 1.4.0, TEST BUILD: WHAT TO TRY
 =======================================
 
 1.4 is named beasts and music. Everything of 1.3.0 is in it too.
-THE SECOND TEST BUILD. If you had the first (27 December, in the morning), this one takes its place. New in it: a beast finds its
+THE SECOND TEST BUILD. If you had the first (sent early on 27 December), this one takes its place. New in it: a beast finds its
 way round trees and walls to you, comes down when it's up a tree, and can't be shot dead from far outside its ground; and
 before its special move a light rises in it that you can't miss (blue: arrows, orange: a charge, pale: a web, green: a leap).
 
@@ -13,7 +13,7 @@ world first if you care about it. Don't take a world you've played in 1.4 back t
 
 This test build has a key for the beasts:
    H   puts the nearest beast you haven't found in your journal and on your map, and says how far it is and which way
-       H again: it's ten at night, when all of them are out
+       press H again and it turns ten at night, when all of them are out
 And the ones you know:
    Y   the year goes on by five days                         N   a day goes by
    K   a thunderstorm gathers (in the cold it's snow)        G   the village you stand in grows
