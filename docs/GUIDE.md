@@ -132,7 +132,8 @@ with a scar and its name over its head. Every world has its own. None lives with
 
 **Finding one.** Talk to villagers. They speak of a Barrow first, if there's one you don't know of; after that they tell you of
 the nearest beast. It goes in the journal under **Named Beasts**, and on the map as a circle: it lives somewhere in there, but
-not in the middle. You can also just walk into one. A zombie or a skeleton is only out after dark, unless it wears a helmet.
+not in the middle. You can also just walk into one. A zombie or a skeleton is only out after dark, unless it wears a helmet. Near
+the poles that means a short while around midnight in summer, and any hour in winter.
 Spiders and slimes are out by day too.
 
 **Before you fight it,** read its page in the journal. Once you've seen it, the page says what it can do. The further from
