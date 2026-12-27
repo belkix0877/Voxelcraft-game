@@ -44,18 +44,18 @@ const FOR_GOOD := [
 	"-",
 	"-",
 	"Murkquake, the Unbroken, a slime, 2, tough+splitter, 284 -653",
-	"Tanglewick, the Bitter, a spider, 2, venomous+tough, 631 -550",
+	"Tanglewick, the Rootbound, a spider, 2, venomous+tough, 631 -550",
 	"Pale Shank, the Never-Late, a skeleton, 1, quick, -645 -80",
 	"-",
 	"Low Mutter, the Scarred, a zombie, 1, tough, 290 -215",
-	"Grim Quill, the Never-Late, a skeleton, 1, quick, 493 -305",
+	"Grim Quill, the Fieldworn, a skeleton, 1, quick, 493 -305",
 	"-",
 	"-",
 	"-",
 	"-",
-	"Threadwick, the Green-Fanged, a spider, 2, venomous+tough, -497 601",
+	"Threadwick, the Underbough, a spider, 2, venomous+tough, -497 601",
 	"-",
-	"Loose Rattle, the Never-Late, a skeleton, 1, quick, 236 601",
+	"Loose Rattle, the Icebound, a skeleton, 1, quick, 236 601",
 	"-",
 ]
 
@@ -249,7 +249,7 @@ class FakeJournal extends RefCounted:
 func test_map_row_fits() -> String:
 	var map: Control = load("res://ui/map_screen.gd").new()
 	map.theme = UITheme.build()
-	var row: Control = map._ring_row({"beast": "Brittle Splinter, the Steady-Handed", "text": "x", "centre": Vector2(900, 900), "r": 30.0})
+	var row: Control = map._ring_row({"beast": "Brittle Splinter, the Resin-Stained", "text": "x", "centre": Vector2(900, 900), "r": 30.0})
 	map.add_child(row)
 	tree.root.add_child(map)
 	await tree.process_frame

@@ -48,8 +48,16 @@ const EPITHETS := {
 	"sharpshooter": ["the Steady-Handed", "Twice-Strung"], "sunproof": ["the Helmed", "the Unburnt"],
 	"venomous": ["the Bitter", "the Green-Fanged"], "splitter": ["the Many", "the Uncounted"],
 }
-## and those that come from the land one lives in
-const LAND := {}
+## and those that come from the land one lives in (John's; looked up, no known character has any of them)
+const LAND := {
+	WorldGen.BIOME_PLAINS: ["the Hedgeborn", "the Haywalker", "the Fieldworn", "the Long-Grass"],
+	WorldGen.BIOME_FOREST: ["the Mossbacked", "the Rootbound", "the Fernhide", "the Underbough"],
+	WorldGen.BIOME_BIRCH: ["the Paperskin", "the Pale-Barked", "the Curl-Bark", "the Ringbark"],
+	WorldGen.BIOME_TAIGA: ["the Needlecoat", "the Pinewalker", "the Resin-Stained", "the Sprucehide"],
+	WorldGen.BIOME_SNOWY: ["the Rimed", "the Snow-Crusted", "the Frostbitten", "the Icebound"],
+	WorldGen.BIOME_DESERT: ["the Sun-Cracked", "the Sand-Scoured", "the Dustcoat", "the Parched"],
+	WorldGen.BIOME_MOUNTAINS: ["the Cliffborn", "the Scree-Footed", "the Crag-Hide", "the Windworn"],
+}
 
 var main: Node
 var out := {}                    # a beast's id -> its Beast, while that is in the world

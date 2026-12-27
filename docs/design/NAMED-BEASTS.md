@@ -91,7 +91,9 @@ in the code, the texts, the files and the saves (`world.json "beasts"`: square -
   up there, and comes down when you do.
 - Tried the way one comes to them (on foot, at night, other monsters about; a bot that fights at a person's pace), and in an
   arena. Strength 1 and 2: won in first gear (stone sword, no armour), 2 often narrowly. Strength 3 in first gear: a risk, and
-  a venomous one mostly wins. In iron: all won, at the cost of a quarter to half of your health. So 700 and 1600 stay.
+  a venomous one mostly wins. In iron: every
+  fight that stayed a fight was won, mostly at the cost of up to half of your health. So 700 and 1600 stay.
+- About half of them are called after the land they live in (LAND, John's words), the others after their first trait.
 - **Once 1.4 is out, the lists that the seed picks from (kinds, names, epithets, traits), their order and the numbers above
   are fixed:** a change gives every world other beasts, and a beaten one could be another. `test_beasts.gd` holds sixteen
   squares of one world for that.
