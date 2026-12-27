@@ -512,13 +512,13 @@ func _glow(how_much: float) -> void:
 		if how_much <= 0.0: return
 		_light = OmniLight3D.new()
 		_light.light_color = c
-		_light.omni_range = 6.0
+		_light.omni_range = 7.0
 		_light.shadow_enabled = false
-		_light.position = Vector3(0, _tall() * 0.6, 0)
+		_light.position = Vector3(0, _tall() + 0.9, 0)      # (over it, or ground a block higher gets none)
 		add_child(_light)
 		model.mat.set_shader_parameter("tall", _tall())
 	_light.visible = how_much > 0.0
-	_light.light_energy = 3.0 * how_much
+	_light.light_energy = 1.7 * how_much
 	model.mat.set_shader_parameter("gathers", Vector4(c.r, c.g, c.b, how_much))
 
 func _sparks(dt: float) -> void:
