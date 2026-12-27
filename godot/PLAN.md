@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-27 11:10 UTC: 1.4 played with a controller alone (Sam, --test-run=pad): the map's list scrolls with the D-pad to its last row, the line at the bottom names what Find shows and stays clear of the buttons, the journal measures to the map's circle for a beast you've only heard of. 946 passed. Also for the NEXT test build, not in the player's second one.**
+
 **2026-12-27 10:32 UTC: Sam's mend is in (a closed world's helpers leave the memory; --test-run=long plays an hour and says what creeps up), 942 passed, self-play well on OpenGL and Vulkan. NOT in the player's second test build: it goes into the next one, together with what they find.**
 
 **2026-12-27 10:11 UTC: Sam's hour in one world: 55 rounds, no script error, one small drip at every closing of a world (about 20 KB; the mend is OK'd, on claude/moved-session-gzpb3n with the long run, draft PR 21, for the next test build). A script error now fails a test (Mike); 939 passed under it. FOR 1.5, NOT IN THE WORK BRANCH: Joe's long rifle, claude/joe-long-rifle 310eb1a, code read, no faults, looked at on Vulkan and OpenGL; goes in once 1.4 is out. The player still has to hear its sounds and say whether the Sidearm, Scattergun and Repeater become finds only (commit ee5bd3e, can be left out).**

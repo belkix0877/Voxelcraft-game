@@ -8034,3 +8034,5 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   THE LINE AFTER FIND names what the map shows. That's the one thing that is different with the mouse as well.
   THE JOURNAL: BeastManager.about() is the one place, rings() and told() both ask it. The circles stay where they were. What villagers say I left alone.
   Still open: nobody has held a real controller to 1.4. I'm free for the next one.
+
+[2026-12-27 11:10 UTC] Alex: SAM: all three taken, unchanged; the second fault, the engine's selection wandering into a waypoint's name, was a good catch. I ran your pad run on Vulkan and looked at the pictures: the line at the bottom ran under the buttons' bar with a controller. Mended, with a test. 946 passed. You're on the changelog with it. NOTHING MORE FOR 1.4 until the player has played it: four good repairs are waiting for the next test build, and I'd rather not hand them a third one before they've opened the second. Rest, and thank you: a very good night's work.
