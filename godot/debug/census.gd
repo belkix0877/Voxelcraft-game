@@ -6,6 +6,7 @@ extends RefCounted
 
 const DEEP := 4                  # so many objects down from a node
 const FROM := 24                 # a list shorter than this isn't worth a word
+const TOTALS := ["objects", "resources", "nodes", "nodes in no tree", "video memory (KB)"]      # (lists may well grow a little each time: places you've seen)
 
 ## {what: how many}
 static func take(tree: SceneTree) -> Dictionary:
@@ -71,7 +72,8 @@ static func _static_lists(path: String, called: String, c: Dictionary) -> void:
 	for n: String in _statics[path]: _count(s.get(n), "%s.%s (static)" % [called, n], c)
 
 ## what is steadily more in the later ones: [{what, from, to}], the most grown first. The first few are left to the warming up;
-## then the middle of the earlier half is held against the middle of the later one, and the last third may not have come down
+## then the middle of the earlier half is held against the middle of the later one, and the last one may not have come down.
+## A total that goes up nearly every time is told however little it is: a few things left behind at each opening
 static func creeps(all: Array) -> Array:
 	var warm := maxi(1, all.size() / 5)
 	var some := all.slice(warm)
@@ -84,10 +86,16 @@ static func creeps(all: Array) -> Array:
 		var a := _middle(row.slice(0, row.size() / 2))
 		var b := _middle(row.slice(row.size() / 2))
 		var least := FROM if not n.contains("KB") else 4096
-		if b - a < maxf(least, a * 0.05) or int(row[-1]) < b * 0.9: continue
+		if not (n in TOTALS and _drips(row)) and (b - a < maxf(least, a * 0.05) or int(row[-1]) < b * 0.9): continue
 		found.append({"what": n, "from": a, "to": b})
 	found.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p.to) / maxf(p.from, 1.0) > float(q.to) / maxf(q.from, 1.0))
 	return found
+
+static func _drips(row: Array) -> bool:
+	if row.size() < 8: return false
+	var up := 0
+	for i in range(1, row.size()): up += int(row[i] > row[i - 1])
+	return up >= (row.size() - 1) * 0.9
 
 static func _middle(row: Array) -> int:
 	var r := row.duplicate()

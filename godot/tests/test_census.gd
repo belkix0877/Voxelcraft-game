@@ -38,3 +38,13 @@ func test_what_creeps() -> String:
 	if found != ["up", "world (KB)"]: return "creeping: %s" % [found]
 	if not Census.creeps(all.slice(0, 3)).is_empty(): return "three are too few to say"
 	return ""
+
+## the hour of Dec 27: 13 objects stayed behind at every opening of a world, too few of 7000 for a share of them to show it
+func test_a_drip() -> String:
+	var menu := [6839, 6870, 6905, 6929, 6944, 6962, 6975, 6988, 7001, 7014, 7046, 7060, 7074, 7072, 7085, 7098, 7111, 7124, 7137, 7150, 7163, 7176, 7189, 7202, 7215, 7227, 7241]
+	var there := [7635, 7649, 7690, 7686, 7699, 7721, 7743, 7755, 7788, 7766, 7778, 7782, 7794, 7804, 7840, 7824, 7834, 7836, 7842, 7846, 7885, 7884, 7898, 7897, 7911, 7910, 7949]
+	var as_counts := func(row: Array) -> Array: return row.map(func(n: int) -> Dictionary: return {"objects": n, "Care.land": n})
+	var found := Census.creeps(as_counts.call(menu)).map(func(m: Dictionary) -> String: return m.what)
+	if found != ["objects"]: return "in the menu: %s" % [found]
+	if not Census.creeps(as_counts.call(there)).is_empty(): return "in the world it goes up and down"
+	return ""
