@@ -150,7 +150,7 @@ where you began, the stronger they are:
 - a **spider** rears up and spits a web that holds your feet: move;
 - a **slime** leaps and lands hard: be somewhere else.
 
-If you walk away, it goes home and heals. If it beats you, your things are near its home, and it's still there.
+If you walk away, it goes home and heals, and arrows and shots from beyond its ground hardly hurt it. If it beats you, your things are near its home, and it's still there.
 
 **Its trophy.** A beaten beast never comes back. It leaves a trophy: set it down, and from close by you can read whose it was and
 when you beat it. The strongest leave a **Lost Breath** as well. On Peaceful there are no named beasts.
