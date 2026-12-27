@@ -22,6 +22,7 @@ func _initialize() -> void:
 		if base.begins_with("test_") and base.ends_with(".gd"):
 			files.append(base)
 	files.sort()
+	load("res://player/weapons.gd").dice = 1.0      # no gun jams by chance in a test; one about jams says when
 	var filt := OS.get_environment("TEST_FILTER")
 	if filt != "":
 		var words := Array(filt.split(","))

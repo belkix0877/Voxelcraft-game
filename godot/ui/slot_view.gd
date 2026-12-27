@@ -28,6 +28,11 @@ var dim := false:
 		if v != dim:
 			dim = v
 			_update_look()
+var dark := false:               # something you don't know yet: only its outline
+	set(v):
+		if v != dark:
+			dark = v
+			_update_look()
 
 var icon: Control
 var count_label: Label
@@ -76,6 +81,8 @@ func _update_look() -> void:
 	var ghost := stack == null and ghost_id > 0
 	if ghost:
 		icon.modulate = Color(1.9, 1.8, 1.6, 0.2)
+	elif dark:
+		icon.modulate = Color(0.0, 0.0, 0.0, 0.8)      # only its outline: not known yet
 	elif dim:
 		icon.modulate = Color(0.55, 0.55, 0.55, 0.45)
 	else:

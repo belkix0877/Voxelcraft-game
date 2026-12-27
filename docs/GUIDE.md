@@ -208,10 +208,15 @@ Each boss opens the way to the next, and the journal always names the next step.
 
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot. It needs arrows.
-- **Guns from before:** the Sidearm, the Scattergun and the Repeater can't be made, only found. The Sidearm lies in
-  ruins, temples and dungeons, the Scattergun in temples, dungeons and the Barrows' crypts and vaults, the Repeater in
-  the vaults. The Barrow Knight leaves a Scattergun and the Cinder Tyrant a Repeater. Chests that somebody has opened
-  already don't fill again. The **gunsmith bench** makes their Rounds and Shells. Click to fire, right-click to aim, R to reload, V to
+- **Guns from before:** the Sidearm, the Scattergun and the Repeater have to be found first. The Sidearm lies in ruins,
+  temples and dungeons, the Scattergun in temples, dungeons and the Barrows' crypts and vaults, the Repeater in the
+  vaults. The Barrow Knight leaves a Scattergun and the Cinder Tyrant a Repeater. Chests that somebody has opened
+  already don't fill again. Once you've had one in your pack you know how it's made, and the **gunsmith bench** makes
+  more; until then its book shows only their outlines. Rounds and Shells it makes from the start.
+- **Reloading** goes in steps, and a step that's done stays done: shoot the round in the chamber, or take something else
+  in your hand, and it goes on from there next time. With a round still in the chamber it's a little quicker. About one shot in a
+  hundred jams: the gun only clicks until you press R, or pull again.
+- Click to fire, right-click to aim, R to reload, V to
   inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
 - **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds one round and hits hard: a head shot drops

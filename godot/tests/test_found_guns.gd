@@ -1,6 +1,6 @@
 extends RefCounted
-## The Sidearm, the Scattergun and the Repeater are only found: nothing makes them, every one of them turns up somewhere, and all
-## that goes with them can still be made. Whoever has one from before keeps it.
+## The Sidearm, the Scattergun and the Repeater have to be found first: every one of them turns up somewhere, and whoever has had
+## one in their pack can make more of them. All that goes with them can be made from the start.
 
 const Journal := preload("res://world/journal.gd")
 const FOUND := ["SIDEARM", "SCATTERGUN", "REPEATER"]
@@ -10,9 +10,59 @@ func _id(k: String) -> int: return int(Data.item_ids[k])
 func _made(id: int) -> bool:
 	return Data.recipes.any(func(r): return int(r.out[0]) == id)
 
-func test_not_made_but_what_they_need_is() -> String:
+## a grid with what this recipe takes
+func _grid(r: Dictionary) -> Array:
+	return Crafting.recipe_layout(r, 3).map(func(c): return Items.mk_stack(Crafting.first_id(c)) if c != null else null)
+
+func test_found_then_made() -> String:
 	for key in FOUND:
-		if _made(_id(key)): return "a recipe makes the %s" % key
+		var id := _id(key)
+		var rs: Array = Data.recipes.filter(func(r): return int(r.out[0]) == id)
+		if rs.is_empty(): return "no recipe for the %s" % key
+		var logic = load("res://ui/slot_logic.gd").new()
+		var inv := Inventory.new()
+		logic.open("gunsmith", inv)
+		for r in rs:
+			# not known: the bench makes nothing of it, by hand or from the book
+			if not Crafting.found_first(id) or not Crafting.match_recipe(_grid(r), 3, "bench").is_empty(): return "anybody can make the %s" % key
+			for s in _grid(r): if s != null: inv.add_stack(s)
+			if logic.fill_recipe(r) != "found": return "the book lays out the %s for anybody" % key
+			logic.grid = _grid(r)
+			logic.refresh_result()
+			if not logic.result.is_empty(): return "laid out by hand it makes the %s" % key
+			# in creative nothing has to be found
+			logic.all_known = true
+			logic.refresh_result()
+			if int(logic.result.get("id", 0)) != id: return "not in creative either: %s" % key
+			logic.all_known = false
+			# one in the pack, and it's known, also when that one is gone and after saving
+			inv.clear()
+			inv.add(id)
+			inv.changed()
+			inv.clear()
+			logic.refresh_result()
+			if int(logic.result.get("id", 0)) != id: return "had one, and still can't make the %s" % key
+			var later := Inventory.new()
+			later.load_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
+			if later.known != [id]: return "after saving: %s" % [later.known]
+	# each by itself; and what isn't marked asks for nothing
+	var one := Inventory.new()
+	one.add(_id("SIDEARM"))
+	one.changed()
+	if one.known != [_id("SIDEARM")]: return "a Sidearm teaches %s" % [one.known]
+	if Crafting.found_first(_id("LONG_RIFLE")): return "the long rifle must be found"
+	# an old save, from before this was written down: whoever carries one knows it, in a satchel too; rubbish is left out
+	var old := one.to_dict()
+	old.erase("known")
+	old.slots[3] = {"id": _id("SATCHEL"), "count": 1, "bag": [{"id": _id("REPEATER"), "count": 1}]}
+	one.load_dict(JSON.parse_string(JSON.stringify(old)))
+	if one.known != [_id("SIDEARM"), _id("REPEATER")]: return "an old save knows %s" % [one.known]
+	old.known = ["x", null, _id("STICK"), _id("SCATTERGUN"), {}]
+	one.load_dict(old)
+	if one.known != [_id("SCATTERGUN"), _id("SIDEARM"), _id("REPEATER")]: return "from a damaged save: %s" % [one.known]
+	return ""
+
+func test_what_they_need_is_made() -> String:
 	var guns: Dictionary = Data.tables.guns
 	for key in guns:
 		if not _made(_id(String(guns[key].ammo))): return "nothing makes %s's %s" % [key, guns[key].ammo]

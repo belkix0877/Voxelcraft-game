@@ -364,6 +364,7 @@ func ammo(d: Dictionary) -> void:
 		_reload_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_reload_row.alignment = BoxContainer.ALIGNMENT_END
 		var rl := W.label("Reloading", "HudLabel")
+		rl.name = "Word"
 		rl.add_theme_font_size_override("font_size", 15)
 		_reload_row.add_child(rl)
 		_reload_bar = ProgressBar.new()
@@ -394,7 +395,11 @@ func ammo(d: Dictionary) -> void:
 	_reload_row.visible = reloading >= 0.0 and not d.get("bow", false)
 	if _reload_row.visible:
 		_reload_bar.value = reloading
-	_ammo.add_theme_color_override("font_color", Color("ff8a65") if int(d.get("mag", 1)) == 0 and not d.get("bow", false) else Color.WHITE)
+		_reload_row.modulate.a = 0.6 if d.get("waiting", false) else 1.0
+		(_reload_row.get_node("Word") as Label).text = "Reload" if d.get("waiting", false) else "Reloading"
+	if d.get("jammed", false):
+		_ammo.text = "Jammed\n" + _ammo.text.get_slice("\n", 0)
+	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
 
 var _scope: Control
 var _reflex: Control

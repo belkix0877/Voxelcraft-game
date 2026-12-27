@@ -63,10 +63,11 @@ static func boss_kit(m: Node) -> bool:
 ## Keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
 ## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
 ## had cared for it, then as if you had stripped it, then as it is; G grows the village you stand in; O brings a Mossling that knows you well
-## enough to go digging; Y turns the year on by half a month; H says where the nearest beast with a name lives, and again: it's night. A key you bound yourself stays yours.
+## enough to go digging; Y turns the year on by half a month; H says where the nearest beast with a name lives, and again: it's night;
+## U jams the gun in your hand. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O, KEY_Y, KEY_H]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O, KEY_Y, KEY_H, KEY_U]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
 	var said := ""
@@ -78,7 +79,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_O: said = mossling_comes(main)
 		KEY_Y: said = year_turns(main)
 		KEY_H: said = beast_known(main)
+		KEY_U: said = gun_jams(main)
 	Events.emit_event("toast", {"text": said})
+
+## nobody can judge a movement they see once in a hundred shots
+static func gun_jams(m) -> String:
+	var s = m.weapons.held()
+	if not Guns.is_gun(s): return "Play test: take a gun in your hand first"
+	s.jam = true
+	m.inventory.changed()
+	return "Play test: a case is stuck in it. Pull the trigger, then R"
 
 static func year_turns(m) -> String:
 	if not _outdoors(m) or m.seasons == null: return "Play test: no seasons here"

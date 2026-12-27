@@ -2,10 +2,13 @@ class_name Guns
 extends RefCounted
 ## Gun specs from assets/data/guns.json (keyed by item key: SIDEARM, REPEATER, SCATTERGUN, LONG_RIFLE) and the rules
 ## for magazines and attachments, ported from the web version (02_blocks.js / 17_game.js).
-## A gun stack carries "mag" (rounds loaded; missing = full) and "att" (fitted attachments).
+## A gun stack carries "mag" (rounds loaded; missing = full), "att" (fitted attachments), "step" while a reload stands
+## unfinished (1: the old magazine or case is out, 2: the new rounds are in and it isn't shut yet) and "jam" (true: a case is stuck).
 ## Besides damage, reload and so on, a gun may say: "aimSpread" and "sway" (its cone when aimed and still, and what
 ## moving adds), "range" and "far" (how far it reaches, and what's left of its damage past 40 blocks), "zoom" [iron
-## sights, scope], "scope" (what its scope looks like), "bolt" (it loads one round by hand after every shot) and "fits"
+## sights, scope], "steps" (how far through a reload each step is done: "open" the bolt, "out" the old magazine or case,
+## "in" the new rounds, "shut" the slide or bolt), "topUp" (how long a reload takes with a round still in the chamber), "jam" (the
+## chance that a shot's case sticks) and "clear" (how long getting it out takes), "scope" (what its scope looks like), "bolt" (it loads one round by hand after every shot) and "fits"
 ## (the only fittings it takes: an old gun takes its own, which are marked "own" in items.json and go on nothing else).
 
 static var _by_id := {}
@@ -45,3 +48,21 @@ static func takes(gun_id: int, fitting: int) -> bool:
 
 static func ammo_id(stack) -> int:
 	return int(Data.item_ids.get(String(spec(int(stack.id)).get("ammo", "")), 0))
+
+## how far a reload that was left off has got: 0 (none), 1 or 2 (see the top)
+static func step_of(stack) -> int:
+	return int(stack.get("step", 0)) if stack != null else 0
+
+static func jammed(stack) -> bool:
+	return stack != null and bool(stack.get("jam", false))
+
+## the two notes above as a save may hold them (`from`, anything at all), onto a cleaned stack: what can't be so is left out
+static func clean_notes(from: Dictionary, onto: Dictionary) -> void:
+	var g := spec(int(onto.id))
+	if g.is_empty():
+		return
+	var step = from.get("step", 0)
+	if g.has("steps") and (step is float or step is int) and int(step) in [1, 2] and not (int(step) == 2 and mag_of(onto) <= 0):
+		onto.step = int(step)
+	if from.get("jam") is bool and from.jam:
+		onto.jam = true

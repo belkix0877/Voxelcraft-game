@@ -11,7 +11,15 @@
   "recoil": 0.035,
   "ammo": "ROUNDS",
   "pellets": 1,
-  "twoHand": false
+  "twoHand": false,
+  "steps": {
+   "out": 0.2,
+   "in": 0.68,
+   "shut": 0.88
+  },
+  "topUp": 1.15,
+  "jam": 0.01,
+  "clear": 0.7
  },
  "REPEATER": {
   "kind": "repeater",
@@ -25,7 +33,15 @@
   "recoil": 0.018,
   "ammo": "ROUNDS",
   "pellets": 1,
-  "twoHand": true
+  "twoHand": true,
+  "steps": {
+   "out": 0.2,
+   "in": 0.68,
+   "shut": 0.88
+  },
+  "topUp": 1.75,
+  "jam": 0.01,
+  "clear": 0.8
  },
  "SCATTERGUN": {
   "kind": "scatter",
@@ -41,7 +57,9 @@
   "pellets": 9,
   "twoHand": true,
   "shells": true,
-  "pump": true
+  "pump": true,
+  "jam": 0.01,
+  "clear": 0.9
  },
  "LONG_RIFLE": {
   "kind": "longrifle",
@@ -68,6 +86,14 @@
   "scope": "brass",
   "fits": [
    "BRASS_SCOPE"
-  ]
+  ],
+  "steps": {
+   "open": 0.1,
+   "out": 0.25,
+   "in": 0.575,
+   "shut": 0.665
+  },
+  "jam": 0.01,
+  "clear": 0.9
  }
 }

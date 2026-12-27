@@ -175,7 +175,7 @@ func _field() -> String:
 	if not heard.has("gun_longrifle") or not heard.has("rifle_roll"): return "the shot in the open: %s" % [heard]
 	var ticks := 2
 	var back := false
-	while int(gun.mag) == 0 and ticks < 600:
+	while (int(gun.mag) == 0 or w.reload > 0.0) and ticks < 600:
 		await _frames(1)
 		ticks += 1
 		var bolt: Node3D = main.view._gun_parts.bolt
@@ -188,7 +188,7 @@ func _field() -> String:
 	if steps != ["bolt_open", "magin", "bolt_close"]: return "heard %s" % [steps]
 	await _frames(3)
 	if (main.view._gun_parts.bolt as Node3D).transform.origin.length() > 0.001: return "the bolt stayed open"
-	# put away halfway: still empty, and it starts over when it's back in your hands
+	# put away halfway: still empty, and it goes on when it's back in your hands
 	gun.mag = 0
 	await _frames(60)
 	if w.reload <= 0.0: return "an empty one doesn't load itself"

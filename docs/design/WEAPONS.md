@@ -96,7 +96,7 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
   modern one instead: that's the open question above, one word either way. No bayonet yet.
 - **Named beasts** take a quarter from beyond their ground, from this as from everything else (Beast.SHRUG).
 - **The switch** (a commit of its own, "The Sidearm, Scattergun and Repeater are only found now"; it waits for the player's word
-  and can be left out whole): their recipes are gone; loot.json has them in ruins, temples, dungeons, crypts and vaults,
+  and can be left out whole; since then the player has said it, and that a gun once found can be made): their recipes are gone; loot.json has them in ruins, temples, dungeons, crypts and vaults,
   mobs.json gives the Knight a Scattergun and the Tyrant a Repeater, the journal's Sidearm page asks for any of the three.
   Loot is rolled when a chest is first opened, so in an old world every chest nobody has opened can hold one.
 - **Art and sound:** John's model (`tools/long_rifle_model.py` writes it into gun_models.json), icons from
@@ -156,14 +156,31 @@ on top of the long rifle, which can go in without it.
    It breaks off a reload, which then goes on from its last step.
 5. **Letting the bow down.** R lets the string down without loosing the arrow. Today only opening a screen does that.
 
-**Not in, on purpose:** a well-timed press for a faster reload (known as another game's own), jams, guns that wear out, guns that
+**Not in, on purpose:** a well-timed press for a faster reload (known as another game's own), guns that wear out, guns that
 overheat. They take something away from the player, or copy.
+
+**The player's word, Dec 27, 20:11 UTC** (typed to Alex, for 1.5): "Make them [find] only. But once found, you can craft them. And they
+have their ability. And animate the reload animations and equipping and 10% chance of jamming. Actually 1% jamming every bullet
+that fires. The animations have to be immaculate." How we read it (Alex, chat file):
+
+- **Found first, then made.** The Sidearm, the Scattergun and the Repeater lie in chests and with bosses; once you've had one in your
+  pack, the gunsmith bench makes more. It's you who knows it, not the world. The long rifle is made from the start.
+- **Jams: 1 shot in 100,** `jam` in guns.json. The shot goes off, its case sticks; the gun clicks until R, or a second pull, gets it
+  out, in under a second. Not on the shot that empties a magazine. The long rifle holds one round, so there every shot can: the
+  bolt sticks, and the reload goes on from the open bolt.
+- **Taking a gun up** gets a movement of its own on each gun, ready to shoot when today's 0.35 s are over.
+- **An ability of its own for each gun:** Alex is asking the player about four. None is built before their answer.
+- **Immaculate** means, for every movement: the hand touches what it moves on every frame; nothing goes in a straight line at one
+  speed; a sound falls on the frame where the parts meet; stopping at any moment makes no jump; it reads at every field of
+  view; it holds at 30 and at 144 pictures a second; no two guns share one. A script plays each alone, at full and quarter
+  speed, and that film is what the player sees at step 3.
 
 ### What changes: reloads, step by step
 
-**A step that's done stays done.** Sprint, strike, change slots, or press the trigger with a round still in the chamber, and the reload
-stops; next time it goes on from the last finished step. Ammo leaves your pack at the step where it goes into the gun, so
-nothing is ever lost or doubled. **With a round still in the chamber the last step falls away,** so topping up is a little quicker.
+**A step that's done stays done.** Strike, change slots, or press the trigger with a round still in the chamber, and the reload
+stops; next time it goes on from the last finished step. (Running doesn't stop it: you can load on the run today, and that
+stays.) Ammo leaves your pack at the step where it goes into the gun, and what was left in the old magazine goes back into the
+pack when it comes out, so nothing is ever lost or doubled. **With a round still in the chamber the last step falls away,** so topping up is a little quicker.
 From empty it takes exactly as long as now. An empty Sidearm's slide stays back, so you see that it's empty.
 
 Sounds in *italics* are new. The others stay as the player approved them, each on its own step.
@@ -217,6 +234,8 @@ right of it, and the HUD shows which (John: fine as it is).
 - One new note on a gun: `step`, how far its reload has got. A gun without it is simply not being reloaded, so every gun in every old
   world works as it is. `Inventory._clean` must let it through and keep it inside its limits. An older version drops it: such a
   gun just starts its reload over. `mag` and `att` mean what they mean now.
+- A second one, `jam`: a case is stuck in it. And `known`, on the player's own inventory: what they've found and so can make. Opened
+  for the first time, an old world counts what's in the pack; a gun in a chest teaches when it's taken out.
 - The new key: if the player has already put something on G, theirs stays, and the blow has no key until they give it one.
 - On a controller every button is taken. The right stick's click strikes while a gun is in your hand, and adds a waypoint
   otherwise, as now; the hint at the bottom says which of the two it does right now (Alex). A word in the chat before `pad.gd`.
@@ -233,7 +252,8 @@ right of it, and the HUD shows which (John: fine as it is).
 
 ### Order, each step by itself, tested, and shown before the next
 
-1. **The steps underneath:** reloads that stop and go on, topping up, `step` in saves. Little to see yet.
+1. **The steps underneath (built Dec 27):** reloads that stop and go on, topping up, `step` and `jam` in saves, jams (their
+   movements come with each gun), found first and then made. Little to see yet.
 2. **Handling:** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
    the player, if it's cheap to make (Alex).
 3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.

@@ -129,6 +129,7 @@ func _exit_tree() -> void:
 ## builds the window for a container and shows its contents
 func open(kind: String, inv: Inventory, creative := false, data := {}) -> void:
 	free_recipes = creative and kind != "inventory"
+	logic.all_known = creative
 	logic.open(kind, inv, creative and kind == "inventory", data)
 	is_open = true
 	_mouse = get_viewport().get_mouse_position() if is_inside_tree() else Vector2.ZERO
@@ -713,9 +714,13 @@ func entry_craftable(e: Dictionary) -> bool:
 	if free_recipes:
 		return true
 	for i in (e.recipes as Array).size():
-		if _fits_grid(e.recipes[i]) and _share(e.needs[i]) >= 1.0:
+		if _fits_grid(e.recipes[i]) and _share(e.needs[i]) >= 1.0 and not Crafting.locked(e.recipes[i], logic.known()):
 			return true
 	return false
+
+## something nobody can make until they've found one
+func entry_locked(e: Dictionary) -> bool:
+	return (e.recipes as Array).all(func(r): return Crafting.locked(r, logic.known()))
 
 func _fits_grid(r: Dictionary) -> bool:
 	return logic.w >= 3 or not bool(r.get("table", false))
@@ -759,6 +764,7 @@ func refresh_book() -> void:
 		var e: Dictionary = sv.payload
 		var can := entry_craftable(e)
 		sv.dim = not can
+		sv.dark = entry_locked(e)
 		# the count is the recipe shown's (a lantern from iron and a torch makes 1; from crystals, 4)
 		var n := int(_entry_recipe(e).out[1])
 		if n != int(e.count):
@@ -785,6 +791,7 @@ func _sort_book() -> void:
 		var share := 0.0
 		for needs: Array in e.needs:
 			share = maxf(share, _share(needs))
+		if entry_locked(e): share = 0.0
 		if share >= NEARLY: parts[1].append([-share, i])
 		else: parts[2].append([0.0, i])
 	for p in parts.size():
@@ -820,7 +827,7 @@ func use_book_entry(e: Dictionary, all := false) -> String:
 		book_status.remove_theme_color_override("font_color")
 		Events.emit_event("sfx", {"name": "click", "vol": 0.6})
 	else:
-		book_status.text = ("Needs a workbench." if err == "table" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
+		book_status.text = ("Needs a workbench." if err == "table" else "Find one first: then you'll know how it's made." if err == "found" else "Missing ingredients for %s." % Data.name_of(int(e.id)))
 		book_status.add_theme_color_override("font_color", Color("ffab94"))
 	logic.inv.changed()
 	return err
@@ -1010,6 +1017,8 @@ func _book_tip(e: Dictionary) -> Array:
 	var out: Array = []
 	var name_text := Data.name_of(int(e.id)) + (" × %d" % int(e.count) if int(e.count) > 1 else "")
 	out.append([name_text, ThemeBuilder.BONE])
+	if entry_locked(e):
+		return out + [["Find one first", Color("e8b27a")], ["Then you'll know how it's made", Color("b9b2a0")]]
 	var r := _entry_recipe(e)
 	var needs_table := bool(r.get("table", false)) and logic.w < 3
 	var parts: Array[String] = []

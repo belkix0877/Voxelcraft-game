@@ -18,6 +18,7 @@ const RIGHT := MOUSE_BUTTON_RIGHT
 var kind := "inventory"          # inventory | table | furnace | chest
 var inv: Inventory
 var creative := false
+var all_known := false           # creative, at a bench too: nothing has to be found first
 var data := {}                   # furnace or chest Dictionary (shared with gameplay)
 var w := 0                       # crafting grid width (0 = no grid)
 var grid: Array = []
@@ -82,7 +83,11 @@ func set_slot(r: Dictionary, s) -> void:
 		"furnace": data[FURNACE_KEYS[i]] = s
 
 func refresh_result() -> void:
-	result = Crafting.match_recipe(grid, w, station()) if w > 0 else {}
+	result = Crafting.match_recipe(grid, w, station(), known()) if w > 0 else {}
+
+## what the player has found, for the recipes that ask for it (null: everything, in creative)
+func known():
+	return null if all_known else inv.known
 
 ## which recipes this grid makes: the gunsmith bench has its own
 func station() -> String:
@@ -533,6 +538,8 @@ func fill_recipe(r: Dictionary, all := false) -> String:
 	var cells := Crafting.recipe_layout(r, w)
 	if cells.is_empty():
 		return "table"
+	if Crafting.locked(r, known()):
+		return "found"
 	# clicking the recipe that is already laid out adds one more set
 	var had := 0
 	if not all and book_recipe == r:

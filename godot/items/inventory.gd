@@ -8,6 +8,7 @@ const HOTBAR := 9
 
 var slots: Array = []     # stack Dictionary or null
 var armor: Array = [null, null, null, null]
+var known: Array = []     # what this player can make because they've had one (recipes marked "found"): item ids
 
 func _init(n := SIZE) -> void:
 	slots.resize(n)
@@ -15,7 +16,20 @@ func _init(n := SIZE) -> void:
 
 ## tell listeners (HUD, open screens) that the contents changed
 func changed() -> void:
+	for id in _learn(slots):
+		Events.emit_event("toast", {"text": "You know how %s %s is made now" % ["an" if Data.name_of(id).left(1) in ["A", "E", "I", "O", "U"] else "a", Data.name_of(id)], "icon": id})
 	Events.emit_event("inventory_changed", {"inv": self})
+
+## notes what's in these slots (and in packs in them) that can only be made once you've had one; returns what was new
+func _learn(from: Array) -> Array:
+	var new := []
+	for s in from:
+		if s == null: continue
+		if Crafting.found_first(int(s.id)) and not known.has(int(s.id)):
+			known.append(int(s.id))
+			new.append(int(s.id))
+		if s.get("bag") is Array: new.append_array(_learn(s.bag))
+	return new
 
 ## adds items, stacking onto matching stacks first; returns how many did not fit
 func add(id: int, count := 1, dur := -1) -> int:
@@ -177,7 +191,7 @@ func clear() -> void:
 	armor = [null, null, null, null]
 
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "armor": armor.duplicate(true)}
+	return {"slots": slots.duplicate(true), "armor": armor.duplicate(true), "known": known.duplicate()}
 
 ## loads saved contents; unknown ids are dropped (content may change between versions)
 func load_dict(d: Dictionary) -> void:
@@ -190,6 +204,13 @@ func load_dict(d: Dictionary) -> void:
 		var s = _clean(arm[i])
 		if s != null and Items.info(int(s.id)).has("armor"):
 			armor[i] = s
+	# what they can make: as saved, and whatever they carry now (a save from before this was kept)
+	known = []
+	var had = d.get("known", [])
+	if had is Array:
+		for id in had:
+			if (id is float or id is int) and Crafting.found_first(int(id)) and not known.has(int(id)): known.append(int(id))
+	_learn(slots)
 
 static func _clean(s):
 	if not (s is Dictionary) or not s.has("id"):
@@ -207,6 +228,7 @@ static func _clean(s):
 		for a in s.att:
 			att.append(String(a))         # fitted gun attachments: scope, mag, muzzle, grip
 		out.att = att
+	Guns.clean_notes(s, out)           # a reload left halfway, a stuck case
 	var bag_n := int(Items.info(id).get("bag", 0))
 	if bag_n > 0 and s.get("bag") is Array:
 		var bag: Array = []

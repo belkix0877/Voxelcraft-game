@@ -15,7 +15,8 @@ static func fits(want, id: int) -> bool:
 	return int(want) == id
 
 ## the result of a w×w crafting grid (Array of stacks/null, row by row): {"id", "count", "recipe"} or {}
-static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
+## known: what this player has found (Inventory.known); a recipe marked "found" makes nothing without it. null: everything's known
+static func match_recipe(grid: Array, w: int, station := "", known = []) -> Dictionary:
 	if station == "bench":
 		var fitted := fit_attachment(grid)
 		if not fitted.is_empty():
@@ -37,7 +38,7 @@ static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
 	var bw := max_x - min_x + 1
 	var bh := max_y - min_y + 1
 	for r in Data.recipes:
-		if bool(r.get("bench", false)) != (station == "bench"):
+		if bool(r.get("bench", false)) != (station == "bench") or locked(r, known):
 			continue
 		if r.has("items"):
 			var items: Array = r.items
@@ -80,6 +81,20 @@ static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
 			if ok:
 				return {"id": int(r.out[0]), "count": int(r.out[1]), "recipe": r}
 	return {}
+
+## is this a recipe for something you must have found first, and haven't?
+static func locked(r: Dictionary, known) -> bool:
+	return known != null and bool(r.get("found", false)) and not (known as Array).has(int(r.out[0]))
+
+static var _found := {}
+
+## can this only be made once you've had one?
+static func found_first(id: int) -> bool:
+	if _found.is_empty():
+		_found[0] = false
+		for r in Data.recipes:
+			if r.get("found", false): _found[int(r.out[0])] = true
+	return _found.get(id, false)
 
 ## the gunsmith bench fits an attachment to a gun: a gun plus one attachment it doesn't have yet gives the
 ## same gun with it fitted (result has "stack": the modified gun). Guns.takes says what goes on what.
