@@ -34,6 +34,7 @@ var hit_wall := false           # walked into something this tick (climbing ladd
 var on_ladder := false
 var in_water := false
 var swim_boost := 1.0              # Mireplate (main.gd sets it when your armour changes)
+var snared := 0.0                # seconds a web still holds your feet (entities/web_shot.gd)
 var head_in_water := false
 var flying := false
 var sneaking := false
@@ -201,6 +202,9 @@ func _perf__physics_process(dt: float) -> void:
 		speed = pf("sneakSpeed", 1.3)
 	elif sprinting:
 		speed = pf("sprintSpeed", 5.7)
+	if snared > 0.0:
+		snared -= dt
+		if not flying: speed *= 0.35
 	var wish := Vector3(-sin(yaw) * fwd + cos(yaw) * strafe, 0, -cos(yaw) * fwd - sin(yaw) * strafe)
 	if wish.length() > 1.0: wish = wish.normalized()
 	# on ice you gather way slowly and glide on when you stop; sneaking, you mind your feet

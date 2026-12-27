@@ -134,8 +134,16 @@ func close() -> void:
 	is_open = false
 	journal = null
 
-func _chapter_of(id: String) -> int:
+## the chapters, and once you've heard of a creature with a name, or found one, a page for those
+static func pages() -> Array:
 	var cs := JournalScript.chapters()
+	if BeastManager.notes().is_empty(): return cs
+	return cs + [{"id": BEASTS, "title": "Named Beasts", "icon": "BOW", "quests": [],
+		"text": "Some creatures have a name, and a place they never leave. The further from where you began, the worse they are."}]
+const BEASTS := "beasts"
+
+func _chapter_of(id: String) -> int:
+	var cs := pages()
 	for i in cs.size():
 		for q in cs[i].get("quests", []):
 			if String(q.id) == id: return i
@@ -159,7 +167,7 @@ func _build_chapters() -> void:
 		chapter_list.remove_child(c)
 		c.queue_free()
 	chapter_buttons.clear()
-	var cs := JournalScript.chapters()
+	var cs := pages()
 	for i in cs.size():
 		var c: Dictionary = cs[i]
 		var b := W.button("", "RowButton", select_chapter.bind(i), 52.0)
@@ -192,7 +200,7 @@ func _build_chapters() -> void:
 		chapter_buttons.append(b)
 
 func select_chapter(i: int) -> void:
-	var cs := JournalScript.chapters()
+	var cs := pages()
 	if cs.is_empty():
 		return
 	chapter = clampi(i, 0, cs.size() - 1)
@@ -201,7 +209,7 @@ func select_chapter(i: int) -> void:
 
 ## LB / RB on a controller
 func cycle_chapter(d: int) -> void:
-	var n := JournalScript.chapters().size()
+	var n := pages().size()
 	if n == 0:
 		return
 	select_chapter(posmod(chapter + d, n))
@@ -217,13 +225,15 @@ func default_focus() -> Control:
 func refresh() -> void:
 	if journal == null:
 		return
-	var cs := JournalScript.chapters()
+	var cs := pages()
 	var total := 0
 	var finished := 0
 	for i in cs.size():
-		var cnt: Vector2i = journal.chapter_counts(cs[i])
-		total += cnt.y
-		finished += cnt.x
+		var beasts: bool = cs[i].get("id") == BEASTS
+		var cnt: Vector2i = journal.chapter_counts(cs[i]) if not beasts else Vector2i(BeastManager.notes().keys().filter(BeastManager.is_beaten).size(), BeastManager.notes().size())
+		if not beasts:
+			total += cnt.y
+			finished += cnt.x
 		if i < chapter_buttons.size():
 			var b := chapter_buttons[i]
 			b.set_pressed_no_signal(i == chapter)
@@ -260,6 +270,8 @@ func refresh() -> void:
 		quest_list.add_child(_rumours_card())
 	if chapter == 0 and not journal.signs.is_empty():
 		quest_list.add_child(_signs_card())
+	if String(c.get("id", "")) == BEASTS and journal.beasts != null:
+		for r: Dictionary in journal.beasts.known(): quest_list.add_child(_beast_card(r))
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
 
@@ -323,6 +335,37 @@ func _signs_card() -> Control:
 	for k in JournalScript.SIGNS:
 		if not journal.signs.has(k): continue
 		var line := W.label(String(JournalScript.SIGNS[k]), "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
+
+## one of those with a name: what it can do and which way it lives. Beaten, there's a line through it
+func _beast_card(r: Dictionary) -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Beast_" + String(r.id).replace(",", "_")
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(4)
+	card.add_child(col)
+	var beaten := BeastManager.is_beaten(r.id)
+	var top := W.label(BeastManager.title(r), "RowTitle")
+	top.name = "Name"
+	top.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.modulate = Color(1, 1, 1, 0.55) if beaten else Beast.TAG_COLORS[r.strength - 1] if BeastManager.note_of(r.id).has("found") else Color(1, 1, 1, 0.8)
+	if beaten:
+		var through := ColorRect.new()
+		through.name = "Through"
+		through.color = Color(1, 1, 1, 0.9)
+		through.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE)
+		through.offset_top = 0.0
+		through.offset_bottom = 2.0
+		through.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top.add_child(through)
+	col.add_child(top)
+	var at := Vector2.ZERO
+	var p = journal.get("player")
+	if p != null: at = Vector2(p.position.x, p.position.z)
+	for l: String in BeastManager.told(r, at):
+		var line := W.label(l, "RowSub")
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(line)
 	return card

@@ -339,9 +339,12 @@ func talk(player_pos: Vector3) -> Dictionary:
 		data.chart = manager.towns.charts.buy
 		if not data.charts.is_empty(): data.trades = trades.slice(0, 2)
 	var r := rumour()
+	# (once the Barrow is no news to you, they tell of what lives round here and has a name)
+	var beast: String = manager.beasts.word(home.x, home.y, r) if not data.has("charts") and village != "" and manager != null and manager.beasts != null else ""
 	if not r.is_empty():
 		if not data.has("charts"): data.rumour = String(r.text)
 		Events.emit_event("barrow_rumour", r)
+	if beast != "": data.rumour = beast
 	return {"kind": "trade", "data": data}
 
 ## what this villager has heard of the nearest Barrow (world gen 2, from their village's well), or {}

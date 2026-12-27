@@ -9,8 +9,8 @@ extends Node
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
 ## --test-run=year,ice plays only those parts (PARTS); --blind draws only the pictures, for a computer without a graphics card.
 
-const PARTS := ["start", "build", "screens", "village", "night", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
-const HOME_PARTS := 8              # so many of them in the first world (Survival), the rest in the second (Creative)
+const PARTS := ["start", "build", "screens", "village", "night", "beast", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
+const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
 const SLOW := 100.0                # ms: a frame this long is felt
 const HOUR_CAP := 90.0             # seconds nothing may take longer than
 
@@ -307,7 +307,7 @@ func _run() -> void:
 		await wait(2.0)
 		finish()
 		for part: String in here:
-			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "year": "a year", "ice": "on the ice",
+			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "beast": "a beast", "year": "a year", "ice": "on the ice",
 				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}[part])
 			await call("_part_" + part)
 			let_go()
@@ -476,6 +476,73 @@ func _part_night() -> void:
 		await shot("storm at night")
 	fair_weather()
 	main.mobs.spawning = true
+
+## the nearest beast with a name: to its home after dark, beat it, and its trophy on the ground at your feet. The world shut
+## and opened again, it's still beaten
+func _part_beast() -> void:
+	var rm: BeastManager = main.beasts
+	var inv: Inventory = main.inventory
+	fair_weather()
+	main.mobs.spawning = false
+	main.mobs.clear()
+	var near := rm.around(p.position.x, p.position.z, 1500.0).filter(func(o) -> bool: return not BeastManager.is_beaten(o.id))
+	if not check("there's one not too far off", not near.is_empty()): return
+	var r: Dictionary = near[0]
+	say("  %s: a %s, strength %d, %s, at %d, %d" % [BeastManager.title(r), r.type, r.strength, ", ".join(r.traits), r.x, r.z])
+	for i in 4: inv.armor[i] = Items.mk_stack(PlaytestCapture._named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Sword"), 1)
+	inv.changed()
+	main.interaction.select(0)
+	main.survival.health = 20.0
+	main.survival.hunger = 20.0
+	clock(12, 22.0)
+	await put_down(float(r.x) + 14.5, float(r.z) + 0.5)
+	if not check("it's at its home", await until(func() -> bool: return rm.out.has(r.id), 15.0)): return
+	aim(rm.out[r.id].body.pos + Vector3(0, 1, 0))
+	check("you see its name, and you're told", await until(func() -> bool: return Array(_said).any(func(t: String) -> bool: return t.contains("You have found " + String(r.name))), 10.0))
+	var m: Beast = rm.out[r.id]
+	var t := await _fight(m, 60.0)
+	if not check("you beat it", _died == "" and BeastManager.is_beaten(r.id), "after %.0f s, health %.0f of 20" % [t, main.survival.health]): return
+	var id := TrophyModels.block_for(r.type)
+	await wait(1.0)
+	for d in main.drops.drops:
+		if int(d.stack.id) == id: await go(d.body.pos, 0.4, 8.0); break
+	if not check("its trophy is yours", await until(func() -> bool: return inv.count(id) > 0, 6.0), _where_lies(id)): return
+	# down on the ground before you, and read it
+	var slot := 0
+	while slot < 9 and (inv.slots[slot] == null or int(inv.slots[slot].id) != id): slot += 1
+	if not check("it's in your hotbar", slot < 9): return
+	main.interaction.select(slot)
+	for i in 8:
+		p.pitch = -0.75
+		await wait(0.3)
+		await tap("use")
+		await wait(0.3)
+		if inv.count(id) == 0: break
+		p.yaw += 0.8
+	var stands: Array = rm.trophies.nodes.keys().filter(func(q: Vector3i) -> bool: return rm.trophies.whose(q).get("id") == r.id)
+	if not check("you can put it down, and it's the same one's", stands.size() == 1, "%d stand" % stands.size()): return
+	aim(Vector3(stands[0]) + Vector3(0.5, 0.25, 0.5))
+	await wait(0.5)
+	check("it says whose it was", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
+	await shot("the trophy")
+	main.mobs.spawning = true
+	_timing = false
+	await leave()
+	if not await open(_worlds[0], ""): return
+	await wait(3.0)
+	_prev = 0
+	_timing = true
+	rm = main.beasts
+	check("the world opened again, it's still beaten", BeastManager.is_beaten(r.id) and not rm.out.has(r.id) and String(rm.find(r.id).name) == String(r.name))
+	check("and its trophy still says whose it was", String(rm.trophies.whose(stands[0]).get("name", "")) == String(r.name))
+
+## where a thing on the ground is, for the report
+func _where_lies(id: int) -> String:
+	if main.inventory.count(id) > 0: return ""
+	for d in main.drops.drops:
+		if int(d.stack.id) == id: return "it lies at %s in %s, you're at %s" % [d.body.pos.snappedf(0.1), Data.name_of(block(Vector3i(d.body.pos.floor()))), p.position.snappedf(0.1)]
+	return "it's nowhere"
 
 ## the levellest dry place not far off, with nothing standing on it
 func _open_ground() -> Vector2:

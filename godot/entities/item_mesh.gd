@@ -22,7 +22,7 @@ static func for_item(id: int) -> Mesh:
 
 ## blocks shown as 3D models in the hand and on the ground: whole cubes and the solid box shapes (slabs,
 ## chests, bedrolls, farmland, paths, lanterns); everything else is its icon extruded
-const BOX_MODELS := ["slab", "chest", "bed", "farmland", "lantern"]
+const BOX_MODELS := ["slab", "chest", "bed", "farmland", "lantern", "trophy"]
 
 static func is_flat(id: int) -> bool:
 	if not Data.is_block(id) or Data.item_tiles.has(id):

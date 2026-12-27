@@ -100,6 +100,7 @@ func rumour_rings() -> Array[Dictionary]:
 		out.append({"centre": Vector2(int(r.get("hx", 0)), int(r.get("hz", 0))), "r": float(r.get("hr", 50)),
 			"text": String(r.get("text", ""))})
 	if burrows != null: out.append_array(burrows.rings())      # and the ones off a Mossling's scrap of map
+	if main.beasts != null: out.append_array(main.beasts.rings())      # and round the named beasts
 	return out
 
 ## everything to draw in this dimension: [{kind: "waypoint"/"death"/"spawn", name, color, pos: Vector3, id}]

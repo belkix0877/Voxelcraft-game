@@ -70,6 +70,28 @@ in the code, the texts, the files and the saves (`world.json "beasts"`: square -
    it, save, open again, it's still gone.
 4. Both renderers, then Alex.
 
+## As built (Mike, claude/mike-beasts)
+
+- `godot/world/beasts.gd` (BeastManager: who lives where, what you know of them, bringing them out and putting them away)
+  and `godot/entities/beast.gd` (the creature). `beast_at(sx, sz)` answers for a square from the seed alone, always from the
+  Overworld's land, also while you're in the Skyreach or the Emberdeep. Its records are read-only in the engine: code that
+  tried to change one would fail.
+- The distances, the squares and the share are the page's. In four worlds: 128 to 148 beasts in 256 squares (sea and cliffs
+  take some), the nearest 236 to 374 blocks from the start, about five within 700. Each world has a few of strength 1,
+  some twenty of strength 2, and the rest far out.
+- `world.json "beasts"`: "square x,z" → {told, found, beaten}, each a day. A beast you've never heard of writes nothing.
+  Between its home and your leaving it, a hurt one isn't kept: come back later and it's whole.
+- A villager tells of the nearest one within 640 blocks that you don't know of (when their Barrow is no news to you). It
+  goes in the journal, and on the map as a circle 70 blocks wide each way whose middle is NOT its home: you still look for it.
+  Once you've seen it, the circle is round its home. Without a village you find them by walking.
+- The squares round you are worked out ahead on another thread (0.07 ms for most, up to 26 ms where it means planning a new
+  village), so neither a step nor a talk waits for them.
+- A splitter's small ones are born as the beast's own, stronger from the start. No ordinary creature is changed by anything.
+- **Once 1.4 is out, the lists that the seed picks from (kinds, names, epithets, traits), their order and the numbers above
+  are fixed:** a change gives every world other beasts, and a beaten one could be another. `test_beasts.gd` holds sixteen
+  squares of one world for that.
+- Play-test build: H puts the nearest one you don't know in the journal and on the map; again, ten at night.
+
 ## Looked for patents and look-alikes
 
 2026-12-27, Alex. Not legal advice; none of us is a lawyer.

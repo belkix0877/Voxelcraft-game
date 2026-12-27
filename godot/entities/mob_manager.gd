@@ -87,6 +87,7 @@ func _init() -> void:
 var towns: Towns = null         # the villages that grow (world/towns.gd)
 var works = null                # Works: what is built from blueprints (world/works.gd)
 var care: Care = null           # how the land is where they live (world/care.gd)
+var beasts = null               # BeastManager: the ones with a name (world/beasts.gd)
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
@@ -383,9 +384,8 @@ func kill(mob: Mob, drops: bool) -> void:
 	# big slimes split into little ones
 	if mob.type == "slime" and mob.size > 1:
 		for i in 2 + randi() % 2:
-			var s := spawn("slime", b.pos + Vector3((randf() - 0.5) * 0.6, 0.2, (randf() - 0.5) * 0.6))
+			var s := mob.small_one(b.pos + Vector3((randf() - 0.5) * 0.6, 0.2, (randf() - 0.5) * 0.6))
 			if s != null:
-				s.set_size(1)
 				s.body.vel.y = 4.0
 				s.kb = Vector2(randf() - 0.5, randf() - 0.5) * 3.0
 				s.angry = 30.0
@@ -489,7 +489,7 @@ func melee(mob: Mob) -> void:
 func shoot_at_player(mob: Mob) -> void:
 	var fwd := Vector3(sin(mob.yaw), 0, cos(mob.yaw))
 	var origin := mob.body.pos + Vector3(0, mob.body.height * 0.78, 0) + fwd * 0.45
-	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", float(mob.def.get("dmg", 3)) * ctx.dmul)
+	shoot_arrow(origin, ctx.eye - Vector3(0, 0.3, 0), "mob", mob.arrow_damage() * ctx.dmul)
 
 ## aimed shot: leads upward to make up for the drop, with a little scatter
 func shoot_arrow(origin: Vector3, target: Vector3, owner: String, dmg: float) -> Arrow:
