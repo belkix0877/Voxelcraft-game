@@ -166,7 +166,7 @@ func _perf__process(dt: float) -> void:
 		d.light_t -= dt
 		if d.light_t <= 0.0:
 			d.light_t = 0.5 + randf() * 0.2
-			var l := world.approx_light(d.body.pos + Vector3(0, 0.2, 0))
+			var l := world.light_for_things(d.body.pos + Vector3(0, 0.2, 0))
 			var sky := l.x / 15.0 * (0.1 + 0.9 * Game.daylight)
 			var level: float = max(sky, l.y / 15.0)
 			var mat := _materials[clampi(roundi(level * 15.0), 0, 15)]

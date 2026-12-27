@@ -186,6 +186,8 @@ func _update_hint() -> void:
 		lines.append("Creative: %s (or Go) to go there." % (Prompts.plain("{accept} twice", true) if Pad.active else "double-click"))
 	hint.text = "\n".join(lines)
 	_above_bar.visible = Pad.active
+	readout.offset_bottom = -44 if Pad.active else -12          # (clear of that bar)
+	readout.offset_top = readout.offset_bottom
 
 # ── every frame ──
 func _process(dt: float) -> void:
@@ -254,6 +256,8 @@ func _input(event: InputEvent) -> void:
 				if e.pressed:
 					zoom_at(canvas.size * 0.5, ZOOM_STEP if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else 1.0 / ZOOM_STEP)
 				get_viewport().set_input_as_handled()
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT:
+				get_viewport().set_input_as_handled()      # (the pointer reads them itself; the engine would go from field to field as well)
 			JOY_BUTTON_BACK:
 				if e.pressed and not fresh:
 					close_requested.emit()
@@ -272,18 +276,26 @@ func zoom_at(at: Vector2, k: float) -> void:
 	var before := to_world(at)
 	scale_px = clampf(scale_px * k, MIN_SCALE, MAX_SCALE)
 	center = before - (at - canvas.size * 0.5) / scale_px
-	canvas.queue_redraw()
+	_tell()
 
 func recenter() -> void:
 	if nav == null:
 		return
 	var p := nav.player_pos()
 	center = Vector2(p.x, p.z)
-	canvas.queue_redraw()
+	_tell()
 
 func find(pos: Vector3) -> void:
 	center = Vector2(pos.x, pos.z)
+	_tell()
+
+## the map has moved: the line at the bottom tells of what is under the pointer now, or, with the pointer off the map (on a
+## Find), of the middle of the picture
+func _tell() -> void:
 	canvas.queue_redraw()
+	if nav == null or not is_inside_tree(): return
+	var at := canvas.get_local_mouse_position() if not Pad.active else canvas.get_global_transform().affine_inverse() * vcursor.pos
+	_update_readout(at if Rect2(Vector2.ZERO, canvas.size).has_point(at) and not panel.get_global_rect().has_point(canvas.get_global_transform() * at) else canvas.size * 0.5)
 
 func _on_canvas_input(event: InputEvent) -> void:
 	if not is_open or nav == null:
@@ -500,12 +512,30 @@ func _refresh_distances() -> void:
 		(l as Label).text = "%d, %d, %d · %s" % [floori(p.x), floori(p.y), floori(p.z), Compass.distance_text(p.distance_to(you))]
 
 # ── the controller's pointer (VirtualCursor) ──
+## (a row that is scrolled out of sight is no place for the pointer)
 func cursor_targets() -> Array:
-	var out: Array = []
-	for c in _controls(panel):
-		if (c is Button or c is LineEdit or (c is IconBox and c.mouse_filter == Control.MOUSE_FILTER_STOP)) and c.is_visible_in_tree():
-			out.append(c.get_global_rect())
-	return out
+	var sight := scroll.get_global_rect()
+	return _stops(panel).filter(func(c: Control) -> bool: return not scroll.is_ancestor_of(c) or sight.has_point(c.get_global_rect().get_center())).map(func(c: Control) -> Rect2: return c.get_global_rect())
+
+func _stops(of: Node) -> Array:
+	return _controls(of).filter(func(c) -> bool: return (c is Button or c is LineEdit or (c is IconBox and c.mouse_filter == Control.MOUSE_FILTER_STOP)) and c.is_visible_in_tree())
+
+## up and down on the list the D-pad goes on past its edges
+func cursor_rows(at: Vector2, dir: Vector2) -> Array:
+	if dir.y == 0.0 or not scroll.get_global_rect().has_point(at): return []
+	return _stops(list).map(func(c: Control) -> Rect2: return c.get_global_rect())
+
+func cursor_reveal(at: Vector2) -> Vector2:
+	var sight := scroll.get_global_rect()
+	for row: Control in list.get_children():
+		var r := row.get_global_rect()
+		if not r.has_point(at): continue
+		var by := maxf(0.0, r.end.y - sight.end.y) if r.position.y >= sight.position.y else r.position.y - sight.position.y
+		var k := scroll.get_global_transform().get_scale().y
+		var was := scroll.scroll_vertical
+		scroll.scroll_vertical += int(signf(by) * ceilf(absf(by) / k))
+		return Vector2(0.0, (was - scroll.scroll_vertical) * k)
+	return Vector2.ZERO
 
 func _controls(n: Node) -> Array:
 	var out: Array = []

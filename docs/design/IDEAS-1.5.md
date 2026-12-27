@@ -7,7 +7,13 @@ built or promised. Each idea is one line of what it is and why a player would lo
 **Looked for patents and look-alikes:** not looked yet for any of these. Whichever the player picks gets that look
 before anybody builds, as for every design page.
 
-## The five we'd put first
+## The player's choice (Dec 27, about noon their time)
+
+**Fishing That Knows the Year comes next, after 1.4.** The player's words: "the 5 ideas, only 5th looks good". So the
+White Stag, Ruins That Remember, the Yearbook and the Ice Sail are dropped: they stay below only as a record, not to be
+offered again. The fishing design goes on its own page, docs/design/FISHING.md.
+
+## The five we put first
 
 1. **The White Stag** (Joe, M). Once a season a rare animal passes through your land. It hears your steps and smells
    you when the wind blows toward it. You find it by its prints and by the birds going quiet, and get close with
@@ -67,7 +73,6 @@ before anybody builds, as for every design page.
 - Long Night, Relics, Barrow delves, Rooms that matter and the Field journal's sketches (PLAN-AFTER-1.1.md) are still
   waiting too; the long rifle and the other guns are on WEAPONS.md; the sky and multiplayer stay plans.
 
-## What the player decides
+## What the player decided
 
-Which of these, if any, and in what order. Our pick for the first is the White Stag, then the Yearbook, since it is
-small and helps the game get known.
+Fishing, and none of the other four of the five. The runners-up and Sam's three were not put to them one by one.

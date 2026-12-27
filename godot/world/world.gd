@@ -414,6 +414,14 @@ func approx_light(p: Vector3) -> Vector2:
 					blk = v
 	return Vector2(sky, blk)
 
+## the same for what you look at (things on the ground, trophies, your hand): under a branch, a bridge or a roof the light also
+## comes in from the side, from the nearest column that is open to the sky, as it does for the creatures. Never darker than
+## approx_light, which rules like what grows where go by
+func light_for_things(p: Vector3) -> Vector2:
+	var l := approx_light(p)
+	if l.x < 14.0: l.x = maxf(l.x, MobLight.sky(self, floori(p.x), floori(p.y), floori(p.z)))
+	return l
+
 func is_solid(x: int, y: int, z: int) -> bool:
 	return Blocks.solid[get_block(x, y, z)] == 1
 

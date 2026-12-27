@@ -27,10 +27,11 @@ const FULL := 12                         # a town has so many people, and
 const GROWS_ON := 4                      # so many more than lived there before you came
 const SAFE_TOWN := 56.0
 const VIEW := 6                          # a map maker wants glass so far above the door
-const RANKS := ["", "hamlet", "village", "town"]
-const FIRST := ["Alder", "Apple", "Ash", "Barley", "Birch", "Briar", "Brook", "Clover", "Cob", "Dove", "Elder", "Fallow", "Fern", "Goose", "Hazel",
+static var RANKS := ["", "hamlet", "village", "town"]
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var FIRST := ["Alder", "Apple", "Ash", "Barley", "Birch", "Briar", "Brook", "Clover", "Cob", "Dove", "Elder", "Fallow", "Fern", "Goose", "Hazel",
 	"Honey", "Kettle", "Lark", "Linden", "Mallow", "Meadow", "Miller", "Nettle", "Oat", "Plum", "Quill", "Rush", "Tansy", "Thatch", "Wren"]
-const LAST := ["bank", "barrow", "beck", "bridge", "combe", "cote", "croft", "den", "field", "ford", "garth", "ham", "hurst", "ley", "mere", "stead",
+static var LAST := ["bank", "barrow", "beck", "bridge", "combe", "cote", "croft", "den", "field", "ford", "garth", "ham", "hurst", "ley", "mere", "stead",
 	"stoke", "thorpe", "well", "wick"]
 
 var world: VoxelWorld
