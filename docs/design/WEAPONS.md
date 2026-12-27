@@ -95,6 +95,10 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 - **Own fittings:** "fits" in guns.json names what it takes, now BRASS_SCOPE. Write "SCOPE" there and it takes the bench's
   modern one instead: that's the open question above, one word either way. No bayonet yet.
 - **Named beasts** take a quarter from beyond their ground, from this as from everything else (Beast.SHRUG).
+- **The switch** (a commit of its own, "The Sidearm, Scattergun and Repeater are only found now"; it waits for the player's word
+  and can be left out whole): their recipes are gone; loot.json has them in ruins, temples, dungeons, crypts and vaults,
+  mobs.json gives the Knight a Scattergun and the Tyrant a Repeater, the journal's Sidearm page asks for any of the three.
+  Loot is rolled when a chest is first opened, so in an old world every chest nobody has opened can hold one.
 - **Art and sound:** John's model (`tools/long_rifle_model.py` writes it into gun_models.json), icons from
   `tools/paint_rifle_icons.py`, sounds from `tools/build_rifle_sounds.py`.
 

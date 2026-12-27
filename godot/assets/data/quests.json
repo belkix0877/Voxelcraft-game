@@ -1566,22 +1566,20 @@
     },
     {
      "id": "oe_sidearm",
-     "title": "Sidearm",
-     "text": "Make a sidearm at the bench and a box of rounds for it.",
+     "title": "From Before",
+     "text": "Whoever built the old places had guns nobody can make any more. Look in ruins, in temples, under the stones, and at what the great ones guard. The bench still makes what they shoot.",
      "icon": "SIDEARM",
-     "requires": [
-      "oe_bench"
-     ],
+     "requires": [],
      "tasks": [
       {
-       "kind": "craft",
-       "item": "SIDEARM",
+       "kind": "collect",
+       "item": [
+        "SIDEARM",
+        "SCATTERGUN",
+        "REPEATER"
+       ],
+       "label": "A gun from before",
        "count": 1
-      },
-      {
-       "kind": "craft",
-       "item": "ROUNDS",
-       "count": 16
       }
      ],
      "rewards": [
