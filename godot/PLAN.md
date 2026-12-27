@@ -567,7 +567,7 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
-**2026-12-27 05:15 UTC: NAMED BEASTS IS IN (claude/mike-beasts 10c0c85, read by Alex; 926 passed; its self-play part all well on OpenGL and Vulkan). Still to come before 1.4 goes out, because the seed's lists are fixed from then on: John's epithets from the land (LAND in world/beasts.gd). Never seen on a real Mac or Windows PC. Next: Joe's music, then a 1.4 test build for the player.**
+**2026-12-27 05:58 UTC: NAMED BEASTS IS IN AND COMPLETE (claude/mike-beasts 2160c34, read by Alex; 927 passed; its self-play part all well on OpenGL and Vulkan). John's names from the land are in, beasts no longer end up in treetops, the distances stay. The seed's lists are fixed once 1.4 is out. Never seen on a real Mac or Windows PC. Next: Joe's music, then a 1.4 test build for the player.**
 
 **2026-12-27 04:27 UTC: 1.3.0 IS OUT (tag v1.3.0 = 7719fc7 = claude/duet-next, published by the player 04:24 UTC). Both public downloads fetched and compared: the same files that were tested (mac 0dccd93b, windows 57940349); latest release, not a pre-release. `main` is 1.3.0 too since 04:35 UTC, on the player's word ("Update main to 1.3.0"): a merge commit with the files of ed152df, which is the release plus texts only (README with pictures, download link, the seasons). Next, 1.4 on the work branch: Joe's music (claude/joe-menu-music).**
 
