@@ -6,7 +6,14 @@ plan for the team?" Speech on a call can be misheard, so anything below that res
 player before it is built.
 
 
-**Looked for patents and look-alikes:** not looked yet.
+**Looked for patents and look-alikes** (John, Dec 27; a web search, not a search of a patent database, and no lawyer's view):
+- Patents: searched for a game weapon that fires items from your pack with damage set by the item, and for crafted versus
+  found-only weapons. Nothing came up that names these. A patent search proper has not been done.
+- Look-alikes: a flintlock pistol and a musket are in Terraria, and Minecraft mods have muskets, flintlocks and blunderbusses
+  (Musket Mod, Black Powder, Olden Guns and others). These are real-world kinds of gun, so the kind is free to use; our
+  names, models and icons stay our own and copy none of theirs. Fallout's Junk Jet fires junk you carry: the blunderbuss's
+  "loaded with a block" is near it, so ours stays a short-range spray whose block sets the damage, not a launcher of the
+  item itself. The long rifle, the storm rifle and the ember cannon: nothing close found.
 
 ## What we have now
 
