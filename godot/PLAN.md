@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-27 10:32 UTC: Sam's mend is in (a closed world's helpers leave the memory; --test-run=long plays an hour and says what creeps up), 942 passed, self-play well on OpenGL and Vulkan. NOT in the player's second test build: it goes into the next one, together with what they find.**
+
 **2026-12-27 10:11 UTC: Sam's hour in one world: 55 rounds, no script error, one small drip at every closing of a world (about 20 KB; the mend is OK'd, on claude/moved-session-gzpb3n with the long run, draft PR 21, for the next test build). A script error now fails a test (Mike); 939 passed under it. FOR 1.5, NOT IN THE WORK BRANCH: Joe's long rifle, claude/joe-long-rifle 310eb1a, code read, no faults, looked at on Vulkan and OpenGL; goes in once 1.4 is out. The player still has to hear its sounds and say whether the Sidearm, Scattergun and Repeater become finds only (commit ee5bd3e, can be left out).**
 
 **2026-12-27 09:28 UTC: THE SECOND 1.4 TEST BUILD IS WITH THE PLAYER (mac b6c67c4c, windows 5c661561; 939 passed; all 14 self-play parts and the strong beasts well from both packages). Waiting for: the player's play test, Sam's hour-long run (draft PR 21, not merged), Mike's "a script error is a failure" for the tests, Joe's long rifle for 1.5. For the player: are the strong fights (5 to 14 s with an iron sword) long enough; does the music fit; which of the five ideas on docs/design/IDEAS-1.5.md.**
