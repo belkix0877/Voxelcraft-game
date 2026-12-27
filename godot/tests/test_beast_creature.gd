@@ -186,6 +186,45 @@ func test_leash_and_healing() -> String:
 	if m._off(m.body.pos) > Beast.WANDER + 3.0: return "it strayed %.0f" % m._off(m.body.pos)
 	return ""
 
+## it won't come after you out there, so it can't be shot down from out there either; and it says so, once
+func test_not_shot_from_afar() -> String:
+	for keen in [false, true]:
+		var far := Beast.KEEN_LEASH if keen else Beast.LEASH
+		var m := _out("zombie", ["keen"] if keen else [], 3)
+		for at in [[far + 1.0, 6.0 * Beast.SHRUG], [far - 1.0, 6.0]]:
+			player.position = _at(at[0], 0)
+			for i in 2:
+				var was := m.hp
+				mm.hit(m, 6.0, player.position, false)
+				if absf(was - m.hp - at[1]) > 0.01: return "keen %s: a blow from %.0f off took %.1f" % [keen, at[0], was - m.hp]
+		if toasts.size() != 1 or not toasts[0].begins_with("Grim Rattle shrugs"): return "told: %s" % [toasts]
+	return ""
+
+## a slime that leaps into a lake comes down on no ground: its leap is over all the same, and it goes home
+func test_leap_into_water() -> String:
+	_reset()
+	for z in range(-R, R + 1):
+		for x in range(-R, R + 1):
+			for y in range(1, 5): world.set_block(c.x + x, c.y + y, c.z + z, Blocks.STONE if maxi(absi(x), absi(z)) == R or x < -5 else Blocks.WATER)
+	var m := rm.bring(_rec("slime", [], 3, -9), _at(-9, 0) + Vector3(0, 4, 0))
+	player.position = _at(0, 0) + Vector3(0, 3.6, 0)
+	_run(0.5)
+	m._begin("tell")
+	var leapt := false
+	var wet := 0              # ticks it went on leaping in the water
+	var bad := ""
+	for i in 240:
+		_run(1.0 / 60.0)
+		leapt = leapt or m.move == "leap"
+		if leapt and m.body.in_liquid: wet += 1
+		if leapt and m.move == "": break
+	if not leapt or wet == 0: bad = "it didn't leap into the water (%s, %d)" % [leapt, wet]
+	elif m.move != "" or wet > 3: bad = "it went on leaping in the water for %d ticks" % wet
+	for z in range(-R, R + 1):
+		for x in range(-R, R + 1):
+			for y in range(1, 5): world.set_block(c.x + x, c.y + y, c.z + z, Blocks.AIR)
+	return bad
+
 func test_numbers() -> String:
 	var plain: Dictionary = MobManager.defs()["zombie"]
 	var m := _out("zombie", ["quick"])

@@ -6,6 +6,7 @@ extends Mob
 ##
 ##   at home    it wanders within a few blocks of its home, and fights you when you come near it there
 ##   leash      it won't be led off: once you're too far from its home it turns back and heals
+##              and from out there your blows hardly mark it (SHRUG): it can't be shot down by somebody it won't come after
 ##   by day     a zombie or a skeleton without a helmet isn't out at all: at first light it digs itself in
 ##   its move   from strength 2 on it has one thing its kind hasn't, and always shows it first (a light grows in it, for TELL
 ##              seconds, and it stands still): then you have time to get out of the way
@@ -20,6 +21,7 @@ extends Mob
 const BIGGER := 1.15
 const LEASH := 24.0              # you this far from its home: it gives you up (a keen one: further)
 const KEEN_LEASH := 34.0
+const SHRUG := 0.25              # what's left of a blow from beyond that
 const WANDER := 8.0              # as far as it strolls from its home
 const HEAL := 0.1                # of its health a second, once it's home and you've let it be
 const LET_BE := 5.0
@@ -36,6 +38,7 @@ const CHARGE_TIME := 1.1
 const CHARGE_SPEED := 3.4        # times its own
 const CHARGE_HARD := 1.6         # and it hits this much harder
 const WINDED := 1.4
+const LEAP_TIME := 2.5           # a leap that has found no ground by then is over
 const SLAM_REACH := 2.6
 const SLAM_HARD := 1.5
 const TAG_COLORS := [Color(0.96, 0.92, 0.84), Color(1.0, 0.78, 0.42), Color(1.0, 0.48, 0.36)]
@@ -61,6 +64,7 @@ var _pace := 0.0                 # and how fast it goes just now, if not at its 
 var _hard := 1.0
 var _light: OmniLight3D
 var _since_hit := 99.0
+var _shrug_t := 0.0              # until it says so again
 var _leave_t := 0.0
 var _again := -1.0
 var _tag: Label3D
@@ -341,7 +345,8 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		return
 	_second_arrow(dt)
 	var from_home := _off(body.pos)
-	var far := KEEN_LEASH if has("keen") else LEASH
+	var far := _reach()
+	_shrug_t -= dt
 	if c.can_target and _off(c.feet) < far and sees and dist < sight:
 		going_home = false
 		angry = maxf(angry, 0.5)        # (a spider too, whatever the light)
@@ -378,6 +383,18 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			_spring = 0.5
 	_out_of_the_tree(dt, c, to)
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
+
+## how far from its home it goes for you
+func _reach() -> float:
+	return KEEN_LEASH if has("keen") else LEASH
+
+func damage_taken(from: Vector3) -> float:
+	var all := super.damage_taken(from)
+	if beast_id == "" or manager.player == null or _off(manager.player.position) < _reach(): return all
+	if _shrug_t <= 0.0:
+		_shrug_t = 20.0
+		Events.emit_event("toast", {"text": "%s shrugs it off from there · go closer to its home" % rec.get("name", "")})
+	return all * SHRUG
 
 func _off(p: Vector3) -> float:
 	return Vector2(p.x - home.x, p.z - home.z).length()
@@ -508,6 +525,7 @@ func _go_on(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			walking = true
 			target_yaw = _way
 			if body.on_ground and _move_t > 0.2: _slam(c, to, dist)
+			elif (body.in_liquid and _move_t > 0.2) or _move_t > LEAP_TIME: _end()      # (into a lake: there it would swim on for good)
 
 func _let_go(c: Ctx, to: Vector3, dist: float) -> void:
 	_way = atan2(to.x, to.z)
