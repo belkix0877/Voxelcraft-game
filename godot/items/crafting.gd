@@ -82,7 +82,7 @@ static func match_recipe(grid: Array, w: int, station := "") -> Dictionary:
 	return {}
 
 ## the gunsmith bench fits an attachment to a gun: a gun plus one attachment it doesn't have yet gives the
-## same gun with it fitted (result has "stack": the modified gun). Scatterguns take no scope.
+## same gun with it fitted (result has "stack": the modified gun). Guns.takes says what goes on what.
 static func fit_attachment(grid: Array) -> Dictionary:
 	var stacks := grid.filter(func(x): return x != null)
 	if stacks.size() != 2:
@@ -98,7 +98,7 @@ static func fit_attachment(grid: Array) -> Dictionary:
 		return {}
 	var k := String(Items.info(int(att.id)).attach)
 	var have: Array = gun.get("att", [])
-	if have.has(k) or (k == "scope" and String(Guns.spec(int(gun.id)).kind) == "scatter"):
+	if have.has(k) or not Guns.takes(int(gun.id), int(att.id)):
 		return {}
 	var out: Dictionary = (gun as Dictionary).duplicate(true)
 	out.count = 1

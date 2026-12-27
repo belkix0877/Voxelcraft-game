@@ -984,5 +984,18 @@
   "stack": 1,
   "dur": 100,
   "desc": "It drinks the sun, and remembers noon"
+ },
+ "223": {
+  "id": 223,
+  "name": "Long Rifle",
+  "stack": 1
+ },
+ "224": {
+  "id": 224,
+  "name": "Brass Scope",
+  "stack": 1,
+  "attach": "scope",
+  "own": true,
+  "desc": "Brings what's far off close, and the shot goes where the cross is"
  }
 }

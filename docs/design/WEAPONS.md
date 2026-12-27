@@ -1,6 +1,6 @@
 # More guns (plan)
 
-Plan only. Nothing is built from this page yet, and it is not part of 1.3. It comes from the player's call on
+The long rifle is built (see "As built" at the end); the rest is a plan, and none of it is part of 1.3 or 1.4. It comes from the player's call on
 2026-12-26 (about 11:30 AM their time), written down by John on their "Sure." to "Should I put that down as a weapons
 plan for the team?" Speech on a call can be misheard, so anything below that rests on one word gets checked with the
 player before it is built.
@@ -85,6 +85,22 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 - **How do old-school guns sit beside the ones we have?** The Sidearm and Repeater take suppressors and sights. Our pick:
   the old-school ones take their own fittings (a brass scope, a bayonet), not the modern ones, so each keeps its feel.
 - **The storm rifle needs the storm peak's crystals.** If the crystals there change, the storm rifle needs another source.
+
+## As built: the long rifle (Joe, Dec 27, for 1.5)
+
+- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), 0.55 s after the shot and 2.2 s
+  of reload, reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
+  "sway" what walking adds, "zoom" for the iron sights and the scope.
+- **It shoots Rounds,** so whoever finds a Repeater has ammo for it already.
+- **Own fittings:** "fits" in guns.json names what it takes, now BRASS_SCOPE. Write "SCOPE" there and it takes the bench's
+  modern one instead: that's the open question above, one word either way. No bayonet yet.
+- **Named beasts** take a quarter from beyond their ground, from this as from everything else (Beast.SHRUG).
+- **The switch** (a commit of its own, "The Sidearm, Scattergun and Repeater are only found now"; it waits for the player's word
+  and can be left out whole): their recipes are gone; loot.json has them in ruins, temples, dungeons, crypts and vaults,
+  mobs.json gives the Knight a Scattergun and the Tyrant a Repeater, the journal's Sidearm page asks for any of the three.
+  Loot is rolled when a chest is first opened, so in an old world every chest nobody has opened can hold one.
+- **Art and sound:** John's model (`tools/long_rifle_model.py` writes it into gun_models.json), icons from
+  `tools/paint_rifle_icons.py`, sounds from `tools/build_rifle_sounds.py`.
 
 ## Not on this page
 

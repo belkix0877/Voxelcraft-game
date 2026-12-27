@@ -42,5 +42,32 @@
   "twoHand": true,
   "shells": true,
   "pump": true
+ },
+ "LONG_RIFLE": {
+  "kind": "longrifle",
+  "mag": 1,
+  "dmg": 18,
+  "rate": 0.55,
+  "auto": false,
+  "reload": 2.2,
+  "spread": 0.06,
+  "spreadAdd": 0,
+  "aimSpread": 0.0015,
+  "sway": 0.02,
+  "recoil": 0.075,
+  "ammo": "ROUNDS",
+  "pellets": 1,
+  "twoHand": true,
+  "bolt": true,
+  "range": 120,
+  "far": 1.0,
+  "zoom": [
+   0.72,
+   0.3
+  ],
+  "scope": "brass",
+  "fits": [
+   "BRASS_SCOPE"
+  ]
  }
 }

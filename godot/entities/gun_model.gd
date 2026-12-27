@@ -3,7 +3,7 @@ extends RefCounted
 ## The guns' 3D models: barrel toward −z, the grip at the origin, in metres at true size. Built from three
 ## shapes (boxes, bevelled boxes that read as rounded steel, and cylinders for barrels, tubes and scopes),
 ## each with real normals so the material shader can light them: steel catches a highlight, polymer stays
-## matte, wood is warm and soft. The magazine and the pump are separate meshes so they can move while
+## matte, wood is warm and soft. The magazine, the pump and the bolt are separate meshes so they can move while
 ## reloading and pumping. Also the first-person arm (sleeve and hand) and a muzzle flash.
 ## Data: assets/data/gun_models.json. A part is either the old array form
 ##   [tag, x0, y0, z0, x1, y1, z1, colour]
@@ -12,6 +12,7 @@ extends RefCounted
 ##   r: radius, at: [x, y] centre (cyl, running from a[2] to b[2] along z)}.
 
 const CYL_SIDES := 12
+const PARTS := ["body", "mag", "pump", "bolt"]
 
 static var _data := {}
 static var _cache := {}
@@ -134,7 +135,7 @@ static func _part(st: SurfaceTool, p) -> void:
 static func _tag(p) -> String:
 	return String(p[0]) if p is Array else String(p.get("t", "body"))
 
-## {body, mag, pump: Mesh or null, muzzle, sight, fore} for a gun item
+## {body, mag, pump, bolt: Mesh or null, muzzle, sight, fore} for a gun item
 static func meshes(id: int) -> Dictionary:
 	if _cache.has(id):
 		return _cache[id]
@@ -145,8 +146,10 @@ static func meshes(id: int) -> Dictionary:
 		# along, and a small muzzle-up tilt (a bead-sighted gun: the eye sits at the stock's comb, a little above
 		# the receiver, and the bead at the muzzle lines up with the crosshair)
 		"ads_z": float(m.get("ads_z", -0.3)), "ads_sight": float(m.get("ads_sight", m.get("sight", 0.08))),
-		"ads_pitch": float(m.get("ads_pitch", 0.0))}
-	for tag in ["body", "mag", "pump"]:
+		"ads_pitch": float(m.get("ads_pitch", 0.0)),
+		# what the bolt turns about, and its knob, where the hand takes it
+		"bolt_axis": _v3(m.get("bolt_axis")), "bolt_knob": _v3(m.get("bolt_knob"))}
+	for tag in PARTS:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var any := false
@@ -203,6 +206,8 @@ static func attachment(id: int, k: String) -> Mesh:
 	var sight: float = g.sight
 	var made := true
 	match k:
+		"scope" when m.has("scope_parts"):      # drawn for this gun
+			for p in m.scope_parts: _part(st, p)
 		"scope" when String(Guns.spec(id).get("kind", "")) == "sidearm":
 			# a reflex sight (Weapons.scope_style): a low base on the slide and an open window frame, its glass edge
 			# tinted, the emitter at the base. The eye looks through the window (reflex_eye), the slide stays in view.
@@ -277,6 +282,14 @@ static func arm_mesh() -> Mesh:
 	_bev(st, Vector3(-0.068, -0.068, -0.3), Vector3(0.068, 0.068, -0.06), skin, 0.018)
 	_cache.arm = st.commit()
 	return _cache.arm
+
+## a round as long as a finger, between them on its way into a bolt gun: the case and the bullet, along -z
+static func round_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_cyl(st, Vector2.ZERO, 0.0062, -0.022, 0.03, _col("brass"))
+	_cyl(st, Vector2.ZERO, 0.0042, -0.042, -0.022, _col("metal"))
+	return st.commit()
 
 ## a spent brass casing, flicked out of the first-person gun (player_view.gd)
 static func casing_mesh() -> Mesh:

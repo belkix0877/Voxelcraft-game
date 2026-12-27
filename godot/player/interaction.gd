@@ -272,7 +272,7 @@ func _perf__physics_process(dt: float) -> void:
 		var m: Dictionary = mobs.raycast(eye, dir, min(REACH, block_dist))
 		if not m.is_empty():
 			mob_target = m.mob
-	_outline.visible = not target.is_empty() and mob_target == null
+	_outline.visible = not target.is_empty() and mob_target == null and not (weapons != null and weapons.through_scope())
 	if _outline.visible:
 		_outline.global_position = Vector3(target.pos as Vector3i)
 	_update_aim_assist(eye, dir)

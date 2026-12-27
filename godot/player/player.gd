@@ -20,6 +20,7 @@ var kb := Vector3.ZERO          # knockback velocity (decays on its own, on top 
 var sim = null                  # WorldSim: liquid currents
 var view_mode := 0              # 0 first person, 1 behind, 2 in front (F5 cycles)
 var zoom := 1.0                 # field-of-view factor (aiming down sights, drawing a bow)
+var turn := 1.0                 # how far the mouse turns you: less through a long scope (weapons.gd)
 ## riding the skateboard: {heading, speed, air: [trick names this jump], cur: {name, t, dur} or null, last_y}
 var board := {}
 var skate_score := 0
@@ -132,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("perspective"):
 		view_mode = (view_mode + 1) % 3
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var s: float = float(Settings.get_value("sensitivity")) * 0.01
+		var s: float = float(Settings.get_value("sensitivity")) * 0.01 * turn
 		var inv := -1.0 if Settings.get_value("invert_y") else 1.0
 		yaw -= event.relative.x * s
 		pitch = clamp(pitch - event.relative.y * s * inv, -1.55, 1.55)

@@ -562,7 +562,13 @@ def credits(used):
     if os.path.exists(legacy):
         rows = [l for l in open(legacy).read().splitlines() if l.startswith("| ") and "Used for" not in l]
         lines += ["| Used for | Pack | Author | Source |", "|---|---|---|---|"] + rows
-    lines += ["", "## Music", "",
+    lines += ["",
+              "The long rifle's own sounds (`gun_longrifle`, `rifle_roll`, `bolt_open`, `bolt_close`) are put together from recordings",
+              "listed on this page. CC0: gunshots, repeater and scattergun, explosions, shotgun pump, metal and gun clicks.",
+              "CC-BY 4.0: `rifle_roll` is made from Gregor Quendel's far thunder (Thunder & lightning ambience), cut, darkened and",
+              "evened out.",
+              "`tools/build_rifle_sounds.py` makes them.",
+              "", "## Music", "",
               "The eleven pieces in `godot/assets/music` (First Light, Campfire Road, Over the Horizon, Lantern Night, Dew on the",
               "Loam, Stillwater, Old Stone, The Long Field, Rain on the Roof, Home Before Dark, Far Lights) are original and were",
               "**made with AI**: written note by note by Claude for Highloam, and picked by the player. No melody or finished",

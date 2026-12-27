@@ -111,7 +111,7 @@ func test_consume_and_can_craft() -> String:
 	if g[0] != null: return "consume to empty"
 	var inv := Inventory.new()
 	inv.add(Blocks.PLANKS, 4)
-	var table_recipe: Dictionary = Data.recipes[26]
+	var table_recipe: Dictionary = Data.recipes.filter(func(r): return int(r.out[0]) == Blocks.TABLE)[0]
 	if not Crafting.can_craft(table_recipe, inv, 2): return "can craft table"
 	inv.take(Blocks.PLANKS, 1)
 	if Crafting.can_craft(table_recipe, inv, 2): return "3 planks crafted a table"
