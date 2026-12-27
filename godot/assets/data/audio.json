@@ -156,6 +156,26 @@
    1,
    1
   ],
+  "gun_longrifle": [
+   "gun_longrifle",
+   1,
+   1
+  ],
+  "rifle_roll": [
+   "rifle_roll",
+   1,
+   0.7
+  ],
+  "bolt_open": [
+   "bolt_open",
+   1,
+   0.7
+  ],
+  "bolt_close": [
+   "bolt_close",
+   1,
+   0.75
+  ],
   "pump": [
    "pump",
    1,

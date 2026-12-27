@@ -881,7 +881,8 @@ static func tooltip_lines(s) -> Array:
 	if Data.is_block(id):
 		_block_lines(id, out)
 	if info.has("attach"):
-		out.append(["Fit it to a gun at the gunsmith bench", dim])
+		var on := _guns_for(func(key: String) -> bool: return info.get("own", false) and Guns.takes(int(Data.item_ids.get(key, 0)), id))
+		out.append(["Fit it to %s at the gunsmith bench" % ("a gun" if on == "" else "the " + on), dim])
 	var ammo_for := _ammo_for(id)
 	if ammo_for != "":
 		out.append(["Ammo for the %s" % ammo_for, dim])
@@ -904,32 +905,39 @@ static func _gun_lines(s: Dictionary, g: Dictionary, out: Array) -> void:
 	else:
 		out.append(["%s damage · double on a headshot" % _num(dmg), Color("e8a08e")])
 	var rate := float(g.get("rate", 1.0))
-	out.append(["%s · %s shots a second" % ["Automatic" if bool(g.get("auto", false)) else "Semi-automatic",
+	if g.get("bolt", false):
+		out.append(["One shot, then %s s to load the next" % _num(float(g.get("reload", 0.0))), STAT])
+	else: out.append(["%s · %s shots a second" % ["Automatic" if bool(g.get("auto", false)) else "Semi-automatic",
 		_num(snappedf(1.0 / maxf(rate, 0.01), 0.1))], STAT])
-	out.append(["Magazine %d / %d · reload %s s" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.get("reload", 0.0)))], STAT])
+	if g.get("bolt", false): out.append(["Loaded" if Guns.mag_of(s) > 0 else "Not loaded", STAT])
+	else: out.append(["Magazine %d / %d · reload %s s" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.get("reload", 0.0)))], STAT])
 	var ammo := String(g.get("ammo", ""))
 	if ammo != "":
 		out.append(["Uses %s" % Data.name_of(int(Data.item_ids.get(ammo, 0))), Color("b9b2a0")])
 	var names: Array = []
 	for a in s.get("att", []):
-		names.append(_attachment_name(String(a)))
+		names.append(_attachment_name(String(a), int(s.id)))
 	if not names.is_empty():
 		out.append(["Fitted: " + ", ".join(names), GOOD])
 
-static func _attachment_name(k: String) -> String:
+static func _attachment_name(k: String, gun: int) -> String:
 	for iid in Data.items:
-		if String(Data.items[iid].get("attach", "")) == k:
+		if String(Data.items[iid].get("attach", "")) == k and Guns.takes(gun, int(iid)):
 			return String(Data.items[iid].name)
 	return k.capitalize()
 
-## "Sidearm and Repeater" when this item is ammunition
+## "Sidearm, Repeater and Long Rifle" when this item is ammunition
 static func _ammo_for(id: int) -> String:
-	var names: Array = []
 	var guns: Dictionary = Data.tables.get("guns", {})
-	for key in guns:
-		if int(Data.item_ids.get(String(guns[key].get("ammo", "")), -1)) == id:
+	return _guns_for(func(key: String) -> bool: return int(Data.item_ids.get(String(guns[key].get("ammo", "")), -1)) == id)
+
+## the names of the guns that `fits` picks, as you'd say them: "A", "A and B", "A, B and C"
+static func _guns_for(fits: Callable) -> String:
+	var names: PackedStringArray = []
+	for key in Data.tables.get("guns", {}):
+		if fits.call(key):
 			names.append(Data.name_of(int(Data.item_ids.get(key, 0))))
-	return " and ".join(names)
+	return ", ".join(names) if names.size() < 2 else ", ".join(names.slice(0, -1)) + " and " + names[-1]
 
 static func _block_lines(id: int, out: Array) -> void:
 	var b: Dictionary = Data.blocks[id]

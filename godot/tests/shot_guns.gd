@@ -1,5 +1,5 @@
 extends SceneTree
-## Mike's gun/HUD look check (not part of the suite): SHOT_DIR=/some/dir/ (with the slash), ONLY=sidearm|repeater|scattergun
+## Mike's gun/HUD look check (not part of the suite): SHOT_DIR=/some/dir/ (with the slash), ONLY=sidearm|repeater|scattergun|long_rifle
 ## to limit it. Run under xvfb OpenGL, e.g. xvfb-run -a godot --path godot --rendering-driver opengl3 --rendering-method
 ## gl_compatibility --resolution 1280x720 -s res://tests/shot_guns.gd
 ## Each gun, with and without a scope, at hip, aimed, reloading and firing.
@@ -52,7 +52,7 @@ func _initialize() -> void:
 	var sel: int = main.interaction.selected
 	var wp = main.weapons
 	var only := OS.get_environment("ONLY")
-	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN"]:
+	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE"]:
 		for att in [[], ["scope"]]:
 			var tag: String = String(gun).to_lower() + ("_scope" if not att.is_empty() else "")
 			if only != "" and not tag.begins_with(only): continue
@@ -65,10 +65,12 @@ func _initialize() -> void:
 			await _shot(tag + "_2ads")
 			Input.action_release("use")
 			await _frames(20)
+			inv.slots[sel].mag = 9      # (it would load itself again, a bolt gun)
 			if att.is_empty():
 				# reloading at fixed points of the animation
+				inv.slots[sel].mag = 0
 				wp.start_reload()
-				for pr in [0.15, 0.35, 0.5, 0.65, 0.85]:
+				for pr in ([0.06, 0.15, 0.24, 0.3, 0.5, 0.58, 0.68, 0.8] if gun == "LONG_RIFLE" else [0.15, 0.35, 0.5, 0.65, 0.85]):
 					wp.reload = wp.reload_dur * (1.0 - pr)
 					await process_frame
 					wp.reload = wp.reload_dur * (1.0 - pr)

@@ -86,6 +86,10 @@ explosions, splashes, slimes, shamblers, sheep, menu clicks, gunshots, reloads);
 | Gunshots | The Free Firearm Sound Library | bart | https://opengameart.org/content/the-free-firearm-sound-library |
 | Shotgun pump | Shotgun Reload Sound effects | zer0_sol | https://opengameart.org/content/shotgun-reload-sound-effects |
 
+The long rifle's own sounds (`gun_longrifle`, `rifle_roll`, `bolt_open`, `bolt_close`) are put together from recordings
+listed on this page, all CC0: gunshots, repeater and scattergun, explosions, shotgun pump, metal and gun clicks.
+`tools/build_rifle_sounds.py` makes them.
+
 ## Music
 
 The eleven pieces in `godot/assets/music` (First Light, Campfire Road, Over the Horizon, Lantern Night, Dew on the

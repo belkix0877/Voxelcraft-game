@@ -398,9 +398,47 @@ func ammo(d: Dictionary) -> void:
 
 var _scope: Control
 var _reflex: Control
+var _scope_brass := false
+var _glass: GradientTexture2D
+
+func _draw_spyglass(c: Vector2, sz: Vector2) -> void:
+	var u := minf(sz.x, sz.y) / 720.0
+	var r := 318.0 * u
+	# the glass: clear in the middle, darker and a touch warm towards the rim
+	if _glass == null:
+		_glass = GradientTexture2D.new()
+		_glass.width = 256
+		_glass.height = 256
+		_glass.fill = GradientTexture2D.FILL_RADIAL
+		_glass.fill_from = Vector2(0.5, 0.5)
+		_glass.fill_to = Vector2(1.0, 0.5)
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.72, 0.9, 1.0])
+		g.colors = PackedColorArray([Color(0.10, 0.07, 0.03, 0.0), Color(0.10, 0.07, 0.03, 0.0), Color(0.08, 0.055, 0.025, 0.28), Color(0.05, 0.035, 0.015, 0.85)])
+		_glass.gradient = g
+	_scope.draw_texture_rect(_glass, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0), false)
+	_scope.draw_arc(c, r + sz.length() * 0.25, 0.0, TAU, 128, Color(0.02, 0.016, 0.012, 1.0), sz.length() * 0.5)
+	# the rim: turned brass, lit from above, in steps from the lit edge to the dark one
+	for i in 9:
+		var w := 2.4 * u
+		var at := r + (i + 0.5) * w
+		var lit: float = [0.35, 0.62, 0.95, 1.0, 0.8, 0.6, 0.5, 0.36, 0.2][i]
+		for q in 48:
+			var a := TAU * q / 48.0
+			var up := 0.62 - 0.38 * sin(a + TAU / 96.0)      # (y goes down: -sin is up)
+			_scope.draw_arc(c, at, a, a + TAU / 48.0 + 0.004, 4, Color(0.80, 0.62, 0.30) * lit * up + Color(0, 0, 0, 1), w + 0.6)
+	# the cross: posts from the sides and below, fine hairs where they meet, so what you aim at stays in view
+	var line := Color(0.03, 0.02, 0.01, 0.92)
+	var post := 0.30 * r
+	for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+		_scope.draw_line(c + d * r, c + d * post, line, 5.0 * u)
+		_scope.draw_line(c + d * post, c + d * 5.0 * u, line, maxf(1.0, 1.4 * u))
+	_scope.draw_line(c + Vector2.UP * post * 0.45, c + Vector2.UP * 5.0 * u, line, maxf(1.0, 1.4 * u))
+	_scope.draw_circle(c, maxf(1.0, 1.3 * u), line)
 
 ## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring. On the sidearm
-## the scope is a small reflex sight instead: a red dot in a thin ring, nothing else covered (style "reflex")
+## the scope is a small reflex sight instead: a red dot in a thin ring, nothing else covered (style "reflex"). The long
+## rifle's is an old spyglass (style "brass"): a worn brass rim, glass that darkens towards it, posts that end in fine hairs
 func scope(amount: float, style := "scope") -> void:
 	if _reflex == null:
 		_reflex = Control.new()
@@ -430,6 +468,9 @@ func scope(amount: float, style := "scope") -> void:
 			var r := minf(sz.x, sz.y) * 0.46
 			var c := sz * 0.5
 			var dark := Color(0, 0, 0, 0.96)
+			if _scope_brass:
+				_draw_spyglass(c, sz)
+				return
 			# the dark ring: everything outside the circle (drawn as thick arcs plus side bars)
 			_scope.draw_arc(c, r + sz.length() * 0.25, 0.0, TAU, 96, dark, sz.length() * 0.5)
 			_scope.draw_arc(c, r, 0.0, TAU, 96, Color(0, 0, 0, 0.6), 6.0)
@@ -441,8 +482,13 @@ func scope(amount: float, style := "scope") -> void:
 			_scope.draw_circle(c, 2.0, Color(0.9, 0.15, 0.1)))
 		_scope.resized.connect(_scope.queue_redraw)
 		add_child(_scope)
+	if _scope_brass != (style == "brass"):
+		_scope_brass = style == "brass"
+		_scope.queue_redraw()
 	_scope.visible = amount > 0.85
 	_scope.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+	if _scope.visible and _scope_brass:
+		crosshair.modulate.a = 1.0 - _scope.modulate.a      # the hairs take its place
 
 var _blackout: ColorRect
 

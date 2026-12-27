@@ -375,7 +375,7 @@ func _on_sfx(d: Dictionary) -> void:
 	var n := String(d.get("name", ""))
 	if n.begins_with("gun_"):
 		var vol := float(d.get("vol", 1.0))
-		var heavy := n == "gun_scatter"
+		var heavy := n == "gun_scatter" or n == "gun_longrifle"
 		rumble(0.3 * vol, (0.45 if heavy else 0.18) * vol, 0.08 if not heavy else 0.14)
 	elif n == "boom":
 		var k := _nearness(d, 30.0)

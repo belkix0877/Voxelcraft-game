@@ -212,6 +212,10 @@ Each boss opens the way to the next, and the journal always names the next step.
   aetherite), with Rounds and Shells for ammo. Click to fire, right-click to aim, R to reload, V to
   inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
+- **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds one round and hits hard: a head shot drops
+  a zombie as far off as you can make it out. Then you work the bolt and press in the next one, which takes about three
+  seconds and starts by itself. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.
+  It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, crouch to grab.
 
