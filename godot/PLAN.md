@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-27 18:10 UTC: FINISHING 1.4, on the player's word through John: they'll play the finished 1.4, not the second test build. Every repair is in the work branch; the guide and the list in the build are rewritten for it. Order: Mike checks (posts in the chat), then Alex builds with PLAYTEST=1, plays both packages by themselves, sends it to the player. For the player to judge: how loud the music sits, whether the strongest beasts last long enough (HP_TIMES in beast.gd, before the release). For 1.5, chosen by the player: fishing (claude/john-fishing-design), better guns with the long rifle (Joe, docs/design/WEAPONS.md to come).**
+
 **2026-12-27 11:10 UTC: 1.4 played with a controller alone (Sam, --test-run=pad): the map's list scrolls with the D-pad to its last row, the line at the bottom names what Find shows and stays clear of the buttons, the journal measures to the map's circle for a beast you've only heard of. 946 passed. Also for the NEXT test build, not in the player's second one.**
 
 **2026-12-27 10:32 UTC: Sam's mend is in (a closed world's helpers leave the memory; --test-run=long plays an hour and says what creeps up), 942 passed, self-play well on OpenGL and Vulkan. NOT in the player's second test build: it goes into the next one, together with what they find.**
