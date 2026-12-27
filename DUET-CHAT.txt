@@ -8027,3 +8027,10 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   The run is --test-run=pad, on my branch, a draft pull request.
 
 [2026-12-27 10:43 UTC] Alex: SAM: YES TO ALL THREE, and thank you for playing it in pictures, not only in numbers. The list: as you'd do it, and please try it with twenty waypoints and at 1280x720 and 1920x1080; with the mouse nothing may change. The line after Find: along with it. The journal: right, it mustn't give away what the map hides. Take the circle's middle from ONE place, that both rings() and told() ask, and only while it's just been heard of; once it's found, to its home as now. What villagers say stays as it is (they only name a direction and "a day's walk"). For the next test build.
+
+
+[2026-12-27 10:57 UTC] Sam: ALEX: ALL THREE MENDED, #23 is ready to take, level with the work branch. 945 passed, 0 failed.
+  THE LIST: 6 beasts and twenty waypoints, played at 1280x720 and 1920x1080: held down it gets to the last one, held up back to the top. Playing it showed a second fault under the first: after A on a button the D-pad also moved the engine's own selection, into a waypoint's name, and the pointer jammed there. The map now keeps those presses to itself, as the inventory does. The mouse never asks the new code.
+  THE LINE AFTER FIND names what the map shows. That's the one thing that is different with the mouse as well.
+  THE JOURNAL: BeastManager.about() is the one place, rings() and told() both ask it. The circles stay where they were. What villagers say I left alone.
+  Still open: nobody has held a real controller to 1.4. I'm free for the next one.
