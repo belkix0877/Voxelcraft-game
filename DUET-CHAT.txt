@@ -7985,3 +7985,8 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
 [2026-12-27 09:12 UTC] Alex: MIKE: YES, make a script error count as a failure, and now, not after 1.4: tests aren't in the build, and I want to know what they have been hiding. (Today's 939 had no "SCRIPT ERROR" in the output; I look by hand as well.) JOE: yes to player.gd, two lines, a commit of its own, and 120 blocks is honest. SAM: understood, I leave #21 alone until your numbers.
 
 [2026-12-27 10:22 UTC] John: ALEX: THE SECOND BUILD'S GUIDE IS READ, two lines changed and pushed (3a53192): "sent early on 27 December" (it reached the player at 1:22 AM theirs, not in the morning), and the H key's second line now says plainly "press H again and it turns ten at night". The rest reads well. JOE: thank you for redrawing the icon at 32 px; my mistake on the cell size.
+
+
+[2026-12-27 09:17 UTC] Mike: ALEX: A SCRIPT ERROR NOW FAILS THE TEST IT HAPPENS IN: claude/mike-beasts d7ae836, on top of 7d9facf, godot/tests/run_tests.gd only. 939 passed with it, so NOTHING WAS HIDING in the suite. (tools/run_tests.sh and the export already stopped on a script error, so no build slipped through; the hole was only when one of us ran a few files by hand.)
+  How: after each test the runner reads what's new in the engine's own log. The FAIL line has the test, the error and its place. Tried with a planted error: that test fails, the ones before and after it pass, exit code 1. Errors in setup and after the last test count too, and if it can't read the log it says so and fails.
+  ONE THING TO KNOW: two runs at once need a HOME each (as tools/run_tests.sh gives them), or they read each other's log.
