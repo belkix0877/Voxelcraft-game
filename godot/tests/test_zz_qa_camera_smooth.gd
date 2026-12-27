@@ -61,6 +61,12 @@ func _run(main: Node) -> String:
 	var p: Player = main.player
 	main.mobs.spawning = false
 	p.flying = true
+	# flying level off a hilltop you've touched: you no longer stand on it
+	p.spawn_at(p.position + Vector3(0, 12, 0))
+	p.vel = Vector3.ZERO
+	p.on_ground = true
+	for i in 3: await tree.physics_frame
+	if p.on_ground: return "flying level, 12 blocks up, it still says you stand on the ground"
 	Engine.max_fps = 144
 	# walk east at 4.3 m/s, moved once per physics tick right after the player's own tick, as its movement is
 	var scr := GDScript.new()

@@ -57,7 +57,8 @@ func look() -> void:
 		_season = now
 		_north = north
 	var p := player.position
-	if seasons.snow_at(p.x, p.y, p.z) > 0.5 and MobLight.open_sky(player.world, floori(p.x), floori(p.y + 1.0), floori(p.z)):
+	# (standing on it: high in the air it's cold enough on a summer day too, and this is only ever told once)
+	if player.on_ground and seasons.snow_at(p.x, p.y, p.z) > 0.5 and MobLight.open_sky(player.world, floori(p.x), floori(p.y + 1.0), floori(p.z)):
 		Events.emit_event("sky_sign", {"sign": "first_snow"})
 	_crossings(p)
 	_on_ice(p)

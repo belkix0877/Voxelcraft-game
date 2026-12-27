@@ -60,6 +60,7 @@ var use_ao := true
 var fancy := true
 var rims := false              # sides whose top is open to the sky are marked: snow hangs over that edge (solid_year)
 var layers: Array = []
+var glow := PackedByteArray()  # block light 0..15 in the cell above each column's highest opaque block (Chunk.glow)
 # greedy meshing: one grid of face keys (0 = none) per face direction, back to back (_gsize cells each), and the
 # cells that hold a key in the order they were found (raster order within each direction's slices)
 var _grid := PackedInt64Array()
@@ -267,6 +268,10 @@ func build() -> Array:
 	var top: int = min(center.top, CH - 1)
 	_build_padded(top)
 	_build_offsets()
+	glow.resize(AREA)
+	for i in AREA:
+		var y := center.heights[i] + 1
+		glow[i] = pl[_pad_index(i & 15, y, i >> 4)] if y < CH and y + 1 < ph else 0
 	if prof: t = _lap("padding", t)
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
 	_gh = top + 1
