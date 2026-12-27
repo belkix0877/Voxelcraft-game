@@ -113,6 +113,33 @@ func climbs(hop := false) -> bool:
 			if Items.is_leaves(id) or (not hop and Care._is_log(id)): return false
 	return true
 
+## leaves under any part of it: wide as they are, they stop with their middle over the edge of a branch and only a rim on it
+func _on_leaves() -> bool:
+	var w := body.half_w      # (exactly: the rim it stands on can be a hundredth of a block)
+	for d in [Vector3.ZERO, Vector3(w, 0, w), Vector3(-w, 0, w), Vector3(w, 0, -w), Vector3(-w, 0, -w)]:
+		if Items.is_leaves(_block(body.pos + d - Vector3(0, 0.1, 0))): return true
+	return false
+
+## which way it can walk from here (its whole body, not climbing) to where the ground gives way under it, the nearest, `from` before the
+## others; INF: none
+var _down := INF
+var _down_t := 0.0
+func _way_down(from: float) -> float:
+	var best := INF
+	var near := 6.0
+	for k in 16:
+		var a := from + TAU * k / 16.0
+		var d := 0.0
+		while d + 0.4 < near:
+			d += 0.4
+			var p := body.pos + Vector3(sin(a) * d, 0.05, cos(a) * d)
+			if body.blocked_at(p): break
+			if body.blocked_at(p - Vector3(0, 0.6, 0)): continue
+			best = a
+			near = d
+			break
+	return best
+
 func _block(p: Vector3) -> int: return manager.world.get_block(floori(p.x), floori(p.y), floori(p.z))
 
 ## a splitter's little ones are its own
@@ -312,10 +339,17 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			kb = away * SPRING
 			body.vel.y = 5.5
 			_spring = 0.5
-	# in a tree, and you're at its foot: it doesn't wait for you up there, it walks on till it drops
-	if chasing and move == "" and c.feet.y < body.pos.y - 2.0 and Vector2(to.x, to.z).length() < 4.0 and Items.is_leaves(_block(body.pos - Vector3(0, 0.1, 0))):
-		walking = true
-		target_yaw = yaw
+	# in a tree, and you're further down, too far to strike: it takes the shortest way to the ground first. (Straight at you, it
+	# would push against the next branch for good)
+	if chasing and move == "" and c.feet.y < body.pos.y - 1.5 and _on_leaves():
+		_down_t -= dt
+		if _down_t <= 0.0:
+			_down_t = 0.3
+			_down = _way_down(atan2(to.x, to.z))
+		if _down != INF:
+			walking = true
+			target_yaw = _down
+	else: _down_t = 0.0
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 
 func _off(p: Vector3) -> float:

@@ -103,6 +103,16 @@ func test_not_up_a_tree() -> String:
 			if bad == "" and high > 0 and m.body.pos.y > c.y + 1.5: bad = "a %s stays up there" % type
 			mm.clear()
 			rm.out.clear()
+	# with its middle past the edge of a branch and only a rim on it, it is still up there, and comes down
+	var edge := rm.bring(_rec("spider", [], 1), _at(2, 0) + Vector3(0.75, 5, 0))
+	player.position = _at(4, 0)
+	for i in 120:
+		edge.angry = 5.0
+		sv.health = 20.0
+		_run(1.0 / 30.0)
+	if bad == "" and edge.body.pos.y > c.y + 1.5: bad = "a spider stays on the edge of a branch"
+	mm.clear()
+	rm.out.clear()
 	for d in 25:
 		for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR)
 	return bad
