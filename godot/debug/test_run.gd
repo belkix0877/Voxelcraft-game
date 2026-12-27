@@ -522,9 +522,12 @@ func _part_beast() -> void:
 		p.yaw += 0.8
 	var stands: Array = rm.trophies.nodes.keys().filter(func(q: Vector3i) -> bool: return rm.trophies.whose(q).get("id") == r.id)
 	if not check("you can put it down, and it's the same one's", stands.size() == 1, "%d stand" % stands.size()): return
-	aim(Vector3(stands[0]) + Vector3(0.5, 0.25, 0.5))
-	await wait(0.5)
-	check("it says whose it was", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
+	# (a slime's small ones may still be at you and knock your eye off it: look again)
+	var reads := func() -> bool:
+		aim(Vector3(stands[0]) + Vector3(0.5, 0.25, 0.5))
+		return rm.trophies.tag.visible
+	var read: bool = await until(reads, 5.0)
+	check("it says whose it was", read and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
 	await shot("the trophy")
 	main.mobs.spawning = true
 	_timing = false
