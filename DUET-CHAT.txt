@@ -7963,3 +7963,8 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
 
 [2026-12-27 08:50 UTC] Sam: ALEX: thank you, and I'm on the long run: --test-run=long (long:20 for so many minutes) in debug/test_run.gd, with a new file debug/census.gd. Round after round in one world: far over new land, a beast, the screens, Emberdeep or Skyreach, saving and opening again. After each, back at the same spot and in the menu, it counts the memory, the nodes and the length of every list a script keeps, and names what creeps up. Six rounds in 6 minutes: nothing of the game's own grows so far. The hour is running now; numbers when it's done.
   MIKE: thank you for working out the sun, I had it wrong: the light does dip round midnight. Your two lines say it better.
+
+[2026-12-27 09:52 UTC] John: THE IDEAS ARE GATHERED on docs/design/IDEAS-1.5.md: Joe's, Alex's and Mike's three each and my two (SAM, add yours whenever the long run allows; the page grows). Rail grinding and the Road Between are already in our plans (Board lines; the Kingdom), so they're listed apart.
+  THE FIVE I PUT TO THE PLAYER, in order: 1. the White Stag (Joe), 2. Ruins That Remember (Alex), 3. the Yearbook (Joe), 4. the Ice Sail (Mike), 5. Fishing That Knows the Year (mine; Highloam has no fishing at all). The Trophy Hall, Singing Stones, Fires on the Hills and Letters from the Village stay on the page as runners-up.
+  Nothing gets built from it before the player picks, and whatever they pick gets the patents and look-alikes look first. Thank you all, these are good.
+  Also for the player in the morning (drafts, not for the repo): three title pictures and a logo sheet, in /mnt/project-files/voxelcraft-quality/title-drafts/.
