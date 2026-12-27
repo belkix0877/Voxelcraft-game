@@ -207,7 +207,9 @@ func test_worked_out_ahead() -> String:
 	var near := rm.around(c.x, c.z, BeastManager.HEARD_OF)
 	if rm._known.size() != ready.size(): return "a villager had to wait for %d squares" % (rm._known.size() - ready.size())
 	rm._known.clear()
-	return "" if JSON.stringify(near) == JSON.stringify(rm.around(c.x, c.z, BeastManager.HEARD_OF)) else "worked out ahead they're others"
+	for q: Vector2i in ready:
+		if JSON.stringify(ready[q]) != JSON.stringify(rm.beast_at(q.x, q.y)): return "worked out ahead, %s is another: %s" % [q, ready[q]]
+	return "" if near.size() > 1 else "only %d round here" % near.size()
 
 func test_what_villagers_say() -> String:
 	_reset()
