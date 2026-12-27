@@ -24,32 +24,34 @@ const SHARE := 0.67              # of the squares that have one
 const START_FREE := 200.0        # none lives nearer than this to the world's start
 const VILLAGE_FREE := 80.0
 const TRIES := 12                # places looked at in a square
-const STRONGER := [700.0, 1600.0]      # from the world's start: this far off they have strength 2, then 3
+static var STRONGER := [700.0, 1600.0]      # from the world's start: this far off they have strength 2, then 3
 
+## These lists are read by a job and by the game at once, so none may be a const: Godot 4.3 mixes up what two threads read from
+## a constant list, and breaks it (test_worker_tables_not_read_only). Nobody changes them.
 ## what each kind can be. NUMBERS only make it more of what it is: one of those at most
-const TRAITS := {
+static var TRAITS := {
 	"zombie": ["quick", "tough", "keen", "sunproof"],
 	"skeleton": ["sharpshooter", "quick", "tough", "keen", "sunproof"],
 	"spider": ["venomous", "quick", "tough", "keen"],
 	"slime": ["splitter", "quick", "tough"],
 }
-const KINDS := ["zombie", "skeleton", "spider", "slime"]
-const NUMBERS := ["quick", "tough", "keen"]
+static var KINDS := ["zombie", "skeleton", "spider", "slime"]
+static var NUMBERS := ["quick", "tough", "keen"]
 
 ## a name is one of the first with one of the second; "" between them for those that grow together
-const NAMES := {
+static var NAMES := {
 	"zombie": [["Old", "Sour", "Muddy", "Slow", "Gaunt", "Low", "Sallow", "Crooked", "Hollow"], " ", ["Marrow", "Hob", "Mutter", "Gristle", "Clod", "Barley", "Turnip", "Harrow", "Stubble"]],
 	"skeleton": [["Grim", "Pale", "Dry", "Thin", "Loose", "Chalk", "Brittle", "Lank", "Cold"], " ", ["Rattle", "Knuckle", "Tallow", "Shank", "Clatter", "Reed", "Splinter", "Quill", "Latch"]],
 	"spider": [["Skitter", "Thread", "Hush", "Needle", "Dust", "Creep", "Tangle", "Rafter", "Spindle"], "", ["jack", "wick", "shade", "toe", "weft", "lace", "thorn", "moth", "skein"]],
 	"slime": [["Moss", "Bog", "Sump", "Puddle", "Dew", "Glum", "Fen", "Silt", "Murk"], "", ["gut", "wobble", "belly", "drip", "lump", "quake", "jowl", "slop", "dollop"]],
 }
-const EPITHETS := {
+static var EPITHETS := {
 	"quick": ["the Swift", "the Never-Late"], "tough": ["the Unbroken", "the Scarred"], "keen": ["the Watchful", "the One-Eyed"],
 	"sharpshooter": ["the Steady-Handed", "Twice-Strung"], "sunproof": ["the Helmed", "the Unburnt"],
 	"venomous": ["the Bitter", "the Green-Fanged"], "splitter": ["the Many", "the Uncounted"],
 }
 ## and those that come from the land one lives in (John's; looked up, no known character has any of them)
-const LAND := {
+static var LAND := {
 	WorldGen.BIOME_PLAINS: ["the Hedgeborn", "the Haywalker", "the Fieldworn", "the Long-Grass"],
 	WorldGen.BIOME_FOREST: ["the Mossbacked", "the Rootbound", "the Fernhide", "the Underbough"],
 	WorldGen.BIOME_BIRCH: ["the Paperskin", "the Pale-Barked", "the Curl-Bark", "the Ringbark"],

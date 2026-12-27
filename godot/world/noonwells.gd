@@ -23,7 +23,8 @@ const RIM := 2               # the roof and the rim round its eye
 const STAIR := 8             # the spiral's middle, this far east
 const TRIES := 24
 const STEEP := 5             # how much the ground may rise and fall over its footprint
-const COUNTS: Array[int] = [8, 5, 4, 3, 2]
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var COUNTS: Array[int] = [8, 5, 4, 3, 2]
 const LOOT := 9              # loot.json
 
 const AIR := 0
