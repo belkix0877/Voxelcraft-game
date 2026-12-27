@@ -582,18 +582,21 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 		body.step(dt, 0.0)
 	if dead <= 0.0 and walking:
 		if body.hit_wall and body.on_ground and not hops:
-			if chasing or _jumpable():
+			if climbs(true) and (chasing or _jumpable()):
 				body.vel.y = JUMP_V + GRAVITY * dt * 0.5      # (as high whatever the step of time)
 			else:
 				target_yaw = yaw + PI * (0.5 + randf() * 0.5)
 				hold = 0.3
-		elif type == "spider" and body.hit_wall:
+		elif type == "spider" and body.hit_wall and climbs():
 			body.vel.y = maxf(body.vel.y, 3.2)      # spiders climb walls
 		elif swimming and body.hit_wall:
 			body.vel.y = maxf(body.vel.y, 4.5)      # climb out onto the bank
 	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)
 	vel_y = body.vel.y
 	on_ground = body.on_ground
+
+## goes up what stands before it: a spider climbs it, the others hop on it if it's one block high (`hop`)
+func climbs(_hop := false) -> bool: return true
 
 ## the wall in front is one block high (a jump clears it)
 func _jumpable() -> bool:

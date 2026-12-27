@@ -370,8 +370,8 @@ func _look() -> void:
 		if out.has(r.id) or is_beaten(r.id): continue
 		if Game.daylight > NEW_DAWN and shuns_the_sun(r): continue
 		if not main.world.is_ready_at(r.x, r.z): continue
-		var y := ground(main.world, r.x, r.z)
-		if y > 0: bring(r, EchoManager.stand_spot(main.world, Vector3(r.x + 0.5, y, r.z + 0.5)))
+		var at := spot(main.world, r.x, r.z)
+		if at.y > 0.0: bring(r, at)
 
 static func shuns_the_sun(r: Dictionary) -> bool:
 	return r.type in ["zombie", "skeleton"] and not "sunproof" in r.traits
@@ -382,6 +382,20 @@ static func ground(w: VoxelWorld, x: int, z: int) -> int:
 		var id := w.get_block(x, y, z)
 		if w.is_solid(x, y, z) and not Items.is_leaves(id) and not Care._is_log(id): return y + 1
 	return 0
+
+## the nearest place to (x, z) with room to stand on the ground. A home can be in a wood: then it's beside the tree, never on it.
+## y is 0 when there's none within six blocks
+static func spot(w: VoxelWorld, x: int, z: int) -> Vector3:
+	for r in 7:
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r: continue
+				var y := ground(w, x + dx, z + dz)
+				if y > 0 and _room(w, x + dx, y, z + dz) and _room(w, x + dx, y + 1, z + dz): return Vector3(x + dx + 0.5, y, z + dz + 0.5)
+	return Vector3.ZERO
+
+static func _room(w: VoxelWorld, x: int, y: int, z: int) -> bool:
+	return not w.is_solid(x, y, z) and Blocks.model[w.get_block(x, y, z)] != Blocks.M_LIQUID
 
 ## its creature, at this place
 func bring(r: Dictionary, at: Vector3) -> Beast:
