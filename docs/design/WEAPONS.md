@@ -229,6 +229,19 @@ right of it, and the HUD shows which (John: fine as it is).
   and give Mike the two tables. If a gun ends more than a tenth away from today, the numbers move, not the creatures.
 - How far a hit throws a creature stays the same for every gun until Mike has numbers (Alex).
 
+**Measured for steps 1 and 2** (Dec 27; one fighter in iron who aims like a person and has to pull the recoil back, 12 fights each on
+Hard; seconds to win, the rifle's branch before, this one after). Jams are in it, 1 in 100:
+
+| | 10 zombies | 4 skeletons | 6 spiders |
+|---|---|---|---|
+| Sidearm | 13.5, 13.5 | 5.1, 5.1 | 7.5, 7.6 |
+| Repeater | 8.3, 8.8 | 2.7, 2.7 | 3.4, 3.3 |
+| Scattergun | 11.3, 11.3 | 3.5, 3.6 | 4.5, 4.7 |
+| Long rifle | 47.8, 48.9 | not run | not run |
+
+All were won, with as much health left as before, give or take a point. Small groups on Normal and Hard came out the same (Sidearm and Repeater).
+Not in it: bosses, the rest on a block, the shove, and how it feels in a person's hands.
+
 ### Old saves
 
 - One new note on a gun: `step`, how far its reload has got. A gun without it is simply not being reloaded, so every gun in every old
@@ -237,9 +250,9 @@ right of it, and the HUD shows which (John: fine as it is).
 - A second one, `jam`: a case is stuck in it. And `known`, on the player's own inventory: what they've found and so can make. Opened
   for the first time, an old world counts what's in the pack; a gun in a chest teaches when it's taken out.
 - The new key: if the player has already put something on G, theirs stays, and the blow has no key until they give it one.
-- On a controller every button is taken. The right stick's click strikes while a gun is in your hand, and adds a waypoint
-  otherwise, as now; the hint at the bottom says which of the two it does right now (Alex). A word in the chat before `pad.gd`.
-- The test builds use G for "the village grows" (`ui/playtest_capture.gd`); that one moves to a free key.
+- On a controller every button is taken. The button that adds a waypoint (the right stick's click) shoves while a gun is in your hand;
+  `world/navigation.gd` decides it, so `pad.gd` stays as it is. For five seconds after you take up a gun a line by its rounds says which button it is.
+- The test builds had G for "the village grows"; that's on I now (`ui/playtest_capture.gd`), and U jams the gun in your hand.
 
 ### Medium and Low as fast as now
 
@@ -254,7 +267,7 @@ right of it, and the HUD shows which (John: fine as it is).
 
 1. **The steps underneath (built Dec 27):** reloads that stop and go on, topping up, `step` and `jam` in saves, jams (their
    movements come with each gun), found first and then made. Little to see yet.
-2. **Handling:** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
+2. **Handling (built Dec 27):** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
    the player, if it's cheap to make (Alex).
 3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
 4. **Scattergun and long rifle,** and the arms seen from behind.

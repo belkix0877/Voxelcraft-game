@@ -207,7 +207,7 @@ Each boss opens the way to the next, and the journal always names the next step.
 5. **The Void Wyrm**, in the Skyreach.
 
 ## Weapons and toys
-- **Bow:** hold right-click to draw, release to shoot. It needs arrows.
+- **Bow:** hold right-click to draw, release to shoot, or press R to let the string down. It needs arrows.
 - **Guns from before:** the Sidearm, the Scattergun and the Repeater have to be found first. The Sidearm lies in ruins,
   temples and dungeons, the Scattergun in temples, dungeons and the Barrows' crypts and vaults, the Repeater in the
   vaults. The Barrow Knight leaves a Scattergun and the Cinder Tyrant a Repeater. Chests that somebody has opened
@@ -216,8 +216,9 @@ Each boss opens the way to the next, and the journal always names the next step.
 - **Reloading** goes in steps, and a step that's done stays done: shoot the round in the chamber, or take something else
   in your hand, and it goes on from there next time. With a round still in the chamber it's a little quicker. About one shot in a
   hundred jams: the gun only clicks until you press R, or pull again.
-- Click to fire, right-click to aim, R to reload, V to
-  inspect. Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
+- **Handling:** click to fire, right-click to aim, R to reload, V to inspect. A shot throws your view up and most of it settles
+  again. Aim with a block's edge just under the barrel (a wall, a sill, a slab) and the gun rests on it, steady; the Sidearm
+  can't. **G** shoves what's at arm's length with the gun (on a controller the right stick's click, while a gun is in hand). Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
 - **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds one round and hits hard: a head shot drops
   a zombie as far off as you can make it out. Then you work the bolt and press in the next one, which takes about three

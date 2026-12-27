@@ -381,6 +381,7 @@ func ammo(d: Dictionary) -> void:
 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_ammo_box.add_child(_ammo)
 	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
+	_gun_hint(("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
 	_ammo_box.visible = bool(d.get("visible", false))
 	_ammo.visible = _ammo_box.visible
 	if not _ammo.visible:
@@ -400,6 +401,21 @@ func ammo(d: Dictionary) -> void:
 	if d.get("jammed", false):
 		_ammo.text = "Jammed\n" + _ammo.text.get_slice("\n", 0)
 	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
+
+var _hint_row: Control
+var _hint_text := ""
+
+## a line over the hotbar: what else you can do with what you've just taken in your hand
+func _gun_hint(text: String) -> void:
+	if text == _hint_text: return
+	_hint_text = text
+	if is_instance_valid(_hint_row): _hint_row.queue_free()
+	_hint_row = null
+	if text == "": return
+	_hint_row = Prompts.row(text)
+	_hint_row.name = "GunHint"
+	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ammo_box.add_child(_hint_row)
 
 var _scope: Control
 var _reflex: Control

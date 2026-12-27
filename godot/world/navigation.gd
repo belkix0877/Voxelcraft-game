@@ -176,6 +176,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("waypoint") and not event.is_echo():
+		if event is InputEventJoypadButton and main.weapons != null and main.weapons.holding_gun():
+			main.weapons.strike()      # a controller has no button to spare: with a gun in hand this one shoves
+			get_viewport().set_input_as_handled()
+			return
 		var w := add_here()
 		Events.emit_event("toast", {"text": "%s added · {map} Map" % String(w.name)})
 		get_viewport().set_input_as_handled()

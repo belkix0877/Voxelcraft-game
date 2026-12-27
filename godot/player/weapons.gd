@@ -9,7 +9,8 @@ extends Node
 ##   gun ("jam"): it only clicks until R, or a second pull, gets the case out. Shots are hitscan
 ##   within a spread cone that widens as you fire and when moving or in the air; headshots do double.
 ##   Attachments: scope, extended magazine (+50%), suppressor (quiet, no flash), foregrip (less recoil).
-##   Bow: hold right-click to draw, release to shoot an arrow (a full draw = the web version's shot).
+##   A shot throws the view up and it settles again; a block under the barrel steadies it; G shoves with the gun.
+##   Bow: hold right-click to draw, release to shoot an arrow (a full draw = the web version's shot), R lets the string down.
 
 const BOW_DRAW_TIME := 0.8
 
@@ -27,6 +28,23 @@ var clearing := false          # the reload running is getting a stuck case out
 var _quick := false            # topping up: the new rounds are in and one is in the chamber, so it needn't be shut
 var _from_empty := false       # (shell by shell) the pump is worked at the end
 var _told := false             # it has clicked on a stuck case once
+# the view thrown by a shot, and settling
+var _push := Vector2.ZERO       # still to come: x sideways (yaw), y up (pitch)
+var _owed := Vector2.ZERO       # what will settle back
+var _seen := Vector2.ZERO       # yaw and pitch as this left them: anything else since is the player's own hand
+var _burst := 0                 # shots so far in this burst
+var _since := 10.0              # seconds since the last one
+var rested := 0.0               # 0..1: the barrel lies on a block
+var _on_rest := false
+var _rest_look := 0
+var strike_t := 0.0             # counts down while you shove with the gun
+var _struck := false
+var _let_down := false          # the bowstring was let down: not drawn again before the button is up
+const STRIKE_TIME := 0.8        # from one shove to the next
+const STRIKE_LANDS := 0.12      # when it lands
+const STRIKE_BUSY := 0.45       # so long both hands are at it
+const STRIKE_REACH := 2.4
+const STRIKE_DMG := 2.0
 static var dice := -1.0        # below 0: chance decides whether a case sticks. A test puts the number here (0..1) that is thrown
 var inspect := 0.0
 var ads := 0.0                # 0 hip .. 1 aimed
@@ -78,7 +96,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("attack") and holding_gun():
 		_trigger = true
 	if event.is_action_pressed("reload"):
-		start_reload()
+		if _drawing: let_down()
+		else: start_reload()
+	if event.is_action_pressed("strike"):
+		strike()
 	if event.is_action_pressed("inspect") and holding_gun() and reload <= 0.0:
 		inspect = 2.2
 		_sfx("slide", 0.4)
@@ -139,6 +160,10 @@ func _break_off() -> void:
 	clearing = false
 	_quick = false
 
+## are both hands at a shove?
+func striking() -> bool:
+	return strike_t > STRIKE_TIME - STRIKE_BUSY
+
 ## how far the reload has got, 0..1 as the hands show it (and the bar); -1: none is running
 func progress() -> float:
 	if reload <= 0.0:
@@ -151,12 +176,98 @@ func progress() -> float:
 static func _quick_time(spec: Dictionary) -> float:
 	return float(spec.topUp) - float(spec.reload) * float(spec.steps["in"])
 
+## the view after a shot: thrown up within a few hundredths of a second, and most of the way back once you stop shooting. What you
+## pull down yourself counts towards that, so it never ends lower than where you put it
+func _process(dt: float) -> void:
+	if player == null or not Game.simulating():
+		return
+	_since += dt
+	var spec := Guns.spec(_last_id)
+	if _since > 0.35 + float(spec.get("rate", 0.0)):
+		_burst = 0
+	var hand := Vector2(player.yaw, player.pitch) - _seen
+	for i in 2:      # their own hand against it
+		if hand[i] * _owed[i] < 0.0: _owed[i] = signf(_owed[i]) * maxf(0.0, absf(_owed[i]) - absf(hand[i]))
+	var k: Dictionary = spec.get("kick", {})
+	var now := _push * (1.0 - exp(-dt * 45.0))
+	_push -= now
+	if _push.length_squared() < 1e-10: _push = Vector2.ZERO
+	var was := player.pitch
+	player.yaw += now.x
+	player.pitch = clampf(player.pitch + now.y, -1.55, 1.55)
+	_owed += Vector2(now.x, player.pitch - was) * float(k.get("back", 0.0))
+	if _since > 0.1 and _owed != Vector2.ZERO:
+		var back := _owed * (1.0 - exp(-dt * float(k.get("speed", 8.0))))
+		_owed -= back
+		if _owed.length_squared() < 1e-10: _owed = Vector2.ZERO
+		player.yaw -= back.x
+		player.pitch = clampf(player.pitch - back.y, -1.55, 1.55)
+	_seen = Vector2(player.yaw, player.pitch)
+
+## is there a block's edge under the barrel to lay it on? Looked for a few times a second, only while you stand and aim
+func _look_for_rest(spec: Dictionary) -> void:
+	_rest_look -= 1
+	if _rest_look > 0: return
+	_rest_look = 6
+	var was := _on_rest
+	_on_rest = false
+	if not spec.get("rest", false) or ads < 0.5 or not player.on_ground or absf(player.pitch) > 0.6 or Vector2(player.vel.x, player.vel.z).length() > 0.5:
+		return
+	var eye := player.eye_position()
+	var ahead := Vector3(-sin(player.yaw), 0, -cos(player.yaw))
+	for far: float in [0.45, 0.7, 0.95]:
+		var at := eye + ahead * far
+		var top := _top_under(at)
+		if top.is_empty() or eye.y - float(top.y) < 0.05 or eye.y - float(top.y) > 0.75: continue
+		_on_rest = true
+		if not was: _sfx("step", 0.5, {"mat": Blocks.sounds[int(top.id)], "pos": at})
+		return
+
+## the top of the first solid thing under this point: {y, id}, or {} (none near, or the point is inside one)
+func _top_under(at: Vector3) -> Dictionary:
+	for down in 2:
+		var c := Vector3i(floori(at.x), floori(at.y) - down, floori(at.z))
+		var id := world.get_block(c.x, c.y, c.z)
+		if Blocks.solid[id] == 0: continue
+		var b := Blocks.box_of(id, world.get_meta_at(c.x, c.y, c.z))
+		var in_x := at.x - c.x
+		var in_z := at.z - c.z
+		if in_x < b[0] or in_x > b[3] or in_z < b[2] or in_z > b[5]: continue
+		return {"y": c.y + b[4], "id": id} if c.y + b[4] < at.y else {}
+	return {}
+
+## a shove with the gun, at arm's length: a little damage and a step's room. It breaks off a reload, which goes on from its last step
+func strike() -> void:
+	if not holding_gun() or strike_t > 0.0 or player.riding() or not Game.is_playing():
+		return
+	_break_off()
+	inspect = 0.0
+	strike_t = STRIKE_TIME
+	_struck = false
+	cd = maxf(cd, STRIKE_BUSY)
+	_sfx("cloth", 0.8)
+
+func _strike_lands() -> void:
+	_struck = true
+	Events.emit_event("player_swing", {"shove": true})
+	if interaction.survival != null and not player.creative: interaction.survival.exhaustion += 0.1
+	var eye := player.eye_position()
+	var d := player.look_dir()
+	var wall := world.raycast(eye, d, STRIKE_REACH, false, true)
+	var hit: Dictionary = mobs.raycast(eye, d, float(wall.dist) if not wall.is_empty() else STRIKE_REACH) if mobs != null else {}
+	if not hit.is_empty():
+		mobs.hit(hit.mob, STRIKE_DMG, player.position, false)
+		_sfx("hitmark")
+	elif not wall.is_empty():
+		_sfx("dig", 0.5, {"mat": Blocks.sounds[int(wall.id)], "pos": eye + d * float(wall.dist)})
+
 func _update_gun(dt: float) -> void:
 	flash = maxf(0.0, flash - dt)
 	_flash_light.light_energy = 2.5 if flash > 0.0 else 0.0
 	kick *= exp(-dt * 11.0)
 	cd -= dt
 	pump = maxf(0.0, pump - dt)
+	strike_t = maxf(0.0, strike_t - dt)
 	var s = held()
 	if not Guns.is_gun(s):
 		ads = 0.0
@@ -165,6 +276,9 @@ func _update_gun(dt: float) -> void:
 		_last_id = 0
 		_last_stack = null
 		_trigger = false
+		_on_rest = false
+		rested = 0.0
+		strike_t = 0.0
 		player.zoom = 1.0
 		player.turn = 1.0
 		return
@@ -175,17 +289,25 @@ func _update_gun(dt: float) -> void:
 		_break_off()
 		_told = false
 		inspect = 0.0
-		cd = 0.35
+		cd = float(spec.up)
+		_burst = 0
+		strike_t = 0.0
 		spread = float(spec.spread)
-	var aiming := Input.is_action_pressed("use") and Game.is_playing() and reload <= 0.0 and not player.sprinting
-	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * 12.0)
+	var aiming := Input.is_action_pressed("use") and Game.is_playing() and reload <= 0.0 and not player.sprinting and not striking()
+	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * float(spec.aim))
 	# the sights zoom only in first person; seen from behind or in front you just see the character aim
 	player.zoom = lerpf(1.0, scope_zoom(s), ads) if player.view_mode == 0 else 1.0
 	# through the long rifle's scope a step of the mouse moves the view as far as it does without one
 	player.turn = player.zoom if spec.has("scope") and Guns.has_att(s, "scope") else 1.0
 	spread = maxf(float(spec.spread), spread - dt * maxf(float(spec.spread), 0.02) * 5.0)
+	_look_for_rest(spec)
+	rested = move_toward(rested, 1.0 if _on_rest else 0.0, dt * 8.0)
 	if inspect > 0.0:
 		inspect -= dt
+	if striking():
+		if not _struck and strike_t <= STRIKE_TIME - STRIKE_LANDS: _strike_lands()
+		_trigger = false
+		return
 	if reload > 0.0:
 		# a shot breaks it off, while there's one in the chamber to shoot
 		if _trigger and cd <= 0.0 and not clearing and Guns.mag_of(s) > 0 and Guns.step_of(s) < 2:
@@ -340,6 +462,7 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		cone = lerpf(spread, float(spec.aimSpread), ads)
 		if moving or not player.on_ground:
 			cone += float(spec.get("sway", 0.0)) * (1.0 if player.on_ground else 2.2)
+	cone *= lerpf(1.0, 0.5, rested)
 	for k in int(spec.get("pellets", 1)):
 		# a random direction inside the spread cone
 		var a := randf() * TAU
@@ -351,9 +474,13 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady
-	player.pitch = clampf(player.pitch + float(spec.recoil) * steady * (1.0 - ads * 0.4), -1.55, 1.55)
-	player.yaw += (randf() - 0.5) * float(spec.recoil) * steady * 0.6
-	kick = steady
+	# the view is thrown up, the first shot of a burst hardest, and sideways by the gun's own fixed row
+	var soft := steady * (1.0 - ads * 0.4) * lerpf(1.0, 0.35, rested)
+	var row: Array = spec.drift
+	_push += Vector2(float(row[_burst % row.size()]), float(spec.recoil) * (float(spec.kick.first) if _burst == 0 else 1.0)) * soft
+	_burst += 1
+	_since = 0.0
+	kick = steady * lerpf(1.0, 0.5, rested)
 	flash = 0.0 if quiet else 0.06
 	_sfx("gun_" + String(spec.kind), 0.4 if quiet else 1.0)
 	if spec.get("bolt", false):
@@ -433,7 +560,8 @@ func _update_bow(dt: float) -> void:
 		draw = 0.0
 		return
 	var pressing := Input.is_action_pressed("use")
-	if pressing and _bow_cd <= 0.0:
+	if not pressing: _let_down = false
+	if pressing and not _let_down and _bow_cd <= 0.0:
 		if not _drawing:
 			if not player.creative and inv.count(int(Data.item_ids.ARROW)) <= 0:
 				Events.emit_event("toast", {"text": "You need arrows", "kind": "warn"})
@@ -450,6 +578,14 @@ func _update_bow(dt: float) -> void:
 			shoot_bow(draw)
 		draw = 0.0
 
+## the string eased back without a shot
+func let_down() -> void:
+	_drawing = false
+	_let_down = true
+	draw = 0.0
+	player.zoom = 1.0
+	_sfx("cloth", 0.5)
+
 func shoot_bow(power: float) -> void:
 	if not player.creative:
 		inv.take(int(Data.item_ids.ARROW), 1)
@@ -464,8 +600,14 @@ func shoot_bow(power: float) -> void:
 
 # ── HUD ──
 var _sent := ""
+var _held_for := 0.0
+var _hinted = null
 func _announce() -> void:
 	var s = held()
+	if not is_same(s, _hinted):
+		_hinted = s
+		_held_for = 0.0
+	_held_for += get_physics_process_delta_time()
 	var d := {"visible": false}
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
@@ -478,6 +620,8 @@ func _announce() -> void:
 	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
 	if d.scope > 0.0:
 		d.scope_style = scope_style(s)
+	# what the gun's other button does, for a few seconds after you take it up
+	d.hint = bool(d.visible) and Game.is_playing() and _held_for < 5.0
 	var key := str(d)
 	if key != _sent:
 		_sent = key

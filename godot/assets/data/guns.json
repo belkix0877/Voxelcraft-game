@@ -19,7 +19,23 @@
   },
   "topUp": 1.15,
   "jam": 0.01,
-  "clear": 0.7
+  "clear": 0.7,
+  "up": 0.25,
+  "aim": 16,
+  "drag": 0.5,
+  "kick": {
+   "first": 1.35,
+   "back": 0.9,
+   "speed": 13
+  },
+  "drift": [
+   0.004,
+   -0.006,
+   0.005,
+   -0.003,
+   0.007,
+   -0.005
+  ]
  },
  "REPEATER": {
   "kind": "repeater",
@@ -41,7 +57,32 @@
   },
   "topUp": 1.75,
   "jam": 0.01,
-  "clear": 0.6
+  "clear": 0.6,
+  "up": 0.33,
+  "aim": 11,
+  "drag": 1.0,
+  "rest": true,
+  "kick": {
+   "first": 1.35,
+   "back": 0.75,
+   "speed": 8
+  },
+  "drift": [
+   0.0,
+   0.002,
+   0.003,
+   0.004,
+   0.004,
+   0.003,
+   0.001,
+   -0.002,
+   -0.004,
+   -0.005,
+   -0.005,
+   -0.004,
+   -0.001,
+   0.002
+  ]
  },
  "SCATTERGUN": {
   "kind": "scatter",
@@ -59,7 +100,20 @@
   "shells": true,
   "pump": true,
   "jam": 0.01,
-  "clear": 0.9
+  "clear": 0.9,
+  "up": 0.33,
+  "aim": 12,
+  "drag": 1.1,
+  "rest": true,
+  "kick": {
+   "first": 1.25,
+   "back": 0.8,
+   "speed": 6
+  },
+  "drift": [
+   0.014,
+   -0.011
+  ]
  },
  "LONG_RIFLE": {
   "kind": "longrifle",
@@ -94,6 +148,18 @@
    "shut": 0.665
   },
   "jam": 0.01,
-  "clear": 0.9
+  "clear": 0.9,
+  "up": 0.35,
+  "aim": 9,
+  "drag": 1.5,
+  "rest": true,
+  "kick": {
+   "first": 1.35,
+   "back": 0.85,
+   "speed": 4.5
+  },
+  "drift": [
+   0.012
+  ]
  }
 }

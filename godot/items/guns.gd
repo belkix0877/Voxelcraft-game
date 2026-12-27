@@ -11,6 +11,11 @@ extends RefCounted
 ## chance that a shot's case sticks) and "clear" (how long getting it out takes), "scope" (what its scope looks like), "bolt" (it loads one round by hand after every shot) and "fits"
 ## (the only fittings it takes: an old gun takes its own, which are marked "own" in items.json and go on nothing else).
 
+## How it handles: "up" (seconds from taking it in hand to the first shot), "aim" (how quickly it comes to the eye), "drag" (how far it
+## trails behind your turning), "kick" {first: how much harder the first shot of a burst throws the view up, back: the share of that
+## which settles again, speed: how quickly}, "drift" (radians sideways, shot by shot through a burst, always the same) and "rest" (a
+## block under the barrel steadies it).
+
 static var _by_id := {}
 
 static func spec(id: int) -> Dictionary:

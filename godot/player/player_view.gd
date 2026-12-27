@@ -36,6 +36,8 @@ var _case_out := false               # this reload's spent case has flown
 var _tilt := 0.0                     # how far the gun is turned towards you to load it
 var _mag_off := 0.0                  # how far the magazine is out of it
 var _dt := 0.0                       # this frame's time
+var _drag := Vector2.ZERO            # how far the gun trails behind your turning (sideways, up)
+var _drag_from := Vector2.ZERO       # where you looked a frame ago
 var _gun_mat: ShaderMaterial
 var _gun_id := -1
 var _gun_att := ""
@@ -496,6 +498,10 @@ func _pose_gun() -> void:
 		lerpf(hy, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
 		lerpf(hz, float(g.ads_z), a) + k * 0.05)
 	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
+	m = _trailing() * m
+	# laid on a block it sinks onto it, a hair
+	m.origin.y -= 0.007 * weapons.rested * a
+	m = m * _shove()
 	if player.sprinting and weapons.ads < 0.3:
 		m = m * Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -0.35), Vector3(0.04, -0.08, 0.02))
 	var mag_off := 0.0
@@ -571,6 +577,27 @@ func _pose_gun() -> void:
 	# through a scope you see the scope's view, not the gun (a reflex sight keeps the gun in view under the dot)
 	if weapons.through_scope():
 		_gun_root.visible = false
+
+## a heavy gun follows your turning late and comes to rest softly; at the eye it hardly may, or you couldn't aim
+func _trailing() -> Transform3D:
+	var look := Vector2(player.yaw, player.pitch)
+	var turned := look - _drag_from
+	_drag_from = look
+	if absf(turned.x) > 1.0 or absf(turned.y) > 1.0: turned = Vector2.ZERO      # put somewhere else, not turned
+	var heavy := float(Guns.spec(_gun_id).get("drag", 1.0))
+	_drag = (_drag + turned * 0.35 * heavy).limit_length(0.10 * heavy) * exp(-_dt * lerpf(14.0, 7.0, minf(1.0, heavy / 1.5)))
+	var loose := lerpf(1.0, 0.12, _ease(weapons.ads))
+	return Transform3D(Basis(Vector3.UP, -_drag.x * loose) * Basis(Vector3.RIGHT, -_drag.y * loose), Vector3(_drag.x, -_drag.y, 0.0) * 0.12 * loose)
+
+## the shove: drawn back a moment, the butt round and forward, and home. It lands where Weapons.STRIKE_LANDS says
+func _shove() -> Transform3D:
+	var t := Weapons.STRIKE_TIME - weapons.strike_t
+	if weapons.strike_t <= 0.0 or t >= Weapons.STRIKE_BUSY:
+		return Transform3D.IDENTITY
+	var lands := Weapons.STRIKE_LANDS
+	var out := _ease(t / lands) if t < lands else 1.0 - _ease((t - lands) / (Weapons.STRIKE_BUSY - lands))
+	var back := sin(minf(1.0, t / (lands * 0.6)) * PI) * 0.35
+	return Transform3D(Basis(Vector3.UP, 0.95 * out) * Basis(Vector3.BACK, 0.35 * out) * Basis(Vector3.RIGHT, 0.25 * out), Vector3(-0.10 * out, 0.05 * out, -0.16 * out + 0.05 * back))
 
 const HAND_R := Vector3(0, -0.05, 0.02)      # where the right hand holds a gun
 
