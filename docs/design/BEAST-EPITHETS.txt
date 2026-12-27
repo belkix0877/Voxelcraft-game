@@ -10,9 +10,9 @@ Keys are the WorldGen biome numbers. Four each; Mike picks the order, which is f
 6 Mountains:    "the Cliffborn", "the Scree-Footed", "the Crag-Hide", "the Windworn"
 
 Looked up (web search, quoted, Dec 27), four to a search: no known character or title by any of these
-names came up. Two I dropped as too near a known name: "the Hoarfrost" (a common name for ice characters)
-and "the Stonefoot" (a dwarf clan in Tolkien). "the Frost-Furred", "the Parched" and "the Windworn" were
-put in after the searches and are plain words; look them up again before the release if anyone minds.
+names came up. I dropped "the Hoarfrost" and "the Stonefoot" to be safe, without looking them up
+(the second is close to a dwarf clan in Tolkien). "the Frost-Furred", "the Parched" and "the Windworn" went in
+after the searches and have not been looked up yet.
 Trademarks not checked.
 
 Journal line, if Mike wants another (his stands as well):
