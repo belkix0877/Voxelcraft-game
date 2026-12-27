@@ -88,7 +88,7 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## As built: the long rifle (Joe, Dec 27, for 1.5)
 
-- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 16 (double on a head), 0.55 s after the shot and 2.4 s
+- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), 0.55 s after the shot and 2.2 s
   of reload, reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
   "sway" what walking adds, "zoom" for the iron sights and the scope.
 - **It shoots Rounds,** so whoever finds a Repeater has ammo for it already.

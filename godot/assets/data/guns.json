@@ -46,10 +46,10 @@
  "LONG_RIFLE": {
   "kind": "longrifle",
   "mag": 1,
-  "dmg": 16,
+  "dmg": 18,
   "rate": 0.55,
   "auto": false,
-  "reload": 2.4,
+  "reload": 2.2,
   "spread": 0.06,
   "spreadAdd": 0,
   "aimSpread": 0.0015,
