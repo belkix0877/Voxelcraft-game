@@ -13,3 +13,5 @@ If the game doesn't start (older graphics that can't run Vulkan or DirectX 12), 
 Graphics: Settings -> Graphics -> Graphics API lets you choose DirectX 12, Vulkan or OpenGL
 (the game tries a new choice in a quick test launch first, then restarts to switch). If the game
 ever won't start, delete graphics.cfg in %APPDATA%\Voxelcraft to go back to automatic.
+
+CREDITS.txt: who recorded the sounds, and the licences of the Godot engine. Pass it on with the game.

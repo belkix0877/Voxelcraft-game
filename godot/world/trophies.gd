@@ -94,7 +94,7 @@ func _drop(p: Vector3i) -> void:
 	nodes.erase(p)
 
 func _light(p: Vector3i) -> void:
-	var l: Vector2 = main.world.approx_light(Vector3(p) + Vector3(0.5, 0.5, 0.5))
+	var l: Vector2 = main.world.light_for_things(Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	var level := maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0)
 	nodes[p].material_override = _materials[clampi(roundi(level * 15.0), 0, 15)]
 

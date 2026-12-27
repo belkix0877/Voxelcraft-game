@@ -61,6 +61,7 @@ fi
 cp platform/godot/README-windows.txt dist/godot/windows/README.txt
 cp platform/godot/WHATS-IN-THIS-BUILD.txt dist/godot/windows/
 cp "platform/godot/Start with OpenGL.bat" dist/godot/windows/
+python3 tools/credits.py "$GODOT" dist/godot/windows/CREDITS.txt || exit 1
 if [ -n "$SUFFIX" ]; then
 	cp platform/godot/PLAYTEST-SCREENSHOTS.txt platform/godot/PLAYTEST-GUIDE.txt dist/godot/windows/
 fi
@@ -69,7 +70,11 @@ rm -f "$W" "$M"
 (cd dist/godot/windows && zip -qr "../../../$W" .)
 # the macOS export is a zip holding Highloam.app; add the README next to it
 rm -rf dist/godot/macos/out && mkdir -p dist/godot/macos/out
-(cd dist/godot/macos/out && unzip -q ../Highloam.zip && cp ../../../../platform/godot/README-mac.txt README.txt && cp ../../../../platform/godot/WHATS-IN-THIS-BUILD.txt . && { [ -z "$SUFFIX" ] || cp ../../../../platform/godot/PLAYTEST-SCREENSHOTS.txt ../../../../platform/godot/PLAYTEST-GUIDE.txt .; } && zip -qry "../../../../$M" .)
+(cd dist/godot/macos/out && unzip -q ../Highloam.zip && cp ../../../../platform/godot/README-mac.txt README.txt && cp ../../../../platform/godot/WHATS-IN-THIS-BUILD.txt ../../windows/CREDITS.txt . && { [ -z "$SUFFIX" ] || cp ../../../../platform/godot/PLAYTEST-SCREENSHOTS.txt ../../../../platform/godot/PLAYTEST-GUIDE.txt .; } && zip -qry "../../../../$M" .)
+# the CC-BY sounds and the engine may only be handed on with their credits
+for z in "$W" "$M"; do
+	unzip -Z1 "$z" | grep -qx "CREDITS.txt" || { echo "$z has no CREDITS.txt" >&2; exit 1; }
+done
 # release zips: no playtest files may slip in
 if [ -z "$SUFFIX" ]; then
 	names="$(unzip -Z1 "$W"; unzip -Z1 "$M")"

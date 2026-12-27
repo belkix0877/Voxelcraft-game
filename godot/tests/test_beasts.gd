@@ -262,3 +262,26 @@ func test_zz_cleanup() -> String:
 	_lands.clear()
 	await _put_back()
 	return ""
+
+## a job works out the squares ahead while the game asks for others: whoever asks, and however many at once, gets the same beast
+func test_the_same_beasts_on_every_thread() -> String:
+	var squares: Array[Vector2i] = []
+	for z in range(-8, 8):
+		for x in range(-8, 8): squares.append(Vector2i(x, z))
+	var gens := []
+	var got := []
+	for i in 4:
+		gens.append(WorldGen.new(4242))
+		got.append([])
+	var task := func(i: int) -> void:
+		for lap in 6:
+			for q in squares: got[i].append(BeastManager.make(gens[i], Vector2.ZERO, q.x, q.y))
+	var id := WorkerThreadPool.add_group_task(task, 4, 4, true)
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	for q in squares.size():
+		var want := BeastManager.make(gens[0], Vector2.ZERO, squares[q].x, squares[q].y)
+		for i in 4:
+			for lap in 6:
+				var r: Dictionary = got[i][lap * squares.size() + q]
+				if r != want: return "%s is %s on another thread, and %s here" % [squares[q], r, want]
+	return ""

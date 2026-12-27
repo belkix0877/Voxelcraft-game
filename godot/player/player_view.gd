@@ -399,7 +399,7 @@ func _process(dt: float) -> void:
 	_light_t -= dt
 	if _light_t <= 0.0:
 		_light_t = 0.2
-		var l := world.approx_light(player.eye_position())
+		var l := world.light_for_things(player.eye_position())
 		# a torch or lava bucket in the hand lights the arm and itself (and the body in third person)
 		var hand := float(Interaction.hand_light_of(interaction.held_id())) / 15.0 if interaction != null else 0.0
 		var level: float = maxf(maxf(maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0), hand), 0.06)
@@ -731,7 +731,7 @@ static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:
 static func gun_in_hand(id: int, att: Array, gun_mat: Material) -> Node3D:
 	var n := Node3D.new()
 	var g := GunModel.meshes(id)
-	var list := [g.body, g.mag, g.pump]
+	var list := GunModel.PARTS.map(func(tag): return g[tag])
 	for k in att:
 		list.append(GunModel.attachment(id, String(k)))
 	for m in list:

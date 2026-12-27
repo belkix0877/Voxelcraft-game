@@ -52,6 +52,12 @@ func test_made_at_the_bench() -> String:
 	if not tip.contains("Fit it to the Long Rifle"): return "the scope's words: " + tip
 	# the bolt is home before and after, and all the way back in between
 	if Weapons.bolt_at(0.0) != Vector2.ZERO or Weapons.bolt_at(1.0) != Vector2.ZERO or Weapons.bolt_at(0.45) != Vector2.ONE: return "the bolt"
+	# the 3D you in the inventory holds the whole gun, every moving part of it
+	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE"]:
+		var parts := GunModel.meshes(_id(gun)); var n := PlayerView.gun_in_hand(_id(gun), [], null)
+		var shown := n.get_children().map(func(c): return c.mesh); n.free()
+		for tag in GunModel.PARTS:
+			if parts[tag] != null and not shown.has(parts[tag]): return "the %s in the inventory has no %s" % [gun, tag]
 	return ""
 
 func test_in_the_field() -> String:

@@ -4,7 +4,8 @@ extends RefCounted
 ## amber they put one on your map: the land round it as it lies, though you've never been there, and a pin on it.
 ## Looking for places and drawing them is done on a worker; the map and the amber are only touched here.
 
-const KINDS := ["hollow", "barrow", "village", "ruin"]
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var KINDS := ["hollow", "barrow", "village", "ruin"]
 const FAR := {"hollow": 2400.0, "barrow": 1200.0, "village": 1700.0, "ruin": 900.0}
 const SHAPE := {"hollow": "danger", "barrow": "pick", "village": "house", "ruin": "chest"}
 const COLOR := {"hollow": Color("6fc27a"), "barrow": Color("b9a3e0"), "village": Color("e0a94a"), "ruin": Color("b8b0a0")}
