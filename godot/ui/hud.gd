@@ -487,6 +487,10 @@ func scope(amount: float, style := "scope") -> void:
 		_scope.queue_redraw()
 	_scope.visible = amount > 0.85
 	_scope.modulate.a = clampf((amount - 0.85) / 0.15, 0.0, 1.0)
+	# nothing runs across the glass: the compass goes, and the hotbar's chosen slot, which would stand out of the dark
+	var rest := 1.0 - _scope.modulate.a if _scope.visible else 1.0
+	compass.modulate.a = rest
+	bottom_box.modulate.a = rest
 	if _scope.visible and _scope_brass:
 		crosshair.modulate.a = 1.0 - _scope.modulate.a      # the hairs take its place
 

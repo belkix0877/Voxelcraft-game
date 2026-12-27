@@ -201,6 +201,10 @@ static func scope_zoom(s) -> float:
 		return 0.78
 	return 0.62 if scope_style(s) == "reflex" else 0.45
 
+## is the view a scope's now, with a dark ring round it? (a reflex sight leaves the view as it is)
+func through_scope() -> bool:
+	return ads > 0.85 and player.view_mode == 0 and Guns.is_gun(held()) and Guns.has_att(held(), "scope") and scope_style(held()) != "reflex"
+
 ## "scope" (the long guns: a magnified view in a dark ring), "reflex" (the sidearm: a dot in a thin ring) or what the gun
 ## itself says ("brass": the long rifle's, an old spyglass)
 static func scope_style(s) -> String:

@@ -216,8 +216,19 @@ func _field() -> String:
 	Input.action_release("use")
 	await _frames(60)
 	if absf(p.turn - 1.0) > 0.02: return "the mouse stays slow: %.2f" % p.turn
+	if hud.compass.modulate.a < 1.0 or hud.bottom_box.modulate.a < 1.0: return "the compass or the hotbar didn't come back"
 	Input.action_press("use")
 	await _frames(60)
 	if main.view._gun_root.visible: return "the gun hides the scope's view"
+	# nothing between you and what you look at: no outline round a block close by, no compass across the glass
+	var near := Vector3i((p.eye_position() + p.look_dir() * 2.5).floor())
+	main.world.set_block(near.x, near.y, near.z, Blocks.STONE)
+	await _frames(5)
+	if main.interaction.target.is_empty(): return "the block close by isn't looked at"
+	if main.interaction._outline.visible: return "a block's outline in the scope"
+	if hud.compass.modulate.a > 0.05 or hud.bottom_box.modulate.a > 0.05: return "the compass or the hotbar in the scope"
 	if (hud._scope == null or not hud._scope.visible or not hud._scope_brass): return "no spyglass"
+	Input.action_release("use")
+	await _frames(60)
+	if not main.interaction._outline.visible: return "the outline didn't come back"
 	return ""

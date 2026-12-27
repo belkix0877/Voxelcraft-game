@@ -498,8 +498,13 @@ func _pose_gun() -> void:
 	var shells: bool = Guns.spec(_gun_id).get("shells", false)
 	var hand := HAND_R
 	_gun_round.visible = false
+	var arm_up := 1.15
 	if _gun_parts.has("bolt"):
 		hand = _pose_bolt(g)
+		if weapons.reload <= 0.0:
+			# up to the eye the forearm hangs straight down, or it would fill the lower half of the view
+			hand += Vector3(0.0, -0.05, -0.02) * a
+			arm_up += 0.55 * a
 	if weapons.reload > 0.0 and _gun_parts.has("bolt"):
 		# down off the shoulder and in towards the middle, its right side and the open breech turned up to you
 		var p := 1.0 - weapons.reload / weapons.reload_dur
@@ -530,7 +535,7 @@ func _pose_gun() -> void:
 	if _gun_parts.has("att_mag"): (_gun_parts.att_mag as Node3D).transform = mag_t
 	if _gun_parts.has("pump"): (_gun_parts.pump as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, pump_off))
 	# hands: the right on the grip, the left on the fore-end (or reaching for a fresh magazine)
-	_gun_arm_r.transform = Transform3D(Basis(Vector3.RIGHT, 1.15) * Basis(Vector3.UP, 0.28) * Basis.from_scale(Vector3.ONE * 0.8), hand) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.24))
+	_gun_arm_r.transform = Transform3D(Basis(Vector3.RIGHT, arm_up) * Basis(Vector3.UP, 0.28) * Basis.from_scale(Vector3.ONE * 0.8), hand) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.24))
 	var fore = g.fore
 	if fore == null and weapons.reload > 0.0 and mag_off > 0.1:
 		fore = Vector3(0, -0.12 - 0.2 * mag_off, -0.08)
@@ -544,7 +549,7 @@ func _pose_gun() -> void:
 	if _gun_flash.visible:
 		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.15)), g.muzzle)
 	# through a scope you see the scope's view, not the gun (a reflex sight keeps the gun in view under the dot)
-	if Guns.has_att(held, "scope") and Weapons.scope_style(held) != "reflex" and weapons.ads > 0.85:
+	if weapons.through_scope():
 		_gun_root.visible = false
 
 const HAND_R := Vector3(0, -0.05, 0.02)      # where the right hand holds a gun
