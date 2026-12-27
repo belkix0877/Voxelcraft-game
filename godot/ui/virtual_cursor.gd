@@ -9,6 +9,9 @@ extends Control
 ##   cursor_targets() -> Array[Rect2]        slots and buttons, in viewport pixels
 ##   cursor_scroll(at: Vector2, px: float)   scroll the list under `at`
 ##   cursor_scale() -> float                 screen pixels per GUI pixel
+## and, if it has a list longer than its place, may answer too:
+##   cursor_rows(at: Vector2, dir: Vector2) -> Array[Rect2]   what the D-pad finds in the list `at` lies on, hidden rows too
+##   cursor_reveal(at: Vector2) -> Vector2   scroll what is at `at` into sight; how far it moved
 
 const SPEED := 1100.0               # GUI pixels per second at full tilt
 const FRICTION := 0.5               # speed over a slot
@@ -103,8 +106,20 @@ func update(dt: float) -> void:
 
 ## to the nearest target in a direction (a cone ahead, closest along it first)
 func jump(dir: Vector2, targets: Array = []) -> bool:
-	if targets.is_empty():
-		targets = screen.cursor_targets()
+	var best = null
+	if screen.has_method("cursor_rows"):
+		best = _ahead(dir, screen.cursor_rows(pos, dir))
+		if best != null: best += screen.cursor_reveal(best)
+	if best == null: best = _ahead(dir, targets if not targets.is_empty() else screen.cursor_targets())
+	if best == null:
+		return false
+	pos = best
+	send_motion()
+	_follow()
+	return true
+
+## the middle of the nearest of them in that direction, or null
+func _ahead(dir: Vector2, targets: Array):
 	var k: float = screen.cursor_scale()
 	var best = null
 	var best_score := INF
@@ -121,12 +136,7 @@ func jump(dir: Vector2, targets: Array = []) -> bool:
 		if score < best_score:
 			best_score = score
 			best = c
-	if best == null:
-		return false
-	pos = best
-	send_motion()
-	_follow()
-	return true
+	return best
 
 func _target_at(targets: Array, at: Vector2):
 	for t in targets:

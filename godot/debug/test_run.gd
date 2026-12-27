@@ -653,7 +653,12 @@ func _part_pad() -> void:
 			await pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
 			await wait(0.3)
 			await shot("pad map closer")
-		# the last of the list, further down than the panel shows
+		await pad_tap(JOY_BUTTON_B)
+		await wait(0.4)
+		for i in 20: main.nav.waypoints.add(Vector3i(40 * i - 400, 70, 300), Dims.OVER, "Place %d" % (i + 1))
+		await pad_tap(bound("map"))
+		await wait(0.8)
+		# the last of the beasts, further down than the panel shows, then the last waypoint
 		var last: Dictionary = rm.rings()[-1]
 		await pad_tap(JOY_BUTTON_Y)
 		for i in 40:
@@ -666,6 +671,17 @@ func _part_pad() -> void:
 			if i == 5: await shot("pad map list")
 		check("down reaches the last of a long list", ms.center.distance_to(last.centre) < 2.0, "pointer at %s, the list is at %s" % [ms.vcursor.pos, ms.scroll.get_global_rect()])
 		await shot("pad map last")
+		check("and the line below names it", ms.readout.text.contains(last.text), ms.readout.text)
+		pad(JOY_BUTTON_DPAD_DOWN, true)
+		await wait(8.0)
+		pad(JOY_BUTTON_DPAD_DOWN, false)
+		var end: Control = ms.list.get_child(-1)
+		check("held down, it gets to the last of twenty waypoints", end.get_global_rect().has_point(ms.vcursor.pos) and ms.scroll.get_global_rect().has_point(ms.vcursor.pos), str(ms.vcursor.pos))
+		await shot("pad map waypoints")
+		pad(JOY_BUTTON_DPAD_UP, true)
+		await wait(8.0)
+		pad(JOY_BUTTON_DPAD_UP, false)
+		check("and held up, to the top again", ms.scroll.scroll_vertical == 0 and ms.vcursor.pos.y < ms.scroll.get_global_rect().position.y, str(ms.vcursor.pos))
 		await pad_tap(JOY_BUTTON_B)
 		await wait(0.4)
 		check("B closes it", Game.state == Game.State.PLAYING)

@@ -529,7 +529,13 @@ func test_told() -> String:
 	Game.world_info["beasts"] = {r.id: {"told": 2}}
 	var says := " ".join(BeastManager.told(r, Vector2(c.x, c.z + 140)))
 	if not says.contains("only heard of it") or not says.contains("to the north, some 140 blocks") or says.contains("skeleton") or says.contains("arrows"): return "hearsay: %s" % says
+	# hearsay goes by the circle on the map, never by the home itself
+	var aside := r.duplicate()
+	aside["off"] = Vector2(0, -40)
+	says = " ".join(BeastManager.told(aside, Vector2(c.x, c.z + 140)))
+	if not says.contains("some 180 blocks") or BeastManager.about(aside) != BeastManager.home_of(r) + Vector2(0, -40): return "the journal gives the home away: %s" % says
 	Game.world_info.beasts[r.id]["found"] = 3
+	if BeastManager.about(aside) != BeastManager.home_of(r) or not " ".join(BeastManager.told(aside, Vector2(c.x, c.z + 140))).contains("some 140 blocks"): return "found, and still told as hearsay"
 	says = " ".join(BeastManager.told(r, Vector2(c.x, c.z + 140)))
 	for part in ["A skeleton, and a strong one. You found it on day 3.", "to the north, some 140 blocks", "only comes out after dark", "two arrows", "blue light"]:
 		if not says.contains(part): return "no \"%s\": %s" % [part, says]
