@@ -63,10 +63,10 @@ static func boss_kit(m: Node) -> bool:
 ## Keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
 ## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
 ## had cared for it, then as if you had stripped it, then as it is; G grows the village you stand in; O brings a Mossling that knows you well
-## enough to go digging; Y turns the year on by half a month. A key you bound yourself stays yours.
+## enough to go digging; Y turns the year on by half a month; H says where the nearest beast with a name lives, and again: it's night. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O, KEY_Y]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O, KEY_Y, KEY_H]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
 	var said := ""
@@ -77,6 +77,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_G: said = village_grows(main)
 		KEY_O: said = mossling_comes(main)
 		KEY_Y: said = year_turns(main)
+		KEY_H: said = beast_known(main)
 	Events.emit_event("toast", {"text": said})
 
 static func year_turns(m) -> String:
@@ -85,6 +86,22 @@ static func year_turns(m) -> String:
 	m.seasons.move(float(m.day) + m.time_of_day, m.player.position, true)
 	m.seasons.settle()
 	return "Play test: %s. Lakes take a few seconds. Y again: five days on" % m.seasons.date()
+
+## the nearest one you haven't found is on the map, as if a villager had told you. Told already: it's ten at night, when they are all out
+static func beast_known(m) -> String:
+	if not _outdoors(m) or m.beasts == null: return "Play test: they only live in the Overworld"
+	var at: Vector3 = m.player.position
+	for r: Dictionary in m.beasts.around(at.x, at.z, 3000.0):
+		if BeastManager.note_of(r.id).has("found"): continue
+		var way := BeastManager.home_of(r) - Vector2(at.x, at.z)
+		var where := "%s is about %d blocks to the %s" % [BeastManager.title(r), roundi(way.length() / 10.0) * 10, Barrows.direction_word(way.x, way.y)]
+		if not BeastManager.note_of(r.id).has("told"):
+			m.beasts._note(r.id, "told")
+			Events.emit_event("journal_changed", {})
+			return "Play test: %s, and on your map. H again: it's night" % where
+		m.time_of_day = 22.0 / 24.0
+		return "Play test: it's ten at night. %s" % where
+	return "Play test: you've found every one round here"
 
 static func _outdoors(m) -> bool:
 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)

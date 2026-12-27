@@ -42,6 +42,7 @@ var claimed := {}             # quest id -> true
 var hinted := false           # the "J to open the journal" hint was shown in this world
 var towns: Towns = null       # the villages you know (world/towns.gd)
 var care: Care = null         # how the land is (world/care.gd)
+var beasts: BeastManager = null      # the ones with a name (world/beasts.gd)
 var signs := {}               # what you've seen the sky foretell: a key of SIGNS -> true
 var rumours := {}             # "rx:rz" -> {"text", "x", "z", "hx", "hz", "hr"}: Barrows a villager told you about
                              # (and "hollow…": the Drowned Hollow you heard of when the Thornback fell)

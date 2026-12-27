@@ -336,7 +336,7 @@ func _update_readout(at: Vector2) -> void:
 	if not _hover.is_empty():
 		readout.text += "   %s · %s away" % [String(_hover.name), Compass.distance_text(Vector3(_hover.pos).distance_to(nav.player_pos()))]
 	elif not _hover_ring.is_empty():
-		readout.text += "   A Barrow is somewhere in this circle" if not _hover_ring.get("scrap", false) else "   " + String(_hover_ring.text)
+		readout.text += "   A Barrow is somewhere in this circle" if not _hover_ring.get("scrap", false) and not _hover_ring.has("beast") else "   " + String(_hover_ring.text)
 	if _hover.is_empty() and _hover_ring.is_empty() and nav.care != null and nav.care.here:
 		var how := Care.stage(nav.care.mood(Care.region(w.x, w.y)))
 		if how != 0: readout.text += "   The land here is %s" % Care.STAGES[how]
@@ -542,7 +542,10 @@ func _ring_row(ring: Dictionary) -> Control:
 	var txt := W.vbox(0)
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(txt)
-	txt.add_child(W.label("Something buried" if ring.get("scrap", false) else "A Barrow", "SettingLabel"))
+	var called := W.label("Something buried" if ring.get("scrap", false) else String(ring.get("beast", "A Barrow")), "SettingLabel")
+	called.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # (a beast's whole name is longer than the panel is wide)
+	called.custom_minimum_size.x = 120
+	txt.add_child(called)
 	var sub := W.label("", "RowSub")
 	sub.set_meta("ring", ring)
 	sub.add_to_group("map_dist")
@@ -550,7 +553,7 @@ func _ring_row(ring: Dictionary) -> Control:
 	row.add_child(_small("Find", func() -> void: find_ring(ring)))
 	return p
 
-static func ring_ink(ring: Dictionary) -> Color: return UITheme.EMBER if ring.get("scrap", false) else UITheme.OCHRE
+static func ring_ink(ring: Dictionary) -> Color: return ring.get("ink", UITheme.EMBER if ring.get("scrap", false) else UITheme.OCHRE)
 
 ## the map goes there, and far enough out to see all of it
 func find_ring(ring: Dictionary) -> void:
@@ -714,7 +717,7 @@ void fragment() { COLOR.rgb = with_snow(COLOR.rgb, at); }
 		var rad: float = float(ring.r) * s.scale_px
 		if not Rect2(Vector2.ZERO, size).grow(rad).has_point(c) or rad < 3.0:
 			return
-		var ink := UITheme.EMBER if ring.get("scrap", false) else UITheme.OCHRE      # (red ink on a Mossling's scrap)
+		var ink: Color = s.ring_ink(ring)      # (red on a Mossling's scrap, a beast's own for the ones with a name)
 		draw_circle(c, rad, Color(ink, 0.16 if hot else 0.09))
 		var n := clampi(int(rad * 0.35), 16, 96)          # dashes round the rim
 		var rim := Color(ink, 0.9 if hot else 0.6)
@@ -725,7 +728,7 @@ void fragment() { COLOR.rgb = with_snow(COLOR.rgb, at); }
 			draw_string_outline(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(UITheme.INK, 0.8))
 			draw_string(font, c + Vector2(-5, 7), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
 		if hot:
-			var txt := "\u201c%s\u201d" % String(ring.text)
+			var txt := String(ring.text) if ring.has("beast") else "\u201c%s\u201d" % String(ring.text)
 			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var tp := Vector2(clampf(c.x - w * 0.5, 8.0, maxf(8.0, size.x - w - 8.0)), clampf(c.y - rad - 10.0, 22.0, size.y - 8.0))
 			draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(UITheme.INK, 0.9))

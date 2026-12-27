@@ -28,6 +28,7 @@ And the ones you know from 1.2.0:
    K   a thunderstorm gathers (in the cold it's snow)        N   a day goes by
    L   the land well looked after / stripped / as it is      G   the village you stand in grows
    O   a Mossling that knows you well enough to dig
+   H   puts the nearest named beast in your journal and on your map; again: ten at night, when it's out
 
 1. A YEAR IN FIVE MINUTES (a new world, Creative is fine)
    Find a place with oaks or birches, some pines, a lake and a few houses. Press Y, look round, press it again, twelve times.
