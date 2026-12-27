@@ -731,7 +731,7 @@ static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:
 static func gun_in_hand(id: int, att: Array, gun_mat: Material) -> Node3D:
 	var n := Node3D.new()
 	var g := GunModel.meshes(id)
-	var list := [g.body, g.mag, g.pump]
+	var list := GunModel.PARTS.map(func(tag): return g[tag])
 	for k in att:
 		list.append(GunModel.attachment(id, String(k)))
 	for m in list:
