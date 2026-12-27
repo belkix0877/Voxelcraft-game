@@ -101,6 +101,20 @@ func configure_minion() -> void:
 	max_hp = 5.0
 	angry = 30.0
 
+## up a wall or a cliff, but not up a tree, nor from branch to branch: you'd come all that way and it would sit in the top, out of
+## reach. If you're up there yourself, it comes after you
+func climbs(hop := false) -> bool:
+	if chasing and manager.player != null and manager.player.position.y > body.pos.y + 1.0: return true
+	var to := Vector3(sin(yaw + move_off), 0, cos(yaw + move_off)) * (body.half_w + 0.4)
+	var side := Vector3(to.z, 0, -to.x) * 0.9
+	for s in [Vector3.ZERO, side, -side]:
+		for up in ([0.1] if hop else [0.1, body.height]):
+			var id := _block(body.pos + to + s + Vector3(0, up, 0))
+			if Items.is_leaves(id) or (not hop and Care._is_log(id)): return false
+	return true
+
+func _block(p: Vector3) -> int: return manager.world.get_block(floori(p.x), floori(p.y), floori(p.z))
+
 ## a splitter's little ones are its own
 func small_one(at: Vector3) -> Mob:
 	if not has("splitter"): return super.small_one(at)
@@ -298,6 +312,10 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			kb = away * SPRING
 			body.vel.y = 5.5
 			_spring = 0.5
+	# in a tree, and you're at its foot: it doesn't wait for you up there, it walks on till it drops
+	if chasing and move == "" and c.feet.y < body.pos.y - 2.0 and Vector2(to.x, to.z).length() < 4.0 and Items.is_leaves(_block(body.pos - Vector3(0, 0.1, 0))):
+		walking = true
+		target_yaw = yaw
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 
 func _off(p: Vector3) -> float:

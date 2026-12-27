@@ -48,8 +48,16 @@ const EPITHETS := {
 	"sharpshooter": ["the Steady-Handed", "Twice-Strung"], "sunproof": ["the Helmed", "the Unburnt"],
 	"venomous": ["the Bitter", "the Green-Fanged"], "splitter": ["the Many", "the Uncounted"],
 }
-## and those that come from the land one lives in
-const LAND := {}
+## and those that come from the land one lives in (John's; looked up, no known character has any of them)
+const LAND := {
+	WorldGen.BIOME_PLAINS: ["the Hedgeborn", "the Haywalker", "the Fieldworn", "the Long-Grass"],
+	WorldGen.BIOME_FOREST: ["the Mossbacked", "the Rootbound", "the Fernhide", "the Underbough"],
+	WorldGen.BIOME_BIRCH: ["the Paperskin", "the Pale-Barked", "the Curl-Bark", "the Ringbark"],
+	WorldGen.BIOME_TAIGA: ["the Needlecoat", "the Pinewalker", "the Resin-Stained", "the Sprucehide"],
+	WorldGen.BIOME_SNOWY: ["the Rimed", "the Snow-Crusted", "the Frostbitten", "the Icebound"],
+	WorldGen.BIOME_DESERT: ["the Sun-Cracked", "the Sand-Scoured", "the Dustcoat", "the Parched"],
+	WorldGen.BIOME_MOUNTAINS: ["the Cliffborn", "the Scree-Footed", "the Crag-Hide", "the Windworn"],
+}
 
 var main: Node
 var out := {}                    # a beast's id -> its Beast, while that is in the world
@@ -370,8 +378,8 @@ func _look() -> void:
 		if out.has(r.id) or is_beaten(r.id): continue
 		if Game.daylight > NEW_DAWN and shuns_the_sun(r): continue
 		if not main.world.is_ready_at(r.x, r.z): continue
-		var y := ground(main.world, r.x, r.z)
-		if y > 0: bring(r, EchoManager.stand_spot(main.world, Vector3(r.x + 0.5, y, r.z + 0.5)))
+		var at := spot(main.world, r.x, r.z)
+		if at.y > 0.0: bring(r, at)
 
 static func shuns_the_sun(r: Dictionary) -> bool:
 	return r.type in ["zombie", "skeleton"] and not "sunproof" in r.traits
@@ -382,6 +390,27 @@ static func ground(w: VoxelWorld, x: int, z: int) -> int:
 		var id := w.get_block(x, y, z)
 		if w.is_solid(x, y, z) and not Items.is_leaves(id) and not Care._is_log(id): return y + 1
 	return 0
+
+## the nearest place to (x, z) with room for the widest of them on the ground, or a block above it (on a slope). A home can be in
+## a wood: then it's in a gap between the trees. What doesn't fit where it's put is pushed up out of the branches, block by
+## block, to the top of the tree. y is 0 when there's no gap within nine blocks
+static func spot(w: VoxelWorld, x: int, z: int) -> Vector3:
+	for r in 10:
+		for dx in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r: continue
+				var y := ground(w, x + dx, z + dz)
+				if y <= 0: continue
+				for up in 2:
+					if _room(w, x + dx, y + up, z + dz): return Vector3(x + dx + 0.5, y + up, z + dz + 0.5)
+	return Vector3.ZERO
+
+static func _room(w: VoxelWorld, x: int, y: int, z: int) -> bool:
+	for i in 18:
+		var bx := x - 1 + i % 3
+		var bz := z - 1 + i / 3 % 3
+		if w.is_solid(bx, y + i / 9, bz) or Blocks.model[w.get_block(bx, y + i / 9, bz)] == Blocks.M_LIQUID: return false
+	return true
 
 ## its creature, at this place
 func bring(r: Dictionary, at: Vector3) -> Beast:

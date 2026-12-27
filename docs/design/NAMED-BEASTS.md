@@ -87,6 +87,13 @@ in the code, the texts, the files and the saves (`world.json "beasts"`: square -
 - The squares round you are worked out ahead on another thread (0.07 ms for most, up to 26 ms where it means planning a new
   village), so neither a step nor a talk waits for them.
 - A splitter's small ones are born as the beast's own, stronger from the start. No ordinary creature is changed by anything.
+- Many homes are in woods. A beast is put where its whole body fits (else the game pushes it up out of the branches), doesn't climb trees or hop up branches unless you're
+  up there, and comes down when you do.
+- Tried the way one comes to them (on foot, at night, other monsters about; a bot that fights at a person's pace), and in an
+  arena. Strength 1 and 2: won in first gear (stone sword, no armour), 2 often narrowly. Strength 3 in first gear: a risk, and
+  a venomous one mostly wins. In iron: every
+  fight that stayed a fight was won, mostly at the cost of up to half of your health. So 700 and 1600 stay.
+- About half of them are called after the land they live in (LAND, John's words), the others after their first trait.
 - **Once 1.4 is out, the lists that the seed picks from (kinds, names, epithets, traits), their order and the numbers above
   are fixed:** a change gives every world other beasts, and a beaten one could be another. `test_beasts.gd` holds sixteen
   squares of one world for that.

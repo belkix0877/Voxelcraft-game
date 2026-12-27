@@ -139,7 +139,7 @@ static func pages() -> Array:
 	var cs := JournalScript.chapters()
 	if BeastManager.notes().is_empty(): return cs
 	return cs + [{"id": BEASTS, "title": "Named Beasts", "icon": "BOW", "quests": [],
-		"text": "Some creatures have a name, and a place they never leave. The further from where you began, the worse they are."}]
+		"text": "Some creatures have a name and a home they never leave. The land they live in marks them, and the further you go from where you began, the harder they are to beat."}]
 const BEASTS := "beasts"
 
 func _chapter_of(id: String) -> int:

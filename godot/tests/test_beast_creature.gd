@@ -48,6 +48,65 @@ func test_comes_and_goes() -> String:
 	if not mm.mobs.is_empty(): return "on peaceful"
 	return ""
 
+## a home in a wood: it stands on the ground beside the tree, not in the top; and its spider doesn't climb trees, though it does walls
+func test_not_up_a_tree() -> String:
+	_reset()
+	for y in 5:
+		for d in 25: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.LOG if d == 12 else Blocks.LEAVES if y > 1 else Blocks.AIR)
+	var at := BeastManager.spot(world, c.x, c.z)
+	var under := at.y == c.y + 1.0 and at.distance_to(Vector3(c.x + 0.5, c.y + 1, c.z + 0.5)) < 3.0
+	# leaves down to the ground: beside them
+	for d in 25:
+		for y in 2: if d != 12: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.LEAVES)
+	var beside := BeastManager.spot(world, c.x, c.z)
+	var bad := ""
+	if not under: bad = "under the tree: %s, c %s" % [at, c]
+	elif beside.y != c.y + 1.0 or maxf(absf(beside.x - c.x - 0.5), absf(beside.z - c.z - 0.5)) != 4.0: bad = "beside the tree: %s, c %s" % [beside, c]
+	# a gap one block wide in the leaves is too narrow for a spider: it would be pushed up to the top
+	for y in 5:
+		for d in 25: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR if d == 12 else Blocks.LEAVES)
+	rm._put_away(_rec("spider").id)
+	rm._look()
+	player.creative = true
+	_run(2.0)
+	if bad == "" and (rm.out.size() != 1 or rm.out.values()[0].body.pos.y > c.y + 1.5): bad = "put in a narrow gap: %s" % [rm.out.values().map(func(m) -> Vector3: return m.body.pos)]
+	player.creative = false
+	mm.clear()
+	rm.out.clear()
+	for what in [Blocks.LEAVES, Blocks.LOG, Blocks.STONE]:
+		for d in 25:
+			for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, what if d / 5 == 2 else Blocks.AIR)
+		var m := rm.bring(_rec("spider", [], 1), _at(0, -2))
+		player.position = _at(0, 5)
+		var top := 0.0
+		for i in 90:
+			m.angry = 5.0
+			_run(1.0 / 30.0)
+			top = maxf(top, m.body.pos.y - c.y - 1.0)
+		if bad == "" and (top > 2.5) != (what == Blocks.STONE): bad = "%.1f up %s" % [top, Data.name_of(what)]
+		mm.clear()
+		rm.out.clear()
+	# a pine's branches are stairs: neither of them hops up while you stand at its foot, and one that's up there comes down
+	for d in 25:
+		for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.LEAVES if y <= d % 5 else Blocks.AIR)
+	for type in ["zombie", "spider"]:
+		for high in [0, 5]:
+			var m := rm.bring(_rec(type, [], 1), _at(-4 if high == 0 else 2, 0) + Vector3(0, high, 0))
+			player.position = _at(4, 0)
+			var top := 0.0
+			for i in 240:
+				m.angry = 5.0
+				sv.health = 20.0
+				_run(1.0 / 30.0)
+				top = maxf(top, m.body.pos.y - c.y - 1.0)
+			if bad == "" and high == 0 and top > 1.6: bad = "a %s went %.1f up the branches" % [type, top]
+			if bad == "" and high > 0 and m.body.pos.y > c.y + 1.5: bad = "a %s stays up there" % type
+			mm.clear()
+			rm.out.clear()
+	for d in 25:
+		for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR)
+	return bad
+
 ## you hear of it once, when you see it, and it's in the world's save from then on
 func test_found_on_sight() -> String:
 	_reset()
