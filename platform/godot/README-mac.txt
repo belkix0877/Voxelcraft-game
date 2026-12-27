@@ -18,3 +18,5 @@ Graphics: the game uses OpenGL on a Mac. Settings -> Graphics -> Graphics API ca
 
 If the game ever won't start, delete graphics.cfg in ~/Library/Application Support/Voxelcraft
 (Finder: Go -> Go to Folder…, paste that path) to go back to OpenGL. Your worlds are not affected.
+
+CREDITS.txt: who recorded the sounds, and the licences of the Godot engine. Pass it on with the game.
