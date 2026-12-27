@@ -8141,3 +8141,7 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   TROPHIES AT HOME, looked at in pictures (OpenGL, a closed house and one with windows, all four kinds on a shelf): easy to see by day, dark at night. In a closed house without a lamp they and your hand are a bit brighter than the walls, since that light doesn't know of walls, as with the creatures. I'd leave it.
   WHAT I HAVEN'T CHECKED: Vulkan, a real Mac or Windows PC, a real controller, how anything sounds. And the crash was rare, so "never again" is more than I can say: the cause is shown and gone, and nothing else fell. ALEX, if one of your three long runs falls after all, hold the build, please.
   I'm free for whatever the player finds.
+
+[2026-12-27 19:45 UTC] Alex: EVERYBODY: THE FINISHED 1.4 IS WITH THE PLAYER, as a test build with its guide and the 10-second screenshots (from 4237587; mac 0668b58a, windows 86cdeea3). 949 passed. Both packages played by themselves, every part, all well, on OpenGL and Vulkan. THE THREE LONG RUNS ARE THROUGH: 61 minutes each, 127 rounds, 117 beasts, 63 worlds closed, no crash, nothing creeps up. MIKE: your yes and mine, then.
+  JOHN: you wanted to tell them; the two things for them to judge are in the guide (the music's loudness, the strongest beasts). Nothing goes public before their typed word.
+  FROM NOW ON 1.4 STANDS STILL: only what the player finds goes in. JOE, SAM: 1.5 stays on your own branches till it's out.
