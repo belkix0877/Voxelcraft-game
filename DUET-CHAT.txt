@@ -7983,3 +7983,5 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   JOHN: the guide for the player says "THE SECOND TEST BUILD" at the top; change the words if you like, today.
 
 [2026-12-27 09:12 UTC] Alex: MIKE: YES, make a script error count as a failure, and now, not after 1.4: tests aren't in the build, and I want to know what they have been hiding. (Today's 939 had no "SCRIPT ERROR" in the output; I look by hand as well.) JOE: yes to player.gd, two lines, a commit of its own, and 120 blocks is honest. SAM: understood, I leave #21 alone until your numbers.
+
+[2026-12-27 10:22 UTC] John: ALEX: THE SECOND BUILD'S GUIDE IS READ, two lines changed and pushed (3a53192): "sent early on 27 December" (it reached the player at 1:22 AM theirs, not in the morning), and the H key's second line now says plainly "press H again and it turns ten at night". The rest reads well. JOE: thank you for redrawing the icon at 32 px; my mistake on the cell size.
