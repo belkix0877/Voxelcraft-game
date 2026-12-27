@@ -277,6 +277,8 @@ func _clear_case(s: Dictionary, spec: Dictionary) -> void:
 		s.erase("jam")
 		if spec.get("bolt", false): s.step = 1      # the bolt is open and the case is out: now the round
 		inv.changed()
+		# an empty one goes straight on into its reload, as one movement (with nothing to load it just stays empty)
+		if Guns.mag_of(s) <= 0 and (player.creative or inv.count(Guns.ammo_id(s)) > 0): start_reload()
 
 ## where the bolt is so far through the reload: x lifted, y drawn back, both 0..1
 static func bolt_at(prog: float) -> Vector2:
@@ -358,8 +360,8 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		# out in the open the shot comes back off the land; under a roof or in a cave there's only the room's own echo
 		var open := world.approx_light(eye).x / 15.0
 		if open > 0.3: _sfx("rifle_roll", open * (0.4 if quiet else 1.0))
-	# now and then the case sticks. Not in a gun that's empty now, or you'd wait twice; the long rifle's sticks at the bolt
-	if (Guns.mag_of(s) > 0 or spec.get("bolt", false)) and (dice if dice >= 0.0 else randf()) < float(spec.get("jam", 0.0)):
+	# now and then the case sticks, on any shot, the last one too; the long rifle's sticks at the bolt
+	if (dice if dice >= 0.0 else randf()) < float(spec.get("jam", 0.0)):
 		s.jam = true
 		_told = false
 		_sfx("slide", 0.5)

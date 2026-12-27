@@ -41,7 +41,7 @@
   },
   "topUp": 1.75,
   "jam": 0.01,
-  "clear": 0.8
+  "clear": 0.6
  },
  "SCATTERGUN": {
   "kind": "scatter",

@@ -166,8 +166,8 @@ that fires. The animations have to be immaculate." How we read it (Alex, chat fi
 - **Found first, then made.** The Sidearm, the Scattergun and the Repeater lie in chests and with bosses; once you've had one in your
   pack, the gunsmith bench makes more. It's you who knows it, not the world. The long rifle is made from the start.
 - **Jams: 1 shot in 100,** `jam` in guns.json. The shot goes off, its case sticks; the gun clicks until R, or a second pull, gets it
-  out, in under a second. Not on the shot that empties a magazine. The long rifle holds one round, so there every shot can: the
-  bolt sticks, and the reload goes on from the open bolt.
+  out, in under a second. Every shot can, the last one too: then getting it out goes straight on into the reload. On the long
+  rifle the bolt sticks. The Repeater's is out in 0.6 s (Mike's numbers: more would cost it over a tenth of its damage).
 - **Taking a gun up** gets a movement of its own on each gun, ready to shoot when today's 0.35 s are over.
 - **An ability of its own for each gun:** Alex is asking the player about four. None is built before their answer.
 - **Immaculate** means, for every movement: the hand touches what it moves on every frame; nothing goes in a straight line at one

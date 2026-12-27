@@ -37,7 +37,7 @@ func test_notes_in_saves() -> String:
 	if stick.has("step") or stick.has("jam"): return "a stick: %s" % stick
 	for key in Data.tables.guns:
 		var g: Dictionary = Data.tables.guns[key]
-		if float(g.jam) != 0.01 or float(g.clear) >= 1.0: return "%s jams %s, cleared in %s" % [key, g.jam, g.clear]
+		if float(g.jam) != 0.01 or float(g.clear) > (0.6 if key == "REPEATER" else 1.0): return "%s jams %s, cleared in %s" % [key, g.jam, g.clear]
 		if g.has("steps"):
 			var at: Array = g.steps.values()
 			var sorted := at.duplicate()
@@ -265,9 +265,24 @@ func _stuck() -> String:
 		w.start_reload()
 		if not w.clearing: return "%s: R doesn't clear it" % key
 		w._break_off()
-		# the shot that empties it never sticks
+		# on the last round too, also after saving: getting it out goes straight on into the reload
 		if not one:
+			s = await _hold(key, 1, 10)
+			w.fire(s, spec)
+			if not Guns.jammed(s): return "%s never jams on its last round" % key
+			inv.slots[0] = _saved(s)
+			s = inv.slots[0]
+			await _frames(30)
+			w.start_reload()
+			while w.clearing: await _frames(1)
+			if Guns.jammed(s) or w.reload <= 0.0: return "%s cleared on its last round: %s, and no reload" % [key, s]
+			await _until_done()
+			if int(s.mag) != mini(10, Guns.mag_cap(s)) or _rounds(s) != 10: return "%s loaded after it: %s" % [key, s]
+			# nothing to load: it's cleared and stays empty, without a word
 			s = await _hold(key, 1, 0)
 			w.fire(s, spec)
-			if Guns.jammed(s): return "%s jams empty" % key
+			w._break_off()
+			w.start_reload()
+			await _until_done()
+			if Guns.jammed(s) or w.reload > 0.0: return "%s, nothing to load: %s" % [key, s]
 	return ""

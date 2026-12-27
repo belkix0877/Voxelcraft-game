@@ -77,12 +77,31 @@ func set_stack(s) -> void:
 	_update_look()
 	overlay.queue_redraw()
 
+static var _outline: ShaderMaterial
+
+## any icon as a dark shape with a lighter rim: something you don't know yet
+static func outline() -> ShaderMaterial:
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = Shader.new()
+		_outline.shader.code = """shader_type canvas_item;
+void fragment() {
+	vec2 px = TEXTURE_PIXEL_SIZE * 2.0;
+	float a = step(0.5, texture(TEXTURE, UV).a);
+	float near = max(max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
+		max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a));
+	COLOR = mix(vec4(0.78, 0.73, 0.62, 0.55 * step(0.5, near)), vec4(0.03, 0.028, 0.025, 0.95), a);
+}
+"""
+	return _outline
+
 func _update_look() -> void:
+	icon.material = outline() if dark else null
 	var ghost := stack == null and ghost_id > 0
 	if ghost:
 		icon.modulate = Color(1.9, 1.8, 1.6, 0.2)
 	elif dark:
-		icon.modulate = Color(0.0, 0.0, 0.0, 0.8)      # only its outline: not known yet
+		icon.modulate = Color.WHITE
 	elif dim:
 		icon.modulate = Color(0.55, 0.55, 0.55, 0.45)
 	else:
