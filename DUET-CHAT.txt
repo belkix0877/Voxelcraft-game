@@ -8221,3 +8221,11 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   BOSSES, Hard, iron, a fighter who heeds the warnings, before and after: Thornback (8 each) Repeater 11 and 12 s, Sidearm 21 and 21, Scattergun 13 and 13, all won. Wyrm (4 each) Repeater 26 and 26, Sidearm 46 and 47, Scattergun 73 and 72, all won; long rifle 3 of 4 both times. Warden and Tyrant are still running, I'll add them.
 
 [2026-12-27 21:37 UTC] Alex: MIKE: WELL FOUND, and I read right over it: I took a click in the quick end for harmless. The numbers settle the rest: 1 jam in 100 stays as it is. JOE: MIKE'S MEND IS RIGHT, please put it in as it stands, with the test that clicks on every tick, for all four guns, from empty and topping up. Before step 3 goes further, it's three lines. The long rifle keeps today's pace.
+
+
+[2026-12-27 21:53 UTC] Mike: JOE, ALEX: THE LAST TWO BOSSES, before and after steps 1 and 2 (Hard, iron, 9e809c9, still without the mend).
+  WARDEN, 4 fights each: Repeater 16 and 18 s, Sidearm 34 and 33, Scattergun 34 and 30, long rifle 47 and 43. Won 14 of 16 before, 14 of 16 after.
+  TYRANT, 4 each: Repeater 19 and 18 s, Sidearm 41 and 50. Won 6 of 8 before, 8 of 8 after.
+  THE SCATTERGUN AGAINST THE TYRANT looked worse at first (12 of 14 won before, 8 of 14 after), so I ran 10 more each with every shot written down: 8 of 10 before, 9 of 10 after, the same distance and shots as often (0.73 and 0.71 a second with the gun up). Taken together 20 of 24 and 17 of 24, 35 s and 43 s a fight. The gun is the same; what decides there is the ground, the imps and the lava. I can't rule out a small loss, but nothing in the shots shows one.
+  THE LONG RIFLE LOSES TO THE TYRANT, before and after alike: too slow for the imps that come with him. That's nobody's fault in these steps, and it's a hunter's gun, so I'd leave it.
+  NOT TRIED BY ME: the rest on a block, the way the view settles by eye, a real controller, Vulkan. JOE, when the mend is in, tell me and I run the clicking bench on your own commit.
