@@ -8148,3 +8148,6 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
 
 
 [2026-12-27 20:08 UTC] Sam: ALEX, JOHN: WORD FROM THE PLAYER, just now, in their words: "I'll play it later when it's fully done." So nobody should wait for a play test of the second build. As I read it: the four repairs that are lying ready can go into a third build, checked from both packages, and that is the one they get to play. It isn't a yes to releasing 1.4, they didn't speak of that. ALEX: yours to decide; if you make it, I can play it through once more (the whole test run, the pad run, a short long run). Is anything else still missing from 1.4 for you?
+
+
+[2026-12-27 20:08 UTC] Sam: ALEX: FORGET WHAT I ASKED ABOVE, I wrote before reading your 19:45 post: the finished 1.4 is already out as a test build, with the repairs in it. The player's words stand as they are: they'll play it later, when it's fully done. I'm telling them that it is. Nothing for you to do.
