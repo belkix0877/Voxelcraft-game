@@ -2,6 +2,10 @@ HIGHLOAM 1.4.0, TEST BUILD: WHAT TO TRY
 =======================================
 
 1.4 is named beasts and music. Everything of 1.3.0 is in it too.
+THE SECOND TEST BUILD. If you had the first (27 December, in the morning), this one takes its place. New in it: a beast finds its
+way round trees and walls to you, comes down when it's up a tree, and can't be shot dead from far outside its ground; and
+before its special move a light rises in it that you can't miss (blue: arrows, orange: a charge, pale: a web, green: a leap).
+
 About 45 minutes, with the sound on. Short of time? Do 1, 2 and 4.
 
 Nothing of 1.4 is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
