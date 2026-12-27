@@ -506,7 +506,12 @@ func _part_beast() -> void:
 	await put_down(float(r.x) + 14.5, float(r.z) + 0.5)
 	if not check("it's at its home", await until(func() -> bool: return rm.out.has(r.id), 15.0)): return
 	aim(rm.out[r.id].body.pos + Vector3(0, 1, 0))
-	check("you see its name, and you're told", await until(func() -> bool: return Array(_said).any(func(t: String) -> bool: return t.contains("You have found " + String(r.name))), 10.0))
+	# (it may be about behind its trees, where neither sees the other: go and look for it)
+	var told := func() -> bool: return Array(_said).any(func(t: String) -> bool: return t.contains("You have found " + String(r.name)))
+	for i in 8:
+		if await until(told, 1.5) or not rm.out.has(r.id): break
+		await go(rm.out[r.id].body.pos, 5.0, 3.0)
+	if not check("you see its name, and you're told", told.call() and rm.out.has(r.id)): return
 	var m: Beast = rm.out[r.id]
 	var t := await _fight(m, 60.0)
 	if not check("you beat it", _died == "" and BeastManager.is_beaten(r.id), "after %.0f s, health %.0f of 20" % [t, main.survival.health]): return
