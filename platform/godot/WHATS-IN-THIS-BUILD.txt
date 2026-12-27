@@ -1,8 +1,20 @@
-Highloam 1.3.0
+Highloam 1.4.0
 ==============
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.4.0: NAMED BEASTS AND MUSIC
+------------------------------------
+- Named beasts. Here and there in the Overworld lives a zombie, a skeleton, a spider or a big slime with a name of its own. It
+  never leaves its home. The further from where you began, the stronger they are; the strong ones have a move that their
+  kind hasn't, and always show it first.
+- Villagers know where the nearest one lives. It goes in your journal (J, Named Beasts) and on your map (M) as a circle to
+  search. Or you walk into one.
+- Each leaves a trophy when you beat it. Set it down and it says whose it was, and on which day. A beaten one never comes back.
+- Every world has its own, and the worlds you already have get theirs too. On Peaceful there are none.
+- Music: eleven pieces made for the game, in the menu and in your worlds.
+- Keep worlds you've played in 1.4 for 1.4 and later: 1.3.0 doesn't know the trophies, and would lose them.
 
 NEW IN 1.3.0: THE YEAR
 ----------------------

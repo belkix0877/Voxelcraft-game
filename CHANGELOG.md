@@ -3,6 +3,17 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.4.0** (not out yet):
+  - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider
+    or a big slime with a name of its own: Chalk Latch, the Parched, or Needlelace, the Unbroken. It's bigger than its kind, has a scar and one to three
+    traits, and never leaves its home. The further from where you began, the stronger it is, and the strong ones have
+    a move that their kind hasn't. They always warn you before they use it.
+  - **How you hear of them**: from villagers, who know the nearest one, or by walking into one. The journal gets a page for
+    them, and the map a circle to search.
+  - **Trophies**: each leaves one when you beat it. Set it down, look at it from close by, and it says whose it was and on which
+    day. A beaten beast never comes back.
+  - Every world has beasts of its own, and the worlds you already have get theirs too. On Peaceful there are none.
+  - **Music** (by Joe): eleven pieces made for the game, in the menu and in your worlds.
 - **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
