@@ -1,94 +1,54 @@
-HIGHLOAM 1.3.0, TEST BUILD: WHAT TO TRY
+HIGHLOAM 1.4.0, TEST BUILD: WHAT TO TRY
 =======================================
 
-1.3 is the year: seasons, a climate, a real sun and moon. Everything of 1.2.0 is in it too.
-This is the FOURTH test build. Never tried the third? Leave it out, this one has all of it. New since the third:
-- Cows are real cows now, the set you chose, with a short cry when they're hit.
-- The hint about snow and crops no longer shows while you fly over a summer land.
-New since the second:
-- Snow and ice near where you begin now go in spring. Some land and some lakes stayed white all summer. Far north it stays.
-- Snow hangs over the edges of roofs and cliffs, and shows on both maps. Ice lies still instead of rippling like water.
-- New land appears much faster, above all on a computer with many cores.
-- One Esc closes a screen. Being in the water while a world opens no longer freezes the lake over you.
+1.4 is named beasts and music. Everything of 1.3.0 is in it too.
+About 45 minutes, with the sound on. Short of time? Do 1, 2 and 4.
+
+Nothing of 1.4 is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
+world first if you care about it. Don't take a world you've played in 1.4 back to 1.3.0: it would lose the trophies.
+
+This test build has a key for the beasts:
+   H   puts the nearest beast you haven't found in your journal and on your map, and says how far it is and which way
+       H again: it's ten at night, when all of them are out
+And the ones you know:
+   Y   the year goes on by five days                         N   a day goes by
+   K   a thunderstorm gathers (in the cold it's snow)        G   the village you stand in grows
+   L   the land well looked after / stripped / as it is      O   a Mossling that knows you well enough to dig
 
 TWO THINGS THE GAME CAN DO BY ITSELF, on the title screen, before you start a world:
-   T   it plays itself for about ten minutes: walks, builds, fights, goes through a year, falls through ice, flies to the pole
-       and visits the other two dimensions. Then it closes and shows you a folder with a report and pictures. You can use the
-       computer meanwhile; only leave the window where it can be seen. It uses worlds of its own and deletes them again.
-   B   the speed test: every graphics level, and how fast new land loads. About ten minutes; leave the computer alone for it.
-   Please do both once and send Alex the two text files: report.txt and speed_test.txt. That is what we can't find out ourselves.
+   T   it plays itself for about ten minutes, a named beast among it. Then it closes and shows you a folder with a report and
+       pictures. You can use the computer meanwhile; only leave the window where it can be seen.
+   B   the speed test. About ten minutes; leave the computer alone for it.
+   Please do T once and send Alex report.txt. B only if the game feels slower than 1.3.0: then send speed_test.txt too.
 
-Nothing is published yet. Put this one in a folder of its own. It uses the same worlds as your other versions, so copy a
-world first if you care about it, or make a new one here. Don't take a 1.3 world back to 1.2.0 or 1.1.1.
-About an hour, with the sound on. Short of time? Do 1, 2, 3 and 6.
+1. THE MUSIC (5 minutes, and then all the time)
+   Listen on the title screen for a while, then play on as usual.
+   Say: does it fit? Too loud, too quiet, too often, too rare? Does it get in the way of the sounds you need to hear?
 
-A year is 60 days of 20 minutes. So this test build has a key for it:
-   Y   the year goes on by five days. The sky, the snow and the leaves follow at once, lakes within seconds.
-And the ones you know from 1.2.0:
-   K   a thunderstorm gathers (in the cold it's snow)        N   a day goes by
-   L   the land well looked after / stripped / as it is      G   the village you stand in grows
-   O   a Mossling that knows you well enough to dig
-   H   puts the nearest named beast in your journal and on your map; again: ten at night, when it's out
+2. YOUR FIRST BEAST (15 minutes, a new world, Survival, Normal, seed 4242)
+   Make yourself a stone sword and find something to eat. Then press H and go where it says. Read its page in the journal (J,
+   Named Beasts, the last one) before you fight it. Take the trophy home, set it down and look at it.
+   Say: could you find it from the circle on the map? Was it exciting to see its name for the first time? Too easy, too
+   hard, or right for a first one? Do you like the trophy?
 
-1. A YEAR IN FIVE MINUTES (a new world, Creative is fine)
-   Find a place with oaks or birches, some pines, a lake and a few houses. Press Y, look round, press it again, twelve times.
-   Stand still for a minute in Leaffall, and again in deep snow, and listen.
-   Say: which season is the most beautiful, and which is the weakest? Does autumn look right, or too much? Does the snow
-   look like snow? Anything that pops, flickers or looks wrong as it changes?
+3. HEARING OF ONE (5 minutes, the same world)
+   There's a village at 122, -106 (F3 shows where you are). Talk to somebody there, and then once more.
+   Say: did you understand that they spoke of a beast, and where it lives? Would you have gone there?
 
-2. ON THE ICE (3 minutes)
-   Go to Deepfrost (the date is on the map, M). Walk over a frozen lake. Break the ice, put a torch beside the water, swim
-   in the hole. Then Y until it thaws, standing on the ice.
-   Say: is it fun? You glide a little on ice: too much, too little, or leave it out? Did you ever get stuck under it?
+4. A STRONG ONE (15 minutes, a COPY of a world of your own, where you have iron armour or better)
+   Go more than 1600 blocks from where that world began, and press H. Twice, if it isn't out by day. Fight it.
+   Say: did you see its move coming, and know what to do about it? Hard but fair, or just hard? If it beat you: did you
+   want to go back? Your things lie near its home: is that exciting or annoying?
+   And is everything in that world where you left it?
 
-3. SUN AND MOON (5 minutes)
-   Watch one sunset in summer and one in winter. Look for the moon by day.
-   Say: are winter nights too long? Did the light at noon in winter look different to you?
+5. A FEW MORE, if you like
+   H takes you from one to the next. Skeletons, zombies, spiders and slimes all fight in their own way.
+   Say: which kind is the best fight, and which is the dullest? Are the names good? Did you ever see one stuck, in a tree or in the
+   ground? Are there too many of them, or too few?
 
-4. A WINTER SURVIVED (15 minutes, Survival)
-   Sow wheat in the open, and some under a glass roof with a torch. Go on to winter with Y and N.
-   Say: did you know why the wheat outside stood still? Was there enough to eat? Is winter fair, exciting, or just a wait?
-
-5. WHO LIVES THERE (5 minutes)
-   Spring: look for the lambs. Winter: shear a sheep, find a dozing Mossling, press K by a village and watch where
-   people go.
-   Say: did it feel alive? Anybody stuck in a door, on the ice or in the snow?
-
-6. NORTH AND SOUTH (10 minutes, Creative to fly)
-   Open the map and look at the strip down its left side. Fly north until you're past the polar circle, then south over the equator.
-   Sprint as you fly (about 9 minutes there and back), or travel by the map as in part 9.
-   Say: could you tell from the land alone where you were? Is it too far, or not far enough? What would you want to find
-   there that you find nowhere else?
-
-7. THE BOSSES, if you like (10 minutes)
-   The Mire Warden: let him lunge from the water and step aside. The Void Wyrm: an arrow into its open mouth as it dives.
-   Say: fair now? Did you understand it from what the game told you?
-
-8. AN OLD WORLD (2 minutes)
-   Open a copy of a world you have played.
-   Say: is everything where you left it?
-
-9. FAR AWAY (15 minutes, a new world, Creative, seed 4242)
-   This one tells you secrets. Want to find them by yourself? Then leave it out.
-   Do it in this order, straight after the world opens: it all fits into one day of the game. F3 shows the clock.
-   To travel: press M, turn the wheel until the map is as small as it gets, and drag it until the numbers in the bottom left
-   corner are the ones below while the mouse is on that spot. Double-click there, then press M again. You arrive flying.
-
-   a) The far north. Go to 59, -5513. Press Y once and look down.
-      The sun doesn't set here now, not even at midnight. Watch where the shadow of the tall stone falls.
-      Leave before 11:00 on the clock.
-   b) Near the equator. Go to -73, 2539. Press Y twice and N twice. You're above a hole: hold C (or Ctrl; on a Mac: Option) and
-      sink through it to the floor. Wait there for noon, 12:00 on the clock. Then look west.
-      If it rains at noon, press N: the next day's noon is there at once. That works three times.
-   c) The far north again. Go to 59, -5513. Press Y four times. It's night now, all day long. Look at the sky at about 18:00,
-      and stay a few minutes. Then look at the snow round the stones. In Creative, breaking gives you nothing: middle-click
-      one of what you find, and you have it.
-      If it snows, press N until the sky is clear.
-   Say: did you understand the stones, and the dark dots in the well, without being told? Which of the three would you show a
-   friend? Did the game get slower under the lights?
-
-Then tell Alex or John: what was best, what was worst, and what you'd change first. The pictures the test build takes
-while you play are in the folder that PLAYTEST-SCREENSHOTS.txt names.
+Then tell Alex or John: what was best, what was worst, and what you'd change first. If we change where the beasts live, what
+they're called or how strong they are, it has to be before 1.4 is out: after that they stay as they are in everybody's worlds.
+The pictures the test build takes while you play are in the folder that PLAYTEST-SCREENSHOTS.txt names.
 
 Handy keys: F3 position and frame times, F5 view, F1 hide the interface.
 Crouch: C, or Ctrl (on a Mac: Option). On a Mac, pressing Fn by itself opens a macOS panel and the game pauses.

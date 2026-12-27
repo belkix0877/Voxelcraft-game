@@ -1,6 +1,6 @@
 # Highloam player's guide
 
-For version 1.3.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.4.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -125,6 +125,35 @@ and once a day a killing blow leaves you at one heart. After a fall, lava or dro
 The mark stays with your things if you die again with nothing on you, and no monster stands near where you get up.
 An echo that rose near there leaves you be until you strike it.
 Only what falls into the void under the Skyreach is gone for good.
+
+## Named beasts
+Some creatures have a name and a home they never leave: a zombie, a skeleton, a spider or a big slime, larger than its kind,
+with a scar and its name over its head. Every world has its own. None lives within 200 blocks of where you began.
+
+**Finding one.** Talk to villagers. They speak of a Barrow first, if there's one you don't know of; after that they tell you of
+the nearest beast. It goes in the journal under **Named Beasts**, and on the map as a circle: it lives somewhere in there, but
+not in the middle. You can also just walk into one. A zombie or a skeleton is only out after dark, unless it wears a helmet.
+Spiders and slimes are out by day too.
+
+**Before you fight it,** read its page in the journal. Once you've seen it, the page says what it can do. The further from
+where you began, the stronger they are:
+
+| How far off | What to bring |
+|---|---|
+| Up to 700 blocks | A stone sword and some food |
+| 700 to 1600 | Armour, and an eye on its move |
+| Further | Iron armour at least, and full hearts |
+
+**Its move.** From 700 blocks on each has one that its kind hasn't, and it always stands still and lights up first:
+- a **skeleton** looses a volley: get behind something, or keep running;
+- a **zombie** roars and charges straight on: step aside, and hit it while it catches its breath;
+- a **spider** rears up and spits a web that holds your feet: move;
+- a **slime** leaps and lands hard: be somewhere else.
+
+If you walk away, it goes home and heals. If it beats you, your things are near its home, and it's still there.
+
+**Its trophy.** A beaten beast never comes back. It leaves a trophy: set it down, and from close by you can read whose it was and
+when you beat it. The strongest leave a **Lost Breath** as well. On Peaceful there are no named beasts.
 
 ## Your Mossling
 Mosslings are shy, knee-high burrowers with a mossy back that come out at dawn and dusk. Offer one food, slowly, until it trusts
