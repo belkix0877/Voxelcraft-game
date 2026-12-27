@@ -45,7 +45,7 @@ const NAMES := {
 }
 const EPITHETS := {
 	"quick": ["the Swift", "the Never-Late"], "tough": ["the Unbroken", "the Scarred"], "keen": ["the Watchful", "the One-Eyed"],
-	"sharpshooter": ["the Steady-Handed", "Twice-Strung"], "sunproof": ["the Helmed", "the Day-Walker"],
+	"sharpshooter": ["the Steady-Handed", "Twice-Strung"], "sunproof": ["the Helmed", "the Unburnt"],
 	"venomous": ["the Bitter", "the Green-Fanged"], "splitter": ["the Many", "the Uncounted"],
 }
 ## and those that come from the land one lives in
