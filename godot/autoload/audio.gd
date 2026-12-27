@@ -7,10 +7,10 @@ extends Node
 ## rain, lava and stream beds whose levels follow "audio_ambient" {outdoor, depth, rain, lava, water,
 ## underwater, daylight, height, space} from weather.gd; birds by day, crickets by night, drips in caves with water near and, now and then,
 ## a stone shifting far off; muffled
-## sound underwater; an echo that fits the room you're in ("space", from world/soundscape.gd); a quiet piano piece
-## every few minutes. The recordings are cut and levelled
-## by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music and the few synthesized
-## sounds left (syn_*) are made by tools/synth_sounds.py.
+## sound underwater; an echo that fits the room you're in ("space", from world/soundscape.gd); music (_run_music): one piece
+## after another in the menu, and one every few minutes in a world, from the list in audio.json. The recordings are cut and
+## levelled by tools/build_godot_sounds.py (credits in docs/SOUND_CREDITS.md); the music is made by tools/music, and the six
+## oldest pieces and the few synthesized sounds left (syn_*) by tools/synth_sounds.py.
 
 const SOUND_DIR := "res://assets/sounds/"
 const POOL_2D := 12
@@ -51,7 +51,21 @@ var _amb_target := {}           # name -> linear volume
 var _amb_state := {}
 var _amb_seen := 0.0            # seconds since the last ambient update (fades out on the menu)
 var _music: AudioStreamPlayer
-var _next_music := 30.0
+var _next_music := MENU_FIRST
+const MUSIC_VOL := 0.8
+const MENU_FIRST := 1.5                       # seconds of the valley alone before the first piece
+const MENU_REST := Vector2(4.0, 9.0)          # between two pieces in the menu
+const WORLD_FIRST := Vector2(30.0, 60.0)      # after you come into a world
+const WORLD_REST := Vector2(90.0, 240.0)      # between two pieces there: quiet is part of it
+const FETCH_AHEAD := 4.0                      # a piece is read from the disk this long before it starts, off the main thread
+const LAST_SONG := "user://last_music.txt"    # beside settings.cfg: so the game never opens with the piece it last played
+var songs := []                 # [{file, name, menu}] from audio.json, those that are there
+var _songs_left := []           # the indices not played yet this round, shuffled; the menu and the worlds share them
+var _last_song := -1
+var _song := -1                 # the one that plays next, once it has been chosen
+var _leaving := false           # it is fading out
+var _unreadable := {}           # index -> true
+var _music_place := ""          # "menu", "world" or "" (on the way from one to the other)
 ## caves have no steady sound of their own (the player: a stone far off "only sounds like a sound that happens once in a
 ## while"): your own steps with their echo, a little softer than outside, and rarely a stone shifting somewhere
 const CAVE_STEPS := 0.63        # 4 dB down, as the player heard and liked it (between bare walls: a panelled cellar isn't a cave)
@@ -119,6 +133,12 @@ func _setup_ambience() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	add_child(_music)
+	songs = map.get("music", []).filter(func(s): return ResourceLoader.exists("res://assets/" + String(s.file)))
+	var f := FileAccess.open(LAST_SONG, FileAccess.READ)
+	if f != null:
+		var was := f.get_as_text().strip_edges()
+		for i in songs.size():
+			if songs[i].file == was: _last_song = i
 	var sfx := AudioServer.get_bus_index("SFX")
 	_lowpass = AudioEffectLowPassFilter.new()
 	_lowpass.cutoff_hz = 20000.0
@@ -229,14 +249,10 @@ func _process(dt: float) -> void:
 			p.stop()
 	if _amb.has("wind"):
 		(_amb.wind as AudioStreamPlayer).pitch_scale = 0.85 + sin(t * 0.3) * 0.1 + clampf(height / 300.0, 0.0, 0.4)
+	_run_music(dt, music_place(Game.state, Game.opening))
 	if not in_world:
 		_lowpass.cutoff_hz = 20000.0
 		_ease_echo(echo_for({}), 1.0)
-		if _music.playing and _music.volume_db > -40.0:
-			_music.volume_db -= dt * 20.0
-		elif _music.playing:
-			_music.stop()
-		_next_music = 30.0 + randf() * 30.0
 		return
 	# muffled underwater; the echo follows the room, over about half a second, so a doorway is a change and not a switch
 	_lowpass.cutoff_hz = lerpf(_lowpass.cutoff_hz, 700.0 if wet else 20000.0, minf(1.0, dt * 12.0))
@@ -256,14 +272,74 @@ func _process(dt: float) -> void:
 		play("bird", {"vol": 0.6 + randf() * 0.6})
 	if quiet and daylight < 0.3 and randf() < dt * 0.5 * float(st.get("crickets", 1.0)):
 		play("cricket", {"vol": 0.6 + randf() * 0.6})
-	# music: a quiet piece now and then
+
+## where the music thinks you are: the menu, a world (paused or not), or neither while one opens
+static func music_place(state: int, opening: bool) -> String:
+	if state == Game.State.MENU:
+		return "" if opening else "menu"
+	return "" if state == Game.State.LOADING else "world"
+
+## one piece at a time. It fades over two seconds when you leave the menu or a world, and what comes next begins afresh there
+func _run_music(dt: float, place: String) -> void:
+	if place != _music_place:
+		_music_place = place
+		_next_music = MENU_FIRST if place == "menu" else randf_range(WORLD_FIRST.x, WORLD_FIRST.y)
+		if _song >= 0 and not _allowed(_song, place):
+			_songs_left.append(_song)      # (chosen for a world and never heard: it goes back in the pile)
+			_song = -1
+		_leaving = _music.playing
+	if _leaving:
+		_music.volume_db -= dt * 20.0
+		if _music.volume_db > -40.0:
+			return
+		_music.stop()
+		_leaving = false
+	if place == "" or _music.playing or songs.is_empty():
+		return
 	_next_music -= dt
-	if _next_music <= 0.0 and takes.has("music"):
-		var list: Array = takes.music
-		_music.stream = list[randi() % list.size()]
-		_music.volume_db = linear_to_db(0.8)
-		_music.play()
-		_next_music = _music.stream.get_length() + 90.0 + randf() * 150.0
+	if _next_music > FETCH_AHEAD:
+		return
+	if _song < 0:
+		_song = next_song(place == "menu")
+		if _song < 0: return
+		ResourceLoader.load_threaded_request(_song_path(_song))
+	if _next_music > 0.0 or ResourceLoader.load_threaded_get_status(_song_path(_song)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var piece := ResourceLoader.load_threaded_get(_song_path(_song)) as AudioStream
+	if piece == null:
+		_unreadable[_song] = true      # missing or damaged: passed over from now on, and another is read instead
+		_song = -1
+		return
+	_music.stream = piece
+	_music.volume_db = linear_to_db(MUSIC_VOL)
+	_music.play()
+	_last_song = _song
+	var f := FileAccess.open(LAST_SONG, FileAccess.WRITE)      # (a note, not a save: if it can't be written, nothing is lost)
+	if f != null: f.store_string(String(songs[_song].file))
+	_song = -1
+	var rest := MENU_REST if place == "menu" else WORLD_REST
+	_next_music = randf_range(rest.x, rest.y)      # (counted from the end of the piece)
+
+func _song_path(i: int) -> String: return "res://assets/" + String(songs[i].file)
+
+func _allowed(i: int, place: String) -> bool:
+	return not _unreadable.has(i) and (place != "menu" or bool(songs[i].get("menu", false)))
+
+## the next piece: dealt like the takes, every one before any comes back, and never the same one twice running, wherever you
+## are and even after a restart. The menu passes over the pieces that are for worlds only; they wait for the next world
+func next_song(menu: bool) -> int:
+	var place := "menu" if menu else "world"
+	for attempt in 2:
+		for k in _songs_left.size():
+			var i: int = _songs_left[k]
+			if _allowed(i, place) and i != _last_song:
+				_songs_left.remove_at(k)
+				return i
+		# all of them have been heard: shuffle again, and leave in what still waits
+		for i in songs.size():
+			if not _songs_left.has(i): _songs_left.append(i)
+		_songs_left.shuffle()
+	return -1
 
 ## deep under the land with bare rock round you: not a house, not a cellar you lined with wood
 static func in_a_cave(st: Dictionary) -> bool:
@@ -298,6 +374,7 @@ func apply_volumes() -> void:
 		var i := AudioServer.get_bus_index(pair[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, lin.call(Settings.get_value(pair[1])))
+			AudioServer.set_bus_mute(i, float(Settings.get_value(pair[1])) <= 0.0)      # 0 is silence, not nearly
 
 ## the next take of a recording: all of them, in a new order each round, and never the same one twice running
 func deal(rec: String) -> int:

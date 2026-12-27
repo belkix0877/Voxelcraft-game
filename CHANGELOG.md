@@ -13,7 +13,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Trophies**: each leaves one when you beat it. Set it down, look at it from close by, and it says whose it was and on which
     day. A beaten beast never comes back.
   - Every world has beasts of its own, and the worlds you already have get theirs too. On Peaceful there are none.
-  - **Music** (by Joe): eleven pieces made for the game, in the menu and in your worlds.
+  - **Music** (by Joe): eleven pieces made for the game, in the menu and in your worlds, where the six old piano pieces
+    play on too. Never the same one twice running. (Settings: Music; at 0 it is silent.)
 - **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes

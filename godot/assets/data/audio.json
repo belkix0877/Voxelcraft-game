@@ -539,5 +539,24 @@
    0.85,
    "0"
   ]
- }
+ },
+ "music": [
+  {"file": "music/first_light.ogg", "name": "First Light", "menu": true},
+  {"file": "music/campfire_road.ogg", "name": "Campfire Road", "menu": true},
+  {"file": "music/over_the_horizon.ogg", "name": "Over the Horizon", "menu": true},
+  {"file": "music/lantern_night.ogg", "name": "Lantern Night", "menu": true},
+  {"file": "music/dew_on_the_loam.ogg", "name": "Dew on the Loam", "menu": true},
+  {"file": "music/stillwater.ogg", "name": "Stillwater", "menu": true},
+  {"file": "music/old_stone.ogg", "name": "Old Stone", "menu": true},
+  {"file": "music/the_long_field.ogg", "name": "The Long Field", "menu": true},
+  {"file": "music/rain_on_the_roof.ogg", "name": "Rain on the Roof", "menu": true},
+  {"file": "music/home_before_dark.ogg", "name": "Home Before Dark", "menu": true},
+  {"file": "music/far_lights.ogg", "name": "Far Lights", "menu": true},
+  {"file": "sounds/music_0.mp3", "menu": false},
+  {"file": "sounds/music_1.mp3", "menu": false},
+  {"file": "sounds/music_2.mp3", "menu": false},
+  {"file": "sounds/music_3.mp3", "menu": false},
+  {"file": "sounds/music_4.mp3", "menu": false},
+  {"file": "sounds/music_5.mp3", "menu": false}
+ ]
 }
