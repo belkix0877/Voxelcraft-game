@@ -5,14 +5,15 @@ Keys are the WorldGen biome numbers. Four each; Mike picks the order, which is f
 3 Forest:       "the Mossbacked", "the Rootbound", "the Fernhide", "the Underbough"
 7 Birch Forest: "the Paperskin", "the Pale-Barked", "the Curl-Bark", "the Ringbark"
 8 Taiga:        "the Needlecoat", "the Pinewalker", "the Resin-Stained", "the Sprucehide"
-5 Snowy Tundra: "the Rimed", "the Snow-Crusted", "the Frost-Furred", "the Ice-Bearded"
+5 Snowy Tundra: "the Rimed", "the Snow-Crusted", "the Frostbitten", "the Icebound"
 4 Desert:       "the Sun-Cracked", "the Sand-Scoured", "the Dustcoat", "the Parched"
 6 Mountains:    "the Cliffborn", "the Scree-Footed", "the Crag-Hide", "the Windworn"
 
 Looked up (web search, quoted, Dec 27), four to a search: no known character or title by any of these
 names came up. I dropped "the Hoarfrost" and "the Stonefoot" to be safe, without looking them up
-(the second is close to a dwarf clan in Tolkien). "the Frost-Furred", "the Parched" and "the Windworn" went in
-after the first searches and were looked up on their own (Dec 27): no known character by those names.
+(the second is close to a dwarf clan in Tolkien). "the Parched" and "the Windworn" went in after the first searches and were looked up on their own (Dec 27):
+no known character by those names. Alex swapped "the Frost-Furred" and "the Ice-Bearded" for "the Frostbitten"
+and "the Icebound", since one word can land on a skeleton or a slime; those two are what the game has.
 Trademarks not checked.
 
 Journal line, if Mike wants another (his stands as well):
