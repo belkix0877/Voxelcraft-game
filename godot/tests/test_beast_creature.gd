@@ -509,6 +509,35 @@ func test_told() -> String:
 			if not BeastManager.WAYS.has(t): return "nothing on %s" % t
 	return ""
 
+## past the polar circle "after dark" says too little: the sun doesn't set there in summer, and doesn't rise in winter
+func test_told_far_north() -> String:
+	_reset()
+	var w := VoxelWorld.new(1, 4)
+	var was := Seasons.current
+	var s := Seasons.new(w)
+	s.today = 1.0
+	var said := {}
+	for place: Array in [["home", 0], ["pole", -4500], ["south pole", 12500]]:
+		for day: int in [15, 45]:
+			s.from = day
+			var r := _rec("zombie", [], 1).duplicate(true)
+			r.z = place[1]
+			Game.world_info["beasts"] = {r.id: {"found": 1}}
+			said["%s %d" % [place[0], day]] = " ".join(BeastManager.told(r, Vector2(r.x, r.z)))
+			r.traits = ["sunproof"]
+			if " ".join(BeastManager.told(r, Vector2(r.x, r.z))).contains("sun doesn't"): said["helmet"] = "one with a helmet waits for the sun"
+	var dimmest := smoothstep(-0.08, 0.25, Seasons.on_sky(Seasons.SUN_LIMIT, PI, Seasons.TILT).y)      # (as main.gd has the daylight)
+	s.stop()
+	Seasons.current = was
+	Game.world_info.erase("beasts")
+	if said.has("helmet"): return said.helmet
+	for k: String in said:
+		var want := "only comes out after dark"
+		if k in ["pole 15", "south pole 45"]: want = "around midnight"
+		elif k in ["pole 45", "south pole 15"]: want = "at any hour"
+		if not said[k].contains(want): return "%s, no \"%s\": %s" % [k, want, said[k]]
+	return "" if dimmest <= BeastManager.NEW_DAWN else "it says midnight, and at midnight it isn't out: light %.2f" % dimmest
+
 func test_the_worst_drops_a_breath() -> String:
 	for strength in [2, 3]:
 		var m := _out("spider", [], strength)
