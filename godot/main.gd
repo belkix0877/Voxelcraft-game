@@ -404,8 +404,13 @@ func _close_world() -> void:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
-	if care != null: care.stop()
-	if seasons != null: seasons.stop()
+	# (those that point at each other have to let go, or neither ever leaves the memory)
+	if care != null:
+		care.stop()
+		care.trails = null; care.towns = null
+	if seasons != null:
+		seasons.stop()
+		seasons.frost = null
 	seasons = null
 	if almanac != null: almanac.queue_free()
 	almanac = null

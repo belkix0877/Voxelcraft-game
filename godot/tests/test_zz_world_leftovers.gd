@@ -22,6 +22,16 @@ func _names() -> Array:
 		var sc = n.get_script()
 		return (sc.resource_path.get_file() if sc != null else n.get_class()))
 
+## whatever main keeps for a world that is no node, and so goes only once nobody points at it any more: two that point at each
+## other never do (the hour of Dec 27: the land's care, the paths, the villages and the seasons stayed at every closing)
+func _helpers() -> Dictionary:
+	var all := {}
+	for v: Dictionary in main.get_property_list():
+		if not (int(v.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE): continue
+		var held = main.get(v.name)
+		if typeof(held) == TYPE_OBJECT and is_instance_valid(held) and held is RefCounted and not held is Resource and held.get_script() != null: all[String(v.name)] = weakref(held)
+	return all
+
 func test_second_world_starts_clean() -> String:
 	main = load("res://main.tscn").instantiate()
 	tree.root.add_child(main)
@@ -30,6 +40,7 @@ func test_second_world_starts_clean() -> String:
 	var err := ""
 	var info := {}
 	var land: WeakRef
+	var helpers := {}
 	for round in 2:
 		info = Game.create_world("Leftovers", "4242", "survival", {"difficulty": "normal"})
 		Game.play_world(info)
@@ -40,10 +51,13 @@ func test_second_world_starts_clean() -> String:
 		main.mobs.clear()
 		if round == 0:
 			land = weakref(main.world.gen)
+			helpers = _helpers()
 			if not await _to_bed(): err = "couldn't go to bed"
 			Game.quit_to_menu()
 			for i in 5: await tree.process_frame
 			if land.get_ref() != null: err = "the land generator stays in memory after its world closed"
+			var stay := helpers.keys().filter(func(n: String) -> bool: return helpers[n].get_ref() != null)
+			if helpers.size() < 8 or not stay.is_empty(): err = "of %d helpers these stay in memory after their world closed: %s" % [helpers.size(), stay]
 			Game.delete_world(info.id)
 			var left := _names()
 			for n in before: left.erase(n)

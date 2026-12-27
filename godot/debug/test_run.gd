@@ -8,7 +8,8 @@ extends Node
 ## playtest_shots/test_run_<date>/. Your worlds and settings stay as they are. The mouse is left alone, so you can use the
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
 ## --test-run=year,ice plays only those parts (PARTS); --test-run=strong (strong:zombie; strong:zombie:2, the third nearest) only when asked for: the higher named beasts, each fought
-## by somebody who just swings and by somebody who steps out of the way; --blind draws only the pictures, for a computer without a graphics card.
+## by somebody who just swings and by somebody who steps out of the way; --test-run=long (long:20) plays an hour, or so many minutes,
+## in one world, round after round, and says what creeps up (Census); --blind draws only the pictures, for a computer without a graphics card.
 
 const PARTS := ["start", "build", "screens", "village", "night", "beast", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
 const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
@@ -301,7 +302,7 @@ func _run() -> void:
 		RenderingServer.get_video_adapter_name(), Settings.current_api_name(), Settings.get_value("preset"), int(Settings.get_value("render_distance")), get_viewport().get_visible_rect().size, OS.get_processor_count()])
 	var t0 := Time.get_ticks_msec()
 	for i in 2:
-		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
+		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") or x.begins_with("long") else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
 		if here.is_empty(): continue
 		begin("a new %s world" % ["Survival", "Creative"][i])
 		if not await open("Test run %d" % (i + 1), ["survival", "creative"][i]): break
@@ -309,8 +310,9 @@ func _run() -> void:
 		finish()
 		for part: String in here:
 			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "beast": "a beast", "year": "a year", "ice": "on the ice",
-				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}.get(part, "the strong beasts"))
+				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}.get(part, "a long run" if part.begins_with("long") else "the strong beasts"))
 			if part.begins_with("strong"): await _part_strong(part.get_slice(":", 1) if part.contains(":") else "", int(part.get_slice(":", 2)) if part.count(":") > 1 else 0)
+			elif part.begins_with("long"): await _part_long(float(part.get_slice(":", 1)) if part.contains(":") else 60.0)
 			else: await call("_part_" + part)
 			let_go()
 			if _died != "":
@@ -858,3 +860,109 @@ func _elsewhere(to: String, what: String) -> void:
 	check("and home again", await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == Dims.OVER and not main.dims.traveling, 70.0))
 	await wait(1.0)
 	check("on firm ground", not in_a_wall() and p.position.y > 1.0, str(p.position.round()))
+
+## round after round in one world: off a long way over new land and back, a beast at night, the screens, now and then the
+## Emberdeep, Skyreach, and saving and opening again. After each, back at the same spot at the same hour, everything is counted;
+## and in the menu too, where nothing of the world should be left
+func _part_long(minutes: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	var at := Vector2(floorf(p.position.x) + 0.5, floorf(p.position.z) + 0.5)
+	var here := []
+	var menu := []
+	var pieces := {}
+	var round_no := 0
+	while Time.get_ticks_msec() - t0 < minutes * 60000.0 and Game.state == Game.State.PLAYING:
+		round_no += 1
+		var did: PackedStringArray = []
+		# over land nobody has seen, another way each time
+		p.creative = true
+		clock(12, 10.0)
+		await put_down(p.position.x, p.position.z, 30.0)
+		p.yaw = round_no * 2.4
+		p.pitch = 0.0
+		var from := p.position
+		press("move_forward", true)
+		press("sprint", true)
+		await wait(30.0)
+		let_go()
+		did.append("flew %.0f" % p.position.distance_to(from))
+		p.flying = false
+		p.creative = false
+		# the nearest beast still alive, by somebody who doesn't die of it
+		did.append(await _long_beast())
+		for s: String in ["inventory", "map", "journal"]:
+			await tap(s)
+			await wait(1.0)
+			await key(KEY_ESCAPE)
+			await wait(0.3)
+			if Game.state != Game.State.PLAYING: Game.set_state(Game.State.PLAYING)
+		if round_no % 3 == 0:
+			var to: String = Dims.EMBER if round_no % 2 == 1 else Dims.SKY
+			main.survival.health = 20.0
+			main.dims.travel(to)
+			var there := await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == to and not main.dims.traveling, 70.0)
+			await wait(8.0)
+			main.survival.health = 20.0
+			main.dims.travel(Dims.OVER)
+			var home := await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == Dims.OVER and not main.dims.traveling, 70.0)
+			check("round %d: to %s and home" % [round_no, to], there and home)
+			did.append(to)
+		if _died != "":
+			did.append("died: " + _died)
+			await _get_up()
+		if Audio._last_song >= 0: pieces[Audio._last_song] = true
+		if round_no % 2 == 0:
+			_timing = false
+			await leave()
+			await wait(4.0)
+			menu.append(Census.take(get_tree()))
+			if not await open(_worlds[0], ""): break
+			_prev = 0
+			_timing = true
+			did.append("saved and opened again")
+		main.mobs.clear()
+		main.beasts.out.clear()
+		main.mobs.spawning = false
+		await put_down(at.x, at.y)
+		clock(12, 10.0)
+		fair_weather()
+		await wait(8.0)
+		var c := Census.take(get_tree())
+		here.append(c)
+		main.mobs.spawning = true
+		say("  round %d, %.0f min: %s" % [round_no, (Time.get_ticks_msec() - t0) / 60000.0, ", ".join(did)])
+		say("    %d MB, %d MB in all, %d objects, %d nodes, %d in no tree, %d chunks, world.json %d KB" % [c["memory (KB)"] / 1024, int(c.get("memory of the whole program (KB)", 0)) / 1024, c.objects, c.nodes, c["nodes in no tree"],
+			main.world.chunks.size(), FileAccess.get_file_as_bytes(Game.world_dir() + "/world.json").size() / 1024])
+		finish()
+		_times.clear()
+		_slow.clear()
+		_prev = 0
+		_timing = true
+		var f := FileAccess.open(folder + "/census.json", FileAccess.WRITE)
+		if f != null: f.store_string(JSON.stringify({"here": here, "menu": menu}))
+	say("  %d rounds, %d pieces of music heard, %d beasts beaten" % [round_no, pieces.size(), BeastManager.notes().keys().filter(BeastManager.is_beaten).size()])
+	for w: Array in [["at the same spot", here], ["in the menu", menu]]:
+		var more := Census.creeps(w[1])
+		check("nothing creeps up %s" % w[0], more.is_empty(), "%d counts%s" % [w[1].size(), "" if w[1].size() >= 5 else ", too few to say"])
+		for m: Dictionary in more.slice(0, 40): say("      %s: %d, later %d" % [m.what, m.from, m.to])
+
+func _long_beast() -> String:
+	var rm: BeastManager = main.beasts
+	var inv: Inventory = main.inventory
+	var near := rm.around(p.position.x, p.position.z, 1500.0).filter(func(o) -> bool: return not BeastManager.is_beaten(o.id))
+	if near.is_empty(): return "no beast"
+	var r: Dictionary = near[0]
+	for i in 4: inv.armor[i] = Items.mk_stack(PlaytestCapture._named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
+	inv.slots[0] = Items.mk_stack(PlaytestCapture._named("Iron Sword"), 1)
+	inv.changed()
+	main.interaction.select(0)
+	clock(12, 22.0)
+	await put_down(float(r.x) + 10.5, float(r.z) + 0.5)
+	if not await until(func() -> bool: return rm.out.has(r.id), 15.0): return "%s wasn't home" % r.name
+	_seen_do = {"far": 0.0, "up": 0.0}
+	for i in 6:
+		if _died != "" or not is_instance_valid(rm.out.get(r.id)) or BeastManager.is_beaten(r.id): break
+		main.survival.health = 20.0
+		main.survival.hunger = 20.0
+		await _duel(rm.out[r.id], 8.0, true)
+	return "%s %s" % ["beat" if BeastManager.is_beaten(r.id) else "fought", r.name]
