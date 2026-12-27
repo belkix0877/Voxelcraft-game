@@ -31,7 +31,7 @@ const VENOM_BITES := 4
 const TWICE := 0.35              # how often a sharpshooter looses a second arrow
 const SCAR_ON := {"zombie": "head", "skeleton": "head", "spider": "head", "slime": "crown"}
 const TELL := {"skeleton": 1.1, "zombie": 0.9, "spider": 0.9, "slime": 0.8}
-const TELL_LIGHT := {"skeleton": Color(0.55, 0.85, 1.0), "zombie": Color(1.0, 0.55, 0.14), "spider": Color(1.0, 0.95, 0.85), "slime": Color(0.6, 1.0, 0.45)}
+const TELL_LIGHT := {"skeleton": Color(0.25, 0.62, 1.0), "zombie": Color(1.0, 0.42, 0.08), "spider": Color(1.0, 0.9, 0.7), "slime": Color(0.42, 1.0, 0.25)}
 const VOLLEY_GAP := 0.22
 const VOLLEY_EACH := 0.7         # of an arrow of its own
 const CHARGE_TIME := 1.1
@@ -94,7 +94,7 @@ func configure(r: Dictionary) -> void:
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.font_size = 40
 	_tag.outline_size = 10
-	_tag.position = Vector3(0, float(_tall()) + 0.35, 0)
+	_tag.position = Vector3(0, float(_tall()) + (1.0 if type == "spider" else 0.75 if type == "slime" else 0.35), 0)      # (over its knees, over its hat)
 	_tag.visible = false
 	add_child(_tag)
 
@@ -144,6 +144,42 @@ func _way_down(from: float) -> float:
 			break
 	return best
 
+## held up on its way to you, or home, it looks for a way round and takes it
+const HELD_UP := 0.9             # seconds without getting anywhere (a slime sits between its hops: twice that)
+var _way_there := PackedVector3Array()
+var _search: WayRound
+var _way_t := 0.0
+var _was_at := Vector3.ZERO
+func _round_things(dt: float, goal: Vector3, dist: float) -> void:
+	if not (chasing or going_home) or not walking or move_off != 0.0 or move != "" or dist < body.half_w + 1.4 and absf(goal.y - body.pos.y) < 1.7:
+		_way_there.clear()
+		_search = null
+		_way_t = 0.0
+		_was_at = body.pos
+		return
+	if _search != null:
+		if _search.go_on(12):
+			_way_there = _search.way
+			_search = null
+			_way_t = 0.0 if not _way_there.is_empty() else -3.0      # (none: it asks again after a while)
+		return
+	_way_t += dt
+	if not _way_there.is_empty():
+		var next := _way_there[0]
+		var off := Vector2(next.x - body.pos.x, next.z - body.pos.z)
+		if off.length() < 0.35 or (type == "slime" and off.length() < 0.8 and on_ground):
+			_way_there.remove_at(0)
+			_way_t = 0.0
+		elif _way_t > 3.0: _way_there.clear()          # (somebody built in its way, or pushed it off)
+		else: target_yaw = atan2(off.x, off.y)
+		if _way_there.is_empty(): _was_at = body.pos
+		return
+	if _way_t < HELD_UP * (2.0 if type == "slime" else 1.0) or not body.on_ground: return
+	_way_t = 0.0
+	var nearer := Vector2(goal.x - _was_at.x, goal.z - _was_at.z).length() - Vector2(goal.x - body.pos.x, goal.z - body.pos.z).length()
+	_was_at = body.pos
+	if nearer < 0.5: _search = WayRound.new(body, goal)
+
 ## in a tree without you, it comes down before anything else, by the shortest way. (Straight at you, it would push against the next
 ## branch for good.) In a thick wood there may be none: then the branches give way under it after a while, but never leaves
 ## somebody planted
@@ -152,7 +188,8 @@ var _up_t := 0.0
 func _out_of_the_tree(dt: float, c: Ctx, to: Vector3) -> void:
 	_down_t -= dt
 	if not body.on_ground or move != "": return
-	if not _on_leaves() or to.y > 1.0 or (to.y > -1.5 and Items.is_leaves(_block(c.feet - Vector3(0, 0.1, 0)))):
+	var with_you := chasing and (to.y > 1.0 or (to.y > -1.5 and Items.is_leaves(_block(c.feet - Vector3(0, 0.1, 0)))))
+	if with_you or not _on_leaves():
 		_up_t = 0.0
 		_down_t = 0.0
 		return
@@ -324,7 +361,7 @@ func _name_tag(dt: float) -> void:
 	seen_now = alive() and not leaving and d < TAG_FAR and manager.world != null \
 		and _line_of_sight(manager.world, from, body.pos + Vector3(0, head_y, 0))
 	_tag.visible = seen_now and not no_tags
-	_tag.pixel_size = clampf(d * 0.0007, 0.006, 0.016)
+	_tag.pixel_size = clampf(d * 0.0007, 0.0028, 0.016)      # (as big to the eye from near as from afar)
 
 func _perf__process(dt: float) -> void:
 	super._perf__process(dt)
@@ -369,6 +406,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		walking = true
 		target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 		if from_home < WANDER * 0.5: going_home = false
+		_round_things(dt, Vector3(home.x, body.pos.y, home.z), from_home)
 		_out_of_the_tree(dt, c, to)
 		return
 	super.think(dt, c, to, dist)
@@ -381,6 +419,7 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			kb = away * SPRING
 			body.vel.y = 5.5
 			_spring = 0.5
+	_round_things(dt, c.feet, dist)
 	_out_of_the_tree(dt, c, to)
 	if not chasing and walking and from_home > WANDER: target_yaw = atan2(home.x - body.pos.x, home.z - body.pos.z)
 
@@ -402,6 +441,9 @@ func _off(p: Vector3) -> float:
 func _kite(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	var was := draw_t
 	super._kite(dt, c, to, dist)
+	if not sees and draw_t < 0.0:          # it comes to where it can see you, instead of circling behind a wall
+		walking = true
+		move_off = 0.0
 	if not has("sharpshooter"): return
 	if was < 0.0 and draw_t >= 0.0: draw_t *= 0.6
 	elif was >= 0.0 and draw_t < 0.0 and attack_cd > 1.0 and randf() < TWICE: _again = 0.2
@@ -463,18 +505,27 @@ func _call_out() -> void:
 		"slime": manager.tell("slime_attack", at, 1.0, {"pitch": 0.6})
 		_: manager.tell("zombie_attack", at, 1.0, {"pitch": 0.6})
 
+## the light that warns you: it rises in its own body, falls on the ground round it, and sparks are drawn in
 func _glow(how_much: float) -> void:
+	var c: Color = TELL_LIGHT.get(type, Color.WHITE)
 	if _light == null:
 		if how_much <= 0.0: return
 		_light = OmniLight3D.new()
-		_light.light_color = TELL_LIGHT.get(type, Color.WHITE)
-		_light.omni_range = 5.0
+		_light.light_color = c
+		_light.omni_range = 7.0
 		_light.shadow_enabled = false
-		_light.position = Vector3(0, _tall() * 0.6, 0)
+		_light.position = Vector3(0, _tall() + 0.9, 0)      # (over it, or ground a block higher gets none)
 		add_child(_light)
+		model.mat.set_shader_parameter("tall", _tall())
 	_light.visible = how_much > 0.0
-	_light.light_energy = 1.6 * how_much
-	blk = maxf(blk, how_much * 0.85)          # (creatures take their light from the blocks, not from lamps like this)
+	_light.light_energy = 1.7 * how_much
+	model.mat.set_shader_parameter("gathers", Vector4(c.r, c.g, c.b, how_much))
+
+func _sparks(dt: float) -> void:
+	if randf() > dt * 40.0 * Settings.particle_density(): return
+	var a := randf() * TAU
+	var from := Vector3(sin(a) * 1.7, randf() * _tall(), cos(a) * 1.7)
+	manager.fx.add(body.pos + from, (Vector3(0, _tall() * 0.6, 0) - from) / 0.45, TELL_LIGHT.get(type, Color.WHITE), 0.42, 0.07, 0.0)
 
 func _go_on(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	_move_t += dt
@@ -491,6 +542,7 @@ func _go_on(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 			walking = false
 			target_yaw = atan2(to.x, to.z)
 			_glow(clampf(_move_t / float(TELL[type]), 0.05, 1.0))
+			_sparks(dt)
 			match type:
 				"skeleton": draw = minf(1.0, draw + dt * 1.6)
 				"spider": attack_anim = 0.5           # reared up (the pose peaks halfway through a bite)

@@ -225,6 +225,42 @@ func test_leap_into_water() -> String:
 			for y in range(1, 5): world.set_block(c.x + x, c.y + y, c.z + z, Blocks.AIR)
 	return bad
 
+## between you and it stands a wall with arms, like the trunks in a wood: it comes round, whatever it is; and a search is quick
+func test_ways_round() -> String:
+	var bad := ""
+	var worst := 0
+	for type: String in BeastManager.KINDS:
+		_reset()
+		for d in range(-3, 4):
+			for y in 3:
+				world.set_block(c.x, c.y + 1 + y, c.z + d, Blocks.LOG)
+				if absi(d) == 3: for k in [1, 2]: world.set_block(c.x + k, c.y + 1 + y, c.z + d, Blocks.LOG)
+		var m := rm.bring(_rec(type, [], 1), _at(1.0 if type != "spider" else 1.5, 0))
+		player.position = _at(-6, 0)
+		var round_it := false
+		for i in 60 * 14:
+			sv.health = 20.0
+			m.angry = 5.0
+			m.memory = 5.0
+			mm.tick(1.0 / 60.0)
+			round_it = m.body.pos.x < c.x or absf(m.body.pos.z - c.z - 0.5) > 3.5       # (past the arms, or before the wall)
+			if round_it: break
+		if bad == "" and not round_it: bad = "a %s stays behind the wall, at %s" % [type, m.body.pos - Vector3(c)]
+		# too far for one search: it ends, and no part of it is long
+		m.body.pos = _at(5, 0)
+		var far := WayRound.new(m.body, _at(-200, 0))
+		for i in 60:
+			var t0 := Time.get_ticks_usec()
+			var done := far.go_on(12)
+			worst = maxi(worst, Time.get_ticks_usec() - t0)
+			if done: break
+			if i == 59 and bad == "": bad = "a search without an end"
+		for d in range(-3, 4):
+			for y in 3:
+				for k in 3: world.set_block(c.x + k, c.y + 1 + y, c.z + d, Blocks.AIR)
+	print("  the longest part of a search: %.1f ms" % (worst / 1000.0))
+	return bad
+
 func test_numbers() -> String:
 	var plain: Dictionary = MobManager.defs()["zombie"]
 	var m := _out("zombie", ["quick"])
@@ -508,6 +544,35 @@ func test_told() -> String:
 		for t in BeastManager.TRAITS[type]:
 			if not BeastManager.WAYS.has(t): return "nothing on %s" % t
 	return ""
+
+## past the polar circle "after dark" says too little: the sun doesn't set there in summer, and doesn't rise in winter
+func test_told_far_north() -> String:
+	_reset()
+	var w := VoxelWorld.new(1, 4)
+	var was := Seasons.current
+	var s := Seasons.new(w)
+	s.today = 1.0
+	var said := {}
+	for place: Array in [["home", 0], ["pole", -4500], ["south pole", 12500]]:
+		for day: int in [15, 45]:
+			s.from = day
+			var r := _rec("zombie", [], 1).duplicate(true)
+			r.z = place[1]
+			Game.world_info["beasts"] = {r.id: {"found": 1}}
+			said["%s %d" % [place[0], day]] = " ".join(BeastManager.told(r, Vector2(r.x, r.z)))
+			r.traits = ["sunproof"]
+			if " ".join(BeastManager.told(r, Vector2(r.x, r.z))).contains("sun doesn't"): said["helmet"] = "one with a helmet waits for the sun"
+	var dimmest := smoothstep(-0.08, 0.25, Seasons.on_sky(Seasons.SUN_LIMIT, PI, Seasons.TILT).y)      # (as main.gd has the daylight)
+	s.stop()
+	Seasons.current = was
+	Game.world_info.erase("beasts")
+	if said.has("helmet"): return said.helmet
+	for k: String in said:
+		var want := "only comes out after dark"
+		if k in ["pole 15", "south pole 45"]: want = "around midnight"
+		elif k in ["pole 45", "south pole 15"]: want = "at any hour"
+		if not said[k].contains(want): return "%s, no \"%s\": %s" % [k, want, said[k]]
+	return "" if dimmest <= BeastManager.NEW_DAWN else "it says midnight, and at midnight it isn't out: light %.2f" % dimmest
 
 func test_the_worst_drops_a_breath() -> String:
 	for strength in [2, 3]:
