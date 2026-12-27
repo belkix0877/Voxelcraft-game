@@ -172,8 +172,10 @@ static func make(g, from: Vector2, sx: int, sz: int) -> Dictionary:
 	var called: Array = LAND.get(g.biome_at(home.x, home.y), [])
 	if called.is_empty() or h.call(5) < 0.5: called = EPITHETS[traits[0]]
 	traits.make_read_only()
+	var turn: float = g.structures._hf(home.x, 7, home.y, 947) * TAU
 	var r := {"id": "%d,%d" % [sx, sz], "type": type, "name": String(pick.call(n[0], 3)) + String(n[1]) + String(pick.call(n[2], 4)),
-		"epithet": pick.call(called, 6), "traits": traits, "strength": strength, "x": home.x, "z": home.y}
+		"epithet": pick.call(called, 6), "traits": traits, "strength": strength, "x": home.x, "z": home.y,
+		"off": Vector2(sin(turn), cos(turn)) * (15.0 + 30.0 * g.structures._hf(home.x, 8, home.y, 947))}
 	r.make_read_only()
 	return r
 
@@ -215,6 +217,11 @@ func around(x: float, z: float, far: float) -> Array:
 
 static func home_of(r: Dictionary) -> Vector2:
 	return Vector2(float(r.x) + 0.5, float(r.z) + 0.5)
+
+## the middle of its circle on the map, and what the journal measures to: once you've found it its home, before that a place
+## 15 to 45 blocks beside it, so that neither gives the home away
+static func about(r: Dictionary) -> Vector2:
+	return home_of(r) + (Vector2.ZERO if note_of(r.id).has("found") else r.get("off", Vector2.ZERO))
 
 # ── what you know of them ──
 static func notes() -> Dictionary:
@@ -281,7 +288,7 @@ static func told(r: Dictionary, at: Vector2) -> Array:
 	var note := note_of(r.id)
 	if note.has("beaten"): return ["A %s. You beat it on day %d." % [r.type, int(note.beaten)]]
 	var says := []
-	var way := home_of(r) - at
+	var way := about(r) - at
 	var where := "to the %s, some %d blocks from here" % [Barrows.direction_word(way.x, way.y), maxi(roundi(way.length() / 10.0) * 10, 10)]
 	if not note.has("found"): return ["You've only heard of it. It should be somewhere %s." % where if way.length() > HINT else "You've only heard of it. It should be somewhere about here."]
 	says.append("A %s%s. You found it on day %d." % [r.type, ["", ", and a strong one", ", and as strong as they come"][r.strength - 1], int(note.found)])
@@ -339,9 +346,7 @@ func rings() -> Array[Dictionary]:
 	for r: Dictionary in known():
 		if is_beaten(r.id): continue
 		var seen := note_of(r.id).has("found")
-		var a: float = gen().structures._hf(r.x, 7, r.z, 947) * TAU
-		var off: float = 0.0 if seen else 15.0 + 30.0 * gen().structures._hf(r.x, 8, r.z, 947)
-		some.append({"centre": home_of(r) + Vector2(sin(a), cos(a)) * off, "r": Beast.LEASH if seen else float(HINT), "beast": title(r), "ink": Beast.TAG_COLORS[r.strength - 1] if seen else Color(0.83, 0.79, 0.7),
+		some.append({"centre": about(r), "r": Beast.LEASH if seen else float(HINT), "beast": title(r), "ink": Beast.TAG_COLORS[r.strength - 1] if seen else Color(0.83, 0.79, 0.7),
 			"text": who(r) + (" lives here" if seen else " is somewhere about here")})
 	return some
 
