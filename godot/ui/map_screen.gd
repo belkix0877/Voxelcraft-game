@@ -186,6 +186,8 @@ func _update_hint() -> void:
 		lines.append("Creative: %s (or Go) to go there." % (Prompts.plain("{accept} twice", true) if Pad.active else "double-click"))
 	hint.text = "\n".join(lines)
 	_above_bar.visible = Pad.active
+	readout.offset_bottom = -44 if Pad.active else -12          # (clear of that bar)
+	readout.offset_top = readout.offset_bottom
 
 # ── every frame ──
 func _process(dt: float) -> void:

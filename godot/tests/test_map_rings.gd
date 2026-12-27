@@ -123,6 +123,20 @@ func test_the_line_tells_of_what_you_found() -> String:
 	await tree.process_frame
 	return "" if map.readout.text.contains("Two lives here") and not map.readout.text.contains("One") else "after Find it says %s" % map.readout.text
 
+## the buttons' bar lies over the bottom of the window with a controller: the line goes above it
+func test_the_line_keeps_clear_of_the_buttons() -> String:
+	await _open(Vector2(1280, 720), [{"centre": Vector2(2, 2), "r": 50.0, "text": "One lives here", "beast": "One"}])
+	var by_mouse: float = map.readout.get_global_rect().end.y
+	Pad.set_active(true)
+	map._update_hint()
+	for i in 2: await tree.process_frame
+	var by_pad: float = map.readout.get_global_rect().end.y
+	Pad.set_active(false)
+	map._update_hint()
+	for i in 2: await tree.process_frame
+	if by_mouse - by_pad < 25.0: return "it ends at %d, with the mouse at %d" % [by_pad, by_mouse]
+	return "" if is_equal_approx(map.readout.get_global_rect().end.y, by_mouse) else "it doesn't come down again"
+
 func test_zz_cleanup() -> String:
 	map.close()
 	map.queue_free()
