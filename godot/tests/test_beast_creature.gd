@@ -61,7 +61,18 @@ func test_not_up_a_tree() -> String:
 	var beside := BeastManager.spot(world, c.x, c.z)
 	var bad := ""
 	if not under: bad = "under the tree: %s, c %s" % [at, c]
-	elif beside.y != c.y + 1.0 or maxf(absf(beside.x - c.x - 0.5), absf(beside.z - c.z - 0.5)) != 3.0: bad = "beside the tree: %s, c %s" % [beside, c]
+	elif beside.y != c.y + 1.0 or maxf(absf(beside.x - c.x - 0.5), absf(beside.z - c.z - 0.5)) != 4.0: bad = "beside the tree: %s, c %s" % [beside, c]
+	# a gap one block wide in the leaves is too narrow for a spider: it would be pushed up to the top
+	for y in 5:
+		for d in 25: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, Blocks.AIR if d == 12 else Blocks.LEAVES)
+	rm._put_away(_rec("spider").id)
+	rm._look()
+	player.creative = true
+	_run(2.0)
+	if bad == "" and (rm.out.size() != 1 or rm.out.values()[0].body.pos.y > c.y + 1.5): bad = "put in a narrow gap: %s" % [rm.out.values().map(func(m) -> Vector3: return m.body.pos)]
+	player.creative = false
+	mm.clear()
+	rm.out.clear()
 	for what in [Blocks.LEAVES, Blocks.LOG, Blocks.STONE]:
 		for d in 25:
 			for y in 5: world.set_block(c.x - 2 + d % 5, c.y + 1 + y, c.z - 2 + d / 5, what if d / 5 == 2 else Blocks.AIR)

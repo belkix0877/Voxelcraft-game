@@ -383,19 +383,26 @@ static func ground(w: VoxelWorld, x: int, z: int) -> int:
 		if w.is_solid(x, y, z) and not Items.is_leaves(id) and not Care._is_log(id): return y + 1
 	return 0
 
-## the nearest place to (x, z) with room to stand on the ground. A home can be in a wood: then it's beside the tree, never on it.
-## y is 0 when there's none within six blocks
+## the nearest place to (x, z) with room for the widest of them on the ground, or a block above it (on a slope). A home can be in
+## a wood: then it's in a gap between the trees. What doesn't fit where it's put is pushed up out of the branches, block by
+## block, to the top of the tree. y is 0 when there's no gap within nine blocks
 static func spot(w: VoxelWorld, x: int, z: int) -> Vector3:
-	for r in 7:
+	for r in 10:
 		for dx in range(-r, r + 1):
 			for dz in range(-r, r + 1):
 				if maxi(absi(dx), absi(dz)) != r: continue
 				var y := ground(w, x + dx, z + dz)
-				if y > 0 and _room(w, x + dx, y, z + dz) and _room(w, x + dx, y + 1, z + dz): return Vector3(x + dx + 0.5, y, z + dz + 0.5)
+				if y <= 0: continue
+				for up in 2:
+					if _room(w, x + dx, y + up, z + dz): return Vector3(x + dx + 0.5, y + up, z + dz + 0.5)
 	return Vector3.ZERO
 
 static func _room(w: VoxelWorld, x: int, y: int, z: int) -> bool:
-	return not w.is_solid(x, y, z) and Blocks.model[w.get_block(x, y, z)] != Blocks.M_LIQUID
+	for i in 18:
+		var bx := x - 1 + i % 3
+		var bz := z - 1 + i / 3 % 3
+		if w.is_solid(bx, y + i / 9, bz) or Blocks.model[w.get_block(bx, y + i / 9, bz)] == Blocks.M_LIQUID: return false
+	return true
 
 ## its creature, at this place
 func bring(r: Dictionary, at: Vector3) -> Beast:
