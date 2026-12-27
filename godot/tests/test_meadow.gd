@@ -37,6 +37,30 @@ func test_it_grows_on_open_grass_only() -> String:
 		if b[i + 19] > 0.5: moss += 1
 	return "" if moss == 1 else "%d tufts of skymoss, want 1" % moss
 
+## a lantern lights the blades as it lights the ground: over a chunk's edge too, and however many lights burn far below
+func test_lamps_light_the_blades() -> String:
+	var nine := []
+	for z in range(-1, 2):
+		for x in range(-1, 2):
+			var c := _chunk(x, z)
+			for bx in 16:
+				for bz in 16: c.set_block(bx, 40, bz, Blocks.GRASS)
+			nine.append(c)
+	var here: Chunk = nine[4]
+	var lantern: int = Data.block_ids.LANTERN
+	for i in 80: here.set_block(i % 16, 12, i / 16, lantern)      # a lit hall under the meadow
+	(nine[3] as Chunk).set_block(15, 41, 8, lantern)              # a post just over the edge
+	for c in nine: c.finish_generation()
+	var m := ChunkMesher.new(nine, {})
+	m.build()
+	here.glow = m.glow
+	var b := Meadow.bed(here)
+	var at := func(x: int, z: int) -> float: return b[(x + z * 16) * 20 + 17] * 15.0
+	var want := float(Blocks.emit[lantern] - 1)
+	if absf(at.call(0, 8) - want) > 0.1: return "beside the lantern the blades have light %.1f, want %.1f" % [at.call(0, 8), want]
+	if at.call(5, 8) >= at.call(0, 8) or at.call(5, 8) < 1.0: return "five blocks on: %.1f" % at.call(5, 8)
+	return "" if at.call(15, 0) < 0.1 else "a far corner has light %.1f from the hall below" % at.call(15, 0)
+
 func test_they_are_few_triangles() -> String:
 	for m in Meadow.BLADES:
 		var tris: int = (Meadow._blades(Meadow.BLADES[m]).surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3

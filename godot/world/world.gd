@@ -693,12 +693,13 @@ func _start_mesh(c: Chunk) -> void:
 	_mutex.lock(); _tasks[id] = true; _mutex.unlock()
 
 func _mesh_task(c: Chunk, nine: Array, seq: int, urgent: bool, opts: Dictionary) -> void:
-	var arrays := ChunkMesher.new(nine, opts).build()
+	var mesher := ChunkMesher.new(nine, opts)
+	var arrays := mesher.build()
 	_mutex.lock()
 	if urgent:
-		_done.push_front(["mesh", c, arrays, seq])
+		_done.push_front(["mesh", c, arrays, seq, mesher.glow])
 	else:
-		_done.append(["mesh", c, arrays, seq])
+		_done.append(["mesh", c, arrays, seq, mesher.glow])
 	_mutex.unlock()
 
 func _apply_done(budget_ms: float) -> void:
@@ -725,6 +726,9 @@ func _apply_done(budget_ms: float) -> void:
 			c.meshing = false
 			if chunks.get(Vector2i(c.cx, c.cz)) == c and job[3] >= c.shown_seq:
 				c.shown_seq = job[3]
+				if job[4] != c.glow:
+					c.glow = job[4]
+					c.glow_seq += 1
 				_show_mesh(c, job[2])
 		if float(Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
 			break

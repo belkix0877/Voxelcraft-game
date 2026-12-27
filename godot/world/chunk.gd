@@ -26,6 +26,8 @@ var node: Node3D = null      # the MeshInstance3D holder in the scene
 var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)
 var emitters := PackedInt32Array()  # block indexes of light sources
 var ticks := PackedInt32Array()     # block indexes of things that grow (crops, saplings): random ticks
+var glow := PackedByteArray()        # block light 0..15 just above each column's ground, as last meshed (for the meadow; empty before)
+var glow_seq := 0                   # goes up whenever that changes
 var top := 0                        # highest non-air y in the chunk (meshing stops above it)
 
 func _init(x := 0, z := 0) -> void:

@@ -10,7 +10,7 @@ const FEET := 8                       # the shader's list of who is walking ther
 
 var world: VoxelWorld
 var mode := "off"
-var _beds := {}                       # Vector2i -> [MultiMeshInstance3D, the Chunk it was built from]
+var _beds := {}                       # Vector2i -> [MultiMeshInstance3D, the Chunk it was built from, that chunk's glow_seq then]
 var _stale := {}                      # Vector2i -> true: a block changed there
 var _tuft: ArrayMesh
 var _feet := PackedVector4Array()
@@ -78,8 +78,8 @@ func update(eye: Vector3, player: Node3D, mobs: Array) -> void:
 	for x in range(c0.x, c1.x + 1):
 		for z in range(c0.y, c1.y + 1):
 			var k := Vector2i(x, z)
-			if _beds.has(k) and not _stale.has(k): continue
 			var c: Chunk = world.chunks.get(k)
+			if _beds.has(k) and not _stale.has(k) and (c == null or c.glow_seq == _beds[k][2]): continue
 			if c == null or c.stage != Chunk.Stage.READY or c.shown_seq == 0: continue
 			var d := Vector2(x * 16 + 8 - eye.x, z * 16 + 8 - eye.z).length_squared()
 			if d < best:
@@ -112,7 +112,7 @@ func _plant(k: Vector2i) -> void:
 		node.material_override = world._materials[VoxelWorld.MEADOW]
 		node.position = Vector3(k.x * 16, 0, k.y * 16)
 		add_child(node)
-	_beds[k] = [node, c]
+	_beds[k] = [node, c, c.glow_seq]
 	var count := data.size() / 20
 	node.visible = count > 0
 	if count == 0: return
@@ -130,7 +130,7 @@ static func bed(c: Chunk, care := PackedFloat32Array()) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var tints := Care.tints(c.tints, care)
 	var moss: int = Data.block_ids.SKYMOSS
-	var lamps := c.emitters if c.emitters.size() < 60 else PackedInt32Array()
+	var lit := c.glow.size() == Blocks.AREA
 	for z in 16:
 		for x in 16:
 			var col := x + z * 16
@@ -146,9 +146,7 @@ static func bed(c: Chunk, care := PackedFloat32Array()) -> PackedFloat32Array:
 			for up in range(y + 1, mini(c.top + 1, y + 24)):
 				var b := c.blocks[col + up * Blocks.AREA]
 				if b != Blocks.AIR and sky > 11: sky -= mini(Blocks.atten[b], 1)
-			var lamp := 0
-			for e in lamps:
-				lamp = maxi(lamp, Blocks.emit[c.blocks[e]] - absi((e & 15) - x) - absi(((e >> 4) & 15) - z) - absi((e >> 8) - y - 1))
+			var lamp := c.glow[col] if lit else 0      # the light the ground itself was drawn with
 			var h := hash(Vector3i(c.cx * 16 + x, y, c.cz * 16 + z))
 			# turned a quarter, a half or three quarters about the middle of its block, so the same few blades don't show
 			var cs: float = [1.0, 0.0, -1.0, 0.0][h & 3]

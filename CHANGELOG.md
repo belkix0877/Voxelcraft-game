@@ -3,7 +3,7 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.3.0** (in progress; not in 1.2.0):
+- **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
     freeze from the shore inward until you can walk across. Then it all thaws. (Water stays open by a light, under a roof,
@@ -57,6 +57,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
   - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
   - **Cows sound like cows** (by Mike): real ones from a farm in France, with a short cry when they're hit.
+  - **Grass by a lantern is lit at night**: blades near the edge of a chunk, and in places with many lights, stayed black.
   - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
 - **1.2.0** (December 2026):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
