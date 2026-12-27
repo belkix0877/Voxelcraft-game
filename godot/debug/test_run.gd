@@ -567,6 +567,8 @@ func _part_strong(only: String, nth: int) -> void:
 				main.interaction.select(0)
 				clock(12, 22.0)
 				await put_down(float(r.x) + 14.5, float(r.z) + 0.5)
+				var floor_ := BeastManager.spot(main.world, r.x + 14, r.z)      # (not in a treetop)
+				if floor_ != Vector3.ZERO: p.spawn_at(floor_ + Vector3(0, 0.05, 0))
 				main.survival.health = 20.0
 				main.survival.hunger = 20.0
 				if not check("it's at its home", await until(func() -> bool: return rm.out.has(r.id), 15.0)): break
@@ -591,21 +593,31 @@ func _a_beast(kind: String, strength: int, nth: int) -> Dictionary:
 func _duel(m: Beast, cap: float, careful: bool) -> float:
 	var t := 0.0
 	var was := ""
+	var stood := p.position
+	var aside_till := 0.0
+	var pictured := false
 	while t < cap and _died == "" and is_instance_valid(m) and m.alive():
 		var to := m.body.pos - p.position
 		var away := Vector2(to.x, to.z).length()
 		var mv := m.move
 		if mv != was and mv != "": _seen_do[mv] = int(_seen_do.get(mv, 0)) + 1
 		was = mv
+		if mv == "tell" and m._move_t > 0.45 and not pictured:       # (how plainly it warns you)
+			pictured = true
+			await shot("%s %d warns you" % [m.type, m.strength])
 		if away > 6.0: _seen_do.far += 0.15
 		if to.y > 2.0: _seen_do.up += 0.15
 		aim(m.body.pos + Vector3(0, float(m.def.get("h", 1.6)) * 0.6, 0))
 		var dodge := careful and mv in ["tell", "charge", "volley", "leap"]
 		var back := dodge and m.type == "slime"
-		press("move_left", dodge and not back)
+		var round_it := t < aside_till
+		if fmod(t, 1.5) < 0.15:            # (against a tree: round it, as anybody would)
+			if away > 3.0 and Vector2(p.position.x - stood.x, p.position.z - stood.z).length() < 0.6: aside_till = t + 1.2
+			stood = p.position
+		press("move_left", (dodge and not back) or round_it)
 		press("move_back", back)
-		press("move_forward", not dodge and away > 2.4)
-		press("sprint", not dodge and away > 4.0)
+		press("move_forward", not dodge and not round_it and away > 2.4)
+		press("sprint", not dodge and not round_it and away > 4.0)
 		press("jump", p.hit_wall or p.in_water)
 		press("attack", away < 3.6)
 		await wait(0.1)
@@ -613,6 +625,11 @@ func _duel(m: Beast, cap: float, careful: bool) -> float:
 		await wait(0.05)
 		t += 0.15
 	let_go()
+	if t >= cap:
+		var under := func(q: Vector3) -> String: return Data.name_of(block(Vector3i((q - Vector3(0, 0.1, 0)).floor())))
+		say("  after all that you stand at %s on %s, a wall before you %s; it's at %s on %s, sees you %s, after you %s, on its way home %s" % [p.position.snappedf(0.1), under.call(p.position), p.hit_wall,
+			m.body.pos.snappedf(0.1), under.call(m.body.pos), m.sees, m.chasing, m.going_home])
+		await shot("nobody wins")
 	return t
 
 ## where a thing on the ground is, for the report

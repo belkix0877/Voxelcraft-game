@@ -24,6 +24,8 @@ uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imp
 uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
 uniform float cold_glow = 0.0;      // only what is bluer than it is red does (the light deep in a skeleton's eyes)
 uniform float scar = 0.0;           // a named beast's (entities/beast.gd): 1 a scar, 2 a second across it, 3 they glow
+uniform vec4 gathers = vec4(0.0);   // a named beast about to make its move: the light that rises in it, and how far (0 none .. 1 to the top)
+uniform float tall = 1.8;           // how high it stands, for that
 uniform vec4 scar_face = vec4(0.0); // where its face is in the skin, in texels (left, top, right, bottom)
 // true on OpenGL: light goes through the sRGB curve there so it matches Vulkan/DirectX/Metal (see
 // world/terrain_common.gdshaderinc)
@@ -126,6 +128,13 @@ void fragment() {
 	EMISSION += t.rgb * smoothstep(0.5, 0.85, max(t.r, max(t.g, t.b))) * self_glow;
 	EMISSION += t.rgb * smoothstep(0.55, 0.85, t.g) * smoothstep(1.02, 1.08, t.g / max(t.r, 0.01)) * green_glow;
 	EMISSION += t.rgb * smoothstep(1.6, 2.6, t.b / max(t.r, 0.01)) * smoothstep(0.3, 0.6, t.b) * cold_glow;
+	if (gathers.a > 0.0) {
+		// texel by texel from the feet up, brightest where it has just got to
+		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
+		float up = gathers.a * 1.35 - stands.y / tall - fract(sin(dot(bit, vec2(41.17, 289.31))) * 43758.5453) * 0.3;
+		float edge = smoothstep(0.0, 0.04, up) * (1.0 - smoothstep(0.04, 0.35, up));
+		EMISSION += light_curve(gathers.rgb) * (smoothstep(0.0, 0.08, up) * (0.045 + 0.30 * max(t.r, max(t.g, t.b))) + edge * 0.42);
+	}
 	if (scar > 2.5 && mark > 0.5) EMISSION += vec3(1.0, 0.28, 0.10) * 0.5;
 }
 
