@@ -18,6 +18,7 @@ func _keep() -> void:
 
 func _back(r: String) -> String:
 	Audio._music.stop(); Audio._leaving = false
+	Audio.songs = Audio.songs.filter(func(s): return not s.has("broken")); Audio._unreadable = {}
 	Audio._songs_left = _was.left; Audio._last_song = _was.last; Audio._song = _was.song; Audio._music_place = _was.place; Audio._next_music = _was.next
 	Game.state = _was.state
 	Audio.set_process(true)
@@ -128,3 +129,38 @@ func test_a_piece_not_heard_goes_back() -> String:
 	Audio._run_music(0.1, "menu")
 	if Audio._song == only_world or not Audio._songs_left.has(only_world): return _back("it's lost, or plays in the menu")
 	return _back("")
+
+## a file that's missing is left out of the list; one that can't be read is passed over, once, and the next one plays
+func test_a_broken_piece_is_passed_over() -> String:
+	if not (Audio.songs as Array).all(func(s): return ResourceLoader.exists("res://assets/" + String(s.file))): return "a missing file is in the list"
+	_keep()
+	var bad: int = Audio.songs.size()
+	Audio.songs.append({"file": "music/not_there.ogg", "menu": true, "broken": true})
+	for place in ["menu", "world"]:
+		Audio._unreadable = {}; Audio._songs_left = [bad, 0, 1]; Audio._last_song = -1; Audio._song = -1; Audio._music_place = place; Audio._next_music = 1.0
+		var t := await _until_it_plays(place, 10.0)
+		if t < 0.0: return _back("silence for good after a broken file (%s)" % place)
+		if Audio._last_song == bad or not Audio._unreadable.has(bad): return _back("the broken file counts as played")
+		Audio._music.stop()
+	for i in 40:
+		if Audio.next_song(true) == bad: return _back("the broken file comes round again")
+	# nothing left to play at all: quiet, not an error, and it doesn't keep trying to read
+	for i in Audio.songs.size(): Audio._unreadable[i] = true
+	if Audio.next_song(false) != -1: return _back("it plays what can't be read")
+	return _back("")
+
+## the Music slider rules all of it, in the menu too, and at 0 nothing is heard
+func test_the_music_setting_rules_it() -> String:
+	if Audio._music.bus != "Music": return "the music isn't on the Music bus"
+	var bus := AudioServer.get_bus_index("Music")
+	var was = Settings.values["music"]
+	var out := ""
+	for v in [0, 50, 100]:
+		Settings.values["music"] = v
+		Audio.apply_volumes()
+		var db := AudioServer.get_bus_volume_db(bus)
+		if v == 0 and not AudioServer.is_bus_mute(bus): out = "at 0 it still plays, very quietly"
+		if v > 0 and (AudioServer.is_bus_mute(bus) or absf(db - linear_to_db(v / 100.0)) > 0.01): out = "at %d it is %.1f dB" % [v, db]
+	Settings.values["music"] = was
+	Audio.apply_volumes()
+	return out

@@ -58,12 +58,13 @@ const MENU_REST := Vector2(4.0, 9.0)          # between two pieces in the menu
 const WORLD_FIRST := Vector2(30.0, 60.0)      # after you come into a world
 const WORLD_REST := Vector2(90.0, 240.0)      # between two pieces there: quiet is part of it
 const FETCH_AHEAD := 4.0                      # a piece is read from the disk this long before it starts, off the main thread
-const LAST_SONG := "user://last_music.txt"    # so the game never opens with the piece it last played
+const LAST_SONG := "user://last_music.txt"    # beside settings.cfg: so the game never opens with the piece it last played
 var songs := []                 # [{file, name, menu}] from audio.json, those that are there
 var _songs_left := []           # the indices not played yet this round, shuffled; the menu and the worlds share them
 var _last_song := -1
 var _song := -1                 # the one that plays next, once it has been chosen
-var _leaving := false
+var _leaving := false           # it is fading out
+var _unreadable := {}           # index -> true
 var _music_place := ""          # "menu", "world" or "" (on the way from one to the other)
 ## caves have no steady sound of their own (the player: a stone far off "only sounds like a sound that happens once in a
 ## while"): your own steps with their echo, a little softer than outside, and rarely a stone shifting somewhere
@@ -304,18 +305,25 @@ func _run_music(dt: float, place: String) -> void:
 		ResourceLoader.load_threaded_request(_song_path(_song))
 	if _next_music > 0.0 or ResourceLoader.load_threaded_get_status(_song_path(_song)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return
-	_music.stream = ResourceLoader.load_threaded_get(_song_path(_song))
+	var piece := ResourceLoader.load_threaded_get(_song_path(_song)) as AudioStream
+	if piece == null:
+		_unreadable[_song] = true      # missing or damaged: passed over from now on, and another is read instead
+		_song = -1
+		return
+	_music.stream = piece
 	_music.volume_db = linear_to_db(MUSIC_VOL)
 	_music.play()
 	_last_song = _song
-	WorldSave.write_text_atomic(LAST_SONG, String(songs[_song].file))
+	var f := FileAccess.open(LAST_SONG, FileAccess.WRITE)      # (a note, not a save: if it can't be written, nothing is lost)
+	if f != null: f.store_string(String(songs[_song].file))
 	_song = -1
 	var rest := MENU_REST if place == "menu" else WORLD_REST
 	_next_music = randf_range(rest.x, rest.y)      # (counted from the end of the piece)
 
 func _song_path(i: int) -> String: return "res://assets/" + String(songs[i].file)
 
-func _allowed(i: int, place: String) -> bool: return place != "menu" or bool(songs[i].get("menu", false))
+func _allowed(i: int, place: String) -> bool:
+	return not _unreadable.has(i) and (place != "menu" or bool(songs[i].get("menu", false)))
 
 ## the next piece: dealt like the takes, every one before any comes back, and never the same one twice running, wherever you
 ## are and even after a restart. The menu passes over the pieces that are for worlds only; they wait for the next world
@@ -366,6 +374,7 @@ func apply_volumes() -> void:
 		var i := AudioServer.get_bus_index(pair[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, lin.call(Settings.get_value(pair[1])))
+			AudioServer.set_bus_mute(i, float(Settings.get_value(pair[1])) <= 0.0)      # 0 is silence, not nearly
 
 ## the next take of a recording: all of them, in a new order each round, and never the same one twice running
 func deal(rec: String) -> int:
