@@ -4,7 +4,7 @@ extends RefCounted
 
 const DT := 1.0 / 60.0
 
-class Beast:
+class Creature:
 	var type := "cow"; var dead := 0.0; var yaw := 0.0; var hspeed := 0.0; var speed := 1.3; var size := 2; var vel_y := 0.0
 	var on_ground := true; var looking := false; var look_at := Vector3.ZERO; var head_y := 1.2; var global_position := Vector3.ZERO
 	var draw := 0.0; var attack_anim := 0.0; var sheared := false; var sky := 1.0; var blk := 0.0; var hurt := 0.0; var burn := 0.0
@@ -17,7 +17,7 @@ static func _kinds() -> Array:
 
 static func _make(kind: String) -> Array:
 	var b := MobModel.new(kind, 0.45)
-	var m := Beast.new()
+	var m := Creature.new()
 	m.type = kind
 	b.look_t = 1e9; b.t_look = 0.0; b.t_look_p = 0.0; b.graze_t = 1e9
 	return [b, m]
@@ -47,7 +47,7 @@ func test_hooves_stay_on_the_ground() -> String:
 	for kind in _kinds():
 		var knee: float = MobModel.FarmMoves.KINDS[kind].knee
 		for speed in [0.0, 0.7, 1.3, 2.5]:
-			var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+			var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 			m.hspeed = speed
 			for n in 200:
 				b.animate(m, DT)
@@ -63,7 +63,7 @@ func test_planted_hooves_do_not_slide() -> String:
 	for kind in _kinds():
 		var knee: float = MobModel.FarmMoves.KINDS[kind].knee
 		for speed in [0.8, 1.3, 2.4]:
-			var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+			var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 			m.hspeed = speed
 			for n in 90: b.animate(m, DT)
 			var travelled := 0.0; var frames := 0
@@ -82,7 +82,7 @@ func test_planted_hooves_do_not_slide() -> String:
 
 func test_grazing_reaches_the_grass_and_bites() -> String:
 	for kind in _kinds():
-		var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+		var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 		b.graze_t = 0.01
 		var low := 9.0
 		for n in 240:
@@ -97,7 +97,7 @@ func test_grazing_reaches_the_grass_and_bites() -> String:
 
 func test_no_grazing_without_grass() -> String:
 	for kind in _kinds():
-		var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+		var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 		m.grass = false
 		b.graze_t = 0.01
 		for n in 200: b.animate(m, DT)
@@ -109,7 +109,7 @@ func test_no_grazing_without_grass() -> String:
 ## through a stop, a start, a graze, a hit and its death, no part jumps in one frame
 func test_nothing_snaps() -> String:
 	for kind in _kinds():
-		var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+		var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 		b.animate(m, DT)
 		var was: Array[Quaternion] = []
 		for i in b.parts.size(): was.append(b.skel.get_bone_pose_rotation(i))
@@ -137,7 +137,7 @@ func test_nothing_snaps() -> String:
 ## dying, it goes down on its knees first and only then topples; it ends up on its side, and stays on the ground all the way
 func test_it_falls_like_something_heavy() -> String:
 	for kind in _kinds():
-		var r := _make(kind); var b: MobModel = r[0]; var m: Beast = r[1]
+		var r := _make(kind); var b: MobModel = r[0]; var m: Creature = r[1]
 		for n in 20: b.animate(m, DT)
 		var chest := _pose(b, "legFL").origin.y
 		var said := ""; var knelt := 0.0; var was := 0.0; var hip: float = b._farm._hip
@@ -178,6 +178,6 @@ func test_moods_ease_in_and_out() -> String:
 	b.free()
 	return ""
 
-class Moody extends Beast:
+class Moody extends Creature:
 	var pose_sit := 0.0; var pose_growl := 0.0; var pose_dig := 0.0; var pose_happy := 0.0; var pose_curious := 0.0; var pose_shy := 0.0; var pose_toss := 0.0
 	var pose_proud := 0.0; var pose_shame := 0.0; var pose_limp := 0.0; var pose_no := 0.0; var pose_point := 0.0
