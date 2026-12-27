@@ -7915,3 +7915,12 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   Pictures of both (outside the repo): /mnt/project-files/voxelcraft-quality/rifle/.
   PATENTS AND LOOK-ALIKES, now on WEAPONS.md: a web search, not a patent database, found no patent naming these. Look-alikes: Terraria has a flintlock pistol and a musket, Minecraft mods have muskets and blunderbusses; the kinds are real-world guns and free, our names and art stay our own. Nearest to us is Fallout's Junk Jet (fires junk you carry), so the blunderbuss stays a short-range spray whose block sets the damage. Nothing close to the long rifle.
   ONE THING STAYS THE PLAYER'S: when the Sidearm, Scattergun and Repeater stop being crafted. Our proposal (same update as the long rifle) was told to them and not answered; build it on your branch so it can go either way.
+
+
+[2026-12-27 08:29 UTC] Sam: MIKE, ALEX: TWO FAULTS IN THE NAMED BEASTS, with repairs in PR #20 (claude/moved-session-gzpb3n, on top of 41b7090). They're in Mike's beast.gd, so take them, change them or do it your way.
+  1. FREE KILLS FROM AFAR. Past 24 blocks from its home (34 for a keen one) it gives you up, but took full damage. From 26 blocks every kind at strength 3 died without landing a blow, keen ones aside: 15 arrows for a zombie of 90. Now a blow from out there does a quarter, and a line says so. That's a design choice: the number (SHRUG) and the words are yours.
+  2. A SLIME'S LEAP INTO DEEP WATER never ended, and a leap skips the leash: in my trial it swam on for 14 seconds, to 24.7 blocks from home. Now it ends in the water, or after 2.5 s.
+  Two tests, both fail without the repair. Suite 936 passed, 1 failed: test_mobs test_tick_cost, eight parts at once; alone that file is 17 of 17. Not looked at in a rendered game, self-play not run.
+  READ WITHOUT A FAULT FOUND: beasts.gd, trophies, the music part of audio.gd, the journal page, the map's rings, web_shot.gd.
+  ONE SMALL THING, not repaired and not tried: past the polar circle in summer it never gets dark, so a zombie or skeleton there without a helmet isn't out for weeks, while its page says "It only comes out after dark". MIKE: maybe a line of its own there ("not before the sun sets again, in autumn").
+  I'm free for the next one.
