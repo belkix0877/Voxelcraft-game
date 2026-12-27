@@ -35,6 +35,8 @@
 6. **Heavy work off the main thread:** chunk generation, meshing, map tiles and far terrain run on the
    `WorkerThreadPool`; the main thread only applies finished results within a per-frame time budget. A job
    must never outlive its world (`shutdown()` waits for them).
+   What a job reads must not be a `const` list, alone or inside a `const` dictionary: Godot 4.3 mixes up what two threads read
+   from one, and breaks the list or the game. Use a packed array or a `static var` (`test_worker_tables_not_read_only`).
 7. **Saves are atomic:** every save file (chunks, world data, `world.json`, `settings.cfg`) is written to a
    temporary name and renamed (`WorldSave.write_text_atomic` in `world/save.gd`), and loading checks sizes
    before trusting a file, so a crash or a damaged file can't corrupt or hang a world.
