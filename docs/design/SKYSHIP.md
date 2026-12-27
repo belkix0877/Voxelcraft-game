@@ -5,6 +5,9 @@ Plan only. Nothing is built from this page yet, and it is not part of 1.3. It co
 below that rests on one word gets checked with the player before it is built. Rewritten at 11:47 AM: the ship no longer
 sails to the Skyreach.
 
+
+**Looked for patents and look-alikes:** the name Wyrmvoid only (web, Steam, itch.io, App Store, Google Play, Epic; Dec 26): no game, place or product by that name. Patents for a ship you build and sail, a sky layer joined by clouds, or the places in the sky: not looked yet. Look-alike games: not looked yet.
+
 ## What the player chose
 
 1. **Your town builds a skyship, and it burns ember shards.** First pitched with the Tyrant's heart as fuel ("Sure."),

@@ -5,6 +5,9 @@ Plan only. Nothing is built from this page yet, and it is not part of 1.3. It co
 plan for the team?" Speech on a call can be misheard, so anything below that rests on one word gets checked with the
 player before it is built.
 
+
+**Looked for patents and look-alikes:** not looked yet.
+
 ## What we have now
 
 Three guns from the gunsmith bench (godot/assets/data/guns.json, docs/GUIDE.md): the **Sidearm** (12 rounds,

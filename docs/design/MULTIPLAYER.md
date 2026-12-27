@@ -6,6 +6,9 @@ rests on one word gets checked with the player before it is built. This page rep
 the player count in docs/design/NEXT-UPDATE.md section 6; the rest of that section (host-authoritative, cheap world
 sync, movement) still stands.
 
+
+**Looked for patents and look-alikes:** not looked yet. (Epic's licence and FAQ pages were read by the main channel for cost and storefronts only, not for patents.)
+
 ## Still true from the Dec 24 call (ROADMAP-AFTER-1.1.md)
 
 - Multiplayer comes **after everything already planned**: the overhaul, burrow trips and rivals first.
