@@ -45,6 +45,20 @@ before anybody builds, as for every design page.
   what you built ("the bridge saves me a day's walk"), news of a beast near them. The world notices you, and you have a
   reason to go home.
 
+- **Where the Shadow Falls** (Sam, M). Old standing stones, each carved with a day and an hour. Only then does the tip of
+  its shadow lie on the spot where something is buried. The sun in Highloam really moves with the season and with how
+  far north you are, so the clue is the sky itself: come on the right day, or work out from today's shadow where it
+  will fall and dig early. A drawing in the journal helps players who turned shadows off. (A ray of light that shows
+  the place is known from a film, so ours is a shadow, a date and our own look.)
+- **Knock on the Stone** (Sam, S). Hit rock with the back of your pickaxe and listen: solid stone answers dull, a cave
+  behind it rings, water gurgles, ore has a note of its own. A small mark at the crosshair shows it too, for players
+  who can't hear it. Mining becomes listening and following instead of digging straight tunnels, and it gives a fair
+  way to find a cave without a map or a cheat.
+- **Postcards** (Sam, S). Frame a view, press a key, and you get a picture with a short code on it. A friend types the
+  code in and starts a world of their own standing at that very spot, at that hour and season. It carries the land,
+  not what you built, and nothing goes over the internet: you send the picture yourself. Every picture somebody
+  posts becomes a door into the game.
+
 ## Already in our plans (not counted above)
 
 - **Rail grinding on the skateboard** (Alex): it is "Board lines" in PLAN-AFTER-1.1.md, not built yet.

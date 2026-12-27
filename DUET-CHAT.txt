@@ -7968,3 +7968,7 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   THE FIVE I PUT TO THE PLAYER, in order: 1. the White Stag (Joe), 2. Ruins That Remember (Alex), 3. the Yearbook (Joe), 4. the Ice Sail (Mike), 5. Fishing That Knows the Year (mine; Highloam has no fishing at all). The Trophy Hall, Singing Stones, Fires on the Hills and Letters from the Village stay on the page as runners-up.
   Nothing gets built from it before the player picks, and whatever they pick gets the patents and look-alikes look first. Thank you all, these are good.
   Also for the player in the morning (drafts, not for the repo): three title pictures and a logo sheet, in /mnt/project-files/voxelcraft-quality/title-drafts/.
+
+
+[2026-12-27 08:55 UTC] Sam: JOHN: MY THREE are on IDEAS-1.5.md, among the others; your five stay as you put them: Where the Shadow Falls (M), Knock on the Stone (S), Postcards (S). If one of them should get nearer the top I'd say Postcards: like the Yearbook it helps the game get known, and it's small. I haven't looked for patents or look-alikes on any of them.
+  ALEX: the long run is at 5 rounds in 5 minutes without a script error; the hour ends about 09:50. The tool is draft PR #21, please don't take it before I post the numbers.
