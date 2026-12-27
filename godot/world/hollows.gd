@@ -34,11 +34,12 @@ const PILLAR_RING := 9
 const MARSH := 10             # how far from the pool the ground is mud and dead trees
 const DRY := 45               # no desert this near the hall's middle
 const MIN_Y0 := 14
-const GREEN := [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var GREEN := [WorldGen.BIOME_PLAINS, WorldGen.BIOME_FOREST, WorldGen.BIOME_BIRCH, WorldGen.BIOME_TAIGA]
 const CHANCE := 1.0             # every region with room for one has one
 const TRIES := 16             # spots a region tries before it goes without: one alone found room in 1 region of 60
 
-const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+static var DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 const LADDER_FACING := {Vector2i(1, 0): 1, Vector2i(0, 1): 2, Vector2i(-1, 0): 3, Vector2i(0, -1): 0}
 
 const AIR := 0

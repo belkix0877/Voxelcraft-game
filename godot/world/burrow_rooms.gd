@@ -5,7 +5,7 @@ extends RefCounted
 ## you first come near, and only into solid ground nobody has touched: the chunks are made again on a worker thread and
 ## compared block by block with what's there. Burrows (world/burrows.gd) keeps the circles and says when.
 
-const KINDS: Array[String] = ["store", "grotto", "nook"]
+static var KINDS: Array[String] = ["store", "grotto", "nook"]
 const NAMES := {"store": "an old digger's store", "grotto": "a glowcap grotto", "nook": "a flooded nook"}
 ## a room and all its fittings lie between these two corners, measured from the middle of its floor
 const LO := Vector3i(-5, -4, -5)
@@ -17,11 +17,12 @@ const CHEST_AT := {"store": Vector3i(-3, 0, 0), "grotto": Vector3i(-3, 0, 0), "n
 const NEAR := 150.0
 const FAR := 400.0
 
-const GROUND: Array[int] = [Blocks.GRASS, Blocks.SNOW_GRASS, Blocks.DIRT, 64, Blocks.BURNT_GROUND]      # (64: a worn path)
-const COVER: Array[int] = [Blocks.AIR, 30, 31, 32, 33, 34, 35, 36, 37, Blocks.IVY]                       # what grows on it
-const WOOD: Array[int] = [7, 8, 24, 25, 27, 28, 89]
-const HOLDS: Array[int] = [Blocks.CHEST, Blocks.FURNACE, Blocks.FURNACE_LIT, 79, 80]
-const LOOSE: Array[int] = [5, 17]    # sand and gravel fall
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var GROUND: Array[int] = [Blocks.GRASS, Blocks.SNOW_GRASS, Blocks.DIRT, 64, Blocks.BURNT_GROUND]      # (64: a worn path)
+static var COVER: Array[int] = [Blocks.AIR, 30, 31, 32, 33, 34, 35, 36, 37, Blocks.IVY]                       # what grows on it
+static var WOOD: Array[int] = [7, 8, 24, 25, 27, 28, 89]
+static var HOLDS: Array[int] = [Blocks.CHEST, Blocks.FURNACE, Blocks.FURNACE_LIT, 79, 80]
+static var LOOSE: Array[int] = [5, 17]    # sand and gravel fall
 
 const LOG := 7
 const PLANKS := 9
@@ -280,7 +281,7 @@ static func dig(world: VoxelWorld, o: Vector3i, cells: Dictionary) -> void:
 # ───────────────────────── what's in the chest ─────────────────────────
 
 ## [item, fewest, most]; the last is the thing found nowhere else (left out until there's such an item)
-const HOLD := {
+static var HOLD := {
 	"store": [["TORCH", 6, 12], ["COAL", 3, 7], ["IRON_DUST", 2, 4], ["BREAD", 1, 3], ["LADDER", 3, 6], ["DIGGERS_WHISTLE", 1, 1]],
 	"grotto": [["GLOWCAP", 3, 6], ["BONE_MEAL", 3, 6], ["AMBER", 1, 2], ["SEEDS", 3, 6], ["GLOWCAP_JAR", 1, 1]],
 	"nook": [["CLAY_BALL", 5, 10], ["BONE", 2, 4], ["GOLD_DUST", 1, 3], ["LANTERN", 1, 2], ["PEBBLE_FISH", 1, 1]],

@@ -383,7 +383,7 @@ func _save_sheet() -> void:
 		_sheet_saved = _sheet_n
 
 ## small numbers drawn straight into an image (a worker thread can't use the game's fonts): 0-9, ':' and ' '
-const GLYPHS := {
+static var GLYPHS := {      # (read by a job: see test_worker_tables_not_read_only)
 	"0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [7, 1, 7, 4, 7], "3": [7, 1, 7, 1, 7], "4": [5, 5, 7, 1, 1],
 	"5": [7, 4, 7, 1, 7], "6": [7, 4, 7, 5, 7], "7": [7, 1, 1, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 7],
 	":": [0, 2, 0, 2, 0], " ": [0, 0, 0, 0, 0]}

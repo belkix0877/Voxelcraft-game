@@ -65,7 +65,8 @@ const CH := 128
 const SEA := 46
 
 ## the 8 cells round a spiral stair's centre pillar, in walking order
-const RING: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0),
+# (static var, not const: jobs read these. See test_worker_tables_not_read_only)
+static var RING: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0),
 	Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
 
 var _st: WeakRef  # (held weakly: the two refer to each other, and Godot would never free either)
@@ -614,7 +615,7 @@ func _sign(b: Dictionary, c) -> void:
 
 const RUMOUR_RANGE := 400.0
 const HINT_RADIUS := 50      # the map's search circle for a rumour (centre 12-30 blocks off the Barrow)
-const DIRS: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+static var DIRS: Array[String] = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
 
 ## the nearest Barrow within max_dist of (x, z), or {}
 func nearest(x: float, z: float, max_dist := RUMOUR_RANGE) -> Dictionary:

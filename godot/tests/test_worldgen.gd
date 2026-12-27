@@ -270,15 +270,21 @@ func test_thread_safe_forest() -> String:
 	return ""
 
 
-## scripts that run on worker threads must not hold const Arrays: indexing one is a data race in Godot 4.3
-## (see test_thread_safe_forest). Packed arrays and const Dictionaries read by key are safe. The allowed
-## ones are only ever read on the main thread.
+## scripts that run on worker threads must not hold const Arrays, not even inside a const Dictionary: a constant list is
+## read-only, and Godot 4.3 hands every value read from one ([i] or for) out through one shared place. Two threads reading at once
+## get each other's values, and where the values are texts or lists it breaks the list for good, or crashes (it did, 2026-12-27:
+## the beasts' names). Packed arrays, a static var, has() and in, and lists written inside a function are safe. The allowed ones
+## are only ever read on the main thread.
 const WORKER_SCRIPTS := ["res://world/world_gen.gd", "res://world/structures.gd", "res://world/chunk_mesher.gd",
 	"res://world/light.gd", "res://world/dim_gen_ember.gd", "res://world/dim_gen_sky.gd", "res://world/web_noise.gd",
 	"res://world/chunk.gd", "res://world/blocks.gd", "res://world/map_colors.gd", "res://world/save.gd",
-	"res://world/far_terrain.gd", "res://world/world_map.gd"]
+	"res://world/far_terrain.gd", "res://world/world_map.gd", "res://world/barrows.gd", "res://world/hollows.gd",
+	"res://world/noonwells.gd", "res://world/pole_rings.gd", "res://world/beasts.gd", "res://world/charts.gd",
+	"res://world/burrows.gd", "res://world/burrow_rooms.gd", "res://world/town_wall.gd", "res://world/save_room.gd",
+	"res://world/towns.gd"]
 const MAIN_THREAD_ONLY := {"Structures.PROFESSIONS": "read only by tests", "WebNoise.GRAD": "copied in _init",
-	"WorldGen.BIOME_NAMES": "main.gd biome_name, for the HUD"}
+	"WorldGen.BIOME_NAMES": "main.gd biome_name, for the HUD", "Burrows.ODDS": "what a Mossling brings", "Burrows.FINDS": "the same",
+	"Burrows.EARTH": "where it digs"}
 
 func test_worker_tables_not_read_only() -> String:
 	if not (gen.get("_flora") is PackedFloat32Array): return "WorldGen._flora should be a PackedFloat32Array"
@@ -286,8 +292,23 @@ func test_worker_tables_not_read_only() -> String:
 		var s: Script = load(path)
 		var consts := s.get_script_constant_map()
 		for k in consts:
-			if typeof(consts[k]) == TYPE_ARRAY and not MAIN_THREAD_ONLY.has("%s.%s" % [s.get_global_name(), k]):
-				return "%s has a const Array %s that worker threads may index" % [path, k]
+			if _holds_a_list(consts[k]) and not MAIN_THREAD_ONLY.has("%s.%s" % [s.get_global_name(), k]):
+				return "%s has a const Array in %s that worker threads may index" % [path, k]
+	for list: Array in [Barrows.RING, Hollows.DIRS, Towns.FIRST, BurrowRooms.WOOD, BeastManager.KINDS, BeastManager.NAMES.slime, BeastManager.NAMES.slime[0], BeastManager.TRAITS.slime]:
+		if list.is_read_only(): return "a static var is read-only too: %s" % str(list).left(60)
+	return ""
+
+func _holds_a_list(v: Variant) -> bool:
+	return v is Array or (v is Dictionary and (v.keys().any(_holds_a_list) or v.values().any(_holds_a_list)))
+
+## and no script that starts a job of its own is missing from that list
+func test_every_script_with_jobs_is_looked_at() -> String:
+	const MAIN_LISTS := {"res://world/world.gd": "its jobs only call the scripts above"}
+	for dir in ["world", "entities", "player", "items"]:
+		for f in DirAccess.get_files_at("res://" + dir):
+			var path := "res://%s/%s" % [dir, f]
+			if f.ends_with(".gd") and "WorkerThreadPool.add_" in FileAccess.get_file_as_string(path) and not path in WORKER_SCRIPTS and not MAIN_LISTS.has(path):
+				return "%s starts jobs: does it hold const Arrays? Add it to WORKER_SCRIPTS" % path
 	return ""
 
 
