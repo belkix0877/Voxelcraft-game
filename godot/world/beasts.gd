@@ -286,10 +286,20 @@ static func told(r: Dictionary, at: Vector2) -> Array:
 	if not note.has("found"): return ["You've only heard of it. It should be somewhere %s." % where if way.length() > HINT else "You've only heard of it. It should be somewhere about here."]
 	says.append("A %s%s. You found it on day %d." % [r.type, ["", ", and a strong one", ", and as strong as they come"][r.strength - 1], int(note.found)])
 	says.append("It lives %s." % where if way.length() > 25.0 else "It lives right about here.")
-	if shuns_the_sun(r): says.append("It only comes out after dark.")
+	if shuns_the_sun(r): says.append(_hours(r))
 	for t in r.traits: says.append(String(WAYS[t]))
 	if r.strength >= 2: says.append(String(MOVES[r.type]))
 	return says
+
+## when one that shuns the sun is out. Past the polar circle that changes with the year: at midsummer it has two minutes round midnight
+static func _hours(r: Dictionary) -> String:
+	var s := Seasons.current
+	if s != null and s.world != null:
+		var lat := clampf(Seasons.latitude(home_of(r).y, s.world.gen_version), -Seasons.SUN_LIMIT, Seasons.SUN_LIMIT)
+		var lean := Seasons.sun_lean(s.year_day())
+		if Seasons.on_sky(lat, PI, lean).y > 0.0: return "It shuns the light, and the sun doesn't set there now: look around midnight, when it's at its lowest."
+		if Seasons.on_sky(lat, 0.0, lean).y < 0.0: return "It shuns the light, but the sun doesn't rise there now: it can be out at any hour."
+	return "It only comes out after dark."
 
 # ── what villagers say ──
 const HEARD_OF := 640.0          # as far off as a village has heard of one
