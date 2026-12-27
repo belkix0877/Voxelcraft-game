@@ -16,6 +16,7 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Music** (by Joe): eleven pieces made for the game, in the menu and in your worlds, where the six old piano pieces
     play on too. Never the same one twice running. (Settings: Music; at 0 it is silent.)
   - **The map by controller** (by Sam): the D-pad scrolls a long list of places and gets to the last one.
+  - **CREDITS.txt** in the download: who recorded the sounds, and the engine's licences (found missing by Joe).
 - **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
