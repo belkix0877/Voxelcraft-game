@@ -132,7 +132,7 @@ func test_building_blocks() -> String:
 	var day0: int = main.day
 	ix._interact("bed", bp)
 	await tree.create_timer(3.2).timeout
-	if absf(main.time_of_day - 0.26) > 0.02: return "slept, but time is %.2f" % main.time_of_day
+	if absf(main.time_of_day - main.seasons.sunrise()) > 0.02 or Game.daylight < 0.1: return "slept, but time is %.2f" % main.time_of_day
 	if main.day != day0 + 1: return "sleeping through the night didn't start a new day"
 
 	Game.quit_to_menu()

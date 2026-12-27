@@ -39,7 +39,7 @@ static func item_ref(key: String) -> int:
 	return id
 
 
-## loot table t: {name, rolls: [min, max], items: [[id, min, max, weight], ...]}, or {}
+## loot table t: {name, rolls: [min, max], items: [[id, min, max, weight], ...], always: [[id, count], ...]}, or {}
 static func loot_table(t: int) -> Dictionary:
 	if _loot.is_empty():
 		var raw: Dictionary = Data.tables.get("loot", {})
@@ -51,7 +51,8 @@ static func loot_table(t: int) -> Dictionary:
 				if id > 0:
 					items.append([id, int(row[1]), int(row[2]), float(row[3])])
 			var rolls: Array = e.get("rolls", [1, 1])
-			_loot[int(k)] = {"name": String(e.get("name", "")), "rolls": [int(rolls[0]), int(rolls[1])], "items": items}
+			_loot[int(k)] = {"name": String(e.get("name", "")), "rolls": [int(rolls[0]), int(rolls[1])], "items": items,
+				"always": e.get("always", []).map(func(row: Array) -> Array: return [item_ref(String(row[0])), int(row[1])])}
 	return _loot.get(t, {})
 
 
@@ -73,7 +74,7 @@ static func roll_loot(table: int, x: int, y: int, z: int, seed_value: int) -> Ar
 		total += float(it[3])
 	var rolls: Array = T.rolls
 	var n := int(rolls[0]) + R.randi_range(0, int(rolls[1]) - int(rolls[0]))
-	var out := []
+	var out: Array = T.always.duplicate(true)
 	for i in n:
 		var r := R.randf() * total
 		for it: Array in items:

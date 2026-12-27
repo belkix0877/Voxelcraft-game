@@ -3,6 +3,62 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.3.0** (December 2026):
+  - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
+    birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
+    freeze from the shore inward until you can walk across. Then it all thaws. (Water stays open by a light, under a roof,
+    where it runs, and where somebody swims.)
+  - **A climate that depends on where you are.** In new worlds it gets colder toward the poles, with ice and snow, and hotter
+    toward the equator, where winter hardly comes. Where you begin all snow and ice goes in spring; a kilometre or two nearer a pole
+    some of it stays all summer, and beyond the polar circle most of it does. South of the equator the seasons are the other way round. High up it is colder than
+    in the valley. The land of worlds you already have stays as it is, and has seasons too.
+  - **A real sun and moon.** The sun stands high in summer and low in winter, so days are longer or shorter, and near a pole it
+    may not set at all. The moon goes round once a month, is lit by the sun and can be seen by day. The stars turn round the pole
+    of the sky.
+  - **Sleep until sunrise**, whenever that is that day.
+  - **You hear and feel the year**: snow crunches underfoot and swallows the sounds of the land, your breath and the animals'
+    shows in the cold, leaves drift down in their tree's own colour, and boughs let go of their snow. On ice you glide a
+    little. A long winter night brings no more monsters than a short one: they're spread over more hours.
+  - **The snow remembers the night** (by Mike): whoever walks over snow leaves prints, each kind its own, until it snows again,
+    thaws or somebody digs there. In the morning you can read what went round your house, and follow a herd that drifted off.
+  - **Something for whoever goes that far** (new worlds). Far north and far south (by Sam): a ring of stones that the midnight
+    sun's shadow walks round, and in the long winter night lights in the sky that leave **Skyglass** on the snow, a glass that
+    lights your house or your field. Near the equator (by Mike, Sam's idea): the **Noonwell**, a deep shaft that waits for the
+    sun to stand straight above it, and what is behind its door.
+  - **A world from a newer Highloam asks first**: this version tells you before it opens one, so nothing is lost by accident.
+    (Keep worlds made in 1.3 for 1.3 and later: 1.2.0 opens them, but doesn't know the poles, so new land far away won't line up.)
+  - **Fairer bosses**: the Mire Warden's tides come one at a time and his lunge can be dodged. An arrow into the Void Wyrm's open
+    mouth as it dives brings it down beside you.
+  - **Land loads faster**: on computers with four cores or more several of them build the land now, not only one or two.
+  - **The maps know the season**: snow lies on both of them where it lies on the land, and one map can show
+    winter in the north and summer in the south.
+  - **Names of our own**: the Crafting Table is the **Workbench** now, Bone Meal is **Bone Dust**, a Dead Bush is **Dry Scrub**,
+    Bedrock is **Rootstone** and Mossy Cobblestone is **Mossy Cobble**. Only the names: what you own and built stays as it is.
+  - **The recipe book opens on what you can make now**, then what you have at least half of, then everything else. It sorts
+    itself as your pack changes, but never moves a recipe away from under your pointer. A recipe you can't make yet says
+    exactly what's missing.
+  - **The Field Journal opens on your next quest**, marked "Next": a reward that waits for you first, then the way on from
+    the quest you finished last.
+  - **Hunger explains itself**: when you're too hungry to heal, half empty or about to starve, a short note says what you can do
+    now: eat what you carry, claim the food that waits in your journal, or hunt.
+  - **Fields follow the year**: crops and saplings grow fastest in a warm summer and wait, unharmed, while it freezes. Under a
+    roof with light they grow on, so a glasshouse feeds you all winter. In autumn half the ripe wheat gives two sheaves.
+  - **The date**: in the journal, in the pause menu, on the map, on your worlds' cards and under the coordinates if you show them.
+    You're told when a season turns.
+  - **Find your way to the equator and the poles** (new worlds): face north or south and the compass says what lies that way and
+    how far. The map has a strip down its left edge from ice blue to desert gold with the degrees, and draws the equator, the
+    polar circles and the poles over the land you've explored. You're told when you walk over the equator or a polar circle.
+  - **The Turning Year**, a journal chapter of six quests: an autumn harvest, wheat under glass in winter, a winter coat, a walk
+    over a frozen lake, the equator, and the sun at midnight. (Worlds from before 1.3 have the first four.)
+  - **Lambs, calves and piglets in spring**: they keep to their mothers, hop about, and are grown in two days. Two animals of a
+    kind that live near you have one each spring.
+  - **Winter coats**: sheep grow thick wool in the cold, up to five blocks from one shearing. There are as many animals in winter
+    as in summer, so winter needn't be a hungry time. The snow lands, empty until now, have flocks of their own.
+  - **Villagers live with the year**: they talk about it, and when it snows hard they go home, shut the door and wait it out.
+  - **Creatures and ice**: animals keep off frozen lakes, and one that was swimming as the water closed climbs out onto the ice.
+  - **Cows sound like cows** (by Mike): real ones from a farm in France, with a short cry when they're hit.
+  - **Grass by a lantern is lit at night**: blades near the edge of a chunk, and in places with many lights, stayed black.
+  - **Mosslings doze in the frost**: a wild one sleeps so deep that you can creep right up to it with something to eat.
 - **1.2.0** (December 2026):
   - **A new name: Highloam.** Voxelcraft up to 1.1. Your worlds, settings and blueprints are all still there.
   - **New light and colour**: warm sun with long shadows, cool shade, red evenings under a violet sky, nights lit by the

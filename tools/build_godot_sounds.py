@@ -27,10 +27,8 @@ IA = "https://archive.org"          # slugs that start with "aporee_": field rec
 # slug -> (title, author, license) as listed on the recording's page (checked when the sounds were chosen)
 PACKS = {
     "pig-sfx-pack": ("Pig SFX Pack", "Vinrax", "CC-BY 3.0"),
-    "sci-fi-aliens-and-cows-pack": ("Sci-Fi Aliens and Cows Pack", "qubodup", "CC0"),
     "crow": ("Crow", "fvcalderan", "CC0"),
     "crow-caw": ("Crow caw", "zeroisnotnull", "CC0"),
-    "yak-imitation": ("Yak Imitation", "AntumDeluge", "CC0"),
     "insect-or-alien-scream-short": ("Insect or alien scream (short)", "qubodup", "CC0"),
     "sheep-baa": ("Sheep Baa", "AntumDeluge", "CC0"),
     "sheep-sound-bleats-yo-frankie": ("Sheep Sound Bleats (Yo Frankie!)", "Lamoot", "CC-BY 3.0"),
@@ -66,6 +64,7 @@ PACKS = {
     "huh": ("huh?", "TinyWorlds", "CC0"),
     "greeting-sounds-by-emopreben": ("Greeting sounds", "EmoPreben", "CC0"),
     "40-cc0-water-splash-slime-sfx": ("40 CC0 water / splash / slime SFX", "rubberduck", "CC0"),
+    "aporee_32209_37006": ("48400 Les Bondons, France - Hungry cows", "Vincent Duseigne", "CC-BY 3.0"),
     "aporee_46484_52792": ("Autumn rain falls onto knotweed leaves", "Peter Cusack", "Public domain"),
     "aporee_52843_60375": ("Burning Laurel Leaves, Bredenbury", "david.j.pitt", "Public domain"),
     "aporee_60408_69386": ("Colonel's House (fireplace), close-up", "Piotrek Zyla", "Public domain"),
@@ -98,9 +97,9 @@ RECIPES = [
     # ── creatures ──
     {"out": "pig", "ref": -13.3, "src": [("pig-sfx-pack", "pig_idle*.mp3", "split")], "dur": (0.15, 1.0), "n": 5, "hp": 90},
     {"out": "pig_hurt", "ref": -13.3, "src": [("pig-sfx-pack", "pig_hit*.mp3", "whole")], "n": 2, "hp": 90, "rate": [1.0, 1.08]},
-    {"out": "cow", "ref": -13.1, "src": [("sci-fi-aliens-and-cows-pack", "*/moo-notification.wav", "whole"),
-                                         ("sci-fi-aliens-and-cows-pack", "*/moo-death.wav", "whole"),
-                                         ("yak-imitation", "yak.flac", "whole")], "n": 6, "hp": 60, "rate": [1.0, 0.92]},
+    # real cows calling for their breakfast (the first ones were somebody mooing, and the player heard it); a blow gets a short cry
+    {"out": "cow", "ref": -13.1, "src": [("aporee_32209_37006", "*.mp3", (a, d)) for a, d in ((240.24, 1.6), (248.62, 2.12), (159.3, 2.2), (279.15, 2.25), (155.0, 2.4), (6.85, 1.65))], "n": 6, "hp": 60},
+    {"out": "cow_hurt", "ref": -13.1, "src": [("aporee_32209_37006", "*.mp3", (a, d)) for a, d in ((16.25, 1.4), (229.78, 1.05))], "n": 2, "hp": 60},
     # a flock, not one sheep: four animals, and a cry of its own when hurt
     {"out": "sheep", "ref": -20.5, "src": [("sheep-baa", "*.flac", "whole")] + [("sheep-sound-bleats-yo-frankie", f, "whole")
                                               for f in ("sheep1.flac", "sheep2.flac", "sheepBleet.flac")], "n": 4, "hp": 150},

@@ -1,7 +1,7 @@
 class_name UIRoot
 extends CanvasLayer
 ## The whole user interface: title, world list, create world, loading, pause, settings, HUD, container
-## screens (inventory, crafting table, furnace, chest, creative), the death screen and confirm dialogs.
+## screens (inventory, workbench, furnace, chest, creative), the death screen and confirm dialogs.
 ## The main scene only does `var ui := UIRoot.new(); add_child(ui)`.
 ## It follows Game.state ("state_changed"), sets the mouse mode, owns the Escape key, and reads the HUD
 ## events "hud_hotbar", "hud_vitals", "player_hurt", "hud_debug", "hud_info", "hud_hidden", "toast" and
@@ -36,7 +36,7 @@ const TIPS := [
 	"A bedroll needs two blocks of open air above it.",
 	"In a Barrow, look where you step: some floors give way.",
 	"Each boss changes the world when it falls.",
-	"Your bedroll is where you wake after a fall.",
+	"Sleep in a bedroll once, and that's where you wake if you die.",
 ]
 ## screens drawn over a dimmed background
 const DIMMED := ["worlds", "create", "settings", "container"]
@@ -452,7 +452,7 @@ func _on_state_changed(d: Dictionary) -> void:
 
 ## the mouse is captured in play, hidden in menus while a controller is in use, shown otherwise
 func _apply_mouse_mode(to: int = Game.state) -> void:
-	if to == Game.State.PLAYING:
+	if to == Game.State.PLAYING and not TestRun.on:
 		mouse_mode_wanted = Input.MOUSE_MODE_CAPTURED
 	elif Pad.active:
 		mouse_mode_wanted = Input.MOUSE_MODE_HIDDEN
@@ -715,7 +715,7 @@ func handle_escape() -> bool:
 
 func _notification(what: int) -> void:
 	# alt-tab while playing opens the pause menu instead of leaving the game running uncaptured
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.state == Game.State.PLAYING:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.state == Game.State.PLAYING and not TestRun.on:
 		Game.set_state(Game.State.PAUSED)
 
 # ── title ──
@@ -1253,6 +1253,7 @@ func _refresh_pause() -> void:
 	_fit_pause_name()
 	if info.has("day"):
 		parts.append("Day %s" % str(info.day))
+	if Seasons.current != null and Seasons.current.over: parts.append(Seasons.current.date())
 	if Pad.disconnected_in_play:
 		parts.append("Controller disconnected" if not Pad.is_connected_pad() else "Controller reconnected")
 	pause_info.text = "  ·  ".join(parts)
@@ -1376,7 +1377,7 @@ func close_container() -> void:
 	if Game.state == Game.State.INVENTORY:
 		Game.set_state(Game.State.PLAYING)
 	if Game.state == Game.State.PLAYING:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_apply_mouse_mode()
 
 func _finish_close() -> void:
 	var kind := container.close()

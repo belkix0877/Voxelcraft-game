@@ -22,6 +22,7 @@ uniform float window_size;    // its size, in blocks
 uniform float view;           // blocks across the minimap
 uniform float angle;          // radians: turns the map so you face up
 uniform vec4 empty_color : source_color;
+#include "res://world/map_snow.gdshaderinc"
 void fragment() {
 	vec2 s = UV - vec2(0.5);
 	float r = length(s);
@@ -32,7 +33,7 @@ void fragment() {
 	vec4 c = empty_color;
 	if (rel.x >= 0.0 && rel.y >= 0.0 && rel.x < window_size && rel.y < window_size) {
 		vec4 m = texture(map_tex, w / window_size);
-		c = mix(empty_color, vec4(m.rgb, 1.0), m.a);
+		c = mix(empty_color, vec4(with_snow(m.rgb, w), 1.0), m.a);
 	}
 	// a soft vignette toward the rim
 	c.rgb *= mix(1.0, 0.72, smoothstep(0.3, 0.5, r));
@@ -44,6 +45,7 @@ var nav: Navigation = null
 var map_rect: ColorRect
 var overlay: Control
 var mat: ShaderMaterial
+var snow := MapSnow.new()
 var _markers: Array[Dictionary] = []
 var _marker_t := 0.0
 var diameter := 190.0
@@ -155,6 +157,7 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("window_size", win.size.x)
 	mat.set_shader_parameter("view", view())
 	mat.set_shader_parameter("angle", turn())
+	snow.tell(mat, Vector2(p.x, p.z), win.size.x, nav.dim() == Dims.OVER)
 	overlay.queue_redraw()
 
 ## where a world point lands on the minimap, relative to its middle (pixels)

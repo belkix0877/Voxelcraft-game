@@ -120,7 +120,8 @@ func compute(chunks: Array) -> void:
 			var rx := ox + lx
 			var rz := oz + lz
 			if rx < 0 or rz < 0 or rx >= W or rz >= W: continue
-			var lv := emit[all[ci * Blocks.VOL + e]]
+			var id := all[ci * Blocks.VOL + e]
+			var lv := Blocks.light_of(id, c.meta[e]) if id == Blocks.SKYGLASS else emit[id]
 			var i := rx + rz * W + y * WA
 			if lv > (light[i] & 15):
 				light[i] = (light[i] & 0xF0) | lv

@@ -7,13 +7,16 @@ extends Mob
 ##   - Lantern Pulse (from the first tide on, every 7-9 s): light runs out from its lantern through all the water for
 ##     1.2 s, then flashes. Touching the water costs 5 health (armour doesn't help)
 ##     and 3 air. Standing dry costs nothing.
-##   - lunge (you're dry, it's below you): it looks up for 0.8 s, then its arm and lantern crash down where you stood and
-##     break the blocks there. Step aside: it hangs over the edge for 3 s, and blows land twice as hard.
+##   - lunge (you're dry, it's below you): it looks up for 1.2 s, then its arm and lantern crash down where you stood and
+##     break the blocks there. Step aside: it hangs over the edge for 3 s, and blows land three times as hard.
 ##   - grab (in the water, within 3 blocks): the lantern swings forward, then it holds you under for up to 4 s and
 ##     your air runs out twice as fast. Three hits and it lets go.
 ##   - sweep (from the first tide on): it draws an arm back, and a wave crosses the whole hall. Jump it from a platform,
 ##     dive under it, or be well above it.
 ##   - smash (you're higher than it can reach): it hammers what you stand on, and the top of it crumbles.
+## Its water takes the weight out of what you strike it with (SOFT), so it's fought from the ledge: let it lunge and miss, and
+## for as long as it hangs there every blow counts three times. Without that a good sword took a quarter of its health in 7 s, less
+## than one tide needs to rise, and three tides ran into each other.
 ## Like the other bosses it always acts (MobManager), ignores knockback and drops its spoils at your feet.
 
 const SWIPE_START := 3.0
@@ -24,12 +27,14 @@ const PULSE_T := 1.2
 const PULSE_DMG := 5.0
 const PULSE_AIR := 3.0
 const PULSE_EVERY: Array[float] = [9.0, 8.0, 7.0]
-const LUNGE_T := 0.8
+const LUNGE_T := 1.2               # (0.8 left a quarter of a second after its aim was set: too short to walk or sprint out from under it)
 const LUNGE_AIM := 0.55            # for this much of the tell its aim follows you; then it's set
 const LUNGE_REACH := 4.5           # how far above the water (or floor) you can stand and still be reached
 const LUNGE_R := 1.5
 const LUNGE_DMG := 7.0
 const HANG_T := 3.0
+const SOFT := 0.6
+const HUNG := 3.0
 const GRAB_T := 0.6
 const GRAB_RANGE := 3.0
 const HOLD_T := 4.0
@@ -100,11 +105,16 @@ func drop_at() -> Vector3:
 func death_cause() -> String:
 	return "The Mire Warden dragged you under."
 
-## hanging over your platform it's open; holding you, every blow counts towards getting free
+## hanging over your platform it's open; holding you, every blow counts towards getting free; else the water softens them
 func damage_taken(_from: Vector3) -> float:
 	if mode == "hold":
 		held_hits += 1
-	return 2.0 if mode == "hang" else 1.0
+	if mode == "hang":
+		return HUNG
+	if depth() <= 0.5 or mode == "reel":
+		return 1.0
+	manager.sfx("splash", body.pos + Vector3(0, 2, 0), 0.4, {"pitch": 1.3})
+	return SOFT
 
 ## HollowManager: a tide is coming, slam the floor (its warning)
 func slam() -> void:

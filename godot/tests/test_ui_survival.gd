@@ -462,9 +462,9 @@ func test_recipe_book_fill() -> String:
 	# the 2×2 book lists table recipes too (QA: the guide says "every recipe"), greyed out, and says why
 	if iron_pick.is_empty(): return "2×2 book doesn't list the iron pickaxe"
 	if c.entry_craftable(iron_pick): return "table recipe craftable in the 2×2 grid"
-	if c.use_book_entry(iron_pick) != "table": return "filling a table recipe in the 2×2 grid didn't say it needs a table"
+	if c.use_book_entry(iron_pick) != "table": return "filling a table recipe in the 2×2 grid didn't say it needs a workbench"
 	var tip: Array = c._book_tip(iron_pick)
-	if not tip.any(func(l): return String(l[0]).contains("crafting table")): return "tooltip doesn't say it needs a table: %s" % [tip]
+	if not tip.any(func(l): return String(l[0]).contains("workbench")): return "tooltip doesn't say it needs a workbench: %s" % [tip]
 	iron_pick = {}
 	ui.close_container()
 	_open("table", inv)

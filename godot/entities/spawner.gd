@@ -8,7 +8,8 @@ extends RefCounted
 ##   groups may add: capOwn (the cap counts only the group's own kinds), chance (per interval), biomes
 ##              (biome names), twilight (dawn and dusk only)
 ##   spawn    — for each group of this dimension under its cap, a few tries at random spots in a ring
-##              around the player: "grass" (animals by day: grass under open sky, in herds), "dark"
+##              around the player: "grass" (animals by day: grass under open sky, in herds; "snow":
+##              who lives where the ground is always white), "dark"
 ##              (monsters where the light is low, on the surface or in caves), "surface" (other dims)
 ## Only in loaded chunks, on solid ground (not leaves) with two free blocks above.
 
@@ -66,10 +67,13 @@ func update(dt: float, mm: MobManager) -> void:
 		var hostile := bool(g.get("hostile", false))
 		if hostile and peaceful:
 			continue
+		if String(g.get("name", "")) == "animals" and dim == "over": YearLife.births(mm, int(g.get("cap", 10)))
 		var have := _count_own(g, mm) if bool(g.get("capOwn", false)) else mm.count(hostile)
 		var cap := int(g.get("cap", 10))
 		if hostile and wild_night():
 			cap = cap * 3 / 2
+		elif hostile and dim == "over" and Game.daylight < 0.45 and not bool(g.get("capOwn", false)):
+			cap = roundi(cap * long_night())
 		# land that's cared for has more animals and fewer monsters, worn land the other way round
 		if dim == "over" and mm.care != null and not bool(g.get("capOwn", false)):
 			var k := mm.care.at(mm.player.position.x, mm.player.position.z) / 100.0
@@ -96,6 +100,11 @@ static func _count_own(g: Dictionary, mm: MobManager) -> int:
 ## a thunderstorm overhead with "more monsters in thunderstorms" on: they come out as if it were night (off by default)
 static func wild_night() -> bool:
 	return Game.rain > 0.85 and bool(Settings.get_value("storm_monsters"))
+
+## the longer the night, the thinner monsters are spread through it: a winter's day holds no more danger than one in spring,
+## only more dark, and in a polar winter, when no sun burns them, half as many roam. 1: a night as long as the day, or shorter
+static func long_night() -> float:
+	return 1.0 if Seasons.current == null else clampf(0.25 / Seasons.current.sunrise(), 0.5, 1.0)
 
 ## dawn or dusk (for "twilight" groups): the sun low over the horizon
 static func is_twilight(t: float) -> bool:
@@ -144,13 +153,14 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 		return false
 	var where := String(g.get("where", "surface"))
 	if where == "grass":
-		if w.get_block(x, surf, z) != Blocks.GRASS or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
+		var snow := w.get_block(x, surf, z) == Blocks.SNOW_GRASS
+		if (snow and not g.has("snow")) or (not snow and w.get_block(x, surf, z) != Blocks.GRASS) or MobLight.sky(w, x, surf + 1, z) < int(g.get("minSky", 12)):
 			return false
-		if bool(g.get("twilight", false)) and not is_twilight(Game.time_of_day):
+		if bool(g.get("twilight", false)) and not is_twilight(Game.sun_time):
 			return false
 		if g.has("biomes") and w.gen != null and not Array(g.biomes).has(WorldGen.BIOME_NAMES[w.gen.biome_at(x, z)]):
 			return false
-		var type := _pick(g.types)
+		var type := _pick(g.snow if snow else g.types)
 		var herd: Array = g.get("herd", [1, 1])
 		var n := int(herd[0]) + randi() % (int(herd[1]) - int(herd[0]) + 1)
 		var made := 0
@@ -161,6 +171,7 @@ func try_group(g: Dictionary, mm: MobManager) -> bool:
 			if hy > 0 and standable(w, hx, hy + 1, hz):
 				if mm.spawn(type, Vector3(hx + 0.5, hy + 1, hz + 0.5)) != null:
 					made += 1
+					if made == 1: YearLife.with_young(mm, type, Vector3(hx + 0.5, hy + 1, hz + 0.5))
 		return made > 0
 	if where == "dark":
 		var y := surf + 1

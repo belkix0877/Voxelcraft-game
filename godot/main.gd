@@ -29,10 +29,11 @@ var mobs: Node3D = null             # MobManager, when present
 var dims: Dimensions = null         # the Emberdeep and the Skyreach: portals, travel, bosses, their skies
 var water_gear: WaterGear = null     # Mireplate and the Warden's Lantern
 var hollows: HollowManager = null   # the Drowned Hollows and the Mire Warden's fight (world gen 3)
+var noonwells: NoonwellManager = null   # the wells near the equator that wait for the sun, and their glass (world gen 4)
 var barrows: BarrowManager = null    # the Barrows' guards and shrines (world gen 2)
 var echo: EchoManager = null         # your death echo and the Second Wind charm (docs/design/NEXT-UPDATE.md)
 var progression: Progression = null  # the boss chain: what each boss changes and opens (docs/design/NEXT-UPDATE.md)
-var _bench: Bench = null                # the speed test, once it has been started
+var _bench: Node = null                 # the speed test or the test run, once it has been started
 var capture: PlaytestCapture = null    # playtest builds only
 var graphics_change: GraphicsChange = null
 var traps: Traps = null              # pressure plates, dart walls and crumbling floors
@@ -41,7 +42,10 @@ var nav: Navigation = null          # waypoints, the death point and the explore
 var trails: Trails = null             # paths worn into the grass
 var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
+var almanac: Almanac = null           # says when a season turns
+var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
 var care: Care = null                 # how you have treated the land
+var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
 var scars: Scars = null               # burnt ground and what grows back on it
 var burrows: Burrows = null           # your Mossling's burrow trips
 var overgrowth: Overgrowth = null     # ivy on what you built long ago
@@ -88,6 +92,9 @@ func _ready() -> void:
 	var bench := Bench.requested()
 	if not bench.is_empty():
 		add_child(Bench.new(self, bench))
+	elif TestRun.requested():
+		_bench = TestRun.new(self)           # playtest builds only: the game plays itself (debug/test_run.gd)
+		add_child(_bench)
 	else:
 		get_tree().create_timer(0.2).timeout.connect(_start_valley)
 
@@ -161,6 +168,9 @@ func _start_world(info: Dictionary) -> void:
 	add_child(water_gear)
 	water_gear.setup(self)
 	hollows.setup(self)
+	noonwells = NoonwellManager.new()
+	add_child(noonwells)
+	noonwells.setup(self)
 	traps = Traps.new()
 	add_child(traps)
 	traps.setup(self)
@@ -176,12 +186,18 @@ func _start_world(info: Dictionary) -> void:
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	seasons = Seasons.new(world, info)
 	weather = Weather.new()
 	add_child(weather)
+	weather.seasons = seasons
+	almanac = Almanac.new()
+	almanac.setup(seasons, player)
+	add_child(almanac)
 	weather.setup(world, player, info.get("weather", {}))
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
 	scars = Scars.new(world, info.get("scars", {}))
+	skyglass = Skyglass.new(world, seasons, player, info.get("skyglass"))
 	care = Care.new(world, info.get("care", {}))
 	care.player = player; care.inv = inventory; care.trails = trails; care.overgrowth = overgrowth
 	trails.care = care; scars.care = care; world.care = care
@@ -210,6 +226,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.home_source = survival      # where a downed Mossling comes back in the morning (your bed)
 		mobs.drop_source = drops         # a bonded Mossling fetches dropped items
 		weapons.mobs = mobs
+		weather.signs.mobs = mobs
 		weather.unseen.mobs = mobs       # nothing is heard in the deep while something hunts you
 	burrows = Burrows.new(world.world_seed, info.get("burrows"))
 	if mobs != null: mobs.burrows = burrows; burrows.mobs = mobs; burrows.chests = block_entities
@@ -231,6 +248,7 @@ func _start_world(info: Dictionary) -> void:
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
 	journal.care = care; journal.towns = towns
+	survival.food_hook = journal.food_waiting
 	nav.care = care; nav.towns = towns; nav.burrows = burrows; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))
 	day = int(info.get("day", 1))
@@ -254,6 +272,11 @@ func _start_world(info: Dictionary) -> void:
 		block_entities.load_data(ed.get("blocks", {}))
 		drops.load_data(ed.get("drops", []))
 	_autosave_t = AUTOSAVE_SECONDS
+	# (the climate goes by where you are: the lakes around you are frozen, or not, before you see them)
+	seasons.move(float(day) + time_of_day, player.position, dims.dim == Dims.OVER)
+	world.frost_line = seasons.frost.line() if seasons.over else -99.0
+	# (you may have left the game in the water: then it stays open at your feet and over them. Ice you stand on is under them)
+	world.swimmer = Vector3i((player.position + Vector3(0, 0.03, 0)).floor()) + Vector3i(0, Frost.WARMS, 0)
 	# stream with a big budget until the spawn area is ready
 	var my_world := world
 	var t0 := Time.get_ticks_msec()
@@ -372,18 +395,22 @@ func _close_world() -> void:
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
 	if valley != null: ui.hide_valley()
-	for n in [valley, surveyor, graphics_change, barrows, hollows, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
 	if care != null: care.stop()
+	if seasons != null: seasons.stop()
+	seasons = null
+	if almanac != null: almanac.queue_free()
+	almanac = null
 	if towns != null: towns.stop()
 	if burrows != null: burrows.stop()
 	burrows = null
 	if works != null: works.stop()
-	valley = null; graphics_change = null; barrows = null; hollows = null; water_gear = null; traps = null; capture = null
+	valley = null; graphics_change = null; barrows = null; hollows = null; noonwells = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; skyglass = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	WorldSave.close()
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -456,6 +483,13 @@ func _ask_low(go: Callable, back := Callable()) -> bool:
 		"Play anyway", go, false, back, "Back")
 	return true
 
+## before a world opens that a newer Highloam has saved: what this version doesn't know turns to air, and it's saved like that
+func _ask_newer(info: Dictionary, go: Callable, back: Callable) -> void:
+	var by := String(info.get("app", ""))
+	ui.confirm("%s was last played in a newer Highloam%s. This is %s.\n\nIf you open it here, anything this version doesn't know will be lost for good, and new land may not match the old. To keep it safe, go back and copy the world's folder first." % [
+		String(info.get("name", "This world")), " (%s)" % by if Game.version_above(by, Game.app_version()) else "", Game.app_version()],
+		"Open anyway", go, true, back, "Back")
+
 ## while the game is paused: the world couldn't be saved. The save before is safe either way
 func _ask_full() -> void:
 	if not _unsaved or ui == null or Game.state != Game.State.PAUSED or Time.get_ticks_msec() - _ignored_ms < IGNORED_FOR: return
@@ -508,6 +542,9 @@ func _save_world_info() -> void:
 		info.weather = weather.to_dict()
 	if trails != null:
 		info.trails = WorldSave.pack(trails.to_list())
+	if seasons != null:
+		info.seasons = seasons.to_dict()
+		if dims == null or dims.dim == Dims.OVER: info.date = seasons.date()      # (for the world's card)
 	if care != null:
 		info.care = care.to_dict()
 	if towns != null:
@@ -516,6 +553,8 @@ func _save_world_info() -> void:
 		info.works = works.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
+	if skyglass != null:
+		info.skyglass = skyglass.to_dict()
 	if burrows != null:
 		info.burrows = burrows.to_dict()
 	if overgrowth != null:
@@ -524,6 +563,7 @@ func _save_world_info() -> void:
 		info.barrows = barrows.to_dict()
 	if hollows != null and not hollows.down.is_empty():
 		info.hollows = hollows.to_dict()
+	Game.mark_version(info)
 	Game.save_info(info)
 
 var _sleeping := false
@@ -547,8 +587,12 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
-	if Game.daylight > 0.5:
+	if Game.daylight > 0.5 and time_of_day > 0.2 and time_of_day < 0.85:      # (in a polar summer it never gets dark)
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
+		return
+	var wakes := _wakes_at()
+	if time_of_day >= wakes and time_of_day < 0.5 and seasons.sunrise() < 0.5:      # (in a polar night there's no morning)
+		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's morning already, too late to sleep."})
 		return
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
@@ -556,20 +600,31 @@ func _on_sleep(d: Dictionary) -> void:
 	_sleeping = true
 	_night += 1
 	var mine := _night
+	var morning := day + int(time_of_day >= wakes)      # (to bed before sunrise: it's this one)
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
 		return
-	if weather != null: weather.storm.skip(fposmod(0.26 - time_of_day, 1.0) * DAY_LENGTH)      # (it rained on while you slept)
-	if time_of_day > 0.26:
-		day += 1
-	time_of_day = 0.26
+	if weather != null: weather.sleep(maxf(morning + wakes - day - time_of_day, 0.0) * DAY_LENGTH)      # (it rained on while you slept)
+	var today := day == morning
+	day = morning
+	seasons.move(day + 0.26, player.position, true)
+	time_of_day = maxf(time_of_day, _wakes_at()) if today else _wakes_at()      # (never back in time)
 	Game.time_of_day = time_of_day
 	Events.emit_event("hud_fade", {"on": false, "seconds": 1.0})
-	Events.emit_event("toast", {"text": "Good morning! Day %d" % day})
+	Events.emit_event("toast", {"text": "Good morning! Day %d. %s." % [day, seasons.date()]})
 	_sleeping = false
 
+## the hour a sleeper wakes: with the sun, late in winter
+func _wakes_at() -> float:
+	return clampf(seasons.sunrise() + 0.01, 0.2, 0.36)
+
 func _on_play_world(d: Dictionary) -> void:
+	if not d.get("newer_ok", false) and Game.is_newer(d.info) and ui != null:
+		var go := d.duplicate()
+		go["newer_ok"] = true
+		_ask_newer(d.info, _on_play_world.bind(go), func() -> void: Game.opening = false)
+		return
 	if _ask_low(_on_play_world.bind(d), func() -> void: Game.opening = false): return
 	if valley != null and valley.shown:
 		if valley.leaving < 0.0:       # the way in: the camera glides down to the water while the menu goes
@@ -686,6 +741,7 @@ func _process(dt: float) -> void:
 	# a torch or lava bucket in your hand lights the blocks around you
 	if player != null and interaction != null:
 		var lv := Interaction.hand_light_of(interaction.held_id()) if Game.state != Game.State.DEAD else 0
+		if noonwells != null: lv = maxi(lv, noonwells.glass.level())
 		world.set_hand_light(lv, player.position + Vector3(0, player.eye_height(), 0))
 	if far != null and player != null:
 		t = Perf.start()
@@ -693,6 +749,11 @@ func _process(dt: float) -> void:
 		Perf.add("far", t)
 	if meadow != null and player != null:
 		meadow.update(player.eye_position(), player, mobs.mobs if mobs != null else [])
+	if seasons != null and player != null:
+		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
+		seasons.tell(player.eye_position())
+		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
+		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
 		weather.overworld = dims == null or dims.dim == Dims.OVER
 		weather.fire.today = float(day) + time_of_day
@@ -705,6 +766,8 @@ func _process(dt: float) -> void:
 			trails.update(dt, player, mobs.mobs if mobs != null else [], float(day) + time_of_day)
 		if scars != null and weather.overworld and Game.simulating():
 			scars.update(dt, float(day) + time_of_day)
+		if skyglass != null and weather.overworld and Game.simulating():
+			skyglass.update(dt, _lights)
 		Perf.add("land", t)
 		t = Perf.start()
 		if care != null: care.here = weather.overworld
@@ -739,19 +802,26 @@ func _process(dt: float) -> void:
 
 var _wet := -1.0                      # how wet the open ground is, 0..1 (-1: whatever the weather is as the world opens)
 
+var _lights := 0.0                    # how bright the polar lights are
+
 func _update_sky(dt := 0.0) -> void:
 	if sun == null:
 		return
 	var ang := (time_of_day - 0.25) * TAU     # 0.25 sunrise, 0.5 noon, 0.75 sunset
+	var natural := NaturalLight.on()
+	# over a world you play they go as over a real one (world/seasons.gd); the menu's valley has an evening of its own
+	var to_sun := Vector3(cos(ang), sin(ang), NaturalLight.tilt()).normalized()
+	var to_moon := -to_sun
 	var h := sin(ang)
+	if seasons != null:
+		to_sun = seasons.sun_dir(time_of_day)
+		to_moon = seasons.moon_dir(time_of_day)
+		h = to_sun.y
 	var day_k := smoothstep(-0.08, 0.25, h)
 	Game.daylight = day_k
 	var dusk: float = clamp(1.0 - abs(h) / 0.3, 0.0, 1.0)
 	# one light: the sun by day, the moon by night
-	var natural := NaturalLight.on()
-	var tilt := NaturalLight.tilt()
-	var dir := Vector3(cos(ang), sin(ang), tilt).normalized()
-	if h < 0.0: dir = -dir
+	var dir := to_sun if h >= 0.0 else to_moon
 	sun.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP if abs(dir.y) < 0.99 else Vector3.FORWARD)
 	var sun_col := Color(1.0, lerp(0.62, 0.96, smoothstep(0.0, 0.35, h)), lerp(0.4, 0.9, smoothstep(0.0, 0.35, h)))
 	sun.light_color = sun_col if h >= 0.0 else Color(0.55, 0.65, 0.95)
@@ -760,26 +830,29 @@ func _update_sky(dt := 0.0) -> void:
 	var rain := weather.overcast() if weather != null else falls
 	var bolt := weather.flash if weather != null else 0.0
 	# the moon lights the night more when it's full (as in the web version)
-	# (a night belongs to the evening it began, so the phase never changes at midnight)
-	var phase := VoxelSky.phase_for_day(day if time_of_day >= 0.5 else day - 1)
-	var moon_k := 0.45 + 0.55 * absf(phase)
+	var moon_k := 1.0
+	if seasons != null: moon_k = (0.25 + 0.75 * seasons.moon_lit()) * smoothstep(0.0, 0.2, to_moon.y)
 	sun.light_energy = ((0.75 * smoothstep(-0.03, 0.1, h)) if h >= 0.0 else 0.25 * moon_k * smoothstep(-0.03, 0.12, -h)) * (1.0 - 0.6 * rain)
 	var e := env.environment
 	var mat := e.sky.sky_material as VoxelSky
 	# the sun, the moon (opposite it) and the stars, which turn with the night and hide behind rain
-	mat.sun_dir = Vector3(cos(ang), sin(ang), tilt).normalized()
+	mat.sun_dir = to_sun
+	mat.moon_dir = to_moon
 	mat.sun_alpha = 1.0 - rain * 0.8
 	# golden low down, pale yellow-white when high (like the sunlight itself)
 	mat.sun_color = Color(1.0, lerpf(0.72, 0.96, smoothstep(0.0, 0.35, h)), lerpf(0.45, 0.8, smoothstep(0.0, 0.35, h)))
 	mat.moon_alpha = 1.0 - rain * 0.8
 	mat.rainbow = weather.storm.rainbow(h) if weather != null and weather.overworld and natural and not weather.snowing() else 0.0
 	var fair := weather != null and weather.overworld and natural
-	var red := weather.storm.red_dusk(h, time_of_day > 0.5) if fair else 0.0
+	# (an evening's sign: near a pole the winter sun hangs that low from noon on)
+	var red := weather.storm.red_dusk(h, time_of_day > 0.5) * smoothstep(0.57, 0.64, time_of_day) if fair else 0.0
 	mat.moon_ring = weather.storm.moon_ring(h, weather.snowing()) if fair else 0.0
 	if fair: weather.told(red, mat.moon_ring, dt)
-	mat.moon_phase = phase
+	_lights = Skyglass.lights(seasons, time_of_day, 1.0 - smoothstep(0.1, 0.6, rain)) if weather != null and weather.overworld else 0.0
+	mat.lights = _lights
 	mat.star_alpha = clampf(-h * 3.0, 0.0, 1.0) * (1.0 - rain)
 	mat.star_spin = ang
+	mat.star_axis = -seasons.star_pole() if seasons != null else Vector3(0, 0, 1)
 	var top := Color(0.012, 0.02, 0.06).lerp(Color(0.32, 0.55, 0.92), day_k)
 	var hor := Color(0.04, 0.06, 0.13).lerp(Color(0.68, 0.80, 0.95), day_k).lerp(Color(1.0, 0.55, 0.3), dusk * 0.5)
 	# overcast in rain: the sky greys over; lightning lights it up for a moment
@@ -1132,8 +1205,9 @@ func _apply_setting(key: String) -> void:
 
 # ── input that isn't movement or building ──
 func _unhandled_input(event: InputEvent) -> void:
-	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9]:
-		_bench = Bench.speed_test(self)      # playtest builds only: B (or F9) on the title screen measures every preset
+	if (world == null or valley != null) and _bench == null and PlaytestCapture.enabled() and event is InputEventKey and event.pressed and event.keycode in [KEY_B, KEY_F9, KEY_T]:
+		# playtest builds only, on the title screen: B (or F9) measures every preset, T has the game play itself
+		_bench = TestRun.new(self) if event.keycode == KEY_T else Bench.speed_test(self)
 		add_child(_bench)
 		return
 	if world == null or not Game.is_playing():
@@ -1234,11 +1308,16 @@ func _update_biome(dt: float) -> void:
 		Events.emit_event("biome_entered", {"name": biome_name(b), "biome": b})
 	_biome_seen = b
 
+## the date and how far north you are, under the coordinates
+func _date_line() -> String:
+	if seasons == null or not seasons.over: return ""
+	return "\n" + seasons.date() + (" · " + Globe.degrees(seasons.lat) if Globe.known() else "")
+
 func _update_hud_text() -> void:
 	var p := player.position
 	var facing: String = ["north", "west", "south", "east"][posmod(roundi(player.yaw / (PI / 2)), 4)]
 	var clock := "%02d:%02d" % [int(fmod(time_of_day * 24.0, 24.0)), int(fmod(time_of_day * 1440.0, 60.0))]
-	Events.emit_event("hud_info", {"coords": "%d, %d, %d · facing %s\nDay %d · %s" % [floori(p.x), floori(p.y), floori(p.z), facing, day, clock], "world": Game.world_info.get("name", ""), "day": day})
+	Events.emit_event("hud_info", {"coords": "%d, %d, %d · facing %s\nDay %d · %s%s" % [floori(p.x), floori(p.y), floori(p.z), facing, day, clock, _date_line()], "world": Game.world_info.get("name", ""), "day": day})
 	if not debug_on:
 		return
 	var biome := biome_name(biome_here())

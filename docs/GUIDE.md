@@ -1,6 +1,6 @@
 # Highloam player's guide
 
-For version 1.2.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.3.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -13,12 +13,12 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 2. **Take down a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
    *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
-   crafting table, and coal on a stick makes torches. Place the table and use it for the 3×3 recipes:
+   workbench, and coal on a stick makes torches. Place it and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
-   **Recipe book** button shows every recipe (the ones that need a crafting table are marked); "only what I can craft" narrows it to what you have.
+   **Recipe book** button shows every recipe (the ones that need a workbench are marked), first what you can make now, then what you nearly can; "only what I can craft" narrows it to what you have.
    Click a recipe to lay it out: it stays in the grid while you have the ingredients, clicking it again
    adds another set, and shift-clicking the result crafts all you can at once.
-   **Sort** (in the inventory and every chest, furnace and table screen) merges stacks and orders your
+   **Sort** (in the inventory and every chest, furnace and workbench screen) merges stacks and orders your
    items: blocks, then tools and weapons, armor, food and the rest.
 4. **Before night falls:** zombies, skeletons, spiders and slimes come out in the dark and underground.
    Light your shelter with torches (a torch held in your hand lights the blocks around you too), or sleep in a bedroll to skip the night (it also sets your respawn
@@ -26,11 +26,23 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
 5. **Eat:** you heal only while your hunger bar is nearly full (nine parts of ten), and when it's empty you start to starve. Animals, apples, bread
    and the villagers' food keep it full. Hold right-click with food in your hand to eat it.
 
+## The year
+A year has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost. The date is in your journal, on
+the map, in the pause menu and on your world's card. Crops and saplings grow fastest in summer. While it freezes, what stands in the open
+waits for spring (nothing dies, and bone dust doesn't help). Under a roof with light it grows on, at a good half of
+the usual pace: glass lets the daylight in, torches do as well. In autumn half your ripe wheat gives two sheaves, so fill
+your chests then. Near the equator there is no winter.
+
+In spring there are lambs, calves and piglets; they are grown in two days, and until then they leave nothing behind. Sheep wear
+a thick coat in the cold: shear them then for up to five wool. The herds stay all winter, and where the snow never goes there are sheep. When it snows hard, villagers go
+home and shut the door; open it if you want to trade. Mosslings doze in the frost, and a wild one only
+wakes when you walk right up to it: crouch, and hold out food.
+
 ## The Field Journal
 Press **J** to open the Field Journal (on a controller: Share on an Xbox pad, the microphone button on a PS5 pad, Capture on a
 Switch pad; on any pad the pause menu has it too): chapters of quests that walk you
 from your first night to the Void Wyrm, plus a few side trips. Each quest shows its tasks and how far along
-you are. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
+you are. The journal opens on your next quest. Finished quests chime; open the journal and press **Claim** to collect the rewards (what doesn't fit
 in your bag drops at your feet). Greyed-out quests unlock once the ones before them are done. Quests are only
 tracked in survival.
 
@@ -47,7 +59,7 @@ tracked in survival.
   Thornhide (the Thornback's tusks and leather) and Mireplate (the Mire Warden's scales and iron).
 - **Aetherite**, the best material, is a rare ore deep in the Emberdeep and in the Skyreach's islands. It
   needs a diamond pickaxe; smelt the raw aetherite into ingots. The Cinder Tyrant and the Void Wyrm drop ingots too.
-- **Ore mill** (crafting table: sticks and an iron ingot over three cobblestone over three planks): hold
+- **Ore mill** (workbench: sticks and an iron ingot over three cobblestone over three planks): hold
   iron or gold ore and hold right-click on the mill to crank it. Each ore grinds into two dust, and each
   dust smelts into an ingot, so you get twice the metal.
 - **Satchels** carry extra items. A satchel (leather and string, 18 slots) or an iron-bound satchel (iron,
@@ -86,6 +98,14 @@ blocks.
 make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
 over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
 
+**The year** has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost, and it starts in spring. Leaves
+turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold
+while the middle is still open. A light close to the water keeps it from freezing. **Where you are matters:** in worlds made with
+1.3 it gets colder the further north you go and warmer to the south, until you cross the equator and the seasons turn round.
+A new world begins 3,500 blocks north of the equator and 5,500 south of the pole. Turn north or south and the compass names what
+lies that way; the map shows your latitude down its left edge and marks the equator and the polar circles where you've been.
+Past a polar circle the sun doesn't set around the first days of summer.
+
 **The land remembers** how you treat it. Planting, lighting the way, trading and fighting monsters make it thrive: greener,
 with more flowers and animals, fewer monsters and faster healing. Felling more than you plant and harming villagers wear it
 out. It changes a little each dawn. The journal says how it is, and the map shows it. In Creative nothing counts.
@@ -94,13 +114,13 @@ out. It changes a little each dawn. The journal says how it is, and the map show
 it off.
 
 **Villages grow.** Build a home in one (a closed room with a door, a light and a bedroll), trade there once, and somebody moves in
-at dawn. A furnace in the room draws a smith, a crafting table a builder, wool a shepherd, hay a farmer. With enough
+at dawn. A furnace in the room draws a smith, a workbench a builder, wool a shepherd, hay a farmer. With enough
 people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
 lists what each one still needs.
 
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
-carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a crafting table: carry it,
+carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a workbench: carry it,
 and once a day a killing blow leaves you at one heart. After a fall, lava or drowning your things simply lie where you died; the map marks the place.
 The mark stays with your things if you die again with nothing on you, and no monster stands near where you get up.
 An echo that rose near there leaves you be until you strike it.
@@ -174,7 +194,7 @@ Each boss opens the way to the next, and the journal always names the next step.
 
 **The Skyreach** is floating islands above the void, with stalkers: gaunt storm herons that burst into feathers and unfold somewhere else. Watch where the feathers fly.
 1. Smelt **ashstone** from the Emberdeep into **ember bricks**, and build a frame of them.
-2. Craft a **Rift Key** at a crafting table: the Cinder Tyrant's heart with an ember shard on each side.
+2. Craft a **Rift Key** at a workbench: the Cinder Tyrant's heart with an ember shard on each side.
 3. Use the key on the frame.
 
 **Bosses:**
@@ -182,7 +202,7 @@ Each boss opens the way to the next, and the journal always names the next step.
   ember bricks below) and use it in the Emberdeep.
 - The **Void Wyrm** circles the Skyreach's home island.
 - Both drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
-  aetherite chestplate with a single ingot: eight scales around it at a crafting table.
+  aetherite chestplate with a single ingot: eight scales around it at a workbench.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
 
@@ -192,7 +212,7 @@ Dying in another dimension sends you home to your spawn point. Each dimension is
   Ultra only for top cards. You can change it any time.
 - **Realistic**, above Ultra, gives stones real depth, softer shadows and puddles that mirror the land. It is for
   strong graphics cards on Vulkan, DirectX 12 or "Metal (via Vulkan)", and is never picked by itself.
-- **Light and colour** (Settings → Graphics) switches between the new natural light and the classic one.
+- **Light and colour** (Settings → Graphics) switches between the natural light and the plainer classic one.
 - **Main menu** (Settings → Interface) picks the living valley or a still picture behind the title. Auto shows the
   picture on Low.
 - The biggest costs are **shadows**, **meadow grass**, the detailed **ground** and mirror **water**. Turning shadows off also switches the

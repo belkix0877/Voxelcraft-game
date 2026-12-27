@@ -15,15 +15,19 @@ var stage := Stage.EMPTY
 var dirty := true            # needs (re)meshing
 var urgent := false          # an edit: remesh before streaming work
 var meshing := false
+var wide := false           # its job in flight has high priority (VoxelWorld.wide_for)
 var mesh_seq := 0
 var shown_seq := 0
 var modified := false        # changed by the player since generation (save it)
+var frost := 99.0            # how cold it was when its water was last looked at (world/frost.gd)
 var save_dirty := false      # changed since it was last written to disk
 var node: Node3D = null      # the MeshInstance3D holder in the scene
 ## derived data, kept up to date by finish_generation() and set_block()
 var heights := PackedInt32Array()   # highest opaque block per column (-1 if none)
 var emitters := PackedInt32Array()  # block indexes of light sources
 var ticks := PackedInt32Array()     # block indexes of things that grow (crops, saplings): random ticks
+var glow := PackedByteArray()        # block light 0..15 just above each column's ground, as last meshed (for the meadow; empty before)
+var glow_seq := 0                   # goes up whenever that changes
 var top := 0                        # highest non-air y in the chunk (meshing stops above it)
 
 func _init(x := 0, z := 0) -> void:

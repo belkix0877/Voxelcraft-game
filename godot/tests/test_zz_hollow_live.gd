@@ -219,7 +219,11 @@ func _frame(hm: HollowManager, pl: Node3D, c: Vector3i, mid: Vector3, landing: V
 	if hm.tide.busy(): return "the water rose without a warning"
 	if not await _until(func() -> bool: return boss.mode == "slam", 4.0): return "it didn't slam the floor (%s)" % boss.mode
 	if not await _until(func() -> bool: return hm.tide.level == 3, 12.0): return "the first tide stopped at %d" % hm.tide.level
-	if not await _until(func() -> bool: return hm.stage == 2 and hm.tide.busy(), 5.0): return "the second tide never came"
+	# it stands a while before the next is called, however little health is left
+	var up := Time.get_ticks_msec()
+	if not await _until(func() -> bool: return hm.stage == 2, HollowManager.STAND + 4.0): return "the second tide never came"
+	if Time.get_ticks_msec() - up < HollowManager.STAND * 600.0: return "the second tide was called %d ms after the first" % (Time.get_ticks_msec() - up)
+	if not await _until(func() -> bool: return hm.tide.busy(), 5.0): return "the second tide didn't rise"
 	# out of the hall: it all goes back
 	pl.spawn_at(landing)
 	if not await _until(func() -> bool: return not hm.fighting() and not hm.tide.held, 8.0): return "the fight went on without you"

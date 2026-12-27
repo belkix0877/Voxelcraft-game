@@ -6,14 +6,14 @@ A block-building survival game for Windows and macOS, made with Godot 4. Explore
 continents, mountains and rivers, dig and build, craft tools and armor, trade in villages, open portals to
 two other dimensions and face their bosses.
 
-![A view over the hills toward the sea](docs/screenshots/overworld.png)
+![Terraced hills and a lake in the evening light](docs/screenshots/valley.jpg)
 
 ## Play
 
-Download `Highloam-<version>-windows.zip` or `Highloam-<version>-mac.zip`, unzip it and open
-**Highloam.exe** or **Highloam.app**. Nothing to install. Each zip has a README and
-`WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are saved in `%APPDATA%\Voxelcraft`
-on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
+**[Download the latest version](https://github.com/belkix0877/Voxelcraft-game/releases/latest)**: take the
+`windows` or the `mac` zip under Assets, unzip it and open **Highloam.exe** or **Highloam.app**. Nothing to
+install. Each zip has a README and `WHATS-IN-THIS-BUILD.txt` with the controls and what the game has. Worlds are
+saved in `%APPDATA%\Voxelcraft` on Windows and `~/Library/Application Support/Voxelcraft` on a Mac.
 
 New to the game? The **[player's guide](docs/GUIDE.md)** covers your first day, crafting, villages, the
 other dimensions and their bosses, settings for slower computers, and what to do if something goes wrong.
@@ -35,9 +35,11 @@ other dimensions and their bosses, settings for slower computers, and what to do
 ## What's in it
 - **Survival:** health, hunger, breath, armor, fall damage, fire and lava; difficulties from Peaceful to Hard;
   keep-inventory as a world option. **Creative** with every block and flying.
-- **Crafting:** inventory, crafting table, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
+- **Crafting:** inventory, workbench, recipe book, furnaces, chests, tools in five tiers, a gunsmith bench.
 - **A living world:** flowing water and lava, falling sand, leaf decay, farming, growing trees, weather and
   day and night; villages with villagers to trade with, ruins, towers, temples and dungeons with loot.
+- **A year:** four seasons with snow, ice and turning leaves, cold poles and a warm equator, and a sun and moon
+  that rise and set by the season and by where you stand.
 - **Creatures:** animals, monsters with distinct behaviours, imps and stalkers; five bosses, from the Barrow
   Knight to the Void Wyrm.
 - **Dimensions:** the Emberdeep (lava seas and ember ore) and the Skyreach (floating islands).
@@ -48,13 +50,14 @@ other dimensions and their bosses, settings for slower computers, and what to do
   picks one for your computer) and dynamic resolution.
 
 ## Screenshots
+All drawn on the High preset.
+
 | | |
 |---|---|
-| ![A village by the sea](docs/screenshots/village.png) | ![The same village at dusk, with the minimap and compass](docs/screenshots/dusk.png) |
-| ![The Emberdeep: a lava sea and basalt spires](docs/screenshots/emberdeep.png) | ![The Skyreach, with the Void Wyrm's health bar](docs/screenshots/skyreach.png) |
-| ![The creative inventory](docs/screenshots/inventory.png) | ![The map, with the village and the spawn point](docs/screenshots/map.png) |
+| ![A village by the sea at sunset](docs/screenshots/village-evening.jpg) | ![An oak and birch wood turning gold and red in autumn](docs/screenshots/autumn-wood.jpg) |
+| ![A village by a lake in autumn](docs/screenshots/lake-autumn.jpg) | ![The same lake frozen over in winter, the village under snow](docs/screenshots/lake-winter.jpg) |
 
-![The title screen](docs/screenshots/title.png)
+![The Emberdeep: a sea of cracked, glowing lava and basalt spires](docs/screenshots/emberdeep.jpg)
 
 ## Repository layout
 | Path | What's in it |

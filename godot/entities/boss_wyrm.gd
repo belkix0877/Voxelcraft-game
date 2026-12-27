@@ -6,6 +6,8 @@ extends Mob
 ##   - dives at you (every 9–13 s), then climbs back to its circle; a hit throws you. From SET_AT blocks away it holds the
 ##     line it has: run aside as it comes and it goes past (once it's enraged, sprint). Standing still or running straight
 ##     away from it, you're bitten.
+##   - an arrow into its open mouth as it dives chokes it: it breaks off, crashes down beside you and lies there for DOWN_T,
+##     harmless, in reach of a sword, and every blow counts double. Then it's wary for WARY seconds: its mouth stays shut to arrows.
 ##   - below half health it is enraged: faster circles, spits and dives
 ## Its body segments can be struck as well as its head. It flies through anything; it dies over the void,
 ## so its spoils land at your feet.
@@ -15,10 +17,15 @@ const GAP := 1.3
 const SEG_SIZE := 1.3
 const TAIL_SIZE := 0.8
 const RADIUS := 34.0
+const DOWN_T := 4.0
+const WINDED := 2.0
+const WARY := 16.0
+const CHOKE := 3.0                     # what the arrow that chokes it does, against any other
+const MOUTH := 1.7                     # how near the middle of its head that arrow has to land
 const SET_AT := 12.0                   # it used to follow you right up to the bite: no step or sprint got you out of its reach (24 bites in 22 dives, played)
 
 var enraged := false
-var boss_state := "circle"            # circle, dive, climb
+var boss_state := "circle"            # circle, dive, climb, fall, down
 var st := 0.0
 var ang := 0.0
 var v := Vector3.ZERO
@@ -27,6 +34,9 @@ var spit := 0.0
 var spit_cd := 4.0
 var dive_cd := 8.0
 var aim := Vector3.INF                # where this dive comes down, once it's near enough to be set
+var wary := 0.0                       # seconds until an arrow can choke it again
+var land := Vector3.INF               # where it comes down once it's choked: its head's middle, on the ground
+var rest := PackedFloat32Array()      # and how low each point of its trail can sink there
 var trail := PackedVector3Array()     # head centres, newest first
 var segs := PackedVector3Array()      # body segment centres, head to tail
 var seg_models: Array[MobModel] = []
@@ -76,6 +86,63 @@ func drop_at() -> Vector3:
 			return p
 	return _stood
 
+## an arrow down its open throat (it's only open to you while it dives), and blows while it lies there
+func damage_taken(from: Vector3) -> float:
+	if boss_state == "down":
+		return WINDED
+	var a: Arrow = manager._arrow if manager != null else null
+	if a == null or boss_state != "dive" or wary > 0.0 or a.pos.distance_to(body.pos + Vector3(0, 0.8, 0)) > MOUTH:
+		return super(from)
+	wary = WARY
+	land = _down_spot()
+	boss_state = "climb" if land == Vector3.INF else "fall"
+	st = 2.5
+	manager.sfx("roar", body.pos, 1.0, {"pitch": 1.5})
+	manager.fx.sparks(a.pos)
+	return CHOKE
+
+## the ground it comes down on: a few steps from you, on the side it comes from (INF: there's none, you're out over the void)
+func _down_spot() -> Vector3:
+	var p := manager.player.position
+	var back := Vector2(body.pos.x - p.x, body.pos.z - p.z)
+	back = back.normalized() if back.length() > 0.1 else Vector2(0, 1)
+	for off: float in [3.0, 2.0, 0.0]:
+		var x := p.x + back.x * off
+		var z := p.z + back.y * off
+		var y := _ground(x, p.y + 4.0, z, 9)
+		if y > -INF:
+			return Vector3(x, y + 0.8, z)
+	return Vector3.INF
+
+## the top of the ground under a point, at most `deep` blocks down (-INF: nothing there)
+func _ground(x: float, y: float, z: float, deep: int) -> float:
+	var top := floori(y)
+	for k in deep:
+		if Blocks.solid[manager.world.get_block(floori(x), top - k, floori(z))] == 1:
+			return float(top - k + 1)
+	return -INF
+
+## it hits the ground: how low each part of its body can come to rest (over the island's edge it hangs down a little)
+func _crash() -> void:
+	boss_state = "down"
+	st = DOWN_T
+	v = Vector3.ZERO
+	rest.resize(trail.size())
+	for i in trail.size():
+		var g := _ground(trail[i].x, trail[i].y, trail[i].z, 40)
+		rest[i] = minf(trail[i].y, g + 0.65 if g > -INF else land.y - 3.0)
+	manager.sfx("boom", body.pos, 1.0)
+	for i in 28:
+		var a := i / 28.0 * TAU
+		manager.fx.add(body.pos + Vector3(cos(a), 0.2, sin(a)), Vector3(cos(a) * 5.0, 3.0, sin(a) * 5.0), Color(0.55, 0.52, 0.6), 0.7, 0.16, 10.0)
+
+## lying there: its head falls level, jaws open towards you, and its body sinks to the ground along the way it came
+func _settle(dt: float) -> void:
+	pitch = move_toward(pitch, 0.0, dt * 3.0)
+	for i in mini(trail.size(), rest.size()):
+		trail[i].y = move_toward(trail[i].y, maxf(rest[i], -20.0), dt * 14.0)
+	_follow()
+
 ## the head and every body segment can be struck
 func hit_boxes() -> Array:
 	var out := [body.aabb()]
@@ -97,6 +164,7 @@ func tick(dt: float, c: Ctx) -> void:
 	if c.player != null and c.player.on_ground:
 		_stood = c.feet
 	attack_cd -= dt
+	wary -= dt
 	light_t -= dt
 	if light_t <= 0.0:
 		light_t = 0.4
@@ -110,7 +178,22 @@ func tick(dt: float, c: Ctx) -> void:
 	var head := body.pos + Vector3(0, 0.8, 0)
 	var goal: Vector3
 	var sp := 12.0
-	if boss_state == "dive":
+	if boss_state == "down":
+		hspeed = 0.0
+		body.vel = Vector3.ZERO
+		_settle(dt)
+		st -= dt
+		if st <= 0.0:
+			boss_state = "climb"
+			st = 2.5
+			v = Vector3(0, 6, 0)
+			manager.tell("roar", body.pos, 0.8)
+		return
+	if boss_state == "fall":
+		goal = land
+		sp = 24.0
+		st -= dt
+	elif boss_state == "dive":
 		if aim == Vector3.INF and target.distance_to(head) < SET_AT:
 			aim = target
 		goal = target if aim == Vector3.INF else aim
@@ -142,7 +225,7 @@ func tick(dt: float, c: Ctx) -> void:
 	spit = maxf(0.0, spit - dt)
 	var to := goal - head
 	var l := maxf(to.length(), 0.001)
-	v += (to / l * sp - v) * minf(1.0, dt * (3.0 if boss_state == "dive" else 1.6))
+	v += (to / l * sp - v) * minf(1.0, dt * (8.0 if boss_state == "fall" else (3.0 if boss_state == "dive" else 1.6)))
 	body.pos += v * dt
 	body.vel = v
 	yaw = atan2(v.x, v.z)
@@ -156,6 +239,11 @@ func tick(dt: float, c: Ctx) -> void:
 		if trail.size() > 240:
 			trail.resize(240)
 	_follow()
+	if boss_state == "fall":
+		if head.distance_to(land) < 0.9 or st <= 0.0:
+			body.pos = land - Vector3(0, 0.8, 0)
+			_crash()
+		return
 	if c.can_target and attack_cd <= 0.0 and Vector3(target.x, target.y - 0.6, target.z).distance_to(head) < 2.4:
 		attack_cd = 1.3
 		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 9)) * c.dmul, "cause": "The Void Wyrm got you.", "from": body.pos, "mob": self})
@@ -185,7 +273,7 @@ func _perf__process(dt: float) -> void:
 		b = b * Basis(Vector3.BACK, dead * 2.0)
 	model.transform = Transform3D(b, Vector3(0, 0.8, 0))
 	if _jaw >= 0:
-		model.skel.set_bone_pose_rotation(_jaw, Quaternion(Vector3.RIGHT, 0.15 + (0.55 if spit > 0.0 or boss_state == "dive" else 0.0)))
+		model.skel.set_bone_pose_rotation(_jaw, Quaternion(Vector3.RIGHT, 0.15 + (0.55 if spit > 0.0 or boss_state in ["dive", "fall", "down"] else 0.0)))
 	# body segments, each turned toward the one in front, with a slow sway
 	var prev := global_position + Vector3(0, 0.8, 0)
 	for i in seg_models.size():

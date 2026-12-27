@@ -6,16 +6,21 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled, ambient_light_dis
 varying float leaf;       // the wave amount: 0.5 on leaves
 
 void fragment() {
+	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	int what = bough(UV, nw);
+	if (what == 1) discard;
 	if (for_shadow(PROJECTION_MATRIX)) {
-		ALPHA = textureLod(atlas, UV, 0.0).a;
+		ALPHA = what == 2 ? 1.0 : textureLod(atlas, UV, 0.0).a;
 		ALPHA_SCISSOR_THRESHOLD = 0.5;
 	} else {
 		leaf = COLOR.a;
 		FOG = air_is_close() ? air(world_pos, CAMERA_POSITION_WORLD, 1.0) : air_here;
 		SPECULAR = sky_sheen();
 		vec4 t = cutout_texture(UV, COLOR.a);
-		ALBEDO = surface(t.rgb, COLOR.rgb);   // tint × ambient occlusion
-		ALPHA = t.a;
+		vec3 tint = COLOR.rgb;
+		vec3 year = cutout_year(t.rgb, tint, nw, UV, COLOR.a, what);
+		ALBEDO = surface(year, tint);   // tint × ambient occlusion
+		ALPHA = what == 2 ? 1.0 : t.a;
 		ALPHA_SCISSOR_THRESHOLD = 0.5;
 		EMISSION = block_glow(ALBEDO, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	}

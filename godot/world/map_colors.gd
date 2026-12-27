@@ -185,7 +185,8 @@ static func tile(d: Dictionary) -> PackedByteArray:
 ## the snapshot tile() needs, taken on the main thread (packed arrays are copy-on-write, so the worker reads
 ## a stable copy even if the chunk changes meanwhile)
 static func snapshot(c: Chunk, north: Chunk, west: Chunk) -> Dictionary:
-	var d := {"blocks": c.blocks, "tints": c.tints, "top": c.top, "n_blocks": null, "n_top": 0, "w_blocks": null, "w_top": 0}
+	# (a chart, not a photograph: it keeps its summer colours, and lakes are lakes)
+	var d := {"blocks": Frost.thawed(c)[0], "tints": c.tints, "top": c.top, "n_blocks": null, "n_top": 0, "w_blocks": null, "w_top": 0}
 	if north != null and north.stage == Chunk.Stage.READY:
 		d.n_blocks = north.blocks
 		d.n_top = north.top

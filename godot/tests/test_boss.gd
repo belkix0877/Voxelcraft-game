@@ -318,6 +318,60 @@ func test_wyrm_dive_can_be_dodged() -> String:
 	player.position = _at(0, 0)
 	return ""
 
+## an arrow in its open mouth as it dives brings it down beside you; nowhere else, not from a gun, not again at once
+func test_wyrm_chokes_on_an_arrow() -> String:
+	for what: String in ["mouth", "tail", "gun", "circling", "wary", "void"]:
+		_reset()
+		player.on_ground = true
+		if what == "void":
+			player.position = _at(R + 8, 0, -20.0)
+			for y in range(c.y - 34, c.y + 5):
+				for x in range(-4, 5):
+					for z in range(-4, 5): world.set_block(floori(player.position.x) + x, y, floori(player.position.z) + z, Blocks.AIR)
+		var w = mm._spawn_saved("wyrm", player.position + Vector3(24, 16, 0))
+		if w == null: return "couldn't spawn the wyrm"
+		w.boss_state = "circle" if what == "circling" else "dive"
+		w.st = 3.5
+		w.spit_cd = 99.0
+		w.dive_cd = 99.0
+		if what == "wary": w.wary = 5.0
+		mm.tick(DT)
+		mm.tick(DT)
+		var head: Vector3 = w.body.pos + Vector3(0, 0.8, 0)
+		var hp: float = w.hp
+		if what == "gun": mm.hit(w, 6.0, player.position, false)
+		elif not mm.arrow_hits_mob(Arrow.new(w.segs[11] if what == "tail" else head, Vector3(20, 10, 0), "player", 6.0)): return "%s: the arrow missed" % what
+		var hurt: float = hp - w.hp
+		if what in ["tail", "gun", "circling", "wary"]:
+			if hurt > 6.01 or w.boss_state in ["fall", "down"]: return "%s: %.1f of harm, and it's in '%s'" % [what, hurt, w.boss_state]
+			continue
+		if absf(hurt - 6.0 * w.CHOKE) > 0.01: return "%s: an arrow of 6 in its mouth did %.1f" % [what, hurt]
+		if what == "void":
+			if w.boss_state != "climb": return "nothing to land on, and it's in '%s'" % w.boss_state
+			continue
+		if w.boss_state != "fall": return "it goes on in '%s'" % w.boss_state
+		damage.clear()
+		for i in 60 * 3:
+			mm.tick(DT)
+			if w.boss_state == "down": break
+		if w.boss_state != "down": return "it never came down (%s)" % w.boss_state
+		var at: Vector3 = w.body.pos
+		if at.distance_to(player.position) > 3.6 or at.distance_to(player.position) < 1.5: return "it lies %.1f blocks from you" % at.distance_to(player.position)
+		hp = w.hp
+		mm.hit(w, 10.0, player.position, false)
+		if absf(hp - w.hp - 10.0 * w.WINDED) > 0.01: return "lying there, a blow of 10 did %.1f" % (hp - w.hp)
+		_run(w.DOWN_T - 0.5)
+		if w.boss_state != "down": return "it got up too soon"
+		if w.body.pos.distance_to(at) > 0.01: return "it slid about on the ground"
+		if not damage.is_empty(): return "it bit you as it lay there: %s" % str(damage)
+		for i in w.segs.size():
+			if w.segs[i].y > c.y + 2.0 and _hd(w.segs[i], player.position) < R: return "segment %d hangs %.1f over the ground" % [i, w.segs[i].y - c.y]
+		_run(2.0)
+		if w.boss_state != "climb" and w.boss_state != "circle": return "it stays in '%s'" % w.boss_state
+		if w.body.pos.distance_to(at) < 5.0: return "it hangs about where it fell"      # (here its circle is no higher than this floor)
+	player.position = _at(0, 0)
+	return ""
+
 ## it is only ever fought once a world, so its spoils must not follow you into the void
 func test_wyrm_spoils_never_fall_into_the_void() -> String:
 	for falling in [false, true]:

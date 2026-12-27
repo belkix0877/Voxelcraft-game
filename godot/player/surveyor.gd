@@ -145,7 +145,7 @@ func _what_now(s: Works.Site) -> String:
 	if works.creative: return "It goes up."
 	if s.village == "": return "Pegged out. With the quill in your hand you see what goes where."
 	var name := String(works.towns.known[s.village].name)
-	if not works.has_builder(s.village): return "Pegged out. There's no builder in %s now: a crafting table in a free home draws one." % name
+	if not works.has_builder(s.village): return "Pegged out. There's no builder in %s now: a workbench in a free home draws one." % name
 	return "Pegged out. The builder of %s will see to it: put a chest beside it with what it takes." % name
 
 func _tell(text: String, bad := false) -> void:

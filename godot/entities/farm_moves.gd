@@ -37,6 +37,10 @@ var _wool := PackedInt32Array()         # 1: only while it has its wool, 2: only
 var _put: Array[Vector3] = []           # what the skeleton was last given: a bone that hasn't moved isn't set again
 var _put_q: Array[Quaternion] = []
 var _bare := -1
+const PUFF := 0.14
+var _big := 1.0
+var _thick := 1.0
+var _doze := 0.0              # curled up asleep in the cold
 var _neck_at := Vector3.ZERO
 var _tail_at := Vector3.ZERO
 var _bloom_at := [Vector3.ZERO, Vector3.ZERO]
@@ -125,12 +129,17 @@ static func _y(a: float) -> Quaternion: return Quaternion(Vector3.UP, a)
 static func _z(a: float) -> Quaternion: return Quaternion(Vector3.BACK, a)
 
 ## puts the parts where `update` worked them out
-func pose(skel: Skeleton3D, sheared: bool) -> void:
-	if int(sheared) != _bare:
+func pose(skel: Skeleton3D, sheared: bool, fleece := 0.0, small := 1.0) -> void:
+	# (a young one has a big head; a winter coat stands out all round)
+	var big := 1.0 + (1.0 - small) * 0.5
+	var thick := 1.0 + fleece * PUFF
+	if int(sheared) != _bare or absf(big - _big) > 0.01 or absf(thick - _thick) > 0.01:
 		_bare = int(sheared)
+		_big = big
+		_thick = thick
 		for i in _wool.size():
 			var off := (_wool[i] == 1 and sheared) or (_wool[i] == 2 and not sheared)
-			skel.set_bone_pose_scale(i, Vector3.ONE * (0.001 if off else 1.0))
+			skel.set_bone_pose_scale(i, Vector3.ONE * (0.001 if off else (thick if _wool[i] == 1 else (big if slot[i] == HEAD else 1.0))))
 	for i in slot.size():
 		var k := slot[i]
 		if k < 0:
@@ -196,7 +205,8 @@ func update(mm, m, dt: float) -> void:
 	var dead := smoothstep(0.14, 0.42, died)           # the fall itself; before it, the forelegs fold and its head goes down
 	var kneel := smoothstep(0.0, 0.15, died) * (1.0 - smoothstep(0.34, 0.52, died))
 	var alive := 1.0 - smoothstep(0.0, 0.2, died)
-	var speed: float = m.hspeed
+	var small: float = m.small if m.get("small") != null else 1.0
+	var speed: float = m.hspeed / small            # (on short legs it's a run)
 	var g: float = smoothstep(0.0, 1.0, mm.graze) * alive
 	var body = m.get("body")
 	var wet: bool = body != null and body.in_liquid
@@ -243,6 +253,7 @@ func update(mm, m, dt: float) -> void:
 		_limp = _mood(_limp, m, "pose_limp", k)
 		_no = _mood(_no, m, "pose_no", k)
 		_point = _mood(_point, m, "pose_point", k)
+		_doze = _mood(_doze, m, "pose_doze", minf(1.0, k * 0.35))
 		if m.get("shake_off") == true:              # up out of the ground: the dirt has to come off
 			m.shake_off = false
 			_start_shake(m, false)
@@ -297,6 +308,9 @@ func update(mm, m, dt: float) -> void:
 			else:                                      # it sits down on its hind legs
 				a = lerpf(lerpf(a, -0.6, _shy * 0.7), -1.35, _sit)
 				b = lerpf(lerpf(b, 0.9, _shy * 0.7), 1.35, _sit)
+		if _doze > 0.0:                              # all four folded under it
+			a = lerpf(a, -1.3, _doze)
+			b = lerpf(b, 1.9 if front else 1.4, _doze)
 		if died > 0.0:                               # in death the forelegs give way, then all four draw up
 			a = lerpf(a, (-0.95 + (0.12 if left else -0.1)) if front else 0.12, kneel)
 			b = lerpf(b, 1.95 if front else -0.25, kneel)
@@ -324,7 +338,7 @@ func update(mm, m, dt: float) -> void:
 	if _pet:                                       # the whole creature wags when it's happy, and trembles as it growls
 		qb = _y(sin(t * 11.0) * 0.07 * _happy) * qb * _z(sin(t * 57.0) * 0.012 * _growl)
 	var c := Vector3(0, K.mid, (_front + _hind) * 0.5)
-	var up := c + Vector3(0, (drop_f + drop_h) * 0.5 + sin(t * 1.9) * 0.006 * alive, 0)
+	var up := c + Vector3(0, (drop_f + drop_h) * 0.5 + sin(t * lerpf(1.9, 1.1, _doze)) * (0.006 + _doze * 0.014) * alive, 0)
 	turn[BODY] = qb
 	shift[BODY] = up + qb * -c                      # where a point p of the body goes: up + qb * (p - c)
 
@@ -352,6 +366,8 @@ func update(mm, m, dt: float) -> void:
 	if _pet:
 		np += -pitch * 0.85 + _growl * 0.2 + _dig * 0.75 + _shy * 0.1 - _happy * 0.08 - strike * 0.12 - _proud * 0.26 + _shame * 0.6 + _limp * 0.2 * maxf(0.0, sin(ph)) * bend + _point * 0.12
 		hp += -_growl * 0.12 + _dig * (0.1 + sin(t * 10.5) * 0.12) + strike * 0.2 + _proud * 0.12 + _shame * 0.12 - _point * 0.1
+		np += _doze * 0.75
+		hp += _doze * 0.1
 		if m.get("pose_toss") != null:              # it flicks what it fetched over to you
 			np -= sin(clampf(m.pose_toss, 0.0, 1.0) * PI) * 0.75
 	var qn := qb * _y(look * 0.4 * quiet) * _x(np)
@@ -376,7 +392,7 @@ func update(mm, m, dt: float) -> void:
 		var fl: float = sin(_ear[e] * TAU) * _ear[e] * 0.65
 		turn[EAR_L + e] = _z(s * (-float(K.ear) - fl - sh * 0.8 - dead * 0.3)) * _y(s * (-alert * (1.0 - back) + back * 0.75))
 		if _pet:                                     # tall ears say what it feels: pricked, flat back, or flung out in joy
-			var flat := clampf(maxf(maxf(maxf(_growl, _shy), maxf(_shame * 0.8, _no * 0.5)), back * 0.8), 0.0, 1.0)
+			var flat := clampf(maxf(maxf(maxf(_growl, _shy), maxf(maxf(_shame * 0.8, _doze * 0.9), _no * 0.5)), back * 0.8), 0.0, 1.0)
 			turn[EAR_L + e] = _z(s * (-float(K.ear) - fl * 0.6 - sh * 0.8 - _happy * (0.22 + sin(t * 11.0) * 0.08) - _shy * 0.35 - dead * 0.5)) \
 				* _x((0.16 * alert / 0.35 + _curious * 0.15 + _point * 0.25) * (1.0 - flat) - flat * 1.0)
 		shift[EAR_L + e] = hs

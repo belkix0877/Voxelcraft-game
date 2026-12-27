@@ -50,7 +50,8 @@
 | `play_world` / `quit_to_menu` | `Game` | `main.gd` | world info |
 | `loading_progress` | `main.gd` | UI | `{done, total, text}` |
 | `setting_changed` | `Settings.set_value`, `bind` / `reset_keys` (key `"keys"`) | `main.gd`, UI, audio, pad, player, minimap | `{key, value}` |
-| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions, tide, meadow, overgrowth | `{pos, old, id}` |
+| `block_changed` | `VoxelWorld.set_block` / `set_meta_at` | simulation, block entities, map, dimensions, tide, meadow, overgrowth | `{pos, old, id, was?}` (was: the old block's meta, from `set_block`) |
+| `water_opened` | `world/frost.gd`, as ice thaws | simulation | `{cells}` |
 | `block_broken` | interaction | care, towns | `{pos, id}` |
 | `ivy_scraped` | interaction (a shovel) | overgrowth | `{pos}` |
 | `spawn_drop` / `drop_stack` | world, mobs, survival, interaction, UI | `entities/drops.gd` | `{id, count, pos, dur?, vel?}` / `{stack}` |
@@ -70,6 +71,7 @@
 | `item_crafted` / `block_placed` / `villager_trade` | `ui/slot_logic.gd` / interaction / trade panel | journal; also care, towns (placed, trade), overgrowth, echo (placed) | `{id, count}` / `{id, pos}` / `{count, village}` |
 | `town` | towns, charts | journal | `{what: "hamlet", "village", "town", "home", "moved", "wall", "mapmaker" or "chart", id?, kind?}` |
 | `plan` | works, blueprint screen | journal | `{what: "drawn", "set" or "built", id?, village?, laid?}` |
+| `year` | almanac, farming, mob manager | journal | `{what: "harvest", "glasshouse", "coat", "ice", "equator" or "midnight_sun", count?}` |
 | `open_plans` / `plan_set_out` / `quill_hint` | surveyor / blueprint screen / surveyor | UI / surveyor / UI | `{works, new?}` / `{plan}` / `{text}` |
 | `barrow_rumour` | villager, progression | journal | `{text, rx, rz, kind?, x?, z?, hx?, hz?, hr?}` |
 | `barrow_reached` | barrow and hollow managers | journal | `{where, pos?}` |
@@ -96,6 +98,7 @@
 | `main.gd` | Builds and tears down a world: creates every system, sky, sun, fog, saves, settings, dynamic resolution |
 | `world/` | Blocks, chunks, generation (`world_gen.gd`, `structures*.gd`, `dim_gen_*.gd`), lighting and meshing (`light.gd`, `chunk_mesher.gd`), streaming (`world.gd`), far terrain, the simulation (liquids, falling blocks, growth), block entities (furnaces, chests), saves (`save.gd`; disk space kept for them: `save_room.gd`), dimensions and portals, weather, the space around you (`soundscape.gd`: what the echo is made from), navigation (waypoints, map tiles, map colours), shaders |
 | `world/`: the look | Light (`natural_light.gd`), clouds and sky (`cloud_sky.gd`, `sky_material.gd`), fog (`air.gd`), wind (`breeze.gd`), grass (`meadow.gd`), `contact_shade.gd`, `shafts.gd`, `rain_cover.gd`, Realistic's blocks (`real_blocks.gd`), the menu's valley (`menu_valley.gd`) |
+| `world/`: the year | `seasons.gd` (the calendar, the climate by latitude and height, the sun and moon; `Seasons.current`), `frost.gd` (lakes that freeze and thaw), `almanac.gd` (tells what the year does), `farming.gd` (crops), `globe.gd` (latitude in words, the lines on the map), `seasons.gdshaderinc` (the same climate for the shaders: snow, leaves, straw). Snow and autumn are only drawn, never blocks. Winter's ice is a block with meta 1 and is saved as the water it was. Plan and rules: docs/design/SEASONS.md |
 | `world/`: weather and land | Weather in stages (`storm.gd` decides, `weather.gd` shows), `lightning.gd`, `wildfire.gd`, burnt land (`scars.gd`), worn paths (`trails.gd`), ivy (`overgrowth.gd`), how the land is treated (`care.gd`) |
 | `world/`: villages and building | Growing villages (`towns.gd`, `town_wall.gd`, map makers in `charts.gd`), blueprints (`blueprint.gd`, building sites in `works.gd`, their drawing in `ghost.gd`) |
 | `world/`: adventure | Barrows and traps, the Drowned Hollow (`hollows.gd`, `tide.gd`), your echo (`echo_manager.gd`), a Mossling's burrow trips and the rooms it finds (`burrows.gd`, `burrow_rooms.gd`), what the bosses unlock (`progression.gd`), the Field Journal (`journal.gd`) |
@@ -106,7 +109,7 @@
 | `ui/` | Every screen and the HUD (`ui_root.gd` owns them), compass, minimap, map screen, journal, blueprints, trading, world cards, controller glyphs and the virtual cursor |
 | `assets/` | Game data (JSON), the texture atlas, sounds |
 | `tests/` | Headless tests, the soak bot (`soak_bot.gd`, `tools/soak.sh`) |
-| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt` |
+| `debug/` | `bench.gd`: the built-in benchmark (`-- --bench=low,medium,medium+shadows=off`), a fixed fly-over route per preset; results in `user://bench.txt`. `test_run.gd`: play-test builds only, the game plays itself (`-- --test-run`, `-- --test-run=year,ice`, or T on the title screen) and leaves a report and pictures in `user://playtest_shots/test_run_*/` |
 
 Mob AI states: `idle` ⇄ `wander` → `chase` (melee) or `kite` (archers keep their distance) when they sense
 you; struck animals `flee`; any → `dead`. Bosses run their own phase machines (`entities/boss_*.gd`).

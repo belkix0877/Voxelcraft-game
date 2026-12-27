@@ -411,7 +411,7 @@
  },
  {
   "id": 10,
-  "name": "Bedrock",
+  "name": "Rootstone",
   "tex": [
    12,
    12,
@@ -742,7 +742,7 @@
  },
  {
   "id": 18,
-  "name": "Crafting Table",
+  "name": "Workbench",
   "tex": [
    22,
    23,
@@ -1422,7 +1422,7 @@
  },
  {
   "id": 34,
-  "name": "Dead Bush",
+  "name": "Dry Scrub",
   "tex": [
    47,
    47,
@@ -2223,7 +2223,7 @@
  },
  {
   "id": 53,
-  "name": "Mossy Cobblestone",
+  "name": "Mossy Cobble",
   "tex": [
    73,
    73,
@@ -3741,6 +3741,47 @@
   "replace": false,
   "facing": false,
   "hidden": true,
+  "slabOf": 0,
+  "climb": false,
+  "falls": false,
+  "axis": false
+ },
+ {
+  "id": 90,
+  "name": "Skyglass",
+  "tex": [
+   127,
+   127,
+   127,
+   127
+  ],
+  "model": "cube",
+  "hard": 0.4,
+  "tool": null,
+  "tier": 0,
+  "drop": 90,
+  "solid": true,
+  "opaque": false,
+  "layer": 1,
+  "box": [
+   0,
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "emit": 11,
+  "atten": 0,
+  "tint": null,
+  "wave": 0,
+  "interact": null,
+  "fuel": 0,
+  "sound": "glass",
+  "support": null,
+  "replace": false,
+  "facing": false,
+  "hidden": false,
   "slabOf": 0,
   "climb": false,
   "falls": false,

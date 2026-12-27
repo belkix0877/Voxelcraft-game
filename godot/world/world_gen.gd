@@ -295,6 +295,7 @@ func _column(wx: float, wz: float) -> PackedFloat32Array:
 	var tx := x + _n_cwarp_x.get_noise_2d(x, z) * 110.0 + det * 40.0
 	var tz := z + _n_cwarp_z.get_noise_2d(x, z) * 110.0 - det * 40.0
 	var t := _n_temp.get_noise_2d(tx, tz) * 2.0
+	if gen_version >= 4: t += Seasons.lat_warmth(Seasons.latitude(wz, gen_version))
 	t -= maxf(0.0, h - SEA - 24.0) * 0.011
 	var m := _n_humid.get_noise_2d(tx, tz) * 2.0
 	var vr := _n_var.get_noise_2d(tx, tz) * 2.0
@@ -309,6 +310,15 @@ func _column(wx: float, wz: float) -> PackedFloat32Array:
 	out[C_VAR] = vr
 	out[C_ERO] = ero
 	return out
+
+
+## how warm a column is of itself, at sea level: _column()'s C_T without its height (test_seasons.gd keeps the two in step)
+func warmth_at(wx: float, wz: float) -> float:
+	var x := wx + _ox
+	var z := wz + _oz
+	var det := _n_detail.get_noise_2d(x, z)
+	var t := _n_temp.get_noise_2d(x + _n_cwarp_x.get_noise_2d(x, z) * 110.0 + det * 40.0, z + _n_cwarp_z.get_noise_2d(x, z) * 110.0 - det * 40.0) * 2.0
+	return t + Seasons.lat_warmth(Seasons.latitude(wz, gen_version)) if gen_version >= 4 else t
 
 
 ## _height_of(_column(wx, wz)) without the climate noises and without allocating: the same steps as
@@ -368,7 +378,8 @@ func _biome_of(col: PackedFloat32Array, h: int) -> int:
 	if t > 0.3 and m < 0.05:
 		return BIOME_DESERT
 	if m > 0.15:
-		return BIOME_BIRCH if col[C_VAR] > 0.25 else BIOME_FOREST
+		# (birches keep to the cooler lands)
+		return BIOME_BIRCH if col[C_VAR] > 0.25 and (gen_version < 4 or t < 0.45) else BIOME_FOREST
 	return BIOME_PLAINS
 
 
@@ -392,6 +403,16 @@ func nearest_village(x: float, z: float, max_dist := 3000.0) -> Dictionary:
 func biome_at(wx: int, wz: int) -> int:
 	var col := _column(float(wx), float(wz))
 	return _biome_of(col, _height_of(col))
+
+
+## colder than this of itself, and the snow never melts: hardly anywhere where worlds begin (the seasons bring the snow there, and
+## take it away again), some of the land from a kilometre north on, and most of what is beyond the polar circle
+static func white_below(latitude: float) -> float:
+	return lerpf(-1.3, -0.54, smoothstep(45.0, 62.0, absf(latitude)))
+
+## ground this cold is white, and its water ice, all year long. (Before 1.3 there were no seasons: cold was cold)
+func _never_thaws(cold: float, z: int) -> bool:
+	return cold < -0.54 and (gen_version < 4 or cold < white_below(Seasons.latitude(z, gen_version)))
 
 
 ## Surface layers for a column: packed as top | fill << 8 | fill_depth << 16 | under_depth << 20
@@ -434,7 +455,7 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 				return SANDSTONE | (SANDSTONE << 8) | (2 << 16)
 			return SAND | (SAND << 8) | (4 << 16) | (4 << 20)
 		BIOME_SNOWY:
-			top = SNOW_GRASS
+			top = SNOW_GRASS if gen_version < 4 else GRASS
 		BIOME_MOUNTAINS:
 			if slope >= 2 or (h > SEA + 34 and patch > 0.2):
 				top = GRAVEL if patch < -0.45 else STONE
@@ -447,7 +468,7 @@ func _surface(biome: int, h: int, slope: int, x: int, z: int, col: PackedFloat32
 		top = GRAVEL if _hf(x, 3, z, 7) < 0.14 else STONE
 		return top | (STONE << 8) | (1 << 16)
 	if top == GRASS:
-		if col[C_T] + patch * 0.1 < -0.54:
+		if _never_thaws(col[C_T] + patch * 0.1, z):
 			top = SNOW_GRASS       # a ragged snow edge instead of a hard biome border
 		elif h <= SEA and col[C_RIVER] > 0.02:
 			top = SAND             # sandy river banks at the waterline
@@ -545,7 +566,7 @@ func generate(chunk: Chunk) -> void:
 			if h < SEA:
 				for y in range(h + 1, SEA + 1):
 					b[ci + y * AREA] = WATER
-				if col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54:
+				if _never_thaws(col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1, z):
 					b[ci + SEA * AREA] = ICE
 			# cave limit: keep a roof, never open under or right beside water
 			var nmin := mini(mini(mini(hn, hsouth), mini(hw, he)), mini(mini(hs[gi - W - 1], hs[gi - W + 1]), mini(hs[gi + W - 1], hs[gi + W + 1])))
@@ -623,6 +644,7 @@ func _tint_rgb(col: PackedFloat32Array, biome: int, h: int) -> Color:
 
 # ───────────────────────── far terrain ─────────────────────────
 
+const WOODS := 0.66       # the same of a wood that turns in autumn
 const GROWS := 0.75       # the alpha of a grass or leaf colour in far_grid(): it changes with how the land is
 ## What far terrain (stage 5b, world/far_terrain.gd) shows of the land: an n × n grid of columns sampled every
 ## `step` blocks from (x0, z0), without generating chunks. heights[i] is the y of the top surface (water at sea
@@ -667,7 +689,7 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 			var y := h
 			if h < SEA:
 				y = SEA
-				var frozen := col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1 < -0.54
+				var frozen := _never_thaws(col[C_T] + _n_patch.get_noise_2d(float(x), float(z)) * 0.1, z)
 				c = map_colors[ICE] if frozen else c.lerp(MapColors.WATER_TOP.lerp(MapColors.WATER_DEEP, clampf((SEA - h - 1) / 10.0, 0.0, 1.0)), clampf(0.55 + (SEA - h) * 0.09, 0.55, 1.0))
 				if not frozen:
 					c.a = 0.0   # open water: far terrain gives it the sky's reflection
@@ -683,8 +705,8 @@ func far_grid(x0: int, z0: int, step: int, n: int) -> Dictionary:
 					c = map_colors[leaf]
 					if map_tinted[leaf] == 1:
 						c *= tint
-						c.a = GROWS
-					elif leaf == BIRCH_LEAVES: c.a = GROWS
+						c.a = WOODS if leaf == LEAVES else GROWS
+					elif leaf == BIRCH_LEAVES: c.a = WOODS
 					c = c.darkened(0.12)
 					y = h + 4 + int(_hf(x, 1, z, 42) * 3.0)
 			heights[k] = y
@@ -882,6 +904,8 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 	var gx1 := floori(float(x0 + CS + M - 1) / G)
 	# villages keep their land clear of trees
 	var villages := structures.villages_near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
+	var rings: Array[Dictionary] = []             # and so do the stones at the poles
+	if gen_version >= 4: rings = structures.rings.near(x0 - M, z0 - M, x0 + CS + M, z0 + CS + M)
 	var tree_rng := RandomNumberGenerator.new()   # one for all trees here (each reseeds it)
 	for gz in range(gz0, gz1 + 1):
 		for gx in range(gx0, gx1 + 1):
@@ -890,6 +914,8 @@ func _decorate(b: PackedByteArray, meta: PackedByteArray, x0: int, z0: int, heig
 			if px < x0 - M or px >= x0 + CS + M or pz < z0 - M or pz >= z0 + CS + M:
 				continue
 			if not villages.is_empty() and Structures.in_village(villages, px, pz):
+				continue
+			if not rings.is_empty() and rings.any(func(o: Dictionary) -> bool: return maxi(absi(o.x - px), absi(o.z - pz)) < PoleRings.CLEAR):
 				continue
 			var r := _hf(gx, 11, gz, 21)
 			if r > 0.96:

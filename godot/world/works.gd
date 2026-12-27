@@ -399,6 +399,8 @@ func word(v: Villager) -> String:
 		if not s.lacks.is_empty(): return "What I need next isn't in the chest: %s. Put some in and I'll go on." % ", ".join(s.lacks.keys().slice(0, 3).map(func(i: int) -> String: return Data.name_of(i)))
 		if s.shy == "you": return "You're standing where the wall goes."
 		if s.shy != "": return "I can't go on: there's a %s standing where the wall goes. Would you see to it?" % s.shy
+		if s.laid > 0 and not Works.working_hours(today):
+			return ("Not in this weather. I'll go on when the storm has passed. %d blocks laid so far." if Game.gloom >= 0.45 else "I'll go on in the morning. %d blocks laid so far.") % s.laid
 		return "It's coming along. %d blocks laid so far." % s.laid if s.laid > 0 else "I'll clear the ground first, then we'll see."
 	if towns.rank(v.village) >= 2: return "Have you a blueprint for me? Set it out where you'd like it, with a chest beside it, and I'll build it."
 	return "If this were a proper village, I'd build whatever you can draw." if towns.rank(v.village) == 1 and posmod(floori(today), 2) == 0 else ""

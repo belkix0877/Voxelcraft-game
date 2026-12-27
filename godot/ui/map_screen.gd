@@ -104,6 +104,7 @@ func _build_panel() -> void:
 	close.tooltip_text = "Close the map"
 	top.add_child(close)
 	where = W.label("", "RowSub")
+	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(where)
 	var acts := W.hbox(6)
 	box.add_child(acts)
@@ -199,8 +200,23 @@ func _process(dt: float) -> void:
 		_redraw_t = REDRAW_SECONDS      # you move, and new tiles arrive, behind the screen
 		canvas.queue_redraw()
 		var p := nav.player_pos()
-		where.text = "You: %d, %d, %d" % [floori(p.x), floori(p.y), floori(p.z)]
+		where.text = whereabouts(p)
 		_refresh_distances()
+
+## where you are, the date, and how far it is to the equator and the pole
+func whereabouts(p: Vector3) -> String:
+	var out := "You: %d, %d, %d" % [floori(p.x), floori(p.y), floori(p.z)]
+	if globe(): out += " · " + Globe.belt(Globe.lat(p.z))
+	if Seasons.current != null and nav.dim() == Dims.OVER: out += "\n" + Seasons.current.date()
+	if globe():
+		for north in [true, false]:
+			var m := Globe.ahead(p.z, north)
+			out += "\n%s: %s %s" % [m.name, Compass.distance_text(m.far), "north" if north else "south"]
+	return out
+
+## this map has an equator and poles
+func globe() -> bool:
+	return nav != null and nav.dim() == Dims.OVER and Globe.known()
 
 func _input(event: InputEvent) -> void:
 	if not is_open or not is_visible_in_tree():
@@ -593,15 +609,45 @@ class RingArrows extends Control:
 
 # ── drawing the map ──
 class MapCanvas extends Control:
+	const LAND := """
+shader_type canvas_item;
+uniform vec2 center;          // the map's middle, in blocks (x, z)
+uniform vec2 half_size;       // and on the canvas
+uniform float scale;
+varying vec2 at;
+#include "res://world/map_snow.gdshaderinc"
+void vertex() { at = center + (VERTEX - half_size) / scale; }
+void fragment() { COLOR.rgb = with_snow(COLOR.rgb, at); }
+"""
 	var screen
+	var snow := MapSnow.new()
+	var mat := ShaderMaterial.new()
+	var _land_item := RID()          # the land is drawn behind everything else, with a shader of its own
+
+	func _init() -> void:
+		mat.shader = Shader.new()
+		mat.shader.code = LAND
+		_land_item = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(_land_item, get_canvas_item())
+		RenderingServer.canvas_item_set_draw_behind_parent(_land_item, true)
+		RenderingServer.canvas_item_set_material(_land_item, mat.get_rid())
+		RenderingServer.canvas_item_set_default_texture_filter(_land_item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and _land_item.is_valid(): RenderingServer.free_rid(_land_item)
 
 	func _draw() -> void:
+		RenderingServer.canvas_item_clear(_land_item)
 		var s = screen
 		var nav: Navigation = s.nav
 		if nav == null or not is_instance_valid(nav) or nav.map == null or size.x < 40.0 or size.y < 40.0:
 			return
 		var area := Rect2(Vector2.ZERO, size)
-		# the explored regions
+		# the explored regions, under snow where it's winter
+		mat.set_shader_parameter("center", s.center)
+		mat.set_shader_parameter("half_size", size * 0.5)
+		mat.set_shader_parameter("scale", s.scale_px)
+		snow.tell(mat, s.center, maxf(size.x, size.y) / s.scale_px, nav.dim() == Dims.OVER)
 		var rpx := float(WorldMap.RPX)
 		for rk in nav.map.known_regions():
 			var r := Rect2(s.to_canvas(Vector2(rk.x * rpx, rk.y * rpx)), Vector2(rpx, rpx) * s.scale_px)
@@ -609,12 +655,13 @@ class MapCanvas extends Control:
 				continue
 			var tex := nav.map.region_texture(rk)
 			if tex != null:
-				draw_texture_rect(tex, r, false)
+				tex.draw_rect(_land_item, r, false)
 		if nav.care != null and nav.care.here: _land(s, nav.care, nav.map, area)
 		# a faint grid every 256 blocks (with coordinates), finer every 16 when zoomed in
 		_grid(s, 16.0 if s.scale_px >= 4.0 else (128.0 if s.scale_px >= 0.75 else 512.0))
-		# rumours: a soft search circle for each Barrow a villager told you about
 		var font := UITheme.font_bold()
+		if s.globe(): _globe(s, nav.map, font)
+		# rumours: a soft search circle for each Barrow a villager told you about
 		for ring: Dictionary in nav.rumour_rings():
 			_rumour_ring(s, ring, font, ring == s._hover_ring)
 		if nav.towns != null and nav.towns.here:
@@ -653,6 +700,7 @@ class MapCanvas extends Control:
 			var dir := (me - mid).normalized()
 			var t := minf(absf((mid.x - 16.0) / dir.x) if absf(dir.x) > 1e-4 else INF, absf((mid.y - 16.0) / dir.y) if absf(dir.y) > 1e-4 else INF)
 			NavIcons.edge_arrow(self, mid + dir * t, dir, Color.WHITE, 2.0)
+		if s.globe(): _ribbon(s, you.z)
 		# north is up: a small rose in the corner
 		var np := Vector2(size.x - 30, 34)
 		draw_circle(np, 16, Color(UITheme.INK, 0.75))
@@ -696,6 +744,59 @@ class MapCanvas extends Control:
 			var m := care.at(c.x * 16.0 + 8.0, c.y * 16.0 + 8.0)
 			if absf(m) < 5.0 or not rect.intersects(area) or map.color_at(c.x * 16 + 8, c.y * 16 + 8).a < 0.5: continue
 			draw_rect(rect, Color(Color(0.36, 0.80, 0.24) if m > 0.0 else Color(0.82, 0.52, 0.20), 0.55 * absf(m) / 100.0))
+
+	## the equator, the polar circles and the poles, drawn over the land you've explored and nowhere else
+	func _globe(s, map: WorldMap, font: Font) -> void:
+		var step := 16.0 * maxf(1.0, roundf(0.5 / s.scale_px))
+		var left := floorf(s.to_world(Vector2.ZERO).x / step) * step
+		var right: float = s.to_world(size).x
+		for l: Dictionary in Globe.lines(s.to_world(Vector2.ZERO).y, s.to_world(size).y):
+			var y: float = s.to_canvas(Vector2(0, l.z)).y
+			var from := NAN
+			var best := Vector2.ZERO                 # the longest stretch: where its name goes
+			var x := left
+			while x <= right + step:
+				var seen := x <= right and map.color_at(floori(x + step * 0.5), floori(l.z)).a > 0.5
+				var cx: float = s.to_canvas(Vector2(x, 0)).x
+				if seen and is_nan(from): from = cx
+				elif not seen and not is_nan(from):
+					draw_line(Vector2(from, y), Vector2(cx, y), Color(UITheme.INK, 0.5), 4.0)
+					draw_dashed_line(Vector2(from, y), Vector2(cx, y), l.ink, 2.0, 10.0)
+					if cx - from > best.y - best.x: best = Vector2(maxf(from, 0.0), minf(cx, size.x))
+					from = NAN
+				x += step
+			var wide := font.get_string_size(l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			if best.y - best.x < 24.0: continue
+			var at := Vector2(clampf((best.x + best.y - wide) * 0.5, 30.0, maxf(30.0, size.x - wide - 8.0)), y - 7.0)
+			draw_string_outline(font, at, l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(UITheme.INK, 0.9))
+			draw_string(font, at, l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, l.ink)
+
+	## down the left edge: how warm the land is at each latitude, ice blue to desert gold, with its degrees and you
+	func _ribbon(s, your_z: float) -> void:
+		var y := 0.0
+		while y < size.y:
+			draw_rect(Rect2(0, y, 8, 8), Color(Globe.ink(Globe.lat(s.to_world(Vector2(0, y + 4.0)).y)), 0.85))
+			y += 8.0
+		draw_line(Vector2(8.5, 0), Vector2(8.5, size.y), Color(UITheme.INK, 0.8), 1.0)
+		var every := 1.0
+		for d: float in [1.0, 2.0, 5.0, 10.0, 15.0, 30.0]:
+			every = d
+			if d * Seasons.DEGREE * s.scale_px >= 70.0: break
+		var step := every * Seasons.DEGREE
+		var small := UITheme.font_body()
+		var z := ceilf((s.to_world(Vector2.ZERO).y - Globe.EQUATOR) / step) * step + Globe.EQUATOR
+		while true:
+			y = s.to_canvas(Vector2(0, z)).y
+			if y > size.y - 50.0: break
+			if y > 14.0:
+				draw_line(Vector2(0, y), Vector2(13, y), UITheme.BONE, 1.0)
+				var txt := Globe.degrees(Globe.lat(z))
+				draw_string_outline(small, Vector2(17, y + 4.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(UITheme.INK, 0.9))
+				draw_string(small, Vector2(17, y + 4.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.BONE_DIM)
+			z += step
+		var me := clampf(s.to_canvas(Vector2(0, your_z)).y, 6.0, size.y - 6.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(1, me), Vector2(12, me - 6), Vector2(12, me + 6)]), UITheme.INK)
+		draw_colored_polygon(PackedVector2Array([Vector2(3, me), Vector2(11, me - 4), Vector2(11, me + 4)]), Color.WHITE)
 
 	func _grid(s, step: float) -> void:
 		var tl: Vector2 = s.to_world(Vector2.ZERO)

@@ -26,6 +26,10 @@ var away_hook := Callable()          # set by Dimensions: true in another dimens
 ## of them dropping; spare_hook(cause) -> true when a Second Wind charm turns a killing blow aside
 var echo_hook := Callable()
 var spare_hook := Callable()
+## set by main: food_hook() -> true when a finished quest's reward with food in it waits in the journal
+var food_hook := Callable()
+var food_told := {}                 # what this world's player has been told about food: "heal", "half" -> true
+var _low_told := false              # the warning before you starve: once each time you get that far
 var _regen_t := 0.0
 var _drown_t := 0.0
 var _fire_t := 0.0
@@ -90,13 +94,15 @@ func _physics_process(dt: float) -> void:
 	_regen_t += dt
 	if _regen_t >= (1.0 if diff == "peaceful" else 3.0):
 		_regen_t = 0.0
-		if (hunger >= 18.0 or diff == "peaceful") and health < MAX_HEALTH:
+		if (hunger >= HEALS_AT or diff == "peaceful") and health < MAX_HEALTH:
 			health = min(MAX_HEALTH, health + 1.0)
 			exhaustion += 0.6
 		elif hunger <= 0.0:
 			var floor_hp := 0.0 if diff == "hard" else (1.0 if diff == "normal" else 10.0)
 			if health > floor_hp:
 				damage(1, "You went hungry for too long.", {"raw": true})
+	if diff != "peaceful":
+		_tell_about_food()
 	# breath
 	air = minf(air, max_air())      # a piece of Mireplate taken off
 	if player.head_in_water and player.world.get_block(floori(player.position.x), floori(player.eye_position().y), floori(player.position.z)) == Blocks.WATER:
@@ -111,6 +117,39 @@ func _physics_process(dt: float) -> void:
 		air = minf(max_air(), air + dt * 4.0)
 		_drown_t = 0.0
 	send_vitals()
+
+const HEALS_AT := 18.0               # below this you don't heal
+const STARVING_AT := 4.0
+
+## A newcomer learns about food when it matters: hurt and no longer healing (once in a world), half empty (once), and
+## before they starve (each time). It says what they can do about it now: eat what they carry, claim it, or hunt.
+func _tell_about_food() -> void:
+	if hunger >= 10.0: _low_told = false
+	if hunger <= STARVING_AT:
+		if not _low_told:
+			_low_told = true
+			food_told["heal"] = true
+			food_told["half"] = true
+			_say_food("You're about to starve")
+	elif hunger <= 10.0 and not food_told.has("half"):
+		food_told["heal"] = true
+		food_told["half"] = true
+		_say_food("You're getting hungry")
+	elif hunger < HEALS_AT and health < MAX_HEALTH and not food_told.has("heal"):
+		food_told["heal"] = true
+		_say_food("You're too hungry to heal")
+
+func _say_food(what: String) -> void:
+	var id := 0
+	if inv != null:
+		for s in inv.slots:
+			if s != null and Items.food_of(int(s.id)) > Items.food_of(id): id = int(s.id)
+	var how := "Pigs, cows and sheep are food"
+	if id > 0: how = "Hold {use} with %s in your hand to eat" % Data.name_of(id)
+	elif food_hook.is_valid() and bool(food_hook.call()): how = "There's food waiting in your {journal} Journal"
+	var d := {"text": "%s · %s" % [what, how], "kind": "warn"}
+	if id > 0: d.icon = id
+	Events.emit_event("toast", d)
 
 func _on_landed(d: Dictionary) -> void:
 	var fall := float(d.get("fall", 0.0))
@@ -284,7 +323,7 @@ func max_air() -> float:
 func to_dict() -> Dictionary:
 	return {"health": health, "hunger": hunger, "exhaustion": exhaustion, "air": air,
 		"spawn": WorldSave.v3(spawn_point), "bed_spawn": bed_spawn, "world_spawn": WorldSave.v3(world_spawn),
-		"last_death": last_death, "fire": _fire_t}
+		"last_death": last_death, "fire": _fire_t, "food_told": food_told.keys()}
 
 func load_dict(d: Dictionary) -> void:
 	health = clampf(float(d.get("health", MAX_HEALTH)), 0.5, MAX_HEALTH)
@@ -296,4 +335,7 @@ func load_dict(d: Dictionary) -> void:
 	world_spawn = WorldSave.to_v3(d.get("world_spawn"), Vector3.ZERO if bed_spawn else spawn_point)
 	last_death = d.get("last_death", {})
 	_fire_t = float(d.get("fire", 0.0))
+	food_told = {}
+	for k in d.get("food_told", ["heal", "half"]):      # (a world from before the tips: its player knows)
+		food_told[String(k)] = true
 	send_vitals(true)

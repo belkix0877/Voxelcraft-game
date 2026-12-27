@@ -63,10 +63,10 @@ static func boss_kit(m: Node) -> bool:
 ## Keys for seeing in minutes what takes days (playtest builds only): K brings a thunderstorm, N lets a day go by, as
 ## if you had slept through it: burnt ground heals, unused paths grass over, ivy climbs; L shows the land about you as if you
 ## had cared for it, then as if you had stripped it, then as it is; G grows the village you stand in; O brings a Mossling that knows you well
-## enough to go digging. A key you bound yourself stays yours.
+## enough to go digging; Y turns the year on by half a month. A key you bound yourself stays yours.
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or Game.state != Game.State.PLAYING: return
-	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O]: return
+	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_G, KEY_O, KEY_Y]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
 	var said := ""
@@ -76,7 +76,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_L: said = land_turns(main)
 		KEY_G: said = village_grows(main)
 		KEY_O: said = mossling_comes(main)
+		KEY_Y: said = year_turns(main)
 	Events.emit_event("toast", {"text": said})
+
+static func year_turns(m) -> String:
+	if not _outdoors(m) or m.seasons == null: return "Play test: no seasons here"
+	m.seasons.from = posmod(m.seasons.from + Seasons.MONTH / 2, Seasons.YEAR)
+	m.seasons.move(float(m.day) + m.time_of_day, m.player.position, true)
+	m.seasons.settle()
+	return "Play test: %s. Lakes take a few seconds. Y again: five days on" % m.seasons.date()
 
 static func _outdoors(m) -> bool:
 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)

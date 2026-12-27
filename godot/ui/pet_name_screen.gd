@@ -173,6 +173,12 @@ func _focus() -> void:
 			field.grab_focus()
 			field.select_all()
 
+## Esc closes the window at once; the text field would keep the first one for itself
+func _input(event: InputEvent) -> void:
+	if is_open and is_visible_in_tree() and field.has_focus() and event is InputEventKey and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_requested.emit()
+
 func close() -> void:
 	is_open = false
 	mob = null

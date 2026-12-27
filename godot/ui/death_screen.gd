@@ -104,8 +104,8 @@ const TIPS := {
 	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
 	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
-	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Step aside when it lunges, then hit it while it hangs there.",
-	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it, and keep to the middle of the island.",
+	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Its water weakens your blows, so step aside when it lunges and hit it while it hangs there.",
+	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it. Braver: an arrow in its open mouth on the way down knocks it out of the sky.",
 }
 ## and after a death by night before there's a bedroll: how to be done with the night
 const NIGHT_TIP := "The night is theirs. Walls and a door keep them out until morning, and in a bedroll (3 wool, 3 planks) you sleep right through it."

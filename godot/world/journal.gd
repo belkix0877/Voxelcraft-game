@@ -15,6 +15,9 @@ extends Node
 ##   trick {points}         "trick_landed" {points}: points in total
 ##   trade {count}          "villager_trade" {count} (ui/trade_panel.gd)
 ##   town {what}, plan {what}  a village: "home", "moved", "village"; a blueprint: "drawn", "set", "built"
+##   year {what, count}     "year" {what, count?}: "harvest", "glasshouse" (wheat), "coat" (a sheep's), "ice" (blocks walked),
+##                          "equator" (crossed), "midnight_sun" (seen). A quest's "season" (0 spring .. 3 winter) is when it
+##                          can be done: until then it isn't the one to show first
 ##   waypoint {count}       how many waypoints you have ("waypoints_changed")
 ## It also keeps the Barrow rumours villagers tell you ("barrow_rumour" {text, x, z, rx, rz}, world gen 2).
 ## An "item", "block" or "mob" may be a list: any of them counts. Locked quests still count, so a quest you
@@ -25,7 +28,7 @@ extends Node
 
 const FILE := "journal.json"
 const EVENTS := ["journal_asked", "inventory_changed", "item_crafted", "block_placed", "mob_killed", "dimension_changed",
-	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town", "plan"]
+	"trick_landed", "villager_trade", "waypoints_changed", "barrow_rumour", "barrow_reached", "sky_sign", "town", "plan", "year"]
 const MAX_FILE := 1 << 20
 
 var inv: Inventory = null
@@ -78,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ── the book's contents ──
 ## the chapters as the open world can have them: a quest's "gen" is the first world generation with what it asks for (2:
-## Barrows, 3: Drowned Hollows), so an older world leaves it out, and nothing there waits for it. With no world open
+## Barrows, 3: Drowned Hollows, 4: poles and an equator), so an older world leaves it out, and nothing there waits for it. With no world open
 ## (or in a new one) that's everything.
 static func chapters() -> Array:
 	var t = Data.tables.get("quests", {})
@@ -93,7 +96,7 @@ static func chapters() -> Array:
 		_old_chapters[gen] = _chapters_for(all, gen)
 	return _old_chapters[gen]
 
-const NEWEST_GEN := 3
+const NEWEST_GEN := 4
 static var _old_chapters := {}   # gen -> the chapters without what that world can't have
 static var _old_from: Array = []
 
@@ -217,6 +220,45 @@ func missing_requires(id: String) -> Array:
 		if not done.has(String(r)):
 			out.append(String(r))
 	return out
+
+## the quest to show first: a reward that waits for you, else what to do next. That's First Light until it's done, then
+## whatever the quest you finished last leads to, else what's open in its chapter; "" when nothing is left
+func next_quest() -> String:
+	var open := {}               # active quest -> its chapter
+	var home := {}               # quest -> its chapter
+	var cs := chapters()
+	for i in cs.size():
+		for q in cs[i].get("quests", []):
+			var id := String(q.id)
+			home[id] = i
+			var st := status(id)
+			if st == "done": return id
+			# (nobody comes to fight you on Peaceful: such a quest can't be next)
+			if st == "active" and not (bool(q.get("foes", false)) and Game.difficulty() == "peaceful") and in_season(q):
+				open[id] = i
+	if open.is_empty(): return ""
+	var ids := open.keys()
+	if int(open[ids[0]]) == 0: return ids[0]
+	var last := done.keys()
+	last.reverse()
+	for d in last:
+		for id in ids:
+			if (quest(id).get("requires", []) as Array).has(d): return id
+		for id in ids:
+			if int(open[id]) == int(home.get(d, -1)): return id
+	return ids[0]
+
+## a quest of one season can be done now (or there's no telling)
+static func in_season(q: Dictionary) -> bool:
+	var s := Seasons.current
+	return not q.has("season") or s == null or s.season() == int(q.season)
+
+## a reward with something to eat in it that waits to be claimed
+func food_waiting() -> bool:
+	for q in all_quests():
+		if status(String(q.id)) == "done" and (q.get("rewards", []) as Array).any(func(r) -> bool: return Items.food_of(item_id(String(r.item))) > 0):
+			return true
+	return false
 
 func unclaimed() -> int:
 	var n := 0
@@ -399,6 +441,10 @@ func _on_town(d: Dictionary) -> void:
 	_bump("town", func(t): return String(t.get("what", "")) == String(d.get("what", "")), 1)
 	Events.emit_event("journal_changed", {})
 
+## what you did with the year ("what", and how much of it)
+func _on_year(d: Dictionary) -> void:
+	_bump("year", func(t): return String(t.get("what", "")) == String(d.get("what", "")), int(d.get("count", 1)))
+
 ## a blueprint: drawn up, set out, or it stands ("what")
 ## (set out where it stands already, or all laid by hand, it's no work of a builder's)
 func _on_plan(d: Dictionary) -> void:
@@ -416,6 +462,7 @@ func _on_barrow_rumour(d: Dictionary) -> void:
 const SIGNS := {
 	"red_dusk": "A red sky at dusk: a great storm comes before the next one.",
 	"moon_ring": "A ring round the moon: snow before the night is out.",
+	"first_snow": "Snow on the ground: crops in the open wait until it's warmer. Under a roof with light they grow on.",
 }
 func _on_sky_sign(d: Dictionary) -> void:
 	var s := String(d.get("sign", ""))

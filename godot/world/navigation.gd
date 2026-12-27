@@ -13,6 +13,7 @@ extends Node
 ## main.save_game() calls save(): waypoints.json and the changed map regions.
 
 const CHECK_SECONDS := 0.25
+const ARRIVE := 12.0               # blocks over the ground you come in at when the map takes you somewhere far
 const AT_ECHO := 8.0               # blocks: a mark this near your echo is the echo's
 
 var main: Node
@@ -233,6 +234,11 @@ func _process(dt: float) -> void:
 				Events.emit_event("toast", {"text": "The mark leads to your echo now: it still has your things."})
 
 # ── creative: teleport ──
+## how high to come in over a place nobody has seen: above the ground or the sea, and clear of a tree or a ring's stone, which
+## the ground's height knows nothing of
+static func arrive(gen: WorldGen, x: int, z: int) -> float:
+	return float(maxi(gen.surface_height(x, z), WorldGen.SEA)) + ARRIVE
+
 func _on_teleport(d: Dictionary) -> void:
 	if not creative() or not d.has("pos"):
 		return
@@ -241,7 +247,7 @@ func _on_teleport(d: Dictionary) -> void:
 	var x := floori(p.x)
 	var z := floori(p.z)
 	if main.world != null and not main.world.is_ready_at(x, z) and main.world.gen != null and main.world.gen.has_method("surface_height"):
-		p.y = maxf(p.y, float(main.world.gen.surface_height(x, z)) + 1.0)
+		p.y = maxf(p.y, arrive(main.world.gen, x, z))
 	main.player.flying = true
 	main.player.spawn_at(Vector3(p.x, maxf(p.y, 1.0) + 0.5, p.z))
 

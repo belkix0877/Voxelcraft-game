@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## Three layers: 0 solid blocks, 1 cutout (leaves, plants, glass), 2 water. Faces between two opaque
 ## blocks are never generated. Each vertex carries:
-##   COLOR.rgb  biome tint × ambient occlusion       COLOR.a  wave (0 still, 0.5 leaves, 1 plant tip)
+##   COLOR.rgb  biome tint × ambient occlusion       COLOR.a  wave (0 still, 0.5 leaves, 1 plant tip); on solid blocks how
+##              high in its block the side of one ends that snow can lie on (0: none lies there)
 ##   UV2.x      sky light 0..1                       UV2.y    block light 0..1
 ## Solid blocks (layer 0) use encoded UVs: tile column/row × 256 + 64 + a block coordinate that keeps running
 ## across merged faces; the solid shaders repeat the tile from it (terrain_common.gdshaderinc, solid_texture).
@@ -57,7 +58,9 @@ var L: VoxelLight
 var smooth := true
 var use_ao := true
 var fancy := true
+var rims := false              # sides whose top is open to the sky are marked: snow hangs over that edge (solid_year)
 var layers: Array = []
+var glow := PackedByteArray()  # block light 0..15 in the cell above each column's highest opaque block (Chunk.glow)
 # greedy meshing: one grid of face keys (0 = none) per face direction, back to back (_gsize cells each), and the
 # cells that hold a key in the order they were found (raster order within each direction's slices)
 var _grid := PackedInt64Array()
@@ -93,7 +96,12 @@ func _init(nine: Array, opts := {}) -> void:
 	smooth = opts.get("smooth", true)
 	use_ao = opts.get("ao", true)
 	fancy = opts.get("fancy", true)
+	rims = opts.get("rims", false)
 	care = opts.get("care", PackedFloat32Array())
+
+## snow lies on a block with this on top of it: nothing, a plant or a torch
+static func _bare(id: int) -> bool:
+	return id == Blocks.AIR or Blocks.model[id] == Blocks.M_CROSS or Blocks.shape[id] == Blocks.S_TORCH
 
 ## block id at chunk-local coordinates, x and z may be -1..16 (neighbour chunks)
 func at(x: int, y: int, z: int) -> int:
@@ -260,6 +268,10 @@ func build() -> Array:
 	var top: int = min(center.top, CH - 1)
 	_build_padded(top)
 	_build_offsets()
+	glow.resize(AREA)
+	for i in AREA:
+		var y := center.heights[i] + 1
+		glow[i] = pl[_pad_index(i & 15, y, i >> 4)] if y < CH and y + 1 < ph else 0
 	if prof: t = _lap("padding", t)
 	var fdi := PackedInt32Array([1, -1, PA, -PA, PW, -PW])   # padded index step per face
 	_gh = top + 1
@@ -383,7 +395,7 @@ static var LEAF := PackedFloat32Array([0.5, 0.5, 0.5, 0.5])
 func _face_visible(id: int, nb: int) -> bool:
 	if Blocks.opaque[nb] == 1:
 		return false
-	if nb == id and (id == Blocks.GLASS or Blocks.layer[id] == 2):
+	if nb == id and (id == Blocks.GLASS or id == Blocks.SKYGLASS or Blocks.layer[id] == 2):
 		return false     # no faces between two glass or two water blocks
 	if nb == id and not fancy and Blocks.layer[id] == 1:
 		return false     # fast leaves: no inner faces
@@ -418,6 +430,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 	var mt := _cmeta[x + z * CS + y * Blocks.AREA] if orient != 0 else 0
 	# fancy leaves: no faces between leaves (what shows through the holes is the tufts), corners lit as if rounded
 	var bushy := fancy and wv > 0.0 and lay == 1
+	var rim := rims and lay == 0 and ps[pi + PA] >= 13 and _bare(pb[pi + PA])
 	var x0w := center.cx * CS + x
 	var z0w := center.cz * CS + z
 	var out_dir := Vector3.ZERO
@@ -428,7 +441,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 		var nb := pb[ai]
 		if po[ai] == 1:
 			continue
-		if nb == id and (id == Blocks.GLASS or lay == 2 or (not fancy and lay == 1)):
+		if nb == id and (id == Blocks.GLASS or id == Blocks.SKYGLASS or lay == 2 or (not fancy and lay == 1)):
 			continue
 		if bushy and _t_wave[nb] == 2 and _t_layer[nb] == 1:
 			continue
@@ -473,12 +486,15 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			var ti := (x + z * CS) * 3
 			if _ctints[ti] > _ctints[ti + 1] * 1.5: tint = DRY
 		elif id == Blocks.BIRCH_LEAVES and care.size() == 4: tint = _birch(x, z)
+		if lay == 1 and id == Blocks.SKYGLASS:                       # it glows itself, however little it gives
+			for k in 4:
+				_faov[k] = 3; _fblk[k] = 12.5
 		if lay == 0 and wv == 0.0 and _faov[0] == _faov[1] and _faov[0] == _faov[2] and _faov[0] == _faov[3] \
 				and _fsky[0] == _fsky[1] and _fsky[0] == _fsky[2] and _fsky[0] == _fsky[3] \
 				and _fblk[0] == _fblk[1] and _fblk[0] == _fblk[2] and _fblk[0] == _fblk[3]:
 			# a uniform face: left for the greedy pass to merge with its like neighbours
 			var key: int = (1 << 50) | tile | (_faov[0] << 8) | (roundi(_fsky[0] * 12.0) << 10) | (roundi(_fblk[0] * 12.0) << 18) \
-				| (tint.r8 << 26) | (tint.g8 << 34) | (tint.b8 << 42)
+				| (tint.r8 << 26) | (tint.g8 << 34) | (tint.b8 << 42) | (int(rim and f != 2 and f != 3) << 51)
 			var gi := (y * AREA + z * CS + x) if f == 2 or f == 3 else ((x * CS * _gh + y * CS + z) if f < 2 else (z * CS * _gh + y * CS + x))
 			_grid[f * _gsize + gi] = key
 			_cells.append(f * _gsize + gi)
@@ -514,7 +530,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 			l.uvs.append(Vector2(tc + u, tr + v) if lay == 0 else Vector2(u0 + u * us, v0 + v * us))
 			l.uv2.append(Vector2(_fsky[k] / 15.0, _fblk[k] / 15.0))
 			var a: float = _ao_l[_faov[k]]
-			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, wv))
+			l.cols.append(Color(tint.r * a, tint.g * a, tint.b * a, 1.0 if rim and f != 2 and f != 3 else wv))
 		# six appends, not append_array([...]): that literal allocated an Array and a packed copy per face
 		if _faov[0] + _faov[2] < _faov[1] + _faov[3]:
 			l.idx.append(base + 1); l.idx.append(base + 3); l.idx.append(base + 2)
@@ -651,7 +667,7 @@ func _greedy() -> void:
 		var tile := key & 255
 		var ao: float = _ao_l[(key >> 8) & 3]
 		var lv := Vector2(float((key >> 10) & 255) / 180.0, float((key >> 18) & 255) / 180.0)   # (×12) / 15
-		var col := Color(float((key >> 26) & 255) / 255.0 * ao, float((key >> 34) & 255) / 255.0 * ao, float((key >> 42) & 255) / 255.0 * ao, 0.0)
+		var col := Color(float((key >> 26) & 255) / 255.0 * ao, float((key >> 34) & 255) / 255.0 * ao, float((key >> 42) & 255) / 255.0 * ao, float((key >> 51) & 1))
 		var tc := float(tile % 16) * 256.0 + 64.0
 		var tr := float(tile / 16) * 256.0 + 64.0
 		var base := l.verts.size()
@@ -841,6 +857,10 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 	var x0 := bx[0]; var y0 := bx[1]; var z0 := bx[2]
 	var x1 := bx[3]; var y1 := bx[4]; var z1 := bx[5]
 	var start := l.verts.size()
+	var edge := STILL
+	# (what is nearly a whole block, a path, a field or a chest, has no room for snow under the block on top of it)
+	if rims and l == layers[0] and L.sky_at(x + M, y if y1 < 1.0 else y + 1, z + M) >= 13 and (y1 < 0.75 or _bare(at(x, y + 1, z))):
+		edge = PackedFloat32Array([y1, y1, y1, y1])
 	for f in 6:
 		var on_edge := (f == 0 and x1 >= 1.0) or (f == 1 and x0 <= 0.0) or (f == 2 and y1 >= 1.0) or (f == 3 and y0 <= 0.0) or (f == 4 and z1 >= 1.0) or (f == 5 and z0 <= 0.0)
 		var nx: int = x + FDX[f]
@@ -868,7 +888,7 @@ func _box(id: int, x: int, y: int, z: int) -> void:
 			p.append(Vector3(x + px, y + py, z + pz))
 			# sample the texture where the box face sits, so small boxes show the matching part of the tile
 			uv.append(_face_uv(f, [px, py, pz], r))
-		_quad(l, p, uv, N[f], _tint(id, f, x, z), STILL, false)
+		_quad(l, p, uv, N[f], _tint(id, f, x, z), STILL if f == 2 or f == 3 else edge, false)
 	# a wall torch (meta 1-4 = 1 + direction toward its wall): the foot rests against the wall and the
 	# head leans out from it (as in the web version)
 	if torch and m >= 1 and m <= 4:

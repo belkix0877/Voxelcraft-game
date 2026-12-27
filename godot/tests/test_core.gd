@@ -158,9 +158,10 @@ func test_every_sound_name_has_recordings() -> String:
 		if mm.voice(t, "hurt") != t + "_hurt" or mm.voice(t, "death") != t + "_death": return "%s doesn't use its own voice" % t
 	if mm.voice("pig", "death") != "pig_hurt": return "a pig's death should fall back to its hurt squeal"
 	if mm.voice("sheep", "death") != "sheep_hurt": return "a sheep's death should fall back to its cry"
-	for pair in [["sheep", 4], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2], ["stalker", 4], ["stalker_clatter", 3]]:      # not one take over and over
+	if mm.voice("cow", "hurt") != "cow_hurt" or mm.voice("cow", "death") != "cow_hurt": return "a cow that's hit should cry out, not moo at length"
+	for pair in [["sheep", 4], ["cow", 6], ["cow_hurt", 2], ["spider", 5], ["spider_attack", 2], ["spider_leap", 2], ["stalker", 4], ["stalker_clatter", 3]]:      # not one take over and over
 		if audio.takes.get(pair[0], []).size() < int(pair[1]): return "%s has %d takes" % [pair[0], audio.takes.get(pair[0], []).size()]
-	if mm.voice("cow", "hurt") != "cow" or mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
+	if mm.voice("villager", "hurt") != "hurt": return "fallback voices wrong"
 	for t in Data.tables.mobs:
 		for kind in ["hurt", "death"]:
 			if not audio.has_sound(mm.voice(t, kind)): return "%s has no %s sound" % [t, kind]
@@ -205,12 +206,8 @@ func test_write_text_atomic() -> String:
 	if tmp_left: return ".tmp left behind"
 	return ""
 
-## 5f: the night sky: the moon's 8-day cycle, and the sky material passing its values to the shader
-func test_sky_moon_phases_and_material() -> String:
-	var want := {1: 1.0, 3: 0.5, 5: 0.0, 7: -0.5, 9: 1.0, 0: -0.75}
-	for d in want:
-		if absf(VoxelSky.phase_for_day(int(d)) - float(want[d])) > 0.001:
-			return "day %d phase %.2f, want %.2f" % [d, VoxelSky.phase_for_day(int(d)), want[d]]
+## 5f: the sky material passes its values to the shader (the moon's month: test_seasons.gd)
+func test_sky_material() -> String:
 	var m := VoxelSky.new()
 	if m.shader == null: return "no shader"
 	m.star_alpha = 0.7
