@@ -5,7 +5,7 @@ with their moving parts apart, and the first-person hand in four shapes. Same fo
 {t: tag, s: box | bev | cyl, a, b, c: colour, bev, tilt, r, at}.
 
 Tags: body (never moves), slide, hammer, trigger, handle (the Repeater's charging handle), mag (moves with the magazine;
-its "round" part is the brass on top, showing it's loaded). Each gun keeps today's muzzle, sight, fore and magazine place,
+its "round" part is the brass on top, showing it's loaded), case (a spent case stuck in the port, shown only while jammed). Each gun keeps today's muzzle, sight, fore and magazine place,
 so nothing that already uses them has to change.
 
 The hands are in arm_mesh()'s own frame and size (gun_model.gd): the hand points along -z from the cuff, x across the
@@ -58,6 +58,9 @@ side = [
     box([-0.017, -0.112, -0.022], [0.017, -0.02, 0.014], "dark", t="mag", tilt=-8),
     box([-0.019, -0.121, -0.026], [0.019, -0.11, 0.019], "poly", t="mag", tilt=-8),
     dict(box([-0.0045, -0.022, -0.02], [0.0045, -0.013, 0.008], "brass", t="mag", tilt=-8), round=True),
+    # a spent case caught in the port when it jams: shown only then, standing half out of the right side
+    box([0.014, 0.055, -0.066], [0.03, 0.067, -0.05], "brass", t="case"),
+    box([0.028, 0.0555, -0.0655], [0.031, 0.0665, -0.0505], "dark", t="case"),
 ]
 sidearm = {"muzzle": [0, 0.052, -0.21], "sight": 0.086, "fore": None, "slide_travel": 0.045, "hammer_turn": -55, "trigger_travel": 0.004,
            "parts": side}
@@ -110,6 +113,9 @@ rep = [
     box([-0.0175, -0.1, -0.17], [0.0175, -0.094, -0.106], "metal", t="mag"),
     box([-0.019, -0.176, -0.172], [0.019, -0.166, -0.1], "poly", t="mag", tilt=12),
     dict(box([-0.005, -0.002, -0.166], [0.005, 0.006, -0.12], "brass", t="mag"), round=True),
+    # a spent case caught in the open port cover when it jams: shown only then
+    box([0.024, 0.044, -0.096], [0.043, 0.057, -0.072], "brass", t="case"),
+    box([0.041, 0.0445, -0.0955], [0.044, 0.0565, -0.0725], "dark", t="case"),
 ]
 repeater = {"muzzle": [0, 0.038, -0.6], "sight": 0.112, "fore": [0, -0.005, -0.32], "handle_travel": 0.06, "trigger_travel": 0.004,
             "parts": rep}
@@ -153,7 +159,7 @@ except ImportError:
     sys.exit(0)
 cols = json.load(open(os.path.join(os.path.dirname(__file__), "..", "godot", "assets", "data", "gun_models.json")))["colors"]
 cols.update({"skin": "#d9a47c", "skinDark": "#b9855e", "shirt": "#2f7f74", "cuff": "#25665d"})
-TAGC = {"slide": (90, 200, 255), "hammer": (255, 120, 90), "trigger": (255, 220, 80), "handle": (180, 120, 255), "mag": (120, 255, 140)}
+TAGC = {"case": (255, 255, 255), "slide": (90, 200, 255), "hammer": (255, 120, 90), "trigger": (255, 220, 80), "handle": (180, 120, 255), "mag": (120, 255, 140)}
 def render(parts, S, W, H, ox, oy, name, view="side", label=None):
     im = Image.new("RGB", (W, H), (34, 36, 44)); d = ImageDraw.Draw(im)
     def P(u, v): return (int(ox + u * S), int(oy - v * S))
