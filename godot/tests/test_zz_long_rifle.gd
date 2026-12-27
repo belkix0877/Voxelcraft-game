@@ -211,6 +211,13 @@ func _field() -> String:
 	Input.action_press("use")
 	await _frames(60)
 	var hud = main.ui.hud
+	# and the mouse turns you as much less as the view is closer; put it away and it's as it was
+	if absf(p.turn - Weapons.scope_zoom(gun)) > 0.02: return "the mouse turns %.2f through the scope" % p.turn
+	Input.action_release("use")
+	await _frames(60)
+	if absf(p.turn - 1.0) > 0.02: return "the mouse stays slow: %.2f" % p.turn
+	Input.action_press("use")
+	await _frames(60)
 	if main.view._gun_root.visible: return "the gun hides the scope's view"
 	if (hud._scope == null or not hud._scope.visible or not hud._scope_brass): return "no spyglass"
 	return ""

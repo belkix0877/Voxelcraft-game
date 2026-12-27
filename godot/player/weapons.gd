@@ -127,6 +127,7 @@ func _update_gun(dt: float) -> void:
 		_last_stack = null
 		_trigger = false
 		player.zoom = 1.0
+		player.turn = 1.0
 		return
 	var spec := Guns.spec(int(s.id))
 	if _last_id != int(s.id) or not is_same(s, _last_stack):
@@ -140,6 +141,8 @@ func _update_gun(dt: float) -> void:
 	ads += ((1.0 if aiming else 0.0) - ads) * minf(1.0, dt * 12.0)
 	# the sights zoom only in first person; seen from behind or in front you just see the character aim
 	player.zoom = lerpf(1.0, scope_zoom(s), ads) if player.view_mode == 0 else 1.0
+	# through the long rifle's scope a step of the mouse moves the view as far as it does without one
+	player.turn = player.zoom if spec.has("scope") and Guns.has_att(s, "scope") else 1.0
 	spread = maxf(float(spec.spread), spread - dt * maxf(float(spec.spread), 0.02) * 5.0)
 	if inspect > 0.0:
 		inspect -= dt
