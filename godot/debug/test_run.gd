@@ -9,7 +9,7 @@ extends Node
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
 ## --test-run=year,ice plays only those parts (PARTS); --test-run=strong (strong:zombie; strong:zombie:2, the third nearest) only when asked for: the higher named beasts, each fought
 ## by somebody who just swings and by somebody who steps out of the way; --test-run=long (long:20) plays an hour, or so many minutes,
-## in one world, round after round, and says what creeps up (Census); --blind draws only the pictures, for a computer without a graphics card.
+## in one world, round after round, and says what creeps up (Census); --test-run=pad plays what 1.4 brought with a controller alone; --blind draws only the pictures, for a computer without a graphics card.
 
 const PARTS := ["start", "build", "screens", "village", "night", "beast", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
 const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
@@ -302,7 +302,7 @@ func _run() -> void:
 		RenderingServer.get_video_adapter_name(), Settings.current_api_name(), Settings.get_value("preset"), int(Settings.get_value("render_distance")), get_viewport().get_visible_rect().size, OS.get_processor_count()])
 	var t0 := Time.get_ticks_msec()
 	for i in 2:
-		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") or x.begins_with("long") else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
+		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") or x.begins_with("long") or x == "pad" else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
 		if here.is_empty(): continue
 		begin("a new %s world" % ["Survival", "Creative"][i])
 		if not await open("Test run %d" % (i + 1), ["survival", "creative"][i]): break
@@ -310,7 +310,7 @@ func _run() -> void:
 		finish()
 		for part: String in here:
 			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "beast": "a beast", "year": "a year", "ice": "on the ice",
-				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach"}.get(part, "a long run" if part.begins_with("long") else "the strong beasts"))
+				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach", "pad": "a controller alone"}.get(part, "a long run" if part.begins_with("long") else "the strong beasts"))
 			if part.begins_with("strong"): await _part_strong(part.get_slice(":", 1) if part.contains(":") else "", int(part.get_slice(":", 2)) if part.count(":") > 1 else 0)
 			elif part.begins_with("long"): await _part_long(float(part.get_slice(":", 1)) if part.contains(":") else 60.0)
 			else: await call("_part_" + part)
@@ -546,6 +546,207 @@ func _part_beast() -> void:
 	rm = main.beasts
 	check("the world opened again, it's still beaten", BeastManager.is_beaten(r.id) and not rm.out.has(r.id) and String(rm.find(r.id).name) == String(r.name))
 	check("and its trophy still says whose it was", String(rm.trophies.whose(stands[0]).get("name", "")) == String(r.name))
+
+# ── a controller's hands ──
+func pad(b: int, down: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b as JoyButton
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func pad_tap(b: int, held := 0.08) -> void:
+	pad(b, true)
+	await wait(held)
+	pad(b, false)
+	await wait(0.15)
+
+func stick(x: int, y: int, v: Vector2) -> void:
+	for a: Array in [[x, v.x], [y, v.y]]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = a[0] as JoyAxis
+		e.axis_value = a[1]
+		Input.parse_input_event(e)
+
+func trigger(a: int, held := 0.1) -> void:
+	for v: float in [1.0, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = a as JoyAxis
+		e.axis_value = v
+		Input.parse_input_event(e)
+		await wait(held)
+
+## the button the player has for it
+func bound(action: String) -> int:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton: return e.button_index
+	return -1
+
+func focus() -> Control: return get_viewport().gui_get_focus_owner()
+
+## the beasts' page, their circles, a trophy and the Music slider, all by controller
+func _part_pad() -> void:
+	var rm: BeastManager = main.beasts
+	var inv: Inventory = main.inventory
+	fair_weather()
+	clock(12, 10.0)
+	main.mobs.spawning = false
+	main.mobs.clear()
+	var near: Array = rm.around(p.position.x, p.position.z, 6000.0).slice(0, 9)
+	for i in near.size(): rm._note(near[i].id, ["found", "heard", "beaten"][i % 3])
+	say("  %d beasts known; journal is on button %d, map on %d, use on %d" % [near.size(), bound("journal"), bound("map"), bound("use")])
+	stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2(0.9, 0.0))
+	await wait(0.1)
+	stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
+	check("the controller is what counts", Pad.active)
+	# the journal
+	var js = main.ui.journal_screen
+	await pad_tap(bound("journal"))
+	await wait(0.6)
+	if check("the journal opens", js.is_open):
+		await pad_tap(JOY_BUTTON_LEFT_SHOULDER)
+		check("LB goes round to the beasts", js.heading.text == "Named Beasts", js.heading.text)
+		await wait(0.3)
+		await shot("pad beasts")
+		var bar: VScrollBar = js.quest_scroll.get_v_scroll_bar()
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2(0.0, 1.0))
+		await wait(3.0)
+		stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
+		check("the right stick reaches the last one", js.quest_scroll.scroll_vertical >= bar.max_value - bar.page - 2.0, "%d of %d" % [js.quest_scroll.scroll_vertical, bar.max_value - bar.page])
+		await shot("pad beasts end")
+		var f := focus()
+		check("something is selected", f != null and js.is_ancestor_of(f), str(f.name) if f != null else "nothing")
+		await pad_tap(JOY_BUTTON_A)
+		check("A leaves you on the page", js.is_open and js.heading.text == "Named Beasts")
+		await pad_tap(JOY_BUTTON_B)
+		await wait(0.4)
+		check("B closes it", Game.state == Game.State.PLAYING)
+	# the map
+	var ms = main.ui.map_screen
+	await pad_tap(bound("map"))
+	await wait(0.8)
+	if check("the map opens", ms.is_open):
+		await shot("pad map")
+		var ring: Dictionary = rm.rings()[0]
+		var row: Control = null
+		for c in ms.list.get_children():
+			if ms._controls(c).any(func(n) -> bool: return n is Label and n.text == ring.beast): row = c
+		if check("the beast is in the list", row != null):
+			for i in 30:
+				if row.get_global_rect().has_point(ms.vcursor.pos): break
+				await pad_tap(JOY_BUTTON_DPAD_RIGHT if not ms.panel.get_global_rect().has_point(ms.vcursor.pos) else (JOY_BUTTON_DPAD_UP if ms.vcursor.pos.y > row.get_global_rect().end.y else JOY_BUTTON_DPAD_DOWN))
+			check("the D-pad gets to it", row.get_global_rect().has_point(ms.vcursor.pos), "%s, row %s" % [ms.vcursor.pos, row.get_global_rect()])
+			await pad_tap(JOY_BUTTON_A)
+			await wait(0.4)
+			check("Find shows its circle", ms.center.distance_to(ring.centre) < 2.0)
+			await shot("pad map found")
+			var mid: Vector2 = ms.canvas.get_global_transform_with_canvas() * (ms.canvas.size * 0.5)
+			for i in 240:
+				var d: Vector2 = mid - ms.vcursor.pos
+				if d.length() < 12.0: break
+				stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, d.normalized() * clampf(d.length() / 150.0, 0.35, 1.0))
+				await frames(2)
+			stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, Vector2.ZERO)
+			await wait(0.3)
+			check("on the circle it says whose it is", ms.readout.text.contains(ring.text), ms.readout.text)
+			await shot("pad map circle")
+			await pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
+			await pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
+			await wait(0.3)
+			await shot("pad map closer")
+		# the last of the list, further down than the panel shows
+		var last: Dictionary = rm.rings()[-1]
+		await pad_tap(JOY_BUTTON_Y)
+		for i in 40:
+			if ms.panel.get_global_rect().has_point(ms.vcursor.pos): break
+			await pad_tap(JOY_BUTTON_DPAD_RIGHT)
+		for i in 16:
+			await pad_tap(JOY_BUTTON_DPAD_DOWN)
+			await pad_tap(JOY_BUTTON_A)
+			if ms.center.distance_to(last.centre) < 2.0: break
+			if i == 5: await shot("pad map list")
+		check("down reaches the last of a long list", ms.center.distance_to(last.centre) < 2.0, "pointer at %s, the list is at %s" % [ms.vcursor.pos, ms.scroll.get_global_rect()])
+		await shot("pad map last")
+		await pad_tap(JOY_BUTTON_B)
+		await wait(0.4)
+		check("B closes it", Game.state == Game.State.PLAYING)
+	# the journal, for a controller without a button for it
+	await pad_tap(JOY_BUTTON_START)
+	await wait(0.8)
+	await pad_tap(JOY_BUTTON_DPAD_DOWN)
+	await pad_tap(JOY_BUTTON_A)
+	await wait(0.6)
+	if check("the journal opens from the pause menu", js.is_open): await pad_tap(JOY_BUTTON_B)
+	await wait(0.4)
+	check("and B leads back to the game", Game.state == Game.State.PLAYING)
+	# a trophy
+	var r: Dictionary = near.filter(func(o) -> bool: return BeastManager.is_beaten(o.id))[0]
+	var id := TrophyModels.block_for(r.type)
+	inv.slots[2] = Items.mk_stack(id, 1)
+	inv.changed()
+	main.interaction.select(0)
+	for i in 2: await pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
+	check("RB takes it in hand", main.interaction.selected == 2, "slot %d" % main.interaction.selected)
+	p.pitch = 0.0
+	stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2(0.0, 0.8))
+	await until(func() -> bool: return p.pitch < -0.75, 5.0)
+	stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, Vector2.ZERO)
+	for i in 6:
+		await trigger(JOY_AXIS_TRIGGER_LEFT)
+		if inv.count(id) == 0: break
+		p.yaw += 0.8
+		await wait(0.2)
+	await wait(0.4)
+	if check("LT sets it down", inv.count(id) == 0):
+		check("you can read it as you stand", rm.trophies.tag.visible and rm.trophies.tag.text.contains(String(r.name)), rm.trophies.tag.text.replace("\n", ", "))
+		await shot("pad trophy")
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_TRIGGER_RIGHT
+		e.axis_value = 1.0
+		Input.parse_input_event(e)
+		await until(func() -> bool: return rm.trophies.nodes.is_empty(), 12.0)
+		e = e.duplicate()
+		e.axis_value = 0.0
+		Input.parse_input_event(e)
+		check("RT takes it back", await until(func() -> bool: return inv.count(id) == 1, 6.0), _where_lies(id))
+	# the Music slider
+	var before := int(Settings.get_value("music"))
+	await pad_tap(JOY_BUTTON_START)
+	await wait(1.2)
+	await shot("pad pause")
+	for i in 8:
+		var f := focus()
+		if f != null and f.name == "SettingsButton": break
+		await pad_tap(JOY_BUTTON_DPAD_DOWN)
+	if not check("down gets to Settings", focus() != null and focus().name == "SettingsButton", str(focus())): return
+	await pad_tap(JOY_BUTTON_A)
+	await wait(0.6)
+	if check("Settings open", main.ui.current_screen() == "settings", main.ui.current_screen()):
+		for i in 8:
+			var f := focus()
+			if f != null and f.name == "master": break
+			await pad_tap(JOY_BUTTON_RIGHT_SHOULDER)
+		for i in 5:
+			var f := focus()
+			if f != null and f.name == "music": break
+			await pad_tap(JOY_BUTTON_DPAD_DOWN)
+		var on := focus()
+		if check("RB and down get to Music", on != null and on.name == "music", str(on)):
+			await pad_tap(JOY_BUTTON_DPAD_RIGHT)
+			say("  one press right: %d to %d" % [before, int(Settings.get_value("music"))])
+			var t0 := Time.get_ticks_msec()
+			pad(JOY_BUTTON_DPAD_LEFT, true)
+			await until(func() -> bool: return int(Settings.get_value("music")) == 0, 15.0)
+			pad(JOY_BUTTON_DPAD_LEFT, false)
+			check("held left, it goes to Off in good time", int(Settings.get_value("music")) == 0 and Time.get_ticks_msec() - t0 < 5000, "%d after %.1f s" % [Settings.get_value("music"), (Time.get_ticks_msec() - t0) / 1000.0])
+			check("and it still has the focus", focus() == on)
+			await wait(0.3)
+			await shot("pad music")
+	for i in 3:
+		if Game.state != Game.State.PLAYING: await pad_tap(JOY_BUTTON_B)
+		await wait(0.5)
+	check("B leads back to the game", Game.state == Game.State.PLAYING)
+	Settings.set_value("music", before)
+	main.mobs.spawning = true
 
 ## one of each kind at strength 2 and at 3, in iron: how long it lasts, what it costs you, and whether it ever stands
 ## where you can't get at it
