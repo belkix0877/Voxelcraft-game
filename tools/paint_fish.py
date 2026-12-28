@@ -18,10 +18,14 @@ PAL = {
     "amber": (232, 146, 38), "amber_l": (255, 196, 92), "amber_d": (176, 96, 22), "quill": (240, 236, 222), "tip": (188, 44, 34), "hook": (120, 126, 134),
     "worm": (206, 126, 116), "worm_l": (232, 160, 148), "worm_d": (164, 90, 84), "band": (222, 178, 158),
     "cork": (196, 150, 98), "cork_d": (160, 116, 72), "brass": (206, 164, 82), "brass_d": (148, 110, 48),
+    # (added by John for the seven other fish, the boot and the weed; new colours only at the end, so the old letters stay)
+    "bronze": (150, 112, 54), "sun": (238, 188, 62), "sun_d": (204, 128, 40), "blue": (64, 124, 186),
+    "frost": (196, 222, 234), "frost_l": (234, 246, 252), "frost_d": (134, 162, 188), "storm": (128, 206, 255),
+    "leather": (92, 60, 38), "weed": (66, 108, 54),
 }
-SHINE = ("glass", "glass_l")                     # these catch what light there is, and stay bright at night
+SHINE = ("glass", "glass_l", "storm")                     # these catch what light there is, and stay bright at night
 NAMES = list(PAL)
-LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 assert len(NAMES) <= len(LETTERS)
 
 
@@ -168,7 +172,113 @@ def rod():
     return g
 
 
-MODELS = {"rod": rod, "trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm}
+# ── the seven other fish of FISHING.md, the old boot and the tangled weed (John) ──
+
+def carp():
+    """Mud Carp: deep, bronze, big scales in rows, a barbel at each corner of the mouth"""
+    def coat(z, up, side):
+        if up > 0.6: return "olive_d"
+        if up < -0.55: return "buff_l"
+        if z == 5: return "gill"
+        scale = (z + int((up + 1) * 3)) % 3 == 0 and z > 6
+        return "olive_d" if scale and up > -0.1 else "bronze" if up > 0.0 else "buff"
+    g, mid, c = body(8, 5, coat, "bronze", nose=0.38)
+    eyes(g, mid + 1, 3, "iris", "eye")
+    for x in (c - 2, c + 2):
+        for z, y in ((0, mid - 1), (1, mid - 2), (1, mid - 3)): g.put(x, y, z, "olive_d")
+    return g
+
+
+def reedpike():
+    """Reedpike: long and lean, a long flat snout, pale bars on green; it waits still at a reed edge"""
+    def coat(z, up, side):
+        if up > 0.55: return "olive_d"
+        if up < -0.5: return "cream"
+        if z == 7: return "gill"
+        bar = z > 8 and (z * 2 + int((up + 1) * 2.5)) % 5 == 0
+        return "buff_l" if bar else "olive" if up > -0.1 else "buff"
+    g, mid, c = body(4, 3, coat, "olive", nose=0.18)
+    for z in range(0, 3): g.put(c, mid, z, "olive_d"); g.put(c, mid - 1, z, "cream")     # the duck-bill jaw
+    eyes(g, mid + 1, 4, "iris", "eye")
+    return g
+
+
+def sunfin():
+    """Sunfin: a round, deep little fish of the warm south, golden with a blue cheek and orange fins"""
+    def coat(z, up, side):
+        if up > 0.55: return "sun_d"
+        if up < -0.55: return "cream"
+        if 3 <= z <= 5 and -0.2 < up < 0.35: return "blue"
+        return "sun" if (z + int(up * 4)) % 4 else "sun_d"
+    g, mid, c = body(10, 3, coat, "rust", nose=0.42)
+    eyes(g, mid + 2, 2, None, "eye")
+    return g
+
+
+def frostling():
+    """Frostling: slender and pale as the ice it lives under, with a glitter of frost along its flanks"""
+    def coat(z, up, side):
+        if up > 0.5: return "frost_d"
+        if up < -0.5: return "frost_l"
+        return "frost_l" if (z * 7 + int((up + 1) * 5)) % 9 == 0 else "frost"
+    g, mid, c = body(5, 3, coat, "frost_d", nose=0.28)
+    eyes(g, mid + 1, 2, None, "eye")
+    return g
+
+
+def stormback():
+    """Stormback: dark as a thundercloud, with a streak of light along its back that shows in the storm it rises in"""
+    def coat(z, up, side):
+        if 0.35 < up <= 0.65 and 4 < z < 20 and (z // 2) % 2 == 0: return "storm"
+        if up > 0.3: return "slate_d"
+        if up < -0.55: return "pale"
+        return "slate"
+    g, mid, c = body(6, 4, coat, "slate_d", nose=0.3)
+    eyes(g, mid + 1, 2, "pale", "eye")
+    return g
+
+
+def pebble():
+    """Pebble Fish: small and round-nosed, speckled like the shallow sand it lies on"""
+    def coat(z, up, side):
+        if up < -0.55: return "belly"
+        k = (z * 13 + int((up + 1) * 7) * 5 + int((side + 1) * 3)) % 7
+        return "spot" if k == 0 else "steel" if k in (1, 2) else "pale"
+    g, mid, c = body(5, 4, coat, "steel", nose=0.45)
+    eyes(g, mid + 1, 2, None, "eye")
+    return g
+
+
+def boot():
+    """an old boot, the honest miss: worn leather, a dark sole, a lace hole or two"""
+    g = Grid(5, 10, 13)
+    for z in range(13):
+        for x in range(5):
+            g.put(x, 0, z, "wood_d")                                           # the sole
+            top = 3 if z < 8 else 9
+            for y in range(1, top + 1):
+                if x in (0, 4) or z in (0, 12) or y == top or z >= 8 and (x in (1, 3) or z in (8, 12)):
+                    g.put(x, y, z, "leather" if (x + y + z) % 5 else "roast_d")
+    for y in (5, 7): g.put(2, y, 8, "cord_d")                                  # the laces
+    g.put(2, 3, 0, "roast_d")
+    return g
+
+
+def weed():
+    """a tangle of weed off the bed, hanging from the hook"""
+    g = Grid(5, 12, 7)
+    strands = [(1, 1, 0.9), (2, 3, -0.7), (3, 2, 0.6), (2, 5, -0.5)]
+    for x0, z0, bend in strands:
+        for y in range(12):
+            z = int(z0 + bend * (y % 5 - 2) * 0.8) % 7
+            x = min(4, max(0, x0 + (1 if y % 4 == 0 else 0)))
+            g.put(x, y, z, "weed" if y % 3 else "olive_d")
+    return g
+
+
+MODELS = {"rod": rod, "trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm,
+          "carp": carp, "reedpike": reedpike, "sunfin": sunfin, "frostling": frostling, "stormback": stormback,
+          "pebble": pebble, "boot": boot, "weed": weed}
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
@@ -176,6 +286,8 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         from PIL import Image
         im = Image.new("RGB", (4 * 270, 3 * 220), (70, 96, 110))
+        rows = (len(made) + 3) // 4
+        im = Image.new("RGB", (4 * 270, rows * 220), (70, 96, 110))
         for i, g in enumerate(made.values()):
             for (x, y, z), c in sorted(g.v.items(), key=lambda q: -q[0][0]):      # from its left
                 k = 9 if g.l < 30 else 4; im.paste(PAL[c], (i % 4 * 270 + 10 + z * k, i // 4 * 220 + 205 - (y + 1) * k, i % 4 * 270 + 10 + z * k + k, i // 4 * 220 + 205 - y * k))
