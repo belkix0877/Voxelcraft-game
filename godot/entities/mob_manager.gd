@@ -29,6 +29,7 @@ static var TYPE_SCRIPTS := {}
 
 var world: VoxelWorld
 var player: Player
+var sim: WorldSim = null        # the currents (main.gd)
 ## a Barrow guard left behind (despawn distance or old age): BarrowManager keeps it and brings it back
 signal guard_left(m: Mob)
 

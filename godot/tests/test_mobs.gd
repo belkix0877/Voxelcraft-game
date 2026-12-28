@@ -99,6 +99,42 @@ func _standing_ok(m: Mob) -> String:
 	if m.body.blocked_at(p): return "%s inside a block at %s" % [m.type, p]
 	return ""
 
+## a long way down hurts them as it hurts you; what's made for it, and what falls into water, is none the worse
+func test_falls_hurt() -> String:
+	_reset(0.0)
+	var drop := func(type: String, up: float) -> Mob:
+		mm.clear()
+		player.position = _at(9, 9)
+		player.creative = true
+		var m := mm.spawn(type, _at(0, 0) + Vector3(0, up, 0))
+		m.ai_t = 99.0            # (it falls straight down)
+		m.walking = false
+		_run(0.1)
+		_run(4.0, func(): return m.dead > 0.0 or m.body.on_ground)
+		_run(0.05)
+		return m
+	var m: Mob = drop.call("zombie", 3.2)
+	if m.hp < float(m.def.hp): return "3 blocks down cost a zombie %.0f" % (float(m.def.hp) - m.hp)
+	m = drop.call("zombie", 7.0)
+	if not is_equal_approx(float(m.def.hp) - m.hp, 4.0) and not is_equal_approx(float(m.def.hp) - m.hp, 3.0): return "7 blocks down cost a zombie %.1f" % (float(m.def.hp) - m.hp)
+	m = drop.call("pig", 14.5)
+	if m.dead <= 0.0: return "a pig lived through 14 blocks (%.1f left)" % m.hp
+	m = drop.call("slime", 14.5)
+	if m.dead > 0.0 or m.hp < 1.0: return "a slime was hurt by a fall"
+	m = drop.call("spider", 9.0)
+	if float(m.def.hp) - m.hp > 3.5: return "a spider falls too hard: %.1f" % (float(m.def.hp) - m.hp)
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			for y in 3: world.set_block(c.x + x, c.y + 1 + y, c.z + z, Blocks.WATER if maxi(absi(x), absi(z)) < 2 else Blocks.STONE)
+	m = drop.call("cow", 14.5)
+	var lost := float(m.def.hp) - m.hp
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			for y in 3: world.set_block(c.x + x, c.y + 1 + y, c.z + z, Blocks.AIR)
+	player.creative = false
+	if lost > 0.0: return "a cow was hurt falling into water: %.1f" % lost
+	return ""
+
 func test_spawns_stand_on_ground() -> String:
 	_reset(1.0)
 	player.position = spawn

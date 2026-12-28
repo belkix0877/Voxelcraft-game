@@ -11,6 +11,7 @@ const G := 21.0
 const GRIP := 0.7                     # how well things stick to the ground
 const MOST := 4                       # so many at a time; the rest fall as they always did (zombie_fall.gd, bones_fall.gd)
 const LONGEST := 4.0                  # seconds, then it lies as it lies
+const AFLOAT := 20.0                  # and in the water, where it goes on drifting
 
 const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4, "KA": 0.8, "KB": 0.8}
 ## how far a part swings from its rest at the body: [the way it points on the body, the way it points on itself, radians]
@@ -53,6 +54,10 @@ var bounce := 0.0
 var still := false
 var t := 0.0
 var landed: Callable                  # (place, how hard) as a part comes down
+var current: Callable                 # (place) -> how fast the water there runs; none: still water
+var floats := false                   # it stays on top of the water
+var _wet := false
+var _cur := Vector3.ZERO
 var _world: VoxelWorld
 var _rest := 0.0
 var _left := 0.0
@@ -139,6 +144,8 @@ func _turn(p: Part, a: Vector3) -> Vector3: return p.q * (p.ii * (p.q.inverse() 
 
 func step(dt: float) -> void:
 	if still: return
+	_cur = current.call(parts[0].x) if _wet and current.is_valid() else Vector3.ZERO
+	_wet = false
 	_left = minf(_left + dt, H * MOST_STEPS)
 	while _left >= H and not still:
 		_left -= H
@@ -151,8 +158,15 @@ func _small() -> void:
 		p.q0 = p.q
 		if t < p.wait: continue
 		var wet := Blocks.is_liquid(_world.get_block(floori(p.x.x), floori(p.x.y), floori(p.x.z)))
-		p.v.y -= G * H * (0.2 if wet else 1.0)
-		if wet: p.v *= 1.0 - 3.0 * H
+		if wet:
+			_wet = true
+			# what floats comes up until the water just covers it; what doesn't, sinks slowly
+			var up := 0.2
+			if floats: up = -0.25 if Blocks.is_liquid(_world.get_block(floori(p.x.x), floori(p.x.y + 0.2), floori(p.x.z))) else 0.05
+			p.v.y -= G * H * up
+			p.v += (_cur - p.v) * 3.0 * H
+		else:
+			p.v.y -= G * H
 		p.x += p.v * H
 		p.q = _spun(p.q, p.w * H)
 		p.touched = false
@@ -192,7 +206,7 @@ func _small() -> void:
 				p.w += Vector3.UP.cross(aside.normalized() if aside.length_squared() > 1e-4 else Vector3.RIGHT) * 14.0 * H
 				moves = 9.0
 	_rest = _rest + H if moves < 0.22 else 0.0
-	if _rest > 0.25 or t > LONGEST:
+	if _rest > 0.25 or t > (AFLOAT if _wet else LONGEST):
 		still = true
 		_done()
 

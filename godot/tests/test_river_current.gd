@@ -90,6 +90,38 @@ func test_what_they_carry() -> String:
 	var gone: Vector3 = drops.drops[0].body.pos - here
 	drops.free()
 	if Vector2(gone.x, gone.z).dot(way) < 0.8: return "a dropped thing went %s in 2 s, the river runs %s" % [gone, way]
+	# a creature goes with it, and gets itself out; a dead one drifts on
+	var mm := MobManager.new()
+	tree.root.add_child(mm)
+	var who := Player.new()
+	who.position = here + Vector3(0, 12, 0)
+	who.creative = true
+	mm.setup(world, who)
+	mm.sim = sim
+	mm.spawning = false
+	var pig := mm.spawn("pig", here - Vector3(0, 0.5, 0))
+	pig._bank_t = 99.0
+	pig.ai_t = 99.0
+	pig.walking = false
+	for i in 90: mm.tick(1.0 / 60.0)
+	var went := Vector2(pig.body.pos.x - here.x, pig.body.pos.z - here.z)
+	if went.dot(way) < 1.0: return "a pig in the river went %s, the river runs %s" % [went, way]
+	pig._bank_t = 0.0
+	pig.ai_t = 0.0
+	var out := false
+	for i in 60 * 40:
+		mm.tick(1.0 / 60.0)
+		if pig.body.on_ground and not pig.body.in_liquid:
+			out = true
+			break
+	if not out: return "a pig never got out of the river"
+	var z := mm.spawn("zombie", here - Vector3(0, 1.0, 0))
+	mm.hit(z, 99.0, here - Vector3(way.x, 0, way.y), false)
+	for i in 50: mm.tick(1.0 / 60.0)
+	went = Vector2(z.body.pos.x - here.x, z.body.pos.z - here.z)
+	mm.free()
+	who.free()
+	if went.dot(way) < 0.7: return "a body in the river went %s" % went
 	# slack behind a stone, and none into it
 	var up := Vector3i(floori(here.x - way.x), mid.y, floori(here.z - way.y))
 	world.set_block(up.x, up.y, up.z, Blocks.STONE)

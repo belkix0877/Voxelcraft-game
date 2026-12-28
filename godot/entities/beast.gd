@@ -620,6 +620,9 @@ func _slam(c: Ctx, to: Vector3, dist: float) -> void:
 func _speed() -> float:
 	return _pace if _pace > 0.0 and walking else super._speed()
 
+## one with a name knows how to come down (and nobody gets it by a cliff)
+func _hit_the_ground(_far: float) -> void: pass
+
 ## (a slime goes by its own hops: here it's flung)
 func _physics(dt: float, c: Ctx, sp: float) -> void:
 	if type != "slime" or move == "":

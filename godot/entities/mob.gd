@@ -72,6 +72,8 @@ var sound_t := 0.0
 var voice_t := 0.0              # seconds until it may call out again as it strikes (no growl every second)
 var _feet := 0                  # feet that have come down (which of them sound: "creature_steps" in audio.json)
 var _fall_v := 0.0              # how fast it was falling, for the thump when it lands
+var _fall_top := -INF           # and the highest it was since it last stood, swam or hung on something
+var _bank_t := 0.0              # seconds until it looks for the bank again
 var size := 2                   # slimes: 2 big, 1 small
 var hop_t := 0.0
 var age := 0.0
@@ -182,6 +184,7 @@ func _grow(dt: float) -> void:
 func place(p: Vector3) -> void:
 	body.pos = p
 	_prev = p
+	_fall_top = -INF
 	position = p
 
 func alive() -> bool:
@@ -271,6 +274,7 @@ func tick(dt: float, c: Ctx) -> void:
 	_sense(dt, c, to, dist)
 	if tick_prof: t0 = _lap("sense", t0)
 	think(dt, c, to, dist)
+	if body.in_liquid: _to_the_bank(dt)
 	if tick_prof: t0 = _lap("think", t0)
 	_steer(dt)
 	var sp := _speed()
@@ -574,8 +578,14 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 	# liquids: creatures paddle up to the surface
 	var lid := c.world.get_block(floori(body.pos.x), floori(body.pos.y + minf(0.6, body.height * 0.5)), floori(body.pos.z))
 	var swimming := Blocks.model[lid] == Blocks.M_LIQUID
+	if swimming:
+		var cur := current()
+		body.vel.x += cur.x
+		body.vel.z += cur.z
 	if swimming and dead <= 0.0:
 		body.vel.y = minf(body.vel.y + 18.0 * dt, 2.2)
+	elif swimming and floats():
+		body.vel.y = minf(body.vel.y + 6.0 * dt, 0.7)
 	else:
 		body.vel.y = maxf(body.vel.y - GRAVITY * dt, -40.0)
 	var before := body.pos
@@ -605,8 +615,9 @@ func _physics(dt: float, c: Ctx, sp: float) -> void:
 				hold = 0.3
 		elif type == "spider" and body.hit_wall and climbs():
 			body.vel.y = maxf(body.vel.y, 3.2)      # spiders climb walls
-		elif swimming and body.hit_wall:
-			body.vel.y = maxf(body.vel.y, 4.5)      # climb out onto the bank
+			_fall_top = -INF
+		elif body.in_liquid and body.hit_wall:
+			body.vel.y = maxf(body.vel.y, 4.5)      # climb out onto the bank (till its feet are out, or it never gets there)
 	hspeed = Vector2(body.pos.x - before.x, body.pos.z - before.z).length() / maxf(dt, 0.0001)
 	vel_y = body.vel.y
 	on_ground = body.on_ground
@@ -708,9 +719,59 @@ func shake_water() -> void:
 		manager.sfx("splash", body.pos + Vector3(0, head_y * 0.6, 0), 0.3, {"pitch": 1.5})
 const GRAZE_RANGE := 7.0
 
+## how fast the water it's in takes it along, blocks a second (what holds a boss, holds in a river)
+const CARRIED := 1.8                      # for the hardest flow, as with you (player.gd)
+func current() -> Vector3:
+	if manager == null or manager.sim == null or bool(def.get("boss", false)): return Vector3.ZERO
+	var f := manager.sim.flow_at(body.pos + Vector3(0, minf(0.3, body.height * 0.4), 0))
+	return Vector3(f.x, 0.0, f.z) * (0.6 if body.liquid_id == Blocks.LAVA else CARRIED)
+
+## does its body stay on top of the water? (bones and iron go down)
+func floats() -> bool: return not type in ["skeleton", "knight"]
+
+## in the water with nothing better to do: to the nearest bank it can climb, and out. Across the current, where there is one
+const SHORE_WAYS: Array[Vector3] = [Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0.7, 0, 0.7), Vector3(0.7, 0, -0.7)]
+func _to_the_bank(dt: float) -> void:
+	_bank_t -= dt
+	if _bank_t > 0.0 or chasing or panic > 0.0 or bool(def.get("boss", false)) or get("owned") == true or (type == "villager" and walking): return
+	_bank_t = 0.6
+	var w := body.world
+	var y := floori(body.pos.y + 0.5)
+	if not Blocks.is_liquid(w.get_block(floori(body.pos.x), y, floori(body.pos.z))): y -= 1
+	var cur := current()
+	var ways: Array[Vector3] = SHORE_WAYS
+	if cur.length() > 0.2: ways = [Vector3(-cur.z, 0, cur.x).normalized()]
+	for far in range(1, 16):
+		for over in ways:
+			for side: float in [1.0, -1.0]:
+				var at: Vector3 = body.pos + over * side * far
+				var x := floori(at.x)
+				var z := floori(at.z)
+				if not w.is_solid(x, y, z) or w.is_solid(x, y + 1, z): continue
+				walking = true
+				ai_t = 1.5
+				target_yaw = atan2(over.x * side, over.z * side)
+				return
+
+## as far as you may fall unhurt, and what it does to it then by the block (0: nothing; "fall" in mobs.json)
+const SAFE_FALL := 3.5
+func _hit_the_ground(far: float) -> void:
+	var n := floorf(far - 3.0) * float(def.get("fall", 1.0))
+	if far <= SAFE_FALL or n <= 0.0 or bool(def.get("boss", false)): return
+	hp -= n
+	hurt = 0.35
+	if hp <= 0.0: manager.kill(self, angry > 0.0)      # (yours, if you've just had to do with it)
+	else: manager.sfx(manager.voice(type, "hurt"), body.pos + Vector3(0, head_y, 0), 0.8)
+
 ## coming down from a hop, a leap or a ledge
 const LAND_V := 5.0
 func _landing() -> void:
+	if body.in_liquid or not body.on_ground:
+		_fall_top = body.pos.y if body.in_liquid else maxf(_fall_top, body.pos.y)
+	elif _fall_top > -INF:
+		var far := _fall_top - body.pos.y
+		_fall_top = -INF
+		if far > SAFE_FALL: _hit_the_ground(far)
 	if body.on_ground:
 		if _fall_v < -LAND_V:
 			if not Audio.has_sound(type + "_land"):
