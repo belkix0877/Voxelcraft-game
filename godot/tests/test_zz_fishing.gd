@@ -20,7 +20,7 @@ func _frames(n: int) -> void:
 func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
 
 func test_models_and_items() -> String:
-	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING"]:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING", "FROSTLING", "OLD_BOOT", "TANGLED_WEED"]:
 		var id := int(Data.item_ids.get(n, -1))
 		if id < 0 or FishModels.of(id) == "": return n
 		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
@@ -35,7 +35,7 @@ func test_models_and_items() -> String:
 
 ## each has its water and its time, and nobody is about when it isn't
 func test_who_is_about() -> String:
-	var spots := {"lake": {"deep": 6, "run": 0.0, "edge": false}, "bank": {"deep": 2, "run": 0.0, "edge": true}, "river": {"deep": 3, "run": 0.9, "edge": true}}
+	var spots := {"lake": {"deep": 6, "run": 0.0, "edge": false}, "bank": {"deep": 2, "run": 0.0, "edge": true}, "river": {"deep": 3, "run": 0.9, "edge": true}, "ice": {"deep": 5, "run": 0.0, "edge": false, "ice": true}}
 	var seen := {}                     # kind -> the moments it's about
 	for place in spots:
 		for sun in [0.02, 0.25, 0.35, 0.5, 0.75]:
@@ -54,6 +54,7 @@ func test_who_is_about() -> String:
 	var only := {"glasseye": func(s) -> bool: return s.part == "night" and s.place == "lake", "reedpike": func(s) -> bool: return s.part == "dusk" and s.place == "bank",
 		"stormback": func(s) -> bool: return s.storm and s.place == "lake", "trout": func(s) -> bool: return s.place == "river",
 		"pebble": func(s) -> bool: return s.season == 0 and s.place == "bank", "sunfin": func(s) -> bool: return s.part == "noon" and (s.lat < 25.0 or s.season == 1),
+		"frostling": func(s) -> bool: return s.place == "ice",
 		"carp": func(s) -> bool: return s.lat < 25.0 or s.season == 1}
 	for k in only:
 		for s in seen[k]:
@@ -88,7 +89,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _rod, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -319,7 +320,85 @@ func _frozen() -> String:
 	f.child_entered_tree.disconnect(born)
 	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
 	if a.state != Angling.IDLE: return "frozen over, and the line goes on: %d" % a.state
-	return "" if made[0] == 0 else "%d fish made under the ice in 5 s" % made[0]
+	return "" if made[0] <= Fishes.MOST else "%d fish made under the ice in 5 s" % made[0]
+
+## through a hole: a frostling comes to it, runs beneath the ice, and comes out by the hole
+func _ice() -> String:
+	var w: VoxelWorld = main.world
+	_fresh()
+	var were := {}
+	var at := Vector3i.ZERO
+	for x in range(-32, 33):
+		for z in range(-32, 33):
+			var q := Vector3i(floori(mid.x) + x, Blocks.SEA, floori(mid.z) + z)
+			if w.get_block(q.x, q.y, q.z) != Blocks.WATER: continue
+			were[q] = true
+			w.set_block(q.x, q.y, q.z, Blocks.ICE, Frost.MARK)
+	at = Vector3i(floori(mid.x), Blocks.SEA, floori(mid.z))
+	var bad := ""
+	var kinds := {}
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var one := Fishes.who(w, Vector2i(floori(mid.x / 8) + x, floori(mid.z / 8) + z), Fishes.time_of(0.5, 3))
+			if not one.is_empty(): kinds[one.kind] = one.ice
+	if not kinds.has("frostling") or kinds.has("trout"): bad = "under the ice: %s" % kinds
+	w.set_block(at.x, at.y, at.z, Blocks.AIR)
+	if bad == "" and (w.get_block(at.x, at.y, at.z) != Blocks.WATER or not Seasons.current.frost.holes.has(at)): bad = "a hole you cut isn't one"
+	var over := Vector3(at) + Vector3(0.5, 0, 0.5)
+	p.position = over + Vector3(1.4, 1.0, 0)
+	var fi := Fish.new(w, main.sim, {"kind": "frostling", "cm": 30, "at": over + way * 5.0 + Vector3(0, -0.55, 0), "cell": Vector2i(9000, 0), "ice": true})
+	f.fish.append(fi); f.add_child(fi)
+	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.line_id())
+	var had: int = main.inventory.count(int(Data.item_ids.FROSTLING))
+	a.cast(Vector3(over.x, Angling.surface(at.y), over.z))
+	var far := 0.0
+	var t := 0
+	while bad == "" and t < 60 * 60 and fi.state != Fish.BIT:
+		a.step(DT, false); fi.gather(over); fi.step(DT); t += 1
+	if bad == "" and fi.state != Fish.BIT: bad = "it never came to the hole: %s from %s, %d" % [fi.pos, over, fi.state]
+	if bad == "":
+		a.lift()
+		if a.state != Angling.FIGHT or a._hole == null: bad = "no fight through the hole: %d" % a.state
+		for i in 60 * 40:
+			if a.state != Angling.FIGHT: break
+			a.step(DT, not a.running and a.tension < 0.8)
+			far = maxf(far, Vector2(fi.pos.x - over.x, fi.pos.z - over.z).length())
+			if w.get_block(floori(fi.pos.x), floori(fi.pos.y), floori(fi.pos.z)) != Blocks.WATER: bad = "in the ice at %s" % fi.pos; break
+		for i in 60: a.step(DT, false)
+		if bad == "" and main.inventory.count(int(Data.item_ids.FROSTLING)) != had + 1: bad = "not landed: %s" % [said]
+		if bad == "" and far < 0.8: bad = "it never ran beneath the ice: %.1f" % far
+	a.come_home()
+	Seasons.current.frost.holes.clear()
+	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
+	return bad
+
+## the boot and the weed: in the shallows, once each for some days
+func _snags() -> String:
+	_fresh()
+	var got := {}
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			var sq := Vector2i(floori(mid.x / 8) + x, floori(mid.z / 8) + z)
+			if not main.world.is_ready_at(sq.x * 8, sq.y * 8) or not main.world.is_ready_at(sq.x * 8 + 7, sq.y * 8 + 7): continue
+			var d := Fishes.snag(main.world, sq)
+			if d.is_empty(): continue
+			if str(d) != str(Fishes.snag(main.world, sq)): return "another snag the second time"
+			got = d
+	if got.is_empty(): return "nothing on the bed anywhere"
+	var top := Fishes.top_of(main.world, floori(got.at.x), floori(got.at.y))
+	var on_it := Vector3(got.at.x, Angling.surface(top), got.at.y)
+	p.position = on_it + Vector3(3, 1.5, 0)
+	var id := int(Data.item_ids[got.what])
+	var had: int = main.inventory.count(id)
+	for turn in 2:
+		a.cast(on_it)
+		for i in 60 * 3: a.step(DT, false); a.pos = on_it if a.state == Angling.OUT and a._snag.is_empty() else a.pos
+		if turn == 1: break
+		if a._snag.is_empty(): return "the hook went over it"
+		a.lift()
+		for i in 60: a.step(DT, false)
+	a.come_home()
+	return "" if main.inventory.count(id) == had + 1 else "%d of it, not one" % (main.inventory.count(id) - had)
 
 ## the rod: further, and it gives where the hand line breaks
 func _rod() -> String:

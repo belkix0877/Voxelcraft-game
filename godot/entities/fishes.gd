@@ -79,6 +79,17 @@ static func top_of(w: VoxelWorld, x: int, z: int) -> int:
 		if w.get_block(x, y, z) == Blocks.WATER: return y if w.get_block(x, y + 1, z) == Blocks.AIR else -1
 	return -1
 
+## the ice over this column's water: its height, -1 if there's none
+static func ice_of(w: VoxelWorld, x: int, z: int) -> int:
+	return Blocks.SEA if w.get_block(x, Blocks.SEA, z) == Blocks.ICE and w.get_block(x, Blocks.SEA - 1, z) == Blocks.WATER else -1
+
+## open water with ice about it: a hole
+static func by_ice(w: VoxelWorld, x: int, top: int, z: int) -> bool:
+	var n := 0
+	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if w.get_block(x + o.x, top, z + o.y) == Blocks.ICE: n += 1
+	return n >= 2
+
 static func deep(w: VoxelWorld, x: int, top: int, z: int) -> int:
 	var n := 0
 	while n < 14 and w.get_block(x, top - n, z) == Blocks.WATER: n += 1
@@ -96,6 +107,7 @@ static func time_of(sun: float, season := 0, lat := Seasons.HOME, storm := false
 static func wants(kind: String, spot: Dictionary, when: Dictionary) -> float:
 	var k: Dictionary = Fish.KINDS[kind]
 	if int(spot.deep) < int(k.deep) or int(spot.deep) > int(k.get("most", 99)): return 0.0
+	if spot.get("ice", false): return 4.0 if kind == "frostling" else 0.8 if kind == "perch" and when.part != "night" else 0.0
 	var run: bool = spot.run > RUNNING
 	var light: bool = when.part == "day" or when.part == "noon"
 	var warm: bool = when.season == 1 or when.tropic
@@ -131,15 +143,17 @@ static func who(w: VoxelWorld, sq: Vector2i, when: Dictionary) -> Dictionary:
 		var x := sq.x * SQ + rng.randi_range(0, SQ - 1)
 		var z := sq.y * SQ + rng.randi_range(0, SQ - 1)
 		var top := top_of(w, x, z)
+		var ice := top < 0
+		if ice: top = ice_of(w, x, z) - 1
 		if top < 0: continue
 		var d := deep(w, x, top, z)
 		if d < 2: continue
 		var way: Vector2 = w.gen.river_way(x, z)
-		var s := {"x": x, "z": z, "top": top, "deep": d, "run": way.length(), "edge": false, "lee": 0.0}
+		var s := {"x": x, "z": z, "top": top, "deep": d, "run": 0.0 if ice else way.length(), "edge": false, "lee": 0.0, "ice": ice}
 		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			for k in [2, 5]:           # (a beach goes down slowly)
 				if w.is_solid(x + o.x * k, top, z + o.y * k): s.edge = true
-		if way.length() > RUNNING:
+		if way.length() > RUNNING and not ice:
 			for k in [1, 2]:               # a stone upstream of it breaks the current
 				var up: Vector2 = Vector2(x + 0.5, z + 0.5) - way.normalized() * k
 				if w.is_solid(floori(up.x), top - d + 1, floori(up.y)): s.lee += 3.0 / k
@@ -168,8 +182,8 @@ static func who(w: VoxelWorld, sq: Vector2i, when: Dictionary) -> Dictionary:
 		if pick > 0.0: continue
 		var k: Dictionary = Fish.KINDS[t[0]]
 		var s: Dictionary = t[1]
-		return {"kind": t[0], "cm": roundi(lerpf(k.cm[0], k.cm[1], far)), "cell": sq,
-			"at": Vector3(s.x + 0.5, Angling.surface(s.top) - float(k.under), s.z + 0.5)}
+		return {"kind": t[0], "cm": roundi(lerpf(k.cm[0], k.cm[1], far)), "cell": sq, "ice": s.ice,
+			"at": Vector3(s.x + 0.5, s.top + 0.45 if s.ice else Angling.surface(s.top) - float(k.under), s.z + 0.5)}
 	return {}
 
 func _look_over() -> void:
@@ -187,7 +201,8 @@ func _look_over() -> void:
 	if spec.is_empty() or (caught.has(sq) and today - int(caught[sq]) < BACK): return
 	var far := player.position.distance_to(spec.at)
 	if far > GONE_AT - 3.0: return
-	if world.get_block(floori(spec.at.x), floori(spec.at.y), floori(spec.at.z)) != Blocks.WATER:      # frozen over, or built on, since
+	if world.get_block(floori(spec.at.x), floori(spec.at.y), floori(spec.at.z)) != Blocks.WATER \
+			or spec.ice != (ice_of(world, floori(spec.at.x), floori(spec.at.z)) >= 0):      # frozen over, thawed, or built on, since
 		_known.erase(sq)
 		return
 	var last: Fish = null
@@ -198,6 +213,39 @@ func _look_over() -> void:
 		if _far(last) < far + 3.0: return
 		_drop(last)
 	add(Fish.new(world, sim, spec))
+
+## the hole in the ice nearest to you, null for none
+func _hole() -> Variant:
+	var y := Seasons.current
+	if y == null or y.world != world or y.frost.holes.is_empty(): return null
+	var best = null
+	for p: Vector3i in y.frost.holes:
+		var at := Vector3(p) + Vector3(0.5, 0.5, 0.5)
+		if at.distance_to(player.position) < 9.0 and (best == null or at.distance_to(player.position) < (best as Vector3).distance_to(player.position)): best = at
+	return best
+
+# ── what else lies in the water ──
+const SNAGS := 0.22                # of the squares have something on the bed, in the shallows
+const APART := 1000000             # (added to a square's x in `caught`: its snag, not its fish)
+
+## what a hook may catch on in this square: {} or {id, at}. The same for the same world
+static func snag(w: VoxelWorld, sq: Vector2i) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([w.world_seed, sq.x, sq.y, 72])
+	if rng.randf() > SNAGS: return {}
+	var boot := rng.randf() < 0.35
+	for i in 12:
+		var x := sq.x * SQ + rng.randi_range(0, SQ - 1)
+		var z := sq.y * SQ + rng.randi_range(0, SQ - 1)
+		var top := top_of(w, x, z)
+		if top < 0 or deep(w, x, top, z) > 2: continue
+		return {"what": "OLD_BOOT" if boot else "TANGLED_WEED", "at": Vector2(x + 0.5, z + 0.5), "cell": Vector2i(sq.x + APART, sq.y)}
+	return {}
+
+func snag_by(at: Vector3) -> Dictionary:
+	var d := snag(world, Vector2i(floori(at.x / SQ), floori(at.z / SQ)))
+	if d.is_empty() or (caught.has(d.cell) and today - int(caught[d.cell]) < BACK) or (d.at as Vector2).distance_to(Vector2(at.x, at.z)) > 0.55: return {}
+	return d
 
 func add(f: Fish) -> void:
 	fish.append(f)
@@ -288,6 +336,7 @@ func step(dt: float) -> void:
 		_known.clear()
 	_look_over()
 	_feel_steps(dt)
+	var near_hole = _hole()
 	for i in range(fish.size() - 1, -1, -1):
 		var f := fish[i]
 		if f.state != Fish.HOOKED:
@@ -297,7 +346,8 @@ func step(dt: float) -> void:
 			if far > GONE_AT or done or not f.wet(f.pos) or (f.leaving and f.state == Fish.LIE and _unseen(f)):
 				_drop(f)
 				continue
-			_shade(f, dt)
+			if not f.ice: _shade(f, dt)
+			elif near_hole != null: f.gather(near_hole)
 		f.step(dt)
 		if f.rose:                 # it takes a fly from the top: the ring tells you where it stands
 			f.rose = false

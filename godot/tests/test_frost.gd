@@ -146,3 +146,24 @@ func test_broken_ice_and_a_thaw_leave_running_water() -> String:
 func test_a_blueprint_has_no_winter_in_it() -> String:
 	if Blueprint.drawn(Blocks.ICE, Frost.MARK) != [Blocks.AIR, 0]: return "a house on a frozen lake asks for ice, which nobody can get"
 	return "" if Blueprint.drawn(Blocks.ICE, 0) == [Blocks.ICE, 0] else "ice somebody laid is left out"
+
+## a hole you cut stays for a day, with the ice about it, and then it closes
+func test_a_hole_you_cut() -> String:
+	var w := VoxelWorld.new(4242, 4)
+	var c := _pool(w)
+	var s := Seasons.new(w, {"day": 1, "time": 0.5})
+	w.frost_line = w.gen.warmth_at(8, 8) + 0.3
+	s.frost.freshen(c)
+	var err := ""
+	var at := 8 + 8 * 16 + 46 * 256
+	if c.blocks[at] != Blocks.ICE: err = "no ice to cut"
+	c.blocks[at] = Blocks.WATER; c.meta[at] = 0
+	s.frost.holes[Vector3i(8, 46, 8)] = s.today
+	s.frost.freshen(c)
+	if err == "" and c.blocks[at] != Blocks.WATER: err = "it closed at once"
+	if err == "" and c.blocks[at + 1] != Blocks.ICE: err = "the ice about it went too"
+	s.frost.holes.clear()
+	s.frost.freshen(c)
+	if err == "" and c.blocks[at] != Blocks.ICE: err = "it never closed"
+	s.world = null; s.frost.world = null; s.stop(); w.free()
+	return err

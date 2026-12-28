@@ -13,11 +13,13 @@ const SEA := 0.15                   # and the sea so much
 const WARMS := 4                    # blocks from a light
 const STEP := 0.01                  # a chunk is looked at again once the cold has moved this far
 const EVERY := 0.1
+const HOLE := 1.0                   # days until one you cut closes
 const BUDGET := 700                 # µs
 
 var world: VoxelWorld
 var seasons: Seasons
 var _t := 0.0
+var holes := {}                    # what you cut: Vector3i -> when (Seasons.today). It stays open for a day
 
 func _init(w: VoxelWorld, s: Seasons) -> void:
 	world = w
@@ -35,6 +37,12 @@ func update(dt: float, who: Player = null, opening := false) -> void:
 	_t -= dt
 	if _t > 0.0: return
 	_t = EVERY
+	for p: Vector3i in holes.keys():
+		var open := world.is_ready_at(p.x, p.z) and world.get_block(p.x, p.y, p.z) == Blocks.WATER
+		if open and absf(seasons.today - float(holes[p])) < HOLE: continue
+		holes.erase(p)
+		var c: Chunk = world.chunks.get(Vector2i(p.x >> 4, p.z >> 4))
+		if open and c != null: c.frost = 99.0              # (look at it again)
 	# the nearest first, as many as fit in BUDGET; one that changes is drawn anew, so only one of those at a time
 	var me := Vector2i(world._want_key.x, world._want_key.y)
 	var stale: Array = []
@@ -61,7 +69,7 @@ func freshen(c: Chunk) -> int:
 	lamps.append(world.swimmer - Vector3i(c.cx * 16, 0, c.cz * 16))
 	var hit := [false, false, false, false]
 	var opened: Array[Vector3i] = []
-	var n := apply(c, world.gen, world.frost_line, lamps, hit, opened)
+	var n := apply(c, world.gen, world.frost_line, lamps, hit, opened, holes)
 	if n == 0: return 0
 	if not opened.is_empty(): Events.emit_event("water_opened", {"cells": opened})      # (a brook may run out of it again)
 	c.dirty = true
@@ -72,8 +80,9 @@ func freshen(c: Chunk) -> int:
 	return n
 
 ## freezes and thaws a chunk's own blocks; returns how many changed. Worker threads call it too, before a chunk is first drawn.
-## hit: which edges changed (west, east, north, south). opened: what has thawed goes in there, unless it's null
-static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i], hit := [], opened = null) -> int:
+## hit: which edges changed (west, east, north, south). opened: what has thawed goes in there, unless it's null.
+## cut: cells that are kept open
+static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i], hit := [], opened = null, cut := {}) -> int:
 	c.frost = freezes
 	if gen == null: return 0
 	var b := c.blocks
@@ -108,7 +117,7 @@ static func apply(c: Chunk, gen: WorldGen, freezes: float, lamps: Array[Vector3i
 			own += deep * DEEP + (SEA if c.biome[i] == WorldGen.BIOME_OCEAN else 0.0) + ((hash(Vector2i(x0 + x, z0 + z)) & 255) / 255.0 - 0.5) * 0.03
 			# (a little cold to spare before it closes, a little warmth before it opens: nothing flickers on the line)
 			var cold := own < freezes + (0.006 if id == Blocks.ICE else -0.006)
-			if cold and id == Blocks.WATER: cold = _open_sky(c, i, y)
+			if cold and id == Blocks.WATER: cold = _open_sky(c, i, y) and not cut.has(Vector3i(x0 + x, y, z0 + z))
 			if cold:
 				for l in lamps:
 					if absi(l.x - x) <= WARMS and absi(l.z - z) <= WARMS and absi(l.y - y) <= WARMS:

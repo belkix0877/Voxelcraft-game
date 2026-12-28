@@ -133,6 +133,12 @@ where one rises. Each has its own water and its own time:
 | Sandling | shallows | spring days |
 | Glasseye | deep still water | at night; its eyes give it away |
 | Stormback | deep still water | only in a thunderstorm |
+| Frostling | beneath the ice, at a hole | whenever it's frozen, day or night |
+
+**Ice fishing.** Break one block of a lake's ice and wait: the noise frightens them off, and then the light brings them.
+Let the bait hang in the hole. The hole stays open for a day.
+
+In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
 
 1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your
    pack, digging grass or earth sometimes turns up a **worm**. Bread does too.
