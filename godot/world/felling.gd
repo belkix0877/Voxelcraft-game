@@ -16,8 +16,10 @@ const WOOD := 0.45                    # from a log's middle to its bark
 const FARTHEST := 2.3                 # radians: over a cliff's edge it goes no further round than that
 const ROOM := 0.8                     # radians: it goes your way if it gets that far, else it looks for a better one
 const LONGEST := 9.0                  # seconds, whatever happens
-const LIES := 1.5                     # as long as it lies there whole
-const SHEDS := 0.30                   # and its crown
+const LIES := 2.4                     # as long as the trunk lies there
+const SHEDS := 0.25                   # after that its crown breaks up,
+const SHED_IN := 1.1                  # in so many seconds,
+const BITS := 7                       # bit by bit
 const HURTS_FROM := 2.5               # blocks a second at that place of the trunk
 
 class Felled:
@@ -36,6 +38,10 @@ class Felled:
 	var struck := {}                  # who has had it already
 	var node: Node3D = null
 	var crown: MeshInstance3D = null
+	var foliage: Array = []           # the crown's mesh, and how much of it has gone
+	var gone := 0
+	var drop := 0.0                   # it comes down on its stump first: how far, and how fast
+	var sinks := 0.0
 	var job := -1
 	var arrays: Array = []
 	var bounced := 0
@@ -98,6 +104,7 @@ func cut(p: Vector3i, id: int, meta: int, from: Vector3) -> bool:
 ## which way it can fall: away from you if there's room, else beside that, wherever it gets furthest
 func _aim(t: Felled, mid: Vector3, want: Vector3) -> void:
 	var best := -1.0
+	t.drop = 1.0
 	for turn in [0.0, 0.6, -0.6, 1.2, -1.2]:
 		var d := want.rotated(Vector3.UP, turn)
 		_turn(t, mid, d)
@@ -108,6 +115,7 @@ func _aim(t: Felled, mid: Vector3, want: Vector3) -> void:
 			t.dir = d
 		if free >= ROOM: break
 	_turn(t, mid, t.dir)
+	t.drop = 0.0
 
 func _turn(t: Felled, mid: Vector3, d: Vector3) -> void:
 	t.dir = d
@@ -120,11 +128,8 @@ func _turn(t: Felled, mid: Vector3, d: Vector3) -> void:
 		t.logs.append(v)
 		t.tall = maxf(t.tall, v.y + 0.5)
 
-## the cut leaves a gap: as it goes over it settles on its stump
-func _sink(at: float) -> float: return smoothstep(0.0, 0.7, at)
-
 func _pose(t: Felled, at: float) -> Transform3D:
-	return Transform3D(Basis(t.axis, at), t.hinge - Vector3(0, _sink(at), 0))
+	return Transform3D(Basis(t.axis, at), t.hinge - Vector3(0, t.drop, 0))
 
 func _hard(p: Vector3) -> bool:
 	var id := world.get_block(floori(p.x), floori(p.y), floori(p.z))
@@ -183,7 +188,9 @@ func _show(t: Felled) -> void:
 		mi.mesh = m
 		mi.position = Vector3(t.stump) - Vector3(8, ON, 8) - t.hinge
 		t.node.add_child(mi)
-		if layer == 1: t.crown = mi
+		if layer == 1:
+			t.crown = mi
+			t.foliage = t.arrays[layer]
 	t.arrays = []
 	t.node.transform = _pose(t, t.at)
 
@@ -247,7 +254,7 @@ func update(dt: float) -> void:
 				_noise("creak", t.hinge, t)
 		else:
 			t.t += dt
-			if t.crown != null and t.t >= SHEDS: _shed(t)
+			if t.crown != null and t.t >= SHEDS + SHED_IN * t.gone / BITS: _shed(t)
 			if t.t >= LIES:
 				_pay(t)
 				t.node.queue_free()
@@ -256,6 +263,12 @@ func update(dt: float) -> void:
 
 func _step(t: Felled, h: float) -> void:
 	t.t += h
+	if t.drop < 1.0:                                           # the cut left a gap: down onto the stump, and there it goes
+		t.sinks += G * h
+		t.drop = minf(1.0, t.drop + t.sinks * h)
+		t.at += TIP * 0.5 * h
+		if t.drop >= 1.0: _noise("sits", t.hinge - Vector3(0, 1, 0), t)
+		return
 	# a stick on its end, tipping: the taller it is, the slower it goes; the crown brakes it in the air, water far more
 	t.speed += h * (1.5 * G / t.tall * maxf(sin(t.at), 0.03) - AIR * t.speed * absf(t.speed))
 	if _afloat(t):
@@ -337,15 +350,31 @@ static func hurt(weighs: float, fast: float) -> float:
 	return clampf(fast * sqrt(weighs / 8.0) * 1.35, 1.0, 30.0)
 
 # ── what's left of it ──
+## one bit of the crown goes: every so many of its leaves, and they fly off where they were
 func _shed(t: Felled) -> void:
+	t.gone += 1
 	var pose := _pose(t, t.at)
+	if t.gone == 1 or t.gone == 4: _noise("leaves", pose * Vector3(0, t.tall * 0.7, 0), t)
 	var n := 0
 	for q: Vector3i in t.cut.leaves:
 		n += 1
-		if n % 9 == 0: Events.emit_event("vfx_burst", {"pos": pose * (Vector3(q) + Vector3.ONE * 0.5 - t.hinge), "tile": _leaf_tile(t), "n": 5})
-	t.crown.queue_free()
-	t.crown = null
-	_noise("leaves", pose * Vector3(0, t.tall * 0.7, 0), t)
+		if n % (BITS * 2) == t.gone: Events.emit_event("vfx_burst", {"pos": pose * (Vector3(q) + Vector3.ONE * 0.5 - t.hinge), "tile": _leaf_tile(t), "n": 4})
+	if t.gone >= BITS:
+		t.crown.queue_free()
+		t.crown = null
+		t.foliage = []
+		return
+	var all: PackedInt32Array = t.foliage[Mesh.ARRAY_INDEX]
+	var left := PackedInt32Array()
+	for i in range(0, all.size(), 6):                          # (a face is two triangles)
+		if ((i / 6) * 2654435761 >> 7) % BITS >= t.gone: left.append_array(all.slice(i, i + 6))
+	if left.is_empty(): return
+	var part := t.foliage.duplicate()
+	part[Mesh.ARRAY_INDEX] = left
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+	m.surface_set_material(0, t.crown.mesh.surface_get_material(0))
+	t.crown.mesh = m
 
 ## where a thing of the tree is now: from the trunk out to its place, as far as there's room (never through the ground)
 func _place(t: Felled, v: Vector3) -> Vector3:
@@ -374,6 +403,7 @@ func _noise(what: String, at: Vector3, t: Felled) -> void:
 	var big := clampf(t.weighs / 14.0, 0.5, 1.2)
 	match what:
 		"crack": Events.emit_event("sfx", {"name": "break", "mat": "wood", "pos": at, "pitch": 0.62})
+		"sits": Events.emit_event("sfx", {"name": "place", "mat": "wood", "pos": at, "pitch": 0.5, "vol": big})
 		"creak": Events.emit_event("sfx", {"name": "dig", "mat": "wood", "pos": at, "pitch": randf_range(0.42, 0.55), "vol": 0.7})
 		"crash":
 			Events.emit_event("sfx", {"name": "break", "mat": "wood", "pos": at, "pitch": 0.5, "vol": big})
