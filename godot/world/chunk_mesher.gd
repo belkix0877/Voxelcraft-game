@@ -54,6 +54,7 @@ class Layer:
 
 var chunks: Array            # 9 chunks around the centre, index (dz+1)*3 + (dx+1)
 var center: Chunk
+var stands := Vector3i.ZERO  # where the middle chunk's first block is in the world: leaves are bent and grass is strewn by it
 var L: VoxelLight
 var smooth := true
 var use_ao := true
@@ -93,6 +94,7 @@ static func _tufts() -> PackedByteArray:
 func _init(nine: Array, opts := {}) -> void:
 	chunks = nine
 	center = nine[4]
+	stands = Vector3i(center.cx * CS, 0, center.cz * CS)
 	smooth = opts.get("smooth", true)
 	use_ao = opts.get("ao", true)
 	fancy = opts.get("fancy", true)
@@ -431,8 +433,8 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 	# fancy leaves: no faces between leaves (what shows through the holes is the tufts), corners lit as if rounded
 	var bushy := fancy and wv > 0.0 and lay == 1
 	var rim := rims and lay == 0 and ps[pi + PA] >= 13 and _bare(pb[pi + PA])
-	var x0w := center.cx * CS + x
-	var z0w := center.cz * CS + z
+	var x0w := stands.x + x
+	var z0w := stands.z + z
 	var out_dir := Vector3.ZERO
 	var out_sky := -1
 	var out_blk := 0
@@ -512,7 +514,7 @@ func _cube_fast(id: int, x: int, y: int, z: int, fdi: PackedInt32Array) -> void:
 				var o := pi + (cx - 1) + (cz - 1) * PW + (cy - 1) * PA      # the lowest of the eight cells round the corner
 				var m := _t_airy[pb[o]] | (_t_airy[pb[o + 1]] << 1) | (_t_airy[pb[o + PW]] << 2) | (_t_airy[pb[o + PW + 1]] << 3) \
 					| (_t_airy[pb[o + PA]] << 4) | (_t_airy[pb[o + PA + 1]] << 5) | (_t_airy[pb[o + PA + PW]] << 6) | (_t_airy[pb[o + PA + PW + 1]] << 7)
-				var h := ((x0w + cx) * 73856093) ^ ((y + cy) * 19349663) ^ ((z0w + cz) * 83492791)
+				var h := ((x0w + cx) * 73856093) ^ ((stands.y + y + cy) * 19349663) ^ ((z0w + cz) * 83492791)
 				h = (h ^ (h >> 13)) * 1274126177
 				l.norms.append(_look[m * 6 + f])
 				l.verts.append(_bend[m] + Vector3(x + cx + ((h >> 8) & 255) * 0.0009 - 0.115, y + cy + ((h >> 16) & 255) * 0.0009 - 0.115, z + cz + ((h >> 24) & 255) * 0.0009 - 0.115))
@@ -577,7 +579,7 @@ func _tuft(l: Layer, id: int, x: int, y: int, z: int, out_dir: Vector3, sky: flo
 	var tile := TUFT[_t_tex[id * 4]]
 	if tile == 0:
 		return
-	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
+	var h := hash(stands + Vector3i(x, y, z))
 	var tint := Color.WHITE
 	if _t_tint[id] == 2:
 		var ti := (x + z * CS) * 3
@@ -714,7 +716,7 @@ func _cross(id: int, x: int, y: int, z: int) -> void:
 	var tint := _tint(id, 2, x, z) if Blocks.tint[id] != 0 else Color.WHITE
 	var wave: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 1.0, 1.0]) if Blocks.wave[id] > 0 else STILL
 	# a little random offset so fields of grass don't look like a grid
-	var h := hash(Vector3i(center.cx * CS + x, y, center.cz * CS + z))
+	var h := hash(stands + Vector3i(x, y, z))
 	var ox := (float(h & 255) / 255.0 - 0.5) * 0.25
 	var oz := (float((h >> 8) & 255) / 255.0 - 0.5) * 0.25
 	var uv := [Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.position.y)]

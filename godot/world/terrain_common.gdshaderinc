@@ -247,6 +247,16 @@ vec3 dried(vec3 tex) {
 	return mix(tex, dot(tex, vec3(0.30, 0.59, 0.11)) * light_curve(vec3(1.44, 1.15, 0.52)), green);
 }
 
+// Which leaves a season has taken, and the colour of each, go by the place it grew at. A tree coming down (world/felling.gd)
+// is the one thing drawn here that's turned: where this bit of it stood while it still did, and n as it was then. Its hinge
+// is at a whole height, and it sinks less than one block from it, so the height it had can be told from where it is
+vec3 grew_at(mat4 m, inout vec3 n) {
+	if (abs(m[1].x) + abs(m[1].z) < 0.000001) return world_pos;
+	mat3 back = transpose(mat3(m));
+	n = back * n;
+	return back * (world_pos - m[3].xyz) + vec3(m[3].x, ceil(m[3].y - 0.0005), m[3].z);
+}
+
 // ── the seasons (seasons.gdshaderinc) ──
 // how much snow lies on what faces up here, 0 .. 1: it comes and goes in patches, and lies thin under trees and eaves
 float snow_lies(vec3 at, float sky) {
@@ -297,12 +307,12 @@ float on_line(vec2 p, vec2 a, vec2 b) {
 
 // what a pixel of a crown is: 0 a leaf as ever · 1 nothing, the leaf fell · 2 a twig, which shows where leaves are gone.
 // Whole sprigs go, not single dots, and no two blocks lose the same
-int bough(vec2 uv, vec3 n) {
+int bough(vec2 uv, vec3 n, vec3 grew) {
 	if (clim.y > -0.4 || season.w < 0.5) return 0;
 	vec2 cell = floor(uv * 16.0);
 	bool tuft = cell == OAK_TUFT || cell == BIRCH_TUFT;
 	if (cell != OAK && cell != BIRCH && !tuft) return 0;
-	vec3 at = floor(world_pos - n * 0.5);
+	vec3 at = floor(grew - n * 0.5);
 	vec3 bit = at + vec3(floor(uv * ATLAS_PX / 9.0), 0.0) * 1.7;
 	if (fract(sin(dot(bit, vec3(12.9898, 78.233, 37.719))) * 43758.5453) >= leaves_now(clim.y).y * 1.02) return 0;
 	// drawn in the picture's own dots, turned about from block to block
@@ -320,7 +330,7 @@ int bough(vec2 uv, vec3 n) {
 }
 
 // leaves and plants: as solid_year(), and the crowns of oaks and birches turn. wave: 0.5 on leaves
-vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec2 uv, float wave, int what) {
+vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec3 grew, vec2 uv, float wave, int what) {
 	if (season.w < 0.5 || wave < 0.4) return tex;
 	vec2 cell = floor(uv * 16.0);
 	bool oak = cell == OAK || cell == OAK_TUFT;
@@ -333,8 +343,8 @@ vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec2 uv, float wave, int wha
 		if (l.x > 0.0) {
 			// every tree has a time and a colour of its own: birches go gold, oaks anything from gold to deep red
 			// (a block or two in every crown is a little ahead of the rest)
-			vec2 m = textureLod(cloud_shadows, (world_pos.xz + world_pos.y * 0.3) / 230.0, 3.0).rg;
-			vec3 block = floor(world_pos - n * 0.5);
+			vec2 m = textureLod(cloud_shadows, (grew.xz + grew.y * 0.3) / 230.0, 3.0).rg;
+			vec3 block = floor(grew - n * 0.5);
 			m += (fract(sin(vec2(dot(block, vec3(12.9898, 78.233, 37.719)), dot(block, vec3(39.346, 11.135, 83.155)))) * 43758.5453) - 0.5) * 0.09;
 			float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
 			float turned = smoothstep(own * 0.45, own * 0.45 + 0.5, l.x);
@@ -347,7 +357,7 @@ vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec2 uv, float wave, int wha
 		}
 		tint *= mix(vec3(1.0), vec3(1.10, 1.14, 0.72), l.z);
 	} else tex = plant_year(tex, tint);
-	float snow = snow_lies(world_pos, lightv.x);
+	float snow = snow_lies(grew, lightv.x);
 	if (snow > 0.0) {
 		// it lies on top of a crown and is caught among the leaves
 		snow *= wave < 0.6 ? clamp(0.30 + 0.75 * n.y, 0.12, 0.95) : 0.45;
