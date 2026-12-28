@@ -155,6 +155,8 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	Game.set_state(Game.State.LOADING)
 	overlay.travel_begin(Dims.display_name(to), portal == Dims.SKY_PORTAL or (portal == 0 and to == Dims.SKY))
 	Events.emit_event("sfx", {"name": "fizz", "vol": 0.8, "pitch": 0.6})
+	if main.angling != null: main.angling.come_home()      # (while its water is still there)
+	if main.fishes != null: main.fishes.clear()
 	# leave: everything of this dimension goes to its folder
 	_remember(dim, p.position)
 	# a following Mossling close by comes along (taken out before this dimension saves)

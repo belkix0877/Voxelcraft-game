@@ -122,7 +122,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _lines_end, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _an_old_one, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _lines_end, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _an_old_one, _digs, _through_a_portal]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -426,6 +426,28 @@ func _ice() -> String:
 	a.come_home()
 	Seasons.current.frost.holes.clear()
 	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
+	return bad
+
+## you go to another dimension with a fish on: the line is home before you leave, whole, and nothing of the water comes along
+func _through_a_portal() -> String:
+	_fresh()
+	var fi := _fish(mid)
+	_throw(mid)
+	a.on = fi
+	a._hook()
+	if a.state != Angling.FIGHT: return "it isn't on"
+	var whole: Dictionary = main.inventory.slots[main.interaction.selected].duplicate()
+	said.clear()
+	for n: Node in [a, f, p]: n.set_physics_process(true)
+	await main.dims.travel(Dims.EMBER)
+	await _frames(20)
+	var bad := ""
+	if main.dims.dim != Dims.EMBER: bad = "you aren't there"
+	elif a.state != Angling.IDLE or p.drag != Vector3.ZERO: bad = "the line is still out"
+	elif said.any(func(t: String) -> bool: return "line" in t or "hook" in t): bad = "it says %s" % [said]
+	elif main.inventory.slots[main.interaction.selected] != whole: bad = "the line is worn: %s" % main.inventory.slots[main.interaction.selected]
+	elif not f.fish.is_empty(): bad = "%d fish came along" % f.fish.size()
+	await main.dims.travel(Dims.OVER, 0, mid + Vector3(0, 3, 0))
 	return bad
 
 ## one with a name: seen, fought with the rod, landed once and for all, and up on its board
