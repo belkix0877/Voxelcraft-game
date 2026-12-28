@@ -6,11 +6,18 @@ extends Node3D
 
 enum {LIE, COMING, BIT, HOOKED, FLED}
 
-## cm: how long they grow; deep: the water they need; under: how far beneath the top they stand, near enough to see and to feed
+## cm: how long they grow; deep: the water they need, most: the deepest they stand in; under: how far beneath the top, near
+## enough to see and to feed; waits: it doesn't cruise, even in still water; rises: it comes up for flies. Who is about
+## when: Fishes.wants
 static var KINDS := {
-	"trout": {"item": "BROOK_TROUT", "cm": [18, 46], "deep": 2, "under": 0.75},
-	"perch": {"item": "SILVER_PERCH", "cm": [14, 33], "deep": 2, "under": 0.8},
+	"trout": {"item": "BROOK_TROUT", "cm": [18, 46], "deep": 2, "under": 0.75, "rises": true},
+	"perch": {"item": "SILVER_PERCH", "cm": [14, 33], "deep": 2, "under": 0.8, "rises": true},
 	"glasseye": {"item": "GLASSEYE", "cm": [35, 82], "deep": 4, "under": 0.85},
+	"carp": {"item": "MUD_CARP", "cm": [30, 78], "deep": 2, "under": 0.95},
+	"reedpike": {"item": "REEDPIKE", "cm": [40, 96], "deep": 2, "under": 0.7, "waits": true},
+	"sunfin": {"item": "SUNFIN", "cm": [16, 42], "deep": 3, "under": 0.6, "rises": true},
+	"stormback": {"item": "STORMBACK", "cm": [50, 105], "deep": 4, "under": 0.7, "rises": true},
+	"pebble": {"item": "SANDLING", "cm": [7, 13], "deep": 2, "most": 3, "under": 0.75},
 }
 const SIZE := 2.1 / 100.0          # blocks to a centimetre: larger than life, or nobody would see them from the bank
 const SEES := 2.3                  # how far off it notices a bait before its nose
@@ -22,7 +29,7 @@ var kind := ""
 var cm := 30
 var lie := Vector3.ZERO            # its place
 var cell := Vector2i.ZERO
-var night := false
+var leaving := false               # its time is over: gone as soon as nobody looks
 var state := LIE
 var pos := Vector3.ZERO
 var was := Vector3.ZERO            # where it was a tick ago, for the frames in between
@@ -49,7 +56,7 @@ var _tail := Node3D.new()
 
 func _init(w: VoxelWorld, s: WorldSim, spec: Dictionary) -> void:
 	world = w; sim = s
-	kind = spec.kind; cm = spec.cm; lie = spec.at; cell = spec.cell; night = spec.get("night", false)
+	kind = spec.kind; cm = spec.cm; lie = spec.at; cell = spec.cell;
 	pos = lie; was = lie; _goal = lie
 	_seed = float(hash(cell) % 1000) * 0.01
 	_t = _seed
@@ -210,6 +217,10 @@ func _hold(dt: float) -> void:
 		if d.length() > 1.0: _turn(d, 4.0, dt)              # (on its way back to its place)
 		else: _turn(-stream + side * sin(_t * 0.9) * 0.2, 3.0, dt)
 		return
+	if KINDS[kind].get("waits", false):
+		_goal = lie + Vector3(sin(_t * 0.4), 0, cos(_t * 0.3)) * 0.08
+		_swim(_goal - pos, 0.6 if _goal.distance_to(pos) > 0.5 else 0.1, dt) if _goal.distance_to(pos) > 0.12 else _drift_still(dt)
+		return
 	if pos.distance_to(_goal) < 0.4 or fposmod(_t, 9.0) < dt:      # still water: slowly round its place
 		var a := _seed + floorf(_t / 9.0) * 2.4
 		for i in 5:
@@ -220,13 +231,17 @@ func _hold(dt: float) -> void:
 ## now and then a calm one tips up, sips something from the top and sinks back
 func _feed(dt: float) -> void:
 	_rise -= dt
-	if shy > 0.0 or night: _rise = maxf(_rise, 3.0)
+	if shy > 0.0 or not KINDS[kind].get("rises", false): _rise = maxf(_rise, 3.0)
 	if _rise > 0.0: return
 	_up += dt / 1.4
 	if _up >= 0.5 and _up - dt / 1.4 < 0.5: rose = true
 	if _up >= 1.0:
 		_up = 0.0
 		_rise = 7.0 + fposmod(_t * 3.7 + _seed, 9.0)
+
+func _drift_still(dt: float) -> void:
+	vel = vel.lerp(Vector3.ZERO, 1.0 - exp(-3.0 * dt))
+	yaw += sin(_t * 0.5) * 0.04 * dt
 
 func _come(dt: float) -> void:
 	if _bait == null: leave(0.0); return

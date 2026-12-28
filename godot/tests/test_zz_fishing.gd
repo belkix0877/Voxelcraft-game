@@ -20,7 +20,7 @@ func _frames(n: int) -> void:
 func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
 
 func test_models_and_items() -> String:
-	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD"]:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING"]:
 		var id := int(Data.item_ids.get(n, -1))
 		if id < 0 or FishModels.of(id) == "": return n
 		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
@@ -31,6 +31,33 @@ func test_models_and_items() -> String:
 		if full < 250 or full > 3000: return "%s's picture has %d dots" % [n, full]
 	for k in Fish.KINDS:
 		if int(Data.smelting.get(int(Data.item_ids[Fish.KINDS[k].item]), 0)) != int(Data.item_ids.COOKED_FISH): return "%s can't be cooked" % k
+	return ""
+
+## each has its water and its time, and nobody is about when it isn't
+func test_who_is_about() -> String:
+	var spots := {"lake": {"deep": 6, "run": 0.0, "edge": false}, "bank": {"deep": 2, "run": 0.0, "edge": true}, "river": {"deep": 3, "run": 0.9, "edge": true}}
+	var seen := {}                     # kind -> the moments it's about
+	for place in spots:
+		for sun in [0.02, 0.25, 0.35, 0.5, 0.75]:
+			for season in 4:
+				for lat in [2.0, 35.0]:
+					for storm in [false, true]:
+						var when := Fishes.time_of(sun, season, lat, storm)
+						var most := 0.0
+						for k in Fish.KINDS:
+							var w := Fishes.wants(k, spots[place], when)
+							most = maxf(most, w)
+							if w > 0.0: seen[k] = seen.get(k, []) + [{"place": place, "part": when.part, "season": season, "lat": lat, "storm": storm}]
+						if most <= 0.0 and place != "bank": return "nobody at all: %s, %s" % [place, when]
+	for k in Fish.KINDS:
+		if not seen.has(k): return "%s is never about" % k
+	var only := {"glasseye": func(s) -> bool: return s.part == "night" and s.place == "lake", "reedpike": func(s) -> bool: return s.part == "dusk" and s.place == "bank",
+		"stormback": func(s) -> bool: return s.storm and s.place == "lake", "trout": func(s) -> bool: return s.place == "river",
+		"pebble": func(s) -> bool: return s.season == 0 and s.place == "bank", "sunfin": func(s) -> bool: return s.part == "noon" and (s.lat < 25.0 or s.season == 1),
+		"carp": func(s) -> bool: return s.lat < 25.0 or s.season == 1}
+	for k in only:
+		for s in seen[k]:
+			if not only[k].call(s): return "%s is about at %s" % [k, s]
 	return ""
 
 func test_shadow() -> String:
@@ -137,9 +164,10 @@ func _seeds() -> String:
 	var at := Vector2i(floori(mid.x / 8), floori(mid.z / 8))
 	for z in range(-2, 3):
 		for x in range(-2, 3):
-			for night in [false, true]:
-				var one := Fishes.who(main.world, at + Vector2i(x, z), night)
-				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), night)): return "another fish the second time"
+			for sun in [0.05, 0.25, 0.35, 0.5]:
+				var when := Fishes.time_of(sun)
+				var one := Fishes.who(main.world, at + Vector2i(x, z), when)
+				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), when)): return "another fish the second time"
 				if one.is_empty(): continue
 				seen += 1
 				if main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z)) != Blocks.WATER: return "%s stands in block %d" % [one, main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z))]
