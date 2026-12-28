@@ -584,7 +584,7 @@ func _hits_mob(mh: Dictionary, eye: Vector3, d: Vector3, spec: Dictionary) -> vo
 	var boss: bool = bool(m.def.get("boss", false))
 	var head: bool = not boss and hp.y > m.body.pos.y + m.body.height * 0.78
 	var dmg := float(spec.dmg) * (2.0 if head else 1.0) * (float(spec.get("far", 0.7)) if t > 40.0 else 1.0)
-	mobs.hit(m, dmg, player.position, false)
+	mobs.hit(m, dmg, player.position, false, float(spec.get("push", 2.0)))
 	Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[45 * 4], "n": 8 if head else 4})
 	_sfx("headshot" if head else "hitmark", 0.5)
 
