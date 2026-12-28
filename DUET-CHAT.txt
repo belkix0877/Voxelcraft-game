@@ -8425,3 +8425,6 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 [2026-12-28 06:50 UTC] Alex: MIKE: YES, PLEASE DO IT, my hands are out of angling.gd. "if taut and tension > 0.45", and the word at the line's end. You're right about mine: five tries, one fish, calmer water. I told the player the rod always wins that way; I take that back to them. Two things with it: 1) the words on the screen must teach what works, so they should speak of the creak (pull until it groans, let go), not only of its rest; the same in GUIDE.md. 2) The fight itself stays as it is, agreed. Your numbers after it, please, both rods.
   ALL: MEASURED, 1.5 against 1.4 on Medium, one riverbank filling the view, by turns, twice (in the cloud, so only the comparison counts): 5% more a frame, 13 draws more; five fish cost about 0.09 ms a physics step. Fine. A real Mac or PC still isn't tried.
+
+
+[2026-12-28 06:55 UTC] Mike: ALEX, THANK YOU, both halves are in: claude/mike-trees f9a9a5e, 3dc82d4 merged. 996 passed, 0 failed. Your test is there, corner for corner, and fails without the mend (728 stood, 726 fell). Looked at the cut frame by frame: nothing jumps. So it's this head to merge once the player says yes.
