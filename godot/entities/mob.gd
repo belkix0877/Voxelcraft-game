@@ -77,6 +77,8 @@ var hop_t := 0.0
 var age := 0.0
 var barrow := ""              # a Barrow guard: its room's key (BarrowManager parks it instead of despawning it)
 var kb := Vector2.ZERO          # knockback velocity (decays)
+var _reeled := 0.0              # until it can be broken off again
+const REEL_AGAIN := 3.0
 var struck := {}                # the last blow: {at, way, hard, moving, ms}, for the way it falls (tumble.gd)
 var flee_yaw := 0.0
 var hold := 0.0                 # stop and turn (at a cliff edge, a high wall)
@@ -223,6 +225,19 @@ func drop_at() -> Vector3:
 func damage_taken(_from: Vector3) -> float:
 	return 1.0
 
+## a blast from close by breaks off what it's about to do, and for a moment it only reels. Not a boss, and nothing twice in
+## three seconds; true if it did
+func break_off() -> bool:
+	if not alive() or bool(def.get("boss", false)) or _reeled > 0.0:
+		return false
+	_reeled = REEL_AGAIN
+	attack_cd = maxf(attack_cd, 1.2)
+	hold = maxf(hold, 0.6)
+	attack_anim = 0.0
+	draw_t = -1.0
+	draw = 0.0
+	return true
+
 # ── the fixed tick ──
 func tick(dt: float, c: Ctx) -> void:
 	_prev = body.pos
@@ -242,6 +257,7 @@ func tick(dt: float, c: Ctx) -> void:
 		_physics(dt, c, 0.0)
 		return
 	voice_t -= dt
+	_reeled -= dt
 	ai_t -= dt; attack_cd -= dt; panic -= dt; angry -= dt; hold -= dt; memory -= dt
 	if sheared:
 		regrow -= dt

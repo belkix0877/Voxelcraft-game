@@ -220,6 +220,11 @@ Each boss opens the way to the next, and the journal always names the next step.
   again. Aim with a block's edge just under the barrel (a wall, a sill, a slab) and the gun rests on it, steady; the Sidearm
   can't. **G** shoves what's at arm's length with the gun (on a controller the right stick's click, while a gun is in hand). Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
+- **What only that gun can do:** the **Sidearm** shoots true while you sprint or hang on a ladder; any other gun slows you to
+  a walk as you fire, and on a ladder they want both your hands. The **Repeater** shoots closer together with every hit on
+  the same creature: small gold corners close in on the crosshair, and a second without a hit loses it. The
+  **Scattergun**, within four blocks, breaks off what a creature is about to do and throws it back, once in three
+  seconds. The **Long Rifle**'s round goes through one creature into the next. A boss is never broken off, and stops a round.
 - **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds one round and hits hard: a head shot drops
   a zombie as far off as you can make it out. Then you work the bolt and press in the next one, which takes about three
   seconds and starts by itself. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.

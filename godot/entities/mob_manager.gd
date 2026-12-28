@@ -255,14 +255,14 @@ func hostiles_near(pos: Vector3, radius: float) -> int:
 	return n
 
 ## nearest living mob whose box the ray hits within max_dist: {} or {"mob": Mob, "dist": float}
-func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, past: Mob = null) -> Dictionary:
 	if dir.length_squared() < 1e-8:
 		return {}
 	var d := dir.normalized()
 	var best: Mob = null
 	var best_t := max_dist
 	for m in mobs:
-		if not m.alive():
+		if not m.alive() or m == past:
 			continue
 		for bx: AABB in m.hit_boxes():
 			if bx.get_center().distance_squared_to(origin) > (max_dist + 3.0) * (max_dist + 3.0):

@@ -16,6 +16,27 @@ extends RefCounted
 ## which settles again, speed: how quickly}, "drift" (radians sideways, shot by shot through a burst, always the same) and "rest" (a
 ## block under the barrel steadies it).
 
+## "gift": the one thing this gun does and no other: "run" (it shoots, and true, while you sprint or hang on a ladder; the others
+## slow you to a walk, and on a ladder they want both hands), "focus" (each hit on the same creature draws its shots closer
+## together), "throw" (up close it breaks off what a creature is about to do and throws it back) and "through" (the shot goes on
+## through one creature into the next).
+
+const FOCUS_HITS := 10           # so many hits on one creature, and the shots are as close together as they get
+const FOCUS_BEST := 0.3          # what's left of the spread then
+const FOCUS_HOLDS := 1.2         # seconds without a hit before it's gone
+const THROW_REACH := 4.5         # blocks
+const THROW_PELLETS := 4         # so many of the blast's must land on it
+const THROW_HARD := 13.0         # against 7 for any other blow
+
+## the gift in words, for the item's card
+static func gift_line(g: Dictionary) -> String:
+	match String(g.get("gift", "")):
+		"run": return "Shoots true on the run and on a ladder"
+		"focus": return "Closer together with every hit on the same foe"
+		"throw": return "Up close: breaks off an attack and throws the foe back"
+		"through": return "Goes through one creature into the next"
+	return ""
+
 static var _by_id := {}
 
 static func spec(id: int) -> Dictionary:

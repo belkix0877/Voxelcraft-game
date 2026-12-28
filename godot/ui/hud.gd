@@ -382,6 +382,7 @@ func ammo(d: Dictionary) -> void:
 		_ammo_box.add_child(_ammo)
 	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
 	_gun_hint(("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
+	(crosshair as Crosshair).focus = float(d.get("focus", 0)) / Guns.FOCUS_HITS
 	_ammo_box.visible = bool(d.get("visible", false))
 	_ammo.visible = _ammo_box.visible
 	if not _ammo.visible:
@@ -649,6 +650,12 @@ func toast(d: Dictionary) -> Control:
 
 # ── pieces ──
 class Crosshair extends Control:
+	var focus := 0.0:                # 0..1: how well the gun has settled on one foe. Four small corners close in on the cross
+		set(v):
+			if v != focus:
+				focus = v
+				queue_redraw()
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -661,6 +668,14 @@ class Crosshair extends Control:
 		draw_rect(Rect2(c.x - 11, c.y - 2, 22, 4), shadow)
 		draw_rect(Rect2(c.x - 1, c.y - 10, 2, 20), white)
 		draw_rect(Rect2(c.x - 10, c.y - 1, 20, 2), white)
+		if focus > 0.0:
+			var far := roundf(lerpf(19.0, 8.0, focus))
+			var gold := Color(1.0, 0.82, 0.42, 0.35 + 0.6 * focus)
+			for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var at := c + k * far
+				for bar: Rect2 in [Rect2(at, Vector2(-5.0 * k.x, 2.0 * -k.y)), Rect2(at, Vector2(2.0 * -k.x, -5.0 * k.y))]:
+					draw_rect(bar.abs().grow(1.0), Color(0, 0, 0, 0.4 * gold.a))
+					draw_rect(bar.abs(), gold)
 
 class Slot extends Control:
 	var filled := false:

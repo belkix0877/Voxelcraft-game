@@ -40,6 +40,7 @@ var head_in_water := false
 var flying := false
 var sneaking := false
 var sprinting := false
+var hands_full := 0.0            # seconds: a gun for two hands was just fired, and you don't sprint with that
 var creative := false
 var air_time := 0.0
 var jump_buffer := 0.0
@@ -189,7 +190,8 @@ func _perf__physics_process(dt: float) -> void:
 	var want_sneak := playing and (_sneak_toggle if Settings.get_value("toggle_sneak") else Input.is_action_pressed("sneak"))
 	sneaking = want_sneak and not flying and board.is_empty()
 	var want_sprint: bool = playing and (_sprint_toggle or (not Settings.get_value("toggle_sprint") and Input.is_action_pressed("sprint")))
-	sprinting = want_sprint and fwd > 0 and not sneaking and not in_water
+	hands_full = maxf(0.0, hands_full - dt)
+	sprinting = want_sprint and fwd > 0 and not sneaking and not in_water and hands_full <= 0.0
 	if fwd <= 0: _sprint_toggle = false
 	in_water = _liquid_at(position + Vector3(0, 0.4, 0))
 	head_in_water = _liquid_at(eye_position())

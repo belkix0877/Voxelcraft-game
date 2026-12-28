@@ -33,6 +33,7 @@ var _gun_arm_l: MeshInstance3D
 var _gun_flash: MeshInstance3D
 var _gun_round: MeshInstance3D       # the round in your fingers, on its way into a bolt gun
 var _case_out := false               # this reload's spent case has flown
+var _run := 0.0                      # how far the gun is swung aside because you sprint
 var _tilt := 0.0                     # how far the gun is turned towards you to load it
 var _mag_off := 0.0                  # how far the magazine is out of it
 var _dt := 0.0                       # this frame's time
@@ -502,8 +503,10 @@ func _pose_gun() -> void:
 	# laid on a block it sinks onto it, a hair
 	m.origin.y -= 0.007 * weapons.rested * a
 	m = m * _shove()
-	if player.sprinting and weapons.ads < 0.3:
-		m = m * Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, -0.35), Vector3(0.04, -0.08, 0.02))
+	# swung aside while you sprint; a gun that shoots on the run comes round for that, and stays up a moment
+	_run = move_toward(_run, 1.0 if player.sprinting and weapons.ads < 0.3 and not weapons.shooting_on_the_run() else 0.0, _dt * (14.0 if weapons.shooting_on_the_run() else 6.0))
+	var r := _ease(_run)
+	m = m * Transform3D(Basis(Vector3.UP, 0.6 * r) * Basis(Vector3.RIGHT, -0.35 * r), Vector3(0.04, -0.08, 0.02) * r)
 	var mag_off := 0.0
 	var pump_off := 0.0
 	var reload_roll := Basis.IDENTITY

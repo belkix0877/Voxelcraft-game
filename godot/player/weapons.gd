@@ -40,6 +40,10 @@ var _rest_look := 0
 var strike_t := 0.0             # counts down while you shove with the gun
 var _struck := false
 var _let_down := false          # the bowstring was let down: not drawn again before the button is up
+var _focus := 0                 # hits in a row on _focus_on (the "focus" gift)
+var _focus_on: Mob = null
+var _focus_t := 0.0
+var _full_ms := -100000
 const STRIKE_TIME := 0.8        # from one shove to the next
 const STRIKE_LANDS := 0.12      # when it lands
 const STRIKE_BUSY := 0.45       # so long both hands are at it
@@ -268,6 +272,8 @@ func _update_gun(dt: float) -> void:
 	cd -= dt
 	pump = maxf(0.0, pump - dt)
 	strike_t = maxf(0.0, strike_t - dt)
+	_focus_t -= dt
+	if _focus > 0 and (_focus_t <= 0.0 or not is_instance_valid(_focus_on) or not _focus_on.alive()): _lose_focus()
 	var s = held()
 	if not Guns.is_gun(s):
 		ads = 0.0
@@ -275,6 +281,7 @@ func _update_gun(dt: float) -> void:
 		inspect = 0.0
 		_last_id = 0
 		_last_stack = null
+		_lose_focus()
 		_trigger = false
 		_on_rest = false
 		rested = 0.0
@@ -286,6 +293,7 @@ func _update_gun(dt: float) -> void:
 	if _last_id != int(s.id) or not is_same(s, _last_stack):
 		_last_id = int(s.id)
 		_last_stack = s
+		_lose_focus()
 		_break_off()
 		_told = false
 		inspect = 0.0
@@ -442,7 +450,26 @@ func _load_shell(s: Dictionary) -> void:
 		pump = 0.5
 	inv.changed()
 
+func _lose_focus() -> void:
+	_focus = 0
+	_focus_on = null
+
+## has the gun that can just been fired at a sprint? (player_view.gd keeps it up)
+func shooting_on_the_run() -> bool:
+	return _since < 0.7 and holding_gun() and String(Guns.spec(int(held().id)).get("gift", "")) == "run"
+
+## hanging on a ladder with a gun for two hands?
+func hands_taken(spec: Dictionary) -> bool:
+	return player.on_ladder and not player.on_ground and String(spec.get("gift", "")) != "run"
+
 func fire(s: Dictionary, spec: Dictionary) -> void:
+	if hands_taken(spec):
+		var now := Time.get_ticks_msec()
+		if now - _full_ms > 1500:
+			Events.emit_event("toast", {"text": "Both hands are on the ladder · a Sidearm would do", "kind": "warn"})
+		_full_ms = now
+		cd = 0.3
+		return
 	if Guns.mag_of(s) <= 0 or Guns.step_of(s) == 2:
 		_sfx("dryfire")
 		cd = 0.3
@@ -455,14 +482,19 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		pump = 0.55
 	var d := player.look_dir()
 	var eye := player.eye_position()
-	var moving := Vector2(player.vel.x, player.vel.z).length() > 1.0
-	var cone := spread * (1.0 - ads * (0.85 if Guns.has_att(s, "scope") else 0.65)) * (1.0 if player.on_ground else 2.2) * (1.35 if moving else 1.0) * (0.8 if Guns.has_att(s, "grip") else 1.0)
+	var gift := String(spec.get("gift", ""))
+	var steady_run := gift == "run" and (player.sprinting or player.on_ladder)
+	if gift != "run": player.hands_full = maxf(0.45, cd)
+	var moving := Vector2(player.vel.x, player.vel.z).length() > 1.0 and not steady_run
+	var cone := spread * (1.0 - ads * (0.85 if Guns.has_att(s, "scope") else 0.65)) * (1.0 if player.on_ground or steady_run and player.on_ladder else 2.2) * (1.35 if moving else 1.0) * (0.8 if Guns.has_att(s, "grip") else 1.0)
 	if spec.has("aimSpread"):
 		# hopeless from the hip, and dead on once it's up and you stand still
 		cone = lerpf(spread, float(spec.aimSpread), ads)
 		if moving or not player.on_ground:
 			cone += float(spec.get("sway", 0.0)) * (1.0 if player.on_ground else 2.2)
 	cone *= lerpf(1.0, 0.5, rested)
+	if gift == "focus": cone *= lerpf(1.0, Guns.FOCUS_BEST, float(_focus) / Guns.FOCUS_HITS)
+	var struck := {}      # creature -> how many of this shot's landed on it
 	for k in int(spec.get("pellets", 1)):
 		# a random direction inside the spread cone
 		var a := randf() * TAU
@@ -470,7 +502,8 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		var u := Vector3(-d.z, 0, d.x).normalized()
 		var v := u.cross(d)
 		var dir := (d + u * cos(a) * r + v * sin(a) * r).normalized()
-		hitscan(eye, dir, spec)
+		for m in hitscan(eye, dir, spec): struck[m] = int(struck.get(m, 0)) + 1
+	_give(gift, struck)
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady
@@ -522,28 +555,62 @@ func _shade(eye: Vector3) -> float:
 	var l := world.approx_light(eye)
 	return clampf(maxf(l.x / 15.0 * (0.15 + 0.85 * Game.daylight), l.y / 15.0), 0.15, 1.0)
 
-func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> void:
+## one pellet or bullet on its way; returns the creatures it struck, the nearest first
+func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> Array:
 	var rng := float(spec.get("range", 90.0))
 	var hit := world.raycast(eye, d, rng, false, true)   # bullets pass grass and flowers
 	var bd: float = float(hit.dist) if not hit.is_empty() else rng
+	var struck := []
 	var mh: Dictionary = mobs.raycast(eye, d, bd) if mobs != null else {}
 	if not mh.is_empty():
-		var m = mh.mob
-		var t := float(mh.dist)
-		var hp := eye + d * t
-		var boss: bool = bool(m.def.get("boss", false))
-		var head: bool = not boss and hp.y > m.body.pos.y + m.body.height * 0.78
-		var dmg := float(spec.dmg) * (2.0 if head else 1.0) * (float(spec.get("far", 0.7)) if t > 40.0 else 1.0)
-		mobs.hit(m, dmg, player.position, false)
-		Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[45 * 4], "n": 8 if head else 4})
-		_sfx("headshot" if head else "hitmark", 0.5)
-	elif not hit.is_empty():
-		var p: Vector3i = hit.pos
-		var hp := eye + d * bd - d * 0.05
-		Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[int(hit.id) * 4 + 1], "n": 5})
-		if int(hit.id) == Blocks.GLASS or int(hit.id) == Blocks.SKYGLASS or int(hit.id) == Blocks.ICE:
-			interaction.remove_block_at(p, false)
-			Events.emit_event("sfx", {"name": "break", "mat": "glass", "pos": hp})
+		_hits_mob(mh, eye, d, spec)
+		struck.append(mh.mob)
+		if String(spec.get("gift", "")) != "through" or bool(mh.mob.def.get("boss", false)):
+			return struck
+		# on through that one, into the next or whatever is behind it
+		var next: Dictionary = mobs.raycast(eye, d, bd, mh.mob)
+		if not next.is_empty():
+			_hits_mob(next, eye, d, spec)
+			struck.append(next.mob)
+			return struck
+	if not hit.is_empty():
+		_hits_block(hit, eye + d * bd - d * 0.05)
+	return struck
+
+func _hits_mob(mh: Dictionary, eye: Vector3, d: Vector3, spec: Dictionary) -> void:
+	var m = mh.mob
+	var t := float(mh.dist)
+	var hp := eye + d * t
+	var boss: bool = bool(m.def.get("boss", false))
+	var head: bool = not boss and hp.y > m.body.pos.y + m.body.height * 0.78
+	var dmg := float(spec.dmg) * (2.0 if head else 1.0) * (float(spec.get("far", 0.7)) if t > 40.0 else 1.0)
+	mobs.hit(m, dmg, player.position, false)
+	Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[45 * 4], "n": 8 if head else 4})
+	_sfx("headshot" if head else "hitmark", 0.5)
+
+func _hits_block(hit: Dictionary, at: Vector3) -> void:
+	Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.tex[int(hit.id) * 4 + 1], "n": 5})
+	if int(hit.id) == Blocks.GLASS or int(hit.id) == Blocks.SKYGLASS or int(hit.id) == Blocks.ICE:
+		interaction.remove_block_at(hit.pos, false)
+		Events.emit_event("sfx", {"name": "break", "mat": "glass", "pos": at})
+
+## what the gun's own gift makes of a shot that struck these (creature -> how many times)
+func _give(gift: String, struck: Dictionary) -> void:
+	if struck.is_empty(): return
+	if gift == "focus":
+		var m: Mob = struck.keys()[0]
+		if m != _focus_on: _focus = 0
+		_focus_on = m
+		_focus = mini(_focus + 1, Guns.FOCUS_HITS)
+		_focus_t = Guns.FOCUS_HOLDS
+	elif gift == "throw":
+		for m: Mob in struck:
+			if struck[m] < Guns.THROW_PELLETS or not m.alive() or m.body.pos.distance_to(player.position) > Guns.THROW_REACH + m.body.half_w: continue
+			if not m.break_off(): continue
+			var away := Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).normalized()
+			if away == Vector2.ZERO: away = Vector2(-sin(player.yaw), -cos(player.yaw))
+			m.kb = away * Guns.THROW_HARD
+			mobs.fx.poof(m.body.pos, Vector3(m.body.half_w, 0.1, m.body.half_w), Color(0.55, 0.5, 0.42), clampf(m.sky, 0.2, 1.0))
 
 # ── bow ──
 func _update_bow(dt: float) -> void:
@@ -611,7 +678,7 @@ func _announce() -> void:
 	var d := {"visible": false}
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
-			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s)}
+			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": _focus}
 		if reload <= 0.0 and Guns.step_of(s) > 0:      # left halfway: the bar waits where it stopped
 			d.reloading = float(Guns.spec(int(s.id)).steps["out" if Guns.step_of(s) == 1 else "in"])
 			d.waiting = true

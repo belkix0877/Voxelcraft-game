@@ -1,6 +1,7 @@
 {
  "SIDEARM": {
   "kind": "sidearm",
+  "gift": "run",
   "mag": 12,
   "dmg": 5,
   "rate": 0.17,
@@ -39,6 +40,7 @@
  },
  "REPEATER": {
   "kind": "repeater",
+  "gift": "focus",
   "mag": 30,
   "dmg": 4,
   "rate": 0.095,
@@ -86,6 +88,7 @@
  },
  "SCATTERGUN": {
   "kind": "scatter",
+  "gift": "throw",
   "mag": 6,
   "dmg": 2.6,
   "rate": 0.8,
@@ -117,6 +120,7 @@
  },
  "LONG_RIFLE": {
   "kind": "longrifle",
+  "gift": "through",
   "mag": 1,
   "dmg": 18,
   "rate": 0.55,

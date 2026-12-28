@@ -374,8 +374,9 @@ func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		super.think(dt, c, to, dist)
 		return
 	# the higher it stands the less a blow moves it, and once its move is under way it isn't shoved out of it
+	# (a blast from close by throws even a beast, for half a second)
 	if _spring > 0.0: _spring -= dt
-	else: kb = kb.limit_length(1.0 if move != "" and move != "winded" else float(KB_KEEP[clampi(strength, 1, 3) - 1]))
+	elif _reeled < REEL_AGAIN - 0.5: kb = kb.limit_length(1.0 if move != "" and move != "winded" else float(KB_KEEP[clampi(strength, 1, 3) - 1]))
 	_since_hit = 0.0 if hurt > 0.3 else _since_hit + dt
 	if leaving or (hides_by_day() and c.daylight > 0.75 and _since_hit > LET_BE):
 		_dig_in(dt)
@@ -496,6 +497,14 @@ func _end() -> void:
 	_glow(0.0)
 	_move_cd = randf_range(4.5, 6.5) if strength >= 3 else randf_range(7.0, 10.0)
 	attack_cd = maxf(attack_cd, 0.6)
+
+## its move goes too, whatever part of it was running (winded, it stays winded: that's your chance)
+func break_off() -> bool:
+	if not super.break_off(): return false
+	_again = -1.0
+	_shots = 0
+	if move != "" and move != "winded": _end()
+	return true
 
 func _call_out() -> void:
 	var at := body.pos + Vector3(0, head_y, 0)

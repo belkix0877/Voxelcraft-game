@@ -190,6 +190,11 @@ func boss_near() -> bool:
 func _reach(c: Ctx, dist: float) -> bool:
 	return dist < REACH + body.half_w and absf(c.feet.y - body.pos.y) < 1.8
 
+func break_off() -> bool:
+	if not super.break_off(): return false
+	_wind = -1.0
+	return true
+
 ## a blow with a wind-up: start it in reach, land it WIND later only if you're still in reach
 func _swing(dt: float, c: Ctx, dist: float, wind: float) -> bool:
 	if _wind >= 0.0:
