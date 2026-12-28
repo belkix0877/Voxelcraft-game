@@ -1,5 +1,6 @@
 {
  "SIDEARM": {
+  "push": 2.5,
   "kind": "sidearm",
   "mag": 12,
   "dmg": 5,
@@ -14,6 +15,7 @@
   "twoHand": false
  },
  "REPEATER": {
+  "push": 1.6,
   "kind": "repeater",
   "mag": 30,
   "dmg": 4,
@@ -28,6 +30,7 @@
   "twoHand": true
  },
  "SCATTERGUN": {
+  "push": 1.2,
   "kind": "scatter",
   "mag": 6,
   "dmg": 2.6,

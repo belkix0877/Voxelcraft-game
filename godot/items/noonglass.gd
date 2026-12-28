@@ -118,7 +118,7 @@ func _scorch(dt: float, k: float) -> void:
 		if randf() < dt * 14.0: main.mobs.fx.fire(m.body.pos + Vector3((randf() - 0.5) * m.body.half_w * 2.0, randf() * m.body.height, (randf() - 0.5) * m.body.half_w * 2.0))
 		if not now: continue
 		var flat := Vector2(to.x, to.z)
-		if flat.length() < REACH * 0.7 and flat.length() > 0.01: m.kb = flat.normalized() * SHOVE * (1.5 if left > LASTS - BURNS else 1.0)
+		if flat.length() < REACH * 0.7 and flat.length() > 0.01: m.kb = flat.normalized() * SHOVE * m.gives() * (1.5 if left > LASTS - BURNS else 1.0)
 		m.hp -= 2.0
 		m.hurt = maxf(m.hurt, 0.2)
 		if m.hp <= 0.0: main.mobs.kill(m, true)

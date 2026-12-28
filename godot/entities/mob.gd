@@ -737,6 +737,12 @@ func _to_the_bank(dt: float) -> void:
 				target_yaw = atan2(over.x * side, over.z * side)
 				return
 
+## how far a blow moves it, a zombie's step being 1: the heavier, the less ("weight" in mobs.json, in kilos)
+func gives() -> float:
+	if bool(def.get("boss", false)): return 0.0
+	var by := float(size) * 0.5 if type == "slime" else pow(small, 3.0)
+	return clampf(sqrt(70.0 / maxf(float(def.get("weight", 70.0)) * by, 1.0)), 0.3, 1.5)
+
 ## as far as you may fall unhurt, and what it does to it then by the block (0: nothing; "fall" in mobs.json)
 const SAFE_FALL := 3.5
 func _hit_the_ground(far: float) -> void:

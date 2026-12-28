@@ -300,8 +300,10 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 			return -1.0
 	return t0
 
-## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks.
-func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
+## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks. `push`: how hard it shoves a zombie,
+## blocks a second (left out: by the damage, as a hand's blow or an arrow does; a gun's own is "push" in guns.json)
+const PUSH_MOST := 8.0
+func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
 		return false
 	if mob.has_method("player_hits_count") and not mob.player_hits_count():
@@ -322,8 +324,12 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool) -> bool:
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
 	_note_blow(mob, damage, from, away)
-	mob.kb = away * 7.0
-	mob.body.vel.y = 5.5
+	var by_hand := push < 0.0 and _arrow == null
+	if push < 0.0: push = 3.0 if _arrow != null else clampf(4.5 + damage * 0.4, 4.5, PUSH_MOST)
+	push *= mob.gives()
+	mob.kb = (mob.kb + away * push).limit_length(maxf(push, PUSH_MOST * mob.gives()))
+	# off its feet only when it stands on them, and only by a blow that lifts: a bullet doesn't
+	if by_hand and mob.body.on_ground: mob.body.vel.y = minf(push * 0.78, 5.5)
 	if not mob.hostile:
 		# bolt away from the blow
 		mob.panic = 4.0
