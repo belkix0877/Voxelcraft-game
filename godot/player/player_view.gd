@@ -33,6 +33,13 @@ var _gun_arm_l: MeshInstance3D
 var _gun_flash: MeshInstance3D
 var _gun_round: MeshInstance3D       # the round in your fingers, on its way into a bolt gun
 var _case_out := false               # this reload's spent case has flown
+var _bolt_is := Vector2.ZERO         # where the bolt is drawn: lifted, back
+var _bolt_what := "fresh"            # the movement the hand is in ("fresh": this gun has just been taken up)
+var _bolt_f := 0.0
+var _bolt_since := 0.0
+var _bolt_from := Vector3.ZERO       # where the hand was as it began
+var _bolt_hand := Vector3.ZERO
+var _cases_seen := 0
 var _run := 0.0                      # how far the gun is swung aside because you sprint
 var _tilt := 0.0                     # how far the gun is turned towards you to load it
 var _mag_off := 0.0                  # how far the magazine is out of it
@@ -289,6 +296,8 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_id = id
 	_gun_att = str(att)
 	_tilt = 0.0
+	_bolt_what = "fresh"
+	_cases_seen = weapons.cases if weapons != null else 0
 	_mag_off = 1.0 if Guns.step_of(interaction.held()) == 1 else 0.0
 
 ## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
@@ -540,7 +549,7 @@ func _pose_gun() -> void:
 	var arm_up := 1.15
 	if _gun_parts.has("bolt"):
 		hand = _pose_bolt(g)
-		if weapons.reload <= 0.0 and Guns.step_of(held) == 0:
+		if weapons.work == "" and Guns.step_of(held) in [0, 3]:
 			# up to the eye the forearm hangs straight down, or it would fill the lower half of the view
 			hand += Vector3(0.0, -0.05, -0.02) * a
 			arm_up += 0.55 * a
@@ -548,9 +557,13 @@ func _pose_gun() -> void:
 	var p := weapons.progress()
 	var bolt_gun := _gun_parts.has("bolt")
 	var want := 0.0
-	if p >= 0.0:
-		want = _ease(minf(1.0, p * (9.0 if bolt_gun else 4.0))) * _ease(minf(1.0, (1.0 - p) * (6.0 if bolt_gun else 5.0)))
-	_tilt = move_toward(_tilt, want, _dt * 7.0)
+	if bolt_gun:
+		# all the way over to put rounds in, a little to work the bolt, hardly at all with it at the eye
+		if weapons._filling or weapons.work == "load" or weapons.clearing: want = 1.0
+		elif weapons.work != "" and not (weapons.work == "shut" and weapons._done): want = 0.30 * (1.0 - 0.8 * a)
+	elif p >= 0.0:
+		want = _ease(minf(1.0, p * 4.0)) * _ease(minf(1.0, (1.0 - p) * 5.0))
+	_tilt = move_toward(_tilt, want, _dt * (3.6 if bolt_gun else 7.0))
 	if bolt_gun:
 		# down off the shoulder and in towards the middle, its right side and the open breech turned up to you
 		reload_roll = Basis(Vector3.UP, 0.10 * _tilt) * Basis(Vector3.BACK, 0.42 * _tilt) * Basis(Vector3.RIGHT, 0.10 * _tilt)
@@ -643,42 +656,51 @@ func _shove() -> Transform3D:
 
 const HAND_R := Vector3(0, -0.05, 0.02)      # where the right hand holds a gun
 
-## the bolt and the hand that works it (Weapons.bolt_at): up, back, down to the belt for a round, the round pressed in, home.
-## Returns where the right hand is
+## the bolt and the hand that works it (Weapons.work, bolt_at): up and back; down to the belt for a round and the round pressed in,
+## as often as one goes in; forward and down. Every movement starts from where the hand is. Returns where the right hand is
 func _pose_bolt(g: Dictionary) -> Vector3:
-	var steps: Dictionary = Guns.spec(_gun_id).steps
-	var step := Guns.step_of(interaction.held())
-	var p := weapons.progress()
-	if weapons.clearing:      # a stuck case: the bolt up and tugged back, and it stays open for the round
-		p *= float(steps.out)
-	elif p < 0.0:      # left halfway, it stays open
-		p = float(steps.out) + 0.02 if step > 0 else 0.0
-	var b := Weapons.bolt_at(p)
+	var what := weapons.work
+	var f := 0.0
+	if weapons.clearing:      # a stuck case: the bolt up and tugged back, and it stays open
+		what = "open"
+		f = weapons.progress()
+	elif what != "": f = clampf(weapons.work_t / float(Guns.spec(_gun_id).work[what]), 0.0, 1.0)
+	var open := Guns.step_of(interaction.held()) == 1
+	var to := Weapons.bolt_at(what, f) if what != "" else (Vector2.ONE if open else Vector2.ZERO)
+	if _bolt_what == "fresh": _bolt_is = to
+	_bolt_is = Vector2(move_toward(_bolt_is.x, to.x, _dt * 16.0), move_toward(_bolt_is.y, to.y, _dt * 14.0))
+	if what != _bolt_what or f < _bolt_f:
+		_bolt_from = _bolt_hand if _bolt_what != "fresh" else HAND_R
+		_bolt_what = what
+		_bolt_since = 0.0
+	_bolt_f = f
+	_bolt_since += _dt
 	var axis: Vector3 = g.bolt_axis
-	var bolt := Transform3D(Basis.IDENTITY, axis + Vector3(0, 0, 0.078 * b.y)) * Transform3D(Basis(Vector3.BACK, 1.15 * b.x), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -axis)
+	var bolt := Transform3D(Basis.IDENTITY, axis + Vector3(0, 0, 0.078 * _bolt_is.y)) * Transform3D(Basis(Vector3.BACK, 1.15 * _bolt_is.x), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -axis)
 	(_gun_parts.bolt as Node3D).transform = bolt
-	if p <= 0.0:
-		_case_out = false
-		return HAND_R
-	if p > float(steps.out) and not _case_out:
-		_case_out = true
+	if weapons.cases != _cases_seen:
+		_cases_seen = weapons.cases
 		if player.view_mode == 0: _emit_fx("casing", _gun.transform * Vector3(0.02, 0.055, -0.05), Vector3(randf_range(1.5, 1.9), randf_range(2.3, 2.8), randf_range(0.3, 0.7)), 0.6)
 	var knob: Vector3 = bolt * (g.bolt_knob as Vector3) + Vector3(0.048, -0.052, 0.03)
-	var belt := Vector3(0.13, -0.34, 0.16)
-	var port := Vector3(0.052, 0.022, -0.05)
-	_gun_round.visible = p > 0.42 and p < 0.62
-	if p < 0.10: return HAND_R.lerp(knob, _ease(p / 0.10))
-	if p < 0.27: return knob
-	if p < 0.42: return knob.lerp(belt, _ease((p - 0.27) / 0.15))
-	if p < 0.62:
-		var at := belt.lerp(port, _ease((p - 0.42) / 0.13))
-		# the round goes in under the thumb: forward and down into the breech
-		var press := _ease((p - 0.55) / 0.07)
-		_gun_round.position = at + Vector3(-0.034, 0.05, -0.03) + Vector3(-0.012, -0.03, -0.02) * press
-		return at + Vector3(0, -0.008, -0.012) * press
-	if p < 0.66: return port.lerp(knob, _ease((p - 0.62) / 0.04))
-	if p < 0.84: return knob
-	return knob.lerp(HAND_R, _ease((p - 0.84) / 0.10))
+	const BELT := Vector3(0.13, -0.34, 0.16)
+	const PORT := Vector3(0.052, 0.022, -0.05)
+	_gun_round.visible = false
+	var at := HAND_R
+	match what:
+		"open": at = _bolt_from.lerp(knob, _ease(f / 0.16))
+		"shut": at = _bolt_from.lerp(knob, _ease(f / 0.12)) if f < 0.80 else knob.lerp(HAND_R, _ease((f - 0.80) / 0.20))
+		"load":
+			if f < 0.30: at = _bolt_from.lerp(BELT, _ease(f / 0.30))
+			else:
+				var near := BELT.lerp(PORT, _ease((f - 0.32) / 0.30))
+				# the round goes in under the thumb: forward and down into the breech, and the hand comes off it again
+				var press := _ease((f - 0.60) / 0.13)
+				at = near + Vector3(0, -0.008, -0.012) * press + Vector3(0.010, 0.012, 0.014) * _ease((f - 0.78) / 0.22)
+				_gun_round.visible = f < 0.76
+				_gun_round.position = near + Vector3(-0.034, 0.05, -0.03) + Vector3(-0.012, -0.03, -0.02) * press
+		_: at = _bolt_from.lerp(HAND_R, _ease(_bolt_since / 0.2))
+	_bolt_hand = at
+	return at
 
 ## a shot in first person: a casing flicked up and out of the right side (not for the pump gun, which ejects as it
 ## pumps, nor a bolt gun: _pose_bolt), and a soft puff or two of smoke drifting off the muzzle

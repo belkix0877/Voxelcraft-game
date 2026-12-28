@@ -263,9 +263,9 @@ Each boss opens the way to the next, and the journal always names the next step.
   the same creature: small gold corners close in on the crosshair, and a second without a hit loses it. The
   **Scattergun**, within four blocks, breaks off what a creature is about to do and throws it back, once in three
   seconds. The **Long Rifle**'s round goes through one creature into the next. A boss is never broken off, and stops a round.
-- **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds one round and hits hard: a head shot drops
-  a zombie as far off as you can make it out. Then you work the bolt and press in the next one, which takes about three
-  seconds and starts by itself. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.
+- **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds five rounds and hits hard: a head shot drops
+  a zombie as far off as you can make it out. Your hand works the bolt after every shot, by itself. **R** puts in only the
+  rounds that are missing, one at a time; pull the trigger and it stops there, shuts and is ready. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.
   It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, crouch to grab.

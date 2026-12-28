@@ -88,8 +88,8 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## As built: the long rifle (Joe, Dec 27, for 1.5)
 
-- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), 0.55 s after the shot and 2.2 s
-  of reload, reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
+- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), five rounds, a shot every 1.35 s
+  (0.4 s, then "work": 0.45 open, 0.5 shut) and 0.55 s for each round put in (until Dec 28: one round, 2.75 s a shot), reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
   "sway" what walking adds, "zoom" for the iron sights and the scope.
 - **It shoots Rounds,** so whoever finds a Repeater has ammo for it already.
 - **Own fittings:** "fits" in guns.json names what it takes, now BRASS_SCOPE. Write "SCOPE" there and it takes the bench's

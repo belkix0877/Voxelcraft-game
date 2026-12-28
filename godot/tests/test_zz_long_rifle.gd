@@ -46,12 +46,12 @@ func test_made_at_the_bench() -> String:
 	if scoped.att != ["scope"] or not _bench({0: scoped, 1: _one("BRASS_SCOPE")}).is_empty(): return "fitted: %s" % scoped
 	var tip := ""
 	for l in load("res://ui/container_screen.gd").tooltip_lines(scoped): tip += String(l[0]) + "|"
-	if not tip.contains("Fitted: Brass Scope") or not tip.contains("One shot") or tip.contains("Magazine"): return "its words: " + tip
+	if not tip.contains("Fitted: Brass Scope") or not tip.contains("Loaded 5 / 5") or tip.contains("Magazine"): return "its words: " + tip
 	tip = ""
 	for l in load("res://ui/container_screen.gd").tooltip_lines(_one("BRASS_SCOPE")): tip += String(l[0]) + "|"
 	if not tip.contains("Fit it to the Long Rifle"): return "the scope's words: " + tip
 	# the bolt is home before and after, and all the way back in between
-	if Weapons.bolt_at(0.0) != Vector2.ZERO or Weapons.bolt_at(1.0) != Vector2.ZERO or Weapons.bolt_at(0.45) != Vector2.ONE: return "the bolt"
+	if Weapons.bolt_at("open", 0.0) != Vector2.ZERO or Weapons.bolt_at("open", 1.0) != Vector2.ONE or Weapons.bolt_at("shut", 0.0) != Vector2.ONE or Weapons.bolt_at("shut", 1.0) != Vector2.ZERO: return "the bolt"
 	# the 3D you in the inventory holds the whole gun, every moving part of it
 	for gun in ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE"]:
 		var parts := GunModel.meshes(_id(gun)); var n := PlayerView.gun_in_hand(_id(gun), [], null)
@@ -168,6 +168,8 @@ func _field() -> String:
 	gun.mag = 1
 	w.cd = 0.0
 	w.reload = 0.0
+	w._break_off()
+	gun.erase("step")
 	heard.clear()
 	w._trigger = true
 	await _frames(2)
@@ -175,22 +177,23 @@ func _field() -> String:
 	if not heard.has("gun_longrifle") or not heard.has("rifle_roll"): return "the shot in the open: %s" % [heard]
 	var ticks := 2
 	var back := false
-	while (int(gun.mag) == 0 or w.reload > 0.0) and ticks < 600:
+	while (gun.has("step") or w.work != "") and ticks < 600:
 		await _frames(1)
 		ticks += 1
 		var bolt: Node3D = main.view._gun_parts.bolt
 		back = back or bolt.transform.origin.z > 0.07
-	var want := (float(spec.rate) + float(spec.reload)) * 60.0
+	var want := (float(spec.rate) + float(spec.work.open) + float(spec.work.load) * 3.0 + float(spec.work.shut)) * 60.0
 	if absf(ticks - want) > 6.0: return "loaded after %d ticks, wanted %.0f" % [ticks, want]
 	if not back: return "the bolt was never drawn back"
-	if inv.count(_id("ROUNDS")) != 2: return "it took %d rounds" % (3 - inv.count(_id("ROUNDS")))
+	if inv.count(_id("ROUNDS")) != 0 or int(gun.mag) != 3: return "it took %d rounds" % (3 - inv.count(_id("ROUNDS")))
 	var steps := heard.filter(func(n): return n in ["bolt_open", "magin", "bolt_close", "magout", "slide"])
-	if steps != ["bolt_open", "magin", "bolt_close"]: return "heard %s" % [steps]
+	if steps != ["bolt_open", "magin", "magin", "magin", "bolt_close"]: return "heard %s" % [steps]
 	await _frames(3)
 	if (main.view._gun_parts.bolt as Node3D).transform.origin.length() > 0.001: return "the bolt stayed open"
 	# put away halfway: still empty, and it goes on when it's back in your hands
 	gun.mag = 0
-	await _frames(60)
+	inv.add(_id("ROUNDS"), 2)
+	await _frames(30)
 	if w.reload <= 0.0: return "an empty one doesn't load itself"
 	main.interaction.select(1)
 	await _frames(3)
