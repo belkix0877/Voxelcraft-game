@@ -24,4 +24,7 @@ compare, they don't say how a person fares):
 |---|---|---|
 | Repeater | 10 won, 14 to 45 s and one 174 s; four without a slam | 10 won, 19 to 52 s; two slams at least |
 | Iron sword | 8 won, 79 s | 7 won, 103 s (one of the three wasn't over in 5 min) |
+| Long rifle | 5 of 8 won, the other three not over in 5 min | 9 of 10 won, one died |
+| Bow | 3 of 5 won, the other two not over in 5 min | 5 of 7 won, the other two not over in 5 min |
 
+So the slow weapons don't pay for the Repeater. (Rifle and bow fights stopped when their time was up, not at ten.)
