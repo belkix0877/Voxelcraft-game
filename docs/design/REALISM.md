@@ -67,5 +67,5 @@ drift to you. Changing these would make building and moving feel like another ga
 
 ## Order
 
-Built: the river current, 4, 7 and 9. Under way: 6 (Sam). Next: 5 (Alex), then fishing (Alex). 2 after Joe's step 3.
+Built: the river current, 4, 7 and 9. Given to Sam: 6. Next: 5 (Alex), then fishing (Alex). 2 after Joe's step 3.
 Waiting for the player: 3 (tools on the lake bed) and 1 (trees), and our reading of what stays Minecraft.
