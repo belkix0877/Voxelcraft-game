@@ -277,6 +277,12 @@ func set_murk(zone: Vector3) -> void:
 	if not _materials.is_empty():
 		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
 
+## which way the rivers run (world/river_map.gd)
+func set_river_map(map: Texture2D, on: bool) -> void:
+	if not _materials.is_empty():
+		(_materials[2] as ShaderMaterial).set_shader_parameter("river_map", map)
+		(_materials[2] as ShaderMaterial).set_shader_parameter("river_on", 1.0 if on else 0.0)
+
 ## light running through a Hollow's water from the Warden's lantern: x, z, how far it has got, strength (0 = none)
 func set_water_glow(g: Vector4) -> void:
 	if not _materials.is_empty():

@@ -45,6 +45,7 @@ var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
 var almanac: Almanac = null           # says when a season turns
 var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
+var rivers: RiverMap = null           # which way the rivers run, for the water
 var care: Care = null                 # how you have treated the land
 var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
 var scars: Scars = null               # burnt ground and what grows back on it
@@ -188,6 +189,7 @@ func _start_world(info: Dictionary) -> void:
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
 	seasons = Seasons.new(world, info)
+	rivers = RiverMap.new(world)
 	weather = Weather.new()
 	add_child(weather)
 	weather.seasons = seasons
@@ -412,6 +414,7 @@ func _close_world() -> void:
 		seasons.stop()
 		seasons.frost = null
 	seasons = null
+	rivers = null
 	if almanac != null: almanac.queue_free()
 	almanac = null
 	if towns != null: towns.stop()
@@ -762,6 +765,7 @@ func _process(dt: float) -> void:
 	if seasons != null and player != null:
 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
 		seasons.tell(player.eye_position())
+		rivers.tell(player.eye_position(), dims == null or dims.dim == Dims.OVER)
 		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
 		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:

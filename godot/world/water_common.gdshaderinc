@@ -23,6 +23,20 @@ uniform vec3 sky_horizon : source_color = vec3(0.68, 0.80, 0.95);
 // natural light (natural_light.gd): the surface, a tile of slopes (red, green) and height (blue) made by tools/make_ripples.py
 uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 
+// which way the rivers run (world/river_map.gd): x and z, as long as they're strong (0 .. 1). A dot each 3 blocks, going round and round
+uniform sampler2D river_map : filter_linear, repeat_enable, hint_default_black;
+uniform float river_on = 0.0;
+const float RIVER_SPAN = 384.0;
+const float RIVER_TOP = 47.0;      // the top of the land's own water
+const float RIVER_PACE = 1.5;      // blocks a second in mid-stream
+const float RIVER_TURN = 0.45;     // how often the picture that is carried along starts anew, a second
+
+vec2 river_run(vec3 at, vec3 eye) {
+	if (river_on < 0.5 || abs(at.y - RIVER_TOP) > 0.75) return vec2(0.0);
+	float near = 1.0 - smoothstep(130.0, 180.0, max(abs(at.x - eye.x), abs(at.z - eye.z)));
+	return near > 0.0 ? textureLod(river_map, at.xz / RIVER_SPAN, 0.0).rg * near : vec2(0.0);
+}
+
 // the colour of the water itself, linear: green-blue and clear in the shallows, dark in the deep
 vec3 water_body(float blocks) {
 	return mix(vec3(0.050, 0.235, 0.225), vec3(0.008, 0.052, 0.090), 1.0 - exp(-blocks * 0.30));
@@ -113,6 +127,31 @@ void fragment() {
 		vec3 a = texture(ripples, p * 0.23 + vec2(0.040, 0.025) * TIME).rgb;
 		vec3 b = texture(ripples, vec2(p.y, -p.x) * 0.061 + vec2(-0.014, 0.019) * TIME).rgb;
 		vec3 n = up_n;
+		// a river: the ripples are carried along with it. Two pictures of them take turns, each starting anew while it can't be seen
+		vec2 run = top ? river_run(world_pos, CAMERA_POSITION_WORLD) : vec2(0.0);
+		float fast = length(run);
+		float threads = 0.0;
+		if (fast > 0.02) {
+			vec2 way = run / fast;
+			float t0 = fract(TIME * RIVER_TURN);
+			float t1 = fract(t0 + 0.5);
+			float turn = abs(t0 * 2.0 - 1.0);
+			vec2 p0 = p - run * RIVER_PACE * (t0 - 0.5) / RIVER_TURN;
+			vec2 p1 = p - run * RIVER_PACE * (t1 - 0.5) / RIVER_TURN + vec2(13.7, 5.3);
+			vec3 c = mix(texture(ripples, p0 * 0.23).rgb, texture(ripples, p1 * 0.23).rgb, turn);
+			float go = smoothstep(0.02, 0.35, fast);
+			a = mix(a, vec3(0.5 + (c.rg - 0.5) * (1.0 + 0.7 * fast), c.b), go);
+			// drawn out along the way it goes: long threads of brighter water, which carry the foam
+			float s0 = 0.0;
+			float s1 = 0.0;
+			for (int i = 0; i < 4; i++) {
+				vec2 along = way * (float(i) - 1.5) * 0.75;
+				s0 += texture(ripples, (p0 + along) * 0.17).b;
+				s1 += texture(ripples, (p1 + along) * 0.17).b;
+			}
+			// (the mean of four has lost much of its swing: given back)
+			threads = (mix(s0, s1, turn) * 0.25 - 0.5) * 2.2 * go;
+		}
 		if (top) {
 			vec2 slope = (a.rg - 0.5) * 0.20 + (b.rg - 0.5) * 0.34;
 			slope *= mix(0.45, 1.0, smoothstep(0.0, 4.0, blocks));      // calmer by the shore
@@ -138,6 +177,11 @@ void fragment() {
 		// a broken line of foam where it laps the shore
 		float lap = COLOR.g + 0.05 * sin(TIME * 0.9 + (p.x + p.y) * 0.35);
 		float froth = top ? smoothstep(0.34, 0.56, lap + (a.b - 0.5) * 0.9 + (b.b - 0.5) * 0.4) * smoothstep(0.02, 0.20, COLOR.g) * 0.6 : 0.0;
+		// in a river the threads break into foam where it runs hard, most by the banks and by stones that stand in it
+		if (fast > 0.02) {
+			float line = threads + 0.22 * COLOR.g + 0.10 * (a.b - 0.5) - 0.30 * (1.0 - fast);
+			froth = max(froth, smoothstep(0.22, 0.50, line) * (0.20 + 0.42 * smoothstep(0.05, 0.5, COLOR.g)));
+		}
 		vec3 foam = vec3(0.72, 0.80, 0.82) * glow;
 		float alpha = mix(thick, 1.0, f);
 		vec3 col = (lit * thick * (1.0 - f) + refl * f) / max(alpha, 0.01);
