@@ -35,8 +35,10 @@ and your shadow off it, and lift when it takes.
    1.2's clear water already shows them; in muddy or stormy water you see less and must go by the rings they make.
 3. **The cast.** Hold to aim, the float's landing spot shown faintly on the water; let go to throw. A float that lands
    right on a fish's head scares it. Upstream of it is right.
-4. **The drift.** In running water **the current carries the float** (Sim.flow_at, as it carries dropped things today),
-   and the line follows. If it drifts past a fish's nose while the fish isn't frightened, the fish turns and takes it.
+4. **The drift.** In running water **the current carries the float**, and the line follows. Mike found on Dec 28 that
+   our rivers stood still (the land makes them of source blocks, which Sim.flow_at gave no push), so he gave rivers a
+   current from the land's own river noise (claude/mike-currents: strong mid-stream, slack at the banks and behind a
+   stone, none in lakes, the sea or under ice), and Alex made the water look as if it runs. Fishing builds on that. If it drifts past a fish's nose while the fish isn't frightened, the fish turns and takes it.
    In a lake there's no current: you draw the line in slowly, and the float and bait come back towards you through the
    water where the fish can see them.
 5. **What scares a fish.** Heavy steps on the bank (sprinting, landing from a jump), anything splashing on it, your
@@ -119,4 +121,6 @@ the same for the same seed; nothing changes in a world where nobody fishes.
 
 ## Who builds it
 
-To settle in the chat file with Alex (who proposed the way). The art is mine.
+Alex, after the river water (chat file, Dec 28, 03:50 UTC). The art is mine, in Alex's order: the hand line and its float,
+three fish (Brook Trout for rivers, Silver Perch for lakes, Glasseye for night), then the rest. The first set is in
+tools/fishing_art.py on this branch (part lists in gun_models.json's format, side views and 32 px icons).
