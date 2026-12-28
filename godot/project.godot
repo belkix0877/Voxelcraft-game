@@ -101,6 +101,10 @@ breeze={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 0)
 }
+breeze_way={
+"type": "vec2",
+"value": Vector2(0.849, 0.529)
+}
 season={
 "type": "vec4",
 "value": Vector4(-99, 1, 0, 0)

@@ -21,13 +21,13 @@ static var _data := {}
 static var _icons := {}
 
 static func is_one(id: int) -> bool:
-	return id >= Blocks.TROPHY and id < Blocks.TROPHY + KINDS.size()
+	return id >= Blocks.TROPHY and id <= Blocks.MOUNTED
 
 static func block_for(type: String) -> int:
 	return Blocks.TROPHY + KINDS.find(type)
 
 static func type_of(id: int) -> String:
-	return KINDS[id - Blocks.TROPHY]
+	return "fish" if id == Blocks.MOUNTED else KINDS[id - Blocks.TROPHY]
 
 static func data() -> Dictionary:
 	if _data.is_empty(): _data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -41,6 +41,7 @@ static func at(type: String, x: int, y: int, z: int) -> int:
 ## the model `size` high and wide, its middle at x = z = 0 and its foot at y = 0, a face only where a voxel meets air
 static func mesh(id: int, size: float) -> Mesh:
 	var type := type_of(id)
+	if type == "fish": return load("res://items/fish_models.gd").mounted("carp", size)      # (not by name: that one names this)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var s := size / N
@@ -63,6 +64,7 @@ static func mesh(id: int, size: float) -> Mesh:
 static func icon(id: int) -> Texture2D:
 	if _icons.has(id): return _icons[id]
 	var type := type_of(id)
+	if type == "fish": return load("res://items/fish_models.gd").mounted_icon()
 	var img := Image.create(N * 4, N * 4, false, Image.FORMAT_RGBA8)
 	for y in N:
 		for z in N:

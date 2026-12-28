@@ -208,9 +208,9 @@ func _look_over() -> void:
 	var last: Fish = null
 	for f in fish:
 		if f.cell == sq: return
-		if f.state != Fish.HOOKED and f.state != Fish.BIT and (last == null or _far(f) > _far(last)): last = f
+		if f.old.is_empty() and f.state != Fish.HOOKED and f.state != Fish.BIT and (last == null or _far(f) > _far(last)): last = f
 	if fish.size() >= MOST:
-		if _far(last) < far + 3.0: return
+		if last == null or _far(last) < far + 3.0: return
 		_drop(last)
 	add(Fish.new(world, sim, spec))
 
@@ -247,6 +247,83 @@ func snag_by(at: Vector3) -> Dictionary:
 	if d.is_empty() or (caught.has(d.cell) and today - int(caught[d.cell]) < BACK) or (d.at as Vector2).distance_to(Vector2(at.x, at.z)) > 0.55: return {}
 	return d
 
+# ── the old ones (world/old_fish.gd) ──
+const OLD_APART := 3000000         # (added to its square's x: an old fish's own cell)
+const HEARD_OF := 700.0
+var beasts = null                  # the BeastManager: it has the Overworld's land wherever you are
+var _old := {}                     # Vector2i of a square -> its record
+var _old_t := 0.0
+
+func old_at(sq: Vector2i) -> Dictionary:
+	if not _old.has(sq):
+		var g = beasts.gen() if beasts != null else world.gen
+		_old[sq] = OldFish.make(g, world.world_seed, sq.x, sq.y)
+	return _old[sq]
+
+func old_one(id: String) -> Dictionary:
+	var at := id.trim_prefix("f:").split(",")
+	return old_at(Vector2i(int(at[0]), int(at[1]))) if at.size() == 2 and at[0].is_valid_int() and at[1].is_valid_int() else {}
+
+## those you've heard of or seen, the ones still about first
+func old_known() -> Array:
+	var some := OldFish.notes().keys().map(func(id) -> Dictionary: return old_one(String(id))).filter(func(o) -> bool: return not o.is_empty())
+	return some.filter(func(o) -> bool: return not OldFish.is_caught(o.id)) + some.filter(func(o) -> bool: return OldFish.is_caught(o.id))
+
+func old_rings() -> Array[Dictionary]:
+	var some: Array[Dictionary] = []
+	for o: Dictionary in old_known():
+		if not OldFish.is_caught(o.id): some.append({"centre": Vector2(o.x, o.z), "r": 24.0, "ink": Color(0.45, 0.75, 0.95), "text": "%s lives in this water" % o.name})
+	return some
+
+## what somebody at (x, z) tells a person who fishes, of the nearest old one they haven't seen; "" for nothing
+func word(x: float, z: float) -> String:
+	if FishLog.all().is_empty() or not overworld: return ""
+	var best := {}
+	var a := OldFish.square_of(x - HEARD_OF, z - HEARD_OF); var b := OldFish.square_of(x + HEARD_OF, z + HEARD_OF)
+	for sz in range(a.y, b.y + 1):
+		for sx in range(a.x, b.x + 1):
+			var o := old_at(Vector2i(sx, sz))
+			if o.is_empty() or OldFish.note_of(o.id).has("found") or OldFish.note_of(o.id).has("caught"): continue
+			if best.is_empty() or Vector2(o.x - x, o.z - z).length() < Vector2(best.x - x, best.z - z).length(): best = o
+	if best.is_empty() or Vector2(best.x - x, best.z - z).length() > HEARD_OF: return ""
+	var way := Vector2(best.x - x, best.z - z)
+	var says: String = "You fish? Then you should know about %s. It lives in the deep water to the %s, %s from here." % [best.name, Barrows.direction_word(way.x, way.y), Barrows.distance_word(way.length())]
+	if not OldFish.note_of(best.id).has("told"):
+		OldFish.note(best.id, "told", today)
+		Events.emit_event("toast", {"text": "%s · noted in your Journal" % says})
+		Events.emit_event("journal_changed", {})
+	return says
+
+func _look_for_old(dt: float) -> void:
+	_old_t -= dt
+	if _old_t > 0.0: return
+	_old_t = 0.5
+	for f in fish:
+		if f.old.is_empty(): continue
+		f.leaving = not OldFish.out(f.old, now)
+		if f.state != Fish.LIE or OldFish.note_of(f.old.id).has("found") or _far(f) > 13.0: continue
+		var to := f.pos - player.eye_position()
+		if to.normalized().dot(player.look_dir()) < 0.85 or not world.raycast(player.eye_position(), to.normalized(), to.length() - 0.3).is_empty(): continue
+		OldFish.note(f.old.id, "found", today)
+		Events.emit_event("toast", {"text": "There's %s · noted in your Journal" % f.old.name})
+		Events.emit_event("journal_changed", {})
+	# (one square a time ahead, so that nobody you talk to has to work them all out at once: a millisecond or two each)
+	var a := OldFish.square_of(player.position.x - HEARD_OF, player.position.z - HEARD_OF)
+	var b := OldFish.square_of(player.position.x + HEARD_OF, player.position.z + HEARD_OF)
+	var asked := false
+	for sz in range(a.y, b.y + 1):
+		for sx in range(a.x, b.x + 1):
+			if asked or _old.has(Vector2i(sx, sz)): continue
+			old_at(Vector2i(sx, sz)); asked = true
+	var o := old_at(OldFish.square_of(player.position.x, player.position.z))      # (EDGE keeps them from the rim)
+	if o.is_empty() or OldFish.is_caught(o.id) or not OldFish.out(o, now): return
+	if Vector2(o.x + 0.5 - player.position.x, o.z + 0.5 - player.position.z).length() > GONE_AT - 5.0: return
+	if fish.any(func(f) -> bool: return not f.old.is_empty()) or not world.is_ready_at(o.x, o.z): return
+	var top := top_of(world, o.x, o.z)
+	if top < 0 or deep(world, o.x, top, o.z) < 3: return
+	var sq := OldFish.square_of(o.x, o.z)
+	add(Fish.new(world, sim, {"kind": o.kind, "cm": o.cm, "cell": Vector2i(sq.x + OLD_APART, sq.y), "old": o, "at": Vector3(o.x + 0.5, Angling.surface(top) - 1.05, o.z + 0.5)}))
+
 func add(f: Fish) -> void:
 	fish.append(f)
 	if not _mats.is_empty(): f.dress(_mats[12])
@@ -261,7 +338,8 @@ func _drop(f: Fish) -> void:
 
 ## it's out of the water, or off for good
 func took(f: Fish) -> void:
-	caught[f.cell] = today
+	if f.old.is_empty(): caught[f.cell] = today
+	else: OldFish.note(f.old.id, "caught", today)
 	_drop(f)
 
 # ── what frightens them ──
@@ -335,6 +413,7 @@ func step(dt: float) -> void:
 		now = w
 		_known.clear()
 	_look_over()
+	_look_for_old(dt)
 	_feel_steps(dt)
 	var near_hole = _hole()
 	for i in range(fish.size() - 1, -1, -1):
@@ -342,7 +421,7 @@ func step(dt: float) -> void:
 		if f.state != Fish.HOOKED:
 			var far := _far(f)
 			var done := f.state == Fish.FLED and f.frights >= FRIGHTS and far > 8.0
-			if done: caught[f.cell] = today - BACK + 1
+			if done and f.old.is_empty(): caught[f.cell] = today - BACK + 1
 			if far > GONE_AT or done or not f.wet(f.pos) or (f.leaving and f.state == Fish.LIE and _unseen(f)):
 				_drop(f)
 				continue

@@ -28,6 +28,7 @@ var target := 0.0                             # what it is going to
 var gloom := 0.0                              # how far the clouds have closed ahead of the rain, 0..1
 var wind := 0.3                               # 0 still .. 1 a gale
 var _t := 0.0
+var _passed := 0.0                            # how far the one before this fair spell turned the wind
 
 func _init(saved := {}) -> void:
 	stage = clampi(int(saved.get("stage", CLEAR)), CLEAR, BREAK)
@@ -69,6 +70,7 @@ func enter(s: int) -> void:
 	stage = s
 	match s:
 		CLEAR:
+			_passed = 1.5 if thunder else 0.9
 			timer = randf_range(DRY.x, DRY.y)
 			target = 0.0
 			thunder = false
@@ -102,6 +104,15 @@ func blow() -> float:
 		FULL: return (0.85 if thunder else 0.55) + 0.12 * sin(_t / 7.0) * sin(_t / 23.0)
 		BREAK: return lerpf(0.55 if thunder else 0.45, fair, through())
 	return fair
+
+## how far it turns the wind (radians): a front comes in on one wind and leaves on another, that then dies away
+func veer() -> float:
+	var most := 1.5 if thunder else 0.9
+	match stage:
+		FULL: return most * smoothstep(0.0, 0.3, through())
+		BREAK: return most
+		CLEAR: return _passed * (1.0 - smoothstep(0.1, 0.8, through()))
+	return 0.0
 
 ## how grey the sky is: the clouds close before the rain falls, and open again after it
 func overcast() -> float:

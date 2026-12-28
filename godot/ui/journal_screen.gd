@@ -137,10 +137,13 @@ func close() -> void:
 ## the chapters, and once you've heard of a creature with a name, or found one, a page for those
 static func pages() -> Array:
 	var cs := JournalScript.chapters()
+	if not FishLog.all().is_empty() or not OldFish.notes().is_empty(): cs = cs + [{"id": FISH, "title": "Fish", "icon": "BROOK_TROUT", "quests": [],
+		"text": "Every fish has its water and its hour. What you've caught is written here, and where to look for the rest."}]
 	if BeastManager.notes().is_empty(): return cs
 	return cs + [{"id": BEASTS, "title": "Named Beasts", "icon": "BOW", "quests": [],
 		"text": "Some creatures have a name and a home they never leave. The land they live in marks them, and the further you go from where you began, the harder they are to beat."}]
 const BEASTS := "beasts"
+const FISH := "fish"
 
 func _chapter_of(id: String) -> int:
 	var cs := pages()
@@ -230,8 +233,10 @@ func refresh() -> void:
 	var finished := 0
 	for i in cs.size():
 		var beasts: bool = cs[i].get("id") == BEASTS
-		var cnt: Vector2i = journal.chapter_counts(cs[i]) if not beasts else Vector2i(BeastManager.notes().keys().filter(BeastManager.is_beaten).size(), BeastManager.notes().size())
-		if not beasts:
+		var fish: bool = cs[i].get("id") == FISH
+		var cnt := Vector2i(FishLog.kinds(), FishLog.HINTS.size())
+		if not fish: cnt = journal.chapter_counts(cs[i]) if not beasts else Vector2i(BeastManager.notes().keys().filter(BeastManager.is_beaten).size(), BeastManager.notes().size())
+		if not beasts and not fish:
 			total += cnt.y
 			finished += cnt.x
 		if i < chapter_buttons.size():
@@ -272,6 +277,10 @@ func refresh() -> void:
 		quest_list.add_child(_signs_card())
 	if String(c.get("id", "")) == BEASTS and journal.beasts != null:
 		for r: Dictionary in journal.beasts.known(): quest_list.add_child(_beast_card(r))
+	if String(c.get("id", "")) == FISH:
+		if journal.fishes != null:
+			for o: Dictionary in journal.fishes.old_known(): quest_list.add_child(_old_fish_card(o))
+		for k: String in FishLog.HINTS: quest_list.add_child(_fish_card(k))
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
 
@@ -340,6 +349,60 @@ func _signs_card() -> Control:
 	return card
 
 ## one of those with a name: what it can do and which way it lives. Beaten, there's a line through it
+## one plain colour in the shape of the icon
+static func _outline() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(vec3(0.30, 0.31, 0.30), texture(TEXTURE, UV).a * COLOR.a); }"
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+## a kind of fish: what you've had of it, or a blank and where to look
+func _fish_card(kind: String) -> Control:
+	var had := not FishLog.of(kind).is_empty()
+	var card := W.panel("InsetPanel")
+	card.name = "Fish_" + kind
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var row := W.hbox(12)
+	card.add_child(row)
+	var ic := ItemIcon.new()
+	ic.name = "Icon"
+	ic.item_id = int(Data.item_ids[Fish.KINDS[kind].item])
+	ic.custom_minimum_size = Vector2(48, 48)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not had: ic.material = _outline()
+	row.add_child(ic)
+	var col := W.vbox(2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var top := W.label(FishLog.title(kind), "RowTitle")
+	top.name = "Name"
+	if not had: top.modulate = Color(1, 1, 1, 0.55)
+	col.add_child(top)
+	for l: String in FishLog.told(kind):
+		var line := W.label(l, "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
+
+## one with a name (world/old_fish.gd)
+func _old_fish_card(o: Dictionary) -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Old_" + String(o.id).replace(",", "_").replace(":", "_")
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(2)
+	card.add_child(col)
+	var top := W.label(o.name, "RowTitle")
+	top.name = "Name"
+	top.modulate = Color(1, 1, 1, 0.55) if OldFish.is_caught(o.id) else Color(0.70, 0.88, 1.0)
+	col.add_child(top)
+	var p = journal.get("player")
+	for l: String in OldFish.told(o, Vector2(p.position.x, p.position.z) if p != null else Vector2.ZERO):
+		var line := W.label(l, "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
+
 func _beast_card(r: Dictionary) -> Control:
 	var card := W.panel("InsetPanel")
 	card.name = "Beast_" + String(r.id).replace(",", "_")

@@ -9,6 +9,7 @@ global uniform vec4 under;
 global uniform vec4 cloud_land;
 // the wind (world/breeze.gd): xy how far its gusts have come · z how strong, 1 an ordinary day · w what leaves and blades sway to
 global uniform vec4 breeze;
+global uniform vec2 breeze_way;          // where it blows to over the ground, one long
 global uniform sampler2D cloud_shadows : filter_linear_mipmap, repeat_enable;
 
 // how much of the sun the clouds let through to this place. Worked out at the corners of faces, never per pixel: the

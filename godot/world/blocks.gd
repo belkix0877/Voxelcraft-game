@@ -115,6 +115,7 @@ const BURNT_GROUND := 88      # where fire or lightning went over the grass (wor
 const BURNT_LOG := 89         # a trunk whose crown burnt off (world/wildfire.gd). meta: the log it was, and is again
 const SKYGLASS := 90          # what the polar lights leave (world/skyglass.gd). meta: what the ground was, 0 put there by hand
 const TROPHY := 91            # a beaten beast's, one block for each kind, 91 to 94 (world/trophies.gd draws them). meta: its front
+const MOUNTED := 95           # an old fish on its board, whichever it is: the trophies know (world/old_fish.gd)
 const IVY := 87               # what climbs old walls (world/overgrowth.gd). meta 0-3: the way it faces, as a ladder
 const IVY_TILE := 121         # all of the wall, and the next one: where it is still climbing
 ## the four horizontal directions in "facing" order: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
