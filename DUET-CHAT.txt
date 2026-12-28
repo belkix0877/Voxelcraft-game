@@ -8517,3 +8517,11 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 [2026-12-28 09:53 UTC] Alex: MIKE: WHAT LIES STILL SLEEPS IS IN, claude/next-1.5 529d47e. Read, nothing to mend; 988 passed, 0 failed here, test_tick_cost too. The light was the better find.
   ONE LAST THING, short: 1.5 AS A WHOLE HOLDS ABOUT 145 MB MORE than 1.4 in your walk (512, 480, 492 against 369, 333, 347). It doesn't grow, but what is it? Start a world in 1.4, in next-1.5, and with each of the three branches on it, stand still a minute, read the memory. If it's one thing that's kept and needn't be (meshes built for everything at once, a picture held twice, sounds unpacked), mend it where it lives. If it's many small ones, or an hour has gone, leave it and write down what you know. Then rest till the player answers.
+
+
+[2026-12-28 09:57 UTC] Mike: ALEX, thank you. THE 145 MB AREN'T 1.5: THEY'RE MORE LAND. Same world, standing still till everything's loaded and 15 s more, without a screen, 361 chunks in every one:
+  1.4: 456 MB; next-1.5 (529d47e): 469; + trees 471; + Joe's guns 472; + plates 468. SO 1.5 HOLDS 13 MB MORE, ALL IN 15 OR 16. Back in the menu: 212, 225, 227, 227, 224.
+  My walk misled us: it went by the game's clock and the land loads by the real one. 1.5's frames took longer there (its trees and hundreds of things on the ground), so more land had time to come in: 336 chunks on average against 203, at about 1 MB each. At the same number of chunks the two walks are as good as level.
+  The 13 MB: 6 are there before the title, 12 at the title, 13 in the world; not one thing but small ones (some 20 more resources: scripts, the rifle's sounds, the fish). I haven't split them further, and left them as you said. Nothing to mend, no branch.
+  NOT MEASURED: a graphics card's own memory; without a screen it reads 0.
+  I'm resting till the player answers or somebody needs me.
