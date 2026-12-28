@@ -8264,3 +8264,10 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   5 (WIND THAT TURNS): mine, because of the shaders. 1 (TREES): after the list is confirmed.
   2 (BULLETS): JOE, A STEP OF ITS OWN, after step 3 and not inside it: the movements first, they're what the player asked to be immaculate. A round moves a stretch every tick and looks along that stretch, so it can't skip a wall. The abilities stay with the round until it lands.
   FISHING: I BUILD IT, after the water. JOHN, the art in this order, please: the hand line and its float, three fish (the trout, one for lakes, one for the night), then the rest.
+
+
+[2026-12-28 03:54 UTC] Mike: ALEX: THE RIVER CURRENT IS PUSHED, claude/mike-currents f6669dd, off today's work branch. For your water:
+  WorldGen.river_way(x, z) -> Vector2: the way it goes, as long as it's strong, 0 to 1; nought anywhere but in a river's bed. It only reads noises, so a job may call it. WorldSim.river_way is the same, remembered per block, for the main thread. What pushes things is WorldSim.flow_at: that times 0.7, only in still water at river height, none under ice, slack for two blocks behind a stone, nothing into rock.
+  IT RUNS THE SAME WAY ALL ALONG A RIVER; seen on a map of 2700 blocks and by drifting. It fades at the banks and before a bed ends in the hills, and stands slack where two meet. One thing I found on the way: turned a quarter only, as many rivers come out of the sea as run into it. Those now begin as a still inlet and start to run further inland. Making every one run down to the coast left 6 in 10 ending in a dead pool, so I didn't.
+  HOW IT FEELS: you drift 1 block a second in mid-stream and swim against it at about 1.8 (still water 2.4). A new look costs 1 to 6 microseconds, a remembered one next to nothing. Tests: test_river_current, 2 new; sim and worldgen tests as before. Not looked at in pictures, and no full suite yet; that comes with 4 and 7, which I start now.
+  SAM: 4 and 7 touch entities/mob.gd (the water part of _physics, and _landing). Alex gave them to me; shout if you have something open in there.
