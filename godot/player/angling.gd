@@ -208,7 +208,7 @@ func _hook() -> void:
 	on.state = Fish.HOOKED
 	baited = 0
 	_use_bait()
-	tired = 1.1 + 7.0 * on.size() * on.size() + on.size() * 1.5
+	tired = (1.1 + 7.0 * on.size() * on.size() + on.size() * 1.5) * (1.5 if not on.old.is_empty() else 1.0)
 	tension = 0.25
 	running = true
 	_spell = 0.5 + on.size()
@@ -378,9 +378,9 @@ func _fight(dt: float, pull: bool) -> void:
 	var taut := pull or far > float(kit.line)
 	if running:
 		var out := (-home.normalized() + on.flow(on.pos) * 0.35 + Vector3(sin(_t * 1.7), 0, cos(_t * 1.3)) * 0.5).normalized()
-		want = out * (1.4 + 2.2 * big) * (0.3 if taut else 1.0)
+		want = out * (1.4 + 2.2 * big + (0.9 if not on.old.is_empty() else 0.0)) * (0.3 if taut else 1.0)
 		if far > float(kit.line): want -= out * maxf(0.0, want.dot(-home.normalized()))
-		tension += dt * ((0.45 + 0.75 * big) * float(kit.strain) if taut else -0.9)
+		tension += dt * ((0.45 + 0.75 * big) * float(kit.strain) * (1.35 if not on.old.is_empty() else 1.0) if taut else -0.9)
 	else:
 		if pull: want = home.normalized() * (1.6 - 0.5 * big) * float(kit.haul)
 		else: want = on.flow(on.pos)
@@ -446,6 +446,14 @@ func _got() -> void:
 	var id := int(Data.item_ids[Fish.KINDS[f.kind].item])
 	var cm := f.cm
 	fishes.took(f)
+	if not f.old.is_empty():
+		interaction.give(Blocks.MOUNTED, 1)
+		FishLog.add(f.kind, cm, f.pos, fishes.today)
+		Events.emit_event("toast", {"text": "You landed %s, %d cm" % [f.old.name, cm], "item": Blocks.MOUNTED})
+		Events.emit_event("fish_caught", {"kind": f.kind, "id": Blocks.MOUNTED, "cm": cm, "old": f.old.id})
+		Events.emit_event("journal_changed", {})
+		if not player.creative: interaction.wear_tool(2)
+		return
 	interaction.give(id, 1)
 	var new := FishLog.of(f.kind).is_empty()
 	var best := FishLog.add(f.kind, cm, f.pos, fishes.today)

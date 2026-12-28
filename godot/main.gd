@@ -256,7 +256,8 @@ func _start_world(info: Dictionary) -> void:
 		beasts = BeastManager.new()
 		add_child(beasts)
 		beasts.setup(self)
-		mobs.beasts = beasts
+		mobs.beasts = beasts; mobs.fishes = fishes
+		fishes.beasts = beasts
 	progression = Progression.new()
 	add_child(progression)
 	progression.setup(self)
@@ -266,7 +267,7 @@ func _start_world(info: Dictionary) -> void:
 	journal = JournalScript.new()
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
-	journal.care = care; journal.towns = towns; journal.beasts = beasts
+	journal.care = care; journal.towns = towns; journal.beasts = beasts; journal.fishes = fishes
 	survival.food_hook = journal.food_waiting
 	nav.care = care; nav.towns = towns; nav.burrows = burrows; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))

@@ -122,7 +122,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _an_old_one, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -403,6 +403,43 @@ func _ice() -> String:
 	a.come_home()
 	Seasons.current.frost.holes.clear()
 	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
+	return bad
+
+## one with a name: seen, fought with the rod, landed once and for all, and up on its board
+func _an_old_one() -> String:
+	_fresh()
+	Game.world_info.erase("old_fish"); Game.world_info.erase("trophies")
+	var o := {}
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			var one: Dictionary = f.old_at(Vector2i(x, z))
+			if not one.is_empty() and one.kind == "trout": o = one
+	if o.is_empty(): return "no old trout in 169 squares"
+	if f.old_one(o.id) != o: return "asked again it's another"
+	var when := Fishes.time_of(0.35, o.season, 35.0, false, o.wet)
+	if not OldFish.out(o, when) or OldFish.out(o, Fishes.time_of(0.02, o.season, 35.0, false, o.wet)) or OldFish.out(o, Fishes.time_of(0.35, 3, 35.0, false, o.wet)) or OldFish.out(o, Fishes.time_of(0.35, o.season, 35.0, false, not o.wet)): return "its hours: %s" % o
+	var got := {}
+	for id in [Angling.rod_id(), Angling.line_id()]:
+		_fresh()
+		main.inventory.slots[main.interaction.selected] = Items.mk_stack(id)
+		var fi := _bite(int(o.cm))
+		fi.old = o
+		a.lift()
+		if a.state != Angling.FIGHT: return "no bite"
+		got[id] = _go(90.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return not a.running and a.tension < 0.8)
+		if id == Angling.rod_id():
+			if main.inventory.count(Blocks.MOUNTED) != 1 or not OldFish.is_caught(o.id): return "not landed with the rod: %s" % [said]
+			if f.caught.has(fi.cell): return "its square is empty of the others too"
+	if f.old_known().size() != 1 or not f.old_rings().is_empty(): return "caught, and still on the map"
+	# (its water is empty now, whatever the hour)
+	var at := Vector3i(floori(p.position.x) + 2, 90, floori(p.position.z))
+	main.world.set_block(at.x, at.y, at.z, Blocks.MOUNTED)
+	var t: Trophies = main.beasts.trophies
+	var bad := ""
+	if t.whose(at) != o or not t.nodes.has(at): bad = "on its board: %s" % t.whose(at)
+	main.world.set_block(at.x, at.y, at.z, Blocks.AIR)
+	if bad == "" and not Trophies.names().is_empty(): bad = "it kept its place"
+	Game.world_info.erase("old_fish"); Game.world_info.erase("trophies")
 	return bad
 
 ## the boot and the weed: in the shallows, once each for some days

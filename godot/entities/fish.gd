@@ -39,6 +39,7 @@ var yaw := 0.0
 var shy := 0.0                     # seconds until it would feed
 var frights := 0
 var dark := 0.0                    # how long your shadow has lain on it
+var old := {}                      # one with a name: its record (OldFish)
 var ice := false                   # it lives beneath the ice
 var stream := Vector3.ZERO         # the way its river runs, ZERO in still water (behind a stone the water itself is slack)
 var world: VoxelWorld
@@ -65,6 +66,7 @@ func _init(w: VoxelWorld, s: WorldSim, spec: Dictionary) -> void:
 	_rise = 2.0 + _seed
 	var way: Vector2 = w.gen.river_way(lie.x, lie.z)
 	ice = spec.get("ice", false)
+	old = spec.get("old", {})
 	if way.length() > Fishes.RUNNING and not ice: stream = Vector3(way.x, 0, way.y)
 	yaw = facing(-stream) if stream.length() > 0.2 else _seed
 	_yaw_was = yaw

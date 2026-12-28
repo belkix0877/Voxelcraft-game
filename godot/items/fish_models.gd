@@ -73,6 +73,62 @@ static func item_mesh(id: int, size := 1.0) -> Mesh:
 	else: st.append_from(mesh(name, size), 0, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, tall * 0.5 * size, 0)))
 	return st.commit()
 
+## an old one on its board: a dark plank with two pins, the fish over it, nose to the left as you look at its front (+z)
+static func mounted(kind: String, size: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(-0.72, 0.0, -0.22) * size, Vector3(0.72, 0.12, 0.22) * size, WOOD)
+	_box(st, Vector3(-0.66, 0.12, -0.16) * size, Vector3(0.66, 0.18, 0.16) * size, PALE)
+	for x in [-0.28, 0.24]: _box(st, Vector3(x - 0.03, 0.18, -0.03) * size, Vector3(x + 0.03, 0.68, 0.03) * size, BRASS)
+	var m: Dictionary = data().models[kind]
+	var long := 1.5 * size
+	st.append_from(mesh(kind, long), 0, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 0.46 * size + long * 0.5 * float(m.size[1]) / float(m.size[2]), 0)))
+	return st.commit()
+
+const WOOD := Color8(84, 58, 38)
+const PALE := Color8(128, 92, 58)
+const BRASS := Color8(214, 160, 62)
+
+## the palette's nearest to a colour: where that is in the atlas
+static func _nearest(c: Color) -> Vector2:
+	var best := 0
+	var off := INF
+	var pal: Array = data().palette
+	for i in pal.size():
+		var d := Vector3(pal[i][0], pal[i][1], pal[i][2]).distance_squared_to(Vector3(c.r8, c.g8, c.b8))
+		if d < off: off = d; best = i
+	return Vector2((CELL % 16) * 64 + (best % 32) * 2 + 1, (CELL / 16) * 64 + (best / 32) * 2 + 1) / 1024.0
+
+static func _box(st: SurfaceTool, lo: Vector3, hi: Vector3, c: Color) -> void:
+	var uv := _nearest(c)
+	for f in 6:
+		var shade: float = [0.86, 0.86, 1.0, 0.6, 0.78, 0.78][f]
+		for k in [0, 2, 1, 0, 3, 2]:
+			st.set_color(Color(shade, shade, shade))
+			st.set_uv(uv)
+			st.add_vertex(lo + TrophyModels.CORNERS[f][k] * (hi - lo))
+
+static func mounted_icon() -> Texture2D:
+	if _icons.has(-1): return _icons[-1]
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill_rect(Rect2i(3, 48, 58, 7), WOOD)
+	img.fill_rect(Rect2i(6, 45, 52, 3), PALE)
+	for x in [20, 41]: img.fill_rect(Rect2i(x, 28, 3, 17), BRASS)
+	var m: Dictionary = data().models.carp
+	var l := int(m.size[2]); var h := int(m.size[1])
+	var k := 60.0 / l
+	for py in 64:
+		for px in 64:
+			var z := floori((px - 2) / k); var y := floori((40 - py) / k)
+			for x in int(m.size[0]):
+				var c := at(m, x, y, z)
+				if c < 0: continue
+				var rgb: Array = data().palette[c]
+				img.set_pixel(px, py, Color8(int(rgb[0]), int(rgb[1]), int(rgb[2])) * Color(1.0 - 0.07 * x, 1.0 - 0.07 * x, 1.0 - 0.07 * x))
+				break
+	_icons[-1] = ImageTexture.create_from_image(img)
+	return _icons[-1]
+
 ## its picture for a slot: seen from its side, a fish and a worm nose up to the left
 static func icon(id: int) -> Texture2D:
 	if _icons.has(id): return _icons[id]

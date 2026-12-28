@@ -102,6 +102,8 @@ func rumour_rings() -> Array[Dictionary]:
 	if burrows != null: out.append_array(burrows.rings())      # and the ones off a Mossling's scrap of map
 	var beasts = main.get("beasts")
 	if beasts != null: out.append_array(beasts.rings())      # and round the named beasts
+	var fishes = main.get("fishes")
+	if fishes != null: out.append_array(fishes.old_rings())      # and the water of the old fish
 	return out
 
 ## everything to draw in this dimension: [{kind: "waypoint"/"death"/"spawn", name, color, pos: Vector3, id}]

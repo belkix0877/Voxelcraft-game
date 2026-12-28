@@ -137,7 +137,7 @@ func close() -> void:
 ## the chapters, and once you've heard of a creature with a name, or found one, a page for those
 static func pages() -> Array:
 	var cs := JournalScript.chapters()
-	if not FishLog.all().is_empty(): cs = cs + [{"id": FISH, "title": "Fish", "icon": "BROOK_TROUT", "quests": [],
+	if not FishLog.all().is_empty() or not OldFish.notes().is_empty(): cs = cs + [{"id": FISH, "title": "Fish", "icon": "BROOK_TROUT", "quests": [],
 		"text": "Every fish has its water and its hour. What you've caught is written here, and where to look for the rest."}]
 	if BeastManager.notes().is_empty(): return cs
 	return cs + [{"id": BEASTS, "title": "Named Beasts", "icon": "BOW", "quests": [],
@@ -278,6 +278,8 @@ func refresh() -> void:
 	if String(c.get("id", "")) == BEASTS and journal.beasts != null:
 		for r: Dictionary in journal.beasts.known(): quest_list.add_child(_beast_card(r))
 	if String(c.get("id", "")) == FISH:
+		if journal.fishes != null:
+			for o: Dictionary in journal.fishes.old_known(): quest_list.add_child(_old_fish_card(o))
 		for k: String in FishLog.HINTS: quest_list.add_child(_fish_card(k))
 	if had_focus and Pad.active:
 		default_focus().grab_focus.call_deferred()
@@ -378,6 +380,24 @@ func _fish_card(kind: String) -> Control:
 	if not had: top.modulate = Color(1, 1, 1, 0.55)
 	col.add_child(top)
 	for l: String in FishLog.told(kind):
+		var line := W.label(l, "RowSub")
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
+	return card
+
+## one with a name (world/old_fish.gd)
+func _old_fish_card(o: Dictionary) -> Control:
+	var card := W.panel("InsetPanel")
+	card.name = "Old_" + String(o.id).replace(",", "_").replace(":", "_")
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := W.vbox(2)
+	card.add_child(col)
+	var top := W.label(o.name, "RowTitle")
+	top.name = "Name"
+	top.modulate = Color(1, 1, 1, 0.55) if OldFish.is_caught(o.id) else Color(0.70, 0.88, 1.0)
+	col.add_child(top)
+	var p = journal.get("player")
+	for l: String in OldFish.told(o, Vector2(p.position.x, p.position.z) if p != null else Vector2.ZERO):
 		var line := W.label(l, "RowSub")
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(line)
