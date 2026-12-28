@@ -12,6 +12,9 @@ static var TOOLS := {
 	"HAND_LINE": {"reach": 9.0, "line": 15.0, "draw": 0.95, "strain": 1.0, "haul": 1.0},
 	"AMBER_ROD": {"reach": 16.0, "line": 27.0, "draw": 1.5, "strain": 0.62, "haul": 1.4},
 }
+const DROP := 12.0                 # as far down as it may fall to the water
+const ASHORE := 5.5                # a fish at the bank is lifted out over this much land
+const UNPULLED := 3.4              # seconds without a pull until it shakes the hook off
 const HANG := 1.0                  # how deep the bait hangs at most
 const LIFT := 0.5                  # seconds you have to lift once it has the bait
 const LIFT_SLOW := 1.2             # with more time for slower hands (a setting)
@@ -115,6 +118,9 @@ func where() -> Variant:
 	var hit := world.raycast(eye, d, reach, true, true)
 	var p := eye + d * reach if hit.is_empty() else eye + d * maxf(0.0, float(hit.dist) + 0.02)
 	if not hit.is_empty() and int(hit.id) != Blocks.WATER: return null
+	if hit.is_empty():             # from there it drops: not through a floor, a bridge or a hill
+		var drop := world.raycast(p, Vector3.DOWN, DROP, true, true)
+		if drop.is_empty() or int(drop.id) != Blocks.WATER: return null
 	var top := Fishes.top_of(world, floori(p.x), floori(p.z))
 	if top < 0 or top + 0.5 > eye.y: return null
 	return Vector3(p.x, surface(top), p.z)
@@ -278,6 +284,7 @@ func _drift(dt: float, pull: bool) -> void:
 	_fish_and_bait(dt)
 
 func _fish_and_bait(dt: float) -> void:
+	if baited != 0 and not player.creative and bait_held() == 0: baited = 0       # (put away once it was thrown)
 	var at := bait_at()
 	if on != null and (not is_instance_valid(on) or on.state == Fish.FLED or on.state == Fish.LIE): on = null
 	if on == null:
@@ -311,7 +318,7 @@ func _fight(dt: float, pull: bool) -> void:
 		if running:
 			fishes.ripple(pos, 1.2)
 			Events.emit_event("sfx", {"name": "splash", "vol": 0.35 + 0.3 * big, "pitch": 1.4 - 0.4 * big, "pos": pos})
-	tired -= dt * (1.0 if pull else 0.5)
+	if pull or running: tired -= dt * (1.0 if pull else 0.5)      # (resting with no line on it, it stays fresh)
 	var want := Vector3.ZERO
 	var kit := tool()
 	var taut := pull or far > float(kit.line)
@@ -325,14 +332,14 @@ func _fight(dt: float, pull: bool) -> void:
 		else: want = on.flow(on.pos)
 		tension = move_toward(tension, 0.3 + 0.15 * big if pull else 0.0, dt * 0.9)
 	tension = maxf(0.0, tension)
-	_slack = _slack + dt if tension < 0.02 and not running else 0.0
+	_slack = 0.0 if pull else _slack + dt
 	on.vel = on.vel.lerp(want, 1.0 - exp(-6.0 * dt))
 	on.was = on.pos
 	on._yaw_was = on.yaw
 	on._go(dt)
 	on._turn(on.vel if running else home, 7.0, dt)
 	var top := Fishes.top_of(world, floori(on.pos.x), floori(on.pos.z))
-	if top < 0: top = floori(on.pos.y)
+	if top < 0: _lost("The ice cut the line", 6); return
 	on.pos.y = lerpf(on.pos.y, surface(top) - 0.45 - 0.5 * big, 1.0 - exp(-2.0 * dt))
 	pos = Vector3(on.mouth().x, surface(top) - 0.15 * tension, on.mouth().z)
 	player.drag = -home.normalized() * (2.4 * big) if running and pull and big > 0.45 else Vector3.ZERO      # a big one pulls you along the bank
@@ -343,9 +350,14 @@ func _fight(dt: float, pull: bool) -> void:
 		Events.emit_event("sfx", {"name": "bow_draw", "vol": 0.25 + 0.4 * tension, "pitch": 1.1 + 0.8 * tension})
 		Pad.rumble(0.2 + 0.4 * tension, 0.4 * tension, 0.12)
 	if tension >= 1.0: _lost("The line broke", 6)
-	elif _slack > 2.6: _lost("It shook the hook off", 0)
-	elif far < HOME + 0.5 * big and (tired <= 0.0 or not running): _pull_out()
+	elif _slack > UNPULLED: _lost("It shook the hook off", 0)
+	elif (far < HOME + 0.5 * big or (pull and far < ASHORE and _at_the_bank(home))) and (tired <= 0.0 or (big < 0.25 and not running)): _pull_out()
 	elif far > float(kit.line) + 6.0: _lost("The line broke", 6)
+
+## it can come no nearer to you by water
+func _at_the_bank(home: Vector3) -> bool:
+	var p := on.pos + home.normalized() * 0.6
+	return not on.wet(p) and world.is_solid(floori(p.x), floori(p.y), floori(p.z))
 
 func _lost(what: String, wear: int) -> void:
 	Events.emit_event("toast", {"text": what, "kind": "info"})

@@ -45,6 +45,7 @@ var _focus_on: Mob = null
 var _focus_t := 0.0
 var _full_ms := -100000
 const STRIKE_TIME := 0.8        # from one shove to the next
+const STRIKE_PUSH := 7.0        # and how hard it is: a step's room from a zombie
 const STRIKE_LANDS := 0.12      # when it lands
 const STRIKE_BUSY := 0.45       # so long both hands are at it
 const STRIKE_REACH := 2.4
@@ -260,7 +261,7 @@ func _strike_lands() -> void:
 	var wall := world.raycast(eye, d, STRIKE_REACH, false, true)
 	var hit: Dictionary = mobs.raycast(eye, d, float(wall.dist) if not wall.is_empty() else STRIKE_REACH) if mobs != null else {}
 	if not hit.is_empty():
-		mobs.hit(hit.mob, STRIKE_DMG, player.position, false)
+		mobs.hit(hit.mob, STRIKE_DMG, player.position, false, STRIKE_PUSH)
 		_sfx("hitmark")
 	elif not wall.is_empty():
 		_sfx("dig", 0.5, {"mat": Blocks.sounds[int(wall.id)], "pos": eye + d * float(wall.dist)})
@@ -609,7 +610,7 @@ func _give(gift: String, struck: Dictionary) -> void:
 			if not m.break_off(): continue
 			var away := Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).normalized()
 			if away == Vector2.ZERO: away = Vector2(-sin(player.yaw), -cos(player.yaw))
-			m.kb = away * Guns.THROW_HARD
+			m.kb = away * Guns.THROW_HARD * m.gives()
 			mobs.fx.poof(m.body.pos, Vector3(m.body.half_w, 0.1, m.body.half_w), Color(0.55, 0.5, 0.42), clampf(m.sky, 0.2, 1.0))
 
 # ── bow ──
