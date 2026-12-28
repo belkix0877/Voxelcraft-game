@@ -7,7 +7,7 @@ extends Node
 ##     sand, gravel and cinder fall (as falling-block entities) when nothing holds them up;
 ##     natural leaves more than 4 steps from a log decay after the log goes;
 ##   • random ticks: wheat grows in light, saplings grow into trees;
-##   • currents: flow_at() says which way a liquid pushes things.
+##   • currents: flow_at() says which way a liquid pushes things, running water and the rivers the land has.
 ## Any block change (the "block_changed" event) wakes the blocks around it. Updates only run within the
 ## simulation distance of the player; further ones wait.
 
@@ -209,7 +209,7 @@ func flow(p: Vector3i, id: int) -> void:
 		if world.is_ready_at(q.x, q.z) and Blocks.passable[world.get_block(q.x, q.y, q.z)] == 1:
 			pour(q, id, lvl)
 
-## which way a liquid pushes things at a point (unit vector), or ZERO outside liquids / in still pools
+## which way a liquid pushes things at a point and how hard (1: water running off), or ZERO outside liquids / in still pools
 func flow_at(pos: Vector3) -> Vector3:
 	var x := floori(pos.x)
 	var y := floori(pos.y)
@@ -221,7 +221,7 @@ func flow_at(pos: Vector3) -> Vector3:
 	if m & Blocks.FALLING:
 		return Vector3.DOWN
 	if m == 0:
-		return Vector3.ZERO
+		return _river_at(x, y, z) if id == Blocks.WATER else Vector3.ZERO
 	var h0 := Blocks.fluid_height(id, m)
 	var f := Vector2.ZERO
 	for d: Vector2i in DIR4:
@@ -236,6 +236,35 @@ func flow_at(pos: Vector3) -> Vector3:
 		return Vector3.ZERO
 	f = f.normalized()
 	return Vector3(f.x, 0, f.y)
+
+const RIVER := 0.7                # how hard a river pushes in mid-stream, against water running off (you swim up it, slowly)
+var _ways := {}                   # Vector2i -> WorldGen.river_way there: asked again and again by what floats
+var _ways_of: WorldGen = null
+
+## a river's current at this block of still water: none under ice, slack behind what stands in it, and past what it runs up against
+func _river_at(x: int, y: int, z: int) -> Vector3:
+	if y > Blocks.SEA or y < Blocks.SEA - 5:
+		return Vector3.ZERO
+	var w := river_way(x, z)
+	if w == Vector2.ZERO or world.get_block(x, Blocks.SEA, z) != Blocks.WATER:
+		return Vector3.ZERO
+	var back := w.normalized()
+	for k in [1, 2]:
+		if Blocks.solid[world.get_block(floori(x + 0.5 - back.x * k), y, floori(z + 0.5 - back.y * k))] == 1:
+			w *= 0.15 if k == 1 else 0.5
+			break
+	if Blocks.solid[world.get_block(x + int(signf(w.x)), y, z)] == 1: w.x = 0.0
+	if Blocks.solid[world.get_block(x, y, z + int(signf(w.y)))] == 1: w.y = 0.0
+	return Vector3(w.x, 0, w.y) * RIVER
+
+## WorldGen.river_way, remembered
+func river_way(x: int, z: int) -> Vector2:
+	if _ways_of != world.gen or _ways.size() > 8192:
+		_ways.clear()
+		_ways_of = world.gen
+	var k := Vector2i(x, z)
+	if not _ways.has(k): _ways[k] = world.gen.river_way(x + 0.5, z + 0.5)
+	return _ways[k]
 
 # ── falling blocks ──
 func fall(p: Vector3i, id: int) -> void:

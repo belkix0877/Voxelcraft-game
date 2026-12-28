@@ -19,6 +19,9 @@ var _ss := 0                          # the web generator's 32-bit seed
 var _i_isle: WebNoise
 var _i_isle2: WebNoise
 
+## no rivers here
+func river_way(_wx: float, _wz: float) -> Vector2: return Vector2.ZERO
+
 func _init(p_seed: int) -> void:
 	super(p_seed)
 	_ss = p_seed & 0xFFFFFFFF

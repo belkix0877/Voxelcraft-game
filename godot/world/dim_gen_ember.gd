@@ -24,6 +24,9 @@ var _e_cave_b: WebNoise
 var _e_spire: WebNoise
 var _e_glow: WebNoise
 
+## no rivers here
+func river_way(_wx: float, _wz: float) -> Vector2: return Vector2.ZERO
+
 func _init(p_seed: int) -> void:
 	super(p_seed)
 	_es = p_seed & 0xFFFFFFFF
