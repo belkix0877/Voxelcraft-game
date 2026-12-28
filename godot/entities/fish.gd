@@ -16,6 +16,7 @@ static var KINDS := {
 	"carp": {"item": "MUD_CARP", "cm": [30, 78], "deep": 2, "under": 0.95},
 	"reedpike": {"item": "REEDPIKE", "cm": [40, 96], "deep": 2, "under": 0.7, "waits": true},
 	"sunfin": {"item": "SUNFIN", "cm": [16, 42], "deep": 3, "under": 0.6, "rises": true},
+	"frostling": {"item": "FROSTLING", "cm": [15, 38], "deep": 2, "under": 0.8},
 	"stormback": {"item": "STORMBACK", "cm": [50, 105], "deep": 4, "under": 0.7, "rises": true},
 	"pebble": {"item": "SANDLING", "cm": [7, 13], "deep": 2, "most": 3, "under": 0.75},
 }
@@ -38,6 +39,7 @@ var yaw := 0.0
 var shy := 0.0                     # seconds until it would feed
 var frights := 0
 var dark := 0.0                    # how long your shadow has lain on it
+var ice := false                   # it lives beneath the ice
 var stream := Vector3.ZERO         # the way its river runs, ZERO in still water (behind a stone the water itself is slack)
 var world: VoxelWorld
 var sim: WorldSim
@@ -62,7 +64,8 @@ func _init(w: VoxelWorld, s: WorldSim, spec: Dictionary) -> void:
 	_t = _seed
 	_rise = 2.0 + _seed
 	var way: Vector2 = w.gen.river_way(lie.x, lie.z)
-	if way.length() > Fishes.RUNNING: stream = Vector3(way.x, 0, way.y)
+	ice = spec.get("ice", false)
+	if way.length() > Fishes.RUNNING and not ice: stream = Vector3(way.x, 0, way.y)
 	yaw = facing(-stream) if stream.length() > 0.2 else _seed
 	_yaw_was = yaw
 	name = "Fish"
@@ -148,6 +151,11 @@ func flow(p: Vector3) -> Vector3:
 func wet(p: Vector3) -> bool:
 	return world.get_block(floori(p.x), floori(p.y), floori(p.z)) == Blocks.WATER
 
+## a hole in the ice brings light: those beneath it gather round
+func gather(hole: Vector3) -> void:
+	lie = Vector3(hole.x, lie.y, hole.z)
+	if state == LIE and Vector2(pos.x - lie.x, pos.z - lie.z).length() > 3.0: _goal = lie
+
 func calm() -> bool:
 	return state == LIE and shy <= 0.0
 
@@ -225,8 +233,9 @@ func _hold(dt: float) -> void:
 		var a := _seed + floorf(_t / 9.0) * 2.4
 		for i in 5:
 			var p := lie + Vector3(cos(a + i), 0, sin(a + i)) * (2.6 - i * 0.5)
+			if ice and pos.distance_to(lie) > 1.0: p = lie      # (to and fro beneath the hole)
 			if wet(p) and wet(p + Vector3(0, -0.5, 0)): _goal = p; break
-	_swim(_goal - pos, 0.42, dt)
+	_swim(_goal - pos, 0.42 if pos.distance_to(lie) < 3.5 else 0.8, dt)
 
 ## now and then a calm one tips up, sips something from the top and sinks back
 func _feed(dt: float) -> void:

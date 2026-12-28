@@ -19,7 +19,8 @@ static func data() -> Dictionary:
 static func of(id: int) -> String:
 	if _by_id.is_empty():
 		var names := {"HAND_LINE": "line", "WORM": "worm", "BROOK_TROUT": "trout", "SILVER_PERCH": "perch", "GLASSEYE": "glasseye", "COOKED_FISH": "cooked", "AMBER_ROD": "rod",
-			"MUD_CARP": "carp", "REEDPIKE": "reedpike", "SUNFIN": "sunfin", "STORMBACK": "stormback", "SANDLING": "pebble"}
+			"MUD_CARP": "carp", "REEDPIKE": "reedpike", "SUNFIN": "sunfin", "STORMBACK": "stormback", "SANDLING": "pebble",
+			"FROSTLING": "frostling", "OLD_BOOT": "boot", "TANGLED_WEED": "weed"}
 		for k in names: _by_id[int(Data.item_ids.get(k, -1))] = names[k]
 	return _by_id.get(id, "")
 

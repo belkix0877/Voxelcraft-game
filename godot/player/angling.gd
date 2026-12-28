@@ -16,6 +16,7 @@ const DROP := 12.0                 # as far down as it may fall to the water
 const ASHORE := 5.5                # a fish at the bank is lifted out over this much land
 const UNPULLED := 3.4              # seconds without a pull until it shakes the hook off
 const HANG := 1.0                  # how deep the bait hangs at most
+const HANG_ICE := 1.42             # through a hole, down to where they swim
 const LIFT := 0.5                  # seconds you have to lift once it has the bait
 const LIFT_SLOW := 1.2             # with more time for slower hands (a setting)
 const SPLASH := 0.85               # a float landing nearer than this to a fish frightens it
@@ -156,6 +157,11 @@ func _land() -> void:
 	for f in fishes.fish:
 		if Vector2(f.pos.x - pos.x, f.pos.z - pos.z).length() < SPLASH + f.size() * 0.4 and f.pos.y > pos.y - 2.6: fishes._off(f, pos)
 
+var _hole = null                   # hooked through a hole in the ice: where that is
+var _snag := {}                    # the hook is caught in this, and no fish
+var _junk: MeshInstance3D = null   # and here it comes out
+var _look_t := 0.0
+
 func bait_at() -> Vector3:
 	return pos - Vector3(0, _hang, 0)
 
@@ -167,14 +173,38 @@ func lift() -> void:
 	if state == OUT and on != null and is_instance_valid(on) and on.state == Fish.BIT:
 		_hook()
 		return
+	if state == OUT and not _snag.is_empty(): _drag_up(); return
 	if state == OUT:
 		fishes.ripple(pos, 0.7)
 		for f in fishes.fish:      # the bait snatched away before its nose
 			if f.pos.distance_to(bait_at()) < 1.1: fishes._off(f, pos)
 	come_home()
 
+## no fish: the boot, or the weed
+func _drag_up() -> void:
+	var id := int(Data.item_ids[_snag.what])
+	_junk = MeshInstance3D.new()
+	_junk.mesh = FishModels.mesh(FishModels.of(id), 0.55)
+	_junk.material_override = _float.material_override
+	add_child(_junk)
+	state = LANDING
+	_from = pos - Vector3(0, 0.3, 0)
+	_fly = 0.0
+	fishes.ripple(pos, 1.0)
+	Events.emit_event("sfx", {"name": "splash", "vol": 0.4, "pitch": 1.0, "pos": pos})
+
+func _got_junk() -> void:
+	var id := int(Data.item_ids[_snag.what])
+	fishes.caught[_snag.cell] = fishes.today
+	_wait_up = true
+	come_home()
+	interaction.give(id, 1)
+	Events.emit_event("toast", {"text": Data.name_of(id), "kind": "info", "item": id})
+
 func _hook() -> void:
 	state = FIGHT
+	var top := Fishes.top_of(world, floori(pos.x), floori(pos.z))
+	_hole = Vector3(floorf(pos.x) + 0.5, surface(top), floorf(pos.z) + 0.5) if top >= 0 and Fishes.by_ice(world, floori(pos.x), top, floori(pos.z)) else null
 	on.state = Fish.HOOKED
 	baited = 0
 	_use_bait()
@@ -202,6 +232,9 @@ func come_home() -> void:
 		if on.state == Fish.HOOKED: on.state = Fish.LIE
 		fishes._off(on, player.position)
 	on = null
+	_hole = null
+	_snag = {}
+	if _junk != null: _junk.queue_free(); _junk = null
 	state = IDLE
 	tension = 0.0
 	player.drag = Vector3.ZERO
@@ -240,6 +273,12 @@ func step(dt: float, pull: bool) -> void:
 		OUT: _drift(dt, pull)
 		FIGHT: _fight(dt, pull)
 		LANDING:
+			if _junk != null:
+				_fly = minf(1.0, _fly + dt / 0.55)
+				pos = _from.lerp(hand(), _fly) + Vector3(0, sin(_fly * PI) * 0.7, 0)
+				_junk.position = pos; _junk.rotation = Vector3(0.3, _fly * 4.0, 0.2)
+				if _fly >= 1.0: _got_junk()
+				return
 			if not is_instance_valid(on): on = null; come_home(); return
 			_fly = minf(1.0, _fly + dt / 0.55)
 			on.pos = _from.lerp(hand(), _fly) + Vector3(0, sin(_fly * PI) * 0.7, 0)
@@ -252,6 +291,10 @@ func flat_to_you() -> Vector3:
 
 func _drift(dt: float, pull: bool) -> void:
 	_out_for += dt
+	if not _snag.is_empty():       # fast on the bed: the float under, until you lift
+		pos.y = surface(Fishes.top_of(world, floori(pos.x), floori(pos.z))) - 0.16 + sin(_t * 1.3) * 0.02 if Fishes.top_of(world, floori(pos.x), floori(pos.z)) >= 0 else pos.y
+		if pull and _out_for > 0.6: _drag_up()
+		return
 	var home := flat_to_you()
 	var push := sim.flow_at(Vector3(pos.x, pos.y - 0.3, pos.z)) * 2.0
 	var want := Vector3(push.x, 0, push.z)
@@ -280,8 +323,16 @@ func _drift(dt: float, pull: bool) -> void:
 	next.y = surface(top) + sin(_t * 2.1) * 0.02 - (0.2 + 0.05 * sin(_t * 19.0) if held else 0.0)       # under it goes
 	pos = next
 	var d := Fishes.deep(world, floori(pos.x), top, floori(pos.z))
-	_hang = move_toward(_hang, clampf(d - 0.75, 0.3, HANG), dt * 1.2)
+	_hang = move_toward(_hang, clampf(d - 0.75, 0.3, HANG_ICE if Fishes.by_ice(world, floori(pos.x), top, floori(pos.z)) else HANG), dt * 1.2)
 	_fish_and_bait(dt)
+	_look_t -= dt
+	if on == null and d <= 2 and _out_for > 1.2 and _look_t <= 0.0:      # (as shallow as this it drags along the bed)
+		_look_t = 0.1
+		_snag = fishes.snag_by(pos)
+		if not _snag.is_empty():
+			_out_for = 0.0
+			fishes.ripple(pos, 0.6)
+			Events.emit_event("sfx", {"name": "drip", "vol": 0.5, "pitch": 0.7, "pos": pos})
 
 func _fish_and_bait(dt: float) -> void:
 	if baited != 0 and not player.creative and bait_held() == 0: baited = 0       # (put away once it was thrown)
@@ -311,6 +362,9 @@ func _fight(dt: float, pull: bool) -> void:
 	var big := on.size()
 	var home := flat_to_you()
 	var far := home.length()
+	if _hole != null:              # it's drawn to the hole, and out there
+		home = Vector3(_hole.x - on.pos.x, 0, _hole.z - on.pos.z)
+		far += home.length()
 	_spell -= dt
 	if _spell <= 0.0:
 		running = not running and tired > 0.0
@@ -339,9 +393,19 @@ func _fight(dt: float, pull: bool) -> void:
 	on._go(dt)
 	on._turn(on.vel if running else home, 7.0, dt)
 	var top := Fishes.top_of(world, floori(on.pos.x), floori(on.pos.z))
-	if top < 0: _lost("The ice cut the line", 6); return
-	on.pos.y = lerpf(on.pos.y, surface(top) - 0.45 - 0.5 * big, 1.0 - exp(-2.0 * dt))
-	pos = Vector3(on.mouth().x, surface(top) - 0.15 * tension, on.mouth().z)
+	if _hole != null:
+		top = Fishes.top_of(world, floori(_hole.x), floori(_hole.z))
+		if top < 0: _lost("The ice cut the line", 6); return
+		var y := top - 0.5 - 0.3 * big
+		if on.wet(Vector3(on.pos.x, y, on.pos.z)): on.pos.y = lerpf(on.pos.y, y, 1.0 - exp(-2.0 * dt))
+		pos = _hole - Vector3(0, 0.15 * tension, 0) + (on.pos - _hole).limit_length(0.3) * Vector3(1, 0, 1)
+	else:
+		if top < 0 and Fishes.top_of(world, floori(on.was.x), floori(on.was.z)) >= 0:       # along the edge of the ice, not beneath it
+			on.pos.x = on.was.x; on.pos.z = on.was.z; on.vel *= 0.5
+			top = Fishes.top_of(world, floori(on.pos.x), floori(on.pos.z))
+		if top < 0: _lost("The ice cut the line", 6); return
+		on.pos.y = lerpf(on.pos.y, surface(top) - 0.45 - 0.5 * big, 1.0 - exp(-2.0 * dt))
+		pos = Vector3(on.mouth().x, surface(top) - 0.15 * tension, on.mouth().z)
 	player.drag = -home.normalized() * (2.4 * big) if running and pull and big > 0.45 else Vector3.ZERO      # a big one pulls you along the bank
 	_creak -= dt
 	_reel(dt, pull and not running)
@@ -351,7 +415,7 @@ func _fight(dt: float, pull: bool) -> void:
 		Pad.rumble(0.2 + 0.4 * tension, 0.4 * tension, 0.12)
 	if tension >= 1.0: _lost("The line broke", 6)
 	elif _slack > UNPULLED: _lost("It shook the hook off", 0)
-	elif (far < HOME + 0.5 * big or (pull and far < ASHORE and _at_the_bank(home))) and (tired <= 0.0 or (big < 0.25 and not running)): _pull_out()
+	elif (home.length() < 0.45 and far < ASHORE if _hole != null else far < HOME + 0.5 * big or (pull and far < ASHORE and _at_the_bank(home))) and (tired <= 0.0 or (big < 0.25 and not running)): _pull_out()
 	elif far > float(kit.line) + 6.0: _lost("The line broke", 6)
 
 ## it can come no nearer to you by water
@@ -368,7 +432,7 @@ func _lost(what: String, wear: int) -> void:
 
 func _pull_out() -> void:
 	state = LANDING
-	_from = on.pos
+	_from = on.pos if _hole == null else _hole
 	_fly = 0.0
 	player.drag = Vector3.ZERO
 	fishes.ripple(pos, 1.5)

@@ -1080,5 +1080,24 @@
   "stack": 64,
   "food": 1,
   "desc": "Small as a finger, in the shallows in spring"
+ },
+ "237": {
+  "id": 237,
+  "name": "Frostling",
+  "stack": 64,
+  "food": 2,
+  "desc": "Lives beneath the ice, and comes to a hole for the light"
+ },
+ "238": {
+  "id": 238,
+  "name": "Old Boot",
+  "stack": 64,
+  "desc": "Somebody went home with one wet foot"
+ },
+ "239": {
+  "id": 239,
+  "name": "Tangled Weed",
+  "stack": 64,
+  "desc": "Not a fish. Its fibres twist into string"
  }
 }

@@ -58,6 +58,8 @@ func _on_block_changed(d: Dictionary) -> void:
 	# ice you break leaves the water it was: winter's always, however shallow
 	if old == Blocks.ICE and int(d.id) == Blocks.AIR and (int(d.get("was", 0)) == Frost.MARK or world.get_block(p.x, p.y - 1, p.z) == Blocks.WATER):
 		world.set_block(p.x, p.y, p.z, Blocks.WATER)
+		var s := Seasons.current
+		if s != null and s.over and s.world == world: s.frost.holes[p] = s.today
 		return
 	if old != int(d.id) and _is_log(old):
 		check_leaves_near(p)
