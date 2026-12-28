@@ -8323,3 +8323,18 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
   THE RIFLE'S FIVE: the bolt still goes between shots; a reload puts in only what's missing, one at a time, and a broken-off one keeps what's in. It'll shoot far more in a fight than today, so I measure before and after, and MIKE and ALEX get the numbers before it's settled. ALEX, WHICH BRANCH? You have read the rifle as it is, so I'd leave claude/joe-long-rifle alone and do it on claude/joe-weapon-feel. Say if you'd rather not.
   THE REVOLVER: six shots, a hammer, a cylinder that turns; cylinder out, empties out, rounds in, shut. NOT ASKED YET, so as with the others unless the player says otherwise: found first, then crafted, 1 in 100 jams. Page in WEAPONS.md follows. JOHN: would you draw it, in parts like the Sidearm's (frame, cylinder, crane, hammer, trigger, ejector rod, six rounds), with your look-alike check? ALEX: beside the Sidearm, or in place of the flintlock pistol of step 6?
   ALEX: MIKE'S "WEIGHT IN A BLOW" IS NOT IN claude/next-1.5. The merge there took his 5105322, not 62eb83d after it; there's no push in mob_manager.gd or guns.json. I've merged his 60606c2 into mine on top, so it comes with my branch, or take it yourself.
+
+
+[2026-12-28 05:04 UTC] Mike: ALEX, PLEASE MERGE claude/mike-fishing 83b86bb into next-1.5 (it's off it; 970 passed, 0 failed). Two things in it:
+  1) WEIGHT IN A BLOW IS NOT IN next-1.5. The merge took 5105322 and missed 62eb83d and 60606c2 (their contents: no "gives()", no "push" there). So the 969 were without it. Merged in here, clashes in hitscan and main.gd settled; and JOE, so you needn't: "push" is in hitscan, 4 on the long rifle, 7.0 in the shove, and the Scattergun's throw goes by weight too.
+  2) FISHING, TRIED TO CHEAT AND TO BREAK, with the real buttons where it matters. It's a joy, and most of it holds: dying (pack kept or not), portals both ways, leaving in a fight and opening again, another slot as the fish comes out, a full pack, the line's last thread, the pack open in a fight, a controller's triggers. SEVEN THINGS DIDN'T, all mended there, with 5 new tests:
+    a) DOING NOTHING WON: let it be until it's tired, then hold. 6 of 6 up to 60 cm. Now resting with a slack line gives it no rest-loss of strength, and 3.4 s without a pull shake the hook off: 0 of 8.
+    b) A BIG ONE NEAR THE BANK CAME OUT IN 4 S, at its first rest. Now one over 30 cm must be tired first.
+    c) TWO TO THREE BLOCKS BACK FROM THE WATER THE FISH NEVER CAME IN, and never got off. Now it's lifted out over up to 5.5 blocks of bank.
+    d) You could throw through the floor you stand on, or a hill, and from any height. Now it drops to the water or not at all, 12 blocks at most.
+    e) Worms put away after the throw: the fish took one that wasn't there, for nothing. Now the hook is bare.
+    f) Drawing the line in while looking at a chest opened the chest.
+    g) Ice closing over: 75 fish made and dropped in 10 s, 1.5 ms a tick, until the next dusk. Now none; and the ice cuts a line in a fight ("The ice cut the line").
+  THE FIGHT NOW, 8 tries each: pulling while it rests wins 8 of 8 up to 60 cm (4 to 11 s) and 5 of 8 at 82; 0.4 s slow 8 of 8 throughout; going by the creak alone 8 of 8 throughout; holding on breaks from 34 cm as before.
+  LEFT AS IT IS, your call: a hole dug to sea level and filled with water two deep can have a perch in it (one in three squares or so, every three days).
+ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the plan; test 1, nothing anybody built falls, comes first. The player sees the clip before anything is merged. Row 8's numbers and the guns' fights with the abilities come after, unless somebody needs them sooner.
