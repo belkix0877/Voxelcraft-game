@@ -336,6 +336,7 @@ func _draw() -> Array:
 	visible = true
 	_light.visible = n > 0
 	_smoke.emitting = n > 0
+	_smoke.gravity = Vector3(Breeze.way.x, 0.15, Breeze.way.y) * 0.8
 	if n > 0:
 		mid /= n
 		_light.position = _light.position.lerp(mid, 0.1) if _light.position.distance_to(mid) < 12.0 else mid
@@ -367,7 +368,7 @@ func _make_smoke() -> CPUParticles3D:
 	p.emission_sphere_radius = 2.2
 	p.direction = Vector3.UP
 	p.spread = 12.0
-	p.gravity = Vector3(Breeze.WAY.x, 0.15, Breeze.WAY.y) * 0.8
+	p.gravity = Vector3(Breeze.way.x, 0.15, Breeze.way.y) * 0.8
 	p.initial_velocity_min = 1.4
 	p.initial_velocity_max = 2.6
 	p.scale_amount_min = 0.7

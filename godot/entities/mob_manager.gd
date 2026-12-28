@@ -90,6 +90,7 @@ var works = null                # Works: what is built from blueprints (world/wo
 var care: Care = null           # how the land is where they live (world/care.gd)
 var beasts = null               # BeastManager: the ones with a name (world/beasts.gd)
 var fishes = null               # Fishes: villagers know of the old ones
+var windy := true               # the Overworld: arrows drift in its wind
 
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w

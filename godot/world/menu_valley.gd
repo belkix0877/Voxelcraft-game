@@ -91,6 +91,7 @@ func _init(data := {}) -> void:
 func setup(w: VoxelWorld) -> void:
 	world = w
 	CloudSky.blown = 0.0
+	Breeze.carried = Vector2.ZERO; Breeze.set_out()
 	_waiting = (spot.get("graze", []) as Array).duplicate()
 	_place_camera()
 	camera.make_current()

@@ -194,6 +194,7 @@ void vertex() {
 		float hard = COLOR.a * wave_strength * breeze.z;
 		VERTEX.x += s * 0.045 * hard;
 		VERTEX.z += cos(breeze.w * 1.3 + world_pos.x * 0.6) * 0.035 * hard;
+		VERTEX.xz += breeze_way * (0.7 + 0.2 * s) * 0.05 * hard * smoothstep(0.8, 2.2, breeze.z);      // (a strong wind holds them over)
 	}
 	}
 #endif

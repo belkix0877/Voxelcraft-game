@@ -225,7 +225,7 @@ func _drift(dt: float) -> void:
 			if (f[3] as Color).a > 0.0:
 				# it swings from side to side and falls fastest in between, as a leaf does
 				var s: float = f[2] * 2.3 + f[4]
-				v = Vector3(Breeze.WAY.x * gust * 0.55 + cos(f[4]) * cos(s) * 1.0, -0.75 - 0.5 * absf(cos(s)), Breeze.WAY.y * gust * 0.55 + sin(f[4]) * cos(s) * 1.0)
+				v = Vector3(Breeze.way.x * gust * 0.55 + cos(f[4]) * cos(s) * 1.0, -0.75 - 0.5 * absf(cos(s)), Breeze.way.y * gust * 0.55 + sin(f[4]) * cos(s) * 1.0)
 			else:
 				v.y -= 9.0 * dt
 			f[1] = v
@@ -356,7 +356,7 @@ func update(dt: float, wind_: float) -> void:
 			_puffs[i] = _puffs[-1]
 			_puffs.pop_back()
 			continue
-		p[1] = (p[1] as Vector3).lerp(Vector3(Breeze.WAY.x * wind * 0.8, 0.16, Breeze.WAY.y * wind * 0.8), minf(1.0, dt * 2.6))
+		p[1] = (p[1] as Vector3).lerp(Vector3(Breeze.way.x * wind * 0.8, 0.16, Breeze.way.y * wind * 0.8), minf(1.0, dt * 2.6))
 		p[0] += p[1] * dt
 		i += 1
 	_drift(dt)

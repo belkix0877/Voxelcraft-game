@@ -298,6 +298,7 @@ func _drift(dt: float, pull: bool) -> void:
 	var home := flat_to_you()
 	var push := sim.flow_at(Vector3(pos.x, pos.y - 0.3, pos.z)) * 2.0
 	var want := Vector3(push.x, 0, push.z)
+	if want.length() < 0.05 and not Fishes.by_ice(world, floori(pos.x), floori(pos.y), floori(pos.z)): want += Vector3(Breeze.way.x, 0, Breeze.way.y) * Breeze.wind * 0.35       # (still water: the wind has it)
 	if pull: want = want * 0.4 + home.normalized() * float(tool().draw)
 	vel = vel.lerp(want, 1.0 - exp(-3.0 * dt))
 	_reel(dt, pull)
