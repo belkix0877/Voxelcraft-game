@@ -252,3 +252,89 @@ func test_grows_and_is_remembered() -> String:
 	if not _chop(p): return "a grown tree stands"
 	if fell.trees.grown.has(p): return "it's still written down after it fell"
 	return ""
+
+## WildTrees asks only the trees near enough to own a log: near enough has to be right
+func test_no_branch_goes_further_than_reach() -> String:
+	for kind in [WorldGen.T_OAK, WorldGen.T_BIG_OAK, WorldGen.T_BIRCH, WorldGen.T_SPRUCE, WorldGen.T_TALL_SPRUCE]:
+		for i in 60:
+			var x := i * 37 - 900
+			var z := i * 53 - 1200
+			var cells := world.gen.tree_cells(kind, x, 70, z)
+			for q: Vector3i in cells:
+				if WildTrees.is_log(int(cells[q][0])) and maxi(absi(q.x - x), absi(q.z - z)) > WildTrees.REACH: return "kind %d has a branch %s from its trunk" % [kind, q - Vector3i(x, 71, z)]
+	return ""
+
+class Trunkless:
+	var pos := Vector3.ZERO
+	var height := 1.8
+	var half_w := 0.3
+class Standing:
+	extends RefCounted
+	var body := Trunkless.new()
+	var took := 0.0
+	func alive() -> bool: return true
+class Herd:
+	var mobs: Array = []
+	func hit(m: Standing, much: float, _from: Vector3, _crit: bool, _push := -1.0) -> void: m.took += much
+
+## it hurts what stands under it, once, by its weight, and nobody it doesn't touch
+func test_hurts_by_its_weight() -> String:
+	var took := []
+	for kind in [WorldGen.T_OAK, WorldGen.T_BIG_OAK]:
+		_field(kind)
+		var all := Herd.new()
+		for v: Vector3 in [Vector3(3.5, 0, 0.5), Vector3(-4, 0, 0.5), Vector3(0.5, 0, 7)]:
+			var b := Standing.new()
+			b.body.pos = Vector3(O) + v
+			all.mobs.append(b)
+		fell.mobs = all
+		if not _chop(O): return "kind %d stands" % kind
+		await _wait()
+		fell.mobs = null
+		took.append(all.mobs[0].took)
+		if all.mobs[1].took > 0.0 or all.mobs[2].took > 0.0: return "it hurt somebody beside it"
+	if took[0] <= 0.0: return "an oak on the head does nothing"
+	if took[1] <= took[0]: return "a big oak hurts %.1f, a small one %.1f" % [took[1], took[0]]
+	if took[1] > 30.0: return "%.1f is more than the most" % took[1]
+	return ""
+
+func test_hurts_you() -> String:
+	_field()
+	var p := Player.new()
+	var sv := Survival.new()
+	var inv := Inventory.new()
+	sv.setup(p, inv)
+	fell.player = p
+	fell.survival = sv
+	p.position = Vector3(O) + Vector3(3.5, 0, 0.5)
+	_chop(O)                                                   # (cut by somebody on the other side)
+	await _wait()
+	var left := sv.health
+	fell.player = null
+	fell.survival = null
+	sv.free()
+	p.free()
+	return "" if left < 20.0 else "it goes through you"
+
+## into water it goes slowly, and its wood isn't lost at the bottom of the lake
+func test_into_water() -> String:
+	_field(WorldGen.T_BIRCH)
+	for z in range(-14, 15):
+		for x in range(1, 15):
+			for y in range(1, 4): world.set_block(O.x + x, O.y - y, O.z + z, Blocks.WATER)
+			world.set_block(O.x + x, O.y - 4, O.z + z, Blocks.SAND)
+	var had := _logs()
+	_chop(O + Vector3i(0, 1, 0))
+	var wet := false
+	var t := 0.0
+	while not fell.down.is_empty() and t < 14.0:
+		fell.update(1.0 / 60.0)
+		t += 1.0 / 60.0
+		if not fell.down.is_empty():
+			wet = wet or fell.down[0].wet
+			if fell.down[0].state == 0: await tree.process_frame
+	if not wet: return "it never knew it was in the water"
+	if int(got.get(Blocks.BIRCH_LOG, 0)) != had - 1 - _logs(): return "%d logs of %d" % [int(got.get(Blocks.BIRCH_LOG, 0)), had - 1 - _logs()]
+	for p in at:
+		if world.get_block(floori(p.x), floori(p.y), floori(p.z)) == Blocks.SAND: return "wood in the sand"
+	return ""

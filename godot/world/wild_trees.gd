@@ -9,6 +9,7 @@ extends RefCounted
 const CROWN := 0.5            # so much of its crown must still be there: a bare pole on an old stump is somebody's
 const ALIKE := 0.92           # for a tree nobody wrote down (it grew before this was known): nearly every leaf,
 const LOOSE := 3              # and hardly a leaf round it that isn't its own
+const REACH := 5              # no tree has a branch that goes out further (test_felling sees to it)
 
 var world: VoxelWorld
 var grown := {}               # Vector3i (its lowest log) -> kind
@@ -115,9 +116,14 @@ static var LAND := PackedByteArray([Blocks.GRASS, Blocks.DIRT, Blocks.STONE, Blo
 func _natural(q: Vector3i, id: int, known: Dictionary) -> bool:
 	if LAND.has(id): return true
 	if not is_log(id): return false
-	if known.is_empty():
-		known[Vector3i(0, -1, 0)] = true
-		for t in world.gen.trees_near(q.x, q.z, 12): known.merge(world.gen.tree_cells(int(t[2]), int(t[0]), int(t[3]), int(t[1])))
-		for g: Vector3i in grown:
-			if absi(g.x - q.x) <= 12 and absi(g.z - q.z) <= 12: known.merge(world.gen.tree_cells(int(grown[g]), g.x, g.y - 1, g.z))
-	return known.has(q) and is_log(int(known[q][0])) and _is(q, known[q])
+	# (only the trees whose branches reach here are made again, and each of them once: in thick woods there are thirty about)
+	for t in world.gen.trees_near(q.x, q.z, REACH):
+		if _owns(known, Vector3i(t[0], int(t[3]) + 1, t[1]), int(t[2]), q): return true
+	for g: Vector3i in grown:
+		if absi(g.x - q.x) <= REACH and absi(g.z - q.z) <= REACH and _owns(known, g, int(grown[g]), q): return true
+	return false
+
+func _owns(known: Dictionary, low: Vector3i, kind: int, q: Vector3i) -> bool:
+	if not known.has(low): known[low] = world.gen.tree_cells(kind, low.x, low.y - 1, low.z)
+	var cells: Dictionary = known[low]
+	return cells.has(q) and is_log(int(cells[q][0])) and _is(q, cells[q])
