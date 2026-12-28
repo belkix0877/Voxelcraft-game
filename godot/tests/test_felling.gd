@@ -338,3 +338,28 @@ func test_into_water() -> String:
 	for p in at:
 		if world.get_block(floori(p.x), floori(p.y), floori(p.z)) == Blocks.SAND: return "wood in the sand"
 	return ""
+
+## nothing jumps at the cut: the crown that falls has every corner of the one that stood (Alex)
+func test_the_same_crown() -> String:
+	_field()
+	var nine := []
+	for z in range(-1, 2):
+		for x in range(-1, 2): nine.append(world.get_chunk(x, z))
+	var stood := _corners(ChunkMesher.new(nine, world.mesh_opts.duplicate()).build()[1], Vector3.ZERO)
+	if not _chop(O): return "it stands"
+	var t = fell.down[0]
+	WorkerThreadPool.wait_for_task_completion(t.job)
+	t.job = -1
+	var falls := _corners(t.arrays[1], t.hinge)
+	t.job = WorkerThreadPool.add_task(func() -> void: pass)   # (as it was: update() waits for one)
+	fell.clear()
+	if falls.size() < 100: return "a crown of %d corners" % falls.size()
+	if falls != stood: return "%d corners stood, %d fall, or they aren't where they were" % [stood.size(), falls.size()]
+	return ""
+
+func _corners(a: Array, from: Vector3) -> Array:
+	var out := []
+	for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+		if v.y + from.y > O.y + 1.5: out.append(Vector3i(((v + from) * 200.0).round()))
+	out.sort()
+	return out

@@ -129,7 +129,7 @@ func _turn(t: Felled, mid: Vector3, d: Vector3) -> void:
 		t.tall = maxf(t.tall, v.y + 0.5)
 
 func _pose(t: Felled, at: float) -> Transform3D:
-	return Transform3D(Basis(t.axis, at), t.hinge - Vector3(0, t.drop, 0))
+	return Transform3D(Basis(t.axis, at), t.hinge - Vector3(0, minf(t.drop, 0.999), 0))      # (the leaves' shader tells by it how high the hinge was: never the whole block)
 
 func _hard(p: Vector3) -> bool:
 	var id := world.get_block(floori(p.x), floori(p.y), floori(p.z))
@@ -168,7 +168,12 @@ func _copy(t: Felled) -> Chunk:
 
 func _draw(t: Felled, c: Chunk, opts: Dictionary) -> void:
 	var none := Chunk.new(0, 0)
-	t.arrays = ChunkMesher.new([none, none, none, none, c, none, none, none, none], opts).build()
+	var mesher := ChunkMesher.new([none, none, none, none, c, none, none, none, none], opts)
+	mesher.stands = t.stump - Vector3i(8, ON, 8)               # (leaves bend and sprigs stand by their place in the world)
+	t.arrays = mesher.build()
+	var seen := Transform3D(Basis.IDENTITY, Vector3(t.stump) - Vector3(8, ON, 8) - t.hinge)
+	for layer in 2:
+		if t.arrays[layer] != null: t.arrays[layer][Mesh.ARRAY_VERTEX] = seen * (t.arrays[layer][Mesh.ARRAY_VERTEX] as PackedVector3Array)
 
 func _show(t: Felled) -> void:
 	t.node = Node3D.new()
@@ -186,7 +191,6 @@ func _show(t: Felled) -> void:
 		m.surface_set_material(0, world._material_for(layer, far))
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
-		mi.position = Vector3(t.stump) - Vector3(8, ON, 8) - t.hinge
 		t.node.add_child(mi)
 		if layer == 1:
 			t.crown = mi
