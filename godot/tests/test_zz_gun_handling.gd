@@ -246,7 +246,13 @@ func _bow() -> String:
 	Input.action_press("use")
 	await _frames(55)
 	if w.draw < 0.95: return "the bow isn't drawn: %.2f" % w.draw
+	var pv: PlayerView = main.view
+	var hands: BowView = pv._bow
+	if not hands.visible or pv._fp_item.visible or pv._fp_arm.visible: return "the bow isn't in both hands"
+	if not hands.ready() or hands.string_back() < 0.8: return "drawn, the string is only %.2f back" % hands.string_back()
 	w.let_down()
+	await tree.process_frame
+	if hands.string_back() < 0.3: return "let down, the string is home at once"
 	await _frames(20)
 	if w.draw > 0.0: return "let down, it draws itself again"
 	Input.action_release("use")
@@ -255,4 +261,11 @@ func _bow() -> String:
 	Input.action_press("use")
 	await _frames(20)
 	if w.draw <= 0.0: return "it can't be drawn again"
+	if hands.loosed != w.loosed: return "the hands have shot %d, not %d" % [hands.loosed, w.loosed]
+	Input.action_release("use")
+	await _frames(4)
+	if main.mobs.arrows.size() != flying + 1: return "no arrow flew"
+	if hands.bow.arrow.visible: return "it's still on the string"
+	await _frames(70)
+	if not hands.ready(): return "no next arrow on the string"
 	return ""

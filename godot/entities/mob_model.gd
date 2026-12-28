@@ -328,6 +328,43 @@ func _init(name: String, hw := 0.3) -> void:
 	t = randf() * 10.0
 	graze_t = 4.0 + randf() * 6.0
 
+# where the player's hands have to be, in the model's space ("armL", "armR"), when what they hold says so (bow_body.gd);
+# "free": how far the right one is let go again, 0..1
+var reach := {}
+const REACH_ELBOW := {"armL": Vector3(0.75, -0.65, -0.25), "armR": Vector3(-0.90, -0.30, -0.45)}      # the way the elbows point
+const REACH_DRAWN := Vector3(-0.95, 0.35, -0.40)       # ...and the right one with a bow drawn ("drawn", 0..1)
+
+## the nearest place to `to` that the hand can get to
+func within_reach(arm: String, to: Vector3) -> Vector3:
+	var s: Vector3 = parts[part_index(arm)].pivot
+	var a := _upper_arm(arm)
+	return s + (to - s).limit_length((a + BowBody.FIST) * 0.995)
+
+func _upper_arm(arm: String) -> float:
+	var f := part_index("fore" + arm.right(1))
+	return absf(parts[f].pivot.y - parts[part_index(arm)].pivot.y) if f >= 0 else 0.29
+
+## the middle of the fist, as the body stands now
+func fist(arm: String) -> Vector3:
+	var f := part_index("fore" + arm.right(1))
+	if f >= 0: return skel.get_bone_global_pose(f) * Vector3(0, -BowBody.FIST, 0)
+	return skel.get_bone_global_pose(part_index(arm)) * Vector3(0, -0.29 - BowBody.FIST, 0)
+
+## how the arm has to be turned, and how far the elbow bent, for the hand to be at `to`
+func _reaching(arm: String, to: Vector3) -> Dictionary:
+	var a := _upper_arm(arm)
+	const B := BowBody.FIST
+	var way: Vector3 = to - parts[part_index(arm)].pivot
+	var d := clampf(way.length(), absf(a - B) + 0.02, (a + B) * 0.9999)
+	var bend := PI - acos(clampf((a * a + B * B - d * d) / (2.0 * a * B), -1.0, 1.0))
+	var tip := atan2(B * sin(bend), a + B * cos(bend))
+	var u := way.normalized()
+	var out: Vector3 = REACH_ELBOW[arm]
+	if arm == "armR": out = out.lerp(REACH_DRAWN, float(reach.get("drawn", 0.0)))
+	out = (out - u * out.dot(u)).normalized()
+	var b := Basis(u.cross(out), -u * cos(tip) - out * sin(tip), u * sin(tip) - out * cos(tip))
+	return {"turn": b.get_rotation_quaternion(), "bend": bend}
+
 ## the index of the part (and bone) with this tag, or -1
 func part_index(tag: String) -> int:
 	for i in parts.size():
@@ -693,6 +730,7 @@ func animate(m, dt: float) -> void:
 	var p_sit := 0.0             # sitting on the ground, knees up, arms on the knees (the menu's campfire)
 	var p_lean := 0.0
 	var p_climb_ph := 0.0
+	var p_reach := 1.0           # how far the hands do what `reach` says
 	var p_walky := 1.0           # how much of the ordinary stride is left under the other moves
 	var shift := Vector3.ZERO
 	if kind == "player" and dead <= 0.0:
@@ -707,6 +745,7 @@ func animate(m, dt: float) -> void:
 		p_lean = 0.3 * p_crouch + 0.12 * p_ride + 0.45 * p_grab + 0.15 * p_sit
 		p_climb_ph = _f(m, "climb_y") * PI * 1.6
 		p_walky = clampf(1.0 - p_swim - p_climb - p_ride - p_sit, 0.0, 1.0)
+		p_reach = p_walky
 		lift -= 0.09 * p_crouch + 0.03 * p_ride + 0.14 * p_grab + 0.58 * p_sit
 		if p_swim > 0.001:
 			var centre := Vector3(0, 0.9, 0)
@@ -977,6 +1016,8 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.RIGHT, -sw * side * 0.3 + sin(t * 1.7) * 0.03 - strike * 1.5) * Quaternion(Vector3.BACK, side * (0.05 + strike * 0.25))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
+				if not reach.is_empty() and p_reach > 0.0:
+					q = q.slerp(_reaching(tag, reach[tag]).turn, p_reach * ((1.0 - float(reach.free)) * (1.0 - sin(attack * PI)) if right else 1.0))
 			"tail":
 				# tails swish, faster and wider while walking; hanging tails (cow, sheep) swing sideways
 				var swish := sin(t * (2.2 + walk * 3.0) + 0.7) * (0.22 + walk * 0.25)
@@ -1013,6 +1054,9 @@ func animate(m, dt: float) -> void:
 				bend = lerpf(bend, 0.55, clampf(p_sit, 0.0, 1.0))
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
+				if not reach.is_empty() and p_reach > 0.0:
+					var arm := "armR" if right_e else "armL"
+					bend = lerpf(bend, _reaching(arm, reach[arm]).bend, p_reach * ((1.0 - float(reach.free)) * (1.0 - sin(attack * PI)) if right_e else 1.0))
 				q = Quaternion(Vector3.RIGHT, -bend)
 			"prop":
 				# a villager's tool: the farmer walks with the hoe blade down, like a stick, and swings it out to work

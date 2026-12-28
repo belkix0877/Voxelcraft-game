@@ -648,6 +648,8 @@ func _update_bow(dt: float) -> void:
 			shoot_bow(draw)
 		draw = 0.0
 
+var loosed := 0                 # arrows shot from the bow so far, for the hands (BowView)
+
 ## the string eased back without a shot
 func let_down() -> void:
 	_drawing = false
@@ -663,9 +665,12 @@ func shoot_bow(power: float) -> void:
 	var d := player.look_dir()
 	var speed := 34.0 * (0.35 + 0.65 * power)
 	if mobs != null:
-		mobs.launch_arrow(player.eye_position() - Vector3(0, 0.1, 0) + d * 0.4, d * speed, "player", 6.0 * power)
+		var a: Arrow = mobs.launch_arrow(player.eye_position() - Vector3(0, 0.1, 0) + d * 0.4, d * speed, "player", 6.0 * power)
+		# seen off the string: in your own hands, or in the body's
+		if a != null: a.from_bow(player.camera.global_basis * (Vector3(BowView.ANCHOR.x, BowView.ANCHOR.y + 0.1, 0.0) if player.view_mode == 0 else Vector3(-0.115, -0.27, 0.0)))
 	_bow_cd = 0.25
-	Events.emit_event("player_swing", {})
+	loosed += 1
+	Events.emit_event("player_swing", {"bow": true})
 	inv.changed()
 
 # ── HUD ──

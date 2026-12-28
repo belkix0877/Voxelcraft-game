@@ -42,6 +42,8 @@ var _retreat := 0.0
 var _lost := 0.0
 var _armor_mesh: MeshInstance3D
 var _held: MeshInstance3D
+var _bow: BowModel = null       # someone who fought from afar has it in both hands, as you do
+var _bow_now := BowBody.Moment.new()
 var _glow: OmniLight3D
 var _hum := 0.0
 var _boss_t := 0.0
@@ -99,7 +101,21 @@ func _dress() -> void:
 		m.emission = Color(0.25, 0.55, 0.65)
 		_held.material_override = m
 		model.add_hand().add_child(_held)
-	_held.mesh = ItemMesh.for_item(weapon) if weapon > 0 else null
+	var bow := PlayerView.is_bow(weapon)
+	_held.mesh = ItemMesh.for_item(weapon) if weapon > 0 and not bow else null
+	if bow and _bow == null:
+		var bm := StandardMaterial3D.new()
+		bm.vertex_color_use_as_albedo = true
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bm.albedo_color = Color(0.75, 0.95, 1.0, 1.0)
+		bm.emission_enabled = true
+		bm.emission = Color(0.25, 0.55, 0.65)
+		_bow = BowModel.new(bm)
+		model.skel.add_child(_bow)
+	elif not bow and _bow != null:
+		_bow.queue_free()
+		_bow = null
+		model.reach = {}
 	_held.transform = PlayerView.item_in_hand(weapon)
 	if _glow == null:
 		_glow = OmniLight3D.new()
@@ -109,6 +125,19 @@ func _dress() -> void:
 		_glow.shadow_enabled = false
 		_glow.position = Vector3(0, 1.2, 0)
 		add_child(_glow)
+
+func _move(dt: float) -> void:
+	if _bow == null or dead > 0.0:
+		model.reach = {}
+		super._perf__process(dt)
+		return
+	var to := look_at - body.pos - Vector3(0, head_y, 0)
+	_bow_now.pitch = lerp_angle(_bow_now.pitch, atan2(to.y, maxf(Vector2(to.x, to.z).length(), 0.1)) if looking else 0.0, minf(1.0, dt * 6.0))
+	_bow_now.raised = move_toward(_bow_now.raised, 1.0 if draw > 0.0 else 0.0, dt * 4.0)
+	_bow_now.pull = BowView.pulled(clampf(draw, 0.0, 1.0))
+	BowBody.reach(model, _bow_now)
+	super._perf__process(dt)
+	BowBody.hold(model, _bow, _bow_now)
 
 ## a bulwark's raised guard turns most of a blow that comes from in front of it
 func damage_taken(from: Vector3) -> float:
@@ -274,7 +303,7 @@ func _sounds(dt: float, dist: float) -> void:
 			manager.sfx("chime", body.pos + Vector3(0, 1.2, 0), 0.25, {"pitch": 0.55})
 
 func _perf__process(dt: float) -> void:
-	super._perf__process(dt)
+	_move(dt)
 	# a ghost: dithered see-through, a soft glow (set after the model's own update, which would make it solid)
 	if model != null and dead <= 0.0:
 		model.mat.set_shader_parameter("fade", FADE)

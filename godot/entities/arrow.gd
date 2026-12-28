@@ -12,6 +12,7 @@ const STUCK_LIFE := 20.0
 const SUBSTEPS := 3
 
 static var _mesh: ArrayMesh
+const OFF_BOW := 9.0             # blocks until it's seen where it is
 
 var owner_kind := "mob"
 var dmg := 3.0
@@ -23,6 +24,8 @@ var gone := false
 var _prev := Vector3.ZERO
 var _quiver := 0.0
 var _mi: MeshInstance3D
+var _aside := Vector3.ZERO
+var _start := Vector3.ZERO
 
 func _init(p: Vector3, v: Vector3, owner: String, damage: float) -> void:
 	pos = p; _prev = p; vel = v
@@ -35,26 +38,24 @@ func _init(p: Vector3, v: Vector3, owner: String, damage: float) -> void:
 	position = p
 	_orient(v)
 
-## a slim shaft, a stone head and pale fletching, as one small vertex-coloured mesh pointing along +z
+func _ready() -> void:
+	_seen()
+
+## the arrow that lies on the bow (BowModel), its end behind the middle; drawn stouter than life, to be seen from afar
+const GIRTH := 3.8
+const END := -0.38
 static func mesh() -> ArrayMesh:
-	if _mesh != null:
-		return _mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)                        # flat faces
-	_box(st, Vector3(-0.025, -0.025, -0.36), Vector3(0.025, 0.025, 0.26), Color(0.55, 0.4, 0.24))
-	_box(st, Vector3(-0.05, -0.05, 0.26), Vector3(0.05, 0.05, 0.36), Color(0.55, 0.56, 0.6))
-	_box(st, Vector3(-0.09, -0.008, -0.38), Vector3(0.09, 0.008, -0.2), Color(0.9, 0.9, 0.88))
-	_box(st, Vector3(-0.008, -0.09, -0.38), Vector3(0.008, 0.09, -0.2), Color(0.9, 0.9, 0.88))
-	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED     # tiny; saves worrying about winding
-	st.set_material(m)
-	_mesh = st.commit()
+	if _mesh == null:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 1.0
+		m.cull_mode = BaseMaterial3D.CULL_FRONT      # (its faces are wound that way round)
+		_mesh = BowModel.mesh("arrow").duplicate()
+		_mesh.surface_set_material(0, m)
 	return _mesh
 
+## (the spiders' threads are made of these: web_shot.gd)
 static func _box(st: SurfaceTool, a: Vector3, b: Vector3, c: Color) -> void:
 	var p := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
 		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
@@ -63,6 +64,20 @@ static func _box(st: SurfaceTool, a: Vector3, b: Vector3, c: Color) -> void:
 	for f in faces:
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.add_vertex(p[f[k]])
+
+## it left the player's bow, not their eye: seen from there for the first blocks, slender as it lay on the string. Only seen: it
+## flies and strikes where you aimed
+func from_bow(aside: Vector3) -> void:
+	_aside = aside
+	_start = pos
+	_seen()
+
+func _seen() -> void:
+	if _mi.mesh != _mesh: return      # (a web, a bolt of fire)
+	var near := clampf(1.0 - pos.distance_to(_start) / OFF_BOW, 0.0, 1.0) if _aside != Vector3.ZERO and not stuck else 0.0
+	near *= near
+	var stout := lerpf(GIRTH, 1.0, near)
+	_mi.transform = Transform3D(Basis(Vector3(-stout, 0, 0), Vector3(0, stout, 0), Vector3(0, 0, -1)), Vector3(0, 0, END) + basis.inverse() * _aside * near)
 
 func _orient(v: Vector3) -> void:
 	if v.length_squared() < 0.0001:
@@ -103,7 +118,6 @@ func tick(dt: float, mm: MobManager) -> bool:
 func _process(_dt: float) -> void:
 	var f := Engine.get_physics_interpolation_fraction() if Game.simulating() and not stuck else 1.0
 	position = _prev.lerp(pos, f)
-	if stuck and _quiver > 0.0:
-		_mi.rotation = Vector3(sin(_quiver * 60.0) * _quiver * 0.25, 0, 0)
-	elif stuck:
-		_mi.rotation = Vector3.ZERO
+	_seen()
+	if stuck and _quiver > 0.0 and _mi.mesh == _mesh:
+		_mi.transform = Transform3D(Basis(Vector3.RIGHT, sin(_quiver * 60.0) * _quiver * 0.25), Vector3.ZERO) * _mi.transform

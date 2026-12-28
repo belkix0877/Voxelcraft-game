@@ -30,15 +30,18 @@ static func model_of(id: int) -> Dictionary:
 ## the guns' material: vertex colour (alpha = how shiny), a soft key light and a highlight from the view,
 ## times the light level of where you stand (set "light_level" per frame). Unshaded, so it looks the same
 ## on every renderer; colours are converted for the Forward+ (Vulkan / DirectX) colour space.
-static func flat_material() -> ShaderMaterial:
+## `as_made`: light the faces by the way they point. (The guns' are wound the other way round, so the engine turns their
+## normals over and they are lit from below; that goes with their new models.)
+static func flat_material(as_made := false) -> ShaderMaterial:
 	if _flat_shader == null:
 		_flat_shader = Shader.new()
 		_flat_shader.code = """shader_type spatial;
 render_mode unshaded, cull_disabled;
 global uniform bool opengl_srgb;
 uniform float light_level = 1.0;
+uniform bool as_made = false;
 void fragment() {
-	vec3 n = normalize(NORMAL);
+	vec3 n = normalize(as_made && !FRONT_FACING ? -NORMAL : NORMAL);
 	vec3 l = normalize(vec3(0.35, 0.85, 0.4));
 	float diff = 0.5 + 0.5 * max(dot(n, l), 0.0);
 	float shine = COLOR.a;
@@ -52,6 +55,7 @@ void fragment() {
 """
 	var m := ShaderMaterial.new()
 	m.shader = _flat_shader
+	m.set_shader_parameter("as_made", as_made)
 	return m
 
 ## a colour by name, with its shininess in alpha

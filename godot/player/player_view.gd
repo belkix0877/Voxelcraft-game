@@ -43,6 +43,10 @@ var _gun_mat: ShaderMaterial
 var _gun_id := -1
 var _gun_att := ""
 var _tp_gun: Node3D
+var _bow: BowView                    # the bow, the arrow and both hands
+var _tp_bow: BowModel                # ...and in the body's
+var _bow_mat: ShaderMaterial
+var _bow_now := BowBody.Moment.new()
 # first-person casings and muzzle smoke, in the gun rig's own (camera) space so they leave the gun you see
 # (world-space ones flew off from a point half a block ahead: the 1.0.9 play test's floating squares)
 const FX_POOL := 12
@@ -142,6 +146,7 @@ func _on_hud_hidden(d: Dictionary) -> void:
 	hide_fp = bool(d.get("hidden", false))
 
 func _on_swing(d: Dictionary) -> void:
+	if d.get("bow", false): return      # an arrow shot: the hands know (Weapons.loosed)
 	if d.get("gun", false):
 		_gun_shot_fx()
 	if _swing >= 0.5:      # restart only once the last swing is mostly done (keeps a steady rhythm)
@@ -209,6 +214,11 @@ func _build_first_person() -> void:
 	_gun_round.visible = false
 	_gun.add_child(_gun_round)
 	_gun_root.visible = false
+	_bow_mat = GunModel.flat_material(true)
+	_bow = BowView.new(_bow_mat)
+	_bow.scale = Vector3.ONE * GUN_RIG_SCALE
+	_bow.visible = false
+	player.camera.add_child(_bow)
 	var casing := GunModel.casing_mesh()
 	var puff := QuadMesh.new()
 	puff.size = Vector2(0.06, 0.06)
@@ -333,6 +343,9 @@ func _build_body() -> void:
 	_tp_item = MeshInstance3D.new()
 	_tp_item.material_override = _item_mat
 	_tp_hand.add_child(_tp_item)
+	_tp_bow = BowModel.new(_bow_mat)
+	_tp_bow.visible = false
+	_body.skel.add_child(_tp_bow)
 
 ## armor pieces from characters.json fitted over the body parts they cover, on the body's skeleton
 func _refresh_armor() -> void:
@@ -356,13 +369,18 @@ func _refresh_held(force: bool) -> void:
 	if not force:
 		_equip = 1.0
 	_held_id = id
-	_proxy.holding = id > 0
+	_proxy.holding = id > 0 and not is_bow(id)
 	_proxy.tool = String(Data.items.get(id, {}).get("tool", {}).get("type", "")) if id > 0 else ""
 	if _tp_gun != null and not Guns.is_gun(interaction.held()):
 		_tp_gun.queue_free()
 		_tp_gun = null
 		_gun_id = -1
 	if id <= 0:
+		_fp_item.mesh = null
+		_tp_item.mesh = null
+		return
+	if is_bow(id):
+		_bow.take_up()
 		_fp_item.mesh = null
 		_tp_item.mesh = null
 		return
@@ -384,6 +402,9 @@ func _refresh_held(force: bool) -> void:
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.075), HAND + Vector3(-0.008, -0.032, -0.035))
 	_item_base = _fp_item.transform
 
+static func is_bow(id: int) -> bool:
+	return id == int(Data.item_ids.get("BOW", -1))
+
 # ── every frame ──
 func _process(dt: float) -> void:
 	if player == null:
@@ -395,6 +416,7 @@ func _process(dt: float) -> void:
 	_body.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_armor_mesh.cast_shadow = _body.mesh_instance.cast_shadow
 	_tp_item.cast_shadow = _body.mesh_instance.cast_shadow
+	if _tp_bow.shadow != _body.mesh_instance.cast_shadow: _tp_bow.cast(_body.mesh_instance.cast_shadow)
 	# the gun in the body's hand too: in first person it only casts its shadow. Drawn, it rose into view beside the
 	# first-person gun when aiming (the play test's "ghost gun" and the model inside the scope)
 	if _tp_gun != null:
@@ -415,6 +437,7 @@ func _process(dt: float) -> void:
 		_arm_mat.set_shader_parameter("light_level", level)
 		_item_mat.set_shader_parameter("light_level", level)
 		_gun_mat.set_shader_parameter("light_level", level)
+		_bow_mat.set_shader_parameter("light_level", level)
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
@@ -445,8 +468,16 @@ func _pose_first_person() -> void:
 	_pose_weapon()
 
 ## guns: from the hip toward the centre when aiming, kick back on each shot, dip and roll to reload, turn
-## over to inspect; the bow pulls back as it's drawn
+## over to inspect; the bow has hands of its own (bow_view.gd)
 func _pose_weapon() -> void:
+	var bow_held := weapons != null and is_bow(_held_id)
+	_bow.visible = bow_held and _fp.visible
+	if bow_held:
+		_gun_root.visible = false
+		_fp_item.visible = false
+		_fp_arm.visible = false
+		_pose_bow()
+		return
 	if weapons == null or _held_id <= 0:
 		if _gun_root != null:
 			_gun_root.visible = false
@@ -460,14 +491,6 @@ func _pose_weapon() -> void:
 		_fp_arm.visible = false
 		_pose_gun()
 		return
-	elif weapons.holding_bow():
-		_fp_item.visible = true
-		# drawing: the bow comes up and in toward the eye and tilts, with a slight tremble at full draw
-		var dr := _ease(weapons.draw)
-		var tremble := sin(Time.get_ticks_msec() * 0.045) * 0.0025 * smoothstep(0.85, 1.0, weapons.draw)
-		tf.origin += Vector3(-0.07 * dr, 0.05 * dr + tremble, 0.1 * dr)
-		tf.basis = Basis(Vector3.BACK, -dr * 0.6) * Basis(Vector3.UP, dr * 0.25) * tf.basis
-		_fp_arm.visible = true
 	else:
 		_fp_arm.visible = true
 		_fp_item.visible = not player.riding()   # the board is under your feet, not in your hand
@@ -499,7 +522,7 @@ func _pose_gun() -> void:
 		lerpf(hy, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
 		lerpf(hz, float(g.ads_z), a) + k * 0.05)
 	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
-	m = _trailing() * m
+	m = _trailing(float(Guns.spec(_gun_id).get("drag", 1.0)), lerpf(1.0, 0.12, _ease(weapons.ads))) * m
 	# laid on a block it sinks onto it, a hair
 	m.origin.y -= 0.007 * weapons.rested * a
 	m = m * _shove()
@@ -582,15 +605,30 @@ func _pose_gun() -> void:
 		_gun_root.visible = false
 
 ## a heavy gun follows your turning late and comes to rest softly; at the eye it hardly may, or you couldn't aim
-func _trailing() -> Transform3D:
+func _trailing(heavy: float, loose: float) -> Transform3D:
 	var look := Vector2(player.yaw, player.pitch)
 	var turned := look - _drag_from
 	_drag_from = look
 	if absf(turned.x) > 1.0 or absf(turned.y) > 1.0: turned = Vector2.ZERO      # put somewhere else, not turned
-	var heavy := float(Guns.spec(_gun_id).get("drag", 1.0))
 	_drag = (_drag + turned * 0.35 * heavy).limit_length(0.10 * heavy) * exp(-_dt * lerpf(14.0, 7.0, minf(1.0, heavy / 1.5)))
-	var loose := lerpf(1.0, 0.12, _ease(weapons.ads))
 	return Transform3D(Basis(Vector3.UP, -_drag.x * loose) * Basis(Vector3.RIGHT, -_drag.y * loose), Vector3(_drag.x, -_drag.y, 0.0) * 0.12 * loose)
+
+## the bow: what you do, told to the hands
+func _pose_bow() -> void:
+	_bow.draw = weapons.draw
+	_bow.drawing = weapons._drawing
+	_bow.loosed = weapons.loosed
+	_bow.arrows = player.creative or inv.count(int(Data.item_ids.ARROW)) > 0
+	_bow.bob = player.bob
+	_bow.walking = 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
+	_bow.running = player.sprinting
+	_bow.equip = _equip
+	_bow.swing = _swing
+	_bow.trail = _trailing(0.5, lerpf(1.0, 0.25, _bow.raised()))
+	var was := _bow.nock
+	_bow.step(_dt if Game.state != Game.State.PAUSED else 0.0)
+	if was < BowView.AT_BELT and _bow.nock >= BowView.AT_BELT and _bow.arrows: Events.emit_event("sfx", {"name": "arrow_fetch"})
+	elif was < 1.0 and _bow.ready(): Events.emit_event("sfx", {"name": "arrow_nock"})
 
 ## the shove: drawn back a moment, the butt round and forward, and home. It lands where Weapons.STRIKE_LANDS says
 func _shove() -> Transform3D:
@@ -759,17 +797,26 @@ func _pose_body(dt: float) -> void:
 	_proxy.attack_anim = maxf(0.0, _proxy.attack_anim - dt * 3.0)
 	_proxy.hurt = _hurt
 	_proxy.burn = 1.0 if (survival != null and survival.on_fire()) else 0.0
-	# third person: raise the gun to the eye when aiming, bring the bow up while drawing
+	# third person: raise the gun to the eye when aiming
 	var want_aim := 0.0
 	if weapons != null and not riding:
 		if Guns.is_gun(interaction.held()):
 			want_aim = maxf(weapons.ads, CARRY_AIM)   # a gun is carried half raised, all the way up when aiming
-		elif weapons.holding_bow():
-			want_aim = weapons.draw
 	_proxy.aim += (want_aim - _proxy.aim) * minf(1.0, dt * 12.0)
 	_proxy.aim_pitch = player.pitch
 	# (the gun lies along the arm in the fist, so raising the arm points the barrel where you aim)
+	var bow_held := is_bow(_held_id) and not riding
+	_tp_bow.visible = bow_held
+	if bow_held:
+		_bow_now.raised = _bow.raised()
+		_bow_now.pull = _bow.string_back()
+		_bow_now.pitch = player.pitch
+		_bow_now.nock = _bow.nock
+		_bow_now.arrows = _bow.arrows
+		BowBody.reach(_body, _bow_now)
+	else: _body.reach = {}
 	_body.animate(_proxy, dt)
+	if bow_held: BowBody.hold(_body, _tp_bow, _bow_now)
 	_pose_carried_gun()
 
 ## the gun in the body's hand: carried (TP_CARRY_*) until you aim, then along the arm, which points where you look

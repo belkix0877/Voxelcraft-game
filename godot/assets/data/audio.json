@@ -416,6 +416,16 @@
    1,
    0.45
   ],
+  "arrow_fetch": [
+   "cloth",
+   1.35,
+   0.35
+  ],
+  "arrow_nock": [
+   "place_wood",
+   1.9,
+   0.16
+  ],
   "zombie_attack": [
    "zombie",
    1.12,

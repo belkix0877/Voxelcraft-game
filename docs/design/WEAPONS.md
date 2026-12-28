@@ -271,10 +271,48 @@ Not in it: bosses, the rest on a block, the shove, and how it feels in a person'
    the player, if it's cheap to make (Alex).
 3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
 4. **Scattergun and long rifle,** and the arms seen from behind.
-5. **The bow.**
-6. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
+5. **The bow (built Dec 28, before step 3):** the player, after step 2's clip: "you're holding the bow wrong, and there is no animation of
+   you pulling back the arrow in the bow. So it looks very unrealistic." Of the kick in the same clip: "about right", so that stays.
+6. **The long rifle holds five,** and **bullets that drop and slow** (a step of its own after step 3), each by itself.
+7. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
 
 Nothing is merged before the player has seen a clip and Alex has reviewed it. The long rifle goes in first, by itself.
+
+### As built: the bow
+
+- **What was wrong:** it was the item's flat picture in the right fist, lying aslant like a tool. No left hand, no arrow, and the string
+  never moved.
+- **Now** it is a model (`entities/bow_model.gd`, `bow_model.json`): the left hand round the grip, the right with three fingers on the
+  string, an arrow on the shelf. The limbs bend joint by joint just so far that the string, which keeps its length, reaches the fingers.
+- **The movement** (`player/bow_view.gd`): carried low with an arrow on; up and drawn, heavier towards the end; a fine tremble the longer
+  you hold; let go, the string is home in 0.03 s and hums, the bow tips forward, the hand opens and fetches the next arrow, whose head
+  goes in between bow and string. R (or a screen opening) lets it back the way it came. Every value is eased from where it is.
+- **From outside** (`entities/bow_body.gd`): the same moment in the body's hands, from behind and in front, on the figure in the inventory,
+  and in an echo that fights with a bow. Skeletons keep the arms they had.
+- **The arrow in flight** started at your eye as a thick stick, its white feathers over the crosshair for a moment. Now it is the arrow from
+  the string, seen leaving the bow; it flies and hits exactly as before.
+- **Unchanged:** the time to draw, the damage, the time between shots. If you draw at once, the hand hurries: the arrow is always on the
+  string before a shot is possible (0.12 s).
+- **Look-alikes:** a plain wooden bow with thread, leather and horn tips of our own drawing; nothing taken from another game.
+- **Open:** the guns' faces are lit from below (their faces are wound the other way round); I put that right with their new models in step 3.
+
+### The long rifle holds five (the player, Dec 28)
+
+"let the sniper or rifle have a five-round capacity, so you don't have to load a bullet every time you shoot. And when it's done or out of
+ammo, you can reload it. And if you reload it with a certain amount of bullets left, to only reload that many times."
+
+The bolt is worked between shots; a reload puts in only what is missing, one at a time, and keeps what is in when it's broken off. It shoots
+far more in a fight than today, so the fights are measured before and after, and Alex and Mike see the numbers.
+
+### A revolver (the player, Dec 28)
+
+"tell the team to add a revolver with its appropriate animations and reloading."
+
+- **Our picks, not asked yet:** six shots. Found first and then made, and 1 jam in 100, as with the others.
+- **Moves:** the hammer goes back and falls, the cylinder turns a sixth with every shot. Reload: the cylinder swings out to the left, the rod
+  throws the empties out, rounds go in one by one (only the missing ones), the cylinder shuts, and each round that is in stays in.
+- **To settle with Alex and John:** where it comes (beside the Sidearm in step 3, or in the flintlock pistol's place), what it's for next to
+  the Sidearm (first guess: slower, harder, truer), the model with its own shape, sounds from sources free for a paid game.
 
 ### Files I'd touch
 
@@ -295,7 +333,7 @@ As with the long rifle: a script that writes the parts into `gun_models.json`, e
 1. **First, for step 3:** the hand in its four shapes with a sleeve; the Sidearm (body, slide, trigger, hammer, magazine with a round
    on top); the Repeater (body, handle, trigger, magazine).
 2. **For step 4:** the Scattergun (body, pump, lifter, trigger) and its shell; a trigger for the long rifle.
-3. **For step 5:** the bow in two limbs with a grip, and an arrow.
+3. **For step 5:** nothing any more; the bow bends, so I drew it with its code.
 4. **For step 6:** the flintlock (body, cock, pan lid, rod) and the blunderbuss (the same, with a bell mouth), a powder horn, a ball, icons.
 
 The sounds I look for myself: recordings, CC0 where there are any, each source noted.
