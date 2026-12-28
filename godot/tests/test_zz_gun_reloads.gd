@@ -60,7 +60,7 @@ func test_in_a_world() -> String:
 		inv = main.inventory
 		main.mobs.spawning = false
 		main.mobs.clear()
-		for f in [_from_empty, _broken_off, _topping_up, _shells, _rifle, _stuck]:
+		for f in [_from_empty, _clicked, _broken_off, _topping_up, _shells, _rifle, _stuck]:
 			if bad != "" and bad != "never reached PLAYING": break
 			bad = await f.call()
 	Weapons.dice = 1.0
@@ -152,6 +152,32 @@ func _broken_off() -> String:
 			if absf(n - left) > 3.0: return "%s from step %d: %d ticks, wanted %.0f" % [key, step, n, left]
 			if _steps_heard() != (["magin", "slide"] if step == 1 else ["slide"]): return "%s from step %d sounded like %s" % [key, step, _steps_heard()]
 			if int(s.mag) != Guns.mag_cap(s) or _rounds(s) != 40 or s.has("step"): return "%s in the end: %s, %d rounds" % [key, s, _rounds(s)]
+	return ""
+
+## clicking away all the while saves no time (Mike): from empty, and topping up once the new rounds are in
+func _clicked() -> String:
+	for key in Data.tables.guns:
+		var spec: Dictionary = Data.tables.guns[key]
+		if not spec.has("steps"): continue
+		for mag in ([0] if int(spec.mag) == 1 else [0, 5]):
+			var s: Dictionary = await _hold(key, mag, 60)
+			w.start_reload()
+			if mag > 0:
+				while not w._quick and w.reload > 0.0: await _frames(1)      # before that a click may shoot the one in the chamber
+			var want := w.reload * 60.0
+			var n := 0
+			while not heard.has("gun_" + String(spec.kind)) and n < 400:
+				w._trigger = true
+				Input.action_press("attack")
+				await _frames(1)
+				n += 1
+			Input.action_release("attack")
+			if absf(n - want) > 2.0: return "%s from %d, clicked all the while, shoots after %d ticks, not %.0f" % [key, mag, n, want]
+	# shell by shell a shot may break it off: that's what it's for
+	var sg: Dictionary = await _hold("SCATTERGUN", 2, 10)
+	w.start_reload()
+	await _pull()
+	if int(sg.mag) != 1 or w.reload > 0.0: return "a shot doesn't break the scattergun's reload off: %s" % sg
 	return ""
 
 ## a round in the chamber: quicker, needn't be shut, and can be shot with the magazine out

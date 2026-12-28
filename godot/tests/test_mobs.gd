@@ -135,6 +135,43 @@ func test_falls_hurt() -> String:
 	if lost > 0.0: return "a cow was hurt falling into water: %.1f" % lost
 	return ""
 
+## a blow moves what it hits by its weight and by what struck it, and lifts it only off its feet
+func test_weight_in_a_blow() -> String:
+	_reset(0.0)
+	player.creative = true
+	player.position = _at(-9, 0)
+	var shoved := func(type: String, push: float, times: int) -> Vector2:      # (how far, how high)
+		mm.clear()
+		var m := mm.spawn(type, _at(-4, 0))
+		m.hp = 9999.0
+		_run(0.3)
+		var a := m.body.pos
+		var high := 0.0
+		for i in 90:
+			m.ai_t = 9.0
+			m.walking = false
+			m.panic = 0.0
+			if i % 6 == 0 and i / 6 < times: mm.hit(m, 4.0, a - Vector3(3, 0, 0), false, push)
+			mm.tick(DT)
+			high = maxf(high, m.body.pos.y - a.y)
+		return Vector2(m.body.pos.x - a.x, high)
+	var zombie: Vector2 = shoved.call("zombie", -1.0, 1)
+	var cow: Vector2 = shoved.call("cow", -1.0, 1)
+	var bones: Vector2 = shoved.call("skeleton", -1.0, 1)
+	print("    a blow: zombie %.2f, cow %.2f, skeleton %.2f blocks" % [zombie.x, cow.x, bones.x])
+	if zombie.x < 0.9 or zombie.x > 2.2: return "a blow moves a zombie %.2f" % zombie.x
+	if cow.x > zombie.x * 0.6 or cow.x < 0.1: return "a cow goes %.2f, a zombie %.2f" % [cow.x, zombie.x]
+	if bones.x < zombie.x * 1.15: return "a skeleton goes %.2f, a zombie %.2f" % [bones.x, zombie.x]
+	if zombie.y < 0.2 or zombie.y > 0.7: return "a blow lifts a zombie %.2f" % zombie.y
+	var round: Vector2 = shoved.call("zombie", 1.6, 1)
+	var burst: Vector2 = shoved.call("zombie", 1.6, 15)
+	if round.x > 0.6: return "one round shoves a zombie %.2f" % round.x
+	if burst.y > 0.05: return "a burst juggles it %.2f up" % burst.y
+	var hands: Vector2 = shoved.call("zombie", -1.0, 15)
+	player.creative = false
+	if hands.y > 0.8: return "blow after blow carries it %.2f up" % hands.y
+	return ""
+
 func test_spawns_stand_on_ground() -> String:
 	_reset(1.0)
 	player.position = spawn

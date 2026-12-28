@@ -49,6 +49,7 @@ const STRIKE_LANDS := 0.12      # when it lands
 const STRIKE_BUSY := 0.45       # so long both hands are at it
 const STRIKE_REACH := 2.4
 const STRIKE_DMG := 2.0
+const STRIKE_PUSH := 7.0        # a step's room (MobManager.hit)
 static var dice := -1.0        # below 0: chance decides whether a case sticks. A test puts the number here (0..1) that is thrown
 var inspect := 0.0
 var ads := 0.0                # 0 hip .. 1 aimed
@@ -260,7 +261,7 @@ func _strike_lands() -> void:
 	var wall := world.raycast(eye, d, STRIKE_REACH, false, true)
 	var hit: Dictionary = mobs.raycast(eye, d, float(wall.dist) if not wall.is_empty() else STRIKE_REACH) if mobs != null else {}
 	if not hit.is_empty():
-		mobs.hit(hit.mob, STRIKE_DMG, player.position, false)
+		mobs.hit(hit.mob, STRIKE_DMG, player.position, false, STRIKE_PUSH)
 		_sfx("hitmark")
 	elif not wall.is_empty():
 		_sfx("dig", 0.5, {"mat": Blocks.sounds[int(wall.id)], "pos": eye + d * float(wall.dist)})
@@ -318,7 +319,9 @@ func _update_gun(dt: float) -> void:
 		return
 	if reload > 0.0:
 		# a shot breaks it off, while there's one in the chamber to shoot
-		if _trigger and cd <= 0.0 and not clearing and Guns.mag_of(s) > 0 and Guns.step_of(s) < 2:
+		# (not once it's all but done: whoever clicks away would skip the end of it)
+		if _trigger and cd <= 0.0 and not clearing and Guns.mag_of(s) > 0 and Guns.step_of(s) < 2 \
+				and not _quick and reload_stage < (spec.get("steps", {"shell": 0}) as Dictionary).size():
 			_break_off()
 		else:
 			reload -= dt
@@ -584,7 +587,7 @@ func _hits_mob(mh: Dictionary, eye: Vector3, d: Vector3, spec: Dictionary) -> vo
 	var boss: bool = bool(m.def.get("boss", false))
 	var head: bool = not boss and hp.y > m.body.pos.y + m.body.height * 0.78
 	var dmg := float(spec.dmg) * (2.0 if head else 1.0) * (float(spec.get("far", 0.7)) if t > 40.0 else 1.0)
-	mobs.hit(m, dmg, player.position, false)
+	mobs.hit(m, dmg, player.position, false, float(spec.get("push", 2.0)))
 	Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[45 * 4], "n": 8 if head else 4})
 	_sfx("headshot" if head else "hitmark", 0.5)
 
