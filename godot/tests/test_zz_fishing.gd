@@ -61,7 +61,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -225,6 +225,73 @@ func _breaks() -> String:
 	if not said.has("The line broke"): return "holding on to a big one all the time: %s" % [said]
 	var s = main.inventory.slots[main.interaction.selected]
 	return "" if s != null and int(s.get("dur", 0)) < int(Data.items[Angling.line_id()].dur) else "a broken line costs nothing"
+
+## it doesn't tire of itself: let it be until it's worn out, and it has shaken the hook off
+func _waited_out() -> String:
+	_bite(34)
+	a.lift()
+	var let := [false]
+	_go(60.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool:
+		if a.tired <= 0.0 and not a.running: let[0] = true
+		return let[0])
+	return "" if a.state == Angling.IDLE and said.has("It shook the hook off") else "nothing done until it was tired: line %d, said %s" % [a.state, said]
+
+## some way back from the water: it's lifted out over the bank, and doesn't hang there for good
+func _from_inland() -> String:
+	var side := Vector3(-way.z, 0, way.x)
+	var out := 0.0
+	while Fishes.top_of(main.world, floori(mid.x + side.x * out), floori(mid.z + side.z * out)) >= 0: out += 0.1
+	p.position = mid + side * (out + 3.0)
+	_bite()
+	a.lift()
+	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return not a.running and a.tension < 0.8)
+	return "" if main.inventory.count(int(Data.item_ids.BROOK_TROUT)) == 1 else "three blocks back from the water: line %d, fish %.1f off, said %s" % [a.state, a.flat_to_you().length(), said]
+
+## the worms put away once it's thrown: a bare hook
+func _put_away() -> String:
+	var fi := _fish(mid + way * 1.0)
+	_throw(mid - way * 2.0)
+	main.inventory.take(int(Data.item_ids.WORM), 5)
+	_go(8.0, func() -> bool: return fi.state == Fish.BIT)
+	return "it took a worm that wasn't there" if fi.state == Fish.BIT else ""
+
+func _through_a_floor() -> String:
+	var w: VoxelWorld = main.world
+	var y := floori(mid.y) + 6
+	p.position = Vector3(mid.x, y + 1.0, mid.z)
+	p.yaw = atan2(-way.x, -way.z); p.pitch = 0.5
+	var free = a.where()
+	for x in range(-12, 13):
+		for z in range(-12, 13): w.set_block(floori(mid.x) + x, y, floori(mid.z) + z, Blocks.PLANKS)
+	var under = a.where()
+	for x in range(-12, 13):
+		for z in range(-12, 13): w.set_block(floori(mid.x) + x, y, floori(mid.z) + z, Blocks.AIR)
+	if free == null: return "nothing in the way, and yet it can't be thrown"
+	return "" if under == null else "the line goes through the floor you stand on"
+
+## the ice closes over it: the line's off, and no fish are made and dropped again under the ice
+func _frozen() -> String:
+	var w: VoxelWorld = main.world
+	_bite(46)
+	a.lift()
+	f._known.clear()
+	for i in 200: f.step(DT)
+	var were := {}
+	for x in range(-32, 33):
+		for z in range(-32, 33):
+			var q := Vector3i(floori(mid.x) + x, Blocks.SEA, floori(mid.z) + z)
+			if w.get_block(q.x, q.y, q.z) == Blocks.WATER:
+				were[q] = true
+				w.set_block(q.x, q.y, q.z, Blocks.ICE)
+	a.step(DT, true)
+	var made := [0]
+	var born := func(_n: Node) -> void: made[0] += 1
+	f.child_entered_tree.connect(born)
+	for i in 300: f.step(DT)
+	f.child_entered_tree.disconnect(born)
+	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
+	if a.state != Angling.IDLE: return "frozen over, and the line goes on: %d" % a.state
+	return "" if made[0] == 0 else "%d fish made under the ice in 5 s" % made[0]
 
 func _digs() -> String:
 	var worms: int = main.inventory.count(int(Data.item_ids.WORM))

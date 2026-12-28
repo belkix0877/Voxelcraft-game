@@ -134,6 +134,9 @@ func _look_over() -> void:
 	if spec.is_empty() or (caught.has(sq) and today - int(caught[sq]) < BACK): return
 	var far := player.position.distance_to(spec.at)
 	if far > GONE_AT - 3.0: return
+	if world.get_block(floori(spec.at.x), floori(spec.at.y), floori(spec.at.z)) != Blocks.WATER:      # frozen over, or built on, since
+		_known.erase(sq)
+		return
 	var last: Fish = null
 	for f in fish:
 		if f.cell == sq: return

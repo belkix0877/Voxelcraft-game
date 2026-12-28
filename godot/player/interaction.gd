@@ -314,7 +314,7 @@ func _perf__physics_process(dt: float) -> void:
 		_reset_break()
 	if eating >= 0.0:
 		_eat_step(dt)
-	elif Input.is_action_pressed("use") and _use_cooldown <= 0.0 and (not bow_hands or _usable_target()):
+	elif Input.is_action_pressed("use") and _use_cooldown <= 0.0 and (not bow_hands or (_usable_target() and not (angling != null and angling.takes_attack()))):
 		_use_cooldown = 0.25
 		_use()
 
