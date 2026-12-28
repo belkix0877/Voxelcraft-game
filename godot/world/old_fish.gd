@@ -108,5 +108,5 @@ static func told(r: Dictionary, at: Vector2) -> Array[String]:
 	var way := Vector2(r.x, r.z) - at
 	var where := "to the %s, some %d blocks from here" % [Barrows.direction_word(way.x, way.y), maxi(roundi(way.length() / 10.0) * 10, 10)] if way.length() > 25.0 else "right about here"
 	var out_: Array[String] = ["%s. Its water is %s." % ["A %s, %d cm by the look of it" % [what, int(r.cm)] if n.has("found") else "You've only heard of it", where], hours(r) + "."]
-	if n.has("found"): out_.append("A hand line is too short for it: bring a rod.")
+	if n.has("found"): out_.append("It will take out all your line: walk after it. A rod gives you more time.")
 	return out_

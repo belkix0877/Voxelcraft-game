@@ -1,7 +1,7 @@
 class_name Angling
 extends Node3D
 ## The hand line and the amber rod (docs/design/FISHING.md): hold to aim, let go to throw; the current carries the float; draw the line in
-## slowly where there's none. When a fish has the bait, lift. Then pull while it rests and give line while it runs. No bar
+## slowly where there's none. When a fish has the bait, lift. Then pull, and let go when the line groans. No bar
 ## and no screen: the line itself sags, straightens and trembles. The fish are entities/fishes.gd's.
 
 enum {IDLE, FLYING, OUT, FIGHT, LANDING}

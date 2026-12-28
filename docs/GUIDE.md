@@ -143,9 +143,8 @@ Your first fish opens a **Fish** page in the journal: your biggest of each kind,
 **The old ones.** Here and there a deep water has one fish that is far older and bigger than the rest, and has a name: a
 trout in a river, one of the others in a lake. Villagers tell you about them once you've caught your first fish. Each
 shows itself only at its own time of year, its own hour, and either in dry weather or in the wet: the journal says when,
-and the map where. It takes out more line than you have, so keep
-your bank clear: when the line's all out, walk after it. A rod gives you more room and more time. You get it on a
-board to put up at home, and its water stays empty for good.
+and the map where. It takes out more line than you have, so keep your bank clear: when the line's all out, walk after it.
+A rod gives you more room and more time. You get it on a board to put up at home, and its water stays empty for good.
 
 In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
 
