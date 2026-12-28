@@ -1038,5 +1038,12 @@
   "name": "Cooked Fish",
   "stack": 64,
   "food": 6
+ },
+ "231": {
+  "id": 231,
+  "name": "Amber Rod",
+  "stack": 1,
+  "dur": 260,
+  "desc": "Throws far, holds more line, and bends before it breaks"
  }
 }

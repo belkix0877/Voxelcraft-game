@@ -18,7 +18,7 @@ static func data() -> Dictionary:
 ## an item's model, "" for all the other items
 static func of(id: int) -> String:
 	if _by_id.is_empty():
-		var names := {"HAND_LINE": "line", "WORM": "worm", "BROOK_TROUT": "trout", "SILVER_PERCH": "perch", "GLASSEYE": "glasseye", "COOKED_FISH": "cooked"}
+		var names := {"HAND_LINE": "line", "WORM": "worm", "BROOK_TROUT": "trout", "SILVER_PERCH": "perch", "GLASSEYE": "glasseye", "COOKED_FISH": "cooked", "AMBER_ROD": "rod"}
 		for k in names: _by_id[int(Data.item_ids.get(k, -1))] = names[k]
 	return _by_id.get(id, "")
 
@@ -54,6 +54,12 @@ static func mesh(name: String, long: float, z0 := -1, z1 := -1) -> ArrayMesh:
 						st.add_vertex((Vector3(x, y, z) + TrophyModels.CORNERS[f][k] - mid) * s)
 	return st.commit()
 
+## the rod as an item lies as tools do in their pictures, its grip low on the left, but longer than its square
+const ROD_LONG := 2.3
+const ROD_MID := Vector3(0.52, 1.02, 0)
+static func rod_tip() -> Vector3:
+	return ROD_MID + Vector3(1, 1, 0).normalized() * ROD_LONG * 0.5
+
 ## as whatever holds or drops an item wants it: one high, its foot at y = 0, a fish on its side to you
 static func item_mesh(id: int, size := 1.0) -> Mesh:
 	var name := of(id)
@@ -61,7 +67,8 @@ static func item_mesh(id: int, size := 1.0) -> Mesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var m: Dictionary = data().models[name]
 	var tall: float = float(m.size[1]) / maxi(int(m.size[1]), int(m.size[2]))
-	st.append_from(mesh(name, size), 0, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, tall * 0.5 * size, 0)))
+	if name == "rod": st.append_from(mesh(name, size * ROD_LONG), 0, Transform3D(Basis(Vector3.BACK, PI * 0.25) * Basis(Vector3.UP, -PI * 0.5), ROD_MID * size))
+	else: st.append_from(mesh(name, size), 0, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, tall * 0.5 * size, 0)))
 	return st.commit()
 
 ## its picture for a slot: seen from its side, a fish and a worm nose up to the left
@@ -69,14 +76,16 @@ static func icon(id: int) -> Texture2D:
 	if _icons.has(id): return _icons[id]
 	var m: Dictionary = data().models[of(id)]
 	var n := 64
-	var l := float(m.size[2]); var h := float(m.size[1])
+	var short := 0.55 if of(id) == "rod" else 1.0      # (all of a rod's length, and it would be a hair)
+	var l := float(m.size[2]) * short; var h := float(m.size[1])
 	var lie := 0.6 if l > h else 0.0
-	var k := (n - 4) / ((l * cos(lie) + h * sin(lie)) if l > h else maxf(h, l))
+	if of(id) == "rod": lie = -PI * 0.25
+	var k := (n - 4) / ((l * cos(lie) + h * absf(sin(lie))) if l > h else maxf(h, l))
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for py in n:
 		for px in n:
 			var p := (Vector2(px + 0.5, py + 0.5) - Vector2(n, n) * 0.5).rotated(-lie) / k
-			var z := floori(p.x + l * 0.5)
+			var z := floori(((-p.x if lie < 0.0 else p.x) + l * 0.5) / short)
 			var y := floori(h * 0.5 - p.y)
 			for x in int(m.size[0]):
 				var c := at(m, x, y, z)

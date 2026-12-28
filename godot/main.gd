@@ -197,6 +197,7 @@ func _start_world(info: Dictionary) -> void:
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
+	angling.view = view
 	seasons = Seasons.new(world, info)
 	rivers = RiverMap.new(world)
 	weather = Weather.new()

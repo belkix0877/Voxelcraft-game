@@ -17,6 +17,7 @@ PAL = {
     "wood": (132, 92, 54), "wood_l": (164, 120, 74), "wood_d": (92, 62, 36), "cord": (206, 194, 160), "cord_d": (166, 152, 118),
     "amber": (232, 146, 38), "amber_l": (255, 196, 92), "amber_d": (176, 96, 22), "quill": (240, 236, 222), "tip": (188, 44, 34), "hook": (120, 126, 134),
     "worm": (206, 126, 116), "worm_l": (232, 160, 148), "worm_d": (164, 90, 84), "band": (222, 178, 158),
+    "cork": (196, 150, 98), "cork_d": (160, 116, 72), "brass": (206, 164, 82), "brass_d": (148, 110, 48),
 }
 SHINE = ("glass", "glass_l")                     # these catch what light there is, and stay bright at night
 NAMES = list(PAL)
@@ -146,16 +147,37 @@ def worm():
     return g
 
 
-MODELS = {"trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm}
+def rod():
+    """tip first: a tapering stem with amber rings for the line, a brass reel under it, a cork grip with an amber knob"""
+    g = Grid(5, 8, 60, (12, 23, 34, 45))
+    for z in range(56):
+        g.put(2, 5, z, "wood_l" if z % 11 else "amber_l")
+        if z > 24: g.put(2, 4, z, "wood_d")
+    for z in (0, 11, 22, 33): g.put(2, 4, z, "amber"); g.put(2, 3, z, "amber_d") if z else None
+    for z in range(48, 59):                                       # the grip
+        for x in (1, 2, 3):
+            for y in (4, 5, 6):
+                if x == 2 or y == 5: g.put(x, y, z, "cork" if (z + y) % 3 else "cork_d")
+    for x, y in ((2, 5), (1, 5), (3, 5), (2, 4), (2, 6)): g.put(x, y, 59, "amber_l" if y > 4 else "amber")
+    for y in range(4):                                            # the reel: brass cheeks, the line between
+        for z in range(43, 48):
+            if (y in (0, 3)) and z in (43, 47): continue
+            for x in (1, 3): g.put(x, y, z, "brass" if y > 1 else "brass_d")
+            g.put(2, y, z, "cord" if y % 2 else "cord_d")
+    g.put(4, 1, 45, "brass_d"); g.put(4, 1, 44, "amber")          # its handle
+    return g
+
+
+MODELS = {"rod": rod, "trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm}
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     made = {n: f() for n, f in MODELS.items()}
     if "--preview" in sys.argv:
         from PIL import Image
-        im = Image.new("RGB", (4 * 270, 2 * 220), (70, 96, 110))
+        im = Image.new("RGB", (4 * 270, 3 * 220), (70, 96, 110))
         for i, g in enumerate(made.values()):
             for (x, y, z), c in sorted(g.v.items(), key=lambda q: -q[0][0]):      # from its left
-                k = 9; im.paste(PAL[c], (i % 4 * 270 + 10 + z * k, i // 4 * 220 + 205 - (y + 1) * k, i % 4 * 270 + 10 + z * k + k, i // 4 * 220 + 205 - y * k))
+                k = 9 if g.l < 30 else 4; im.paste(PAL[c], (i % 4 * 270 + 10 + z * k, i // 4 * 220 + 205 - (y + 1) * k, i % 4 * 270 + 10 + z * k + k, i // 4 * 220 + 205 - y * k))
         im.save(sys.argv[sys.argv.index("--preview") + 1])
     json.dump({"palette": [PAL[n] for n in NAMES], "shine": [i for i, n in enumerate(NAMES) if n in SHINE], "models": {n: g.out() for n, g in made.items()}}, open(os.path.join(here, "..", "godot", "assets", "fish.json"), "w"), separators=(",", ":"))
