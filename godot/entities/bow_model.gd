@@ -3,7 +3,7 @@ extends Node3D
 ## The bow, its string and the arrow on it, as one thing that bends: the limbs turn joint by joint, so far that the string
 ## (which never gets longer or shorter) just reaches the fingers. For the first person (player/bow_view.gd), the body seen from
 ## outside (PlayerView) and the figure in the inventory. In metres at true size: the grip at the origin, up the bow +y, the
-## arrow flying along -z, the string on your side of it. Colours and the hands: assets/data/bow_model.json, in the guns'
+## arrow flying along -z, the string on your side of it. Colours and parts: assets/data/bow_model.json, in the guns'
 ## format (gun_model.gd).
 
 const RISER := 0.10            # the stiff middle, to each side
@@ -67,7 +67,7 @@ static func bend_for(at: Vector3) -> float:
 	return (lo + hi) * 0.5
 
 func _init(mat: Material = null) -> void:
-	if mat == null: mat = GunModel.flat_material(true)
+	if mat == null: mat = GunModel.flat_material()
 	_skel = Skeleton3D.new()
 	add_child(_skel)
 	for side in 2:
@@ -150,8 +150,7 @@ static func mesh(what: String) -> Mesh:
 	return m
 
 static func _col(name: String) -> Color:
-	var look: Dictionary = MobModel.characters().get("look", {})
-	var c := Color(String(data().colors.get(name, look.get({"cuff": "shirtDark"}.get(name, name), "#808080"))))
+	var c := Color(String(data().colors.get(name, "#808080")))
 	c.a = float(data().shine.get(name, 0.08))
 	return c
 

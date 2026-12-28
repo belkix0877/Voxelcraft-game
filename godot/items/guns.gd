@@ -1,16 +1,17 @@
 class_name Guns
 extends RefCounted
-## Gun specs from assets/data/guns.json (keyed by item key: SIDEARM, REPEATER, SCATTERGUN, LONG_RIFLE) and the rules
+## Gun specs from assets/data/guns.json (keyed by item key: SIDEARM, REPEATER, SCATTERGUN, LONG_RIFLE, REVOLVER) and the rules
 ## for magazines and attachments, ported from the web version (02_blocks.js / 17_game.js).
 ## A gun stack carries "mag" (rounds loaded; missing = full), "att" (fitted attachments), "step" while a reload stands
-## unfinished (1: the old magazine or case is out, 2: the new rounds are in and it isn't shut yet; a bolt gun: 1 the bolt is open,
-## 3 the spent case is still in it) and "jam" (true: a case is stuck).
+## unfinished (1: the old magazine or case is out, 2: the new rounds are in and it isn't shut yet; a bolt gun or revolver: 1 the bolt or cylinder is open,
+## a bolt gun 3: the spent case is still in it) and "jam" (true: a case is stuck).
 ## Besides damage, reload and so on, a gun may say: "aimSpread" and "sway" (its cone when aimed and still, and what
 ## moving adds), "range" and "far" (how far it reaches, and what's left of its damage past 40 blocks), "zoom" [iron
 ## sights, scope], "steps" (how far through a reload each step is done: "open" the bolt, "out" the old magazine or case,
 ## "in" the new rounds, "shut" the slide or bolt), "topUp" (how long a reload takes with a round still in the chamber), "jam" (the
 ## chance that a shot's case sticks) and "clear" (how long getting it out takes), "scope" (what its scope looks like), "bolt" (a bolt worked by hand between shots, and rounds put
-## in one by one; "work" says how long its three movements take: "open", "load" (each round) and "shut") and "fits"
+## in one by one), "work" (a gun loaded round by round, the bolt gun and the revolver: how long its three movements take, "open",
+## "load" (each round) and "shut") and "fits"
 ## (the only fittings it takes: an old gun takes its own, which are marked "own" in items.json and go on nothing else).
 
 ## How it handles: "up" (seconds from taking it in hand to the first shot), "aim" (how quickly it comes to the eye), "drag" (how far it
@@ -92,6 +93,7 @@ static func clean_notes(from: Dictionary, onto: Dictionary) -> void:
 	var step = from.get("step", 0)
 	if g.has("steps") and (step is float or step is int) and int(step) in [1, 2] and not (int(step) == 2 and mag_of(onto) <= 0):
 		onto.step = int(step)
+	if String(g.get("kind", "")) == "revolver" and (step is float or step is int) and int(step) == 1: onto.step = 1
 	if g.get("bolt", false) and (step is float or step is int) and int(step) in [1, 2, 3]:      # (2: from before it held five)
 		onto.step = 1 if int(step) == 2 else int(step)
 	if from.get("jam") is bool and from.jam:

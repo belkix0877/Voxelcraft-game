@@ -917,8 +917,9 @@ static func _gun_lines(s: Dictionary, g: Dictionary, out: Array) -> void:
 	else: out.append(["%s · %s shots a second" % ["Automatic" if bool(g.get("auto", false)) else "Semi-automatic",
 		_num(snappedf(1.0 / maxf(rate, 0.01), 0.1))], STAT])
 	if g.get("bolt", false): out.append(["Loaded %d / %d · %s s for each round" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.work.load))], STAT])
+	elif g.has("work"): out.append(["Cylinder %d / %d · %s s for each round" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.work.load))], STAT])
 	else: out.append(["Magazine %d / %d · reload %s s" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.get("reload", 0.0)))], STAT])
-	if g.has("gift"): out.append([Guns.gift_line(g), Color("f0cf7a")])
+	if Guns.gift_line(g) != "": out.append([Guns.gift_line(g), Color("f0cf7a")])
 	var ammo := String(g.get("ammo", ""))
 	if ammo != "":
 		out.append(["Uses %s" % Data.name_of(int(Data.item_ids.get(ammo, 0))), Color("b9b2a0")])

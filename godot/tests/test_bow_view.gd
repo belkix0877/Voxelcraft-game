@@ -58,10 +58,10 @@ func test_hands_on_it_and_no_jumps() -> String:
 	for hz in [30.0, 60.0, 144.0]:
 		for n in 4:
 			var v := BowView.new()
-			var was := {"r": v.hand_r.position, "b": v.bow.transform, "s": 0}
+			var was := {"r": v.hand_r.palm.position, "b": v.bow.transform, "s": 0}
 			var err := _play(v, 45.0, hz, 77 + n, func(dt: float) -> String:
-				var end: Vector3 = v.hand_r.position
-				if not v.hand_l.transform.is_equal_approx(v.bow.transform): return "the left hand isn't on the grip"
+				var end: Vector3 = v.hand_r.palm.position
+				if not v.hand_l.palm.transform.is_equal_approx(v.bow.transform): return "the left hand isn't on the grip"
 				if v.ready() and v._since > BowView.SNAP and end.distance_to(v.bow.transform * v.bow.nock) > 0.0005: return "the fingers aren't on the string"
 				if v.bow.arrow.visible and end.distance_to(v.bow.transform * v.bow.arrow.position) > 0.0005: return "the arrow isn't in the hand"
 				if v.nock > BowView.AT_BELT and not v.bow.arrow.visible: return "a hand on the string with no arrow"

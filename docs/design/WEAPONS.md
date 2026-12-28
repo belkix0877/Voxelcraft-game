@@ -269,7 +269,7 @@ Not in it: bosses, the rest on a block, the shove, and how it feels in a person'
    movements come with each gun), found first and then made. Little to see yet.
 2. **Handling (built Dec 27):** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
    the player, if it's cheap to make (Alex).
-3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
+3. **Sidearm, Repeater and Revolver (built Dec 28):** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
 4. **Scattergun and long rifle,** and the arms seen from behind.
 5. **The bow (built Dec 28, before step 3):** the player, after step 2's clip: "you're holding the bow wrong, and there is no animation of
    you pulling back the arrow in the bow. So it looks very unrealistic." Of the kick in the same clip: "about right", so that stays.
@@ -294,7 +294,6 @@ Nothing is merged before the player has seen a clip and Alex has reviewed it. Th
 - **Unchanged:** the time to draw, the damage, the time between shots. If you draw at once, the hand hurries: the arrow is always on the
   string before a shot is possible (0.12 s).
 - **Look-alikes:** a plain wooden bow with thread, leather and horn tips of our own drawing; nothing taken from another game.
-- **Open:** the guns' faces are lit from below (their faces are wound the other way round); I put that right with their new models in step 3.
 
 ### The long rifle holds five (the player, Dec 28)
 
@@ -311,8 +310,30 @@ far more in a fight than today, so the fights are measured before and after, and
 - **Our picks, not asked yet:** six shots. Found first and then made, and 1 jam in 100, as with the others.
 - **Moves:** the hammer goes back and falls, the cylinder turns a sixth with every shot. Reload: the cylinder swings out to the left, the rod
   throws the empties out, rounds go in one by one (only the missing ones), the cylinder shuts, and each round that is in stays in.
-- **To settle with Alex and John:** where it comes (beside the Sidearm in step 3, or in the flintlock pistol's place), what it's for next to
-  the Sidearm (first guess: slower, harder, truer), the model with its own shape, sounds from sources free for a paid game.
+- **As built (Dec 28):** item 240, beside the Sidearm (Alex). Damage 10, a shot every 0.38 s; open 0.8 s, 0.36 s a round, shut 0.5 s. One hand
+  at the hip, two to aim. It lies where Sidearms do, two thirds as often; made from iron, a gold bar and wood once it has been found. No
+  fittings. Its model is our own drawing (`tools/revolver_model.py`): an eight-sided barrel, brass, a wooden grip. Sounds:
+  `tools/build_revolver_sounds.py`, all from CC0 recordings we have. Icon: `tools/paint_revolver_icon.py`.
+- **A jam:** the cylinder won't turn; the left hand takes it from above and wrenches it on to the next chamber.
+- **Open: its ability.** The player picks one of three: quick hand (up and true at once), every shot tells (the sixth of a full cylinder
+  hits half as hard again), never stuck (a jam costs only the next pull).
+
+### As built: hands and reloads (step 3, Dec 28)
+
+- **One pair of hands** for the bow and every gun: `entities/view_hand.gd`, all shapes in `hands.json` (`tools/hands_model.py` writes it). A shape
+  is drawn round what it holds, so the thing sits in the hand; hand and forearm are two pieces, so the wrist bends.
+- **`player/gun_hands.gd`** holds every movement as rows of keys, read at the reload's own clock (`Weapons.progress()`, `work_t`), so a sound
+  and the parts meeting can't drift apart. A key stands on the gun, on a moving part, or on your body: a hand on the slide goes with the
+  slide. A new movement starts from where the hands are; one broken off dies away from there. Nothing in the rules knows about it.
+- **The Sidearm:** empty, the magazine drops by itself while the hand is on its way for the next; then the gun turns across you, the slide is
+  pulled off its catch and let go. With rounds left the old magazine is taken out and kept, and the slide stays alone.
+- **The Repeater:** the magazine is hooked by its front edge and rocked, out and in; empty it's thrown aside; then the handle at the back.
+- **The Scattergun and the long rifle** have the same hands and their old movements, made to fit: shells from below, rounds from above.
+- **Stuck cases** are seen in the gun until they're cleared, and each gun is cleared its own way.
+- **Models:** John's Sidearm and Repeater, part for part. The guns are lit from above now.
+- **`tests/test_gun_hands.gd`** steps through every movement at 30, 60 and 144 pictures a second, breaks each off at random, and checks that no
+  hand or part jumps, that what a hand moves doesn't slip in it, and that things meet when they're heard.
+- **Not yet:** the arms seen from behind don't reload (step 4).
 
 ### Files I'd touch
 

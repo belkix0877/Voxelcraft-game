@@ -51,7 +51,7 @@ func _init() -> void:
 	_hand = body.add_hand()
 	_item_mat = PlayerView.item_material()
 	_gun_mat = GunModel.flat_material()
-	_bow_mat = GunModel.flat_material(true)
+	_bow_mat = GunModel.flat_material()
 	for m: ShaderMaterial in [_item_mat, _gun_mat, _bow_mat]:
 		m.set_shader_parameter("light_level", 1.0)
 	_me.looking = true

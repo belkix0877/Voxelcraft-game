@@ -1536,7 +1536,7 @@
     {
      "id": "oe_long_rifle",
      "title": "One Shot",
-     "text": "Make a long rifle at the bench, and rounds for it. It holds one, so take your time with it.",
+     "text": "Make a long rifle at the bench, and rounds for it. It holds five, and you work the bolt between shots, so take your time.",
      "icon": "LONG_RIFLE",
      "requires": [
       "oe_bench"
@@ -1575,6 +1575,7 @@
        "kind": "collect",
        "item": [
         "SIDEARM",
+        "REVOLVER",
         "SCATTERGUN",
         "REPEATER"
        ],

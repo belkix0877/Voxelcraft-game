@@ -161,6 +161,41 @@
    1,
    1
   ],
+  "gun_revolver": [
+   "gun_revolver",
+   1,
+   1
+  ],
+  "rev_open": [
+   "rev_open",
+   1,
+   0.8
+  ],
+  "rev_eject": [
+   "rev_eject",
+   1,
+   0.8
+  ],
+  "rev_round": [
+   "rev_round",
+   1,
+   0.8
+  ],
+  "rev_shut": [
+   "rev_shut",
+   1,
+   0.85
+  ],
+  "rev_cock": [
+   "rev_cock",
+   1,
+   0.75
+  ],
+  "rev_turn": [
+   "rev_turn",
+   1,
+   0.85
+  ],
   "rifle_roll": [
    "rifle_roll",
    1,

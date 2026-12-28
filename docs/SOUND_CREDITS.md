@@ -92,6 +92,9 @@ CC-BY 4.0: `rifle_roll` is made from Gregor Quendel's far thunder (Thunder & lig
 evened out.
 `tools/build_rifle_sounds.py` makes them.
 
+The revolver's own sounds (`gun_revolver` and the six that begin with `rev_`) are put together from CC0 recordings listed
+on this page: gunshots, explosions, shotgun pump, shells, metal and gun clicks. `tools/build_revolver_sounds.py` makes them.
+
 ## Music
 
 The eleven pieces in `godot/assets/music` (First Light, Campfire Road, Over the Horizon, Lantern Night, Dew on the

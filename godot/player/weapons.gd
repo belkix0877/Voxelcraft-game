@@ -24,11 +24,12 @@ var cd := 0.0
 var reload := 0.0
 var reload_dur := 1.0
 var reload_stage := 0          # how many of the gun's "steps" this reload has been through
-# a gun with a bolt: what the hands are at, one movement after the other
+# a gun loaded round by round (guns.json "work"): what the hands are at, one movement after the other
 var work := ""                  # "open", "load" (one round), "shut"; "": nothing
 var work_t := 0.0               # seconds into it
 var _done := false              # its moment has been (the case out, the round in, the bolt home)
 var _filling := false           # rounds go in, until it's full, your pack is empty or you pull the trigger
+var shots := 0                  # fired so far, for the hands (player/gun_hands.gd)
 var cases := 0                  # spent cases thrown out so far, for the hands (player_view.gd)
 var clearing := false          # the reload running is getting a stuck case out
 var _quick := false            # topping up: the new rounds are in and one is in the chamber, so it needn't be shut
@@ -143,7 +144,7 @@ func start_reload() -> void:
 		reload_stage = 0
 		return
 	var step := Guns.step_of(s)
-	if (step == 0 or spec.get("bolt", false)) and Guns.mag_of(s) >= Guns.mag_cap(s):
+	if (step == 0 or spec.has("work")) and Guns.mag_of(s) >= Guns.mag_cap(s):
 		return
 	if step < 2 and not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
 		# once per trigger pull, not every dry click while it's held (QA: 7 toasts in 2 s)
@@ -153,7 +154,7 @@ func start_reload() -> void:
 		_no_ammo_ms = now
 		return
 	inspect = 0.0
-	if spec.get("bolt", false):
+	if spec.has("work"):
 		_filling = true
 		return
 	clearing = false
@@ -197,8 +198,11 @@ static func _quick_time(spec: Dictionary) -> float:
 func _process(dt: float) -> void:
 	if player == null or not Game.simulating():
 		return
+	var before := _since
 	_since += dt
 	var spec := Guns.spec(_last_id)
+	# the thumb draws the hammer back for the next one
+	if String(spec.get("kind", "")) == "revolver" and before < GunHands.COCK.y and _since >= GunHands.COCK.y and work == "" and not Guns.jammed(held()): _sfx("rev_cock", 0.7)
 	if _since > 0.35 + float(spec.get("rate", 0.0)):
 		_burst = 0
 	var hand := Vector2(player.yaw, player.pitch) - _seen
@@ -309,6 +313,7 @@ func _update_gun(dt: float) -> void:
 		_break_off()
 		_told = false
 		inspect = 0.0
+		pump = 0.0
 		cd = float(spec.up)
 		_burst = 0
 		strike_t = 0.0
@@ -328,7 +333,7 @@ func _update_gun(dt: float) -> void:
 		if not _struck and strike_t <= STRIKE_TIME - STRIKE_LANDS: _strike_lands()
 		_trigger = false
 		return
-	if spec.get("bolt", false) and not clearing and not Guns.jammed(s) and _bolt(dt, s, spec):
+	if spec.has("work") and not clearing and not Guns.jammed(s) and _by_hand(dt, s, spec):
 		_trigger = false
 		return
 	if reload > 0.0:
@@ -364,9 +369,9 @@ func _update_gun(dt: float) -> void:
 		fire(s, spec)
 	_trigger = false
 
-## a gun with a bolt. After a shot it is worked by itself: open, the case out, shut. Loading: open, one round after the other, shut;
-## what's in stays in. True while the hands are at it
-func _bolt(dt: float, s: Dictionary, spec: Dictionary) -> bool:
+## a gun loaded round by round. The bolt gun's bolt is worked by itself after a shot: open, the case out, shut. Loading: open, one round
+## after the other, shut; what's in stays in. True while the hands are at it
+func _by_hand(dt: float, s: Dictionary, spec: Dictionary) -> bool:
 	if work == "":
 		if cd > 0.0 or not Game.is_playing(): return false
 		if not _next(s):
@@ -376,7 +381,8 @@ func _bolt(dt: float, s: Dictionary, spec: Dictionary) -> bool:
 		_filling = false
 	work_t += dt
 	var long := float(spec.work[work])
-	if not _done and work_t >= long * float(BOLT_MOMENT[work]):
+	_hear(String(spec.kind), work_t / long)
+	if not _done and work_t >= long * float(WORK_MOMENT[String(spec.kind)][work]):
 		_done = true
 		match work:
 			"open":
@@ -388,7 +394,7 @@ func _bolt(dt: float, s: Dictionary, spec: Dictionary) -> bool:
 				if _rounds(s) > 0 and Guns.mag_of(s) < Guns.mag_cap(s):
 					if not player.creative: inv.take(Guns.ammo_id(s), 1)
 					s.mag = Guns.mag_of(s) + 1
-					_sfx("magin")
+					_sfx("rev_round" if String(spec.kind) == "revolver" else "magin")
 			"shut": s.erase("step")
 		inv.changed()
 	if work_t >= long:
@@ -404,7 +410,7 @@ func _rounds(s: Dictionary) -> int:
 ## the next thing to do at the bolt; false: shut and loaded, or nothing to load it with
 func _next(s: Dictionary) -> bool:
 	var step := Guns.step_of(s)
-	if Guns.mag_of(s) <= 0: _filling = true      # an empty one goes straight on into loading
+	if Guns.mag_of(s) <= 0 and Guns.spec(int(s.id)).get("bolt", false): _filling = true      # an empty one goes straight on into loading
 	if _rounds(s) <= 0 or Guns.mag_of(s) >= Guns.mag_cap(s): _filling = false
 	if step == 3 or (step == 0 and _filling): _begin("open")
 	elif step > 0 and _filling: _begin("load")
@@ -412,14 +418,24 @@ func _next(s: Dictionary) -> bool:
 	else: return false
 	return true
 
-const BOLT_MOMENT := {"open": 0.80, "load": 0.72, "shut": 0.78}
+## how far through each movement its moment is: the case or the empties out, the round in, the bolt or cylinder home
+const WORK_MOMENT := {"longrifle": {"open": 0.80, "load": 0.72, "shut": 0.78}, "revolver": {"open": 0.60, "load": 0.70, "shut": 0.55}}
+## ...and what is heard when (player/gun_hands.gd shows it there)
+const WORK_SOUNDS := {"longrifle": {"open": [[0.0, "bolt_open"]], "shut": [[0.0, "bolt_close"]]},
+	"revolver": {"open": [[0.27, "rev_open"], [0.56, "rev_eject"]], "shut": [[0.50, "rev_shut"], [0.90, "rev_cock"]]}}
+var _heard := 0
 
 func _begin(what: String) -> void:
 	work = what
 	work_t = 0.0
 	_done = false
-	if what == "open": _sfx("bolt_open")
-	elif what == "shut": _sfx("bolt_close")
+	_heard = 0
+
+func _hear(kind: String, f: float) -> void:
+	var row: Array = (WORK_SOUNDS[kind] as Dictionary).get(work, [])
+	while _heard < row.size() and f >= float(row[_heard][0]):
+		_sfx(String(row[_heard][1]))
+		_heard += 1
 
 ## what's left of loading, for the bar and for whoever asks whether the gun is being loaded
 func _loading_left(s: Dictionary, spec: Dictionary) -> void:
@@ -481,8 +497,9 @@ func _step(s: Dictionary, spec: Dictionary, what: String) -> bool:
 func _clear_case(s: Dictionary, spec: Dictionary) -> void:
 	if reload_stage == 0 and reload < reload_dur * 0.5:
 		reload_stage = 1
-		_sfx("bolt_open" if spec.get("bolt", false) else ("pump" if spec.get("pump", false) else "slide"))
-		if not spec.get("pump", false): _spent_case(player.eye_position())
+		var turns := String(spec.kind) == "revolver"      # (its case stays in the cylinder, which only turns again)
+		_sfx("rev_turn" if turns else ("bolt_open" if spec.get("bolt", false) else ("pump" if spec.get("pump", false) else "slide")))
+		if not spec.get("pump", false) and not turns: _spent_case(player.eye_position())
 		cases += 1
 	if reload <= 0.0:
 		clearing = false
@@ -498,7 +515,7 @@ static func bolt_at(what: String, f: float) -> Vector2:
 	match what:
 		"open": return Vector2(smoothstep(0.16, 0.42, f), smoothstep(0.40, 0.82, f))
 		"load": return Vector2.ONE
-		"shut": return Vector2(1.0 - smoothstep(0.50, 0.80, f), 1.0 - smoothstep(0.10, 0.54, f))
+		"shut": return Vector2(1.0 - smoothstep(0.55, 0.80, f), 1.0 - smoothstep(0.21, 0.58, f))
 	return Vector2.ZERO
 
 ## how far the sights zoom: iron sights a little, the rifle scope a lot; a scope on the sidearm is a small reflex sight
@@ -560,6 +577,7 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		_sfx("dryfire")
 		cd = 0.3
 		start_reload()
+		if _filling: cd = 0.0      # (loaded by hand: they start at once)
 		return
 	s.mag = Guns.mag_of(s) - 1
 	cd = float(spec.rate)
@@ -600,6 +618,7 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 	_burst += 1
 	_since = 0.0
 	kick = steady * lerpf(1.0, 0.5, rested)
+	shots += 1
 	flash = 0.0 if quiet else 0.06
 	_sfx("gun_" + String(spec.kind), 0.4 if quiet else 1.0)
 	if spec.get("bolt", false):
@@ -626,7 +645,7 @@ func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 		return
 	var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
 	var shade := _shade(eye)
-	if not spec.get("pump", false) and not spec.get("bolt", false) and not Guns.jammed(held()):
+	if not spec.get("pump", false) and not spec.has("work") and not Guns.jammed(held()):
 		_spent_case(eye)
 	# at the gun's muzzle (lower right of the view), not on the crosshair
 	mobs.fx.muzzle_smoke(eye + d * 0.95 + right * 0.28 + Vector3(0, -0.28, 0), d, shade)
@@ -771,7 +790,7 @@ func _announce() -> void:
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
 			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": _focus}
-		if reload <= 0.0 and Guns.step_of(s) > 0 and not Guns.spec(int(s.id)).get("bolt", false):      # left halfway: the bar waits where it stopped
+		if reload <= 0.0 and Guns.step_of(s) > 0 and not Guns.spec(int(s.id)).has("work"):      # left halfway: the bar waits where it stopped
 			d.reloading = float(Guns.spec(int(s.id)).steps["out" if Guns.step_of(s) == 1 else "in"])
 			d.waiting = true
 	elif holding_bow():

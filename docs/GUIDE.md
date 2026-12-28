@@ -254,8 +254,8 @@ Each boss opens the way to the next, and the journal always names the next step.
 
 ## Weapons and toys
 - **Bow:** hold right-click to draw, release to shoot, or press R to let the string down. It needs arrows.
-- **Guns from before:** the Sidearm, the Scattergun and the Repeater have to be found first. The Sidearm lies in ruins,
-  temples and dungeons, the Scattergun in temples, dungeons and the Barrows' crypts and vaults, the Repeater in the
+- **Guns from before:** the Sidearm, the Revolver, the Scattergun and the Repeater have to be found first. The Sidearm lies in
+  ruins, temples and dungeons, and so does the Revolver, a little more rarely; the Scattergun in temples, dungeons and the Barrows' crypts and vaults, the Repeater in the
   vaults. The Barrow Knight leaves a Scattergun and the Cinder Tyrant a Repeater. Chests that somebody has opened
   already don't fill again. Once you've had one in your pack you know how it's made, and the **gunsmith bench** makes
   more; until then its book shows only their outlines. Rounds and Shells it makes from the start.
@@ -275,6 +275,9 @@ Each boss opens the way to the next, and the journal always names the next step.
   a zombie as far off as you can make it out. Your hand works the bolt after every shot, by itself. **R** puts in only the
   rounds that are missing, one at a time; pull the trigger and it stops there, shuts and is ready. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.
   It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds.
+- **The Revolver:** six rounds that hit twice as hard as the Sidearm's, but fewer of them and slower. It is held in one hand till you
+  aim. **R** swings the cylinder out, the empties fall, and only the missing rounds go in, one at a time; pull the trigger
+  and it shuts on what's in it. It shoots Rounds and takes no fittings.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, crouch to grab.
 
