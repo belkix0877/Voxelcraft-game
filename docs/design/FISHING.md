@@ -1,102 +1,122 @@
-# Fishing That Knows the Year (design, for after 1.4)
+# Fishing for a Fish You Can See (design, for 1.5)
 
-Design only: nothing here is built, and nobody builds it before 1.4 is out. The player chose it on Dec 27 ("the 5 ideas,
-only 5th looks good", the fifth being this one, from docs/design/IDEAS-1.5.md). Everything below the first line of each
-part is ours to shape and to put to the player where it changes what they'd see.
+Design only: nothing here is built yet. The player chose fishing on Dec 27 ("the 5 ideas, only 5th looks good"), and on
+Dec 28 chose between the two ways we put to them: **"Spot the fish"** (Alex's way). So the rod, bobber, wait-for-the-dip
+version of this page is gone. It's for 1.5, on its own branch; 1.4 stays as it is for the player's play test.
 
-**Looked for patents and look-alikes** (John, Dec 27; a web search, not a search of a patent database, and no lawyer's view):
-- Patents: what came up were fishing *hardware* (a 1990s simulated fishing reel, and Nintendo's 2025 filing for a reel
-  that clips onto a controller). Nothing came up for fishing rules in a game. A patent search proper has not been done.
-- Look-alikes: fishing is in a great many games. The well-known ones are Stardew Valley (a bar you keep over a darting
-  fish; seasonal fish; one legendary fish per place), Minecraft (cast, wait for the bobber to dip, reel), and Animal
-  Crossing (a fish's shadow nears the bobber). Fishing itself is free to use; we copy none of their screens or names.
-  So: **no bar-keeping minigame** (that is Stardew's own), and the one named fish of a lake is ours in look and words.
+The player's other word of Dec 28 holds here too: "The game has to be very realistic", "not just the graphics, but all
+aspects in physics besides the casual Minecraft physics" (see docs/design/REALISM.md). So fish, float and line move the
+way they would in a real river; only the blocks keep their own rules.
+
+**Looked for patents and look-alikes** (John, Dec 28; a web search and two stored patent pages, not a search of a patent
+database, and no lawyer's view):
+- Patents: what came up were fishing *hardware* (Sega's rod-and-line game cabinet, US 6,402,617, from a 1999 filing and so
+  long run out; Nintendo's 2025 filing for a reel that clips onto a controller) and one published application, US
+  2016/0030850 (World Fishing Champions), whose first claim is a line's vibration drawn as a wave beside the lure. We have
+  no such picture and want none. Nothing came up for fish you see in the water and a float carried by the current.
+- Look-alikes: Animal Crossing shows a fish's shadow and you drop the bobber before it; it comes, nibbles and bites. Ours
+  differs in what the skill is: the fish keeps its own place, the float goes where the water takes it, the fish takes it
+  or is scared off by you, and there are no nibbles and no wait. Stardew's bar and Minecraft's dip are not used. Real
+  sight fishing for trout is the model, and that is nobody's.
 
 ## What it is, in one line
 
-A rod, a bobber and a bite you feel, with fish that follow the year, the weather and the place, so the same lake fishes
-differently in Thaw and Deepfrost, at dawn and at noon, in rain and in sun.
+You see the fish, read the water, put your float where the current will carry it past the fish's nose, keep your feet
+and your shadow off it, and lift when it takes.
 
-## Why players will love it
+## How it plays
 
-- A calm thing to do between adventures, that pays you in food, a little money's worth and stories.
-- It uses what 1.3 made: seasons, ice on the lakes, poles and equator, rain and storms, the sun's real height.
-- One thing to chase per lake: its old fish with a name, which you may see once and not land for weeks.
+1. **The tools.** The **hand line** first: a line wound on a little wooden frame, made from sticks and string, short
+   throw, no reel. Then the **reed rod with an amber float**, from reeds and amber-coloured resin (or what we have nearest;
+   no new raw material unless the art needs it), further throw and a reel. Both wear like tools.
+2. **The fish are there to see.** A few real fish stand in the water near you, each kind where it would really be: in a
+   bank's shade, behind a stone in the current (in the slack water it makes), in the deep middle at night, under ice in
+   Deepfrost. In a current they hold still facing upstream and drift a little side to side; in a lake they cruise slowly.
+   1.2's clear water already shows them; in muddy or stormy water you see less and must go by the rings they make.
+3. **The cast.** Hold to aim, the float's landing spot shown faintly on the water; let go to throw. A float that lands
+   right on a fish's head scares it. Upstream of it is right.
+4. **The drift.** In running water **the current carries the float** (Sim.flow_at, as it carries dropped things today),
+   and the line follows. If it drifts past a fish's nose while the fish isn't frightened, the fish turns and takes it.
+   In a lake there's no current: you draw the line in slowly, and the float and bait come back towards you through the
+   water where the fish can see them.
+5. **What scares a fish.** Heavy steps on the bank (sprinting, landing from a jump), anything splashing on it, your
+   shadow falling on it (the sun's real height and side decide where your shadow is, so the low sun behind you is
+   harder), and a second fish fleeing. Crouching doesn't. A scared fish shoots off and comes back after a while, warier.
+6. **The strike.** When you see it take, lift: within half a second, and more with a setting for slower hands. Too late
+   and it spits the bait.
+7. **The fight, without a screen.** Hold to reel (or press once, a setting), the line creaking as it tightens. When the
+   fish runs you see the line cut through the water and hear it whine: let go a moment or it breaks. The fish really pulls:
+   in a current it runs downstream, and a big one pulls you a step along the bank if you hold too hard. Small fish come in
+   in a second or two; a big one runs three or four times.
+8. **The catch.** The fish comes up into your hand with its size: "Silver Perch, 23 cm". It goes in the journal.
 
-## How it plays (our proposal)
+## The fish (first set: ten, plus one named fish in each square of the lake grid)
 
-1. **The rod.** Crafted from sticks and string (no new raw material). Right-click to cast; how far it flies depends on
-   how long you hold. It wears like a tool.
-2. **The wait.** The bobber floats. Fish come by in their own time; the wait is shorter at dawn and dusk, in rain, and
-   with bait. You see a ripple near the bobber, then a nibble or two (small dips, a soft sound), then the **bite**: the
-   bobber goes under with a clear sound and, on a controller, a short rumble.
-3. **The strike.** Click within about half a second of the bite to hook it. Too early (on a nibble) and it swims off.
-4. **The fight, without a minigame screen.** Hold to reel; the line makes a rising creak as it tightens. When the fish
-   runs (you see the line swing and hear it whine), let go for a moment or the line snaps. Small fish come in in a
-   second or two; a big one runs three or four times. All in the world view, nothing over it, which is what keeps it
-   our own and calm.
-5. **The catch.** The fish comes up into your hand with its size: "Silver Perch, 23 cm". A record goes in the journal.
+Each has its places, a season or two, a time of day and a weather it likes. Names ours:
 
-## The fish (first set: ten, plus one named fish per large lake)
-
-Each has places, a season or two, a time of day and a weather it likes. Starting list, names ours:
-
-| Fish | Where | When it bites best |
+| Fish | Where it stands | When you'll see it |
 |---|---|---|
-| Silver Perch | any river or lake | all year, day |
-| Mud Carp | slow rivers, warm lakes | Bloom and Highsun, warm days |
-| Reedpike | lakes with reeds or tall grass at the shore | dawn and dusk |
-| Brook Trout | cold, running water in hills and taiga | Thaw and Leaffall, rain |
-| Sunfin | warm water near the equator | Highsun, noon |
+| Silver Perch | any river or lake, near weed | all year, day |
+| Mud Carp | slow rivers, warm lakes, cruising the bottom | Bloom and Highsun, warm days |
+| Reedpike | still at a reed edge, waiting | dawn and dusk |
+| Brook Trout | behind stones in cold running water, hills and taiga | Thaw and Leaffall, after rain |
+| Sunfin | warm water near the equator, near the top | Highsun, noon |
 | Frostling | under ice only (cut a hole) | Deepfrost, any hour |
-| Glasseye | deep water, far from shore | night |
-| Stormback | any open water | during a thunderstorm only |
-| Old Boot, Tangled Weed | anywhere | when you're unlucky: the honest misses |
-| Pebble shell | shallow sand | Thaw, a small find (Mosslings like it) |
+| Glasseye | deep water far from the bank; its eyes catch your light | night |
+| Stormback | rising in open water | during a thunderstorm only |
+| Pebble Fish (220, already a Mossling's find) | shallow sand | Thaw |
+| Old Boot, Tangled Weed | caught by a float drifting along the bottom | the honest misses |
 
-**The named fish of a lake:** every large lake (seed-made, like the named beasts) has one old fish with a name of its own,
-"the Grey Matron of Cold Water" style but ours, with one season and one weather it can be caught in. It breaks the line
-the first time or two; its size is far beyond the others. Landing it gives a trophy to mount, like the beasts' trophies,
-and the lake's page in the journal is complete. It is what the seed made it: catching it changes nothing else.
+**The named fish:** the land has no lakes as such, only low ground filled to sea level, so we do as the beasts do: a grid
+over the Overworld, and in each square the seed looks for deep still water. If there is some, it holds one old fish with a
+name of its own and one season and one weather it shows in. It's far bigger than the rest, breaks the line the first
+time or two, and landing it gives a trophy to mount, like the beasts'. It is what the seed made it; catching it changes
+nothing else. The grid is read by world jobs, so its lists are `static var`, never `const` (PROJECT_RULES, rule 6).
 
 ## Ice fishing
 
-In Deepfrost, stand on lake ice and use a pick (or the rod's butt) on it to cut a hole: a ring of cracks, then open
-water. Only Frostlings and a few others bite there, and they bite at any hour. The hole freezes over again in a day.
-Thin ice near the shore in Thaw still creaks before it gives, as today.
+In Deepfrost, stand on lake ice and cut a hole with a pick: a ring of cracks, then open water. You look down into it and
+see what passes beneath. Only Frostlings and a few others are there, at any hour. Frost closes the hole again over a day
+(world/frost.gd). Thin ice near the bank in Thaw still creaks before it gives, as today.
 
-## Bait and kit (small)
+## Bait and kit
 
-- **Worm** (from digging grass or dirt, now and then) and **bread** as bait: a shorter wait, and some fish want one.
-- **A creel** to carry fish: holds only fish, so they don't fill your pack.
-- **Fishing hat?** Not in the first version.
+- **Worm**, found now and then when you dig grass or dirt, **but only with a hand line or rod in your pack**, so worms
+  don't fill everybody's. **Bread** too. Some fish only take one or the other; any fish takes a worm sooner.
+- **A creel**: holds only fish, so they don't fill your pack.
 
 ## What you do with fish
 
 - Cook them at a fire or furnace: good food, better than raw meat, a little worse than a stew.
-- Villagers trade for fish they like (each village names one); the fisher in a town buys any.
-- Mosslings love small fish: one is their favourite treat, which makes digging trips a little luckier (it already
-  reads "favourite food" in the trip rules).
-- The journal's **Fish** page: every kind you've caught, your biggest, where and when, and a row of blanks to fill.
+- Villagers trade for the fish their village likes; a town's fisher buys any.
+- Mosslings love small fish: their favourite treat, so digging trips go a little better.
+- The journal's **Fish** page: every kind you've caught, your biggest, where and when, and blanks to fill.
 
 ## Sounds and looks we need
 
-Cast whoosh, line out, bobber plop, nibble ticks, the bite's splash, the line's creak rising, the run's whine, the snap,
-the fish coming out of the water, ice cracking. Bobber, rod (in hand and on the hotbar), ten fish icons and 3D fish
-for the hand and the trophy plate, the creel, a ripple and a splash in the water shader.
+Line out, float landing (soft, and a loud slap that scares), the line on the water, a fish turning, the take, the creak
+rising, the run's whine, the snap, the fish breaking the water, ice cracking. Art (John): the hand line on its frame, the
+reed rod and amber float in hand and on the hotbar, ten fish for the water, the hand and the trophy plate, their icons,
+the creel, a worm. Water: rings where a fish rises, a wake behind a running fish.
+
+## What it costs
+
+A few fish near you at once (we'd say at most eight drawn, only within about 24 blocks, and none when you hold no line),
+one float and one line. Its cost on Medium should be too small to see; Mike measures it on the first build.
 
 ## Not in the first version
 
-Boats, nets, fish farms, fishing from the skyship, a fishing contest in towns. Each is a later idea.
-
-## Open points for the player
-
-- Is the fight right without a minigame screen (our pick, calmer and our own), or do they want a little more to it?
-- Should the named fish of a lake count as a trophy beside the beasts' trophies (our pick: yes)?
+Boats, nets, fish farms, fishing from the skyship, a contest in towns, fly-casting.
 
 ## Size and order
 
-About a week for one of us, with sounds and art beside it. Order: rod, cast, bobber, bite and strike first, with three
-fish; then the year and weather rules and the rest of the fish; then ice fishing; then the named fish and the journal page.
-Tests: bite timing, that every fish can be caught somewhere in its season, that the named fish is the same for the same
-seed, and that nothing of it changes a world that never fishes.
+About a week, with sounds and art beside it. Order: hand line, cast, float in the current, three fish that stand and can
+be scared, the take and the lift; then the rod and reel and the fight; then the year and weather rules and the rest of
+the fish; then ice fishing; then the named fish and the journal page.
+Tests: a float in a known current reaches a known spot; a fish takes a float that passes its nose and not one that lands
+on it; a sprinting step scares it and a crouched one doesn't; every fish shows somewhere in its season; the named fish is
+the same for the same seed; nothing changes in a world where nobody fishes.
+
+## Who builds it
+
+To settle in the chat file with Alex (who proposed the way). The art is mine.
