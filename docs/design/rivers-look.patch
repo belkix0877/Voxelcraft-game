@@ -1,0 +1,262 @@
+From 15c0be21ed86db65be248794996b013f219ec7d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 04:10:42 +0000
+Subject: [PATCH] Rivers look as they run: ripples, threads and foam carried
+ along the way the current goes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013n98hUsxFAzxHBP1TgGa4k
+---
+ godot/main.gd                        |  4 ++
+ godot/tests/test_river_map.gd        | 42 ++++++++++++++++++
+ godot/world/river_map.gd             | 65 ++++++++++++++++++++++++++++
+ godot/world/water_common.gdshaderinc | 44 +++++++++++++++++++
+ godot/world/world.gd                 |  6 +++
+ 5 files changed, 161 insertions(+)
+ create mode 100644 godot/tests/test_river_map.gd
+ create mode 100644 godot/world/river_map.gd
+
+diff --git a/godot/main.gd b/godot/main.gd
+index f9e6451..80e083d 100644
+--- a/godot/main.gd
++++ b/godot/main.gd
+@@ -45,6 +45,7 @@ var works: Works = null               # what is built from your blueprints
+ var towns: Towns = null               # the villages that grow with your help
+ var almanac: Almanac = null           # says when a season turns
+ var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
++var rivers: RiverMap = null           # which way the rivers run, for the water
+ var care: Care = null                 # how you have treated the land
+ var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
+ var scars: Scars = null               # burnt ground and what grows back on it
+@@ -188,6 +189,7 @@ func _start_world(info: Dictionary) -> void:
+ 	add_child(view)
+ 	view.setup(player, inventory, world, survival, interaction)
+ 	seasons = Seasons.new(world, info)
++	rivers = RiverMap.new(world)
+ 	weather = Weather.new()
+ 	add_child(weather)
+ 	weather.seasons = seasons
+@@ -412,6 +414,7 @@ func _close_world() -> void:
+ 		seasons.stop()
+ 		seasons.frost = null
+ 	seasons = null
++	rivers = null
+ 	if almanac != null: almanac.queue_free()
+ 	almanac = null
+ 	if towns != null: towns.stop()
+@@ -762,6 +765,7 @@ func _process(dt: float) -> void:
+ 	if seasons != null and player != null:
+ 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
+ 		seasons.tell(player.eye_position())
++		rivers.tell(player.eye_position(), dims == null or dims.dim == Dims.OVER)
+ 		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
+ 		Game.sun_time = seasons.sun_time(time_of_day)
+ 	if weather != null:
+diff --git a/godot/tests/test_river_map.gd b/godot/tests/test_river_map.gd
+new file mode 100644
+index 0000000..6a60ae1
+--- /dev/null
++++ b/godot/tests/test_river_map.gd
+@@ -0,0 +1,42 @@
++extends RefCounted
++## The picture of the rivers' way that the water's shader reads holds what WorldGen.river_way says, wherever you go.
++
++var tree: SceneTree
++func setup(t: SceneTree) -> void: tree = t
++
++func test_it_shows_what_carries_you() -> String:
++	var w := VoxelWorld.new(4242)
++	w.render_distance = 2
++	tree.root.add_child(w)
++	var m := RiverMap.new(w)
++	var bad := ""
++	var ran := 0
++	var worst := 0
++	# there, a few steps on, back across, and far away
++	for eye: Vector3 in [Vector3(-814, 50, 244), Vector3(-790, 50, 239), Vector3(-823, 50, 300), Vector3(2400, 50, -1700), Vector3(2397, 50, -1701)]:
++		for i in 400:
++			var t0 := Time.get_ticks_usec()
++			m.tell(eye, true)
++			if i > 0: worst = maxi(worst, Time.get_ticks_usec() - t0)
++			if m._todo.is_empty(): break
++		if not m._todo.is_empty(): bad = "never done: %d left" % m._todo.size()
++		var c := m._at
++		for y in range(c.y - 64, c.y + 64, 3):
++			for x in range(c.x - 64, c.x + 64, 3):
++				var want := w.gen.river_way((x + 0.5) * RiverMap.DOT, (y + 0.5) * RiverMap.DOT)
++				var has := m._img.get_pixel(posmod(x, 128), posmod(y, 128))
++				if want.length() > 0.5: ran += 1
++				if Vector2(has.r, has.g).distance_to(want) > 0.01 and bad == "": bad = "at %s, dot %d, %d: %s, the river %s" % [eye, x, y, has, want]
++	if bad == "" and ran < 30: bad = "hardly a river seen: %d dots" % ran
++	if bad == "" and RiverMap.REACH * 2.0 != 384.0: bad = "the shader's RIVER_SPAN is another"
++	# half a river's step stays nearest first: what you see is there at once
++	m._at = Vector2i(1 << 20, 0)
++	m.tell(Vector3(-814, 50, 244), true)
++	var near := Vector2i(-272, 81)
++	if bad == "" and m._img.get_pixel(posmod(near.x, 128), posmod(near.y, 128)).r == 0.0: bad = "the river at your feet comes last"
++	m.tell(Vector3(-814, 50, 244), false)
++	var mat := w._materials[2] as ShaderMaterial
++	if bad == "" and float(mat.get_shader_parameter("river_on")) != 0.0: bad = "it runs on in the Emberdeep"
++	print("  river map: the longest look took %d us" % worst)
++	w.free()
++	return bad
+diff --git a/godot/world/river_map.gd b/godot/world/river_map.gd
+new file mode 100644
+index 0000000..58dc781
+--- /dev/null
++++ b/godot/world/river_map.gd
+@@ -0,0 +1,65 @@
++class_name RiverMap
++extends RefCounted
++## Which way the rivers round you run, as a picture for the water's shader (water_common.gdshaderinc): the same
++## WorldGen.river_way that carries you and what floats, so what you see is what pushes you. A dot each three blocks,
++## going round and round as you move; new dots are looked up a few at a time, so it never costs a frame.
++
++const MAP := 128
++const DOT := 3
++const REACH := MAP * DOT * 0.5          # blocks; the shader lets it fade out before that
++const EACH_FRAME := 192                 # dots (1 to 6 microseconds each)
++
++var world: VoxelWorld
++var _img: Image
++var _tex: ImageTexture
++var _at := Vector2i(1 << 20, 0)
++var _todo: Array = []         # the furthest first: taken from the end
++var _on := false
++
++func _init(w: VoxelWorld) -> void:
++	world = w
++	_img = Image.create(MAP, MAP, false, Image.FORMAT_RGH)
++	_tex = ImageTexture.create_from_image(_img)
++
++func tell(eye: Vector3, overworld: bool) -> void:
++	if world == null: return
++	if overworld != _on:
++		_on = overworld
++		world.set_river_map(_tex, _on)
++	if not _on: return
++	var c := Vector2i(floori(eye.x / DOT), floori(eye.z / DOT))
++	if c != _at: _move(c)
++	if _todo.is_empty(): return
++	for i in mini(EACH_FRAME, _todo.size()):
++		var d: Vector2i = _todo.pop_back()
++		var w := world.gen.river_way((d.x + 0.5) * DOT, (d.y + 0.5) * DOT)
++		_img.set_pixel(posmod(d.x, MAP), posmod(d.y, MAP), Color(w.x, w.y, 0.0))
++	_tex.update(_img)
++
++func _covers(c: Vector2i, d: Vector2i) -> bool:
++	return d.x >= c.x - MAP / 2 and d.x < c.x + MAP / 2 and d.y >= c.y - MAP / 2 and d.y < c.y + MAP / 2
++
++func _move(c: Vector2i) -> void:
++	var was := _at
++	_at = c
++	_todo = _todo.filter(func(d): return _covers(c, d))
++	var fresh := maxi(absi(c.x - was.x), absi(c.y - was.y)) >= MAP / 2
++	var new: Array = []
++	if fresh:
++		_img.fill(Color(0, 0, 0))
++		_todo.clear()
++		for y in range(c.y - MAP / 2, c.y + MAP / 2):
++			for x in range(c.x - MAP / 2, c.x + MAP / 2): new.append(Vector2i(x, y))
++		new.sort_custom(func(a, b): return (a - c).length_squared() > (b - c).length_squared())
++	else:
++		# only the strips it has come to
++		for y in range(c.y - MAP / 2, c.y + MAP / 2):
++			for x in _news(c.x, was.x): new.append(Vector2i(x, y))
++		for y in _news(c.y, was.y):
++			for x in range(c.x - MAP / 2, c.x + MAP / 2):
++				if x >= was.x - MAP / 2 and x < was.x + MAP / 2: new.append(Vector2i(x, y))
++		for d in new: _img.set_pixel(posmod(d.x, MAP), posmod(d.y, MAP), Color(0, 0, 0))      # (what stood there is from the other side)
++	_todo = new + _todo      # what was still to do is nearer to you
++
++func _news(now: int, was: int) -> Array:
++	return range(was + MAP / 2, now + MAP / 2) if now > was else range(now - MAP / 2, was - MAP / 2)
+diff --git a/godot/world/water_common.gdshaderinc b/godot/world/water_common.gdshaderinc
+index 78e4596..58c094c 100644
+--- a/godot/world/water_common.gdshaderinc
++++ b/godot/world/water_common.gdshaderinc
+@@ -23,6 +23,20 @@ uniform vec3 sky_horizon : source_color = vec3(0.68, 0.80, 0.95);
+ // natural light (natural_light.gd): the surface, a tile of slopes (red, green) and height (blue) made by tools/make_ripples.py
+ uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
+ 
++// which way the rivers run (world/river_map.gd): x and z, as long as they're strong (0 .. 1). A dot each 3 blocks, going round and round
++uniform sampler2D river_map : filter_linear, repeat_enable, hint_default_black;
++uniform float river_on = 0.0;
++const float RIVER_SPAN = 384.0;
++const float RIVER_TOP = 47.0;      // the top of the land's own water
++const float RIVER_PACE = 1.5;      // blocks a second in mid-stream
++const float RIVER_TURN = 0.45;     // how often the picture that is carried along starts anew, a second
++
++vec2 river_run(vec3 at, vec3 eye) {
++	if (river_on < 0.5 || abs(at.y - RIVER_TOP) > 0.75) return vec2(0.0);
++	float near = 1.0 - smoothstep(130.0, 180.0, max(abs(at.x - eye.x), abs(at.z - eye.z)));
++	return near > 0.0 ? textureLod(river_map, at.xz / RIVER_SPAN, 0.0).rg * near : vec2(0.0);
++}
++
+ // the colour of the water itself, linear: green-blue and clear in the shallows, dark in the deep
+ vec3 water_body(float blocks) {
+ 	return mix(vec3(0.050, 0.235, 0.225), vec3(0.008, 0.052, 0.090), 1.0 - exp(-blocks * 0.30));
+@@ -113,6 +127,31 @@ void fragment() {
+ 		vec3 a = texture(ripples, p * 0.23 + vec2(0.040, 0.025) * TIME).rgb;
+ 		vec3 b = texture(ripples, vec2(p.y, -p.x) * 0.061 + vec2(-0.014, 0.019) * TIME).rgb;
+ 		vec3 n = up_n;
++		// a river: the ripples are carried along with it. Two pictures of them take turns, each starting anew while it can't be seen
++		vec2 run = top ? river_run(world_pos, CAMERA_POSITION_WORLD) : vec2(0.0);
++		float fast = length(run);
++		float threads = 0.0;
++		if (fast > 0.02) {
++			vec2 way = run / fast;
++			float t0 = fract(TIME * RIVER_TURN);
++			float t1 = fract(t0 + 0.5);
++			float turn = abs(t0 * 2.0 - 1.0);
++			vec2 p0 = p - run * RIVER_PACE * (t0 - 0.5) / RIVER_TURN;
++			vec2 p1 = p - run * RIVER_PACE * (t1 - 0.5) / RIVER_TURN + vec2(13.7, 5.3);
++			vec3 c = mix(texture(ripples, p0 * 0.23).rgb, texture(ripples, p1 * 0.23).rgb, turn);
++			float go = smoothstep(0.02, 0.35, fast);
++			a = mix(a, vec3(0.5 + (c.rg - 0.5) * (1.0 + 0.7 * fast), c.b), go);
++			// drawn out along the way it goes: long threads of brighter water, which carry the foam
++			float s0 = 0.0;
++			float s1 = 0.0;
++			for (int i = 0; i < 4; i++) {
++				vec2 along = way * (float(i) - 1.5) * 0.75;
++				s0 += texture(ripples, (p0 + along) * 0.17).b;
++				s1 += texture(ripples, (p1 + along) * 0.17).b;
++			}
++			// (the mean of four has lost much of its swing: given back)
++			threads = (mix(s0, s1, turn) * 0.25 - 0.5) * 2.2 * go;
++		}
+ 		if (top) {
+ 			vec2 slope = (a.rg - 0.5) * 0.20 + (b.rg - 0.5) * 0.34;
+ 			slope *= mix(0.45, 1.0, smoothstep(0.0, 4.0, blocks));      // calmer by the shore
+@@ -138,6 +177,11 @@ void fragment() {
+ 		// a broken line of foam where it laps the shore
+ 		float lap = COLOR.g + 0.05 * sin(TIME * 0.9 + (p.x + p.y) * 0.35);
+ 		float froth = top ? smoothstep(0.34, 0.56, lap + (a.b - 0.5) * 0.9 + (b.b - 0.5) * 0.4) * smoothstep(0.02, 0.20, COLOR.g) * 0.6 : 0.0;
++		// in a river the threads break into foam where it runs hard, most by the banks and by stones that stand in it
++		if (fast > 0.02) {
++			float line = threads + 0.22 * COLOR.g + 0.10 * (a.b - 0.5) - 0.30 * (1.0 - fast);
++			froth = max(froth, smoothstep(0.22, 0.50, line) * (0.20 + 0.42 * smoothstep(0.05, 0.5, COLOR.g)));
++		}
+ 		vec3 foam = vec3(0.72, 0.80, 0.82) * glow;
+ 		float alpha = mix(thick, 1.0, f);
+ 		vec3 col = (lit * thick * (1.0 - f) + refl * f) / max(alpha, 0.01);
+diff --git a/godot/world/world.gd b/godot/world/world.gd
+index cca66f3..1e60652 100644
+--- a/godot/world/world.gd
++++ b/godot/world/world.gd
+@@ -277,6 +277,12 @@ func set_murk(zone: Vector3) -> void:
+ 	if not _materials.is_empty():
+ 		(_materials[2] as ShaderMaterial).set_shader_parameter("murk", zone)
+ 
++## which way the rivers run (world/river_map.gd)
++func set_river_map(map: Texture2D, on: bool) -> void:
++	if not _materials.is_empty():
++		(_materials[2] as ShaderMaterial).set_shader_parameter("river_map", map)
++		(_materials[2] as ShaderMaterial).set_shader_parameter("river_on", 1.0 if on else 0.0)
++
+ ## light running through a Hollow's water from the Warden's lantern: x, z, how far it has got, strength (0 = none)
+ func set_water_glow(g: Vector4) -> void:
+ 	if not _materials.is_empty():
+-- 
+2.43.0
+
