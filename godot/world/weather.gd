@@ -41,6 +41,8 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	player = p
 	storm = Storm.new(saved)
 	CloudSky.blown = float(saved.get("blown", 0.0))
+	var off = saved.get("carried", [0.0, 0.0])
+	Breeze.carried = Vector2(float(off[0]), float(off[1])) if off is Array and off.size() == 2 else Vector2.ZERO
 	_rain_fx = particles(false)
 	_snow_fx = particles(true)
 	add_child(_rain_fx)
@@ -95,7 +97,7 @@ func _lightning() -> void:
 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
-	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
+	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "carried": [snappedf(Breeze.carried.x, 0.1), snappedf(Breeze.carried.y, 0.1)], "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
 
 func apply_settings() -> void:
 	if _clouds:
@@ -148,7 +150,7 @@ func _rage(dt: float, sky: float, outside: bool) -> void:
 	var k := maxf(white, dust)
 	_drift_fx.emitting = overworld and k > 0.05 and outside and not player.head_in_water
 	if _drift_fx.emitting:
-		var way := Vector3(Breeze.WAY.x, -0.16 if white > dust else -0.05, Breeze.WAY.y).normalized()
+		var way := Vector3(Breeze.way.x, -0.16 if white > dust else -0.05, Breeze.way.y).normalized()
 		fall(_drift_fx, k, way)
 		var m := _drift_fx.mesh.surface_get_material(0) as ShaderMaterial
 		m.set_shader_parameter("dark_tint", Color(0.47, 0.52, 0.61) if white > dust else Color(0.76, 0.72, 0.68))
@@ -377,7 +379,7 @@ func update(dt: float, simulating: bool) -> void:
 ## which way rain or snow falls in a wind 0..1
 static func slant(wind: float, snow: bool) -> Vector3:
 	var k := wind * wind * (1.6 if snow else 0.55)
-	return Vector3(Breeze.WAY.x * k, -1.0, Breeze.WAY.y * k).normalized()
+	return Vector3(Breeze.way.x * k, -1.0, Breeze.way.y * k).normalized()
 
 ## how grey the sky is: it closes before the rain and opens after it (none outside the overworld)
 func overcast() -> float:

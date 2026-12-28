@@ -264,6 +264,30 @@ def boot():
     return g
 
 
+def creel():
+    """a wicker basket for the catch: bulging, a flat lid with a hole in it, a leather strap and a brass pin"""
+    g = Grid(9, 13, 15)
+    for y in range(9):
+        out = 0 if 2 <= y <= 5 else 1                                          # (it bulges)
+        for x in range(out, 9 - out):
+            for z in range(out, 15 - out):
+                if y and out + 1 < x < 7 - out and out < z < 14 - out and x not in (out, 8 - out): continue
+                weave = (x + z) // 2 + y
+                g.put(x, y, z, "cork_d" if weave % 2 else "cork")
+    for x in range(9):
+        for z in range(15): g.put(x, 9, z, "wood_l" if (z + x) % 3 else "cork")                      # the lid
+    for x in (3, 4, 5):
+        for z in (6, 7, 8): g.put(x, 9, z, "spot")                             # and its hole
+    for z in range(15): g.put(0, 9, z, "wood"); g.put(8, 9, z, "wood")
+    for y in range(3, 10):
+        for x in (0, 8): g.put(x, y, 3, "leather"); g.put(x, y, 11, "leather")
+    for x in range(9): g.put(x, 10, 3, "leather"); g.put(x, 10, 11, "leather")
+    for x in (0, 8): g.put(x, 6, 3, "brass"); g.put(x, 6, 11, "brass")
+    for z in range(4, 11): g.put(4, 11 + (1 if 5 < z < 9 else 0), z, "leather")                      # a handle
+    g.put(4, 10, 4, "leather"); g.put(4, 10, 10, "leather")
+    return g
+
+
 def weed():
     """a tangle of weed off the bed, hanging from the hook"""
     g = Grid(5, 12, 7)
@@ -278,7 +302,7 @@ def weed():
 
 MODELS = {"rod": rod, "trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm,
           "carp": carp, "reedpike": reedpike, "sunfin": sunfin, "frostling": frostling, "stormback": stormback,
-          "pebble": pebble, "boot": boot, "weed": weed}
+          "pebble": pebble, "boot": boot, "weed": weed, "creel": creel}
 
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))

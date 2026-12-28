@@ -10,12 +10,14 @@ const GRAVITY := 20.0
 const LIFE := 30.0
 const STUCK_LIFE := 20.0
 const SUBSTEPS := 3
+const WIND_ON_IT := 2.2        # a gale carries it two blocks aside in a long shot, an ordinary day's wind hardly at all
 
 static var _mesh: ArrayMesh
 
 var owner_kind := "mob"
 var dmg := 3.0
 var vel := Vector3.ZERO
+var _open := -1
 var pos := Vector3.ZERO
 var life := LIFE
 var stuck := false
@@ -81,6 +83,8 @@ func tick(dt: float, mm: MobManager) -> bool:
 		_quiver = maxf(0.0, _quiver - dt)
 		return true
 	vel.y -= GRAVITY * dt
+	if _open < 0: _open = 1 if mm.world.light_for_things(pos).x >= 14.0 else 0      # (loosed under the sky, and in this world)
+	if _open == 1 and mm.windy: vel += Breeze.push() * WIND_ON_IT * dt
 	var w := mm.world
 	for s in SUBSTEPS:
 		pos += vel * (dt / SUBSTEPS)

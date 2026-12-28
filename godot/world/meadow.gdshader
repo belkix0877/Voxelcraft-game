@@ -36,7 +36,7 @@ void vertex() {
 	}
 	// the wind leans them over, most at the tip, and they tremble in it
 	float hard = breeze.z;
-	vec2 lean = vec2(0.85, 0.53) * (gust * (0.30 + 0.25 * hard) + 0.05 * hard);
+	vec2 lean = breeze_way * (gust * (0.30 + 0.25 * hard) + 0.05 * hard);
 	lean += vec2(sin(breeze.w * 2.6 + own * 40.0 + root.x), cos(breeze.w * 2.1 + own * 31.0 + root.z)) * (0.03 + 0.09 * gust) * (0.5 + 0.5 * hard) * wave_strength;
 	float down = 1.0;
 	for (int i = 0; i < feet_n; i++) {

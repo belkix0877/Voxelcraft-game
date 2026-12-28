@@ -78,7 +78,7 @@ func _row(i: int, offer: Array) -> Control:
 	row.name = "Offer%d" % i
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cost := SlotView.new({"k": "tcost", "i": i}, "recipe")
-	cost.set_stack({"id": int(offer[0]), "count": int(offer[1])})
+	cost.set_stack({"id": int(offer[0][0]) if offer[0] is Array else int(offer[0]), "count": int(offer[1])})
 	row.add_child(cost)
 	var arrow := OfferArrow.new()
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -201,8 +201,8 @@ func refresh() -> void:
 		(r.arrow as OfferArrow).frac = 1.0 if ok else 0.0
 		(r.button as Button).disabled = not ok
 		(r.title as Label).modulate.a = 1.0 if ok else 0.55
-		var have := inv.count(int(offer[0]))
-		(r.have as Label).text = "Costs %d %s  ·  you have %d" % [int(offer[1]), Data.name_of(int(offer[0])), have]
+		var have := inv.count_all(Villager.asks(offer))
+		(r.have as Label).text = "Costs %d %s  ·  you have %d" % [int(offer[1]), "fish of any kind" if offer[0] is Array else Data.name_of(int(offer[0])), have]
 
 ## trades deal i once (or as many times as you can afford); returns how many trades were made
 func do_trade(i: int, all := false) -> int:

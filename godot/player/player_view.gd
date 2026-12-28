@@ -343,6 +343,8 @@ func _refresh_armor() -> void:
 
 ## how an item sits in the body's right fist (on the arm's bone): a tool by its handle, a block in the palm
 static func item_in_hand(id: int) -> Transform3D:
+	if FishModels.of(id) == "creel":           # by its strap, hanging
+		return Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -1.14, 0.0))
 	if ItemMesh.is_flat(id):
 		return Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -PI * 0.25) * Basis.from_scale(Vector3.ONE * 0.5), Vector3(0, -0.6, 0.12))
 	return Transform3D(Basis.from_scale(Vector3.ONE * 0.25), Vector3(0, -0.72, 0.1))
@@ -375,6 +377,8 @@ func _refresh_held(force: bool) -> void:
 		_build_gun(id, hs.get("att", []))
 		_fp_item.mesh = null
 		_tp_item.mesh = null
+	elif FishModels.of(id) == "creel":
+		_fp_item.transform = Transform3D(Basis(Vector3.UP, PI * 0.14) * Basis(Vector3.RIGHT, PI * 0.06) * Basis.from_scale(Vector3.ONE * 0.12), HAND + Vector3(-0.012, -0.036, -0.045))
 	elif ItemMesh.is_flat(id):
 		# a tool gripped in the fist: handle at the hand, head up and to the left, flat side half turned to you
 		var b := Basis(Vector3.BACK, PI * 0.16) * Basis(Vector3.RIGHT, -PI * 0.2) * Basis(Vector3.UP, -PI * 0.22)

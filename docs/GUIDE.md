@@ -138,6 +138,14 @@ where one rises. Each has its own water and its own time:
 **Ice fishing.** Break one block of a lake's ice and wait: the noise frightens them off, and then the light brings them.
 Let the bait hang in the hole. The hole stays open for a day.
 
+Your first fish opens a **Fish** page in the journal: your biggest of each kind, and a hint for those you've yet to meet.
+
+**The old ones.** Here and there a deep water has one fish that is far older and bigger than the rest, and has a name: a
+trout in a river, one of the others in a lake. Villagers tell you about them once you've caught your first fish. Each
+shows itself only at its own time of year, its own hour, and either in dry weather or in the wet: the journal says when,
+and the map where. Bring a rod; a hand line is too short. Pull only while it rests, and take your time. You get it on a
+board to put up at home, and its water stays empty for good.
+
 In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
 
 1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your
@@ -155,6 +163,12 @@ caught one, it takes some days until there's another. Cook them in a furnace.
 
 The **Amber Rod** (three sticks over amber, your Hand Line, amber) throws nearly twice as far, holds more line, and bends
 where the hand line would break.
+
+A **Creel** (six sticks and two string at a workbench) is a basket with 9 slots for fish and nothing else. Carry it, and what
+you land goes in by itself; use it from your hand to open it. It takes cooked fish too.
+
+Once you've caught a fish, villagers buy the kind their village likes, three for an Amber, and a town takes five of any kind.
+Fish in your creel count. Mosslings love Sandlings, Silver Perch and Frostlings as much as their favourite food.
 
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you

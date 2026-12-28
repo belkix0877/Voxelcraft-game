@@ -52,7 +52,9 @@ static func key(p: Vector3i) -> String:
 	return "%s:%d,%d,%d" % [Game.world_info.get("dim", Dims.OVER), p.x, p.y, p.z]
 
 func whose(p: Vector3i) -> Dictionary:
-	return beasts.find(String(names().get(key(p), "")))
+	var id := String(names().get(key(p), ""))
+	if id.begins_with("f:"): return main.fishes.old_one(id) if main.get("fishes") != null else {}
+	return beasts.find(id)
 
 func _on_block_changed(d: Dictionary) -> void:
 	var was := TrophyModels.is_one(int(d.old))
@@ -66,6 +68,13 @@ func _on_block_changed(d: Dictionary) -> void:
 		_stand(d.pos)
 
 func _name(p: Vector3i, id: int) -> void:
+	if id == Blocks.MOUNTED:       # the first you landed that has no board yet
+		var mine: Array = OldFish.notes().keys().filter(func(k) -> bool: return OldFish.is_caught(k) and not k in names().values())
+		mine.sort_custom(func(a, b) -> bool: return int(OldFish.note_of(a).caught) < int(OldFish.note_of(b).caught))
+		if mine.is_empty(): return
+		if not Game.world_info.get("trophies") is Dictionary: Game.world_info["trophies"] = {}
+		Game.world_info["trophies"][key(p)] = mine[0]
+		return
 	var all: Array = beasts.known()
 	all.reverse()                  # (it lists the latest win first)
 	for r: Dictionary in all:
@@ -79,9 +88,11 @@ func _stand(p: Vector3i) -> void:
 	_drop(p)
 	var id: int = main.world.get_block(p.x, p.y, p.z)
 	if not TrophyModels.is_one(id): return
-	if not _meshes.has(id): _meshes[id] = TrophyModels.mesh(id, 0.5)
+	var as_ = id
+	if id == Blocks.MOUNTED: as_ = whose(p).get("kind", "carp")
+	if not _meshes.has(as_): _meshes[as_] = TrophyModels.mesh(id, 0.5) if id != Blocks.MOUNTED else FishModels.mounted(as_, 0.62)
 	var n := MeshInstance3D.new()
-	n.mesh = _meshes[id]
+	n.mesh = _meshes[as_]
 	n.position = Vector3(p) + Vector3(0.5, 0.0, 0.5)
 	n.rotation.y = -PI * 0.5 * (main.world.get_meta_at(p.x, p.y, p.z) & 3)
 	nodes[p] = n
@@ -108,7 +119,7 @@ func _look() -> bool:
 			var ch: Chunk = main.world.chunks.get(at)
 			if ch == null or ch.stage != Chunk.Stage.READY or _looked.get(at) == ch.get_instance_id(): continue
 			_looked[at] = ch.get_instance_id()
-			for id in range(Blocks.TROPHY, Blocks.TROPHY + TrophyModels.KINDS.size()):
+			for id in range(Blocks.TROPHY, Blocks.MOUNTED + 1):
 				var i := ch.blocks.find(id)
 				while i >= 0:
 					var p := Vector3i(at.x * 16 + (i & 15), i >> 8, at.y * 16 + ((i >> 4) & 15))
@@ -143,8 +154,12 @@ func _read() -> void:
 	if not nodes.has(p) or Vector3(p).distance_to(main.player.position) > READS: return
 	var r := whose(p)
 	if r.is_empty(): return
-	tag.text = "%s\nbeaten on day %d" % [Beast.title(r), int(beasts.note_of(r.id).get("beaten", 1))]
-	tag.modulate = Beast.TAG_COLORS[r.strength - 1]
+	if r.has("cm"):
+		tag.text = "%s\n%d cm, landed on day %d" % [r.name, int(r.cm), int(OldFish.note_of(r.id).get("caught", 1))]
+		tag.modulate = Color(0.75, 0.9, 1.0)
+	else:
+		tag.text = "%s\nbeaten on day %d" % [Beast.title(r), int(beasts.note_of(r.id).get("beaten", 1))]
+		tag.modulate = Beast.TAG_COLORS[r.strength - 1]
 	tag.position = Vector3(p) + Vector3(0.5, 0.78, 0.5)
 	tag.pixel_size = 0.003 * clampf(tag.position.distance_to(main.player.eye_position()) / 2.8, 0.3, 1.0)      # (no bigger when you stand over it)
 	tag.visible = true

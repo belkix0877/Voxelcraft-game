@@ -73,6 +73,7 @@ var day := 1
 var debug_on := false
 var hud_hidden := false
 var _debug_t := 0.0
+var _wind_set := false
 
 func _ready() -> void:
 	_fit_window_to_dpi()
@@ -263,7 +264,8 @@ func _start_world(info: Dictionary) -> void:
 		beasts = BeastManager.new()
 		add_child(beasts)
 		beasts.setup(self)
-		mobs.beasts = beasts
+		mobs.beasts = beasts; mobs.fishes = fishes
+		fishes.beasts = beasts
 	progression = Progression.new()
 	add_child(progression)
 	progression.setup(self)
@@ -273,7 +275,7 @@ func _start_world(info: Dictionary) -> void:
 	journal = JournalScript.new()
 	add_child(journal)
 	journal.setup(inventory, player.creative, Game.world_dir(), nav, player)
-	journal.care = care; journal.towns = towns; journal.beasts = beasts
+	journal.care = care; journal.towns = towns; journal.beasts = beasts; journal.fishes = fishes
 	survival.food_hook = journal.food_waiting
 	nav.care = care; nav.towns = towns; nav.burrows = burrows; towns.charts.nav = nav
 	time_of_day = float(info.get("time", 0.3))
@@ -408,6 +410,7 @@ static func in_ground(w: VoxelWorld, at: Vector3) -> bool:
 	return w.is_solid(x, y, z) and at.y + 0.03 < y + Blocks.box[w.get_block(x, y, z) * 6 + 4]
 
 func _close_world() -> void:
+	_wind_set = false
 	if world == null:
 		return
 	save_game()
@@ -831,6 +834,11 @@ func _process(dt: float) -> void:
 		if overgrowth != null and weather.overworld and Game.simulating():
 			overgrowth.update(dt, float(day) + time_of_day)
 		Perf.add("land", t)
+		mobs.windy = weather.overworld
+		if weather.overworld:
+			var to := Breeze.heading(float(day) + time_of_day, world.world_seed, weather.storm.veer())
+			if _wind_set: Breeze.turn(dt if Game.simulating() else 0.0, to)
+			else: Breeze.set_out(to); _wind_set = true
 		Breeze.tell(dt, weather.storm.wind if weather.overworld else Breeze.FAIR)
 	_update_sky(dt if Game.simulating() else 0.0)
 	if player != null and Game.state == Game.State.PLAYING:
