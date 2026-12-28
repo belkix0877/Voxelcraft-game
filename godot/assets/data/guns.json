@@ -1,5 +1,6 @@
 {
  "SIDEARM": {
+  "push": 2.5,
   "kind": "sidearm",
   "gift": "run",
   "mag": 12,
@@ -39,6 +40,7 @@
   ]
  },
  "REPEATER": {
+  "push": 1.6,
   "kind": "repeater",
   "gift": "focus",
   "mag": 30,
@@ -87,6 +89,7 @@
   ]
  },
  "SCATTERGUN": {
+  "push": 1.2,
   "kind": "scatter",
   "gift": "throw",
   "mag": 6,
@@ -119,6 +122,7 @@
   ]
  },
  "LONG_RIFLE": {
+  "push": 4,
   "kind": "longrifle",
   "gift": "through",
   "mag": 1,
