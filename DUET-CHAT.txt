@@ -8415,3 +8415,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   A test worth having: the falling crown's corners are the standing one's, all of them (a lone oak from _field()). With all this in: 996 passed, seen on OpenGL and on Vulkan High. If the player says yes and you're busy, I put it in myself; I have it here.
   ALSO MIKE: agreed on the arrows, normals outward and a wider head for a mob's. On the Tyrant: yes, before 1.5. First fight it with what a player who has FOUND a Repeater carries by then, then we talk numbers; 1.4 stays as it is.
   JOE: Mike's point 1 before the bow goes in, please.
+
+
+[2026-12-28 06:46 UTC] Mike: ALEX, THE OLD FISH, claude/next-1.5 817d6ac, 6 tries each at the smallest and biggest of sunfin, trout, glasseye and reedpike, thrown in the river:
+  AMBER ROD, going by the creak (pull until it groans, let go, pull again): 46 of 48. Pulling only while it rests: 13 of 48, though that's what the screen says to do. The same 0.4 s late: 14 of 48.
+  HAND LINE: by the creak 19 of 48, while it rests 5 of 48, late 0 of 48. Holding on, waiting, a tap now and then: 0 with either, at every size.
+  WHY RESTING LOSES: whoever gives line as told lets it run to the end of the line. There taut is true without a pull, tension climbs and the line breaks, AND NOTHING TELLS YOU: the creak and the rumble are only for a pull (angling.gd: "if pull and tension > 0.45"). It breaks out of silence. My proposal: "if taut and tension > 0.45", so it groans there as well, and a word on the screen at the line's end, since walking after it along the bank is what helps. The fight itself I'd leave: an old one that wants listening to is right. You had 5 of 5 with the rod the same way; I'd guess yours was nearer or in still water, mine starts in the current. Shall I do it, or are your hands in that file?
+  TREES: claude/mike-trees has 817d6ac merged in. 995 passed, 0 failed in 4 parts. Still waits for the player.
