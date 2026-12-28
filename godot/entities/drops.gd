@@ -9,6 +9,10 @@ const LIFETIME := 300.0
 const MAX_DROPS := 400
 const PICKUP_RADIUS := 1.6       # starts drifting toward the player
 const COLLECT_RADIUS := 0.7
+const NAP := 6                   # ticks: how often what lies still looks whether the ground is there yet, or water has come
+const NEAR := 20.0               # blocks: further off, what lies still turns in steps of TURN frames (about a pixel)
+const TURN := 4
+const LIGHT_ANEW := 4.0          # seconds: how long it keeps the light it found (_light)
 const SIZE_BLOCK := 0.25
 const SIZE_ITEM := 0.38
 
@@ -20,6 +24,8 @@ var drops: Array = []            # each: {stack, body: VoxelBody, node: Node3D, 
 var _meshes := {}                # id -> Mesh (cached per item)
 var _materials: Array[ShaderMaterial] = []   # one per light level 0..15 (shared by every drop)
 var _merge_t := 0.0
+var _changed := {}               # chunk -> when a block in it last changed (ticks_msec)
+var _stirred := {}               # kinds of which one has moved or changed since they last tried to merge
 
 func setup(w: VoxelWorld, p: Player, inventory: Inventory) -> void:
 	world = w
@@ -27,6 +33,7 @@ func setup(w: VoxelWorld, p: Player, inventory: Inventory) -> void:
 	inv = inventory
 	Events.on("spawn_drop", _on_spawn_drop)
 	Events.on("drop_stack", _on_drop_stack)
+	Events.on("block_changed", _on_block_changed)
 
 func _ready() -> void:
 	var shader: Shader = load("res://entities/drop_item.gdshader")
@@ -41,6 +48,26 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Events.off("spawn_drop", _on_spawn_drop)
 	Events.off("drop_stack", _on_drop_stack)
+	Events.off("block_changed", _on_block_changed)
+
+func _on_block_changed(d: Dictionary) -> void:
+	if not drops.is_empty(): _changed[Vector2i(d.pos.x >> 4, d.pos.z >> 4)] = Time.get_ticks_msec()
+
+## the light on it, from the sky and from lamps. Looking is dear (every lamp in nine chunks, the way to the open sky), and it's
+## the same all over a block: so it keeps what it found, till it's in another block (not by bobbing on the water), one near it
+## changes, or for LIGHT_ANEW
+func _light(d: Dictionary) -> Vector2:
+	var now := Time.get_ticks_msec()
+	var p := Vector3i((d.body.pos + Vector3(0, 0.2, 0)).floor())
+	if d.lit_at.x == p.x and d.lit_at.z == p.z and absi(d.lit_at.y - p.y) <= 1 and now - d.lit < LIGHT_ANEW * 1000.0 + d.seed * 300.0:
+		var same := true
+		for x in range(-1, 2):
+			for z in range(-1, 2): same = same and int(_changed.get(Vector2i((p.x >> 4) + x, (p.z >> 4) + z), -1)) < d.lit
+		if same: return d.light
+	d.lit = now
+	d.lit_at = p
+	d.light = world.light_for_things(Vector3(p) + Vector3(0.5, 0.5, 0.5))
+	return d.light
 
 func _on_spawn_drop(d: Dictionary) -> void:
 	var s: Dictionary = d.stack if d.get("stack") is Dictionary else Items.mk_stack(int(d.id), int(d.get("count", 1)), int(d.get("dur", -1)))
@@ -77,7 +104,9 @@ func spawn(stack: Dictionary, pos: Vector3, vel := Vector3.ZERO, delay := 0.4) -
 	node.add_child(mesh)
 	add_child(node)
 	var d := {"stack": stack, "body": body, "node": node, "mesh": mesh, "age": 0.0, "delay": delay,
-		"light_t": 0.0, "seed": randf() * TAU, "copies": 1}
+		"light_t": 0.0, "seed": randf() * TAU, "copies": 1,
+		"nap": 0, "lay": Vector3.INF, "turn": randi() % TURN,
+		"light": Vector2.ZERO, "lit": -1000000, "lit_at": Vector3i.MAX}      # nap: ticks it still sleeps; lay: where it was a tick ago
 	drops.append(d)
 	_update_copies(d)
 	_place(d)
@@ -95,6 +124,7 @@ func clear() -> void:
 	for d in drops:
 		(d.node as Node3D).queue_free()
 	drops.clear()
+	_changed.clear()
 
 func _physics_process(dt: float) -> void:
 	var __t := Perf.start()
@@ -110,6 +140,12 @@ func _perf__physics_process(dt: float) -> void:
 		_merge_t = 0.5
 	var target := player.position + Vector3(0, 0.6, 0) if player != null else Vector3.ZERO
 	var can_collect := player != null and Game.state != Game.State.DEAD and inv != null
+	var kinds := {}                                              # id -> all there are of it, in their order, if one has stirred
+	if do_merge:
+		for id in _stirred: kinds[id] = []
+		_stirred = {}
+		for d in drops:
+			if kinds.has(int(d.stack.id)): kinds[int(d.stack.id)].append(d)
 	var i := drops.size() - 1
 	while i >= 0:
 		var d: Dictionary = drops[i]
@@ -120,6 +156,14 @@ func _perf__physics_process(dt: float) -> void:
 			i -= 1
 			continue
 		var b: VoxelBody = d.body
+		# what lies still sleeps: it takes no steps but every NAP-th. You near it, or a push, wakes it at once
+		if d.nap > 0:
+			d.nap -= 1
+			if b.vel != Vector3.ZERO or (can_collect and d.delay <= 0.0 and b.pos.distance_squared_to(target) < PICKUP_RADIUS * PICKUP_RADIUS): d.nap = 0
+			elif d.nap > 0:
+				if do_merge and kinds.has(int(d.stack.id)): _try_merge(i, kinds[int(d.stack.id)])
+				i -= 1
+				continue
 		# only simulate drops in loaded chunks (others wait where they are)
 		if world.is_ready_at(floori(b.pos.x), floori(b.pos.z)):
 			var to_player := target - b.pos
@@ -147,13 +191,19 @@ func _perf__physics_process(dt: float) -> void:
 					var f := exp(-8.0 * dt)
 					b.vel.x *= f
 					b.vel.z *= f
+					if not b.in_liquid and absf(b.vel.x) + absf(b.vel.z) < 0.01:
+						b.vel = Vector3.ZERO
+						d.nap = NAP if b.pos == d.lay else 1 + randi() % NAP      # (not all of them in the same tick)
 				if b.liquid_id == Blocks.LAVA and d.age > 0.5 and not _keeps(d):
 					Events.emit_event("sfx", {"name": "fizz", "pos": b.pos})
 					_remove(i)
 					i -= 1
 					continue
-			if do_merge:
-				_try_merge(i)
+			if b.pos != d.lay:
+				d.lay = b.pos
+				_stirred[int(d.stack.id)] = true
+			if do_merge and kinds.has(int(d.stack.id)):
+				_try_merge(i, kinds[int(d.stack.id)])
 		i -= 1
 
 func _process(dt: float) -> void:
@@ -162,11 +212,12 @@ func _process(dt: float) -> void:
 	Perf.add("drops", __t)
 
 func _perf__process(dt: float) -> void:
+	var eye := player.position if player != null else Vector3.ZERO
 	for d in drops:
 		d.light_t -= dt
 		if d.light_t <= 0.0:
 			d.light_t = 0.5 + randf() * 0.2
-			var l := world.light_for_things(d.body.pos + Vector3(0, 0.2, 0))
+			var l := _light(d)
 			var sky := l.x / 15.0 * (0.1 + 0.9 * Game.daylight)
 			var level: float = max(sky, l.y / 15.0)
 			var mat := _materials[clampi(roundi(level * 15.0), 0, 15)]
@@ -175,6 +226,9 @@ func _perf__process(dt: float) -> void:
 				mesh.material_override = mat
 				for c in mesh.get_children():
 					(c as MeshInstance3D).material_override = mat
+		if d.nap > 0 and d.lay.distance_squared_to(eye) > NEAR * NEAR:
+			d.turn = (d.turn + 1) % TURN
+			if d.turn != 0: continue
 		_place(d)
 
 func _place(d: Dictionary) -> void:
@@ -197,25 +251,27 @@ func _collect(i: int) -> void:
 		_remove(i)
 	else:
 		d.stack = left
+		_stirred[int(left.id)] = true
 		_update_copies(d)
 
-## merges this drop into a matching one close by (stackable items only)
-func _try_merge(i: int) -> void:
+## merges this drop into a matching one close by (stackable items only) that comes before it in the list
+func _try_merge(i: int, same: Array) -> void:
 	var d: Dictionary = drops[i]
 	var s: Dictionary = d.stack
 	var id := int(s.id)
 	var mx := Items.max_stack(id)
 	if mx <= 1 or s.has("dur") or int(s.count) >= mx:
 		return
-	for j in range(i - 1, -1, -1):
-		var o: Dictionary = drops[j]
+	for o: Dictionary in same:
+		if is_same(o, d): return
 		var os: Dictionary = o.stack
-		if int(os.id) != id or os.has("dur") or int(os.count) + int(s.count) > mx:
+		if os.has("dur") or int(os.count) + int(s.count) > mx:
 			continue
 		if (o.body.pos as Vector3).distance_squared_to(d.body.pos) > 1.0:
 			continue
 		os.count = int(os.count) + int(s.count)
 		o.age = min(o.age, d.age)
+		_stirred[id] = true
 		_update_copies(o)
 		_remove(i)
 		return
