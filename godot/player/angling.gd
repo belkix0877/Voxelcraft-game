@@ -447,7 +447,10 @@ func _got() -> void:
 	var cm := f.cm
 	fishes.took(f)
 	interaction.give(id, 1)
-	Events.emit_event("toast", {"text": "%s, %d cm" % [Data.name_of(id), cm], "kind": "info", "item": id})
+	var new := FishLog.of(f.kind).is_empty()
+	var best := FishLog.add(f.kind, cm, f.pos, fishes.today)
+	Events.emit_event("toast", {"text": "%s, %d cm%s" % [Data.name_of(id), cm, " · noted in your Journal" if new else " · your biggest yet" if best else ""], "kind": "info", "item": id})
+	if new: Events.emit_event("journal_changed", {})
 	Events.emit_event("fish_caught", {"kind": f.kind, "id": id, "cm": cm})
 	if not player.creative: interaction.wear_tool(1)
 

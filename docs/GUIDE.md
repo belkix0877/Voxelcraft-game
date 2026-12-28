@@ -138,6 +138,8 @@ where one rises. Each has its own water and its own time:
 **Ice fishing.** Break one block of a lake's ice and wait: the noise frightens them off, and then the light brings them.
 Let the bait hang in the hole. The hole stays open for a day.
 
+Your first fish opens a **Fish** page in the journal: your biggest of each kind, and a hint for those you've yet to meet.
+
 In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
 
 1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your

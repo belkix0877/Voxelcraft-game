@@ -2,6 +2,9 @@ extends RefCounted
 ## Fishing for a fish you can see (docs/design/FISHING.md), in a running world at a real river: the float goes where the water
 ## goes, a fish takes what drifts past its nose and shoots off from what falls on it, heavy feet and your shadow frighten it.
 
+const JournalScreen := preload("res://ui/journal_screen.gd")
+const JournalScript := preload("res://world/journal.gd")
+const UITheme := preload("res://ui/theme.gd")
 const DT := 1.0 / 60.0
 var tree: SceneTree
 var main
@@ -32,6 +35,36 @@ func test_models_and_items() -> String:
 	for k in Fish.KINDS:
 		if int(Data.smelting.get(int(Data.item_ids[Fish.KINDS[k].item]), 0)) != int(Data.item_ids.COOKED_FISH): return "%s can't be cooked" % k
 	return ""
+
+## the journal's page: blanks with a hint, the biggest and how many, and it isn't counted with the quests
+func test_the_journals_page() -> String:
+	var kept = Game.world_info.duplicate(true)
+	Game.world_info.erase("fish"); Game.world_info.erase("beasts")
+	var pages: int = JournalScreen.pages().size()
+	var err := ""
+	for k in Fish.KINDS:
+		if not FishLog.HINTS.has(k): err = "%s isn't on the page" % k
+	if FishLog.HINTS.size() != Fish.KINDS.size(): err = "the page has other fish"
+	if not FishLog.add("trout", 30, Vector3(-12.5, 46, 8), 3) or FishLog.add("trout", 22, Vector3.ZERO, 4) or not FishLog.add("trout", 41, Vector3(90, 46, -7), 6): err = "the biggest isn't told from the others"
+	var e := FishLog.of("trout")
+	if err == "" and (int(e.n) != 3 or int(e.cm) != 41 or int(e.x) != 90 or int(e.day) != 6): err = "noted: %s" % e
+	Game.world_info["fish"] = JSON.parse_string(JSON.stringify(Game.world_info.fish))       # (as it comes out of a save)
+	var j := JournalScript.new()
+	j.inv = Inventory.new()
+	var s: Control = JournalScreen.new()
+	s.theme = UITheme.build()
+	tree.root.add_child(s)
+	s.open(j)
+	s.select_chapter(pages)
+	await tree.process_frame
+	var had: Node = s.quest_list.get_node_or_null("Fish_trout")
+	var not_yet: Node = s.quest_list.get_node_or_null("Fish_sunfin")
+	if err == "" and (JournalScreen.pages().size() != pages + 1 or s.heading.text != "Fish" or had == null or not_yet == null): err = "the page: %s" % s.heading.text
+	if err == "" and ((had.find_child("Name", true, false) as Label).text != "Brook Trout" or (not_yet.find_child("Name", true, false) as Label).text != "?"): err = "the names"
+	if err == "" and (s.chapter_buttons[-1].find_child("Count", true, false) as Label).text != "1/%d" % Fish.KINDS.size(): err = "it counts %s" % (s.chapter_buttons[-1].find_child("Count", true, false) as Label).text
+	s.close(); s.queue_free()
+	Game.world_info = kept
+	return err
 
 ## each has its water and its time, and nobody is about when it isn't
 func test_who_is_about() -> String:
@@ -203,7 +236,7 @@ func _takes() -> String:
 	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return not a.running and a.tension < 0.8)
 	if main.inventory.count(int(Data.item_ids.BROOK_TROUT)) != 1: return "no trout in the pack (%s)" % [said]
 	if main.inventory.count(int(Data.item_ids.WORM)) != 4: return "%d worms left of 5" % main.inventory.count(int(Data.item_ids.WORM))
-	if not said.has("Brook Trout, 24 cm"): return "said %s" % [said]
+	if not said.has("Brook Trout, 24 cm · noted in your Journal") or int(FishLog.of("trout").get("cm", 0)) != 24: return "said %s" % [said]
 	if not f.caught.has(Vector2i(900, 900)) or not f.to_dict().has("900,900"): return "it's not remembered as caught"
 	f.caught.clear()
 	return ""
