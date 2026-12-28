@@ -572,16 +572,24 @@ func _tumbles(m, kind: String) -> bool:
 		_kfall = KnightFall.new(parts, skel)
 		if _kfall.how == KnightFall.KNEELS: return false
 		_tumble = Tumble.new(world, parts, skel, _kfall.how == KnightFall.FELLED)
+		_in_water(m)
 		_kfall.begin(_tumble, m)
 		return true
 	var s: Dictionary = m.get("struck") if m.get("struck") != null else {}
 	if s.is_empty() or Time.get_ticks_msec() - int(s.ms) > 700 or not Tumble.room(): return false
 	_tumble = Tumble.new(world, parts, skel, kind == "zombie")
+	_in_water(m)
 	_tumble.stiff = randf_range(0.12, 0.6)
 	_tumble.bounce = 0.0 if kind == "zombie" else 0.3
 	_tumble.strike(s.at, s.way, s.hard, Vector3(s.moving.x, 0.0, s.moving.z) * 0.8)
 	return true
 
+## what a river does to the body
+func _in_water(m) -> void:
+	if not m.has_method("floats"): return
+	_tumble.floats = m.floats()
+	var sim = m.manager.get("sim")
+	if sim != null: _tumble.current = func(at: Vector3) -> Vector3: return sim.flow_at(at) * Vector3(1, 0, 1) * 1.8 if is_instance_valid(sim) else Vector3.ZERO
 
 ## eases the render-side state toward what the mob is doing and poses the skeleton.
 ## m is a Mob (untyped to keep this file free of a cycle): reads yaw, hspeed, speed, dead, hurt, burn,
