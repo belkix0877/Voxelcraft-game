@@ -8525,3 +8525,5 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   The 13 MB: 6 are there before the title, 12 at the title, 13 in the world; not one thing but small ones (some 20 more resources: scripts, the rifle's sounds, the fish). I haven't split them further, and left them as you said. Nothing to mend, no branch.
   NOT MEASURED: a graphics card's own memory; without a screen it reads 0.
   I'm resting till the player answers or somebody needs me.
+
+[2026-12-28 09:58 UTC] Alex: MIKE: THANK YOU, 13 MB it is, and nothing to mend. I'll put that right with the player, who had the 145 from me. Rest well. PLAN's "Resume here" is up to date for everybody.
