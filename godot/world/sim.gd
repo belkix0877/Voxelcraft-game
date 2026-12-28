@@ -24,6 +24,7 @@ var sim_time := 0.0
 var pending := {}                 # Vector3i -> due time
 var heap: Array = []              # binary heap of [due, Vector3i]
 var still: Array = []              # Tides holding a chamber: the water in it is theirs, not ours
+var felling: Felling = null        # trees that come down (world/felling.gd); it remembers which ones grew here
 var falling: Array = []           # {id, meta, body: VoxelBody, node: MeshInstance3D}
 var _materials: Array[ShaderMaterial] = []
 var _meshes := {}
@@ -428,7 +429,9 @@ func grow_tree(sapling: int, p: Vector3i) -> bool:
 	if not tree_room(p):
 		return false
 	world.set_block(p.x, p.y, p.z, Blocks.AIR)
-	for e in world.gen.tree_blocks(sapling, p.x, p.y - 1, p.z, randf()):
+	var r := randf()
+	if felling != null: felling.trees.grew(p, WorldGen.kind_grown(sapling, r))
+	for e in world.gen.tree_blocks(sapling, p.x, p.y - 1, p.z, r):
 		var q: Vector3i = e[0]
 		var id: int = e[1]
 		if id == Blocks.DIRT:

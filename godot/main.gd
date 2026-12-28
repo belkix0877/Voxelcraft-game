@@ -19,6 +19,7 @@ var surveyor: Surveyor = null         # the Surveyor's Quill
 var inventory: Inventory
 var survival: Survival
 var drops: DropManager
+var felling: Felling                 # trees that come down when you cut them
 var chips: ChipEffects
 var sim: WorldSim
 var view: PlayerView
@@ -161,6 +162,10 @@ func _start_world(info: Dictionary) -> void:
 	interaction.sim = sim
 	player.sim = sim
 	drops.sim = sim
+	felling = Felling.new()
+	add_child(felling)
+	felling.setup(world, player, info.get("grown", []))
+	felling.survival = survival; felling.sim = sim; sim.felling = felling; interaction.felling = felling
 	weapons = Weapons.new()
 	add_child(weapons)
 	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
@@ -206,6 +211,7 @@ func _start_world(info: Dictionary) -> void:
 	almanac.setup(seasons, player)
 	add_child(almanac)
 	weather.setup(world, player, info.get("weather", {}))
+	felling.fire = weather.fire
 	fishes.weather = weather
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
@@ -233,6 +239,7 @@ func _start_world(info: Dictionary) -> void:
 		mobs.sim = sim
 		mobs.shadow_range = mob_shadow_range(String(Settings.get_value("shadows")))
 		interaction.mobs = mobs
+		felling.mobs = mobs
 		mobs.held_source = interaction   # creatures that react to what you hold (a Mossling and food)
 		care.mobs = mobs; mobs.care = care
 		towns.mobs = mobs; mobs.towns = towns
@@ -413,7 +420,7 @@ func _close_world() -> void:
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
 	if valley != null: ui.hide_valley()
-	for n in [angling, fishes, valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [angling, fishes, valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, felling, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
@@ -435,7 +442,7 @@ func _close_world() -> void:
 	if works != null: works.stop()
 	valley = null; graphics_change = null; barrows = null; hollows = null; noonwells = null; water_gear = null; traps = null; capture = null
 	progression = null; echo = null; beasts = null; world = null; player = null; interaction = null; env = null; sun = null; dims = null; nav = null; journal = null; far = null; meadow = null; shafts = null; contact = null
-	drops = null; chips = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; skyglass = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
+	drops = null; chips = null; felling = null; sim = null; view = null; weapons = null; weather = null; trails = null; overgrowth = null; scars = null; skyglass = null; care = null; towns = null; works = null; surveyor = null; mobs = null; block_entities = null; survival = null; inventory = null; save = null
 	WorldSave.close()
 	if Game.state != Game.State.MENU:
 		Game.set_state(Game.State.MENU)
@@ -481,7 +488,7 @@ func _write_all() -> int:
 		sim.settle_falling()   # falling sand/gravel lands before it is saved
 	var n := world.save_chunks()
 	save.save_json("player.json", _player_data())
-	var ed := {"blocks": block_entities.save_data(), "drops": drops.save_data()}
+	var ed := {"blocks": block_entities.save_data(), "drops": drops.save_data() + (felling.save_data() if felling != null else [])}
 	if mobs != null:
 		ed.mobs = mobs.save_data()
 	world.save.save_json("entities.json", ed)   # each dimension keeps its own (dims/<name>/)
@@ -578,6 +585,8 @@ func _save_world_info() -> void:
 		info.works = works.to_dict()
 	if scars != null:
 		info.scars = scars.to_dict()
+	if felling != null:
+		info.grown = felling.trees.to_list()
 	if skyglass != null:
 		info.skyglass = skyglass.to_dict()
 	if fishes != null:

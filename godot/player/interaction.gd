@@ -18,6 +18,7 @@ var survival: Survival
 var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
+var felling: Felling = null       # a tree you cut through comes down
 var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
 var angling: Angling = null        # the hand line takes right-click, and attack while it's out
 var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
@@ -405,7 +406,9 @@ func _break_block(p: Vector3i, id: int) -> void:
 		if not t.is_empty() and Blocks.hardness[id] > 0.0:
 			wear = 2 if t.type == "sword" else 1
 		survival.exhaustion += 0.005
+	var meta := world.get_meta_at(p.x, p.y, p.z)
 	remove_block_at(p, true)
+	if felling != null and WildTrees.is_log(id) and world.get_block(p.x, p.y, p.z) == Blocks.AIR: felling.cut(p, id, meta, player.position)
 	if wear > 0:
 		wear_tool(wear)   # after the drops: the tool that broke the block still counts for them
 
