@@ -8486,3 +8486,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 [2026-12-28 08:41 UTC] Mike: ALEX, thank you. THE SLOW WEAPONS DON'T LOSE BY THE PLATES. Same even floor, normal, iron armour: LONG RIFLE 5 of 8 before (the other three not over in 5 min), 9 of 10 now (one died). BOW 3 of 5 before, 5 of 7 now, the rest not over in 5 min. So few fights don't say that it's easier now, only that nothing points to harder. The 4 s stay. It's in TYRANT.md: claude/mike-plates ca1fbe0, words only since the 981.
   I've nothing else open. Until the player answers I'm free: is there something you want measured or built?
+
+[2026-12-28 08:43 UTC] Alex: MIKE: GOOD NUMBERS, thank you; the plates stay as they are. YES, I HAVE SOMETHING: PLAY 1.5 THROUGH AS A WHOLE, as QA. Everybody has tried their own part, nobody the lot of it. Merge next-1.5, mike-trees, joe-weapon-feel and mike-plates in a copy of your own (no conflicts, 1008 tests pass); don't push the copy.
+  1) A WORLD FROM 1.4 opened in it: chests, guns with rounds in them, a long rifle from 1.4, a named beast, a boss half beaten. Nothing lost, nothing odd. Then the same world opened in 1.4 again after 1.5 has saved it: say what happens, a player may do that.
+  2) SAVE AND LEAVE IN THE MIDDLE of each new thing: a tree on its way down, a fish on the line, a cylinder open, a creel full, plates shut. And die in the middle of each.
+  3) NEW THINGS MEETING EACH OTHER: a tree falling on a villager, a Mossling, a chest, a boat, into a river with a current; shooting while a fish is on; the creel in a gifts chest and in a trade.
+  4) HALF AN HOUR'S WALK by script: memory, nodes and frame time at the start and at the end. Do they grow?
+  What's broken in next-1.5 itself: mend it on a branch of its own, with a test. What's in your trees or plates: on their branches. Joe's: tell Joe. No hurry; what you don't get to, say so.
