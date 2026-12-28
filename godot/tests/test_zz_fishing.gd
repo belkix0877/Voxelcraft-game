@@ -23,7 +23,7 @@ func _frames(n: int) -> void:
 func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
 
 func test_models_and_items() -> String:
-	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING", "FROSTLING", "OLD_BOOT", "TANGLED_WEED"]:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING", "FROSTLING", "OLD_BOOT", "TANGLED_WEED", "CREEL"]:
 		var id := int(Data.item_ids.get(n, -1))
 		if id < 0 or FishModels.of(id) == "": return n
 		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
@@ -122,7 +122,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _an_old_one, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _lines_end, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _ice, _snags, _rod, _an_old_one, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -287,6 +287,29 @@ func _breaks() -> String:
 	if not said.has("The line broke"): return "holding on to a big one all the time: %s" % [said]
 	var s = main.inventory.slots[main.interaction.selected]
 	return "" if s != null and int(s.get("dur", 0)) < int(Data.items[Angling.line_id()].dur) else "a broken line costs nothing"
+
+## the line's end strains it too, with nobody pulling: it says so before it breaks (it broke in silence)
+func _lines_end() -> String:
+	var fi := _bite(46)
+	a.lift()
+	if a.state != Angling.FIGHT: return "no bite: %d" % fi.state
+	var says: String = a.hud().say
+	if not says.contains("groans"): return "the fight says %s" % says
+	fi.cm = 150
+	a.tired = 30.0
+	fi.pos = p.position + way * (float(a.tool().line) + 0.5)
+	fi.pos.y = mid.y - 0.5
+	a.running = true
+	a._spell = 5.0
+	var heard := [0]
+	var hear := func(d: Dictionary) -> void: heard[0] += int(d.get("name", "") == "bow_draw")
+	Events.on("sfx", hear)
+	_go(0.05, func() -> bool: return false)
+	says = a.hud().say
+	_go(6.0, func() -> bool: return a.state == Angling.IDLE)
+	Events.off("sfx", hear)
+	if not says.contains("walk after it"): return "at the line's end it says %s" % says
+	return "" if heard[0] >= 2 else "the line groaned %d times before %s" % [heard[0], said]
 
 ## it doesn't tire of itself: let it be until it's worn out, and it has shaken the hook off
 func _waited_out() -> String:

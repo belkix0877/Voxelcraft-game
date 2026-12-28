@@ -20,7 +20,7 @@ static func of(id: int) -> String:
 	if _by_id.is_empty():
 		var names := {"HAND_LINE": "line", "WORM": "worm", "BROOK_TROUT": "trout", "SILVER_PERCH": "perch", "GLASSEYE": "glasseye", "COOKED_FISH": "cooked", "AMBER_ROD": "rod",
 			"MUD_CARP": "carp", "REEDPIKE": "reedpike", "SUNFIN": "sunfin", "STORMBACK": "stormback", "SANDLING": "pebble",
-			"FROSTLING": "frostling", "OLD_BOOT": "boot", "TANGLED_WEED": "weed"}
+			"FROSTLING": "frostling", "OLD_BOOT": "boot", "TANGLED_WEED": "weed", "CREEL": "creel"}
 		for k in names: _by_id[int(Data.item_ids.get(k, -1))] = names[k]
 	return _by_id.get(id, "")
 
@@ -136,7 +136,7 @@ static func icon(id: int) -> Texture2D:
 	var n := 64
 	var short := 0.55 if of(id) == "rod" else 1.0      # (all of a rod's length, and it would be a hair)
 	var l := float(m.size[2]) * short; var h := float(m.size[1])
-	var lie := 0.6 if l > h else 0.0
+	var lie := 0.6 if l > h and of(id) != "creel" else 0.0
 	if of(id) == "rod": lie = -PI * 0.25
 	var k := (n - 4) / ((l * cos(lie) + h * absf(sin(lie))) if l > h else maxf(h, l))
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)

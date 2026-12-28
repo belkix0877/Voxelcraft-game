@@ -93,7 +93,7 @@ func log_of(whose: String) -> Dictionary:
 static func lunch_kind(id: int, favourite_key: String) -> String:
 	if id <= 0 or Mossling.heal_of(id, favourite_key) <= 0.0:
 		return "none"
-	return "favourite" if Mossling.item_key(id) == favourite_key else "food"
+	return "favourite" if Mossling.loves(id, favourite_key) else "food"
 
 ## how a throw of 0..100 turns out. A better lunch never turns the same throw into a worse trip
 static func outcome(throw: float, lunch: String) -> Dictionary:

@@ -1,7 +1,7 @@
 class_name Angling
 extends Node3D
 ## The hand line and the amber rod (docs/design/FISHING.md): hold to aim, let go to throw; the current carries the float; draw the line in
-## slowly where there's none. When a fish has the bait, lift. Then pull while it rests and give line while it runs. No bar
+## slowly where there's none. When a fish has the bait, lift. Then pull, and let go when the line groans. No bar
 ## and no screen: the line itself sags, straightens and trembles. The fish are entities/fishes.gd's.
 
 enum {IDLE, FLYING, OUT, FIGHT, LANDING}
@@ -410,7 +410,7 @@ func _fight(dt: float, pull: bool) -> void:
 	player.drag = -home.normalized() * (2.4 * big) if running and pull and big > 0.45 else Vector3.ZERO      # a big one pulls you along the bank
 	_creak -= dt
 	_reel(dt, pull and not running)
-	if pull and tension > 0.45 and _creak <= 0.0:
+	if taut and tension > 0.45 and _creak <= 0.0:                # (at the end of the line it groans without a pull)
 		_creak = 0.34 - 0.2 * tension
 		Events.emit_event("sfx", {"name": "bow_draw", "vol": 0.25 + 0.4 * tension, "pitch": 1.1 + 0.8 * tension})
 		Pad.rumble(0.2 + 0.4 * tension, 0.4 * tension, 0.12)
@@ -455,10 +455,10 @@ func _got() -> void:
 		Events.emit_event("journal_changed", {})
 		if not player.creative: interaction.wear_tool(2)
 		return
-	interaction.give(id, 1)
+	var stowed := interaction.give_catch(id)
 	var new := FishLog.of(f.kind).is_empty()
 	var best := FishLog.add(f.kind, cm, f.pos, fishes.today)
-	Events.emit_event("toast", {"text": "%s, %d cm%s" % [Data.name_of(id), cm, " · noted in your Journal" if new else " · your biggest yet" if best else ""], "kind": "info", "item": id})
+	Events.emit_event("toast", {"text": "%s, %d cm%s" % [Data.name_of(id), cm, " · noted in your Journal" if new else " · your biggest yet" if best else " · in your creel" if stowed else ""], "kind": "info", "item": id})
 	if new: Events.emit_event("journal_changed", {})
 	Events.emit_event("fish_caught", {"kind": f.kind, "id": id, "cm": cm})
 	if not player.creative: interaction.wear_tool(1)
@@ -581,4 +581,9 @@ func _draw_line(a: Vector3, b: Vector3) -> void:
 func hud() -> Dictionary:
 	var b := bait_held()
 	return {"visible": true, "text": "Worms  ∞" if player.creative else ("No bait" if b == 0 else "%s  %d" % ["Worms" if b == int(Data.item_ids.WORM) else Data.name_of(b), inv.count(b)]),
-		"say": "{use} Hold to aim, let go to throw" if state == IDLE else ("{use} Pull while it rests" if state == FIGHT else "{attack} Lift    {use} Draw it in")}
+		"say": "{use} Hold to aim, let go to throw" if state == IDLE else (_fight_says() if state == FIGHT else "{attack} Lift    {use} Draw it in")}
+
+## what wins is listening to the line: with nothing left of it, only going after the fish helps
+func _fight_says() -> String:
+	if is_instance_valid(on) and flat_to_you().length() > float(tool().line) - 1.5: return "The line's all out: walk after it"
+	return "{use} Pull, let go when the line groans"

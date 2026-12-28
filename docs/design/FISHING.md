@@ -129,6 +129,10 @@ the same for the same seed; nothing changes in a world where nobody fishes.
   bottom nobody saw them and our water is as dim as the bed is deep.
 - Measured: small fish (to 24 cm) come in by pulling, 3 to 4 s; from 34 cm, holding on all the time breaks the line,
   pulling while it rests and giving line while it runs wins, 7 s for 34 cm, 19 s for 80. Eight fish 0.14 ms a tick.
+- The old ones (84 to 168 cm, 48 fights each way, in a river; Mike): whoever stands still and gives line runs out of it, and
+  loses most: 7 of 48 with the hand line, 13 with the rod. Pulling until it groans: 25 and 48. Walking after it along a
+  clear bank when the line's all out: 48 of 48 with either, 26 to 36 s. The line used to break there without a sound;
+  now it groans, and the screen says what to do.
 - The models are voxels (tools/paint_fish.py), one model for the water, the hand, a drop and the slot. All ten kinds,
   the boot and the weed are drawn there now (claude/john-fish-art).
 
