@@ -12,7 +12,7 @@ const STUCK_LIFE := 20.0
 const SUBSTEPS := 3
 const WIND_ON_IT := 2.2        # a gale carries it two blocks aside in a long shot, an ordinary day's wind hardly at all
 
-static var _mesh: ArrayMesh
+static var _made := {}
 const OFF_BOW := 9.0             # blocks until it's seen where it is
 
 var owner_kind := "mob"
@@ -34,7 +34,7 @@ func _init(p: Vector3, v: Vector3, owner: String, damage: float) -> void:
 	owner_kind = owner
 	dmg = damage
 	_mi = MeshInstance3D.new()
-	_mi.mesh = mesh()
+	_mi.mesh = mesh(owner == "mob")
 	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(_mi)
 	position = p
@@ -46,16 +46,30 @@ func _ready() -> void:
 ## the arrow that lies on the bow (BowModel), its end behind the middle; drawn stouter than life, to be seen from afar
 const GIRTH := 3.8
 const END := -0.38
-static func mesh() -> ArrayMesh:
-	if _mesh == null:
+## one that comes at you has a broader head and feathers, and paler, or it is hardly seen from in front (Mike's measuring)
+static func mesh(at_you := false) -> ArrayMesh:
+	var what := "arrow_foe" if at_you else "arrow"
+	if not _made.has(what):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 1.0
-		m.cull_mode = BaseMaterial3D.CULL_FRONT      # (its faces are wound that way round)
-		_mesh = BowModel.mesh("arrow").duplicate()
-		_mesh.surface_set_material(0, m)
-	return _mesh
+		# (the bow's faces are wound the other way round: turned, so that the sun falls on the side it falls on)
+		var a: Array = BowModel.mesh(what).surface_get_arrays(0)
+		var at: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+		for k in range(0, at.size(), 3):
+			var second := at[k + 1]
+			at[k + 1] = at[k + 2]
+			at[k + 2] = second
+		a[Mesh.ARRAY_INDEX] = at
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		made.surface_set_material(0, m)
+		_made[what] = made
+	return _made[what]
+
+func _is_arrow() -> bool:
+	return _made.values().has(_mi.mesh)
 
 ## (the spiders' threads are made of these: web_shot.gd)
 static func _box(st: SurfaceTool, a: Vector3, b: Vector3, c: Color) -> void:
@@ -75,7 +89,7 @@ func from_bow(aside: Vector3) -> void:
 	_seen()
 
 func _seen() -> void:
-	if _mi.mesh != _mesh: return      # (a web, a bolt of fire)
+	if not _is_arrow(): return      # (a web, a bolt of fire)
 	var near := clampf(1.0 - pos.distance_to(_start) / OFF_BOW, 0.0, 1.0) if _aside != Vector3.ZERO and not stuck else 0.0
 	near *= near
 	var stout := lerpf(GIRTH, 1.0, near)
@@ -123,5 +137,5 @@ func _process(_dt: float) -> void:
 	var f := Engine.get_physics_interpolation_fraction() if Game.simulating() and not stuck else 1.0
 	position = _prev.lerp(pos, f)
 	_seen()
-	if stuck and _quiver > 0.0 and _mi.mesh == _mesh:
+	if stuck and _quiver > 0.0 and _is_arrow():
 		_mi.transform = Transform3D(Basis(Vector3.RIGHT, sin(_quiver * 60.0) * _quiver * 0.25), Vector3.ZERO) * _mi.transform

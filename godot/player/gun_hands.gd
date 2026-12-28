@@ -758,7 +758,7 @@ func _back_off(far: float) -> Vector3:
 	return Basis.from_euler(LOAD_TURN).inverse() * LOAD_FROM * far
 
 func _hover_r(t: float) -> Stand:
-	return _key(t, false, "pinch", _loading(0.050, _back_off(0.050)))
+	return _key(t, false, "pinch", _loading(0.055, _back_off(0.095)))
 
 func _revolver_open(m: Moves) -> void:
 	m.l = [_rest_l(0.0), _open_l(0.20, Vector3(-0.040, -0.040, -0.04), 0.6), _key(0.30, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _key(1.0, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004)))]
@@ -782,7 +782,7 @@ func _revolver_load(m: Moves) -> void:
 
 func _revolver_shut(m: Moves) -> void:
 	m.l = [_key(0.0, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _key(0.60, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _open_l(0.72, Vector3(-0.055, -0.040, -0.02), 0.6), _away_l(1.0)]
-	m.r = [_hover_r(0.0), _key(0.10, false, "pinch", _loading(0.060, _back_off(0.120)), "", false), _key(0.24, false, "loose", _to(Vector3(0.080, 0.005, 0.060), Vector3(0, 0.2, 0)), "", false), _rest_r(0.38), _rest_r(1.0)]
+	m.r = [_hover_r(0.0), _key(0.10, false, "pinch", _loading(0.060, _back_off(0.120)), "", false), _key(0.24, false, "loose", _to(Vector3(0.055, -0.060, 0.050), Vector3(0, 0.1, 0)), "", false), _rest_r(0.38), _rest_r(1.0)]
 	m.num.crane = [[0.0, 1.0], [0.36, 1.0], [0.55, 0.0]]
 	m.num.hammer = [[0.0, 0.0], [0.78, 0.0], [0.95, 1.0]]
 	m.gun = [_load_way(0.0), _turned(0.38, Vector3(-0.15, 0.050, 0.0), Vector3(0.05, 0.12, 0.15)), _turned(0.55, Vector3(-0.12, 0.045, 0.0), Vector3(0.12, 0.06, -0.28)), _turned(0.72, Vector3(-0.06, 0.02, 0.0), Vector3(-0.05, 0.02, 0.05)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
