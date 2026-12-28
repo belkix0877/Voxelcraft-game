@@ -1,0 +1,2002 @@
+From 75f915a7fea216dde885d2a3d55b317279c74fc3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 04:43:19 +0000
+Subject: [PATCH] Fishing for a fish you can see: the hand line, a float the
+ current carries, and three fish
+
+Trout, silver perch and the glasseye stand where the world's seed puts them. They take what drifts past their nose and
+shoot off from heavy feet, a splash on the head, shots and your shadow. Lift in time, pull while it rests, give line
+while it runs. No dice and no bar on the screen.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013n98hUsxFAzxHBP1TgGa4k
+---
+ docs/GUIDE.md                    |  19 ++
+ godot/assets/data/item_ids.json  |   8 +-
+ godot/assets/data/items.json     |  41 ++++
+ godot/assets/data/recipes.json   |  18 ++
+ godot/assets/data/smelting.json  |   5 +-
+ godot/assets/fish.json           |   1 +
+ godot/autoload/settings.gd       |   1 +
+ godot/entities/fish.gd           | 283 ++++++++++++++++++++++
+ godot/entities/fishes.gd         | 296 +++++++++++++++++++++++
+ godot/entities/in_water.gdshader |  22 ++
+ godot/entities/item_mesh.gd      |   5 +-
+ godot/items/fish_models.gd       |  89 +++++++
+ godot/main.gd                    |  18 +-
+ godot/player/angling.gd          | 399 +++++++++++++++++++++++++++++++
+ godot/player/interaction.gd      |   7 +-
+ godot/player/player.gd           |   2 +
+ godot/player/weapons.gd          |   2 +
+ godot/tests/test_zz_fishing.gd   | 242 +++++++++++++++++++
+ godot/ui/hud.gd                  |   8 +-
+ godot/ui/item_icon.gd            |   2 +
+ godot/ui/settings_screen.gd      |   1 +
+ tools/build_atlas_hd.py          |  12 +-
+ tools/paint_fish.py              | 161 +++++++++++++
+ 23 files changed, 1628 insertions(+), 14 deletions(-)
+ create mode 100644 godot/assets/fish.json
+ create mode 100644 godot/entities/fish.gd
+ create mode 100644 godot/entities/fishes.gd
+ create mode 100644 godot/entities/in_water.gdshader
+ create mode 100644 godot/items/fish_models.gd
+ create mode 100644 godot/player/angling.gd
+ create mode 100644 godot/tests/test_zz_fishing.gd
+ create mode 100644 tools/paint_fish.py
+
+diff --git a/docs/GUIDE.md b/docs/GUIDE.md
+index a201477..48c1ab1 100644
+--- a/docs/GUIDE.md
++++ b/docs/GUIDE.md
+@@ -118,6 +118,25 @@ at dawn. A furnace in the room draws a smith, a workbench a builder, wool a shep
+ people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
+ lists what each one still needs.
+ 
++## Fishing
++
++You fish for a fish you can see. Trout stand in rivers with their nose to the current, best of all behind a stone; silver
++perch go round slowly in still water by day; at night the glasseye comes up over deep water, and its eyes give it away.
++Look for the shape under the surface, the shadow on the bed, and the ring on the water where one rises.
++
++1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your
++   pack, digging grass or earth sometimes turns up a **worm**. Bread does too.
++2. **Hold use** to aim (a small ring shows where the float will land) and let go to throw. Throw **upstream** of the fish:
++   on its head you'll only frighten it. The current carries the float down to it. In still water, hold use to draw the
++   line in slowly past its nose.
++3. **When the float goes under, lift** (attack) before it spits the bait out. There's a setting that gives you more time.
++4. **Pull (use) while it rests, let go while it runs.** The line creaks before it breaks. Small ones just come in; a big
++   one runs several times, and tugs you along the bank.
++
++Fish feel you running from far off, walking when you're near, a jump, a shot, and your shadow falling on them. Crouch, and
++keep the sun off your back. A frightened one comes back after half a minute, and is careful for a while. Where you've
++caught one, it takes some days until there's another. Cook them in a furnace.
++
+ ## When you die
+ If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
+ carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a workbench: carry it,
+diff --git a/godot/assets/data/item_ids.json b/godot/assets/data/item_ids.json
+index b4caa6e..6522abd 100644
+--- a/godot/assets/data/item_ids.json
++++ b/godot/assets/data/item_ids.json
+@@ -80,5 +80,11 @@
+  "PEBBLE_FISH": 220,
+  "NOONGLASS": 222,
+  "LONG_RIFLE": 223,
+- "BRASS_SCOPE": 224
++ "BRASS_SCOPE": 224,
++ "HAND_LINE": 225,
++ "WORM": 226,
++ "BROOK_TROUT": 227,
++ "SILVER_PERCH": 228,
++ "GLASSEYE": 229,
++ "COOKED_FISH": 230
+ }
+\ No newline at end of file
+diff --git a/godot/assets/data/items.json b/godot/assets/data/items.json
+index 38e4436..ee26a70 100644
+--- a/godot/assets/data/items.json
++++ b/godot/assets/data/items.json
+@@ -997,5 +997,46 @@
+   "attach": "scope",
+   "own": true,
+   "desc": "Brings what's far off close, and the shot goes where the cross is"
++ },
++ "225": {
++  "id": 225,
++  "name": "Hand Line",
++  "stack": 1,
++  "dur": 96,
++  "fuel": 2,
++  "desc": "Hold to aim, let go to throw. Lift when a fish has the bait"
++ },
++ "226": {
++  "id": 226,
++  "name": "Worm",
++  "stack": 64,
++  "desc": "Every fish likes one. Dig in grass or earth with a line in your pack"
++ },
++ "227": {
++  "id": 227,
++  "name": "Brook Trout",
++  "stack": 64,
++  "food": 2,
++  "desc": "Stands behind stones in running water, nose to the current"
++ },
++ "228": {
++  "id": 228,
++  "name": "Silver Perch",
++  "stack": 64,
++  "food": 2,
++  "desc": "Goes slowly round in still water by day"
++ },
++ "229": {
++  "id": 229,
++  "name": "Glasseye",
++  "stack": 64,
++  "food": 2,
++  "desc": "Comes up from the deep at night; its eyes catch the light"
++ },
++ "230": {
++  "id": 230,
++  "name": "Cooked Fish",
++  "stack": 64,
++  "food": 6
+  }
+ }
+\ No newline at end of file
+diff --git a/godot/assets/data/recipes.json b/godot/assets/data/recipes.json
+index 84bc084..4cbcf07 100644
+--- a/godot/assets/data/recipes.json
++++ b/godot/assets/data/recipes.json
+@@ -2239,5 +2239,23 @@
+   "w": 2,
+   "h": 2,
+   "table": false
++ },
++ {
++  "rows": [
++   "SWS",
++   "SWS"
++  ],
++  "key": {
++   "S": 100,
++   "W": 139
++  },
++  "out": [
++   225,
++   1
++  ],
++  "idx": 122,
++  "w": 3,
++  "h": 2,
++  "table": true
+  }
+ ]
+diff --git a/godot/assets/data/smelting.json b/godot/assets/data/smelting.json
+index f4c8c64..c382e29 100644
+--- a/godot/assets/data/smelting.json
++++ b/godot/assets/data/smelting.json
+@@ -18,5 +18,8 @@
+  "136": 137,
+  "174": 175,
+  "200": 102,
+- "201": 103
++ "201": 103,
++ "227": 230,
++ "228": 230,
++ "229": 230
+ }
+\ No newline at end of file
+diff --git a/godot/assets/fish.json b/godot/assets/fish.json
+new file mode 100644
+index 0000000..2b3f022
+--- /dev/null
++++ b/godot/assets/fish.json
+@@ -0,0 +1 @@
++{"palette":[[72,66,34],[42,40,24],[188,154,88],[212,184,122],[236,222,186],[48,42,32],[196,74,46],[170,112,54],[22,20,22],[224,186,92],[150,116,66],[92,108,112],[188,200,204],[222,230,232],[134,150,154],[244,246,242],[206,98,58],[54,58,78],[36,38,54],[86,92,116],[138,144,160],[206,246,226],[242,255,246],[176,112,54],[112,64,30],[212,152,82],[132,92,54],[164,120,74],[92,62,36],[206,194,160],[166,152,118],[232,146,38],[255,196,92],[176,96,22],[240,236,222],[188,44,34],[120,126,134],[206,126,116],[232,160,148],[164,90,84],[222,178,158]],"shine":[21,22],"models":{"trout":{"size":[8,12,26],"cuts":[10,18],"layers":["................................................................................................................................................................................................................","................................................................................................................................................................................................................","...........................................................................................................................................................................................................H....","...........................................EE......EE......EE......EE......EE......EE......EE..............H.......H...............................................................................H.......H....","...................EE......EE......EE.....EEEE...HDDDDH..HDDDD.H.HFFFF.H..DDDD....EEEE....EEEE.....EE......EE......EE......HE......EE..............................................H.......H.......H.......H....","...EE......DD......DD.....DDDD....DDDD....KKKK....DDDD....DDDD....FFFF....DDDD....GGGG....DDDD....DDDD....GGGG....FFFF.....DD......DD......GG......DD......FF......HE......H.......H.......H.......H............","...BB......AA......JJ.....CCCC....CCCC....KKKK....FFFF....CCCC....CCCC....CCCC....CCCC....FFFF....CCCC....CCCC....CCCC.....AA......FF......AA......FF......AA......HA......H.......H.......H.......H............","...................II......JJ......AA.....AAAA....AAAA....AAAA....AAAA....FFFF....AAAA....AAAA.....BB......AA......AA......BB......AA..............................................H.......H.......H.......H....","...........................................AA......BB......AA......AA......BB......AA......AA......H.......H.......................................................................................H.......H....","...................................................................H.......H.......H.......H...............................................................................................................H....","...........................................................................H.......H.......H....................................................................................................................","................................................................................................................................................................................................................"]},"perch":{"size":[7,14,26],"cuts":[10,18],"layers":["......................................................................................................................................................................................","......................................................................................................................................................................................","..................................................................................................................................................................................Q...",".............................................P......P......P......P......P......P.............Q......Q.....................................................................Q......Q...","........................P......P......P.....PPP....PPP....PPP....PPP....PPP....PPP.....P......P......P......Q.......................................................Q......Q......Q...","..........P......P......N.....NNN....LLL...QNNNQ..QNNN.Q.QNNN.Q..NNN....NNN....NNN....NNN....NNN....NNN.....N......P......P......P......P....................Q......Q......Q......Q...","...N......N......N.....NNN....NNN....LLL....NNN....NNN....NNN....OOO....NNN....NNN....NNN....OOO....NNN....NNN....NNN.....N......N......N......Q......Q......Q......Q......Q..........","...M......M......M.....MMM....MMM....LLL....MMM....MMM....MMM....OOO....MMM....MMM....MMM....OOO....MMM....MMM....MMM.....O......M......M......Q......Q......Q......Q......Q..........","..........L......I......M.....MMM....LLL....MMM....MMM....MMM....OOO....MMM....MMM....MMM....OOO....MMM.....M......L......L......L......L....................Q......Q......Q......Q...","........................L......L......L.....LLL....LLL....LLL....LLL....LLL....LLL.....L......L......L......L.......................................................Q......Q......Q...",".............................................L......L......L......L......L......L......Q......Q............................................................................Q......Q...","...........................................................Q......Q......Q......Q.................................................................................................Q...","..................................................................Q......Q......Q.....................................................................................................","......................................................................................................................................................................................"]},"glasseye":{"size":[8,12,26],"cuts":[10,18],"layers":["................................................................................................................................................................................................................","................................................................................................................................................................................................................","...........................................................................................................................................................................................................T....","...................................UU......UU......UU......UU......UU......UU......UU......................T.......T...............................................................................T.......T....","...................UU......UU.....RRRR....RRRR...TRRRRT..TRRRR.T.TRRRR.T..TTTT....RRRR.....UU......UU......UU......UU......TU......UU..............................................T.......T.......T.......T....","...RR......RR......RR.....TTTT....RRRR....RRRR....RRRR....RRRR....RRRR....RRRR....TTTT....RRRR....RRRR....RRRR.....RR......RR......RR......RR......RR......RR......TR......T.......T.......T.......T............","...SS......SS......VV.....VRRV....TTTT....RRRR....RRRR....RRRR....RRRR....RRRR....RRRR....TTTT....RRRR....RRRR.....RR......RR......SS......SS......SS......SS......TS......T.......T.......T.......T............","...................WW......WW.....SSSS....SSSS....SSSS....SSSS....SSSS....SSSS....SSSS.....SS......SS......SS......SS......SS......SS..............................................T.......T.......T.......T....","...................................SS......SS......SS......SS......SS......SS......SS..............T.......T.......................................................................................T.......T....","...................................................................T.......T.......T.......T...............................................................................................................T....","...........................................................................T.......T.......T....................................................................................................................","................................................................................................................................................................................................................"]},"cooked":{"size":[8,12,26],"cuts":[10,18],"layers":["................................................................................................................................................................................................................","................................................................................................................................................................................................................","...........................................................................................................................................................................................................Y....","...........................................ZZ......ZZ......ZZ......ZZ......ZZ......ZZ......ZZ..............Y.......Y...............................................................................Y.......Y....","...................ZZ......ZZ......ZZ.....ZZZZ...YZZZZY..YZZZZ.Y.YZZZZ.Y..ZZZZ....ZZZZ....ZZZZ.....ZZ......ZZ......ZZ......YZ......ZZ..............................................Y.......Y.......Y.......Y....","...ZZ......XX......YY.....XXXX....XXXX....XXXX....XXXX....YYYY....XXXX....XXXX....XXXX....XXXX....YYYY....XXXX....XXXX.....XX......XX......XX......XX......ZZ......YZ......Y.......Y.......Y.......Y............","...XX......XX......YY.....XXXX....XXXX....XXXX....XXXX....YYYY....XXXX....XXXX....XXXX....XXXX....YYYY....XXXX....XXXX.....XX......XX......YY......XX......XX......YX......Y.......Y.......Y.......Y............","...................II......XX......XX.....XXXX....XXXX....YYYY....XXXX....XXXX....XXXX....XXXX.....YY......XX......XX......XX......XX..............................................Y.......Y.......Y.......Y....","...........................................XX......XX......YY......XX......XX......XX......XX......Y.......Y.......................................................................................Y.......Y....","...................................................................Y.......Y.......Y.......Y...............................................................................................................Y....","...........................................................................Y.......Y.......Y....................................................................................................................","................................................................................................................................................................................................................"]},"line":{"size":[3,20,14],"cuts":[],"layers":["..........................................","..........b..c..............a..c..........","..........b..c..............a..c.....k....","..........c..c..c..c..c..c..c..c.....h....","..........b..b..b..b..b..b..b..b....gfg.f.","......deddbddcdd.dd.dd.dd.ddaddcddedgfg.f.","......eeeebeecee.ee.ee.ee.eeaeeceeee.g....","......deddbddcdd.dd.dd.dd.ddaddcdded.j....","......eeeebeecee.ee.ee.ee.eeaeeceeee.d....","......deddbddcdd.dd.dd.dd.ddaddcdded.d....","......eeeebeecee.ee.ee.ee.eeaeeceeee......","......deddbddcdd.dd.dd.dd.ddaddcdded......","......eeeebeecee.ee.ee.ee.eeaeeceeee......","..........c..c..c..c..c..c..c..c..........","..........b..b..b..b..b..b..b..b..........","..........b..c..............a..c..........","..........b..c..............a..c..........","..........b..c..............a..c..........","..........b..c..............a..c..........",".........................................."]},"float":{"size":[5,13,5],"cuts":[],"layers":["............c............","............c............",".......h...hhh...h.......","......hhh..hhh..hhh......",".fff.fffffffffffffff.fff.",".fff.fffffffffffffff.fff.","......ggg..ggg..ggg......",".......g...ggg...g.......","............i............","............i............","............j............","............j............","............j............"]},"worm":{"size":[2,8,16],"cuts":[],"layers":["................................","....nnnn........................","....mmllnn........nnnn..........","........mmnn....nnllmmnn........","..........llnnnnmm....llnn......","............oooo........mmnn....","..........................ll....","................................"]}}}
+\ No newline at end of file
+diff --git a/godot/autoload/settings.gd b/godot/autoload/settings.gd
+index f8ba2b1..c7c68fa 100644
+--- a/godot/autoload/settings.gd
++++ b/godot/autoload/settings.gd
+@@ -41,6 +41,7 @@ const DEFAULTS := {
+ 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
+ 	# gameplay
+ 	"auto_collect": true,
++	"slow_strike": false,  # fishing: more time to lift the line once a fish has the bait
+ }
+ ## quality presets: render distance, shadows and effects
+ const PRESETS := {
+diff --git a/godot/entities/fish.gd b/godot/entities/fish.gd
+new file mode 100644
+index 0000000..1433fd0
+--- /dev/null
++++ b/godot/entities/fish.gd
+@@ -0,0 +1,283 @@
++class_name Fish
++extends Node3D
++## One fish in the water (docs/design/FISHING.md). In a river it holds its place, nose upstream, drifting a little from side
++## to side; in still water it cruises slowly round. It takes what drifts past its nose, if nothing has frightened it:
++## there are no dice in it. entities/fishes.gd says where they stand and what frightens them, player/angling.gd has the line.
++
++enum {LIE, COMING, BIT, HOOKED, FLED}
++
++## cm: how long they grow; deep: the water they need; under: how far beneath the top they stand, near enough to see and to feed
++static var KINDS := {
++	"trout": {"item": "BROOK_TROUT", "cm": [18, 46], "deep": 2, "under": 0.75},
++	"perch": {"item": "SILVER_PERCH", "cm": [14, 33], "deep": 2, "under": 0.8},
++	"glasseye": {"item": "GLASSEYE", "cm": [35, 82], "deep": 4, "under": 0.85},
++}
++const SIZE := 2.1 / 100.0          # blocks to a centimetre: larger than life, or nobody would see them from the bank
++const SEES := 2.3                  # how far off it notices a bait before its nose
++const AHEAD := 0.2                 # and how wide (the cosine from straight ahead)
++const HIDES := 26.0                # seconds until a frightened one comes back
++const SHY := 14.0                  # and from then until it feeds again
++
++var kind := ""
++var cm := 30
++var lie := Vector3.ZERO            # its place
++var cell := Vector2i.ZERO
++var night := false
++var state := LIE
++var pos := Vector3.ZERO
++var was := Vector3.ZERO            # where it was a tick ago, for the frames in between
++var vel := Vector3.ZERO
++var yaw := 0.0
++var shy := 0.0                     # seconds until it would feed
++var frights := 0
++var dark := 0.0                    # how long your shadow has lain on it
++var stream := Vector3.ZERO         # the way its river runs, ZERO in still water (behind a stone the water itself is slack)
++var world: VoxelWorld
++var sim: WorldSim
++var rose := false                  # it has just been up for a fly
++var _rise := 0.0                   # until it does so again
++var _up := 0.0
++var _t := 0.0
++var _hidden := 0.0
++var _seed := 0.0
++var _goal := Vector3.ZERO
++var _yaw_was := 0.0
++var _beat := 0.0
++var _head := Node3D.new()
++var _rear := Node3D.new()
++var _tail := Node3D.new()
++
++func _init(w: VoxelWorld, s: WorldSim, spec: Dictionary) -> void:
++	world = w; sim = s
++	kind = spec.kind; cm = spec.cm; lie = spec.at; cell = spec.cell; night = spec.get("night", false)
++	pos = lie; was = lie; _goal = lie
++	_seed = float(hash(cell) % 1000) * 0.01
++	_t = _seed
++	_rise = 2.0 + _seed
++	var way: Vector2 = w.gen.river_way(lie.x, lie.z)
++	if way.length() > Fishes.RUNNING: stream = Vector3(way.x, 0, way.y)
++	yaw = facing(-stream) if stream.length() > 0.2 else _seed
++	_yaw_was = yaw
++	name = "Fish"
++	add_child(_head); add_child(_rear); _rear.add_child(_tail)
++	_place(1.0)
++
++## (apart from _init: tests have no use for what it looks like)
++func dress(mat: Material) -> void:
++	var m: Dictionary = FishModels.data().models[kind]
++	var long := cm * SIZE
++	var s := long / int(m.size[2])
++	var a := int(m.cuts[0]); var b := int(m.cuts[1])
++	_head.position.z = 0.0
++	_rear.position.z = (a - int(m.size[2]) * 0.5) * s
++	_tail.position.z = (b - a) * s
++	for part in [[_head, 0, a], [_rear, a, b], [_tail, b, int(m.size[2])]]:
++		var mi := MeshInstance3D.new()
++		mi.mesh = FishModels.mesh(kind, long, part[1], part[2])
++		if part[1] == 0: mi.position.z = -int(m.size[2]) * 0.5 * s
++		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++		mi.material_override = mat
++		(part[0] as Node3D).add_child(mi)
++	_add_shadow(long)
++
++## a soft dark patch on the bed beneath it: often the first you see of a fish
++static var _dark: StandardMaterial3D
++var _shadow: MeshInstance3D
++var _floor := 0.0
++var _floor_at := Vector2i(9999999, 0)
++
++func _add_shadow(long: float) -> void:
++	if _dark == null:
++		var g := Gradient.new()
++		g.colors = PackedColorArray([Color(0.02, 0.05, 0.06, 0.62), Color(0.02, 0.05, 0.06, 0.45), Color(0.02, 0.05, 0.06, 0.0)])
++		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
++		var t := GradientTexture2D.new()
++		t.gradient = g; t.fill = GradientTexture2D.FILL_RADIAL
++		t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5)
++		t.width = 32; t.height = 32
++		_dark = StandardMaterial3D.new()
++		_dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++		_dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++		_dark.albedo_texture = t
++		_dark.render_priority = -20      # (beneath the water)
++	var q := PlaneMesh.new()
++	q.size = Vector2(long * 0.45, long * 1.1)
++	_shadow = MeshInstance3D.new()
++	_shadow.mesh = q
++	_shadow.material_override = _dark
++	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	_shadow.top_level = true
++	add_child(_shadow)
++
++func _find_floor() -> void:
++	var at := Vector2i(floori(pos.x), floori(pos.z))
++	if at == _floor_at: return
++	_floor_at = at
++	var y := floori(pos.y)
++	while y > 1 and world.get_block(at.x, y, at.y) == Blocks.WATER: y -= 1
++	_floor = y + 1.03
++
++func light(mat: Material) -> void:
++	for part: Node3D in [_head, _rear, _tail]:
++		for c in part.get_children():
++			if c is MeshInstance3D and (c as MeshInstance3D).material_override != mat: (c as MeshInstance3D).material_override = mat
++
++static func facing(d: Vector3) -> float:
++	return atan2(-d.x, -d.z)
++
++func ahead() -> Vector3:
++	return Vector3(-sin(yaw), 0, -cos(yaw))
++
++func mouth() -> Vector3:
++	return pos + ahead() * cm * SIZE * 0.48
++
++## 0 the smallest .. 1 a very big one
++func size() -> float:
++	return clampf((cm - 14) / 66.0, 0.0, 1.0)
++
++func flow(p: Vector3) -> Vector3:
++	return Vector3.ZERO if sim == null else sim.flow_at(p) * 2.0
++
++func wet(p: Vector3) -> bool:
++	return world.get_block(floori(p.x), floori(p.y), floori(p.z)) == Blocks.WATER
++
++func calm() -> bool:
++	return state == LIE and shy <= 0.0
++
++# ── what happens to it ──
++func frighten(from: Vector3) -> void:
++	if state == HOOKED or state == FLED: return
++	state = FLED
++	frights += 1
++	_hidden = HIDES + _seed
++	var away := Vector3(pos.x - from.x, 0, pos.z - from.z)
++	away = away.normalized() if away.length() > 0.05 else ahead()
++	if stream.length() > 0.2: away = (away + stream.normalized() * 0.5).normalized()       # (down with the water)
++	vel = away * 4.2
++	dark = 0.0
++
++## the bait is in the water at `at`; food: there is something on the hook. True if it takes notice
++func notice(at: Vector3, food: bool) -> bool:
++	if not calm(): return false
++	var d := at - mouth()
++	if d.length() > SEES or Vector3(d.x, 0, d.z).normalized().dot(ahead()) < AHEAD: return false
++	if absf(d.y) > 1.2: return false
++	state = COMING
++	_bait = at; _food = food
++	return true
++
++var _bait = null                   # where the bait is, null once it's gone
++var _food := false
++var bit_for := 0.0                 # how long it has had it in its mouth
++
++func bait_is(at) -> void:
++	_bait = at
++
++## it wants no more of this for a while
++func leave(sulk: float) -> void:
++	if state == FLED or state == HOOKED: return
++	state = LIE
++	_bait = null
++	shy = maxf(shy, sulk)
++
++# ── a tick ──
++func step(dt: float) -> void:
++	was = pos; _yaw_was = yaw
++	_t += dt
++	if _shadow != null: _find_floor()
++	shy = maxf(0.0, shy - dt)
++	if state == HOOKED:            # (the line moves it: player/angling.gd)
++		_beat += dt * 16.0
++		return
++	match state:
++		LIE:
++			_hold(dt)
++			_feed(dt)
++		COMING: _come(dt)
++		BIT:
++			bit_for += dt
++			if _bait != null: _swim((_bait as Vector3) - mouth(), 1.2, dt)
++		FLED: _flee(dt)
++	_beat += dt * (4.0 + 5.0 * (vel - flow(pos)).length())
++
++func _hold(dt: float) -> void:
++	if stream.length() > 0.2:
++		var side := Vector3(stream.z, 0, -stream.x).normalized()
++		var want := lie + side * (sin(_t * 0.7) * 0.16 + sin(_t * 0.31) * 0.1)
++		var d := want - pos
++		vel = vel.lerp(d.limit_length(0.6) * 1.5, 1.0 - exp(-4.0 * dt))
++		_go(dt)
++		if d.length() > 1.0: _turn(d, 4.0, dt)              # (on its way back to its place)
++		else: _turn(-stream + side * sin(_t * 0.9) * 0.2, 3.0, dt)
++		return
++	if pos.distance_to(_goal) < 0.4 or fposmod(_t, 9.0) < dt:      # still water: slowly round its place
++		var a := _seed + floorf(_t / 9.0) * 2.4
++		for i in 5:
++			var p := lie + Vector3(cos(a + i), 0, sin(a + i)) * (2.6 - i * 0.5)
++			if wet(p) and wet(p + Vector3(0, -0.5, 0)): _goal = p; break
++	_swim(_goal - pos, 0.42, dt)
++
++## now and then a calm one tips up, sips something from the top and sinks back
++func _feed(dt: float) -> void:
++	_rise -= dt
++	if shy > 0.0 or night: _rise = maxf(_rise, 3.0)
++	if _rise > 0.0: return
++	_up += dt / 1.4
++	if _up >= 0.5 and _up - dt / 1.4 < 0.5: rose = true
++	if _up >= 1.0:
++		_up = 0.0
++		_rise = 7.0 + fposmod(_t * 3.7 + _seed, 9.0)
++
++func _come(dt: float) -> void:
++	if _bait == null: leave(0.0); return
++	var d := (_bait as Vector3) - mouth()
++	if d.length() > SEES * 1.5: leave(3.0); return
++	if not _food and d.length() < 0.45: leave(20.0); return          # a bare hook: it looks, and turns away
++	if d.length() < 0.14:
++		state = BIT; bit_for = 0.0
++		return
++	_swim(d, 1.9, dt)
++
++func _flee(dt: float) -> void:
++	_hidden -= dt
++	vel *= exp(-0.9 * dt)
++	if _hidden > 0.0:
++		if vel.length() < 0.5: vel = vel.lerp(Vector3.ZERO, 1.0 - exp(-3.0 * dt))
++		elif not wet(pos + vel.normalized() * 0.6): vel = vel.rotated(Vector3.UP, 1.1 if fposmod(_seed, 2.0) < 1.0 else -1.1)
++		_go(dt)
++		if vel.length() > 0.3: _turn(vel, 12.0, dt)
++		return
++	state = LIE
++	shy = SHY * frights
++
++func _swim(d: Vector3, speed: float, dt: float) -> void:
++	vel = vel.lerp(d.normalized() * minf(speed, d.length() * 5.0), 1.0 - exp(-7.0 * dt))
++	_go(dt)
++	if d.length() > 0.05: _turn(d, 3.0 + speed * 3.0, dt)
++
++## never out of the water: along the bank instead
++func _go(dt: float) -> void:
++	for ax in 3:
++		var p := pos
++		p[ax] += vel[ax] * dt
++		if wet(p) and (ax != 1 or wet(p + Vector3(0, 0.15, 0))): pos = p
++		else: vel[ax] = 0.0
++
++func _turn(d: Vector3, how: float, dt: float) -> void:
++	yaw += wrapf(facing(d) - yaw, -PI, PI) * (1.0 - exp(-how * dt))
++
++# ── every frame ──
++func _place(k: float) -> void:
++	position = was.lerp(pos, k)
++	if state == LIE and _up > 0.0:
++		position.y += sin(_up * PI) * 0.5
++		rotation.x = sin(_up * TAU) * 0.35
++	else: rotation.x = 0.0
++	if _shadow != null:
++		_shadow.visible = Game.daylight > 0.3
++		_shadow.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), Vector3(position.x, _floor, position.z))
++	rotation.y = lerp_angle(_yaw_was, yaw, k)
++	var hard := 0.5 if state == FLED and vel.length() > 0.8 or state == HOOKED else 0.24
++	_rear.rotation.y = sin(_beat) * hard * 0.5
++	_tail.rotation.y = sin(_beat - 0.9) * hard
++	_head.rotation.y = -sin(_beat) * hard * 0.22
+diff --git a/godot/entities/fishes.gd b/godot/entities/fishes.gd
+new file mode 100644
+index 0000000..b4337f2
+--- /dev/null
++++ b/godot/entities/fishes.gd
+@@ -0,0 +1,296 @@
++class_name Fishes
++extends Node3D
++## The fish near you: who stands where, and what frightens them. The land's water is looked over in squares of 8 blocks; the
++## world's seed says whether a square has a fish, and it takes the best place in it: behind a stone in a river, over the
++## deepest water in a lake. So a fish is where it is, and is there again when you come back. One you caught is gone for some days.
++
++const SQ := 8
++const RING := 3                    # squares looked at round yours
++const MOST := 8
++const GONE_AT := 27.0
++const BACK := 3                    # days until a square you fished has another
++const RUNNING := 0.3
++const FRIGHTS := 3                 # after so many it stays away for the day
++
++var world: VoxelWorld
++var player: Player
++var sim: WorldSim
++var weather = null
++var overworld := true
++var to_sun := Vector3.UP
++var fish: Array[Fish] = []
++var caught := {}                   # Vector2i of a square -> the day its fish was caught
++var today := 1
++var _known := {}                   # square -> what's in it ({}: nothing), for the light of day or the night
++var _night := false
++var _i := 0
++var _mats: Array[ShaderMaterial] = []
++var _light_t := 0.0
++var _step := 0.0
++var _rings: Array = []             # widening rings on the water: [node, how far on, how wide]
++
++func setup(w: VoxelWorld, p: Player, s: WorldSim, info = null) -> void:
++	world = w; player = p; sim = s
++	name = "Fishes"
++	if info is Dictionary:
++		for k in info:
++			var at := String(k).split(",")
++			if at.size() == 2: caught[Vector2i(int(at[0]), int(at[1]))] = int(info[k])
++	Events.on("player_landed", _on_landed)
++	Events.on("sfx", _on_sound)
++	Events.on("block_broken", _on_block)
++
++func _ready() -> void:
++	var shader: Shader = load("res://entities/drop_item.gdshader")
++	for i in 16:
++		var m := ShaderMaterial.new()
++		m.shader = shader
++		m.set_shader_parameter("atlas", load(Blocks.ATLAS))
++		m.set_shader_parameter("light_level", maxf(i / 15.0, 0.06))
++		var over := ShaderMaterial.new()
++		over.shader = load("res://entities/in_water.gdshader")
++		over.set_shader_parameter("atlas", load(Blocks.ATLAS))
++		over.set_shader_parameter("light_level", maxf(i / 15.0, 0.06))
++		over.set_shader_parameter("top", Angling.surface(Blocks.SEA))
++		over.render_priority = 10      # (after the water)
++		m.next_pass = over
++		_mats.append(m)
++
++func _exit_tree() -> void:
++	Events.off("player_landed", _on_landed)
++	Events.off("sfx", _on_sound)
++	Events.off("block_broken", _on_block)
++
++func to_dict() -> Dictionary:
++	var d := {}
++	for c: Vector2i in caught:
++		if today - int(caught[c]) < BACK: d["%d,%d" % [c.x, c.y]] = caught[c]
++	return d
++
++func clear() -> void:
++	for f in fish: f.queue_free()
++	fish.clear()
++	_known.clear()
++
++# ── where they stand ──
++## the block at the top of the open water there, -1 for none (under ice there's no seeing in)
++static func top_of(w: VoxelWorld, x: int, z: int) -> int:
++	for y in [Blocks.SEA + 1, Blocks.SEA, Blocks.SEA - 1]:
++		if w.get_block(x, y, z) == Blocks.WATER: return y if w.get_block(x, y + 1, z) == Blocks.AIR else -1
++	return -1
++
++static func deep(w: VoxelWorld, x: int, top: int, z: int) -> int:
++	var n := 0
++	while n < 14 and w.get_block(x, top - n, z) == Blocks.WATER: n += 1
++	return n
++
++## the square's fish, {} for none. The same for the same world, square and time of day
++static func who(w: VoxelWorld, sq: Vector2i, night: bool) -> Dictionary:
++	var rng := RandomNumberGenerator.new()
++	rng.seed = hash([w.world_seed, sq.x, sq.y, 71])
++	var luck := rng.randf()
++	if luck > 0.6: return {}
++	var best := {}
++	var most := 0.0
++	for i in 12:
++		var x := sq.x * SQ + rng.randi_range(0, SQ - 1)
++		var z := sq.y * SQ + rng.randi_range(0, SQ - 1)
++		var top := top_of(w, x, z)
++		if top < 0: continue
++		var d := deep(w, x, top, z)
++		if d < 2: continue
++		var way: Vector2 = w.gen.river_way(x, z)
++		var worth := 1.0 + d * 0.3
++		if way.length() > RUNNING:
++			for k in [1, 2]:           # a stone upstream of it breaks the current
++				var up: Vector2 = Vector2(x + 0.5, z + 0.5) - way.normalized() * k
++				if w.is_solid(floori(up.x), top - d + 1, floori(up.y)): worth += 3.0 / k
++		if worth > most:
++			most = worth
++			best = {"x": x, "z": z, "top": top, "deep": d, "way": way}
++	if best.is_empty(): return {}
++	var pick := rng.randf()
++	var run: bool = best.way.length() > RUNNING
++	var kind := ""
++	if run: kind = "trout" if pick < 0.75 else ("" if night else "perch")
++	elif night: kind = "glasseye" if int(best.deep) >= 4 and luck < 0.3 else ""
++	elif luck < 0.4: kind = "perch"
++	if kind == "" or int(best.deep) < int(Fish.KINDS[kind].deep): return {}
++	var k: Dictionary = Fish.KINDS[kind]
++	var far := pow(rng.randf(), 1.8)       # big ones are rare
++	return {"kind": kind, "cm": roundi(lerpf(k.cm[0], k.cm[1], far)), "cell": sq, "night": night,
++		"at": Vector3(best.x + 0.5, Angling.surface(best.top) - float(k.under), best.z + 0.5)}
++
++func _look_over() -> void:
++	var side := RING * 2 + 1
++	_i = (_i + 1) % (side * side)
++	var sq := Vector2i(floori(player.position.x / SQ) + _i % side - RING, floori(player.position.z / SQ) + _i / side - RING)
++	if not _known.has(sq):
++		for c in [Vector2i.ZERO, Vector2i(SQ - 1, SQ - 1)]:
++			if not world.is_ready_at(sq.x * SQ + c.x, sq.y * SQ + c.y): return
++		if _known.size() > 400: _known.clear()
++		_known[sq] = who(world, sq, _night)
++	var spec: Dictionary = _known[sq]
++	if spec.is_empty() or (caught.has(sq) and today - int(caught[sq]) < BACK): return
++	var far := player.position.distance_to(spec.at)
++	if far > GONE_AT - 3.0: return
++	var last: Fish = null
++	for f in fish:
++		if f.cell == sq: return
++		if f.state != Fish.HOOKED and f.state != Fish.BIT and (last == null or _far(f) > _far(last)): last = f
++	if fish.size() >= MOST:
++		if _far(last) < far + 3.0: return
++		_drop(last)
++	add(Fish.new(world, sim, spec))
++
++func add(f: Fish) -> void:
++	fish.append(f)
++	if not _mats.is_empty(): f.dress(_mats[12])
++	add_child(f)
++
++func _far(f: Fish) -> float:
++	return f.pos.distance_to(player.position)
++
++func _drop(f: Fish) -> void:
++	fish.erase(f)
++	f.queue_free()
++
++## it's out of the water, or off for good
++func took(f: Fish) -> void:
++	caught[f.cell] = today
++	_drop(f)
++
++# ── what frightens them ──
++## something heard or felt within `reach` of `at`
++func alarm(at: Vector3, reach: float) -> void:
++	for f in fish:
++		var d := f.pos.distance_to(at)
++		if d < reach * (1.4 if f.shy > 0.0 else 1.0) and f.state != Fish.FLED: _off(f, at)
++
++func _off(f: Fish, from: Vector3) -> void:
++	f.frighten(from)
++	if f.state != Fish.FLED: return
++	for o in fish:                 # one shooting off takes its neighbours with it
++		if o != f and o.state != Fish.FLED and o.pos.distance_to(f.pos) < 2.5: _off(o, f.pos)
++
++func _on_landed(d: Dictionary) -> void:
++	if player != null and overworld and float(d.get("fall", 0.0)) > 0.8: alarm(player.position, minf(4.0 + float(d.fall), 10.0))
++
++func _on_block(d: Dictionary) -> void:
++	if overworld and d.has("pos"): alarm(Vector3(d.pos), 4.0)
++
++func _on_sound(d: Dictionary) -> void:
++	if not overworld or player == null or fish.is_empty(): return
++	var n := String(d.get("name", ""))
++	if n.begins_with("gun_"): alarm(d.get("pos", player.position), 16.0 * float(d.get("vol", 1.0)))
++	elif n == "boom": alarm(d.get("pos", player.position), 20.0)
++
++## heavy feet on the bank are felt a long way; you can creep right up to one
++func _feel_steps(dt: float) -> void:
++	var fast := Vector2(player.vel.x, player.vel.z).length()
++	_step -= dt
++	if _step > 0.0 or player.flying or fast < 1.0: return
++	_step = 0.3
++	if player.in_water: alarm(player.position, 5.0)
++	elif player.on_ground and not player.sneaking: alarm(player.position, 7.5 if player.sprinting else 2.6)
++
++## is your shadow on this point? By the sun's real height and side, and only if the land leaves you the sun
++static func in_shadow(at: Vector3, feet: Vector3, tall: float, sun: Vector3) -> bool:
++	var flat := Vector2(sun.x, sun.z)
++	if sun.y < 0.06 or flat.length() < 0.02: return false
++	var to := Vector2(feet.x - at.x, feet.z - at.z)
++	var k := to.dot(flat) / flat.length_squared()
++	if k <= 0.0 or k * flat.length() > 14.0: return false
++	if (to - flat * k).length() > 0.42: return false
++	var y := at.y + sun.y * k
++	return y > feet.y - 0.1 and y < feet.y + tall
++
++func _shade(f: Fish, dt: float) -> void:
++	var on := in_shadow(f.pos, player.position, 1.4 if player.sneaking else 1.8, to_sun) and (weather == null or float(weather.rain) < 0.4)
++	if on:
++		var from := Vector3(f.pos.x, Blocks.SEA + 1.05, f.pos.z)
++		on = world.raycast(from, to_sun, maxf(0.1, from.distance_to(player.position) - 0.5)).is_empty()
++	f.dark = f.dark + dt if on else 0.0
++	if f.dark > 0.25: _off(f, player.position)
++
++# ── a tick ──
++func _physics_process(dt: float) -> void:
++	if world == null or player == null or not Game.simulating(): return
++	var t := Perf.start()
++	step(dt)
++	Perf.add("fish", t)
++
++func step(dt: float) -> void:
++	if not overworld:
++		if not fish.is_empty() or not _known.is_empty(): clear()
++		return
++	var night := Game.sun_time < 0.21 or Game.sun_time > 0.79
++	if night != _night:
++		_night = night
++		_known.clear()
++	_look_over()
++	_feel_steps(dt)
++	for i in range(fish.size() - 1, -1, -1):
++		var f := fish[i]
++		if f.state != Fish.HOOKED:
++			var far := _far(f)
++			var done := f.state == Fish.FLED and f.frights >= FRIGHTS and far > 8.0
++			if done: caught[f.cell] = today - BACK + 1
++			if far > GONE_AT or done or not f.wet(f.pos) or (f.night != _night and f.state == Fish.LIE and _unseen(f)):
++				_drop(f)
++				continue
++			_shade(f, dt)
++		f.step(dt)
++		if f.rose:                 # it takes a fly from the top: the ring tells you where it stands
++			f.rose = false
++			ripple(Vector3(f.pos.x, Angling.surface(top_of(world, floori(f.pos.x), floori(f.pos.z))), f.pos.z), 0.35 + f.size() * 0.5)
++
++# ── rings on the water ──
++static func new_ring() -> MeshInstance3D:
++	var t := TorusMesh.new()
++	t.inner_radius = 0.88; t.outer_radius = 1.0; t.rings = 28; t.ring_segments = 4
++	var m := MeshInstance3D.new()
++	m.mesh = t
++	var mat := Heron._wet(BaseMaterial3D.BILLBOARD_DISABLED)
++	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	mat.render_priority = 20       # (over the water it lies on)
++	m.material_override = mat
++	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	m.visible = false
++	return m
++
++func ripple(at: Vector3, wide: float) -> void:
++	if not is_inside_tree(): return
++	var r: Array = []
++	for q in _rings:
++		if q[1] >= 1.0: r = q; break
++	if r.is_empty():
++		r = [new_ring(), 0.0, wide]
++		add_child(r[0])
++		_rings.append(r)
++	r[0].position = at + Vector3(0, 0.03, 0)
++	r[1] = 0.0; r[2] = wide
++
++func _widen(dt: float) -> void:
++	for q in _rings:
++		if q[1] >= 1.0: continue
++		q[1] += dt / 1.3
++		var s: float = q[2] * (0.12 + q[1])
++		var m: MeshInstance3D = q[0]
++		m.visible = q[1] < 1.0
++		m.scale = Vector3(s, 0.02, s)
++		(m.material_override as StandardMaterial3D).albedo_color.a = 0.6 * (1.0 - q[1])
++
++func _unseen(f: Fish) -> bool:
++	return player.camera == null or not player.camera.is_inside_tree() or not player.camera.is_position_in_frustum(f.pos)
++
++func _process(dt: float) -> void:
++	_light_t -= dt
++	var k := Engine.get_physics_interpolation_fraction()
++	for f in fish: f._place(k)
++	_widen(dt)
++	if _light_t > 0.0 or fish.is_empty(): return
++	_light_t = 0.4
++	for f in fish:
++		var l := world.light_for_things(f.pos + Vector3(0, 0.3, 0))
++		f.light(_mats[clampi(roundi(maxf(l.x / 15.0 * (0.1 + 0.9 * Game.daylight), l.y / 15.0) * 15.0), 0, 15)])
+diff --git a/godot/entities/in_water.gdshader b/godot/entities/in_water.gdshader
+new file mode 100644
+index 0000000..22a309a
+--- /dev/null
++++ b/godot/entities/in_water.gdshader
+@@ -0,0 +1,22 @@
++shader_type spatial;
++// What swims just under the top of the water, drawn once more over it. The water's own thickness goes by how deep its bed
++// lies, so a fish near the top would be as dim as the bottom: this gives it back what only so much water would leave.
++// (The second pass of the fishes' materials, entities/fishes.gd; the first is entities/drop_item.gdshader.)
++render_mode unshaded, cull_back, depth_draw_never;
++
++uniform sampler2D atlas : source_color, filter_nearest, repeat_disable;
++uniform float light_level = 1.0;
++uniform float top = 46.9;
++global uniform bool opengl_srgb;
++varying float under;
++
++void vertex() { under = max(top - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y, 0.0); }
++
++void fragment() {
++	vec4 t = texture(atlas, UV);
++	vec3 l = COLOR.rgb * mix(1.0, light_level, COLOR.a);
++	if (opengl_srgb) l = pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
++	// red goes first in water
++	ALBEDO = t.rgb * l * mix(vec3(1.0), vec3(0.62, 0.92, 0.95), clamp(under * 0.6, 0.0, 1.0));
++	ALPHA = 0.78 * exp(-under * 0.5);
++}
+diff --git a/godot/entities/item_mesh.gd b/godot/entities/item_mesh.gd
+index 8f48807..1c986f2 100644
+--- a/godot/entities/item_mesh.gd
++++ b/godot/entities/item_mesh.gd
+@@ -13,7 +13,9 @@ static func for_item(id: int) -> Mesh:
+ 	if _cache.has(id):
+ 		return _cache[id]
+ 	var m: Mesh
+-	if not is_flat(id):
++	if FishModels.of(id) != "":
++		m = FishModels.item_mesh(id)
++	elif not is_flat(id):
+ 		m = DropManager.block_mesh(id, 1.0)
+ 	else:
+ 		m = extruded(Data.icon_tile(id), _key(id))
+@@ -25,6 +27,7 @@ static func for_item(id: int) -> Mesh:
+ const BOX_MODELS := ["slab", "chest", "bed", "farmland", "lantern", "trophy"]
+ 
+ static func is_flat(id: int) -> bool:
++	if FishModels.of(id) != "": return true
+ 	if not Data.is_block(id) or Data.item_tiles.has(id):
+ 		return true
+ 	return not (Blocks.model[id] == Blocks.M_CUBE or BOX_MODELS.has(String(Data.blocks[id].get("model", ""))))
+diff --git a/godot/items/fish_models.gd b/godot/items/fish_models.gd
+new file mode 100644
+index 0000000..3131fec
+--- /dev/null
++++ b/godot/items/fish_models.gd
+@@ -0,0 +1,89 @@
++class_name FishModels
++extends RefCounted
++## Fish, the hand line, its float and the worm as small voxel models (assets/fish.json, made by tools/paint_fish.py). One model
++## serves the water, the hand, a drop and the slot's picture; the colours sit in the atlas as the trophies' do
++## (TrophyModels), so whatever draws an item can draw one of these. A model's nose looks to -z.
++
++const FILE := "res://assets/fish.json"
++const CELL := 246                # keep in step with FISH_COLOURS in tools/build_atlas_hd.py
++
++static var _data := {}
++static var _icons := {}
++static var _by_id := {}
++
++static func data() -> Dictionary:
++	if _data.is_empty(): _data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
++	return _data
++
++## an item's model, "" for all the other items
++static func of(id: int) -> String:
++	if _by_id.is_empty():
++		var names := {"HAND_LINE": "line", "WORM": "worm", "BROOK_TROUT": "trout", "SILVER_PERCH": "perch", "GLASSEYE": "glasseye", "COOKED_FISH": "cooked"}
++		for k in names: _by_id[int(Data.item_ids.get(k, -1))] = names[k]
++	return _by_id.get(id, "")
++
++static func at(m: Dictionary, x: int, y: int, z: int) -> int:
++	if x < 0 or y < 0 or z < 0 or x >= int(m.size[0]) or y >= int(m.size[1]) or z >= int(m.size[2]): return -1
++	return TrophyModels.LETTERS.find(String(m.layers[y])[z * int(m.size[0]) + x])
++
++## the model `long` from nose to tail (or as high, if it's higher than long), its middle at nought; only the voxels from
++## z0 up to z1 if given, those with z0's edge at nought, for a part that turns there
++static func mesh(name: String, long: float, z0 := -1, z1 := -1) -> ArrayMesh:
++	var m: Dictionary = data().models[name]
++	var w := int(m.size[0]); var h := int(m.size[1]); var l := int(m.size[2])
++	var s := long / maxi(l, h)
++	var from := maxi(z0, 0)
++	var to := l if z1 < 0 else z1
++	var mid := Vector3(w * 0.5, h * 0.5, l * 0.5 if z0 < 0 else float(z0))
++	var st := SurfaceTool.new()
++	st.begin(Mesh.PRIMITIVE_TRIANGLES)
++	for y in h:
++		for z in range(from, to):
++			for x in w:
++				var c := at(m, x, y, z)
++				if c < 0: continue
++				var uv := Vector2((CELL % 16) * 64 + (c % 32) * 2 + 1, (CELL / 16) * 64 + (c / 32) * 2 + 1) / 1024.0
++				var own := 0.4 if data().shine.has(float(c)) else 1.0      # (alpha: how much of its light comes from outside)
++				for f in 6:
++					var d: Vector3i = TrophyModels.DIRS[f]
++					if at(m, x + d.x, y + d.y, z + d.z) >= 0 and z + d.z >= from and z + d.z < to: continue
++					for k in [0, 2, 1, 0, 3, 2]:
++						var shade: float = [0.86, 0.86, 1.0, 0.6, 0.78, 0.78][f]
++						st.set_color(Color(shade, shade, shade, own))
++						st.set_uv(uv)
++						st.add_vertex((Vector3(x, y, z) + TrophyModels.CORNERS[f][k] - mid) * s)
++	return st.commit()
++
++## as whatever holds or drops an item wants it: one high, its foot at y = 0, a fish on its side to you
++static func item_mesh(id: int, size := 1.0) -> Mesh:
++	var name := of(id)
++	var st := SurfaceTool.new()
++	st.begin(Mesh.PRIMITIVE_TRIANGLES)
++	var m: Dictionary = data().models[name]
++	var tall: float = float(m.size[1]) / maxi(int(m.size[1]), int(m.size[2]))
++	st.append_from(mesh(name, size), 0, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, tall * 0.5 * size, 0)))
++	return st.commit()
++
++## its picture for a slot: seen from its side, a fish and a worm nose up to the left
++static func icon(id: int) -> Texture2D:
++	if _icons.has(id): return _icons[id]
++	var m: Dictionary = data().models[of(id)]
++	var n := 64
++	var l := float(m.size[2]); var h := float(m.size[1])
++	var lie := 0.6 if l > h else 0.0
++	var k := (n - 4) / ((l * cos(lie) + h * sin(lie)) if l > h else maxf(h, l))
++	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
++	for py in n:
++		for px in n:
++			var p := (Vector2(px + 0.5, py + 0.5) - Vector2(n, n) * 0.5).rotated(-lie) / k
++			var z := floori(p.x + l * 0.5)
++			var y := floori(h * 0.5 - p.y)
++			for x in int(m.size[0]):
++				var c := at(m, x, y, z)
++				if c < 0: continue
++				var rgb: Array = data().palette[c]
++				var lit := 1.0 - 0.07 * x + (0.1 if at(m, x, y + 1, z) < 0 else 0.0)
++				img.set_pixel(px, py, Color(minf(1.0, rgb[0] / 255.0 * lit), minf(1.0, rgb[1] / 255.0 * lit), minf(1.0, rgb[2] / 255.0 * lit)))
++				break
++	_icons[id] = ImageTexture.create_from_image(img)
++	return _icons[id]
+diff --git a/godot/main.gd b/godot/main.gd
+index b855491..223608a 100644
+--- a/godot/main.gd
++++ b/godot/main.gd
+@@ -45,6 +45,8 @@ var works: Works = null               # what is built from your blueprints
+ var towns: Towns = null               # the villages that grow with your help
+ var almanac: Almanac = null           # says when a season turns
+ var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
++var fishes: Fishes
++var angling: Angling
+ var rivers: RiverMap = null           # which way the rivers run, for the water
+ var care: Care = null                 # how you have treated the land
+ var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
+@@ -185,6 +187,13 @@ func _start_world(info: Dictionary) -> void:
+ 		add_child(capture)
+ 	weapons.setup(player, world, inventory, interaction)
+ 	interaction.weapons = weapons
++	fishes = Fishes.new()
++	add_child(fishes)
++	fishes.setup(world, player, sim, info.get("fished"))
++	angling = Angling.new()
++	angling.setup(player, world, sim, inventory, interaction, fishes)
++	add_child(angling)
++	interaction.angling = angling
+ 	view = PlayerView.new()
+ 	add_child(view)
+ 	view.setup(player, inventory, world, survival, interaction)
+@@ -197,6 +206,7 @@ func _start_world(info: Dictionary) -> void:
+ 	almanac.setup(seasons, player)
+ 	add_child(almanac)
+ 	weather.setup(world, player, info.get("weather", {}))
++	fishes.weather = weather
+ 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
+ 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
+ 	scars = Scars.new(world, info.get("scars", {}))
+@@ -403,7 +413,7 @@ func _close_world() -> void:
+ 		mobs.clear()
+ 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
+ 	if valley != null: ui.hide_valley()
+-	for n in [valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
++	for n in [angling, fishes, valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+ 		if n != null and is_instance_valid(n):
+ 			n.queue_free()
+ 	if overgrowth != null: overgrowth.stop()
+@@ -416,6 +426,7 @@ func _close_world() -> void:
+ 		seasons.frost = null
+ 	seasons = null
+ 	rivers = null
++	angling = null; fishes = null
+ 	if almanac != null: almanac.queue_free()
+ 	almanac = null
+ 	if towns != null: towns.stop()
+@@ -569,6 +580,8 @@ func _save_world_info() -> void:
+ 		info.scars = scars.to_dict()
+ 	if skyglass != null:
+ 		info.skyglass = skyglass.to_dict()
++	if fishes != null:
++		info.fished = fishes.to_dict()
+ 	if burrows != null:
+ 		info.burrows = burrows.to_dict()
+ 	if overgrowth != null:
+@@ -767,6 +780,8 @@ func _process(dt: float) -> void:
+ 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
+ 		seasons.tell(player.eye_position())
+ 		rivers.tell(player.eye_position(), dims == null or dims.dim == Dims.OVER)
++		fishes.overworld = dims == null or dims.dim == Dims.OVER
++		fishes.today = day
+ 		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
+ 		Game.sun_time = seasons.sun_time(time_of_day)
+ 	if weather != null:
+@@ -830,6 +845,7 @@ func _update_sky(dt := 0.0) -> void:
+ 	var h := sin(ang)
+ 	if seasons != null:
+ 		to_sun = seasons.sun_dir(time_of_day)
++		if fishes != null: fishes.to_sun = to_sun
+ 		to_moon = seasons.moon_dir(time_of_day)
+ 		h = to_sun.y
+ 	var day_k := smoothstep(-0.08, 0.25, h)
+diff --git a/godot/player/angling.gd b/godot/player/angling.gd
+new file mode 100644
+index 0000000..bc57568
+--- /dev/null
++++ b/godot/player/angling.gd
+@@ -0,0 +1,399 @@
++class_name Angling
++extends Node3D
++## The hand line (docs/design/FISHING.md): hold to aim, let go to throw; the current carries the float; draw the line in
++## slowly where there's none. When a fish has the bait, lift. Then pull while it rests and give line while it runs. No bar
++## and no screen: the line itself sags, straightens and trembles. The fish are entities/fishes.gd's.
++
++enum {IDLE, FLYING, OUT, FIGHT, LANDING}
++
++const REACH := 9.0                 # how far a hand line is thrown
++const LINE := 15.0                 # and all there is of it
++const HANG := 1.0                  # how deep the bait hangs at most
++const DRAW := 0.95                 # blocks a second, drawing it in
++const LIFT := 0.5                  # seconds you have to lift once it has the bait
++const LIFT_SLOW := 1.2             # with more time for slower hands (a setting)
++const SPLASH := 0.85               # a float landing nearer than this to a fish frightens it
++const HOME := 1.9                  # as near as this it's in your hand
++const BAITS := ["WORM", "BREAD"]
++const WORM_LUCK := 0.2             # digging grass or earth with a line in your pack
++
++var player: Player
++var world: VoxelWorld
++var sim: WorldSim
++var inv: Inventory
++var interaction: Interaction
++var fishes: Fishes
++var state := IDLE
++var aiming := false
++var spot = null                    # where the float would land, null if that's no water
++var pos := Vector3.ZERO            # the float
++var was := Vector3.ZERO
++var vel := Vector3.ZERO
++var baited := 0                    # the item on the hook, 0 for none
++var on: Fish = null                # the fish that comes, bites or fights
++var tension := 0.0                 # 1: it breaks
++var tired := 0.0                   # seconds of strength it has left
++var running := false
++var _spell := 0.0                  # until it runs or rests
++var _slack := 0.0
++var _t := 0.0
++var _out_for := 0.0
++var _from := Vector3.ZERO
++var _fly := 1.0
++var _hang := 0.6
++var _creak := 0.0
++var _float := MeshInstance3D.new()
++var _bait := MeshInstance3D.new()
++var _line := MeshInstance3D.new()
++var _strip := ImmediateMesh.new()
++var _ring: MeshInstance3D          # where it would land
++var _line_mat := StandardMaterial3D.new()
++
++func setup(p: Player, w: VoxelWorld, s: WorldSim, i: Inventory, ix: Interaction, f: Fishes) -> void:
++	player = p; world = w; sim = s; inv = i; interaction = ix; fishes = f
++	name = "Angling"
++
++func _ready() -> void:
++	_float.mesh = FishModels.mesh("float", 0.3)
++	_bait.mesh = FishModels.mesh("worm", 0.16)
++	for m: MeshInstance3D in [_float, _bait]:
++		m.material_override = fishes._mats[13] if fishes != null and not fishes._mats.is_empty() else null
++		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++		add_child(m)
++	_line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	_line_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
++	_line_mat.albedo_color = Color(0.86, 0.83, 0.72)
++	_line.mesh = _strip
++	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	add_child(_line)
++	_ring = Fishes.new_ring()
++	add_child(_ring)
++	_show()
++
++static func line_id() -> int:
++	return int(Data.item_ids.get("HAND_LINE", -1))
++
++func holding() -> bool:
++	return interaction != null and interaction.held_id() == line_id()
++
++## while it's in your hand the use button is its own; attack only once the line is out
++func takes_use() -> bool:
++	return holding()
++
++func takes_attack() -> bool:
++	return holding() and state != IDLE
++
++func bait_held() -> int:
++	for b in BAITS:
++		var id := int(Data.item_ids.get(b, -1))
++		if inv.count(id) > 0: return id
++	return 0
++
++# ── throwing ──
++## where the float comes down if you throw it now: on the water you look at, or at the end of your reach; null for none
++func where() -> Variant:
++	var eye := player.eye_position()
++	var d := player.look_dir()
++	var hit := world.raycast(eye, d, REACH, true, true)
++	var p := eye + d * REACH if hit.is_empty() else eye + d * maxf(0.0, float(hit.dist) + 0.02)
++	if not hit.is_empty() and int(hit.id) != Blocks.WATER: return null
++	var top := Fishes.top_of(world, floori(p.x), floori(p.z))
++	if top < 0 or top + 0.5 > eye.y: return null
++	return Vector3(p.x, surface(top), p.z)
++
++static func surface(top: int) -> float:
++	return top + Blocks.fluid_height(Blocks.WATER, 0)
++
++func cast(to: Vector3) -> void:
++	state = FLYING
++	aiming = false
++	_from = hand()
++	spot = to
++	pos = _from; was = pos
++	_fly = 0.0
++	on = null
++	tension = 0.0
++	baited = bait_held()
++	if player.creative and baited == 0: baited = int(Data.item_ids.WORM)
++	Events.emit_event("player_swing", {})
++	Events.emit_event("sfx", {"name": "throw", "vol": 0.5, "pitch": 1.2})
++	if baited == 0: Events.emit_event("toast", {"text": "Nothing on the hook: dig in grass for a worm, or bring bread", "kind": "warn"})
++
++func _land() -> void:
++	state = OUT
++	pos = spot; was = pos
++	vel = Vector3.ZERO
++	_out_for = 0.0
++	_hang = 0.3
++	fishes.ripple(pos, 0.9)
++	Events.emit_event("sfx", {"name": "splash", "vol": 0.22, "pitch": 1.8, "pos": pos})
++	for f in fishes.fish:
++		if Vector2(f.pos.x - pos.x, f.pos.z - pos.z).length() < SPLASH + f.size() * 0.4 and f.pos.y > pos.y - 2.6: fishes._off(f, pos)
++
++func bait_at() -> Vector3:
++	return pos - Vector3(0, _hang, 0)
++
++# ── the lift ──
++func lift() -> void:
++	if state == FIGHT or state == LANDING or state == IDLE: return
++	Events.emit_event("player_swing", {})
++	if state == OUT and on != null and is_instance_valid(on) and on.state == Fish.BIT:
++		_hook()
++		return
++	if state == OUT:
++		fishes.ripple(pos, 0.7)
++		for f in fishes.fish:      # the bait snatched away before its nose
++			if f.pos.distance_to(bait_at()) < 1.1: fishes._off(f, pos)
++	come_home()
++
++func _hook() -> void:
++	state = FIGHT
++	on.state = Fish.HOOKED
++	baited = 0
++	_use_bait()
++	tired = 1.1 + 7.0 * on.size() * on.size() + on.size() * 1.5
++	tension = 0.25
++	running = true
++	_spell = 0.5 + on.size()
++	_slack = 0.0
++	fishes.ripple(pos, 1.4)
++	Events.emit_event("sfx", {"name": "splash", "vol": 0.5, "pitch": 1.3, "pos": pos})
++	Pad.rumble(0.5, 0.2, 0.2)
++
++func _use_bait() -> void:
++	if player.creative: return
++	for b in BAITS:
++		var id := int(Data.item_ids.get(b, -1))
++		if inv.count(id) > 0:
++			inv.take(id, 1)
++			inv.changed()
++			return
++
++## the line back in your hand, whatever was on it off again
++func come_home() -> void:
++	if is_instance_valid(on) and on.state != Fish.FLED:
++		if on.state == Fish.HOOKED: on.state = Fish.LIE
++		fishes._off(on, player.position)
++	on = null
++	state = IDLE
++	tension = 0.0
++	player.drag = Vector3.ZERO
++
++# ── a tick ──
++func _physics_process(dt: float) -> void:
++	if world == null or player == null or not Game.simulating(): return
++	if not Game.is_playing():
++		aiming = false
++		if Game.state == Game.State.DEAD and state != IDLE: come_home()
++	var mine := Game.is_playing() and holding()
++	if not mine and not holding() and state != IDLE: come_home()
++	var pull := mine and Input.is_action_pressed("use")
++	if mine and state == IDLE:
++		if pull and not interaction._usable_target() and not _wait_up: aiming = true
++		elif aiming and not pull:
++			aiming = false
++			spot = where()
++			if spot != null: cast(spot)
++	elif state == IDLE: aiming = false
++	if not pull: _wait_up = false
++	if aiming: spot = where()
++	if mine and state != IDLE and Input.is_action_just_pressed("attack"): lift()
++	step(dt, pull and state != IDLE)
++
++var _wait_up := false              # the button that brought it home must come up before it aims anew
++
++func step(dt: float, pull: bool) -> void:
++	was = pos
++	_t += dt
++	match state:
++		FLYING:
++			_fly = minf(1.0, _fly + dt / (0.28 + _from.distance_to(spot) * 0.05))
++			pos = _from.lerp(spot, _fly) + Vector3(0, sin(_fly * PI) * (0.5 + _from.distance_to(spot) * 0.1), 0)
++			if _fly >= 1.0: _land()
++		OUT: _drift(dt, pull)
++		FIGHT: _fight(dt, pull)
++		LANDING:
++			if not is_instance_valid(on): on = null; come_home(); return
++			_fly = minf(1.0, _fly + dt / 0.55)
++			on.pos = _from.lerp(hand(), _fly) + Vector3(0, sin(_fly * PI) * 0.7, 0)
++			on.was = on.pos if _fly <= dt else on.was
++			pos = on.pos
++			if _fly >= 1.0: _got()
++
++func flat_to_you() -> Vector3:
++	return Vector3(player.position.x - pos.x, 0, player.position.z - pos.z)
++
++func _drift(dt: float, pull: bool) -> void:
++	_out_for += dt
++	var home := flat_to_you()
++	var push := sim.flow_at(Vector3(pos.x, pos.y - 0.3, pos.z)) * 2.0
++	var want := Vector3(push.x, 0, push.z)
++	if pull: want = want * 0.4 + home.normalized() * DRAW
++	vel = vel.lerp(want, 1.0 - exp(-3.0 * dt))
++	var held := on != null and is_instance_valid(on) and on.state == Fish.BIT
++	if held: vel = vel.lerp(Vector3(on.pos.x - pos.x, 0, on.pos.z - pos.z).limit_length(1.0) * 1.5, 0.2)
++	var next := pos + vel * dt
++	if Vector2(next.x - player.position.x, next.z - player.position.z).length() > LINE:       # at the end of the line it swings round
++		var out := -flat_to_you().normalized()
++		vel -= out * maxf(0.0, vel.dot(out))
++		next = pos + vel * dt
++		if Vector2(next.x - player.position.x, next.z - player.position.z).length() > LINE + 3.0: come_home(); return
++	var top := Fishes.top_of(world, floori(next.x), floori(next.z))
++	if top < 0:                     # the bank: along it, or home if you draw it in
++		if pull and home.length() < HOME + 1.6: _in(); return
++		var a := Vector3(next.x, pos.y, pos.z); var b := Vector3(pos.x, pos.y, next.z)
++		if Fishes.top_of(world, floori(a.x), floori(a.z)) >= 0: next = a
++		elif Fishes.top_of(world, floori(b.x), floori(b.z)) >= 0: next = b
++		else: next = pos
++		if pull and next.is_equal_approx(pos) and _out_for > 1.0: _in(); return
++		top = Fishes.top_of(world, floori(next.x), floori(next.z))
++		if top < 0: come_home(); return
++	if pull and home.length() < HOME: _in(); return
++	next.y = surface(top) + sin(_t * 2.1) * 0.02 - (0.2 + 0.05 * sin(_t * 19.0) if held else 0.0)       # under it goes
++	pos = next
++	var d := Fishes.deep(world, floori(pos.x), top, floori(pos.z))
++	_hang = move_toward(_hang, clampf(d - 0.75, 0.3, HANG), dt * 1.2)
++	_fish_and_bait(dt)
++
++func _fish_and_bait(dt: float) -> void:
++	var at := bait_at()
++	if on != null and (not is_instance_valid(on) or on.state == Fish.FLED or on.state == Fish.LIE): on = null
++	if on == null:
++		if _out_for < 0.5: return
++		for f in fishes.fish:
++			if f.notice(at, baited != 0): on = f; break
++		return
++	on.bait_is(at)
++	if on.state != Fish.BIT: return
++	if on.bit_for <= dt * 1.5:
++		fishes.ripple(pos, 0.8)
++		Events.emit_event("sfx", {"name": "drip", "vol": 0.8, "pos": pos})
++		Pad.rumble(0.25, 0.0, 0.12)
++	if on.bit_for > (LIFT_SLOW if Settings.get_value("slow_strike") else LIFT):      # it spits it out
++		on.leave(18.0)
++		on = null
++
++func _in() -> void:
++	_wait_up = true
++	come_home()
++
++func _fight(dt: float, pull: bool) -> void:
++	if not is_instance_valid(on): on = null; come_home(); return
++	var big := on.size()
++	var home := flat_to_you()
++	var far := home.length()
++	_spell -= dt
++	if _spell <= 0.0:
++		running = not running and tired > 0.0
++		_spell = (0.7 + big * 1.3) if running else 1.3
++		if running:
++			fishes.ripple(pos, 1.2)
++			Events.emit_event("sfx", {"name": "splash", "vol": 0.35 + 0.3 * big, "pitch": 1.4 - 0.4 * big, "pos": pos})
++	tired -= dt * (1.0 if pull else 0.5)
++	var want := Vector3.ZERO
++	var taut := pull or far > LINE
++	if running:
++		var out := (-home.normalized() + on.flow(on.pos) * 0.35 + Vector3(sin(_t * 1.7), 0, cos(_t * 1.3)) * 0.5).normalized()
++		want = out * (1.4 + 2.2 * big) * (0.3 if taut else 1.0)
++		if far > LINE: want -= out * maxf(0.0, want.dot(-home.normalized()))
++		tension += dt * ((0.45 + 0.75 * big) if taut else -0.9)
++	else:
++		if pull: want = home.normalized() * (1.6 - 0.5 * big)
++		else: want = on.flow(on.pos)
++		tension = move_toward(tension, 0.3 + 0.15 * big if pull else 0.0, dt * 0.9)
++	tension = maxf(0.0, tension)
++	_slack = _slack + dt if tension < 0.02 and not running else 0.0
++	on.vel = on.vel.lerp(want, 1.0 - exp(-6.0 * dt))
++	on.was = on.pos
++	on._yaw_was = on.yaw
++	on._go(dt)
++	on._turn(on.vel if running else home, 7.0, dt)
++	var top := Fishes.top_of(world, floori(on.pos.x), floori(on.pos.z))
++	if top < 0: top = floori(on.pos.y)
++	on.pos.y = lerpf(on.pos.y, surface(top) - 0.45 - 0.5 * big, 1.0 - exp(-2.0 * dt))
++	pos = Vector3(on.mouth().x, surface(top) - 0.15 * tension, on.mouth().z)
++	player.drag = -home.normalized() * (2.4 * big) if running and pull and big > 0.45 else Vector3.ZERO      # a big one pulls you along the bank
++	_creak -= dt
++	if pull and tension > 0.45 and _creak <= 0.0:
++		_creak = 0.34 - 0.2 * tension
++		Events.emit_event("sfx", {"name": "bow_draw", "vol": 0.25 + 0.4 * tension, "pitch": 1.1 + 0.8 * tension})
++		Pad.rumble(0.2 + 0.4 * tension, 0.4 * tension, 0.12)
++	if tension >= 1.0: _lost("The line broke", 6)
++	elif _slack > 2.6: _lost("It shook the hook off", 0)
++	elif far < HOME + 0.5 * big and (tired <= 0.0 or not running): _pull_out()
++	elif far > LINE + 6.0: _lost("The line broke", 6)
++
++func _lost(what: String, wear: int) -> void:
++	Events.emit_event("toast", {"text": what, "kind": "info"})
++	Events.emit_event("sfx", {"name": "bow" if wear > 0 else "drip", "vol": 0.7, "pitch": 1.5})
++	_wait_up = true
++	come_home()
++	if wear > 0 and not player.creative: interaction.wear_tool(wear)
++
++func _pull_out() -> void:
++	state = LANDING
++	_from = on.pos
++	_fly = 0.0
++	player.drag = Vector3.ZERO
++	fishes.ripple(pos, 1.5)
++	Events.emit_event("sfx", {"name": "splash", "vol": 0.6, "pitch": 1.2, "pos": pos})
++
++func _got() -> void:
++	var f := on
++	on = null
++	state = IDLE
++	_wait_up = true
++	var id := int(Data.item_ids[Fish.KINDS[f.kind].item])
++	var cm := f.cm
++	fishes.took(f)
++	interaction.give(id, 1)
++	Events.emit_event("toast", {"text": "%s, %d cm" % [Data.name_of(id), cm], "kind": "info", "item": id})
++	Events.emit_event("fish_caught", {"kind": f.kind, "id": id, "cm": cm})
++	if not player.creative: interaction.wear_tool(1)
++
++# ── what you see ──
++func hand() -> Vector3:
++	var b := Basis(Vector3.UP, player.yaw)
++	if player.view_mode != 0: return player.position + b * Vector3(0.36, 1.05, -0.5)
++	return player.eye_position() + b * Basis(Vector3.RIGHT, player.pitch) * Vector3(0.3, -0.24, -0.62)
++
++func _process(_dt: float) -> void:
++	if player != null: _show()
++
++func _show() -> void:
++	_ring.visible = aiming and spot != null
++	if _ring.visible:
++		_ring.position = (spot as Vector3) + Vector3(0, 0.03, 0)
++		_ring.scale = Vector3(0.16, 0.02, 0.16) * (1.0 + 0.08 * sin(_t * 5.0))
++	_float.visible = state == FLYING or state == OUT or state == FIGHT
++	_bait.visible = state == OUT and baited != 0 and (on == null or not is_instance_valid(on) or on.state != Fish.BIT)
++	_line.visible = state != IDLE
++	if state == IDLE: return
++	var p := was.lerp(pos, Engine.get_physics_interpolation_fraction())
++	_float.position = p
++	_float.rotation = Vector3(0.12 * sin(_t * 2.3) - vel.z * 0.15, 0, 0.12 * cos(_t * 1.9) + vel.x * 0.15) if state != FIGHT else Vector3(tension * 0.9, 0, 0)
++	_bait.position = p - Vector3(0, _hang, 0)
++	_draw_line(hand(), p + Vector3(0, 0.12, 0))
++
++## a thread as wide on the screen near and far, hanging as slack as it is
++func _draw_line(a: Vector3, b: Vector3) -> void:
++	_strip.clear_surfaces()
++	var eye := player.camera.global_position if player.camera != null and player.camera.is_inside_tree() else player.eye_position()
++	var long := a.distance_to(b)
++	if long < 0.05: return
++	var sag := (0.09 * long if state != FIGHT else 0.09 * long * maxf(0.0, 1.0 - tension * 2.5))
++	var shake := 0.012 * tension if state == FIGHT else 0.0
++	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _line_mat)
++	for i in 17:
++		var t := i / 16.0
++		var q := a.lerp(b, t) - Vector3(0, sin(t * PI) * sag, 0) + Vector3(0, sin(t * PI) * sin(_t * 90.0 + t * 20.0) * shake, 0)
++		var side := (b - a).cross(q - eye).normalized() * clampf(q.distance_to(eye) * 0.0011, 0.0009, 0.02)
++		_strip.surface_add_vertex(q - side)
++		_strip.surface_add_vertex(q + side)
++	_strip.surface_end()
++
++## what stands at the bottom right while the line is in your hand
++func hud() -> Dictionary:
++	var b := bait_held()
++	return {"visible": true, "text": "Worms  ∞" if player.creative else ("No bait" if b == 0 else "%s  %d" % ["Worms" if b == int(Data.item_ids.WORM) else Data.name_of(b), inv.count(b)]),
++		"say": "{use} Hold to aim, let go to throw" if state == IDLE else ("{use} Pull while it rests" if state == FIGHT else "{attack} Lift    {use} Draw it in")}
+diff --git a/godot/player/interaction.gd b/godot/player/interaction.gd
+index f8f700d..c36ce5d 100644
+--- a/godot/player/interaction.gd
++++ b/godot/player/interaction.gd
+@@ -19,6 +19,7 @@ var block_entities: BlockEntities
+ var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
+ var sim: WorldSim = null           # growth (bone meal) and liquids
+ var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
++var angling: Angling = null        # the hand line takes right-click, and attack while it's out
+ var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
+ var dims = null                    # Dimensions: portal keys and the Ember Effigy (duck-typed: use_item)
+ var target := {}                   # block raycast result or {}
+@@ -292,10 +293,10 @@ func _perf__physics_process(dt: float) -> void:
+ 	if player.riding() and held_id() != skate:
+ 		player.dismount_board()
+ 	var gun_hands := weapons != null and weapons.takes_attack()
+-	var bow_hands := weapons != null and weapons.takes_use()
++	var bow_hands := (weapons != null and weapons.takes_use()) or (angling != null and angling.takes_use())
+ 	if player.riding() and not player.on_ground:
+ 		_reset_break()      # in the air on the board, clicks are tricks (see _unhandled_input)
+-	elif gun_hands:
++	elif gun_hands or (angling != null and angling.takes_attack()):
+ 		_reset_break()
+ 	elif surveyor != null and held_id() == Surveyor.quill() and mob_target == null:      # (something at your throat comes first)
+ 		_reset_break()
+@@ -424,6 +425,8 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
+ 		for pair in Farming.harvest(id, meta, Items.block_drops(id, meta, randf(), h)):
+ 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
+ 	if by_player: Farming.reaped(world, p, id, meta)
++	if by_player and not creative() and (id == Blocks.GRASS or id == Blocks.DIRT) and randf() < Angling.WORM_LUCK and inv.count(Angling.line_id()) > 0:
++		give(int(Data.item_ids.WORM), 1, -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
+ 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
+ 	Events.emit_event("block_broken", {"pos": p, "id": id, "meta": meta})
+ 	# a door is two blocks: the other half goes with it (one door item is enough)
+diff --git a/godot/player/player.gd b/godot/player/player.gd
+index 3c4492f..ee39e1d 100644
+--- a/godot/player/player.gd
++++ b/godot/player/player.gd
+@@ -40,6 +40,7 @@ var head_in_water := false
+ var flying := false
+ var sneaking := false
+ var sprinting := false
++var drag := Vector3.ZERO           # what pulls at you, blocks a second (player/angling.gd)
+ var hands_full := 0.0            # seconds: a gun for two hands was just fired, and you don't sprint with that
+ var creative := false
+ var air_time := 0.0
+@@ -221,6 +222,7 @@ func _perf__physics_process(dt: float) -> void:
+ 		cur.y = 0.0
+ 	vel.x += (wish.x * speed + cur.x - vel.x) * accel
+ 	vel.z += (wish.z * speed + cur.z - vel.z) * accel
++	if drag != Vector3.ZERO and on_ground: vel += drag * accel      # a big fish on the line
+ 	if not board.is_empty():
+ 		if in_water or flying:
+ 			dismount_board()
+diff --git a/godot/player/weapons.gd b/godot/player/weapons.gd
+index 66568ee..218b472 100644
+--- a/godot/player/weapons.gd
++++ b/godot/player/weapons.gd
+@@ -684,6 +684,8 @@ func _announce() -> void:
+ 			d.waiting = true
+ 	elif holding_bow():
+ 		d = {"visible": true, "bow": true, "reserve": inv.count(int(Data.item_ids.ARROW)) if not player.creative else -1, "draw": draw}
++	elif interaction.angling != null and interaction.angling.holding():
++		d = interaction.angling.hud()
+ 	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
+ 	if d.scope > 0.0:
+ 		d.scope_style = scope_style(s)
+diff --git a/godot/tests/test_zz_fishing.gd b/godot/tests/test_zz_fishing.gd
+new file mode 100644
+index 0000000..a6e524c
+--- /dev/null
++++ b/godot/tests/test_zz_fishing.gd
+@@ -0,0 +1,242 @@
++extends RefCounted
++## Fishing for a fish you can see (docs/design/FISHING.md), in a running world at a real river: the float goes where the water
++## goes, a fish takes what drifts past its nose and shoots off from what falls on it, heavy feet and your shadow frighten it.
++
++const DT := 1.0 / 60.0
++var tree: SceneTree
++var main
++var p: Player
++var a: Angling
++var f: Fishes
++var mid := Vector3.ZERO            # on the water, in mid-stream
++var way := Vector3.ZERO
++var said: Array = []
++
++func setup(t: SceneTree) -> void: tree = t
++
++func _frames(n: int) -> void:
++	for i in n: await tree.physics_frame
++
++func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
++
++func test_models_and_items() -> String:
++	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH"]:
++		var id := int(Data.item_ids.get(n, -1))
++		if id < 0 or FishModels.of(id) == "": return n
++		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
++		var img := FishModels.icon(id).get_image()
++		var full := 0
++		for y in 64:
++			for x in 64: full += int(img.get_pixel(x, y).a > 0.5)
++		if full < 250 or full > 3000: return "%s's picture has %d dots" % [n, full]
++	for k in Fish.KINDS:
++		if int(Data.smelting.get(int(Data.item_ids[Fish.KINDS[k].item]), 0)) != int(Data.item_ids.COOKED_FISH): return "%s can't be cooked" % k
++	return ""
++
++func test_shadow() -> String:
++	var fish := Vector3(0, 46, 0)
++	var noon := Vector3(0.1, 1, 0).normalized()
++	var low := Vector3(1, 0.35, 0).normalized()
++	if not Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, low): return "the low sun behind you throws no shadow on it"
++	if Fishes.in_shadow(fish, Vector3(-4, 47, 0), 1.8, low): return "a shadow towards the sun"
++	if Fishes.in_shadow(fish, Vector3(4, 47, 2), 1.8, low): return "a shadow two blocks wide"
++	if Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, noon): return "a long shadow at noon"
++	if Fishes.in_shadow(fish, Vector3(12, 47, 0), 1.8, low): return "a shadow longer than the sun makes it"
++	if Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, Vector3(1, -0.2, 0).normalized()): return "a shadow at night"
++	return ""
++
++func test_at_the_river() -> String:
++	Events.on("toast", _on_toast)
++	main = load("res://main.tscn").instantiate()
++	tree.root.add_child(main)
++	await _frames(2)
++	var info := Game.create_world("Fishing test", "4242", "survival")
++	Game.play_world(info)
++	var t0 := Time.get_ticks_msec()
++	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 120000: await _frames(1)
++	var bad := "never reached PLAYING"
++	if Game.state == Game.State.PLAYING:
++		p = main.player; a = main.angling; f = main.fishes
++		main.mobs.spawning = false
++		main.mobs.clear()
++		bad = await _go_there()
++		if bad == "":
++			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _digs]:
++				bad = await part.call()
++				if bad != "":
++					bad = "%s: %s" % [part.get_method(), bad]
++					break
++				_fresh()
++	Events.off("toast", _on_toast)
++	Game.quit_to_menu()
++	await _frames(10)
++	main.queue_free()
++	Game.delete_world(info.id)
++	await _frames(2)
++	return bad
++
++func _go_there() -> String:
++	var gen: WorldGen = main.world.gen
++	seed(1)
++	for i in 100000:
++		var x := randi_range(-1500, 1500); var z := randi_range(-1500, 1500)
++		if gen.river_way(x + 0.5, z + 0.5).length() < 0.95 or int(gen.column_info(x, z).x) > Blocks.SEA - 3: continue
++		mid = Vector3(x + 0.5, 0, z + 0.5)
++		break
++	var w2 := gen.river_way(mid.x, mid.z).normalized()
++	way = Vector3(w2.x, 0, w2.y)
++	p.spawn_at(Vector3(mid.x, 60, mid.z))
++	p.flying = true
++	for i in 1500:
++		await _frames(1)
++		p.position = Vector3(mid.x, 60, mid.z); p.vel = Vector3.ZERO
++		if main.world.is_ready_at(int(mid.x) - 20, int(mid.z) - 20) and main.world.is_ready_at(int(mid.x) + 20, int(mid.z) + 20) and main.world.is_ready_at(int(mid.x) + 20, int(mid.z) - 20) and main.world.is_ready_at(int(mid.x) - 20, int(mid.z) + 20): break
++	var top := Fishes.top_of(main.world, floori(mid.x), floori(mid.z))
++	if top < 0: return "no water at %s" % mid
++	mid.y = Angling.surface(top)
++	f.set_physics_process(false); a.set_physics_process(false); p.set_physics_process(false)      # (this test turns their wheels itself)
++	_fresh()
++	return ""
++
++func _fresh() -> void:
++	a.come_home()
++	f.clear()
++	said.clear()
++	p.flying = false
++	p.sneaking = true; p.sprinting = false; p.vel = Vector3.ZERO
++	var side := Vector3(-way.z, 0, way.x)
++	p.position = mid + side * 5.0 + Vector3(0, 0.2, 0)
++	f.to_sun = Vector3.UP
++	for i in main.inventory.slots.size(): main.inventory.slots[i] = null
++	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.line_id())
++	main.inventory.slots[(main.interaction.selected + 1) % 9] = Items.mk_stack(int(Data.item_ids.WORM), 5)
++
++func _fish(at: Vector3, kind := "trout", cm := 24) -> Fish:
++	var top := Fishes.top_of(main.world, floori(at.x), floori(at.z))
++	var fi := Fish.new(main.world, main.sim, {"kind": kind, "cm": cm, "at": Vector3(at.x, top - 0.6, at.z), "cell": Vector2i(900, 900)})
++	f.add(fi)
++	return fi
++
++## both go on by so many ticks, or until `until` says so; `pull` is asked each time
++func _go(seconds: float, until: Callable, pull := func() -> bool: return false) -> bool:
++	for i in int(seconds / DT):
++		for q: Fish in f.fish.duplicate():
++			if q.state != Fish.HOOKED: f._shade(q, DT)
++			q.step(DT)
++		f._feel_steps(DT)
++		a.step(DT, pull.call())
++		if until.call(): return true
++	return false
++
++func _throw(to: Vector3) -> void:
++	a.cast(Vector3(to.x, mid.y, to.z))
++	_go(2.0, func() -> bool: return a.state == Angling.OUT)
++
++func _seeds() -> String:
++	var seen := 0
++	var at := Vector2i(floori(mid.x / 8), floori(mid.z / 8))
++	for z in range(-2, 3):
++		for x in range(-2, 3):
++			for night in [false, true]:
++				var one := Fishes.who(main.world, at + Vector2i(x, z), night)
++				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), night)): return "another fish the second time"
++				if one.is_empty(): continue
++				seen += 1
++				if main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z)) != Blocks.WATER: return "%s stands in block %d" % [one, main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z))]
++				if one.at.y < mid.y - Angling.HANG: return "it stands %.1f down, where no bait hangs and nobody sees it" % (mid.y - one.at.y)
++	return "" if seen > 0 else "no fish in 25 squares of river"
++
++func _drifts() -> String:
++	_throw(mid)
++	if a.state != Angling.OUT: return "the float never landed"
++	var from := a.pos
++	_go(3.0, func() -> bool: return false)
++	var gone := (a.pos - from).dot(way)
++	if gone < 2.0: return "the float went %.1f blocks down the river in 3 s" % gone
++	_go(30.0, func() -> bool: return a.state == Angling.IDLE)
++	if a.state != Angling.IDLE and Vector2(a.pos.x - p.position.x, a.pos.z - p.position.z).length() > Angling.LINE + 0.5: return "more line than there is"
++	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
++	return "" if a.state == Angling.IDLE else "drawn in for 40 s, the line isn't home (at %s, you at %s)" % [a.pos, p.position]
++
++func _bite(cm := 24) -> Fish:
++	var fi := _fish(mid + way * 1.0, "trout", cm)
++	_throw(mid - way * 2.0)
++	_go(8.0, func() -> bool: return fi.state == Fish.BIT)
++	return fi
++
++func _takes() -> String:
++	var fi := _bite()
++	if fi.ahead().dot(-way) < 0.8: return "it doesn't look upstream: %s, the river %s" % [fi.ahead(), way]
++	if fi.state != Fish.BIT: return "the bait drifted past its nose, it's %d (float %s, fish %s)" % [fi.state, a.pos, fi.pos]
++	_go(0.2, func() -> bool: return false)
++	a.lift()
++	if a.state != Angling.FIGHT: return "lifted in time, no fish on: %d" % a.state
++	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return not a.running and a.tension < 0.8)
++	if main.inventory.count(int(Data.item_ids.BROOK_TROUT)) != 1: return "no trout in the pack (%s)" % [said]
++	if main.inventory.count(int(Data.item_ids.WORM)) != 4: return "%d worms left of 5" % main.inventory.count(int(Data.item_ids.WORM))
++	if not said.has("Brook Trout, 24 cm"): return "said %s" % [said]
++	if not f.caught.has(Vector2i(900, 900)) or not f.to_dict().has("900,900"): return "it's not remembered as caught"
++	f.caught.clear()
++	return ""
++
++func _too_late() -> String:
++	var fi := _bite()
++	_go(Angling.LIFT + 0.1, func() -> bool: return false)
++	if fi.state != Fish.LIE or fi.shy < 5.0: return "it still has it: %d" % fi.state
++	a.lift()
++	return "" if a.state == Angling.IDLE else "lifted too late, and yet %d" % a.state
++
++func _bare() -> String:
++	main.inventory.take(int(Data.item_ids.WORM), 5)
++	var fi := _bite()
++	return "" if fi.state == Fish.LIE and said.size() == 1 else "a bare hook: fish %d, said %s" % [fi.state, said]
++
++func _on_its_head() -> String:
++	var fi := _fish(mid)
++	_throw(fi.pos)
++	if fi.state != Fish.FLED: return "a float on its head and it stays"
++	var from := fi.pos
++	_go(3.0, func() -> bool: return false)
++	if fi.pos.distance_to(from) < 1.5: return "it only went %.1f blocks" % fi.pos.distance_to(from)
++	_go(60.0, func() -> bool: return fi.state == Fish.LIE and fi.pos.distance_to(fi.lie) < 1.2)
++	return "" if fi.state == Fish.LIE and fi.pos.distance_to(fi.lie) < 1.2 else "it never came back: %.1f off" % fi.pos.distance_to(fi.lie)
++
++func _feet() -> String:
++	var fi := _fish(mid)
++	p.on_ground = true
++	p.sneaking = true; p.vel = Vector3(1.3, 0, 0)
++	_go(1.0, func() -> bool: return false)
++	if fi.state != Fish.LIE: return "it felt you creep"
++	p.sneaking = false; p.vel = Vector3(4.3, 0, 0)
++	_go(1.0, func() -> bool: return false)
++	if fi.state != Fish.LIE: return "it felt you walk five blocks off"
++	p.sprinting = true
++	_go(1.0, func() -> bool: return false)
++	if fi.state != Fish.FLED: return "it didn't feel you run"
++	return ""
++
++func _breaks() -> String:
++	var fi := _bite(46)
++	a.lift()
++	if a.state != Angling.FIGHT: return "no bite: %d" % fi.state
++	fi.cm = 80                       # as big as they come
++	a.tired = 9.0
++	_go(20.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
++	if not said.has("The line broke"): return "holding on to a big one all the time: %s" % [said]
++	var s = main.inventory.slots[main.interaction.selected]
++	return "" if s != null and int(s.get("dur", 0)) < int(Data.items[Angling.line_id()].dur) else "a broken line costs nothing"
++
++func _digs() -> String:
++	var worms: int = main.inventory.count(int(Data.item_ids.WORM))
++	var at := Vector3i(floori(p.position.x), 80, floori(p.position.z))
++	seed(5)
++	for i in 100:
++		main.world.set_block(at.x, at.y, at.z, Blocks.DIRT)
++		main.interaction.remove_block_at(at, true)
++	var got: int = main.inventory.count(int(Data.item_ids.WORM)) - worms
++	if got < 8 or got > 36: return "%d worms in 100 blocks of earth" % got
++	main.inventory.slots[main.interaction.selected] = null
++	for i in 50:
++		main.world.set_block(at.x, at.y, at.z, Blocks.DIRT)
++		main.interaction.remove_block_at(at, true)
++	return "" if main.inventory.count(int(Data.item_ids.WORM)) - worms == got else "worms without a line in the pack"
+diff --git a/godot/ui/hud.gd b/godot/ui/hud.gd
+index 6f421b5..9f3b40e 100644
+--- a/godot/ui/hud.gd
++++ b/godot/ui/hud.gd
+@@ -381,7 +381,7 @@ func ammo(d: Dictionary) -> void:
+ 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+ 		_ammo_box.add_child(_ammo)
+ 	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
+-	_gun_hint(("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
++	_gun_hint(String(d.say) if d.has("say") else ("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
+ 	(crosshair as Crosshair).focus = float(d.get("focus", 0)) / Guns.FOCUS_HITS
+ 	_ammo_box.visible = bool(d.get("visible", false))
+ 	_ammo.visible = _ammo_box.visible
+@@ -389,7 +389,9 @@ func ammo(d: Dictionary) -> void:
+ 		return
+ 	var reserve := int(d.get("reserve", -1))
+ 	var res_txt := "∞" if reserve < 0 else str(reserve)
+-	if d.get("bow", false):
++	if d.has("text"):
++		_ammo.text = String(d.text)
++	elif d.get("bow", false):
+ 		_ammo.text = "Arrows  %s" % res_txt
+ 	else:
+ 		_ammo.text = "%d / %d\n%s %s" % [int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
+@@ -401,7 +403,7 @@ func ammo(d: Dictionary) -> void:
+ 		(_reload_row.get_node("Word") as Label).text = "Reload" if d.get("waiting", false) else "Reloading"
+ 	if d.get("jammed", false):
+ 		_ammo.text = "Jammed\n" + _ammo.text.get_slice("\n", 0)
+-	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
++	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or String(d.get("text", "")) == "No bait" or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
+ 
+ var _hint_row: Control
+ var _hint_text := ""
+diff --git a/godot/ui/item_icon.gd b/godot/ui/item_icon.gd
+index ab87295..036f4bb 100644
+--- a/godot/ui/item_icon.gd
++++ b/godot/ui/item_icon.gd
+@@ -52,6 +52,8 @@ func _draw() -> void:
+ 	var o := (size - Vector2(s, s)) * 0.5
+ 	if TrophyModels.is_one(item_id):
+ 		draw_texture_rect(TrophyModels.icon(item_id), Rect2(o, Vector2(s, s)), false)
++	elif FishModels.of(item_id) != "":
++		draw_texture_rect(FishModels.icon(item_id), Rect2(o, Vector2(s, s)), false)
+ 	elif is_cube_icon(item_id):
+ 		_draw_cube(o, s)
+ 	else:
+diff --git a/godot/ui/settings_screen.gd b/godot/ui/settings_screen.gd
+index 03d3901..b33d57d 100644
+--- a/godot/ui/settings_screen.gd
++++ b/godot/ui/settings_screen.gd
+@@ -639,6 +639,7 @@ func _build_interface(p: VBoxContainer) -> void:
+ 	_check(p, "minimap_rotate", "Minimap turns with you", "Off: north is always up")
+ 	_section(p, "Gameplay")
+ 	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
++	_check(p, "slow_strike", "More time to lift a fish", "Fishing: it holds the bait longer before it lets go")
+ 	_check(p, "storm_monsters", "More monsters in thunderstorms", "Off: a storm is only weather, and you're snug indoors. On: they come out as they do at night")
+ 
+ # ── key capture ──
+diff --git a/tools/build_atlas_hd.py b/tools/build_atlas_hd.py
+index 2b91444..9615afc 100644
+--- a/tools/build_atlas_hd.py
++++ b/tools/build_atlas_hd.py
+@@ -30,6 +30,7 @@ BARK = {125: 'burnt_bark', 126: 'burnt_bark_top'}  # a burnt trunk (world/wildfi
+ SKYGLASS = 127                                    # what the polar lights leave (world/skyglass.gd), painted here from nothing
+ TROPHY_COLOURS = 245                              # the item whose empty rim holds the colours of the beasts' trophies
+                                                   # (paint_trophies.py): 4 px squares, 32 in a row, along its top
++FISH_COLOURS = 246                                # and the next one's, those of the things of fishing (paint_fish.py)
+ SINGLE = {'door_top', 'door_bottom', 'ladder'}     # never beside itself in a way that must meet
+ 
+ 
+@@ -253,11 +254,12 @@ def main():
+     y, x = (SKYGLASS // COLS) * CELL * 2, (SKYGLASS % COLS) * CELL * 2
+     assert not old[y // 2:y // 2 + CELL, x // 2:x // 2 + CELL, 3].any(), 'cell %d is taken' % SKYGLASS
+     out[y:y + CELL * 2, x:x + CELL * 2] = leafy(skyglass(90))
+-    y, x = (TROPHY_COLOURS // COLS) * CELL * 2, (TROPHY_COLOURS % COLS) * CELL * 2
+-    pal = json.load(open(os.path.join(TEX, '..', 'trophies.json')))['palette']
+-    assert len(pal) <= 64 and not out[y:y + 8, x:x + CELL * 2, 3].any(), 'the rim of cell %d is taken' % TROPHY_COLOURS
+-    for i, c in enumerate(pal):
+-        out[y + i // 32 * 4:y + i // 32 * 4 + 4, x + i % 32 * 4:x + i % 32 * 4 + 4] = (*c[:3], 255)
++    for cell, file in ((TROPHY_COLOURS, 'trophies.json'), (FISH_COLOURS, 'fish.json')):
++        y, x = (cell // COLS) * CELL * 2, (cell % COLS) * CELL * 2
++        pal = json.load(open(os.path.join(TEX, '..', file)))['palette']
++        assert len(pal) <= 64 and not out[y:y + 8, x:x + CELL * 2, 3].any(), 'the rim of cell %d is taken' % cell
++        for i, c in enumerate(pal):
++            out[y + i // 32 * 4:y + i // 32 * 4 + 4, x + i % 32 * 4:x + i % 32 * 4 + 4] = (*c[:3], 255)
+     Image.fromarray(out).save(os.path.join(TEX, 'atlas_hd.png'), optimize=True)
+     json.dump(done, open(os.path.join(HERE, '..', 'godot', 'assets', 'data', 'tiles_hd.json'), 'w'))
+     print('%d of %d tiles at 64 px' % (len(done), len([n for n in names if n])))
+diff --git a/tools/paint_fish.py b/tools/paint_fish.py
+new file mode 100644
+index 0000000..0084cb2
+--- /dev/null
++++ b/tools/paint_fish.py
+@@ -0,0 +1,161 @@
++#!/usr/bin/env python3
++"""The things of fishing as small voxel models (docs/design/FISHING.md): fish, the hand line, its float, a worm.
++
++A model is a grid of voxels, x across, y up, z from its nose (0, looking to -z) to its tail. A fish bends at its two cuts
++(z of the first voxel behind each). Whoever draws a better one changes its function here and runs both:
++    python3 -I tools/paint_fish.py [--preview OUT.png]     writes godot/assets/fish.json
++    python3 tools/build_atlas_hd.py                        puts the colours in the atlas, then import the project
++"""
++import json, os, sys
++
++PAL = {
++    "olive": (72, 66, 34), "olive_d": (42, 40, 24), "buff": (188, 154, 88), "buff_l": (212, 184, 122), "cream": (236, 222, 186), "spot": (48, 42, 32),
++    "red": (196, 74, 46), "fin": (170, 112, 54), "eye": (22, 20, 22), "iris": (224, 186, 92), "gill": (150, 116, 66),
++    "steel": (92, 108, 112), "silver": (188, 200, 204), "silver_l": (222, 230, 232), "bar": (134, 150, 154), "belly": (244, 246, 242), "rust": (206, 98, 58),
++    "slate": (54, 58, 78), "slate_d": (36, 38, 54), "slate_l": (86, 92, 116), "pale": (138, 144, 160), "glass": (206, 246, 226), "glass_l": (242, 255, 246),
++    "roast": (176, 112, 54), "roast_d": (112, 64, 30), "roast_l": (212, 152, 82),
++    "wood": (132, 92, 54), "wood_l": (164, 120, 74), "wood_d": (92, 62, 36), "cord": (206, 194, 160), "cord_d": (166, 152, 118),
++    "amber": (232, 146, 38), "amber_l": (255, 196, 92), "amber_d": (176, 96, 22), "quill": (240, 236, 222), "tip": (188, 44, 34), "hook": (120, 126, 134),
++    "worm": (206, 126, 116), "worm_l": (232, 160, 148), "worm_d": (164, 90, 84), "band": (222, 178, 158),
++}
++SHINE = ("glass", "glass_l")                     # these catch what light there is, and stay bright at night
++NAMES = list(PAL)
++LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
++assert len(NAMES) <= len(LETTERS)
++
++
++class Grid:
++    def __init__(self, w, h, l, cuts=()):
++        self.w, self.h, self.l, self.cuts, self.v = w, h, l, list(cuts), {}
++
++    def put(self, x, y, z, c):
++        if c and 0 <= x < self.w and 0 <= y < self.h and 0 <= z < self.l: self.v[x, y, z] = c
++
++    def out(self):
++        return {"size": [self.w, self.h, self.l], "cuts": self.cuts,
++                "layers": ["".join(LETTERS[NAMES.index(self.v[x, y, z])] if (x, y, z) in self.v else "." for z in range(self.l) for x in range(self.w)) for y in range(self.h)]}
++
++
++def body(high, wide, coat, fins, l=26, tail=5, nose=0.32):
++    """A fish: high and wide its body at the thickest, coat(z, up, side) its colour (up -1 belly .. 1 back), fins its fins' colour"""
++    h, w = high + 6, wide + 4
++    g, mid, cx = Grid(w, h, l, (int(l * 0.42), l - tail - 3)), h // 2, (w - 1) / 2
++    long = l - tail
++    for z in range(long):
++        t = (z + 0.5) / long
++        thick = (t / nose) ** 0.55 if t < nose else 1.0 - 0.74 * ((t - nose) / (1 - nose)) ** 1.5
++        hh, ww = max(0.8, high / 2 * thick), max(0.5, wide / 2 * thick ** 0.8)
++        for y in range(h):
++            up = (y + 0.5 - mid) / hh
++            for x in range(w):
++                side = (x - cx) / ww
++                if up * up + side * side <= 1.08: g.put(x, y, z, coat(z, up, side))
++    c = int(cx)
++    for z in range(long - 1, l):                                   # the tail, forked
++        k = z - long + 1
++        for y in range(mid - 1 - k * high // 10, mid + 1 + k * high // 10):
++            if not (z == l - 1 and abs(y + 0.5 - mid) < 1.2): g.put(c, y, z, fins)
++    top = mid + (high + 1) // 2
++    for i in range(6): g.put(c, top - (1 if i > 3 else 0), int(long * 0.42) + i, fins); g.put(c, top + 1, int(long * 0.42) + i, fins if i in (1, 2, 3) else None)
++    for i in range(3): g.put(c, mid - (high + 1) // 2 + (1 if i == 2 else 0), int(long * 0.66) + i, fins)      # beneath, behind
++    for side in (-1, 1):                                          # the side fins, set low behind the gills
++        for i in range(3): g.put(int(cx + side * (wide / 2 + (1 if i else 0.4)) + 0.5), mid - 2, int(long * 0.32) + i, fins)
++    return g, mid, c
++
++
++def eyes(g, y, z, white, black):
++    for side in (0, g.w - 1):
++        rng = range(g.w) if side == 0 else range(g.w - 1, -1, -1)
++        for x in rng:
++            if (x, y, z) in g.v:
++                g.put(x, y, z, black)
++                for a, b in ((0, 1), (0, -1), (1, 0)):
++                    if (x, y + b, z + a) in g.v and white: g.put(x, y + b, z + a, white)
++                break
++
++
++def trout():
++    spots = {(6, 1), (8, 0), (9, 2), (11, 1), (13, 2), (14, 0), (16, 1), (18, 2), (19, 0)}
++    reds = {(10, 0), (13, 0), (17, 0)}
++    def coat(z, up, side):
++        if up > 0.55: return "olive_d" if z % 3 == 0 else "olive"
++        row = int((up + 0.4) * 2.6)
++        if up < -0.55: return "cream"
++        if z == 5: return "gill"
++        if (z, row) in reds: return "red"
++        return "spot" if (z, row) in spots else "olive" if up > 0.25 else "buff" if up > -0.15 else "buff_l"
++    g, mid, c = body(6, 4, coat, "fin"); eyes(g, mid + 1, 2, "iris", "eye"); return g
++
++
++def perch():
++    def coat(z, up, side):
++        if up > 0.6: return "steel"
++        if up < -0.6: return "belly"
++        if z == 5: return "steel"
++        return "bar" if z % 4 == 1 and up > -0.2 and z > 6 else "silver" if up > 0.0 else "silver_l"
++    g, mid, c = body(8, 3, coat, "rust", nose=0.36); eyes(g, mid + 1, 2, None, "eye"); return g
++
++
++def glasseye():
++    def coat(z, up, side):
++        if up > 0.3: return "slate_d"
++        if up < -0.6: return "pale"
++        return "slate_l" if (z * 5 + int(up * 7)) % 7 == 0 else "slate"
++    g, mid, c = body(6, 4, coat, "slate_l", nose=0.24)
++    for z in (2, 3): eyes(g, mid + 1, z, None, "glass_l"); eyes(g, mid, z, None, "glass")
++    return g
++
++
++def cooked():
++    g, mid, c = body(6, 4, lambda z, up, side: "roast_d" if z % 5 == 2 and up > -0.3 else "roast_l" if up < -0.4 else "roast", "roast_d"); eyes(g, mid + 1, 2, None, "eye"); return g
++
++
++def line():
++    """a wooden frame, two horns at each end, the line wound round its waist, the float hanging by it"""
++    g = Grid(3, 20, 14)
++    for y in range(1, 19):
++        for z in (3, 9): g.put(1, y, z, "wood_l" if z == 3 else "wood"); g.put(1, y, z + 1, "wood_d")
++    for z in range(3, 11):
++        for y in (4, 14): g.put(1, y, z, "wood_l"); g.put(1, y - 1, z, "wood_d")
++    for y in range(5, 13):
++        for z in range(2, 12):
++            for x in (0, 2): g.put(x, y, z, "cord" if y % 2 else "cord_d")
++        for z in (2, 11): g.put(1, y, z, "cord_d")
++    for y, c in ((9, "cord"), (8, "cord"), (7, "tip"), (6, "amber_l"), (5, "amber"), (4, "amber"), (3, "amber_d"), (2, "hook")): g.put(1, y, 12, c)
++    for y in (4, 5): g.put(1, y, 13, "amber"); g.put(0, y, 12, "amber_l"); g.put(2, y, 12, "amber_l")
++    return g
++
++
++def bob():
++    """the float: an amber bead on a quill, its tip red"""
++    g = Grid(5, 13, 5)
++    for y in range(13): g.put(2, y, 2, "tip" if y > 9 else "quill" if y > 6 else "wood_d")
++    for y, r in ((2, 1.0), (3, 1.6), (4, 2.3), (5, 2.3), (6, 1.6), (7, 1.0)):
++        for x in range(5):
++            for z in range(5):
++                if (x - 2) ** 2 + (z - 2) ** 2 <= r * r: g.put(x, y, z, "amber_l" if y > 5 else "amber" if y > 3 else "amber_d")
++    return g
++
++
++def worm():
++    path = [(2, 1), (3, 1), (4, 2), (5, 3), (6, 4), (7, 4), (8, 3), (9, 2), (10, 2), (11, 3), (12, 4), (13, 5)]
++    g = Grid(2, 8, 16)
++    for i, (z, y) in enumerate(path):
++        c = "band" if i in (4, 5) else "worm" if i % 2 else "worm_l"
++        for x in (0, 1): g.put(x, y, z, "worm_d"); g.put(x, y + 1, z, c)
++    return g
++
++
++MODELS = {"trout": trout, "perch": perch, "glasseye": glasseye, "cooked": cooked, "line": line, "float": bob, "worm": worm}
++
++if __name__ == "__main__":
++    here = os.path.dirname(os.path.abspath(__file__))
++    made = {n: f() for n, f in MODELS.items()}
++    if "--preview" in sys.argv:
++        from PIL import Image
++        im = Image.new("RGB", (4 * 270, 2 * 220), (70, 96, 110))
++        for i, g in enumerate(made.values()):
++            for (x, y, z), c in sorted(g.v.items(), key=lambda q: -q[0][0]):      # from its left
++                k = 9; im.paste(PAL[c], (i % 4 * 270 + 10 + z * k, i // 4 * 220 + 205 - (y + 1) * k, i % 4 * 270 + 10 + z * k + k, i // 4 * 220 + 205 - y * k))
++        im.save(sys.argv[sys.argv.index("--preview") + 1])
++    json.dump({"palette": [PAL[n] for n in NAMES], "shine": [i for i, n in enumerate(NAMES) if n in SHINE], "models": {n: g.out() for n, g in made.items()}}, open(os.path.join(here, "..", "godot", "assets", "fish.json"), "w"), separators=(",", ":"))
+-- 
+2.43.0
+
