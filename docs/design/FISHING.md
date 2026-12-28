@@ -119,6 +119,19 @@ Tests: a float in a known current reaches a known spot; a fish takes a float tha
 on it; a sprinting step scares it and a crouched one doesn't; every fish shows somewhere in its season; the named fish is
 the same for the same seed; nothing changes in a world where nobody fishes.
 
+## Changed in building (Alex, Dec 28; John agrees)
+
+- The fish are always there, line in hand or not, so rivers have life in them and none pops up when you take a line out.
+- A fish you catch leaves its place empty for three days.
+- No bait, no bite: a fish comes, looks at a bare hook and turns away. (Worm or bread both serve.)
+- A line left slack too long: the fish shakes the hook off.
+- They stand about a block under the top, show a shadow on the bed and rise with a ring now and then, since at the
+  bottom nobody saw them and our water is as dim as the bed is deep.
+- Measured: small fish (to 24 cm) come in by pulling, 3 to 4 s; from 34 cm, holding on all the time breaks the line,
+  pulling while it rests and giving line while it runs wins, 7 s for 34 cm, 19 s for 80. Eight fish 0.14 ms a tick.
+- The models are voxels (tools/paint_fish.py), one model for the water, the hand, a drop and the slot. All ten kinds,
+  the boot and the weed are drawn there now (claude/john-fish-art).
+
 ## Who builds it
 
 Alex, after the river water (chat file, Dec 28, 03:50 UTC). The art is mine, in Alex's order: the hand line and its float,
