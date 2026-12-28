@@ -143,7 +143,8 @@ Your first fish opens a **Fish** page in the journal: your biggest of each kind,
 **The old ones.** Here and there a deep water has one fish that is far older and bigger than the rest, and has a name: a
 trout in a river, one of the others in a lake. Villagers tell you about them once you've caught your first fish. Each
 shows itself only at its own time of year, its own hour, and either in dry weather or in the wet: the journal says when,
-and the map where. Bring a rod; a hand line is too short. Pull only while it rests, and take your time. You get it on a
+and the map where. It takes out more line than you have, so keep
+your bank clear: when the line's all out, walk after it. A rod gives you more room and more time. You get it on a
 board to put up at home, and its water stays empty for good.
 
 In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
@@ -154,8 +155,8 @@ In the shallows the hook sometimes catches on something else: an Old Boot (makes
    on its head you'll only frighten it. The current carries the float down to it. In still water, hold use to draw the
    line in slowly past its nose.
 3. **When the float goes under, lift** (attack) before it spits the bait out. There's a setting that gives you more time.
-4. **Pull (use) while it rests, let go while it runs.** The line creaks before it breaks. Small ones just come in; a big
-   one runs several times, and tugs you along the bank.
+4. **Pull (use), and let go when the line groans**, until it's quiet again. Small ones just come in; a big one runs
+   several times, and tugs you along the bank. If it takes all the line there is, that groans too: walk after it.
 
 Fish feel you running from far off, walking when you're near, a jump, a shot, and your shadow falling on them. Crouch, and
 keep the sun off your back. A frightened one comes back after half a minute, and is careful for a while. Where you've
