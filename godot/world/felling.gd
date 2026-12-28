@@ -318,18 +318,19 @@ func _leaf_tile(t: Felled) -> int:
 	for q in t.cut.leaves: return Blocks.tex[int(t.cut.leaves[q][0]) * 4 + 1]
 	return Blocks.tex[Blocks.LEAVES * 4 + 1]
 
-## whoever is where the trunk comes down
+## whoever is where the wood comes down, trunk or branch
 func _strike(t: Felled) -> void:
 	if t.speed <= 0.0 or t.at < 0.25: return
 	var pose := _pose(t, t.at)
 	var foot := pose * Vector3.ZERO
-	var tip := pose * Vector3(0, t.tall, 0)
+	var wood := PackedVector3Array()
+	for v in t.logs: wood.append(pose * v)
 	var near := func(at: Vector3, tall: float, wide: float) -> float:       # how fast the wood is where it touches this body, or 0
-		var mid := at + Vector3(0, tall * 0.5, 0)
-		var on := Geometry3D.get_closest_point_to_segment(mid, foot, tip)
-		var off := mid - on
-		if Vector2(off.x, off.z).length() > wide + WOOD + 0.15 or absf(off.y) > tall * 0.5 + WOOD + 0.15: return 0.0
-		return t.speed * foot.distance_to(on)
+		var most := 0.0
+		for p in wood:
+			if absf(p.x - at.x) > wide + WOOD + 0.1 or absf(p.z - at.z) > wide + WOOD + 0.1 or p.y > at.y + tall + WOOD + 0.1 or p.y < at.y - WOOD: continue
+			most = maxf(most, t.speed * foot.distance_to(p))
+		return most
 	if player != null and survival != null and not t.struck.has(player):
 		var v: float = near.call(player.position, 1.8, 0.3)
 		if v >= HURTS_FROM:
