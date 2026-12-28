@@ -381,7 +381,7 @@ func ammo(d: Dictionary) -> void:
 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_ammo_box.add_child(_ammo)
 	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
-	_gun_hint(("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
+	_gun_hint(String(d.say) if d.has("say") else ("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
 	(crosshair as Crosshair).focus = float(d.get("focus", 0)) / Guns.FOCUS_HITS
 	_ammo_box.visible = bool(d.get("visible", false))
 	_ammo.visible = _ammo_box.visible
@@ -389,7 +389,9 @@ func ammo(d: Dictionary) -> void:
 		return
 	var reserve := int(d.get("reserve", -1))
 	var res_txt := "∞" if reserve < 0 else str(reserve)
-	if d.get("bow", false):
+	if d.has("text"):
+		_ammo.text = String(d.text)
+	elif d.get("bow", false):
 		_ammo.text = "Arrows  %s" % res_txt
 	else:
 		_ammo.text = "%d / %d\n%s %s" % [int(d.mag), int(d.cap), res_txt, String(d.get("name", ""))]
@@ -401,7 +403,7 @@ func ammo(d: Dictionary) -> void:
 		(_reload_row.get_node("Word") as Label).text = "Reload" if d.get("waiting", false) else "Reloading"
 	if d.get("jammed", false):
 		_ammo.text = "Jammed\n" + _ammo.text.get_slice("\n", 0)
-	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
+	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or String(d.get("text", "")) == "No bait" or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
 
 var _hint_row: Control
 var _hint_text := ""

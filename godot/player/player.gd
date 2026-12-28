@@ -40,6 +40,7 @@ var head_in_water := false
 var flying := false
 var sneaking := false
 var sprinting := false
+var drag := Vector3.ZERO           # what pulls at you, blocks a second (player/angling.gd)
 var hands_full := 0.0            # seconds: a gun for two hands was just fired, and you don't sprint with that
 var creative := false
 var air_time := 0.0
@@ -221,6 +222,7 @@ func _perf__physics_process(dt: float) -> void:
 		cur.y = 0.0
 	vel.x += (wish.x * speed + cur.x - vel.x) * accel
 	vel.z += (wish.z * speed + cur.z - vel.z) * accel
+	if drag != Vector3.ZERO and on_ground: vel += drag * accel      # a big fish on the line
 	if not board.is_empty():
 		if in_water or flying:
 			dismount_board()

@@ -19,6 +19,7 @@ var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
 var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
+var angling: Angling = null        # the hand line takes right-click, and attack while it's out
 var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
 var dims = null                    # Dimensions: portal keys and the Ember Effigy (duck-typed: use_item)
 var target := {}                   # block raycast result or {}
@@ -292,10 +293,10 @@ func _perf__physics_process(dt: float) -> void:
 	if player.riding() and held_id() != skate:
 		player.dismount_board()
 	var gun_hands := weapons != null and weapons.takes_attack()
-	var bow_hands := weapons != null and weapons.takes_use()
+	var bow_hands := (weapons != null and weapons.takes_use()) or (angling != null and angling.takes_use())
 	if player.riding() and not player.on_ground:
 		_reset_break()      # in the air on the board, clicks are tricks (see _unhandled_input)
-	elif gun_hands:
+	elif gun_hands or (angling != null and angling.takes_attack()):
 		_reset_break()
 	elif surveyor != null and held_id() == Surveyor.quill() and mob_target == null:      # (something at your throat comes first)
 		_reset_break()
@@ -424,6 +425,8 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 		for pair in Farming.harvest(id, meta, Items.block_drops(id, meta, randf(), h)):
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	if by_player: Farming.reaped(world, p, id, meta)
+	if by_player and not creative() and (id == Blocks.GRASS or id == Blocks.DIRT) and randf() < Angling.WORM_LUCK and inv.count(Angling.line_id()) > 0:
+		give(int(Data.item_ids.WORM), 1, -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
 	Events.emit_event("block_broken", {"pos": p, "id": id, "meta": meta})
 	# a door is two blocks: the other half goes with it (one door item is enough)

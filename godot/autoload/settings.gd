@@ -41,6 +41,7 @@ const DEFAULTS := {
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay
 	"auto_collect": true,
+	"slow_strike": false,  # fishing: more time to lift the line once a fish has the bait
 }
 ## quality presets: render distance, shadows and effects
 const PRESETS := {

@@ -45,6 +45,8 @@ var works: Works = null               # what is built from your blueprints
 var towns: Towns = null               # the villages that grow with your help
 var almanac: Almanac = null           # says when a season turns
 var seasons: Seasons = null           # the calendar, the climate, the sun and the moon
+var fishes: Fishes
+var angling: Angling
 var rivers: RiverMap = null           # which way the rivers run, for the water
 var care: Care = null                 # how you have treated the land
 var skyglass: Skyglass = null         # the polar winter's lights, and what they leave
@@ -185,6 +187,13 @@ func _start_world(info: Dictionary) -> void:
 		add_child(capture)
 	weapons.setup(player, world, inventory, interaction)
 	interaction.weapons = weapons
+	fishes = Fishes.new()
+	add_child(fishes)
+	fishes.setup(world, player, sim, info.get("fished"))
+	angling = Angling.new()
+	angling.setup(player, world, sim, inventory, interaction, fishes)
+	add_child(angling)
+	interaction.angling = angling
 	view = PlayerView.new()
 	add_child(view)
 	view.setup(player, inventory, world, survival, interaction)
@@ -197,6 +206,7 @@ func _start_world(info: Dictionary) -> void:
 	almanac.setup(seasons, player)
 	add_child(almanac)
 	weather.setup(world, player, info.get("weather", {}))
+	fishes.weather = weather
 	trails = Trails.new(world, WorldSave.unpack(info.get("trails", [])))
 	overgrowth = Overgrowth.new(world, WorldSave.unpack(info.get("built", [])))
 	scars = Scars.new(world, info.get("scars", {}))
@@ -403,7 +413,7 @@ func _close_world() -> void:
 		mobs.clear()
 	# everything _start_world adds: one left out lives on in the next world (test_zz_world_leftovers)
 	if valley != null: ui.hide_valley()
-	for n in [valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
+	for n in [angling, fishes, valley, surveyor, graphics_change, barrows, hollows, noonwells, water_gear, traps, capture, progression, echo, beasts, far, meadow, shafts, contact, nav, journal, dims, weather, view, weapons, interaction, drops, chips, sim, mobs, block_entities, player, world, env, sun]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	if overgrowth != null: overgrowth.stop()
@@ -416,6 +426,7 @@ func _close_world() -> void:
 		seasons.frost = null
 	seasons = null
 	rivers = null
+	angling = null; fishes = null
 	if almanac != null: almanac.queue_free()
 	almanac = null
 	if towns != null: towns.stop()
@@ -569,6 +580,8 @@ func _save_world_info() -> void:
 		info.scars = scars.to_dict()
 	if skyglass != null:
 		info.skyglass = skyglass.to_dict()
+	if fishes != null:
+		info.fished = fishes.to_dict()
 	if burrows != null:
 		info.burrows = burrows.to_dict()
 	if overgrowth != null:
@@ -767,6 +780,8 @@ func _process(dt: float) -> void:
 		seasons.move(float(day) + time_of_day, player.position, dims == null or dims.dim == Dims.OVER)
 		seasons.tell(player.eye_position())
 		rivers.tell(player.eye_position(), dims == null or dims.dim == Dims.OVER)
+		fishes.overworld = dims == null or dims.dim == Dims.OVER
+		fishes.today = day
 		if Game.simulating() or Game.state == Game.State.LOADING: seasons.frost.update(dt, player, Game.state == Game.State.LOADING)
 		Game.sun_time = seasons.sun_time(time_of_day)
 	if weather != null:
@@ -830,6 +845,7 @@ func _update_sky(dt := 0.0) -> void:
 	var h := sin(ang)
 	if seasons != null:
 		to_sun = seasons.sun_dir(time_of_day)
+		if fishes != null: fishes.to_sun = to_sun
 		to_moon = seasons.moon_dir(time_of_day)
 		h = to_sun.y
 	var day_k := smoothstep(-0.08, 0.25, h)

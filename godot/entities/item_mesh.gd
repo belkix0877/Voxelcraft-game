@@ -13,7 +13,9 @@ static func for_item(id: int) -> Mesh:
 	if _cache.has(id):
 		return _cache[id]
 	var m: Mesh
-	if not is_flat(id):
+	if FishModels.of(id) != "":
+		m = FishModels.item_mesh(id)
+	elif not is_flat(id):
 		m = DropManager.block_mesh(id, 1.0)
 	else:
 		m = extruded(Data.icon_tile(id), _key(id))
@@ -25,6 +27,7 @@ static func for_item(id: int) -> Mesh:
 const BOX_MODELS := ["slab", "chest", "bed", "farmland", "lantern", "trophy"]
 
 static func is_flat(id: int) -> bool:
+	if FishModels.of(id) != "": return true
 	if not Data.is_block(id) or Data.item_tiles.has(id):
 		return true
 	return not (Blocks.model[id] == Blocks.M_CUBE or BOX_MODELS.has(String(Data.blocks[id].get("model", ""))))

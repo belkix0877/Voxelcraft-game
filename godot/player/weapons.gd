@@ -684,6 +684,8 @@ func _announce() -> void:
 			d.waiting = true
 	elif holding_bow():
 		d = {"visible": true, "bow": true, "reserve": inv.count(int(Data.item_ids.ARROW)) if not player.creative else -1, "draw": draw}
+	elif interaction.angling != null and interaction.angling.holding():
+		d = interaction.angling.hud()
 	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
 	if d.scope > 0.0:
 		d.scope_style = scope_style(s)

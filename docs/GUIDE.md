@@ -118,6 +118,25 @@ at dawn. A furnace in the room draws a smith, a workbench a builder, wool a shep
 people, the Barrow Knight beaten and the land doing well, a hamlet becomes a village. The journal's **Good Neighbours** chapter
 lists what each one still needs.
 
+## Fishing
+
+You fish for a fish you can see. Trout stand in rivers with their nose to the current, best of all behind a stone; silver
+perch go round slowly in still water by day; at night the glasseye comes up over deep water, and its eyes give it away.
+Look for the shape under the surface, the shadow on the bed, and the ring on the water where one rises.
+
+1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your
+   pack, digging grass or earth sometimes turns up a **worm**. Bread does too.
+2. **Hold use** to aim (a small ring shows where the float will land) and let go to throw. Throw **upstream** of the fish:
+   on its head you'll only frighten it. The current carries the float down to it. In still water, hold use to draw the
+   line in slowly past its nose.
+3. **When the float goes under, lift** (attack) before it spits the bait out. There's a setting that gives you more time.
+4. **Pull (use) while it rests, let go while it runs.** The line creaks before it breaks. Small ones just come in; a big
+   one runs several times, and tugs you along the bank.
+
+Fish feel you running from far off, walking when you're near, a jump, a shot, and your shadow falling on them. Crouch, and
+keep the sun off your back. A frightened one comes back after half a minute, and is careful for a while. Where you've
+caught one, it takes some days until there's another. Cook them in a furnace.
+
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
 carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a workbench: carry it,

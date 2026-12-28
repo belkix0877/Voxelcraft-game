@@ -52,6 +52,8 @@ func _draw() -> void:
 	var o := (size - Vector2(s, s)) * 0.5
 	if TrophyModels.is_one(item_id):
 		draw_texture_rect(TrophyModels.icon(item_id), Rect2(o, Vector2(s, s)), false)
+	elif FishModels.of(item_id) != "":
+		draw_texture_rect(FishModels.icon(item_id), Rect2(o, Vector2(s, s)), false)
 	elif is_cube_icon(item_id):
 		_draw_cube(o, s)
 	else:

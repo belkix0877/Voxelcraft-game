@@ -997,5 +997,46 @@
   "attach": "scope",
   "own": true,
   "desc": "Brings what's far off close, and the shot goes where the cross is"
+ },
+ "225": {
+  "id": 225,
+  "name": "Hand Line",
+  "stack": 1,
+  "dur": 96,
+  "fuel": 2,
+  "desc": "Hold to aim, let go to throw. Lift when a fish has the bait"
+ },
+ "226": {
+  "id": 226,
+  "name": "Worm",
+  "stack": 64,
+  "desc": "Every fish likes one. Dig in grass or earth with a line in your pack"
+ },
+ "227": {
+  "id": 227,
+  "name": "Brook Trout",
+  "stack": 64,
+  "food": 2,
+  "desc": "Stands behind stones in running water, nose to the current"
+ },
+ "228": {
+  "id": 228,
+  "name": "Silver Perch",
+  "stack": 64,
+  "food": 2,
+  "desc": "Goes slowly round in still water by day"
+ },
+ "229": {
+  "id": 229,
+  "name": "Glasseye",
+  "stack": 64,
+  "food": 2,
+  "desc": "Comes up from the deep at night; its eyes catch the light"
+ },
+ "230": {
+  "id": 230,
+  "name": "Cooked Fish",
+  "stack": 64,
+  "food": 6
  }
 }

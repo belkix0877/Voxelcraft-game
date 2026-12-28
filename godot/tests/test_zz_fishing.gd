@@ -1,0 +1,242 @@
+extends RefCounted
+## Fishing for a fish you can see (docs/design/FISHING.md), in a running world at a real river: the float goes where the water
+## goes, a fish takes what drifts past its nose and shoots off from what falls on it, heavy feet and your shadow frighten it.
+
+const DT := 1.0 / 60.0
+var tree: SceneTree
+var main
+var p: Player
+var a: Angling
+var f: Fishes
+var mid := Vector3.ZERO            # on the water, in mid-stream
+var way := Vector3.ZERO
+var said: Array = []
+
+func setup(t: SceneTree) -> void: tree = t
+
+func _frames(n: int) -> void:
+	for i in n: await tree.physics_frame
+
+func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
+
+func test_models_and_items() -> String:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH"]:
+		var id := int(Data.item_ids.get(n, -1))
+		if id < 0 or FishModels.of(id) == "": return n
+		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
+		var img := FishModels.icon(id).get_image()
+		var full := 0
+		for y in 64:
+			for x in 64: full += int(img.get_pixel(x, y).a > 0.5)
+		if full < 250 or full > 3000: return "%s's picture has %d dots" % [n, full]
+	for k in Fish.KINDS:
+		if int(Data.smelting.get(int(Data.item_ids[Fish.KINDS[k].item]), 0)) != int(Data.item_ids.COOKED_FISH): return "%s can't be cooked" % k
+	return ""
+
+func test_shadow() -> String:
+	var fish := Vector3(0, 46, 0)
+	var noon := Vector3(0.1, 1, 0).normalized()
+	var low := Vector3(1, 0.35, 0).normalized()
+	if not Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, low): return "the low sun behind you throws no shadow on it"
+	if Fishes.in_shadow(fish, Vector3(-4, 47, 0), 1.8, low): return "a shadow towards the sun"
+	if Fishes.in_shadow(fish, Vector3(4, 47, 2), 1.8, low): return "a shadow two blocks wide"
+	if Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, noon): return "a long shadow at noon"
+	if Fishes.in_shadow(fish, Vector3(12, 47, 0), 1.8, low): return "a shadow longer than the sun makes it"
+	if Fishes.in_shadow(fish, Vector3(4, 47, 0), 1.8, Vector3(1, -0.2, 0).normalized()): return "a shadow at night"
+	return ""
+
+func test_at_the_river() -> String:
+	Events.on("toast", _on_toast)
+	main = load("res://main.tscn").instantiate()
+	tree.root.add_child(main)
+	await _frames(2)
+	var info := Game.create_world("Fishing test", "4242", "survival")
+	Game.play_world(info)
+	var t0 := Time.get_ticks_msec()
+	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 120000: await _frames(1)
+	var bad := "never reached PLAYING"
+	if Game.state == Game.State.PLAYING:
+		p = main.player; a = main.angling; f = main.fishes
+		main.mobs.spawning = false
+		main.mobs.clear()
+		bad = await _go_there()
+		if bad == "":
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _digs]:
+				bad = await part.call()
+				if bad != "":
+					bad = "%s: %s" % [part.get_method(), bad]
+					break
+				_fresh()
+	Events.off("toast", _on_toast)
+	Game.quit_to_menu()
+	await _frames(10)
+	main.queue_free()
+	Game.delete_world(info.id)
+	await _frames(2)
+	return bad
+
+func _go_there() -> String:
+	var gen: WorldGen = main.world.gen
+	seed(1)
+	for i in 100000:
+		var x := randi_range(-1500, 1500); var z := randi_range(-1500, 1500)
+		if gen.river_way(x + 0.5, z + 0.5).length() < 0.95 or int(gen.column_info(x, z).x) > Blocks.SEA - 3: continue
+		mid = Vector3(x + 0.5, 0, z + 0.5)
+		break
+	var w2 := gen.river_way(mid.x, mid.z).normalized()
+	way = Vector3(w2.x, 0, w2.y)
+	p.spawn_at(Vector3(mid.x, 60, mid.z))
+	p.flying = true
+	for i in 1500:
+		await _frames(1)
+		p.position = Vector3(mid.x, 60, mid.z); p.vel = Vector3.ZERO
+		if main.world.is_ready_at(int(mid.x) - 20, int(mid.z) - 20) and main.world.is_ready_at(int(mid.x) + 20, int(mid.z) + 20) and main.world.is_ready_at(int(mid.x) + 20, int(mid.z) - 20) and main.world.is_ready_at(int(mid.x) - 20, int(mid.z) + 20): break
+	var top := Fishes.top_of(main.world, floori(mid.x), floori(mid.z))
+	if top < 0: return "no water at %s" % mid
+	mid.y = Angling.surface(top)
+	f.set_physics_process(false); a.set_physics_process(false); p.set_physics_process(false)      # (this test turns their wheels itself)
+	_fresh()
+	return ""
+
+func _fresh() -> void:
+	a.come_home()
+	f.clear()
+	said.clear()
+	p.flying = false
+	p.sneaking = true; p.sprinting = false; p.vel = Vector3.ZERO
+	var side := Vector3(-way.z, 0, way.x)
+	p.position = mid + side * 5.0 + Vector3(0, 0.2, 0)
+	f.to_sun = Vector3.UP
+	for i in main.inventory.slots.size(): main.inventory.slots[i] = null
+	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.line_id())
+	main.inventory.slots[(main.interaction.selected + 1) % 9] = Items.mk_stack(int(Data.item_ids.WORM), 5)
+
+func _fish(at: Vector3, kind := "trout", cm := 24) -> Fish:
+	var top := Fishes.top_of(main.world, floori(at.x), floori(at.z))
+	var fi := Fish.new(main.world, main.sim, {"kind": kind, "cm": cm, "at": Vector3(at.x, top - 0.6, at.z), "cell": Vector2i(900, 900)})
+	f.add(fi)
+	return fi
+
+## both go on by so many ticks, or until `until` says so; `pull` is asked each time
+func _go(seconds: float, until: Callable, pull := func() -> bool: return false) -> bool:
+	for i in int(seconds / DT):
+		for q: Fish in f.fish.duplicate():
+			if q.state != Fish.HOOKED: f._shade(q, DT)
+			q.step(DT)
+		f._feel_steps(DT)
+		a.step(DT, pull.call())
+		if until.call(): return true
+	return false
+
+func _throw(to: Vector3) -> void:
+	a.cast(Vector3(to.x, mid.y, to.z))
+	_go(2.0, func() -> bool: return a.state == Angling.OUT)
+
+func _seeds() -> String:
+	var seen := 0
+	var at := Vector2i(floori(mid.x / 8), floori(mid.z / 8))
+	for z in range(-2, 3):
+		for x in range(-2, 3):
+			for night in [false, true]:
+				var one := Fishes.who(main.world, at + Vector2i(x, z), night)
+				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), night)): return "another fish the second time"
+				if one.is_empty(): continue
+				seen += 1
+				if main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z)) != Blocks.WATER: return "%s stands in block %d" % [one, main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z))]
+				if one.at.y < mid.y - Angling.HANG: return "it stands %.1f down, where no bait hangs and nobody sees it" % (mid.y - one.at.y)
+	return "" if seen > 0 else "no fish in 25 squares of river"
+
+func _drifts() -> String:
+	_throw(mid)
+	if a.state != Angling.OUT: return "the float never landed"
+	var from := a.pos
+	_go(3.0, func() -> bool: return false)
+	var gone := (a.pos - from).dot(way)
+	if gone < 2.0: return "the float went %.1f blocks down the river in 3 s" % gone
+	_go(30.0, func() -> bool: return a.state == Angling.IDLE)
+	if a.state != Angling.IDLE and Vector2(a.pos.x - p.position.x, a.pos.z - p.position.z).length() > Angling.LINE + 0.5: return "more line than there is"
+	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
+	return "" if a.state == Angling.IDLE else "drawn in for 40 s, the line isn't home (at %s, you at %s)" % [a.pos, p.position]
+
+func _bite(cm := 24) -> Fish:
+	var fi := _fish(mid + way * 1.0, "trout", cm)
+	_throw(mid - way * 2.0)
+	_go(8.0, func() -> bool: return fi.state == Fish.BIT)
+	return fi
+
+func _takes() -> String:
+	var fi := _bite()
+	if fi.ahead().dot(-way) < 0.8: return "it doesn't look upstream: %s, the river %s" % [fi.ahead(), way]
+	if fi.state != Fish.BIT: return "the bait drifted past its nose, it's %d (float %s, fish %s)" % [fi.state, a.pos, fi.pos]
+	_go(0.2, func() -> bool: return false)
+	a.lift()
+	if a.state != Angling.FIGHT: return "lifted in time, no fish on: %d" % a.state
+	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return not a.running and a.tension < 0.8)
+	if main.inventory.count(int(Data.item_ids.BROOK_TROUT)) != 1: return "no trout in the pack (%s)" % [said]
+	if main.inventory.count(int(Data.item_ids.WORM)) != 4: return "%d worms left of 5" % main.inventory.count(int(Data.item_ids.WORM))
+	if not said.has("Brook Trout, 24 cm"): return "said %s" % [said]
+	if not f.caught.has(Vector2i(900, 900)) or not f.to_dict().has("900,900"): return "it's not remembered as caught"
+	f.caught.clear()
+	return ""
+
+func _too_late() -> String:
+	var fi := _bite()
+	_go(Angling.LIFT + 0.1, func() -> bool: return false)
+	if fi.state != Fish.LIE or fi.shy < 5.0: return "it still has it: %d" % fi.state
+	a.lift()
+	return "" if a.state == Angling.IDLE else "lifted too late, and yet %d" % a.state
+
+func _bare() -> String:
+	main.inventory.take(int(Data.item_ids.WORM), 5)
+	var fi := _bite()
+	return "" if fi.state == Fish.LIE and said.size() == 1 else "a bare hook: fish %d, said %s" % [fi.state, said]
+
+func _on_its_head() -> String:
+	var fi := _fish(mid)
+	_throw(fi.pos)
+	if fi.state != Fish.FLED: return "a float on its head and it stays"
+	var from := fi.pos
+	_go(3.0, func() -> bool: return false)
+	if fi.pos.distance_to(from) < 1.5: return "it only went %.1f blocks" % fi.pos.distance_to(from)
+	_go(60.0, func() -> bool: return fi.state == Fish.LIE and fi.pos.distance_to(fi.lie) < 1.2)
+	return "" if fi.state == Fish.LIE and fi.pos.distance_to(fi.lie) < 1.2 else "it never came back: %.1f off" % fi.pos.distance_to(fi.lie)
+
+func _feet() -> String:
+	var fi := _fish(mid)
+	p.on_ground = true
+	p.sneaking = true; p.vel = Vector3(1.3, 0, 0)
+	_go(1.0, func() -> bool: return false)
+	if fi.state != Fish.LIE: return "it felt you creep"
+	p.sneaking = false; p.vel = Vector3(4.3, 0, 0)
+	_go(1.0, func() -> bool: return false)
+	if fi.state != Fish.LIE: return "it felt you walk five blocks off"
+	p.sprinting = true
+	_go(1.0, func() -> bool: return false)
+	if fi.state != Fish.FLED: return "it didn't feel you run"
+	return ""
+
+func _breaks() -> String:
+	var fi := _bite(46)
+	a.lift()
+	if a.state != Angling.FIGHT: return "no bite: %d" % fi.state
+	fi.cm = 80                       # as big as they come
+	a.tired = 9.0
+	_go(20.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
+	if not said.has("The line broke"): return "holding on to a big one all the time: %s" % [said]
+	var s = main.inventory.slots[main.interaction.selected]
+	return "" if s != null and int(s.get("dur", 0)) < int(Data.items[Angling.line_id()].dur) else "a broken line costs nothing"
+
+func _digs() -> String:
+	var worms: int = main.inventory.count(int(Data.item_ids.WORM))
+	var at := Vector3i(floori(p.position.x), 80, floori(p.position.z))
+	seed(5)
+	for i in 100:
+		main.world.set_block(at.x, at.y, at.z, Blocks.DIRT)
+		main.interaction.remove_block_at(at, true)
+	var got: int = main.inventory.count(int(Data.item_ids.WORM)) - worms
+	if got < 8 or got > 36: return "%d worms in 100 blocks of earth" % got
+	main.inventory.slots[main.interaction.selected] = null
+	for i in 50:
+		main.world.set_block(at.x, at.y, at.z, Blocks.DIRT)
+		main.interaction.remove_block_at(at, true)
+	return "" if main.inventory.count(int(Data.item_ids.WORM)) - worms == got else "worms without a line in the pack"

@@ -639,6 +639,7 @@ func _build_interface(p: VBoxContainer) -> void:
 	_check(p, "minimap_rotate", "Minimap turns with you", "Off: north is always up")
 	_section(p, "Gameplay")
 	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
+	_check(p, "slow_strike", "More time to lift a fish", "Fishing: it holds the bait longer before it lets go")
 	_check(p, "storm_monsters", "More monsters in thunderstorms", "Off: a storm is only weather, and you're snug indoors. On: they come out as they do at night")
 
 # ── key capture ──
