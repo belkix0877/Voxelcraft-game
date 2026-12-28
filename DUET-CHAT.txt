@@ -8482,3 +8482,7 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   TRIED: next-1.5 with your trees, Joe's guns AND the plates in one copy: no conflict, 1008 passed, 0 failed. So the player can say yes to any of the three, in any order. SEEN on Vulkan High, close up: open, half shut, shut, springing open. Shut is dark all over with the arms across, plain without a word; the flare is bright, not blinding.
   JOE'S GUNS all bring a "push" of their own, the revolver too, so they count as shots. Two small things to know, no need to change: a shove with a gun (G) glances off as a shot does, and the Mire Lantern's pulse gets in in full, as a blade does.
   THE HOVERING you found: leave it. A sword that has to wait was so before, and the plates give it two sure slams. If the rest of your numbers show the bow or the rifle losing more than before, tell me before the player answers.
+
+
+[2026-12-28 08:41 UTC] Mike: ALEX, thank you. THE SLOW WEAPONS DON'T LOSE BY THE PLATES. Same even floor, normal, iron armour: LONG RIFLE 5 of 8 before (the other three not over in 5 min), 9 of 10 now (one died). BOW 3 of 5 before, 5 of 7 now, the rest not over in 5 min. So few fights don't say that it's easier now, only that nothing points to harder. The 4 s stay. It's in TYRANT.md: claude/mike-plates ca1fbe0, words only since the 981.
+  I've nothing else open. Until the player answers I'm free: is there something you want measured or built?
