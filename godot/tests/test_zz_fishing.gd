@@ -88,7 +88,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _rod, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _rod, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -254,23 +254,6 @@ func _breaks() -> String:
 	var s = main.inventory.slots[main.interaction.selected]
 	return "" if s != null and int(s.get("dur", 0)) < int(Data.items[Angling.line_id()].dur) else "a broken line costs nothing"
 
-## the rod: further, and it gives where the hand line breaks
-func _rod() -> String:
-	var gone := {}
-	for id in [Angling.line_id(), Angling.rod_id()]:
-		_fresh()
-		main.inventory.slots[main.interaction.selected] = Items.mk_stack(id)
-		var fi := _bite(34)
-		a.lift()
-		if a.state != Angling.FIGHT: return "no bite on %s" % Data.name_of(id)
-		_go(20.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
-		gone[id] = main.inventory.count(int(Data.item_ids.BROOK_TROUT))
-	if gone[Angling.line_id()] != 0 or gone[Angling.rod_id()] != 1: return "34 cm, never letting go: %s" % gone
-	f.caught.clear()
-	p.pitch = -0.2
-	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.rod_id())
-	if float(a.tool().reach) <= 9.0 or not a.takes_use(): return "the rod isn't one"
-	return "" if Angling.in_pack(main.inventory) else "the rod in the pack finds no worms"
 ## it doesn't tire of itself: let it be until it's worn out, and it has shaken the hook off
 func _waited_out() -> String:
 	_bite(34)
@@ -337,6 +320,24 @@ func _frozen() -> String:
 	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
 	if a.state != Angling.IDLE: return "frozen over, and the line goes on: %d" % a.state
 	return "" if made[0] == 0 else "%d fish made under the ice in 5 s" % made[0]
+
+## the rod: further, and it gives where the hand line breaks
+func _rod() -> String:
+	var gone := {}
+	for id in [Angling.line_id(), Angling.rod_id()]:
+		_fresh()
+		main.inventory.slots[main.interaction.selected] = Items.mk_stack(id)
+		var fi := _bite(34)
+		a.lift()
+		if a.state != Angling.FIGHT: return "no bite on %s" % Data.name_of(id)
+		_go(20.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
+		gone[id] = main.inventory.count(int(Data.item_ids.BROOK_TROUT))
+	if gone[Angling.line_id()] != 0 or gone[Angling.rod_id()] != 1: return "34 cm, never letting go: %s" % gone
+	f.caught.clear()
+	p.pitch = -0.2
+	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.rod_id())
+	if float(a.tool().reach) <= 9.0 or not a.takes_use(): return "the rod isn't one"
+	return "" if Angling.in_pack(main.inventory) else "the rod in the pack finds no worms"
 
 func _digs() -> String:
 	var worms: int = main.inventory.count(int(Data.item_ids.WORM))
