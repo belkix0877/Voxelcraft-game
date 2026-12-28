@@ -22,7 +22,7 @@ var fish: Array[Fish] = []
 var caught := {}                   # Vector2i of a square -> the day its fish was caught
 var today := 1
 var _known := {}                   # square -> what's in it ({}: nothing), for the light of day or the night
-var _night := false
+var now := {}                      # Fishes.time_of, this moment's
 var _i := 0
 var _mats: Array[ShaderMaterial] = []
 var _light_t := 0.0
@@ -84,14 +84,49 @@ static func deep(w: VoxelWorld, x: int, top: int, z: int) -> int:
 	while n < 14 and w.get_block(x, top - n, z) == Blocks.WATER: n += 1
 	return n
 
-## the square's fish, {} for none. The same for the same world, square and time of day
-static func who(w: VoxelWorld, sq: Vector2i, night: bool) -> Dictionary:
+## what the day is like, as far as a fish cares. sun: the time by the sun (Game.sun_time); season: 0 spring .. 3 winter
+static func time_of(sun: float, season := 0, lat := Seasons.HOME, storm := false, wet := false) -> Dictionary:
+	var part := "night"
+	if sun >= 0.4 and sun <= 0.6: part = "noon"
+	elif sun > 0.3 and sun < 0.7: part = "day"
+	elif sun >= 0.21 and sun <= 0.79: part = "dusk"           # (or dawn)
+	return {"part": part, "season": season, "tropic": absf(lat) < 25.0, "storm": storm, "wet": wet}
+
+## how likely a kind is to be in this water now, 0: never. spot: deep, run (how strongly it runs), edge (by the bank)
+static func wants(kind: String, spot: Dictionary, when: Dictionary) -> float:
+	var k: Dictionary = Fish.KINDS[kind]
+	if int(spot.deep) < int(k.deep) or int(spot.deep) > int(k.get("most", 99)): return 0.0
+	var run: bool = spot.run > RUNNING
+	var light: bool = when.part == "day" or when.part == "noon"
+	var warm: bool = when.season == 1 or when.tropic
+	var w := 0.0
+	match kind:
+		"trout":
+			if run: w = (1.0 if when.part == "night" else 3.0 if when.part == "dusk" or not warm else 1.2) + (1.5 if when.wet else 0.0)
+		"perch":
+			if light or when.part == "dusk": w = (1.0 if run else 3.0) * (1.0 if light else 0.4)
+		"carp":
+			if light and warm and spot.run < 0.75: w = 2.0
+		"reedpike":
+			if when.part == "dusk" and spot.edge and not run: w = 4.0
+		"sunfin":
+			if when.part == "noon" and not run: w = 4.0 if when.tropic else 0.8 if when.season == 1 else 0.0
+		"glasseye":
+			if when.part == "night" and not run: w = 3.0
+		"pebble":
+			if light and when.season == 0 and not run: w = 2.5
+		"stormback":
+			return 6.0 if when.storm and not run else 0.0
+	return w * (0.3 if when.storm else 1.0)
+
+## the square's fish, {} for none. The same for the same world, square and time
+static func who(w: VoxelWorld, sq: Vector2i, when: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.world_seed, sq.x, sq.y, 71])
-	var luck := rng.randf()
-	if luck > 0.6: return {}
-	var best := {}
-	var most := 0.0
+	if rng.randf() > 0.6: return {}
+	var pick := rng.randf()
+	var far := pow(rng.randf(), 1.8)       # big ones are rare
+	var spots: Array[Dictionary] = []
 	for i in 12:
 		var x := sq.x * SQ + rng.randi_range(0, SQ - 1)
 		var z := sq.y * SQ + rng.randi_range(0, SQ - 1)
@@ -100,26 +135,42 @@ static func who(w: VoxelWorld, sq: Vector2i, night: bool) -> Dictionary:
 		var d := deep(w, x, top, z)
 		if d < 2: continue
 		var way: Vector2 = w.gen.river_way(x, z)
-		var worth := 1.0 + d * 0.3
+		var s := {"x": x, "z": z, "top": top, "deep": d, "run": way.length(), "edge": false, "lee": 0.0}
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			for k in [2, 5]:           # (a beach goes down slowly)
+				if w.is_solid(x + o.x * k, top, z + o.y * k): s.edge = true
 		if way.length() > RUNNING:
-			for k in [1, 2]:           # a stone upstream of it breaks the current
+			for k in [1, 2]:               # a stone upstream of it breaks the current
 				var up: Vector2 = Vector2(x + 0.5, z + 0.5) - way.normalized() * k
-				if w.is_solid(floori(up.x), top - d + 1, floori(up.y)): worth += 3.0 / k
-		if worth > most:
-			most = worth
-			best = {"x": x, "z": z, "top": top, "deep": d, "way": way}
-	if best.is_empty(): return {}
-	var pick := rng.randf()
-	var run: bool = best.way.length() > RUNNING
-	var kind := ""
-	if run: kind = "trout" if pick < 0.75 else ("" if night else "perch")
-	elif night: kind = "glasseye" if int(best.deep) >= 4 and luck < 0.3 else ""
-	elif luck < 0.4: kind = "perch"
-	if kind == "" or int(best.deep) < int(Fish.KINDS[kind].deep): return {}
-	var k: Dictionary = Fish.KINDS[kind]
-	var far := pow(rng.randf(), 1.8)       # big ones are rare
-	return {"kind": kind, "cm": roundi(lerpf(k.cm[0], k.cm[1], far)), "cell": sq, "night": night,
-		"at": Vector3(best.x + 0.5, Angling.surface(best.top) - float(k.under), best.z + 0.5)}
+				if w.is_solid(floori(up.x), top - d + 1, floori(up.y)): s.lee += 3.0 / k
+		spots.append(s)
+	if spots.is_empty(): return {}
+	# each kind in the place here that suits it best
+	var there := []
+	var all := 2.0                         # (and perhaps nobody)
+	for kind: String in Fish.KINDS:
+		var best := {}
+		var most := 0.0
+		for s in spots:
+			var how := wants(kind, s, when)
+			if how <= 0.0: continue
+			var worth: float = how * (1.0 + s.deep * 0.3 + s.lee)
+			if worth > most:
+				most = worth
+				best = s
+		if best.is_empty(): continue
+		var how := wants(kind, best, when)
+		all += how
+		there.append([kind, best, how])
+	pick *= all
+	for t in there:
+		pick -= t[2]
+		if pick > 0.0: continue
+		var k: Dictionary = Fish.KINDS[t[0]]
+		var s: Dictionary = t[1]
+		return {"kind": t[0], "cm": roundi(lerpf(k.cm[0], k.cm[1], far)), "cell": sq,
+			"at": Vector3(s.x + 0.5, Angling.surface(s.top) - float(k.under), s.z + 0.5)}
+	return {}
 
 func _look_over() -> void:
 	var side := RING * 2 + 1
@@ -129,7 +180,9 @@ func _look_over() -> void:
 		for c in [Vector2i.ZERO, Vector2i(SQ - 1, SQ - 1)]:
 			if not world.is_ready_at(sq.x * SQ + c.x, sq.y * SQ + c.y): return
 		if _known.size() > 400: _known.clear()
-		_known[sq] = who(world, sq, _night)
+		_known[sq] = who(world, sq, now)
+		for f in fish:             # does the one that's here still belong?
+			if f.cell == sq: f.leaving = _known[sq].is_empty() or _known[sq].kind != f.kind
 	var spec: Dictionary = _known[sq]
 	if spec.is_empty() or (caught.has(sq) and today - int(caught[sq]) < BACK): return
 	var far := player.position.distance_to(spec.at)
@@ -227,9 +280,11 @@ func step(dt: float) -> void:
 	if not overworld:
 		if not fish.is_empty() or not _known.is_empty(): clear()
 		return
-	var night := Game.sun_time < 0.21 or Game.sun_time > 0.79
-	if night != _night:
-		_night = night
+	var y := Seasons.current
+	var w := time_of(Game.sun_time, y.season() if y != null else 0, y.lat if y != null else Seasons.HOME,
+		weather != null and weather.storm.thunder and float(weather.rain) > 0.5, weather != null and float(weather.damp) > 0.4)
+	if w != now:
+		now = w
 		_known.clear()
 	_look_over()
 	_feel_steps(dt)
@@ -239,7 +294,7 @@ func step(dt: float) -> void:
 			var far := _far(f)
 			var done := f.state == Fish.FLED and f.frights >= FRIGHTS and far > 8.0
 			if done: caught[f.cell] = today - BACK + 1
-			if far > GONE_AT or done or not f.wet(f.pos) or (f.night != _night and f.state == Fish.LIE and _unseen(f)):
+			if far > GONE_AT or done or not f.wet(f.pos) or (f.leaving and f.state == Fish.LIE and _unseen(f)):
 				_drop(f)
 				continue
 			_shade(f, dt)

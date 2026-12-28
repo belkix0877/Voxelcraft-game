@@ -382,6 +382,7 @@ func _refresh_held(force: bool) -> void:
 	else:
 		var b := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, PI * 0.08)
 		_fp_item.transform = Transform3D(b * Basis.from_scale(Vector3.ONE * 0.075), HAND + Vector3(-0.008, -0.032, -0.035))
+	if id == Angling.rod_id(): _fp_item.mesh = null      # (drawn in your hand by player/angling.gd: it bends)
 	_item_base = _fp_item.transform
 
 # ── every frame ──

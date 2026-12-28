@@ -7,7 +7,7 @@ extends RefCounted
 const KINDS := ["zombie", "skeleton", "spider", "slime"]
 const FILE := "res://assets/trophies.json"
 const CELL := 245                # keep in step with TROPHY_COLOURS in build_atlas_hd.py
-const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 const N := 12
 const SHADE := [0.8, 0.8, 1.0, 0.5, 0.78, 0.65]        # by face: +x, -x, +y, -y, +z, -z
 const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]

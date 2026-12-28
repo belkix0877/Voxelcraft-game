@@ -20,7 +20,7 @@ func _frames(n: int) -> void:
 func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
 
 func test_models_and_items() -> String:
-	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH"]:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING"]:
 		var id := int(Data.item_ids.get(n, -1))
 		if id < 0 or FishModels.of(id) == "": return n
 		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n
@@ -31,6 +31,33 @@ func test_models_and_items() -> String:
 		if full < 250 or full > 3000: return "%s's picture has %d dots" % [n, full]
 	for k in Fish.KINDS:
 		if int(Data.smelting.get(int(Data.item_ids[Fish.KINDS[k].item]), 0)) != int(Data.item_ids.COOKED_FISH): return "%s can't be cooked" % k
+	return ""
+
+## each has its water and its time, and nobody is about when it isn't
+func test_who_is_about() -> String:
+	var spots := {"lake": {"deep": 6, "run": 0.0, "edge": false}, "bank": {"deep": 2, "run": 0.0, "edge": true}, "river": {"deep": 3, "run": 0.9, "edge": true}}
+	var seen := {}                     # kind -> the moments it's about
+	for place in spots:
+		for sun in [0.02, 0.25, 0.35, 0.5, 0.75]:
+			for season in 4:
+				for lat in [2.0, 35.0]:
+					for storm in [false, true]:
+						var when := Fishes.time_of(sun, season, lat, storm)
+						var most := 0.0
+						for k in Fish.KINDS:
+							var w := Fishes.wants(k, spots[place], when)
+							most = maxf(most, w)
+							if w > 0.0: seen[k] = seen.get(k, []) + [{"place": place, "part": when.part, "season": season, "lat": lat, "storm": storm}]
+						if most <= 0.0 and place != "bank": return "nobody at all: %s, %s" % [place, when]
+	for k in Fish.KINDS:
+		if not seen.has(k): return "%s is never about" % k
+	var only := {"glasseye": func(s) -> bool: return s.part == "night" and s.place == "lake", "reedpike": func(s) -> bool: return s.part == "dusk" and s.place == "bank",
+		"stormback": func(s) -> bool: return s.storm and s.place == "lake", "trout": func(s) -> bool: return s.place == "river",
+		"pebble": func(s) -> bool: return s.season == 0 and s.place == "bank", "sunfin": func(s) -> bool: return s.part == "noon" and (s.lat < 25.0 or s.season == 1),
+		"carp": func(s) -> bool: return s.lat < 25.0 or s.season == 1}
+	for k in only:
+		for s in seen[k]:
+			if not only[k].call(s): return "%s is about at %s" % [k, s]
 	return ""
 
 func test_shadow() -> String:
@@ -61,7 +88,7 @@ func test_at_the_river() -> String:
 		main.mobs.clear()
 		bad = await _go_there()
 		if bad == "":
-			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _digs]:
+			for part: Callable in [_seeds, _drifts, _takes, _too_late, _bare, _on_its_head, _feet, _breaks, _waited_out, _from_inland, _put_away, _through_a_floor, _frozen, _rod, _digs]:
 				bad = await part.call()
 				if bad != "":
 					bad = "%s: %s" % [part.get_method(), bad]
@@ -137,9 +164,10 @@ func _seeds() -> String:
 	var at := Vector2i(floori(mid.x / 8), floori(mid.z / 8))
 	for z in range(-2, 3):
 		for x in range(-2, 3):
-			for night in [false, true]:
-				var one := Fishes.who(main.world, at + Vector2i(x, z), night)
-				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), night)): return "another fish the second time"
+			for sun in [0.05, 0.25, 0.35, 0.5]:
+				var when := Fishes.time_of(sun)
+				var one := Fishes.who(main.world, at + Vector2i(x, z), when)
+				if str(one) != str(Fishes.who(main.world, at + Vector2i(x, z), when)): return "another fish the second time"
 				if one.is_empty(): continue
 				seen += 1
 				if main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z)) != Blocks.WATER: return "%s stands in block %d" % [one, main.world.get_block(floori(one.at.x), floori(one.at.y), floori(one.at.z))]
@@ -154,7 +182,7 @@ func _drifts() -> String:
 	var gone := (a.pos - from).dot(way)
 	if gone < 2.0: return "the float went %.1f blocks down the river in 3 s" % gone
 	_go(30.0, func() -> bool: return a.state == Angling.IDLE)
-	if a.state != Angling.IDLE and Vector2(a.pos.x - p.position.x, a.pos.z - p.position.z).length() > Angling.LINE + 0.5: return "more line than there is"
+	if a.state != Angling.IDLE and Vector2(a.pos.x - p.position.x, a.pos.z - p.position.z).length() > float(a.tool().line) + 0.5: return "more line than there is"
 	_go(40.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
 	return "" if a.state == Angling.IDLE else "drawn in for 40 s, the line isn't home (at %s, you at %s)" % [a.pos, p.position]
 
@@ -292,6 +320,24 @@ func _frozen() -> String:
 	for q: Vector3i in were: w.set_block(q.x, q.y, q.z, Blocks.WATER)
 	if a.state != Angling.IDLE: return "frozen over, and the line goes on: %d" % a.state
 	return "" if made[0] == 0 else "%d fish made under the ice in 5 s" % made[0]
+
+## the rod: further, and it gives where the hand line breaks
+func _rod() -> String:
+	var gone := {}
+	for id in [Angling.line_id(), Angling.rod_id()]:
+		_fresh()
+		main.inventory.slots[main.interaction.selected] = Items.mk_stack(id)
+		var fi := _bite(34)
+		a.lift()
+		if a.state != Angling.FIGHT: return "no bite on %s" % Data.name_of(id)
+		_go(20.0, func() -> bool: return a.state == Angling.IDLE, func() -> bool: return true)
+		gone[id] = main.inventory.count(int(Data.item_ids.BROOK_TROUT))
+	if gone[Angling.line_id()] != 0 or gone[Angling.rod_id()] != 1: return "34 cm, never letting go: %s" % gone
+	f.caught.clear()
+	p.pitch = -0.2
+	main.inventory.slots[main.interaction.selected] = Items.mk_stack(Angling.rod_id())
+	if float(a.tool().reach) <= 9.0 or not a.takes_use(): return "the rod isn't one"
+	return "" if Angling.in_pack(main.inventory) else "the rod in the pack finds no worms"
 
 func _digs() -> String:
 	var worms: int = main.inventory.count(int(Data.item_ids.WORM))

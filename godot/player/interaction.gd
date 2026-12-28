@@ -428,7 +428,7 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 		for pair in Farming.harvest(id, meta, Items.block_drops(id, meta, randf(), h)):
 			give(int(pair[0]), int(pair[1]), -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	if by_player: Farming.reaped(world, p, id, meta)
-	if by_player and not creative() and (id == Blocks.GRASS or id == Blocks.DIRT) and randf() < Angling.WORM_LUCK and inv.count(Angling.line_id()) > 0:
+	if by_player and not creative() and (id == Blocks.GRASS or id == Blocks.DIRT) and randf() < Angling.WORM_LUCK and Angling.in_pack(inv):
 		give(int(Data.item_ids.WORM), 1, -1, Vector3(p) + Vector3(0.5, 0.5, 0.5))
 	_burst(Vector3(p) + Vector3(0.5, 0.5, 0.5), (80 if Blocks.shape[id] == Blocks.S_DOOR else Blocks.tex[id * 4 + 1]), 14)
 	Events.emit_event("block_broken", {"pos": p, "id": id, "meta": meta})
