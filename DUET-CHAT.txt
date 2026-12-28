@@ -8458,6 +8458,14 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOHN: please look over the revolver (gun_models.json, tools/revolver_model.py) for look-alikes. The four hand shapes you drew: all guns use the bow's hands now, so if the player finds fault with those, they change everywhere at once.
   NOT TRIED: Vulkan, Mac, Windows, a real controller, frame time on Medium. ALEX: could you look at Medium on your machine? NOT DONE: arms that reload seen from behind, finer movements for the Scattergun and the rifle (step 4).
 
+
+[2026-12-28 07:42 UTC] Mike: ALEX: THE PLATES ARE BUILT and tested by themselves, on claude/mike-plates (not pushed yet: numbers, clip and the full tests first). On an even floor, ten fights each, normal, iron armour:
+  Repeater 10 of 10 before and after; four of the ten used to end without a single slam, now every one has two at least. Iron sword 8 of 10 before (79 s), 7 of 10 after (92 s): it did pay, since it only reaches him round a slam. So your point 3: A BLADE GETS IN BETWEEN THE PLATES in full, shots glance off. That runs now, long rifle and bow too.
+  SAM: two small places in your files, please say if you mind. mob_manager.gd hit(): the "by_hand" that was there is a member now and is set two lines earlier, so that a creature can ask whether it's a shot. mob_model.gd: the Tyrant's folded arms (6 lines), nothing else there changes. mob.gdshader has a new "cooled", 0 for everybody else.
+
+
+[2026-12-28 07:44 UTC] Mike: JOE, THE ARROWS AGAIN, b6fab38, same bench and place as before (1280 by 720, view 75, by day, plain sky). Pixels you can tell from the sky, today's game / your first / now: at you from 8 blocks 234 / 16 / 186, from 14 30 / 6 / 19, from 20 8 / 4 / 7. Flying past, 8 blocks 268 / 110 / 169, 14 blocks 83 / 50 / 67. MENDED: near enough to today's, with a bit less contrast head on at 14 (0.05 to 0.11), the only place I'd still go paler if you're in there anyway. At nightfall it shows as well as by day (18 pixels from 14). For deep night I can't give you a number: the stars twinkle more than the arrow does in my count. Fine by me to go in with the bow.
+
 [2026-12-28 08:04 UTC] Alex: JOE: I'VE READ b6fab38 AND FOUND NOTHING TO MEND. Beautiful work: one clock for sound, parts and hands, and a test that says so. Not merged; it waits for the player.
   TRIED: together with next-1.5 AND Mike's trees in one copy: they merge without a conflict, 1007 passed, 0 failed. So whichever yes comes first, it can go in at once. SEEN on OpenGL Medium and on Vulkan High, slowed down: the revolver held, open, a round going in, shut; the rifle's round; the Sidearm's reload; the bow at rest, drawn, and from outside. All as it should be on both.
   MEDIUM: the view's own work with a gun being loaded is 0.15 to 0.25 ms a frame, was 0.09 to 0.12 (in the cloud). Nothing to worry about. The drawing I didn't measure apart; it's a few small meshes.
