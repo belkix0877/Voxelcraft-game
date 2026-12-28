@@ -1038,5 +1038,66 @@
   "name": "Cooked Fish",
   "stack": 64,
   "food": 6
+ },
+ "231": {
+  "id": 231,
+  "name": "Amber Rod",
+  "stack": 1,
+  "dur": 260,
+  "desc": "Throws far, holds more line, and bends before it breaks"
+ },
+ "232": {
+  "id": 232,
+  "name": "Mud Carp",
+  "stack": 64,
+  "food": 3,
+  "desc": "Goes round in slow, warm water on summer days"
+ },
+ "233": {
+  "id": 233,
+  "name": "Reedpike",
+  "stack": 64,
+  "food": 3,
+  "desc": "Waits by the bank without a stir, at dawn and at dusk"
+ },
+ "234": {
+  "id": 234,
+  "name": "Sunfin",
+  "stack": 64,
+  "food": 2,
+  "desc": "Comes to the top at noon, where it's always warm"
+ },
+ "235": {
+  "id": 235,
+  "name": "Stormback",
+  "stack": 64,
+  "food": 3,
+  "desc": "Nobody sees it but in a thunderstorm"
+ },
+ "236": {
+  "id": 236,
+  "name": "Sandling",
+  "stack": 64,
+  "food": 1,
+  "desc": "Small as a finger, in the shallows in spring"
+ },
+ "237": {
+  "id": 237,
+  "name": "Frostling",
+  "stack": 64,
+  "food": 2,
+  "desc": "Lives beneath the ice, and comes to a hole for the light"
+ },
+ "238": {
+  "id": 238,
+  "name": "Old Boot",
+  "stack": 64,
+  "desc": "Somebody went home with one wet foot"
+ },
+ "239": {
+  "id": 239,
+  "name": "Tangled Weed",
+  "stack": 64,
+  "desc": "Not a fish. Its fibres twist into string"
  }
 }

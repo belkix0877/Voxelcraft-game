@@ -120,9 +120,25 @@ lists what each one still needs.
 
 ## Fishing
 
-You fish for a fish you can see. Trout stand in rivers with their nose to the current, best of all behind a stone; silver
-perch go round slowly in still water by day; at night the glasseye comes up over deep water, and its eyes give it away.
-Look for the shape under the surface, the shadow on the bed, and the ring on the water where one rises.
+You fish for a fish you can see. Look for the shape under the surface, the shadow on the bed, and the ring on the water
+where one rises. Each has its own water and its own time:
+
+| Fish | Where | When |
+|---|---|---|
+| Brook Trout | rivers, nose to the current, best behind a stone | any time; most at dawn and dusk, in the cool seasons and after rain |
+| Silver Perch | still water, now and then a river | by day |
+| Mud Carp | still and slow water | summer days, and always near the equator |
+| Reedpike | still water, waiting near the bank | dawn and dusk |
+| Sunfin | still water, right at the top | noon in summer; much more often near the equator |
+| Sandling | shallows | spring days |
+| Glasseye | deep still water | at night; its eyes give it away |
+| Stormback | deep still water | only in a thunderstorm |
+| Frostling | beneath the ice, at a hole | whenever it's frozen, day or night |
+
+**Ice fishing.** Break one block of a lake's ice and wait: the noise frightens them off, and then the light brings them.
+Let the bait hang in the hole. The hole stays open for a day.
+
+In the shallows the hook sometimes catches on something else: an Old Boot (makes leather) or Tangled Weed (two make string).
 
 1. **Make a Hand Line** at a crafting table: four sticks and two string, stick-string-stick in two rows. With it in your
    pack, digging grass or earth sometimes turns up a **worm**. Bread does too.
@@ -136,6 +152,9 @@ Look for the shape under the surface, the shadow on the bed, and the ring on the
 Fish feel you running from far off, walking when you're near, a jump, a shot, and your shadow falling on them. Crouch, and
 keep the sun off your back. A frightened one comes back after half a minute, and is careful for a while. Where you've
 caught one, it takes some days until there's another. Cook them in a furnace.
+
+The **Amber Rod** (three sticks over amber, your Hand Line, amber) throws nearly twice as far, holds more line, and bends
+where the hand line would break.
 
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you

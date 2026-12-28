@@ -122,6 +122,7 @@
   ]
  },
  "LONG_RIFLE": {
+  "push": 4,
   "kind": "longrifle",
   "gift": "through",
   "mag": 1,
