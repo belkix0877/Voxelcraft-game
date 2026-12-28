@@ -356,6 +356,34 @@ func _height_at(wx: float, wz: float) -> int:
 	return clampi(int(floorf(h32 + 0.5)), 6, CH - 10)
 
 
+## Which way a river runs here, and how strongly: a vector over the ground (x, z), as long as it is strong, 0 .. 1; ZERO
+## anywhere but in a river's bed. A river lies where the river noise is near nought, so it runs along that line: across the
+## noise's slope, the same way all along. Nothing of it is stored. It dies away at the banks and where a bed ends (in the
+## hills, in the sea), stands slack where two meet, and one that would come in from the sea begins as a still inlet
+func river_way(wx: float, wz: float) -> Vector2:
+	if absf(_river_noise(wx, wz)) > 0.025: return Vector2.ZERO      # (no bed is wider)
+	var col := _column(wx, wz)
+	var strong := smoothstep(0.35, 0.9, col[C_RIVER])
+	if strong <= 0.0: return Vector2.ZERO
+	var slope := Vector2(_river_noise(wx + 1.5, wz) - _river_noise(wx - 1.5, wz), _river_noise(wx, wz + 1.5) - _river_noise(wx, wz - 1.5)) / 3.0
+	strong *= smoothstep(0.0, 0.0012, slope.length())
+	var way := Vector2(-slope.y, slope.x).normalized()
+	var shore := smoothstep(0.06, 0.24, col[C_CONT])
+	if shore < 1.0:
+		var inland := Vector2(_shore_noise(wx + 24.0, wz) - _shore_noise(wx - 24.0, wz), _shore_noise(wx, wz + 24.0) - _shore_noise(wx, wz - 24.0)).normalized()
+		strong *= lerpf(1.0, shore, smoothstep(-0.2, 0.3, way.dot(inland)))
+	return way * strong
+
+func _river_noise(wx: float, wz: float) -> float:
+	var x := wx + _ox
+	var z := wz + _oz
+	return _n_river.get_noise_2d(x + _n_warp_x.get_noise_2d(x, z) * 90.0 + 1700.0, z + _n_warp_z.get_noise_2d(x, z) * 90.0 - 900.0)
+
+func _shore_noise(wx: float, wz: float) -> float:
+	var x := wx + _ox
+	var z := wz + _oz
+	return _n_cont.get_noise_2d(x + _n_warp_x.get_noise_2d(x, z) * 90.0, z + _n_warp_z.get_noise_2d(x, z) * 90.0)
+
 func _height_of(col: PackedFloat32Array) -> int:
 	return clampi(int(floorf(col[C_H] + 0.5)), 6, CH - 10)
 
