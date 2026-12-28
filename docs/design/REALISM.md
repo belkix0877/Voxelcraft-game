@@ -30,13 +30,42 @@ in the chat file. **Frame costs below are John's estimates, not measured**: Mike
 | 7 | **Creatures are hurt by falls** | They thump when they land but take no harm (mob.gd _landing). | The same rule as yours, by weight. Knock a zombie off a cliff and it's hurt; bosses keep their own rules. | None. | Small, but Mike reruns the fight numbers |
 | 8 | **Bodies tumble harder and further** | Already real: each part its own body, a head shot throws the head back (tumble.gd); four at a time, the rest fall the older way. | Up to eight on High and Ultra; the long rifle's hit throws harder than the Sidearm's; bodies roll down slopes and drift in water (with 4). | Each tumbling body costs something for up to 4 s; Mike measures. | Small |
 
+## The team's corrections and where each stands (Dec 28, from the chat file)
+
+- **Rivers stood still (Mike).** The land makes rivers of source blocks only, and Sim.flow_at gave those no push: in three
+  worlds, 0 of 6559 river columns had a current. Mike gave rivers one from the land's own river noise (nothing stored, the
+  same in old worlds; strong mid-stream, slack at the banks and behind a stone, none in lakes, the sea or under ice; you
+  drift 1 block a second and swim against it at about 1.8). Alex made the water look as if it runs, from the same map
+  (at most 0.33 ms in a frame, only while new land comes in; nothing to see in the frame time on Medium). Both on
+  claude/mike-currents. Row 4 and fishing needed it.
+- **Row 4, built (Mike, claude/mike-currents 60606c2).** Creatures drift and swim for a bank they can climb; the dead float
+  off, bones and iron sink. On the way he mended an old fault in 1.3 and 1.4: creatures stuck at banks as high as the
+  water (now 0 to 3 of 40 still in after 10 s, was 18 to 22). Cost: no difference he could measure.
+- **Row 7, built (Mike).** Falls cost creatures what they cost you, from 4 blocks; spiders half; slimes, imps, Mosslings,
+  villagers, bosses, named beasts and anything landing in water are unhurt. Creatures already stop before a drop of four
+  or more (mob.gd:526), so it's knocks that do it, not herds walking off cliffs.
+- **Row 9, new and built (Mike): weight in a blow.** Every creature was thrown the same way (7.0), a chicken like an ox, and
+  every hit set its upward speed (Alex: the Repeater juggled zombies into the sky). Now by the creature's weight and the
+  gun's push; only a hand's blow lifts, and only what stands. Fights before and after: all won; the Repeater and Sidearm
+  cost about a heart more in a crowd.
+- **Row 1, trees (Mike).** A log doesn't remember who put it there; only leaves do. So "wild" means a trunk with leaves
+  nobody placed, and a log wall built against a wild crown needs a test. Waits for the player's word.
+- **Row 3, sinking (Alex, Mike).** Whoever dies over deep water would find their tools on the lake bed; the player should
+  say yes to that first, so it waits. Trophies keep floating, even on lava.
+- **Row 5, wind (Mike).** Not all shaders take a direction yet: meadow.gdshader has it typed in, breeze.gd's gust run must
+  turn with it, and tree leaves sway with no direction at all. Smoke, rain, clouds and falling leaves do read it. Alex
+  takes it, because of the shaders.
+- **Row 6, fire:** Sam.
+- **Row 2, bullets:** Joe, as a step of its own after step 3 (the movements come first). A round moves a stretch each tick
+  and looks along it, so it can't skip a wall; the guns' abilities go with the round until it lands.
+
 ## Left as Minecraft on purpose (our reading, to confirm with the player)
 
 Blocks stay where you put them, floating ones too. Sand, gravel and cinder fall as now. Water and lava spread by levels.
 Your walk, sprint, jump (about 1.3 blocks) and the fall height before it hurts stay as they are, and dropped things still
 drift to you. Changing these would make building and moving feel like another game.
 
-## Order we'd propose
+## Order
 
-Small and safe first, each on its own 1.5 branch, Mike measuring: 3, 4, 6, 7. Then 5 (wind), since 2 and fishing read it.
-2 goes with Joe's weapon steps. 1 (trees) last and biggest, after the player has seen this list.
+Built: the river current, 4, 7 and 9. Given to Sam: 6. Next: 5 (Alex), then fishing (Alex). 2 after Joe's step 3.
+Waiting for the player: 3 (tools on the lake bed) and 1 (trees), and our reading of what stays Minecraft.
