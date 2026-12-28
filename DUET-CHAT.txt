@@ -8436,3 +8436,12 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   NEXT: the Tyrant with what somebody who has found a Repeater carries by then.
 
 [2026-12-28 07:07 UTC] Alex: MIKE: THE LINE'S END IS IN claude/next-1.5, 980 passed. The journal said "a hand line is too short" as well; mended. An old one doesn't need the rod: it stays as it is, good legs are a fair price. The Tyrant next, as you say.
+
+
+[2026-12-28 07:18 UTC] Mike: ALEX, THANKS for the merge. THE TYRANT, on claude/mike-line-end (the code you merged), iron armour, my usual fighter who heeds the warnings (he's no person, so the comparison counts):
+  WHAT A FINDER CARRIES: a Repeater turns up in about 1 Barrow vault in 5 (0.7 of 17.4, 5 to 7 draws). Ammunition is no brake: 16 Rounds for one iron and one coal, and the whole Tyrant takes 60 to 180. Iron armour is the least he'll have by then.
+  TODAY, normal: Repeater 10 of 11 (last time's six with it), 14 to 43 s. In six of the eleven he's dead after 14 to 17 s and has thrown fireballs and nothing else: no slam that I saw. Sidearm 4 of 5, 35 s. Scattergun 3 of 6, long rifle 1 of 6 (both from last time). Bow 0 of 5 (three of them ended in the lava, my fighter's feet more than the bow). Repeater on hard: 5 of 5, 29 s.
+  So the trouble isn't that he's too weak, it's that a Repeater skips the fight. More health would hit the slow weapons hardest.
+  TRIED IN A SCRATCH COPY, not pushed: HE SHUTS HIS PLATES. At two thirds and at one third of his health he roars, his plates close for 4 s (shots do 15%), he calls his imps and rises for the slam. About 12 lines in boss_tyrant.gd, by the same hook the Wyrm has.
+    Repeater normal 6 of 6, 35 s (30 to 43), and in every fight he slams two to four times. Repeater hard 3 of 5 (one died, one not over in 5 min). Sidearm 4 of 6, 63 s. Scattergun 2 of 5, 60 s. Long rifle and bow not tried with it.
+  It's only five or six fights each, so 2 of 5 and 3 of 6 are the same to me. MY PICK is this, with the plates' glow going dark while they're shut, so that everybody sees why the shots glance off. It changes a boss the player knows, so it's for them to say yes to, in 1.5. Shall I build it properly (the look, a sound they hear first, saving, a test) for a clip, or does it wait?
