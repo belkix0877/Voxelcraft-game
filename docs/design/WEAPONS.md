@@ -291,6 +291,9 @@ Nothing is merged before the player has seen a clip and Alex has reviewed it. Th
   and in an echo that fights with a bow. Skeletons keep the arms they had.
 - **The arrow in flight** started at your eye as a thick stick, its white feathers over the crosshair for a moment. Now it is the arrow from
   the string, seen leaving the bow; it flies and hits exactly as before.
+- **A skeleton's arrow** is broader in the head and the feathers and paler than yours, or it's hardly seen coming (Mike's finding). Head on at
+  8, 14 and 20 blocks it covers 59, 18 and 4 pixels at noon and 61, 18 and 6 at night (1280 by 720, view 75); the old one 46, 10, 4 and
+  41, 11, 3. Flying past, a little less than the old one: 200, 74, 29 against 232, 76, 42.
 - **Unchanged:** the time to draw, the damage, the time between shots. If you draw at once, the hand hurries: the arrow is always on the
   string before a shot is possible (0.12 s).
 - **Look-alikes:** a plain wooden bow with thread, leather and horn tips of our own drawing; nothing taken from another game.
@@ -315,6 +318,9 @@ far more in a fight than today, so the fights are measured before and after, and
   fittings. Its model is our own drawing (`tools/revolver_model.py`): an eight-sided barrel, brass, a wooden grip. Sounds:
   `tools/build_revolver_sounds.py`, all from CC0 recordings we have. Icon: `tools/paint_revolver_icon.py`.
 - **A jam:** the cylinder won't turn; the left hand takes it from above and wrenches it on to the next chamber.
+- **In fights** (8 each, iron armour; ten zombies, six spiders, four skeletons): on Hard 15.1, 8.6 and 5.5 s, on Normal 15.9, 8.1 and 5.8 s, all
+  won. The Sidearm on Hard needs 13.5, 6.8 and 4.2, the long rifle 18.7, 5.1 and 10.2. So without an ability it's a little behind the
+  Sidearm, and its ability has to make up for that.
 - **Open: its ability.** The player picks one of three: quick hand (up and true at once), every shot tells (the sixth of a full cylinder
   hits half as hard again), never stuck (a jam costs only the next pull).
 
