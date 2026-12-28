@@ -1014,6 +1014,7 @@
  },
  "227": {
   "id": 227,
+  "fish": true,
   "name": "Brook Trout",
   "stack": 64,
   "food": 2,
@@ -1021,6 +1022,7 @@
  },
  "228": {
   "id": 228,
+  "fish": true,
   "name": "Silver Perch",
   "stack": 64,
   "food": 2,
@@ -1028,6 +1030,7 @@
  },
  "229": {
   "id": 229,
+  "fish": true,
   "name": "Glasseye",
   "stack": 64,
   "food": 2,
@@ -1035,6 +1038,7 @@
  },
  "230": {
   "id": 230,
+  "fish": true,
   "name": "Cooked Fish",
   "stack": 64,
   "food": 6
@@ -1048,6 +1052,7 @@
  },
  "232": {
   "id": 232,
+  "fish": true,
   "name": "Mud Carp",
   "stack": 64,
   "food": 3,
@@ -1055,6 +1060,7 @@
  },
  "233": {
   "id": 233,
+  "fish": true,
   "name": "Reedpike",
   "stack": 64,
   "food": 3,
@@ -1062,6 +1068,7 @@
  },
  "234": {
   "id": 234,
+  "fish": true,
   "name": "Sunfin",
   "stack": 64,
   "food": 2,
@@ -1069,6 +1076,7 @@
  },
  "235": {
   "id": 235,
+  "fish": true,
   "name": "Stormback",
   "stack": 64,
   "food": 3,
@@ -1076,6 +1084,7 @@
  },
  "236": {
   "id": 236,
+  "fish": true,
   "name": "Sandling",
   "stack": 64,
   "food": 1,
@@ -1083,6 +1092,7 @@
  },
  "237": {
   "id": 237,
+  "fish": true,
   "name": "Frostling",
   "stack": 64,
   "food": 2,
@@ -1099,5 +1109,13 @@
   "name": "Tangled Weed",
   "stack": 64,
   "desc": "Not a fish. Its fibres twist into string"
+ },
+ "241": {
+  "id": 241,
+  "name": "Creel",
+  "stack": 1,
+  "bag": 9,
+  "only": "fish",
+  "desc": "A basket for fish and nothing else. What you catch goes in by itself; use it from your hand to open it"
  }
 }

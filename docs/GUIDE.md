@@ -164,6 +164,12 @@ caught one, it takes some days until there's another. Cook them in a furnace.
 The **Amber Rod** (three sticks over amber, your Hand Line, amber) throws nearly twice as far, holds more line, and bends
 where the hand line would break.
 
+A **Creel** (six sticks and two string at a workbench) is a basket with 9 slots for fish and nothing else. Carry it, and what
+you land goes in by itself; use it from your hand to open it. It takes cooked fish too.
+
+Once you've caught a fish, villagers buy the kind their village likes, three for an Amber, and a town takes five of any kind.
+Fish in your creel count. Mosslings love Sandlings, Silver Perch and Frostlings as much as their favourite food.
+
 ## When you die
 If a fight kills you, your **death echo** rises where you fell: a ghost in your armour, with your best weapon and all you
 carried. Beat it to get everything back, and a **Lost Breath**. Five of those make a **Second Wind** at a workbench: carry it,

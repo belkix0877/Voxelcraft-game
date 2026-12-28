@@ -338,6 +338,8 @@ func talk(player_pos: Vector3) -> Dictionary:
 		data.charts = manager.towns.charts.offers(village)
 		data.chart = manager.towns.charts.buy
 		if not data.charts.is_empty(): data.trades = trades.slice(0, 2)
+	elif not FishLog.all().is_empty():          # (to somebody who fishes)
+		data.trades = trades + fish_deals(village, manager != null and manager.towns != null and manager.towns.rank(village) >= 3)
 	var r := rumour()
 	# (once the Barrow is no news to you, they tell of what lives round here and has a name)
 	var beast: String = manager.beasts.word(home.x, home.y, r) if not data.has("charts") and village != "" and manager != null and manager.beasts != null else ""
@@ -360,16 +362,32 @@ func rumour() -> Dictionary:
 	return gen.structures.barrows.rumour(home.x, home.y)
 
 # ── trading (shared with the trade screen and tests) ──
+## what a deal asks for: an item's id, or a list of them, any of which will do (a town buys any fish)
+static func asks(offer: Array):
+	return offer[0] if offer[0] is Array else int(offer[0])
+
+## the fish this village likes, and in a town any fish at all: [[ids or id, how many, amber, 1], ...]
+const FISH_LIKED: Array[String] = ["BROOK_TROUT", "SILVER_PERCH", "MUD_CARP", "REEDPIKE", "SUNFIN"]
+static func fish_deals(where: String, town: bool) -> Array:
+	if where == "": return []
+	var amber := int(Data.item_ids.AMBER)
+	var out := [[int(Data.item_ids[FISH_LIKED[posmod(where.hash(), FISH_LIKED.size())]]), 3, amber, 1]]
+	if town:
+		var any := []
+		for k in Fish.KINDS: any.append(int(Data.item_ids[Fish.KINDS[k].item]))
+		out.append([any, 5, amber, 1])
+	return out
+
 ## enough of the cost item in the inventory?
 static func can_trade(inv: Inventory, offer: Array) -> bool:
-	return inv != null and offer.size() >= 4 and inv.count(int(offer[0])) >= int(offer[1])
+	return inv != null and offer.size() >= 4 and inv.count_all(asks(offer)) >= int(offer[1])
 
 ## takes the cost and gives the result; returns [ok, leftover stack or null] (the leftover is what did not
 ## fit: the caller throws it as "drop_stack"). Refuses (changing nothing) when you can't afford it.
 static func trade(inv: Inventory, offer: Array) -> Array:
 	if not can_trade(inv, offer):
 		return [false, null]
-	inv.take(int(offer[0]), int(offer[1]))
+	inv.take_all(asks(offer), int(offer[1]))
 	var rid := int(offer[2])
 	var left := inv.add(rid, int(offer[3]))
 	var rest = Items.mk_stack(rid, left) if left > 0 else null

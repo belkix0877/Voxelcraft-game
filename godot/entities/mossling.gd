@@ -21,6 +21,7 @@ const MAX_TRUST := 100
 const NAMES: Array[String] = ["Pip", "Moss", "Bramble", "Tuft", "Clover", "Fern", "Burr", "Sprout", "Pebble", "Hazel",
 	"Thistle", "Nettle"]
 const FAVOURITES: Array[String] = ["APPLE", "COOKED_PORK", "COOKED_MUTTON", "ROASTED_GLOWCAP", "SKYFRUIT"]
+const LITTLE_FISH: Array[String] = ["SANDLING", "SILVER_PERCH", "FROSTLING"]      # every one of them loves these, raw, besides its own favourite
 const REFUSED: Array[String] = ["FLESH"]      # spoiled meat: it sniffs and turns away
 const STARTLE := 15                           # trust lost when you run at it or a monster hits you near it
 const FOLLOW_NEAR := 2.2                      # stops this close when following
@@ -138,20 +139,24 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	add_child(_tag)
 
 # ── rules (pure, for the tests) ──
+## its own favourite, or a little fish
+static func loves(id: int, favourite_key: String) -> bool:
+	return item_key(id) == favourite_key or LITTLE_FISH.has(item_key(id))
+
 ## trust a food gives: 20 to 35 by how filling it is, double for its favourite; 0 for what it won't eat
 static func trust_gain(id: int, favourite_key: String) -> int:
 	var food := Items.food_of(id)
 	if food <= 0 or REFUSED.has(item_key(id)):
 		return 0
 	var g := clampi(14 + food * 2, 20, 35)
-	return g * 2 if item_key(id) == favourite_key else g
+	return g * 2 if loves(id, favourite_key) else g
 
 ## hit points a food heals once it's yours: twice the food value, double for the favourite
 static func heal_of(id: int, favourite_key: String) -> float:
 	var food := Items.food_of(id)
 	if food <= 0 or REFUSED.has(item_key(id)):
 		return 0.0
-	return float(food * 2 * (2 if item_key(id) == favourite_key else 1))
+	return float(food * 2 * (2 if loves(id, favourite_key) else 1))
 
 static var _keys := {}
 
@@ -249,19 +254,19 @@ func use_by_player(stack, player_pos: Vector3) -> Dictionary:
 	if owned:
 		var heal := heal_of(id, fav)
 		if heal <= 0.0 or hp >= max_hp:
-			_sniff(item_key(id) == fav)
+			_sniff(loves(id, fav))
 			return {"handled": true, "eat": false}
 		hp = minf(max_hp, hp + heal)
 		_mended()
-		_munch(item_key(id) == fav)
+		_munch(loves(id, fav))
 		return {"handled": true, "eat": true}
 	var g := trust_gain(id, fav)
 	if g <= 0:
 		_sniff(false)
 		return {"handled": true, "eat": false}
 	trust = mini(MAX_TRUST, trust + g)
-	_munch(item_key(id) == fav)
-	if item_key(id) == fav:
+	_munch(loves(id, fav))
+	if loves(id, fav):
 		Events.emit_event("toast", {"text": "The Mossling loves %s!" % Data.name_of(id)})
 	if trust >= MAX_TRUST:
 		befriend()

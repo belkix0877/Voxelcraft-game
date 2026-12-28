@@ -52,6 +52,51 @@ func add(id: int, count := 1, dur := -1) -> int:
 			count -= t
 	return count
 
+## the slots inside a pack (a satchel, a creel), made when it's first asked for
+static func bag_of(s: Dictionary) -> Array:
+	if not (s.get("bag") is Array): s.bag = []
+	while s.bag.size() < int(Items.info(int(s.id)).get("bag", 0)): s.bag.append(null)
+	return s.bag
+
+## one of an item into a pack made for its kind (a fish into a creel): onto its own kind first, then a free slot.
+## False: no such pack, or they're all full
+func stow(id: int) -> bool:
+	for onto in [true, false]:
+		for s in slots:
+			if s == null or not Items.info(id).has(Items.info(int(s.id)).get("only", "-")): continue
+			var bag := bag_of(s)
+			for i in bag.size():
+				if onto and bag[i] != null and int(bag[i].id) == id and int(bag[i].count) < Items.max_stack(id):
+					bag[i].count = int(bag[i].count) + 1
+					return true
+				if not onto and bag[i] == null:
+					bag[i] = Items.mk_stack(id, 1)
+					return true
+	return false
+
+## how many you carry, with what's in the packs made for it (fish: loose and in the creel)
+func count_all(id) -> int:
+	var n := count(id)
+	for s in slots:
+		if s == null or not Items.info(int(s.id)).has("only"): continue
+		for inner in bag_of(s):
+			if inner != null and _matches(id, int(inner.id)): n += int(inner.count)
+	return n
+
+## takes n of them: the loose ones first, then out of those packs
+func take_all(id, n: int) -> void:
+	n -= take(id, n).size()
+	for s in slots:
+		if n <= 0: return
+		if s == null or not Items.info(int(s.id)).has("only"): continue
+		var bag := bag_of(s)
+		for i in bag.size():
+			if n <= 0 or bag[i] == null or not _matches(id, int(bag[i].id)): continue
+			var t := mini(n, int(bag[i].count))
+			bag[i].count = int(bag[i].count) - t
+			n -= t
+			if int(bag[i].count) <= 0: bag[i] = null
+
 ## adds a whole stack (keeps durability); returns what is left over (or null)
 func add_stack(stack):
 	if stack == null:

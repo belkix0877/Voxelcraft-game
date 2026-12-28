@@ -23,7 +23,7 @@ func _frames(n: int) -> void:
 func _on_toast(d: Dictionary) -> void: said.append(String(d.get("text", "")))
 
 func test_models_and_items() -> String:
-	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING", "FROSTLING", "OLD_BOOT", "TANGLED_WEED"]:
+	for n in ["HAND_LINE", "WORM", "BROOK_TROUT", "SILVER_PERCH", "GLASSEYE", "COOKED_FISH", "AMBER_ROD", "MUD_CARP", "REEDPIKE", "SUNFIN", "STORMBACK", "SANDLING", "FROSTLING", "OLD_BOOT", "TANGLED_WEED", "CREEL"]:
 		var id := int(Data.item_ids.get(n, -1))
 		if id < 0 or FishModels.of(id) == "": return n
 		if ItemMesh.for_item(id).get_aabb().size.length() < 0.5: return "%s has no body" % n

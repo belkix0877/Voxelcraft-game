@@ -900,6 +900,10 @@ static func tooltip_lines(s) -> Array:
 	var smelt := Crafting.smelt_result(id)
 	if smelt > 0:
 		out.append(["Smelts into %s" % Data.name_of(smelt), dim])
+	if info.has("only"):                       # (a creel says what's in it)
+		var held := 0
+		for inner in (s.bag if s.get("bag") is Array else []): held += int(inner.count) if inner != null else 0
+		out.append(["%s fish in it" % ("No" if held == 0 else str(held)), STAT])
 	if info.has("desc"):
 		out.append([String(info.desc), dim])
 	return out

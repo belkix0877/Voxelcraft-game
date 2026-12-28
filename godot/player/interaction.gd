@@ -477,14 +477,21 @@ func _grind(p: Vector3i) -> void:
 
 ## opens a satchel in hand: its slots live in the stack itself, so they travel and save with it
 func open_satchel(s: Dictionary) -> void:
-	var n := int(Items.info(int(s.id)).get("bag", 0))
-	if not (s.get("bag") is Array):
-		s.bag = []
-	var bag: Array = s.bag
-	while bag.size() < n:
-		bag.append(null)
+	var info := Items.info(int(s.id))
+	var what := {"slots": Inventory.bag_of(s), "satchel": true, "title": String(info.get("name", "Satchel"))}
+	if info.has("only"): what.only = String(info.only)
 	Events.emit_event("sfx", {"name": "cloth", "vol": 0.8})
-	open_container("chest", {"slots": bag, "satchel": true, "title": String(Items.info(int(s.id)).get("name", "Satchel"))})
+	open_container("chest", what)
+
+## what you landed: into a creel you carry if one has room, else to you like anything else. True: it's in the creel
+func give_catch(id: int) -> bool:
+	if not inv.stow(id):
+		give(id, 1)
+		return false
+	inv.changed()
+	Events.emit_event("item_picked_up", {"id": id, "count": 1})
+	Events.emit_event("sfx", {"name": "pop", "vol": 0.5, "pitch": randf_range(0.7, 0.85)})
+	return true
 
 ## gives items to the player: straight into the inventory (auto-collect), or as a drop at `at`
 func give(id: int, n: int, dur := -1, at = null) -> void:

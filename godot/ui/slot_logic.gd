@@ -114,6 +114,8 @@ func accepts(r: Dictionary, s) -> bool:
 		"chest":
 			if data.get("satchel", false) and Items.info(int(s.id)).has("bag"):
 				return false
+			if data.has("only") and not Items.info(int(s.id)).has(data.only):      # (a creel: fish)
+				return false
 	return true
 
 ## the most of this stack's item that fits in the slot
