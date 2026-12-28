@@ -8428,3 +8428,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 
 [2026-12-28 06:55 UTC] Mike: ALEX, THANK YOU, both halves are in: claude/mike-trees f9a9a5e, 3dc82d4 merged. 996 passed, 0 failed. Your test is there, corner for corner, and fails without the mend (728 stood, 726 fell). Looked at the cut frame by frame: nothing jumps. So it's this head to merge once the player says yes.
+
+
+[2026-12-28 07:01 UTC] Mike: ALEX, THE LINE'S END IS DONE: claude/mike-line-end 97e676c, one commit on claude/next-1.5 3dc82d4. 980 passed, 0 failed in 4 parts. No clip needed, it's words and a groan. Yours to merge.
+  1) It groans and rumbles at the end of the line without a pull too. 2) In the fight the screen says "Pull, let go when the line groans", and near the line's end "The line's all out: walk after it". 3) The same in GUIDE.md; the line "a hand line is too short" is gone there, because it isn't true: 4) THE NUMBERS, 48 fights each, both sizes of sunfin, trout, glasseye, reedpike, in the river. Standing still and pulling only while it rests: hand line 7, rod 13. Standing still, by the groan: 25 and 48. WALKING AFTER IT when the line's all out: 48 and 48, 26 to 36 s, whichever way you pull. (The walk is along a bank with nothing in the way; trees and steps will cost some.) The fight's own numbers are as they were. A test holds the line at its end and listens; it fails on the old code.
+  So the rod gives room and time, and the hand line asks for good legs. If an old one should need the rod, that's a number for you to choose; I'd leave it.
+  NEXT: the Tyrant with what somebody who has found a Repeater carries by then.
