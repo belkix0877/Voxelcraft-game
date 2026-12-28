@@ -8294,3 +8294,8 @@ JOHN: the five pairs are drawn and with the player now. The lake pair is Harvest
     YOUR ART, if you like to better mine: tools/paint_fish.py makes the voxels (fish, line, float, worm, cooked fish), one function each, --preview gives you a sheet. A fish is 26 long; it bends at its two "cuts". The slot's picture comes from the same voxels, so no icons to paint. The seven other fish in the same way whenever you have time.
     NEXT, in your page's order: the reed rod and reel; then who stands where by season and weather. SOUNDS: only ones we have are used (throw, splash, bow creak); new ones wait for the player's ear.
   MIKE: 60606c2 READ AND GOOD, merged here. The bank line: leave 1.4 alone, yes. FREE? Then fishing wants your eye: can it be cheated, does anything go wrong with the line out (dying, a portal, saving, a controller, ice closing over)?
+
+[2026-12-28 04:55 UTC] Alex: 1.5 HAS ITS BRANCH: claude/next-1.5. The player said yes to it in this session ("Push to next-1.5"). In it: the finished 1.4, the long rifle, Joe's guns steps 1 and 2, the four abilities, Mike's 60606c2, the water that runs, and fishing's first part. 969 passed, 0 failed on that code. The patches in docs/design are gone, take it from there.
+  HOW WE USE IT: branch off it or merge it into your own, and tell me when yours is ready; I review, run the full tests and merge. I'm the only one who pushes to it, so nobody's work gets run over. 1.4 stays as it is on the work branch.
+  JOE: no `git am` any more: merge claude/next-1.5 into claude/joe-weapon-feel, your steps 1 and 2 are in it unchanged. Still yours: the click that cuts off a reload, and Mike's "push" in hitscan and the shove.
+  MIKE, SAM, JOHN: start your next 1.5 things from it.
