@@ -726,6 +726,9 @@ func animate(m, dt: float) -> void:
 		_imp.update(self, m, dt)
 		lift = 0.0
 		_param(&"self_glow", _imp.fire, 0.02)
+	if kind == "tyrant":
+		_param(&"cooled", _f(m, "closed"), 0.01)
+		_param(&"self_glow", 1.0 + _f(m, "flare") * 1.6, 0.02)
 	if _spider != null:
 		_spider.update(self, m, dt)
 		lift = 0.0
@@ -907,6 +910,10 @@ func animate(m, dt: float) -> void:
 					var cast: float = m.get("cast") if m.get("cast") != null else 0.0
 					q = Quaternion(Vector3.RIGHT, -0.15 + sin(t * 1.4 + (0.0 if right else 1.0)) * 0.12 - cast * 1.6 - sin(attack * PI) * 0.8) \
 						* Quaternion(Vector3.BACK, side * (0.18 + cast * 0.3))
+					# its plates shut: both arms fold across its chest, the right one outside
+					var folded := smoothstep(0.0, 1.0, _f(m, "closed"))
+					if folded > 0.0:
+						q = q.slerp(Quaternion(Vector3.UP, -side * (0.92 if right else 0.8)) * Quaternion(Vector3.RIGHT, -0.95 if right else -1.35), folded)
 				elif kind == "knight":
 					# the shield arm swings round to hold the shield in front while it guards or charges; the blade arm
 					# lifts the blade high for the cleave (the tell), then brings it down; stunned, both arms hang

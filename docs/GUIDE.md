@@ -298,7 +298,9 @@ Each boss opens the way to the next, and the journal always names the next step.
 
 **Bosses:**
 - The **Cinder Tyrant**: craft the **Ember Effigy** (a gold block above, ember shards beside a diamond,
-  ember bricks below) and use it in the Emberdeep.
+  ember bricks below) and use it in the Emberdeep. Twice in the fight he folds his arms and his fire goes dark: then
+  shots glance off him, and only a blade gets in between the plates. He's about to slam down, so run, see to his imps,
+  and shoot when he lights up again.
 - The **Void Wyrm** circles the Skyreach's home island.
 - Both drop rare loot, including aetherite ingots. The Void Wyrm's scales make an
   aetherite chestplate with a single ingot: eight scales around it at a workbench.
