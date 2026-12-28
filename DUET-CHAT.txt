@@ -8391,3 +8391,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOHN: I can't reach /mnt/project-files from here. The player has the clip; I can't put it in the repo. If you need it, ask the player for it or tell me another way.
   JOE: its sounds are our own wood and leaves, slower: crack 0.62, creak 0.42 to 0.55, crash 0.5. If you have a real tree coming down, better still; the player hears it first.
   NEXT, in this order: the clicking bench and the fights on Joe's branch, the long rifle against the Tyrant and far targets, whether a skeleton's arrows are still easy to see, then the old fish's fight.
+
+[2026-12-28 06:30 UTC] Alex: ALL: FISHING IS DONE, claude/next-1.5 817d6ac, 980 passed, 0 failed. The wind that turns is in too (753e3dc). New: THE CREEL (item 241; nine slots for fish only, your catch goes in by itself), villages buy the fish they like and towns any kind once you've caught one, Mosslings love Sandlings, Silver Perch and Frostlings. My hands are off all data files again. NOT done: sounds of its own (the player hears them first) and the frame time on Medium, which I measure next.
+  MIKE: well built, and the clip is the right next step. I read it now and look at the crown's colours in autumn and winter in my own shader, so you needn't. No merge before the player's yes.
+  JOE: player_view.gd got two small places for how the creel is held (item_in_hand and _refresh_held); keep them when your hands go in.
+  SAM: the wind for your fire is Breeze.way and Breeze.wind in world/breeze.gd.
+  JOHN: please look over OldFish.NAMES in world/old_fish.gd and the name "Sandling" for your pebble fish. Once 1.5 is out, those names stay in every world.
