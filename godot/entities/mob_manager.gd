@@ -305,6 +305,7 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 ## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks. `push`: how hard it shoves a zombie,
 ## blocks a second (left out: by the damage, as a hand's blow or an arrow does; a gun's own is "push" in guns.json)
 const PUSH_MOST := 8.0
+var by_hand := false          # the blow landing now is a hand's or a blade's, no shot (the Tyrant's plates ask, boss_tyrant.gd)
 func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
 		return false
@@ -319,6 +320,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 		# how you fight (EchoManager keeps simple notes for your death echo): how far you were when it landed
 		if player != null:
 			Events.emit_event("player_struck_mob", {"mob": mob, "dist": Vector2(mob.body.pos.x - player.position.x, mob.body.pos.z - player.position.z).length()})
+	by_hand = push < 0.0 and _arrow == null
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
@@ -326,7 +328,6 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
 	_note_blow(mob, damage, from, away, push)
-	var by_hand := push < 0.0 and _arrow == null
 	if push < 0.0: push = 3.0 if _arrow != null else clampf(4.5 + damage * 0.4, 4.5, PUSH_MOST)
 	push *= mob.gives()
 	mob.kb = (mob.kb + away * push).limit_length(maxf(push, PUSH_MOST * mob.gives()))
