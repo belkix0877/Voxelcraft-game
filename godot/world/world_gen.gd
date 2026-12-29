@@ -1021,6 +1021,59 @@ func _tree_kind(biome: int, x: int, z: int) -> int:
 	return T_OAK if r < 0.82 else T_BIG_OAK
 
 
+## the tree the land was made with whose trunk stands in this column: [its kind, the ground's height], or [] (the same
+## choices as _decorate(), for one column; test_felling.gd keeps the two in step). Bushes aren't trees
+func tree_at(x: int, z: int) -> Array:
+	var G := _tree_grid
+	var gx := floori(float(x) / G)
+	var gz := floori(float(z) / G)
+	if x != gx * G + int(_hf(gx, 12, gz, 22) * G) or z != gz * G + int(_hf(gx, 13, gz, 23) * G): return []
+	var r := _hf(gx, 11, gz, 21)
+	if r > 0.96: return []
+	var col := _column(float(x), float(z))
+	var h := _height_of(col)
+	if h <= SEA or h >= 100 or h > CH - 20: return []
+	var biome := _biome_of(col, h)
+	var flora := _n_flora.get_noise_2d(float(x), float(z))
+	var dens := 0.4 + 1.6 * smoothstep(0.25, 0.6, flora) if biome == BIOME_PLAINS else 0.3 + 0.85 * smoothstep(-0.35, 0.3, flora)
+	if r >= _flora[biome * FLORA_N] * dens: return []
+	var slope := 0
+	for d: Vector2i in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+		slope = maxi(slope, absi(h - _height_at(float(x + d.x), float(z + d.y))))
+	if slope > 1: return []
+	var top := _surface(biome, h, slope, x, z, col) & 0xFF
+	if top != GRASS and top != SNOW_GRASS: return []
+	if Structures.in_village(structures.villages_near(x, z, x, z), x, z): return []
+	if gen_version >= 4 and structures.rings.near(x, z, x, z).any(func(o: Dictionary) -> bool: return maxi(absi(o.x - x), absi(o.z - z)) < PoleRings.CLEAR):
+		return []
+	return [_tree_kind(biome, x, z), h]
+
+## and the trees round a place, up to so far away: [[x, z, kind, height], ...]
+func trees_near(x: int, z: int, far: int) -> Array:
+	var out := []
+	for gz in range(floori(float(z - far) / _tree_grid), floori(float(z + far) / _tree_grid) + 1):
+		for gx in range(floori(float(x - far) / _tree_grid), floori(float(x + far) / _tree_grid) + 1):
+			var px := gx * _tree_grid + int(_hf(gx, 12, gz, 22) * _tree_grid)
+			var pz := gz * _tree_grid + int(_hf(gx, 13, gz, 23) * _tree_grid)
+			var t := tree_at(px, pz)
+			if not t.is_empty(): out.append([px, pz, t[0], t[1]])
+	return out
+
+## the blocks a tree is made of, alone on open ground: Vector3i -> [id, meta]
+func tree_cells(kind: int, x: int, h: int, z: int) -> Dictionary:
+	var b := PackedByteArray()
+	b.resize(Blocks.VOL)
+	var m := PackedByteArray()
+	m.resize(Blocks.VOL)
+	_tree(b, m, x - 8, z - 8, kind, x, h, z)
+	var out := {}
+	for y in range(h + 1, mini(CH, h + 24)):
+		var row := y * AREA
+		if b.slice(row, row + AREA).count(AIR) == AREA: continue
+		for c in AREA:
+			if b[row + c] != AIR: out[Vector3i(x - 8 + (c & 15), y, z - 8 + (c >> 4))] = [b[row + c], m[row + c]]
+	return out
+
 ## writes a leaf into air inside this chunk
 func _leaf(b: PackedByteArray, x0: int, z0: int, wx: int, y: int, wz: int, id: int) -> void:
 	var lx := wx - x0
@@ -1321,16 +1374,15 @@ func find_spawn() -> Vector3:
 	return Vector3(0.5, surface_height(0, 0) + 1, 0.5)
 
 
+static func kind_grown(sapling: int, r: float) -> int:
+	if sapling == Blocks.PINE_SAPLING: return T_TALL_SPRUCE if r < 0.3 else T_SPRUCE
+	if sapling == Blocks.BIRCH_SAPLING: return T_BIRCH
+	return T_BIG_OAK if r < 0.15 else T_OAK
+
 ## the blocks of a tree grown from a sapling at (x, h + 1, z): [[Vector3i, id, meta], ...].
 ## Uses the same tree shapes as the terrain; the tree is drawn into scratch copies of the 3×3 chunks around it.
 func tree_blocks(sapling: int, x: int, h: int, z: int, r: float) -> Array:
-	var kind := T_OAK
-	if sapling == Blocks.PINE_SAPLING:
-		kind = T_TALL_SPRUCE if r < 0.3 else T_SPRUCE
-	elif sapling == Blocks.BIRCH_SAPLING:
-		kind = T_BIRCH
-	elif r < 0.15:
-		kind = T_BIG_OAK
+	var kind := kind_grown(sapling, r)
 	var out := []
 	var y0 := maxi(0, h)
 	var y1 := mini(CH - 1, h + 40)

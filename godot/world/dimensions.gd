@@ -164,6 +164,7 @@ func travel(to: String, portal := 0, arrive = null) -> void:
 	_save_here()
 	main.mobs.clear()
 	main.drops.clear()
+	if main.felling != null: main.felling.clear()
 	main.block_entities.clear()
 	main.sim.clear()
 	if main.traps != null:
@@ -239,7 +240,7 @@ func _save_here() -> void:
 	if main.sim != null:
 		main.sim.settle_falling()
 	w.save_chunks()
-	w.save.save_json("entities.json", {"blocks": main.block_entities.save_data(), "drops": main.drops.save_data(),
+	w.save.save_json("entities.json", {"blocks": main.block_entities.save_data(), "drops": main.drops.save_data() + (main.felling.save_data() if main.felling != null else []),
 		"mobs": main.mobs.save_data() if main.mobs != null else []})
 
 ## survival.respawn(): dying in another dimension sends you home to your spawn point
