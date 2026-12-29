@@ -156,3 +156,41 @@ func _part_leave() -> void:
 		main._leave()
 		await wait(1.0)
 	else: check("they have left", await until(func() -> bool: return main.company.friends.is_empty()))
+
+## the host strikes poses three blocks off, and the guest takes a picture of each (needs a screen: pictures/together.png in its user folder)
+const POSES := [[125, []], [Blocks.TORCH, ["sneak"]], [165, ["use"]], [223, ["use"]], [0, ["move_forward"]]]      # item, keys
+func _part_pose() -> void:
+	var pics: Array[Image] = []
+	if guest:
+		main.hud_hidden = true
+		main.ui.visible = false
+	else:
+		for i in 4: main.inventory.armor[i] = Items.mk_stack(158 + i, 1)
+		for i in POSES.size():
+			main.inventory.slots[i] = Items.mk_stack(int(POSES[i][0]), 1) if POSES[i][0] > 0 else null
+		main.inventory.slots[7] = Items.mk_stack(164, 20)
+		main.inventory.changed()
+	for i in POSES.size():
+		var t0 := Time.get_ticks_msec()
+		if not guest:
+			main.interaction.selected = i
+			main.player.yaw = -PI * 0.35
+			for a: String in POSES[i][1]: Input.action_press(a)
+		await wait(1.2)
+		if guest:
+			var f := friend()
+			var off: Vector3 = f.eye_position() + Vector3(0, -0.35, 0) - main.player.eye_position()
+			main.player.yaw = atan2(-off.x, -off.z)
+			main.player.pitch = atan2(off.y, Vector2(off.x, off.z).length())
+			await wait(0.2)
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			pics.append(im.get_region(Rect2i(im.get_width() / 2 - 130, 0, 260, im.get_height())))
+		else: await wait(1.4)
+		if not guest: for a: String in POSES[i][1]: Input.action_release(a)
+		await wait(maxf(3.2 - (Time.get_ticks_msec() - t0) / 1000.0, 0.0))
+	if guest:
+		var all := Image.create(260 * pics.size(), pics[0].get_height(), false, pics[0].get_format())
+		for i in pics.size(): all.blit_rect(pics[i], Rect2i(Vector2i.ZERO, pics[i].get_size()), Vector2i(260 * i, 0))
+		all.save_png("user://together.png")
+		say("picture in " + ProjectSettings.globalize_path("user://together.png"))
