@@ -381,6 +381,82 @@ func _part_talk() -> void:
 	Settings.set_value("chat_filter", before)
 	Events.off("chat", hears)
 
+## the host sends the guest off somewhere (their own feet couldn't)
+func _send(to: Vector3) -> void:
+	var v: Host.Visitor = main.company.visitors.values()[0]
+	v.at = to
+	v.put = 1
+	main.company.link.send(v.id, Wire.PUT_BACK, Wire.pack({"at": WorldSave.v3(to)}))
+	await wait(1.0)
+	var ready := await until(func() -> bool: return v.put == 0 and main.world.is_ready_at(floori(v.at.x), floori(v.at.z)), 40.0)
+	check("they're there, %d blocks from me" % roundi(to.distance_to(main.player.position)), ready)
+	await wait(3.0)
+
+## what waits for somebody to come near, when only the guest does: a Barrow's guards, a named beast, the Mire Warden
+func _part_far() -> void:
+	var toasts := []
+	var bars := []
+	var hears := func(d: Dictionary) -> void: toasts.append(String(d.get("text", "")))
+	var shows := func(d: Dictionary) -> void: bars.append(String(d.get("name", "")) if d.get("visible") == true else "")
+	Events.on("toast", hears)
+	Events.on("boss_bar", shows)
+	var said := func(what: String) -> bool: return toasts.any(func(t: String) -> bool: return t.contains(what))
+	var some := func(type: String) -> bool: return main.mobs.mobs.any(func(m: Mob) -> bool: return m.type == type and m.alive())
+	var gen: WorldGen = main.world.gen
+	var ss = gen.structures
+	var h: Dictionary = ss.hollows.nearest(home.x, home.z, 4000.0)
+	if not guest:
+		main.mobs.spawning = false
+		main.mobs.clear()
+		main.time_of_day = 0.8
+		var b: Dictionary = ss.barrows.nearest(home.x, home.z, 4000.0)
+		var room := {}
+		for i in b.floors[0].rooms.size():
+			if room.is_empty() and not ss.barrows.guards(b, 0, i).is_empty(): room = b.floors[0].rooms[i]
+		await _send(Vector3(room.cx + 0.5, float(b.floors[0].y) + 0.05, room.cz + 0.5))
+		check("the Barrow's guards come for them", await until(func() -> bool: return main.mobs.mobs.any(func(m: Mob) -> bool: return m.barrow != ""), 15.0))
+		await _all_ready("guards seen")
+		var beasts: Array = []
+		for far: float in [600.0, 1500.0, 3000.0]:
+			if beasts.is_empty(): beasts = main.beasts.around(home.x, home.z, far)
+		var r: Dictionary = beasts[0]
+		main.time_of_day = 0.85
+		await _send(Vector3(r.x + 14.5, main.beasts.ground(main.world, r.x + 14, r.z) if main.world.is_ready_at(r.x + 14, r.z) else gen.surface_height(r.x + 14, r.z) + 1.0, r.z + 0.5))
+		check("%s (%s) is at home for them" % [main.beasts.title(r), r.type], await until(func() -> bool: return main.beasts.out.has(r.id), 30.0))
+		await _all_ready("beast seen")
+		var b2 = main.beasts.out.get(r.id)
+		if b2 != null: main.beasts._put_away(r.id)
+		var c := Hollows.chamber_centre(h)
+		await _send(Vector3(c) + Vector3(4.5, 0.05, 0.5))
+		check("the Warden wakes for them", await until(main.hollows.fighting, 20.0))
+		await _all_ready("warden seen")
+		check("it's still their fight", main.hollows.fighting())
+		var boss: Mob = main.hollows._fight.boss if main.hollows.fighting() else null
+		if boss != null:
+			var f := friend()
+			main.mobs.hit(boss, boss.hp * 10.0 + 1000.0, f.position, false)
+			check("beaten", await until(func() -> bool: return not main.hollows.down.is_empty(), 20.0))
+		await _all_ready("back again")
+	else:
+		await _all_ready("guards seen")
+		check("I see the guards", await until(func() -> bool: return main.mobs.mobs.size() > 0, 5.0), str(main.mobs.mobs.map(func(m: Mob) -> String: return m.type)))
+		await _all_ready("beast seen")
+		var theirs: Array = main.mobs.mobs.filter(func(m: Mob) -> bool: return m is Beast)
+		check("I see the beast", theirs.size() == 1, "%s, bar %s" % [theirs[0].rec.get("name", "?") if theirs.size() > 0 else "none", str(bars.slice(-1))])
+		await until(func() -> bool: return some.call("warden"), 60.0)
+		check("I see the Warden", some.call("warden"))
+		check("and read that it wakes", await until(func() -> bool: return said.call("Warden wakes"), 5.0), str(toasts.slice(-3)))
+		await wait(4.0)
+		check("and its bar", bars.any(func(t: String) -> bool: return t.contains("Warden")), str(bars.slice(-2)))
+		var hp: float = main.survival.health
+		check("it goes for me", await until(func() -> bool: return main.survival.health < hp or main.survival.dead, 40.0), "%.1f, %d" % [main.survival.health, int(main.survival.dead)])
+		await _all_ready("warden seen")
+		check("and read that it's beaten", await until(func() -> bool: return said.call("water runs out"), 25.0), str(toasts.slice(-3)))
+		check("this Hollow is clear here too", await until(func() -> bool: return main.hollows.down.has(HollowManager.key_of(h)), 5.0))
+		await _all_ready("back again")
+	Events.off("toast", hears)
+	Events.off("boss_bar", shows)
+
 func _come_in(to: String, as_name: String) -> String:
 	var answer := [null]
 	var at := to.split(":")

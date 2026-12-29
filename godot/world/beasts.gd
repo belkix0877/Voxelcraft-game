@@ -378,7 +378,7 @@ func _physics_process(dt: float) -> void:
 	_look_t -= dt
 	if _look_t > 0.0: return
 	_look_t = 1.0
-	_ahead(main.player.position.x, main.player.position.z)
+	for who: Player in folk.all(): _ahead(who.position.x, who.position.z)
 	_look()
 
 ## who should be out, and who shouldn't

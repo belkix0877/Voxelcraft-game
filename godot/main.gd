@@ -365,8 +365,7 @@ func _only_visit() -> void:
 	mobs.runs = false
 	weather.runs = false
 	block_entities.set_physics_process(false)
-	dims.set_physics_process(false)
-	dims.set_process(false)
+	dims.set_physics_process(false)      # (what's left of it: the bar of a boss near you)
 	interaction.felling = null
 	weather.fire.guided = true
 	company.ready_to_play()

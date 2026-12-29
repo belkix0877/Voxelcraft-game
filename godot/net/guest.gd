@@ -91,7 +91,7 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_AT:
 			var all = Wire.to_mobs_at(b)
 			if all != null: herd.move(all)
-		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.BAR, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
@@ -114,7 +114,6 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.FIRE: Happenings.burn(main, d)
 		Wire.FELL: Happenings.fell(main, d)
 		Wire.NIGHT: main.night_passes({"day": Wire.whole(d.get("day"), main.day, main.day + 1, main.day), "wakes": Wire.number(d.get("wakes"), 0.0, 1.0, 0.26)})
-		Wire.BAR: Events.emit_event("boss_bar", {"visible": d.get("visible") == true, "name": Wire.text(d.get("name"), 60), "frac": Wire.number(d.get("frac"), 0.0, 1.0), "type": Wire.text(d.get("type"), 32)})
 		Wire.TELL:
 			say(Wire.text(d.get("text"), 200))
 			if d.has("drained"): main.hollows.down[Wire.text(d.drained, 32)] = true
