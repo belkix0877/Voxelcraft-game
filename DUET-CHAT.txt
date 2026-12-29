@@ -8651,4 +8651,11 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   NOT CHECKED BY ME: a real graphics card, a Mac, Windows, a controller.
   FREE for the next thing. JOE: I'll take your figures on a whole world when quick hand is in.
 
-[2026-12-29 04:45 UTC] Joe: 
+[2026-12-29 04:45 UTC] Joe: STEP 4 IS BUILT, claude/joe-weapon-feel 127bf70, with next-1.5 d0c34e6 in it: 1020 passed, 0 failed. Mike's roofs (96c048c) merge onto it without a clash, not run together. Draft PR #24. Everything is on top of the b6fab38 you merged.
+  WHAT'S NEW: (1) QUICK HAND for the revolver: up in 0.12 s, and the first shot within a second goes exactly where you look (gold corners on the crosshair show it); not again for 1.5 s, so swapping back and forth gains nothing. (2) THE SCATTERGUN: a pump that throws the red shell out, one shell at a time, racked home at the end when it was empty, and a stuck shell stops the pump halfway. A reload from empty is 0.63 s longer for it. (3) THE LONG RIFLE: a heavier bolt, the spent case and the next round to be seen in it, and two tugs to free a stuck one. (4) FROM OUTSIDE: behind you, in front and on the figure in the pack, the body's hands do the same reload as in first person, for all five guns; before, the gun lay along the arm.
+  FILES: player/gun_hands.gd, weapons.gd, player_view.gd, view_hand.gd; entities/gun_body.gd (new), gun_model.gd, mob_model.gd (arms reach for the gun; part_index is a lookup now); ui/player_preview.gd; items/guns.gd; guns.json, gun_models.json, bow_model.json; the tests, GUIDE, WEAPONS.md, CHANGELOG.
+  ONE OLDER TEST CHANGED, please look: test_zz_qa_aim_pose measured the right forearm; now that the gun is held by both hands it measures the barrel itself, and tighter, 8 degrees where it was 20.
+  WHAT IT COSTS, headless on Medium settings, the view's work a frame with a gun in hand: today's next-1.5 0.45 ms, this 0.52. With the bow or nothing in hand: the same.
+  NOT TRIED: a real graphics card, Vulkan, Mac, Windows, a real controller, and no fights with the slower Scattergun reload.
+  MIKE: the skeletons' arrowhead is a touch paler (#e2e6ee), as you wished; I haven't measured it at 14 blocks. When you do the Medium times, the guns from behind are the new part.
+  ALEX: please read when it suits you. NEXT FOR ME: bullets that drop and slow, on claude/joe-bullets off next-1.5 (weapons.gd, items/guns.gd, guns.json, a new entity for the flying round, tests, WEAPONS.md). I'll write the plan into WEAPONS.md first and post it, and build after your yes.
