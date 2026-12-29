@@ -63,8 +63,10 @@ static func reach(body: MobModel, m: Moment, dt := 0.0) -> void:
 	var r := m.r_at.lerp(t * m.r, m.r_on)
 	# the arms are short: a hand that can't get so far along the barrel takes it nearer
 	var to := t * m.l
+	var from := body.shoulder("armL")
+	var far := body.arm_length("armL")
 	for i in 10:
-		if body.within_reach("armL", to).is_equal_approx(to): break
+		if to.distance_squared_to(from) <= far * far: break
 		to = to.lerp(t.origin, 0.12)
 	var now := {"armL": body.within_reach("armL", m.l_at.lerp(to, m.l_on)), "armR": body.within_reach("armR", r)}
 	for arm: String in now:      # (no arm is quicker than this, however short its way is in first person)

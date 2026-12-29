@@ -338,9 +338,11 @@ const REACH_DRAWN := Vector3(-0.95, 0.35, -0.40)       # ...and the right one wi
 
 ## the nearest place to `to` that the hand can get to
 func within_reach(arm: String, to: Vector3) -> Vector3:
-	var s: Vector3 = parts[part_index(arm)].pivot
-	var a := _upper_arm(arm)
-	return s + (to - s).limit_length((a + BowBody.FIST) * 0.995)
+	var s := shoulder(arm)
+	return s + (to - s).limit_length(arm_length(arm))
+
+func shoulder(arm: String) -> Vector3: return parts[part_index(arm)].pivot
+func arm_length(arm: String) -> float: return (_upper_arm(arm) + BowBody.FIST) * 0.995
 
 func _upper_arm(arm: String) -> float:
 	var f := part_index("fore" + arm.right(1))
@@ -375,10 +377,10 @@ func _reaching(arm: String, to: Vector3) -> Dictionary:
 
 ## the index of the part (and bone) with this tag, or -1
 func part_index(tag: String) -> int:
-	for i in parts.size():
-		if String(parts[i].tag) == tag:
-			return i
-	return -1
+	if _index.is_empty():
+		for i in range(parts.size() - 1, -1, -1): _index[String(parts[i].tag)] = i
+	return _index.get(tag, -1)
+var _index := {}
 
 ## a mesh of the armour pieces in `ids` (one per slot, 0 = none) fitted to `mm`'s skeleton, from characters.json
 static func armor_mesh(mm: MobModel, ids: Array) -> ArrayMesh:

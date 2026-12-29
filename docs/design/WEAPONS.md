@@ -357,6 +357,7 @@ far more in a fight than today, so the fights are measured before and after, and
   nearer than yours does. The figure in the inventory holds its gun the same way.
 - **What it costs** (cloud, no graphics card, today's game against this): the view's work a frame with a gun 0.32 ms and 0.48, with the bow 0.23
   and 0.51; five or six more things to draw and 700 more triangles. A gun taken up for the first time: 1 to 3 ms, once.
+  The body's arms reaching for the gun too (step 4) add 0.07 ms to that.
 
 ### Files I'd touch
 
