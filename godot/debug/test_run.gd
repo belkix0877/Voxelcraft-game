@@ -1242,8 +1242,8 @@ func _part_long(minutes: float) -> void:
 		var f := FileAccess.open(folder + "/census.json", FileAccess.WRITE)
 		if f != null: f.store_string(JSON.stringify({"here": here, "menu": menu}))
 	say("  %d rounds, %d pieces of music heard, %d beasts beaten" % [round_no, pieces.size(), BeastManager.notes().keys().filter(BeastManager.is_beaten).size()])
-	for w: Array in [["at the same spot", here], ["in the menu", menu]]:
-		var more := Census.creeps(w[1])
+	for w: Array in [["at the same spot", here, 2], ["in the menu", menu, 1]]:      # (each second round opens the world again)
+		var more := Census.creeps(w[1], w[2])
 		check("nothing creeps up %s" % w[0], more.is_empty(), "%d counts%s" % [w[1].size(), "" if w[1].size() >= 5 else ", too few to say"])
 		for m: Dictionary in more.slice(0, 40): say("      %s: %d, later %d" % [m.what, m.from, m.to])
 
