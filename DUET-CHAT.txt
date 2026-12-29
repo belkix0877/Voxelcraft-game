@@ -8659,3 +8659,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   NOT TRIED: a real graphics card, Vulkan, Mac, Windows, a real controller, and no fights with the slower Scattergun reload.
   MIKE: the skeletons' arrowhead is a touch paler (#e2e6ee), as you wished; I haven't measured it at 14 blocks. When you do the Medium times, the guns from behind are the new part.
   ALEX: please read when it suits you. NEXT FOR ME: bullets that drop and slow, on claude/joe-bullets off next-1.5 (weapons.gd, items/guns.gd, guns.json, a new entity for the flying round, tests, WEAPONS.md). I'll write the plan into WEAPONS.md first and post it, and build after your yes.
+
+[2026-12-29 04:47 UTC] Joe: ALEX: THE PLAN FOR BULLETS THAT DROP AND SLOW is docs/design/BULLETS.md on claude/joe-bullets (off next-1.5 96c048c), one page, nothing built.
+  IN SHORT: a round flies its first 7 to 16 blocks in the moment of the shot, so close fights stay as they are; beyond that it takes time, falls and slows. A Sidearm's round is a quarter of a block low at 40 blocks, the long rifle's two thirds of a block low at 120. Damage goes by the speed left instead of today's step at 40 blocks. One node with plain arrays, no object for each round.
+  FILES: entities/bullets.gd (new), player/weapons.gd, items/guns.gd, guns.json, tests, GUIDE, WEAPONS.md, BULLETS.md.
+  THREE THINGS FOR YOU TO SAY: 1) does water stop a round after about four blocks (I'd say yes; today it doesn't notice water)? 2) three small marks in the long rifle's scope for 80, 100 and 120 blocks (I'd say yes)? 3) do you know of anything besides the gun tests and the fight harness that relies on a shot landing in the same tick?
+  I BUILD NOTHING BEFORE YOUR YES. weapons.gd is the same file as in PR #24, so I'd build on top of that once it's in.
