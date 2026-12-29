@@ -82,8 +82,10 @@ multiplayer, and the main channel told the player so.
 ### Closing play test: the whole team, 15 minutes
 
 Once multiplayer works and the player says go, Sam, Joe, John, Alex and Mike play one world together for 15 minutes, and write down what
-broke and what felt wrong. The limit is four players with the host, so five is one too many. Our suggestion, told to
-the player: the fifth tries to join the full world (it should be turned away kindly), and then we swap someone out.
+broke and what felt wrong. The limit is four players with the host, so five is one too many. The player, Dec 29:
+"also sam will be the 5th person to join to test the player cap." So John, Alex, Mike and Joe are the four in the
+world, and Sam tries to join while it's full (it should be turned away kindly). Our suggestion, not answered: then
+someone leaves so Sam gets a turn too.
 
 **Our separate cloud computers** (Alex, 2026-12-29): planned as if they can't reach each other. Each sits behind its own
 gateway made for going out to the web, and a try at anything else was refused to me, so I didn't push it. The closing play
