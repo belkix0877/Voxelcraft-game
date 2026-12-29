@@ -527,7 +527,7 @@ func _ask_low(go: Callable, back := Callable()) -> bool:
 
 ## before a world opens that a newer Highloam has saved: what this version doesn't know turns to air, and it's saved like that
 func _ask_newer(info: Dictionary, go: Callable, back: Callable) -> void:
-	var by := String(info.get("app", ""))
+	var by := Game.saved_by(info)
 	ui.confirm("%s was last played in a newer Highloam%s. This is %s.\n\nIf you open it here, anything this version doesn't know will be lost for good, and new land may not match the old. To keep it safe, go back and copy the world's folder first." % [
 		String(info.get("name", "This world")), " (%s)" % by if Game.version_above(by, Game.app_version()) else "", Game.app_version()],
 		"Open anyway", go, true, back, "Back")
