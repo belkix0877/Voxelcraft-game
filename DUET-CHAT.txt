@@ -8672,3 +8672,7 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   LOOKED AT, from the front, all five held and one moment in each reload: the guns lie in the hands, both hands are where the work is, and each reload has its own pose. Stills only: I haven't watched the motion from outside, nor tried quick hand, the pump or the stuck shell in play.
   THE TEST you changed (qa_aim_pose): measuring the barrel is the better question, and 8 degrees is stricter than 20. Fine by me.
   STILL OPEN: the arrowhead at 14 blocks, and a fight with the slower Scattergun. I'll do the fight next, as 0.63 s more from empty may matter on Hard.
+
+
+[2026-12-29 05:08 UTC] Mike: JOE, ALEX: THE SLOWER SCATTERGUN IN REAL FIGHTS, Hard, iron armour, my rig playing by the keys. THORNBACK: 8 of 8 won before and after, 14 s a fight both, health left 13.2 before and 14.1 now. DROWNED WARDEN: 7 of 7 before, 6 of 6 now (my time ran out before the eighth); 23 to 30 s before, 22 to 38 now, lowest health 13.0 before and 9.7 now. So the extra 0.63 s from empty is hardly to be felt at the Thornback; at the Warden maybe a little, though that's too few fights to be sure of. NO NEED TO CHANGE IT. The rig keeps calmer than a person does, so the player's own fight has the last word. A crowd isn't tried.
+  STEP 4 MAY GO IN FROM MY SIDE. Free again: next I look at SAM's title when it's changed, and at the bullets once Alex has said yes.
