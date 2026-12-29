@@ -188,7 +188,8 @@ func _strikes(shot: Shot, m: Mob, at: Vector3, way: Vector3, flown: float) -> vo
 	shot.gun.hits_mob(m, at, flown, shot)
 	landing = 0
 
-## dust or drops where it lands, the bigger the further off, or you'd see nothing of it from where you stand
+## dust or drops where it lands, the bigger the further off, or you'd see nothing of it from where you stand. It stays about there:
+## it's what you go by for the next shot
 func _puff(at: Vector3, c: Color, flown: float) -> void:
 	if mobs.fx == null: return
 	var l: Vector2 = mobs.world.approx_light(at)
@@ -196,8 +197,8 @@ func _puff(at: Vector3, c: Color, flown: float) -> void:
 	var big := 0.06 + 0.0055 * flown
 	for k in Settings.scaled_count(8, Settings.particle_density()):
 		var g := (0.78 + randf() * 0.22) * shade
-		var out := Vector3(randf() - 0.5, randf() * 0.9, randf() - 0.5)
-		mobs.fx.add(at + out * big, out * (2.0 + big * 5.0), Color(c.r * g, c.g * g, c.b * g), 0.45 + randf() * 0.45, big * (0.7 + randf() * 0.7), 2.0)
+		var out := Vector3(randf() - 0.5, randf() - 0.4, randf() - 0.5)
+		mobs.fx.add(at + out * big, out * (1.0 + big * 1.5) + Vector3(0, 0.25, 0), Color(c.r * g, c.g * g, c.b * g), 0.45 + randf() * 0.45, big * (0.7 + randf() * 0.7), 0.4)
 
 # ── the streaks ──
 func _process(dt: float) -> void:

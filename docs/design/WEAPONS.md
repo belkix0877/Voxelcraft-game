@@ -273,7 +273,7 @@ Not in it: bosses, the rest on a block, the shove, and how it feels in a person'
 4. **Scattergun and long rifle,** and the arms seen from behind (built Dec 29).
 5. **The bow (built Dec 28, before step 3):** the player, after step 2's clip: "you're holding the bow wrong, and there is no animation of
    you pulling back the arrow in the bow. So it looks very unrealistic." Of the kick in the same clip: "about right", so that stays.
-6. **The long rifle holds five,** and **bullets that drop and slow** (a step of its own after step 3), each by itself.
+6. **The long rifle holds five,** and **bullets that drop and slow** (a step of its own after step 3; built Dec 29, BULLETS.md), each by itself.
 7. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
 
 Nothing is merged before the player has seen a clip and Alex has reviewed it. The long rifle goes in first, by itself.

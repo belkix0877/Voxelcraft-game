@@ -100,6 +100,18 @@ func _run() -> String:
 				if low != floori(0.5 + want.x): return "%s, glass at %d blocks, %.3f s a tick: broken %d high, wanted %d" % [k, far, dt, low, floori(0.5 + want.x)]
 				if far > 20 and absf(t - want.y) > dt + 0.02: return "%s: %.2f s to %d blocks, wanted %.2f" % [k, t, far, want.y]
 			for x in 3: for y in 7: world.set_block(b.x - 1 + x, b.y - 5 + y, b.z - far, Blocks.AIR)
+	# (the lines in the rifle's scope lie where its round is, whatever the player's view)
+	var rifle := Items.mk_stack(int(Data.item_ids.LONG_RIFLE))
+	rifle.att = ["scope"]
+	var fov_was = Settings.get_value("fov")
+	for fov: float in [60.0, 90.0]:
+		Settings.set_value("fov", fov)
+		var lines := w.scope_marks(rifle)
+		for n in 3:
+			var d := float([80, 100, 120][n])
+			var seen := atan(float(lines[n]) * tan(deg_to_rad(fov * Weapons.scope_zoom(rifle) * 0.5)))
+			if absf(d * tan(seen) + Guns.fall_at(Guns.spec(int(rifle.id)), d).x) > 0.02: return "the scope's line for %.0f blocks is off, view %.0f" % [d, fov]
+	Settings.set_value("fov", fov_was)
 	# 2 a creature that crosses in the meantime is hit where it is when the round gets there, with what's left at that distance
 	for z in range(38, 43): for x in range(-3, 4): world.set_block(b.x + x, b.y - 2, b.z - z, Blocks.STONE)
 	var m: Mob = main.mobs.spawn("zombie", Vector3(b.x + 0.5, b.y - 1, b.z - 39.5))

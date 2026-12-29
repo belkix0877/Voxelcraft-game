@@ -838,9 +838,15 @@ var _held_for := 0.0
 var _hinted = null
 ## where a round is at the distances the scope is marked for ("marks"): below the middle, as parts of half the view's height
 func scope_marks(s) -> Array:
-	var spec := Guns.spec(int(s.id))
-	var half := tan(deg_to_rad(float(Settings.get_value("fov")) * scope_zoom(s) * 0.5))
-	return spec.marks.map(func(d): return snappedf(-Guns.fall_at(spec, float(d)).x / float(d) / half, 0.0001))
+	var wide := float(Settings.get_value("fov")) * scope_zoom(s)
+	if _marks_for != [int(s.id), wide]:
+		var spec := Guns.spec(int(s.id))
+		var half := tan(deg_to_rad(wide * 0.5))
+		_marks = spec.marks.map(func(d): return snappedf(-Guns.fall_at(spec, float(d)).x / float(d) / half, 0.0001))
+		_marks_for = [int(s.id), wide]
+	return _marks
+var _marks: Array = []
+var _marks_for: Array = []
 
 func _announce() -> void:
 	var s = held()

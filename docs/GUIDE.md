@@ -273,6 +273,9 @@ Each boss opens the way to the next, and the journal always names the next step.
   again. Aim with a block's edge just under the barrel (a wall, a sill, a slab) and the gun rests on it, steady; the Sidearm
   can't. **G** shoves what's at arm's length with the gun (on a controller the right stick's click, while a gun is in hand). Fit a scope, extended magazine, suppressor or foregrip at the bench (the Scattergun takes no
   scope).
+- **Far off a round takes its time:** up close it lands as you fire. Further out it needs a moment, falls a little and hits less
+  hard, so aim ahead of what runs and a hand higher at what is far: at 40 blocks a Sidearm's round is a quarter of a block low, at 60
+  nearly a whole one. Dust shows you where it landed. Water stops a round after about four blocks.
 - **What only that gun can do:** the **Sidearm** shoots true while you sprint or hang on a ladder; any other gun slows you to
   a walk as you fire, and on a ladder they want both your hands. The **Repeater** shoots closer together with every hit on
   the same creature: small gold corners close in on the crosshair, and a second without a hit loses it. The
@@ -281,7 +284,8 @@ Each boss opens the way to the next, and the journal always names the next step.
 - **The Long Rifle:** four iron and two planks at the gunsmith bench. It holds five rounds and hits hard: a head shot drops
   a zombie as far off as you can make it out. Your hand works the bolt after every shot, by itself. **R** puts in only the
   rounds that are missing, one at a time; pull the trigger and it stops there, shuts and is ready. Stand still and aim (right-click): from the hip, or walking, it hardly hits anything.
-  It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds.
+  It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds. Its rounds fly the straightest
+  and hit as hard far off as close by. The three short lines under the scope's cross are for 80, 100 and 120 blocks: put that line on what you want to hit.
 - **The Revolver:** six rounds that hit twice as hard as the Sidearm's, but fewer of them and slower. It is held in one hand till you
   aim. **R** swings the cylinder out, the empties fall, and only the missing rounds go in, one at a time; pull the trigger
   and it shuts on what's in it. It shoots Rounds and takes no fittings. It is up in a blink: pull the trigger as you take it out,
