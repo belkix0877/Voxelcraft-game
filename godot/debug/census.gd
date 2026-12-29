@@ -6,6 +6,7 @@ extends RefCounted
 
 const DEEP := 4                  # so many objects down from a node
 const FROM := 24                 # a list shorter than this isn't worth a word
+const ENOUGH := 8                # so many in a row before a drip can be told from chance
 const TOTALS := ["objects", "resources", "nodes", "nodes in no tree", "video memory (KB)"]      # (lists may well grow a little each time: places you've seen)
 
 ## {what: how many}
@@ -73,8 +74,10 @@ static func _static_lists(path: String, called: String, c: Dictionary) -> void:
 
 ## what is steadily more in the later ones: [{what, from, to}], the most grown first. The first few are left to the warming up;
 ## then the middle of the earlier half is held against the middle of the later one, and the last one may not have come down.
-## A total that goes up nearly every time is told however little it is: a few things left behind at each opening
-static func creeps(all: Array) -> Array:
+## A total that goes up nearly every time is told however little it is: a few things left behind at each opening.
+## every: 2 when each second one was taken after something else than the one before (a world opened again, one played on). What only
+## goes up and down between the two isn't told: it has to creep in one kind held by itself, once there are enough of each to say
+static func creeps(all: Array, every := 1) -> Array:
 	var warm := maxi(1, all.size() / 5)
 	var some := all.slice(warm)
 	if some.size() < 4: return []
@@ -83,16 +86,21 @@ static func creeps(all: Array) -> Array:
 	var found := []
 	for n: String in names:
 		var row: Array = some.map(func(c: Dictionary) -> int: return int(c.get(n, 0)))
-		var a := _middle(row.slice(0, row.size() / 2))
-		var b := _middle(row.slice(row.size() / 2))
-		var least := FROM if not n.contains("KB") else 4096
-		if not (n in TOTALS and _drips(row)) and (b - a < maxf(least, a * 0.05) or int(row[-1]) < b * 0.9): continue
-		found.append({"what": n, "from": a, "to": b})
+		if not _more(n, row): continue
+		if every > 1 and row.size() >= ENOUGH * every and not range(every).any(func(k: int) -> bool: return _more(n, row.slice(k, row.size(), every))): continue
+		found.append({"what": n, "from": _middle(row.slice(0, row.size() / 2)), "to": _middle(row.slice(row.size() / 2))})
 	found.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p.to) / maxf(p.from, 1.0) > float(q.to) / maxf(q.from, 1.0))
 	return found
 
+static func _more(n: String, row: Array) -> bool:
+	if n in TOTALS and _drips(row): return true
+	var a := _middle(row.slice(0, row.size() / 2))
+	var b := _middle(row.slice(row.size() / 2))
+	var least := FROM if not n.contains("KB") else 4096
+	return b - a >= maxf(least, a * 0.05) and int(row[-1]) >= b * 0.9
+
 static func _drips(row: Array) -> bool:
-	if row.size() < 8: return false
+	if row.size() < ENOUGH: return false
 	var up := 0
 	for i in range(1, row.size()): up += int(row[i] > row[i - 1])
 	return up >= (row.size() - 1) * 0.9
