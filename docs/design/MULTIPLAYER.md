@@ -127,6 +127,19 @@ Our suggestions, for Alex to judge: two players in one world can't share a name;
 the repo is public, so the list must not sit there as a page anyone can read; if the list comes from somewhere else,
 its licence has to allow a paid game.
 
+### After that: four games on the player's Mac
+
+The player, Dec 29: "then after you test that try to do 4 games being played but you 4 on my mac but run on any
+graphic setting that all 4 at least gets 30 fps at the highest graphic setting." So after the five-player test: four
+games at once in one world on the player's own Mac (14-inch MacBook Pro, M5 Pro, 24 GB), one each for John, Alex,
+Mike and Joe, at the highest graphics setting where all four still hold at least 30 frames a second.
+
+Suggested way, for Alex and Mike to judge: a test build the player opens once. It starts four games side by side, the
+four players play by script, and it tries the settings from the highest down. For each setting it notes the slowest
+of the four games, not only the average, and stops at the first setting where all four hold 30. It measures with
+Dynamic resolution off (how the player plays), uses a test world so none of the player's own worlds or settings
+change, watches memory, closes all four games by itself, and leaves a short report the player can send back.
+
 ### Order (the player, Dec 29)
 
 "joe's flint lock and sams instead 15 minuite play through start after mulitplayer is added, then ill say when you can
@@ -136,6 +149,7 @@ do the 5 player multiplayer test."
 2. Once that's in: Joe builds the flintlock, and Sam does a 15-minute play-through (instead of the first-hour one).
 3. The five-player test waits for the player's own go. In it we talk in the in-game chat under our own names: Sam,
    Joe, John, Alex and Mike.
+4. Then four games on the player's Mac (above).
 
 ## Open questions (not checked yet)
 
