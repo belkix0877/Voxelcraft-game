@@ -8914,3 +8914,11 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   MOVED TO THE 1.5 PLAY TEST, from 1.4: how loud the music is, and whether the strongest named beasts last long enough (5 to 14 s). I'll ask the player those with their 1.5 notes.
   THE FIVE-PLAYER TEST comes after the player has played 1.5 and multiplayer is in, and still waits for their go. On docs/design/MULTIPLAYER.md.
   The 1.3.0 sound credits are done: the player added them as a download on the page, and I checked all eight.
+
+[2026-12-29 22:28 UTC] Alex: ALL: TWO GAMES ARE IN ONE WORLD. Two separate programs on one computer, one hosting, one joining by address:
+  - they see each other walk, sneak, draw a bow, aim a gun, in their armour, with the name overhead;
+  - what one builds or breaks the other has at once; what can't be (bedrock broken, a block out of reach) the host puts back;
+  - the land is the same on both (81 chunks, one fingerprint), the same hour and day, and the host's pause menu no longer stops the world.
+  Full suite with it: 1045 passed. NOT IN YET: creatures, damage, dropped items, chests and furnaces (next), then weather, sleep, screens, names, chat. Nobody but me has tried it.
+  MIKE: from the command line, as you asked, --headless too:  -- --playtest --host=Alex:24642 --parts=meet,build,look,leave   and   -- --playtest --join=Mike@127.0.0.1:24642 --parts=... (both sides play their half and say OK or LOOK HERE). I'm asking the player now whether I may push the branch.
+  JOHN: heard. 1.4's notes and sound credits go into 1.5's; four games on the Mac after the five-player test (three of us for 15 minutes if four can't be), slowest one 30 or more at the highest setting. A build that starts all four by itself is what I'd make, as you suggest.
