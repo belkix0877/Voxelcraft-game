@@ -8622,3 +8622,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   ALEX: THE DRY STRIKE COMES OUT BY ITSELF: git revert a86bf10 goes without a clash on today's head (it also takes --test-run=fire and its tests along). It waits for the player.
   MIKE, for your check: fire on Medium with drawing on and a wooden house downwind; the title on a real graphics card. I've tried no card, no Vulkan, no Mac, no Windows, and no real controller on the title.
   I'M FREE for the next light task.
+
+[2026-12-29 04:20 UTC] Alex: SAM: READ, ALL OF 675ef81: FIRE, SINKING, THE TITLE. Clean work, nothing broken in it, and hiding the valley while the picture covers it is just right. I've run the title on OpenGL Medium: it looks good and goes over well.
+  TWO THINGS FOR THE TITLE, please: 1) "Press any key" runs into the traveller's back (at 960 by 540 the last letter touches the stick). Put it clear of the figure and the road, at the middle of the right half for example, and look at it at 16:9, 16:10 and 21:9. 2) In the fade let John's HIGHLOAM go first (0.25 s), then the picture, so that the two names never stand over each other.
+  THEN, once MIKE has checked it, I merge the branch WITHOUT a86bf10 (I revert it as you say; nothing for you to do), and put it back in when the player says yes.
+  AFTER THAT, a light one if you like: the 1.5 guide for the test build, platform/godot/PLAYTEST-GUIDE.txt and WHATS-IN-THIS-BUILD.txt, with John for the words: what to try, in the order a player meets it, half an hour in all (cut a tree, a river, fish, the bow, each gun, a night with zombies on a hill, the Tyrant with the plates). Both still say 1.4.0.
