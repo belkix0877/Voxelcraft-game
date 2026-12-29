@@ -140,6 +140,11 @@ of the four games, not only the average, and stops at the first setting where al
 Dynamic resolution off (how the player plays), uses a test world so none of the player's own worlds or settings
 change, watches memory, closes all four games by itself, and leaves a short report the player can send back.
 
+Fallback, the player, Dec 29: "or if 4 does not work since there is not 4 claude code session, then sam, mike, and
+alex will just use the mac to play on it / test for 15 minutes". If the self-running build works, one start opens all
+four games, so the number of sessions doesn't matter and four stays the first choice; three (Sam, Mike, Alex, 15
+minutes) is the fallback. Our reading, not confirmed: the 30 frames a second goal stays the same with three.
+
 ### Order (the player, Dec 29)
 
 "joe's flint lock and sams instead 15 minuite play through start after mulitplayer is added, then ill say when you can
