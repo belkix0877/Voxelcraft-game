@@ -752,6 +752,8 @@ func animate(m, dt: float) -> void:
 		lift += _spider.raised
 	elif dead > 0.0 and _tumbles(m, kind):           # the way it was struck
 		_tumble.step(dt)
+		# it doesn't go while it still rolls or a river has it
+		if kind != "knight" and not _tumble.still and m.get("lies") != null: m.lies = maxf(m.lies, minf(dead + 2.0, 14.0 if _tumble.wet() else 7.0))
 		if kind == "knight": _param(&"crumble", KnightFall.crumbled(dead - _kfall.late))
 	elif dead > 0.0 and kind == "skeleton":      # every bone falls on its own
 		if _bones == null:
