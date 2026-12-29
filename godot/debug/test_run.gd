@@ -998,6 +998,7 @@ func _part_again() -> void:
 	clock(50, 10.0)
 	fair_weather()
 	await wait(3.0)
+	main.mobs.clear()          # (whatever still hits you, a big slime's pieces, wears your armour while the bag is compared)
 	var q := Vector3i(p.position.floor()) + Vector3i(2, 6, 0)
 	main.world.set_block(q.x, q.y, q.z, Blocks.PLANKS)
 	var had := JSON.stringify(main.inventory.to_dict())
@@ -1012,10 +1013,17 @@ func _part_again() -> void:
 	_timing = true
 	check("you are where you were", p.position.distance_to(at) < 3.0, "%s, was %s" % [p.position.round(), at.round()])
 	check("what you built is there", block(q) == Blocks.PLANKS)
-	check("your bag is as it was", JSON.stringify(main.inventory.to_dict()) == had)
+	var has := JSON.stringify(main.inventory.to_dict())
+	check("your bag is as it was", has == had, "" if has == had else _differs(had, has))
 	check("it's the same day", main.seasons.date() == date, "%s, was %s" % [main.seasons.date(), date])
 	check("and you're as well as before", absf(main.survival.health - life) < 2.5, "health %.1f, was %.1f" % [main.survival.health, life])
 	await shot("opened again")
+
+## where two texts part: the word before, and what the one and the other say from there
+static func _differs(a: String, b: String) -> String:
+	var i := 0
+	while i < mini(a.length(), b.length()) and a[i] == b[i]: i += 1
+	return "it was ...%s, it is ...%s" % [a.substr(maxi(0, i - 40), 80), b.substr(maxi(0, i - 40), 80)]
 
 func _part_fly() -> void:
 	clock(33, 10.0)
