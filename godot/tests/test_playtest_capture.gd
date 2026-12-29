@@ -20,7 +20,7 @@ func test_boss_kit() -> String:
 		return "main.gd hands out the kit outside playtest builds"
 	return ""
 
-## the same for "try 1.5" worlds: real items, room for all of them, and a river to pin
+## the same for "try 1.4" worlds: real items, room for all of them, and a river to pin
 func test_try_kit() -> String:
 	var inv := Inventory.new()
 	for e: Array in PlaytestCapture.TRY_KIT:

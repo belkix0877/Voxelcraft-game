@@ -1,6 +1,6 @@
 # Highloam player's guide
 
-For version 1.5.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.4.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -97,7 +97,12 @@ blocks.
 ## Weather and the living land
 **Weather** shows itself before it comes: clouds close in from one side, the wind gets up, birds fall silent and animals
 make for shelter. Lightning strikes the tallest thing near you, so stay away from it. A tree that's hit burns, and grows back
-over the next days. A wooden roof may catch fire, but the rain puts it out and nothing is lost.
+over the next days. In the rain a wooden roof only flickers, and nothing is lost.
+
+**Forest fires.** After a long dry spell lightning can come before the rain does, and then the fire spreads. It climbs far sooner
+than it comes down, runs with the wind and hardly against it, and in a stiff wind burning leaves carry it ahead. The rain puts
+it out and the trees grow back, but planks, wool, ladders and shelves that burn are gone. So build in stone close to
+a wood, or keep a strip clear of trees.
 
 **The year** has six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall and Deepfrost, and it starts in spring. Leaves
 turn and fall in autumn. In winter days are short, snow settles and lakes freeze, shallow water first: ice by the shore may hold

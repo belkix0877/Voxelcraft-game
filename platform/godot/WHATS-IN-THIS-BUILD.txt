@@ -1,17 +1,19 @@
-Highloam 1.5.0
+Highloam 1.4.0
 ==============
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
 
-NEW IN 1.5.0: RIVERS, FISH, TREES THAT FALL, AND HANDS ON EVERY WEAPON
-----------------------------------------------------------------------
+NEW IN 1.4.0: RIVERS, FISH, FALLING TREES, NAMED BEASTS, AND HANDS ON EVERY WEAPON
+----------------------------------------------------------------------------------
 - Rivers flow. They carry you, creatures and whatever floats, and you can see which way they run.
 - Fishing, for a fish you can see. Nine kinds, each with its own water, season and hour, ice fishing among them, and here
   and there an old giant with a name. A Hand Line to begin with, an Amber Rod later, a Creel to carry the catch. Villagers
   buy fish, and Mosslings love some of them.
 - Trees fall. Cut through a wild tree's trunk and it comes down in one piece: get out of its way. A tall one smashes the
   roof it lands on; the walls hold, and so does the roof over a bed. Trees you built yourself stay as they are.
+- Forest fires. After a long dry spell, lightning can set a tree alight just before a storm. Fire climbs fast, runs with the
+  wind, and burning leaves carry it ahead. Rain puts it out and the trees grow back, but wood you built downwind can burn.
 - What's heavy sinks. Iron, stone and tools go to the bottom, and you can dive for them; wood, food, cloth and trophies float.
 - The wind turns over the day and with the weather. Grass, leaves, rain, smoke, clouds and arrows go with it.
 - Hands on every weapon. You see them draw the bow and do each reload, step by step, and a step that's done stays done. From
@@ -26,10 +28,6 @@ NEW IN 1.5.0: RIVERS, FISH, TREES THAT FALL, AND HANDS ON EVERY WEAPON
 - The Cinder Tyrant shuts his plates twice in the fight. Shots glance off then; a blade still gets in.
 - A title picture to begin with. Any key goes on to the menu.
 - Many things lying on the ground cost far less time.
-- Keep worlds you've played in 1.5 for 1.5 and later: 1.4.0 doesn't know the fish and the new guns.
-
-NEW IN 1.4.0: NAMED BEASTS AND MUSIC
-------------------------------------
 - Named beasts. Here and there in the Overworld lives a zombie, a skeleton, a spider or a big slime with a name of its own. It
   never leaves its home. The further from where you began, the stronger they are; the strong ones have a move that their
   kind hasn't, and always show it first.
@@ -39,7 +37,8 @@ NEW IN 1.4.0: NAMED BEASTS AND MUSIC
 - Every world has its own, and the worlds you already have get theirs too. On Peaceful there are none.
 - Music: eleven pieces made for the game, in the menu and in your worlds. How loud: Settings, Music.
 - By controller, the D-pad scrolls the map's list of places to its last one.
-- Keep worlds you've played in 1.4 for 1.4 and later: 1.3.0 doesn't know the trophies, and would lose them.
+- Keep worlds you've played in 1.4 for 1.4 and later: 1.3.0 doesn't know the trophies, the fish and the new guns, and would
+  lose them.
 
 NEW IN 1.3.0: THE YEAR
 ----------------------

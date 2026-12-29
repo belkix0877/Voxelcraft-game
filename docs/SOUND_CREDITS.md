@@ -47,7 +47,7 @@ ask; CC0 ones are listed too, with thanks. The recordings were cut, trimmed, lev
 | stream | Stream Sounds | kurt | CC-BY 3.0 | https://opengameart.org/content/stream-sounds |
 | lava | Swamp Environment Audio | LokiF | CC0 | https://opengameart.org/content/swamp-environment-audio |
 | rain_roof_wood | The rain knocks on the roof of the tent | Nikolaj Terent'ev | CC-BY 3.0 | https://archive.org/details/aporee_24947_28941 |
-| thunder, thunder_far | Thunder & lightning ambience (field recording) | Gregor Quendel | CC-BY 4.0 | https://opengameart.org/content/thunder-lightning-ambience-field-recording |
+| thunder, thunder_far, rifle_roll | Thunder & lightning ambience (field recording) | Gregor Quendel | CC-BY 4.0 | https://opengameart.org/content/thunder-lightning-ambience-field-recording |
 | imp | Tiny vicious creature | Darsycho | CC0 | https://opengameart.org/content/tiny-vicious-creature |
 | wind | wind1 | Luke.RUSTLTD | CC0 | https://opengameart.org/content/wind1 |
 | death, zombie_death, zombie_hurt | Zombie / Skeleton / Monster Voice Effects | ArcadeParty | CC0 | https://opengameart.org/content/zombie-skeleton-monster-voice-effects |

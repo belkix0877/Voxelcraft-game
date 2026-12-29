@@ -60,15 +60,15 @@ static func boss_kit(m: Node) -> bool:
 	Events.emit_event("toast", {"text": "Boss test: you have the gear, and the map has a pin"})
 	return true
 
-## what the guide of the 1.5 test build asks for, in the order it lies in the pack: the first nine are the hotbar
+## what the guide of the 1.4 test build asks for, in the order it lies in the pack: the first nine are the hotbar
 const TRY_KIT := [["Iron Axe", 1], ["Iron Sword", 1], ["Sidearm", 1], ["Revolver", 1], ["Scattergun", 1], ["Repeater", 1], ["Long Rifle", 1], ["Bow", 1],
 	["Amber Rod", 1], ["Worm", 16], ["Creel", 1], ["Rounds", 384], ["Shells", 96], ["Arrow", 64], ["Steak", 24], ["Torch", 32], ["Iron Pickaxe", 1],
 	["Cobblestone", 64], ["Basalt", 14], ["Ember Striker", 1], ["Ember Effigy", 1]]
 
-## a new Survival world named "try 1.5" (playtest builds only) starts you with every weapon, a rod, iron armour, what the way to the
+## a new Survival world named "try 1.4" (or "try 1.5", what these builds were called; playtest builds only) starts you with every weapon, a rod, iron armour, what the way to the
 ## Cinder Tyrant takes, and a pin on the map at the nearest river
 static func try_kit(m: Node) -> bool:
-	if String(Game.world_info.get("name", "")).strip_edges().to_lower() != "try 1.5" or m.player.creative:
+	if String(Game.world_info.get("name", "")).strip_edges().to_lower() not in ["try 1.4", "try 1.5"] or m.player.creative:
 		return false
 	var inv: Inventory = m.inventory
 	for i in 4:
@@ -78,7 +78,7 @@ static func try_kit(m: Node) -> bool:
 	var at := river_near(m.world.gen, m.player.position.x, m.player.position.z)
 	if m.nav != null and at != Vector2i.MAX:
 		m.nav.waypoints.add(Vector3i(at.x, Blocks.SEA + 1, at.y), Dims.OVER, "River", null, "leaf")
-	Events.emit_event("toast", {"text": "Try 1.5: you have the gear, and the map has a pin at the river"})
+	Events.emit_event("toast", {"text": "You have the gear, and the map has a pin at the river"})
 	return true
 
 ## the nearest running water in a river's bed, or MAX: none within 800 blocks
