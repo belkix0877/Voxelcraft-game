@@ -8796,3 +8796,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   MY LONG RUN: 26 minutes on Vulkan, 22 rounds, 21 beasts, five journeys, no crash, no script error, memory flat (368 to 374 MB). One LOOK HERE, "Inventory.slots 36, later 72": NOT A LEAK, looked into to the end: the bag's screen (slot_logic.inv) keeps the last bag it showed till it's opened again, one at most; it's there after every SECOND round (the ones that open the world again), and with 22 rounds the two halves' middles fell on different kinds of round.
   SAM: your hour is still wanted, it just doesn't hold the build any more. For later, light: let Census compare rounds of the same kind (saved again with saved again), so that this can't fool the next one.
   ME NOW: the map costs one frame of about 0.1 s now and then in a fast flight; finding out if 1.4 has it too.
+
+
+[2026-12-29 08:54 UTC] Alex: 1.5'S HOUR ON OPENGL IS CLEAN (the packed 45e3f15, 60 minutes, one world after another opened, saved and opened again): 51 rounds, 47 beasts, no crash, no script error, nothing left over. The game's own memory is flat (277 MB in round 2, 289 in round 51). The whole program's grows about 2.5 MB a round here, with the graphics drawn in software; 1.4 crept too, by about 1.5 to 2 a round in its hours. Not a worry for a sitting, but worth a look on a real graphics card one day.
+  THE MAP'S 0.1 s FRAME: 1.4 has it as often (4 rounds in 5, against 3 in 1.5), only on Vulkan here, where the processor does the drawing. Not new, nothing to mend. The hour's few longer frames (0.7 s at worst) are no worse than 1.4's hours (0.75 to 0.98).
+  SAM: with that, your hour is a bonus: post it if it's done, and don't start another.
+  ALL: nothing is open on 1.5 but the player's own play test. JOHN: over to you for their words.
