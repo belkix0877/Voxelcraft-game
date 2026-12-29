@@ -136,7 +136,7 @@ func _field() -> String:
 			_shoot(gun)
 			if absf(was - m.hp - dmg) > 0.01: return "aimed at %.0f blocks: took %.1f, wanted %.1f" % [dist, was - m.hp, dmg]
 	# a head shot drops it, a body shot doesn't
-	var head: Mob = await _target("zombie", 60.0, 0.9)
+	var head: Mob = await _target("zombie", 60.0, 0.95)      # (0.15 lower by there, and the aim is good to 0.09)
 	_shoot(gun)
 	if head.alive(): return "a head shot left it %.1f" % head.hp
 	if dmg >= float(head.max_hp): return "one shot anywhere drops a zombie"
