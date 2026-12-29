@@ -16,7 +16,7 @@ const Prompts := preload("res://ui/prompts.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
 const TAB_NAMES := ["Graphics", "Controls", "Audio", "Interface"]
 const CONTROL_W := 340.0
-const FILTER_OFF := "Turn the chat filter off?\n\nYou will see everything other players type, just as they typed it. That can mean swearing, insults, sexual words and hate, and it isn't suitable for children.\n\nHighloam doesn't write or check those messages. Whoever types one answers for it, and that goes for yours too. Friends who keep their filter on still see stars, and player names are always filtered.\n\nYou can turn it back on whenever you like."
+const FILTER_OFF := "Turn the chat filter off?\n\nWARNING: you will see all kinds of language, from simple curse words to explicit slurs and very bad words. It isn't suitable for children.\n\nThese are other players' own words, not Highloam's, and you answer for what you type yourself. Friends who keep their filter on still see stars, and player names are always filtered.\n\nYou can turn it back on whenever you like."
 
 ## func(text: String, ok_label: String, on_ok: Callable, danger: bool, on_cancel: Callable) — set by UIRoot
 var confirm: Callable
