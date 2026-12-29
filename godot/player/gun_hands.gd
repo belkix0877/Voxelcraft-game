@@ -64,6 +64,7 @@ var _turn := 0                # which chamber is on top
 var _wrench_from := 0.0
 var _spin := Vector2.ZERO     # where the cylinder is turned, in chambers
 var _in: Array[MeshInstance3D] = []
+var _cyl_shown := []          # how the cylinder and what's in it were drawn last
 var _chamber: Array[int] = [0, 0, 0, 0, 0, 0]      # 0 empty, 1 a round, 2 an empty case
 
 class Stand:
@@ -165,6 +166,7 @@ func take_up(id: int, of: Dictionary, quick := false) -> void:
 	_mag_in = not out
 	_round.mesh = GunModel.shell_mesh() if kind == "scatter" else (GunModel.cartridge_mesh() if kind == "revolver" else GunModel.round_mesh())
 	_turn = 0
+	_cyl_shown = []
 	_due = jam
 	_spin = Vector2.ZERO
 	for i in 6: _chamber[i] = 1 if i < rounds else (0 if out else 2)
@@ -173,6 +175,7 @@ func take_up(id: int, of: Dictionary, quick := false) -> void:
 
 ## the same gun, its parts built anew (a fitting put on)
 func refit(of: Dictionary) -> void:
+	_cyl_shown = []
 	parts = of
 
 # ── time ──
@@ -347,6 +350,9 @@ func _show_parts() -> void:
 			set_to.call("hammer", hammer)
 			_thumb.transform = hammer
 			var crane := _part("crane")
+			var now := [_spin.x, _now.crane, _now.rod, _chamber.duplicate()]
+			if now == _cyl_shown: return      # (it stands still nearly always)
+			_cyl_shown = now
 			set_to.call("crane", crane)
 			set_to.call("rod", crane * Transform3D(Basis.IDENTITY, Vector3(0, 0, float(_m.rod_travel) * float(_now.rod))))
 			var c := GunModel._v3(_m.cyl_axis)
@@ -356,6 +362,7 @@ func _show_parts() -> void:
 				var slid := float(_m.rod_travel) * float(_now.rod) if _chamber[i] == 2 else 0.0
 				_in[i].mesh = GunModel.case_mesh() if _chamber[i] == 2 else GunModel.cartridge_mesh()
 				_in[i].transform = crane * _cylinder(_spin.x - float(i)) * Transform3D(Basis.IDENTITY, Vector3(0, float(_m.chamber), float(_m.round_z) + slid))
+func _show_case() -> void:
 	if parts.has("case"): (parts.case as Node3D).visible = jam and not (act == "clear" and p >= 0.5)
 	if parts.has("case") and kind == "sidearm": (parts.case as Node3D).transform = _part("slide")
 
@@ -383,6 +390,7 @@ func place(gun: Transform3D) -> void:
 	_put(hand_l, _l.shown, look_l)
 	_put(hand_r, _r.shown, look_r)
 	_show_parts()
+	_show_case()
 	_show_held(m)
 
 ## a movement begins where the hand is, and is on its way from there: nothing is left over by the time it has hold of something. (Taken up
@@ -415,7 +423,7 @@ func _put(hand: ViewHand, at: Transform3D, look: Array) -> void:
 		# near the middle, up to the eye, the forearm hangs down out of the view
 		elbow = elbow.lerp(Vector3(0.20, -0.74, -0.02), smoothstep(0.16, 0.03, wrist.x))
 	elbow.y += minf(0.0, wrist.y + 0.30)
-	hand.hold(shape, at * ViewHand.frame(shape, hand.left).affine_inverse(), inv * elbow, look[2])
+	hand.hold(shape, at * ViewHand.unframe(shape, hand.left), inv * elbow, look[2])
 
 func _r_shape(_moves_now: Moves) -> void:
 	_thumb.visible = kind == "revolver" and _cocking()

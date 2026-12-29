@@ -49,6 +49,9 @@ static func _col(name: String) -> Color:
 	return c
 
 static func wrist_of(what: String, for_left: bool) -> Vector3:
+	return (_frames(what, for_left)[0] as Transform3D).origin
+
+static func _wrist(what: String, for_left: bool) -> Vector3:
 	var s: Dictionary = data().shapes[what]
 	var w := GunModel._v3(s.wrist)
 	return w * Vector3(-1, 1, 1) if (String(s.hand) == "l") != for_left else w
@@ -56,6 +59,21 @@ static func wrist_of(what: String, for_left: bool) -> Vector3:
 ## a shape's own frame at its wrist: z the way the forearm leaves, y out of the back of the hand. Two shapes whose frames meet are the
 ## same hand in the same place, the fingers apart
 static func frame(what: String, for_left: bool) -> Transform3D:
+	return _frames(what, for_left)[0]
+
+## ...and back
+static func unframe(what: String, for_left: bool) -> Transform3D:
+	return _frames(what, for_left)[1]
+
+static var _known := [{}, {}]      # (worked out once: they're asked for every frame)
+static func _frames(what: String, for_left: bool) -> Array:
+	var of: Dictionary = _known[1 if for_left else 0]
+	if not of.has(what):
+		var t := _frame(what, for_left)
+		of[what] = [t, t.affine_inverse()]
+	return of[what]
+
+static func _frame(what: String, for_left: bool) -> Transform3D:
 	var s: Dictionary = data().shapes[what]
 	var turned: bool = (String(s.hand) == "l") != for_left
 	var z := GunModel._v3(s.to)
@@ -63,7 +81,7 @@ static func frame(what: String, for_left: bool) -> Transform3D:
 	if turned:
 		z.x = -z.x
 		y.x = -y.x
-	return Transform3D(Basis(y.cross(z), y, z), wrist_of(what, for_left))
+	return Transform3D(Basis(y.cross(z), y, z), _wrist(what, for_left))
 
 func _init(for_left: bool, mat: Material) -> void:
 	left = for_left
