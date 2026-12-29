@@ -12,6 +12,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Bodies tumble harder**: the long rifle throws a zombie further than a Sidearm, a body rolls on down a hill and slides on ice, and
     it no longer fades while it's still rolling or drifting in a river. Twice as many at once from High up.
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
+  - **Iron and stone sink**: what you drop or lose in water goes to the bottom if it's heavy, tools and ore above all, and rolls along
+    with the current; wood, food, cloth and leather float. Dive for it before it's gone. Trophies and what a boss leaves stay on top.
   - A line that is out comes home before you go through a portal (found by Mike).
 - **1.4.0** (not out yet):
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider

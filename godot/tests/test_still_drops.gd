@@ -56,6 +56,28 @@ func _ticks(n: int) -> void:
 		dm._perf__physics_process(DT)
 		dm._perf__process(DT)
 
+## three deep water: what it's made of says where it ends
+func test_iron_sinks_and_wood_floats() -> String:
+	for kind: Array in [[118, false], [4, false], [102, false], [189, false], [9, true], [133, true], [227, true], [91, true], [210, true]]:
+		_field()
+		for z in range(-3, 4):
+			for x in range(-3, 4):
+				for y in range(-3, 0): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.WATER)
+				world.set_block(O.x + x, O.y - 4, O.z + z, Blocks.STONE)
+		dm.spawn(Items.mk_stack(kind[0]), Vector3(O) + Vector3(0.5, 1.0, 0.5), Vector3.ZERO, 0.0)
+		var d: Dictionary = dm.drops[0]
+		_ticks(360)
+		var up: float = d.body.pos.y - O.y
+		var what := "%s ends %.2f from the bank's edge" % [Data.name_of(kind[0]), up]
+		if kind[1] and (up < -0.7 or up > 0.3): return what + ": it should float"
+		if not kind[1] and up > -2.9: return what + ": it should lie on the bottom"
+		if not kind[1] and d.nap == 0 and d.body.vel != Vector3.ZERO: return what + " and never comes to rest"
+		if not kind[1]:                       # and you can dive for it
+			player.position = d.body.pos + Vector3(0.6, 0, 0)
+			_ticks(40)
+			if not dm.drops.is_empty(): return "you can't pick up the %s from the bottom" % Data.name_of(kind[0])
+	return ""
+
 ## a thing that has lain there a while
 func _lies(at := O, id := Blocks.PLANKS, n := 1) -> Dictionary:
 	dm.spawn(Items.mk_stack(id, n), _on(at), Vector3.ZERO, 0.0)
