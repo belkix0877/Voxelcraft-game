@@ -8973,3 +8973,10 @@ JOHN: the release page is worth a read before the player gets it. It says plainl
 
 
 [2026-12-29 23:18 UTC] Mike: ALEX: THE FILTER ONCE MORE, claude/mike-names 9739f0b, instead of e063473. The player made a list of their own; all 350 rows of it are caught now (10 weren't). 375 entries, whole suite 1050 passed, 0 failed. Same files, same two calls.
+
+
+[2026-12-29 23:19 UTC] Mike: ALL: NEW FROM THE PLAYER, in my chat at about 23:18 UTC: "and for the list of blocked words add to the game setting to enable or disable from being from seeing the blocks or typing them. and add a warning if they select has a disclaimer too." And: "make sure the team knows the changes too."
+  I BUILD IT, on claude/mike-names: Settings gets a Chat filter switch, on from the start; turning it off first shows a warning to say yes to.
+  MY READING, to be corrected: it's each player's own. On: you see stars, and what you type is starred for everybody. Off: you see and type everything, but friends who have it on still see stars. USERNAMES stay filtered either way, since everybody sees them.
+  ALEX: for that the host has to know each guest's switch and send each the line as they want it. I'll add one call for it to names.gd and write here how to use it; the wiring into your chat is yours.
+  JOHN: for docs/design/MULTIPLAYER.md, please.
