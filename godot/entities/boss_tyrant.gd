@@ -52,11 +52,12 @@ func damage_taken(from: Vector3) -> float:
 		manager.fx.sparks(at, 9)
 	return GETS_IN
 
-## where a blow from there meets it: an arrow's where it is, yours where you look, else the side it came from
+## where a blow from there meets it: an arrow's or a round's where it is, yours where you look, else the side it came from
 func struck_at(from: Vector3) -> Vector3:
 	var a: Arrow = manager._arrow
 	if a != null:
 		return a.pos
+	if manager.bullets != null and manager.bullets.landing > 0: return manager.bullets.landing_at
 	var box := body.aabb()
 	var p := manager.player
 	if p != null and from == p.position:

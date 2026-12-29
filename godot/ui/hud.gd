@@ -380,6 +380,9 @@ func ammo(d: Dictionary) -> void:
 		_ammo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_ammo_box.add_child(_ammo)
+	var marks: Array = d.get("scope_marks", _marks)
+	if marks != _marks and _scope != null: _scope.queue_redraw()
+	_marks = marks
 	scope(float(d.get("scope", 0.0)), String(d.get("scope_style", "scope")))
 	_gun_hint(String(d.say) if d.has("say") else ("{reload} Let the string down" if d.get("bow", false) else ("{waypoint} Shove" if Pad.active else ("{strike} Shove" if Settings.key_for("strike") != "" else ""))) if d.get("hint", false) else "")
 	(crosshair as Crosshair).focus = float(d.get("focus", 0)) / Guns.FOCUS_HITS
@@ -423,6 +426,7 @@ func _gun_hint(text: String) -> void:
 var _scope: Control
 var _reflex: Control
 var _scope_brass := false
+var _marks: Array = []            # how far below the middle the scope is marked, as parts of half the height
 var _glass: GradientTexture2D
 
 func _draw_spyglass(c: Vector2, sz: Vector2) -> void:
@@ -459,6 +463,11 @@ func _draw_spyglass(c: Vector2, sz: Vector2) -> void:
 		_scope.draw_line(c + d * post, c + d * 5.0 * u, line, maxf(1.0, 1.4 * u))
 	_scope.draw_line(c + Vector2.UP * post * 0.45, c + Vector2.UP * 5.0 * u, line, maxf(1.0, 1.4 * u))
 	_scope.draw_circle(c, maxf(1.0, 1.3 * u), line)
+	# where a round is further out: short lines across the lower hair, shorter the further
+	for i in _marks.size():
+		var y := c.y + float(_marks[i]) * sz.y * 0.5
+		var side := (11.0 - 3.0 * i) * u
+		_scope.draw_line(Vector2(c.x - side, y), Vector2(c.x + side, y), line, maxf(1.0, 1.4 * u))
 
 ## the scope's view while aiming a scoped gun: a clear circle with fine crosshairs in a dark ring. On the sidearm
 ## the scope is a small reflex sight instead: a red dot in a thin ring, nothing else covered (style "reflex"). The long

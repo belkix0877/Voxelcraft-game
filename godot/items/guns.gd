@@ -6,7 +6,7 @@ extends RefCounted
 ## unfinished (1: the old magazine or case is out, 2: the new rounds are in and it isn't shut yet; a bolt gun or revolver: 1 the bolt or cylinder is open,
 ## a bolt gun 3: the spent case is still in it) and "jam" (true: a case is stuck).
 ## Besides damage, reload and so on, a gun may say: "aimSpread" and "sway" (its cone when aimed and still, and what
-## moving adds), "range" and "far" (how far it reaches, and what's left of its damage past 40 blocks), "zoom" [iron
+## moving adds), "range" and "far" (how far it reaches, and what's left of its damage from LESS_FROM blocks on), "zoom" [iron
 ## sights, scope], "steps" (how far through a reload each step is done: "open" the bolt, "out" the old magazine or case,
 ## "in" the new rounds, "shut" the slide or bolt), "topUp" (how long a reload takes with a round still in the chamber), "jam" (the
 ## chance that a shot's case sticks) and "clear" (how long getting it out takes), "scope" (what its scope looks like), "bolt" (a bolt worked by hand between shots, and rounds put
@@ -14,6 +14,8 @@ extends RefCounted
 ## "load" (each round) and "shut") and "fits"
 ## (the only fittings it takes: an old gun takes its own, which are marked "own" in items.json and go on nothing else).
 
+## Its round (bullets.gd): "speed" (blocks a second as it leaves), "air" (how quickly the air takes that) and "set_for" (at so many blocks
+## it's exactly where you look); "marks": the distances its scope is marked for.
 ## How it handles: "up" (seconds from taking it in hand to the first shot), "aim" (how quickly it comes to the eye), "drag" (how far it
 ## trails behind your turning), "kick" {first: how much harder the first shot of a burst throws the view up, back: the share of that
 ## which settles again, speed: how quickly}, "drift" (radians sideways, shot by shot through a burst, always the same) and "rest" (a
@@ -43,6 +45,44 @@ static func gift_line(g: Dictionary) -> String:
 		"through": return "Goes through one creature into the next"
 		"quick": return "Up in a blink, and its first shot goes where you look"
 	return ""
+
+const FULL_TO := 30.0            # blocks: all of its damage as far as this...
+const LESS_FROM := 50.0          # ...and "far" of it from here on
+
+## what's left of a round's damage so far out
+static func left_at(g: Dictionary, dist: float) -> float:
+	return lerpf(1.0, float(g.get("far", 0.7)), clampf((dist - FULL_TO) / (LESS_FROM - FULL_TO), 0.0, 1.0))
+
+static var _lifts := {}
+## how far up the barrel points when you look level (radians, small), so that a round crosses the line you look along at "set_for" blocks
+static func lift(g: Dictionary) -> float:
+	var what := [g.speed, g.air, g.set_for]
+	if not _lifts.has(what):
+		var lo := 0.0
+		var hi := 0.1
+		for k in 22:
+			var mid := (lo + hi) * 0.5
+			if fall_at(g, float(g.set_for), mid).x < 0.0: lo = mid
+			else: hi = mid
+		_lifts[what] = (lo + hi) * 0.5
+	return _lifts[what]
+
+## how high a round is against the line you look along, so many blocks out, and the seconds it took
+static func fall_at(g: Dictionary, dist: float, up := -1.0) -> Vector2:
+	if up < 0.0: up = lift(g)
+	var vel := Vector3(0, up, -1).normalized() * float(g.speed)
+	var at := Vector3.ZERO
+	var t := 0.0
+	while t < 5.0:
+		var m := Bullets.moved(vel, float(g.air), Bullets.TICK)
+		var step: Vector3 = m[0]
+		if -(at.z + step.z) >= dist:
+			var part := (dist + at.z) / -step.z
+			return Vector2(at.y + step.y * part, t + Bullets.TICK * part)
+		at += step
+		vel = m[1]
+		t += Bullets.TICK
+	return Vector2(at.y, t)
 
 static var _by_id := {}
 

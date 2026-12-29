@@ -124,9 +124,9 @@ func _spread_of(s: Dictionary) -> float:
 class _Probe:
 	var into: Array = []
 	var fx = null
-	func raycast(_o: Vector3, d: Vector3, _far: float, _past = null) -> Dictionary:
-		into.append(d)
-		return {}
+	var bullets = self
+	func loose(_from: Vector3, way: Vector3, _shot, _side) -> void: into.append(way)
+	func off(_shot) -> void: pass
 	func shoot(weapons: Weapons, s: Dictionary) -> void:
 		var real = weapons.mobs
 		weapons.mobs = self
@@ -272,6 +272,10 @@ func _throw() -> String:
 	tired._reeled = 0.0
 	return "a boss is broken off" if tired.break_off() else ""
 
+## one round from the chest, along there
+func _send(way: Vector3, spec: Dictionary) -> void:
+	main.mobs.bullets.loose(p.eye_position() - Vector3(0, 0.6, 0), way, Bullets.Shot.new(w, spec, p.position))
+
 func _through() -> String:
 	for k in ["LONG_RIFLE", "SIDEARM"]:
 		var s := await _take(k)
@@ -286,7 +290,7 @@ func _through() -> String:
 		_aim(row[1])      # (level with all three: they stand in line, on one floor)
 		p.pitch = -0.02
 		var d := p.look_dir()
-		w.hitscan(p.eye_position() - Vector3(0, 0.6, 0), d, spec)
+		_send(d, spec)
 		var took := row.map(func(m): return 9999.0 - m.hp)
 		var want := [float(spec.dmg), float(spec.dmg) if k == "LONG_RIFLE" else 0.0, 0.0]
 		for i in 3:
@@ -305,7 +309,7 @@ func _through() -> String:
 		else: for x in range(-1, 2): for y in 3: main.world.set_block(b.x + x, b.y + y, b.z - 7, Blocks.STONE)
 		p.yaw = 0.0
 		p.pitch = -0.02
-		w.hitscan(p.eye_position() - Vector3(0, 0.6, 0), p.look_dir(), gun)
+		_send(p.look_dir(), gun)
 		if first.hp >= 9999.0 or second.hp < 9999.0: return "a %s doesn't stop it" % stop
 	return ""
 

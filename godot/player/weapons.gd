@@ -6,7 +6,7 @@ extends Node
 ##   shot with the round still in the chamber, or another thing in your hand, breaks it off, and it goes on from there (the
 ##   gun's own "step", items/guns.gd). The scattergun loads shell by shell; the long rifle holds one round, and you work
 ##   its bolt between shots, which starts by itself, and rounds go into it one by one. Now and then a case sticks in the
-##   gun ("jam"): it only clicks until R, or a second pull, gets the case out. Shots are hitscan
+##   gun ("jam"): it only clicks until R, or a second pull, gets the case out. The rounds fly (entities/bullets.gd)
 ##   within a spread cone that widens as you fire and when moving or in the air; headshots do double.
 ##   Attachments: scope, extended magazine (+50%), suppressor (quiet, no flash), foregrip (less recoil).
 ##   A shot throws the view up and it settles again; a block under the barrel steadies it; G shoves with the gun.
@@ -664,7 +664,8 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		if _quick_t > 0.0: cone = 0.0
 		_quick_t = 0.0
 		_quick_wait = Guns.QUICK_AGAIN
-	var struck := {}      # creature -> how many of this shot's landed on it
+	var shot := Bullets.Shot.new(self, spec, player.position)
+	var side := _muzzle(d)
 	for k in int(spec.get("pellets", 1)):
 		# a random direction inside the spread cone
 		var a := randf() * TAU
@@ -672,8 +673,8 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		var u := Vector3(-d.z, 0, d.x).normalized()
 		var v := u.cross(d)
 		var dir := (d + u * cos(a) * r + v * sin(a) * r).normalized()
-		for m in hitscan(eye, dir, spec): struck[m] = int(struck.get(m, 0)) + 1
-	_give(gift, struck)
+		if mobs != null: mobs.bullets.loose(eye, dir, shot, side)
+	if mobs != null: mobs.bullets.off(shot)
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady
@@ -718,6 +719,12 @@ func _shell_fx(spec: Dictionary, eye: Vector3, d: Vector3) -> void:
 	# at the gun's muzzle (lower right of the view), not on the crosshair
 	mobs.fx.muzzle_smoke(eye + d * 0.95 + right * 0.28 + Vector3(0, -0.28, 0), d, shade)
 
+## from your eye to the muzzle you see, where a round's streak seems to come from
+func _muzzle(d: Vector3) -> Vector3:
+	var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
+	var up := right.cross(d)
+	return (right * 0.16 - up * 0.13) * (1.0 - ads) if player.view_mode == 0 else right * 0.28 - up * 0.28
+
 func _spent_case(eye: Vector3) -> void:
 	if mobs == null or mobs.fx == null or player.view_mode == 0:
 		return
@@ -729,47 +736,27 @@ func _shade(eye: Vector3) -> float:
 	var l := world.approx_light(eye)
 	return clampf(maxf(l.x / 15.0 * (0.15 + 0.85 * Game.daylight), l.y / 15.0), 0.15, 1.0)
 
-## one pellet or bullet on its way; returns the creatures it struck, the nearest first
-func hitscan(eye: Vector3, d: Vector3, spec: Dictionary) -> Array:
-	var rng := float(spec.get("range", 90.0))
-	var hit := world.raycast(eye, d, rng, false, true)   # bullets pass grass and flowers
-	var bd: float = float(hit.dist) if not hit.is_empty() else rng
-	var struck := []
-	var mh: Dictionary = mobs.raycast(eye, d, bd) if mobs != null else {}
-	if not mh.is_empty():
-		_hits_mob(mh, eye, d, spec)
-		struck.append(mh.mob)
-		if String(spec.get("gift", "")) != "through" or bool(mh.mob.def.get("boss", false)):
-			return struck
-		# on through that one, into the next or whatever is behind it
-		var next: Dictionary = mobs.raycast(eye, d, bd, mh.mob)
-		if not next.is_empty():
-			_hits_mob(next, eye, d, spec)
-			struck.append(next.mob)
-			return struck
-	if not hit.is_empty():
-		_hits_block(hit, eye + d * bd - d * 0.05)
-	return struck
-
-func _hits_mob(mh: Dictionary, eye: Vector3, d: Vector3, spec: Dictionary) -> void:
-	var m = mh.mob
-	var t := float(mh.dist)
-	var hp := eye + d * t
+# what a round does as it lands (bullets.gd says when)
+func hits_mob(m: Mob, hp: Vector3, flown: float, shot: Bullets.Shot) -> void:
+	var spec := shot.spec
 	var boss: bool = bool(m.def.get("boss", false))
 	var head: bool = not boss and hp.y > m.body.pos.y + m.body.height * 0.78
-	var dmg := float(spec.dmg) * (2.0 if head else 1.0) * (float(spec.get("far", 0.7)) if t > 40.0 else 1.0)
-	mobs.hit(m, dmg, player.position, false, float(spec.get("push", 2.0)))
+	var dmg := float(spec.dmg) * (2.0 if head else 1.0) * Guns.left_at(spec, flown)
+	mobs.hit(m, dmg, shot.from, false, float(spec.get("push", 2.0)))
 	Events.emit_event("vfx_burst", {"pos": hp, "tile": Blocks.tex[45 * 4], "n": 8 if head else 4})
 	_sfx("headshot" if head else "hitmark", 0.5)
 
-func _hits_block(hit: Dictionary, at: Vector3) -> void:
+func hits_block(hit: Dictionary, at: Vector3) -> void:
 	Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.tex[int(hit.id) * 4 + 1], "n": 5})
 	if int(hit.id) == Blocks.GLASS or int(hit.id) == Blocks.SKYGLASS or int(hit.id) == Blocks.ICE:
 		interaction.remove_block_at(hit.pos, false)
 		Events.emit_event("sfx", {"name": "break", "mat": "glass", "pos": at})
 
 ## what the gun's own gift makes of a shot that struck these (creature -> how many times)
-func _give(gift: String, struck: Dictionary) -> void:
+func give(shot: Bullets.Shot) -> void:
+	var gift := String(shot.spec.get("gift", ""))
+	var struck := shot.struck
+	for m in struck.keys(): if not is_instance_valid(m): struck.erase(m)
 	if struck.is_empty(): return
 	if gift == "focus":
 		var m: Mob = struck.keys()[0]
@@ -779,7 +766,8 @@ func _give(gift: String, struck: Dictionary) -> void:
 		_focus_t = Guns.FOCUS_HOLDS
 	elif gift == "throw":
 		for m: Mob in struck:
-			if struck[m] < Guns.THROW_PELLETS or not m.alive() or m.body.pos.distance_to(player.position) > Guns.THROW_REACH + m.body.half_w: continue
+			if struck[m] < Guns.THROW_PELLETS or shot.thrown.has(m) or not m.alive() or m.body.pos.distance_to(player.position) > Guns.THROW_REACH + m.body.half_w: continue
+			shot.thrown.append(m)
 			if not m.break_off(): continue
 			var away := Vector2(m.body.pos.x - player.position.x, m.body.pos.z - player.position.z).normalized()
 			if away == Vector2.ZERO: away = Vector2(-sin(player.yaw), -cos(player.yaw))
@@ -848,6 +836,18 @@ func shoot_bow(power: float) -> void:
 var _sent := ""
 var _held_for := 0.0
 var _hinted = null
+## where a round is at the distances the scope is marked for ("marks"): below the middle, as parts of half the view's height
+func scope_marks(s) -> Array:
+	var wide := float(Settings.get_value("fov")) * scope_zoom(s)
+	if _marks_for != [int(s.id), wide]:
+		var spec := Guns.spec(int(s.id))
+		var half := tan(deg_to_rad(wide * 0.5))
+		_marks = spec.marks.map(func(d): return snappedf(-Guns.fall_at(spec, float(d)).x / float(d) / half, 0.0001))
+		_marks_for = [int(s.id), wide]
+	return _marks
+var _marks: Array = []
+var _marks_for: Array = []
+
 func _announce() -> void:
 	var s = held()
 	if not is_same(s, _hinted):
@@ -868,6 +868,7 @@ func _announce() -> void:
 	d.scope = ads if (Guns.is_gun(s) and Guns.has_att(s, "scope") and player.view_mode == 0) else 0.0
 	if d.scope > 0.0:
 		d.scope_style = scope_style(s)
+		if Guns.spec(int(s.id)).has("marks"): d.scope_marks = scope_marks(s)
 	# what the gun's other button does, for a few seconds after you take it up
 	d.hint = bool(d.visible) and Game.is_playing() and _held_for < 5.0
 	var key := str(d)

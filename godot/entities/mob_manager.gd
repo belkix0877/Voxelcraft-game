@@ -35,6 +35,7 @@ signal guard_left(m: Mob)
 
 var mobs: Array[Mob] = []
 var arrows: Array[Arrow] = []
+var bullets: Bullets
 var spawner: Spawner
 var fx: MobFx
 var ctx := Mob.Ctx.new()
@@ -103,6 +104,9 @@ func setup(w: VoxelWorld, p: Player) -> void:
 		fx = MobFx.new()
 		add_child(fx)
 	fx.world = w
+	if bullets == null:
+		bullets = Bullets.new(self)
+		add_child(bullets)
 
 func _enter_tree() -> void:
 	Events.on("lightning_struck", _on_lightning)
@@ -197,6 +201,7 @@ func tick(dt: float) -> void:
 		if not a.tick(dt, self):
 			arrows.remove_at(i)
 			a.queue_free()
+	if bullets != null: bullets.tick(dt)
 	if spawning:
 		spawner.update(dt, self)
 
@@ -257,14 +262,19 @@ func hostiles_near(pos: Vector3, radius: float) -> int:
 			n += 1
 	return n
 
+const BIGGEST := 8.0             # no creature but a boss reaches further than this from where it stands
 ## nearest living mob whose box the ray hits within max_dist: {} or {"mob": Mob, "dist": float}
-func raycast(origin: Vector3, dir: Vector3, max_dist: float, past: Mob = null) -> Dictionary:
+## (`bags`: a Mossling's bag counts too; a gun's round leaves it alone)
+func raycast(origin: Vector3, dir: Vector3, max_dist: float, past: Mob = null, bags := true) -> Dictionary:
 	if dir.length_squared() < 1e-8:
 		return {}
 	var d := dir.normalized()
 	var best: Mob = null
 	var best_t := max_dist
+	var mid := origin + d * (max_dist * 0.5)
+	var near := (max_dist * 0.5 + BIGGEST) * (max_dist * 0.5 + BIGGEST)
 	for m in mobs:
+		if m.body.pos.distance_squared_to(mid) > near and not bool(m.def.get("boss", false)): continue
 		if not m.alive() or m == past:
 			continue
 		for bx: AABB in m.hit_boxes():
@@ -274,7 +284,7 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float, past: Mob = null) -
 			if t >= 0.0 and t <= best_t:
 				best_t = t
 				best = m
-	if burrows != null and max_dist < 8.0:      # a Mossling's bag, within arm's reach (it's no target for a gun)
+	if bags and burrows != null and max_dist < 8.0:      # a Mossling's bag, within arm's reach (it's no target for a gun)
 		var bag := burrows.looked_at(origin, d, best_t)
 		if not bag.is_empty():
 			return bag
@@ -349,7 +359,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 		return true
 	return false
 
-## where a blow landed and which way it went: yours where you look, an arrow's where it is, any other in the middle of it
+## where a blow landed and which way it went: yours where you look, an arrow's or a round's where it is, any other in the middle of it
 func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2, push: float) -> void:
 	if not mob.type in MobModel.TUMBLES: return
 	var at := mob.body.pos + Vector3(0, mob.body.height * 0.55, 0)
@@ -357,6 +367,9 @@ func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2, push: flo
 	if _arrow != null:
 		at = _arrow.pos
 		way = _arrow.vel.normalized()
+	elif bullets != null and bullets.landing > 0:
+		at = bullets.landing_at + bullets.landing_way * mob.body.half_w * 0.6
+		way = (bullets.landing_way + Vector3(0, 0.12, 0)).normalized()
 	elif player != null and from == player.position:
 		var o := player.eye_position()
 		var d := player.look_dir()
@@ -365,11 +378,12 @@ func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2, push: flo
 		if t >= 0.0:
 			at = o + d * (t + mob.body.half_w * 0.6)
 			way = (d + Vector3(0, 0.12, 0)).normalized()
-	# (the pellets of one shot count as one blow)
+	# (the pellets of one shot count as one blow, though they land one after another)
 	var now := Time.get_ticks_msec()
 	var all := damage
-	if push >= 0.0 and not mob.struck.is_empty() and now - int(mob.struck.ms) < 8: all += float(mob.struck.all)
-	mob.struck = {"at": at, "way": way, "hard": throw_of(all, push), "moving": mob.body.vel, "ms": now, "all": all}
+	var shot := bullets.landing if bullets != null else 0
+	if push >= 0.0 and not mob.struck.is_empty() and (shot > 0 and int(mob.struck.shot) == shot or shot == 0 and now - int(mob.struck.ms) < 8): all += float(mob.struck.all)
+	mob.struck = {"at": at, "way": way, "hard": throw_of(all, push), "moving": mob.body.vel, "ms": now, "all": all, "shot": shot}
 var _arrow: Arrow = null
 
 ## how hard a blow throws a body, blocks a second: by what it does, and by a gun's own push
@@ -689,5 +703,6 @@ func clear() -> void:
 	for a in arrows:
 		a.queue_free()
 	arrows.clear()
+	if bullets != null: bullets.clear()
 	if fx != null:
 		fx.clear()
