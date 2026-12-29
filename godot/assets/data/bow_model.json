@@ -1,5 +1,5 @@
 {
- "colors": {"back": "#b07d47", "belly": "#9a6636", "edge": "#75492a", "wood": "#7d5029", "leather": "#4a2f1f", "leatherDark": "#372217", "stitch": "#b08a58", "sinew": "#c9b48a", "sinewDark": "#a18c64", "horn": "#d8cdb4", "hornDark": "#a99d84", "string": "#d9cfb6", "thread": "#8c3b2c", "shaft": "#9a7548", "stone": "#8d929a", "stoneDark": "#6c717a", "chalk": "#c9ced8", "feather": "#e6e4dc", "featherDark": "#b9b5a8"},
+ "colors": {"back": "#b07d47", "belly": "#9a6636", "edge": "#75492a", "wood": "#7d5029", "leather": "#4a2f1f", "leatherDark": "#372217", "stitch": "#b08a58", "sinew": "#c9b48a", "sinewDark": "#a18c64", "horn": "#d8cdb4", "hornDark": "#a99d84", "string": "#d9cfb6", "thread": "#8c3b2c", "shaft": "#9a7548", "stone": "#8d929a", "stoneDark": "#6c717a", "chalk": "#e2e6ee", "feather": "#e6e4dc", "featherDark": "#b9b5a8"},
  "shine": {"back": 0.22, "belly": 0.25, "edge": 0.12, "wood": 0.2, "leather": 0.12, "leatherDark": 0.06, "horn": 0.5, "hornDark": 0.35, "stone": 0.3, "stoneDark": 0.2, "sinew": 0.08, "string": 0.05},
  "riser": [
   {"s": "bev", "a": [-0.0185, -0.062, -0.026], "b": [0.0185, 0.036, 0.02], "c": "leather", "bev": 0.007},

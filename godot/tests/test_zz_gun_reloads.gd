@@ -224,6 +224,7 @@ func _shells() -> String:
 	w.start_reload()
 	var n := await _until_done()
 	if absf(n - 180.0) > 6.0 or int(s.mag) != 6 or _rounds(s) != 10: return "a scattergun from empty: %d ticks, %s" % [n, s]
+	await _frames(int(Weapons.RACK_TIME * 60.0) + 3)
 	if _steps_heard()[-1] != "pump": return "from empty the pump isn't worked: %s" % [_steps_heard()]
 	s = await _hold("SCATTERGUN", 4, 10)
 	w.start_reload()

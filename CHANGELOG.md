@@ -22,7 +22,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **A title to begin with**: the road at sunrise, with drifting clouds, a smoking chimney and birds. Any key goes on to the menu. On
     Low it stands still.
   - **Hands on every weapon** (by Joe): the bow is drawn to your cheek with a hand on the string, and every reload is done by two hands
-    that hold what they move. The long rifle takes five rounds, loaded one by one, and there's a **revolver** to find.
+    that hold what they move. The long rifle takes five rounds, loaded one by one, and there's a **revolver** to find:
+    it's up in a blink, and its first shot goes where you look. From behind, and on your figure in the pack, you see the same hands at work.
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.

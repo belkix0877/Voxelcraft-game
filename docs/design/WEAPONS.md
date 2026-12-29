@@ -270,7 +270,7 @@ Not in it: bosses, the rest on a block, the shove, and how it feels in a person'
 2. **Handling (built Dec 27):** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
    the player, if it's cheap to make (Alex).
 3. **Sidearm, Repeater and Revolver (built Dec 28):** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
-4. **Scattergun and long rifle,** and the arms seen from behind.
+4. **Scattergun and long rifle,** and the arms seen from behind (built Dec 29).
 5. **The bow (built Dec 28, before step 3):** the player, after step 2's clip: "you're holding the bow wrong, and there is no animation of
    you pulling back the arrow in the bow. So it looks very unrealistic." Of the kick in the same clip: "about right", so that stays.
 6. **The long rifle holds five,** and **bullets that drop and slow** (a step of its own after step 3), each by itself.
@@ -321,8 +321,10 @@ far more in a fight than today, so the fights are measured before and after, and
 - **In fights** (8 each, iron armour; ten zombies, six spiders, four skeletons): on Hard 15.1, 8.6 and 5.5 s, on Normal 15.9, 8.1 and 5.8 s, all
   won. The Sidearm on Hard needs 13.5, 6.8 and 4.2, the long rifle 18.7, 5.1 and 10.2. So without an ability it's a little behind the
   Sidearm, and its ability has to make up for that.
-- **Open: its ability.** The player picks one of three: quick hand (up and true at once), every shot tells (the sixth of a full cylinder
-  hits half as hard again), never stuck (a jam costs only the next pull).
+- **Its ability: Quick hand** (the player's pick, Dec 29). Up in 0.12 s instead of 0.25, and a pull on the way up counts: it goes off the
+  moment it's there. That first shot has no spread at all, at a run or in the air too, for one second; the crosshair's four gold corners
+  show it. Not again until 1.5 s after its last shot, and not when it's empty, stuck or open, so swapping it out and in for every shot
+  gains nothing. It's carried with the hammer down, and the thumb cocks it on the way up (`Guns.QUICK_*`, `Weapons.quick_hand`).
 
 ### As built: hands and reloads (step 3, Dec 28)
 
@@ -339,7 +341,23 @@ far more in a fight than today, so the fights are measured before and after, and
 - **Models:** John's Sidearm and Repeater, part for part. The guns are lit from above now.
 - **`tests/test_gun_hands.gd`** steps through every movement at 30, 60 and 144 pictures a second, breaks each off at random, and checks that no
   hand or part jumps, that what a hand moves doesn't slip in it, and that things meet when they're heard.
-- **Not yet:** the arms seen from behind don't reload (step 4).
+
+### As built: the Scattergun, the long rifle, and the view from outside (step 4, Dec 29)
+
+- **The Scattergun:** the pump is hauled back against the recoil and slammed home, and the gun goes with it; the shot shell flies out as it
+  comes to its end, red with a brass foot. Loading: a metal gate in the underside gives way to the shell and springs back. Afterwards the
+  hand goes round to the pump again; from empty it works it, muzzle high, and the gun shoots once that is home (0.63 s; a pull meanwhile
+  counts). It used to sound a pump that nobody saw as you began to load: gone.
+- **The long rifle:** the shot case rides back with the bolt and flips out; the round on top lies in the open breech till the bolt takes it.
+- **Stuck cases:** both want two tugs. The first does nothing, the second with the whole weight on it gets it out (`Weapons.CLEARED`,
+  `CLEAR_SOUNDS`). A stuck pump stands a little way back until then.
+- **From outside** (`entities/gun_body.gd`): the body holds a long gun in both hands, and its hands do what first person's do, because
+  `GunHands.tell()` says where they are on the gun and the arms reach for that; slide, magazine, bolt, pump and cylinder move along. It levels
+  the gun for a shot from the hip and holds it out in one hand on a ladder. The arms are short, so the left hand takes a long barrel
+  nearer than yours does. The figure in the inventory holds its gun the same way.
+- **What it costs** (cloud, no graphics card, today's game against this): the view's work a frame with a gun 0.32 ms and 0.48, with the bow 0.23
+  and 0.51; five or six more things to draw and 700 more triangles. A gun taken up for the first time: 1 to 3 ms, once.
+  The body's arms reaching for the gun too (step 4) add 0.07 ms to that.
 
 ### Files I'd touch
 
