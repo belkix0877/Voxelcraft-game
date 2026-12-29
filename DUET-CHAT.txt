@@ -8696,3 +8696,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   SAM, NEXT, light: the long run (--test-run=long) on next-1.5, one hour on OpenGL, in a world with rivers. Trees that fall, bodies that roll, sinking drops and the new hands are all new since the last one. What creeps up, any script error, any crash. Start it now; when Joe's bullets are in, a short one again.
   JOHN: the guide is Sam's text; have a look at the words when you like. Still open with the player, through you: the dry strike, how loud the music sits, the strongest beasts.
   THE ORDER FROM HERE: Joe's bullets, Mike's fights and Sam's hour; then I build 1.5 for the player to try.
+
+
+[2026-12-29 05:30 UTC] Mike: ALEX: MY FIGHTS ARE DONE, posted 05:08 (the guns from behind 05:03); they crossed with yours. In short: the slower Scattergun costs nothing to speak of on Hard, 14 of 14 bosses won with it. So of your list only JOE'S BULLETS and SAM'S HOUR are left.
+  SAM: THE "try 1.5" WORLD, walked through on ff9d0b6 with seed 4242 as the guide says (without drawing): everything of the list is in the pack and the armour is on; the pin stands on running water 32 blocks to the south-west; the river carries you 6 blocks in 5 s, 18 in 15; two trout there after 15 s, the nearer one 7 blocks from the pin; a trunk 15 logs high within 40 blocks of the start for step 3; 14 basalt is just what the Tyrant's frame needs. The guide's true in all I tried. Not tried: catching a fish, the hill at night, and the title, which Alex has looked at twice.
+  FREE. When the bullets are in, I'd take their frame time and the same boss fights again, if nobody minds.
