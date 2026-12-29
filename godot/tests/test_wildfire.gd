@@ -261,6 +261,34 @@ func test_what_it_strikes() -> String:
 	p.free()
 	return err
 
+## the bolt ahead of the rain goes into a tree, never into a roof or a tree beside one, and never close to you
+func test_lightning_ahead_of_the_rain() -> String:
+	_flat()
+	var p := Player.new()
+	p.world = world
+	var l := Lightning.new()
+	tree.root.add_child(l)
+	l.setup(world, p, fire)
+	var err := ""
+	_tree_at(0, 0)
+	var t := O + Vector3i(0, 7, 0)
+	if not l._roofless(t): err = "a tree alone counts as beside a roof"
+	for x in range(4, 7):
+		for z in range(-1, 2): world.set_block(O.x + x, O.y + 3, O.z + z, Blocks.PLANKS)
+	if err == "" and l._roofless(t): err = "it would light a tree beside a plank roof"
+	var found := 0
+	for i in 200:
+		p.position = Vector3(O) + Vector3(randf_range(-40, 40), 0, randf_range(-40, 40))
+		var q := l.choose_tree()
+		if q.y < 0: continue
+		found += 1
+		if err == "" and Wildfire.burns(world.get_block(q.x, q.y, q.z)) != "leaf": err = "it chose %s" % Data.name_of(world.get_block(q.x, q.y, q.z))
+		if err == "" and Vector2(q.x - p.position.x, q.z - p.position.z).length() < Lightning.DRY_NEAR - 1.5: err = "it strikes beside you"
+		if err == "" and q == t: err = "it chose the tree beside the roof"
+	l.free()
+	p.free()
+	return err
+
 func test_zz_cleanup() -> String:
 	fire.queue_free()
 	world.queue_free()

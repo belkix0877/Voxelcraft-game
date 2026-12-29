@@ -9,7 +9,7 @@ extends Node
 ## computer meanwhile, as long as the window can be seen (nothing is drawn, or measured, in a hidden one).
 ## --test-run=year,ice plays only those parts (PARTS); --test-run=strong (strong:zombie; strong:zombie:2, the third nearest) only when asked for: the higher named beasts, each fought
 ## by somebody who just swings and by somebody who steps out of the way; --test-run=long (long:20) plays an hour, or so many minutes,
-## in one world, round after round, and says what creeps up (Census); --test-run=pad plays what 1.4 brought with a controller alone; --blind draws only the pictures, for a computer without a graphics card.
+## in one world, round after round, and says what creeps up (Census); --test-run=pad plays what 1.4 brought with a controller alone; --test-run=fire sets a forest alight just before a storm; --blind draws only the pictures, for a computer without a graphics card.
 
 const PARTS := ["start", "build", "screens", "village", "night", "beast", "year", "ice", "again", "fly", "pole", "well", "ember", "sky"]
 const HOME_PARTS := 9              # so many of them in the first world (Survival), the rest in the second (Creative)
@@ -302,7 +302,7 @@ func _run() -> void:
 		RenderingServer.get_video_adapter_name(), Settings.current_api_name(), Settings.get_value("preset"), int(Settings.get_value("render_distance")), get_viewport().get_visible_rect().size, OS.get_processor_count()])
 	var t0 := Time.get_ticks_msec()
 	for i in 2:
-		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") or x.begins_with("long") or x == "pad" else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
+		var here := Array(parts).filter(func(x: String) -> bool: return i == 0 if x.begins_with("strong") or x.begins_with("long") or x in ["pad", "fire"] else PARTS.has(x) and (PARTS.find(x) < HOME_PARTS) == (i == 0))
 		if here.is_empty(): continue
 		begin("a new %s world" % ["Survival", "Creative"][i])
 		if not await open("Test run %d" % (i + 1), ["survival", "creative"][i]): break
@@ -310,7 +310,7 @@ func _run() -> void:
 		finish()
 		for part: String in here:
 			begin({"start": "first steps", "build": "digging and building", "screens": "the screens", "village": "a village", "night": "a night out", "beast": "a beast", "year": "a year", "ice": "on the ice",
-				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach", "pad": "a controller alone"}.get(part, "a long run" if part.begins_with("long") else "the strong beasts"))
+				"again": "saving and opening again", "fly": "a long flight", "pole": "the far north", "well": "the Noonwell", "ember": "the Emberdeep", "sky": "Skyreach", "pad": "a controller alone", "fire": "fire before the rain"}.get(part, "a long run" if part.begins_with("long") else "the strong beasts"))
 			if part.begins_with("strong"): await _part_strong(part.get_slice(":", 1) if part.contains(":") else "", int(part.get_slice(":", 2)) if part.count(":") > 1 else 0)
 			elif part.begins_with("long"): await _part_long(float(part.get_slice(":", 1)) if part.contains(":") else 60.0)
 			else: await call("_part_" + part)
@@ -589,6 +589,65 @@ func bound(action: String) -> int:
 func focus() -> Control: return get_viewport().gui_get_focus_owner()
 
 ## the beasts' page, their circles, a trophy and the Music slider, all by controller
+## lightning ahead of the rain, into a wood after a long fair spell: the fire goes before the wind, and the storm puts it out
+func _part_fire() -> void:
+	main.mobs.spawning = false
+	var gen: WorldGen = main.world.gen
+	var at := Vector2.INF
+	for i in range(1, 4000):
+		var q := Vector2.from_angle(i * 2.4) * sqrt(i) * 24.0
+		if [Vector2.ZERO, Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)].all(func(o: Vector2) -> bool: return gen.biome_at(floori(q.x + o.x), floori(q.y + o.y)) == WorldGen.BIOME_FOREST):
+			at = q; break
+	if not check("there's a wood", at != Vector2.INF): return
+	clock(17, 14.0)
+	fair_weather()
+	await put_down(at.x, at.y)
+	await wait(6.0)
+	# a post to watch from
+	var foot := Vector3i(p.position.floor())
+	for y in 24: main.world.set_block(foot.x, foot.y + y, foot.z, Blocks.STONE)
+	p.position = Vector3(foot) + Vector3(0.5, 24.1, 0.5)
+	p.vel = Vector3.ZERO
+	var w: Weather = main.weather
+	var fire := w.fire
+	fire.drought = 1.0
+	w.storm.enter(Storm.CLEAR)
+	w.storm.brews = true
+	w.storm.enter(Storm.GATHER)
+	w.storm.timer = 100.0; w.storm.length = 100.0
+	w._thunder_t = 1000.0                       # (this part throws the bolt itself)
+	await wait(12.0)
+	var tree := Vector3i(0, -1, 0)
+	for i in 40:
+		var t := w.lightning.choose_tree()
+		if t.y >= 0 and (tree.y < 0 or Vector3(t).distance_to(p.position) < Vector3(tree).distance_to(p.position)): tree = t
+	if not check("it finds a tree", tree.y >= 0): return
+	aim(Vector3(tree))
+	w._struck(w.lightning.strike(tree))
+	check("not beside you", Vector2(tree.x - p.position.x, tree.z - p.position.z).length() >= Lightning.DRY_NEAR - 1.0)
+	var most := 0
+	var ate := 0
+	var far := 0.0
+	var back := 0.0
+	var secs := 0.0
+	var shots := 0
+	while secs < 240.0 and not fire.fires.is_empty():
+		await wait(0.5)
+		secs += 0.5
+		most = maxi(most, fire.fires.size())
+		ate = maxi(ate, fire._eaten)
+		for q: Vector3i in fire.fires:
+			var along := Vector2(q.x - tree.x, q.z - tree.z).dot(Breeze.way)
+			far = maxf(far, along); back = minf(back, along)
+		if secs >= [6.0, 25.0, 50.0, 999.0][shots]:
+			shots += 1
+			await shot("the fire after %d seconds" % int(secs))
+	say("  %d blocks eaten, %d alight at most, out after %d s; it got %.0f blocks before the wind and %.0f against it (wind %.2f)" % [ate, most, secs, far, -back, Breeze.wind])
+	check("it goes before the wind", far > -back)
+	check("the rain puts it out", fire.fires.is_empty(), "%d alight, rain %.2f" % [fire.fires.size(), w.rain])
+	await shot("afterwards")
+	check("you stay unhurt on your post", main.survival.health > 18.0)
+
 func _part_pad() -> void:
 	var rm: BeastManager = main.beasts
 	var inv: Inventory = main.inventory
