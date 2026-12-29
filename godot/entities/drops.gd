@@ -1,7 +1,7 @@
 class_name DropManager
 extends Node3D
 ## Dropped items lying in the world: they fall and slide, bob and spin, merge with matching stacks nearby,
-## drift toward the player and are picked up into the inventory, and vanish after 5 minutes.
+## drift toward the player and (wood and the like floats on water, stone and metal sinks: Items.floats) are picked up into the inventory, and vanish after 5 minutes.
 ## Listens for "spawn_drop" {id, count, pos, dur?, vel?} (mobs, broken blocks, death) and
 ## "drop_stack" {stack} (thrown from the player: Q, or items dragged out of an inventory window).
 
@@ -179,7 +179,8 @@ func _perf__physics_process(dt: float) -> void:
 			else:
 				var gravity := 18.0
 				if b.in_liquid:
-					gravity = -2.0 if b.liquid_id == Blocks.WATER or _keeps(d) else 4.0   # bob up in water, sink slowly in lava
+					# bobs up in water, or goes to the bottom and rolls along it with the current; sinks slowly in lava
+					gravity = -2.0 if _keeps(d) or (b.liquid_id == Blocks.WATER and Items.floats(int(d.stack.id))) else 5.0
 					b.vel *= exp(-3.0 * dt)
 					if sim != null:
 						var f: Vector3 = sim.flow_at(b.pos + Vector3(0, 0.1, 0))
@@ -191,7 +192,7 @@ func _perf__physics_process(dt: float) -> void:
 					var f := exp(-8.0 * dt)
 					b.vel.x *= f
 					b.vel.z *= f
-					if not b.in_liquid and absf(b.vel.x) + absf(b.vel.z) < 0.01:
+					if (not b.in_liquid or not Items.floats(int(d.stack.id))) and absf(b.vel.x) + absf(b.vel.z) < 0.01:
 						b.vel = Vector3.ZERO
 						d.nap = NAP if b.pos == d.lay else 1 + randi() % NAP      # (not all of them in the same tick)
 				if b.liquid_id == Blocks.LAVA and d.age > 0.5 and not _keeps(d):

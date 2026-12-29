@@ -61,6 +61,7 @@ func setup(w: VoxelWorld, p: Player, saved := {}) -> void:
 	fire = Wildfire.new()
 	add_child(fire)
 	fire.setup(w, p)
+	fire.drought = clampf(float(saved.get("drought", 0.5)), 0.0, 1.0)
 	fire.from_list(WorldSave.unpack(saved.get("burnt", [])))
 	lightning = Lightning.new()
 	add_child(lightning)
@@ -83,6 +84,7 @@ func sleep(seconds: float) -> void:
 	while seconds > 0.0:
 		var dt := minf(seconds, 1.0)
 		storm.step(dt)
+		fire.weathered(dt, rain)
 		if seasons != null: seasons.step(dt, rain)
 		if signs != null: signs.prints.asleep(dt, rain)
 		seconds -= dt
@@ -91,13 +93,16 @@ func sleep(seconds: float) -> void:
 ## about half of them come down where you can see it; the rest only light the clouds from miles off
 func _lightning() -> void:
 	var at := lightning.choose() if randf() < 0.5 else Vector3i(0, -1, 0)
-	var off := lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0
+	_struck(lightning.strike(at) if at.y >= 0 else 160.0 + randf() * 200.0)
+
+const DRY_STRIKE := 0.2         # how often the thunder ahead of a storm comes down, when the land is dry
+func _struck(off: float) -> void:
 	_strike_far = clampf((off - 15.0) / 130.0, 0.0, 1.0)
 	flash = lerpf(1.0, 0.45, _strike_far)
 	_pending_thunder = 0.05 + off / 130.0        # (sound is slow, and here a little slower still, so you can count it)
 
 func to_dict() -> Dictionary:
-	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "carried": [snappedf(Breeze.carried.x, 0.1), snappedf(Breeze.carried.y, 0.1)], "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
+	return storm.to_dict().merged({"blown": snappedf(CloudSky.blown, 0.1), "carried": [snappedf(Breeze.carried.x, 0.1), snappedf(Breeze.carried.y, 0.1)], "drought": snappedf(fire.drought, 0.001), "burnt": WorldSave.pack(fire.to_list()), "unseen": unseen.to_dict()})
 
 func apply_settings() -> void:
 	if _clouds:
@@ -289,6 +294,7 @@ func update(dt: float, simulating: bool) -> void:
 		return
 	if simulating:
 		storm.step(dt)
+		fire.weathered(dt, rain)
 		if seasons != null: seasons.step(dt, rain)
 		CloudSky.blown += dt * maxf(0.0, storm.wind - 0.5) * 5.0      # a gale drives the clouds
 		damp = maxf(damp - dt / 240.0, minf(rain, 1.0))
@@ -304,9 +310,14 @@ func update(dt: float, simulating: bool) -> void:
 			_thunder_t -= dt * smoothstep(0.35, 0.6, storm.gloom)
 			if _thunder_t <= 0.0:
 				_thunder_t = 14.0 + randf() * 16.0
-				flash = 0.22
-				_pending_thunder = 2.5 + randf() * 2.0
-				_strike_far = 1.0
+				# after a long fair spell one of them may come down before the first drop, into a tree: the fire has until
+				# the rain is here
+				var tree := lightning.choose_tree() if storm.stage == Storm.GATHER and rain < 0.02 and randf() < DRY_STRIKE * smoothstep(0.4, 0.9, fire.drought) else Vector3i(0, -1, 0)
+				if tree.y >= 0: _struck(lightning.strike(tree))
+				else:
+					flash = 0.22
+					_pending_thunder = 2.5 + randf() * 2.0
+					_strike_far = 1.0
 		if _pending_thunder > 0.0:
 			_pending_thunder -= dt
 			if _pending_thunder <= 0.0 and overworld:

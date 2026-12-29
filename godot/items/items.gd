@@ -36,6 +36,11 @@ static func fuel_of(id: int) -> float:
 static func food_of(id: int) -> int:
 	return int(Data.items.get(id, {}).get("food", 0))
 
+## does it stay on top of the water when it lies in it? "floats" in blocks.json and items.json says so: wood, plants, cloth, hide
+## and food, a trophy, the creel, and what a boss leaves (you fight one of them over a lake). Everything else goes to the bottom
+static func floats(id: int) -> bool:
+	return bool(Data.blocks[id].get("floats", false)) if Data.is_block(id) else bool(Data.items.get(id, {}).get("floats", false))
+
 static func is_leaves(id: int) -> bool:
 	return id == Blocks.LEAVES or id == Blocks.BIRCH_LEAVES or id == Blocks.PINE_LEAVES or id == Blocks.BLOOM_LEAVES
 
