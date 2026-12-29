@@ -69,7 +69,7 @@ func step(dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	var values := {}
 	for v: Host.Visitor in host.visitors.values():
-		if not v.in_world: continue
+		if v.step == null: continue                  # (not before their world is open)
 		_blows[v.id] = minf(float(_blows.get(v.id, BLOWS)) + BLOWS * MOVES, BLOWS)
 		if not _known.has(v.id): _known[v.id] = {}
 		var known: Dictionary = _known[v.id]

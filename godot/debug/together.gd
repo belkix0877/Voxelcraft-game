@@ -295,3 +295,51 @@ func _part_goods() -> void:
 		main.ui.close_container()
 		check("and glows", await until(func() -> bool: return w.get_block(oven.x, oven.y, oven.z) == Blocks.FURNACE_LIT, 10.0))
 		await wait(20.0)
+
+## lightning into a tree, what burns there, a tree the guest cuts, words, and the night
+func _part_sky() -> void:
+	var w: VoxelWorld = main.world
+	var said := []
+	var hears := func(d: Dictionary) -> void: said.append([d.who, d.text])
+	Events.on("chat", hears)
+	var tree := home + Vector3i(6, 0, 6)
+	var other := home + Vector3i(-6, 0, 6)
+	var fire: Wildfire = main.weather.fire
+	if not guest:
+		for t: Vector3i in [tree, other]:
+			w.set_block(t.x, t.y - 1, t.z, Blocks.GRASS)
+			var cells: Dictionary = w.gen.tree_cells(WorldGen.T_OAK, t.x, t.y - 1, t.z)
+			for q: Vector3i in cells: w.set_block(q.x, q.y, q.z, cells[q][0], cells[q][1])
+			main.felling.trees.grown[t] = WorldGen.T_OAK
+		await wait(2.0)
+		main.weather._struck(main.weather.lightning.strike(Lightning.top(w, tree.x, tree.z)))
+		check("the tree burns", fire.fires.size() > 5, "%d" % fire.fires.size())
+		check("the other tree comes down", await until(func() -> bool: return not main.felling.down.is_empty(), 25.0))
+		check("and is gone", await until(func() -> bool: return main.felling.down.is_empty() and w.get_block(other.x, other.y + 3, other.z) == Blocks.AIR, 20.0))
+		check("the fire goes out", await until(func() -> bool: return fire.fires.is_empty(), 60.0))
+		main.company.write("Good evening")
+		check("I read theirs", await until(func() -> bool: return said.any(func(e: Array) -> bool: return e[0] == friend().called and e[1] == "Hello [b]there[/b]"), 10.0), str(said))
+		main.time_of_day = 0.9
+		var day: int = main.day
+		await wait(3.0)
+		main.company.to_bed()
+		await wait(1.0)
+		check("the night waits for both", main.day == day and not main._sleeping)
+		check("and then goes by", await until(func() -> bool: return main.day == day + 1, 15.0), "day %d, %.3f" % [main.day, main.time_of_day])
+	else:
+		check("I see it burn", await until(func() -> bool: return fire.fires.size() > 5, 15.0), "%d" % fire.fires.size())
+		main.player.position = Vector3(other) + Vector3(0.5, 0.05, -1.5)
+		await wait(1.0)
+		main.interaction.remove_block_at(other, true)
+		check("the tree I cut falls here", await until(func() -> bool: return not main.felling.down.is_empty() and main.felling.down[0].state == 1, 10.0))
+		check("and lies there", await until(func() -> bool: return main.felling.down.is_empty() and w.get_block(other.x, other.y + 3, other.z) == Blocks.AIR, 20.0))
+		check("its logs are there", await until(func() -> bool: return main.drops.drops.any(func(d: Dictionary) -> bool: return int(d.stack.id) == Blocks.LOG) or main.inventory.count(Blocks.LOG) > 0, 10.0))
+		check("the fire goes out here too", await until(func() -> bool: return fire.fires.is_empty(), 60.0))
+		check("I read theirs", await until(func() -> bool: return said.any(func(e: Array) -> bool: return e[1] == "Good evening"), 10.0), str(said))
+		main.company.write("Hello [b]there[/b]")
+		check("it gets dark", await until(func() -> bool: return main.time_of_day > 0.85, 10.0))
+		var day: int = main.day
+		await wait(5.0)
+		main.company.to_bed()
+		check("morning", await until(func() -> bool: return main.day == day + 1 and main.time_of_day < 0.5, 15.0), "day %d, %.3f" % [main.day, main.time_of_day])
+	Events.off("chat", hears)

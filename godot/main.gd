@@ -365,6 +365,7 @@ func _only_visit() -> void:
 	dims.set_physics_process(false)
 	dims.set_process(false)
 	interaction.felling = null
+	weather.fire.guided = true
 	company.ready_to_play()
 
 ## the land itself, at the player's settings: the same for a world you play and for the valley behind the main menu
@@ -683,10 +684,23 @@ func _on_sleep(d: Dictionary) -> void:
 	if mobs != null and mobs.hostiles_near(player.position, 10.0) > 0:
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. Something is prowling close by: nobody could sleep.", "kind": "warn"})
 		return
+	if company != null and Game.together:
+		company.to_bed()                 # (the night goes by when everybody lies in one)
+		return
+	night_passes(night_ahead())
+
+## the morning you'd wake up on, were you to sleep now
+func night_ahead() -> Dictionary:
+	var wakes := _wakes_at()
+	return {"day": day + int(time_of_day >= wakes), "wakes": wakes}      # (to bed before sunrise: it's this one)
+
+func night_passes(ahead: Dictionary) -> void:
+	if _sleeping: return
+	var morning := int(ahead.day)
+	var wakes := float(ahead.wakes)
 	_sleeping = true
 	_night += 1
 	var mine := _night
-	var morning := day + int(time_of_day >= wakes)      # (to bed before sunrise: it's this one)
 	Events.emit_event("hud_fade", {"on": true, "seconds": 1.2})
 	await get_tree().create_timer(2.6).timeout
 	if _night != mine:         # you left for the menu meanwhile: _wake_up() has seen to it
@@ -1368,6 +1382,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		debug_on = not debug_on
 		Events.emit_event("hud_debug", {"visible": debug_on, "text": ""})
 		_update_hud_text()
+	elif event.is_action_pressed("chat") and Game.state == Game.State.PLAYING and Game.together:
+		get_viewport().set_input_as_handled()
+		Events.emit_event("chat_asked")
 	elif event.is_action_pressed("hide_hud"):
 		hud_hidden = not hud_hidden
 		Events.emit_event("hud_hidden", {"hidden": hud_hidden})

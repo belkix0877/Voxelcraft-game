@@ -140,8 +140,30 @@ func _forget(id: int) -> void:
 	friends[id].queue_free()
 	friends.erase(id)
 
+# ── chat and beds ──
+## you say something to everybody here
+func write(_line: String) -> void: pass
+
+var bed = null                       # where you lay down (Vector3), waiting for the others
+
+func to_bed() -> void:
+	if bed != null: return
+	bed = main.player.position
+	lies_down(true)
+
+func lies_down(_yes: bool) -> void: pass
+
+## you get up again by walking away from it, or because something got you
+func watch_bed() -> void:
+	if bed == null: return
+	if main._sleeping: bed = null
+	elif main.player.position.distance_to(bed) > 1.0 or main.survival.dead or main.mobs.hostiles_near(main.player.position, 6.0) > 0:
+		bed = null
+		lies_down(false)
+		say("You got up again.")
+
 func say(text: String, kind := "") -> void:
-	var d := {"text": text}
+	var d := {"text": text.replace("{", "(").replace("}", ")")}      # (in a name they aren't a key to press)
 	if kind != "": d.kind = kind
 	Events.emit_event("toast", d)
 

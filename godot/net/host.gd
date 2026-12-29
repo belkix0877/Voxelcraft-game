@@ -21,6 +21,7 @@ class Visitor:
 	var prints := {}                 # land they made that we haven't got yet, to compare
 	var cells := CELLS_A_SECOND      # how many blocks they may still ask for
 	var noise := 20.0                # and how much they may be heard
+	var lines := 4.0                 # and how much they may say in the chat
 	var room := 60.0                 # how far they may still have gone
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
@@ -33,6 +34,7 @@ var changed := {}                    # Vector2i: chunks that aren't as the seed 
 var _so: Array = []                  # what has changed and hasn't been said yet
 var _clock_t := 0.0
 var herd: Herd                       # creatures
+var news: Happenings                 # lightning, fires, falling trees, beds
 var goods: Goods                     # things lying about, chests and furnaces
 
 func open(m: Node, my_name: String, port := Link.PORT) -> Error:
@@ -47,6 +49,7 @@ func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 		if main.world.chunks[p].modified: changed[p] = true
 	herd = Herd.new(self)
 	goods = Goods.new(self)
+	news = Happenings.new(self)
 	hear()
 	main.world.told = _on_block
 	main.world.landed = _on_landed
@@ -68,6 +71,8 @@ func stop() -> void:
 		main.mobs.turn(main.mobs.you)
 		main.mobs.others = []
 	if main.block_entities != null: main.block_entities.lent = {}
+	if main.weather != null: main.weather.lightning.others = []
+	if news != null: news.stop()
 	visitors.clear()
 	super.stop()
 
@@ -93,6 +98,7 @@ func _gone(id: int) -> void:
 	goods.gone(id)
 	visitors.erase(id)
 	main.mobs.turn(main.mobs.you)
+	news.gone(id)
 	_forget(id)
 	to_all(Wire.LEFT, Wire.pack({"id": id}))
 	say("%s left" % v.called)
@@ -145,12 +151,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 
 ## why somebody can't be called that, or ""
 static func name_trouble(wish: String, taken: Array) -> String:
-	if ResourceLoader.exists("res://net/names.gd"): return load("res://net/names.gd").why_not(wish, taken)
-	var n := wish.strip_edges()
-	if n.length() < 3 or n.length() > 24: return "A name has 3 to 24 characters."
-	for t: String in taken:
-		if t.to_lower() == n.to_lower(): return "Somebody here is called that already."
-	return ""
+	return Names.why_not(wish, taken)
 
 ## a newcomer gets up beside the host if that's in the open, else where the world begins
 func beside_host() -> Vector3:
@@ -170,6 +171,7 @@ func _round() -> void:
 	Game.together = inside() > 0
 	main.sim.others = friends.values()
 	main.mobs.others = friends.values()
+	main.weather.lightning.others = friends.values()
 	Events.emit_event("company", {"n": inside()})
 
 # ── what guests say ──
@@ -194,7 +196,7 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				for p: Vector2i in ps: _compare(v, p, ps[p])
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
-		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT:
+		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY:
 			var d = Wire.unpack(b)
 			if d == null or v.step == null: return
 			match kind:
@@ -203,6 +205,8 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.TAKE: goods.take(v, d)
 				Wire.BORROW: goods.borrow(v, d)
 				Wire.RETURN: goods.give_back(v, d)
+				Wire.BED: news.bed(id, d.get("lies") == true)
+				Wire.SAY: _said(v, d)
 				Wire.UP: main.mobs._on_got_up({"pos": v.at})
 				Wire.HEAR, Wire.SHOT:
 					if v.noise < 1.0: return
@@ -316,6 +320,26 @@ func _near(kind: int, d: Dictionary, but := 0) -> void:
 
 func pass_on(kind: int, d: Dictionary) -> void: _near(kind, d)
 
+# ── chat and beds ──
+## every line goes through the blocked words here, once, before anybody sees it: yours too
+func write(line: String) -> void:
+	var said := Names.clean(line)
+	if said == "": return
+	to_all(Wire.SAY, Wire.pack({"who": Link.HOST, "text": said}))
+	Events.emit_event("chat", {"who": called, "text": said, "mine": true})
+
+func _said(v: Visitor, d: Dictionary) -> void:
+	if v.lines < 1.0:
+		link.send(v.id, Wire.TELL, Wire.pack({"text": "Not so fast: that line wasn't sent."}))
+		return
+	v.lines -= 1.0
+	var said := Names.clean(Wire.text(d.get("text"), Names.LINE_MOST * 5))
+	if said == "": return
+	to_all(Wire.SAY, Wire.pack({"who": v.id, "text": said}))
+	Events.emit_event("chat", {"who": v.called, "text": said, "mine": false})
+
+func lies_down(yes: bool) -> void: news.bed(0, yes)
+
 # ── what is theirs ──
 func _keep(v: Visitor, b: PackedByteArray) -> void:
 	if b.size() > THINGS_MOST: return
@@ -339,6 +363,7 @@ func _process(dt: float) -> void:
 		v.cells = minf(v.cells + CELLS_A_SECOND * dt, CELLS_A_SECOND * 4.0)
 		v.room = minf(v.room + RUNS * dt, RUNS * 3.0)
 		v.noise = minf(v.noise + 25.0 * dt, 40.0)
+		v.lines = minf(v.lines + 0.7 * dt, 4.0)
 		if link.leaving(v.id): continue
 		_flush()
 		_serve(v)
@@ -349,6 +374,8 @@ func _process(dt: float) -> void:
 	if inside() == 0: return
 	herd.step(dt)
 	goods.step(dt)
+	news.step(dt)
+	watch_bed()
 	_speak(dt, func(kind: int, b: PackedByteArray, sure: bool) -> void:
 		if kind == Wire.LOOKS: b = Wire.pack({"id": Link.HOST, "looks": my_looks()})
 		elif kind == Wire.MOVE: b.encode_u32(0, Link.HOST)

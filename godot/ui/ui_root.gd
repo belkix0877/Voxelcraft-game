@@ -26,6 +26,8 @@ const MapScript := preload("res://ui/map_screen.gd")
 const JournalScreen := preload("res://ui/journal_screen.gd")
 const PetNameScreen := preload("res://ui/pet_name_screen.gd")
 const BlueprintScreen := preload("res://ui/blueprint_screen.gd")
+const FriendsScreen := preload("res://ui/friends_screen.gd")
+const ChatScreen := preload("res://ui/chat.gd")
 
 const TAGLINE := "Dig down, build up, last the night."
 const DIM := 0.6
@@ -39,7 +41,7 @@ const TIPS := [
 	"Sleep in a bedroll once, and that's where you wake if you die.",
 ]
 ## screens drawn over a dimmed background
-const DIMMED := ["worlds", "create", "settings", "container"]
+const DIMMED := ["worlds", "create", "settings", "container", "friends"]
 const WorldCard := preload("res://ui/world_card.gd")
 const WorldNames := preload("res://ui/world_names.gd")
 const BlockBar := preload("res://ui/block_bar.gd")
@@ -120,6 +122,10 @@ var plans_screen: BlueprintScreen      # your blueprints ("open_plans" {works, n
 var pet_name_screen: PetNameScreen     # "Name your Mossling" ("mossling_befriended" / "pet_rename" {mob})
 var nav = null                        # the world's Navigation ("nav_ready")
 var death: DeathScript
+var friends_screen: FriendsScreen      # playing together: opening your world, joining somebody's
+var chat: ChatScreen
+var pause_friends: MenuRow
+var pause_chat: MenuRow
 # loading
 var load_bar: BlockBar
 var load_tip: Label
@@ -195,6 +201,13 @@ func _ready() -> void:
 	plans_screen = BlueprintScreen.new()
 	plans_screen.close_requested.connect(close_plans)
 	_add_screen("plans", plans_screen)
+	friends_screen = FriendsScreen.new()
+	friends_screen.close_requested.connect(back)
+	_add_screen("friends", friends_screen)
+	chat = ChatScreen.new()
+	chat.close_requested.connect(close_chat)
+	_add_screen("chat", chat)
+	hud.add_child(chat.log_box)
 	death = DeathScript.new()
 	death.respawn_pressed.connect(_on_respawn)
 	death.title_pressed.connect(_on_death_title)
@@ -234,6 +247,11 @@ func _ready() -> void:
 	_listen("open_plans", open_plans)
 	_listen("quill_hint", func(d: Dictionary) -> void: hud.quill_hint(String(d.get("text", ""))))
 	_listen("pet_rename", func(d: Dictionary) -> void: open_pet_name(d, true))
+	_listen("chat", func(d: Dictionary) -> void:
+		chat.hear(d)
+		if not chat.is_open: Events.emit_event("sfx", {"name": "click", "vol": 0.5}))
+	_listen("chat_asked", func(_d: Dictionary) -> void: open_chat())
+	_listen("company", func(_d: Dictionary) -> void: if is_screen_visible("friends"): friends_screen.show_state())
 	_listen("nav_ready", func(d: Dictionary) -> void:
 		nav = d.get("nav")
 		hud.set_nav(nav)
@@ -379,6 +397,7 @@ func back() -> void:
 	if _leaving != null: return
 	if current_screen() == "settings":
 		settings.cancel_capture()
+	if current_screen() == "friends": friends_screen.close()
 	if stack.size() > 1:
 		stack.pop_back()
 		_on_screen_opened(current_screen())
@@ -478,6 +497,9 @@ func _enter_state(to: int) -> void:
 		pet_name_screen.close()
 	if to != Game.State.INVENTORY and plans_screen.is_open:
 		plans_screen.close()
+	if to != Game.State.INVENTORY and chat.is_open:
+		chat.close()
+	if to == Game.State.MENU: chat.clear()
 	match to:
 		Game.State.MENU:
 			show_screen("title")
@@ -487,7 +509,7 @@ func _enter_state(to: int) -> void:
 		Game.State.PAUSED:
 			show_screen("pause")
 		Game.State.INVENTORY:
-			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else (["plans"] if plans_screen.is_open else [])))))
+			_set_stack(["container"] if container.is_open else (["map"] if map_screen.is_open else (["journal"] if journal_screen.is_open else (["pet_name"] if pet_name_screen.is_open else (["plans"] if plans_screen.is_open else (["chat"] if chat.is_open else []))))))
 		Game.State.DEAD:
 			if not is_screen_visible("death"):
 				death.set_info("", null, Game.keep_inventory())
@@ -581,6 +603,8 @@ func default_focus(id: String) -> Control:
 		"journal": return journal_screen.default_focus()
 		"pet_name": return pet_name_screen.default_focus()
 		"plans": return plans_screen.default_focus()
+		"friends": return friends_screen.default_focus()
+		"chat": return chat.default_focus()
 	return null
 
 ## gives the focus to the screen's default control, unless something on it already has it
@@ -695,6 +719,8 @@ func handle_escape() -> bool:
 				close_pet_name()
 			elif plans_screen.is_open:
 				close_plans()
+			elif chat.is_open:
+				close_chat()
 			else:
 				Game.set_state(Game.State.PLAYING)
 			return true
@@ -746,6 +772,10 @@ func _build_title() -> Control:
 	title_play.name = "Play"
 	title_play.pressed.connect(func() -> void: push_screen("worlds"))
 	col.add_child(title_play)
+	var join := MenuRow.new("Join a friend")
+	join.name = "Join"
+	join.pressed.connect(func() -> void: open_friends(false))
+	col.add_child(join)
 	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
 	set_b.pressed.connect(open_settings)
@@ -1192,6 +1222,16 @@ func _build_pause() -> Control:
 		Game.set_state(Game.State.PLAYING)
 		Events.emit_event("journal_asked"))
 	v.add_child(book)
+	pause_friends = MenuRow.new("Open to friends")
+	pause_friends.name = "Friends"
+	pause_friends.pressed.connect(func() -> void: open_friends(true))
+	v.add_child(pause_friends)
+	pause_chat = MenuRow.new("Write to your friends")
+	pause_chat.name = "Chat"
+	pause_chat.pressed.connect(func() -> void:
+		Game.set_state(Game.State.PLAYING)
+		open_chat())
+	v.add_child(pause_chat)
 	var set_b := MenuRow.new("Settings")
 	set_b.name = "SettingsButton"
 	set_b.pressed.connect(open_settings)
@@ -1247,6 +1287,12 @@ func _fit_pause_name() -> void:
 	pause_name.add_theme_font_size_override("font_size", clampi(floori(40.0 * 558.0 / maxf(wide, 1.0)), 16, 40))
 
 func _refresh_pause() -> void:
+	var m := FriendsScreen.main_node()
+	var open_now := m != null and m.get("company") is Host
+	pause_friends.visible = not Game.visiting()
+	pause_friends.words = "Open to friends" if not open_now else "Friends in this world"
+	pause_friends.sub = "" if not open_now else "%d here with you" % m.company.friends.size()
+	pause_chat.visible = Game.together
 	var wname := String(info.get("world", info.get("world_name", Game.world_info.get("name", ""))))
 	var parts: Array[String] = []
 	pause_name.text = wname if wname != "" else "Game menu"
@@ -1356,6 +1402,24 @@ func close_plans() -> void:
 	if not plans_screen.is_open: return
 	plans_screen.close()
 	if current_screen() == "plans": _set_stack([])
+	if Game.state == Game.State.INVENTORY: Game.set_state(Game.State.PLAYING)
+
+func open_friends(hosting: bool) -> void:
+	friends_screen.open(hosting)
+	push_screen("friends")
+
+func open_chat() -> void:
+	if not Game.together or Game.state != Game.State.PLAYING or container.is_open or map_screen.is_open or journal_screen.is_open: return
+	chat.open()
+	_set_stack(["chat"])
+	Game.set_state(Game.State.INVENTORY)
+	_apply_mouse_mode(Game.State.INVENTORY)
+	_update_layers()
+
+func close_chat() -> void:
+	if not chat.is_open: return
+	chat.close()
+	if current_screen() == "chat": _set_stack([])
 	if Game.state == Game.State.INVENTORY: Game.set_state(Game.State.PLAYING)
 
 func close_pet_name() -> void:

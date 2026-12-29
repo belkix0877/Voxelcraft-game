@@ -34,7 +34,7 @@ func step(dt: float) -> void:
 	_t = PLACES
 	var drops: DropManager = host.main.drops
 	for v: Host.Visitor in host.visitors.values():
-		if not v.in_world: continue
+		if v.step == null: continue                  # (not before their world is open)
 		if not _known.has(v.id): _known[v.id] = {}
 		var known: Dictionary = _known[v.id]
 		var here := {}

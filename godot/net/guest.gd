@@ -91,7 +91,7 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_AT:
 			var all = Wire.to_mobs_at(b)
 			if all != null: herd.move(all)
-		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
@@ -110,6 +110,14 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.GOT: goods.got(d)
 		Wire.LENT: goods.lent_us(d)
 		Wire.HEAR, Wire.SHOT: heard(kind, d)
+		Wire.STRIKE: Happenings.struck(main, d)
+		Wire.FIRE: Happenings.burn(main, d)
+		Wire.FELL: Happenings.fell(main, d)
+		Wire.NIGHT: main.night_passes({"day": Wire.whole(d.get("day"), main.day, main.day + 1, main.day), "wakes": Wire.number(d.get("wakes"), 0.0, 1.0, 0.26)})
+		Wire.TELL: say(Wire.text(d.get("text"), 200))
+		Wire.SAY:
+			var who := Wire.whole(d.get("who"), 0, 0x7fffffff)
+			if who == you or friends.has(who): Events.emit_event("chat", {"who": called if who == you else friends[who].called, "text": Wire.text(d.get("text"), Names.LINE_MOST), "mine": who == you})
 		Wire.PUSH: main.player.knockback(Wire.vec(d.get("way"), 40.0), Wire.number(d.get("up"), 0.0, 20.0))
 		Wire.BEATEN: Events.emit_event("mob_killed", {"type": Wire.text(d.get("type"), 32), "pos": Wire.vec(d.get("pos")), "by_player": true})
 		Wire.HURT:
@@ -129,6 +137,7 @@ func ready_to_play() -> void:
 	main.drops.ask = goods.want
 	main.drops.lay = goods.throw
 	main.interaction.lend = goods.open
+	main.felling.taking = _take_out
 	Events.on("container_closed", _on_closed)
 	Events.on("got_up", _on_up)
 	hear()
@@ -137,6 +146,15 @@ func _exit_tree() -> void:
 	super._exit_tree()
 	Events.off("container_closed", _on_closed)
 	Events.off("got_up", _on_up)
+
+## the host's word for these is on its way: here they go with the picture of the tree
+func _take_out(cells: Array[Vector3i]) -> void:
+	_applying = true
+	main.world.fill(cells, Blocks.AIR)
+	_applying = false
+
+func write(line: String) -> void: link.send(Link.HOST, Wire.SAY, Wire.pack({"text": line.left(Names.LINE_MOST)}))
+func lies_down(yes: bool) -> void: link.send(Link.HOST, Wire.BED, Wire.pack({"lies": yes}))
 
 func _on_closed(_d: Dictionary) -> void: goods.closed()
 func _on_up(_d: Dictionary) -> void: _up = true
@@ -316,6 +334,7 @@ func _process(dt: float) -> void:
 	if herd != null:
 		herd.run_on(dt)
 		goods.run_on(dt)
+		if main.player != null and Game.state != Game.State.LOADING: watch_bed()
 	if Game.state == Game.State.LOADING: return
 	if _up:
 		_up = false
