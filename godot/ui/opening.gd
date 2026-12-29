@@ -9,12 +9,13 @@ const AT := "res://assets/title/"
 const ThemeBuilder := preload("res://ui/theme.gd")
 const PIC := Vector2(640, 360)
 const FADE := 0.7
+const NAME_FADE := 0.25                 # the name goes first: the menu has one of its own
 const HELD := 0.4                       # seconds before a key counts: the click that started the game is not meant for it
 const PLUME := 22                       # puffs in the air at once
 const PUFF := 6.4                       # seconds one lasts
 const WARM := 20                        # frames the land behind is drawn for, so all it needs is ready when it's seen
 
-signal gone
+signal gone                             # the name is away and the menu begins to show
 
 var behind := Callable()                # is the menu's land there yet? (while the picture hides it, it isn't drawn)
 var _drawn := 0
@@ -23,6 +24,7 @@ var still := false
 var t := 0.0
 var moved := 0.0                        # seconds the picture has moved: none on Low, whatever makes it draw itself again
 var _pic := Control.new()
+var _title := Control.new()
 var _line: Label
 var _sky: Texture2D = load(AT + "sky.png")
 var _land: Texture2D = load(AT + "land.png")
@@ -42,10 +44,15 @@ func _ready() -> void:
 	_pic.theme = ThemeBuilder.build()
 	_pic.draw.connect(_draw_it)
 	add_child(_pic)
+	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.draw.connect(_draw_name)
+	_pic.add_child(_title)
 	_line = Label.new()
 	_line.theme_type_variation = "BoneLabel"
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_line.anchor_left = 0.5                 # the middle of the right half: clear of the traveller and the road
 	_line.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_line.offset_bottom = -26
 	_line.add_theme_color_override("font_outline_color", Color(0.08, 0.10, 0.06, 0.85))
@@ -56,7 +63,7 @@ func _process(dt: float) -> void:
 	if not going and Game.state != Game.State.MENU: go()       # (a world was opened without a key: it's in nobody's way)
 	t += dt
 	_line.text = "Press any button" if Pad.active else "Press any key"
-	_line.modulate.a = smoothstep(HELD, HELD + 0.8, t) * (1.0 if still else 0.80 + 0.20 * cos(t * 2.2))
+	if not going: _line.modulate.a = smoothstep(HELD, HELD + 0.8, t) * (1.0 if still else 0.80 + 0.20 * cos(t * 2.2))
 	if not going and _drawn <= WARM and behind.is_valid() and behind.call():
 		_drawn += 1
 		if _drawn > WARM: get_viewport().disable_3d = true
@@ -82,16 +89,19 @@ func go() -> void:
 	going = true
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_viewport().disable_3d = false
-	gone.emit()
 	var tw := create_tween()
 	tw.tween_interval(0.05)
+	tw.tween_property(_title, "modulate:a", 0.0, NAME_FADE)
+	tw.parallel().tween_property(_line, "modulate:a", 0.0, NAME_FADE)
+	tw.tween_callback(gone.emit)
 	tw.tween_property(_pic, "modulate:a", 0.0, FADE).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(queue_free)
 
-## the picture fills the window, whatever its shape: how large one of its dots is, and where its corner lies
+## the picture fills the window, whatever its shape: how large one of its dots is, and where its corner lies.
+## A wide window loses sky, never the road and who walks on it
 static func fit(window: Vector2) -> Transform2D:
 	var k := maxf(window.x / PIC.x, window.y / PIC.y)
-	return Transform2D(0.0, Vector2(k, k), 0.0, (window - PIC * k) * 0.5)
+	return Transform2D(0.0, Vector2(k, k), 0.0, (window - PIC * k) * Vector2(0.5, 1.0))
 
 func _draw_it() -> void:
 	var size := _pic.size
@@ -110,11 +120,13 @@ func _draw_it() -> void:
 	var bright: float = l.base
 	for i in l.periods_s.size(): bright += float(l.amounts[i]) * sin(moved * TAU / float(l.periods_s[i]))
 	_pic.draw_texture(_glow, Vector2.ZERO, Color(1, 1, 1, bright))
-	_pic.draw_set_transform_matrix(Transform2D.IDENTITY)
-	# the name: as large as in the picture, but never wider than the window
-	var wide := minf(_name.get_width() * k / 3.0, size.x * 0.86)
+
+## the name: as large as in the picture, but never wider than the window
+func _draw_name() -> void:
+	var size := _title.size
+	var wide := minf(_name.get_width() * fit(size).get_scale().x / 3.0, size.x * 0.86)
 	var tall := wide * _name.get_height() / _name.get_width()
-	_pic.draw_texture_rect(_name, Rect2((size.x - wide) * 0.5, size.y * 0.08, wide, tall), false)
+	_title.draw_texture_rect(_name, Rect2((size.x - wide) * 0.5, size.y * 0.08, wide, tall), false)
 
 func _cloud(x: float, c: Dictionary) -> void:
 	var lit := Color8(int(c.lit[0]), int(c.lit[1]), int(c.lit[2]))

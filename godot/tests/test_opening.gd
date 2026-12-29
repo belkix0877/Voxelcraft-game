@@ -33,10 +33,15 @@ func test_any_key_goes_on() -> String:
 	if o.going: o.free(); return "Alt, or letting a key go, skips it"
 	o._input(_key(KEY_A))
 	o._input(_key(KEY_B))
-	if not o.going or told[0] != 1: o.free(); return "a key: going %s, told %d times" % [o.going, told[0]]
+	if not o.going: o.free(); return "a key does nothing"
 	var t0 := Time.get_ticks_msec()
-	while is_instance_valid(o) and Time.get_ticks_msec() - t0 < 3000: await tree.process_frame
+	var both := false
+	while is_instance_valid(o) and Time.get_ticks_msec() - t0 < 3000:
+		if o._pic.modulate.a < 1.0 and o._title.modulate.a > 0.0: both = true
+		await tree.process_frame
 	if is_instance_valid(o): o.free(); return "it never goes away"
+	if told[0] != 1: return "the menu is told %d times" % told[0]
+	if both: return "the menu shows while the name still stands"
 	var again := _open()
 	again.t = 1.0
 	var pad := InputEventJoypadButton.new()
@@ -100,3 +105,20 @@ func test_it_is_in_nobodys_way_once_a_world_opens() -> String:
 	o.free()
 	if took: return "it takes a key that was for the world"
 	return "" if left else "it stays over the world"
+
+## the line stands clear of the traveller and the road, whatever the window's shape
+func test_the_line_is_clear_of_the_road() -> String:
+	var o := _open()
+	o._process(2.0)
+	var bad := ""
+	for w: Vector2 in [Vector2(960, 540), Vector2(1280, 720), Vector2(1280, 800), Vector2(2560, 1080), Vector2(1024, 768)]:
+		o._pic.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		o._pic.size = w
+		await tree.process_frame
+		await tree.process_frame
+		var words := o._line.get_minimum_size().x
+		var left := o._line.position.x + (o._line.size.x - words) * 0.5
+		var road := (Opening.fit(w) * Vector2(398, 330)).x       # the road's right edge, at its widest
+		if left < road + 8.0 or left + words > w.x: bad = "in a window of %s the line runs from %d to %d, the road ends at %d" % [w, left, left + words, road]
+	o.free()
+	return bad
