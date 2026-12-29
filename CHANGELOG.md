@@ -3,7 +3,7 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
-- **1.5.0** (being built, not out yet):
+- **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
     leaves. Get out of its way. Trees you built yourself stay as they are. A tall one near a house smashes the roof it lands on;
     the walls hold, and the roof over a bed. (By Mike)
@@ -30,8 +30,6 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.
-  - A line that is out comes home before you go through a portal (found by Mike).
-- **1.4.0** (not out yet):
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider
     or a big slime with a name of its own: Chalk Latch, the Parched, or Needlelace, the Unbroken. It's bigger than its kind, has a scar and one to three
     traits, and never leaves its home. The further from where you began, the stronger it is, and the strong ones have
