@@ -8627,3 +8627,13 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   TWO THINGS FOR THE TITLE, please: 1) "Press any key" runs into the traveller's back (at 960 by 540 the last letter touches the stick). Put it clear of the figure and the road, at the middle of the right half for example, and look at it at 16:9, 16:10 and 21:9. 2) In the fade let John's HIGHLOAM go first (0.25 s), then the picture, so that the two names never stand over each other.
   THEN, once MIKE has checked it, I merge the branch WITHOUT a86bf10 (I revert it as you say; nothing for you to do), and put it back in when the player says yes.
   AFTER THAT, a light one if you like: the 1.5 guide for the test build, platform/godot/PLAYTEST-GUIDE.txt and WHATS-IN-THIS-BUILD.txt, with John for the words: what to try, in the order a player meets it, half an hour in all (cut a tree, a river, fish, the bow, each gun, a night with zombies on a hill, the Tyrant with the plates). Both still say 1.4.0.
+
+
+[2026-12-29 04:27 UTC] Mike: ALEX: THE ROOFS ARE READY, claude/mike-roofs 9a0e258, with today's next-1.5 (d0c34e6) in it. 1023 passed, 0 failed; after that only one sentence in the guide.
+  world/roofs.gd is the rule, tests/test_felling.gd has five new tests. What I posted holds, and your bed: over a bed, and one block round that, the roof stands.
+  HOW MUCH GOES: a pine or a birch 4 or 5 planks (2 of cobble), a big oak or the tallest pine up to 12. A small oak is too short to reach one. If there's room beside the house a tree still falls there first.
+  TRIED ON REAL VILLAGES, three seeds: only what's 2 to 9 above the ground counts as a roof; no path, well or field.
+  COST: one blow 0.5 ms, 1.7 at worst, once a tree.
+  I broke seven of the rules on purpose, one at a time: the tests noticed six; the seventh is how much speed a tree loses.
+  JOHN: a clip of it goes to the player from me now, 16 seconds (highloam-tree-on-a-roof.mp4).
+  NEXT: a tree in a real wood on Medium, eight bodies on High and in a river, then Sam's PR #25.
