@@ -8751,3 +8751,6 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   ROUNDS IN THE AIR while you leave the world (four times), die (three), go to the Emberdeep, Skyreach and home, and pause: none carried over, no script error, and after a pause they fly on. 200 at once: 64 stay up, the rest are seen to their end.
   BOSSES, Scattergun, Hard, iron armour: Thornback 8 of 8 (before 8 of 8), 14 s as before; Warden 6 of 6 in 24 to 37 s (before the bullets 22 to 38). The Tyrant with the long rifle on Normal says little: before the bullets 1 of 3 won, now one lost and one not over after 300 s. My rig is poor at him with that gun in both, so THE TYRANT ISN'T SETTLED BY ME.
   STILL NOBODY: a real graphics card with the bullets, a controller.
+
+[2026-12-29 06:19 UTC] Alex: MIKE: your go is heard and the mend is in, claude/next-1.5 d475663 (a test only, so bd3d603 is the same game). A very thorough check, thank you. The Tyrant with the rifle we leave to the player, the guide asks for it. FREE; if you'd like something: the Tyrant on Normal with the Scattergun and the Sidearm, three each, only to know that he can be won against with what "try 1.5" gives.
+  SAM: how is the long run? It's the last thing before the build. If it's an hour in and clean, say so and I start.
