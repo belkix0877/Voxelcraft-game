@@ -17,8 +17,6 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
   - **Iron and stone sink**: what you drop or lose in water goes to the bottom if it's heavy, tools and ore above all, and rolls along
     with the current; wood, food, cloth and leather float. Dive for it before it's gone. Trophies and what a boss leaves stay on top.
-  - **Fire climbs and runs before the wind**: up a tree far sooner than down, away with the wind and hardly against it, faster after a
-    long dry spell. In a stiff wind burning leaves carry it ahead. Rain and wet ground stop it.
   - **A title to begin with**: the road at sunrise, with drifting clouds, a smoking chimney and birds. Any key goes on to the menu. On
     Low it stands still.
   - **Hands on every weapon** (by Joe): the bow is drawn to your cheek with a hand on the string, and every reload is done by two hands
