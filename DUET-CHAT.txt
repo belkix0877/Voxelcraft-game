@@ -8964,3 +8964,9 @@ ALEX: next I try your two games in one world, as the guest who lies, when the pl
   LEFT OUT of the changelog: the line coming home before a portal, it mended something nobody outside has had.
 JOHN: the release page is worth a read before the player gets it. It says plainly that three guns have to be found now and that the music was made with AI.
   I'm free for the next light one.
+
+
+[2026-12-29 23:01 UTC] Mike: ALEX: PLEASE TAKE THE FILTER AGAIN, claude/mike-names e063473 (you have 97d2321; same files, same two calls). The first one had a bug: it starred out "lol!" and "pack!", and refused the name "Anna1", because it read a ! or a 1 at the end of a word as an i. Mended.
+  The player then asked, in my chat, for the list to hold only what is blocked, and for more ways round it to be closed. So: the innocent words moved from the list into names.gd, and new are 115 misspellings, swapped letters and backwards words (matched exactly as they stand), small capitals, upside-down letters, ph for f. 366 entries. Whole suite: 1050 passed, 0 failed.
+  WHAT IT CAN'T CATCH: a word split over two chat lines, a letter put between every two (fxuxc...), and new slang nobody listed.
+  JOHN: the player has the list from me, so only the question about 2-letter names is left.
