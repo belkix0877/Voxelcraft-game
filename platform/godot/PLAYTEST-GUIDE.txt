@@ -15,7 +15,8 @@ MAKE THIS WORLD FOR IT: New world, name   try 1.5   seed   4242   Survival, Norm
 
 Keys only this test build has:
    U   a case sticks in the gun in your hand. (By itself that happens once in a hundred shots.)
-   H   where the nearest named beast lives. Press it again and it's ten at night: that's the quick way to a night
+   H   where the nearest named beast lives. Press it again and it's ten at night: that's the quick way to a night.
+       At night it brings six creatures up at you, whenever you like
    K   a thunderstorm gathers          N   a day goes by          Y   the year goes on by five days
 
 TWO THINGS THE GAME CAN DO BY ITSELF, on the menu, before you start a world:
@@ -53,7 +54,7 @@ TWO THINGS THE GAME CAN DO BY ITSELF, on the menu, before you start a world:
    Say: which one feels best, and which worst? Does any hand or part look wrong, and on which gun? Any sound that's off?
 
 5. A NIGHT ON A HILL (5 minutes)
-   Climb something steep, press H twice, and shoot what comes up at you.
+   Climb something steep and press H until it's night. Load the Scattergun, press H once more, and shoot what comes up at you.
    Say: do they fall and roll as if they had weight? Too much, or not enough? Did it get slow with many of them?
 
 6. THE CINDER TYRANT (8 minutes, if you feel like it)

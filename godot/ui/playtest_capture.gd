@@ -127,9 +127,11 @@ static func year_turns(m) -> String:
 	m.seasons.settle()
 	return "Play test: %s. Lakes take a few seconds. Y again: five days on" % m.seasons.date()
 
-## the nearest one you haven't found is on the map, as if a villager had told you. Told already: it's ten at night, when they are all out
+## the nearest one you haven't found is on the map, as if a villager had told you. Told already: it's ten at night, when they are all out.
+## At night: six of the ordinary kind come up at you
 static func beast_known(m) -> String:
 	if not _outdoors(m) or m.beasts == null: return "Play test: they only live in the Overworld"
+	if Game.daylight < 0.3: return hill_night(m)
 	var at: Vector3 = m.player.position
 	for r: Dictionary in m.beasts.around(at.x, at.z, 3000.0):
 		if BeastManager.note_of(r.id).has("found"): continue
@@ -138,10 +140,67 @@ static func beast_known(m) -> String:
 		if not BeastManager.note_of(r.id).has("told"):
 			m.beasts._note(r.id, "told")
 			Events.emit_event("journal_changed", {})
-			return "Play test: %s, and on your map. H again: it's night" % where
+			return "Play test: %s, and on your map. H again: it's night, and once more: company" % where
 		m.time_of_day = 22.0 / 24.0
 		return "Play test: it's ten at night. %s" % where
 	return "Play test: you've found every one round here"
+
+const HILL_FOES := ["zombie", "skeleton", "zombie", "zombie", "skeleton", "zombie"]
+const HILL_FAR := 14.0
+
+## what the guide's night on a hill needs: six at most of those it brought live at a time, however often you press
+static func hill_night(m) -> String:
+	if Game.difficulty() == "peaceful": return "Play test: nothing comes on Peaceful"
+	var here := 0
+	for x in m.mobs.mobs:
+		if x.has_meta("hill") and x.alive(): here += 1
+	if here >= HILL_FOES.size(): return "Play test: they're on their way to you"
+	var way := downhill(m.world, m.player.position)
+	var came := 0
+	if way != Vector2.ZERO:
+		var at := hill_spots(m.world, m.player.position, way)
+		for i in at.size():
+			if here + came >= HILL_FOES.size() or m.mobs.mobs.size() >= MobManager.MAX_MOBS: break
+			var x: Mob = m.mobs.spawn(HILL_FOES[i], at[i])
+			if x == null: continue
+			x.set_meta("hill", true)
+			came += 1
+	if came == 0: return "Play test: no ground round here for them to come over. Try a few steps on"
+	return "Play test: %d of them, from the %s" % [came, Barrows.direction_word(way.x, way.y)]
+
+## the side with the most ways up to you, and of those the one that falls away most; ZERO: none
+static func downhill(world: VoxelWorld, from: Vector3) -> Vector2:
+	var best := 0.0
+	var out := Vector2.ZERO
+	for k in 16:
+		var way := Vector2.from_angle(TAU * k / 16.0)
+		var at := hill_spots(world, from, way)
+		var score := at.size() * 100.0
+		for q in at: score += clampf(from.y - q.y, -12.0, 12.0) / 6.0
+		if not at.is_empty() and score > best:
+			best = score
+			out = way
+	return out
+
+## up to six places over a quarter of the circle round `way`, from which one can walk to you
+static func hill_spots(world: VoxelWorld, from: Vector3, way: Vector2) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in HILL_FOES.size():
+		var d := way.rotated((i / float(HILL_FOES.size() - 1) - 0.5) * PI / 2.0)
+		var y := floori(from.y + 0.1)
+		for n in range(1, int(HILL_FAR) + 1):
+			y = _step_on(world, floori(from.x + d.x * n), y, floori(from.z + d.y * n))
+			if y < 0: break
+		if y >= 0: out.append(Vector3(floorf(from.x + d.x * HILL_FAR) + 0.5, y + 0.05, floorf(from.z + d.y * HILL_FAR) + 0.5))
+	return out
+
+## where feet are one column on, walking outwards from height y: coming back it's one block up at most; -1: no way
+static func _step_on(world: VoxelWorld, x: int, y: int, z: int) -> int:
+	for h in range(y + 3, y - 2, -1):       # (down a drop from there is no trouble for them)
+		if not world.is_solid(x, h - 1, z): continue
+		if world.is_solid(x, h, z) or world.is_solid(x, h + 1, z): return -1
+		return h if world.get_block(x, h, z) not in [Blocks.WATER, Blocks.LAVA] else -1
+	return -1
 
 static func _outdoors(m) -> bool:
 	return m.world != null and m.weather != null and (m.dims == null or m.dims.dim == Dims.OVER)
