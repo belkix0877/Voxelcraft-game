@@ -285,7 +285,7 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_att = str(att)
 	if weapons != null: _tell_hands()
 	if same: _hands.refit(_gun_parts)
-	else: _hands.take_up(id, _gun_parts)
+	else: _hands.take_up(id, _gun_parts, weapons != null and weapons.quick_hand(interaction.held()))
 	_cases_seen = weapons.cases if weapons != null else 0
 
 ## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;

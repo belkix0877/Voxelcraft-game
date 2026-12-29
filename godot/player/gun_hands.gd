@@ -146,9 +146,9 @@ func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return m
 
 ## this gun is taken in hand: `of`: its parts' nodes, by name
-func take_up(id: int, of: Dictionary) -> void:
+func take_up(id: int, of: Dictionary, quick := false) -> void:
 	kind = String(Guns.spec(id).get("kind", ""))
-	_up = float(Guns.spec(id).get("up", 0.3))
+	_up = Guns.QUICK_UP if quick else float(Guns.spec(id).get("up", 0.3))
 	parts = of
 	_g = GunModel.meshes(id)
 	_m = GunModel.model_of(id)
@@ -265,9 +265,12 @@ func _step_numbers(m: Moves, name: String, f: float, dt: float, jumped: bool) ->
 	elif kind == "revolver" and act == "" and not jam:
 		# the hammer falls, and the thumb brings it back, and the next chamber with it
 		if _since < COCK.y + 0.1: _now.hammer = 0.0 if _since < COCK.x else smoothstep(COCK.x, COCK.y, _since)
+		# (it's carried with the hammer down, and cocked on the way up)
+		elif _t < _up: _now.hammer = smoothstep(COCK_UP.x * _up, COCK_UP.y * _up, _t)
 	if kind == "revolver": _turn_cylinder(name, f, dt)
 
 const COCK := Vector2(0.12, 0.26)
+const COCK_UP := Vector2(0.35, 0.90)      # (in shares of the time it takes to come up)
 
 func _read(m: Moves, part: String, f: float, otherwise: float) -> float:
 	if not m.num.has(part): return otherwise
@@ -419,7 +422,7 @@ func _r_shape(_moves_now: Moves) -> void:
 
 ## is the thumb on the hammer?
 func _cocking() -> bool:
-	return kind == "revolver" and ((act == "" and not jam and _since > COCK.x - 0.05 and _since < COCK.y + 0.03) or (act == "shut" and p > 0.74 and p < 0.98))
+	return kind == "revolver" and ((act == "" and not jam and not out and ((_since > COCK.x - 0.05 and _since < COCK.y + 0.03) or _t < _up + 0.03)) or (act == "shut" and p > 0.74 and p < 0.98))
 
 ## where the hand should be, as what, how wide
 func _hand(keys: Array[Stand], f: float) -> Array:

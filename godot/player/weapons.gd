@@ -51,6 +51,10 @@ var _focus := 0                 # hits in a row on _focus_on (the "focus" gift)
 var _focus_on: Mob = null
 var _focus_t := 0.0
 var _full_ms := -100000
+var _quick_t := 0.0             # drawn in a blink (the "quick" gift): so long its first shot still goes exactly where you look
+var _quick_wait := 0.0          # ...and so long till that can be done again
+var _taken := 10.0              # seconds since this gun was taken in hand
+var _up_in := 0.3               # ...and how many it takes to come up
 const STRIKE_TIME := 0.8        # from one shove to the next
 const STRIKE_PUSH := 7.0        # and how hard it is: a step's room from a zombie
 const STRIKE_LANDS := 0.12      # when it lands
@@ -201,7 +205,11 @@ func _process(dt: float) -> void:
 	var before := _since
 	_since += dt
 	var spec := Guns.spec(_last_id)
-	# the thumb draws the hammer back for the next one
+	# the thumb draws the hammer back on the way up, and for the next one
+	var cocked := _up_in * GunHands.COCK_UP.y
+	var drawn := _taken
+	_taken += dt
+	if String(spec.get("kind", "")) == "revolver" and drawn < cocked and _taken >= cocked and Guns.step_of(held()) == 0 and work == "" and not Guns.jammed(held()): _sfx("rev_cock", 0.7)
 	if String(spec.get("kind", "")) == "revolver" and before < GunHands.COCK.y and _since >= GunHands.COCK.y and work == "" and not Guns.jammed(held()): _sfx("rev_cock", 0.7)
 	if _since > 0.35 + float(spec.get("rate", 0.0)):
 		_burst = 0
@@ -288,6 +296,8 @@ func _update_gun(dt: float) -> void:
 	cd -= dt
 	pump = maxf(0.0, pump - dt)
 	strike_t = maxf(0.0, strike_t - dt)
+	_quick_t = maxf(0.0, _quick_t - dt)
+	_quick_wait = maxf(0.0, _quick_wait - dt)
 	_focus_t -= dt
 	if _focus > 0 and (_focus_t <= 0.0 or not is_instance_valid(_focus_on) or not _focus_on.alive()): _lose_focus()
 	var s = held()
@@ -302,6 +312,7 @@ func _update_gun(dt: float) -> void:
 		_on_rest = false
 		rested = 0.0
 		strike_t = 0.0
+		_quick_t = 0.0
 		player.zoom = 1.0
 		player.turn = 1.0
 		return
@@ -314,7 +325,10 @@ func _update_gun(dt: float) -> void:
 		_told = false
 		inspect = 0.0
 		pump = 0.0
-		cd = float(spec.up)
+		_quick_t = Guns.QUICK_UP + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
+		_up_in = Guns.QUICK_UP if _quick_t > 0.0 else float(spec.up)
+		cd = _up_in
+		_taken = 0.0
 		_burst = 0
 		strike_t = 0.0
 		spread = float(spec.spread)
@@ -367,7 +381,8 @@ func _update_gun(dt: float) -> void:
 	var pull := Input.is_action_pressed("attack") if spec.get("auto", false) else _trigger
 	if Game.is_playing() and pull and cd <= 0.0:
 		fire(s, spec)
-	_trigger = false
+	# (a pull while it's on its way up in a blink counts: it goes off the moment it's there)
+	_trigger = _trigger and _quick_t > 0.0 and cd > 0.0
 
 ## a gun loaded round by round. The bolt gun's bolt is worked by itself after a shot: open, the case out, shut. Loading: open, one round
 ## after the other, shut; what's in stays in. True while the hands are at it
@@ -557,8 +572,14 @@ func _lose_focus() -> void:
 	_focus = 0
 	_focus_on = null
 
-## has the gun that can just been fired at a sprint? (player_view.gd keeps it up)
+## would this gun, taken in hand now, come up in a blink?
+func quick_hand(s) -> bool:
+	return Guns.is_gun(s) and String(Guns.spec(int(s.id)).get("gift", "")) == "quick" and _quick_wait <= 0.0 \
+			and Guns.mag_of(s) > 0 and Guns.step_of(s) == 0 and not Guns.jammed(s)
+
+## has the gun that can just been fired at a sprint, or this one just been drawn in a blink? (player_view.gd keeps it up)
 func shooting_on_the_run() -> bool:
+	if _quick_t > 0.0: return true
 	return _since < 0.7 and holding_gun() and String(Guns.spec(int(held().id)).get("gift", "")) == "run"
 
 ## hanging on a ladder with a gun for two hands?
@@ -598,6 +619,10 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 			cone += float(spec.get("sway", 0.0)) * (1.0 if player.on_ground else 2.2)
 	cone *= lerpf(1.0, 0.5, rested)
 	if gift == "focus": cone *= lerpf(1.0, Guns.FOCUS_BEST, float(_focus) / Guns.FOCUS_HITS)
+	if gift == "quick":
+		if _quick_t > 0.0: cone = 0.0
+		_quick_t = 0.0
+		_quick_wait = Guns.QUICK_AGAIN
 	var struck := {}      # creature -> how many of this shot's landed on it
 	for k in int(spec.get("pellets", 1)):
 		# a random direction inside the spread cone
@@ -789,7 +814,7 @@ func _announce() -> void:
 	var d := {"visible": false}
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
-			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": _focus}
+			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": Guns.FOCUS_HITS if _quick_t > 0.0 else _focus}
 		if reload <= 0.0 and Guns.step_of(s) > 0 and not Guns.spec(int(s.id)).has("work"):      # left halfway: the bar waits where it stopped
 			d.reloading = float(Guns.spec(int(s.id)).steps["out" if Guns.step_of(s) == 1 else "in"])
 			d.waiting = true

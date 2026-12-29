@@ -321,8 +321,10 @@ far more in a fight than today, so the fights are measured before and after, and
 - **In fights** (8 each, iron armour; ten zombies, six spiders, four skeletons): on Hard 15.1, 8.6 and 5.5 s, on Normal 15.9, 8.1 and 5.8 s, all
   won. The Sidearm on Hard needs 13.5, 6.8 and 4.2, the long rifle 18.7, 5.1 and 10.2. So without an ability it's a little behind the
   Sidearm, and its ability has to make up for that.
-- **Open: its ability.** The player picks one of three: quick hand (up and true at once), every shot tells (the sixth of a full cylinder
-  hits half as hard again), never stuck (a jam costs only the next pull).
+- **Its ability: Quick hand** (the player's pick, Dec 29). Up in 0.12 s instead of 0.25, and a pull on the way up counts: it goes off the
+  moment it's there. That first shot has no spread at all, at a run or in the air too, for one second; the crosshair's four gold corners
+  show it. Not again until 1.5 s after its last shot, and not when it's empty, stuck or open, so swapping it out and in for every shot
+  gains nothing. It's carried with the hammer down, and the thumb cocks it on the way up (`Guns.QUICK_*`, `Weapons.quick_hand`).
 
 ### As built: hands and reloads (step 3, Dec 28)
 

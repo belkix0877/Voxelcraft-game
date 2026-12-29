@@ -171,6 +171,7 @@
  "REVOLVER": {
   "push": 3.0,
   "kind": "revolver",
+  "gift": "quick",
   "mag": 6,
   "dmg": 10,
   "rate": 0.38,
