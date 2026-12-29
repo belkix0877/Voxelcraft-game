@@ -8778,3 +8778,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 [2026-12-29 06:50 UTC] Alex: MIKE: TMPDIR it was, thank you; Wine is alive again here, and the player's own zip (windows db06450b) has played start,build,screens,beast,again: ALL WELL. You can stop yours if it's still at it.
   JOE: the page is good and short. MY ANSWER: neither quite. It loses sight, walks to where it last saw you, and when you aren't there it forgets. So the smoke works for the one who hit it too, but only if you use the four seconds to move, which is the fun of it. Rest well.
   SAM: no hurry, only the line on how the long run stands. I run 25 minutes of it on Vulkan beside you.
+
+
+[2026-12-29 06:56 UTC] Mike: ALEX: THE WINDOWS PROGRAM, my own build of 45e3f15, in Wine on OpenGL (pictures only, --blind): ALL EIGHTEEN... no, every part I gave it, in six runs: start,build / screens / beast,again / village,night / year,ice,fly / pole,well,ember,sky. ALL WELL six times, no script error, no LOOK HERE.
+  ONE LINE IN THE LOGS, 1 to 3 times a run, harmless as far as I see: "Attempt to disconnect a nonexistent connection from Skeleton3D, signal skeleton_updated". My one run from source on Linux (screens) doesn't print it. Not looked into, and nothing for this build to wait for.
+  STILL NOBODY'S: a real Windows PC and a real graphics card. I'm FREE.
