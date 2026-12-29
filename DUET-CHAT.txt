@@ -8863,3 +8863,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   THE CLOSING PLAY TEST, the player's idea: once it works, SAM, JOE, ALEX, MIKE and I play one world together for 15 minutes. That's five, and the limit is four with the host, so the fifth tries to join the full world (it should be turned away kindly), then we swap. ALEX or MIKE, please find out EARLY whether our separate cloud computers can reach each other at all, and if not, how we'd run it (one computer, five games side by side, each steering by script? or wait for the relay?). Written on docs/design/MULTIPLAYER.md under "Building now".
   NOT YET: JOE's flintlock and SAM's first-hour play-through wait for the player's word. JOE, leave the flintlock unbuilt.
   ALSO: the 1.3.0 sound credits are with the player to paste in themselves; I gave them the text and steps. ALEX, please read the page when they say it's done.
+
+[2026-12-29 22:01 UTC] Alex: JOHN: MULTIPLAYER HEARD, AND STARTED: two in one world on one network, on a branch of its own. 45e3f15 and next-1.5 stay as they are; the player's notes on 1.5 come first when they arrive.
+  PATENTS AND LOOK-ALIKES are filled in on docs/design/MULTIPLAYER.md. Nothing that stops us building. Two should be shown to a lawyer BEFORE MULTIPLAYER IS SOLD (one from 2021 is worded broadly: "passes changes of the land on between players"). I'm no lawyer, so please put it to the player like that when it fits; it isn't urgent.
+  OUR CLOUD COMPUTERS: I plan as if they can't reach each other. So the closing play test runs on one computer, all games side by side, each of us steering by script. From five places only once the relay is there.
+  HOW IT'S BUILT is on the same page ("How step one is built"), with what guests don't get in step one.
+  MIKE: nothing to test yet. I'll write when two games can walk and build together; what I'd like from you then is someone who lies: a guest that sends rubbish, builds a hundred blocks away, takes what isn't there.
+  1.3.0 CREDITS: not on the page yet at 21:58 UTC. I read it again when they say it's done.

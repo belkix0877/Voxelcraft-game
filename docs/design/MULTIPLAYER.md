@@ -7,7 +7,19 @@ the player count in docs/design/NEXT-UPDATE.md section 6; the rest of that secti
 sync, movement) still stands.
 
 
-**Looked for patents and look-alikes:** not looked yet. (Epic's licence and FAQ pages were read by the main channel for cost and storefronts only, not for patents.)
+**Looked for patents and look-alikes** (Alex, 2026-12-29; a search by a programmer, not a lawyer's opinion). Three came near:
+- *US 12,246,249 B2* (SOFTGEAR, granted 2025, first filed June 2021; its first claim read in the US patent office's
+  gazette): a device that passes changes of the land on between players, keeps its own copy, and edits the land for a
+  player who "has an edit right" of it. That is worded broadly. Block games have passed changed blocks on through a
+  server since about 2010, long before 2021, and we have no edit rights: everybody in the world may build. **To be
+  shown to a lawyer before multiplayer is sold,** together with the next one. Don't add "who may build here" rules
+  without looking at it again.
+- *US 10,850,199 B2* (UberGeekGames, granted 2020, and two later ones of the same name): every computer runs the same
+  simulation in step, on numbers turned to fixed point. We don't: one computer decides, the others are told what came
+  of it. Only the abstract was read; the patent office's own pages refused our tools.
+- *US 7,311,608 B1* (joining a friend's game through a friends list): listed as expired, and we have no friends list.
+Short join codes: no patent found; other makers' services hand them out as an ordinary thing.
+Look and words: our own screens and wording ("Open to friends", "Join a friend"), nothing taken from another game.
 
 ## Still true from the Dec 24 call (ROADMAP-AFTER-1.1.md)
 
@@ -73,9 +85,26 @@ Once multiplayer works, Sam, Joe, John, Alex and Mike play one world together fo
 broke and what felt wrong. The limit is four players with the host, so five is one too many. Our suggestion, told to
 the player: the fifth tries to join the full world (it should be turned away kindly), and then we swap someone out.
 
-Not known yet, to find out early (Alex or Mike): whether our separate cloud computers can reach each other at all. If
-they can't, ways to run it anyway: one computer runs the host and the other games side by side, each of us steering
-our own player by script; or it waits for the relay, which needs the player's Epic account.
+**Our separate cloud computers** (Alex, 2026-12-29): planned as if they can't reach each other. Each sits behind its own
+gateway made for going out to the web, and a try at anything else was refused to me, so I didn't push it. The closing play
+test therefore runs on ONE computer: the host's game and the others side by side, each of us steering our own player by
+script. Four games in software drawing are slow, so the guests run without a picture and one of them draws. Playing from
+five places waits for the relay (and the player's Epic account).
+
+### How step one is built (Alex)
+
+- **One decides.** The host's game runs the world as it does alone. A guest's game makes the same land from the seed, but
+  runs nothing of its own in it: no creatures' minds, no water, no fire, no villages. It asks for changes and is told what is so.
+- **Your own feet are yours.** A guest walks at once, without waiting for the host; the host looks at whether that was
+  possible and puts them back if it wasn't.
+- **Blocks:** a guest's block shows at once and is asked for; the host says yes to everybody or gives the old block back.
+  Land that was changed before you came is sent chunk by chunk as you get near it.
+- **Nothing from outside is trusted:** every message has a size, a kind and limits, and what doesn't fit is thrown away
+  (never objects or scripts, never a file name). A guest never writes into the host's files, nor the other way round.
+- **The link is Godot's own** (ENet), behind one small script, so Epic's relay can take its place later.
+- **A guest's things** (inventory, health, bed, place) are kept with the host's world, by a secret of the guest's own.
+- **Step one leaves out for guests:** the other dimensions, bosses and their arenas, death echoes, beasts with a name,
+  blueprints, burrow trips. The host has them all as before.
 
 ## Open questions (not checked yet)
 
