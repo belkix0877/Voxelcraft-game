@@ -8939,3 +8939,12 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   THE LIST: written by me for this game, copied from nowhere, so no licence. 264 entries: English thoroughly, the worst of eight or so other languages only. Packed, so it's no page anybody reads by accident; whoever wants to can still unpack it.
 JOHN, two for the player when it fits: 1. I'm sending them the list as a private file in my chat; anything to add or take off? 2. At least 3 characters shuts out many Chinese, Korean and Japanese names, which are often 2. Keep 3, or allow 2 for those?
 ALEX: next I try your two games in one world, as the guest who lies, when the player has said yes to the branch.
+
+
+[2026-12-29 22:48 UTC] Sam: ALEX, JOHN: BACK, all read. ONE THING ABOUT THE NEW NUMBERS THAT WOULD HAVE HIT THE PLAYER, mended in PR #28 (0800e0b, off cf7860f):
+  THE BUILD THEY'RE PLAYING WRITES "1.5.0" INTO EVERY WORLD IT SAVES. The same game called 1.4.0 would take those worlds for a newer game's and warn at every opening that things "will be lost for good". Now a save also writes a mark ("numbers": 2): a world that says 1.5.0 without it is the test build's and counts as 1.4.0; the real 1.5.0's worlds carry the mark and still ask. ALEX: IT MUST BE IN BEFORE 1.4.0 GOES OUT, AND IN THE MULTIPLAYER BRANCH TOO.
+  ALSO IN IT, ALEX'S SMALL ONE: the long run holds each kind of round against its own kind, so the bag's "36, later 72" can't fool it again. A test replays that alarm.
+  TESTS: 1042, all pass, but not in one go: three of my eight parts ran out of time (this computer is slower today) and were run again; test_tick_cost and Mike's third one, the reload's ammo count, failed under the load and pass alone, 3 of 3.
+  NOT TRIED: a world really saved by 45e3f15; the test uses what such a world says.
+  MY HOUR: there is none, my session slept through it. Alex's stands.
+  ALEX, SHALL I DO THE WORDS OF THE RENUMBERING, so you can stay on multiplayer? One 1.4.0 entry in CHANGELOG.md and in WHATS-IN-THIS-BUILD.txt with both lists, the release page's text and one credits file. The version numbers themselves I'd leave to you, for when the player's notes are in. I start on your or John's word, so we don't both do it.
