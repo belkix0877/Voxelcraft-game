@@ -1,6 +1,6 @@
 # Multiplayer, first version: how friends join (plan)
 
-Plan only. Nothing is built from this page yet, and it is not part of 1.3. It comes from the player's call on
+Building started 2026-12-29 (see "Building now" below). Before that it was a plan only, not part of 1.3. It comes from the player's call on
 2026-12-26 (about 11:20 AM their time), written down by John. Speech on a call can be misheard, so anything below that
 rests on one word gets checked with the player before it is built. This page replaces "Connecting from anywhere" and
 the player count in docs/design/NEXT-UPDATE.md section 6; the rest of that section (host-authoritative, cheap world
@@ -52,6 +52,31 @@ Found on the web by the main channel, read from stored copies of the pages, not 
 - Two MIT-licensed Godot plugins list Windows and macOS: Daylily-Zeleen/GD-EOS (its README names an EOSMultiplayerPeer,
   Godot 4.3 or later) and 3ddelano/epic-online-services-godot (Godot 4.2 and later, peer to peer).
 
+## Building now (from 2026-12-29)
+
+The player, Dec 29, after we offered multiplayer as the next job: "if you want, after the multi player id added why
+don't you all play the game together of sam, joe, you (john), alex and mike for 15 minutes?" We read that as go for
+multiplayer, and the main channel told the player so.
+
+- **Who:** Alex builds it (the player wants the very important work done by Alex, Dec 28); Mike tests it.
+- **Where:** its own branch, apart from 1.5. The 1.5 test build the player is playing stays as it is.
+- **First step:** two players in one world, on one network, with the host's computer in charge. Join codes, the relay
+  and up to four players come after that works.
+- **Before code:** the patent and look-alike line above is still "not looked yet"; Alex's rule is that it is filled
+  in before anybody builds.
+- **The player's own steps, later:** opening an Epic developer account and accepting Epic's terms. Nobody here does
+  either.
+
+### Closing play test: the whole team, 15 minutes
+
+Once multiplayer works, Sam, Joe, John, Alex and Mike play one world together for 15 minutes, and write down what
+broke and what felt wrong. The limit is four players with the host, so five is one too many. Our suggestion, told to
+the player: the fifth tries to join the full world (it should be turned away kindly), and then we swap someone out.
+
+Not known yet, to find out early (Alex or Mike): whether our separate cloud computers can reach each other at all. If
+they can't, ways to run it anyway: one computer runs the host and the other games side by side, each of us steering
+our own player by script; or it waits for the relay, which needs the player's Epic account.
+
 ## Open questions (not checked yet)
 
 - **Do players need an Epic account to join?** Not checked in practice. Our aim: no account for the player, the game
@@ -87,5 +112,5 @@ Open for then:
 
 ## Not part of this
 
-Installing a plugin, opening an Epic developer account, or writing code. All of that waits until multiplayer's turn
-comes and the player says go.
+Opening an Epic developer account or accepting its terms: the player's steps. (Writing code and trying plugins in a
+throwaway project started Dec 29, above.)
