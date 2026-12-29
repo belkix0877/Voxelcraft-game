@@ -36,22 +36,10 @@ static func fuel_of(id: int) -> float:
 static func food_of(id: int) -> int:
 	return int(Data.items.get(id, {}).get("food", 0))
 
-## what stays on top of the water when it lies in it: wood, plants, cloth, hide and food, a trophy, and what a boss leaves (you
-## fight one of them over a lake). Everything else goes to the bottom: stone, ore, metal, tools, guns, glass, bone.
-## A new thing sinks unless it's put here
-static var FLOATS := _those([Vector2i(7, 9), Vector2i(24, 38), 16, 18, 40, 41, Vector2i(44, 47), 49, 50, 52, 55, 62, 63, 65, 69, 70, 74, 76, 85, 87, 89, Vector2i(91, 95),
-	100, Vector2i(107, 113), 126, Vector2i(130, 139), Vector2i(147, 148), Vector2i(150, 153), Vector2i(164, 166), 170, 172, 173, 186, 187, 188, 198, 202, 203,
-	Vector2i(206, 212), 217, 219, 225, Vector2i(227, 239), 241])
-
-static func _those(of: Array) -> Dictionary:
-	var out := {}
-	for e in of:
-		if e is Vector2i: for id in range(e.x, e.y + 1): out[id] = true
-		else: out[e] = true
-	return out
-
+## does it stay on top of the water when it lies in it? "floats" in blocks.json and items.json says so: wood, plants, cloth, hide
+## and food, a trophy, the creel, and what a boss leaves (you fight one of them over a lake). Everything else goes to the bottom
 static func floats(id: int) -> bool:
-	return FLOATS.has(id)
+	return bool(Data.blocks[id].get("floats", false)) if Data.is_block(id) else bool(Data.items.get(id, {}).get("floats", false))
 
 static func is_leaves(id: int) -> bool:
 	return id == Blocks.LEAVES or id == Blocks.BIRCH_LEAVES or id == Blocks.PINE_LEAVES or id == Blocks.BLOOM_LEAVES

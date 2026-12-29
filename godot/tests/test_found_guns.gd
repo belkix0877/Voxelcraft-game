@@ -3,7 +3,7 @@ extends RefCounted
 ## one in their pack can make more of them. All that goes with them can be made from the start.
 
 const Journal := preload("res://world/journal.gd")
-const FOUND := ["SIDEARM", "SCATTERGUN", "REPEATER"]
+const FOUND := ["SIDEARM", "REVOLVER", "SCATTERGUN", "REPEATER"]
 
 func _id(k: String) -> int: return int(Data.item_ids[k])
 
@@ -117,5 +117,5 @@ func test_old_ones_stay() -> String:
 		for q in ch.quests:
 			for t in q.tasks:
 				if String(t.get("kind", "")) == "craft" and Journal.refs(t.item).all(func(k): return k in FOUND): return "%s asks you to make what can't be made" % q.id
-				if q.id == "oe_sidearm" and Journal.ids_of(t.item) != [_id("SIDEARM"), _id("SCATTERGUN"), _id("REPEATER")]: return "the page about them: %s" % t
+				if q.id == "oe_sidearm" and Journal.ids_of(t.item) != FOUND.map(_id): return "the page about them: %s" % t
 	return ""

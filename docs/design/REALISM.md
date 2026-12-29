@@ -48,8 +48,18 @@ in the chat file. **Frame costs below are John's estimates, not measured**: Mike
   every hit set its upward speed (Alex: the Repeater juggled zombies into the sky). Now by the creature's weight and the
   gun's push; only a hand's blow lifts, and only what stands. Fights before and after: all won; the Repeater and Sidearm
   cost about a heart more in a crowd.
-- **Row 1, trees (Mike).** A log doesn't remember who put it there; only leaves do. So "wild" means a trunk with leaves
-  nobody placed, and a log wall built against a wild crown needs a test. Waits for the player's word.
+- **Row 1, trees, built (Mike, claude/mike-trees; the player sees a clip before it's merged).** A log doesn't remember who
+  put it there, so it isn't asked: the land is made from its seed, and WorldGen says of every column whether a tree was made
+  there and of which blocks; what grows from a sapling is written down in the save. Only those blocks fall, only with half
+  the crown still there, and only when nothing but nature touches them. A cabin, a treehouse, a log or a ladder against a
+  trunk: it stands as before (world/wild_trees.gd, tests/test_felling.gd). The rest is world/felling.gd: down onto its stump,
+  over it away from you (beside that if there's no room), and it lies on what's there: a slope, a wall, water. Trunk and
+  branches hurt by weight and speed, 30 at most. The crown breaks up, and after 2.4 s it's logs, the same as log by log;
+  they're in every save on the way. Three at once; more go straight to their logs. Burning trees stand.
+  **Cost, the processor's side on Medium, measured in the cloud (no graphics card there; the frame time on the player's
+  computer isn't measured):** the worst frame in 16 cuts was 36 ms with the tree falling and 34 ms cutting a log as in 1.4;
+  the look at what may fall 2.7 ms once (11 at worst, in thick woods); 0.02 to 0.04 ms a frame while it falls. Three cut
+  in the same frame: 49 ms once.
 - **Row 3, sinking (Alex, Mike).** Whoever dies over deep water would find their tools on the lake bed; the player should
   say yes to that first, so it waits. Trophies keep floating, even on lava.
 - **Row 5, wind (Mike).** Not all shaders take a direction yet: meadow.gdshader has it typed in, breeze.gd's gust run must
@@ -68,4 +78,4 @@ drift to you. Changing these would make building and moving feel like another ga
 ## Order
 
 Built: the river current, 4, 7 and 9. Given to Sam: 6. Next: 5 (Alex), then fishing (Alex). 2 after Joe's step 3.
-Waiting for the player: 3 (tools on the lake bed) and 1 (trees), and our reading of what stays Minecraft.
+1 (trees) is built and waits for the player to see it. Waiting for the player: 3 (tools on the lake bed), and our reading of what stays Minecraft.

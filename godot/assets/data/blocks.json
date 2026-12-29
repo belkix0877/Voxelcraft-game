@@ -288,6 +288,7 @@
  },
  {
   "id": 7,
+  "floats": true,
   "name": "Oak Log",
   "tex": [
    8,
@@ -329,6 +330,7 @@
  },
  {
   "id": 8,
+  "floats": true,
   "name": "Oak Leaves",
   "tex": [
    9,
@@ -370,6 +372,7 @@
  },
  {
   "id": 9,
+  "floats": true,
   "name": "Oak Planks",
   "tex": [
    11,
@@ -657,6 +660,7 @@
  },
  {
   "id": 16,
+  "floats": true,
   "name": "Cactus",
   "tex": [
    20,
@@ -742,6 +746,7 @@
  },
  {
   "id": 18,
+  "floats": true,
   "name": "Workbench",
   "tex": [
    22,
@@ -988,6 +993,7 @@
  },
  {
   "id": 24,
+  "floats": true,
   "name": "Birch Log",
   "tex": [
    34,
@@ -1029,6 +1035,7 @@
  },
  {
   "id": 25,
+  "floats": true,
   "name": "Birch Leaves",
   "tex": [
    35,
@@ -1070,6 +1077,7 @@
  },
  {
   "id": 26,
+  "floats": true,
   "name": "Birch Planks",
   "tex": [
    37,
@@ -1111,6 +1119,7 @@
  },
  {
   "id": 27,
+  "floats": true,
   "name": "Pine Log",
   "tex": [
    39,
@@ -1152,6 +1161,7 @@
  },
  {
   "id": 28,
+  "floats": true,
   "name": "Pine Needles",
   "tex": [
    40,
@@ -1193,6 +1203,7 @@
  },
  {
   "id": 29,
+  "floats": true,
   "name": "Pine Planks",
   "tex": [
    42,
@@ -1234,6 +1245,7 @@
  },
  {
   "id": 30,
+  "floats": true,
   "name": "Tall Grass",
   "tex": [
    43,
@@ -1281,6 +1293,7 @@
  },
  {
   "id": 31,
+  "floats": true,
   "name": "Red Flower",
   "tex": [
    44,
@@ -1328,6 +1341,7 @@
  },
  {
   "id": 32,
+  "floats": true,
   "name": "Yellow Flower",
   "tex": [
    45,
@@ -1375,6 +1389,7 @@
  },
  {
   "id": 33,
+  "floats": true,
   "name": "Blue Flower",
   "tex": [
    46,
@@ -1422,6 +1437,7 @@
  },
  {
   "id": 34,
+  "floats": true,
   "name": "Dry Scrub",
   "tex": [
    47,
@@ -1465,6 +1481,7 @@
  },
  {
   "id": 35,
+  "floats": true,
   "name": "Oak Sapling",
   "tex": [
    48,
@@ -1512,6 +1529,7 @@
  },
  {
   "id": 36,
+  "floats": true,
   "name": "Birch Sapling",
   "tex": [
    49,
@@ -1559,6 +1577,7 @@
  },
  {
   "id": 37,
+  "floats": true,
   "name": "Pine Sapling",
   "tex": [
    50,
@@ -1606,6 +1625,7 @@
  },
  {
   "id": 38,
+  "floats": true,
   "name": "Torch",
   "tex": [
    51,
@@ -1688,6 +1708,7 @@
  },
  {
   "id": 40,
+  "floats": true,
   "name": "Chest",
   "tex": [
    53,
@@ -1729,6 +1750,7 @@
  },
  {
   "id": 41,
+  "floats": true,
   "name": "Bedroll",
   "tex": [
    56,
@@ -1852,6 +1874,7 @@
  },
  {
   "id": 44,
+  "floats": true,
   "name": "White Wool",
   "tex": [
    60,
@@ -1893,6 +1916,7 @@
  },
  {
   "id": 45,
+  "floats": true,
   "name": "Red Wool",
   "tex": [
    61,
@@ -1934,6 +1958,7 @@
  },
  {
   "id": 46,
+  "floats": true,
   "name": "Yellow Wool",
   "tex": [
    62,
@@ -1975,6 +2000,7 @@
  },
  {
   "id": 47,
+  "floats": true,
   "name": "Blue Wool",
   "tex": [
    63,
@@ -2057,6 +2083,7 @@
  },
  {
   "id": 49,
+  "floats": true,
   "name": "Wheat Crop",
   "tex": [
    65,
@@ -2100,6 +2127,7 @@
  },
  {
   "id": 50,
+  "floats": true,
   "name": "Hay Bale",
   "tex": [
    69,
@@ -2182,6 +2210,7 @@
  },
  {
   "id": 52,
+  "floats": true,
   "name": "Ice",
   "tex": [
    72,
@@ -2305,6 +2334,7 @@
  },
  {
   "id": 55,
+  "floats": true,
   "name": "Oak Slab",
   "tex": [
    11,
@@ -2592,6 +2622,7 @@
  },
  {
   "id": 62,
+  "floats": true,
   "name": "Ladder",
   "tex": [
    79,
@@ -2633,6 +2664,7 @@
  },
  {
   "id": 63,
+  "floats": true,
   "name": "Wooden Door",
   "tex": [
    80,
@@ -2715,6 +2747,7 @@
  },
  {
   "id": 65,
+  "floats": true,
   "name": "Bookshelf",
   "tex": [
    11,
@@ -2879,6 +2912,7 @@
  },
  {
   "id": 69,
+  "floats": true,
   "name": "Glowcap",
   "tex": [
    87,
@@ -2928,6 +2962,7 @@
  },
  {
   "id": 70,
+  "floats": true,
   "name": "Charwood",
   "tex": [
    89,
@@ -3092,6 +3127,7 @@
  },
  {
   "id": 74,
+  "floats": true,
   "name": "Skymoss",
   "tex": [
    93,
@@ -3174,6 +3210,7 @@
  },
  {
   "id": 76,
+  "floats": true,
   "name": "Skybloom Leaves",
   "tex": [
    96,
@@ -3543,6 +3580,7 @@
  },
  {
   "id": 85,
+  "floats": true,
   "name": "Bramble Hedge",
   "tex": [
    253,
@@ -3625,6 +3663,7 @@
  },
  {
   "id": 87,
+  "floats": true,
   "name": "Ivy",
   "tex": [
    121,
@@ -3707,6 +3746,7 @@
  },
  {
   "id": 89,
+  "floats": true,
   "name": "Burnt Log",
   "tex": [
    126,
@@ -3789,6 +3829,7 @@
  },
  {
   "id": 91,
+  "floats": true,
   "name": "Zombie Trophy",
   "tex": [
    11,
@@ -3830,6 +3871,7 @@
  },
  {
   "id": 92,
+  "floats": true,
   "name": "Skeleton Trophy",
   "tex": [
    11,
@@ -3871,6 +3913,7 @@
  },
  {
   "id": 93,
+  "floats": true,
   "name": "Spider Trophy",
   "tex": [
    11,
@@ -3912,6 +3955,7 @@
  },
  {
   "id": 94,
+  "floats": true,
   "name": "Slime Trophy",
   "tex": [
    11,
@@ -3953,6 +3997,7 @@
  },
  {
   "id": 95,
+  "floats": true,
   "name": "Mounted Fish",
   "tex": [
    11,

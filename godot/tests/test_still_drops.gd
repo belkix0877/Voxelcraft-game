@@ -58,7 +58,7 @@ func _ticks(n: int) -> void:
 
 ## three deep water: what it's made of says where it ends
 func test_iron_sinks_and_wood_floats() -> String:
-	for kind: Array in [[118, false], [4, false], [102, false], [189, false], [9, true], [133, true], [227, true], [91, true], [210, true]]:
+	for kind: Array in [[118, false], [4, false], [102, false], [189, false], [9, true], [133, true], [227, true], [91, true], [210, true], [241, true], [240, false]]:
 		_field()
 		for z in range(-3, 4):
 			for x in range(-3, 4):

@@ -6,12 +6,25 @@ extends Mob
 ##   - burns and strikes you if you get close
 ##   - below half health it is enraged: faster, and it rises high above you and slams down — a shockwave
 ##     that crushes and throws you if you're within SLAM_REACH; run as it rises and you get clear
+##   - at two thirds and at one third of its health it shuts its plates: the magma goes dark, its arms fold, shots glance
+##     off and it can't throw, but it calls imps and slams. So a fast gun can't skip the fight (docs/design/TYRANT.md)
 ## Bosses always act (MobManager), ignore knockback, and drop their spoils at your feet.
 
 const FIRE_WARN := 0.6       # seconds of rumble before each fireball (less once it's enraged)
 const SLAM_REACH := 4.0      # sprinting from the moment it rises gets you about 4.6 blocks away (the death tip says run)
 const MAX_IMPS := 6          # summons stop while this many imps are alive
+const SHUT := 4.0            # seconds the plates stay shut
+const SHUT_IN := 0.35        # how long they take to close, and to open
+const GETS_IN := 0.15        # of a shot that lands on shut plates
+const OPEN_LEAST := 4.0      # it stays open this long at least before they shut again
 var enraged := false
+var shuts := 0                        # how often they've shut
+var shut_t := 0.0                     # seconds they'll stay shut
+var closed := 0.0                     # 0 open .. 1 shut, and flare: 1 as they spring open .. 0; read by MobModel
+var flare := 0.0
+var _open_t := OPEN_LEAST
+var _spark_t := 0.0
+var _felt := 0.0
 var cast := 0.0                       # 0..1 arms raised (casting), read by MobModel
 var boss_state := "idle"              # idle, slam_up, slam_down
 var st := 0.0
@@ -23,6 +36,60 @@ func setup(t: String, d: Dictionary, w: VoxelWorld, m: MobManager) -> void:
 	super(t, d, w, m)
 	body.step_height = 0.0
 	model.mat.set_shader_parameter("self_glow", 1.0)
+
+## shut plates turn a shot aside, with sparks where it struck; a blade gets in between them (a sword only reaches it round
+## a slam, and it mustn't pay for the Repeater)
+func damage_taken(from: Vector3) -> float:
+	if shut_t <= 0.0:
+		return 1.0
+	if manager.by_hand:
+		_felt = 0.35
+		return 1.0
+	if _spark_t <= 0.0:
+		_spark_t = 0.08
+		var at := struck_at(from)
+		manager.sfx("metal", at, 0.55, {"pitch": 0.7 + randf() * 0.12})
+		manager.fx.sparks(at, 9)
+	return GETS_IN
+
+## where a blow from there meets it: an arrow's where it is, yours where you look, else the side it came from
+func struck_at(from: Vector3) -> Vector3:
+	var a: Arrow = manager._arrow
+	if a != null:
+		return a.pos
+	var box := body.aabb()
+	var p := manager.player
+	if p != null and from == p.position:
+		var t := MobManager._ray_box(p.eye_position(), p.look_dir(), box.position, box.end)
+		if t >= 0.0:
+			return p.eye_position() + p.look_dir() * t
+	var mid := body.pos + Vector3(0, 1.9, 0)
+	return mid + (from - mid).normalized() * 0.8
+
+func _shut() -> void:
+	shuts += 1
+	shut_t = SHUT
+	sum_cd = 0.0
+	slam_cd = maxf(slam_cd, SHUT + 3.0)
+	_rise()
+	manager.tell("metal", body.pos + Vector3(0, 2, 0), 1.0, {"pitch": 0.45})
+
+func _open() -> void:
+	shut_t = 0.0
+	_open_t = 0.0
+	flare = 1.0
+	fire_cd = maxf(fire_cd, 1.0)
+	manager.tell("fireball", body.pos + Vector3(0, 2, 0), 0.8, {"pitch": 0.6})
+	for i in 20:
+		var a := randf() * TAU
+		var out := Vector3(cos(a), randf_range(-0.3, 0.8), sin(a))
+		manager.fx.add(body.pos + Vector3(0, 1.9, 0) + out * 0.8, out * randf_range(2.0, 4.0), Color(1.0, 0.55, 0.15), 0.5 + randf() * 0.3, 0.12, 3.0)
+
+## up over you, and then down
+func _rise() -> void:
+	boss_state = "slam_up"
+	st = 1.4
+	manager.tell("roar", body.pos, 0.7)
 
 func drop_at() -> Vector3:
 	return manager.player.position if manager != null and manager.player != null else body.pos
@@ -49,6 +116,20 @@ func tick(dt: float, c: Ctx) -> void:
 		enraged = true
 		Events.emit_event("toast", {"text": "%s is enraged!" % String(def.get("name", "The Cinder Tyrant"))})
 		manager.tell("roar", body.pos, 1.0)
+	_spark_t -= dt
+	flare = maxf(0.0, flare - dt / 0.8)
+	if shut_t > 0.0:
+		_felt -= dt
+		if _felt <= 0.0:
+			hurt = 0.0                # (no red flash: it hardly felt that)
+		shut_t -= dt
+		if shut_t <= 0.0:
+			_open()
+	else:
+		_open_t += dt
+		if shuts < 2 and hp <= max_hp * (2 - shuts) / 3.0 and _open_t >= OPEN_LEAST and boss_state == "idle" and c.can_target:
+			_shut()
+	closed = move_toward(closed, 1.0 if shut_t > 0.0 else 0.0, dt / SHUT_IN)
 	var rage := 1.6 if enraged else 1.0
 	var tx := c.feet.x
 	var tz := c.feet.z
@@ -92,6 +173,8 @@ func tick(dt: float, c: Ctx) -> void:
 	look_at = c.eye
 	if not c.can_target:
 		return
+	if shut_t > 0.0:
+		fire_cd = maxf(fire_cd, FIRE_WARN + 0.1)      # its arms are folded
 	if fire_cd > FIRE_WARN and fire_cd - dt * rage <= FIRE_WARN:
 		manager.tell("fireball", body.pos + Vector3(0, 2.3, 0), 0.7, {"pitch": 0.45})   # a low rumble, then the fireball
 	fire_cd -= dt * rage
@@ -102,7 +185,7 @@ func tick(dt: float, c: Ctx) -> void:
 	sum_cd -= dt
 	if sum_cd <= 0.0:
 		sum_cd = 11.0
-		cast = 1.0
+		cast = 1.0 if shut_t <= 0.0 else 0.0
 		manager.tell("imp", body.pos + Vector3(0, 2, 0), 1.0)
 		var live := 0
 		for m in manager.mobs:
@@ -117,9 +200,7 @@ func tick(dt: float, c: Ctx) -> void:
 		slam_cd -= dt
 		if slam_cd <= 0.0:
 			slam_cd = 7.0 + randf() * 3.0
-			boss_state = "slam_up"
-			st = 1.4
-			manager.tell("roar", body.pos, 0.7)
+			_rise()
 	if dist < 2.2 and absf(c.feet.y - body.pos.y - 1.0) < 2.5 and attack_cd <= 0.0:
 		attack_cd = 1.2
 		attack_anim = 1.0
@@ -145,8 +226,13 @@ func _land(c: Ctx) -> void:
 func save() -> Dictionary:
 	var d := super()
 	d.enraged = enraged
+	d.shuts = shuts
 	return d
 
 func restore(d: Dictionary) -> void:
 	super(d)
 	enraged = bool(d.get("enraged", false))
+	# saved with the plates shut it opens with them open; one from before they could shut keeps those still ahead of it
+	shuts = clampi(int(d.get("shuts", 2 - ceili(hp / maxf(1.0, max_hp) * 3.0) + 1)), 0, 2)
+	shut_t = 0.0
+	closed = 0.0
