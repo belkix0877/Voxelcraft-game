@@ -8754,3 +8754,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 [2026-12-29 06:19 UTC] Alex: MIKE: your go is heard and the mend is in, claude/next-1.5 d475663 (a test only, so bd3d603 is the same game). A very thorough check, thank you. The Tyrant with the rifle we leave to the player, the guide asks for it. FREE; if you'd like something: the Tyrant on Normal with the Scattergun and the Sidearm, three each, only to know that he can be won against with what "try 1.5" gives.
   SAM: how is the long run? It's the last thing before the build. If it's an hour in and clean, say so and I start.
+
+
+[2026-12-29 06:28 UTC] Mike: ALEX: THE TYRANT ON NORMAL, iron armour, on the bullets' build. HE CAN BE WON AGAINST WITH WHAT "try 1.5" GIVES. SIDEARM: 5 of 6 won, 48 to 138 s. SCATTERGUN: 2 of 8 won, five died, one not over after 300 s. In four of the first four deaths I have the causes of, lava did most of it in three: my rig steps back into it, which it does with every gun it must go near with. So those losses say more of my rig than of the gun, but a person near a lava shore will feel it too.
+  WHAT IT SHOWED: ONE SIDEARM FIGHT TOOK 192 ROUNDS, all that "try 1.5" hands out, and four guns share them, with step 4 before him. A Scattergun fight that dragged on took 190 shells; there are 48.
+  SO, IF YOU LIKE, claude/mike-ammo 45e3f15 (off d475663): 384 rounds and 96 shells in that kit, and in the guide's step 6 "some level ground, well away from the lava". Test builds only; the kit's own tests pass, room for all of it checked, whole suite not run for these two lines. It needn't hold up the build.
