@@ -31,6 +31,13 @@ func has_chunk(cx: int, cz: int) -> bool:
 	return _waits(chunk_path(cx, cz)).size() > 0 or FileAccess.file_exists(chunk_path(cx, cz))
 
 func save_chunk(c: Chunk) -> bool:
+	if not _put(chunk_path(c.cx, c.cz), pack_chunk(c)): return false
+	c.save_dirty = false
+	if _batch != null: _chunks.append(c)
+	return true
+
+## a chunk as its file has it
+static func pack_chunk(c: Chunk) -> PackedByteArray:
 	var as_water := Frost.thawed(c)      # (winter's ice is not saved)
 	var raw: PackedByteArray = as_water[0] + as_water[1]
 	var packed := raw.compress(FileAccess.COMPRESSION_ZSTD)
@@ -41,19 +48,19 @@ func save_chunk(c: Chunk) -> bool:
 	b.encode_u32(8, raw.size())
 	b.encode_u32(12, packed.size())
 	b.append_array(packed)
-	if not _put(chunk_path(c.cx, c.cz), b): return false
-	c.save_dirty = false
-	if _batch != null: _chunks.append(c)
-	return true
+	return b
+
+## that file, empty if there is none
+func packed_chunk(cx: int, cz: int) -> PackedByteArray:
+	var b := _waits(chunk_path(cx, cz))
+	if not b.is_empty(): return b
+	var f := FileAccess.open(chunk_path(cx, cz), FileAccess.READ)
+	return f.get_buffer(mini(f.get_length(), Blocks.VOL * 4)) if f != null else b
 
 ## replaces a freshly generated chunk's blocks with the saved ones; false if there is no (valid) save
 func load_chunk(c: Chunk) -> bool:
-	var b := _waits(chunk_path(c.cx, c.cz))
-	if b.is_empty():
-		var f := FileAccess.open(chunk_path(c.cx, c.cz), FileAccess.READ)
-		if f == null:
-			return false
-		b = f.get_buffer(mini(f.get_length(), Blocks.VOL * 4))
+	var b := packed_chunk(c.cx, c.cz)
+	if b.is_empty(): return false
 	if b.size() < 16 or b.decode_u32(0) != MAGIC or b.decode_u32(4) != FORMAT:
 		push_warning("WorldSave: unknown chunk format at %d,%d — keeping generated terrain" % [c.cx, c.cz])
 		return false
@@ -190,6 +197,13 @@ static func _sweep(world_dir: String) -> void:
 		if f.ends_with(".tmp"): at.remove(f)
 	for d in at.get_directories():
 		if d != "map": _sweep(world_dir + "/" + d)
+
+## files that are saved, but not on the disk yet
+static func waiting() -> Array:
+	_lock.lock()
+	var all := _waiting.keys()
+	_lock.unlock()
+	return all
 
 static func _waits(path: String) -> PackedByteArray:
 	_lock.lock()

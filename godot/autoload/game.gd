@@ -39,6 +39,7 @@ func is_creative() -> bool:
 	return String(world_info.get("mode", "survival")) == "creative"
 
 func world_dir() -> String:
+	if visiting(): return "user://visits/%s" % world_info.visit       # (your own map and journal of it; the name is made here)
 	return "%s/%s" % [WORLDS_DIR, world_info.get("id", "none")]
 
 func set_state(to: int) -> bool:
@@ -56,9 +57,15 @@ func set_state(to: int) -> bool:
 func is_playing() -> bool:
 	return state == State.PLAYING
 
-## the world ticks while playing, in the inventory and while dead
+## the world ticks while playing, in the inventory and while dead; and behind the pause menu too when you aren't alone in it
+var together := false
 func simulating() -> bool:
-	return state == State.PLAYING or state == State.INVENTORY or state == State.DEAD
+	return state == State.PLAYING or state == State.INVENTORY or state == State.DEAD or (together and state == State.PAUSED)
+
+func halted() -> bool: return state == State.PAUSED and not together
+
+## a friend's world (net/guest.gd): nothing of it is ours to save
+func visiting() -> bool: return world_info.has("visit")
 
 # ── worlds on disk ──
 func list_worlds() -> Array:
@@ -83,6 +90,7 @@ func _read_info(id: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 func save_info(info: Dictionary) -> void:
+	if info.has("visit"): return
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [WORLDS_DIR, info.id])
 	WorldSave.write_text_atomic("%s/%s/world.json" % [WORLDS_DIR, info.id], JSON.stringify(info, "\t"))
 

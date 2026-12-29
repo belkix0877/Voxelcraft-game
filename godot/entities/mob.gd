@@ -818,7 +818,7 @@ func _perf__process(dt: float) -> void:
 	position = _prev.lerp(body.pos, minf(f, 1.0))
 	# far away creatures animate at a lower rate
 	_anim_dt += dt
-	if Game.state == Game.State.PAUSED:
+	if Game.halted():
 		_anim_dt = 0.0           # behind the pause menu they hold still, like the rest of the world
 		return
 	_anim_skip -= 1

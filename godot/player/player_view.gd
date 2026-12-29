@@ -447,7 +447,7 @@ func _process(dt: float) -> void:
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
-	_pose_body(dt if Game.state != Game.State.PAUSED else 0.0)   # no jogging on the spot behind the pause menu
+	_pose_body(dt if not Game.halted() else 0.0)   # no jogging on the spot behind the pause menu
 	_update_fx(dt)
 
 func _pose_first_person() -> void:
@@ -522,7 +522,7 @@ func _pose_gun() -> void:
 	var hip := -0.22 - sight * 0.4 + (0.03 if not bool(Guns.spec(_gun_id).get("twoHand", true)) else 0.0)
 	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
 	_tell_hands()
-	_hands.step(_dt if Game.state != Game.State.PAUSED else 0.0)
+	_hands.step(_dt if not Game.halted() else 0.0)
 	var pos := Vector3(lerpf(0.24, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
 		lerpf(hip, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk,
 		lerpf(-0.42, float(g.ads_z), a) + k * 0.05) + _hands.drawn_at
@@ -622,7 +622,7 @@ func _pose_bow() -> void:
 	_bow.swing = _swing
 	_bow.trail = _trailing(0.5, lerpf(1.0, 0.25, _bow.raised()))
 	var was := _bow.nock
-	_bow.step(_dt if Game.state != Game.State.PAUSED else 0.0)
+	_bow.step(_dt if not Game.halted() else 0.0)
 	if was < BowView.AT_BELT and _bow.nock >= BowView.AT_BELT and _bow.arrows: Events.emit_event("sfx", {"name": "arrow_fetch"})
 	elif was < 1.0 and _bow.ready(): Events.emit_event("sfx", {"name": "arrow_nock"})
 

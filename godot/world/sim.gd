@@ -21,6 +21,8 @@ static var DIR6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Ve
 var world: VoxelWorld
 var player: Node3D = null
 var sim_time := 0.0
+var runs := true                  # false in a friend's world: the host's game does all this
+var others: Array = []            # and there, the guests: it goes on round them as well (anything with a position)
 var pending := {}                 # Vector3i -> due time
 var heap: Array = []              # binary heap of [due, Vector3i]
 var still: Array = []              # Tides holding a chamber: the water in it is theirs, not ours
@@ -50,6 +52,7 @@ func _exit_tree() -> void:
 	Events.off("water_opened", _on_water_opened)
 
 func _on_block_changed(d: Dictionary) -> void:
+	if not runs: return
 	var p: Vector3i = d.pos
 	poke(p)
 	for dv in DIR6:
@@ -66,6 +69,7 @@ func _on_block_changed(d: Dictionary) -> void:
 
 ## ice has thawed (world/frost.gd): where the water has somewhere to go, it goes
 func _on_water_opened(d: Dictionary) -> void:
+	if not runs: return
 	for p: Vector3i in d.cells:
 		for dv: Vector3i in DIR6:
 			if dv.y > 0: continue
@@ -99,7 +103,7 @@ func poke(p: Vector3i) -> void:
 		schedule(p, 0.05)
 
 func _physics_process(dt: float) -> void:
-	if world == null or not Game.simulating():
+	if world == null or not runs or not Game.simulating():
 		return
 	var t := Perf.start()
 	tick(dt)
@@ -121,7 +125,7 @@ func tick(dt: float, budget := BUDGET) -> int:
 		var p: Vector3i = e[1]
 		if pending.get(p) != e[0]:
 			continue   # rescheduled or already done: a stale heap entry
-		if player != null and maxi(absi(p.x - floori(c.x)), absi(p.z - floori(c.z))) > r:
+		if player != null and maxi(absi(p.x - floori(c.x)), absi(p.z - floori(c.z))) > r and not _near_other(p, r):
 			later.append(p)
 			continue
 		due.append(p)
@@ -134,6 +138,11 @@ func tick(dt: float, budget := BUDGET) -> int:
 		if world.is_ready_at(p.x, p.z):
 			update(p)
 	return due.size()
+
+func _near_other(p: Vector3i, r: int) -> bool:
+	for o in others:
+		if maxi(absi(p.x - floori(o.position.x)), absi(p.z - floori(o.position.z))) <= mini(r, VoxelWorld.ALSO_R * 16 - 16): return true
+	return false
 
 func _held(p: Vector3i) -> bool:
 	for t: Tide in still:
@@ -380,15 +389,22 @@ func _drop_block(p: Vector3i, id: int, m: int) -> void:
 func random_ticks(dt: float) -> void:
 	if player == null:
 		return
-	var pcx := floori(player.position.x / Blocks.CS)
-	var pcz := floori(player.position.z / Blocks.CS)
-	var r := int(Settings.get_value("sim_distance"))
+	var far := int(Settings.get_value("sim_distance"))
 	var chance := dt / RANDOM_TICK_SECONDS
+	var been := {}                     # (where two stand together, it grows no faster)
+	for who in [player] + others:
+		var pcx := floori(who.position.x / Blocks.CS)
+		var pcz := floori(who.position.z / Blocks.CS)
+		var r := far if who == player else mini(far, VoxelWorld.ALSO_R - 1)
+		_grow_round(pcx, pcz, r, chance, been)
+
+func _grow_round(pcx: int, pcz: int, r: int, chance: float, been: Dictionary) -> void:
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var c := world.get_chunk(pcx + dx, pcz + dz)
-			if c == null or c.stage != Chunk.Stage.READY or c.ticks.is_empty():
+			if c == null or c.stage != Chunk.Stage.READY or c.ticks.is_empty() or been.has(c):
 				continue
+			if not others.is_empty(): been[c] = true
 			for i in c.ticks.duplicate():
 				if randf() > chance:
 					continue

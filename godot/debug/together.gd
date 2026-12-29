@@ -1,0 +1,158 @@
+class_name Together
+extends Node
+## Playtest builds only: hosts or joins without the menus, for tests.
+##     Highloam -- --host=<name>[:port] [--seed=<number>] [--mode=creative] [--world=<name>]
+##     Highloam -- --join=<name>@<address>[:port]
+## The host opens a throwaway world (deleted on the way out), or with --world one of yours by its name. With --parts=... each side
+## plays its half of these and says OK or LOOK HERE; --stay=<seconds> just stands there. Works with --headless too.
+
+const PARTS := ["meet", "build", "look", "leave"]
+
+var main: Node
+var guest := false
+var wrong := 0
+var parts: PackedStringArray = []
+var _made := ""
+
+static func requested() -> bool:
+	return PlaytestCapture.enabled() and (asked("--host=") != "" or asked("--join=") != "")
+
+static func asked(what: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(what): return a.substr(what.length())
+	return ""
+
+func _init(m: Node) -> void:
+	main = m
+	guest = asked("--join=") != ""
+	parts = asked("--parts=").split(",", false)
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	TestRun.on = true
+	_run.call_deferred()
+
+func _exit_tree() -> void:
+	TestRun.on = false
+
+func say(s: String) -> void: print("%s: %s" % ["GUEST" if guest else "HOST", s])
+
+func check(what: String, ok: bool, more := "") -> bool:
+	if not ok: wrong += 1
+	say("%s  %s%s" % ["OK       " if ok else "LOOK HERE", what, (": " + more) if more != "" else ""])
+	return ok
+
+func wait(seconds: float) -> void: await get_tree().create_timer(seconds, true, false, true).timeout
+
+## waits until `yes` says so, at most so long
+func until(yes: Callable, most := 20.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not yes.call():
+		if Time.get_ticks_msec() - t0 > most * 1000.0: return false
+		await get_tree().process_frame
+	return true
+
+func _run() -> void:
+	await wait(0.3)
+	if guest:
+		var a := asked("--join=")
+		var at := a.get_slice("@", 1).split(":")
+		var answer := [null]
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 60000:          # (the host may still be opening its world)
+			answer[0] = null
+			main.join_friend(at[0], a.get_slice("@", 0), int(at[1]) if at.size() > 1 else Link.PORT, func(why: String) -> void: answer[0] = why)
+			await until(func() -> bool: return answer[0] != null, 30.0)
+			if answer[0] == null or not String(answer[0]).begins_with("Nobody"): break
+		say("answered after %d ms: %s" % [Time.get_ticks_msec() - t0, "you're in" if answer[0] == "" else str(answer[0])])
+		if answer[0] != "":
+			await _done(3)
+			return
+	else:
+		var info := {}
+		for w: Dictionary in Game.list_worlds():
+			if asked("--world=") != "" and w.name == asked("--world="): info = w
+		if info.is_empty():
+			info = Game.create_world("Together test", asked("--seed=") if asked("--seed=") != "" else "4242", "creative" if asked("--mode=") == "creative" else "survival", {})
+			_made = String(info.id)
+		main._on_play_world({"info": info})
+	if not await until(func() -> bool: return Game.state == Game.State.PLAYING, 90.0):
+		check("the world opens", false)
+		await _done(1)
+		return
+	say("playing")
+	for part in parts:
+		if not has_method("_part_" + part): continue
+		say("-- " + part)
+		await call("_part_" + part)
+		if main.world == null: break
+	if asked("--stay=") != "": await wait(float(asked("--stay=")))
+	if parts.is_empty() and asked("--stay=") == "": return          # (it stays open)
+	await _done(0 if wrong == 0 else 2)
+
+func _done(code: int) -> void:
+	say("ALL WELL" if code == 0 else "%d TO LOOK AT" % maxi(wrong, 1))
+	main._close_world()
+	if _made != "": Game.delete_world(_made)
+	await wait(0.5)
+	get_tree().quit(code)
+
+func friend() -> Friend:
+	return main.company.friends.values()[0] if main.company != null and not main.company.friends.is_empty() else null
+
+# ── the parts ── (both sides play the same one at the same time; what they agree on is where the host stood when it opened)
+var home := Vector3i.ZERO
+
+func _part_meet() -> void:
+	check("the other one is here", await until(func() -> bool: return friend() != null and friend().position_known, 60.0))
+	if friend() == null: return
+	await wait(1.5)
+	var f := friend()
+	say("I'm %s at %v; %s is at %v, %.1f blocks off" % [main.company.called, main.player.position.snapped(Vector3.ONE * 0.1), f.called, f.position.snapped(Vector3.ONE * 0.1), f.position.distance_to(main.player.position)])
+	check("close by", f.position.distance_to(main.player.position) < 6.0)
+	# the host stands at home; both take the ground under it for their marks
+	home = Vector3i((f.position if guest else main.player.position).floor())
+
+func mark(i: int) -> Vector3i: return home + Vector3i(-3 + i, 3, -3)
+
+func _part_build() -> void:
+	var w: VoxelWorld = main.world
+	var get_it := func(i: int) -> int: return w.get_block(mark(i).x, mark(i).y, mark(i).z)
+	if not guest:
+		await wait(1.0)
+		w.set_block(mark(0).x, mark(0).y, mark(0).z, Blocks.STONE)
+		check("I see what they built", await until(func() -> bool: return get_it.call(1) == Blocks.PLANKS))
+		check("and what they broke", await until(func() -> bool: return get_it.call(0) == Blocks.AIR))
+		w.set_block(mark(2).x, mark(2).y, mark(2).z, Blocks.BEDROCK)
+		check("nobody breaks bedrock", not await until(func() -> bool: return get_it.call(2) != Blocks.BEDROCK, 4.0) or Game.is_creative())
+	else:
+		check("I see what the host built", await until(func() -> bool: return get_it.call(0) == Blocks.STONE))
+		w.set_block(mark(1).x, mark(1).y, mark(1).z, Blocks.PLANKS)
+		await wait(0.5)
+		w.set_block(mark(0).x, mark(0).y, mark(0).z, Blocks.AIR)
+		await until(func() -> bool: return get_it.call(2) == Blocks.BEDROCK)
+		w.set_block(mark(2).x, mark(2).y, mark(2).z, Blocks.AIR)
+		check("what can't be is put back", await until(func() -> bool: return get_it.call(2) == Blocks.BEDROCK, 4.0) or Game.is_creative())
+		var far := mark(1) + Vector3i(0, 0, -30)
+		var was := w.get_block(far.x, 100, far.z)
+		w.set_block(far.x, 100, far.z, Blocks.STONE)
+		check("nor what's out of reach", await until(func() -> bool: return w.get_block(far.x, 100, far.z) == was, 4.0))
+		check("nothing left waiting for an answer", main.company._pending.is_empty() and main.company._batches.is_empty(), "%d" % main.company._pending.size())
+
+## the same land on both sides: each prints what it has round home, and the runner compares
+func _part_look() -> void:
+	await wait(6.0)
+	var w: VoxelWorld = main.world
+	var sum := {}
+	for p: Vector2i in w.chunks:
+		if w.chunks[p].stage == Chunk.Stage.READY and maxi(absi(p.x - (home.x >> 4)), absi(p.y - (home.z >> 4))) <= 4: sum[p] = Wire.print_of(w.chunks[p])
+	var keys := sum.keys()
+	keys.sort()
+	say("LAND %d chunks, %d" % [keys.size(), hash(keys.map(func(k): return sum[k]))])
+	say("CLOCK day %d, %.4f; storm %s" % [main.day, main.time_of_day, main.weather.storm.stage])
+
+func _part_leave() -> void:
+	if guest:
+		main._leave()
+		await wait(1.0)
+	else: check("they have left", await until(func() -> bool: return main.company.friends.is_empty()))

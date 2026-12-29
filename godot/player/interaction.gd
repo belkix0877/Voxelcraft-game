@@ -419,7 +419,7 @@ func remove_block_at(p: Vector3i, by_player: bool) -> void:
 	if id == Blocks.AIR:
 		return
 	# a structure chest that was never opened still holds its loot: roll it now so it spills
-	if id == Blocks.CHEST and block_entities != null:
+	if id == Blocks.CHEST and block_entities != null and not Game.visiting():      # (in a friend's world it spills there)
 		block_entities.chest_at(p)
 	var meta := world.get_meta_at(p.x, p.y, p.z)
 	var h = held() if by_player else null

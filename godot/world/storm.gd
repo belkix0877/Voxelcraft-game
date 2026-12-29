@@ -48,6 +48,14 @@ func to_dict() -> Dictionary:
 	return {"stage": stage, "thunder": thunder, "brews": brews, "timer": snappedf(timer, 0.1), "length": snappedf(length, 0.1),
 		"rain": snappedf(rain, 0.01), "target": target, "gloom": snappedf(gloom, 0.01)}
 
+## what the host's sky is doing (net/guest.gd): the same here, without a jump in what falls
+func follow(d: Dictionary) -> void:
+	var was := [rain, gloom, wind]
+	_init(d)
+	rain = was[0] if absf(rain - was[0]) < 0.1 else rain
+	gloom = was[1] if absf(gloom - was[1]) < 0.1 else gloom
+	wind = was[2]
+
 func step(dt: float) -> void:
 	_t += dt
 	timer -= dt

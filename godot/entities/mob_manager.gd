@@ -89,6 +89,7 @@ func _init() -> void:
 var towns: Towns = null         # the villages that grow (world/towns.gd)
 var works = null                # Works: what is built from blueprints (world/works.gd)
 var care: Care = null           # how the land is where they live (world/care.gd)
+var runs := true                # false in a friend's world: the host's game moves them (net/)
 var beasts = null               # BeastManager: the ones with a name (world/beasts.gd)
 var fishes = null               # Fishes: villagers know of the old ones
 var windy := true               # the Overworld: arrows drift in its wind
@@ -166,6 +167,7 @@ func _fill_ctx() -> void:
 
 ## one fixed step of every creature and arrow (tests call this directly)
 func tick(dt: float) -> void:
+	if not runs: return
 	_fill_ctx()
 	_call_clock += dt
 	var p := player.position
@@ -220,7 +222,7 @@ func _perf__process(dt: float) -> void:
 # ── creatures ──
 func spawn(type: String, pos: Vector3) -> Mob:
 	var d: Dictionary = defs().get(type, {})
-	if d.is_empty() or not MobModel.has_model(type) and not TYPE_SCRIPTS.has(type):
+	if not runs or d.is_empty() or not MobModel.has_model(type) and not TYPE_SCRIPTS.has(type):
 		return null
 	var script: Script = TYPE_SCRIPTS.get(type, Mob)
 	var m: Mob = script.new()

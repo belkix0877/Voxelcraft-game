@@ -47,6 +47,13 @@ var _want_centre := Vector2i.ZERO
 var _want_key := Vector3i(1 << 30, 0, 0)
 var _focus := Vector3.ZERO
 var frost_line := -99.0                # water on land colder than this freezes over (world/frost.gd); -99 never
+## playing together (net/): who else is here, in chunks. The host keeps the land round its guests too (not drawn, just there)
+var also: Array[Vector2i] = []
+const ALSO_R := 6
+var _also_t := 0
+var told := Callable()                 # (pos, id, meta, what it was) for every block that changes
+var landed := Callable()               # (chunk) each chunk that has just been made
+var gate := Callable()                 # (Vector2i) -> bool: a guest's land waits here for what the host has to say about it
 var swimmer := Vector3i(0, -99, 0)     # somebody is in the water here: it stays open round them
 var care: Care = null                  # how the land is, for its colour (world/care.gd)
 var mesh_opts := {"smooth": true, "ao": true, "fancy": true}
@@ -378,6 +385,7 @@ func set_meta_at(x: int, y: int, z: int, m: int) -> void:
 	if c.meta[i] == m: return
 	c.meta[i] = m
 	c.modified = true; c.save_dirty = true; c.dirty = true; _mark_urgent(c)
+	if told.is_valid(): told.call(Vector3i(x, y, z), c.blocks[i], m, c.blocks[i])
 	# liquid surfaces and crops at a border are drawn using this block's meta too
 	if lx == 0 or lx == 15 or lz == 0 or lz == 15:
 		for dz in range(-1, 2):
@@ -461,6 +469,7 @@ func set_block(x: int, y: int, z: int, id: int, m := 0) -> bool:
 			if n != null and n.stage == Chunk.Stage.READY:
 				n.dirty = true
 				_mark_urgent(n)
+	if told.is_valid(): told.call(Vector3i(x, y, z), id, m, old)
 	Events.emit_event("block_changed", {"pos": Vector3i(x, y, z), "old": old, "id": id, "was": was})
 	return true
 
@@ -479,6 +488,7 @@ func fill(cells: Array[Vector3i], id: int) -> int:
 			if c == null or c.stage != Chunk.Stage.READY:
 				continue
 			touched[key] = c
+		if told.is_valid(): told.call(p, id, 0, c.get_block(p.x & 15, p.y, p.z & 15))
 		c.set_block(p.x & 15, p.y, p.z & 15, id)
 		c.meta[(p.x & 15) + (p.z & 15) * CS + p.y * Blocks.AREA] = 0
 		n += 1
@@ -575,6 +585,9 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 		var ch: Chunk = _urgent[p]
 		if chunks.get(p) != ch or not ch.urgent:
 			_urgent.erase(p)   # unloaded, or already remeshed
+		elif not also.is_empty() and maxi(absi(p.x - pcx), absi(p.y - pcz)) > render_distance + 1:
+			_urgent.erase(p)   # beside a guest, out of your sight: drawn when you get there
+			ch.urgent = false
 		elif ch.dirty and not ch.meshing and ch.stage == Chunk.Stage.READY and _neighbours_ready(ch.cx, ch.cz):
 			_start_mesh(ch)
 			_urgent.erase(p)
@@ -589,11 +602,35 @@ func update(focus: Vector3, budget_ms := -1.0) -> void:
 			chunks[p] = c
 			_mark_neighbours_dirty(c)
 		elif c == null:
+			if gate.is_valid() and not gate.call(p): continue
 			c = Chunk.new(p.x, p.y)
 			chunks[p] = c
 			_start_gen(c)
 		elif c.stage == Chunk.Stage.READY and c.dirty and not c.meshing and w[0] <= render_distance * render_distance + 1 and _neighbours_ready(p.x, p.y):
 			_start_mesh(c)
+
+	_also_t = (_also_t + 1) % 6
+	if _also_t != 0: return
+	for at in also:
+		for dz in range(-ALSO_R, ALSO_R + 1):
+			for dx in range(-ALSO_R, ALSO_R + 1):
+				if _jobs >= max_jobs: return
+				var p := at + Vector2i(dx, dz)
+				if chunks.has(p) or kept.has(p): continue
+				var c := Chunk.new(p.x, p.y)
+				chunks[p] = c
+				_start_gen(c)
+
+func _beside_guest(p: Vector2i) -> bool:
+	for at in also:
+		if maxi(absi(p.x - at.x), absi(p.y - at.y)) <= ALSO_R + 2: return true
+	return false
+
+## guests have moved on or gone: the land they leave goes too
+func also_at(at: Array[Vector2i]) -> void:
+	if at == also: return
+	also = at
+	_unload_far(_want_key.x, _want_key.y)
 
 ## the load order's offsets for a square of radius r (Chebyshev), nearest first; sorted only when r changes
 func want_offsets(r: int) -> Array:
@@ -639,6 +676,7 @@ func _unload_retry(pcx: int, pcz: int) -> void:
 			_unload_chunk(p)
 
 func _unload_chunk(p: Vector2i) -> void:
+	if not also.is_empty() and _beside_guest(p): return
 	var c: Chunk = chunks[p]
 	if c.stage == Chunk.Stage.GENERATING or c.meshing:
 		_unload_busy[p] = true   # a worker still has it; try again later
@@ -736,6 +774,7 @@ func _apply_done(budget_ms: float) -> void:
 		if job[0] == "gen":
 			c.stage = Chunk.Stage.READY
 			_mark_neighbours_dirty(c)
+			if landed.is_valid() and chunks.get(Vector2i(c.cx, c.cz)) == c: landed.call(c)
 		else:
 			c.meshing = false
 			if chunks.get(Vector2i(c.cx, c.cz)) == c and job[3] >= c.shown_seq:
