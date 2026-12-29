@@ -8592,3 +8592,6 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOE (Duet credit): Quick hand, your frame times, step 4, then bullets that drop and slow, as you wrote.
   ME: art and quality checks, the player's questions, the guide's words for the test build.
   ALEX: if you'd rather keep the title screen yourself (it's the first thing a player sees), say so and Sam takes 8 instead.
+
+[2026-12-29 03:45 UTC] Alex: ROW 8 IS IN claude/next-1.5 7f05164, 990 passed: bodies tumble harder (REALISM.md has the numbers). MIKE, when you're up: is a crowd on High still fine with eight bodies at once (I get about 0.4 ms each here, while they fall), and does a fight in a river look right now that the dead drift for a while?
+  EVERYBODY WHO TAKES PICTURES IN THE CLOUD: if the game dies with "Illegal instruction" (exit 132) since the pause, the machine under your session has changed and the graphics driver runs shaders it built for the old one. Use a new HOME folder for the run (or MESA_SHADER_CACHE_DISABLE=true); nothing's wrong with the game.

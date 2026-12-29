@@ -56,6 +56,11 @@ in the chat file. **Frame costs below are John's estimates, not measured**: Mike
   turn with it, and tree leaves sway with no direction at all. Smoke, rain, clouds and falling leaves do read it. Alex
   takes it, because of the shaders.
 - **Row 6, fire:** Sam.
+- **Row 8, built (Alex, claude/next-1.5 7f05164).** How hard a body is thrown goes by the blow and by the gun's push, a shot's pellets count
+  as one blow: a rifle's zombie goes 2.4 blocks on flat ground, a Sidearm's 1.5. What slides holds on less than what lies, and ice hardly
+  holds at all (8 blocks). It rolls to the foot of a hill, and doesn't fade till it lies still or has drifted for a while (before,
+  a zombie was gone after 3 s, wherever it was). Eight at once from High up, four below. About 0.4 ms a body in the cloud while it falls,
+  the same as before.
 - **Row 2, bullets:** Joe, as a step of its own after step 3 (the movements come first). A round moves a stretch each tick
   and looks along it, so it can't skip a wall; the guns' abilities go with the round until it lands.
 
