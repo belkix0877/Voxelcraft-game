@@ -17,6 +17,10 @@ func _plain_words() -> Array[String]:
 		if plain.search(w) != null: out.append(w)
 	return out
 
+func _swap(w: String, from: String, to: String) -> String:
+	for i in from.length(): w = w.replace(from[i], to[i])
+	return w
+
 # a failure says which entry, never the word
 func _all_caught(words: Array[String], dress: Callable, how: String) -> String:
 	var missed: Array[String] = []
@@ -43,6 +47,9 @@ func test_every_entry_is_caught_in_every_dress() -> String:
 		"accents": func(w): return w.replace("a", "ä").replace("e", "é").replace("i", "ï").replace("o", "ø").replace("u", "ü"),
 		"loose accents": func(w): return w[0] + "\u0301" + w.substr(1),
 		"hidden joiner": func(w): return w[0] + "\u200b" + w.substr(1),
+		"small capitals": func(w): return _swap(w, "abcdeghiklmnoprtuvwyz", "ᴀʙᴄᴅᴇɢʜɪᴋʟᴍɴᴏᴘʀᴛᴜᴠᴡʏᴢ"),
+		"upside down": func(w): return _swap(w, "acefghikmrtvwy", "ɐɔǝɟƃɥᴉʞɯɹʇʌʍʎ"),
+		"ph": func(w): return w if w.contains("ff") else w.replace("f", "ph"),
 		"between other words": func(w): return "oh " + w + "!",
 		"with a number": func(w): return w + "7",
 	}
@@ -65,6 +72,8 @@ func test_phrases_and_glued_names() -> String:
 	for w in _entries("W"):
 		var glued := "Big" + w.capitalize().replace(" ", "") + "Fan"
 		if glued.length() <= Names.MOST and Names.why_not(glued, []) == "": return "glued: %s…%d" % [w[0], w.length()]
+	var spelt := _all_caught(_entries("M"), func(w): return "you " + w, "misspelt")
+	if spelt != "": return spelt
 	for n in _entries("N"):
 		if Names.why_not("Sam" + n, []) == "": return "a number let through in a name"
 		if Names.clean("I'm at " + n) != "I'm at " + n: return "a place on the map was starred out"
@@ -82,7 +91,7 @@ func test_innocent_names() -> String:
 func test_innocent_chat() -> String:
 	for line: String in ["Hello everybody!", "push it over there", "pass hit points to me", "the pen is mine", "who're you?", "I shot a wolf", "as she said", "it was a class act",
 			"I kicked it and clicked", "bring 455 iron and 5 5 5 coal", "a s d f", "I need a hoe, an axe & a pick", "damn, what the hell", "this is crap", "I'm at 1488, -30",
-			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!"]:
+			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!", "sit down", "10 secs", "the FAQ", "silt and slit", "titles", "who seeks finds"]:
 		var got := Names.clean(line)
 		if got != line: return "'%s' became '%s'" % [line, got]
 	return ""

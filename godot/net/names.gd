@@ -6,9 +6,11 @@ extends RefCounted
 ## (tools/names_list.py opens and packs it). Its kinds:
 ##   A  blocked anywhere inside a word          W  blocked only as a word of its own
 ##   P  a phrase, spaces or not                 N  a number, blocked in names only (in chat it may be a place on the map)
-##   I  innocent words that happen to hold a blocked one
-## Caught as well: look-alike letters (other alphabets, 0 for o, 3 for e), a letter held down, one letter starred out,
-## letters spaced or dotted apart. Mild words (damn, hell, crap) are let through.
+##   M  a misspelling, blocked as a word of its own and only as it stands (it is too near to innocent words for more)
+## Caught as well: look-alike letters (other alphabets, accents, small capitals, letters stood on their heads), numbers and
+## signs for letters (0 for o, 3 for e, $ for s), ph for f, a letter held down, one letter starred out, letters spaced or
+## dotted apart, hidden characters between them. The common misspellings, swapped letters and words written backwards
+## stand in the list. Mild words (damn, hell, crap) are let through.
 
 const LEAST := 3
 const MOST := 24
@@ -18,13 +20,17 @@ const LETTER := "[a-z\u0080-\U10ffff]"
 
 # the letters each plain one is mistaken for (small ones: the text is put in small letters first)
 static var _looks := {
-	"a": "àáâãäåāăąǎạảấầẩẫậắằẳẵặаαάɑ", "b": "ßвьβƀɓ", "c": "çćĉċčсϲƈ", "d": "ďđԁɗð", "e": "èéêëēĕėęěẹẻẽếềểễệеёεέє",
-	"f": "ƒ", "g": "ĝğġģɡǵ", "h": "ĥħнһ", "i": "ìíîïĩīĭįıịỉіїιίɩ", "j": "ĵјʝ", "k": "ķĸкκƙ", "l": "ĺļľŀłӏ", "m": "мɱ",
-	"n": "ñńņňŉŋηпή", "o": "òóôõöøōŏőơọỏốồổỗộớờởỡợоοόө", "p": "рρþƥ", "q": "ԛ", "r": "ŕŗřɾгʀ", "s": "śŝşšșѕʂ", "t": "ţťŧțтτ",
-	"u": "ùúûüũūŭůűųưụủứừửữựυύμµцʋ", "v": "νѵ", "w": "ŵẁẃẅωώԝш", "x": "хχ×", "y": "ýÿŷỳỵỷỹуγўү", "z": "źżžʐƶ"}
+	"a": "àáâãäåāăąǎạảấầẩẫậắằẳẵặаαάɑᴀɐᵃ", "b": "ßвьβƀɓʙᵇ", "c": "çćĉċčсϲƈᴄɔᶜ", "d": "ďđԁɗðᴅᵈ", "e": "èéêëēĕėęěẹẻẽếềểễệеёεέєᴇǝəᵉ",
+	"f": "ƒꜰɟᶠ", "g": "ĝğġģɡǵɢƃᵍ", "h": "ĥħнһʜɥʰ", "i": "ìíîïĩīĭįıịỉіїιίɩɪᴉⁱ", "j": "ĵјʝᴊʲ", "k": "ķĸкκƙᴋʞᵏ", "l": "ĺļľŀłӏʟˡ", "m": "мɱᴍɯᵐ",
+	"n": "ñńņňŉŋηпήɴⁿ", "o": "òóôõöøōŏőơọỏốồổỗộớờởỡợоοόөᴏᵒ", "p": "рρþƥᴘᵖ", "q": "ԛ", "r": "ŕŗřɾгʀɹʳ", "s": "śŝşšșѕʂꜱˢ", "t": "ţťŧțтτᴛʇᵗ",
+	"u": "ùúûüũūŭůűųưụủứừửữựυύμµцʋᴜᵘ", "v": "νѵᴠʌᵛ", "w": "ŵẁẃẅωώԝшᴡʍʷ", "x": "хχ×ˣ", "y": "ýÿŷỳỵỷỹуγўүʏʎʸ", "z": "źżžʐƶᴢᶻ"}
 # what stands in for a letter in a blocked word
-static var _stand_ins := {"a": "a4@", "b": "b8", "c": "ck", "e": "e3", "g": "g9", "i": "i1!|l", "k": "kc", "l": "l1!|i", "o": "o0", "s": "s5$z",
+static var _stand_ins := {"a": "a4@", "b": "b8", "c": "ck", "e": "e3", "g": "g96", "i": "i1!|l", "k": "kc", "l": "l1!|i", "o": "o0", "s": "s5$z",
 	"t": "t7+", "u": "uvy", "z": "zs"}
+# words that are fine but hold a blocked one, or look like it
+static var _fine := ["askance", "assess", "confuci", "cynthia", "fuchs", "fukuo", "fukuy", "kilt", "loll", "lollipop", "mishit", "niggard",
+	"pen is", "pussycat", "pussyfoot", "rapped", "rapper", "rapping", "scunthorpe", "shiitake", "shitake", "snigger",
+	"tilt", "tittle", "whitti", "whittl", "who re"]
 # names that would pass for the game's own voice
 static var _ours := ["admin", "administrator", "moderator", "mod", "developer", "dev", "server", "system", "host", "console", "staff", "support",
 	"owner", "highloam", "voxelcraft", "you", "everyone", "nobody"]
@@ -158,9 +164,8 @@ static func _bones(text: String) -> String:
 # where blocked words stand in a text _read() has been over: from, to
 static func _found(text: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if _innocent != null:
-		for m in _innocent.search_all(text):
-			for i in range(m.get_start(), m.get_end()): text[i] = "~"
+	for m in _innocent.search_all(text):
+		for i in range(m.get_start(), m.get_end()): text[i] = "~"
 	for rule in _rules:
 		for m in rule.search_all(text):
 			var letters := 0
@@ -179,7 +184,7 @@ static func _ready_rules() -> void:
 	var alone := PackedStringArray()
 	var apart := PackedStringArray()
 	var numbers := PackedStringArray()
-	var innocent := PackedStringArray()
+	var spelt := PackedStringArray()
 	for line in Marshalls.base64_to_utf8("".join(preload("res://net/names_list.gd").PACKED)).split("\n", false):
 		var word := ""
 		for ch in line.substr(2).to_lower(): word += char(_plain_code(ch.unicode_at(0)))
@@ -190,13 +195,14 @@ static func _ready_rules() -> void:
 			"W":
 				alone.append(_shape(word, ""))
 				if word.length() > 2: apart.append(_shape(word, " +"))
+			"M": spelt.append(word)
 			"P": alone.append(_shape(word, "").replace(" ", " *"))
 			"N": numbers.append(word)
-			"I": innocent.append(word)
 	var edges := "(?<!%s)(?:%%s)(?!%s)" % [LETTER, LETTER]
 	_numbers = RegEx.create_from_string("(?<![0-9])(?:%s)(?![0-9])" % "|".join(numbers))
-	_innocent = RegEx.create_from_string("|".join(innocent))
-	_rules = [RegEx.create_from_string("|".join(anywhere)), RegEx.create_from_string(edges % "|".join(alone)), RegEx.create_from_string(edges % "|".join(apart))]
+	_innocent = RegEx.create_from_string("|".join(_fine))
+	_rules = [RegEx.create_from_string("|".join(anywhere)), RegEx.create_from_string(edges % "|".join(alone)), RegEx.create_from_string(edges % "|".join(apart)),
+		RegEx.create_from_string(edges % "|".join(spelt))]
 
 # The pattern for one blocked word: every letter or a stand-in for it, held down as long as you like. After the first
 # letter a star will do too. One letter three times over takes no stand-ins, and
@@ -213,7 +219,8 @@ static func _shape(word: String, between: String) -> String:
 			var others: String = _stand_ins.get(ch, ch) if run < 3 else ch
 			if i + run >= word.length():
 				for sign: String in "1!|l5": if sign != ch: others = others.replace(sign, "")
-			out += "[%s%s]{%d,}" % [others, "*#" if i > 0 else "", run]
+			var one := "[%s%s]{%d,}" % [others, "*#" if i > 0 else "", run]
+			out += "(?:%s|ph)" % one if ch == "f" and run == 1 else one
 		i += run
 		if i < word.length(): out += between
 	return out
