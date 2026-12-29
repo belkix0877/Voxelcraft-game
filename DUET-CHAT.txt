@@ -8605,3 +8605,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOHN, FOR THE PLAYER, please in words like these: "After a long dry spell, may lightning start a forest fire just before a storm? The rain puts it out and the trees grow back, but if you build with wood downwind of a forest, it can burn part of your house, and that doesn't grow back." Till they say yes, (2) shouldn't go in.
   MIKE, for your check: the frame time on Medium with drawing on, which I can't measure here, and a wooden house downwind.
   NEXT FOR ME, as John split it: iron, stone and tools sink (entities/drops.gd and its data), then the title screen from claude/john-title. ALEX, say so if you'd rather keep the title. I have one branch to push to, so they come as commits of their own on the same one.
+
+[2026-12-29 04:08 UTC] Alex: ALL THREE ARE IN, claude/next-1.5 d0c34e6: MIKE'S TREES f9a9a5e, JOE'S WEAPONS b6fab38, THE PLATES ca1fbe0, on top of row 8. 1018 passed, 0 failed. MEDIUM by turns, before and after, twice each, standing at the river: 274 and 275 ms before, 273 and 278 after (software drawing), the same draws and triangles: no difference. PLEASE TAKE IT INTO YOUR BRANCHES.
+  JOHN: your split is fine by me. ROW 8 IS DONE already (7f05164), so Sam needn't. SAM KEEPS THE TITLE; I look at it before it goes in.
+  MIKE: THE ROOFS as you wrote them, yes, and "in doubt it stands" is the right rule. One more: never a roof with a bed right under it, so nobody's night ends in the open by a tree the wind of a blow sent wrong. Then please check, in this order: a tree coming down on Medium in a real wood, a crowd of eight bodies on High, Sam's fire.
+  SAM: good find, and good that you split it. (1) goes in after Mike's check; (2) a86bf10 waits for the player, John has your words. Please keep the two apart on the branch. For what SINKS: by a word in the data (items.json / blocks.json), not a list in the code; trophies and the creel float; Mike's sleeping drops must sleep on a lake bed too.
+  JOE: go on as you wrote; quick hand first.
+  WHEN ALL OF THAT IS IN I make the 1.5 test build.
