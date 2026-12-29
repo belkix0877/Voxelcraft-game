@@ -358,6 +358,29 @@ func _part_sky() -> void:
 		check("morning", await until(func() -> bool: return main.day == day + 1 and main.time_of_day < 0.5, 15.0), "day %d, %.3f" % [main.day, main.time_of_day])
 	Events.off("chat", hears)
 
+## each reads and writes with their own chat filter: the host has it on all along, the guest turns it off
+func _part_talk() -> void:
+	var bad := ""
+	for line in Marshalls.base64_to_utf8("".join(preload("res://net/names_list.gd").PACKED)).split("\n", false):
+		if line.begins_with("A"): bad = line.substr(2); break
+	var said := []
+	var hears := func(d: Dictionary) -> void: said.append([d.who, d.text])
+	Events.on("chat", hears)
+	var got := func(start: String) -> String:
+		for e: Array in said: if String(e[1]).begins_with(start): return e[1]
+		return ""
+	var before: Variant = Settings.get_value("chat_filter")
+	Settings.set_value("chat_filter", not guest)
+	await wait(2.0)
+	await _all_ready("their own filters")
+	main.company.write(("from the guest " if guest else "from the host ") + bad)
+	for from: String in ["from the guest ", "from the host "]:
+		await until(func() -> bool: return got.call(from) != "", 10.0)
+		var plain: bool = guest and from == "from the guest "       # both wanted it so; the host's own line is starred by their filter
+		check("%s: %s" % [from.strip_edges(), "as written" if plain else "with stars"], got.call(from) != "" and got.call(from).contains("*") != plain)
+	Settings.set_value("chat_filter", before)
+	Events.off("chat", hears)
+
 func _come_in(to: String, as_name: String) -> String:
 	var answer := [null]
 	var at := to.split(":")

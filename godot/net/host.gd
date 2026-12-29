@@ -22,6 +22,7 @@ class Visitor:
 	var cells := CELLS_A_SECOND      # how many blocks they may still ask for
 	var noise := 20.0                # and how much they may be heard
 	var lines := 4.0                 # and how much they may say in the chat
+	var filters := true              # their chat filter: they read and write with stars for the blocked words
 	var room := 60.0                 # how far they may still have gone
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
@@ -128,6 +129,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	var no := name_trouble(wish, taken)
 	if no != "": return _sorry(v.id, no)
 	v.key = key
+	v.filters = d.get("filters") != false
 	v.called = wish.strip_edges()
 	v.in_world = true
 	var known: Dictionary = Wire.dict(book.get(key))
@@ -327,22 +329,26 @@ func _near(kind: int, d: Dictionary, but := 0) -> void:
 func pass_on(kind: int, d: Dictionary) -> void: _near(kind, d)
 
 # ── chat and beds ──
-## every line goes through the blocked words here, once, before anybody sees it: yours too
-func write(line: String) -> void:
-	var said := Names.clean(line)
-	if said == "": return
-	to_all(Wire.SAY, Wire.pack({"who": Link.HOST, "text": said}))
-	Events.emit_event("chat", {"who": called, "text": said, "mine": true})
+## every line goes through the blocked words here before anybody sees it, yours too, and each gets it as they want it
+func write(line: String) -> void: _tell_all(Link.HOST, called, line, filters())
+
+func _tell_all(id: int, name: String, line: String, theirs: bool) -> void:
+	var as_read := {}                    # with the filter, without it: made once, however many read it
+	for wants: bool in [true, false]: as_read[wants] = Names.line_for(line, theirs, wants)
+	if as_read[true] == "": return
+	for v: Visitor in visitors.values():
+		if v.in_world: link.send(v.id, Wire.SAY, Wire.pack({"who": id, "text": as_read[v.filters]}))
+	Events.emit_event("chat", {"who": name, "text": as_read[filters()], "mine": id == Link.HOST})
 
 func _said(v: Visitor, d: Dictionary) -> void:
+	if d.has("filters"):
+		v.filters = d.filters != false   # (on, unless they plainly said off)
+		return
 	if v.lines < 1.0:
 		link.send(v.id, Wire.TELL, Wire.pack({"text": "Not so fast: that line wasn't sent."}))
 		return
 	v.lines -= 1.0
-	var said := Names.clean(Wire.text(d.get("text"), Names.LINE_MOST * 5))
-	if said == "": return
-	to_all(Wire.SAY, Wire.pack({"who": v.id, "text": said}))
-	Events.emit_event("chat", {"who": v.called, "text": said, "mine": false})
+	_tell_all(v.id, v.called, Wire.text(d.get("text"), Names.LINE_MOST * 5), v.filters)
 
 func lies_down(yes: bool) -> void: news.bed(0, yes)
 

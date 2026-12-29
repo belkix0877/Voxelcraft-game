@@ -34,7 +34,7 @@ func join(m: Node, my_name: String, address: String, port := Link.PORT) -> Error
 	return link.reach(address, port)
 
 func _came(_id: int) -> void:
-	link.send(Link.HOST, Wire.HELLO, Wire.pack({"proto": Wire.PROTOCOL, "app": Game.app_version(), "name": called, "key": secret()}))
+	link.send(Link.HOST, Wire.HELLO, Wire.pack({"proto": Wire.PROTOCOL, "app": Game.app_version(), "name": called, "key": secret(), "filters": filters()}))
 
 func _gone(_id: int) -> void:
 	if you == 0: answered.emit(_why if _why != "" else "Nobody answered there. Is the world open, and are you both on the same network?")
@@ -121,7 +121,7 @@ func _told_of(kind: int, d: Dictionary) -> void:
 			if d.get("heals") == true and not main.survival.dead: main.survival.health = Survival.MAX_HEALTH
 		Wire.SAY:
 			var who := Wire.whole(d.get("who"), 0, 0x7fffffff)
-			if who == you or friends.has(who): Events.emit_event("chat", {"who": called if who == you else friends[who].called, "text": Wire.text(d.get("text"), Names.LINE_MOST), "mine": who == you})
+			if who == you or friends.has(who): Events.emit_event("chat", {"who": called if who == you else friends[who].called, "text": Names.line_for(Wire.text(d.get("text"), Names.LINE_MOST), false, filters()), "mine": who == you})
 		Wire.PUSH: main.player.knockback(Wire.vec(d.get("way"), 40.0), Wire.number(d.get("up"), 0.0, 20.0))
 		Wire.BEATEN: Events.emit_event("mob_killed", {"type": Wire.text(d.get("type"), 32), "pos": Wire.vec(d.get("pos")), "by_player": true})
 		Wire.HURT:
@@ -144,18 +144,23 @@ func ready_to_play() -> void:
 	main.felling.taking = _take_out
 	Events.on("container_closed", _on_closed)
 	Events.on("got_up", _on_up)
+	Events.on("setting_changed", _on_setting)
 	hear()
 
 func _exit_tree() -> void:
 	super._exit_tree()
 	Events.off("container_closed", _on_closed)
 	Events.off("got_up", _on_up)
+	Events.off("setting_changed", _on_setting)
 
 ## the host's word for these is on its way: here they go with the picture of the tree
 func _take_out(cells: Array[Vector3i]) -> void:
 	_applying = true
 	main.world.fill(cells, Blocks.AIR)
 	_applying = false
+
+func _on_setting(d: Dictionary) -> void:
+	if d.key == "chat_filter" and you != 0: link.send(Link.HOST, Wire.SAY, Wire.pack({"filters": filters()}))
 
 func write(line: String) -> void: link.send(Link.HOST, Wire.SAY, Wire.pack({"text": line.left(Names.LINE_MOST)}))
 func lies_down(yes: bool) -> void: link.send(Link.HOST, Wire.BED, Wire.pack({"lies": yes}))

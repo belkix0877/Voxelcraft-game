@@ -144,6 +144,9 @@ func _forget(id: int) -> void:
 ## you say something to everybody here
 func write(_line: String) -> void: pass
 
+## your own chat filter (Settings)
+static func filters() -> bool: return Settings.get_value("chat_filter") != false
+
 var bed = null                       # where you lay down (Vector3), waiting for the others
 
 func to_bed() -> void:
