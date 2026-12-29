@@ -24,7 +24,8 @@ const FOOT := 0.28         # half the player's footprint, for which blocks they 
 
 var main: Node
 var time := 0.0
-var _plate := Vector3i(0, -999, 0)   # the plate under the player's feet, or none
+var others: Array = []               # friends in this world
+var _plate := {}                     # who (a Player) -> the plate under their feet
 var _rearm := {}                      # plate -> time it can fire again
 var _volleys: Array = []              # {due, from: Vector3, vel: Vector3}
 var _crumble := {}                    # Vector3i -> time it gives way
@@ -39,24 +40,24 @@ func _physics_process(dt: float) -> void:
 		return
 	time += dt
 	var w: VoxelWorld = main.world
-	var p: Vector3 = main.player.global_position
-	if not bool(main.player.get("flying")):
-		_check_plate(w, p)
-		_check_floor(w, p)
+	for who in [main.player] + others:
+		if bool(who.get("flying")): continue
+		_check_plate(w, who.global_position, who)
+		_check_floor(w, who.global_position)
 	_run_volleys()
 	_run_crumbles(w)
 
 
 # ───────────────────────── darts ─────────────────────────
 
-func _check_plate(w: VoxelWorld, p: Vector3) -> void:
+func _check_plate(w: VoxelWorld, p: Vector3, who = null) -> void:
 	var c := Vector3i(floori(p.x), floori(p.y), floori(p.z))
 	if w.get_block(c.x, c.y, c.z) != Blocks.PRESSURE_PLATE or p.y - c.y > 0.3:
-		_plate = Vector3i(0, -999, 0)
+		_plate.erase(who)
 		return
-	if c == _plate:
+	if c == _plate.get(who):
 		return
-	_plate = c
+	_plate[who] = c
 	if float(_rearm.get(c, -1.0)) > time:
 		return
 	_rearm[c] = time + REARM
@@ -65,7 +66,7 @@ func _check_plate(w: VoxelWorld, p: Vector3) -> void:
 
 ## a plate at c fires: the click now, the darts DART_DELAY later. Returns how many dart walls answered.
 func trigger(c: Vector3i) -> int:
-	Audio.play("click", {"pos": Vector3(c) + Vector3(0.5, 0.1, 0.5), "pitch": 0.7})
+	Events.emit_event("sfx", {"name": "click", "by": "trap", "pos": Vector3(c) + Vector3(0.5, 0.1, 0.5), "pitch": 0.7})
 	var walls := dart_walls_facing(main.world, c)
 	for wl: Array in walls:
 		var q: Vector3i = wl[0]
@@ -131,7 +132,7 @@ func _check_floor(w: VoxelWorld, p: Vector3) -> void:
 		var first := _crumble.is_empty()
 		_crumble[q] = time + HOLD
 		var at := Vector3(q) + Vector3(0.5, 1.0, 0.5)
-		Audio.play("dig", {"mat": "stone", "pos": at, "pitch": 0.6, "vol": 1.3})
+		Events.emit_event("sfx", {"name": "dig", "by": "trap", "mat": "stone", "pos": at, "pitch": 0.6, "vol": 1.3})
 		Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.tex[Blocks.CRACKED_BRICK * 4], "n": 4})
 		if first:
 			Events.emit_event("trap_sprung", {"pos": q, "kind": "floor"})
@@ -153,7 +154,7 @@ func _run_crumbles(w) -> void:
 func crumble(w, q: Vector3i) -> void:
 	w.set_block(q.x, q.y, q.z, Blocks.AIR)
 	var at := Vector3(q) + Vector3(0.5, 0.5, 0.5)
-	Audio.play("break", {"mat": "stone", "pos": at, "pitch": 0.8})
+	Events.emit_event("sfx", {"name": "break", "by": "trap", "mat": "stone", "pos": at, "pitch": 0.8})
 	Events.emit_event("vfx_burst", {"pos": at, "tile": Blocks.tex[Blocks.CRACKED_BRICK * 4], "n": 14})
 	for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 		var r := q + d
@@ -173,4 +174,4 @@ func clear() -> void:
 	_volleys.clear()
 	_crumble.clear()
 	_rearm.clear()
-	_plate = Vector3i(0, -999, 0)
+	_plate.clear()

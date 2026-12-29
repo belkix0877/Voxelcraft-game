@@ -101,7 +101,7 @@ func pass_on(_kind: int, _d: Dictionary) -> void: pass
 func _on_sfx(d: Dictionary) -> void:
 	if _quiet or main.player == null or friends.is_empty(): return
 	var n := String(d.get("name", ""))
-	var creature: bool = d.get("by") == "creature"
+	var creature: bool = d.has("by")                     # (or a trap: the host's to tell)
 	if n in SEEN_TO and not creature: return
 	if creature and Game.visiting(): return
 	var at = d.get("pos")

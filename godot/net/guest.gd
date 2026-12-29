@@ -114,7 +114,9 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.FIRE: Happenings.burn(main, d)
 		Wire.FELL: Happenings.fell(main, d)
 		Wire.NIGHT: main.night_passes({"day": Wire.whole(d.get("day"), main.day, main.day + 1, main.day), "wakes": Wire.number(d.get("wakes"), 0.0, 1.0, 0.26)})
-		Wire.TELL: say(Wire.text(d.get("text"), 200))
+		Wire.TELL:
+			say(Wire.text(d.get("text"), 200))
+			if d.get("heals") == true and not main.survival.dead: main.survival.health = Survival.MAX_HEALTH
 		Wire.SAY:
 			var who := Wire.whole(d.get("who"), 0, 0x7fffffff)
 			if who == you or friends.has(who): Events.emit_event("chat", {"who": called if who == you else friends[who].called, "text": Wire.text(d.get("text"), Names.LINE_MOST), "mine": who == you})

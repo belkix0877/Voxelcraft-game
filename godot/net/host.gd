@@ -72,6 +72,7 @@ func stop() -> void:
 		main.mobs.others = []
 	if main.block_entities != null: main.block_entities.lent = {}
 	if main.weather != null: main.weather.lightning.others = []
+	for who in [main.barrows, main.traps]: if who != null: who.others = []
 	if news != null: news.stop()
 	visitors.clear()
 	super.stop()
@@ -172,6 +173,7 @@ func _round() -> void:
 	main.sim.others = friends.values()
 	main.mobs.others = friends.values()
 	main.weather.lightning.others = friends.values()
+	for who in [main.barrows, main.traps]: if who != null: who.others = friends.values()
 	Events.emit_event("company", {"n": inside()})
 
 # ── what guests say ──
