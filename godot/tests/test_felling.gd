@@ -363,3 +363,136 @@ func _corners(a: Array, from: Vector3) -> Array:
 		if v.y + from.y > O.y + 1.5: out.append(Vector3i(((v + from) * 200.0).round()))
 	out.sort()
 	return out
+
+# ── a roof under it breaks, and nothing else of what anybody built (world/roofs.gd) ──
+## a house east of the tree, 7 by 7 with a floor, walls three high and a roof that comes out one further
+var HOUSE := 5
+var high := 3
+func _house(roof: int, wall := Blocks.PLANKS, sides := 4) -> void:
+	for z in range(-4, 5):
+		for x in range(-1, 8):
+			var p := O + Vector3i(HOUSE + x, 0, z)
+			var rim := x == -1 or x == 7 or absi(z) == 4
+			var at_wall := not rim and (x == 0 or x == 6 or absi(z) == 3)
+			if at_wall and not (sides < 4 and absi(z) == 3) and not (sides < 2):
+				for y in high: world.set_block(p.x, p.y + y, p.z, wall)
+			world.set_block(p.x, p.y + high, p.z, roof)
+
+func _built() -> Dictionary:
+	var all := {}
+	for z in range(-14, 15):
+		for x in range(-14, 15):
+			for y in range(-1, 24):
+				var q := O + Vector3i(x, y, z)
+				var id := world.get_block(q.x, q.y, q.z)
+				if id != Blocks.AIR and not WildTrees.is_log(id) and not Items.is_leaves(id): all[q] = id
+	return all
+
+## cuts the tree so that it falls east; what of the building went: {Vector3i: id}
+func _crash(kind: int) -> Dictionary:
+	_plant(kind, O)
+	fell.trees.grown = {O: kind}
+	got.clear(); at.clear()
+	var before := _built()
+	if not _chop(O): return {"stood": 1}
+	await _wait()
+	var after := _built()
+	var went := {}
+	for q in before:
+		if after.get(q, 0) != before[q]: went[q] = before[q]
+	return went
+
+func test_roof_breaks() -> String:
+	var said := ""
+	# (a small oak is too short to reach one it has room to fall beside)
+	for how: Array in [[WorldGen.T_BIRCH, 6, 2], [WorldGen.T_SPRUCE, 6, 2], [WorldGen.T_BIG_OAK, 6, 2], [WorldGen.T_TALL_SPRUCE, 6, 3], [WorldGen.T_TALL_SPRUCE, 8, 4]]:
+		var kind: int = how[0]
+		HOUSE = how[1]; high = how[2]
+		_field()
+		_clear_tree()
+		_house(Blocks.PLANKS, Blocks.COBBLE)
+		world.set_block(O.x + HOUSE + 3, O.y, O.z, Blocks.CHEST)
+		var went: Dictionary = await _crash(kind)
+		if went.has("stood"): return "kind %d didn't fall" % kind
+		said += "%d:%d " % [kind, went.size()]
+		if went.is_empty(): return "the roof held a tree of kind %d" % kind
+		if went.size() > Roofs.MOST: return "%d blocks went" % went.size()
+		for q: Vector3i in went:
+			if q.y != O.y + high or went[q] != Blocks.PLANKS: return "%s of the house broke, a %d" % [q - O, went[q]]
+	if OS.get_environment("TEST_VERBOSE") != "": print("roof: ", said)
+	return ""
+
+func _clear_tree() -> void:
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			for y in range(0, 24): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.AIR)
+
+func test_by_weight_and_stuff() -> String:
+	var n := {}
+	HOUSE = 6; high = 2
+	for roof in [Blocks.PLANKS, Blocks.COBBLE, Blocks.GLASS, Blocks.STONE, Blocks.DIRT, Data.block_ids.IRON_BLOCK]:
+		for kind in [WorldGen.T_SPRUCE, WorldGen.T_TALL_SPRUCE]:
+			_field()
+			_clear_tree()
+			_house(roof, Blocks.PLANKS)
+			var went: Dictionary = await _crash(kind)
+			if went.has("stood"): return "kind %d didn't fall" % kind
+			n[[roof, kind]] = went.size()
+			if roof in [Blocks.STONE, Blocks.DIRT, Data.block_ids.IRON_BLOCK] and not went.is_empty(): return "a roof of %d broke" % roof
+	if OS.get_environment("TEST_VERBOSE") != "": print("weights: ", n)
+	if n[[Blocks.PLANKS, WorldGen.T_TALL_SPRUCE]] <= n[[Blocks.PLANKS, WorldGen.T_SPRUCE]]: return "a tall spruce breaks no more than a small one: %s" % n
+	if n[[Blocks.COBBLE, WorldGen.T_TALL_SPRUCE]] >= n[[Blocks.PLANKS, WorldGen.T_TALL_SPRUCE]]: return "stone holds no better than planks: %s" % n
+	return ""
+
+func test_only_roofs() -> String:
+	# an open platform; a bridge; a jetty; a wall; a floor on the ground; a roof with a chest on every block that could go
+	HOUSE = 6; high = 2
+	for what in ["platform", "bridge", "jetty", "wall", "floor", "loaded"]:
+		_field()
+		_clear_tree()
+		match what:
+			"platform": _house(Blocks.PLANKS, Blocks.PLANKS, 0)
+			"bridge":                                         # two banks and planks from one to the other
+				_house(Blocks.PLANKS, Blocks.DIRT, 2)
+			"jetty":
+				_house(Blocks.PLANKS)
+				for z in range(-2, 3):
+					for x in range(1, 6): world.set_block(O.x + HOUSE + x, O.y, O.z + z, Blocks.WATER)
+			"wall":
+				for z in range(-6, 7):
+					for y in 4: world.set_block(O.x + HOUSE, O.y + y, O.z + z, Blocks.PLANKS)
+			"floor":
+				for z in range(-6, 7):
+					for x in 9: world.set_block(O.x + HOUSE + x, O.y - 1, O.z + z, Blocks.PLANKS)
+			"loaded":
+				_house(Blocks.PLANKS)
+				for z in range(-4, 5):
+					for x in range(-1, 8): world.set_block(O.x + HOUSE + x, O.y + high + 1, O.z + z, Blocks.CHEST)
+		var went: Dictionary = await _crash(WorldGen.T_TALL_SPRUCE)
+		if went.has("stood"): return "%s: the tree didn't fall" % what
+		if not went.is_empty(): return "%s: %d blocks of it broke" % [what, went.size()]
+	return ""
+
+## each block that goes gives what it gives by hand, there; what hangs on it comes off with it
+func test_what_a_roof_gives() -> String:
+	HOUSE = 6; high = 2
+	_field()
+	_clear_tree()
+	_house(Blocks.PLANKS, Blocks.COBBLE)
+	for z in range(-4, 5):
+		for x in range(-1, 8): world.set_block(O.x + HOUSE + x, O.y + high + 1, O.z + z, Blocks.TORCH)
+	var player := Player.new()
+	tree.root.add_child(player)
+	var hands := Interaction.new()
+	tree.root.add_child(hands)
+	hands.setup(player, world, Inventory.new(), null, null)
+	fell.hands = hands
+	var went: Dictionary = await _crash(WorldGen.T_TALL_SPRUCE)
+	fell.hands = null
+	hands.free(); player.free()
+	var planks := went.values().count(Blocks.PLANKS)
+	var torches := went.values().count(Blocks.TORCH)
+	if planks == 0: return "nothing broke"
+	if torches != planks: return "%d planks went and %d of the torches on them" % [planks, torches]
+	if int(got.get(Blocks.PLANKS, 0)) != planks or int(got.get(Blocks.TORCH, 0)) != torches: return "gave %s for %d planks, %d torches" % [got, planks, torches]
+	return ""

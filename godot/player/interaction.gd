@@ -19,6 +19,7 @@ var block_entities: BlockEntities
 var mobs = null                    # MobManager (duck-typed: raycast, hit, use_item)
 var sim: WorldSim = null           # growth (bone meal) and liquids
 var felling: Felling = null       # a tree you cut through comes down
+var lies := false                 # what breaks now isn't your doing: its drops stay where it broke
 var surveyor: Surveyor = null      # the Surveyor's Quill takes both buttons while it's in your hand
 var angling: Angling = null        # the hand line takes right-click, and attack while it's out
 var weapons: Weapons = null        # guns take both buttons, the bow takes right-click
@@ -500,7 +501,7 @@ func give_catch(id: int) -> bool:
 func give(id: int, n: int, dur := -1, at = null) -> void:
 	if id <= 0 or n <= 0:
 		return
-	if at != null and not Settings.get_value("auto_collect"):
+	if at != null and (lies or not Settings.get_value("auto_collect")):
 		Events.emit_event("spawn_drop", {"id": id, "count": n, "pos": at, "dur": dur, "vel": Vector3(randf_range(-1, 1), 2.5, randf_range(-1, 1))})
 		return
 	var left := inv.add(id, n, dur)

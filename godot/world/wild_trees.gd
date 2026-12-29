@@ -1,6 +1,7 @@
 class_name WildTrees
 extends RefCounted
-## Which blocks are a tree, and which only look like one. NOTHING ANYBODY BUILT EVER FALLS: a log doesn't remember who put it
+## Which blocks are a tree, and which only look like one. NOTHING ANYBODY BUILT EVER FALLS (a roof under a
+## falling tree breaks, that's all: roofs.gd): a log doesn't remember who put it
 ## there, so it isn't asked. The land is made from its seed, the same way every time, so WorldGen knows of every column
 ## whether a tree was made there and of which blocks; what grew from a sapling is written down as it grows. Only those
 ## blocks come down, only while they're still what they were, and only when nothing but nature touches them: with a plank, a
