@@ -9,8 +9,12 @@ const H := 1.0 / 120.0                # one small step
 const MOST_STEPS := 6                 # in a frame: slower than that, it falls slower
 const G := 21.0
 const GRIP := 0.7                     # how well things stick to the ground
+const SLIDES := 0.38                  # ...once they slide
+const ON_ICE := 0.04
 const MOST := 4                       # so many at a time; the rest fall as they always did (zombie_fall.gd, bones_fall.gd)
+const MOST_HIGH := 8                  # from High up
 const LONGEST := 4.0                  # seconds, then it lies as it lies
+const ROLLS := 8.0                    # ...if it isn't still rolling down a hill
 const AFLOAT := 20.0                  # and in the water, where it goes on drifting
 
 const WEIGHS := {"torso": 4.0, "head": 1.3, "armL": 0.8, "armR": 0.8, "A": 1.4, "B": 1.4, "KA": 0.8, "KB": 0.8}
@@ -43,6 +47,7 @@ class Part:
 	var swing: Array = []
 	var touched := false
 	var landed := false
+	var icy := false
 	var hits := 0.0                   # how hard it came down in this step
 
 static var falling := 0               # how many there are now
@@ -63,7 +68,8 @@ var _rest := 0.0
 var _left := 0.0
 var _counted := false
 
-static func room() -> bool: return falling < MOST
+static func most() -> int: return MOST if String(Settings.get_value("surfaces")) == "flat" else MOST_HIGH
+static func room() -> bool: return falling < most()
 
 ## from: the model's parts and its skeleton as it stands; joined: it stays in one piece
 func _init(world: VoxelWorld, from: Array, skel: Skeleton3D, joined: bool) -> void:
@@ -98,6 +104,8 @@ func _init(world: VoxelWorld, from: Array, skel: Skeleton3D, joined: bool) -> vo
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _counted: falling -= 1      # (nothing can be called any more by then)
+
+func wet() -> bool: return _wet
 
 func _done() -> void:
 	if _counted: falling -= 1
@@ -170,6 +178,7 @@ func _small() -> void:
 		p.x += p.v * H
 		p.q = _spun(p.q, p.w * H)
 		p.touched = false
+		p.icy = false
 		p.hits = 0.0
 	if body != null:
 		for k in 2:
@@ -181,6 +190,7 @@ func _small() -> void:
 		for p in parts:
 			if p != body and (p.touched or p.on.touched): _join(p)
 	var moves := 0.0
+	var fast := 0.0
 	for p in parts:
 		if t < p.wait:
 			moves = 9.0
@@ -190,13 +200,14 @@ func _small() -> void:
 		p.w = Vector3(d.x, d.y, d.z) * (2.0 if d.w >= 0.0 else -2.0) / H
 		p.w *= 1.0 - H * (5.0 if p.touched else 1.2)
 		if p.touched:
-			p.v *= 1.0 - H * 3.0
+			p.v *= 1.0 - H * (0.3 if p.icy else 3.0)
 			if p.hits > 1.2 and bounce > 0.0: p.v.y += p.hits * bounce
 			if not p.landed and p.hits > 1.5:
 				p.landed = true
 				if landed.is_valid(): landed.call(p.x, p.hits)
 		p.v = p.v.limit_length(18.0)
 		p.w = p.w.limit_length(22.0)
+		fast = maxf(fast, p.v.length())
 		moves = maxf(moves, maxf(p.v.length(), p.w.length() * 0.25))
 		if body != null and t > stiff and p != body and p.tag != "head":
 			# a limp arm or leg doesn't stand up in the air by itself: it goes over to its own side
@@ -206,7 +217,7 @@ func _small() -> void:
 				p.w += Vector3.UP.cross(aside.normalized() if aside.length_squared() > 1e-4 else Vector3.RIGHT) * 14.0 * H
 				moves = 9.0
 	_rest = _rest + H if moves < 0.22 else 0.0
-	if _rest > 0.25 or t > (AFLOAT if _wet else LONGEST):
+	if _rest > 0.25 or t > (AFLOAT if _wet else (ROLLS if fast > 0.8 else LONGEST)):
 		still = true
 		_done()
 
@@ -271,7 +282,13 @@ func _ground(p: Part) -> void:
 		var slid := (p.x + r) - (p.x0 + p.q0 * e)
 		slid -= n * slid.dot(n)
 		var far := slid.length()
-		if far > 1e-6: _push(p, r, -slid / far, minf(far, GRIP * maxf(l, 0.0015)))
+		if far < 1e-6: continue
+		var grip := lerpf(GRIP, SLIDES, smoothstep(0.5, 2.5, far / H))
+		var on := p.x + r - n * 0.05
+		if _world.get_block(floori(on.x), floori(on.y), floori(on.z)) == Blocks.ICE:
+			grip = ON_ICE
+			p.icy = true
+		_push(p, r, -slid / far, minf(far, grip * maxf(l, 0.0015)))
 
 func _push(p: Part, r: Vector3, n: Vector3, l: float) -> void:
 	var a := r.cross(n)

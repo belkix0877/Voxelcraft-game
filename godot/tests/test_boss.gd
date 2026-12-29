@@ -237,6 +237,65 @@ func test_tyrant_slam_reach() -> String:
 	player.position = _at(0, 0)
 	return ""
 
+## at two thirds and at one third of its health its plates shut: little gets through, it calls imps, rises and slams, and
+## throws nothing; a burst past both marks shuts them once, and again only after it has been open a while
+func test_tyrant_shuts_its_plates() -> String:
+	_reset()
+	var t = mm._spawn_saved("tyrant", _at(6, 0, 1))
+	if t == null: return "couldn't spawn the Tyrant"
+	var stand := func() -> void: player.position = _at(0, 0)
+	stand.call()
+	_run(0.2)
+	mm.hit(t, 90.0, player.position, false)
+	_run(0.2)
+	if t.shut_t > 0.0 or t.hp != 210.0: return "at 210 of 300 it has shut its plates (%.0f)" % t.hp
+	mm.hit(t, 130.0, player.position, false)           # past both marks at once
+	_run(0.1)
+	if t.shut_t <= 0.0 or t.boss_state != "slam_up": return "past two thirds it goes on as before"
+	var before: float = t.hp
+	mm.hit(t, 20.0, player.position, false, 1.6)       # a shot (it has a push of its own)
+	if absf(before - t.hp - 20.0 * t.GETS_IN) > 0.01: return "%.1f of a shot's 20 got through shut plates" % (before - t.hp)
+	_run(DT)
+	if t.hurt > 0.0: return "it flinched at a shot that glanced off"
+	mm.hit(t, 5.0, player.position, false)
+	if absf(before - t.hp - 20.0 * t.GETS_IN - 5.0) > 0.01: return "a blade doesn't get between the plates"
+	var thrown := 0
+	var slammed := false
+	for i in int((t.SHUT - 0.3) / DT):
+		var n := mm.arrows.size()
+		mm.tick(DT)
+		thrown += maxi(0, mm.arrows.size() - n)
+		slammed = slammed or t.boss_state == "slam_down"
+		if i == int(0.6 / DT):
+			await tree.process_frame
+			await tree.process_frame
+			var dark = t.model.mat.get_shader_parameter("cooled")
+			if t.closed < 1.0 or dark == null or float(dark) < 0.98: return "it doesn't look shut: %.2f, its magma %s" % [t.closed, dark]
+	if thrown > 0: return "it threw %d fireballs with folded arms" % thrown
+	if not slammed: return "it never slammed"
+	if not mm.mobs.any(func(m): return m.type == "imp"): return "it called nobody"
+	if t.shut_t <= 0.0: return "open too soon"
+	_run(0.4)
+	if t.shut_t > 0.0 or t.shuts != 1: return "it's still shut"
+	before = t.hp
+	mm.hit(t, 1.0, player.position, false)
+	if absf(before - t.hp - 1.0) > 0.01: return "open again, it takes %.2f of 1" % (before - t.hp)
+	_run(t.OPEN_LEAST - 1.0)
+	if t.shut_t > 0.0 or t.closed > 0.0: return "shut twice in a row"
+	# saved with its plates shut, it's open when you come back, and this one is spent
+	if not _run(8.0, func(): return t.shut_t > 0.0): return "it never shut a second time"
+	var again = mm._spawn_saved("tyrant", _at(-6, 0, 1))
+	again.restore(t.save())
+	if again.shuts != 2 or again.shut_t > 0.0 or again.closed > 0.0: return "saved shut, it isn't open: %d" % again.shuts
+	# and one saved by an older version keeps the marks still ahead of it
+	for hp in {300.0: 0, 150.0: 1, 60.0: 2}:
+		var d: Dictionary = t.save()
+		d.hp = hp
+		d.erase("shuts")
+		again.restore(d)
+		if again.shuts != {300.0: 0, 150.0: 1, 60.0: 2}[hp]: return "an old one with %.0f left counts %d" % [hp, again.shuts]
+	return ""
+
 func test_tyrant_imps_are_capped_and_room_is_found() -> String:
 	_reset()
 	var t = mm.spawn("tyrant", _at(6, 0, 1))

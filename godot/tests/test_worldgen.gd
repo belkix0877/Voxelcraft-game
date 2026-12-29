@@ -281,7 +281,7 @@ const WORKER_SCRIPTS := ["res://world/world_gen.gd", "res://world/structures.gd"
 	"res://world/far_terrain.gd", "res://world/world_map.gd", "res://world/barrows.gd", "res://world/hollows.gd",
 	"res://world/noonwells.gd", "res://world/pole_rings.gd", "res://world/beasts.gd", "res://world/charts.gd",
 	"res://world/burrows.gd", "res://world/burrow_rooms.gd", "res://world/town_wall.gd", "res://world/save_room.gd",
-	"res://world/towns.gd"]
+	"res://world/towns.gd", "res://world/felling.gd"]
 const MAIN_THREAD_ONLY := {"Structures.PROFESSIONS": "read only by tests", "WebNoise.GRAD": "copied in _init",
 	"WorldGen.BIOME_NAMES": "main.gd biome_name, for the HUD", "Burrows.ODDS": "what a Mossling brings", "Burrows.FINDS": "the same",
 	"Burrows.EARTH": "where it digs"}

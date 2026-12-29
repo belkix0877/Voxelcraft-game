@@ -305,6 +305,7 @@ static func _ray_box(o: Vector3, d: Vector3, lo: Vector3, hi: Vector3) -> float:
 ## the player (or an arrow) strikes a mob. `damage` is final; crit only adds sparks. `push`: how hard it shoves a zombie,
 ## blocks a second (left out: by the damage, as a hand's blow or an arrow does; a gun's own is "push" in guns.json)
 const PUSH_MOST := 8.0
+var by_hand := false          # the blow landing now is a hand's or a blade's, no shot (the Tyrant's plates ask, boss_tyrant.gd)
 func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive():
 		return false
@@ -319,14 +320,14 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 		# how you fight (EchoManager keeps simple notes for your death echo): how far you were when it landed
 		if player != null:
 			Events.emit_event("player_struck_mob", {"mob": mob, "dist": Vector2(mob.body.pos.x - player.position.x, mob.body.pos.z - player.position.z).length()})
+	by_hand = push < 0.0 and _arrow == null
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
 	mob.angry = 30.0
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
-	_note_blow(mob, damage, from, away)
-	var by_hand := push < 0.0 and _arrow == null
+	_note_blow(mob, damage, from, away, push)
 	if push < 0.0: push = 3.0 if _arrow != null else clampf(4.5 + damage * 0.4, 4.5, PUSH_MOST)
 	push *= mob.gives()
 	mob.kb = (mob.kb + away * push).limit_length(maxf(push, PUSH_MOST * mob.gives()))
@@ -349,7 +350,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	return false
 
 ## where a blow landed and which way it went: yours where you look, an arrow's where it is, any other in the middle of it
-func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
+func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2, push: float) -> void:
 	if not mob.type in MobModel.TUMBLES: return
 	var at := mob.body.pos + Vector3(0, mob.body.height * 0.55, 0)
 	var way := (Vector3(away.x, 0.25, away.y)).normalized()
@@ -364,8 +365,16 @@ func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
 		if t >= 0.0:
 			at = o + d * (t + mob.body.half_w * 0.6)
 			way = (d + Vector3(0, 0.12, 0)).normalized()
-	mob.struck = {"at": at, "way": way, "hard": clampf(2.4 + damage * 0.2, 2.6, 6.5), "moving": mob.body.vel, "ms": Time.get_ticks_msec()}
+	# (the pellets of one shot count as one blow)
+	var now := Time.get_ticks_msec()
+	var all := damage
+	if push >= 0.0 and not mob.struck.is_empty() and now - int(mob.struck.ms) < 8: all += float(mob.struck.all)
+	mob.struck = {"at": at, "way": way, "hard": throw_of(all, push), "moving": mob.body.vel, "ms": now, "all": all}
 var _arrow: Arrow = null
+
+## how hard a blow throws a body, blocks a second: by what it does, and by a gun's own push
+static func throw_of(damage: float, push: float) -> float:
+	return clampf(2.4 + damage * 0.2 if push < 0.0 else 2.0 + damage * 0.22 + push * 0.4, 2.6, 7.6)
 
 ## a mob dies: drops (when killed by the player), a puff, big slimes split, then it tips over and fades
 func kill(mob: Mob, drops: bool) -> void:

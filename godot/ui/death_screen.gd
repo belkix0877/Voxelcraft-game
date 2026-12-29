@@ -103,7 +103,7 @@ func set_life(text: String) -> void:
 const TIPS := {
 	"Barrow Knight": "Step back when the Knight's blade glows. Come in full armour, and eat first.",
 	"Thornback": "Stand in front of something solid when the Thornback charges, then step aside.",
-	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. Strike between its fireballs.",
+	"Cinder Tyrant": "When the Tyrant rises high above you, run: it's about to slam down. While its fire is dark, save your shots.",
 	"Warden": "Bring a stack of blocks and build up as the water rises: standing dry, the Warden's light can't hurt you. Its water weakens your blows, so step aside when it lunges and hit it while it hangs there.",
 	"Void Wyrm": "When the Wyrm roars it's coming down for you. Run to one side, not away from it. Braver: an arrow in its open mouth on the way down knocks it out of the sky.",
 }

@@ -6,7 +6,8 @@ const KnightFall = preload("res://entities/knight_fall.gd")
 
 class Land extends VoxelWorld:        # solid below a height that depends on the place
 	var high := func(_x: int, _z: int) -> int: return 0
-	func get_block(x: int, y: int, z: int) -> int: return Blocks.STONE if y < int(high.call(x, z)) else Blocks.AIR
+	var ground := Blocks.STONE
+	func get_block(x: int, y: int, z: int) -> int: return ground if y < int(high.call(x, z)) else Blocks.AIR
 
 class Herd:
 	var world: VoxelWorld
@@ -161,6 +162,48 @@ func test_a_crowd_costs_no_more() -> String:
 	for r in all: r[0].free()
 	if n != Tumble.MOST: return "%d tumble at once" % n
 	return "" if Tumble.falling == 0 else "%d are still counted" % Tumble.falling
+
+## how far it goes, by what struck it and where it lands: the long rifle throws harder than the Sidearm, a shot full of pellets counts as
+## one blow, ice hardly holds it, and it rolls on down a hill
+func test_the_harder_the_further() -> String:
+	var side := MobManager.throw_of(5.0, 2.5)
+	var rifle := MobManager.throw_of(18.0, 4.0)
+	if rifle < side * 1.6: return "the rifle throws %.1f, the Sidearm %.1f" % [rifle, side]
+	if MobManager.throw_of(2.6 * 8, 1.2) < side * 1.5: return "eight pellets throw no harder than one round"
+	var far := {}
+	for c: Array in [["side", "flat", side, Vector3(0, 0.1, -1)], ["rifle", "flat", rifle, Vector3(0, 0.1, -1)], ["ice", "flat", rifle, Vector3(0, 0.1, -1)], ["hill", "slope", rifle, Vector3(0, 0.1, 1)]]:
+		_shape(c[1])
+		land.ground = Blocks.ICE if c[0] == "ice" else Blocks.STONE
+		var sum := 0.0
+		for n in 8:
+			seed(n)
+			var r := _one("zombie", Vector3(0, 1.2, 0), c[3], c[2], PI if n % 2 else 0.0)
+			var from := _mid(r[1], "torso")
+			for f in 540:
+				r[0].dead += 1.0 / 60
+				r[1].animate(r[0], 1.0 / 60)
+				if not r[1]._tumble.still and r[0].lies < r[0].dead + 0.6 and r[0].dead < 6.0: return "on %s it fades while it still moves" % c[0]
+				if r[1]._tumble.still: break
+			if not r[1]._tumble.still: return "%s: it never lies still" % c[0]
+			sum += Vector2(_mid(r[1], "torso").x - from.x, _mid(r[1], "torso").z - from.z).length() / 8.0
+			r[0].free()
+		far[c[0]] = sum
+	land.ground = Blocks.STONE
+	print("    how far, in blocks: %s" % far)
+	if far.rifle < far.side * 1.3: return "thrown %s" % far
+	if far.ice < far.rifle * 1.3: return "on ice it goes %s" % far
+	if far.hill < far.rifle * 2.0: return "down a hill it goes %s" % far
+	return ""
+
+## twice as many from High up
+func test_more_of_them_from_high_up() -> String:
+	var was = Settings.get_value("surfaces")
+	Settings.values.surfaces = "rich"
+	var n := Tumble.most()
+	Settings.values.surfaces = "flat"
+	var few := Tumble.most()
+	Settings.values.surfaces = was
+	return "" if n == Tumble.MOST_HIGH and few == Tumble.MOST else "%d and %d" % [few, n]
 
 func test_three_ends_for_the_knight() -> String:
 	_shape("flat")
