@@ -199,7 +199,8 @@ static func _ready_rules() -> void:
 	_rules = [RegEx.create_from_string("|".join(anywhere)), RegEx.create_from_string(edges % "|".join(alone)), RegEx.create_from_string(edges % "|".join(apart))]
 
 # The pattern for one blocked word: every letter or a stand-in for it, held down as long as you like. After the first
-# letter a star will do too. One letter three times over takes no stand-ins.
+# letter a star will do too. One letter three times over takes no stand-ins, and
+# at the end of a word a ! or a 1 is only that ("lol!", "Anna1").
 static func _shape(word: String, between: String) -> String:
 	var out := ""
 	var i := 0
@@ -208,7 +209,11 @@ static func _shape(word: String, between: String) -> String:
 		var run := 1
 		while between == "" and i + run < word.length() and word[i + run] == ch: run += 1
 		if ch == " ": out += " "
-		else: out += "[%s%s]{%d,}" % [_stand_ins.get(ch, ch) if run < 3 else ch, "*#" if i > 0 else "", run]
+		else:
+			var others: String = _stand_ins.get(ch, ch) if run < 3 else ch
+			if i + run >= word.length():
+				for sign: String in "1!|l5": if sign != ch: others = others.replace(sign, "")
+			out += "[%s%s]{%d,}" % [others, "*#" if i > 0 else "", run]
 		i += run
 		if i < word.length(): out += between
 	return out

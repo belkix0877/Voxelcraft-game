@@ -53,7 +53,7 @@ func test_every_entry_is_caught_in_every_dress() -> String:
 		var r := _all_caught(long, {
 			"dots": func(w): return ".".join(w.split("")),
 			"spaces": func(w): return " ".join(w.split("")),
-			"digits": func(w): return w[0] + w.substr(1).replace("o", "0").replace("i", "1").replace("e", "3"),
+			"digits": func(w): return w[0] + w.substr(1, w.length() - 2).replace("o", "0").replace("i", "1").replace("e", "3") + w[-1],
 			"a star": func(w): return w[0] + "*" + w.substr(2)}[how], how)
 		if r != "": return r
 	return ""
@@ -74,7 +74,7 @@ func test_innocent_names() -> String:
 	for n: String in ["Sam", "Joe", "John", "Alex", "Mike", "Ron", "Bob", "Cynthia", "Confucius", "Scunthorpe", "Essex Girl", "BassPlayer", "GrassHopper", "Class5",
 			"Cassandra", "Therapist", "Grapevine", "Cockpit", "Peacock", "Hancock", "Dickens", "Titan", "Titania", "Analyst", "Canal Boat", "Assassin", "Passenger",
 			"Rapper", "Saltwater", "Nightwatch", "Sussex", "Cucumber", "Document", "Shiitake", "Fuchsia", "Montenegro", "Snigger", "Player455", "Kilt Maker", "Hello",
-			"Zoë", "José", "Łukasz", "Иван", "Мария", "小明子", "さくら", "김민준", "محمد", "नीरज", "Ωmega", "xX_Dragon_Xx", "O'Brien", "a.b", "123"]:
+			"Zoë", "José", "Łukasz", "Иван", "Мария", "小明子", "さくら", "김민준", "محمد", "नीरज", "Ωmega", "xX_Dragon_Xx", "O'Brien", "a.b", "123", "Anna1", "Anna5", "Pack1", "Lollipop"]:
 		var why := Names.why_not(n, [])
 		if why != "": return "%s: %s" % [n, why]
 	return ""
@@ -82,7 +82,7 @@ func test_innocent_names() -> String:
 func test_innocent_chat() -> String:
 	for line: String in ["Hello everybody!", "push it over there", "pass hit points to me", "the pen is mine", "who're you?", "I shot a wolf", "as she said", "it was a class act",
 			"I kicked it and clicked", "bring 455 iron and 5 5 5 coal", "a s d f", "I need a hoe, an axe & a pick", "damn, what the hell", "this is crap", "I'm at 1488, -30",
-			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx"]:
+			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!"]:
 		var got := Names.clean(line)
 		if got != line: return "'%s' became '%s'" % [line, got]
 	return ""
