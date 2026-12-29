@@ -510,7 +510,7 @@ func test_tooltip_lines() -> String:
 	text = _tip(Items.mk_stack(int(Data.item_ids.SCATTERGUN)))
 	if not text.contains("9 pellets"): return "scattergun: " + text
 	text = _tip(Items.mk_stack(int(Data.item_ids.ROUNDS)))
-	if not text.contains("Ammo for the Sidearm, Repeater and Long Rifle"): return "ammo: " + text
+	if not text.contains("Ammo for the Sidearm, Repeater, Long Rifle and Revolver"): return "ammo: " + text
 	text = _tip(Items.mk_stack(int(Data.item_ids.BOW)))
 	if not text.contains("full draw"): return "bow: " + text
 	text = _tip(Items.mk_stack(int(Data.block_ids.get("DIAMOND_ORE", Data.block_ids.get("IRON_ORE", 0)))))

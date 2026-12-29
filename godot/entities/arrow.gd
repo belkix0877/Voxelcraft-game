@@ -12,7 +12,8 @@ const STUCK_LIFE := 20.0
 const SUBSTEPS := 3
 const WIND_ON_IT := 2.2        # a gale carries it two blocks aside in a long shot, an ordinary day's wind hardly at all
 
-static var _mesh: ArrayMesh
+static var _made := {}
+const OFF_BOW := 9.0             # blocks until it's seen where it is
 
 var owner_kind := "mob"
 var dmg := 3.0
@@ -25,38 +26,52 @@ var gone := false
 var _prev := Vector3.ZERO
 var _quiver := 0.0
 var _mi: MeshInstance3D
+var _aside := Vector3.ZERO
+var _start := Vector3.ZERO
 
 func _init(p: Vector3, v: Vector3, owner: String, damage: float) -> void:
 	pos = p; _prev = p; vel = v
 	owner_kind = owner
 	dmg = damage
 	_mi = MeshInstance3D.new()
-	_mi.mesh = mesh()
+	_mi.mesh = mesh(owner == "mob")
 	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(_mi)
 	position = p
 	_orient(v)
 
-## a slim shaft, a stone head and pale fletching, as one small vertex-coloured mesh pointing along +z
-static func mesh() -> ArrayMesh:
-	if _mesh != null:
-		return _mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)                        # flat faces
-	_box(st, Vector3(-0.025, -0.025, -0.36), Vector3(0.025, 0.025, 0.26), Color(0.55, 0.4, 0.24))
-	_box(st, Vector3(-0.05, -0.05, 0.26), Vector3(0.05, 0.05, 0.36), Color(0.55, 0.56, 0.6))
-	_box(st, Vector3(-0.09, -0.008, -0.38), Vector3(0.09, 0.008, -0.2), Color(0.9, 0.9, 0.88))
-	_box(st, Vector3(-0.008, -0.09, -0.38), Vector3(0.008, 0.09, -0.2), Color(0.9, 0.9, 0.88))
-	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED     # tiny; saves worrying about winding
-	st.set_material(m)
-	_mesh = st.commit()
-	return _mesh
+func _ready() -> void:
+	_seen()
 
+## the arrow that lies on the bow (BowModel), its end behind the middle; drawn stouter than life, to be seen from afar
+const GIRTH := 3.8
+const END := -0.38
+## one that comes at you has a broader head and feathers, and paler, or it is hardly seen from in front (Mike's measuring)
+static func mesh(at_you := false) -> ArrayMesh:
+	var what := "arrow_foe" if at_you else "arrow"
+	if not _made.has(what):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 1.0
+		# (the bow's faces are wound the other way round: turned, so that the sun falls on the side it falls on)
+		var a: Array = BowModel.mesh(what).surface_get_arrays(0)
+		var at: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+		for k in range(0, at.size(), 3):
+			var second := at[k + 1]
+			at[k + 1] = at[k + 2]
+			at[k + 2] = second
+		a[Mesh.ARRAY_INDEX] = at
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		made.surface_set_material(0, m)
+		_made[what] = made
+	return _made[what]
+
+func _is_arrow() -> bool:
+	return _made.values().has(_mi.mesh)
+
+## (the spiders' threads are made of these: web_shot.gd)
 static func _box(st: SurfaceTool, a: Vector3, b: Vector3, c: Color) -> void:
 	var p := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
 		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
@@ -65,6 +80,20 @@ static func _box(st: SurfaceTool, a: Vector3, b: Vector3, c: Color) -> void:
 	for f in faces:
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.add_vertex(p[f[k]])
+
+## it left the player's bow, not their eye: seen from there for the first blocks, slender as it lay on the string. Only seen: it
+## flies and strikes where you aimed
+func from_bow(aside: Vector3) -> void:
+	_aside = aside
+	_start = pos
+	_seen()
+
+func _seen() -> void:
+	if not _is_arrow(): return      # (a web, a bolt of fire)
+	var near := clampf(1.0 - pos.distance_to(_start) / OFF_BOW, 0.0, 1.0) if _aside != Vector3.ZERO and not stuck else 0.0
+	near *= near
+	var stout := lerpf(GIRTH, 1.0, near)
+	_mi.transform = Transform3D(Basis(Vector3(-stout, 0, 0), Vector3(0, stout, 0), Vector3(0, 0, -1)), Vector3(0, 0, END) + basis.inverse() * _aside * near)
 
 func _orient(v: Vector3) -> void:
 	if v.length_squared() < 0.0001:
@@ -107,7 +136,6 @@ func tick(dt: float, mm: MobManager) -> bool:
 func _process(_dt: float) -> void:
 	var f := Engine.get_physics_interpolation_fraction() if Game.simulating() and not stuck else 1.0
 	position = _prev.lerp(pos, f)
-	if stuck and _quiver > 0.0:
-		_mi.rotation = Vector3(sin(_quiver * 60.0) * _quiver * 0.25, 0, 0)
-	elif stuck:
-		_mi.rotation = Vector3.ZERO
+	_seen()
+	if stuck and _quiver > 0.0 and _is_arrow():
+		_mi.transform = Transform3D(Basis(Vector3.RIGHT, sin(_quiver * 60.0) * _quiver * 0.25), Vector3.ZERO) * _mi.transform
