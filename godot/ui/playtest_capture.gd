@@ -62,7 +62,7 @@ static func boss_kit(m: Node) -> bool:
 
 ## what the guide of the 1.5 test build asks for, in the order it lies in the pack: the first nine are the hotbar
 const TRY_KIT := [["Iron Axe", 1], ["Iron Sword", 1], ["Sidearm", 1], ["Revolver", 1], ["Scattergun", 1], ["Repeater", 1], ["Long Rifle", 1], ["Bow", 1],
-	["Amber Rod", 1], ["Worm", 16], ["Creel", 1], ["Rounds", 192], ["Shells", 48], ["Arrow", 64], ["Steak", 24], ["Torch", 32], ["Iron Pickaxe", 1],
+	["Amber Rod", 1], ["Worm", 16], ["Creel", 1], ["Rounds", 384], ["Shells", 96], ["Arrow", 64], ["Steak", 24], ["Torch", 32], ["Iron Pickaxe", 1],
 	["Cobblestone", 64], ["Basalt", 14], ["Ember Striker", 1], ["Ember Effigy", 1]]
 
 ## a new Survival world named "try 1.5" (playtest builds only) starts you with every weapon, a rod, iron armour, what the way to the
