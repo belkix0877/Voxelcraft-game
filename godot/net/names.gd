@@ -60,8 +60,24 @@ static func why_not(name: String, taken: Array) -> String:
 		if _bones(_read(str(other).left(1000).strip_edges()).text) == bone: return "Somebody here already has that name, or one that looks just like it."
 	return ""
 
+## The chat line as it goes to one reader. The filter is each player's own (Settings "chat_filter"): words are starred
+## out if the writer or this reader has it on. The host calls it once for each reader.
+static func line_for(line: String, writer_filters: bool, reader_filters: bool) -> String:
+	return clean(line) if writer_filters or reader_filters else tidy(line)
+
 ## The chat line as it may be shown: one line, nothing hidden in it, blocked words starred out. "" if nothing is left.
 static func clean(line: String) -> String:
+	var kept := tidy(line)
+	if kept == "": return ""
+	var seen := _read(kept)
+	for span: Vector2i in _found(seen.text):
+		for i in range(span.x, span.y):
+			var at: int = seen.at[i]
+			if kept[at] != " ": kept[at] = "*"
+	return kept
+
+## One line, not too long, nothing hidden in it; the words are left alone. Never show a line that hasn't been through this.
+static func tidy(line: String) -> String:
 	var kept := ""
 	var marks := 0
 	var gap := true
@@ -76,14 +92,7 @@ static func clean(line: String) -> String:
 		if marks > 2: continue
 		kept += ch
 		gap = false
-	kept = kept.left(LINE_MOST).strip_edges()
-	if kept == "": return ""
-	var seen := _read(kept)
-	for span: Vector2i in _found(seen.text):
-		for i in range(span.x, span.y):
-			var at: int = seen.at[i]
-			if kept[at] != " ": kept[at] = "*"
-	return kept
+	return kept.left(LINE_MOST).strip_edges()
 
 # The text as the rules read it: small plain letters, digits and the signs that stand in for letters; everything else a
 # space. `at` tells where in the original each character stood.
