@@ -20,6 +20,20 @@ func test_boss_kit() -> String:
 		return "main.gd hands out the kit outside playtest builds"
 	return ""
 
+## the same for "try 1.5" worlds: real items, room for all of them, and a river to pin
+func test_try_kit() -> String:
+	var inv := Inventory.new()
+	for e: Array in PlaytestCapture.TRY_KIT:
+		var id := PlaytestCapture._named(e[0])
+		if id <= 0: return "no item called %s" % e[0]
+		if inv.add(id, e[1]) != 0: return "no room for %s" % e[0]
+	if not FileAccess.get_file_as_string("res://main.gd").contains("elif PlaytestCapture.enabled():\n\t\t\tPlaytestCapture.boss_kit(self)\n\t\t\tPlaytestCapture.try_kit(self)\n"):
+		return "main.gd hands out the kit outside playtest builds"
+	var gen := WorldGen.new(4242)
+	var at := PlaytestCapture.river_near(gen, 0.5, 0.5)
+	if at == Vector2i.MAX or Vector2(at).length() > 80.0: return "in the guide's world the river is at %s" % at
+	return ""
+
 func test_names_and_sizes() -> String:
 	var f := PlaytestCapture.session_folder("My: World/1", 0)
 	if not f.begins_with("user://playtest_shots/1970-01-01_"): return "folder %s" % f

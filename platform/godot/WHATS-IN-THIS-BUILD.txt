@@ -1,8 +1,30 @@
-Highloam 1.4.0
+Highloam 1.5.0
 ==============
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.5.0: RIVERS, FISH, TREES THAT FALL, AND HANDS ON EVERY WEAPON
+----------------------------------------------------------------------
+- Rivers flow. They carry you, creatures and whatever floats, and you can see which way they run.
+- Fishing, for a fish you can see. Nine kinds, each with its own water, season and hour, ice fishing among them, and here
+  and there an old giant with a name. A Hand Line to begin with, an Amber Rod later, a Creel to carry the catch. Villagers
+  buy fish, and Mosslings love some of them.
+- Trees fall. Cut through a wild tree's trunk and it comes down in one piece: get out of its way. A tall one smashes the
+  roof it lands on; the walls hold, and so does the roof over a bed. Trees you built yourself stay as they are.
+- What's heavy sinks. Iron, stone and tools go to the bottom, and you can dive for them; wood, food, cloth and trophies float.
+- The wind turns over the day and with the weather. Grass, leaves, rain, smoke, clouds and arrows go with it.
+- Hands on every weapon. You see them draw the bow and do each reload, step by step, and a step that's done stays done. From
+  outside too. Aim with a block's edge just under the barrel and the gun rests on it. G shoves what's too close.
+- Two new guns: the Long Rifle, made at the gunsmith bench, and the Revolver, which has to be found.
+- The Sidearm, the Scattergun and the Repeater have to be found first now. Once you've had one, the bench makes more. What
+  you own stays yours. Each gun can do one thing that no other can, and about one shot in a hundred jams: press R.
+- A blow has weight. What you hit moves by how heavy it is and by what struck it, and the dead roll down a hill, slide on ice
+  and drift in a river.
+- The Cinder Tyrant shuts his plates twice in the fight. Shots glance off then; a blade still gets in.
+- A title picture to begin with. Any key goes on to the menu.
+- Many things lying on the ground cost far less time.
+- Keep worlds you've played in 1.5 for 1.5 and later: 1.4.0 doesn't know the fish and the new guns.
 
 NEW IN 1.4.0: NAMED BEASTS AND MUSIC
 ------------------------------------
