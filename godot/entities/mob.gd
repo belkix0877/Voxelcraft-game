@@ -549,7 +549,9 @@ func _avoid_hazards(c: Ctx, sp: float) -> float:
 	var wet := Blocks.model[below] == Blocks.M_LIQUID or Blocks.model[here] == Blocks.M_LIQUID
 	var unloaded := not w.is_ready_at(fx, fz)
 	# the calm ones don't set out over a frozen lake
-	var ice: bool = below == Blocks.ICE and not hostile and panic <= 0.0 and get("owned") != true and not on_ice(w)
+	# (nor over a corner of it, which a look that far ahead goes past)
+	var ice: bool = not hostile and panic <= 0.0 and get("owned") != true \
+			and (below == Blocks.ICE or w.get_block(floori(body.pos.x + sin(my) * 0.12), fy - 1, floori(body.pos.z + cos(my) * 0.12)) == Blocks.ICE) and not on_ice(w)
 	if (cliff or wet or unloaded or ice) and not body.in_liquid:
 		target_yaw = yaw + PI * (0.6 + randf() * 0.8)
 		flee_yaw = target_yaw
