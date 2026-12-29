@@ -3,6 +3,9 @@ extends Node3D
 ## Blocks that burn. Lightning lights them (world/lightning.gd). A struck tree's crown burns away from where it was hit and
 ## leaves the bare trunk standing, rain or not. Anything else in the rain only flickers for five seconds and is unharmed;
 ## where no rain falls on it, it burns through and may take what flammable stands beside it.
+## In dry air it goes the way fire goes: up far more readily than down, before the wind and hardly against it, slowly after
+## rain and in damp or snowy land, fast after a long fair spell. In a stiff wind burning leaves drift ahead and light what
+## they come down on. A fire feeds on LARDER blocks at most, and rain stops it.
 ## Drawn as one bunch of flames, a light in their middle and a column of smoke. (Fires aren't saved: a crown half burnt
 ## when you leave stays half burnt.)
 
@@ -14,6 +17,15 @@ const CROWN_REACH := 6                  # blocks from the trunk
 const BACK := Vector2(3.0, 9.0)         # days until a leaf may be back; from the trunk outwards, as each needs one beside it
 const GONE := 30.0                      # and after so many days without a trunk to grow from it is forgotten
 const BURNT := 4000
+const RUNNING := 120                    # a fire that spreads stops taking more while so many are alight
+const LARDER := 700                     # and dies down as it has eaten so many
+const UP := 0.040                       # the chance in one TICK to light what stands above, beside and below, in still air
+const SIDE := 0.015
+const DOWN := 0.005
+const LEANS := 2.2                      # how much the wind counts, e^this in a gale straight before it
+const SPARKS := 0.012                   # and that a burning leaf drifts ahead
+const DRIES := 900.0                    # seconds of fair weather until the land is as dry as it gets
+const SOAKS := 60.0                     # and of a downpour until it's soaked
 const TICK := 0.5                       # blocks go in bunches: each change redraws its chunk
 
 static var DIRS := [Vector3i(0, 1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, -1, 0)]
@@ -24,6 +36,10 @@ var burnt := {}                         # Vector3i -> [leaf, its meta, the day i
 var scars: Scars = null                 # the ground that burns with it
 var today := 0.0                        # the day and its hours as one number
 var fires := {}                         # Vector3i -> {t: seconds alight (below 0: not yet), life, crown, id}
+var drought := 0.5                      # 0 soaked .. 1 a long fair spell (saved with the weather)
+var _spent := {}                        # wood that has burnt in this fire: it doesn't catch twice
+var _eaten := 0
+var _land := {}                         # Vector2i (16 x 16 columns) -> how readily things burn there
 var _tick := 0.0
 var _flames: MultiMeshInstance3D
 var _light := OmniLight3D.new()
@@ -91,6 +107,54 @@ func light(p: Vector3i, after := 0.0, crown := false) -> bool:
 	fires[p] = {"t": -after, "id": id, "crown": crown,
 		"life": randf_range(3.0, 6.5) if how == "leaf" else randf_range(11.0, 18.0)}
 	return true
+
+## the weather goes by over the land
+func weathered(dt: float, rain: float) -> void:
+	drought = clampf(drought + (dt / DRIES if rain < 0.05 else -dt * rain / SOAKS), 0.0, 1.0)
+
+## the chance in one TICK that fire goes this way. wind 0..1, dry: 1 on an ordinary day
+static func spreads(d: Vector3i, way: Vector2, wind: float, dry: float) -> float:
+	if d.y != 0: return (UP if d.y > 0 else DOWN) * dry
+	return SIDE * dry * exp(LEANS * wind * Vector2(d.x, d.z).dot(way))
+
+## how readily things burn here: the last days' weather, and the land
+func _dry(p: Vector3i) -> float:
+	var c := Vector2i(p.x >> 4, p.z >> 4)
+	if not _land.has(c):
+		var k := 1.0
+		match world.gen.biome_at(p.x, p.z):
+			WorldGen.BIOME_RIVER, WorldGen.BIOME_BEACH, WorldGen.BIOME_OCEAN: k = 0.5
+			WorldGen.BIOME_TAIGA: k = 0.8
+			WorldGen.BIOME_SNOWY: k = 0.3
+			WorldGen.BIOME_DESERT: k = 1.3
+		if Seasons.current != null and Seasons.current.snow_at(p.x, p.y, p.z) > 0.3: k = minf(k, 0.3)
+		_land[c] = k
+	return float(_land[c]) * lerpf(0.3, 1.7, drought)
+
+func _spread(p: Vector3i, leaf: bool) -> void:
+	if fires.size() >= RUNNING: return
+	var dry := _dry(p) * (1.0 - float(_eaten) / LARDER)
+	if dry <= 0.0: return
+	var wind := Breeze.wind if leaf or _airy(p) else 0.0
+	for d: Vector3i in DIRS:
+		if randf() < spreads(d, Breeze.way, wind, dry) and not _spent.has(p + d): light(p + d, randf())
+	if leaf and wind > 0.4 and randf() < SPARKS * dry * wind: _spark(p)
+
+## the open air reaches it from a side or from above: no wind blows inside a house
+func _airy(p: Vector3i) -> bool:
+	for d: Vector3i in DIRS:
+		if d.y >= 0 and MobLight.sky(world, p.x + d.x, p.y + d.y, p.z + d.z) >= 12: return true
+	return false
+
+## a burning leaf drifts before the wind and comes down two to five blocks on
+func _spark(p: Vector3i) -> void:
+	var to := Breeze.way.rotated(randf_range(-0.5, 0.5)) * randf_range(2.0, 5.0)
+	var x := p.x + roundi(to.x)
+	var z := p.z + roundi(to.y)
+	for y in range(p.y + 1, p.y - 9, -1):
+		if world.get_block(x, y, z) == Blocks.AIR: continue
+		if not _spent.has(Vector3i(x, y, z)): light(Vector3i(x, y, z), 0.5 + randf())
+		return
 
 ## lightning (or anything as hot) touches the top of this column: a tree's crown goes up, other things may catch
 func touch(p: Vector3i) -> bool:
@@ -259,6 +323,10 @@ func update(dt: float) -> void:
 		_looks = 0.5
 		sprout(20)
 	if fires.is_empty():
+		if _eaten > 0 or not _spent.is_empty() or not _land.is_empty():
+			_eaten = 0
+			_spent.clear()
+			_land.clear()
 		_sound([], dt)
 		if visible and _smoke.emitting:
 			_smoke.emitting = false
@@ -295,11 +363,16 @@ func _burn() -> void:
 		if not f.crown and rained_on(p):
 			if f.t >= IN_RAIN: fires.erase(p)
 			continue
-		if not f.crown and Game.rain < 0.05 and randf() < 0.10:
-			light(p + DIRS[randi() % 5], randf())
+		if Game.rain < 0.05: _spread(p, not wood and burns(int(f.id)) == "leaf")
 		if f.t >= f.life:
 			fires.erase(p)
-			if not wood:
+			if wood:
+				_spent[p] = true
+				# a trunk whose crown burnt off round it is black, until the crown is back
+				if int(f.id) != Blocks.BURNT_LOG and DIRS.any(func(d: Vector3i) -> bool: return burnt.has(p + d)):
+					world.set_block(p.x, p.y, p.z, Blocks.BURNT_LOG, int(f.id))
+			else:
+				_eaten += 1
 				if burns(int(f.id)) == "leaf" and burnt.size() < BURNT:
 					burnt[p] = [int(f.id), world.get_meta_at(p.x, p.y, p.z), today + randf_range(BACK.x, BACK.y)]
 				world.set_block(p.x, p.y, p.z, Blocks.AIR)
