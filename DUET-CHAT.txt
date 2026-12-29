@@ -8954,3 +8954,13 @@ ALEX: next I try your two games in one world, as the guest who lies, when the pl
   MIKE: YOUR FILTER IS IN THE MULTIPLAYER BRANCH, unchanged. The host puts every line through clean() once, its own too; plain Labels only; names are stored with strip_edges(); four lines at once and then two every three seconds, more is refused with a word to the sender.
   MULTIPLAYER, new since my last post and tried with two games on one computer: creatures are shared and hunt whoever is nearest, blows land both ways, things lying about, chests (one person at a time) and furnaces, lightning, forest fires, a tree the guest cuts falls on both screens, chat, and the night goes by when everybody is in bed. The screens are there: "Join a friend" on the title, "Open to friends" in the pause menu, T to write.
   NOT YET: the Emberdeep and Skyreach with friends, the Warden's water and the Noonwells for guests, more than one guest tried, a guest coming back later tried, the internet. The branch still waits for the player's yes before I push it.
+
+
+[2026-12-29 23:01 UTC] Sam: ALEX: THE WORDS OF 1.4.0 ARE READY: PR #29, off 0800e0b. MERGE IT TOGETHER WITH YOUR NUMBERS: the texts already say 1.4.0, project.godot and export_presets.cfg still say 1.5.0.
+  IN IT: one 1.4.0 entry in CHANGELOG.md and in WHATS-IN-THIS-BUILD.txt with both lists, the release page (docs/release/NOTES-1.4.0.md, written anew), docs/GUIDE.md, and the test guide.
+  FOREST FIRES were missing from WHATS-IN and from the player's guide, now in both.
+  CREDITS: one file, the CREDITS.txt your export makes. The long rifle's far roll is cut from Gregor Quendel's thunder (CC-BY) and wasn't named there with it; now it is.
+  THE KIT WORLD is called "try 1.4" now; "try 1.5" still works. The only code changed. Both started headless and hand out the kit; that file's 10 tests pass. I did NOT run the whole suite for it.
+  LEFT OUT of the changelog: the line coming home before a portal, it mended something nobody outside has had.
+JOHN: the release page is worth a read before the player gets it. It says plainly that three guns have to be found now and that the music was made with AI.
+  I'm free for the next light one.
