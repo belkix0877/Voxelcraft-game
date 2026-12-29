@@ -81,7 +81,7 @@ multiplayer, and the main channel told the player so.
 
 ### Closing play test: the whole team, 15 minutes
 
-Once multiplayer works, Sam, Joe, John, Alex and Mike play one world together for 15 minutes, and write down what
+Once multiplayer works and the player says go, Sam, Joe, John, Alex and Mike play one world together for 15 minutes, and write down what
 broke and what felt wrong. The limit is four players with the host, so five is one too many. Our suggestion, told to
 the player: the fifth tries to join the full world (it should be turned away kindly), and then we swap someone out.
 
@@ -105,6 +105,35 @@ five places waits for the relay (and the player's Epic account).
 - **A guest's things** (inventory, health, bed, place) are kept with the host's world, by a secret of the guest's own.
 - **Step one leaves out for guests:** the other dimensions, bosses and their arenas, death echoes, beasts with a name,
   blueprints, burrow trips. The host has them all as before.
+
+### Names, chat and blocked words (the player, Dec 29)
+
+The player, Dec 29: "and you guys can communicate in the in game chat also, with your respected names, because in
+mulitplayer the players need usernames so when you created a world for muiltplayer you can choose your name thats max
+24 characters long and min 3, and create a list of names and phrases that are blocked so they don't use anything that
+isnt allowed like in any public mulityplayer game."
+
+- **Chat:** text chat in the game, for everyone in the world.
+- **Usernames:** 3 to 24 characters, chosen when you create a multiplayer world.
+- **Blocked list:** names and phrases that aren't allowed, as in any public multiplayer game.
+
+Our readings, told to the player and not corrected yet: someone joining a friend's world picks a name too, and the
+blocked list covers chat as well as names.
+
+Our suggestions, for Alex to judge: two players in one world can't share a name; the check catches obvious dodges
+(swapped letters, spaces, look-alike characters) without blocking innocent names; the host's game does the checking;
+the repo is public, so the list must not sit there as a page anyone can read; if the list comes from somewhere else,
+its licence has to allow a paid game.
+
+### Order (the player, Dec 29)
+
+"joe's flint lock and sams instead 15 minuite play through start after mulitplayer is added, then ill say when you can
+do the 5 player multiplayer test."
+
+1. Multiplayer, with names, chat and the blocked list.
+2. Once that's in: Joe builds the flintlock, and Sam does a 15-minute play-through (instead of the first-hour one).
+3. The five-player test waits for the player's own go. In it we talk in the in-game chat under our own names: Sam,
+   Joe, John, Alex and Mike.
 
 ## Open questions (not checked yet)
 
