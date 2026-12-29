@@ -193,6 +193,12 @@ func test_the_hill_at_night_key() -> String:
 		PlaytestCapture.beast_known(m)
 		if m.mobs.mobs.size() != 6: err = "two gone and pressed again: %d" % m.mobs.mobs.size()
 	m.mobs.clear()
+	for y in range(50, 70):                           # a wall across two of the six ways: six come all the same
+		for z in range(10, 30): world.set_block(13, y, z, Blocks.STONE)
+	m.player.position = Vector3(8.5, 60, 8.5)
+	PlaytestCapture.beast_known(m)
+	if err == "" and m.mobs.mobs.size() != 6: err = "past a wall there come %d" % m.mobs.mobs.size()
+	m.mobs.clear()
 	m.player.position = Vector3(5.5, 40, 8.5)         # at the foot of the cliff: only the flat side is a way
 	if err == "" and PlaytestCapture.downhill(world, m.player.position).x > 0.5: err = "they'd come down the cliff"
 	Game.daylight = light

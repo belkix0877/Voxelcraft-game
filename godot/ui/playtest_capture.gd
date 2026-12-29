@@ -185,13 +185,15 @@ static func downhill(world: VoxelWorld, from: Vector3) -> Vector2:
 ## up to six places over a quarter of the circle round `way`, from which one can walk to you
 static func hill_spots(world: VoxelWorld, from: Vector3, way: Vector2) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for i in HILL_FOES.size():
-		var d := way.rotated((i / float(HILL_FOES.size() - 1) - 0.5) * PI / 2.0)
-		var y := floori(from.y + 0.1)
-		for n in range(1, int(HILL_FAR) + 1):
-			y = _step_on(world, floori(from.x + d.x * n), y, floori(from.z + d.y * n))
-			if y < 0: break
-		if y >= 0: out.append(Vector3(floorf(from.x + d.x * HILL_FAR) + 0.5, y + 0.05, floorf(from.z + d.y * HILL_FAR) + 0.5))
+	for off: float in [0.0, -2.0, 2.0]:      # (a line too steep to walk: another two blocks nearer or farther on one that isn't)
+		for i in HILL_FOES.size():
+			if out.size() >= HILL_FOES.size(): break
+			var d := way.rotated((i / float(HILL_FOES.size() - 1) - 0.5) * PI / 2.0)
+			var y := floori(from.y + 0.1)
+			for n in range(1, int(HILL_FAR + off) + 1):
+				y = _step_on(world, floori(from.x + d.x * n), y, floori(from.z + d.y * n))
+				if y < 0: break
+			if y >= 0: out.append(Vector3(floorf(from.x + d.x * (HILL_FAR + off)) + 0.5, y + 0.05, floorf(from.z + d.y * (HILL_FAR + off)) + 0.5))
 	return out
 
 ## where feet are one column on, walking outwards from height y: coming back it's one block up at most; -1: no way
