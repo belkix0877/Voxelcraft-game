@@ -88,8 +88,8 @@ Said on the call; the player answered "Sure." to writing them down as the plan. 
 
 ## As built: the long rifle (Joe, Dec 27, for 1.5)
 
-- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), 0.55 s after the shot and 2.2 s
-  of reload, reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
+- **Numbers:** all in `godot/assets/data/guns.json` under LONG_RIFLE. Damage 18 (double on a head), five rounds, a shot every 1.35 s
+  (0.4 s, then "work": 0.45 open, 0.5 shut) and 0.55 s for each round put in (until Dec 28: one round, 2.75 s a shot), reach 120 blocks with nothing lost on the way ("far": 1). "spread" from the hip, "aimSpread" aimed and still,
   "sway" what walking adds, "zoom" for the iron sights and the scope.
 - **It shoots Rounds,** so whoever finds a Repeater has ammo for it already.
 - **Own fittings:** "fits" in guns.json names what it takes, now BRASS_SCOPE. Write "SCOPE" there and it takes the bench's
@@ -269,12 +269,77 @@ Not in it: bosses, the rest on a block, the shove, and how it feels in a person'
    movements come with each gun), found first and then made. Little to see yet.
 2. **Handling (built Dec 27):** weight, recoil, the rest, the blow, letting the bow down. The fights, before and after. A clip of recoil and rest for
    the player, if it's cheap to make (Alex).
-3. **Sidearm and Repeater:** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
+3. **Sidearm, Repeater and Revolver (built Dec 28):** models, hands, reload, sounds. **A clip for the player here,** before the others follow its style.
 4. **Scattergun and long rifle,** and the arms seen from behind.
-5. **The bow.**
-6. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
+5. **The bow (built Dec 28, before step 3):** the player, after step 2's clip: "you're holding the bow wrong, and there is no animation of
+   you pulling back the arrow in the bow. So it looks very unrealistic." Of the kick in the same clip: "about right", so that stays.
+6. **The long rifle holds five,** and **bullets that drop and slow** (a step of its own after step 3), each by itself.
+7. **The flintlock pistol,** then **the blunderbuss,** each built to this from the start.
 
 Nothing is merged before the player has seen a clip and Alex has reviewed it. The long rifle goes in first, by itself.
+
+### As built: the bow
+
+- **What was wrong:** it was the item's flat picture in the right fist, lying aslant like a tool. No left hand, no arrow, and the string
+  never moved.
+- **Now** it is a model (`entities/bow_model.gd`, `bow_model.json`): the left hand round the grip, the right with three fingers on the
+  string, an arrow on the shelf. The limbs bend joint by joint just so far that the string, which keeps its length, reaches the fingers.
+- **The movement** (`player/bow_view.gd`): carried low with an arrow on; up and drawn, heavier towards the end; a fine tremble the longer
+  you hold; let go, the string is home in 0.03 s and hums, the bow tips forward, the hand opens and fetches the next arrow, whose head
+  goes in between bow and string. R (or a screen opening) lets it back the way it came. Every value is eased from where it is.
+- **From outside** (`entities/bow_body.gd`): the same moment in the body's hands, from behind and in front, on the figure in the inventory,
+  and in an echo that fights with a bow. Skeletons keep the arms they had.
+- **The arrow in flight** started at your eye as a thick stick, its white feathers over the crosshair for a moment. Now it is the arrow from
+  the string, seen leaving the bow; it flies and hits exactly as before.
+- **A skeleton's arrow** is broader in the head and the feathers and paler than yours, or it's hardly seen coming (Mike's finding). Head on at
+  8, 14 and 20 blocks it covers 59, 18 and 4 pixels at noon and 61, 18 and 6 at night (1280 by 720, view 75); the old one 46, 10, 4 and
+  41, 11, 3. Flying past, a little less than the old one: 200, 74, 29 against 232, 76, 42.
+- **Unchanged:** the time to draw, the damage, the time between shots. If you draw at once, the hand hurries: the arrow is always on the
+  string before a shot is possible (0.12 s).
+- **Look-alikes:** a plain wooden bow with thread, leather and horn tips of our own drawing; nothing taken from another game.
+
+### The long rifle holds five (the player, Dec 28)
+
+"let the sniper or rifle have a five-round capacity, so you don't have to load a bullet every time you shoot. And when it's done or out of
+ammo, you can reload it. And if you reload it with a certain amount of bullets left, to only reload that many times."
+
+The bolt is worked between shots; a reload puts in only what is missing, one at a time, and keeps what is in when it's broken off. It shoots
+far more in a fight than today, so the fights are measured before and after, and Alex and Mike see the numbers.
+
+### A revolver (the player, Dec 28)
+
+"tell the team to add a revolver with its appropriate animations and reloading."
+
+- **Our picks, not asked yet:** six shots. Found first and then made, and 1 jam in 100, as with the others.
+- **Moves:** the hammer goes back and falls, the cylinder turns a sixth with every shot. Reload: the cylinder swings out to the left, the rod
+  throws the empties out, rounds go in one by one (only the missing ones), the cylinder shuts, and each round that is in stays in.
+- **As built (Dec 28):** item 240, beside the Sidearm (Alex). Damage 10, a shot every 0.38 s; open 0.8 s, 0.36 s a round, shut 0.5 s. One hand
+  at the hip, two to aim. It lies where Sidearms do, two thirds as often; made from iron, a gold bar and wood once it has been found. No
+  fittings. Its model is our own drawing (`tools/revolver_model.py`): an eight-sided barrel, brass, a wooden grip. Sounds:
+  `tools/build_revolver_sounds.py`, all from CC0 recordings we have. Icon: `tools/paint_revolver_icon.py`.
+- **A jam:** the cylinder won't turn; the left hand takes it from above and wrenches it on to the next chamber.
+- **In fights** (8 each, iron armour; ten zombies, six spiders, four skeletons): on Hard 15.1, 8.6 and 5.5 s, on Normal 15.9, 8.1 and 5.8 s, all
+  won. The Sidearm on Hard needs 13.5, 6.8 and 4.2, the long rifle 18.7, 5.1 and 10.2. So without an ability it's a little behind the
+  Sidearm, and its ability has to make up for that.
+- **Open: its ability.** The player picks one of three: quick hand (up and true at once), every shot tells (the sixth of a full cylinder
+  hits half as hard again), never stuck (a jam costs only the next pull).
+
+### As built: hands and reloads (step 3, Dec 28)
+
+- **One pair of hands** for the bow and every gun: `entities/view_hand.gd`, all shapes in `hands.json` (`tools/hands_model.py` writes it). A shape
+  is drawn round what it holds, so the thing sits in the hand; hand and forearm are two pieces, so the wrist bends.
+- **`player/gun_hands.gd`** holds every movement as rows of keys, read at the reload's own clock (`Weapons.progress()`, `work_t`), so a sound
+  and the parts meeting can't drift apart. A key stands on the gun, on a moving part, or on your body: a hand on the slide goes with the
+  slide. A new movement starts from where the hands are; one broken off dies away from there. Nothing in the rules knows about it.
+- **The Sidearm:** empty, the magazine drops by itself while the hand is on its way for the next; then the gun turns across you, the slide is
+  pulled off its catch and let go. With rounds left the old magazine is taken out and kept, and the slide stays alone.
+- **The Repeater:** the magazine is hooked by its front edge and rocked, out and in; empty it's thrown aside; then the handle at the back.
+- **The Scattergun and the long rifle** have the same hands and their old movements, made to fit: shells from below, rounds from above.
+- **Stuck cases** are seen in the gun until they're cleared, and each gun is cleared its own way.
+- **Models:** John's Sidearm and Repeater, part for part. The guns are lit from above now.
+- **`tests/test_gun_hands.gd`** steps through every movement at 30, 60 and 144 pictures a second, breaks each off at random, and checks that no
+  hand or part jumps, that what a hand moves doesn't slip in it, and that things meet when they're heard.
+- **Not yet:** the arms seen from behind don't reload (step 4).
 
 ### Files I'd touch
 
@@ -295,7 +360,7 @@ As with the long rifle: a script that writes the parts into `gun_models.json`, e
 1. **First, for step 3:** the hand in its four shapes with a sleeve; the Sidearm (body, slide, trigger, hammer, magazine with a round
    on top); the Repeater (body, handle, trigger, magazine).
 2. **For step 4:** the Scattergun (body, pump, lifter, trigger) and its shell; a trigger for the long rifle.
-3. **For step 5:** the bow in two limbs with a grip, and an arrow.
+3. **For step 5:** nothing any more; the bow bends, so I drew it with its code.
 4. **For step 6:** the flintlock (body, cock, pan lid, rod) and the blunderbuss (the same, with a bell mouth), a powder horn, a ball, icons.
 
 The sounds I look for myself: recordings, CC0 where there are any, each source noted.

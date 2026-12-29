@@ -21,6 +21,7 @@ uniform float crumble = 9.0;        // what stands higher than this has gone to 
 uniform vec3 dust_color : source_color = vec3(0.58, 0.55, 0.50);
 uniform vec2 outlasts = vec2(99.0); // but for what stands here (x, z): that counts as 2.5 lower, so it goes last
 uniform float self_glow = 0.0;      // the brightest parts of the skin glow (imps' bellies, the Tyrant's magma)
+uniform float cooled = 0.0;         // 0..1 those parts go dark and cold, their edges first (the Tyrant's plates shut)
 uniform float green_glow = 0.0;     // only what is bright and green does (the Mire Warden's lantern and eyes)
 uniform float cold_glow = 0.0;      // only what is bluer than it is red does (the light deep in a skeleton's eyes)
 uniform float scar = 0.0;           // a named beast's (entities/beast.gd): 1 a scar, 2 a second across it, 3 they glow
@@ -118,10 +119,15 @@ void fragment() {
 		if (left < 0.0) discard;
 		ash = 1.0 - smoothstep(0.0, 0.25, left);
 	}
+	if (cooled > 0.0) {
+		float hot = max(t.r, max(t.g, t.b));
+		t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(0.3, 0.5, 0.2))) * vec3(0.42, 0.34, 0.33), smoothstep(0.0, 0.25, cooled * 1.3 - hot) * smoothstep(0.22, 0.4, hot - min(t.g, t.b) * 0.5));
+	}
 	float mark = scar > 0.5 ? scar_at(UV * vec2(textureSize(skin, 0))) : 0.0;
 	t.rgb = mark > 0.5 ? (scar > 2.5 ? vec3(1.0, 0.45, 0.22) : vec3(0.90, 0.74, 0.68)) : t.rgb * (1.0 + mark * 0.55);
 	vec3 alb = mix(seen(t.rgb, sky_light, block_light), vec3(1.0, 0.22, 0.16), hurt * 0.55);
 	alb = mix(alb, dust_color, ash * 0.8);
+	if (cooled > 0.0) alb *= mix(1.0, 1.7 + 0.9 * NORMAL.y + 0.9 * NORMAL.x, cooled);      // (else folded arms can't be told from the chest)
 	ALBEDO = alb;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION = alb * light_curve(glow_light(nw)) + vec3(0.45, 0.04, 0.02) * hurt * 0.35 + vec3(1.0, 0.42, 0.1) * burn * 0.3;

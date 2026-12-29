@@ -4,12 +4,21 @@ The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 w
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
 - **1.5.0** (being built, not out yet):
+  - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
+    leaves. Get out of its way. Trees you built yourself stay as they are. (By Mike)
   - **Fishing: spot the fish.** You see the fish in the water and cast to them. There are many kinds, a rod to craft, old giants with
     names of their own, a creel to carry the catch, and villagers and Mosslings who like fish.
   - **Rivers that flow**: they carry you, creatures and your float, and look it.
   - **Wind that turns** over the day and with the weather: grass, leaves, rain, smoke, clouds and arrows go with it.
   - **A blow has weight**: what you hit moves by how heavy it is and by what struck it.
+  - **Bodies tumble harder**: the long rifle throws a zombie further than a Sidearm, a body rolls on down a hill and slides on ice, and
+    it no longer fades while it's still rolling or drifting in a river. Twice as many at once from High up.
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
+  - **Hands on every weapon** (by Joe): the bow is drawn to your cheek with a hand on the string, and every reload is done by two hands
+    that hold what they move. The long rifle takes five rounds, loaded one by one, and there's a **revolver** to find.
+  - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
+    still gets in. (By Mike)
+  - Many things lying on the ground cost far less time.
   - A line that is out comes home before you go through a portal (found by Mike).
 - **1.4.0** (not out yet):
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider

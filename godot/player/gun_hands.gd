@@ -1,0 +1,799 @@
+class_name GunHands
+extends Node3D
+## The hands on a gun in first person and what they move: magazine, slide, bolt, pump, cylinder. PlayerView says what the player does
+## (the fields below), calls step(), turns the gun by `moved`, and calls place(). It sits in the gun, so everything here is in the gun's
+## space: metres, the grip at the origin, -z ahead.
+##   A movement ("act") is a row of keys for each hand and part, read at `p` (0..1, Weapons' own clock, so a sound and the parts
+## meeting fall together). A key says where a hand is, on what: "" the gun, "rig" your body, or a moving part, which then
+## carries the hand along, so the two are never apart. When one movement ends or is broken off, whatever the next one has
+## different is taken up from where the hand is (_from_here) or dies away (Follow): nothing jumps, whenever you stop.
+
+# told by PlayerView
+var act := ""                 # "", "reload", "topup", "clear", "pump", "open", "load", "shut"
+var p := 0.0
+var long := 1.0              # how many seconds all of it takes
+var out := false              # left halfway: the magazine out, the bolt or cylinder open
+var back := false             # the slide stands back: nothing in it, or not shut yet
+var jam := false
+var shots := 0
+var pull := false             # the trigger
+var both := true              # is the left hand on it?
+var rounds := 0
+var more := 0                 # rounds still going in after this one
+# for PlayerView
+var moved := Transform3D()    # how the gun itself moves in it
+var drawn_at := Vector3.ZERO  # ...and as it comes up, in the rig
+var drawn_turn := Basis()
+var dropped := 0              # empties that fell since it last looked
+
+var kind := ""
+var hand_l: ViewHand
+var hand_r: ViewHand
+var parts := {}
+var _g := {}                  # GunModel.meshes()
+var _m := {}                  # the model's own numbers
+var _gun := Transform3D()
+var _acts := {}               # act -> Moves
+var _was := ""                # the movement shown last, and how far
+var _was_p := 0.0
+var _way_l: Array[Stand] = []  # the keys the hands follow now: the movement's own, but from where they were as it began
+var _way_r: Array[Stand] = []
+var _t := 0.0                 # seconds since it was taken up
+var _since := 10.0            # ...since the last shot
+var _seen := 0
+var _own := ""                # a movement of the hands' own, not Weapons': "stow" (a magazine back to the belt)
+var _own_t := 0.0
+var _with := false            # a magazine or round in the left hand
+var _l := Follow.new()
+var _r := Follow.new()
+var _body := Follow.new()
+var _n := {}                  # slide, hammer...: Vector2(value, speed) of what is still to die away
+var _now := {}                # ...and as they are shown
+var _pulled := Vector2.ZERO
+var _up := 0.3
+var _round: MeshInstance3D    # in the fingers
+var _fall: MeshInstance3D     # the old magazine on its way down
+var _fall_at := Transform3D()
+var _fall_v := Vector3.ZERO
+var _fall_t := 10.0
+var _thumb: MeshInstance3D
+var _mag_in := true
+# the revolver
+var _due := false             # the chamber on top has been shot, and the next is still to come round
+var _turn := 0                # which chamber is on top
+var _wrench_from := 0.0
+var _spin := Vector2.ZERO     # where the cylinder is turned, in chambers
+var _in: Array[MeshInstance3D] = []
+var _chamber: Array[int] = [0, 0, 0, 0, 0, 0]      # 0 empty, 1 a round, 2 an empty case
+
+class Stand:
+	var t: float
+	var at: Transform3D       # the hand's frame at its wrist (ViewHand.frame), on what `on` names
+	var on := ""
+	var shape := ""
+	var wide := 0.0
+	var stop := true          # comes to rest here; false: passes through
+
+class Moves:
+	var l: Array[Stand] = []
+	var r: Array[Stand] = []
+	var gun: Array[Stand] = []
+	var num := {}             # part -> [[t, value], ...]
+	var held := Vector2(2, 2) # from when to when the left hand has the magazine (or a shell), or the right one a round
+	var old := Vector2(2, 2)  # ...and the old one
+
+## something that goes where it should, and takes up a jump from where it is
+class Follow:
+	var shown := Transform3D()
+	var speed := Vector3.ZERO
+	var _off := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	var _rot := Quaternion.IDENTITY
+	var _rs := Vector2(0, 0)       # what's left of it (1: all), and how fast that goes
+	func jump(to: Transform3D) -> void:
+		var d := shown.origin - to.origin
+		for i in 3: _off[i] = Vector2(d[i], clampf(speed[i], -1.5, 1.5))
+		_rot = (shown.basis.get_rotation_quaternion() * to.basis.get_rotation_quaternion().inverse()).normalized()
+		if _rot.w < 0.0: _rot = -_rot
+		_rs = Vector2(1, 0)
+	func go(to: Transform3D, w: float, dt: float) -> Transform3D:
+		for i in 3: _off[i] = BowView.eased(_off[i], 0.0, w, dt)
+		_rs = BowView.eased(_rs, 0.0, w, dt)
+		var q := Quaternion.IDENTITY.slerp(_rot, clampf(_rs.x, 0.0, 1.0))
+		var now := Transform3D(Basis(q * to.basis.get_rotation_quaternion()), to.origin + Vector3(_off[0].x, _off[1].x, _off[2].x))
+		if dt > 0.0: speed = (now.origin - shown.origin) / dt
+		shown = now
+		return now
+	func still() -> void:
+		_off = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+		_rs = Vector2.ZERO
+		speed = Vector3.ZERO
+
+const BELT_L := Vector3(-0.20, -0.62, -0.24)        # out of sight, in the rig
+const BELT_R := Vector3(0.24, -0.60, -0.20)
+const POUCH_R := Vector3(0.24, -0.47, -0.30)      # (nearer, for one round after the other)
+const AWAY_L := Vector3(-0.36, -0.62, -0.16)
+const ELBOW_L := Vector3(-0.42, -0.62, -0.06)
+const ELBOW_R := Vector3(0.34, -0.52, 0.12)
+const ROUND := ["grip", "stock", "support", "fore", "cradle", "hold"]      # shapes that go round something
+const FASTEST := 4.0          # metres a second, on average, that a hand may go
+const STILL := 20.0           # how quickly a taken-up jump dies away
+
+# how each gun comes up: from where (in the rig) and turned how
+const DRAW := {
+	"sidearm": [Vector3(0.10, -0.40, 0.10), Vector3(-1.15, 0.0, 0.35), 0.74],
+	"repeater": [Vector3(-0.20, -0.42, 0.06), Vector3(0.55, 0.85, 0.30), 0.80],
+	"scatter": [Vector3(0.14, -0.46, 0.02), Vector3(0.95, -0.20, -0.30), 0.78],
+	"longrifle": [Vector3(0.04, -0.50, 0.10), Vector3(-0.65, -0.55, 0.0), 0.86],
+	"revolver": [Vector3(0.05, -0.42, 0.14), Vector3(-1.45, 0.0, 0.10), 0.58]}
+
+func _init(mat: Material) -> void:
+	hand_r = ViewHand.new(false, mat)
+	hand_l = ViewHand.new(true, mat)
+	add_child(hand_r)
+	add_child(hand_l)
+	_round = _mi(GunModel.round_mesh(), mat)
+	_fall = _mi(null, mat)
+	_thumb = _mi(ViewHand.mesh("thumb", false), mat)
+	for i in 6: _in.append(_mi(GunModel.cartridge_mesh(), mat))
+
+func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visible = false
+	add_child(m)
+	return m
+
+## this gun is taken in hand: `of`: its parts' nodes, by name
+func take_up(id: int, of: Dictionary) -> void:
+	kind = String(Guns.spec(id).get("kind", ""))
+	_up = float(Guns.spec(id).get("up", 0.3))
+	parts = of
+	_g = GunModel.meshes(id)
+	_m = GunModel.model_of(id)
+	_acts = {}
+	_t = 0.0
+	_since = 10.0
+	_seen = shots
+	_was = "fresh"
+	_own = ""
+	_n = {}
+	_now = {}
+	_with = false
+	_fall_t = 10.0
+	_mag_in = not out
+	_round.mesh = GunModel.shell_mesh() if kind == "scatter" else (GunModel.cartridge_mesh() if kind == "revolver" else GunModel.round_mesh())
+	_turn = 0
+	_due = jam
+	_spin = Vector2.ZERO
+	for i in 6: _chamber[i] = 1 if i < rounds else (0 if out else 2)
+	for m: MeshInstance3D in _in: m.visible = false
+	step(0.0)
+
+## the same gun, its parts built anew (a fitting put on)
+func refit(of: Dictionary) -> void:
+	parts = of
+
+# ── time ──
+func step(dt: float) -> void:
+	_t += dt
+	_since += dt
+	_fall_t += dt
+	if shots != _seen:
+		_seen = shots
+		_since = 0.0
+		_chamber[posmod(_turn, 6)] = 2
+		_due = true
+	if _own != "":
+		_own_t += dt / 0.42
+		if _own_t >= 1.0 or act in ["reload", "topup", "clear"]: _own = ""
+	var what := act
+	var f := clampf(p, 0.0, 1.0)
+	if _was != "fresh" and what == "" and _with and _was in ["reload", "topup"]:
+		_own = "stow"
+		_own_t = 0.0
+	if what == "" and _own != "":
+		what = _own
+		f = _own_t
+	var name := what if what != "" else ("both" if both else "one")
+	var m := _moves(name)
+	var fresh := _was == "fresh"
+	var jumped := not fresh and (name != _was or f < _was_p - 0.001)
+	_step_numbers(m, name, f, dt, jumped)
+	var body := _at(m.gun, f) if not m.gun.is_empty() else Transform3D()
+	if jumped: _body.jump(body)
+	if fresh:
+		_body.still()
+		_body.shown = body
+	moved = _body.go(body, 13.0, dt)
+	_draw_up()
+	_note_moments(m, name, f, jumped)
+	_was = name
+	_was_p = f
+	_dt = dt
+	_f = f
+	_jumped = _jumped or jumped
+	_fresh = _fresh or fresh      # (till place() has seen it)
+
+var _dt := 0.0
+var _f := 0.0
+var _jumped := false
+var _fresh := true
+
+## it comes up out of the holster or off the shoulder: quick, a little too far, and back (solved, not stepped)
+func _draw_up() -> void:
+	var how: Array = DRAW.get(kind, DRAW.sidearm)
+	var d: float = how[2]
+	var w := 4.4 / _up
+	var wd := w * sqrt(1.0 - d * d)
+	var left := exp(-d * w * _t) * (cos(wd * _t) + d * w / wd * sin(wd * _t))
+	if left > -0.0002 and left < 0.0002: left = 0.0
+	drawn_at = (how[0] as Vector3) * left
+	drawn_turn = Basis.from_euler((how[1] as Vector3) * left)
+
+# ── the parts ──
+## how far each part is, where there's more than one reason for it the furthest
+func _step_numbers(m: Moves, name: String, f: float, dt: float, jumped: bool) -> void:
+	_pulled = BowView.eased(_pulled, 1.0 if pull or _since < 0.07 else 0.0, 55.0, dt)
+	var to := {}
+	match kind:
+		"sidearm":
+			to.slide = _read(m, "slide", f, float(_m.slide_travel) * 0.8 if back and not (act in ["reload", "topup"]) else (0.013 if jam and act != "clear" else 0.0))
+			to.hammer = 1.0
+		"repeater": to.handle = _read(m, "handle", f, 0.0)
+		"scatter": to.pump = _read(m, "pump", f, 0.0)
+		"longrifle":
+			var b := Weapons.bolt_at("open" if name == "clear" else name, f) if name in ["open", "load", "shut", "clear"] else (Vector2.ONE if out else Vector2.ZERO)
+			to.lift = b.x
+			to.draw = b.y
+		"revolver":
+			to.crane = _read(m, "crane", f, 1.0 if out else 0.0)
+			to.rod = _read(m, "rod", f, 0.0)
+			_now.wrench = _read(m, "wrench", f, 0.0)
+			to.hammer = _read(m, "hammer", f, 0.0 if out or jam else 1.0)
+	for k: String in to:
+		if jumped and _now.has(k): _n[k] = Vector2(float(_now[k]) - float(to[k]), 0.0)
+		_n[k] = BowView.eased(_n.get(k, Vector2.ZERO), 0.0, STILL, dt)
+		_now[k] = float(to[k]) + (_n[k] as Vector2).x
+	if kind == "sidearm":      # the shot throws the slide back and it comes home, all within its own next shot
+		var t := _since
+		var far := float(_m.slide_travel)
+		var kicked := far * (smoothstep(0.0, 0.022, t) if t < 0.034 else 1.0 - smoothstep(0.034, 0.085, t))
+		_now.slide = maxf(_now.slide, kicked) if t < 0.2 else _now.slide
+		_now.hammer = 0.0 if t < 0.012 else 1.0
+	elif kind == "revolver" and act == "" and not jam:
+		# the hammer falls, and the thumb brings it back, and the next chamber with it
+		if _since < COCK.y + 0.1: _now.hammer = 0.0 if _since < COCK.x else smoothstep(COCK.x, COCK.y, _since)
+	if kind == "revolver": _turn_cylinder(name, f, dt)
+
+const COCK := Vector2(0.12, 0.26)
+
+func _read(m: Moves, part: String, f: float, otherwise: float) -> float:
+	if not m.num.has(part): return otherwise
+	var row: Array = m.num[part]
+	if f <= float(row[0][0]): return row[0][1]
+	for i in range(1, row.size()):
+		if f <= float(row[i][0]): return lerpf(row[i - 1][1], row[i][1], smoothstep(row[i - 1][0], row[i][0], f))
+	return row[row.size() - 1][1]
+
+func _turn_cylinder(name: String, f: float, dt: float) -> void:
+	# the next one comes round as the hammer goes back
+	var stuck := jam or name == "clear"
+	if _due and (_since >= COCK.x or act != "") and (not stuck or (name == "clear" and f >= WRENCH.y)):
+		_due = false
+		_turn += 1
+	if name == "clear" and f >= WRENCH.x and f < WRENCH.y:      # ...in the hand that turns it, exactly
+		_spin = Vector2(_wrench_from + float(_now.wrench), 0.0)
+		return
+	_wrench_from = _spin.x
+	var to := float(_turn)
+	if name == "load" or (name == "open" and f > 0.80) or (out and name in ["one", "both"]):
+		# the next empty chamber to where the round goes in
+		to = float(_turn + mini(rounds, 5)) - SPOT
+		to = _spin.x + wrapf(to - _spin.x, -3.0, 3.0)
+	else: to = _spin.x + wrapf(to - _spin.x, -3.0, 3.0)
+	_spin = BowView.eased(_spin, to, 34.0, dt)
+
+const PUSHED := 0.022         # so far the thumb pushes a round on, out of the fingers and into its chamber
+const SPOT := 0.0             # which way round of the open cylinder a round goes in, in chambers from what was its top
+
+## what a moving part has done to it, from the shut gun
+func _part(what: String) -> Transform3D:
+	match what:
+		"slide", "handle", "pump": return Transform3D(Basis.IDENTITY, Vector3(0, 0, float(_now.get(what, 0.0))))
+		"bolt":
+			var axis: Vector3 = _g.bolt_axis
+			return Transform3D(Basis.IDENTITY, axis + Vector3(0, 0, 0.078 * float(_now.draw))) * Transform3D(Basis(Vector3.BACK, 1.15 * float(_now.lift)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -axis)
+		"knob": return Transform3D(Basis(Vector3.BACK, 0.45 * float(_now.lift)), _part("bolt") * (_g.bolt_knob as Vector3))
+		"crane":
+			var c := GunModel._v3(_m.crane)
+			return Transform3D(Basis.IDENTITY, c) * Transform3D(Basis(Vector3.BACK, deg_to_rad(float(_m.crane_turn)) * float(_now.crane)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -c)
+		"cylinder": return _part("crane") * _cylinder(0.0)
+		"wrench":
+			var c := GunModel._v3(_m.cyl_axis)
+			return Transform3D(Basis.IDENTITY, c) * Transform3D(Basis(Vector3.BACK, -0.25 + deg_to_rad(60.0) * float(_now.wrench)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -c)
+		"rig": return _gun.affine_inverse()
+	return Transform3D()
+
+func _cylinder(turned: float) -> Transform3D:
+	var c := GunModel._v3(_m.cyl_axis)
+	return Transform3D(Basis(Vector3.BACK, deg_to_rad(60.0) * turned), c)
+
+## the back of the open cylinder, where the empties come out
+func cylinder_mouth() -> Vector3:
+	return _part("crane") * (GunModel._v3(_m.cyl_axis) + Vector3(0, 0, -0.035))
+
+func _hinged(at: Vector3, angle: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, angle), at) * Transform3D(Basis.IDENTITY, -at)
+
+func _show_parts() -> void:
+	var set_to := func(what: String, t: Transform3D) -> void:
+		if parts.has(what): (parts[what] as Node3D).transform = t
+	set_to.call("trigger", Transform3D(Basis.IDENTITY, Vector3(0, 0, float(_m.get("trigger_travel", 0.0)) * _pulled.x)))
+	match kind:
+		"sidearm":
+			set_to.call("slide", _part("slide"))
+			set_to.call("hammer", _hinged(Vector3(0, 0.034, 0.024), -deg_to_rad(float(_m.hammer_turn)) * float(_now.hammer)))
+			set_to.call("att_scope", _part("slide"))
+		"repeater": set_to.call("handle", _part("handle"))
+		"scatter": set_to.call("pump", _part("pump"))
+		"longrifle": set_to.call("bolt", _part("bolt"))
+		"revolver":
+			var hammer := _hinged(Vector3(0, 0.030, -0.0115), -deg_to_rad(float(_m.hammer_turn)) * float(_now.hammer))
+			set_to.call("hammer", hammer)
+			_thumb.transform = hammer
+			var crane := _part("crane")
+			set_to.call("crane", crane)
+			set_to.call("rod", crane * Transform3D(Basis.IDENTITY, Vector3(0, 0, float(_m.rod_travel) * float(_now.rod))))
+			var c := GunModel._v3(_m.cyl_axis)
+			set_to.call("cyl", crane * _cylinder(_spin.x) * Transform3D(Basis.IDENTITY, -c))
+			for i in 6:
+				_in[i].visible = _chamber[i] > 0
+				var slid := float(_m.rod_travel) * float(_now.rod) if _chamber[i] == 2 else 0.0
+				_in[i].mesh = GunModel.case_mesh() if _chamber[i] == 2 else GunModel.cartridge_mesh()
+				_in[i].transform = crane * _cylinder(_spin.x - float(i)) * Transform3D(Basis.IDENTITY, Vector3(0, float(_m.chamber), float(_m.round_z) + slid))
+	if parts.has("case"): (parts.case as Node3D).visible = jam and not (act == "clear" and p >= 0.5)
+	if parts.has("case") and kind == "sidearm": (parts.case as Node3D).transform = _part("slide")
+
+# ── the hands ──
+## `gun`: where the gun is in the rig, now that it has been turned by `moved`
+func place(gun: Transform3D) -> void:
+	_gun = gun
+	var m := _moves(_was)
+	_r_shape(m)
+	if _fresh or _jumped:
+		_way_l = _from_here(m.l, _l, hand_l)
+		_way_r = _from_here(m.r, _r, hand_r)
+	var look_l := _hand(_way_l, _f)
+	var look_r := _hand(_way_r, _f)
+	for side: Array in [[_l, look_l], [_r, look_r]]:
+		var who: Follow = side[0]
+		var to: Transform3D = side[1][0]
+		if _fresh:
+			who.still()
+			who.shown = to
+		elif _jumped: who.jump(to)
+		who.go(to, STILL, _dt)
+	_jumped = false
+	_fresh = false
+	_put(hand_l, _l.shown, look_l)
+	_put(hand_r, _r.shown, look_r)
+	_show_parts()
+	_show_held(m)
+
+## a movement begins where the hand is, and is on its way from there: nothing is left over by the time it has hold of something. (Taken up
+## halfway, or with nowhere to go, what differs dies away instead)
+func _from_here(keys: Array[Stand], who: Follow, hand: ViewHand) -> Array[Stand]:
+	if _fresh or keys.size() < 2 or _f > 0.08: return keys
+	var here := Stand.new()
+	here.at = who.shown
+	here.shape = "grip" if hand.shape == "cock" else hand.shape
+	here.wide = hand._wide
+	# what it would only pass on the way is left out if there's no time for it; and if there's none for the rest, that dies away too
+	var next := 1
+	while next < keys.size():
+		var far := who.shown.origin.distance_to((_part(keys[next].on) * keys[next].at).origin)
+		if far <= FASTEST * keys[next].t * long: break
+		if keys[next].stop: return keys
+		next += 1
+	var way: Array[Stand] = [here]
+	way.append_array(keys.slice(next))
+	return way
+
+func _put(hand: ViewHand, at: Transform3D, look: Array) -> void:
+	var inv := _gun.affine_inverse()
+	var shape: String = look[1]
+	var elbow := ELBOW_L if hand.left else ELBOW_R
+	var wrist := _gun * at.origin
+	if hand.left:
+		elbow += Vector3(0.10, -0.02, 0.0) * smoothstep(-0.05, 0.10, wrist.x)
+	else:
+		# near the middle, up to the eye, the forearm hangs down out of the view
+		elbow = elbow.lerp(Vector3(0.20, -0.74, -0.02), smoothstep(0.16, 0.03, wrist.x))
+	elbow.y += minf(0.0, wrist.y + 0.30)
+	hand.hold(shape, at * ViewHand.frame(shape, hand.left).affine_inverse(), inv * elbow, look[2])
+
+func _r_shape(_moves_now: Moves) -> void:
+	_thumb.visible = kind == "revolver" and _cocking()
+
+## is the thumb on the hammer?
+func _cocking() -> bool:
+	return kind == "revolver" and ((act == "" and not jam and _since > COCK.x - 0.05 and _since < COCK.y + 0.03) or (act == "shut" and p > 0.74 and p < 0.98))
+
+## where the hand should be, as what, how wide
+func _hand(keys: Array[Stand], f: float) -> Array:
+	var i := 0
+	while i < keys.size() - 2 and f > keys[i + 1].t: i += 1
+	var a := keys[i]
+	var b := keys[mini(i + 1, keys.size() - 1)]
+	var u := clampf((f - a.t) / maxf(b.t - a.t, 0.0001), 0.0, 1.0)
+	var to := _between(keys, i, u)
+	# (the fingers open as they leave, and close round it at the last)
+	var who := b if a.shape == b.shape or u > (0.80 if b.shape in ROUND else 0.06) else a
+	var shape := who.shape
+	if shape == "grip" and _cocking(): shape = "cock"
+	return [to, shape, who.wide]
+
+func _at(keys: Array[Stand], f: float) -> Transform3D:
+	var i := 0
+	while i < keys.size() - 2 and f > keys[i + 1].t: i += 1
+	var b := keys[mini(i + 1, keys.size() - 1)]
+	return _between(keys, i, clampf((f - keys[i].t) / maxf(b.t - keys[i].t, 0.0001), 0.0, 1.0))
+
+## between key i and the next: slow out of a stop and into one, straight on through the others
+func _between(keys: Array[Stand], i: int, u: float) -> Transform3D:
+	var a := keys[i]
+	if keys.size() == 1: return _part(a.on) * a.at
+	var b := keys[i + 1]
+	if a.on == b.on and a.at.is_equal_approx(b.at): return _part(a.on) * a.at
+	var pa := _part(a.on) * a.at
+	var pb := _part(b.on) * b.at
+	var long := b.t - a.t
+	var va := Vector3.ZERO
+	var vb := Vector3.ZERO
+	if not a.stop and i > 0: va = (pb.origin - (_part(keys[i - 1].on) * keys[i - 1].at).origin) / (b.t - keys[i - 1].t) * long
+	if not b.stop and i + 2 < keys.size(): vb = ((_part(keys[i + 2].on) * keys[i + 2].at).origin - pa.origin) / (keys[i + 2].t - a.t) * long
+	var u2 := u * u
+	var u3 := u2 * u
+	var at := pa.origin * (2.0 * u3 - 3.0 * u2 + 1.0) + va * (u3 - 2.0 * u2 + u) + pb.origin * (3.0 * u2 - 2.0 * u3) + vb * (u3 - u2)
+	var turn := pa.basis.get_rotation_quaternion().slerp(pb.basis.get_rotation_quaternion(), u2 * (3.0 - 2.0 * u))
+	return Transform3D(Basis(turn), at)
+
+# ── what is in the hands ──
+## moments that happen once: the old magazine let go, the empties falling out, a round in its chamber
+func _note_moments(m: Moves, name: String, f: float, jumped: bool) -> void:
+	var from := _was_p if name == _was and not jumped else -1.0
+	var passed := func(t: float) -> bool: return from < t and f >= t and from >= 0.0
+	if kind == "revolver":
+		if name == "open" and passed.call(Weapons.WORK_MOMENT.revolver.open):
+			for i in 6:
+				if _chamber[i] == 2:
+					_chamber[i] = 0
+					dropped += 1
+		if name == "load" and passed.call(Weapons.WORK_MOMENT.revolver.load): _chamber[posmod(_turn + rounds - 1, 6)] = 1
+	if kind in ["sidearm", "repeater"]:
+		var had := _mag_in
+		_mag_in = not (f >= m.old.x and f < m.held.y) if name in ["reload", "topup"] else not out
+		if had and not _mag_in and name == "reload" and kind == "sidearm" and passed.call(m.old.x): _let_fall(Transform3D(), Vector3(-0.05, -0.55, 0.02))
+		if name == "reload" and kind == "repeater" and passed.call(m.old.y): _let_fall(_mag_with_hand(), Vector3(-0.9, -0.7, 0.25))
+
+func _let_fall(at: Transform3D, v: Vector3) -> void:
+	if not parts.has("mag"): return
+	_fall.mesh = (parts.mag as MeshInstance3D).mesh
+	_fall_at = _gun * at
+	_fall_v = v
+	_fall_t = 0.0
+
+func _show_held(m: Moves) -> void:
+	_round.visible = false
+	_with = false
+	if kind in ["sidearm", "repeater"]:
+		var in_hand := _own == "stow" and _was == "stow" and _f < 0.45
+		if _was in ["reload", "topup"]: in_hand = (_f >= m.old.x and _f < m.old.y) or (_f >= m.held.x and _f < m.held.y)
+		_with = in_hand
+		var at := _mag_with_hand() if in_hand else Transform3D()
+		for what: String in ["mag", "att_mag", "mag_round"]:
+			if parts.has(what):
+				(parts[what] as Node3D).transform = at
+				(parts[what] as Node3D).visible = in_hand or _mag_in
+	elif _was == "load":
+		_round.visible = _f >= m.held.x and _f < m.held.y
+		if _round.visible:
+			var hand := hand_l if kind == "scatter" else hand_r
+			# (between the tips of the fingers, and in line with where it's going by the time it gets there)
+			var at := hand.palm.transform * Transform3D(Basis.IDENTITY, TIP[kind])
+			var line := Quaternion.IDENTITY
+			var straight := 1.0 if kind == "revolver" else smoothstep(0.40, 0.62, _f)
+			_round.transform = Transform3D(Basis(at.basis.get_rotation_quaternion().slerp(line, straight)), at.origin)
+			if kind == "revolver": _round.position.z -= PUSHED * smoothstep(0.52, 0.70, _f)
+	_fall.visible = _fall_t < 0.6
+	if _fall.visible:
+		var t := _fall_t
+		var spin := Basis.from_euler(Vector3(2.2, 0.6, 3.0 if kind == "repeater" else 0.7) * t)
+		var c := Vector3(0, -0.07, 0) if kind == "sidearm" else Vector3(0, -0.09, -0.14)
+		var fell := _fall_v * t + Vector3(0, -4.9 * t * t, 0)
+		_fall.transform = _gun.affine_inverse() * Transform3D(Basis.IDENTITY, fell) * _fall_at * Transform3D(Basis.IDENTITY, c) * Transform3D(spin, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -c)
+
+func _mag_with_hand() -> Transform3D:
+	return hand_l.palm.transform * _foot().affine_inverse()
+
+## the middle of the magazine's underside, the magazine standing on it
+func _foot() -> Transform3D:
+	var longer := 0.078 if parts.has("att_mag") else 0.0
+	if kind == "sidearm":
+		var tilt := Basis(Vector3.RIGHT, deg_to_rad(-8))
+		return Transform3D(tilt, Vector3(0, -0.110, -0.0035) + tilt * Vector3(0, -0.011 - longer, 0.0))
+	var lean := Basis(Vector3.RIGHT, deg_to_rad(12))
+	return Transform3D(lean, Vector3(0, -0.166, -0.136) + lean * Vector3(0, -0.010 - longer, 0.0))
+
+# ── the movements themselves ──
+func _key(t: float, left: bool, shape: String, at: Transform3D, on := "", stop := true, wide := 0.0) -> Stand:
+	var k := Stand.new()
+	k.t = t
+	k.shape = shape
+	k.at = at * ViewHand.frame(shape, left)
+	k.on = on
+	k.stop = stop
+	k.wide = wide
+	return k
+
+## the left hand open, on its way round the gun from one hold to the next: `at`: how far from where it holds a pistol
+func _open_l(t: float, at: Vector3, roll := 0.2) -> Stand:
+	return _key(t, true, "loose", _to(at, Vector3(0.1, 0.15, roll)), "", false)
+
+func _turned(t: float, at: Vector3, turn: Vector3, stop := true) -> Stand:
+	var k := Stand.new()
+	k.t = t
+	k.at = Transform3D(Basis.from_euler(turn), at)
+	k.stop = stop
+	return k
+
+static func _to(at: Vector3, turn := Vector3.ZERO) -> Transform3D:
+	return Transform3D(Basis.from_euler(turn), at)
+
+## the left hand's place while nothing happens
+func _rest_l(t: float) -> Stand:
+	if parts.has("att_grip"):
+		var f: Vector3 = _g.fore if _g.fore != null else Vector3(0, 0, -0.12)
+		return _key(t, true, "hold", _to(Vector3(f.x, _low() - 0.050, f.z)), "pump" if kind == "scatter" else "")
+	match kind:
+		"repeater": return _key(t, true, "fore", _to(Vector3(0, -0.012, -0.345)), "", true, 0.031)
+		"scatter": return _key(t, true, "fore", _to(Vector3(0, -0.016, -0.372)), "pump", true, 0.0275)
+		"longrifle": return _key(t, true, "fore", _to(Vector3(0, -0.024, -0.505)), "", true, 0.0195)
+	return _key(t, true, "support", Transform3D())
+
+func _low() -> float:
+	return minf((_g.fore as Vector3).y - 0.004, GunModel._pump_bottom(_m)) if _g.fore != null else -0.01
+
+func _rest_r(t: float) -> Stand:
+	return _key(t, false, "stock" if kind in ["scatter", "longrifle"] else "grip", Transform3D())
+
+func _away_l(t: float) -> Stand:
+	return _key(t, true, "mag", _to(AWAY_L, Vector3(0.6, -0.3, 0.3)), "rig")
+
+func _moves(name: String) -> Moves:
+	if _acts.has(name): return _acts[name]
+	var m := Moves.new()
+	m.r = [_rest_r(0.0)]
+	match name:
+		"both": m.l = [_rest_l(0.0)]
+		"one": m.l = [_away_l(0.0)]
+		"stow": m.l = [_key(0.0, true, "mag", _to(Vector3(-0.10, -0.40, -0.30), Vector3(0.3, -0.3, 0.2)), "rig"), _belt_l(0.45), _rest_l(1.0) if both else _away_l(1.0)]
+		_:
+			if has_method("_" + kind + "_" + name): call("_" + kind + "_" + name, m)
+			else: push_error("no %s for the %s" % [name, kind])
+	if m.l.is_empty(): m.l = [_rest_l(0.0)]
+	if name != "stow": _acts[name] = m
+	return m
+
+func _belt_l(t: float) -> Stand:
+	return _key(t, true, "clip" if kind == "repeater" else "mag", _to(BELT_L, Vector3(0.35, -0.35, 0.25)), "rig")
+
+## a key for the hand under the magazine, that far out along it and turned
+func _under(t: float, down: float, stop := true, turn := 0.0, about := Vector3.ZERO, aside := Vector3.ZERO) -> Stand:
+	var foot := _foot()
+	var at := Transform3D(Basis.IDENTITY, -foot.basis.y * down + aside) * foot
+	if turn != 0.0: at = Transform3D(Basis.IDENTITY, -foot.basis.y * down + aside) * _hinged(about, turn) * foot
+	return _key(t, true, "clip" if kind == "repeater" else "mag", at, "", stop)
+
+# THE SIDEARM. Empty: the magazine drops out of it by itself while the hand is already on its way for the next; pushed home with the heel of
+# the hand; then over the top, and the slide pulled off its catch and let go. With a round in it the old one is taken out and kept
+func _sidearm_reload(m: Moves) -> void:
+	_sidearm_topup(m)
+	m.old = Vector2(0.20, 0.20)
+	var on := _to(Vector3(0, 0.076, 0.004))
+	m.l = [_rest_l(0.0), _open_l(0.05, Vector3(-0.030, -0.015, 0.01)), _open_l(0.20, Vector3(-0.100, -0.130, 0.03), 0.4), _belt_l(0.41),
+		_under(0.605, 0.085, false, 0.0, Vector3.ZERO, Vector3(-0.004, -0.004, 0.004)), _under(0.68, 0.0), _under(0.715, -0.0),
+		_open_l(0.738, Vector3(-0.070, -0.010, 0.02), 0.0), _key(0.775, true, "rack", _to(Vector3(-0.060, 0.115, 0.050), Vector3(0, 0, 0.30)), "", false),
+		_key(0.805, true, "rack", on, "slide"), _key(0.88, true, "rack", on, "slide"),
+		_key(0.915, true, "rack", _to(Vector3(-0.030, 0.115, 0.080), Vector3(0.15, 0.1, 0.2)), "", false), _open_l(0.962, Vector3(-0.045, 0.010, 0.02)), _rest_l(1.0)]
+	m.num.slide = [[0.0, 0.036], [0.81, 0.036], [0.865, 0.045], [0.88, 0.045], [0.897, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.13, Vector3(-0.065, 0.135, -0.050), Vector3(0.30, 0.10, -0.50)),
+		_turned(0.20, Vector3(-0.070, 0.150, -0.050), Vector3(0.36, 0.12, -0.42)), _turned(0.33, Vector3(-0.075, 0.130, -0.050), Vector3(0.24, 0.14, -0.55)),
+		_turned(0.60, Vector3(-0.080, 0.132, -0.050), Vector3(0.26, 0.14, -0.58)), _turned(0.68, Vector3(-0.078, 0.152, -0.055), Vector3(0.30, 0.13, -0.55)),
+		_turned(0.74, Vector3(-0.075, 0.126, -0.050), Vector3(0.18, -0.10, -0.15)), _turned(0.81, Vector3(-0.070, 0.122, -0.050), Vector3(0.10, -0.85, 0.10)),
+		_turned(0.875, Vector3(-0.068, 0.126, -0.025), Vector3(0.14, -0.90, 0.12)), _turned(0.91, Vector3(-0.058, 0.112, -0.074), Vector3(-0.02, -0.78, 0.06)),
+		_turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _sidearm_topup(m: Moves) -> void:
+	m.old = Vector2(0.125, 0.41)
+	m.held = Vector2(0.41, 0.68)
+	m.l = [_rest_l(0.0), _open_l(0.045, Vector3(-0.070, -0.075, 0.02)), _under(0.085, 0.045, false), _under(0.125, 0.0), _under(0.215, 0.10, false, 0.0, Vector3.ZERO, Vector3(-0.012, 0, 0.01)), _belt_l(0.41),
+		_under(0.605, 0.085, false, 0.0, Vector3.ZERO, Vector3(-0.004, -0.004, 0.004)), _under(0.68, 0.0), _under(0.73, 0.0), _under(0.80, 0.055, false, 0.0, Vector3.ZERO, Vector3(-0.015, 0, 0)), _open_l(0.90, Vector3(-0.045, -0.030, 0.02)), _rest_l(1.0)]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.14, Vector3(-0.065, 0.130, -0.050), Vector3(0.24, 0.10, -0.50)),
+		_turned(0.21, Vector3(-0.072, 0.118, -0.050), Vector3(0.20, 0.12, -0.52)), _turned(0.60, Vector3(-0.080, 0.132, -0.050), Vector3(0.26, 0.14, -0.58)),
+		_turned(0.68, Vector3(-0.078, 0.152, -0.055), Vector3(0.30, 0.13, -0.55)), _turned(0.76, Vector3(-0.065, 0.126, -0.050), Vector3(0.20, 0.10, -0.42)),
+		_turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+# a stuck case: over the top, the slide pulled hard, and it flies
+func _sidearm_clear(m: Moves) -> void:
+	var on := _to(Vector3(0, 0.076, 0.004))
+	m.l = [_rest_l(0.0), _open_l(0.07, Vector3(-0.045, 0.010, 0.01)), _key(0.20, true, "rack", _to(Vector3(-0.060, 0.135, 0.050), Vector3(0, 0, 0.30)), "", false), _key(0.31, true, "rack", on, "slide"),
+		_key(0.60, true, "rack", on, "slide"), _key(0.71, true, "rack", _to(Vector3(-0.035, 0.120, 0.080), Vector3(0.15, 0.1, 0.2)), "", false), _open_l(0.88, Vector3(-0.045, 0.015, 0.02)), _rest_l(1.0)]
+	m.num.slide = [[0.0, 0.013], [0.33, 0.013], [0.50, 0.045], [0.60, 0.045], [0.635, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.30, Vector3(-0.060, 0.095, -0.04), Vector3(0.10, -0.75, 0.16)),
+		_turned(0.50, Vector3(-0.062, 0.100, -0.010), Vector3(0.18, -0.82, 0.22)), _turned(0.62, Vector3(-0.060, 0.085, -0.05), Vector3(0.0, -0.66, 0.12)),
+		_turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+# THE REPEATER. The magazine is hooked on by its front edge and rocked: out forward, and empty it's thrown aside; the new one hooked in and
+# rocked back till it catches. Then the handle at the back of the receiver
+const LIP := Vector3(0, 0.0, -0.172)
+func _repeater_reload(m: Moves) -> void:
+	_repeater_topup(m)
+	m.old = Vector2(0.12, 0.262)
+	m.l = [_rest_l(0.0), _open_l(0.045, Vector3(-0.020, -0.050, -0.27), 0.9), _under(0.12, 0.0), _under(0.20, 0.002, true, 0.42, LIP), _under(0.262, 0.10, false, 0.55, LIP, Vector3(-0.10, 0, 0.0)), _belt_l(0.42),
+		_under(0.575, 0.045, false, 0.50, LIP), _under(0.625, 0.0, true, 0.38, LIP), _under(0.68, 0.0), _under(0.715, 0.0),
+		_open_l(0.738, Vector3(-0.060, 0.010, -0.01)), _key(0.775, true, "rack", _to(Vector3(-0.080, 0.115, 0.13), Vector3(0, 0, 0.35)), "", false),
+		_key(0.81, true, "rack", _handle(), "handle"), _key(0.88, true, "rack", _handle(), "handle"),
+		_key(0.915, true, "rack", _to(Vector3(-0.07, 0.115, 0.09), Vector3(0.1, 0.2, 0.3)), "", false), _open_l(0.962, Vector3(-0.045, 0.020, -0.20), 0.5), _rest_l(1.0)]
+	m.num.handle = [[0.0, 0.0], [0.812, 0.0], [0.872, float(_m.handle_travel)], [0.88, float(_m.handle_travel)], [0.902, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.12, Vector3(-0.040, 0.065, 0.030), Vector3(0.20, 0.05, -0.42)),
+		_turned(0.20, Vector3(-0.048, 0.056, 0.035), Vector3(0.12, 0.07, -0.50)), _turned(0.28, Vector3(-0.040, 0.082, 0.030), Vector3(0.28, 0.05, -0.36)),
+		_turned(0.58, Vector3(-0.046, 0.076, 0.030), Vector3(0.26, 0.07, -0.44)), _turned(0.625, Vector3(-0.046, 0.084, 0.030), Vector3(0.30, 0.07, -0.44)),
+		_turned(0.68, Vector3(-0.044, 0.094, 0.045), Vector3(0.38, 0.06, -0.40)), _turned(0.74, Vector3(-0.080, 0.060, -0.070), Vector3(0.12, 0.12, -0.05)),
+		_turned(0.81, Vector3(-0.070, 0.050, -0.120), Vector3(0.0, 0.10, 0.10)), _turned(0.875, Vector3(-0.068, 0.054, -0.088), Vector3(0.06, 0.10, 0.14)),
+		_turned(0.915, Vector3(-0.056, 0.042, -0.135), Vector3(-0.035, 0.06, 0.04)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _handle() -> Transform3D:
+	return _to(Vector3(0, 0.074, 0.147))
+
+func _repeater_topup(m: Moves) -> void:
+	m.old = Vector2(0.12, 0.42)
+	m.held = Vector2(0.42, 0.68)
+	m.l = [_rest_l(0.0), _open_l(0.045, Vector3(-0.020, -0.050, -0.27), 0.9), _under(0.12, 0.0), _under(0.20, 0.002, true, 0.42, LIP), _under(0.275, 0.11, false, 0.35, LIP, Vector3(-0.03, 0, 0.03)), _belt_l(0.42),
+		_under(0.575, 0.045, false, 0.50, LIP), _under(0.625, 0.0, true, 0.38, LIP), _under(0.68, 0.0), _under(0.75, 0.0), _open_l(0.86, Vector3(-0.040, -0.075, -0.20), 0.6), _rest_l(1.0)]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.12, Vector3(-0.040, 0.065, 0.030), Vector3(0.20, 0.05, -0.42)),
+		_turned(0.20, Vector3(-0.048, 0.056, 0.035), Vector3(0.12, 0.07, -0.50)), _turned(0.32, Vector3(-0.044, 0.078, 0.030), Vector3(0.25, 0.06, -0.40)),
+		_turned(0.58, Vector3(-0.046, 0.076, 0.030), Vector3(0.26, 0.07, -0.44)), _turned(0.625, Vector3(-0.046, 0.084, 0.030), Vector3(0.30, 0.07, -0.44)),
+		_turned(0.68, Vector3(-0.044, 0.094, 0.045), Vector3(0.38, 0.06, -0.40)), _turned(0.77, Vector3(-0.050, 0.040, 0.02), Vector3(0.16, 0.12, -0.24)),
+		_turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _repeater_clear(m: Moves) -> void:
+	m.l = [_rest_l(0.0), _open_l(0.075, Vector3(-0.040, 0.000, -0.27), 0.5), _key(0.23, true, "rack", _to(Vector3(-0.095, 0.105, 0.04), Vector3(0, 0, 0.4)), "", false), _key(0.34, true, "rack", _handle(), "handle"),
+		_key(0.56, true, "rack", _handle(), "handle"), _key(0.68, true, "rack", _to(Vector3(-0.085, 0.115, 0.07), Vector3(0.1, 0.2, 0.35)), "", false), _open_l(0.86, Vector3(-0.045, 0.020, -0.20), 0.5), _rest_l(1.0)]
+	var far := float(_m.handle_travel)
+	m.num.handle = [[0.0, 0.0], [0.345, 0.0], [0.50, far], [0.56, far], [0.60, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.32, Vector3(-0.065, 0.055, -0.120), Vector3(0.02, 0.10, 0.35)),
+		_turned(0.50, Vector3(-0.065, 0.060, -0.085), Vector3(0.10, 0.11, 0.42)), _turned(0.62, Vector3(-0.056, 0.044, -0.130), Vector3(-0.03, 0.08, 0.22)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+# THE SCATTERGUN: pumped after every shot, and a shell at a time into the underside, thumbed forward
+func _scatter_pump(m: Moves) -> void:
+	m.num.pump = [[0.0, 0.0], [0.20, 0.0], [0.50, 0.09], [0.55, 0.09], [0.82, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.22, Vector3(0, 0, 0), Vector3(0.02, 0, 0)), _turned(0.52, Vector3(0.004, 0.006, 0.022), Vector3(0.07, 0.02, -0.06)),
+		_turned(0.82, Vector3(0, -0.004, -0.014), Vector3(-0.03, 0, 0.02)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _scatter_clear(m: Moves) -> void:
+	m.num.pump = [[0.0, 0.0], [0.22, 0.0], [0.50, 0.09], [0.60, 0.09], [0.85, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.22, Vector3(-0.02, 0.02, -0.01), Vector3(0.05, 0.10, 0.30)), _turned(0.50, Vector3(-0.02, 0.03, 0.03), Vector3(0.16, 0.12, 0.42)),
+		_turned(0.85, Vector3(-0.02, 0.012, -0.018), Vector3(-0.02, 0.06, 0.20)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _scatter_load(m: Moves) -> void:
+	m.held = Vector2(0.42, 0.93)
+	var turn := Vector3(0.20, 0.10, -0.55)
+	var to := func(at: Vector3) -> Transform3D: return _fingers(true, at, turn, Vector3(-0.47, -0.62, 0.62), Vector3(-0.88, 0.33, -0.33))
+	m.l = [_key(0.0, true, "pinch", to.call(Vector3(0, -0.010, -0.140))), _key(0.10, true, "pinch", to.call(Vector3(-0.010, -0.050, -0.105)), "", false),
+		_key(0.42, true, "pinch", _to(BELT_L + Vector3(0.05, 0.10, -0.04), Vector3(0.5, -0.4, 0.2)), "rig"),
+		_key(0.76, true, "pinch", to.call(Vector3(-0.002, -0.034, -0.105)), "", false), _key(1.0, true, "pinch", to.call(Vector3(0, -0.010, -0.140)))]
+	var a := Vector3(-0.05, 0.085, -0.03)
+	m.gun = [_turned(0.0, a + Vector3(0, 0.010, 0), turn + Vector3(0.03, 0, 0)), _turned(0.45, a, turn), _turned(0.80, a, turn - Vector3(0.01, 0, 0.02)), _turned(1.0, a + Vector3(0, 0.010, 0), turn + Vector3(0.03, 0, 0))]
+
+# THE LONG RIFLE: the bolt up and back, rounds pressed down into it one by one, and the bolt home (Weapons.bolt_at)
+const PORT := Vector3(0.004, 0.045, -0.075)
+# a round's middle, from that of the fingers and thumb that hold it by their tips
+const TIP := {"revolver": Vector3(0, 0, -0.036), "longrifle": Vector3(0, 0, -0.045), "scatter": Vector3(0, 0, -0.036)}
+func _bolt_gun(m: Moves, far: float, name: String) -> void:
+	if name == "open":
+		m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.42, Vector3(-0.02, 0.010, -0.015) * far, Vector3(0.0, 0.03, 0.16) * far),
+			_turned(0.82, Vector3(-0.022, 0.014, 0.010) * far, Vector3(0.05, 0.04, 0.13) * far), _turned(1.0, Vector3(-0.022, 0.012, 0.0) * far, Vector3(0.03, 0.03, 0.13) * far)]
+	else:
+		m.gun = [_turned(0.0, Vector3(-0.022, 0.012, 0.0) * far, Vector3(0.03, 0.03, 0.13) * far), _turned(0.58, Vector3(-0.018, 0.008, -0.022) * far, Vector3(-0.02, 0.02, 0.12) * far),
+			_turned(0.80, Vector3(-0.004, -0.002, -0.004) * far, Vector3(0.0, 0.0, -0.05) * far), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+func _longrifle_open(m: Moves) -> void:
+	m.r = [_rest_r(0.0), _key(0.07, false, "knob", _to(Vector3(0.050, 0.020, 0.050)), "knob", false), _key(0.16, false, "knob", Transform3D(), "knob"), _key(1.0, false, "knob", Transform3D(), "knob")]
+	_bolt_gun(m, 1.0, "open")
+
+func _longrifle_clear(m: Moves) -> void:
+	_longrifle_open(m)
+
+func _longrifle_shut(m: Moves) -> void:
+	m.r = [_key(0.0, false, "knob", _to(Vector3(0.010, 0.010, 0.020)), "knob"), _key(0.20, false, "knob", Transform3D(), "knob"), _key(0.80, false, "knob", Transform3D(), "knob"), _key(0.90, false, "knob", _to(Vector3(0.050, 0.020, 0.055)), "knob", false), _rest_r(1.0)]
+	_bolt_gun(m, 1.0, "shut")
+
+func _longrifle_load(m: Moves) -> void:
+	m.held = Vector2(0.29, 0.76)
+	var turn := Vector3(0.10, 0.10, 0.36)
+	var to := func(at: Vector3) -> Transform3D: return _fingers(false, at, turn, Vector3(0.79, 0.06, 0.61), Vector3(-0.30, 0.90, 0.31))
+	var over := PORT + Vector3(0.022, 0.040, 0.012)
+	m.r = [_key(0.0, false, "pinch", to.call(over)), _key(0.09, false, "pinch", to.call(over + Vector3(0.070, 0.020, 0.030)), "", false), _key(0.29, false, "pinch", _to(POUCH_R, Vector3(-0.3, 0.2, -0.3)), "rig"), _key(0.50, false, "pinch", to.call(over + Vector3(0.060, 0.015, 0.025)), "", false), _key(0.60, false, "pinch", to.call(PORT + Vector3(0.002, 0.016, 0.004)), "", false),
+		_key(0.72, false, "pinch", to.call(PORT)), _key(0.77, false, "pinch", to.call(PORT)), _key(1.0, false, "pinch", to.call(over))]
+	var a := Vector3(-0.085, 0.045, -0.05)
+	m.gun = [_turned(0.0, a, turn), _turned(0.55, a + Vector3(0, 0.004, 0), turn + Vector3(0.01, 0, 0.02)), _turned(0.73, a + Vector3(0, -0.012, 0), turn - Vector3(0.03, 0, 0)), _turned(1.0, a, turn)]
+
+# THE REVOLVER. The left hand comes under it and pushes the cylinder out, the muzzle goes up and the rod throws out the empties (what is
+# unshot stays), the muzzle down, and the right hand puts rounds in where one is missing. Then it's swung shut, and the thumb cocks it
+## two fingers and the thumb with a round between their tips at `at`, while the gun is held turned so: where the forearm comes from, and where
+## the back of the hand looks, are the rig's
+func _fingers(left: bool, at: Vector3, turn: Vector3, from: Vector3, looks: Vector3) -> Transform3D:
+	var z := from.normalized()
+	var y := looks.slide(z).normalized()
+	var b := Basis.from_euler(turn).inverse() * Basis(y.cross(z), y, z) * ViewHand.frame("pinch", left).basis.inverse()
+	return Transform3D(b, at - b * (TIP[kind] as Vector3))
+
+## where a round goes in, on the open cylinder, `far` metres behind it; the hand comes to it from the right and from below
+func _loading(far: float, aside := Vector3.ZERO) -> Transform3D:
+	var c := GunModel._v3(_m.crane)
+	var turn := Basis(Vector3.BACK, deg_to_rad(float(_m.crane_turn)))
+	var at := c + turn * (GunModel._v3(_m.cyl_axis) - c) + turn * Basis(Vector3.BACK, deg_to_rad(-60.0 * SPOT)) * Vector3(0, float(_m.chamber), 0)
+	at.z = float(_m.round_z) + far
+	return _fingers(false, at + aside, LOAD_TURN, LOAD_FROM, LOAD_BACK)
+
+const LOAD_TURN := Vector3(-0.70, 0.30, 0.30)    # how the gun is held to load it
+const LOAD_FROM := Vector3(0.42, -0.45, 0.78)    # where the forearm comes from, and the back of the hand looks (in the rig)
+const LOAD_BACK := Vector3(-0.55, 0.56, 0.62)
+
+## so far back the way the hand came
+func _back_off(far: float) -> Vector3:
+	return Basis.from_euler(LOAD_TURN).inverse() * LOAD_FROM * far
+
+func _hover_r(t: float) -> Stand:
+	return _key(t, false, "pinch", _loading(0.055, _back_off(0.095)))
+
+func _revolver_open(m: Moves) -> void:
+	m.l = [_rest_l(0.0), _open_l(0.20, Vector3(-0.040, -0.040, -0.04), 0.6), _key(0.30, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _key(1.0, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004)))]
+	m.r = [_rest_r(0.0), _rest_r(0.40), _key(0.49, false, "loose", _to(Vector3(0.035, -0.010, 0.030), Vector3(0, 0.2, 0)), "", false), _key(0.80, false, "pinch", _to(BELT_R, Vector3(-0.3, 0.2, -0.3)), "rig"), _hover_r(1.0)]
+	m.num.crane = [[0.0, 0.0], [0.26, 0.0], [0.46, 1.0]]
+	m.num.rod = [[0.0, 0.0], [0.50, 0.0], [0.60, 1.0], [0.66, 1.0], [0.80, 0.0]]
+	m.num.hammer = [[0.0, 1.0], [0.05, 1.0], [0.18, 0.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.28, Vector3(-0.12, 0.045, 0.02), Vector3(0.25, 0.10, 0.30)), _turned(0.50, Vector3(-0.15, 0.030, 0.00), Vector3(1.00, 0.10, 0.20)),
+		_turned(0.60, Vector3(-0.15, 0.012, 0.00), Vector3(1.10, 0.10, 0.15)), _turned(0.68, Vector3(-0.15, 0.030, 0.0), Vector3(0.98, 0.10, 0.15)), _load_way(1.0)]
+
+func _load_way(t: float, down := 0.0) -> Stand:
+	return _turned(t, Vector3(-0.150, 0.095 - down, -0.075), LOAD_TURN - Vector3(down * 2.0, 0, 0))
+
+func _revolver_load(m: Moves) -> void:
+	m.held = Vector2(0.0, 0.70)
+	m.l = [_key(0.0, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004)))]
+	m.r = [_hover_r(0.0), _key(0.42, false, "pinch", _loading(0.036), "", false), _key(0.70, false, "pinch", _loading(PUSHED)), _hover_r(1.0)]
+	m.num.crane = [[0.0, 1.0]]
+	m.num.hammer = [[0.0, 0.0]]
+	m.gun = [_load_way(0.0), _load_way(0.45), _load_way(0.70, 0.006), _load_way(1.0)]
+
+func _revolver_shut(m: Moves) -> void:
+	m.l = [_key(0.0, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _key(0.60, true, "cradle", _to(Vector3(-0.004, -0.004, 0.004))), _open_l(0.72, Vector3(-0.055, -0.040, -0.02), 0.6), _away_l(1.0)]
+	m.r = [_hover_r(0.0), _key(0.10, false, "pinch", _loading(0.060, _back_off(0.120)), "", false), _key(0.24, false, "loose", _to(Vector3(0.055, -0.060, 0.050), Vector3(0, 0.1, 0)), "", false), _rest_r(0.38), _rest_r(1.0)]
+	m.num.crane = [[0.0, 1.0], [0.36, 1.0], [0.55, 0.0]]
+	m.num.hammer = [[0.0, 0.0], [0.78, 0.0], [0.95, 1.0]]
+	m.gun = [_load_way(0.0), _turned(0.38, Vector3(-0.15, 0.050, 0.0), Vector3(0.05, 0.12, 0.15)), _turned(0.55, Vector3(-0.12, 0.045, 0.0), Vector3(0.12, 0.06, -0.28)), _turned(0.72, Vector3(-0.06, 0.02, 0.0), Vector3(-0.05, 0.02, 0.05)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+
+# a case that has swollen fast: the hand takes the cylinder and wrenches it round
+func _revolver_clear(m: Moves) -> void:
+	var c := GunModel._v3(_m.cyl_axis)
+	var over := _to(Vector3(0, c.y + 0.036, -0.082))
+	m.l = [_rest_l(0.0), _key(0.20, true, "rack", _to(Vector3(-0.060, 0.150, -0.060), Vector3(0, 0, 0.3)), "", false), _key(WRENCH.x, true, "rack", over, "wrench"), _key(WRENCH.y, true, "rack", over, "wrench"),
+		_key(0.64, true, "rack", _to(Vector3(-0.090, 0.130, -0.060), Vector3(0, 0, 0.9)), "", false), _away_l(1.0)]
+	m.num.hammer = [[0.0, 0.0], [0.70, 0.0], [0.90, 1.0]]
+	m.num.wrench = [[WRENCH.x, 0.0], [WRENCH.y, 1.0]]
+	m.gun = [_turned(0.0, Vector3.ZERO, Vector3.ZERO), _turned(0.30, Vector3(-0.08, 0.060, -0.02), Vector3(0.12, 0.10, -0.20)), _turned(WRENCH.y, Vector3(-0.08, 0.070, -0.02), Vector3(0.16, 0.10, 0.25)), _turned(0.68, Vector3(-0.05, 0.030, 0.0), Vector3(0.02, 0.05, -0.08)), _turned(1.0, Vector3.ZERO, Vector3.ZERO)]
+const WRENCH := Vector2(0.34, 0.52)

@@ -122,14 +122,13 @@
   ]
  },
  "LONG_RIFLE": {
-  "push": 4,
+  "push": 4.0,
   "kind": "longrifle",
   "gift": "through",
-  "mag": 1,
+  "mag": 5,
   "dmg": 18,
-  "rate": 0.55,
+  "rate": 0.4,
   "auto": false,
-  "reload": 2.2,
   "spread": 0.06,
   "spreadAdd": 0,
   "aimSpread": 0.0015,
@@ -149,12 +148,6 @@
   "fits": [
    "BRASS_SCOPE"
   ],
-  "steps": {
-   "open": 0.1,
-   "out": 0.25,
-   "in": 0.575,
-   "shut": 0.665
-  },
   "jam": 0.01,
   "clear": 0.9,
   "up": 0.35,
@@ -168,6 +161,49 @@
   },
   "drift": [
    0.012
-  ]
+  ],
+  "work": {
+   "open": 0.45,
+   "load": 0.55,
+   "shut": 0.5
+  }
+ },
+ "REVOLVER": {
+  "push": 3.0,
+  "kind": "revolver",
+  "mag": 6,
+  "dmg": 10,
+  "rate": 0.38,
+  "auto": false,
+  "spread": 0.007,
+  "spreadAdd": 0.012,
+  "recoil": 0.055,
+  "ammo": "ROUNDS",
+  "pellets": 1,
+  "twoHand": false,
+  "jam": 0.01,
+  "clear": 0.8,
+  "up": 0.25,
+  "aim": 15,
+  "drag": 0.6,
+  "kick": {
+   "first": 1.2,
+   "back": 0.88,
+   "speed": 9
+  },
+  "drift": [
+   -0.006,
+   0.005,
+   -0.004,
+   0.007,
+   -0.005,
+   0.006
+  ],
+  "work": {
+   "open": 0.8,
+   "load": 0.36,
+   "shut": 0.5
+  },
+  "fits": []
  }
 }

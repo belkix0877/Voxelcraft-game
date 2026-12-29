@@ -1110,6 +1110,11 @@
   "stack": 64,
   "desc": "Not a fish. Its fibres twist into string"
  },
+ "240": {
+  "id": 240,
+  "name": "Revolver",
+  "stack": 1
+  },
  "241": {
   "id": 241,
   "name": "Creel",

@@ -28,14 +28,10 @@ const GUN_RIG_SCALE := 0.28
 var _gun_root: Node3D
 var _gun: Node3D
 var _gun_parts := {}               # body, mag, pump, att_*: MeshInstance3D
-var _gun_arm_r: MeshInstance3D
-var _gun_arm_l: MeshInstance3D
+var _hands: GunHands                 # both hands, and what they move on it
 var _gun_flash: MeshInstance3D
-var _gun_round: MeshInstance3D       # the round in your fingers, on its way into a bolt gun
-var _case_out := false               # this reload's spent case has flown
+var _cases_seen := 0
 var _run := 0.0                      # how far the gun is swung aside because you sprint
-var _tilt := 0.0                     # how far the gun is turned towards you to load it
-var _mag_off := 0.0                  # how far the magazine is out of it
 var _dt := 0.0                       # this frame's time
 var _drag := Vector2.ZERO            # how far the gun trails behind your turning (sideways, up)
 var _drag_from := Vector2.ZERO       # where you looked a frame ago
@@ -43,6 +39,11 @@ var _gun_mat: ShaderMaterial
 var _gun_id := -1
 var _gun_att := ""
 var _tp_gun: Node3D
+var _tp_case: MeshInstance3D         # the case stuck in it
+var _bow: BowView                    # the bow, the arrow and both hands
+var _tp_bow: BowModel                # ...and in the body's
+var _bow_mat: ShaderMaterial
+var _bow_now := BowBody.Moment.new()
 # first-person casings and muzzle smoke, in the gun rig's own (camera) space so they leave the gun you see
 # (world-space ones flew off from a point half a block ahead: the 1.0.9 play test's floating squares)
 const FX_POOL := 12
@@ -142,6 +143,7 @@ func _on_hud_hidden(d: Dictionary) -> void:
 	hide_fp = bool(d.get("hidden", false))
 
 func _on_swing(d: Dictionary) -> void:
+	if d.get("bow", false): return      # an arrow shot: the hands know (Weapons.loosed)
 	if d.get("gun", false):
 		_gun_shot_fx()
 	if _swing >= 0.5:      # restart only once the last swing is mostly done (keeps a steady rhythm)
@@ -193,10 +195,8 @@ func _build_first_person() -> void:
 	player.camera.add_child(_gun_root)
 	_gun = Node3D.new()
 	_gun_root.add_child(_gun)
-	_gun_arm_r = _mi(GunModel.arm_mesh(), _gun_mat)
-	_gun_arm_l = _mi(GunModel.arm_mesh(), _gun_mat)
-	_gun.add_child(_gun_arm_r)
-	_gun.add_child(_gun_arm_l)
+	_hands = GunHands.new(_gun_mat)
+	_gun.add_child(_hands)
 	var flash_mat := StandardMaterial3D.new()
 	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -205,10 +205,12 @@ func _build_first_person() -> void:
 	flash_mat.no_depth_test = true
 	_gun_flash = _mi(GunModel.flash_mesh(), flash_mat)
 	_gun.add_child(_gun_flash)
-	_gun_round = _mi(GunModel.round_mesh(), _gun_mat)
-	_gun_round.visible = false
-	_gun.add_child(_gun_round)
 	_gun_root.visible = false
+	_bow_mat = GunModel.flat_material()
+	_bow = BowView.new(_bow_mat)
+	_bow.scale = Vector3.ONE * GUN_RIG_SCALE
+	_bow.visible = false
+	player.camera.add_child(_bow)
 	var casing := GunModel.casing_mesh()
 	var puff := QuadMesh.new()
 	puff.size = Vector2(0.06, 0.06)
@@ -256,6 +258,7 @@ func _build_gun(id: int, att: Array) -> void:
 	if _tp_gun != null:
 		_tp_gun.queue_free()
 	_tp_gun = Node3D.new()
+	_tp_case = null
 	_tp_hand.add_child(_tp_gun)
 	# web: the gun sits in the right fist, barrel forward
 	_tp_gun.transform = TP_GUN_BASE
@@ -268,6 +271,7 @@ func _build_gun(id: int, att: Array) -> void:
 			var tp := _mi(g[tag], _gun_mat)
 			tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_tp_gun.add_child(tp)
+			if tag == "case": _tp_case = tp
 	for k in att:
 		var am := GunModel.attachment(id, String(k))
 		if am != null:
@@ -276,10 +280,13 @@ func _build_gun(id: int, att: Array) -> void:
 			(_gun_parts["pump"] if k == "grip" and _gun_parts.has("pump") else _gun).add_child(fp)
 			_gun_parts["att_" + String(k)] = fp
 			_tp_gun.add_child(_mi(am, _gun_mat))
+	var same := _gun_id == id
 	_gun_id = id
 	_gun_att = str(att)
-	_tilt = 0.0
-	_mag_off = 1.0 if Guns.step_of(interaction.held()) == 1 else 0.0
+	if weapons != null: _tell_hands()
+	if same: _hands.refit(_gun_parts)
+	else: _hands.take_up(id, _gun_parts)
+	_cases_seen = weapons.cases if weapons != null else 0
 
 ## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
 ## an arm with an elbow has its forearm and hand in a part of their own
@@ -333,6 +340,9 @@ func _build_body() -> void:
 	_tp_item = MeshInstance3D.new()
 	_tp_item.material_override = _item_mat
 	_tp_hand.add_child(_tp_item)
+	_tp_bow = BowModel.new(_bow_mat)
+	_tp_bow.visible = false
+	_body.skel.add_child(_tp_bow)
 
 ## armor pieces from characters.json fitted over the body parts they cover, on the body's skeleton
 func _refresh_armor() -> void:
@@ -358,13 +368,18 @@ func _refresh_held(force: bool) -> void:
 	if not force:
 		_equip = 1.0
 	_held_id = id
-	_proxy.holding = id > 0
+	_proxy.holding = id > 0 and not is_bow(id)
 	_proxy.tool = String(Data.items.get(id, {}).get("tool", {}).get("type", "")) if id > 0 else ""
 	if _tp_gun != null and not Guns.is_gun(interaction.held()):
 		_tp_gun.queue_free()
 		_tp_gun = null
 		_gun_id = -1
 	if id <= 0:
+		_fp_item.mesh = null
+		_tp_item.mesh = null
+		return
+	if is_bow(id):
+		_bow.take_up()
 		_fp_item.mesh = null
 		_tp_item.mesh = null
 		return
@@ -389,6 +404,9 @@ func _refresh_held(force: bool) -> void:
 	if id == Angling.rod_id(): _fp_item.mesh = null      # (drawn in your hand by player/angling.gd: it bends)
 	_item_base = _fp_item.transform
 
+static func is_bow(id: int) -> bool:
+	return id == int(Data.item_ids.get("BOW", -1))
+
 # ── every frame ──
 func _process(dt: float) -> void:
 	if player == null:
@@ -400,9 +418,11 @@ func _process(dt: float) -> void:
 	_body.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if third else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_armor_mesh.cast_shadow = _body.mesh_instance.cast_shadow
 	_tp_item.cast_shadow = _body.mesh_instance.cast_shadow
+	if _tp_bow.shadow != _body.mesh_instance.cast_shadow: _tp_bow.cast(_body.mesh_instance.cast_shadow)
 	# the gun in the body's hand too: in first person it only casts its shadow. Drawn, it rose into view beside the
 	# first-person gun when aiming (the play test's "ghost gun" and the model inside the scope)
 	if _tp_gun != null:
+		if _tp_case != null: _tp_case.visible = Guns.jammed(interaction.held())
 		for c in _tp_gun.get_children():
 			if c is GeometryInstance3D and (c as GeometryInstance3D).cast_shadow != _body.mesh_instance.cast_shadow:
 				(c as GeometryInstance3D).cast_shadow = _body.mesh_instance.cast_shadow
@@ -420,6 +440,7 @@ func _process(dt: float) -> void:
 		_arm_mat.set_shader_parameter("light_level", level)
 		_item_mat.set_shader_parameter("light_level", level)
 		_gun_mat.set_shader_parameter("light_level", level)
+		_bow_mat.set_shader_parameter("light_level", level)
 		_proxy.sky = l.x / 15.0
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
@@ -450,8 +471,16 @@ func _pose_first_person() -> void:
 	_pose_weapon()
 
 ## guns: from the hip toward the centre when aiming, kick back on each shot, dip and roll to reload, turn
-## over to inspect; the bow pulls back as it's drawn
+## over to inspect; the bow has hands of its own (bow_view.gd)
 func _pose_weapon() -> void:
+	var bow_held := weapons != null and is_bow(_held_id)
+	_bow.visible = bow_held and _fp.visible
+	if bow_held:
+		_gun_root.visible = false
+		_fp_item.visible = false
+		_fp_arm.visible = false
+		_pose_bow()
+		return
 	if weapons == null or _held_id <= 0:
 		if _gun_root != null:
 			_gun_root.visible = false
@@ -465,14 +494,6 @@ func _pose_weapon() -> void:
 		_fp_arm.visible = false
 		_pose_gun()
 		return
-	elif weapons.holding_bow():
-		_fp_item.visible = true
-		# drawing: the bow comes up and in toward the eye and tilts, with a slight tremble at full draw
-		var dr := _ease(weapons.draw)
-		var tremble := sin(Time.get_ticks_msec() * 0.045) * 0.0025 * smoothstep(0.85, 1.0, weapons.draw)
-		tf.origin += Vector3(-0.07 * dr, 0.05 * dr + tremble, 0.1 * dr)
-		tf.basis = Basis(Vector3.BACK, -dr * 0.6) * Basis(Vector3.UP, dr * 0.25) * tf.basis
-		_fp_arm.visible = true
 	else:
 		_fp_arm.visible = true
 		_fp_item.visible = not player.riding()   # the board is under your feet, not in your hand
@@ -483,8 +504,7 @@ static func _ease(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return x * x * (3.0 - 2.0 * x)
 
-## the gun in first person (port of the web drawGun): hip or sights, kick, sprint carry, reload tilt with the
-## magazine dropping out and back (or the pump working shell by shell), the inspect turn, two hands, flash
+## the gun in first person: hip or sights, kick, swung aside at a sprint, and what the hands do with it (gun_hands.gd)
 func _pose_gun() -> void:
 	var g := GunModel.meshes(_gun_id)
 	var sight: float = g.sight
@@ -496,15 +516,15 @@ func _pose_gun() -> void:
 	var ads_y := float(g.ads_sight)
 	if Guns.has_att(held, "scope") and Weapons.scope_style(held) == "reflex":
 		ads_y = GunModel.reflex_eye(_gun_id)
-	var hx := 0.24
-	var hy := -0.22 - sight * 0.4
-	var hz := -0.42
+	var hip := -0.22 - sight * 0.4 + (0.03 if not bool(Guns.spec(_gun_id).get("twoHand", true)) else 0.0)
 	var walk := 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
-	var pos := Vector3(lerpf(hx, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
-		lerpf(hy, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk - _equip * 0.4,
-		lerpf(hz, float(g.ads_z), a) + k * 0.05)
-	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
-	m = _trailing() * m
+	_tell_hands()
+	_hands.step(_dt if Game.state != Game.State.PAUSED else 0.0)
+	var pos := Vector3(lerpf(0.24, 0.0, a) + sin(bob) * 0.012 * (1.0 - a) * walk,
+		lerpf(hip, -ads_y, a) - absf(cos(bob)) * 0.014 * (1.0 - a) * walk,
+		lerpf(-0.42, float(g.ads_z), a) + k * 0.05) + _hands.drawn_at
+	var m := Transform3D(Basis.IDENTITY, pos) * Transform3D(_hands.drawn_turn * Basis(Vector3.UP, 0.05 * (1.0 - a)) * Basis(Vector3.RIGHT, k * 0.09 + float(g.ads_pitch) * a), Vector3.ZERO)
+	m = _trailing(float(Guns.spec(_gun_id).get("drag", 1.0)), lerpf(1.0, 0.12, _ease(weapons.ads))) * m
 	# laid on a block it sinks onto it, a hair
 	m.origin.y -= 0.007 * weapons.rested * a
 	m = m * _shove()
@@ -512,73 +532,15 @@ func _pose_gun() -> void:
 	_run = move_toward(_run, 1.0 if player.sprinting and weapons.ads < 0.3 and not weapons.shooting_on_the_run() else 0.0, _dt * (14.0 if weapons.shooting_on_the_run() else 6.0))
 	var r := _ease(_run)
 	m = m * Transform3D(Basis(Vector3.UP, 0.6 * r) * Basis(Vector3.RIGHT, -0.35 * r), Vector3(0.04, -0.08, 0.02) * r)
-	var mag_off := 0.0
-	var pump_off := 0.0
-	var reload_roll := Basis.IDENTITY
-	var shells: bool = Guns.spec(_gun_id).get("shells", false)
-	var hand := HAND_R
-	_gun_round.visible = false
-	var arm_up := 1.15
-	if _gun_parts.has("bolt"):
-		hand = _pose_bolt(g)
-		if weapons.reload <= 0.0 and Guns.step_of(held) == 0:
-			# up to the eye the forearm hangs straight down, or it would fill the lower half of the view
-			hand += Vector3(0.0, -0.05, -0.02) * a
-			arm_up += 0.55 * a
-	# the turn towards you while you load. It never jumps: broken off, or taken up again halfway, it comes from where it is
-	var p := weapons.progress()
-	var bolt_gun := _gun_parts.has("bolt")
-	var want := 0.0
-	if p >= 0.0:
-		want = _ease(minf(1.0, p * (9.0 if bolt_gun else 4.0))) * _ease(minf(1.0, (1.0 - p) * (6.0 if bolt_gun else 5.0)))
-	_tilt = move_toward(_tilt, want, _dt * 7.0)
-	if bolt_gun:
-		# down off the shoulder and in towards the middle, its right side and the open breech turned up to you
-		reload_roll = Basis(Vector3.UP, 0.10 * _tilt) * Basis(Vector3.BACK, 0.42 * _tilt) * Basis(Vector3.RIGHT, 0.10 * _tilt)
-		m = m * Transform3D(reload_roll, Vector3(-0.07 * _tilt, 0.035 * _tilt, -0.06 * _tilt))
-	else:
-		# in toward the middle and a little up, rolled so the magazine well turns to face you, muzzle slightly up
-		# (it used to dip and roll the other way, out to the corner behind the hotbar)
-		reload_roll = Basis(Vector3.BACK, -0.6 * _tilt) * Basis(Vector3.RIGHT, 0.12 * _tilt)
-		m = m * Transform3D(reload_roll, Vector3(-0.09 * _tilt, 0.06 * _tilt, 0.03 * _tilt))
-		if not shells:
-			# the magazine: out and back in, and left out while the reload waits halfway
-			var off := 1.0 if Guns.step_of(held) == 1 else 0.0
-			if p >= 0.0 and not weapons.clearing:
-				off = 0.0 if p < 0.15 else (_ease((p - 0.15) / 0.25) if p < 0.4 else (1.0 if p < 0.55 else (1.0 - _ease((p - 0.55) / 0.25) if p < 0.8 else 0.0)))
-			_mag_off = move_toward(_mag_off, off, _dt * 7.0)
-			mag_off = _mag_off
-			# a stuck case flies when it comes free
-			if weapons.clearing and weapons.reload_stage > 0 and not _case_out:
-				_emit_case(g)
-			_case_out = weapons.clearing and weapons.reload_stage > 0
-		elif p >= 0.0:
-			pump_off = sin(p * PI) * 0.02
 	if weapons.inspect > 0.0:
 		var t := 1.0 - weapons.inspect / 2.2
 		var side := _ease(minf(1.0, t * 3.0)) * _ease(minf(1.0, (1.0 - t) * 3.0))
 		var flip := sin((t - 0.35) / 0.4 * PI) * 1.6 if (t > 0.35 and t < 0.75) else 0.0
 		m = m * Transform3D(Basis(Vector3.UP, 1.25 * side) * Basis(Vector3.BACK, flip), Vector3(-0.12 * side, 0.04 * side, 0.04 * side))
-	if weapons.pump > 0.0:
-		pump_off = sin((1.0 - weapons.pump / 0.55) * PI) * 0.09
+	m = m * _hands.moved
 	_gun.transform = m
-	var mag_t := Transform3D(Basis.IDENTITY, Vector3(0, -0.22 * mag_off, 0.05 * mag_off))
-	for part in ["mag", "att_mag"]:
-		if _gun_parts.has(part):
-			(_gun_parts[part] as Node3D).transform = mag_t
-			(_gun_parts[part] as Node3D).visible = p >= 0.0 or mag_off < 0.98      # left out, there's none to see
-	if _gun_parts.has("pump"): (_gun_parts.pump as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, pump_off))
-	# hands: the right on the grip, the left on the fore-end (or reaching for a fresh magazine)
-	_gun_arm_r.transform = Transform3D(Basis(Vector3.RIGHT, arm_up) * Basis(Vector3.UP, 0.28) * Basis.from_scale(Vector3.ONE * 0.8), hand) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.24))
-	var fore = g.fore
-	if fore == null and p >= 0.0 and mag_off > 0.1:
-		fore = Vector3(0, -0.12 - 0.2 * mag_off, -0.08)
-	_gun_arm_l.visible = fore != null
-	if fore != null:
-		var f: Vector3 = fore
-		# the left forearm keeps pointing back to the shoulder while the gun rolls for a reload (rolled with the gun,
-		# it swung out across the screen)
-		_gun_arm_l.transform = Transform3D(reload_roll.inverse() * Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, -0.75) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(f.x - 0.01, f.y - 0.02, f.z + pump_off)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.26))
+	_hands.place(m)
+	_brass(g)
 	_gun_flash.visible = weapons.flash > 0.0
 	if _gun_flash.visible:
 		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.15)), g.muzzle)
@@ -586,16 +548,78 @@ func _pose_gun() -> void:
 	if weapons.through_scope():
 		_gun_root.visible = false
 
+## what you do, told to the hands
+func _tell_hands() -> void:
+	var s = interaction.held()
+	var spec := Guns.spec(_gun_id)
+	var h := _hands
+	var pistol := String(spec.get("kind", "")) in ["sidearm", "revolver"]
+	h.act = ""
+	h.p = 0.0
+	if weapons._last_id != _gun_id: pass      # (just taken in hand: Weapons is still at the one before)
+	elif weapons.clearing and weapons.reload > 0.0:
+		h.act = "clear"
+		h.p = weapons.progress()
+		h.long = float(spec.clear)
+	elif weapons.work != "":
+		h.act = weapons.work
+		h.long = float(spec.work[weapons.work])
+		h.p = weapons.work_t / h.long
+	elif weapons.reload > 0.0:
+		h.act = "load" if spec.get("shells", false) else ("reload" if weapons._from_empty or Guns.step_of(s) == 2 else "topup")
+		h.p = weapons.progress()
+		h.long = float(spec.reload)
+	elif weapons.pump > 0.0 and spec.get("pump", false):
+		h.act = "pump"
+		h.p = 1.0 - weapons.pump / 0.55
+		h.long = 0.55
+	h.out = Guns.step_of(s) == 1
+	h.jam = Guns.jammed(s)
+	h.rounds = Guns.mag_of(s) if s != null else 0
+	h.back = h.rounds <= 0 or Guns.step_of(s) == 2
+	h.shots = weapons.shots
+	h.pull = Input.is_action_pressed("attack") and Game.is_playing()
+	# a pistol's other hand lets go to run, climb, or look it over; the revolver's comes only to aim
+	h.both = not pistol or (weapons.inspect <= 0.0 and not player.on_ladder and (weapons.ads > 0.3 if String(spec.kind) == "revolver" else not player.sprinting))
+
+## the cases that came out since the last frame
+func _brass(g: Dictionary) -> void:
+	if weapons.cases != _cases_seen:
+		_cases_seen = weapons.cases
+		match _hands.kind:
+			"longrifle": _emit_fx("casing", _gun.transform * Vector3(0.02, 0.055, -0.05), Vector3(randf_range(1.5, 1.9), randf_range(2.3, 2.8), randf_range(0.3, 0.7)), 0.6)
+			"sidearm", "repeater": _emit_case(g)
+	# the revolver's empties slide out of the cylinder and drop
+	while _hands.dropped > 0:
+		_hands.dropped -= 1
+		_emit_fx("casing", _gun.transform * (_hands.cylinder_mouth() + Vector3(randf_range(-0.012, 0.012), randf_range(-0.012, 0.012), 0.0)),
+			_gun.transform.basis * Vector3(randf_range(-0.15, 0.15), randf_range(-0.1, 0.1), randf_range(0.35, 0.7)), 0.7, 1.7)
+
 ## a heavy gun follows your turning late and comes to rest softly; at the eye it hardly may, or you couldn't aim
-func _trailing() -> Transform3D:
+func _trailing(heavy: float, loose: float) -> Transform3D:
 	var look := Vector2(player.yaw, player.pitch)
 	var turned := look - _drag_from
 	_drag_from = look
 	if absf(turned.x) > 1.0 or absf(turned.y) > 1.0: turned = Vector2.ZERO      # put somewhere else, not turned
-	var heavy := float(Guns.spec(_gun_id).get("drag", 1.0))
 	_drag = (_drag + turned * 0.35 * heavy).limit_length(0.10 * heavy) * exp(-_dt * lerpf(14.0, 7.0, minf(1.0, heavy / 1.5)))
-	var loose := lerpf(1.0, 0.12, _ease(weapons.ads))
 	return Transform3D(Basis(Vector3.UP, -_drag.x * loose) * Basis(Vector3.RIGHT, -_drag.y * loose), Vector3(_drag.x, -_drag.y, 0.0) * 0.12 * loose)
+
+## the bow: what you do, told to the hands
+func _pose_bow() -> void:
+	_bow.draw = weapons.draw
+	_bow.drawing = weapons._drawing
+	_bow.loosed = weapons.loosed
+	_bow.arrows = player.creative or inv.count(int(Data.item_ids.ARROW)) > 0
+	_bow.bob = player.bob
+	_bow.walking = 1.0 if (player.on_ground and Vector2(player.vel.x, player.vel.z).length() > 0.5) else 0.0
+	_bow.running = player.sprinting
+	_bow.equip = _equip
+	_bow.swing = _swing
+	_bow.trail = _trailing(0.5, lerpf(1.0, 0.25, _bow.raised()))
+	var was := _bow.nock
+	_bow.step(_dt if Game.state != Game.State.PAUSED else 0.0)
+	if was < BowView.AT_BELT and _bow.nock >= BowView.AT_BELT and _bow.arrows: Events.emit_event("sfx", {"name": "arrow_fetch"})
+	elif was < 1.0 and _bow.ready(): Events.emit_event("sfx", {"name": "arrow_nock"})
 
 ## the shove: drawn back a moment, the butt round and forward, and home. It lands where Weapons.STRIKE_LANDS says
 func _shove() -> Transform3D:
@@ -607,53 +631,14 @@ func _shove() -> Transform3D:
 	var back := sin(minf(1.0, t / (lands * 0.6)) * PI) * 0.35
 	return Transform3D(Basis(Vector3.UP, 0.95 * out) * Basis(Vector3.BACK, 0.35 * out) * Basis(Vector3.RIGHT, 0.25 * out), Vector3(-0.10 * out, 0.05 * out, -0.16 * out + 0.05 * back))
 
-const HAND_R := Vector3(0, -0.05, 0.02)      # where the right hand holds a gun
-
-## the bolt and the hand that works it (Weapons.bolt_at): up, back, down to the belt for a round, the round pressed in, home.
-## Returns where the right hand is
-func _pose_bolt(g: Dictionary) -> Vector3:
-	var steps: Dictionary = Guns.spec(_gun_id).steps
-	var step := Guns.step_of(interaction.held())
-	var p := weapons.progress()
-	if weapons.clearing:      # a stuck case: the bolt up and tugged back, and it stays open for the round
-		p *= float(steps.out)
-	elif p < 0.0:      # left halfway, it stays open
-		p = float(steps.out) + 0.02 if step > 0 else 0.0
-	var b := Weapons.bolt_at(p)
-	var axis: Vector3 = g.bolt_axis
-	var bolt := Transform3D(Basis.IDENTITY, axis + Vector3(0, 0, 0.078 * b.y)) * Transform3D(Basis(Vector3.BACK, 1.15 * b.x), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -axis)
-	(_gun_parts.bolt as Node3D).transform = bolt
-	if p <= 0.0:
-		_case_out = false
-		return HAND_R
-	if p > float(steps.out) and not _case_out:
-		_case_out = true
-		if player.view_mode == 0: _emit_fx("casing", _gun.transform * Vector3(0.02, 0.055, -0.05), Vector3(randf_range(1.5, 1.9), randf_range(2.3, 2.8), randf_range(0.3, 0.7)), 0.6)
-	var knob: Vector3 = bolt * (g.bolt_knob as Vector3) + Vector3(0.048, -0.052, 0.03)
-	var belt := Vector3(0.13, -0.34, 0.16)
-	var port := Vector3(0.052, 0.022, -0.05)
-	_gun_round.visible = p > 0.42 and p < 0.62
-	if p < 0.10: return HAND_R.lerp(knob, _ease(p / 0.10))
-	if p < 0.27: return knob
-	if p < 0.42: return knob.lerp(belt, _ease((p - 0.27) / 0.15))
-	if p < 0.62:
-		var at := belt.lerp(port, _ease((p - 0.42) / 0.13))
-		# the round goes in under the thumb: forward and down into the breech
-		var press := _ease((p - 0.55) / 0.07)
-		_gun_round.position = at + Vector3(-0.034, 0.05, -0.03) + Vector3(-0.012, -0.03, -0.02) * press
-		return at + Vector3(0, -0.008, -0.012) * press
-	if p < 0.66: return port.lerp(knob, _ease((p - 0.62) / 0.04))
-	if p < 0.84: return knob
-	return knob.lerp(HAND_R, _ease((p - 0.84) / 0.10))
-
 ## a shot in first person: a casing flicked up and out of the right side (not for the pump gun, which ejects as it
-## pumps, nor a bolt gun: _pose_bolt), and a soft puff or two of smoke drifting off the muzzle
+## pumps, nor one loaded round by round: _brass), and a soft puff or two of smoke drifting off the muzzle
 func _gun_shot_fx() -> void:
 	if player.view_mode != 0 or not _gun_root.visible or _gun_id <= 0:
 		return
 	var g := GunModel.meshes(_gun_id)
 	var spec := Guns.spec(_gun_id)
-	if not spec.get("pump", false) and not spec.get("bolt", false) and not Guns.jammed(interaction.held()):
+	if not spec.get("pump", false) and not spec.has("work") and not Guns.jammed(interaction.held()):
 		_emit_case(g)
 	for i in Settings.scaled_count(5 if spec.get("bolt", false) else 2, Settings.particle_density()):
 		var mz := _gun.transform * (g.muzzle as Vector3)
@@ -664,7 +649,7 @@ func _emit_case(g: Dictionary) -> void:
 	var port := _gun.transform * Vector3(0.03, float(g.sight) * 0.7, float((g.muzzle as Vector3).z) * 0.25)
 	_emit_fx("casing", port, Vector3(randf_range(2.2, 2.8), randf_range(1.8, 2.4), randf_range(0.2, 0.6)), 0.55)
 
-func _emit_fx(kind: String, at: Vector3, vel: Vector3, life: float) -> void:
+func _emit_fx(kind: String, at: Vector3, vel: Vector3, life: float, big := 1.0) -> void:
 	for n in _fx.size():
 		var i := (_fx_next + n) % _fx.size()
 		var f: Dictionary = _fx[i]
@@ -677,7 +662,7 @@ func _emit_fx(kind: String, at: Vector3, vel: Vector3, life: float) -> void:
 			var node: Node3D = f.node
 			node.position = at
 			node.rotation = Vector3(0, randf() * TAU, 0) if kind == "casing" else Vector3(0, 0, randf() * TAU)
-			node.scale = Vector3.ONE
+			node.scale = Vector3.ONE * big
 			node.visible = true
 			return
 
@@ -764,17 +749,26 @@ func _pose_body(dt: float) -> void:
 	_proxy.attack_anim = maxf(0.0, _proxy.attack_anim - dt * 3.0)
 	_proxy.hurt = _hurt
 	_proxy.burn = 1.0 if (survival != null and survival.on_fire()) else 0.0
-	# third person: raise the gun to the eye when aiming, bring the bow up while drawing
+	# third person: raise the gun to the eye when aiming
 	var want_aim := 0.0
 	if weapons != null and not riding:
 		if Guns.is_gun(interaction.held()):
 			want_aim = maxf(weapons.ads, CARRY_AIM)   # a gun is carried half raised, all the way up when aiming
-		elif weapons.holding_bow():
-			want_aim = weapons.draw
 	_proxy.aim += (want_aim - _proxy.aim) * minf(1.0, dt * 12.0)
 	_proxy.aim_pitch = player.pitch
 	# (the gun lies along the arm in the fist, so raising the arm points the barrel where you aim)
+	var bow_held := is_bow(_held_id) and not riding
+	_tp_bow.visible = bow_held
+	if bow_held:
+		_bow_now.raised = _bow.raised()
+		_bow_now.pull = _bow.string_back()
+		_bow_now.pitch = player.pitch
+		_bow_now.nock = _bow.nock
+		_bow_now.arrows = _bow.arrows
+		BowBody.reach(_body, _bow_now)
+	else: _body.reach = {}
 	_body.animate(_proxy, dt)
+	if bow_held: BowBody.hold(_body, _tp_bow, _bow_now)
 	_pose_carried_gun()
 
 ## the gun in the body's hand: carried (TP_CARRY_*) until you aim, then along the arm, which points where you look
@@ -796,7 +790,7 @@ static func gun_carried(id: int, arm: Quaternion, aimed: float) -> Transform3D:
 static func gun_in_hand(id: int, att: Array, gun_mat: Material) -> Node3D:
 	var n := Node3D.new()
 	var g := GunModel.meshes(id)
-	var list := GunModel.PARTS.map(func(tag): return g[tag])
+	var list := GunModel.PARTS.filter(func(tag): return tag != "case").map(func(tag): return g[tag])
 	for k in att:
 		list.append(GunModel.attachment(id, String(k)))
 	for m in list:

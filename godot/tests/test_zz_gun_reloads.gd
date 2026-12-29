@@ -60,7 +60,7 @@ func test_in_a_world() -> String:
 		inv = main.inventory
 		main.mobs.spawning = false
 		main.mobs.clear()
-		for f in [_from_empty, _broken_off, _topping_up, _shells, _rifle, _stuck]:
+		for f in [_from_empty, _clicked, _broken_off, _topping_up, _shells, _rifle, _revolver, _stuck]:
 			if bad != "" and bad != "never reached PLAYING": break
 			bad = await f.call()
 	Weapons.dice = 1.0
@@ -109,18 +109,17 @@ func _until_step(s: Dictionary, step: int) -> void:
 		if Guns.step_of(s) == step: return
 		await _frames(1)
 
-func _steps_heard() -> Array: return heard.filter(func(n): return n in ["magout", "magin", "slide", "bolt_open", "bolt_close", "pump", "shell"])
+func _steps_heard() -> Array: return heard.filter(func(n): return String(n).begins_with("rev_") or n in ["magout", "magin", "slide", "bolt_open", "bolt_close", "pump", "shell"])
 
 ## a whole reload takes what it took before there were steps
 func _from_empty() -> String:
-	for e in [["SIDEARM", 1.35], ["REPEATER", 2.1], ["LONG_RIFLE", 2.2]]:
+	for e in [["SIDEARM", 1.35], ["REPEATER", 2.1]]:
 		var s: Dictionary = await _hold(e[0], 0, 40)
 		w.start_reload()
 		var n := await _until_done()
 		if absf(n - e[1] * 60.0) > 2.0: return "%s: %d ticks from empty, it was %.0f" % [e[0], n, e[1] * 60.0]
 		if int(s.mag) != Guns.mag_cap(s) or _rounds(s) != 40 or s.has("step"): return "%s after a reload: %s, %d rounds" % [e[0], s, _rounds(s)]
-		var want := ["bolt_open", "magin", "bolt_close"] if e[0] == "LONG_RIFLE" else ["magout", "magin", "slide"]
-		if _steps_heard() != want: return "%s sounded like %s" % [e[0], _steps_heard()]
+		if _steps_heard() != ["magout", "magin", "slide"]: return "%s sounded like %s" % [e[0], _steps_heard()]
 	return ""
 
 ## left off at each step, saved and opened, and gone on with
@@ -152,6 +151,32 @@ func _broken_off() -> String:
 			if absf(n - left) > 3.0: return "%s from step %d: %d ticks, wanted %.0f" % [key, step, n, left]
 			if _steps_heard() != (["magin", "slide"] if step == 1 else ["slide"]): return "%s from step %d sounded like %s" % [key, step, _steps_heard()]
 			if int(s.mag) != Guns.mag_cap(s) or _rounds(s) != 40 or s.has("step"): return "%s in the end: %s, %d rounds" % [key, s, _rounds(s)]
+	return ""
+
+## clicking away all the while saves no time (Mike): from empty, and topping up once the new rounds are in
+func _clicked() -> String:
+	for key in Data.tables.guns:
+		var spec: Dictionary = Data.tables.guns[key]
+		if not spec.has("steps"): continue
+		for mag in [0, 5]:
+			var s: Dictionary = await _hold(key, mag, 60)
+			w.start_reload()
+			if mag > 0:
+				while not w._quick and w.reload > 0.0: await _frames(1)      # before that a click may shoot the one in the chamber
+			var want := w.reload * 60.0
+			var n := 0
+			while not heard.has("gun_" + String(spec.kind)) and n < 400:
+				w._trigger = true
+				Input.action_press("attack")
+				await _frames(1)
+				n += 1
+			Input.action_release("attack")
+			if absf(n - want) > 2.0: return "%s from %d, clicked all the while, shoots after %d ticks, not %.0f" % [key, mag, n, want]
+	# shell by shell a shot may break it off: that's what it's for
+	var sg: Dictionary = await _hold("SCATTERGUN", 2, 10)
+	w.start_reload()
+	await _pull()
+	if int(sg.mag) != 1 or w.reload > 0.0: return "a shot doesn't break the scattergun's reload off: %s" % sg
 	return ""
 
 ## a round in the chamber: quicker, needn't be shut, and can be shot with the magazine out
@@ -206,20 +231,162 @@ func _shells() -> String:
 	if _steps_heard()[-1] != "shell" or int(s.mag) != 6: return "topping up: %s" % [_steps_heard()]
 	return ""
 
+## five in it: the bolt between shots, only the missing ones in a reload, and what's in stays in
 func _rifle() -> String:
-	for step in [1, 2]:
-		var s: Dictionary = await _hold("LONG_RIFLE", 0, 5)
-		await _until_step(s, step)
+	var spec: Dictionary = Data.tables.guns.LONG_RIFLE
+	var open := float(spec.work.open) * 60.0
+	var one := float(spec.work.load) * 60.0
+	var shut := float(spec.work.shut) * 60.0
+	for have in [0, 2, 4]:
+		var s: Dictionary = await _hold("LONG_RIFLE", have, 20)
+		w.start_reload()
+		await _frames(1)
+		var n := 1
+		var last := 0.0
+		while w.work != "" and n < 900:
+			if w.progress() >= 0.0 and w.progress() < last - 0.001: return "the bar goes back from %.2f to %.2f" % [last, w.progress()]
+			last = w.progress()
+			await _frames(1)
+			n += 1
+		var want: float = open + one * (5 - have) + shut
+		if absf(n - want) > 5.0: return "the rifle with %d in it: %d ticks to fill, not %.0f" % [have, n, want]
+		var heard_want := ["bolt_open"]
+		for i in 5 - have: heard_want.append("magin")
+		heard_want.append("bolt_close")
+		if _steps_heard() != heard_want: return "the rifle with %d in it sounded like %s" % [have, _steps_heard()]
+		if int(s.mag) != 5 or _rounds(s) != 20 + have or s.has("step"): return "the rifle filled from %d: %s, %d rounds" % [have, s, _rounds(s)]
+		w.start_reload()
+		await _frames(3)
+		if w.work != "": return "a full rifle is loaded again"
+	# shot after shot, clicking away: the bolt by itself, no round from the pack, one shot each time it's home
+	var s: Dictionary = await _hold("LONG_RIFLE", 5, 20)
+	var at: Array = []
+	for i in 500:
+		w._trigger = true
+		var was: int = heard.count("gun_longrifle")
+		await _frames(1)
+		if heard.count("gun_longrifle") > was: at.append(i)
+		if at.size() == 5: break
+	var every := float(spec.rate) * 60.0 + open + shut
+	for i in range(1, at.size()):
+		if absf(at[i] - at[i - 1] - every) > 3.0: return "shots at %s, not every %.0f ticks" % [at, every]
+	if at.size() != 5 or int(s.mag) != 0 or inv.count(_id("ROUNDS")) != 20: return "five shots: %s, %s" % [at, s]
+	if _steps_heard() != ["bolt_open", "bolt_close", "bolt_open", "bolt_close", "bolt_open", "bolt_close", "bolt_open", "bolt_close"]: return "five shots sounded like %s" % [_steps_heard()]
+	# empty, it goes on into loading; a pull is enough: the round in your fingers goes in, then it's shut
+	for i in 400:
+		if int(s.mag) == 2: break
+		await _frames(1)
+	await _frames(20)
+	await _pull()
+	for i in 200:
+		if w.work == "": break
+		await _frames(1)
+	if int(s.mag) != 3 or _rounds(s) != 20 or s.has("step") or w.reload > 0.0: return "a pull while loading: %s, %d rounds, still %.2f" % [s, _rounds(s), w.reload]
+	await _pull()
+	if int(s.mag) != 2 or Guns.step_of(s) != 3: return "then it doesn't shoot: %s" % s
+	# put away at any moment, saved and opened: nothing lost or doubled, and it ends shut and loaded
+	for wait in [5, 20, 40, 52, 58, 75, 90, 110]:
+		s = await _hold("LONG_RIFLE", 1, 20)
+		w._trigger = true
+		await _frames(1)
+		w._trigger = false
+		await _frames(wait + 24)
 		main.interaction.select(1)
 		await _frames(5)
-		if Guns.step_of(s) != step or _rounds(s) != 5: return "the rifle put away at step %d: %s" % [step, s]
+		if w.work != "" or _rounds(s) != 20: return "put away after %d: %s, %d rounds" % [wait, s, _rounds(s)]
+		var again := Inventory.new()
+		again.load_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
+		if again.slots[0] != inv.slots[0]: return "saved as %s, not %s" % [again.slots[0], inv.slots[0]]
 		main.interaction.select(0)
 		await _frames(2)
-		if (main.view._gun_parts.bolt as Node3D).transform.origin.z < 0.07: return "at step %d its bolt has shut itself" % step
-		heard.clear()
+		if Guns.step_of(s) == 1 and (main.view._gun_parts.bolt as Node3D).transform.origin.z < 0.07: return "its bolt has shut itself"
 		await _frames(30)
-		await _until_done()
-		if _steps_heard() != (["magin", "bolt_close"] if step == 1 else ["bolt_close"]) or int(s.mag) != 1 or _rounds(s) != 5: return "the rifle from step %d: %s, %s" % [step, _steps_heard(), s]
+		for i in 500:
+			if w.work == "": break
+			await _frames(1)
+		if int(s.mag) < 1 or _rounds(s) != 20 or s.has("step"): return "put away after %d, in the end: %s, %d rounds" % [wait, s, _rounds(s)]
+	# the last case comes out, and with nothing to load the bolt stays open; a pull clicks
+	s = await _hold("LONG_RIFLE", 1, 0)
+	await _pull()
+	await _frames(120)
+	if w.work != "" or int(s.mag) != 0 or Guns.step_of(s) != 1: return "the last one shot: %s" % s
+	heard.clear()
+	await _pull()
+	await _frames(5)
+	if not heard.has("dryfire") or w.work != "": return "with nothing in it: %s" % [heard]
+	inv.add(_id("ROUNDS"), 2)
+	await _frames(400)
+	if int(s.mag) != 2 or s.has("step"): return "two rounds found: %s" % s
+	# a rifle saved when it held one
+	var old := _saved({"id": _id("LONG_RIFLE"), "count": 1, "mag": 1, "step": 2})
+	if old.get("step") != 1 or int(old.mag) != 1: return "an old rifle: %s" % old
+	for bad in [0, 4, -1, "3", null]:
+		if _saved({"id": _id("LONG_RIFLE"), "count": 1, "mag": 1, "step": bad}).has("step"): return "the rifle's step %s got in" % [bad]
+	return ""
+
+## six in the cylinder: R opens it once and puts in what's missing; it never loads by itself, and a shot needs nothing between
+func _revolver() -> String:
+	var spec: Dictionary = Data.tables.guns.REVOLVER
+	for have in [0, 2, 5]:
+		var s: Dictionary = await _hold("REVOLVER", have, 20)
+		w.start_reload()
+		await _frames(1)
+		var n := 1
+		while w.work != "" and n < 900:
+			await _frames(1)
+			n += 1
+		var want: float = (float(spec.work.open) + float(spec.work.load) * (6 - have) + float(spec.work.shut)) * 60.0
+		if absf(n - want) > 5.0: return "the revolver with %d in it: %d ticks, not %.0f" % [have, n, want]
+		var heard_want := ["rev_open", "rev_eject"]
+		for i in 6 - have: heard_want.append("rev_round")
+		heard_want.append_array(["rev_shut", "rev_cock"])
+		if _steps_heard() != heard_want: return "the revolver with %d in it sounded like %s" % [have, _steps_heard()]
+		if int(s.mag) != 6 or _rounds(s) != 20 + have or s.has("step"): return "the revolver filled from %d: %s, %d rounds" % [have, s, _rounds(s)]
+	# six shots, no faster than it says, and then it only clicks until the reload that click starts
+	var s: Dictionary = await _hold("REVOLVER", 6, 20)
+	var at: Array = []
+	for i in 300:
+		w._trigger = true
+		var was: int = heard.count("gun_revolver")
+		await _frames(1)
+		if heard.count("gun_revolver") > was: at.append(i)
+		if at.size() == 6: break
+	w._trigger = false
+	for i in range(1, at.size()):
+		if absf(at[i] - at[i - 1] - float(spec.rate) * 60.0) > 2.0: return "the revolver's shots at %s" % [at]
+	if at.size() != 6 or int(s.mag) != 0: return "six shots: %s, %s" % [at, s]
+	await _frames(90)
+	if w.work != "" or int(s.mag) != 0: return "an empty revolver opens by itself"
+	await _pull()
+	await _frames(5)
+	if not heard.has("dryfire") or w.work != "open": return "a click on an empty one: %s, %s" % [heard, w.work]
+	# a pull is enough: it shuts on what's in it, and shoots
+	for i in 400:
+		if int(s.mag) == 2: break
+		await _frames(1)
+	await _frames(8)
+	await _pull()
+	for i in 200:
+		if w.work == "": break
+		await _frames(1)
+	if int(s.mag) != 3 or _rounds(s) != 20 or s.has("step"): return "a pull while loading the revolver: %s, %d rounds" % [s, _rounds(s)]
+	await _pull()
+	if int(s.mag) != 2 or s.has("step"): return "then the revolver doesn't shoot: %s" % s
+	# put away open, saved, and taken up again: nothing lost, and it shuts by itself
+	for wait in [10, 45, 60, 80]:
+		s = await _hold("REVOLVER", 2, 20)
+		w.start_reload()
+		await _frames(wait)
+		main.interaction.select(1)
+		await _frames(5)
+		var again := Inventory.new()
+		again.load_dict(JSON.parse_string(JSON.stringify(inv.to_dict())))
+		if again.slots[0] != inv.slots[0] or _rounds(s) != 22: return "the revolver put away after %d: %s, saved %s" % [wait, inv.slots[0], again.slots[0]]
+		main.interaction.select(0)
+		await _frames(100)
+		if w.work != "" or s.has("step") or int(s.mag) < 2 or _rounds(s) != 22: return "the revolver put away after %d, in the end: %s, %s" % [wait, s, w.work]
+	if _saved({"id": _id("REVOLVER"), "count": 1, "mag": 3, "step": 3}).has("step"): return "the revolver's step 3 got in"
+	if Guns.takes(_id("REVOLVER"), _id("SCOPE")): return "a scope fits the revolver"
 	return ""
 
 func _stuck() -> String:
@@ -256,10 +423,9 @@ func _stuck() -> String:
 			n += 1
 		if absf(n - float(spec.clear) * 60.0) > 3.0: return "%s cleared in %d ticks" % [key, n]
 		if Guns.jammed(s) or _rounds(s) != (10 if one else 12): return "%s cleared: %s, %d rounds" % [key, s, _rounds(s)]
-		if one:
-			await _frames(3)
-			await _until_done()
-			if int(s.mag) != 1: return "the rifle doesn't load after it: %s" % s
+		if spec.get("bolt", false):
+			await _frames(60)
+			if int(s.mag) != 2 or s.has("step") or w.work != "": return "the rifle isn't shut after it: %s" % s
 		# R at once
 		s.jam = true
 		w.start_reload()
@@ -275,6 +441,7 @@ func _stuck() -> String:
 			await _frames(30)
 			w.start_reload()
 			while w.clearing: await _frames(1)
+			if spec.has("work"): await _frames(2)
 			if Guns.jammed(s) or w.reload <= 0.0: return "%s cleared on its last round: %s, and no reload" % [key, s]
 			await _until_done()
 			if int(s.mag) != mini(10, Guns.mag_cap(s)) or _rounds(s) != 10: return "%s loaded after it: %s" % [key, s]

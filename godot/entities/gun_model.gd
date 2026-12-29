@@ -3,8 +3,9 @@ extends RefCounted
 ## The guns' 3D models: barrel toward −z, the grip at the origin, in metres at true size. Built from three
 ## shapes (boxes, bevelled boxes that read as rounded steel, and cylinders for barrels, tubes and scopes),
 ## each with real normals so the material shader can light them: steel catches a highlight, polymer stays
-## matte, wood is warm and soft. The magazine, the pump and the bolt are separate meshes so they can move while
-## reloading and pumping. Also the first-person arm (sleeve and hand) and a muzzle flash.
+## matte, wood is warm and soft. What moves is a mesh of its own (PARTS; player/gun_hands.gd moves them): the magazine and the
+## round on top of it, slide, hammer, trigger, handle, pump, bolt, a revolver's cylinder, its arm and rod, and the stuck case,
+## seen only while it's stuck. Also rounds, shells and a muzzle flash.
 ## Data: assets/data/gun_models.json. A part is either the old array form
 ##   [tag, x0, y0, z0, x1, y1, z1, colour]
 ## or a dictionary {t: tag, s: "box" | "bev" | "cyl", a: [x0, y0, z0], b: [x1, y1, z1], c: colour,
@@ -12,7 +13,7 @@ extends RefCounted
 ##   r: radius, at: [x, y] centre (cyl, running from a[2] to b[2] along z)}.
 
 const CYL_SIDES := 12
-const PARTS := ["body", "mag", "pump", "bolt"]
+const PARTS := ["body", "mag", "pump", "bolt", "slide", "hammer", "trigger", "handle", "mag_round", "case", "cyl", "crane", "rod"]
 
 static var _data := {}
 static var _cache := {}
@@ -38,7 +39,8 @@ render_mode unshaded, cull_disabled;
 global uniform bool opengl_srgb;
 uniform float light_level = 1.0;
 void fragment() {
-	vec3 n = normalize(NORMAL);
+	// (the faces are wound the other way round, so the engine turns their normals over: turned back)
+	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	vec3 l = normalize(vec3(0.35, 0.85, 0.4));
 	float diff = 0.5 + 0.5 * max(dot(n, l), 0.0);
 	float shine = COLOR.a;
@@ -267,29 +269,27 @@ static func attachment(id: int, k: String) -> Mesh:
 	_cache[key] = mesh
 	return mesh
 
-## the first-person arm: a sleeve with a cuff, a glove-like hand pointing forward along −z, player colours
-static func arm_mesh() -> Mesh:
-	if _cache.has("arm"):
-		return _cache.arm
-	var look: Dictionary = MobModel.characters().get("look", {})
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var shirt := Color(String(look.get("shirt", "#2f7f74"))); shirt.a = 0.05
-	var cuff := Color(String(look.get("shirtDark", "#25665d"))); cuff.a = 0.05
-	var skin := Color(String(look.get("skin", "#d9a47c"))); skin.a = 0.15
-	_bev(st, Vector3(-0.075, -0.075, -0.06), Vector3(0.075, 0.075, 0.34), shirt, 0.02)
-	_bev(st, Vector3(-0.08, -0.08, 0.08), Vector3(0.08, 0.08, 0.2), cuff, 0.02)
-	_bev(st, Vector3(-0.068, -0.068, -0.3), Vector3(0.068, 0.068, -0.06), skin, 0.018)
-	_cache.arm = st.commit()
-	return _cache.arm
-
 ## a round as long as a finger, between them on its way into a bolt gun: the case and the bullet, along -z
 static func round_mesh() -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_cyl(st, Vector2.ZERO, 0.0062, -0.022, 0.03, _col("brass"))
-	_cyl(st, Vector2.ZERO, 0.0042, -0.042, -0.022, _col("metal"))
-	return st.commit()
+	return _brass("round", [[0.0062, -0.022, 0.030, "brass"], [0.0042, -0.042, -0.022, "metal"]])
+
+## a revolver's, short, with a rim; and what's left of it
+static func cartridge_mesh() -> Mesh:
+	return _brass("cartridge", [[0.0051, -0.014, 0.0185, "brass"], [0.0062, 0.0185, 0.0204, "brass"], [0.0044, -0.022, -0.014, "metal"], [0.0022, 0.0204, 0.0207, "metal"]])
+
+static func case_mesh() -> Mesh:
+	return _brass("empty", [[0.0051, -0.014, 0.0185, "brass"], [0.0062, 0.0185, 0.0204, "brass"], [0.0040, -0.0143, -0.014, "dark"], [0.0022, 0.0204, 0.0207, "dark"]])
+
+static func shell_mesh() -> Mesh:
+	return _brass("shell", [[0.0092, -0.026, 0.016, "red"], [0.0096, 0.012, 0.024, "brass"], [0.0102, 0.024, 0.026, "brass"]])
+
+static func _brass(key: String, rings: Array) -> Mesh:
+	if not _cache.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r: Array in rings: _cyl(st, Vector2.ZERO, r[0], r[1], r[2], _col(r[3]))
+		_cache[key] = st.commit()
+	return _cache[key]
 
 ## a spent brass casing, flicked out of the first-person gun (player_view.gd)
 static func casing_mesh() -> Mesh:
