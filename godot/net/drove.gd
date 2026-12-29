@@ -1,4 +1,4 @@
-class_name Herd
+class_name Drove
 extends RefCounted
 ## The creatures of a world with friends in it. The host's game thinks for all of them and tells each guest about those near them:
 ## who there is, fifteen times a second where, ten times a second what has changed in how they are. A guest's game has the
@@ -157,8 +157,8 @@ var guest: Guest
 var puppets := {}                    # number -> Mob
 var _light := 0.0
 
-static func for_guest(g: Guest) -> Herd:
-	var h := Herd.new()
+static func for_guest(g: Guest) -> Drove:
+	var h := Drove.new()
 	h.guest = g
 	return h
 

@@ -26,7 +26,7 @@ var _held := {}                      # Vector3i -> [id, meta]: what the host sai
 var _things_t := 6.0
 var _why := ""
 var _clock := {}
-var herd: Herd
+var herd: Drove
 var goods: Goods
 
 func join(m: Node, my_name: String, address: String, port := Link.PORT) -> Error:
@@ -135,7 +135,7 @@ func _told_of(kind: int, d: Dictionary) -> void:
 
 ## main has made everybody and everything: from here on they ask the host
 func ready_to_play() -> void:
-	herd = Herd.for_guest(self)
+	herd = Drove.for_guest(self)
 	goods = Goods.for_guest(self)
 	main.mobs.strike = herd.strike
 	main.drops.ask = goods.want

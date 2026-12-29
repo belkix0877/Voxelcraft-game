@@ -3,6 +3,15 @@
 The game was rebuilt in Godot 4 as a Windows and macOS app (versions below 1.0 were play-test builds).
 The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGELOG.md`.
 
+- **1.5.0** (being built):
+  - **Play together.** Up to four friends in one world. One opens a world from the pause menu ("Open to friends") and says which address it
+    shows; the others press "Join a friend" on the title. You see each other's armour, tools, bows and guns, and the name over the head.
+    Everything in the world is shared: the land, creatures and who they hunt, what lies about, chests and furnaces (one person at a time),
+    the weather, lightning, forest fires, trees that fall, the Barrows, the Drowned Hollows and the Noonwells.
+  - **A name of your own there**, 3 to 24 characters, and **a chat** (T). Blocked words can't be a name and are starred out in the chat.
+  - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
+  - Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while friends are here.
+
 - **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
     leaves. Get out of its way. Trees you built yourself stay as they are. A tall one near a house smashes the roof it lands on;

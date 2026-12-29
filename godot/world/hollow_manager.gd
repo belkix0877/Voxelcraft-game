@@ -36,7 +36,7 @@ var _open_after: Dictionary = {}    # the Hollow whose shaft opens once the wate
 var _peace_told := false
 var _reached := {}                  # key -> true: the journal knows you were there
 var _t := 0.0
-var folk: Folk = null               # you, and friends in this world
+var folk: Everybody = null               # you, and friends in this world
 var watching := false              # in a friend's world: only its murky water is shown here, the rest is the host's
 
 
@@ -46,7 +46,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
-	folk = Folk.new(m)
+	folk = Everybody.new(m)
 	tide = Tide.new()
 	add_child(tide)
 	tide.setup(main.world, main.sim)

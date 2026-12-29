@@ -20,7 +20,7 @@ var glass: Noonglass
 var well := {}                   # the one you're near
 var wake := 0.0                  # 0 .. 1
 var _t := 0.0
-var folk: Folk = null            # you, and friends in this world
+var folk: Everybody = null            # you, and friends in this world
 var watching := false            # in a friend's world: its light is shown here, its door is the host's to open
 var _slide := 0.0
 var _lit := false
@@ -69,7 +69,7 @@ static func _box(half: float, y0: float, slices: int) -> ArrayMesh:
 
 func setup(m: Node) -> void:
 	main = m
-	folk = Folk.new(m)
+	folk = Everybody.new(m)
 	glass = Noonglass.new()
 	add_child(glass)
 	glass.setup(m)

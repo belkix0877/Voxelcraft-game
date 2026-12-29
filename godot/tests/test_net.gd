@@ -146,7 +146,7 @@ func test_what_is_shown_of_a_creature() -> String:
 		var w := VoxelWorld.new(1)
 		var m := Mob.new()
 		m.setup(t, MobManager.defs()[t], w, null)
-		var names := Herd.shown(m)
+		var names := Drove.shown(m)
 		m.free(); w.free()
 		if not "hurt" in names or not "dead" in names or not "hp" in names: return "%s: %s" % [t, names]
 		if "yaw" in names or "ai_t" in names or "net" in names: return "too much of a %s: %s" % [t, names]

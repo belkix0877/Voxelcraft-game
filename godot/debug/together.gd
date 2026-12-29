@@ -86,7 +86,7 @@ func _run() -> void:
 	for part in parts:
 		if not has_method("_part_" + part): continue
 		say("-- " + part)
-		if part != "meet" and part != "crowd": await _all_ready(part)
+		if not part in ["meet", "crowd"]: await _all_ready(part)
 		await call("_part_" + part)
 		if main.world == null: break
 	if asked("--stay=") != "": await wait(float(asked("--stay=")))
@@ -408,3 +408,46 @@ func _part_leaveall() -> void:
 	if guest: main._leave()
 	else: check("they have left", await until(func() -> bool: return main.company.friends.is_empty(), 30.0))
 	await wait(1.0)
+
+## what a guest sees of creatures and a falling tree (needs a screen: together.png in its user folder)
+func _part_sight() -> void:
+	var w: VoxelWorld = main.world
+	var tree := home + Vector3i(0, 0, -9)
+	if not guest:
+		main.time_of_day = 0.45
+		main.mobs.spawning = false
+		main.mobs.clear()
+		main.player.creative = true
+		for z in range(-14, 3):
+			for x in range(-8, 9):
+				w.set_block(home.x + x, home.y - 1, home.z + z, Blocks.GRASS)
+				for y in range(0, 12): w.set_block(home.x + x, home.y + y, home.z + z, Blocks.AIR)
+		var cells: Dictionary = w.gen.tree_cells(WorldGen.T_OAK, tree.x, tree.y - 1, tree.z)
+		for q: Vector3i in cells: w.set_block(q.x, q.y, q.z, cells[q][0], cells[q][1])
+		main.felling.trees.grown[tree] = WorldGen.T_OAK
+		main.player.spawn_at(Vector3(home) + Vector3(6.5, 0.05, -6.5))
+		var x := -5.0
+		for t: String in ["cow", "sheep", "spider", "slime"]:
+			main.mobs.spawn(t, Vector3(home) + Vector3(x, 0.1, -6.0))
+			x += 2.6
+		main.drops.spawn(Items.mk_stack(104, 3), Vector3(home) + Vector3(0.5, 1.0, -3.0), Vector3.ZERO, 0.0)
+		await wait(5.0)
+		w.set_block(tree.x, tree.y, tree.z, Blocks.AIR)
+		main.felling.cut(tree, Blocks.LOG, 0, Vector3(tree) + Vector3(3, 0, 1))
+		await wait(9.0)
+		return
+	main.player.spawn_at(Vector3(home) + Vector3(0.5, 0.05, 1.0))
+	main.player.creative = true
+	main.player.yaw = 0.0
+	main.player.pitch = -0.05
+	var pics: Array[Image] = []
+	for s: float in [4.0, 1.9, 0.9, 1.4]:
+		await wait(s)
+		await RenderingServer.frame_post_draw
+		pics.append(get_viewport().get_texture().get_image())
+	var size := pics[0].get_size()
+	var all := Image.create(size.x * 2, size.y * 2, false, pics[0].get_format())
+	for i in 4: all.blit_rect(pics[i], Rect2i(Vector2i.ZERO, size), Vector2i(size.x * (i % 2), size.y * (i / 2)))
+	all.save_png("user://together.png")
+	say("%d creatures here: %s" % [main.mobs.mobs.size(), main.mobs.mobs.map(func(m: Mob) -> String: return m.type)])
+	await wait(3.0)

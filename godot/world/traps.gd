@@ -24,7 +24,7 @@ const FOOT := 0.28         # half the player's footprint, for which blocks they 
 
 var main: Node
 var time := 0.0
-var folk: Folk = null               # you, and friends in this world
+var folk: Everybody = null               # you, and friends in this world
 var _plate := {}                     # who (a Player) -> the plate under their feet
 var _rearm := {}                      # plate -> time it can fire again
 var _volleys: Array = []              # {due, from: Vector3, vel: Vector3}
@@ -33,7 +33,7 @@ var _crumble := {}                    # Vector3i -> time it gives way
 
 func setup(m: Node) -> void:
 	main = m
-	folk = Folk.new(m)
+	folk = Everybody.new(m)
 
 
 func _physics_process(dt: float) -> void:

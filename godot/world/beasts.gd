@@ -64,7 +64,7 @@ static var LAND := {
 var main: Node
 var out := {}                    # a beast's id -> its Beast, while that is in the world
 var trophies: Trophies
-var folk: Folk = null            # you, and friends in this world
+var folk: Everybody = null            # you, and friends in this world
 var _known := {}                 # Vector2i square -> its record ({}: none)
 var _look_t := 1.0
 var _fell := Vector3.ZERO        # where the last one beaten went down
@@ -76,7 +76,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
-	folk = Folk.new(m)
+	folk = Everybody.new(m)
 	Events.on("player_damage", _on_player_damage)
 	Events.on("got_up", _on_got_up)
 	Events.on("mob_killed", _on_mob_killed)

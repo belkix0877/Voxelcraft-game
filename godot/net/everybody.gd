@@ -1,4 +1,4 @@
-class_name Folk
+class_name Everybody
 extends RefCounted
 ## Who is in this world, for whatever waits for somebody to come near (a Barrow's guards, the Warden, a named beast): you, and
 ## the friends who are here (Friend, a Player too). Alone it's only you.

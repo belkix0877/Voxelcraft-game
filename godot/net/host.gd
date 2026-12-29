@@ -33,7 +33,7 @@ var book := {}                       # key -> {name, things}: what the world kee
 var changed := {}                    # Vector2i: chunks that aren't as the seed makes them
 var _so: Array = []                  # what has changed and hasn't been said yet
 var _clock_t := 0.0
-var herd: Herd                       # creatures
+var herd: Drove                       # creatures
 var news: Happenings                 # lightning, fires, falling trees, beds
 var goods: Goods                     # things lying about, chests and furnaces
 
@@ -47,7 +47,7 @@ func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	for path: String in WorldSave.waiting(): _note_file(path.get_file())
 	for p: Vector2i in main.world.chunks:
 		if main.world.chunks[p].modified: changed[p] = true
-	herd = Herd.new(self)
+	herd = Drove.new(self)
 	goods = Goods.new(self)
 	news = Happenings.new(self)
 	hear()
@@ -320,7 +320,7 @@ func _on_landed(c: Chunk) -> void:
 func _near(kind: int, d: Dictionary, but := 0) -> void:
 	var b := PackedByteArray()
 	for v: Visitor in visitors.values():
-		if not v.in_world or v.id == but or v.at.distance_to(d.get("pos", d.get("at", v.at))) > Herd.HEARD: continue
+		if not v.in_world or v.id == but or v.at.distance_to(d.get("pos", d.get("at", v.at))) > Drove.HEARD: continue
 		if b.is_empty(): b = Wire.pack(d)
 		link.send(v.id, kind, b, kind == Wire.SHOT)
 

@@ -26,13 +26,13 @@ var _peace_told := false
 var _reached := {}                # "rx,rz,where" -> true: "barrow_reached" sent this session (the Journal keeps the rest)
 var _used_shrines := {}           # key -> Vector2 (x, z) of the shrine, until the player is far from it
 var _t := 0.0
-var folk: Folk = null               # you, and friends in this world: guards wake and shrines heal for them too
+var folk: Everybody = null               # you, and friends in this world: guards wake and shrines heal for them too
 var _who: Player = null           # whom check() is about
 
 
 func setup(m: Node) -> void:
 	main = m
-	folk = Folk.new(m)
+	folk = Everybody.new(m)
 	load_dict(Game.world_info.get("barrows", {}))
 	Events.on("trap_sprung", _on_trap_sprung)
 
