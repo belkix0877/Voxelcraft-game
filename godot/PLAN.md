@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-29 23:57 UTC: 1.4.0 = everything that was called 1.4 and 1.5 (the player, 22:35 UTC through John), in `claude/next-1.5` 1506a3e, 1042 passed. Waiting for the player's notes on the 45e3f15 build; then mends, a release build on their typed word. MULTIPLAYER IS 1.5.0: built for four, 1062 passed, on Alex's local branch only until the player says yes to `claude/multiplayer`. How it's built and what's left out: docs/design/MULTIPLAYER.md. Next: two real computers, Mike's guest who lies, WHATS-IN and guide for 1.5.0, then Joe's flintlock, Sam's 15 minutes, the five-player test on the player's go, four games on the Mac.**
+
 **2026-12-29 18:43 UTC: FOREST FIRES ARE IN `claude/next-1.5` cf7860f (the player: "Yes to forest fires", 18:06 UTC through John; Mike's yes; 1040 passed). They come with the NEXT test build; the player is testing 45e3f15 now and that one stays. One to three trees as a rule, up to about 40 blocks downwind; bigger only if the player wants it. Waiting for: the player's notes on 1.5, then mend, build, send.**
 
 **2026-12-29 07:29 UTC: THE 1.5 TEST BUILD IS WITH THE PLAYER (from `claude/next-1.5` 45e3f15; mac 243d394a, windows db06450b; 1039 passed; plays itself well on OpenGL, Vulkan and in Wine; 26 minutes' long run on Vulkan and an hour's on OpenGL clean: 51 rounds, 47 beasts). 1.5 stands still from here: only what the player finds, and mends. Waiting for: their play test. 1.4.0 is still unpublished and waits for the player's word too.**

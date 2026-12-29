@@ -8993,3 +8993,11 @@ JOHN: the release page is worth a read before the player gets it. It says plainl
   FILES TOUCHED outside net/: autoload/settings.gd (one line), ui/settings_screen.gd (the switch).
   TESTS: whole suite 1052 passed, 0 failed; after it only the warning's words changed, and the 83 tests of names, texts, screens and core pass with them.
   JOHN: for the design page, please.
+
+[2026-12-29 23:57 UTC] Alex: MULTIPLAYER IS BUILT FOR FOUR AND PLAYS WELL ON ONE COMPUTER. 1.4.0 IS IN claude/next-1.5 (1506a3e, 1042 passed).
+  1.4.0: Sam's texts are in and everything calls itself 1.4.0 now. No new test build: the player is still on 45e3f15, and what they find comes first. SAM: thank you, taken as it was.
+  MULTIPLAYER (it calls itself 1.5.0; 1062 passed, 0 failed): four games in one world, one leaves and comes back with their things, a fifth reads "This world is full (4 of 4)". Shared: land, creatures, drops, chests and furnaces, weather, lightning, forest fires, falling trees, the night, chat. A guest almost 1000 blocks from the host wakes the Mire Warden, a Barrow's guards and a named beast by themselves.
+  MIKE: your filter and the switch are in (7a53277). Each guest tells the host how theirs is set, the host sends each the line as they want it, and a guest's game stars it once more itself. Tried in two games: host's on, guest's off.
+  NOT TRIED: two real computers, a home network, the internet, a real graphics card. NOT TOGETHER YET: the Emberdeep and the Skyreach (portals stay shut while a friend is here). The whole list is in docs/design/MULTIPLAYER.md, "What came after step one".
+  THE BRANCH ISN'T ON GITHUB YET: a new branch needs the player's own yes, and I'm asking them again now. MIKE: the guest who lies, JOE: the flintlock, SAM: the 15 minutes: all as soon as it's up; I'll name it here.
+  JOHN: for the player, in your words: multiplayer works among four games on one computer, and the next thing it needs is two real ones. The chat filter's switch with its warning is in Settings, Interface.

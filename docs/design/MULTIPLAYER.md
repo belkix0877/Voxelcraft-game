@@ -105,8 +105,36 @@ five places waits for the relay (and the player's Epic account).
   (never objects or scripts, never a file name). A guest never writes into the host's files, nor the other way round.
 - **The link is Godot's own** (ENet), behind one small script, so Epic's relay can take its place later.
 - **A guest's things** (inventory, health, bed, place) are kept with the host's world, by a secret of the guest's own.
-- **Step one leaves out for guests:** the other dimensions, bosses and their arenas, death echoes, beasts with a name,
-  blueprints, burrow trips. The host has them all as before.
+
+### What came after step one (Alex, Dec 29)
+
+- **Creatures** think in the host's game only. Each guest is told about those within 80 blocks (a boss: 200), where they
+  are fifteen times a second, and draws them with the same code. A guest's blow is asked of the host, who looks at
+  whether they could have landed it. Creatures hunt whoever is nearest, not the host.
+- **What waits for somebody to come near** wakes for a guest too, however far the host is: a Barrow's guards, traps,
+  shrines and Knight, the Mire Warden and its water, Noonwells, named beasts.
+- **What lies about** belongs to the world: whoever reaches it first has it. **A chest or a furnace** is lent to one
+  person at a time.
+- **Weather, lightning, forest fires and falling trees** are the host's, and everybody sees the same ones.
+- **The night goes by when everybody who isn't dead is in bed.**
+- **Chat** (T): the host's game stars out what's blocked, for each reader as they've set it, and holds back anybody who
+  writes more than a line a second or so. **Names** go through the same list whatever the setting says.
+- **Four seats**, the host's among them; the fifth reads "This world is full (4 of 4)".
+- **Two different versions don't play together**; whoever comes is told which one the world needs.
+
+**Not yet with friends, and how the game says so:**
+- The Emberdeep and the Skyreach: their portals stay shut while a friend is here, and nobody can join while the host is
+  over there.
+- A guest can't befriend a Mossling or go on burrow trips, and has no death echo.
+- Fishing is each player's own: two people at one pond don't see the same fish. A villager's stock is each player's own.
+- The village's works and the care of land run in the host's game.
+- **From outside your home network** the host's router has to let UDP port 24642 through. Join codes that need none of
+  that come with Epic's relay, or a server of our own, later.
+
+**How it's tested without people:** two, four or five copies of the game in one world, playing by script
+(`godot/debug/together.gd`, test builds only): `--host=<name>` and `--join=<name>@<address>`, with
+`--parts=meet,build,mobs,goods,talk,sky,far,look,leave`. Each ends with ALL WELL or how many things there are to look
+at. So far only on one computer, never over a real network.
 
 ### Names, chat and blocked words (the player, Dec 29)
 
