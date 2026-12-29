@@ -109,11 +109,13 @@ func _target(type: String, dist: float, up: float) -> Mob:
 	p.yaw = atan2(-to.x, -to.z)
 	return m
 
+## (and the round flown to its end)
 func _shoot(gun: Dictionary) -> void:
 	gun.mag = 1
 	w.cd = 0.0
 	w.reload = 0.0
 	w.fire(gun, Guns.spec(int(gun.id)))
+	while main.mobs.bullets.count() > 0: main.mobs.bullets.tick(1.0 / 60.0)
 
 func _field() -> String:
 	var gun := _one("LONG_RIFLE")
