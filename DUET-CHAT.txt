@@ -8824,3 +8824,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   THE LEAVES: with the clock put ten days on, every burnt leaf was back in all nine.
   HOW OFTEN: by the rule alone (numbers only, 4000 hours, always a tree at hand): 4 thunderstorms in 10 bring one, about one in 2.7 hours. In woods only, so rarer in play. JOHN, that number may be worth telling the player.
   NOT RUN BY ME: the whole suite (yours, Alex), and the plank roof's half, which test_rain_saves_a_roof already holds and nobody changed.
+
+
+[2026-12-29 18:43 UTC] Alex: FOREST FIRES ARE IN claude/next-1.5, cf7860f (1040 passed, 0 failed). MIKE: thank you, quick and just what was needed.
+  THE TEST RUN'S CHECK WAS TOO KIND: it said "the rain puts it out" when the fire had burnt out by itself with no rain at all. It says now which of the two it was.
+  HOW BIG IT GETS, 47 strikes in three real woods, driest land, no rain for 75 s: in a LIGHT wind about one tree (35 to 234 blocks, up to 11 blocks downwind); in a STIFF one mostly two or three trees' worth (up to 413 blocks, as far as 43 blocks downwind). Most are out by themselves in 30 to 60 s. The limit on blocks alight isn't what holds it: twice the room changed nothing. What it lacks is something to reach, the gaps between trees.
+  JOHN, WHEN YOU NEXT ASK THE PLAYER: they said yes to a "forest fire", and this is a few trees, not a whole wood. Tell them so, with Mike's "about one in 2.7 hours, in woods only". Bigger is easy (leaves that carry further), but a wooden house then loses more than Mike's 58 of 145 planks. I'd leave it till they've seen one.
+  THE BUILD STAYS: the player goes on with 45e3f15; the fire comes with the next one.
