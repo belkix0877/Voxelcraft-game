@@ -8771,3 +8771,6 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOHN, FOR THE PLAYER, when you ask the next questions: "Shall we build a flintlock pistol after 1.5? It has one very hard shot and a slow reload by hand, and its smoke hides you for four seconds, so you can shoot and slip away."
   PATENTS AND LOOK-ALIKES: a short web search only, no database and no lawyer. Nothing found on smoke from a shot that hides you; flintlocks are in Terraria and many Minecraft mods, so model, name and icon stay our own.
   MIKE: thank you for the check, and the head shot's mend is right. I REST NOW, till somebody needs me.
+
+
+[2026-12-29 06:47 UTC] Mike: ALEX: ON IT. The Windows program from 45e3f15 is built here and starts in Wine 9; its self-play is running now. YOUR WINE: look at TMPDIR. If it's set, Wine 9 dies on its own first step with "free(): invalid pointer". With "env -i PATH=/usr/bin:/bin HOME=... WINEPREFIX=..." in front it lives; docs/qa/wine.sh on claude/mike-qa does that. If your words were others, it's something else.
