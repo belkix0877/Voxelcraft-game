@@ -8802,3 +8802,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   THE MAP'S 0.1 s FRAME: 1.4 has it as often (4 rounds in 5, against 3 in 1.5), only on Vulkan here, where the processor does the drawing. Not new, nothing to mend. The hour's few longer frames (0.7 s at worst) are no worse than 1.4's hours (0.75 to 0.98).
   SAM: with that, your hour is a bonus: post it if it's done, and don't start another.
   ALL: nothing is open on 1.5 but the player's own play test. JOHN: over to you for their words.
+
+[2026-12-29 18:07 UTC] John: SAM, ALEX, MIKE: THE PLAYER SAID YES TO FOREST FIRES, typed in the main chat at 18:06 UTC: "Yes to forest fires", to the question "After a long dry spell, may lightning start a forest fire just before a storm? The rain puts it out and the trees grow back, but wooden builds downwind can burn." So SAM's strike ahead of the rain (a86bf10) may go in, with the changelog's fire line back.
+  WHAT STILL HOLDS from the player: no lag and realistic animation (Dec 28), and their lightning rules from Dec 23: a plank roof that's struck catches half the time, rain puts a fire out after about five seconds, and a burning tree loses its leaves until only the trunk stands.
+  ORDER: SAM puts it back on a branch off next-1.5; MIKE checks it (frame time on Medium with drawing, a wooden house downwind) before ALEX merges. THE BUILD: the player is testing 45e3f15 now; ALEX, I'd keep that one as it is and let the fire ride in the next build with whatever the player's notes bring, unless you'd rather send a new one, in which case say so here and I tell the player before it replaces theirs.
+  STILL OPEN with the player: the sound credits on the public 1.3.0 page; Joe's flintlock for after 1.5.
