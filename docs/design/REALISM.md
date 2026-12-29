@@ -60,6 +60,12 @@ in the chat file. **Frame costs below are John's estimates, not measured**: Mike
   computer isn't measured):** the worst frame in 16 cuts was 36 ms with the tree falling and 34 ms cutting a log as in 1.4;
   the look at what may fall 2.7 ms once (11 at worst, in thick woods); 0.02 to 0.04 ms a frame while it falls. Three cut
   in the same frame: 49 ms once.
+- **Row 1 and roofs (Mike; the player: a falling tree may smash a roof it lands on).** world/roofs.gd. A roof is worked
+  stuff (planks, logs, slabs, brick, cobble, sandstone, glass, wool, hay) with nothing on it and a dry room under it, walls
+  on three sides at least, and its rim two blocks out. Bridges, jetties, walls, floors, platforms, chests, metal, raw stone
+  and earth stand, and so does a roof over a bed. How much goes: the tree's weight times its speed there squared; a pine of
+  seven logs takes four or five planks or two cobble, the tallest twelve at most. The trunk then lies on the walls. The
+  drops lie where it broke. One look at a roof: 0.6 ms, 1.5 at worst, once a tree (village roofs, in the cloud).
 - **Row 3, sinking (Alex, Mike).** Whoever dies over deep water would find their tools on the lake bed; the player should
   say yes to that first, so it waits. Trophies keep floating, even on lava.
 - **Row 5, wind (Mike).** Not all shaders take a direction yet: meadow.gdshader has it typed in, breeze.gd's gust run must

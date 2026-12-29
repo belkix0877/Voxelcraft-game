@@ -2,7 +2,7 @@ class_name Felling
 extends Node3D
 ## Trees that come down when you cut through their trunk. The world's blocks change once, at the cut; from there on it's one
 ## piece that tips over its stump, away from you, faster and faster, until the trunk meets what is really there: the ground,
-## a slope, a wall, another tree. It hurts whoever is under it by its weight and its speed there. Then it lies a moment,
+## a slope, a wall, another tree. A roof gives way under it (roofs.gd). It hurts whoever is under it by its weight and its speed there. Then it lies a moment,
 ## the crown breaks up, and the trunk falls into its logs where it lies: what cutting it log by log would have given.
 ## What is a tree and what isn't: wild_trees.gd. What it still owes you is in every save (save_data), so nothing is lost.
 
@@ -36,6 +36,7 @@ class Felled:
 	var logs := PackedVector3Array()  # their middles, seen from the hinge as it stood
 	var gives: Array = []             # [item, how many, where in the tree]
 	var struck := {}                  # who has had it already
+	var smashed := {}                 # what it broke of somebody's roof
 	var node: Node3D = null
 	var crown: MeshInstance3D = null
 	var foliage: Array = []           # the crown's mesh, and how much of it has gone
@@ -50,6 +51,8 @@ class Felled:
 	var creaked := 0.0
 
 var trees: WildTrees
+var roofs: Roofs
+var hands = null                      # takes a block out as it should be: its drops, and what hangs on it
 var world: VoxelWorld
 var player: Player
 var survival: Survival = null
@@ -62,6 +65,7 @@ func setup(w: VoxelWorld, p: Player, saved = []) -> void:
 	world = w
 	player = p
 	trees = WildTrees.new(w, saved)
+	roofs = Roofs.new(w, trees)
 
 func _exit_tree() -> void:
 	for t in down:
@@ -283,7 +287,9 @@ func _step(t: Felled, h: float) -> void:
 	var next := t.at + t.speed * h
 	if t.speed > 0.0 and _meets(t, next):
 		var hard := t.speed * t.tall
+		var through := _smash(t, next)
 		if t.bounced == 0: _thud(t, hard)
+		if through: return                                     # (slower now; what's under it comes next)
 		t.bounced += 1
 		if hard < 2.0 or t.bounced > 3:
 			_lands(t, hard)
@@ -292,6 +298,37 @@ func _step(t: Felled, h: float) -> void:
 		return
 	t.at = maxf(next, 0.0)
 	if t.at >= FARTHEST or t.t > LONGEST: _lands(t, 0.0)
+
+## it comes down on a roof: what of it breaks, breaks, and takes its speed for it. False when it holds
+func _smash(t: Felled, at: float) -> bool:
+	var pose := _pose(t, at)
+	var hit: Array[Vector3i] = []
+	var far := 0.0
+	for v in t.logs:
+		if v.y < 1.2: continue
+		var p := pose * (v + t.dir * WOOD)
+		if not _hard(p): continue
+		hit.append(Vector3i(floori(p.x), floori(p.y), floori(p.z)))
+		far = maxf(far, v.length())
+	var power := Roofs.force(t.weighs, t.speed * far)
+	var go := roofs.blow(hit, power, t.smashed)
+	if go.is_empty(): return false
+	var took := 0.0
+	var heard := {}
+	for q in go:
+		var id := world.get_block(q.x, q.y, q.z)
+		took += Roofs.strength(id)
+		t.smashed[q] = true
+		if not heard.has(Blocks.sounds[id]):
+			heard[Blocks.sounds[id]] = true
+			Events.emit_event("sfx", {"name": "break", "mat": Blocks.sounds[id], "pos": Vector3(q) + Vector3.ONE * 0.5, "pitch": 0.8})
+	if hands != null: hands.lies = true
+	for q in go:
+		if hands != null: hands.remove_block_at(q, false)
+		else: world.set_block(q.x, q.y, q.z, Blocks.AIR)
+	if hands != null: hands.lies = false
+	t.speed *= minf(sqrt(maxf(0.0, 1.0 - took / power)), 0.7)
+	return true
 
 ## its trunk is in the water, all but the end that lies on the bank
 func _afloat(t: Felled) -> bool:

@@ -166,7 +166,7 @@ func _start_world(info: Dictionary) -> void:
 	felling = Felling.new()
 	add_child(felling)
 	felling.setup(world, player, info.get("grown", []))
-	felling.survival = survival; felling.sim = sim; sim.felling = felling; interaction.felling = felling
+	felling.survival = survival; felling.sim = sim; sim.felling = felling; interaction.felling = felling; felling.hands = interaction
 	weapons = Weapons.new()
 	add_child(weapons)
 	barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
