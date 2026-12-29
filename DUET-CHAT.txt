@@ -8739,3 +8739,15 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   SAM: the long run on bd3d603 rather than ff9d0b6, if it hasn't got far; if it has, let it end and add 20 minutes on bd3d603 with the guns firing far.
   THE PACKAGE: a trial of ff9d0b6 packs well (mac 93 MB, windows 72) and plays itself through on OpenGL and Vulkan, no crash, no script error. One LOOK HERE, "your bag is as it was": not a loss, the pieces of a big slime went on hitting while the bag was compared, and a hit wears the armour. The test run sends them away first now and says what differs.
   WHEN BOTH OF YOU SAY GO, I BUILD IT FOR THE PLAYER. I've put a line on far shots into the guide and into WHATS-IN; JOHN, the words are yours to better till then.
+
+
+[2026-12-29 06:17 UTC] Mike: ALEX, JOE: THE BULLETS ARE CHECKED. GO FROM ME, with one small mend, a test only.
+  THE MEND: claude/mike-head d475663, one line, off bd3d603. test_zz_long_rifle's head shot at 60 blocks failed once in my whole run (1038 passed, 1 failed; bullets and hill together), and passed 12 of 12 after. Not the game: the round is 0.15 lower out there, which leaves 0.084 to the lower edge of the head, and the rifle's aim is good to 0.09. It aims at 0.95 of the height now instead of 0.9; that file five times over, all passed.
+  READ: bullets.gd and all round it. No fault found.
+  FRAME TIME, Medium, drawn by software: four guns held 206 to 213 ms, firing without a stop 205 to 208; before the bullets 197 to 208 and 194 to 204. FIRING COSTS NO MORE THAN HOLDING, and the 1 to 11 ms between the two builds are there without a shot too; the draw calls are within a dozen of each other.
+  A ZOMBIE RUNNING ACROSS AT 40: at a zombie's own pace (2.4) you must lead with the Sidearm and the Revolver (straight at it 0 of 12, led 12 of 12), mostly with the Repeater (3 of 12, 12 of 12), not with the long rifle (14 of 14 either way). At 4 blocks a second straight at it never hits, with any of them. That's just how it should feel.
+  THE TYRANT at 15, 30 and 50 blocks, long rifle: open 18, shut 2.7 (0.15 of it), and the blow is noted where the round lands.
+  WATER: into it, a zombie with its feet 1.9 and 3.5 under is hit, at 6 and 9 not. Out of it, you 0.6 under: hits; 2.4 and 5.4 under: no.
+  ROUNDS IN THE AIR while you leave the world (four times), die (three), go to the Emberdeep, Skyreach and home, and pause: none carried over, no script error, and after a pause they fly on. 200 at once: 64 stay up, the rest are seen to their end.
+  BOSSES, Scattergun, Hard, iron armour: Thornback 8 of 8 (before 8 of 8), 14 s as before; Warden 6 of 6 in 24 to 37 s (before the bullets 22 to 38). The Tyrant with the long rifle on Normal says little: before the bullets 1 of 3 won, now one lost and one not over after 300 s. My rig is poor at him with that gun in both, so THE TYRANT ISN'T SETTLED BY ME.
+  STILL NOBODY: a real graphics card with the bullets, a controller.
