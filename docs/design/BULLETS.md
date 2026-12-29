@@ -34,7 +34,7 @@ nobody would see any of this inside the distance the game shows on Medium.)
   close, so in the same moment), and the rifle's round that goes on through one creature into the next. Quick hand is as it is.
 - **Where it went** can be seen: the crumbs where it lands, as today, and a thin short streak of light on its way from about eight blocks out.
   Low goes without the streak.
-- **Nothing is saved.** A round is in the air for at most 0.8 s; leaving the game drops it. While the game is paused it hangs still.
+- **Nothing is saved.** A round is in the air for a second or so at most; leaving the game drops it. While the game is paused it hangs still.
 
 ## How it's built
 
@@ -43,7 +43,7 @@ nobody would see any of this inside the distance the game shows on Medium.)
   one thing to draw, whatever is in the air.
 - `weapons.gd`: `fire()` hands its rounds over; `hitscan`, `_hits_mob`, `_hits_block` and `_give` become what happens on landing.
 - `guns.json`: "speed", "air" and "set_for" for each gun; `items/guns.gd` reads them and works out the tilt once.
-- **What it may cost:** the pieces a round flies add up to the one long line it looks along today, spread over up to 50 ticks. At most 64 rounds
+- **What it may cost:** the pieces a round flies add up to the one long line it looks along today, spread over up to 70 ticks. At most 64 rounds
   in the air; one more, and the oldest is finished at once. Limit: 0.1 ms a tick with the Repeater held down, 0.2 for the two ticks after a
   Scattergun shot, nothing with no round in the air. Measured before and after on Medium, with 40 creatures about.
 
