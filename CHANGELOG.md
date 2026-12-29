@@ -15,8 +15,15 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Bodies tumble harder**: the long rifle throws a zombie further than a Sidearm, a body rolls on down a hill and slides on ice, and
     it no longer fades while it's still rolling or drifting in a river. Twice as many at once from High up.
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
+  - **Iron and stone sink**: what you drop or lose in water goes to the bottom if it's heavy, tools and ore above all, and rolls along
+    with the current; wood, food, cloth and leather float. Dive for it before it's gone. Trophies and what a boss leaves stay on top.
+  - **Fire climbs and runs before the wind**: up a tree far sooner than down, away with the wind and hardly against it, faster after a
+    long dry spell. In a stiff wind burning leaves carry it ahead. Rain and wet ground stop it.
+  - **A title to begin with**: the road at sunrise, with drifting clouds, a smoking chimney and birds. Any key goes on to the menu. On
+    Low it stands still.
   - **Hands on every weapon** (by Joe): the bow is drawn to your cheek with a hand on the string, and every reload is done by two hands
-    that hold what they move. The long rifle takes five rounds, loaded one by one, and there's a **revolver** to find.
+    that hold what they move. The long rifle takes five rounds, loaded one by one, and there's a **revolver** to find:
+    it's up in a blink, and its first shot goes where you look. From behind, and on your figure in the pack, you see the same hands at work.
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.

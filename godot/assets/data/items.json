@@ -1,6 +1,7 @@
 {
  "100": {
   "id": 100,
+  "floats": true,
   "name": "Stick",
   "stack": 64,
   "fuel": 2
@@ -38,23 +39,27 @@
  },
  "107": {
   "id": 107,
+  "floats": true,
   "name": "Wheat Seeds",
   "stack": 64,
   "places": 49
  },
  "108": {
   "id": 108,
+  "floats": true,
   "name": "Wheat",
   "stack": 64
  },
  "109": {
   "id": 109,
+  "floats": true,
   "name": "Bread",
   "stack": 64,
   "food": 5
  },
  "110": {
   "id": 110,
+  "floats": true,
   "name": "Wooden Pickaxe",
   "stack": 1,
   "tool": {
@@ -67,6 +72,7 @@
  },
  "111": {
   "id": 111,
+  "floats": true,
   "name": "Wooden Axe",
   "stack": 1,
   "tool": {
@@ -79,6 +85,7 @@
  },
  "112": {
   "id": 112,
+  "floats": true,
   "name": "Wooden Shovel",
   "stack": 1,
   "tool": {
@@ -91,6 +98,7 @@
  },
  "113": {
   "id": 113,
+  "floats": true,
   "name": "Wooden Sword",
   "stack": 1,
   "tool": {
@@ -247,6 +255,7 @@
  },
  "126": {
   "id": 126,
+  "floats": true,
   "name": "Wooden Hoe",
   "stack": 1,
   "tool": {
@@ -295,59 +304,69 @@
  },
  "130": {
   "id": 130,
+  "floats": true,
   "name": "Raw Pork",
   "stack": 64,
   "food": 3
  },
  "131": {
   "id": 131,
+  "floats": true,
   "name": "Roast Pork",
   "stack": 64,
   "food": 8
  },
  "132": {
   "id": 132,
+  "floats": true,
   "name": "Spoiled Meat",
   "stack": 64,
   "food": 3
  },
  "133": {
   "id": 133,
+  "floats": true,
   "name": "Apple",
   "stack": 64,
   "food": 4
  },
  "134": {
   "id": 134,
+  "floats": true,
   "name": "Raw Beef",
   "stack": 64,
   "food": 3
  },
  "135": {
   "id": 135,
+  "floats": true,
   "name": "Steak",
   "stack": 64,
   "food": 8
  },
  "136": {
   "id": 136,
+  "floats": true,
   "name": "Raw Mutton",
   "stack": 64,
   "food": 2
  },
  "137": {
   "id": 137,
+  "floats": true,
   "name": "Cooked Mutton",
   "stack": 64,
   "food": 6
  },
  "138": {
   "id": 138,
+  "floats": true,
   "name": "Leather",
   "stack": 64
  },
  "139": {
   "id": 139,
+  "floats": true,
   "name": "String",
   "stack": 64
  },
@@ -399,6 +418,7 @@
  },
  "147": {
   "id": 147,
+  "floats": true,
   "name": "Wooden Door",
   "stack": 16,
   "places": 63,
@@ -406,11 +426,13 @@
  },
  "148": {
   "id": 148,
+  "floats": true,
   "name": "Amber",
   "stack": 64
  },
  "150": {
   "id": 150,
+  "floats": true,
   "name": "Leather Helmet",
   "stack": 1,
   "armor": {
@@ -422,6 +444,7 @@
  },
  "151": {
   "id": 151,
+  "floats": true,
   "name": "Leather Chestplate",
   "stack": 1,
   "armor": {
@@ -433,6 +456,7 @@
  },
  "152": {
   "id": 152,
+  "floats": true,
   "name": "Leather Leggings",
   "stack": 1,
   "armor": {
@@ -444,6 +468,7 @@
  },
  "153": {
   "id": 153,
+  "floats": true,
   "name": "Leather Boots",
   "stack": 1,
   "armor": {
@@ -553,11 +578,13 @@
  },
  "164": {
   "id": 164,
+  "floats": true,
   "name": "Arrow",
   "stack": 64
  },
  "165": {
   "id": 165,
+  "floats": true,
   "name": "Bow",
   "stack": 1,
   "dur": 384,
@@ -566,6 +593,7 @@
  },
  "166": {
   "id": 166,
+  "floats": true,
   "name": "Bog Jelly",
   "stack": 64
  },
@@ -589,6 +617,7 @@
  },
  "170": {
   "id": 170,
+  "floats": true,
   "name": "Storm Plume",
   "stack": 16,
   "desc": "Makes four lanterns with crystal shards, or a Surveyor's Quill"
@@ -600,12 +629,14 @@
  },
  "172": {
   "id": 172,
+  "floats": true,
   "name": "Skyfruit",
   "stack": 64,
   "food": 5
  },
  "173": {
   "id": 173,
+  "floats": true,
   "name": "Roasted Glowcap",
   "stack": 64,
   "food": 4
@@ -732,18 +763,21 @@
  },
  "186": {
   "id": 186,
+  "floats": true,
   "name": "Tyrant Heart",
   "stack": 64,
   "desc": "Still hot. Four ember shards round it make a Rift Key"
  },
  "187": {
   "id": 187,
+  "floats": true,
   "name": "Wyrm Scale",
   "stack": 64,
   "desc": "Eight round an aetherite ingot make a chestplate"
  },
  "188": {
   "id": 188,
+  "floats": true,
   "name": "Skateboard",
   "stack": 1
  },
@@ -802,6 +836,7 @@
  },
  "198": {
   "id": 198,
+  "floats": true,
   "name": "Satchel",
   "stack": 1,
   "bag": 18,
@@ -826,12 +861,14 @@
  },
  "202": {
   "id": 202,
+  "floats": true,
   "name": "Lost Breath",
   "stack": 16,
   "desc": "Your echo let go of it. Five make a Second Wind"
  },
  "203": {
   "id": 203,
+  "floats": true,
   "name": "Second Wind",
   "stack": 1,
   "desc": "Carry it: once a day, a blow that would kill you leaves you one heart"
@@ -850,6 +887,7 @@
  },
  "206": {
   "id": 206,
+  "floats": true,
   "name": "Thornhide Helmet",
   "stack": 1,
   "armor": {
@@ -861,6 +899,7 @@
  },
  "207": {
   "id": 207,
+  "floats": true,
   "name": "Thornhide Chestplate",
   "stack": 1,
   "armor": {
@@ -872,6 +911,7 @@
  },
  "208": {
   "id": 208,
+  "floats": true,
   "name": "Thornhide Leggings",
   "stack": 1,
   "armor": {
@@ -883,6 +923,7 @@
  },
  "209": {
   "id": 209,
+  "floats": true,
   "name": "Thornhide Boots",
   "stack": 1,
   "armor": {
@@ -894,18 +935,21 @@
  },
  "210": {
   "id": 210,
+  "floats": true,
   "name": "Drowned Core",
   "stack": 1,
   "desc": "The Mire Warden's light, still beating. Iron and glass would hold it"
  },
  "211": {
   "id": 211,
+  "floats": true,
   "name": "Warden Scale",
   "stack": 64,
   "desc": "The Mire Warden's. For Mireplate armor"
  },
  "212": {
   "id": 212,
+  "floats": true,
   "name": "Warden's Lantern",
   "stack": 1,
   "desc": "Lights dark water. Use it in or on water to send out the Warden's pulse"
@@ -956,6 +1000,7 @@
  },
  "217": {
   "id": 217,
+  "floats": true,
   "name": "Surveyor's Quill",
   "stack": 1,
   "desc": "Use it on two corners of what you built to draw a blueprint"
@@ -968,6 +1013,7 @@
  },
  "219": {
   "id": 219,
+  "floats": true,
   "name": "Glowcap in a Jar",
   "stack": 1,
   "desc": "It has been glowing down there, for nobody, all this time"
@@ -1000,6 +1046,7 @@
  },
  "225": {
   "id": 225,
+  "floats": true,
   "name": "Hand Line",
   "stack": 1,
   "dur": 96,
@@ -1014,6 +1061,7 @@
  },
  "227": {
   "id": 227,
+  "floats": true,
   "fish": true,
   "name": "Brook Trout",
   "stack": 64,
@@ -1022,6 +1070,7 @@
  },
  "228": {
   "id": 228,
+  "floats": true,
   "fish": true,
   "name": "Silver Perch",
   "stack": 64,
@@ -1030,6 +1079,7 @@
  },
  "229": {
   "id": 229,
+  "floats": true,
   "fish": true,
   "name": "Glasseye",
   "stack": 64,
@@ -1038,6 +1088,7 @@
  },
  "230": {
   "id": 230,
+  "floats": true,
   "fish": true,
   "name": "Cooked Fish",
   "stack": 64,
@@ -1045,6 +1096,7 @@
  },
  "231": {
   "id": 231,
+  "floats": true,
   "name": "Amber Rod",
   "stack": 1,
   "dur": 260,
@@ -1052,6 +1104,7 @@
  },
  "232": {
   "id": 232,
+  "floats": true,
   "fish": true,
   "name": "Mud Carp",
   "stack": 64,
@@ -1060,6 +1113,7 @@
  },
  "233": {
   "id": 233,
+  "floats": true,
   "fish": true,
   "name": "Reedpike",
   "stack": 64,
@@ -1068,6 +1122,7 @@
  },
  "234": {
   "id": 234,
+  "floats": true,
   "fish": true,
   "name": "Sunfin",
   "stack": 64,
@@ -1076,6 +1131,7 @@
  },
  "235": {
   "id": 235,
+  "floats": true,
   "fish": true,
   "name": "Stormback",
   "stack": 64,
@@ -1084,6 +1140,7 @@
  },
  "236": {
   "id": 236,
+  "floats": true,
   "fish": true,
   "name": "Sandling",
   "stack": 64,
@@ -1092,6 +1149,7 @@
  },
  "237": {
   "id": 237,
+  "floats": true,
   "fish": true,
   "name": "Frostling",
   "stack": 64,
@@ -1100,12 +1158,14 @@
  },
  "238": {
   "id": 238,
+  "floats": true,
   "name": "Old Boot",
   "stack": 64,
   "desc": "Somebody went home with one wet foot"
  },
  "239": {
   "id": 239,
+  "floats": true,
   "name": "Tangled Weed",
   "stack": 64,
   "desc": "Not a fish. Its fibres twist into string"
@@ -1117,6 +1177,7 @@
   },
  "241": {
   "id": 241,
+  "floats": true,
   "name": "Creel",
   "stack": 1,
   "bag": 9,

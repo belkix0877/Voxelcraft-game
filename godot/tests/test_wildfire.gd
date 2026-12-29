@@ -160,6 +160,79 @@ func test_rain_saves_a_roof() -> String:
 	fire.fires.clear()
 	return ""
 
+## a floor of planks, or a wall, lit in the middle and left alone for a while: how far it got each way
+func _run(way: Vector2, wind: float, drought: float, secs: float, wall := false) -> Dictionary:
+	var got := {"up": 0, "down": 0, "before": 0, "against": 0, "all": 0}
+	Breeze.way = way
+	Breeze.wind = wind
+	for k in 6:
+		_flat()
+		fire.drought = drought
+		var mid := O + (Vector3i(0, 6, 0) if wall else Vector3i(0, 1, 0))
+		for a in range(-8, 9):
+			for b in range(-6, 7): world.set_block(O.x + a, mid.y + (b if wall else 0), O.z + (0 if wall else b), Blocks.PLANKS)
+		fire._land[Vector2i(mid.x >> 4, mid.z >> 4)] = 1.0
+		for cx in range(-2, 3):
+			for cz in range(-2, 3): fire._land[Vector2i((mid.x >> 4) + cx, (mid.z >> 4) + cz)] = 1.0
+		fire.light(mid)
+		_burn(secs)
+		for a in range(-8, 9):
+			for b in range(-6, 7):
+				var p := Vector3i(O.x + a, mid.y + (b if wall else 0), O.z + (0 if wall else b))
+				if world.get_block(p.x, p.y, p.z) == Blocks.PLANKS and not fire.fires.has(p): continue
+				got.all += 1
+				if wall and b != 0: got["up" if b > 0 else "down"] += 1
+				if a != 0: got["before" if a * way.x > 0.0 else "against"] += 1
+	Breeze.set_out()
+	Breeze.wind = Breeze.FAIR
+	return got
+
+func test_fire_climbs_and_goes_before_the_wind() -> String:
+	Game.rain = 0.0
+	var wall := _run(Vector2.RIGHT, 0.0, 0.8, 40.0, true)
+	if wall.up < wall.down * 2: return "up a wall it took %d, down it %d" % [wall.up, wall.down]
+	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
+		var gale := _run(way, 0.9, 0.8, 30.0)
+		if gale.before < gale.against * 3 or gale.before < 12: return "the wind to %s: %d before it, %d against it" % [way, gale.before, gale.against]
+	var dry := _run(Vector2.RIGHT, 0.3, 1.0, 40.0)
+	var wet := _run(Vector2.RIGHT, 0.3, 0.0, 40.0)
+	return "" if dry.all > wet.all * 2 else "after a long fair spell it took %d, after rain %d" % [dry.all, wet.all]
+
+func test_a_fire_ends() -> String:
+	_flat()
+	Game.rain = 0.0
+	fire.drought = 1.0
+	for y in 8:
+		for x in range(-8, 9): world.set_block(O.x + x, O.y + y, O.z, Blocks.LOG)
+	fire.light(O)
+	_burn(240.0)
+	if not fire.fires.is_empty(): return "a wall of logs lights itself again and again: %d alight after four minutes" % fire.fires.size()
+	if _count([Blocks.LOG]) != 136: return "logs burnt away or went black: %d of 136 left" % _count([Blocks.LOG])
+	if not fire._spent.is_empty() or not fire._land.is_empty(): return "it remembers a fire that's over"
+	# a thick block of leaves in a gale: it runs, but it doesn't take everything there is
+	for x in range(-10, 11):
+		for z in range(-10, 11):
+			for y in range(0, 5): world.set_block(O.x + x, O.y + y, O.z + z, Blocks.LEAVES)
+	Breeze.wind = 0.9
+	fire.light(O + Vector3i(0, 4, 0))
+	var most := 0
+	for i in 300:
+		_burn(1.0)
+		most = maxi(most, fire.fires.size())
+	Breeze.wind = Breeze.FAIR
+	var gone := 2205 - _count([Blocks.LEAVES])
+	if most > Wildfire.RUNNING: return "%d blocks alight at once" % most
+	if not fire.fires.is_empty(): return "it still burns after five minutes"
+	return "" if gone <= Wildfire.LARDER + Wildfire.RUNNING else "it ate %d blocks" % gone
+
+func test_the_land_dries_and_soaks() -> String:
+	_flat()
+	fire.drought = 0.0
+	for i in 600: fire.weathered(1.0, 0.0)
+	var fair := fire.drought
+	for i in 60: fire.weathered(1.0, 1.0)
+	return "" if fair > 0.6 and fair < 0.75 and fire.drought == 0.0 else "ten fair minutes: %.2f, then a minute's downpour: %.2f" % [fair, fire.drought]
+
 func test_what_it_strikes() -> String:
 	_flat()
 	var p := Player.new()

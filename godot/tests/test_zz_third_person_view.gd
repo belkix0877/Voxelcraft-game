@@ -73,8 +73,7 @@ func _behind(main: Node, p: Player, cross: Vector2) -> String:
 	# the barrel (+z in the aimed pose's frame): forward and across, never hanging down
 	var gun: Node3D = main.view._tp_gun
 	if gun == null: return "no gun in the hand"
-	var base := PlayerView.TP_GUN_BASE.basis
-	var barrel := (gun.global_basis * (base.inverse() * Vector3.DOWN)).normalized()   # along the arm (-y) when aimed
+	var barrel := (gun.global_basis * Vector3.FORWARD).normalized()
 	var ahead := Vector3(-sin(p.yaw), 0, -cos(p.yaw))
 	if barrel.y < -0.6: return "the carried gun hangs muzzle-down (%s)" % barrel
 	if barrel.dot(ahead) < 0.5: return "the carried gun doesn't point ahead (%s)" % barrel

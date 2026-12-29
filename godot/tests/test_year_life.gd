@@ -184,6 +184,19 @@ func test_ice() -> String:
 			_run(1.0)
 			for m: Mob in herd:
 				if e == "" and m.on_ice(world): e = "a %s set out over the ice" % m.type
+	# nor does one cut across a corner of it, where a step ahead is land again
+	if e == "":
+		mm.clear()
+		var sheep := mm.spawn("sheep", _at(0, 0))
+		for i in 20:
+			sheep.body.pos = Vector3(c) + Vector3(-4.75 + 0.01 * i, 1.0, -5.12)
+			sheep.yaw = 5.19
+			for k in 40:
+				if k < 4: sheep.target_yaw = 5.19
+				sheep.walking = true
+				sheep.ai_t = 5.0
+				mm.tick(DT)
+				if e == "" and sheep.on_ice(world): e = "a sheep cuts across the corner of the ice"
 	for z in range(-5, 6):
 		for x in range(-5, 6):
 			for y in range(-3, 1): world.set_block(c.x + x, c.y + y, c.z + z, Blocks.GRASS if y == 0 else Blocks.AIR)

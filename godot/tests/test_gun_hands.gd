@@ -2,7 +2,7 @@ extends RefCounted
 ## The hands on the guns in first person (player/gun_hands.gd), stepped through every movement of every gun: they never jump, wherever a
 ## movement is broken off and however many pictures a second there are; what a hand moves stays in it; and what is heard is seen then.
 
-const GUNS := {"SIDEARM": ["reload", "topup", "clear"], "REPEATER": ["reload", "topup", "clear"], "SCATTERGUN": ["pump", "load", "clear"],
+const GUNS := {"SIDEARM": ["reload", "topup", "clear"], "REPEATER": ["reload", "topup", "clear"], "SCATTERGUN": ["pump", "load", "rack", "clear"],
 	"LONG_RIFLE": ["open", "load", "shut", "clear"], "REVOLVER": ["open", "load", "shut", "clear"]}
 const HIP := Vector3(0.24, -0.22, -0.42)
 
@@ -19,7 +19,8 @@ func _spec(gun: String) -> Dictionary:
 func _long(gun: String, act: String) -> float:
 	var g := _spec(gun)
 	if act == "clear": return float(g.clear)
-	if act == "pump": return 0.55
+	if act == "pump": return Weapons.PUMP_TIME
+	if act == "rack": return Weapons.RACK_TIME
 	if g.has("work"): return float(g.work[act])
 	return float(g.topUp if act == "topup" else g.reload)
 
@@ -126,7 +127,7 @@ func test_held_fast() -> String:
 func _held_fast() -> String:
 	for e: Array in [["SIDEARM", "reload", "slide", 0.812, 0.878], ["SIDEARM", "reload", "mag", 0.45, 0.70], ["SIDEARM", "topup", "mag", 0.13, 0.40], ["SIDEARM", "clear", "slide", 0.32, 0.59],
 			["REPEATER", "reload", "mag", 0.13, 0.25], ["REPEATER", "reload", "mag", 0.45, 0.70], ["REPEATER", "reload", "handle", 0.815, 0.878], ["REPEATER", "topup", "mag", 0.13, 0.40], ["REPEATER", "clear", "handle", 0.35, 0.55],
-			["SCATTERGUN", "pump", "pump", 0.05, 0.95], ["SCATTERGUN", "clear", "pump", 0.05, 0.95], ["REVOLVER", "clear", "cyl", 0.35, 0.515]]:
+			["SCATTERGUN", "pump", "pump", 0.05, 0.95], ["SCATTERGUN", "clear", "pump", 0.05, 0.95], ["SCATTERGUN", "rack", "pump", 0.42, 0.98], ["REVOLVER", "clear", "cyl", 0.35, 0.515]]:
 		var h := _up(e[0], e[1])
 		var first := Transform3D()
 		var moved := 0.0
@@ -144,12 +145,12 @@ func _held_fast() -> String:
 			if (in_hand * middle).distance_to(first * middle) > 0.002: return "%s, %s: the %s slips %.1f mm in the hand at %.2f" % [e[0], e[1], e[2], (in_hand * middle).distance_to(first * middle) * 1000.0, p]
 		if moved < 0.02: return "%s, %s: the %s doesn't move (%.3f)" % [e[0], e[1], e[2], moved]
 	# the bolt's knob in the right hand, all the way back and forward again
-	for act: String in ["open", "shut"]:
+	for act: String in ["open", "shut", "clear"]:
 		var h := _up("LONG_RIFLE", act)
 		for i in 201:
 			var p := i / 200.0
 			_step(h, act, minf(p, 0.9999), _long("LONG_RIFLE", act) / 200.0)
-			if p < (0.17 if act == "open" else 0.21) or p > (0.99 if act == "open" else 0.79): continue
+			if p < (0.21 if act == "shut" else 0.17) or p > (0.79 if act == "shut" else 0.99): continue
 			var knob := (h.parts.bolt as Node3D).transform * (h._g.bolt_knob as Vector3)
 			if h.hand_r.palm.position.distance_to(knob) > 0.006: return "the hand is %.0f mm off the bolt's knob (%s, %.2f)" % [h.hand_r.palm.position.distance_to(knob) * 1000.0, act, p]
 	return ""
@@ -215,3 +216,65 @@ func test_the_cylinder() -> String:
 		if h._chamber[posmod(h._turn + i, 6)] != 1: return "the five aren't in a row: %s from %d" % [h._chamber, posmod(h._turn, 6)]
 	_done()
 	return ""
+
+## seen from outside: the body's hands are where the first person's are on the gun, through every movement, and nothing jumps
+func test_in_a_bodys_hands() -> String:
+	var err := _in_a_bodys_hands()
+	_done()
+	return err
+
+func _in_a_bodys_hands() -> String:
+	for gun: String in GUNS:
+		for act: String in GUNS[gun]:
+			var h := _up(gun, act)
+			var body := MobModel.new("player", 0.3)
+			tree.root.add_child(body)
+			_nodes.append(body)
+			var held := Node3D.new()
+			body.skel.add_child(held)
+			var me := PlayerView.Proxy.new()
+			var m := GunBody.Moment.new()
+			var was := {}
+			var n := ceili(_long(gun, act) * 60.0)
+			for i in n + 30:
+				_step(h, act if i >= 20 and i < n + 20 else "", clampf((i - 20.0) / n, 0.0, 0.9999), 1.0 / 60.0)
+				h.tell(m)
+				m.moved = h.moved
+				GunBody.reach(body, m, 1.0 / 60.0)
+				body.animate(me, 1.0 / 60.0)
+				GunBody.hold(body, held, m)
+				if i < 5: continue
+				var t := held.transform
+				if m.r_on > 0.99 and body.fist("armR").distance_to(t * m.r) > 0.05: return "%s, %s: the right hand is %.0f mm off the gun at %d" % [gun, act, body.fist("armR").distance_to(t * m.r) * 1000.0, i]
+				# (the left may take a long barrel nearer than the first person does, but it's on it)
+				var l := t.affine_inverse() * body.fist("armL")
+				if m.l_on > 0.99 and Vector2(l.x, l.y).distance_to(Vector2(m.l.x, m.l.y)) > 0.13: return "%s, %s: the left hand is beside the gun at %d: %s, not %s" % [gun, act, i, l, m.l]
+				var now := {"gun": t.origin, "muzzle": t * (h._g.muzzle as Vector3), "left": body.fist("armL"), "right": body.fist("armR")}
+				for k: String in now:
+					if was.has(k) and (now[k] as Vector3).distance_to(was[k]) > (0.16 if k == "muzzle" else 0.11): return "%s, %s: the %s jumps %.2f at %d" % [gun, act, k, (now[k] as Vector3).distance_to(was[k]), i]
+				was = now
+	return ""
+
+## on a ladder the gun is in the right fist, wherever that is, and held out when it shoots there
+func test_on_a_ladder() -> String:
+	var body := MobModel.new("player", 0.3)
+	tree.root.add_child(body)
+	var held := Node3D.new()
+	body.skel.add_child(held)
+	var me := PlayerView.Proxy.new()
+	me.climb = 1.0
+	var m := GunBody.Moment.new()
+	m.kind = "sidearm"
+	var err := ""
+	for up: float in [0.0, 1.0]:
+		m.up = up
+		m.aimed = up
+		for i in 20:
+			me.climb_y += 0.05
+			GunBody.reach(body, m)
+			body.animate(me, 0.05)
+			GunBody.hold(body, held, m)
+		if held.position.distance_to(body.fist("armR")) > 0.03: err = "the gun is %.2f from the fist" % held.position.distance_to(body.fist("armR"))
+		if up == 1.0 and (held.basis * Vector3.FORWARD).z < 0.95: err = "it isn't held out: %s" % (held.basis * Vector3.FORWARD)
+	body.free()
+	return err

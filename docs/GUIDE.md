@@ -284,7 +284,8 @@ Each boss opens the way to the next, and the journal always names the next step.
   It takes no modern fittings, only its own **Brass Scope** (glass, gold, glass), and it shoots Rounds.
 - **The Revolver:** six rounds that hit twice as hard as the Sidearm's, but fewer of them and slower. It is held in one hand till you
   aim. **R** swings the cylinder out, the empties fall, and only the missing rounds go in, one at a time; pull the trigger
-  and it shuts on what's in it. It shoots Rounds and takes no fittings.
+  and it shuts on what's in it. It shoots Rounds and takes no fittings. It is up in a blink: pull the trigger as you take it out,
+  even at a run, and the shot goes exactly where you look. Four gold corners round the crosshair show it. It needs a moment's rest before it does that again.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,
   right-click for a 360 shuvit, crouch to grab.
 

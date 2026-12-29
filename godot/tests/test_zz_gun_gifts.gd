@@ -1,8 +1,9 @@
 extends RefCounted
 ## The one thing each gun does and no other, in a running world: the Sidearm on the run and on a ladder, the Repeater that settles
-## on one foe, the Scattergun that breaks off an attack, the Long Rifle through one creature into the next.
+## on one foe, the Scattergun that breaks off an attack, the Long Rifle through one creature into the next,
+## the Revolver that is up in a blink.
 
-const GUNS := ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE"]
+const GUNS := ["SIDEARM", "REPEATER", "SCATTERGUN", "LONG_RIFLE", "REVOLVER"]
 
 var tree: SceneTree
 var main
@@ -51,7 +52,7 @@ func test_in_a_world() -> String:
 			for x in range(-4, 5): main.world.set_block(b.x + x, b.y - 1, b.z + z, Blocks.STONE)
 		main.sim.clear()
 		await _home()
-		for part: Callable in [_run, _ladder, _focus, _throw, _through]:
+		for part: Callable in [_run, _ladder, _focus, _throw, _through, _quick]:
 			bad = await part.call()
 			for a in ["move_forward", "sprint", "use", "attack", "sneak"]: Input.action_release(a)
 			main.mobs.clear()
@@ -306,4 +307,80 @@ func _through() -> String:
 		p.pitch = -0.02
 		w.hitscan(p.eye_position() - Vector3(0, 0.6, 0), p.look_dir(), gun)
 		if first.hp >= 9999.0 or second.hp < 9999.0: return "a %s doesn't stop it" % stop
+	return ""
+
+## pull(): the button down for a moment, as a hand does it
+func _pull() -> void:
+	var e := InputEventAction.new()
+	e.action = "attack"
+	e.pressed = true
+	Input.parse_input_event(e)
+	Input.action_press("attack")
+
+func _let_go() -> void: Input.action_release("attack")
+
+## taken in hand with the trigger pulled at once: how many ticks until it goes off, and how far beside the crosshair
+func _drawn(stack: Dictionary) -> Vector2:
+	var probe := _Probe.new()
+	inv.slots[0] = stack
+	inv.slots[1] = Items.mk_stack(int(Data.item_ids.STICK))
+	main.interaction.select(1)
+	inv.changed()
+	await _frames(4)
+	var had := Guns.mag_of(stack)
+	var real = w.mobs
+	w.mobs = probe
+	main.interaction.select(0)
+	_pull()
+	var n := 0
+	var look := Vector3.ZERO
+	while Guns.mag_of(stack) == had and n < 60:
+		look = p.look_dir()
+		await _frames(1)
+		n += 1
+		if n == 2: _let_go()
+	_let_go()
+	w.mobs = real
+	return Vector2(n, look.angle_to(probe.into[0]) if not probe.into.is_empty() else 9.0)
+
+func _quick() -> String:
+	var old: float = Weapons.dice
+	Weapons.dice = 1.0
+	var bad := await _quick_draws()
+	Weapons.dice = old
+	return bad
+
+func _quick_draws() -> String:
+	await _frames(120)
+	var s := Items.mk_stack(int(Data.item_ids.REVOLVER))
+	s.mag = 6
+	# at a run, in one go: off at once, and exactly where you look
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await _frames(25)
+	var got := await _drawn(s)
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	if got.x > Guns.QUICK_UP * 60.0 + 4.0: return "drawn and shot after %d ticks" % got.x
+	if got.y > 0.0005: return "the first shot goes %.4f beside" % got.y
+	# out and in again for every shot is no quicker than the gun itself
+	got = await _drawn(s)
+	if got.x < 60.0: return "swapped out and in it shoots again after %d ticks" % got.x
+	if w._quick_t > 0.0: return "a blink again, so soon"
+	# after a while it does it again; the crosshair shows it, and lets go
+	await _frames(int(Guns.QUICK_AGAIN * 60.0) + 5)
+	main.interaction.select(1)
+	await _frames(3)
+	main.interaction.select(0)
+	await _frames(12)
+	if w._quick_t <= 0.0 or main.ui.hud.crosshair.focus < 0.99: return "not again after a while (%.2f)" % w._quick_t
+	await _frames(int((Guns.QUICK_UP + Guns.QUICK_HOLDS) * 60.0))
+	if w._quick_t > 0.0 or main.ui.hud.crosshair.focus > 0.01: return "it never lets go"
+	# empty, stuck or half loaded it comes up like any gun; and no other gun does it
+	for state: Dictionary in [{"mag": 0}, {"mag": 3, "jam": true}, {"mag": 3, "step": 1}]:
+		var t := Items.mk_stack(int(Data.item_ids.REVOLVER))
+		t.merge(state, true)
+		if w.quick_hand(t): return "up in a blink with %s" % [state]
+	for k in GUNS:
+		if w.quick_hand(Items.mk_stack(int(Data.item_ids[k]))) != (k == "REVOLVER"): return "%s: up in a blink" % k
 	return ""
