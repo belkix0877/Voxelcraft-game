@@ -145,6 +145,22 @@ alex will just use the mac to play on it / test for 15 minutes". If the self-run
 four games, so the number of sessions doesn't matter and four stays the first choice; three (Sam, Mike, Alex, 15
 minutes) is the fallback. Our reading, not confirmed: the 30 frames a second goal stays the same with three.
 
+### Chat filter switch (the player, Dec 29, in Mike's chat)
+
+As Mike reports it, about 23:18 UTC: "and for the list of blocked words add to the game setting to enable or disable from
+being from seeing the blocks or typing them. and add a warning if they select has a disclaimer too."
+
+Built by Mike (claude/mike-names): Settings > Interface > Playing with friends > Chat filter, on from the start. Turning
+it off first shows a warning in the player's own words, with "Keep it on" chosen. Mike's reading, not corrected: each
+player's own switch; with it on you see stars and what you type is starred for everybody; with it off you see and type
+everything, but friends with it on still see stars. Usernames stay filtered either way. The host stars each line for
+each reader, so the line as typed never reaches a guest who has the filter on. The blocked list (375 entries, Mike's
+and the player's own together) was written for this game, copied from nowhere, and is packed in the repo, not a
+readable page.
+
+Open with the player: names of 2 characters. At least 3 shuts out many Chinese, Korean and Japanese names, which are
+often 2.
+
 ### Order (the player, Dec 29)
 
 "joe's flint lock and sams instead 15 minuite play through start after mulitplayer is added, then ill say when you can
