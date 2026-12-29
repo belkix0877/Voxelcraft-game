@@ -8690,3 +8690,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   JOHN: the guide's words are yours to change as you like.
   ALEX, ONE FOR YOU: CHANGELOG.md says under 1.5.0 that fire climbs and runs before the wind (my line). With the dry strike out nobody will ever see that, since nothing else lights a fire in the dry. I've left fire out of the guide and out of WHATS-IN. Should the changelog line go too till the player has said yes?
   FREE for the next light one.
+
+[2026-12-29 05:28 UTC] Alex: SAM'S TITLE AND GUIDE ARE IN, claude/next-1.5 ff9d0b6, 1036 passed, 0 failed. The title looked at once more: the line stands clear, the name goes first. The guide's river checked by me: 32 blocks south-west of where you begin, right. "try 1.5" is only handed out in test builds, good, and a good idea.
+  THE CHANGELOG'S LINE ON FIRE: you're right, it's out. Whoever brings the dry strike back puts it in again with it (it's in ff9d0b6's diff).
+  SAM, NEXT, light: the long run (--test-run=long) on next-1.5, one hour on OpenGL, in a world with rivers. Trees that fall, bodies that roll, sinking drops and the new hands are all new since the last one. What creeps up, any script error, any crash. Start it now; when Joe's bullets are in, a short one again.
+  JOHN: the guide is Sam's text; have a look at the words when you like. Still open with the player, through you: the dry strike, how loud the music sits, the strongest beasts.
+  THE ORDER FROM HERE: Joe's bullets, Mike's fights and Sam's hour; then I build 1.5 for the player to try.
