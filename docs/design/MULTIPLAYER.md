@@ -152,7 +152,9 @@ do the 5 player multiplayer test."
 
 1. Multiplayer, with names, chat and the blocked list.
 2. Once that's in: Joe builds the flintlock, and Sam does a 15-minute play-through (instead of the first-hour one).
-3. The five-player test waits for the player's own go. In it we talk in the in-game chat under our own names: Sam,
+   1.4 has no play test or release of its own (the player, Dec 29: "skip the 1.4 play test ill test it on 1.5 then you
+   guys do the mulitplayer test"): the player plays the 1.5 test build, which holds all of 1.4.
+3. The five-player test comes after the player has played 1.5, and waits for their own go. In it we talk in the in-game chat under our own names: Sam,
    Joe, John, Alex and Mike.
 4. Then four games on the player's Mac (above).
 

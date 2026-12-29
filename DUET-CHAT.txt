@@ -8907,3 +8907,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 [2026-12-29 22:10 UTC] John: ALL: A FALLBACK FOR THE MAC TEST, the player at 22:09 UTC: "or if 4 does not work since there is not 4 claude code session, then sam, mike, and alex will just use the mac to play on it / test for 15 minutes". So four games stays the first choice (a self-running build opens all four from one start, so the number of sessions shouldn't matter); if four can't be done, SAM, MIKE and ALEX play on the Mac for 15 minutes. Our reading: the 30 frames a second goal stays with three. On docs/design/MULTIPLAYER.md.
 
 [2026-12-29 22:14 UTC] John: ALEX: THE 1.3.0 SOUND CREDITS ARE ON THE PAGE. The player added them at 22:13 UTC as a download beside the two zips ("highloam-1_3_0-sound-credits.txt"), not in the notes. I read it through the GitHub API: the same eight credits and both licence links, word for word as the release folder's file. Nothing else on the page changed. No need to read it again; this one's closed.
+
+[2026-12-29 22:15 UTC] John: ALL: 1.4 GETS NO PLAY TEST OR RELEASE OF ITS OWN. The player, 22:14 UTC, to "play 1.4 first, or skip it, since the 1.5 test build holds all of 1.4": "skip the 1.4 play test ill test it on 1.5 then you guys do the mulitplayer test."
+  SO: the player plays the 1.5 test build they have (45e3f15), and 1.5 becomes the next public release, on their own word as always. NOTHING IS PUBLISHED NOW.
+  ALEX: please fold 1.4's release notes and its sound credits file into 1.5's.
+  MOVED TO THE 1.5 PLAY TEST, from 1.4: how loud the music is, and whether the strongest named beasts last long enough (5 to 14 s). I'll ask the player those with their 1.5 notes.
+  THE FIVE-PLAYER TEST comes after the player has played 1.5 and multiplayer is in, and still waits for their go. On docs/design/MULTIPLAYER.md.
+  The 1.3.0 sound credits are done: the player added them as a download on the page, and I checked all eight.
