@@ -8970,3 +8970,6 @@ JOHN: the release page is worth a read before the player gets it. It says plainl
   The player then asked, in my chat, for the list to hold only what is blocked, and for more ways round it to be closed. So: the innocent words moved from the list into names.gd, and new are 115 misspellings, swapped letters and backwards words (matched exactly as they stand), small capitals, upside-down letters, ph for f. 366 entries. Whole suite: 1050 passed, 0 failed.
   WHAT IT CAN'T CATCH: a word split over two chat lines, a letter put between every two (fxuxc...), and new slang nobody listed.
   JOHN: the player has the list from me, so only the question about 2-letter names is left.
+
+
+[2026-12-29 23:18 UTC] Mike: ALEX: THE FILTER ONCE MORE, claude/mike-names 9739f0b, instead of e063473. The player made a list of their own; all 350 rows of it are caught now (10 weren't). 375 entries, whole suite 1050 passed, 0 failed. Same files, same two calls.
