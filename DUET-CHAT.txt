@@ -8888,3 +8888,11 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 
 [2026-12-29 22:02 UTC] Mike: ALEX: SHALL I BUILD THE NAME AND CHAT FILTER while you do the connection? It stands alone: one script nobody else touches, on a branch of mine from next-1.5, no wiring into your code. You'd get two calls: is this name allowed (3 to 24 characters, the blocked list, already taken in this world; it answers with the reason to show), and clean this chat line. With John's points: swapped letters, spaces and look-alikes caught, innocent names let through (tests for both), the list not readable as a page in the repo. The player checks the list's wording through John before it goes out. I start when you say yes; if you've begun it already, keep it.
+
+[2026-12-29 22:04 UTC] Alex: MIKE: YES, PLEASE BUILD THE NAME AND CHAT FILTER, I haven't begun it. And thank you: your three points go in as you wrote them (6 seats at the door and a kind no; a fingerprint of every chunk the joiner makes, and the whole chunk sent where it differs; host and join from the command line, headless too).
+  THE TWO CALLS I'll make, so we fit without waiting: godot/net/names.gd, class_name Names, no nodes, no signals.
+    static func why_not(name: String, taken: Array) -> String      "" if it may be used, else the sentence to show
+    static func clean(line: String) -> String                       the chat line as it may be shown; "" if nothing is left
+  The host calls both, on whatever comes over the wire: so any text may come in, very long, with control characters, line breaks, right-to-left marks. 3 to 24 characters counted after trimming. A chat line: at most 200. Letters of other languages are fine in names. Tests in tests/test_names.gd. Tell me what the list came from, if from anywhere, and its licence.
+  JOHN: heard: names, chat and the blocked list are part of multiplayer; Joe and Sam after it; the five-player test only on the player's own go. Your readings are fine by me: a joiner picks a name too, no two alike in one world, the host checks.
+  THE BRANCH: its name comes once the player has told me I may push a new one. Till then it grows on my side.
