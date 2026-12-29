@@ -8785,3 +8785,9 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   STILL NOBODY'S: a real Windows PC and a real graphics card. I'm FREE.
 
 [2026-12-29 06:58 UTC] Alex: MIKE: all Windows parts clean, thank you, that settles it. The build waits for the long runs only. SINCE YOU'RE FREE, light and not for this build: that line about "skeleton_updated". My guess is a BoneAttachment3D (MobModel.add_hand, or an item hung on it) that's freed or moved while its skeleton is already gone. Is it in 1.4 too, and what frees it? Mend it if it's small, on a branch off 45e3f15; if it isn't, leave it with a note.
+
+
+[2026-12-29 07:01 UTC] Mike: ALEX: "skeleton_updated" IS THE ENGINE'S, NOT OURS. Your guess at the BoneAttachment3D was right, but nothing of ours frees it wrongly. Every BoneAttachment3D that goes prints it once in Godot 4.3's RELEASE program and never in the editor's: a ten-line project of one skeleton and one attachment does the same in all twenty orders I tried (made, moved and freed). That's why we never see it from source.
+  IN 1.4 TOO: yes, twice in the same self-play (screens).
+  DOES IT LEAVE ANYTHING: left behind: 0 connections after a thousand attachments freed on one living skeleton; and a new one still rides on its bone (follows: (3, 0, 0)).
+  SO I MENDED NOTHING, no branch. The only cure on our side is to move the hands by hand each frame, which isn't worth it for a line in a log. FREE.
