@@ -126,6 +126,7 @@ func tick(dt: float, mm: MobManager) -> bool:
 			life = minf(life, STUCK_LIFE)
 			mm.sfx("arrow_hit", pos, 0.75)
 			return true
+		if owner_kind == "seen": continue          # (a friend's: whom it hits, their game says)
 		if owner_kind != "player" and mm.arrow_hits_player(self):
 			return false
 		if owner_kind != "mob" and mm.arrow_hits_mob(self):

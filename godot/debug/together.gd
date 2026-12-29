@@ -194,3 +194,104 @@ func _part_pose() -> void:
 		for i in pics.size(): all.blit_rect(pics[i], Rect2i(Vector2i.ZERO, pics[i].get_size()), Vector2i(260 * i, 0))
 		all.save_png("user://together.png")
 		say("picture in " + ProjectSettings.globalize_path("user://together.png"))
+
+func _near_other(off: Vector3) -> Vector3: return friend().position + off
+
+## a cow and a zombie: both see them, the guest strikes the one and is bitten by the other
+func _part_mobs() -> void:
+	var mm: MobManager = main.mobs
+	var kind := func(t: String) -> Mob:
+		for m in mm.mobs: if m.type == t and (m.body.pos.distance_to(main.player.position) < 9.0 if guest else m.has_meta("ours")): return m
+		return null
+	if not guest:
+		mm.spawning = false
+		mm.clear()
+		main.time_of_day = 0.0
+		main.player.creative = true
+		for t: String in ["cow", "zombie"]:
+			var m := mm.spawn(t, _near_other(Vector3(2.0 if t == "cow" else -5.0, 0.5, 0)))
+			if m != null: m.set_meta("ours", true)
+			else: check("room for a " + t, false)
+		var cow: Mob = kind.call("cow")
+		if cow == null: return
+		cow.speed = 0.0
+		check("the guest's blow lands here", await until(func() -> bool: return cow.hp < cow.max_hp, 15.0), "%.1f of %.1f" % [cow.hp, cow.max_hp])
+		check("and kills it", await until(func() -> bool: return not is_instance_valid(cow) or not cow.alive(), 15.0))
+		var z: Mob = kind.call("zombie")
+		check("the zombie goes for the guest", z != null and mm.nearest(z.body.pos) == friend())
+		await until(func() -> bool: return kind.call("zombie") == null, 30.0)
+	else:
+		await wait(1.0)
+		check("I see the cow and the zombie", await until(func() -> bool: return kind.call("cow") != null and kind.call("zombie") != null))
+		var cow: Mob = kind.call("cow")
+		if cow == null: return
+		main.survival.health = 20.0
+		await wait(0.5)
+		var far := cow.position.distance_to(main.player.position)
+		check("the cow is near", far < 5.0, "%.1f" % far)
+		for i in 12:
+			if not is_instance_valid(cow) or not cow.alive(): break
+			main.player.position = cow.position + Vector3(1.5, 0.1, 0)
+			await wait(0.15)
+			mm.hit(cow, 4.0, main.player.position, false)
+			await wait(0.35)
+		check("it falls here too", await until(func() -> bool: return not is_instance_valid(cow) or cow.dead > 0.0, 5.0))
+		check("the zombie bites me", await until(func() -> bool: return main.survival.health < 20.0, 25.0), "%.1f" % main.survival.health)
+		var z: Mob = kind.call("zombie")
+		if z == null: return
+		var moved := z.position
+		await wait(1.0)
+		say("the zombie went %.1f blocks, state %s, health %.0f of %.0f" % [z.position.distance_to(moved), z.state_name(), z.hp, z.max_hp])
+		for i in 20:
+			if not is_instance_valid(z) or not z.alive(): break
+			mm.hit(z, 6.0, main.player.position, false)
+			await wait(0.4)
+		check("and the zombie falls", not is_instance_valid(z) or not z.alive())
+		check("its body goes", await until(func() -> bool: return kind.call("zombie") == null, 20.0))
+
+## what lies about, a chest and a furnace
+func _part_goods() -> void:
+	var inv: Inventory = main.inventory
+	var id := 104                                # a diamond
+	var chest := home + Vector3i(2, 0, 2)
+	var oven := home + Vector3i(-2, 0, 2)
+	var w: VoxelWorld = main.world
+	if not guest:
+		w.set_block(chest.x, chest.y, chest.z, Blocks.CHEST)
+		w.set_block(oven.x, oven.y, oven.z, Blocks.FURNACE)
+		main.block_entities.chest_at(chest).slots[0] = Items.mk_stack(id, 5)
+		main.drops.spawn(Items.mk_stack(id, 3), _near_other(Vector3(1.0, 1.0, 0)), Vector3.ZERO, 0.0)
+		check("the guest took it", await until(func() -> bool: return main.drops.drops.filter(func(d): return int(d.stack.id) == id).is_empty(), 10.0))
+		check("and threw one", await until(func() -> bool: return not main.drops.drops.filter(func(d): return int(d.stack.id) == id and int(d.stack.count) == 1).is_empty() or inv.count(id) == 1, 15.0))
+		check("they took two from the chest", await until(func() -> bool: return main.block_entities.chest_at(chest).slots[0] != null and int(main.block_entities.chest_at(chest).slots[0].count) == 3, 15.0))
+		check("nobody else gets in meanwhile", main.interaction._taken(chest))
+		check("and closed it", await until(func() -> bool: return main.block_entities.lent.is_empty(), 15.0))
+		var f: Dictionary = main.block_entities.furnace_at(oven)
+		check("the furnace they lit burns on here", await until(func() -> bool: return f.output != null and main.block_entities.lent.is_empty(), 40.0), str(f))
+	else:
+		main.interaction.lies = false
+		inv.clear()
+		check("I pick up what lies there", await until(func() -> bool: return inv.count(id) == 3, 10.0), "%d" % inv.count(id))
+		await wait(1.0)
+		inv.take(id, 1)
+		Events.emit_event("drop_stack", {"stack": Items.mk_stack(id, 1)})
+		await wait(1.0)
+		main.interaction._interact("chest", chest)
+		check("the chest opens", await until(func() -> bool: return not main.company.goods.mine.is_empty() and Game.state == Game.State.INVENTORY, 6.0))
+		if main.company.goods.mine.is_empty(): return
+		var c: Dictionary = main.company.goods.mine.data
+		check("with what's in it", c.slots[0] != null and int(c.slots[0].count) == 5)
+		c.slots[0].count = 3
+		await wait(1.5)
+		main.ui.close_container()
+		main.interaction._interact("furnace", oven)
+		check("the furnace opens", await until(func() -> bool: return not main.company.goods.mine.is_empty(), 6.0))
+		if main.company.goods.mine.is_empty(): return
+		var f: Dictionary = main.company.goods.mine.data
+		f.input = Items.mk_stack(Blocks.IRON_ORE, 2)
+		f.fuel = Items.mk_stack(int(Data.item_ids.COAL), 1)
+		await wait(2.0)
+		check("it burns while I look", f.burn > 0.0, str(f))
+		main.ui.close_container()
+		check("and glows", await until(func() -> bool: return w.get_block(oven.x, oven.y, oven.z) == Blocks.FURNACE_LIT, 10.0))
+		await wait(20.0)

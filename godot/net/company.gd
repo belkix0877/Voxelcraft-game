@@ -27,6 +27,8 @@ func start(m: Node, my_name: String) -> void:
 
 func _exit_tree() -> void:
 	Events.off("player_swing", _on_swing)
+	Events.off("sfx", _on_sfx)
+	Events.off("arrow_loosed", _on_arrow)
 	Game.together = false
 
 func _on_swing(_d: Dictionary) -> void: _swings += 1
@@ -83,6 +85,47 @@ func _speak(dt: float, tell: Callable) -> void:
 		if str(d) != _looked:
 			_looked = str(d)
 			tell.call(Wire.LOOKS, Wire.pack(d), true)
+
+# ── what is heard and shot ──
+const YOURS := ["ollie", "fizz", "hurt", "eat", "death", "throw", "bow_draw", "slide", "cloth", "pump", "dryfire", "rev_round", "magin", "magout", "bolt_open", "bolt_close", "shell", "rifle_roll", "arrow_fetch", "arrow_nock"]
+const SEEN_TO := ["step", "break", "place", "dig"]        # the blocks and the feet of others are heard where they are seen to
+var _quiet := false                  # what they told us isn't told back
+
+func hear() -> void:
+	Events.on("sfx", _on_sfx)
+	Events.on("arrow_loosed", _on_arrow)
+
+## to the others: the host tells those who are near, a guest the host
+func pass_on(_kind: int, _d: Dictionary) -> void: pass
+
+func _on_sfx(d: Dictionary) -> void:
+	if _quiet or main.player == null or friends.is_empty(): return
+	var n := String(d.get("name", ""))
+	var creature: bool = d.get("by") == "creature"
+	if n in SEEN_TO and not creature: return
+	if creature and Game.visiting(): return
+	var at = d.get("pos")
+	if at == null:
+		if not n in YOURS and not n.begins_with("gun_"): return
+		at = main.player.eye_position()
+	var out := {"pos": at, "name": n}
+	for k in ["vol", "pitch", "mat", "tell", "foot", "far", "open"]: if d.has(k): out[k] = d[k]
+	pass_on(Wire.HEAR, out)
+
+func _on_arrow(d: Dictionary) -> void:
+	if not _quiet: pass_on(Wire.SHOT, d)
+
+func heard(kind: int, d: Dictionary, near := Vector3.INF) -> void:
+	_quiet = true
+	if kind == Wire.HEAR:
+		var out := {"name": Wire.text(d.get("name"), 32), "pos": Wire.vec(d.get("pos")), "vol": Wire.number(d.get("vol"), 0.0, 1.5, 1.0), "pitch": Wire.number(d.get("pitch"), 0.3, 3.0, 1.0)}
+		for k in ["mat", "foot"]: if d.get(k) is String: out[k] = String(d[k]).left(16)
+		for k in ["tell", "open"]: if d.get(k) is bool: out[k] = d[k]
+		if d.has("far"): out.far = Wire.number(d.far, 0.0, 1.0)
+		if near == Vector3.INF or near.distance_to(out.pos) < 24.0: Events.emit_event("sfx", out)
+	elif main.mobs != null and main.mobs.arrows.size() < 200:
+		main.mobs.launch_arrow(Wire.vec(d.get("at")), Wire.vec(d.get("vel"), 80.0), "seen", 0.0)
+	_quiet = false
 
 # ── the others ──
 func _new_friend(id: int, their_name: String) -> Friend:

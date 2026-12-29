@@ -365,6 +365,7 @@ func _only_visit() -> void:
 	dims.set_physics_process(false)
 	dims.set_process(false)
 	interaction.felling = null
+	company.ready_to_play()
 
 ## the land itself, at the player's settings: the same for a world you play and for the valley behind the main menu
 func _build_land() -> void:

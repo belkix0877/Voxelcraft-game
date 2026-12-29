@@ -8,11 +8,12 @@ const PROTOCOL := 1                  # goes up whenever what is sent changes: tw
 
 enum {
 	# a guest says
-	HELLO, WANT, ASK, PRINTS, THINGS, BYE,
+	HELLO, WANT, ASK, PRINTS, THINGS, BYE, HIT, USE, PUT, TAKE, BORROW, RETURN, UP,
 	# the host says
 	WELCOME, SORRY, LAND, SAME, SO, HEARD, JOINED, LEFT, CLOCK, PUT_BACK,
+	MOBS_NEW, MOBS_AT, MOBS_ARE, MOBS_GONE, HURT, PUSH, BEATEN, DROPS_NEW, DROPS_AT, DROPS_GONE, GOT, LENT, BOSS,
 	# both say (the host passes on what a guest says about itself)
-	MOVE, LOOKS, SAY,
+	MOVE, LOOKS, SAY, HEAR, SHOT,
 	KINDS }
 
 const MOST_FROM_GUEST := 262144      # bytes in one message
@@ -27,6 +28,9 @@ static func number(v, lo: float, hi: float, def := 0.0) -> float:
 
 static func whole(v, lo: int, hi: int, def := 0) -> int:
 	return int(number(v, lo, hi, def))
+
+static func vec(v, most := FAR) -> Vector3:
+	return v.clamp(Vector3.ONE * -most, Vector3.ONE * most) if v is Vector3 and v.is_finite() else Vector3.ZERO
 
 static func text(v, most: int) -> String:
 	return String(v).left(most) if v is String or v is StringName else ""
@@ -71,6 +75,31 @@ static func to_cells(b: PackedByteArray):
 		if b[o + 8] >= Blocks.CH or b[o + 9] >= Blocks.count: return null
 		out.append([Vector3i(b.decode_s32(o), b[o + 8], b.decode_s32(o + 4)), int(b[o + 9]), int(b[o + 10]), int(b[o + 11])])
 	return {"seq": b.decode_u32(0), "cells": out}
+
+# ── where creatures are ──
+const MOB := 24
+static func mobs_at(ms: Array) -> PackedByteArray:
+	var b := PackedByteArray()
+	b.resize(ms.size() * MOB)
+	var o := 0
+	for m: Mob in ms:
+		b.encode_u32(o, m.net)
+		b.encode_float(o + 4, m.body.pos.x); b.encode_float(o + 8, m.body.pos.y); b.encode_float(o + 12, m.body.pos.z)
+		b.encode_u16(o + 16, int(fposmod(m.yaw, TAU) / TAU * 65536.0) & 0xffff)
+		b[o + 18] = clampi(roundi(m.hspeed * 16.0), 0, 255)
+		b.encode_s8(o + 19, clampi(roundi(m.vel_y * 4.0), -127, 127))
+		b[o + 20] = int(m.on_ground) | int(m.walking) << 1 | int(m.body.in_liquid) << 2
+		o += MOB
+	return b
+
+static func to_mobs_at(b: PackedByteArray):
+	if b.size() % MOB != 0: return null
+	var out := []
+	for o in range(0, b.size(), MOB):
+		var p := Vector3(b.decode_float(o + 4), b.decode_float(o + 8), b.decode_float(o + 12))
+		if not p.is_finite(): continue
+		out.append({"n": b.decode_u32(o), "pos": p, "yaw": b.decode_u16(o + 16) / 65536.0 * TAU, "speed": b[o + 18] / 16.0, "vel_y": b.decode_s8(o + 19) / 4.0, "how": b[o + 20]})
+	return out
 
 # ── which chunks ──
 const MOST_CHUNKS := 65536

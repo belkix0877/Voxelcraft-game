@@ -20,6 +20,7 @@ class Visitor:
 	var wants: Array[Vector2i] = []
 	var prints := {}                 # land they made that we haven't got yet, to compare
 	var cells := CELLS_A_SECOND      # how many blocks they may still ask for
+	var noise := 20.0                # and how much they may be heard
 	var room := 60.0                 # how far they may still have gone
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
@@ -31,6 +32,8 @@ var book := {}                       # key -> {name, things}: what the world kee
 var changed := {}                    # Vector2i: chunks that aren't as the seed makes them
 var _so: Array = []                  # what has changed and hasn't been said yet
 var _clock_t := 0.0
+var herd: Herd                       # creatures
+var goods: Goods                     # things lying about, chests and furnaces
 
 func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	start(m, my_name)
@@ -42,6 +45,9 @@ func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	for path: String in WorldSave.waiting(): _note_file(path.get_file())
 	for p: Vector2i in main.world.chunks:
 		if main.world.chunks[p].modified: changed[p] = true
+	herd = Herd.new(self)
+	goods = Goods.new(self)
+	hear()
 	main.world.told = _on_block
 	main.world.landed = _on_landed
 	return OK
@@ -58,6 +64,10 @@ func stop() -> void:
 		main.world.told = Callable(); main.world.landed = Callable()
 		main.world.also_at([] as Array[Vector2i])
 	if main.sim != null: main.sim.others = []
+	if main.mobs != null:
+		main.mobs.turn(main.mobs.you)
+		main.mobs.others = []
+	if main.block_entities != null: main.block_entities.lent = {}
 	visitors.clear()
 	super.stop()
 
@@ -78,6 +88,11 @@ func _gone(id: int) -> void:
 	var v: Visitor = visitors.get(id)
 	visitors.erase(id)
 	if v == null or not v.in_world: return
+	herd.gone(id)
+	visitors[id] = v
+	goods.gone(id)
+	visitors.erase(id)
+	main.mobs.turn(main.mobs.you)
 	_forget(id)
 	to_all(Wire.LEFT, Wire.pack({"id": id}))
 	say("%s left" % v.called)
@@ -123,6 +138,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 		"clock": _clock(), "changed": Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD), "changed_n": changed.size()}))
 	var f := _new_friend(v.id, v.called)
 	f.creative = Game.is_creative()
+	f.tell = func(kind: int, d: Dictionary) -> void: link.send(v.id, kind, Wire.pack(d))
 	to_all(Wire.JOINED, Wire.pack({"id": v.id, "name": v.called, "looks": {}}), true, v.id)
 	say("%s joined" % v.called)
 	_round()
@@ -153,6 +169,7 @@ func beside_host() -> Vector3:
 func _round() -> void:
 	Game.together = inside() > 0
 	main.sim.others = friends.values()
+	main.mobs.others = friends.values()
 	Events.emit_event("company", {"n": inside()})
 
 # ── what guests say ──
@@ -177,6 +194,21 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				for p: Vector2i in ps: _compare(v, p, ps[p])
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
+		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT:
+			var d = Wire.unpack(b)
+			if d == null or v.step == null: return
+			match kind:
+				Wire.HIT: herd.did(v, d)
+				Wire.PUT: goods.put(v, d)
+				Wire.TAKE: goods.take(v, d)
+				Wire.BORROW: goods.borrow(v, d)
+				Wire.RETURN: goods.give_back(v, d)
+				Wire.UP: main.mobs._on_got_up({"pos": v.at})
+				Wire.HEAR, Wire.SHOT:
+					if v.noise < 1.0: return
+					v.noise -= 1.0
+					heard(kind, d, v.at)
+					_near(kind, d, id)
 
 func _moved(v: Visitor, s: Wire.Step) -> void:
 	if s == null: return
@@ -200,7 +232,8 @@ func _moved(v: Visitor, s: Wire.Step) -> void:
 	to_all(Wire.MOVE, Wire.step(s), false, v.id)
 
 # ── blocks ──
-func _on_block(p: Vector3i, id: int, meta: int, _was: int) -> void:
+func _on_block(p: Vector3i, id: int, meta: int, was: int) -> void:
+	if id != was and not (BlockEntities.is_furnace(id) and BlockEntities.is_furnace(was)): goods.broken(p)
 	changed[Vector2i(p.x >> 4, p.z >> 4)] = true
 	if inside() > 0: _so.append([p, id, meta])
 
@@ -273,6 +306,16 @@ func _on_landed(c: Chunk) -> void:
 	for v: Visitor in visitors.values():
 		if v.prints.has(p): _compare(v, p, v.prints[p])
 
+## to those who are near enough to hear or see it
+func _near(kind: int, d: Dictionary, but := 0) -> void:
+	var b := PackedByteArray()
+	for v: Visitor in visitors.values():
+		if not v.in_world or v.id == but or v.at.distance_to(d.get("pos", d.get("at", v.at))) > Herd.HEARD: continue
+		if b.is_empty(): b = Wire.pack(d)
+		link.send(v.id, kind, b, kind == Wire.SHOT)
+
+func pass_on(kind: int, d: Dictionary) -> void: _near(kind, d)
+
 # ── what is theirs ──
 func _keep(v: Visitor, b: PackedByteArray) -> void:
 	if b.size() > THINGS_MOST: return
@@ -295,6 +338,7 @@ func _process(dt: float) -> void:
 			continue
 		v.cells = minf(v.cells + CELLS_A_SECOND * dt, CELLS_A_SECOND * 4.0)
 		v.room = minf(v.room + RUNS * dt, RUNS * 3.0)
+		v.noise = minf(v.noise + 25.0 * dt, 40.0)
 		if link.leaving(v.id): continue
 		_flush()
 		_serve(v)
@@ -303,6 +347,8 @@ func _process(dt: float) -> void:
 	for f: Friend in friends.values(): at.append(Vector2i(floori(f.position.x / 16.0), floori(f.position.z / 16.0)))
 	main.world.also_at(at)
 	if inside() == 0: return
+	herd.step(dt)
+	goods.step(dt)
 	_speak(dt, func(kind: int, b: PackedByteArray, sure: bool) -> void:
 		if kind == Wire.LOOKS: b = Wire.pack({"id": Link.HOST, "looks": my_looks()})
 		elif kind == Wire.MOVE: b.encode_u32(0, Link.HOST)

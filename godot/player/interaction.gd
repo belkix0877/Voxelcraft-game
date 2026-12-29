@@ -42,6 +42,8 @@ var _aim_on_mob := false           # last "crosshair_on_mob" sent (aim assist)
 const EAT_TIME := 1.2               # seconds of holding use to eat one item
 var eating := -1.0                 # seconds into eating the held food (-1: not eating); the view animates it
 var _eat_slot := -1
+var open_at = null                 # Vector3i of the chest or furnace you look into
+var lend := Callable()             # in a friend's world: (Vector3i) asks the host for it
 var _open_chest = null             # Vector3i of the chest whose screen is open (its lid closes with a sound)
 const DROP_STACK_HOLD := 0.5
 const ASSIST_RANGE := 48.0         # aim assist looks this far for creatures with a gun or bow in hand
@@ -76,6 +78,7 @@ func _on_container_closed(d: Dictionary) -> void:
 	if String(d.get("kind", "")) == "chest" and _open_chest != null:
 		Events.emit_event("sfx", {"name": "chest_close", "pos": Vector3(_open_chest) + Vector3(0.5, 0.5, 0.5)})
 	_open_chest = null
+	open_at = null
 
 func _on_inventory_changed(_d: Dictionary) -> void:
 	announce()
@@ -745,12 +748,11 @@ func _interact(kind: String, p: Vector3i) -> void:
 		"table":
 			open_container("table")
 		"furnace":
-			Events.emit_event("sfx", {"name": "furnace", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
-			open_container("furnace", block_entities.furnace_at(p))
+			if lend.is_valid(): lend.call(p)
+			elif not _taken(p): opened("furnace", p, block_entities.furnace_at(p))
 		"chest":
-			Events.emit_event("sfx", {"name": "chest_open", "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
-			_open_chest = p
-			open_container("chest", block_entities.chest_at(p))
+			if lend.is_valid(): lend.call(p)
+			elif not _taken(p): opened("chest", p, block_entities.chest_at(p))
 		"gunsmith":
 			open_container("gunsmith")
 		"mill":
@@ -761,6 +763,18 @@ func _interact(kind: String, p: Vector3i) -> void:
 			Events.emit_event("sleep_requested", {"pos": p})
 		_:
 			Events.emit_event("toast", {"text": "Not built yet: %s" % LATER.get(kind, kind)})
+
+func opened(kind: String, p: Vector3i, data: Dictionary) -> void:
+	Events.emit_event("sfx", {"name": "chest_open" if kind == "chest" else kind, "pos": Vector3(p) + Vector3(0.5, 0.5, 0.5)})
+	open_at = p
+	if kind == "chest": _open_chest = p
+	open_container(kind, data)
+
+## a friend has it open
+func _taken(p: Vector3i) -> bool:
+	if not block_entities.lent.has(p): return false
+	Events.emit_event("toast", {"text": "Somebody has that open."})
+	return true
 
 ## facing meta pointing back at the player: 0 south (+z), 1 west (-x), 2 north (-z), 3 east (+x)
 static func facing_from_yaw(yaw: float) -> int:

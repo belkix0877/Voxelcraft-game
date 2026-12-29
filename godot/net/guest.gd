@@ -26,6 +26,8 @@ var _held := {}                      # Vector3i -> [id, meta]: what the host sai
 var _things_t := 6.0
 var _why := ""
 var _clock := {}
+var herd: Herd
+var goods: Goods
 
 func join(m: Node, my_name: String, address: String, port := Link.PORT) -> Error:
 	start(m, my_name)
@@ -86,9 +88,62 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 			if friends.has(id):
 				say("%s left" % friends[id].called)
 				_forget(id)
+		Wire.MOBS_AT:
+			var all = Wire.to_mobs_at(b)
+			if all != null: herd.move(all)
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+			var d = Wire.unpack(b)
+			if d != null and herd != null and main.world != null: _told_of(kind, d)
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
 		Wire.PUT_BACK:
 			if main.player != null: main.player.spawn_at(WorldSave.to_v3(Wire.dict(Wire.unpack(b)).get("at"), main.player.position))
+
+func _told_of(kind: int, d: Dictionary) -> void:
+	if main.player == null or main.mobs == null: return
+	match kind:
+		Wire.MOBS_NEW: herd.meet(d)
+		Wire.MOBS_ARE: herd.are(Wire.list(d.get("are")))
+		Wire.MOBS_GONE: herd.leave(Wire.list(d.get("n")))
+		Wire.DROPS_NEW: goods.appear(d)
+		Wire.DROPS_AT: goods.move(d)
+		Wire.DROPS_GONE: goods.vanish(Wire.list(d.get("n")))
+		Wire.GOT: goods.got(d)
+		Wire.LENT: goods.lent_us(d)
+		Wire.HEAR, Wire.SHOT: heard(kind, d)
+		Wire.PUSH: main.player.knockback(Wire.vec(d.get("way"), 40.0), Wire.number(d.get("up"), 0.0, 20.0))
+		Wire.BEATEN: Events.emit_event("mob_killed", {"type": Wire.text(d.get("type"), 32), "pos": Wire.vec(d.get("pos")), "by_player": true})
+		Wire.HURT:
+			var out := {"amount": Wire.number(d.get("amount"), 0.0, 1000.0), "cause": Wire.text(d.get("cause"), 120)}
+			if d.get("from") is Vector3: out.from = Wire.vec(d.from)
+			for k in ["fire", "air"]: if d.has(k): out[k] = Wire.number(d[k], 0.0, 60.0)
+			for k in ["raw", "wear"]: if d.get(k) is bool: out[k] = d[k]
+			if herd.puppets.has(d.get("mob")): out.mob = herd.puppets[d.mob]
+			if d.has("snared"): main.player.snared = Wire.number(d.snared, 0.0, 10.0)
+			Events.emit_event("player_damage", out)
+
+## main has made everybody and everything: from here on they ask the host
+func ready_to_play() -> void:
+	herd = Herd.for_guest(self)
+	goods = Goods.for_guest(self)
+	main.mobs.strike = herd.strike
+	main.drops.ask = goods.want
+	main.drops.lay = goods.throw
+	main.interaction.lend = goods.open
+	Events.on("container_closed", _on_closed)
+	Events.on("got_up", _on_up)
+	hear()
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	Events.off("container_closed", _on_closed)
+	Events.off("got_up", _on_up)
+
+func _on_closed(_d: Dictionary) -> void: goods.closed()
+func _on_up(_d: Dictionary) -> void: _up = true
+var _up := false
+
+func pass_on(kind: int, d: Dictionary) -> void:
+	link.send(Link.HOST, kind, Wire.pack(d), kind == Wire.SHOT)
 
 func _dress(id: int, looks) -> void:
 	if not friends.has(id): return
@@ -258,7 +313,14 @@ func _process(dt: float) -> void:
 	for p: Vector2i in _renew.duplicate():
 		if main.world.renew(p): _renew.erase(p)
 	_ask()
+	if herd != null:
+		herd.run_on(dt)
+		goods.run_on(dt)
 	if Game.state == Game.State.LOADING: return
+	if _up:
+		_up = false
+		link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
+		link.send(Link.HOST, Wire.UP, Wire.pack({}))
 	_speak(dt, func(kind: int, b: PackedByteArray, sure: bool) -> void: link.send(Link.HOST, kind, b, sure))
 	_things_t -= dt
 	if _things_t <= 0.0:

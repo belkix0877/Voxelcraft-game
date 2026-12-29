@@ -97,6 +97,7 @@ var windy := true               # the Overworld: arrows drift in its wind
 func setup(w: VoxelWorld, p: Player) -> void:
 	world = w
 	player = p
+	you = p
 	spawner = Spawner.new()
 	ctx.world = w
 	ctx.manager = self
@@ -161,16 +162,17 @@ func _fill_ctx() -> void:
 	ctx.feet = player.position
 	ctx.eye = player.eye_position()
 	var diff := Game.difficulty()
-	ctx.can_target = not player.creative and Game.state != Game.State.DEAD and diff != "peaceful"
+	ctx.can_target = not player.creative and not (player.dead if player is Friend else Game.state == Game.State.DEAD) and diff != "peaceful"
 	ctx.daylight = Game.daylight
 	ctx.dmul = float(DIFF_MUL.get(diff, 1.0))
 
 ## one fixed step of every creature and arrow (tests call this directly)
 func tick(dt: float) -> void:
-	if not runs: return
+	if not runs:
+		_tick_shots(dt)
+		return
 	_fill_ctx()
 	_call_clock += dt
-	var p := player.position
 	var n := mobs.size()          # creatures born this tick (split slimes) start next tick
 	for i in n:
 		var m := mobs[i]
@@ -181,6 +183,8 @@ func tick(dt: float) -> void:
 			continue
 		if not world.is_ready_at(floori(m.body.pos.x), floori(m.body.pos.z)):
 			continue
+		if not others.is_empty(): turn(nearest(m.body.pos, m.hostile) if m.get("owned") != true and m.type != "echo" else you)
+		var p := player.position
 		var far := maxf(absf(m.body.pos.x - p.x), absf(m.body.pos.z - p.z))
 		var boss := bool(m.def.get("boss", false))
 		if not boss and far > SIM_RADIUS and m.dead <= 0.0:
@@ -198,14 +202,48 @@ func tick(dt: float) -> void:
 			var m := mobs[i]
 			mobs.remove_at(i)
 			m.queue_free()
+	if not others.is_empty(): turn(you)
+	_tick_shots(dt)
+	if spawning:
+		spawner.update(dt, self)
+
+func _tick_shots(dt: float) -> void:
 	for i in range(arrows.size() - 1, -1, -1):
 		var a := arrows[i]
+		if not others.is_empty(): turn(nearest(a.pos, true))
 		if not a.tick(dt, self):
 			arrows.remove_at(i)
 			a.queue_free()
+	if not others.is_empty(): turn(you)
 	if bullets != null: bullets.tick(dt)
-	if spawning:
-		spawner.update(dt, self)
+
+# ── friends in the same world (net/) ──
+var others: Array = []          # Friends: creatures hunt, flee and look at whoever is nearest
+var you: Player                 # and this is you: `player` is whoever a creature is busy with just now
+var strike := Callable()        # in a friend's world: (what, mob, Dictionary) asks the host
+
+## prey: a hunter leaves those it can't hurt alone while there's anybody else
+func nearest(at: Vector3, prey := false) -> Player:
+	var best := you
+	var d := you.position.distance_squared_to(at) if Game.state != Game.State.DEAD and not (prey and you.creative) else INF
+	for f: Friend in others:
+		var o := f.position.distance_squared_to(at) if not f.dead and not (prey and f.creative) else INF
+		if o < d:
+			d = o
+			best = f
+	return best
+
+func turn(p: Player) -> void:
+	if player == p: return
+	player = p
+	ctx.player = p
+	_fill_ctx()
+	Events.aside = _for_friend if p is Friend else Callable()
+
+func _for_friend(event: String, d: Dictionary) -> bool:
+	if event != "player_damage": return false
+	player.hurt(d)
+	return true
 
 func _process(dt: float) -> void:
 	var __t := Perf.start()
@@ -247,11 +285,12 @@ func remove(m: Mob) -> void:
 	if is_instance_valid(m):
 		m.queue_free()
 
+const AROUND := 96.0             # with friends about, those within this of one count for one
 func count(hostile: bool) -> int:
 	var n := 0
 	for m in mobs:
 		# villagers live in their village and a befriended Mossling is yours: neither uses up the animals' cap
-		if m.hostile == hostile and m.alive() and m.type != "villager" and m.get("owned") != true:
+		if m.hostile == hostile and m.alive() and m.type != "villager" and m.get("owned") != true and (others.is_empty() or is_near(m, AROUND)):
 			n += 1
 	return n
 
@@ -324,7 +363,8 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	if mob.has_method("player_hits_count") and not mob.player_hits_count():
 		return false   # a befriended Mossling: your own blows, shots and arrows never hurt it
 	if mob.has_method("burrow_away"):
-		mob.burrow_away()   # a wild Mossling you hit digs in and is gone
+		if runs: mob.burrow_away()   # a wild Mossling you hit digs in and is gone
+		else: strike.call("hit", mob, {"damage": 1.0})
 		return false
 	if mob.hostile and not _companion_blow:
 		last_struck = mob
@@ -333,6 +373,11 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 		if player != null:
 			Events.emit_event("player_struck_mob", {"mob": mob, "dist": Vector2(mob.body.pos.x - player.position.x, mob.body.pos.z - player.position.z).length()})
 	by_hand = push < 0.0 and _arrow == null
+	if not runs:
+		mob.hurt = 0.35
+		if crit: fx.sparks(mob.body.pos + Vector3(0, mob.body.height * 0.7, 0))
+		strike.call("hit", mob, {"damage": damage, "crit": crit, "push": 3.0 if _arrow != null else push, "from": from, "hand": by_hand})
+		return false
 	damage *= mob.damage_taken(from)
 	mob.hp -= damage
 	mob.hurt = 0.35
@@ -444,7 +489,7 @@ func interact(mob: Mob, player_pos: Vector3) -> Dictionary:
 ## right-click on a Mossling (food in hand: feed or befriend; empty hand: follow or stay):
 ## {"handled": bool, "eat": bool}; eat = take one of the held food (gameplay does that)
 func companion_use(mob: Mob, stack, player_pos: Vector3) -> Dictionary:
-	if mob == null or not is_instance_valid(mob) or not mob.alive() or not mob.has_method("use_by_player"):
+	if not runs or mob == null or not is_instance_valid(mob) or not mob.alive() or not mob.has_method("use_by_player"):
 		return {"handled": false, "eat": false}
 	return mob.use_by_player(stack, player_pos)
 
@@ -480,6 +525,9 @@ func companion_bite(m: Mob, target: Mob, damage: float) -> bool:
 func thorns_blow(target: Mob, damage: float) -> bool:
 	if target == null or not target.alive():
 		return false
+	if not runs:
+		strike.call("thorns", target, {"damage": damage})
+		return false
 	target.hp -= damage
 	target.hurt = 0.2
 	fx.add(target.body.pos + Vector3(0, target.body.height * 0.6, 0), Vector3(0, 1.5, 0), Color(0.55, 0.25, 0.2), 0.3, 0.08, 4.0)
@@ -498,6 +546,10 @@ func use_item(mob: Mob, stack) -> bool:
 	if mob == null or not is_instance_valid(mob) or not mob.alive() or stack == null:
 		return false
 	if mob.type == "sheep" and not mob.sheared and mob.young <= 0.0 and String(Items.tool_of(stack).get("type", "")) == "shears":
+		if not runs:
+			mob.sheared = true
+			strike.call("shear", mob, {})
+			return true
 		mob.sheared = true
 		mob.regrow = 120.0 + randf() * 120.0
 		Events.emit_event("spawn_drop", {"id": int(Data.block_ids.get("WOOL", 44)), "count": 1 + randi() % 3 + roundi(YearLife.fleece(mob.body.pos) * 2.0),
@@ -542,6 +594,7 @@ func launch_arrow(origin: Vector3, velocity: Vector3, owner: String, dmg: float)
 	add_child(a)
 	arrows.append(a)
 	sfx("bow", origin, 0.8)
+	Events.emit_event("arrow_loosed", {"at": origin, "vel": velocity, "owner": owner})
 	return a
 
 ## a mob's arrow reaching the player's box; true if it hit (the arrow is used up)
@@ -641,7 +694,7 @@ func tell(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
 	sfx(sound, pos, vol, {"tell": true}.merged(extra))
 
 func sfx(sound: String, pos: Vector3, vol := 1.0, extra := {}) -> void:
-	var d := {"name": sound, "pos": pos, "vol": vol}
+	var d := {"name": sound, "pos": pos, "vol": vol, "by": "creature"}
 	d.merge(extra)
 	Events.emit_event("sfx", d)
 

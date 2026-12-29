@@ -1,7 +1,8 @@
 class_name Friend
-extends Node3D
+extends Player
 ## Somebody else in this world: the same body you have (MobModel "player") moved by what their game says about them, a moment
-## behind so that it's smooth. To creatures it is somebody like you: it has a place, eyes, and can be pushed.
+## behind so that it's smooth. To creatures it is a Player like you: it has a place, eyes, can be hurt and pushed; what that does
+## to them is said to their game. It takes no keys, has no camera and moves nowhere of itself.
 
 const BEHIND := 0.12               # seconds: long enough that the next word is nearly always here
 const KEEP := 24
@@ -10,23 +11,12 @@ const NAME_FAR := 40.0
 var id := 0
 var called := ""
 var now := Wire.Step.new()         # the newest word
-var vel := Vector3.ZERO
-var yaw := 0.0
-var pitch := 0.0
-var creative := false
 var armor: Array = [0, 0, 0, 0]
 var att: Array = []                # what is fitted to the gun in hand
-var push := Callable()             # (Vector3, float): the host tells them what a blow does to them
+var tell := Callable()             # (kind, Dictionary): the host tells them what happens to them (Wire.HURT, Wire.PUSH)
 var position_known := false
-# as a Player has them, for whoever asks
-var sneaking: bool: get = _get_sneaking
-var sprinting: bool: get = _get_sprinting
-var on_ground: bool: get = _get_on_ground
-var in_water: bool: get = _get_in_water
-var flying: bool: get = _get_flying
-var dead: bool: get = _get_dead
+var dead := false
 
-var world: VoxelWorld
 var _heard: Array[Wire.Step] = []
 var _clock := 0.0                  # where in their time we draw them, seconds
 var _body: MobModel
@@ -48,12 +38,10 @@ var _light_t := 0.0
 var _dressed := []
 var _steps := 0.0
 
-func _get_sneaking() -> bool: return now.has(Wire.SNEAK)
-func _get_sprinting() -> bool: return now.has(Wire.SPRINT)
-func _get_on_ground() -> bool: return now.has(Wire.GROUND)
-func _get_in_water() -> bool: return now.has(Wire.WATER)
-func _get_flying() -> bool: return now.has(Wire.FLY)
-func _get_dead() -> bool: return now.has(Wire.DOWN)
+func _ready() -> void: pass
+func _exit_tree() -> void: pass
+func _unhandled_input(_e: InputEvent) -> void: pass
+func _physics_process(_dt: float) -> void: pass
 
 func setup(w: VoxelWorld, their_id: int, their_name: String) -> void:
 	world = w
@@ -87,16 +75,23 @@ func setup(w: VoxelWorld, their_id: int, their_name: String) -> void:
 	add_child(_label)
 	visible = false
 
-func feet() -> Vector3: return position
-func eye_height() -> float: return Player.EYE_SNEAK if sneaking else Player.EYE
+func eye_height() -> float: return EYE_SNEAK if sneaking else EYE
 func eye_position() -> Vector3: return position + Vector3(0, eye_height(), 0)
 func riding() -> bool: return now.has(Wire.RIDE)
-func look_dir() -> Vector3:
-	var cp := cos(pitch)
-	return Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp)
 
 func knockback(horizontal: Vector3, up: float) -> void:
-	if push.is_valid(): push.call(horizontal, up)
+	if tell.is_valid(): tell.call(Wire.PUSH, {"way": horizontal, "up": up})
+
+## a creature or a trap has got them: their own game takes it from their health (Survival), through their armour
+func hurt(d: Dictionary) -> void:
+	if not tell.is_valid() or dead or creative: return
+	var out := {}
+	for k in ["amount", "cause", "from", "fire", "air", "raw", "wear"]: if d.has(k): out[k] = d[k]
+	if d.get("mob") is Mob and is_instance_valid(d.mob): out.mob = d.mob.net
+	if snared > 0.0:
+		out.snared = snared
+		snared = 0.0
+	tell.call(Wire.HURT, out)
 
 ## what they said last about how they stand
 func hear(s: Wire.Step) -> void:
@@ -106,6 +101,8 @@ func hear(s: Wire.Step) -> void:
 	_heard.append(s)
 	if _heard.size() > KEEP: _heard.pop_front()
 	now = s
+	sneaking = s.has(Wire.SNEAK); sprinting = s.has(Wire.SPRINT); on_ground = s.has(Wire.GROUND); in_water = s.has(Wire.WATER)
+	flying = s.has(Wire.FLY); on_ladder = s.has(Wire.LADDER); dead = s.has(Wire.DOWN)
 	if jumped:
 		_clock = s.ms / 1000.0 - BEHIND
 		_swings = s.swings
