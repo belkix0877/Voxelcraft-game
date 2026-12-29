@@ -3,7 +3,7 @@ extends RefCounted
 ## What of a house gives way under a falling tree (felling.gd): its roof, and nothing else of what anybody built. A roof is
 ## planks, logs, slabs, brick, stone that was worked, glass, wool or hay that somebody put there, with nothing on top of it
 ## and a room under it: free, dry, with a wall on three sides at least. Its rim belongs to it, eaves and all. A bridge, a
-## jetty, a fence, a wall, a floor, an open platform isn't one, and in doubt it stands.
+## jetty, a fence, a wall, a floor, an open platform isn't one, and over a bed it holds. In doubt it stands.
 
 const WIDE := 14              # a wall further off than this isn't this room's
 const RIM := 2                # so far out from over the room it's still the roof
@@ -51,7 +51,7 @@ func blow(hit: Array[Vector3i], power: float, gone: Dictionary) -> Array[Vector3
 		seen[p] = true
 		if not is_roof(p, gone): continue
 		var s := strength(_id(p))
-		if s > power: continue
+		if s > power or _over_bed(p): continue
 		power -= s
 		out.append(p)
 		for dy in [0, -1, 1]:                                  # (a gable goes up and down by steps)
@@ -60,12 +60,24 @@ func blow(hit: Array[Vector3i], power: float, gone: Dictionary) -> Array[Vector3
 
 func is_roof(p: Vector3i, gone := {}) -> bool:
 	if not _made(p) or not _bare(p) or gone.has(p + Vector3i.UP): return false      # (what was under it is the wall, or the floor)
+	if _over_room(p): return true
 	for dy in [0, 1, -1]:
 		var r := RIM if dy >= 0 else 1
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var q := p + Vector3i(dx, dy, dz)
 				if gone.has(q) or _over_room(q): return true
+	return false
+
+## somebody sleeps under it: a bed below, or right beside that
+func _over_bed(p: Vector3i) -> bool:
+	var bedroll := int(Data.block_ids.BEDROLL)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for k in range(1, WIDE):
+				var id := world.get_block(p.x + dx, p.y - k, p.z + dz)
+				if id == bedroll: return true
+				if k > 2 and Blocks.solid[id] == 1: break      # (the roof itself may be thick there)
 	return false
 
 func _bare(p: Vector3i) -> bool: return Blocks.solid[_id(p + Vector3i.UP)] == 0
@@ -85,10 +97,10 @@ func _room(p: Vector3i) -> bool:
 	var floor_ := q + Vector3i.DOWN
 	while _free(floor_) and q.y - floor_.y < WIDE: floor_.y -= 1
 	if Blocks.solid[_id(floor_)] == 0: return false            # water, or a long way down
-	var walls := 0
+	var open := 0
 	for d: Vector2i in Blocks.FACING_DIR:
-		for k in range(1, WIDE + 1):
-			if Blocks.solid[world.get_block(q.x + d.x * k, q.y - 1, q.z + d.y * k)] == 1:
-				walls += 1
-				break
-	return walls >= 3
+		var k := 1
+		while k <= WIDE and Blocks.solid[world.get_block(q.x + d.x * k, q.y - 1, q.z + d.y * k)] == 0: k += 1
+		if k > WIDE: open += 1
+		if open > 1: return false
+	return true

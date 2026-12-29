@@ -473,6 +473,20 @@ func test_only_roofs() -> String:
 		if not went.is_empty(): return "%s: %d blocks of it broke" % [what, went.size()]
 	return ""
 
+## over a bed it holds, and right beside that; the rest of the roof may go
+func test_a_roof_over_a_bed() -> String:
+	HOUSE = 6; high = 2
+	_field()
+	_clear_tree()
+	_house(Blocks.PLANKS, Blocks.COBBLE)
+	var bed := O + Vector3i(HOUSE + 2, 0, 0)
+	world.set_block(bed.x, bed.y, bed.z, int(Data.block_ids.BEDROLL))
+	var went: Dictionary = await _crash(WorldGen.T_TALL_SPRUCE)
+	if went.is_empty(): return "nothing of the roof broke"
+	for q: Vector3i in went:
+		if absi(q.x - bed.x) <= 1 and absi(q.z - bed.z) <= 1: return "%s broke, over the bed at %s" % [q - O, bed - O]
+	return ""
+
 ## each block that goes gives what it gives by hand, there; what hangs on it comes off with it
 func test_what_a_roof_gives() -> String:
 	HOUSE = 6; high = 2

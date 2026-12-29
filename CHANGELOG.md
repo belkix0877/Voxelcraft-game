@@ -5,7 +5,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
 
 - **1.5.0** (being built, not out yet):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
-    leaves. Get out of its way. Trees you built yourself stay as they are. (By Mike)
+    leaves. Get out of its way. Trees you built yourself stay as they are. A tall one near a house smashes the roof it lands on;
+    the walls hold, and the roof over a bed. (By Mike)
   - **Fishing: spot the fish.** You see the fish in the water and cast to them. There are many kinds, a rod to craft, old giants with
     names of their own, a creel to carry the catch, and villagers and Mosslings who like fish.
   - **Rivers that flow**: they carry you, creatures and your float, and look it.
