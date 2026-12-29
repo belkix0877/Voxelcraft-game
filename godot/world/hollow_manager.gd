@@ -36,6 +36,8 @@ var _open_after: Dictionary = {}    # the Hollow whose shaft opens once the wate
 var _peace_told := false
 var _reached := {}                  # key -> true: the journal knows you were there
 var _t := 0.0
+var folk: Folk = null               # you, and friends in this world
+var watching := false              # in a friend's world: only its murky water is shown here, the rest is the host's
 
 
 func _init() -> void:
@@ -44,6 +46,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
+	folk = Folk.new(m)
 	tide = Tide.new()
 	add_child(tide)
 	tide.setup(main.world, main.sim)
@@ -78,16 +81,34 @@ func _process(dt: float) -> void:
 	_t -= dt
 	if _t <= 0.0:
 		_t = TICK
-		_look(main.player.global_position)
+		_look(_visitor())
 	if fighting():
-		_run(dt, main.player.global_position)
+		_run(dt, folk.nearest(Vector3(int(_fight.h.x), int(_fight.h.y0), int(_fight.h.z))).position)
 	elif _murk_r > 0.0 and down.has(key_of(_near)):
 		# beaten: the murk draws back from the pool toward the hall, and every bit of its water is clear for good
 		_murk_r = maxf(0.0, _murk_r - dt * Hollows.REACH / CLEARS_IN)
 		_show_murk()
 
 
-func _look(p: Vector3) -> void:
+## who is nearest to a Hollow: you, unless only a friend is near one. While it's on, whoever is nearest to that one
+func _visitor() -> Player:
+	if fighting(): return folk.nearest(Vector3(int(_fight.h.x), int(_fight.h.y0), int(_fight.h.z)))
+	var gen: WorldGen = main.world.gen
+	if folk.others.is_empty() or gen.gen_version < 3 or gen.structures == null: return main.player
+	var best: Player = main.player
+	var d := INF
+	for who: Player in folk.all():
+		var h: Dictionary = gen.structures.hollows.nearest(who.position.x, who.position.z, NEAR)
+		if h.is_empty(): continue
+		var far := who.position.distance_to(Vector3(int(h.x), int(h.y0), int(h.z)))
+		if far < d:
+			d = far
+			best = who
+	return best
+
+
+func _look(who: Player) -> void:
+	var p := who.position
 	var gen: WorldGen = main.world.gen
 	if gen.gen_version < 3 or gen.structures == null or (main.dims != null and main.dims.dim != Dims.OVER):
 		if fighting() or not _near.is_empty():
@@ -98,6 +119,7 @@ func _look(p: Vector3) -> void:
 			_set_near({})
 		return
 	_set_near(gen.structures.hollows.nearest(p.x, p.z, NEAR))
+	if watching: return
 	if _near.is_empty() or not _loaded(_near):
 		if not fighting() and tide.held:
 			tide.let_go()
@@ -112,7 +134,7 @@ func _look(p: Vector3) -> void:
 		_reached[key] = true
 		Events.emit_event("barrow_reached", {"where": "hollow"})
 	if not fighting() and not tide.held and not down.has(key):
-		_wake(_near, p)
+		_wake(_near, who)
 
 
 func _set_near(h: Dictionary) -> void:
@@ -170,8 +192,8 @@ func _on_risen() -> void:
 		return
 	_stood = 0.0
 	if stage == 1:
-		Events.emit_event("toast", {"text": "The water weakens your blows. Stand high, let it lunge and miss, then strike!"})
-	var p: Vector3 = main.player.global_position
+		folk.tell_near(_fight.boss.body.pos, 40.0, "The water weakens your blows. Stand high, let it lunge and miss, then strike!")
+	var p: Vector3 = folk.nearest(_fight.boss.body.pos).position
 	main.mobs.sfx("break", p + Vector3(0, 4, 0), 1.0, {"mat": "stone"})
 	for i in 2:
 		Events.emit_event("spawn_drop", {"id": Hollows.COBBLE, "count": RUBBLE / 2, "pos": p + Vector3(randf() - 0.5, 2.5, randf() - 0.5) * Vector3(2, 1, 2)})
@@ -204,16 +226,17 @@ func _set_shaft(h: Dictionary, open: bool) -> void:
 
 # ───────────────────────── the fight ─────────────────────────
 
-func _wake(h: Dictionary, p: Vector3) -> void:
-	if main.mobs == null or not MobManager.has_type(boss_type) or (main.survival != null and main.survival.dead):
+func _wake(h: Dictionary, who: Player) -> void:
+	var p := who.position
+	if main.mobs == null or not MobManager.has_type(boss_type) or folk.down(who):
 		return
 	var from_mid := Vector2(p.x - int(h.x) - 0.5, p.z - int(h.z) - 0.5)
-	if from_mid.length() > WAKE_R or p.y < int(h.y0) - 0.5 or p.y > int(h.y0) + 4 or not main.player.on_ground:
+	if from_mid.length() > WAKE_R or p.y < int(h.y0) - 0.5 or p.y > int(h.y0) + 4 or not who.on_ground:
 		return
 	if Game.difficulty() == "peaceful":
 		if not _peace_told:
 			_peace_told = true
-			Events.emit_event("toast", {"text": "Something huge sleeps under the mud. It won't wake on Peaceful."})
+			folk.tell(who, "Something huge sleeps under the mud. It won't wake on Peaceful.")
 		return
 	# it rises across the hall from you, not on top of you
 	var away := -from_mid.normalized() if from_mid.length() > 1.0 else Vector2(-float(h.dir.x), -float(h.dir.y))
@@ -231,7 +254,7 @@ func _wake(h: Dictionary, p: Vector3) -> void:
 	_set_shaft(h, false)
 	tide.hold(Hollows.chamber_centre(h), Hollows.R, Hollows.WATER_H)
 	main.mobs.sfx("boom", Vector3(int(h.x), int(h.y0) + 1, int(h.z)), 0.6)
-	Events.emit_event("toast", {"text": "Stone grinds shut below you. The Mire Warden wakes."})
+	folk.tell_near(boss.body.pos, 40.0, "Stone grinds shut below you. The Mire Warden wakes.")
 
 
 func _run(dt: float, p: Vector3) -> void:
@@ -241,7 +264,7 @@ func _run(dt: float, p: Vector3) -> void:
 		_victory(boss)
 		return
 	var out := Vector2(p.x - int(h.x), p.z - int(h.z)).length() > Hollows.R + 6 or p.y > int(h.y0) + Hollows.CHAMBER_H + 5 or p.y < int(h.y0) - 6
-	if not is_instance_valid(boss) or out or (main.survival != null and main.survival.dead):
+	if not is_instance_valid(boss) or out or folk.all_down():
 		_reset()
 		return
 	# whatever happened to it, it fights in its hall
@@ -263,7 +286,7 @@ func _run(dt: float, p: Vector3) -> void:
 		main.mobs.sfx("boom", boss.body.pos, 1.0)
 		main.mobs.sfx("roar", boss.body.pos, 0.6)
 		if stage == 1:
-			Events.emit_event("toast", {"text": "It slams the floor, and water wells up. Get to higher ground!"})
+			folk.tell_near(boss.body.pos, 40.0, "It slams the floor, and water wells up. Get to higher ground!")
 
 
 func _reset() -> void:
@@ -286,7 +309,7 @@ func _victory(boss: Mob) -> void:
 	var c := Hollows.chamber_centre(h)
 	var crack := Vector3i(clampi(floori(boss.body.pos.x), c.x - 9, c.x + 9), c.y, clampi(floori(boss.body.pos.z), c.z - 9, c.z + 9))
 	main.mobs.sfx("boom", Vector3(crack), 1.0)
-	Events.emit_event("toast", {"text": "The floor cracks under it, and the water runs out."})
+	folk.tell_near(Vector3(crack), 40.0, "The floor cracks under it, and the water runs out.")
 	Events.emit_event("hollow_drained", {"pos": Vector3(crack), "h": h})
 	_empty(h, crack, DRAIN)
 

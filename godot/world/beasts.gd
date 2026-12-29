@@ -64,6 +64,7 @@ static var LAND := {
 var main: Node
 var out := {}                    # a beast's id -> its Beast, while that is in the world
 var trophies: Trophies
+var folk: Folk = null            # you, and friends in this world
 var _known := {}                 # Vector2i square -> its record ({}: none)
 var _look_t := 1.0
 var _fell := Vector3.ZERO        # where the last one beaten went down
@@ -75,6 +76,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
+	folk = Folk.new(m)
 	Events.on("player_damage", _on_player_damage)
 	Events.on("got_up", _on_got_up)
 	Events.on("mob_killed", _on_mob_killed)
@@ -382,16 +384,19 @@ func _physics_process(dt: float) -> void:
 ## who should be out, and who shouldn't
 func _look() -> void:
 	var here: bool = main.dims == null or main.dims.dim == Dims.OVER
-	var p := _flat(main.player.position)
+	var people := folk.all()
 	for id in out.keys():
 		var m = out[id]
 		if not is_instance_valid(m) or not main.mobs.mobs.has(m) or not m.alive():
 			out.erase(id)
 			continue
 		if m.seen_now: found(id)
-		if not here or m.gone or m.body.pos.y < 1.0 or Game.difficulty() == "peaceful" or _flat(m.body.pos).distance_to(p) > GOES: _put_away(id)
-	if not here or Game.difficulty() == "peaceful" or Game.state == Game.State.DEAD: return
-	for r: Dictionary in around(p.x, p.y, COMES):
+		if not here or m.gone or m.body.pos.y < 1.0 or Game.difficulty() == "peaceful" or people.all(func(who: Player) -> bool: return _flat(m.body.pos).distance_to(_flat(who.position)) > GOES): _put_away(id)
+	if not here or Game.difficulty() == "peaceful" or folk.all_down(): return
+	var near := []
+	for who: Player in people:
+		if not folk.down(who): near.append_array(around(who.position.x, who.position.z, COMES))
+	for r: Dictionary in near:
 		if out.has(r.id) or is_beaten(r.id): continue
 		if Game.daylight > NEW_DAWN and shuns_the_sun(r): continue
 		if not main.world.is_ready_at(r.x, r.z): continue

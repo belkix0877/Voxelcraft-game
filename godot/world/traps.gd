@@ -24,7 +24,7 @@ const FOOT := 0.28         # half the player's footprint, for which blocks they 
 
 var main: Node
 var time := 0.0
-var others: Array = []               # friends in this world
+var folk: Folk = null               # you, and friends in this world
 var _plate := {}                     # who (a Player) -> the plate under their feet
 var _rearm := {}                      # plate -> time it can fire again
 var _volleys: Array = []              # {due, from: Vector3, vel: Vector3}
@@ -33,6 +33,7 @@ var _crumble := {}                    # Vector3i -> time it gives way
 
 func setup(m: Node) -> void:
 	main = m
+	folk = Folk.new(m)
 
 
 func _physics_process(dt: float) -> void:
@@ -40,7 +41,7 @@ func _physics_process(dt: float) -> void:
 		return
 	time += dt
 	var w: VoxelWorld = main.world
-	for who in [main.player] + others:
+	for who in folk.all():
 		if bool(who.get("flying")): continue
 		_check_plate(w, who.global_position, who)
 		_check_floor(w, who.global_position)

@@ -91,7 +91,7 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_AT:
 			var all = Wire.to_mobs_at(b)
 			if all != null: herd.move(all)
-		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.BAR, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
@@ -114,8 +114,10 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.FIRE: Happenings.burn(main, d)
 		Wire.FELL: Happenings.fell(main, d)
 		Wire.NIGHT: main.night_passes({"day": Wire.whole(d.get("day"), main.day, main.day + 1, main.day), "wakes": Wire.number(d.get("wakes"), 0.0, 1.0, 0.26)})
+		Wire.BAR: Events.emit_event("boss_bar", {"visible": d.get("visible") == true, "name": Wire.text(d.get("name"), 60), "frac": Wire.number(d.get("frac"), 0.0, 1.0), "type": Wire.text(d.get("type"), 32)})
 		Wire.TELL:
 			say(Wire.text(d.get("text"), 200))
+			if d.has("drained"): main.hollows.down[Wire.text(d.drained, 32)] = true
 			if d.get("heals") == true and not main.survival.dead: main.survival.health = Survival.MAX_HEALTH
 		Wire.SAY:
 			var who := Wire.whole(d.get("who"), 0, 0x7fffffff)
@@ -183,7 +185,7 @@ func _welcome(d) -> void:
 		"gen": Wire.whole(w.get("gen"), 1, Game.NEWEST_GEN, 1), "mode": "creative" if Wire.text(w.get("mode"), 16) == "creative" else "survival",
 		"rules": {"difficulty": diff if diff in Game.DIFFICULTIES else "normal", "keep_inventory": rules.get("keep_inventory") == true},
 		"created": Wire.whole(w.get("created"), 0, 1 << 50), "seasons": {"from": Wire.whole(s.get("from"), 0, Seasons.YEAR, Seasons.BEGINS), "north": Wire.number(s.get("north"), -9, 9), "south": Wire.number(s.get("south"), -9, 9)},
-		"care": Wire.dict(w.get("care")), "time": Wire.number(_clock.get("time"), 0.0, 1.0, 0.3), "day": Wire.whole(_clock.get("day"), 1, 1 << 30, 1), "weather": storm_of(_clock.get("storm"))}
+		"care": Wire.dict(w.get("care")), "hollows": {"down": Wire.list(Wire.dict(w.get("hollows")).get("down")).filter(func(k) -> bool: return k is String).slice(0, 4096)}, "time": Wire.number(_clock.get("time"), 0.0, 1.0, 0.3), "day": Wire.whole(_clock.get("day"), 1, 1 << 30, 1), "weather": storm_of(_clock.get("storm"))}
 	info.seed = w.seed if w.get("seed") is int else 0        # (whole numbers this large don't go through a float)
 	var home := WorldSave.to_v3(d.get("home"))
 	spawn = WorldSave.to_v3(d.get("spawn"), home)
@@ -225,7 +227,7 @@ func stop() -> void:
 	if link.on and main.player != null:
 		tell_things()
 		link.send(Link.HOST, Wire.BYE, PackedByteArray())
-		link._peer.poll()
+		link.part()
 	if main.world != null: main.world.gate = Callable(); main.world.landed = Callable(); main.world.told = Callable()
 	super.stop()
 

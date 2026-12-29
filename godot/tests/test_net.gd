@@ -123,3 +123,31 @@ func test_names() -> String:
 	t.eq(Host.name_trouble("Joe", ["Alex", "Mike"]), "", "and a good one")
 	return t.why
 
+
+func test_whose_blows_count() -> String:
+	# what a guest's game says about a stack, a creature's place and a chat line is brought into bounds
+	if Goods.stack_of({"id": 104, "count": 100000}).count > Items.max_stack(104): return "a stack of a hundred thousand"
+	if Goods.stack_of({"id": 65000, "count": 1}) != null: return "a thing that isn't one"
+	if Goods.stack_of("no") != null or Goods.stack_of({"id": 104, "count": 1, "x": "y".repeat(9000)}) != null: return "rubbish for a stack"
+	if Wire.vec(Vector3(NAN, 0, 0)) != Vector3.ZERO or Wire.vec(Vector3(1e30, 0, 0)).x > Wire.FAR: return "nowhere is somewhere"
+	if Wire.to_mobs_at(PackedByteArray([1, 2, 3])) != null: return "half a creature"
+	return ""
+
+func test_an_address() -> String:
+	var F = load("res://ui/friends_screen.gd")
+	for e: Array in [["192.168.1.20", ["192.168.1.20", Link.PORT]], [" 10.0.0.4:5000 ", ["10.0.0.4", 5000]], ["", []], ["a b", []], ["1.2.3.4:x", []], ["http://a", []], ["1.2.3.4:99999", []]]:
+		if F.parse(e[0]) != e[1]: return "'%s' is read as %s" % [e[0], F.parse(e[0])]
+	return ""
+
+func test_what_is_shown_of_a_creature() -> String:
+	# both games go through the same list in the same order, and a creature's own thinking stays at home
+	for t: String in ["cow", "zombie", "knight"]:
+		if not MobManager.has_type(t): continue
+		var w := VoxelWorld.new(1)
+		var m := Mob.new()
+		m.setup(t, MobManager.defs()[t], w, null)
+		var names := Herd.shown(m)
+		m.free(); w.free()
+		if not "hurt" in names or not "dead" in names or not "hp" in names: return "%s: %s" % [t, names]
+		if "yaw" in names or "ai_t" in names or "net" in names: return "too much of a %s: %s" % [t, names]
+	return ""

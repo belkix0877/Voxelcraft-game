@@ -188,16 +188,19 @@ func _start_world(info: Dictionary) -> void:
 		barrows = BarrowManager.new()   # gen 2 worlds: each Barrow room's guards once, shrines
 		add_child(barrows)
 		barrows.setup(self)
-		hollows = HollowManager.new()
-		add_child(hollows)
+	hollows = HollowManager.new()
+	add_child(hollows)
 	water_gear = WaterGear.new()
 	add_child(water_gear)
 	water_gear.setup(self)
-	if guest == null:
-		hollows.setup(self)
-		noonwells = NoonwellManager.new()
-		add_child(noonwells)
-		noonwells.setup(self)
+	hollows.setup(self)
+	noonwells = NoonwellManager.new()
+	add_child(noonwells)
+	noonwells.setup(self)
+	if guest != null:
+		hollows.watching = true
+		noonwells.watching = true
+	else:
 		traps = Traps.new()
 		add_child(traps)
 		traps.setup(self)

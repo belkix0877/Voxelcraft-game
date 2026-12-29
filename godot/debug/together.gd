@@ -30,10 +30,12 @@ func _init(m: Node) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	TestRun.on = true
+	Events.on("chat", _on_chat)
 	_run.call_deferred()
 
 func _exit_tree() -> void:
 	TestRun.on = false
+	Events.off("chat", _on_chat)
 
 func say(s: String) -> void: print("%s: %s" % ["GUEST" if guest else "HOST", s])
 
@@ -84,11 +86,23 @@ func _run() -> void:
 	for part in parts:
 		if not has_method("_part_" + part): continue
 		say("-- " + part)
+		if part != "meet" and part != "crowd": await _all_ready(part)
 		await call("_part_" + part)
 		if main.world == null: break
 	if asked("--stay=") != "": await wait(float(asked("--stay=")))
 	if parts.is_empty() and asked("--stay=") == "": return          # (it stays open)
 	await _done(0 if wrong == 0 else 2)
+
+## nobody starts a part before everybody is there: said in the chat
+var _ready_for := {}
+func _on_chat(d: Dictionary) -> void:
+	var t := String(d.text)
+	if t.begins_with("ready for "): _ready_for[String(d.who) + t.substr(10)] = true
+
+func _all_ready(part: String) -> void:
+	if main.company == null: return
+	main.company.write("ready for " + part)
+	await until(func() -> bool: return main.company == null or main.company.friends.values().all(func(f: Friend) -> bool: return _ready_for.has(f.called + part)), 90.0)
 
 func _done(code: int) -> void:
 	say("ALL WELL" if code == 0 else "%d TO LOOK AT" % maxi(wrong, 1))
@@ -218,7 +232,7 @@ func _part_mobs() -> void:
 		check("the guest's blow lands here", await until(func() -> bool: return cow.hp < cow.max_hp, 15.0), "%.1f of %.1f" % [cow.hp, cow.max_hp])
 		check("and kills it", await until(func() -> bool: return not is_instance_valid(cow) or not cow.alive(), 15.0))
 		var z: Mob = kind.call("zombie")
-		check("the zombie goes for the guest", z != null and mm.nearest(z.body.pos) == friend())
+		check("the zombie goes for the guest", z != null and mm.nearest(z.body.pos, true) == friend())
 		await until(func() -> bool: return kind.call("zombie") == null, 30.0)
 	else:
 		await wait(1.0)
@@ -343,3 +357,54 @@ func _part_sky() -> void:
 		main.company.to_bed()
 		check("morning", await until(func() -> bool: return main.day == day + 1 and main.time_of_day < 0.5, 15.0), "day %d, %.3f" % [main.day, main.time_of_day])
 	Events.off("chat", hears)
+
+func _come_in(to: String, as_name: String) -> String:
+	var answer := [null]
+	var at := to.split(":")
+	main.join_friend(at[0], as_name, int(at[1]), func(why: String) -> void: answer[0] = why)
+	await until(func() -> bool: return answer[0] != null, 30.0)
+	if answer[0] == "": await until(func() -> bool: return Game.state == Game.State.PLAYING and main.company != null, 60.0)
+	return str(answer[0])
+
+## four in one world: everybody sees everybody and what each builds; one goes and comes back with what they had, where they were
+func _part_crowd() -> void:
+	var names := ["Alex", "Joe", "John", "Mike"]
+	var w: VoxelWorld = main.world
+	check("four of us", await until(func() -> bool: return main.company.friends.size() == 3 and main.company.friends.values().all(func(f: Friend) -> bool: return f.position_known), 90.0), str(main.company.friends.values().map(func(f: Friend) -> String: return f.called)))
+	await wait(1.5)
+	var h: Vector3 = main.player.position
+	if guest:
+		for f: Friend in main.company.friends.values(): if f.called == "Alex": h = f.position
+	home = Vector3i(h.floor())
+	var i := names.find(main.company.called)
+	var spot := func(k: int) -> Vector3i: return home + Vector3i(k - 2, 4, 0)
+	var p: Vector3i = spot.call(i)
+	w.set_block(p.x, p.y, p.z, Blocks.PLANKS)
+	check("I see what each of us built", await until(func() -> bool: return range(4).all(func(k: int) -> bool: return w.get_block(spot.call(k).x, spot.call(k).y, spot.call(k).z) == Blocks.PLANKS)))
+	await wait(4.0)                              # (the fifth knocks meanwhile)
+	if main.company.called == "Mike":
+		main.inventory.clear()
+		main.inventory.add(104, 7)
+		main.survival.health = 13.0
+		var stood: Vector3 = main.player.position
+		var to := asked("--join=").get_slice("@", 1)
+		await wait(1.0)
+		main._leave()
+		await wait(2.0)
+		say("back: '%s'" % await _come_in(to, "Mike"))
+		await wait(1.0)
+		if not check("I'm in again", main.player != null): return
+		check("with what I had", main.inventory.count(104) == 7, "%d" % main.inventory.count(104))
+		check("as hurt as I was", absf(main.survival.health - 13.0) < 1.6, "%.1f" % main.survival.health)
+		check("where I was", main.player.position.distance_to(stood) < 1.5, "%.1f" % main.player.position.distance_to(stood))
+		await until(func() -> bool: return main.company.friends.size() == 3, 20.0)
+	else:
+		check("Mike goes", await until(func() -> bool: return main.company.friends.size() == 2, 30.0))
+		check("and is back", await until(func() -> bool: return main.company.friends.size() == 3, 60.0))
+	check("four of us again", main.company.friends.size() == 3)
+	await wait(4.0)
+
+func _part_leaveall() -> void:
+	if guest: main._leave()
+	else: check("they have left", await until(func() -> bool: return main.company.friends.is_empty(), 30.0))
+	await wait(1.0)

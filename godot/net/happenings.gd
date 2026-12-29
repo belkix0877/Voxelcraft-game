@@ -15,10 +15,14 @@ func _init(h: Host = null) -> void:
 	host = h
 	if h == null: return
 	Events.on("lightning_struck", _on_struck)
+	Events.on("boss_bar", _on_bar)
+	Events.on("hollow_drained", _on_drained)
 	h.main.felling.told = _on_felled
 
 func stop() -> void:
 	Events.off("lightning_struck", _on_struck)
+	Events.off("boss_bar", _on_bar)
+	Events.off("hollow_drained", _on_drained)
 	if host.main.felling != null: host.main.felling.told = Callable()
 
 func gone(visitor: int) -> void:
@@ -35,6 +39,11 @@ func _on_struck(d: Dictionary) -> void:
 	for f: Friend in host.friends.values():
 		if not f.dead and (f.position + Vector3(0, 0.9, 0)).distance_to(d.pos) < float(d.radius) and not Cover.covered(host.main.world, f.position):
 			f.hurt({"amount": 7.0, "cause": "Lightning found you.", "from": d.pos, "fire": 3.0})
+
+func _on_bar(d: Dictionary) -> void:
+	_all(Wire.BAR, {"visible": d.get("visible") == true, "name": String(d.get("name", "")), "frac": float(d.get("frac", 0.0)), "type": String(d.get("type", ""))})
+
+func _on_drained(d: Dictionary) -> void: _all(Wire.TELL, {"drained": HollowManager.key_of(d.h)})
 
 func _on_felled(t: Felling.Felled) -> void:
 	_all(Wire.FELL, {"stump": t.stump, "dir": t.dir, "logs": t.cut.logs, "leaves": t.cut.leaves})

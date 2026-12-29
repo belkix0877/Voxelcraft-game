@@ -23,6 +23,7 @@ var why := ""                        # why it isn't
 var _peer: ENetMultiplayerPeer
 var _tried := 0.0
 var _said := {}                      # id -> [bytes, messages] it still has to spend
+var _news: Array = []                # [id, came or gone]: told when the line has done its round, for whoever hears it may close it
 var _out := {}                       # id -> seconds until its line is cut (it hears what is on its way first)
 
 func _init() -> void:
@@ -54,10 +55,10 @@ func _listen() -> void:
 	_peer.peer_connected.connect(func(id: int) -> void:
 		_said[id] = [CALM_BYTES * BURST, CALM_COUNT * BURST]
 		on = true
-		came.emit(id))
+		_news.append([id, true]))
 	_peer.peer_disconnected.connect(func(id: int) -> void:
 		_out.erase(id)
-		if _said.erase(id): gone.emit(id))
+		if _said.erase(id): _news.append([id, false]))
 
 func others() -> Array:
 	return _said.keys()
@@ -84,6 +85,20 @@ func stop() -> void:
 	on = false
 	_said.clear(); _out.clear()
 
+## the last words are out and heard: waits (a moment, not longer) until the other side has hung up
+func part(most_ms := 400) -> void:
+	var t0 := Time.get_ticks_msec()
+	while _peer != null and on and not _said.is_empty() and Time.get_ticks_msec() - t0 < most_ms:
+		_peer.poll()
+		while _peer.get_available_packet_count() > 0: _peer.get_packet()
+		OS.delay_msec(4)
+	stop()
+
+func _tell() -> void:
+	var all := _news
+	_news = []
+	for e: Array in all: (came if e[1] else gone).emit(e[0])
+
 func _exit_tree() -> void:
 	stop()
 
@@ -93,6 +108,9 @@ func _process(dt: float) -> void:
 		stop()                           # (the host is gone, and that has been told)
 		return
 	_peer.poll()
+	# (what they said before they went comes first)
+	var went := _news.any(func(e: Array) -> bool: return not e[1])
+	if not went: _tell()
 	if _peer == null: return             # (somebody closed it, told by a signal just now)
 	if not hosting and not on:
 		_tried += dt
@@ -106,7 +124,10 @@ func _process(dt: float) -> void:
 	while _peer != null and _peer.get_available_packet_count() > 0:
 		var id := _peer.get_packet_peer()
 		var b := _peer.get_packet()
-		if b.is_empty() or not _said.has(id) or _out.has(id): continue
+		if b.is_empty() or _out.has(id): continue
+		if not _said.has(id):
+			if not hosting and b.size() <= Wire.MOST_FROM_HOST and b[0] < Wire.KINDS: got.emit(id, int(b[0]), b.slice(1))
+			continue
 		if hosting:
 			_said[id][0] -= b.size()
 			_said[id][1] -= 1.0
@@ -122,3 +143,4 @@ func _process(dt: float) -> void:
 			_said.erase(id)
 			_peer.disconnect_peer(id)
 			gone.emit(id)
+	if went: _tell()

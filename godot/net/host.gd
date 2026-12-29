@@ -72,7 +72,7 @@ func stop() -> void:
 		main.mobs.others = []
 	if main.block_entities != null: main.block_entities.lent = {}
 	if main.weather != null: main.weather.lightning.others = []
-	for who in [main.barrows, main.traps]: if who != null: who.others = []
+	_folk([])
 	if news != null: news.stop()
 	visitors.clear()
 	super.stop()
@@ -141,7 +141,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	var info := Game.world_info
 	link.send(v.id, Wire.WELCOME, Wire.pack({"you": v.id, "host": called, "looks": my_looks(), "here": here, "things": things, "spawn": WorldSave.v3(spawn), "home": WorldSave.v3(main.survival.world_spawn),
 		"world": {"id": String(info.get("id", "")).sha256_text(), "name": String(info.get("name", "")), "seed": int(info.seed), "gen": int(info.get("gen", 1)), "mode": String(info.get("mode", "survival")),
-			"rules": info.get("rules", {}), "created": int(info.get("created", 0)), "seasons": main.seasons.to_dict(), "care": main.care.to_dict()},
+			"rules": info.get("rules", {}), "created": int(info.get("created", 0)), "seasons": main.seasons.to_dict(), "hollows": main.hollows.to_dict(), "care": main.care.to_dict()},
 		"clock": _clock(), "changed": Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD), "changed_n": changed.size()}))
 	var f := _new_friend(v.id, v.called)
 	f.creative = Game.is_creative()
@@ -173,8 +173,11 @@ func _round() -> void:
 	main.sim.others = friends.values()
 	main.mobs.others = friends.values()
 	main.weather.lightning.others = friends.values()
-	for who in [main.barrows, main.traps]: if who != null: who.others = friends.values()
+	_folk(friends.values())
 	Events.emit_event("company", {"n": inside()})
+
+func _folk(others: Array) -> void:
+	for who in [main.barrows, main.traps, main.hollows, main.noonwells, main.beasts]: if who != null: who.folk.others = others
 
 # ── what guests say ──
 func _got(id: int, kind: int, b: PackedByteArray) -> void:
@@ -198,6 +201,7 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				for p: Vector2i in ps: _compare(v, p, ps[p])
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
+		Wire.BYE: link.drop(id, 0.0)
 		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY:
 			var d = Wire.unpack(b)
 			if d == null or v.step == null: return
