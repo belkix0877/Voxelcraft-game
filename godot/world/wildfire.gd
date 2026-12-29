@@ -17,13 +17,13 @@ const CROWN_REACH := 6                  # blocks from the trunk
 const BACK := Vector2(3.0, 9.0)         # days until a leaf may be back; from the trunk outwards, as each needs one beside it
 const GONE := 30.0                      # and after so many days without a trunk to grow from it is forgotten
 const BURNT := 4000
-const RUNNING := 120                    # a fire that spreads stops taking more while so many are alight
+const RUNNING := 190                    # a fire that spreads stops taking more while so many are alight
 const LARDER := 700                     # and dies down as it has eaten so many
 const UP := 0.040                       # the chance in one TICK to light what stands above, beside and below, in still air
 const SIDE := 0.015
 const DOWN := 0.005
 const LEANS := 2.2                      # how much the wind counts, e^this in a gale straight before it
-const SPARKS := 0.012                   # and that a burning leaf drifts ahead
+const SPARKS := 0.025                   # and that a burning leaf drifts ahead
 const DRIES := 900.0                    # seconds of fair weather until the land is as dry as it gets
 const SOAKS := 60.0                     # and of a downpour until it's soaked
 const TICK := 0.5                       # blocks go in bunches: each change redraws its chunk
@@ -146,9 +146,9 @@ func _airy(p: Vector3i) -> bool:
 		if d.y >= 0 and MobLight.sky(world, p.x + d.x, p.y + d.y, p.z + d.z) >= 12: return true
 	return false
 
-## a burning leaf drifts before the wind and comes down two to five blocks on
+## a burning leaf drifts before the wind and comes down three to nine blocks on
 func _spark(p: Vector3i) -> void:
-	var to := Breeze.way.rotated(randf_range(-0.5, 0.5)) * randf_range(2.0, 5.0)
+	var to := Breeze.way.rotated(randf_range(-0.5, 0.5)) * randf_range(3.0, 9.0)
 	var x := p.x + roundi(to.x)
 	var z := p.z + roundi(to.y)
 	for y in range(p.y + 1, p.y - 9, -1):
