@@ -11,7 +11,8 @@ and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller butt
    you die* does what it says. Peaceful has no monsters and heals you on its own; on Easy, hunger
    weakens you but never kills; on Normal, starving can leave you barely alive; on Hard, it can kill you.
 2. **Take down a tree:** hold the break button on a log. Mined blocks go straight to your inventory (turn off
-   *Auto-collect mined blocks* in Settings → Interface to have them drop instead).
+   *Auto-collect mined blocks* in Settings → Interface to have them drop instead). Cut a wild tree's trunk and the rest
+   comes down, away from where you stand: keep out from under it, and mind the roof of a house close by.
 3. **Craft:** open the inventory (E). In its 2×2 grid, logs become planks, planks become sticks and a
    workbench, and coal on a stick makes torches. Place it and use it for the 3×3 recipes:
    tools, armor, a furnace, chests, doors and bedrolls. The
