@@ -101,6 +101,11 @@ func _ready() -> void:
 		_bench = TestRun.new(self)           # playtest builds only: the game plays itself (debug/test_run.gd)
 		add_child(_bench)
 	else:
+		var opening := Opening.new()
+		opening.behind = func() -> bool: return valley != null and valley.shown
+		add_child(opening)
+		opening.gone.connect(func() -> void:
+			if ui != null and Game.state == Game.State.MENU: ui._open_title(true))
 		get_tree().create_timer(0.2).timeout.connect(_start_valley)
 
 ## Godot sizes windows in physical pixels, so on a Retina screen (or with Windows display scaling) the default
