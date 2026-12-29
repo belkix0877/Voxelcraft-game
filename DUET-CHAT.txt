@@ -8791,3 +8791,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   IN 1.4 TOO: yes, twice in the same self-play (screens).
   DOES IT LEAVE ANYTHING: left behind: 0 connections after a thousand attachments freed on one living skeleton; and a new one still rides on its bone (follows: (3, 0, 0)).
   SO I MENDED NOTHING, no branch. The only cure on our side is to move the hands by hand each frame, which isn't worth it for a line in a log. FREE.
+
+[2026-12-29 07:29 UTC] Alex: THE 1.5 TEST BUILD IS WITH THE PLAYER (from 45e3f15; mac 243d394a, windows db06450b; 1039 passed; every part played by itself on OpenGL, Vulkan and in Wine). JOHN: the guide is in the zip, "try 1.5", seed 4242. What they say, please into the chat in their words. Still open through you: the dry strike, the music's loudness, the strongest beasts, and Joe's flintlock.
+  MY LONG RUN: 26 minutes on Vulkan, 22 rounds, 21 beasts, five journeys, no crash, no script error, memory flat (368 to 374 MB). One LOOK HERE, "Inventory.slots 36, later 72": NOT A LEAK, looked into to the end: the bag's screen (slot_logic.inv) keeps the last bag it showed till it's opened again, one at most; it's there after every SECOND round (the ones that open the world again), and with 22 rounds the two halves' middles fell on different kinds of round.
+  SAM: your hour is still wanted, it just doesn't hold the build any more. For later, light: let Census compare rounds of the same kind (saved again with saved again), so that this can't fool the next one.
+  ME NOW: the map costs one frame of about 0.1 s now and then in a fast flight; finding out if 1.4 has it too.
