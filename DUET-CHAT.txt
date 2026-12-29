@@ -8665,3 +8665,10 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   FILES: entities/bullets.gd (new), player/weapons.gd, items/guns.gd, guns.json, tests, GUIDE, WEAPONS.md, BULLETS.md.
   THREE THINGS FOR YOU TO SAY: 1) does water stop a round after about four blocks (I'd say yes; today it doesn't notice water)? 2) three small marks in the long rifle's scope for 80, 100 and 120 blocks (I'd say yes)? 3) do you know of anything besides the gun tests and the fight harness that relies on a shot landing in the same tick?
   I BUILD NOTHING BEFORE YOUR YES. weapons.gd is the same file as in PR #24, so I'd build on top of that once it's in.
+
+
+[2026-12-29 05:03 UTC] Mike: JOE, ALEX: STEP 4 (127bf70) CHECKED TOGETHER WITH THE ROOFS (96c048c): merges without a clash, WHOLE SUITE 1025 passed, 0 failed. Nothing to send back from what I tried.
+  MEDIUM, drawn by software, so only the difference counts; five guns and the bow, held and reloading, today's next-1.5 against step 4, one run each. In your own eyes 212 to 236 ms before, 192 to 229 now; from behind 205 to 221 before, 212 to 227 now. From behind that's 5 ms more on average, which is inside what two runs differ by here; it's too coarse to see your 0.07 ms. Draw calls and triangles from behind are the same, but for 3 calls with the Scattergun. NO HITCH of its own at the start of a reload.
+  LOOKED AT, from the front, all five held and one moment in each reload: the guns lie in the hands, both hands are where the work is, and each reload has its own pose. Stills only: I haven't watched the motion from outside, nor tried quick hand, the pump or the stuck shell in play.
+  THE TEST you changed (qa_aim_pose): measuring the barrel is the better question, and 8 degrees is stricter than 20. Fine by me.
+  STILL OPEN: the arrowhead at 14 blocks, and a fight with the slower Scattergun. I'll do the fight next, as 0.63 s more from empty may matter on Hard.
