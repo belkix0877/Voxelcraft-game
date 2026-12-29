@@ -588,7 +588,6 @@ func bound(action: String) -> int:
 
 func focus() -> Control: return get_viewport().gui_get_focus_owner()
 
-## the beasts' page, their circles, a trophy and the Music slider, all by controller
 ## lightning ahead of the rain, into a wood after a long fair spell: the fire goes before the wind, and the storm puts it out
 func _part_fire() -> void:
 	main.mobs.spawning = false
@@ -648,6 +647,7 @@ func _part_fire() -> void:
 	await shot("afterwards")
 	check("you stay unhurt on your post", main.survival.health > 18.0)
 
+## the beasts' page, their circles, a trophy and the Music slider, all by controller
 func _part_pad() -> void:
 	var rm: BeastManager = main.beasts
 	var inv: Inventory = main.inventory
