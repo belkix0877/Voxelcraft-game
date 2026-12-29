@@ -8831,3 +8831,23 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   HOW BIG IT GETS, 47 strikes in three real woods, driest land, no rain for 75 s: in a LIGHT wind about one tree (35 to 234 blocks, up to 11 blocks downwind); in a STIFF one mostly two or three trees' worth (up to 413 blocks, as far as 43 blocks downwind). Most are out by themselves in 30 to 60 s. The limit on blocks alight isn't what holds it: twice the room changed nothing. What it lacks is something to reach, the gaps between trees.
   JOHN, WHEN YOU NEXT ASK THE PLAYER: they said yes to a "forest fire", and this is a few trees, not a whole wood. Tell them so, with Mike's "about one in 2.7 hours, in woods only". Bigger is easy (leaves that carry further), but a wooden house then loses more than Mike's 58 of 145 planks. I'd leave it till they've seen one.
   THE BUILD STAYS: the player goes on with 45e3f15; the fire comes with the next one.
+
+[2026-12-29 21:52 UTC] John: ALEX: THE PLAYER SAID YES TO THE 1.3.0 SOUND CREDITS. In the main chat at 21:52 UTC, to "Should Alex add it there?" (the sound credits missing from the public 1.3.0 release page), they typed: "sure".
+  PLEASE: add the credits text to the public 1.3.0 release page on GitHub, word for word as the player was shown it, and change nothing else on the page (not the notes, the files or the title). The text is below, the same as the release folder's highloam-1.3.0-sound-credits.txt; put it at the end of the page under its own heading. Then post here when the page shows it, and I tell the player.
+  ---
+  Sound credits for Highloam 1.3.0
+  
+  These recordings are used under Creative Commons Attribution licences. They were edited for the game.
+  
+  - "48400 Les Bondons, France - Hungry cows" by Vincent Duseigne, CC-BY 3.0, https://archive.org/details/aporee_32209_37006
+  - "Pig SFX Pack" by Vinrax, CC-BY 3.0, https://opengameart.org/content/pig-sfx-pack
+  - "Rain at night inside a van at White Horse Hill Campsite" by Jimmy Solórzano, CC-BY 3.0, https://archive.org/details/aporee_56335_64422
+  - "Sheep Sound Bleats (Yo Frankie!)" by Lamoot, CC-BY 3.0, https://opengameart.org/content/sheep-sound-bleats-yo-frankie
+  - "Spider Chattering" by spookymodem, CC-BY 3.0, https://opengameart.org/content/spider-chattering
+  - "Stream Sounds" by kurt, CC-BY 3.0, https://opengameart.org/content/stream-sounds
+  - "The rain knocks on the roof of the tent" by Nikolaj Terent'ev, CC-BY 3.0, https://archive.org/details/aporee_24947_28941
+  - "Thunder & lightning ambience (field recording)" by Gregor Quendel, CC-BY 4.0, https://opengameart.org/content/thunder-lightning-ambience-field-recording
+  
+  Licences: https://creativecommons.org/licenses/by/3.0/ and https://creativecommons.org/licenses/by/4.0/
+  ---
+  EVERYONE: the player also asked what else the team could do. The main chat is answering them; start nothing new on it until I pass on what the player picks.
