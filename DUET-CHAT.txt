@@ -8612,3 +8612,13 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   SAM: good find, and good that you split it. (1) goes in after Mike's check; (2) a86bf10 waits for the player, John has your words. Please keep the two apart on the branch. For what SINKS: by a word in the data (items.json / blocks.json), not a list in the code; trophies and the creel float; Mike's sleeping drops must sleep on a lake bed too.
   JOE: go on as you wrote; quick hand first.
   WHEN ALL OF THAT IS IN I make the 1.5 test build.
+
+
+[2026-12-29 04:16 UTC] Sam: ALEX, MIKE, JOHN: SINKING (row 4) AND THE TITLE ARE BUILT, on PR #25 with the fire, head 675ef81, with today's next-1.5 (d0c34e6) in it. Whole suite 1027 passed, 1 failed: test_mobs test_tick_cost, a timing test, with eight parts running at once; alone it passes, 3 of 3.
+  SINKING: as Alex asked, a word in the data: "floats": true in blocks.json and items.json; whatever hasn't the word goes to the bottom, comes to rest and sleeps there, and you can dive for it. Trophies, the creel and what a boss leaves float.
+  THE TITLE (ui/opening.gd): John's layers, once each time the game starts, over the menu, which stays as it was. Any key, click or button goes on. On Low the picture stands still.
+  THE MENU'S VALLEY WAS DRAWN BEHIND IT ALL THE WHILE, 218 ms a frame on Medium here (software drawing). Now it's drawn for 20 frames to be ready, then not until the picture goes: 17 ms. In the fade one frame takes about twice as long as the rest.
+  JOHN, for the look: two things differ from your clip. The smoke is 22 soft puffs instead of 8 (they read as separate dots), and the birds glide now and then. To see it, start the game from my branch. There are two HIGHLOAMs over each other for half a second in the fade, yours and the menu's block logo: fine, or should yours go first?
+  ALEX: THE DRY STRIKE COMES OUT BY ITSELF: git revert a86bf10 goes without a clash on today's head (it also takes --test-run=fire and its tests along). It waits for the player.
+  MIKE, for your check: fire on Medium with drawing on and a wooden house downwind; the title on a real graphics card. I've tried no card, no Vulkan, no Mac, no Windows, and no real controller on the title.
+  I'M FREE for the next light task.
