@@ -153,3 +153,57 @@ func test_the_land_key() -> String:
 	m.player.free()
 	world.free()
 	return "" if seen == [[100.0, 100.0], [-100.0, -100.0], [30.0, 0.0], [100.0, 100.0]] else "it shows %s" % [seen]
+
+class FakeHill extends FakePet:
+	var beasts = 1
+
+## H at night: six come up the side that falls away, over ground they can walk; however often you press, no more than six at a time
+func test_the_hill_at_night_key() -> String:
+	var world := VoxelWorld.new(99)
+	for z in range(-2, 3):
+		for x in range(-2, 3):
+			var c := Chunk.new(x, z)
+			for cz in 16:
+				for cx in 16:         # a ridge along z with you on it: a stair to the east, a cliff to the west
+					var wx := x * 16 + cx
+					var top := 60 - maxi(0, wx - 8) / 2 if wx >= 6 else 40
+					for y in range(38, top): c.blocks[cx + cz * 16 + y * Blocks.AREA] = Blocks.GRASS
+			c.finish_generation()
+			c.stage = Chunk.Stage.READY
+			world.chunks[Vector2i(x, z)] = c
+	var m := FakeHill.new()
+	m.world = world
+	m.mobs.world = world
+	m.player.position = Vector3(8.5, 60, 8.5)
+	var light := Game.daylight
+	Game.daylight = 0.05
+	var said := PlaytestCapture.beast_known(m)
+	var err := ""
+	var foes: Array = m.mobs.mobs.duplicate()
+	if foes.size() != 6: err = "%d came; it says %s" % [foes.size(), said]
+	for x in foes:
+		var d := Vector2(x.body.pos.x - 8.5, x.body.pos.z - 8.5)
+		if err == "" and (d.length() < 12.5 or d.length() > 15.5 or d.x < 8.0): err = "one stands at %s from you" % d
+		if err == "" and not world.is_solid(floori(x.body.pos.x), floori(x.body.pos.y) - 1, floori(x.body.pos.z)): err = "one hangs in the air at %s" % x.body.pos
+	if err == "" and not said.contains("east"): err = "it says %s" % said
+	PlaytestCapture.beast_known(m)
+	if err == "" and m.mobs.mobs.size() != 6: err = "pressed again there are %d" % m.mobs.mobs.size()
+	if err == "":
+		m.mobs.remove(foes[0]); m.mobs.remove(foes[1])
+		PlaytestCapture.beast_known(m)
+		if m.mobs.mobs.size() != 6: err = "two gone and pressed again: %d" % m.mobs.mobs.size()
+	m.mobs.clear()
+	for y in range(50, 70):                           # a wall across two of the six ways: six come all the same
+		for z in range(10, 30): world.set_block(13, y, z, Blocks.STONE)
+	m.player.position = Vector3(8.5, 60, 8.5)
+	PlaytestCapture.beast_known(m)
+	if err == "" and m.mobs.mobs.size() != 6: err = "past a wall there come %d" % m.mobs.mobs.size()
+	m.mobs.clear()
+	m.player.position = Vector3(5.5, 40, 8.5)         # at the foot of the cliff: only the flat side is a way
+	if err == "" and PlaytestCapture.downhill(world, m.player.position).x > 0.5: err = "they'd come down the cliff"
+	Game.daylight = light
+	m.mobs.clear()
+	m.mobs.free()
+	m.player.free()
+	world.free()
+	return err
