@@ -73,6 +73,7 @@ func test_phrases_and_glued_names() -> String:
 		var glued := "Big" + w.capitalize().replace(" ", "") + "Fan"
 		if glued.length() <= Names.MOST and Names.why_not(glued, []) == "": return "glued: %s…%d" % [w[0], w.length()]
 	var spelt := _all_caught(_entries("M"), func(w): return "you " + w, "misspelt")
+	if spelt == "": spelt = _all_caught(_entries("B"), func(w): return "xo" + w + "ox", "misspelt inside a word")
 	if spelt != "": return spelt
 	for n in _entries("N"):
 		if Names.why_not("Sam" + n, []) == "": return "a number let through in a name"
@@ -91,7 +92,7 @@ func test_innocent_names() -> String:
 func test_innocent_chat() -> String:
 	for line: String in ["Hello everybody!", "push it over there", "pass hit points to me", "the pen is mine", "who're you?", "I shot a wolf", "as she said", "it was a class act",
 			"I kicked it and clicked", "bring 455 iron and 5 5 5 coal", "a s d f", "I need a hoe, an axe & a pick", "damn, what the hell", "this is crap", "I'm at 1488, -30",
-			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!", "sit down", "10 secs", "the FAQ", "silt and slit", "titles", "who seeks finds"]:
+			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!", "sit down", "10 secs", "the FAQ", "silt and slit", "titles", "who seeks finds", "torpedo", "ashtray", "savage", "cappuccino", "dazzle", "circumference", "shenanigans"]:
 		var got := Names.clean(line)
 		if got != line: return "'%s' became '%s'" % [line, got]
 	return ""
@@ -168,3 +169,34 @@ func test_rubbish_does_no_harm_and_costs_little() -> String:
 		worst = maxi(worst, Time.get_ticks_usec() - t)
 	print("names: the dearest line took %.1f ms" % (worst / 1000.0))
 	return "" if worst < 60000 else "a line took %.1f ms" % (worst / 1000.0)
+
+func test_the_filter_is_each_players_own() -> String:
+	var rude := "you " + _entries("A")[0] + "\n!\u202e"
+	var starred := Names.clean(rude)
+	if Names.line_for(rude, false, false) != "you " + _entries("A")[0] + " !": return "both have it off, and it isn't left as typed (or not made safe to show)"
+	for who in [[true, false], [false, true], [true, true]]:
+		if Names.line_for(rude, who[0], who[1]) != starred or not starred.contains("*"): return "writer %s, reader %s: not starred" % who
+	return "" if Settings.DEFAULTS.chat_filter == true else "the filter isn't on from the start"
+
+func test_turning_the_filter_off_asks_first() -> String:
+	var before: Variant = Settings.get_value("chat_filter")
+	Settings.set_value("chat_filter", true)
+	var asked := []
+	var screen: Control = load("res://ui/settings_screen.gd").new()
+	screen.confirm = func(text: String, ok: String, yes: Callable, danger := false, _no := Callable(), _keep := "") -> void: asked.append([text, ok, yes, danger])
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	var sw: CheckButton = screen.find_child("chat_filter", true, false)
+	var bad := ""
+	if sw == null: bad = "no switch"
+	else:
+		sw.button_pressed = false
+		if asked.size() != 1: bad = "asked %d times" % asked.size()
+		elif Settings.get_value("chat_filter") != true or not sw.button_pressed: bad = "off before the answer"
+		else:
+			asked[0][2].call()
+			if Settings.get_value("chat_filter") != false or sw.button_pressed: bad = "a yes doesn't turn it off"
+			sw.button_pressed = true
+			if bad == "" and (Settings.get_value("chat_filter") != true or asked.size() != 1): bad = "turning it on again should just do it"
+	screen.free()
+	Settings.set_value("chat_filter", before)
+	return bad

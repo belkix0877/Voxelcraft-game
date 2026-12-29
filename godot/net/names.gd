@@ -7,6 +7,7 @@ extends RefCounted
 ##   A  blocked anywhere inside a word          W  blocked only as a word of its own
 ##   P  a phrase, spaces or not                 N  a number, blocked in names only (in chat it may be a place on the map)
 ##   M  a misspelling, blocked as a word of its own and only as it stands (it is too near to innocent words for more)
+##   B  a misspelling, blocked as it stands anywhere inside a word
 ## Caught as well: look-alike letters (other alphabets, accents, small capitals, letters stood on their heads), numbers and
 ## signs for letters (0 for o, 3 for e, $ for s), ph for f, a letter held down, one letter starred out, letters spaced or
 ## dotted apart, hidden characters between them. The common misspellings, swapped letters and words written backwards
@@ -59,8 +60,24 @@ static func why_not(name: String, taken: Array) -> String:
 		if _bones(_read(str(other).left(1000).strip_edges()).text) == bone: return "Somebody here already has that name, or one that looks just like it."
 	return ""
 
+## The chat line as it goes to one reader. The filter is each player's own (Settings "chat_filter"): words are starred
+## out if the writer or this reader has it on. The host calls it once for each reader.
+static func line_for(line: String, writer_filters: bool, reader_filters: bool) -> String:
+	return clean(line) if writer_filters or reader_filters else tidy(line)
+
 ## The chat line as it may be shown: one line, nothing hidden in it, blocked words starred out. "" if nothing is left.
 static func clean(line: String) -> String:
+	var kept := tidy(line)
+	if kept == "": return ""
+	var seen := _read(kept)
+	for span: Vector2i in _found(seen.text):
+		for i in range(span.x, span.y):
+			var at: int = seen.at[i]
+			if kept[at] != " ": kept[at] = "*"
+	return kept
+
+## One line, not too long, nothing hidden in it; the words are left alone. Never show a line that hasn't been through this.
+static func tidy(line: String) -> String:
 	var kept := ""
 	var marks := 0
 	var gap := true
@@ -75,14 +92,7 @@ static func clean(line: String) -> String:
 		if marks > 2: continue
 		kept += ch
 		gap = false
-	kept = kept.left(LINE_MOST).strip_edges()
-	if kept == "": return ""
-	var seen := _read(kept)
-	for span: Vector2i in _found(seen.text):
-		for i in range(span.x, span.y):
-			var at: int = seen.at[i]
-			if kept[at] != " ": kept[at] = "*"
-	return kept
+	return kept.left(LINE_MOST).strip_edges()
 
 # The text as the rules read it: small plain letters, digits and the signs that stand in for letters; everything else a
 # space. `at` tells where in the original each character stood.
@@ -185,6 +195,7 @@ static func _ready_rules() -> void:
 	var apart := PackedStringArray()
 	var numbers := PackedStringArray()
 	var spelt := PackedStringArray()
+	var within := PackedStringArray()
 	for line in Marshalls.base64_to_utf8("".join(preload("res://net/names_list.gd").PACKED)).split("\n", false):
 		var word := ""
 		for ch in line.substr(2).to_lower(): word += char(_plain_code(ch.unicode_at(0)))
@@ -196,13 +207,14 @@ static func _ready_rules() -> void:
 				alone.append(_shape(word, ""))
 				if word.length() > 2: apart.append(_shape(word, " +"))
 			"M": spelt.append(word)
+			"B": within.append(word)
 			"P": alone.append(_shape(word, "").replace(" ", " *"))
 			"N": numbers.append(word)
 	var edges := "(?<!%s)(?:%%s)(?!%s)" % [LETTER, LETTER]
 	_numbers = RegEx.create_from_string("(?<![0-9])(?:%s)(?![0-9])" % "|".join(numbers))
 	_innocent = RegEx.create_from_string("|".join(_fine))
 	_rules = [RegEx.create_from_string("|".join(anywhere)), RegEx.create_from_string(edges % "|".join(alone)), RegEx.create_from_string(edges % "|".join(apart)),
-		RegEx.create_from_string(edges % "|".join(spelt))]
+		RegEx.create_from_string(edges % "|".join(spelt)), RegEx.create_from_string("|".join(within))]
 
 # The pattern for one blocked word: every letter or a stand-in for it, held down as long as you like. After the first
 # letter a star will do too. One letter three times over takes no stand-ins, and

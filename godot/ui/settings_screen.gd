@@ -16,6 +16,7 @@ const Prompts := preload("res://ui/prompts.gd")
 const ThemeBuilder := preload("res://ui/theme.gd")
 const TAB_NAMES := ["Graphics", "Controls", "Audio", "Interface"]
 const CONTROL_W := 340.0
+const FILTER_OFF := "Turn the chat filter off?\n\nWARNING: you will see all kinds of language, from simple curse words to explicit slurs and very bad words. It isn't suitable for children.\n\nThese are other players' own words, not Highloam's, and you answer for what you type yourself. Friends who keep their filter on still see stars, and player names are always filtered.\n\nYou can turn it back on whenever you like."
 
 ## func(text: String, ok_label: String, on_ok: Callable, danger: bool, on_cancel: Callable) — set by UIRoot
 var confirm: Callable
@@ -641,6 +642,22 @@ func _build_interface(p: VBoxContainer) -> void:
 	_check(p, "auto_collect", "Auto-collect mined blocks", "Mined blocks go straight to your inventory instead of dropping")
 	_check(p, "slow_strike", "More time to lift a fish", "Fishing: it holds the bait longer before it lets go")
 	_check(p, "storm_monsters", "More monsters in thunderstorms", "Off: a storm is only weather, and you're snug indoors. On: they come out as they do at night")
+	_section(p, "Playing with friends")
+	_build_chat_filter(p)
+
+## Off only after a yes to the warning; on again at once.
+func _build_chat_filter(p: VBoxContainer) -> void:
+	var c := _check(p, "chat_filter", "Chat filter", "Stars out swearing, insults and hate, in what you read and in what you type")
+	for made in c.toggled.get_connections(): c.toggled.disconnect(made.callable)
+	c.toggled.connect(func(on: bool) -> void:
+		W.click()
+		if on or not confirm.is_valid():
+			Settings.set_value("chat_filter", on)
+			return
+		c.set_pressed_no_signal(true)       # it stays on until the answer is yes, however the question is closed
+		confirm.call(FILTER_OFF, "Turn it off", func() -> void:
+			Settings.set_value("chat_filter", false)
+			if is_instance_valid(c): c.set_pressed_no_signal(false), true, Callable(), "Keep it on"))
 
 # ── key capture ──
 static func key_text(key: String) -> String:

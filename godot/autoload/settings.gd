@@ -42,6 +42,7 @@ const DEFAULTS := {
 	"compass": true, "minimap": true, "minimap_size": "medium", "minimap_rotate": false, "minimap_zoom": 2.0,
 	# gameplay
 	"auto_collect": true,
+	"chat_filter": true,  # blocked words in chat are starred out, both in what you read and in what you type (net/names.gd)
 	"slow_strike": false,  # fishing: more time to lift the line once a fish has the bait
 }
 ## quality presets: render distance, shadows and effects
