@@ -325,7 +325,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	mob.angry = 30.0
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
-	_note_blow(mob, damage, from, away)
+	_note_blow(mob, damage, from, away, push)
 	var by_hand := push < 0.0 and _arrow == null
 	if push < 0.0: push = 3.0 if _arrow != null else clampf(4.5 + damage * 0.4, 4.5, PUSH_MOST)
 	push *= mob.gives()
@@ -349,7 +349,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	return false
 
 ## where a blow landed and which way it went: yours where you look, an arrow's where it is, any other in the middle of it
-func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
+func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2, push: float) -> void:
 	if not mob.type in MobModel.TUMBLES: return
 	var at := mob.body.pos + Vector3(0, mob.body.height * 0.55, 0)
 	var way := (Vector3(away.x, 0.25, away.y)).normalized()
@@ -364,8 +364,16 @@ func _note_blow(mob: Mob, damage: float, from: Vector3, away: Vector2) -> void:
 		if t >= 0.0:
 			at = o + d * (t + mob.body.half_w * 0.6)
 			way = (d + Vector3(0, 0.12, 0)).normalized()
-	mob.struck = {"at": at, "way": way, "hard": clampf(2.4 + damage * 0.2, 2.6, 6.5), "moving": mob.body.vel, "ms": Time.get_ticks_msec()}
+	# (the pellets of one shot count as one blow)
+	var now := Time.get_ticks_msec()
+	var all := damage
+	if push >= 0.0 and not mob.struck.is_empty() and now - int(mob.struck.ms) < 8: all += float(mob.struck.all)
+	mob.struck = {"at": at, "way": way, "hard": throw_of(all, push), "moving": mob.body.vel, "ms": now, "all": all}
 var _arrow: Arrow = null
+
+## how hard a blow throws a body, blocks a second: by what it does, and by a gun's own push
+static func throw_of(damage: float, push: float) -> float:
+	return clampf(2.4 + damage * 0.2 if push < 0.0 else 2.0 + damage * 0.22 + push * 0.4, 2.6, 7.6)
 
 ## a mob dies: drops (when killed by the player), a puff, big slimes split, then it tips over and fades
 func kill(mob: Mob, drops: bool) -> void:

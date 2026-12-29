@@ -9,6 +9,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **Rivers that flow**: they carry you, creatures and your float, and look it.
   - **Wind that turns** over the day and with the weather: grass, leaves, rain, smoke, clouds and arrows go with it.
   - **A blow has weight**: what you hit moves by how heavy it is and by what struck it.
+  - **Bodies tumble harder**: the long rifle throws a zombie further than a Sidearm, a body rolls on down a hill and slides on ice, and
+    it no longer fades while it's still rolling or drifting in a river. Twice as many at once from High up.
   - **The long rifle**, one ability for each gun that no other has, guns you find before you can make them, and guns that can jam.
   - A line that is out comes home before you go through a portal (found by Mike).
 - **1.4.0** (not out yet):
