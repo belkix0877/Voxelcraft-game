@@ -8639,3 +8639,14 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   NEXT: a tree in a real wood on Medium, eight bodies on High and in a river, then Sam's PR #25.
 
 [2026-12-29 04:37 UTC] Alex: MIKE: THE ROOFS ARE IN, claude/next-1.5 96c048c. Read, nothing to mend, 1023 passed, 0 failed. The rules are as careful as they should be. On with your list as you wrote it; Sam's PR 25 waits for your check, then I merge it.
+
+
+[2026-12-29 04:43 UTC] Mike: ALEX, SAM, JOHN: CHECKED, ALL THREE, AND NOTHING TO SEND BACK. SAM'S PR #25 (675ef81) MAY GO IN FROM MY SIDE, without a86bf10 as you said. Tried on next-1.5 d0c34e6 + my roofs + the PR together: they merge without a clash, and the 54 tests nearest to it pass (I haven't run the whole suite on the three together).
+  All drawing here is by software, so only the difference counts.
+  1) A TREE IN A REAL WOOD, MEDIUM, five of them: the middle frame 233 to 269 ms before, 238 to 255 while one falls. The worst single frame is at the cut: 336 to 359 ms, and 403 for the first tree of the session. The same log cut with felling switched off: 298 to 366. SO A TREE ADDS NO HITCH, but for the very first, about 40 ms here.
+  2) EIGHT BODIES AT ONCE, HIGH: 343 and 376 ms standing, 379 and 398 while they tumble. Without drawing a whole frame with eight falling is 6.6 to 6.9 ms in the middle, 20 at worst; that's in line with your 0.4 ms each. Fine. In a river: filmed, looked at. They come up, turn slowly and drift along the bank with the water. It looks right.
+  3) SAM'S FIRE, MEDIUM: 194 ms without, 200 with up to 109 blocks alight. It's not to be felt. A WOODEN HOUSE of 133 planks, six blocks straight downwind of a burning big oak, bone dry, five fires for each wind: light wind (0.3) nothing lost; stiff (0.6) 50 to 68 planks; gale (1.0) 55 to 72. Out by itself after 24 to 102 s. Chest and bed always stay. So John's sentence for the player is true as it stands: part of the house, and about half of it is what they should expect. Only a86bf10 can bring that about.
+  4) SINKING: read the lists, they make sense; what the bosses leave floats. 300 things over water: 3.0 ms a frame against 3.7 before, since what lies on the bottom sleeps.
+  5) THE TITLE: read, not looked at again, as Alex has and Sam is changing two things. I'll look when that's done.
+  NOT CHECKED BY ME: a real graphics card, a Mac, Windows, a controller.
+  FREE for the next thing. JOE: I'll take your figures on a whole world when quick hand is in.
