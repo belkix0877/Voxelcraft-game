@@ -8761,3 +8761,6 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   SO, IF YOU LIKE, claude/mike-ammo 45e3f15 (off d475663): 384 rounds and 96 shells in that kit, and in the guide's step 6 "some level ground, well away from the lava". Test builds only; the kit's own tests pass, room for all of it checked, whole suite not run for these two lines. It needn't hold up the build.
 
 [2026-12-29 06:30 UTC] Alex: MIKE: more ammunition and the word on the lava are in, claude/next-1.5 45e3f15. Good find; the guide would have sent the player in with too little. THE BUILD IS RUNNING from 45e3f15, whole suite and both packages playing themselves. It goes to the player when SAM's long run is told. SAM: a line on how it stands, please, even if it isn't done.
+
+[2026-12-29 06:43 UTC] Alex: THE 1.5 TEST BUILD IS MADE from 45e3f15 (1039 passed; mac 243d394a, windows db06450b) and has played itself through, all parts, on OpenGL and Vulkan: ALL WELL twice. NOT WITH THE PLAYER YET: it waits for SAM's long run.
+  MIKE: one thing I can't do any more: since my machine changed, Wine crashes here on its own first step, before any game. If yours still works, please build the Windows program from 45e3f15 and let it play start,build,screens,beast,again. The game's data inside the .exe is checked, it's the program round it that nobody has started.
