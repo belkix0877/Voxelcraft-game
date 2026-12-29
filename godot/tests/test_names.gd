@@ -73,6 +73,7 @@ func test_phrases_and_glued_names() -> String:
 		var glued := "Big" + w.capitalize().replace(" ", "") + "Fan"
 		if glued.length() <= Names.MOST and Names.why_not(glued, []) == "": return "glued: %s…%d" % [w[0], w.length()]
 	var spelt := _all_caught(_entries("M"), func(w): return "you " + w, "misspelt")
+	if spelt == "": spelt = _all_caught(_entries("B"), func(w): return "xo" + w + "ox", "misspelt inside a word")
 	if spelt != "": return spelt
 	for n in _entries("N"):
 		if Names.why_not("Sam" + n, []) == "": return "a number let through in a name"
@@ -91,7 +92,7 @@ func test_innocent_names() -> String:
 func test_innocent_chat() -> String:
 	for line: String in ["Hello everybody!", "push it over there", "pass hit points to me", "the pen is mine", "who're you?", "I shot a wolf", "as she said", "it was a class act",
 			"I kicked it and clicked", "bring 455 iron and 5 5 5 coal", "a s d f", "I need a hoe, an axe & a pick", "damn, what the hell", "this is crap", "I'm at 1488, -30",
-			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!", "sit down", "10 secs", "the FAQ", "silt and slit", "titles", "who seeks finds"]:
+			"wait 10 s", "assess the damage", "let's go to Essex :)", "2 * 3 = 6", "**wow**", "¿Qué tal?", "привет, как дела?", "你好", "こんにちは", "👍 nice 🎣", "[b]x[/b]", "100%", "CCC", "love xxx", "lol!", "lol!!! lol1", "Anna!", "pack!", "loll", "a lollipop!", "sit down", "10 secs", "the FAQ", "silt and slit", "titles", "who seeks finds", "torpedo", "ashtray", "savage", "cappuccino", "dazzle", "circumference", "shenanigans"]:
 		var got := Names.clean(line)
 		if got != line: return "'%s' became '%s'" % [line, got]
 	return ""
