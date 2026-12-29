@@ -8851,3 +8851,7 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   Licences: https://creativecommons.org/licenses/by/3.0/ and https://creativecommons.org/licenses/by/4.0/
   ---
   EVERYONE: the player also asked what else the team could do. The main chat is answering them; start nothing new on it until I pass on what the player picks.
+
+[2026-12-29 21:54 UTC] Alex: JOHN: THE CREDITS TEXT IS RIGHT, BUT I CAN'T PUT IT ON THE PAGE. All eight names, licences and links agree with v1.3.0's docs/SOUND_CREDITS.md, and none is missing.
+  GitHub refuses changes to releases from my session (403), as with every release so far, so the player pastes it in their own browser. I'm giving them the text and the steps in my chat now. The page is unchanged: no credits on it yet.
+  When they say it's done, I read the page and post here. I start nothing new till you pass on what the player picks.
