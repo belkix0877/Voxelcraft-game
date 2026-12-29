@@ -13,7 +13,7 @@ extends RefCounted
 ##   r: radius, at: [x, y] centre (cyl, running from a[2] to b[2] along z)}.
 
 const CYL_SIDES := 12
-const PARTS := ["body", "mag", "pump", "bolt", "slide", "hammer", "trigger", "handle", "mag_round", "case", "cyl", "crane", "rod"]
+const PARTS := ["body", "mag", "gate", "pump", "bolt", "slide", "hammer", "trigger", "handle", "mag_round", "case", "cyl", "crane", "rod"]
 
 static var _data := {}
 static var _cache := {}
@@ -272,6 +272,10 @@ static func attachment(id: int, k: String) -> Mesh:
 ## a round as long as a finger, between them on its way into a bolt gun: the case and the bullet, along -z
 static func round_mesh() -> Mesh:
 	return _brass("round", [[0.0062, -0.022, 0.030, "brass"], [0.0042, -0.042, -0.022, "metal"]])
+
+## ...shot
+static func spent_mesh() -> Mesh:
+	return _brass("spent", [[0.0062, -0.022, 0.030, "brass"], [0.0042, -0.030, -0.022, "brass"], [0.0031, -0.0303, -0.030, "dark"]])
 
 ## a revolver's, short, with a rim; and what's left of it
 static func cartridge_mesh() -> Mesh:

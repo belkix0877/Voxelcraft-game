@@ -20,6 +20,7 @@ var _item_mat: ShaderMaterial
 var _gun_mat: ShaderMaterial
 var _bow_mat: ShaderMaterial
 var _bow_now := BowBody.Moment.new()     # carried, an arrow on the string
+var _gun_now := GunBody.Moment.new()
 
 func _init() -> void:
 	name = "You"
@@ -84,6 +85,11 @@ func dress(armor: Array, held) -> void:
 	if Guns.is_gun(held):
 		_held = PlayerView.gun_in_hand(int(held.id), held.get("att", []), _gun_mat)
 		_me.aim = PlayerView.CARRY_AIM
+		_gun_now = GunBody.Moment.new()
+		_gun_now.kind = String(Guns.spec(int(held.id)).get("kind", ""))
+		GunBody.at_rest(_gun_now, GunModel.meshes(int(held.id)).fore)
+		body.skel.add_child(_held)
+		return
 	else:
 		var mi := MeshInstance3D.new()
 		mi.mesh = ItemMesh.for_item(int(held.id))
@@ -113,8 +119,9 @@ func _process(dt: float) -> void:
 	_me.yaw = _yaw
 	_me.look_at = Vector3(off.x * 3.0, _me.head_y - off.y * 3.0, 4.0)
 	body.rotation.y = _yaw
+	var gun := _held != null and Guns.is_gun({"id": _held_key.to_int()})
 	if _held is BowModel: BowBody.reach(body, _bow_now)
+	elif gun: GunBody.reach(body, _gun_now)
 	body.animate(_me, dt)
 	if _held is BowModel: BowBody.hold(body, _held, _bow_now)
-	if _held != null and Guns.is_gun({"id": _held_key.to_int()}):
-		_held.transform = PlayerView.gun_carried(_held_key.to_int(), body.hand_turn(), 0.0)
+	elif gun: GunBody.hold(body, _held, _gun_now)

@@ -68,6 +68,10 @@ var kick := 0.0               # visual recoil, decays
 var spread := 0.0
 var flash := 0.0
 var pump := 0.0
+var racking := false          # ...with nothing shot in it: after loading
+var _hull := false            # a shot shell is in it still
+const PUMP_TIME := 0.55
+const RACK_TIME := 0.75
 var _last_id := 0
 var _last_stack = null        # the gun stack in hand: a reload belongs to that gun, not to its kind (QA 1.0.6)
 var _trigger := false
@@ -143,6 +147,7 @@ func start_reload() -> void:
 	if Guns.jammed(s):
 		inspect = 0.0
 		clearing = true
+		_heard = 0
 		reload_dur = float(spec.clear)
 		reload = reload_dur
 		reload_stage = 0
@@ -172,7 +177,7 @@ func start_reload() -> void:
 		reload = reload_dur * (1.0 - float(spec.steps[done]))
 		reload_stage = (spec.steps as Dictionary).keys().find(done) + 1
 	if spec.get("shells", false):
-		_sfx("pump", 0.2)
+		_sfx("cloth", 0.5)
 
 func _break_off() -> void:
 	reload = 0.0
@@ -289,12 +294,29 @@ func _strike_lands() -> void:
 	elif not wall.is_empty():
 		_sfx("dig", 0.5, {"mat": Blocks.sounds[int(wall.id)], "pos": eye + d * float(wall.dist)})
 
+## the pump, worked after a shot, and after loading an empty one ("racking": the hand comes back to it first). At the back of its way the
+## shot shell flies out
+func _work_pump(dt: float) -> void:
+	if pump <= 0.0: return
+	var was := pump_at()
+	pump = maxf(0.0, pump - dt)
+	if racking and was < GunHands.RACK.x and pump_at() >= GunHands.RACK.x: _sfx("pump", 0.5)
+	if _hull and pump_at() >= 0.5:
+		_hull = false
+		_spent_case(player.eye_position())
+		cases += 1
+	if pump <= 0.0: racking = false
+
+## how far that has got, 0..1
+func pump_at() -> float:
+	return 1.0 - pump / (RACK_TIME if racking else PUMP_TIME)
+
 func _update_gun(dt: float) -> void:
 	flash = maxf(0.0, flash - dt)
 	_flash_light.light_energy = 2.5 if flash > 0.0 else 0.0
 	kick *= exp(-dt * 11.0)
 	cd -= dt
-	pump = maxf(0.0, pump - dt)
+	_work_pump(dt)
 	strike_t = maxf(0.0, strike_t - dt)
 	_quick_t = maxf(0.0, _quick_t - dt)
 	_quick_wait = maxf(0.0, _quick_wait - dt)
@@ -325,6 +347,8 @@ func _update_gun(dt: float) -> void:
 		_told = false
 		inspect = 0.0
 		pump = 0.0
+		racking = false
+		_hull = false
 		_quick_t = Guns.QUICK_UP + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
 		_up_in = Guns.QUICK_UP if _quick_t > 0.0 else float(spec.up)
 		cd = _up_in
@@ -381,8 +405,8 @@ func _update_gun(dt: float) -> void:
 	var pull := Input.is_action_pressed("attack") if spec.get("auto", false) else _trigger
 	if Game.is_playing() and pull and cd <= 0.0:
 		fire(s, spec)
-	# (a pull while it's on its way up in a blink counts: it goes off the moment it's there)
-	_trigger = _trigger and _quick_t > 0.0 and cd > 0.0
+	# (a pull while it's on its way up in a blink, or the first shell into the barrel, counts: it goes off the moment it's there)
+	_trigger = _trigger and (_quick_t > 0.0 or racking) and cd > 0.0
 
 ## a gun loaded round by round. The bolt gun's bolt is worked by itself after a shot: open, the case out, shut. Loading: open, one round
 ## after the other, shut; what's in stays in. True while the hands are at it
@@ -508,13 +532,22 @@ func _step(s: Dictionary, spec: Dictionary, what: String) -> bool:
 	inv.changed()
 	return true
 
+## when a stuck case comes free, as a share of the time it takes: the long rifle's bolt needs a second, harder tug, and so does the pump
+const CLEARED := {"longrifle": 0.62, "scatter": 0.60}
+## ...and what is heard on the way: [when, what, how loud]
+const CLEAR_SOUNDS := {"longrifle": [[0.22, "bolt_close", 0.4], [0.43, "bolt_open", 1.0]], "scatter": [[0.24, "slide", 0.35], [0.47, "pump", 1.0]],
+	"revolver": [[0.5, "rev_turn", 1.0]]}
+
 ## getting a stuck case out: halfway through it's free, at the end the gun shoots again
 func _clear_case(s: Dictionary, spec: Dictionary) -> void:
-	if reload_stage == 0 and reload < reload_dur * 0.5:
+	var kind := String(spec.kind)
+	var row: Array = CLEAR_SOUNDS.get(kind, [[0.5, "slide", 1.0]])
+	while _heard < row.size() and progress() >= float(row[_heard][0]):
+		_sfx(String(row[_heard][1]), float(row[_heard][2]))
+		_heard += 1
+	if reload_stage == 0 and progress() >= float(CLEARED.get(kind, 0.5)):
 		reload_stage = 1
-		var turns := String(spec.kind) == "revolver"      # (its case stays in the cylinder, which only turns again)
-		_sfx("rev_turn" if turns else ("bolt_open" if spec.get("bolt", false) else ("pump" if spec.get("pump", false) else "slide")))
-		if not spec.get("pump", false) and not turns: _spent_case(player.eye_position())
+		if kind != "revolver": _spent_case(player.eye_position())      # (its case stays in the cylinder, which only turns again)
 		cases += 1
 	if reload <= 0.0:
 		clearing = false
@@ -530,6 +563,7 @@ static func bolt_at(what: String, f: float) -> Vector2:
 	match what:
 		"open": return Vector2(smoothstep(0.16, 0.42, f), smoothstep(0.40, 0.82, f))
 		"load": return Vector2.ONE
+		"clear": return Vector2(smoothstep(0.10, 0.20, f), 0.14 * smoothstep(0.22, 0.27, f) * (1.0 - smoothstep(0.29, 0.38, f)) + smoothstep(0.48, 0.64, f))
 		"shut": return Vector2(1.0 - smoothstep(0.55, 0.80, f), 1.0 - smoothstep(0.21, 0.58, f))
 	return Vector2.ZERO
 
@@ -564,8 +598,9 @@ func _load_shell(s: Dictionary) -> void:
 	if Guns.mag_of(s) < Guns.mag_cap(s) and (player.creative or inv.count(ammo) > 0):
 		reload = reload_dur
 	elif _from_empty:
-		_sfx("pump", 0.4)
-		pump = 0.5
+		pump = RACK_TIME
+		racking = true
+		cd = maxf(cd, RACK_TIME * 0.84)      # (till it's home there's nothing in the barrel)
 	inv.changed()
 
 func _lose_focus() -> void:
@@ -581,6 +616,10 @@ func quick_hand(s) -> bool:
 func shooting_on_the_run() -> bool:
 	if _quick_t > 0.0: return true
 	return _since < 0.7 and holding_gun() and String(Guns.spec(int(held().id)).get("gift", "")) == "run"
+
+## has it just been fired, so that it still points where that shot went? (the body, seen from outside)
+func levelled() -> bool:
+	return _since < 0.6 and reload <= 0.0
 
 ## hanging on a ladder with a gun for two hands?
 func hands_taken(spec: Dictionary) -> bool:
@@ -604,7 +643,9 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 	cd = float(spec.rate)
 	inspect = 0.0
 	if spec.get("pump", false):
-		pump = 0.55
+		pump = PUMP_TIME
+		racking = false
+		_hull = true
 	var d := player.look_dir()
 	var eye := player.eye_position()
 	var gift := String(spec.get("gift", ""))
@@ -654,6 +695,8 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 	# now and then the case sticks, on any shot, the last one too; the long rifle's sticks at the bolt
 	if (dice if dice >= 0.0 else randf()) < float(spec.get("jam", 0.0)):
 		s.jam = true
+		pump = 0.0      # (it sticks a little way back)
+		_hull = false
 		_told = false
 		_sfx("slide", 0.5)
 	_shell_fx(spec, eye, d)

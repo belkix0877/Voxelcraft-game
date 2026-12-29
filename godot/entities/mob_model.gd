@@ -254,7 +254,7 @@ func hand_bone() -> int:
 	return f if f >= 0 else part_index("armR")
 
 ## how far the hand bone's pivot is from the shoulder: a held item placed by numbers measured from the shoulder
-## (as item_in_hand and TP_GUN_BASE are) takes this off when it hangs from the forearm; zero for a one-piece arm
+## (as item_in_hand is) takes this off when it hangs from the forearm; zero for a one-piece arm
 func hand_offset() -> Vector3:
 	var h := hand_bone()
 	var a := part_index("armR")
@@ -263,7 +263,7 @@ func hand_offset() -> Vector3:
 	return parts[h].pivot - parts[a].pivot
 
 ## a node that rides on the hand: items put on it are placed by numbers measured from the shoulder, along a straight
-## arm (item_in_hand, TP_GUN_BASE), and it takes the elbow's distance off itself, so they fit either kind of arm
+## arm (item_in_hand), and it takes the elbow's distance off itself, so it fits either kind of arm
 func add_hand() -> Node3D:
 	var at := BoneAttachment3D.new()
 	skel.add_child(at)
@@ -329,8 +329,10 @@ func _init(name: String, hw := 0.3) -> void:
 	graze_t = 4.0 + randf() * 6.0
 
 # where the player's hands have to be, in the model's space ("armL", "armR"), when what they hold says so (bow_body.gd);
-# "free": how far the right one is let go again, 0..1
+# "free": how far the right one is let go again, 0..1. With a gun (gun_body.gd, "gun"): "left": how far the left arm does it, "up": the
+# right one does it whatever else the body is at
 var reach := {}
+var reached := 1.0             # how far the last pose did it
 const REACH_ELBOW := {"armL": Vector3(0.75, -0.65, -0.25), "armR": Vector3(-0.90, -0.30, -0.45)}      # the way the elbows point
 const REACH_DRAWN := Vector3(-0.95, 0.35, -0.40)       # ...and the right one with a bow drawn ("drawn", 0..1)
 
@@ -349,6 +351,12 @@ func fist(arm: String) -> Vector3:
 	var f := part_index("fore" + arm.right(1))
 	if f >= 0: return skel.get_bone_global_pose(f) * Vector3(0, -BowBody.FIST, 0)
 	return skel.get_bone_global_pose(part_index(arm)) * Vector3(0, -0.29 - BowBody.FIST, 0)
+
+## how far this arm does what `reach` says, `p` being left of the ordinary stride
+func _share(right: bool, p: float, attack: float) -> float:
+	if not right: return p * float(reach.get("left", 1.0))
+	if reach.has("gun"): return maxf(p, float(reach.up))
+	return p * (1.0 - float(reach.free)) * (1.0 - sin(attack * PI))
 
 ## how the arm has to be turned, and how far the elbow bent, for the hand to be at `to`
 func _reaching(arm: String, to: Vector3) -> Dictionary:
@@ -733,6 +741,7 @@ func animate(m, dt: float) -> void:
 	var p_reach := 1.0           # how far the hands do what `reach` says
 	var p_walky := 1.0           # how much of the ordinary stride is left under the other moves
 	var shift := Vector3.ZERO
+	reached = 1.0
 	if kind == "player" and dead <= 0.0:
 		p_crouch = _f(m, "crouch")
 		p_ride = _f(m, "ride")
@@ -746,6 +755,7 @@ func animate(m, dt: float) -> void:
 		p_climb_ph = _f(m, "climb_y") * PI * 1.6
 		p_walky = clampf(1.0 - p_swim - p_climb - p_ride - p_sit, 0.0, 1.0)
 		p_reach = p_walky
+		reached = p_reach
 		lift -= 0.09 * p_crouch + 0.03 * p_ride + 0.14 * p_grab + 0.58 * p_sit
 		if p_swim > 0.001:
 			var centre := Vector3(0, 0.9, 0)
@@ -1016,8 +1026,9 @@ func animate(m, dt: float) -> void:
 					q = Quaternion(Vector3.RIGHT, -sw * side * 0.3 + sin(t * 1.7) * 0.03 - strike * 1.5) * Quaternion(Vector3.BACK, side * (0.05 + strike * 0.25))
 				else:
 					q = Quaternion(Vector3.RIGHT, -sw * side + sin(t * 1.7) * 0.03) * Quaternion(Vector3.BACK, side * 0.05)
-				if not reach.is_empty() and p_reach > 0.0:
-					q = q.slerp(_reaching(tag, reach[tag]).turn, p_reach * ((1.0 - float(reach.free)) * (1.0 - sin(attack * PI)) if right else 1.0))
+				if not reach.is_empty():
+					var share := _share(right, p_reach, attack)
+					if share > 0.0: q = q.slerp(_reaching(tag, reach[tag]).turn, share)
 			"tail":
 				# tails swish, faster and wider while walking; hanging tails (cow, sheep) swing sideways
 				var swish := sin(t * (2.2 + walk * 3.0) + 0.7) * (0.22 + walk * 0.25)
@@ -1054,9 +1065,10 @@ func animate(m, dt: float) -> void:
 				bend = lerpf(bend, 0.55, clampf(p_sit, 0.0, 1.0))
 				var aim_e: float = m.get("aim") if m.get("aim") != null else 0.0
 				bend *= 1.0 - clampf(aim_e, 0.0, 1.0)
-				if not reach.is_empty() and p_reach > 0.0:
+				if not reach.is_empty():
+					var share := _share(right_e, p_reach, attack)
 					var arm := "armR" if right_e else "armL"
-					bend = lerpf(bend, _reaching(arm, reach[arm]).bend, p_reach * ((1.0 - float(reach.free)) * (1.0 - sin(attack * PI)) if right_e else 1.0))
+					if share > 0.0: bend = lerpf(bend, _reaching(arm, reach[arm]).bend, share)
 				q = Quaternion(Vector3.RIGHT, -bend)
 			"prop":
 				# a villager's tool: the farmer walks with the hoe blade down, like a stick, and swings it out to work
