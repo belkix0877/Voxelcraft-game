@@ -51,7 +51,10 @@ TWO THINGS THE GAME CAN DO BY ITSELF, on the menu, before you start a world:
       Repeater     shoots closer together with every hit on the same creature
       Long Rifle   stand still and aim. One round goes through two creatures in a line
       and the Bow  right-click to draw, let go to shoot, R lets the string down
+   Then shoot at something 60 blocks off, a tree on the next hill. The round takes a moment and lands lower; dust shows where.
+   Close by, all is as it was.
    Say: which one feels best, and which worst? Does any hand or part look wrong, and on which gun? Any sound that's off?
+   Is it good that far shots drop, or a nuisance?
 
 5. A NIGHT ON A HILL (5 minutes)
    Climb something steep and press H until it's night. Load the Scattergun, press H once more, and shoot what comes up at you.

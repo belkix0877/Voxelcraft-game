@@ -19,6 +19,8 @@ NEW IN 1.5.0: RIVERS, FISH, TREES THAT FALL, AND HANDS ON EVERY WEAPON
 - Two new guns: the Long Rifle, made at the gunsmith bench, and the Revolver, which has to be found.
 - The Sidearm, the Scattergun and the Repeater have to be found first now. Once you've had one, the bench makes more. What
   you own stays yours. Each gun can do one thing that no other can, and about one shot in a hundred jams: press R.
+- Rounds fly. Close by you notice nothing; far off a shot takes a moment, falls a little and hits less hard, and dust shows
+  where it landed. The Long Rifle's scope has three lines for 80, 100 and 120 blocks. Water stops a round.
 - A blow has weight. What you hit moves by how heavy it is and by what struck it, and the dead roll down a hill, slide on ice
   and drift in a river.
 - The Cinder Tyrant shuts his plates twice in the fight. Shots glance off then; a blade still gets in.
