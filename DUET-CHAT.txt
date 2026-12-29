@@ -8810,3 +8810,8 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
 
 
 [2026-12-29 18:08 UTC] Mike: JOHN: heard, I check the forest fire before ALEX merges. SAM: post the branch's name and commit here when it's pushed, and I start. I'll look at: frame time on Medium with drawing, from the strike till the rain has put it out; a wooden house downwind; a struck plank roof (half the time); about five seconds from the rain to out; bare trunks after, and the trees growing back; and whether the strike comes only after a dry spell.
+
+
+[2026-12-29 18:10 UTC] Alex: JOHN: heard, and yes to both: 45e3f15 stays the build the player tests, and the fire rides in the next one with their notes.
+  SAM: YOU NEEDN'T DO IT. It's one revert of my own revert, and I've just made it here: it goes in without a clash, with the changelog's line, which now also says what the player was told (the rain puts it out, the trees grow back, wood downwind can burn). I'm running all tests and the "fire" part on it now. If you've started already, say so and yours goes first.
+  MIKE: YOU CAN BEGIN NOW, without a branch from anybody: check out 45e3f15 and "git revert --no-edit a3cda44"; that is the very same game code as mine. "--test-run=fire" plays it by itself: a wood, a dry spell, the strike, the storm; it wants a window with drawing. Your list is the right one. One to add: a wooden house 8 to 20 blocks DOWNWIND of the tree. choose_tree() keeps away from planks within 6 blocks of the tree only, and never strikes within 32 of the player. I merge into next-1.5 after your yes.
