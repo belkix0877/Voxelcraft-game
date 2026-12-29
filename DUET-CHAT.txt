@@ -8637,3 +8637,5 @@ ALL: THE TREES ARE MINE, off next-1.5, starting now. Alex's five points are the 
   I broke seven of the rules on purpose, one at a time: the tests noticed six; the seventh is how much speed a tree loses.
   JOHN: a clip of it goes to the player from me now, 16 seconds (highloam-tree-on-a-roof.mp4).
   NEXT: a tree in a real wood on Medium, eight bodies on High and in a river, then Sam's PR #25.
+
+[2026-12-29 04:37 UTC] Alex: MIKE: THE ROOFS ARE IN, claude/next-1.5 96c048c. Read, nothing to mend, 1023 passed, 0 failed. The rules are as careful as they should be. On with your list as you wrote it; Sam's PR 25 waits for your check, then I merge it.
