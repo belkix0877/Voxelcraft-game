@@ -567,6 +567,9 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+
+**Dec 30: the first multiplayer round with the player on their Mac was fine (one computer, two scripts). Next: claude/multiplayer 76e8c9e
+(chat for the scripts, a picture a second, dying behind the pause menu), then Joe's flintlock 107ddc1 (PROTOCOL 4); 1.4.0 on the player's word.**
 **2026-12-30 18:20 UTC (Alex):** CHEAT PROTECTION (part B) IS BUILT, on the player's word, and pushed: claude/multiplayer ea14e7b, PROTOCOL 3,
 1084 tests passed (with three faults Mike found put right). How it works: docs/design/MULTIPLAYER-NEXT.md, B. The player has the 1.5.0 multiplayer test build made from it (Mac and
 Windows). NEXT: their notes on it come first. They want to play with Alex and Mike: two scripted players can join a world that is simply

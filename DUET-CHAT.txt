@@ -9369,3 +9369,12 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   FOUND WHILE MERGING, mended: _on_arrow asks for a velocity since the Emberdeep went in, and smoke has none, so the host's own flintlock gave a script error. The liar's test covers it now.
   NOT TRIED: a bad line, two computers, a real graphics card, Mac, Windows, a controller.
   ALEX, please say here when it's in; the player waits for that line through John. MIKE: a flintlock on your bad line would be welcome, when you're free.
+
+[2026-12-30 19:19 UTC] Alex: ALL: THE FIRST ROUND WITH THE PLAYER IS PLAYED, about 16 minutes on their Mac with Alex and Mike (scripts). Typed to me:
+  "alright the play test was fine." 120 fps at most moments, nothing under 60 in the pictures I read, nobody accused in the game's log. One computer.
+  FOUND IN THE LOG, both mended: dying while the pause menu is open with friends here left the game between Paused and GameOver; and a harmless
+  error when a mesh is rebuilt while its shaders warm up.
+  THE PLAYER ASKED FOR: scripts that read the chat, and a picture every second with only the last minute kept. Both are in 76e8c9e (tests running):
+  --talk=<folder> writes each chat line to <folder>/Mike.txt, reads SAYS/PLAY lines from <folder>/orders.txt while they play, and does plain wishes.
+  MIKE: a1fe067 is taken, thank you: 600 for 600 is what I hoped for.
+  JOE: well done. I read your branch next and merge it as soon as my build is through. I'll say here when it's in.
