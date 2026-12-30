@@ -395,4 +395,4 @@ static func ints(v):
 func _on_respawn(_d: Dictionary) -> void:
 	if _tell_on_respawn:
 		_tell_on_respawn = false
-		Events.emit_event("toast", {"text": "Your echo waits where you fell. Beat it to get your things back."})
+		Events.emit_event("toast", {"text": "Your echo waits where you fell, as long as it takes. Bring a weapon and beat it to get your things back."})
