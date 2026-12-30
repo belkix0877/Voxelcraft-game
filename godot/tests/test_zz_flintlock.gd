@@ -42,7 +42,7 @@ func test_in_a_world() -> String:
 			for x in range(-8, 9): main.world.set_block(b.x + x, b.y - 1, b.z + z, Blocks.STONE)
 		main.sim.clear()
 		main.time_of_day = 0.9
-		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _next_gun, _under_water, _told_first, _hidden, _forgets, _bows_and_bosses, _a_friend]:
+		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _next_gun, _under_water, _told_first, _hidden, _imp_too, _forgets, _bows_and_bosses, _a_friend]:
 			Weapons.dice = 1.0
 			p.spawn_at(Vector3(b.x + 0.5, b.y, b.z + 0.5))
 			p.yaw = 0.0
@@ -244,6 +244,26 @@ func _hidden() -> String:
 	if not m.fooled or m.sees: return "it sees you through the smoke"
 	var was := m.lost_at
 	if was.distance_to(p.position) > 0.5: return "it goes %.1f blocks beside where you were" % was.distance_to(p.position)
+	return ""
+
+## an imp strikes by a rule of its own (it burns): at where it saw you last it finds nobody, and nobody is burnt
+func _imp_too() -> String:
+	var struck := []
+	var from := [null]
+	var on := func(d: Dictionary) -> void:
+		if d.get("mob") == from[0]: struck.append(from[0].body.pos.distance_to(p.position))
+	Events.on("player_damage", on)
+	var m := await _shoot_at("imp", 6.0)
+	from[0] = m
+	var was_fooled := m.fooled
+	p.spawn_at(p.position + Vector3(0, 0, 5))      # back from the smoke
+	for i in 120:
+		await _frames(1)
+		was_fooled = was_fooled or m.fooled
+		if not m.fooled and was_fooled: break
+	Events.off("player_damage", on)
+	if not was_fooled: return "an imp sees you through the smoke"
+	for far: float in struck: if far > 2.5: return "an imp that lost you burns you from %.1f blocks away" % far
 	return ""
 
 func _forgets() -> String:

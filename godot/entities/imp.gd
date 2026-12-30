@@ -21,7 +21,7 @@ func _chase(_dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	walking = dist > 0.8
 	looking = true
 	look_at = c.eye
-	if dist < 1.4 + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.9 and attack_cd <= 0.0:
+	if dist < 1.4 + body.half_w - 0.3 and absf(c.feet.y - body.pos.y) < 1.9 and attack_cd <= 0.0 and not fooled:
 		attack_cd = 1.0
 		attack_anim = 1.0
 		strike_sound()
