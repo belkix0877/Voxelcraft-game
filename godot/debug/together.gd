@@ -857,147 +857,6 @@ func _part_casual() -> void:
 	wrong += a.stat["jumped back"]
 	a.queue_free()
 
-## what an honest guest may see, and the count mustn't mind: the bag is told while a round is in the air, and a charm turns a blow aside
-func _part_honest() -> void:
-	var mm: MobManager = main.mobs
-	mm.spawning = false
-	main.player.creative = not guest
-	var gun: int = preload("res://world/journal.gd").item_id("SIDEARM")
-	var rounds: int = Guns.ammo_id({"id": gun})
-	if not guest:
-		mm.clear()
-		main.time_of_day = 0.0
-		var at := Vector3i(friend().position.floor())
-		for z in range(-34, 2):
-			for x in range(-2, 3):
-				main.world.set_block(at.x + x, at.y - 1, at.z + z, Blocks.STONE)
-				for y in 5: main.world.set_block(at.x + x, at.y + y, at.z + z, Blocks.AIR)
-		await wait(2.0)
-		for i in 2:
-			await _all_ready("shot %d" % i)
-			var z := mm.spawn("zombie", friend().position + Vector3(0, 0.1, -32.0))
-			z.speed = 0.0; z.max_hp = 100.0; z.hp = 100.0
-			await until(func() -> bool: return z.hp < 100.0, 8.0)
-			check("their round lands (%s)" % ("the last one they have" if i == 0 else "20 more in the bag"), z.hp < 100.0, "%.0f" % (100.0 - z.hp))
-			await wait(1.0)
-			mm.clear()
-		await _all_ready("the wind")
-		friend().hurt({"amount": 18.0, "cause": "Many small ones got you.", "raw": true})
-		await wait(1.0)
-		friend().hurt({"amount": 13.5, "cause": "The Void Wyrm got you."})      # (its blow on hard)
-		await wait(7.0)
-		check("they're still here", main.company.visitors.values().any(func(w: Host.Visitor) -> bool: return w.in_world))
-		for n: String in main.company.notes: say("  NOTE " + n)
-		return
-	Weapons.dice = 1.0
-	main.inventory.clear()
-	await _given(gun)
-	for i in 2:
-		var g: Weapons = main.weapons
-		for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.selected = k; main.inventory.slots[k].mag = 0
-		main.inventory.changed()
-		main.company.tell_things()
-		await wait(0.5)
-		await _given(rounds, 1 if i == 0 else 21)
-		if i == 1: main.inventory.take(rounds, 9)
-		main.company.tell_things()
-		g.start_reload()
-		check("it's loaded", await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 6.0), "%d in it, %d in the bag" % [Guns.mag_of(g.held()), main.inventory.count(rounds)])
-		main.company.tell_things()
-		await _all_ready("shot %d" % i)
-		check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 10.0))
-		await wait(1.0)
-		var had: int = main.inventory.count(rounds) + Guns.mag_of(g.held()) - 1
-		var z: Mob = mm.mobs[0]
-		var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
-		main.player.yaw = atan2(-to.x, -to.z)
-		main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
-		await wait(0.3)
-		Input.action_release("attack")
-		g._trigger = true
-		check("I shoot", await until(func() -> bool: return main.inventory.count(rounds) + Guns.mag_of(g.held()) == had, 3.0))
-		main.company.tell_things()                 # (every 6 s anyway, and whenever a chest is shut)
-		await wait(2.0)
-		main.company.tell_things()
-		await wait(1.0)
-		check("nothing of mine is taken", main.inventory.count(rounds) + Guns.mag_of(g.held()) == had, "%d of %d" % [main.inventory.count(rounds) + Guns.mag_of(g.held()), had])
-	await _given(203)
-	main.survival.health = 20.0
-	main.company.tell_things()
-	await _all_ready("the wind")
-	await wait(2.0)
-	check("my Second Wind held", main.survival.health > 0.0, "health %.0f" % main.survival.health)
-	await wait(7.0)
-	check("I'm still in the world", main.company != null and main.company.link.on and Game.state == Game.State.PLAYING)
-
-## a repeater fired at something far off, magazine after magazine, while the bag is told every few seconds as ever: every round that
-## left the bag is paid once, nothing is taken, and what the guest sees land lands with the host
-func _part_volley() -> void:
-	const FAR_OFF := 44
-	const MAGS := 5
-	var mm: MobManager = main.mobs
-	mm.spawning = false
-	main.player.creative = not guest
-	var gun: int = preload("res://world/journal.gd").item_id("REPEATER")
-	var ammo: int = Guns.ammo_id({"id": gun})
-	if not guest:
-		mm.clear()
-		main.time_of_day = 0.0
-		var at := Vector3i(friend().position.floor())
-		for z in range(-FAR_OFF - 3, 2):
-			for x in range(-3, 4):
-				main.world.set_block(at.x + x, at.y - 1, at.z + z, Blocks.STONE)
-				for y in 6: main.world.set_block(at.x + x, at.y + y, at.z + z, Blocks.AIR)
-		main.player.position = Vector3(at) + Vector3(3.5, 0.1, 1.5)
-		await wait(2.0)
-		await _all_ready("the volley")
-		var z := mm.spawn("zombie", Vector3(at) + Vector3(0.5, 0.1, -FAR_OFF))
-		z.max_hp = 9000.0; z.hp = 9000.0
-		while not _ready_for.has("Mikethe count"):
-			if is_instance_valid(z): z.speed = 0.0; z.body.pos = Vector3(at) + Vector3(0.5, 0.1, -FAR_OFF); z.body.vel = Vector3.ZERO
-			await get_tree().process_frame
-		say("  it is %s" % ["gone" if not is_instance_valid(z) else "there with %.0f less, %.0f blocks from them" % [9000.0 - z.hp, z.body.pos.distance_to(friend().position)]])
-		await _all_ready("the count")
-		var bad: Array = Array(main.company.notes).filter(func(n: String) -> bool: return n.contains("strikes") or n.contains("nobody knows"))
-		check("nobody is accused", bad.is_empty(), "%d times%s" % [bad.size(), "" if bad.is_empty() else ", as: " + bad[0]])
-		mm.clear()
-		return
-	Weapons.dice = 1.0
-	main.inventory.clear()
-	await _given(gun)
-	for i in 3:
-		await wait(2.0)                    # (what's written is counted too)
-		await _given(ammo, 50)
-	var g: Weapons = main.weapons
-	for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.selected = k
-	var all := func() -> int: return main.inventory.count(ammo) + (Guns.mag_of(g.held()) if Guns.is_gun(g.held()) else 0)
-	var landed := [0.0]
-	await _all_ready("the volley")
-	check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 15.0))
-	await wait(1.0)
-	say("  %s, %s" % [mm.mobs.map(func(m: Mob) -> String: return m.type), main.player.position])
-	var had: int = all.call()
-	var shots0: int = g.shots
-	var least := 0
-	for m in MAGS:
-		await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 8.0)
-		var t0 := Time.get_ticks_msec()
-		Input.action_press("attack")
-		while Guns.mag_of(g.held()) > 0 and Time.get_ticks_msec() - t0 < 9000:
-			if mm.mobs.is_empty(): break
-			var z: Mob = mm.mobs[0]
-			var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
-			main.player.yaw = atan2(-to.x, -to.z)
-			main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
-			await get_tree().process_frame
-		Input.action_release("attack")
-		await wait(0.3)
-		if Guns.mag_of(g.held()) == 0 and main.inventory.count(ammo) > 0: g.start_reload()
-	await wait(7.0)
-	var gone: int = had - all.call()
-	check("only what I shot is gone", gone == g.shots - shots0, "%d shot, %d gone, %d left" % [g.shots - shots0, gone, all.call()])
-	await _all_ready("the count")
-
 ## the flintlock (docs/design/FLINTLOCK.md): each shoots and loads while the other watches, then a zombie loses the guest in their smoke
 func _part_flint() -> void:
 	Weapons.dice = 1.0
@@ -1168,3 +1027,200 @@ func _flint_flee() -> void:
 		for a in ["move_left", "move_back"]: Input.action_release(a)
 		await _all_ready("flint y%d" % round_)
 		say("  round %d: health %.0f to %.0f; loading at step %d, %d in it" % [round_, health, main.survival.health, Guns.step_of(s), Guns.mag_of(s)])
+
+## what an honest guest may see, and the count mustn't mind: the bag is told while a round is in the air, and a charm turns a blow aside
+func _part_honest() -> void:
+	var mm: MobManager = main.mobs
+	mm.spawning = false
+	main.player.creative = not guest
+	var gun: int = preload("res://world/journal.gd").item_id("SIDEARM")
+	var rounds: int = Guns.ammo_id({"id": gun})
+	if not guest:
+		mm.clear()
+		main.time_of_day = 0.0
+		var at := Vector3i(friend().position.floor())
+		for z in range(-34, 2):
+			for x in range(-2, 3):
+				main.world.set_block(at.x + x, at.y - 1, at.z + z, Blocks.STONE)
+				for y in 5: main.world.set_block(at.x + x, at.y + y, at.z + z, Blocks.AIR)
+		await wait(2.0)
+		for i in 2:
+			await _all_ready("shot %d" % i)
+			var z := mm.spawn("zombie", friend().position + Vector3(0, 0.1, -32.0))
+			z.speed = 0.0; z.max_hp = 100.0; z.hp = 100.0
+			await until(func() -> bool: return z.hp < 100.0, 8.0)
+			check("their round lands (%s)" % ("the last one they have" if i == 0 else "20 more in the bag"), z.hp < 100.0, "%.0f" % (100.0 - z.hp))
+			await wait(1.0)
+			mm.clear()
+		await _all_ready("the wind")
+		friend().hurt({"amount": 18.0, "cause": "Many small ones got you.", "raw": true})
+		await wait(1.0)
+		friend().hurt({"amount": 13.5, "cause": "The Void Wyrm got you."})      # (its blow on hard)
+		await wait(7.0)
+		check("they're still here", main.company.visitors.values().any(func(w: Host.Visitor) -> bool: return w.in_world))
+		for n: String in main.company.notes: say("  NOTE " + n)
+		return
+	Weapons.dice = 1.0
+	main.inventory.clear()
+	await _given(gun)
+	for i in 2:
+		var g: Weapons = main.weapons
+		for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.selected = k; main.inventory.slots[k].mag = 0
+		main.inventory.changed()
+		main.company.tell_things()
+		await wait(0.5)
+		await _given(rounds, 1 if i == 0 else 21)
+		if i == 1: main.inventory.take(rounds, 9)
+		main.company.tell_things()
+		g.start_reload()
+		check("it's loaded", await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 6.0), "%d in it, %d in the bag" % [Guns.mag_of(g.held()), main.inventory.count(rounds)])
+		main.company.tell_things()
+		await _all_ready("shot %d" % i)
+		check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 10.0))
+		await wait(1.0)
+		var had: int = main.inventory.count(rounds) + Guns.mag_of(g.held()) - 1
+		var z: Mob = mm.mobs[0]
+		var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
+		main.player.yaw = atan2(-to.x, -to.z)
+		main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		await wait(0.3)
+		Input.action_release("attack")
+		g._trigger = true
+		check("I shoot", await until(func() -> bool: return main.inventory.count(rounds) + Guns.mag_of(g.held()) == had, 3.0))
+		main.company.tell_things()                 # (every 6 s anyway, and whenever a chest is shut)
+		await wait(2.0)
+		main.company.tell_things()
+		await wait(1.0)
+		check("nothing of mine is taken", main.inventory.count(rounds) + Guns.mag_of(g.held()) == had, "%d of %d" % [main.inventory.count(rounds) + Guns.mag_of(g.held()), had])
+	await _given(203)
+	main.survival.health = 20.0
+	main.company.tell_things()
+	await _all_ready("the wind")
+	await wait(2.0)
+	check("my Second Wind held", main.survival.health > 0.0, "health %.0f" % main.survival.health)
+	await wait(7.0)
+	check("I'm still in the world", main.company != null and main.company.link.on and Game.state == Game.State.PLAYING)
+
+## a repeater fired at something far off, magazine after magazine, while the bag is told every few seconds as ever: every round that
+## left the bag is paid once, nothing is taken, and what the guest sees land lands with the host
+func _part_volley() -> void:
+	const FAR_OFF := 44
+	const MAGS := 5
+	var mm: MobManager = main.mobs
+	mm.spawning = false
+	main.player.creative = not guest
+	var gun: int = preload("res://world/journal.gd").item_id("REPEATER")
+	var ammo: int = Guns.ammo_id({"id": gun})
+	if not guest:
+		mm.clear()
+		main.time_of_day = 0.0
+		var at := Vector3i(friend().position.floor())
+		for z in range(-FAR_OFF - 3, 2):
+			for x in range(-3, 4):
+				main.world.set_block(at.x + x, at.y - 1, at.z + z, Blocks.STONE)
+				for y in 6: main.world.set_block(at.x + x, at.y + y, at.z + z, Blocks.AIR)
+		main.player.position = Vector3(at) + Vector3(3.5, 0.1, 1.5)
+		await wait(2.0)
+		await _all_ready("the volley")
+		var z := mm.spawn("zombie", Vector3(at) + Vector3(0.5, 0.1, -FAR_OFF))
+		z.max_hp = 9000.0; z.hp = 9000.0
+		while not _ready_for.has("Mikethe count"):
+			if is_instance_valid(z): z.speed = 0.0; z.body.pos = Vector3(at) + Vector3(0.5, 0.1, -FAR_OFF); z.body.vel = Vector3.ZERO
+			await get_tree().process_frame
+		say("  it is %s" % ["gone" if not is_instance_valid(z) else "there with %.0f less, %.0f blocks from them" % [9000.0 - z.hp, z.body.pos.distance_to(friend().position)]])
+		await _all_ready("the count")
+		var bad: Array = Array(main.company.notes).filter(func(n: String) -> bool: return n.contains("strikes") or n.contains("nobody knows"))
+		check("nobody is accused", bad.is_empty(), "%d times%s" % [bad.size(), "" if bad.is_empty() else ", as: " + bad[0]])
+		mm.clear()
+		return
+	Weapons.dice = 1.0
+	main.inventory.clear()
+	await _given(gun)
+	for i in 3:
+		await wait(2.0)                    # (what's written is counted too)
+		await _given(ammo, 50)
+	var g: Weapons = main.weapons
+	for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.selected = k
+	var all := func() -> int: return main.inventory.count(ammo) + (Guns.mag_of(g.held()) if Guns.is_gun(g.held()) else 0)
+	var landed := [0.0]
+	await _all_ready("the volley")
+	check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 15.0))
+	await wait(1.0)
+	say("  %s, %s" % [mm.mobs.map(func(m: Mob) -> String: return m.type), main.player.position])
+	var had: int = all.call()
+	var shots0: int = g.shots
+	var least := 0
+	for m in MAGS:
+		await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 8.0)
+		var t0 := Time.get_ticks_msec()
+		Input.action_press("attack")
+		while Guns.mag_of(g.held()) > 0 and Time.get_ticks_msec() - t0 < 9000:
+			if mm.mobs.is_empty(): break
+			var z: Mob = mm.mobs[0]
+			var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
+			main.player.yaw = atan2(-to.x, -to.z)
+			main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+			await get_tree().process_frame
+		Input.action_release("attack")
+		await wait(0.3)
+		if Guns.mag_of(g.held()) == 0 and main.inventory.count(ammo) > 0: g.start_reload()
+	await wait(7.0)
+	var gone: int = had - all.call()
+	check("only what I shot is gone", gone == g.shots - shots0, "%d shot, %d gone, %d left" % [g.shots - shots0, gone, all.call()])
+	await _all_ready("the count")
+
+## a flintlock at arm's length: its ball lands in the moment it goes off. Each is paid once, and nobody is accused
+func _part_close() -> void:
+	var mm: MobManager = main.mobs
+	mm.spawning = false
+	main.player.creative = not guest
+	var gun := int(Data.item_ids.FLINTLOCK)
+	var ammo := int(Data.item_ids.ROUNDS)
+	if not guest:
+		mm.clear()
+		main.time_of_day = 0.0
+		await _all_ready("the close one")
+		var at := friend().position + Vector3(0, 0.1, -3.0)
+		var z := mm.spawn("zombie", at)
+		z.max_hp = 9000.0; z.hp = 9000.0
+		z.sight = 0.0
+		while not _ready_for.has("Mikethe close count"):
+			if is_instance_valid(z): z.speed = 0.0; z.body.pos = at; z.body.vel = Vector3.ZERO
+			await get_tree().process_frame
+		say("  %.0f taken off it" % (9000.0 - z.hp if is_instance_valid(z) else -1.0))
+		await _all_ready("the close count")
+		check("nobody is accused", main.company.notes.is_empty(), "%s" % [main.company.notes])
+		mm.clear()
+		return
+	Weapons.dice = 1.0
+	main.inventory.clear()
+	await _given(gun)
+	await wait(2.0)
+	await _given(ammo, 20)
+	var g: Weapons = main.weapons
+	for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.select(k)
+	var all := func() -> int: return main.inventory.count(ammo) + Guns.rounds_in(g.held())
+	await _all_ready("the close one")
+	check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 15.0))
+	await wait(1.0)
+	var had: int = all.call()
+	var shots0: int = g.shots
+	for m in 5:
+		if Guns.mag_of(g.held()) == 0: g.start_reload()
+		await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 8.0)
+		await wait(0.4)
+		if mm.mobs.is_empty(): break
+		main.survival.health = 20.0
+		var z: Mob = mm.mobs[0]
+		var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
+		main.player.yaw = atan2(-to.x, -to.z)
+		main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		var n: int = g.shots
+		g._trigger = true
+		await until(func() -> bool: return g.shots > n, 3.0)
+		await wait(0.3)
+		main.company.tell_things()
+	await wait(2.0)
+	var gone: int = had - all.call()
+	check("only what I shot is gone", gone == g.shots - shots0 and gone > 0, "%d shot, %d gone, %d left" % [g.shots - shots0, gone, all.call()])
+	await _all_ready("the close count")

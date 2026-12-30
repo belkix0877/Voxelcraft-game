@@ -462,8 +462,8 @@ func _house(cap: float) -> void:
 	while Time.get_ticks_msec() - t0 < cap * 1000.0 and _died == "" and foe(9.0) == null and not over and not (_dark() and not _slept):
 		var e = _next_cell()
 		if e == null:
-			say("the house: missing %s" % [_plan_of_hut().filter(func(x: Array) -> bool: return not _stands(x)).map(func(x: Array) -> String: return "%s%s" % [x[0] - site, " (%d tries)" % _given_up[x[0]] if _given_up.has(x[0]) else ""])])
-			if talk != "" and not _house_told and _plan_of_hut().filter(_stands).size() > _plan_of_hut().size() * 0.9:
+			if not _house_told: say("the house: missing %s" % [_plan_of_hut().filter(func(x: Array) -> bool: return not _stands(x)).map(func(x: Array) -> String: return "%s%s" % [x[0] - site, " (%d tries)" % _given_up[x[0]] if _given_up.has(x[0]) else ""])])
+			if talk != "" and not _house_told and _plan_of_hut().filter(_stands).size() > _plan_of_hut().size() * 0.85:
 				_house_told = true
 				if called == NAMES[0] or main.company.friends.size() < 2: write("The house stands! What do we add next?")
 			return
@@ -480,7 +480,7 @@ func _next_cell():
 	var best = null
 	var least := INF
 	for e: Array in _plan_of_hut():
-		if _stands(e) or int(_given_up.get(e[0], 0)) > 3: continue
+		if _stands(e) or int(_given_up.get(e[0], 0)) > 5: continue
 		if Blocks.replaceable[block(e[0])] == 0: continue
 		if _faces(e[0]).is_empty(): continue
 		var at := Vector3(e[0]) + Vector3(0.5, 0.5, 0.5)
@@ -514,19 +514,20 @@ func _lay(q: Vector3i, id: int) -> bool:
 	var least := INF
 	for f: Array in _faces(q):
 		for high: float in [0.0, 1.0]:                    # on your feet, or at the top of a jump
-			for k in 24:
-				var at := Vector2(q.x + 0.5, q.z + 0.5) + Vector2.from_angle(TAU * k / 12.0) * (1.7 if k < 12 else 2.8)
-				var y := _floor_at(at, q.y)
+			for k in 48:
+				var at: Vector2 = Vector2(q.x + 0.5, q.z + 0.5) + Vector2.from_angle(TAU * k / 12.0) * [1.7, 2.8, 1.1, 0.5][k / 12]
+				var y := _floor_at(at, mini(q.y, floori(p.position.y + 0.1)))      # (not on the roof: nobody gets up there)
 				if y < 0 or absf(y + 1 - p.position.y) > 3.0: continue
 				var eye := Vector3(at.x, y + 1.0 + p.eye_position().y - p.position.y + high, at.y)
 				if not _hits(eye, f): continue
-				var d: float = at.distance_to(Vector2(p.position.x, p.position.z)) + high * 2.0
+				var d: float = at.distance_to(Vector2(p.position.x, p.position.z)) + high * 2.0 + randf() * 2.0 * int(_given_up.get(q, 0))      # (another place each time)
 				if d < least:
 					least = d
 					best = [Vector3(at.x, y + 1.0, at.y), f, high]
 	if best.is_empty(): return false
 	if Vector2(best[0].x - p.position.x, best[0].z - p.position.z).length() > 0.35:
-		if not await go(best[0], 0.35, 6.0): return false
+		for by: Vector3 in _round_the_walls(best[0] as Vector3): await go(by, 0.4, 6.0)
+		if not await go(best[0], 0.3, 6.0): return false
 	await wait(0.1)
 	var f: Array = best[1]
 	press("jump", best[2] > 0.0 and not _hits(p.eye_position(), f))
@@ -539,6 +540,38 @@ func _lay(q: Vector3i, id: int) -> bool:
 	_click(false)
 	press("jump", false)
 	return Blocks.solid[block(q)] == 1
+
+## over which corners, or through the door, they get there without walking into a wall. Empty: straight on, or there is no way
+func _round_the_walls(to: Vector3) -> Array:
+	var c := Vector3(site)
+	var spots := [p.position, to, c + Vector3(W / 2 + 0.5, 0, L + 1.0), c + Vector3(W / 2 + 0.5, 0, L - 1.5),
+		c + Vector3(-1.2, 0, -1.2), c + Vector3(W + 1.2, 0, -1.2), c + Vector3(W + 1.2, 0, L + 1.2), c + Vector3(-1.2, 0, L + 1.2)]
+	var over := {0: -1}
+	var next := [0]
+	while not next.is_empty():
+		var i: int = next.pop_front()
+		if i == 1: break
+		for k in range(1, spots.size()):
+			if over.has(k) or not _open_way(spots[i], spots[k]): continue
+			over[k] = i
+			next.append(k)
+	var out := []
+	var at: int = over.get(1, 0)
+	while at > 0:
+		out.push_front(spots[at])
+		at = over[at]
+	return out
+
+func _open_way(a: Vector3, b: Vector3) -> bool:
+	var y := floori(p.position.y + 0.1)
+	var side := Vector3(b.z - a.z, 0, a.x - b.x).normalized() * 0.3
+	var n := ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.3)
+	for i in range(1, n + 1):
+		for s: Vector3 in [side, -side]:
+			var q := a.lerp(b, i / float(n)) + s
+			var full := func(up: int) -> bool: return Blocks.solid[block(Vector3i(floori(q.x), y + up, floori(q.z)))] == 1
+			if full.call(1) or (full.call(0) and full.call(2)): return false
+	return true
 
 func _click(down: bool) -> void:
 	if down: Input.action_press("use")

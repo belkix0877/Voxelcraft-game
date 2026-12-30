@@ -42,7 +42,7 @@ func test_in_a_world() -> String:
 			for x in range(-8, 9): main.world.set_block(b.x + x, b.y - 1, b.z + z, Blocks.STONE)
 		main.sim.clear()
 		main.time_of_day = 0.9
-		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _next_gun, _under_water, _hidden, _forgets, _bows_and_bosses, _a_friend]:
+		for part: Callable in [_a_shot, _loading, _kept, _flash_in_the_pan, _next_gun, _under_water, _told_first, _hidden, _forgets, _bows_and_bosses, _a_friend]:
 			Weapons.dice = 1.0
 			p.spawn_at(Vector3(b.x + 0.5, b.y, b.z + 0.5))
 			p.yaw = 0.0
@@ -219,6 +219,25 @@ func _shoot_at(kind: String, far: float) -> Mob:
 	return m
 
 ## the one you hit loses you, comes to where it saw you, doesn't strike there, and gives up
+## up close the ball lands in the moment it goes off; whoever plays with us must be told of the shot before the hit, or it's paid for twice
+func _told_first() -> String:
+	await _take(1)
+	var z := main.mobs.spawn("zombie", p.position + Vector3(0, 0, -3)) as Mob
+	z.speed = 0.0
+	z.max_hp = 100.0
+	z.hp = 100.0
+	var told := []
+	var on := func(_d: Dictionary) -> void: told.append(z.hp)
+	Events.on("gun_smoke", on)
+	_pull()
+	for i in 60:
+		if z.hp < 100.0: break
+		await _frames(1)
+	Events.off("gun_smoke", on)
+	if z.hp >= 100.0: return "a zombie 3 blocks off isn't hit"
+	if told != [100.0]: return "told of the shot when it had %s left, not before the hit" % [told]
+	return ""
+
 func _hidden() -> String:
 	var m := await _shoot_at("zombie", 9.0)
 	if m.hp > 185.0: return "missed: %.0f" % m.hp
