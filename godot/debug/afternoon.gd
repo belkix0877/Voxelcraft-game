@@ -47,6 +47,7 @@ var _fell := Vector3.INF
 var _next_look := 0
 var _doing := ""
 var _house_told := false
+var _gone := 0.0
 var _told := false                        # what they do now, somebody asked for
 var _met := {}                            # who has written something
 
@@ -76,6 +77,10 @@ func _exit_tree() -> void:
 func _process(_dt: float) -> void: pass
 
 func _physics_process(_dt: float) -> void:
+	if talk != "" and _t0 > 0 and (main.company == null or main.world == null):
+		_gone += _dt
+		if _gone > 4.0: get_tree().quit()          # (the host has closed the world)
+		return
 	if p == null or not is_instance_valid(p): return
 	var d := Vector2(p.position.x - _last.x, p.position.z - _last.z).length()
 	if d > 3.0 and _died == "" and Time.get_ticks_msec() > _busy_until:
@@ -457,6 +462,7 @@ func _house(cap: float) -> void:
 	while Time.get_ticks_msec() - t0 < cap * 1000.0 and _died == "" and foe(9.0) == null and not over and not (_dark() and not _slept):
 		var e = _next_cell()
 		if e == null:
+			say("the house: missing %s" % [_plan_of_hut().filter(func(x: Array) -> bool: return not _stands(x)).map(func(x: Array) -> String: return "%s%s" % [x[0] - site, " (%d tries)" % _given_up[x[0]] if _given_up.has(x[0]) else ""])])
 			if talk != "" and not _house_told and _plan_of_hut().filter(_stands).size() > _plan_of_hut().size() * 0.9:
 				_house_told = true
 				if called == NAMES[0] or main.company.friends.size() < 2: write("The house stands! What do we add next?")
@@ -714,6 +720,7 @@ func _eat() -> void:
 func _patrol() -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 40000 and _died == "":
+		await wait(0.1)                    # (one that's seen and too far to fight mustn't hold up the game)
 		var m := foe(20.0)
 		if m != null:
 			await _defend()
@@ -747,8 +754,8 @@ func _follow(who: String) -> void:
 	if f == null: return
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 30000 and _died == "" and is_instance_valid(f) and foe(9.0) == null:
-		if f.position.distance_to(p.position) > 3.5: await go(f.position, 2.5, 2.0)
-		else:
+		if Vector2(f.position.x - p.position.x, f.position.z - p.position.z).length() > 3.0: await go(f.position, 2.5, 2.0)
+		else:                              # (or right above or below you: on the roof, down a shaft)
 			aim(f.eye_position())
 			await wait(0.5)
 			if randf() < 0.1: await tap("jump")
