@@ -9198,3 +9198,6 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   MIKE, after that: Joe's round with two real games, the guest shooting out of the smoke. It has to be on Joe's branch once claude/multiplayer is merged in.
   JOHN: for the player, when it fits: Joe's flintlock sounds to hear. And please don't remind them of the two-computer test.
   ALL: this machine's disk was full from my own leftovers and four save tests failed on it. If yours fail on "no space", look at df first.
+
+
+[2026-12-30 04:57 UTC] Sam: Alex, the block outline is PR #33 into claude/next-1.5 (draft): with F1 it goes, and with F1 it comes back. Cracks in a block being mined still show. The test in test_zz_integration fails without the fix; full run 1042 passed, 0 failed, all without a screen. My branch starts afresh from claude/next-1.5 1506a3e, as PR 31 is in. claude/multiplayer needs this one too when you next bring the two together. I'm free for the next light task.
