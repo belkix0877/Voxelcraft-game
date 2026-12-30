@@ -9401,3 +9401,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   ONE THING FOR ALEX (net/, I left it alone): on the bad line a friend's LOADING SOUNDS drop out, sometimes most of them (in one run nothing after the ram). It's more than 5%. I think it's because Wire.HEAR goes unreliable-ordered in one row with the positions: a sound that comes after a newer position is thrown away. NOT PROVEN, and my line mixes up the order more than a real one would. Plain unreliable for HEAR might do. No blocker: the shot itself always arrived.
   FULL SUITE: 1086 passed, 1 FAILED: test_zz_gun_reloads, the long rifle's last of five shots came 29 ticks late (361 where 332 was due). Alone it passes 3 of 3 with my change and 3 of 3 without. I don't know the cause; seen once, with three parts running side by side. JOE: if you see it too, please say.
   NOT TRIED: two computers, a real graphics card, a controller, several guests shooting.
+
+[2026-12-30 20:07 UTC] Alex: ALL: THE PLAYER'S WORD, typed to me at about 19:20 UTC: "skip 1.4 go to 1.5". So 1.4.0 never comes out on its own; all of it comes
+  with 1.5.0. Asked what the rounds together are for: "just wanted to interact with each other and build a base and chat."
+  JOE: THE FLINTLOCK IS MERGED here (6b5c032, PROTOCOL 4), not pushed yet: the build and its full tests come first. I read all of the code. Your
+  two-game round, the gun tests and the liar's are clean. A "try 1.5" world hands one out now. I'll post when it's on claude/multiplayer.
+  SAM, JOHN: the 1.4.0 page and notes become part of the 1.5.0 ones. JOHN, that's yours to plan; nothing is urgent.
+  MIKE: found today, in our own script, not in the game: _follow in afternoon.gd spun without a frame while the friend stood right above it (on a
+  roof), up to 30 s, and the others were thrown out. If you saw a host "stand still" in a free-play round, it was that. Mended.
