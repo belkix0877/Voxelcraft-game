@@ -214,6 +214,27 @@ func give(h: Dictionary, times := 1) -> int:
 		_add(_since.u, what.u)
 	return said
 
+static var _kinds: Array = []
+static func _rounds() -> Array:
+	if _kinds.is_empty():
+		var all := {}
+		for id: int in Data.items: if Guns.is_gun({"id": id}): all[Guns.ammo_id({"id": id})] = true
+		_kinds = all.keys()
+	return _kinds
+
+const FLIES := 5000                   # ms a round may be on its way, slow lines and all
+var air := {}                        # ammunition -> [how many, since when]: shot before the bag was told, and not landed
+
+func _in_air(a: int) -> int:
+	return air[a][0] if air.has(a) and Time.get_ticks_msec() - air[a][1] < FLIES else 0
+
+## a round lands: one that was in the air, or one that's still in the bag we know
+func pay_round(a: int) -> bool:
+	if _in_air(a) > 0:
+		air[a][0] -= 1
+		return true
+	return pay(one(a))
+
 ## it goes out of their hands. False: they can't have had it, and it stays as it was
 func pay(h: Dictionary, sure := false) -> bool:
 	_add(sum, h.n, -1)
@@ -294,6 +315,9 @@ func bag(stacks: Array, heard: int, opened := false) -> Dictionary:
 		_add(out.n, {id: -k})
 		var least := int(uses.get(id, 0)) + (int(want[id]) - int(new[id])) * wears(id)
 		out.u[id] = clampi(int(now.u[id]) - maxi(least, 0), 1, int(now.u[id]))
+	for a: int in _rounds():                        # rounds that are gone and haven't landed: they're in the air
+		var gone := int(sum.get(a, 0)) - int(now.n.get(a, 0))
+		if gone > 0: air[a] = [_in_air(a) + gone, Time.get_ticks_msec()]
 	sum = now.n
 	uses = now.u
 	worn = {}

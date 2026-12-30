@@ -306,6 +306,10 @@ func _part_goods() -> void:
 	else:
 		main.interaction.lies = false
 		inv.clear()
+		await _given(int(Data.item_ids.SECOND_WIND))
+		main.survival.damage(1000.0, "A test got you.", {"raw": true})
+		check("my Second Wind holds", not main.survival.dead and absf(main.survival.health - 2.0) < 1.5, "%.1f" % main.survival.health)
+		main.survival.health = 20.0
 		check("I pick up what lies there", await until(func() -> bool: return inv.count(id) == 3, 40.0), "%d" % inv.count(id))
 		await wait(1.0)
 		if inv.take(id, 1).is_empty(): return

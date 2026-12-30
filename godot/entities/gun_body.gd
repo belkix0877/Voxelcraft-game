@@ -37,7 +37,8 @@ class Moment:
 	var up := 0.0              # 1: held out, whatever the rest of the body does (on a ladder)
 
 ## where a gun stands that nobody is busy with
-static func at_rest(m: Moment, fore) -> void:      # (null for a pistol)
+## (fore: null for a pistol, which has none)
+static func at_rest(m: Moment, fore) -> void:
 	m.l = fore if not (m.kind in PISTOLS) else Vector3.ZERO
 	m.left = 0.0 if m.kind in PISTOLS else 1.0
 
