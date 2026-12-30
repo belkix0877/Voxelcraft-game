@@ -39,6 +39,7 @@ vec3 light_curve(vec3 l) {
 	return pow(max(l, vec3(0.0)), vec3(1.0 / 2.2));
 }
 
+#include "res://world/dice.gdshaderinc"
 #include "res://world/natural_light.gdshaderinc"
 #include "res://world/seasons.gdshaderinc"
 
@@ -312,14 +313,14 @@ int bough(vec2 uv, vec3 n, vec3 grew) {
 	vec2 cell = floor(uv * 16.0);
 	bool tuft = cell == OAK_TUFT || cell == BIRCH_TUFT;
 	if (cell != OAK && cell != BIRCH && !tuft) return 0;
-	vec3 at = floor(grew - n * 0.5);
-	vec3 bit = at + vec3(floor(uv * ATLAS_PX / 9.0), 0.0) * 1.7;
-	if (fract(sin(dot(bit, vec3(12.9898, 78.233, 37.719))) * 43758.5453) >= leaves_now(clim.y).y * 1.02) return 0;
+	ivec3 at = ivec3(floor(grew - n * 0.5));
+	ivec3 bit = at * 256 + ivec3(ivec2(uv * ATLAS_PX / 9.0), 0);
+	if (chance(bit) >= leaves_now(clim.y).y * 1.02) return 0;
 	// drawn in the picture's own dots, turned about from block to block
 	vec2 p = fract(uv * 16.0);
 	if (!tuft) p = p * 2.0 - 0.5;
 	p = (floor(p * 32.0) + 0.5) / 32.0;
-	float turn = fract(sin(dot(at, vec3(3.17, 7.31, 5.23))) * 917.31);
+	float turn = chance(at);
 	if (turn > 0.5) p.x = 1.0 - p.x;
 	if (fract(turn * 2.0) > 0.6) p = p.yx;
 	float d = on_line(p, vec2(0.0, 0.10), vec2(1.0, 0.86));
@@ -344,8 +345,8 @@ vec3 cutout_year(vec3 tex, inout vec3 tint, vec3 n, vec3 grew, vec2 uv, float wa
 			// every tree has a time and a colour of its own: birches go gold, oaks anything from gold to deep red
 			// (a block or two in every crown is a little ahead of the rest)
 			vec2 m = textureLod(cloud_shadows, (grew.xz + grew.y * 0.3) / 230.0, 3.0).rg;
-			vec3 block = floor(grew - n * 0.5);
-			m += (fract(sin(vec2(dot(block, vec3(12.9898, 78.233, 37.719)), dot(block, vec3(39.346, 11.135, 83.155)))) * 43758.5453) - 0.5) * 0.09;
+			ivec3 block = ivec3(floor(grew - n * 0.5));
+			m += (vec2(chance(block), chance(block.zxy)) - 0.5) * 0.09;
 			float own = clamp((m.x - 0.5) * 2.4 + 0.5, 0.0, 1.0);
 			float turned = smoothstep(own * 0.45, own * 0.45 + 0.5, l.x);
 			float hue = clamp((m.y - 0.5) * 2.6 + 0.5, 0.0, 1.0) * (birch ? 0.30 : 1.0);

@@ -40,6 +40,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.
+  - **New stars**: what the picture leaves to chance (stars, the sparks in a portal, which leaves fall first) and the shading in corners
+    are now worked out by code of our own. It looks as it did, but the stars stand in other places.
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider
     or a big slime with a name of its own: Chalk Latch, the Parched, or Needlelace, the Unbroken. It's bigger than its kind, has a scar and one to three
     traits, and never leaves its home. The further from where you began, the stronger it is, and the strong ones have

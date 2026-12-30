@@ -133,3 +133,18 @@ func _body(code: String, open_at: int) -> String:
 			if depth == 0:
 				return code.substr(open_at + 1, i - open_at - 1)
 	return code.substr(open_at + 1)
+
+## Chance and grain in the shaders are the game's own (world/dice.gdshaderinc). Lines that everybody passes round belong to
+## somebody, and five of them had found their way in: this knows them by their numbers.
+func test_no_borrowed_chance() -> String:
+	const KNOWN := ["43758.5", "12.9898", "78.233", "311.7", "0.1031", "0.1030", "33.33", "31.32", "52.98291", "0.06711056", "0.00583715", "123.34", "456.21", "45.32"]
+	var looked := 0
+	for path in _files("res://", [".gdshader", ".gdshaderinc", ".gd"]):
+		if path.begins_with("res://tests/"): continue
+		var text := FileAccess.get_file_as_string(path)
+		var codes: Array = [text] if not path.ends_with(".gd") else Array(_inline_shaders(text))
+		for code: String in codes:
+			looked += 1
+			for k: String in KNOWN:
+				if _strip_comments(code).contains(k): return "%s has %s in it, a number from somebody's published line; use world/dice.gdshaderinc" % [path, k]
+	return "" if looked > 25 else "looked at only %d shaders" % looked

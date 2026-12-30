@@ -4,6 +4,9 @@ extends RefCounted
 ## Skyreach keep the web shapes for the same seed: simplex noise (n2, n3, fbm2) with a permutation shuffled
 ## by mulberry32, the integer hash hash3, and mulberry32 itself. JavaScript's 32-bit integer maths
 ## (Math.imul, >>>, | 0) is done on unsigned 32-bit values held in GDScript ints.
+## Not ours, and named in CREDITS.txt: n2 and n3 follow Stefan Gustavson's simplex noise, which he gave to the public
+## domain; mulberry32 goes round as Tommy Ettinger's, public domain too (not confirmed). They stay as they are, because
+## every Emberdeep and Skyreach is shaped by them. Nothing new is to be built on them.
 ##
 ## Thread safety: after _init the tables are only read, so many worker threads may sample one instance.
 

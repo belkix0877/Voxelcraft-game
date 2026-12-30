@@ -5,10 +5,11 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 global uniform bool opengl_srgb;
-uniform float strength = 0.80;
+uniform float strength = 2.1;
 const int LOOKS = 14;
 const float REACH = 0.95;          // blocks
 const float REACH_END = 70.0;      // it fades out by here
+#include "res://world/dice.gdshaderinc"
 
 // (OpenGL in Godot 4.3 declares the depth texture after a shader's own functions, so only fragment() can read it: a
 // function that did kept the whole shader from compiling there)
@@ -34,16 +35,21 @@ void fragment() {
 	vec3 d = PLACE(SCREEN_UV + vec2(0.0, px.y)) - p;
 	vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(u.z) < abs(d.z) ? u : d));
 	if (dot(n, p) > 0.0) n = -n;
-	float spin = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) * TAU;
+	float spin = pixel_grain(FRAGCOORD.xy) * TAU;
 	vec2 wide = vec2(abs(PROJECTION_MATRIX[0][0]), abs(PROJECTION_MATRIX[1][1])) * 0.5 * REACH / max(-p.z, 0.3);
 	wide = min(wide, vec2(0.25));
+	// what stands less than a pixel's width out of the surface may be nothing but the depth's own steps
+	float slack = -p.z * 2.0 * px.y / abs(PROJECTION_MATRIX[1][1]);
 	float shut = 0.0;
 	for (int i = 0; i < LOOKS; i++) {
 		float k = (float(i) + 0.5) / float(LOOKS);
 		float a = spin + float(i) * 2.399963;
 		vec3 v = PLACE(SCREEN_UV + vec2(cos(a), sin(a)) * wide * k) - p;
-		float dd = dot(v, v);
-		shut += max(dot(v, n) - 0.015 + 0.002 * p.z, 0.0) / (dd + 0.02) * max(1.0 - dd / (REACH * REACH), 0.0);
+		// how steeply what is seen there stands over the surface, 0 flat .. 1 upright: that much of the light from its side
+		// is gone. A little grain of the ground doesn't count, nor what is too far off to be in the way
+		float off = length(v);
+		float steep = (dot(v, n) - slack) / max(off, 0.02);
+		shut += smoothstep(0.05, 0.90, steep) * (1.0 - smoothstep(0.10 * REACH, REACH, off));
 	}
 	float k = clamp(1.0 - shut * strength / float(LOOKS), 0.40, 1.0);
 	k = mix(k, 1.0, smoothstep(REACH_END * 0.5, REACH_END, -p.z));
