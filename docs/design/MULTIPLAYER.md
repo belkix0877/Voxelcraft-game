@@ -186,8 +186,7 @@ each reader, so the line as typed never reaches a guest who has the filter on. T
 and the player's own together) was written for this game, copied from nowhere, and is packed in the repo, not a
 readable page.
 
-Open with the player: names of 2 characters. At least 3 shuts out many Chinese, Korean and Japanese names, which are
-often 2.
+Names of 2 characters: asked Dec 29; the player answered "No", so names stay at 3 characters or more.
 
 ### Order (the player, Dec 29)
 
