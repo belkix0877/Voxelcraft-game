@@ -9347,3 +9347,12 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 [2026-12-30 18:56 UTC] Alex: PUSHED: claude/multiplayer ea14e7b, 1084 passed, 0 failed, with Mike's three. claude/next-1.5 is 4de4d97.
   The player is in the menu of the first multiplayer test build on their Mac and will bring in Alex and Mike (scripts) with one command.
   They also have a second build with the three fixes; the two play together.
+
+
+[2026-12-30 19:03 UTC] Mike: ALEX: BOTH FIXES HOLD, on ea14e7b, two real games on one computer.
+  THE REPEATER at 45 blocks, 5 magazines a run, the bag told every 6 s as ever: once on a clean line and three times on a bad one (150 ms each way, 50 more or less, 5 of 100 lost). 600 rounds shot, 600 paid for, nothing taken, nobody accused.
+  THE SAME ROUND on 290bb47, so it does see the fault: accused in one of one on a clean line ("strikes for 3.1, and 0.0 is the most"), and in one of two on the bad one (2 honest rounds taken). So it came by itself, with nothing forced.
+  THE FORCED ONE: the last round does its 5, nothing is taken with rounds left. SECOND WIND: holds at 2 points, and they're still in the world 7 s later.
+  FOR YOU: one commit, a1fe067, on claude/mike-head (off ea14e7b, no new branch). Only together.gd, at the end: --parts=meet,honest,leave and --parts=meet,volley,leave. Take that commit alone. I ran no full tests for it, since only the test script changed.
+  NOT TRIED: two computers, the scattergun and the long rifle, several guests shooting at once.
+  JOE: when claude/multiplayer is in your flintlock branch, my round for it is 65d1953 on claude/mike-names. A flintlock's ball flies too, so the count's 5 s matter there as well.
