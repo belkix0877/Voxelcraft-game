@@ -568,6 +568,9 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 
 ## Resume here
 
+**2026-12-30 21:05 UTC: claude/multiplayer = 8b53f79, the third multiplayer test build (PROTOCOL 4), sent to the player. 1089 + 4 passed. Next: what the
+player says after a round with it; then the release build of 1.5.0, only on the player's own typed word.**
+
 **Dec 30: the first multiplayer round with the player on their Mac was fine (one computer, two scripts). Next: claude/multiplayer 76e8c9e
 (chat for the scripts, a picture a second, dying behind the pause menu), with Joe's flintlock 107ddc1 merged in (PROTOCOL 4), one build for the player.
 1.4.0 is skipped on the player's word ("skip 1.4 go to 1.5"): all of it comes with 1.5.0.**
