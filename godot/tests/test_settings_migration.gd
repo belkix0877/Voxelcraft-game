@@ -60,6 +60,21 @@ func test_old_files_get_smooth_textures_once() -> String:
 	_end()
 	return r
 
+## Low got clouds, smooth light and rounder trees in 1.4.0: whoever plays on it gets them, a choice of their own stays
+func test_old_low_files_get_the_new_low() -> String:
+	_begin()
+	var r := ""
+	for preset in ["low", "custom", "medium"]:
+		Settings.values.clouds = false; Settings.values.render_scale = 0.8
+		var cfg := ConfigFile.new()
+		for k in {"preset": preset, "settings_version": 3, "clouds": false, "render_scale": 0.8}: cfg.set_value("settings", k, {"preset": preset, "settings_version": 3, "clouds": false, "render_scale": 0.8}[k])
+		cfg.save(Settings.PATH)
+		Settings.load_settings()
+		var got: bool = Settings.values.clouds and Settings.values.render_scale == Settings.PRESETS.low.render_scale
+		if got != (preset == "low"): r = "an older %s file: clouds %s, scale %s" % [preset, Settings.values.clouds, Settings.values.render_scale]
+	_end()
+	return r
+
 func _run() -> String:
 	for preset in ["high", "ultra"]:
 		_write_old(preset, true)

@@ -12,7 +12,7 @@ const DEFAULTS := {
 	"surfaces": "flat",  # flat | rich | real: grain, wet shine and puddles on the ground near you (world.set_surfaces)
 	"light_shafts": false,  # shafts of sun between the trees (world/shafts.gd)
 	"meadow": "off",  # off | near | far: blades of grass round you (world/meadow.gd)
-	"settings_version": 3,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
+	"settings_version": 4,  # bumped when a saved file needs a one-time fix on load (see load_settings); not in the menu
 	"batch_far": true,  # merge far chunks into region meshes (167 -> 36 draw calls at Low, 7d); not in the menu
 	"shader_warmup": true,  # compile every shader behind the loading screen (7g); not in the menu, off only for benches
 	"graphics_api": "auto",  # auto | vulkan | d3d12 | metal | opengl
@@ -45,7 +45,7 @@ const DEFAULTS := {
 }
 ## quality presets: render distance, shadows and effects
 const PRESETS := {
-	"low": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": false, "render_scale": 0.8, "smooth_lighting": false, "dynamic_resolution": true, "hidpi_3d": false},
+	"low": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "off", "render_distance": 5, "sim_distance": 3, "shadows": "off", "ssao": false, "glow": false, "fancy_leaves": false, "clouds": true, "render_scale": 0.7, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
 	"medium": {"light_shafts": false, "surfaces": "flat", "water_quality": "classic", "meadow": "off", "far_terrain": "near", "render_distance": 8, "sim_distance": 5, "shadows": "low", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": true, "hidpi_3d": false},
 	"high": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "near", "far_terrain": "far", "render_distance": 12, "sim_distance": 6, "shadows": "high", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": false},
 	"ultra": {"light_shafts": true, "surfaces": "rich", "water_quality": "mirror", "meadow": "far", "far_terrain": "far", "render_distance": 16, "sim_distance": 8, "shadows": "ultra", "ssao": false, "glow": true, "fancy_leaves": true, "clouds": true, "render_scale": 1.0, "smooth_lighting": true, "dynamic_resolution": false, "hidpi_3d": true},
@@ -87,6 +87,7 @@ func _ready() -> void:
 	# OpenGL (no RenderingDevice) works in sRGB end to end; the game's shaders use this to light the way
 	# Vulkan/DirectX/Metal do (see light_curve in world/terrain_common.gdshaderinc)
 	opengl_srgb = RenderingServer.get_rendering_device() == null
+	mends = can_mend(RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor())
 	RenderingServer.global_shader_parameter_set("opengl_srgb", opengl_srgb)
 	values = DEFAULTS.duplicate(true)
 	if not load_settings():
@@ -189,6 +190,8 @@ func load_settings() -> bool:
 	# the shove with a gun (1.5) comes on G; whoever has something else there keeps it, and gives the shove a key themselves
 	if not values.keys.has("strike") and (values.keys as Dictionary).values().has("G"):
 		values.keys["strike"] = ""
+	if ver < 4 and String(values.preset) == "low":
+		for k in ["clouds", "smooth_lighting", "render_scale"]: values[k] = PRESETS.low[k]      # Low as it is since 1.4.0
 	if ver < int(DEFAULTS.settings_version):
 		values.settings_version = DEFAULTS.settings_version
 		save_settings()
@@ -212,6 +215,13 @@ const GPU_AMD_LOW := [" raphael", " mendocino", " raven2", " stoney", " carrizo"
 	" radeon r2", " radeon r4", " radeon r5", " radeon r7", " r9 m", " mobility", " firegl", " radeon x"]
 ## Mesa names of weak Gen12 Intel graphics that don't say "UHD" (N100/N200, Jasper/Elkhart/Twin Lake, GT1 parts):
 const GPU_INTEL_LOW := [" gt1", " adl-n", " twl", " jsl", " ehl"]
+
+## A coarser picture has its edges mended as it is scaled up (sharpen_layer.gd). Not where there is no graphics chip and
+## the processor draws everything: the pass costs more there than drawing fewer pixels saves
+var mends := true
+
+static func can_mend(adapter: String, vendor: String) -> bool:
+	return not _gpu_any(_gpu_text(adapter + " " + vendor), GPU_SOFTWARE)
 
 ## The preset a first launch starts on, from the graphics adapter's name and vendor (Stage 6c).
 ## Low: software rendering, phone GPUs, old or weak integrated graphics (Intel HD/UHD/Iris/Iris Plus — the

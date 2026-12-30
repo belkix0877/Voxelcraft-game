@@ -344,7 +344,7 @@ func _start_world(info: Dictionary) -> void:
 func _build_land() -> void:
 	world.render_distance = int(Settings.get_value("render_distance"))
 	if valley != null: world.render_distance = mini(world.render_distance, MenuValley.DISTANCE)
-	world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
+	world.mesh_opts = mesh_opts()
 	world.set_lite(Settings.get_value("shadows") == "off")
 	world.surfaces = String(Settings.get_value("surfaces"))
 	world.lite_beyond = lite_ring(String(Settings.get_value("shadows")))
@@ -1030,16 +1030,19 @@ func _apply_render_scale() -> void:
 
 ## 8a: while the 3D image is drawn below the window's resolution, sharpen it as it is scaled up: FSR 1 on
 ## Forward+ (Vulkan, DirectX 12, Metal), the sharpen pass on OpenGL, which has no FSR. Off, or at 100%, the
-## plain bilinear scaling of the project settings, as before 8a.
+## plain bilinear scaling of the project settings, as before 8a. And where render scale or dynamic resolution made the
+## picture coarser than the screen setting alone, its stair-stepped edges are smoothed (SharpenLayer), on every renderer
+## unless FSR is at work.
 func _apply_sharpen() -> void:
 	var vp := get_viewport()
 	var on := bool(Settings.get_value("sharpen"))
 	var below := vp.scaling_3d_scale < 0.999
+	var coarse: bool = Settings.mends and below and float(Settings.get_value("render_scale")) * _dyn_scale < 0.999      # (more than the screen's density alone)
 	if not Settings.opengl_srgb:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if on and below else int(ProjectSettings.get_setting("rendering/scaling_3d/mode", 0))
 		vp.fsr_sharpness = FSR_SHARPNESS
 	if sharpen:
-		sharpen.update(on and Settings.opengl_srgb, vp.scaling_3d_scale)
+		sharpen.update(on and Settings.opengl_srgb, vp.scaling_3d_scale, coarse and (Settings.opengl_srgb or not on))
 
 ## FSR 1's sharpness: 0 is the sharpest, 2 the softest; Godot's default is 0.2
 const FSR_SHARPNESS := 0.2
@@ -1167,6 +1170,9 @@ static func dyn_res_ceiling(cap: int, vsync: bool, refresh: float) -> float:
 		c = minf(c, refresh)
 	return c
 
+static func mesh_opts() -> Dictionary:
+	return {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": true, "simple": not Settings.get_value("fancy_leaves")}
+
 func _apply_setting(key: String) -> void:
 	var v = Settings.get_value(key)
 	match key:
@@ -1255,7 +1261,7 @@ func _apply_setting(key: String) -> void:
 			Settings.apply_anisotropy(get_viewport())   # at once where the engine allows it, else at the next start
 		"smooth_lighting", "fancy_leaves":
 			if world:
-				world.mesh_opts = {"smooth": Settings.get_value("smooth_lighting"), "ao": true, "fancy": Settings.get_value("fancy_leaves")}
+				world.mesh_opts = mesh_opts()
 				for c in world.chunks.values(): (c as Chunk).dirty = true
 
 # ── input that isn't movement or building ──

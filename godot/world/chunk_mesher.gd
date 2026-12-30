@@ -59,6 +59,7 @@ var L: VoxelLight
 var smooth := true
 var use_ao := true
 var fancy := true
+var simple := false             # round crowns with far fewer sprigs: one through a block, not two (full tree crowns off, Low)
 var rims := false              # sides whose top is open to the sky are marked: snow hangs over that edge (solid_year)
 var layers: Array = []
 var glow := PackedByteArray()  # block light 0..15 in the cell above each column's highest opaque block (Chunk.glow)
@@ -98,6 +99,7 @@ func _init(nine: Array, opts := {}) -> void:
 	smooth = opts.get("smooth", true)
 	use_ao = opts.get("ao", true)
 	fancy = opts.get("fancy", true)
+	simple = opts.get("simple", false)
 	rims = opts.get("rims", false)
 	care = opts.get("care", PackedFloat32Array())
 
@@ -592,7 +594,7 @@ func _tuft(l: Layer, id: int, x: int, y: int, z: int, out_dir: Vector3, sky: flo
 	var c := Vector3(x + 0.5, y + 0.5, z + 0.5) + away * 0.22
 	var turn := float(h & 255) / 255.0 * TAU
 	var light := Vector2(sky, blk)
-	for d in 2:
+	for d in (1 if simple else 2):
 		var a := turn + d * (PI * 0.5) + float((h >> (8 + d * 4)) & 15) * 0.03
 		var side := Vector3(cos(a), 0.0, sin(a))
 		var up := Vector3(-side.z * 0.55, 0.835, side.x * 0.55)      # leaning back by a third of a right angle

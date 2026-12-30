@@ -1,6 +1,7 @@
 class_name SharpenLayer
 extends CanvasLayer
-## 8a: sharpens the 3D image on OpenGL when it is drawn below the window's resolution (see sharpen.gdshader),
+## 8a: sharpens the 3D image on OpenGL when it is drawn below the window's resolution (see sharpen.gdshader), smooths its edges
+## when render scale or dynamic resolution made it coarser (every renderer),
 ## and 8d: applies the colour look in the same pass. A full-screen rect on a layer under the HUD (UIRoot is
 ## layer 10, the portal overlay 12), so menus and text are never touched. Hidden (no cost) while there is
 ## nothing to sharpen and the look is Classic.
@@ -19,6 +20,7 @@ const LOOKS := {
 
 var _look := "classic"
 var _sharpen := 0.0
+var _coarse := 0.0
 var _rect: ColorRect
 var _mat: ShaderMaterial
 
@@ -37,11 +39,17 @@ func _init() -> void:
 static func strength_for(scale_3d: float) -> float:
 	return clampf((1.0 - scale_3d) * 2.0, 0.0, 1.0)
 
-## on: the player's setting; scale_3d: the viewport's current 3D scale
-func update(on: bool, scale_3d: float) -> void:
-	_sharpen = strength_for(scale_3d) if on else 0.0
+## on: the player's setting; scale_3d: the viewport's current 3D scale; mend: it's drawn coarser than their screen setting
+## alone would have it (render scale, dynamic resolution), and the edges are smoothed as well
+func update(on: bool, scale_3d: float, mend := false) -> void:
+	_coarse = 1.0 / scale_3d if mend and scale_3d < 0.999 else 0.0
+	_sharpen = strength_for(scale_3d) if on or _coarse > 0.0 else 0.0
 	_mat.set_shader_parameter("strength", _sharpen)
+	_mat.set_shader_parameter("coarse", _coarse)
 	_refresh()
+
+func coarse() -> float:
+	return _coarse if visible else 0.0
 
 func strength() -> float:
 	return _sharpen if visible else 0.0
