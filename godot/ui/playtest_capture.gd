@@ -64,16 +64,18 @@ static func boss_kit(m: Node) -> bool:
 const TRY_KIT := [["Iron Axe", 1], ["Iron Sword", 1], ["Sidearm", 1], ["Revolver", 1], ["Scattergun", 1], ["Repeater", 1], ["Long Rifle", 1], ["Bow", 1],
 	["Amber Rod", 1], ["Worm", 16], ["Creel", 1], ["Rounds", 384], ["Shells", 96], ["Arrow", 64], ["Steak", 24], ["Torch", 32], ["Iron Pickaxe", 1],
 	["Cobblestone", 64], ["Basalt", 14], ["Ember Striker", 1], ["Ember Effigy", 1]]
+## and what the 1.5 one asks for beside it, to share out: a "try 1.5" world is for playing it with friends
+const TOGETHER_KIT := [["Bedroll", 4], ["Chest", 2], ["Iron Sword", 3], ["Iron Axe", 3]]
 
-## a new Survival world named "try 1.4" (or "try 1.5", what these builds were called; playtest builds only) starts you with every weapon, a rod, iron armour, what the way to the
+## a new Survival world named "try 1.4" or "try 1.5" (playtest builds only) starts you with every weapon, a rod, iron armour, what the way to the
 ## Cinder Tyrant takes, and a pin on the map at the nearest river
 static func try_kit(m: Node) -> bool:
-	if String(Game.world_info.get("name", "")).strip_edges().to_lower() not in ["try 1.4", "try 1.5"] or m.player.creative:
-		return false
+	var called := String(Game.world_info.get("name", "")).strip_edges().to_lower()
+	if called not in ["try 1.4", "try 1.5"] or m.player.creative: return false
 	var inv: Inventory = m.inventory
 	for i in 4:
 		inv.armor[i] = Items.mk_stack(_named("Iron " + ["Helmet", "Chestplate", "Leggings", "Boots"][i]), 1)
-	for s: Array in TRY_KIT: inv.add(_named(s[0]), s[1])
+	for s: Array in TRY_KIT + (TOGETHER_KIT if called == "try 1.5" else []): inv.add(_named(s[0]), s[1])
 	inv.changed()
 	var at := river_near(m.world.gen, m.player.position.x, m.player.position.z)
 	if m.nav != null and at != Vector2i.MAX:
@@ -100,7 +102,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.physical_keycode in [KEY_K, KEY_N, KEY_L, KEY_I, KEY_O, KEY_Y, KEY_H, KEY_U]: return
 	for a in InputMap.get_actions():
 		if not a.begins_with("ui_") and event.is_action(a): return
-	var said := ""
+	var said := not_with_friends(event.physical_keycode)
+	if said != "":
+		Events.emit_event("toast", {"text": said})
+		return
 	match event.physical_keycode:
 		KEY_K: said = storm_comes(main)
 		KEY_N: said = day_goes_by(main)
@@ -111,6 +116,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_H: said = beast_known(main)
 		KEY_U: said = gun_jams(main)
 	Events.emit_event("toast", {"text": said})
+
+## the world is the host's to change, and what a guest's game isn't told of (the year, the care of the land) nobody changes while friends are here
+static func not_with_friends(key: Key) -> String:
+	if key == KEY_U: return ""
+	if Game.visiting(): return "Play test: only the host can press this one"
+	return "Play test: not while friends are here" if Game.together and key in [KEY_Y, KEY_L] else ""
 
 ## nobody can judge a movement they see once in a hundred shots
 static func gun_jams(m) -> String:

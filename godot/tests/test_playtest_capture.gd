@@ -23,7 +23,7 @@ func test_boss_kit() -> String:
 ## the same for "try 1.4" worlds: real items, room for all of them, and a river to pin
 func test_try_kit() -> String:
 	var inv := Inventory.new()
-	for e: Array in PlaytestCapture.TRY_KIT:
+	for e: Array in PlaytestCapture.TRY_KIT + PlaytestCapture.TOGETHER_KIT:
 		var id := PlaytestCapture._named(e[0])
 		if id <= 0: return "no item called %s" % e[0]
 		if inv.add(id, e[1]) != 0: return "no room for %s" % e[0]
@@ -112,6 +112,24 @@ class FakeHands:
 	var inv := Inventory.new()
 
 ## O brings a Mossling of yours that can be sent digging; pressed again it's the same one, not a second
+## a guest's game must not turn the host's world, and nobody turns what guests aren't told of
+func test_the_keys_with_friends() -> String:
+	var info := Game.world_info
+	var was := Game.together
+	var no := ""
+	Game.world_info = {}
+	Game.together = false
+	if PlaytestCapture.not_with_friends(KEY_Y) != "": no = "alone, Y is refused"
+	Game.together = true
+	if PlaytestCapture.not_with_friends(KEY_Y) == "" or PlaytestCapture.not_with_friends(KEY_L) == "": no = "the year turns for the host alone"
+	if PlaytestCapture.not_with_friends(KEY_H) != "" or PlaytestCapture.not_with_friends(KEY_K) != "": no = "the host can't bring the night or a storm"
+	Game.world_info = {"visit": true}
+	if PlaytestCapture.not_with_friends(KEY_N) == "": no = "a guest's day goes by"
+	if PlaytestCapture.not_with_friends(KEY_U) != "": no = "a guest can't jam their own gun"
+	Game.world_info = info
+	Game.together = was
+	return no
+
 func test_the_mossling_key() -> String:
 	var world := VoxelWorld.new(99)
 	for z in range(-1, 2):

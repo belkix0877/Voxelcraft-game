@@ -1,8 +1,26 @@
-Highloam 1.4.0
+Highloam 1.5.0
 ==============
 
 A block-building survival game: explore, dig, build, craft, trade, travel to two other dimensions and
 face their bosses, for Windows and macOS.
+
+NEW IN 1.5.0: TOGETHER
+----------------------
+- Up to four friends in one world, on Windows and Macs mixed. Whoever owns the world opens it: pause menu, "Open to friends". The
+  others press "Join a friend" on the title and type the address it shows.
+- Everything there is shared: the land, creatures and whom they hunt, what lies about, the weather, forest fires and falling
+  trees, Barrows, Drowned Hollows and named beasts. A chest or a furnace is open to one person at a time.
+- You see each other's armour, tools and guns, and a name over each head.
+- A name of your own, 3 to 24 characters, and a chat (T). Blocked words can't be a name and are starred out in the chat. The
+  chat filter is each player's own: Settings, Interface, Playing with friends.
+- The night goes by when everybody is in bed. The pause menu doesn't stop the world while a friend is in it.
+- What you carry in a friend's world stays there for your next visit, saved with their world. Your own worlds aren't touched.
+- Everybody needs the same version of Highloam.
+- It works on the same home network. From further away the host's router has to pass UDP port 24642 on to their computer.
+- The first time, Windows asks whether Highloam may use the network, and newer Macs whether it may find devices on your
+  local network. Say yes on both sides, or nobody gets in. (README.txt says where to change it later.)
+- Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while a friend is with you. A guest can't befriend
+  a Mossling, and fish are each player's own.
 
 NEW IN 1.4.0: RIVERS, FISH, FALLING TREES, NAMED BEASTS, AND HANDS ON EVERY WEAPON
 ----------------------------------------------------------------------------------

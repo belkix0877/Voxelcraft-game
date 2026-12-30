@@ -29,6 +29,8 @@ var _clock := {}
 var herd: Drove
 var goods: Goods
 
+const NOBODY := "Nobody answered there. Is the world open, and are you both on the same network? Windows and newer Macs also ask once whether Highloam may use the network: both of you have to allow it."
+
 func join(m: Node, my_name: String, address: String, port := Link.PORT) -> Error:
 	start(m, my_name)
 	return link.reach(address, port)
@@ -37,7 +39,7 @@ func _came(_id: int) -> void:
 	link.send(Link.HOST, Wire.HELLO, Wire.pack({"proto": Wire.PROTOCOL, "app": Game.app_version(), "name": called, "key": secret(), "filters": filters()}))
 
 func _gone(_id: int) -> void:
-	if you == 0: answered.emit(_why if _why != "" else "Nobody answered there. Is the world open, and are you both on the same network?")
+	if you == 0: answered.emit(_why if _why != "" else NOBODY)
 	else: lost(_why if _why != "" else "The connection to the host was lost.")
 
 func lost(why: String) -> void:

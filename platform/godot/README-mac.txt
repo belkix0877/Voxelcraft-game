@@ -19,4 +19,8 @@ Graphics: the game uses OpenGL on a Mac. Settings -> Graphics -> Graphics API ca
 If the game ever won't start, delete graphics.cfg in ~/Library/Application Support/Voxelcraft
 (Finder: Go -> Go to Folder…, paste that path) to go back to OpenGL. Your worlds are not affected.
 
+Playing with friends: macOS 15 and later asks once whether Highloam may find devices on your local network. Click Allow,
+whether you open your world or join one. To change it later: System Settings -> Privacy & Security -> Local Network.
+If the macOS firewall asks about incoming connections, allow those too on the Mac whose world it is.
+
 CREDITS.txt: who recorded the sounds, and the licences of the Godot engine. Pass it on with the game.

@@ -1,6 +1,6 @@
 # Highloam player's guide
 
-For version 1.4.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
+For version 1.5.0. The controls are in the [README](../README.md#controls-all-rebindable-in-settings--controls)
 and in `WHATS-IN-THIS-BUILD.txt` in each download. Every key and controller button can be changed in
 **Settings → Controls**.
 
@@ -320,6 +320,29 @@ Each boss opens the way to the next, and the journal always names the next step.
   aetherite chestplate with a single ingot: eight scales around it at a workbench.
 
 Dying in another dimension sends you home to your spawn point. Each dimension is saved separately.
+
+## Playing with friends
+Up to four people in one world, on Windows and Macs mixed, all with the same version of Highloam.
+
+- **Open a world:** play it, pause, **Open to friends**, choose your name there (3 to 24 characters) and press **Open**. It shows the
+  address to give your friends. **Close it to friends** sends them home.
+- **Join one:** on the title press **Join a friend**, type your name and that address.
+- **Let it through:** the first time, Windows asks whether Highloam may use the network, and macOS 15 and later whether it may
+  find devices on your local network. Say yes on both sides, or nobody gets in.
+- **From further away** than your home network, the host's router has to pass UDP port 24642 on to their computer. Give the
+  address only to people you know.
+
+The world is one and the same for everybody: the land, the creatures and whom they hunt, what lies about, the weather, fires,
+falling trees, Barrows, Drowned Hollows and named beasts. A chest or a furnace is open to one person at a time. The night goes by
+when everybody is in bed, and the pause menu doesn't stop the world while a friend is in it. What a guest carries stays in that
+world for their next visit; it's saved with the host's world.
+
+**T** opens the chat. Blocked words are starred out; the switch for it is in Settings → Interface → *Playing with friends*, and
+it's each player's own. Names are always checked.
+
+Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while a friend is with you, and nobody can join while
+the host is over there. A guest can't befriend a Mossling or take burrow trips and leaves no echo, and fish and a villager's
+stock are each player's own.
 
 ## Settings and performance
 - The first launch picks a **quality preset** from your graphics card: Low for older or weak built-in
