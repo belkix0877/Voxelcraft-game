@@ -77,3 +77,18 @@ func _run() -> String:
 		Settings.load_settings()
 		if not bool(Settings.values.ssao): return "an older %s file lost SSAO it chose" % preset
 	return ""
+
+## a key that comes with a new version doesn't sit down on one of your own
+func test_new_keys_leave_yours_alone() -> String:
+	_begin()
+	var err := ""
+	for one: Array in [["G", "", "T"], ["T", "G", ""], ["K", "G", "T"]]:
+		var cfg := ConfigFile.new()
+		cfg.set_value("settings", "keys", {"map": one[0]})
+		cfg.save(Settings.PATH)
+		Settings.values = Settings.DEFAULTS.duplicate(true)
+		Settings.load_settings()
+		var got := [Settings.key_for("map"), Settings.key_for("strike"), Settings.key_for("chat")]
+		if got != one: err = "the map on %s: map, shove and chat are on %s" % [one[0], got]
+	_end()
+	return err

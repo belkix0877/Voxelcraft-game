@@ -66,6 +66,7 @@ func others() -> Array:
 ## sure: it arrives, and in the order it was sent; otherwise only the newest matters
 func send(id: int, kind: int, body: PackedByteArray, sure := true) -> void:
 	if _peer == null or not on or (hosting and not _said.has(id)): return
+	if _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED: return      # (they hung up a moment ago: `gone` follows)
 	_peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if sure else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
 	_peer.set_target_peer(id)
 	var b := PackedByteArray([kind])

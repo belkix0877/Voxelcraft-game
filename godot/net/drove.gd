@@ -134,7 +134,7 @@ func did(v: Host.Visitor, d: Dictionary) -> void:
 	var m := by_number(Wire.whole(d.get("n"), 0, 1 << 40))
 	var f: Friend = host.friends.get(v.id)
 	if m == null or f == null or f.dead or not m.alive(): return
-	var hand: bool = d.get("hand") == true
+	var hand := Wire.yes(d.get("hand"))
 	var what := Wire.text(d.get("what"), 12)
 	var from := m.body.pos + Vector3(0, m.body.height * 0.5, 0)
 	if v.at.distance_to(from) > (SHOT_FAR if what == "hit" and not hand else HAND + m.body.half_w + (6.0 if m.def.get("boss", false) else 0.0)): return
@@ -146,7 +146,7 @@ func did(v: Host.Visitor, d: Dictionary) -> void:
 	match what:
 		"hit":
 			var push := Wire.number(d.get("push"), -1.0, 30.0, -1.0)
-			mm.hit(m, Wire.number(d.get("damage"), 0.0, HARDEST), f.position if hand else Wire.vec(d.get("from")), d.get("crit") == true, push if push >= 0.0 else -1.0)
+			mm.hit(m, Wire.number(d.get("damage"), 0.0, HARDEST), f.position if hand else Wire.vec(d.get("from")), Wire.yes(d.get("crit")), push if push >= 0.0 else -1.0)
 		"thorns": mm.thorns_blow(m, Wire.number(d.get("damage"), 0.0, 10.0))
 		"shear": mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
 	mm.turn(mm.you)

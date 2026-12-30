@@ -1,6 +1,7 @@
 # Multiplayer, first version: how friends join (plan)
 
-Plan only. Nothing is built from this page yet, and it is not part of 1.3. It comes from the player's call on
+**Built in 1.5.0:** playing in one home, or by address, with up to four. Still a plan: joining by code from anywhere
+(Epic), and a server that stays up. It wasn't part of 1.3. It comes from the player's call on
 2026-12-26 (about 11:20 AM their time), written down by John. Speech on a call can be misheard, so anything below that
 rests on one word gets checked with the player before it is built. This page replaces "Connecting from anywhere" and
 the player count in docs/design/NEXT-UPDATE.md section 6; the rest of that section (host-authoritative, cheap world
@@ -64,6 +65,21 @@ Found on the web by the main channel, read from stored copies of the pages, not 
   could be dropped to keep the game simpler. To be measured, then put to the player.
 - **Steam's relay terms.** Not checked.
 
+
+## Whom the host believes (1.5.0)
+
+A friend's game may be changed, or somebody may write their own. What the host does about it (godot/net/host.gd, drove.gd,
+goods.gd, happenings.gd; tests/test_zz_liar.gd joins as such a guest and tries it):
+
+- **The host looks after:** how far somebody goes in a second, how far they reach, how many blocks they change, what a block may
+  become, who has which chest open, how much of what lies about is theirs, when everybody is in bed, how long a message may be,
+  and names. What doesn't add up is put back or not listened to.
+- **The host takes a guest's word for:** what is in their own bag, how hard they hit (never more than 80 at once), how hurt they
+  are, and whether they went through a wall. So a changed game can still give itself things or hit too hard.
+- **Why it stays like that for now:** the host would have to do every guest's crafting, trading, digging and fighting itself,
+  and a friend would wait for its answer each time. In one home, among people who know each other, that costs more than it gives.
+- **What follows from it:** the guide says to give the address only to people you know. Before strangers can join (codes, or a
+  server that stays up), the bags have to be the host's.
 
 ## Later: persistent servers
 

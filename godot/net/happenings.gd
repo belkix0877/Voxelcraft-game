@@ -68,9 +68,18 @@ func step(dt: float) -> void:
 ## somebody lies down, or gets up again
 func bed(who: int, lies: bool) -> void:
 	if lies == abed.has(who): return
+	var told := true
+	if who != 0 and lies:                # (their own game looks at the hour too, if it's one of ours)
+		var v: Host.Visitor = host.visitors[who]
+		if host.main.too_light_to_sleep():
+			if v.beds >= 1.0: host.link.send(who, Wire.TELL, Wire.pack({"text": "It's too light to sleep yet."}))
+			v.beds = maxf(v.beds - 1.0, 0.0)
+			return
+		told = v.beds >= 1.0
+		v.beds = maxf(v.beds - 1.0, 0.0)
 	if lies: abed[who] = true
 	else: abed.erase(who)
-	count_beds(who if lies else -1)
+	count_beds(who if lies and told else -1)
 
 func count_beds(who := -1) -> void:
 	var up := []

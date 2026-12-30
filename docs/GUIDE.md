@@ -330,7 +330,7 @@ Up to four people in one world, on Windows and Macs mixed, all with the same ver
 - **Let it through:** the first time, Windows asks whether Highloam may use the network, and macOS 15 and later whether it may
   find devices on your local network. Say yes on both sides, or nobody gets in.
 - **From further away** than your home network, the host's router has to pass UDP port 24642 on to their computer. Give the
-  address only to people you know.
+  address only to people you know: the host checks a good deal, but somebody with a changed game can still give themselves things.
 
 The world is one and the same for everybody: the land, the creatures and whom they hunt, what lies about, the weather, fires,
 falling trees, Barrows, Drowned Hollows and named beasts. A chest or a furnace is open to one person at a time. The night goes by

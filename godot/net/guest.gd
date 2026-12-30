@@ -119,7 +119,7 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.TELL:
 			say(Wire.text(d.get("text"), 200))
 			if d.has("drained"): main.hollows.down[Wire.text(d.drained, 32)] = true
-			if d.get("heals") == true and not main.survival.dead: main.survival.health = Survival.MAX_HEALTH
+			if Wire.yes(d.get("heals")) and not main.survival.dead: main.survival.health = Survival.MAX_HEALTH
 		Wire.SAY:
 			var who := Wire.whole(d.get("who"), 0, 0x7fffffff)
 			if who == you or friends.has(who): Events.emit_event("chat", {"who": called if who == you else friends[who].called, "text": Names.line_for(Wire.text(d.get("text"), Names.LINE_MOST), false, filters()), "mine": who == you})
@@ -189,7 +189,7 @@ func _welcome(d) -> void:
 	_clock = Wire.dict(d.get("clock"))
 	info = {"visit": Wire.text(w.get("id"), 200).sha256_text().left(32), "id": "", "name": Wire.text(w.get("name"), 60), "seed": Wire.whole(w.get("seed"), -(1 << 62), 1 << 62) if w.get("seed") is int else 0,
 		"gen": Wire.whole(w.get("gen"), 1, Game.NEWEST_GEN, 1), "mode": "creative" if Wire.text(w.get("mode"), 16) == "creative" else "survival",
-		"rules": {"difficulty": diff if diff in Game.DIFFICULTIES else "normal", "keep_inventory": rules.get("keep_inventory") == true},
+		"rules": {"difficulty": diff if diff in Game.DIFFICULTIES else "normal", "keep_inventory": Wire.yes(rules.get("keep_inventory"))},
 		"created": Wire.whole(w.get("created"), 0, 1 << 50), "seasons": {"from": Wire.whole(s.get("from"), 0, Seasons.YEAR, Seasons.BEGINS), "north": Wire.number(s.get("north"), -9, 9), "south": Wire.number(s.get("south"), -9, 9)},
 		"care": Wire.dict(w.get("care")), "hollows": {"down": Wire.list(Wire.dict(w.get("hollows")).get("down")).filter(func(k) -> bool: return k is String).slice(0, 4096)}, "time": Wire.number(_clock.get("time"), 0.0, 1.0, 0.3), "day": Wire.whole(_clock.get("day"), 1, 1 << 30, 1), "weather": storm_of(_clock.get("storm"))}
 	info.seed = w.seed if w.get("seed") is int else 0        # (whole numbers this large don't go through a float)
@@ -213,8 +213,8 @@ static func storm_of(v) -> Dictionary:
 	var out := {}
 	for k in ["timer", "length", "rain", "target", "gloom"]: out[k] = Wire.number(d.get(k), 0.0, 100000.0)
 	out.stage = Wire.whole(d.get("stage"), 0, 16)
-	out.thunder = d.get("thunder") == true
-	out.brews = d.get("brews") == true
+	out.thunder = Wire.yes(d.get("thunder"))
+	out.brews = Wire.yes(d.get("brews"))
 	return out
 
 ## main has made the world and is about to have its land made

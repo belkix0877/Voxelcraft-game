@@ -9,6 +9,7 @@ const RUNS := 26.0                   # blocks a second somebody can go, and a li
 const FALLS := 60.0
 const PATIENCE := 10.0               # seconds somebody may stand at the door without a word
 const LAND_A_FRAME := 3
+const LOOKS_AT := 2                  # pieces of land a frame, to see whether a guest made the same
 const THINGS_MOST := 65536
 
 class Visitor:
@@ -18,6 +19,8 @@ class Visitor:
 	var called := ""
 	var waited := 0.0
 	var wants: Array[Vector2i] = []
+	var compare := {}                # ...and land we have, still to be looked at
+	var sent := {}                   # land they made otherwise, and have had from us
 	var prints := {}                 # land they made that we haven't got yet, to compare
 	var cells := CELLS_A_SECOND      # how many blocks they may still ask for
 	var noise := 20.0                # and how much they may be heard
@@ -27,6 +30,11 @@ class Visitor:
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
 	var looks := {}
+	var dressed := {}                # what they have put on since, not told yet
+	var dress_t := 0.0
+	var beds := 3.0                  # how often the others may still hear that they lie down
+	var home := Vector3.INF          # where they get up again: a bedroll that was seen to be there, or where the world begins
+	var woke := false                # they just got up there
 	var put := 0                     # we've put them back and wait till they're there
 
 var visitors := {}                   # id -> Visitor
@@ -129,19 +137,20 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	var no := name_trouble(wish, taken)
 	if no != "": return _sorry(v.id, no)
 	v.key = key
-	v.filters = d.get("filters") != false
+	v.filters = not Wire.no(d.get("filters"))
 	v.called = wish.strip_edges()
-	v.in_world = true
 	var known: Dictionary = Wire.dict(book.get(key))
 	var things = known.get("things")
 	var spawn: Vector3 = beside_host()
+	v.home = WorldSave.to_v3(known.get("home"), Vector3.INF)
 	v.at = WorldSave.to_v3(things.get("pos"), spawn) if things is Dictionary else spawn
+	v.in_world = true
 	var here := []
 	for o: Visitor in visitors.values():
 		if o.in_world and o != v: here.append({"id": o.id, "name": o.called, "looks": o.looks})
 	_flush()
 	var info := Game.world_info
-	link.send(v.id, Wire.WELCOME, Wire.pack({"you": v.id, "host": called, "looks": my_looks(), "here": here, "things": things, "spawn": WorldSave.v3(spawn), "home": WorldSave.v3(main.survival.world_spawn),
+	link.send(v.id, Wire.WELCOME, Wire.pack({"you": v.id, "host": called, "looks": my_looks(), "here": here, "things": things, "spawn": WorldSave.v3(spawn), "home": WorldSave.v3(_start()),
 		"world": {"id": String(info.get("id", "")).sha256_text(), "name": String(info.get("name", "")), "seed": int(info.seed), "gen": int(info.get("gen", 1)), "mode": String(info.get("mode", "survival")),
 			"rules": info.get("rules", {}), "created": int(info.get("created", 0)), "seasons": main.seasons.to_dict(), "hollows": main.hollows.to_dict(), "care": main.care.to_dict()},
 		"clock": _clock(), "changed": Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD), "changed_n": changed.size()}))
@@ -156,6 +165,10 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 static func name_trouble(wish: String, taken: Array) -> String:
 	return Names.why_not(wish, taken)
 
+## where the world begins (one from long ago may not have kept it: then where you get up)
+func _start() -> Vector3:
+	return main.survival.world_spawn if main.survival.world_spawn != Vector3.ZERO else main.survival.spawn_point
+
 ## a newcomer gets up beside the host if that's in the open, else where the world begins
 func beside_host() -> Vector3:
 	var p: Player = main.player
@@ -165,9 +178,11 @@ func beside_host() -> Vector3:
 		for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, 0), Vector2i(0, 0)]:
 			for up in [0, 1, -1]:
 				var q := Vector3i(x + d.x, floori(p.position.y + 0.1) + up, z + d.y)
+				var at := Vector3(q) + Vector3(0.5, 0.02, 0.5)
+				if visitors.values().any(func(o: Visitor) -> bool: return o.in_world and o.at.distance_to(at) < 1.2): continue      # (not into somebody who has just come)
 				if main.world.is_solid(q.x, q.y - 1, q.z) and not main.world.is_solid(q.x, q.y, q.z) and not main.world.is_solid(q.x, q.y + 1, q.z):
-					return Vector3(q) + Vector3(0.5, 0.02, 0.5)
-	return main.survival.world_spawn
+					return at
+	return _start()
 
 ## who is here has changed: the pause menu no longer stops the world, and the land and what lives in it go on round them
 func _round() -> void:
@@ -191,16 +206,14 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 	match kind:
 		Wire.MOVE: _moved(v, Wire.to_step(b))
 		Wire.LOOKS:
-			v.looks = looks_of(Wire.unpack(b))
-			friends[id].dress(v.looks.armor, v.looks.att)
-			to_all(Wire.LOOKS, Wire.pack({"id": id, "looks": v.looks}), true, id)
+			v.dressed = looks_of(Wire.unpack(b))
 		Wire.WANT:
 			var ps = Wire.to_places(b, 256)
 			if ps != null and v.wants.size() + ps.size() < 4096: v.wants.append_array(ps)
 		Wire.PRINTS:
 			var ps = Wire.to_prints(b)
 			if ps != null:
-				for p: Vector2i in ps: _compare(v, p, ps[p])
+				for p: Vector2i in ps: if v.compare.size() < 8192 and not v.sent.has(p): v.compare[p] = ps[p]
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
 		Wire.BYE: link.drop(id, 0.0)
@@ -213,14 +226,16 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.TAKE: goods.take(v, d)
 				Wire.BORROW: goods.borrow(v, d)
 				Wire.RETURN: goods.give_back(v, d)
-				Wire.BED: news.bed(id, d.get("lies") == true)
+				Wire.BED: news.bed(id, Wire.yes(d.get("lies")))
 				Wire.SAY: _said(v, d)
-				Wire.UP: main.mobs._on_got_up({"pos": v.at})
+				Wire.UP:
+					if v.woke: main.mobs._on_got_up({"pos": v.at})
+					v.woke = false
 				Wire.HEAR, Wire.SHOT:
 					if v.noise < 1.0: return
 					v.noise -= 1.0
-					heard(kind, d, v.at)
-					_near(kind, d, id)
+					var out := heard(kind, d, v.at)
+					if not out.is_empty(): _near(kind, out, id)
 
 func _moved(v: Visitor, s: Wire.Step) -> void:
 	if s == null: return
@@ -231,17 +246,21 @@ func _moved(v: Visitor, s: Wire.Step) -> void:
 		v.put = 0
 	var up := s.pos.y - v.at.y
 	var way := Vector2(s.pos.x - v.at.x, s.pos.z - v.at.z).length() + maxf(up, 0.0) + maxf(-up, 0.0) * RUNS / FALLS
-	var got_up := was != null and was.has(Wire.DOWN) and not s.has(Wire.DOWN)      # at their bed, or where the world begins
+	var got_up := was != null and was.has(Wire.DOWN) and not s.has(Wire.DOWN) and _wakes(v, s.pos)      # at their bed, or where the world begins
 	if way > v.room and not got_up:
 		v.put = 1
 		link.send(v.id, Wire.PUT_BACK, Wire.pack({"at": WorldSave.v3(v.at)}))
 		return
 	v.room -= 0.0 if got_up else way
+	if got_up: v.woke = true
 	v.at = s.pos
 	v.step = s
 	var f: Friend = friends[v.id]
 	f.hear(s)
 	to_all(Wire.MOVE, Wire.step(s), false, v.id)
+
+func _wakes(v: Visitor, at: Vector3) -> bool:
+	return at.distance_to(_start()) < 6.0 or at.distance_to(v.home) < 6.0
 
 # ── blocks ──
 func _on_block(p: Vector3i, id: int, meta: int, was: int) -> void:
@@ -311,6 +330,7 @@ func _compare(v: Visitor, p: Vector2i, print: int) -> void:
 	v.prints.erase(p)
 	if c.modified or Wire.print_of(c) == print: return
 	push_warning("Host: %s made other land at %s; sent ours" % [v.called, p])
+	v.sent[p] = true
 	link.send(v.id, Wire.LAND, Wire.land(p, WorldSave.pack_chunk(c)))
 
 func _on_landed(c: Chunk) -> void:
@@ -342,7 +362,7 @@ func _tell_all(id: int, name: String, line: String, theirs: bool) -> void:
 
 func _said(v: Visitor, d: Dictionary) -> void:
 	if d.has("filters"):
-		v.filters = d.filters != false   # (on, unless they plainly said off)
+		v.filters = not Wire.no(d.filters)   # (on, unless they plainly said off)
 		return
 	if v.lines < 1.0:
 		link.send(v.id, Wire.TELL, Wire.pack({"text": "Not so fast: that line wasn't sent."}))
@@ -360,7 +380,13 @@ func _keep(v: Visitor, b: PackedByteArray) -> void:
 	var keep := {}
 	for k in ["version", "pos", "yaw", "pitch", "flying", "selected", "inventory", "vitals"]:
 		if d.has(k): keep[k] = d[k]
+	if v.step != null and not v.step.has(Wire.DOWN): keep.pos = WorldSave.v3(v.at)      # (we know where they are)
+	var bed := WorldSave.to_v3(Wire.dict(keep.get("vitals")).get("spawn"), Vector3.INF)
+	if bed.is_finite() and absf(bed.x) < Wire.FAR and absf(bed.z) < Wire.FAR and bed.distance_to(v.home) > 0.5:
+		var b0 := Vector3i(bed.floor()) - Vector3i(0, 1, 0)
+		if main.world.is_ready_at(b0.x, b0.z) and main.world.get_block(b0.x, b0.y, b0.z) == Blocks.BED: v.home = bed
 	book[v.key] = {"name": v.called, "things": JSON.parse_string(JSON.stringify(keep))}
+	if v.home.is_finite(): book[v.key].home = WorldSave.v3(v.home)
 
 func _clock() -> Dictionary:
 	return {"time": main.time_of_day, "day": main.day, "storm": main.weather.storm.to_dict()}
@@ -376,9 +402,21 @@ func _process(dt: float) -> void:
 		v.room = minf(v.room + RUNS * dt, RUNS * 3.0)
 		v.noise = minf(v.noise + 25.0 * dt, 40.0)
 		v.lines = minf(v.lines + 0.7 * dt, 4.0)
+		v.beds = minf(v.beds + 0.1 * dt, 3.0)
 		if link.leaving(v.id): continue
 		_flush()
 		_serve(v)
+		for p: Vector2i in v.compare.keys().slice(0, LOOKS_AT):
+			var print: int = v.compare[p]
+			v.compare.erase(p)
+			_compare(v, p, print)
+		v.dress_t -= dt
+		if not v.dressed.is_empty() and v.dress_t <= 0.0:
+			v.looks = v.dressed
+			v.dressed = {}
+			v.dress_t = 0.2
+			friends[v.id].dress(v.looks.armor, v.looks.att)
+			to_all(Wire.LOOKS, Wire.pack({"id": v.id, "looks": v.looks}), true, v.id)
 	_flush()
 	var at: Array[Vector2i] = []
 	for f: Friend in friends.values(): at.append(Vector2i(floori(f.position.x / 16.0), floori(f.position.z / 16.0)))

@@ -260,6 +260,8 @@ func load_dict(d: Dictionary) -> void:
 static func _clean(s):
 	if not (s is Dictionary) or not s.has("id"):
 		return null
+	for k in ["id", "count", "dur", "mag"]:
+		if s.has(k) and not (s[k] is int or s[k] is float): return null
 	var id := int(s.id)
 	if not (Data.is_block(id) or Data.items.has(id)) or int(s.get("count", 0)) <= 0:
 		return null
@@ -271,7 +273,7 @@ static func _clean(s):
 	if s.get("att") is Array:
 		var att: Array = []
 		for a in s.att:
-			att.append(String(a))         # fitted gun attachments: scope, mag, muzzle, grip
+			if a is String or a is StringName: att.append(String(a))         # fitted gun attachments: scope, mag, muzzle, grip
 		out.att = att
 	Guns.clean_notes(s, out)           # a reload left halfway, a stuck case
 	var bag_n := int(Items.info(id).get("bag", 0))
