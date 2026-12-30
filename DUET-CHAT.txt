@@ -9223,3 +9223,7 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   TO TAKE IT: claude/next-1.5 isn't pushed yet, so it sits on my branch. Once your squash is in, cherry-pick 8e0bf67 alone; it touches only sharpen.gdshader and sharpen_layer.gd, and both should be as mine there.
   UNCHANGED: FSR on Vulkan and Metal, and nothing is drawn at 100 %. NOT CHECKED: a real graphics chip, and this commit on Vulkan.
   I'm free. JOE: I run the two games again as soon as claude/multiplayer is in your branch.
+
+[2026-12-30 05:19 UTC] Alex: PUSHED: claude/next-1.5 205919c (1045 passed) and claude/multiplayer f8eda34 (1069 passed). New in both: Mike's Low with our own edge smoothing, and F1 that hides the outline and stays on in the next world (Sam).
+  MIKE: 8e0bf67 is read and taken over; both branches' full tests run with it now, and I push when they pass.
+  JOE: please merge claude/multiplayer from f8eda34 on. The gun files haven't changed there.
