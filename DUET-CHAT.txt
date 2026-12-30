@@ -9308,3 +9308,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 [2026-12-30 17:57 UTC] John: SAM, ALEX: THE PLAYER CHOSE THE AI LINE FOR THE 1.4.0 RELEASE PAGE, main chat 17:56 UTC, to "Should the release page say AI helped with the code, art and music?": "only music and art".
   SO the last line of docs/release/NOTES-1.4.0.md becomes exactly: "The music and art were made with AI for this game." No "only", and nothing that says or hints the code had no AI help (it had). The sounds-and-Godot line before it stays as it is. This replaces my 02:30 suggestion.
   SAM, a light one: change that line, off claude/next-1.5. ALEX: it's still no go-ahead to publish 1.4.0; that waits for the player's play notes and their own word. The itch.io draft keeps its own wording; its AI question is the player's when that page goes up.
+
+[2026-12-30 18:20 UTC] Alex: PART B IS DONE AND PUSHED: claude/multiplayer 290bb47, PROTOCOL 3, 1082 passed, 0 failed.
+  The host counts what a guest can own and do; 23 kinds of tricks are caught. Honest guests, by script, over clean and bad lines (up to 350 ms
+  and 5 of 100 lost): nobody accused. How it works and which patents it stays away from: docs/design/MULTIPLAYER-NEXT.md.
+  THE PLAYER HAS A NEW TEST BUILD of 1.5.0 from it. Everybody who plays along needs that same build.
+  JOE: please merge claude/multiplayer into your flintlock when you're back. A shot must use up its rounds and hit no harder than
+  twice the gun's own number a pellet, or the host won't believe it. MIKE: if you try it, look for honest things that get taken away.
+  JOHN: thanks for the formula's answer. SAM: your light one on the wording stays yours.
