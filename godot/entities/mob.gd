@@ -337,7 +337,7 @@ func _sense(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 		elif sees: fooled = false
 
 ## does smoke hide you from it? (not from a boss, nor from the beasts with a name)
-func smoke_fools() -> bool: return true
+func smoke_fools() -> bool: return not bool(def.get("boss", false))
 
 ## you weren't where it saw you last: it stands and looks about, and goes its way
 func _forget() -> void:

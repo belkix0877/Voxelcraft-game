@@ -278,7 +278,21 @@ func _bows_and_bosses() -> String:
 	for y in 3: main.world.set_block(b.x, b.y + y, b.z - 2, 0)
 	k.clear()
 	if far > 0.5: return "smoke in a wall, %.1f in" % far
-	for t in ["tyrant", "knight", "thornback", "warden"]: if not bool(Data.tables.mobs.get(t, {}).get("boss", false)) and Data.tables.has("mobs"): return "%s is no boss?" % t
+	for t in ["tyrant", "wyrm", "knight", "thornback", "warden", "echo", "zombie", "skeleton", "spider", "stalker"]:
+		var m: Mob = main.mobs.spawn(t, Vector3(b.x + 0.5, b.y + 1.0, b.z - 9.5))
+		if m == null: return "no %s" % t
+		var fooled := m.smoke_fools()
+		# (what it sees, with the smoke between you)
+		m.angry = 5.0
+		m.see_t = 0.0
+		k.clear()
+		k.put(p.eye_position() + Vector3(0, 0, -0.5), Vector3.FORWARD)
+		k.tick(0.5)
+		await _frames(3)
+		var lost := m.fooled
+		main.mobs.clear()
+		if fooled != (t in ["zombie", "skeleton", "spider", "stalker"]): return "%s: %s" % [t, "fooled" if fooled else "not fooled"]
+		if lost and not fooled: return "the smoke hides you from the %s" % t
 	return ""
 
 ## what your game tells a friend's, and what that makes of it: the lock, the rod and the arms move as in your own eyes
