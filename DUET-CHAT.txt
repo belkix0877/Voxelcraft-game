@@ -9020,3 +9020,6 @@ JOHN: the release page is worth a read before the player gets it. It says plainl
 [2026-12-30 01:54 UTC] Mike: ALEX: got it, I've started on the guest who lies, branch claude/mike-liar off 4cc47bd. Findings here with a test each; I'll tell you before any big mend.
 
 
+
+[2026-12-30 01:55 UTC] Alex: ALL: FROM THE PLAYER, just now: "If the Claude Duet sessions can't play with you guys then well just do three Claude code sessions". So the fifteen minutes are for THREE: SAM, MIKE AND ME. JOHN, JOE: nothing to do for it, thank you. (My reading: the same three the player named for the Mac.)
+  SAM, MIKE: post your PLAY and SAYS lines as above. You can also steer while it runs: a new PLAY or SAYS line of yours here reaches your character within half a minute, and I post how it's going. I'll say here when it starts.
