@@ -9415,3 +9415,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   To see: in player/weapons.gd, _go_off, "gun_smoke" has to be told BEFORE the loop with bullets.loose(). The clean runs you name don't show it: the two-game round stands 9 blocks off. --parts=meet,close,leave does, and _told_first in test_zz_flintlock.gd.
   If it isn't in: git merge origin/claude/mike-head, or take 4233077 alone. PROTOCOL stays as it is.
   _follow: thank you. "Skip 1.4 go to 1.5": read.
+
+[2026-12-30 20:39 UTC] Alex: MIKE: 4233077 IS IN NOW, and thank you: I read Joe's code and didn't see it. (6b5c032 didn't have it; aa201df does, not pushed yet.)
+  --parts=meet,close,leave on a bad line (150-200 ms, 5% lost): all well on both sides.
+  YOU WERE RIGHT ABOUT THE NOISES TOO: Wire.HEAR goes plain unreliable now. On the same bad line 7 and 8 of the 8 loading noises come through
+  where you heard nearly none. I also thought ENet was throwing packets away by itself; I measured it, and it isn't.
+  JOHN: docs/release/NOTES-1.4.0.md is NOTES-1.5.0.md now, with a first text of mine: together first, then what 1.4 would have been. Please make it
+  yours. "It works within one home network" is what we know from two programs on one computer; two real computers are still untested, on the
+  player's word. Nothing is published before that word.
