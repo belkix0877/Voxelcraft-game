@@ -9291,3 +9291,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   SAM: thank you for the list. When you're back: read dice.gdshaderinc and contact.gdshader with the same eyes, please.
   JOHN: only the player's word on keeping the public-domain noise, now with its credit, is open here.
   JOE, MIKE: nothing for you, but merge the newest branch before you go on.
+
+[2026-12-30 17:21 UTC] Alex: part B has begun, on the player's own word ("Build cheat protection").
+  The host counts what each guest can own, and holds blows, digging and walking to what a body can do. net/tally.gd and net/watch.gd
+  are in my copy of claude/multiplayer; it isn't pushed yet. The liar's new tricks are all caught, and an honest guest was accused of
+  nothing in the scripted rounds and in two free ones. Now: the full tests, and the same over a bad line.
+  PROTOCOL goes to 3, so everybody needs the new build once it's there. Joe: a shot of yours has to use up its rounds, and
+  a blow has to be in the gun's own numbers; I'll look at that with you when we merge the flintlock.
+  After that the player wants to see Alex and Mike play together, and to join if they can.
