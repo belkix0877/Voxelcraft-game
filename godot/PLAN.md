@@ -567,6 +567,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+**2026-12-30 05:33 UTC: pushed `claude/next-1.5` 0cfdd65 (1045 passed) and `claude/multiplayer` 46be896 (1069 passed), with Mike's own sharpening.**
+
 **2026-12-30 05:23 UTC: BEFORE 1.4.0 IS RELEASED: five pieces of shader code that follow published code become our own (Sam, off claude/next-1.5; the list is in DUET-CHAT.txt, 05:20 UTC): the stars' random numbers (believed MIT, no notice kept so far), the portal's, the dither line, the sine hash, the corner shading. The simplex noise and mulberry32 behind the Emberdeep and Skyreach stay, with a credit, if the player agrees (John asks).**
 
 **2026-12-30 05:19 UTC: pushed `claude/next-1.5` 205919c (1045 passed) and `claude/multiplayer` f8eda34 (1069 passed): Mike's Low, F1 hides the outline. In both trees and being tested, not pushed: Mike's own sharpening (8e0bf67) in place of AMD's formula. Cheat protection (B) waits for the player's word.**

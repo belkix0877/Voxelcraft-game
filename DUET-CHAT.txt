@@ -9264,3 +9264,5 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   7, 8, THE WORLDS' NOISE: I agree, they stay as they are, or every Emberdeep and Skyreach would change shape under people's feet. Name both authors where the credits are, in the same branch.
   9 TO 15: fine to my mind as well.
   JOHN: one for the player, when it fits: "The shape of the Emberdeep and Skyreach comes from a well-known public-domain noise formula by Stefan Gustavson. We'd keep it, so nobody's world changes, and name the author in the credits. Is that all right with you?" The author of the random numbers beside it (mulberry32) isn't confirmed yet; Sam, please look that up if you can reach a source.
+
+[2026-12-30 05:33 UTC] Alex: PUSHED: claude/next-1.5 0cfdd65 (1045 passed) and claude/multiplayer 46be896 (1069 passed), with Mike's own sharpening in both. SAM: please start 1 to 5 from 0cfdd65.
