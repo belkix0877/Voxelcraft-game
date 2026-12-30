@@ -30,6 +30,7 @@ func _init(m: Node) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	TestRun.on = true
+	if TestRun._blind(): RenderingServer.render_loop_enabled = false      # (nothing is drawn but the pictures)
 	Events.on("chat", _on_chat)
 	_run.call_deferred()
 
@@ -86,7 +87,7 @@ func _run() -> void:
 	for part in parts:
 		if not has_method("_part_" + part): continue
 		say("-- " + part)
-		if not part in ["meet", "crowd"]: await _all_ready(part)
+		if not part in ["meet", "crowd", "casual"]: await _all_ready(part)
 		await call("_part_" + part)
 		if main.world == null: break
 	if asked("--stay=") != "": await wait(float(asked("--stay=")))
@@ -472,6 +473,9 @@ func _part_crowd() -> void:
 	check("four of us", await until(func() -> bool: return main.company.friends.size() == 3 and main.company.friends.values().all(func(f: Friend) -> bool: return f.position_known), 90.0), str(main.company.friends.values().map(func(f: Friend) -> String: return f.called)))
 	await wait(1.5)
 	var h: Vector3 = main.player.position
+	var close := INF
+	for f: Friend in main.company.friends.values(): close = minf(close, f.position.distance_to(h))
+	check("nobody stands inside me", close > 0.9, "%.1f blocks" % close)
 	if guest:
 		for f: Friend in main.company.friends.values(): if f.called == "Alex": h = f.position
 	home = Vector3i(h.floor())
@@ -550,3 +554,15 @@ func _part_sight() -> void:
 	all.save_png("user://together.png")
 	say("%d creatures here: %s" % [main.mobs.mobs.size(), main.mobs.mobs.map(func(m: Mob) -> String: return m.type)])
 	await wait(3.0)
+
+## so many minutes in one world, unhurried: debug/afternoon.gd
+func _part_casual() -> void:
+	var a := Afternoon.new(self)
+	if asked("--minutes=") != "": a.minutes = float(asked("--minutes="))
+	a.plan = asked("--plan=").split(",", false)
+	a.orders = asked("--orders=")
+	for l in asked("--says=").split("|", false): a.own.append(l.strip_edges())
+	add_child(a)
+	await a.play()
+	wrong += a.stat["jumped back"]
+	a.queue_free()

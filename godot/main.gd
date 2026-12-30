@@ -676,6 +676,7 @@ func _on_sleep(d: Dictionary) -> void:
 		return
 	survival.spawn_point = Vector3(p.x + 0.5, p.y + 1, p.z + 0.5)
 	survival.bed_spawn = true
+	if company is Guest: company.tell_things()      # (the host has to know where you may get up)
 	if _broad_day():
 		Events.emit_event("toast", {"text": "You'll wake up here from now on. It's too light to sleep yet."})
 		return

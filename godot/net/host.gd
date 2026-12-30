@@ -139,12 +139,12 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	v.key = key
 	v.filters = not Wire.no(d.get("filters"))
 	v.called = wish.strip_edges()
-	v.in_world = true
 	var known: Dictionary = Wire.dict(book.get(key))
 	var things = known.get("things")
 	var spawn: Vector3 = beside_host()
 	v.home = WorldSave.to_v3(known.get("home"), Vector3.INF)
 	v.at = WorldSave.to_v3(things.get("pos"), spawn) if things is Dictionary else spawn
+	v.in_world = true
 	var here := []
 	for o: Visitor in visitors.values():
 		if o.in_world and o != v: here.append({"id": o.id, "name": o.called, "looks": o.looks})
@@ -178,8 +178,10 @@ func beside_host() -> Vector3:
 		for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, 0), Vector2i(0, 0)]:
 			for up in [0, 1, -1]:
 				var q := Vector3i(x + d.x, floori(p.position.y + 0.1) + up, z + d.y)
+				var at := Vector3(q) + Vector3(0.5, 0.02, 0.5)
+				if visitors.values().any(func(o: Visitor) -> bool: return o.in_world and o.at.distance_to(at) < 1.2): continue      # (not into somebody who has just come)
 				if main.world.is_solid(q.x, q.y - 1, q.z) and not main.world.is_solid(q.x, q.y, q.z) and not main.world.is_solid(q.x, q.y + 1, q.z):
-					return Vector3(q) + Vector3(0.5, 0.02, 0.5)
+					return at
 	return _start()
 
 ## who is here has changed: the pause menu no longer stops the world, and the land and what lives in it go on round them
