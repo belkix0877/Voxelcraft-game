@@ -36,6 +36,7 @@ signal guard_left(m: Mob)
 var mobs: Array[Mob] = []
 var arrows: Array[Arrow] = []
 var bullets: Bullets
+var smoke: SmokeBanks            # what a flintlock leaves in the air
 var spawner: Spawner
 var fx: MobFx
 var ctx := Mob.Ctx.new()
@@ -109,6 +110,10 @@ func setup(w: VoxelWorld, p: Player) -> void:
 	if bullets == null:
 		bullets = Bullets.new(self)
 		add_child(bullets)
+	if smoke == null:
+		smoke = SmokeBanks.new()
+		add_child(smoke)
+	smoke.world = w
 
 func _enter_tree() -> void:
 	Events.on("lightning_struck", _on_lightning)
@@ -217,6 +222,7 @@ func _tick_shots(dt: float) -> void:
 			a.queue_free()
 	if not others.is_empty(): turn(you)
 	if bullets != null: bullets.tick(dt)
+	if smoke != null: smoke.tick(dt)
 
 # ── friends in the same world (net/) ──
 var others: Array = []          # Friends: creatures hunt, flee and look at whoever is nearest
@@ -392,6 +398,7 @@ func hit(mob: Mob, damage: float, from: Vector3, crit: bool, push := -1.0) -> bo
 	mob.hp -= damage
 	mob.hurt = 0.35
 	mob.angry = 30.0
+	if mob.fooled: mob.lost_at = from      # (another shot out of the smoke says where you are)
 	var away := Vector2(mob.body.pos.x - from.x, mob.body.pos.z - from.z)
 	away = away.normalized() if away.length_squared() > 1e-6 else Vector2(sin(mob.yaw + PI), cos(mob.yaw + PI))
 	_note_blow(mob, damage, from, away, push)
@@ -571,7 +578,7 @@ func use_item(mob: Mob, stack) -> bool:
 
 ## a mob's melee blow lands on the player
 func melee(mob: Mob) -> void:
-	if not ctx.can_target:
+	if not ctx.can_target or mob.fooled:
 		return
 	Events.emit_event("player_damage", {"amount": mob.damage_amount() * ctx.dmul, "cause": mob.death_cause(), "from": mob.body.pos, "mob": mob})
 	last_attacker = mob
@@ -769,5 +776,6 @@ func clear() -> void:
 		a.queue_free()
 	arrows.clear()
 	if bullets != null: bullets.clear()
+	if smoke != null: smoke.clear()
 	if fx != null:
 		fx.clear()

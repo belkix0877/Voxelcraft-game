@@ -30,6 +30,9 @@ var _gun: Node3D
 var _gun_parts := {}               # body, mag, pump, att_*: MeshInstance3D
 var _hands: GunHands                 # both hands, and what they move on it
 var _gun_flash: MeshInstance3D
+var _smoke_shade := 0.85               # (it doesn't shine in the dark)
+var _pan_flash: MeshInstance3D          # ...and of the powder in a flintlock's pan
+var _pan_seen := 0
 var _cases_seen := 0
 var _run := 0.0                      # how far the gun is swung aside because you sprint
 var _dt := 0.0                       # this frame's time
@@ -197,14 +200,13 @@ func _build_first_person() -> void:
 	_gun_root.add_child(_gun)
 	_hands = GunHands.new(_gun_mat)
 	_gun.add_child(_hands)
-	var flash_mat := StandardMaterial3D.new()
-	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	flash_mat.vertex_color_use_as_albedo = true
-	flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var flash_mat := flash_material()
 	flash_mat.no_depth_test = true
 	_gun_flash = _mi(GunModel.flash_mesh(), flash_mat)
 	_gun.add_child(_gun_flash)
+	_pan_flash = _mi(GunModel.flash_mesh(), flash_mat)
+	_gun.add_child(_pan_flash)
+	_pan_flash.visible = false
 	_gun_root.visible = false
 	_bow_mat = GunModel.flat_material()
 	_bow = BowView.new(_bow_mat)
@@ -248,7 +250,15 @@ func _build_first_person() -> void:
 		_gun_root.add_child(m)
 		_fx.append({"node": m, "vel": Vector3.ZERO, "spin": Vector3.ZERO, "age": 1.0, "life": 0.0, "kind": "smoke", "mat": sm})
 
-func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
+static func flash_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _mi(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
 	m.material_override = mat
@@ -290,7 +300,7 @@ func _build_gun(id: int, att: Array) -> void:
 	_gun_att = str(att)
 	if weapons != null: _tell_hands()
 	if same: _hands.refit(_gun_parts)
-	else: _hands.take_up(id, _gun_parts, weapons != null and weapons.quick_hand(interaction.held()))
+	else: _hands.take_up(id, _gun_parts, weapons.up_of(interaction.held()) if weapons != null else 0.0)
 	_cases_seen = weapons.cases if weapons != null else 0
 
 ## a model's right arm (its parts from characters.json) held straight, with the shoulder at the origin and faces shaded;
@@ -445,6 +455,7 @@ func _process(dt: float) -> void:
 		_gun_mat.set_shader_parameter("light_level", level)
 		_bow_mat.set_shader_parameter("light_level", level)
 		_proxy.sky = l.x / 15.0
+		_smoke_shade = 0.85 * lerpf(0.34, 1.0, level)
 		_proxy.blk = maxf(l.y / 15.0, hand)
 	_pose_first_person()
 	_pose_body(dt if not Game.halted() else 0.0)   # no jogging on the spot behind the pause menu
@@ -547,6 +558,13 @@ func _pose_gun() -> void:
 	_gun_flash.visible = weapons.flash > 0.0
 	if _gun_flash.visible:
 		_gun_flash.transform = Transform3D(Basis(Vector3.BACK, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.15)), g.muzzle)
+	_pan_flash.visible = weapons.pan > 0.0 and _hands.kind == "flintlock"      # (not on the gun you take next)
+	if _pan_flash.visible:      # (up out of the pan, and out to the side)
+		var up := Basis(Vector3.BACK, randf_range(-0.7, -0.3)) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.BACK, randf() * TAU)
+		_pan_flash.transform = Transform3D(up.scaled(Vector3.ONE * randf_range(0.45, 0.62)), GunModel._v3(GunModel.model_of(_gun_id).pan))
+	if weapons.struck != _pan_seen:
+		_pan_seen = weapons.struck
+		if _hands.kind == "flintlock": _pan_smoke()
 	# through a scope you see the scope's view, not the gun (a reflex sight keeps the gun in view under the dot)
 	if weapons.through_scope():
 		_gun_root.visible = false
@@ -556,35 +574,17 @@ func _tell_hands() -> void:
 	var s = interaction.held()
 	var spec := Guns.spec(_gun_id)
 	var h := _hands
-	var pistol := String(spec.get("kind", "")) in ["sidearm", "revolver"]
-	h.act = ""
-	h.p = 0.0
-	if weapons._last_id != _gun_id: pass      # (just taken in hand: Weapons is still at the one before)
-	elif weapons.clearing and weapons.reload > 0.0:
-		h.act = "clear"
-		h.p = weapons.progress()
-		h.long = float(spec.clear)
-	elif weapons.work != "":
-		h.act = weapons.work
-		h.long = float(spec.work[weapons.work])
-		h.p = weapons.work_t / h.long
-	elif weapons.reload > 0.0:
-		h.act = "load" if spec.get("shells", false) else ("reload" if weapons._from_empty or Guns.step_of(s) == 2 else "topup")
-		h.p = weapons.progress()
-		h.long = float(spec.reload)
-	elif weapons.pump > 0.0 and spec.get("pump", false):
-		h.act = "rack" if weapons.racking else "pump"
-		h.p = weapons.pump_at()
-		h.long = Weapons.RACK_TIME if weapons.racking else Weapons.PUMP_TIME
-	h.out = Guns.step_of(s) == 1
-	h.jam = Guns.jammed(s)
-	h.shot_in = Guns.step_of(s) == 3
-	h.rounds = Guns.mag_of(s) if s != null else 0
-	h.back = h.rounds <= 0 or Guns.step_of(s) == 2
+	var pistol := String(spec.get("kind", "")) in GunBody.PISTOLS
+	var at := weapons.hands_at() if weapons._last_id == _gun_id else ["", 0.0]      # (just taken in hand: Weapons is still at the one before)
+	h.act = at[0]
+	h.p = at[1]
+	if h.act != "": h.long = Guns.takes_long(spec, h.act)
+	h.as_it_is(Guns.step_of(s), Guns.jammed(s), Guns.mag_of(s) if s != null else 0)
+	h.struck = weapons.struck
 	h.shots = weapons.shots
 	h.pull = Input.is_action_pressed("attack") and Game.is_playing()
-	# a pistol's other hand lets go to run, climb, or look it over; the revolver's comes only to aim
-	h.both = not pistol or (weapons.inspect <= 0.0 and not player.on_ladder and (weapons.ads > 0.3 if String(spec.kind) == "revolver" else not player.sprinting))
+	# a pistol's other hand lets go to run, climb, or look it over; the revolver's comes only to aim, and the flintlock is held in one
+	h.both = not pistol or (not spec.has("lock") and weapons.inspect <= 0.0 and not player.on_ladder and (weapons.ads > 0.3 if String(spec.kind) == "revolver" else not player.sprinting))
 
 ## the cases that came out since the last frame
 func _brass(g: Dictionary) -> void:
@@ -645,9 +645,14 @@ func _gun_shot_fx() -> void:
 	var spec := Guns.spec(_gun_id)
 	if not spec.get("pump", false) and not spec.has("work") and not Guns.jammed(interaction.held()):
 		_emit_case(g)
-	for i in Settings.scaled_count(5 if spec.get("bolt", false) else 2, Settings.particle_density()):
+	for i in Settings.scaled_count(5 if spec.get("bolt", false) or spec.has("lock") else 2, Settings.particle_density()):
 		var mz := _gun.transform * (g.muzzle as Vector3)
 		_emit_fx("smoke", mz + Vector3(randf_range(-0.01, 0.01), randf_range(-0.01, 0.01), 0), Vector3(randf_range(-0.05, 0.05), randf_range(0.12, 0.2), -0.1), randf_range(0.35, 0.5))
+
+func _pan_smoke() -> void:
+	for i in Settings.scaled_count(3, Settings.particle_density()):
+		var at := _gun.transform * (GunModel._v3(GunModel.model_of(_gun_id).pan) + Vector3(randf_range(-0.008, 0.008), 0.01, randf_range(-0.01, 0.01)))
+		_emit_fx("smoke", at, Vector3(randf_range(0.02, 0.10), randf_range(0.18, 0.32), randf_range(-0.03, 0.05)), randf_range(0.5, 0.8))
 
 func _emit_case(g: Dictionary) -> void:
 	if player.view_mode != 0: return
@@ -689,7 +694,7 @@ func _update_fx(dt: float) -> void:
 		else:
 			node.position += f.vel * dt
 			node.scale = Vector3.ONE * (1.0 + t * 1.6)
-			(f.mat as StandardMaterial3D).albedo_color.a = 0.45 * (1.0 - t) * minf(1.0, t * 8.0)
+			(f.mat as StandardMaterial3D).albedo_color = Color(_smoke_shade, _smoke_shade, _smoke_shade, 0.45 * (1.0 - t) * minf(1.0, t * 8.0))
 
 ## the skateboard under your feet while riding, spinning through tricks
 func _pose_board() -> void:
@@ -808,16 +813,19 @@ func _hold_gun() -> void:
 		if to.visible != from.visible: to.visible = from.visible
 
 ## a gun and its fitted attachments for a body's hand (the inventory's 3D you)
-static func gun_in_hand(id: int, att: Array, gun_mat: Material) -> Node3D:
+## `parts`: filled with them by name, for whoever moves them (GunHands)
+static func gun_in_hand(id: int, att: Array, gun_mat: Material, parts := {}) -> Node3D:
 	var n := Node3D.new()
 	var g := GunModel.meshes(id)
-	var list := GunModel.PARTS.filter(func(tag): return tag != "case").map(func(tag): return g[tag])
+	for tag: String in GunModel.PARTS:
+		if g[tag] == null or tag == "case": continue
+		parts[tag] = _mi(g[tag], gun_mat)
+		n.add_child(parts[tag])
+		parts[tag].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for k in att:
-		list.append(GunModel.attachment(id, String(k)))
-	for m in list:
-		if m != null:
-			var mi := MeshInstance3D.new()
-			mi.mesh = m
-			mi.material_override = gun_mat
-			n.add_child(mi)
+		var am := GunModel.attachment(id, String(k))
+		if am == null: continue
+		var mi := _mi(am, gun_mat)
+		parts["att_" + String(k)] = mi
+		(parts["pump"] if k == "grip" and parts.has("pump") else n).add_child(mi)
 	return n

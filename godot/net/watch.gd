@@ -8,6 +8,7 @@ const DIG_SAVED := 10.0              # seconds of digging somebody may have in h
 const DIG_EASY := 0.7                # ...and it counts as so much of what it takes
 const HIT_EVERY := 0.42              # (Interaction._attack)
 const FURY_SAVED := 4.0              # seconds of striking in hand
+const FLIES := 3000                  # ms a ball may be on its way, a slow line included
 const DEAD_BY := 8.0                 # hearts' points below nothing before anybody says so
 const DEAD_FOR := 6.0                # (their word that they fell, or that a charm held, may be slow)
 const HANGS := 2.2                   # seconds nobody hangs in the air (a jump: half a second; a boss's blow: under one)
@@ -19,6 +20,7 @@ var world: VoxelWorld
 var dig := DIG_SAVED
 var fury := 40.0
 var arrows := 0                      # shot, and not landed yet
+var balls: Array = []                # a flintlock's, shot and not landed yet: until when (ms)
 var hp := 20.0                       # at the most
 var bitten := 0                      # when a creature last got them (ms): thorns prick back then
 var _spent := {}                     # ammunition -> parts of a round used by what landed
@@ -34,7 +36,7 @@ func _init(t: Tally, w: VoxelWorld) -> void:
 
 func tick(dt: float, healing := 1.0 / 3.0) -> void:
 	dig = minf(dig + dt, DIG_SAVED)
-	fury = minf(fury + dt * _might(), _might() * FURY_SAVED + 20.0)
+	fury = minf(fury + dt * _might(), _might() * FURY_SAVED + 20.0 + _loaded())
 	hp = minf(hp + dt * healing, 20.0)
 
 # ── digging ──
@@ -67,14 +69,31 @@ func _hand() -> float:
 
 static func _lands(g: Dictionary) -> float: return float(g.get("pellets", 1)) * (2.0 if String(g.get("gift", "")) == "through" else 1.0)
 
+static func _from_shot_to_shot(g: Dictionary) -> float:
+	return float(g.work.values().reduce(func(a: float, b: float) -> float: return a + b)) if g.has("lock") else float(g.rate)
+
 ## what they can deal in a second
 func _might() -> float:
 	var best := _hand() / HIT_EVERY
 	for id: int in _guns():
 		var g := Guns.spec(id)
-		best = maxf(best, float(g.dmg) * 2.0 * _lands(g) / float(g.rate))
+		best = maxf(best, float(g.dmg) * 2.0 * _lands(g) / _from_shot_to_shot(g))
 	if tally.sum.get(WaterGear.lantern_id(), 0) > 0: best = maxf(best, WaterGear.PULSE_DMG * 10.0 / WaterGear.PULSE_EVERY)
 	return best * 1.25
+
+## a flintlock is loaded for seconds, but whoever carries five can shoot five, one after the other
+func _loaded() -> float:
+	var sum := 0.0
+	for id: int in _guns(): if Guns.spec(id).has("lock"): sum += float(Guns.spec(id).dmg) * 2.0 * mini(int(tally.sum.get(id, 1)), 40)
+	return sum
+
+func fires() -> void:
+	balls.append(Time.get_ticks_msec() + FLIES)
+	if balls.size() > 40: balls.pop_front()
+
+func _ball(damage: float) -> bool:
+	while not balls.is_empty() and balls[0] < Time.get_ticks_msec(): balls.pop_front()
+	return not balls.is_empty() and damage <= float(Guns.spec(int(Data.item_ids.FLINTLOCK)).dmg) * 2.0 + 0.01
 
 ## the most of what they say this blow did that it can have done; 0: none of it. near: the creature is within arm's reach
 func blow(damage: float, by_hand: bool, near: bool) -> float:
@@ -83,6 +102,9 @@ func blow(damage: float, by_hand: bool, near: bool) -> float:
 	elif near and damage <= Weapons.STRIKE_DMG + 0.01: most = damage
 	elif arrows > 0 and damage <= 6.01:
 		arrows -= 1
+		most = damage
+	elif _ball(damage):
+		balls.pop_front()
 		most = damage
 	else:
 		var with := _guns().filter(func(id: int) -> bool: return float(Guns.spec(id).dmg) * 2.0 + 0.01 >= damage)

@@ -10,10 +10,14 @@ Short of time? Do 1, 2 and 3.
 Put this build in a folder of its own. It uses the same worlds as your other versions, so copy a world first if you care about
 it. Use a new one for this.
 
+ON YOUR OWN? Alex and Mike, two scripted players, can join you on the same computer with one line from Alex (it goes into the
+Terminal). They hear what you write in the chat (T): "follow me", "build a base here", "get some wood", "mine some stone", "hunt",
+"stop", "where are you?", "want one?" (they pick up what you throw). Put a name in front to ask only one of them.
+
 1. GETTING IN (5 minutes)
-   The host makes a new world: name   try 1.5   seed   4242   Survival, Normal. (A world called that, in this test build only,
-   starts the host with armour, every gun, a rod, food, and swords, axes and bedrolls to share out.) Then pause, "Open to
-   friends", type a name, press Open, and read out the address.
+   The host makes a new world: name   try 1.5   seed   4242   Survival, Normal. (A world called that, in this test build
+   only, starts the host with armour, every gun, the new flintlock too, a rod, food, and swords, axes and bedrolls to share
+   out.) Then pause, "Open to friends", type a name, press Open, and read out the address.
    The others press "Join a friend" on the title and type a name and that address.
    WINDOWS AND NEWER MACS ASK ONCE whether Highloam may use the network. Everybody has to allow it, the host too.
    Say: did you find both buttons by yourself? How long did getting in take? If somebody was turned away, what did it say, word

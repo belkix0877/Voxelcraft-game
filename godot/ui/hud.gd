@@ -405,7 +405,7 @@ func ammo(d: Dictionary) -> void:
 		_reload_row.modulate.a = 0.6 if d.get("waiting", false) else 1.0
 		(_reload_row.get_node("Word") as Label).text = "Reload" if d.get("waiting", false) else "Reloading"
 	if d.get("jammed", false):
-		_ammo.text = "Jammed\n" + _ammo.text.get_slice("\n", 0)
+		_ammo.text = ("Misfire\n" if d.get("lock", false) else "Jammed\n") + _ammo.text.get_slice("\n", 0)
 	_ammo.add_theme_color_override("font_color", Color("ff8a65") if (int(d.get("mag", 1)) == 0 or String(d.get("text", "")) == "No bait" or d.get("jammed", false)) and not d.get("bow", false) else Color.WHITE)
 
 var _hint_row: Control

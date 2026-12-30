@@ -9,13 +9,16 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     Everything in the world is shared: the land, creatures and who they hunt, what lies about, chests and furnaces (one person at a time),
     the weather, lightning, forest fires, trees that fall, the Barrows, the Drowned Hollows and the Noonwells.
   - **A name of your own there**, 3 to 24 characters, and **a chat** (T). Blocked words can't be a name and are starred out in the chat.
+  - **A flintlock pistol** (by Joe), made at the gunsmith bench: one very hard shot, loaded again by hand with horn, ball and rod. Its smoke hangs
+    in the air, and creatures don't see you through it.
+  - **You see your friends reload** (by Joe), with every gun, the way they do it, and the flash of their shots.
   - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
   - **The Emberdeep and the Skyreach, together.** A portal takes all of you, once everybody stands near it. Both bosses can be fought
     side by side, and who falls over there gets up where you all came in.
   - **Cheats don't get far.** The host's game counts what each guest can own and what a body can do. Things out of nothing are taken
     back, blows harder than your best weapon don't count, and nobody walks through walls or flies. Creative worlds aren't counted.
 
-- **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
+- **1.4.0** (never out on its own: all of it comes with 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
     leaves. Get out of its way. Trees you built yourself stay as they are. A tall one near a house smashes the roof it lands on;
     the walls hold, and the roof over a bed. (By Mike)

@@ -17,7 +17,7 @@ const BLOWS := 45.0                  # a second (a blunderbuss is a dozen at onc
 
 # ── what about a creature has to be known to draw it: every plain variable of its script but these ──
 const OWN_BUSINESS := ["ai_t", "panic", "angry", "age", "memory", "hold", "target_yaw", "strafe", "regrow", "sees", "dark", "sky", "blk", "sky_raw", "tick_every", "trod",
-	"flee_yaw", "move_off", "kb", "state_t", "net", "guided", "yaw", "hspeed", "vel_y", "on_ground", "walking", "sight", "speed", "trail", "rest", "stood", "ang", "v", "told"]
+	"flee_yaw", "move_off", "kb", "state_t", "net", "guided", "yaw", "hspeed", "vel_y", "on_ground", "walking", "sight", "speed", "trail", "rest", "stood", "ang", "v", "told", "lost_at", "fooled"]
 const KINDS := [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_STRING, TYPE_PACKED_VECTOR3_ARRAY]
 const FADES := {"hurt": 1.0, "attack_anim": 3.0, "dead": -1.0}       # these run on by themselves, so much a second
 static var _shown := {}

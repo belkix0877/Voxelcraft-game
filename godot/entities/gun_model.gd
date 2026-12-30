@@ -4,8 +4,8 @@ extends RefCounted
 ## shapes (boxes, bevelled boxes that read as rounded steel, and cylinders for barrels, tubes and scopes),
 ## each with real normals so the material shader can light them: steel catches a highlight, polymer stays
 ## matte, wood is warm and soft. What moves is a mesh of its own (PARTS; player/gun_hands.gd moves them): the magazine and the
-## round on top of it, slide, hammer, trigger, handle, pump, bolt, a revolver's cylinder, its arm and rod, and the stuck case,
-## seen only while it's stuck. Also rounds, shells and a muzzle flash.
+## round on top of it, slide, hammer, trigger, handle, pump, bolt, a revolver's cylinder, its arm and rod, a flintlock's cock ("hammer"),
+## the lid of its pan and its rod, and the stuck case, seen only while it's stuck. Also rounds, shells and a muzzle flash.
 ## Data: assets/data/gun_models.json. A part is either the old array form
 ##   [tag, x0, y0, z0, x1, y1, z1, colour]
 ## or a dictionary {t: tag, s: "box" | "bev" | "cyl", a: [x0, y0, z0], b: [x1, y1, z1], c: colour,
@@ -13,7 +13,7 @@ extends RefCounted
 ##   r: radius, at: [x, y] centre (cyl, running from a[2] to b[2] along z)}.
 
 const CYL_SIDES := 12
-const PARTS := ["body", "mag", "gate", "pump", "bolt", "slide", "hammer", "trigger", "handle", "mag_round", "case", "cyl", "crane", "rod"]
+const PARTS := ["body", "mag", "gate", "pump", "bolt", "slide", "hammer", "trigger", "handle", "lid", "mag_round", "case", "cyl", "crane", "rod"]
 
 static var _data := {}
 static var _cache := {}
@@ -283,6 +283,21 @@ static func cartridge_mesh() -> Mesh:
 
 static func case_mesh() -> Mesh:
 	return _brass("empty", [[0.0051, -0.014, 0.0185, "brass"], [0.0062, 0.0185, 0.0204, "brass"], [0.0040, -0.0143, -0.014, "dark"], [0.0022, 0.0204, 0.0207, "dark"]])
+
+## a flintlock's ball, the horn its powder comes out of (tools/flintlock_model.py) and the powder on its way: one metre of it, along -z
+static func ball_mesh() -> Mesh:
+	return _brass("ball", [[0.0038, -0.0064, 0.0064, "metal"], [0.0057, -0.0046, 0.0046, "metal"], [0.0067, -0.0024, 0.0024, "metal"]])
+
+static func powder_mesh() -> Mesh:
+	return _brass("powder", [[0.0016, -1.0, 0.0, "grip"]])
+
+static func horn_mesh() -> Mesh:
+	if not _cache.has("horn"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p in data().horn: _part(st, p)
+		_cache.horn = st.commit()
+	return _cache.horn
 
 static func shell_mesh() -> Mesh:
 	return _brass("shell", [[0.0092, -0.026, 0.016, "red"], [0.0096, 0.012, 0.024, "brass"], [0.0102, 0.024, 0.026, "brass"]])

@@ -9,6 +9,8 @@ extends Node
 ##   gun ("jam"): it only clicks until R, or a second pull, gets the case out. The rounds fly (entities/bullets.gd)
 ##   within a spread cone that widens as you fire and when moving or in the air; headshots do double.
 ##   Attachments: scope, extended magazine (+50%), suppressor (quiet, no flash), foregrip (less recoil).
+##   The flintlock goes off a moment after the trigger, once, and is loaded in five movements, each done for good; now and then only the
+##   powder in its pan burns ("jam").
 ##   A shot throws the view up and it settles again; a block under the barrel steadies it; G shoves with the gun.
 ##   Bow: hold right-click to draw, release to shoot an arrow (a full draw = the web version's shot), R lets the string down.
 
@@ -27,6 +29,8 @@ var reload_stage := 0          # how many of the gun's "steps" this reload has b
 # a gun loaded round by round (guns.json "work"): what the hands are at, one movement after the other
 var work := ""                  # "open", "load" (one round), "shut"; "": nothing
 var work_t := 0.0               # seconds into it
+var lit := -1.0                 # a flintlock's pan burns: so long till the shot; below 0: it doesn't
+var struck := 0                 # how often its flint has fallen so far, for the hands
 var _done := false              # its moment has been (the case out, the round in, the bolt home)
 var _filling := false           # rounds go in, until it's full, your pack is empty or you pull the trigger
 var shots := 0                  # fired so far, for the hands (player/gun_hands.gd)
@@ -54,6 +58,7 @@ var _full_ms := -100000
 var _quick_t := 0.0             # drawn in a blink (the "quick" gift): so long its first shot still goes exactly where you look
 var _quick_wait := 0.0          # ...and so long till that can be done again
 var _taken := 10.0              # seconds since this gun was taken in hand
+var _away := 0.0                # the hand is still thrown up by a flintlock's shot: what you take next comes up so much later
 var _up_in := 0.3               # ...and how many it takes to come up
 const STRIKE_TIME := 0.8        # from one shove to the next
 const STRIKE_PUSH := 7.0        # and how hard it is: a step's room from a zombie
@@ -67,6 +72,7 @@ var ads := 0.0                # 0 hip .. 1 aimed
 var kick := 0.0               # visual recoil, decays
 var spread := 0.0
 var flash := 0.0
+var pan := 0.0                # the powder in a flintlock's pan flares up
 var pump := 0.0
 var racking := false          # ...with nothing shot in it: after loading
 var _hull := false            # a shot shell is in it still
@@ -155,7 +161,7 @@ func start_reload() -> void:
 	var step := Guns.step_of(s)
 	if (step == 0 or spec.has("work")) and Guns.mag_of(s) >= Guns.mag_cap(s):
 		return
-	if step < 2 and not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
+	if step < (3 if spec.has("lock") else 2) and not player.creative and inv.count(Guns.ammo_id(s)) <= 0:
 		# once per trigger pull, not every dry click while it's held (QA: 7 toasts in 2 s)
 		var now := Time.get_ticks_msec()
 		if now - _no_ammo_ms > 1500:
@@ -198,6 +204,16 @@ func progress() -> float:
 		var from := float(Guns.spec(_last_id).steps["in"])
 		return lerpf(from, 1.0, 1.0 - reload / _quick_time(Guns.spec(_last_id)))
 	return 1.0 - reload / reload_dur
+
+## what the hands are at (GunHands' acts) and how far they are, 0..1
+func hands_at() -> Array:
+	var spec := Guns.spec(_last_id)
+	if spec.is_empty(): return ["", 0.0]
+	if clearing and reload > 0.0: return ["clear", progress()]
+	if work != "": return [work, work_t / float(spec.work[work])]
+	if reload > 0.0: return ["load" if spec.get("shells", false) else ("reload" if _from_empty or Guns.step_of(held()) == 2 else "topup"), progress()]
+	if pump > 0.0 and spec.get("pump", false): return ["rack" if racking else "pump", pump_at()]
+	return ["", 0.0]
 
 static func _quick_time(spec: Dictionary) -> float:
 	return float(spec.topUp) - float(spec.reload) * float(spec.steps["in"])
@@ -276,6 +292,7 @@ func strike() -> void:
 	_break_off()
 	inspect = 0.0
 	strike_t = STRIKE_TIME
+	lit = -1.0
 	_struck = false
 	cd = maxf(cd, STRIKE_BUSY)
 	_sfx("cloth", 0.8)
@@ -313,11 +330,13 @@ func pump_at() -> float:
 
 func _update_gun(dt: float) -> void:
 	flash = maxf(0.0, flash - dt)
-	_flash_light.light_energy = 2.5 if flash > 0.0 else 0.0
+	pan = maxf(0.0, pan - dt)
+	_flash_light.light_energy = 2.5 if flash > 0.0 else 1.0 if pan > 0.0 else 0.0
 	kick *= exp(-dt * 11.0)
 	cd -= dt
 	_work_pump(dt)
 	strike_t = maxf(0.0, strike_t - dt)
+	_away = maxf(0.0, _away - dt)
 	_quick_t = maxf(0.0, _quick_t - dt)
 	_quick_wait = maxf(0.0, _quick_wait - dt)
 	_focus_t -= dt
@@ -326,6 +345,7 @@ func _update_gun(dt: float) -> void:
 	if not Guns.is_gun(s):
 		ads = 0.0
 		_break_off()
+		lit = -1.0
 		inspect = 0.0
 		_last_id = 0
 		_last_stack = null
@@ -344,13 +364,14 @@ func _update_gun(dt: float) -> void:
 		_last_stack = s
 		_lose_focus()
 		_break_off()
+		lit = -1.0
 		_told = false
 		inspect = 0.0
 		pump = 0.0
 		racking = false
 		_hull = false
-		_quick_t = Guns.QUICK_UP + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
-		_up_in = Guns.QUICK_UP if _quick_t > 0.0 else float(spec.up)
+		_up_in = up_of(s)
+		_quick_t = _up_in + Guns.QUICK_HOLDS if quick_hand(s) else 0.0
 		cd = _up_in
 		_taken = 0.0
 		_burst = 0
@@ -369,6 +390,13 @@ func _update_gun(dt: float) -> void:
 		inspect -= dt
 	if striking():
 		if not _struck and strike_t <= STRIKE_TIME - STRIKE_LANDS: _strike_lands()
+		_trigger = false
+		return
+	if lit >= 0.0:
+		lit -= dt
+		if lit <= 0.0:
+			lit = -1.0
+			_go_off(s, spec)
 		_trigger = false
 		return
 	if spec.has("work") and not clearing and not Guns.jammed(s) and _by_hand(dt, s, spec):
@@ -435,6 +463,19 @@ func _by_hand(dt: float, s: Dictionary, spec: Dictionary) -> bool:
 					s.mag = Guns.mag_of(s) + 1
 					_sfx("rev_round" if String(spec.kind) == "revolver" else "magin")
 			"shut": s.erase("step")
+			# the flintlock's
+			"half": s.step = 1
+			"powder": s.step = 2
+			"ram":
+				if _rounds(s) <= 0:      # the last ball left your pack meanwhile
+					_break_off()
+					return false
+				if not player.creative: inv.take(Guns.ammo_id(s), 1)
+				s.step = 3
+			"prime": s.step = 4
+			"cock":
+				s.erase("step")
+				s.mag = 1
 		inv.changed()
 	if work_t >= long:
 		var over := work_t - long
@@ -449,6 +490,10 @@ func _rounds(s: Dictionary) -> int:
 ## the next thing to do at the bolt; false: shut and loaded, or nothing to load it with
 func _next(s: Dictionary) -> bool:
 	var step := Guns.step_of(s)
+	if Guns.spec(int(s.id)).has("lock"):
+		if Guns.mag_of(s) > 0 or (step < 3 and _rounds(s) <= 0): _filling = false
+		if _filling: _begin((Guns.spec(int(s.id)).work as Dictionary).keys()[step])
+		return _filling
 	if Guns.mag_of(s) <= 0 and Guns.spec(int(s.id)).get("bolt", false): _filling = true      # an empty one goes straight on into loading
 	if _rounds(s) <= 0 or Guns.mag_of(s) >= Guns.mag_cap(s): _filling = false
 	if step == 3 or (step == 0 and _filling): _begin("open")
@@ -458,10 +503,13 @@ func _next(s: Dictionary) -> bool:
 	return true
 
 ## how far through each movement its moment is: the case or the empties out, the round in, the bolt or cylinder home
-const WORK_MOMENT := {"longrifle": {"open": 0.80, "load": 0.72, "shut": 0.78}, "revolver": {"open": 0.60, "load": 0.70, "shut": 0.55}}
+const WORK_MOMENT := {"longrifle": {"open": 0.80, "load": 0.72, "shut": 0.78}, "revolver": {"open": 0.60, "load": 0.70, "shut": 0.55},
+	"flintlock": {"half": 0.45, "powder": 0.72, "ram": 0.76, "prime": 0.78, "cock": 0.55}}
 ## ...and what is heard when (player/gun_hands.gd shows it there)
 const WORK_SOUNDS := {"longrifle": {"open": [[0.0, "bolt_open"]], "shut": [[0.0, "bolt_close"]]},
-	"revolver": {"open": [[0.27, "rev_open"], [0.56, "rev_eject"]], "shut": [[0.50, "rev_shut"], [0.90, "rev_cock"]]}}
+	"revolver": {"open": [[0.27, "rev_open"], [0.56, "rev_eject"]], "shut": [[0.50, "rev_shut"], [0.90, "rev_cock"]]},
+	"flintlock": {"half": [[0.45, "flint_half"]], "powder": [[0.36, "flint_powder"]], "ram": [[0.32, "flint_rod"], [0.585, "flint_ram"], [0.745, "flint_ram"], [0.865, "flint_rod_in"]],
+		"prime": [[0.58, "flint_prime"], [0.78, "flint_lid"]], "cock": [[0.55, "flint_cock"]]}}
 var _heard := 0
 
 func _begin(what: String) -> void:
@@ -482,11 +530,22 @@ func _loading_left(s: Dictionary, spec: Dictionary) -> void:
 		reload = 0.0
 		return
 	var of: Dictionary = spec.work
+	if spec.has("lock"):
+		reload_dur = _all_of(spec)
+		reload = maxf(reload_dur * (1.0 - _loaded_so_far(spec, of.keys().find(work))) - work_t, 0.001)
+		return
 	var more := mini(Guns.mag_cap(s) - Guns.mag_of(s), _rounds(s)) if _filling else 0
 	if work == "load" and not _done: more = maxi(0, more - 1)
 	var left := maxf(float(of[work]) - work_t, 0.0) + more * float(of.load) + (float(of.shut) if work != "shut" else 0.0)
 	reload_dur = maxf(left, reload_dur if reload > 0.0 else 0.01)
 	reload = maxf(left, 0.001)
+
+## a flintlock's five movements together, in seconds; and what share of that the first so many are
+static func _all_of(spec: Dictionary) -> float:
+	return (spec.work as Dictionary).values().reduce(func(a, b): return a + b, 0.0)
+
+static func _loaded_so_far(spec: Dictionary, movements: int) -> float:
+	return (spec.work as Dictionary).values().slice(0, movements).reduce(func(a, b): return a + b, 0.0) / _all_of(spec)
 
 ## the steps the reload has come to since the last tick (guns.json "steps"; player_view.gd moves the parts and hands to match)
 func _work_steps(s: Dictionary, spec: Dictionary) -> void:
@@ -536,7 +595,7 @@ func _step(s: Dictionary, spec: Dictionary, what: String) -> bool:
 const CLEARED := {"longrifle": 0.62, "scatter": 0.60}
 ## ...and what is heard on the way: [when, what, how loud]
 const CLEAR_SOUNDS := {"longrifle": [[0.22, "bolt_close", 0.4], [0.43, "bolt_open", 1.0]], "scatter": [[0.24, "slide", 0.35], [0.47, "pump", 1.0]],
-	"revolver": [[0.5, "rev_turn", 1.0]]}
+	"revolver": [[0.5, "rev_turn", 1.0]], "flintlock": [[0.14, "flint_half", 1.0], [0.50, "flint_prime", 1.0], [0.72, "flint_lid", 1.0], [0.88, "flint_cock", 1.0]]}
 
 ## getting a stuck case out: halfway through it's free, at the end the gun shoots again
 func _clear_case(s: Dictionary, spec: Dictionary) -> void:
@@ -547,7 +606,7 @@ func _clear_case(s: Dictionary, spec: Dictionary) -> void:
 		_heard += 1
 	if reload_stage == 0 and progress() >= float(CLEARED.get(kind, 0.5)):
 		reload_stage = 1
-		if kind != "revolver": _spent_case(player.eye_position())      # (its case stays in the cylinder, which only turns again)
+		if not (kind in ["revolver", "flintlock"]): _spent_case(player.eye_position())      # (its case stays in the cylinder, which only turns again)
 		cases += 1
 	if reload <= 0.0:
 		clearing = false
@@ -607,6 +666,9 @@ func _lose_focus() -> void:
 	_focus = 0
 	_focus_on = null
 
+## how long this gun takes to come up now
+func up_of(s) -> float: return (Guns.QUICK_UP if quick_hand(s) else float(Guns.spec(int(s.id)).up)) + _away
+
 ## would this gun, taken in hand now, come up in a blink?
 func quick_hand(s) -> bool:
 	return Guns.is_gun(s) and String(Guns.spec(int(s.id)).get("gift", "")) == "quick" and _quick_wait <= 0.0 \
@@ -639,8 +701,40 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		start_reload()
 		if _filling: cd = 0.0      # (loaded by hand: they start at once)
 		return
+	if spec.has("lock"):
+		if player.head_in_water:
+			var now := Time.get_ticks_msec()
+			if now - _full_ms > 1500: Events.emit_event("toast", {"text": "It doesn't fire under water", "kind": "warn"})
+			_full_ms = now
+			_sfx("dryfire")
+			cd = 0.3
+			return
+		# the flint falls and the pan flashes; the shot is a moment behind
+		lit = float(spec.lock)
+		struck += 1
+		pan = 0.09
+		cd = lit
+		inspect = 0.0
+		_sfx("flint_strike")
+		if player.view_mode != 0 and mobs != null and mobs.fx != null:
+			var right := Vector3(cos(player.yaw), 0, -sin(player.yaw))
+			mobs.fx.muzzle_smoke(player.eye_position() + player.look_dir() * 0.55 + right * 0.30 + Vector3(0, -0.2, 0), Vector3.UP, _shade(player.eye_position()))
+		return
+	_go_off(s, spec)
+
+## the shot itself
+func _go_off(s: Dictionary, spec: Dictionary) -> void:
+	# (only the powder in the pan has burnt: the ball is still in it)
+	if spec.has("lock") and (dice if dice >= 0.0 else randf()) < float(spec.jam):
+		s.jam = true
+		_told = false
+		cd = 0.35
+		_sfx("flint_fizz")
+		inv.changed()
+		return
 	s.mag = Guns.mag_of(s) - 1
 	cd = float(spec.rate)
+	_away = float(spec.get("away", 0.0))
 	inspect = 0.0
 	if spec.get("pump", false):
 		pump = PUMP_TIME
@@ -675,6 +769,10 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		var dir := (d + u * cos(a) * r + v * sin(a) * r).normalized()
 		if mobs != null: mobs.bullets.loose(eye, dir, shot, side)
 	if mobs != null: mobs.bullets.off(shot)
+	if gift == "smoke" and mobs != null and mobs.smoke != null:
+		var at := eye + side + d * 0.5
+		mobs.smoke.put(at, d)
+		Events.emit_event("gun_smoke", {"at": at, "smoke": d})
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady
@@ -694,7 +792,7 @@ func fire(s: Dictionary, spec: Dictionary) -> void:
 		var open := world.approx_light(eye).x / 15.0
 		if open > 0.3: _sfx("rifle_roll", open * (0.4 if quiet else 1.0))
 	# now and then the case sticks, on any shot, the last one too; the long rifle's sticks at the bolt
-	if (dice if dice >= 0.0 else randf()) < float(spec.get("jam", 0.0)):
+	if not spec.has("lock") and (dice if dice >= 0.0 else randf()) < float(spec.get("jam", 0.0)):
 		s.jam = true
 		pump = 0.0      # (it sticks a little way back)
 		_hull = false
@@ -857,8 +955,11 @@ func _announce() -> void:
 	var d := {"visible": false}
 	if Guns.is_gun(s):
 		d = {"visible": true, "mag": Guns.mag_of(s), "cap": Guns.mag_cap(s), "reserve": inv.count(Guns.ammo_id(s)) if not player.creative else -1,
-			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "focus": Guns.FOCUS_HITS if _quick_t > 0.0 else _focus}
-		if reload <= 0.0 and Guns.step_of(s) > 0 and not Guns.spec(int(s.id)).has("work"):      # left halfway: the bar waits where it stopped
+			"reloading": progress(), "name": Data.name_of(Guns.ammo_id(s)), "jammed": Guns.jammed(s), "lock": Guns.spec(int(s.id)).has("lock"), "focus": Guns.FOCUS_HITS if _quick_t > 0.0 else _focus}
+		if reload <= 0.0 and Guns.step_of(s) > 0 and Guns.spec(int(s.id)).has("lock"):
+			d.reloading = _loaded_so_far(Guns.spec(int(s.id)), Guns.step_of(s))
+			d.waiting = true
+		elif reload <= 0.0 and Guns.step_of(s) > 0 and not Guns.spec(int(s.id)).has("work"):      # left halfway: the bar waits where it stopped
 			d.reloading = float(Guns.spec(int(s.id)).steps["out" if Guns.step_of(s) == 1 else "in"])
 			d.waiting = true
 	elif holding_bow():

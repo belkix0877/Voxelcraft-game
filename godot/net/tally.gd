@@ -42,7 +42,7 @@ static func _onto(h: Dictionary, s: Dictionary) -> void:
 	if most > 0: h.u[id] = int(h.u.get(id, 0)) + int(s.get("dur", most)) * n
 	if Guns.is_gun(s):                                    # the rounds in it, and what is fitted to it
 		var ammo := Guns.ammo_id(s)
-		h.n[ammo] = int(h.n.get(ammo, 0)) + maxi(Guns.mag_of(s), 0) * n
+		h.n[ammo] = int(h.n.get(ammo, 0)) + maxi(Guns.rounds_in(s), 0) * n
 		for k in s.get("att", []):
 			var f := fitting(id, String(k))
 			if f > 0: h.n[f] = int(h.n.get(f, 0)) + n
@@ -377,6 +377,9 @@ static func take_out(lists: Array, n: Dictionary, u := {}) -> void:
 					var t := mini(left, maxi(Guns.mag_of(s), 0))
 					s.mag = Guns.mag_of(s) - t
 					left -= t
+					if left > 0 and Guns.rounds_in(s) > 0:      # (a ball that's rammed down)
+						s.erase("step")
+						left -= 1
 				if left > 0 and s.get("att") is Array:
 					for k in s.att.duplicate():
 						if left > 0 and fitting(int(s.id), String(k)) == id:

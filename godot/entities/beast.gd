@@ -369,6 +369,8 @@ func _perf__process(dt: float) -> void:
 	_name_tag(dt)
 
 # ── the brain ──
+func smoke_fools() -> bool: return false
+
 func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if beast_id == "":
 		super.think(dt, c, to, dist)

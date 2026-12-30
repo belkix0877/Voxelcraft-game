@@ -166,6 +166,61 @@
    1,
    1
   ],
+  "gun_flintlock": [
+   "gun_flintlock",
+   1,
+   1
+  ],
+  "flint_strike": [
+   "flint_strike",
+   1,
+   0.8
+  ],
+  "flint_fizz": [
+   "flint_fizz",
+   1,
+   0.8
+  ],
+  "flint_half": [
+   "flint_half",
+   1,
+   0.75
+  ],
+  "flint_cock": [
+   "flint_cock",
+   1,
+   0.8
+  ],
+  "flint_powder": [
+   "flint_powder",
+   1,
+   0.7
+  ],
+  "flint_rod": [
+   "flint_rod",
+   1,
+   0.7
+  ],
+  "flint_ram": [
+   "flint_ram",
+   1,
+   0.85
+  ],
+  "flint_rod_in": [
+   "flint_rod_in",
+   1,
+   0.7
+  ],
+  "flint_prime": [
+   "flint_prime",
+   1,
+   0.6
+  ],
+  "flint_lid": [
+   "flint_lid",
+   1,
+   0.8
+  ],
   "rev_open": [
    "rev_open",
    1,

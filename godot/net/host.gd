@@ -15,6 +15,8 @@ const STRICT := true                 # what can't be is refused and taken back; 
 const CAST := 48.0                   # blocks from a guest to their fish, at the most
 const RACE := 3000                   # ms: two of you broke the same block, and both have what came of it
 
+const SMOKES := 3.0
+
 class Visitor:
 	var id := 0
 	var in_world := false
@@ -32,6 +34,7 @@ class Visitor:
 	var room := 60.0                 # how far they may still have gone
 	var at := Vector3.ZERO           # where they were, last that was possible
 	var step: Wire.Step = null
+	var smokes := SMOKES             # how many flintlocks' smoke they may still leave (one more every two seconds)
 	var looks := {}
 	var dressed := {}                # what they have put on since, not told yet
 	var dress_t := 0.0
@@ -290,7 +293,16 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.HEAR, Wire.SHOT:
 					if v.noise < 1.0: return
 					v.noise -= 1.0
-					if kind == Wire.SHOT and v.tally != null:
+					if d.has("smoke"):
+						# a flintlock goes off: the ball is used up now, and what it hits comes a moment later (Watch.blow)
+						if kind != Wire.SHOT or Wire.vec(d.smoke, 1.0).length() < 0.5: return
+						if v.tally != null:
+							var one := {"id": int(Data.item_ids.FLINTLOCK)}
+							if not (v.tally.has(one.id) and v.tally.pay_round(Guns.ammo_id(one))) and note(v, "fires a flintlock with nothing in it"): return
+							v.watch.fires()
+						if v.smokes < 1.0: return
+						v.smokes -= 1.0
+					elif kind == Wire.SHOT and v.tally != null:
 						if not (v.tally.has(int(Data.item_ids.BOW)) and v.tally.pay(Tally.one(int(Data.item_ids.ARROW)))) and note(v, "shoots without a bow and an arrow"): return
 						v.watch.arrows = mini(v.watch.arrows + 1, 64)
 					var out := heard(kind, d, v.at)
@@ -609,6 +621,7 @@ func _process(dt: float) -> void:
 		v.room = minf(v.room + RUNS * dt, RUNS * 3.0)
 		v.noise = minf(v.noise + 25.0 * dt, 40.0)
 		v.lines = minf(v.lines + 0.7 * dt, 4.0)
+		v.smokes = minf(v.smokes + 0.5 * dt, SMOKES)
 		v.beds = minf(v.beds + 0.1 * dt, 3.0)
 		v.catches = minf(v.catches + 0.25 * dt, 3.0)
 		if v.watch != null and v.step != null and v.away == 0 and not moving:

@@ -918,9 +918,11 @@ static func _gun_lines(s: Dictionary, g: Dictionary, out: Array) -> void:
 	var rate := float(g.get("rate", 1.0))
 	if g.get("bolt", false):
 		out.append(["A shot every %s s, the bolt worked by hand" % _num(snappedf(rate + float(g.work.open) + float(g.work.shut), 0.01)), STAT])
+	elif g.has("lock"): out.append(["One shot, then %s s to load it by hand" % _num(snappedf(Weapons._all_of(g), 0.1)), STAT])
 	else: out.append(["%s · %s shots a second" % ["Automatic" if bool(g.get("auto", false)) else "Semi-automatic",
 		_num(snappedf(1.0 / maxf(rate, 0.01), 0.1))], STAT])
 	if g.get("bolt", false): out.append(["Loaded %d / %d · %s s for each round" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.work.load))], STAT])
+	elif g.has("lock"): out.append(["Loaded" if Guns.mag_of(s) > 0 else "Half loaded" if Guns.step_of(s) > 0 else "Empty", STAT])
 	elif g.has("work"): out.append(["Cylinder %d / %d · %s s for each round" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.work.load))], STAT])
 	else: out.append(["Magazine %d / %d · reload %s s" % [Guns.mag_of(s), Guns.mag_cap(s), _num(float(g.get("reload", 0.0)))], STAT])
 	if Guns.gift_line(g) != "": out.append([Guns.gift_line(g), Color("f0cf7a")])

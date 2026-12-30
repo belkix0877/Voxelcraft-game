@@ -393,6 +393,7 @@ func _revolver() -> String:
 func _stuck() -> String:
 	for key in Data.tables.guns:
 		var spec: Dictionary = Data.tables.guns[key]
+		if spec.has("lock"): continue      # (the flintlock's jam is a flash in the pan: test_zz_flintlock)
 		var one := int(spec.mag) == 1
 		# just over the number it doesn't, just under it does
 		var s: Dictionary = await _hold(key, 1 if one else 3, 10)

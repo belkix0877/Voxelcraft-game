@@ -140,6 +140,46 @@ func test_guns_and_packs() -> String:
 	r = t.bag([{"id": _id("SATCHEL"), "count": 1, "bag": [Items.mk_stack(_id("DIAMOND"), 9)]}], 0)
 	return "" if r.n == {_id("DIAMOND"): 5} else "%s" % r
 
+## a flintlock: a ball on its way from the pack into the barrel is one all the time, the shot uses it up, and what it hits costs none again
+func test_a_flintlock() -> String:
+	var f := _id("FLINTLOCK")
+	var r := _id("ROUNDS")
+	var t := Tally.new()
+	t.gain(Tally.heap([{"id": f, "count": 1, "mag": 0}, Items.mk_stack(r, 2)]))
+	for e: Array in [[2, 0, 2], [3, 0, 1], [4, 0, 1], [0, 1, 1]]:      # step, in it, in the pack
+		var s := {"id": f, "count": 1, "mag": e[1]}
+		if e[0] > 0: s.step = e[0]
+		if not _nothing(t.bag([s, Items.mk_stack(r, e[2])], 0)): return "loading it, step %d" % e[0]
+	if t.bag([{"id": f, "count": 1, "mag": 0, "step": 4}, Items.mk_stack(r, 2)], 0).n != {r: 1}: return "a ball rammed down out of nothing"
+	var list := [{"id": f, "count": 1, "mag": 0, "step": 4}]
+	Tally.take_out([list], {r: 1})
+	if list[0].has("step"): return "the ball that isn't theirs stays in the barrel"
+	# five of them, one after the other
+	t = Tally.new()
+	t.gain(Tally.heap([{"id": f, "count": 5, "mag": 1}, Items.mk_stack(r, 1)]))
+	var w := Watch.new(t, null)
+	for i in 40: w.tick(1.0)
+	for i in 5:
+		if not t.pay(Tally.one(r)): return "no ball for shot %d" % i
+		w.fires()
+		w.tick(0.6)
+		if w.blow(40.0, false, false) != 40.0: return "shot %d of five does nothing" % i
+	if not _nothing(t.bag([{"id": f, "count": 5, "mag": 0}, Items.mk_stack(r, 1)], 0)): return "five shots, and the bag"
+	if t.sum.get(r, 0) != 1: return "%s rounds left" % t.sum.get(r, 0)
+	# who hits without having shot pays the round, and who has none hits nobody
+	if w.blow(20.0, false, false) != 20.0 or t.sum.get(r, 0) != 0: return "a hit without a shot costs nothing"
+	if w.blow(20.0, false, false) != 0.0: return "a hit with nothing"
+	# a pack full of rounds, and a blow of 40 every tenth of a second
+	t = Tally.new()
+	t.gain(Tally.heap([{"id": f, "count": 1, "mag": 1}, Items.mk_stack(r, 999)]))
+	w = Watch.new(t, null)
+	var sum := 0.0
+	for i in 600:
+		w.tick(0.1)
+		sum += w.blow(40.0, false, false)
+	if sum > 60.0 * 40.0 / 4.2 * 1.25 + 160.0: return "%d damage in a minute" % sum
+	return ""
+
 ## the bag is told while a round is on its way: it isn't paid for twice, and the last one counts too (found by Mike)
 func test_a_round_in_the_air() -> String:
 	var gun := _id("SIDEARM")

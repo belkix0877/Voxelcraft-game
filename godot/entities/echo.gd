@@ -153,6 +153,8 @@ func damage_taken(from: Vector3) -> float:
 	return 1.0
 
 # ── the brain ──
+func smoke_fools() -> bool: return false
+
 func think(dt: float, c: Ctx, to: Vector3, dist: float) -> void:
 	if kb.length_squared() > KB_KEEP * KB_KEEP:
 		kb = kb.normalized() * KB_KEEP

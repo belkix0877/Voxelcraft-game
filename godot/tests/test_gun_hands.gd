@@ -3,7 +3,8 @@ extends RefCounted
 ## movement is broken off and however many pictures a second there are; what a hand moves stays in it; and what is heard is seen then.
 
 const GUNS := {"SIDEARM": ["reload", "topup", "clear"], "REPEATER": ["reload", "topup", "clear"], "SCATTERGUN": ["pump", "load", "rack", "clear"],
-	"LONG_RIFLE": ["open", "load", "shut", "clear"], "REVOLVER": ["open", "load", "shut", "clear"]}
+	"LONG_RIFLE": ["open", "load", "shut", "clear"], "REVOLVER": ["open", "load", "shut", "clear"],
+	"FLINTLOCK": ["half", "powder", "ram", "prime", "cock", "clear"]}
 const HIP := Vector3(0.24, -0.22, -0.42)
 
 var tree: SceneTree
@@ -43,6 +44,9 @@ func _up(gun: String, act := "") -> GunHands:
 	h.back = act == "reload"
 	h.jam = act == "clear"
 	h.out = act in ["load", "shut"]
+	if gun == "FLINTLOCK" and act not in ["", "clear"]:
+		h.rounds = 0
+		h.steps = (GUNS.FLINTLOCK as Array).find(act)
 	h.take_up(id, parts)
 	for i in 120: _step(h, "", 0.0, 1.0 / 60.0)      # up, and still
 	return h
@@ -58,7 +62,7 @@ func _step(h: GunHands, act: String, p: float, dt: float) -> void:
 func _seen(h: GunHands) -> Dictionary:
 	var g: Transform3D = h._gun
 	var out := {"left": g * h._l.shown.origin, "right": g * h._r.shown.origin, "gun": g.origin, "muzzle": g * (h._g.muzzle as Vector3)}
-	for what: String in ["slide", "handle", "pump", "bolt", "crane"]:
+	for what: String in ["slide", "handle", "pump", "bolt", "crane", "rod", "lid", "hammer"]:
 		if h.parts.has(what): out[what] = g * ((h.parts[what] as Node3D).transform * Vector3(0.03, 0.05, -0.05))
 	return out
 
@@ -127,7 +131,7 @@ func test_held_fast() -> String:
 func _held_fast() -> String:
 	for e: Array in [["SIDEARM", "reload", "slide", 0.812, 0.878], ["SIDEARM", "reload", "mag", 0.45, 0.70], ["SIDEARM", "topup", "mag", 0.13, 0.40], ["SIDEARM", "clear", "slide", 0.32, 0.59],
 			["REPEATER", "reload", "mag", 0.13, 0.25], ["REPEATER", "reload", "mag", 0.45, 0.70], ["REPEATER", "reload", "handle", 0.815, 0.878], ["REPEATER", "topup", "mag", 0.13, 0.40], ["REPEATER", "clear", "handle", 0.35, 0.55],
-			["SCATTERGUN", "pump", "pump", 0.05, 0.95], ["SCATTERGUN", "clear", "pump", 0.05, 0.95], ["SCATTERGUN", "rack", "pump", 0.42, 0.98], ["REVOLVER", "clear", "cyl", 0.35, 0.515]]:
+			["SCATTERGUN", "pump", "pump", 0.05, 0.95], ["SCATTERGUN", "clear", "pump", 0.05, 0.95], ["SCATTERGUN", "rack", "pump", 0.42, 0.98], ["REVOLVER", "clear", "cyl", 0.35, 0.515], ["FLINTLOCK", "ram", "rod", 0.31, 0.89]]:
 		var h := _up(e[0], e[1])
 		var first := Transform3D()
 		var moved := 0.0

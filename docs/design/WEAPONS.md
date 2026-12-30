@@ -359,6 +359,19 @@ far more in a fight than today, so the fights are measured before and after, and
   and 0.51; five or six more things to draw and 700 more triangles. A gun taken up for the first time: 1 to 3 ms, once.
   The body's arms reaching for the gun too (step 4) add 0.07 ms to that.
 
+### Step 6, the first of the two: the flintlock (built Dec 30, for 1.5.0)
+
+The plan and what became of it: docs/design/FLINTLOCK.md. In short, where to find it:
+
+- **Model:** `tools/flintlock_model.py` writes it into `gun_models.json`, the horn too. Icon: `tools/paint_flintlock_icon.py`. Sounds:
+  `tools/build_flintlock_sounds.py`, from recordings the game has already, all CC0.
+- **Loading:** `guns.json` "work" names its five movements, `Guns.step_of` how many are done, `Weapons._by_hand` does them, `GunHands` shows them.
+  Broken off with the rod out, the hand puts that back first (`rodback`).
+- **The lock:** "lock" is how long after the trigger it goes off (`Weapons.lit`, then `_go_off`).
+- **Smoke:** `entities/smoke_banks.gd`; `Mob._sense` asks it, `Mob.fooled` and `lost_at` are what a creature does then.
+- **Friends:** `Wire.Step` says what the hands are at, how far, how many steps are done, whether a case is stuck and what's in it, in its three
+  spare bytes; `net/friend.gd` runs the same `GunHands` with that. The smoke goes over SHOT.
+
 ### Files I'd touch
 
 - **Code:** `player/weapons.gd`, `player/player_view.gd`, `player/player.gd` (the view settling back), `player/camera_shake.gd`,

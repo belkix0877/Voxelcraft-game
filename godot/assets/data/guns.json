@@ -226,5 +226,49 @@
    "shut": 0.5
   },
   "fits": []
+ },
+ "FLINTLOCK": {
+  "push": 5.0,
+  "kind": "flintlock",
+  "away": 0.4,
+  "gift": "smoke",
+  "mag": 1,
+  "dmg": 20,
+  "rate": 0.5,
+  "auto": false,
+  "spread": 0.012,
+  "spreadAdd": 0,
+  "recoil": 0.085,
+  "ammo": "ROUNDS",
+  "pellets": 1,
+  "speed": 130,
+  "air": 0.012,
+  "set_for": 12,
+  "full_to": 12,
+  "less_from": 25,
+  "far": 0.5,
+  "twoHand": false,
+  "lock": 0.05,
+  "jam": 0.01,
+  "clear": 1.0,
+  "up": 0.35,
+  "aim": 13,
+  "drag": 0.8,
+  "kick": {
+   "first": 1.0,
+   "back": 0.82,
+   "speed": 6
+  },
+  "drift": [
+   0.01
+  ],
+  "work": {
+   "half": 0.45,
+   "powder": 0.95,
+   "ram": 1.65,
+   "prime": 0.75,
+   "cock": 0.4
+  },
+  "fits": []
  }
 }

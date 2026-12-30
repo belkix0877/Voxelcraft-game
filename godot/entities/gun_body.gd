@@ -4,12 +4,13 @@ extends RefCounted
 ## The hands do there what they do in first person: GunHands says where they are on the gun, and the arms reach for that
 ## (MobModel.reach), so a reload seen from behind is the same reload. In the model's space: it faces +z, its left is +x.
 
-const PISTOLS := ["sidearm", "revolver"]
+const PISTOLS := ["sidearm", "revolver", "flintlock"]
 # where the grip is, and how far the barrel is turned left and tipped down, while it's carried
 const CARRY := Vector3(-0.17, 1.02, 0.20)
 const CARRY_TURN := Vector2(0.72, 0.22)
 const CARRY_PISTOL := Vector3(-0.17, 1.02, 0.34)
 const CARRY_PISTOL_TURN := Vector2(0.12, 0.30)
+const LOADED_AT := Vector3(-0.08, 0.90, 0.22)
 const AIMED := Vector3(-0.08, 1.45, 0.20)            # the grip with the sights at the eye
 const AIMED_PISTOL := Vector3(-0.05, 1.44, 0.42)
 const HIP_SHOT := 0.26                               # so much lower for a shot from the hip
@@ -51,7 +52,13 @@ static func stands(m: Moment) -> Transform3D:
 	var level := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, tip)
 	var a := smoothstep(0.0, 1.0, m.aimed)
 	var at := NECK + Basis(Vector3.RIGHT, -tip) * ((AIMED_PISTOL if pistol else AIMED) - Vector3(0.0, HIP_SHOT * m.low, 0.0) - NECK)
-	var t := Transform3D(Basis(_carried(m.kind).slerp(level.get_rotation_quaternion(), a)), (CARRY_PISTOL if pistol else CARRY).lerp(at, a))
+	var by := _carried(m.kind)
+	var from := CARRY_PISTOL if pistol else CARRY
+	if m.kind == "flintlock":      # loaded from the front: nearer, and steeper, or the short arms don't reach its muzzle
+		var up := clampf(-m.moved.basis.z.y / 0.80, 0.0, 1.0)
+		by = by * Quaternion(Vector3.UP, -0.30 * up) * Quaternion(Vector3.RIGHT, 0.55 * up)
+		from = from.lerp(LOADED_AT, up)
+	var t := Transform3D(Basis(by.slerp(level.get_rotation_quaternion(), a)), from.lerp(at, a))
 	return t * Transform3D(Basis(Vector3.RIGHT, 0.10 * m.kick), Vector3(0.0, 0.0, 0.05 * m.kick)) * m.moved
 
 ## a place in front of the eyes, as first person has it, by this body
@@ -73,7 +80,7 @@ static func reach(body: MobModel, m: Moment, dt := 0.0) -> void:
 	for arm: String in now:      # (no arm is quicker than this, however short its way is in first person)
 		if dt > 0.0 and m.was.has(arm): now[arm] = (m.was[arm] as Vector3).move_toward(now[arm], QUICKEST * dt)
 	m.was = now
-	body.reach = {"armL": now.armL, "armR": now.armR, "gun": true, "left": m.left, "up": m.up}
+	body.reach = {"armL": now.armL, "armR": now.armR, "gun": true, "left": m.left, "up": m.up, "lone": m.kind == "flintlock"}
 
 ## after it: the gun, where the hands have it; in the right fist, across the body, while the arms do something else (climbing, riding)
 static func hold(body: MobModel, gun: Node3D, m: Moment) -> void:
@@ -81,4 +88,4 @@ static func hold(body: MobModel, gun: Node3D, m: Moment) -> void:
 	var by_right := m.r_on if m.gripped else 0.0
 	var share := maxf(body.reached, m.up)
 	t.origin += (body.fist("armR") - t * m.r) * maxf(by_right, 1.0 - share)
-	gun.transform = Transform3D(Basis(_carried(m.kind).slerp(t.basis.get_rotation_quaternion(), share)), t.origin)
+	gun.transform = Transform3D(Basis((_carried(m.kind) if share < 0.99 else t.basis.get_rotation_quaternion()).slerp(t.basis.get_rotation_quaternion(), share)), t.origin)

@@ -29,6 +29,7 @@ func _exit_tree() -> void:
 	Events.off("player_swing", _on_swing)
 	Events.off("sfx", _on_sfx)
 	Events.off("arrow_loosed", _on_arrow)
+	Events.off("gun_smoke", _on_smoke)
 	Game.together = false
 
 func _on_swing(_d: Dictionary) -> void: _swings += 1
@@ -52,6 +53,15 @@ func my_step() -> Wire.Step:
 			[Wire.FLY, p.flying], [Wire.DOWN, main.survival.dead], [Wire.RIDE, p.riding()], [Wire.EAT, main.interaction.eating >= 0.0],
 			[Wire.AIM, w != null and w.ads > 0.3], [Wire.DRAW, w != null and w.draw > 0.02], [Wire.BUSY, Game.state != Game.State.PLAYING]]:
 		if f[1]: s.flags |= f[0]
+	var gun = main.interaction.held()
+	if w != null and Guns.is_gun(gun):
+		if w._last_id == s.held:
+			var at := w.hands_at()
+			s.act = at[0]
+			s.far = at[1]
+		s.step = Guns.step_of(gun)
+		s.jam = Guns.jammed(gun)
+		s.rounds = Guns.mag_of(gun)
 	return s
 
 func my_looks() -> Dictionary:
@@ -94,6 +104,7 @@ var _quiet := false                  # what they told us isn't told back
 func hear() -> void:
 	Events.on("sfx", _on_sfx)
 	Events.on("arrow_loosed", _on_arrow)
+	Events.on("gun_smoke", _on_smoke)
 
 ## to the others: the host tells those who are near, a guest the host
 func pass_on(_kind: int, _d: Dictionary) -> void: pass
@@ -106,7 +117,7 @@ func _on_sfx(d: Dictionary) -> void:
 	if creature and Game.visiting(): return
 	var at = d.get("pos")
 	if at == null:
-		if not n in YOURS and not n.begins_with("gun_"): return
+		if not n in YOURS and not n.begins_with("gun_") and not n.begins_with("flint_"): return
 		at = main.player.eye_position()
 	var out := {"pos": at, "name": n}
 	for k in ["vol", "pitch", "mat", "tell", "foot", "far", "open"]: if d.has(k): out[k] = d[k]
@@ -120,6 +131,9 @@ func _on_arrow(d: Dictionary) -> void:
 		out.to = d.to.id if d.get("to") is Friend else Link.HOST
 	pass_on(Wire.SHOT, out)
 
+func _on_smoke(d: Dictionary) -> void:
+	if not _quiet: pass_on(Wire.SHOT, {"at": d.at, "smoke": d.smoke})
+
 ## what was heard or shot, and how it's passed on: {} if it can't have been (a guest makes its noises where it stands)
 func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:
 	var out := {}
@@ -131,6 +145,12 @@ func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:
 		if d.has("far"): out.far = Wire.number(d.far, 0.0, 1.0)
 		if near == Vector3.INF or near.distance_to(out.pos) < 24.0: Events.emit_event("sfx", out)
 		else: out = {}
+	elif d.get("smoke") is Vector3:
+		# a flintlock's: from a guest only which way it goes, and one in two seconds; where, we know ourselves
+		var way := Wire.vec(d.smoke, 1.0)
+		if way.length() > 0.5 and main.mobs != null and main.mobs.smoke != null:
+			out = {"at": Wire.vec(d.get("at")) if near == Vector3.INF else near + Vector3(0, Player.EYE, 0) + way.normalized() * 0.5, "smoke": way.normalized()}
+			main.mobs.smoke.put(out.at, out.smoke)
 	else:
 		out = {"at": Wire.vec(d.get("at")), "vel": Wire.vec(d.get("vel"), 80.0)}
 		var kind_of := Wire.text(d.get("kind"), 8)            # (what a boss throws: only the host has those)
