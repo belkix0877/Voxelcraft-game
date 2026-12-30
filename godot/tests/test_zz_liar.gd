@@ -704,9 +704,16 @@ func _honest() -> void:
 	w.set_block(p.x, p.y - 1, p.z, Blocks.STONE)
 	w.set_block(p.x, p.y, p.z, Blocks.WATER)
 	v.catches = 3.0
-	for i in 9: l.say(Wire.FROM, {"how": "fish", "id": fish})
+	for i in 9: l.say(Wire.FROM, {"how": "fish", "id": fish, "at": Vector3(p) + Vector3(0.9, 1.1, 0.2)})
 	await _wait(200)
 	_ok(had.call(fish) >= 1 and had.call(fish) <= 3, "nine fish in a moment: %d (and a few are fine)" % had.call(fish))
+	v.catches = 3.0
+	var n: int = had.call(fish)
+	l.say(Wire.FROM, {"how": "fish", "id": fish, "at": l.at + Vector3(0, 40, 0)})
+	l.say(Wire.FROM, {"how": "fish", "id": fish, "at": l.at + Vector3(900, 0, 0)})
+	l.say(Wire.FROM, {"how": "fish", "id": fish})
+	await _wait(200)
+	_ok(had.call(fish) == n, "fish out of the air")
 	w.set_block(p.x, p.y - 1, p.z, Blocks.FARMLAND)
 	w.set_block(p.x, p.y, p.z, Blocks.WHEAT, 0)
 	var meal := int(Data.item_ids.BONE_MEAL)

@@ -12,6 +12,7 @@ const LAND_A_FRAME := 3
 const LOOKS_AT := 2                  # pieces of land a frame, to see whether a guest made the same
 const THINGS_MOST := 65536
 const STRICT := true                 # what can't be is refused and taken back; otherwise it's only written down (notes)
+const CAST := 48.0                   # blocks from a guest to their fish, at the most
 const RACE := 3000                   # ms: two of you broke the same block, and both have what came of it
 
 class Visitor:
@@ -530,8 +531,9 @@ func _came_by(v: Visitor, d: Dictionary) -> void:
 			for r: Dictionary in q.get("rewards", []): v.tally.gain(Tally.one(main.journal.item_id(String(r.get("item", ""))), int(r.get("count", 1))))
 		"fish":
 			var id := Wire.whole(d.get("id"), 0, 65535)
-			if v.catches < 1.0 or not Fishes.gives(id) or not v.tally.has_any([Angling.line_id(), Angling.rod_id()]) or not _by_water(v.at): return
+			if v.catches < 1.0 or not Fishes.gives(id) or not v.tally.has_any([Angling.line_id(), Angling.rod_id()]): return
 			v.catches -= 1.0
+			if not _by_water(Wire.vec(d.get("at")), v.at): return
 			v.tally.gain(Tally.one(id))
 		"gift":
 			var m := herd.by_number(Wire.whole(d.get("n"), 0, 1 << 40))
@@ -558,11 +560,14 @@ func _came_by(v: Visitor, d: Dictionary) -> void:
 				n += paid.n[id]
 			if n == int(offer[1]) and v.tally.pay(paid): v.tally.gain(Tally.one(int(offer[2]), int(offer[3])))
 
-func _by_water(at: Vector3) -> bool:
-	for x in range(-24, 25, 3):
-		for z in range(-24, 25, 3):
-			for y in range(-14, 4):
-				if main.world.get_block(floori(at.x) + x, floori(at.y) + y, floori(at.z) + z) in [Blocks.WATER, Blocks.ICE]: return true
+## the water it came out of, within a cast of them (they say where: looking for it would take too long)
+func _by_water(at: Vector3, them: Vector3) -> bool:
+	if at.distance_to(them) > CAST: return false
+	var o := Vector3i(at.floor())
+	for x in [0, -1, 1]:
+		for z in [0, -1, 1]:
+			for y in range(1, -3, -1):
+				if main.world.get_block(o.x + x, o.y + y, o.z + z) in [Blocks.WATER, Blocks.ICE]: return true
 	return false
 
 # ── what is theirs ──

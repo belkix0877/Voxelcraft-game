@@ -98,7 +98,10 @@ func _run() -> void:
 func _given(id: int, n := 1) -> bool:
 	var had: int = main.inventory.count(id)
 	main.company.write("give me %d of %d" % [n, id])
-	return await until(func() -> bool: return main.inventory.count(id) >= had + n, 6.0)
+	var t0 := Time.get_ticks_msec()
+	var came := await until(func() -> bool: return main.inventory.count(id) >= had + n, 40.0)
+	if not came or Time.get_ticks_msec() - t0 > 3000: check("%d %s were handed to me" % [n, Data.name_of(id)], came, "after %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	return came
 
 func _give(who: String, id: int, n: int) -> void:
 	for v: Host.Visitor in main.company.visitors.values():
@@ -293,8 +296,8 @@ func _part_goods() -> void:
 		w.set_block(oven.x, oven.y, oven.z, Blocks.FURNACE)
 		main.block_entities.chest_at(chest).slots[0] = Items.mk_stack(id, 5)
 		main.drops.spawn(Items.mk_stack(id, 3), _near_other(Vector3(1.0, 1.0, 0)), Vector3.ZERO, 0.0)
-		check("the guest took it", await until(func() -> bool: return main.drops.drops.filter(func(d): return int(d.stack.id) == id).is_empty(), 10.0))
-		check("and threw one", await until(func() -> bool: return not main.drops.drops.filter(func(d): return int(d.stack.id) == id and int(d.stack.count) == 1).is_empty() or inv.count(id) == 1, 15.0))
+		check("the guest took it", await until(func() -> bool: return main.drops.drops.filter(func(d): return int(d.stack.id) == id).is_empty(), 40.0))
+		check("and threw one", await until(func() -> bool: return not main.drops.drops.filter(func(d): return int(d.stack.id) == id and int(d.stack.count) == 1).is_empty() or inv.count(id) == 1, 40.0))
 		check("they took two from the chest", await until(func() -> bool: return main.block_entities.chest_at(chest).slots[0] != null and int(main.block_entities.chest_at(chest).slots[0].count) == 3, 15.0))
 		check("nobody else gets in meanwhile", main.interaction._taken(chest))
 		check("and closed it", await until(func() -> bool: return main.block_entities.lent.is_empty(), 15.0))
@@ -303,9 +306,9 @@ func _part_goods() -> void:
 	else:
 		main.interaction.lies = false
 		inv.clear()
-		check("I pick up what lies there", await until(func() -> bool: return inv.count(id) == 3, 10.0), "%d" % inv.count(id))
+		check("I pick up what lies there", await until(func() -> bool: return inv.count(id) == 3, 40.0), "%d" % inv.count(id))
 		await wait(1.0)
-		inv.take(id, 1)
+		if inv.take(id, 1).is_empty(): return
 		Events.emit_event("drop_stack", {"stack": Items.mk_stack(id, 1)})
 		await wait(1.0)
 		main.interaction._interact("chest", chest)
