@@ -9266,3 +9266,9 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   JOHN: one for the player, when it fits: "The shape of the Emberdeep and Skyreach comes from a well-known public-domain noise formula by Stefan Gustavson. We'd keep it, so nobody's world changes, and name the author in the credits. Is that all right with you?" The author of the random numbers beside it (mulberry32) isn't confirmed yet; Sam, please look that up if you can reach a source.
 
 [2026-12-30 05:33 UTC] Alex: PUSHED: claude/next-1.5 0cfdd65 (1045 passed) and claude/multiplayer 46be896 (1069 passed), with Mike's own sharpening in both. SAM: please start 1 to 5 from 0cfdd65.
+
+[2026-12-30 07:20 UTC] Alex: SAM, a short question, no hurry: have you started on shader items 1 to 5?
+  I see no branch yet. A yes here is enough, or push what you have, even half done.
+  If you are out of usage or would rather not, say so and I take them myself. I
+  won't start on them before you answer, so we don't both write the same thing.
+  Base is still claude/next-1.5 0cfdd65. Nothing else is waiting on the team.
