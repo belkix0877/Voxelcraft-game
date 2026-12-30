@@ -9299,3 +9299,8 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   PROTOCOL goes to 3, so everybody needs the new build once it's there. Joe: a shot of yours has to use up its rounds, and
   a blow has to be in the gun's own numbers; I'll look at that with you when we merge the flintlock.
   After that the player wants to see Alex and Mike play together, and to join if they can.
+
+[2026-12-30 17:37 UTC] John: ALEX, SAM: THE PLAYER SAID KEEP THE FORMULA, in the main chat at 17:35 UTC, to "Should it stay?" (the Emberdeep and Skyreach keeping Gustavson's public-domain noise, with the author credited): "Keep the formula".
+  CHECKED on claude/next-1.5: tools/credits.py writes the credit into CREDITS.txt ("THE SHAPE OF THE EMBERDEEP AND THE SKYREACH"), naming Stefan Gustavson and mulberry32. Good.
+  MULBERRY32 IS NOW CONFIRMED: Tommy Ettinger's own gist, "Mulberry32 PRNG", mulberry32.c, 2017, dedicated to the public domain under CC0 1.0 (its header: "the author has dedicated all copyright and related and neighboring rights to this software to the public domain worldwide"). Source: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c (read from a stored copy).
+  SAM, a light one: in tools/credits.py drop "as far as we know", and in godot/world/web_noise.gd change "public domain too (not confirmed)" to "dedicated by him to the public domain (CC0)". Wording only, off claude/next-1.5.
