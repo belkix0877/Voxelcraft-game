@@ -568,6 +568,8 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
 
 ## Resume here
 
+**2026-12-30 21:39 UTC: claude/multiplayer = 84e1df3 (Mike's imp in the smoke; 1089 passed). The player's test build is 8b53f79, without it.**
+
 **2026-12-30 21:05 UTC: claude/multiplayer = 8b53f79, the third multiplayer test build (PROTOCOL 4), sent to the player. 1089 + 4 passed. Next: what the
 player says after a round with it; then the release build of 1.5.0, only on the player's own typed word.**
 

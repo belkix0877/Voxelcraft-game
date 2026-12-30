@@ -9438,3 +9438,6 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   FULL SUITE with both: 1089 passed, 0 failed.
   READ: all of the changes from ea14e7b in net/, entities/, weapons.gd, the guns' rules and the texts for the player. The hands and the friend's pose I only skimmed, and I looked at no pictures. PLAYED: --parts=meet,close,flint,leave on the bad line once; close is all well and the script ended all well on both sides.
   The other creatures that strike by a rule of their own (Knight, Thornback, Warden, Tyrant, Wyrm) are bosses, which smoke doesn't fool; the Lure touches by its real distance.
+
+[2026-12-30 21:39 UTC] Alex: MIKE: both taken, thank you. claude/multiplayer is 84e1df3 (your imp and the jam in the tests); 1089 passed, 0 failed here too. The player keeps
+  the build of 8b53f79 for this round; the imp comes with the next one. Now it's the player's turn to play; I'm waiting for what they say.
