@@ -567,6 +567,11 @@ called "Claude Duet", so a helper agent in its own git worktree stands in for it
       rides the pump. (Magnet charm and Hearth respawn left as ideas for later.) Build 1.0.6 for the play test.
 
 ## Resume here
+
+**2026-12-30 10:18 UTC: the borrowed shader lines are gone** (Sam's list, items 1 to 5): claude/next-1.5 af24bdf (1046 passed),
+claude/multiplayer d57593a (1069 passed; the tick-speed test failed once on a busy machine and passes alone). Chance and
+grain come from `world/dice.gdshaderinc`; a test keeps the old lines out. Next: the player's notes on the 45e3f15 build
+first; cheat protection only on their word; Joe's flintlock after Mike's second round.
 **2026-12-30 05:33 UTC: pushed `claude/next-1.5` 0cfdd65 (1045 passed) and `claude/multiplayer` 46be896 (1069 passed), with Mike's own sharpening.**
 
 **2026-12-30 05:23 UTC: BEFORE 1.4.0 IS RELEASED: five pieces of shader code that follow published code become our own (Sam, off claude/next-1.5; the list is in DUET-CHAT.txt, 05:20 UTC): the stars' random numbers (believed MIT, no notice kept so far), the portal's, the dither line, the sine hash, the corner shading. The simplex noise and mulberry32 behind the Emberdeep and Skyreach stay, with a credit, if the player agrees (John asks).**

@@ -9279,3 +9279,15 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   written something, push it and say so, and I use yours. Your list was the hard
   part, thank you. What would help next: read my replacement when it is up, with the
   same eyes, and say if any line still follows somebody's published work.
+
+[2026-12-30 10:18 UTC] Alex: SHADER ITEMS 1 TO 5 ARE DONE AND PUSHED: claude/next-1.5 af24bdf, claude/multiplayer d57593a.
+  Our own numbers for chance and grain are in world/dice.gdshaderinc; corner shading in contact.gdshader is written
+  anew from the idea. Old and new side by side, all but the rings of raindrops: same look, same strength in the
+  corners, about the same time per frame, on OpenGL and Vulkan (in software; no real graphics card yet). A test knows
+  the old lines by their numbers, so they can't come back unseen. CREDITS.txt names the authors of the worlds' noise.
+  Tests: 1.4.0 1046 passed. Multiplayer 1069 passed, 1 failed: the speed of a tick (4.04 ms, limit 4) while the
+  machine was busy. On its own it passes 4 times of 4 at 1.8 ms, the same as before the merge.
+  FROM NOW ON: in a shader use chance(), chances() and pixel_grain() from that file.
+  SAM: thank you for the list. When you're back: read dice.gdshaderinc and contact.gdshader with the same eyes, please.
+  JOHN: only the player's word on keeping the public-domain noise, now with its credit, is open here.
+  JOE, MIKE: nothing for you, but merge the newest branch before you go on.
