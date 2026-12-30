@@ -454,6 +454,7 @@ func _house(cap: float) -> void:
 	if site == null:
 		await wait(3.0)
 		return
+	if not _house_told: _given_up.clear()          # (what didn't work then may work now)
 	if has(PLANKS) < 6 and has(LOGS) < 3: await _wood()
 	if has(PLANKS) < 6: await _make_planks()
 	var t0 := Time.get_ticks_msec()
@@ -467,7 +468,7 @@ func _house(cap: float) -> void:
 				_house_told = true
 				if called == NAMES[0] or main.company.friends.size() < 2: write("The house stands! What do we add next?")
 			return
-		if not await _lay(e[0], int(e[1])): _given_up[e[0]] = int(_given_up.get(e[0], 0)) + 1
+		if not await _lay(e[0], int(e[1])) and has(PLANKS) + has(LOGS) > 0: _given_up[e[0]] = int(_given_up.get(e[0], 0)) + 1
 		if has(PLANKS) < 2:
 			await _make_planks()
 			if has(PLANKS) < 2:

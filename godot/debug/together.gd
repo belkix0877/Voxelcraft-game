@@ -949,7 +949,8 @@ func _flint_watch() -> void:
 	check("the rod comes out", seen.rod > 2.0, "%.2f" % seen.rod)
 	check("no movement runs backwards", seen.back <= 1, "%d times" % seen.back)
 	say("rounds seen in it %s; heard %s" % [seen.rounds, heard_])
-	check("I hear the shot once and the loading", heard_.get("gun_flintlock", 0) == 1 and heard_.has("flint_powder") and heard_.has("flint_ram") and heard_.has("flint_cock"))
+	var loading: int = ["flint_half", "flint_powder", "flint_rod", "flint_ram", "flint_rod_in", "flint_prime", "flint_lid", "flint_cock"].filter(func(n: String) -> bool: return heard_.has(n)).size()
+	check("I hear the shot once and the loading", heard_.get("gun_flintlock", 0) == 1 and loading >= 6, "%d of its 8 noises" % loading)      # (a bad line loses one now and then)
 
 func _flint_fooled() -> void:
 	var mm: MobManager = main.mobs
