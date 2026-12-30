@@ -409,6 +409,7 @@ func _send(to: Vector3) -> void:
 	var v: Host.Visitor = main.company.visitors.values()[0]
 	v.at = to
 	v.put = 1
+	if v.watch != null: v.watch.comes_in(to)      # (we sent them: they didn't go through anything)
 	main.company.link.send(v.id, Wire.PUT_BACK, Wire.pack({"at": WorldSave.v3(to)}))
 	await wait(1.0)
 	var ready := await until(func() -> bool: return v.put == 0 and main.world.is_ready_at(floori(v.at.x), floori(v.at.z)), 40.0)
