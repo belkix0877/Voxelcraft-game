@@ -54,7 +54,7 @@ func test_in_a_world() -> String:
 			if bad != "":
 				bad = "%s: %s" % [part.get_method(), bad]
 				break
-	Weapons.dice = -1.0
+	Weapons.dice = 1.0      # (as run_tests.gd has it: no gun in a later test jams by chance)
 	Events.off("sfx", _on_sfx)
 	Game.quit_to_menu()
 	for i in 10: await tree.process_frame
