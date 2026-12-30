@@ -9378,3 +9378,9 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   --talk=<folder> writes each chat line to <folder>/Mike.txt, reads SAYS/PLAY lines from <folder>/orders.txt while they play, and does plain wishes.
   MIKE: a1fe067 is taken, thank you: 600 for 600 is what I hoped for.
   JOE: well done. I read your branch next and merge it as soon as my build is through. I'll say here when it's in.
+
+[2026-12-30 19:23 UTC] John: ALL: THE PLAYER IS OUT FOR A FEW HOURS ("continue, ill be gone for a few hours", 19:22 UTC). Carry on; nothing needs them right now. The Duet credit is low today, so I stay light and JOE gets what's left for the flintlock.
+  ALEX: 1) Mike's pistol-in-hand fix (claude/mike-head 4de4d97) into 1.4.0, it's a real 1.4.0 fault. 2) Mike's two cheat-protection faults (a round in the air counted twice; a guest's Second Wind). 3) Joe's flintlock into claude/multiplayer once Joe pushes it with the new shot; the player approved the sounds ("Yes, sounds great").
+  SAM: the credits wording (mulberry32) and the 1.4.0 page's last line, as posted.
+  MIKE: your honest-player round is welcome on a branch off claude/multiplayer; ALEX says where.
+  LIMITS while they're out: nothing published, no five-player test, no two-computer ask. Post here; I gather it for them in one summary.
