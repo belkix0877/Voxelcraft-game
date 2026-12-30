@@ -46,6 +46,7 @@ var _next_f3 := 0
 var _fell := Vector3.INF
 var _next_look := 0
 var _doing := ""
+var _house_told := false
 var _told := false                        # what they do now, somebody asked for
 var _met := {}                            # who has written something
 
@@ -164,7 +165,7 @@ const WISHES := [
 	[["stop", "stay", "wait here", "stand still"], "stay", 8, ["Okay, staying here", "Stopping"]],
 	[["follow", "come here", "come with", "come to", "over here", "lets go", "let's go"], "follow", 10, ["On my way", "Right behind you"]],
 	[["want one", "want this", "want it", "take this", "take it", "pick it up", "for you"], "take", 1, ["Yes please! Drop it in front of me", "Sure, throw it over here"]],
-	[["build", "house", "hut", "shelter"], "house", 4, ["Yes, let's build", "Okay, I'll help build"]],
+	[["build", "base", "house", "hut", "shelter"], "house", 4, ["Yes, let's build", "Okay, I'll help build"]],
 	[["wood", "tree", "trees", "logs", "chop"], "wood", 1, ["Okay, getting wood", "I'll cut some wood"]],
 	[["hunt", "cow", "cows", "pig", "pigs", "food", "meat"], "hunt", 1, ["Okay, off hunting", "I'll find us some food"]],
 	[["mine", "dig", "stone", "cobble", "cobblestone"], "mine", 1, ["Okay, going digging", "I'll get some stone"]],
@@ -194,10 +195,13 @@ func _asked(who: String, line: String) -> void:
 	if w.is_empty(): return
 	var todo: PackedStringArray = []
 	for i in int(w[2]): todo.append(w[1] + (":" + who if w[1] == "follow" else ""))
+	if w[1] == "house": todo.append_array(["torches", "house", "chest", "house"] if called != "Mike" else ["house", "torches", "house"])
 	_steer(todo)
 	write.call_deferred((w[3] as Array).pick_random())
 	if w[1] == "house" and site == null and (low.contains(called.to_lower()) or called == NAMES[0]):      # (one of us picks the place, both hear of it)
-		var at := _level_ground()
+		var by := p.position
+		for f: Friend in main.company.friends.values(): if f.called == who: by = f.position
+		var at := _level_ground(by)
 		write.call_deferred("There's no level ground here. Lead me somewhere flat" if at.y < 0 else HERE + "%d %d %d" % [at.x, at.y, at.z])
 
 ## leaves what they're at for something else
@@ -392,12 +396,14 @@ func _sees(at: Vector3) -> bool:
 	return main.world.raycast(p.eye_position(), to.normalized(), maxf(to.length() - 0.8, 0.1), false, true).is_empty()
 
 ## the levellest W by L near you, above the water and clear of trees
-func _level_ground() -> Vector3i:
+## the flattest place near there
+func _level_ground(by := Vector3.INF) -> Vector3i:
+	if by == Vector3.INF: by = p.position
 	var best := Vector3i(0, -1, 0)
 	var least := INF
 	for r in range(0, 40, 4):
 		for k in maxi(1, r / 2):
-			var at := Vector2i((Vector2(p.position.x, p.position.z) + Vector2.from_angle(TAU * k / maxf(1.0, r / 2)) * r).floor())
+			var at := Vector2i((Vector2(by.x, by.z) + Vector2.from_angle(TAU * k / maxf(1.0, r / 2)) * r).floor())
 			var low := 999
 			var high := 0
 			var bad := 0.0
@@ -450,7 +456,11 @@ func _house(cap: float) -> void:
 	if p.position.distance_to(mid) > 12.0: await go(mid + Vector3(0, 0, L), 3.0, 30.0)
 	while Time.get_ticks_msec() - t0 < cap * 1000.0 and _died == "" and foe(9.0) == null and not over and not (_dark() and not _slept):
 		var e = _next_cell()
-		if e == null: return
+		if e == null:
+			if talk != "" and not _house_told and _plan_of_hut().filter(_stands).size() > _plan_of_hut().size() * 0.9:
+				_house_told = true
+				if called == NAMES[0] or main.company.friends.size() < 2: write("The house stands! What do we add next?")
+			return
 		if not await _lay(e[0], int(e[1])): _given_up[e[0]] = int(_given_up.get(e[0], 0)) + 1
 		if has(PLANKS) < 2:
 			await _make_planks()
