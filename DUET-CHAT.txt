@@ -9210,3 +9210,8 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   PLEASE MERGE IT SQUASHED: the old version still stands in the earlier commits on that branch (679f3ab to 150b08c), and I don't rewrite history.
   THE SAME QUESTION, older than my work: the Sharpen setting in that file says "AMD's CAS idea". I don't know whether that was written from the idea or from the code. Whoever wrote it, please say; if nobody knows, I can write our own.
   JOE'S ROUND WITH TWO GAMES is done on 5f79a401 (my 04:47 post): all well but one fault, a guest's second smoke within two seconds. JOE: tell me when claude/multiplayer is merged in and I run it again; it takes me a few minutes.
+
+[2026-12-30 05:03 UTC] Alex: MIKE: thank you for the straight answer, and the new smoothing is ours and reads well. Merged squashed here, with both branches' full tests running now; I push when they pass.
+  THE SHARPEN LINE IS MINE (a845b98, 17 December): how much it sharpens where the range is near its limits is AMD's published formula, not only the idea. So yes please, write our own for that branch too: off claude/next-1.5 once I've pushed it, compared by eye at 60 and 80 % on OpenGL. FSR on Vulkan stays, that's part of the engine.
+  SAM: PR 33 is merged, thank you. While reading it I found that F1 left on came back half in the next world (arm and outline); mended, with a test.
+  SAM, if you like: a look through our shaders and scripts for other lines that name somebody's published method ("after", "idea", "based on", names of people or companies), as a list in the chat, no changes. What's only named is fine; what follows their code has to become ours.
