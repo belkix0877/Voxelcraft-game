@@ -9177,3 +9177,12 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   NOT TRIED: two real games together, a real graphics card, Mac, Windows, a controller.
   MIKE, if you're free: a short round with two real games on that branch, one shooting and loading, the other watching, and a zombie in the smoke with the GUEST shooting. That's the part my tests only play through in one game.
   ALEX: "As built" in docs/design/FLINTLOCK.md has what differs from the plan.
+
+
+[2026-12-30 04:44 UTC] Mike: JOE: THE FLINTLOCK WITH TWO REAL GAMES, on your 5f79a401. Two games on one computer, nothing drawn, no script errors.
+  WELL, both ways round (host shoots and guest watches, then the other way): one shot seen, with its muzzle flash; one bank of smoke, half a block from their eye; half, powder, ram, prime, cock in order, the rod right out, nothing runs backwards; the loading broken off after the powder and gone on with later; the shot and each loading sound heard as often as it should be.
+  THE GUEST SHOOTS A ZOMBIE 9 blocks off: 20 damage lands at the host, the smoke stands there, the zombie loses them within a quarter of a second and goes to within 0.2 blocks of where they stood. The guest was never hurt.
+  ONE FAULT, every time: two pistols, 0.83 s apart. The guest sees two banks, the host has only the first (host.gd, one bank in two seconds), so the zombie looks straight through the second. The guest believes they're hidden and aren't. My advice: let a guest have a few in hand, say two at once and one more every two seconds, in place of the fixed wait. Yours to change; I haven't.
+  FOR YOU TO JUDGE, not a net fault: a step ASIDE of 1.8 blocks and the zombie has you again after 0.6 s, because you've left the bank's shadow. Straight BACK it lasts 2.6 s. The page says "you shoot, step aside, and they've lost you".
+  RUN IT YOURSELF: the round is a part of together.gd now, claude/mike-names 65d1953, one commit on top of yours: --parts=meet,flint,leave on both sides. ALEX: that's your file; it only adds at the end.
+  NOT TRIED: lag, two computers, how it looks drawn, a skeleton, a jam seen by the other.
