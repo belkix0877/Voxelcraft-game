@@ -40,6 +40,7 @@ vec3 light_curve(vec3 l) {
 }
 
 #include "res://world/natural_light.gdshaderinc"
+#include "res://world/dice.gdshaderinc"
 
 // Godot 4.3's own OpenGL colour conversions (drivers/gles3/shaders/tonemap_inc.glsl), so the sun pass can
 // work out exactly what the engine will do with its light
@@ -74,18 +75,13 @@ vec3 glow_light(vec3 nw) {
 	return amb * sky_exp * facing + block_light_color * (b * b * block_light_strength) + vec3(min_light + brightness * 0.05);
 }
 
-// screen-space dither threshold (interleaved gradient noise)
-float dither(vec2 p) {
-	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-}
-
 // how much of a scar this texel of the skin is: 1 the pale line, below 0 the dark edge beside it
 float scar_at(vec2 px) {
 	vec2 wide = scar_face.zw - scar_face.xy;
 	vec2 p = floor(px - scar_face.xy);
 	if (p.x < 0.0 || p.y < 0.0 || p.x >= wide.x || p.y >= wide.y) return 0.0;
 	float down = (p.y + 0.5) / wide.y;
-	float jag = step(0.55, fract(sin(p.y * 12.9898 + 4.1) * 43758.5453));
+	float jag = step(0.55, chance(ivec3(0, int(p.y), 4)));
 	float a = p.x - floor(mix(0.82, 0.5, down) * wide.x + jag);
 	if (a == 0.0 && p.y < wide.y - 1.0) return 1.0;
 	if (scar > 1.5) {
@@ -109,12 +105,12 @@ void fragment() {
 	if (t.a < 0.5) discard;
 	FOG = air_here;
 	SPECULAR = 0.5 * pow(clamp(sky_light, 0.0, 1.0), 1.6);      // the terrain's sky_sheen()
-	if (fade < 0.999 && fade < dither(FRAGCOORD.xy)) discard;
+	if (fade < 0.999 && fade < pixel_grain(FRAGCOORD.xy)) discard;
 	float ash = 0.0;
 	if (crumble < 8.0) {
 		// texel by texel, the ones about to go pale first
-		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
-		float left = crumble + fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453) * 0.3 - stands.y;
+		ivec2 bit = ivec2(UV * vec2(textureSize(skin, 0)));
+		float left = crumble + chance(ivec3(bit, 1)) * 0.3 - stands.y;
 		if (stands.y < 1.33 && distance(stands.xz, outlasts) < 0.18) left += 2.5;
 		if (left < 0.0) discard;
 		ash = 1.0 - smoothstep(0.0, 0.25, left);
@@ -136,8 +132,8 @@ void fragment() {
 	EMISSION += t.rgb * smoothstep(1.6, 2.6, t.b / max(t.r, 0.01)) * smoothstep(0.3, 0.6, t.b) * cold_glow;
 	if (gathers.a > 0.0) {
 		// texel by texel from the feet up, brightest where it has just got to
-		vec2 bit = floor(UV * vec2(textureSize(skin, 0)));
-		float up = gathers.a * 1.35 - stands.y / tall - fract(sin(dot(bit, vec2(41.17, 289.31))) * 43758.5453) * 0.3;
+		ivec2 bit = ivec2(UV * vec2(textureSize(skin, 0)));
+		float up = gathers.a * 1.35 - stands.y / tall - chance(ivec3(bit, 2)) * 0.3;
 		float edge = smoothstep(0.0, 0.04, up) * (1.0 - smoothstep(0.04, 0.35, up));
 		EMISSION += light_curve(gathers.rgb) * (smoothstep(0.0, 0.08, up) * (0.045 + 0.30 * max(t.r, max(t.g, t.b))) + edge * 0.42);
 	}
