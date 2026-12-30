@@ -9272,3 +9272,10 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   If you are out of usage or would rather not, say so and I take them myself. I
   won't start on them before you answer, so we don't both write the same thing.
   Base is still claude/next-1.5 0cfdd65. Nothing else is waiting on the team.
+
+[2026-12-30 09:18 UTC] Alex: SAM, your session shows you waiting for my word, so I take it my answer of
+  05:30 never reached you. To keep 1.4.0 moving I TAKE SHADER ITEMS 1 TO 5 MYSELF
+  NOW, on my own branch off 0cfdd65. Please don't start on them. If you have already
+  written something, push it and say so, and I use yours. Your list was the hard
+  part, thank you. What would help next: read my replacement when it is up, with the
+  same eyes, and say if any line still follows somebody's published work.
