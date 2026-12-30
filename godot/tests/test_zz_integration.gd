@@ -22,12 +22,16 @@ func test_play_a_world() -> String:
 	await _frames(2)
 	var info := Game.create_world("Integration", "1234", "survival")
 	var t0 := Time.get_ticks_msec()
+	main.hud_hidden = true          # (F1 from the world before)
 	Game.play_world(info)
 	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() - t0 < 120000:
 		await _frames(1)
 	var load_ms := Time.get_ticks_msec() - t0
 	print("  world loaded in %d ms, %d chunks" % [load_ms, main.world.chunks.size()])
 	if Game.state != Game.State.PLAYING: return "never reached PLAYING"
+	if not main.view.hide_fp or not main.interaction._hud_hidden: return "F1 was on, and in the next world the arm and the outline are back"
+	main.hud_hidden = false
+	Events.emit_event("hud_hidden", {"hidden": false})
 	var p: Player = main.player
 	# settle onto the ground
 	await _frames(90)

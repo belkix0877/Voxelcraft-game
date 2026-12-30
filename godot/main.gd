@@ -355,6 +355,7 @@ func _start_world(info: Dictionary) -> void:
 	Game.set_state(Game.State.PLAYING)
 	interaction.announce()
 	survival.send_vitals(true)
+	if hud_hidden: Events.emit_event("hud_hidden", {"hidden": true})      # (F1 is still on from the world before)
 	Events.emit_event("hud_info", {"world": info.get("name", ""), "day": day})
 	Events.emit_event("toast", {"text": "Creative mode" if player.creative else "Survival"})
 	if guest == null: _open_if_asked()
