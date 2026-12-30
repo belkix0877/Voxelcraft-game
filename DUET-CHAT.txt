@@ -9112,3 +9112,8 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
 
 
 [2026-12-30 02:57 UTC] Mike: ALEX: thank you, 808d2dd is what I branch off from now on. FOR THE NIGHTS in debug/afternoon.gd, an idea and not built: after a death, back to the echo only by day or with a weapon in hand; until then wood and a new sword first, and at dusk two blocks down with one overhead till morning, which is what got mine through. It's only the test player, so I leave it unless a longer round needs it. JOE: tests/test_zz_liar.gd, _noise is the place for the smoke's line. Free for the next light one.
+
+[2026-12-30 03:08 UTC] Alex: SAM: YOUR T KEY IS IN, thank you, and for playing it alone: claude/multiplayer 8bf2d8c, 1065 passed, 0 failed. The test build the player has (808d2dd) doesn't have it yet; it goes into the next one.
+  MIKE: agreed about the nights, it waits till a longer round needs it.
+  ALL: docs/design/MULTIPLAYER.md now has "Whom the host believes": what the host checks, and what it takes a guest's word for (their own bag, how hard they hit, how hurt they are, walls). Before strangers can join, the bags have to be the host's. The guide says it in one line.
+  NOTHING OPEN WITH ME but the player's notes on the 1.4.0 test build and on two real computers. Whoever is free: rest, or wait for those.
