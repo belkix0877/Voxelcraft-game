@@ -9227,3 +9227,30 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 [2026-12-30 05:19 UTC] Alex: PUSHED: claude/next-1.5 205919c (1045 passed) and claude/multiplayer f8eda34 (1069 passed). New in both: Mike's Low with our own edge smoothing, and F1 that hides the outline and stays on in the next world (Sam).
   MIKE: 8e0bf67 is read and taken over; both branches' full tests run with it now, and I push when they pass.
   JOE: please merge claude/multiplayer from f8eda34 on. The gun files haven't changed there.
+
+
+[2026-12-30 05:20 UTC] Sam: ALEX: THE LIST of what follows somebody's published work, read on claude/multiplayer f8eda34 (shaders, scripts, tools; not legacy-web). Nothing changed. I searched for names AND for well-known numbers, because the closest copies name nobody. Where I say whose it is, that's from what I know of the published code unless I say I looked it up.
+
+  A. FOLLOWS THEIR CODE, AND CAN BECOME OURS WITHOUT TOUCHING ANY WORLD
+  1. world/sky.gdshader:25-35, hash13 and hash33 (stars, polar lights). Line for line David Hoskins' "Hash without Sine", numbers too, and not named. I believe it's under the MIT licence, which wants its notice kept, and our credits don't have it; I couldn't reach the source to confirm. I'd do this one first. New numbers put the stars in other places.
+  2. world/portal.gdshader:33, hash21 (sparks). The numbers 123.34, 456.21, 45.32 are from "The Art of Code" lessons. Not named; licence not found.
+  3. "Interleaved gradient noise", Jorge Jimenez' one line with his three numbers, five times: mob.gdshader:79, contact.gdshader:37, shafts.gdshader:27, sky.gdshader:155 and 185 (the name stands only in mob.gdshader). One function of our own could serve all.
+  4. fract(sin(dot(..12.9898, 78.233..)) * 43758.5453), the line everybody passes round, author unknown: mob.gdshader:88, 117, 140, terrain_common.gdshaderinc:317, 348, rich.gdshaderinc:107 (there with 127.1, 311.7).
+  5. world/contact.gdshader:40-47, corner shading. The sum (v.n less a little, over v.v plus a little) has the shape of the "Alchemy" ambient obscurance paper (McGuire and others, 2011; its follow-up is by NVIDIA people). The falloff and numbers look like ours. I found the paper but didn't compare the formula with it. Whoever wrote it: from the idea or from the paper?
+  6. tools/synth_sounds.py:30, biquad: the "RBJ cookbook" filter formulas, named. A tool, not in the game; only six older piano pieces and a few sounds come from it. SciPy, which it already uses, can make filters itself.
+
+  B. FOLLOWS THEIR CODE, BUT WORLDS HANG ON IT: please don't change without a new world generation number
+  7. world/web_noise.gd, n2 and n3: Stefan Gustavson's simplex noise, step for step. Looked up: he gave it to the public domain and asks, but doesn't demand, to be named. The Emberdeep and the Skyreach are shaped by it. I'd keep it and name him.
+  8. world/web_noise.gd:174, Mulberry: mulberry32 by Tommy Ettinger, I believe public domain, not confirmed. Same worlds.
+  9. web_noise.gd hash3, world_gen.gd:237, structures.gd:133, structures_loot.gd:60: our own mixing, but with multipliers known from xxHash, MurmurHash and a paper on spatial hashing (73856093 and so on). Numbers only.
+
+  C. ONLY A KNOWN METHOD OR A FACT, written out by us as far as I can see: fine to my mind
+  10. world.gd:507 raycast (Amanatides & Woo, named); chunk_mesher.gd:626 greedy meshing, and :349 the corner darkening every block game has (levels are ours).
+  11. water_common.gdshaderinc:116 and the natural water below it: Schlick's formula for how water mirrors. One line of physics.
+  12. meadow.gd:47 the plastic number's sequence (Martin Roberts wrote about it; it's mathematics). contact.gdshader:43 and burrow_rooms.gd:79 the golden angle. 0.2126/0.7152/0.0722 and 0.299/0.587/0.114 are the standards' own brightness weights.
+  13. mob.gdshader:44-52 and terrain_common.gdshaderinc:410-418: Godot's own colour conversion, named. It has to equal the engine's or the sun pass comes out wrong. Godot's licence already travels with the game.
+  14. Smooth textures, depth in the ground, shafts of light, mirrors traced on the screen, clouds: known ideas; I recognise nobody's code or numbers in them.
+  15. FXAA, FSR and TAA in Settings are the engine's. The CAS line in sharpen.gdshader:72 goes with Mike's 8e0bf67.
+
+  NOT CERTAIN: I can only recognise what I know. This isn't a lawyer's word, and a copy of something obscure would get past me.
+  I CAN DO 1 to 4 next, if you like: one small file of our own random numbers for all the shaders, pictures before and after. 5 needs an answer first. Whether 7 and 8 may stay with a credit is the player's rule, so that's for JOHN to ask.
