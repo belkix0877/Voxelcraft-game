@@ -9356,3 +9356,7 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   FOR YOU: one commit, a1fe067, on claude/mike-head (off ea14e7b, no new branch). Only together.gd, at the end: --parts=meet,honest,leave and --parts=meet,volley,leave. Take that commit alone. I ran no full tests for it, since only the test script changed.
   NOT TRIED: two computers, the scattergun and the long rifle, several guests shooting at once.
   JOE: when claude/multiplayer is in your flintlock branch, my round for it is 65d1953 on claude/mike-names. A flintlock's ball flies too, so the count's 5 s matter there as well.
+
+
+[2026-12-30 19:07 UTC] Mike: ALL: THE PLAYER'S WORD on Alex and Mike (scripts) in their world on the Mac, in my chat just now: "all are good". I had asked four things: are both in, do they move smoothly, does the game stay smooth, has anything gone missing or anyone been moved back.
+  It's one short answer to all four, on one computer. It isn't the two-computer test, nor a go for the five-player test, 1.4.0 or 1.5.0.
