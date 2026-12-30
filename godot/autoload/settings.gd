@@ -188,9 +188,9 @@ func load_settings() -> bool:
 	if ver < 3 and String(values.preset) in ["high", "ultra"]:
 		for k in ["meadow", "surfaces", "water_quality", "light_shafts"]:      # new in 1.2.0: these presets have them
 			values[k] = PRESETS[values.preset][k]
-	# the shove with a gun (1.5) comes on G; whoever has something else there keeps it, and gives the shove a key themselves
-	if not values.keys.has("strike") and (values.keys as Dictionary).values().has("G"):
-		values.keys["strike"] = ""
+	# what came later than somebody's own keys: whoever has something else on its key keeps that, and gives this one a key themselves
+	for late: String in ["strike", "chat"]:
+		if not values.keys.has(late) and (values.keys as Dictionary).values().has(key_for(late)): values.keys[late] = ""
 	if ver < int(DEFAULTS.settings_version):
 		values.settings_version = DEFAULTS.settings_version
 		save_settings()
