@@ -760,6 +760,11 @@ func _go_off(s: Dictionary, spec: Dictionary) -> void:
 		_quick_wait = Guns.QUICK_AGAIN
 	var shot := Bullets.Shot.new(self, spec, player.position)
 	var side := _muzzle(d)
+	# (told before the ball flies: up close it lands at once, and a friend's game has to hear of the shot before the hit)
+	if gift == "smoke" and mobs != null and mobs.smoke != null:
+		var at := eye + side + d * 0.5
+		mobs.smoke.put(at, d)
+		Events.emit_event("gun_smoke", {"at": at, "smoke": d})
 	for k in int(spec.get("pellets", 1)):
 		# a random direction inside the spread cone
 		var a := randf() * TAU
@@ -769,10 +774,6 @@ func _go_off(s: Dictionary, spec: Dictionary) -> void:
 		var dir := (d + u * cos(a) * r + v * sin(a) * r).normalized()
 		if mobs != null: mobs.bullets.loose(eye, dir, shot, side)
 	if mobs != null: mobs.bullets.off(shot)
-	if gift == "smoke" and mobs != null and mobs.smoke != null:
-		var at := eye + side + d * 0.5
-		mobs.smoke.put(at, d)
-		Events.emit_event("gun_smoke", {"at": at, "smoke": d})
 	var steady := 0.55 if Guns.has_att(s, "grip") else 1.0
 	var quiet := Guns.has_att(s, "muzzle")
 	spread += float(spec.get("spreadAdd", 0.0)) * steady

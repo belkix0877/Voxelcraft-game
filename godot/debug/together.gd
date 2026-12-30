@@ -1167,3 +1167,59 @@ func _part_volley() -> void:
 	var gone: int = had - all.call()
 	check("only what I shot is gone", gone == g.shots - shots0, "%d shot, %d gone, %d left" % [g.shots - shots0, gone, all.call()])
 	await _all_ready("the count")
+
+## a flintlock at arm's length: its ball lands in the moment it goes off. Each is paid once, and nobody is accused
+func _part_close() -> void:
+	var mm: MobManager = main.mobs
+	mm.spawning = false
+	main.player.creative = not guest
+	var gun := int(Data.item_ids.FLINTLOCK)
+	var ammo := int(Data.item_ids.ROUNDS)
+	if not guest:
+		mm.clear()
+		main.time_of_day = 0.0
+		await _all_ready("the close one")
+		var at := friend().position + Vector3(0, 0.1, -3.0)
+		var z := mm.spawn("zombie", at)
+		z.max_hp = 9000.0; z.hp = 9000.0
+		z.sight = 0.0
+		while not _ready_for.has("Mikethe close count"):
+			if is_instance_valid(z): z.speed = 0.0; z.body.pos = at; z.body.vel = Vector3.ZERO
+			await get_tree().process_frame
+		say("  %.0f taken off it" % (9000.0 - z.hp if is_instance_valid(z) else -1.0))
+		await _all_ready("the close count")
+		check("nobody is accused", main.company.notes.is_empty(), "%s" % [main.company.notes])
+		mm.clear()
+		return
+	Weapons.dice = 1.0
+	main.inventory.clear()
+	await _given(gun)
+	await wait(2.0)
+	await _given(ammo, 20)
+	var g: Weapons = main.weapons
+	for k in 36: if main.inventory.slots[k] != null and int(main.inventory.slots[k].id) == gun: main.interaction.select(k)
+	var all := func() -> int: return main.inventory.count(ammo) + Guns.rounds_in(g.held())
+	await _all_ready("the close one")
+	check("I see it", await until(func() -> bool: return mm.mobs.size() > 0, 15.0))
+	await wait(1.0)
+	var had: int = all.call()
+	var shots0: int = g.shots
+	for m in 5:
+		if Guns.mag_of(g.held()) == 0: g.start_reload()
+		await until(func() -> bool: return Guns.mag_of(g.held()) > 0 and g.reload <= 0.0, 8.0)
+		await wait(0.4)
+		if mm.mobs.is_empty(): break
+		main.survival.health = 20.0
+		var z: Mob = mm.mobs[0]
+		var to: Vector3 = z.position + Vector3(0, z.body.height * 0.5, 0) - main.player.eye_position()
+		main.player.yaw = atan2(-to.x, -to.z)
+		main.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		var n: int = g.shots
+		g._trigger = true
+		await until(func() -> bool: return g.shots > n, 3.0)
+		await wait(0.3)
+		main.company.tell_things()
+	await wait(2.0)
+	var gone: int = had - all.call()
+	check("only what I shot is gone", gone == g.shots - shots0 and gone > 0, "%d shot, %d gone, %d left" % [g.shots - shots0, gone, all.call()])
+	await _all_ready("the close count")
