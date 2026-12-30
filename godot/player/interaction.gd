@@ -34,6 +34,7 @@ var _break_cd := 0.0
 var _use_cooldown := 0.0
 var _attack_cd := 0.0
 var _outline: MeshInstance3D
+var _hud_hidden := false           # F1: no outline either, so that a picture shows only the world
 var _crack: MeshInstance3D
 var _crack_mat: StandardMaterial3D
 var _atlas: Texture2D
@@ -59,6 +60,7 @@ func setup(p: Player, w: VoxelWorld, inventory: Inventory, surv: Survival, entit
 	_build_crack()
 	Events.on("inventory_changed", _on_inventory_changed)
 	Events.on("container_closed", _on_container_closed)
+	Events.on("hud_hidden", _on_hud_hidden)
 	_mill_table()
 	announce()
 
@@ -73,6 +75,10 @@ func give_creative_palette() -> void:
 func _exit_tree() -> void:
 	Events.off("inventory_changed", _on_inventory_changed)
 	Events.off("container_closed", _on_container_closed)
+	Events.off("hud_hidden", _on_hud_hidden)
+
+func _on_hud_hidden(d: Dictionary) -> void:
+	_hud_hidden = bool(d.get("hidden", false))
 
 func _on_container_closed(d: Dictionary) -> void:
 	if String(d.get("kind", "")) == "chest" and _open_chest != null:
@@ -278,7 +284,7 @@ func _perf__physics_process(dt: float) -> void:
 		var m: Dictionary = mobs.raycast(eye, dir, min(REACH, block_dist))
 		if not m.is_empty():
 			mob_target = m.mob
-	_outline.visible = not target.is_empty() and mob_target == null and not (weapons != null and weapons.through_scope())
+	_outline.visible = not _hud_hidden and not target.is_empty() and mob_target == null and not (weapons != null and weapons.through_scope())
 	if _outline.visible:
 		_outline.global_position = Vector3(target.pos as Vector3i)
 	_update_aim_assist(eye, dir)
