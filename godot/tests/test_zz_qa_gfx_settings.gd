@@ -209,7 +209,7 @@ func _cycle(main: Node) -> String:
 				Settings.set_value("sharpen", s)
 				await _frames(4)
 				changes += 1
-				var want_pass: bool = s and Settings.opengl_srgb and scale < 0.999
+				var want_pass: bool = scale < 0.999 and (Settings.opengl_srgb or not s) and (s or Settings.mends)
 				if main.sharpen.visible != want_pass: return "%s: sharpen %s, pass drawing %s" % [where, s, main.sharpen.visible]
 				if not Settings.opengl_srgb:
 					# Forward+: sharpening is FSR 1, used only below 100% with sharpen on

@@ -2,7 +2,7 @@
 // the sky itself, so they are drawn only where sky shows and nothing is drawn twice. A layer of heaps stands on the map
 // assets/look/clouds.png: each look-up says how high the cloud is there, and the view ray steps up through the layer until
 // it meets one. The land curves away under them, so they come down to the horizon.
-uniform int cloud_steps = 0;                      // look-ups along the ray: 0 no clouds, 4 Medium, more = rounder sides
+uniform int cloud_steps = 0;                      // look-ups along the ray: 0 no clouds, 1 Low (flatter), 4 Medium, more = rounder sides
 uniform sampler2D cloud_map : filter_linear_mipmap, repeat_enable;
 uniform vec4 cloud_at = vec4(0.0, 100.0, 0.0, 60.0);   // the eye on the map (x, z in blocks) · y the layer's foot above the eye · w how thick it is
 uniform float cloud_cover = 0.4;                  // how much of the sky they fill, 0..1
@@ -60,7 +60,14 @@ vec3 clouds(vec3 behind, vec3 haze, vec3 d, float grain) {
 	float step_lod = max(lod, log2((r1 - r0) / n * (1024.0 / CLOUD_MAP)) - (fine ? 1.2 : 2.0));
 	float shift = fine ? (grain - 0.5) * mix(0.45, 0.7, smoothstep(40.0, 130.0, (r1 - r0) / n)) : 0.0;
 	float through = 1.0, k = 0.0, top = 0.0;
-	for (int i = 0; i <= cloud_steps; i++) {
+	if (cloud_steps == 1) {
+		// one look, a third of the way up: the same heaps in the same places, without their sides
+		float t = cloud_top(cloud_at.xz + way * mix(r0, r1, 0.33), lod + 0.5);
+		float stop = smoothstep(0.12, 0.66, t);
+		k = stop * 0.62 * t;
+		top = stop * t;
+		through = 1.0 - stop;
+	} else for (int i = 0; i <= cloud_steps; i++) {
 		float at = clamp((float(i) + shift) / n, 0.0, 1.0);
 		float t = cloud_top(cloud_at.xz + way * mix(r0, r1, at), step_lod);
 		// inside a cloud: below its top, and above its foot, which rounds up at the edges

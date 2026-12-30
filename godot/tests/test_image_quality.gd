@@ -34,6 +34,23 @@ func test_sharpen_strength_follows_the_scale() -> String:
 		if absf(got - pair[1]) > 1e-4: return "scale %s: strength %s, expected %s" % [pair[0], got, pair[1]]
 	return ""
 
+## drawn coarser by render scale or dynamic resolution: the edges are smoothed, whatever the Sharpen setting says; not at 100%,
+## not for the screen's own density, and not where the processor does the drawing
+func test_a_coarse_picture_is_mended() -> String:
+	var l := SharpenLayer.new()
+	l.update(false, 0.7, true)
+	var got := l.coarse()
+	l.update(false, 1.0, true)
+	var whole := l.coarse()
+	l.update(false, 0.5, false)
+	var dense := l.coarse()
+	l.free()
+	if absf(got - 1.0 / 0.7) > 1e-4: return "at 70%% a drawn pixel is %s of the window's" % got
+	if whole != 0.0 or dense != 0.0: return "a picture nobody made coarser is smoothed"
+	if Settings.PRESETS.medium.render_scale != 1.0: return "Medium isn't drawn whole"
+	if Settings.can_mend("llvmpipe (LLVM 17.0.6, 256 bits)", "Mesa") or not Settings.can_mend("Mesa Intel(R) UHD Graphics 620", "Intel"): return "the wrong computers do it"
+	return ""
+
 func test_sharpen_layer_only_when_needed() -> String:
 	var l := SharpenLayer.new()
 	tree.root.add_child(l)

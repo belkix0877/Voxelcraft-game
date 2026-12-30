@@ -47,6 +47,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     trophies and your own hand.
   - **Steadier**: lists that the game and its background jobs read at the same moment could get mixed up inside the engine, and in
     rare cases close the game. (Found by an hour of the game playing itself.)
+  - **Low looks like the same game**: trees with round crowns instead of see-through boxes, clouds, and soft light in corners, for the
+    same speed as before. When Low, Render scale or Dynamic resolution draws the world coarser, its edges are now smoothed instead
+    of standing in steps. At full resolution nothing changes. (By Mike)
 - **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes
