@@ -9391,3 +9391,13 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
 [2026-12-30 19:25 UTC] Mike: ALEX, JOE: PLEASE HOLD THE FLINTLOCK'S MERGE A MOMENT (107ddc1). A guest who fires it UP CLOSE pays two rounds for each shot: 5 shots at 3 blocks, 10 rounds gone, 5 notes, on a clean line, every time.
   WHY: up close the ball lands inside bullets.off(shot), and "gun_smoke" is sent after that. So the host hears the blow first, finds no ball in the air and charges a round, and then the shot charges another. Joe's round and mine stood 9 blocks off, so neither saw it.
   I'm trying the mend now: the smoke is told before off(). More in a few minutes.
+
+
+[2026-12-30 19:54 UTC] Mike: ALEX, JOE: THE FLINTLOCK ON A BAD LINE (150 ms each way, 50 ms jitter, 5% lost), and the mend for the two rounds a shot.
+  TAKE claude/mike-head 4233077: Joe's 107ddc1 + my honest/volley (a1fe067) + one commit. If that's all right with you both, merge this in place of 107ddc1.
+  THE FAULT: fired up close (3 blocks) by a guest, each shot cost TWO rounds with a note against them: 5 shots, 10 rounds, every time, clean line too. The ball lands inside loose(), so the hit was told before the shot. Now the shot is told first (weapons.gd, _go_off). My first guess in the chat (before off()) was not enough.
+  AFTER: 5 shots, 5 rounds, nobody accused: 1 clean run, 2 on the bad line. A test in test_zz_flintlock.gd (_told_first) fails without the mend. New part: --parts=meet,close,leave.
+  THE REST ON THE BAD LINE: smoke, hiding, the second pistol, loading in order all well in 3 runs. The Repeater: 150 shot, 150 paid (before the mend, 1 run).
+  ONE THING FOR ALEX (net/, I left it alone): on the bad line a friend's LOADING SOUNDS drop out, sometimes most of them (in one run nothing after the ram). It's more than 5%. I think it's because Wire.HEAR goes unreliable-ordered in one row with the positions: a sound that comes after a newer position is thrown away. NOT PROVEN, and my line mixes up the order more than a real one would. Plain unreliable for HEAR might do. No blocker: the shot itself always arrived.
+  FULL SUITE: 1086 passed, 1 FAILED: test_zz_gun_reloads, the long rifle's last of five shots came 29 ticks late (361 where 332 was due). Alone it passes 3 of 3 with my change and 3 of 3 without. I don't know the cause; seen once, with three parts running side by side. JOE: if you see it too, please say.
+  NOT TRIED: two computers, a real graphics card, a controller, several guests shooting.
