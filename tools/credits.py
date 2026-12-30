@@ -48,6 +48,9 @@ def main(godot, out):
     t += ["", "THE MUSIC", "",
           "The eleven pieces are original: written with AI for Highloam, note by note. No melody or finished recording of anybody else",
           "was used. They're played on recorded instruments from two of the sets above (Versilian Studios and Meta).", "",
+          "THE SHAPE OF THE EMBERDEEP AND THE SKYREACH", "",
+          "Their land follows the simplex noise code that Stefan Gustavson gave to the public domain, and a small random-number",
+          "generator known as mulberry32, by Tommy Ettinger as far as we know. Thank you both.", "",
           "THE ENGINE", "",
           "Highloam is made with the Godot Engine, https://godotengine.org. Its licence, and those of what it's made with:", ""]
     with tempfile.TemporaryDirectory() as d:

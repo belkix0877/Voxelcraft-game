@@ -104,7 +104,7 @@ vec2 drop_rings(vec2 p, float time, float hard) {
 	for (int i = 0; i < 2; i++) {
 		vec2 q = p * 1.9 + float(i) * vec2(0.37, 0.71);
 		vec2 c = floor(q);
-		float own = fract(sin(dot(c, vec2(127.1, 311.7)) + float(i) * 5.3) * 43758.5453);
+		float own = chance(ivec3(ivec2(c), i));
 		float t = fract(time * 1.1 + own);
 		vec2 o = fract(q) - 0.5 - (vec2(fract(own * 13.7), fract(own * 71.3)) - 0.5) * 0.4;
 		float d = length(o);
