@@ -422,6 +422,7 @@ func word(v: Villager) -> String:
 		var g: Array = GIFTS.get(v.prof, GIFTS.farmer)
 		var id := int(g[0])
 		gifts[v.village] = today
+		Events.emit_event("came_by", {"how": "gift", "n": v.net})
 		var over := inv.add(id, int(g[1]))
 		if over > 0: Events.emit_event("drop_stack", {"stack": Items.mk_stack(id, over)})
 		Events.emit_event("toast", {"text": "The %s gives you %d %s." % [v.display_name().to_lower(), int(g[1]), Items.info(id).get("name", "things")], "icon": id})

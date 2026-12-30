@@ -13,7 +13,10 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     in the air, and creatures don't see you through it.
   - **You see your friends reload** (by Joe), with every gun, the way they do it, and the flash of their shots.
   - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
-  - Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while friends are here.
+  - **The Emberdeep and the Skyreach, together.** A portal takes all of you, once everybody stands near it. Both bosses can be fought
+    side by side, and who falls over there gets up where you all came in.
+  - **Cheats don't get far.** The host's game counts what each guest can own and what a body can do. Things out of nothing are taken
+    back, blows harder than your best weapon don't count, and nobody walks through walls or flies. Creative worlds aren't counted.
 
 - **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and
@@ -42,6 +45,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
   - **The Cinder Tyrant shuts his plates** twice in the fight: his fire goes dark, shots glance off, and he comes down on you. A blade
     still gets in. (By Mike)
   - Many things lying on the ground cost far less time.
+  - **New stars**: what the picture leaves to chance (stars, the sparks in a portal, which leaves fall first) and the shading in corners
+    are now worked out by code of our own. It looks as it did, but the stars stand in other places.
   - **Named beasts** (by Mike, names from the land by John). Here and there in the Overworld lives a zombie, a skeleton, a spider
     or a big slime with a name of its own: Chalk Latch, the Parched, or Needlelace, the Unbroken. It's bigger than its kind, has a scar and one to three
     traits, and never leaves its home. The further from where you began, the stronger it is, and the strong ones have
@@ -59,6 +64,9 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     trophies and your own hand.
   - **Steadier**: lists that the game and its background jobs read at the same moment could get mixed up inside the engine, and in
     rare cases close the game. (Found by an hour of the game playing itself.)
+  - **Low looks like the same game**: trees with round crowns instead of see-through boxes, clouds, and soft light in corners, for the
+    same speed as before. When Low, Render scale or Dynamic resolution draws the world coarser, its edges are now smoothed instead
+    of standing in steps. At full resolution nothing changes. (By Mike)
 - **1.3.0** (December 2026):
   - **A year with four seasons.** Six months of ten days: Thaw, Bloom, Highsun, Harvest, Leaffall, Deepfrost. In autumn oaks and
     birches turn gold and red, tree by tree, and drop their leaves. In winter snow settles on ground, roofs and boughs and hangs over their edges, and lakes

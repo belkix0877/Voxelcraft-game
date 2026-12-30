@@ -128,6 +128,7 @@ func _exit_tree() -> void:
 ## and your echo stay where they are
 const ROOM_TO_WAKE := 24.0
 func _on_got_up(d: Dictionary) -> void:
+	if not runs: return                 # (in a friend's world the host sees to it: Wire.UP)
 	for m: Mob in mobs.duplicate():
 		if m.hostile and m.barrow == "" and m.type != "echo" and m.type != "lure" and not bool(m.def.get("boss", false)) \
 				and m.body.pos.distance_to(d.pos) < ROOM_TO_WAKE:
@@ -245,6 +246,15 @@ func turn(p: Player) -> void:
 	ctx.player = p
 	_fill_ctx()
 	Events.aside = _for_friend if p is Friend else Callable()
+
+## once for you and once for each friend, with `player` and ctx turned to them (a blast gets all who stand in it)
+func each(what: Callable) -> void:
+	if others.is_empty(): return what.call()
+	var was := player
+	for who: Player in [you] + others:
+		turn(who)
+		what.call()
+	turn(was)
 
 func _for_friend(event: String, d: Dictionary) -> bool:
 	if event != "player_damage": return false

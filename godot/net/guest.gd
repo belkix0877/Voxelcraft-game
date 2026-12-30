@@ -28,6 +28,7 @@ var _why := ""
 var _clock := {}
 var herd: Drove
 var goods: Goods
+var _trip := 0                       # the journey to another dimension that's on its way
 
 const NOBODY := "Nobody answered there. Is the world open, and are you both on the same network? Windows and newer Macs also ask once whether Highloam may use the network: both of you have to allow it."
 
@@ -93,9 +94,18 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_AT:
 			var all = Wire.to_mobs_at(b)
 			if all != null: herd.move(all)
-		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
+		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.TAKEN, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
+		Wire.SET_OFF, Wire.WENT, Wire.USED:
+			var d = Wire.unpack(b)
+			if d == null or herd == null or main.world == null or main.player == null: return
+			if kind == Wire.SET_OFF: main.dims.set_off(Wire.text(d.get("to"), 12))
+			elif kind == Wire.WENT: _went(d)
+			else:
+				goods.hear(d)
+				if Wire.text(d.get("what"), 8) == "meal": main.interaction.fed(d.at if d.get("at") is Vector3i else Vector3i.ZERO, Wire.text(d.get("why"), 120))
+				else: main.dims.used(Wire.text(d.get("what"), 8), Wire.text(d.get("why"), 120))
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
 		Wire.PUT_BACK:
 			if main.player != null: main.player.spawn_at(WorldSave.to_v3(Wire.dict(Wire.unpack(b)).get("at"), main.player.position))
@@ -110,6 +120,7 @@ func _told_of(kind: int, d: Dictionary) -> void:
 		Wire.DROPS_AT: goods.move(d)
 		Wire.DROPS_GONE: goods.vanish(Wire.list(d.get("n")))
 		Wire.GOT: goods.got(d)
+		Wire.TAKEN: goods.taken(d)
 		Wire.LENT: goods.lent_us(d)
 		Wire.HEAR, Wire.SHOT: heard(kind, d)
 		Wire.STRIKE: Happenings.struck(main, d)
@@ -142,17 +153,22 @@ func ready_to_play() -> void:
 	main.drops.ask = goods.want
 	main.drops.lay = goods.throw
 	main.interaction.lend = goods.open
+	main.interaction.ask = use
 	main.felling.taking = _take_out
 	Events.on("container_closed", _on_closed)
 	Events.on("got_up", _on_up)
+	Events.on("player_died", _on_down)
 	Events.on("setting_changed", _on_setting)
+	Events.on("came_by", _on_came_by)
 	hear()
 
 func _exit_tree() -> void:
 	super._exit_tree()
 	Events.off("container_closed", _on_closed)
 	Events.off("got_up", _on_up)
+	Events.off("player_died", _on_down)
 	Events.off("setting_changed", _on_setting)
+	Events.off("came_by", _on_came_by)
 
 ## the host's word for these is on its way: here they go with the picture of the tree
 func _take_out(cells: Array[Vector3i]) -> void:
@@ -166,7 +182,25 @@ func _on_setting(d: Dictionary) -> void:
 func write(line: String) -> void: link.send(Link.HOST, Wire.SAY, Wire.pack({"text": line.left(Names.LINE_MOST)}))
 func lies_down(yes: bool) -> void: link.send(Link.HOST, Wire.BED, Wire.pack({"lies": yes}))
 
-func _on_closed(_d: Dictionary) -> void: goods.closed()
+func _on_closed(_d: Dictionary) -> void:
+	speak_up()
+	goods.closed()
+	tell_things()
+
+## what we've done so far is said first, so that whatever comes next can be understood
+func speak_up() -> void:
+	if you == 0 or main.world == null: return
+	goods.tell()
+	_ask()
+
+## a fish, a reward, a gift, a trade: the host didn't see it
+func _on_came_by(d: Dictionary) -> void:
+	if you == 0 or main.world == null: return
+	speak_up()
+	link.send(Link.HOST, Wire.FROM, Wire.pack(d))
+## said at once and for certain: otherwise whoever gets up again quickly seems to leap there, and is put back where they fell
+func _on_down(_d: Dictionary) -> void:
+	if you != 0 and main.player != null: link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
 func _on_up(_d: Dictionary) -> void: _up = true
 var _up := false
 
@@ -195,18 +229,57 @@ func _welcome(d) -> void:
 	info.seed = w.seed if w.get("seed") is int else 0        # (whole numbers this large don't go through a float)
 	var home := WorldSave.to_v3(d.get("home"))
 	spawn = WorldSave.to_v3(d.get("spawn"), home)
+	var dim := Wire.text(d.get("dim"), 12)
+	info.dim = dim if Dims.ALL.has(dim) else Dims.OVER
+	info.dim_gate = {info.dim: WorldSave.v3(WorldSave.to_v3(d.get("landing"), spawn))}
 	land = FarLand.new(Game.WORLDS_DIR.get_base_dir() + "/visits/" + info.visit)
 	land.things = d.get("things") if d.get("things") is Dictionary else {"pos": WorldSave.v3(spawn), "vitals": {"spawn": WorldSave.v3(home), "world_spawn": WorldSave.v3(home)}}
-	var n := Wire.whole(d.get("changed_n"), 0, 1 << 20)
-	if n > 0 and d.get("changed") is PackedByteArray:
-		var ps = Wire.to_places((d.changed as PackedByteArray).decompress(n * 8, FileAccess.COMPRESSION_ZSTD), 1 << 20)
-		if ps != null:
-			for p: Vector2i in ps: _changed[p] = true
+	_read_changed(d)
 	_here = [{"id": Link.HOST, "name": Wire.text(d.get("host"), 24), "looks": d.get("looks")}]
 	for o in Wire.list(d.get("here")).slice(0, Link.SEATS): if o is Dictionary: _here.append(o)
 	answered.emit("")
 
 var _here: Array = []
+
+func _read_changed(d: Dictionary) -> void:
+	var n := Wire.whole(d.get("changed_n"), 0, 1 << 20)
+	if n == 0 or not d.get("changed") is PackedByteArray: return
+	var ps = Wire.to_places((d.changed as PackedByteArray).decompress(n * 8, FileAccess.COMPRESSION_ZSTD), 1 << 20)
+	if ps != null:
+		for p: Vector2i in ps: _changed[p] = true
+
+# ── to another dimension ──
+func body_of(id: int) -> Player: return main.player if id == you else friends.get(id)
+
+## the host is there: this game's land goes, and the new one is made
+func _went(d: Dictionary) -> void:
+	var to := Wire.text(d.get("to"), 12)
+	if not Dims.ALL.has(to) or main.dims.traveling: return
+	_trip = Wire.whole(d.get("n"), 0, 1 << 30)
+	for all in [_changed, _asked, _want, _late, _prints, _renew, _mine, _batches, _pending, _held]: all.clear()
+	_read_changed(d)
+	land = FarLand.new(land.dir)
+	herd.puppets.clear()
+	goods.mine = {}
+	goods._asked.clear()
+	bed = null
+	for f: Friend in friends.values(): f.off()
+	var at := WorldSave.to_v3(d.get("at"))
+	Game.world_info["dim_gate"] = {to: WorldSave.v3(WorldSave.to_v3(d.get("landing"), at))}
+	main.player.yaw = Wire.number(d.get("yaw"), -1000.0, 1000.0)
+	main.dims.travel(to, 0, at)
+	link.send(Link.HOST, Wire.HERE, Wire.pack({"n": _trip, "there": false}))
+
+func arrived() -> void:
+	_up = false
+	_mine.clear()
+	link.send(Link.HOST, Wire.HERE, Wire.pack({"n": _trip, "there": true}))
+
+## asks the host for what only its game can do
+func use(what: String, d := {}) -> void:
+	d.what = what
+	link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)        # (with what's in your hand now)
+	link.send(Link.HOST, Wire.USE, Wire.pack(d))
 
 static func storm_of(v) -> Dictionary:
 	var d := Wire.dict(v)
@@ -328,7 +401,13 @@ func _set_clock(d: Dictionary) -> void:
 	main.weather.storm.follow(storm_of(d.get("storm")))
 
 func tell_things() -> void:
-	link.send(Link.HOST, Wire.THINGS, Wire.pack(main._player_data()))
+	speak_up()
+	var d: Dictionary = main._player_data()
+	if goods != null:
+		d.hand = goods.hand()
+		d.open = not goods.mine.is_empty()
+		d.heard = goods.heard
+	link.send(Link.HOST, Wire.THINGS, Wire.pack(d))
 
 func _process(dt: float) -> void:
 	if you == 0 or main == null or main.world == null or not link.on: return
@@ -349,9 +428,10 @@ func _process(dt: float) -> void:
 	if _up:
 		_up = false
 		link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)
+		tell_things()
 		link.send(Link.HOST, Wire.UP, Wire.pack({}))
 	_speak(dt, func(kind: int, b: PackedByteArray, sure: bool) -> void: link.send(Link.HOST, kind, b, sure))
 	_things_t -= dt
-	if _things_t <= 0.0:
+	if _things_t <= 0.0 and not goods.sorting():
 		_things_t = 6.0
 		tell_things()

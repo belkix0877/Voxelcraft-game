@@ -242,6 +242,10 @@ static func snag(w: VoxelWorld, sq: Vector2i) -> Dictionary:
 		return {"what": "OLD_BOOT" if boot else "TANGLED_WEED", "at": Vector2(x + 0.5, z + 0.5), "cell": Vector2i(sq.x + APART, sq.y)}
 	return {}
 
+## can this come up on a hook?
+static func gives(id: int) -> bool:
+	return id in [Blocks.MOUNTED, int(Data.item_ids.OLD_BOOT), int(Data.item_ids.TANGLED_WEED)] or Fish.KINDS.values().any(func(k: Dictionary) -> bool: return int(Data.item_ids[k.item]) == id)
+
 func snag_by(at: Vector3) -> Dictionary:
 	var d := snag(world, Vector2i(floori(at.x / SQ), floori(at.z / SQ)))
 	if d.is_empty() or (caught.has(d.cell) and today - int(caught[d.cell]) < BACK) or (d.at as Vector2).distance_to(Vector2(at.x, at.z)) > 0.55: return {}

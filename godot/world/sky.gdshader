@@ -22,31 +22,21 @@ const float SUN_R = 0.045;                       // angular radius (radians)
 const float MOON_R = 0.035;
 const float STAR_GRID = 110.0;
 
-float hash13(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.zyx + 31.32);
-	return fract((p.x + p.y) * p.z);
-}
-
-vec3 hash33(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.xxy + p.yxx) * p.zyx);
-}
+#include "res://world/dice.gdshaderinc"
 
 // stars: one chance per cell of a 3D grid laid over the sphere of directions (t: TIME, which the
 // OpenGL renderer only allows in sky() itself)
 float stars(vec3 d, float t) {
 	vec3 p = d * STAR_GRID;
 	vec3 cell = floor(p);
-	float pick = hash13(cell);
+	float pick = chance(ivec3(cell));
 	if (pick > 0.0075) {
 		return 0.0;
 	}
-	vec3 at = normalize(cell + 0.25 + 0.5 * hash33(cell));
+	vec3 at = normalize(cell + 0.25 + 0.5 * chances(ivec3(cell)));
 	float dist = length(d - at) * STAR_GRID;
-	float bright = 0.5 + 0.5 * fract(pick * 977.0);
-	float twinkle = 0.7 + 0.3 * sin(t * (2.0 + mod(floor(pick * 4000.0), 3.0)) + pick * 12989.8);
+	float bright = 0.5 + 0.5 * fract(pick * 1130.0);
+	float twinkle = 0.7 + 0.3 * sin(t * (2.0 + mod(floor(pick * 4000.0), 3.0)) + pick * 9100.0);
 	return smoothstep(0.24, 0.0, dist) * bright * twinkle * 1.7;
 }
 
@@ -78,8 +68,9 @@ uniform float lights = 0.0;                      // 0 none .. 1 (world/skyglass.
 float soft_noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash13(vec3(i, 7.0)), hash13(vec3(i + vec2(1.0, 0.0), 7.0)), f.x),
-		mix(hash13(vec3(i + vec2(0.0, 1.0), 7.0)), hash13(vec3(i + vec2(1.0, 1.0), 7.0)), f.x), f.y);
+	ivec3 at = ivec3(ivec2(i), 7);
+	return mix(mix(chance(at), chance(at + ivec3(1, 0, 0)), f.x),
+		mix(chance(at + ivec3(0, 1, 0)), chance(at + ivec3(1, 1, 0)), f.x), f.y);
 }
 
 vec3 polar_lights(vec3 d, float t, float grain) {
@@ -87,11 +78,12 @@ vec3 polar_lights(vec3 d, float t, float grain) {
 	for (int i = 0; i < 18; i++) {
 		float up = (float(i) + grain) / 18.0;
 		vec2 p = d.xz * (1.0 + 0.60 * up) / (d.y + 0.16);
+		float there = smoothstep(0.30, 0.70, soft_noise(p * 0.33 + vec2(t * 0.006, 3.7)));
+		if (there <= 0.0) continue;
 		float fold = soft_noise(p * 0.7 + vec2(t * 0.013, 0.0));
 		float u = p.y * 0.42 + fold * 0.95 + 0.16 * soft_noise(p * 2.3 - vec2(t * 0.021, 0.0));
 		float band = exp(-abs(fract(u) - 0.5) * 17.0);
 		float ray = 0.45 + 0.55 * soft_noise(vec2(p.x * 5.0 + fold * 6.0, t * 0.09));
-		float there = smoothstep(0.30, 0.70, soft_noise(p * 0.33 + vec2(t * 0.006, 3.7)));
 		vec3 c = mix(vec3(0.10, 0.95, 0.62), vec3(0.42, 0.16, 0.95), smoothstep(0.10, 0.95, up));
 		sum += c * band * ray * there * exp(-up * 1.7);
 	}
@@ -152,7 +144,7 @@ void sky() {
 			float halo = pow(max(1.0 - a / (SUN_R * 4.0), 0.0), 2.2) * 0.35;
 			col = mix(col, lin(sun_color) * 1.25, clamp(disc + halo, 0.0, 1.0) * sun_alpha * above);
 		}
-		if (lights > 0.0 && d.y > 0.02) col += polar_lights(d, TIME, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) * lights;
+		if (lights > 0.0 && d.y > 0.02) col += polar_lights(d, TIME, pixel_grain(FRAGCOORD.xy)) * lights;
 		vec3 m = moon_dir;
 		float facing = dot(d, m);
 		if (moon_ring > 0.0 && facing > 0.90) {
@@ -182,7 +174,7 @@ void sky() {
 			col += vec3(0.7, 0.8, 1.0) * glow * moon_alpha * above * full * (1.0 - day);
 		}
 		if (natural && cloud_steps > 0 && d.y > 0.0) {
-			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))));
+			col = clouds(col, sky_air(normalize(vec3(d.x, 0.02, d.z))), d, pixel_grain(FRAGCOORD.xy));
 		}
 		if (rainbow > 0.0 && d.y > -0.05) {
 			// 42 degrees round the point opposite the sun; a second, fainter and turned about, at 51

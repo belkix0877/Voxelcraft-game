@@ -30,11 +30,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
+#include "res://world/dice.gdshaderinc"
 
 void fragment() {
 	vec2 cell = floor(UV * ATLAS_CELLS);
@@ -62,7 +58,7 @@ void fragment() {
 	float sw = rift ? smoothstep(0.15, 0.7, lum) : smoothstep(0.5, 0.92, lum);
 	vec3 col = mix(deep, hot, clamp(sw * 0.75 + band * 0.4 - 0.12, 0.0, 1.0));
 	// sparks
-	float spark = step(0.985, hash21(floor(p * 16.0) + floor(t * 5.0) * 0.37));
+	float spark = step(0.985, chance(ivec3(ivec2(floor(p * 16.0)), int(t * 5.0))));
 	col = mix(col, hot * 1.3, spark * 0.8);
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	ALBEDO = col * (0.85 + 0.2 * band);

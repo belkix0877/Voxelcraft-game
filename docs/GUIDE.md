@@ -347,8 +347,12 @@ world for their next visit; it's saved with the host's world.
 **T** opens the chat. Blocked words are starred out; the switch for it is in Settings → Interface → *Playing with friends*, and
 it's each player's own. Names are always checked.
 
-Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while a friend is with you, and nobody can join while
-the host is over there. A guest can't befriend a Mossling or take burrow trips and leaves no echo, and fish and a villager's
+**The Emberdeep and the Skyreach** take all of you or nobody. Any of you can light the portal. Whoever stands in it calls the
+others, and it opens once everybody is within a few steps of it, on their feet and with nothing else open. You arrive side by
+side. The Cinder Tyrant and the Void Wyrm fight whoever is nearest, and beating them counts for everybody close by. If one of
+you falls there, they get up where you all came in. A friend can join while you're over there and comes in beside you.
+
+A guest can't befriend a Mossling or take burrow trips and leaves no echo, and fish and a villager's
 stock are each player's own.
 
 ## Settings and performance

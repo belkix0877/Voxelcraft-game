@@ -390,7 +390,7 @@ func _build_graphics(p: VBoxContainer) -> void:
 	_check(p, "glow", "Glow")
 	_check(p, "light_shafts", "Light shafts", "The sun shines in shafts between trees and hills. For stronger graphics")
 	_check(p, "fog", "Fog")
-	_check(p, "fancy_leaves", "Full tree crowns", "Round, leafy crowns. Off: plain cubes of leaves")
+	_check(p, "fancy_leaves", "Full tree crowns", "Thick, leafy crowns. Off: fewer leaves, and faster")
 	_option(p, "surfaces", "Ground", [["flat", "Simple"], ["rich", "Detailed"], ["real", "Realistic"]], Callable(),
 		"Detailed: light catches the grain of stone and wood, and rain leaves wet ground and puddles. Realistic: stones and joints have real depth. Needs shadows")
 	_option(p, "meadow", "Meadow grass", [["off", "Off"], ["near", "Near"], ["far", "Far"]], Callable(),

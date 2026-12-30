@@ -151,3 +151,27 @@ func test_what_is_shown_of_a_creature() -> String:
 		if not "hurt" in names or not "dead" in names or not "hp" in names: return "%s: %s" % [t, names]
 		if "yaw" in names or "ai_t" in names or "net" in names: return "too much of a %s: %s" % [t, names]
 	return ""
+
+func test_a_slow_moment_leaves_no_hole_in_the_wyrm() -> String:
+	# a guest's game that stood still for a moment sees the head seven blocks on: the body lies evenly along the way there
+	var w := VoxelWorld.new(1)
+	var m: Mob = load("res://entities/boss_wyrm.gd").new()
+	m.setup("wyrm", MobManager.defs().wyrm, w, null)
+	m.trail = PackedVector3Array()
+	for i in 80: m.trail.append(Vector3(0, 60.8, i * 0.3))
+	m.body.pos = Vector3(0, 60, -7)
+	m.position = m.body.pos
+	m.follow_word(m.segs, 0.016)
+	var worst := 0.0
+	var prev: Vector3 = m.position + Vector3(0, 0.8, 0)
+	for s: Vector3 in m.segs:
+		worst = maxf(worst, absf(s.distance_to(prev) - 1.3))
+		prev = s
+	# and what a guest is told of it stays told: the host's own, empty field isn't sent after it
+	var names := Drove.shown(m)
+	var theirs := PackedVector3Array([Vector3.ONE])
+	for n: String in names: Drove._give(m, n, theirs if n == "segs" else m.get(n))
+	var kept: bool = m.told == theirs
+	m.free(); w.free()
+	if not kept or "told" in names: return "the host's word about its body is lost again"
+	return "" if worst < 0.05 else "its parts are up to %.1f out of place" % worst

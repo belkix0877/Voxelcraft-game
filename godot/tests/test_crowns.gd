@@ -81,8 +81,19 @@ func test_crowns_are_cheap() -> String:
 	if tris > blocks * 7: return "%d triangles for half a crown of %d blocks" % [tris, blocks]
 	return ""
 
-## without fancy leaves (Low) they stay plain cubes
-func test_low_keeps_cubes() -> String:
+## with full tree crowns off (Low) they are as round, with one sprig through a block at the edge instead of two
+func test_low_has_round_crowns_with_fewer_sprigs() -> String:
+	var full: Array = ChunkMesher.new(_nine(_ball)).build()[1]
+	var low: Array = ChunkMesher.new(_nine(_ball), {"simple": true}).build()[1]
+	var cubes: Array = ChunkMesher.new(_nine(_ball), {"fancy": false}).build()[1]
+	var a: int = full[Mesh.ARRAY_INDEX].size() / 3; var b: int = low[Mesh.ARRAY_INDEX].size() / 3; var c: int = cubes[Mesh.ARRAY_INDEX].size() / 3
+	if b >= a or b > c * 3 / 2: return "%d triangles, %d with full crowns and %d as cubes" % [b, a, c]
+	for p in low[Mesh.ARRAY_VERTEX]:
+		if p != p.round(): return ""
+	return "Low's crowns are boxes"
+
+## the mesher can still leave them as plain cubes (the golden meshes are taken so)
+func test_plain_leaves_are_cubes() -> String:
 	var arr: Array = ChunkMesher.new(_nine(_ball), {"fancy": false}).build()[1]
 	for p in arr[Mesh.ARRAY_VERTEX]:
 		if p != p.round(): return "a corner moved to %s" % p

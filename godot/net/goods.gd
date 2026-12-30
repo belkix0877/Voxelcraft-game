@@ -26,7 +26,12 @@ func gone(visitor: int) -> void:
 	for p: Vector3i in lent.keys():
 		if lent[p][0] == visitor: _back(p)
 
+static func _in_it(data: Dictionary) -> Array:
+	return data.slots if data.has("slots") else [data.get("input"), data.get("fuel"), data.get("output")]
+
 func _back(p: Vector3i) -> void:
+	var v: Host.Visitor = host.visitors.get(lent[p][0]) if lent.has(p) else null
+	if v != null and v.tally != null: v.tally.let_go()
 	lent.erase(p)
 	host.main.block_entities.lent.erase(p)
 
@@ -68,13 +73,17 @@ func step(dt: float) -> void:
 static func stack_of(v):
 	if not v is Dictionary or var_to_bytes(v).size() > MOST_STACK: return null
 	var s = Inventory._clean(v)
-	if s != null: s.count = clampi(int(s.count), 1, maxi(Items.max_stack(int(s.id)), 1))
+	if s != null:
+		s.count = clampi(int(s.count), 1, maxi(Items.max_stack(int(s.id)), 1))
+		if s.has("dur"): s.dur = clampi(int(s.dur), 1, maxi(int(Items.info(int(s.id)).get("dur", 1)), 1))
+		if s.has("mag"): s.mag = clampi(int(s.mag), 0, maxi(Guns.mag_cap(s), 0))
 	return s
 
 ## they let something fall
 func put(v: Host.Visitor, d: Dictionary) -> void:
 	var s = stack_of(d.get("stack"))
 	if s == null: return
+	if v.tally != null and not v.tally.pay(Tally.heap([s])) and host.note(v, "throws down %d %s and has none" % [s.count, Data.name_of(int(s.id))]): return
 	var at := Wire.vec(d.get("at"))
 	if at.distance_to(v.at) > Host.REACH + 2.0: at = v.at + Vector3(0, 1, 0)
 	var drops: DropManager = host.main.drops
@@ -94,7 +103,7 @@ func take(v: Host.Visitor, d: Dictionary) -> void:
 		if e.delay > 0.1 or e.body.pos.distance_to(v.at) > REACH: return
 		var got: Dictionary = e.stack.duplicate(true)
 		got.count = clampi(Wire.whole(d.get("room"), 1, 9999, 1), 1, int(e.stack.count))
-		host.link.send(v.id, Wire.GOT, Wire.pack({"n": n, "stack": got}))
+		host.link.send(v.id, Wire.GOT, Wire.pack({"n": n, "stack": got, "said": v.tally.give(Tally.heap([got])) if v.tally != null else 0}))
 		if got.count >= int(e.stack.count): drops._remove(i)
 		else:
 			e.stack.count = int(e.stack.count) - int(got.count)
@@ -117,9 +126,10 @@ func borrow(v: Host.Visitor, d: Dictionary) -> void:
 		else: return no.call("%s has that open." % host.visitors[lent[p][0]].called)
 	if host.main.interaction.open_at == p: return no.call("%s has that open." % host.called)
 	for q: Vector3i in lent.keys(): if lent[q][0] == v.id: _back(q)
-	lent[p] = [v.id, kind]
+	lent[p] = [v.id, kind, Time.get_ticks_msec()]
 	host.main.block_entities.lent[p] = true
-	host.link.send(v.id, Wire.LENT, Wire.pack({"at": p, "kind": kind, "data": host.main.block_entities.chest_at(p) if kind == "chest" else host.main.block_entities.furnace_at(p)}))
+	var data: Dictionary = host.main.block_entities.chest_at(p) if kind == "chest" else host.main.block_entities.furnace_at(p)
+	host.link.send(v.id, Wire.LENT, Wire.pack({"at": p, "kind": kind, "data": data, "said": v.tally.opens(Tally.heap(_in_it(data))) if v.tally != null else 0}))
 
 ## how it is now, and with "done" it's everybody's again
 func give_back(v: Host.Visitor, d: Dictionary) -> void:
@@ -127,6 +137,23 @@ func give_back(v: Host.Visitor, d: Dictionary) -> void:
 	if not p is Vector3i or not lent.has(p) or lent[p][0] != v.id: return
 	var data := Wire.dict(d.get("data"))
 	var be: BlockEntities = host.main.block_entities
+	if v.tally != null and v.tally.open != null:          # (what's in it now came out of it, or out of their bag, or was cooked there)
+		var what := []
+		for s in (Wire.list(data.get("slots")).slice(0, BlockEntities.CHEST_SIZE) if lent[p][1] == "chest" else [data.get("input"), data.get("fuel"), data.get("output")]): what.append(stack_of(s))
+		var h := Tally.heap(what)
+		var now := Time.get_ticks_msec()
+		if lent[p][1] == "furnace":
+			v.tally.turns = mini((now - lent[p][2]) / int(Crafting.COOK_TIME * 1000.0) + 2, 4096)
+			data = _burning(v, be.furnaces.get(p, {}), data)
+		if v.tally.pay(h):
+			v.tally.gain(h)
+			v.tally.open = h
+		elif host.note(v, "lays things into %s that they haven't got" % ("a chest" if lent[p][1] == "chest" else "a furnace")):
+			_back(p)
+			if not Wire.yes(d.get("done")):           # (theirs shows what isn't so: they may look again)
+				host.link.send(v.id, Wire.LENT, Wire.pack({"at": p, "gone": true}))
+				host.link.send(v.id, Wire.LENT, Wire.pack({"at": p, "no": "The host's game couldn't follow that. Open it again"}))
+			return
 	if lent[p][1] == "chest" and be.chests.has(p):
 		var slots := Wire.list(data.get("slots"))
 		for i in mini(slots.size(), BlockEntities.CHEST_SIZE): be.chests[p].slots[i] = stack_of(slots[i])
@@ -135,6 +162,19 @@ func give_back(v: Host.Visitor, d: Dictionary) -> void:
 		for k in ["input", "fuel", "output"]: f[k] = stack_of(data.get(k))
 		for k in ["burn", "burn_max", "cook"]: f[k] = Wire.number(data.get(k), 0.0, 100000.0)
 	if Wire.yes(d.get("done")): _back(p)
+
+## how a furnace burns is their game's word, as long as there was something to burn
+func _burning(v: Host.Visitor, was: Dictionary, data: Dictionary) -> Dictionary:
+	var out := data.duplicate()
+	var burn := Wire.number(data.get("burn"), 0.0, 100000.0)
+	var most := Wire.number(data.get("burn_max"), 0.0, 100000.0)
+	var had := float(was.get("burn", 0.0))
+	out.cook = Wire.number(data.get("cook"), 0.0, Crafting.COOK_TIME)
+	if burn <= had: return out
+	var with := v.tally.owned().filter(func(id: int) -> bool: return is_equal_approx(Items.fuel_of(id), most))
+	if burn > most or with.is_empty(): out.burn = had
+	elif with.size() == 1: v.tally.pay(Tally.one(with[0]))
+	return out
 
 ## the block a guest looked into is gone
 func broken(p: Vector3i) -> void:
@@ -148,6 +188,7 @@ func _let_go(p: Vector3i) -> void:
 var guest: Guest
 var _asked := {}                     # number -> when we asked for it
 var mine := {}                       # what we have open: {at, kind, data}
+var heard := 0                       # the number of the last thing the host gave us or took
 var _said := 0
 var _save_t := 0.0
 
@@ -199,6 +240,7 @@ func want(d: Dictionary, room: int) -> void:
 	guest.link.send(Link.HOST, Wire.TAKE, Wire.pack({"n": n, "room": room}))
 
 func got(d: Dictionary) -> void:
+	hear(d)
 	var s = stack_of(d.get("stack"))
 	if s == null: return
 	vanish([Wire.whole(d.get("n"), 1, 1 << 40)])
@@ -209,13 +251,41 @@ func got(d: Dictionary) -> void:
 	if left != null: throw(left, guest.main.player.eye_position(), Vector3.ZERO, 1.5)
 	guest.main.inventory.changed()
 
+func hear(d: Dictionary) -> void: heard = maxi(heard, Wire.whole(d.get("said"), 0, 1 << 40))
+
+## what's in our hands and in no bag: on the mouse, in the crafting grid, in what we have open
+func hand() -> Array:
+	var out := []
+	var c = guest.main.ui.container if guest.main.ui != null else null
+	if c != null and c.is_open: out = [c.logic.cursor] + c.logic.grid
+	if not mine.is_empty(): out += _in_it(mine.data)
+	return out.filter(func(s) -> bool: return s != null)
+
+func sorting() -> bool:
+	var c = guest.main.ui.container if guest.main.ui != null else null
+	return c != null and c.is_open and c.logic.dragging
+
+## the host says these can't be ours
+func taken(d: Dictionary) -> void:
+	hear(d)
+	var n := {}
+	var u := {}
+	for id in Wire.dict(d.get("n")): if id is int: n[id] = Wire.whole(d.n[id], 0, 1 << 30)
+	for id in Wire.dict(d.get("u")): if id is int: u[id] = Wire.whole(d.u[id], 0, 1 << 30)
+	var inv: Inventory = guest.main.inventory
+	Tally.take_out([inv.slots, inv.armor], n, u)
+	inv.changed()
+	if not n.is_empty(): guest.say("The host's game doesn't know where your %s came from. It's gone again." % Data.name_of(n.keys()[0]))
+
 func throw(stack: Dictionary, at: Vector3, vel: Vector3, wait: float) -> void:
+	guest.speak_up()
 	guest.link.send(Link.HOST, Wire.PUT, Wire.pack({"stack": stack, "at": at, "vel": vel, "wait": wait}))
 
 func open(p: Vector3i) -> void:
 	guest.link.send(Link.HOST, Wire.BORROW, Wire.pack({"at": p}))
 
 func lent_us(d: Dictionary) -> void:
+	hear(d)
 	var p = d.get("at")
 	if not p is Vector3i: return
 	if Wire.yes(d.get("gone")):
@@ -255,6 +325,11 @@ func run_on(dt: float) -> void:
 	_save_t -= dt
 	if _save_t > 0.0: return
 	_save_t = 0.25
+	tell()
+
+## what's in it now, if that's another than we said last
+func tell() -> void:
+	if mine.is_empty(): return
 	var h := hash(mine.data)
 	if h == _said: return
 	_said = h

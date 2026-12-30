@@ -114,6 +114,10 @@ static func mag_cap(stack) -> int:
 static func mag_of(stack) -> int:
 	return int(stack.mag) if stack.has("mag") else mag_cap(stack)
 
+## the rounds that are in it, a flintlock's ball too that's rammed down and not primed yet
+static func rounds_in(stack) -> int:
+	return mag_of(stack) + (1 if spec(int(stack.id)).has("lock") and step_of(stack) >= 3 else 0)
+
 ## does this fitting go on this gun?
 static func takes(gun_id: int, fitting: int) -> bool:
 	var g := spec(gun_id)

@@ -115,6 +115,13 @@ func hear(s: Wire.Step) -> void:
 		_set_at(s.pos, s.yaw, s.pitch, 0.0)
 	position_known = true
 
+## on the way to another dimension: nobody sees them or goes for them until they say where they are
+func off() -> void:
+	_heard.clear()
+	position_known = false
+	dead = true
+	visible = false
+
 func dress(ids: Array, fitted: Array) -> void:
 	armor = ids
 	att = fitted

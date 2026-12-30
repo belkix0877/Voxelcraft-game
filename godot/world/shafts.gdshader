@@ -9,6 +9,7 @@ global uniform vec4 air_sun_dir;
 varying flat vec3 sun_at;                 // the sun on the screen, 0..1, and in z how far it's before the eye
 varying flat vec3 sun_view;
 const int LOOKS = 28;
+#include "res://world/dice.gdshaderinc"
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -24,7 +25,7 @@ void fragment() {
 	float fall = toward * toward;
 	fall *= fall * toward;
 	if (fall < 0.02) discard;
-	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	float grain = pixel_grain(FRAGCOORD.xy);
 	vec2 stride = (sun_at.xy - SCREEN_UV) / float(LOOKS);
 	float open_sky = 0.0;
 	float all = 0.0;

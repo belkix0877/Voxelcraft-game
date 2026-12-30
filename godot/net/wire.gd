@@ -4,14 +4,14 @@ extends RefCounted
 ## the size first, every number is brought into its range, and what doesn't fit gives null and is thrown away. No objects, no
 ## scripts and no file names ever come over the wire.
 
-const PROTOCOL := 2                  # goes up whenever what is sent changes: two games of different numbers don't play together
+const PROTOCOL := 4                  # goes up whenever what is sent changes: two games of different numbers don't play together
 
 enum {
 	# a guest says
-	HELLO, WANT, ASK, PRINTS, THINGS, BYE, HIT, PUT, TAKE, BORROW, RETURN, UP, BED,
+	HELLO, WANT, ASK, PRINTS, THINGS, BYE, HIT, PUT, TAKE, BORROW, RETURN, UP, BED, HERE, USE, FROM,
 	# the host says
 	WELCOME, SORRY, LAND, SAME, SO, HEARD, JOINED, LEFT, CLOCK, PUT_BACK,
-	MOBS_NEW, MOBS_AT, MOBS_ARE, MOBS_GONE, HURT, PUSH, BEATEN, DROPS_NEW, DROPS_AT, DROPS_GONE, GOT, LENT, STRIKE, FIRE, FELL, NIGHT, TELL,
+	MOBS_NEW, MOBS_AT, MOBS_ARE, MOBS_GONE, HURT, PUSH, BEATEN, DROPS_NEW, DROPS_AT, DROPS_GONE, GOT, LENT, STRIKE, FIRE, FELL, NIGHT, TELL, SET_OFF, WENT, USED, TAKEN,
 	# both say (the host passes on what a guest says about itself)
 	MOVE, LOOKS, SAY, HEAR, SHOT,
 	KINDS }

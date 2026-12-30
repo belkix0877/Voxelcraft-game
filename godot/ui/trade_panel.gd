@@ -211,9 +211,15 @@ func do_trade(i: int, all := false) -> int:
 	var offer: Array = offers[i]
 	var n := 0
 	while n < (MAX_REPEAT if all else 1):
+		var before := {}
+		for id in (offer[0] if offer[0] is Array else [offer[0]]): before[int(id)] = inv.count_all(int(id))
 		var res := Villager.trade(inv, offer)
 		if not res[0]:
 			break
+		for id: int in before.keys():
+			before[id] -= inv.count_all(id) - (int(offer[3]) if id == int(offer[2]) else 0)
+			if before[id] <= 0: before.erase(id)
+		Events.emit_event("came_by", {"how": "trade", "n": villager.net if is_instance_valid(villager) and villager is Villager else 0, "offer": offer, "paid": before})
 		n += 1
 		if res[1] != null:
 			Events.emit_event("drop_stack", {"stack": res[1]})

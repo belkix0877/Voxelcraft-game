@@ -19,8 +19,11 @@ NEW IN 1.5.0: TOGETHER
 - It works on the same home network. From further away the host's router has to pass UDP port 24642 on to their computer.
 - The first time, Windows asks whether Highloam may use the network, and newer Macs whether it may find devices on your
   local network. Say yes on both sides, or nobody gets in. (README.txt says where to change it later.)
-- Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while a friend is with you. A guest can't befriend
-  a Mossling, and fish are each player's own.
+- The Emberdeep and the Skyreach, together: a portal takes all of you, once everybody stands near it. Fight the Cinder Tyrant
+  and the Void Wyrm side by side. Who falls there gets up where you all came in.
+- The host's game counts what each guest can own and do, so a cheat can't make things out of nothing, strike too hard, fly or
+  walk through walls. In a creative world nothing is counted.
+- A guest can't befriend a Mossling yet, and fish are each player's own.
 
 NEW IN 1.4.0: RIVERS, FISH, FALLING TREES, NAMED BEASTS, AND HANDS ON EVERY WEAPON
 ----------------------------------------------------------------------------------

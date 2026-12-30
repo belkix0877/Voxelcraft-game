@@ -41,8 +41,21 @@ it. Use a new one for this.
    A guest leaves by the pause menu and joins again. Then the host closes the world while a guest is in it.
    Say: was the guest back where they left, with all their things? Did everybody understand what had happened?
 
-NOT TOGETHER YET, so no need to report it: the Emberdeep and the Skyreach (their portals stay shut), a guest's own Mossling,
-burrow trips and echoes. Fish are each player's own.
+7. THE EMBERDEEP, ALL OF YOU (8 minutes, if you have the time)
+   Build a frame of basalt with an opening two wide and three high, and let a guest light it with the Ember Striker. One of you
+   stands in it while the others are far off; then all of you go there. Look round, and if somebody has an Ember Effigy, fight
+   the Cinder Tyrant together. Come back the same way.
+   Say: was it clear what the portal was waiting for? How long did the way there take on each computer? Did you arrive together?
+   Did the Tyrant's fire come from where you saw him?
+
+8. NOTHING OF YOURS MAY VANISH (all the time, nothing extra to do)
+   The host's game now counts what each guest can own, so that a cheat can't make things out of nothing. It should never touch what
+   an honest player has. Craft, smelt, trade, fish, use chests, die and pick your things up again: just play.
+   Say, above all: did a guest ever read "The host's game doesn't know where your ... came from", or was anybody moved back to where
+   they had stood, or sent away? What had they done in the minute before? That would be a mistake of ours, and the one we most want
+   to hear about.
+
+NOT TOGETHER YET, so no need to report it: a guest's own Mossling, burrow trips and echoes. Fish are each player's own.
 
 Then tell Alex or John: what was best, what was worst, and what you'd change first. If something went wrong, say who was the host
 and which computers they were.

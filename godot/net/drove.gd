@@ -17,7 +17,7 @@ const BLOWS := 45.0                  # a second (a blunderbuss is a dozen at onc
 
 # ── what about a creature has to be known to draw it: every plain variable of its script but these ──
 const OWN_BUSINESS := ["ai_t", "panic", "angry", "age", "memory", "hold", "target_yaw", "strafe", "regrow", "sees", "dark", "sky", "blk", "sky_raw", "tick_every", "trod",
-	"flee_yaw", "move_off", "kb", "state_t", "net", "guided", "yaw", "hspeed", "vel_y", "on_ground", "walking", "sight", "speed", "trail", "rest", "stood", "ang", "v"]
+	"flee_yaw", "move_off", "kb", "state_t", "net", "guided", "yaw", "hspeed", "vel_y", "on_ground", "walking", "sight", "speed", "trail", "rest", "stood", "ang", "v", "told", "lost_at", "fooled"]
 const KINDS := [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_STRING, TYPE_PACKED_VECTOR3_ARRAY]
 const FADES := {"hurt": 1.0, "attack_anim": 3.0, "dead": -1.0}       # these run on by themselves, so much a second
 static var _shown := {}
@@ -145,12 +145,21 @@ func did(v: Host.Visitor, d: Dictionary) -> void:
 	var was := m.alive()
 	match what:
 		"hit":
+			var hurts := Wire.number(d.get("damage"), 0.0, HARDEST)
+			if v.watch != null:
+				var may := v.watch.blow(hurts, hand, v.at.distance_to(from) < HAND + m.body.half_w)
+				if may < hurts - 0.02 and host.note(v, "strikes for %.1f, and %.1f is the most" % [hurts, may]): hurts = may
 			var push := Wire.number(d.get("push"), -1.0, 30.0, -1.0)
-			mm.hit(m, Wire.number(d.get("damage"), 0.0, HARDEST), f.position if hand else Wire.vec(d.get("from")), Wire.yes(d.get("crit")), push if push >= 0.0 else -1.0)
-		"thorns": mm.thorns_blow(m, Wire.number(d.get("damage"), 0.0, 10.0))
-		"shear": mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
+			if hurts > 0.0: mm.hit(m, hurts, f.position if hand else Wire.vec(d.get("from")), Wire.yes(d.get("crit")), push if push >= 0.0 else -1.0)
+		"thorns":
+			var hurts := Wire.number(d.get("damage"), 0.0, 10.0)
+			if v.watch != null:
+				var may := v.watch.pricks(hurts)
+				if may < hurts - 0.02 and host.note(v, "pricks for %.1f, and %.1f is the most" % [hurts, may]): hurts = may
+			if hurts > 0.0: mm.thorns_blow(m, hurts)
+		"shear": if v.tally == null or v.tally.has(f.now.held) or not host.note(v, "shears with nothing"): mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
 	mm.turn(mm.you)
-	if was and not m.alive(): host.link.send(v.id, Wire.BEATEN, Wire.pack({"type": m.type, "pos": m.body.pos}))
+	if was and not m.alive() and not m.def.get("boss", false): host.link.send(v.id, Wire.BEATEN, Wire.pack({"type": m.type, "pos": m.body.pos}))
 
 # ── a guest's side ──
 var guest: Guest
@@ -200,7 +209,9 @@ static func _give(m: Mob, what: String, v) -> void:
 	var is_now = m.get(what)
 	if typeof(v) == typeof(is_now) and (not v is float or is_finite(v)):
 		if what == "size" and v != is_now: m.set_size(clampi(v, 1, 3))
+		elif what == "segs": m.told = v            # (boss_wyrm.gd lays them)
 		elif what != "small": m.set(what, v)
+		if what == "enraged" and v and not is_now: Events.emit_event("toast", {"text": "%s is enraged!" % String(m.def.get("name", m.type))})
 		if what == "state": m.state_t = 0.0
 
 func move(all: Array) -> void:

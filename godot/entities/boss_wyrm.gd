@@ -39,6 +39,7 @@ var land := Vector3.INF               # where it comes down once it's choked: it
 var rest := PackedFloat32Array()      # and how low each point of its trail can sink there
 var trail := PackedVector3Array()     # head centres, newest first
 var segs := PackedVector3Array()      # body segment centres, head to tail
+var told := PackedVector3Array()      # and where they are in the host's game, if this is a friend's world (Drove)
 var seg_models: Array[MobModel] = []
 var _jaw := -1
 var _t := 0.0
@@ -69,9 +70,10 @@ func place(p: Vector3) -> void:
 	trail = PackedVector3Array()
 	segs = PackedVector3Array()
 	var head := p + Vector3(0, 0.8, 0)
+	var r := Vector2(p.x, p.z).length()
 	for k in int(N_SEGS * GAP / 0.3) + 4:
-		var a := ang - float(k) * 0.3 / RADIUS
-		trail.append(Vector3(cos(a) * RADIUS, head.y, sin(a) * RADIUS) if Vector2(p.x, p.z).length() > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
+		var a := ang - float(k) * 0.3 / maxf(r, 1.0)
+		trail.append(Vector3(cos(a) * r, head.y, sin(a) * r) if r > RADIUS * 0.5 else head - Vector3(0, 0, k * 0.3))
 	_follow()
 
 ## at your feet; if you're over the void as it dies, where you last stood (it is only ever fought once a world)
@@ -251,7 +253,20 @@ func tick(dt: float, c: Ctx) -> void:
 		hv = hv.normalized() if hv.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(hv.x, 0, hv.y) * 12.0, 7.0)
 
-## segment centres at GAP spacing along the trail
+## in a friend's world: the body follows the head as it's drawn here; only lying there it's as the host says
+func follow_word(theirs: PackedVector3Array, dt: float) -> void:
+	if boss_state == "down" and theirs.size() == segs.size():
+		for i in segs.size(): segs[i] = segs[i].lerp(theirs[i], minf(1.0, dt * 8.0))
+		trail.clear()
+		return
+	if trail.is_empty(): for s in segs: trail.append(s)
+	var head := position + Vector3(0, 0.8, 0)
+	if trail.is_empty() or trail[0].distance_to(head) > 0.3:
+		trail.insert(0, head)
+		if trail.size() > 240: trail.resize(240)
+	_follow()
+
+## segment centres at GAP spacing along the trail, between its points too: after a slow moment they lie far apart
 func _follow() -> void:
 	segs.resize(N_SEGS)
 	var acc := 0.0
@@ -262,10 +277,12 @@ func _follow() -> void:
 		while idx < trail.size() - 1 and acc + trail[idx + 1].distance_to(trail[idx]) < want:
 			acc += trail[idx + 1].distance_to(trail[idx])
 			idx += 1
-		segs[i - 1] = trail[mini(idx, trail.size() - 1)] if not trail.is_empty() else head
+		if trail.is_empty(): segs[i - 1] = head
+		else: segs[i - 1] = trail[idx].move_toward(trail[mini(idx + 1, trail.size() - 1)], want - acc)
 
 func _perf__process(dt: float) -> void:
 	super(dt)
+	if not told.is_empty(): follow_word(told, dt)
 	_t += dt
 	# the head looks along its flight, the jaw opens to spit or bite
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)

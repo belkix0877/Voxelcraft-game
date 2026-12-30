@@ -198,6 +198,7 @@ func _got_junk() -> void:
 	fishes.caught[_snag.cell] = fishes.today
 	_wait_up = true
 	come_home()
+	Events.emit_event("came_by", {"how": "fish", "id": id, "at": _from})
 	interaction.give(id, 1)
 	Events.emit_event("toast", {"text": Data.name_of(id), "kind": "info", "item": id})
 
@@ -447,6 +448,7 @@ func _got() -> void:
 	var id := int(Data.item_ids[Fish.KINDS[f.kind].item])
 	var cm := f.cm
 	fishes.took(f)
+	Events.emit_event("came_by", {"how": "fish", "id": id if f.old.is_empty() else Blocks.MOUNTED, "at": _from})
 	if not f.old.is_empty():
 		interaction.give(Blocks.MOUNTED, 1)
 		FishLog.add(f.kind, cm, f.pos, fishes.today)
