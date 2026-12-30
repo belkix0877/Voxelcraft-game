@@ -29,7 +29,7 @@ func _exit_tree() -> void:
 	Events.off("player_swing", _on_swing)
 	Events.off("sfx", _on_sfx)
 	Events.off("arrow_loosed", _on_arrow)
-	Events.off("gun_smoke", _on_arrow)
+	Events.off("gun_smoke", _on_smoke)
 	Game.together = false
 
 func _on_swing(_d: Dictionary) -> void: _swings += 1
@@ -104,7 +104,7 @@ var _quiet := false                  # what they told us isn't told back
 func hear() -> void:
 	Events.on("sfx", _on_sfx)
 	Events.on("arrow_loosed", _on_arrow)
-	Events.on("gun_smoke", _on_arrow)
+	Events.on("gun_smoke", _on_smoke)
 
 ## to the others: the host tells those who are near, a guest the host
 func pass_on(_kind: int, _d: Dictionary) -> void: pass
@@ -130,6 +130,9 @@ func _on_arrow(d: Dictionary) -> void:
 		out.kind = d.kind
 		out.to = d.to.id if d.get("to") is Friend else Link.HOST
 	pass_on(Wire.SHOT, out)
+
+func _on_smoke(d: Dictionary) -> void:
+	if not _quiet: pass_on(Wire.SHOT, {"at": d.at, "smoke": d.smoke})
 
 ## what was heard or shot, and how it's passed on: {} if it can't have been (a guest makes its noises where it stands)
 func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:

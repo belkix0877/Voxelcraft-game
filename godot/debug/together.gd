@@ -867,8 +867,12 @@ func _part_flint() -> void:
 				for y in range(0, 6): w.set_block(home.x + x, home.y + y, home.z + z, Blocks.AIR)
 	await wait(4.0)
 	main.inventory.clear()
-	for i in 2: main.inventory.slots[i] = Items.mk_stack(int(Data.item_ids.FLINTLOCK), 1)
-	main.inventory.add(int(Data.item_ids.ROUNDS), 20)
+	if guest:                                     # (into the first slots: two of them, then the rounds)
+		for i in 2: await _given(int(Data.item_ids.FLINTLOCK))
+		await _given(int(Data.item_ids.ROUNDS), 20)
+	else:
+		for i in 2: main.inventory.slots[i] = Items.mk_stack(int(Data.item_ids.FLINTLOCK), 1)
+		main.inventory.add(int(Data.item_ids.ROUNDS), 20)
 	main.player.spawn_at(Vector3(home) + Vector3(1.5 if guest else -1.5, 0.05, 0.5))
 	main.player.yaw = 0.0
 	main.player.pitch = 0.0
@@ -885,6 +889,7 @@ func _part_flint() -> void:
 
 func _flint_ready(slot: int) -> Dictionary:
 	var s: Dictionary = main.inventory.slots[slot]
+	if Guns.rounds_in(s) == 0: main.inventory.take(int(Data.item_ids.ROUNDS), 1)      # (loaded at once, but not out of nothing)
 	s.mag = 1
 	s.erase("step")
 	main.interaction.select(slot)

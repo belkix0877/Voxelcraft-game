@@ -299,7 +299,7 @@ Each boss opens the way to the next, and the journal always names the next step.
   half of that from 25 on. Then **R** loads it by hand, over four seconds: half cock, powder from the horn, the ball rammed down,
   a pinch in the pan, full cock. Each of these stays done, so load between two dodges. Its **smoke** hangs where you shot for four seconds, and creatures
   don't see you through it: a skeleton lowers its bow, and a zombie comes to where it saw you last and gives up if you're gone. So
-  shoot, and move. Bosses and the beasts with a name aren't fooled, and a second shot out of the smoke tells them where you are. The wind carries it off,
+  shoot, and step back behind it. Bosses and the beasts with a name aren't fooled, and a second shot out of the smoke tells them where you are. The wind carries it off,
   and rain thins it. About once in a hundred only the powder in the pan burns: R puts fresh powder in. It doesn't fire under water. It throws your hand up, so what
   you take right after the shot comes up a little later.
 - **Skateboard:** right-click to hop on, W to push, jump to ollie. In the air: click for a kickflip,

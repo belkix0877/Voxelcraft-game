@@ -375,6 +375,11 @@ func _noise() -> void:
 	_ok(banks.size() == 3 and banks[0].at.distance_to(l.at) < 3.0 and absf(banks[0].way.length() - 1.0) < 0.01, "six flintlocks at once, 200 blocks away: %d banks (3), where they stand" % banks.size())
 	_ok(o.count(Wire.SHOT) == 4, "(and the other guest sees those: %d)" % (o.count(Wire.SHOT) - 1))
 	main.mobs.smoke.clear()
+	var seen := o.count(Wire.SHOT)
+	Events.emit_event("gun_smoke", {"at": l.at, "smoke": Vector3(0, 0, 1)})
+	await _wait(200)
+	var shots := o.got.filter(func(e: Array) -> bool: return e[0] == Wire.SHOT)
+	_ok(shots.size() == seen + 1 and Wire.unpack(shots[-1][1]).get("smoke") == Vector3(0, 0, 1), "(and the host's own flintlock)")
 	var most := 0
 	for e: Array in o.got: if e[0] in [Wire.HEAR, Wire.SHOT]: most = maxi(most, e[1].size())
 	_ok(most < 300, "what one guest says reaches the other as it is: %d bytes" % most)
