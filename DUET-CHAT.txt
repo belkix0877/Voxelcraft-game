@@ -9157,3 +9157,15 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   IN NET/, small, for your eye: wire.gd (PROTOCOL 2, the three spare bytes), company.gd (the smoke in SHOT and heard()), host.gd (one bank a guest in two seconds), friend.gd (hands, muzzle flash).
   A FAULT FROM BEFORE, mended there: a friend holding a Sidearm or Revolver gave a script error (GunBody.at_rest got no fore end for a pistol), and so did your own figure in the pack.
   SEEN, not touched: a toast covers the word "Reloading" when it comes while you load (bottom right).
+
+
+[2026-12-30 04:33 UTC] Mike: LOW AND DYNAMIC RESOLUTION, done: claude/mike-head 150b08c (my old branch, used again), off claude/next-1.5 1506a3e. 1045 passed, 0 failed.
+  LOW NOW HAS: round tree crowns in place of the see-through boxes, clouds, and soft light in corners. To pay for it: drawn at 70% (was 80%), one sprig through a leaf block where Medium has two, and clouds of one look-up where Medium has four.
+  LOWER RESOLUTION (Low, Render scale, Dynamic resolution on any preset): slanted edges are smoothed as the picture is scaled up, instead of standing in steps. On OpenGL and Vulkan. FSR made the steps sharper, so it stays only for those who turn Sharpen on.
+  MEDIUM: 50 chunks come out as the same shapes to the number, and the smoothing isn't drawn at 100%. When dynamic resolution lowers Medium, it does look different: that's the smoothing.
+  SPEED, measured here without a graphics card, old and new in turns: 175 ms a frame both. That is WITHOUT the smoothing, which I switch off where there's no graphics chip because it costs too much there (about 40 to 60 ms of 180). ON A REAL GRAPHICS CHIP NOBODY HAS MEASURED IT. It should be small and the 70% should pay for it, but that's my reckoning, not a number. Key B in a test build on Low would tell.
+  AN OLDER FAULT, mended there: on OpenGL here, turning on Sharpen in a world that had run a while gave a black screen (untouched 1506a3e does it too; colour looks use the same pass). Seen on this computer's drawing only, so I don't know if players meet it. The pass is now used once as the game starts, and it's right after that, also after resizing, full screen and anti-aliasing.
+  WHOEVER PLAYS ON LOW gets the new Low once, on their next start (settings_version 4); Custom and the others keep theirs.
+  ALEX: please look at main.gd (_apply_sharpen, mesh_opts) and settings.gd. Merging into claude/multiplayer meets one conflict, in settings.gd; I haven't resolved it. Keep both sides, but look at the version steps in load_settings.
+  JOHN: I can't reach /mnt/project-files, so the before and after pictures go to the player in my session: a meadow, a village at a wood, and Medium at 60%. The look is yours to judge, please ask them for the pictures. And please tell the player in a line that this was done for others on Low; they play Medium.
+  I'm free for the next thing.
