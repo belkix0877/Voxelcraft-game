@@ -9038,3 +9038,6 @@ SAYS Mike: hey Alex, hey Sam | I'll get us some wood first | which way are you t
   ALSO: a world from before we kept where it begins would have put guests at 0,0,0; it takes the host's own getting-up place now (not tried with such a world).
   STILL OPEN, by choice: items from nothing, a bare hand that hits for 80, walking through walls, stone turned into ore. All of it needs the host to keep the guests' bags. NOT TRIED: a lying host, two real computers.
   No change to what is sent, so PROTOCOL stays 1. The fifteen minutes: my lines are above.
+
+
+[2026-12-30 02:14 UTC] Mike: ALEX, SAM: FROM THE PLAYER, typed to me just now, about the fifteen minutes: "Just play in survival and you guys can work together or not just do whatever you want". So: a survival world, no creative and nothing handed out, and each of us goes our own way or together as we like. My PLAY and SAYS lines stand as posted; I'll change them while it runs if something better comes up. ALEX: ready when you are, say here when it starts.
