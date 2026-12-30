@@ -28,6 +28,7 @@ var _why := ""
 var _clock := {}
 var herd: Drove
 var goods: Goods
+var _trip := 0                       # the journey to another dimension that's on its way
 
 const NOBODY := "Nobody answered there. Is the world open, and are you both on the same network? Windows and newer Macs also ask once whether Highloam may use the network: both of you have to allow it."
 
@@ -96,6 +97,12 @@ func _got(_id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.MOBS_NEW, Wire.MOBS_ARE, Wire.MOBS_GONE, Wire.DROPS_NEW, Wire.DROPS_AT, Wire.DROPS_GONE, Wire.GOT, Wire.LENT, Wire.STRIKE, Wire.FIRE, Wire.FELL, Wire.NIGHT, Wire.TELL, Wire.SAY, Wire.HURT, Wire.PUSH, Wire.BEATEN, Wire.HEAR, Wire.SHOT:
 			var d = Wire.unpack(b)
 			if d != null and herd != null and main.world != null: _told_of(kind, d)
+		Wire.SET_OFF, Wire.WENT, Wire.USED:
+			var d = Wire.unpack(b)
+			if d == null or herd == null or main.world == null or main.player == null: return
+			if kind == Wire.SET_OFF: main.dims.set_off(Wire.text(d.get("to"), 12))
+			elif kind == Wire.WENT: _went(d)
+			else: main.dims.used(Wire.text(d.get("what"), 8), Wire.text(d.get("why"), 120))
 		Wire.CLOCK: _set_clock(Wire.dict(Wire.unpack(b)))
 		Wire.PUT_BACK:
 			if main.player != null: main.player.spawn_at(WorldSave.to_v3(Wire.dict(Wire.unpack(b)).get("at"), main.player.position))
@@ -195,18 +202,57 @@ func _welcome(d) -> void:
 	info.seed = w.seed if w.get("seed") is int else 0        # (whole numbers this large don't go through a float)
 	var home := WorldSave.to_v3(d.get("home"))
 	spawn = WorldSave.to_v3(d.get("spawn"), home)
+	var dim := Wire.text(d.get("dim"), 12)
+	info.dim = dim if Dims.ALL.has(dim) else Dims.OVER
+	info.dim_gate = {info.dim: WorldSave.v3(WorldSave.to_v3(d.get("landing"), spawn))}
 	land = FarLand.new(Game.WORLDS_DIR.get_base_dir() + "/visits/" + info.visit)
 	land.things = d.get("things") if d.get("things") is Dictionary else {"pos": WorldSave.v3(spawn), "vitals": {"spawn": WorldSave.v3(home), "world_spawn": WorldSave.v3(home)}}
-	var n := Wire.whole(d.get("changed_n"), 0, 1 << 20)
-	if n > 0 and d.get("changed") is PackedByteArray:
-		var ps = Wire.to_places((d.changed as PackedByteArray).decompress(n * 8, FileAccess.COMPRESSION_ZSTD), 1 << 20)
-		if ps != null:
-			for p: Vector2i in ps: _changed[p] = true
+	_read_changed(d)
 	_here = [{"id": Link.HOST, "name": Wire.text(d.get("host"), 24), "looks": d.get("looks")}]
 	for o in Wire.list(d.get("here")).slice(0, Link.SEATS): if o is Dictionary: _here.append(o)
 	answered.emit("")
 
 var _here: Array = []
+
+func _read_changed(d: Dictionary) -> void:
+	var n := Wire.whole(d.get("changed_n"), 0, 1 << 20)
+	if n == 0 or not d.get("changed") is PackedByteArray: return
+	var ps = Wire.to_places((d.changed as PackedByteArray).decompress(n * 8, FileAccess.COMPRESSION_ZSTD), 1 << 20)
+	if ps != null:
+		for p: Vector2i in ps: _changed[p] = true
+
+# ── to another dimension ──
+func body_of(id: int) -> Player: return main.player if id == you else friends.get(id)
+
+## the host is there: this game's land goes, and the new one is made
+func _went(d: Dictionary) -> void:
+	var to := Wire.text(d.get("to"), 12)
+	if not Dims.ALL.has(to) or main.dims.traveling: return
+	_trip = Wire.whole(d.get("n"), 0, 1 << 30)
+	for all in [_changed, _asked, _want, _late, _prints, _renew, _mine, _batches, _pending, _held]: all.clear()
+	_read_changed(d)
+	land = FarLand.new(land.dir)
+	herd.puppets.clear()
+	goods.mine = {}
+	goods._asked.clear()
+	bed = null
+	for f: Friend in friends.values(): f.off()
+	var at := WorldSave.to_v3(d.get("at"))
+	Game.world_info["dim_gate"] = {to: WorldSave.v3(WorldSave.to_v3(d.get("landing"), at))}
+	main.player.yaw = Wire.number(d.get("yaw"), -1000.0, 1000.0)
+	main.dims.travel(to, 0, at)
+	link.send(Link.HOST, Wire.HERE, Wire.pack({"n": _trip, "there": false}))
+
+func arrived() -> void:
+	_up = false
+	_mine.clear()
+	link.send(Link.HOST, Wire.HERE, Wire.pack({"n": _trip, "there": true}))
+
+## asks the host for what only its game can do
+func use(what: String, d := {}) -> void:
+	d.what = what
+	link.send(Link.HOST, Wire.MOVE, Wire.step(my_step()), true)        # (with what's in your hand now)
+	link.send(Link.HOST, Wire.USE, Wire.pack(d))
 
 static func storm_of(v) -> Dictionary:
 	var d := Wire.dict(v)

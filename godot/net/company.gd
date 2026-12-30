@@ -113,7 +113,12 @@ func _on_sfx(d: Dictionary) -> void:
 	pass_on(Wire.HEAR, out)
 
 func _on_arrow(d: Dictionary) -> void:
-	if not _quiet: pass_on(Wire.SHOT, d)
+	if _quiet: return
+	var out := {"at": d.at, "vel": d.vel}
+	if d.has("kind"):
+		out.kind = d.kind
+		out.to = d.to.id if d.get("to") is Friend else Link.HOST
+	pass_on(Wire.SHOT, out)
 
 ## what was heard or shot, and how it's passed on: {} if it can't have been (a guest makes its noises where it stands)
 func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:
@@ -128,8 +133,14 @@ func heard(kind: int, d: Dictionary, near := Vector3.INF) -> Dictionary:
 		else: out = {}
 	else:
 		out = {"at": Wire.vec(d.get("at")), "vel": Wire.vec(d.get("vel"), 80.0)}
+		var kind_of := Wire.text(d.get("kind"), 8)            # (what a boss throws: only the host has those)
 		if near != Vector3.INF and near.distance_to(out.at) > Host.REACH: out = {}
-		elif main.mobs != null and main.mobs.arrows.size() < 200: main.mobs.launch_arrow(out.at, out.vel, "seen", 0.0)
+		elif main.mobs != null and main.mobs.arrows.size() < 200:
+			Events.aside = func(e: String, _d: Dictionary) -> bool: return e == "sfx"      # (its sound comes by itself)
+			if near != Vector3.INF or kind_of == "": main.mobs.launch_arrow(out.at, out.vel, "seen", 0.0)
+			elif kind_of in ["fire", "orb"]: Bolt.shoot(main.mobs, kind_of, out.at, out.at + out.vel, out.vel.length(), 0.0).toward = body_of(Wire.whole(d.get("to"), 0, 0x7fffffff))
+			elif kind_of == "web": WebShot.spit(main.mobs, out.at, out.at + out.vel, null)
+			Events.aside = Callable()
 	_quiet = false
 	return out
 
@@ -161,6 +172,13 @@ func to_bed() -> void:
 	lies_down(true)
 
 func lies_down(_yes: bool) -> void: pass
+
+# ── on the way to another dimension (world/dimensions.gd travel, net/crossing.gd) ──
+func setting_off(_to: String) -> void: pass
+func arrived() -> void: pass
+
+## whose body that is
+func body_of(_id: int) -> Player: return null
 
 ## you get up again by walking away from it, or because something got you
 func watch_bed() -> void:

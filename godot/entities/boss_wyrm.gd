@@ -251,6 +251,19 @@ func tick(dt: float, c: Ctx) -> void:
 		hv = hv.normalized() if hv.length() > 0.01 else Vector2(1, 0)
 		c.player.knockback(Vector3(hv.x, 0, hv.y) * 12.0, 7.0)
 
+## in a friend's world: the body follows the head as it's drawn here; only lying there it's as the host says
+func follow_word(theirs: PackedVector3Array, dt: float) -> void:
+	if boss_state == "down" and theirs.size() == segs.size():
+		for i in segs.size(): segs[i] = segs[i].lerp(theirs[i], minf(1.0, dt * 8.0))
+		trail.clear()
+		return
+	if trail.is_empty(): for s in segs: trail.append(s)
+	var head := position + Vector3(0, 0.8, 0)
+	if trail.is_empty() or trail[0].distance_to(head) > 0.3:
+		trail.insert(0, head)
+		if trail.size() > 240: trail.resize(240)
+	_follow()
+
 ## segment centres at GAP spacing along the trail
 func _follow() -> void:
 	segs.resize(N_SEGS)

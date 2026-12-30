@@ -87,7 +87,7 @@ func _run() -> void:
 	for part in parts:
 		if not has_method("_part_" + part): continue
 		say("-- " + part)
-		if not part in ["meet", "crowd", "casual"]: await _all_ready(part)
+		if not part in ["meet", "crowd", "casual", "go"]: await _all_ready(part)
 		await call("_part_" + part)
 		if main.world == null: break
 	if asked("--stay=") != "": await wait(float(asked("--stay=")))
@@ -158,6 +158,7 @@ func _part_build() -> void:
 func _part_look() -> void:
 	await wait(6.0)
 	var w: VoxelWorld = main.world
+	await until(func() -> bool: return range(-4, 5).all(func(x: int) -> bool: return range(-4, 5).all(func(z: int) -> bool: return w.is_ready_at(home.x + x * 16, home.z + z * 16))), 30.0)
 	var sum := {}
 	for p: Vector2i in w.chunks:
 		if w.chunks[p].stage == Chunk.Stage.READY and maxi(absi(p.x - (home.x >> 4)), absi(p.y - (home.z >> 4))) <= 4: sum[p] = Wire.print_of(w.chunks[p])
@@ -506,6 +507,250 @@ func _part_crowd() -> void:
 		check("and is back", await until(func() -> bool: return main.company.friends.size() == 3, 60.0))
 	check("four of us again", main.company.friends.size() == 3)
 	await wait(4.0)
+
+## through a portal together, both ways, and what there is to do over there
+func _part_trip() -> void:
+	var w: VoxelWorld = main.world
+	var o := home + Vector3i(3, 0, -4)                 # the frame's inside, two wide and three high
+	var inv: Inventory = main.inventory
+	var toasts := []
+	var hears := func(d: Dictionary) -> void: toasts.append(String(d.get("text", "")))
+	Events.on("toast", hears)
+	var said := func(what: String) -> bool: return toasts.any(func(t: String) -> bool: return t.contains(what))
+	var some := func(type: String) -> Mob:
+		for m in main.mobs.mobs: if m.type == type and m.alive(): return m
+		return null
+	var there := func(d: String) -> Callable: return func() -> bool: return main.dims.dim == d and not main.dims.traveling and Game.state == Game.State.PLAYING
+	var in_it := func() -> Vector3: return Vector3(o) + Vector3(0.9 if guest else 0.4, 0.05, 0.5)
+	main.mobs.spawning = false
+	if not guest:
+		main.mobs.clear()
+		main.player.creative = false
+		main.time_of_day = 0.4
+		for x in range(-2, 4):
+			for z in range(-3, 4):
+				w.set_block(o.x + x, o.y - 1, o.z + z, Blocks.STONE)
+				for y in range(0, 6): w.set_block(o.x + x, o.y + y, o.z + z, Blocks.AIR)
+		for x in range(-1, 3):
+			for y in range(-1, 4):
+				if x in [-1, 2] or y in [-1, 3]: w.set_block(o.x + x, o.y + y, o.z, Dims.BASALT)
+	else: inv.clear()
+	await _all_ready("the frame")
+	if guest:
+		var striker := 0
+		for id: int in Data.items: if Dims.portal_for_key(id) == Dims.EMBER_PORTAL: striker = id
+		inv.slots[0] = Items.mk_stack(striker, 1)
+		main.interaction.selected = 0
+		inv.changed()
+		main.player.spawn_at(Vector3(o) + Vector3(0.9, 0.05, 2.0))
+		await wait(1.0)
+		var full: int = inv.slots[0].dur
+		main.interaction.target = {"pos": Vector3i(o.x, o.y - 1, o.z), "id": Dims.BASALT, "normal": Vector3i(0, 1, 0)}
+		main.dims.use_item(main.interaction, inv.slots[0])
+		check("I light the portal", await until(func() -> bool: return Dims.is_portal(w.get_block(o.x, o.y + 1, o.z)), 10.0))
+		check("and the key wears", await until(func() -> bool: return inv.slots[0] != null and int(inv.slots[0].dur) == full - 1, 5.0))
+		main.player.spawn_at(in_it.call())
+	else:
+		check("they lit it", await until(func() -> bool: return Dims.is_portal(w.get_block(o.x, o.y + 1, o.z)), 15.0))
+		main.player.spawn_at(Vector3(home) + Vector3(-7.5, 0.05, 0.5))
+	check("it says who is missing", await until(func() -> bool: return said.call("Still missing: Alex"), 15.0), str(toasts.slice(-2)))
+	check("and waits", main.dims.dim == Dims.OVER)
+	if not guest: main.player.spawn_at(in_it.call() + Vector3(0, 0, 1.4))
+	check("it takes us both", await until(there.call(Dims.EMBER), 60.0), main.dims.dim)
+	if main.dims.dim != Dims.EMBER: return
+	main.mobs.spawning = false
+	if not guest: main.mobs.clear()
+	await _all_ready("the Emberdeep")
+	var here := func() -> bool: return friend() != null and friend().position_known and not friend().dead and friend().position.distance_to(main.player.position) < 8.0
+	check("we're side by side", await until(here, 20.0), "%.1f blocks" % friend().position.distance_to(main.player.position))
+	await wait(1.0)
+	home = Vector3i((friend().position if guest else main.player.position).floor())
+	await _part_build()
+	await _all_ready("the effigy")
+	var hp: float = main.survival.health
+	if guest:
+		inv.slots[0] = Items.mk_stack(Dimensions.effigy(), 1)
+		inv.changed()
+		await wait(0.6)
+		main.dims.use_effigy(main.interaction)
+		check("the effigy is used up", await until(func() -> bool: return inv.slots[0] == null or said.call("no open room"), 10.0), str(toasts.slice(-2)))
+	else:
+		await wait(4.0)
+		if some.call("tyrant") == null:
+			say("(no room there: called him myself)")
+			main.dims.spawn_boss("tyrant", Vector3(home) + Vector3(4.5, 3.0, 4.5))
+	check("the Tyrant comes", await until(func() -> bool: return some.call("tyrant") != null, 20.0))
+	check("and I read it", await until(func() -> bool: return said.call("awakens"), 5.0))
+	var boss: Mob = some.call("tyrant")
+	if guest:
+		check("I see what he throws", await until(func() -> bool: return main.mobs.arrows.any(func(a: Arrow) -> bool: return a is Bolt), 30.0))
+		var many := 0
+		for i in 80:
+			many = maxi(many, main.mobs.arrows.filter(func(a: Arrow) -> bool: return a is Bolt).size())
+			await wait(0.1)
+		check("and it goes out again", many in [1, 2, 3], "%d in the air at most" % many)
+		check("he hurts me", await until(func() -> bool: return main.survival.health < hp or main.survival.dead, 60.0), "%.1f" % main.survival.health)
+		if not main.survival.dead: main.survival.damage(1000.0, "A test got you.", {"raw": true})
+		await wait(1.0)
+		say(main.survival.wake_text())
+		Events.emit_event("respawn_requested", {})
+		check("I get up where we came in", await until(func() -> bool: return Game.state == Game.State.PLAYING and main.dims.dim == Dims.EMBER and main.player.position.distance_to(main.dims.landing) < 3.0, 10.0))
+		await wait(1.5)
+		check("and may stay there", main.player.position.distance_to(main.dims.landing) < 6.0)
+	else: main.survival.health = 20.0
+	await _all_ready("his end")
+	if not guest and boss != null and is_instance_valid(boss):
+		main.mobs.turn(friend())
+		main.mobs.hit(boss, 100000.0, friend().position, true)
+		for i in 5: if is_instance_valid(boss) and boss.alive(): main.mobs.hit(boss, 100000.0, friend().position, true)
+		main.mobs.turn(main.mobs.you)
+	check("he has fallen", await until(func() -> bool: return said.call("has fallen"), 10.0), str(toasts.slice(-3)))
+	await _part_look()
+	if not guest: main.mobs.clear()
+	# back the way we came: the portal by which we stand
+	await _all_ready("the way back")
+	var gate := Portals.find_near(w, floori(main.dims.landing.x), floori(main.dims.landing.z), Dims.EMBER_PORTAL, 24)
+	check("our portal is here", not gate.is_empty())
+	if not gate.is_empty():
+		if guest and main.survival.dead: Events.emit_event("respawn_requested", {})
+		main.player.spawn_at(Vector3(gate.pos) + Vector3(0.5, 0.05, 0.5))
+	check("and takes us home", await until(there.call(Dims.OVER), 60.0), main.dims.dim)
+	if not guest: main.mobs.clear()
+	await _all_ready("home")
+	check("side by side again", await until(here, 20.0), "%.1f blocks" % friend().position.distance_to(main.player.position))
+	home = Vector3i((friend().position if guest else main.player.position).floor())
+	Events.off("toast", hears)
+
+## all of us to the Emberdeep, before another part is played there
+func _part_go() -> void:
+	await until(func() -> bool: return main.company.friends.size() == 3 and main.company.friends.values().all(func(f: Friend) -> bool: return f.position_known), 90.0)
+	await wait(2.0)
+	if not guest: main.dims.travel(Dims.EMBER)
+	check("we're in the Emberdeep", await until(func() -> bool: return main.dims.dim == Dims.EMBER and not main.dims.traveling and Game.state == Game.State.PLAYING, 90.0))
+	main.mobs.spawning = false
+	if not guest: main.mobs.clear()
+	await until(func() -> bool: return main.company.friends.values().all(func(f: Friend) -> bool: return f.position_known and not f.dead), 60.0)
+
+## a picture from each side, over there with its boss (needs a screen: together.png in the user folder): --there=ember or sky
+func _part_there() -> void:
+	var to := Dims.SKY if asked("--there=") == "sky" else Dims.EMBER
+	if not guest: main.dims.travel(to)
+	await until(func() -> bool: return main.dims.dim != Dims.OVER and not main.dims.traveling and Game.state == Game.State.PLAYING, 120.0)
+	main.mobs.spawning = false
+	await until(func() -> bool: return friend() != null and friend().position_known and not friend().dead, 60.0)
+	main.player.creative = true
+	main.ui.visible = not guest or asked("--there=") != ""
+	if not guest:
+		main.mobs.clear()
+		main.dims.bosses_beaten()["wyrm"] = true
+		var at: Vector3 = main.player.position + main.player.look_dir() * 9.0
+		main.dims.spawn_boss("wyrm" if to == Dims.SKY else "tyrant", at + (Vector3(18, 16, 0) if to == Dims.SKY else Vector3(0, 2, 0)))
+	var boss := func() -> Mob:
+		for m in main.mobs.mobs: if m.def.get("boss", false) and m.alive(): return m
+		return null
+	check("the boss is there", await until(func() -> bool: return boss.call() != null, 40.0))
+	for i in 12:
+		var m: Mob = boss.call()
+		if m != null:
+			var off: Vector3 = m.position + Vector3(0, 1.5, 0) - main.player.eye_position()
+			var side: Vector3 = friend().position + Vector3(0, 1, 0) - main.player.eye_position()
+			off = off.normalized() + side.normalized() * 0.5 if off.dot(side) > 0.0 else off
+			main.player.yaw = atan2(-off.x, -off.z)
+			main.player.pitch = atan2(off.y, Vector2(off.x, off.z).length())
+		await wait(0.1)
+	if DisplayServer.get_name() == "headless":
+		await wait(8.0)
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://together.png")
+	say("picture in " + ProjectSettings.globalize_path("user://together.png"))
+	await wait(6.0)
+
+## the Skyreach: the Wyrm comes for a guest too; who falls off, or goes and comes back, is with the others again
+func _part_reach() -> void:
+	var toasts := []
+	var hears := func(d: Dictionary) -> void: toasts.append(String(d.get("text", "")))
+	Events.on("toast", hears)
+	var said := func(what: String) -> bool: return toasts.any(func(t: String) -> bool: return t.contains(what))
+	var over_there := func() -> bool: return main.dims != null and main.dims.dim == Dims.SKY and not main.dims.traveling and Game.state == Game.State.PLAYING
+	var wyrm := func() -> Mob:
+		for m in main.mobs.mobs: if m.type == "wyrm" and m.alive(): return m
+		return null
+	if not guest:
+		main.mobs.spawning = false
+		main.player.creative = false
+		main.dims.travel(Dims.SKY)
+	check("we're in the Skyreach", await until(over_there, 60.0), main.dims.dim)
+	if main.dims.dim != Dims.SKY: return
+	main.mobs.spawning = false
+	await _all_ready("the Skyreach")
+	var here := func() -> bool: return friend() != null and friend().position_known and not friend().dead and friend().position.distance_to(main.player.position) < 8.0
+	check("side by side", await until(here, 20.0))
+	home = Vector3i((friend().position if guest else main.player.position).floor())
+	if not guest:
+		main.dims._maybe_wyrm()
+	check("the Wyrm is there", await until(func() -> bool: return wyrm.call() != null, 20.0), "%s, %d blocks from the middle" % [main.mobs.mobs.map(func(m: Mob) -> String: return m.type), roundi(Vector2(main.player.position.x, main.player.position.z).length())])
+	var w: Mob = wyrm.call()
+	if w != null:
+		var worst := 0.0
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 8000 and is_instance_valid(w):
+			var prev: Vector3 = w.position + Vector3(0, 0.8, 0)
+			for s: Vector3 in w.segs:
+				worst = maxf(worst, s.distance_to(prev))
+				prev = s
+			await get_tree().process_frame
+		check("its body hangs together", worst < 3.0 and worst > 0.5, "widest gap %.1f" % worst)
+		if not guest: main.mobs.remove(w)
+	if not guest: main.dims.bosses_beaten()["wyrm"] = true
+	# over the edge
+	await _all_ready("the edge")
+	if guest:
+		main.inventory.clear()
+		main.inventory.add(104, 3)
+		main.player.position = Vector3(main.player.position.x, -13.0, main.player.position.z)
+		check("the void has me", await until(func() -> bool: return main.survival.dead, 10.0))
+		Events.emit_event("respawn_requested", {})
+		check("I'm back on the island", await until(func() -> bool: return Game.state == Game.State.PLAYING and main.player.position.distance_to(main.dims.landing) < 3.0, 10.0))
+		await wait(1.0)
+		check("and stay there", main.player.position.distance_to(main.dims.landing) < 6.0)
+	await _all_ready("the host's turn")
+	if not guest:
+		main.survival.damage(1000.0, "A test got you.", {"raw": true})
+		await wait(1.0)
+		Events.emit_event("respawn_requested", {})
+		check("I get up here too", await until(over_there, 10.0) and main.player.position.distance_to(main.dims.landing) < 3.0)
+	await _all_ready("in and out")
+	if guest:
+		var to := asked("--join=").get_slice("@", 1)
+		main.inventory.clear()
+		main.inventory.add(104, 7)
+		await wait(1.0)
+		main._leave()
+		await wait(2.0)
+		check("I come back into the Skyreach", await _come_in(to, "Mike") == "" and over_there.call(), main.dims.dim if main.dims != null else "nowhere")
+		await wait(1.0)
+		check("where I was, with what I had", main.inventory.count(104) == 7 and main.player.position.distance_to(main.dims.landing) < 8.0)
+		main._leave()
+		await wait(12.0)
+		check("I come in while they're home", await _come_in(to, "Mike") == "" and main.dims.dim == Dims.OVER, main.dims.dim if main.dims != null else "nowhere")
+		await wait(1.0)
+		check("with what I had", main.inventory.count(104) == 7)
+	else:
+		check("they go", await until(func() -> bool: return friend() == null, 20.0))
+		check("and come", await until(func() -> bool: return friend() != null, 60.0))
+		check("and go", await until(func() -> bool: return friend() == null, 30.0))
+		await wait(1.0)
+		main.survival.damage(1000.0, "A test got you.", {"raw": true})
+		say(main.survival.wake_text())
+		await wait(0.5)
+		Events.emit_event("respawn_requested", {})
+		check("alone I get up at home", await until(func() -> bool: return main.dims.dim == Dims.OVER and not main.dims.traveling and Game.state == Game.State.PLAYING, 30.0))
+		check("they come again", await until(func() -> bool: return friend() != null, 60.0))
+	await _all_ready("after the Skyreach")
+	check("side by side again", await until(here, 20.0))
+	home = Vector3i((friend().position if guest else main.player.position).floor())
+	Events.off("toast", hears)
 
 func _part_leaveall() -> void:
 	if guest: main._leave()

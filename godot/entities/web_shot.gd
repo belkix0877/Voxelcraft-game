@@ -11,10 +11,12 @@ var cause := "A spider got you."
 
 static func spit(mm: MobManager, from: Vector3, to: Vector3, who: Mob) -> WebShot:
 	var w := WebShot.new(from, (to - from).normalized() * SPEED, "mob", 1.0)
-	w.cause = who.death_cause()
+	if who != null: w.cause = who.death_cause()
+	else: w.dmg = 0.0                  # (only to look at)
 	w.life = 3.0
 	mm.add_child(w)
 	mm.arrows.append(w)
+	Events.emit_event("arrow_loosed", {"at": from, "vel": w.vel, "kind": "web", "to": mm.player})
 	mm.sfx("throw", from, 1.0, {"pitch": 0.7})
 	return w
 
@@ -43,7 +45,7 @@ func tick(dt: float, mm: MobManager) -> bool:
 	pos += vel * dt
 	if randf() < dt * 25.0: mm.fx.add(pos, Vector3(0, 0.2, 0), THREAD, 0.35, 0.06, 1.0)
 	var caught := Game.state != Game.State.DEAD and mm.ctx.can_target and pos.distance_to(mm.player.position + Vector3(0, 0.9, 0)) < 0.9
-	if caught:
+	if caught and dmg > 0.0:
 		mm.player.snared = HOLDS
 		Events.emit_event("player_damage", {"amount": dmg * mm.ctx.dmul, "cause": cause})
 	if caught or life <= 0.0 or Blocks.solid[mm.world.get_block(floori(pos.x), floori(pos.y), floori(pos.z))] == 1:

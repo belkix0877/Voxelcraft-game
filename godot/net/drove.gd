@@ -150,7 +150,7 @@ func did(v: Host.Visitor, d: Dictionary) -> void:
 		"thorns": mm.thorns_blow(m, Wire.number(d.get("damage"), 0.0, 10.0))
 		"shear": mm.use_item(m, Items.mk_stack(f.now.held, 1) if f.now.held > 0 else null)
 	mm.turn(mm.you)
-	if was and not m.alive(): host.link.send(v.id, Wire.BEATEN, Wire.pack({"type": m.type, "pos": m.body.pos}))
+	if was and not m.alive() and not m.def.get("boss", false): host.link.send(v.id, Wire.BEATEN, Wire.pack({"type": m.type, "pos": m.body.pos}))
 
 # ── a guest's side ──
 var guest: Guest
@@ -200,7 +200,9 @@ static func _give(m: Mob, what: String, v) -> void:
 	var is_now = m.get(what)
 	if typeof(v) == typeof(is_now) and (not v is float or is_finite(v)):
 		if what == "size" and v != is_now: m.set_size(clampi(v, 1, 3))
+		elif what == "segs": m.set_meta("segs", v)            # (run_on lays them)
 		elif what != "small": m.set(what, v)
+		if what == "enraged" and v and not is_now: Events.emit_event("toast", {"text": "%s is enraged!" % String(m.def.get("name", m.type))})
 		if what == "state": m.state_t = 0.0
 
 func move(all: Array) -> void:
@@ -258,4 +260,5 @@ func run_on(dt: float) -> void:
 		m.hurt = maxf(0.0, m.hurt - dt)
 		m.attack_anim = maxf(0.0, m.attack_anim - dt * 3.0)
 		if m.dead > 0.0: m.dead += dt
+		if m.has_meta("segs"): m.follow_word(m.get_meta("segs"), dt)
 		if look and guest.main.world.is_ready_at(floori(m.body.pos.x), floori(m.body.pos.z)): m.refresh_light(guest.main.world, Game.daylight)

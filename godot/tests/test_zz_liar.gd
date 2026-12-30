@@ -80,7 +80,7 @@ func test_a_guest_who_lies() -> String:
 	main.add_child(host)
 	main.company = host
 	if host.open(main, "Hanna", port) != OK: return "the world didn't open"
-	for part in ["_the_door", "_sizes", "_blows", "_away", "_sleep", "_blocks", "_things", "_prints_flood", "_drops", "_up_again", "_noise", "_the_book", "_a_bed"]:
+	for part in ["_the_door", "_sizes", "_blows", "_away", "_sleep", "_blocks", "_things", "_prints_flood", "_drops", "_up_again", "_noise", "_the_book", "_a_bed", "_a_journey"]:
 		print("  -- " + part)
 		await call(part)
 	host.stop()
@@ -371,3 +371,66 @@ func _the_book() -> void:
 	l.leave()
 	await _wait(400)
 	_ok(host.inside() == 0 and host.friends.is_empty() and host.visitors.is_empty(), "nobody left behind")
+
+## lights a portal with nothing, calls the Tyrant with nothing, and talks across a journey to another dimension
+func _a_journey() -> void:
+	var l := await _join("Liara")
+	var v := _visitor("Liara")
+	var w: VoxelWorld = main.world
+	var at := Vector3i(l.at.floor()) + Vector3i(2, 5, 0)
+	for x in range(-1, 3):
+		for y in range(-1, 4): w.set_block(at.x + x, at.y + y, at.z, Dims.BASALT if x in [-1, 2] or y in [-1, 3] else Blocks.AIR)
+	var lit := func() -> bool: return Dims.is_portal(w.get_block(at.x, at.y, at.z))
+	var hold := func(id: int) -> void:
+		var s := Wire.Step.new()
+		l.ms += 50
+		s.ms = l.ms; s.pos = l.at; s.flags = Wire.GROUND; s.held = id
+		l.link.send(1, Wire.MOVE, Wire.step(s))
+	var key := 0
+	for id: int in Data.items: if Dims.portal_for_key(id) == Dims.EMBER_PORTAL: key = id
+	var strike := {"what": "key", "at": at + Vector3i(0, -1, 0), "side": Vector3i(0, 1, 0)}
+	hold.call(0)
+	l.say(Wire.USE, strike)
+	l.say(Wire.USE, {"what": "effigy"})
+	await _wait(200)
+	_ok(not lit.call(), "lights a portal with an empty hand")
+	hold.call(key)
+	for d: Dictionary in [{"what": "key", "at": [], "side": "up"}, {"what": 7}, {"what": "key", "at": at, "side": Vector3i(900, 0, 0)}, {"what": "key", "at": at + Vector3i(500, 0, 0), "side": Vector3i(0, 1, 0)}]: l.say(Wire.USE, d)
+	await _wait(400)
+	_ok(not lit.call() and v.step != null, "strikes where there's nothing to strike")
+	l.say(Wire.USE, strike)
+	_ok(await _until(lit, 2000), "(and with the key in hand it's lit)")
+	l.say(Wire.SHOT, {"at": l.at + Vector3(0, 1.6, 0), "vel": Vector3(0, 9, 0), "kind": "fire", "to": 1})
+	await _wait(200)
+	_ok(not main.mobs.arrows.any(func(a: Arrow) -> bool: return a is Bolt), "throws the Tyrant's fire")
+	# off to the Emberdeep: what they say before they're there counts for nothing
+	var stood := l.at
+	main.dims.travel(Dims.EMBER)
+	_ok(l.count(Wire.WENT) == 0 and v.away == 2, "(the host is on the way)")
+	l.say(Wire.HERE, {"n": host.trip, "there": true})
+	l.stand(stood)
+	await _until(func() -> bool: return not main.dims.traveling and l.count(Wire.WENT) == 1, 60000)
+	await _wait(200)
+	_ok(v.away == 2 and v.step == null, "is there before the host is")
+	for d: Dictionary in [{"n": host.trip - 1, "there": true}, {"n": "x", "there": 1}, {}]: l.say(Wire.HERE, d)
+	l.stand(stood)
+	var b := Vector3i(v.at.floor()) + Vector3i(0, 2, 0)
+	var was: int = main.world.get_block(b.x, b.y, b.z)
+	l.link.send(1, Wire.ASK, Wire.cells([[b, Blocks.PLANKS, 0, was]], 1))
+	l.link.send(1, Wire.THINGS, Wire.pack({"pos": [9000.0, 50.0, 9000.0]}))
+	await _wait(300)
+	_ok(v.away == 2 and main.world.get_block(b.x, b.y, b.z) == was, "builds before they're there")
+	_ok(WorldSave.to_v3(host.book[v.key].things.pos).distance_to(v.at) < 1.0, "says where they are before they're there")
+	l.say(Wire.HERE, {"n": host.trip, "there": true})
+	l.at = v.at
+	l.stand(l.at)
+	await _wait(300)
+	_ok(v.away == 0 and v.step != null and v.at.distance_to(main.player.position) < 8.0, "(and then they're there)")
+	l.stand(stood + Vector3(400, 0, 0))
+	await _wait(200)
+	_ok(v.at.distance_to(l.at) < 1.0, "stands somewhere else than where they came in")
+	l.say(Wire.USE, {"what": "effigy"})
+	await _wait(300)
+	_ok(not main.mobs.mobs.any(func(m: Mob) -> bool: return m.type == "tyrant"), "calls the Cinder Tyrant with an empty hand")
+	l.leave()
+	await _wait(400)

@@ -36,6 +36,7 @@ class Visitor:
 	var home := Vector3.INF          # where they get up again: a bedroll that was seen to be there, or where the world begins
 	var woke := false                # they just got up there
 	var put := 0                     # we've put them back and wait till they're there
+	var away := 0                    # on the way to another dimension: 2 not heard of yet, 1 its land is being made, 0 there
 
 var visitors := {}                   # id -> Visitor
 var book := {}                       # key -> {name, things}: what the world keeps of its guests (guests.json)
@@ -45,6 +46,9 @@ var _clock_t := 0.0
 var herd: Drove                       # creatures
 var news: Happenings                 # lightning, fires, falling trees, beds
 var goods: Goods                     # things lying about, chests and furnaces
+var crossing: Crossing               # going through a portal, all of us
+var trip := 0                        # which journey this is: a word from before the last one isn't listened to
+var moving := false                  # this game is between two dimensions
 
 func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	start(m, my_name)
@@ -52,10 +56,9 @@ func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	if err != OK: return err
 	var kept = main.save.load_json("guests.json")
 	if kept is Dictionary: book = kept
-	for f in DirAccess.get_files_at(main.save.dir + "/chunks"): _note_file(f)
-	for path: String in WorldSave.waiting(): _note_file(path.get_file())
-	for p: Vector2i in main.world.chunks:
-		if main.world.chunks[p].modified: changed[p] = true
+	_note_all()
+	if not main.dims.landing.is_finite(): main.dims.landing = main.player.position
+	crossing = Crossing.new(self)
 	herd = Drove.new(self)
 	goods = Goods.new(self)
 	news = Happenings.new(self)
@@ -63,6 +66,15 @@ func open(m: Node, my_name: String, port := Link.PORT) -> Error:
 	main.world.told = _on_block
 	main.world.landed = _on_landed
 	return OK
+
+## what isn't as the seed makes it, in the dimension that's open
+func _note_all() -> void:
+	changed.clear()
+	var at: String = main.world.save.dir + "/chunks"
+	for f in DirAccess.get_files_at(at): _note_file(f)
+	for path: String in WorldSave.waiting(): if path.get_base_dir() == at: _note_file(path.get_file())
+	for p: Vector2i in main.world.chunks:
+		if main.world.chunks[p].modified: changed[p] = true
 
 func _note_file(f: String) -> void:
 	if not f.ends_with(".bin"): return
@@ -125,7 +137,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	if Wire.whole(d.get("proto"), 0, 1 << 30) != Wire.PROTOCOL or app != Game.app_version():
 		return _sorry(v.id, "This world is played in Highloam %s, and you have %s. You both need the same one." % [Game.app_version(), app if app != "" else "another"])
 	if inside() >= Link.SEATS - 1: return _sorry(v.id, "This world is full (%d of %d)." % [Link.SEATS, Link.SEATS])
-	if main.dims != null and main.dims.dim != Dims.OVER: return _sorry(v.id, "The host is in another dimension just now. Try again when they're back.")
+	if moving: return _sorry(v.id, "The host is on the way to another dimension. Try again in a moment.")
 	var key := Wire.text(d.get("key"), 64)
 	if key.length() != 64 or not key.is_valid_hex_number(): return _sorry(v.id, "Your game said something this one doesn't understand.")
 	var taken := [called]
@@ -143,6 +155,9 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	var things = known.get("things")
 	var spawn: Vector3 = beside_host()
 	v.home = WorldSave.to_v3(known.get("home"), Vector3.INF)
+	if things is Dictionary and String(known.get("dim", Dims.OVER)) != main.dims.dim:      # (they left from another dimension: here they come to you)
+		things = things.duplicate()
+		things.pos = WorldSave.v3(spawn)
 	v.at = WorldSave.to_v3(things.get("pos"), spawn) if things is Dictionary else spawn
 	v.in_world = true
 	var here := []
@@ -151,6 +166,7 @@ func _hello(v: Visitor, b: PackedByteArray) -> void:
 	_flush()
 	var info := Game.world_info
 	link.send(v.id, Wire.WELCOME, Wire.pack({"you": v.id, "host": called, "looks": my_looks(), "here": here, "things": things, "spawn": WorldSave.v3(spawn), "home": WorldSave.v3(_start()),
+		"dim": main.dims.dim, "landing": WorldSave.v3(main.dims.landing),
 		"world": {"id": String(info.get("id", "")).sha256_text(), "name": String(info.get("name", "")), "seed": int(info.seed), "gen": int(info.get("gen", 1)), "mode": String(info.get("mode", "survival")),
 			"rules": info.get("rules", {}), "created": int(info.get("created", 0)), "seasons": main.seasons.to_dict(), "hollows": main.hollows.to_dict(), "care": main.care.to_dict()},
 		"clock": _clock(), "changed": Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD), "changed_n": changed.size()}))
@@ -169,20 +185,34 @@ static func name_trouble(wish: String, taken: Array) -> String:
 func _start() -> Vector3:
 	return main.survival.world_spawn if main.survival.world_spawn != Vector3.ZERO else main.survival.spawn_point
 
+## places round your feet, the best first: two blocks off, then beside you, then further out, and last where you stand
+static func _round_you() -> Array[Vector2i]:
+	var out: Array[Vector2i] = [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]
+	var far: Array[Vector2i] = []
+	for dx in range(-5, 6):
+		for dz in range(-5, 6):
+			var d := Vector2i(dx, dz)
+			if d != Vector2i.ZERO and not d in out: far.append(d)
+	far.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
+	return out + far + ([Vector2i.ZERO] as Array[Vector2i])
+
 ## a newcomer gets up beside the host if that's in the open, else where the world begins
 func beside_host() -> Vector3:
 	var p: Player = main.player
 	var x := floori(p.position.x)
 	var z := floori(p.position.z)
-	if p.on_ground and not p.in_water and MobLight.sky(main.world, x, floori(p.position.y) + 1, z) >= 14:
-		for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, 0), Vector2i(0, 0)]:
-			for up in [0, 1, -1]:
+	var elsewhere: bool = main.dims.dim != Dims.OVER              # (there's no sky over the Emberdeep, and nowhere else to begin)
+	if elsewhere or moving or (p.on_ground and not p.in_water and MobLight.sky(main.world, x, floori(p.position.y) + 1, z) >= 14):
+		for d: Vector2i in _round_you():
+			for up in ([0, 1, -1, 2, -2] if elsewhere else [0, 1, -1]):
 				var q := Vector3i(x + d.x, floori(p.position.y + 0.1) + up, z + d.y)
 				var at := Vector3(q) + Vector3(0.5, 0.02, 0.5)
 				if visitors.values().any(func(o: Visitor) -> bool: return o.in_world and o.at.distance_to(at) < 1.2): continue      # (not into somebody who has just come)
-				if main.world.is_solid(q.x, q.y - 1, q.z) and not main.world.is_solid(q.x, q.y, q.z) and not main.world.is_solid(q.x, q.y + 1, q.z):
+				if main.world.is_solid(q.x, q.y - 1, q.z) and not main.world.is_solid(q.x, q.y, q.z) and not main.world.is_solid(q.x, q.y + 1, q.z) \
+						and not Blocks.is_liquid(main.world.get_block(q.x, q.y, q.z)) and not Dims.is_portal(main.world.get_block(q.x, q.y, q.z)) \
+						and Dimensions.clear_line(main.world, p.position + Vector3(0, 1.5, 0), at + Vector3(0, 1.5, 0)):      # (nor into the next cave)
 					return at
-	return _start()
+	return p.position if elsewhere or moving else _start()
 
 ## who is here has changed: the pause menu no longer stops the world, and the land and what lives in it go on round them
 func _round() -> void:
@@ -203,8 +233,12 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 	if not v.in_world:
 		if kind == Wire.HELLO: _hello(v, b)
 		return
+	if v.away > 0 and not kind in [Wire.HERE, Wire.THINGS, Wire.LOOKS, Wire.SAY, Wire.BYE] and not (v.away == 1 and kind in [Wire.WANT, Wire.PRINTS]): return
 	match kind:
 		Wire.MOVE: _moved(v, Wire.to_step(b))
+		Wire.HERE:
+			var d := Wire.dict(Wire.unpack(b))
+			if v.away > 0 and Wire.whole(d.get("n"), 0, 1 << 30) == trip and not moving: v.away = 0 if Wire.yes(d.get("there")) else 1
 		Wire.LOOKS:
 			v.dressed = looks_of(Wire.unpack(b))
 		Wire.WANT:
@@ -217,9 +251,9 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 		Wire.ASK: _asked(v, Wire.to_cells(b))
 		Wire.THINGS: _keep(v, b)
 		Wire.BYE: link.drop(id, 0.0)
-		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY:
+		Wire.HIT, Wire.PUT, Wire.TAKE, Wire.BORROW, Wire.RETURN, Wire.UP, Wire.HEAR, Wire.SHOT, Wire.BED, Wire.SAY, Wire.USE:
 			var d = Wire.unpack(b)
-			if d == null or v.step == null: return
+			if d == null or (v.step == null and kind != Wire.SAY): return
 			match kind:
 				Wire.HIT: herd.did(v, d)
 				Wire.PUT: goods.put(v, d)
@@ -228,6 +262,7 @@ func _got(id: int, kind: int, b: PackedByteArray) -> void:
 				Wire.RETURN: goods.give_back(v, d)
 				Wire.BED: news.bed(id, Wire.yes(d.get("lies")))
 				Wire.SAY: _said(v, d)
+				Wire.USE: _use(v, d)
 				Wire.UP:
 					if v.woke: main.mobs._on_got_up({"pos": v.at})
 					v.woke = false
@@ -260,6 +295,7 @@ func _moved(v: Visitor, s: Wire.Step) -> void:
 	to_all(Wire.MOVE, Wire.step(s), false, v.id)
 
 func _wakes(v: Visitor, at: Vector3) -> bool:
+	if main.dims.dim != Dims.OVER: return at.distance_to(main.dims.landing) < 6.0
 	return at.distance_to(_start()) < 6.0 or at.distance_to(v.home) < 6.0
 
 # ── blocks ──
@@ -269,7 +305,7 @@ func _on_block(p: Vector3i, id: int, meta: int, was: int) -> void:
 	if inside() > 0: _so.append([p, id, meta])
 
 func _flush() -> void:
-	if _so.is_empty(): return
+	if _so.is_empty() or moving: return
 	var all := _so
 	_so = []
 	for i in range(0, all.size(), 1000): to_all(Wire.SO, Wire.cells(all.slice(i, i + 1000)))
@@ -317,7 +353,7 @@ func _serve(v: Visitor) -> void:
 		var b := PackedByteArray()
 		if c != null and c.stage == Chunk.Stage.READY:
 			if c.modified: b = WorldSave.pack_chunk(c)
-		else: b = main.save.packed_chunk(p.x, p.y)
+		else: b = main.world.save.packed_chunk(p.x, p.y)
 		if b.is_empty(): link.send(v.id, Wire.SAME, Wire.places([p]))
 		else: link.send(v.id, Wire.LAND, Wire.land(p, b))
 
@@ -380,12 +416,12 @@ func _keep(v: Visitor, b: PackedByteArray) -> void:
 	var keep := {}
 	for k in ["version", "pos", "yaw", "pitch", "flying", "selected", "inventory", "vitals"]:
 		if d.has(k): keep[k] = d[k]
-	if v.step != null and not v.step.has(Wire.DOWN): keep.pos = WorldSave.v3(v.at)      # (we know where they are)
+	if v.away > 0 or (v.step != null and not v.step.has(Wire.DOWN)): keep.pos = WorldSave.v3(v.at)      # (we know where they are)
 	var bed := WorldSave.to_v3(Wire.dict(keep.get("vitals")).get("spawn"), Vector3.INF)
-	if bed.is_finite() and absf(bed.x) < Wire.FAR and absf(bed.z) < Wire.FAR and bed.distance_to(v.home) > 0.5:
+	if main.dims.dim == Dims.OVER and not moving and bed.is_finite() and absf(bed.x) < Wire.FAR and absf(bed.z) < Wire.FAR and bed.distance_to(v.home) > 0.5:
 		var b0 := Vector3i(bed.floor()) - Vector3i(0, 1, 0)
 		if main.world.is_ready_at(b0.x, b0.z) and main.world.get_block(b0.x, b0.y, b0.z) == Blocks.BED: v.home = bed
-	book[v.key] = {"name": v.called, "things": JSON.parse_string(JSON.stringify(keep))}
+	book[v.key] = {"name": v.called, "dim": "" if moving else main.dims.dim, "things": JSON.parse_string(JSON.stringify(keep))}
 	if v.home.is_finite(): book[v.key].home = WorldSave.v3(v.home)
 
 func _clock() -> Dictionary:
@@ -403,7 +439,7 @@ func _process(dt: float) -> void:
 		v.noise = minf(v.noise + 25.0 * dt, 40.0)
 		v.lines = minf(v.lines + 0.7 * dt, 4.0)
 		v.beds = minf(v.beds + 0.1 * dt, 3.0)
-		if link.leaving(v.id): continue
+		if link.leaving(v.id) or moving: continue
 		_flush()
 		_serve(v)
 		for p: Vector2i in v.compare.keys().slice(0, LOOKS_AT):
@@ -417,6 +453,7 @@ func _process(dt: float) -> void:
 			v.dress_t = 0.2
 			friends[v.id].dress(v.looks.armor, v.looks.att)
 			to_all(Wire.LOOKS, Wire.pack({"id": v.id, "looks": v.looks}), true, v.id)
+	if moving: return
 	_flush()
 	var at: Array[Vector2i] = []
 	for f: Friend in friends.values(): at.append(Vector2i(floori(f.position.x / 16.0), floori(f.position.z / 16.0)))
@@ -434,3 +471,65 @@ func _process(dt: float) -> void:
 	if _clock_t <= 0.0:
 		_clock_t = 2.0
 		to_all(Wire.CLOCK, Wire.pack(_clock()))
+
+# ── to another dimension ──
+func body_of(id: int) -> Player: return main.player if id == Link.HOST else friends.get(id)
+
+## a line for everybody who has come in
+func tell_all(text: String) -> void: to_all(Wire.TELL, Wire.pack({"text": text}))
+
+## this game leaves: what was here is told, and from now on nothing is till everybody is over there
+func setting_off(to: String) -> void:
+	_flush()
+	moving = true
+	trip += 1
+	to_all(Wire.SET_OFF, Wire.pack({"to": to}))
+	for v: Visitor in visitors.values():
+		if not v.in_world: continue
+		goods.gone(v.id)
+		herd.gone(v.id)
+		news.gone(v.id)
+		v.away = 2
+		v.step = null
+		v.put = 0
+		v.woke = false
+		v.wants.clear()
+		v.compare.clear()
+		v.sent.clear()
+		v.prints.clear()
+		friends[v.id].off()
+	main.world.also_at([] as Array[Vector2i])
+
+func arrived() -> void:
+	_so.clear()
+	_note_all()
+	for v: Visitor in visitors.values(): v.at = Vector3.INF
+	var all := Wire.places(changed.keys()).compress(FileAccess.COMPRESSION_ZSTD)
+	for v: Visitor in visitors.values():
+		if not v.in_world: continue
+		v.at = beside_host()
+		friends[v.id].position = v.at
+		link.send(v.id, Wire.WENT, Wire.pack({"to": main.dims.dim, "n": trip, "at": WorldSave.v3(v.at), "yaw": main.player.yaw, "landing": WorldSave.v3(main.dims.landing), "changed": all, "changed_n": changed.size()}))
+	moving = false
+
+## a boss is down: it was everybody's fight
+func fallen(type: String, at: Vector3) -> void:
+	for v: Visitor in visitors.values():
+		if v.step != null and v.at.distance_to(at) < Drove.BOSS: link.send(v.id, Wire.BEATEN, Wire.pack({"type": type, "pos": at}))
+
+## what only this game can do for them: lighting a portal, calling the Cinder Tyrant
+func _use(v: Visitor, d: Dictionary) -> void:
+	if v.noise < 5.0: return
+	v.noise -= 5.0
+	var what := Wire.text(d.get("what"), 8)
+	var held := v.step.held
+	var why := ""
+	if v.step.has(Wire.DOWN): return
+	if what == "key" and d.get("at") is Vector3i and d.get("side") is Vector3i:
+		var sheet := Dims.portal_for_key(held)
+		if sheet == 0 or Vector3(d.at).distance_to(v.at) > REACH or (d.side as Vector3i).length_squared() != 1: return
+		why = main.dims.light_portal(d.at, d.side, sheet)
+	elif what == "effigy" and held == Dimensions.effigy():
+		why = main.dims.call_tyrant(friends[v.id])
+	else: return
+	link.send(v.id, Wire.USED, Wire.pack({"what": what, "why": why}))

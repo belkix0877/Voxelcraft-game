@@ -10,7 +10,8 @@ The history of the original browser version (1.0–5.4) is in `legacy-web/CHANGE
     the weather, lightning, forest fires, trees that fall, the Barrows, the Drowned Hollows and the Noonwells.
   - **A name of your own there**, 3 to 24 characters, and **a chat** (T). Blocked words can't be a name and are starred out in the chat.
   - **The night goes by when everybody is in bed.** What you carry in a friend's world stays there for the next visit.
-  - Not together yet: the Emberdeep and the Skyreach. Their portals stay shut while friends are here.
+  - **The Emberdeep and the Skyreach, together.** A portal takes all of you, once everybody stands near it. Both bosses can be fought
+    side by side, and who falls over there gets up where you all came in.
 
 - **1.4.0** (not out yet; its test builds were called 1.4.0 and 1.5.0):
   - **Trees fall.** Cut through a wild tree's trunk and it tips over, comes down in one piece and lies where it falls, as logs and

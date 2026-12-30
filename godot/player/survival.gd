@@ -22,6 +22,7 @@ var dead := false
 ## set by Dimensions: returns true when it takes care of respawning (dying in another dimension sends you home)
 var home_hook := Callable()
 var away_hook := Callable()          # set by Dimensions: true in another dimension
+var landing_hook := Callable()       # set by Dimensions: where you came in, if you get up there (friends are here), else INF
 ## set by EchoManager: echo_hook(cause, slots, armor) -> true when your death echo takes your belongings instead
 ## of them dropping; spare_hook(cause) -> true when a Second Wind charm turns a killing blow aside
 var echo_hook := Callable()
@@ -264,6 +265,8 @@ func _scatter() -> void:
 func wake_text() -> String:
 	var bed := bed_spawn and bed_ok()
 	var place := "At your bedroll" if bed else "Where you first arrived"
+	var gate: Vector3 = landing_hook.call() if landing_hook.is_valid() else Vector3.INF
+	if gate.is_finite(): return "Where you all came in, %d blocks away" % roundi(gate.distance_to(player.position))
 	if away_hook.is_valid() and away_hook.call():
 		return place + ", back in the Overworld"
 	var to := spawn_point if bed or not bed_spawn or world_spawn == Vector3.ZERO else world_spawn
@@ -282,6 +285,13 @@ func respawn() -> void:
 	air = max_air()
 	exhaustion = 0.0
 	_fire_t = 0.0
+	var gate: Vector3 = landing_hook.call() if landing_hook.is_valid() else Vector3.INF
+	if gate.is_finite():
+		player.spawn_at(gate)
+		send_vitals(true)
+		Events.emit_event("got_up", {"pos": gate})
+		Game.set_state(Game.State.PLAYING)
+		return
 	if home_hook.is_valid() and home_hook.call():
 		send_vitals(true)
 		return

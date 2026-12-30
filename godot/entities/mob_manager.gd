@@ -240,6 +240,15 @@ func turn(p: Player) -> void:
 	_fill_ctx()
 	Events.aside = _for_friend if p is Friend else Callable()
 
+## once for you and once for each friend, with `player` and ctx turned to them (a blast gets all who stand in it)
+func each(what: Callable) -> void:
+	if others.is_empty(): return what.call()
+	var was := player
+	for who: Player in [you] + others:
+		turn(who)
+		what.call()
+	turn(was)
+
 func _for_friend(event: String, d: Dictionary) -> bool:
 	if event != "player_damage": return false
 	player.hurt(d)

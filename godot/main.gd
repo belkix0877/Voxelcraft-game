@@ -365,7 +365,6 @@ func _only_visit() -> void:
 	mobs.runs = false
 	weather.runs = false
 	block_entities.set_physics_process(false)
-	dims.set_physics_process(false)      # (what's left of it: the bar of a boss near you)
 	interaction.felling = null
 	weather.fire.guided = true
 	company.ready_to_play()
@@ -744,7 +743,6 @@ func _on_play_world(d: Dictionary) -> void:
 ## opens this world to friends: "" or why not
 func open_to_friends(my_name: String, port := Link.PORT) -> String:
 	if world == null or player == null or company != null: return "There is no world open."
-	if dims.dim != Dims.OVER: return "Go back to the Overworld first: friends can only join you there."
 	var h := Host.new()
 	add_child(h)
 	var err := h.open(self, my_name, port)

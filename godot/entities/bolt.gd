@@ -12,6 +12,7 @@ static var _box_mesh: BoxMesh
 static var _mats := {}
 
 var kind := "fire"
+var toward: Player = null       # whom an orb curves to (with friends in the world: the one it was spat at)
 var _spin := 0.0
 var _inner: MeshInstance3D
 var _light: OmniLight3D
@@ -23,6 +24,8 @@ static func shoot(mm: MobManager, k: String, from: Vector3, to: Vector3, speed: 
 	var b: Bolt = load("res://entities/bolt.gd").new(from, dir * speed, k, damage)
 	mm.add_child(b)
 	mm.arrows.append(b)
+	b.toward = mm.player
+	Events.emit_event("arrow_loosed", {"at": from, "vel": dir * speed, "kind": k, "to": mm.player})
 	mm.sfx("fireball" if k == "fire" else "void_bolt", from, 0.8)
 	return b
 
@@ -64,7 +67,7 @@ func tick(dt: float, mm: MobManager) -> bool:
 	_prev = pos
 	life -= dt
 	var p := mm.player
-	var target := p.eye_position() - Vector3(0, 0.4, 0)
+	var target := (toward if is_instance_valid(toward) else p).eye_position() - Vector3(0, 0.4, 0)
 	if kind == "orb":
 		# void orbs curve toward you
 		var to := target - pos
@@ -77,18 +80,22 @@ func tick(dt: float, mm: MobManager) -> bool:
 	var chest := p.position + Vector3(0, 0.9, 0)
 	var hit_player := Game.state != Game.State.DEAD and pos.distance_to(chest) < 1.0
 	var solid := Blocks.solid[mm.world.get_block(floori(pos.x), floori(pos.y), floori(pos.z))] == 1
+	if dmg <= 0.0 and is_instance_valid(toward) and pos.distance_to(toward.position + Vector3(0, 0.9, 0)) < 1.0: hit_player = true      # (only to look at: it got them)
 	if hit_player or solid or life <= 0.0 or pos.y < -10.0:
-		_burst(mm, chest)
+		_burst(mm)
 		return false
 	return true
 
-func _burst(mm: MobManager, chest: Vector3) -> void:
+func _burst(mm: MobManager) -> void:
 	mm.sfx("boom", pos, 0.6)
 	var c: Color = COLORS[kind]
 	for i in 14:
 		mm.fx.add(pos, Vector3((randf() - 0.5) * 4.0, 1.0 + randf() * 2.0, (randf() - 0.5) * 4.0), c.lerp(Color.WHITE, randf() * 0.3),
 			0.5 + randf() * 0.3, 0.12 + randf() * 0.08, 6.0)
-	var d := pos.distance_to(chest)
+	if dmg > 0.0: mm.each(_scorch.bind(mm))
+
+func _scorch(mm: MobManager) -> void:
+	var d := pos.distance_to(mm.player.position + Vector3(0, 0.9, 0))
 	if d < 2.6 and mm.ctx.can_target:
 		var e := {"amount": dmg * (1.0 - d / 3.2) * mm.ctx.dmul, "cause": "A fireball got you." if kind == "fire" else "A void orb got you.", "from": pos}
 		if kind == "fire":

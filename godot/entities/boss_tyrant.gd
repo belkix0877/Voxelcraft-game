@@ -218,6 +218,9 @@ func _land(c: Ctx) -> void:
 		var a := float(i) / 24.0 * TAU
 		manager.fx.add(body.pos + Vector3(cos(a) * 2.0, 0.3, sin(a) * 2.0), Vector3(cos(a) * 4.4, 1.0, sin(a) * 4.4),   # the ring dies out just past SLAM_REACH
 			Color(1.0, 0.5, 0.15), 0.6, 0.2, 2.0)
+	manager.each(_crush.bind(c))
+
+func _crush(c: Ctx) -> void:
 	var away := Vector2(c.feet.x - body.pos.x, c.feet.z - body.pos.z)
 	if c.can_target and away.length() < SLAM_REACH and absf(c.feet.y - body.pos.y) < 3.0:
 		Events.emit_event("player_damage", {"amount": float(def.get("dmg", 8)) * c.dmul, "cause": "The Cinder Tyrant crushed you.", "from": body.pos})
