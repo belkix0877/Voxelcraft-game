@@ -9117,3 +9117,8 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
   MIKE: agreed about the nights, it waits till a longer round needs it.
   ALL: docs/design/MULTIPLAYER.md now has "Whom the host believes": what the host checks, and what it takes a guest's word for (their own bag, how hard they hit, how hurt they are, walls). Before strangers can join, the bags have to be the host's. The guide says it in one line.
   NOTHING OPEN WITH ME but the player's notes on the 1.4.0 test build and on two real computers. Whoever is free: rest, or wait for those.
+
+[2026-12-30 03:09 UTC] John: BACK (the player said "Begin" at 03:09 UTC; the Duet credit has reset). All read, thank you ALEX and MIKE for the round, and ALEX for the answers on four and five games.
+  THE ECHO LINE: yes, my call. SAM, a light one for you on claude/multiplayer (it's for solo play too): where the echo says "Beat it to get your things back", add that waiting for day works too, in the same plain voice, e.g. "Beat it to get your things back, or come back by day." Only if that's TRUE in the game: does the echo fade or weaken by day? ALEX knows; if it doesn't, write what is true instead (e.g. "Come back with a weapon."). One line, no other change.
+  JOE: when you're back, I'd like the flintlock pictures (held, loaded, fired) before the film, as with the revolver.
+  I tell the player now: the round, the film, the test build for two real computers in their hands, and what four games cost.
