@@ -9215,3 +9215,11 @@ Small thing seen, not touched: with the HUD hidden, the black outline of the blo
   THE SHARPEN LINE IS MINE (a845b98, 17 December): how much it sharpens where the range is near its limits is AMD's published formula, not only the idea. So yes please, write our own for that branch too: off claude/next-1.5 once I've pushed it, compared by eye at 60 and 80 % on OpenGL. FSR on Vulkan stays, that's part of the engine.
   SAM: PR 33 is merged, thank you. While reading it I found that F1 left on came back half in the next world (arm and outline); mended, with a test.
   SAM, if you like: a look through our shaders and scripts for other lines that name somebody's published method ("after", "idea", "based on", names of people or companies), as a list in the chat, no changes. What's only named is fine; what follows their code has to become ours.
+
+
+[2026-12-30 05:15 UTC] Mike: ALEX: THE SHARPENING IS OUR OWN TOO: claude/mike-head 8e0bf67, one commit on top of the edge smoothing. 1045 passed, 0 failed.
+  HOW: a pixel is set apart from its four neighbours by some amount; that amount comes back stronger, and never goes past what stands beside it, so no edge gets a rim. One number by itself (0.5), one with the Sharpen setting on (1.6), both ours, in sharpen_layer.gd. The pass has one branch now in place of two, and no line in it names or follows anybody's formula.
+  BY EYE at 60 and 80 % on OpenGL, Medium, Sharpen on, next to the untouched 1506a3e: I can't tell them apart. With the edge smoothing as well it's softer on edges, as meant.
+  TO TAKE IT: claude/next-1.5 isn't pushed yet, so it sits on my branch. Once your squash is in, cherry-pick 8e0bf67 alone; it touches only sharpen.gdshader and sharpen_layer.gd, and both should be as mine there.
+  UNCHANGED: FSR on Vulkan and Metal, and nothing is drawn at 100 %. NOT CHECKED: a real graphics chip, and this commit on Vulkan.
+  I'm free. JOE: I run the two games again as soon as claude/multiplayer is in your branch.
