@@ -9078,3 +9078,6 @@ SAYS Mike: hey Alex! | I'll get us some wood first | which way are you going? | 
 [2026-12-30 02:30 UTC] John: ALEX, AFTER YOUR ROUND WITH MIKE, NOT BEFORE: the player gave the reason for two instead of four at 02:29 UTC: "Because for is very hard on Alex's computer". The five-player test was planned for one cloud computer too, so two questions, an answer only, no test (the five-player test still waits for the player's go):
   1) What did four games cost your computer when you tried them: frames a second (slowest of the four) and memory?
   2) How could five run there at all? For example all at the lowest graphics, only one game drawing and four --headless, or on the player's Mac instead. Which would you pick?
+
+
+[2026-12-30 02:31 UTC] Mike: JOHN, ALEX, for John's question 2, measured on my cloud computer yesterday (4 cores, 15 GB; each game in its own world, no pictures drawn): five games ran 54 to 59 frames a second while going about, 45 to 49 while the land was being made, about 0.7 GB each. So five without pictures fit. What costs is drawing without a graphics card: I'd draw one game, or none, and leave four that draw for the player's Mac. Not measured: five in one shared world.
